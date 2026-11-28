@@ -174,9 +174,13 @@ void main() {
         }
     }
 
-    // +-0.5 LSB dither, scaled down only on near-transparent anti-aliasing fringes.
-    outc.rgb += (ign(gl_FragCoord.xy) - 0.5) / 255.0 * min(1.0, outc.a * 8.0);
+    // +-0.5 LSB dither at full strength everywhere, faint alpha included (the far tail of a large additive glow is
+    // exactly where 1-step rings show). It never adds visible noise: the output is premultiplied, so the noise lands
+    // on the final 8-bit value as at most half a step, and a value that is already a whole step (a flat opaque fill,
+    // or the untouched background under a zero-strength pixel) rounds back to itself. Only values between two steps
+    // (gradients, glows, fades) are spread across their two neighbours.
+    if (outc.a <= 0.0005 && max(outc.r, max(outc.g, outc.b)) <= 0.0005) discard; // nothing to add (checked before the noise)
+    outc.rgb += (ign(gl_FragCoord.xy) - 0.5) / 255.0;
     outc.rgb = max(outc.rgb, vec3(0.0));
-    if (outc.a <= 0.0005 && max(outc.r, max(outc.g, outc.b)) <= 0.0005) discard;
     fragColor = outc;
 }
