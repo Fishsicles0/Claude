@@ -80,7 +80,7 @@ public final class MaterialListScreen extends EvadePanelScreen {
     protected void renderHeaderRight(DrawContext ctx, int right, int y, int mx, int my) {
         boolean any = mod() != null && mod().placement() != null;
         int w = Button.width(kit, "Copy list", Button.Size.SM, "copy", false);
-        drawButton("copy", "Copy list", "copy", right - w, y, w, Button.Size.SM, SECONDARY, any, b -> copy());
+        drawButton("copy", "Copy list", "copy", right - w, y, w, Button.Size.SM, GHOST, any, b -> copy());
         headerReach(right - w);
     }
 

@@ -1,0 +1,666 @@
+#!/usr/bin/env python3
+"""Draws the Evade hub's module glyphs (one per module, see gui/menu/ModuleIcons.java) into
+assets/evade/textures/gui/hub/: white line icons on the same 96-unit grid, stroke and 24/48/96/192 px mip chain as
+the nav icons (it reuses draw-nav-icons.py's canvas and save()).
+
+Usage: python3 scripts/draw-hub-icons.py   (needs Pillow)
+"""
+import importlib.util
+import math
+import pathlib
+import sys
+
+HERE = pathlib.Path(__file__).resolve().parent
+spec = importlib.util.spec_from_file_location("navicons", HERE / "draw-nav-icons.py")
+nav = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(nav)
+nav.OUT = nav.ROOT / "hub"
+W, WHITE = nav.W, nav.WHITE
+canvas, save, cap = nav.canvas, nav.save, nav.round_cap
+
+ICONS = {}
+
+
+def icon(fn):
+    ICONS[fn.__name__] = fn
+    return fn
+
+
+def line(d, *pts, w=W):
+    d.line(list(pts), fill=WHITE, width=w, joint="curve")
+    cap(d, *pts[0], w)
+    cap(d, *pts[-1], w)
+
+
+def circle(d, cx, cy, r, w=W, fill=False):
+    if fill:
+        d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=WHITE)
+    else:
+        d.ellipse((cx - r, cy - r, cx + r, cy + r), outline=WHITE, width=w)
+
+
+def box(d, x1, y1, x2, y2, r=10, w=W):
+    d.rounded_rectangle((x1, y1, x2, y2), radius=r, outline=WHITE, width=w)
+
+
+def arc(d, cx, cy, r, a1, a2, w=W):
+    d.arc((cx - r, cy - r, cx + r, cy + r), a1, a2, fill=WHITE, width=w)
+    for a in (a1, a2):
+        t = math.radians(a)
+        cap(d, cx + r * math.cos(t), cy + r * math.sin(t), w)
+
+
+def wave(d, y, x1=14, x2=82, amp=5, w=W):
+    pts = [(x, y + amp * math.sin((x - x1) / (x2 - x1) * math.tau * 1.5)) for x in range(x1, x2 + 1, 2)]
+    line(d, *pts, w=w)
+
+
+def slash(d):
+    line(d, (16, 16), (80, 80))
+
+
+# ---------------------------------------------------------------- visuals
+
+@icon
+def fog_off():
+    im, d = canvas()
+    for y in (30, 48, 66):
+        wave(d, y)
+    slash(d)
+    save(im, "fog_off")
+
+
+@icon
+def eye_off():
+    im, d = canvas()
+    pts = [(48 + 40 * math.cos(math.radians(a)), 48 + 24 * math.sin(math.radians(a))) for a in range(0, 361, 8)]
+    d.line(pts + pts[1:2], fill=WHITE, width=W, joint="curve")
+    circle(d, 48, 48, 11)
+    slash(d)
+    save(im, "eye_off")
+
+
+@icon
+def sun():
+    im, d = canvas()
+    circle(d, 48, 48, 15)
+    for i in range(8):
+        t = math.radians(i * 45)
+        line(d, (48 + 26 * math.cos(t), 48 + 26 * math.sin(t)), (48 + 38 * math.cos(t), 48 + 38 * math.sin(t)))
+    save(im, "sun")
+
+
+@icon
+def droplet():
+    im, d = canvas()
+    pts = [(48, 10)]
+    for a in range(-30, 211, 6):
+        t = math.radians(a)
+        pts.append((48 + 26 * math.cos(t), 60 + 26 * math.sin(t)))
+    pts.append((48, 10))
+    d.line(pts, fill=WHITE, width=W, joint="curve")
+    arc(d, 48, 60, 14, 100, 160, w=W - 2)
+    save(im, "droplet")
+
+
+def star4(d, cx, cy, r, w=W):
+    k = r * 0.28
+    pts = [(cx, cy - r), (cx + k, cy - k), (cx + r, cy), (cx + k, cy + k), (cx, cy + r), (cx - k, cy + k), (cx - r, cy), (cx - k, cy - k)]
+    d.polygon(pts, fill=WHITE)
+
+
+@icon
+def sparkles():
+    im, d = canvas()
+    star4(d, 40, 52, 30)
+    star4(d, 74, 22, 14)
+    star4(d, 76, 76, 10)
+    save(im, "sparkles")
+
+
+@icon
+def orbit():
+    im, d = canvas()
+    box(d, 24, 36, 72, 70, r=8)
+    circle(d, 48, 53, 10)
+    line(d, (38, 36), (42, 28), (54, 28), (58, 36))
+    arc(d, 48, 50, 42, 200, 330)
+    d.polygon([(80, 22), (90, 38), (72, 40)], fill=WHITE)
+    save(im, "orbit")
+
+
+@icon
+def blur():
+    im, d = canvas()
+    line(d, (34, 28), (82, 28))
+    line(d, (20, 48), (82, 48))
+    line(d, (40, 68), (82, 68))
+    line(d, (12, 28), (20, 28), w=W - 2)
+    line(d, (22, 68), (28, 68), w=W - 2)
+    save(im, "blur")
+
+
+@icon
+def zoom_in():
+    im, d = canvas()
+    circle(d, 40, 40, 26)
+    line(d, (60, 60), (84, 84), w=W + 2)
+    line(d, (40, 28), (40, 52))
+    line(d, (28, 40), (52, 40))
+    save(im, "zoom_in")
+
+
+@icon
+def tooltip():
+    im, d = canvas()
+    box(d, 12, 16, 84, 64, r=10)
+    d.polygon([(34, 62), (48, 62), (34, 80)], fill=WHITE)
+    line(d, (28, 34), (68, 34))
+    line(d, (28, 48), (56, 48))
+    save(im, "tooltip")
+
+
+@icon
+def bar():
+    im, d = canvas()
+    box(d, 10, 38, 86, 58, r=10)
+    d.rounded_rectangle((16, 44, 56, 52), radius=4, fill=WHITE)
+    line(d, (36, 22), (60, 22))
+    save(im, "bar")
+
+
+@icon
+def grid():
+    im, d = canvas()
+    box(d, 12, 12, 84, 84, r=8)
+    for v in (36, 60):
+        line(d, (v, 14), (v, 82))
+        line(d, (14, v), (82, v))
+    save(im, "grid")
+
+
+@icon
+def hash():
+    im, d = canvas()
+    line(d, (38, 14), (30, 82))
+    line(d, (66, 14), (58, 82))
+    line(d, (16, 34), (82, 34))
+    line(d, (12, 62), (78, 62))
+    save(im, "hash")
+
+
+@icon
+def heart():
+    im, d = canvas()
+    pts = []
+    for a in range(0, 361, 4):
+        t = math.radians(a)
+        x = 16 * math.sin(t) ** 3
+        y = -(13 * math.cos(t) - 5 * math.cos(2 * t) - 2 * math.cos(3 * t) - math.cos(4 * t))
+        pts.append((48 + x * 2.3, 46 + y * 2.3))
+    d.line(pts + pts[1:2], fill=WHITE, width=W, joint="curve")
+    save(im, "heart")
+
+
+@icon
+def brackets():
+    im, d = canvas()
+    for sx, sy in ((1, 1), (-1, 1), (1, -1), (-1, -1)):
+        cx, cy = 48 - sx * 34, 48 - sy * 34
+        line(d, (cx + sx * 18, cy), (cx, cy), (cx, cy + sy * 18))
+    box(d, 36, 36, 60, 60, r=4)
+    save(im, "brackets")
+
+
+@icon
+def highlight():
+    im, d = canvas()
+    box(d, 14, 22, 70, 78, r=8)
+    star4(d, 72, 22, 16)
+    save(im, "highlight")
+
+
+@icon
+def drop():
+    im, d = canvas()
+    d.rounded_rectangle((32, 12, 64, 44), radius=6, outline=WHITE, width=W)
+    line(d, (48, 54), (48, 82))
+    line(d, (36, 70), (48, 82), (60, 70))
+    save(im, "drop")
+
+
+@icon
+def sword():
+    im, d = canvas()
+    line(d, (78, 18), (34, 62))
+    line(d, (78, 18), (82, 14))
+    line(d, (26, 50), (46, 70))
+    line(d, (30, 66), (16, 80), w=W + 2)
+    save(im, "sword")
+
+
+@icon
+def layers():
+    im, d = canvas()
+    for i, y in enumerate((30, 48, 66)):
+        pts = [(48, y - 16), (84, y), (48, y + 16), (12, y), (48, y - 16)]
+        if i == 0:
+            d.line(pts, fill=WHITE, width=W, joint="curve")
+        else:
+            line(d, (12, y), (48, y + 16), (84, y))
+    save(im, "layers")
+
+
+@icon
+def lines():
+    im, d = canvas()
+    box(d, 14, 14, 82, 82, r=10)
+    for y in (34, 48, 62):
+        line(d, (28, y), (68, y))
+    save(im, "lines")
+
+
+@icon
+def potion():
+    im, d = canvas()
+    line(d, (38, 14), (58, 14))
+    line(d, (42, 16), (42, 34))
+    line(d, (54, 16), (54, 34))
+    circle(d, 48, 60, 24)
+    wave(d, 62, 28, 68, amp=3, w=W - 2)
+    save(im, "potion")
+
+
+@icon
+def tnt():
+    im, d = canvas()
+    box(d, 16, 30, 80, 82, r=6)
+    line(d, (16, 48), (80, 48))
+    line(d, (16, 64), (80, 64))
+    line(d, (48, 30), (52, 18), (62, 12))
+    star4(d, 70, 10, 8)
+    save(im, "tnt")
+
+
+@icon
+def shield():
+    im, d = canvas()
+    pts = [(48, 10), (80, 22), (80, 46)]
+    for a in range(0, 91, 6):
+        t = math.radians(a)
+        pts.append((80 - 32 * math.sin(t), 46 + 38 * (1 - math.cos(t))))
+    for a in range(90, -1, -6):
+        t = math.radians(a)
+        pts.append((16 + 32 * (1 - math.sin(t)), 46 + 38 * (1 - math.cos(t))))
+    pts += [(16, 22), (48, 10)]
+    d.line(pts, fill=WHITE, width=W, joint="curve")
+    save(im, "shield")
+
+
+@icon
+def fov():
+    im, d = canvas()
+    line(d, (14, 66), (82, 22))
+    line(d, (14, 66), (82, 82))
+    arc(d, 14, 66, 30, -33, 13)
+    save(im, "fov")
+
+
+@icon
+def gauge():
+    im, d = canvas()
+    arc(d, 48, 58, 36, 180, 360)
+    line(d, (48, 58), (68, 36))
+    circle(d, 48, 58, 6, fill=True)
+    line(d, (12, 76), (84, 76))
+    save(im, "gauge")
+
+
+@icon
+def lock():
+    im, d = canvas()
+    box(d, 20, 42, 76, 84, r=8)
+    arc(d, 48, 40, 16, 180, 360)
+    line(d, (32, 40), (32, 44))
+    line(d, (64, 40), (64, 44))
+    circle(d, 48, 62, 5, fill=True)
+    save(im, "lock")
+
+
+@icon
+def speaker():
+    im, d = canvas()
+    d.polygon([(14, 38), (28, 38), (46, 20), (46, 76), (28, 58), (14, 58)], outline=WHITE, width=W)
+    arc(d, 48, 48, 18, -45, 45)
+    arc(d, 48, 48, 32, -45, 45)
+    save(im, "speaker")
+
+
+@icon
+def clock():
+    im, d = canvas()
+    circle(d, 48, 48, 36)
+    line(d, (48, 26), (48, 48), (64, 58))
+    save(im, "clock")
+
+
+@icon
+def sprint():
+    im, d = canvas()
+    line(d, (18, 22), (44, 48), (18, 74))
+    line(d, (48, 22), (74, 48), (48, 74))
+    save(im, "sprint")
+
+
+@icon
+def cloud():
+    im, d = canvas()
+    arc(d, 34, 56, 18, 90, 270)
+    arc(d, 52, 44, 22, 190, 330)
+    arc(d, 68, 58, 16, 270, 450)
+    line(d, (34, 74), (68, 74))
+    save(im, "cloud")
+
+
+@icon
+def chat():
+    im, d = canvas()
+    box(d, 12, 14, 84, 66, r=14)
+    d.polygon([(26, 64), (42, 64), (22, 84)], fill=WHITE)
+    save(im, "chat")
+
+
+@icon
+def chat_dots():
+    im, d = canvas()
+    box(d, 12, 14, 84, 66, r=14)
+    d.polygon([(26, 64), (42, 64), (22, 84)], fill=WHITE)
+    for x in (32, 48, 64):
+        circle(d, x, 40, 5, fill=True)
+    save(im, "chat_dots")
+
+
+@icon
+def face():
+    im, d = canvas()
+    box(d, 18, 18, 78, 78, r=6)
+    d.rounded_rectangle((32, 40, 40, 48), radius=1, fill=WHITE)
+    d.rounded_rectangle((56, 40, 64, 48), radius=1, fill=WHITE)
+    line(d, (36, 62), (60, 62))
+    save(im, "face")
+
+
+@icon
+def tabs():
+    im, d = canvas()
+    box(d, 12, 30, 84, 82, r=8)
+    line(d, (14, 30), (14, 18), (38, 18), (42, 30))
+    line(d, (46, 18), (64, 18), (68, 30))
+    save(im, "tabs")
+
+
+@icon
+def film():
+    im, d = canvas()
+    box(d, 12, 20, 84, 76, r=8)
+    line(d, (30, 22), (30, 74))
+    line(d, (66, 22), (66, 74))
+    d.polygon([(42, 36), (58, 48), (42, 60)], fill=WHITE)
+    save(im, "film")
+
+
+@icon
+def smile():
+    im, d = canvas()
+    circle(d, 48, 48, 36)
+    circle(d, 36, 40, 5, fill=True)
+    circle(d, 60, 40, 5, fill=True)
+    arc(d, 48, 50, 18, 25, 155)
+    save(im, "smile")
+
+
+@icon
+def badge():
+    im, d = canvas()
+    pts = []
+    for i in range(13):
+        t = math.radians(i * 30 - 90)
+        r = 38 if i % 2 == 0 else 30
+        pts.append((48 + r * math.cos(t), 48 + r * math.sin(t)))
+    d.line(pts, fill=WHITE, width=W, joint="curve")
+    line(d, (36, 48), (45, 57), (61, 39))
+    save(im, "badge")
+
+
+@icon
+def ping():
+    im, d = canvas()
+    circle(d, 48, 48, 8, fill=True)
+    circle(d, 48, 48, 22)
+    arc(d, 48, 48, 38, 200, 340)
+    save(im, "ping")
+
+
+@icon
+def broadcast():
+    im, d = canvas()
+    circle(d, 48, 48, 7, fill=True)
+    for r in (20, 34):
+        arc(d, 48, 48, r, -40, 40)
+        arc(d, 48, 48, r, 140, 220)
+    save(im, "broadcast")
+
+
+@icon
+def mic():
+    im, d = canvas()
+    d.rounded_rectangle((36, 10, 60, 56), radius=12, outline=WHITE, width=W)
+    arc(d, 48, 42, 26, 10, 170)
+    line(d, (48, 68), (48, 84))
+    line(d, (34, 84), (62, 84))
+    save(im, "mic")
+
+
+@icon
+def home():
+    im, d = canvas()
+    line(d, (12, 46), (48, 14), (84, 46))
+    line(d, (24, 38), (24, 82), (72, 82), (72, 38))
+    line(d, (40, 82), (40, 60), (56, 60), (56, 82))
+    save(im, "home")
+
+
+@icon
+def trophy():
+    im, d = canvas()
+    line(d, (28, 14), (68, 14))
+    arc(d, 48, 30, 20, 0, 180)
+    line(d, (28, 14), (28, 30))
+    line(d, (68, 14), (68, 30))
+    arc(d, 24, 30, 10, 90, 270, w=W - 2)
+    arc(d, 72, 30, 10, -90, 90, w=W - 2)
+    line(d, (48, 50), (48, 68))
+    line(d, (32, 82), (64, 82))
+    line(d, (38, 68), (58, 68), (58, 82))
+    save(im, "trophy")
+
+
+@icon
+def coin():
+    im, d = canvas()
+    circle(d, 48, 48, 36)
+    circle(d, 48, 48, 24, w=W - 3)
+    line(d, (48, 36), (48, 60))
+    save(im, "coin")
+
+
+@icon
+def play():
+    im, d = canvas()
+    d.polygon([(28, 14), (82, 48), (28, 82)], outline=WHITE, width=W)
+    save(im, "play")
+
+
+@icon
+def mouse():
+    im, d = canvas()
+    d.rounded_rectangle((24, 10, 72, 86), radius=24, outline=WHITE, width=W)
+    line(d, (48, 12), (48, 38))
+    line(d, (26, 38), (70, 38))
+    save(im, "mouse")
+
+
+@icon
+def stopwatch():
+    im, d = canvas()
+    circle(d, 48, 54, 32)
+    line(d, (40, 12), (56, 12))
+    line(d, (48, 12), (48, 22))
+    line(d, (48, 54), (48, 36))
+    line(d, (74, 26), (80, 20))
+    save(im, "stopwatch")
+
+
+@icon
+def compass():
+    im, d = canvas()
+    circle(d, 48, 48, 36)
+    d.polygon([(48, 20), (58, 48), (48, 76), (38, 48)], outline=WHITE, width=W - 2)
+    d.polygon([(48, 22), (56, 48), (40, 48)], fill=WHITE)
+    save(im, "compass")
+
+
+@icon
+def text():
+    im, d = canvas()
+    line(d, (18, 20), (78, 20))
+    line(d, (48, 20), (48, 80))
+    line(d, (36, 80), (60, 80))
+    save(im, "text")
+
+
+@icon
+def wifi():
+    im, d = canvas()
+    for r in (16, 32, 48):
+        arc(d, 48, 78, r, 225, 315)
+    circle(d, 48, 78, 6, fill=True)
+    save(im, "wifi")
+
+
+@icon
+def graph():
+    im, d = canvas()
+    line(d, (12, 14), (12, 82), (84, 82))
+    line(d, (24, 62), (40, 44), (54, 56), (80, 24))
+    save(im, "graph")
+
+
+@icon
+def chip():
+    im, d = canvas()
+    box(d, 24, 24, 72, 72, r=6)
+    box(d, 38, 38, 58, 58, r=3, w=W - 3)
+    for v in (36, 48, 60):
+        line(d, (v, 10), (v, 22), w=W - 2)
+        line(d, (v, 74), (v, 86), w=W - 2)
+        line(d, (10, v), (22, v), w=W - 2)
+        line(d, (74, v), (86, v), w=W - 2)
+    save(im, "chip")
+
+
+@icon
+def apple():
+    im, d = canvas()
+    pts = []
+    for a in range(0, 361, 6):
+        t = math.radians(a)
+        r = 30 + 4 * math.cos(2 * t)
+        pts.append((48 + r * math.cos(t), 56 + r * 0.95 * math.sin(t) - (6 if 240 < a < 300 else 0)))
+    d.line(pts + pts[1:2], fill=WHITE, width=W, joint="curve")
+    line(d, (48, 26), (52, 12))
+    line(d, (54, 18), (68, 14))
+    save(im, "apple")
+
+
+@icon
+def ruler():
+    im, d = canvas()
+    d.polygon([(10, 64), (64, 10), (86, 32), (32, 86)], outline=WHITE, width=W)
+    for i, n in enumerate((26, 38, 50, 62)):
+        k = 10 if i % 2 else 16
+        line(d, (n - 8 + 4, 64 - n + 26 + 4 - 18), (n - 8 + 4 + k * 0.7, 64 - n + 26 + 4 - 18 + k * 0.7), w=W - 3)
+    save(im, "ruler")
+
+
+@icon
+def bars():
+    im, d = canvas()
+    for i, h in enumerate((20, 36, 52, 68)):
+        x = 14 + i * 20
+        d.rounded_rectangle((x, 82 - h, x + 12, 82), radius=3, fill=WHITE)
+    save(im, "bars")
+
+
+@icon
+def bed():
+    im, d = canvas()
+    line(d, (12, 24), (12, 80))
+    line(d, (12, 56), (84, 56), (84, 80))
+    box(d, 20, 38, 40, 56, r=5, w=W - 2)
+    line(d, (44, 44), (80, 44), (84, 56))
+    save(im, "bed")
+
+
+@icon
+def person():
+    im, d = canvas()
+    circle(d, 48, 28, 14)
+    arc(d, 48, 84, 32, 180, 360)
+    save(im, "person")
+
+
+@icon
+def watermark():
+    im, d = canvas()
+    box(d, 12, 20, 84, 76, r=10)
+    line(d, (30, 58), (40, 38), (48, 52), (56, 38), (66, 58))
+    save(im, "watermark")
+
+
+@icon
+def cube():
+    im, d = canvas()
+    pts = [(48, 12), (82, 30), (82, 66), (48, 84), (14, 66), (14, 30), (48, 12)]
+    d.line(pts, fill=WHITE, width=W, joint="curve")
+    line(d, (14, 30), (48, 48), (82, 30))
+    line(d, (48, 48), (48, 84))
+    save(im, "cube")
+
+
+@icon
+def armor():
+    im, d = canvas()
+    line(d, (30, 14), (18, 22), (18, 44), (28, 44), (28, 82), (68, 82), (68, 44), (78, 44), (78, 22), (66, 14), (58, 24), (38, 24), (30, 14))
+    save(im, "armor")
+
+
+@icon
+def hourglass():
+    im, d = canvas()
+    line(d, (22, 12), (74, 12))
+    line(d, (22, 84), (74, 84))
+    line(d, (28, 12), (28, 24), (48, 48), (28, 72), (28, 84))
+    line(d, (68, 12), (68, 24), (48, 48), (68, 72), (68, 84))
+    save(im, "hourglass")
+
+
+def main():
+    nav.OUT.mkdir(parents=True, exist_ok=True)
+    for f in ICONS.values():
+        f()
+    print(f"wrote {len(ICONS)} hub icons -> {nav.OUT}", file=sys.stderr)
+
+
+if __name__ == "__main__":
+    main()

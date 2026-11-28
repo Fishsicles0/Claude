@@ -23,6 +23,8 @@ public final class MenuState {
     private static final Set<String> pinned = new LinkedHashSet<>();
     private static boolean setupDone;
     private static boolean tunePending;
+    /** One-time hints already shown (e.g. the HUD editor's "Press ? for shortcuts"). */
+    private static final Set<String> hintsSeen = new LinkedHashSet<>();
     private static boolean loaded;
 
     private MenuState() {}
@@ -48,6 +50,10 @@ public final class MenuState {
             }
             setupDone = ConfigManager.bool(o.get("setupDone"), false);
             tunePending = ConfigManager.bool(o.get("tunePending"), false);
+            JsonElement h = o.get("hintsSeen");
+            if (h != null && h.isJsonArray()) {
+                for (JsonElement e : h.getAsJsonArray()) if (e.isJsonPrimitive() && hintsSeen.size() < 64) hintsSeen.add(e.getAsString());
+            }
         } catch (Exception e) {
             EvadeClient.LOG.warn("Couldn't read {}; starting with no pinned mods", f, e);
         }
@@ -60,6 +66,9 @@ public final class MenuState {
         o.add("pinned", p);
         o.addProperty("setupDone", setupDone);
         o.addProperty("tunePending", tunePending);
+        JsonArray h = new JsonArray();
+        hintsSeen.forEach(h::add);
+        o.add("hintsSeen", h);
         try {
             ConfigManager.writeAtomic(file(), ConfigManager.pretty(o));
         } catch (Exception e) {
@@ -121,5 +130,19 @@ public final class MenuState {
         if (tunePending == pending) return;
         tunePending = pending;
         save();
+    }
+
+    // ------------------------------------------------------------------ one-time hints
+
+    /** Whether the one-time hint {@code id} has been shown on this PC. */
+    public static boolean hintSeen(String id) {
+        load();
+        return hintsSeen.contains(id);
+    }
+
+    /** Remember that hint {@code id} was shown (it won't show again). */
+    public static void markHintSeen(String id) {
+        load();
+        if (hintsSeen.add(id)) save();
     }
 }

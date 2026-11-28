@@ -459,7 +459,7 @@ public class HudEditorScreen extends Screen {
             }
             int dx = x2 - 6 - doneW;
             net.evadeclient.gui.kit.Button.draw(kit, "dock:done", dx, cy - 12, doneW, net.evadeclient.gui.kit.Button.Size.MD,
-                    net.evadeclient.gui.kit.Button.Variant.PRIMARY, "Done", null, true, this::close);
+                    net.evadeclient.gui.kit.Button.Variant.SECONDARY, "Done", null, true, this::close);
         } finally {
             ctx.disableScissor();
         }

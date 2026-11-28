@@ -24,9 +24,9 @@ public final class ServerPromptScreen extends EvadeDialog {
         this.prompt = prompt;
     }
 
-    @Override protected int prefWidth() { return 420; }
+    @Override protected int prefWidth() { return 380; }
     @Override protected int prefHeight() { return prompt.transfer() ? 200 : 196; }
-    @Override protected String titleIcon() { return "server"; }
+    @Override protected String titleIcon() { return prompt.transfer() ? "server" : "pencil"; }
 
     @Override
     protected String heading() {

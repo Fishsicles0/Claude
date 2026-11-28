@@ -489,9 +489,44 @@ final class Obsidian {
         Area band = new Area(shape);
         band.subtract(new Area(AffineTransform.getTranslateInstance(0, p).createTransformedShape(shape)));
         Paint was = g.getPaint();
-        g.setPaint(linear(b.getX(), 0, b.getMaxX(), 0, new float[]{0f, .2f, .8f, 1f}, white(0), white(a), white(a), white(0)));
+        float k = keyLight(b);
+        if (k > 0.01f) {
+            // the key light follows the cursor: the rim peaks under it (spec: 0.06 -> 0.16)
+            float f = (float) Math.max(0.02, Math.min(0.98, (lightX - b.getX()) / Math.max(1, b.getWidth())));
+            float lo = Math.max(0.01f, f - 0.22f), hi = Math.min(0.99f, f + 0.22f);
+            float peak = Math.min(0.5f, a + 0.12f * k);
+            g.setPaint(linear(b.getX(), 0, b.getMaxX(), 0, new float[]{0f, lo, f, hi, 1f},
+                    white(a * 0.2f), white(a), white(peak), white(a), white(a * 0.2f)));
+        } else g.setPaint(linear(b.getX(), 0, b.getMaxX(), 0, new float[]{0f, .2f, .8f, 1f}, white(0), white(a), white(a), white(0)));
         g.fill(band);
         g.setPaint(was);
+    }
+
+    // ------------------------------------------------------------------ the cursor key light
+
+    /** Where the cursor key light is (launcher px), or NaN when it's off (no cursor, Reduce motion, light theme). */
+    static double lightX = Double.NaN, lightY = Double.NaN;
+    /** How far the key light reaches beyond a surface's edge (launcher px). */
+    static final double LIGHT_REACH = 220;
+
+    /** 0..1: how strongly the key light falls on a surface with these bounds. */
+    static float keyLight(Rectangle2D b) {
+        if (Double.isNaN(lightX)) return 0;
+        double dx = Math.max(0, Math.max(b.getX() - lightX, lightX - b.getMaxX()));
+        double dy = Math.max(0, Math.max(b.getY() - lightY, lightY - b.getMaxY()));
+        double d = Math.hypot(dx, dy);
+        return d >= LIGHT_REACH ? 0 : (float) (1 - d / LIGHT_REACH);
+    }
+
+    /** The key light's soft sheen on a raised surface's fill (white @ .045 at the cursor, fading over 200px). */
+    static void sheen(Graphics2D g, Shape shape, float strength) {
+        if (lightPainting(g)) return;
+        float k = keyLight(shape.getBounds2D());
+        if (k <= 0.01f || strength <= 0) return;
+        Shape clip = g.getClip();
+        g.clip(shape);
+        glow(g, lightX, lightY, 200, 200, Color.WHITE, 0.05f * k * strength);
+        g.setClip(clip);
     }
 
     /** A 1 device-pixel border just inside a rounded rectangle. */
@@ -519,6 +554,7 @@ final class Obsidian {
         else g.setPaint(linear(0, s.y, 0, s.y + s.height, top, bottom));
         g.fill(shape);
         if (lv != null) {
+            sheen(g, shape, 1f);
             rim(g, shape, lv.rim() + 0.05f * lift);
             border(g, s.x, s.y, s.width, s.height, r, white(lv.border() + 0.03f * lift));
         }
@@ -651,6 +687,223 @@ final class Obsidian {
         g.setColor(accent ? alpha(RED900, .55f) : white(.07f));
         g.fill(rr(x, y, w, h, h / 2));
         border(g, x, y, w, h, h / 2, accent ? alpha(RED500, .28f) : white(.06f));
+    }
+
+    /** A segmented thumb stretched between {@code a} and {@code b} while it glides ({@code pinch} 0..1 narrows its waist). */
+    static void gooThumb(Graphics2D g, double a, double b, double y, double h, float pinch) {
+        double x = Math.min(a, b), w = Math.abs(b - a);
+        if (pinch < 0.02f) { segThumb(g, x, y, w, h); return; }
+        // a liquid bridge: the thumb's ends stay full height, its middle pinches in a little
+        double in = h * 0.16 * pinch;
+        Path2D p = new Path2D.Double();
+        double r = h / 2;
+        p.moveTo(x + r, y);
+        p.quadTo(x + w / 2, y + in, x + w - r, y);
+        p.quadTo(x + w, y, x + w, y + r);
+        p.quadTo(x + w, y + h, x + w - r, y + h);
+        p.quadTo(x + w / 2, y + h - in, x + r, y + h);
+        p.quadTo(x, y + h, x, y + r);
+        p.quadTo(x, y, x + r, y);
+        p.closePath();
+        g.setPaint(linear(0, y, 0, y + h, N350, N300));
+        g.fill(p);
+        rim(g, p, .09f);
+        g.setColor(RED400);
+        g.fill(new Rectangle2D.Double(x + w / 2 - 8, y + h - 3, 16, 1.5));
+    }
+
+    /**
+     * A switch, 38×20: off is an n400 track with a white@.10 inner border, an n900 knob and a small "O" glyph; on is
+     * red with a "|" glyph and a soft halo. State never relies on colour alone (WCAG 1.4.1 / 1.4.11).
+     */
+    static void toggle(Graphics2D g, double tx, double ry, float on, boolean enabled, float hover) {
+        Shape track = rr(tx, ry, 38, 20, 10);
+        double kx = tx + 3 + on * 18;
+        boolean light = lightPainting(g);
+        if (!enabled) {
+            g.setColor(alpha(N300, .7f));
+            g.fill(track);
+            border(g, tx, ry, 38, 20, 10, white(.06f));
+            g.setColor(on > .5f ? alpha(RED700, .55f) : N500);
+            g.fill(new java.awt.geom.Ellipse2D.Double(kx, ry + 3, 14, 14));
+            return;
+        }
+        g.setPaint(linear(0, ry, 0, ry + 20, mix(N400, new Color(0x363B45), hover), mix(new Color(0x2A2E37), N400, hover)));
+        g.fill(track);
+        if (!light) {
+            Shape clip = g.getClip();
+            g.clip(track);
+            g.setPaint(linear(0, ry, 0, ry + 5, alpha(N0, .35f), alpha(N0, 0)));
+            g.fill(new Rectangle2D.Double(tx, ry, 38, 5));
+            g.setClip(clip);
+        }
+        border(g, tx, ry, 38, 20, 10, white(.10f + .06f * hover));
+        if (on > 0.01f) {
+            java.awt.Composite c0 = g.getComposite();
+            g.setComposite(java.awt.AlphaComposite.getInstance(java.awt.AlphaComposite.SRC_OVER, Math.min(1f, on)));
+            g.setPaint(linear(0, ry, 0, ry + 20, RED500, RED600));
+            g.fill(track);
+            g.setComposite(c0);
+            rim(g, track, .28f * on);
+            border(g, tx, ry, 38, 20, 10, alpha(RED300, .25f * on));
+            glow(g, kx + 7, ry + 10, 16, 14, RED600, .30f * on);
+        }
+        // state glyphs (6px): "|" in the on side, "O" in the off side
+        Stroke ws = g.getStroke();
+        g.setStroke(new BasicStroke(1.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        if (on > 0.02f) {
+            g.setColor(white(.9f * on));
+            g.draw(new java.awt.geom.Line2D.Double(tx + 11, ry + 7, tx + 11, ry + 13));
+        }
+        if (on < 0.98f) {
+            g.setColor(alpha(N700, 1 - on));
+            g.draw(new java.awt.geom.Ellipse2D.Double(tx + 24, ry + 7, 6, 6));
+        }
+        g.setStroke(ws);
+        shadow(g, kx, ry + 3, 14, 14, 7, 1, 1.2, .45f);
+        g.setColor(light ? Color.WHITE : mix(N900, Color.WHITE, on));
+        g.fill(new java.awt.geom.Ellipse2D.Double(kx, ry + 3, 14, 14));
+    }
+
+    /** A callout: a status icon on a tinted (@.14) panel with a 1px border of the same colour. */
+    static void callout(Graphics2D g, double x, double y, double w, double h, Color c) {
+        Shape box = rr(x, y, w, h, R_SM);
+        g.setColor(alpha(c, .12f));
+        g.fill(box);
+        border(g, x, y, w, h, R_SM, alpha(c, .32f));
+    }
+
+    /**
+     * Ignite: an emissive band leaning 12° sweeps across a primary button ({@code p} 0..1 over the sweep), with a few
+     * embers drifting off its trailing edge. Under reduced motion it is a short rim flash instead.
+     */
+    static void ignite(Graphics2D g, Shape button, float p, boolean reduced) {
+        if (p < 0 || p >= 1) return;
+        Rectangle2D b = button.getBounds2D();
+        if (reduced) {
+            rim(g, button, .45f * (1 - p));
+            border(g, b.getX(), b.getY(), b.getWidth(), b.getHeight(), Math.min(b.getHeight() / 2, R_MD), white(.35f * (1 - p)));
+            return;
+        }
+        float e = 1 - (1 - p) * (1 - p) * (1 - p);
+        double bw = Math.max(36, b.getWidth() * .22), lean = b.getHeight() * SLANT;
+        double cx = b.getX() - bw + (b.getWidth() + 2 * bw) * e;
+        Shape clip = g.getClip();
+        g.clip(button);
+        Path2D band = new Path2D.Double();
+        band.moveTo(cx - bw / 2 + lean, b.getY());
+        band.lineTo(cx + bw / 2 + lean, b.getY());
+        band.lineTo(cx + bw / 2 - lean, b.getMaxY());
+        band.lineTo(cx - bw / 2 - lean, b.getMaxY());
+        band.closePath();
+        float fade = p < .8f ? 1f : (1 - p) / .2f;
+        g.setPaint(linear(cx - bw / 2, 0, cx + bw / 2, 0, new float[]{0f, .5f, 1f}, white(0), white(.55f * fade), white(0)));
+        g.fill(band);
+        g.setClip(clip);
+        // embers off the trailing edge
+        for (int i = 0; i < 7; i++) {
+            double t = Math.max(0, e - i * 0.07);
+            if (t <= 0) continue;
+            double ex = b.getX() + b.getWidth() * t - i * 6, ey = b.getY() + b.getHeight() * (0.2 + 0.6 * ((i * 37) % 10) / 10.0) - 14 * t * (1 + i % 3);
+            float ea = (float) (0.8 * fade * (1 - t * .6));
+            glow(g, ex, ey, 5, 5, RED300, ea * .7f);
+            g.setColor(alpha(RED100, ea));
+            g.fill(new java.awt.geom.Ellipse2D.Double(ex - 1, ey - 1, 2, 2));
+        }
+    }
+
+    // ------------------------------------------------------------------ Evade Glass
+
+    /**
+     * Evade Glass: lensing at the rim of a rounded rectangle. Returns a copy of {@code src} (device pixels) where pixels
+     * inside the refraction band are sampled from further inside along the edge normal, with a circular bevel profile
+     * (flat in the centre), plus a faint thickness highlight along the band. {@code band} and {@code k} are device px.
+     */
+    static BufferedImage lens(BufferedImage src, double r, double band, double k, float disp) {
+        int w = src.getWidth(), h = src.getHeight();
+        BufferedImage out = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB_PRE);
+        int[] in = argbPre(src), o = ((DataBufferInt) out.getRaster().getDataBuffer()).getData();
+        double hx = w / 2.0, hy = h / 2.0, rr = Math.min(r, Math.min(hx, hy));
+        for (int y = 0; y < h; y++) {
+            for (int x = 0; x < w; x++) {
+                double px = x + .5 - hx, py = y + .5 - hy;
+                // rounded-box SDF and its gradient (outward normal)
+                double qx = Math.abs(px) - (hx - rr), qy = Math.abs(py) - (hy - rr);
+                double mx = Math.max(qx, 0), my = Math.max(qy, 0);
+                double outer = Math.hypot(mx, my), d = outer + Math.min(Math.max(qx, qy), 0) - rr;
+                int i = y * w + x;
+                if (d > 0.5) { o[i] = 0; continue; }
+                double t = Math.min(1, Math.max(0, -d / band));
+                if (t >= 1) { o[i] = in[i]; continue; }
+                double bevel = 1 - Math.sqrt(1 - (1 - t) * (1 - t));
+                double nx, ny;
+                if (qx > 0 && qy > 0) { nx = mx / Math.max(1e-6, outer); ny = my / Math.max(1e-6, outer); }
+                else if (qx > qy) { nx = 1; ny = 0; }
+                else { nx = 0; ny = 1; }
+                nx *= Math.signum(px == 0 ? 1 : px);
+                ny *= Math.signum(py == 0 ? 1 : py);
+                double off = bevel * k;
+                int c = sample(in, w, h, x + .5 - nx * off, y + .5 - ny * off);
+                if (disp > 0 && bevel > .05) {
+                    int cr = sample(in, w, h, x + .5 - nx * off * (1 + disp), y + .5 - ny * off * (1 + disp));
+                    int cb = sample(in, w, h, x + .5 - nx * off * (1 - disp), y + .5 - ny * off * (1 - disp));
+                    c = (c & 0xFF00FF00) | (cr & 0x00FF0000) | (cb & 0x000000FF);
+                }
+                // thickness: the bevel catches a little light (premultiplied add, alpha-bounded)
+                int a = c >>> 24;
+                int lift = (int) Math.round(bevel * 16 * a / 255.0);
+                int rC = Math.min(a, ((c >> 16) & 255) + lift), gC = Math.min(a, ((c >> 8) & 255) + lift), bC = Math.min(a, (c & 255) + lift);
+                o[i] = (a << 24) | (rC << 16) | (gC << 8) | bC;
+            }
+        }
+        return out;
+    }
+
+    private static int[] argbPre(BufferedImage src) {
+        if (src.getType() == BufferedImage.TYPE_INT_ARGB_PRE) return ((DataBufferInt) src.getRaster().getDataBuffer()).getData();
+        BufferedImage c = new BufferedImage(src.getWidth(), src.getHeight(), BufferedImage.TYPE_INT_ARGB_PRE);
+        Graphics2D q = c.createGraphics();
+        q.drawImage(src, 0, 0, null);
+        q.dispose();
+        return ((DataBufferInt) c.getRaster().getDataBuffer()).getData();
+    }
+
+    /** Bilinear sample of premultiplied ARGB pixels, clamped to the edge. */
+    private static int sample(int[] px, int w, int h, double x, double y) {
+        x -= .5;
+        y -= .5;
+        int x0 = (int) Math.floor(x), y0 = (int) Math.floor(y);
+        double fx = x - x0, fy = y - y0;
+        int x1 = Math.min(w - 1, Math.max(0, x0 + 1)), y1 = Math.min(h - 1, Math.max(0, y0 + 1));
+        x0 = Math.min(w - 1, Math.max(0, x0));
+        y0 = Math.min(h - 1, Math.max(0, y0));
+        int a = px[y0 * w + x0], b = px[y0 * w + x1], c = px[y1 * w + x0], d = px[y1 * w + x1];
+        int out = 0;
+        for (int sh = 0; sh < 32; sh += 8) {
+            double v = ((a >>> sh) & 255) * (1 - fx) * (1 - fy) + ((b >>> sh) & 255) * fx * (1 - fy)
+                    + ((c >>> sh) & 255) * (1 - fx) * fy + ((d >>> sh) & 255) * fx * fy;
+            out |= Math.min(255, (int) Math.round(v)) << sh;
+        }
+        return out;
+    }
+
+    /** A Gaussian-ish blur (three box passes per axis) of premultiplied ARGB, in place. */
+    static void blur(BufferedImage img, double sigma) {
+        if (sigma < 0.5) return;
+        int w = img.getWidth(), h = img.getHeight();
+        int[] px = argbPre(img);
+        float[][] ch = new float[4][w * h];
+        for (int i = 0; i < w * h; i++) for (int c = 0; c < 4; c++) ch[c][i] = (px[i] >>> (c * 8)) & 255;
+        float[] tmp = new float[w * h];
+        for (int r : boxes(sigma)) for (float[] a : ch) { boxH(a, tmp, w, h, r); boxV(tmp, a, w, h, r); }
+        // write back (edges darkened by the zero padding are inside the lens' discard region or covered by tint)
+        int[] o = img.getType() == BufferedImage.TYPE_INT_ARGB_PRE ? px : null;
+        if (o == null) throw new IllegalArgumentException("blur needs TYPE_INT_ARGB_PRE");
+        for (int i = 0; i < w * h; i++) {
+            int v = 0;
+            for (int c = 0; c < 4; c++) v |= clamp8(ch[c][i]) << (c * 8);
+            o[i] = v;
+        }
     }
 
     // ------------------------------------------------------------------ focus

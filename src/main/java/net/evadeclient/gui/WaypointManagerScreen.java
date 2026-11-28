@@ -95,7 +95,7 @@ public final class WaypointManagerScreen extends EvadePanelScreen {
     protected void renderHeaderRight(DrawContext ctx, int right, int y, int mx, int my) {
         boolean can = client != null && client.player != null;
         int w = Button.width(kit, "Add here", Button.Size.SM, "plus", false);
-        drawButton("add", "Add here", "plus", right - w, y, w, Button.Size.SM, PRIMARY, can, b -> addHere());
+        drawButton("add", "Add here", "plus", right - w, y, w, Button.Size.SM, GHOST, can, b -> addHere());
         headerReach(right - w);
     }
 

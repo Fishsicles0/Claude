@@ -329,7 +329,7 @@ public class CrosshairEditorScreen extends Screen {
     /** The primary button (Done). */
     private void primary(DrawContext ctx, Button b, String label, int mx, int my, boolean sm) {
         net.evadeclient.gui.kit.Button.draw(kit, b.id(), b.x1(), b.y1(), b.x2() - b.x1(), net.evadeclient.gui.kit.Button.Size.MD,
-                net.evadeclient.gui.kit.Button.Variant.PRIMARY, label, null, true, () -> {});
+                net.evadeclient.gui.kit.Button.Variant.SECONDARY, label, null, true, () -> {});
     }
 
     private Crosshair.Shape previewShape() {

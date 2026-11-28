@@ -113,6 +113,7 @@ public final class SafeStartScreen extends EvadeDialog {
                 if (SafeStart.waitingModules().isEmpty()) close(); else clearAndInit();
             });
         }
+        reach(y + rows * ROW);
         if (waiting.size() > MAX_ROWS)
             kit.text((scroll + 1) + "–" + Math.min(waiting.size(), scroll + MAX_ROWS) + " of " + waiting.size() + " · scroll for more",
                     bx, y + rows * ROW + 2, Tokens.N600, Role.SMALL);

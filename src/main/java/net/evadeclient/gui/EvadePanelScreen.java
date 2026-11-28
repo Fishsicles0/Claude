@@ -46,7 +46,7 @@ public abstract class EvadePanelScreen extends Screen {
     protected float dt;
 
     /** Header height, toolbar row height and the gap under it. */
-    protected static final int HEAD_H = 52, TOOL_H = 24;
+    protected static final int HEAD_H = 56, TOOL_H = 24, FOOT_H = 56;
 
     // window and content rect, set each frame
     protected int wx, wy, ww, wh, cx, cy, cw, ch;
@@ -57,10 +57,13 @@ public abstract class EvadePanelScreen extends Screen {
 
     /** The search field's text (when {@link #hasSearch}). */
     protected String search = "";
-    private int autoId;
+    private int autoId, frames;
+
+    /** Whether the window shrinks to its content (default) or always takes {@link #prefHeight}. */
+    protected boolean shrinkToContent() { return true; }
 
     /** Button styles for {@link #button}. One primary (red) per view. */
-    protected static final int SECONDARY = 0, PRIMARY = 1, DANGER = 2, GHOST = 3, SELECTED = 4;
+    protected static final int SECONDARY = 0, PRIMARY = 1, DANGER = 2, GHOST = 3, SELECTED = 4, GHOST_DANGER = 5;
 
     protected EvadePanelScreen(String title, Screen parent) {
         super(Text.literal(title));
@@ -152,7 +155,14 @@ public abstract class EvadePanelScreen extends Screen {
         autoId = 0;
 
         ww = Math.min(prefWidth(), width - 20);
-        wh = Math.min(prefHeight(), height - 20);
+        // The window fits its content: clamp(280, content + chrome, 0.86 x screen), up to prefHeight, and grows
+        // (spring) as content arrives.
+        int foot0 = footerHeight();
+        int chrome = HEAD_H + (hasSearch() ? TOOL_H + 10 : 0) + 6 + (foot0 > 0 ? foot0 : 10);
+        int maxH = Math.min(prefHeight(), Math.round(Math.min(height - 20, height * 0.86f)));
+        int wantH = shrinkToContent() ? Math.max(Math.min(280, maxH), Math.min(maxH, contentHeight + chrome)) : maxH;
+        if (frames++ < 2) kit.snapAnim("panel#h", wantH);
+        wh = Math.round(kit.anim("panel#h", wantH, Motion.SMOOTH));
         wx = (width - ww) / 2;
         wy = (height - wh) / 2;
         int pad = Surface.PAD;
@@ -217,6 +227,9 @@ public abstract class EvadePanelScreen extends Screen {
         Surface.window(kit, wx, wy, wx + ww, wy + wh);
     }
 
+    /** Whether the header shows the window title (the setup wizard puts its own eyebrow in the content). */
+    protected boolean showTitle() { return true; }
+
     private void drawHeader(DrawContext ctx, int mx, int my) {
         int hx = wx + Surface.PAD - 4, mid = wy + HEAD_H / 2;
         int tx = wx + Surface.PAD;
@@ -225,22 +238,20 @@ public abstract class EvadePanelScreen extends Screen {
             tx = hx + 24 + Tokens.S3;
         }
         String icon = headerIcon();
-        if (icon != null) {
-            Paint.surface(ctx, tx, mid - 13, tx + 26, mid + 13, Tokens.R_SM, Tokens.E3.noAmbient(), 0, Float.NaN);
-            Icons.draw(ctx, icon, tx + 6, mid - 7, 14, Tokens.N900);
-            tx += 26 + Tokens.S4;
+        if (icon != null && showTitle()) {
+            Paint.surface(ctx, tx, mid - 16, tx + 32, mid + 16, Tokens.R_SM, Tokens.E3.noAmbient(), 0, Float.NaN);
+            PanelGlyphs.draw(ctx, icon, tx + 8, mid - 8, 16, Tokens.N900);
+            tx += 32 + Tokens.S5;
         }
-        int right = wx + ww - Surface.PAD + 4;
-        if (parent == null) {
-            right -= 24;
-            Button.icon(kit, "panel#close", right, mid - 12, 24, "close", "Close", true, this::close);
-            right -= Tokens.S3;
-        }
+        // The close x is always there (one chrome dialect for every window and dialog).
+        int right = wx + ww - Surface.PAD + 4 - 24;
+        Button.icon(kit, "panel#close", right, mid - 12, 24, "close", "Close (Esc)", true, this::close);
+        right -= Tokens.S4;
         String sub = subtitle();
         String t = title.getString();
         int maxT = Math.max(40, (right - tx) / 2);
-        boolean hasSub = sub != null && !sub.isEmpty();
-        kit.textCentredY(kit.ellipsize(t, Role.HEADLINE, maxT), tx, hasSub ? mid - 7 : mid, Tokens.N950, Role.HEADLINE);
+        boolean hasSub = sub != null && !sub.isEmpty() && showTitle();
+        if (showTitle()) kit.textCentredY(kit.ellipsize(t, Role.HEADLINE, maxT), tx, hasSub ? mid - 7 : mid, Tokens.N950, Role.HEADLINE);
         headerRightX = right;
         inHeader = true;
         try {
@@ -251,7 +262,7 @@ public abstract class EvadePanelScreen extends Screen {
         if (hasSub) {
             // The subtitle stops short of the right-side actions.
             int max = Math.max(60, headerRightX - tx - 16);
-            kit.textCentredY(kit.ellipsize(sub, Role.SMALL, max), tx, mid + 10, Tokens.N700, Role.SMALL);
+            kit.textCentredY(kit.ellipsize(sub, Role.SMALL, max), tx, mid + 11, Tokens.N700, Role.SMALL);
         }
         Paint.fadeLine(ctx, wx + 10, wy + HEAD_H, wx + ww - 10, Theme.alpha(0xFFFFFFFF, 0.06f));
     }
@@ -335,6 +346,11 @@ public abstract class EvadePanelScreen extends Screen {
         return button(id, label, null, right, y - 2, style, action);
     }
 
+    /** A header action: Ghost sm with an icon (every window's header actions look the same). Returns its left edge. */
+    protected int headerAction(String id, String label, String icon, int right, int top, boolean on, IntConsumer action) {
+        return button(id, label, icon, right, top, on ? SELECTED : GHOST, action);
+    }
+
     /** {@link #button} with an optional leading icon, its top at {@code top} (20 tall). Returns its left edge. */
     protected int button(String id, String label, String icon, int right, int top, int style, IntConsumer action) {
         int w = Button.width(kit, label, Button.Size.SM, icon, false);
@@ -348,7 +364,7 @@ public abstract class EvadePanelScreen extends Screen {
     protected int drawButton(String id, String label, String icon, int x, int top, int w, Button.Size size, int style,
                              boolean enabled, IntConsumer action) {
         if (w <= 0) w = Button.width(kit, label, size, icon, false);
-        if (icon != null && PanelGlyphs.has(icon) && style != PRIMARY) {
+        if ((icon != null && PanelGlyphs.has(icon) && style != PRIMARY) || style == GHOST_DANGER) {
             glyphLabelButton(id, label, icon, x, top, w, size, style, enabled);
         } else if (style == SELECTED && enabled) {
             // A switched-on secondary: the accent surface, a slanted edge light and a check, never a red fill.
@@ -394,6 +410,11 @@ public abstract class EvadePanelScreen extends Screen {
                     text = Tokens.DANGER;
                     ic = text;
                 }
+                case GHOST_DANGER -> { // quiet at rest; the danger colour only on hover
+                    if (hov > 0.01f || press) Paint.rect(kit.ctx, x, top + dy, x + w, top + h + dy, Tokens.R_SM, Theme.alpha(Tokens.DANGER, press ? 0.22f : 0.14f * hov));
+                    text = Theme.lerpColor(Tokens.N800, Tokens.DANGER, hov);
+                    ic = text;
+                }
                 case SELECTED -> {
                     Paint.surface(kit.ctx, x, top + dy, x + w, top + h + dy, Tokens.R_SM, Tokens.E3.noAmbient().withFill(Tokens.ACCENT_SURFACE), hov, kit.mx - x);
                     Paint.ring(kit.ctx, x, top + dy, x + w, top + h + dy, Tokens.R_SM, Theme.alpha(Tokens.A500, 0.55f), 1);
@@ -408,10 +429,11 @@ public abstract class EvadePanelScreen extends Screen {
             if ((st & Kit.FOCUSED) != 0) Paint.focusRing(kit, x, top, x + w, top + h, Tokens.R_SM, style == DANGER ? Tokens.DANGER : Tokens.FOCUS_RING);
             int is = size == Button.Size.SM ? 12 : size == Button.Size.XL ? 16 : 14;
             int lw = kit.width(label, size.role);
-            int gx = Math.round(x + (w - (is + Tokens.S3 + lw)) / 2f);
+            int iw = icon == null ? 0 : is + Tokens.S3;
+            int gx = Math.round(x + (w - (iw + lw)) / 2f);
             float cyy = top + h / 2f + dy;
-            PanelGlyphs.draw(kit.ctx, icon, gx, Math.round(cyy - is / 2f), is, ic);
-            kit.textCentredY(label, gx + is + Tokens.S3, cyy, text, size.role);
+            if (icon != null) PanelGlyphs.draw(kit.ctx, icon, gx, Math.round(cyy - is / 2f), is, ic);
+            kit.textCentredY(label, gx + iw, cyy, text, size.role);
         } finally {
             Theme.fade = f;
         }

@@ -8,6 +8,13 @@
 //   1 SHADOW Gaussian falloff of the (offset) shape, optionally knocked out of the shape's own body
 //   2 GLOW   the same falloff without knockout (drawn by the additive pipeline)
 //   3 ARC    a round-capped ring arc (circular progress)
+// Flags: 4 knockout (shadow / glow), 8 Evade Glass (fills), 16 morph (smooth union with a shifted copy, ShapeM).
+// Evade Glass: a thick glass slab. A circular bevel profile across the lip (ShapeG.z wide) bends the backdrop along the
+// SDF normal, strongest at the rim, with a faint red/blue split there (dispersion); the flat middle shows the frosted
+// backdrop, more saturated, under a tint whose luminance is capped (ShapeM.w) so text on it keeps 4.5:1 over any
+// scene. A specular band follows the key light and the cursor, the far rim catches a little light too, an inner
+// shadow gives the slab thickness and the lip glows faintly. Without EVADE_GLASS (Lite) there are no backdrop reads:
+// the tint lies over what is already drawn (which vanilla's menu blur has frosted) with the same lip lighting.
 // Every pixel is dithered by +-0.5 LSB of interleaved gradient noise before the 8-bit write, so gradients, glows
 // and scrims never band. Output is premultiplied alpha (the pipelines blend ONE, ONE_MINUS_SRC_ALPHA / ONE, ONE).
 layout(std140) uniform DynamicTransforms {
@@ -25,10 +32,22 @@ flat in vec4 shapeA;
 flat in vec4 shapeR;
 flat in vec4 shapeG;
 flat in vec4 shapeL;
+flat in vec4 shapeM;
+in vec2 screenUV;
+
+#ifdef EVADE_GLASS
+uniform sampler2D Sampler0; // the backdrop, heavily blurred (frost), 1/4 resolution
+uniform sampler2D Sampler1; // the backdrop, lightly blurred, 1/2 resolution: what the lip refracts
+#endif
 
 out vec4 fragColor;
 
 const float TAU = 6.28318530718;
+const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
+// The key light: from the top left (100 degrees), in local coordinates (y down).
+const vec2 LIGHT = vec2(-0.342, -0.940);
+
+int gFlags;
 
 float ign(vec2 px) {
     return fract(52.9829189 * fract(dot(px, vec2(0.06711056, 0.00583715))));
@@ -56,6 +75,42 @@ vec2 boxNormal(vec2 p, vec2 b, float r) {
     vec2 s = vec2(p.x < 0.0 ? -1.0 : 1.0, p.y < 0.0 ? -1.0 : 1.0);
     if (q.x > 0.0 && q.y > 0.0) return normalize(q) * s;
     return q.x > q.y ? vec2(s.x, 0.0) : vec2(0.0, s.y);
+}
+
+// The shape's distance: the box, or (morph) its smooth union with a copy shifted by ShapeM.xy (polynomial smin,
+// blend radius ShapeM.z): two positions of a gliding indicator flow into one gooey body.
+float sdShape(vec2 p) {
+    float d = sdBox(p, shapeA.xy, cornerRadius(p, shapeR));
+    if ((gFlags & 16) != 0) {
+        vec2 q = p - shapeM.xy;
+        float d2 = sdBox(q, shapeA.xy, cornerRadius(q, shapeR));
+        float k = max(shapeM.z, 1e-3);
+        float h = max(k - abs(d - d2), 0.0) / k;
+        d = min(d, d2) - h * h * k * 0.25;
+    }
+    return d;
+}
+
+// A smooth outward normal: the gradient of the shape with its corners rounded at least {@code soft} (so the glass
+// lip bends evenly round tight corners instead of creasing on the diagonal).
+float sdSoft(vec2 p, float soft) {
+    float rr = min(max(cornerRadius(p, shapeR), soft), min(shapeA.x, shapeA.y));
+    float d = sdBox(p, shapeA.xy, rr);
+    if ((gFlags & 16) != 0) {
+        vec2 q = p - shapeM.xy;
+        float d2 = sdBox(q, shapeA.xy, rr);
+        float k = max(shapeM.z, 1e-3);
+        float h = max(k - abs(d - d2), 0.0) / k;
+        d = min(d, d2) - h * h * k * 0.25;
+    }
+    return d;
+}
+
+vec2 softNormal(vec2 p, float soft) {
+    vec2 e = vec2(0.5, 0.0);
+    vec2 g = vec2(sdSoft(p + e.xy, soft) - sdSoft(p - e.xy, soft), sdSoft(p + e.yx, soft) - sdSoft(p - e.yx, soft));
+    float l = length(g);
+    return l > 1e-5 ? g / l : vec2(0.0, -1.0);
 }
 
 // erf(x) for x >= 0 (Abramowitz and Stegun 7.1.26, |error| < 1.5e-7).
@@ -87,23 +142,27 @@ vec4 premul(vec4 c) {
 }
 
 void main() {
+    // Framebuffer UV per device pixel (before any branch or discard: derivatives need every pixel of the quad).
+    vec2 px2uv = vec2(dFdx(screenUV.x), dFdy(screenUV.y));
     vec2 p = local;
     vec2 hb = shapeA.xy;
     float bw = shapeA.z;
     int flags = int(shapeA.w + 0.5);
+    gFlags = flags;
     int mode = flags & 3;
+    bool morph = (flags & 16) != 0;
     vec4 outc;
 
     if (mode == 1 || mode == 2) {
         float knock = 1.0;
         if ((flags & 4) != 0) { // knocked-out body: most of a big shadow's pixels end here, before any erf
-            float d0 = sdBox(p, hb, cornerRadius(p, shapeR));
+            float d0 = sdShape(p);
             if (d0 < -0.5) discard;
             knock = 1.0 - clamp(0.5 - d0, 0.0, 1.0);
         }
         vec2 ps = p - vec2(0.0, shapeL.w);
         float sigma = max(shapeL.z, 0.05);
-        float d = sdBox(ps, hb, cornerRadius(ps, shapeR));
+        float d = sdShape(ps);
         if (d > 3.2 * sigma) discard;
         float a = gaussEdge(d, sigma) * knock;
         outc = premul(vec4(colA.rgb, colA.a * a));
@@ -115,16 +174,17 @@ void main() {
             float th = shapeG.z;
             d = sdArc(p, min(hb.x, hb.y) - th * 0.5, th, shapeG.x, shapeG.y);
         } else {
-            d = sdBox(p, hb, r);
+            d = morph ? sdShape(p) : sdBox(p, hb, r);
         }
         float cov = clamp(0.5 - d, 0.0, 1.0);
         if (cov <= 0.0) discard;
         // A bare ring (a stroke or hairline): nothing to draw inside it.
         if (bw > 0.0 && d < -bw - 0.5 && colA.a <= 0.0 && shapeG.w < 0.5 && shapeL.x <= 0.0 && shapeL.y == 0.0) discard;
-        if (mode == 0 && (shapeL.x > 0.0 || shapeL.y != 0.0)) n = boxNormal(p, hb, r);
+        bool glass = mode == 0 && (flags & 8) != 0;
+        if (!glass && mode == 0 && (shapeL.x > 0.0 || shapeL.y != 0.0)) n = morph ? softNormal(p, 0.0) : boxNormal(p, hb, r);
 
         vec4 fill = premul(colA);
-        int kind = mode == 3 ? 0 : int(shapeG.w + 0.5);
+        int kind = mode == 3 || glass ? 0 : int(shapeG.w + 0.5);
         if (kind != 0) {
             float t;
             if (kind == 2) {
@@ -144,7 +204,58 @@ void main() {
             fill = mix(fill, premul(colB), clamp(t, 0.0, 1.0));
         }
 
-        if (mode == 0) {
+        if (glass) {
+            float depth = -d;
+            float lip = max(shapeG.z, 1.0);
+            float t = clamp(depth / lip, 0.0, 1.0);
+            // A circular bevel: 1 at the rim, falling to 0 where the lip meets the flat top.
+            float bevel = 1.0 - sqrt(max(0.0, 1.0 - (1.0 - t) * (1.0 - t)));
+            vec2 gn = softNormal(p, lip);
+            vec2 toCur = shapeG.xy - p;
+            float camt = shapeL.w;
+            vec2 ld = normalize(mix(LIGHT, normalize(toCur + vec2(0.0, -0.001)), 0.55 * camt));
+            float facing = dot(gn, ld);
+            float band = exp(-max(depth, 0.0) / max(lip * 0.22, 0.75));
+            // Specular: the lit rim, a weaker catch on the far rim (light leaving the slab), a soft cursor glint.
+            float spec = pow(max(facing, 0.0), 5.0) * band + 0.42 * pow(max(-facing, 0.0), 6.0) * band;
+            spec += camt * 0.7 * band * exp(-length(toCur) / max(36.0, 0.6 * min(hb.x, hb.y)));
+            spec *= shapeL.x;
+            float topRim = clamp(depth + 0.5, 0.0, 1.0) * clamp(1.5 - depth, 0.0, 1.0) * clamp(-gn.y, 0.0, 1.0);
+            vec4 g;
+#ifdef EVADE_GLASS
+            vec2 o = -gn * bevel * shapeG.w;               // device px: the lip pulls the backdrop in from the rim
+            vec2 ouv = vec2(o.x, -o.y) * px2uv;
+            vec3 frost = texture(Sampler0, screenUV + ouv * 0.5).rgb;
+            vec3 sharp = frost;
+            if (bevel > 0.03) {
+                const float KD = 0.12;                     // dispersion: red bends least, blue most
+                sharp = vec3(texture(Sampler1, screenUV + ouv * (1.0 - KD)).r,
+                             texture(Sampler1, screenUV + ouv).g,
+                             texture(Sampler1, screenUV + ouv * (1.0 + KD)).b);
+            }
+            vec3 bg = mix(frost, sharp, smoothstep(0.02, 0.5, bevel) * 0.8);
+            float l0 = dot(bg, LUMA);
+            bg = max(mix(vec3(l0), bg, 1.2), 0.0);         // vibrancy
+            vec3 col = mix(bg, colA.rgb, colA.a);
+            // Adaptive tint: cap the luminance (linear, gamma 2 approximation) so text keeps its contrast over a white
+            // sky; the lip, where no text goes, may stay a little brighter so the bend still shows.
+            float Y = dot(col * col, LUMA);
+            float cap = mix(shapeM.w, max(shapeM.w, 0.28), bevel);
+            if (Y > cap) col *= sqrt(cap / Y);
+            g = vec4(col, 1.0);
+#else
+            g = premul(colA);
+#endif
+            // Inner shadow (the slab's thickness), deepest on the side away from the light.
+            float sh = shapeL.y * (1.0 - smoothstep(0.0, lip * 1.4, depth)) * (0.5 + 0.5 * max(-facing, 0.0));
+            g = vec4(g.rgb * (1.0 - sh), sh + g.a * (1.0 - sh));
+            // Edge glow: light caught inside the lip (additive).
+            g.rgb += colB.rgb * colB.a * exp(-max(depth, 0.0) / max(lip * 0.45, 1.0));
+            float w = clamp(spec + 0.12 * topRim, 0.0, 1.0);
+            g = vec4(1.0) * w + g * (1.0 - w);
+            if (shapeL.z > 0.0) g.rgb += (hash12(floor(gl_FragCoord.xy)) - 0.5) * shapeL.z * g.a;
+            fill = g;
+        } else if (mode == 0) {
             float depth = -d - bw; // distance inside the border ring
             // Grain: static per-pixel noise that breaks up flat translucent fills.
             if (shapeL.z > 0.0) fill.rgb += (hash12(floor(gl_FragCoord.xy)) - 0.5) * shapeL.z * fill.a;

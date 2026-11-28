@@ -61,7 +61,9 @@ public final class PlayerCardScreen extends EvadeDialog {
 
     @Override protected String titleIcon() { return player == null ? "friends" : null; }
 
-    @Override protected String heading() { return player == null ? "Players" : ""; }
+    @Override protected boolean autoHeight() { return player != null; }
+
+    @Override protected String heading() { return player == null ? "Players" : player.name(); }
 
     private int rows() {
         if (player == null) return 0;
@@ -93,7 +95,7 @@ public final class PlayerCardScreen extends EvadeDialog {
         frame();
         cardActions.clear();
         if (player == null) {
-            action("Done", Button.Variant.PRIMARY, this::close);
+            action("Done", Button.Variant.SECONDARY, this::close);
             kit.focus(SEARCH, false);
         } else initCard();
     }
@@ -141,7 +143,7 @@ public final class PlayerCardScreen extends EvadeDialog {
             if (ApiInteractions.run(e, name)) close();
         }));
         action("All players", Button.Variant.GHOST, () -> { player = null; clearAndInit(); }).icon("chevron_l");
-        action("Done", Button.Variant.PRIMARY, this::close);
+        action("Done", Button.Variant.SECONDARY, this::close);
     }
 
     /** The player's face (from the tab list's skin), 8x8 plus the hat layer, in a rounded tile. */
@@ -159,9 +161,9 @@ public final class PlayerCardScreen extends EvadeDialog {
         SocialState s = SocialClient.state();
         java.util.UUID u = player.uuid();
         // Identity: a big head, the name and how you know them.
-        int hy = py + PAD - 4;
+        int hy = by - 2;
         head(ctx, u, bx, hy, 40);
-        kit.text(player.name(), bx + 52, hy + 2, Tokens.N950, Role.HEADLINE);
+        kit.text("Player card", bx + 52, hy + 4, Tokens.N700, Role.SMALL);
         boolean friend = s.isFriend(u), party = s.party() != null && s.party().has(u);
         int bxx = bx + 52;
         if (friend) bxx += Badge.draw(kit, bxx, hy + 26, "Evade friend", Badge.Tone.OK) + Tokens.S2;
@@ -181,6 +183,7 @@ public final class PlayerCardScreen extends EvadeDialog {
                     PanelGlyphs.has(a.icon()) ? null : a.icon(), true, a.run());
         }
         y += ((cardActions.size() + 1) / 2) * 30 + 4;
+        reach(y);
         if (!socialOn()) note("info", Tokens.N600, "Turn on Friends to add friends and invite to your party.", y);
         else if (!ApiInteractions.entries().isEmpty()) note("server", Tokens.N600, "Server entries run the server's own command.", y);
     }
@@ -188,7 +191,7 @@ public final class PlayerCardScreen extends EvadeDialog {
     private void renderList(DrawContext ctx, int mx, int my) {
         int y = by;
         String before = SearchField.text(kit, SEARCH);
-        SearchField.draw(kit, SEARCH, bx, y, bw, "Search players", null, true);
+        SearchField.draw(kit, SEARCH, bx, y, Math.min(SearchField.MAX_W, bw), "Search players", null, true);
         if (!before.equals(SearchField.text(kit, SEARCH))) page = 0;
         y += SearchField.H + Tokens.S4;
         List<PlayerCards.Player> all = filtered();
@@ -220,7 +223,7 @@ public final class PlayerCardScreen extends EvadeDialog {
             if (friend || hidden) kit.tooltip(id, friend ? "Evade friend" : "Hidden on your screen", null, x, yy, x + cwid, yy + 26);
         }
         // Footer line: the count and the pager.
-        int fy = py + ph - PAD - Button.Size.MD.h;
+        int fy = py + ph - (FOOT_H + Button.Size.MD.h) / 2;
         int n = PlayerCards.tabList().size();
         String hid = PlayerCards.hiddenCount() > 0 ? "  ·  " + PlayerCards.hiddenCount() + " hidden" : "";
         String count = n == 0 ? "Nobody else is in the tab list" : n + (n == 1 ? " player" : " players") + " in the tab list" + hid;
@@ -233,6 +236,6 @@ public final class PlayerCardScreen extends EvadeDialog {
             Button.icon(kit, "next", px0 + 32 + pw2, fy, 24, "chevron_r", "Next page", page < pages - 1, () -> page++);
             px0 += 32 + pw2 + 24 + Tokens.S4;
         }
-        kit.textCentredY(kit.ellipsize(count, Role.SMALL, bx + bw - 80 - px0), px0, fy + 12, Tokens.N700, Role.SMALL);
+        if (n > 0) kit.textCentredY(kit.ellipsize(count, Role.SMALL, bx + bw - 80 - px0), px0, fy + 12, Tokens.N700, Role.SMALL);
     }
 }

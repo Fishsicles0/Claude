@@ -122,22 +122,24 @@ public final class SchematicBrowserScreen extends EvadePanelScreen {
         Placement p = m.placement();
         int x1 = cx, x2 = cx + cw, y2 = y + CARD_H;
         Paint.surface(ctx, x1, y, x2, y2, Tokens.R_MD, Tokens.E3, 0, kit.mx - x1);
-        Paint.hgradient(ctx, x1, y, x1 + cw * 0.45f, y2, Tokens.R_MD, Theme.alpha(Tokens.A900, 0.42f), Theme.alpha(Tokens.A900, 0f));
-        Paint.pill(ctx, x1 + 1, y + 10, x1 + 3, y2 - 10, Tokens.A500);
-        Paint.glow(kit, x1 + 1, y + 10, x1 + 3, y2 - 10, 1, 4, Theme.alpha(Tokens.A600, 0.35f));
+        // Selected language: the accent surface entering from the left and a short slanted edge, nothing else red
+        // but the one primary (Place here).
+        Paint.hgradient(ctx, x1, y, x1 + cw * 0.4f, y2, Tokens.R_MD, Theme.alpha(Tokens.ACCENT_SURFACE, 0.15f), Theme.alpha(Tokens.ACCENT_SURFACE, 0f));
+        int em = (y + y2) / 2;
+        Paint.slant(ctx, x1 + 2, em - 14, x1 + 4, em + 14, Tokens.A500);
         var o = p.origin();
         // Line 1: icon tile, name, facts, Unload.
         int tx = x1 + 14;
         float l1 = y + 20;
-        Paint.rect(ctx, tx, l1 - 12, tx + 24, l1 + 12, Tokens.R_XS, Theme.alpha(Tokens.A900, 0.7f));
-        Icons.draw(ctx, "schematic", tx + 5, Math.round(l1 - 7), 14, Tokens.A400);
+        Paint.rect(ctx, tx, l1 - 12, tx + 24, l1 + 12, Tokens.R_XS, Tokens.N250);
+        Icons.draw(ctx, "schematic", tx + 5, Math.round(l1 - 7), 14, Tokens.N900);
         tx += 24 + Tokens.S4;
         String name = ellipsize(p.schematic.name, Role.STRONG, cw / 3);
         kit.textCentredY(name, tx, l1 - 6, Tokens.N950, Role.STRONG);
         String facts = p.schematic.format + "  ·  " + p.sizeX() + " × " + p.sizeY() + " × " + p.sizeZ() + "  ·  at " + o.getX() + ", " + o.getY() + ", " + o.getZ()
                 + "  ·  " + p.rotation() * 90 + "°" + (p.mirror() != Placement.MIRROR_NONE ? "  ·  mirrored " + Placement.mirrorName(p.mirror()) : "");
         kit.textCentredY(ellipsize(facts, Role.SMALL, cw - (cw < 600 ? 250 : 150)), tx, l1 + 7, Tokens.N700, Role.SMALL);
-        int ux = button("unload", "Unload", "close", x2 - 10, Math.round(l1 - 10), DANGER, b -> m.unload());
+        int ux = button("unload", "Unload", "close", x2 - 10, Math.round(l1 - 10), GHOST_DANGER, b -> m.unload());
         boolean narrow = cw < 600;
         if (narrow) button("mats", "Materials", "list", ux - Tokens.S2, Math.round(l1 - 10), SECONDARY, b -> MaterialListScreen.open(this));
 
@@ -203,13 +205,13 @@ public final class SchematicBrowserScreen extends EvadePanelScreen {
         rowSurface(cx, y, cx + cw, y2, h, false);
         float mid = (y + y2) / 2f;
         int tx = cx + 8;
-        Paint.rect(ctx, tx, mid - 11, tx + 22, mid + 11, Tokens.R_XS, loaded ? Theme.alpha(Tokens.A900, 0.7f) : Tokens.N250);
-        Icons.draw(ctx, "schematic", tx + 4, Math.round(mid - 7), 14, loaded ? Tokens.A400 : Tokens.N800);
+        Paint.rect(ctx, tx, mid - 11, tx + 22, mid + 11, Tokens.R_XS, Tokens.N250);
+        Icons.draw(ctx, "schematic", tx + 4, Math.round(mid - 7), 14, loaded ? Tokens.N950 : Tokens.N800);
         tx += 22 + Tokens.S4;
         String base = ellipsize(SchematicIO.baseName(f), Role.STRONG, cw / 2 - 40);
         kit.textCentredY(base, tx, mid, Tokens.N950, Role.STRONG);
         int dx = tx + width(base, Role.STRONG) + Tokens.S4;
-        if (loaded) dx += Badge.draw(kit, dx, Math.round(mid - Badge.H / 2f), "Loaded", Badge.Tone.ACCENT) + Tokens.S4;
+        if (loaded) dx += Badge.draw(kit, dx, Math.round(mid - Badge.H / 2f), "Loaded", Badge.Tone.NEUTRAL) + Tokens.S4;
         kit.textCentredY(ellipsize(describe(f), Role.SMALL, cx + cw - 110 - dx), dx, mid, Tokens.N700, Role.SMALL);
         contentHit(id, cx, y, cx + cw, y2, b -> load(f));
         // Load shows on hover or keyboard focus only (the row click loads too).

@@ -53,7 +53,63 @@ public final class TitleArt {
     /** Client Settings' Smooth Font (Inter) or the game's font. */
     public static boolean smooth() {
         ClientSettings s = settings();
-        return s == null || s.smoothFont.get();
+        return (s == null || s.smoothFont.get()) && !Theme.square;
+    }
+
+    // ------------------------------------------------------------------ Classic (vanilla homage)
+
+    /** The Classic theme: the menu is drawn as a faithful vanilla bevel skin (no glass, no glow, square, pixel font). */
+    public static boolean classic() {
+        return Theme.square;
+    }
+
+    /** Vanilla's chrome greys. */
+    public static final int C_CHROME = 0xFFC6C6C6, C_MID = 0xFF8B8B8B, C_SLOT = 0xFF373737, C_DARK = 0xFF555555;
+
+    /**
+     * A vanilla bevel: a 1 device px black outline, the fill, and a 2 device px light edge on the top and left with a
+     * {@code #555555} one on the bottom and right ({@code pressed} swaps them). Drawn in device pixels, so it is
+     * exact at every scale.
+     */
+    public static void bevel(DrawContext ctx, float x1, float y1, float x2, float y2, int fill, int light, int dark, boolean outline, boolean pressed) {
+        float k = Theme.deviceScale(ctx);
+        var m = ctx.getMatrices();
+        m.pushMatrix();
+        try {
+            m.scale(1f / k, 1f / k);
+            int X1 = Math.round(x1 * k), Y1 = Math.round(y1 * k), X2 = Math.round(x2 * k), Y2 = Math.round(y2 * k);
+            if (X2 - X1 < 6 || Y2 - Y1 < 6) { Theme.fill(ctx, X1, Y1, X2, Y2, fill); return; }
+            if (outline) {
+                Theme.fill(ctx, X1, Y1, X2, Y2, 0xFF000000);
+                X1++; Y1++; X2--; Y2--;
+            }
+            int tl = pressed ? dark : light, br = pressed ? light : dark;
+            Theme.fill(ctx, X1, Y1, X2, Y2, fill);
+            Theme.fill(ctx, X1, Y1, X2 - 2, Y1 + 2, tl);
+            Theme.fill(ctx, X1, Y1 + 2, X1 + 2, Y2 - 2, tl);
+            Theme.fill(ctx, X1 + 2, Y2 - 2, X2, Y2, br);
+            Theme.fill(ctx, X2 - 2, Y1 + 2, X2, Y2 - 2, br);
+        } finally {
+            m.popMatrix();
+        }
+    }
+
+    /** A vanilla slot (dark well): the bevel inverted, #373737 inside. */
+    public static void slot(DrawContext ctx, float x1, float y1, float x2, float y2) {
+        bevel(ctx, x1, y1, x2, y2, C_SLOT, C_DARK, 0xFFFFFFFF, false, false);
+    }
+
+    /**
+     * Text colour on a card: as given, except in Classic, where cards are light vanilla chrome and the light text
+     * tokens map to vanilla's dark greys.
+     */
+    public static int ink(int color) {
+        if (!classic()) return color;
+        int l = (color >> 16 & 255) + (color >> 8 & 255) + (color & 255);
+        int a = color & 0xFF000000;
+        if (l > 600) return a | 0x202020;
+        if (l > 420) return a | 0x404040;
+        return a | 0x5A5A5A;
     }
 
     /** Client Settings' Animations, and not the Title Screen's Reduce Motion. */
@@ -298,6 +354,11 @@ public final class TitleArt {
         }
     }
 
+    private static long overlap(int ax1, int ay1, int ax2, int ay2, int bx1, int by1, int bx2, int by2) {
+        long w = Math.min(ax2, bx2) - Math.max(ax1, bx1), h = Math.min(ay2, by2) - Math.max(ay1, by1);
+        return w > 0 && h > 0 ? w * h : 0;
+    }
+
     /** {@code rgb x k} as an opaque colour (additive light with its strength folded in). */
     static int emissive(int argb, float k) {
         k = Math.max(0f, Math.min(1f, k));
@@ -326,10 +387,12 @@ public final class TitleArt {
     }
 
     /**
-     * The kit tooltip (e5 surface, r5, BODY text up to 220 wide) placed above the target box (below it when there is
-     * no room), never covering it. {@code a} is its fade-in (0..1).
+     * The kit tooltip (e5 surface, r5, BODY text up to 220 wide) near the target box, never covering it: above it
+     * with 6 px clearance by default, else below, right or left, whichever covers none of the boxes in {@code avoid}
+     * (the cards and other controls; the least covered when none is clear). {@code a} is its fade (0..1).
      */
-    public static void tooltip(DrawContext ctx, String text, int tx1, int ty1, int tx2, int ty2, int sw, int sh, float a) {
+    public static void tooltip(DrawContext ctx, String text, int tx1, int ty1, int tx2, int ty2, int sw, int sh, float a,
+                               java.util.List<int[]> avoid) {
         if (text == null || text.isEmpty() || a <= 0.01f) return;
         java.util.List<String> lines = new java.util.ArrayList<>(3);
         int maxW = 220, w = 0;
@@ -343,24 +406,21 @@ public final class TitleArt {
         }
         if (!line.isEmpty()) lines.add(line.toString());
         for (String l : lines) w = Math.max(w, width(l, Role.BODY));
-        int padX = 8, padY = 6, lh = 11;
+        int padX = 8, padY = 6, lh = 11, gap = 6;
         int bw = w + padX * 2, bh = lines.size() * lh - 2 + padY * 2;
-        int x, y;
-        boolean below = false;
-        int cy = (ty1 + ty2) / 2 - bh / 2;
-        if (tx2 - tx1 >= 120 && tx2 + 8 + bw <= sw - 4) {
-            // Wide controls (the centre stack): beside them, so the tip never covers the controls above or below.
-            x = tx2 + 8;
-            y = Math.max(4, Math.min(sh - 4 - bh, cy));
-        } else if (tx2 - tx1 >= 120 && tx1 - 8 - bw >= 4) {
-            x = tx1 - 8 - bw;
-            y = Math.max(4, Math.min(sh - 4 - bh, cy));
-        } else {
-            x = Math.max(4, Math.min(sw - 4 - bw, (tx1 + tx2) / 2 - bw / 2));
-            y = ty1 - 6 - bh;
-            below = y < 4;
-            if (below) y = ty2 + 6;
+        int cx = (tx1 + tx2) / 2 - bw / 2, cy = (ty1 + ty2) / 2 - bh / 2;
+        int[][] cand = {
+                {cx, ty1 - gap - bh, 0}, {cx, ty2 + gap, 1}, {tx2 + gap, cy, 2}, {tx1 - gap - bw, cy, 3}};
+        int x = cand[0][0], y = cand[0][1], dir = 0;
+        long best = Long.MAX_VALUE;
+        for (int[] c : cand) {
+            int x1 = Math.max(4, Math.min(sw - 4 - bw, c[0])), y1 = Math.max(4, Math.min(sh - 4 - bh, c[1]));
+            long cost = overlap(x1, y1, x1 + bw, y1 + bh, tx1, ty1, tx2, ty2) * 1000L; // never over the target
+            if (avoid != null) for (int[] b : avoid) cost += overlap(x1, y1, x1 + bw, y1 + bh, b[0], b[1], b[2], b[3]) * (b.length > 4 ? b[4] : 1L);
+            cost += c[2]; // ties: the preferred order
+            if (cost < best) { best = cost; x = x1; y = y1; dir = c[2]; }
         }
+        boolean below = dir == 1;
         float base = Theme.fade;
         var m = ctx.getMatrices();
         m.pushMatrix();

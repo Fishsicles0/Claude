@@ -80,6 +80,8 @@ public final class ItemPickerScreen extends EvadeDialog {
     @Override protected int prefWidth() { return 480; }
     @Override protected int prefHeight() { return 420; }
     @Override protected String titleIcon() { return "all"; }
+
+    @Override protected boolean autoHeight() { return false; }
     @Override protected String heading() { return setting.getName(); }
 
     @Override
@@ -87,7 +89,7 @@ public final class ItemPickerScreen extends EvadeDialog {
         frame();
         if (!setting.isSingle()) action("Clear", Button.Variant.GHOST, chosen::clear).left();
         action("Cancel", Button.Variant.GHOST, this::close);
-        if (!setting.isSingle()) action("Done", Button.Variant.PRIMARY, this::save);
+        if (!setting.isSingle()) action("Save", Button.Variant.PRIMARY, this::save);
         kit.focus(SEARCH, false);
     }
 

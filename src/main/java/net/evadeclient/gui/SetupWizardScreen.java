@@ -119,11 +119,11 @@ public final class SetupWizardScreen extends EvadePanelScreen {
         headerReach(x1);
     }
 
-    @Override protected int footerHeight() { return 48; }
+    @Override protected int footerHeight() { return FOOT_H; }
 
     @Override
     protected void renderFooter(DrawContext ctx, int x1, int y, int x2, int mx, int my) {
-        int by = y + (48 - Button.Size.LG.h) / 2;
+        int by = y + (FOOT_H - Button.Size.LG.h) / 2;
         drawButton("skip", "Skip setup", null, x1 - 6, by, 0, Button.Size.LG, GHOST, true, b -> close());
         String nextLabel = step == STEPS.length - 1 ? "Finish" : "Continue";
         int nw = Button.width(kit, nextLabel, Button.Size.LG, null, true) + 8;

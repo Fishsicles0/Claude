@@ -40,7 +40,7 @@ public abstract class EvadeDialog extends Screen {
     protected boolean smooth = true;
     private long openedAt;
 
-    public static final int PAD = Tokens.S7, TITLE_H = 40, FOOT_H = 44;
+    public static final int PAD = Tokens.S7, HEAD_H = 56, FOOT_H = 56, TITLE_H = HEAD_H;
 
     /** A footer action. */
     public static final class Act {
@@ -75,22 +75,42 @@ public abstract class EvadeDialog extends Screen {
     /** The title shown (default: the screen's title). */
     protected String heading() { return title.getString(); }
 
-    /** Draw the body inside (bx, by)-(bx + bw, footer). */
+    /** Draw the body inside (bx, by)-(bx + bw, footer). Report how far it reaches with {@link #reach}. */
     protected void renderBody(DrawContext ctx, int mx, int my) {}
+
+    /** Whether the window's height follows its body (default) or is always {@link #prefHeight}. */
+    protected boolean autoHeight() { return true; }
+
+    private int bodyBottom, frames;
+
+    /** The body reaches down to {@code y} (the auto height is the lowest reach, then the footer). */
+    protected void reach(int y) { bodyBottom = Math.max(bodyBottom, y); }
 
     /** Lays out the window and clears the actions; subclasses call this first in {@link #init} and then add actions. */
     protected void frame() {
         ClientSettings s = EvadeClient.modules == null ? null : EvadeClient.modules.get(ClientSettings.class);
         smooth = s == null || s.smoothFont.get();
         if (openedAt == 0) openedAt = System.currentTimeMillis();
+        layout();
+        acts.clear();
+    }
+
+    /** Size and place the window (auto height: the body's reach plus the footer, from the last frame). */
+    private void layout() {
         pw = Math.min(prefWidth(), width - 20);
-        ph = Math.min(prefHeight(), height - 20);
+        int max = Math.min(prefHeight(), height - 20);
+        if (autoHeight() && bodyBottom > 0) {
+            int want = Math.min(height - 20, (bodyBottom - py) + 20 + (acts.isEmpty() ? 0 : FOOT_H));
+            if (frames < 3) kit.snapAnim("dlg#h", want);
+            ph = Math.round(kit.anim("dlg#h", want, Motion.SMOOTH));
+        } else {
+            ph = max;
+        }
         px = (width - pw) / 2;
         py = (height - ph) / 2;
         bx = px + PAD;
         bw = pw - 2 * PAD;
-        by = py + PAD + TITLE_H - 6;
-        acts.clear();
+        by = py + HEAD_H + 14;
     }
 
     @Override
@@ -137,6 +157,9 @@ public abstract class EvadeDialog extends Screen {
     public void render(DrawContext ctx, int mx, int my, float delta) {
         super.render(ctx, mx, my, delta);
         kit.begin(ctx, mx, my);
+        layout();
+        frames++;
+        bodyBottom = 0;
         float base = Theme.fade;
         float a = fade();
         float rise = Motion.decorative() ? Motion.standard(Motion.clamp01((System.currentTimeMillis() - openedAt) / (float) Motion.DUR_SLOW)) : 1f;
@@ -150,17 +173,25 @@ public abstract class EvadeDialog extends Screen {
                 m.scale(sc, sc);
                 m.translate(-width / 2f, -height / 2f + Theme.snap(ctx, (1f - rise) * 10f));
             }
-            Paint.surface(ctx, px, py, px + pw, py + ph, Tokens.R_LG, Tokens.E5, 0, Float.NaN);
+            // One chrome dialect with the panels: e5 in the window family's hue, a 56 header with a 32 icon tile,
+            // HEADLINE and the close x, a fading divider, and a 56 footer with the actions on the right.
+            Paint.surface(ctx, px, py, px + pw, py + ph, Tokens.R_LG, Tokens.E5.withFill(Theme.alpha(Tokens.N300, 0.98f)), 0, Float.NaN);
             int tx = px + PAD;
-            float tcy = py + PAD + 10;
+            float tcy = py + HEAD_H / 2f;
             String icon = titleIcon();
             if (icon != null) {
-                Paint.rect(ctx, tx, tcy - 13, tx + 26, tcy + 13, Tokens.R_SM, Tokens.N250);
-                PanelGlyphs.draw(ctx, icon, tx + 6, tcy - 7, 14, Tokens.N900);
-                tx += 26 + Tokens.S4;
+                Paint.surface(ctx, tx, tcy - 16, tx + 32, tcy + 16, Tokens.R_SM, Tokens.E3.noAmbient(), 0, Float.NaN);
+                PanelGlyphs.draw(ctx, icon, tx + 8, tcy - 8, 16, Tokens.N900);
+                tx += 32 + Tokens.S5;
             }
-            kit.textCentredY(kit.ellipsize(heading(), Role.HEADLINE, px + pw - PAD - tx), tx, tcy, Tokens.N950, Role.HEADLINE);
+            int closeX = px + pw - PAD + 4 - 24;
+            Button.icon(kit, "dlg#close", closeX, Math.round(tcy - 12), 24, "close", "Close (Esc)", true, this::close);
+            String head = heading();
+            if (head != null && !head.isEmpty())
+                kit.textCentredY(kit.ellipsize(head, Role.HEADLINE, closeX - 8 - tx), tx, tcy, Tokens.N950, Role.HEADLINE);
+            Paint.fadeLine(ctx, px + 10, py + HEAD_H, px + pw - 10, Theme.alpha(0xFFFFFFFF, 0.06f));
             renderBody(ctx, mx, my);
+            if (!acts.isEmpty()) Paint.fadeLine(ctx, px + 10, py + ph - FOOT_H, px + pw - 10, Theme.alpha(0xFFFFFFFF, 0.06f));
             drawActions();
             kit.end();
         } finally {
@@ -171,7 +202,7 @@ public abstract class EvadeDialog extends Screen {
 
     private void drawActions() {
         if (acts.isEmpty()) return;
-        int y = py + ph - PAD - Button.Size.MD.h;
+        int y = py + ph - (FOOT_H + Button.Size.MD.h) / 2;
         int right = px + pw - PAD, left = px + PAD;
         for (int i = acts.size() - 1; i >= 0; i--) {
             Act a = acts.get(i);
@@ -213,6 +244,7 @@ public abstract class EvadeDialog extends Screen {
                 y += lh;
             }
         }
+        reach(y);
         return y;
     }
 
@@ -234,6 +266,7 @@ public abstract class EvadeDialog extends Screen {
      */
     protected String field(String id, int x, int y, int w, String placeholder, boolean masked, int max) {
         String s = SearchField.draw(kit, id, x, y, w, placeholder, null, false);
+        reach(y + SearchField.H);
         if (s.length() > max) { s = s.substring(0, max); SearchField.set(kit, id, s); }
         if (masked && !s.isEmpty()) {
             // Paint over the text with dots (the field's editing stays the kit's).
@@ -249,7 +282,7 @@ public abstract class EvadeDialog extends Screen {
     }
 
     /** A field's label above it. */
-    protected void label(String text, int x, int y) { kit.text(text, x, y, Tokens.N800, Role.LABEL); }
+    protected void label(String text, int x, int y) { kit.text(text, x, y, Tokens.N800, Role.LABEL); reach(y + 11); }
 
     // ------------------------------------------------------------------ input
 
