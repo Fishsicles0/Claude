@@ -119,11 +119,14 @@ public final class MaterialListScreen extends EvadePanelScreen {
             return y - top + EmptyState.draw(kit, "empty", cx + cw / 2, y + 6, "search", "Nothing matches", "Try another item name.", null, null) + 30;
         }
         // Column right edges (numbers are right-aligned, tabular).
-        int colNeeded = cx + cw - 300, colPlaced = cx + cw - 222, colLeft = cx + cw - 128, colHave = cx + cw - 14;
+        // Columns from the right: YOU HAVE (icon + number), LEFT (number over its bar), PLACED, NEEDED, each at least
+        // 56 wide; the item keeps at least 140. Narrow windows drop PLACED (it shows as placed/needed under the name).
+        compact = cw < 560;
+        int colHave = cx + cw - 14, colLeft = colHave - 84, colPlaced = colLeft - 72, colNeeded = compact ? colLeft - 72 : colPlaced - 72;
         if (inView(y, 16)) {
             caps("ITEM", cx + 40, y);
             capsR("NEEDED", colNeeded, y);
-            capsR("PLACED", colPlaced, y);
+            if (!compact) capsR("PLACED", colPlaced, y);
             capsR("LEFT", colLeft, y);
             capsR("YOU HAVE", colHave, y);
         }
@@ -220,6 +223,8 @@ public final class MaterialListScreen extends EvadePanelScreen {
         UiFont.drawTabular(ctx, textRenderer, s, right - w, Math.round(UiFont.centredY(Role.BODY, mid, smooth)), color, Role.BODY, smooth);
     }
 
+    private boolean compact;
+
     private void row(DrawContext ctx, Materials.Entry e, int y, int mx, int my, int colNeeded, int colPlaced, int colLeft, int colHave) {
         int y2 = y + ROW_H - 2;
         boolean hv = mouseIn(mx, my, cx, y, cx + cw, y2);
@@ -229,15 +234,23 @@ public final class MaterialListScreen extends EvadePanelScreen {
         boolean done = e.left() == 0;
         Paint.rect(ctx, cx + 6, mid - 11, cx + 28, mid + 11, Tokens.R_XS, Tokens.N250);
         ctx.drawItem(new ItemStack(e.item()), cx + 9, Math.round(mid - 8));
-        kit.textCentredY(ellipsize(Materials.name(e.item()), Role.BODY, colNeeded - cx - 100), cx + 40, mid, done ? Tokens.N700 : Tokens.N950, Role.BODY);
+        int nameMax = colNeeded - 64 - (cx + 40);
+        if (compact) {
+            kit.textCentredY(ellipsize(Materials.name(e.item()), Role.BODY, nameMax), cx + 40, mid - 6, done ? Tokens.N700 : Tokens.N950, Role.BODY);
+            String pn = e.placed() + " / " + e.needed() + " placed";
+            UiFont.drawTabular(ctx, textRenderer, pn, cx + 40, Math.round(UiFont.centredY(Role.SMALL, mid + 7, smooth)), Tokens.N700, Role.SMALL, smooth);
+        } else {
+            kit.textCentredY(ellipsize(Materials.name(e.item()), Role.BODY, nameMax), cx + 40, mid, done ? Tokens.N700 : Tokens.N950, Role.BODY);
+            num(ctx, String.valueOf(e.placed()), colPlaced, mid, Tokens.N800);
+        }
         num(ctx, String.valueOf(e.needed()), colNeeded, mid, Tokens.N800);
-        num(ctx, String.valueOf(e.placed()), colPlaced, mid, Tokens.N800);
-        num(ctx, String.valueOf(e.left()), colLeft, mid - 2, done ? Tokens.N700 : Tokens.N950);
-        // A mini progress bar under Left: what of this item is already placed.
-        int bw = 56;
+        // LEFT: the number and a 2 px bar under it, centred as one group on the row's middle.
+        num(ctx, String.valueOf(e.left()), colLeft, mid - 3, done ? Tokens.N700 : Tokens.N950);
+        int bw = 44;
         float v = e.needed() == 0 ? 1f : e.placed() / (float) e.needed();
-        Paint.pill(ctx, colLeft - bw, y2 - 6, colLeft, y2 - 4, Tokens.N250);
-        if (v > 0) Paint.pill(ctx, colLeft - bw, y2 - 6, colLeft - bw + Math.max(2, bw * v), y2 - 4, done ? Theme.alpha(Tokens.OK, 0.8f) : Tokens.A500);
+        float barY = mid + 5;
+        Paint.pill(ctx, colLeft - bw, barY, colLeft, barY + 2, Tokens.N250);
+        if (v > 0) Paint.pill(ctx, colLeft - bw, barY, colLeft - bw + Math.max(2, bw * v), barY + 2, done ? Theme.alpha(Tokens.OK, 0.8f) : Tokens.N800);
         // You have: number and a status icon (all / some / none of what's left).
         String have = String.valueOf(e.inventory());
         String icon = done ? "check" : e.missing() == 0 ? "check" : e.inventory() > 0 ? "warn" : "error";

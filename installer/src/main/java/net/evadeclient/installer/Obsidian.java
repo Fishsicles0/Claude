@@ -66,7 +66,9 @@ final class Obsidian {
     // ------------------------------------------------------------------ radii and spacing (launcher px)
 
     /** Chips and badges; buttons, inputs and rows; cards and popovers; the hero, windows and dialogs. */
-    static final int R_XS = 5, R_SM = 8, R_MD = 12, R_LG = 18, R_XL = 24;
+    static final int R_XS = 5, R_SM = 8, R_MD = 12, R_LG = 18, R_XL = 27;
+    /** Launcher px per in-game design px (radii, shadows and type sizes scale by this). */
+    static final double DP = 1.5;
     /** The Evade slant (degrees): edge lights, progress heads, chevrons. */
     static final double SLANT = Math.tan(Math.toRadians(12));
 
@@ -489,16 +491,19 @@ final class Obsidian {
         Area band = new Area(shape);
         band.subtract(new Area(AffineTransform.getTranslateInstance(0, p).createTransformedShape(shape)));
         Paint was = g.getPaint();
-        float k = keyLight(b);
-        if (k > 0.01f) {
-            // the key light follows the cursor: the rim peaks under it (spec: 0.06 -> 0.16)
-            float f = (float) Math.max(0.02, Math.min(0.98, (lightX - b.getX()) / Math.max(1, b.getWidth())));
-            float lo = Math.max(0.01f, f - 0.22f), hi = Math.min(0.99f, f + 0.22f);
-            float peak = Math.min(0.5f, a + 0.12f * k);
-            g.setPaint(linear(b.getX(), 0, b.getMaxX(), 0, new float[]{0f, lo, f, hi, 1f},
-                    white(a * 0.2f), white(a), white(peak), white(a), white(a * 0.2f)));
-        } else g.setPaint(linear(b.getX(), 0, b.getMaxX(), 0, new float[]{0f, .2f, .8f, 1f}, white(0), white(a), white(a), white(0)));
+        g.setPaint(linear(b.getX(), 0, b.getMaxX(), 0, new float[]{0f, .2f, .8f, 1f}, white(0), white(a), white(a), white(0)));
         g.fill(band);
+        // the cursor key light: the rim brightens locally under the cursor (0.06 -> ~0.18), nowhere else
+        if (!Double.isNaN(lightX)) {
+            double dx = Math.max(0, Math.max(b.getX() - lightX, lightX - b.getMaxX())), dy = Math.abs(lightY - b.getY());
+            double d = Math.hypot(dx, dy);
+            if (d < LIGHT_REACH) {
+                float k = (float) (1 - d / LIGHT_REACH);
+                k *= k;
+                g.setPaint(linear(lightX - 160, 0, lightX + 160, 0, new float[]{0f, .5f, 1f}, white(0), white(Math.min(.6f, .14f * k + a * .6f * k)), white(0)));
+                g.fill(band);
+            }
+        }
         g.setPaint(was);
     }
 
@@ -587,15 +592,57 @@ final class Obsidian {
 
     /** As above, with the edge light at {@code edgeX} (outside the surface for icon-only items). */
     static void selected(Graphics2D g, double x, double y, double w, double h, double r, float a, double edgeX) {
+        selected(g, rr(x, y, w, h, r), a, edgeX);
+    }
+
+    /**
+     * The one selected-state language (game and launcher alike): the accent surface entering from the left
+     * (accentSurface, fading to nothing) and a 2px slanted edge light. Nothing else: no outline, no tint box.
+     */
+    static void selected(Graphics2D g, Shape shape, float a, double edgeX) {
         if (a <= 0.003f) return;
-        Shape shape = rr(x, y, w, h, r);
+        Rectangle2D b = shape.getBounds2D();
         Paint was = g.getPaint();
-        g.setPaint(linear(x, 0, x + w, 0, new float[]{0f, 1f}, alpha(mix(N200, RED900, .55f), .92f * a), alpha(N200, 0.5f * a)));
+        g.setPaint(linear(b.getX(), 0, b.getMaxX(), 0, new float[]{0f, .55f, 1f},
+                alpha(mix(N200, RED900, .50f), .95f * a), alpha(mix(N200, RED900, .18f), .75f * a), alpha(N250, .55f * a)));
         g.fill(shape);
         g.setPaint(was);
         rim(g, shape, .07f * a);
-        border(g, x, y, w, h, r, alpha(RED500, .18f * a));
-        slantEdge(g, edgeX, y + h * 0.24, h * 0.52, alpha(RED500, a));
+        slantEdge(g, edgeX, b.getY() + b.getHeight() * 0.24, b.getHeight() * 0.52, alpha(RED500, a));
+    }
+
+    /**
+     * A rounded rectangle whose waist pinches in while it stretches (the gooey glide): {@code pinch} 0..1, along the
+     * long axis when {@code vertical}.
+     */
+    static Shape goo(double x, double y, double w, double h, double r, float pinch, boolean vertical) {
+        if (pinch < 0.02f) return rr(x, y, w, h, r);
+        r = Math.min(r, Math.min(w, h) / 2);
+        double in = (vertical ? w : h) * 0.14 * Math.min(1f, pinch);
+        Path2D p = new Path2D.Double();
+        if (vertical) {
+            p.moveTo(x + r, y);
+            p.lineTo(x + w - r, y);
+            p.quadTo(x + w, y, x + w, y + r);
+            p.quadTo(x + w - in, y + h / 2, x + w, y + h - r);
+            p.quadTo(x + w, y + h, x + w - r, y + h);
+            p.lineTo(x + r, y + h);
+            p.quadTo(x, y + h, x, y + h - r);
+            p.quadTo(x + in, y + h / 2, x, y + r);
+            p.quadTo(x, y, x + r, y);
+        } else {
+            p.moveTo(x + r, y);
+            p.quadTo(x + w / 2, y + in, x + w - r, y);
+            p.quadTo(x + w, y, x + w, y + r);
+            p.lineTo(x + w, y + h - r);
+            p.quadTo(x + w, y + h, x + w - r, y + h);
+            p.quadTo(x + w / 2, y + h - in, x + r, y + h);
+            p.quadTo(x, y + h, x, y + h - r);
+            p.lineTo(x, y + r);
+            p.quadTo(x, y, x + r, y);
+        }
+        p.closePath();
+        return p;
     }
 
     /** The Evade slant: a thin parallelogram leaning 12° (edge lights, indicators). */
@@ -693,18 +740,7 @@ final class Obsidian {
     static void gooThumb(Graphics2D g, double a, double b, double y, double h, float pinch) {
         double x = Math.min(a, b), w = Math.abs(b - a);
         if (pinch < 0.02f) { segThumb(g, x, y, w, h); return; }
-        // a liquid bridge: the thumb's ends stay full height, its middle pinches in a little
-        double in = h * 0.16 * pinch;
-        Path2D p = new Path2D.Double();
-        double r = h / 2;
-        p.moveTo(x + r, y);
-        p.quadTo(x + w / 2, y + in, x + w - r, y);
-        p.quadTo(x + w, y, x + w, y + r);
-        p.quadTo(x + w, y + h, x + w - r, y + h);
-        p.quadTo(x + w / 2, y + h - in, x + r, y + h);
-        p.quadTo(x, y + h, x, y + r);
-        p.quadTo(x, y, x + r, y);
-        p.closePath();
+        Shape p = goo(x, y, w, h, h / 2, pinch, false);
         g.setPaint(linear(0, y, 0, y + h, N350, N300));
         g.fill(p);
         rim(g, p, .09f);
@@ -737,7 +773,8 @@ final class Obsidian {
             g.fill(new Rectangle2D.Double(tx, ry, 38, 5));
             g.setClip(clip);
         }
-        border(g, tx, ry, 38, 20, 10, white(.10f + .06f * hover));
+        // the off track's boundary: n600 (3:1 against a card, WCAG 1.4.11), lifting on hover
+        border(g, tx, ry, 38, 20, 10, alpha(mix(N600, N700, hover), 1f));
         if (on > 0.01f) {
             java.awt.Composite c0 = g.getComposite();
             g.setComposite(java.awt.AlphaComposite.getInstance(java.awt.AlphaComposite.SRC_OVER, Math.min(1f, on)));

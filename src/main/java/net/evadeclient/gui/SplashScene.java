@@ -84,16 +84,18 @@ public final class SplashScene {
             "Type .t <mod> to toggle any mod from chat",
     };
     public static final int T_PERCENT = T_TIPS + TIPS.length;
-    public static final int TEXT_COUNT = T_PERCENT + 101;
+    /** The separator between the step and the percentage. */
+    public static final int T_DOT = T_PERCENT + 101;
+    public static final int TEXT_COUNT = T_PERCENT + 102;
 
     /** The text for id {@code id}. */
     public static String text(int id) {
         return switch (id) {
-            case T_LOADING -> "Loading Evade";
+            case T_LOADING -> "Loading resources";
             case T_RELOADING -> "Reloading resources";
             case T_READY -> "Ready";
             case T_TIP -> "TIP";
-            default -> id < T_PERCENT ? TIPS[id - T_TIPS] : (id - T_PERCENT) + "%";
+            default -> id == T_DOT ? "  \u00b7  " : id < T_PERCENT ? TIPS[id - T_TIPS] : (id - T_PERCENT) + "%";
         };
     }
 
@@ -131,10 +133,8 @@ public final class SplashScene {
 
     // Texture geometry (scripts/draw-splash.py): texel sizes, and where the letters sit inside them.
     private static final float MARK_ASPECT = 432f / 288f, WORD_ASPECT = 960f / 288f;
-    /** The E's height as a fraction of the mark texture's, and the letters' height in the wordmark texture. */
-    private static final float MARK_BODY = 264f / 288f, WORD_LETTERS = 168f / 288f, WORD_LETTER_MID = 138f / 288f;
-    /** Letter height of the wordmark relative to the E (the lockup the menu uses). */
-    private static final float WORD_TO_E = 0.55f;
+    /** The E's height as a fraction of the mark texture's. The wordmark texture is the menu's (TitleArt word_960). */
+    private static final float MARK_BODY = 264f / 288f;
 
     private static final int EMBERS = 44;
     private static final float[] EX = new float[EMBERS], ESPEED = new float[EMBERS], ESIZE = new float[EMBERS],
@@ -191,7 +191,7 @@ public final class SplashScene {
         glow(c, cx, h * 1.02f, w * 1.5f, h * 0.55f, mono ? 0x6A6A74 : 0xA01020, a * (mono ? 0.06f : 0.22f));
 
         grid(c, w, h, u, at, a * (mono ? 0.021f : 0.027f));
-        streaks(c, w, h, u, at, mono ? 0xE8E8EE : 0xFF5B69, a * (mono ? 0.05f : 0.085f));
+        streaks(c, w, h, u, at, mono ? 0xE8E8EE : 0xFF5B69, a * (mono ? 0.04f : 0.065f));
         embers(c, w, h, u, at, mono, a);
 
         c.vignette(w, h, a * 0.82f);
@@ -234,8 +234,9 @@ public final class SplashScene {
         for (int i = 0; i < 3; i++) {
             float period = 11f + i * 3.7f;
             float p = ((at + i * 4.1f) / period) % 1f;
-            float len = diag * (0.42f + 0.12f * i);
-            float thick = Math.max(2f, u * (0.010f + 0.006f * i));
+            // Short glints (18-40% of the width, fading in and out along their length), not screen-long scratches.
+            float len = w * (0.18f + 0.11f * i);
+            float thick = Math.max(2f, u * (0.007f + 0.003f * i));
             // Travel along the streak's own direction, from off one side to off the other.
             float along = -diag * 0.75f + p * diag * 1.5f;
             float across = (i - 1) * h * 0.28f + h * 0.06f;
@@ -271,13 +272,19 @@ public final class SplashScene {
     /** The mark and wordmark with their intro, bloom and light sweep. */
     private static void logo(Canvas c, Frame f, int w, int h, float u, float cx, float cy, float calm, float a) {
         float t = f.time;
-        float markH = u * 0.18f, markW = markH * MARK_ASPECT;
+        float markH = u * 0.17f, markW = markH * MARK_ASPECT;
         float eH = markH * MARK_BODY;
-        float letter = eH * WORD_TO_E;
-        float wordH = letter / WORD_LETTERS, wordW = wordH * WORD_ASPECT;
-        float gap = eH * 0.20f;
-        float total = markW + gap + wordW;
-        float lockX = cx - total / 2;              // the mark's left edge in the final lockup
+        // The lockup is built exactly like the main menu's (TitleArt.lockup): a square mark box M whose E matches this
+        // mark's, the wordmark's letters half of M tall, 0.16 M after the box. Same artwork, same proportions, so the
+        // hand-over between this screen and the menu is a pure move with nothing to morph.
+        float boxM = eH / (352f / 512f);
+        float letter = boxM * 0.5f;
+        float wordH = letter / 0.62f, wordW = wordH * WORD_ASPECT;
+        float boxOff = markW * (55f / 432f) - boxM * (9f / 512f); // mark texture's left edge to the menu's mark box
+        float wordOff = boxOff + boxM * 1.16f;                    // mark texture's left edge to the wordmark
+        float visL = markW * (55f / 432f), visR = wordOff + wordW * (617f / 640f);
+        float total = visR - visL;
+        float lockX = cx - (visL + visR) / 2;      // the mark texture's left edge in the final lockup
         float markCxFinal = lockX + markW / 2;
 
         // Intro timings (seconds).
@@ -332,8 +339,8 @@ public final class SplashScene {
 
         // The wordmark, revealed left to right behind a soft edge, sliding in a touch from the left.
         // Anchored to the mark's right edge, so the word unrolls out of the mark as it slides into place.
-        float wx = markCx + markW / 2 + gap - (1f - reveal) * eH * 0.25f;
-        float wy = cy - wordH * WORD_LETTER_MID;
+        float wx = markCx - markW / 2 + wordOff - (1f - reveal) * eH * 0.25f;
+        float wy = cy - boxM / 2 + (boxM - letter) / 2 - (wordH - letter) * 0.42f;
         int wordCol = argb(f.mono ? 0xE6E6EA : 0xEDEDF1, a * smooth(clamp01(reveal * 3f)));
         reveal(c, WORD, Math.round(wx), Math.round(wy), Math.round(wordW), Math.round(wordH), reveal, wordCol);
 
@@ -353,7 +360,7 @@ public final class SplashScene {
             if (p < dur) {
                 float s = easeInOutSine(p / dur);
                 float band = markH * 0.55f;
-                float x0 = lockX - band, x1 = lockX + total + band;
+                float x0 = lockX + visL - band, x1 = lockX + visR + band;
                 float bx = x0 + (x1 - x0) * s;
                 float sa = a * (f.mono ? 0.45f : 0.70f) * (float) Math.sin(Math.PI * p / dur);
                 float mx = markCx - markW / 2, my = markCy - markH / 2;
@@ -459,17 +466,12 @@ public final class SplashScene {
                 pill(c, bx, by, fw, barH, argb(dark, ba), argb(bright, ba), argb(bright, ba));
                 // The middle blends dark -> bright: the line texture's falling half as a dark ramp over the bright fill.
                 c.blit(LINE, bx + r, by, fw - 2 * r, barH, 0.5f, 0.47f, 1f, 0.53f, argb(dark, ba));
-                float speed = clamp01(f.motion);
-                if (speed > 0.05f && f.motion >= CALM) {
-                    float period = 1.8f;
-                    float p = (t * speed / period) % 1f;
-                    float sw = Math.max(barH * 10f, barW * 0.16f);
-                    float sx = bx - sw + p * (fw + sw * 2);
-                    clippedLine(c, sx, sw, by, barH, bx + r, bx + fw - r, argb(0xFFFFFF, ba * (mono ? 0.35f : 0.5f)));
-                }
             }
+            // The comet head: emissive light (an additive glow, sigma about 4 design px) and a hot core.
             float head = shown < 1f ? 1f : 0.6f;
-            glow(c, bx + fw - r, by + barH / 2f, barH * 9f, barH * 5f, mono ? 0xFFFFFF : 0xFF2A3C, ba * 0.55f * head);
+            float dp = u / 540f;
+            glow(c, bx + fw - r, by + barH / 2f, 26f * dp, 14f * dp, mono ? 0xFFFFFF : 0xFF2A3C, ba * 0.75f * head);
+            glow(c, bx + fw - r, by + barH / 2f, 7f * dp, 5f * dp, mono ? 0xFFFFFF : 0xFFB0B8, ba * 0.65f * head);
         }
 
         // Text (once the font can draw): the status left above the bar, the percentage right, tips below.
@@ -481,11 +483,18 @@ public final class SplashScene {
         float ta = a * smooth(clamp01((t - textSince) / 0.45f)) * smooth(clamp01((t - 0.5f) / 0.6f));
         if (ta <= 0.003f) return;
         int th = c.textHeight();
-        int ty = by - th - Math.max(3, Math.round(u * 0.016f));
+        float dp = u / 540f;
+        // The step label, 14 design px under the bar: "Loading resources · 62%". The percentage sits right-aligned in
+        // a slot as wide as "100%", so the line never shifts as the digits change.
+        int ty = by + barH + Math.round(14f * dp);
         int status = f.complete ? T_READY : f.reloading ? T_RELOADING : T_LOADING;
-        c.text(status, bx, ty, argb(0xA8A8B2, ta * 0.9f));
         int pct = T_PERCENT + Math.min(100, (int) Math.floor(shown * 100f + 0.001f));
-        c.text(pct, bx + barW - c.textWidth(pct), ty, argb(0xF4F4F6, ta * 0.95f));
+        int pslot = c.textWidth(T_PERCENT + 100);
+        int sw = c.textWidth(status), dw = c.textWidth(T_DOT);
+        int sx = Math.round((w - (sw + dw + pslot)) / 2f);
+        c.text(status, sx, ty, argb(0x8C919C, ta));
+        c.text(T_DOT, sx + sw, ty, argb(0x636976, ta));
+        c.text(pct, sx + sw + dw + pslot - c.textWidth(pct), ty, argb(0xDADDE3, ta));
 
         // Tips: one every 4 s, fading in and out; from a little after the logo has formed.
         float tt = t - 1.2f;
@@ -498,7 +507,7 @@ public final class SplashScene {
             int lw = c.textWidth(T_TIP), gapPx = Math.max(4, c.textWidth(T_TIP) / 2);
             int total = lw + gapPx + c.textWidth(id);
             int x = Math.round((w - total) / 2f);
-            int y = by + barH + Math.max(8, Math.round(u * 0.06f));
+            int y = ty + th + Math.round(22f * dp);
             float rise = (1f - tipA) * th * 0.25f;
             c.text(T_TIP, x, Math.round(y + rise), argb(mono ? 0xFFFFFF : 0xFF4051, ta * tipA));
             c.text(id, x + lw + gapPx, Math.round(y + rise), argb(0x9B9BA6, ta * tipA));
@@ -516,14 +525,6 @@ public final class SplashScene {
         c.blit(DISC, x, y, r, h, 0, 0, r / (float) h, 1, left);
         c.fill(x + r, y, x + w - rw, y + h, mid);
         c.blit(DISC, x + w - rw, y, rw, h, 1 - rw / (float) h, 0, 1, 1, right);
-    }
-
-    /** The line texture's middle rows over [sx, sx + sw), clipped to [clip0, clip1). */
-    private static void clippedLine(Canvas c, float sx, float sw, int y, int h, int clip0, int clip1, int col) {
-        int x0 = Math.max(clip0, Math.round(sx)), x1 = Math.min(clip1, Math.round(sx + sw));
-        if (x1 <= x0) return;
-        float u0 = (x0 - sx) / sw, u1 = (x1 - sx) / sw;
-        c.blit(LINE, x0, y, x1 - x0, h, u0, 0.47f, u1, 0.53f, col);
     }
 
     // ----- helpers ---------------------------------------------------------------------------------------------

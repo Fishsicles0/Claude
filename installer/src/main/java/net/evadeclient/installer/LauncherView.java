@@ -127,7 +127,7 @@ public final class LauncherView extends JPanel {
     // ------------------------------------------------------------------ links (empty = not shown)
     static final String DISCORD = "https://evadeclient.com/discord", YOUTUBE = "", TIKTOK = ""; // the site page links the official invite
 
-    final Font inter, interBold;
+    final Font inter, interBold, interSemi;
     final Image mark, word;
 
     // ------------------------------------------------------------------ state (EDT only)
@@ -294,6 +294,8 @@ public final class LauncherView extends JPanel {
     public LauncherView() {
         inter = font("/evade/inter-medium.ttf");
         interBold = font("/evade/inter-bold.ttf");
+        Font semi = font("/evade/inter-semibold.ttf");
+        interSemi = semi.getFamily().equals(Font.SANS_SERIF) ? interBold : semi;
         mark = image("/evade/mark.png");
         word = image("/evade/word.png");
         setPreferredSize(new java.awt.Dimension(W, H));
@@ -352,8 +354,13 @@ public final class LauncherView extends JPanel {
         tools = new LauncherTools(this);
 
         MouseAdapter ma = new MouseAdapter() {
-            @Override public void mouseMoved(MouseEvent e) { mouse = logical(e); updateHover(mouse); }
-            @Override public void mouseExited(MouseEvent e) { mouse = null; hovered = null; setCursor(Cursor.getDefaultCursor()); repaint(); }
+            @Override public void mouseMoved(MouseEvent e) {
+                Point was = mouse;
+                mouse = logical(e);
+                updateHover(mouse);
+                keyLightMoved(was, mouse);
+            }
+            @Override public void mouseExited(MouseEvent e) { keyLightMoved(mouse, null); mouse = null; hovered = null; setCursor(Cursor.getDefaultCursor()); repaint(); }
             @Override public void mousePressed(MouseEvent e) {
                 requestFocusInWindow();
                 if (e.getButton() == MouseEvent.BUTTON1) { pressed = hit(logical(e)); repaint(); }
@@ -454,10 +461,30 @@ public final class LauncherView extends JPanel {
         return null;
     }
 
+    /** Whether the cursor key light is on: Evade Glass on, motion not reduced, the dark theme. */
+    boolean keyLightOn() { return LauncherTheme.glass() && !LauncherTheme.reduceMotion() && !LauncherTheme.light(); }
+
+    /** The key light only changes surfaces within its reach of the cursor: repaint just that area (cheap). */
+    private void keyLightMoved(Point from, Point to) {
+        if (!keyLightOn() || Objects.equals(from, to)) return;
+        int reach = (int) Obsidian.LIGHT_REACH + 24;
+        Rectangle r = null;
+        for (Point p : new Point[]{from, to}) {
+            if (p == null) continue;
+            Rectangle a = new Rectangle(p.x - reach, p.y - reach, 2 * reach, 2 * reach);
+            r = r == null ? a : r.union(a);
+        }
+        if (r != null) repaint(toScreen(r));
+    }
+
     private void updateHover(Point p) {
         String was = hovered;
         hovered = hit(p);
-        if (!Objects.equals(was, hovered)) repaint();
+        if (!Objects.equals(was, hovered)) {
+            hoverAt = System.currentTimeMillis();
+            repaint();
+            if (hovered != null) tipTimer.restart();
+        }
         boolean hand = hovered != null && !hovered.startsWith("x-") && !hovered.equals("dismiss");
         setCursor(hand ? Cursor.getPredefinedCursor(Cursor.HAND_CURSOR) : Cursor.getDefaultCursor());
     }
@@ -483,6 +510,8 @@ public final class LauncherView extends JPanel {
 
     void click(String id) {
         if (id == null) return;
+        lastClick = id;
+        lastClickAt = System.currentTimeMillis();
         Window w = SwingUtilities.getWindowAncestor(this);
         Launcher.Instance sel = selected(), foc = focused();
         if (popup != null && !id.startsWith("pop:")) {
@@ -829,7 +858,11 @@ public final class LauncherView extends JPanel {
         g.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
         if (uiScale != 1f) g.scale(uiScale, uiScale);
         nextFrame();
+        if (keyLightOn() && mouse != null && !snapshotting) { Obsidian.lightX = mouse.x; Obsidian.lightY = mouse.y; }
+        else if (keyLightOn() && snapshotting && shotLight != null) { Obsidian.lightX = shotLight.x; Obsidian.lightY = shotLight.y; }
+        else Obsidian.lightX = Obsidian.lightY = Double.NaN;
         hitMap.clear();
+        tips.clear();
         scrollAreas.clear();
         animating = false;
         SIDE = RAIL;
@@ -849,9 +882,14 @@ public final class LauncherView extends JPanel {
         }
         if (page != Page.GAME) game.hideFields();
         paintTopRight(g);
+        if (modal != shownModal) { shownModal = modal; modalAt = System.currentTimeMillis(); }
+        if (!Objects.equals(overlay, shownOverlay)) { shownOverlay = overlay; overlayAt = System.currentTimeMillis(); }
+        if (popup != shownPopup) { if (shownPopup == null || popup == null) popupAt = System.currentTimeMillis(); shownPopup = popup; }
         if (modal != null) {
             hitMap.clear();
-            modalBox = paintModal(g);
+            Graphics2D mg = entering(g, modalAt, 200, 0);
+            modalBox = paintModal(mg);
+            mg.dispose();
         }
         if (overlay != null && modal == null) {
             Rectangle close = hitMap.get("close"), min = hitMap.get("min"), bell = hitMap.get("bell");
@@ -860,13 +898,15 @@ public final class LauncherView extends JPanel {
             if (close != null) hitMap.put("close", close);
             if (min != null) hitMap.put("min", min);
             if (bell != null) hitMap.put("bell", bell);
-            if (overlay.equals("bell")) paintNotices(g);
-            else if (overlay.equals("friends")) paintFriends(g);
-            else if (overlay.equals("whatsnew")) extras.paintWhatsNew(g);
-            else if (overlay.equals("keys")) extras.paintKeys(g);
-            else if (tools.paintOverlay(g, overlay)) { /* import, optional extras */ }
-            else if (overlayServer() != null) paintServerCard(g, overlayIndex());
+            Graphics2D og = entering(g, overlayAt, 220, 8);
+            if (overlay.equals("bell")) paintNotices(og);
+            else if (overlay.equals("friends")) paintFriends(og);
+            else if (overlay.equals("whatsnew")) extras.paintWhatsNew(og);
+            else if (overlay.equals("keys")) extras.paintKeys(og);
+            else if (tools.paintOverlay(og, overlay)) { /* import, optional extras */ }
+            else if (overlayServer() != null) paintServerCard(og, overlayIndex());
             else overlay = null;
+            og.dispose();
         }
         if (popup != null) {
             if (modal == null) {
@@ -879,7 +919,9 @@ public final class LauncherView extends JPanel {
             } else {
                 hitMap.put("dismiss", new Rectangle(0, 0, W, H));
             }
-            paintPopup(g);
+            Graphics2D pg = entering(g, popupAt, 160, -6);
+            paintPopup(pg);
+            pg.dispose();
         }
         // Real text fields sit where the painted boxes are; any covered by a menu or dialog hide meanwhile.
         Rectangle pop = popup != null ? new Rectangle(popup.x(), popup.y(), popup.w(), popup.items().size() * 38 + 12) : null;
@@ -903,13 +945,14 @@ public final class LauncherView extends JPanel {
     /** The toast and the rail's labels go over everything, the embedded Clips pages included. */
     @Override protected void paintChildren(Graphics g0) {
         super.paintChildren(g0);
-        if (toast == null && sideTip == null) return;
+        if (toast == null && sideTip == null && (hovered == null || !tips.containsKey(hovered))) return;
         Graphics2D g = ThemedGraphics.withText((Graphics2D) g0.create());
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
         g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
         g.setRenderingHint(RenderingHints.KEY_FRACTIONALMETRICS, RenderingHints.VALUE_FRACTIONALMETRICS_ON);
         if (uiScale != 1f) g.scale(uiScale, uiScale);
         paintSideTip(g);
+        paintTooltip(g);
         if (toast != null) paintToast(g);
         g.dispose();
     }
@@ -989,53 +1032,73 @@ public final class LauncherView extends JPanel {
 
     private void paintRail(Graphics2D g) {
         g.drawImage(mark, (RAIL - 40) / 2, 26, 40, 40, null);
-        String[][] nav = {{"nav-home", "Home", "home"}, {"nav-instances", "Instances", "layers"}, {"nav-mods", "Mods", "cube"},
+        String[][] nav = {{"nav-home", "Home", "home"}, {"nav-instances", "Instances", "instances"}, {"nav-mods", "Mods", "puzzle"},
                 {"nav-clips", "Clips", "clip"}, {"nav-game", "Game", "pulse"}};
         Page[] pages = {Page.HOME, Page.INSTANCES, Page.MODS, Page.CLIPS, Page.GAME};
+        // one selection for the whole rail that glides (and stretches) between items
+        int sel = -1;
+        for (int i = 0; i <= nav.length; i++) if (page == (i == nav.length ? Page.SETTINGS : pages[i])) sel = i;
+        if (sel >= 0) {
+            int ty = railY(sel, nav.length);
+            float[] gy = goo("rail-sel", ty, ty + RAIL_ITEM);
+            Shape blob = Obsidian.goo(RAIL_PAD, gy[0], RAIL - 2 * RAIL_PAD, gy[1] - gy[0], Obsidian.R_MD, gy[2], true);
+            Obsidian.selected(g, blob, 1f, 4);
+        }
         String tip = null;
         int tipY = 0;
         for (int i = 0; i <= nav.length; i++) {
             boolean settingsItem = i == nav.length;
             String id = settingsItem ? "nav-settings" : nav[i][0];
             Page p = settingsItem ? Page.SETTINGS : pages[i];
-            int y = settingsItem ? H - 24 - 52 : 108 + i * 64;
-            if (railButton(g, id, y, settingsItem ? "gear" : nav[i][2], page == p)) { tip = settingsItem ? "Settings" : nav[i][1]; tipY = y + 26; }
+            int y = railY(i, nav.length);
+            if (railButton(g, id, y, settingsItem ? "gear" : nav[i][2], settingsItem ? "Settings" : nav[i][1], page == p)) {
+                tip = settingsItem ? "Settings" : nav[i][1];
+                tipY = y + RAIL_ITEM / 2;
+            }
+            int dx = RAIL - RAIL_PAD - 16, dy = y + 8;
             if (p == Page.CLIPS && clips != null) {
                 var st = clips.status;
                 boolean rec = st.recording(), live = st.state() == net.evadeclient.clips.core.CaptureEngine.State.LIVE;
                 if (rec || live || clipsBlocked) {
-                    int dx = (RAIL - 52) / 2 + 52 - 10, dy = y + 6;
                     g.setColor(RAIL_BG);
                     g.fill(new Ellipse2D.Double(dx - 2, dy - 2, 12, 12));
                     g.setColor(clipsBlocked ? AMBER : rec ? RED_HI : OK);
                     g.fill(new Ellipse2D.Double(dx, dy, 8, 8));
                 }
             } else if (p == Page.CLIPS && clipsBlocked) {
-                int dx = (RAIL - 52) / 2 + 52 - 10, dy = y + 6;
                 g.setColor(AMBER);
                 g.fill(new Ellipse2D.Double(dx, dy, 8, 8));
             }
         }
-        sideTip = tip;
+        // the labels sit under the icons, so the bubble is only needed when they're too small to read
+        sideTip = uiScale < 0.85f ? tip : null;
         sideTipY = tipY;
     }
 
+    /** Rail items: a 64×58 target with the icon over an 11px label. */
+    static final int RAIL_ITEM = 58, RAIL_PAD = 12;
+
+    private int railY(int i, int n) { return i == n ? H - 22 - RAIL_ITEM : 100 + i * 64; }
+
     /** One rail button: a rounded square, filled red when its page is open, with a small tab on the rail's edge. */
-    private boolean railButton(Graphics2D g, String id, int y, String iconKind, boolean on) {
-        int s = 52, x = (RAIL - s) / 2;
+    private boolean railButton(Graphics2D g, String id, int y, String iconKind, String label, boolean on) {
+        int x = RAIL_PAD, s = RAIL - 2 * RAIL_PAD, h = RAIL_ITEM;
         float t = anim(id, id.equals(hovered));
         float a = anim(id + "-on", on);
         float p = press(id);
         double dy = p;
         if (t > 0.01f && a < 0.99f) {
-            g.setColor(Obsidian.alpha(Obsidian.N250, 0.75f * t * (1 - a)));
-            g.fill(Obsidian.rr(x, y + dy, s, s, Obsidian.R_MD));
-            Obsidian.rim(g, Obsidian.rr(x, y + dy, s, s, Obsidian.R_MD), 0.06f * t * (1 - a));
+            Shape box = Obsidian.rr(x, y + dy, s, h, Obsidian.R_MD);
+            g.setColor(Obsidian.alpha(Obsidian.N250, 0.8f * t * (1 - a)));
+            g.fill(box);
+            Obsidian.rim(g, box, 0.07f * t * (1 - a));
         }
-        // selected: light entering from the left over a red-tinted surface, a slanted edge light, the icon lit
-        Obsidian.selected(g, x, y + dy, s, s, Obsidian.R_MD, a, 4);
-        icon(g, iconKind, x + s / 2, (int) Math.round(y + s / 2 + dy), 20, mix(mix(Obsidian.N700, TEXT, t), RED_HI, a));
-        hit(id, new Rectangle(x, y, s, s));
+        Color c = mix(mix(Obsidian.N700, TEXT, t), RED_HI, a);
+        icon(g, iconKind, x + s / 2, (int) Math.round(y + 22 + dy), 20, c);
+        g.setFont(semi(10.5f, label));
+        g.setColor(mix(mix(Obsidian.N700, Obsidian.N900, t), TEXT, a));
+        center(g, label, x, (int) Math.round(y + 38 + dy), s, 16);
+        hit(id, new Rectangle(x, y, s, h));
         return id.equals(hovered);
     }
 
@@ -1046,7 +1109,7 @@ public final class LauncherView extends JPanel {
     private void paintSideTip(Graphics2D g) {
         String tip = sideTip;
         if (tip == null) return;
-        g.setFont(interBold.deriveFont(12f));
+        g.setFont(interSemi.deriveFont(12f));
         int tw = g.getFontMetrics().stringWidth(tip) + 22;
         int tx = RAIL + 8, ty = sideTipY - 15;
         Obsidian.surface(g, tx, ty, tw, 30, Obsidian.R_SM, Obsidian.E5.noAmbient(), Obsidian.N350, Obsidian.N300, 0);
@@ -1080,6 +1143,7 @@ public final class LauncherView extends JPanel {
             g.setStroke(new BasicStroke(1f));
         } else icon(g, iconKind, x + s / 2, (int) Math.round(y + s / 2 + p), 18, c);
         hitMap.put(id, new Rectangle(x, y, s, s));
+        tip(id, switch (id) { case "close" -> "Close"; case "min" -> "Minimise"; case "bell" -> "Notifications"; default -> null; });
     }
 
     /** Right end of the top bar: Clips status, notifications, minimise and close. */
@@ -1174,6 +1238,7 @@ public final class LauncherView extends JPanel {
             }
             icon(g, links.get(i)[1], bx + 16, y + 20, 16, mix(DIM, TEXT, t));
             hit(id, new Rectangle(bx, y + 4, 32, 32));
+            tip(id, links.get(i)[2]);
         }
         paintServersPill(g, x + w + 12, y, topRightStart - 12 - (x + w + 12));
     }
@@ -1200,7 +1265,7 @@ public final class LauncherView extends JPanel {
                 String k = ServersDat.key(sv.address());
                 Image icon = serverIcons.get(k);
                 Shape was = g.getClip();
-                g.clip(new RoundRectangle2D.Double(bx + 2, by + 2, 28, 28, 14, 14));
+                g.clip(new RoundRectangle2D.Double(bx + 2, by + 2, 28, 28, 16, 16));
                 if (icon != null) {
                     Object hint = g.getRenderingHint(RenderingHints.KEY_INTERPOLATION);
                     g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
@@ -1222,13 +1287,15 @@ public final class LauncherView extends JPanel {
                     g.fill(new Ellipse2D.Double(bx + 24, by + 24, 7, 7));
                 }
                 hit(id, new Rectangle(bx, by, 32, 32));
+                tip(id, sv.name() != null && !sv.name().isBlank() ? sv.name() : sv.address());
             } else {
                 String id = "server-add:" + i;
                 float t = anim(id, id.equals(hovered));
                 g.setColor(new Color(255, 255, 255, Math.round(8 + 14 * t)));
-                g.fill(new RoundRectangle2D.Double(bx + 2, by + 2, 28, 28, 14, 14));
+                g.fill(new RoundRectangle2D.Double(bx + 2, by + 2, 28, 28, 16, 16));
                 icon(g, "plus", bx + 16, by + 16, 12, mix(DIM, TEXT, t));
                 hit(id, new Rectangle(bx, by, 32, 32));
+                tip(id, "Add a server");
             }
         }
         serversPillX = sx;
@@ -1269,6 +1336,10 @@ public final class LauncherView extends JPanel {
         fade = fade * fade * (3 - 2 * fade);
         if (slideFrom >= 0 && fade < 1f) drawHeroLayer(g, slideFrom, x, y, w, h, 1f);
         drawHeroLayer(g, slide, x, y, w, h, fade);
+        Shape box = Obsidian.rr(x, y, w, h, r);
+        Obsidian.sheen(g, box, 1f);
+        Obsidian.rim(g, box, 0.16f);
+        Obsidian.border(g, x, y, w, h, r, Obsidian.white(.08f));
 
         switch (play) {
             case UPDATING, LAUNCHING -> paintHeroProgress(g, x + 40, y + 8, w - 80, h - 16);
@@ -1293,7 +1364,8 @@ public final class LauncherView extends JPanel {
         int dx = (int) Math.round(x * sx + t.getTranslateX()), dy = (int) Math.round(y * sy + t.getTranslateY());
         int dw = (int) Math.round((x + w) * sx + t.getTranslateX()) - dx, dh = (int) Math.round((y + h) * sy + t.getTranslateY()) - dy;
         if (dw <= 0 || dh <= 0) return;
-        String key = name + "|" + (img != null) + "|" + idle + "|" + dw + "x" + dh + "|" + sx + "|" + LauncherTheme.generation() + "|" + roundCorners;
+        boolean glass = LauncherTheme.glass();
+        String key = name + "|" + (img != null) + "|" + idle + "|" + dw + "x" + dh + "|" + sx + "|" + LauncherTheme.generation() + "|" + roundCorners + "|" + glass;
         BufferedImage layer = heroLayers.get(key);
         if (layer == null) {
             layer = new BufferedImage(dw, dh, BufferedImage.TYPE_INT_ARGB_PRE);
@@ -1310,6 +1382,8 @@ public final class LauncherView extends JPanel {
             }
             paintHeroArt(b, img, w, h, idle);
             b.dispose();
+            // Evade Glass: the hero is a thick slab over its picture; the picture bends at the rim
+            if (glass) layer = Obsidian.lens(layer, Obsidian.R_LG * sx, Math.min(16 * sx, dh * 0.15), 7 * sx, 0.05f);
             heroLayers.put(key, layer);
         }
         Graphics2D q = (Graphics2D) g.create();
@@ -1342,21 +1416,18 @@ public final class LauncherView extends JPanel {
         g.setPaint(Obsidian.linear(0, 0, 0, 90, Obsidian.white(.045f), Obsidian.white(0)));
         g.fill(box);
         g.setClip(was);
-        Obsidian.rim(g, box, 0.16f);
-        Obsidian.border(g, 0, 0, w, h, r, Obsidian.white(.07f));
     }
 
     private void paintHeroIdle(Graphics2D g, Launcher.Instance sel, int x, int y, int w, int h) {
         // tag
-        String tag = "EVADE CLIENT" + (sel != null && sel.installed != null ? "  v" + sel.installed.evadeVersion() : "");
-        g.setFont(interBold.deriveFont(10f));
-        int tw = (int) (g.getFontMetrics().stringWidth(tag) + tag.length() * 1.3f) + 34;
-        g.setColor(Obsidian.alpha(Obsidian.RED900, .55f));
+        String tag = "EVADE CLIENT" + (sel != null && sel.installed != null ? "  ·  " + sel.installed.evadeVersion() : "");
+        g.setFont(semi(10f, tag));
+        int tw = (int) (g.getFontMetrics().stringWidth(tag) + tag.length() * 1.3f) + 24;
+        g.setColor(Obsidian.white(.06f));
         g.fill(Obsidian.rr(x, y + 44, tw, 24, 12));
-        Obsidian.border(g, x, y + 44, tw, 24, 12, Obsidian.alpha(Obsidian.RED500, .35f));
-        Obsidian.slantEdge(g, x + 11, y + 50, 12, RED_HI);
-        g.setColor(Obsidian.RED300);
-        spaced(g, tag, x + 22, y + 60, 1.3f);
+        Obsidian.border(g, x, y + 44, tw, 24, 12, Obsidian.white(.16f));
+        g.setColor(Obsidian.N900);
+        spaced(g, tag, x + 12, y + 60, 1.3f);
         // the instance, big (display role: bold, tight tracking)
         g.setFont(display(50f));
         g.setColor(TEXT);
@@ -1402,7 +1473,7 @@ public final class LauncherView extends JPanel {
         if (running != null) label = "PLAYING";
         int by = y + h - 40 - 64;
         launchButton(g, "play", x, by, 232, 64, label, checking ? "ONE MOMENT" : sub, ready && sel != null);
-        squareButton(g, "home-switch", x + 232 + 12, by, 64, "layers", "Switch instance");
+        squareButton(g, "home-switch", x + 232 + 12, by, 64, "instances", "Switch instance");
         game.heroButtons(g, sel, x + 232 + 12 + 64 + 12, by);
 
         // artwork dots
@@ -1423,6 +1494,7 @@ public final class LauncherView extends JPanel {
         float t = enabled ? anim(id, id.equals(hovered)) : 0;
         float p = enabled ? press(id) : 0;
         double dy = Obsidian.cta(g, x, y, w, h, Obsidian.R_MD, t, p, enabled);
+        if (enabled) igniteOver(g, id, x, y + dy, w, h, Obsidian.R_MD);
         Color fg = enabled ? Color.WHITE : Obsidian.N600;
         g.setFont(interBold.deriveFont(19f));
         FontMetrics fm = g.getFontMetrics();
@@ -1458,49 +1530,251 @@ public final class LauncherView extends JPanel {
         Obsidian.border(g, x, y + p, s, s, Obsidian.R_MD, Obsidian.white(.10f + .06f * t));
         icon(g, iconKind, x + s / 2, (int) Math.round(y + s / 2 + p), 20, mix(Obsidian.N900, Color.WHITE, t));
         hit(id, new Rectangle(x, y, s, s));
+        if (tipText != null) tip(id, tipText);
     }
 
     /** Right of the hero: the player's skin standing on their card, their name, and account/friends buttons. */
     private void paintProfile(Graphics2D g, int x, int y, int w, int h) {
-        int cy = y + 96, ch = h - 96;
-        card(g, x, cy, w, ch, false);
-        // the skin, standing on the card
-        int bh = 176, bw = Math.round(bh * 0.5f);
-        int bx = x + (w - bw) / 2, byBottom = cy + 92;
-        // a stage for the figure: a soft emissive backlight and a floor shadow (no hard bar)
-        Obsidian.glow(g, x + w / 2.0, byBottom - 70, 130, 120, RED, 0.16f);
-        Obsidian.glow(g, x + w / 2.0, byBottom + 2, 64, 9, Color.BLACK, 0.55f);
-        if (playerBody != null) {
-            int iw = playerBody.getWidth(null), ih = playerBody.getHeight(null);
-            double s = bh / (double) Math.max(1, ih);
-            int dw = (int) Math.round(iw * s);
-            Object hint = g.getRenderingHint(RenderingHints.KEY_INTERPOLATION);
-            g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
-            g.drawImage(playerBody, x + (w - dw) / 2, byBottom - bh, dw, bh, null);
-            g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, hint);
-        } else defaultBody(g, bx, byBottom - bh, bw, bh);
-        g.setPaint(Obsidian.linear(x + w / 2.0 - 70, 0, x + w / 2.0 + 70, 0, new float[]{0f, .5f, 1f},
-                Obsidian.alpha(Obsidian.RED500, 0), Obsidian.alpha(Obsidian.RED500, .9f), Obsidian.alpha(Obsidian.RED500, 0)));
-        g.fill(new Rectangle2D.Double(x + w / 2.0 - 70, byBottom + 4, 140, 1.5));
+        // the account card: Evade Glass over the page, the player's bust lit like the game's title screen
+        int stageH = 176;
+        glassPanel(g, "account", x, y, w, h, Obsidian.R_LG, (b, ox, oy) -> {
+            // what the glass refracts: the stage light behind the bust
+            Obsidian.glow(b, ox + w / 2.0, oy + 96, 150, 120, RED, 0.30f);
+            Obsidian.glow(b, ox + w * 0.15, oy + h * 0.85, 160, 120, new Color(0x3A4A78), 0.22f);
+        });
+        Shape card = Obsidian.rr(x, y, w, h, Obsidian.R_LG);
+        Shape clip = g.getClip();
+        g.clip(card);
+        // stage: backlight, a floor shadow and the bust
+        double cx = x + w / 2.0, floor = y + stageH;
+        Obsidian.glow(g, cx, y + 96, 120, 100, RED, 0.18f);
+        Obsidian.glow(g, cx, floor - 2, 96, 12, Obsidian.N0, 0.65f);
+        paintBust(g, (int) cx, y + 26, stageH - 30);
+        g.setClip(clip);
+        g.setPaint(Obsidian.linear(cx - 80, 0, cx + 80, 0, new float[]{0f, .5f, 1f},
+                Obsidian.white(0), Obsidian.white(.10f), Obsidian.white(0)));
+        g.fill(new Rectangle2D.Double(cx - 80, floor, 160, Obsidian.px(g)));
         // name
         g.setFont(display(22f));
         g.setColor(TEXT);
-        center(g, ellipsizeEnd(g, playerName != null ? playerName : "Not signed in", w - 40), x, byBottom + 18, w, 30);
+        center(g, ellipsizeEnd(g, playerName != null ? playerName : "Not signed in", w - 40), x, (int) floor + 12, w, 30);
         g.setFont(inter.deriveFont(12f));
         g.setColor(playerName != null ? DIM : FAINT);
-        center(g, playerName != null ? "Minecraft account" : "Sign in once in the Minecraft Launcher", x, byBottom + 46, w, 18);
-        int ix = x + 24, iw = w - 48, ry = byBottom + 78;
+        center(g, playerName != null ? "Minecraft account" : "Sign in once in the Minecraft Launcher", x, (int) floor + 40, w, 18);
+        int ix = x + 20, iw = w - 40, ry = y + h - 20 - 44 - 10 - 44;
         if (playerName != null) {
-            accentButton(g, "manage-account", ix, ry, iw - 52, 44, "Manage account");
-            squareSmall(g, "friends-add", ix + iw - 44, ry, 44, "user-plus");
+            ghostButton(g, "manage-account", ix, ry, iw - 54, 44, "Manage account", false, "gear");
+            iconSquare(g, "friends-add", ix + iw - 44, ry, 44, "user-plus");
             ghostButton(g, "friends", ix, ry + 54, iw, 44, "Your friends", false, "users");
         } else {
-            accentButton(g, "play-again", ix, ry, iw, 44, "Open the Minecraft Launcher");
+            ghostButton(g, "play-again", ix, ry, iw, 44, "Open the Minecraft Launcher", false, "external");
             ghostButton(g, "friends", ix, ry + 54, iw, 44, "Your friends", false, "users");
         }
     }
 
-    /** No skin yet: a plain standing figure in the launcher's colours (simple shapes, no game art). */
+    /** A square secondary icon button (no label). */
+    void iconSquare(Graphics2D g, String id, int x, int y, int s, String kind) {
+        float t = anim(id, id.equals(hovered));
+        float p = press(id);
+        Obsidian.secondary(g, x, y, s, s, Obsidian.R_SM, t, p);
+        icon(g, kind, x + s / 2, (int) Math.round(y + s / 2 + p), 18, mix(Obsidian.N800, TEXT, t));
+        hit(id, new Rectangle(x, y, s, s));
+    }
+
+    /** Lit busts by source picture and device height. */
+    private final Map<String, BufferedImage> busts = new LinkedHashMap<>(4, 0.75f, true) {
+        @Override protected boolean removeEldestEntry(Map.Entry<String, BufferedImage> e) { return size() > 4; }
+    };
+
+    /**
+     * The player's bust (head and shoulders of their skin render) with the title screen's light: a white key rim from
+     * the top-left and a red back-rim on the right. With only a face, the face; with nothing, a quiet head silhouette.
+     */
+    private void paintBust(Graphics2D g, int cx, int top, int h) {
+        AffineTransform t = g.getTransform();
+        double sx = t.getScaleX();
+        Image src = playerBody != null ? playerBody : playerFace;
+        if (src == null || src.getWidth(null) <= 1) {
+            // neutral silhouette at 40%
+            Composite c0 = g.getComposite();
+            g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.4f));
+            double hs = h * 0.42;
+            g.setPaint(Obsidian.linear(0, top, 0, top + h, Obsidian.N600, Obsidian.N400));
+            g.fill(new RoundRectangle2D.Double(cx - hs / 2, top + h * 0.08, hs, hs, hs * 0.22, hs * 0.22));
+            Path2D sh = new Path2D.Double();
+            double sy = top + h * 0.08 + hs + 8, sw = h * 0.86;
+            sh.moveTo(cx - sw / 2, top + h);
+            sh.curveTo(cx - sw / 2, sy + 6, cx - sw * 0.3, sy, cx, sy);
+            sh.curveTo(cx + sw * 0.3, sy, cx + sw / 2, sy + 6, cx + sw / 2, top + h);
+            sh.closePath();
+            g.fill(sh);
+            g.setComposite(c0);
+            return;
+        }
+        boolean body = src == playerBody;
+        int iw = src.getWidth(null), ih = src.getHeight(null);
+        // a body render: its top 52% is the head and shoulders; a face is square
+        int cropH = body ? (int) Math.round(ih * 0.46) : ih;
+        double dh = h, dw = dh * iw / (double) cropH;
+        if (!body) { dw = dh = h * 0.62; }
+        int devW = Math.max(1, (int) Math.round(dw * sx)), devH = Math.max(1, (int) Math.round(dh * sx));
+        String key = System.identityHashCode(src) + "|" + devW + "x" + devH;
+        BufferedImage lit = busts.get(key);
+        if (lit == null) {
+            lit = litBust(src, iw, cropH, devW, devH, body, sx);
+            busts.put(key, lit);
+        }
+        double bx = cx - dw / 2, by = body ? top : top + (h - dh) / 2;
+        Graphics2D q = (Graphics2D) g.create();
+        q.setTransform(new AffineTransform());
+        q.drawImage(lit, (int) Math.round(bx * sx + t.getTranslateX()), (int) Math.round(by * t.getScaleY() + t.getTranslateY()), null);
+        q.dispose();
+    }
+
+    /** Scales the picture to device size (pixel-art crisp when enlarging) and adds the key and back rim lights. */
+    private static BufferedImage litBust(Image src, int iw, int cropH, int w, int h, boolean body, double sx) {
+        BufferedImage base = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D b = base.createGraphics();
+        b.setRenderingHint(RenderingHints.KEY_INTERPOLATION, iw * 2 < w ? RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR
+                : RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+        if (!body) {
+            b.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            b.setClip(new RoundRectangle2D.Double(0, 0, w, h, w * 0.18, h * 0.18));
+        }
+        b.drawImage(src, 0, 0, w, h, 0, 0, iw, cropH, null);
+        b.dispose();
+        int[] px = ((java.awt.image.DataBufferInt) base.getRaster().getDataBuffer()).getData();
+        int[] out = px.clone();
+        int k = Math.max(1, (int) Math.round(1 * sx)), kb = Math.max(1, (int) Math.round(2 * sx));
+        for (int y = 0; y < h; y++) {
+            for (int x = 0; x < w; x++) {
+                int i = y * w + x, a = px[i] >>> 24;
+                if (a == 0) continue;
+                // key rim: an edge whose top-left neighbour is empty catches white light
+                int nx = x - k, ny = y - k;
+                int na = nx < 0 || ny < 0 ? 0 : px[ny * w + nx] >>> 24;
+                float key = Math.max(0, a - na) / 255f * 0.30f;
+                // back rim: an edge whose right neighbour is empty glows red
+                int rx = x + kb;
+                int ra = rx >= w ? 0 : px[y * w + rx] >>> 24;
+                float back = Math.max(0, a - ra) / 255f * 0.55f;
+                int c = px[i];
+                int r = (c >> 16) & 255, gg = (c >> 8) & 255, bb = c & 255;
+                r = Math.min(255, Math.round(r + (255 - r) * key + (0xFF - r) * back * 0.85f));
+                gg = Math.min(255, Math.round(gg + (255 - gg) * key + (0x55 - gg) * back * 0.85f));
+                bb = Math.min(255, Math.round(bb + (255 - bb) * key + (0x66 - bb) * back * 0.85f));
+                out[i] = (a << 24) | (r << 16) | (gg << 8) | bb;
+            }
+        }
+        System.arraycopy(out, 0, px, 0, px.length);
+        // fade the bust out at the bottom so it rises from the card (no hard cut at the waist)
+        if (body) {
+            for (int y = (int) (h * 0.80); y < h; y++) {
+                float f = Math.max(0f, Math.min(1f, 1 - (y - h * 0.80f) / (h * 0.20f)));
+                f = f * f;
+                for (int x = 0; x < w; x++) {
+                    int i = y * w + x, a = px[i] >>> 24;
+                    px[i] = (Math.round(a * f) << 24) | (px[i] & 0xFFFFFF);
+                }
+            }
+        }
+        return base;
+    }
+
+    /** A painter for what sits behind a glass panel (in launcher px, offset to the panel's own origin). */
+    interface Backdrop { void paint(Graphics2D g, double ox, double oy); }
+
+    /** Cached Evade Glass panels: key -> image at device resolution. */
+    private final Map<String, BufferedImage> glassPanels = new LinkedHashMap<>(8, 0.75f, true) {
+        @Override protected boolean removeEldestEntry(Map.Entry<String, BufferedImage> e) { return size() > 8; }
+    };
+
+    /**
+     * An Evade Glass panel: the window background behind it (plus {@code extra}) blurred, lensed at the rim (a
+     * circular bevel bends the backdrop inward), saturated a touch and tinted (the "Tinted" mode: legible first), with
+     * shadows, a rim that follows the cursor key light and a hairline. Rendered once per size, scale and theme.
+     * With Evade Glass off (or the light theme), a plain e1 surface.
+     */
+    void glassPanel(Graphics2D g, String id, int x, int y, int w, int h, int r, Backdrop extra) {
+        Obsidian.elevate(g, x, y, w, h, r, Obsidian.E1, 0);
+        AffineTransform t = g.getTransform();
+        double sx = t.getScaleX();
+        boolean glass = LauncherTheme.glass() && !LauncherTheme.light() && t.getShearX() == 0 && t.getShearY() == 0;
+        if (!glass) {
+            Obsidian.surface(g, x, y, w, h, r, null, CARD, null, 0);
+            Shape s = Obsidian.rr(x, y, w, h, r);
+            Obsidian.sheen(g, s, 1f);
+            Obsidian.rim(g, s, Obsidian.E2.rim());
+            Obsidian.border(g, x, y, w, h, r, Obsidian.white(Obsidian.E2.border()));
+            return;
+        }
+        int dx = (int) Math.round(x * sx + t.getTranslateX()), dy = (int) Math.round(y * t.getScaleY() + t.getTranslateY());
+        int dw = (int) Math.round((x + w) * sx + t.getTranslateX()) - dx, dh = (int) Math.round((y + h) * t.getScaleY() + t.getTranslateY()) - dy;
+        String key = id + "|" + dw + "x" + dh + "@" + sx + "|" + LauncherTheme.generation() + "|" + roundCorners;
+        BufferedImage img = glassPanels.get(key);
+        if (img == null) {
+            img = renderGlass(x, y, w, h, r, sx, extra);
+            glassPanels.put(key, img);
+        }
+        Graphics2D q = (Graphics2D) g.create();
+        q.setTransform(new AffineTransform());
+        q.drawImage(img, dx, dy, null);
+        q.dispose();
+        Shape s = Obsidian.rr(x, y, w, h, r);
+        Obsidian.sheen(g, s, 1.4f);
+        Obsidian.rim(g, s, 0.16f);
+        Obsidian.border(g, x, y, w, h, r, Obsidian.white(.09f));
+    }
+
+    private BufferedImage renderGlass(int x, int y, int w, int h, int r, double sx, Backdrop extra) {
+        int m = (int) Math.ceil(28 * sx);
+        int dw = (int) Math.round(w * sx), dh = (int) Math.round(h * sx);
+        BufferedImage back = new BufferedImage(dw + 2 * m, dh + 2 * m, BufferedImage.TYPE_INT_ARGB_PRE);
+        Graphics2D b = back.createGraphics();
+        b.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        b.translate(m, m);
+        b.scale(sx, sx);
+        b.translate(-x, -y);
+        // the page behind (the cached background layer at this scale)
+        BufferedImage bg = bgLayers.get(sx + "|" + roundCorners);
+        if (bg != null) b.drawImage(bg, 0, 0, W, H, null);
+        else { b.setColor(BG); b.fillRect(x - 40, y - 40, w + 80, h + 80); }
+        Graphics2D eb = LauncherTheme.wrap(b);
+        if (extra != null) extra.paint(eb, x, y);
+        b.dispose();
+        Obsidian.blur(back, 16 * sx);
+        BufferedImage crop = back.getSubimage(m, m, dw, dh);
+        BufferedImage copy = new BufferedImage(dw, dh, BufferedImage.TYPE_INT_ARGB_PRE);
+        Graphics2D cg = copy.createGraphics();
+        cg.drawImage(crop, 0, 0, null);
+        cg.dispose();
+        double band = Math.min(15 * sx, 0.3 * Math.min(dw, dh) / 2);
+        BufferedImage lensed = Obsidian.lens(copy, r * sx, band, 6 * sx, 0f);
+        // saturate a touch and tint (Tinted mode): n200 at .70 over the frosted backdrop, a hair lighter along the top
+        Graphics2D tg = lensed.createGraphics();
+        tg.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        tg.setComposite(AlphaComposite.SrcAtop);
+        tg.setPaint(Obsidian.linear(0, 0, 0, dh, new float[]{0f, .35f, 1f},
+                Obsidian.alpha(new Color(0x1A1D24), .66f), Obsidian.alpha(Obsidian.N200, .72f), Obsidian.alpha(new Color(0x111318), .80f)));
+        tg.fillRect(0, 0, dw, dh);
+        // a faint inner light along the bevel: the glass has thickness
+        tg.setComposite(AlphaComposite.SrcOver);
+        tg.scale(sx, sx);
+        Shape inner = Obsidian.rr(0, 0, w, h, r);
+        tg.setClip(inner);
+        tg.setStroke(new BasicStroke(10f));
+        tg.setPaint(Obsidian.linear(0, 0, w * 0.6, h, Obsidian.white(.05f), Obsidian.white(0)));
+        tg.draw(Obsidian.rr(0, 0, w, h, r));
+        tg.dispose();
+        // grain inside, so the frosted fill never looks flat
+        Graphics2D gr = lensed.createGraphics();
+        gr.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        Obsidian.grain(gr, Obsidian.rr(0, 0, dw, dh, r * sx), 0.6f);
+        gr.dispose();
+        return lensed;
+    }
+
+    /** A plain standing figure in the launcher's colours (simple shapes, no game art). */
     private void defaultBody(Graphics2D g, int x, int y, int w, int h) {
         double u = h / 32.0;
         Color skin = new Color(0x31353E), shirt = new Color(0x272B34), legs = new Color(0x1D2027);
@@ -1525,7 +1799,7 @@ public final class LauncherView extends JPanel {
         float t = anim(id, id.equals(hovered));
         float p = press(id);
         tinted(g, x, y, w, h, t, p);
-        g.setFont(interBold.deriveFont(13.5f));
+        g.setFont(interSemi.deriveFont(13.5f));
         g.setColor(mix(Obsidian.RED300, Color.WHITE, t));
         center(g, ellipsizeEnd(g, label, w - 20), x, (int) Math.round(y + p), w, h);
         hit(id, new Rectangle(x, y, w, h));
@@ -1568,9 +1842,10 @@ public final class LauncherView extends JPanel {
             int cx = x + pad + i * (cw + gap);
             String id = "news:" + i;
             float t = anim(id, id.equals(hovered));
-            Shape box = new RoundRectangle2D.Double(cx, top, cw, ch, 24, 24);
+            Shape box = Obsidian.rr(cx, top, cw, ch, Obsidian.R_MD);
             g.setColor(mix(new Color(0x16181F), new Color(0x1B1E25), t));
             g.fill(box);
+            Obsidian.sheen(g, box, 1f);
             int ih = ch - 64;
             Image img = e.image() != null ? newsImages.get(e.image()) : null;
             if (img == null) img = heroImages.get(fallback[i % fallback.length]);
@@ -1581,6 +1856,7 @@ public final class LauncherView extends JPanel {
             g.setColor(new Color(9, 10, 13, Math.round(70 - 40 * t)));
             g.fillRect(cx, top, cw, ih);
             g.setClip(was);
+            Obsidian.rim(g, box, .06f + .06f * t);
             if (i == 0) {
                 g.setFont(interBold.deriveFont(9.5f));
                 int pw = g.getFontMetrics().stringWidth("NEW") + 16;
@@ -1590,7 +1866,7 @@ public final class LauncherView extends JPanel {
                 center(g, "NEW", cx + 10, top + 10, pw, 20);
             }
             int ty = top + ih + 24;
-            g.setFont(interBold.deriveFont(14.5f));
+            g.setFont(interSemi.deriveFont(14.5f));
             g.setColor(TEXT);
             g.drawString(ellipsizeEnd(g, e.title() + (e.summary().isEmpty() ? "" : ": " + e.summary()), cw - 70), cx + 14, ty);
             g.setFont(inter.deriveFont(12f));
@@ -1598,9 +1874,12 @@ public final class LauncherView extends JPanel {
             g.drawString(e.date(), cx + 14, ty + 20);
             // square open-link button
             int sb = 36, sx = cx + cw - sb - 12, sy = top + ih + 14;
-            g.setColor(mix(new Color(225, 29, 46, 40), RED, t));
-            g.fill(new RoundRectangle2D.Double(sx, sy, sb, sb, 20, 20));
-            icon(g, "external", sx + sb / 2, sy + sb / 2, 15, mix(new Color(0xFF5566), Color.WHITE, t));
+            // a ghost icon: quiet until the card is under the cursor
+            if (t > 0.01f) {
+                g.setColor(Obsidian.alpha(Obsidian.N400, .55f * t));
+                g.fill(Obsidian.rr(sx, sy, sb, sb, Obsidian.R_SM));
+            }
+            icon(g, "external", sx + sb / 2, sy + sb / 2, 15, mix(Obsidian.N700, TEXT, t));
             hit(id, new Rectangle(cx, top, cw, ch));
         }
         // all news
@@ -1609,7 +1888,7 @@ public final class LauncherView extends JPanel {
         g.setColor(mix(new Color(0x16181F), new Color(0x1D2027), t));
         g.fill(new RoundRectangle2D.Double(ax, top, allW, ch, 24, 24));
         icon(g, "arrow-right", ax + allW / 2, top + ch / 2 - 12, 18, mix(DIM, TEXT, t));
-        g.setFont(interBold.deriveFont(12f));
+        g.setFont(interSemi.deriveFont(12f));
         g.setColor(mix(DIM, TEXT, t));
         center(g, "All news", ax, top + ch / 2 + 6, allW, 20);
         hit("news-all", new Rectangle(ax, top, allW, ch));
@@ -1627,7 +1906,7 @@ public final class LauncherView extends JPanel {
         String k = ServersDat.key(sv.address());
         Image icon = serverIcons.get(k);
         Shape was = g.getClip();
-        g.clip(new RoundRectangle2D.Double(x + 20, y + 20, 48, 48, 24, 24));
+        g.clip(new RoundRectangle2D.Double(x + 20, y + 20, 48, 48, 16, 16));
         if (icon != null) g.drawImage(icon, x + 20, y + 20, 48, 48, null);
         else tile(g, x + 20, y + 20, 48, sv.name());
         g.setClip(was);
@@ -1642,7 +1921,7 @@ public final class LauncherView extends JPanel {
         if (st != null) {
             g.setColor(OK);
             g.fill(new Ellipse2D.Double(x + 20, ly - 8, 8, 8));
-            g.setFont(interBold.deriveFont(12.5f));
+            g.setFont(interSemi.deriveFont(12.5f));
             g.setColor(TEXT);
             String line = String.format(java.util.Locale.ROOT, "%,d / %,d online", st.online(), st.max());
             g.drawString(line, x + 36, ly);
@@ -1690,11 +1969,11 @@ public final class LauncherView extends JPanel {
         for (int i = 0; i < rows; i++) {
             Notice n = notices.get(i);
             g.setColor(new Color(255, 255, 255, 6));
-            g.fill(new RoundRectangle2D.Double(x + 10, ry, w - 20, 54, 20, 20));
+            g.fill(new RoundRectangle2D.Double(x + 10, ry, w - 20, 54, 24, 24));
             g.setColor(n.error() ? new Color(251, 191, 36, 40) : new Color(225, 29, 46, 36));
             g.fill(new RoundRectangle2D.Double(x + 20, ry + 11, 32, 32, 16, 16));
             icon(g, n.error() ? "alert" : "bell", x + 36, ry + 27, 14, n.error() ? AMBER : RED_HI);
-            g.setFont(interBold.deriveFont(13f));
+            g.setFont(interSemi.deriveFont(13f));
             g.setColor(TEXT);
             String ago = ago(now - n.at());
             g.drawString(ellipsizeEnd(g, n.title(), w - 130), x + 64, ry + 23);
@@ -1724,9 +2003,9 @@ public final class LauncherView extends JPanel {
         g.drawString("Friends", x + 20, y + 36);
         if (friends.isEmpty()) {
             g.setColor(new Color(225, 29, 46, 36));
-            g.fill(new RoundRectangle2D.Double(x + w / 2.0 - 28, y + 58, 56, 56, 28, 28));
+            g.fill(new RoundRectangle2D.Double(x + w / 2.0 - 28, y + 58, 56, 56, 24, 24));
             icon(g, "users", x + w / 2, y + 86, 24, RED_HI);
-            g.setFont(interBold.deriveFont(14f));
+            g.setFont(interSemi.deriveFont(14f));
             g.setColor(TEXT);
             center(g, "Friends are coming soon", x, y + 126, w, 20);
             g.setFont(inter.deriveFont(12f));
@@ -1738,7 +2017,7 @@ public final class LauncherView extends JPanel {
             for (int i = 0; i < Math.min(6, friends.size()); i++) {
                 Friend f = friends.get(i);
                 tile(g, x + 20, ry + 6, 36, f.name());
-                g.setFont(interBold.deriveFont(13f));
+                g.setFont(interSemi.deriveFont(13f));
                 g.setColor(TEXT);
                 g.drawString(ellipsizeEnd(g, f.name(), w - 100), x + 68, ry + 22);
                 g.setFont(inter.deriveFont(12f));
@@ -1767,13 +2046,13 @@ public final class LauncherView extends JPanel {
     private void clipsBanner(Graphics2D g, int x, int y, int w) {
         int h = 76;
         g.setColor(new Color(251, 191, 36, 22));
-        g.fill(new RoundRectangle2D.Double(x, y, w, h, 28, 28));
+        g.fill(new RoundRectangle2D.Double(x, y, w, h, 24, 24));
         g.setColor(new Color(251, 191, 36, 70));
-        g.draw(new RoundRectangle2D.Double(x + .5, y + .5, w - 1, h - 1, 28, 28));
+        g.draw(new RoundRectangle2D.Double(x + .5, y + .5, w - 1, h - 1, 24, 24));
         g.setColor(new Color(251, 191, 36, 40));
-        g.fill(new RoundRectangle2D.Double(x + 18, y + 18, 40, 40, 20, 20));
+        g.fill(new RoundRectangle2D.Double(x + 18, y + 18, 40, 40, 16, 16));
         icon(g, "alert", x + 38, y + 38, 18, AMBER);
-        g.setFont(interBold.deriveFont(14f));
+        g.setFont(interSemi.deriveFont(14f));
         g.setColor(TEXT);
         int bw = 168;
         g.drawString(ellipsizeEnd(g, "The old Evade Clips app is still running", w - 110 - bw), x + 72, y + 33);
@@ -1782,8 +2061,8 @@ public final class LauncherView extends JPanel {
         g.drawString(ellipsizeEnd(g, clipsBusy ? "Closing it and starting Clips…" : "Clips is built into the launcher now. Close the old app to use it here.", w - 110 - bw), x + 72, y + 53);
         if (clipsBusy) {
             g.setColor(new Color(0x272B34));
-            g.fill(new RoundRectangle2D.Double(x + w - 18 - bw, y + 18, bw, 40, 24, 24));
-            g.setFont(interBold.deriveFont(13f));
+            g.fill(new RoundRectangle2D.Double(x + w - 18 - bw, y + 18, bw, 40, 16, 16));
+            g.setFont(interSemi.deriveFont(13f));
             g.setColor(DIM);
             center(g, "Closing…", x + w - 18 - bw, y + 18, bw, 40);
             animating = true;
@@ -1796,7 +2075,7 @@ public final class LauncherView extends JPanel {
         int ty = 84;
         String[][] tabs = {{"library", "Library"}, {"record", "Record"}, {"editor", "Editor"}, {"settings", "Settings"}};
         int tx = CX + 4, segX = CX;
-        g.setFont(interBold.deriveFont(13f));
+        g.setFont(interSemi.deriveFont(13f));
         int total = 8;
         int[] widths = new int[tabs.length];
         for (int i = 0; i < tabs.length; i++) {
@@ -1809,7 +2088,8 @@ public final class LauncherView extends JPanel {
             int ox = tx;
             for (int i = 0; i < tabs.length; i++) {
                 if (clips != null && clipsPage.equals(tabs[i][0])) {
-                    Obsidian.segThumb(g, spring("ctab-thumb-x", ox, 20f), ty + 4, spring("ctab-thumb-w", widths[i], 20f), 36);
+                    float[] gg = goo("ctab-thumb", ox, ox + widths[i]);
+                    Obsidian.gooThumb(g, gg[0], gg[1], ty + 4, 36, gg[2]);
                 }
                 ox += widths[i];
             }
@@ -1825,7 +2105,7 @@ public final class LauncherView extends JPanel {
                 g.setColor(new Color(255, 255, 255, Math.round(10 * a * (1 - s))));
                 g.fill(Obsidian.rr(tx, ty + 4, widths[i], 36, 18));
             }
-            g.setFont(interBold.deriveFont(13f));
+            g.setFont(interSemi.deriveFont(13f));
             g.setColor(on ? TEXT : en ? mix(FAINT, TEXT, a) : Obsidian.N600);
             g.drawString(t[1], tx + 16, ty + 27);
             if (t[0].equals("library") && clips != null) {
@@ -1863,7 +2143,7 @@ public final class LauncherView extends JPanel {
         if (clips == null || clipsHost == null) {
             card(g, box.x, box.y, box.width, box.height, false);
             g.setColor(new Color(255, 255, 255, 10));
-            g.fill(new RoundRectangle2D.Double(box.x + box.width / 2.0 - 32, box.y + box.height / 2.0 - 84, 64, 64, 32, 32));
+            g.fill(new RoundRectangle2D.Double(box.x + box.width / 2.0 - 32, box.y + box.height / 2.0 - 84, 64, 64, 24, 24));
             icon(g, "clip", box.x + box.width / 2, box.y + box.height / 2 - 52, 26, DIM);
             g.setFont(interBold.deriveFont(17f));
             g.setColor(TEXT);
@@ -1922,7 +2202,7 @@ public final class LauncherView extends JPanel {
             int sx = x + i * ((w - 240) / 2 + 6);
             int sw = (w - 240) / 2 - 6;
             g.setColor(new Color(255, 255, 255, 10));
-            g.fill(new RoundRectangle2D.Double(sx, sy, sw, 34, 10, 10));
+            g.fill(new RoundRectangle2D.Double(sx, sy, sw, 34, 16, 16));
             g.setFont(interBold.deriveFont(11f));
             g.setColor(RED_HI);
             g.drawString("0" + (i + 1), sx + 12, sy + 21);
@@ -2005,6 +2285,7 @@ public final class LauncherView extends JPanel {
         float t = enabled ? anim(id, id.equals(hovered)) : 0;
         float p = enabled ? press(id) : 0;
         double dy = Obsidian.cta(g, x, y, w, h, Obsidian.R_MD, t, p, enabled);
+        if (enabled) igniteOver(g, id, x, y + dy, w, h, Obsidian.R_MD);
         g.setFont(interBold.deriveFont(label.length() > 12 ? 15f : 17f));
         FontMetrics fm = g.getFontMetrics();
         int tw = fm.stringWidth(label), iw = 13, gap = 10;
@@ -2058,8 +2339,8 @@ public final class LauncherView extends JPanel {
         g.fill(box);
         Obsidian.rim(g, box, .08f);
         String letter = name == null || name.isBlank() ? "?" : name.strip().substring(0, 1).toUpperCase();
-        g.setFont(interBold.deriveFont(s * 0.42f));
-        g.setColor(Obsidian.N800);
+        g.setFont(interSemi.deriveFont(s * 0.42f));
+        g.setColor(Obsidian.N900);
         center(g, letter, x, y, s, s);
     }
 
@@ -2090,10 +2371,10 @@ public final class LauncherView extends JPanel {
             g.setColor(Obsidian.alpha(Obsidian.RED900, .6f));
             g.fill(dot);
             Obsidian.border(g, x + 12, sy + 11, 28, 28, 14, Obsidian.alpha(Obsidian.RED500, .35f));
-            g.setFont(interBold.deriveFont(12f));
+            g.setFont(interSemi.deriveFont(12f));
             g.setColor(RED_HI);
             center(g, String.valueOf(i + 1), x + 12, sy + 11, 28, 28);
-            g.setFont(interBold.deriveFont(13f));
+            g.setFont(interSemi.deriveFont(13f));
             g.setColor(TEXT);
             g.drawString(steps[i][0], x + 52, sy + 22);
             g.setFont(inter.deriveFont(11.5f));
@@ -2161,7 +2442,7 @@ public final class LauncherView extends JPanel {
         g.setColor(new Color(225, 29, 46, 26));
         g.fill(new RoundRectangle2D.Double(x, y + 200 + rows.length * 42 + 6, w, 52, 24, 24));
         icon(g, "clip", x + 24, y + 200 + rows.length * 42 + 32, 16, RED_HI);
-        g.setFont(interBold.deriveFont(12.5f));
+        g.setFont(interSemi.deriveFont(12.5f));
         g.setColor(TEXT);
         g.drawString("Evade Clips is built in", x + 46, y + 200 + rows.length * 42 + 28);
         g.setFont(inter.deriveFont(11.5f));
@@ -2253,7 +2534,7 @@ public final class LauncherView extends JPanel {
 
     /** As above, with the line under the name kept within {@code subW} (clear of a control on the right). */
     void rowLabel(Graphics2D g, int x, int y, int h, String title, String sub, boolean last, int w, int subW) {
-        g.setFont(interBold.deriveFont(13.5f));
+        g.setFont(semi(13.5f, title));
         g.setColor(TEXT);
         int ty = sub == null ? y + h / 2 + 5 : y + h / 2 - 3;
         g.drawString(title, x, ty);
@@ -2284,7 +2565,7 @@ public final class LauncherView extends JPanel {
         boolean playing = i.id.equals(settings.selected);
         int toolsRight = ix + iw - 140 - 12;
         if (playing) {
-            g.setFont(interBold.deriveFont(12f));
+            g.setFont(interSemi.deriveFont(12f));
             String s2 = "Play starts this one";
             int sw = g.getFontMetrics().stringWidth(s2) + 36;
             g.setColor(new Color(52, 211, 153, 26));
@@ -2326,14 +2607,12 @@ public final class LauncherView extends JPanel {
         }
         tools.paintExtrasRow(g, i, ix, ry, oh, iw);
         ry += oh - 6;
-        g.setFont(inter.deriveFont(12f));
-        g.setColor(i.dirty ? AMBER : FAINT);
-        g.drawString(i.dirty ? "Changed: applied the next time you press Play with this instance." : "Changes apply the next time you press Play.", ix, ry + 26);
+        note(g, i.dirty ? "Changed: applied the next time you press Play with this instance." : "Changes apply the next time you press Play.", ix, ry + 26, iw, i.dirty);
 
         int by = y + h - 28 - 40, bw = (iw - 4 * 10) / 5;
         ghostButton(g, "inst-copy", ix, by, bw, 40, "Copy settings", false, "copy");
         ghostButton(g, "inst-rename", ix + (bw + 10), by, bw, 40, "Rename", false);
-        ghostButton(g, "inst-dup", ix + 2 * (bw + 10), by, bw, 40, "Duplicate", false, "layers");
+        ghostButton(g, "inst-dup", ix + 2 * (bw + 10), by, bw, 40, "Duplicate", false, "duplicate");
         ghostButton(g, "inst-more", ix + 3 * (bw + 10), by, bw, 40, "More", false, "list");
         game.name("inst-more", "More: start in safe mode, desktop shortcut, optional extras");
         if (!i.isDefault()) ghostButton(g, "inst-del", ix + 4 * (bw + 10), by, bw, 40, "Delete", true, "trash");
@@ -2350,14 +2629,14 @@ public final class LauncherView extends JPanel {
         Launcher.Instance sel = selected();
         pageTitle(g, "Mods", "Mods for one instance. Switching one off keeps it, so you can turn it back on later.");
         // instance picker
-        g.setFont(interBold.deriveFont(12.5f));
+        g.setFont(interSemi.deriveFont(12.5f));
         String nm = sel != null ? sel.name : "—";
         int pw = Math.min(220, g.getFontMetrics().stringWidth(nm) + 74);
         int px = CX + CW - pw;
         float t = anim("mods-instance", "mods-instance".equals(hovered));
         g.setColor(mix(CARD_2, new Color(0x1E2129), t));
-        g.fill(new RoundRectangle2D.Double(px, 96, pw, 40, 24, 24));
-        icon(g, "layers", px + 22, 116, 15, DIM);
+        g.fill(new RoundRectangle2D.Double(px, 96, pw, 40, 16, 16));
+        icon(g, "instances", px + 22, 116, 15, DIM);
         g.setColor(TEXT);
         g.drawString(ellipsizeEnd(g, nm, pw - 70), px + 40, 121);
         icon(g, "chevron-down", px + pw - 20, 116, 9, DIM);
@@ -2377,7 +2656,7 @@ public final class LauncherView extends JPanel {
 
     void tab(Graphics2D g, String id, int x, int y, String label, int count, boolean on) {
         float t = anim(id, id.equals(hovered));
-        g.setFont((on ? interBold : inter).deriveFont(13.5f));
+        g.setFont(on ? semi(13.5f, label) : inter.deriveFont(13.5f));
         g.setColor(on ? TEXT : mix(DIM, TEXT, t));
         g.drawString(label, x, y + 22);
         int w = g.getFontMetrics().stringWidth(label);
@@ -2418,11 +2697,11 @@ public final class LauncherView extends JPanel {
             if (ry + 58 >= area.y && ry <= area.y + area.height) {
                 if (n % 2 == 1) {
                     g.setColor(new Color(255, 255, 255, 5));
-                    g.fill(new RoundRectangle2D.Double(x + 10, ry, w - 20, 56, 10, 10));
+                    g.fill(new RoundRectangle2D.Double(x + 10, ry, w - 20, 56, 24, 24));
                 }
                 Color fade = e.enabled() ? TEXT : FAINT;
                 modIcon(g, x + 22, ry + 9, 38, e.name(), "Evade".equals(e.option()) && e.name().startsWith("Evade") ? mark : ModIcons.get(e.file(), this::repaint), e.enabled());
-                g.setFont(interBold.deriveFont(13f));
+                g.setFont(interSemi.deriveFont(13f));
                 g.setColor(fade);
                 String name = ellipsizeEnd(g, e.name(), 300);
                 g.drawString(name, x + 68, ry + 25);
@@ -2511,10 +2790,10 @@ public final class LauncherView extends JPanel {
             if (ry + 70 >= area.y && ry <= area.y + area.height) {
                 if (n % 2 == 1) {
                     g.setColor(new Color(255, 255, 255, 5));
-                    g.fill(new RoundRectangle2D.Double(x + 10, ry, w - 20, 68, 10, 10));
+                    g.fill(new RoundRectangle2D.Double(x + 10, ry, w - 20, 68, 24, 24));
                 }
                 modIcon(g, x + 22, ry + 13, 42, hh.title(), ModIcons.url(hh.iconUrl(), this::repaint), true);
-                g.setFont(interBold.deriveFont(13.5f));
+                g.setFont(interSemi.deriveFont(13.5f));
                 g.setColor(TEXT);
                 String title = ellipsizeEnd(g, hh.title(), 280);
                 g.drawString(title, x + 78, ry + 26);
@@ -2535,18 +2814,18 @@ public final class LauncherView extends JPanel {
                     center(g, "Part of " + option, bx, ry + 18, 130, 32);
                 } else if ("installing".equals(st)) {
                     g.setColor(new Color(0x2A1418));
-                    g.fill(new RoundRectangle2D.Double(bx, ry + 18, 130, 32, 10, 10));
+                    g.fill(new RoundRectangle2D.Double(bx, ry + 18, 130, 32, 16, 16));
                     int pw2 = (int) (130 * Math.max(0.06, modProgress));
                     g.setColor(new Color(225, 29, 46, 140));
-                    g.fill(new RoundRectangle2D.Double(bx, ry + 18, pw2, 32, 10, 10));
-                    g.setFont(interBold.deriveFont(12f));
+                    g.fill(new RoundRectangle2D.Double(bx, ry + 18, pw2, 32, 16, 16));
+                    g.setFont(interSemi.deriveFont(12f));
                     g.setColor(TEXT);
                     center(g, "Installing…", bx, ry + 18, 130, 32);
                 } else if ("installed".equals(st) || installedProjects.contains(hh.projectId())) {
                     g.setColor(new Color(52, 211, 153, 22));
-                    g.fill(new RoundRectangle2D.Double(bx, ry + 18, 130, 32, 10, 10));
+                    g.fill(new RoundRectangle2D.Double(bx, ry + 18, 130, 32, 16, 16));
                     icon(g, "check", bx + 34, ry + 34, 10, OK);
-                    g.setFont(interBold.deriveFont(12f));
+                    g.setFont(interSemi.deriveFont(12f));
                     g.setColor(OK);
                     g.drawString("Installed", bx + 46, ry + 38);
                 } else {
@@ -2662,7 +2941,7 @@ public final class LauncherView extends JPanel {
         g.drawString("Evade Launcher", jx + 48, ay + 38);
         g.setFont(inter.deriveFont(12f));
         g.setColor(FAINT);
-        g.drawString(ellipsizeEnd(g, "Version " + version + "  ·  Sign-in stays with the Minecraft Launcher", jw - 48), jx + 48, ay + 56);
+        g.drawString(ellipsizeEnd(g, "Launcher " + version + "  ·  Sign-in stays with the Minecraft Launcher", jw - 48), jx + 48, ay + 56);
         int ly = ay + ah - 20 - 36;
         paintVersionRows(g, jx, ay + 76, jw, ly - 4);
         if (legacyClips && !clipsBlocked) {
@@ -2708,12 +2987,12 @@ public final class LauncherView extends JPanel {
         for (Object[] r : rows) {
             if (ry + 40 > bottom) break;
             modIcon(g, x, ry + 6, 32, (String) r[0], (Image) r[1], true);
-            g.setFont(interBold.deriveFont(13f));
+            g.setFont(interSemi.deriveFont(13f));
             g.setColor(TEXT);
             g.drawString((String) r[0], x + 46, ry + 27);
             String have = (String) r[2], latest = (String) r[3];
             boolean same = have.equals(latest) || release == null;
-            g.setFont(interBold.deriveFont(12.5f));
+            g.setFont(interSemi.deriveFont(12.5f));
             FontMetrics fm = g.getFontMetrics();
             int lx = x + w - fm.stringWidth(latest);
             g.setColor(same ? DIM : RED_HI);
@@ -2750,7 +3029,7 @@ public final class LauncherView extends JPanel {
         in = 1 - (1 - in) * (1 - in) * (1 - in);
         out = out * out;
         float a = LauncherTheme.reduceMotion() ? (age > 3200 ? 1 - out : 1f) : in * (1 - out);
-        g.setFont(interBold.deriveFont(12.5f));
+        g.setFont(interSemi.deriveFont(12.5f));
         int tw = g.getFontMetrics().stringWidth(toast) + 50;
         int x = CX + (CW - tw) / 2, y = H - 64 + (LauncherTheme.reduceMotion() ? 0 : Math.round((1 - in) * 12 + out * 6));
         Composite was = g.getComposite();
@@ -2917,6 +3196,25 @@ public final class LauncherView extends JPanel {
         g.setClip(clip0);
     }
 
+    /**
+     * A one-line status note at baseline {@code y}: quiet text, or (when it asks for attention) the callout: a warning
+     * icon and the text on a warn-tinted panel with a hairline, like the game's callouts. Never bare yellow text.
+     */
+    void note(Graphics2D g, String text, int x, int y, int maxW, boolean warn) {
+        g.setFont(inter.deriveFont(12f));
+        if (!warn) {
+            g.setColor(FAINT);
+            g.drawString(ellipsizeEnd(g, text, maxW), x, y);
+            return;
+        }
+        String s = ellipsizeEnd(g, text, maxW - 44);
+        int tw = g.getFontMetrics().stringWidth(s) + 44;
+        Obsidian.callout(g, x - 2, y - 19, tw, 28, AMBER);
+        icon(g, "alert", x + 13, y - 5, 13, AMBER);
+        g.setColor(Obsidian.N900);
+        g.drawString(s, x + 30, y);
+    }
+
     /** grad.scrim: the page pushed back behind a dialog (n0, darker at the edges, a faint accent at the bottom; dithered). */
     void scrim(Graphics2D g) {
         Shape all = roundCorners ? new RoundRectangle2D.Double(0, 0, W, H, RADIUS * 2, RADIUS * 2) : new Rectangle(0, 0, W, H);
@@ -2964,11 +3262,9 @@ public final class LauncherView extends JPanel {
         int chosen = -1;
         for (int i = 0; i < opts.length; i++) if (value == opts[i]) chosen = i;
         if (chosen >= 0) {
-            float at = spring("mem-thumb@" + x + "," + y, chosen, 20f);
-            double tx = x + 4 + at * sw;
-            Obsidian.surface(g, tx, y + 4, sw, 28, 14, Obsidian.E3.noAmbient(), Obsidian.N350, Obsidian.N300, 0);
-            g.setColor(RED_HI);
-            g.fill(new Rectangle2D.Double(tx + sw / 2.0 - 8, y + 30, 16, 1.5));
+            float tx = x + 4 + chosen * sw;
+            float[] gg = goo("mem-thumb@" + x + "," + y, tx, tx + sw);
+            Obsidian.gooThumb(g, gg[0], gg[1], y + 4, 28, gg[2]);
         }
         for (int i = 0; i < opts.length; i++) {
             int sx = x + 4 + i * sw;
@@ -2979,7 +3275,7 @@ public final class LauncherView extends JPanel {
                 g.setColor(new Color(255, 255, 255, Math.round(10 * t)));
                 g.fill(Obsidian.rr(sx, y + 4, sw, 28, 14));
             }
-            g.setFont(interBold.deriveFont(12.5f));
+            g.setFont(semi(12.5f, "GB"));
             g.setColor(on ? TEXT : mix(FAINT, TEXT, t));
             center(g, opts[i] + " GB", sx, y + 4, sw, 28);
             hit(id, new Rectangle(sx, y + 4, sw, 28));
@@ -3005,30 +3301,10 @@ public final class LauncherView extends JPanel {
 
     void toggle(Graphics2D g, String id, int tx, int ry, boolean value, boolean enabled) {
         float on = anim(id + "-on", value);
-        double kx = tx + 3 + on * 18;
-        if (enabled) {
-            // off: a sunken well with a grey knob; on: red-600 with a red-300 rim, a white knob and a soft halo
-            Obsidian.sunken(g, tx, ry, 38, 20, 10, FIELD, 0);
-            Obsidian.border(g, tx, ry, 38, 20, 10, Obsidian.white(.06f * (1 - on)));
-            if (on > 0.01f) {
-                Shape track = Obsidian.rr(tx, ry, 38, 20, 10);
-                Composite c0 = g.getComposite();
-                g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, on));
-                g.setPaint(Obsidian.linear(0, ry, 0, ry + 20, Obsidian.RED500, Obsidian.RED600));
-                g.fill(track);
-                g.setComposite(c0);
-                Obsidian.rim(g, track, .28f * on);
-                Obsidian.glow(g, kx + 7, ry + 10, 16, 14, RED, .32f * on);
-            }
-            Obsidian.shadow(g, kx, ry + 3, 14, 14, 7, 1, 1.2, .45f);
-            g.setColor(Obsidian.lightPainting(g) ? Color.WHITE : mix(Obsidian.N800, Color.WHITE, on));
-            g.fill(new Ellipse2D.Double(kx, ry + 3, 14, 14));
-            if (id.startsWith("mod-toggle:")) hit(id, new Rectangle(tx - 4, ry - 4, 46, 28));
-        } else {
-            Obsidian.sunken(g, tx, ry, 38, 20, 10, new Color(0x111318), 0);
-            g.setColor(on > .5f ? Obsidian.alpha(Obsidian.RED700, .5f) : Obsidian.N400);
-            g.fill(new Ellipse2D.Double(kx, ry + 3, 14, 14));
-        }
+        String row = id.endsWith("-sw") ? id.substring(0, id.length() - 3) : id;
+        float hv = enabled ? anim(id + "-hv", row.equals(hovered) || id.equals(hovered)) : 0;
+        Obsidian.toggle(g, tx, ry, on, enabled, hv);
+        if (enabled && id.startsWith("mod-toggle:")) hit(id, new Rectangle(tx - 4, ry - 4, 46, 28));
     }
 
     private void button(Graphics2D g, String id, int x, int y, int w, int h, boolean danger) {
@@ -3054,7 +3330,8 @@ public final class LauncherView extends JPanel {
         float t = enabled ? anim(id, id.equals(hovered)) : 0;
         float p = enabled ? press(id) : 0;
         double dy = Obsidian.cta(g, x, y, w, h, Obsidian.R_SM + 2, t, p, enabled);
-        g.setFont(interBold.deriveFont(15f));
+        if (enabled) igniteOver(g, id, x, y + dy, w, h, Obsidian.R_SM + 2);
+        g.setFont(semi(15f, label));
         g.setColor(enabled ? Color.WHITE : Obsidian.N600);
         center(g, label, x, (int) Math.round(y + dy), w, h);
         hit(id, new Rectangle(x, y, w, h));
@@ -3071,7 +3348,8 @@ public final class LauncherView extends JPanel {
         float t = anim(id, id.equals(hovered));
         float p = press(id);
         double dy = Obsidian.cta(g, x, y, w, h, Math.min(h / 2.0, Obsidian.R_SM), t, p, true);
-        g.setFont(interBold.deriveFont(13f));
+        igniteOver(g, id, x, y + dy, w, h, Math.min(h / 2.0, Obsidian.R_SM));
+        g.setFont(semi(13f, label));
         FontMetrics fm = g.getFontMetrics();
         int tw = fm.stringWidth(label), iw = iconKind != null ? 12 : 0, gap = iconKind != null ? 8 : 0;
         int tx = x + (w - tw - iw - gap) / 2;
@@ -3105,9 +3383,9 @@ public final class LauncherView extends JPanel {
             Obsidian.rim(g, box, .07f + .05f * t);
             Obsidian.border(g, x, y + p, w, h, r, Obsidian.alpha(d, (solid ? .45f : .22f) + .3f * t));
         } else Obsidian.secondary(g, x, y, w, h, r, t, p);
-        g.setFont(interBold.deriveFont(13f));
+        g.setFont(semi(13f, label));
         int room = w - 16 - (iconKind != null ? 20 : 0);
-        if (g.getFontMetrics().stringWidth(label) > room) g.setFont(interBold.deriveFont(11.5f));
+        if (g.getFontMetrics().stringWidth(label) > room) g.setFont(semi(11.5f, label));
         FontMetrics fm = g.getFontMetrics();
         String s = ellipsizeEnd(g, label, room);
         int tw = fm.stringWidth(s), iw = iconKind != null ? 14 : 0, gap = iconKind != null ? 8 : 0;
@@ -3125,7 +3403,7 @@ public final class LauncherView extends JPanel {
         float hc = anim(id, id.equals(hovered));
         float p = press(id);
         Obsidian.secondary(g, x, y, w, h, Math.min(h / 2.0, Obsidian.R_SM), hc, p);
-        g.setFont(interBold.deriveFont(12f));
+        g.setFont(semi(12f, label));
         g.setColor(TEXT);
         center(g, label, x, (int) Math.round(y + p), w, h);
         hit(id, new Rectangle(x, y, w, h));
@@ -3213,7 +3491,7 @@ public final class LauncherView extends JPanel {
     }
 
     void label(Graphics2D g, String s, int x, int y) {
-        g.setFont(interBold.deriveFont(10f));
+        g.setFont(semi(10f, s));
         g.setColor(FAINT);
         spaced(g, s, x, y, 1.1f);
     }
@@ -3249,6 +3527,49 @@ public final class LauncherView extends JPanel {
                         q.draw(v);
                     }
                 }
+            }
+            case "instances" -> {
+                // a stack of game windows: the front one with a title bar, one peeking behind it
+                q.draw(new RoundRectangle2D.Double(-8, -4, 13, 11, 3, 3));
+                q.draw(new Line2D.Double(-8, -0.5, 5, -0.5));
+                Path2D back = new Path2D.Double();
+                back.moveTo(-4.5, -4); back.lineTo(-4.5, -6); back.quadTo(-4.5, -8, -2.5, -8); back.lineTo(6.5, -8);
+                back.quadTo(8.5, -8, 8.5, -6); back.lineTo(8.5, 1.5); back.quadTo(8.5, 3.5, 6.5, 3.5); back.lineTo(5, 3.5);
+                q.draw(back);
+            }
+            case "puzzle" -> {
+                // a puzzle piece: what a mod adds to the game
+                Path2D p = new Path2D.Double();
+                p.moveTo(-7, -4);
+                p.lineTo(-2.5, -4); p.curveTo(-3.5, -9, 3.5, -9, 2.5, -4);
+                p.lineTo(7, -4); p.lineTo(7, 0.5); p.curveTo(11.5, -0.5, 11.5, 6.5, 7, 5.5);
+                p.lineTo(7, 8); p.lineTo(-7, 8); p.lineTo(-7, 4.5);
+                p.curveTo(-2.5, 5.5, -2.5, -1.5, -7, -0.5);
+                p.closePath();
+                AffineTransform fit = AffineTransform.getTranslateInstance(-1.2, 0.6);
+                fit.scale(0.92, 0.92);
+                q.draw(fit.createTransformedShape(p));
+            }
+            case "sparkles" -> {
+                // shader packs: light (a four-point star and a small one)
+                Path2D p = new Path2D.Double();
+                double sx0 = -2, sy0 = 1, r = 7, kk = 1.6;
+                p.moveTo(sx0, sy0 - r); p.quadTo(sx0 + kk, sy0 - kk, sx0 + r, sy0); p.quadTo(sx0 + kk, sy0 + kk, sx0, sy0 + r);
+                p.quadTo(sx0 - kk, sy0 + kk, sx0 - r, sy0); p.quadTo(sx0 - kk, sy0 - kk, sx0, sy0 - r); p.closePath();
+                q.draw(p);
+                Path2D s2 = new Path2D.Double();
+                double ax = 6, ay = -5, ar = 3;
+                s2.moveTo(ax, ay - ar); s2.quadTo(ax + .7, ay - .7, ax + ar, ay); s2.quadTo(ax + .7, ay + .7, ax, ay + ar);
+                s2.quadTo(ax - .7, ay + .7, ax - ar, ay); s2.quadTo(ax - .7, ay - .7, ax, ay - ar); s2.closePath();
+                q.draw(s2);
+            }
+            case "duplicate" -> {
+                q.draw(new RoundRectangle2D.Double(-4, -4, 12, 12, 3, 3));
+                Path2D p = new Path2D.Double();
+                p.moveTo(-8, 4); p.lineTo(-8, -6); p.quadTo(-8, -8, -6, -8); p.lineTo(4, -8);
+                q.draw(p);
+                q.draw(new Line2D.Double(2, -0.5, 2, 4.5));
+                q.draw(new Line2D.Double(-0.5, 2, 4.5, 2));
             }
             case "cube" -> {
                 Path2D p = new Path2D.Double();
@@ -3526,8 +3847,8 @@ public final class LauncherView extends JPanel {
         if (s == null) { springs.put(id, new float[]{to, 0, frameNo}); return to; }
         if (s[2] != frameNo) {
             s[2] = frameNo;
-            if (LauncherTheme.reduceMotion()) { s[0] = to; s[1] = 0; }
-            else {
+            {
+                if (LauncherTheme.reduceMotion()) omega = Math.max(omega, 40f); // Reduced: quick and critically damped
                 float left = frameDt;
                 while (left > 0) {
                     float h = Math.min(left, 1f / 240f);
@@ -3543,6 +3864,24 @@ public final class LauncherView extends JPanel {
         return s[0];
     }
 
+    /**
+     * The gooey glide of an indicator spanning [{@code ta}, {@code tb}]: its leading edge springs fast and its trailing
+     * edge slower, so it stretches toward the new place, pinches at the waist, then snaps together. Under reduced motion
+     * both edges move together (no stretch). Returns {start, end, pinch 0..1}.
+     */
+    float[] goo(String id, float ta, float tb) {
+        float[] sa = springs.get(id + "#a"), sb = springs.get(id + "#b");
+        float ca = sa == null ? ta : sa[0], cb = sb == null ? tb : sb[0];
+        float move = (ta + tb) / 2 - (ca + cb) / 2;
+        boolean calm = LauncherTheme.reduceMotion();
+        float fast = 30f, slow = calm ? 30f : 13f;
+        float a = spring(id + "#a", ta, move > 0.5f ? slow : fast);
+        float b = spring(id + "#b", tb, move < -0.5f ? slow : fast);
+        float span = Math.max(1f, tb - ta);
+        float pinch = calm ? 0 : Math.max(0, Math.min(1, ((b - a) - span) / span * 1.4f));
+        return new float[]{a, b, pinch};
+    }
+
     /** id -> {value, velocity, frame it was last stepped}. */
     private final Map<String, float[]> springs = new HashMap<>();
     /** Seconds since the last painted frame (fixed while rendering screenshots), and the frame's number. */
@@ -3550,6 +3889,84 @@ public final class LauncherView extends JPanel {
     private int frameNo;
     private long lastFrameNanos;
     private boolean snapshotting;
+    /** Tooltips registered while painting (id -> text); shown 450ms after the pointer settles on one. */
+    final Map<String, String> tips = new HashMap<>();
+    private long hoverAt;
+    private final Timer tipTimer = new Timer(460, e -> repaint());
+    { tipTimer.setRepeats(false); }
+
+    void tip(String id, String text) { if (text != null) tips.put(id, text); }
+
+    /**
+     * The tooltip (e5, r.sm): placed under its control (above when there's no room), never over it, fading in.
+     */
+    private void paintTooltip(Graphics2D g) {
+        String id = hovered, text = id == null ? null : tips.get(id);
+        Rectangle r = id == null ? null : hitMap.get(id);
+        if (text == null || r == null || overlay != null || modal != null || popup != null) return;
+        long age = System.currentTimeMillis() - hoverAt;
+        if (age < 450) return;
+        float a = Math.min(1f, (age - 450) / 150f);
+        if (a < 1f) animating = true;
+        g.setFont(semi(12f, text));
+        int tw = g.getFontMetrics().stringWidth(text) + 22, th = 28;
+        int tx = Math.max(8, Math.min(W - 8 - tw, r.x + r.width / 2 - tw / 2));
+        int ty = r.y + r.height + 8;
+        if (ty + th > H - 8) ty = r.y - 8 - th;
+        Composite was = g.getComposite();
+        g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, a));
+        int dy = LauncherTheme.reduceMotion() ? 0 : Math.round((1 - a) * -4);
+        Obsidian.surface(g, tx, ty + dy, tw, th, Obsidian.R_SM, Obsidian.E5.noAmbient(), Obsidian.N350, Obsidian.N300, 0);
+        g.setColor(TEXT);
+        center(g, text, tx, ty + dy, tw, th);
+        g.setComposite(was);
+    }
+
+    private Object shownModal, shownPopup;
+    private String shownOverlay;
+    private long modalAt, overlayAt, popupAt;
+
+    /**
+     * A copy of {@code g} for something that just appeared: it fades in over {@code ms} (ease.standard) while sliding
+     * {@code rise} px into place. Reduced motion: a short crossfade only.
+     */
+    private Graphics2D entering(Graphics2D g, long at, int ms, int rise) {
+        Graphics2D q = (Graphics2D) g.create();
+        if (snapshotting) return q;
+        boolean calm = LauncherTheme.reduceMotion();
+        long age = System.currentTimeMillis() - at;
+        int dur = calm ? Math.min(ms, 120) : ms;
+        if (age >= dur) return q;
+        float t = Math.max(0, age / (float) dur);
+        float e = 1 - (1 - t) * (1 - t) * (1 - t);
+        q.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, Math.min(1f, Math.max(0f, calm ? t : e * 1.15f))));
+        if (!calm && rise != 0) q.translate(0, (1 - e) * rise);
+        animating = true;
+        return q;
+    }
+
+    /** The last control clicked and when (primary buttons "ignite" when pressed). */
+    String lastClick;
+    long lastClickAt;
+
+    /** 0..1 through the ignite sweep of {@code id} (just clicked), or -1. */
+    float ignite(String id) {
+        if (!id.equals(lastClick)) return -1;
+        long age = System.currentTimeMillis() - lastClickAt;
+        long dur = LauncherTheme.reduceMotion() ? 140 : 560;
+        if (age >= dur) return -1;
+        animating = true;
+        return age / (float) dur;
+    }
+
+    /** Draws the ignite sweep over a primary button that was just clicked. */
+    private void igniteOver(Graphics2D g, String id, double x, double y, double w, double h, double r) {
+        float p = ignite(id);
+        if (p >= 0) Obsidian.ignite(g, Obsidian.rr(x, y, w, h, r), p, LauncherTheme.reduceMotion());
+    }
+
+    /** Screenshots: where to pretend the cursor is for the key light (null: none). */
+    Point shotLight;
     /** The pointer in design coordinates (null when it's outside the window). */
     Point mouse;
     /** The control under a held mouse button (drawn pressed in). */
@@ -3569,6 +3986,16 @@ public final class LauncherView extends JPanel {
                 Math.round(a.getGreen() + (b.getGreen() - a.getGreen()) * t),
                 Math.round(a.getBlue() + (b.getBlue() - a.getBlue()) * t),
                 Math.round(a.getAlpha() + (b.getAlpha() - a.getAlpha()) * t));
+    }
+
+    /**
+     * The STRONG role (row names, button labels, tabs, caps): Inter SemiBold like the game, falling back to Bold for
+     * text the SemiBold subset can't draw (names in other scripts).
+     */
+    Font semi(float size, String text) {
+        Font f = interSemi;
+        if (text != null && f.canDisplayUpTo(text) != -1) f = interBold;
+        return f.deriveFont(size);
     }
 
     /** The display role: Inter Bold with slightly tightened tracking (big titles). */

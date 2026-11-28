@@ -213,7 +213,7 @@ public final class EvadeSplash {
         DrawContext ctx;
         TextRenderer tr;
         int gs;
-        private long fontCheckMs = Long.MIN_VALUE;
+        private long fontCheckMs = -1_000_000L; // (Long.MIN_VALUE overflowed the elapsed check: the text never showed)
         private boolean fontReady, smooth;
         private int textGs = -1;
         private boolean textSmooth;

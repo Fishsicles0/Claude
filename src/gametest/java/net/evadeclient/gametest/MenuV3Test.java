@@ -62,7 +62,7 @@ public final class MenuV3Test {
             ctx.waitTicks(12);
             shot(ctx, "list-gui2");
             double[] hud = ctx.computeOnClient(c -> ((EvadeMenu) c.currentScreen).controlCentreForTest("nav:HUD"));
-            check(hud != null && Math.abs(hud[0] - 132) < 4 && Math.abs(hud[1] - 246) < 4,
+            check(hud != null && Math.abs(hud[0] - 132) < 4 && Math.abs(hud[1] - 232) < 4,
                     "Menu v3: the sidebar's HUD item is where the menu tests click it (" + (hud == null ? "none" : (int) hud[0] + "," + (int) hud[1]) + ")");
             // The All / Enabled filter where testMenu clicks it (x ~246..330, y ~66..88 GUI at 1080p GUI 2).
             int allN = ctx.computeOnClient(c -> ((EvadeMenu) c.currentScreen).visibleModules().size());
@@ -75,6 +75,15 @@ public final class MenuV3Test {
             ctx.waitTicks(3);
             int backN = ctx.computeOnClient(c -> ((EvadeMenu) c.currentScreen).visibleModules().size());
             check(enN < allN && enN > 0 && backN == allN, "Menu v3: the All / Enabled filter narrows the list and back (" + allN + " -> " + enN + " -> " + backN + ")");
+            // Icon semantics: no glyph is used by more than two modules of one category.
+            String dupes = ctx.computeOnClient(c -> {
+                java.util.Map<String, Integer> n = new java.util.HashMap<>();
+                for (Module m : EvadeClient.modules.all()) n.merge(m.getCategory() + "/" + net.evadeclient.gui.menu.ModuleIcons.of(m), 1, Integer::sum);
+                StringBuilder b = new StringBuilder();
+                n.forEach((k, v) -> { if (v > 2) b.append(k).append('x').append(v).append(' '); });
+                return b.toString().trim();
+            });
+            check(dupes.isEmpty(), "Menu v3: every module glyph is used at most twice per category (" + (dupes.isEmpty() ? "ok" : dupes) + ")");
             scale(ctx, 1920, 1080, 3);
             ctx.setScreen(EvadeMenu::new);
             ctx.waitTicks(12);
@@ -101,7 +110,7 @@ public final class MenuV3Test {
             shot(ctx, "settings-dropdown");
             ctx.runOnClient(c -> ((EvadeMenu) c.currentScreen).kit().popup(null));
             ctx.setScreen(EvadeMenu::new);
-            ctx.getInput().setCursorPos(132 * 2, 356 * 2);
+            ctx.getInput().setCursorPos(132 * 2, 338 * 2);
             ctx.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
             ctx.getInput().setCursorPos(1800, 1000);
             ctx.waitTicks(12);
@@ -228,6 +237,12 @@ public final class MenuV3Test {
             ctx.getInput().setCursorPos(1300, 420);
             ctx.waitTicks(20);
             shot(ctx, "wardrobe-tall");
+            ctx.runOnClient(c -> ((net.evadeclient.cosmetics.WardrobeScreen) c.currentScreen).selectSlot(net.evadeclient.cosmetics.Slot.HAT));
+            ctx.waitTicks(10);
+            shot(ctx, "wardrobe-hats");
+            ctx.runOnClient(c -> ((net.evadeclient.cosmetics.WardrobeScreen) c.currentScreen).selectSlot(net.evadeclient.cosmetics.Slot.CAPE));
+            ctx.waitTicks(10);
+            shot(ctx, "wardrobe-capes");
             scale(ctx, 1920, 1080, 3);
             ctx.waitTicks(8);
             shot(ctx, "wardrobe-gui3");
@@ -236,9 +251,19 @@ public final class MenuV3Test {
             ctx.getInput().setCursorPos(960 + 150, 540 - 160);
             ctx.waitTicks(12);
             shot(ctx, "emote-wheel");
+            ctx.runOnClient(c -> { c.setScreen(null); net.evadeclient.cosmetics.EmoteWheelScreen.open(); });
+            ctx.getInput().setCursorPos(960 - 230, 540 + 60);
+            scale(ctx, 1920, 1080, 3);
+            ctx.waitTicks(12);
+            shot(ctx, "emote-wheel-gui3");
+            scale(ctx, 1920, 1080, 2);
             ctx.runOnClient(c -> net.evadeclient.gui.ModBrowserScreen.open());
-            ctx.waitTicks(20);
+            ctx.getInput().setCursorPos(1400, 600);
+            ctx.waitTicks(40);
             shot(ctx, "modbrowser");
+            ctx.getInput().setCursorPos(1300, 230);
+            ctx.waitTicks(4);
+            shot(ctx, "modbrowser-hover");
             ctx.runOnClient(c -> {
                 c.setScreen(null);
                 net.evadeclient.cosmetics.Wardrobe.resetForTest();

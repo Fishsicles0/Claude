@@ -173,9 +173,9 @@ final class ContentVersions {
         float t = v.anim(id, id.equals(v.hovered));
         if (installed || t > 0.01f) {
             g.setColor(installed ? new Color(52, 211, 153, 16) : new Color(255, 255, 255, Math.round(8 * t)));
-            g.fill(new RoundRectangle2D.Double(x, y + 3, w, h - 6, 18, 18));
+            g.fill(new RoundRectangle2D.Double(x, y + 3, w, h - 6, 16, 16));
         }
-        g.setFont(v.interBold.deriveFont(13.5f));
+        g.setFont(v.interSemi.deriveFont(13.5f));
         g.setColor(TEXT);
         String num = ellipsizeEnd(g, ver.number() == null ? "?" : ver.number(), w - 300);
         g.drawString(num, x + 16, y + 27);
@@ -197,7 +197,7 @@ final class ContentVersions {
         g.setFont(v.inter.deriveFont(12f));
         g.drawString(ellipsizeEnd(g, log.isEmpty() ? "No changelog" : log, w - 180), x + 16, y + 48);
         if (installed) {
-            g.setFont(v.interBold.deriveFont(12f));
+            g.setFont(v.interSemi.deriveFont(12f));
             g.setColor(OK);
             String s = "Installed";
             g.drawString(s, x + w - 16 - g.getFontMetrics().stringWidth(s), y + 38);

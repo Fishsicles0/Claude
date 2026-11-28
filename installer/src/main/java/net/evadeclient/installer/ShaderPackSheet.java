@@ -59,7 +59,7 @@ final class ShaderPackSheet {
     /** The "Packs" button on the instance page's Shaders row (painted after the row, so it takes the click). */
     void paintRowButton(Graphics2D g, Launcher.Instance i, int ix, int ry, int oh, int iw) {
         int bw = 92, bh = Math.min(32, oh - 8);
-        v.ghostButton(g, "inst-shpacks", ix + iw - 44 - 14 - bw, ry + oh / 2 - bh / 2, bw, bh, "Packs", false, "layers");
+        v.ghostButton(g, "inst-shpacks", ix + iw - 44 - 14 - bw, ry + oh / 2 - bh / 2, bw, bh, "Packs", false, "sparkles");
         v.game.name("inst-shpacks", "Shader packs: " + ShaderPacks.names(i.shaderPacks) + ". Choose");
     }
 
@@ -112,11 +112,11 @@ final class ShaderPackSheet {
             float t = v.anim(id, id.equals(v.hovered));
             if (t > 0.01f && avail) {
                 g.setColor(new Color(255, 255, 255, Math.round(8 * t)));
-                g.fill(new RoundRectangle2D.Double(ix - 10, ry + 2, iw + 20, rh - 6, 14, 14));
+                g.fill(new RoundRectangle2D.Double(ix - 10, ry + 2, iw + 20, rh - 6, 16, 16));
             }
             checkbox(g, ix, ry + 15 - d, on, avail, t);
             int tx = ix + 32;
-            g.setFont(v.interBold.deriveFont(14f));
+            g.setFont(v.interSemi.deriveFont(14f));
             g.setColor(avail ? TEXT : FAINT);
             g.drawString(p.name(), tx, ry + 28 - d);
             int cx = tx + g.getFontMetrics().stringWidth(p.name()) + 10;
@@ -148,10 +148,9 @@ final class ShaderPackSheet {
         Set<String> c = ShaderPacks.clean(i.shaderPacks);
         String foot = c.isEmpty() ? "No packs ticked: Iris only, with the packs you add yourself."
                 : i.dirty ? "Applied the next time you press Play." : "Changes apply the next time you press Play.";
-        g.setColor(c.isEmpty() || i.dirty ? AMBER : FAINT);
-        g.drawString(ellipsizeEnd(g, foot, iw - 300), ix, y + h - 34);
+        v.note(g, foot, ix, y + h - 34, iw - 300, c.isEmpty() || i.dirty);
         if (!ShaderPacks.isDefault(i.shaderPacks)) v.textLink(g, "ov-sp-reset", "Back to the defaults", x + w - 32 - 120 - 18, y + h - 34, 1);
-        v.smallPrimary(g, "ov-sp-done", x + w - 32 - 120, y + h - 60, 120, 40, "Done", null);
+        v.ghostButton(g, "ov-sp-done", x + w - 32 - 120, y + h - 60, 120, 40, "Done", false);
         if (details == null && (v.game.focusId == null || !v.hitMap.containsKey(v.game.focusId))) v.game.focusId = "ov-sp-done";
     }
 
@@ -159,9 +158,7 @@ final class ShaderPackSheet {
         if (p == null) { details = null; return; }
         // Only the details panel answers clicks and Tab while it's open; clicking beside it goes back to the list.
         v.hitMap.keySet().removeIf(k -> k.startsWith("ov-") || k.equals("dismiss"));
-        g.setColor(new Color(4, 5, 7, 110));
-        if (v.roundCorners) g.fill(new RoundRectangle2D.Double(0, 0, W, H, 22, 22));
-        else g.fillRect(0, 0, W, H);
+        v.scrim(g);
         v.hitMap.put("ov-sp-veil", new Rectangle(0, 0, W, H));
         int w = 600, h = 372, x = (W - w) / 2, y = (H - h) / 2, ix = x + 32, iw = w - 64;
         v.raised(g, x, y, w, h);
@@ -215,17 +212,15 @@ final class ShaderPackSheet {
     }
 
     private void veil(Graphics2D g) {
-        g.setColor(new Color(4, 5, 7, 150));
-        if (v.roundCorners) g.fill(new RoundRectangle2D.Double(0, 0, W, H, 22, 22));
-        else g.fillRect(0, 0, W, H);
+        v.scrim(g);
     }
 
     /** A tinted note with a link on the right. */
     private void strip(Graphics2D g, int x, int y, int w, Color fill, Color dot, String text, String id, String link) {
         g.setColor(fill);
-        g.fill(new RoundRectangle2D.Double(x, y, w, 40, 20, 20));
+        g.fill(new RoundRectangle2D.Double(x, y, w, 40, 16, 16));
         LauncherView.icon(g, "alert", x + 20, y + 20, 14, dot);
-        g.setFont(v.interBold.deriveFont(12f));
+        g.setFont(v.interSemi.deriveFont(12f));
         int lw = g.getFontMetrics().stringWidth(link) + 28;
         v.ghostButton(g, id, x + w - lw - 6, y + 5, lw, 30, link, false);
         g.setFont(v.inter.deriveFont(12f));

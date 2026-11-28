@@ -44,7 +44,7 @@ public final class ProfilesPage {
         List<String> list = profiles.list();
         String active = profiles.active();
         MenuScroll scroll = host.scroll();
-        scroll.clamp(list.size() * (ROW_H + GAP), ch);
+        scroll.clamp((list.size() + 1) * (ROW_H + GAP) + 40, ch);
         int si = scroll.px();
         k.ctx.enableScissor(cx - 12, cy, cx + cw + 12, cy + ch);
         scroll.push(k.ctx);
@@ -54,6 +54,7 @@ public final class ProfilesPage {
                 if (y + ROW_H < cy || y > cy + ch) continue;
                 row(k, list.get(i), list.get(i).equals(active), list.size(), cx, y, cw);
             }
+            dropZone(k, cx, cy + list.size() * (ROW_H + GAP) - si, cw);
         } finally {
             scroll.pop(k.ctx);
             k.ctx.disableScissor();
@@ -79,6 +80,35 @@ public final class ProfilesPage {
         int fw = 220;
         SearchField.draw(k, FIELD, right - cwid - iw - 12 - fw, top + 4, fw, "New profile name…", null, false);
         Paint.fadeLine(k.ctx, cx - 8, cy - 7, cx + cw + 8, Theme.alpha(0xFFFFFFFF, 0.06f));
+    }
+
+    /**
+     * The card after the profiles: a dashed drop zone that says what to do next. Clicking it imports a code from the
+     * clipboard (or, with nothing copied, focuses the name field).
+     */
+    private void dropZone(Kit k, int x, int y, int w) {
+        String id = "prof#drop";
+        int h = ROW_H + 18;
+        int st = k.state(id, x, y, x + w, y + h, true);
+        float hov = k.anim(id + "#h", (st & Kit.HOVER) != 0 ? 1f : 0f);
+        if (hov > 0.01f) Paint.rect(k.ctx, x, y, x + w, y + h, Tokens.R_MD, Theme.alpha(Tokens.N200, 0.6f * hov));
+        Paint.dashed(k.ctx, x, y, x + w, y + h, Theme.lerpColor(Tokens.N500, Tokens.N700, hov));
+        float cy = y + h / 2f;
+        Paint.circle(k.ctx, x + 30, cy, 28, Tokens.N200);
+        Icons.draw(k.ctx, "plus", x + 22, Math.round(cy - 8), 16, Theme.lerpColor(Tokens.N700, Tokens.N950, hov));
+        k.textCentredY("Paste a profile code or create one", x + 56, cy - 6, Tokens.N900, Role.STRONG);
+        k.textCentredY("A profile per way you play: PvP, building, a server. Codes come from Copy code.", x + 56, cy + 8, Tokens.N700, Role.SMALL);
+        if ((st & Kit.FOCUSED) != 0) Paint.focusRing(k, x, y, x + w, y + h, Tokens.R_MD, Tokens.FOCUS_RING);
+        k.hit(id, x, y, x + w, y + h, () -> {
+            var profiles = EvadeClient.profiles;
+            String clip = MinecraftClient.getInstance().keyboard.getClipboard();
+            if (clip != null && !clip.isBlank()) {
+                var r = profiles.importProfile(clip);
+                if (r.ok()) { Notifications.push("Profile imported", r.name() + " is ready to use", true); return; }
+            }
+            k.focus(FIELD, true);
+        });
+        k.tooltip(id, "Click to import a copied code", "With nothing copied, type a name above and press Create", x, y, x + w, y + h);
     }
 
     /** Create a profile from the field (or "Profile N" when it is blank) and switch to it. */
@@ -116,18 +146,18 @@ public final class ProfilesPage {
         float act = k.anim(id + "#a", active ? 1f : 0f);
         Paint.surface(k.ctx, x, y, x + w, y + ROW_H, Tokens.R_MD, Tokens.E2.noAmbient().withFill(Theme.lerpColor(Tokens.N200, Tokens.N250, hov)), hov, k.mx - x);
         if (act > 0.01f) {
-            Paint.hgradient(k.ctx, x, y, x + w, y + ROW_H, Tokens.R_MD, Theme.alpha(Tokens.A900, 0.45f * act), Theme.alpha(Tokens.A900, 0f));
+            Paint.hgradient(k.ctx, x, y, x + w, y + ROW_H, Tokens.R_MD, Theme.alpha(Tokens.ACCENT_SURFACE, 0.55f * act), Theme.alpha(Tokens.ACCENT_SURFACE, 0f));
             Paint.slant(k.ctx, x + 5, y + 12, x + 7, y + ROW_H - 12, Theme.alpha(Tokens.A500, act));
         }
         k.hit(id, x, y, x + w, y + ROW_H, (b, mx, my) -> { }, false);
         float cy = y + ROW_H / 2f;
         Paint.rect(k.ctx, x + 12, cy - 13, x + 38, cy + 13, Tokens.R_XS + 1, Tokens.N250);
-        Icons.draw(k.ctx, "profiles", x + 17, Math.round(cy - 8), 16, active ? Tokens.A400 : Tokens.N800);
+        Icons.draw(k.ctx, "profiles", x + 17, Math.round(cy - 8), 16, active ? Tokens.N950 : Tokens.N700);
         int right = x + w - 12;
         // Right to left: Use (or the ACTIVE badge), delete, copy code, the server link.
         if (active) {
             int bw = Badge.width(k, "ACTIVE");
-            Badge.draw(k, right - bw, Math.round(cy - Badge.H / 2f), "ACTIVE", Badge.Tone.ACCENT);
+            Badge.draw(k, right - bw, Math.round(cy - Badge.H / 2f), "ACTIVE", Badge.Tone.NEUTRAL);
             right -= bw + 8;
         } else {
             int uw = Button.draw(k, id + "#use", right - 52, Math.round(cy - 12), 52, Button.Size.MD, Button.Variant.SECONDARY, "Use", null, true,

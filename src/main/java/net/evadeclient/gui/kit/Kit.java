@@ -98,6 +98,7 @@ public final class Kit {
         this.tr = MinecraftClient.getInstance().textRenderer;
         this.mx = mx;
         this.my = my;
+        Paint.keyLight(true, mx, my); // the cursor key light on e1-e3 surfaces drawn this frame
         long t = System.nanoTime();
         dt = lastNanos == 0 ? 0f : Math.min(0.1f, (t - lastNanos) / 1e9f);
         lastNanos = t;
@@ -123,12 +124,14 @@ public final class Kit {
         for (int i = 0; i < overlays.size(); i++) overlays.get(i).run(); // overlays may add overlays
         overlays.clear();
         frameOpen = false;
+        Paint.keyLight(false, 0, 0);
         if (tipId != null) {
             if (!tipId.equals(shownTip)) { shownTip = tipId; tipSince = now; }
             long delay = instantTooltips ? 0 : 450;
             float a = Motion.clamp01((now - tipSince - delay) / (float) Math.max(1, Motion.duration(Motion.DUR_QUICK)));
             if (Motion.level() == Motion.Level.OFF && now - tipSince >= delay) a = 1f;
-            if (a > 0) Tooltip.draw(this, tipText, tipSub, tx1, ty1, tx2, ty2, a);
+            Tooltip.boundsW = boundsW; Tooltip.boundsH = boundsH;
+            try { if (a > 0) Tooltip.draw(this, tipText, tipSub, tx1, ty1, tx2, ty2, a); } finally { Tooltip.boundsW = Tooltip.boundsH = 0; }
         } else {
             shownTip = null;
         }
@@ -138,6 +141,22 @@ public final class Kit {
     // ------------------------------------------------------------------ registry
 
     /** Register a clickable, focusable region. Later registrations are on top. */
+    /**
+     * The bounds of the innermost hit region (this frame's so far, else last frame's) that encloses (x1, y1)-(x2, y2)
+     * and is wider than it: the row or card a control sits in. Null when there is none.
+     */
+    public int[] container(int x1, int y1, int x2, int y2) {
+        for (List<Hit> list : List.of(hits, lastHits)) {
+            Hit best = null;
+            for (Hit h : list)
+                if (h.x1() <= x1 && h.y1() <= y1 && h.x2() >= x2 && h.y2() >= y2 && h.x2() - h.x1() > x2 - x1 + 8
+                        && (best == null || (h.x2() - h.x1()) * (h.y2() - h.y1()) < (best.x2() - best.x1()) * (best.y2() - best.y1())))
+                    best = h;
+            if (best != null) return new int[]{best.x1(), best.y1(), best.x2(), best.y2()};
+        }
+        return null;
+    }
+
     public void hit(String id, int x1, int y1, int x2, int y2, Runnable onClick) {
         add(new Hit(id, x1, y1, x2, y2, onClick == null ? null : (b, x, y) -> { if (b == 0) onClick.run(); }, true));
     }
@@ -412,7 +431,11 @@ public final class Kit {
     }
 
     /** The scaled screen size. */
-    public int screenW() { return ctx.getScaledWindowWidth(); }
+    public int screenW() { return boundsW > 0 ? boundsW : ctx.getScaledWindowWidth(); }
 
-    public int screenH() { return ctx.getScaledWindowHeight(); }
+    /** A screen drawn in design units (scaled) sets its own width and height here, in the units it passes to the
+     *  kit, so popovers and tooltips flip and clamp against the real edges; 0 = the scaled window. */
+    public int boundsW, boundsH;
+
+    public int screenH() { return boundsH > 0 ? boundsH : ctx.getScaledWindowHeight(); }
 }

@@ -147,9 +147,9 @@ public final class ItemPickerScreen extends EvadeDialog {
     @Override
     protected void renderBody(DrawContext ctx, int mx, int my) {
         String sub = setting.isSingle() ? "Click an item to choose it" : chosen.size() + " chosen · click to add or remove";
-        kit.text(sub, px + pw - PAD - kit.width(sub, Role.SMALL), py + PAD + 6, Tokens.N700, Role.SMALL);
+        kit.textCentredY(sub, bx + bw - kit.width(sub, Role.SMALL), by + SearchField.H / 2f, Tokens.N700, Role.SMALL);
         int y = by;
-        SearchField.draw(kit, SEARCH, bx, y, bw, "Search items by name or id", "Ctrl F", true);
+        SearchField.draw(kit, SEARCH, bx, y, Math.min(SearchField.MAX_W, bw), "Search items by name or id", null, true);
         y += SearchField.H + Tokens.S4;
 
         // The chosen tray: a sunken strip of chips; click one to take it out.

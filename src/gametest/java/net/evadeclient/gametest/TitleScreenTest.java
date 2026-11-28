@@ -88,7 +88,8 @@ public final class TitleScreenTest {
         var cs = ctx.computeOnClient(c -> EvadeClient.modules.get(net.evadeclient.module.client.ClientSettings.class));
         ctx.runOnClient(c -> { var t = EvadeClient.modules.get(TitleScreenModule.class); t.setEnabled(true); t.effects.set("Full"); });
         ctx.getInput().setCursorPos(2, 2);
-        int[][] sizes = {{1920, 1080, 1}, {1920, 1080, 2}, {1920, 1080, 3}, {3840, 2160, 4}, {3840, 2160, 2}, {854, 480, 1}, {854, 480, 2}};
+        int[][] sizes = {{1920, 1080, 1}, {1920, 1080, 2}, {1920, 1080, 3}, {3840, 2160, 4}, {3840, 2160, 2}, {854, 480, 1}, {854, 480, 2},
+                {1366, 768, 2}, {480, 854, 1}, {720, 1280, 2}};
         for (int[] sz : sizes) {
             ctx.getInput().resizeWindow(sz[0], sz[1]);
             ctx.runOnClient(c -> { c.options.getGuiScale().setValue(sz[2]); c.onResolutionChanged(); c.setScreen(new TitleScreen()); });
@@ -411,6 +412,17 @@ public final class TitleScreenTest {
         ctx.runOnClient(c -> EvadeClient.modules.get(TitleScreenModule.class).reduceMotion.reset());
         check(still, "Title Screen: Reduce Motion stops the menu's animations");
 
+        // Light Effects really is lighter work and looks different (flat veil, no glow, no embers): a frame diff.
+        ctx.runOnClient(c -> { EvadeClient.modules.get(TitleScreenModule.class).effects.set("Full"); c.setScreen(new TitleScreen()); });
+        ctx.waitTicks(20);
+        java.nio.file.Path fullShot = ctx.takeScreenshot("title-effects-full");
+        ctx.runOnClient(c -> { EvadeClient.modules.get(TitleScreenModule.class).effects.set("Light"); c.setScreen(new TitleScreen()); });
+        ctx.waitTicks(20);
+        java.nio.file.Path lightShot = ctx.takeScreenshot("title-effects-light");
+        ctx.runOnClient(c -> EvadeClient.modules.get(TitleScreenModule.class).effects.set("Full"));
+        double diff = meanDiff(fullShot, lightShot);
+        check(diff > 1.5, "Title Screen: Light Effects visibly changes the frame (mean difference " + String.format(Locale.ROOT, "%.2f", diff) + ")");
+
         // Each background still draws.
         for (String mode : new String[]{"Evade Animated", "Evade Grid"}) {
             ctx.runOnClient(c -> { EvadeClient.modules.get(TitleScreenModule.class).background.set(mode); c.setScreen(new TitleScreen()); });
@@ -419,6 +431,25 @@ public final class TitleScreenTest {
         }
         ctx.runOnClient(c -> { EvadeClient.modules.get(TitleScreenModule.class).background.reset(); c.setScreen(new TitleScreen()); });
         ctx.waitTicks(4);
+    }
+
+    /** Mean absolute RGB difference (0..255) between two screenshots of the same size (sampled every 4th pixel). */
+    static double meanDiff(java.nio.file.Path a, java.nio.file.Path b) {
+        try (var x = net.minecraft.client.texture.NativeImage.read(java.nio.file.Files.newInputStream(a));
+             var y = net.minecraft.client.texture.NativeImage.read(java.nio.file.Files.newInputStream(b))) {
+            if (x.getWidth() != y.getWidth() || x.getHeight() != y.getHeight()) return 0;
+            long sum = 0, n = 0;
+            for (int py = 0; py < x.getHeight(); py += 4) {
+                for (int px = 0; px < x.getWidth(); px += 4) {
+                    int p = x.getColorArgb(px, py), q = y.getColorArgb(px, py);
+                    sum += Math.abs((p >> 16 & 255) - (q >> 16 & 255)) + Math.abs((p >> 8 & 255) - (q >> 8 & 255)) + Math.abs((p & 255) - (q & 255));
+                    n += 3;
+                }
+            }
+            return n == 0 ? 0 : sum / (double) n;
+        } catch (java.io.IOException e) {
+            return 0;
+        }
     }
 
     // ------------------------------------------------------------------ frame cost

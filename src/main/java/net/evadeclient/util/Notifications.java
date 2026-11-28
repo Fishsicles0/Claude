@@ -195,7 +195,11 @@ public final class Notifications {
             case ERROR -> "error";
             default -> "info";
         };
-        Paint.surface(ctx, 0, 0, w, H, Tokens.R_MD, Tokens.E4.withFill(Theme.alpha(Tokens.N300, 0.94f)).noAmbient(), 0, Float.NaN);
+        // Over an Evade menu: Evade Glass (SHEET, the second backdrop, so it refracts the menu). In game: solid.
+        var screen = net.minecraft.client.MinecraftClient.getInstance().currentScreen;
+        if (screen != null && net.evadeclient.render.ui.Glass.on())
+            Paint.glass(ctx, 0, 0, w, H, Tokens.R_MD, net.evadeclient.gui.kit.GlassStyle.SHEET, 0, -999, -999, 0, 0);
+        else Paint.surface(ctx, 0, 0, w, H, Tokens.R_MD, Tokens.E4.withFill(Theme.alpha(Tokens.N300, 0.94f)).noAmbient(), 0, Float.NaN);
         // Leading icon in a status-tinted circle.
         Paint.circle(ctx, 8 + 14, H / 2f, 28, Theme.alpha(status, 0.16f));
         Icons.draw(ctx, icon, 8 + 14 - 8, Math.round(H / 2f - 8), 16, status);

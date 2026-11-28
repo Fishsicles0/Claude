@@ -175,7 +175,9 @@ public abstract class EvadeDialog extends Screen {
             }
             // One chrome dialect with the panels: e5 in the window family's hue, a 56 header with a 32 icon tile,
             // HEADLINE and the close x, a fading divider, and a 56 footer with the actions on the right.
-            Paint.surface(ctx, px, py, px + pw, py + ph, Tokens.R_LG, Tokens.E5.withFill(Theme.alpha(Tokens.N300, 0.98f)), 0, Float.NaN);
+            if (net.evadeclient.render.ui.Glass.on()) // Evade Glass shell (SHEET), over the page it belongs to
+                Paint.glass(ctx, px, py, px + pw, py + ph, Tokens.R_LG, net.evadeclient.gui.kit.GlassStyle.SHEET, 0, mx, my, 0, 0);
+            else Paint.surface(ctx, px, py, px + pw, py + ph, Tokens.R_LG, Tokens.E5.withFill(Theme.alpha(Tokens.N300, 0.98f)), 0, Float.NaN);
             int tx = px + PAD;
             float tcy = py + HEAD_H / 2f;
             String icon = titleIcon();

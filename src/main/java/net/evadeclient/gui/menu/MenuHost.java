@@ -68,4 +68,7 @@ public interface MenuHost {
 
     /** A text cut to {@code max} px with an ellipsis (cached). */
     String fit(String s, net.evadeclient.util.UiFont.Role r, int max);
+
+    /** The compact layout (small windows): icon rail, no row descriptions, larger names. */
+    boolean compactLayout();
 }

@@ -238,16 +238,44 @@ public class TitleButton extends PressableWidget implements TitleTip {
         int top = press ? Tokens.A700 : Theme.lerpColor(Tokens.A500, Theme.lerpColor(Tokens.A500, 0xFFFFFFFF, 0.08f), h);
         int bottom = press ? Tokens.A700 : Theme.lerpColor(Tokens.A700, Tokens.A600, h);
         UiShape.shape(x1, y1, x2, y2).radius(r).vertical(top, bottom).border(Theme.alpha(Tokens.A300, 0.35f + 0.25f * h), 1).draw(ctx);
+        // Ignite: once, as the entrance settles, a slanted band of light crosses the call to action (the Evade motif).
+        if (intro != null && intro.full()) {
+            double t = intro.elapsed() - 1250;
+            if (t >= 0 && t <= 620) {
+                float p = Motion.standard((float) (t / 620));
+                float bx = x1 - 30 + (x2 - x1 + 60) * p;
+                ctx.enableScissor(Math.round(x1), Math.round(y1), Math.round(x2), Math.round(y2));
+                slant(ctx, bx - 9, y1 - 4, bx + 9, y2 + 4, Theme.alpha(0xFFFFFFFF, 0.22f * (float) Math.sin(Math.PI * p)));
+                slant(ctx, bx + 12, y1 - 4, bx + 16, y2 + 4, Theme.alpha(0xFFFFFFFF, 0.14f * (float) Math.sin(Math.PI * p)));
+                ctx.disableScissor();
+            }
+        }
         if (!press) {
             UiShape.shape(x1, y1, x2, y2).radius(r).linear(Theme.alpha(0xFFFFFFFF, 0.16f + 0.04f * h), 0x00FFFFFF, 0, y2 - y1, 0.5f)
                     .rim(0.20f + 0.10f * h).rimAt(h > 0.01f ? mouseX - x1 : (x2 - x1) * 0.35f).draw(ctx);
         }
     }
 
+    private boolean glass;
+
+    /** Draw this (secondary) button as Evade Glass over the scene. Only for buttons on the backdrop, never on a card. */
+    public TitleButton glass() { glass = true; return this; }
+
     private void drawSecondary(DrawContext ctx, float x1, float y1, float x2, float y2, float h, boolean press, int mouseX) {
         float r = radius();
         if (!active) {
             paintRect(ctx, x1, y1, x2, y2, r, Theme.alpha(Tokens.N150, 0.70f));
+            return;
+        }
+        if (glass && net.evadeclient.render.ui.Glass.on() && gpu()) {
+            // Evade Glass (DOCK): the panorama bends through the lip; hover deepens the bend and the specular.
+            float lift = press ? 0.3f : h;
+            net.evadeclient.gui.kit.Paint.glass(ctx, x1, y1 + (press ? 0.5f : 0), x2, y2 + (press ? 0.5f : 0), r,
+                    net.evadeclient.gui.kit.GlassStyle.DOCK, lift, mouseX, h > 0.01f ? (y1 + y2) / 2f : y1 - 200, 0, 0);
+            if (h > 0.01f && style == Style.SECONDARY && !center) {
+                float bh = (y2 - y1 - 14) * h, cy = (y1 + y2) / 2f;
+                slant(ctx, x1 + 7, cy - bh / 2, x1 + 9, cy + bh / 2, Theme.alpha(Tokens.A500, h));
+            }
             return;
         }
         // Glass over the panorama (reads as e3, translucent enough that the world glows through).
@@ -296,7 +324,7 @@ public class TitleButton extends PressableWidget implements TitleTip {
     }
 
     /** A bar from (x1, y1) to (x2, y2) leaning 12 degrees forward (the Evade slant). */
-    static void slant(DrawContext ctx, float x1, float y1, float x2, float y2, int color) {
+    public static void slant(DrawContext ctx, float x1, float y1, float x2, float y2, int color) {
         if (!gpu()) { Theme.fill(ctx, Math.round(x1), Math.round(y1), Math.round(x2), Math.round(y2), color); return; }
         var m = ctx.getMatrices();
         m.pushMatrix();

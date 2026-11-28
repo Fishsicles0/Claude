@@ -215,9 +215,9 @@ final class LauncherTools {
             float a = v.anim(id, id.equals(v.hovered));
             int cx = x + k * (cw + gap);
             g.setColor(on ? new Color(225, 29, 46, 40) : mix(FIELD, new Color(0x181B21), a));
-            g.fill(new RoundRectangle2D.Double(cx, cy, cw, ch, 14, 14));
+            g.fill(new RoundRectangle2D.Double(cx, cy, cw, ch, 16, 16));
             g.setColor(on ? RED : LauncherView.BORDER);
-            g.draw(new RoundRectangle2D.Double(cx + .5, cy + .5, cw - 1, ch - 1, 14, 14));
+            g.draw(new RoundRectangle2D.Double(cx + .5, cy + .5, cw - 1, ch - 1, 16, 16));
             LauncherView.icon(g, t.icon(), cx + cw / 2, cy + 20, 15, on ? RED_HI : mix(DIM, TEXT, a));
             g.setFont(v.interBold.deriveFont(10.5f));
             g.setColor(on ? TEXT : DIM);
@@ -277,9 +277,7 @@ final class LauncherTools {
     }
 
     private void veil(Graphics2D g) {
-        g.setColor(new Color(4, 5, 7, 150));
-        if (v.roundCorners) g.fill(new RoundRectangle2D.Double(0, 0, W, H, 22, 22));
-        else g.fillRect(0, 0, W, H);
+        v.scrim(g);
     }
 
     private void paintExtras(Graphics2D g) {
@@ -305,7 +303,7 @@ final class LauncherTools {
             boolean on = i.optional.contains(gr.key());
             boolean avail = v.release == null || v.release.optional().containsKey(gr.key());
             String id = "ov-x:" + gr.key();
-            g.setFont(v.interBold.deriveFont(14f));
+            g.setFont(v.interSemi.deriveFont(14f));
             g.setColor(avail ? TEXT : FAINT);
             g.drawString(gr.label(), ix, ry + 24);
             int tx = ix + g.getFontMetrics().stringWidth(gr.label()) + 10;
@@ -334,10 +332,8 @@ final class LauncherTools {
             }
             ry += rh;
         }
-        g.setFont(v.inter.deriveFont(12f));
-        g.setColor(i.dirty ? AMBER : FAINT);
-        g.drawString(i.dirty ? "Applied the next time you press Play with " + i.name + "." : "Changes apply the next time you press Play.", ix, y + h - 34);
-        v.smallPrimary(g, "ov-x-done", x + w - 32 - 120, y + h - 60, 120, 40, "Done", null);
+        v.note(g, i.dirty ? "Applied the next time you press Play with " + i.name + "." : "Changes apply the next time you press Play.", ix, y + h - 34, w - 64 - 140, i.dirty);
+        v.ghostButton(g, "ov-x-done", x + w - 32 - 120, y + h - 60, 120, 40, "Done", false);
         if (v.game.focusId == null || !v.hitMap.containsKey(v.game.focusId)) v.game.focusId = "ov-x-done";
     }
 
@@ -371,9 +367,9 @@ final class LauncherTools {
                 LauncherImport.Found f = found.get(n);
                 if (ry + rh >= area.y && ry <= area.y + area.height) {
                     g.setColor(new Color(255, 255, 255, 6));
-                    g.fill(new RoundRectangle2D.Double(ix - 10, ry, iw + 20, rh - 6, 20, 20));
+                    g.fill(new RoundRectangle2D.Double(ix - 10, ry, iw + 20, rh - 6, 24, 24));
                     v.tile(g, ix, ry + 13, 38, f.name());
-                    g.setFont(v.interBold.deriveFont(14f));
+                    g.setFont(v.interSemi.deriveFont(14f));
                     g.setColor(TEXT);
                     g.drawString(ellipsizeEnd(g, f.name(), iw - 220), ix + 52, ry + 25);
                     g.setFont(v.inter.deriveFont(11.5f));
@@ -402,7 +398,7 @@ final class LauncherTools {
         if (importBusy == null) v.hit("ov-imp-worlds", new Rectangle(ix - 4, fy + 4, 170, 32));
         v.game.name("ov-imp-worlds", "Include worlds, " + (importWorlds ? "on" : "off"));
         if (importBusy == null) v.ghostButton(g, "ov-imp-folder", ix + iw - 120 - 12 - 170, fy, 170, 40, "Choose a folder…", false, "folder");
-        v.smallPrimary(g, "ov-imp-close", ix + iw - 120, fy, 120, 40, importTitle != null ? "Done" : "Close", null);
+        v.ghostButton(g, "ov-imp-close", ix + iw - 120, fy, 120, 40, importTitle != null ? "Done" : "Close", false);
     }
 
     private void paintImportResult(Graphics2D g, int ix, int y, int iw) {
@@ -492,15 +488,13 @@ final class LauncherTools {
     /** While a file is dragged over the window: a veil saying where it'll go. */
     void paintDrag(Graphics2D g) {
         if (!dragging && dropBusy == null) return;
-        g.setColor(new Color(4, 5, 7, 170));
-        if (v.roundCorners) g.fill(new RoundRectangle2D.Double(0, 0, W, H, 22, 22));
-        else g.fillRect(0, 0, W, H);
+        v.scrim(g);
         int w = 520, h = 190, x = (W - w) / 2, y = (H - h) / 2;
         g.setColor(new Color(225, 29, 46, 26));
-        g.fill(new RoundRectangle2D.Double(x, y, w, h, 28, 28));
+        g.fill(new RoundRectangle2D.Double(x, y, w, h, 24, 24));
         g.setColor(RED);
         g.setStroke(new java.awt.BasicStroke(2f, java.awt.BasicStroke.CAP_ROUND, java.awt.BasicStroke.JOIN_ROUND, 10f, new float[]{9f, 7f}, 0f));
-        g.draw(new RoundRectangle2D.Double(x + 1, y + 1, w - 2, h - 2, 28, 28));
+        g.draw(new RoundRectangle2D.Double(x + 1, y + 1, w - 2, h - 2, 24, 24));
         g.setStroke(new java.awt.BasicStroke(1f));
         LauncherView.icon(g, "download", W / 2, y + 52, 26, RED_HI);
         Launcher.Instance sel = v.selected();

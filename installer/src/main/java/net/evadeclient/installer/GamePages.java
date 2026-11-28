@@ -259,13 +259,13 @@ final class GamePages {
         Launcher.Instance i = v.focused();
         v.pageTitle(g, "Game", "Status, logs, crash help and advanced settings for one instance.");
         // instance picker (the same menu as on the Mods page)
-        g.setFont(v.interBold.deriveFont(12.5f));
+        g.setFont(v.interSemi.deriveFont(12.5f));
         String nm = i != null ? i.name : "—";
         int pw = Math.min(220, g.getFontMetrics().stringWidth(nm) + 74), px = v.CX + v.CW - pw;
         float t = v.anim("mods-instance", "mods-instance".equals(v.hovered));
         g.setColor(mix(LauncherView.CARD_2, new Color(0x1E2129), t));
-        g.fill(new RoundRectangle2D.Double(px, 96, pw, 40, 24, 24));
-        LauncherView.icon(g, "layers", px + 22, 116, 15, DIM);
+        g.fill(new RoundRectangle2D.Double(px, 96, pw, 40, 16, 16));
+        LauncherView.icon(g, "instances", px + 22, 116, 15, DIM);
         g.setColor(TEXT);
         g.drawString(LauncherView.ellipsizeEnd(g, nm, pw - 70), px + 40, 121);
         LauncherView.icon(g, "chevron-down", px + pw - 20, 116, 9, DIM);
@@ -279,7 +279,7 @@ final class GamePages {
             String id = "gp-tab:" + tb[0];
             v.tab(g, id, tx, ty, tb[1], -1, tab.equals(tb[0]));
             name(id, tb[1] + " tab" + (tab.equals(tb[0]) ? ", selected" : ""));
-            g.setFont(v.interBold.deriveFont(13.5f));
+            g.setFont(v.interSemi.deriveFont(13.5f));
             tx += g.getFontMetrics().stringWidth(tb[1]) + 40;
         }
         g.setColor(HAIRLINE);
@@ -394,7 +394,7 @@ final class GamePages {
         if (in.requestName != null) {
             int ry = by + 54;
             g.setColor(new Color(225, 29, 46, 26));
-            g.fill(new RoundRectangle2D.Double(ix, ry, iw, 44, 22, 22));
+            g.fill(new RoundRectangle2D.Double(ix, ry, iw, 44, 16, 16));
             long left = Math.max(0, GameState.REQUEST_TTL_MS - (now - in.requestAt)) / 1000;
             g.setFont(v.inter.deriveFont(12.5f));
             g.setColor(TEXT);
@@ -407,7 +407,7 @@ final class GamePages {
             int oy = by + 110;
             g.setColor(new Color(251, 191, 36, 22));
             g.fill(new RoundRectangle2D.Double(ix, oy, iw, 64, 24, 24));
-            g.setFont(v.interBold.deriveFont(12.5f));
+            g.setFont(v.interSemi.deriveFont(12.5f));
             g.setColor(TEXT);
             g.drawString("Old Evade in your normal Minecraft", ix + 16, oy + 26);
             g.setFont(v.inter.deriveFont(11.5f));
@@ -430,7 +430,7 @@ final class GamePages {
         for (int k = 0; k < 3; k++) {
             int cx = ix + k * (cw + 12);
             g.setColor(new Color(255, 255, 255, 6));
-            g.fill(new RoundRectangle2D.Double(cx, sy + 16, cw, 72, 20, 20));
+            g.fill(new RoundRectangle2D.Double(cx, sy + 16, cw, 72, 24, 24));
             g.setFont(v.interBold.deriveFont(19f));
             g.setColor(TEXT);
             g.drawString(LauncherView.ellipsizeEnd(g, stats[k][0], cw - 28), cx + 16, sy + 50);
@@ -472,7 +472,7 @@ final class GamePages {
             String id = "gp-report:" + k;
             float ht = v.anim(id, id.equals(v.hovered));
             g.setColor(new Color(255, 255, 255, Math.round(6 + 10 * ht)));
-            g.fill(new RoundRectangle2D.Double(jx, cy + 4, jw, 40, 18, 18));
+            g.fill(new RoundRectangle2D.Double(jx, cy + 4, jw, 40, 16, 16));
             LauncherView.icon(g, "alert", jx + 20, cy + 24, 13, AMBER);
             g.setFont(v.inter.deriveFont(12.5f));
             g.setColor(TEXT);
@@ -500,12 +500,12 @@ final class GamePages {
         v.card(g, x, y, w, h, false);
         int was = ThemedGraphics.danger(g); // a crash is an error: its frame and heading stay red whatever the accent
         g.setColor(new Color(225, 29, 46, 16));
-        g.fill(new RoundRectangle2D.Double(x, y, w, h, 32, 32));
+        g.fill(new RoundRectangle2D.Double(x, y, w, h, 24, 24));
         g.setColor(new Color(225, 29, 46, 60));
-        g.draw(new RoundRectangle2D.Double(x + .5, y + .5, w - 1, h - 1, 32, 32));
+        g.draw(new RoundRectangle2D.Double(x + .5, y + .5, w - 1, h - 1, 24, 24));
         int ix = x + 24, iw = w - 48;
         g.setColor(new Color(225, 29, 46, 40));
-        g.fill(new RoundRectangle2D.Double(ix, y + 20, 40, 40, 20, 20));
+        g.fill(new RoundRectangle2D.Double(ix, y + 20, 40, 40, 16, 16));
         LauncherView.icon(g, "alert", ix + 20, y + 40, 18, RED_HI);
         g.setFont(v.interBold.deriveFont(10f));
         g.setColor(RED_HI);
@@ -524,7 +524,7 @@ final class GamePages {
         if (!compact && d.detail() != null) {
             ly += 6;
             g.setColor(FIELD);
-            g.fill(new RoundRectangle2D.Double(ix, ly, iw, 44, 14, 14));
+            g.fill(new RoundRectangle2D.Double(ix, ly, iw, 44, 16, 16));
             g.setFont(mono.deriveFont(11.5f));
             g.setColor(FAINT);
             g.drawString(LauncherView.ellipsizeEnd(g, LogTools.mask(d.detail(), v.playerName), iw - 24), ix + 12, ly + 27);
@@ -594,7 +594,7 @@ final class GamePages {
             int sx = fx + 4 + k * segW;
             if (on) Obsidian.segThumb(g, sx, y + 6, segW, 28);
             else if (t > 0.01f) { g.setColor(new Color(255, 255, 255, Math.round(10 * t))); g.fill(Obsidian.rr(sx, y + 6, segW, 28, 14)); }
-            g.setFont(v.interBold.deriveFont(12.5f));
+            g.setFont(v.interSemi.deriveFont(12.5f));
             g.setColor(on ? TEXT : mix(FAINT, TEXT, t));
             LauncherView.center(g, filters[k], sx, y + 6, segW, 28);
             v.hit(id, new Rectangle(sx, y + 6, segW, 28));
@@ -613,9 +613,9 @@ final class GamePages {
         int px = fx + fw + 12;
         float t = v.anim("gp-file", "gp-file".equals(v.hovered));
         g.setColor(mix(LauncherView.CARD_2, new Color(0x1E2129), t));
-        g.fill(new RoundRectangle2D.Double(px, y, pw, 40, 24, 24));
+        g.fill(new RoundRectangle2D.Double(px, y, pw, 40, 16, 16));
         LauncherView.icon(g, "list", px + 20, y + 20, 13, DIM);
-        g.setFont(v.interBold.deriveFont(12.5f));
+        g.setFont(v.interSemi.deriveFont(12.5f));
         g.setColor(TEXT);
         g.drawString(LauncherView.ellipsizeEnd(g, fname, pw - 66), px + 36, y + 25);
         LauncherView.icon(g, "chevron-down", px + pw - 18, y + 20, 9, DIM);
@@ -701,7 +701,7 @@ final class GamePages {
             if (on || t > 0.01f) {
                 g.setColor(on ? RED_HI : new Color(255, 255, 255, Math.round(80 * t)));
                 g.setStroke(new BasicStroke(2f));
-                g.draw(new RoundRectangle2D.Double(bx - 3, gy - 3, 42, 42, 26, 26));
+                g.draw(new RoundRectangle2D.Double(bx - 3, gy - 3, 42, 42, 16, 16));
                 g.setStroke(new BasicStroke(1f));
             }
             v.hit(id, new Rectangle(bx - 3, gy - 3, 42, 42));
@@ -741,7 +741,7 @@ final class GamePages {
             int sx = cx + 4 + k * gw;
             if (on) Obsidian.segThumb(g, sx, ry + 18, gw, 28);
             else if (t > 0.01f) { g.setColor(new Color(255, 255, 255, Math.round(10 * t))); g.fill(Obsidian.rr(sx, ry + 18, gw, 28, 14)); }
-            g.setFont(v.interBold.deriveFont(12.5f));
+            g.setFont(v.interSemi.deriveFont(12.5f));
             g.setColor(on ? TEXT : mix(FAINT, TEXT, t));
             LauncherView.center(g, gcs[k], sx, ry + 18, gw, 28);
             v.hit(id, new Rectangle(sx, ry + 18, gw, 28));
@@ -762,7 +762,7 @@ final class GamePages {
             if (on) Obsidian.segThumb(g, sx, ry + 18, segW, 28);
             else if (t > 0.01f) { g.setColor(new Color(255, 255, 255, Math.round(10 * t))); g.fill(Obsidian.rr(sx, ry + 18, segW, 28, 14)); }
             String lbl = k == 0 ? "Default" : InstanceExtras.SIZES[k][0] + "×" + InstanceExtras.SIZES[k][1];
-            g.setFont(v.interBold.deriveFont(12.5f));
+            g.setFont(v.interSemi.deriveFont(12.5f));
             g.setColor(on ? TEXT : mix(FAINT, TEXT, t));
             LauncherView.center(g, lbl, sx, ry + 18, segW, 28);
             v.hit(id, new Rectangle(sx, ry + 18, segW, 28));
@@ -840,10 +840,10 @@ final class GamePages {
     private void glassButton(Graphics2D g, String id, int x, int y, int w, String top, String bottom, String label) {
         float t = v.anim(id, id.equals(v.hovered));
         g.setColor(mix(new Color(255, 255, 255, 18), new Color(255, 255, 255, 34), t));
-        g.fill(new RoundRectangle2D.Double(x, y, w, 64, 28, 28));
+        g.fill(new RoundRectangle2D.Double(x, y, w, 64, 24, 24));
         g.setColor(new Color(255, 255, 255, 26));
-        g.draw(new RoundRectangle2D.Double(x + .5, y + .5, w - 1, 63, 28, 28));
-        g.setFont(v.interBold.deriveFont(13f));
+        g.draw(new RoundRectangle2D.Double(x + .5, y + .5, w - 1, 63, 24, 24));
+        g.setFont(v.interSemi.deriveFont(13f));
         g.setColor(mix(new Color(0xD4D7DD), Color.WHITE, t));
         v.spaced(g, top, x + 20, y + 29, 0.8f);
         g.setFont(v.inter.deriveFont(11.5f));
@@ -874,12 +874,12 @@ final class GamePages {
     private void paintWrongProfile(Graphics2D g, int x, int y, int w, int h) {
         v.card(g, x, y, w, h, false);
         g.setColor(new Color(251, 191, 36, 16));
-        g.fill(new RoundRectangle2D.Double(x, y, w, h, 32, 32));
+        g.fill(new RoundRectangle2D.Double(x, y, w, h, 24, 24));
         g.setColor(new Color(251, 191, 36, 70));
-        g.draw(new RoundRectangle2D.Double(x + .5, y + .5, w - 1, h - 1, 32, 32));
+        g.draw(new RoundRectangle2D.Double(x + .5, y + .5, w - 1, h - 1, 24, 24));
         int ix = x + 24, iw = w - 48;
         g.setColor(new Color(251, 191, 36, 40));
-        g.fill(new RoundRectangle2D.Double(ix, y + 20, 40, 40, 20, 20));
+        g.fill(new RoundRectangle2D.Double(ix, y + 20, 40, 40, 16, 16));
         LauncherView.icon(g, "alert", ix + 20, y + 40, 18, AMBER);
         g.setFont(v.interBold.deriveFont(10f));
         g.setColor(AMBER);
@@ -953,9 +953,7 @@ final class GamePages {
             v.hitMap.clear();
             if (close != null) v.hitMap.put("close", close);
             if (min != null) v.hitMap.put("min", min);
-            g.setColor(new Color(4, 5, 7, 170));
-            if (v.roundCorners) g.fill(new RoundRectangle2D.Double(0, 0, W, H, 22, 22));
-            else g.fillRect(0, 0, W, H);
+            v.scrim(g);
             int w = 440, h = 210, x = (W - w) / 2, y = (H - h) / 2;
             v.card(g, x, y, w, h, true);
             int ix = x + 28, iw = w - 56;
@@ -977,7 +975,7 @@ final class GamePages {
             if (age > InstanceTrash.UNDO_MS) undoText = null;
             else {
                 v.animating = true;
-                g.setFont(v.interBold.deriveFont(12.5f));
+                g.setFont(v.interSemi.deriveFont(12.5f));
                 int tw = g.getFontMetrics().stringWidth(undoText) + 48 + 70;
                 int x = v.CX + (v.CW - tw) / 2, y = H - 70;
                 g.setColor(RAISED);
@@ -1126,7 +1124,7 @@ final class GamePages {
     private void iconTile(Graphics2D g, String id, int x, int y, String icon, String name) {
         float t = v.anim(id, id.equals(v.hovered));
         g.setColor(mix(new Color(0x1A1D23), new Color(0x23272F), t));
-        g.fill(new RoundRectangle2D.Double(x, y, 40, 40, 24, 24));
+        g.fill(new RoundRectangle2D.Double(x, y, 40, 40, 16, 16));
         LauncherView.icon(g, icon, x + 20, y + 20, 15, mix(DIM, TEXT, t));
         v.hit(id, new Rectangle(x, y, 40, 40));
         name(id, name);

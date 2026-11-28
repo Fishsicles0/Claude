@@ -45,7 +45,7 @@ public final class UiShape {
     /** Shader modes (the low two bits of the flags). */
     static final int M_FILL = 0, M_SHADOW = 1, M_GLOW = 2, M_ARC = 3, F_KNOCKOUT = 4;
     /** Evade Glass material (fills only) and the smooth-union morph with a shifted copy of the box (ShapeM). */
-    static final int F_GLASS = 8, F_MORPH = 16;
+    static final int F_GLASS = 8, F_MORPH = 16, F_SHEEN = 32;
     /** Gradient kinds: none, linear, radial, mirrored linear (centre colour A, both ends colour B). */
     static final int G_NONE = 0, G_LINEAR = 1, G_RADIAL = 2, G_MIRROR = 3;
 
@@ -178,6 +178,7 @@ public final class UiShape {
             var device = RenderSystem.getDevice();
             boolean ok = true;
             for (RenderPipeline p : PIPE_GLASS) ok &= device.precompilePipeline(p).isValid();
+            ok &= Glass.backdropCompiled();
             glassValid = ok;
         } catch (Throwable t) {
             glassValid = false;
@@ -262,6 +263,8 @@ public final class UiShape {
         // the cursor (GUI px from the top-left, strength) and the most luminance the tinted backdrop may reach.
         int glassSlot;
         float lip, refr, spec, inner, curX, curY, curAmt, lmax;
+        // Key light sheen on a fill: a soft white radial light at (shX, shY) GUI px from the top-left.
+        float shX, shY, shSigma, shAmt;
 
         Shape reset(float x1, float y1, float x2, float y2) {
             this.x1 = Math.min(x1, x2); this.y1 = Math.min(y1, y2);
@@ -278,6 +281,7 @@ public final class UiShape {
             mdx = mdy = mk = 0;
             glassSlot = -2;
             lip = refr = spec = inner = curX = curY = curAmt = 0; lmax = 1f;
+            shX = shY = shSigma = shAmt = 0;
             return this;
         }
 
@@ -378,6 +382,16 @@ public final class UiShape {
             return this;
         }
 
+        /**
+         * The cursor key light on a plain fill: a soft white radial sheen ({@code amount}, e.g. 0.04) of radius
+         * {@code sigma} GUI px centred at (x, y) GUI px from the top-left. Zero extra draws; ignored while morphing.
+         * The fill then runs the shader over its whole area (no flat-inside split), so callers keep it to fast GPUs.
+         */
+        public Shape sheen(float x, float y, float sigma, float amount) {
+            if (amount > 0 && sigma > 0) { shX = x; shY = y; shSigma = sigma; shAmt = amount; }
+            return this;
+        }
+
         /** The cursor (GUI px from the shape's top-left) for the glass key light; {@code amount} 0..1. */
         public Shape cursor(float x, float y, float amount) { curX = x; curY = y; curAmt = Math.max(0, Math.min(1, amount)); return this; }
 
@@ -388,8 +402,11 @@ public final class UiShape {
         /** Submit the shape. Draws nothing when it is empty or fully transparent. */
         public void draw(DrawContext ctx) {
             if (FORMAT == null || !(x2 > x1) || !(y2 > y1)) return;
-            int a = raw ? colA : Theme.fa(colA), b = raw ? colB : Theme.fa(colB), c = raw ? colC : Theme.fa(colC);
             boolean glassy = glassSlot > -2;
+            float fade = raw ? 1f : Math.max(0f, Math.min(1f, Theme.fade));
+            if (glassy && fade <= 0.001f) return;
+            // Glass keeps its tint alpha (the tint amount) and fades as a whole in the shader.
+            int a = raw || glassy ? colA : Theme.fa(colA), b = raw ? colB : Theme.fa(colB), c = raw ? colC : Theme.fa(colC);
             boolean visible = (a >>> 24) != 0 || (grad != G_NONE && (b >>> 24) != 0) || glassy
                     || ((c >>> 24) != 0 && (borderPx > 0 || borderGui > 0)) || rim > 0 || shade != 0;
             if (!visible) return;
@@ -401,6 +418,7 @@ public final class UiShape {
             if (m == M_SHADOW || m == M_GLOW) reach = sigma * 3f + Math.abs(offY) + 1f / k;
             else reach = 1f / k;
             boolean morphing = mk > 0;
+            boolean sheening = !morphing && !glassy && shAmt > 0 && m == M_FILL;
             boolean full = glassy && glassSlot >= 0 && m == M_FILL;
             ShapeElement e = new ShapeElement();
             e.pipeline = full ? PIPE_GLASS[Math.min(glassSlot, PIPE_GLASS.length - 1)] : m == M_GLOW ? PIPE_ADD : PIPE;
@@ -413,7 +431,7 @@ public final class UiShape {
             e.colA = a; e.colB = b; e.colC = c;
             e.p[0] = hw * k; e.p[1] = hh * k;
             e.p[2] = borderPx > 0 ? borderPx : borderGui * k;
-            e.p[3] = mode | (glassy && m == M_FILL ? F_GLASS : 0) | (morphing ? F_MORPH : 0);
+            e.p[3] = mode | (glassy && m == M_FILL ? F_GLASS : 0) | (morphing ? F_MORPH : 0) | (sheening ? F_SHEEN : 0);
             e.p[4] = Math.min(rTL, lim) * k; e.p[5] = Math.min(rTR, lim) * k;
             e.p[6] = Math.min(rBR, lim) * k; e.p[7] = Math.min(rBL, lim) * k;
             if (m == M_ARC) {
@@ -424,10 +442,12 @@ public final class UiShape {
                 e.p[11] = grad;
             }
             if (morphing) { e.p[16] = mdx * k; e.p[17] = mdy * k; e.p[18] = mk * k; }
+            if (sheening) { e.p[16] = (shX - hw) * k; e.p[17] = (shY - hh) * k; e.p[18] = shSigma * k; e.p[19] = shAmt; }
             if (glassy && m == M_FILL) {
                 e.p[8] = (curX - hw) * k; e.p[9] = (curY - hh) * k; e.p[10] = lip * k; e.p[11] = refr * k;
                 e.p[12] = spec; e.p[13] = inner; e.p[14] = grain; e.p[15] = curAmt;
-                e.p[19] = lmax;
+                // w: the group fade (integer part, 0..1000) and the luminance cap (fraction).
+                e.p[19] = (float) Math.floor(fade * 1000f) + Math.min(lmax, 0.998f) * 0.999f;
                 Glass.counted(full);
             } else if (m == M_SHADOW || m == M_GLOW) {
                 e.p[12] = 0; e.p[13] = 0; e.p[14] = sigma * k; e.p[15] = offY * k;
@@ -440,7 +460,7 @@ public final class UiShape {
             // Knocked-out shadows and glows likewise skip the body they are cut out of.
             boolean knocked = (m == M_SHADOW || m == M_GLOW) && (mode & F_KNOCKOUT) != 0;
             boolean liteGlass = glassy && !full;
-            if (!morphing && !full && ((m == M_FILL && grad == G_NONE && grain == 0 && (!glassy || liteGlass)) || knocked)) {
+            if (!morphing && !full && !sheening && ((m == M_FILL && grad == G_NONE && grain == 0 && (!glassy || liteGlass)) || knocked)) {
                 float maxR = Math.max(Math.max(e.p[4], e.p[5]), Math.max(e.p[6], e.p[7]));
                 float inset = (knocked ? maxR + 1f : Math.max(maxR, e.p[2] + 3f)) / k;
                 // Lite glass: its lip (inner shadow, edge glow, specular) lives in the bands; the inside is the flat tint.
@@ -448,7 +468,8 @@ public final class UiShape {
                 int ix1 = (int) Math.ceil(x1 + inset), iy1 = (int) Math.ceil(y1 + inset);
                 int ix2 = (int) Math.floor(x2 - inset), iy2 = (int) Math.floor(y2 - inset);
                 if (ix2 - ix1 >= 16 && iy2 - iy1 >= 16 && (long) (ix2 - ix1) * (iy2 - iy1) >= 1024) {
-                    if (!knocked && (a >>> 24) != 0) ctx.fill(ix1, iy1, ix2, iy2, a);
+                    int flat = glassy ? Theme.alpha(a, fade) : a;
+                    if (!knocked && (flat >>> 24) != 0) ctx.fill(ix1, iy1, ix2, iy2, flat);
                     band(ctx, e, e.qx1, e.qy1, e.qx2, iy1);
                     band(ctx, e, e.qx1, iy2, e.qx2, e.qy2);
                     band(ctx, e, e.qx1, iy1, ix1, iy2);

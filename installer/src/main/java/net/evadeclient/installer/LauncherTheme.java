@@ -37,6 +37,7 @@ final class LauncherTheme {
     private static volatile float accentHue = hue(ACCENTS[0]);
     private static volatile float textScale = 1f;
     private static volatile boolean reduceMotion;
+    private static volatile boolean glass = true;
     private static final ConcurrentHashMap<Integer, Color> cache = new ConcurrentHashMap<>();
     /** Bumped on every change, so cached layers know to redraw. */
     private static volatile int generation;
@@ -47,6 +48,7 @@ final class LauncherTheme {
         accentHue = hue(ACCENTS[accent]);
         textScale = p.textSize / 100f;
         reduceMotion = p.reduceMotion;
+        glass = p.glass;
         cache.clear();
         darkCache.clear();
         dangerCache.clear();
@@ -57,6 +59,8 @@ final class LauncherTheme {
     static int accent() { return accent; }
     static float textScale() { return textScale; }
     static boolean reduceMotion() { return reduceMotion; }
+    /** Evade Glass on (the default): lensing surfaces and the cursor key light. Off: solid surfaces. */
+    static boolean glass() { return glass; }
     static int generation() { return generation; }
 
     /** True when colours are painted as designed (dark theme, Evade red): no mapping needed. */

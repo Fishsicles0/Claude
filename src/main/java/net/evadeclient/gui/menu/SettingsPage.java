@@ -82,7 +82,7 @@ public final class SettingsPage {
     // ------------------------------------------------------------------ rows
 
     private void build(Module mod) {
-        int count = mod.getSettings().size();
+        int count = mod.getSettings().size() * 2 + (host.compactLayout() ? 1 : 0);
         if (mod == built && count == builtCount) return;
         built = mod;
         builtCount = count;
@@ -95,7 +95,7 @@ public final class SettingsPage {
         }
         if (!client || !keys.isEmpty()) {
             section("Keys");
-            if (!client) rows.add(new Row(K_KEYBIND, mod, "Toggle key", "Press it to switch " + mod.getName() + " on and off", false, ROW_DESC_H));
+            if (!client) rows.add(new Row(K_KEYBIND, mod, "Toggle key", "Press it to switch " + mod.getName() + " on and off", false, rowH(true)));
             for (Setting<?> st : keys) add(st);
         }
         Map<String, List<Setting<?>>> groups = new LinkedHashMap<>();
@@ -107,7 +107,7 @@ public final class SettingsPage {
         }
         if (!client) {
             section("Share");
-            rows.add(new Row(K_SHARE, "share", "Share settings", "A code with this mod's settings, for chat or a message", false, ROW_DESC_H));
+            rows.add(new Row(K_SHARE, "share", "Share settings", "A code with this mod's settings, for chat or a message", false, rowH(true)));
         }
     }
 
@@ -127,7 +127,24 @@ public final class SettingsPage {
     private void add(Setting<?> st) {
         String d = st.getDescription();
         boolean desc = d != null && !d.isEmpty();
-        rows.add(new Row(K_SETTING, st, st.getName(), desc ? d : null, st.getDependsOn() != null, desc ? ROW_DESC_H : ROW_H));
+        rows.add(new Row(K_SETTING, st, sentence(st.getName()), desc ? d : null, st.getDependsOn() != null, rowH(desc)));
+    }
+
+    /** Rows with a description are taller, except in the compact layout (the description moves to the tooltip). */
+    private int rowH(boolean desc) { return desc && !host.compactLayout() ? ROW_DESC_H : ROW_H; }
+
+    /** "Scroll To Zoom" as "Scroll to zoom": sentence case, keeping acronyms (HUD, FOV) and words with digits. */
+    static String sentence(String s) {
+        String[] w = s.split(" ");
+        StringBuilder b = new StringBuilder();
+        for (int i = 0; i < w.length; i++) {
+            String x = w[i];
+            boolean keep = i == 0 || x.length() > 1 && x.equals(x.toUpperCase(java.util.Locale.ROOT)) || x.chars().anyMatch(Character::isDigit)
+                    || x.length() > 1 && Character.isUpperCase(x.charAt(1));
+            if (i > 0) b.append(' ');
+            b.append(keep ? x : x.toLowerCase(java.util.Locale.ROOT));
+        }
+        return b.toString();
     }
 
     // ------------------------------------------------------------------ render
@@ -136,7 +153,7 @@ public final class SettingsPage {
         build(mod);
         hoverSlider = null;
         int cx = host.cx(), cw = host.cw(), top = host.top();
-        int listTop = top + 62, listBottom = host.cy() + host.ch();
+        int listTop = top + 64, listBottom = host.cy() + host.ch();
         MenuScroll scroll = host.scroll();
         int contentH = 0;
         for (Row r : rows) contentH += r.h;
@@ -175,28 +192,31 @@ public final class SettingsPage {
 
     private void header(Kit k, Module mod, boolean modulePage, int cx, int cw, int top) {
         int x = cx;
-        float cy = top + 14;
+        float cy = top + 20;
         if (modulePage) {
-            Button.icon(k, "back", x - 4, Math.round(cy - 12), 24, "chevron_l", "Back  (Esc)", true, host::leaveModulePage);
+            Button.icon(k, "back", x - 4, Math.round(cy - 12), 24, "chevron_l", "Back to " + host.page().label + "  (Esc)", true, host::leaveModulePage);
             x += 26;
         }
         // Icon tile: the module's glyph, accent while it is on.
         boolean on = modulePage && mod.isEnabled();
-        Paint.surface(k.ctx, x, cy - 14, x + 28, cy + 14, Tokens.R_SM, Tokens.E3.noAmbient(), 0, Float.NaN);
-        Icons.draw(k.ctx, modulePage ? ModuleIcons.of(mod) : "settings", x + 6, Math.round(cy - 8), 16, on ? Tokens.A400 : Tokens.N900);
-        x += 28 + 10;
+        Paint.surface(k.ctx, x, cy - 16, x + 32, cy + 16, Tokens.R_SM, Tokens.E3.noAmbient(), 0, Float.NaN);
+        ModuleIcons.draw(k.ctx, modulePage ? ModuleIcons.of(mod) : "settings", x + 7, Math.round(cy - 9), 18, on ? Tokens.A400 : Tokens.N900);
+        x += 32 + 12;
         boolean changed = hasChanged(mod);
         int resetW = changed ? Button.width(k, "Reset", Button.Size.SM, "reset", false) : 0;
+        // Where you are: the list this page belongs to, above the name.
+        String crumb = modulePage ? (host.page() == MenuPage.SETTINGS ? "All mods" : host.page().label) + "  ›" : "Evade";
+        k.text(crumb, x, top - 1, Tokens.N700, Role.LABEL);
         int titleMax = host.headerRight() - x - resetW - 70;
         String name = host.fit(modulePage ? mod.getName() : "Settings", Role.HEADLINE, titleMax);
-        k.textCentredY(name, x, cy - 3, Tokens.N950, Role.HEADLINE);
+        k.textCentredY(name, x, cy - 1, Tokens.N950, Role.HEADLINE);
         int nw = k.width(name, Role.HEADLINE);
         if (modulePage) {
-            Toggle.draw(k, "master", x + nw + 12, Math.round(cy - 3 - Toggle.LG_H / 2f), true, mod.isEnabled(), true, mod::toggle);
-            k.tooltip("master", mod.isEnabled() ? "On" : "Off", "Click or press Space to switch " + mod.getName(), x + nw + 12, Math.round(cy - 12), x + nw + 48, Math.round(cy + 6));
+            Toggle.draw(k, "master", x + nw + 12, Math.round(cy - 1 - Toggle.LG_H / 2f), true, mod.isEnabled(), true, mod::toggle);
+            k.tooltip("master", mod.isEnabled() ? "On" : "Off", "Click or press Space to switch " + mod.getName(), x + nw + 12, Math.round(cy - 10), x + nw + 48, Math.round(cy + 8));
         }
         String blurb = net.evadeclient.util.ServerRules.isDisabled(mod) ? "Disabled by this server" : mod.getDescription();
-        k.text(host.fit(blurb, Role.SMALL, host.headerRight() - x - resetW - 12), x, Math.round(cy + 9),
+        k.text(host.fit(blurb, Role.SMALL, host.headerRight() - x - resetW - 12), x, Math.round(cy + 11),
                 net.evadeclient.util.ServerRules.isDisabled(mod) ? Tokens.WARN : Tokens.N700, Role.SMALL);
         if (changed) {
             Button.draw(k, "reset", host.headerRight() - resetW, Math.round(cy - 10), resetW, Button.Size.SM, Button.Variant.GHOST, "Reset", "reset", true, () -> {
@@ -234,7 +254,7 @@ public final class SettingsPage {
         if (!enabled) Theme.fade = base * 0.4f;
         try {
             if (r.dependent) Paint.rect(k.ctx, cx + 12, y + 4, cx + 13, y + r.h - 6, 0, Theme.alpha(0xFFFFFFFF, 0.08f));
-            if (r.item instanceof Setting<?> st && changed(st)) Paint.circle(k.ctx, lx - 5, r.desc != null ? y + 11 : midY, 4, Tokens.A500);
+            if (r.item instanceof Setting<?> st && changed(st)) Paint.circle(k.ctx, lx - 5, r.desc != null && !host.compactLayout() ? y + 11 : midY, 4, Tokens.A500);
             // The row itself: right-click its name / middle-click resets a changed setting.
             k.hit("row:" + rid, cx - 4, y, cx + cw + 4, y + r.h - 2, (b, mx, my) -> {
                 if (r.item instanceof Setting<?> st && changed(st) && (b == GLFW.GLFW_MOUSE_BUTTON_MIDDLE || (b == 1 && mx < lx + k.width(r.label, Role.BODY) + 8))) {
@@ -248,7 +268,7 @@ public final class SettingsPage {
             }, false);
             int left = control(k, mod, r, rid, right, y, midY, hover, enabled);
             int labelMax = Math.max(60, left - lx - 16);
-            if (r.desc != null) {
+            if (r.desc != null && !host.compactLayout()) {
                 k.text(host.fit(r.label, Role.BODY, labelMax), lx, y + 7, Tokens.N950, Role.BODY);
                 k.text(host.fit(r.desc, Role.SMALL, labelMax), lx, y + 21, Tokens.N700, Role.SMALL);
             } else {
@@ -291,16 +311,10 @@ public final class SettingsPage {
             return right - w - 6 - Button.width(k, "Copy code", Button.Size.SM, null, false);
         }
         if (r.kind == K_KEYBIND) {
-            int x = keyChip(k, mod, rid, right, my);
-            x -= 10;
-            int sw = Segmented.width(k, List.of("Toggle", "Hold"));
-            Segmented.draw(k, "bm:" + rid, x - sw, my - Segmented.H / 2, List.of("Toggle", "Hold"), mod.isHoldBind() ? "Hold" : "Toggle", true, o -> {
-                mod.setHoldBind(o.equals("Hold"));
-                EvadeClient.config.save();
-            });
-            x -= sw + 10;
+            // [ key ] + Ctrl Shift Alt, then Hold | Toggle: the modifiers read as part of the bind.
             int[] bits = {Keybinds.ALT, Keybinds.SHIFT, Keybinds.CTRL};
             String[] names = {"Alt", "Shift", "Ctrl"};
+            int x = right;
             for (int i = 0; i < 3; i++) {
                 int bit = bits[i];
                 x -= modifier(k, "mod:" + names[i] + ":" + rid, x, my, names[i], (mod.getBindMods() & bit) != 0, () -> {
@@ -308,9 +322,16 @@ public final class SettingsPage {
                     EvadeClient.config.save();
                 }) + 4;
             }
-            int ww = UiFont.capsWidth(k.tr, "With", Role.CAPS_SM, 0.8f, k.smooth);
-            UiFont.caps(k.ctx, k.tr, "With", x - 2 - ww, my - 3, Tokens.N600, Role.CAPS_SM, 0.8f, k.smooth);
-            return x - 2 - ww;
+            k.textCentredY("+", x - 8, my, Tokens.N600, Role.BODY);
+            x -= 14;
+            x = keyChip(k, mod, rid, x, my) - 12;
+            List<String> modes = List.of("Hold", "Toggle");
+            int sw = Segmented.width(k, modes);
+            Segmented.draw(k, "bm:" + rid, x - sw, my - Segmented.H / 2, modes, mod.isHoldBind() ? "Hold" : "Toggle", true, o -> {
+                mod.setHoldBind(o.equals("Hold"));
+                EvadeClient.config.save();
+            });
+            return x - sw;
         }
         if (item instanceof KeySetting) return keyChip(k, item, rid, right, my);
         int left = right - 120;
@@ -365,16 +386,19 @@ public final class SettingsPage {
 
     /** A modifier pill (Ctrl / Shift / Alt) ending at {@code right}; returns its width. */
     private static int modifier(Kit k, String id, int right, int my, String label, boolean on, Runnable toggle) {
-        int w = k.width(label, Role.LABEL) + 14, x = right - w;
+        float t0 = k.mem(id + "#w", on ? 1f : 0f);
+        int w = k.width(label, Role.LABEL) + 14 + Math.round(9 * t0), x = right - w;
         int st = k.state(id, x, my - 9, right, my + 9, true);
         float hov = k.anim(id + "#h", (st & Kit.HOVER) != 0 ? 1f : 0f);
         float t = k.anim(id + "#t", on ? 1f : 0f);
+        k.remember(id + "#w", t);
         Paint.surface(k.ctx, x, my - 9, right, my + 9, Tokens.R_XS, Tokens.SUNKEN.withFill(Theme.lerpColor(Tokens.N150, Tokens.N250, hov * 0.6f)), 0, Float.NaN);
         if (t > 0.01f) {
             Paint.rect(k.ctx, x, my - 9, right, my + 9, Tokens.R_XS, Theme.alpha(Tokens.ACCENT_SURFACE, t));
             Paint.ring(k.ctx, x, my - 9, right, my + 9, Tokens.R_XS, Theme.alpha(Tokens.A500, 0.75f * t), 1);
         }
-        k.textCentredY(label, x + 7, my, Theme.lerpColor(Tokens.N700, Tokens.N950, Math.max(t, hov * 0.6f)), Role.LABEL);
+        if (t > 0.5f) Icons.draw(k.ctx, "check", x + 5, my - 4, 8, Theme.alpha(Tokens.A400, t));
+        k.textCentredY(label, x + 7 + Math.round(9 * t), my, Theme.lerpColor(Tokens.N700, Tokens.N950, Math.max(t, hov * 0.6f)), Role.LABEL);
         if ((st & Kit.FOCUSED) != 0) Paint.focusRing(k, x, my - 9, right, my + 9, Tokens.R_XS, Tokens.FOCUS_RING);
         k.hit(id, x, my - 9, right, my + 9, toggle);
         k.tooltip(id, on ? "Needs " + label + " held too" : "Also hold " + label + "?", null, x, my - 9, right, my + 9);

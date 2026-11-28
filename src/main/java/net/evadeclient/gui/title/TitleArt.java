@@ -27,7 +27,7 @@ public final class TitleArt {
     // ------------------------------------------------------------------ textures
 
     static final Identifier GLOW = tex("glow"), VIGNETTE = tex("vignette"), RAMP_H = tex("ramp_h"), SHEEN = tex("sheen");
-    private static final Identifier MARK_256 = tex("mark_256"), MARK_512 = tex("mark_512"), WORD_640 = tex("word_640");
+    private static final Identifier MARK_256 = tex("mark_256"), MARK_512 = tex("mark_512"), WORD_960 = tex("word_960");
     /** Icons that ship in textures/title (the rest come from the menu's nav set through {@link Icons}). */
     private static final String[] OWN = {"users", "clips", "power", "access", "play", "external"};
     private static final Identifier[][] OWN_IDS = new Identifier[OWN.length][3];
@@ -279,14 +279,14 @@ public final class TitleArt {
         word(ctx, wordX(x, markSize), y + (markSize - letter) / 2, letter, Theme.fa(wordColor));
     }
 
-    /** The wordmark with letters {@code letterHeight} tall: Logo's chain, then a 640 px render for big sizes. */
+    /** The wordmark with letters {@code letterHeight} tall: Logo's chain, then a 960 px render of the same artwork (the loading screen's) for big sizes. */
     public static void word(DrawContext ctx, int x, int y, int letterHeight, int color) {
         int w = Logo.wordWidth(letterHeight);
         int h = Math.round(w * 96f / 320f);
         if (h * Theme.deviceScale(ctx) <= 96 || color >>> 24 == 0) { Logo.word(ctx, x, y, letterHeight, color); return; }
         // Same placement as Logo.word: the letters' top sits at y.
         int top = y - Math.round((h - letterHeight) * 0.42f);
-        ctx.drawTexture(RenderPipelines.GUI_TEXTURED, WORD_640, x, top, 0, 0, w, h, 640, 192, 640, 192, color);
+        ctx.drawTexture(RenderPipelines.GUI_TEXTURED, WORD_960, x, top, 0, 0, w, h, 960, 288, 960, 288, color);
     }
 
     // ------------------------------------------------------------------ soft shapes
@@ -364,6 +364,23 @@ public final class TitleArt {
         k = Math.max(0f, Math.min(1f, k));
         int r = Math.round((argb >> 16 & 255) * k), g = Math.round((argb >> 8 & 255) * k), b = Math.round((argb & 255) * k);
         return 0xFF000000 | r << 16 | g << 8 | b;
+    }
+
+    /**
+     * A dithered dark pool: an ellipse of radii (rx, ry) at (cx, cy), {@code color} in the middle fading to clear at
+     * its edge (shader only; the logo stage that keeps the panorama from competing with the letters).
+     */
+    public static void pool(DrawContext ctx, float cx, float cy, float rx, float ry, int color) {
+        if (!UiShape.available() || !(rx > 1) || !(ry > 1)) return;
+        var m = ctx.getMatrices();
+        m.pushMatrix();
+        try {
+            m.translate(cx, cy);
+            m.scale(rx / ry, 1f);
+            UiShape.shape(-ry, -ry, ry, ry).radial(color, color & 0x00FFFFFF, ry, ry, ry).draw(ctx);
+        } finally {
+            m.popMatrix();
+        }
     }
 
     /**

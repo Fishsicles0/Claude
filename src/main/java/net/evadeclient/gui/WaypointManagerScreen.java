@@ -209,10 +209,16 @@ public final class WaypointManagerScreen extends EvadePanelScreen {
             if (open) closeEditor(); else openEditor(p);
         }) - Tokens.S5;
         // Distance: the row's number, tabular so the column doesn't jitter.
-        String dist = d < 0 ? "other dim." : Math.round(d) + " m";
-        int dw = d < 0 ? width(dist, Role.SMALL) : UiFont.tabularWidth(textRenderer, dist, Role.STRONG, smooth);
-        if (d < 0) kit.textCentredY(dist, right - dw, mid, Tokens.N600, Role.SMALL);
-        else UiFont.drawTabular(ctx, textRenderer, dist, right - dw, Math.round(UiFont.centredY(Role.STRONG, mid, smooth)), Tokens.N900, Role.STRONG, smooth);
+        // Distance: tabular digits, the unit small and quiet after them.
+        if (d < 0) {
+            String dist = "other dim.";
+            kit.textCentredY(dist, right - width(dist, Role.SMALL), mid, Tokens.N600, Role.SMALL);
+        } else {
+            String num = String.valueOf(Math.round(d));
+            int uw = width("m", Role.SMALL), nw = UiFont.tabularWidth(textRenderer, num, Role.STRONG, smooth);
+            kit.textCentredY("m", right - uw, mid + 1, Tokens.N600, Role.SMALL);
+            UiFont.drawTabular(ctx, textRenderer, num, right - uw - 3 - nw, Math.round(UiFont.centredY(Role.STRONG, mid, smooth)), Tokens.N900, Role.STRONG, smooth);
+        }
     }
 
     private static String key(Point p) { return p.name() + "@" + p.dim(); }

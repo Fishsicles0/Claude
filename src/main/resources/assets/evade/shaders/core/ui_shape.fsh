@@ -8,7 +8,8 @@
 //   1 SHADOW Gaussian falloff of the (offset) shape, optionally knocked out of the shape's own body
 //   2 GLOW   the same falloff without knockout (drawn by the additive pipeline)
 //   3 ARC    a round-capped ring arc (circular progress)
-// Flags: 4 knockout (shadow / glow), 8 Evade Glass (fills), 16 morph (smooth union with a shifted copy, ShapeM).
+// Flags: 4 knockout (shadow / glow), 8 Evade Glass (fills), 16 morph (smooth union with a shifted copy, ShapeM),
+// 32 key-light sheen on a fill (ShapeM: centre x, y, sigma, strength).
 // Evade Glass: a thick glass slab. A circular bevel profile across the lip (ShapeG.z wide) bends the backdrop along the
 // SDF normal, strongest at the rim, with a faint red/blue split there (dispersion); the flat middle shows the frosted
 // backdrop, more saturated, under a tint whose luminance is capped (ShapeM.w) so text on it keeps 4.5:1 over any
@@ -221,6 +222,8 @@ void main() {
             spec += camt * 0.7 * band * exp(-length(toCur) / max(36.0, 0.6 * min(hb.x, hb.y)));
             spec *= shapeL.x;
             float topRim = clamp(depth + 0.5, 0.0, 1.0) * clamp(1.5 - depth, 0.0, 1.0) * clamp(-gn.y, 0.0, 1.0);
+            float gFade = floor(shapeM.w) / 1000.0;
+            float lumCap = fract(shapeM.w) / 0.999;
             vec4 g;
 #ifdef EVADE_GLASS
             vec2 o = -gn * bevel * shapeG.w;               // device px: the lip pulls the backdrop in from the rim
@@ -240,7 +243,7 @@ void main() {
             // Adaptive tint: cap the luminance (linear, gamma 2 approximation) so text keeps its contrast over a white
             // sky; the lip, where no text goes, may stay a little brighter so the bend still shows.
             float Y = dot(col * col, LUMA);
-            float cap = mix(shapeM.w, max(shapeM.w, 0.28), bevel);
+            float cap = mix(lumCap, max(lumCap, 0.28), bevel);
             if (Y > cap) col *= sqrt(cap / Y);
             g = vec4(col, 1.0);
 #else
@@ -254,9 +257,15 @@ void main() {
             float w = clamp(spec + 0.12 * topRim, 0.0, 1.0);
             g = vec4(1.0) * w + g * (1.0 - w);
             if (shapeL.z > 0.0) g.rgb += (hash12(floor(gl_FragCoord.xy)) - 0.5) * shapeL.z * g.a;
-            fill = g;
+            fill = g * gFade;
         } else if (mode == 0) {
             float depth = -d - bw; // distance inside the border ring
+            // Key light sheen: a soft white light where the cursor is (light added to the fill, premultiplied).
+            if ((flags & 32) != 0) {
+                vec2 dc = p - shapeM.xy;
+                float sg = max(shapeM.z, 1.0);
+                fill.rgb += vec3(shapeM.w * exp(-dot(dc, dc) / (2.0 * sg * sg))) * fill.a;
+            }
             // Grain: static per-pixel noise that breaks up flat translucent fills.
             if (shapeL.z > 0.0) fill.rgb += (hash12(floor(gl_FragCoord.xy)) - 0.5) * shapeL.z * fill.a;
             // Inner shade: a soft dark band inside the bottom edge (> 0, raised) or the top edge (< 0, sunken).

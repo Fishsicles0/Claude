@@ -39,17 +39,17 @@ public final class MenuSidebar {
     private final Map<String, int[]> rects = new HashMap<>();
     private int[] counts;
 
-    static final int TOP = 58, HEADER = 20, GROUP_GAP = 6, TILE_H = 30;
+    static final int TOP = 52, HEADER = 18, GROUP_GAP = 4, TILE_H = 30, TOOL_H = 24;
 
     public MenuSidebar(MenuHost host) {
         this.host = host;
         this.tools = List.of(
-                new Tool("edit", "Edit HUD layout", "edit", () -> ((net.evadeclient.gui.EvadeMenu) host).editHud()),
+                new Tool("edit", "HUD layout", "edit", () -> ((net.evadeclient.gui.EvadeMenu) host).editHud()),
                 new Tool("keys", "Keybinds", "keyboard", net.evadeclient.gui.KeybindsScreen::openFromCurrent),
                 new Tool("map", "World map", "map", net.evadeclient.gui.WorldMapScreen::openFromMenu),
                 new Tool("schem", "Schematics", "schematic", net.evadeclient.gui.SchematicBrowserScreen::openFromMenu),
-                new Tool("browse", "Mod browser", "search", net.evadeclient.gui.ModBrowserScreen::open),
-                new Tool("play", "Quick play", "server", net.evadeclient.module.misc.QuickPlay::open),
+                new Tool("browse", "Mods", "mods", net.evadeclient.gui.ModBrowserScreen::open),
+                new Tool("play", "Servers", "server", net.evadeclient.module.misc.QuickPlay::open),
                 new Tool("shots", "Screenshots", "camera", net.evadeclient.gui.ScreenshotGalleryScreen::openFromCurrent),
                 new Tool("wardrobe", "Wardrobe", "wardrobe", net.evadeclient.cosmetics.WardrobeScreen::openFromCurrent));
     }
@@ -66,24 +66,30 @@ public final class MenuSidebar {
 
     public void wheel(double amount) { /* the sidebar fits at the design size */ }
 
-    public void render(Kit k, int wx, int wy, int sw, int wh) {
+    public void render(Kit k, int wx, int wy, int sw, int wh, boolean rail) {
         rects.clear();
+        if (rail) { rail(k, wx, wy, sw, wh); return; }
         int x = wx + 12, w = sw - 24;
-        net.evadeclient.util.Logo.lockup(k.ctx, wx + 20, wy + 18, 22);
-        UiFont.caps(k.ctx, k.tr, "Client", wx + 48, wy + 38, Tokens.N600, Role.CAPS_SM, 1.6f, k.smooth);
+        net.evadeclient.util.Logo.lockup(k.ctx, wx + 20, wy + 16, 22);
+        UiFont.caps(k.ctx, k.tr, "Client", wx + 48, wy + 36, Tokens.N600, Role.CAPS_SM, 1.6f, k.smooth);
 
         MenuPage page = host.page();
+        // On a module's page the list it came from stays marked, at 60%: you always see where you are.
+        boolean deep = host.selected() != null;
         boolean any = false;
-        Sidebar.highlight(k, "nav", x, w);
+        float base = Theme.fade;
+        if (deep) Theme.fade = base * 0.6f;
+        try { Sidebar.highlight(k, "nav", x, w); } finally { Theme.fade = base; }
         int y = wy + TOP;
         for (Group g : GROUPS) {
             if (g.header != null) {
                 y += GROUP_GAP;
-                Sidebar.header(k, g.header.toUpperCase(java.util.Locale.ROOT), x + 10, y + 7);
+                Sidebar.header(k, g.header.toUpperCase(java.util.Locale.ROOT), x + 10, y + 6);
                 y += HEADER;
             }
             for (Nav n : g.items) {
-                boolean sel = host.selected() == null && (n.page == page || (n.page == MenuPage.ALL && page == MenuPage.PINNED));
+                boolean sel = n.page == page || (n.page == MenuPage.ALL && page == MenuPage.PINNED);
+                if (deep && page == MenuPage.SETTINGS) sel = false;
                 any |= sel;
                 String id = "nav:" + n.label;
                 Sidebar.item(k, "nav", id, x, y, w, n.icon, n.label, count(n.page), sel, false, () -> host.go(n.page));
@@ -93,18 +99,81 @@ public final class MenuSidebar {
         }
         if (!any) k.remember("nav#selY", null);
 
-        // Tools: the screens the menu opens, as a grid of icon tiles with their names in tooltips.
+        // Tools: the screens the menu opens, as a two-column list with their names.
         y += GROUP_GAP;
-        Sidebar.header(k, "TOOLS", x + 10, y + 7);
+        Sidebar.header(k, "TOOLS", x + 10, y + 6);
         y += HEADER;
-        int cols = 4, gap = 4, tw = (w - gap * (cols - 1)) / cols;
+        int gap = 4, tw = (w - gap) / 2;
         for (int i = 0; i < tools.size(); i++) {
             Tool t = tools.get(i);
-            int tx = x + (i % cols) * (tw + gap), ty = y + (i / cols) * (TILE_H + gap);
-            tile(k, "tool:" + t.id, tx, ty, tw, t.icon, t.label, t.action);
+            toolRow(k, "tool:" + t.id, x + (i % 2) * (tw + gap), y + (i / 2) * TOOL_H, tw, t);
         }
+        footer(k, wx + 10, wy + wh - 44, sw - 20, page == MenuPage.FRIENDS && !deep, false);
+    }
 
-        footer(k, wx + 10, wy + wh - 48, sw - 20, page == MenuPage.FRIENDS && host.selected() == null);
+    /** One labelled tool: a 16 px glyph and a LABEL caption, a soft fill on hover. */
+    private void toolRow(Kit k, String id, int x, int y, int w, Tool t) {
+        int h = TOOL_H - 2;
+        int st = k.state(id, x, y, x + w, y + h, true);
+        float hov = k.anim(id + "#h", (st & Kit.HOVER) != 0 ? 1f : 0f);
+        if (hov > 0.01f) Paint.rect(k.ctx, x, y, x + w, y + h, Tokens.R_SM, Theme.alpha(Tokens.N250, 0.75f * hov));
+        Icons.draw(k.ctx, t.icon, x + 7, y + (h - 14) / 2, 14, Theme.lerpColor(Tokens.N700, Tokens.N950, hov));
+        k.textCentredY(host.fit(t.label, Role.LABEL, w - 30), x + 26, y + h / 2f, Theme.lerpColor(Tokens.N800, Tokens.N950, hov), Role.LABEL);
+        if ((st & Kit.FOCUSED) != 0) Paint.focusRing(k, x, y, x + w, y + h, Tokens.R_SM, Tokens.FOCUS_RING);
+        k.hit(id, x, y, x + w, y + h, t.action);
+        rects.put(id, new int[]{x, y, x + w, y + h});
+    }
+
+    /**
+     * The compact layout's icon rail (small windows): the Evade mark, the pages as 32 px icon buttons with the accent
+     * edge on the current one, the tools in two columns, and your head at the bottom. Names show as tooltips.
+     */
+    private void rail(Kit k, int wx, int wy, int sw, int wh) {
+        net.evadeclient.util.Logo.mark(k.ctx, wx + (sw - 20) / 2, wy + 12, 20);
+        MenuPage page = host.page();
+        boolean deep = host.selected() != null;
+        int y = wy + 42, x = wx + 6, w = sw - 12;
+        for (Group g : GROUPS) {
+            if (g.header != null) { Paint.fadeLine(k.ctx, x + 4, y + 3, x + w - 4, Theme.alpha(0xFFFFFFFF, 0.07f)); y += 7; }
+            for (Nav n : g.items) {
+                boolean sel = n.page == page || (n.page == MenuPage.ALL && page == MenuPage.PINNED);
+                String id = "nav:" + n.label;
+                railButton(k, id, x, y, w, 26, n.icon, n.label, sel ? (deep ? 0.6f : 1f) : 0f, () -> host.go(n.page));
+                y += 28;
+            }
+        }
+        y += 4;
+        Paint.fadeLine(k.ctx, x + 4, y, x + w - 4, Theme.alpha(0xFFFFFFFF, 0.07f));
+        y += 6;
+        int tw = (w - 2) / 2;
+        for (int i = 0; i < tools.size(); i++) {
+            Tool t = tools.get(i);
+            railButton(k, "tool:" + t.id, x + (i % 2) * (tw + 2), y + (i / 2) * 22, tw, 20, t.icon, t.label, 0f, t.action);
+        }
+        footer(k, wx + 6, wy + wh - 36, sw - 12, page == MenuPage.FRIENDS && !deep, true);
+    }
+
+    private void railButton(Kit k, String id, int x, int y, int w, int h, String icon, String label, float sel, Runnable action) {
+        int st = k.state(id, x, y, x + w, y + h, true);
+        float hov = k.anim(id + "#h", (st & Kit.HOVER) != 0 ? 1f : 0f);
+        if (sel > 0) {
+            float base = Theme.fade;
+            Theme.fade = base * sel;
+            try {
+                Paint.hgradient(k.ctx, x, y, x + w, y + h, Tokens.R_SM, Theme.lerpColor(Tokens.N200, Tokens.A900, 0.5f), Theme.alpha(Tokens.N200, 0.2f));
+                Paint.slant(k.ctx, x + 2, y + 6, x + 4, y + h - 6, Tokens.A500);
+            } finally {
+                Theme.fade = base;
+            }
+        } else if (hov > 0.01f) {
+            Paint.rect(k.ctx, x, y, x + w, y + h, Tokens.R_SM, Theme.alpha(Tokens.N250, 0.75f * hov));
+        }
+        int is = Math.min(16, h - 6);
+        Icons.draw(k.ctx, icon, x + (w - is) / 2, y + (h - is) / 2, is, sel > 0 ? Tokens.A400 : Theme.lerpColor(Tokens.N700, Tokens.N950, hov));
+        if ((st & Kit.FOCUSED) != 0) Paint.focusRing(k, x, y, x + w, y + h, Tokens.R_SM, Tokens.FOCUS_RING);
+        k.hit(id, x, y, x + w, y + h, action);
+        k.tooltip(id, label, null, x, y, x + w, y + h);
+        rects.put(id, new int[]{x, y, x + w, y + h});
     }
 
     private void tile(Kit k, String id, int x, int y, int w, String icon, String label, Runnable action) {
@@ -121,10 +190,10 @@ public final class MenuSidebar {
     }
 
     /** Your account chip: head, name and how many friends are online; opens Friends. */
-    private void footer(Kit k, int x, int y, int w, boolean active) {
+    private void footer(Kit k, int x, int y, int w, boolean active, boolean rail) {
         Paint.fadeLine(k.ctx, x + 4, y - 7, x + w - 4, Theme.alpha(0xFFFFFFFF, 0.06f));
         String id = "nav:Account";
-        int h = 38;
+        int h = rail ? 30 : 38;
         int st = k.state(id, x, y, x + w, y + h, true);
         float hov = k.anim(id + "#h", (st & Kit.HOVER) != 0 ? 1f : 0f);
         if (active) {
@@ -140,6 +209,14 @@ public final class MenuSidebar {
         boolean on = FriendsPage.friendsOn();
         var s = SocialClient.state();
         int waiting = on ? s.incoming().size() + s.invites().size() + SocialChat.totalUnread() : 0;
+        if (rail) {
+            Heads.draw(k.ctx, uuid, user, x + (w - 20) / 2, y + 5, 20, on && s.loaded() ? Tokens.OK : 0);
+            if (waiting > 0) Paint.circle(k.ctx, x + w - 5, y + 5, 6, Tokens.A500);
+            k.hit(id, x, y, x + w, y + h, () -> host.go(MenuPage.FRIENDS));
+            k.tooltip(id, user, "Friends and party", x, y, x + w, y + h);
+            rects.put(id, new int[]{x, y, x + w, y + h});
+            return;
+        }
         Heads.draw(k.ctx, uuid, user, x + 10, y + 9, 20, on && s.loaded() ? Tokens.OK : 0);
         int tx = x + 40, tw = w - 40 - (waiting > 0 ? 18 : 8);
         k.text(host.fit(user, Role.STRONG, tw), tx, y + 9, active ? Tokens.N950 : Theme.lerpColor(Tokens.N900, Tokens.N950, hov), Role.STRONG);

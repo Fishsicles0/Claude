@@ -88,6 +88,8 @@ public class EvadeMenu extends Screen implements MenuHost {
     private boolean menuKeyDown, menuKeyUsed;
     /** The last input was a key (not the mouse): focus moves show their ring. */
     private boolean keyboard;
+    /** The list's scroll when a module page opened: Back returns to it. */
+    private double listScroll;
 
     /** When the content last changed page ({@link #clock} ms) and which way: +1 deeper, -1 back, 0 another page. */
     private double pageAt = -1e9;
@@ -99,7 +101,10 @@ public class EvadeMenu extends Screen implements MenuHost {
     // layout (design px, recomputed each frame)
     private int wx, wy, ww, wh;
     public static final int SIDEBAR_W = 184;
-    private static final int DESIGN_W = 900, DESIGN_H = 532;
+    private static final int DESIGN_W = 900, DESIGN_H = 532, COMPACT_W = 660, COMPACT_H = 400, RAIL_W = 52;
+    /** Small windows (under 1.5 device px per design px at full size) get the compact layout: a smaller canvas
+     *  drawn larger, an icon rail instead of the sidebar, no row descriptions, larger names. */
+    private boolean compact;
     /** Window open: fade (dur.quick) while it grows from 97% and rises 10 px (dur.slow); close: 120 ms. */
     private static final double OPEN_FADE_MS = Motion.DUR_QUICK, OPEN_MOVE_MS = Motion.DUR_SLOW, CLOSE_MS = 120;
 
@@ -152,8 +157,12 @@ public class EvadeMenu extends Screen implements MenuHost {
     @Override public Kit kit() { return kit; }
     @Override public MenuScroll scroll() { return scroll; }
     @Override public double now() { return clock.getAsDouble(); }
-    @Override public int cx() { return wx + SIDEBAR_W + 20; }
-    @Override public int cw() { return ww - SIDEBAR_W - 40; }
+    @Override public int cx() { return wx + sbw() + (compact ? 14 : 20); }
+    @Override public int cw() { return ww - sbw() - (compact ? 28 : 40); }
+    @Override public boolean compactLayout() { return compact; }
+
+    /** The sidebar's width: the full sidebar, or the icon rail in the compact layout. */
+    private int sbw() { return compact ? RAIL_W : SIDEBAR_W; }
     @Override public int top() { return wy + 14; }
     @Override public int cy() { return wy + 92; }
     @Override public int ch() { return wy + wh - 10 - cy(); }
@@ -169,7 +178,7 @@ public class EvadeMenu extends Screen implements MenuHost {
 
     @Override
     public void openPicker(ColorSetting c, int x, int y) {
-        picker.open(c, x * vs, y * vs);
+        picker.open(c, x, y);
     }
 
     private int closeX() { return wx + ww - 16 - 20; }
@@ -285,7 +294,10 @@ public class EvadeMenu extends Screen implements MenuHost {
         if (client == null) { vs = 1f; return; }
         var win = client.getWindow();
         double gs = Math.max(1, win.getScaleFactor());
-        double fit = Math.min(win.getFramebufferWidth() / (double) DESIGN_W, win.getFramebufferHeight() / (double) DESIGN_H);
+        double fw = win.getFramebufferWidth(), fh = win.getFramebufferHeight();
+        double fit = Math.min(fw / DESIGN_W, fh / DESIGN_H);
+        compact = fit < 1.5;
+        if (compact) fit = Math.min(fw / COMPACT_W, fh / COMPACT_H);
         double k = fit >= 1 ? Math.min(gs, Math.floor(fit)) : fit;
         vs = (float) (k / gs);
         menuPx = k;
@@ -305,13 +317,15 @@ public class EvadeMenu extends Screen implements MenuHost {
         try {
             int hx = picker.isOpen() ? -10000 : (int) Math.floor(mouseX / vs), hy = picker.isOpen() ? -10000 : (int) Math.floor(mouseY / vs);
             renderMenu(ctx, hx, hy);
+            // The colour picker lives in the same design units, so it scales and stays crisp with the menu.
+            picker.setScale(vs);
+            picker.render(ctx, (int) Math.floor(mouseX / vs), (int) Math.floor(mouseY / vs), width, height);
         } finally {
             UiFont.designG = 0;
             mm.popMatrix();
             width = realW;
             height = realH;
         }
-        picker.render(ctx, mouseX, mouseY, width, height);
     }
 
     private void renderMenu(DrawContext ctx, int mouseX, int mouseY) {
@@ -320,8 +334,8 @@ public class EvadeMenu extends Screen implements MenuHost {
         lastFrame = now;
         scroll.frame(dt);
 
-        ww = Math.min(width - 20, 880);
-        wh = Math.min(height - 12, 520);
+        ww = compact ? Math.min(width - 12, 648) : Math.min(width - 20, 880);
+        wh = compact ? Math.min(height - 8, 392) : Math.min(height - 12, 520);
         wx = (width - ww) / 2;
         wy = (height - wh) / 2;
         // Toasts sit below the window's close button while the menu is open.
@@ -330,15 +344,20 @@ public class EvadeMenu extends Screen implements MenuHost {
         WindowState ws = windowState(now);
         var m = ctx.getMatrices();
         float base = Theme.fade;
+        kit.boundsW = width;
+        kit.boundsH = height;
         kit.begin(ctx, mouseX, mouseY);
+        // A popover (the colour picker) pushes the window back a little (spec 4.7).
+        float push = kit.anim("pushback", picker.isOpen() ? 1f : 0f, Motion.SMOOTH);
         m.pushMatrix();
         try {
             m.translate(width / 2f, height / 2f + Theme.snap(ctx, ws.dy()));
-            m.scale(ws.scale(), ws.scale());
+            float sc = ws.scale() * (1f - 0.015f * push);
+            m.scale(sc, sc);
             m.translate(-width / 2f, -height / 2f);
             Theme.fade = base * ws.alpha();
-            drawWindow(ctx, mouseX);
-            sidebar.render(kit, wx, wy, SIDEBAR_W, wh);
+            drawWindow(ctx, mouseX, mouseY);
+            sidebar.render(kit, wx, wy, sbw(), wh, compact);
 
             float pt = pageProgress(now);
             float pageBase = Theme.fade;
@@ -376,13 +395,16 @@ public class EvadeMenu extends Screen implements MenuHost {
      * The window: e1 glass with its ambient and contact shadows, a specular rim that follows the cursor, a faint
      * accent light leaking from below, the darker sidebar plate and the hairline between them.
      */
-    private void drawWindow(DrawContext ctx, int mouseX) {
+    private void drawWindow(DrawContext ctx, int mouseX, int mouseY) {
         int x2 = wx + ww, y2 = wy + wh;
         // Light leaking from under the window (additive, kept low): the only red in the frame.
         if (Paint.gpu() && Tokens.glows() && level() != Motion.Level.OFF)
             UiShape.glow(ctx, wx + ww * 0.18f, y2 - 30, x2 - ww * 0.18f, y2 - 4, 14, 26, Theme.alpha(Tokens.A600, 0.20f));
-        Paint.surface(ctx, wx, wy, x2, y2, Tokens.R_LG, Tokens.E1, 0, Math.max(0, Math.min(ww, mouseX - wx)));
-        int sx2 = wx + SIDEBAR_W;
+        // Evade Glass, edge only (WINDOW): a narrow lip bends the world at the rim; the content area is near solid.
+        if (net.evadeclient.render.ui.Glass.on())
+            Paint.glass(ctx, wx, wy, x2, y2, Tokens.R_LG, net.evadeclient.gui.kit.GlassStyle.WINDOW, 0, mouseX, mouseY, 0, 0);
+        else Paint.surface(ctx, wx, wy, x2, y2, Tokens.R_LG, Tokens.E1, 0, Math.max(0, Math.min(ww, mouseX - wx)));
+        int sx2 = wx + sbw();
         int plate = Theme.alpha(Tokens.N0, Tokens.reduceTransparency ? 0.45f : 0.32f);
         if (Paint.gpu()) {
             UiShape.shape(wx + 0.5f, wy + 0.5f, sx2, y2 - 0.5f).radii(Tokens.R_LG - 0.5f, 0, 0, Tokens.R_LG - 0.5f)
@@ -420,7 +442,7 @@ public class EvadeMenu extends Screen implements MenuHost {
     @Override
     public boolean mouseClicked(Click click, boolean doubled) {
         if (closing()) return true;
-        if (picker.isOpen()) return picker.mouseClicked(click.x(), click.y(), click.button());
+        if (picker.isOpen()) return picker.mouseClicked(dx(click.x()), dy(click.y()), click.button());
         if (menuKeyDown) menuKeyUsed = true;
         keyboard = false;
         double mx = dx(click.x()), my = dy(click.y());
@@ -440,7 +462,7 @@ public class EvadeMenu extends Screen implements MenuHost {
     @Override
     public boolean mouseDragged(Click click, double ddx, double ddy) {
         if (closing()) return true;
-        if (picker.isOpen()) return picker.mouseDragged(click.x(), click.y());
+        if (picker.isOpen()) return picker.mouseDragged(dx(click.x()), dy(click.y()));
         kit.mouseDragged(dx(click.x()), dy(click.y()), click.button());
         return true;
     }
@@ -452,7 +474,7 @@ public class EvadeMenu extends Screen implements MenuHost {
         double mx = dx(mouseX), my = dy(mouseY);
         double amount = v != 0 ? v : h; // Shift + wheel arrives as horizontal scrolling on macOS
         if (amount == 0) return true;
-        if (mx >= wx && mx < wx + SIDEBAR_W) { sidebar.wheel(amount); return true; }
+        if (mx >= wx && mx < wx + sbw()) { sidebar.wheel(amount); return true; }
         if (selected != null || page == MenuPage.SETTINGS) {
             if (settingsPage.wheel(amount, client != null && client.isShiftPressed())) return true;
         }
@@ -631,6 +653,7 @@ public class EvadeMenu extends Screen implements MenuHost {
     public void openModule(Module mod) {
         settingsPage.leave();
         if (mod != selected) pageChanged(1);
+        if (selected == null) listScroll = scroll.pos;
         selected = mod;
         scroll.reset();
     }
@@ -657,7 +680,7 @@ public class EvadeMenu extends Screen implements MenuHost {
         selected = null;
         scroll.reset();
         // Keyboard users land back on the gear they came in from.
-        if (was != null) modsPage.returnFocus(was, keyboard);
+        if (was != null) modsPage.returnFocus(was, keyboard, listScroll);
     }
 
     @Override

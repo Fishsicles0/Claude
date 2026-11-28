@@ -664,3 +664,36 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+def wedge():
+    """textures/gui/hub/wedge.png: one emote-wheel wedge (inner r 70, outer r 178 of a 184-radius canvas, 43 degrees,
+    pointing up) as an anti-aliased white mask, 1024 px. The wheel draws it rotated and tinted for each slot."""
+    from PIL import Image
+    N, SS = 1024, 4
+    R = 184.0
+    big = N * SS
+    im = Image.new("L", (big, big), 0)
+    px = im.load()
+    c = big / 2.0
+    k = big / (2 * R)
+    r1, r2, half = 70 * k, 178 * k, math.radians(43 / 2)
+    rc = 5 * k  # corner rounding (approx.) by shrinking and blurring after
+    for y in range(0, int(c) + 1):
+        dy = c - y
+        for x in range(big):
+            dx = x - c
+            r = math.hypot(dx, dy)
+            if r < r1 or r > r2:
+                continue
+            a = math.atan2(dx, dy)  # 0 = up
+            if abs(a) <= half:
+                px[x, y] = 255
+    im = im.resize((N, N), Image.LANCZOS)
+    out = Image.new("RGBA", (N, N), (255, 255, 255, 0))
+    out.putalpha(im)
+    nav.write(out, nav.ROOT / "hub" / "wedge.png")
+
+
+if __name__ == "__main__" and "--wedge" in sys.argv:
+    wedge()

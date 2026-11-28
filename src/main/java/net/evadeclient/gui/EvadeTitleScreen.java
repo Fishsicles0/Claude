@@ -13,6 +13,7 @@ import net.evadeclient.gui.title.TitleScene;
 import net.evadeclient.gui.title.TitleTip;
 import net.evadeclient.gui.title.WardrobeTeaser;
 import net.evadeclient.gui.title.WhatsNew;
+import net.evadeclient.gui.kit.Paint;
 import net.evadeclient.module.misc.Clips;
 import net.evadeclient.module.misc.TitleScreenModule;
 import net.evadeclient.render.ui.UiShape;
@@ -86,7 +87,7 @@ public class EvadeTitleScreen extends Screen {
     private static final TitleScene SCENE = new TitleScene();
     /** Design size the zoom aims for (the layout works from about 320x200 up). */
     private static final int DESIGN_W = 960, DESIGN_H = 540;
-    private static final int TEASER_H = 112, FRIENDS_H = 24, ACCOUNT_H = 50, CARD_GAP = 10;
+    private static final int FRIENDS_H = 24, CARD_GAP = 10, CHIP_H = 22, CHIP_GAP = 18;
     /** Parallax depths (design px at the screen's edge): side cards, centre stack, logo (floats against them). */
     private static final float P_CARDS = 5f, P_STACK = 1.5f, P_LOGO = -3f;
 
@@ -120,7 +121,9 @@ public class EvadeTitleScreen extends Screen {
     private boolean tagline;
     /** The side rails: left (account, what's new) and right (wardrobe, continue playing), both cardsW wide. */
     private int leftX, rightX, cardsW;
-    private int accountY = -1, accountH = ACCOUNT_H, serversY = -1, serversH, newsY = -1, newsH, teaserY = -1;
+    private int accountY = -1, accountH = 80, serversY = -1, serversH, newsY = -1, newsH, teaserY = -1, teaserH;
+    /** A tall narrow window: the side cards become chips under the column. */
+    private boolean chips;
     private boolean friends;
     private int figX1, figY1, figX2, figY2;
     private int footerCy;
@@ -128,12 +131,16 @@ public class EvadeTitleScreen extends Screen {
     private boolean showVersion;
     private String versionText = "";
     private final List<String> newsLines = new ArrayList<>(4);
+    private final List<List<String>> newsPoints = new ArrayList<>(3);
     private final List<String> teaserLines = new ArrayList<>(3);
     private String greeting = "", playerName = "", accountNote = "";
 
     // ---- tooltip
-    private ClickableWidget tipFor;
-    private double tipSince;
+    private ClickableWidget tipFor, tipShown;
+    private double tipSince, tipGone;
+    private float tipAlpha;
+    /** A key was pressed on this showing: keyboard focus may show its tooltip (not a focus left over from before). */
+    private boolean keyboardUsed;
 
     public EvadeTitleScreen() {
         super(Text.translatable("narrator.screen.title"));
@@ -192,6 +199,9 @@ public class EvadeTitleScreen extends Screen {
             handed = false;
         }
         returning = false;
+        keyboardUsed = false;
+        tipFor = null;
+        tipShown = null;
 
         RecentServers recent = RecentServers.get();
         if (refresh) {
@@ -205,8 +215,7 @@ public class EvadeTitleScreen extends Screen {
         String[] last = mod != null && mod.lastServerButton.get() ? mod.lastServerEntry() : null;
         boolean mods = FabricLoader.getInstance().isModLoaded("modmenu");
 
-        Metrics k = metrics(last != null, mods);
-        layout(mod, k);
+        Metrics k = layout(mod, last != null, mods);
 
         // ---- the action column: one primary, then glass
         int y = logoY + markSize + (tagline ? 14 : 0) + k.logoGap;
@@ -220,12 +229,12 @@ public class EvadeTitleScreen extends Screen {
         y += k.primH + k.gap; d += 30;
 
         TitleButton mp = add(new TitleButton(x, y, colW, k.primH, Text.translatable("menu.multiplayer"), Style.SECONDARY, "users",
-                this::openMultiplayer).intro(intro, d, 0, sy).plane(P_STACK));
+                this::openMultiplayer).intro(intro, d, 0, sy).plane(P_STACK).glass());
         if (mpDisabled != null) {
             mp.active = false;
             mp.tip(mpDisabled);
         } else {
-            mp.tip("Your server list: join servers and play with friends");
+            mp.tip("Join servers and play with friends");
             if (FriendsStrip.available()) mp.trailing(EvadeTitleScreen::friendsNote, () -> FriendsStrip.onlineCount() > 0 ? Tokens.OK : 0);
         }
         y += k.primH + k.gap; d += 30;
@@ -236,7 +245,7 @@ public class EvadeTitleScreen extends Screen {
             TitleButton rejoin = add(new TitleButton(x, y, colW, k.rowH, Text.literal("Rejoin " + name), Style.SECONDARY, "reset",
                     () -> join(name, address)).prefix("Rejoin", name).intro(intro, d, 0, sy).plane(P_STACK));
             if (e != null) rejoin.favicon(e::favicon).trailing(e::shortStatus, e::dot);
-            rejoin.tip("Join " + name + " (" + address + ") again");
+            rejoin.tip("Join " + address + " again");
             if (mpDisabled != null) rejoin.active = false;
             y += k.rowH + k.gap; d += 30;
         }
@@ -273,25 +282,26 @@ public class EvadeTitleScreen extends Screen {
                 .centered(true).danger().intro(intro, d + 60, 0, sy * 0.5f).plane(P_STACK));
         colBottom = y + k.quitH;
 
-        // ---- side cards
+        // ---- side cards, or (tall narrow windows) the same things as chips under the column
         if (wide) addCardWidgets(recent, mpDisabled);
+        else if (chips) addChips(recent, mpDisabled, colBottom + CHIP_GAP, d + 90);
 
-        // ---- footer: language, accessibility, wardrobe, version, copyright
-        int fb = 18, fy = footerCy - fb / 2, fx = wide ? margin : 8;
+        // ---- footer: language, accessibility, wardrobe, version, copyright (24 px hit targets)
+        int fb = 24, fy = footerCy - fb / 2, fx = (wide ? margin : 8) - 4;
         add(new TitleButton(fx, fy, fb, fb, Text.translatable("options.language"), Style.ICON, "server",
                 () -> client.setScreen(new LanguageOptionsScreen(this, client.options, client.getLanguageManager())))
                 .intro(intro, 260, 0, 4)).tip(Text.translatable("options.language"));
-        fx += fb + 4;
+        fx += fb;
         add(new TitleButton(fx, fy, fb, fb, Text.translatable("options.accessibility"), Style.ICON, "access",
                 () -> client.setScreen(new AccessibilityOptionsScreen(this, client.options)))
                 .intro(intro, 280, 0, 4)).tip(Text.translatable("options.accessibility"));
-        fx += fb + 4;
+        fx += fb;
         if (WardrobeTeaser.available()) {
             add(new TitleButton(fx, fy, fb, fb, Text.literal("Wardrobe"), Style.ICON, "wardrobe", this::openWardrobe)
-                    .intro(intro, 300, 0, 4)).tip("Wardrobe: your capes, wings, hats, pets and emotes");
-            fx += fb + 4;
+                    .intro(intro, 300, 0, 4)).tip("Wardrobe: capes, wings, hats, pets and emotes");
+            fx += fb;
         }
-        versionX = fx + 6;
+        versionX = fx + 8;
 
         // The required notice, clickable to the credits like vanilla's, in the menu's own type.
         int cw = TitleArt.width(COPYRIGHT.getString(), Role.SMALL);
@@ -300,12 +310,13 @@ public class EvadeTitleScreen extends Screen {
                 () -> client.setScreen(new CreditsAndAttributionScreen(this))).intro(intro, 260, 0, 4))
                 .tip("Credits and attribution");
 
-        versionText = "Minecraft " + SharedConstants.getGameVersion().name() + "  ·  " + EvadeClient.NAME + " " + EvadeClient.VERSION;
+        // The client's own version line is named as such ("Evade Client"), so it never reads as the launcher's.
+        versionText = "Minecraft " + SharedConstants.getGameVersion().name() + "  ·  " + EvadeClient.NAME + " Client " + EvadeClient.VERSION;
         showVersion = (mod == null || mod.showVersion.get())
                 && versionX + TitleArt.width(versionText, Role.SMALL) + 10 < rx - cw;
     }
 
-    /** "3 friends online" for the Multiplayer button, or nothing when none are. */
+    /** "3 friends on" for the Multiplayer button, or nothing when none are. */
     private static String friendsNote() {
         int n = FriendsStrip.onlineCount();
         return n == 0 ? "" : n + (n == 1 ? " friend on" : " friends on");
@@ -318,105 +329,126 @@ public class EvadeTitleScreen extends Screen {
     /** Control sizes for this screen height (design px). */
     private record Metrics(int primH, int rowH, int tileH, int quitH, int gap, int logoGap, int buttons) {}
 
-    private Metrics metrics(boolean rejoin, boolean mods) {
+    private Metrics metrics(boolean rejoin) {
         compact = H < 330;
         int primH, rowH, tileH, quitH, gap, logoGap;
         if (H < 236) { primH = 22; rowH = 20; tileH = 30; quitH = 16; gap = 3; logoGap = 8; }
-        else if (compact) { primH = 28; rowH = 22; tileH = 36; quitH = 18; gap = 5; logoGap = 12; }
+        else if (compact) { primH = 28; rowH = 24; tileH = 36; quitH = 18; gap = 5; logoGap = 12; }
+        else if (H >= 500) { primH = 40; rowH = 30; tileH = 54; quitH = 24; gap = 8; logoGap = 30; }
         else { primH = Tokens.H_XL; rowH = Tokens.H_LG; tileH = 46; quitH = 22; gap = 7; logoGap = 26; }
         int buttons = 2 * primH + gap + (rejoin ? gap + rowH : 0) + gap + gap + tileH + gap + quitH;
         return new Metrics(primH, rowH, tileH, quitH, gap, logoGap, buttons);
     }
 
-    /** Works out where everything goes for this window size (design px). */
-    private void layout(TitleScreenModule mod, Metrics k) {
+    /**
+     * Works out where everything goes for this window size (design px). The centre stack (logo to Quit) is the
+     * anchor: on wide screens both side columns start at the logo's cap line (the top of the "E") and end on Quit's
+     * baseline, their cards sharing that height (left: the account, then What's new filling the rest; right: Your
+     * Look filling, then Continue playing). Tall narrow windows add a row of chips under the stack instead.
+     */
+    private Metrics layout(TitleScreenModule mod, boolean rejoin, boolean mods) {
         margin = Math.round(Math.max(14, Math.min(64, W * 0.045f)));
-        int cardW = Math.round(Math.max(168, Math.min(250, W * 0.225f)));
-        int bw = Math.round(Math.max(216, Math.min(292, W * 0.27f)));
+        int cardW = Math.round(Math.max(172, Math.min(252, W * 0.228f)));
+        int bw = Math.round(Math.max(216, Math.min(300, W * 0.28f)));
         boolean panels = mod == null || mod.sidePanels.get();
-        // The column stays centred; the rails need a card's width plus a clear gap on each side of it.
         int railRoom = (W - bw) / 2 - margin - 20;
         wide = panels && H >= 250 && railRoom >= cardW;
+        chips = !wide && panels && H >= 420 && H >= W * 1.2f;
+        Metrics k = metrics(rejoin);
 
-        footerCy = H - 14;
-        int bottom = H - 30;
-        markSize = Math.round(Math.max(26, Math.min(66, H * 0.11f)));
-        if (H < 236) markSize = 22;
+        footerCy = H - 15;
+        int bottom = H - 34;
+        markSize = H < 236 ? 22 : Math.round(Math.max(26, Math.min(76, H * 0.125f)));
         tagline = !compact;
-        int block = markSize + (tagline ? 14 : 0) + k.logoGap + k.buttons;
+        int chipsH = chips ? CHIP_GAP + 2 * CHIP_H + 6 : 0;
+        int block = markSize + (tagline ? 14 : 0) + k.logoGap + k.buttons + chipsH;
         int topBar = 24;
         int top = bottom - topBar >= block ? topBar : 8;
 
-        colW = wide ? bw : Math.min(240, W - 32);
+        colW = wide ? bw : Math.min(260, W - 32);
         colX = (W - colW) / 2;
-        int blockTop = top + Math.max(0, Math.round((bottom - top - block) * 0.46f));
+        int blockTop = top + Math.max(0, Math.round((bottom - top - block) * 0.48f));
         logoY = blockTop;
         logoX = (W - TitleArt.lockupWidth(markSize)) / 2;
 
-        // Side rails beside the centre stack, sharing one top line so their headers align. A rail drops a card
-        // when the screen is too short for it.
         accountY = serversY = newsY = teaserY = -1;
         friends = false;
         newsLines.clear();
+        newsPoints.clear();
         teaserLines.clear();
-        if (!wide) return;
-        int railTop = topBar + 2;
+        if (!wide) return k;
         cardsW = Math.min(cardW, railRoom);
         leftX = margin;
         rightX = W - margin - cardsW;
-        int avail = bottom - railTop, mid = blockTop + block / 2;
+        // One top line and one baseline for both columns: the logo's cap line and Quit's bottom.
+        int capY = logoY + Math.round(markSize * (80f / 512f));
+        int baseY = logoY + markSize + (tagline ? 14 : 0) + k.logoGap + k.buttons;
+        int avail = baseY - capY;
 
+        // Left: the account (80) and What's new taking the rest.
         friends = (mod == null || mod.friendsOnline.get()) && FriendsStrip.available();
-        accountH = ACCOUNT_H + (friends ? FRIENDS_H : 0);
-        wrap(WhatsNew.HEADLINE, cardsW - 28, Role.BODY, newsLines, 3);
-        newsH = 32 + newsLines.size() * 12 + 24;
-        int left = accountH + CARD_GAP + newsH;
-        boolean news = left <= avail;
-        if (!news) left = accountH;
-
-        int nServers = RecentServers.get().entries().size();
-        serversH = 32 + (nServers == 0 ? 36 : nServers * 30) + 6;
-        boolean teaser = (mod == null || mod.cosmeticsPreview.get()) && WardrobeTeaser.available()
-                && TEASER_H + CARD_GAP + serversH <= avail;
-        int right = serversH + (teaser ? TEASER_H + CARD_GAP : 0);
-
-        int tallest = Math.max(left, right);
-        int ry0 = Math.max(railTop, Math.min(bottom - tallest, mid - tallest / 2));
-        accountY = ry0;
-        if (news) newsY = ry0 + accountH + CARD_GAP;
-        int ry = ry0;
-        if (teaser) {
-            teaserY = ry;
-            ry += TEASER_H + CARD_GAP;
-            int figW = Math.min(64, Math.max(42, cardsW / 3));
-            figX1 = rightX + 10;
-            figX2 = figX1 + figW;
-            figY1 = teaserY + 26;
-            figY2 = teaserY + TEASER_H - 12;
-            wrap(WardrobeTeaser.summary(), rightX + cardsW - 14 - (figX2 + 10), Role.BODY, teaserLines, 2);
+        accountH = Math.min(80, Math.max(56, avail / 3));
+        accountY = capY;
+        int newsAvail = avail - accountH - CARD_GAP;
+        wrap(WhatsNew.HEADLINE, cardsW - 28, Role.STRONG, newsLines, 2);
+        int newsMin = 34 + newsLines.size() * 12 + 30;
+        if (newsAvail >= newsMin) {
+            newsY = accountY + accountH + CARD_GAP;
+            newsH = newsAvail;
+            // As many highlights as fit between the headline and the link.
+            int room = newsH - newsMin - 4;
+            for (String p : WhatsNew.POINTS) {
+                List<String> pl = new ArrayList<>(2);
+                wrap(p, cardsW - 28 - 10, Role.SMALL, pl, 2);
+                int ph = pl.size() * 10 + 5;
+                if (ph > room) break;
+                newsPoints.add(pl);
+                room -= ph;
+            }
         }
-        serversY = ry;
+
+        // Right: Your Look taking the rest, then Continue playing (at least 110).
+        int nServers = RecentServers.get().entries().size();
+        serversH = Math.max(110, 34 + (nServers == 0 ? 2 * 26 + 6 + 24 : nServers * 30) + 10);
+        teaserH = avail - serversH - CARD_GAP;
+        boolean teaser = (mod == null || mod.cosmeticsPreview.get()) && WardrobeTeaser.available() && teaserH >= 100;
+        if (teaser) {
+            teaserY = capY;
+            serversY = teaserY + teaserH + CARD_GAP;
+            // The figure fills 85% of the card's height on a lit floor, left; the text and the button on the right.
+            int figH = Math.round(teaserH * 0.85f);
+            int figW = Math.round(figH * 0.5f);
+            figX1 = rightX + 12;
+            figX2 = figX1 + figW;
+            figY2 = teaserY + teaserH - Math.round(teaserH * 0.07f);
+            figY1 = figY2 - figH;
+            wrap(WardrobeTeaser.summary(), rightX + cardsW - 14 - (figX2 + 12), Role.STRONG, teaserLines, 2);
+        } else {
+            serversY = capY;
+            serversH = Math.max(serversH, Math.min(avail, 150));
+        }
 
         // The account card's text.
         int hour = LocalTime.now().getHour();
         greeting = hour < 5 ? "Good night" : hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
-        playerName = TitleArt.ellipsize(client.getSession().getUsername(), cardsW - 64, Role.STRONG);
+        playerName = TitleArt.ellipsize(client.getSession().getUsername(), cardsW - 70, Role.STRONG);
         accountNote = client.getSession().getXuid().isPresent() ? "Microsoft account" : "Offline profile";
+        return k;
     }
 
     private void addCardWidgets(RecentServers recent, Text mpDisabled) {
         int x = rightX, w = cardsW;
         double d = 140;
         if (accountY >= 0 && friends) {
-            add(new FriendsStrip(leftX + 6, accountY + ACCOUNT_H - 2, w - 12, FRIENDS_H - 4, this::openFriends, intro, d + 40).plane(P_CARDS))
-                    .tip("Open Friends in the Evade menu");
+            add(new FriendsStrip(leftX + 6, accountY + accountH - FRIENDS_H - 2, w - 12, FRIENDS_H - 4, this::openFriends, intro, d + 40)
+                    .plane(P_CARDS)).tip("Open Friends in the Evade menu");
         }
         if (accountY >= 0) d += 45;
         if (teaserY >= 0) {
-            int bx = figX2 + 10, bw = x + w - 12 - bx, bh = 22;
-            add(new TitleButton(bx, teaserY + TEASER_H - 12 - bh, bw, bh, Text.literal("Wardrobe"), Style.SECONDARY, "wardrobe",
-                    this::openWardrobe).centered(true).intro(intro, d + 30, 12, 0).plane(P_CARDS))
-                    .tip("Pick capes, wings, hats, pets and emotes");
+            int bx = figX2 + 12, bw = x + w - 14 - bx, bh = 24;
+            add(new TitleButton(bx, teaserY + teaserH - 12 - bh, bw, bh, Text.literal("Wardrobe"), Style.SECONDARY, "wardrobe",
+                    this::openWardrobe).centered(true).onCard().intro(intro, d + 30, 12, 0).plane(P_CARDS))
+                    .tip("Capes, wings, hats, pets and emotes");
             d += 45;
         }
         // Continue playing: the server rows and a link to the full list.
@@ -426,12 +458,12 @@ public class EvadeTitleScreen extends Screen {
             all = "All"; // a narrow rail: the header keeps its room
             lw = TitleArt.width(all, Role.SMALL) + 10;
         }
-        TitleButton allLink = add(new TitleButton(x + w - 14 - lw, serversY + 11, lw, 10, Text.literal(all), Style.LINK, "chevron_r",
-                this::openMultiplayer).intro(intro, d, 12, 0).plane(P_CARDS));
+        TitleButton allLink = add(new TitleButton(x + w - 14 - lw, serversY + 12, lw, 10, Text.literal(all), Style.LINK, "chevron_r",
+                this::openMultiplayer).onCard().intro(intro, d, 12, 0).plane(P_CARDS));
         allLink.tip(mpDisabled != null ? mpDisabled : Text.literal("Your full server list"));
         if (mpDisabled != null) allLink.active = false;
         List<RecentServers.Entry> entries = recent.entries();
-        int ry = serversY + 32;
+        int ry = serversY + 34;
         double rd = d + 20;
         for (RecentServers.Entry e : entries) {
             ServerRow row = add(new ServerRow(x + 6, ry, w - 12, 28, e, this::join, intro, rd).plane(P_CARDS));
@@ -439,25 +471,67 @@ public class EvadeTitleScreen extends Screen {
                 row.active = false;
                 row.tip(mpDisabled.getString());
             } else {
-                row.tip("Join " + e.name() + " (" + e.info.address + ")");
+                row.tip("Join " + e.info.address);
             }
             ry += 30;
             rd += 25;
         }
         if (entries.isEmpty()) {
-            String add = "Add a server";
-            int aw = TitleArt.width(add, Role.SMALL) + 10;
-            TitleButton a = add(new TitleButton(x + 14, serversY + 32 + 20, aw, 10, Text.literal(add), Style.LINK, "chevron_r",
-                    this::openMultiplayer).intro(intro, rd, 12, 0).plane(P_CARDS));
+            // The empty state: a ghost list (drawn with the card) and one action.
+            int bh = 24;
+            TitleButton a = add(new TitleButton(x + 14, serversY + serversH - 12 - bh, w - 28, bh, Text.literal("Add a server"),
+                    Style.SECONDARY, "plus", this::openMultiplayer).centered(true).onCard().intro(intro, rd, 12, 0).plane(P_CARDS));
+            a.tip("Open your server list to add one");
             if (mpDisabled != null) a.active = false;
         }
         d += 45;
         if (newsY >= 0) {
             String more = "Read the changelog";
             int mw = TitleArt.width(more, Role.SMALL) + 12;
-            add(new TitleButton(leftX + 14, newsY + newsH - 20, mw, 10, Text.literal(more), Style.LINK, "external",
-                    () -> ConfirmLinkScreen.open(this, WhatsNew.URL)).intro(intro, d + 20, -12, 0).plane(P_CARDS))
+            add(new TitleButton(leftX + 14, newsY + newsH - 22, mw, 10, Text.literal(more), Style.LINK, "external",
+                    () -> ConfirmLinkScreen.open(this, WhatsNew.URL)).onCard().intro(intro, d + 20, -12, 0).plane(P_CARDS))
                     .tip("Everything new in " + WhatsNew.VERSION + ", on evadeclient.com");
+        }
+    }
+
+    /**
+     * Tall narrow windows (a phone-shaped window): the side cards collapse into chips under the stack, in two
+     * centred rows: your profile (opens Friends), what's new (the changelog), the Wardrobe and your last server.
+     */
+    private void addChips(RecentServers recent, Text mpDisabled, int y, double d) {
+        List<TitleButton> row = new ArrayList<>(4);
+        String name = TitleArt.ellipsize(client.getSession().getUsername(), 90, Role.LABEL);
+        row.add(new TitleButton(0, 0, 0, CHIP_H, Text.literal(name), Style.CHIP, "profiles", this::openFriends)
+                .tip("Friends and your profile"));
+        row.add(new TitleButton(0, 0, 0, CHIP_H, Text.literal("What's new " + WhatsNew.VERSION), Style.CHIP, "star",
+                () -> ConfirmLinkScreen.open(this, WhatsNew.URL)).tip(WhatsNew.HEADLINE));
+        if (WardrobeTeaser.available()) row.add(new TitleButton(0, 0, 0, CHIP_H, Text.literal("Wardrobe"), Style.CHIP, "wardrobe",
+                this::openWardrobe).tip("Capes, wings, hats, pets and emotes"));
+        List<RecentServers.Entry> entries = recent.entries();
+        if (!entries.isEmpty()) {
+            RecentServers.Entry e = entries.get(0);
+            TitleButton s = new TitleButton(0, 0, 0, CHIP_H, Text.literal(TitleArt.ellipsize(e.name(), 90, Role.LABEL)), Style.CHIP, "server",
+                    () -> join(e)).tip("Join " + e.info.address);
+            if (mpDisabled != null) s.active = false;
+            row.add(s);
+        }
+        // Measure, then lay out in up to two centred rows.
+        int[] widths = new int[row.size()];
+        for (int i = 0; i < row.size(); i++) widths[i] = TitleArt.width(row.get(i).getMessage().getString(), Role.LABEL) + 10 + 6 + 2 * 10;
+        int gap = 6, i = 0;
+        for (int r = 0; r < 2 && i < row.size(); r++) {
+            int start = i, used = 0;
+            while (i < row.size() && used + widths[i] + (i > start ? gap : 0) <= W - 24) used += widths[i++] + (i - 1 > start ? gap : 0);
+            if (i == start) i++; // a chip wider than the screen: alone on its row
+            int cx = (W - used) / 2;
+            for (int j = start; j < i; j++) {
+                TitleButton c = row.get(j);
+                c.setX(cx);
+                c.setY(y + r * (CHIP_H + 6));
+                c.setWidth(Math.min(widths[j], W - 24));
+                add(c.intro(intro, d + j * 30, 0, 6).plane(P_STACK));
+                cx += widths[j] + gap;
+            }
         }
     }
 
@@ -522,6 +596,7 @@ public class EvadeTitleScreen extends Screen {
     /** Escape, Space or Enter while the entrance plays finish it; any other key also does, and still works. */
     @Override
     public boolean keyPressed(KeyInput input) {
+        keyboardUsed = true;
         if (intro.full() && intro.skip() && (input.isEscape() || input.isEnterOrSpace())) return true;
         return super.keyPressed(input);
     }
@@ -641,7 +716,7 @@ public class EvadeTitleScreen extends Screen {
         String bg = mod == null ? "Panorama" : mod.backgroundMode();
         boolean panorama = bg.equals("Panorama");
         if (panorama) {
-            if (layer(L_PANORAMA)) SCENE.panorama(ctx, GW, GH, motion, !light && !TitleArt.gpu());
+            if (layer(L_PANORAMA)) SCENE.panorama(ctx, GW, GH, motion, false);
         } else {
             switch (bg) {
                 case "Evade Animated" -> TitleBackground.animated(ctx, GW, GH);
@@ -654,7 +729,7 @@ public class EvadeTitleScreen extends Screen {
                 default -> TitleBackground.grid(ctx, GW, GH, 0);
             }
         }
-        if (panorama && mod != null && mod.blur.get()) {
+        if (panorama && mod != null && mod.blur.get() && !light) {
             try {
                 ctx.applyBlur();
             } catch (IllegalStateException ignored) {
@@ -669,10 +744,10 @@ public class EvadeTitleScreen extends Screen {
             m.scale(zoom, zoom);
             boolean shader = TitleArt.gpu() && !light;
             if (layer(L_VEILS)) veils(ctx, panorama, light, shader);
-            // Embers between the veil and the vignette: they read as depth, and the edges swallow them.
-            if (layer(L_EMBERS) && (mod == null || mod.embers.get())) SCENE.embers(ctx, W, H, intro.p(200, 1400), motion, light);
+            // Embers between the veil and the vignette: they read as depth, and the edges swallow them. Light: none.
+            if (layer(L_EMBERS) && !light && (mod == null || mod.embers.get())) SCENE.embers(ctx, W, H, intro.p(200, 1400), motion, false);
             if (layer(L_VIGNETTE)) vignette(ctx, light, shader);
-            if (layer(L_GLOWS)) glows(ctx, light, motion);
+            if (layer(L_GLOWS) && !light) glows(ctx, motion, shader);
         } finally {
             Theme.fade = base;
             m.popMatrix();
@@ -686,64 +761,55 @@ public class EvadeTitleScreen extends Screen {
     }
 
     /**
-     * The veil. Full (shader): one dithered radial falloff over the whole screen, clear-ish behind the centre stack
-     * and deep at the edges (the side rails sit in its shade), replacing a flat veil and the vignette texture. Light,
-     * or without the shader: three strips that tile the screen with no overlap (top fade, flat, bottom fade), so every
-     * pixel is blended once.
+     * The veil. Full (shader): one dithered radial falloff over the whole screen at the spec's 0.30 in the middle,
+     * deeper toward the edges (the side columns sit in its shade). Light, Classic or without the shader: one flat
+     * {@code n0 @ 0.55} veil, the cheapest possible pass (every pixel blended once, no gradient).
      */
     private void veils(DrawContext ctx, boolean panorama, boolean light, boolean shader) {
         if (shader) {
-            float c = panorama ? 0.30f : 0.10f, e = panorama ? 0.86f : 0.62f;
-            int centre = Theme.alpha(Tokens.N0, c), edge = Theme.alpha(Tokens.N0, e);
-            TitleArt.stage(ctx, W, H, W / 2f, stageY(), centre, edge);
+            float c = panorama ? 0.30f : 0.10f, e = panorama ? 0.78f : 0.60f;
+            TitleArt.stage(ctx, W, H, W / 2f, stageY(), Theme.alpha(Tokens.N0, c), Theme.alpha(Tokens.N0, e));
             return;
         }
-        float veil = panorama ? (wide ? (light ? 0.44f : 0.38f) : 0.47f) : (wide ? 0.19f : 0.35f);
-        float topA = light ? 0.56f : 0.42f, botA = 0.78f;
-        int t1 = Math.round(H * 0.28f), b1 = Math.round(H * 0.58f);
-        int v = Theme.alpha(0xFF000000, veil);
-        int top = Theme.alpha(0xFF000000, 1f - (1f - veil) * (1f - topA));
-        int bot = Theme.alpha(0xFF000000, 1f - (1f - veil) * (1f - botA));
-        ctx.fillGradient(0, 0, W, t1, top, v);
-        ctx.fill(0, t1, W, b1, v);
-        ctx.fillGradient(0, b1, W, H, v, bot);
-        if (wide && !light) {
-            int reach = leftX + cardsW + Math.round(W * 0.06f);
-            TitleArt.rampH(ctx, 0, 0, reach, H, 0x90060608, false);
-            TitleArt.rampH(ctx, W - reach, 0, W, H, 0x90060608, true);
-        }
-    }
-
-    /** Full only: a cool, dark top (sky) and a deep floor under the footer, both dithered. */
-    private void vignette(DrawContext ctx, boolean light, boolean shader) {
-        if (light) return;
-        if (shader) {
-            int floorTop = Math.round(H * 0.64f);
-            UiShape.shape(0, floorTop, W, H).vertical(0x00000000, Theme.alpha(Tokens.N0, 0.62f)).draw(ctx);
-            UiShape.shape(0, 0, W, Math.round(H * 0.26f)).vertical(Theme.alpha(0xFF04070E, 0.55f), 0x0004070E).draw(ctx);
-            return;
-        }
-        TitleArt.vignette(ctx, W, H, 0xB0000000);
+        ctx.fill(0, 0, W, H, Theme.alpha(0xFF000000 | (Tokens.N0 & 0xFFFFFF), panorama ? 0.55f : 0.30f));
     }
 
     /**
-     * The only light on the stage: a warm red under-light rising from below the centre and the logo's slow breathing
-     * halo, both additive. Light effects: one small halo behind the logo.
+     * Full only: the logo stage (a dithered dark pool right behind the logotype, so no block of the panorama ever
+     * competes with the letters), a cool dark sky at the top and a deep floor under the footer.
      */
-    private void glows(DrawContext ctx, boolean light, boolean motion) {
+    private void vignette(DrawContext ctx, boolean light, boolean shader) {
+        if (light) return;
+        float lw = TitleArt.lockupWidth(markSize);
+        float cx = logoX + lw / 2f + TitleScene.planeX(P_LOGO), cy = logoY + markSize * 0.55f + TitleScene.planeY(P_LOGO);
+        if (shader) {
+            TitleArt.pool(ctx, cx, cy, lw * 0.70f, markSize * 1.6f, Theme.alpha(Tokens.N0, 0.55f));
+            int floorTop = Math.round(H * 0.66f);
+            UiShape.shape(0, floorTop, W, H).vertical(0x00000000, Theme.alpha(Tokens.N0, 0.50f)).draw(ctx);
+            UiShape.shape(0, 0, W, Math.round(H * 0.24f)).vertical(Theme.alpha(0xFF04070E, 0.50f), 0x0004070E).draw(ctx);
+            return;
+        }
+        // Classic / no shader: the texture vignette and a dark pool behind the logo.
+        TitleArt.vignette(ctx, W, H, 0x90000000);
+        TitleArt.glow(ctx, Math.round(cx), Math.round(cy), Math.round(lw * 1.5f), Math.round(markSize * 3.2f), 0x8C000000);
+    }
+
+    /**
+     * The only light on the stage (Full): a warm red under-light rising from below the centre, the logo's slow
+     * breathing halo and a faint rim of red along the floor of the centre stack, all additive and dithered.
+     */
+    private void glows(DrawContext ctx, boolean motion, boolean shader) {
         double t = Intro.now() / 1000.0;
         float breathe = motion ? 0.5f + 0.5f * (float) Math.sin(t * Math.PI * 2 / 7.0) : 0.5f;
         float in = Math.max(intro.p(0, 900), handed ? 1f : 0f);
         float lw = TitleArt.lockupWidth(markSize);
         float cx = logoX + lw / 2f + TitleScene.planeX(P_LOGO);
         float cy = logoY + markSize / 2f + TitleScene.planeY(P_LOGO);
-        if (light) {
-            TitleArt.glow(ctx, Math.round(cx), Math.round(cy), Math.round(lw * 1.6f), markSize * 3, Theme.alpha(Tokens.A600, 0.30f * in));
-            return;
-        }
         int red = Tokens.A600;
-        TitleArt.softGlow(ctx, cx, cy, lw * 0.85f, markSize * 1.7f, Theme.alpha(red, (0.24f + 0.05f * breathe) * in));
-        TitleArt.softGlow(ctx, W / 2f, H * 1.06f, W * 0.62f, H * 0.42f, Theme.alpha(red, (0.16f + 0.03f * (1f - breathe)) * in));
+        TitleArt.softGlow(ctx, cx - lw * 0.18f, cy, lw * 0.62f, markSize * 1.45f, Theme.alpha(red, (0.22f + 0.05f * breathe) * in));
+        // The warm under-light (spec 7.1): the world is lit from below the stage, so the panorama reads, not murk.
+        TitleArt.softGlow(ctx, W / 2f, H * 1.02f, W * 0.70f, H * 0.50f, Theme.alpha(red, (0.24f + 0.04f * (1f - breathe)) * in));
+        TitleArt.softGlow(ctx, W / 2f, colBottom + 26, colW * 0.9f, 34, Theme.alpha(Tokens.A500, 0.10f * in));
     }
 
     @Override
@@ -774,29 +840,63 @@ public class EvadeTitleScreen extends Screen {
                 TitleArt.textMid(ctx, versionText, versionX, footerCy, Tokens.N600, Role.SMALL);
                 Theme.fade = base;
             }
-            if (!splash) drawTooltip(ctx, mx, my);
+            drawTooltip(ctx, splash);
         } finally {
             m.popMatrix();
         }
         cost(t0);
     }
 
-    /** The tooltip of the hovered widget (after 450 ms) or the keyboard-focused one (at once), above it. */
-    private void drawTooltip(DrawContext ctx, int mx, int my) {
+    /**
+     * The floating tooltip: the hovered control's (after 450 ms) or, once a key has been pressed on this screen, the
+     * keyboard-focused one's. The tall centre buttons show theirs inline instead (see {@link TitleButton#inlineTip}).
+     * It is placed clear of the target, the cards and the other controls, fades out in 90 ms when it goes, and is
+     * dropped at once under the loading screen and when the screen is shown again.
+     */
+    private void drawTooltip(DrawContext ctx, boolean splash) {
+        double now = Intro.now();
+        if (splash || !intro.done()) { tipFor = null; tipShown = null; return; }
         ClickableWidget target = null;
-        boolean keyboard = client.getNavigationType().isKeyboard();
+        boolean keyboard = keyboardUsed && client.getNavigationType().isKeyboard();
         for (var child : children()) {
             if (!(child instanceof ClickableWidget w) || !(child instanceof TitleTip t) || t.tip() == null || !w.visible) continue;
+            if (child instanceof TitleButton b && b.inlineTip()) continue;
             if (w.isHovered() || keyboard && w.isFocused()) { target = w; break; }
         }
-        double now = Intro.now();
-        if (target != tipFor) { tipFor = target; tipSince = now; }
-        if (target == null || !intro.done()) return;
-        double delay = keyboard && target.isFocused() ? 0 : 450;
-        float a = Motion.clamp01((float) ((now - tipSince - delay) / Math.max(1, Motion.duration(Motion.DUR_QUICK))));
-        if (Motion.level() == Motion.Level.OFF && now - tipSince >= delay) a = 1f;
-        TitleArt.tooltip(ctx, ((TitleTip) target).tip(), target.getX(), target.getY(), target.getX() + target.getWidth(),
-                target.getY() + target.getHeight(), W, H, a);
+        if (target != tipFor) {
+            // The old one fades out (if it was showing); the new one waits its delay.
+            if (tipFor != null && tipAlpha > 0.01f) { tipShown = tipFor; tipGone = now; }
+            tipFor = target;
+            tipSince = now;
+            tipAlpha = 0f;
+        }
+        if (target != null) {
+            double delay = keyboard && target.isFocused() ? 0 : 450;
+            tipAlpha = Motion.clamp01((float) ((now - tipSince - delay) / Math.max(1, Motion.duration(Motion.DUR_QUICK))));
+            if (Motion.level() == Motion.Level.OFF && now - tipSince >= delay) tipAlpha = 1f;
+            if (tipAlpha > 0.01f) tooltipFor(ctx, target, tipAlpha);
+        }
+        if (tipShown != null && tipShown != target) {
+            float a = 1f - Motion.clamp01((float) ((now - tipGone) / Math.max(1, Motion.duration(Motion.DUR_FAST))));
+            if (a > 0.01f) tooltipFor(ctx, tipShown, a);
+            else tipShown = null;
+        }
+    }
+
+    private void tooltipFor(DrawContext ctx, ClickableWidget w, float a) {
+        List<int[]> avoid = new ArrayList<>(16);
+        int heavy = 6;
+        if (accountY >= 0) avoid.add(new int[]{leftX, accountY, leftX + cardsW, accountY + accountH, heavy});
+        if (newsY >= 0) avoid.add(new int[]{leftX, newsY, leftX + cardsW, newsY + newsH, heavy});
+        if (teaserY >= 0) avoid.add(new int[]{rightX, teaserY, rightX + cardsW, teaserY + teaserH, heavy});
+        if (serversY >= 0) avoid.add(new int[]{rightX, serversY, rightX + cardsW, serversY + serversH, heavy});
+        int lw = TitleArt.lockupWidth(markSize);
+        avoid.add(new int[]{logoX, logoY, logoX + lw, logoY + markSize + (tagline ? 14 : 0), heavy});
+        for (var child : children()) {
+            if (child == w || !(child instanceof ClickableWidget o) || !o.visible) continue;
+            avoid.add(new int[]{o.getX(), o.getY(), o.getX() + o.getWidth(), o.getY() + o.getHeight(), 2});
+        }
+        TitleArt.tooltip(ctx, ((TitleTip) w).tip(), w.getX(), w.getY(), w.getX() + w.getWidth(), w.getY() + w.getHeight(), W, H, a, avoid);
     }
 
     /** Adds this frame's time since {@code t0} to the running frame cost (an average over about a second). */
@@ -895,7 +995,7 @@ public class EvadeTitleScreen extends Screen {
             d += 45;
         }
         if (teaserY >= 0) {
-            float in = card(ctx, x, teaserY, w, TEASER_H, d, mx, my);
+            float in = card(ctx, x, teaserY, w, teaserH, d, mx, my);
             if (in > 0) drawTeaser(ctx, x, teaserY, w, in);
             d += 45;
         }
@@ -903,10 +1003,8 @@ public class EvadeTitleScreen extends Screen {
         if (in > 0) {
             float base = beginCard(ctx, x, in);
             try {
-                header(ctx, "Continue playing", x, serversY, w);
-                if (RecentServers.get().entries().isEmpty()) {
-                    TitleArt.text(ctx, "Servers you join show up here.", x + 14, serversY + 34, Tokens.N700, Role.SMALL);
-                }
+                header(ctx, "Continue playing", x + 14, serversY, x + w - 10);
+                if (RecentServers.get().entries().isEmpty()) ghostRows(ctx, x + 14, serversY + 36, w - 28);
             } finally {
                 endCard(ctx, base);
             }
@@ -917,19 +1015,7 @@ public class EvadeTitleScreen extends Screen {
             if (nin > 0) {
                 float base = beginCard(ctx, l, nin);
                 try {
-                    header(ctx, "What's new", l, newsY, w);
-                    // The version as a small accent badge (red400 on a deep red tint).
-                    int pw = TitleArt.width(WhatsNew.VERSION, Role.SMALL) + 12;
-                    int px2 = l + w - 14, px1 = px2 - pw;
-                    if (TitleArt.gpu()) UiShape.shape(px1, newsY + 9, px2, newsY + 22).pill().fill(Theme.alpha(Tokens.A900, 0.55f))
-                            .border(Theme.alpha(Tokens.A500, 0.35f), 1).draw(ctx);
-                    else Theme.pill(ctx, px1, newsY + 9, px2, newsY + 22, Theme.alpha(Theme.RED, 0.22f));
-                    TitleArt.textMid(ctx, WhatsNew.VERSION, px1 + 6, newsY + 15.5f, Tokens.A400, Role.SMALL);
-                    int ly = newsY + 34;
-                    for (String line : newsLines) {
-                        TitleArt.text(ctx, line, l + 14, ly, Tokens.N950, Role.BODY);
-                        ly += 12;
-                    }
+                    drawNews(ctx, l, newsY, w);
                 } finally {
                     endCard(ctx, base);
                 }
@@ -937,18 +1023,68 @@ public class EvadeTitleScreen extends Screen {
         }
     }
 
-    /** A card's header: tracked caps in n700 and a fading hairline under it. */
-    private static void header(DrawContext ctx, String title, int x, int y, int w) {
-        TitleArt.caps(ctx, title, x + 14, y + 12, Tokens.N700, Role.CAPS, 1.0f);
-        if (TitleArt.gpu()) UiShape.shape(x + 10, y + 26, x + w - 10, y + 26 + 1f / Theme.deviceScale(ctx))
+    /** What's new: the version badge, the headline, as many highlights as fit, the date by the changelog link. */
+    private void drawNews(DrawContext ctx, int l, int y, int w) {
+        header(ctx, "What's new", l + 14, y, l + w - 10);
+        // The version as a small accent badge (red400 on a deep red tint; Classic: a vanilla slot).
+        int pw = TitleArt.width(WhatsNew.VERSION, Role.SMALL) + 12;
+        int px2 = l + w - 14, px1 = px2 - pw;
+        if (TitleArt.classic()) TitleArt.slot(ctx, px1, y + 9, px2, y + 23);
+        else if (TitleArt.gpu()) UiShape.shape(px1, y + 9, px2, y + 23).pill().fill(Theme.alpha(Tokens.A900, 0.55f))
+                .border(Theme.alpha(Tokens.A500, 0.35f), 1).draw(ctx);
+        else Theme.pill(ctx, px1, y + 9, px2, y + 23, Theme.alpha(Theme.RED, 0.22f));
+        TitleArt.textMid(ctx, WhatsNew.VERSION, px1 + 6, y + 16f, TitleArt.classic() ? 0xFFFFFFFF : Tokens.A400, Role.SMALL);
+        int ly = y + 36;
+        for (String line : newsLines) {
+            TitleArt.text(ctx, line, l + 14, ly, TitleArt.ink(Tokens.N950), Role.STRONG);
+            ly += 12;
+        }
+        ly += 5;
+        for (List<String> point : newsPoints) {
+            // A short slanted red tick (the Evade motif) instead of a bullet.
+            TitleButton.slant(ctx, l + 15, ly + 2.5f, l + 17, ly + 7.5f, Theme.alpha(Tokens.A500, 0.9f));
+            for (String pl : point) {
+                TitleArt.text(ctx, pl, l + 24, ly, TitleArt.ink(Tokens.N800), Role.SMALL);
+                ly += 10;
+            }
+            ly += 5;
+        }
+        int dw = TitleArt.width(WhatsNew.DATE, Role.SMALL);
+        TitleArt.textMid(ctx, WhatsNew.DATE, l + w - 14 - dw, y + newsH - 17f, TitleArt.ink(Tokens.N600), Role.SMALL);
+    }
+
+    /** The empty "Continue playing": two ghost rows (a favicon square and two bars each), so the card shows its shape. */
+    private static void ghostRows(DrawContext ctx, int x, int y, int w) {
+        for (int i = 0; i < 2; i++) {
+            float a = i == 0 ? 0.5f : 0.32f;
+            int ry = y + i * 26;
+            int c = TitleArt.classic() ? Theme.alpha(0xFF8B8B8B, a) : Theme.alpha(Tokens.N250, a);
+            rect(ctx, x, ry, x + 18, ry + 18, 3, c);
+            rect(ctx, x + 26, ry + 2, x + 26 + Math.round((w - 26) * (i == 0 ? 0.62f : 0.48f)), ry + 8, 3, c);
+            rect(ctx, x + 26, ry + 12, x + 26 + Math.round((w - 26) * (i == 0 ? 0.40f : 0.30f)), ry + 16, 2, c);
+        }
+        TitleArt.textMid(ctx, "Servers you join show up here.", x, y + 2 * 26 + 6, TitleArt.ink(Tokens.N700), Role.SMALL);
+    }
+
+    private static void rect(DrawContext ctx, float x1, float y1, float x2, float y2, float r, int color) {
+        if (TitleArt.gpu()) UiShape.shape(x1, y1, x2, y2).radius(r).fill(color).draw(ctx);
+        else Theme.round(ctx, Math.round(x1), Math.round(y1), Math.round(x2), Math.round(y2), color, Math.round(r));
+    }
+
+    /** A card's header from x1 to x2: tracked caps in n700 and a fading hairline under it. */
+    private static void header(DrawContext ctx, String title, int x1, int y, int x2) {
+        TitleArt.caps(ctx, title, x1, y + 12, TitleArt.ink(net.evadeclient.render.ui.Glass.text(Tokens.N700)), Role.CAPS, 1.0f);
+        if (TitleArt.classic()) Theme.fill(ctx, x1, y + 26, x2 - 4, y + 27, 0xFF8B8B8B);
+        else if (TitleArt.gpu()) UiShape.shape(x1 - 4, y + 26, x2, y + 26 + 1f / Theme.deviceScale(ctx))
                 .mirror(0x12FFFFFF, 0x00FFFFFF, true, 0.35f).draw(ctx);
-        else Theme.fadeLine(ctx, x + 10, y + 26, x + w - 10, 0x12FFFFFF);
+        else Theme.fadeLine(ctx, x1 - 4, y + 26, x2, 0x12FFFFFF);
     }
 
     /**
-     * Draws a card's body as it slides in: deep glass over the blurred world (spec glass.deep), Gaussian contact and
-     * ambient shadows, a hairline, and a specular top rim whose brightest point follows the cursor across it.
-     * Returns its intro progress.
+     * Draws a card's body as it slides in. Its material is the kit's: {@link Paint#surface} at a translucent card
+     * elevation (the kit owns glass: when it upgrades the surface, these cards follow). Light effects drop the
+     * wide ambient shadow (only the edges run the shader). Classic: vanilla's light chrome with a bevel. Returns
+     * its intro progress.
      */
     private float card(DrawContext ctx, int x, int y, int w, int h, double delay, int mx, int my) {
         float in = intro.p(delay, 380);
@@ -961,24 +1097,17 @@ public class EvadeTitleScreen extends Screen {
             plane(ctx);
             if (intro.moves()) m.translate(Theme.snap(ctx, slide(x) * (1f - in)), 0);
             boolean over = mx >= x && mx < x + w && my >= y && my < y + h;
-            float r = Tokens.R_LG;
-            int fill = Theme.alpha(Tokens.N100, Tokens.reduceTransparency ? 1f : 0.80f);
-            if (TitleArt.gpu() && TitleScreenModule.lightEffects()) {
-                // Light: a tight contact shadow and a flat glass fill, so only the edge bands run the shader.
-                UiShape.shape(x, y, x + w, y + h).radius(r).fill(Theme.alpha(0xFF000000, 0.50f)).asShadow(2f, 2f, true).draw(ctx);
-                UiShape.shape(x, y, x + w, y + h).radius(r).fill(Theme.alpha(Tokens.N100, Tokens.reduceTransparency ? 1f : 0.84f))
-                        .border(Theme.alpha(0xFFFFFFFF, 0.07f), 1).rim(over ? 0.15f : 0.10f).rimAt(over ? mx - x : w * 0.3f).draw(ctx);
-            } else if (TitleArt.gpu()) {
-                UiShape.shape(x, y, x + w, y + h).radius(r).fill(Theme.alpha(0xFF000000, 0.38f)).asShadow(10f, 8f, true).draw(ctx);
-                UiShape.shape(x, y, x + w, y + h).radius(r).fill(Theme.alpha(0xFF000000, 0.45f)).asShadow(2f, 2f, true).draw(ctx);
-                UiShape.shape(x, y, x + w, y + h).radius(r).vertical(fill, Theme.alpha(Tokens.N50, Tokens.reduceTransparency ? 1f : 0.86f))
-                        .border(Theme.alpha(0xFFFFFFFF, 0.07f), 1).rim(over ? 0.15f : 0.10f).rimAt(over ? mx - x : w * 0.3f)
-                        .grain(Tokens.reduceTransparency ? 0f : 0.012f).draw(ctx);
+            if (TitleArt.classic()) {
+                TitleArt.bevel(ctx, x, y, x + w, y + h, TitleArt.C_CHROME, 0xFFFFFFFF, TitleArt.C_DARK, true, false);
+            } else if (net.evadeclient.render.ui.Glass.on() && TitleArt.gpu()) {
+                // Evade Glass (CARD): the panorama refracts through a thick lip, frosted and tinted in the middle;
+                // the specular leans toward the cursor. Content keeps 14 px from the edge (past the lip).
+                Paint.glass(ctx, x, y, x + w, y + h, Tokens.R_LG, net.evadeclient.gui.kit.GlassStyle.CARD, over ? 0.6f : 0f, mx, my, 0, 0);
             } else {
-                Theme.shadow(ctx, Theme.SH_CARD, x, y + 2, x + w, y + h + 2, 0x99000000);
-                Theme.round(ctx, x, y, x + w, y + h, 0xD80C0C10, 6);
-                Theme.fadeLine(ctx, x + 4, y, x + w - 4, 0x22FFFFFF);
-                Theme.hairline(ctx, x, y, x + w, y + h, 0x1EFFFFFF, 6);
+                boolean light = TitleScreenModule.lightEffects();
+                var e = Tokens.E2.withFill(Theme.alpha(Tokens.N100, Tokens.reduceTransparency ? 1f : 0.82f));
+                if (light) e = e.noAmbient();
+                Paint.surface(ctx, x, y, x + w, y + h, Tokens.R_LG, e, over ? 0.6f : 0f, over ? mx - x : w * 0.3f);
             }
         } finally {
             Theme.fade = base;
@@ -1012,26 +1141,33 @@ public class EvadeTitleScreen extends Screen {
         ctx.getMatrices().popMatrix();
     }
 
+    /** The account card (80 px): your face, the greeting, your name and account; the friends strip along its foot. */
     private void drawAccount(DrawContext ctx, int x, int y, int w, float in) {
         float base = beginCard(ctx, x, in);
         try {
-            int fs = 30, fx = x + 12, fy = y + 10;
-            if (TitleArt.gpu()) {
-                UiShape.shape(fx, fy, fx + fs, fy + fs).radius(Tokens.R_XS + 1).fill(Theme.alpha(0xFF000000, 0.5f)).asShadow(2f, 1.5f, true).draw(ctx);
+            int body = friends ? accountH - FRIENDS_H : accountH;
+            int fs = Math.min(36, body - 20), fx = x + 14, fy = y + (body - fs) / 2;
+            if (TitleArt.classic()) TitleArt.slot(ctx, fx - 2, fy - 2, fx + fs + 2, fy + fs + 2);
+            else {
+                if (TitleArt.gpu()) UiShape.shape(fx, fy, fx + fs, fy + fs).radius(Tokens.R_SM).fill(Theme.alpha(0xFF000000, 0.5f))
+                        .asShadow(2f, 1.5f, true).draw(ctx);
+                Theme.round(ctx, fx - 1, fy - 1, fx + fs + 1, fy + fs + 1, 0xFF0A0B0E, 5);
             }
-            Theme.round(ctx, fx - 1, fy - 1, fx + fs + 1, fy + fs + 1, 0xFF0A0B0E, 4);
             if (skin != null) PlayerSkinDrawer.draw(ctx, skin.get(), fx, fy, fs, Theme.fa(0xFFFFFFFF));
-            Theme.hairline(ctx, fx - 1, fy - 1, fx + fs + 1, fy + fs + 1, 0x26FFFFFF, 4);
-            int tx = fx + fs + 11;
-            TitleArt.caps(ctx, greeting, tx, y + 11, Tokens.N700, Role.CAPS_SM, 1.4f);
-            TitleArt.text(ctx, playerName, tx, y + 21, Tokens.N950, Role.STRONG);
+            if (!TitleArt.classic()) Theme.hairline(ctx, fx - 1, fy - 1, fx + fs + 1, fy + fs + 1, 0x26FFFFFF, 5);
+            int tx = fx + fs + 12;
+            float mid = y + body / 2f;
+            TitleArt.caps(ctx, greeting, tx, Math.round(mid - 17), TitleArt.ink(Tokens.N700), Role.CAPS_SM, 1.4f);
+            TitleArt.textMid(ctx, playerName, tx, mid - 1, TitleArt.ink(Tokens.N950), Role.STRONG);
             boolean ms = accountNote.startsWith("Microsoft");
-            dot(ctx, tx + 2, y + 37, 4, ms ? Tokens.OK : Tokens.N600);
-            TitleArt.textMid(ctx, accountNote, tx + 8, y + 37, Tokens.N700, Role.SMALL);
+            dot(ctx, tx + 2, mid + 12, 4, ms ? Tokens.OK : TitleArt.ink(Tokens.N600));
+            TitleArt.textMid(ctx, accountNote, tx + 8, mid + 12, TitleArt.ink(Tokens.N700), Role.SMALL);
             if (friends) {
-                if (TitleArt.gpu()) UiShape.shape(x + 12, y + ACCOUNT_H - 4, x + w - 12, y + ACCOUNT_H - 4 + 1f / Theme.deviceScale(ctx))
+                int ly = y + body;
+                if (TitleArt.classic()) Theme.fill(ctx, x + 12, ly, x + w - 12, ly + 1, 0xFF8B8B8B);
+                else if (TitleArt.gpu()) UiShape.shape(x + 12, ly, x + w - 12, ly + 1f / Theme.deviceScale(ctx))
                         .mirror(0x14FFFFFF, 0x00FFFFFF, true, 0.4f).draw(ctx);
-                else Theme.fill(ctx, x + 10, y + ACCOUNT_H - 4, x + w - 10, y + ACCOUNT_H - 3, 0x14FFFFFF);
+                else Theme.fill(ctx, x + 10, ly, x + w - 10, ly + 1, 0x14FFFFFF);
             }
         } finally {
             endCard(ctx, base);
@@ -1043,19 +1179,23 @@ public class EvadeTitleScreen extends Screen {
         else Theme.disc(ctx, Math.round(cx - d / 2), Math.round(cy - d / 2), Math.round(d), color);
     }
 
-    /** The Wardrobe card: the turning figure on a lit floor disc, a line about what you wear and the Wardrobe button. */
+    /**
+     * Your Look: you, filling 85% of the card's height, turning on a lit floor (the hero of the card), with the header,
+     * a line about what you wear and the Wardrobe button beside you.
+     */
     private void drawTeaser(DrawContext ctx, int x, int y, int w, float in) {
         float base = beginCard(ctx, x, in);
+        int tx = figX2 + 12;
         try {
-            header(ctx, "Your look", x, y, w);
-            int tx = figX2 + 10, ty = y + 36;
+            header(ctx, "Your look", tx, y, x + w - 10);
+            int ty = y + 36;
             for (String line : teaserLines) {
-                TitleArt.text(ctx, line, tx, ty, Tokens.N950, Role.BODY);
+                TitleArt.text(ctx, line, tx, ty, TitleArt.ink(Tokens.N950), Role.STRONG);
                 ty += 12;
             }
             String sub = TitleArt.ellipsize("Click to try things on", x + w - 14 - tx, Role.SMALL);
-            TitleArt.text(ctx, sub, tx, ty + 3, Tokens.N700, Role.SMALL);
-            WardrobeTeaser.floor(ctx, figX1, figY1, figX2, figY2, in);
+            TitleArt.text(ctx, sub, tx, ty + 3, TitleArt.ink(Tokens.N700), Role.SMALL);
+            if (!TitleArt.classic()) WardrobeTeaser.floor(ctx, figX1 - 4, figY1, figX2 + 4, figY2, in);
         } finally {
             endCard(ctx, base);
         }
@@ -1097,6 +1237,7 @@ public class EvadeTitleScreen extends Screen {
         if (teaserY >= 0) out.add("teaser");
         if (friends) out.add("friends");
         if (newsY >= 0) out.add("news");
+        if (chips) out.add("chips");
         return out;
     }
 
@@ -1110,7 +1251,7 @@ public class EvadeTitleScreen extends Screen {
         out.put("logo", new int[]{logoX * z, logoY * z, (logoX + TitleArt.lockupWidth(markSize)) * z, (logoY + markSize + (tagline ? 14 : 0)) * z});
         if (accountY >= 0) out.put("card:account", new int[]{leftX * z, accountY * z, (leftX + cardsW) * z, (accountY + accountH) * z});
         if (newsY >= 0) out.put("card:news", new int[]{leftX * z, newsY * z, (leftX + cardsW) * z, (newsY + newsH) * z});
-        if (teaserY >= 0) out.put("card:teaser", new int[]{rightX * z, teaserY * z, (rightX + cardsW) * z, (teaserY + TEASER_H) * z});
+        if (teaserY >= 0) out.put("card:teaser", new int[]{rightX * z, teaserY * z, (rightX + cardsW) * z, (teaserY + teaserH) * z});
         if (serversY >= 0) out.put("card:servers", new int[]{rightX * z, serversY * z, (rightX + cardsW) * z, (serversY + serversH) * z});
         int i = 0;
         for (var child : children()) {

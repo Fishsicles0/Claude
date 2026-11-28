@@ -36,7 +36,6 @@ public class EvadeClientGameTest implements FabricClientGameTest {
         if (Boolean.getBoolean("evade.footage")) { Footage.film(ctx); return; } // scripts/film-footage.sh
         if (Boolean.getBoolean("evade.menushot")) { menuShots(ctx); return; }      // ./gradlew runClientGameTest -PmenuShot
         if (Boolean.getBoolean("evade.titleshots")) { TitleScreenTest.shots(ctx); return; } // JAVA_TOOL_OPTIONS=-Devade.titleshots=true
-        if (Boolean.getBoolean("evade.kitleak")) { GuiKitTest.soak(ctx); return; } // WP1-TEMP leak soak, remove
         if (Boolean.getBoolean("evade.replaytest")) { ReplayTest.run(ctx); return; } // ./gradlew runClientGameTest -PreplayTest
         if (Boolean.getBoolean("evade.shadershots")) { EvadeShadersTest.film(ctx); return; } // JAVA_TOOL_OPTIONS=-Devade.shadershots=true
         if (Boolean.getBoolean("evade.wp4shots")) { Wp4Shots.run(ctx); return; } // JAVA_TOOL_OPTIONS=-Devade.wp4shots=true (GUI panel screenshots)
@@ -2982,14 +2981,14 @@ public class EvadeClientGameTest implements FabricClientGameTest {
         check(found.contains("Zoom") && found.size() < full && cleared == full && stillOpen,
                 "Menu search finds Zoom (" + found.size() + " of " + full + " mods) and Escape clears it (" + cleared + ")");
         // A search on another page looks through every category: on the HUD page, "zoom" still finds Zoom.
-        ctx.getInput().setCursorPos(132 * 2, 246 * 2); // sidebar: HUD
+        ctx.getInput().setCursorPos(132 * 2, 232 * 2); // sidebar: HUD
         ctx.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
         ctx.waitTicks(3);
         ctx.getInput().typeChars("zoom");
         ctx.waitTicks(3);
         List<String> hudSearch = visibleNames(ctx);
         ctx.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
-        ctx.getInput().setCursorPos(132 * 2, 82 * 2); // sidebar: All mods
+        ctx.getInput().setCursorPos(132 * 2, 76 * 2); // sidebar: All mods
         ctx.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
         ctx.waitTicks(3);
         check(hudSearch.contains("Zoom"), "Menu search on the HUD page searches every category (" + hudSearch + ")");
@@ -3357,11 +3356,11 @@ public class EvadeClientGameTest implements FabricClientGameTest {
             in.pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
             for (int i = 0; i < 14; i++) frame.run();
             // Sidebar: the highlight glides down to HUD while the list fades and rises in, then back up to All Mods.
-            in.setCursorPos(264, 492);
+            in.setCursorPos(264, 464);
             for (int i = 0; i < 4; i++) frame.run();
             in.pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
             for (int i = 0; i < 14; i++) frame.run();
-            in.setCursorPos(264, 164);
+            in.setCursorPos(264, 152);
             for (int i = 0; i < 4; i++) frame.run();
             in.pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
             for (int i = 0; i < 14; i++) frame.run();
@@ -3376,7 +3375,7 @@ public class EvadeClientGameTest implements FabricClientGameTest {
             check(ctx.computeOnClient(c -> c.currentScreen instanceof EvadeMenu),
                     "Sidebar clicks and a mod page's Back keep the menu open (page fade-through, sliding highlight)");
             // Settings page: hover and press the Menu Key box (it dips and rebounds), let it pulse, then Escape.
-            in.setCursorPos(264, 712);
+            in.setCursorPos(264, 676);
             for (int i = 0; i < 4; i++) frame.run();
             in.pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
             for (int i = 0; i < 6; i++) frame.run();
@@ -3387,7 +3386,7 @@ public class EvadeClientGameTest implements FabricClientGameTest {
             in.pressKey(GLFW.GLFW_KEY_ESCAPE);
             for (int i = 0; i < 10; i++) frame.run();
             // Back to All Mods so the theme/accent steps run where they did.
-            in.setCursorPos(264, 164);
+            in.setCursorPos(264, 152);
             for (int i = 0; i < 4; i++) frame.run();
             in.pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
             for (int i = 0; i < 10; i++) frame.run();

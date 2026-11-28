@@ -86,6 +86,18 @@ final class Wp4Shots {
             guard("PerfV25Test", () -> PerfV25Test.run(ctx, sp));
             guard("ReliabilityV25Test", () -> ReliabilityV25Test.run(ctx, sp));
             guard("TextHotkeysTest", () -> TextHotkeysTest.run(ctx, sp));
+            // The HUD-editor checks inside EvadeClientGameTest.testMenu (private): run that whole method as it is.
+            guard("EvadeClientGameTest.testMenu", () -> {
+                try {
+                    var mtd = EvadeClientGameTest.class.getDeclaredMethod("testMenu", ClientGameTestContext.class, TestSingleplayerContext.class);
+                    mtd.setAccessible(true);
+                    mtd.invoke(new EvadeClientGameTest(), ctx, sp);
+                } catch (java.lang.reflect.InvocationTargetException e) {
+                    throw new RuntimeException(e.getCause());
+                } catch (ReflectiveOperationException e) {
+                    throw new RuntimeException(e);
+                }
+            });
         }
         ctx.setScreen(net.minecraft.client.gui.screen.TitleScreen::new);
         System.out.println("[wp4tests] done");
@@ -118,6 +130,15 @@ final class Wp4Shots {
         } catch (Throwable t) {
             System.out.println("[wp4shots] " + name + " failed: " + t);
         }
+    }
+
+    private static void hudShot(ClientGameTestContext ctx, String name, java.util.function.Consumer<HudEditorScreen> setup) {
+        shot(ctx, name, c -> {
+            var s = new HudEditorScreen(null);
+            c.setScreen(s);
+            setup.accept(s);
+            return s;
+        });
     }
 
     private static void some(ClientGameTestContext ctx, String sfx) {
@@ -175,6 +196,9 @@ final class Wp4Shots {
             var s = new HudEditorScreen(null);
             return s;
         });
+        hudShot(ctx, "hud-editor-add-dock", s -> s.openAddForTest());
+        hudShot(ctx, "hud-editor-menu", s -> s.openMenuForTest(EvadeClient.modules.get(net.evadeclient.module.hud.FpsHud.class)));
+        hudShot(ctx, "hud-editor-help2", s -> s.openHelpForTest());
         try {
             ctx.runOnClient(c -> ((HudEditorScreen) c.currentScreen).selection().add(EvadeClient.modules.get(net.evadeclient.module.hud.FpsHud.class)));
             ctx.waitTicks(3);

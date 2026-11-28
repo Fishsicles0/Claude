@@ -34,12 +34,22 @@ public final class WardrobePreview {
     private WardrobePreview() {}
 
     public record State(PlayerEntityModel model, Identifier skin, PlayerEntityRenderState player, RenderData data,
-                        float yaw, float pitch, int x1, int y1, int x2, int y2, float scale,
+                        float yaw, float pitch, int x1, int y1, int x2, int y2, float scale, float lift,
                         @Nullable ScreenRect scissorArea, @Nullable ScreenRect bounds) implements SpecialGuiElementRenderState {}
 
     /** Adds the preview to the frame. {@code time} drives animations (seconds). */
     public static void draw(DrawContext ctx, Loadout loadout, Emotes.Playing emote, float yaw, float pitch, float time,
                             int x1, int y1, int x2, int y2) {
+        draw(ctx, loadout, emote, yaw, pitch, time, x1, y1, x2, y2, 1f, 0f, null);
+    }
+
+    /**
+     * Adds the preview framed like a camera: {@code zoom} (1 = the whole figure with its headroom) and {@code lift}
+     * (blocks the figure moves down, bringing a point above the middle, such as the head, to the centre), clipped to
+     * {@code scissor} (screen GUI px) when it sits in a scrolling grid.
+     */
+    public static void draw(DrawContext ctx, Loadout loadout, Emotes.Playing emote, float yaw, float pitch, float time,
+                            int x1, int y1, int x2, int y2, float zoom, float lift, @Nullable ScreenRect scissor) {
         MinecraftClient mc = MinecraftClient.getInstance();
         SkinTextures skin = mc.player != null ? mc.player.getSkin()
                 : DefaultSkinHelper.getSkinTextures(mc.getSession().getUuidOrNull() != null ? mc.getSession().getUuidOrNull() : new java.util.UUID(0, 0));
@@ -56,10 +66,11 @@ public final class WardrobePreview {
         d.emote = emote;
         ((FabricRenderState) ps).setData(CosmeticsEngine.KEY, d);
         // Fit the player plus what sticks out above the head: tall hats, pets beside/above it, arched wings.
-        float scale = 0.97f * (y2 - y1) / (2.125f + headroom(loadout));
-        ScreenRect bounds = SpecialGuiElementRenderState.createBounds(x1, y1, x2, y2, null);
+        float scale = 0.97f * (y2 - y1) / (2.125f + headroom(loadout)) * zoom;
+        ScreenRect bounds = SpecialGuiElementRenderState.createBounds(x1, y1, x2, y2, scissor);
+        if (bounds == null) return; // scrolled out of its grid
         ((DrawContextStateAccessor) ctx).evade$state().addSpecialElement(new State(skin.model() == PlayerSkinType.SLIM ? slim : wide,
-                skin.body().texturePath(), ps, d, yaw, pitch, x1, y1, x2, y2, scale, null, bounds));
+                skin.body().texturePath(), ps, d, yaw, pitch, x1, y1, x2, y2, scale, lift, scissor, bounds));
     }
 
     /** Extra height (blocks) to leave above the head for what's worn, so nothing is cut off at the top. */
@@ -92,7 +103,7 @@ public final class WardrobePreview {
             view.rotateAround(RotationAxis.POSITIVE_X.rotationDegrees(st.pitch()), 0f, f * 1.0625f, 0f);
             m.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-st.yaw()));
             // Centred: the smaller scale (see headroom) leaves room above the hat or pet and keeps the feet in view.
-            m.translate(0f, -1.601f, 0f);
+            m.translate(0f, -1.601f + st.lift(), 0f);
             long t0 = System.nanoTime();
             try {
                 PlayerEntityModel model = st.model();

@@ -73,6 +73,19 @@ public final class Surface {
         if (onClick != null) k.hit(id, x1, y1, x2, y2, onClick);
     }
 
+    /**
+     * An Evade Glass surface at (x, y), {@code w} x {@code h}, corner {@code radius}, in {@code style} (hover lifts it
+     * when the cursor is over it). Keep content inside {@link #glassInset}: text never sits on the refracting lip.
+     * Returns the level drawn (Full, Lite or Off: the solid surface).
+     */
+    public static net.evadeclient.render.ui.Glass.Mode glass(Kit k, float x, float y, float w, float h, float radius, GlassStyle style) {
+        float hov = k.mx >= x && k.mx < x + w && k.my >= y && k.my < y + h ? 1f : 0f;
+        return Paint.glass(k, x, y, x + w, y + h, radius, style, hov);
+    }
+
+    /** The inset content keeps from a {@code w} x {@code h} glass surface's edge (past its lip, plus 4). */
+    public static int glassInset(GlassStyle style, float w, float h) { return (int) Math.ceil(style.inset(w, h)); }
+
     /** Ends a {@link #card} (pops its tilt). */
     public static void endCard(Kit k) { Paint.endTilt(k); }
 

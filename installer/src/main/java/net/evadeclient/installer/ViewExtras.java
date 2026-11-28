@@ -190,6 +190,7 @@ final class ViewExtras {
             case "ap-dark": return "Dark theme" + (prefs.light ? "" : ", selected");
             case "ap-light": return "Light theme" + (prefs.light ? ", selected" : "");
             case "ap-motion": return "Reduce motion, " + (prefs.reduceMotion ? "on" : "off");
+            case "ap-glass": return "Evade Glass, " + (prefs.glass ? "on" : "off");
             case "ap-keys": return "Show keyboard shortcuts";
             default: break;
         }
@@ -240,20 +241,34 @@ final class ViewExtras {
         control(g, "Text size", ix, ry, colW, compact, (cx, cy, cw) ->
                 segmented(g, new String[]{"ap-text:100", "ap-text:115", "ap-text:130"}, new String[]{"100%", "115%", "130%"},
                         prefs.textSize == 130 ? 2 : prefs.textSize == 115 ? 1 : 0, cx, cy, cw, 32));
-        control(g, "Reduce motion", c2, ry, colW, compact, (cx, cy, cw) -> {
-            g.setFont(v.inter.deriveFont(12f));
-            g.setColor(FAINT);
-            if (!compact) g.drawString(LauncherView.ellipsizeEnd(g, "No slides or animations", cw - 56), cx, cy + 21);
-            v.toggle(g, "ap-motion-sw", cx + cw - 40, cy + 6, prefs.reduceMotion, true);
-            v.hit("ap-motion", new Rectangle(cx - 4, cy, cw + 8, 32));
-        });
+        // Reduce motion and Evade Glass share the column: two switches side by side
+        int half = (colW - 20) / 2;
+        String[][] sw = {{"ap-motion", "Reduce motion", "Calmer, no slides"}, {"ap-glass", "Evade Glass", "Lensing and key light"}};
+        boolean[] val = {prefs.reduceMotion, prefs.glass};
+        for (int k = 0; k < 2; k++) {
+            int sx = c2 + k * (half + 20);
+            final int kk = k;
+            if (compact) {
+                g.setFont(v.semi(11.5f, sw[k][1]));
+                g.setColor(TEXT);
+                g.drawString(LauncherView.ellipsizeEnd(g, sw[k][1], half - 48), sx, ry + 21);
+                v.toggle(g, sw[k][0] + "-sw", sx + half - 40, ry + 6, val[k], true);
+            } else {
+                v.label(g, sw[k][1].toUpperCase(Locale.ROOT), sx, ry + 6);
+                g.setFont(v.inter.deriveFont(11.5f));
+                g.setColor(FAINT);
+                g.drawString(LauncherView.ellipsizeEnd(g, sw[kk][2], half - 50), sx, ry + 16 + 21);
+                v.toggle(g, sw[k][0] + "-sw", sx + half - 40, ry + 16 + 6, val[k], true);
+            }
+            v.hit(sw[k][0], new Rectangle(sx - 4, ry + (compact ? 0 : 16), half + 8, 32));
+        }
     }
 
     private interface Control { void paint(int x, int y, int w); }
 
     private void control(Graphics2D g, String label, int x, int y, int w, boolean compact, Control c) {
         if (compact) {
-            g.setFont(v.interBold.deriveFont(13f));
+            g.setFont(v.interSemi.deriveFont(13f));
             g.setColor(TEXT);
             g.drawString(label, x, y + 21);
             int lw = Math.min(110, g.getFontMetrics().stringWidth(label) + 14);
@@ -268,7 +283,11 @@ final class ViewExtras {
     void segmented(Graphics2D g, String[] ids, String[] labels, int on, int x, int y, int w, int h) {
         Obsidian.segTrack(g, x, y, w, h);
         int sw = (w - 8) / ids.length;
-        if (on >= 0 && on < ids.length) Obsidian.segThumb(g, x + 4 + v.spring("seg@" + ids[0], on, 20f) * sw, y + 4, sw, h - 8);
+        if (on >= 0 && on < ids.length) {
+            float tx = x + 4 + on * sw;
+            float[] gg = v.goo("seg@" + ids[0], tx, tx + sw);
+            Obsidian.gooThumb(g, gg[0], gg[1], y + 4, h - 8, gg[2]);
+        }
         for (int i = 0; i < ids.length; i++) {
             int sx = x + 4 + i * sw;
             float t = v.anim(ids[i], ids[i].equals(v.hovered));
@@ -276,7 +295,7 @@ final class ViewExtras {
                 g.setColor(new Color(255, 255, 255, Math.round(10 * t)));
                 g.fill(Obsidian.rr(sx, y + 4, sw, h - 8, (h - 8) / 2.0));
             }
-            g.setFont(v.interBold.deriveFont(12.5f));
+            g.setFont(v.semi(12.5f, labels[i]));
             g.setColor(i == on ? TEXT : mix(FAINT, TEXT, t));
             center(g, labels[i], sx, y + 4, sw, h - 8);
             v.hit(ids[i], new Rectangle(sx, y + 4, sw, h - 8));
@@ -319,13 +338,13 @@ final class ViewExtras {
         int tw = lw - 24 - 36 - 8;
         float st = v.anim("inst-sort", "inst-sort".equals(v.hovered));
         g.setColor(mix(CARD_2, new Color(0x1E2129), st));
-        g.fill(new RoundRectangle2D.Double(lx + 12, ly + 12, tw, 36, 22, 22));
+        g.fill(new RoundRectangle2D.Double(lx + 12, ly + 12, tw, 36, 16, 16));
         LauncherView.icon(g, "list", lx + 32, ly + 30, 14, DIM);
         g.setFont(v.inter.deriveFont(12.5f));
         g.setColor(DIM);
         g.drawString("Sort:", lx + 48, ly + 35);
         int sx = lx + 48 + g.getFontMetrics().stringWidth("Sort: ");
-        g.setFont(v.interBold.deriveFont(12.5f));
+        g.setFont(v.interSemi.deriveFont(12.5f));
         g.setColor(TEXT);
         g.drawString(sortName(), sx, ly + 35);
         LauncherView.icon(g, "chevron-down", lx + 12 + tw - 18, ly + 30, 9, DIM);
@@ -377,7 +396,7 @@ final class ViewExtras {
             }
             Obsidian.selected(g, lx + 12, y, lw - 24, 64, Obsidian.R_SM + 2, sel);
             v.instanceTile(g, lx + 28, y + 12, 40, i);
-            g.setFont(v.interBold.deriveFont(14f));
+            g.setFont(v.interSemi.deriveFont(14f));
             g.setColor(TEXT);
             boolean playing = i.id.equals(v.settings.selected), pinned = prefs.pinned.contains(i.id);
             String nm = LauncherView.ellipsizeEnd(g, i.name, lw - 140 - (playing ? 64 : 0) - (pinned ? 18 : 0));
@@ -387,14 +406,13 @@ final class ViewExtras {
             if (playing) {
                 g.setFont(v.interBold.deriveFont(9f));
                 int pw = g.getFontMetrics().stringWidth("ACTIVE") + 14;
-                g.setColor(new Color(225, 29, 46, 44));
-                g.fill(new RoundRectangle2D.Double(px, y + 17, pw, 16, 16, 16));
-                g.setColor(RED_HI);
+                Obsidian.tag(g, px, y + 17, pw, 16, false);
+                g.setColor(Obsidian.N900);
                 center(g, "ACTIVE", px, y + 17, pw, 16);
             }
             g.setFont(v.inter.deriveFont(12f));
             g.setColor(DIM);
-            String sub = (i.installed != null ? "v" + i.installed.evadeVersion() : "Not installed yet") + "  ·  " + i.modCount + " mods  ·  " + i.memoryGb + " GB" + v.game.playtimeShort(i);
+            String sub = (i.installed != null ? "Client " + i.installed.evadeVersion() : "Not installed yet") + "  ·  " + i.modCount + " mods  ·  " + i.memoryGb + " GB" + v.game.playtimeShort(i);
             g.drawString(LauncherView.ellipsizeEnd(g, sub, lw - 130), lx + 80, y + 48);
             if (!v.game.rowPlaying(g, lx + lw - 40, y + 35, i)) v.statusDot(g, lx + lw - 40, y + 35, i);
             v.hit(id, new Rectangle(lx + 12, y, lw - 24, 64));
@@ -424,7 +442,7 @@ final class ViewExtras {
         iconTile(g, "inst-group", right - 40, y, 40, "folder", prefs.groups.containsKey(i.id));
         float t = v.anim("inst-pin", "inst-pin".equals(v.hovered));
         g.setColor(mix(new Color(0x1A1D23), new Color(0x23272F), t));
-        g.fill(new RoundRectangle2D.Double(right - 88, y, 40, 40, 24, 24));
+        g.fill(new RoundRectangle2D.Double(right - 88, y, 40, 40, 16, 16));
         star(g, right - 68, y + 20, 15, pinned ? AMBER : mix(DIM, TEXT, t), pinned);
         v.hit("inst-pin", new Rectangle(right - 88, y, 40, 40));
         String grp = prefs.groups.get(i.id);
@@ -486,7 +504,7 @@ final class ViewExtras {
         for (int k = 0; k < StartupChecks.WHATS_NEW.length; k++) {
             g.setColor(RED);
             g.fill(new Ellipse2D.Double(ix + 2, ly + 6, 8, 8));
-            g.setFont(v.interBold.deriveFont(13.5f));
+            g.setFont(v.interSemi.deriveFont(13.5f));
             g.setColor(TEXT);
             g.drawString(StartupChecks.WHATS_NEW[k][0], ix + 22, ly + 15);
             ly += 24;
@@ -496,7 +514,7 @@ final class ViewExtras {
             ly += 10;
         }
         v.textLink(g, "ov-keys-open", "Keyboard shortcuts", ix, y + h - 34, 0);
-        v.smallPrimary(g, "ov-wn-ok", x + w - 32 - 120, y + h - 60, 120, 40, "Got it", null);
+        v.ghostButton(g, "ov-wn-ok", x + w - 32 - 120, y + h - 60, 120, 40, "Got it", false);
         if (v.game.focusId == null || !v.hitMap.containsKey(v.game.focusId)) v.game.focusId = "ov-wn-ok";
     }
 
@@ -524,10 +542,10 @@ final class ViewExtras {
         g.drawString(net.evadeclient.clips.core.Ffmpeg.MAC ? "On a Mac, use Cmd for Ctrl." : "Shortcuts work from anywhere in the launcher.", ix, y + 74);
         int ry = y + 96;
         for (String[] s : SHORTCUTS) {
-            g.setFont(v.interBold.deriveFont(12f));
+            g.setFont(v.interSemi.deriveFont(12f));
             int kw = g.getFontMetrics().stringWidth(s[0]) + 18;
             g.setColor(new Color(0x21252D));
-            g.fill(new RoundRectangle2D.Double(ix, ry + 4, kw, 24, 10, 10));
+            g.fill(new RoundRectangle2D.Double(ix, ry + 4, kw, 24, 16, 16));
             g.setColor(TEXT);
             center(g, s[0], ix, ry + 4, kw, 24);
             g.setFont(v.inter.deriveFont(13f));
@@ -535,14 +553,12 @@ final class ViewExtras {
             g.drawString(LauncherView.ellipsizeEnd(g, s[1], iw - 150), ix + 150, ry + 21);
             ry += rh;
         }
-        v.smallPrimary(g, "ov-keys-close", x + w - 32 - 120, y + h - 60, 120, 40, "Close", null);
+        v.ghostButton(g, "ov-keys-close", x + w - 32 - 120, y + h - 60, 120, 40, "Close", false);
         if (v.game.focusId == null || !v.hitMap.containsKey(v.game.focusId)) v.game.focusId = "ov-keys-close";
     }
 
     private void veil(Graphics2D g) {
-        g.setColor(new Color(4, 5, 7, 150));
-        if (v.roundCorners) g.fill(new RoundRectangle2D.Double(0, 0, W, H, 22, 22));
-        else g.fillRect(0, 0, W, H);
+        v.scrim(g);
     }
 
     /** Opens "What's new" (and remembers it was seen). */
@@ -563,6 +579,7 @@ final class ViewExtras {
             case "ap-dark" -> { prefs.light = false; changed(); }
             case "ap-light" -> { prefs.light = true; changed(); }
             case "ap-motion" -> { prefs.reduceMotion = !prefs.reduceMotion; changed(); }
+            case "ap-glass" -> { prefs.glass = !prefs.glass; changed(); }
             case "ap-keys", "ov-keys-open" -> { v.overlay = "keys"; v.game.focusId = null; }
             case "ov-wn-ok", "ov-keys-close" -> { v.overlay = null; v.game.focusId = null; }
             case "inst-sort" -> {
