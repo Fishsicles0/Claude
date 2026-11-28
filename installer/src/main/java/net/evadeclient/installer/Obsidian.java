@@ -951,12 +951,14 @@ final class Obsidian {
      */
     static void focusRing(Graphics2D g, Rectangle2D r, double radius, float a) {
         if (a <= 0.003f) return;
-        double o = 3;
+        // two-tone, so focus never reads as an error or a selection: a near-white inner ring offset 2px, and a
+        // soft red-500 glow outside it (WCAG 2.4.13: a clear change on light and dark surfaces alike)
+        double o = 2;
         double x = r.getX() - o, y = r.getY() - o, w = r.getWidth() + 2 * o, h = r.getHeight() + 2 * o, rad = radius + o;
-        shadow(g, x, y, w, h, rad, 0, 4, .55f * a, RED600, 2);
+        shadow(g, x - 1, y - 1, w + 2, h + 2, rad + 1, 0, 2.5, .45f * a, RED500, 3);
         Stroke was = g.getStroke();
         g.setStroke(new BasicStroke(2f));
-        g.setColor(alpha(RED400, Math.min(1f, a * 1.1f)));
+        g.setColor(alpha(N950, .92f * Math.min(1f, a * 1.1f)));
         g.draw(rr(x, y, w, h, rad));
         g.setStroke(was);
     }

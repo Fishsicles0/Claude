@@ -277,9 +277,16 @@ public final class ModsPage {
     /** The row/card body's click: left toggles, right opens the settings. */
     private Kit.ClickAction bodyClick(Module mod) {
         return (b, mx, my) -> {
-            if (b == 0) mod.toggle();
+            if (b == 0) toggle(mod);
             else if (b == 1) host.openModule(mod);
         };
+    }
+
+    /** Switch {@code mod}; switching it on "ignites" its row (a slanted light sweep and embers from the switch). */
+    private void toggle(Module mod) {
+        mod.toggle();
+        int[] r = rects.get("row:" + mod.getName());
+        if (mod.isEnabled() && r != null) Paint.igniteStart(host.kit(), "ig:" + mod.getName(), r, r[2] - Tokens.S4 - Toggle.MD_W / 2f, (r[1] + r[3]) / 2f);
     }
 
     /** The pin star after the name (gold when pinned, faint while the row is hovered). */
@@ -311,7 +318,7 @@ public final class ModsPage {
     private int trailing(Kit k, Module mod, int right, float cy, boolean gear) {
         String n = mod.getName();
         right -= Toggle.MD_W;
-        Toggle.draw(k, "tg:" + n, right, Math.round(cy - Toggle.MD_H / 2f), false, mod.isEnabled(), true, mod::toggle);
+        Toggle.draw(k, "tg:" + n, right, Math.round(cy - Toggle.MD_H / 2f), false, mod.isEnabled(), true, () -> toggle(mod));
         right -= Tokens.S3;
         right -= 22;
         if (gear) {
@@ -372,6 +379,7 @@ public final class ModsPage {
             k.textCentredY(d, dx, cy, blocked(mod) ? Tokens.WARN : Tokens.N700, Role.SMALL);
             if (!d.equals(full)) k.tooltip(id, mod.getName(), full, x, y, x + w, y + h);
         }
+        Paint.ignite(k, "ig:" + mod.getName());
     }
 
     private void compact(Kit k, Module mod, int x, int y, int w, int h) {
@@ -386,7 +394,7 @@ public final class ModsPage {
         ModuleIcons.draw(k.ctx, mod, x + 8, Math.round(cy - 6), 12, mod.isEnabled() ? Tokens.A400 : Tokens.N700);
         int right = x + w - 6;
         right -= Toggle.MD_W;
-        Toggle.draw(k, "tg:" + mod.getName(), right, Math.round(cy - Toggle.MD_H / 2f), false, mod.isEnabled(), true, mod::toggle);
+        Toggle.draw(k, "tg:" + mod.getName(), right, Math.round(cy - Toggle.MD_H / 2f), false, mod.isEnabled(), true, () -> toggle(mod));
         right -= 24;
         Button.icon(k, "gear:" + mod.getName(), right, Math.round(cy - 10), 20, "settings", "Settings and keybind", true, () -> host.openModule(mod));
         String name = host.fit(mod.getName(), Role.STRONG, right - (x + 26) - 18);
@@ -406,7 +414,7 @@ public final class ModsPage {
             float cy = y + pad + 13;
             tile(k, mod, x + pad, cy, 26, hov);
             int right = x + w - pad - Toggle.MD_W;
-            Toggle.draw(k, "tg:" + mod.getName(), right, Math.round(cy - Toggle.MD_H / 2f), false, mod.isEnabled(), true, mod::toggle);
+            Toggle.draw(k, "tg:" + mod.getName(), right, Math.round(cy - Toggle.MD_H / 2f), false, mod.isEnabled(), true, () -> toggle(mod));
             int tx = x + pad + 26 + 10;
             String name = host.fit(mod.getName(), Role.STRONG, right - tx - 22);
             k.textCentredY(name, tx, cy, Tokens.N950, Role.STRONG);

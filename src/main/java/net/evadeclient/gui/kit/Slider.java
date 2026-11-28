@@ -9,8 +9,8 @@ import org.lwjgl.glfw.GLFW;
 import java.util.function.DoubleConsumer;
 
 /**
- * The slider (spec 6.4): a 4 px sunken pill track with an accent gradient fill that follows the knob exactly, a white
- * 12 px knob (14 on hover, 16 while dragging, with a 2 device px accent ring), a value bubble above while dragging,
+ * The slider (spec 6.4): a 4 px sunken pill track with a neutral n800 → n900 fill that follows the knob exactly, a white
+ * 12 px knob (14 on hover, 16 while dragging; a 2 device px accent ring while hovered, dragged or focused), a value bubble above while dragging,
  * optional tick marks for 10 or fewer steps, and the value in tabular digits in a fixed 40 px column on the right.
  * Arrow keys step it while focused.
  */
@@ -39,7 +39,8 @@ public final class Slider {
         if (dis) Theme.fade = f * 0.4f;
         try {
             Paint.sunken(k.ctx, tx1 - 2, cy - 2, tx2 + 2, cy + 2, 2);
-            if (frac > 0) Paint.hgradient(k.ctx, tx1 - 2, cy - 2, kx, cy + 2, 2, Tokens.A600, Tokens.A500);
+            // Neutral fill (red is reserved for one call to action per view): n800 to n900.
+            if (frac > 0) Paint.hgradient(k.ctx, tx1 - 2, cy - 2, kx, cy + 2, 2, Tokens.N800, Tokens.N900);
             int steps = step > 0 && span > 0 ? (int) Math.round(span / step) : 0;
             if (steps >= 2 && steps <= 10)
                 for (int i = 0; i <= steps; i++) {
@@ -51,7 +52,9 @@ public final class Slider {
                 net.evadeclient.render.ui.UiShape.shape(kx - d / 2, cy - d / 2, kx + d / 2, cy + d / 2).radius(d / 2)
                         .fill(Theme.alpha(0xFF000000, 0.4f)).asShadow(1f, 0.8f, false).draw(k.ctx);
             Paint.circle(k.ctx, kx, cy, d, 0xFFFFFFFF);
-            if (grab > 0.01f) Paint.ring(k.ctx, kx - d / 2, cy - d / 2, kx + d / 2, cy + d / 2, d / 2, Theme.alpha(Tokens.A500, grab), 2);
+            // The only red on a slider: the knob's ring while it is hovered, dragged or focused.
+            float lit = Math.max(Math.max(grab, hov), (st & Kit.FOCUSED) != 0 ? 1f : 0f);
+            if (lit > 0.01f) Paint.ring(k.ctx, kx - d / 2, cy - d / 2, kx + d / 2, cy + d / 2, d / 2, Theme.alpha(Tokens.A500, lit), 2);
             if (grab > 0.01f && valueText != null) bubble(k, kx, cy - d / 2 - 4, valueText, grab);
             if (valueText != null) {
                 int vx = x + w - VALUE_W;

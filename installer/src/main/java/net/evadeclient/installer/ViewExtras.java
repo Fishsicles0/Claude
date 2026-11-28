@@ -243,7 +243,7 @@ final class ViewExtras {
                         prefs.textSize == 130 ? 2 : prefs.textSize == 115 ? 1 : 0, cx, cy, cw, 32));
         // Reduce motion and Evade Glass share the column: two switches side by side
         int half = (colW - 20) / 2;
-        String[][] sw = {{"ap-motion", "Reduce motion", "Calmer, no slides"}, {"ap-glass", "Evade Glass", "Lensing and key light"}};
+        String[][] sw = {{"ap-motion", "Reduce motion", "Calmer"}, {"ap-glass", "Evade Glass", "Lensing"}};
         boolean[] val = {prefs.reduceMotion, prefs.glass};
         for (int k = 0; k < 2; k++) {
             int sx = c2 + k * (half + 20);
@@ -255,10 +255,10 @@ final class ViewExtras {
                 v.toggle(g, sw[k][0] + "-sw", sx + half - 40, ry + 6, val[k], true);
             } else {
                 v.label(g, sw[k][1].toUpperCase(Locale.ROOT), sx, ry + 6);
+                v.toggle(g, sw[k][0] + "-sw", sx, ry + 16 + 6, val[k], true);
                 g.setFont(v.inter.deriveFont(11.5f));
                 g.setColor(FAINT);
-                g.drawString(LauncherView.ellipsizeEnd(g, sw[kk][2], half - 50), sx, ry + 16 + 21);
-                v.toggle(g, sw[k][0] + "-sw", sx + half - 40, ry + 16 + 6, val[k], true);
+                g.drawString(LauncherView.ellipsizeEnd(g, sw[kk][2], half - 50), sx + 48, ry + 16 + 21);
             }
             v.hit(sw[k][0], new Rectangle(sx - 4, ry + (compact ? 0 : 16), half + 8, 32));
         }

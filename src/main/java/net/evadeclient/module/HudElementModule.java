@@ -40,15 +40,15 @@ public abstract class HudElementModule extends Module {
     public final BooleanSetting background = add(new BooleanSetting("Background", defaultBackground())
             .describe("Draws a panel behind the widget so it stays readable on bright scenes."));
     public final ModeSetting backgroundStyle =
-            add(new ModeSetting("Background Style", "Evade", "Evade", "Solid", "Glass", "Outline")
-                    .describe("Look of the panel: Evade (soft rounded), Solid, Glass (frosted) or Outline (border only)."));
+            add(new ModeSetting("Background Style", "Obsidian", "Obsidian", "Evade", "Solid", "Glass", "Outline")
+                    .describe("Look of the panel: Obsidian (calm dark plate), Evade (with a red top edge), Solid, Glass (frosted) or Outline (border only)."));
     public final NumberSetting opacity = add(new NumberSetting("Background Opacity", 100, 10, 100, 5)
             .describe("How see-through the panel is. Lower lets more of the game show through."));
     public final BooleanSetting hideInMenus = add(new BooleanSetting("Hide In Menus", false)
             .describe("Hides it while a menu or inventory is open. Chat doesn't count."));
     public final BooleanSetting combatOnly = add(new BooleanSetting("Only In Combat", false)
             .describe("Shows it only during a fight: for 8 seconds after you hit something or take damage."));
-    public final BooleanSetting smoothFont = add(new BooleanSetting("Smooth Font", false)
+    public final BooleanSetting smoothFont = add(new BooleanSetting("Smooth Font", true)
             .describe("Draw this widget's text in Evade's smooth font instead of the pixel font."));
     /** Locked in the HUD editor: it can't be dragged, nudged or resized there until unlocked (L). Saved, never shown. */
     public final BooleanSetting locked = add(new BooleanSetting("Locked", false).hidden());

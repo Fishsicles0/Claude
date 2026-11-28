@@ -375,7 +375,7 @@ final class GamePages {
         if (s != null && in.running()) {
             g.setFont(v.inter.deriveFont(11.5f));
             g.setColor(FAINT);
-            g.drawString("Evade " + (s.version() == null ? "" : s.version()) + "  ·  process " + s.pid(), ix, ly + 2);
+            g.drawString("Client " + (s.version() == null ? "" : s.version()) + "  ·  process " + s.pid(), ix, ly + 2);
         }
         // buttons
         int by = y + 160;
@@ -463,9 +463,19 @@ final class GamePages {
         v.spaced(g, "RECENT REPORTS", jx, cy, 1.4f);
         cy += 12;
         if (in.reports.isEmpty()) {
-            g.setFont(v.inter.deriveFont(12.5f));
+            // empty state: a quiet check in a circle, a title and one line, centred in the space left
+            int top = cy + 12, bottom = y + h - 96;
+            int ecx = rx + rw / 2, ecy = top + Math.max(40, (bottom - top) / 2 - 30);
+            g.setColor(Obsidian.white(.04f));
+            g.fill(new java.awt.geom.Ellipse2D.Double(ecx - 36, ecy - 36, 72, 72));
+            Obsidian.border(g, ecx - 36, ecy - 36, 72, 72, 36, Obsidian.white(.07f));
+            LauncherView.icon(g, "check", ecx, ecy, 22, Obsidian.OK);
+            g.setFont(v.interSemi.deriveFont(14f));
+            g.setColor(Obsidian.N900);
+            LauncherView.center(g, "No crashes", rx, ecy + 44, rw, 20);
+            g.setFont(v.inter.deriveFont(12f));
             g.setColor(FAINT);
-            g.drawString("None. Good.", jx, cy + 22);
+            LauncherView.center(g, "Every session so far ended cleanly.", rx, ecy + 66, rw, 18);
         }
         for (int k = 0; k < Math.min(4, in.reports.size()); k++) {
             Path r = in.reports.get(k);

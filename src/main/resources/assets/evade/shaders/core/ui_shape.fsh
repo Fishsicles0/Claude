@@ -9,7 +9,8 @@
 //   2 GLOW   the same falloff without knockout (drawn by the additive pipeline)
 //   3 ARC    a round-capped ring arc (circular progress)
 // Flags: 4 knockout (shadow / glow), 8 Evade Glass (fills), 16 morph (smooth union with a shifted copy, ShapeM),
-// 32 key-light sheen on a fill (ShapeM: centre x, y, sigma, strength).
+// 32 key-light sheen on a fill (ShapeM: centre x, y, sigma, strength), 64 an annular sector with rounded corners
+// instead of the box (ShapeR: mid radius, half thickness, half angle, direction; ShapeM: corner radius, wheel centre).
 // Evade Glass: a thick glass slab. A circular bevel profile across the lip (ShapeG.z wide) bends the backdrop along the
 // SDF normal, strongest at the rim, with a faint red/blue split there (dispersion); the flat middle shows the frosted
 // backdrop, more saturated, under a tint whose luminance is capped (ShapeM.w) so text on it keeps 4.5:1 over any
@@ -80,7 +81,23 @@ vec2 boxNormal(vec2 p, vec2 b, float r) {
 
 // The shape's distance: the box, or (morph) its smooth union with a copy shifted by ShapeM.xy (polynomial smin,
 // blend radius ShapeM.z): two positions of a gliding indicator flow into one gooey body.
+// A rounded annular sector (emote wheel wedges): radial band and angular wedge combined like a rounded box.
+float sdSector(vec2 p) {
+    vec2 w = p - shapeM.yz;
+    float len = length(w);
+    float rel = atan(w.x, -w.y) - shapeR.w;
+    rel = mod(rel + 3.14159265, TAU) - 3.14159265;
+    vec2 q = len * vec2(sin(rel), -cos(rel));
+    float h = shapeR.z;
+    float dLine = dot(vec2(abs(q.x), q.y), vec2(cos(h), sin(h)));
+    float dRing = abs(len - shapeR.x) - shapeR.y;
+    float r = shapeM.x;
+    vec2 v = vec2(dRing, dLine) + r;
+    return length(max(v, 0.0)) + min(max(v.x, v.y), 0.0) - r;
+}
+
 float sdShape(vec2 p) {
+    if ((gFlags & 64) != 0) return sdSector(p);
     float d = sdBox(p, shapeA.xy, cornerRadius(p, shapeR));
     if ((gFlags & 16) != 0) {
         vec2 q = p - shapeM.xy;
@@ -95,6 +112,7 @@ float sdShape(vec2 p) {
 // A smooth outward normal: the gradient of the shape with its corners rounded at least {@code soft} (so the glass
 // lip bends evenly round tight corners instead of creasing on the diagonal).
 float sdSoft(vec2 p, float soft) {
+    if ((gFlags & 64) != 0) return sdSector(p);
     float rr = min(max(cornerRadius(p, shapeR), soft), min(shapeA.x, shapeA.y));
     float d = sdBox(p, shapeA.xy, rr);
     if ((gFlags & 16) != 0) {
@@ -151,7 +169,7 @@ void main() {
     int flags = int(shapeA.w + 0.5);
     gFlags = flags;
     int mode = flags & 3;
-    bool morph = (flags & 16) != 0;
+    bool morph = (flags & 80) != 0; // morph or sector: the shape is not a plain box
     vec4 outc;
 
     if (mode == 1 || mode == 2) {

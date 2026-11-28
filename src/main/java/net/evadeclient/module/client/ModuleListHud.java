@@ -202,7 +202,14 @@ public class ModuleListHud extends HudElementModule {
         int edge = right ? left + width : left;
         int bottom = top + height;
         boolean slide = animate && animation.is("Slide"), fade = animate && animation.is("Fade");
-        int fill = rowFill();
+        // Obsidian (the modern default): one continuous plate behind the whole list, neutral names, a small slanted
+        // accent tick after each name instead of red text, and a soft 1 device px shadow. Texture path only (HUD).
+        boolean obsidian = Theme.hudStyle.equals("Obsidian");
+        if (obsidian && background.get() && count > 0)
+            Theme.round(ctx, left, top, left + width, top + height, Theme.hudFill(), Theme.R_HUD_OBSIDIAN);
+        int fill = obsidian ? 0 : rowFill();
+        boolean neutral = obsidian && colorMode.is("Accent Wave");
+        float px = 1f / Math.max(1f, Theme.deviceScale(ctx));
         int outlineColor = bgOutline && !outlineBar ? Theme.alpha(Theme.RED | 0xFF000000, 0.85f * Theme.hudOpacity) : 0;
         boolean shadow = textShadow.get();
         int suffixC = suffixColor.get() | 0xFF000000;
@@ -229,22 +236,42 @@ public class ModuleListHud extends HudElementModule {
             int dx = slide && show < 1f ? Math.round((1f - show) * (rowW + 2)) : 0;
             int x0 = right ? restX0 + dx : restX0 - dx, x1 = x0 + rowW;
             float a = fade ? show : 1f;
-            int color = Theme.alpha(color(r, pos / rowH) | 0xFF000000, a);
+            int color = Theme.alpha((neutral ? net.evadeclient.util.Tokens.OBSIDIAN[14] : color(r, pos / rowH)) | 0xFF000000, a);
 
             boolean clip = dx != 0;
             if (clip) ctx.enableScissor(restX0, y0, restX1, y0 + rowH);
             try {
                 if (fill != 0) Theme.fill(ctx, x0, y0, x1, y0 + rowH, Theme.alpha(fill, a));
                 if (outlineColor != 0) rowOutline(ctx, x0, x1, y0, rowH, Theme.alpha(outlineColor, a));
-                switch (side) {
+                switch (obsidian && side.equals("Outer") ? "Tick" : side) {
+                    case "Tick" -> {
+                        // A 2 px accent tick leaning with the Evade slant, in the outer bar's place (not red text).
+                        int tickX = right ? x1 - 3 : x0 + 1;
+                        var mm = ctx.getMatrices();
+                        mm.pushMatrix();
+                        mm.translate(tickX, y0 + rowH / 2f);
+                        mm.mul(new org.joml.Matrix3x2f(1, 0, -0.2126f, 1, 0, 0));
+                        Theme.fill(ctx, 0, -(rowH - 4) / 2, 2, (rowH - 4) / 2, Theme.alpha(Theme.RED | 0xFF000000, 0.9f * a));
+                        mm.popMatrix();
+                    }
                     case "Outer" -> { if (right) Theme.fill(ctx, x1 - 1, y0, x1, y0 + rowH, color); else Theme.fill(ctx, x0, y0, x0 + 1, y0 + rowH, color); }
                     case "Inner" -> { if (right) Theme.fill(ctx, x0, y0, x0 + 1, y0 + rowH, color); else Theme.fill(ctx, x1 - 1, y0, x1, y0 + rowH, color); }
                     case "Outline" -> rowOutline(ctx, x0, x1, y0, rowH, color);
                     default -> {}
                 }
                 int tx = right ? x0 + innerPad : x0 + edgePad, ty = y0 + textOff;
-                ctx.drawText(mc.textRenderer, r.name, tx, ty, color, shadow);
-                if (r.suffix != null) ctx.drawText(mc.textRenderer, r.suffix, tx + r.nameW, ty, Theme.alpha(suffixC, a), shadow);
+                if (obsidian && shadow) { // soft shadow: one device pixel, 35%
+                    var mm = ctx.getMatrices();
+                    mm.pushMatrix();
+                    mm.translate(px, px);
+                    int sc = Theme.alpha(0xFF000000, 0.35f * a);
+                    ctx.drawText(mc.textRenderer, r.name, tx, ty, sc, false);
+                    if (r.suffix != null) ctx.drawText(mc.textRenderer, r.suffix, tx + r.nameW, ty, sc, false);
+                    mm.popMatrix();
+                }
+                boolean hard = shadow && !obsidian;
+                ctx.drawText(mc.textRenderer, r.name, tx, ty, color, hard);
+                if (r.suffix != null) ctx.drawText(mc.textRenderer, r.suffix, tx + r.nameW, ty, Theme.alpha(suffixC, a), hard);
             } finally {
                 if (clip) ctx.disableScissor();
             }

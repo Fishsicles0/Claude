@@ -181,7 +181,14 @@ public final class EmoteWheelScreen extends Screen {
                 float grow = (R_OUT + 6 * t) / R_OUT * (0.9f + 0.1f * in);
                 int fill = has ? Theme.lerpColor(Theme.alpha(Tokens.N300, 0.84f), Theme.alpha(Tokens.ACCENT_SURFACE, 0.96f), Math.max(t, flash))
                         : Theme.alpha(Tokens.N200, 0.5f);
-                wedge(ctx, cx, cy, i * step, grow, fill);
+                // Evade Glass wedges (the signature use): each wedge is a slab of glass refracting the live world;
+                // the hovered one grows, warms toward the accent and its specular brightens. Off: the solid wedge.
+                float lift = Math.max(t, flash);
+                int gt = has ? Theme.alpha(Theme.lerpColor(Tokens.N150, Tokens.A900, 0.55f * lift), 0.62f + 0.12f * lift)
+                        : Theme.alpha(Tokens.N100, 0.50f);
+                if (!Paint.glassSector(ctx, cx, cy, R_IN * grow + 4, R_OUT * grow, i * step, SPAN - GAP - 1.5f, 14f,
+                        net.evadeclient.gui.kit.GlassStyle.CARD, gt, lift, mx, my))
+                    wedge(ctx, cx, cy, i * step, grow, fill);
                 if (has && (t > 0.02f || flash > 0)) {
                     // The red edge light sits exactly on the outer rim.
                     if (Paint.gpu()) UiShape.arc(ctx, cx, cy, R_OUT * grow, 2.2f, i * step - (SPAN - GAP) / 2f + 1.5f, SPAN - GAP - 3f,
@@ -223,7 +230,9 @@ public final class EmoteWheelScreen extends Screen {
             }
             // The hub: glass, with the chosen emote large.
             float hub = R_IN - 8;
-            Paint.surface(ctx, cx - hub, cy - hub, cx + hub, cy + hub, hub, Tokens.E4, 0, Float.NaN);
+            if (net.evadeclient.render.ui.Glass.on())
+                Paint.glass(ctx, cx - hub, cy - hub, cx + hub, cy + hub, hub, net.evadeclient.gui.kit.GlassStyle.SHEET, 0, mx, my, 0, 0);
+            else Paint.surface(ctx, cx - hub, cy - hub, cx + hub, cy + hub, hub, Tokens.E4, 0, Float.NaN);
             CosmeticItem sel = hovered >= 0 ? emotes.get(hovered) : null;
             if (sel != null) {
                 String name = sel.name;

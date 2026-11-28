@@ -69,7 +69,8 @@ public final class Tabs {
             }
             float th = 2f / Theme.deviceScale(k.ctx);
             Paint.fadeLine(k.ctx, vx, y + H - 1, vx + Math.min(vw, total), Theme.alpha(0xFFFFFFFF, 0.08f));
-            Paint.slant(k.ctx, ux, y + H - 1 - th, ux + uw, y + H - 1 + th * 0.5f, Tokens.A500, umx);
+            // A thin bar can't bridge by smooth union, so the liquid underline stretches over both positions instead.
+            Paint.slant(k.ctx, Math.min(ux, ux + umx), y + H - 1 - th, Math.max(ux, ux + umx) + uw, y + H - 1 + th * 0.5f, Tokens.A500);
         } finally {
             k.ctx.disableScissor();
         }

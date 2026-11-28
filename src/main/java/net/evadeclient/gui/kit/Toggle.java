@@ -11,7 +11,7 @@ import net.evadeclient.util.Tokens;
  * against the row, CRITIQUE fix 5), an n900 knob and a small "O" glyph. On: an accent track with a light top rim, a
  * "|" glyph, a white knob and a soft glow under it. State is never colour-only. The knob slides on a snappy spring
  * and, with Evade Glass and Full motion, stretches like a drop of liquid while it moves (its trailing edge follows on
- * a slower spring, smooth-unioned with the leading one). Switching on "ignites" the row ({@link Paint#ignite}).
+ * a slower spring, smooth-unioned with the leading one). (Module rows "ignite" when switched on: {@link Paint#ignite}.)
  */
 public final class Toggle {
     private Toggle() {}
@@ -31,14 +31,6 @@ public final class Toggle {
         float trail = morph ? k.anim(id + "#tt", on ? 1f : 0f, TRAIL) : t;
         float hov = k.anim(id + "#h", (st & Kit.HOVER) != 0 ? 1f : 0f);
         float halo = k.anim(id + "#g", on ? 0.6f : 0f, Motion.SMOOTH);
-        // Ignite: off -> on while drawn (not the first frame a row appears).
-        Boolean was = k.mem(id + "#on", null);
-        k.remember(id + "#on", on);
-        if (Boolean.FALSE.equals(was) && on && enabled) {
-            int[] row = k.container(x, y, x + w, y + h);
-            Paint.igniteStart(k, id, row != null ? row : new int[]{x, y, x + w, y + h}, x + w - h / 2f, y + h / 2f);
-        }
-        Paint.ignite(k, id);
         float f = Theme.fade;
         if (dis) Theme.fade = f * 0.4f;
         try {

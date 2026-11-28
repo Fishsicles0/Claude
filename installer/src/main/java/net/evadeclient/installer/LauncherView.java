@@ -1549,7 +1549,7 @@ public final class LauncherView extends JPanel {
         double cx = x + w / 2.0, floor = y + stageH;
         Obsidian.glow(g, cx, y + 96, 120, 100, RED, 0.18f);
         Obsidian.glow(g, cx, floor - 2, 96, 12, Obsidian.N0, 0.65f);
-        paintBust(g, (int) cx, y + 26, stageH - 30);
+        paintBust(g, (int) cx, y + 44, stageH - 50);
         g.setClip(clip);
         g.setPaint(Obsidian.linear(cx - 80, 0, cx + 80, 0, new float[]{0f, .5f, 1f},
                 Obsidian.white(0), Obsidian.white(.10f), Obsidian.white(0)));
@@ -1618,10 +1618,11 @@ public final class LauncherView extends JPanel {
         double dh = h, dw = dh * iw / (double) cropH;
         if (!body) { dw = dh = h * 0.62; }
         int devW = Math.max(1, (int) Math.round(dw * sx)), devH = Math.max(1, (int) Math.round(dh * sx));
-        String key = System.identityHashCode(src) + "|" + devW + "x" + devH;
+        Color rimC = ThemedGraphics.mapped(g, RED_HI);
+        String key = System.identityHashCode(src) + "|" + devW + "x" + devH + "|" + rimC.getRGB();
         BufferedImage lit = busts.get(key);
         if (lit == null) {
-            lit = litBust(src, iw, cropH, devW, devH, body, sx);
+            lit = litBust(src, iw, cropH, devW, devH, body, sx, rimC);
             busts.put(key, lit);
         }
         double bx = cx - dw / 2, by = body ? top : top + (h - dh) / 2;
@@ -1632,7 +1633,7 @@ public final class LauncherView extends JPanel {
     }
 
     /** Scales the picture to device size (pixel-art crisp when enlarging) and adds the key and back rim lights. */
-    private static BufferedImage litBust(Image src, int iw, int cropH, int w, int h, boolean body, double sx) {
+    private static BufferedImage litBust(Image src, int iw, int cropH, int w, int h, boolean body, double sx, Color rimC) {
         BufferedImage base = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
         Graphics2D b = base.createGraphics();
         b.setRenderingHint(RenderingHints.KEY_INTERPOLATION, iw * 2 < w ? RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR
@@ -1660,9 +1661,9 @@ public final class LauncherView extends JPanel {
                 float back = Math.max(0, a - ra) / 255f * 0.55f;
                 int c = px[i];
                 int r = (c >> 16) & 255, gg = (c >> 8) & 255, bb = c & 255;
-                r = Math.min(255, Math.round(r + (255 - r) * key + (0xFF - r) * back * 0.85f));
-                gg = Math.min(255, Math.round(gg + (255 - gg) * key + (0x55 - gg) * back * 0.85f));
-                bb = Math.min(255, Math.round(bb + (255 - bb) * key + (0x66 - bb) * back * 0.85f));
+                r = Math.max(0, Math.min(255, Math.round(r + (255 - r) * key + (rimC.getRed() - r) * back * 0.85f)));
+                gg = Math.max(0, Math.min(255, Math.round(gg + (255 - gg) * key + (rimC.getGreen() - gg) * back * 0.85f)));
+                bb = Math.max(0, Math.min(255, Math.round(bb + (255 - bb) * key + (rimC.getBlue() - bb) * back * 0.85f)));
                 out[i] = (a << 24) | (r << 16) | (gg << 8) | bb;
             }
         }
@@ -1763,7 +1764,7 @@ public final class LauncherView extends JPanel {
         Shape inner = Obsidian.rr(0, 0, w, h, r);
         tg.setClip(inner);
         tg.setStroke(new BasicStroke(10f));
-        tg.setPaint(Obsidian.linear(0, 0, w * 0.6, h, Obsidian.white(.05f), Obsidian.white(0)));
+        tg.setPaint(Obsidian.linear(0, 0, w * 0.5, h * 0.5, Obsidian.white(.025f), Obsidian.white(0)));
         tg.draw(Obsidian.rr(0, 0, w, h, r));
         tg.dispose();
         // grain inside, so the frosted fill never looks flat
@@ -1970,9 +1971,9 @@ public final class LauncherView extends JPanel {
             Notice n = notices.get(i);
             g.setColor(new Color(255, 255, 255, 6));
             g.fill(new RoundRectangle2D.Double(x + 10, ry, w - 20, 54, 24, 24));
-            g.setColor(n.error() ? new Color(251, 191, 36, 40) : new Color(225, 29, 46, 36));
+            g.setColor(n.error() ? new Color(251, 191, 36, 40) : Obsidian.white(.07f));
             g.fill(new RoundRectangle2D.Double(x + 20, ry + 11, 32, 32, 16, 16));
-            icon(g, n.error() ? "alert" : "bell", x + 36, ry + 27, 14, n.error() ? AMBER : RED_HI);
+            icon(g, n.error() ? "alert" : "bell", x + 36, ry + 27, 14, n.error() ? AMBER : Obsidian.N800);
             g.setFont(interSemi.deriveFont(13f));
             g.setColor(TEXT);
             String ago = ago(now - n.at());
@@ -2348,9 +2349,9 @@ public final class LauncherView extends JPanel {
 
     private void paintSetup(Graphics2D g) {
         int x = CX + 6;
-        g.setFont(interBold.deriveFont(10f));
-        g.setColor(RED_HI);
-        spaced(g, "WELCOME", x, 84, 2.4f);
+        g.setFont(interSemi.deriveFont(10f));
+        g.setColor(FAINT);
+        spaced(g, "WELCOME", x, 84, 1.6f);
         g.setFont(display(36f));
         g.setColor(TEXT);
         g.drawString("Let's get Evade", x - 1, 132);
@@ -2368,11 +2369,11 @@ public final class LauncherView extends JPanel {
         for (int i = 0; i < steps.length; i++) {
             Obsidian.surface(g, x, sy, 340, 50, Obsidian.R_SM + 2, Obsidian.E2.noAmbient(), Obsidian.N200, new Color(0x13151A), 0);
             Shape dot = new Ellipse2D.Double(x + 12, sy + 11, 28, 28);
-            g.setColor(Obsidian.alpha(Obsidian.RED900, .6f));
+            g.setColor(Obsidian.white(.06f));
             g.fill(dot);
-            Obsidian.border(g, x + 12, sy + 11, 28, 28, 14, Obsidian.alpha(Obsidian.RED500, .35f));
+            Obsidian.border(g, x + 12, sy + 11, 28, 28, 14, Obsidian.white(.14f));
             g.setFont(interSemi.deriveFont(12f));
-            g.setColor(RED_HI);
+            g.setColor(Obsidian.N900);
             center(g, String.valueOf(i + 1), x + 12, sy + 11, 28, 28);
             g.setFont(interSemi.deriveFont(13f));
             g.setColor(TEXT);
@@ -2439,9 +2440,8 @@ public final class LauncherView extends JPanel {
         }
         g.setFont(inter.deriveFont(11.5f));
         g.setColor(FAINT);
-        g.setColor(new Color(225, 29, 46, 26));
-        g.fill(new RoundRectangle2D.Double(x, y + 200 + rows.length * 42 + 6, w, 52, 24, 24));
-        icon(g, "clip", x + 24, y + 200 + rows.length * 42 + 32, 16, RED_HI);
+        Obsidian.callout(g, x, y + 200 + rows.length * 42 + 6, w, 52, Obsidian.N700);
+        icon(g, "clip", x + 24, y + 200 + rows.length * 42 + 32, 16, Obsidian.N800);
         g.setFont(interSemi.deriveFont(12.5f));
         g.setColor(TEXT);
         g.drawString("Evade Clips is built in", x + 46, y + 200 + rows.length * 42 + 28);
@@ -3385,6 +3385,9 @@ public final class LauncherView extends JPanel {
         } else Obsidian.secondary(g, x, y, w, h, r, t, p);
         g.setFont(semi(13f, label));
         int room = w - 16 - (iconKind != null ? 20 : 0);
+        if (g.getFontMetrics().stringWidth(label) > room) g.setFont(semi(12f, label));
+        // too narrow for icon and label: the label wins (icons never squeeze a word into "…")
+        if (iconKind != null && g.getFontMetrics().stringWidth(label) > room) { iconKind = null; room += 20; }
         if (g.getFontMetrics().stringWidth(label) > room) g.setFont(semi(11.5f, label));
         FontMetrics fm = g.getFontMetrics();
         String s = ellipsizeEnd(g, label, room);

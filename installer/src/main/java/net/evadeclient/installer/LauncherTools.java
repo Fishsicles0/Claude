@@ -214,12 +214,12 @@ final class LauncherTools {
             boolean on = t == template;
             float a = v.anim(id, id.equals(v.hovered));
             int cx = x + k * (cw + gap);
-            g.setColor(on ? new Color(225, 29, 46, 40) : mix(FIELD, new Color(0x181B21), a));
-            g.fill(new RoundRectangle2D.Double(cx, cy, cw, ch, 16, 16));
-            g.setColor(on ? RED : LauncherView.BORDER);
-            g.draw(new RoundRectangle2D.Double(cx + .5, cy + .5, cw - 1, ch - 1, 16, 16));
+            // the one selected language: accent surface from the left and the slanted edge light, nothing else
+            float sel = v.anim(id + "-sel", on);
+            Obsidian.sunken(g, cx, cy, cw, ch, Obsidian.R_SM, mix(FIELD, new Color(0x181B21), a), 0);
+            Obsidian.selected(g, cx, cy, cw, ch, Obsidian.R_SM, sel, cx + 5);
             LauncherView.icon(g, t.icon(), cx + cw / 2, cy + 20, 15, on ? RED_HI : mix(DIM, TEXT, a));
-            g.setFont(v.interBold.deriveFont(10.5f));
+            g.setFont(v.interSemi.deriveFont(10.5f));
             g.setColor(on ? TEXT : DIM);
             String n = t.name().replace(" (lean)", "").replace(" + shaders", "").replace("Low-end laptop", "Laptop");
             center(g, ellipsizeEnd(g, n, cw - 8), cx, cy + 34, cw, 18);

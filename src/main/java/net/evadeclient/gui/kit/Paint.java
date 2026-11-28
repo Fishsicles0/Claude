@@ -282,6 +282,33 @@ public final class Paint {
     }
 
     /**
+     * An Evade Glass wheel wedge (the emote wheel): an annular sector of the wheel centred on (cx, cy) from
+     * {@code rIn} to {@code rOut}, around direction {@code deg} (0 = up, clockwise), {@code span} degrees wide, with
+     * rounded corners. {@code tint} (ARGB, alpha = Full tint strength) overrides the style's tint (a hovered wedge
+     * warms toward the accent). Returns false (nothing drawn) with glass off: the caller draws its solid wedge.
+     */
+    public static boolean glassSector(DrawContext ctx, float cx, float cy, float rIn, float rOut, float deg, float span, float corner,
+                                      GlassStyle s, int tint, float lift, float mx, float my) {
+        Glass.Mode mode = Glass.mode();
+        if (mode == Glass.Mode.OFF || !gpu()) return false;
+        boolean full = mode == Glass.Mode.FULL && s.slot >= 0 && Glass.fullLastFrameSoFar() < MAX_FULL_GLASS;
+        UiShape.shape(0, 0, 1, 1).sector(cx, cy, rIn, rOut, deg, span, corner).fill(Theme.alpha(0xFF000000, 0.40f))
+                .asShadow(6f, 5f, true).draw(ctx);
+        float a = full ? (tint >>> 24) / 255f : Math.max((tint >>> 24) / 255f, Glass.liteAlpha(tint | 0xFF000000));
+        float lip = Math.min(s.lip, (rOut - rIn) * 0.15f);
+        UiShape.Shape g = UiShape.shape(0, 0, 1, 1).sector(cx, cy, rIn, rOut, deg, span, corner);
+        float ox = g.x1(), oy = g.y1();
+        g.fill(Theme.alpha(tint | 0xFF000000, a))
+                .glass(full ? s.slot : -1, lip, s.refraction * (1f + 0.5f * lift), s.specular * (1f + 0.4f * lift), s.innerShadow,
+                        Theme.alpha(0xFFFFFFFF, s.glow * (1f + 1.2f * lift)), Glass.maxBackdropLum())
+                .cursor(mx - ox, my - oy, net.evadeclient.gui.Motion.decorative() ? 0.4f + 0.6f * lift : 0f)
+                .border(Theme.alpha(0xFFFFFFFF, 0.10f + 0.08f * lift), 1);
+        if (full) g.grain(0.010f);
+        g.draw(ctx);
+        return true;
+    }
+
+    /**
      * A glass selection droplet (sidebar highlight, segmented thumb, toggle knob): CHIP glass, morphing between its
      * trailing position (x1, y1)-(x2, y2) shifted by (mdx, mdy) and its leading one while it glides. With glass off
      * it is the given solid fallback; returns whether glass drew it.

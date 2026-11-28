@@ -216,6 +216,7 @@ public final class WardrobeScreen extends Screen {
         float ph = (py2 - py1) * pop, pw = (px2 - px1) * pop;
         WardrobePreview.draw(ctx, shown, previewEmote, yawBase + yawDrag + sway, pitch, time,
                 Math.round((cx - pw / 2) * vs), Math.round((py2 - ph) * vs), Math.round((cx + pw / 2) * vs), Math.round(py2 * vs));
+        Paint.ignite(kit, "ig:stage");
         kit.text("Drag to turn", x1 + 14, y2 - 16, Tokens.N600, Role.SMALL);
         if (lit != null) {
             String r = lit.partner != null ? lit.partner : lit.rarity.label;
@@ -454,7 +455,14 @@ public final class WardrobeScreen extends Screen {
                 if (owned) { action = "Play " + it.name; act = () -> { close(); Emotes.play(it); }; }
                 else { action = "Get it in the shop"; act = this::openShop; }
             } else if (!owned) { action = "Get it in the shop"; act = this::openShop; }
-            else { action = wearing ? "Take off" : "Wear"; act = () -> clickItem(it); }
+            else {
+                action = wearing ? "Take off" : "Wear";
+                act = () -> {
+                    clickItem(it);
+                    // Wearing it ignites the stage: a slanted light sweep and embers from the floor.
+                    if (!wearing) Paint.igniteStart(kit, "ig:stage", new int[]{sx1, sy1, sx2, sy2}, (sx1 + sx2) / 2f, sy2 - 34);
+                };
+            }
         }
         if (action != null) {
             int aw = Button.width(kit, action, Button.Size.LG, null, action.startsWith("Get"));

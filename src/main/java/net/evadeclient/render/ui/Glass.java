@@ -80,6 +80,8 @@ public final class Glass {
     public static Mode mode() {
         if (UiShape.inLegacyScope() || !UiShape.available() || Theme.square) return Mode.OFF;
         if (Tokens.reduceTransparency || Tokens.highContrast) return Mode.OFF;
+        long now = System.nanoTime();
+        if (cachedFor == forced && now - cachedAt < 100_000_000L && cached != null) return cached;
         Mode m = forced;
         if (m == null) m = switch (setting()) {
             case "Full" -> Mode.FULL;
@@ -88,8 +90,13 @@ public final class Glass {
             default -> auto();
         };
         if (m == Mode.FULL && (broken || !UiShape.glassCompiled() || irisPack())) m = Mode.LITE;
+        cached = m; cachedAt = now; cachedFor = forced;
         return m;
     }
+
+    // The setting-derived level, re-read ten times a second (mode() is asked per surface).
+    private static Mode cached, cachedFor;
+    private static long cachedAt;
 
     /** Whether glass draws at all (Full or Lite). */
     public static boolean on() { return mode() != Mode.OFF; }

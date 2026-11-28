@@ -45,7 +45,7 @@ public final class UiShape {
     /** Shader modes (the low two bits of the flags). */
     static final int M_FILL = 0, M_SHADOW = 1, M_GLOW = 2, M_ARC = 3, F_KNOCKOUT = 4;
     /** Evade Glass material (fills only) and the smooth-union morph with a shifted copy of the box (ShapeM). */
-    static final int F_GLASS = 8, F_MORPH = 16, F_SHEEN = 32;
+    static final int F_GLASS = 8, F_MORPH = 16, F_SHEEN = 32, F_SECTOR = 64;
     /** Gradient kinds: none, linear, radial, mirrored linear (centre colour A, both ends colour B). */
     static final int G_NONE = 0, G_LINEAR = 1, G_RADIAL = 2, G_MIRROR = 3;
 
@@ -131,6 +131,8 @@ public final class UiShape {
     private static int legacyDepth;
     /** Shapes submitted since launch (tests and the perf check read the difference). */
     public static long submitted;
+    /** Morphing shapes submitted since launch (tests read the difference). */
+    public static long morphSubmitted;
 
     /**
      * Whether shapes can be drawn by the shader right now: the pipelines compiled (re-checked a few times a second,
@@ -265,6 +267,9 @@ public final class UiShape {
         float lip, refr, spec, inner, curX, curY, curAmt, lmax;
         // Key light sheen on a fill: a soft white radial light at (shX, shY) GUI px from the top-left.
         float shX, shY, shSigma, shAmt;
+        // Sector: wheel centre (GUI px), mid radius, half thickness, half angle and direction (radians), corner radius.
+        boolean sector;
+        float scx, scy, srm, shw, sha, sdir, scr;
 
         Shape reset(float x1, float y1, float x2, float y2) {
             this.x1 = Math.min(x1, x2); this.y1 = Math.min(y1, y2);
@@ -282,8 +287,13 @@ public final class UiShape {
             glassSlot = -2;
             lip = refr = spec = inner = curX = curY = curAmt = 0; lmax = 1f;
             shX = shY = shSigma = shAmt = 0;
+            sector = false;
             return this;
         }
+
+        /** The shape's left and top edge (GUI px), e.g. after {@link #sector} set its bounds. */
+        public float x1() { return x1; }
+        public float y1() { return y1; }
 
         /** Every corner rounded by {@code r} GUI px. */
         public Shape radius(float r) { rTL = rTR = rBR = rBL = Math.max(0, r); return this; }
@@ -392,6 +402,28 @@ public final class UiShape {
             return this;
         }
 
+        /**
+         * Make this an annular sector of the wheel centred on (cx, cy): from radius {@code rIn} to {@code rOut},
+         * centred on direction {@code deg} (0 = up, clockwise), {@code spanDeg} wide, corners rounded {@code corner}.
+         * The shape's rect becomes the sector's bounds. Fills (glass included), shadows and glows.
+         */
+        public Shape sector(float cx, float cy, float rIn, float rOut, float deg, float spanDeg, float corner) {
+            float a = (float) Math.toRadians(deg), h = (float) Math.toRadians(spanDeg / 2f);
+            // Bounds: the outer arc's ends and middle, the inner arc's ends.
+            float minX = Float.MAX_VALUE, minY = Float.MAX_VALUE, maxX = -Float.MAX_VALUE, maxY = -Float.MAX_VALUE;
+            for (int i = 0; i <= 8; i++) {
+                double t = a - h + 2 * h * i / 8.0;
+                for (float r : new float[]{rIn, rOut}) {
+                    float x = cx + (float) Math.sin(t) * r, y = cy - (float) Math.cos(t) * r;
+                    minX = Math.min(minX, x); minY = Math.min(minY, y); maxX = Math.max(maxX, x); maxY = Math.max(maxY, y);
+                }
+            }
+            reset(minX - 1, minY - 1, maxX + 1, maxY + 1);
+            sector = true;
+            scx = cx; scy = cy; srm = (rIn + rOut) / 2f; shw = (rOut - rIn) / 2f; sha = h; sdir = a; scr = Math.max(0, corner);
+            return this;
+        }
+
         /** The cursor (GUI px from the shape's top-left) for the glass key light; {@code amount} 0..1. */
         public Shape cursor(float x, float y, float amount) { curX = x; curY = y; curAmt = Math.max(0, Math.min(1, amount)); return this; }
 
@@ -417,8 +449,8 @@ public final class UiShape {
             float reach; // how far the quad reaches outside the rect, GUI px
             if (m == M_SHADOW || m == M_GLOW) reach = sigma * 3f + Math.abs(offY) + 1f / k;
             else reach = 1f / k;
-            boolean morphing = mk > 0;
-            boolean sheening = !morphing && !glassy && shAmt > 0 && m == M_FILL;
+            boolean morphing = mk > 0 && !sector;
+            boolean sheening = !morphing && !sector && !glassy && shAmt > 0 && m == M_FILL;
             boolean full = glassy && glassSlot >= 0 && m == M_FILL;
             ShapeElement e = new ShapeElement();
             e.pipeline = full ? PIPE_GLASS[Math.min(glassSlot, PIPE_GLASS.length - 1)] : m == M_GLOW ? PIPE_ADD : PIPE;
@@ -431,7 +463,7 @@ public final class UiShape {
             e.colA = a; e.colB = b; e.colC = c;
             e.p[0] = hw * k; e.p[1] = hh * k;
             e.p[2] = borderPx > 0 ? borderPx : borderGui * k;
-            e.p[3] = mode | (glassy && m == M_FILL ? F_GLASS : 0) | (morphing ? F_MORPH : 0) | (sheening ? F_SHEEN : 0);
+            e.p[3] = mode | (glassy && m == M_FILL ? F_GLASS : 0) | (morphing ? F_MORPH : 0) | (sheening ? F_SHEEN : 0) | (sector ? F_SECTOR : 0);
             e.p[4] = Math.min(rTL, lim) * k; e.p[5] = Math.min(rTR, lim) * k;
             e.p[6] = Math.min(rBR, lim) * k; e.p[7] = Math.min(rBL, lim) * k;
             if (m == M_ARC) {
@@ -441,8 +473,12 @@ public final class UiShape {
                 e.p[10] = grad == G_RADIAL ? gz * k : gz;
                 e.p[11] = grad;
             }
-            if (morphing) { e.p[16] = mdx * k; e.p[17] = mdy * k; e.p[18] = mk * k; }
+            if (morphing) { e.p[16] = mdx * k; e.p[17] = mdy * k; e.p[18] = mk * k; morphSubmitted++; }
             if (sheening) { e.p[16] = (shX - hw) * k; e.p[17] = (shY - hh) * k; e.p[18] = shSigma * k; e.p[19] = shAmt; }
+            if (sector) {
+                e.p[4] = srm * k; e.p[5] = shw * k; e.p[6] = sha; e.p[7] = sdir;
+                e.p[16] = scr * k; e.p[17] = (scx - e.cx) * k; e.p[18] = (scy - e.cy) * k;
+            }
             if (glassy && m == M_FILL) {
                 e.p[8] = (curX - hw) * k; e.p[9] = (curY - hh) * k; e.p[10] = lip * k; e.p[11] = refr * k;
                 e.p[12] = spec; e.p[13] = inner; e.p[14] = grain; e.p[15] = curAmt;
@@ -460,7 +496,7 @@ public final class UiShape {
             // Knocked-out shadows and glows likewise skip the body they are cut out of.
             boolean knocked = (m == M_SHADOW || m == M_GLOW) && (mode & F_KNOCKOUT) != 0;
             boolean liteGlass = glassy && !full;
-            if (!morphing && !full && !sheening && ((m == M_FILL && grad == G_NONE && grain == 0 && (!glassy || liteGlass)) || knocked)) {
+            if (!morphing && !sector && !full && !sheening && ((m == M_FILL && grad == G_NONE && grain == 0 && (!glassy || liteGlass)) || knocked)) {
                 float maxR = Math.max(Math.max(e.p[4], e.p[5]), Math.max(e.p[6], e.p[7]));
                 float inset = (knocked ? maxR + 1f : Math.max(maxR, e.p[2] + 3f)) / k;
                 // Lite glass: its lip (inner shadow, edge glow, specular) lives in the bands; the inside is the flat tint.

@@ -273,8 +273,11 @@ public class ModBrowserScreen extends Screen {
         });
     }
 
+    private double detailAt = -1e9;
+
     private void select(Hit h) {
         if (selected != null && selected.projectId().equals(h.projectId())) return;
+        if (selected == null) detailAt = now();
         selected = h;
         project = null;
         versions = null;
@@ -954,8 +957,18 @@ public class ModBrowserScreen extends Screen {
 
     private void renderDetail(DrawContext ctx, int x1, int y1, int x2, int y2) {
         Hit hit = selected;
-        Theme.roundBordered(ctx, x1, y1, x2, y2, Theme.CARD, Theme.BORDER);
-        int pad = 12, w = x2 - x1 - pad * 2;
+        // Slides in from the right (spec 7.8), a fade at reduced motion.
+        float in = anims ? Motion.standard(Motion.clamp01((float) ((now() - detailAt) / Math.max(1, Motion.duration(Motion.DUR_BASE))))) : 1f;
+        float slide = Motion.decorative() ? (1 - in) * 24 : 0;
+        var mm0 = ctx.getMatrices();
+        mm0.pushMatrix();
+        mm0.translate(Theme.snap(ctx, slide), 0);
+        float base0 = Theme.fade;
+        Theme.fade = base0 * in;
+        try {
+        net.evadeclient.gui.kit.Paint.surface(ctx, x1, y1, x2, y2, Tokens.R_LG, Tokens.E3.noAmbient().withFill(Tokens.N200), 0, mouseX - x1);
+        net.evadeclient.gui.kit.Paint.radial(ctx, x1, y1, x2, y2, Tokens.R_LG, Theme.alpha(Tokens.A700, 0.20f), Tokens.A700 & 0xFFFFFF, x1 + 40, y1 + 34, 120);
+        int pad = 14, w = x2 - x1 - pad * 2;
 
         Scroll s = detailScroll;
         s.step();
@@ -968,13 +981,15 @@ public class ModBrowserScreen extends Screen {
         int y = y1 + pad - si;
         int x = x1 + pad;
         try {
-            drawIcon(ctx, "hit:" + hit.projectId(), hit.iconUrl(), hit.projectId(), null, hit.title(), x, y, 40);
-            int tx = x + 50, tw = w - 50 - 20;
-            text(ctx, ellipsize(Role.STRONG, hit.title(), tw), tx, y + 4, Theme.TEXT, Role.STRONG);
-            text(ctx, ellipsize(Role.LABEL, "by " + hit.author(), tw), tx, y + 17, Theme.TEXT_DIM, Role.LABEL);
+            iconMask = Tokens.N200;
+            drawIcon(ctx, "hit:" + hit.projectId(), hit.iconUrl(), hit.projectId(), null, hit.title(), x, y, 52);
+            iconMask = 0;
+            int tx = x + 64, tw = w - 64 - 20;
+            text(ctx, ellipsize(Role.TITLE, hit.title(), tw), tx, y + 4, Tokens.N950, Role.TITLE);
+            text(ctx, ellipsize(Role.LABEL, "by " + hit.author(), tw), tx, y + 22, Tokens.N800, Role.LABEL);
             String meta = compact(hit.downloads()) + " downloads" + (hit.dateModified() != null ? "  ·  updated " + ago(hit.dateModified()) : "");
-            text(ctx, ellipsize(Role.SMALL, meta, tw), tx, y + 29, Theme.TEXT_FAINT, Role.SMALL);
-            y += 48;
+            text(ctx, ellipsize(Role.SMALL, meta, tw), tx, y + 36, Tokens.N700, Role.SMALL);
+            y += 62;
 
             y = renderInstallBox(ctx, hit, x, y, w);
             y += 10;
@@ -991,7 +1006,7 @@ public class ModBrowserScreen extends Screen {
                 for (String para : sum.split("\n")) {
                     for (String line : wrap(Role.LABEL, para, w)) {
                         if (lines++ >= 18) break;
-                        text(ctx, line, x, y, Theme.TEXT_SOFT, Role.LABEL);
+                        text(ctx, line, x, y, Tokens.N800, Role.LABEL);
                         y += 11;
                     }
                     y += 4;
@@ -1019,7 +1034,7 @@ public class ModBrowserScreen extends Screen {
                     int shown = 0;
                     for (Version v : versions) {
                         if (shown++ >= 8) break;
-                        Theme.roundBordered(ctx, x, y, x + w, y + 20, Theme.ROW, Theme.DIVIDER);
+                        net.evadeclient.gui.kit.Paint.rect(ctx, x, y, x + w, y + 20, Tokens.R_SM, Theme.alpha(Tokens.N250, 0.6f));
                         String type = v.type().isEmpty() ? "" : v.type().toUpperCase(Locale.ROOT);
                         int typeW = type.isEmpty() ? 0 : width(Role.CAPS, type) + 8;
                         String when = v.published() != null ? ago(v.published()) : "";
@@ -1053,9 +1068,13 @@ public class ModBrowserScreen extends Screen {
         // the panel's close button, over its content
         int bx = x2 - 22, by = y1 + 8;
         boolean hb = hover(bx, by, bx + 14, by + 14);
-        float hv = button(ctx, "detailClose", bx, by, bx + 14, by + 14, hb, Theme.CONTROL, Theme.CONTROL_HOVER, Theme.BORDER, Theme.RED);
-        Icons.draw(ctx, "close", bx + 2, by + 2, 10, Theme.lerpColor(Theme.TEXT_DIM, Theme.TEXT, hv));
+        float hv = button(ctx, "detailClose", bx - 4, by - 4, bx + 18, by + 18, hb, 0, Theme.alpha(Tokens.N300, 0.8f), 0, Theme.alpha(Tokens.N300, 0.8f));
+        Icons.draw(ctx, "close", bx + 1, by + 1, 12, Theme.lerpColor(Tokens.N700, Tokens.N950, hv));
         hot(bx, by, bx + 14, by + 14, () -> { selected = null; detailGen++; plan = null; });
+        } finally {
+            Theme.fade = base0;
+            mm0.popMatrix();
+        }
     }
 
     /** The Install button, or the plan to confirm, or progress. Returns the y below it. */

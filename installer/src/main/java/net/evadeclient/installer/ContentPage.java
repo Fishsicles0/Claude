@@ -714,8 +714,9 @@ final class ContentPage {
                     cx += g.getFontMetrics().stringWidth(ver) + 10;
                 }
                 String src = sourceOf(e);
-                cx += chip(g, src, cx, ry + 12, src.equals("Evade") ? RED_HI : src.equals("Modrinth") ? new Color(0x5BE49B) : DIM,
-                        src.equals("Evade") ? new Color(225, 29, 46, 30) : src.equals("Modrinth") ? new Color(52, 211, 153, 22) : new Color(255, 255, 255, 12)) + 6;
+                // source tags stay neutral (one red per view)
+                cx += chip(g, src, cx, ry + 12, src.equals("Evade") ? Obsidian.N900 : src.equals("Modrinth") ? new Color(0x5BE49B) : DIM,
+                        src.equals("Evade") ? new Color(255, 255, 255, 16) : src.equals("Modrinth") ? new Color(52, 211, 153, 22) : new Color(255, 255, 255, 12)) + 6;
                 if (problemFiles.contains(e.file().toString())) cx += chip(g, "Problem", cx, ry + 12, AMBER, new Color(251, 191, 36, 30)) + 6;
                 Updates.Known k = known.get(e.file());
                 Double up = updating.get(e.file());
