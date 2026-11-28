@@ -44,14 +44,19 @@ public final class UiShape {
 
     /** Shader modes (the low two bits of the flags). */
     static final int M_FILL = 0, M_SHADOW = 1, M_GLOW = 2, M_ARC = 3, F_KNOCKOUT = 4;
+    /** Evade Glass material (fills only) and the smooth-union morph with a shifted copy of the box (ShapeM). */
+    static final int F_GLASS = 8, F_MORPH = 16, F_SHEEN = 32, F_SECTOR = 64;
     /** Gradient kinds: none, linear, radial, mirrored linear (centre colour A, both ends colour B). */
     static final int G_NONE = 0, G_LINEAR = 1, G_RADIAL = 2, G_MIRROR = 3;
 
     // ------------------------------------------------------------------ vertex format and pipelines
 
-    private static VertexFormatElement E_A, E_R, E_G, E_L, E_CB, E_CC;
+    private static VertexFormatElement E_A, E_R, E_G, E_L, E_M, E_CB, E_CC;
     private static final VertexFormat FORMAT;
     private static final RenderPipeline PIPE, PIPE_ADD;
+    /** The Evade Glass variants (Full): the same shader with the backdrop samplers, one pipeline per backdrop slot
+     *  (the GUI renderer captures slot n's backdrop right before the first draw that uses its pipeline). */
+    static final RenderPipeline[] PIPE_GLASS = new RenderPipeline[Glass.SLOTS];
 
     static {
         VertexFormat format = null;
@@ -61,6 +66,7 @@ public final class UiShape {
             E_R = element(VertexFormatElement.Type.FLOAT, 4);
             E_G = element(VertexFormatElement.Type.FLOAT, 4);
             E_L = element(VertexFormatElement.Type.FLOAT, 4);
+            E_M = element(VertexFormatElement.Type.FLOAT, 4);
             E_CB = element(VertexFormatElement.Type.UBYTE, 4);
             E_CC = element(VertexFormatElement.Type.UBYTE, 4);
             format = VertexFormat.builder()
@@ -71,6 +77,7 @@ public final class UiShape {
                     .add("ShapeR", E_R)
                     .add("ShapeG", E_G)
                     .add("ShapeL", E_L)
+                    .add("ShapeM", E_M)
                     .add("ColorB", E_CB)
                     .add("ColorC", E_CC)
                     .build();
@@ -78,6 +85,8 @@ public final class UiShape {
             // Glows add light (premultiplied colour, dst alpha kept).
             add = pipeline("pipeline/ui_shape_add", format,
                     new BlendFunction(SourceFactor.ONE, DestFactor.ONE, SourceFactor.ZERO, DestFactor.ONE));
+            for (int i = 0; i < Glass.SLOTS; i++)
+                PIPE_GLASS[i] = pipeline("pipeline/ui_shape_glass_" + i, format, BlendFunction.TRANSLUCENT_PREMULTIPLIED_ALPHA, true);
         } catch (Throwable t) {
             EvadeClient.LOG.warn("Evade GUI shapes: could not set up the shape vertex format, using the texture shapes", t);
             format = null;
@@ -96,7 +105,13 @@ public final class UiShape {
     }
 
     private static RenderPipeline pipeline(String location, VertexFormat format, BlendFunction blend) {
-        return RenderPipeline.builder()
+        return pipeline(location, format, blend, false);
+    }
+
+    private static RenderPipeline pipeline(String location, VertexFormat format, BlendFunction blend, boolean glass) {
+        RenderPipeline.Builder b = RenderPipeline.builder();
+        if (glass) b.withShaderDefine("EVADE_GLASS").withSampler("Sampler0").withSampler("Sampler1");
+        return b
                 .withLocation(Identifier.of("evade", location))
                 .withUniform("DynamicTransforms", UniformType.UNIFORM_BUFFER)
                 .withUniform("Projection", UniformType.UNIFORM_BUFFER)
@@ -116,6 +131,8 @@ public final class UiShape {
     private static int legacyDepth;
     /** Shapes submitted since launch (tests and the perf check read the difference). */
     public static long submitted;
+    /** Morphing shapes submitted since launch (tests read the difference). */
+    public static long morphSubmitted;
 
     /**
      * Whether shapes can be drawn by the shader right now: the pipelines compiled (re-checked a few times a second,
@@ -149,6 +166,30 @@ public final class UiShape {
         }
         return valid;
     }
+
+    private static boolean glassValid;
+    private static long glassCheckedAt = Long.MIN_VALUE;
+
+    /** Whether the Evade Glass (Full) pipelines compiled on this driver (re-checked a few times a second). */
+    public static boolean glassCompiled() {
+        if (FORMAT == null || PIPE_GLASS[0] == null || !compiled()) return false;
+        long now = System.nanoTime();
+        if (now - glassCheckedAt < 250_000_000L && glassCheckedAt != Long.MIN_VALUE) return glassValid;
+        glassCheckedAt = now;
+        try {
+            var device = RenderSystem.getDevice();
+            boolean ok = true;
+            for (RenderPipeline p : PIPE_GLASS) ok &= device.precompilePipeline(p).isValid();
+            ok &= Glass.backdropCompiled();
+            glassValid = ok;
+        } catch (Throwable t) {
+            glassValid = false;
+        }
+        return glassValid;
+    }
+
+    /** Whether we're inside {@link #legacyScope} (the HUD): no glass, ever. */
+    public static boolean inLegacyScope() { return legacyDepth > 0; }
 
     /** Tests and diagnostics: draw every shape with the texture fallback while {@code on}. */
     public static void forceFallback(boolean on) { forced = on; }
@@ -218,6 +259,17 @@ public final class UiShape {
         float sigma, offY;
         float arcStart, arcSweep, arcThick;
         boolean raw;
+        // Morph: a second copy of the box shifted by (mdx, mdy) GUI px, smooth-unioned with radius mk GUI px.
+        float mdx, mdy, mk;
+        // Glass: slot (-2 none, -1 Lite: no backdrop, 0.. Full), lip and refraction (GUI px), specular, inner shadow,
+        // the cursor (GUI px from the top-left, strength) and the most luminance the tinted backdrop may reach.
+        int glassSlot;
+        float lip, refr, spec, inner, curX, curY, curAmt, lmax;
+        // Key light sheen on a fill: a soft white radial light at (shX, shY) GUI px from the top-left.
+        float shX, shY, shSigma, shAmt;
+        // Sector: wheel centre (GUI px), mid radius, half thickness, half angle and direction (radians), corner radius.
+        boolean sector;
+        float scx, scy, srm, shw, sha, sdir, scr;
 
         Shape reset(float x1, float y1, float x2, float y2) {
             this.x1 = Math.min(x1, x2); this.y1 = Math.min(y1, y2);
@@ -231,8 +283,17 @@ public final class UiShape {
             sigma = offY = 0;
             arcStart = arcSweep = arcThick = 0;
             raw = false;
+            mdx = mdy = mk = 0;
+            glassSlot = -2;
+            lip = refr = spec = inner = curX = curY = curAmt = 0; lmax = 1f;
+            shX = shY = shSigma = shAmt = 0;
+            sector = false;
             return this;
         }
+
+        /** The shape's left and top edge (GUI px), e.g. after {@link #sector} set its bounds. */
+        public float x1() { return x1; }
+        public float y1() { return y1; }
 
         /** Every corner rounded by {@code r} GUI px. */
         public Shape radius(float r) { rTL = rTR = rBR = rBL = Math.max(0, r); return this; }
@@ -310,6 +371,62 @@ public final class UiShape {
          *  (a radial ember or logo glow drawn as a small circle with a large sigma). */
         public Shape asGlow(float sigma, boolean knockout) { return mode(M_GLOW | (knockout ? F_KNOCKOUT : 0)).sigma(sigma, 0); }
 
+        /**
+         * Liquid morph: smooth-union this box with a copy of itself shifted by (dx, dy) GUI px, blending over {@code k}
+         * GUI px. A selection that glides with its leading edge on a fast spring and its trailing edge on a slower one
+         * stretches into one gooey shape and snaps back when the two meet. Works for fills, shadows and glows.
+         */
+        public Shape morph(float dx, float dy, float k) {
+            if (Math.abs(dx) > 0.01f || Math.abs(dy) > 0.01f) { mdx = dx; mdy = dy; mk = Math.max(0.5f, k); }
+            return this;
+        }
+
+        /**
+         * Evade Glass material. {@code slot} &lt; 0 is Lite (tint over what is already drawn, no backdrop reads);
+         * 0 or more is Full (the backdrop captured for that slot is refracted, frosted and tinted). {@code fill} is the
+         * tint (its alpha is the tint strength), {@code glow} the edge glow colour.
+         */
+        public Shape glass(int slot, float lipGui, float refrGui, float specular, float innerShadow, int glow, float maxLum) {
+            glassSlot = slot; lip = Math.max(1f, lipGui); refr = Math.max(0, refrGui); spec = specular; inner = innerShadow;
+            colB = glow; lmax = Math.max(0.002f, Math.min(1f, maxLum));
+            return this;
+        }
+
+        /**
+         * The cursor key light on a plain fill: a soft white radial sheen ({@code amount}, e.g. 0.04) of radius
+         * {@code sigma} GUI px centred at (x, y) GUI px from the top-left. Zero extra draws; ignored while morphing.
+         * The fill then runs the shader over its whole area (no flat-inside split), so callers keep it to fast GPUs.
+         */
+        public Shape sheen(float x, float y, float sigma, float amount) {
+            if (amount > 0 && sigma > 0) { shX = x; shY = y; shSigma = sigma; shAmt = amount; }
+            return this;
+        }
+
+        /**
+         * Make this an annular sector of the wheel centred on (cx, cy): from radius {@code rIn} to {@code rOut},
+         * centred on direction {@code deg} (0 = up, clockwise), {@code spanDeg} wide, corners rounded {@code corner}.
+         * The shape's rect becomes the sector's bounds. Fills (glass included), shadows and glows.
+         */
+        public Shape sector(float cx, float cy, float rIn, float rOut, float deg, float spanDeg, float corner) {
+            float a = (float) Math.toRadians(deg), h = (float) Math.toRadians(spanDeg / 2f);
+            // Bounds: the outer arc's ends and middle, the inner arc's ends.
+            float minX = Float.MAX_VALUE, minY = Float.MAX_VALUE, maxX = -Float.MAX_VALUE, maxY = -Float.MAX_VALUE;
+            for (int i = 0; i <= 8; i++) {
+                double t = a - h + 2 * h * i / 8.0;
+                for (float r : new float[]{rIn, rOut}) {
+                    float x = cx + (float) Math.sin(t) * r, y = cy - (float) Math.cos(t) * r;
+                    minX = Math.min(minX, x); minY = Math.min(minY, y); maxX = Math.max(maxX, x); maxY = Math.max(maxY, y);
+                }
+            }
+            reset(minX - 1, minY - 1, maxX + 1, maxY + 1);
+            sector = true;
+            scx = cx; scy = cy; srm = (rIn + rOut) / 2f; shw = (rOut - rIn) / 2f; sha = h; sdir = a; scr = Math.max(0, corner);
+            return this;
+        }
+
+        /** The cursor (GUI px from the shape's top-left) for the glass key light; {@code amount} 0..1. */
+        public Shape cursor(float x, float y, float amount) { curX = x; curY = y; curAmt = Math.max(0, Math.min(1, amount)); return this; }
+
         Shape mode(int m) { mode = m; return this; }
 
         Shape sigma(float s, float offsetY) { sigma = Math.max(0.05f, s); offY = offsetY; return this; }
@@ -317,8 +434,12 @@ public final class UiShape {
         /** Submit the shape. Draws nothing when it is empty or fully transparent. */
         public void draw(DrawContext ctx) {
             if (FORMAT == null || !(x2 > x1) || !(y2 > y1)) return;
-            int a = raw ? colA : Theme.fa(colA), b = raw ? colB : Theme.fa(colB), c = raw ? colC : Theme.fa(colC);
-            boolean visible = (a >>> 24) != 0 || (grad != G_NONE && (b >>> 24) != 0)
+            boolean glassy = glassSlot > -2;
+            float fade = raw ? 1f : Math.max(0f, Math.min(1f, Theme.fade));
+            if (glassy && fade <= 0.001f) return;
+            // Glass keeps its tint alpha (the tint amount) and fades as a whole in the shader.
+            int a = raw || glassy ? colA : Theme.fa(colA), b = raw ? colB : Theme.fa(colB), c = raw ? colC : Theme.fa(colC);
+            boolean visible = (a >>> 24) != 0 || (grad != G_NONE && (b >>> 24) != 0) || glassy
                     || ((c >>> 24) != 0 && (borderPx > 0 || borderGui > 0)) || rim > 0 || shade != 0;
             if (!visible) return;
             float k = Theme.deviceScale(ctx);
@@ -328,15 +449,21 @@ public final class UiShape {
             float reach; // how far the quad reaches outside the rect, GUI px
             if (m == M_SHADOW || m == M_GLOW) reach = sigma * 3f + Math.abs(offY) + 1f / k;
             else reach = 1f / k;
+            boolean morphing = mk > 0 && !sector;
+            boolean sheening = !morphing && !sector && !glassy && shAmt > 0 && m == M_FILL;
+            boolean full = glassy && glassSlot >= 0 && m == M_FILL;
             ShapeElement e = new ShapeElement();
-            e.pipeline = m == M_GLOW ? PIPE_ADD : PIPE;
+            e.pipeline = full ? PIPE_GLASS[Math.min(glassSlot, PIPE_GLASS.length - 1)] : m == M_GLOW ? PIPE_ADD : PIPE;
+            if (full) e.textures = Glass.textures(glassSlot);
+            if (full && e.textures == null) { e.pipeline = PIPE; full = false; }
             e.pose = new Matrix3x2f(ctx.getMatrices());
-            e.qx1 = x1 - reach; e.qy1 = y1 - reach; e.qx2 = x2 + reach; e.qy2 = y2 + reach;
+            e.qx1 = x1 - reach + Math.min(0, mdx); e.qy1 = y1 - reach + Math.min(0, mdy);
+            e.qx2 = x2 + reach + Math.max(0, mdx); e.qy2 = y2 + reach + Math.max(0, mdy);
             e.cx = (x1 + x2) / 2f; e.cy = (y1 + y2) / 2f; e.k = k;
             e.colA = a; e.colB = b; e.colC = c;
             e.p[0] = hw * k; e.p[1] = hh * k;
             e.p[2] = borderPx > 0 ? borderPx : borderGui * k;
-            e.p[3] = mode;
+            e.p[3] = mode | (glassy && m == M_FILL ? F_GLASS : 0) | (morphing ? F_MORPH : 0) | (sheening ? F_SHEEN : 0) | (sector ? F_SECTOR : 0);
             e.p[4] = Math.min(rTL, lim) * k; e.p[5] = Math.min(rTR, lim) * k;
             e.p[6] = Math.min(rBR, lim) * k; e.p[7] = Math.min(rBL, lim) * k;
             if (m == M_ARC) {
@@ -346,7 +473,19 @@ public final class UiShape {
                 e.p[10] = grad == G_RADIAL ? gz * k : gz;
                 e.p[11] = grad;
             }
-            if (m == M_SHADOW || m == M_GLOW) {
+            if (morphing) { e.p[16] = mdx * k; e.p[17] = mdy * k; e.p[18] = mk * k; morphSubmitted++; }
+            if (sheening) { e.p[16] = (shX - hw) * k; e.p[17] = (shY - hh) * k; e.p[18] = shSigma * k; e.p[19] = shAmt; }
+            if (sector) {
+                e.p[4] = srm * k; e.p[5] = shw * k; e.p[6] = sha; e.p[7] = sdir;
+                e.p[16] = scr * k; e.p[17] = (scx - e.cx) * k; e.p[18] = (scy - e.cy) * k;
+            }
+            if (glassy && m == M_FILL) {
+                e.p[8] = (curX - hw) * k; e.p[9] = (curY - hh) * k; e.p[10] = lip * k; e.p[11] = refr * k;
+                e.p[12] = spec; e.p[13] = inner; e.p[14] = grain; e.p[15] = curAmt;
+                // w: the group fade (integer part, 0..1000) and the luminance cap (fraction).
+                e.p[19] = (float) Math.floor(fade * 1000f) + Math.min(lmax, 0.998f) * 0.999f;
+                Glass.counted(full);
+            } else if (m == M_SHADOW || m == M_GLOW) {
                 e.p[12] = 0; e.p[13] = 0; e.p[14] = sigma * k; e.p[15] = offY * k;
             } else {
                 e.p[12] = rim; e.p[13] = shade; e.p[14] = grain;
@@ -356,13 +495,17 @@ public final class UiShape {
             // plain fill (or nothing, for a ring), which keeps big panels cheap on slow GPUs and software renderers.
             // Knocked-out shadows and glows likewise skip the body they are cut out of.
             boolean knocked = (m == M_SHADOW || m == M_GLOW) && (mode & F_KNOCKOUT) != 0;
-            if ((m == M_FILL && grad == G_NONE && grain == 0) || knocked) {
+            boolean liteGlass = glassy && !full;
+            if (!morphing && !sector && !full && !sheening && ((m == M_FILL && grad == G_NONE && grain == 0 && (!glassy || liteGlass)) || knocked)) {
                 float maxR = Math.max(Math.max(e.p[4], e.p[5]), Math.max(e.p[6], e.p[7]));
                 float inset = (knocked ? maxR + 1f : Math.max(maxR, e.p[2] + 3f)) / k;
+                // Lite glass: its lip (inner shadow, edge glow, specular) lives in the bands; the inside is the flat tint.
+                if (liteGlass) inset = Math.max(inset, lip * 1.3f + 2f / k);
                 int ix1 = (int) Math.ceil(x1 + inset), iy1 = (int) Math.ceil(y1 + inset);
                 int ix2 = (int) Math.floor(x2 - inset), iy2 = (int) Math.floor(y2 - inset);
                 if (ix2 - ix1 >= 16 && iy2 - iy1 >= 16 && (long) (ix2 - ix1) * (iy2 - iy1) >= 1024) {
-                    if (!knocked && (a >>> 24) != 0) ctx.fill(ix1, iy1, ix2, iy2, a);
+                    int flat = glassy ? Theme.alpha(a, fade) : a;
+                    if (!knocked && (flat >>> 24) != 0) ctx.fill(ix1, iy1, ix2, iy2, flat);
                     band(ctx, e, e.qx1, e.qy1, e.qx2, iy1);
                     band(ctx, e, e.qx1, iy2, e.qx2, e.qy2);
                     band(ctx, e, e.qx1, iy1, ix1, iy2);
@@ -384,6 +527,7 @@ public final class UiShape {
             e.qx1 = bx1; e.qy1 = by1; e.qx2 = bx2; e.qy2 = by2;
             e.cx = whole.cx; e.cy = whole.cy; e.k = whole.k;
             e.colA = whole.colA; e.colB = whole.colB; e.colC = whole.colC;
+            e.textures = whole.textures;
             System.arraycopy(whole.p, 0, e.p, 0, e.p.length);
             if (!e.place(ctx)) return;
             ctx.state.addSimpleElement(e);
@@ -401,7 +545,8 @@ public final class UiShape {
         Matrix3x2f pose;
         float qx1, qy1, qx2, qy2, cx, cy, k;
         int colA, colB, colC;
-        final float[] p = new float[16];
+        final float[] p = new float[20];
+        TextureSetup textures = TextureSetup.empty();
         ScreenRect scissor, bounds;
 
         /** Work out the screen bounds (clipped to the scissor); false when nothing is visible. */
@@ -425,7 +570,7 @@ public final class UiShape {
         }
 
         @Override public RenderPipeline pipeline() { return pipeline; }
-        @Override public TextureSetup textureSetup() { return TextureSetup.empty(); }
+        @Override public TextureSetup textureSetup() { return textures; }
         @Override public ScreenRect scissorArea() { return scissor; }
         @Override public ScreenRect bounds() { return bounds; }
 
@@ -444,6 +589,7 @@ public final class UiShape {
             put4(b.evade$beginElement(E_R), p[4], p[5], p[6], p[7]);
             put4(b.evade$beginElement(E_G), p[8], p[9], p[10], p[11]);
             put4(b.evade$beginElement(E_L), p[12], p[13], p[14], p[15]);
+            put4(b.evade$beginElement(E_M), p[16], p[17], p[18], p[19]);
             putColor(b.evade$beginElement(E_CB), colB);
             putColor(b.evade$beginElement(E_CC), colC);
         }

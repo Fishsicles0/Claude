@@ -1,6 +1,7 @@
 package net.evadeclient.replay;
 
 import net.evadeclient.gui.EvadePanelScreen;
+import net.evadeclient.gui.Motion;
 import net.evadeclient.gui.kit.Button;
 import net.evadeclient.gui.kit.EmptyState;
 import net.evadeclient.gui.kit.Paint;
@@ -45,7 +46,7 @@ public final class ReplayBrowserScreen extends EvadePanelScreen {
 
     @Override protected int prefWidth() { return 700; }
     @Override protected int prefHeight() { return 440; }
-    @Override protected String headerIcon() { return "camera"; }
+    @Override protected String headerIcon() { return "film"; }
 
     @Override
     protected String subtitle() {
@@ -73,13 +74,17 @@ public final class ReplayBrowserScreen extends EvadePanelScreen {
         int n = RenderQueue.jobs().size();
         int x = right;
         String runL = RenderQueue.running() ? "Stop queue" : "Render queue · " + n;
-        int rw = Button.width(kit, runL, Button.Size.SM, null, false);
-        drawButton("run", runL, null, x - rw, y, rw, Button.Size.SM, SECONDARY, RenderQueue.running() || n > 0, b -> {
-            if (RenderQueue.running()) RenderQueue.stop(); else RenderQueue.start();
-        });
-        x -= rw + Tokens.S2;
-        if (n > 0 && !RenderQueue.running()) x = button("clear", "Clear", null, x, y, GHOST, b -> RenderQueue.clear()) - Tokens.S2;
-        x = button("share", "Share links", null, x, y, RenderQueue.shareNew ? SELECTED : GHOST, b -> RenderQueue.shareNew = !RenderQueue.shareNew);
+        String runIcon = RenderQueue.running() ? "pause" : "play";
+        int rw = Button.width(kit, runL, Button.Size.SM, runIcon, false);
+        // Only offered when there's something to render (a disabled-looking chip reads as broken).
+        if (RenderQueue.running() || n > 0) {
+            drawButton("run", runL, runIcon, x - rw, y, rw, Button.Size.SM, GHOST, true, b -> {
+                if (RenderQueue.running()) RenderQueue.stop(); else RenderQueue.start();
+            });
+            x -= rw + Tokens.S1;
+        }
+        if (n > 0 && !RenderQueue.running()) x = headerAction("clear", "Clear queue", "close", x, y, false, b -> RenderQueue.clear()) - Tokens.S1;
+        x = headerAction("share", "Share links", "list", x, y, RenderQueue.shareNew, b -> RenderQueue.shareNew = !RenderQueue.shareNew);
         kit.tooltip("share", "Queued renders also get a share link through Evade Clips", "Needs a share server set up there", x, y, x + 100, y + 20);
         headerReach(x);
     }
@@ -147,8 +152,19 @@ public final class ReplayBrowserScreen extends EvadePanelScreen {
     @Override
     protected int renderContent(DrawContext ctx, int top, int mx, int my) {
         if (files.isEmpty()) {
-            return EmptyState.draw(kit, "empty", cx + cw / 2, top + 30, "camera", "No replays yet",
-                    "Press Esc in game, Start recording, then Save replay.", null, null) + 50;
+            boolean inWorld = client != null && client.world != null && !ReplayRecorder.active();
+            int h = EmptyState.draw(kit, "empty", cx + cw / 2, top + 20, "camera", "No replays yet",
+                    inWorld ? "Record this world now, or press Esc in game, Start recording, then Save replay."
+                            : "In a world, press Esc, Start recording, then Save replay.", null, null);
+            if (inWorld) {
+                int bw = Button.width(kit, "Start recording", Button.Size.MD, null, false);
+                drawButton("rec", "Start recording", null, cx + (cw - bw) / 2, top + 20 + h + 10, bw, Button.Size.MD, PRIMARY, true, b -> {
+                    ReplayRecorder.start();
+                    close();
+                });
+                h += 10 + Button.Size.MD.h;
+            }
+            return h + 40;
         }
         DateTimeFormatter fmt = DateTimeFormatter.ofPattern("d MMM yyyy, HH:mm", Locale.ENGLISH).withZone(ZoneId.systemDefault());
         int y = top;
@@ -165,7 +181,7 @@ public final class ReplayBrowserScreen extends EvadePanelScreen {
                     rowSurface(cx, yy, cx + cw, y2, hover("r:" + key, hv), sel);
                     float mid = (yy + y2) / 2f;
                     Paint.rect(ctx, cx + 8, mid - 12, cx + 32, mid + 12, Tokens.R_XS, sel ? Theme.alpha(Tokens.A900, 0.7f) : Tokens.N250);
-                    Icons.draw(ctx, "camera", cx + 13, Math.round(mid - 7), 14, sel ? Tokens.A400 : Tokens.N800);
+                    net.evadeclient.gui.PanelGlyphs.draw(ctx, "film", cx + 13, Math.round(mid - 7), 14, sel ? Tokens.N950 : Tokens.N800);
                     kit.textCentredY(ellipsize(m.name, Role.STRONG, cw - 200), cx + 42, mid - 6, Tokens.N950, Role.STRONG);
                     String info = fmt.format(Instant.ofEpochMilli(m.recordedAt)) + "  ·  " + (m.sizeBytes < 1_000_000 ? Math.max(1, m.sizeBytes / 1000) + " KB"
                             : String.format(Locale.ROOT, "%.1f MB", m.sizeBytes / 1e6)) + (m.markers.isEmpty() ? "" : "  ·  " + m.markers.size() + " markers");
@@ -192,11 +208,11 @@ public final class ReplayBrowserScreen extends EvadePanelScreen {
         return y - top + 6;
     }
 
-    @Override protected int footerHeight() { return 44; }
+    @Override protected int footerHeight() { return FOOT_H; }
 
     @Override
     protected void renderFooter(DrawContext ctx, int x1, int y, int x2, int mx, int my) {
-        int by = y + 10;
+        int by = y + (FOOT_H - Button.Size.MD.h) / 2;
         int fw = Button.width(kit, "Open folder", Button.Size.MD, "folder", false);
         drawButton("folder", "Open folder", "folder", x1 - 6, by, fw, Button.Size.MD, GHOST, true, b -> {
             try { Files.createDirectories(ReplayFile.dir()); } catch (Exception ignored) {}
@@ -212,15 +228,23 @@ public final class ReplayBrowserScreen extends EvadePanelScreen {
             return;
         }
         boolean h = has();
+        if (!h) { kit.snapAnim("rowacts", 0f); return; } // the row actions fade in once a replay is picked
+        float in = kit.anim("rowacts", 1f, Motion.SMOOTH);
+        float f0 = Theme.fade;
+        Theme.fade = f0 * Motion.clamp01(in);
+        try { rowActions(x1, x2, by, h); } finally { Theme.fade = f0; }
+    }
+
+    private void rowActions(int x1, int x2, int by, boolean h) {
         int ww2 = Button.width(kit, "Watch", Button.Size.MD, null, false);
         int x = x2 - ww2;
         drawButton("watch", "Watch", null, x, by, ww2, Button.Size.MD, PRIMARY, h, b -> watch());
         int qw = Button.width(kit, "Queue render", Button.Size.MD, null, false);
         x -= qw + Tokens.S3;
         drawButton("queue", "Queue render", null, x, by, qw, Button.Size.MD, SECONDARY, h, b -> queue());
-        int rw = Button.width(kit, "Rename", Button.Size.MD, "edit", false);
+        int rw = Button.width(kit, "Rename", Button.Size.MD, "pencil", false);
         x -= rw + Tokens.S2;
-        drawButton("rename", "Rename", "edit", x, by, rw, Button.Size.MD, GHOST, h, b -> startRename());
+        drawButton("rename", "Rename", "pencil", x, by, rw, Button.Size.MD, GHOST, h, b -> startRename());
         int dw = Button.width(kit, "Delete", Button.Size.MD, null, false);
         x -= dw + Tokens.S2;
         drawButton("delete", "Delete", null, x, by, dw, Button.Size.MD, DANGER, h, b -> confirmDelete());

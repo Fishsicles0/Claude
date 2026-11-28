@@ -45,7 +45,7 @@ public final class BenchmarkResultScreen extends EvadeDialog {
             if (client != null) client.keyboard.setClipboard(r.shareCode());
             Notifications.push("Benchmark", "Share code copied", true);
         });
-        action("Done", Button.Variant.PRIMARY, this::close);
+        action("Done", Button.Variant.SECONDARY, this::close);
     }
 
     @Override
@@ -80,6 +80,7 @@ public final class BenchmarkResultScreen extends EvadeDialog {
         int cy0 = ly + 60;
         Paint.rect(ctx, bx, cy0, bx + bw, cy0 + 18, Tokens.R_XS, Tokens.N150);
         kit.textCentredY(kit.ellipsize(r.shareCode(), Role.SMALL, bw - 12), bx + 6, cy0 + 9, Tokens.N700, Role.SMALL);
+        reach(cy0 + 18);
     }
 
     private void stat(DrawContext ctx, int x, int y, int w, double value, String label, boolean hero) {

@@ -153,11 +153,11 @@ public final class ShaderPackScreen extends EvadePanelScreen {
         return y - top + 6;
     }
 
-    @Override protected int footerHeight() { return 44; }
+    @Override protected int footerHeight() { return FOOT_H; }
 
     @Override
     protected void renderFooter(DrawContext ctx, int x1, int y, int x2, int mx, int my) {
-        int by = y + 10;
+        int by = y + (FOOT_H - Button.Size.MD.h) / 2;
         int gw = Button.width(kit, "Get more", Button.Size.MD, "plus", false);
         drawButton("more", "Get more", "plus", x1 - 6, by, gw, Button.Size.MD, GHOST, true, b -> getMore());
         int aw = Button.width(kit, "Apply", Button.Size.MD, null, false);

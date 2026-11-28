@@ -28,7 +28,7 @@ import java.util.List;
  */
 public class CrosshairEditorScreen extends Screen {
     private static final int N = CrosshairPattern.SIZE, C = CrosshairPattern.CENTER;
-    private static final int PAD = 12, TITLE_H = 40, BODY_GAP = 12, FOOT_H = 40, COL_W = 164;
+    private static final int PAD = 16, TITLE_H = 56, BODY_GAP = 14, FOOT_H = 56, COL_W = 164;
     private static final int HEADER = 16, PREVIEW_H = 44, SECTION_GAP = 20, BTN_H = 20, GAP = 4, UNDO_LIMIT = 100;
     /** Preview backdrops: open sky and a dark cave, so both bright and dark crosshairs can be judged. */
     private static final int SKY = 0xFF8FB3DE, CAVE = 0xFF1E1F24;
@@ -122,6 +122,7 @@ public class CrosshairEditorScreen extends Screen {
         if (openedAt == 0) openedAt = System.currentTimeMillis();
         int doneW = 64, pasteW = 92, copyW = 88;
         fy = footTop() + (FOOT_H - 24) / 2 + 1;
+        buttons.add(new Button("close", wx + ww - PAD + 4 - 24, wy + TITLE_H / 2 - 12, wx + ww - PAD + 4, wy + TITLE_H / 2 + 12));
         buttons.add(new Button("done", right - doneW, fy, right, fy + 24));
         right -= doneW + 6;
         buttons.add(new Button("paste", right - pasteW, fy, right, fy + 24));
@@ -178,16 +179,19 @@ public class CrosshairEditorScreen extends Screen {
         try {
             net.evadeclient.gui.kit.Surface.window(kit, wx, wy, wx + ww, wy + wh);
             // Title, with a tile, and on the right the pixel count or why the game still shows another crosshair.
-            float tcy = wy + TITLE_H / 2f + 2;
-            net.evadeclient.gui.kit.Paint.rect(ctx, wx + PAD, tcy - 12, wx + PAD + 24, tcy + 12, Tokens.R_SM, Tokens.N250);
-            net.evadeclient.util.Icons.draw(ctx, "controls", wx + PAD + 5, Math.round(tcy - 7), 14, Tokens.N900);
-            kit.textCentredY("Crosshair Editor", wx + PAD + 32, tcy, Tokens.N950, Role.HEADLINE);
+            // The window chrome every Evade surface shares: 56 header, 32 icon tile, HEADLINE, close x, fade divider.
+            float tcy = wy + TITLE_H / 2f;
+            net.evadeclient.gui.kit.Paint.surface(ctx, wx + PAD, tcy - 16, wx + PAD + 32, tcy + 16, Tokens.R_SM, Tokens.E3.noAmbient(), 0, Float.NaN);
+            net.evadeclient.util.Icons.draw(ctx, "controls", wx + PAD + 8, Math.round(tcy - 8), 16, Tokens.N900);
+            kit.textCentredY("Crosshair Editor", wx + PAD + 44, tcy, Tokens.N950, Role.HEADLINE);
+            int closeX = wx + ww - PAD + 4 - 24;
+            net.evadeclient.gui.kit.Button.icon(kit, "close", closeX, Math.round(tcy - 12), 24, "close", "Close (Esc)", true, this::close);
             int n = work.count();
             boolean off = !crosshair.isEnabled();
             String status = off ? "Crosshair is off" : n + (n == 1 ? " pixel" : " pixels");
             var tone = off ? net.evadeclient.gui.kit.Badge.Tone.WARN : net.evadeclient.gui.kit.Badge.Tone.NEUTRAL;
-            net.evadeclient.gui.kit.Badge.draw(kit, wx + ww - PAD - net.evadeclient.gui.kit.Badge.width(kit, status), Math.round(tcy - 7), status, tone);
-            net.evadeclient.gui.kit.Paint.fadeLine(ctx, wx + 10, wy + TITLE_H - 4, wx + ww - 10, Theme.alpha(0xFFFFFFFF, 0.06f));
+            net.evadeclient.gui.kit.Badge.draw(kit, closeX - 8 - net.evadeclient.gui.kit.Badge.width(kit, status), Math.round(tcy - 7), status, tone);
+            net.evadeclient.gui.kit.Paint.fadeLine(ctx, wx + 10, wy + TITLE_H, wx + ww - 10, Theme.alpha(0xFFFFFFFF, 0.06f));
 
             renderGrid(ctx, mouseX, mouseY);
             renderColumn(ctx, mouseX, mouseY, sm);
@@ -329,7 +333,7 @@ public class CrosshairEditorScreen extends Screen {
     /** The primary button (Done). */
     private void primary(DrawContext ctx, Button b, String label, int mx, int my, boolean sm) {
         net.evadeclient.gui.kit.Button.draw(kit, b.id(), b.x1(), b.y1(), b.x2() - b.x1(), net.evadeclient.gui.kit.Button.Size.MD,
-                net.evadeclient.gui.kit.Button.Variant.PRIMARY, label, null, true, () -> {});
+                net.evadeclient.gui.kit.Button.Variant.SECONDARY, label, null, true, () -> {});
     }
 
     private Crosshair.Shape previewShape() {
@@ -372,7 +376,7 @@ public class CrosshairEditorScreen extends Screen {
                 case "undo" -> undo();
                 case "copy" -> copyCode();
                 case "paste" -> pasteCode();
-                case "done" -> close();
+                case "done", "close" -> close();
                 default -> { }
             }
             return true;

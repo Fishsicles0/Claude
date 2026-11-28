@@ -75,7 +75,7 @@ public final class WardrobeTeaser {
         // The rim of the disc: a 1 device px ring, brightest at the front.
         net.evadeclient.render.ui.UiShape.shape(cx - rx, fy - ry, cx + rx, fy + ry).pill()
                 .border(Theme.alpha(0xFFFFFFFF, 0.10f), 1).draw(ctx);
-        TitleArt.softGlow(ctx, cx, fy, rx * 0.9f, ry * 1.6f, Theme.alpha(net.evadeclient.util.Tokens.A600, 0.12f));
+        TitleArt.softGlow(ctx, cx, fy, rx * 1.0f, ry * 1.8f, Theme.alpha(net.evadeclient.util.Tokens.A600, 0.18f));
     }
 
     /**

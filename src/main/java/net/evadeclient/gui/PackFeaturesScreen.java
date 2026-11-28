@@ -59,12 +59,12 @@ public final class PackFeaturesScreen extends EvadePanelScreen {
         }
     }
 
-    @Override protected int footerHeight() { return 44; }
+    @Override protected int footerHeight() { return FOOT_H; }
 
     @Override
     protected void renderFooter(DrawContext ctx, int x1, int y, int x2, int mx, int my) {
         int fw = Button.width(kit, "Open pack folder", Button.Size.MD, "folder", false);
-        drawButton("folder", "Open pack folder", "folder", x2 - fw, y + 10, fw, Button.Size.MD, SECONDARY, true,
+        drawButton("folder", "Open pack folder", "folder", x2 - fw, y + (FOOT_H - Button.Size.MD.h) / 2, fw, Button.Size.MD, SECONDARY, true,
                 b -> Util.getOperatingSystem().open(MinecraftClient.getInstance().getResourcePackDir()));
     }
 

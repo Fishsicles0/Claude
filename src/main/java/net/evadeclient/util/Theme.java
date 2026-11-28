@@ -406,9 +406,14 @@ public final class Theme {
             case "Solid" -> alpha(CARD | 0xFF000000, 0.94f * hudOpacity);
             case "Glass" -> alpha(lerpColor(HUD_BG | 0xFF000000, 0xFFFFFFFF, 0.1f), 0.5f * hudOpacity);
             case "Outline" -> 0;
+            // Obsidian HUD: one calm n100 plate at 62%, no border or accent edge (the modern default).
+            case "Obsidian" -> alpha(Tokens.OBSIDIAN[3], 0.62f * hudOpacity);
             default -> alpha(HUD_BG, hudOpacity);
         };
     }
+
+    /** Corner radius of Obsidian HUD plates (GUI px). */
+    public static final int R_HUD_OBSIDIAN = 4;
 
     /** HUD element background in the element's chosen style and opacity (drawn by
      *  {@link net.evadeclient.hud.HudDraw#panel}): a soft knockout shadow, then Evade (dark glass with an accent top

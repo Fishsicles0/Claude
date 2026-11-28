@@ -13,7 +13,64 @@ See every component in every state: chat `.kitgallery` (`KitGalleryScreen`).
 | Motion | `gui/Motion` | `DUR_*`, `standard(t)` / `exit(t)` / `Bezier`, springs `SNAPPY SMOOTH PLAYFUL`, `level()` (Full / Reduced / Off, from Client Settings › Animations plus the title's Reduce Motion), `decorative()`, `duration(ms)`, `spring(s, target, token, dt)`. |
 | Type | `util/UiFont` | Roles `DISPLAY HEADLINE TITLE STRONG BODY LABEL SMALL TINY CAPS CAPS_SM`, `centredY(role, centreY, smooth)` (optical cap-height centring), `drawTabular / tabularWidth` (tabular digits). Fonts per role per GUI scale 1–8 (`scripts/build-ui-fonts.py`). |
 | Paint | `gui/kit/Paint` | Shader-or-fallback drawing: `rect pill circle ring vgradient hgradient radial fadeLine surface sunken focusRing glow slant dashed scrim beginTilt/endTilt`. |
+| Evade Glass | `render/ui/Glass`, `gui/kit/GlassStyle` | The glass material (see below): backdrop capture, levels Full / Lite / Off, the contrast rule. |
 | Kit | `gui/kit/Kit` | Per-screen state: hits, focus, springs, text fields, popovers, tooltips, glow budget. |
+
+## Evade Glass
+
+A thick glass slab, drawn by the `ui_shape_glass_N` pipelines (the same SDF shader with two backdrop samplers).
+
+- **Look.** A circular bevel across the lip (`GlassStyle.lip`) bends the backdrop along the SDF normal, strongest
+  at the rim, with a faint red/blue split there. The middle shows the frosted backdrop (more saturated) under a tint
+  whose luminance is capped so text keeps 4.5:1 even over a white sky (tinted by default). A specular band follows
+  the key light (top left) and leans toward the cursor; the far rim catches some light, an inner shadow gives the
+  slab thickness, and the lip glows faintly. Dithered like every shape.
+- **Backdrop.** `mixin/GuiRendererGlassMixin` splits the GUI render pass right before the first draw that uses a
+  glass slot's pipeline; `Glass.capture` blurs the framebuffer as it is at that point (dual Kawase: 1/2 for the
+  refracted lip, 1/16 back up to 1/4 for the frost, six tiny passes, no readback) and the pass resumes. It never
+  calls `applyBlur`, and frames without Full glass do nothing. Slot 0 is glass on the scene; slot 1 (`SHEET`) is
+  captured again later in the frame, for dialogs and menu toasts over other Evade UI.
+- **Levels** (Client Settings › Evade Glass): **Full** (refraction, dispersion, frost, adaptive tint, specular, morph),
+  **Lite** (the tint over what is already drawn, which the menu blur has frosted, with the same lip lighting and
+  morph; no backdrop reads; dense enough for 4.5:1 over white), **Off** (the solid surfaces). **Auto** (default):
+  Full on a real GPU, Lite on a software renderer. Reduce Transparency, High Contrast, the Classic theme and the HUD
+  always win (Off); an Iris shader pack or a glass shader that fails drops Full to Lite. Animations Reduced / Off
+  turn the morph stretch off. At most `Paint.MAX_FULL_GLASS` (12) Full glass shapes a frame; the rest draw as Lite.
+
+| Call | Notes |
+|---|---|
+| `Surface.glass(k, x, y, w, h, radius, GlassStyle)` → `Glass.Mode` | hover-lit glass surface; keep content inside `Surface.glassInset(style, w, h)` (past the lip + 4) |
+| `Paint.glass(k, x1, y1, x2, y2, r, style, lift)` / `Paint.glass(ctx, …, lift, mx, my, mdx, mdy)` | the drawing call: drop shadows + slab; `(mdx, mdy)` morphs it with a shifted copy; Off draws `style.solid()` |
+| `Paint.glassSector(ctx, cx, cy, rIn, rOut, deg, span, corner, style, tint, lift, mx, my)` | a rounded annular-sector slab (emote wheel wedges); false with glass off |
+| `Paint.droplet(k, x1, y1, x2, y2, r, mdx, mdy, lift)` | a `CHIP` selection droplet (Segmented thumb, Sidebar highlight); false with glass off |
+| `Glass.text(argb)` | lifts a text colour to the glass text floor (n800) while glass is on |
+
+Styles: `WINDOW` (edge only: narrow lip, near-solid content), `CARD` (title side cards, wardrobe stage, emote
+wedges), `DOCK` (HUD-editor dock, secondary title CTA), `SHEET` (dialog shells, menu toasts, emote hub: slot 1),
+`CHIP` (small glass on other surfaces: always Lite, so it never punches a hole through the surface under it).
+
+Rules: glass only on hero surfaces (never on lists, rows or the HUD); a glass shape never sits on another slot-0
+glass shape (nest with `CHIP` or plain shapes); text never on the lip; body copy longer than one line on glass gets
+a faint `n0@.25` plate.
+
+Shape-level API (`UiShape.Shape`): `.glass(slot, lip, refraction, specular, innerShadow, glow, maxLum)`,
+`.cursor(x, y, amount)`, `.morph(dx, dy, k)` (SDF smooth union with a shifted copy: fills, shadows, glows),
+`.sector(cx, cy, rIn, rOut, deg, span, corner)`, `.sheen(x, y, sigma, amount)` (the cursor key light on a fill).
+
+## Signature motion
+
+- **Liquid indicators.** With glass on and Animations Full, the Segmented thumb, the Tabs underline, the Sidebar
+  highlight and the Toggle knob glide with their leading edge on `Motion.SNAPPY` and their trailing edge on a slower
+  spring (`Toggle.TRAIL`), smooth-unioned in one draw, so they stretch toward the target and snap together.
+- **Cursor key light.** Every e1–e3 `Paint.surface` drawn during a kit frame has its rim peak at the cursor x and
+  brighten as the cursor nears (0.06 → 0.16); on Full glass a faint white sheen follows the cursor across the fill.
+- **Ignite.** `Paint.igniteStart(k, id, row, emberX, emberY)` then `Paint.ignite(k, id)` every frame: a 12° slanted
+  light band crosses the row in 260 ms with 8 embers from the switch (Reduced: a 120 ms rim flash; Off: nothing).
+  Module rows and wearing a cosmetic use it.
+- **Focus ring.** Two-tone: a light n950 ring 2 dpx outside the control, wrapped in a soft red 500 glow. It never
+  looks like an error (solid danger border) or a selection (accent fill).
+- **Toggle.** The off track is n400 with a light 1 dpx inner border (3:1 against the row) and an "O" glyph; on shows
+  a "|" glyph. State is never colour-only.
 
 ## Using the kit in a screen
 
@@ -62,7 +119,7 @@ Every component supports idle / hover / pressed / keyboard focus ring / disabled
 | Section header | `Surface.section(k, title, count, x, y)` → y below | CAPS n700 |
 | Button | `Button.draw(k, id, x, y, w, Size, Variant, label, icon, [chevron,] enabled, onClick)` → width | `Variant.PRIMARY/SECONDARY/GHOST/DANGER`, `Size.SM/MD/LG/XL` (20/24/28/36); `Button.width(...)` |
 | Icon button | `Button.icon(k, id, x, y, size, icon, tooltip, enabled, onClick)` | ghost square 24/28 |
-| Toggle | `Toggle.draw(k, id, x, y, large, on, enabled, onToggle)` | 36×18 / 28×14, knob spring, halo glow |
+| Toggle | `Toggle.draw(k, id, x, y, large, on, enabled, onToggle)` | 36×18 / 28×14, knob spring (liquid stretch), halo glow, O / \| glyphs |
 | Slider | `Slider.draw(k, id, x, y, w, value, min, max, step, valueText, enabled, onChange)` | drag, arrows/Home/End, ticks ≤10 steps, value bubble, tabular value column (40) |
 | Dropdown | `Dropdown.draw(k, id, x, y, w, options, selected, enabled, onPick)` | replaces `‹ Hold ›` cyclers; keyboard + type-ahead; wheel cycles the closed trigger |
 | Segmented | `Segmented.draw(k, id, x, y, options, selected, enabled, onPick)` → width | gliding thumb, never red |

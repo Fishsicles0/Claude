@@ -53,6 +53,8 @@ public class ClientSettings extends Module {
             .describe("Solid panels instead of see-through glass, and no glow effects."));
     public final BooleanSetting highContrast = add(new BooleanSetting("High Contrast", false)
             .describe("Stronger borders and no glow, so every control stands out clearly."));
+    public final net.evadeclient.setting.ModeSetting glass = add(new net.evadeclient.setting.ModeSetting("Evade Glass", "Auto", "Auto", "Full", "Lite", "Off")
+            .describe("The glass look of Evade's menus. Full bends and frosts what is behind the glass; Lite is a lighter tinted glass for slower computers; Off uses solid panels. Auto picks for your computer. Reduce Transparency and High Contrast always turn it off."));
     public final BooleanSetting toggleMessages = add(new BooleanSetting("Keybind Messages", true)
             .describe("Shows a small pop-up when you turn a mod on or off with its key."));
 

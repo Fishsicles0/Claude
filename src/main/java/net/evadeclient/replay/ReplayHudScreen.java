@@ -86,15 +86,15 @@ public final class ReplayHudScreen extends EvadePanelScreen {
         return y - top + rows * rowH + 6;
     }
 
-    @Override protected int footerHeight() { return 44; }
+    @Override protected int footerHeight() { return FOOT_H; }
 
     @Override
     protected void renderFooter(DrawContext ctx, int x1, int y, int x2, int mx, int my) {
-        int by = y + 10;
+        int by = y + (FOOT_H - Button.Size.MD.h) / 2;
         int sw = Button.width(kit, "Show all", Button.Size.MD, null, false);
         drawButton("all", "Show all", null, x1 - 6, by, sw, Button.Size.MD, GHOST, !project.scene.hiddenHud.isEmpty(), b -> project.scene.hiddenHud.clear());
         int dw = Button.width(kit, "Done", Button.Size.MD, null, false);
-        drawButton("done", "Done", null, x2 - dw, by, dw, Button.Size.MD, PRIMARY, true, b -> close());
+        drawButton("done", "Done", null, x2 - dw, by, dw, Button.Size.MD, SECONDARY, true, b -> close());
     }
 
     @Override

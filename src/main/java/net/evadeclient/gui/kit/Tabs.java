@@ -60,10 +60,17 @@ public final class Tabs {
                 int hx1 = Math.max(vx, tx - GAP / 2), hx2 = Math.min(vx + vw, tx + widths[i] + GAP / 2);
                 if (hx2 > hx1) k.hit(tid, hx1, y, hx2, y + H, (b, mx, my) -> { if (b == 0) onPick.accept(t); }, false);
             }
-            float ux = k.anim(id + "#x", vx - scroll + starts[sel], Motion.SMOOTH), uw = k.anim(id + "#w", widths[sel], Motion.SMOOTH);
+            float uw = k.anim(id + "#w", widths[sel], Motion.SMOOTH), ux, umx = 0;
+            if (net.evadeclient.render.ui.Glass.morph()) { // a liquid underline: it stretches while it glides
+                ux = k.anim(id + "#xl", vx - scroll + starts[sel], Motion.SNAPPY);
+                umx = k.anim(id + "#xt", vx - scroll + starts[sel], Toggle.TRAIL) - ux;
+            } else {
+                ux = k.anim(id + "#x", vx - scroll + starts[sel], Motion.SMOOTH);
+            }
             float th = 2f / Theme.deviceScale(k.ctx);
             Paint.fadeLine(k.ctx, vx, y + H - 1, vx + Math.min(vw, total), Theme.alpha(0xFFFFFFFF, 0.08f));
-            Paint.slant(k.ctx, ux, y + H - 1 - th, ux + uw, y + H - 1 + th * 0.5f, Tokens.A500);
+            // A thin bar can't bridge by smooth union, so the liquid underline stretches over both positions instead.
+            Paint.slant(k.ctx, Math.min(ux, ux + umx), y + H - 1 - th, Math.max(ux, ux + umx) + uw, y + H - 1 + th * 0.5f, Tokens.A500);
         } finally {
             k.ctx.disableScissor();
         }

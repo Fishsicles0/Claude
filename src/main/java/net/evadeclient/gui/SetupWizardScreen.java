@@ -65,7 +65,11 @@ public final class SetupWizardScreen extends EvadePanelScreen {
 
     @Override protected int prefWidth() { return 780; }
     @Override protected int prefHeight() { return 480; }
-    @Override protected String subtitle() { return "Three quick steps · skip any of them, change anything later"; }
+    @Override protected String subtitle() { return ""; }
+    /** One headline: the window title becomes the eyebrow above the step's question. */
+    @Override protected boolean showTitle() { return false; }
+    /** The cards fill the stage, so the window keeps its size. */
+    @Override protected boolean shrinkToContent() { return false; }
 
     @Override
     public void close() {
@@ -78,7 +82,7 @@ public final class SetupWizardScreen extends EvadePanelScreen {
     @Override
     protected void renderHeaderRight(DrawContext ctx, int right, int y, int mx, int my) {
         // ●━━━━○────○ with labels under: the fill glides to the current step and leans with the Evade slant.
-        int avail = right - (wx + Surface.PAD + 34 + width(title.getString(), Role.HEADLINE)) - 24;
+        int avail = right - (wx + Surface.PAD + (parent != null ? 34 : 0)) - 24;
         if (avail < 220) {
             // Narrow: a compact chip instead of the full stepper.
             String t = "Step " + (step + 1) + " of " + STEPS.length + " · " + STEPS[step];
@@ -88,30 +92,30 @@ public final class SetupWizardScreen extends EvadePanelScreen {
             headerReach(right - cw0);
             return;
         }
-        int w = Math.min(300, avail), x1 = right - w, cyy = y + 4;
+        int w = Math.min(320, avail), x1 = right - w, cyy = y + 4;
         int seg = (w - 40) / (STEPS.length - 1);
         float prog = kit.anim("wiz#step", step, Motion.SMOOTH);
         int sx = x1 + 20;
         Paint.pill(ctx, sx, cyy - 1.5f, sx + seg * (STEPS.length - 1), cyy + 1.5f, Tokens.N250);
         float fx = sx + seg * Math.max(0, prog);
         if (fx > sx + 1) {
-            Paint.hgradient(ctx, sx, cyy - 1.5f, fx, cyy + 1.5f, 1.5f, Tokens.A700, Tokens.A500);
-            Paint.glow(kit, fx - 3, cyy - 1.5f, fx + 1, cyy + 1.5f, 1.5f, 3, Theme.alpha(Tokens.A500, 0.5f));
+            // Neutral progress: the one red on this view is Continue.
+            Paint.pill(ctx, sx, cyy - 1.5f, fx, cyy + 1.5f, Tokens.N800);
         }
         for (int i = 0; i < STEPS.length; i++) {
             float px = sx + seg * i;
             boolean done = i < step, cur = i == step;
             if (cur || done) {
-                Paint.circle(ctx, px, cyy, 14, cur ? Tokens.A600 : Tokens.A800);
-                if (cur && Paint.gpu()) UiShape.shape(px - 7, cyy - 7, px + 7, cyy + 7).radius(7).fill(0x00000000).rim(0.25f).draw(ctx);
+                Paint.circle(ctx, px, cyy, cur ? 16 : 14, cur ? Tokens.N950 : Tokens.N700);
+                if (cur) Paint.ring(ctx, px - 11, cyy - 11, px + 11, cyy + 11, 11, Theme.alpha(Tokens.N950, 0.25f), 1);
             } else {
                 Paint.circle(ctx, px, cyy, 14, Tokens.N200);
                 Paint.ring(ctx, px - 7, cyy - 7, px + 7, cyy + 7, 7, Tokens.N400, 1);
             }
-            if (done) Icons.draw(ctx, "check", Math.round(px - 4), Math.round(cyy - 4), 8, Tokens.ON_ACCENT);
+            if (done) Icons.draw(ctx, "check", Math.round(px - 4), Math.round(cyy - 4), 8, Tokens.N50);
             else {
                 String n = String.valueOf(i + 1);
-                kit.textCentredY(n, Math.round(px - width(n, Role.TINY) / 2f), cyy, cur ? Tokens.ON_ACCENT : Tokens.N700, Role.TINY);
+                kit.textCentredY(n, Math.round(px - width(n, Role.TINY) / 2f), cyy, cur ? Tokens.N50 : Tokens.N700, Role.TINY);
             }
             String l = STEPS[i];
             kit.textCentredY(l, Math.round(px - width(l, Role.SMALL) / 2f), cyy + 16, cur ? Tokens.N950 : Tokens.N700, Role.SMALL);
@@ -119,16 +123,17 @@ public final class SetupWizardScreen extends EvadePanelScreen {
         headerReach(x1);
     }
 
-    @Override protected int footerHeight() { return 48; }
+    @Override protected int footerHeight() { return FOOT_H; }
 
     @Override
     protected void renderFooter(DrawContext ctx, int x1, int y, int x2, int mx, int my) {
-        int by = y + (48 - Button.Size.LG.h) / 2;
+        int by = y + (FOOT_H - Button.Size.LG.h) / 2;
         drawButton("skip", "Skip setup", null, x1 - 6, by, 0, Button.Size.LG, GHOST, true, b -> close());
-        String nextLabel = step == STEPS.length - 1 ? "Finish" : "Continue";
+        boolean keep = step == 0 && chosen == null;
+        String nextLabel = step == STEPS.length - 1 ? "Finish" : keep ? "Keep current mods" : "Continue";
         int nw = Button.width(kit, nextLabel, Button.Size.LG, null, true) + 8;
         int nx = x2 - nw;
-        Button.draw(kit, "next", nx, by, nw, Button.Size.LG, Button.Variant.PRIMARY, nextLabel, null, true, true, this::next);
+        Button.draw(kit, "next", nx, by, nw, Button.Size.LG, keep ? Button.Variant.SECONDARY : Button.Variant.PRIMARY, nextLabel, null, true, true, this::next);
         if (step > 0) {
             int bw = Button.width(kit, "Back", Button.Size.LG, "chevron_l", false);
             drawButton("prev", "Back", "chevron_l", nx - Tokens.S3 - bw, by, bw, Button.Size.LG, SECONDARY, true, b -> back());
@@ -177,26 +182,36 @@ public final class SetupWizardScreen extends EvadePanelScreen {
 
     /** The DISPLAY question and its BODY line; returns the y below. */
     private int hero(String q, String line, int y) {
-        kit.text(q, cx, y + 4, Tokens.N950, Role.DISPLAY);
-        kit.text(line, cx, y + 40, Tokens.N800, Role.BODY);
-        return y + 64;
+        // The eyebrow (window title and step), then one headline: DISPLAY on a tall window, HEADLINE on a short one.
+        String eyebrow = "WELCOME TO EVADE  ·  STEP " + (step + 1) + " OF " + STEPS.length;
+        UiFont.caps(kit.ctx, textRenderer, eyebrow, cx, y, Tokens.N700, Role.CAPS, 0.9f, smooth);
+        boolean big = wh * 0.052f >= 23;
+        Role r = big ? Role.DISPLAY : Role.HEADLINE;
+        kit.text(q, cx, y + 14, Tokens.N950, r);
+        int ly = y + 14 + (big ? 36 : 24);
+        kit.text(line, cx, ly, Tokens.N800, Role.BODY);
+        return ly + 22;
     }
 
     private static String styleIcon(String name) {
         return switch (name) {
-            case "PvP" -> "controls";
+            case "PvP" -> "sword";
             case "Survival" -> "map";
             case "Hypixel" -> "server";
-            case "Building" -> "schematic";
-            default -> "hud";
+            case "Building" -> "layers";
+            default -> "gauge";
         };
     }
 
     private int renderStyles(DrawContext ctx, int top, int mx, int my) {
         int y = hero("How do you play?", "Pick one to switch on a set of mods. You can change anything later.", top);
         int n = FirstRun.STYLES.size();
-        int cols = cw >= 640 ? n : cw >= 420 ? 3 : 2, gap = 10;
-        int cardW = (cw - gap * (cols - 1)) / cols, cardH = 156;
+        boolean narrow = cw < 640;
+        int cols = narrow ? 3 : n, gap = 10;
+        int rowsN = (n + cols - 1) / cols;
+        int stage = (cy + ch) - y - 26; // down to the note line
+        int cardW = (cw - gap * (cols - 1)) / cols;
+        int cardH = Math.max(narrow ? 96 : 150, Math.min(240, (stage - gap * (rowsN - 1)) / rowsN));
         int i = 0;
         for (FirstRun.Style s : FirstRun.STYLES) {
             int x = cx + (i % cols) * (cardW + gap), cy0 = y + (i / cols) * (cardH + gap);
@@ -207,23 +222,29 @@ public final class SetupWizardScreen extends EvadePanelScreen {
             String id = "style:" + s.name();
             try {
                 Surface.card(kit, id, x, yy, x + cardW, yy + cardH, false, true, () -> chosen = (chosen == s ? null : s));
-                picked(x, yy, x + cardW, yy + cardH, kit.anim(id + "#pick", sel ? 1f : 0f, Motion.SMOOTH));
-                // Icon in a circle, lit from below by the accent when picked.
-                float icx = x + 36, icy = yy + 36;
                 float lit = kit.anim(id + "#sel", sel ? 1f : 0f, Motion.SMOOTH);
-                if (lit > 0.01f) Paint.glow(kit, icx - 22, icy - 22, icx + 22, icy + 22, 22, 9, Theme.alpha(Tokens.A600, 0.32f * lit));
-                Paint.circle(ctx, icx, icy, 44, Theme.lerpColor(Tokens.N250, Tokens.A900, lit));
-                Paint.ring(ctx, icx - 22, icy - 22, icx + 22, icy + 22, 22, Theme.alpha(lit > 0.5f ? Tokens.A500 : 0xFFFFFFFF, lit > 0.5f ? 0.6f : 0.07f), 1);
-                Icons.draw(ctx, styleIcon(s.name()), Math.round(icx - 10), Math.round(icy - 10), 20, Theme.lerpColor(Tokens.N900, Tokens.A300, lit));
-                if (sel) {
-                    // The check badge, top-right.
-                    float bx = x + cardW - 16, by = yy + 16;
-                    Paint.circle(ctx, bx, by, 16, Tokens.A600);
-                    Icons.draw(ctx, "check", Math.round(bx - 5), Math.round(by - 5), 10, Tokens.ON_ACCENT);
+                picked(x, yy, x + cardW, yy + cardH, lit);
+                if (narrow) {
+                    // Compact: a 40 icon circle beside the name, two lines of description.
+                    float icx = x + 32, icy = yy + 30;
+                    Paint.circle(ctx, icx, icy, 40, Theme.lerpColor(Tokens.N250, Tokens.N300, lit));
+                    PanelGlyphs.draw(ctx, styleIcon(s.name()), icx - 9, icy - 9, 18, Tokens.N950);
+                    kit.textCentredY(s.name(), x + 58, icy, Tokens.N950, Role.TITLE);
+                    List<String> lines = kit.wrap(s.blurb(), Role.SMALL, cardW - 24, 2);
+                    for (int l = 0; l < lines.size(); l++) kit.text(lines.get(l), x + 12, yy + 58 + l * 11, Tokens.N700, Role.SMALL);
+                } else {
+                    // A 32 icon in a 72 circle, centred in the top of the card.
+                    float icx = x + cardW / 2f, icy = yy + 22 + 36;
+                    Paint.circle(ctx, icx, icy, 72, Theme.lerpColor(Tokens.N250, Tokens.N300, lit));
+                    Paint.ring(ctx, icx - 36, icy - 36, icx + 36, icy + 36, 36, Theme.alpha(0xFFFFFFFF, 0.06f + 0.06f * lit), 1);
+                    PanelGlyphs.draw(ctx, styleIcon(s.name()), icx - 16, icy - 16, 32, Theme.lerpColor(Tokens.N800, Tokens.N950, lit));
+                    int nameY = yy + 22 + 72 + 16;
+                    kit.text(s.name(), Math.round(x + (cardW - width(s.name(), Role.TITLE)) / 2f), nameY, Tokens.N950, Role.TITLE);
+                    List<String> lines = kit.wrap(s.blurb(), Role.SMALL, cardW - 24, Math.max(2, (yy + cardH - 12 - (nameY + 22)) / 11));
+                    for (int l = 0; l < lines.size(); l++)
+                        kit.text(lines.get(l), Math.round(x + (cardW - width(lines.get(l), Role.SMALL)) / 2f), nameY + 22 + l * 11, Tokens.N700, Role.SMALL);
                 }
-                kit.text(s.name(), x + 14, yy + 66, Tokens.N950, Role.TITLE);
-                List<String> lines = kit.wrap(s.blurb(), Role.SMALL, cardW - 28, 6);
-                for (int l = 0; l < lines.size(); l++) kit.text(lines.get(l), x + 14, yy + 88 + l * 11, Tokens.N700, Role.SMALL);
+                if (lit > 0.01f) checkBadge(x + cardW - 14, yy + 14, lit);
             } finally {
                 Surface.endCard(kit);
                 Theme.fade = fd;
@@ -232,7 +253,7 @@ public final class SetupWizardScreen extends EvadePanelScreen {
         }
         int rows = (n + cols - 1) / cols;
         y += rows * (cardH + gap) + 6;
-        String note = chosen == null ? "Nothing picked: Continue keeps your mods as they are." : chosen.name() + " is switched on when you press Continue.";
+        String note = chosen == null ? "Nothing picked: your mods stay as they are." : chosen.name() + " is switched on when you press Continue.";
         Icons.draw(ctx, chosen == null ? "info" : "check", cx, y - 1, 12, chosen == null ? Tokens.N600 : Tokens.OK);
         kit.text(note, cx + 18, y, Tokens.N700, Role.SMALL);
         return y - top + 20;
@@ -255,17 +276,14 @@ public final class SetupWizardScreen extends EvadePanelScreen {
             String id = "mode:" + name;
             try {
                 Surface.card(kit, id, x, yy, x + cardW, yy + cardH, false, true, () -> pickMode(p, name));
-                picked(x, yy, x + cardW, yy + cardH, kit.anim(id + "#pick", sel ? 1f : 0f, Motion.SMOOTH));
+                float lit = kit.anim(id + "#pick", sel ? 1f : 0f, Motion.SMOOTH);
+                picked(x, yy, x + cardW, yy + cardH, lit);
                 gauge(ctx, x + cardW / 2f, yy + 44, 26, Float.parseFloat(MODES[i][2]), sel);
                 kit.text(name, x + 14, yy + 78, Tokens.N950, Role.TITLE);
                 if (name.equals(pick)) Badge(x + 14 + width(name, Role.TITLE) + Tokens.S3, yy + 79);
                 List<String> lines = kit.wrap(MODES[i][1], Role.SMALL, cardW - 28, 3);
                 for (int l = 0; l < lines.size(); l++) kit.text(lines.get(l), x + 14, yy + 98 + l * 11, Tokens.N700, Role.SMALL);
-                if (sel) {
-                    float bx = x + cardW - 16, by = yy + 16;
-                    Paint.circle(ctx, bx, by, 16, Tokens.A600);
-                    Icons.draw(ctx, "check", Math.round(bx - 5), Math.round(by - 5), 10, Tokens.ON_ACCENT);
-                }
+                if (lit > 0.01f) checkBadge(x + cardW - 14, yy + 14, lit);
             } finally {
                 Surface.endCard(kit);
                 Theme.fade = fd;
@@ -279,7 +297,7 @@ public final class SetupWizardScreen extends EvadePanelScreen {
         if (tuning) Progress.circle(kit, rcx, rcy, 20, Float.NaN);
         else {
             Paint.circle(ctx, rcx, rcy, 44, Tokens.N200);
-            PanelGlyphs.draw(ctx, "gauge", rcx - 11, rcy - 11, 22, pick != null ? Tokens.A400 : Tokens.N800);
+            PanelGlyphs.draw(ctx, "gauge", rcx - 11, rcy - 11, 22, pick != null ? Tokens.N950 : Tokens.N800);
         }
         int bw = Button.width(kit, tuning ? "Measuring…" : "Tune for my PC", Button.Size.MD, null, false);
         drawButton("tune", tuning ? "Measuring…" : "Tune for my PC", null, Math.round(rcx - bw / 2f), y + 72, bw, Button.Size.MD, SECONDARY, !tuning, b -> {
@@ -302,11 +320,22 @@ public final class SetupWizardScreen extends EvadePanelScreen {
      */
     private void picked(int x1, int y1, int x2, int y2, float a) {
         if (a < 0.01f) return;
-        Paint.hgradient(kit.ctx, x1, y1, x2, y2, Tokens.R_MD, Theme.alpha(Tokens.A900, 0.5f * a), Theme.alpha(Tokens.A900, 0f));
-        Paint.ring(kit.ctx, x1, y1, x2, y2, Tokens.R_MD, Theme.alpha(Tokens.A500, 0.45f * a), 1);
+        // The one selected language: the accent surface from the left and a short 2 dpx slanted edge.
+        Paint.hgradient(kit.ctx, x1, y1, x1 + (x2 - x1) * 0.6f, y2, Tokens.R_MD, Theme.alpha(Tokens.ACCENT_SURFACE, 0.9f * a), Theme.alpha(Tokens.ACCENT_SURFACE, 0f));
         int m = (y1 + y2) / 2;
-        Paint.pill(kit.ctx, x1 + 1, m - 22, x1 + 3, m + 22, Theme.alpha(Tokens.A500, a));
-        Paint.glow(kit, x1 + 1, m - 22, x1 + 3, m + 22, 1, 5, Theme.alpha(Tokens.A600, 0.4f * a));
+        Paint.slant(kit.ctx, x1 + 2, m - 14, x1 + 2 + 2f / Theme.deviceScale(kit.ctx), m + 14, Theme.alpha(Tokens.A500, a));
+    }
+
+    /** The 16 dp check badge in a picked card's top-right corner. */
+    private void checkBadge(float bx, float by, float a) {
+        float f = Theme.fade;
+        Theme.fade = f * a;
+        try {
+            Paint.circle(kit.ctx, bx, by, 16, Tokens.A600);
+            Icons.draw(kit.ctx, "check", Math.round(bx - 5), Math.round(by - 5), 10, Tokens.ON_ACCENT);
+        } finally {
+            Theme.fade = f;
+        }
     }
 
     private void Badge(int x, int y) {
@@ -325,7 +354,7 @@ public final class SetupWizardScreen extends EvadePanelScreen {
         if (!Paint.gpu()) { Icons.draw(ctx, "controls", Math.round(gx - 10), Math.round(gy - 10), 20, on ? Tokens.A400 : Tokens.N700); return; }
         float th = 3;
         UiShape.arc(ctx, gx, gy, r, th, 240, 240, Tokens.N250);
-        UiShape.arc(ctx, gx, gy, r, th, 240, 240 * v, on ? Tokens.A500 : Tokens.N600);
+        UiShape.arc(ctx, gx, gy, r, th, 240, 240 * v, on ? Tokens.N950 : Tokens.N600);
         double ang = Math.toRadians(240 + 240 * v - 90);
         float nx = gx + (float) Math.cos(ang) * (r - 7), ny = gy + (float) Math.sin(ang) * (r - 7);
         var m = ctx.getMatrices();
@@ -338,7 +367,7 @@ public final class SetupWizardScreen extends EvadePanelScreen {
         } finally {
             m.popMatrix();
         }
-        Paint.circle(ctx, gx, gy, 6, on ? Tokens.A600 : Tokens.N600);
+        Paint.circle(ctx, gx, gy, 6, on ? Tokens.N950 : Tokens.N600);
         for (int k = 0; k <= 4; k++) { // ticks
             double ta = Math.toRadians(240 + 60 * k - 90);
             Paint.circle(ctx, gx + (float) Math.cos(ta) * (r + 4), gy + (float) Math.sin(ta) * (r + 4), 1.6f, Tokens.N500);

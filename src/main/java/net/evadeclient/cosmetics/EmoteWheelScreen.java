@@ -23,25 +23,33 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The emote wheel (spec 7.7): up to eight emote pods in orbit around a glass hub. A thin track ring carries an accent
- * arc that points at the emote under the cursor (by angle, with a dead zone in the middle); that pod lifts (playful
- * spring), gets an accent rim and a soft glow, and the hub shows it playing on your own model with its name. Numbers
- * 1 to 8 are hotkeys. Click, or let go of the wheel key over an emote, to play it. The game keeps running underneath,
- * and the emote stops as soon as you move. Pods fly in clockwise on open (Full motion; Reduced only fades).
+ * The emote wheel (spec 7.7): eight wedges in a ring (inner radius 70, outer 178 design px) around a glass hub, over a
+ * blurred, dimmed world with the HUD hidden. Every slot shows <em>you</em> performing that emote, live. Point at a
+ * wedge (dead zone under 40 px from the centre): it grows outward on a playful spring, takes the accent surface and a
+ * red edge light exactly on its outer rim, its name appears under the figure, and the hub plays it large. Numbers 1–8
+ * are hotkeys. Click, or let go of the wheel key over a wedge, to play: the wedge flashes and the wheel fades out.
+ * Laid out in design units like the menu, so it is the same size at GUI 2 and 3 and crisp at 4K.
  */
 public final class EmoteWheelScreen extends Screen {
     private static final int SLOTS = 8;
+    private static final float R_IN = 70, R_OUT = 178, R_NUM = 192, DEAD = 40, SPAN = 45f, GAP = 2f;
+    private static final int DESIGN = 460;
+    private static final Identifier WEDGE = Identifier.of("evade", "textures/gui/hub/wedge.png");
+    /** Times the wheel was used this session: the "click or let go" hint shows for the first three. */
+    private static int uses;
+
     private final List<CosmeticItem> emotes = new ArrayList<>();
     private final long opened = System.nanoTime();
     private int hovered = -1;
-    private final float[] lift = new float[SLOTS];
     private final Motion.Spring[] springs = new Motion.Spring[SLOTS];
-    private final Motion.Spring arc = new Motion.Spring();
+    private final Emotes.Playing[] previews = new Emotes.Playing[SLOTS];
     private long last = System.nanoTime();
-    private Emotes.Playing preview;
-    private CosmeticItem previewOf;
-    /** Opened by holding the wheel key: letting go over an emote plays it. */
     private final boolean heldAtOpen;
+    private boolean hudWas;
+    private int picked = -1;
+    private long pickedAt;
+    private float vs = 1f;
+    private double menuPx = 2;
 
     private EmoteWheelScreen() {
         super(Text.literal("Emotes"));
@@ -49,6 +57,7 @@ public final class EmoteWheelScreen extends Screen {
             if (Wardrobe.owns(i.id) && emotes.size() < SLOTS) { emotes.add(i); CosmeticAssets.request(i); }
         }
         for (int i = 0; i < SLOTS; i++) springs[i] = new Motion.Spring(0f);
+        for (int i = 0; i < emotes.size(); i++) previews[i] = Emotes.preview(emotes.get(i), Emotes.clock() - i * 0.37);
         Cosmetics m = Cosmetics.get();
         MinecraftClient mc = MinecraftClient.getInstance();
         heldAtOpen = m != null && m.emoteKey.get() > 0 && mc.getWindow() != null && InputUtil.isKeyPressed(mc.getWindow(), m.emoteKey.get());
@@ -65,10 +74,23 @@ public final class EmoteWheelScreen extends Screen {
     @Override public boolean shouldPause() { return false; }
 
     @Override
+    protected void init() {
+        // The HUD steps aside while the wheel is open (given back in removed()).
+        if (client != null) { hudWas = client.options.hudHidden; client.options.hudHidden = true; }
+    }
+
+    @Override
+    public void removed() {
+        if (client != null) client.options.hudHidden = hudWas;
+        super.removed();
+    }
+
+    @Override
     public void renderBackground(DrawContext ctx, int mouseX, int mouseY, float delta) {
         Tokens.refresh();
-        float a = appear();
-        Paint.scrim(ctx, width, height, 0.75f * a);
+        super.renderBackground(ctx, mouseX, mouseY, delta); // the world, blurred
+        float a = appear() * fadeOut();
+        Paint.scrim(ctx, width, height, 0.82f * a);
     }
 
     private float appear() {
@@ -76,118 +98,194 @@ public final class EmoteWheelScreen extends Screen {
         return Motion.level() == Motion.Level.OFF ? 1f : Motion.standard(a);
     }
 
+    private float fadeOut() {
+        if (picked < 0) return 1f;
+        float t = Motion.clamp01((System.currentTimeMillis() - pickedAt) / (float) Math.max(1, Motion.duration(Motion.DUR_FAST + 60)));
+        return 1f - Motion.exit(t);
+    }
+
     private static boolean smooth() { return !Theme.square; }
 
+    private void updateScale() {
+        if (client == null) return;
+        var win = client.getWindow();
+        double gs = Math.max(1, win.getScaleFactor());
+        double fit = Math.min(win.getFramebufferWidth(), win.getFramebufferHeight()) / (double) DESIGN;
+        double k = fit >= 1 ? Math.min(gs, Math.floor(fit)) : fit;
+        vs = (float) (k / gs);
+        menuPx = k;
+    }
+
     @Override
-    public void render(DrawContext ctx, int mx, int my, float delta) {
-        super.render(ctx, mx, my, delta);
+    public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
+        super.render(ctx, mouseX, mouseY, delta);
+        updateScale();
+        var m = ctx.getMatrices();
+        m.pushMatrix();
+        m.scale(vs, vs);
+        UiFont.designG = Math.max(UiFont.MIN_G, Math.min(UiFont.MAX_G, (int) Math.ceil(menuPx - 0.01)));
+        try {
+            draw(ctx, mouseX / vs, mouseY / vs, width / vs, height / vs);
+        } finally {
+            UiFont.designG = 0;
+            m.popMatrix();
+        }
+        if (picked >= 0 && fadeOut() <= 0.001f && client != null) {
+            int p = picked;
+            picked = -2; // only once
+            client.send(() -> { close(); Emotes.play(emotes.get(p)); });
+        }
+    }
+
+    private void draw(DrawContext ctx, float mx, float my, float w, float h) {
         long now = System.nanoTime();
         float dt = Math.min(0.1f, (now - last) / 1e9f);
         last = now;
         var tr = textRenderer;
-        float cx = width / 2f, cy = height / 2f;
-        float R = Math.min(150, Math.min(width, height) * 0.36f);   // pod orbit
-        float pod = Math.max(36, Math.min(60, R * 0.42f));          // pod diameter
-        float hub = R * 0.56f;                                       // hub radius
-        float a = appear();
+        float cx = w / 2f, cy = h / 2f;
+        float a = appear() * Math.max(0, fadeOut());
         float base = Theme.fade;
         Theme.fade = base * a;
         try {
-            double dx = mx - cx, dy = my - cy, dist = Math.sqrt(dx * dx + dy * dy);
             int n = Math.max(1, emotes.size());
-            hovered = -1;
-            if (dist > hub * 0.55f && !emotes.isEmpty()) {
-                double ang = (Math.atan2(dy, dx) + Math.PI * 2.5) % (Math.PI * 2);
-                hovered = (int) (ang / (Math.PI * 2 / n)) % n;
+            float step = 360f / SLOTS;
+            double dx = mx - cx, dy = my - cy, dist = Math.sqrt(dx * dx + dy * dy);
+            if (picked < 0) {
+                hovered = -1;
+                if (dist > DEAD && !emotes.isEmpty()) {
+                    double ang = (Math.toDegrees(Math.atan2(dx, -dy)) + 360 + step / 2) % 360;
+                    int i = (int) (ang / step) % SLOTS;
+                    hovered = i < emotes.size() ? i : -1;
+                }
             }
-            // The hub's backplate and the thin track ring.
-            Paint.surface(ctx, cx - hub, cy - hub, cx + hub, cy + hub, hub, Tokens.E4, 0, Float.NaN);
-            Paint.radial(ctx, cx - hub, cy - hub, cx + hub, cy + hub, hub, Theme.alpha(Tokens.N300, 0.0f), Theme.alpha(Tokens.N0, 0.35f), cx, cy, hub);
-            float track = R + pod / 2f + 10;
-            if (Paint.gpu()) UiShape.arc(ctx, cx, cy, track, 1.5f, 0, 360, Theme.alpha(0xFFFFFFFF, 0.07f));
             if (emotes.isEmpty()) {
+                Paint.surface(ctx, cx - 120, cy - 30, cx + 120, cy + 30, 30, Tokens.E4, 0, Float.NaN);
                 String s = "No emotes yet: find them in the Wardrobe";
                 UiFont.draw(ctx, tr, s, Math.round(cx - UiFont.width(tr, s, Role.BODY, smooth()) / 2f), Math.round(UiFont.centredY(Role.BODY, cy, smooth())),
                         Tokens.N800, Role.BODY, smooth());
                 return;
             }
-            float step = 360f / n;
-            // The pointer arc glides to the hovered slot (smooth spring, the short way round).
-            if (hovered >= 0) {
-                float target = hovered * step;
-                if (!arc.init) arc.set(target);
-                float cur = arc.x;
-                while (target - cur > 180) target -= 360;
-                while (target - cur < -180) target += 360;
-                float at = Motion.spring(arc, target, Motion.SMOOTH, dt);
-                if (Paint.gpu()) {
-                    UiShape.arc(ctx, cx, cy, track + 1.5f, 4.5f, at + 4, step - 8, Tokens.A500);
-                    if (Tokens.glows()) UiShape.arc(ctx, cx, cy, track + 5, 12, at + 6, step - 12, Theme.alpha(Tokens.A600, 0.10f));
-                }
+            float ms = (System.nanoTime() - opened) / 1e6f;
+            // A soft accent light behind the selected wedge (additive).
+            if (hovered >= 0 && Paint.gpu() && Tokens.glows()) {
+                double ang = Math.toRadians(hovered * step);
+                float gx = cx + (float) Math.sin(ang) * 124, gy = cy - (float) Math.cos(ang) * 124;
+                UiShape.glow(ctx, gx - 30, gy - 30, gx + 30, gy + 30, 30, 40, Theme.alpha(Tokens.A600, 0.18f));
             }
-            for (int i = 0; i < emotes.size(); i++) {
+            for (int i = 0; i < SLOTS; i++) {
+                boolean has = i < emotes.size();
                 float t = Motion.spring(springs[i], i == hovered ? 1f : 0f, Motion.PLAYFUL, dt);
-                lift[i] = t;
-                // Clockwise fly-in: each pod 12 ms after the last.
-                float in = Motion.level() == Motion.Level.FULL
-                        ? Motion.standard(Motion.clamp01(((System.nanoTime() - opened) / 1e6f - i * 12) / Motion.DUR_BASE)) : 1f;
-                double ang = Math.toRadians(-90 + (i + 0.5) * step);
-                float r = R * (0.9f + 0.1f * in) + 6 * t;
-                float px = cx + (float) Math.cos(ang) * r, py = cy + (float) Math.sin(ang) * r;
-                float d = pod * (1f + 0.12f * t) * (0.9f + 0.1f * in);
-                float fa = Theme.fade;
-                Theme.fade = fa * in;
-                try {
-                    if (t > 0.02f && Tokens.glows() && Paint.gpu())
-                        UiShape.glow(ctx, px - d / 2, py - d / 2, px + d / 2, py + d / 2, d / 2, 8, Theme.alpha(Tokens.A600, 0.30f * t));
-                    Paint.surface(ctx, px - d / 2, py - d / 2, px + d / 2, py + d / 2, d / 2,
-                            Tokens.E3.withFill(Theme.lerpColor(Theme.alpha(Tokens.N250, 0.94f), Tokens.ACCENT_SURFACE, t)), t, Float.NaN);
-                    if (t > 0.02f) Paint.ring(ctx, px - d / 2, py - d / 2, px + d / 2, py + d / 2, d / 2, Theme.alpha(Tokens.A400, t), 1.5f);
-                    Identifier thumb = CosmeticAssets.thumb(emotes.get(i));
-                    if (thumb != null) {
-                        int s = Math.round(d * 0.78f);
-                        ctx.drawTexture(RenderPipelines.GUI_TEXTURED, thumb, Math.round(px - s / 2f), Math.round(py - s / 2f), 0, 0, s, s, 128, 128, 128, 128, Theme.fa(0xFFFFFFFF));
-                    }
-                    // The hotkey number just outside the pod, toward the rim.
-                    float nr = r + d / 2 + 9;
-                    float nx = cx + (float) Math.cos(ang) * nr, ny = cy + (float) Math.sin(ang) * nr;
+                // Open: each wedge scales 0.9 → 1, 12 ms after the one before it, clockwise.
+                float in = Motion.level() == Motion.Level.FULL ? Motion.standard(Motion.clamp01((ms - i * 12) / Motion.DUR_BASE)) : 1f;
+                float flash = picked == i || (picked == -2 && i == hovered) ? 1f : 0f;
+                float grow = (R_OUT + 6 * t) / R_OUT * (0.9f + 0.1f * in);
+                int fill = has ? Theme.lerpColor(Theme.alpha(Tokens.N300, 0.84f), Theme.alpha(Tokens.ACCENT_SURFACE, 0.96f), Math.max(t, flash))
+                        : Theme.alpha(Tokens.N200, 0.5f);
+                // Evade Glass wedges (the signature use): each wedge is a slab of glass refracting the live world;
+                // the hovered one grows, warms toward the accent and its specular brightens. Off: the solid wedge.
+                float lift = Math.max(t, flash);
+                int gt = has ? Theme.alpha(Theme.lerpColor(Tokens.N150, Tokens.A900, 0.55f * lift), 0.62f + 0.12f * lift)
+                        : Theme.alpha(Tokens.N100, 0.50f);
+                if (!Paint.glassSector(ctx, cx, cy, R_IN * grow + 4, R_OUT * grow, i * step, SPAN - GAP - 1.5f, 14f,
+                        net.evadeclient.gui.kit.GlassStyle.CARD, gt, lift, mx, my))
+                    wedge(ctx, cx, cy, i * step, grow, fill);
+                if (has && (t > 0.02f || flash > 0)) {
+                    // The red edge light sits exactly on the outer rim.
+                    if (Paint.gpu()) UiShape.arc(ctx, cx, cy, R_OUT * grow, 2.2f, i * step - (SPAN - GAP) / 2f + 1.5f, SPAN - GAP - 3f,
+                            Theme.alpha(Tokens.A500, Math.max(t, flash)));
+                }
+                // The number chip just outside the rim.
+                double ang = Math.toRadians(i * step);
+                float nx = cx + (float) Math.sin(ang) * (R_NUM + 6 * t), ny = cy - (float) Math.cos(ang) * (R_NUM + 6 * t);
+                if (has) {
+                    Paint.circle(ctx, nx, ny, 14, i == hovered ? Tokens.ACCENT_SURFACE : Tokens.N250);
                     String num = String.valueOf(i + 1);
-                    UiFont.draw(ctx, tr, num, Math.round(nx - UiFont.width(tr, num, Role.LABEL, smooth()) / 2f), Math.round(UiFont.centredY(Role.LABEL, ny, smooth())),
-                            i == hovered ? Tokens.A400 : Tokens.N800, Role.LABEL, smooth());
-                } finally {
-                    Theme.fade = fa;
+                    UiFont.draw(ctx, tr, num, Math.round(nx - UiFont.width(tr, num, Role.TINY, smooth()) / 2f), Math.round(UiFont.centredY(Role.TINY, ny, smooth())),
+                            i == hovered ? Tokens.N950 : Tokens.N900, Role.TINY, smooth());
+                }
+                if (!has) continue;
+                // You, doing the emote, in the wedge.
+                float r = (R_IN + R_OUT) / 2f * grow;
+                float fx = cx + (float) Math.sin(ang) * r, fy = cy - (float) Math.cos(ang) * r;
+                float bw = 58 * (1 + 0.12f * t), bh = 74 * (1 + 0.12f * t);
+                if (client != null && client.player != null && a > 0.05f) {
+                    WardrobePreview.draw(ctx, Wardrobe.renderLoadout(), previews[i], 22, -2, (System.nanoTime() - opened) / 1e9f,
+                            Math.round((fx - bw / 2) * vs), Math.round((fy - bh / 2 - 4) * vs), Math.round((fx + bw / 2) * vs), Math.round((fy + bh / 2 - 4) * vs));
+                } else {
+                    Identifier thumb = CosmeticAssets.thumb(emotes.get(i));
+                    int s = Math.round(bw);
+                    if (thumb != null) ctx.drawTexture(RenderPipelines.GUI_TEXTURED, thumb, Math.round(fx - s / 2f), Math.round(fy - s / 2f), 0, 0, s, s, 128, 128, 128, 128, Theme.fa(0xFFFFFFFF));
+                }
+                if (t > 0.05f) {
+                    String name = emotes.get(i).name;
+                    int nw = UiFont.width(tr, name, Role.SMALL, smooth());
+                    float base2 = Theme.fade;
+                    Theme.fade = base2 * Math.min(1f, t);
+                    try {
+                        UiFont.draw(ctx, tr, name, Math.round(fx - nw / 2f), Math.round(fy + bh / 2 - 6), Tokens.N950, Role.SMALL, smooth());
+                    } finally {
+                        Theme.fade = base2;
+                    }
                 }
             }
-            // The hub: the hovered emote on your model, with its name.
+            // The hub: glass, with the chosen emote large.
+            float hub = R_IN - 8;
+            if (net.evadeclient.render.ui.Glass.on())
+                Paint.glass(ctx, cx - hub, cy - hub, cx + hub, cy + hub, hub, net.evadeclient.gui.kit.GlassStyle.SHEET, 0, mx, my, 0, 0);
+            else Paint.surface(ctx, cx - hub, cy - hub, cx + hub, cy + hub, hub, Tokens.E4, 0, Float.NaN);
             CosmeticItem sel = hovered >= 0 ? emotes.get(hovered) : null;
-            if (sel != previewOf) { previewOf = sel; preview = sel == null ? null : Emotes.preview(sel, Emotes.clock()); }
-            if (sel != null && client != null && client.player != null) {
-                int bw = Math.round(hub * 1.1f), bh = Math.round(hub * 1.32f);
-                WardrobePreview.draw(ctx, Wardrobe.renderLoadout(), preview, 20, -4, (System.nanoTime() - opened) / 1e9f,
-                        Math.round(cx - bw / 2f), Math.round(cy - hub * 0.9f), Math.round(cx + bw / 2f), Math.round(cy - hub * 0.9f) + bh);
+            if (sel != null) {
+                String name = sel.name;
+                int nw = UiFont.width(tr, name, Role.STRONG, smooth());
+                UiFont.draw(ctx, tr, name, Math.round(cx - nw / 2f), Math.round(UiFont.centredY(Role.STRONG, cy - 4, smooth())), Tokens.N950, Role.STRONG, smooth());
+                if (uses < 3) {
+                    String hint = "Click or let go";
+                    int hw = UiFont.width(tr, hint, Role.SMALL, smooth());
+                    UiFont.draw(ctx, tr, hint, Math.round(cx - hw / 2f), Math.round(UiFont.centredY(Role.SMALL, cy + 10, smooth())), Tokens.N700, Role.SMALL, smooth());
+                }
+            } else {
+                String s = "Emotes";
+                int sw = UiFont.width(tr, s, Role.STRONG, smooth());
+                UiFont.draw(ctx, tr, s, Math.round(cx - sw / 2f), Math.round(UiFont.centredY(Role.STRONG, cy - 4, smooth())), Tokens.N900, Role.STRONG, smooth());
+                String hint = "Point · 1–" + emotes.size();
+                int hw = UiFont.width(tr, hint, Role.SMALL, smooth());
+                UiFont.draw(ctx, tr, hint, Math.round(cx - hw / 2f), Math.round(UiFont.centredY(Role.SMALL, cy + 10, smooth())), Tokens.N700, Role.SMALL, smooth());
             }
-            String name = sel != null ? sel.name : "Pick an emote";
-            int nw = UiFont.width(tr, name, Role.STRONG, smooth());
-            float ny = sel != null ? cy + hub * 0.6f : cy - 4;
-            UiFont.draw(ctx, tr, name, Math.round(cx - nw / 2f), Math.round(UiFont.centredY(Role.STRONG, ny, smooth())), Tokens.N950, Role.STRONG, smooth());
-            String hint = sel != null ? "Click or let go to play" : "Point, then click · 1–" + emotes.size();
-            int hw = UiFont.width(tr, hint, Role.SMALL, smooth());
-            UiFont.draw(ctx, tr, hint, Math.round(cx - hw / 2f), Math.round(UiFont.centredY(Role.SMALL, ny + 12, smooth())), Tokens.N700, Role.SMALL, smooth());
         } finally {
             Theme.fade = base;
+        }
+    }
+
+    /**
+     * One wedge at {@code deg} (0 = up, clockwise), scaled by {@code grow} about the centre, tinted {@code fill}: the
+     * shared anti-aliased wedge mask (textures/gui/hub/wedge.png), rotated. The glass material for the wedges is a kit
+     * job; this is the layout and the fallback.
+     */
+    private void wedge(DrawContext ctx, float cx, float cy, float deg, float grow, int fill) {
+        float size = 2 * 184 * grow;
+        var m = ctx.getMatrices();
+        m.pushMatrix();
+        try {
+            m.translate(cx, cy);
+            m.rotate((float) Math.toRadians(deg));
+            ctx.drawTexture(RenderPipelines.GUI_TEXTURED, WEDGE, Math.round(-size / 2), Math.round(-size / 2), 0, 0,
+                    Math.round(size), Math.round(size), 1024, 1024, 1024, 1024, Theme.fa(fill));
+        } finally {
+            m.popMatrix();
         }
     }
 
     @Override
     public void tick() {
         Cosmetics m = Cosmetics.get();
-        if (m == null || client == null) return;
+        if (m == null || client == null || picked != -1) return;
         int key = m.emoteKey.get();
         if (heldAtOpen && key > 0 && !InputUtil.isKeyPressed(client.getWindow(), key) && (System.nanoTime() - opened) > 2.5e8 && hovered >= 0) pick(hovered);
     }
 
     @Override
     public boolean mouseClicked(Click click, boolean doubled) {
+        if (picked != -1) return true;
         if (hovered >= 0) { pick(hovered); return true; }
         close();
         return true;
@@ -196,15 +294,22 @@ public final class EmoteWheelScreen extends Screen {
     @Override
     public boolean keyPressed(KeyInput input) {
         int k = input.key();
-        if (k >= GLFW.GLFW_KEY_1 && k <= GLFW.GLFW_KEY_8 && k - GLFW.GLFW_KEY_1 < emotes.size()) { pick(k - GLFW.GLFW_KEY_1); return true; }
+        if (picked == -1 && k >= GLFW.GLFW_KEY_1 && k <= GLFW.GLFW_KEY_8 && k - GLFW.GLFW_KEY_1 < emotes.size()) { pick(k - GLFW.GLFW_KEY_1); return true; }
         return super.keyPressed(input);
     }
 
-    /** Plays emote {@code i} of the wheel and closes it. */
+    /** Plays emote {@code i} of the wheel: its wedge flashes, the wheel fades out (dur.fast), then it plays. */
     public void pick(int i) {
         if (i < 0 || i >= emotes.size()) return;
-        CosmeticItem e = emotes.get(i);
-        close();
-        Emotes.play(e);
+        uses++;
+        if (Motion.level() == Motion.Level.OFF || client == null) {
+            CosmeticItem e = emotes.get(i);
+            close();
+            Emotes.play(e);
+            return;
+        }
+        hovered = i;
+        picked = i;
+        pickedAt = System.currentTimeMillis();
     }
 }

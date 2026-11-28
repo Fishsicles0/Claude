@@ -136,7 +136,7 @@ public class FriendsStrip extends PressableWidget implements TitleTip {
             TitleButton.dot(ctx, tx + 2, cy, 4, on.isEmpty() ? net.evadeclient.util.Tokens.N600 : net.evadeclient.util.Tokens.OK);
             tx += 8;
             String label = summary(on.size());
-            TitleArt.textMid(ctx, label, tx, cy, on.isEmpty() ? net.evadeclient.util.Tokens.N700 : net.evadeclient.util.Tokens.N800, Role.SMALL);
+            TitleArt.textMid(ctx, label, tx, cy, TitleArt.ink(on.isEmpty() ? net.evadeclient.util.Tokens.N700 : net.evadeclient.util.Tokens.N800), Role.SMALL);
 
             // Faces from the right edge, overlapping a little; "+N" when they don't all fit.
             int right = x2 - 6 - (h > 0.01f ? Math.round(10 * h) : 0);
@@ -152,7 +152,7 @@ public class FriendsStrip extends PressableWidget implements TitleTip {
             int x = right - HEAD;
             if (more != null) {
                 int mw = TitleArt.width(more, Role.SMALL);
-                TitleArt.textMid(ctx, more, right - mw, cy, net.evadeclient.util.Tokens.N700, Role.SMALL);
+                TitleArt.textMid(ctx, more, right - mw, cy, TitleArt.ink(net.evadeclient.util.Tokens.N700), Role.SMALL);
                 x = right - mw - 4 - HEAD;
             }
             for (int i = 0; i < shown; i++) {

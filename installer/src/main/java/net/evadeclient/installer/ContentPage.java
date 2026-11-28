@@ -389,14 +389,14 @@ final class ContentPage {
     }
 
     private void instancePicker(Graphics2D g, Launcher.Instance sel, int CX, int CW) {
-        g.setFont(v.interBold.deriveFont(12.5f));
+        g.setFont(v.interSemi.deriveFont(12.5f));
         String nm = sel != null ? sel.name : "—";
         int pw = Math.min(220, g.getFontMetrics().stringWidth(nm) + 74);
         int px = CX + CW - pw;
         float t = v.anim("mods-instance", "mods-instance".equals(v.hovered));
         g.setColor(mix(CARD_2, new Color(0x1E2129), t));
-        g.fill(new RoundRectangle2D.Double(px, 96, pw, 40, 24, 24));
-        icon(g, "layers", px + 22, 116, 15, DIM);
+        g.fill(new RoundRectangle2D.Double(px, 96, pw, 40, 16, 16));
+        icon(g, "instances", px + 22, 116, 15, DIM);
         g.setColor(TEXT);
         g.drawString(ellipsizeEnd(g, nm, pw - 70), px + 40, 121);
         icon(g, "chevron-down", px + pw - 20, 116, 9, DIM);
@@ -455,7 +455,7 @@ final class ContentPage {
 
     /** A pill row of choices: {id, label}; the chosen one filled red. */
     private int segmented(Graphics2D g, int x, int y, String[][] items, String on) {
-        g.setFont(v.interBold.deriveFont(12f));
+        g.setFont(v.interSemi.deriveFont(12f));
         int[] ws = new int[items.length];
         int total = 8;
         for (int i = 0; i < items.length; i++) { ws[i] = g.getFontMetrics().stringWidth(items[i][1]) + 28; total += ws[i]; }
@@ -465,8 +465,8 @@ final class ContentPage {
         for (int i = 0; i < items.length; i++) { if (items[i][0].equals(on)) { selX = ox; selW = ws[i]; } ox += ws[i]; }
         if (selX >= 0) {
             String key = "seg@" + items[0][0];
-            float gx = v.spring(key + "-x", selX, 20f), gw = v.spring(key + "-w", selW, 20f);
-            Obsidian.segThumb(g, gx, y + 4, gw, 32);
+            float[] gg = v.goo(key, selX, selX + selW);
+            Obsidian.gooThumb(g, gg[0], gg[1], y + 4, 32, gg[2]);
         }
         int sx = x + 4;
         for (int i = 0; i < items.length; i++) {
@@ -477,7 +477,7 @@ final class ContentPage {
                 g.setColor(new Color(255, 255, 255, Math.round(10 * t)));
                 g.fill(Obsidian.rr(sx, y + 4, ws[i], 32, 16));
             }
-            g.setFont(v.interBold.deriveFont(12f));
+            g.setFont(v.semi(12f, items[i][1]));
             g.setColor(sel ? TEXT : mix(FAINT, TEXT, t));
             center(g, items[i][1], sx, y + 4, ws[i], 32);
             v.hit(id, new Rectangle(sx, y + 4, ws[i], 32));
@@ -503,8 +503,8 @@ final class ContentPage {
     private void dropdown(Graphics2D g, String id, int x, int y, int w, String text) {
         float t = v.anim(id, id.equals(v.hovered));
         g.setColor(mix(CARD_2, new Color(0x1E2129), t));
-        g.fill(new RoundRectangle2D.Double(x, y, w, 40, 24, 24));
-        g.setFont(v.interBold.deriveFont(12f));
+        g.fill(new RoundRectangle2D.Double(x, y, w, 40, 16, 16));
+        g.setFont(v.interSemi.deriveFont(12f));
         g.setColor(TEXT);
         g.drawString(ellipsizeEnd(g, text, w - 44), x + 16, y + 25);
         icon(g, "chevron-down", x + w - 20, y + 20, 9, DIM);
@@ -523,10 +523,10 @@ final class ContentPage {
 
     private void progressPill(Graphics2D g, int x, int y, int w, int h, double f, String label) {
         g.setColor(new Color(0x2A1418));
-        g.fill(new RoundRectangle2D.Double(x, y, w, h, 10, 10));
+        g.fill(new RoundRectangle2D.Double(x, y, w, h, 16, 16));
         g.setColor(new Color(225, 29, 46, 140));
         g.fill(new RoundRectangle2D.Double(x, y, Math.max(8, w * Math.min(1, Math.max(0.06, f))), h, 10, 10));
-        g.setFont(v.interBold.deriveFont(12f));
+        g.setFont(v.interSemi.deriveFont(12f));
         g.setColor(TEXT);
         center(g, label, x, y, w, h);
     }
@@ -547,7 +547,7 @@ final class ContentPage {
         g.setColor(warn ? new Color(251, 191, 36, 70) : HAIRLINE);
         g.draw(new RoundRectangle2D.Double(x + .5, y + .5, w - 1, h - 1, 16, 16));
         icon(g, "alert", x + 24, y + h / 2, 15, warn ? AMBER : DIM);
-        g.setFont(v.interBold.deriveFont(12.5f));
+        g.setFont(v.interSemi.deriveFont(12.5f));
         g.setColor(TEXT);
         g.drawString(ellipsizeEnd(g, title, w - 380), x + 44, y + h / 2 - 3);
         g.setFont(v.inter.deriveFont(11.5f));
@@ -619,9 +619,9 @@ final class ContentPage {
         if (bulk != null) progressPill(g, bx, y, bw, 40, bulkProgress, bulk);
         else if (checking) {
             g.setColor(new Color(0x1A1D23));
-            g.fill(new RoundRectangle2D.Double(bx, y, bw, 40, 24, 24));
+            g.fill(new RoundRectangle2D.Double(bx, y, bw, 40, 16, 16));
             spinner(g, bx + 24, y + 20, 7);
-            g.setFont(v.interBold.deriveFont(12.5f));
+            g.setFont(v.interSemi.deriveFont(12.5f));
             g.setColor(DIM);
             g.drawString("Checking…", bx + 42, y + 25);
         } else if (allUps > 0) v.smallPrimary(g, "c-updall", bx, y, bw, 40, "Update all (" + allUps + ")", "download");
@@ -693,7 +693,7 @@ final class ContentPage {
                 float t = v.anim(rowId, rowId.equals(v.hovered));
                 boolean sel1 = selected.contains(e.file());
                 g.setColor(sel1 ? new Color(225, 29, 46, 22) : new Color(255, 255, 255, (n % 2 == 1 ? 5 : 0) + Math.round(8 * t)));
-                g.fill(new RoundRectangle2D.Double(x + 10, ry, w - 20, 56, 10, 10));
+                g.fill(new RoundRectangle2D.Double(x + 10, ry, w - 20, 56, 24, 24));
                 v.hit(rowId, new Rectangle(x + 10, ry, w - 20, 56));
                 int ix = x + 22;
                 if (!e.managed()) checkbox(g, "c-sel:" + idx, ix, ry + 19, sel1);
@@ -701,7 +701,7 @@ final class ContentPage {
                 Color fade = e.enabled() ? TEXT : FAINT;
                 v.modIcon(g, ix, ry + 9, 38, e.name(), "Evade".equals(e.option()) && e.name().startsWith("Evade") ? v.mark : ModIcons.get(e.file(), v::repaint), e.enabled());
                 int tx = ix + 50;
-                g.setFont(v.interBold.deriveFont(13f));
+                g.setFont(v.interSemi.deriveFont(13f));
                 g.setColor(fade);
                 String name = ellipsizeEnd(g, e.name(), 260);
                 g.drawString(name, tx, ry + 25);
@@ -714,8 +714,9 @@ final class ContentPage {
                     cx += g.getFontMetrics().stringWidth(ver) + 10;
                 }
                 String src = sourceOf(e);
-                cx += chip(g, src, cx, ry + 12, src.equals("Evade") ? RED_HI : src.equals("Modrinth") ? new Color(0x5BE49B) : DIM,
-                        src.equals("Evade") ? new Color(225, 29, 46, 30) : src.equals("Modrinth") ? new Color(52, 211, 153, 22) : new Color(255, 255, 255, 12)) + 6;
+                // source tags stay neutral (one red per view)
+                cx += chip(g, src, cx, ry + 12, src.equals("Evade") ? Obsidian.N900 : src.equals("Modrinth") ? new Color(0x5BE49B) : DIM,
+                        src.equals("Evade") ? new Color(255, 255, 255, 16) : src.equals("Modrinth") ? new Color(52, 211, 153, 22) : new Color(255, 255, 255, 12)) + 6;
                 if (problemFiles.contains(e.file().toString())) cx += chip(g, "Problem", cx, ry + 12, AMBER, new Color(251, 191, 36, 30)) + 6;
                 Updates.Known k = known.get(e.file());
                 Double up = updating.get(e.file());
@@ -764,7 +765,7 @@ final class ContentPage {
         int fy = y + h - 41;
         if (!selected.isEmpty()) {
             checkbox(g, "c-selall", x + 22, fy + 7, true);
-            g.setFont(v.interBold.deriveFont(12.5f));
+            g.setFont(v.interSemi.deriveFont(12.5f));
             g.setColor(TEXT);
             g.drawString(selected.size() + " selected", x + 52, fy + 21);
             int bx2 = x + w - 24;
@@ -824,7 +825,7 @@ final class ContentPage {
                 String rowId = "c-prow:" + idx;
                 float t = v.anim(rowId, rowId.equals(v.hovered));
                 g.setColor(new Color(255, 255, 255, (n % 2 == 1 ? 5 : 0) + Math.round(8 * t)));
-                g.fill(new RoundRectangle2D.Double(x + 10, ry, w - 20, 56, 10, 10));
+                g.fill(new RoundRectangle2D.Double(x + 10, ry, w - 20, 56, 24, 24));
                 v.hit(rowId, new Rectangle(x + 10, ry, w - 20, 56));
                 Updates.Known k = known.get(p.file());
                 ContentApi.Project pr = k != null && k.current() != null ? projects.get(k.current().projectId()) : null;
@@ -832,7 +833,7 @@ final class ContentPage {
                 if (img == null && pr != null) img = ModIcons.url(pr.iconUrl(), v::repaint);
                 v.modIcon(g, x + 22, ry + 9, 38, p.name(), img, true);
                 int tx = x + 72;
-                g.setFont(v.interBold.deriveFont(13f));
+                g.setFont(v.interSemi.deriveFont(13f));
                 g.setColor(TEXT);
                 String name = ellipsizeEnd(g, pr != null ? pr.title() : p.name(), 320);
                 g.drawString(name, tx, ry + 25);
@@ -970,10 +971,10 @@ final class ContentPage {
                 String rowId = "c-hitd:" + n;
                 float t = v.anim(rowId, rowId.equals(v.hovered));
                 g.setColor(new Color(255, 255, 255, (n % 2 == 1 ? 5 : 0) + Math.round(8 * t)));
-                g.fill(new RoundRectangle2D.Double(x + 10, ry, w - 20, 68, 10, 10));
+                g.fill(new RoundRectangle2D.Double(x + 10, ry, w - 20, 68, 24, 24));
                 v.hit(rowId, new Rectangle(x + 10, ry, w - 20, 68));
                 v.modIcon(g, x + 22, ry + 13, 42, hh.title(), ModIcons.url(hh.iconUrl(), v::repaint), true);
-                g.setFont(v.interBold.deriveFont(13.5f));
+                g.setFont(v.interSemi.deriveFont(13.5f));
                 g.setColor(TEXT);
                 String title = ellipsizeEnd(g, hh.title(), 280);
                 g.drawString(title, x + 78, ry + 26);
@@ -996,9 +997,9 @@ final class ContentPage {
                     progressPill(g, bx, ry + 18, 130, 32, hitProgress, browseType == Content.Type.MODPACK ? "Importing…" : "Installing…");
                 } else if ("installed".equals(st) || installed.contains(hh.projectId())) {
                     g.setColor(new Color(52, 211, 153, 22));
-                    g.fill(new RoundRectangle2D.Double(bx, ry + 18, 130, 32, 10, 10));
+                    g.fill(new RoundRectangle2D.Double(bx, ry + 18, 130, 32, 16, 16));
                     icon(g, "check", bx + 30, ry + 34, 10, OK);
-                    g.setFont(v.interBold.deriveFont(12f));
+                    g.setFont(v.interSemi.deriveFont(12f));
                     g.setColor(OK);
                     g.drawString(browseType == Content.Type.MODPACK ? "Imported" : "Installed", bx + 42, ry + 38);
                 } else {
@@ -1162,7 +1163,7 @@ final class ContentPage {
         long total = 0;
         boolean anyLocked = false;
         if (worlds != null) for (Worlds.World wo : worlds) { total += wo.size(); anyLocked |= wo.locked(); }
-        g.setFont(v.interBold.deriveFont(14f));
+        g.setFont(v.interSemi.deriveFont(14f));
         g.setColor(TEXT);
         String head = worlds == null ? "Worlds" : worlds.size() + (worlds.size() == 1 ? " world" : " worlds");
         g.drawString(head, x + 4, y + 25);
@@ -1200,12 +1201,12 @@ final class ContentPage {
             if (ry + 72 >= area.y && ry <= area.y + area.height) {
                 if (n % 2 == 1) {
                     g.setColor(new Color(255, 255, 255, 5));
-                    g.fill(new RoundRectangle2D.Double(x + 10, ry, w - 20, 68, 10, 10));
+                    g.fill(new RoundRectangle2D.Double(x + 10, ry, w - 20, 68, 24, 24));
                 }
                 Image img = wo.icon() != null ? ModIcons.local(wo.icon(), null, mtime(wo.icon()), v::repaint) : null;
                 v.modIcon(g, x + 22, ry + 12, 44, wo.name(), img, true);
                 int tx = x + 80;
-                g.setFont(v.interBold.deriveFont(13.5f));
+                g.setFont(v.interSemi.deriveFont(13.5f));
                 g.setColor(TEXT);
                 String name = ellipsizeEnd(g, wo.name(), 360);
                 g.drawString(name, tx, ry + 28);
@@ -1317,14 +1318,14 @@ final class ContentPage {
         if (packBusy != null) {
             v.card(g, x, sy, w, Math.min(sh, 70), false);
             spinner(g, x + 30, sy + 35, 9);
-            g.setFont(v.interBold.deriveFont(13f));
+            g.setFont(v.interSemi.deriveFont(13f));
             g.setColor(TEXT);
             g.drawString(ellipsizeEnd(g, packBusy, w - 300), x + 52, sy + 40);
             progressPill(g, x + w - 26 - 220, sy + 21, 220, 28, packProgress, Math.round(packProgress * 100) + "%");
         } else if (resultTitle != null) {
             v.card(g, x, sy, w, sh, false);
             icon(g, resultError ? "alert" : "check", x + 30, sy + 30, 14, resultError ? LauncherTheme.DANGER : OK);
-            g.setFont(v.interBold.deriveFont(13f));
+            g.setFont(v.interSemi.deriveFont(13f));
             g.setColor(TEXT);
             g.drawString(ellipsizeEnd(g, resultTitle, w - 120), x + 52, sy + 35);
             v.iconButton(g, "c-resx", x + w - 44, sy + 14, 32, "close-x", false);
@@ -1348,8 +1349,7 @@ final class ContentPage {
         // Everything under the sheet is out of reach while it's open.
         v.hitMap.clear();
         v.hitMap.put("c-dismiss", new Rectangle(0, 0, W, H));
-        g.setColor(new Color(4, 5, 7, 150));
-        g.fill(new RoundRectangle2D.Double(0, 0, W, H, 22, 22));
+        v.scrim(g);
         int w = 620, h = 520, x = (W - w) / 2, y = (H - h) / 2;
         v.raised(g, x, y, w, h);
         v.iconButton(g, "c-sheetx", x + w - 48, y + 16, 32, "close-x", false);
@@ -1409,9 +1409,9 @@ final class ContentPage {
         int ty = y + 104;
         if (k != null && k.hasUpdate()) {
             g.setColor(new Color(251, 191, 36, 18));
-            g.fill(new RoundRectangle2D.Double(ix, ty, iw, 44, 14, 14));
+            g.fill(new RoundRectangle2D.Double(ix, ty, iw, 44, 16, 16));
             icon(g, "download", ix + 20, ty + 22, 12, AMBER);
-            g.setFont(v.interBold.deriveFont(12.5f));
+            g.setFont(v.interSemi.deriveFont(12.5f));
             g.setColor(TEXT);
             g.drawString(ellipsizeEnd(g, "Update: " + (k.current() != null ? k.current().number() : "?") + " → " + k.latest().number(), iw - 200), ix + 38, ty + 27);
             v.smallPrimary(g, "c-sheetupd", ix + iw - 120 - 8, ty + 7, 120, 30, "Update", null);
@@ -1525,9 +1525,9 @@ final class ContentPage {
         for (int i = 0; i < problems.size(); i++) {
             ModChecks.Problem p = problems.get(i);
             g.setColor(new Color(255, 255, 255, 6));
-            g.fill(new RoundRectangle2D.Double(ix, ry, iw, 66, 12, 12));
+            g.fill(new RoundRectangle2D.Double(ix, ry, iw, 66, 24, 24));
             icon(g, "alert", ix + 20, ry + 22, 13, p.warning() ? AMBER : RED_HI);
-            g.setFont(v.interBold.deriveFont(12.5f));
+            g.setFont(v.interSemi.deriveFont(12.5f));
             g.setColor(TEXT);
             g.drawString(ellipsizeEnd(g, p.title(), iw - 200), ix + 38, ry + 26);
             g.setFont(v.inter.deriveFont(11.5f));
@@ -1568,9 +1568,9 @@ final class ContentPage {
         for (int i = 0; i < dps.size() && ry < y + h - 120; i++) {
             Content.Pack p = dps.get(i);
             g.setColor(new Color(255, 255, 255, 6));
-            g.fill(new RoundRectangle2D.Double(ix, ry, iw, 48, 12, 12));
+            g.fill(new RoundRectangle2D.Double(ix, ry, iw, 48, 16, 16));
             v.modIcon(g, ix + 10, ry + 8, 32, p.name(), ModIcons.local(p.file(), "pack.png", mtime(p.file()), v::repaint), true);
-            g.setFont(v.interBold.deriveFont(12.5f));
+            g.setFont(v.interSemi.deriveFont(12.5f));
             g.setColor(TEXT);
             g.drawString(ellipsizeEnd(g, p.name(), iw - 140), ix + 54, ry + 22);
             g.setFont(v.inter.deriveFont(11f));

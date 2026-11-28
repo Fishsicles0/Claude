@@ -181,14 +181,54 @@ final class Screenshots {
     }
 
     /** Sample player, servers (with drawn icons, no real server art), notices and a Clips stand-in for Home. */
+    /**
+     * A stand-in for a skin render (dev only): an original blocky figure in a dark hoodie, drawn from rectangles with a
+     * little side shading, the way the body render service returns a transparent PNG. No game art.
+     */
+    static java.awt.image.BufferedImage sampleBody() {
+        int u = 8; // px per skin pixel
+        var img = new java.awt.image.BufferedImage(16 * u + 8 * u, 32 * u, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+        var g = img.createGraphics();
+        int ox = 4 * u;
+        java.util.function.BiConsumer<int[], Integer> box = (r, c) -> { g.setColor(new java.awt.Color(c)); g.fillRect(ox + r[0] * u, r[1] * u, r[2] * u, r[3] * u); };
+        // head: skin, hair, eyes
+        box.accept(new int[]{4, 0, 8, 8}, 0xC99A7A);
+        box.accept(new int[]{4, 0, 8, 2}, 0x2A1E19);
+        box.accept(new int[]{4, 2, 1, 2}, 0x2A1E19);
+        box.accept(new int[]{11, 2, 1, 3}, 0x2A1E19);
+        box.accept(new int[]{6, 4, 1, 1}, 0x1B2430);
+        box.accept(new int[]{9, 4, 1, 1}, 0x1B2430);
+        box.accept(new int[]{7, 6, 2, 1}, 0xA67A60);
+        // hoodie with a red zip line, arms, trousers, shoes
+        box.accept(new int[]{4, 8, 8, 12}, 0x23262E);
+        box.accept(new int[]{4, 8, 8, 1}, 0x30343E);
+        box.accept(new int[]{7, 9, 2, 11}, 0x2C3039);
+        box.accept(new int[]{8, 9, 1, 10}, 0xC81E2E);
+        box.accept(new int[]{0, 8, 4, 12}, 0x1E2128);
+        box.accept(new int[]{12, 8, 4, 12}, 0x1E2128);
+        box.accept(new int[]{0, 18, 4, 2}, 0xC99A7A);
+        box.accept(new int[]{12, 18, 4, 2}, 0xC99A7A);
+        box.accept(new int[]{4, 20, 4, 10}, 0x2B3345);
+        box.accept(new int[]{8, 20, 4, 10}, 0x283041);
+        box.accept(new int[]{4, 30, 4, 2}, 0x15171B);
+        box.accept(new int[]{8, 30, 4, 2}, 0x15171B);
+        // side shade (a hint of the render's 3D)
+        g.setColor(new java.awt.Color(0, 0, 0, 60));
+        g.fillRect(ox + 11 * u, 0, u, 8 * u);
+        g.fillRect(ox + 15 * u, 8 * u, u, 12 * u);
+        g.dispose();
+        return img;
+    }
+
     static void sampleHome(LauncherView v) throws Exception {
         long t0 = System.currentTimeMillis();
         while (v.heroImages.size() < 10 && System.currentTimeMillis() - t0 < 5000) Thread.sleep(50);
         v.playerName = "Player";
+        v.playerBody = sampleBody();
         v.settings.servers.clear();
         String[][] servers = {{"Evade Practice", "practice.example.net", "1834", "4000", "41"}, {"Skyblock", "sky.example.org", "612", "1000", "63"},
                 {"Friends SMP", "smp.example.com:25570", "4", "20", "18"}, {"Build Comp", "build.example.net", null, null, null}};
-        int[] colors = {0xE11D2E, 0x3D8BFF, 0x3DDC84, 0xF5A524};
+        int[] colors = {0x8A2A33, 0x2E5D7A, 0x3B6B4C, 0x6B5236};
         for (int i = 0; i < servers.length; i++) {
             String[] sv = servers[i];
             v.settings.servers.add(new Launcher.Server(sv[0], sv[1]));

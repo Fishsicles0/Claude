@@ -1,5 +1,7 @@
 package net.evadeclient.gui.kit;
 
+import net.evadeclient.gui.Motion;
+import net.evadeclient.render.ui.Glass;
 import net.evadeclient.render.ui.UiShape;
 import net.evadeclient.util.Theme;
 import net.evadeclient.util.Tokens;
@@ -16,6 +18,17 @@ import org.joml.Matrix3x2f;
  */
 public final class Paint {
     private Paint() {}
+
+    // ------------------------------------------------------------------ cursor key light (CRITIQUE wow #2)
+
+    private static boolean keyOn;
+    private static float keyX, keyY;
+
+    /** Set by {@link Kit#begin} / {@link Kit#end}: surfaces drawn in between are lit by the cursor at (x, y). */
+    static void keyLight(boolean on, float x, float y) { keyOn = on; keyX = x; keyY = y; }
+
+    /** Whether the cursor key light is on right now (a kit frame, Full motion, glass on, not High Contrast). */
+    static boolean keyLit() { return keyOn && net.evadeclient.gui.Motion.decorative() && !Tokens.highContrast && Glass.on(); }
 
     /** Whether the shader path is drawing (otherwise the texture fallback). */
     public static boolean gpu() { return UiShape.available(); }
@@ -88,9 +101,19 @@ public final class Paint {
             if (e.contactAlpha() > 0)
                 UiShape.shape(x1, y1, x2, y2).radius(r).fill(Theme.alpha(0xFF000000, e.contactAlpha()))
                         .asShadow(e.contactSigma(), e.contactY(), true).draw(ctx);
+            float rim = e.rim() * (1f + 0.6f * lift);
+            boolean lit = (e == Tokens.E1 || e.name().equals("e2") || e.name().equals("e3")) && keyLit();
+            if (lit && Float.isNaN(rimX)) {
+                // The key light: the rim peaks at the cursor x and brightens as the cursor nears (0.06 -> 0.16), and on
+                // a fast GPU a faint white sheen follows the cursor across the fill.
+                float near = proximity(x1, y1, x2, y2, keyX, keyY, 80f);
+                if (near > 0) { rimX = Math.max(0, Math.min(x2 - x1, keyX - x1)); rim = Math.max(rim, 0.06f + 0.10f * near); }
+            }
             UiShape.Shape s = UiShape.shape(x1, y1, x2, y2).radius(r).fill(fill)
-                    .border(Theme.alpha(0xFFFFFFFF, e.border()), 1).rim(Math.min(0.24f, e.rim() * (1f + 0.6f * lift))).shade(e.shade());
+                    .border(Theme.alpha(0xFFFFFFFF, e.border()), 1).rim(Math.min(0.24f, rim)).shade(e.shade());
             if (!Float.isNaN(rimX)) s.rimAt(rimX);
+            if (lit && Glass.mode() == Glass.Mode.FULL && proximity(x1, y1, x2, y2, keyX, keyY, 0f) > 0)
+                s.sheen(keyX - x1, keyY - y1, 110f, 0.04f);
             if (translucent && e == Tokens.E1) s.grain(Tokens.reduceTransparency ? 0 : 0.015f);
             s.draw(ctx);
             return;
@@ -113,14 +136,187 @@ public final class Paint {
      * a soft additive glow when the kit's glow budget allows.
      */
     public static void focusRing(Kit k, float x1, float y1, float x2, float y2, float r, int color) {
+        // Two-tone (CRITIQUE fix 2): a light inner ring, 2 dpx of n950 at 0.92, 2 dpx outside the control, wrapped in
+        // a soft accent glow (3 dpx, red 500 at 0.45). It reads as "here" on any surface and never as an error
+        // (solid danger borders) or a selection (accent fills). {@code color} is kept for callers; the ring is light.
         DrawContext ctx = k.ctx;
-        float o = 2f / Theme.deviceScale(ctx) + 2f / Theme.deviceScale(ctx);
+        float dp = 1f / Theme.deviceScale(ctx);
+        float o = 2f * dp + 2f * dp;
+        int inner = Theme.alpha(Tokens.N950, 0.92f);
         if (gpu()) {
-            if (k.glow()) UiShape.glow(ctx, x1 - o, y1 - o, x2 + o, y2 + o, r + o, 1.5f, Theme.alpha(Tokens.A600, 0.40f));
-            UiShape.shape(x1 - o, y1 - o, x2 + o, y2 + o).radius(r + o).border(color, 2).draw(ctx);
+            if (k.glow()) UiShape.glow(ctx, x1 - o, y1 - o, x2 + o, y2 + o, r + o, 2f * dp + 1f, Theme.alpha(Tokens.A500, 0.45f));
+            else UiShape.shape(x1 - o - 2 * dp, y1 - o - 2 * dp, x2 + o + 2 * dp, y2 + o + 2 * dp).radius(r + o + 2 * dp)
+                    .border(Theme.alpha(Tokens.A500, 0.55f), 2).draw(ctx);
+            UiShape.shape(x1 - o, y1 - o, x2 + o, y2 + o).radius(r + o).border(inner, 2).draw(ctx);
             return;
         }
-        Theme.stroke(ctx, Math.round(x1 - 1), Math.round(y1 - 1), Math.round(x2 + 1), Math.round(y2 + 1), color, Math.round(r + 1));
+        Theme.stroke(ctx, Math.round(x1 - 1), Math.round(y1 - 1), Math.round(x2 + 1), Math.round(y2 + 1), inner, Math.round(r + 1));
+    }
+
+    /** 1 inside the rect, falling to 0 at {@code reach} GUI px outside it. */
+    static float proximity(float x1, float y1, float x2, float y2, float x, float y, float reach) {
+        float dx = Math.max(Math.max(x1 - x, x - x2), 0), dy = Math.max(Math.max(y1 - y, y - y2), 0);
+        float d = (float) Math.sqrt(dx * dx + dy * dy);
+        if (reach <= 0) return d <= 0 ? 1f : 0f;
+        return Math.max(0f, 1f - d / reach);
+    }
+
+    // ------------------------------------------------------------------ ignite (CRITIQUE wow #5)
+
+    /** One running ignite: when it started, the row it sweeps, and where its embers start. */
+    private record Ignition(long start, int[] row, float ox, float oy, int seed) {}
+
+    /** Start the "ignite" on {@code row} (x1, y1, x2, y2): a module was switched on, or a cosmetic worn. */
+    public static void igniteStart(Kit k, String id, int[] row, float emberX, float emberY) {
+        if (Motion.level() == Motion.Level.OFF || row == null) return;
+        k.remember(id + "#ignite", new Ignition(System.currentTimeMillis(), row, emberX, emberY, id.hashCode()));
+    }
+
+    /**
+     * Draws a running ignite: a 12-degree slanted light band (the Evade motif) crossing the row left to right in 260 ms
+     * with 8 embers rising from the switch; under Reduced motion a 120 ms rim flash instead. Nothing once it is over.
+     */
+    public static void ignite(Kit k, String id) {
+        Ignition ig = k.mem(id + "#ignite", null);
+        if (ig == null) return;
+        DrawContext ctx = k.ctx;
+        long age = System.currentTimeMillis() - ig.start();
+        int[] r = ig.row();
+        boolean full = Motion.level() == Motion.Level.FULL;
+        long life = full ? 420 : 120;
+        if (age > life || !gpu()) { k.remember(id + "#ignite", null); return; }
+        if (!full) { // Reduced: a short accent rim flash
+            float env = 1f - age / (float) life;
+            UiShape.shape(r[0], r[1], r[2], r[3]).radius(Tokens.R_SM).border(Theme.alpha(Tokens.A400, 0.55f * env), 1.5f).draw(ctx);
+            return;
+        }
+        float p = Math.min(1f, age / 260f);
+        if (p < 1f) {
+            float ease = Motion.standard(p), env = (float) Math.sin(Math.PI * p);
+            float bw = 36f, bx = r[0] - bw + (r[2] - r[0] + bw * 2) * ease;
+            ctx.enableScissor(r[0], r[1], r[2], r[3]);
+            try {
+                float t = (float) Math.tan(Math.toRadians(Tokens.SLANT_DEG));
+                var m = ctx.getMatrices();
+                float cy = (r[1] + r[3]) / 2f;
+                m.pushMatrix();
+                try {
+                    m.translate(0, cy);
+                    m.mul(new Matrix3x2f(1, 0, -t, 1, 0, 0));
+                    UiShape.shape(bx, r[1] - cy - 4, bx + bw, r[3] - cy + 4)
+                            .mirror(Theme.alpha(0xFFFFFFFF, 0.10f * env), 0x00FFFFFF, true, 0.0f).draw(ctx);
+                    UiShape.shape(bx + bw * 0.42f, r[1] - cy - 4, bx + bw * 0.58f, r[3] - cy + 4)
+                            .mirror(Theme.alpha(Tokens.A400, 0.30f * env), Tokens.A400 & 0xFFFFFF, true, 0.0f).asGlow(1.5f, false).draw(ctx);
+                } finally {
+                    m.popMatrix();
+                }
+            } finally {
+                ctx.disableScissor();
+            }
+        }
+        // Embers: 8 sparks from the switch, rising and fading over 420 ms.
+        float tt = age / 1000f, life01 = age / (float) life;
+        java.util.Random rnd = new java.util.Random(ig.seed());
+        for (int i = 0; i < 8; i++) {
+            float ang = (float) (-Math.PI / 2 + (rnd.nextFloat() - 0.5f) * 2.2f);
+            float sp = 26f + rnd.nextFloat() * 34f;
+            float drag = (float) (1 - Math.exp(-3.2 * tt)) / 3.2f; // integrates v * exp(-3.2 t)
+            float ex = ig.ox() + (float) Math.cos(ang) * sp * drag, ey = ig.oy() + (float) Math.sin(ang) * sp * drag + 9f * tt * tt;
+            float d = 1.2f + rnd.nextFloat() * 1.3f;
+            float a = (1f - life01) * (0.6f + 0.4f * rnd.nextFloat());
+            UiShape.shape(ex - d / 2, ey - d / 2, ex + d / 2, ey + d / 2).radius(d / 2)
+                    .fill(Theme.alpha(Theme.lerpColor(Tokens.A300, 0xFFFFFFFF, 0.35f), a)).asGlow(0.9f, false).draw(ctx);
+        }
+    }
+
+    // ------------------------------------------------------------------ Evade Glass
+
+    /** Full glass shapes allowed per frame (CRITIQUE 5.4: at most 12 per screen); past it they draw as Lite. */
+    public static final int MAX_FULL_GLASS = 12;
+
+    /** Evade Glass at (x1, y1)-(x2, y2) lit by the kit's cursor. See {@link #glass(DrawContext, float, float, float, float, float, GlassStyle, float, float, float, float, float)}. */
+    public static Glass.Mode glass(Kit k, float x1, float y1, float x2, float y2, float r, GlassStyle s, float lift) {
+        return glass(k.ctx, x1, y1, x2, y2, r, s, lift, k.mx, k.my, 0, 0);
+    }
+
+    /**
+     * Evade Glass: its drop shadows, then the glass slab (Full: refracted, frosted, tinted backdrop; Lite: the tint
+     * over what is drawn) with its lip lighting, a 1 dpx hairline and grain. {@code lift} (0..1, hover) deepens the
+     * bend and brightens the specular; (mx, my) is the cursor (the specular leans toward it); (mdx, mdy) morphs it
+     * with a copy of itself that far away (0, 0: no morph). Off (Reduce Transparency, High Contrast, Classic, the HUD,
+     * or the setting) draws the solid surface the style stands for. Returns the level drawn.
+     */
+    public static Glass.Mode glass(DrawContext ctx, float x1, float y1, float x2, float y2, float r, GlassStyle s, float lift,
+                                   float mx, float my, float mdx, float mdy) {
+        Glass.Mode mode = Glass.mode();
+        boolean morph = (mdx != 0 || mdy != 0) && Glass.morph();
+        if (mode == Glass.Mode.OFF || !gpu()) {
+            Elevation e = s.solid();
+            surface(ctx, x1, y1, x2, y2, r, e, lift, Float.NaN);
+            return Glass.Mode.OFF;
+        }
+        boolean full = mode == Glass.Mode.FULL && s.slot >= 0 && Glass.fullLastFrameSoFar() < MAX_FULL_GLASS;
+        float w = x2 - x1, h = y2 - y1;
+        float k = morph ? Math.min(w, h) * 0.9f : 0;
+        if (s.ambientAlpha > 0)
+            UiShape.shape(x1, y1, x2, y2).radius(r).fill(Theme.alpha(0xFF000000, s.ambientAlpha * (0.85f + 0.3f * lift)))
+                    .morph(morph ? mdx : 0, morph ? mdy : 0, k)
+                    .asShadow(s.ambientSigma * (1f + 0.25f * lift), s.ambientY * (1f + 0.3f * lift), true).draw(ctx);
+        if (s.contactAlpha > 0)
+            UiShape.shape(x1, y1, x2, y2).radius(r).fill(Theme.alpha(0xFF000000, s.contactAlpha))
+                    .morph(morph ? mdx : 0, morph ? mdy : 0, k)
+                    .asShadow(s == GlassStyle.CHIP ? 0.8f : 2f, s == GlassStyle.CHIP ? 0.6f : 2f, true).draw(ctx);
+        int tint = s.tintColor();
+        // Tinted by default; Lite (no backdrop reads) must be dense enough that text keeps 4.5:1 over a white sky.
+        float a = full || s == GlassStyle.CHIP ? s.tint : Math.max(s.tint, Glass.liteAlpha(tint));
+        float lip = s.lipFor(w, h);
+        UiShape.Shape g = UiShape.shape(x1, y1, x2, y2).radius(r).fill(Theme.alpha(tint, a))
+                .glass(full ? s.slot : -1, lip, s.refraction * (1f + 0.35f * lift), s.specular * (1f + 0.3f * lift), s.innerShadow,
+                        Theme.alpha(0xFFFFFFFF, s.glow * (1f + 0.8f * lift)), Glass.maxBackdropLum())
+                .cursor(mx - x1, my - y1, net.evadeclient.gui.Motion.decorative() ? proximity(x1, y1, x2, y2, mx, my, 60f) : 0f)
+                .border(Theme.alpha(0xFFFFFFFF, Tokens.highContrast ? 0.22f : 0.09f + 0.05f * lift), 1);
+        if (morph) g.morph(mdx, mdy, k);
+        if (full) g.grain(0.010f);
+        g.draw(ctx);
+        return full ? Glass.Mode.FULL : Glass.Mode.LITE;
+    }
+
+    /**
+     * An Evade Glass wheel wedge (the emote wheel): an annular sector of the wheel centred on (cx, cy) from
+     * {@code rIn} to {@code rOut}, around direction {@code deg} (0 = up, clockwise), {@code span} degrees wide, with
+     * rounded corners. {@code tint} (ARGB, alpha = Full tint strength) overrides the style's tint (a hovered wedge
+     * warms toward the accent). Returns false (nothing drawn) with glass off: the caller draws its solid wedge.
+     */
+    public static boolean glassSector(DrawContext ctx, float cx, float cy, float rIn, float rOut, float deg, float span, float corner,
+                                      GlassStyle s, int tint, float lift, float mx, float my) {
+        Glass.Mode mode = Glass.mode();
+        if (mode == Glass.Mode.OFF || !gpu()) return false;
+        boolean full = mode == Glass.Mode.FULL && s.slot >= 0 && Glass.fullLastFrameSoFar() < MAX_FULL_GLASS;
+        UiShape.shape(0, 0, 1, 1).sector(cx, cy, rIn, rOut, deg, span, corner).fill(Theme.alpha(0xFF000000, 0.40f))
+                .asShadow(6f, 5f, true).draw(ctx);
+        float a = full ? (tint >>> 24) / 255f : Math.max((tint >>> 24) / 255f, Glass.liteAlpha(tint | 0xFF000000));
+        float lip = Math.min(s.lip, (rOut - rIn) * 0.15f);
+        UiShape.Shape g = UiShape.shape(0, 0, 1, 1).sector(cx, cy, rIn, rOut, deg, span, corner);
+        float ox = g.x1(), oy = g.y1();
+        g.fill(Theme.alpha(tint | 0xFF000000, a))
+                .glass(full ? s.slot : -1, lip, s.refraction * (1f + 0.5f * lift), s.specular * (1f + 0.4f * lift), s.innerShadow,
+                        Theme.alpha(0xFFFFFFFF, s.glow * (1f + 1.2f * lift)), Glass.maxBackdropLum())
+                .cursor(mx - ox, my - oy, net.evadeclient.gui.Motion.decorative() ? 0.4f + 0.6f * lift : 0f)
+                .border(Theme.alpha(0xFFFFFFFF, 0.10f + 0.08f * lift), 1);
+        if (full) g.grain(0.010f);
+        g.draw(ctx);
+        return true;
+    }
+
+    /**
+     * A glass selection droplet (sidebar highlight, segmented thumb, toggle knob): CHIP glass, morphing between its
+     * trailing position (x1, y1)-(x2, y2) shifted by (mdx, mdy) and its leading one while it glides. With glass off
+     * it is the given solid fallback; returns whether glass drew it.
+     */
+    public static boolean droplet(Kit k, float x1, float y1, float x2, float y2, float r, float mdx, float mdy, float lift) {
+        if (!Glass.on() || !gpu()) return false;
+        glass(k.ctx, x1, y1, x2, y2, r, GlassStyle.CHIP, lift, k.mx, k.my, mdx, mdy);
+        return true;
     }
 
     /** An additive glow around the rect (light: brightens what is under it). Counts against the kit's glow budget;
@@ -135,6 +331,11 @@ public final class Paint {
      * anti-aliased slanted ends. Tab indicators, selected edge lights, progress heads.
      */
     public static void slant(DrawContext ctx, float x1, float y1, float x2, float y2, int color) {
+        slant(ctx, x1, y1, x2, y2, color, 0f);
+    }
+
+    /** {@link #slant} morphing with a copy of itself {@code mdx} GUI px along (a gliding, stretching indicator). */
+    public static void slant(DrawContext ctx, float x1, float y1, float x2, float y2, int color, float mdx) {
         if (!gpu()) { Theme.fill(ctx, Math.round(x1), Math.round(y1), Math.round(x2), Math.round(y2), color); return; }
         var m = ctx.getMatrices();
         m.pushMatrix();
@@ -142,7 +343,7 @@ public final class Paint {
             float cy = (y1 + y2) / 2f, t = (float) Math.tan(Math.toRadians(Tokens.SLANT_DEG));
             m.translate(0, cy);
             m.mul(new Matrix3x2f(1, 0, -t, 1, 0, 0));
-            UiShape.shape(x1, y1 - cy, x2, y2 - cy).radius(0.5f).fill(color).draw(ctx);
+            UiShape.shape(x1, y1 - cy, x2, y2 - cy).radius(0.5f).fill(color).morph(mdx, 0, Math.max(2f, (y2 - y1) * 3f)).draw(ctx);
         } finally {
             m.popMatrix();
         }

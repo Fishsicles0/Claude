@@ -31,6 +31,10 @@ public final class Tooltip {
      * Draw a tooltip for the target (x1, y1)-(x2, y2): centred above it, or below it when it would leave the screen,
      * kept 4 px inside the screen edges.
      */
+    /** The screen size in the units of the coordinates passed (design-unit screens); 0 = the scaled window. Set by
+     *  {@link Kit} around its tooltip. */
+    static int boundsW, boundsH;
+
     public static void draw(DrawContext ctx, TextRenderer tr, boolean smooth, String text, String sub, int x1, int y1,
                             int x2, int y2, float a) {
         List<String> lines = wrap(tr, smooth, text, Role.BODY, MAX_W - 2 * PAD_X);
@@ -41,7 +45,7 @@ public final class Tooltip {
         w += 2 * PAD_X;
         int lh = 11, slh = 10;
         int h = 2 * PAD_Y + lines.size() * lh + (subLines.isEmpty() ? 0 : 3 + subLines.size() * slh) - 2;
-        int sw = ctx.getScaledWindowWidth(), sh = ctx.getScaledWindowHeight();
+        int sw = boundsW > 0 ? boundsW : ctx.getScaledWindowWidth(), sh = boundsH > 0 ? boundsH : ctx.getScaledWindowHeight();
         int x = Math.max(4, Math.min(sw - w - 4, (x1 + x2) / 2 - w / 2));
         int y = y1 - h - 6;
         boolean below = y < 4;

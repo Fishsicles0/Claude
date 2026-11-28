@@ -25,6 +25,20 @@ public final class Sidebar {
     public static void highlight(Kit k, String group, int x, int w) {
         Integer target = k.mem(group + "#selY", null);
         if (target == null) return;
+        if (net.evadeclient.render.ui.Glass.on() && Paint.gpu()) {
+            // A glass droplet: with Full motion it stretches between the old and the new item while it glides
+            // (leading edge on a snappy spring, trailing edge on a slower one, smooth-unioned).
+            boolean morph = net.evadeclient.render.ui.Glass.morph();
+            float yl = morph ? k.anim(group + "#hll", target, Motion.SNAPPY) : k.anim(group + "#hl", target, Motion.SMOOTH);
+            float mdy = morph ? k.anim(group + "#hlt", target, Toggle.TRAIL) - yl : 0;
+            float y1 = Theme.snap(k.ctx, yl);
+            Paint.droplet(k, x, y1, x + w, y1 + ITEM_H, Tokens.R_SM + 2, 0, mdy, 0);
+            // The accent light entering from the left, flowing with the droplet.
+            net.evadeclient.render.ui.UiShape.shape(x, y1, x + w, y1 + ITEM_H).radius(Tokens.R_SM + 2)
+                    .horizontal(Theme.alpha(Tokens.A700, 0.30f), Theme.alpha(Tokens.A700, 0f)).morph(0, mdy, ITEM_H * 0.9f).draw(k.ctx);
+            Paint.edgeLight(k.ctx, x, y1, y1 + ITEM_H, Tokens.A500);
+            return;
+        }
         float y = k.anim(group + "#hl", target, Motion.SMOOTH);
         int y1 = Math.round(Theme.snap(k.ctx, y));
         Paint.hgradient(k.ctx, x, y1, x + w, y1 + ITEM_H, Tokens.R_SM, Theme.lerpColor(Tokens.N200, Tokens.A900, 0.45f), Theme.alpha(Tokens.N200, 0.0f));

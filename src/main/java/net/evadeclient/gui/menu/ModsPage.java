@@ -57,6 +57,8 @@ public final class ModsPage {
     private final int[] totals = initTotals();
 
     private static int[] initTotals() { int[] t = new int[MenuPage.values().length]; java.util.Arrays.fill(t, -1); return t; }
+    private final List<int[]> plates = new ArrayList<>();
+    private int nameCol = 150;
     private Module pendingFocus;
     private boolean pendingVisible;
 
@@ -78,10 +80,11 @@ public final class ModsPage {
         int pins = 0, on = 0;
         for (Module m : EvadeClient.modules.all()) { if (MenuState.isPinned(m)) pins = pins * 31 + m.hashCode(); if (host.enabledOnly() && m.isEnabled()) on = on * 31 + m.hashCode(); }
         String sig = host.page() + "|" + host.search() + "|" + host.enabledOnly() + "|" + host.sortAz() + "|" + style() + "|" + x + "," + y0 + "," + w
-                + "|" + ListRow.height() + "|" + pins + "|" + on;
+                + "|" + ListRow.height() + "|" + pins + "|" + on + "|" + host.compactLayout() + "|" + host.kit().smooth;
         if (sig.equals(laidOut)) return;
         laidOut = sig;
         items.clear();
+        plates.clear();
         List<Module> mods = host.visibleModules();
         MenuPage p = host.page();
         boolean searching = !host.search().isBlank();
@@ -102,6 +105,11 @@ public final class ModsPage {
         int cols = cards ? (w >= 600 ? 3 : 2) : compact ? (w >= 380 ? 2 : 1) : 1;
         int gap = cards ? CARD_GAP : compact ? COMPACT_GAP : ROW_GAP;
         int h = cards ? CARD_H : compact ? COMPACT_H : ListRow.height();
+        // The name column: as wide as the longest name shown (plus 24), at most 180, so descriptions start close.
+        int longest = 0;
+        for (Module m : mods) longest = Math.max(longest, host.kit().width(m.getName(), nameRole()));
+        for (List<Module> l : sections.values()) for (Module m : l) longest = Math.max(longest, host.kit().width(m.getName(), nameRole()));
+        nameCol = Math.max(90, Math.min(longest + 24, 180));
         int cw = (w - gap * (cols - 1)) / cols;
         int y = y0;
         boolean first = true;
@@ -113,6 +121,7 @@ public final class ModsPage {
             }
             first = false;
             List<Module> list = e.getValue();
+            if (!cards && !compact && !list.isEmpty()) plates.add(new int[]{y, y + list.size() * (h + gap) - gap});
             for (int i = 0; i < list.size(); i++) {
                 int col = i % cols;
                 if (col == 0 && i > 0) y += h + gap;
@@ -133,7 +142,10 @@ public final class ModsPage {
         if (pendingFocus != null) {
             for (Item it : items) if (it.kind == K_MOD && it.mod == pendingFocus) {
                 scroll.clamp(contentH, ch);
-                scroll.jump(it.y - cy - ch / 2.0 + it.h / 2.0);
+                // Back to where the list was; if the row isn't in view there, centre it.
+                double to = pendingScroll;
+                if (to < 0 || it.y - cy < to || it.y - cy + it.h > to + ch) to = it.y - cy - ch / 2.0 + it.h / 2.0;
+                scroll.jump(to);
                 k.focus("row:" + it.mod.getName(), pendingVisible);
             }
             pendingFocus = null;
@@ -148,6 +160,12 @@ public final class ModsPage {
         scroll.push(k.ctx);
         Item sticky = null;
         try {
+            // List view: one raised plate per section; the rows inside are flat, split by 2 dp gaps.
+            for (int[] pl : plates) {
+                int y1 = pl[0] - si, y2 = pl[1] - si;
+                if (y2 < cy - 8 || y1 > cy + ch + 8) continue;
+                Paint.surface(k.ctx, cx, y1, cx + cw, y2, Tokens.R_MD, Tokens.E2.noAmbient(), 0, k.mx - cx);
+            }
             for (Item it : items) {
                 int y = it.y - si;
                 if (it.kind == K_HEADER && it.y - si <= cy) sticky = it;
@@ -259,9 +277,16 @@ public final class ModsPage {
     /** The row/card body's click: left toggles, right opens the settings. */
     private Kit.ClickAction bodyClick(Module mod) {
         return (b, mx, my) -> {
-            if (b == 0) mod.toggle();
+            if (b == 0) toggle(mod);
             else if (b == 1) host.openModule(mod);
         };
+    }
+
+    /** Switch {@code mod}; switching it on "ignites" its row (a slanted light sweep and embers from the switch). */
+    private void toggle(Module mod) {
+        mod.toggle();
+        int[] r = rects.get("row:" + mod.getName());
+        if (mod.isEnabled() && r != null) Paint.igniteStart(host.kit(), "ig:" + mod.getName(), r, r[2] - Tokens.S4 - Toggle.MD_W / 2f, (r[1] + r[3]) / 2f);
     }
 
     /** The pin star after the name (gold when pinned, faint while the row is hovered). */
@@ -282,22 +307,27 @@ public final class ModsPage {
 
     /** The icon tile: the module glyph, accent when on. */
     private static void tile(Kit k, Module mod, int x, float cy, int size, float hov) {
-        Paint.rect(k.ctx, x, cy - size / 2f, x + size, cy + size / 2f, Tokens.R_XS + 1, Theme.lerpColor(Tokens.N250, Tokens.N300, hov));
-        int is = Math.round(size * 0.58f);
-        Icons.draw(k.ctx, ModuleIcons.of(mod), x + (size - is) / 2, Math.round(cy - is / 2f), is, mod.isEnabled() ? Tokens.A400 : Tokens.N800);
+        boolean on = mod.isEnabled();
+        float t = k.anim("tile:" + mod.getName(), on ? 1f : 0f);
+        if (t > 0.01f) Paint.rect(k.ctx, x, cy - size / 2f, x + size, cy + size / 2f, Tokens.R_XS + 1, Theme.alpha(Tokens.N250, t));
+        int is = Math.round(size * 0.62f);
+        ModuleIcons.draw(k.ctx, mod, x + (size - is) / 2, Math.round(cy - is / 2f), is, Theme.lerpColor(Theme.lerpColor(Tokens.N700, Tokens.N900, hov), Tokens.A400, t));
     }
 
     /** Key chip, gear and switch, right to left from {@code right}; returns the x left of them. */
     private int trailing(Kit k, Module mod, int right, float cy, boolean gear) {
         String n = mod.getName();
         right -= Toggle.MD_W;
-        Toggle.draw(k, "tg:" + n, right, Math.round(cy - Toggle.MD_H / 2f), false, mod.isEnabled(), true, mod::toggle);
+        Toggle.draw(k, "tg:" + n, right, Math.round(cy - Toggle.MD_H / 2f), false, mod.isEnabled(), true, () -> toggle(mod));
         right -= Tokens.S3;
+        right -= 22;
         if (gear) {
-            right -= 22;
             Button.icon(k, "gear:" + n, right, Math.round(cy - 11), 22, "settings", "Settings and keybind", true, () -> host.openModule(mod));
-            right -= Tokens.S2;
+        } else if (mod.isEnabled()) {
+            Icons.draw(k.ctx, "settings", right + 5, Math.round(cy - 6), 12, Tokens.N600);
+            k.hit("gear:" + n, right, Math.round(cy - 11), right + 22, Math.round(cy + 11), () -> host.openModule(mod));
         }
+        right -= Tokens.S2;
         if (mod.getKey() != GLFW.GLFW_KEY_UNKNOWN) {
             String key = KeyChip.label(net.evadeclient.util.Keybinds.comboName(mod.getKey(), mod.getBindMods()));
             int w = KeyChip.width(k, KeyChip.Mode.BOUND, key);
@@ -309,33 +339,47 @@ public final class ModsPage {
         return right;
     }
 
+    /** The name role: STRONG, one step up in the compact layout (small windows). */
+    private Role nameRole() { return host.compactLayout() ? Role.TITLE : Role.STRONG; }
+
+    /** Whether keyboard focus is on {@code mod}'s row or one of its controls. */
+    private static boolean focusWithin(Kit k, Module mod) {
+        String f = k.focused();
+        return f != null && f.endsWith(":" + mod.getName()) && (f.startsWith("row:") || f.startsWith("gear:") || f.startsWith("tg:") || f.startsWith("kc:"));
+    }
+
     private void row(Kit k, Module mod, int x, int y, int w, int h) {
         String id = "row:" + mod.getName();
         int st = k.state(id, x, y, x + w, y + h, true);
-        float hov = k.anim(id + "#h", (st & Kit.HOVER) != 0 ? 1f : 0f);
+        boolean inside = k.mx >= x && k.mx < x + w && k.my >= y && k.my < y + h && k.my >= host.cy() && k.my < host.cy() + host.ch();
+        float hov = k.anim(id + "#h", inside ? 1f : 0f);
         float press = (st & Kit.PRESSED) != 0 ? 0.5f / Theme.deviceScale(k.ctx) : 0f;
-        Paint.surface(k.ctx, x, y + press, x + w, y + h + press, Tokens.R_SM,
-                Tokens.E2.noAmbient().withFill(Theme.lerpColor(Tokens.N200, Tokens.N250, hov)), hov, k.mx - x);
-        if ((st & Kit.FOCUSED) != 0) Paint.focusRing(k, x, y, x + w, y + h, Tokens.R_SM, Tokens.FOCUS_RING);
+        if (hov > 0.01f) Paint.rect(k.ctx, x + 2, y + press, x + w - 2, y + h + press, Tokens.R_SM, Theme.alpha(Tokens.N300, 0.6f * hov));
+        if ((st & Kit.FOCUSED) != 0) Paint.focusRing(k, x + 2, y, x + w - 2, y + h, Tokens.R_SM, Tokens.FOCUS_RING);
         k.hit(id, x, y, x + w, y + h, bodyClick(mod), true);
         rects.put(id, new int[]{x, y, x + w, y + h});
         float cy = y + h / 2f + press;
         int tx = x + Tokens.S4;
         tile(k, mod, tx, cy, 24, hov);
         tx += 24 + 10;
-        int right = trailing(k, mod, x + w - Tokens.S4, cy, true);
-        int avail = right - tx - 8;
-        String name = host.fit(mod.getName(), Role.STRONG, Math.min(avail, 180));
-        int nw = k.width(name, Role.STRONG);
-        k.textCentredY(name, tx, cy, Tokens.N950, Role.STRONG);
+        boolean showGear = hov > 0.02f || focusWithin(k, mod);
+        int right = trailing(k, mod, x + w - Tokens.S4, cy, showGear);
+        Role nr = nameRole();
+        String name = host.fit(mod.getName(), nr, Math.min(right - tx - 8, nameCol - 18));
+        int nw = k.width(name, nr);
+        k.textCentredY(name, tx, cy, Tokens.N950, nr);
         star(k, mod, tx + nw + 6, cy, hov);
-        int dx = tx + Math.max(nw + 24, 150);
-        if (avail - (dx - tx) > 30) {
-            String full = blurb(mod), d = host.fit(full, Role.SMALL, right - dx - 8);
+        int dx = tx + nameCol;
+        String full = blurb(mod);
+        if (host.compactLayout()) {
+            k.tooltip(id, mod.getName(), full, x, y, x + w, y + h);
+        } else if (right - dx > 40) {
+            String d = host.fit(full, Role.SMALL, right - dx - 8);
             if (blocked(mod)) Icons.draw(k.ctx, "warn", dx - 13, Math.round(cy - 5), 10, Tokens.WARN);
             k.textCentredY(d, dx, cy, blocked(mod) ? Tokens.WARN : Tokens.N700, Role.SMALL);
             if (!d.equals(full)) k.tooltip(id, mod.getName(), full, x, y, x + w, y + h);
         }
+        Paint.ignite(k, "ig:" + mod.getName());
     }
 
     private void compact(Kit k, Module mod, int x, int y, int w, int h) {
@@ -347,10 +391,10 @@ public final class ModsPage {
         k.hit(id, x, y, x + w, y + h, bodyClick(mod), true);
         rects.put(id, new int[]{x, y, x + w, y + h});
         float cy = y + h / 2f;
-        Icons.draw(k.ctx, ModuleIcons.of(mod), x + 8, Math.round(cy - 6), 12, mod.isEnabled() ? Tokens.A400 : Tokens.N700);
+        ModuleIcons.draw(k.ctx, mod, x + 8, Math.round(cy - 6), 12, mod.isEnabled() ? Tokens.A400 : Tokens.N700);
         int right = x + w - 6;
         right -= Toggle.MD_W;
-        Toggle.draw(k, "tg:" + mod.getName(), right, Math.round(cy - Toggle.MD_H / 2f), false, mod.isEnabled(), true, mod::toggle);
+        Toggle.draw(k, "tg:" + mod.getName(), right, Math.round(cy - Toggle.MD_H / 2f), false, mod.isEnabled(), true, () -> toggle(mod));
         right -= 24;
         Button.icon(k, "gear:" + mod.getName(), right, Math.round(cy - 10), 20, "settings", "Settings and keybind", true, () -> host.openModule(mod));
         String name = host.fit(mod.getName(), Role.STRONG, right - (x + 26) - 18);
@@ -370,7 +414,7 @@ public final class ModsPage {
             float cy = y + pad + 13;
             tile(k, mod, x + pad, cy, 26, hov);
             int right = x + w - pad - Toggle.MD_W;
-            Toggle.draw(k, "tg:" + mod.getName(), right, Math.round(cy - Toggle.MD_H / 2f), false, mod.isEnabled(), true, mod::toggle);
+            Toggle.draw(k, "tg:" + mod.getName(), right, Math.round(cy - Toggle.MD_H / 2f), false, mod.isEnabled(), true, () -> toggle(mod));
             int tx = x + pad + 26 + 10;
             String name = host.fit(mod.getName(), Role.STRONG, right - tx - 22);
             k.textCentredY(name, tx, cy, Tokens.N950, Role.STRONG);
@@ -445,10 +489,13 @@ public final class ModsPage {
     }
 
     /** Back from a module page: focus its row again (shown when the way back was the keyboard). */
-    public void returnFocus(Module mod, boolean visible) {
+    public void returnFocus(Module mod, boolean visible, double scrollWas) {
         pendingFocus = mod;
         pendingVisible = visible;
+        pendingScroll = scrollWas;
     }
+
+    private double pendingScroll = -1;
 
     /** Test hook: where a control of this page was drawn last frame (design px), or null. */
     public int[] rectForTest(String id) { return rects.get(id); }

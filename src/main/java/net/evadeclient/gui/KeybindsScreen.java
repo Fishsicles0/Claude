@@ -39,7 +39,9 @@ public final class KeybindsScreen extends EvadePanelScreen {
     /** The binding waiting for a key, and a modifier pressed on its own (bound if released with nothing else). */
     private Binding listening;
     private int pendingModifier = -1;
-    private boolean conflictsOnly;
+    /** 0 bound and clashing (the default: what matters), 1 every key, 2 clashes only. */
+    private int filter;
+    private int nameCol = 160;
     private List<Binding> all = List.of();
     private long allAt;
 
@@ -53,7 +55,7 @@ public final class KeybindsScreen extends EvadePanelScreen {
         mc.setScreen(new KeybindsScreen(mc.currentScreen));
     }
 
-    @Override protected int prefWidth() { return 720; }
+    @Override protected int prefWidth() { return 620; }
     @Override protected int prefHeight() { return 460; }
     @Override protected boolean hasSearch() { return true; }
     @Override protected String searchHint() { return "Search keys and mods"; }
@@ -85,11 +87,11 @@ public final class KeybindsScreen extends EvadePanelScreen {
     @Override
     protected void renderToolbar(DrawContext ctx, int x, int y, int right, int mx, int my) {
         int n = conflictCount();
-        List<String> opts = List.of("All keys", n == 0 ? "Conflicts" : "Conflicts  " + n);
+        List<String> opts = List.of("Bound", "All  " + bindings().size(), n == 0 ? "Conflicts" : "Conflicts  " + n);
         int w = Segmented.width(kit, opts);
-        Segmented.draw(kit, "filter", right - w, y + 1, opts, conflictsOnly ? opts.get(1) : opts.get(0), true, o -> {
-            boolean c = o.startsWith("Conflicts");
-            if (c != conflictsOnly) { conflictsOnly = c; scrollTarget = 0; restartEntrance(); }
+        Segmented.draw(kit, "filter", right - w, y + 1, opts, opts.get(filter), true, o -> {
+            int f = opts.indexOf(o);
+            if (f >= 0 && f != filter) { filter = f; scrollTarget = 0; restartEntrance(); }
         });
     }
 
@@ -102,7 +104,8 @@ public final class KeybindsScreen extends EvadePanelScreen {
         List<Binding> clashing = new ArrayList<>(), rest = new ArrayList<>();
         for (Binding b : list) {
             boolean clash = !Keybinds.conflicts(b, list).isEmpty();
-            if (conflictsOnly && !clash) continue;
+            if (filter == 2 && !clash) continue;
+            if (filter == 0 && !clash && !b.bound()) continue;
             if (!q.isEmpty() && !(b.name().toLowerCase(Locale.ROOT).contains(q) || b.keyText().toLowerCase(Locale.ROOT).contains(q)
                     || b.group().toLowerCase(Locale.ROOT).contains(q))) continue;
             if (!b.group().equals(group)) {
@@ -145,20 +148,30 @@ public final class KeybindsScreen extends EvadePanelScreen {
         List<Binding> list = bindings();
         int y = top;
         if (rows.isEmpty()) {
-            boolean none = conflictsOnly && search.isBlank();
+            boolean blank = search.isBlank();
+            if (blank && filter == 0) {
+                int h = EmptyState.draw(kit, "empty", cx + cw / 2, top + 24, "keyboard", "No keys bound yet",
+                        "Every mod can have a key. Pick one from all the keys.", "Show all keys", () -> { filter = 1; restartEntrance(); });
+                return h + 48;
+            }
+            boolean none = filter == 2 && blank;
             int h = EmptyState.draw(kit, "empty", cx + cw / 2, top + 24, none ? "check" : "search",
                     none ? "No conflicts" : "Nothing matches", none ? "Every key does one thing." : "Try a mod's name or a key, like \"R\".",
                     null, null);
             return h + 48;
         }
+        // The key column sits 16 after the widest name, not at the far edge.
+        int widest = 0;
+        for (Object o : rows) if (o instanceof Binding b) widest = Math.max(widest, width(b.name(), Role.BODY) + (b.hold() && b.bound() ? 40 : 0));
+        nameCol = Math.min(Math.max(140, widest + 16), cw - 230);
         int i = 0;
         for (int r = 0; r < rows.size(); r++) {
             Object o = rows.get(r);
             if (o instanceof String g) {
                 if (r > 0) y += Tokens.S4;
                 if (inView(y, HEAD_H)) {
-                    Icons.draw(ctx, groupIcon(g), cx + 1, y + 5, 11, Tokens.N600);
-                    section(g.toUpperCase(Locale.ROOT), String.valueOf(groupSize(rows, r)), cx + 17, y - 1);
+                    PanelGlyphs.draw(ctx, groupIcon(g), cx, y + 3, 16, Tokens.N700);
+                    section(g.toUpperCase(Locale.ROOT), String.valueOf(groupSize(rows, r)), cx + 22, y - 1);
                 }
                 y += HEAD_H;
                 continue;
@@ -187,21 +200,14 @@ public final class KeybindsScreen extends EvadePanelScreen {
         boolean conflict = !clash.isEmpty();
         float mid = y + (ROW_H - 2) / 2f;
         int nameColor = b.game() ? Tokens.N800 : Tokens.N950;
-        String name = ellipsize(b.name(), Role.BODY, cw / 2 - 20);
+        String name = ellipsize(b.name(), Role.BODY, nameCol - 12);
         kit.textCentredY(name, cx + 10, mid, nameColor, Role.BODY);
         int nx = cx + 10 + width(name, Role.BODY) + Tokens.S3;
         if (b.hold() && b.bound()) nx += Badge.draw(kit, nx, Math.round(mid - Badge.H / 2f), "Hold", Badge.Tone.NEUTRAL) + Tokens.S2;
 
-        int right = cx + cw - 6;
-        // Reset (only when it isn't at its default)
-        if (!Keybinds.isDefault(b)) {
-            right -= 20;
-            Button.icon(kit, "reset:" + key, right, Math.round(mid - 10), 20, "reset", "Reset to default", true, () -> {
-                Keybinds.reset(b);
-                refresh();
-            });
-            right -= Tokens.S2;
-        }
+        // Key chip in a fixed 96 slot after the name column, then reset, then who else is on the key.
+        int slot = 96;
+        int right = cx + 10 + nameCol + slot;
         // Key chip
         boolean l = listening != null && listening.owner() == b.owner();
         KeyChip.Mode mode = l ? KeyChip.Mode.LISTENING : conflict ? KeyChip.Mode.CONFLICT : b.bound() ? KeyChip.Mode.BOUND : KeyChip.Mode.NONE;
@@ -212,7 +218,8 @@ public final class KeybindsScreen extends EvadePanelScreen {
             for (Binding c : clash) names.add(c.name());
             tip = "Also bound to: " + String.join(", ", names);
         }
-        int kw = Math.max(76, KeyChip.width(kit, mode, label));
+        int kw = Math.max(slot, KeyChip.width(kit, mode, label));
+        right = cx + 10 + nameCol + kw;
         int x1 = right - kw;
         String id = "key:" + key;
         if (l && pendingModifier >= 0) {
@@ -220,19 +227,26 @@ public final class KeybindsScreen extends EvadePanelScreen {
             Paint.ring(ctx, x1, mid - KeyChip.H / 2f, right, mid + KeyChip.H / 2f, Tokens.R_XS, Tokens.A400, 2);
             kit.textCentredY(label, x1 + (kw - width(label, Role.TINY)) / 2, mid, Tokens.N950, Role.TINY);
         } else {
-            // Centre the chip in a fixed-width slot so the key column lines up.
+            // Chips start at one x, so the key column lines up.
             int cwid = KeyChip.width(kit, mode, label);
-            KeyChip.draw(kit, id, x1 + (kw - cwid), Math.round(mid - KeyChip.H / 2f), mode, label, tip, () -> {});
+            KeyChip.draw(kit, id, x1, Math.round(mid - KeyChip.H / 2f), mode, label, tip, () -> {});
+            right = x1 + Math.max(cwid, 0);
         }
         contentHit(id, x1, Math.round(mid - KeyChip.H / 2f), right, Math.round(mid + KeyChip.H / 2f), btn -> clickKey(b, btn));
+        int ax = x1 + kw + Tokens.S3;
+        // Reset (only when it isn't at its default)
+        if (!Keybinds.isDefault(b)) {
+            Button.icon(kit, "reset:" + key, ax, Math.round(mid - 10), 20, "reset", "Reset to default", true, () -> {
+                Keybinds.reset(b);
+                refresh();
+            });
+            ax += 20 + Tokens.S3;
+        }
         // Who else is on this key, in words (the warn chip carries the colour)
         if (conflict) {
             String also = "Also " + clash.get(0).name() + (clash.size() > 1 ? " +" + (clash.size() - 1) : "");
-            int maxW = x1 - 10 - (cx + cw / 2);
-            if (maxW > 30) {
-                String s = ellipsize(also, Role.SMALL, maxW);
-                kit.textCentredY(s, x1 - 8 - width(s, Role.SMALL), mid, Tokens.N700, Role.SMALL);
-            }
+            int maxW = cx + cw - 10 - ax;
+            if (maxW > 30) kit.textCentredY(ellipsize(also, Role.SMALL, maxW), ax, mid, Tokens.N700, Role.SMALL);
         }
     }
 

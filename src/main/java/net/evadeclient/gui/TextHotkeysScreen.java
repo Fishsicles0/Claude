@@ -81,9 +81,9 @@ public final class TextHotkeysScreen extends EvadePanelScreen {
         boolean full = list().size() >= TextHotkeys.MAX_HOTKEYS;
         String nl = full ? "List full" : "New hotkey";
         int nw = Button.width(kit, nl, Button.Size.SM, full ? null : "plus", false);
-        drawButton("new", nl, full ? null : "plus", right - nw, y, nw, Button.Size.SM, PRIMARY, !full, b -> addNew());
+        drawButton("new", nl, full ? null : "plus", right - nw, y, nw, Button.Size.SM, GHOST, !full, b -> addNew());
         headerReach(right - nw);
-        button("presets", "Presets", "list", right - nw - Tokens.S3, y, presetsOpen ? SELECTED : SECONDARY, b -> presetsOpen = !presetsOpen);
+        headerAction("presets", "Presets", "list", right - nw - Tokens.S2, y, presetsOpen, b -> presetsOpen = !presetsOpen);
     }
 
     // ------------------------------------------------------------------ list actions

@@ -148,7 +148,10 @@
     "CosmeticsPlayerRendererMixin",
     "CosmeticsEmotePoseMixin",
     "CosmeticsHeldItemMixin",
-    "CosmeticsHeldItemFeatureMixin"
+    "CosmeticsHeldItemFeatureMixin",
+    "GuiRendererGlassMixin",
+    "GlassGuiDrawAccessor",
+    "GlassGameRendererAccessor"
   ],
   "injectors": {
     "defaultRequire": 1

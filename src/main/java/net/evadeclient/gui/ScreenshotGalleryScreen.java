@@ -302,7 +302,7 @@ public final class ScreenshotGalleryScreen extends EvadePanelScreen {
 
     @Override
     protected void renderHeaderRight(DrawContext ctx, int right, int y, int mx, int my) {
-        int x = button("folder", "Open folder", null, right, y, SECONDARY, b -> openFolder(null)) - Tokens.S2;
+        int x = headerAction("folder", "Open folder", "folder", right, y, false, b -> openFolder(null)) - Tokens.S1;
         button("refresh", "Refresh", "reset", x, y, GHOST, b -> reload(null));
     }
 

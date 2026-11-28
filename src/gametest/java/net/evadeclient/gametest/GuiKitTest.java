@@ -243,6 +243,18 @@ public final class GuiKitTest {
         check(hudShapes == 0 && hudUs > 0 && hudUs < 8000,
                 String.format(Locale.ROOT, "HUD: every widget on costs %.0f us per frame and draws no shader shapes (cheap texture path)", hudUs));
 
+        // 11. Test screenshots don't leak: Fabric's takeScreenshot never closed its image (8.3 MB native per 1080p shot,
+        // 13 GB by the end of a run); mixin/TestScreenshotCloseMixin closes it. 40 shots must not grow RSS much.
+        ctx.setScreen(EvadeMenu::new);
+        ctx.waitTicks(4);
+        for (int i = 0; i < 5; i++) ctx.takeScreenshot("kit-leak-warmup");
+        long rss0 = ctx.computeOnClient(c -> rssMb());
+        for (int i = 0; i < 40; i++) ctx.takeScreenshot("kit-leak-check");
+        long rssGrowth = ctx.computeOnClient(c -> rssMb()) - rss0;
+        ctx.setScreen(() -> null);
+        check(rss0 < 0 || rssGrowth < 120,
+                "Test screenshots release their images: 40 shots at 1920x1080 grew RSS by " + rssGrowth + " MB (leaking: about 330)");
+
         // 10. The tokens behind it all (Modern theme, Red accent).
         boolean tokens = ctx.computeOnClient(c -> { Tokens.refresh(); return Tokens.E1 != null && Tokens.A400 == 0xFFFF5566 && Tokens.N200 == 0xFF15171D; });
         check(tokens, "Tokens: the Obsidian neutral and red ramps are loaded (cards #15171D, accent text red 400 #FF5566)");
@@ -277,8 +289,6 @@ public final class GuiKitTest {
         return best;
     }
 
-    // ------------------------------------------------------------------ memory soak (dev: -Devade.kitleak=true)
-
     /** VmRSS of this process in MB (Linux), or -1. */
     static long rssMb() {
         try {
@@ -288,39 +298,5 @@ public final class GuiKitTest {
             // not Linux
         }
         return -1;
-    }
-
-    private static void soakLog(ClientGameTestContext ctx, String phase, int tick) {
-        long[] m = ctx.computeOnClient(c -> {
-            Runtime r = Runtime.getRuntime();
-            return new long[]{rssMb(), (r.totalMemory() - r.freeMemory()) >> 20, UiShape.submitted};
-        });
-        EvadeClient.LOG.info("[gametest] SOAK {} tick {} rss {} MB heap {} MB shapes {}", phase, tick, m[0], m[1], m[2]);
-    }
-
-    /**
-     * A memory soak: the kit gallery and the Evade menu for thousands of frames each, with the shader and with the
-     * texture fallback, logging the process RSS. Before any world exists, so it is quick; ends on the title screen.
-     */
-    static void soak(ClientGameTestContext ctx) {
-        int frames = Integer.getInteger("evade.kitleak.ticks", 1500);
-        String only = System.getProperty("evade.kitleak.only", "");
-        soakLog(ctx, "start", 0);
-        for (boolean fallback : new boolean[]{false, true}) {
-            if (only.equals("shader") && fallback || only.equals("fallback") && !fallback) continue;
-            ctx.runOnClient(c -> UiShape.forceFallback(fallback));
-            String tag = fallback ? "fallback" : "shader";
-            for (String screen : new String[]{"gallery", "menu"}) {
-                ctx.setScreen(() -> screen.equals("gallery") ? new KitGalleryScreen(null) : new EvadeMenu());
-                for (int t = 0; t < frames; t += 250) {
-                    ctx.waitTicks(250);
-                    soakLog(ctx, tag + "-" + screen, t + 250);
-                }
-            }
-        }
-        ctx.runOnClient(c -> UiShape.forceFallback(false));
-        ctx.setScreen(() -> null);
-        ctx.waitTicks(5);
-        soakLog(ctx, "end", 0);
     }
 }

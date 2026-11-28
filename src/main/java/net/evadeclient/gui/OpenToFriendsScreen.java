@@ -75,7 +75,7 @@ public final class OpenToFriendsScreen extends EvadeDialog {
                     EvadeMenu.openFriendsForTest(0); // sets the page the menu opens on
                     client.setScreen(EvadeMenu.open(null, this));
                 });
-                else action("OK", Button.Variant.PRIMARY, this::close);
+                else action("OK", Button.Variant.SECONDARY, this::close);
             }
             case START, WAITING -> {
                 action("Back", Button.Variant.GHOST, this::close);
@@ -192,7 +192,7 @@ public final class OpenToFriendsScreen extends EvadeDialog {
                     kit.hit(id, bx, y, bx + bw, y + 28, () -> { if (!picked.remove(p.uuid())) picked.add(p.uuid()); updateSend(); });
                     y += 30;
                 }
-                note("info", Tokens.N600, "Only the people you pick get the address.", py + ph - PAD - Button.Size.MD.h - 22);
+                note("info", Tokens.N600, "Only the people you pick get the address.", y + 6);
             }
         }
     }

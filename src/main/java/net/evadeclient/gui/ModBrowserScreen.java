@@ -162,7 +162,7 @@ public class ModBrowserScreen extends Screen {
     private record Hot(int x1, int y1, int x2, int y2, Runnable action) {}
 
     private static final int DESIGN_W = 820, DESIGN_H = 506;
-    private static final int DETAIL_W = 296, ROW = 48, IROW = 46, GAP = 6;
+    private static final int DETAIL_W = 296, ROW = 56, IROW = 46, GAP = 6;
 
     public ModBrowserScreen(Screen returnTo) {
         super(Text.literal("Mod Browser"));
@@ -273,8 +273,11 @@ public class ModBrowserScreen extends Screen {
         });
     }
 
+    private double detailAt = -1e9;
+
     private void select(Hit h) {
         if (selected != null && selected.projectId().equals(h.projectId())) return;
+        if (selected == null) detailAt = now();
         selected = h;
         project = null;
         versions = null;
@@ -586,6 +589,7 @@ public class ModBrowserScreen extends Screen {
             net.evadeclient.gui.kit.Paint.fadeLine(ctx, wx + 16, wy + wh - 22, wx + ww - 16, Theme.alpha(0xFFFFFFFF, 0.06f));
             Icons.draw(ctx, "info", wx + 16, wy + wh - 16, 9, Tokens.N600);
             text(ctx, ellipsize(Role.SMALL, WARNING, ww - 46), wx + 30, wy + wh - 15, Tokens.N700, Role.SMALL);
+            renderPopup(ctx);
             drawTip(ctx);
         } finally {
             Theme.fade = base;
@@ -603,61 +607,47 @@ public class ModBrowserScreen extends Screen {
 
     private void renderTop(DrawContext ctx) {
         int y = wy + 14;
-        // back
-        int bx = wx + 14;
-        boolean hb = hover(bx, y, bx + 22, y + 22);
-        float h = button(ctx, "back", bx, y, bx + 22, y + 22, hb, 0, Theme.alpha(Tokens.N250, 0.7f), 0, Theme.alpha(Tokens.N250, 0.7f));
-        Icons.draw(ctx, "chevron_l", bx + 5, y + 5, 12, Theme.lerpColor(Tokens.N800, Tokens.N950, h));
-        hot(bx, y, bx + 22, y + 22, this::close);
+        int bx = wx + 12;
+        boolean hb = hover(bx, y, bx + 24, y + 24);
+        float h = button(ctx, "back", bx, y, bx + 24, y + 24, hb, 0, Theme.alpha(Tokens.N250, 0.7f), 0, Theme.alpha(Tokens.N250, 0.7f));
+        Icons.draw(ctx, "chevron_l", bx + 6, y + 6, 12, Theme.lerpColor(Tokens.N800, Tokens.N950, h));
+        hot(bx, y, bx + 24, y + 24, this::close);
         if (hb) setTip(returnTo != null ? "Back" : "Close");
 
-        text(ctx, "Mod Browser", bx + 32, y + 3, Theme.TEXT, Role.TITLE);
-        int tw = width(Role.TITLE, "Mod Browser");
-        String sub = "Fabric " + ModrinthApi.GAME_VERSION + " mods from Modrinth";
-
-        // close
-        int cxb = wx + ww - 24, cyb = wy + 12;
-        boolean hc = hover(cxb, cyb, cxb + 14, cyb + 14);
-        float hcv = button(ctx, "close", cxb - 5, cyb - 5, cxb + 19, cyb + 19, hc, 0, Theme.alpha(Tokens.N250, 0.7f), 0, Theme.alpha(Tokens.N250, 0.7f));
-        Icons.draw(ctx, "close", cxb + 1, cyb + 1, 12, Theme.lerpColor(Tokens.N800, Tokens.N950, hcv));
-        hot(cxb, cyb, cxb + 14, cyb + 14, () -> { if (client != null) client.setScreen(null); });
-
-        // tabs: Browse | Installed (n)
-        int segW = 190, half = segW / 2, sx = cxb - 12 - segW, sy = y;
-        String inst = "Installed" + (installed.isEmpty() ? "" : " (" + installed.size() + ")");
-        net.evadeclient.gui.kit.Paint.sunken(ctx, sx, sy, sx + segW, sy + 22, 11);
-        float sel = animate("tab", tab == Tab.INSTALLED ? 1 : 0, 18);
-        float kx = sx + 2 + (half - 2) * sel;
-        net.evadeclient.gui.kit.Paint.surface(ctx, kx, sy + 2, kx + half - 2, sy + 20, 9, Tokens.E3.noAmbient(), 0, Float.NaN);
-        centered(ctx, "Browse", sx, sx + half, sy + 7, Theme.lerpColor(Tokens.N950, Tokens.N700, sel), Role.BODY);
-        centered(ctx, inst, sx + half, sx + segW, sy + 7, Theme.lerpColor(Tokens.N700, Tokens.N950, sel), Role.BODY);
-        hot(sx, sy, sx + half, sy + 22, () -> tab = Tab.BROWSE);
-        hot(sx + half, sy, sx + segW, sy + 22, () -> { tab = Tab.INSTALLED; rescan(false); });
-
-        int subX = bx + 32 + tw + 10;
-        if (tab == Tab.BROWSE) {
-            // what to browse: Mods | Resource Packs | Shaders | Data Packs
-            int tx = sx - 10;
-            for (int i = TYPES.length - 1; i >= 0; i--) tx -= width(Role.LABEL, typeLabel(TYPES[i])) + 16;
-            if (tx >= subX) {
-                int x = tx;
-                for (ContentType t : TYPES) {
-                    String label = typeLabel(t);
-                    int w = width(Role.LABEL, label) + 16;
-                    boolean on = t == type, hv = hover(x, sy, x + w, sy + 22);
-                    float onA = animate("type:" + t, on ? 1 : 0, 18), hvA = animate("typeH:" + t, hv ? 1 : 0, 22);
-                    if (onA > 0.01f) {
-                        float lw2 = width(Role.LABEL, label), lx = x + (w - 2 - lw2) / 2f;
-                        net.evadeclient.gui.kit.Paint.slant(ctx, lx, sy + 19, lx + lw2, sy + 21, Theme.alpha(Tokens.A500, onA));
-                    }
-                    centered(ctx, label, x, x + w - 2, sy + 8, Theme.lerpColor(Theme.lerpColor(Tokens.N700, Tokens.N900, hvA), Tokens.N950, onA), on ? Role.STRONG : Role.LABEL);
-                    hot(x, sy, x + w, sy + 22, () -> switchType(t));
-                    x += w;
-                }
-                sub = null;
-            }
+        // Content tabs (what to browse), then Installed with its count at the right: one row of chrome.
+        int x = bx + 36;
+        float uy = y + 22;
+        for (ContentType t : TYPES) {
+            String label = typeLabel(t);
+            int w = width(Role.STRONG, label);
+            boolean on = tab == Tab.BROWSE && t == type, hv = hover(x - 8, y, x + w + 8, y + 26);
+            float onA = animate("type:" + t, on ? 1 : 0, 18), hvA = animate("typeH:" + t, hv ? 1 : 0, 22);
+            text(ctx, label, x, y + 7, Theme.lerpColor(Theme.lerpColor(Tokens.N700, Tokens.N900, hvA), Tokens.N950, onA), Role.STRONG);
+            if (onA > 0.01f) net.evadeclient.gui.kit.Paint.slant(ctx, x, uy, x + w, uy + 2, Theme.alpha(Tokens.A500, onA));
+            hot(x - 8, y, x + w + 8, y + 26, () -> { if (tab != Tab.BROWSE) tab = Tab.BROWSE; switchType(t); });
+            x += w + 20;
         }
-        if (sub != null) text(ctx, ellipsize(Role.LABEL, sub, sx - 10 - subX), subX, y + 8, Theme.TEXT_DIM, Role.LABEL);
+        int cxb = wx + ww - 36;
+        boolean hc = hover(cxb, y, cxb + 24, y + 24);
+        float hcv = button(ctx, "close", cxb, y, cxb + 24, y + 24, hc, 0, Theme.alpha(Tokens.N250, 0.7f), 0, Theme.alpha(Tokens.N250, 0.7f));
+        Icons.draw(ctx, "close", cxb + 6, y + 6, 12, Theme.lerpColor(Tokens.N800, Tokens.N950, hcv));
+        hot(cxb, y, cxb + 24, y + 24, () -> { if (client != null) client.setScreen(null); });
+
+        String inst = "Installed";
+        String count = installed.isEmpty() ? null : String.valueOf(installed.size());
+        int iw = width(Role.STRONG, inst) + (count != null ? width(Role.TINY, count) + 16 : 0);
+        int ix = cxb - 16 - iw;
+        boolean on = tab == Tab.INSTALLED, hv = hover(ix - 8, y, ix + iw + 8, y + 26);
+        float onA = animate("instTab", on ? 1 : 0, 18), hvA = animate("instTabH", hv ? 1 : 0, 22);
+        Icons.draw(ctx, "check", ix - 16, y + 7, 11, Theme.lerpColor(Tokens.N600, Tokens.N900, Math.max(onA, hvA)));
+        text(ctx, inst, ix, y + 7, Theme.lerpColor(Theme.lerpColor(Tokens.N700, Tokens.N900, hvA), Tokens.N950, onA), Role.STRONG);
+        if (count != null) {
+            int bxx = ix + width(Role.STRONG, inst) + 6, bw = width(Role.TINY, count) + 10;
+            net.evadeclient.gui.kit.Paint.pill(ctx, bxx, y + 6, bxx + bw, y + 18, Tokens.N250);
+            text(ctx, count, bxx + 5, y + 9, Tokens.N800, Role.TINY);
+        }
+        if (onA > 0.01f) net.evadeclient.gui.kit.Paint.slant(ctx, ix, uy, ix + width(Role.STRONG, inst), uy + 2, Theme.alpha(Tokens.A500, onA));
+        hot(ix - 20, y, ix + iw + 8, y + 26, () -> { if (tab != Tab.INSTALLED) { tab = Tab.INSTALLED; rescan(false); } });
         net.evadeclient.gui.kit.Paint.fadeLine(ctx, wx + 8, wy + 44, wx + ww - 8, Theme.alpha(0xFFFFFFFF, 0.06f));
     }
 
@@ -674,9 +664,12 @@ public class ModBrowserScreen extends Screen {
     // ---- browse tab -----------------------------------------------------
 
     private void renderBrowse(DrawContext ctx) {
-        // search + sort
-        int third = 76, sortW = third * 3 + 2, sx = cx + cw - sortW;
-        int inW = sx - 10 - cx;
+        // One toolbar row: search, Sort ▾ and Categories ▾.
+        String sortLabel = "Sort: " + sort.label;
+        String catLabel = category == null ? "Categories" : "Category: " + categoryLabel(category);
+        int sw = width(Role.BODY, sortLabel) + 36, cwd = Math.min(200, width(Role.BODY, catLabel) + 36);
+        int catX = cx + cw - cwd, sortX = catX - 8 - sw;
+        int inW = Math.min(420, sortX - 10 - cx);
         boolean hs = hover(cx, cy, cx + inW, cy + 24);
         float focus = animate("focus", searchFocused ? 1 : 0, 16);
         float ih = animate("ih", hs ? 1 : 0, 22);
@@ -684,57 +677,36 @@ public class ModBrowserScreen extends Screen {
         if (focus > 0.01f) net.evadeclient.gui.kit.Paint.ring(ctx, cx, cy, cx + inW, cy + 24, Tokens.R_SM, Theme.alpha(Tokens.A400, focus), 1);
         Icons.draw(ctx, "search", cx + 7, cy + 6, 12, Tokens.N600);
         boolean caret = searchFocused && Math.floorMod((long) (now() / 500), 2L) == 0;
-        if (query.isEmpty() && !searchFocused) text(ctx, "Search Modrinth " + noun(type), cx + 24, cy + 8, Tokens.N600, Role.BODY);
-        else text(ctx, trimStart(query, inW - 34) + (caret ? "_" : ""), cx + 24, cy + 8, Tokens.N950, Role.BODY);
+        if (query.isEmpty() && !searchFocused) {
+            text(ctx, "Search Modrinth " + noun(type), cx + 24, cy + 8, Tokens.N600, Role.BODY);
+            String hint = "Ctrl F";
+            int hw = width(Role.TINY, hint) + 10;
+            net.evadeclient.gui.kit.Paint.rect(ctx, cx + inW - 6 - hw, cy + 5, cx + inW - 6, cy + 19, Tokens.R_XS, Tokens.N250);
+            text(ctx, hint, cx + inW - 1 - hw, cy + 9, Tokens.N700, Role.TINY);
+        } else text(ctx, trimStart(query, inW - 34) + (caret ? "_" : ""), cx + 24, cy + 8, Tokens.N950, Role.BODY);
         hot(cx, cy, cx + inW, cy + 24, () -> searchFocused = true);
+        dropdownButton(ctx, "sortdd", sortX, cy, sw, sortLabel);
+        dropdownButton(ctx, "catsdd", catX, cy, cwd, catLabel);
 
-        net.evadeclient.gui.kit.Paint.sunken(ctx, sx, cy, sx + sortW, cy + 24, 12);
-        float sp = animate("sort", sort.ordinal(), 18);
-        float tx0 = sx + 2 + third * sp;
-        net.evadeclient.gui.kit.Paint.surface(ctx, tx0, cy + 2, tx0 + third - 2, cy + 22, 10, Tokens.E3.noAmbient(), 0, Float.NaN);
-        for (Sort s : Sort.values()) {
-            int x1 = sx + 2 + third * s.ordinal(), x2 = x1 + third - 2;
-            float on = Math.max(0f, 1f - Math.abs(sp - s.ordinal()));
-            centered(ctx, s.label, x1, x2, cy + 8, Theme.lerpColor(Tokens.N700, Tokens.N950, on), Role.LABEL);
-            hot(x1, cy, x2, cy + 24, () -> { if (sort != s) { sort = s; search(false); } });
+        // Active filters only, as removable chips.
+        int listTop = cy + 34;
+        if (category != null) {
+            String label = categoryLabel(category);
+            int w = width(Role.LABEL, label) + 30, y = cy + 32;
+            boolean hv = hover(cx, y, cx + w, y + 18);
+            net.evadeclient.gui.kit.Paint.surface(ctx, cx, y, cx + w, y + 18, 9, Tokens.E2.noAmbient().withFill(hv ? Tokens.N300 : Tokens.ACCENT_SURFACE), 0, Float.NaN);
+            net.evadeclient.gui.kit.Paint.ring(ctx, cx, y, cx + w, y + 18, 9, Theme.alpha(Tokens.A500, 0.6f), 1);
+            text(ctx, label, cx + 9, y + 5, Tokens.N950, Role.LABEL);
+            Icons.draw(ctx, "close", cx + w - 17, y + 5, 8, hv ? Tokens.N950 : Tokens.N700);
+            hot(cx, y, cx + w, y + 18, () -> { category = null; search(false); });
+            int clx = cx + w + 10;
+            boolean hcl = hover(clx, y, clx + width(Role.LABEL, "Clear") + 4, y + 18);
+            text(ctx, "Clear", clx, y + 5, hcl ? Tokens.N950 : Tokens.N700, Role.LABEL);
+            hot(clx, y, clx + width(Role.LABEL, "Clear") + 4, y + 18, () -> { category = null; search(false); });
+            listTop = y + 26;
         }
-
-        // category chips (wheel scrolls them sideways)
-        int chipY = cy + 32, chipH = 18;
-        int chipsW = 0;
-        String[][] cats = categories();
-        for (String[] c : cats) chipsW += width(Role.LABEL, c[0]) + 18 + 6;
-        int maxChip = Math.max(0, chipsW - 6 - cw);
-        chipScroll = Math.max(0, Math.min(maxChip, chipScroll));
-        overChips = hover(cx, chipY, cx + cw, chipY + chipH);
-        pushClip(ctx, cx, chipY - 2, cx + cw, chipY + chipH + 2);
-        int x = cx - (int) Math.round(chipScroll);
-        for (String[] c : cats) {
-            int w = width(Role.LABEL, c[0]) + 18;
-            boolean on = c[1] == null ? category == null : c[1].equals(category);
-            boolean hv = hover(x, chipY, x + w, chipY + chipH);
-            float hvA = animate("chip:" + c[0], hv ? 1 : 0, 22);
-            float onA = animate("chipOn:" + c[0], on ? 1 : 0, 18);
-            int fill = mix(Theme.lerpColor(Tokens.N200, Tokens.N250, hvA), Tokens.ACCENT_SURFACE, onA);
-            net.evadeclient.gui.kit.Paint.surface(ctx, x, chipY, x + w, chipY + chipH, chipH / 2f, Tokens.E2.noAmbient().withFill(fill), hvA, Float.NaN);
-            if (onA > 0.01f) net.evadeclient.gui.kit.Paint.ring(ctx, x, chipY, x + w, chipY + chipH, chipH / 2f, Theme.alpha(Tokens.A500, 0.7f * onA), 1);
-            text(ctx, c[0], x + 9, chipY + 5, Theme.lerpColor(Theme.lerpColor(Tokens.N800, Tokens.N950, hvA), Tokens.N950, onA), Role.LABEL);
-            String slug = c[1];
-            hot(x, chipY, x + w, chipY + chipH, () -> {
-                if (slug == null ? category != null : !slug.equals(category)) { category = slug; search(false); }
-            });
-            x += w + 6;
-        }
-        popClip(ctx);
-        if (maxChip > 0) {
-            // soft edge where more chips continue
-            int solid = Tokens.N100, clear = Tokens.N100 & 0xFFFFFF;
-            if (chipScroll < maxChip) net.evadeclient.gui.kit.Paint.hgradient(ctx, cx + cw - 24, chipY - 1, cx + cw, chipY + chipH + 1, 0, clear, solid);
-            if (chipScroll > 0) net.evadeclient.gui.kit.Paint.hgradient(ctx, cx, chipY - 1, cx + 24, chipY + chipH + 1, 0, solid, clear);
-        }
-
-        // results and detail
-        int listTop = chipY + chipH + 10, listH = cy + ch - listTop;
+        overChips = false;
+        int listH = cy + ch - listTop;
         boolean narrow = cw < 600;
         if (selected != null && narrow) {
             renderDetail(ctx, cx, listTop, cx + cw, listTop + listH);
@@ -745,8 +717,15 @@ public class ModBrowserScreen extends Screen {
         if (selected != null) renderDetail(ctx, cx + listW + 10, listTop, cx + cw, listTop + listH);
     }
 
+    /** The featured card: the first result, large, while nothing is searched or filtered (and no detail is open). */
+    private boolean hero() { return query.isBlank() && category == null && selected == null && !hits.isEmpty() && !loading; }
+
+    private static final int HERO_H = 108;
+
     private void renderResults(DrawContext ctx, int x, int y, int w, int h) {
-        int contentH = hits.size() * (ROW + GAP) + (loadingMore ? 24 : 0);
+        boolean hero = hero();
+        int first = hero ? 1 : 0, top0 = hero ? HERO_H + 16 : 0;
+        int contentH = top0 + (hits.size() - first) * (ROW + GAP) + (loadingMore ? 24 : 0);
         Scroll s = listScroll;
         s.clamp(contentH, h);
         s.step();
@@ -757,12 +736,17 @@ public class ModBrowserScreen extends Screen {
         m.pushMatrix();
         m.translate(0, -Theme.snap(ctx, (float) (s.pos - si)));
         try {
-            for (int i = 0; i < hits.size(); i++) {
-                int ry = y + i * (ROW + GAP) - si;
+            if (hero && y - si + HERO_H > y) renderHero(ctx, hits.get(0), x, y - si, w);
+            if (hero) {
+                int hy = y + HERO_H + 2 - si;
+                text(ctx, "MOST POPULAR", x + 2, hy + 3, Tokens.N700, Role.CAPS);
+            }
+            for (int i = first; i < hits.size(); i++) {
+                int ry = y + top0 + (i - first) * (ROW + GAP) - si;
                 if (ry + ROW < y || ry > y + h) continue;
                 renderHit(ctx, hits.get(i), x, ry, w);
             }
-            if (loadingMore) centered(ctx, "Loading more...", x, x + w, y + hits.size() * (ROW + GAP) - si + 6, Theme.TEXT_DIM, Role.LABEL);
+            if (loadingMore) centered(ctx, "Loading more…", x, x + w, y + top0 + (hits.size() - first) * (ROW + GAP) - si + 6, Tokens.N700, Role.LABEL);
         } finally {
             m.popMatrix();
         }
@@ -770,19 +754,61 @@ public class ModBrowserScreen extends Screen {
         edgeFades(ctx, s, x - 6, x + w + 6, y, y + h);
         scrollbar(ctx, s, x + w + 6, y, h, contentH);
 
-        if (loading) centered(ctx, "Searching Modrinth...", x, x + w, y + 30, Theme.TEXT_DIM, Role.BODY);
-        else if (error != null) {
-            centered(ctx, ellipsize(Role.BODY, error, w - 20), x, x + w, y + 30, Theme.DANGER, Role.BODY);
-            int bw = 70, bx = x + (w - bw) / 2, by = y + 48;
-            boolean hb = hover(bx, by, bx + bw, by + 20);
-            button(ctx, "retry", bx, by, bx + bw, by + 20, hb, Theme.CONTROL, Theme.CONTROL_HOVER, Theme.BORDER, Theme.RED);
-            centered(ctx, "Try again", bx, bx + bw, by + 6, Theme.TEXT, Role.LABEL);
-            hot(bx, by, bx + bw, by + 20, () -> search(false));
+        if (loading) {
+            for (int i = 0; i < Math.min(6, h / (ROW + GAP)); i++) skeleton(ctx, x, y + i * (ROW + GAP), w, i);
+        } else if (error != null) {
+            centered(ctx, ellipsize(Role.BODY, error, w - 20), x, x + w, y + 30, Tokens.DANGER, Role.BODY);
+            int bw = 80, bx = x + (w - bw) / 2, by = y + 48;
+            boolean hb = hover(bx, by, bx + bw, by + 22);
+            button(ctx, "retry", bx, by, bx + bw, by + 22, hb, Theme.CONTROL, Theme.CONTROL_HOVER, Theme.BORDER, Theme.BORDER);
+            centered(ctx, "Try again", bx, bx + bw, by + 7, Tokens.N950, Role.LABEL);
+            hot(bx, by, bx + bw, by + 22, () -> search(false));
         } else if (hits.isEmpty()) {
-            centered(ctx, query.isBlank() ? "Nothing here" : "No " + noun(type) + " match \"" + ellipsize(Role.BODY, query, 200) + "\"", x, x + w, y + 30, Theme.TEXT_DIM, Role.BODY);
+            centered(ctx, query.isBlank() ? "Nothing here" : "No " + noun(type) + " match \u201C" + ellipsize(Role.BODY, query, 200) + "\u201D", x, x + w, y + 30, Tokens.N700, Role.BODY);
         }
-        // more pages as the list nears its end
         if (!loading && !loadingMore && error == null && hits.size() < total && s.target >= s.max - 160) search(true);
+    }
+
+    /** A loading placeholder row: a shimmer band crossing a neutral skeleton (still under reduced motion). */
+    private void skeleton(DrawContext ctx, int x, int y, int w, int i) {
+        net.evadeclient.gui.kit.Paint.rect(ctx, x, y, x + w, y + ROW, Tokens.R_MD, Theme.alpha(Tokens.N200, 0.7f));
+        net.evadeclient.gui.kit.Paint.rect(ctx, x + 10, y + 10, x + 46, y + 46, 6, Tokens.N250);
+        net.evadeclient.gui.kit.Paint.rect(ctx, x + 58, y + 14, x + 58 + 120 + (i * 37) % 80, y + 22, 4, Tokens.N250);
+        net.evadeclient.gui.kit.Paint.rect(ctx, x + 58, y + 32, x + 58 + 260 + (i * 53) % 120, y + 38, 3, Theme.alpha(Tokens.N250, 0.7f));
+        if (anims && Motion.decorative() && net.evadeclient.gui.kit.Paint.gpu()) {
+            float t = (float) ((now() / 1400.0 + i * 0.08) % 1.0);
+            float sx = x - 120 + (w + 240) * t;
+            net.evadeclient.gui.kit.Paint.hgradient(ctx, Math.max(x, sx - 60), y, Math.min(x + w, sx + 60), y + ROW, Tokens.R_MD, 0x00FFFFFF, Theme.alpha(0xFFFFFFFF, 0.035f));
+        }
+    }
+
+    /** The featured project: a large lit card with its icon, name, author, two lines and the Install action. */
+    private void renderHero(DrawContext ctx, Hit hit, int x, int y, int w) {
+        boolean hv = hover(x, y, x + w, y + HERO_H);
+        float h = animate("hero", hv ? 1 : 0, 14);
+        net.evadeclient.gui.kit.Paint.surface(ctx, x, y, x + w, y + HERO_H, Tokens.R_LG, Tokens.E3.withFill(Theme.lerpColor(Tokens.N200, Tokens.N250, h)), h, mouseX - x);
+        // A soft light behind the icon, in the accent: the one bit of colour on the page.
+        net.evadeclient.gui.kit.Paint.radial(ctx, x, y, x + w, y + HERO_H, Tokens.R_LG, Theme.alpha(Tokens.A700, 0.22f), Tokens.A700 & 0xFFFFFF, x + 56, y + HERO_H / 2f, 150);
+        iconMask = Theme.lerpColor(Tokens.N200, Tokens.N250, h);
+        drawIcon(ctx, "hit:" + hit.projectId(), hit.iconUrl(), hit.projectId(), null, hit.title(), x + 20, y + 18, 72);
+        iconMask = 0;
+        int tx = x + 108;
+        text(ctx, "FEATURED", tx, y + 18, Tokens.A400, Role.CAPS);
+        text(ctx, ellipsize(Role.TITLE, hit.title(), w - 240), tx, y + 30, Tokens.N950, Role.TITLE);
+        text(ctx, ellipsize(Role.LABEL, "by " + hit.author() + "   ·   " + compact(hit.downloads()) + " downloads   ·   updated " + ago(hit.dateModified()), w - 240),
+                tx, y + 48, Tokens.N700, Role.LABEL);
+        int ly = y + 64;
+        for (String line : wrapMax(Role.SMALL, hit.description(), w - 240, 2)) { text(ctx, line, tx, ly, Tokens.N800, Role.SMALL); ly += 10; }
+        hot(x, y, x + w, y + HERO_H, () -> select(hit));
+        installButton(ctx, hit, x + w - 20 - 110, y + (HERO_H - 28) / 2, 110, 28); // on top of the card's hot
+    }
+
+    private List<String> wrapMax(Role r, String s, int w, int max) {
+        List<String> l = wrap(r, s == null ? "" : s, w);
+        if (l.size() <= max) return l;
+        List<String> out = new ArrayList<>(l.subList(0, max));
+        out.set(max - 1, ellipsize(r, out.get(max - 1) + " " + l.get(max), w));
+        return out;
     }
 
     private void renderHit(DrawContext ctx, Hit hit, int x, int y, int w) {
@@ -790,44 +816,159 @@ public class ModBrowserScreen extends Screen {
         boolean hv = hover(x, y, x + w, y + ROW);
         float h = animate("hit:" + hit.projectId(), hv ? 1 : 0, 14);
         float on = animate("hitSel:" + hit.projectId(), sel ? 1 : 0, 16);
-        net.evadeclient.gui.kit.Paint.surface(ctx, x, y, x + w, y + ROW, Tokens.R_MD, Tokens.E2.noAmbient().withFill(Theme.lerpColor(Tokens.N200, Tokens.N250, h)), h, mouseX - x);
+        int fill = Theme.lerpColor(Tokens.N200, Tokens.N250, h);
+        net.evadeclient.gui.kit.Paint.surface(ctx, x, y, x + w, y + ROW, Tokens.R_MD, Tokens.E2.noAmbient().withFill(fill), h, mouseX - x);
         if (on > 0.01f) {
-            net.evadeclient.gui.kit.Paint.hgradient(ctx, x, y, x + w, y + ROW, Tokens.R_MD, Theme.alpha(Tokens.A900, 0.45f * on), Theme.alpha(Tokens.A900, 0f));
-            net.evadeclient.gui.kit.Paint.slant(ctx, x + 1, y + 9, x + 3, y + ROW - 9, Theme.alpha(Tokens.A500, on));
+            net.evadeclient.gui.kit.Paint.hgradient(ctx, x, y, x + w, y + ROW, Tokens.R_MD, Theme.alpha(Tokens.ACCENT_SURFACE, 0.8f * on), Theme.alpha(Tokens.ACCENT_SURFACE, 0f));
+            net.evadeclient.gui.kit.Paint.slant(ctx, x + 4, y + 12, x + 6, y + ROW - 12, Theme.alpha(Tokens.A500, on));
         }
-
-        drawIcon(ctx, "hit:" + hit.projectId(), hit.iconUrl(), hit.projectId(), null, hit.title(), x + 9, y + 8, 32);
-        int tx = x + 50, right = x + w - 10;
-        // right column: downloads, and Installed / Installing
-        String dl = compact(hit.downloads()) + " downloads";
-        int dlw = width(Role.SMALL, dl);
-        Icons.draw(ctx, "mods", right - dlw - 12, y + 10, 9, Tokens.N600);
-        text(ctx, dl, right - dlw, y + 11, Tokens.N700, Role.SMALL);
-        String status = installing.containsKey(hit.projectId()) ? "Installing" : isInstalled(hit.projectId()) ? "Installed" : null;
-        int rightCol = dlw;
-        if (status != null) {
-            int sw = width(Role.CAPS, status.toUpperCase(Locale.ROOT)) + 10;
-            int sy = y + 26;
-            int sc = status.equals("Installed") ? Tokens.OK : Tokens.INFO;
-            net.evadeclient.gui.kit.Paint.pill(ctx, right - sw, sy, right, sy + 12, Theme.alpha(sc, 0.14f));
-            text(ctx, status.toUpperCase(Locale.ROOT), right - sw + 5, sy + 3, sc, Role.CAPS);
-            rightCol = Math.max(rightCol, sw);
-        }
-        int textW = right - rightCol - 10 - tx;
-        String title = ellipsize(Role.STRONG, hit.title(), textW);
-        text(ctx, title, tx, y + 9, Tokens.N950, Role.STRONG);
-        int ax = tx + width(Role.STRONG, title) + 6;
-        if (ax < tx + textW - 20) text(ctx, ellipsize(Role.LABEL, "by " + hit.author(), tx + textW - ax), ax, y + 10, Tokens.N700, Role.LABEL);
-        text(ctx, ellipsize(Role.SMALL, hit.description(), textW), tx, y + 27, Tokens.N800, Role.SMALL);
         hot(x, y, x + w, y + ROW, () -> select(hit));
+        iconMask = fill;
+        drawIcon(ctx, "hit:" + hit.projectId(), hit.iconUrl(), hit.projectId(), null, hit.title(), x + 10, y + 10, 36);
+        iconMask = 0;
+        int tx = x + 58, right = x + w - 10;
+        int bw = 82;
+        installButton(ctx, hit, right - bw, y + (ROW - 22) / 2, bw, 22);
+        right -= bw + 14;
+        // Downloads and freshness, tabular, right-aligned before the action.
+        String dl = compact(hit.downloads());
+        int dlw = width(Role.LABEL, dl);
+        Icons.draw(ctx, "mods", right - dlw - 13, y + 13, 9, Tokens.N600);
+        text(ctx, dl, right - dlw, y + 14, Tokens.N800, Role.LABEL);
+        String up = ago(hit.dateModified());
+        int uw = width(Role.SMALL, up);
+        text(ctx, up, right - uw, y + 30, Tokens.N600, Role.SMALL);
+        int textW = right - Math.max(dlw + 13, uw) - 14 - tx;
+        String title = ellipsize(Role.STRONG, hit.title(), textW);
+        text(ctx, title, tx, y + 10, Tokens.N950, Role.STRONG);
+        int ax = tx + width(Role.STRONG, title) + 6;
+        if (ax < tx + textW - 20) text(ctx, ellipsize(Role.LABEL, "by " + hit.author(), tx + textW - ax), ax, y + 11, Tokens.N700, Role.LABEL);
+        text(ctx, ellipsize(Role.SMALL, hit.description(), textW), tx, y + 25, Tokens.N800, Role.SMALL);
+        // Up to three tags, neutral.
+        int gx = tx;
+        List<String> cats = hit.categories() == null ? List.of() : hit.categories();
+        for (int i = 0, n = 0; i < cats.size() && n < 3; i++) {
+            String c = categoryLabel(cats.get(i));
+            if (c == null) continue;
+            int cw2 = width(Role.TINY, c) + 10;
+            if (gx + cw2 > tx + textW) break;
+            net.evadeclient.gui.kit.Paint.pill(ctx, gx, y + 37, gx + cw2, y + 48, Tokens.N250);
+            text(ctx, c, gx + 5, y + 39, Tokens.N800, Role.TINY);
+            gx += cw2 + 4;
+            n++;
+        }
+    }
+
+    /**
+     * A project's install action, sized w x h: Secondary "Install" (it opens the project and, for a mod, checks what it
+     * needs, then asks), a progress pill while installing, and a quiet "Installed" with a check once it is there.
+     */
+    private void installButton(DrawContext ctx, Hit hit, int x, int y, int w, int h) {
+        String pid = hit.projectId();
+        String prog = installing.get(pid);
+        if (prog != null) {
+            net.evadeclient.gui.kit.Paint.rect(ctx, x, y, x + w, y + h, Tokens.R_SM, Tokens.N250);
+            float t = (float) ((now() / 900.0) % 1.0);
+            net.evadeclient.gui.kit.Paint.rect(ctx, x, y + h - 3, x + w * (0.25f + 0.75f * (anims ? t : 1f)), y + h, 1.5f, Tokens.A500);
+            centered(ctx, "Installing…", x, x + w, y + (h - 8) / 2, Tokens.N950, Role.LABEL);
+            return;
+        }
+        if (isInstalled(pid)) {
+            Icons.draw(ctx, "check", x + (w - width(Role.LABEL, "Installed")) / 2 - 8, y + (h - 9) / 2, 9, Tokens.OK);
+            centered(ctx, "  Installed", x, x + w, y + (h - 8) / 2, Tokens.N800, Role.LABEL);
+            return;
+        }
+        boolean hv = hover(x, y, x + w, y + h);
+        float hb = button(ctx, "ib:" + pid, x, y, x + w, y + h, hv, Theme.CONTROL, Theme.CONTROL_HOVER, Theme.BORDER, Theme.BORDER);
+        Icons.draw(ctx, "plus", x + 9, y + (h - 9) / 2, 9, Theme.lerpColor(Tokens.N800, Tokens.N950, hb));
+        centered(ctx, "  Install", x, x + w, y + (h - 8) / 2, Tokens.N950, Role.STRONG);
+        hot(x, y, x + w, y + h, () -> {
+            select(hit);
+            if (type == ContentType.MOD && !planning) planInstall(pid);
+        });
+    }
+
+    /** A Modrinth category slug as its label, or null when it isn't one of the browser's categories. */
+    private static String categoryLabel(String slug) {
+        for (String[][] list : new String[][][]{CATEGORIES, PACK_CATEGORIES, SHADER_CATEGORIES, DATAPACK_CATEGORIES})
+            for (String[] c : list) if (slug.equals(c[1])) return c[0];
+        return null;
+    }
+
+    /** A dropdown trigger (raised, value and chevron) opening popover {@code id}. */
+    private void dropdownButton(DrawContext ctx, String id, int x, int y, int w, String label) {
+        boolean open = id.equals(popup), hv = hover(x, y, x + w, y + 24);
+        float h = animate("dd:" + id, hv || open ? 1 : 0, 22);
+        net.evadeclient.gui.kit.Paint.surface(ctx, x, y, x + w, y + 24, Tokens.R_SM, Tokens.E3.noAmbient().withFill(Theme.lerpColor(Tokens.N250, Tokens.N300, h)), h, Float.NaN);
+        text(ctx, ellipsize(Role.BODY, label, w - 30), x + 10, y + 8, Tokens.N950, Role.BODY);
+        var m = ctx.getMatrices();
+        m.pushMatrix();
+        m.translate(x + w - 13, y + 12);
+        m.rotate((float) Math.toRadians(open ? -90 : 90));
+        Icons.draw(ctx, "chevron_r", -4, -4, 8, Tokens.N700);
+        m.popMatrix();
+        hot(x, y, x + w, y + 24, () -> { popup = open ? null : id; popupX = x; popupY = y + 28; popupW = w; popupAt = now(); });
+    }
+
+    private String popup;
+    private int popupX, popupY, popupW;
+    private double popupAt;
+
+    /** The open dropdown's menu, drawn over everything; a click outside closes it. */
+    private void renderPopup(DrawContext ctx) {
+        if (popup == null || tab != Tab.BROWSE) { popup = null; return; }
+        hot(0, 0, width, height, () -> popup = null);
+        List<String[]> opts = new ArrayList<>();
+        if (popup.equals("sortdd")) for (Sort so : Sort.values()) opts.add(new String[]{so.label, so.name(), sort == so ? "1" : ""});
+        else for (String[] c : categories()) opts.add(new String[]{c[0], c[1] == null ? "" : c[1], (c[1] == null ? category == null : c[1].equals(category)) ? "1" : ""});
+        int cols = opts.size() > 10 ? 2 : 1, colW = Math.max(popupW, 150), rows = (opts.size() + cols - 1) / cols;
+        int w = colW * cols + 8, h = rows * 22 + 8;
+        int x = Math.max(wx + 8, Math.min(popupX + popupW - w, wx + ww - 8 - w)), y = popupY;
+        float a = anims ? Motion.standard(Motion.clamp01((float) ((now() - popupAt) / Math.max(1, Motion.duration(Motion.DUR_QUICK))))) : 1f;
+        float base = Theme.fade;
+        Theme.fade = base * a;
+        try {
+            net.evadeclient.gui.kit.Paint.surface(ctx, x, y, x + w, y + h, Tokens.R_MD, Tokens.E4, 0, Float.NaN);
+            hot(x, y, x + w, y + h, () -> { });
+            for (int i = 0; i < opts.size(); i++) {
+                String[] o = opts.get(i);
+                int ox = x + 4 + (i / rows) * colW, oy = y + 4 + (i % rows) * 22;
+                boolean hv = hover(ox, oy, ox + colW, oy + 22), on = !o[2].isEmpty();
+                if (hv) net.evadeclient.gui.kit.Paint.rect(ctx, ox, oy, ox + colW, oy + 22, Tokens.R_XS + 1, Tokens.N350);
+                if (on) Icons.draw(ctx, "check", ox + 6, oy + 6, 10, Tokens.A400);
+                text(ctx, o[0], ox + 22, oy + 7, on ? Tokens.N950 : Tokens.N800, Role.BODY);
+                hot(ox, oy, ox + colW, oy + 22, () -> {
+                    if (popup.equals("sortdd")) {
+                        Sort ns = Sort.valueOf(o[1]);
+                        if (ns != sort) { sort = ns; search(false); }
+                    } else {
+                        String slug = o[1].isEmpty() ? null : o[1];
+                        if (slug == null ? category != null : !slug.equals(category)) { category = slug; search(false); }
+                    }
+                    popup = null;
+                });
+            }
+        } finally {
+            Theme.fade = base;
+        }
     }
 
     // ---- detail panel ---------------------------------------------------
 
     private void renderDetail(DrawContext ctx, int x1, int y1, int x2, int y2) {
         Hit hit = selected;
-        Theme.roundBordered(ctx, x1, y1, x2, y2, Theme.CARD, Theme.BORDER);
-        int pad = 12, w = x2 - x1 - pad * 2;
+        // Slides in from the right (spec 7.8), a fade at reduced motion.
+        float in = anims ? Motion.standard(Motion.clamp01((float) ((now() - detailAt) / Math.max(1, Motion.duration(Motion.DUR_BASE))))) : 1f;
+        float slide = Motion.decorative() ? (1 - in) * 24 : 0;
+        var mm0 = ctx.getMatrices();
+        mm0.pushMatrix();
+        mm0.translate(Theme.snap(ctx, slide), 0);
+        float base0 = Theme.fade;
+        Theme.fade = base0 * in;
+        try {
+        net.evadeclient.gui.kit.Paint.surface(ctx, x1, y1, x2, y2, Tokens.R_LG, Tokens.E3.noAmbient().withFill(Tokens.N200), 0, mouseX - x1);
+        net.evadeclient.gui.kit.Paint.radial(ctx, x1, y1, x2, y2, Tokens.R_LG, Theme.alpha(Tokens.A700, 0.20f), Tokens.A700 & 0xFFFFFF, x1 + 40, y1 + 34, 120);
+        int pad = 14, w = x2 - x1 - pad * 2;
 
         Scroll s = detailScroll;
         s.step();
@@ -840,13 +981,15 @@ public class ModBrowserScreen extends Screen {
         int y = y1 + pad - si;
         int x = x1 + pad;
         try {
-            drawIcon(ctx, "hit:" + hit.projectId(), hit.iconUrl(), hit.projectId(), null, hit.title(), x, y, 40);
-            int tx = x + 50, tw = w - 50 - 20;
-            text(ctx, ellipsize(Role.STRONG, hit.title(), tw), tx, y + 4, Theme.TEXT, Role.STRONG);
-            text(ctx, ellipsize(Role.LABEL, "by " + hit.author(), tw), tx, y + 17, Theme.TEXT_DIM, Role.LABEL);
+            iconMask = Tokens.N200;
+            drawIcon(ctx, "hit:" + hit.projectId(), hit.iconUrl(), hit.projectId(), null, hit.title(), x, y, 52);
+            iconMask = 0;
+            int tx = x + 64, tw = w - 64 - 20;
+            text(ctx, ellipsize(Role.TITLE, hit.title(), tw), tx, y + 4, Tokens.N950, Role.TITLE);
+            text(ctx, ellipsize(Role.LABEL, "by " + hit.author(), tw), tx, y + 22, Tokens.N800, Role.LABEL);
             String meta = compact(hit.downloads()) + " downloads" + (hit.dateModified() != null ? "  ·  updated " + ago(hit.dateModified()) : "");
-            text(ctx, ellipsize(Role.SMALL, meta, tw), tx, y + 29, Theme.TEXT_FAINT, Role.SMALL);
-            y += 48;
+            text(ctx, ellipsize(Role.SMALL, meta, tw), tx, y + 36, Tokens.N700, Role.SMALL);
+            y += 62;
 
             y = renderInstallBox(ctx, hit, x, y, w);
             y += 10;
@@ -863,7 +1006,7 @@ public class ModBrowserScreen extends Screen {
                 for (String para : sum.split("\n")) {
                     for (String line : wrap(Role.LABEL, para, w)) {
                         if (lines++ >= 18) break;
-                        text(ctx, line, x, y, Theme.TEXT_SOFT, Role.LABEL);
+                        text(ctx, line, x, y, Tokens.N800, Role.LABEL);
                         y += 11;
                     }
                     y += 4;
@@ -891,7 +1034,7 @@ public class ModBrowserScreen extends Screen {
                     int shown = 0;
                     for (Version v : versions) {
                         if (shown++ >= 8) break;
-                        Theme.roundBordered(ctx, x, y, x + w, y + 20, Theme.ROW, Theme.DIVIDER);
+                        net.evadeclient.gui.kit.Paint.rect(ctx, x, y, x + w, y + 20, Tokens.R_SM, Theme.alpha(Tokens.N250, 0.6f));
                         String type = v.type().isEmpty() ? "" : v.type().toUpperCase(Locale.ROOT);
                         int typeW = type.isEmpty() ? 0 : width(Role.CAPS, type) + 8;
                         String when = v.published() != null ? ago(v.published()) : "";
@@ -925,9 +1068,13 @@ public class ModBrowserScreen extends Screen {
         // the panel's close button, over its content
         int bx = x2 - 22, by = y1 + 8;
         boolean hb = hover(bx, by, bx + 14, by + 14);
-        float hv = button(ctx, "detailClose", bx, by, bx + 14, by + 14, hb, Theme.CONTROL, Theme.CONTROL_HOVER, Theme.BORDER, Theme.RED);
-        Icons.draw(ctx, "close", bx + 2, by + 2, 10, Theme.lerpColor(Theme.TEXT_DIM, Theme.TEXT, hv));
+        float hv = button(ctx, "detailClose", bx - 4, by - 4, bx + 18, by + 18, hb, 0, Theme.alpha(Tokens.N300, 0.8f), 0, Theme.alpha(Tokens.N300, 0.8f));
+        Icons.draw(ctx, "close", bx + 1, by + 1, 12, Theme.lerpColor(Tokens.N700, Tokens.N950, hv));
         hot(bx, by, bx + 14, by + 14, () -> { selected = null; detailGen++; plan = null; });
+        } finally {
+            Theme.fade = base0;
+            mm0.popMatrix();
+        }
     }
 
     /** The Install button, or the plan to confirm, or progress. Returns the y below it. */
@@ -1080,7 +1227,7 @@ public class ModBrowserScreen extends Screen {
         String chk = checking ? "Checking..." : "Check for updates";
         int cw1 = width(Role.LABEL, chk) + 20;
         boolean h1 = hover(cx, y, cx + cw1, y + 22) && !checking;
-        button(ctx, "check", cx, y, cx + cw1, y + 22, h1, Theme.RED, Theme.RED_BRIGHT, Theme.RED, Theme.RED_BRIGHT);
+        button(ctx, "check", cx, y, cx + cw1, y + 22, h1, Theme.CONTROL, Theme.CONTROL_HOVER, Theme.BORDER, Theme.BORDER);
         centered(ctx, chk, cx, cx + cw1, y + 7, Theme.ON_ACCENT, Role.LABEL);
         if (!checking) hot(cx, y, cx + cw1, y + 22, () -> rescan(true));
         String open = "Open mods folder";
@@ -1180,7 +1327,7 @@ public class ModBrowserScreen extends Screen {
                 String label = "Update";
                 int bw = width(Role.LABEL, label) + 18, bx = right - bw;
                 boolean hb = hover(bx, by, right, by + 20);
-                button(ctx, "up:" + mod.fileName(), bx, by, right, by + 20, hb, Theme.RED, Theme.RED_BRIGHT, Theme.RED, Theme.RED_BRIGHT);
+                button(ctx, "up:" + mod.fileName(), bx, by, right, by + 20, hb, Theme.CONTROL, Theme.CONTROL_HOVER, Theme.BORDER, Theme.BORDER);
                 centered(ctx, label, bx, right, by + 6, Theme.ON_ACCENT, Role.STRONG);
                 if (hb) setTip("Update to " + up.versionNumber());
                 hot(bx, by, right, by + 20, () -> runUpdate(mod, up));
@@ -1225,6 +1372,9 @@ public class ModBrowserScreen extends Screen {
      * A mod icon, or a lettered placeholder while it loads (or when there is none). Web icons come from Modrinth's CDN
      * only; when one can't be decoded (lossy WebP) the project's legacy icon.png is tried.
      */
+    /** Set by a caller around drawIcon: the surface colour under the icon, used to round its corners (0 = none). */
+    private int iconMask;
+
     private void drawIcon(DrawContext ctx, String key, String url, String projectId, byte[] jarIcon, String title, int x, int y, int size) {
         Identifier id = null;
         if (url != null && ModrinthApi.isModrinthCdn(url)) {
@@ -1242,14 +1392,19 @@ public class ModBrowserScreen extends Screen {
             id = browser.icons.get(key, () -> jarIcon);
         }
         if (id != null) {
-            Theme.round(ctx, x, y, x + size, y + size, Theme.CONTROL, Theme.R);
             IconCache.draw(ctx, id, x, y, size);
+            // Rounded corners: a ring in the surface colour masks the square texture to r = 17% of its size.
+            if (iconMask != 0 && net.evadeclient.gui.kit.Paint.gpu()) {
+                float r = Math.max(4, size * 0.17f);
+                net.evadeclient.render.ui.UiShape.shape(x - 4, y - 4, x + size + 4, y + size + 4).radius(r + 4).borderGui(iconMask | 0xFF000000, 4.5f).draw(ctx);
+                net.evadeclient.gui.kit.Paint.ring(ctx, x, y, x + size, y + size, r, Theme.alpha(0xFFFFFFFF, 0.08f), 1);
+            }
             return;
         }
         net.evadeclient.gui.kit.Paint.rect(ctx, x, y, x + size, y + size, Tokens.R_SM, Tokens.N250);
         String letter = title == null || title.isBlank() ? "?" : title.substring(0, 1).toUpperCase(Locale.ROOT);
         Role r = size >= 36 ? Role.TITLE : Role.STRONG;
-        centered(ctx, letter, x, x + size, y + (size - (r == Role.TITLE ? 13 : 9)) / 2, Theme.RED_BRIGHT, r);
+        centered(ctx, letter, x, x + size, y + (size - (r == Role.TITLE ? 13 : 9)) / 2, Tokens.N800, r);
     }
 
     private static boolean decodable(byte[] webp) {

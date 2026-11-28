@@ -143,7 +143,19 @@ public final class ColorPicker {
     private int rowY() { return (target != null && target.hasAlpha() ? alphaY() + STRIP : HUE_Y + STRIP) + 14; }
     private int swatchY() { return rowY() + ROW_H + 26; }
     private int recentY() { return swatchY() + SW + 22; }
-    private int height() { return recentY() + SW + PAD; }
+    private int height() { return ColorHistory.get().isEmpty() ? swatchY() + SW + PAD : recentY() + SW + PAD; }
+
+    /** Handle travel inset: the 14 px ring handles stay inside the square and strips. */
+    private static final int IN = 7;
+
+    private static float hx(float t) { return PAD + IN + t * (SV_W - 2 * IN); }
+
+    private static float sy(float t) { return TOP + IN + t * (SV_H - 2 * IN); }
+
+    private float outScale = 1f;
+
+    /** The host draws the picker scaled by {@code s} (design units): the test hooks report GUI px. */
+    public void setScale(float s) { outScale = s > 0 ? s : 1f; }
 
     private static float swatchX(int i, int n) { return PAD + i * ((SV_W - SW) / (float) (n - 1)); }
 
@@ -152,9 +164,10 @@ public final class ColorPicker {
         k = Math.min(1f, Math.min((screenW - 12) / (float) PW, (screenH - 12) / (float) ph));
         k = Math.max(0.4f, k);
         int w = Math.round(PW * k), h = Math.round(ph * k);
-        int x = (int) Math.round(anchorX) - w - 10;
-        if (x < 6) x = (int) Math.round(anchorX) + 16;
-        int y = (int) Math.round(anchorY) - h / 2;
+        // Anchored 8 px from the trigger: to its left, or flipped to its right when there is no room.
+        int x = (int) Math.round(anchorX) - w - 8;
+        if (x < 6) x = (int) Math.round(anchorX) + 34;
+        int y = (int) Math.round(anchorY) - 24;
         px = Math.max(6, Math.min(screenW - w - 6, x));
         py = Math.max(6, Math.min(screenH - h - 6, y));
     }
@@ -189,7 +202,7 @@ public final class ColorPicker {
         float a0 = Motion.clamp01((System.currentTimeMillis() - openedAt) / (float) Math.max(1, Motion.duration(Motion.DUR_QUICK)));
         if (Motion.level() == Motion.Level.OFF) a0 = 1f;
         // A soft dim behind the popover keeps the eye on it.
-        Paint.rect(ctx, 0, 0, screenW, screenH, 0, Theme.alpha(Tokens.N0, 0.30f * a0));
+        Paint.rect(ctx, 0, 0, screenW, screenH, 0, Theme.alpha(Tokens.N0, 0.35f * a0));
         float a = Motion.standard(Motion.clamp01((System.currentTimeMillis() - openedAt) / (float) Math.max(1, Motion.duration(Motion.DUR_QUICK))));
         if (Motion.level() == Motion.Level.OFF) a = 1f;
         var m = ctx.getMatrices();
@@ -229,7 +242,7 @@ public final class ColorPicker {
                 ctx.fillGradient(PAD + i, TOP, PAD + i + 1, TOP + SV_H, Theme.fa(top), Theme.fa(0xFF000000));
             }
         }
-        handle(ctx, PAD + sat * SV_W, TOP + (1 - val) * SV_H, current() | 0xFF000000);
+        handle(ctx, hx(sat), sy(1 - val), current() | 0xFF000000);
 
         // Hue strip: the six hue segments end to end, rounded at the ends.
         float seg = SV_W / 6f;
@@ -244,7 +257,7 @@ public final class ColorPicker {
                         Color.HSBtoRGB((i + j / seg) / 6f, 1f, 1f) | 0xFF000000);
             }
         }
-        handle(ctx, PAD + hue * SV_W, HUE_Y + STRIP / 2f, pure);
+        handle(ctx, hx(hue), HUE_Y + STRIP / 2f, pure);
 
         // Alpha strip over a checkerboard.
         if (target.hasAlpha()) {
@@ -253,7 +266,7 @@ public final class ColorPicker {
             int rgb = current() & 0xFFFFFF;
             Paint.hgradient(ctx, PAD, ay, PAD + SV_W, ay + STRIP, STRIP / 2f, 0xFF000000 | rgb, rgb);
             Paint.ring(ctx, PAD, ay, PAD + SV_W, ay + STRIP, STRIP / 2f, Theme.alpha(0xFFFFFFFF, 0.08f), 1);
-            handle(ctx, PAD + alpha * SV_W, ay + STRIP / 2f, current());
+            handle(ctx, hx(alpha), ay + STRIP / 2f, current());
         }
 
         // Before | after, the hex value, Chroma and Theme.
@@ -312,14 +325,15 @@ public final class ColorPicker {
         int[] pal = ColorSetting.PALETTE;
         for (int i = 0; i < pal.length; i++) swatch(ctx, swatchX(i, pal.length), sy, pal[i], mx, my);
 
-        // Recent colours: eight slots, the empty ones dashed.
+        // Recent colours (once there are any): eight slots, the empty ones as small dashed squares.
+        if (ColorHistory.get().isEmpty()) return;
         int ryy = recentY();
         UiFont.caps(ctx, tr, "RECENT", PAD, ryy - 13, Tokens.N600, Role.CAPS_SM, 1f, smooth());
         List<Integer> recent = ColorHistory.get();
         for (int i = 0; i < 8; i++) {
             float x = PAD + i * ((SV_W - SW) / 7f);
             if (i < recent.size()) swatch(ctx, x, ryy, recent.get(i), mx, my);
-            else Paint.dashed(ctx, Math.round(x), ryy, Math.round(x) + SW, ryy + SW, Theme.alpha(Tokens.N500, 0.8f));
+            else Paint.dashed(ctx, Math.round(x) + 3, ryy + 3, Math.round(x) + SW - 3, ryy + SW - 3, Theme.alpha(Tokens.N500, 0.7f));
         }
     }
 
@@ -402,11 +416,11 @@ public final class ColorPicker {
     public void mouseReleased() { dragging = Part.NONE; }
 
     private void drag(double mx, double my) {
-        float fx = (float) Math.max(0, Math.min(1, (mx - PAD) / SV_W));
+        float fx = (float) Math.max(0, Math.min(1, (mx - PAD - IN) / (SV_W - 2 * IN)));
         switch (dragging) {
             case SV -> {
                 sat = fx;
-                val = 1f - (float) Math.max(0, Math.min(1, (my - TOP) / SV_H));
+                val = 1f - (float) Math.max(0, Math.min(1, (my - TOP - IN) / (SV_H - 2 * IN)));
             }
             case HUE -> hue = Math.min(0.9999f, fx);
             case ALPHA -> alpha = fx;
@@ -489,6 +503,6 @@ public final class ColorPicker {
 
     /** Test hook: where (GUI pixels) a point of the saturation/value area is drawn after the last render. */
     public double[] svPointForTest(float s, float v) {
-        return new double[]{px + (PAD + s * SV_W) * k, py + (TOP + (1 - v) * SV_H) * k};
+        return new double[]{(px + hx(s) * k) * outScale, (py + sy(1 - v) * k) * outScale};
     }
 }

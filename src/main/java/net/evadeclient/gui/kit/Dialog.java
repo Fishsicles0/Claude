@@ -51,9 +51,13 @@ public final class Dialog {
                 m.scale(sc, sc);
                 m.translate(-sw / 2f, -sh / 2f + Theme.snap(k.ctx, (1 - e) * 10));
             }
-            Paint.surface(k.ctx, x, y, x + w, y + h, Tokens.R_LG, Tokens.E5, 0, Float.NaN);
+            // Evade Glass shell (SHEET: it refracts the page and the scrim under it); Off is the solid e5.
+            Paint.glass(k, x, y, x + w, y + h, Tokens.R_LG, GlassStyle.SHEET, 0);
             k.text(title, x + PAD, y + PAD - 3, Tokens.N950, Role.HEADLINE);
             int ty = y + PAD + 24 + 8;
+            // Body copy longer than one line sits on a faint scrim plate when it is on glass (CRITIQUE 5.2 rule 3).
+            if (lines.size() > 1 && net.evadeclient.render.ui.Glass.on())
+                Paint.rect(k.ctx, x + PAD - 6, ty - 5, x + w - PAD + 6, ty + lines.size() * 12 + 3, Tokens.R_SM, Theme.alpha(Tokens.N0, 0.25f));
             for (String l : lines) {
                 k.text(l, x + PAD, ty, Tokens.N800, Role.BODY);
                 ty += 12;

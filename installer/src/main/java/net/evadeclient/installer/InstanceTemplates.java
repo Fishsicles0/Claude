@@ -36,7 +36,7 @@ final class InstanceTemplates {
         }
     }
 
-    static final Template BLANK = new Template("blank", "Blank", "The usual Evade setup: FPS mods, voice chat and resource pack features", "cube",
+    static final Template BLANK = new Template("blank", "Blank", "The usual Evade setup: FPS mods, voice chat and resource pack features", "instances",
             true, false, true, true, false, Set.of(), 0, List.of());
     static final Template PVP = new Template("pvp", "PvP (lean)", "FPS mods and faster start-up; no shaders, voice chat or pack extras", "pulse",
             true, false, false, false, false, Set.of(OptionalMods.FAST_START.key(), OptionalMods.MORE_FPS.key()), 3, List.of());

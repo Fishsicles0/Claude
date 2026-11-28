@@ -47,7 +47,7 @@ public final class PanelGlyphs {
         return switch (name) {
             case "folder", "mirror", "layers", "lock", "unlock", "copy", "grid", "undo", "redo", "rotate_cw", "rotate_ccw",
                  "align_left", "align_hcenter", "align_right", "align_top", "align_vcenter", "align_bottom",
-                 "dist_h", "dist_v", "play", "pause", "skip_start", "chev_up", "chev_down", "help", "trash", "eye_off", "list", "gauge", "sparkle" -> true;
+                 "dist_h", "dist_v", "play", "pause", "skip_start", "pencil", "film", "clock", "flask", "heart", "sword", "shield", "bolt", "chat", "text", "bed", "compass", "pin", "users", "info_i", "chev_up", "chev_down", "help", "trash", "eye_off", "list", "gauge", "sparkle" -> true;
             default -> false;
         };
     }
@@ -104,6 +104,29 @@ public final class PanelGlyphs {
             case "align_vcenter" -> { g.line(3, 12, 21, 12); g.bar(6, 5, 10.5f, 19); g.bar(13.5f, 8, 18, 16); }
             case "dist_h" -> { g.line(4, 4, 4, 20); g.line(20, 4, 20, 20); g.bar(9.5f, 7, 14.5f, 17); }
             case "dist_v" -> { g.line(4, 4, 20, 4); g.line(4, 20, 20, 20); g.bar(7, 9.5f, 17, 14.5f); }
+            case "pencil" -> {
+                g.poly(4.5f, 19.5f, 5.5f, 15, 15.5f, 5, 19, 8.5f, 9, 18.5f, 4.5f, 19.5f);
+                g.line(13, 7.5f, 16.5f, 11);
+            }
+            case "film" -> {
+                g.box(3.5f, 5, 20.5f, 19, 2.5f);
+                g.line(7.5f, 5.5f, 7.5f, 18.5f);
+                g.line(16.5f, 5.5f, 16.5f, 18.5f);
+                for (float yy : new float[]{8.5f, 12, 15.5f}) { g.dot(5.5f, yy, 1.6f); g.dot(18.5f, yy, 1.6f); }
+            }
+            case "clock" -> { g.arc(12, 12, 8.5f, 0, 360); g.poly(12, 7, 12, 12, 15.5f, 14); }
+            case "flask" -> { g.poly(9.5f, 3.5f, 14.5f, 3.5f); g.poly(10.5f, 4, 10.5f, 9, 5, 18.5f, 6.5f, 20.5f, 17.5f, 20.5f, 19, 18.5f, 13.5f, 9, 13.5f, 4); g.line(7.5f, 15, 16.5f, 15); }
+            case "heart" -> { g.arc(8.5f, 9.5f, 4, 135, 225); g.arc(15.5f, 9.5f, 4, 180, 225); g.poly(5.3f, 12.3f, 12, 19.5f, 18.7f, 12.3f); }
+            case "sword" -> { g.line(5, 19, 17.5f, 6.5f); g.poly(17.5f, 6.5f, 19.5f, 4.5f, 17.5f, 4.5f); g.line(7, 13.5f, 10.5f, 17); g.line(4, 20, 6, 18); }
+            case "shield" -> g.poly(12, 3.5f, 19, 6, 19, 11.5f, 12, 20.5f, 5, 11.5f, 5, 6, 12, 3.5f);
+            case "bolt" -> g.poly(13.5f, 3, 6, 13.5f, 12, 13.5f, 10.5f, 21, 18, 10.5f, 12, 10.5f, 13.5f, 3);
+            case "chat" -> { g.box(4, 5, 20, 16, 3); g.poly(8, 16, 7, 20, 12, 16); }
+            case "text" -> { g.line(5.5f, 5.5f, 18.5f, 5.5f); g.line(12, 5.5f, 12, 19); g.line(9, 19, 15, 19); }
+            case "bed" -> { g.line(3.5f, 18, 3.5f, 8); g.poly(3.5f, 13, 20.5f, 13, 20.5f, 18); g.box(5.5f, 9.5f, 9.5f, 12.5f, 1.2f); }
+            case "compass" -> { g.arc(12, 12, 8.5f, 0, 360); g.poly(14.5f, 9.5f, 12.5f, 13.5f, 9.5f, 14.5f, 11.5f, 10.5f, 14.5f, 9.5f); }
+            case "pin" -> { g.arc(12, 10, 5.5f, 0, 360); g.line(12, 15.5f, 12, 20.5f); }
+            case "users" -> { g.arc(9, 8.5f, 3.5f, 0, 360); g.arc(4, 21, 8, 270, 180); g.arc(16.5f, 9, 3, 0, 360); g.arc(15.5f, 21, 6.5f, 300, 120); }
+            case "info_i" -> { g.arc(12, 12, 9, 0, 360); g.line(12, 11, 12, 16.5f); g.dot(12, 7.8f, 2.2f); }
             case "play" -> g.poly(8, 5, 19, 12, 8, 19, 8, 5);
             case "pause" -> { g.bar(7, 5, 10.5f, 19); g.bar(13.5f, 5, 17, 19); }
             case "skip_start" -> { g.bar(5, 5, 7.5f, 19); g.poly(18, 5, 10, 12, 18, 19, 18, 5); }

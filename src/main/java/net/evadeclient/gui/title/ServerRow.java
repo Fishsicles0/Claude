@@ -108,9 +108,9 @@ public class ServerRow extends PressableWidget implements TitleTip {
                 nameFor = room;
             }
             int cy = (y1 + y2) / 2;
-            TitleArt.textMid(ctx, name, tx, cy - 5, active ? Tokens.N950 : Tokens.N600, Role.BODY);
+            TitleArt.textMid(ctx, name, tx, cy - 5, TitleArt.ink(active ? Tokens.N950 : Tokens.N600), Role.BODY);
             TitleButton.dot(ctx, tx + 2, cy + 6, 4, active ? entry.dot() : Tokens.N600);
-            TitleArt.textMid(ctx, entry.status(), tx + 8, cy + 6, Tokens.N700, Role.SMALL);
+            TitleArt.textMid(ctx, entry.status(), tx + 8, cy + 6, TitleArt.ink(Tokens.N700), Role.SMALL);
 
             if (h > 0.01f) {
                 float b = Theme.fade;

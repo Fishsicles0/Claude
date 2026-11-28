@@ -41,8 +41,17 @@ public final class Segmented {
                 if (i == sel) { selX = sx; selW = sw; }
                 sx += sw;
             }
-            float tx = k.anim(id + "#x", selX, Motion.SMOOTH), tw = k.anim(id + "#w", selW, Motion.SMOOTH);
-            Paint.surface(k.ctx, tx, y + 2, tx + tw, y + H - 2, (H - 4) / 2f, Tokens.E3.noAmbient(), 0, Float.NaN);
+            float tw = k.anim(id + "#w", selW, Motion.SMOOTH), tx, mdx = 0;
+            if (net.evadeclient.render.ui.Glass.morph()) {
+                // Liquid thumb: the leading edge springs fast, the trailing edge follows slower, and the two are
+                // smooth-unioned, so the thumb stretches toward its new segment and snaps together when it lands.
+                tx = k.anim(id + "#xl", selX, Motion.SNAPPY);
+                mdx = k.anim(id + "#xt", selX, Toggle.TRAIL) - tx;
+            } else {
+                tx = k.anim(id + "#x", selX, Motion.SMOOTH);
+            }
+            if (!Paint.droplet(k, tx, y + 2, tx + tw, y + H - 2, (H - 4) / 2f, mdx, 0, 0))
+                Paint.surface(k.ctx, tx, y + 2, tx + tw, y + H - 2, (H - 4) / 2f, Tokens.E3.noAmbient(), 0, Float.NaN);
             sx = x + 2;
             for (int i = 0; i < options.size(); i++) {
                 String o = options.get(i);

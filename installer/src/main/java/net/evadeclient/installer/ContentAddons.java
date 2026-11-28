@@ -93,7 +93,7 @@ final class ContentAddons {
             ry += 92;
         }
         // asked for, not offered
-        g.setFont(v.interBold.deriveFont(12f));
+        g.setFont(v.interSemi.deriveFont(12f));
         g.setColor(DIM);
         g.drawString("Not in this list", x + 24, ry + 18);
         ry += 26;
@@ -117,10 +117,10 @@ final class ContentAddons {
         String rowId = "c-addon:" + a.key();
         float t = v.anim(rowId, rowId.equals(v.hovered));
         g.setColor(new Color(255, 255, 255, (n % 2 == 1 ? 5 : 0) + Math.round(8 * t)));
-        g.fill(new RoundRectangle2D.Double(x + 10, ry, w - 20, 86, 10, 10));
+        g.fill(new RoundRectangle2D.Double(x + 10, ry, w - 20, 86, 24, 24));
         v.hit(rowId, new Rectangle(x + 10, ry, w - 20, 86));
         v.modIcon(g, x + 22, ry + 20, 42, a.name(), null, true);
-        g.setFont(v.interBold.deriveFont(13.5f));
+        g.setFont(v.interSemi.deriveFont(13.5f));
         g.setColor(TEXT);
         g.drawString(a.name(), x + 78, ry + 24);
         int tx = x + 78 + g.getFontMetrics().stringWidth(a.name()) + 10;
@@ -147,14 +147,14 @@ final class ContentAddons {
         if ("installing".equals(st)) {
             g.setColor(new Color(225, 29, 46, 140));
             g.fill(new RoundRectangle2D.Double(bx, ry + 27, Math.max(8, 130 * Math.min(1, Math.max(0.06, progress))), 32, 10, 10));
-            g.setFont(v.interBold.deriveFont(12f));
+            g.setFont(v.interSemi.deriveFont(12f));
             g.setColor(TEXT);
             center(g, "Installing…", bx, ry + 27, 130, 32);
         } else if (installed) {
             g.setColor(new Color(52, 211, 153, 22));
-            g.fill(new RoundRectangle2D.Double(bx, ry + 27, 130, 32, 10, 10));
+            g.fill(new RoundRectangle2D.Double(bx, ry + 27, 130, 32, 16, 16));
             icon(g, "check", bx + 30, ry + 43, 10, OK);
-            g.setFont(v.interBold.deriveFont(12f));
+            g.setFont(v.interSemi.deriveFont(12f));
             g.setColor(OK);
             g.drawString("Installed", bx + 42, ry + 47);
         } else if (s != null && s.installable()) {
@@ -184,7 +184,7 @@ final class ContentAddons {
         ty += 18;
         g.drawString("Licence: " + a.licence() + (a.closed() ? ". Downloaded from Modrinth when you install it; Evade never hosts it." : ". Downloaded from Modrinth when you install it."), ix, ty);
         ty += 30;
-        g.setFont(v.interBold.deriveFont(12.5f));
+        g.setFont(v.interSemi.deriveFont(12.5f));
         g.setColor(TEXT);
         g.drawString("Tested with Evade", ix, ty);
         ty += 10;

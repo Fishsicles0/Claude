@@ -151,10 +151,12 @@ public final class QuickPlayScreen extends Screen {
         // Status, top right: icon plus words (never colour alone).
         String status = on ? "On Hypixel" : "Not on Hypixel";
         int sw = Badge.width(kit, status) + 14;
-        int sx = wx + ww - 18 - sw;
-        Paint.pill(ctx, sx, top + 2, sx + sw, top + 16, Theme.alpha(on ? Tokens.OK : Tokens.WARN, 0.14f));
-        Icons.draw(ctx, on ? "check" : "warn", sx + 4, top + 4, 10, on ? Tokens.OK : Tokens.WARN);
-        kit.textCentredY(status, sx + 17, top + 9, on ? Tokens.OK : Tokens.WARN, Role.TINY);
+        int closeX = wx + ww - 12 - 24;
+        Button.icon(kit, "close", closeX, top + 3, 24, "close", "Close (Esc)", true, this::close);
+        int sx = closeX - 8 - sw;
+        Paint.pill(ctx, sx, top + 8, sx + sw, top + 22, Theme.alpha(on ? Tokens.OK : Tokens.WARN, 0.14f));
+        Icons.draw(ctx, on ? "check" : "warn", sx + 4, top + 10, 10, on ? Tokens.OK : Tokens.WARN);
+        kit.textCentredY(status, sx + 17, top + 15, on ? Tokens.OK : Tokens.WARN, Role.TINY);
 
         // Game header: a colour tile, the name and the hint.
         Paint.rect(ctx, cx, top, cx + 30, top + 30, Tokens.R_SM, Theme.lerpColor(Tokens.N250, game.color() | 0xFF000000, 0.25f));

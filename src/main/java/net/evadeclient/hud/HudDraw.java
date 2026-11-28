@@ -45,7 +45,9 @@ public final class HudDraw {
      */
     public static void panelShadow(DrawContext ctx, int x, int y, int w, int h) {
         if (w <= 0 || h <= 0 || "Outline".equals(Theme.hudStyle)) return;
-        Theme.shadow(ctx, Theme.SH_HUD, x, y, x + w, y + h, Theme.alpha(0xFF000000, 0.5f * Theme.hudOpacity));
+        // Obsidian plates float on a lighter shadow than the classic Evade panel.
+        float a = "Obsidian".equals(Theme.hudStyle) ? 0.28f : 0.5f;
+        Theme.shadow(ctx, Theme.SH_HUD, x, y, x + w, y + h, Theme.alpha(0xFF000000, a * Theme.hudOpacity));
     }
 
     /**
@@ -64,6 +66,7 @@ public final class HudDraw {
         int x2 = x + w, y2 = y + h, r = Theme.R_HUD;
         switch (Theme.hudStyle) {
             case "Solid" -> Theme.round(ctx, x, y, x2, y2, Theme.hudFill(), r);
+            case "Obsidian" -> Theme.round(ctx, x, y, x2, y2, Theme.hudFill(), Theme.R_HUD_OBSIDIAN);
             case "Glass" -> {
                 Theme.round(ctx, x, y, x2, y2, Theme.hudFill(), r);
                 Theme.stroke(ctx, x, y, x2, y2, Theme.alpha(0x30FFFFFF, o), r);

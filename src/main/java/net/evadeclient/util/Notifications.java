@@ -29,7 +29,7 @@ public final class Notifications {
         final long life;
         long start, paused;
         int count = 1;
-        float y = Float.NaN;
+        float y = Float.NaN, alpha = 1f;
 
         Toast(String title, String text, Level level, long start, long life) {
             this.title = title; this.text = text; this.level = level; this.start = start; this.life = life;
@@ -42,7 +42,9 @@ public final class Notifications {
     private static final long LIFE = 2200, MERGE_MS = 3000;
     /** Longest a toast may stay up (server notifications ask for their own time). */
     public static final long MAX_LIFE = 15_000;
-    private static final int W = 260, MAX_W = 320, H = 44, GAP = 6, VISIBLE = 3, KEEP = 8;
+    private static final int W = 260, MAX_W = 280, H = 44, GAP = 6, VISIBLE = 3, KEEP = 8;
+    /** Within this many GUI px of the cursor a toast fades to {@link #NEAR_ALPHA} and its timer pauses. */
+    private static final float NEAR = 24f, NEAR_ALPHA = 0.25f;
     private static long lastFrame;
     /** A screen whose own chrome sits in the top-right corner (the Evade menu's close button) sets the GUI y the toasts
      *  start below while it is open, and puts it back to -1 when it closes. */
@@ -112,8 +114,11 @@ public final class Notifications {
         int maxW = Math.max(120, Math.min(MAX_W, sw - 16));
         boolean menu = mc.currentScreen != null;
         // Below a screen's header close button when one is open (Evade screens put it in the top-right corner).
-        int top = menu ? (mc.currentScreen.getClass().getName().startsWith("net.evadeclient.") ? 8 + 36 : 8) : sh / 2 - 40;
-        if (menu && screenTopInset >= 0) top = Math.max(top, Math.round(screenTopInset / k));
+        // The safe lane: in game, the middle of the right edge; on a screen that tells us where its header ends
+        // (screenTopInset), below that header; on any other screen, the bottom-right corner (16 px insets), stacking
+        // upward, so no toast ever lands on a screen's header, tabs or close button.
+        boolean bottomLane = menu && screenTopInset < 0;
+        int top = menu ? (screenTopInset >= 0 ? Math.round(screenTopInset / k) + 8 : 16) : sh / 2 - 40;
         double mx = mc.mouse.getX() * ctx.getScaledWindowWidth() / Math.max(1, mc.getWindow().getWidth()) / k;
         double my = mc.mouse.getY() * ctx.getScaledWindowHeight() / Math.max(1, mc.getWindow().getHeight()) / k;
         var m = ctx.getMatrices();
@@ -122,6 +127,7 @@ public final class Notifications {
         float fade = Theme.fade;
         try {
             int shown = Math.min(VISIBLE, live.size());
+            if (bottomLane) top = sh - 16 - shown * (H + GAP) + GAP - (live.size() > shown ? 20 : 0);
             float y = top;
             for (int i = live.size() - shown; i < live.size(); i++) { // newest at the bottom of the stack
                 Toast t = live.get(i);
@@ -140,9 +146,14 @@ public final class Notifications {
                 float vis = Math.min(in, out);
                 float x = sw - 8 - w + slide;
                 float ty = t.y + exitUp;
-                boolean hover = menu && mx >= x && mx < x + w && my >= ty && my < ty + H;
-                if (hover) t.paused += frameDt;
-                Theme.fade = fade * vis;
+                // Proximity fade: near the cursor a toast turns see-through and waits, so it never hides what the
+                // player is reaching for.
+                double ddx = Math.max(Math.max(x - mx, 0), mx - (x + w)), ddy = Math.max(Math.max(ty - my, 0), my - (ty + H));
+                boolean near = menu && Math.hypot(ddx, ddy) < NEAR;
+                if (near) t.paused += frameDt;
+                float nearTarget = near ? NEAR_ALPHA : 1f;
+                t.alpha += (nearTarget - t.alpha) * (Motion.level() == Motion.Level.OFF ? 1f : 1f - (float) Math.exp(-frameDt / 70.0));
+                Theme.fade = fade * vis * t.alpha;
                 m.pushMatrix();
                 m.translate(Theme.snap(ctx, x), Theme.snap(ctx, ty));
                 try {
@@ -195,7 +206,11 @@ public final class Notifications {
             case ERROR -> "error";
             default -> "info";
         };
-        Paint.surface(ctx, 0, 0, w, H, Tokens.R_MD, Tokens.E4.withFill(Theme.alpha(Tokens.N300, 0.94f)).noAmbient(), 0, Float.NaN);
+        // Over an Evade menu: Evade Glass (SHEET, the second backdrop, so it refracts the menu). In game: solid.
+        var screen = net.minecraft.client.MinecraftClient.getInstance().currentScreen;
+        if (screen != null && net.evadeclient.render.ui.Glass.on())
+            Paint.glass(ctx, 0, 0, w, H, Tokens.R_MD, net.evadeclient.gui.kit.GlassStyle.SHEET, 0, -999, -999, 0, 0);
+        else Paint.surface(ctx, 0, 0, w, H, Tokens.R_MD, Tokens.E4.withFill(Theme.alpha(Tokens.N300, 0.97f)).noAmbient(), 0, Float.NaN);
         // Leading icon in a status-tinted circle.
         Paint.circle(ctx, 8 + 14, H / 2f, 28, Theme.alpha(status, 0.16f));
         Icons.draw(ctx, icon, 8 + 14 - 8, Math.round(H / 2f - 8), 16, status);

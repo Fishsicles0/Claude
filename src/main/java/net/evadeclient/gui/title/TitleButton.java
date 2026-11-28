@@ -35,7 +35,7 @@ import java.util.function.Supplier;
  * is drawn by the screen above the button and read by narration as a hint.
  */
 public class TitleButton extends PressableWidget implements TitleTip {
-    public enum Style { PRIMARY, SECONDARY, TILE, GHOST, ICON, LINK }
+    public enum Style { PRIMARY, SECONDARY, TILE, GHOST, ICON, LINK, CHIP }
 
     private static final int PRESS_MS = Motion.DUR_FAST + 40;
 
@@ -48,6 +48,8 @@ public class TitleButton extends PressableWidget implements TitleTip {
     private boolean center;
     private boolean danger;
     private String tip;
+    /** Sits on a card (Classic: dark ink on the light vanilla chrome). */
+    private boolean onCard;
     /** Parallax depth plane (design px of shift at the screen's edge; see {@link TitleScene#planeX}). */
     private float plane;
     /** Optional: a favicon drawn in the icon slot instead of the icon. */
@@ -72,6 +74,7 @@ public class TitleButton extends PressableWidget implements TitleTip {
         this.icon = icon;
         this.action = action;
         this.label = message.getString();
+        this.center = style == Style.CHIP;
     }
 
     /** Arrives {@code delayMs} into the intro, sliding in from (dx, dy) (only with Full motion). */
@@ -88,6 +91,17 @@ public class TitleButton extends PressableWidget implements TitleTip {
 
     /** Moves with parallax plane {@code depth} (see {@link TitleScene#planeX}). */
     public TitleButton plane(float depth) { this.plane = depth; return this; }
+
+    /** The button sits on a side card. */
+    public TitleButton onCard() { this.onCard = true; return this; }
+
+    /**
+     * Whether the tip shows inside the button (a sub-line under the label on hover and focus) rather than as a
+     * floating tooltip: the tall centre buttons, which have room for a two-line stack.
+     */
+    public boolean inlineTip() {
+        return tip != null && active && !center && getHeight() >= 28 && (style == Style.PRIMARY || style == Style.SECONDARY);
+    }
 
     /** Hover turns the label red (Quit). */
     public TitleButton danger() { this.danger = true; return this; }
@@ -130,8 +144,10 @@ public class TitleButton extends PressableWidget implements TitleTip {
     }
 
     private float radius() {
+        if (TitleArt.classic()) return 0f;
         return switch (style) {
             case LINK -> 0f;
+            case CHIP -> getHeight() / 2f;
             case TILE -> Tokens.R_MD;
             case ICON -> Tokens.R_SM;
             default -> getHeight() >= 32 ? Tokens.R_MD : Tokens.R_SM;
@@ -164,9 +180,11 @@ public class TitleButton extends PressableWidget implements TitleTip {
             if (moves) m.translate(Theme.snap(ctx, slideX * (1f - in)), Theme.snap(ctx, slideY * (1f - in)) + dip);
             else m.translate(0, dip);
             float x1 = getX(), y1 = getY(), x2 = x1 + getWidth(), y2 = y1 + getHeight();
-            switch (style) {
+            if (TitleArt.classic() && style != Style.LINK && style != Style.GHOST && style != Style.ICON) {
+                drawClassic(x1, y1, x2, y2, h, press, ctx);
+            } else switch (style) {
                 case PRIMARY -> drawPrimary(ctx, x1, y1, x2, y2, h, press, mouseX);
-                case SECONDARY, TILE -> drawSecondary(ctx, x1, y1, x2, y2, h, press, mouseX);
+                case SECONDARY, TILE, CHIP -> drawSecondary(ctx, x1, y1, x2, y2, h, press, mouseX);
                 case GHOST, ICON -> drawGhost(ctx, x1, y1, x2, y2, h, press);
                 case LINK -> { }
             }
@@ -220,16 +238,44 @@ public class TitleButton extends PressableWidget implements TitleTip {
         int top = press ? Tokens.A700 : Theme.lerpColor(Tokens.A500, Theme.lerpColor(Tokens.A500, 0xFFFFFFFF, 0.08f), h);
         int bottom = press ? Tokens.A700 : Theme.lerpColor(Tokens.A700, Tokens.A600, h);
         UiShape.shape(x1, y1, x2, y2).radius(r).vertical(top, bottom).border(Theme.alpha(Tokens.A300, 0.35f + 0.25f * h), 1).draw(ctx);
+        // Ignite: once, as the entrance settles, a slanted band of light crosses the call to action (the Evade motif).
+        if (intro != null && intro.full()) {
+            double t = intro.elapsed() - 1250;
+            if (t >= 0 && t <= 620) {
+                float p = Motion.standard((float) (t / 620));
+                float bx = x1 - 30 + (x2 - x1 + 60) * p;
+                ctx.enableScissor(Math.round(x1), Math.round(y1), Math.round(x2), Math.round(y2));
+                slant(ctx, bx - 9, y1 - 4, bx + 9, y2 + 4, Theme.alpha(0xFFFFFFFF, 0.22f * (float) Math.sin(Math.PI * p)));
+                slant(ctx, bx + 12, y1 - 4, bx + 16, y2 + 4, Theme.alpha(0xFFFFFFFF, 0.14f * (float) Math.sin(Math.PI * p)));
+                ctx.disableScissor();
+            }
+        }
         if (!press) {
             UiShape.shape(x1, y1, x2, y2).radius(r).linear(Theme.alpha(0xFFFFFFFF, 0.16f + 0.04f * h), 0x00FFFFFF, 0, y2 - y1, 0.5f)
                     .rim(0.20f + 0.10f * h).rimAt(h > 0.01f ? mouseX - x1 : (x2 - x1) * 0.35f).draw(ctx);
         }
     }
 
+    private boolean glass;
+
+    /** Draw this (secondary) button as Evade Glass over the scene. Only for buttons on the backdrop, never on a card. */
+    public TitleButton glass() { glass = true; return this; }
+
     private void drawSecondary(DrawContext ctx, float x1, float y1, float x2, float y2, float h, boolean press, int mouseX) {
         float r = radius();
         if (!active) {
             paintRect(ctx, x1, y1, x2, y2, r, Theme.alpha(Tokens.N150, 0.70f));
+            return;
+        }
+        if (glass && net.evadeclient.render.ui.Glass.on() && gpu()) {
+            // Evade Glass (DOCK): the panorama bends through the lip; hover deepens the bend and the specular.
+            float lift = press ? 0.3f : h;
+            net.evadeclient.gui.kit.Paint.glass(ctx, x1, y1 + (press ? 0.5f : 0), x2, y2 + (press ? 0.5f : 0), r,
+                    net.evadeclient.gui.kit.GlassStyle.DOCK, lift, mouseX, h > 0.01f ? (y1 + y2) / 2f : y1 - 200, 0, 0);
+            if (h > 0.01f && style == Style.SECONDARY && !center) {
+                float bh = (y2 - y1 - 14) * h, cy = (y1 + y2) / 2f;
+                slant(ctx, x1 + 7, cy - bh / 2, x1 + 9, cy + bh / 2, Theme.alpha(Tokens.A500, h));
+            }
             return;
         }
         // Glass over the panorama (reads as e3, translucent enough that the world glows through).
@@ -252,6 +298,19 @@ public class TitleButton extends PressableWidget implements TitleTip {
         }
     }
 
+    /** Classic: vanilla's bevelled stone button (the primary keeps the Evade red, bevelled the same way). */
+    private void drawClassic(float x1, float y1, float x2, float y2, float h, boolean press, DrawContext ctx) {
+        if (!active) { TitleArt.bevel(ctx, x1, y1, x2, y2, 0xFF2C2C2C, 0xFF3C3C3C, 0xFF202020, true, false); return; }
+        int fill, light, dark;
+        if (style == Style.PRIMARY) {
+            fill = Theme.lerpColor(Tokens.A700, Tokens.A600, h); light = Tokens.A400; dark = Tokens.A800;
+        } else {
+            fill = Theme.lerpColor(0xFF6F6F6F, 0xFF8B8BA0, h); light = 0xFFA8A8A8; dark = TitleArt.C_DARK;
+        }
+        TitleArt.bevel(ctx, x1, y1, x2, y2, fill, light, dark, true, press);
+        if (h > 0.5f) Theme.hairline(ctx, Math.round(x1), Math.round(y1), Math.round(x2), Math.round(y2), 0xFFFFFFFF, 0);
+    }
+
     private void drawGhost(DrawContext ctx, float x1, float y1, float x2, float y2, float h, boolean press) {
         if (!active || (h <= 0.01f && !press)) return;
         int fill = press ? Tokens.N200 : Theme.alpha(Tokens.N250, (style == Style.ICON ? 0.75f : 0.6f) * h);
@@ -265,7 +324,7 @@ public class TitleButton extends PressableWidget implements TitleTip {
     }
 
     /** A bar from (x1, y1) to (x2, y2) leaning 12 degrees forward (the Evade slant). */
-    static void slant(DrawContext ctx, float x1, float y1, float x2, float y2, int color) {
+    public static void slant(DrawContext ctx, float x1, float y1, float x2, float y2, int color) {
         if (!gpu()) { Theme.fill(ctx, Math.round(x1), Math.round(y1), Math.round(x2), Math.round(y2), color); return; }
         var m = ctx.getMatrices();
         m.pushMatrix();
@@ -284,7 +343,7 @@ public class TitleButton extends PressableWidget implements TitleTip {
     private Role role() {
         return switch (style) {
             case LINK -> Role.SMALL;
-            case TILE -> Role.LABEL;
+            case TILE, CHIP -> Role.LABEL;
             default -> getHeight() >= 32 ? Role.TITLE : Role.STRONG;
         };
     }
@@ -295,6 +354,7 @@ public class TitleButton extends PressableWidget implements TitleTip {
             case LINK -> 7;
             case ICON -> Math.min(12, bh - 6);
             case TILE -> bh >= 40 ? 16 : 13;
+            case CHIP -> 10;
             default -> bh >= 32 ? 15 : bh >= 24 ? 12 : 11;
         };
     }
@@ -307,7 +367,7 @@ public class TitleButton extends PressableWidget implements TitleTip {
         } else if (primary) {
             textColor = iconColor = Tokens.ON_ACCENT;
         } else if (style == Style.LINK) {
-            textColor = iconColor = Theme.lerpColor(Tokens.N700, Tokens.A400, h);
+            textColor = iconColor = Theme.lerpColor(onCard ? TitleArt.ink(Tokens.N700) : Tokens.N700, Tokens.A400, h);
         } else if (style == Style.GHOST || style == Style.ICON) {
             textColor = iconColor = Theme.lerpColor(Tokens.N800, danger ? Tokens.DANGER : Tokens.N950, h);
         } else {
@@ -364,7 +424,20 @@ public class TitleButton extends PressableWidget implements TitleTip {
             TitleArt.textMid(ctx, prefix, x, cy, active ? Tokens.N700 : Tokens.N600, role);
             x += prefixW;
         }
-        TitleArt.textMid(ctx, s, x, cy, textColor, role);
+        if (inlineTip() && h > 0.01f) {
+            // The hint, inside the button: the label rises and a SMALL sub-line fades in under it.
+            float rise = bh * 0.17f * h;
+            TitleArt.textMid(ctx, s, x, cy - rise, textColor, role);
+            float base0 = Theme.fade;
+            Theme.fade = base0 * h;
+            int subRoom = x2 - pad - 12 - x;
+            String hint = hintShown(subRoom);
+            TitleArt.textMid(ctx, hint, x, cy + bh * 0.20f + (1f - h) * 2f, primary ? Theme.alpha(Tokens.ON_ACCENT, 0.80f)
+                    : TitleArt.classic() ? 0xFFDDDDDD : Tokens.N700, Role.SMALL);
+            Theme.fade = base0;
+        } else {
+            TitleArt.textMid(ctx, s, x, cy, textColor, role);
+        }
 
         if (center || !active) return;
         // Right slot: the trailing note (with its status dot) fades out as the slanted chevron slides in.
@@ -401,6 +474,17 @@ public class TitleButton extends PressableWidget implements TitleTip {
                 Theme.fade = base;
             }
         }
+    }
+
+    private String hintText;
+    private int hintFor = -1;
+
+    private String hintShown(int room) {
+        if (hintFor != room || hintText == null) {
+            hintText = TitleArt.ellipsize(tip, Math.max(10, room), Role.SMALL);
+            hintFor = room;
+        }
+        return hintText;
     }
 
     private String ellipsized(Role role, int room) {

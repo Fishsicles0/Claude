@@ -87,6 +87,49 @@ public final class UiFont {
 
     private static int g() { return designG > 0 ? designG : Theme.gs(); }
 
+    private static final org.joml.Vector2f SNAP = new org.joml.Vector2f();
+
+    /**
+     * The atlas scale to rasterise text at for the current matrix: never above the device pixels per GUI pixel it
+     * will be shown at. Glyph atlases are sampled nearest, so a minified atlas drops thin stems ("Ho d", " sland");
+     * a slightly magnified one keeps every stem. Inside a scaled group (a design-unit screen, the HUD scale, the kit
+     * gallery's fit) this is floor(device scale), at least 1.
+     */
+    static int drawG(DrawContext ctx) {
+        float k = Theme.deviceScale(ctx);
+        int floor = Math.max(1, (int) Math.floor(k + 0.02f));
+        return clampG(Math.min(g(), floor));
+    }
+
+    /** Below this many device px per design px a design-unit screen should switch to its Compact layout (descriptions
+     *  into tooltips, every role one step up, an icon rail): text under it can't meet the legibility floor. */
+    public static final float COMPACT_FIT = 1.5f;
+
+    /** Whether a design-unit screen drawn at {@code devicePerDesign} device px per design px should be Compact. */
+    public static boolean compact(float devicePerDesign) { return devicePerDesign < COMPACT_FIT; }
+
+    /** Minimum cap height in device pixels: 9 for SMALL / LABEL and the small roles, 11 for BODY and STRONG. */
+    public static float minCapDevicePx(Role r) {
+        return switch (r) {
+            case BODY, STRONG -> 11f;
+            case DISPLAY, HEADLINE, TITLE -> 0f;
+            default -> 9f;
+        };
+    }
+
+    /**
+     * The smallest role at or above {@code r} whose capitals are at least {@link #minCapDevicePx} tall at
+     * {@code devicePx} device px per GUI px (the legibility floor). Compact layouts render with this role.
+     */
+    public static Role floorRole(Role r, float devicePx) {
+        Role[] up = {Role.TINY, Role.SMALL, Role.LABEL, Role.BODY, Role.TITLE};
+        Role cur = r;
+        int i = java.util.Arrays.asList(up).indexOf(r);
+        if (r == Role.CAPS_SM) { cur = Role.CAPS; }
+        while (cur.capHeight(true) * devicePx < minCapDevicePx(r) && i >= 0 && i + 1 < up.length) cur = up[++i];
+        return cur;
+    }
+
     private static int clampG(int g) {
         return Math.max(MIN_G, Math.min(MAX_G, g));
     }
@@ -124,8 +167,29 @@ public final class UiFont {
         if (s == null || s.isEmpty()) return;
         int c = Theme.fa(color);
         if (c >>> 24 == 0) return;
-        if (smooth || r.scale == 1f) {
-            ctx.drawText(tr, text(s, r, smooth), x, y, c, false);
+        smooth &= !Theme.square; // the Classic theme is the pixel font throughout
+        if (smooth) {
+            Matrix3x2fStack m = ctx.getMatrices();
+            Style st = style(r, drawG(ctx));
+            // Snap the text's origin to a whole device pixel after the transform (a half-pixel origin smears 1 px stems).
+            m.transformPosition(x, y, SNAP);
+            int gs = Theme.gs();
+            float dx = (Math.round(SNAP.x * gs) - SNAP.x * gs) / gs, dy = (Math.round(SNAP.y * gs) - SNAP.y * gs) / gs;
+            if (Math.abs(dx) < 1e-3f && Math.abs(dy) < 1e-3f) {
+                ctx.drawText(tr, Text.literal(s).setStyle(st), x, y, c, false);
+                return;
+            }
+            m.pushMatrix();
+            try {
+                m.translateLocal(dx, dy);
+                ctx.drawText(tr, Text.literal(s).setStyle(st), x, y, c, false);
+            } finally {
+                m.popMatrix();
+            }
+            return;
+        }
+        if (r.scale == 1f) {
+            ctx.drawText(tr, Text.literal(s), x, y, c, false);
             return;
         }
         Matrix3x2fStack m = ctx.getMatrices();
@@ -142,7 +206,7 @@ public final class UiFont {
     /** The width {@link #draw} takes for {@code s}, in GUI pixels (the vanilla width is rounded after scaling). */
     public static int width(TextRenderer tr, String s, Role r, boolean smooth) {
         if (s == null || s.isEmpty()) return 0;
-        if (smooth) return tr.getWidth(text(s, r, true));
+        if (smooth && !Theme.square) return tr.getWidth(text(s, r, true));
         return r.scale == 1f ? tr.getWidth(s) : Math.round(tr.getWidth(s) * r.scale);
     }
 
@@ -155,13 +219,14 @@ public final class UiFont {
                             float tracking, boolean smooth) {
         if (s == null || s.isEmpty()) return;
         String up = s.toUpperCase(Locale.ROOT);
+        smooth &= !Theme.square;
         if (!smooth) {
             draw(ctx, tr, spaced(up), x, y, color, r, false);
             return;
         }
         int c = Theme.fa(color);
         if (c >>> 24 == 0) return;
-        Style st = style(r, g());
+        Style st = style(r, drawG(ctx));
         Matrix3x2fStack m = ctx.getMatrices();
         float pen = 0;
         for (int i = 0; i < up.length(); ) {
@@ -185,6 +250,7 @@ public final class UiFont {
     public static int capsWidth(TextRenderer tr, String s, Role r, float tracking, boolean smooth) {
         if (s == null || s.isEmpty()) return 0;
         String up = s.toUpperCase(Locale.ROOT);
+        smooth &= !Theme.square;
         if (!smooth) return width(tr, spaced(up), r, false);
         Style st = style(r, g());
         float pen = 0;

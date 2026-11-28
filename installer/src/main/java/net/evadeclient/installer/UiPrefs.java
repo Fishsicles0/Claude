@@ -30,6 +30,8 @@ final class UiPrefs {
     int accent;
     int textSize = 100;
     boolean reduceMotion;
+    /** Evade Glass (frosted, lensing surfaces and the cursor key light); off gives plain solid surfaces. */
+    boolean glass = true;
     String sort = "manual";
     final Set<String> pinned = new LinkedHashSet<>();
     /** Instance id -> group name (no entry: not in a group). */
@@ -51,6 +53,7 @@ final class UiPrefs {
             int ts = o.has("textSize") ? o.get("textSize").getAsInt() : 100;
             p.textSize = ts == 115 || ts == 130 ? ts : 100;
             p.reduceMotion = o.has("reduceMotion") && o.get("reduceMotion").getAsBoolean();
+            p.glass = !o.has("glass") || o.get("glass").getAsBoolean();
             String s = InstallerCore.str(o, "sort");
             for (String k : SORTS) if (k.equals(s)) p.sort = k;
             p.seenVersion = InstallerCore.str(o, "seenVersion");
@@ -75,6 +78,7 @@ final class UiPrefs {
         o.addProperty("accent", accent);
         o.addProperty("textSize", textSize);
         o.addProperty("reduceMotion", reduceMotion);
+        o.addProperty("glass", glass);
         o.addProperty("sort", sort);
         if (seenVersion != null) o.addProperty("seenVersion", seenVersion);
         JsonArray pin = new JsonArray();
