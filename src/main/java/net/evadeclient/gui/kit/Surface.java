@@ -62,7 +62,7 @@ public final class Surface {
         Paint.surface(k.ctx, x1, y1 + press, x2, y2 + press, Tokens.R_MD, e.withFill(fill), hov, rimX);
         if (selected) {
             Paint.hgradient(k.ctx, x1, y1, x2, y2, Tokens.R_MD, Theme.alpha(Tokens.A900, 0.45f), Theme.alpha(Tokens.A900, 0f));
-            Paint.slant(k.ctx, x1 + 1, y1 + 8, x1 + 3, y2 - 8, Tokens.A500);
+            Paint.edgeLight(k.ctx, x1, y1, y2, Tokens.A500);
         }
         if (hov > 0.01f && Paint.gpu() && net.evadeclient.gui.Motion.decorative()) {
             // The cursor-follow specular: a faint radial light where the cursor is.

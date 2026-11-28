@@ -12,55 +12,70 @@ import java.util.function.Consumer;
 /**
  * Text tabs (spec 6.7): STRONG labels (n700, selected n950) over a 2 device px accent underline shaped as the Evade
  * 12-degree parallelogram, gliding to the selected tab on a smooth spring, with a hairline under the whole row.
- * When the tabs are wider than {@code maxW} the row scrolls horizontally with edge fades (it never wraps).
+ * When the tabs are wider than {@code maxW} the row scrolls horizontally (it never wraps): it keeps a chevron at each
+ * end that steps to the previous / next tab, and only scrolls to whole tabs, so no tab is ever shown cut off.
  */
 public final class Tabs {
     private Tabs() {}
 
     public static final int H = 26, GAP = 18;
 
+    /** Width of the scroll chevrons at each end of an overflowing row. */
+    private static final int CHEVRON_W = 14;
+
     /** Draws the tab row at (x, y), clipped to {@code maxW}; returns the row's full width. */
     public static int draw(Kit k, String id, int x, int y, int maxW, List<String> tabs, String selected, Consumer<String> onPick) {
+        int n = tabs.size();
+        int[] starts = new int[n], widths = new int[n];
         int total = 0;
-        for (String t : tabs) total += k.width(t, Role.STRONG) + GAP;
-        total -= GAP;
-        int sel = Math.max(0, tabs.indexOf(selected));
-        // Scroll so the selected tab is visible.
-        int selStart = 0, selW = 0, acc = 0;
-        for (int i = 0; i < tabs.size(); i++) {
-            int tw = k.width(tabs.get(i), Role.STRONG);
-            if (i == sel) { selStart = acc; selW = tw; }
-            acc += tw + GAP;
+        for (int i = 0; i < n; i++) {
+            widths[i] = k.width(tabs.get(i), Role.STRONG);
+            starts[i] = total;
+            total += widths[i] + GAP;
         }
-        float scrollTarget = total <= maxW ? 0 : Math.max(0, Math.min(total - maxW, selStart + selW / 2f - maxW / 2f));
-        float scroll = k.anim(id + "#s", scrollTarget, Motion.SMOOTH);
+        total = Math.max(0, total - GAP);
+        int sel = Math.max(0, tabs.indexOf(selected));
+        // An overflowing row keeps a chevron at each end and only ever scrolls to a whole tab's start, so it never
+        // shows a cut-off stub of a tab at the left edge; it scrolls just far enough to show the selected tab.
+        boolean overflow = total > maxW && n > 0;
+        int vx = overflow ? x + CHEVRON_W : x, vw = overflow ? maxW - 2 * CHEVRON_W : maxW;
+        int target = 0;
+        if (overflow) {
+            int prev = Math.round(k.mem(id + "#st", 0f));
+            target = Math.min(prev, starts[sel]);
+            for (int i = 0; i < n && starts[sel] + widths[sel] - target > vw; i++) target = Math.max(target, starts[i]);
+            target = Math.min(target, starts[sel]);
+            k.remember(id + "#st", (float) target);
+        }
+        float scroll = k.anim(id + "#s", target, Motion.SMOOTH);
         int st = k.state(id, x, y, x + Math.min(maxW, total), y + H, true);
-        k.ctx.enableScissor(x, y - 2, x + maxW, y + H + 2);
+        k.ctx.enableScissor(vx, y - 2, vx + vw, y + H + 2);
         try {
-            int tx = Math.round(x - scroll);
-            for (int i = 0; i < tabs.size(); i++) {
+            for (int i = 0; i < n; i++) {
                 String t = tabs.get(i);
-                int tw = k.width(t, Role.STRONG);
+                int tx = Math.round(vx - scroll + starts[i]);
                 String tid = id + "#" + i;
                 int col = i == sel ? Tokens.N950 : k.hovered(tid) ? Tokens.N900 : Tokens.N700;
                 k.textCentredY(t, tx, y + (H - 4) / 2f, col, Role.STRONG);
-                k.hit(tid, tx - GAP / 2, y, tx + tw + GAP / 2, y + H, (b, mx, my) -> { if (b == 0) onPick.accept(t); }, false);
-                tx += tw + GAP;
+                int hx1 = Math.max(vx, tx - GAP / 2), hx2 = Math.min(vx + vw, tx + widths[i] + GAP / 2);
+                if (hx2 > hx1) k.hit(tid, hx1, y, hx2, y + H, (b, mx, my) -> { if (b == 0) onPick.accept(t); }, false);
             }
-            float ux = k.anim(id + "#x", x - scroll + selStart, Motion.SMOOTH), uw = k.anim(id + "#w", selW, Motion.SMOOTH);
+            float ux = k.anim(id + "#x", vx - scroll + starts[sel], Motion.SMOOTH), uw = k.anim(id + "#w", widths[sel], Motion.SMOOTH);
             float th = 2f / Theme.deviceScale(k.ctx);
-            Paint.fadeLine(k.ctx, x, y + H - 1, x + Math.min(maxW, total), Theme.alpha(0xFFFFFFFF, 0.08f));
+            Paint.fadeLine(k.ctx, vx, y + H - 1, vx + Math.min(vw, total), Theme.alpha(0xFFFFFFFF, 0.08f));
             Paint.slant(k.ctx, ux, y + H - 1 - th, ux + uw, y + H - 1 + th * 0.5f, Tokens.A500);
         } finally {
             k.ctx.disableScissor();
         }
-        if (total > maxW) { // edge fades over the clipped ends
-            if (scroll > 1) Paint.hgradient(k.ctx, x, y, x + 16, y + H, 0, Tokens.N100, Tokens.N100 & 0xFFFFFF);
-            if (scroll < total - maxW - 1) Paint.hgradient(k.ctx, x + maxW - 16, y, x + maxW, y + H, 0, Tokens.N100 & 0xFFFFFF, Tokens.N100);
+        if (overflow) { // chevrons: dim at the ends of the row, otherwise they step to the previous / next tab
+            boolean canL = sel > 0, canR = sel < n - 1;
+            Button.icon(k, id + "#l", x, y + (H - 4) / 2 - 7, CHEVRON_W, "chevron_l", null, canL,
+                    () -> onPick.accept(tabs.get(Math.max(0, sel - 1))));
+            Button.icon(k, id + "#r", x + maxW - CHEVRON_W, y + (H - 4) / 2 - 7, CHEVRON_W, "chevron_r", null, canR,
+                    () -> onPick.accept(tabs.get(Math.min(n - 1, sel + 1))));
         }
         if ((st & Kit.FOCUSED) != 0) Paint.focusRing(k, x - 4, y, x + Math.min(maxW, total) + 4, y + H, Tokens.R_SM, Tokens.FOCUS_RING);
         k.hit(id, x, y, x, y, () -> {});
-        int n = tabs.size();
         k.onKey(id, (key, mods) -> {
             if (key == GLFW.GLFW_KEY_LEFT) { onPick.accept(tabs.get(Math.max(0, sel - 1))); return true; }
             if (key == GLFW.GLFW_KEY_RIGHT) { onPick.accept(tabs.get(Math.min(n - 1, sel + 1))); return true; }

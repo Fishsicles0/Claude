@@ -28,7 +28,7 @@ public final class Sidebar {
         float y = k.anim(group + "#hl", target, Motion.SMOOTH);
         int y1 = Math.round(Theme.snap(k.ctx, y));
         Paint.hgradient(k.ctx, x, y1, x + w, y1 + ITEM_H, Tokens.R_SM, Theme.lerpColor(Tokens.N200, Tokens.A900, 0.45f), Theme.alpha(Tokens.N200, 0.0f));
-        Paint.slant(k.ctx, x + 3, y1 + 7, x + 5, y1 + ITEM_H - 7, Tokens.A500);
+        Paint.edgeLight(k.ctx, x, y1, y1 + ITEM_H, Tokens.A500);
     }
 
     /** A CAPS section header (n600, tracked). */
