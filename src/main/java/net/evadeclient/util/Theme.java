@@ -75,10 +75,12 @@ public final class Theme {
             case "Midnight" -> surfaces(0xF20A0D16, 0xFF0C1020, 0xFF131A2A, 0xFF1A2236, 0xFF26304A, 0xFF0E1322, 0xFF161D2E, 0xFF20293F);
             case "OLED" -> surfaces(0xFA000000, 0xFF000000, 0xFF0B0B0B, 0xFF151515, 0xFF222222, 0xFF050505, 0xFF101010, 0xFF1C1C1C);
             case "Classic" -> {
-                // Vanilla-style stone grey with black outlines and square corners.
-                surfaces(0xE8181818, 0xFF262626, 0xFF373737, 0xFF454545, 0xFF0A0A0A, 0xFF1E1E1E, 0xFF2E2E2E, 0xFF505050);
-                TEXT = 0xFFFFFFFF; TEXT_DIM = 0xFFA8A8A8; TEXT_FAINT = 0xFF6C6C6C; TEXT_SOFT = 0xFFC6C6C6; TEXT_HEADER = 0xFF8A8A8A;
-                HUD_BG = 0xA0101010;
+                // A faithful vanilla skin: #C6C6C6 container chrome with dark text, #8B8B8B slots, every border a
+                // 1 GUI px bevel (white top-left, #555555 bottom-right), square corners and the pixel font.
+                surfaces(0xFFC6C6C6, 0xFFB8B8B8, 0xFFC6C6C6, 0xFFD2D2D2, 0xFF555555, 0xFF8B8B8B, 0xFFC6C6C6, 0xFFDADADA);
+                TEXT = 0xFF3F3F3F; TEXT_DIM = 0xFF5A5A5A; TEXT_FAINT = 0xFF7E7E7E; TEXT_SOFT = 0xFF4A4A4A; TEXT_HEADER = 0xFF606060;
+                DIVIDER = 0xFF8B8B8B;
+                HUD_BG = 0xA0101010; // the HUD is not a container: it stays dark
                 square = true;
             }
             default -> {
@@ -305,6 +307,16 @@ public final class Theme {
 
     /** The square 1 px frame: four fills that do not overlap. */
     private static void frame(DrawContext ctx, int x1, int y1, int x2, int y2, int c) {
+        // Classic: a grey border is drawn as vanilla's raised bevel (light top-left, dark bottom-right). Coloured
+        // borders (accent, status) stay plain frames.
+        if (square && (c >> 16 & 255) == (c >> 8 & 255) && (c >> 8 & 255) == (c & 255) && x2 - x1 >= 3 && y2 - y1 >= 3) {
+            int a = c >>> 24, hi = a << 24 | 0xFFFFFF, lo = a << 24 | 0x555555;
+            ctx.fill(x1, y1, x2 - 1, y1 + 1, hi);
+            rawFill(ctx, x1, y1 + 1, x1 + 1, y2 - 1, hi);
+            ctx.fill(x1 + 1, y2 - 1, x2, y2, lo);
+            rawFill(ctx, x2 - 1, y1, x2, y2 - 1, lo);
+            return;
+        }
         ctx.fill(x1, y1, x2, y1 + 1, c);
         if (y2 - y1 >= 2) rawFill(ctx, x1, y2 - 1, x2, y2, c);
         rawFill(ctx, x1, y1 + 1, x1 + 1, y2 - 1, c);

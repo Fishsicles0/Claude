@@ -28,10 +28,12 @@ public final class Tokens {
     private static final int[] OLED = {
             0xFF000000, 0xFF000000, 0xFF000000, 0xFF000000, 0xFF060607, 0xFF0A0A0C, 0xFF121215, 0xFF18181C,
             0xFF1F1F24, 0xFF2A2A30, 0xFF424249, 0xFF62626B, 0xFF8D8D96, 0xFFB6B6BE, 0xFFDCDCE1, 0xFFF5F5F7};
-    /** Vanilla's own greys for the Classic homage (light chrome, mid, dark slots). */
+    /** Vanilla's own container greys for the Classic skin: light #C6C6C6 chrome, #8B8B8B slots, dark text. The
+     *  stops keep their roles (n0 the scrim, n100 the window, n150 sunken, n200 cards, n950 text), so kit
+     *  components read as a vanilla container. */
     private static final int[] CLASSIC = {
-            0xFF000000, 0xFF101010, 0xFF181818, 0xFF1E1E1E, 0xFF262626, 0xFF2E2E2E, 0xFF373737, 0xFF404040,
-            0xFF454545, 0xFF555555, 0xFF6C6C6C, 0xFF8B8B8B, 0xFFA8A8A8, 0xFFC6C6C6, 0xFFE0E0E0, 0xFFFFFFFF};
+            0xFF000000, 0xFFAFAFAF, 0xFFB8B8B8, 0xFFC6C6C6, 0xFF8B8B8B, 0xFFC6C6C6, 0xFFD2D2D2, 0xFFDADADA,
+            0xFFE2E2E2, 0xFF555555, 0xFF9A9A9A, 0xFF707070, 0xFF5A5A5A, 0xFF4A4A4A, 0xFF3A3A3A, 0xFF2E2E2E};
 
     public static int N0, N25, N50, N100, N150, N200, N250, N300, N350, N400, N500, N600, N700, N800, N900, N950;
     public static final int WHITE = 0xFFFFFFFF;

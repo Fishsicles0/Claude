@@ -120,10 +120,10 @@ Every component supports idle / hover / pressed / keyboard focus ring / disabled
 | Button | `Button.draw(k, id, x, y, w, Size, Variant, label, icon, [chevron,] enabled, onClick)` → width | `Variant.PRIMARY/SECONDARY/GHOST/DANGER`, `Size.SM/MD/LG/XL` (20/24/28/36); `Button.width(...)` |
 | Icon button | `Button.icon(k, id, x, y, size, icon, tooltip, enabled, onClick)` | ghost square 24/28 |
 | Toggle | `Toggle.draw(k, id, x, y, large, on, enabled, onToggle)` | 36×18 / 28×14, knob spring (liquid stretch), halo glow, O / \| glyphs |
-| Slider | `Slider.draw(k, id, x, y, w, value, min, max, step, valueText, enabled, onChange)` | drag, arrows/Home/End, ticks ≤10 steps, value bubble, tabular value column (40) |
+| Slider | `Slider.draw(k, id, x, y, w, value, min, max, step, valueText, enabled, onChange)` | neutral fill, red knob ring only when hovered/dragged/focused; drag, arrows/Home/End, ticks ≤10 steps, value bubble, tabular value column (40) |
 | Dropdown | `Dropdown.draw(k, id, x, y, w, options, selected, enabled, onPick)` | replaces `‹ Hold ›` cyclers; keyboard + type-ahead; wheel cycles the closed trigger |
 | Segmented | `Segmented.draw(k, id, x, y, options, selected, enabled, onPick)` → width | gliding thumb, never red |
-| Tabs | `Tabs.draw(k, id, x, y, maxW, tabs, selected, onPick)` → width | slanted gliding underline; scrolls with edge fades when wider than `maxW` |
+| Tabs | `Tabs.draw(k, id, x, y, maxW, tabs, selected, onPick)` → width | slanted gliding underline; wider than `maxW`: chevrons at both ends, scrolls by whole tabs |
 | Sidebar | `Sidebar.highlight(k, group, x, w)` then `Sidebar.item(k, group, id, x, y, w, icon, label, count, selected, dot, onClick)`; `Sidebar.header(k, text, x, y)` | gliding accent-surface highlight, slanted edge, dot badge |
 | Key chip | `KeyChip.draw(k, id, x, y, Mode, text, tooltip, onClick)` → width | `BOUND / NONE` (dashed) `/ LISTENING` (pulse) `/ CONFLICT` (warn); `KeyChip.label("Ctrl+F")` → "⌃F" |
 | Search / text field | `SearchField.draw(k, id, x, y, w, placeholder, hintChip, icon)` → text | `SearchField.text(k, id)`, `SearchField.set(k, id, s)`; caret, Ctrl+word moves, paste, clear ×; max 360 wide in toolbars |
@@ -152,6 +152,27 @@ and the older keyboard, map, mods, schematic, star, wardrobe, waypoint. New glyp
 - Toasts are kit toasts (smooth font, status icon, dedupe).
 - Fonts: explicit space advance (≥3 device px) in every role, so words never run together at GUI scale 1; Inter
   Display Bold for DISPLAY / HEADLINE.
+
+## Second pass (legibility, red budget, toasts, HUD, Classic)
+
+- **Legibility floor.** `UiFont.draw` never minifies a glyph atlas: inside any scaled group (design units, the HUD
+  scale, a fit) it rasterises at `floor(device px per GUI px)` and snaps the text origin to a device pixel after the
+  transform. Design-unit screens: `UiFont.compact(devicePerDesign)` (below `UiFont.COMPACT_FIT` = 1.5) says when to
+  switch to a Compact layout, and `UiFont.floorRole(role, devicePx)` gives the role that meets the cap-height floor
+  (9 device px for SMALL/LABEL, 11 for BODY/STRONG). `GuiKitTest` probes "Hold Il1| tlf" for dropped stems.
+- **Red budget.** Slider fills are neutral (n800 → n900); red is only the knob ring while hovered, dragged or
+  focused. `GuiKitTest` fails any checked view with more than 8% red pixels. Primary (red) buttons are for commit
+  verbs only; Done / Close / Got it are Secondary.
+- **Selected edge light.** `Paint.edgeLight(ctx, x, y1, y2, color)`: a short (≤22 px) slanted bar centred on the
+  item, so it never leans out of tall cards. Cards and the sidebar use it.
+- **Tabs overflow.** An overflowing row shows chevrons at both ends and only scrolls to whole tabs (no cut-off stub).
+- **Toasts.** n300 at 97%, ≤280 wide, a safe lane (below `Notifications.screenTopInset` + 8 when a screen sets it,
+  otherwise the bottom-right corner), and a proximity fade (within 24 px of the cursor: 25% and paused).
+- **Obsidian HUD.** Background Style "Obsidian" (n100 at 62%, r4, light shadow, no border) and Smooth Font are the
+  defaults for new widgets; saved configs keep their style. The module list draws one plate, neutral names, a slanted
+  accent tick and a soft 1 device px shadow. Texture path only.
+- **Classic.** A real vanilla container skin: #C6C6C6 chrome, dark text, #8B8B8B slots, grey borders drawn as the
+  vanilla bevel, square corners and the pixel font everywhere (`UiFont` forces it). The HUD stays dark.
 
 ## Not done here (for WP2–WP4)
 

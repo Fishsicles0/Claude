@@ -1758,14 +1758,6 @@ public final class LauncherView extends JPanel {
         tg.setPaint(Obsidian.linear(0, 0, 0, dh, new float[]{0f, .35f, 1f},
                 Obsidian.alpha(new Color(0x1A1D24), .66f), Obsidian.alpha(Obsidian.N200, .72f), Obsidian.alpha(new Color(0x111318), .80f)));
         tg.fillRect(0, 0, dw, dh);
-        // a faint inner light along the bevel: the glass has thickness
-        tg.setComposite(AlphaComposite.SrcOver);
-        tg.scale(sx, sx);
-        Shape inner = Obsidian.rr(0, 0, w, h, r);
-        tg.setClip(inner);
-        tg.setStroke(new BasicStroke(10f));
-        tg.setPaint(Obsidian.linear(0, 0, w * 0.5, h * 0.5, Obsidian.white(.025f), Obsidian.white(0)));
-        tg.draw(Obsidian.rr(0, 0, w, h, r));
         tg.dispose();
         // grain inside, so the frosted fill never looks flat
         Graphics2D gr = lensed.createGraphics();
