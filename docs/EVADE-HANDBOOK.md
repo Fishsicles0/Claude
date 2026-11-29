@@ -124,7 +124,7 @@ the Cloudflare worker (`worker/index.js`, `wrangler.jsonc`).
 
 ## Evade GUI 3.0 ("Obsidian"): status and working docs
 
-**Shipped:** Evade 3.0.0 / Launcher 2.8.0 (29 Nov 2026), after builder round 3. Review 3 scored that build (about 8.2).
+**Shipped:** Evade 3.0.1 / Launcher 2.8.1 / Clips 1.2.2 (29 Nov 2026), after builder round 4. Review 4 scored that build (about 8.7).
 
 ### Files
 | File | What it is |
@@ -132,6 +132,8 @@ the Cloudflare worker (`worker/index.js`, `wrangler.jsonc`).
 | `DESIGN.md` | The design spec: tokens, kit, per-screen designs and performance budgets. It ends with the owner's scoring bar. |
 | `CRITIQUE.md` | Review 1 (overall about 6.6/10), including the "Glass and signature effects" research. |
 | `CRITIQUE2.md` | Review 2 (overall about 7.8/10), with a fix list for every area. |
+| `CRITIQUE3.md` | Review 3 of the 3.0.0 build (overall about 8.2/10), with a fix list for every area and a suggested order for round 4. |
+| `CRITIQUE4.md` | Review 4 of the 3.0.1 build (overall about 8.7/10), with a fix list for every area and a suggested order for round 5. |
 | `COSMETICS-BUILD-RULES.md` | Rules for anyone building cosmetics. |
 | `shots/` | Key screenshots: before/after for the title and menu, plus the 3.0 menu, settings, wardrobe, mod browser, glass emote wheel, launcher, and the cape fix. |
 
@@ -141,27 +143,27 @@ no faint banding and no inconsistent wording. The owner wants every area at 10, 
 round so progress can be seen in game.
 
 ### Scores so far
-| Area | Review 1 | Review 2 | Review 3 (3.0.0) |
-|---|---|---|---|
-| Title + loading screen | 7.0 | 8.5 | **9.0** |
-| Mods list | 7.0 | 8.5 | **8.5** |
-| Launcher | 7.0 | 8.5 | **9.0** |
-| Settings | 7.0 | 8.0 | **8.5** |
-| Emote wheel | 5.0 | 8.0 | **8.5** |
-| Mod browser | 6.0 | 8.0 | **8.5** |
-| Wardrobe | 6.5 | 7.5 | **8.0** |
-| Colour picker | 6.5 | 7.5 | **8.0** |
-| Panels and dialogs | 6.5 | 7.5 | **8.5** |
-| Evade Glass | – | 7.5 | **8.0** |
-| HUD editor | 5.5 | 6.5 | **7.0** |
-| In-game HUD | – | 6.5 | **7.0** |
-| **Overall** | ~6.6 | ~7.8 | **~8.2** |
+| Area | Review 1 | Review 2 | Review 3 (3.0.0) | Review 4 (3.0.1) |
+|---|---|---|---|---|
+| Title + loading screen | 7.0 | 8.5 | 9.0 | **9.0** |
+| Mods list | 7.0 | 8.5 | 8.5 | **8.5** |
+| Launcher | 7.0 | 8.5 | 9.0 | **9.0** |
+| Settings | 7.0 | 8.0 | 8.5 | **9.0** |
+| Emote wheel | 5.0 | 8.0 | 8.5 | **9.5** |
+| Mod browser | 6.0 | 8.0 | 8.5 | **9.0** |
+| Wardrobe | 6.5 | 7.5 | 8.0 | **9.0** |
+| Colour picker | 6.5 | 7.5 | 8.0 | **8.5** |
+| Panels and dialogs | 6.5 | 7.5 | 8.5 | **8.5** |
+| Evade Glass | – | 7.5 | 8.0 | **8.0** |
+| HUD editor | 5.5 | 6.5 | 7.0 | **8.0** |
+| In-game HUD | – | 6.5 | 7.0 | **8.0** |
+| **Overall** | ~6.6 | ~7.8 | ~8.2 | **~8.7** |
 
 ### Next step
-Round 4: builders fix each area's list in `docs/gui/CRITIQUE3.md` (start with the HUD and HUD editor, then red
-discipline, small-window text and wording), release 3.0.x, then run review 4.
+Round 5: builders fix each area's list in `CRITIQUE4.md` (see its section 4 for the order), release 3.0.x, then
+run review 5.
 
-### Known open items going into review 3
+## Known open items going into review 3
 - Panels at 854×480: SMALL text is tiny at 1 device px per design px, so the compact tier needs larger text
   roles. Crosshair Editor isn't on PanelFit yet.
 - The responsive matrix in GuiKitTest only logs (172 findings): the hub menu at 854×480 GUI 1
