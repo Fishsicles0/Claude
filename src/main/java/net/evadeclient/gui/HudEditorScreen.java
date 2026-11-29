@@ -446,7 +446,7 @@ public class HudEditorScreen extends Screen {
 
     /**
      * "FPS · 92×18 · x 8 y 6 · 100%": 6 above the widget; when that hits the screen edge, another widget or the dock,
-     * below it, then to its right, then its left (the first spot that's clear).
+     * below it, then to its right, then its left (the first spot that's clear; failing that, the one covering least).
      */
     private void readoutChip(DrawContext ctx, HudElementModule el, int hudW, int hudH) {
         int x = el.resolveX(hudW), y = el.resolveY(hudH), w = el.scaledWidth(), h = el.scaledHeight();
@@ -459,12 +459,13 @@ public class HudEditorScreen extends Screen {
         float[][] spots = {
                 {gx1, gy1 - 6 - th}, {gx1, gy2 + 6},
                 {gx2 + 8, (gy1 + gy2) / 2f - th / 2f}, {gx1 - 8 - tw, (gy1 + gy2) / 2f - th / 2f}};
-        float cx1 = spots[1][0], cy1 = spots[1][1];
+        float cx1 = spots[1][0], cy1 = spots[1][1], best = Float.MAX_VALUE;
         for (float[] sp : spots) {
             float sx = Math.max(4, Math.min(sp[0], this.width - tw - 4)), sy = Math.max(4, Math.min(sp[1], this.height - th - 4));
-            if (!chipClear(sx, sy, tw, th, null, hudW, hudH)) continue; // clear of every widget, this one included
-            cx1 = sx; cy1 = sy;
-            break;
+            // clear of every widget (this one included) and the dock wins outright; otherwise the spot that covers least
+            float cover = chipCover(sx, sy, tw, th, hudW, hudH);
+            if (cover < best) { best = cover; cx1 = sx; cy1 = sy; }
+            if (cover <= 0) break;
         }
         cx1 = Math.max(4, Math.min(cx1, this.width - tw - 4));
         cy1 = Math.max(4, Math.min(cy1, this.height - th - 4));
@@ -474,17 +475,19 @@ public class HudEditorScreen extends Screen {
                 Tokens.N950, Role.TINY, kit.smooth);
     }
 
-    /** Whether a chip at (x, y) w x h (GUI px) clears every other widget and the dock. */
-    private boolean chipClear(float x, float y, float w, float h, HudElementModule self, int hudW, int hudH) {
-        float kk = k;
-        if (x < dockX2 && x + w > dockX1 && y < dockY2 && y + h > dockY1) return false;
+    /** How much of the widgets and the dock a chip at (x, y) w x h (GUI px) would cover (0 = clear). */
+    private float chipCover(float x, float y, float w, float h, int hudW, int hudH) {
+        float kk = k, sum = ovl(x, y, w, h, dockX1, dockY1, dockX2, dockY2) * 4; // covering the dock is worst
         for (HudElementModule o : EvadeClient.modules.hudElements()) {
-            if (!o.isEnabled() || o == self) continue;
+            if (!o.isEnabled()) continue;
             float ox1 = o.resolveX(hudW) * kk - 2, oy1 = o.resolveY(hudH) * kk - 2;
-            float ox2 = ox1 + o.scaledWidth() * kk + 4, oy2 = oy1 + o.scaledHeight() * kk + 4;
-            if (x < ox2 && x + w > ox1 && y < oy2 && y + h > oy1) return false;
+            sum += ovl(x, y, w, h, ox1, oy1, ox1 + o.scaledWidth() * kk + 4, oy1 + o.scaledHeight() * kk + 4);
         }
-        return true;
+        return sum;
+    }
+
+    private static float ovl(float x, float y, float w, float h, float x1, float y1, float x2, float y2) {
+        return Math.max(0, Math.min(x + w, x2) - Math.max(x, x1)) * Math.max(0, Math.min(y + h, y2) - Math.max(y, y1));
     }
 
     // ---- the dock ----------------------------------------------------------------------------------------
