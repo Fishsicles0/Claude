@@ -320,15 +320,19 @@ public final class SettingsPage {
             int[] bits = {Keybinds.ALT, Keybinds.SHIFT, Keybinds.CTRL};
             String[] names = {"Alt", "Shift", "Ctrl"};
             int x = right;
-            for (int i = 0; i < 3; i++) {
+            // Modifiers only mean something once there is a key: an unbound row shows just "Set key".
+            boolean bound = mod.getKey() != GLFW.GLFW_KEY_UNKNOWN || listening == mod;
+            for (int i = 0; bound && i < 3; i++) {
                 int bit = bits[i];
                 x -= modifier(k, "mod:" + names[i] + ":" + rid, x, my, names[i], (mod.getBindMods() & bit) != 0, () -> {
                     mod.setBindMods(mod.getBindMods() ^ bit);
                     EvadeClient.config.save();
                 }) + 4;
             }
-            k.textCentredY("+", x - 8, my, Tokens.N600, Role.BODY);
-            x -= 14;
+            if (bound) {
+                k.textCentredY("+", x - 8, my, Tokens.N600, Role.BODY);
+                x -= 14;
+            }
             x = keyChip(k, mod, rid, x, my) - 12;
             // A module with its own Mode setting already says how it behaves: Hold | Toggle would be a second answer.
             if (hasMode(mod)) return x + 12;

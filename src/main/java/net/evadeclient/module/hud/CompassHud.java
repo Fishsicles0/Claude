@@ -150,7 +150,7 @@ public class CompassHud extends HudElementModule {
         float fovDeg = Math.max(1f, fov.getFloat());
         float half = fovDeg / 2f, pxPerDeg = width / fovDeg;
         int center = left + width / 2;
-        int label = labelColor.get(), dim = Theme.lerpColor(label, 0xFF000000, 0.4f), faint = Theme.lerpColor(label, 0xFF000000, 0.6f);
+        int label = labelColor.get(), dim = Theme.lerpColor(label, 0xFF000000, 0.18f), faint = Theme.lerpColor(label, 0xFF000000, 0.5f);
 
         // Fewer labels when they'd run into each other on a narrow strip or a wide field of view.
         int n = points.is("16 Points") ? 16 : points.is("4 Points") ? 4 : 8;
@@ -324,13 +324,15 @@ public class CompassHud extends HudElementModule {
         String d = showDist ? distance(dist) : null;
         String text = name == null ? d : d == null ? name : name + " " + d;
         Text t = styled(text);
-        float w = tr.getWidth(t) * 0.5f;
+        // Three-quarter size (about 7 units: the smallest text the HUD draws), kept inside the strip.
+        float sc = 0.75f, w = tr.getWidth(t) * sc;
         boolean right = side != 0 ? side < 0 : px >= center;
         float tx = right ? px + 4 : px - 3 - w;
+        tx = Math.max(left + 1, Math.min(tx, left + width - 1 - w));
         var m = ctx.getMatrices();
         m.pushMatrix();
         m.translate(tx, s + 1);
-        m.scale(0.5f, 0.5f);
+        m.scale(sc, sc);
         ctx.drawTextWithShadow(tr, t, 0, 0, color | 0xFF000000);
         m.popMatrix();
     }

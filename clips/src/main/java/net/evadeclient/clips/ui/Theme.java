@@ -29,11 +29,12 @@ import java.util.Map;
 
 /** Evade's black and red look, on top of FlatLaf. */
 public final class Theme {
-    public static final Color BG = new Color(0x0A0A0C), PANEL = new Color(0x101014), CARD = new Color(0x15151A),
-            CARD_HI = new Color(0x1C1C23), BORDER = new Color(0x26262E), RED = new Color(0xE11D2E),
-            RED_HI = new Color(0xFF4153), RED_DIM = new Color(0x5A1017), TEXT = new Color(0xF4F4F6),
-            DIM = new Color(0x9B9BA6), FAINT = new Color(0x5E5E69), OK = new Color(0x3DDC84), GOLD = new Color(0xFFC53D),
-            BLUE = new Color(0x4C8DFF);
+    // The Obsidian neutrals (the launcher's and the client's Tokens), so Clips reads as the same product.
+    public static final Color BG = new Color(0x0B0C10), PANEL = new Color(0x0E1015), CARD = new Color(0x15171D),
+            CARD_HI = new Color(0x20232B), BORDER = new Color(0x262A33), RED = new Color(0xE11D2E),
+            RED_HI = new Color(0xFF5566), RED_DIM = new Color(0x5A1017), TEXT = new Color(0xF4F5F7),
+            DIM = new Color(0xB4B8C1), FAINT = new Color(0x8C919C), OK = new Color(0x34D399), GOLD = new Color(0xFBBF24),
+            BLUE = new Color(0x60A5FA);
 
     public static Font inter, interBold, chakra;
     public static Image mark, icon;
@@ -49,8 +50,8 @@ public final class Theme {
 
         Map<String, String> extra = new LinkedHashMap<>();
         extra.put("@accentColor", "#E11D2E");
-        extra.put("@background", "#0E0E11");
-        extra.put("@foreground", "#F4F4F6");
+        extra.put("@background", "#0E1015");
+        extra.put("@foreground", "#F4F5F7");
         FlatLaf.setGlobalExtraDefaults(extra);
         FlatDarkLaf.setup();
 
@@ -73,14 +74,22 @@ public final class Theme {
         UIManager.put("ScrollBar.thumbArc", 999);
         UIManager.put("ScrollBar.thumbInsets", new java.awt.Insets(2, 2, 2, 2));
         UIManager.put("ScrollBar.width", 10);
-        UIManager.put("ScrollBar.track", BG);
+        UIManager.put("ScrollBar.track", PANEL); // no visible track: only the thumb shows, and only when it scrolls
         UIManager.put("Panel.background", PANEL);
         UIManager.put("ScrollPane.background", PANEL);
         UIManager.put("Viewport.background", PANEL);
         UIManager.put("TextField.background", CARD);
         UIManager.put("ComboBox.background", CARD);
         UIManager.put("Spinner.background", CARD);
+        // Buttons: filled dark Secondary, no outline (the launcher kit's dialect); hover one step lighter.
         UIManager.put("Button.background", CARD_HI);
+        UIManager.put("Button.hoverBackground", BORDER);
+        UIManager.put("Button.pressedBackground", new Color(0x2E323B));
+        UIManager.put("Button.borderWidth", 0);
+        UIManager.put("Button.borderColor", CARD_HI);
+        UIManager.put("Button.hoverBorderColor", BORDER);
+        UIManager.put("Button.default.borderWidth", 0);
+        UIManager.put("Button.default.borderColor", RED);
         UIManager.put("Button.default.background", RED);
         UIManager.put("Button.default.foreground", Color.WHITE);
         UIManager.put("Button.default.hoverBackground", RED_HI);

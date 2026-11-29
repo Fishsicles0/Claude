@@ -393,7 +393,8 @@ public final class LibraryPanel extends JPanel {
         int total = app.library.all().size();
         count.setText(shown.size() == total ? total + (total == 1 ? " clip" : " clips") : shown.size() + " of " + total);
         long bytes = app.library.totalBytes();
-        storage.setText(Theme.size(bytes) + (app.settings.storageLimitGb > 0 ? " of " + (int) app.settings.storageLimitGb + " GB" : ""));
+        // No clips: no storage line (a size "of 50 GB" with nothing saved reads as noise).
+        storage.setText(total == 0 ? "" : Theme.size(bytes) + (app.settings.storageLimitGb > 0 ? " of " + (int) app.settings.storageLimitGb + " GB" : ""));
         grid.rebuild();
     }
 

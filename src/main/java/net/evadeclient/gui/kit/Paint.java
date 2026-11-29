@@ -153,6 +153,21 @@ public final class Paint {
         Theme.stroke(ctx, Math.round(x1 - 1), Math.round(y1 - 1), Math.round(x2 + 1), Math.round(y2 + 1), inner, Math.round(r + 1));
     }
 
+    /**
+     * Typing focus on a text input: one neutral light ring (n950 at 0.7, 1.5 dpx, 1 dpx outside the field) and no accent
+     * glow. A field you type in is not a selection, so it carries no red.
+     */
+    public static void inputFocus(Kit k, float x1, float y1, float x2, float y2, float r) {
+        DrawContext ctx = k.ctx;
+        float dp = 1f / Theme.deviceScale(ctx);
+        int c = Theme.alpha(Tokens.N950, 0.7f);
+        if (gpu()) {
+            UiShape.shape(x1 - dp, y1 - dp, x2 + dp, y2 + dp).radius(r + dp).border(c, 1.5f).draw(ctx);
+            return;
+        }
+        Theme.stroke(ctx, Math.round(x1 - 1), Math.round(y1 - 1), Math.round(x2 + 1), Math.round(y2 + 1), c, Math.round(r + 1));
+    }
+
     /** 1 inside the rect, falling to 0 at {@code reach} GUI px outside it. */
     static float proximity(float x1, float y1, float x2, float y2, float x, float y, float reach) {
         float dx = Math.max(Math.max(x1 - x, x - x2), 0), dy = Math.max(Math.max(y1 - y, y - y2), 0);

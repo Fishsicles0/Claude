@@ -32,10 +32,10 @@ public final class SearchField {
             // Validation error: a solid danger border (and the warning glyph at the right), never the focus look.
             Paint.ring(k.ctx, x, y, x + w, y + H, Tokens.R_SM, Tokens.DANGER, 1.5f);
         } else if (foc > 0.01f) {
-            // Typing focus: the same two-tone ring as every other focused control (light ring, soft accent glow).
+            // Typing focus: a neutral light ring (no accent glow: typing isn't a selection).
             float f = Theme.fade;
             Theme.fade = f * foc;
-            try { Paint.focusRing(k, x, y, x + w, y + H, Tokens.R_SM, Tokens.FOCUS_RING); } finally { Theme.fade = f; }
+            try { Paint.inputFocus(k, x, y, x + w, y + H, Tokens.R_SM); } finally { Theme.fade = f; }
         }
         float cy = y + H / 2f;
         int tx = x + 8;
@@ -58,7 +58,7 @@ public final class SearchField {
             right -= hw + 4;
         }
         int maxText = right - tx;
-        k.ctx.enableScissor(tx, y, right, y + H);
+        k.ctx.enableScissor(tx - 2, y, right, y + H);
         try {
             if (s.isEmpty()) {
                 k.textCentredY(k.ellipsize(placeholder, Role.BODY, maxText), tx, cy, Tokens.N600, Role.BODY);
@@ -68,10 +68,11 @@ public final class SearchField {
                 int off = Math.max(0, caretPx - maxText + 2);
                 k.textCentredY(s, tx - off, cy, Tokens.N950, Role.BODY);
                 if (focus && ((k.now - t.lastEdit) % 1000 < 550 || net.evadeclient.gui.Motion.level() == net.evadeclient.gui.Motion.Level.OFF))
-                    Theme.fill(k.ctx, tx - off + caretPx, Math.round(cy - 5), tx - off + caretPx + 1, Math.round(cy + 5), Tokens.A400);
+                    Theme.fill(k.ctx, tx - off + caretPx, Math.round(cy - 5), tx - off + caretPx + 1, Math.round(cy + 5), Tokens.N950);
             }
+            // The empty field's caret sits just before the placeholder, never on its first letter.
             if (s.isEmpty() && focus && (k.now - t.lastEdit) % 1000 < 550)
-                Theme.fill(k.ctx, tx, Math.round(cy - 5), tx + 1, Math.round(cy + 5), Tokens.A400);
+                Theme.fill(k.ctx, tx - 2, Math.round(cy - 5), tx - 1, Math.round(cy + 5), Tokens.N950);
         } finally {
             k.ctx.disableScissor();
         }

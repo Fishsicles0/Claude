@@ -973,7 +973,7 @@ public class EvadeTitleScreen extends Screen {
                 Theme.fade = c;
                 m.pushMatrix();
                 plane(ctx); // the footer lines up with the card columns, so it moves with them
-                TitleArt.textMid(ctx, versionText, versionX, footerCy, TitleArt.onDark(Tokens.N600), Role.SMALL);
+                TitleArt.textMid(ctx, versionText, versionX, footerCy, TitleArt.onDark(Tokens.N700), Role.SMALL);
                 m.popMatrix();
                 Theme.fade = base;
             }

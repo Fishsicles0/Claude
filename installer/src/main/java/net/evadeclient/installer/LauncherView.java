@@ -1175,7 +1175,7 @@ public final class LauncherView extends JPanel {
             var st = clips.status;
             boolean rec = st.recording(), live = st.state() == net.evadeclient.clips.core.CaptureEngine.State.LIVE;
             text = rec ? "Recording " + net.evadeclient.clips.ui.Theme.time(st.recordingSeconds()) : live ? "Instant replay on"
-                    : clips.settings.replayEnabled ? "Replay starts with Minecraft" : "Instant replay off";
+                    : clips.settings.replayEnabled ? "Instant replay on with Minecraft" : "Instant replay off";
             dot = rec ? RED_HI : live ? OK : FAINT;
             if (rec || live) animating = true;
         }

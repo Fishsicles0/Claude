@@ -796,7 +796,7 @@ public class HudEditorScreen extends Screen {
                 {"map", "World", "map"}, {"biome", "World", "map"}, {"clock", "World", "clock"}, {"day", "World", "clock"},
                 {"time", "World", "clock"}, {"weather", "World", "visuals"}, {"light", "World", "visuals"},
                 {"saturation", "World", "heart"}, {"food", "World", "heart"}, {"tnt", "World", "warn"}, {"schematic", "World", "schematic"},
-                {"bedwars", "Social", "bed"}, {"bed wars", "Social", "bed"}, {"party", "Social", "users"}, {"friend", "Social", "users"},
+                {"bedwars", "Combat", "bed"}, {"bed wars", "Combat", "bed"}, {"party", "Social", "users"}, {"friend", "Social", "users"},
                 {"hypixel", "Social", "server"}, {"player", "Social", "users"}, {"chat", "Social", "chat"}, {"server", "Info", "server"},
                 {"fps", "Info", "gauge"}, {"ping", "Info", "server"}, {"memory", "Info", "layers"}, {"tps", "Info", "gauge"},
                 {"connection", "Info", "server"}, {"list", "Info", "list"}, {"scoreboard", "Info", "list"},
@@ -857,7 +857,7 @@ public class HudEditorScreen extends Screen {
         int x = px0 + 12, y = py0 + 12, w = addW - 24;
         kit.text("Add widget", x, y + 1, Tokens.N950, Role.STRONG);
         String n = list.size() + " to add";
-        kit.text(n, x + w - kit.width(n, Role.SMALL), y + 2, Tokens.N600, Role.SMALL);
+        kit.text(n, x + w - kit.width(n, Role.SMALL), y + 2, Tokens.N700, Role.SMALL);
         y += 18;
         net.evadeclient.gui.kit.SearchField.draw(kit, "add#q", x, y, w, "Search widgets", null, true);
         y += net.evadeclient.gui.kit.SearchField.H + 6;

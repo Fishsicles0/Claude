@@ -239,9 +239,9 @@ public final class EmoteWheelScreen extends Screen {
                 }
                 if (has && (t > 0.02f || flash > 0)) {
                     // The red edge light sits exactly on the outer rim.
-                    // Along the whole outer arc (start + 4 deg to end - 4 deg), its outer edge 1 dpx inside the rim, 2 dpx thick.
+                    // Along the whole outer arc (start + 2 deg to end - 2 deg: just clear of the rounded corners), 1 dpx inside the rim, 2 dpx thick.
                     float dpx = 1f / Theme.deviceScale(ctx);
-                    if (Paint.gpu()) UiShape.arc(ctx, cx, cy, R_OUT * grow - dpx, 2f * dpx, i * step - (SPAN - GAP) / 2f + 4f, SPAN - GAP - 8f,
+                    if (Paint.gpu()) UiShape.arc(ctx, cx, cy, R_OUT * grow - dpx, 2f * dpx, i * step - (SPAN - GAP) / 2f + 2f, SPAN - GAP - 4f,
                             Theme.alpha(Tokens.A500, Math.max(t, flash)));
                 }
                 // The number chip just outside the rim.

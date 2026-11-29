@@ -502,8 +502,9 @@ public final class SplashScene {
         if (ta <= 0.003f) return;
         int th = c.textHeight();
         float dp = u / 540f;
-        // The step label, 14 design px under the bar: "Loading resources · 62%". The percentage sits right-aligned in
-        // a slot as wide as "100%", so the line never shifts as the digits change.
+        // The step label, 14 design px under the bar: "Loading resources · 62%". The line is centred as if it read
+        // "100%" (so it never shifts as the digits change), and the percentage sits left-aligned right after the dot,
+        // so the gaps either side of the dot match.
         int ty = by + barH + Math.round(14f * dp);
         int status = f.complete ? T_READY : f.reloading ? T_RELOADING : T_LOADING;
         int pct = T_PERCENT + Math.min(100, (int) Math.floor(shown * 100f + 0.001f));
@@ -512,7 +513,7 @@ public final class SplashScene {
         int sx = Math.round((w - (sw + dw + pslot)) / 2f);
         c.text(status, sx, ty, argb(0x8C919C, ta));
         c.text(T_DOT, sx + sw, ty, argb(0x636976, ta));
-        c.text(pct, sx + sw + dw + pslot - c.textWidth(pct), ty, argb(0xDADDE3, ta));
+        c.text(pct, sx + sw + dw, ty, argb(0xDADDE3, ta));
 
         // Tips: one every 4 s, fading in and out; from a little after the logo has formed.
         float tt = t - 1.2f;
@@ -527,8 +528,8 @@ public final class SplashScene {
             int x = Math.round((w - total) / 2f);
             int y = ty + th + Math.round(28f * dp);
             float rise = (1f - tipA) * th * 0.25f;
-            c.text(T_TIP, x, Math.round(y + rise), argb(mono ? 0xFFFFFF : 0xFF4051, ta * tipA));
-            c.text(id, x + lw + gapPx, Math.round(y + rise), argb(0x9B9BA6, ta * tipA));
+            c.text(T_TIP, x, Math.round(y + rise), argb(mono ? 0xFFFFFF : 0x8C919C, ta * tipA)); // n700: the bar is the one red
+            c.text(id, x + lw + gapPx, Math.round(y + rise), argb(0xB4B8C1, ta * tipA));
         }
     }
 
