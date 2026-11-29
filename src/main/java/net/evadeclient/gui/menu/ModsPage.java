@@ -248,8 +248,9 @@ public final class ModsPage {
             title = title.substring(2).toUpperCase(Locale.ROOT);
             x += 13;
         }
-        UiFont.caps(k.ctx, k.tr, title, x, ty, Tokens.N700, Role.CAPS, 0.9f, k.smooth);
-        int w = UiFont.capsWidth(k.tr, title, Role.CAPS, 0.9f, k.smooth);
+        Role cr = host.compactLayout() ? Role.LABEL : Role.CAPS;
+        UiFont.caps(k.ctx, k.tr, title, x, ty, Tokens.N700, cr, 0.9f, k.smooth);
+        int w = UiFont.capsWidth(k.tr, title, cr, 0.9f, k.smooth);
         k.text(count, x + w + 7, ty, Tokens.N600, Role.SMALL);
     }
 

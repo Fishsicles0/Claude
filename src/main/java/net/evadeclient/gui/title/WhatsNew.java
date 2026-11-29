@@ -1,21 +1,34 @@
 package net.evadeclient.gui.title;
 
+import java.util.List;
+
 /**
- * The "What's new" card on the main menu: the headline and highlights of the current release, as on the website's
- * changelog (site-src/pages/changelog.html). Update it with each feature release; the card links to the full
- * changelog. The card shows as many highlights as its height allows.
+ * The "What's new" card on the main menu: the latest releases with their highlights, as on the website's changelog
+ * (site-src/pages/changelog.html). Update it with each release (newest first); the card shows the newest release
+ * and then as many earlier ones as its height allows, never cutting a highlight, and links to the full changelog.
  */
 public final class WhatsNew {
     private WhatsNew() {}
 
-    public static final String VERSION = "v2.9.2";
-    public static final String DATE = "28 Nov 2026";
-    public static final String HEADLINE = "Cleaner cosmetic names and five new pets.";
-    /** Short highlights, most important first. */
-    public static final String[] POINTS = {
-            "Five new pets: Jungle Parrot, Wolf Pup, Cave Bat, Baby Turtle and Pocket Axolotl",
-            "Pets look around and blink, and never clip into you",
-            "Clearer names for cosmetics and emotes",
-    };
+    /** One release: its version, date, one-line summary and short highlights. */
+    public record Release(String version, String date, String headline, List<String> points) {}
+
+    public static final List<Release> RELEASES = List.of(
+            new Release("v2.9.2", "28 Nov 2026", "Cleaner cosmetic names and five new pets.", List.of(
+                    "Five new pets: Jungle Parrot, Wolf Pup, Cave Bat, Baby Turtle and Pocket Axolotl",
+                    "Pets look around and blink, and never clip into you",
+                    "Clearer names for cosmetics and emotes")),
+            new Release("v2.9.1", "26 Nov 2026", "Every cosmetic upgraded and a sharper shop.", List.of(
+                    "All 130 cosmetics rebuilt to a stricter quality test",
+                    "Shop previews in full resolution with real lighting",
+                    "Tall hats and pets no longer cut off in the Wardrobe")),
+            new Release("v2.9.0", "26 Nov 2026", "Schematics, technical tools and 54 new cosmetics.", List.of(
+                    "Load schematics as a hologram, layer by layer, with a material list",
+                    "Tech Info HUD, Tech Overlays and Placement Lock",
+                    "54 new cosmetics, including 12 new emotes")));
+
+    public static final String VERSION = RELEASES.get(0).version();
+    public static final String DATE = RELEASES.get(0).date();
+    public static final String HEADLINE = RELEASES.get(0).headline();
     public static final String URL = "https://evadeclient.com/changelog";
 }

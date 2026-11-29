@@ -255,9 +255,35 @@ public final class Paint {
             surface(ctx, x1, y1, x2, y2, r, e, lift, Float.NaN);
             return Glass.Mode.OFF;
         }
-        boolean full = mode == Glass.Mode.FULL && s.slot >= 0 && Glass.fullLastFrameSoFar() < MAX_FULL_GLASS;
+        boolean full = mode == Glass.Mode.FULL && s.slot >= 0 && Glass.fullLastFrameSoFar() < MAX_FULL_GLASS && Glass.claimSlot(s.slot);
         float w = x2 - x1, h = y2 - y1;
-        float k = morph ? Math.min(w, h) * 1.3f : 0;
+        float k = 0;
+        if (morph) {
+            // A true merge: both ends are live drops, smooth-unioned over 10 px. While they are apart each one thins
+            // a little (the liquid is shared between them), so the joint necks and the drop snaps round on landing.
+            k = MORPH_K;
+            boolean horizontal = Math.abs(mdx) >= Math.abs(mdy);
+            float sep = horizontal ? Math.abs(mdx) / Math.max(1f, w) : Math.abs(mdy) / Math.max(1f, h);
+            float squeeze = 0.30f * Math.min(1f, sep);
+            if (horizontal) { float d = h * squeeze / 2f; y1 += d; y2 -= d; }
+            else { float d = w * squeeze / 2f; x1 += d; x2 -= d; }
+            r = Math.min(r, Math.min(x2 - x1, y2 - y1) / 2f);
+            w = x2 - x1; h = y2 - y1;
+        }
+        int tint = s.tintColor();
+        // Tinted by default; Lite (no backdrop reads) must be dense enough that text keeps its contrast over white.
+        float a = full || s == GlassStyle.CHIP ? s.tint : Math.max(s.tint, Glass.liteAlpha(tint));
+        float lip = s.lipFor(w, h);
+        // The slab first, then its shadows (knocked out of its body, so the order doesn't show): the backdrop is
+        // captured before the first glass draw, so a slab never refracts its own shadow into its rim.
+        UiShape.Shape g = UiShape.shape(x1, y1, x2, y2).radius(r).fill(Theme.alpha(tint, a))
+                .glass(full ? s.slot : -1, lip, Math.min(1.5f * lip, s.refraction * (1f + 0.35f * lift)), s.specular * (1f + 0.3f * lift),
+                        s.innerShadow, Theme.alpha(0xFFFFFFFF, s.glow * (1f + 0.8f * lift)), Glass.maxBackdropLum())
+                .cursor(mx - x1, my - y1, net.evadeclient.gui.Motion.decorative() ? proximity(x1, y1, x2, y2, mx, my, 60f) : 0f)
+                .border(Theme.alpha(0xFFFFFFFF, Tokens.highContrast ? 0.22f : 0.09f + 0.05f * lift), 1);
+        if (morph) g.morph(mdx, mdy, k);
+        if (full) g.grain(0.010f);
+        g.draw(ctx);
         if (s.ambientAlpha > 0)
             UiShape.shape(x1, y1, x2, y2).radius(r).fill(Theme.alpha(0xFF000000, s.ambientAlpha * (0.85f + 0.3f * lift)))
                     .morph(morph ? mdx : 0, morph ? mdy : 0, k)
@@ -265,47 +291,45 @@ public final class Paint {
         if (s.contactAlpha > 0)
             UiShape.shape(x1, y1, x2, y2).radius(r).fill(Theme.alpha(0xFF000000, s.contactAlpha))
                     .morph(morph ? mdx : 0, morph ? mdy : 0, k)
-                    .asShadow(s == GlassStyle.CHIP ? 0.8f : 2f, s == GlassStyle.CHIP ? 0.6f : 2f, true).draw(ctx);
-        int tint = s.tintColor();
-        // Tinted by default; Lite (no backdrop reads) must be dense enough that text keeps 4.5:1 over a white sky.
-        float a = full || s == GlassStyle.CHIP ? s.tint : Math.max(s.tint, Glass.liteAlpha(tint));
-        float lip = s.lipFor(w, h);
-        UiShape.Shape g = UiShape.shape(x1, y1, x2, y2).radius(r).fill(Theme.alpha(tint, a))
-                .glass(full ? s.slot : -1, lip, s.refraction * (1f + 0.35f * lift), s.specular * (1f + 0.3f * lift), s.innerShadow,
-                        Theme.alpha(0xFFFFFFFF, s.glow * (1f + 0.8f * lift)), Glass.maxBackdropLum())
-                .cursor(mx - x1, my - y1, net.evadeclient.gui.Motion.decorative() ? proximity(x1, y1, x2, y2, mx, my, 60f) : 0f)
-                .border(Theme.alpha(0xFFFFFFFF, Tokens.highContrast ? 0.22f : 0.09f + 0.05f * lift), 1);
-        if (morph) g.morph(mdx, mdy, k);
-        if (full) g.grain(0.010f);
-        g.draw(ctx);
+                    .asShadow(s == GlassStyle.CHIP ? 0.8f : 1.5f, s == GlassStyle.CHIP ? 0.6f : 1.5f, true).draw(ctx);
         return full ? Glass.Mode.FULL : Glass.Mode.LITE;
     }
 
+    /** The smooth-union radius of a morphing indicator, GUI px. */
+    public static final float MORPH_K = 10f;
+
     /**
-     * An Evade Glass wheel wedge (the emote wheel): an annular sector of the wheel centred on (cx, cy) from
+     * An Evade Glass wheel wedge (the emote wheel): an exact annular sector of the wheel centred on (cx, cy) from
      * {@code rIn} to {@code rOut}, around direction {@code deg} (0 = up, clockwise), {@code span} degrees wide, with
-     * rounded corners. {@code tint} (ARGB, alpha = Full tint strength) overrides the style's tint (a hovered wedge
-     * warms toward the accent). Returns false (nothing drawn) with glass off: the caller draws its solid wedge.
+     * corners rounded {@code corner}. Its silhouette is the same as {@link #sector}'s: the material only works inside
+     * it (a lip of at most 8 px or 20% of the thickness). {@code tint} (ARGB, alpha = Full tint strength) overrides the
+     * style's tint (a hovered wedge warms toward the accent). Returns false (nothing drawn) with glass off.
      */
     public static boolean glassSector(DrawContext ctx, float cx, float cy, float rIn, float rOut, float deg, float span, float corner,
                                       GlassStyle s, int tint, float lift, float mx, float my) {
         Glass.Mode mode = Glass.mode();
         if (mode == Glass.Mode.OFF || !gpu()) return false;
-        boolean full = mode == Glass.Mode.FULL && s.slot >= 0 && Glass.fullLastFrameSoFar() < MAX_FULL_GLASS;
-        UiShape.shape(0, 0, 1, 1).sector(cx, cy, rIn, rOut, deg, span, corner).fill(Theme.alpha(0xFF000000, 0.40f))
-                .asShadow(6f, 5f, true).draw(ctx);
+        boolean full = mode == Glass.Mode.FULL && s.slot >= 0 && Glass.fullLastFrameSoFar() < MAX_FULL_GLASS && Glass.claimSlot(s.slot);
         float a = full ? (tint >>> 24) / 255f : Math.max((tint >>> 24) / 255f, Glass.liteAlpha(tint | 0xFF000000));
-        float lip = Math.min(s.lip, (rOut - rIn) * 0.15f);
+        float lip = Math.min(8f, (rOut - rIn) * 0.20f);
         UiShape.Shape g = UiShape.shape(0, 0, 1, 1).sector(cx, cy, rIn, rOut, deg, span, corner);
         float ox = g.x1(), oy = g.y1();
         g.fill(Theme.alpha(tint | 0xFF000000, a))
-                .glass(full ? s.slot : -1, lip, s.refraction * (1f + 0.5f * lift), s.specular * (1f + 0.4f * lift), s.innerShadow,
-                        Theme.alpha(0xFFFFFFFF, s.glow * (1f + 1.2f * lift)), Glass.maxBackdropLum())
+                .glass(full ? s.slot : -1, lip, Math.min(1.5f * lip, s.refraction * (1f + 0.5f * lift)), s.specular * (1f + 0.4f * lift),
+                        s.innerShadow, Theme.alpha(0xFFFFFFFF, s.glow * (1f + 1.2f * lift)), Glass.maxBackdropLum())
                 .cursor(mx - ox, my - oy, net.evadeclient.gui.Motion.decorative() ? 0.4f + 0.6f * lift : 0f)
                 .border(Theme.alpha(0xFFFFFFFF, 0.10f + 0.08f * lift), 1);
         if (full) g.grain(0.010f);
         g.draw(ctx);
+        UiShape.shape(0, 0, 1, 1).sector(cx, cy, rIn, rOut, deg, span, corner).fill(Theme.alpha(0xFF000000, 0.18f))
+                .asShadow(6f, 3f, true).draw(ctx);
         return true;
+    }
+
+    /** A solid wheel wedge with exactly the geometry of {@link #glassSector} (glass off, shader on). */
+    public static void sector(DrawContext ctx, float cx, float cy, float rIn, float rOut, float deg, float span, float corner, int color) {
+        if (!gpu()) return;
+        UiShape.shape(0, 0, 1, 1).sector(cx, cy, rIn, rOut, deg, span, corner).fill(color).draw(ctx);
     }
 
     /**

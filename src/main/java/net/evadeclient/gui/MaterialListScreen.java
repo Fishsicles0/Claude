@@ -121,12 +121,12 @@ public final class MaterialListScreen extends EvadePanelScreen {
         // Column right edges (numbers are right-aligned, tabular).
         // Columns from the right: YOU HAVE (icon + number), LEFT (number over its bar), PLACED, NEEDED, each at least
         // 56 wide; the item keeps at least 140. Narrow windows drop PLACED (it shows as placed/needed under the name).
-        compact = cw < 560;
-        int colHave = cx + cw - 14, colLeft = colHave - 84, colPlaced = colLeft - 72, colNeeded = compact ? colLeft - 72 : colPlaced - 72;
+        narrow = cw < 560 || compactLayout();
+        int colHave = cx + cw - 14, colLeft = colHave - 84, colPlaced = colLeft - 72, colNeeded = narrow ? colLeft - 72 : colPlaced - 72;
         if (inView(y, 16)) {
             caps("ITEM", cx + 40, y);
             capsR("NEEDED", colNeeded, y);
-            if (!compact) capsR("PLACED", colPlaced, y);
+            if (!narrow) capsR("PLACED", colPlaced, y);
             capsR("LEFT", colLeft, y);
             capsR("YOU HAVE", colHave, y);
         }
@@ -223,7 +223,7 @@ public final class MaterialListScreen extends EvadePanelScreen {
         UiFont.drawTabular(ctx, textRenderer, s, right - w, Math.round(UiFont.centredY(Role.BODY, mid, smooth)), color, Role.BODY, smooth);
     }
 
-    private boolean compact;
+    private boolean narrow;
 
     private void row(DrawContext ctx, Materials.Entry e, int y, int mx, int my, int colNeeded, int colPlaced, int colLeft, int colHave) {
         int y2 = y + ROW_H - 2;
@@ -235,7 +235,7 @@ public final class MaterialListScreen extends EvadePanelScreen {
         Paint.rect(ctx, cx + 6, mid - 11, cx + 28, mid + 11, Tokens.R_XS, Tokens.N250);
         ctx.drawItem(new ItemStack(e.item()), cx + 9, Math.round(mid - 8));
         int nameMax = colNeeded - 64 - (cx + 40);
-        if (compact) {
+        if (narrow) {
             kit.textCentredY(ellipsize(Materials.name(e.item()), Role.BODY, nameMax), cx + 40, mid - 6, done ? Tokens.N700 : Tokens.N950, Role.BODY);
             String pn = e.placed() + " / " + e.needed() + " placed";
             UiFont.drawTabular(ctx, textRenderer, pn, cx + 40, Math.round(UiFont.centredY(Role.SMALL, mid + 7, smooth)), Tokens.N700, Role.SMALL, smooth);

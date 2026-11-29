@@ -20,7 +20,7 @@ public final class TitleScene {
     /** Embers in the light variant (each a single small quad). */
     static final int EMBERS_LIGHT = 12;
     /** Most the panorama turns and tilts with the mouse, in degrees. */
-    private static final float YAW_RANGE = 3.2f, PITCH_RANGE = 1.8f;
+    public static final float YAW_RANGE = 3.2f, PITCH_RANGE = 1.8f;
 
     private final Motion.Spring mx = new Motion.Spring(0f), my = new Motion.Spring(0f);
     private long last = System.nanoTime();
@@ -66,6 +66,17 @@ public final class TitleScene {
      * accessor isn't there (another mod replaced the renderer).
      */
     public void panorama(DrawContext ctx, int w, int h, boolean rotate, boolean overlay) {
+        panorama(ctx, w, h, rotate, overlay, Float.NaN);
+    }
+
+    /** Idle sway around a pinned turn (degrees either way) and its period (seconds). */
+    public static final float SWAY = 6f, SWAY_PERIOD = 48f;
+
+    /**
+     * As {@link #panorama(DrawContext, int, int, boolean, boolean)}, but with the panorama art-directed: held at turn
+     * {@code pinned} (see {@link PanoramaYaw}), swaying gently around it instead of spinning (NaN: spin as vanilla).
+     */
+    public void panorama(DrawContext ctx, int w, int h, boolean rotate, boolean overlay, float pinned) {
         MinecraftClient mc = MinecraftClient.getInstance();
         RotatingCubeMapRenderer r = mc.gameRenderer.getRotatingPanoramaRenderer();
         if (!(r instanceof RotatingCubeMapAccessor a) || a.evade$cubeMap() == null) {
@@ -73,7 +84,11 @@ public final class TitleScene {
             return;
         }
         float turn = a.evade$turn();
-        if (rotate) {
+        if (!Float.isNaN(pinned)) {
+            turn = pinned + (rotate ? SWAY * (float) Math.sin(Intro.now() / 1000.0 * Math.PI * 2 / SWAY_PERIOD) : 0f);
+            if (turn < 0) turn += 360f;
+            a.evade$setTurn(turn);
+        } else if (rotate) {
             float step = (float) (mc.getRenderTickCounter().getFixedDeltaTicks() * mc.options.getPanoramaSpeed().getValue());
             turn += step * 0.1f;
             if (turn > 360f) turn -= 360f;

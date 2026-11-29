@@ -30,13 +30,16 @@ public final class Sidebar {
             // (leading edge on a snappy spring, trailing edge on a slower one, smooth-unioned).
             boolean morph = net.evadeclient.render.ui.Glass.morph();
             float yl = morph ? k.anim(group + "#hll", target, Motion.SNAPPY) : k.anim(group + "#hl", target, Motion.SMOOTH);
-            float mdy = morph ? Math.max(-0.9f * ITEM_H, Math.min(0.9f * ITEM_H, k.anim(group + "#hlt", target, Toggle.TRAIL) - yl)) : 0;
+            float mdy = morph ? Math.max(-1.6f * ITEM_H, Math.min(1.6f * ITEM_H, k.anim(group + "#hlt", target, Toggle.TRAIL) - yl)) : 0;
             float y1 = Theme.snap(k.ctx, yl);
             Paint.droplet(k, x, y1, x + w, y1 + ITEM_H, Tokens.R_SM + 2, 0, mdy, 0);
             // The accent light entering from the left, flowing with the droplet.
             net.evadeclient.render.ui.UiShape.shape(x, y1, x + w, y1 + ITEM_H).radius(Tokens.R_SM + 2)
-                    .horizontal(Theme.alpha(Tokens.A700, 0.30f), Theme.alpha(Tokens.A700, 0f)).morph(0, mdy, ITEM_H * 0.9f).draw(k.ctx);
-            Paint.edgeLight(k.ctx, x, y1, y1 + ITEM_H, Tokens.A500);
+                    .horizontal(Theme.alpha(Tokens.A700, 0.30f * (1f - Math.min(1f, Math.abs(mdy) / ITEM_H))), Theme.alpha(Tokens.A700, 0f))
+                    .draw(k.ctx); // the accent wash settles in with the drop
+            // The slant edge rides on the drop's left edge: it spans the merged body while the drop is stretched.
+            float e1 = Math.min(y1, y1 + mdy), e2 = Math.max(y1, y1 + mdy) + ITEM_H;
+            Paint.edgeLight(k.ctx, x, e1, e2, Tokens.A500);
             return;
         }
         float y = k.anim(group + "#hl", target, Motion.SMOOTH);

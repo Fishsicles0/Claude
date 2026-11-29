@@ -180,7 +180,7 @@ public class TitleButton extends PressableWidget implements TitleTip {
             if (moves) m.translate(Theme.snap(ctx, slideX * (1f - in)), Theme.snap(ctx, slideY * (1f - in)) + dip);
             else m.translate(0, dip);
             float x1 = getX(), y1 = getY(), x2 = x1 + getWidth(), y2 = y1 + getHeight();
-            if (TitleArt.classic() && style != Style.LINK && style != Style.GHOST && style != Style.ICON) {
+            if (TitleArt.classic() && style != Style.LINK) {
                 drawClassic(x1, y1, x2, y2, h, press, ctx);
             } else switch (style) {
                 case PRIMARY -> drawPrimary(ctx, x1, y1, x2, y2, h, press, mouseX);
@@ -267,7 +267,7 @@ public class TitleButton extends PressableWidget implements TitleTip {
             paintRect(ctx, x1, y1, x2, y2, r, Theme.alpha(Tokens.N150, 0.70f));
             return;
         }
-        if (glass && net.evadeclient.render.ui.Glass.on() && gpu() && !net.evadeclient.module.misc.TitleScreenModule.lightEffects()) {
+        if (glass && net.evadeclient.render.ui.Glass.on() && gpu()) {
             // Evade Glass (DOCK): the panorama bends through the lip; hover deepens the bend and the specular.
             float lift = press ? 0.3f : h;
             net.evadeclient.gui.kit.Paint.glass(ctx, x1, y1 + (press ? 0.5f : 0), x2, y2 + (press ? 0.5f : 0), r,
@@ -301,6 +301,7 @@ public class TitleButton extends PressableWidget implements TitleTip {
     /** Classic: vanilla's bevelled stone button (the primary keeps the Evade red, bevelled the same way). */
     private void drawClassic(float x1, float y1, float x2, float y2, float h, boolean press, DrawContext ctx) {
         if (!active) { TitleArt.bevel(ctx, x1, y1, x2, y2, 0xFF2C2C2C, 0xFF3C3C3C, 0xFF202020, true, false); return; }
+        if (style == Style.GHOST && h <= 0.01f && !press) return; // Quit: vanilla-grey text until hovered
         int fill, light, dark;
         if (style == Style.PRIMARY) {
             fill = Theme.lerpColor(Tokens.A700, Tokens.A600, h); light = Tokens.A400; dark = Tokens.A800;
@@ -312,6 +313,11 @@ public class TitleButton extends PressableWidget implements TitleTip {
     }
 
     private void drawGhost(DrawContext ctx, float x1, float y1, float x2, float y2, float h, boolean press) {
+        if (style == Style.ICON && active) {
+            // Footer icons sit on a quiet plate (a visible 28 px target), brighter on hover.
+            paintRect(ctx, x1, y1, x2, y2, radius(), press ? Tokens.N200 : Theme.lerpColor(Theme.alpha(Tokens.N200, 0.6f), Theme.alpha(Tokens.N300, 0.85f), h));
+            return;
+        }
         if (!active || (h <= 0.01f && !press)) return;
         int fill = press ? Tokens.N200 : Theme.alpha(Tokens.N250, (style == Style.ICON ? 0.75f : 0.6f) * h);
         if (danger) fill = Theme.alpha(Tokens.DANGER, press ? 0.22f : 0.12f * h);
@@ -362,7 +368,11 @@ public class TitleButton extends PressableWidget implements TitleTip {
     private void drawContent(DrawContext ctx, int x1, int y1, int x2, int y2, float h) {
         boolean primary = style == Style.PRIMARY;
         int textColor, iconColor;
-        if (!active) {
+        if (TitleArt.classic() && active && !primary && !(style == Style.LINK && onCard)) {
+            // Classic: vanilla's light text on its grey stone (#E0E0E0 on #6F6F6F, 4.6:1; white on hover).
+            textColor = iconColor = style == Style.LINK ? Theme.lerpColor(0xFFB8B8B8, 0xFFFFFFFF, h)
+                    : danger && h > 0.5f ? 0xFFFF7070 : Theme.lerpColor(0xFFE0E0E0, 0xFFFFFFFF, h);
+        } else if (!active) {
             textColor = iconColor = primary ? Tokens.N600 : Theme.alpha(Tokens.N700, 0.8f);
         } else if (primary) {
             textColor = iconColor = Tokens.ON_ACCENT;

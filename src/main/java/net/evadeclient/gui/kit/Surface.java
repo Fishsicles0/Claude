@@ -31,10 +31,12 @@ public final class Surface {
             Button.icon(k, id + "#back", tx - 4, cy - 12, 24, "chevron_l", "Back", true, onBack);
             tx += 26;
         }
-        if (subtitle == null || subtitle.isEmpty()) {
-            k.textCentredY(title, tx, cy, Tokens.N950, Role.HEADLINE);
+        int titleMax = x2 - PAD - (onClose != null ? 30 : 0) - tx;
+        // COMPACT windows drop the subtitle (the title gets the whole header).
+        if (subtitle == null || subtitle.isEmpty() || Tier.current() == Tier.COMPACT) {
+            k.textCentredY(k.ellipsize(title, Role.HEADLINE, titleMax), tx, cy, Tokens.N950, Role.HEADLINE);
         } else {
-            k.textCentredY(title, tx, cy - 6, Tokens.N950, Role.TITLE);
+            k.textCentredY(k.ellipsize(title, Role.TITLE, titleMax), tx, cy - 6, Tokens.N950, Role.TITLE);
             k.textCentredY(k.ellipsize(subtitle, Role.SMALL, x2 - tx - 80), tx, cy + 8, Tokens.N700, Role.SMALL);
         }
         int right = x2 - PAD + 4;

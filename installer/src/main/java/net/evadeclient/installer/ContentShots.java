@@ -52,7 +52,7 @@ final class ContentShots {
         Path dir = inst.dir;
         InstallerCore core = new InstallerCore();
         // What Evade's install would add (a stand-in Evade jar, real Fabric API), so the managed rows and checks show.
-        fakeEvadeJar(dir.resolve("mods").resolve("evade-client-2.3.0.jar"));
+        fakeEvadeJar(dir.resolve("mods").resolve("evade-client-" + Screenshots.CLIENT + ".jar"));
         try {
             ContentApi.Version api = ContentApi.newest("P7dR8mSH", List.of("fabric"));
             ContentApi.download(api.url(), dir.resolve("mods").resolve(api.filename()), api.sha512(), java.util.Set.of("cdn.modrinth.com"), null);
@@ -78,7 +78,7 @@ final class ContentShots {
 
         v.instances = Launcher.listInstances(v.settings);
         v.settings.selected = inst.id;
-        for (Launcher.Instance i : v.instances) if (i.id.equals(inst.id)) { i.installed = new InstallerCore.Installed("2.3.0", "0.18.6", "0.141.6+1.21.11"); i.dirty = false; }
+        for (Launcher.Instance i : v.instances) if (i.id.equals(inst.id)) { i.installed = new InstallerCore.Installed(Screenshots.CLIENT, "0.18.6", "0.141.6+1.21.11"); i.dirty = false; }
         v.mods = Mods.list(dir);
         v.installedProjects = Mods.installedProjects(dir);
         v.page = LauncherView.Page.MODS;
@@ -201,7 +201,7 @@ final class ContentShots {
     private static void fakeEvadeJar(Path f) throws Exception {
         try (ZipOutputStream z = new ZipOutputStream(Files.newOutputStream(f))) {
             z.putNextEntry(new ZipEntry("fabric.mod.json"));
-            z.write(("{\"schemaVersion\":1,\"id\":\"evade\",\"version\":\"2.3.0\",\"name\":\"Evade Client\",\"license\":\"ARR\","
+            z.write(("{\"schemaVersion\":1,\"id\":\"evade\",\"version\":\"" + Screenshots.CLIENT + "\",\"name\":\"Evade Client\",\"license\":\"ARR\","
                     + "\"description\":\"Server-safe quality-of-life client: HUD, zoom, freelook, waypoints and more.\"}").getBytes());
             z.closeEntry();
         }

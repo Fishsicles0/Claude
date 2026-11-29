@@ -100,16 +100,26 @@ public final class TitleArt {
     }
 
     /**
-     * Text colour on a card: as given, except in Classic, where cards are light vanilla chrome and the light text
-     * tokens map to vanilla's dark greys.
+     * Text colour on a card: as given, except in Classic, where cards are vanilla's light chrome ({@code #C6C6C6}):
+     * the primary text token becomes {@code #202020} and every quieter one {@code #404040} (at least 5.9:1).
      */
     public static int ink(int color) {
         if (!classic()) return color;
-        int l = (color >> 16 & 255) + (color >> 8 & 255) + (color & 255);
         int a = color & 0xFF000000;
-        if (l > 600) return a | 0x202020;
-        if (l > 420) return a | 0x404040;
-        return a | 0x5A5A5A;
+        if (color == net.evadeclient.util.Tokens.N950 || color == net.evadeclient.util.Tokens.N900) return a | 0x202020;
+        return a | 0x404040;
+    }
+
+    /**
+     * Text colour straight on the backdrop (version, footer links): as given, except in Classic, whose
+     * text tokens are dark (for its light chrome): there, vanilla's light greys ({@code #E0E0E0} / {@code #A8A8A8}).
+     */
+    public static int onDark(int color) {
+        if (!classic()) return color;
+        int a = color & 0xFF000000;
+        if (color == net.evadeclient.util.Tokens.N950 || color == net.evadeclient.util.Tokens.N900) return a | 0xFFFFFF;
+        if (color == net.evadeclient.util.Tokens.N800) return a | 0xE0E0E0;
+        return a | 0xB8B8B8;
     }
 
     /** Client Settings' Animations, and not the Title Screen's Reduce Motion. */

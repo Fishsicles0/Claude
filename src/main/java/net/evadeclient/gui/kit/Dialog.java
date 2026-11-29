@@ -34,6 +34,7 @@ public final class Dialog {
         float t = Motion.clamp01((k.now - openedAt) / (float) Math.max(1, Motion.duration(Motion.DUR_SLOW)));
         if (Motion.level() == Motion.Level.OFF) t = 1f;
         float e = Motion.standard(t);
+        k.modal(); // above every popover: the page's dropdowns and tooltips close
         k.barrier(id + "#scrim", 0, 0, sw, sh, null);
         Theme.fill(k.ctx, 0, 0, sw, sh, Theme.alpha(Tokens.N0, 0.6f * e));
         int w = Math.min(MAX_W, sw - 32);

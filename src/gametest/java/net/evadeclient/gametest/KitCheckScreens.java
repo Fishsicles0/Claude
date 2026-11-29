@@ -31,32 +31,69 @@ final class KitCheckScreens {
         final List<Line> lines = new ArrayList<>();
         final List<Glyph> glyphs = new ArrayList<>();
 
-        Legibility() {
+        /** Draw the CAPS header probe instead of the role lines. */
+        final boolean caps;
+
+        Legibility() { this(false); }
+
+        Legibility(boolean caps) {
             super(Text.literal("Legibility probe"));
+            this.caps = caps;
             Role[] roles = {Role.TINY, Role.SMALL, Role.LABEL, Role.BODY};
             float[] scales = {1f, 0.71f, 0.5f};
             int y = 6;
-            for (float s : scales) for (Role r : roles) { lines.add(new Line(r, s, y)); y += Math.round(16 * Math.max(s, 0.6f)) + 2; }
+            for (float s : scales) for (Role r : roles) { lines.add(new Line(r, s, y)); y += Math.round(20 * s) + 3; }
         }
+
+        /** The menu's CAPS headers that broke up at 854 ("PINNEC", "VISLALS", "OPTICI-S"), in the CAPS role and in the
+         *  Compact CAPS role, under fits 1 and 1.5. */
+        static final String CAPS_PROBE = "PINNED VISUALS OPTIONS 118";
 
         @Override
         public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
             ctx.fill(0, 0, width, height, 0xFF000000);
             glyphs.clear();
             var tr = MinecraftClient.getInstance().textRenderer;
+            int cy = 8;
+            if (caps) for (float s : new float[]{1f, 1.5f}) for (boolean compact : new boolean[]{false, true}) {
+                Role r = compact ? UiFont.CAPS_COMPACT : Role.CAPS;
+                float track = compact ? UiFont.CAPS_COMPACT_TRACKING : 0.9f;
+                int lx = 8;
+                var m = ctx.getMatrices();
+                m.pushMatrix();
+                m.translate(lx, cy);
+                m.scale(s, s);
+                UiFont.caps(ctx, tr, CAPS_PROBE, 0, 0, 0xFFFFFFFF, r, track, true);
+                int g = UiFont.drawG(ctx);
+                m.popMatrix();
+                float pen = 0, base = r.baseline(), cap = r.capHeight(true);
+                for (int i = 0; i < CAPS_PROBE.length(); i++) {
+                    String ch = String.valueOf(CAPS_PROBE.charAt(i));
+                    float adv = UiFont.widthAt(tr, ch, r, g);
+                    if (!ch.equals(" "))
+                        glyphs.add(new Glyph("CAPS " + r + "@" + s + " '" + ch + "'", lx + pen * s, cy + (base - cap) * s, lx + (pen + adv) * s, cy + base * s));
+                    pen += adv + track;
+                }
+                cy += Math.round(16 * s);
+            }
+            if (caps) return;
             for (Line l : lines) {
                 var m = ctx.getMatrices();
                 m.pushMatrix();
                 m.translate(8, l.y());
                 m.scale(l.scale(), l.scale());
-                UiFont.draw(ctx, tr, PROBE, 0, 0, 0xFFFFFFFF, l.role(), true);
+                if (net.evadeclient.util.Theme.deviceScale(ctx) < 0.99f) { m.popMatrix(); continue; } // under 1 device px per px: no text can be legible
+                // What a compliant screen does: below the legibility floor it renders the role one step (or more) up.
+                Role r = UiFont.floorRole(l.role(), net.evadeclient.util.Theme.deviceScale(ctx));
+                int g = UiFont.drawG(ctx);
+                UiFont.draw(ctx, tr, PROBE, 0, 0, 0xFFFFFFFF, r, true);
                 m.popMatrix();
-                float base = l.role().baseline(), cap = l.role().capHeight(true);
+                float base = r.baseline(), cap = r.capHeight(true);
                 for (int i = 0; i < PROBE.length(); i++) {
                     char ch = PROBE.charAt(i);
                     if (ch == ' ') continue;
-                    float a = UiFont.width(tr, PROBE.substring(0, i), l.role(), true), b = UiFont.width(tr, PROBE.substring(0, i + 1), l.role(), true);
-                    glyphs.add(new Glyph(l.role() + "@" + l.scale() + " '" + ch + "'", 8 + a * l.scale(), l.y() + (base - cap) * l.scale(),
+                    float a = UiFont.widthAt(tr, PROBE.substring(0, i), r, g), b = UiFont.widthAt(tr, PROBE.substring(0, i + 1), r, g);
+                    glyphs.add(new Glyph(l.role() + "->" + r + "@" + l.scale() + " '" + ch + "'", 8 + a * l.scale(), l.y() + (base - cap) * l.scale(),
                             8 + b * l.scale(), l.y() + base * l.scale()));
                 }
             }
@@ -89,7 +126,7 @@ final class KitCheckScreens {
         int w = px[0], h = px[1];
         for (Glyph g : s.glyphs) {
             int x1 = (int) Math.floor(g.x1() * gs) - 1, x2 = (int) Math.ceil(g.x2() * gs) + 1;
-            int y1 = (int) Math.floor(g.y1() * gs) - 1, y2 = (int) Math.ceil(g.y2() * gs) + 1;
+            int y1 = (int) Math.floor(g.y1() * gs) - 2, y2 = (int) Math.ceil(g.y2() * gs) + 2;
             int best = 0;
             for (int y = Math.max(0, y1); y < Math.min(h, y2); y++)
                 for (int x = Math.max(0, x1); x < Math.min(w, x2); x++) {

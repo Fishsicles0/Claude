@@ -273,8 +273,12 @@ public class ModuleManager {
     public void onRender(RenderContext ctx) {
         MinecraftClient mc = MinecraftClient.getInstance();
         if (mc.player == null || mc.world == null) return;
+        // The HUD editor shows a clean world: no schematic boxes, chunk or region lines, light levels while it's open.
+        boolean editing = mc.currentScreen instanceof net.evadeclient.gui.HudEditorScreen;
         for (Module m : modules) {
             if (!m.isEnabled()) continue;
+            if (editing && (m instanceof net.evadeclient.module.misc.Schematics || m instanceof net.evadeclient.module.visuals.ChunkBorders
+                    || m instanceof net.evadeclient.module.visuals.TechOverlays || m instanceof net.evadeclient.module.visuals.LightOverlay)) continue;
             try {
                 m.onRender(ctx);
             } catch (Exception e) {

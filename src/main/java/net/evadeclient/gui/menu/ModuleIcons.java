@@ -33,7 +33,7 @@ public final class ModuleIcons {
         put("hub:tooltip", "BetterTooltips", "Titles");
         put("hub:bar", "Boss Bar", "Action Bar");
         put("hub:orbit", "Camera Distance");
-        put("hub:grid", "Chunk Borders", "Inventory Blur", "Inventory Viewer");
+        put("hub:grid", "Chunk Borders", "Inventory Viewer");
         put("hub:droplet", "Clear Water");
         put("wardrobe", "Cosmetics");
         put("hub:hash", "Damage Numbers", "Combo Counter", "Item Counter");
@@ -43,11 +43,14 @@ public final class ModuleIcons {
         put("hub:brackets", "Hitboxes");
         put("hub:highlight", "Item Highlight");
         put("hub:drop", "Item Physics");
-        put("hub:blur", "Menu Blur", "Motion Blur");
+        put("hub:blur", "Menu Blur", "Inventory Blur");
+        put("hub:motion", "Motion Blur");
         put("hub:fog_off", "NoFog");
         put("hub:eye_off", "NoRender", "HUD Toggle");
         put("hub:layers", "Pack Tweaks", "Pack Organizer", "Pack Display");
-        put("hub:lines", "Scoreboard", "Tab Tweaks", "Module List");
+        put("hub:list_ordered", "Scoreboard");
+        put("hub:table", "Tab Tweaks");
+        put("hub:lines", "Module List");
         put("hub:potion", "ShinyPots", "Potion Effects");
         put("hub:tnt", "TNT Timer");
         put("waypoint", "Waypoints", "Coordinates");
@@ -92,7 +95,8 @@ public final class ModuleIcons {
         put("hub:mouse", "CPS");
         put("hub:wifi", "Connection Watch", "Network");
         put("hub:hourglass", "Cooldowns", "Playtime");
-        put("hub:text", "Custom Text", "Subtitles");
+        put("hub:text", "Custom Text");
+        put("hub:tooltip", "Subtitles");
         put("hub:compass", "Direction HUD");
         put("hud", "FPS");
         put("hub:graph", "Frame Profiler", "Frame Time Graph");
@@ -106,11 +110,17 @@ public final class ModuleIcons {
         put("info", "Tech Info");
         put("hub:watermark", "Watermark");
         put("settings", "Client Settings");
+        put("hub:trophy", "Hypixel Stats");
+        put("hub:sun", "Light Overlay");
+        put("profiles", "Nick Hider");
+        put("hub:broadcast", "Notifier");
+        put("hub:chip", "Tech Overlays");
+        put("keyboard", "Hotkeys");
     }
 
     /** Keyword (lower case, matched in the module name) to icon, for modules not named above. First hit wins. */
     private static final String[][] KEYWORDS = {
-            {"waypoint", "waypoint"}, {"map", "map"}, {"zoom", "hub:zoom_in"}, {"camera", "hub:orbit"},
+            {"custom text", "hub:text"}, {"waypoint", "waypoint"}, {"map", "map"}, {"zoom", "hub:zoom_in"}, {"camera", "hub:orbit"},
             {"chat", "hub:chat"}, {"key", "keyboard"}, {"time", "hub:clock"}, {"fps", "hud"}, {"ping", "hub:bars"},
             {"armor", "hub:armor"}, {"potion", "hub:potion"}, {"blur", "hub:blur"}, {"server", "server"},
     };

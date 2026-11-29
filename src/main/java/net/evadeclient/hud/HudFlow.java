@@ -1,0 +1,126 @@
+package net.evadeclient.hud;
+
+import net.evadeclient.module.HudElementModule;
+import net.evadeclient.module.TextHudModule;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * The in-game HUD layout pass, run by {@link Hud} before the widgets draw (render-only: stored positions and the HUD
+ * editor's own geometry are untouched):
+ * <ol>
+ *   <li><b>Shared column width.</b> Text chips with a background that sit in one left- or right-anchored column
+ *       (same edge, stacked at most 6 units apart) all take the widest one's width, so the column has one clean edge.</li>
+ *   <li><b>Safe margin.</b> Every widget is kept {@link #MARGIN} units inside every screen edge.</li>
+ *   <li><b>Push-apart.</b> A widget that overlaps one drawn before it (with a {@link #GAP}-unit gap) moves away along
+ *       the vertical axis, away from the edge it is anchored to, so nothing overprints on small windows.</li>
+ * </ol>
+ * Costs a few comparisons per widget pair per frame; no allocation once warm. Render thread only.
+ */
+public final class HudFlow {
+    private HudFlow() {}
+
+    /** Safe margin to every screen edge and the minimum gap between widgets, in HUD units. */
+    public static final int MARGIN = 6, GAP = 4;
+    /** Off for tests that need the raw positions. */
+    public static boolean enabled = true;
+
+    private static final List<HudElementModule> SHOWN = new ArrayList<>();
+    private static int[] rx = new int[32], ry = new int[32], rw = new int[32], rh = new int[32];
+
+    /** Lay out {@code widgets} (those about to draw) on a {@code sw} x {@code sh} HUD. */
+    public static void apply(List<HudElementModule> widgets, int sw, int sh) {
+        SHOWN.clear();
+        for (HudElementModule el : widgets) {
+            el.layoutDx = el.layoutDy = 0;
+            if (el.isEnabled() && el.shouldShow() && el.scaledWidth() > 0 && el.scaledHeight() > 0) SHOWN.add(el);
+        }
+        if (!enabled) { for (HudElementModule el : SHOWN) el.layoutMinWidth = 0; return; }
+        int n = SHOWN.size();
+        if (rx.length < n) { rx = new int[n * 2]; ry = new int[n * 2]; rw = new int[n * 2]; rh = new int[n * 2]; }
+        for (int i = 0; i < n; i++) {
+            HudElementModule el = SHOWN.get(i);
+            rx[i] = el.resolveX(sw); ry[i] = el.resolveY(sh); rw[i] = el.scaledWidth(); rh[i] = el.scaledHeight();
+        }
+        columns(n, sw);
+        for (int i = 0; i < n; i++) {
+            HudElementModule el = SHOWN.get(i);
+            int dx = 0, dy = 0;
+            // 2. Safe margin.
+            if (rx[i] < MARGIN) dx = MARGIN - rx[i];
+            else if (rx[i] + rw[i] > sw - MARGIN) dx = sw - MARGIN - rx[i] - rw[i];
+            if (ry[i] < MARGIN) dy = MARGIN - ry[i];
+            else if (ry[i] + rh[i] > sh - MARGIN) dy = sh - MARGIN - ry[i] - rh[i];
+            rx[i] += dx;
+            ry[i] += dy;
+            // 3. Push-apart against the widgets already placed (a few rounds: a move can land on another one).
+            boolean up = el.y < 0;
+            for (int round = 0; round < 4; round++) {
+                boolean moved = false;
+                for (int j = 0; j < i; j++) {
+                    if (!overlaps(i, j)) continue;
+                    int shift = up ? (ry[j] - GAP) - (ry[i] + rh[i]) : (ry[j] + rh[j] + GAP) - ry[i];
+                    ry[i] += shift;
+                    dy += shift;
+                    moved = true;
+                }
+                if (!moved) break;
+            }
+            el.layoutDx = dx;
+            el.layoutDy = dy;
+        }
+    }
+
+    /** Clear the offsets after the HUD has drawn (other code that draws widgets sees raw positions). */
+    public static void clear(List<HudElementModule> widgets) {
+        for (HudElementModule el : widgets) el.layoutDx = el.layoutDy = 0;
+    }
+
+    private static boolean overlaps(int i, int j) {
+        return rx[i] < rx[j] + rw[j] + GAP && rx[j] < rx[i] + rw[i] + GAP && ry[i] < ry[j] + rh[j] + GAP && ry[j] < ry[i] + rh[i] + GAP;
+    }
+
+    /** 1. Text chips stacked in one edge-anchored column share the widest natural width. */
+    private static void columns(int n, int sw) {
+        for (int i = 0; i < n; i++) SHOWN.get(i).layoutMinWidth = 0;
+        boolean[] done = new boolean[n];
+        for (int i = 0; i < n; i++) {
+            if (done[i] || !chip(SHOWN.get(i))) continue;
+            HudElementModule a = SHOWN.get(i);
+            boolean right = a.x < 0;
+            int edge = right ? rx[i] + rw[i] : rx[i];
+            List<Integer> group = new ArrayList<>();
+            group.add(i);
+            done[i] = true;
+            boolean grew = true;
+            while (grew) {
+                grew = false;
+                for (int j = 0; j < n; j++) {
+                    if (done[j] || !chip(SHOWN.get(j)) || (SHOWN.get(j).x < 0) != right) continue;
+                    if (Math.abs((right ? rx[j] + rw[j] : rx[j]) - edge) > 2) continue;
+                    if (SHOWN.get(j).scale.getFloat() != a.scale.getFloat()) continue;
+                    for (int g : group) {
+                        int gap = Math.max(ry[j] - (ry[g] + rh[g]), ry[g] - (ry[j] + rh[j]));
+                        if (gap >= -1 && gap <= 6) { group.add(j); done[j] = true; grew = true; break; }
+                    }
+                }
+            }
+            if (group.size() < 2) continue;
+            int max = 0;
+            for (int g : group) max = Math.max(max, SHOWN.get(g).naturalWidth);
+            for (int g : group) {
+                HudElementModule el = SHOWN.get(g);
+                el.layoutMinWidth = max;
+                // Use the shared width for this frame's geometry too, keeping the anchored edge.
+                int w = Math.round(max * el.scale.getFloat());
+                if (right) rx[g] = rx[g] + rw[g] - w;
+                rw[g] = w;
+            }
+        }
+    }
+
+    private static boolean chip(HudElementModule el) {
+        return el instanceof TextHudModule && el.background.get() && el.x != HudElementModule.CENTER;
+    }
+}

@@ -39,17 +39,18 @@ public final class MenuSidebar {
     private final Map<String, int[]> rects = new HashMap<>();
     private int[] counts;
 
-    static final int TOP = 52, HEADER = 18, GROUP_GAP = 4, TILE_H = 30, TOOL_H = 24;
+    static final int TOP = 52, HEADER = 18, GROUP_GAP = 4, TILE_H = 30, TOOL_H = 24, TOOL_PAD = 33;
 
     public MenuSidebar(MenuHost host) {
         this.host = host;
         this.tools = List.of(
+                // Paired so the two long names share a column, not a row: every label shows in full.
                 new Tool("edit", "HUD layout", "edit", () -> ((net.evadeclient.gui.EvadeMenu) host).editHud()),
                 new Tool("keys", "Keybinds", "keyboard", net.evadeclient.gui.KeybindsScreen::openFromCurrent),
                 new Tool("map", "World map", "map", net.evadeclient.gui.WorldMapScreen::openFromMenu),
-                new Tool("schem", "Schematics", "schematic", net.evadeclient.gui.SchematicBrowserScreen::openFromMenu),
-                new Tool("browse", "Mods", "mods", net.evadeclient.gui.ModBrowserScreen::open),
                 new Tool("play", "Servers", "server", net.evadeclient.module.misc.QuickPlay::open),
+                new Tool("schem", "Schematics", "schematic", net.evadeclient.gui.SchematicBrowserScreen::openFromMenu),
+                new Tool("browse", "Mods", "plus", net.evadeclient.gui.ModBrowserScreen::open),
                 new Tool("shots", "Screenshots", "camera", net.evadeclient.gui.ScreenshotGalleryScreen::openFromCurrent),
                 new Tool("wardrobe", "Wardrobe", "wardrobe", net.evadeclient.cosmetics.WardrobeScreen::openFromCurrent));
     }
@@ -103,10 +104,28 @@ public final class MenuSidebar {
         y += GROUP_GAP;
         Sidebar.header(k, "TOOLS", x + 10, y + 6);
         y += HEADER;
-        int gap = 4, tw = (w - gap) / 2;
+        // Each column is as wide as its longest name (glyph 7 + 14 + 6, text, 6 right): nothing truncates. If the
+        // two together don't fit, the list falls back to one column of full names.
+        int lw = 0, rw = 0;
         for (int i = 0; i < tools.size(); i++) {
-            Tool t = tools.get(i);
-            toolRow(k, "tool:" + t.id, x + (i % 2) * (tw + gap), y + (i / 2) * TOOL_H, tw, t);
+            int tw = k.width(tools.get(i).label, Role.LABEL) + TOOL_PAD;
+            if (i % 2 == 0) lw = Math.max(lw, tw); else rw = Math.max(rw, tw);
+        }
+        int gap = 2;
+        if (lw + rw + gap <= w) {
+            int extra = (w - lw - rw - gap) / 2;
+            lw += extra; rw = w - lw - gap;
+            for (int i = 0; i < tools.size(); i++) {
+                Tool t = tools.get(i);
+                boolean right = i % 2 == 1;
+                toolRow(k, "tool:" + t.id, x + (right ? lw + gap : 0), y + (i / 2) * TOOL_H, right ? rw : lw, t);
+            }
+        } else {
+            int rows = Math.max(1, (wy + wh - 48 - y) / TOOL_H);
+            int cols = (tools.size() + rows - 1) / rows;
+            int cw = (w - (cols - 1) * gap) / Math.max(1, cols);
+            for (int i = 0; i < tools.size(); i++)
+                toolRow(k, "tool:" + tools.get(i).id, x + (i / rows) * (cw + gap), y + (i % rows) * TOOL_H, cw, tools.get(i));
         }
         footer(k, wx + 10, wy + wh - 44, sw - 20, page == MenuPage.FRIENDS && !deep, false);
     }
@@ -118,7 +137,7 @@ public final class MenuSidebar {
         float hov = k.anim(id + "#h", (st & Kit.HOVER) != 0 ? 1f : 0f);
         if (hov > 0.01f) Paint.rect(k.ctx, x, y, x + w, y + h, Tokens.R_SM, Theme.alpha(Tokens.N250, 0.75f * hov));
         Icons.draw(k.ctx, t.icon, x + 7, y + (h - 14) / 2, 14, Theme.lerpColor(Tokens.N700, Tokens.N950, hov));
-        k.textCentredY(host.fit(t.label, Role.LABEL, w - 30), x + 26, y + h / 2f, Theme.lerpColor(Tokens.N800, Tokens.N950, hov), Role.LABEL);
+        k.textCentredY(host.fit(t.label, Role.LABEL, w - 30), x + 27, y + h / 2f, Theme.lerpColor(Tokens.N800, Tokens.N950, hov), Role.LABEL);
         if ((st & Kit.FOCUSED) != 0) Paint.focusRing(k, x, y, x + w, y + h, Tokens.R_SM, Tokens.FOCUS_RING);
         k.hit(id, x, y, x + w, y + h, t.action);
         rects.put(id, new int[]{x, y, x + w, y + h});
@@ -132,23 +151,23 @@ public final class MenuSidebar {
         net.evadeclient.util.Logo.mark(k.ctx, wx + (sw - 20) / 2, wy + 12, 20);
         MenuPage page = host.page();
         boolean deep = host.selected() != null;
-        int y = wy + 42, x = wx + 6, w = sw - 12;
+        int y = wy + 38, x = wx + 6, w = sw - 12;
         for (Group g : GROUPS) {
-            if (g.header != null) { Paint.fadeLine(k.ctx, x + 4, y + 3, x + w - 4, Theme.alpha(0xFFFFFFFF, 0.07f)); y += 7; }
+            if (g.header != null) { Paint.fadeLine(k.ctx, x + 4, y + 2, x + w - 4, Theme.alpha(0xFFFFFFFF, 0.07f)); y += 5; }
             for (Nav n : g.items) {
                 boolean sel = n.page == page || (n.page == MenuPage.ALL && page == MenuPage.PINNED);
                 String id = "nav:" + n.label;
-                railButton(k, id, x, y, w, 26, n.icon, n.label, sel ? (deep ? 0.6f : 1f) : 0f, () -> host.go(n.page));
-                y += 28;
+                railButton(k, id, x, y, w, 23, n.icon, n.label, sel ? (deep ? 0.6f : 1f) : 0f, () -> host.go(n.page));
+                y += 24;
             }
         }
-        y += 4;
+        y += 2;
         Paint.fadeLine(k.ctx, x + 4, y, x + w - 4, Theme.alpha(0xFFFFFFFF, 0.07f));
-        y += 6;
+        y += 4;
         int tw = (w - 2) / 2;
         for (int i = 0; i < tools.size(); i++) {
             Tool t = tools.get(i);
-            railButton(k, "tool:" + t.id, x + (i % 2) * (tw + 2), y + (i / 2) * 22, tw, 20, t.icon, t.label, 0f, t.action);
+            railButton(k, "tool:" + t.id, x + (i % 2) * (tw + 2), y + (i / 2) * 21, tw, 19, t.icon, t.label, 0f, t.action);
         }
         footer(k, wx + 6, wy + wh - 36, sw - 12, page == MenuPage.FRIENDS && !deep, true);
     }

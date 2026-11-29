@@ -23,9 +23,25 @@ public final class Notifications {
     /** The toast's status: neutral info, good news, a warning, or an error. */
     public enum Level { INFO, SUCCESS, WARN, ERROR }
 
+    /** An inline action chip on a toast ("Join", "Dismiss"). Clicking it runs {@code run} and closes the toast. */
+    public record Action(String label, Runnable run) {}
+
+    /** A vanilla system toast that can be shown as an Evade toast instead ({@code mixin/SystemToastMixin}). */
+    public interface SystemToastRoute {
+        void evade$route();
+    }
+
+    /** Whether game and mod system toasts are shown in Evade's style (Client Settings: Evade Toasts). */
+    public static boolean routeSystemToasts() {
+        var mods = net.evadeclient.EvadeClient.modules;
+        var cs = mods == null ? null : mods.get(net.evadeclient.module.client.ClientSettings.class);
+        return cs == null || cs.evadeToasts.get();
+    }
+
     private static final class Toast {
         final String title, text;
         final Level level;
+        List<Action> actions = List.of();
         final long life;
         long start, paused;
         int count = 1;
@@ -49,11 +65,43 @@ public final class Notifications {
     /** A screen whose own chrome sits in the top-right corner (the Evade menu's close button) sets the GUI y the toasts
      *  start below while it is open, and puts it back to -1 when it closes. */
     public static int screenTopInset = -1;
+    /** The right edge (GUI px) of the open screen's window, or -1: toasts then sit inside it, 16 px from that edge, so
+     *  they never straddle the window's border. Set together with {@link #screenTopInset}. */
+    public static int screenRightInset = -1;
+    /** Action chips drawn last frame, in GUI px (render thread). */
+    private static final List<float[]> CHIPS = new ArrayList<>();
+    private static final List<Runnable> CHIP_ACTIONS = new ArrayList<>();
+    private static final List<Toast> CHIP_TOASTS = new ArrayList<>();
 
     private Notifications() {}
 
     public static void push(String title, String text, boolean good) {
         push(title, text, good ? Level.SUCCESS : Level.INFO, LIFE);
+    }
+
+    /** A toast with inline action chips (at most two, e.g. "Join" and "Dismiss"); they work while a screen is open. */
+    public static void push(String title, String text, Level level, long lifeMs, List<Action> actions) {
+        push(title, text, level, lifeMs);
+        synchronized (toasts) {
+            if (!toasts.isEmpty() && actions != null) toasts.getLast().actions = List.copyOf(actions.subList(0, Math.min(2, actions.size())));
+        }
+    }
+
+    /**
+     * A click on the open screen (GUI px): runs the action chip under it, if any, and closes that toast. Returns true
+     * when it used the click. Hooked for every screen in {@code EvadeClient}.
+     */
+    public static boolean mouseClicked(double x, double y) {
+        for (int i = CHIPS.size() - 1; i >= 0; i--) {
+            float[] r = CHIPS.get(i);
+            if (x >= r[0] && x < r[2] && y >= r[1] && y < r[3]) {
+                Toast t = CHIP_TOASTS.get(i);
+                synchronized (toasts) { toasts.remove(t); }
+                CHIP_ACTIONS.get(i).run();
+                return true;
+            }
+        }
+        return false;
     }
 
     /** A toast with its own level and time on screen ({@code lifeMs}, kept between 0.5 and 15 seconds). */
@@ -119,6 +167,11 @@ public final class Notifications {
         // upward, so no toast ever lands on a screen's header, tabs or close button.
         boolean bottomLane = menu && screenTopInset < 0;
         int top = menu ? (screenTopInset >= 0 ? Math.round(screenTopInset / k) + 8 : 16) : sh / 2 - 40;
+        // Inside the window: the stack's right edge is 16 px in from the window's right edge.
+        int laneRight = menu && screenRightInset > 0 ? Math.round(screenRightInset / k) - 16 : sw - 8;
+        CHIPS.clear();
+        CHIP_ACTIONS.clear();
+        CHIP_TOASTS.clear();
         double mx = mc.mouse.getX() * ctx.getScaledWindowWidth() / Math.max(1, mc.getWindow().getWidth()) / k;
         double my = mc.mouse.getY() * ctx.getScaledWindowHeight() / Math.max(1, mc.getWindow().getHeight()) / k;
         var m = ctx.getMatrices();
@@ -144,7 +197,7 @@ public final class Notifications {
                 float slide = Motion.decorative() ? (1 - in) * 24 : 0;
                 float exitUp = Motion.decorative() ? (1 - out) * -8 : 0;
                 float vis = Math.min(in, out);
-                float x = sw - 8 - w + slide;
+                float x = laneRight - w + slide;
                 float ty = t.y + exitUp;
                 // Proximity fade: near the cursor a toast turns see-through and waits, so it never hides what the
                 // player is reaching for.
@@ -158,6 +211,19 @@ public final class Notifications {
                 m.translate(Theme.snap(ctx, x), Theme.snap(ctx, ty));
                 try {
                     drawToast(ctx, tr, smooth, t, title, w, now);
+                    if (menu && !t.actions.isEmpty()) { // record the chips' screen rects for clicks
+                        int cx = w - 10;
+                        for (int a = t.actions.size() - 1; a >= 0; a--) {
+                            Action act = t.actions.get(a);
+                            int cw = chipWidth(tr, smooth, act.label());
+                            cx -= cw;
+                            float sx = (Theme.snap(ctx, x) + cx) * k, sy = (Theme.snap(ctx, ty) + (H - CHIP_H) / 2f) * k;
+                            CHIPS.add(new float[]{sx, sy, sx + cw * k, sy + CHIP_H * k});
+                            CHIP_ACTIONS.add(act.run());
+                            CHIP_TOASTS.add(t);
+                            cx -= 6;
+                        }
+                    }
                 } finally {
                     m.popMatrix();
                 }
@@ -206,23 +272,44 @@ public final class Notifications {
             case ERROR -> "error";
             default -> "info";
         };
-        // Over an Evade menu: Evade Glass (SHEET, the second backdrop, so it refracts the menu). In game: solid.
-        var screen = net.minecraft.client.MinecraftClient.getInstance().currentScreen;
-        if (screen != null && net.evadeclient.render.ui.Glass.on())
-            Paint.glass(ctx, 0, 0, w, H, Tokens.R_MD, net.evadeclient.gui.kit.GlassStyle.SHEET, 0, -999, -999, 0, 0);
-        else Paint.surface(ctx, 0, 0, w, H, Tokens.R_MD, Tokens.E4.withFill(Theme.alpha(Tokens.N300, 0.97f)).noAmbient(), 0, Float.NaN);
+        // Opaque (n300 at 97%) everywhere: what is under a toast never reads through it.
+        Paint.surface(ctx, 0, 0, w, H, Tokens.R_MD, Tokens.E4.withFill(Theme.alpha(Tokens.N300, 0.97f)).noAmbient(), 0, Float.NaN);
         // Leading icon in a status-tinted circle.
         Paint.circle(ctx, 8 + 14, H / 2f, 28, Theme.alpha(status, 0.16f));
         Icons.draw(ctx, icon, 8 + 14 - 8, Math.round(H / 2f - 8), 16, status);
-        int tx = 8 + 28 + 10, maxText = w - tx - 10;
+        int chips = 0;
+        for (Action a : t.actions) chips += chipWidth(tr, smooth, a.label()) + 6;
+        int tx = 8 + 28 + 10, maxText = w - tx - 10 - chips;
+        // The legibility floor: at a small device scale the lines step up a role so thin stems never break up.
+        float k = Theme.deviceScale(ctx);
+        Role titleRole = UiFont.floorRole(Role.STRONG, k), bodyRole = UiFont.floorRole(Role.SMALL, k);
         boolean body = !t.text.isEmpty();
         float titleY = body ? H / 2f - 6 : H / 2f, bodyY = H / 2f + 7;
-        UiFont.draw(ctx, tr, fit(tr, title, Role.STRONG, smooth, maxText), tx, Math.round(UiFont.centredY(Role.STRONG, titleY, smooth)), Tokens.N950, Role.STRONG, smooth);
-        if (body) UiFont.draw(ctx, tr, fit(tr, t.text, Role.SMALL, smooth, maxText), tx, Math.round(UiFont.centredY(Role.SMALL, bodyY, smooth)), Tokens.N800, Role.SMALL, smooth);
+        UiFont.draw(ctx, tr, fit(tr, title, titleRole, smooth, maxText), tx, Math.round(UiFont.centredY(titleRole, titleY, smooth)), Tokens.N950, titleRole, smooth);
+        if (body) UiFont.draw(ctx, tr, fit(tr, t.text, bodyRole, smooth, maxText), tx, Math.round(UiFont.centredY(bodyRole, bodyY, smooth)), Tokens.N800, bodyRole, smooth);
+        // Action chips, right-aligned: the last one is the primary verb (accent text), the others ghost.
+        int cx = w - 10;
+        for (int a = t.actions.size() - 1; a >= 0; a--) {
+            String label = t.actions.get(a).label();
+            int cw = chipWidth(tr, smooth, label);
+            cx -= cw;
+            float cy = (H - CHIP_H) / 2f;
+            boolean primary = a == t.actions.size() - 1;
+            if (primary) Paint.rect(ctx, cx, cy, cx + cw, cy + CHIP_H, Tokens.R_SM, Tokens.N250);
+            Paint.ring(ctx, cx, cy, cx + cw, cy + CHIP_H, Tokens.R_SM, Theme.alpha(0xFFFFFFFF, primary ? 0.10f : 0.06f), 1);
+            UiFont.draw(ctx, tr, label, cx + 8, Math.round(UiFont.centredY(Role.LABEL, cy + CHIP_H / 2f, smooth)), primary ? Tokens.A400 : Tokens.N800, Role.LABEL, smooth);
+            cx -= 6;
+        }
         // Time hairline along the bottom, inside the rounded corners.
         float remaining = Math.max(0f, 1f - t.age(now) / (float) t.life);
         float hw = (w - 2 * Tokens.R_MD) * remaining;
         if (hw > 0.5f) Paint.rect(ctx, Tokens.R_MD, H - 2, Tokens.R_MD + hw, H - 1, 0.5f, Theme.alpha(status, 0.6f));
+    }
+
+    private static final int CHIP_H = 20;
+
+    private static int chipWidth(TextRenderer tr, boolean smooth, String label) {
+        return UiFont.width(tr, label, Role.LABEL, smooth) + 16;
     }
 
     /** {@code s} cut to {@code width} pixels, ending in an ellipsis when it had to be shortened. */

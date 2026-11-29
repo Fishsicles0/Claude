@@ -375,7 +375,8 @@ final class GamePages {
         if (s != null && in.running()) {
             g.setFont(v.inter.deriveFont(11.5f));
             g.setColor(FAINT);
-            g.drawString("Client " + (s.version() == null ? "" : s.version()) + "  ·  process " + s.pid(), ix, ly + 2);
+            String cv = v.clientVersion(i);
+            g.drawString((cv != null ? "Client " + cv + "  ·  " : "") + "process " + s.pid(), ix, ly + 2);
         }
         // buttons
         int by = y + 160;
@@ -445,39 +446,41 @@ final class GamePages {
             paintCrash(g, i, in.crash, rx, y, rw, h, false);
             return;
         }
-        v.card(g, rx, y, rw, h, false);
+        // right column: Crashes sized to its content, then notifications, then troubleshooting shortcuts
         int jx = rx + 24, jw = rw - 48;
+        g.setFont(v.inter.deriveFont(12.5f));
+        List<String> intro = LauncherView.wrapLines(g, "When a session ends badly, the likely cause shows here in plain words, with a fix you can apply in one click.", jw, 3);
+        int reports = Math.min(4, in.reports.size());
+        int ch = 66 + intro.size() * 18 + 14 + 12 + (reports == 0 ? 64 : reports * 46 + 8) + 12;
+        v.card(g, rx, y, rw, ch, false);
         g.setFont(v.interBold.deriveFont(17f));
         g.setColor(TEXT);
         g.drawString("Crashes", jx, y + 40);
         g.setFont(v.inter.deriveFont(12.5f));
         g.setColor(DIM);
         int cy = y + 66;
-        for (String l : LauncherView.wrapLines(g, "When a session ends badly, the likely cause shows here in plain words, with a fix you can apply in one click.", jw, 3)) {
+        for (String l : intro) {
             g.drawString(l, jx, cy);
             cy += 18;
         }
         cy += 14;
-        g.setFont(v.interBold.deriveFont(10f));
-        g.setColor(FAINT);
-        v.spaced(g, "RECENT REPORTS", jx, cy, 1.4f);
+        v.label(g, "RECENT REPORTS", jx, cy);
         cy += 12;
         if (in.reports.isEmpty()) {
-            // empty state: a quiet check in a circle, a title and one line, centred in the space left
-            int top = cy + 12, bottom = y + h - 96;
-            int ecx = rx + rw / 2, ecy = top + Math.max(40, (bottom - top) / 2 - 30);
+            // empty state, compact: a check in a circle and one line
+            int ecy = cy + 30;
             g.setColor(Obsidian.white(.04f));
-            g.fill(new java.awt.geom.Ellipse2D.Double(ecx - 36, ecy - 36, 72, 72));
-            Obsidian.border(g, ecx - 36, ecy - 36, 72, 72, 36, Obsidian.white(.07f));
-            LauncherView.icon(g, "check", ecx, ecy, 22, Obsidian.OK);
-            g.setFont(v.interSemi.deriveFont(14f));
+            g.fill(new java.awt.geom.Ellipse2D.Double(jx, ecy - 18, 36, 36));
+            Obsidian.border(g, jx, ecy - 18, 36, 36, 18, Obsidian.white(.07f));
+            LauncherView.icon(g, "check", jx + 18, ecy, 14, Obsidian.OK);
+            g.setFont(v.interSemi.deriveFont(13.5f));
             g.setColor(Obsidian.N900);
-            LauncherView.center(g, "No crashes", rx, ecy + 44, rw, 20);
+            g.drawString("No crashes", jx + 50, ecy - 3);
             g.setFont(v.inter.deriveFont(12f));
             g.setColor(FAINT);
-            LauncherView.center(g, "Every session so far ended cleanly.", rx, ecy + 66, rw, 18);
+            g.drawString("Every session so far ended cleanly.", jx + 50, ecy + 15);
         }
-        for (int k = 0; k < Math.min(4, in.reports.size()); k++) {
+        for (int k = 0; k < reports; k++) {
             Path r = in.reports.get(k);
             String id = "gp-report:" + k;
             float ht = v.anim(id, id.equals(v.hovered));
@@ -491,9 +494,42 @@ final class GamePages {
             name(id, "Open crash report " + r.getFileName());
             cy += 46;
         }
-        int ny = y + h - 24 - 58;
-        int nh = v.toggleRow(g, "gp-osnotify", jx, ny, jw, "Desktop notifications", "Crashes and updates, while the launcher runs", osNotify, true);
+        // notifications
+        int ny = y + ch + 16, nhh = 82;
+        v.card(g, rx, ny, rw, nhh, false);
+        v.toggleRow(g, "gp-osnotify", jx, ny + 12, jw, "Desktop notifications", "Crashes and updates, while the launcher runs", osNotify, true);
         name("gp-osnotify", "Desktop notifications, " + (osNotify ? "on" : "off"));
+        // troubleshooting shortcuts fill the rest
+        int ty = ny + nhh + 16, th = y + h - ty;
+        if (th >= 150) {
+            v.card(g, rx, ty, rw, th, false);
+            v.label(g, "TROUBLESHOOTING", jx, ty + 30);
+            String[][] rows = {{"gp-go:logs", "list", "Latest log", "Search it, or share a link with someone helping you"},
+                    {"gp-log-folder", "folder", "Logs folder", "Every log and crash report, as files"},
+                    {"gp-go:settings", "gear", "Advanced settings", "Memory, Java and window size for this instance"}};
+            int ry = ty + 42, rh = Math.min(58, (th - 54) / rows.length);
+            for (String[] r : rows) {
+                if (ry + rh > ty + th - 8) break;
+                float ht = v.anim(r[0], r[0].equals(v.hovered));
+                if (ht > 0.01f) {
+                    g.setColor(Obsidian.alpha(Obsidian.N250, .8f * ht));
+                    g.fill(Obsidian.rr(jx - 10, ry, jw + 20, rh - 4, Obsidian.R_SM));
+                }
+                g.setColor(Obsidian.white(.05f));
+                g.fill(Obsidian.rr(jx, ry + (rh - 4) / 2.0 - 16, 32, 32, Obsidian.R_SM));
+                LauncherView.icon(g, r[1], jx + 16, ry + (rh - 4) / 2, 14, mix(Obsidian.N800, TEXT, ht));
+                g.setFont(v.interSemi.deriveFont(13f));
+                g.setColor(TEXT);
+                g.drawString(r[2], jx + 46, ry + (rh - 4) / 2 - 2);
+                g.setFont(v.inter.deriveFont(11.5f));
+                g.setColor(FAINT);
+                g.drawString(LauncherView.ellipsizeEnd(g, r[3], jw - 80), jx + 46, ry + (rh - 4) / 2 + 15);
+                LauncherView.icon(g, "arrow-right", jx + jw - 8, ry + (rh - 4) / 2, 12, mix(FAINT, TEXT, ht));
+                v.hit(r[0], new Rectangle(jx - 10, ry, jw + 20, rh - 4));
+                name(r[0], r[2]);
+                ry += rh;
+            }
+        }
     }
 
     private static String where(GameState.Session s) {
@@ -930,6 +966,29 @@ final class GamePages {
         return true;
     }
 
+    /** True while Home's bottom row shows a crash or wrong-profile card (its fix is then the one Primary). */
+    boolean crashCardShown(Launcher.Instance sel) {
+        if (wrongProfile != null && wrongInstance != null) return true;
+        for (Launcher.Instance i : v.instances) if (info(i).crash != null) return true;
+        return false;
+    }
+
+    /** "Last played today · Evade Practice" for the hero (where the player left off), or null. */
+    String lastPlayedLine(Launcher.Instance i) {
+        if (i == null || info(i).running()) return null;
+        GameState.Playtime p = info(i).playtime;
+        if (p.lastPlayed() <= 0) return null;
+        String where = null;
+        if (p.lastServer() != null && !p.lastServer().isBlank()) {
+            String k = ServersDat.key(p.lastServer());
+            for (Launcher.Server s : v.settings.servers) if (ServersDat.key(s.address()).equals(k)) where = s.name();
+            if (where == null) where = p.lastServer();
+        } else if (p.lastWorldName() != null && !p.lastWorldName().isBlank()) where = p.lastWorldName();
+        long now = System.currentTimeMillis(), m = Math.max(0, now - p.lastPlayed()) / 60_000;
+        String when = m < 1 ? "just now" : m < 60 ? m + " min ago" : m < 24 * 60 ? (m / 60) + " h ago" : GameState.when(p.lastPlayed(), now);
+        return "Last played " + when + (where != null ? "  ·  " + where : "");
+    }
+
     /** "  ·  41 h played" for the instance list, or "". */
     String playtimeShort(Launcher.Instance i) {
         long t = info(i).playtime.totalMs();
@@ -1084,8 +1143,8 @@ final class GamePages {
                 v.overlay = null;
             }
             default -> {
-                if (id.startsWith("gp-tab:")) {
-                    tab = id.substring(7);
+                if (id.startsWith("gp-tab:") || id.startsWith("gp-go:")) {
+                    tab = id.substring(id.indexOf(':') + 1);
                     if (tab.equals("settings")) syncFields(foc);
                     actions.tabShown(tab);
                 } else if (id.startsWith("gp-filter:")) {

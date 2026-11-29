@@ -204,6 +204,8 @@ public abstract class TextHudModule extends HudElementModule {
         for (int v : widths) w = Math.max(w, v);
         int lead = lines.isEmpty() ? 0 : Math.max(0, leadingWidth());
         width = lines.isEmpty() ? 40 : Math.max(Math.max(40, w + 8 + lead), minWidth());
+        naturalWidth = width;
+        width = Math.max(width, layoutMinWidth); // a column of chips shares one width (HudFlow)
         height = lines.isEmpty() ? 13 : Math.max(lines.size() * 10 + 4 + Math.max(0, extraHeight()), minHeight());
         return lead;
     }
@@ -230,10 +232,22 @@ public abstract class TextHudModule extends HudElementModule {
         int c = color.get();
         int align = align();
         boolean sh = shadow.get(), rainbow = chroma.get();
+        // Smooth text gets the soft shadow (1 device px, 35%): a full offset shadow on Inter reads as a double image.
+        boolean soft = sh && smoothFont.get();
+        if (soft) sh = false;
+        float px = 1f / Math.max(1f, Theme.deviceScale(ctx));
         for (int i = 0; i < lines.size(); i++) {
             int x = align < 0 ? left + lead + 4
                     : align > 0 ? left + width - 4 - widths[i]
                     : left + lead + (width - lead - widths[i]) / 2;
+            if (soft && !rainbow) {
+                var mm = ctx.getMatrices();
+                mm.pushMatrix();
+                mm.translate(px, px);
+                ctx.drawText(tr, Text.literal(lines.get(i).getString()).setStyle(lines.get(i).getStyle().withColor((net.minecraft.text.TextColor) null)), x, y,
+                        Theme.alpha(0xFF000000, 0.35f * ((lineColor(i, c) >>> 24) / 255f)), false);
+                mm.popMatrix();
+            }
             if (rainbow) drawChroma(ctx, tr, lines.get(i), x, y, sh);
             else ctx.drawText(tr, lines.get(i), x, y, lineColor(i, c), sh);
             y += 10;

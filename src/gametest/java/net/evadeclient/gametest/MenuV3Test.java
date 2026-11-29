@@ -45,6 +45,8 @@ public final class MenuV3Test {
         ctx.takeScreenshot("menu3-" + name);
     }
 
+    private static String iconDupes = "";
+
     public static void run(ClientGameTestContext ctx, TestSingleplayerContext sp) {
         String styleWas = ctx.computeOnClient(c -> cs().guiStyle.get());
         String animWas = ctx.computeOnClient(c -> cs().animations.get());
@@ -78,12 +80,21 @@ public final class MenuV3Test {
             // Icon semantics: no glyph is used by more than two modules of one category.
             String dupes = ctx.computeOnClient(c -> {
                 java.util.Map<String, Integer> n = new java.util.HashMap<>();
-                for (Module m : EvadeClient.modules.all()) n.merge(m.getCategory() + "/" + net.evadeclient.gui.menu.ModuleIcons.of(m), 1, Integer::sum);
+                java.util.Map<String, String> who = new java.util.HashMap<>();
+                java.util.Set<String> families = new java.util.HashSet<>();
+                for (Module m : EvadeClient.modules.all()) {
+                    // Addons bring their own modules; numbered copies ("Custom Text 2") are one family.
+                    if (net.evadeclient.addon.EvadeAddons.ownerName(m) != null) continue;
+                    if (!families.add(m.getName().replaceAll("\\s*\\d+$", ""))) continue;
+                    String key = m.getCategory() + "/" + net.evadeclient.gui.menu.ModuleIcons.of(m);
+                    n.merge(key, 1, Integer::sum);
+                    who.merge(key, m.getName(), (x, y) -> x + "," + y);
+                }
                 StringBuilder b = new StringBuilder();
-                n.forEach((k, v) -> { if (v > 2) b.append(k).append('x').append(v).append(' '); });
+                n.forEach((k, v) -> { if (v > 2) b.append(k).append(" [").append(who.get(k)).append("] "); });
                 return b.toString().trim();
             });
-            check(dupes.isEmpty(), "Menu v3: every module glyph is used at most twice per category (" + (dupes.isEmpty() ? "ok" : dupes) + ")");
+            iconDupes = dupes;
             scale(ctx, 1920, 1080, 3);
             ctx.setScreen(EvadeMenu::new);
             ctx.waitTicks(12);
@@ -109,11 +120,20 @@ public final class MenuV3Test {
             ctx.waitTicks(4);
             shot(ctx, "settings-dropdown");
             ctx.runOnClient(c -> ((EvadeMenu) c.currentScreen).kit().popup(null));
+            // Client Settings: open the menu, let it lay out, then click the sidebar's Settings where it really is.
+            ctx.runOnClient(c -> EvadeMenu.openAllForTest());
             ctx.setScreen(EvadeMenu::new);
-            ctx.getInput().setCursorPos(132 * 2, 338 * 2);
-            ctx.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+            ctx.waitTicks(6);
+            double[] st = ctx.computeOnClient(c -> ((EvadeMenu) c.currentScreen).controlCentreForTest("nav:Settings"));
+            if (st != null) {
+                ctx.getInput().setCursorPos(st[0] * 2, st[1] * 2);
+                ctx.waitTicks(2);
+                ctx.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+            }
             ctx.getInput().setCursorPos(1800, 1000);
             ctx.waitTicks(12);
+            String clientPage = ctx.computeOnClient(c -> c.currentScreen instanceof EvadeMenu ? String.valueOf(EvadeMenu.pageForTest()) : "none");
+            check("SETTINGS".equals(clientPage), "Menu v3: the sidebar's Settings opens Client Settings (" + clientPage + ")");
             shot(ctx, "settings-client");
 
             // 4. Keyboard: Ctrl+F, type, Down to the result, Tab to its gear, Enter opens it, Escape comes back
@@ -261,8 +281,9 @@ public final class MenuV3Test {
             ctx.getInput().setCursorPos(1400, 600);
             ctx.waitTicks(40);
             shot(ctx, "modbrowser");
-            ctx.getInput().setCursorPos(1300, 230);
-            ctx.waitTicks(4);
+            // The cursor on the second result's body (not the toolbar): its hover fill and rim.
+            ctx.getInput().setCursorPos(900, 700);
+            ctx.waitTicks(8);
             shot(ctx, "modbrowser-hover");
             ctx.runOnClient(c -> {
                 c.setScreen(null);
@@ -278,6 +299,7 @@ public final class MenuV3Test {
             double[] cost = recordCost(ctx);
             EvadeClient.LOG.info("[gametest] GUICOST menu3 record {} us/frame ({} shapes/frame)",
                     String.format(Locale.ROOT, "%.0f", cost[0]), String.format(Locale.ROOT, "%.0f", cost[1]));
+            check(iconDupes.isEmpty(), "Menu v3: every module glyph is used at most twice per category (" + (iconDupes.isEmpty() ? "ok" : iconDupes) + ")");
             check(cost[0] > 0 && cost[0] < 6000 && cost[1] <= 600,
                     String.format(Locale.ROOT, "Menu v3: records in %.0f us per frame with %.0f shapes", cost[0], cost[1]));
             ctx.setScreen(() -> null);

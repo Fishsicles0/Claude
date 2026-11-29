@@ -130,6 +130,8 @@ public final class SplashScene {
     }
 
     public static final float CALM = 0.35f;
+    /** The logo's centre line, as a fraction of the height (the optical centre sits a little above the middle). */
+    private static final float LOGO_Y = 0.42f;
 
     // Texture geometry (scripts/draw-splash.py): texel sizes, and where the letters sit inside them.
     private static final float MARK_ASPECT = 432f / 288f, WORD_ASPECT = 960f / 288f;
@@ -183,13 +185,14 @@ public final class SplashScene {
         boolean mono = f.mono;
 
         // Two slow crimson glows, drifting on Lissajous paths, and a low warm one the embers rise from.
-        float cx = w * 0.5f, cy = h * 0.44f;
+        float cx = w * 0.5f, cy = h * LOGO_Y;
         glow(c, cx + (float) Math.sin(at * 0.11f) * w * 0.16f, cy + (float) Math.cos(at * 0.083f) * h * 0.10f,
                 u * 1.9f, u * 1.6f, mono ? 0x9A9AA6 : 0xC8142A, a * (mono ? 0.07f : 0.22f));
         glow(c, cx - (float) Math.sin(at * 0.07f + 1.3f) * w * 0.22f, cy + (float) Math.sin(at * 0.05f) * h * 0.14f,
                 u * 2.8f, u * 2.2f, mono ? 0x5A5A64 : 0x5E0A16, a * (mono ? 0.10f : 0.34f));
         glow(c, cx, h * 1.02f, w * 1.5f, h * 0.55f, mono ? 0x6A6A74 : 0xA01020, a * (mono ? 0.06f : 0.22f));
 
+        aurora(c, w, h, at, mono, calm, a);
         grid(c, w, h, u, at, a * (mono ? 0.021f : 0.027f));
         streaks(c, w, h, u, at, mono ? 0xE8E8EE : 0xFF5B69, a * (mono ? 0.04f : 0.065f));
         embers(c, w, h, u, at, mono, a);
@@ -202,6 +205,21 @@ public final class SplashScene {
     private static void glow(Canvas c, float x, float y, float gw, float gh, int rgb, float alpha) {
         if (alpha <= 0.002f) return;
         c.softGlow(x, y, gw / 2, gh / 2, rgb, alpha);
+    }
+
+    /**
+     * The aurora: three wide, very soft lights low on the screen (deep violet, ember red, a warm core) drifting
+     * slowly on their own paths, so the lower half is a living colour field rather than black. Still under calm
+     * motion.
+     */
+    private static void aurora(Canvas c, int w, int h, float at, boolean mono, float calm, float a) {
+        float t = calm > 0 ? at : 0f;
+        glow(c, w * (0.22f + 0.08f * (float) Math.sin(t * 0.047f)), h * (0.86f + 0.04f * (float) Math.cos(t * 0.061f)),
+                w * 1.05f, h * 0.70f, mono ? 0x3A3A44 : 0x2A1450, a * (mono ? 0.20f : 0.30f));
+        glow(c, w * (0.78f + 0.07f * (float) Math.cos(t * 0.053f)), h * (0.90f + 0.03f * (float) Math.sin(t * 0.071f)),
+                w * 0.95f, h * 0.62f, mono ? 0x44444C : 0x5C0A17, a * (mono ? 0.20f : 0.38f));
+        glow(c, w * (0.50f + 0.10f * (float) Math.sin(t * 0.039f + 1.2f)), h * 1.04f, w * 0.80f, h * 0.40f,
+                mono ? 0x55555E : 0x8C0F22, a * (mono ? 0.16f : 0.26f));
     }
 
     /** A faint grid that drifts one cell diagonally every 14 s; each line fades out toward its ends. */
@@ -445,10 +463,10 @@ public final class SplashScene {
         boolean mono = f.mono;
         float t = f.time;
 
-        int barW = Math.round(u * 0.56f);
+        int barW = Math.round(420f * u / 540f); // 420 design px
         int barH = Math.max(2, Math.round(u * 0.0062f));
         int bx = Math.round((w - barW) / 2f);
-        int by = Math.round(h * 0.44f + u * 0.25f);
+        int by = Math.round(h * LOGO_Y + u * 0.24f);
         float appear = smooth(clamp01((t - 0.35f) / 0.6f));
         float ba = a * appear;
 
@@ -507,7 +525,7 @@ public final class SplashScene {
             int lw = c.textWidth(T_TIP), gapPx = Math.max(4, c.textWidth(T_TIP) / 2);
             int total = lw + gapPx + c.textWidth(id);
             int x = Math.round((w - total) / 2f);
-            int y = ty + th + Math.round(22f * dp);
+            int y = ty + th + Math.round(28f * dp);
             float rise = (1f - tipA) * th * 0.25f;
             c.text(T_TIP, x, Math.round(y + rise), argb(mono ? 0xFFFFFF : 0xFF4051, ta * tipA));
             c.text(id, x + lw + gapPx, Math.round(y + rise), argb(0x9B9BA6, ta * tipA));

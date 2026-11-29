@@ -55,7 +55,9 @@ public final class ListRow {
         int avail = right - tx - Tokens.S4;
         String t = k.ellipsize(title, Role.STRONG, avail);
         k.textCentredY(t, tx, cy, Tokens.N950, Role.STRONG);
-        if (desc != null && !desc.isEmpty() && titleW + 40 < avail) {
+        // COMPACT windows drop the inline description; the tooltip carries it.
+        if (desc != null && !desc.isEmpty() && Tier.current() == Tier.COMPACT) k.tooltip(id, title, desc, x, y, x + w, y + h);
+        else if (desc != null && !desc.isEmpty() && titleW + 40 < avail) {
             int dx = tx + titleW + Tokens.S4;
             String d = k.ellipsize(desc, Role.SMALL, avail - titleW - Tokens.S4);
             k.textCentredY(d, dx, cy, Tokens.N700, Role.SMALL);

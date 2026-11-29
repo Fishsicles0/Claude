@@ -183,7 +183,8 @@ public final class GuiKitTest {
             Notifications.push("Server rules", "This server turns Freelook off", Notifications.Level.WARN, 8000);
             Notifications.push("Server rules", "This server turns Freelook off", Notifications.Level.WARN, 8000);
             Notifications.push("Zoom enabled", "Hold C to zoom", Notifications.Level.SUCCESS, 8000);
-            Notifications.push("World invite", "Dex invited you to \"Island\"", Notifications.Level.INFO, 8000);
+            Notifications.push("World invite", "Dex invited you to \"Island\"", Notifications.Level.INFO, 8000,
+                    List.of(new Notifications.Action("Dismiss", () -> {}), new Notifications.Action("Join", () -> {})));
             Notifications.push("Backup failed", "Couldn't reach the server", Notifications.Level.ERROR, 8000);
         });
         ctx.waitTicks(8);
@@ -263,16 +264,18 @@ public final class GuiKitTest {
             scale(ctx, sz[0], sz[1], sz[2]);
             int[] fbSize = ctx.computeOnClient(c -> new int[]{c.getWindow().getFramebufferWidth(), c.getWindow().getScaleFactor()});
             if (fbSize[0] < sz[0]) continue; // the virtual display couldn't grow that large
-            ctx.setScreen(KitCheckScreens.Legibility::new);
-            ctx.waitTicks(4);
-            int[] px = grabPixels(ctx);
-            List<String> bad = ctx.computeOnClient(c -> KitCheckScreens.dropped((KitCheckScreens.Legibility) c.currentScreen, px, fbSize[1]));
-            for (String b2 : bad) dropped.add(sz[0] + "x" + sz[1] + "@" + sz[2] + " " + b2);
+            for (boolean capsProbe : new boolean[]{false, true}) {
+                ctx.setScreen(() -> new KitCheckScreens.Legibility(capsProbe));
+                ctx.waitTicks(4);
+                int[] px = grabPixels(ctx);
+                List<String> bad = ctx.computeOnClient(c -> KitCheckScreens.dropped((KitCheckScreens.Legibility) c.currentScreen, px, fbSize[1]));
+                for (String b2 : bad) dropped.add(sz[0] + "x" + sz[1] + "@" + sz[2] + " " + b2);
+            }
             if (sz[0] == 1920 && sz[2] == 3) ctx.takeScreenshot("kit-legibility-1080-gui3");
         }
         scale(ctx, 1920, 1080, 2);
         ctx.setScreen(() -> null);
-        check(dropped.isEmpty(), "Text legibility: no stem drops out in TINY/SMALL/LABEL/BODY at fits 1, 0.71 and 0.5 (" + dropped + ")");
+        check(dropped.isEmpty(), "Text legibility: no stem drops out in TINY/SMALL/LABEL/BODY at fits 1, 0.71 and 0.5, nor in the CAPS headers \"PINNED VISUALS OPTIONS 118\" (" + dropped + ")");
 
         // 13. The red budget: no view is more than 8% red (hue 350-10, saturation > 0.5, value > 0.4).
         List<String> overRed = new ArrayList<>();
@@ -330,6 +333,78 @@ public final class GuiKitTest {
         ctx.runOnClient(c -> { cs().theme.set(themeWas); cs().applyTheme(); });
         ctx.setScreen(() -> null);
         check(classic, "Classic: the vanilla container skin (#C6C6C6 chrome, square, texture shapes, pixel font)");
+
+        // 15. Responsive matrix: windows 854x480, 1366x768, 1920x1080, 3840x2160 at GUI 1-4, the kit gallery and the
+        // Evade menu: no headline is truncated and no two controls partly overlap.
+        List<String> responsive = new ArrayList<>();
+        StringBuilder tiers = new StringBuilder();
+        int[][] windows = {{854, 480}, {1366, 768}, {1920, 1080}, {3840, 2160}};
+        for (int[] win : windows) for (int gui = 1; gui <= 4; gui++) {
+            ctx.getInput().resizeWindow(win[0], win[1]);
+            final int g = gui;
+            ctx.runOnClient(c -> { c.options.getGuiScale().setValue(g); c.onResolutionChanged(); });
+            ctx.waitTicks(3);
+            int[] real = ctx.computeOnClient(c -> new int[]{c.getWindow().getFramebufferWidth(), c.getWindow().getScaleFactor()});
+            if (real[0] < win[0] || real[1] != gui) continue; // the display can't grow that large, or MC capped the scale
+            String where = win[0] + "x" + win[1] + "@" + gui;
+            for (String screen : new String[]{"gallery", "menu"}) {
+                ctx.setScreen(() -> {
+                    if (screen.equals("menu")) return new EvadeMenu();
+                    KitGalleryScreen gs = new KitGalleryScreen(null);
+                    gs.openPopups = false;
+                    return gs;
+                });
+                ctx.waitTicks(6);
+                List<String> found = ctx.computeOnClient(c -> {
+                    List<String> f = new ArrayList<>();
+                    net.evadeclient.gui.kit.Kit k = net.evadeclient.gui.kit.Kit.LAST;
+                    if (k == null) return f;
+                    for (String t : k.truncatedHeadlines) f.add("truncated headline \"" + t + "\"");
+                    for (String o : k.overlaps()) f.add("overlap " + o);
+                    return f;
+                });
+                for (String f : found) responsive.add(where + " " + screen + ": " + f);
+            }
+            tiers.append(where).append('=').append(ctx.computeOnClient(c -> net.evadeclient.gui.kit.Tier.current())).append(' ');
+        }
+        scale(ctx, 1920, 1080, 2);
+        ctx.setScreen(() -> null);
+        EvadeClient.LOG.info("[gametest] TIERS {}", tiers);
+        check(responsive.isEmpty(), "Responsive matrix: no truncated headline and no overlapping controls in the kit gallery or the menu ("
+                + (responsive.size() > 12 ? responsive.subList(0, 12) + " +" + (responsive.size() - 12) : responsive) + ")");
+        check(ctx.computeOnClient(c -> net.evadeclient.gui.kit.Tier.of(427) == net.evadeclient.gui.kit.Tier.COMPACT
+                        && net.evadeclient.gui.kit.Tier.of(960) == net.evadeclient.gui.kit.Tier.REGULAR && net.evadeclient.gui.kit.Tier.of(1920) == net.evadeclient.gui.kit.Tier.WIDE),
+                "Tiers: 854 wide is Compact, 1080p Regular, 4K Wide");
+
+        // 16. HUD at 854x480 with the default preset: no two widget rects intersect after the layout pass.
+        String hudBefore = ctx.computeOnClient(c -> net.evadeclient.hud.HudLayout.snapshot());
+        ctx.runOnClient(c -> net.evadeclient.hud.HudLayout.applyPreset("PvP"));
+        scale(ctx, 854, 480, 0);
+        ctx.waitTicks(6);
+        List<String> hudHits = ctx.computeOnClient(c -> {
+            float k = net.evadeclient.hud.Hud.scale();
+            int sw = Math.round(c.getWindow().getScaledWidth() / k), sh = Math.round(c.getWindow().getScaledHeight() / k);
+            List<net.evadeclient.module.HudElementModule> shown = new ArrayList<>();
+            for (var el : EvadeClient.modules.hudElements()) if (el.isEnabled() && el.shouldShow() && el.scaledWidth() > 0) shown.add(el);
+            net.evadeclient.hud.HudFlow.apply(EvadeClient.modules.hudElements(), sw, sh);
+            List<String> out = new ArrayList<>();
+            int n = shown.size();
+            int[][] r = new int[n][];
+            for (int i = 0; i < n; i++) {
+                var e = shown.get(i);
+                int x = e.resolveX(sw) + e.layoutDx, y = e.resolveY(sh) + e.layoutDy;
+                r[i] = new int[]{x, y, x + Math.max(e.scaledWidth(), Math.round(e.layoutMinWidth * e.scale.getFloat())), y + e.scaledHeight()};
+            }
+            net.evadeclient.hud.HudFlow.clear(EvadeClient.modules.hudElements());
+            for (int i = 0; i < n; i++) for (int j = i + 1; j < n; j++)
+                if (r[i][0] < r[j][2] && r[j][0] < r[i][2] && r[i][1] < r[j][3] && r[j][1] < r[i][3])
+                    out.add(shown.get(i).getName() + " x " + shown.get(j).getName());
+            return out;
+        });
+        ctx.takeScreenshot("kit-hud-854-pvp");
+        scale(ctx, 1920, 1080, 2);
+        ctx.runOnClient(c -> net.evadeclient.hud.HudLayout.restore(hudBefore));
+        check(hudHits.isEmpty(), "HUD at 854x480 (PvP preset): no two widgets overlap after the layout pass (" + hudHits + ")");
 
         // 10. The tokens behind it all (Modern theme, Red accent).
         boolean tokens = ctx.computeOnClient(c -> { Tokens.refresh(); return Tokens.E1 != null && Tokens.A400 == 0xFFFF5566 && Tokens.N200 == 0xFF15171D; });

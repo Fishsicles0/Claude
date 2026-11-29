@@ -160,12 +160,14 @@ public final class WardrobeScreen extends Screen {
         Surface.window(kit, wx, wy, wx + ww, wy + wh);
         // Toasts start below the header (never on Link the shop / Shop / ×).
         net.evadeclient.util.Notifications.screenTopInset = Math.round((wy + Surface.HEADER_H + 8) * vs);
+        net.evadeclient.util.Notifications.screenRightInset = Math.round((wx + ww) * vs);
         int right = Surface.header(kit, "wd", wx, wy, wx + ww, "Wardrobe", subtitle(), parent != null ? this::close : null, this::close);
         // Header actions: the shop link code and the shop (secondary: the view's one primary is in the detail bar).
+        // Both buttons: the same size, each with its glyph; the link is Ghost, the shop Secondary.
         int sw = Button.width(kit, "Shop", Button.Size.MD, "wardrobe", false);
         Button.draw(kit, "shop", right - sw, wy + 8, sw, Button.Size.MD, Button.Variant.SECONDARY, "Shop", "wardrobe", true, this::openShop);
-        int lw = Button.width(kit, "Link the shop", Button.Size.MD, null, false);
-        Button.draw(kit, "link", right - sw - 6 - lw, wy + 8, lw, Button.Size.MD, Button.Variant.GHOST, "Link the shop", null, true, this::link);
+        int lw = Button.width(kit, "Link the shop", Button.Size.MD, "hub:link", false);
+        Button.draw(kit, "link", right - sw - 6 - lw, wy + 8, lw, Button.Size.MD, Button.Variant.GHOST, "Link the shop", "hub:link", true, this::link);
         kit.tooltip("link", "Link this account to the shop", "Gets a code to enter on evadeclient.com/shop", right - sw - 6 - lw, wy + 8, right - sw - 6, wy + 32);
 
         int pad = 16, top = wy + Surface.HEADER_H + 12, bottom = wy + wh - pad;
@@ -190,7 +192,8 @@ public final class WardrobeScreen extends Screen {
             Paint.vgradient(ctx, x1 + 0.5f, y1 + 0.5f, x2 - 0.5f, y2 - 0.5f, Tokens.R_XL - 0.5f, Theme.alpha(Tokens.N150, 0.7f), Theme.alpha(Tokens.N25, 0.9f));
         }
         Loadout shown = previewLoadout();
-        CosmeticItem lit = trying != null ? trying : wornIn(slot);
+        CosmeticItem subject = previewing();
+        CosmeticItem lit = subject != null ? subject : wornIn(slot);
         int floor = lit != null ? lit.rarity.color : Tokens.A600;
         float cx = (x1 + x2) / 2f, fy = y2 - 34;
         // The lit floor: an elliptical light pool and a thin ring, then a soft contact shadow under the feet.
@@ -217,16 +220,23 @@ public final class WardrobeScreen extends Screen {
         WardrobePreview.draw(ctx, shown, previewEmote, yawBase + yawDrag + sway, pitch, time,
                 Math.round((cx - pw / 2) * vs), Math.round((py2 - ph) * vs), Math.round((cx + pw / 2) * vs), Math.round(py2 * vs));
         Paint.ignite(kit, "ig:stage");
-        kit.text("Drag to turn", x1 + 14, y2 - 16, Tokens.N600, Role.SMALL);
-        if (lit != null) {
-            String r = lit.partner != null ? lit.partner : lit.rarity.label;
-            Badge.draw(kit, x1 + 12, y1 + 12, r, lit.rarity == Rarity.REGULAR ? Badge.Tone.NEUTRAL : Badge.Tone.WARN);
-        }
-        if (trying != null) {
-            boolean own = Wardrobe.owns(trying.id);
+        // While something is previewed, the chip owns the top centre (12 from the top) and the rarity drops below
+        // it if the two would touch; "Drag to turn" gives way.
+        int rarityY = y1 + 12;
+        int chipX1 = Integer.MAX_VALUE;
+        if (subject != null) {
+            boolean own = Wardrobe.owns(subject.id);
             String chip = own ? "Previewing · Esc to revert" : "Trying on · not yours yet · Esc";
             int cw = Badge.width(kit, chip);
-            Badge.draw(kit, Math.round(cx - cw / 2f), y1 + 12 + (lit != null ? 0 : 0) + 18, chip, own ? Badge.Tone.NEUTRAL : Badge.Tone.WARN);
+            chipX1 = Math.round(cx - cw / 2f);
+            Badge.draw(kit, chipX1, y1 + 12, chip, own ? Badge.Tone.NEUTRAL : Badge.Tone.WARN);
+        } else {
+            kit.text("Drag to turn", x2 - 14 - kit.width("Drag to turn", Role.SMALL), y1 + 15, Tokens.N600, Role.SMALL);
+        }
+        if (lit != null) {
+            String r = lit.partner != null ? lit.partner : lit.rarity.label;
+            if (x1 + 12 + Badge.width(kit, r) + 6 > chipX1) rarityY += 22;
+            Badge.draw(kit, x1 + 12, rarityY, r, lit.rarity == Rarity.REGULAR ? Badge.Tone.NEUTRAL : Badge.Tone.WARN);
         }
     }
 
@@ -238,6 +248,21 @@ public final class WardrobeScreen extends Screen {
     private void outfits(int x, int y, int w) {
         UiFont.caps(kit.ctx, kit.tr, "OUTFITS", x + 2, y + 2, Tokens.N700, Role.CAPS, 0.9f, kit.smooth);
         int n = Wardrobe.OUTFITS, gap = 6, cw = (w - gap * (n - 1)) / n, cy = y + 14;
+        boolean none = true;
+        for (int i = 0; i < n; i++) none &= Wardrobe.outfit(i) == null;
+        if (none) {
+            // Nothing saved yet: one row that says what outfits are, with the + that saves the first.
+            String id = "outfit0";
+            int st = kit.state(id, x, cy, x + w, cy + 26, true);
+            float hov = kit.anim(id + "#h", (st & Kit.HOVER) != 0 ? 1f : 0f);
+            Paint.rect(kit.ctx, x, cy, x + w, cy + 26, Tokens.R_SM, Theme.alpha(Tokens.N200, 0.6f + 0.4f * hov));
+            Paint.rect(kit.ctx, x + 4, cy + 4, x + 22, cy + 22, Tokens.R_XS, Theme.lerpColor(Tokens.N250, Tokens.N300, hov));
+            net.evadeclient.util.Icons.draw(kit.ctx, "plus", x + 8, cy + 8, 10, Theme.lerpColor(Tokens.N800, Tokens.N950, hov));
+            kit.textCentredY("Save this look as an outfit", x + 30, cy + 13, Theme.lerpColor(Tokens.N800, Tokens.N950, hov), Role.LABEL);
+            if ((st & Kit.FOCUSED) != 0) Paint.focusRing(kit, x, cy, x + w, cy + 26, Tokens.R_SM, Tokens.FOCUS_RING);
+            kit.hit(id, x, cy, x + w, cy + 26, (b, mx, my) -> clickOutfit(0, 0), true);
+            return;
+        }
         for (int i = 0; i < n; i++) {
             int cx = x + i * (cw + gap);
             Wardrobe.Outfit o = Wardrobe.outfit(i);
@@ -332,11 +357,11 @@ public final class WardrobeScreen extends Screen {
     /** The camera for a card of {@code s}: zoom, lift (blocks), yaw. Null: the slot shows its thumbnail. */
     private static float[] camera(Slot s) {
         return switch (s) {
-            case HAT -> new float[]{2.1f, 0.62f, 28};
-            case MASK -> new float[]{2.4f, 0.68f, 20};
-            case PET -> new float[]{1.45f, 0.42f, 24};
-            case CAPE, BACK -> new float[]{1.05f, 0f, 160};
-            case WINGS -> new float[]{1.0f, 0f, 160};
+            case HAT -> new float[]{1.75f, 1.3f, 28};
+            case MASK -> new float[]{2.2f, 1.15f, 20};
+            // Pets: the pet's own portrait (a bust with the pet beside it left the pet 8% of the card).
+            case CAPE, BACK -> new float[]{0.9f, 0f, 160};
+            case WINGS -> new float[]{0.88f, 0f, 160};
             case AURA, EMOTE -> new float[]{1.0f, 0f, 24};
             default -> null;
         };
@@ -359,7 +384,8 @@ public final class WardrobeScreen extends Screen {
             if (sel > 0.01f) {
                 // Selected: the accent surface entering from the left and the slanted edge, inside the card.
                 Paint.hgradient(ctx, x, y, x + w, y + h, Tokens.R_MD, Theme.alpha(Tokens.ACCENT_SURFACE, 0.9f * sel), Theme.alpha(Tokens.ACCENT_SURFACE, 0f));
-                Paint.slant(ctx, x + 6, y + 12, x + 8, y + h - 12, Theme.alpha(Tokens.A500, sel));
+                // The edge sits on the card's own left edge, 10 in from top and bottom: attached, not floating.
+                Paint.slant(ctx, x, y + 10, x + 2, y + h - 10, Theme.alpha(Tokens.A500, sel));
             }
             // Rarity floor glow under the model, brighter on hover.
             int rc = it.rarity.color;
@@ -415,9 +441,10 @@ public final class WardrobeScreen extends Screen {
                 nx += 13;
             }
             kit.textCentredY(kit.ellipsize(it.name, Role.STRONG, x + w - 8 - nx), nx, y + h - 28, Tokens.N950, Role.STRONG);
-            String chip = wearing ? "Wearing" : tryingThis ? (owned ? "Previewing" : "Trying on") : it.free() && !owned ? "Free" : owned ? "Owned" : "Locked";
+            // Status only when it says something: owned is the norm, so it has no chip.
+            String chip = wearing ? "Wearing" : tryingThis ? (owned ? "Previewing" : "Trying on") : it.free() && !owned ? "Free" : owned ? null : "Locked";
             Badge.Tone tone = wearing ? Badge.Tone.ACCENT : tryingThis ? (owned ? Badge.Tone.NEUTRAL : Badge.Tone.WARN) : it.free() && !owned ? Badge.Tone.OK : Badge.Tone.NEUTRAL;
-            Badge.draw(kit, x + 10, y + h - 18, chip, tone);
+            if (chip != null) Badge.draw(kit, x + 10, y + h - 18, chip, tone);
         } finally {
             Surface.endCard(kit);
         }
@@ -499,9 +526,21 @@ public final class WardrobeScreen extends Screen {
         return m == null ? -1 : m.emoteKey.get();
     }
 
+    /**
+     * What the stage previews instead of what you wear: the item you are trying on, else the card the detail bar is
+     * about (the one you pointed at or clicked) when it isn't the worn one. Null: the stage shows your loadout.
+     */
+    private CosmeticItem previewing() {
+        if (trying != null) return trying;
+        if (focus == null || focus.slot != slot || focus.slot == Slot.EMOTE) return null;
+        CosmeticItem worn = wornIn(slot);
+        return worn != null && worn.id.equals(focus.id) ? null : focus;
+    }
+
     private Loadout previewLoadout() {
         Loadout l = Wardrobe.renderLoadout();
-        if (trying != null) l = l.with(trying.slot, new Loadout.Worn(trying.id, -1));
+        CosmeticItem p = previewing();
+        if (p != null) l = l.with(p.slot, new Loadout.Worn(p.id, -1));
         return l;
     }
 
@@ -575,7 +614,7 @@ public final class WardrobeScreen extends Screen {
         int c = item.colorFor(worn);
         colorTarget = new ColorSetting("Colour", 0xFF000000 | (c < 0 ? 0xFFFFFF : c)).opaque();
         colorSlot = item.slot;
-        picker.open(colorTarget, anchorX - 150, gy2 - 40);
+        picker.open(colorTarget, anchorX - 26, gy2 + 36); // the Colour button: right edge anchorX, centre gy2 + 36
     }
 
     /** Applies a colour to what you wear in {@code s} (also what the picker does when it closes). */
@@ -654,7 +693,7 @@ public final class WardrobeScreen extends Screen {
         }
         if (kit.keyPressed(input.key(), input.modifiers())) return true;
         if (input.key() == GLFW.GLFW_KEY_ESCAPE) {
-            if (trying != null || previewEmote != null && slot == Slot.EMOTE) { trying = null; previewEmote = null; return true; }
+            if (previewing() != null || previewEmote != null && slot == Slot.EMOTE) { trying = null; focus = null; previewEmote = null; return true; }
             close();
             return true;
         }
@@ -671,6 +710,7 @@ public final class WardrobeScreen extends Screen {
     public void removed() {
         closePicker();
         net.evadeclient.util.Notifications.screenTopInset = -1;
+        net.evadeclient.util.Notifications.screenRightInset = -1;
         super.removed();
     }
 }

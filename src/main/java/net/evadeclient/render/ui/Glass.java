@@ -142,6 +142,9 @@ public final class Glass {
         return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
     }
 
+    /** The contrast secondary text keeps on glass over any backdrop (WCAG AA is 4.5; we hold 5.5 plus a margin). */
+    public static final double SECONDARY_CONTRAST = 5.6;
+
     /** The dimmest text role allowed on glass (spec 4.4: n800). Colours below it are lifted by {@link #text}. */
     public static int textFloor() { return Tokens.N800; }
 
@@ -168,7 +171,7 @@ public final class Glass {
         if (f != floorFor) {
             floorFor = f;
             floorL = luminance(f);
-            capLum = (float) Math.max(0.004, (floorL + 0.05) / 4.6 - 0.05);
+            capLum = (float) Math.max(0.004, (floorL + 0.05) / SECONDARY_CONTRAST - 0.05);
             LITE.clear();
         }
         return floorL;
@@ -213,6 +216,18 @@ public final class Glass {
     /** Full glass shapes recorded so far this frame (the kit caps them per screen). */
     public static int fullLastFrameSoFar() { return curFull; }
 
+    private static int slotUsed = -1;
+
+    /**
+     * Whether a Full shape in {@code slot} may be recorded now. The backdrop is captured once per frame: the first Full
+     * slot recorded this frame owns it, and glass in another slot that frame draws as Lite (a dialog over a glass
+     * window is tinted over the window instead of being given a second capture).
+     */
+    public static boolean claimSlot(int slot) {
+        if (slotUsed == -1 || slotUsed == slot) { slotUsed = slot; return true; }
+        return false;
+    }
+
     static void counted(boolean full) {
         cur++;
         if (full) curFull++;
@@ -225,6 +240,7 @@ public final class Glass {
         fullLastFrame = curFull;
         capturesLastFrame = capCur;
         cur = curFull = capCur = 0;
+        slotUsed = -1;
         for (int i = 0; i < SLOTS; i++) captured[i] = false;
         if (System.nanoTime() - lastUsed > 10_000_000_000L) release();
     }

@@ -33,7 +33,7 @@ public final class Tokens {
      *  components read as a vanilla container. */
     private static final int[] CLASSIC = {
             0xFF000000, 0xFFAFAFAF, 0xFFB8B8B8, 0xFFC6C6C6, 0xFF8B8B8B, 0xFFC6C6C6, 0xFFD2D2D2, 0xFFDADADA,
-            0xFFE2E2E2, 0xFF555555, 0xFF9A9A9A, 0xFF707070, 0xFF5A5A5A, 0xFF4A4A4A, 0xFF3A3A3A, 0xFF2E2E2E};
+            0xFFE2E2E2, 0xFF555555, 0xFF7A7A7A, 0xFF555555, 0xFF484848, 0xFF404040, 0xFF363636, 0xFF2E2E2E};
 
     public static int N0, N25, N50, N100, N150, N200, N250, N300, N350, N400, N500, N600, N700, N800, N900, N950;
     public static final int WHITE = 0xFFFFFFFF;
@@ -154,12 +154,14 @@ public final class Tokens {
         ACCENT_SURFACE = Theme.lerpColor(N200, A900, 0.35f);
         ACCENT_EDGE = Theme.alpha(A500, 0.85f);
         ACCENT_GLOW = A600;
-        FOCUS_RING = A400;
-        FOCUS_OUTER = Theme.alpha(A600, 0.35f);
+        // Two-tone focus (matches Paint.focusRing and the menu rows): a light inner ring, n950 at 92%, inside a soft
+        // accent glow, red 500 at 45%. Solid red / danger borders are reserved for errors and validation.
+        FOCUS_RING = Theme.alpha(N950, 0.92f);
+        FOCUS_OUTER = Theme.alpha(A500, 0.45f);
 
         boolean oled = "OLED".equals(preset);
         float hc = highContrast ? 2.2f : 1f;
-        float glass = reduceTransparency ? 1f : 0.90f;
+        float glass = reduceTransparency || "Classic".equals(preset) ? 1f : 0.90f; // Classic containers are solid
         E1 = new Elevation("e1", Theme.alpha(oled ? 0xFF000000 : N100, glass), 0.10f, Math.min(0.22f, 0.06f * hc), 2, 3, 0.45f, 24, 32, 0.55f, 0);
         E2 = new Elevation("e2", N200, 0.06f, Math.min(0.22f, 0.05f * hc), 1, 1.5f, 0.35f, 6, 10, 0.30f, 0);
         E3 = new Elevation("e3", N250, 0.09f, Math.min(0.22f, 0.08f * hc), 2, 2, 0.40f, 10, 16, 0.35f, 0);

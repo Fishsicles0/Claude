@@ -106,6 +106,66 @@ public final class GlassTest {
         @Override public boolean shouldPause() { return false; }
     }
 
+    /** Black backdrop; a card, a pill and an emote wedge, solid magenta (Off) or as glass tinted magenta. */
+    public static final class MaskProbe extends Screen {
+        public boolean glass;
+        static final float[][] BOUNDS = {{40, 40, 280, 180}, {320, 60, 640, 120}, {660, 20, 900, 320}};
+
+        public MaskProbe(boolean glass) { super(Text.literal("Mask probe")); this.glass = glass; }
+
+        @Override public void renderBackground(DrawContext ctx, int mx, int my, float d) { ctx.fill(0, 0, width, height, 0xFF000000); }
+
+        @Override public void render(DrawContext ctx, int mx, int my, float d) {
+            int mag = 0xFFFF00FF;
+            for (int i = 0; i < 3; i++) {
+                UiShape.Shape s = i < 2 ? (i == 0 ? UiShape.shape(60, 50, 260, 170).radius(12) : UiShape.shape(330, 70, 630, 110).pill())
+                        : UiShape.shape(0, 0, 1, 1).sector(780, 300, 70, 178, 0, 43, 3);
+                s.fill(mag);
+                if (glass) {
+                    GlassStyle st = i == 1 ? GlassStyle.DOCK : GlassStyle.CARD;
+                    s.glass(Glass.mode() == Glass.Mode.FULL ? 0 : -1, i == 2 ? 8 : st.lip, st.refraction, st.specular, st.innerShadow,
+                            0x14FFFFFF, Glass.maxBackdropLum());
+                }
+                s.draw(ctx);
+            }
+        }
+
+        @Override public boolean shouldPause() { return false; }
+    }
+
+    private static Path maskShot(ClientGameTestContext ctx, Glass.Mode m, String tag) {
+        level(ctx, m == null ? Glass.Mode.OFF : m);
+        ctx.setScreen(() -> new MaskProbe(m != null));
+        ctx.getInput().setCursorPos(1900, 1060);
+        ctx.waitTicks(6);
+        Path p = ctx.takeScreenshot("glass-mask-" + tag);
+        Path dir = shotDir();
+        if (dir != null) try { Files.createDirectories(dir); Files.copy(p, dir.resolve("mask-" + tag + ".png"), StandardCopyOption.REPLACE_EXISTING); } catch (Exception ignored) {}
+        return p;
+    }
+
+    /** IoU of the "not black" masks (any channel above 24) of two screenshots in a device-pixel rect. */
+    private static double iou(Path a, Path b, int x1, int y1, int x2, int y2) {
+        try {
+            var ia = javax.imageio.ImageIO.read(a.toFile());
+            var ib = javax.imageio.ImageIO.read(b.toFile());
+            long inter = 0, uni = 0;
+            for (int y = y1; y < y2; y++)
+                for (int x = x1; x < x2; x++) {
+                    boolean ma = lit(ia.getRGB(x, y)), mb = lit(ib.getRGB(x, y));
+                    if (ma && mb) inter++;
+                    if (ma || mb) uni++;
+                }
+            return uni == 0 ? 0 : inter / (double) uni;
+        } catch (Exception e) {
+            return 0;
+        }
+    }
+
+    private static boolean lit(int rgb) {
+        return ((rgb >> 16) & 255) > 24 || ((rgb >> 8) & 255) > 24 || (rgb & 255) > 24;
+    }
+
     /** Max relative luminance in a device-pixel rect of a screenshot. */
     private static double maxLum(Path png, int x1, int y1, int x2, int y2) {
         try {
@@ -170,12 +230,12 @@ public final class GlassTest {
                 float a = Math.max(s.tint, Glass.liteAlpha(s.tintColor()));
                 double l = Glass.luminance(Glass.over(s.tintColor(), 0xFFFFFFFF, a));
                 b.append(String.format(Locale.ROOT, "; %s lite a=%.2f %.2f:1", s, a, Glass.contrast(floor, l)));
-                if (Glass.contrast(floor, l) < 4.5) b.append(" FAIL");
+                if (Glass.contrast(floor, l) < 5.5) b.append(" FAIL");
             }
-            if (Glass.contrast(floor, cap) < 4.5 || Glass.contrast(primary, cap) < 7) b.append(" FAIL");
+            if (Glass.contrast(floor, cap) < 5.5 || Glass.contrast(primary, cap) < 7) b.append(" FAIL");
             return b.toString();
         });
-        check(!rule.contains("FAIL"), "Evade Glass: the contrast rule holds over a white backdrop, secondary >= 4.5:1, primary >= 7:1 (" + rule + ")");
+        check(!rule.contains("FAIL"), "Evade Glass: the contrast rule holds over a white backdrop, secondary >= 5.5:1, primary >= 7:1 (" + rule + ")");
 
         // The probe over pure white, Full and Lite: measure the glass in the frame.
         for (Glass.Mode m : new Glass.Mode[]{Glass.Mode.FULL, Glass.Mode.LITE}) {
@@ -199,10 +259,25 @@ public final class GlassTest {
                 b.append(String.format(Locale.ROOT, " %s L=%.3f (%.2f:1)", Probe.STYLES[i], l, Glass.contrast(floor, l)));
             }
             if (m == Glass.Mode.FULL)
-                check(stats[1] >= 4 && stats[2] >= 1, "Evade Glass Full: " + stats[1] + " glass shapes read the backdrop, captured "
-                        + stats[2] + "x this frame (backdrop bound)");
-            check(Glass.contrast(floor, worst) >= 4.5, "Evade Glass " + m + ": over pure white, the glass under text stays at most L "
-                    + String.format(Locale.ROOT, "%.3f (cap %.3f): n800 text >= 4.5:1;", worst, cap) + b);
+                check(stats[1] >= 3 && stats[2] == 1, "Evade Glass Full: " + stats[1] + " glass shapes read the backdrop, captured "
+                        + stats[2] + "x this frame (backdrop bound, one capture per frame)");
+            check(Glass.contrast(floor, worst) >= 5.5, "Evade Glass " + m + ": over pure white, the glass under text stays at most L "
+                    + String.format(Locale.ROOT, "%.3f (cap %.3f): n800 text >= 5.5:1;", worst, cap) + b);
+        }
+
+        // Geometry is sacred: each glass shape's silhouette equals the solid shape's (alpha masks, IoU >= 0.995).
+        Path solid = maskShot(ctx, null, "solid");
+        for (Glass.Mode m : new Glass.Mode[]{Glass.Mode.FULL, Glass.Mode.LITE}) {
+            Path glass = maskShot(ctx, m, m.name().toLowerCase(Locale.ROOT));
+            StringBuilder b = new StringBuilder();
+            double worst = 1;
+            for (float[] r : MaskProbe.BOUNDS) {
+                double iou = iou(solid, glass, (int) (r[0] * 2), (int) (r[1] * 2), (int) (r[2] * 2), (int) (r[3] * 2));
+                worst = Math.min(worst, iou);
+                b.append(String.format(Locale.ROOT, " %.4f", iou));
+            }
+            check(worst >= 0.995, "Evade Glass " + m + ": glass never changes a silhouette, the mask of each shape (card, pill, emote wedge)"
+                    + " matches the solid render, IoU" + b);
         }
 
         // By eye: the same probe over a busy colourful backdrop (the refraction should visibly bend the stripes).
@@ -289,6 +364,8 @@ public final class GlassTest {
             String tag = res[0] + "-gui" + res[2];
             for (String l : LEVELS) {
                 level(ctx, mode(l));
+                // The title only draws glass at Menu Effects Full (Light keeps its cheap cards on slow machines).
+                ctx.runOnClient(c -> EvadeClient.modules.get(net.evadeclient.module.misc.TitleScreenModule.class).effects.set("Full"));
                 ctx.runOnClient(c -> c.setScreen(new net.minecraft.client.gui.screen.TitleScreen()));
                 ctx.getInput().setCursorPos(res[0] * 0.82, res[1] * 0.40);
                 ctx.waitTicks(50);
@@ -296,6 +373,7 @@ public final class GlassTest {
             }
         }
         level(ctx, null);
+        ctx.runOnClient(c -> EvadeClient.modules.get(net.evadeclient.module.misc.TitleScreenModule.class).effects.reset());
         scale(ctx, 1920, 1080, 2);
     }
 
@@ -335,6 +413,11 @@ public final class GlassTest {
     }
 
     private static void shots(ClientGameTestContext ctx) {
+        // Own the starter items (emotes for the wheel) and wear a cape and a hat for the wardrobe stage.
+        ctx.runOnClient(c -> {
+            net.evadeclient.cosmetics.Wardrobe.setTestMode(true);
+            net.evadeclient.cosmetics.Wardrobe.equip(net.evadeclient.cosmetics.Slot.CAPE, "chevron_standard", -1);
+        });
         for (int[] res : new int[][]{{1920, 1080, 2}, {3840, 2160, 4}}) {
             scale(ctx, res[0], res[1], res[2]);
             int[] fb = ctx.computeOnClient(c -> new int[]{c.getWindow().getFramebufferWidth(), c.getWindow().getFramebufferHeight()});
@@ -374,7 +457,7 @@ public final class GlassTest {
                 shot(ctx, "wardrobe-" + l + "-" + tag);
                 // Emote wheel.
                 ctx.runOnClient(c -> net.evadeclient.cosmetics.EmoteWheelScreen.open());
-                ctx.getInput().setCursorPos(res[0] * 0.5 + 120 * res[2] / 2.0, res[1] * 0.5 - 40 * res[2] / 2.0);
+                ctx.getInput().setCursorPos(res[0] * 0.5 + 170 * res[2] / 2.0, res[1] * 0.5 - 170 * res[2] / 2.0);
                 ctx.waitTicks(14);
                 shot(ctx, "emotes-" + l + "-" + tag);
                 ctx.setScreen(() -> null);
