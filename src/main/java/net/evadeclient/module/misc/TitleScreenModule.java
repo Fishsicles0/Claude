@@ -67,6 +67,11 @@ public class TitleScreenModule extends Module {
      * module as off without anyone choosing it, so it is switched on once (see {@link #onConfigLoaded}).
      */
     private final BooleanSetting defaultApplied = add(new BooleanSetting("Default Start Screen", true).hidden());
+    /**
+     * False only in configs saved before the redesigned Evade main menu (v3.0): the menu is switched on once more so
+     * everyone sees the new look, with a toast saying how to go back to vanilla. A choice made after that is kept.
+     */
+    private final BooleanSetting newLookShown = add(new BooleanSetting("New Look Shown", true).hidden());
     /** "name|address" of the last multiplayer server joined (never shown). */
     public final StringSetting lastServer = add(new StringSetting("Last Server", "", "").maxLength(320).hidden());
     /** The last few servers joined, newest first: "name|address" entries joined by {@link #SEP} (never shown). */
@@ -85,6 +90,20 @@ public class TitleScreenModule extends Module {
         setEnabled(true); // the Evade main menu is the default start screen
         net.evadeclient.gui.title.TeaserFigure.register();
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> client.execute(() -> remember(client)));
+        // With the module off, the vanilla title screen gets a clear way back to Evade's main menu.
+        net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AFTER_INIT.register((client, screen, w, h) -> {
+            if (screen.getClass() != TitleScreen.class || active() != null || client.isDemo()) return;
+            net.fabricmc.fabric.api.client.screen.v1.Screens.getButtons(screen).add(
+                    net.minecraft.client.gui.widget.ButtonWidget.builder(net.minecraft.text.Text.literal("Evade Menu"), b -> {
+                                setEnabled(true);
+                                if (EvadeClient.config != null) EvadeClient.config.save();
+                                client.setScreen(new net.evadeclient.gui.EvadeTitleScreen());
+                            })
+                            .dimensions(80, 6, 90, 20)
+                            .tooltip(net.minecraft.client.gui.tooltip.Tooltip.of(net.minecraft.text.Text.literal(
+                                    "Switch back to Evade's main menu (Title Screen in the Evade menu)")))
+                            .build());
+        });
     }
 
     /** The Background mode in use, with Custom Image falling back to Evade Grid when no picture can be shown. */
@@ -115,6 +134,7 @@ public class TitleScreenModule extends Module {
         // since has the Background setting. The saved enabled state is applied after this, so the switch happens
         // at the next screen change (applyPending). A choice made since (with Background saved) is kept.
         if (saved != null && saved.size() > 0 && !saved.has(defaultApplied.getName()) && !saved.has("Background")) switchOnPending = true;
+        if (saved != null && saved.size() > 0 && !saved.has(newLookShown.getName())) switchOnPending = true;
         if (saved == null || saved.has("Background") || !saved.has("Panorama")) return;
         var old = saved.get("Panorama");
         if (old.isJsonPrimitive() && old.getAsJsonPrimitive().isBoolean() && !old.getAsBoolean()) background.set("Evade Grid");
@@ -133,12 +153,13 @@ public class TitleScreenModule extends Module {
         if (!switchOnPending || m == null) return;
         switchOnPending = false;
         m.defaultApplied.set(true);
+        m.newLookShown.set(true);
         if (!m.isEnabled()) {
             EvadeClient.LOG.info("Title Screen: switched on (the Evade main menu is the default start screen since v2.4)");
             m.setEnabled(true);
             // It was off in that config (the old default, or your choice): say so once, with the way back.
             net.evadeclient.util.Notifications.push("Title Screen",
-                    "Evade's main menu is now your start screen. Prefer the vanilla one? Turn off Title Screen in the Evade menu.",
+                    "Meet the new Evade main menu. Prefer the vanilla one? Turn off Title Screen in the Evade menu.",
                     net.evadeclient.util.Notifications.Level.INFO, 12_000);
         }
         if (EvadeClient.config != null) EvadeClient.config.save();
