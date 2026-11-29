@@ -273,7 +273,7 @@ public final class SetupWizardScreen extends EvadePanelScreen {
         int y = hero("How should it run?", "Pick an FPS Mode, or let Evade measure this PC and pick for you.", top);
         String pick = FirstRun.lastPick();
         int gap = 10, tuneW = 196;
-        int cardW = (cw - tuneW - gap * 3) / 3, cardH = 150;
+        int cardW = (cw - tuneW - gap * 3) / 3, cardH = 134;
         for (int i = 0; i < MODES.length; i++) {
             String name = MODES[i][0];
             int x = cx + i * (cardW + gap);
@@ -286,11 +286,11 @@ public final class SetupWizardScreen extends EvadePanelScreen {
                 Surface.card(kit, id, x, yy, x + cardW, yy + cardH, false, true, () -> pickMode(p, name));
                 float lit = kit.anim(id + "#pick", sel ? 1f : 0f, Motion.SMOOTH);
                 picked(x, yy, x + cardW, yy + cardH, lit);
-                gauge(ctx, x + cardW / 2f, yy + 44, 26, Float.parseFloat(MODES[i][2]), sel);
-                kit.text(name, x + 14, yy + 78, Tokens.N950, Role.TITLE);
-                if (name.equals(pick)) Badge(x + 14 + width(name, Role.TITLE) + Tokens.S3, yy + 79);
+                gauge(ctx, x + cardW / 2f, yy + 40, 26, Float.parseFloat(MODES[i][2]), sel);
+                kit.text(name, x + 14, yy + 72, Tokens.N950, Role.TITLE);
+                if (name.equals(pick)) Badge(x + 14 + width(name, Role.TITLE) + Tokens.S3, yy + 73);
                 List<String> lines = kit.wrap(MODES[i][1], Role.SMALL, cardW - 28, 3);
-                for (int l = 0; l < lines.size(); l++) kit.text(lines.get(l), x + 14, yy + 98 + l * 11, Tokens.N700, Role.SMALL);
+                for (int l = 0; l < lines.size(); l++) kit.text(lines.get(l), x + 14, yy + 92 + l * 11, Tokens.N700, Role.SMALL);
                 if (lit > 0.01f) checkBadge(x + cardW - 14, yy + 14, lit);
             } finally {
                 Surface.endCard(kit);
@@ -390,8 +390,14 @@ public final class SetupWizardScreen extends EvadePanelScreen {
         List<String> changes = p.videoChangesSummary();
         int y = top;
         y = section("YOUR VIDEO SETTINGS", changes.isEmpty() ? null : String.valueOf(changes.size()), cx, y);
-        kit.text(changes.isEmpty() ? "Performance hasn't changed any of your video settings."
-                : "Performance changed these video settings of yours:", cx, y, Tokens.N900, Role.BODY);
+        String lead = changes.isEmpty() ? "Performance hasn't changed any of your video settings."
+                : "Performance changed these video settings of yours:";
+        kit.text(lead, cx, y, Tokens.N900, Role.BODY);
+        // What else it does (no settings changed) lives in the info icon's tooltip, so the page fits.
+        int ix = cx + width(lead, Role.BODY) + 8;
+        Icons.draw(ctx, "info", ix, y, 12, Tokens.N600);
+        kit.tooltip("perf#also", "It also skips drawing far mobs and some particles,", "and lowers the frame rate while you're tabbed out or AFK. Turn Performance off for none of it.",
+                ix - 2, y - 2, ix + 14, y + 14);
         if (!changes.isEmpty()) {
             int kw = Button.width(kit, "Keep my own settings", Button.Size.SM, "reset", false);
             drawButton("keepvideo", "Keep my own settings", "reset", cx + cw - kw, y - 4, kw, Button.Size.SM, GHOST, true, b -> p.keepMyVideoSettings());
@@ -423,11 +429,6 @@ public final class SetupWizardScreen extends EvadePanelScreen {
             if (changesMax > 0)
                 net.evadeclient.gui.kit.Scrollbar.edgeFades(kit, bx1 + 1, by1 + 1, bx2 - 1, by2 - 1, Tokens.N150, sc > 1, sc < changesMax - 1);
             y = by2 + 8;
-        }
-        for (String line : kit.wrap("It also skips drawing far mobs and some particles, and lowers the frame rate while you're "
-                + "tabbed out or AFK. Turn Performance off for none of it.", Role.SMALL, cw, 4)) {
-            kit.text(line, cx, y, Tokens.N700, Role.SMALL);
-            y += 11;
         }
         return y - top + 6;
     }

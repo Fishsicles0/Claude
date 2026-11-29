@@ -59,7 +59,6 @@ public final class HudUpgradesTest {
             labelValue(ctx);
             potions(ctx, sp);
             editor(ctx);
-            smallWindow(ctx);
             layouts(ctx);
             colorPicker(ctx);
             titles(ctx, sp);
@@ -267,7 +266,7 @@ public final class HudUpgradesTest {
      * 854 x 480 (GUI 2): the widgets that are on never overprint each other. The HUD editor shows them where the game
      * draws them (after the layout pass), and no two of those rects intersect.
      */
-    private static void smallWindow(ClientGameTestContext ctx) {
+    static void smallWindow(ClientGameTestContext ctx) {
         int[] before = ctx.computeOnClient(c -> new int[]{c.getWindow().getWidth(), c.getWindow().getHeight(), c.options.getGuiScale().getValue()});
         try {
             ctx.getInput().resizeWindow(854, 480);

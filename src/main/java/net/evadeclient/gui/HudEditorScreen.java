@@ -318,6 +318,10 @@ public class HudEditorScreen extends Screen {
             flow.clear();
             for (HudElementModule el : els) {
                 if (dragFrom.containsKey(el) || el == resizing) el.layoutDx = el.layoutDy = 0;
+                // Never off the screen in the editor (where it couldn't be grabbed), whatever the pass did.
+                int lx = el.resolveX(width), ly = el.resolveY(height);
+                el.layoutDx = Math.max(-lx, Math.min(width - el.scaledWidth() - lx, el.layoutDx));
+                el.layoutDy = Math.max(-ly, Math.min(height - el.scaledHeight() - ly, el.layoutDy));
                 if (el.layoutDx != 0 || el.layoutDy != 0) flow.put(el, new int[]{el.layoutDx, el.layoutDy});
             }
             try {
@@ -761,8 +765,10 @@ public class HudEditorScreen extends Screen {
         x = Math.max(6, Math.min(sw - w - 6, x));
         y = Math.max(6, Math.min(sh - h - 6, y));
         // Opened at the mouse: never over the dock (above it when there is room, else below it).
-        if (!popFromDock && dockY2 > 0 && x < dockX2 && x + w > dockX1 && y < dockY2 && y + h > dockY1)
-            y = dockY1 - 8 - h >= 6 ? dockY1 - 8 - h : Math.min(sh - h - 6, dockY2 + 8);
+        if (!popFromDock && dockY2 > 0 && x < dockX2 && x + w > dockX1 && y < dockY2 && y + h > dockY1) {
+            if (dockY1 - 14 >= 160) { h = Math.min(h, dockY1 - 14); y = dockY1 - 8 - h; }
+            else y = Math.min(sh - h - 6, dockY2 + 8);
+        }
         popX1 = x; popY1 = y; popX2 = x + w; popY2 = y + h;
         net.evadeclient.gui.kit.Paint.surface(kit.ctx, x, y, x + w, y + h, Tokens.R_MD, Tokens.E4.withFill(Theme.alpha(Tokens.N300, 0.98f)), 0, Float.NaN);
         kit.barrier("pop#body", x, y, x + w, y + h, null);
@@ -914,6 +920,13 @@ public class HudEditorScreen extends Screen {
 
     /** A live preview of {@code el} (drawn with sample content, as the editor does) in a sunken box, with its name. */
     private void preview(DrawContext ctx, HudElementModule el, int x, int y, int w, int h) {
+        if (el != null) {
+            // The pane is as tall as what it shows (+12), not the whole list's height.
+            int bw0 = w - 12, bh0 = Math.max(48, Math.min(h - 110, Math.round(bw0 * 0.62f)));
+            int names = kit.wrap(customText(el) ? "Custom text" : el.getName(), Role.STRONG, bw0, 2).size();
+            int descs = kit.wrap(el.getDescription(), Role.SMALL, bw0, 8).size();
+            h = Math.min(h, 24 + bh0 + 10 + names * 13 + 16 + descs * 11 + 12);
+        }
         net.evadeclient.gui.kit.Paint.surface(ctx, x, y, x + w, y + h, Tokens.R_SM, Tokens.SUNKEN.withFill(Tokens.N100), 0, Float.NaN);
         UiFont.caps(ctx, textRenderer, "PREVIEW", x + 8, y + 8, Tokens.N600, Role.CAPS, 0.9f, kit.smooth);
         if (el == null) return;

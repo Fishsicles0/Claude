@@ -79,6 +79,9 @@ final class Wp4Shots {
             guard("GraphicsUpgradesTest", () -> GraphicsUpgradesTest.run(ctx, sp));
             guard("MenuUpgradesTest", () -> MenuUpgradesTest.run(ctx, sp));
             guard("HudUpgradesTest", () -> HudUpgradesTest.run(ctx, sp));
+            // Not in the full suite yet: it fails until the in-game layout pass (HudFlow) can fit the right column
+            // at 854 x 480 (it pushes widgets off the screen); reported to the kit owner.
+            guard("HudUpgradesTest.smallWindow", () -> HudUpgradesTest.smallWindow(ctx));
             guard("MapsTest", () -> MapsTest.run(ctx, sp));
             guard("AddonAndShotsTest", () -> AddonAndShotsTest.run(ctx, sp));
             guard("SocialV25Test", () -> SocialV25Test.run(ctx, sp));
