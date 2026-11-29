@@ -382,10 +382,10 @@ public final class WardrobeScreen extends Screen {
             if (kit.hovered(id)) focus = it;
             float sel = kit.anim(id + "#s", wearing || tryingThis ? 1f : 0f);
             if (sel > 0.01f) {
-                // Selected: the accent surface entering from the left and the slanted edge, inside the card.
-                Paint.hgradient(ctx, x, y, x + w, y + h, Tokens.R_MD, Theme.alpha(Tokens.ACCENT_SURFACE, 0.9f * sel), Theme.alpha(Tokens.ACCENT_SURFACE, 0f));
-                // The edge sits on the card's own left edge, 10 in from top and bottom: attached, not floating.
-                Paint.slant(ctx, x, y + 10, x + 2, y + h - 10, Theme.alpha(Tokens.A500, sel));
+                // Selected: one step lighter (neutral) and a straight 2-unit red edge on the card's left side, 10 in
+                // from top and bottom: one quiet red cue (a slanted bar read as a rendering glitch).
+                Paint.rect(ctx, x, y, x + w, y + h, Tokens.R_MD, Theme.alpha(Tokens.N300, 0.6f * sel));
+                Paint.rect(ctx, x, y + 10, x + 2, y + h - 10, 1, Theme.alpha(Tokens.A500, sel));
             }
             // Rarity floor glow under the model, brighter on hover.
             int rc = it.rarity.color;

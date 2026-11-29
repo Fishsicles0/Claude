@@ -14,7 +14,8 @@ import java.util.List;
  *       (same edge, stacked at most 6 units apart) all take the widest one's width, so the column has one clean edge.</li>
  *   <li><b>Safe margin.</b> Every widget is kept {@link #MARGIN} units inside every screen edge.</li>
  *   <li><b>Push-apart.</b> A widget that overlaps one drawn before it (with a {@link #GAP}-unit gap) moves away along
- *       the vertical axis, away from the edge it is anchored to, so nothing overprints on small windows.</li>
+ *       the vertical axis, away from the edge it is anchored to, so nothing overprints at any size. In windows
+ *       narrower than 1920 px, a widget that can't fit vertically steps sideways instead.</li>
  * </ol>
  * Costs a few comparisons per widget pair per frame; no allocation once warm. Render thread only.
  */
@@ -60,12 +61,13 @@ public final class HudFlow {
             HudElementModule el = SHOWN.get(i);
             rx[i] = el.resolveX(sw); ry[i] = el.resolveY(sh); rw[i] = el.scaledWidth(); rh[i] = el.scaledHeight();
         }
-        // Shared columns and push-apart are for small windows (narrower than 960 design px), where a layout made for a
-        // big screen would overprint; at full size widgets stay exactly where the player put them (only the margin).
         var win = net.minecraft.client.MinecraftClient.getInstance().getWindow();
-        boolean small = win != null && win.getFramebufferWidth() < 1920;
+        boolean narrow = win != null && win.getFramebufferWidth() < 1920;
+        // Push-apart runs at every size: it only ever moves a widget that overlaps another, so a clean layout is
+        // untouched, and nothing overprints at 1080p either. The sideways fallback stays a small-window rule.
+
         // Shared column widths change only widths (never positions), so they run at every size: one clean edge per
-        // column at 1080p too. Push-apart stays a small-window rule.
+        // column at 1080p too.
         columns(n, sw);
         for (int i = 0; i < n; i++) {
             HudElementModule el = SHOWN.get(i);
@@ -80,7 +82,7 @@ public final class HudFlow {
             // 3. Push-apart against the widgets already placed (a few rounds: a move can land on another one).
             boolean up = el.y < 0;
             int startY = ry[i], startDy = dy;
-            for (int round = 0; small && round < 4; round++) {
+            for (int round = 0; round < 4; round++) {
                 boolean moved = false;
                 for (int j = 0; j < i; j++) {
                     if (!overlaps(i, j)) continue;
@@ -94,7 +96,7 @@ public final class HudFlow {
             // 4. Sideways fallback: when the column is too tall for the window (the vertical push would leave the
             // screen, or it still overlaps), keep the widget's own row and step it sideways, towards the screen centre,
             // past every widget it overlaps.
-            if (small && (ry[i] < MARGIN || ry[i] + rh[i] > sh - MARGIN || overlapsAny(i))) {
+            if (narrow && (ry[i] < MARGIN || ry[i] + rh[i] > sh - MARGIN || overlapsAny(i))) {
                 ry[i] = startY;
                 dy = startDy;
                 boolean right = el.x < 0;

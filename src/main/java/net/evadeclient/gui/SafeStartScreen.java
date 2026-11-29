@@ -41,7 +41,8 @@ public final class SafeStartScreen extends EvadeDialog {
     @Override protected int prefWidth() { return 440; }
     @Override protected int prefHeight() { return 196 + Math.min(MAX_ROWS, Math.max(1, waiting.size())) * ROW; }
     @Override protected String titleIcon() { return "warn"; }
-    @Override protected String heading() { return "Evade's modules are off"; }
+    // When nothing is waiting any more (every module was turned back on), the screen says so instead of "are off".
+    @Override protected String heading() { return waiting == null || !waiting.isEmpty() ? "Evade's modules are off" : "Evade's modules are back on"; }
 
     @Override
     protected void init() {
@@ -62,6 +63,13 @@ public final class SafeStartScreen extends EvadeDialog {
         }
         frame();
         scroll = Math.max(0, Math.min(scroll, waiting.size() - MAX_ROWS));
+        if (waiting.isEmpty()) {
+            action("Done", Button.Variant.PRIMARY, () -> {
+                SafeStart.finish();
+                close();
+            });
+            return;
+        }
         action("Keep them off", Button.Variant.GHOST, () -> {
             SafeStart.finish();
             close();
@@ -90,7 +98,7 @@ public final class SafeStartScreen extends EvadeDialog {
         String sus = suspect != null ? "Suspect: " + suspect + (suspects.isEmpty() ? "" : " (" + String.join(", ", suspects) + ")")
                 : !suspects.isEmpty() ? "Suspect: " + String.join(", ", suspects) : "The crash report didn't name an Evade module.";
         y = note(named ? "warn" : "info", named ? Tokens.WARN : Tokens.N600, sus, y) + 2;
-        y = note("info", Tokens.N600, "Turn them back on one at a time and play a little after each to find the one that breaks.", y) + 8;
+        if (!waiting.isEmpty()) y = note("info", Tokens.N600, "Turn them back on one at a time and play a little after each to find the one that breaks.", y) + 8;
         int rows = Math.min(MAX_ROWS, waiting.size());
         if (waiting.isEmpty()) {
             note("check", Tokens.OK, "Every module is back on.", y + 4);

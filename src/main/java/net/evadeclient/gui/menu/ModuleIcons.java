@@ -47,7 +47,7 @@ public final class ModuleIcons {
         put("hub:motion", "Motion Blur");
         put("hub:fog_off", "No Fog");
         put("hub:eye_off", "No Render", "HUD Toggle");
-        put("hub:layers", "Pack Tweaks", "Pack Organizer", "Pack Display");
+        put("hub:layers", "Pack Tweaks", "Pack Organiser", "Pack Display");
         put("hub:list_ordered", "Scoreboard");
         put("hub:table", "Tab Tweaks");
         put("hub:lines", "Module List");
@@ -70,7 +70,7 @@ public final class ModuleIcons {
         put("hub:cloud", "Weather Changer");
         put("hub:zoom_in", "Zoom");
         // Misc
-        put("hub:chat", "BetterChat", "Smooth Chat");
+        put("hub:chat", "Better Chat", "Smooth Chat");
         put("hub:face", "Chat Heads");
         put("hub:tabs", "Chat Tabs");
         put("hub:film", "Clips", "Replay");

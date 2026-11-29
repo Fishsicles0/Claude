@@ -102,16 +102,31 @@ public final class Keybinds {
             for (KeyBinding kb : mc.options.allKeys) {
                 String group;
                 try { group = kb.getCategory().getLabel().getString(); } catch (RuntimeException e) { group = "Game"; }
-                out.add(new Binding(Kind.GAME, kb, Text.translatable(kb.getId()).getString(), group, gameCode(kb), 0, false));
+                out.add(new Binding(Kind.GAME, kb, gameName(kb), group, gameCode(kb), 0, false));
             }
         }
         return out;
     }
 
     /** "Zoom Key", or "Waypoints Quick Add Key" when the setting's name doesn't already say which mod it is. */
+    /** A vanilla key's name; the two hotbar "Activator" keys get the plain names players know them by. */
+    static String gameName(KeyBinding kb) {
+        return switch (kb.getId()) {
+            case "key.saveToolbarActivator" -> "Save hotbar";
+            case "key.loadToolbarActivator" -> "Load hotbar";
+            default -> Text.translatable(kb.getId()).getString();
+        };
+    }
+
     public static String settingLabel(Module m, KeySetting k) {
         boolean named = m instanceof ClientSettings || ModuleManager.normalize(k.getName()).startsWith(ModuleManager.normalize(m.getName()));
-        return named ? k.getName() : m.getName() + " " + k.getName();
+        // Sentence case, as the settings page shows labels ("Zoom key").
+        if (named) return net.evadeclient.gui.menu.SettingsPage.sentence(k.getName());
+        // "Party Ping" + "Ping Key" is "Party ping key", not "Party Ping Ping Key".
+        String mn = m.getName(), kn = k.getName();
+        String last = mn.substring(mn.lastIndexOf(' ') + 1);
+        String full = kn.startsWith(last + " ") ? mn + kn.substring(last.length()) : mn + " " + kn;
+        return net.evadeclient.gui.menu.SettingsPage.sentence(full);
     }
 
     /** A game binding's key as Evade stores codes (mouse buttons as {@link KeySetting#mouseCode}). */

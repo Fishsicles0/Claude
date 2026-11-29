@@ -109,7 +109,7 @@ public final class EditorPanel extends JPanel {
     private final JSlider camShare = new JSlider(20, 60, 38);
     private final JLabel camFileLabel = Theme.label("", 11.5f, false, Theme.FAINT);
     private final JPanel camBox = new JPanel();
-    private final JComboBox<String> zoomTarget = new JComboBox<>(new String[]{"Center / crosshair", "Kill feed (top right)", "Chat (bottom left)", "Minimap (top left)", "Health (bottom center)", "Click on the video..."});
+    private final JComboBox<String> zoomTarget = new JComboBox<>(new String[]{"Center / crosshair", "Kill feed (top right)", "Chat (bottom left)", "Minimap (top left)", "Health (bottom center)", "Click on the video…"});
     private static final double[][] TARGETS = {{0.5, 0.5}, {0.86, 0.12}, {0.17, 0.78}, {0.12, 0.15}, {0.5, 0.88}};
     private final JSlider zoomAmount = new JSlider(110, 300, 160);
     private final javax.swing.DefaultListModel<String> zkModel = new javax.swing.DefaultListModel<>();
@@ -658,7 +658,7 @@ public final class EditorPanel extends JPanel {
         });
         field(camBox, "Facecam", camCorner);
         slider(camBox, "Cam size", camShare, v -> edit.camShare = v / 100.0);
-        JButton camFile = small("Webcam file...", "Use a separate webcam recording on top instead of a part of the gameplay");
+        JButton camFile = small("Webcam file…", "Use a separate webcam recording on top instead of a part of the gameplay");
         camFile.addActionListener(e -> chooseCamFile());
         JButton camClear = small("Use gameplay", "Go back to the facecam area of the gameplay");
         camClear.addActionListener(e -> { if (edit != null) { snapshot(); edit.camFile = ""; loadControls(); edited(); } });
@@ -857,7 +857,7 @@ public final class EditorPanel extends JPanel {
         add(p, Box.createVerticalStrut(4));
         add(p, buttonRow(hit, sound));
         add(p, Box.createVerticalStrut(4));
-        JButton folder = small("Add your own sounds...", "Opens your sounds folder: drop WAV / MP3 / OGG files in and they show up here");
+        JButton folder = small("Add your own sounds…", "Opens your sounds folder: drop WAV / MP3 / OGG files in and they show up here");
         folder.addActionListener(e -> {
             try { java.awt.Desktop.getDesktop().open(Sounds.ensureUserDir().toFile()); } catch (Exception ex) { app.notify("Couldn't open the sounds folder", ex.getMessage(), true); }
             new Timer(4000, ev -> { ((Timer) ev.getSource()).stop(); refreshSoundBoxes(); }).start();
@@ -957,7 +957,7 @@ public final class EditorPanel extends JPanel {
 
         section(p, "Music");
         add(p, hint("A song under the whole clip, faded out at the end. It's only in the export: the preview plays the clip's own sound."));
-        JButton addMusic = small("Add music...", "Pick a song (MP3, WAV, OGG, M4A, FLAC or AAC)");
+        JButton addMusic = small("Add music…", "Pick a song (MP3, WAV, OGG, M4A, FLAC or AAC)");
         addMusic.addActionListener(e -> chooseMusic());
         musicRemove.addActionListener(e -> { if (edit != null && edit.music != null) { snapshot(); edit.music = null; loadControls(); edited(); } });
         add(p, buttonRow(addMusic, musicRemove));
@@ -1904,9 +1904,9 @@ public final class EditorPanel extends JPanel {
             }
         });
         JComboBox<String> sort = new JComboBox<>(new String[]{"Newest", "Most downloaded"});
-        JLabel status = Theme.label("Loading...", 12f, false, Theme.DIM);
+        JLabel status = Theme.label("Loading…", 12f, false, Theme.DIM);
         Runnable load = () -> {
-            status.setText("Loading...");
+            status.setText("Loading…");
             String by = sort.getSelectedIndex() == 1 ? "popular" : "new";
             new Thread(() -> {
                 try {
@@ -1920,7 +1920,7 @@ public final class EditorPanel extends JPanel {
             }, "community-presets").start();
         };
         sort.addActionListener(e -> load.run());
-        JButton apply = Theme.button("Apply to this clip", null, true), keep = Theme.button("Save to my presets", null, false), share = Theme.button("Share one of mine...", null, false);
+        JButton apply = Theme.button("Apply to this clip", null, true), keep = Theme.button("Save to my presets", null, false), share = Theme.button("Share one of mine…", null, false);
         java.util.function.Consumer<java.util.function.Consumer<EditPresets.Preset>> withFull = then -> {
             EditPresets.Preset sel = list.getSelectedValue();
             if (sel == null) { status.setText("Pick a preset first."); return; }
@@ -2358,7 +2358,7 @@ public final class EditorPanel extends JPanel {
         String pos = ((String) acPos.getSelectedItem()).toLowerCase();
         double from = edit.segments.get(0).start, to = edit.segments.get(edit.segments.size() - 1).end;
         acBtn.setEnabled(false);
-        acStatus.setText("Listening...");
+        acStatus.setText("Listening…");
         new Thread(() -> {
             try {
                 var words = AutoCaptions.transcribe(c.path(app.library.root()), c, src, from, to,
@@ -2406,7 +2406,7 @@ public final class EditorPanel extends JPanel {
         Clip c = clip;
         EditSpec e = edit.copy();
         boolean pr = prores.isSelected();
-        app.notify("Making the project folder...", pr ? "Making the ProRes copy takes a little while" : null, false);
+        app.notify("Making the project folder…", pr ? "Making the ProRes copy takes a little while" : null, false);
         new Thread(() -> {
             try {
                 Path dir = ProjectExport.export(c.path(app.library.root()), c, e, app.library.folder(Clip.Kind.EXPORT), pr, null, null);

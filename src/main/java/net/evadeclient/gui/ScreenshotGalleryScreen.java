@@ -114,7 +114,7 @@ public final class ScreenshotGalleryScreen extends EvadePanelScreen {
 
     @Override
     protected String subtitle() {
-        if (!loaded) return "Loading...";
+        if (!loaded) return "Loading…";
         if (shots.isEmpty()) return "No screenshots yet. Press " + screenshotKey() + " in game to take one.";
         return shots.size() + (shots.size() == 1 ? " screenshot" : " screenshots")
                 + "  ·  Copy puts the image on your clipboard, ready to paste into Discord";

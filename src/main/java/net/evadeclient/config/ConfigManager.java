@@ -325,7 +325,7 @@ public class ConfigManager {
     private static final Map<String, String> RENAMED_MODULES = Map.of("CameraClip", "Camera Distance",
             // 3.0.x wording pass: spaced names and UK spelling (also renamed in the Module List's Hidden Modules).
             "NoFog", "No Fog", "NoRender", "No Render", "BetterTooltips", "Better Tooltips", "ShinyPots", "Shiny Pots",
-            "EnchantGlint", "Enchant Glint", "Hit Color", "Hit Colour");
+            "EnchantGlint", "Enchant Glint", "Hit Color", "Hit Colour", "BetterChat", "Better Chat", "Pack Organizer", "Pack Organiser");
 
     /** The Module List's "Hidden Modules" names renamed modules by their old names: point them at the new ones. */
     private static void renameHiddenModules(JsonObject root) {

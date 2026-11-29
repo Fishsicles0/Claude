@@ -267,6 +267,8 @@ public class WatermarkHud extends HudElementModule {
         if (net.evadeclient.hud.HudFlow.enabled) top = Math.max(top, net.evadeclient.hud.HudFlow.MARGIN);
         int bottom = top + scaledHeight();
         if (background.get() || style.is("Text")) return bottom + 1;
-        return bottom - Math.round(MARK_BOTTOM_SPACE * size.getFloat() / BASE_SIZE * scale.getFloat());
+        // The list starts a clear 2-unit gap under the mark's drawn bottom (tucking it into the mark's empty bottom
+        // space let the list's panel cut through the letters).
+        return bottom - Math.round(MARK_BOTTOM_SPACE * size.getFloat() / BASE_SIZE * scale.getFloat()) + 2;
     }
 }

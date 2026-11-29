@@ -29,7 +29,7 @@ public final class CloudBackupScreen extends EvadeDialog {
     private Act backup, restore, delete;
 
     public CloudBackupScreen(Screen parent) {
-        super("Cloud Backup", parent);
+        super("Cloud backup", parent);
     }
 
     @Override protected int prefWidth() { return 440; }
@@ -87,7 +87,7 @@ public final class CloudBackupScreen extends EvadeDialog {
                 note = null;
             } else {
                 note = done.apply(r);
-                Notifications.push("Cloud Backup", note, true);
+                Notifications.push("Cloud backup", note, true);
                 CloudBackup.info().whenComplete((i, e2) -> client.execute(() -> { if (i != null) info = i; update(); }));
             }
             update();

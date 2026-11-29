@@ -31,7 +31,7 @@ public class CompassHud extends HudElementModule {
     private static final String[] LABELS_8 = {"S", "SW", "W", "NW", "N", "NE", "E", "SE"};
     private static final String[] LABELS_16 = {"S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW",
             "N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE"};
-    private static final int DEFAULT_Y = 2, STRIP = 13, READOUT = 9;
+    private static final int DEFAULT_Y = 2, STRIP = 13, READOUT = 12;
     private static final int SPAWN_COLOR = 0xFF3BE37A;
     /** Pixels per degree of older versions' strip at Zoom 1 (for moving Zoom onto Field Of View). */
     private static final double LEGACY_PX_PER_DEG = 1.6;
@@ -213,8 +213,8 @@ public class CompassHud extends HudElementModule {
         if (showReadout) {
             String text = readoutText(yaw, mc.player != null && mc.player.hasReducedDebugInfo());
             Text t = styled(text);
-            // One unit of padding to the panel edge, so the readout never butts against a widget stacked under it.
-            ctx.drawTextWithShadow(tr, t, center - tr.getWidth(t) / 2, above ? top + 2 : top + STRIP - 1, dim);
+            // Wholly outside the strip (never straddling its edge), 2 units off it, with 2 units free below it.
+            ctx.drawTextWithShadow(tr, t, center - tr.getWidth(t) / 2, above ? top + 1 : top + STRIP + 2, dim);
         }
     }
 

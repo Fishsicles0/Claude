@@ -40,7 +40,7 @@ public final class ShaderPackScreen extends EvadePanelScreen {
     private long lastClickAt;
 
     public ShaderPackScreen(Screen parent) {
-        super("Shader Packs", parent);
+        super("Shader packs", parent);
     }
 
     /** Test hook: the packs listed. */
@@ -129,7 +129,7 @@ public final class ShaderPackScreen extends EvadePanelScreen {
                     if (pack == null) kit.textCentredY("No shaders: the game's own look", cx + 40, mid + 7, Tokens.N700, Role.SMALL);
                     boolean live = pack == null ? current.isEmpty() : current.isPresent() && current.get().equals(pack);
                     int rx = cx + cw - 10;
-                    if (live) rx -= Badge.draw(kit, rx - Badge.width(kit, "In use"), Math.round(mid - Badge.H / 2f), "In use", Badge.Tone.OK) + Tokens.S3;
+                    if (live) rx -= Badge.draw(kit, rx - Badge.width(kit, "In use"), Math.round(mid - Badge.H / 2f), "In use", Badge.Tone.NEUTRAL) + Tokens.S3;
                     // One marker per state: "In use" for the live pack, a check only for a different pick waiting for Apply.
                     if (on && !live) Icons.draw(ctx, "check", rx - 12, Math.round(mid - 6), 12, Tokens.N950);
                     contentHit("row:" + key, cx, yy, cx + cw, y2, b -> {

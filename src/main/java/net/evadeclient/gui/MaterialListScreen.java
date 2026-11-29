@@ -34,7 +34,7 @@ public final class MaterialListScreen extends EvadePanelScreen {
     private static int sort;
 
     public MaterialListScreen(Screen parent) {
-        super("Material List", parent);
+        super("Material list", parent);
     }
 
     public static void open(Screen parent) {
@@ -99,7 +99,7 @@ public final class MaterialListScreen extends EvadePanelScreen {
         Schematics m = mod();
         if (m == null || m.placement() == null || client == null) return;
         client.keyboard.setClipboard(Materials.text(m.placement().schematic.name, rows()));
-        Notifications.push("Material List", "Copied to the clipboard", true);
+        Notifications.push("Material list", "Copied to the clipboard", true);
     }
 
     private boolean doneOpen;

@@ -165,7 +165,7 @@ public class ModBrowserScreen extends Screen {
     private static final int DETAIL_W = 296, ROW = 56, IROW = 46, GAP = 6;
 
     public ModBrowserScreen(Screen returnTo) {
-        super(Text.literal("Mod Browser"));
+        super(Text.literal("Mod browser"));
         this.returnTo = returnTo;
     }
 
@@ -739,7 +739,8 @@ public class ModBrowserScreen extends Screen {
             if (hero && y - si + HERO_H > y) renderHero(ctx, hits.get(0), x, y - si, w);
             if (hero) {
                 // 24 above, 10 below, on the rows' content edge (the icon's left).
-                text(ctx, "MOST POPULAR", x + 10, y + HERO_H + 24 - si, Tokens.N700, Role.CAPS);
+                text(ctx, "RESULTS", // the sort dropdown says the order; a "Most popular" heading contradicted "Relevance"
+                         x + 10, y + HERO_H + 24 - si, Tokens.N700, Role.CAPS);
             }
             for (int i = first; i < hits.size(); i++) {
                 int ry = y + top0 + (i - first) * (ROW + GAP) - si;
@@ -1015,7 +1016,7 @@ public class ModBrowserScreen extends Screen {
             y += 10;
 
             if (detailLoading) {
-                text(ctx, "Loading details...", x, y, Theme.TEXT_DIM, Role.LABEL);
+                text(ctx, "Loading details…", x, y, Theme.TEXT_DIM, Role.LABEL);
                 y += 14;
             } else if (detailError != null) {
                 for (String line : wrap(Role.LABEL, detailError, w)) { text(ctx, line, x, y, Theme.DANGER, Role.LABEL); y += 11; }
@@ -1115,7 +1116,7 @@ public class ModBrowserScreen extends Screen {
         if (plan != null && plan.projectId().equals(pid)) return renderPlan(ctx, x, y, w);
         boolean hv = hover(x, y, x + w, y + 24) && !planning;
         button(ctx, "install", x, y, x + w, y + 24, hv, Theme.RED, Theme.RED_BRIGHT, Theme.RED, Theme.RED_BRIGHT);
-        centered(ctx, planning ? "Checking what it needs..." : "Install", x, x + w, y + 8, Theme.ON_ACCENT, Role.STRONG);
+        centered(ctx, planning ? "Checking what it needs…" : "Install", x, x + w, y + 8, Theme.ON_ACCENT, Role.STRONG);
         if (!planning) hot(x, y, x + w, y + 24, () -> planInstall(pid));
         y += 24;
         if (planError != null) {
@@ -1132,7 +1133,7 @@ public class ModBrowserScreen extends Screen {
     private int renderContentInstall(DrawContext ctx, Hit hit, int x, int y, int w) {
         if (detailLoading) {
             Theme.roundBordered(ctx, x, y, x + w, y + 24, Theme.CONTROL, Theme.BORDER);
-            centered(ctx, "Loading...", x, x + w, y + 8, Theme.TEXT_DIM, Role.STRONG);
+            centered(ctx, "Loading…", x, x + w, y + 8, Theme.TEXT_DIM, Role.STRONG);
             return y + 24;
         }
         Version v = versions == null ? null : ContentInstaller.newest(versions);
@@ -1244,7 +1245,7 @@ public class ModBrowserScreen extends Screen {
     private void renderInstalled(DrawContext ctx) {
         // actions
         int y = cy;
-        String chk = checking ? "Checking..." : "Check for updates";
+        String chk = checking ? "Checking…" : "Check for updates";
         int cw1 = width(Role.LABEL, chk) + 20;
         boolean h1 = hover(cx, y, cx + cw1, y + 22) && !checking;
         button(ctx, "check", cx, y, cx + cw1, y + 22, h1, Theme.CONTROL, Theme.CONTROL_HOVER, Theme.BORDER, Theme.BORDER);
@@ -1263,7 +1264,7 @@ public class ModBrowserScreen extends Screen {
                 Notifications.push("Couldn't open the folder", String.valueOf(e.getMessage()), false);
             }
         });
-        String note = scanning && installed.isEmpty() ? "Reading the mods folder..." : updateNote != null ? updateNote
+        String note = scanning && installed.isEmpty() ? "Reading the mods folder…" : updateNote != null ? updateNote
                 : installed.size() + (installed.size() == 1 ? " mod" : " mods") + " in " + shortPath(browser.manager.modsDir());
         int nx = ox + ow + 12;
         text(ctx, ellipsize(Role.LABEL, note, cx + cw - nx), nx, y + 8, updateNote != null && !updates.isEmpty() ? Theme.RED_BRIGHT : Theme.TEXT_DIM, Role.LABEL);
@@ -1310,7 +1311,7 @@ public class ModBrowserScreen extends Screen {
         String reason = ModManager.protectedReason(mod);
         String state = busy.get(mod.fileName());
         if (state != null) {
-            right = chip(ctx, state + "...", right, by + 4, Theme.TEXT_SOFT, Theme.CONTROL);
+            right = chip(ctx, state + "…", right, by + 4, Theme.TEXT_SOFT, Theme.CONTROL);
         } else if (pending) {
             right = chip(ctx, "Removed on restart", right, by + 4, Theme.WARN, Theme.alpha(Theme.WARN, 0.16f));
         } else {
@@ -1732,9 +1733,9 @@ public class ModBrowserScreen extends Screen {
 
     private String ellipsize(Role r, String s, int max) {
         if (s == null || width(r, s) <= max) return s;
-        int dots = width(r, "...");
+        int dots = width(r, "…");
         if (max <= dots) return "";
-        return trim(r, s, max - dots).stripTrailing() + "...";
+        return trim(r, s, max - dots).stripTrailing() + "…";
     }
 
     private String trimStart(String s, int max) {

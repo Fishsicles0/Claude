@@ -218,7 +218,7 @@ public class Schematics extends Module {
     public boolean blockedByServer() { return ServerRules.isDisabled(this); }
 
     private String schematicLabel() {
-        if (loading != null) return "Loading " + loading + "...";
+        if (loading != null) return "Loading " + loading + "…";
         if (placement == null) return "None loaded";
         Schematic s = placement.schematic;
         return s.name + " (" + placement.sizeX() + "x" + placement.sizeY() + "x" + placement.sizeZ() + ")";
@@ -807,6 +807,6 @@ public class Schematics extends Module {
 
     private void need() {
         if (mc.player == null || mc.world == null) throw new CommandError("Join a world first.");
-        if (placement == null) throw new CommandError(loading != null ? "Still loading the schematic..." : "Load a schematic first (.schem list, .schem load <file>).");
+        if (placement == null) throw new CommandError(loading != null ? "Still loading the schematic…" : "Load a schematic first (.schem list, .schem load <file>).");
     }
 }

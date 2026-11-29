@@ -66,7 +66,7 @@ public class CrosshairEditorScreen extends Screen {
     }
 
     public CrosshairEditorScreen(Screen parent, Crosshair crosshair) {
-        super(Text.literal("Crosshair Editor"));
+        super(Text.literal("Crosshair editor"));
         this.parent = parent;
         this.crosshair = crosshair;
         this.work = crosshair.pattern.pattern().copy();
@@ -183,7 +183,7 @@ public class CrosshairEditorScreen extends Screen {
             float tcy = wy + TITLE_H / 2f;
             net.evadeclient.gui.kit.Paint.surface(ctx, wx + PAD, tcy - 16, wx + PAD + 32, tcy + 16, Tokens.R_SM, Tokens.E3.noAmbient(), 0, Float.NaN);
             net.evadeclient.util.Icons.draw(ctx, "controls", wx + PAD + 8, Math.round(tcy - 8), 16, Tokens.N900);
-            kit.textCentredY("Crosshair Editor", wx + PAD + 44, tcy, Tokens.N950, Role.HEADLINE);
+            kit.textCentredY("Crosshair editor", wx + PAD + 44, tcy, Tokens.N950, Role.HEADLINE);
             int closeX = wx + ww - PAD + 4 - 24;
             net.evadeclient.gui.kit.Button.icon(kit, "close", closeX, Math.round(tcy - 12), 24, "close", "Close (Esc)", true, this::close);
             int n = work.count();

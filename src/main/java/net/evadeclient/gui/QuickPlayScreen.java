@@ -250,8 +250,8 @@ public final class QuickPlayScreen extends Screen {
         if (!on) Theme.fade = fd * 0.6f;
         try {
             Surface.card(kit, id, x, y, x + w, y + CARD_H, false, on, null);
-            // The game's colour as an edge light, leaning with the Evade slant.
-            Paint.slant(ctx, x + 1, y + 10, x + 3, y + CARD_H - 10, game.color() | 0xFF000000);
+            // No per-card colour edge: the game's colour is said once, in the header (seven coloured slashes in one
+            // view read as noise, and a red game colour became a second accent).
             kit.text(kit.ellipsize(m.label(), Role.STRONG, w - 36), x + 12, y + 12, Tokens.N950, Role.STRONG);
             kit.text("/" + m.command(), x + 12, y + 30, Tokens.N600, Role.SMALL);
             if (on && kit.hovered(id)) Icons.draw(ctx, "chevron_r", x + w - 16, y + CARD_H - 18, 8, Tokens.N800);

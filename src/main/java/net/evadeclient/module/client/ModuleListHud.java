@@ -249,13 +249,14 @@ public class ModuleListHud extends HudElementModule {
                 if (outlineColor != 0) rowOutline(ctx, x0, x1, y0, rowH, Theme.alpha(outlineColor, a));
                 switch (obsidian && side.equals("Outer") ? "Tick" : side) {
                     case "Tick" -> {
-                        // A 2 px accent tick leaning with the Evade slant, in the outer bar's place (not red text).
+                        // A 2 px tick leaning with the Evade slant, in the outer bar's place: neutral (white at 30%), so
+                        // a long list isn't a column of red marks; the watermark above carries the one red.
                         int tickX = right ? x1 - 8 : x0 + 6;
                         var mm = ctx.getMatrices();
                         mm.pushMatrix();
                         mm.translate(tickX, y0 + rowH / 2f);
                         mm.mul(new org.joml.Matrix3x2f(1, 0, -0.2126f, 1, 0, 0));
-                        Theme.fill(ctx, 0, -(rowH - 4) / 2, 2, (rowH - 4) / 2, Theme.alpha(Theme.RED | 0xFF000000, 0.9f * a));
+                        Theme.fill(ctx, 0, -(rowH - 4) / 2, 2, (rowH - 4) / 2, Theme.alpha(0xFFFFFFFF, 0.3f * a));
                         mm.popMatrix();
                     }
                     case "Outer" -> { if (right) Theme.fill(ctx, x1 - 1, y0, x1, y0 + rowH, color); else Theme.fill(ctx, x0, y0, x0 + 1, y0 + rowH, color); }

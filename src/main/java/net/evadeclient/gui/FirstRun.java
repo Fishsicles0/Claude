@@ -156,7 +156,7 @@ public final class FirstRun {
      */
     public static String startTune() {
         MinecraftClient mc = MinecraftClient.getInstance();
-        if (tuning) return "Already measuring...";
+        if (tuning) return "Already measuring…";
         if (mc.player == null || mc.world == null) {
             MenuState.setTunePending(true);
             return "We'll measure for 10 seconds the next time you join a world.";
@@ -180,7 +180,7 @@ public final class FirstRun {
         joinedTicks++;
         // A tune picked outside a world starts a few seconds into the next one, once nothing is open.
         if (!tuning && MenuState.tunePending() && joinedTicks > 100 && mc.currentScreen == null && !Benchmark.running()) {
-            Notifications.push("Tune for my PC", "Measuring your FPS for 10 seconds...", true);
+            Notifications.push("Tune for my PC", "Measuring your FPS for 10 seconds…", true);
             beginRun();
         }
         if (!tuning || Benchmark.running()) return;
