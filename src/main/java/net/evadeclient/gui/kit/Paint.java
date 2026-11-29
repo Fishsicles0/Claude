@@ -295,16 +295,19 @@ public final class Paint {
         // captured before the first glass draw, so a slab never refracts its own shadow into its rim.
         UiShape.Shape g = UiShape.shape(x1, y1, x2, y2).radius(r).fill(Theme.alpha(tint, a))
                 .glass(full ? s.slot : -1, lip, Math.min(1.5f * lip, s.refraction * (1f + 0.35f * lift)), s.specular * (1f + 0.3f * lift),
-                        s.innerShadow, Theme.alpha(0xFFFFFFFF, s.glow * (1f + 0.8f * lift)), Glass.maxBackdropLum())
+                        // Lite has no edge vignette: over a light backdrop its inner shadow read as dark bands.
+                        full ? s.innerShadow : 0f, Theme.alpha(0xFFFFFFFF, s.glow * (1f + 0.8f * lift)), Glass.maxBackdropLum())
                 .cursor(mx - x1, my - y1, net.evadeclient.gui.Motion.decorative() ? proximity(x1, y1, x2, y2, mx, my, 60f) : 0f)
                 .border(Theme.alpha(0xFFFFFFFF, Tokens.highContrast ? 0.22f : 0.09f + 0.05f * lift), 1);
         if (morph) g.morph(mdx, mdy, k);
         if (full) g.grain(0.010f);
         g.draw(ctx);
+        // Lite's ambient shadow is tighter and lighter: a dense slab over a light backdrop doesn't need a wide grey halo.
+        float amb = full ? 1f : 0.5f, sig = full ? 1f : 0.6f;
         if (s.ambientAlpha > 0)
-            UiShape.shape(x1, y1, x2, y2).radius(r).fill(Theme.alpha(0xFF000000, s.ambientAlpha * (0.85f + 0.3f * lift)))
+            UiShape.shape(x1, y1, x2, y2).radius(r).fill(Theme.alpha(0xFF000000, amb * s.ambientAlpha * (0.85f + 0.3f * lift)))
                     .morph(morph ? mdx : 0, morph ? mdy : 0, k)
-                    .asShadow(s.ambientSigma * (1f + 0.25f * lift), s.ambientY * (1f + 0.3f * lift), true).draw(ctx);
+                    .asShadow(sig * s.ambientSigma * (1f + 0.25f * lift), s.ambientY * (1f + 0.3f * lift), true).draw(ctx);
         if (s.contactAlpha > 0)
             UiShape.shape(x1, y1, x2, y2).radius(r).fill(Theme.alpha(0xFF000000, s.contactAlpha))
                     .morph(morph ? mdx : 0, morph ? mdy : 0, k)

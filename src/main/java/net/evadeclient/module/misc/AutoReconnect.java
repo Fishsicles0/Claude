@@ -93,7 +93,7 @@ public class AutoReconnect extends Module {
     private static boolean force;
 
     public AutoReconnect() {
-        super("AutoReconnect", "Rejoins the server after you get disconnected.", Category.SERVER);
+        super("Auto Reconnect", "Rejoins the server after you get disconnected.", Category.SERVER);
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> client.execute(AutoReconnect::onJoin));
     }
 

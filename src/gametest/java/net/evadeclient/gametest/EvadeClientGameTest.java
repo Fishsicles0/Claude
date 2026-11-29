@@ -2918,7 +2918,7 @@ public class EvadeClientGameTest implements FabricClientGameTest {
     private void testHudLayout(ClientGameTestContext ctx) {
         ctx.getInput().resizeWindow(854, 480);
         ctx.runOnClient(c -> { c.options.getGuiScale().setValue(2); c.onResolutionChanged(); });
-        List<String> defaults = List.of("FPS", "CPS", "Coordinates", "Direction HUD", "Cooldowns", "Keystrokes", "ArmorHUD", "Potion Effects");
+        List<String> defaults = List.of("FPS", "CPS", "Coordinates", "Direction HUD", "Cooldowns", "Keystrokes", "Armor HUD", "Potion Effects");
         int[][] saved = ctx.computeOnClient(c -> {
             var els = EvadeClient.modules.hudElements();
             int[][] s = new int[els.size()][3];

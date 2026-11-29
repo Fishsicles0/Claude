@@ -160,7 +160,7 @@ public class ArmorHud extends HudElementModule {
     private record Cell(ItemStack icon, Text label, int color, int width) {}
 
     public ArmorHud() {
-        super("ArmorHUD", "Shows your armour durability and supplies.", -1, -24);
+        super("Armor HUD", "Shows your armour durability and supplies.", -1, -24);
         setEnabled(true);
     }
 

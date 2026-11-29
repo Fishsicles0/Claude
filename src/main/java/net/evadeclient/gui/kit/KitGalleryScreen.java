@@ -72,8 +72,8 @@ public final class KitGalleryScreen extends Screen {
         try {
             page();
             if (dialog) {
-                Dialog.draw(kit, "dlg", "Delete this profile?", "\"PvP\" and its settings will be removed from this computer. This can't be undone.",
-                        List.of(new Dialog.Action("Cancel", Button.Variant.GHOST, () -> dialog = false),
+                Dialog.draw(kit, "dlg", "Delete this profile?", "“PvP” and its settings will be removed from this computer. This can’t be undone.",
+                        List.of(new Dialog.Action("Cancel", Button.Variant.SECONDARY, () -> dialog = false),
                                 new Dialog.Action("Delete", Button.Variant.DANGER, () -> dialog = false)), dialogAt);
                 drawn.add("dialog");
             }

@@ -62,7 +62,7 @@ public class AutoTip extends Module {
     private Object connection;
 
     public AutoTip() {
-        super("AutoTip", "Tips everyone on a timer with /tip all. Hypixel only.", Category.SERVER);
+        super("Auto Tip", "Tips everyone on a timer with /tip all. Hypixel only.", Category.SERVER);
     }
 
     private static AutoTip instance() {
@@ -152,7 +152,7 @@ public class AutoTip extends Module {
             text = "Already tipped recently";
         }
         if (showCount.get()) text = "Tip #" + sessionTips + ": " + text;
-        if (mode.equals("Toast")) Notifications.push("AutoTip", text, true);
+        if (mode.equals("Toast")) Notifications.push("Auto Tip", text, true);
         else CommandManager.print("§7AutoTip: §f" + text);
     }
 

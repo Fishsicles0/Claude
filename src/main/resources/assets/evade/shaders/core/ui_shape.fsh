@@ -277,7 +277,7 @@ void main() {
                 float KD = 0.10 * (1.0 - busy);            // dispersion: red bends least, blue most
                 sharp = vec3(texture(Sampler1, screenUV + ouv * (1.0 - KD)).r, mid.g,
                              texture(Sampler1, screenUV + ouv * (1.0 + KD)).b);
-                sharp = mix(sharp, far, 0.35);
+                sharp = mix(sharp, far, 0.6); // mostly the soft frost: a dark line crossing the rim must not print a notch
                 // The lip concentrates light: a lens edge is brighter than the scene it bends (edge glow sets how much).
                 sharp *= 1.0 + 12.0 * colB.a * smoothstep(0.0, 0.5, bevel);
             }

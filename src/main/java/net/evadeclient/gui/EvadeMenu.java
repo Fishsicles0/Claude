@@ -102,7 +102,7 @@ public class EvadeMenu extends Screen implements MenuHost {
     private int wx, wy, ww, wh;
     public static final int SIDEBAR_W = 184;
     private static final int DESIGN_W = 900, DESIGN_H = 532, COMPACT_W = 660, COMPACT_H = 400, RAIL_W = 52;
-    /** Small windows (under 1.5 device px per design px at full size) get the compact layout: a smaller canvas
+    /** Small windows (under 1.25 device px per design px at full size) get the compact layout: a smaller canvas
      *  drawn larger, an icon rail instead of the sidebar, no row descriptions, larger names. */
     private boolean compact;
     /** Window open: fade (dur.quick) while it grows from 97% and rises 10 px (dur.slow); close: 120 ms. */
@@ -298,13 +298,16 @@ public class EvadeMenu extends Screen implements MenuHost {
         double gs = Math.max(1, win.getScaleFactor());
         double fw = win.getFramebufferWidth(), fh = win.getFramebufferHeight();
         double fit = Math.min(fw / DESIGN_W, fh / DESIGN_H);
-        compact = fit < 1.5;
+        // The full layout down to 1.25 dpx/dp (1280x720 and 1366x768 keep the sidebar and descriptions); only
+        // smaller windows switch to the compact rail.
+        compact = fit < 1.25;
         if (compact) fit = Math.min(fw / COMPACT_W, fh / COMPACT_H);
         // Decision 8 (CRITIQUE3): the largest whole number of device px per design px that fits, whatever the GUI
         // scale (GUI 1 at 1080p no longer draws a postage stamp at 1 dpx/dp). The compact layout also takes half
         // steps from 1.5, so a 1366x768 window gets 1.5 dpx/dp instead of falling back to 1.
         double k = fit >= 1 ? Math.floor(fit) : fit;
         if (compact && fit >= 1.5) k = Math.max(k, Math.floor(fit * 2) / 2);
+        if (!compact && fit < 2) k = Math.floor(fit * 4) / 4; // quarter steps between 1.25 and 2
         vs = (float) (k / gs);
         menuPx = k;
     }

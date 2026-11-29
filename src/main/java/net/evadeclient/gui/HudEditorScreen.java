@@ -808,7 +808,7 @@ public class HudEditorScreen extends Screen {
 
     /** One glyph per widget, so no two rows in Add widget look alike. */
     private static final Map<String, String> GLYPHS = Map.ofEntries(
-            Map.entry("Action Bar", "hub:bar"), Map.entry("ArmorHUD", "hub:armor"), Map.entry("BedWars Helper", "hub:bed"),
+            Map.entry("Action Bar", "hub:bar"), Map.entry("Armor HUD", "hub:armor"), Map.entry("BedWars Helper", "hub:bed"),
             Map.entry("CPS", "hub:mouse"), Map.entry("Clock", "hub:clock"), Map.entry("Combo Counter", "hub:sword"),
             Map.entry("Connection Watch", "hub:wifi"), Map.entry("Cooldowns", "hub:hourglass"), Map.entry("Coordinates", "pin"),
             Map.entry("Custom Text", "hub:text"), Map.entry("Day Counter", "hub:sun"), Map.entry("Direction HUD", "hub:compass"),
@@ -821,7 +821,7 @@ public class HudEditorScreen extends Screen {
             Map.entry("Saturation", "hub:apple"), Map.entry("Schematic Materials", "schematic"), Map.entry("Scoreboard", "hub:table"),
             Map.entry("Server Address", "server"), Map.entry("Server TPS", "hub:orbit"), Map.entry("Speed", "hub:motion"),
             Map.entry("Stopwatch", "hub:stopwatch"), Map.entry("Subtitles", "hub:speaker"), Map.entry("Tech Info", "hub:brackets"),
-            Map.entry("Titles", "hub:tooltip"), Map.entry("ToggleSprint", "hub:sprint"), Map.entry("Totem Counter", "hub:heart"),
+            Map.entry("Titles", "hub:tooltip"), Map.entry("Toggle Sprint", "hub:sprint"), Map.entry("Totem Counter", "hub:heart"),
             Map.entry("Watermark", "hub:watermark"));
 
     /** Custom Text 1, 2, 3 show as one row ("Custom text", with how many are free); this is how many. */

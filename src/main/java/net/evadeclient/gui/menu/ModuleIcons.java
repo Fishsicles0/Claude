@@ -63,10 +63,10 @@ public final class ModuleIcons {
         put("visuals", "Freelook", "Look Info");
         put("hub:gauge", "Performance", "Server TPS", "Speed");
         put("hub:lock", "Placement Lock");
-        put("reset", "Snaplook", "AutoReconnect");
+        put("reset", "Snaplook", "Auto Reconnect");
         put("hub:speaker", "Sound Tweaks");
         put("hub:clock", "Time Changer", "Clock");
-        put("hub:sprint", "ToggleSprint");
+        put("hub:sprint", "Toggle Sprint");
         put("hub:cloud", "Weather Changer");
         put("hub:zoom_in", "Zoom");
         // Misc
@@ -85,12 +85,12 @@ public final class ModuleIcons {
         put("hub:home", "Title Screen");
         put("hub:mic", "Voice Chat");
         // Server-facing
-        put("hub:trophy", "AutoGG");
-        put("hub:coin", "AutoTip");
+        put("hub:trophy", "Auto GG");
+        put("hub:coin", "Auto Tip");
         put("hub:play", "Quick Play");
         put("keyboard", "Text Hotkeys", "Keystrokes");
         // HUD
-        put("hub:armor", "ArmorHUD", "Armor Status");
+        put("hub:armor", "Armor HUD", "Armor Status");
         put("hub:bed", "BedWars Helper");
         put("hub:mouse", "CPS");
         put("hub:wifi", "Connection Watch", "Network");

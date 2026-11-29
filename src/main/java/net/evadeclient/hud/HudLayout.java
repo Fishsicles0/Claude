@@ -52,13 +52,13 @@ public final class HudLayout {
                     Place.at("Potion Effects"));
             case "PvP" -> List.of(Place.at("Watermark"), Place.at("FPS", 4, 4), Place.at("CPS", 4, 20), Place.at("Ping", 4, 36),
                     Place.at("Combo Counter", 4, 52), Place.at("Reach Display", 4, 68), Place.at("Keystrokes"),
-                    Place.at("ArmorHUD"), Place.at("Potion Effects"), Place.at("Cooldowns"));
+                    Place.at("Armor HUD"), Place.at("Potion Effects"), Place.at("Cooldowns"));
             case "Survival" -> List.of(Place.at("Watermark"), Place.at("FPS", 4, 4), Place.at("Clock", 4, 20),
                     Place.at("Day Counter", 4, 36), Place.at("Coordinates", 4, 52), Place.at("Direction HUD"),
-                    Place.at("Minimap"), Place.at("ArmorHUD"), Place.at("Potion Effects"));
+                    Place.at("Minimap"), Place.at("Armor HUD"), Place.at("Potion Effects"));
             // No coordinates or server address on stream.
             case "Streamer" -> List.of(Place.scaled("Watermark", 1.2), Place.at("FPS", 4, 4), Place.at("CPS", 4, 20),
-                    Place.at("Clock", 4, 36), Place.scaled("Keystrokes", 1.25), Place.at("ArmorHUD"), Place.at("Potion Effects"));
+                    Place.at("Clock", 4, 36), Place.scaled("Keystrokes", 1.25), Place.at("Armor HUD"), Place.at("Potion Effects"));
             default -> null;
         };
     }
