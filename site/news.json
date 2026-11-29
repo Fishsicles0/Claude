@@ -1,6 +1,22 @@
 {
- "version": "3.0.0",
+ "version": "3.0.1",
  "entries": [
+  {
+   "id": "v3.0.1",
+   "title": "v3.0.1",
+   "date": "2026-11-29",
+   "dateText": "29 Nov 2026",
+   "summary": "A polish round on top of 3.0: a cleaner HUD, calmer menus and clearer wording.",
+   "items": [
+    "HUD: widgets step sideways instead of overlapping in small windows, the ArrayList sits under the watermark, stacked chips share one edge, panels stay obsidian over a bright sky, compass labels are easier to read, and a right-hand potion list lines up on the right.",
+    "Less red: row toggles use a quieter red, selected tiles and text fields are neutral, and each screen keeps one red button.",
+    "Menu: each group says how many of its mods are on; clearer names (No Fog, No Render, Better Tooltips, Shiny Pots, Enchant Glint, Hit Colour), with your settings carried over.",
+    "Settings: the \"On/off key\" row shows Ctrl, Shift and Alt only once a key is set.",
+    "Wardrobe, dialogs and panels: matching header buttons, names on one edge, a clearer confirm dialog, and plainer Shader Packs and Cloud Backup wording.",
+    "Launcher 2.8.1 and Clips 1.2.2: a smaller crash card with one red edge, and Clips in the launcher's colours and buttons."
+   ],
+   "url": "https://evadeclient.com/changelog#v3.0.1"
+  },
   {
    "id": "v3.0.0",
    "title": "v3.0.0",
@@ -81,19 +97,6 @@
     "Website: clearer download page with launcher screenshots, better contrast, fixed laptop-width menu, a /discord page, a press kit and a changelog feed."
    ],
    "url": "https://evadeclient.com/changelog#v2.8.0"
-  },
-  {
-   "id": "v2.7.1",
-   "title": "v2.7.1",
-   "date": "2026-11-25",
-   "dateText": "25 Nov 2026",
-   "summary": "Much sharper animated Special cosmetics.",
-   "items": [
-    "Special cosmetics redrawn: all 10 animated items now have 2–4 times the detail and smoother, seamless loops (16–24 frames). Hearthfire has real layered flames and rising sparks, Riptide rolling waves with foam, Galaxy Flow a turning spiral galaxy, Polar Lights rippling aurora curtains, and the wings, crown, halo, aura and sprite all got new artwork.",
-    "Crisp in the shop: textures are drawn pixel-sharp on phones and desktops, and the Special items' button now reads \"Coming soon\".",
-    "Smaller download: the cosmetics take about 850 KB less space."
-   ],
-   "url": "https://evadeclient.com/changelog#v2.7.1"
   }
  ]
 }

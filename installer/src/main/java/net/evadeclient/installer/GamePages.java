@@ -568,9 +568,9 @@ final class GamePages {
         String eyebrow = i != null ? "YOUR LAST SESSION OF " : "YOUR LAST SESSION CRASHED";
         v.spaced(g, eyebrow, ix + 54, y + 34, 1.2f);
         if (i != null) {
-            int ex = ix + 54 + spacedWidth(g, eyebrow, 1.2f);
+            int ex = ix + 54 + spacedWidth(g, eyebrow, 1.2f) + g.getFontMetrics().charWidth(' ');
             g.drawString(i.name, ex, y + 34);
-            v.spaced(g, " CRASHED", ex + g.getFontMetrics().stringWidth(i.name), y + 34, 1.2f);
+            v.spaced(g, "  CRASHED", ex + g.getFontMetrics().stringWidth(i.name), y + 34, 1.2f);
         }
         g.setFont(v.interBold.deriveFont(compact ? 16f : 18f));
         g.setColor(TEXT);

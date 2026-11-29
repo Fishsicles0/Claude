@@ -14,6 +14,10 @@ public final class WhatsNew {
     public record Release(String version, String date, String headline, List<String> points) {}
 
     public static final List<Release> RELEASES = List.of(
+            new Release("v3.0.1", "29 Nov 2026", "Polish round: a cleaner HUD and calmer menus.", List.of(
+                    "HUD widgets no longer overlap in small windows, and the panels stay dark over a bright sky",
+                    "Less red: quieter toggles, neutral selections and text fields, one red button per screen",
+                    "Clearer names (No Fog, Better Tooltips) and simpler key binding")),
             new Release("v3.0.0", "29 Nov 2026", "A whole new look: Evade 3.0.", List.of(
                     "Every menu, panel and editor rebuilt with sharper text, depth and smooth motion",
                     "Evade Glass: lit glass that bends the world behind it (Auto, Full, Lite or Off)",
