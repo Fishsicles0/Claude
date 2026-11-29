@@ -226,11 +226,24 @@ void main() {
         if (glass) {
             float depth = -d;
             float lip = max(shapeG.z, 1.0);
+            vec2 gn;
+            if ((flags & 16) != 0) {
+                // A morphing drop is lit as one slab: depth and normal come from the hull spanning both ends, so the
+                // joint between them is deep glass, not a rim (the smooth union only underestimates depth inside).
+                vec2 hc = shapeM.xy * 0.5, hh = hb + abs(shapeM.xy) * 0.5;
+                float hr = min(max(cornerRadius(p, shapeR), lip), min(hh.x, hh.y));
+                depth = -min(d, sdBox(p - hc, hh, hr));
+                vec2 e = vec2(0.5, 0.0);
+                vec2 gg = vec2(sdBox(p - hc + e.xy, hh, hr) - sdBox(p - hc - e.xy, hh, hr),
+                               sdBox(p - hc + e.yx, hh, hr) - sdBox(p - hc - e.yx, hh, hr));
+                gn = length(gg) > 1e-5 ? normalize(gg) : vec2(0.0, -1.0);
+            } else {
+                gn = softNormal(p, lip);
+            }
             float t = clamp(depth / lip, 0.0, 1.0);
             // The bevel: 1 at the rim, easing to 0 where the lip meets the flat top (a rounded, thick lip: the bend
             // spreads across the whole lip instead of hugging the outermost pixels).
             float bevel = pow(1.0 - t, 1.5);
-            vec2 gn = softNormal(p, lip);
             vec2 toCur = shapeG.xy - p;
             float camt = shapeL.w;
             vec2 ld = normalize(mix(LIGHT, normalize(toCur + vec2(0.0, -0.001)), 0.55 * camt));

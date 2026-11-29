@@ -113,7 +113,8 @@ public final class CapeOrientationTest {
         for (String id : turned) {
             ctx.runOnClient(c -> {
                 Wardrobe.resetForTest();
-                check(Wardrobe.equip(Slot.CAPE, id, -1), "Cape orientation: equip " + id);
+                // white: a colourable cape's tint would shift the probe's colours
+                check(Wardrobe.equip(Slot.CAPE, id, 0xFFFFFF), "Cape orientation: equip " + id);
             });
             ctx.waitTicks(12);
             CosmeticItem item = ctx.computeOnClient(c -> CosmeticsCatalog.get(id));
