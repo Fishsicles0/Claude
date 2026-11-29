@@ -1,6 +1,22 @@
 {
- "version": "3.0.1",
+ "version": "3.0.2",
  "entries": [
+  {
+   "id": "v3.0.2",
+   "title": "v3.0.2",
+   "date": "2026-11-29",
+   "dateText": "29 Nov 2026",
+   "summary": "Polish round two: a steadier HUD, an icon for every mod and plainer wording.",
+   "items": [
+    "HUD: widgets keep the same order at every window size, the compass keeps the top edge with its heading under the strip, the ArrayList starts under the watermark, and smooth text gets a soft shadow instead of a hard one.",
+    "Menu: every mod has its own icon (new ones for 1.7 Animations, Inventory Blur, Hit Colour, Particles, Day Counter, Light Overlay and Notifier), selected rows and cards are neutral with one red edge, and off toggles are quieter.",
+    "Names: Auto GG, Auto Tip, Auto Reconnect, Toggle Sprint, Better Chat and Pack Organiser, with your settings carried over. Settings use sentence case, and key binds say Save hotbar and Load hotbar.",
+    "Dialogs and panels: every dialog action is a real button, Delete is a calm red, Setup's tune card lines up with the others, and Replays uses a film icon.",
+    "Evade Glass: Lite glass drops the dark edge bands and keeps a tighter shadow over bright backgrounds.",
+    "Launcher 2.8.2 and Clips 1.2.3: real ellipses and plainer wording."
+   ],
+   "url": "https://evadeclient.com/changelog#v3.0.2"
+  },
   {
    "id": "v3.0.1",
    "title": "v3.0.1",
@@ -78,25 +94,6 @@
     "Shop: emote previews now play in full, including handstands and floating."
    ],
    "url": "https://evadeclient.com/changelog#v2.9.0"
-  },
-  {
-   "id": "v2.8.0",
-   "title": "v2.8.0",
-   "date": "2026-11-25",
-   "dateText": "25 Nov 2026",
-   "summary": "Rebuilt pets, sharper cosmetics, free capes, faster hotkeys, Evade Clips 1.2.0 and a safer launcher.",
-   "items": [
-    "Pets rebuilt: all 7 pets redrawn as proper little creatures that look around and blink. They sit on your shoulder or float beside your head and never clip into you.",
-    "Sharper cosmetics: every regular item redrawn as crisp pixel art (capes have 4× the detail), bigger shop pictures, and bolder aura circles.",
-    "Every cape is free for every Evade player, including the animated ones.",
-    "Text Hotkeys: 0.1 s cooldown by default (as low as 0.05 s) and a new Kick Guard that only holds back a press that would get you kicked for spam.",
-    "Evade Clips 1.2.0: one download source for the app, the clips site is launcher-first and Minecraft-only, sharing only to secure servers with a warning before you change server, clear \"no sound\" and \"storage full\" messages, and ffmpeg is only installed when its checksum checks out.",
-    "Launcher 2.6.0: asks before updating itself and never downgrades, refuses downloads without a checksum, no more hidden PowerShell, a \"Faster graphics card\" switch, and no false \"problems will stop the game\" warning on fresh installs.",
-    "Mods: every setting now has a description, a new Playtime HUD, World Map moved to J (M is voice chat's mute key) with a one-time notice when two mods share a key, Mouse Movement for Keystrokes, Nether/End fog strength and \"only while moving\" Motion Blur.",
-    "Privacy policy updated: cosmetics send nothing while the Cosmetics mod is off and no longer check every 5 minutes; shop rate limits store only a salted hash of your IP address. Discover removed.",
-    "Website: clearer download page with launcher screenshots, better contrast, fixed laptop-width menu, a /discord page, a press kit and a changelog feed."
-   ],
-   "url": "https://evadeclient.com/changelog#v2.8.0"
   }
  ]
 }
