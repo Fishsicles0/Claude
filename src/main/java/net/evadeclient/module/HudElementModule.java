@@ -34,6 +34,8 @@ public abstract class HudElementModule extends Module {
      * the HUD's own draw.
      */
     public int layoutDx, layoutDy, layoutMinWidth;
+    /** The last computed layout offsets, reused between layout runs (HudFlow recomputes at most every 50 ms). */
+    public int flowDx, flowDy;
     /** The content width before {@link #layoutMinWidth} was applied (the layout pass groups by it). */
     public int naturalWidth;
 

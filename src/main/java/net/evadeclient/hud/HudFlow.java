@@ -43,11 +43,14 @@ public final class HudFlow {
         // measuring cost off most frames (the HUD cost budget).
         long now = System.nanoTime();
         int count = widgets.size();
-        if (enabled && sw == lastW && sh == lastH && count == lastCount && now - lastRun < REFRESH_NS) return;
+        if (enabled && sw == lastW && sh == lastH && count == lastCount && now - lastRun < REFRESH_NS) {
+            for (HudElementModule el : widgets) { el.layoutDx = el.flowDx; el.layoutDy = el.flowDy; } // the last layout
+            return;
+        }
         lastRun = now; lastW = sw; lastH = sh; lastCount = count;
         SHOWN.clear();
         for (HudElementModule el : widgets) {
-            el.layoutDx = el.layoutDy = 0;
+            el.layoutDx = el.layoutDy = el.flowDx = el.flowDy = 0;
             if (el.isEnabled() && el.shouldShow() && el.scaledWidth() > 0 && el.scaledHeight() > 0) SHOWN.add(el);
         }
         if (!enabled) { for (HudElementModule el : SHOWN) el.layoutMinWidth = 0; return; }
@@ -81,15 +84,14 @@ public final class HudFlow {
                 }
                 if (!moved) break;
             }
-            el.layoutDx = dx;
-            el.layoutDy = dy;
+            el.layoutDx = el.flowDx = dx;
+            el.layoutDy = el.flowDy = dy;
         }
     }
 
     /** Clear the offsets after the HUD has drawn (other code that draws widgets sees raw positions). */
     public static void clear(List<HudElementModule> widgets) {
-        for (HudElementModule el : widgets) el.layoutDx = el.layoutDy = 0;
-        invalidate();
+        for (HudElementModule el : widgets) el.layoutDx = el.layoutDy = 0; // the cached flowDx/flowDy stay for the next frame
     }
 
     private static boolean overlaps(int i, int j) {
