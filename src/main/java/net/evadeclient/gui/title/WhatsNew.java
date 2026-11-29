@@ -14,6 +14,10 @@ public final class WhatsNew {
     public record Release(String version, String date, String headline, List<String> points) {}
 
     public static final List<Release> RELEASES = List.of(
+            new Release("v3.0.0", "29 Nov 2026", "A whole new look: Evade 3.0.", List.of(
+                    "Every menu, panel and editor rebuilt with sharper text, depth and smooth motion",
+                    "Evade Glass: lit glass that bends the world behind it (Auto, Full, Lite or Off)",
+                    "Pets restyled to fit Minecraft, and capes now face the right way")),
             new Release("v2.9.2", "28 Nov 2026", "Cleaner cosmetic names and five new pets.", List.of(
                     "Five new pets: Jungle Parrot, Wolf Pup, Cave Bat, Baby Turtle and Pocket Axolotl",
                     "Pets look around and blink, and never clip into you",

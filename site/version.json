@@ -1,14 +1,14 @@
 {
-  "version": "2.9.2",
+  "version": "3.0.0",
   "minecraft": "1.21.11",
   "loader": "Fabric",
   "file": "downloads/evade-client-latest.jar",
-  "size": "12340 KB",
-  "sha256": "8187a129ab0de0dbd4cbcd88302b50606b65faa42cee498f5b65d3c64f57db8e",
+  "size": "13227 KB",
+  "sha256": "51e2cce4373407f2eb8194517ba36b582318384ac81506731e18bc0301384a1d",
   "installer": {
-    "version": "2.7.2",
-    "windows": { "file": "downloads/Evade-Installer.exe", "size": "7856 KB", "sha256": "9fc948b769b4b1eabed89fc1a788ac5611f6fe4822b6e22dbf3e9ef942d02e8a" },
-    "jar": { "file": "downloads/EvadeInstaller.jar", "size": "7744 KB", "sha256": "ac3e0d08d2be7776da3d047d0eccaad3f08ca3e72799baa9d537bfa8c517730f" }
+    "version": "2.8.0",
+    "windows": { "file": "downloads/Evade-Installer.exe", "size": "7940 KB", "sha256": "b5639ce26a6cb0dc6601da7d8acdcb753652a172fc613fabf6577e4c07a6095b" },
+    "jar": { "file": "downloads/EvadeInstaller.jar", "size": "7828 KB", "sha256": "e256929c8c4c5daa5d4da959d87219bf04fefc1ee6a46ab93bf7d24c9b349e81" }
   },
   "clips": {
     "version": "1.2.1",
@@ -20,5 +20,5 @@
   "shaders": {
     "evade": { "file": "downloads/EvadeShaders.zip", "version": "1.0", "size": "45 KB", "sha256": "7b74a205975fdb2a66ef225971821de3c963e52caa6a19720313b01ba22b6d90" }
   },
-  "date": "2026-11-28"
+  "date": "2026-11-29"
 }

@@ -1,6 +1,25 @@
 {
- "version": "2.9.2",
+ "version": "3.0.0",
  "entries": [
+  {
+   "id": "v3.0.0",
+   "title": "v3.0.0",
+   "date": "2026-11-29",
+   "dateText": "29 Nov 2026",
+   "summary": "A whole new look: every screen of Evade rebuilt, plus Evade Glass.",
+   "items": [
+    "New design everywhere: the title screen, menu, settings, Wardrobe, emote wheel, mod browser, colour picker, HUD editor, setup wizard, schematics, replays and every dialog, with crisp corners and text at any size up to 4K, soft depth and smooth, calm motion.",
+    "Evade Glass: lit glass panels that blur and bend the world behind them, with a moving highlight. Auto picks the right level for your PC; set it to Full, Lite or Off in Client Settings. Never on the in-game HUD.",
+    "Menu: grouped mods with new icons, labelled tools, proper dropdowns instead of arrow cyclers, a full keyboard path, and a Compact layout for small windows.",
+    "Wardrobe: every card shows your own skin wearing the item, and the stage previews what you pick (Esc to go back).",
+    "Emote wheel: glass slices with you doing each emote; the world blurs behind it.",
+    "HUD: a clean Obsidian style for new installs (yours is kept), and widgets no longer overlap in small windows.",
+    "Pets: all 15 restyled to look like they belong in Minecraft.",
+    "Fixes: capes no longer show sideways with Sodium installed; resizing the window with the emote wheel open no longer hides your HUD; the Evade main menu is switched on once for the new look (switch it off in Title Screen if you prefer vanilla).",
+    "Launcher 2.8.0: the new look, honest update status (no more false \"Up to date\"), and it re-checks and retries by itself if a download doesn't match."
+   ],
+   "url": "https://evadeclient.com/changelog#v3.0.0"
+  },
   {
    "id": "v2.9.2",
    "title": "v2.9.2",
@@ -75,22 +94,6 @@
     "Smaller download: the cosmetics take about 850 KB less space."
    ],
    "url": "https://evadeclient.com/changelog#v2.7.1"
-  },
-  {
-   "id": "v2.7.0",
-   "title": "v2.7.0",
-   "date": "2026-11-25",
-   "dateText": "25 Nov 2026",
-   "summary": "Evade Shaders, 76 cosmetics, a new start screen, one-click hotkeys and more FPS.",
-   "items": [
-    "Evade Shaders (free): our own shader pack, with Potato, Low, Medium, High and Ultra levels. Soft shadows, a real sky with sunsets, clouds, reflective water, light rays and more. On laptops it starts on Low. Turn it on in the launcher's Shader packs.",
-    "More shader packs in the launcher: Complementary Unbound, BSL and Sildur's Vibrant join Photon and Complementary Reimagined, all downloaded from Modrinth.",
-    "Cosmetics: 76 items (57 new): capes, wings, hats, masks, back items, pets, auras, trails, kill and win effects, emotes and sword skins. Sharper textures, glowing parts, capes that move like cloth, wings that flap faster when you sprint and fold when you sneak, and pets that follow you. 10 Special items are animated (prices coming soon).",
-    "New start screen: drifting embers, an animated logo, friends online, your character in 3D with your cosmetics, and a Light mode picked automatically on laptops. It now always replaces the vanilla screen, including for players whose settings had it switched off.",
-    "Text Hotkeys: up to 20 one-click hotkeys with an editor, Ctrl/Shift/Alt combos, labels, presets and server-only hotkeys, and a shorter, adjustable cooldown (0.5 s by default).",
-    "Faster: less work for the HUD every frame, quicker mod lookups, and benchmarks no longer slowed by the idle FPS cap."
-   ],
-   "url": "https://evadeclient.com/changelog#v2.7.0"
   }
  ]
 }
