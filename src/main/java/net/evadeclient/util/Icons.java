@@ -35,7 +35,9 @@ public final class Icons {
 
     private static Identifier id(String name, int src) {
         String key = src == 24 ? name : name + "_" + src;
-        return IDS.computeIfAbsent(key, k -> Identifier.of("evade", "textures/gui/nav/" + k + ".png"));
+        // "hub:name" is one of the hub glyphs (textures/gui/hub), so kit buttons can carry them too.
+        return IDS.computeIfAbsent(key, k -> k.startsWith("hub:") ? Identifier.of("evade", "textures/gui/hub/" + k.substring(4) + ".png")
+                : Identifier.of("evade", "textures/gui/nav/" + k + ".png"));
     }
 
     private static boolean present(String name, int src, Identifier id) {

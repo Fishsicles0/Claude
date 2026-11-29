@@ -78,7 +78,8 @@ public final class Theme {
                 // A faithful vanilla skin: #C6C6C6 container chrome with dark text, #8B8B8B slots, every border a
                 // 1 GUI px bevel (white top-left, #555555 bottom-right), square corners and the pixel font.
                 surfaces(0xFFC6C6C6, 0xFFB8B8B8, 0xFFC6C6C6, 0xFFD2D2D2, 0xFF555555, 0xFF8B8B8B, 0xFFC6C6C6, 0xFFDADADA);
-                TEXT = 0xFF3F3F3F; TEXT_DIM = 0xFF5A5A5A; TEXT_FAINT = 0xFF7E7E7E; TEXT_SOFT = 0xFF4A4A4A; TEXT_HEADER = 0xFF606060;
+                // Every text tone stays at 4.5:1 or better on the #C6C6C6 chrome (vanilla's own #404040 for headers).
+                TEXT = 0xFF2E2E2E; TEXT_DIM = 0xFF484848; TEXT_FAINT = 0xFF555555; TEXT_SOFT = 0xFF3A3A3A; TEXT_HEADER = 0xFF404040;
                 DIVIDER = 0xFF8B8B8B;
                 HUD_BG = 0xA0101010; // the HUD is not a container: it stays dark
                 square = true;
@@ -418,8 +419,9 @@ public final class Theme {
             case "Solid" -> alpha(CARD | 0xFF000000, 0.94f * hudOpacity);
             case "Glass" -> alpha(lerpColor(HUD_BG | 0xFF000000, 0xFFFFFFFF, 0.1f), 0.5f * hudOpacity);
             case "Outline" -> 0;
-            // Obsidian HUD: one calm n100 plate at 62%, no border or accent edge (the modern default).
-            case "Obsidian" -> alpha(Tokens.OBSIDIAN[3], 0.62f * hudOpacity);
+            // Obsidian HUD: a fixed obsidian plate (n100 #0E1015) at 78%, so it reads #1C2028-ish over a bright sky
+            // instead of picking up its hue; no border or accent edge (the modern default).
+            case "Obsidian" -> alpha(Tokens.OBSIDIAN[3], 0.78f * hudOpacity);
             default -> alpha(HUD_BG, hudOpacity);
         };
     }

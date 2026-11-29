@@ -101,6 +101,10 @@ public final class UiFont {
         return clampG(Math.min(g(), floor));
     }
 
+    /** CAPS headers in a Compact layout: LABEL size with +0.4 tracking (7 px with +0.9 breaks up at 1 device px). */
+    public static final Role CAPS_COMPACT = Role.LABEL;
+    public static final float CAPS_COMPACT_TRACKING = 0.4f;
+
     /** Below this many device px per design px a design-unit screen should switch to its Compact layout (descriptions
      *  into tooltips, every role one step up, an icon rail): text under it can't meet the legibility floor. */
     public static final float COMPACT_FIT = 1.5f;
@@ -241,9 +245,14 @@ public final class UiFont {
             i += Character.charCount(cp);
             Text ch = Text.literal(new String(Character.toChars(cp))).setStyle(st);
             if (!Character.isWhitespace(cp)) {
+                // Each glyph's origin lands on a whole device pixel after the full transform (tracking makes the pen
+                // fractional; a half-pixel origin breaks 1 px stems: "PINNEC", "VISLALS").
                 m.pushMatrix();
                 try {
-                    m.translate(Theme.snap(x + pen), y);
+                    m.translate(x + pen, y);
+                    m.transformPosition(0, 0, SNAP);
+                    int gs = Theme.gs();
+                    m.translateLocal((Math.round(SNAP.x * gs) - SNAP.x * gs) / gs, (Math.round(SNAP.y * gs) - SNAP.y * gs) / gs);
                     ctx.drawText(tr, ch, 0, 0, c, false);
                 } finally {
                     m.popMatrix();

@@ -153,8 +153,39 @@ public abstract class EvadeDialog extends Screen {
         return Motion.clamp01((System.currentTimeMillis() - openedAt) / (float) d);
     }
 
+    /** GUI px per design px this frame, and whether the window is in the compact tier ({@link PanelFit}). */
+    protected float vs = 1f;
+    protected boolean compact;
+
+    private Click design(Click c) { return vs == 1f ? c : new Click(c.x() / vs, c.y() / vs, c.buttonInfo()); }
+
     @Override
     public void render(DrawContext ctx, int mx, int my, float delta) {
+        // Design px at a whole number of device px each, like the panels and the menu (1 per design px on small
+        // windows, where 2 would overflow).
+        PanelFit fit = PanelFit.of(client);
+        vs = (float) fit.vs();
+        compact = fit.compact();
+        int realW = width, realH = height;
+        width = Math.round(realW / vs);
+        height = Math.round(realH / vs);
+        var mm = ctx.getMatrices();
+        mm.pushMatrix();
+        mm.scale(vs, vs);
+        UiFont.designG = fit.fontG();
+        try {
+            kit.boundsW = width;
+            kit.boundsH = height;
+            renderDialog(ctx, (int) Math.floor(mx / vs), (int) Math.floor(my / vs), delta);
+        } finally {
+            UiFont.designG = 0;
+            mm.popMatrix();
+            width = realW;
+            height = realH;
+        }
+    }
+
+    private void renderDialog(DrawContext ctx, int mx, int my, float delta) {
         super.render(ctx, mx, my, delta);
         kit.begin(ctx, mx, my);
         layout();
@@ -290,23 +321,26 @@ public abstract class EvadeDialog extends Screen {
 
     @Override
     public boolean mouseClicked(Click click, boolean doubled) {
-        if (kit.mouseClicked(click.x(), click.y(), click.button())) return true;
-        return super.mouseClicked(click, doubled);
+        Click d = design(click);
+        if (kit.mouseClicked(d.x(), d.y(), d.button())) return true;
+        return super.mouseClicked(d, doubled);
     }
 
     @Override
     public boolean mouseReleased(Click click) {
-        return kit.mouseReleased(click.x(), click.y(), click.button()) || super.mouseReleased(click);
+        Click d = design(click);
+        return kit.mouseReleased(d.x(), d.y(), d.button()) || super.mouseReleased(d);
     }
 
     @Override
     public boolean mouseDragged(Click click, double dx, double dy) {
-        return kit.mouseDragged(click.x(), click.y(), click.button()) || super.mouseDragged(click, dx, dy);
+        Click d = design(click);
+        return kit.mouseDragged(d.x(), d.y(), d.button()) || super.mouseDragged(d, dx / vs, dy / vs);
     }
 
     @Override
     public boolean mouseScrolled(double x, double y, double h, double v) {
-        return kit.mouseScrolled(x, y, v) || super.mouseScrolled(x, y, h, v);
+        return kit.mouseScrolled(x / vs, y / vs, v) || super.mouseScrolled(x / vs, y / vs, h, v);
     }
 
     @Override

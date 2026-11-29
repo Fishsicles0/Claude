@@ -460,7 +460,8 @@ public final class WaypointManagerScreen extends EvadePanelScreen {
     @Override
     public boolean mouseClicked(net.minecraft.client.gui.Click click, boolean doubled) {
         // A click outside the name field applies what was typed first.
-        boolean inName = click.x() >= nameRect[0] && click.x() < nameRect[2] && click.y() >= nameRect[1] && click.y() < nameRect[3];
+        double cx0 = dx(click.x()), cy0 = dy(click.y());
+        boolean inName = cx0 >= nameRect[0] && cx0 < nameRect[2] && cy0 >= nameRect[1] && cy0 < nameRect[3];
         if (kit.isFocused(NAME) && !inName) commitName();
         return super.mouseClicked(click, doubled);
     }

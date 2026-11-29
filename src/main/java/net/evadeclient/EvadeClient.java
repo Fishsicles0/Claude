@@ -125,6 +125,9 @@ public class EvadeClient implements ClientModInitializer {
                 net.evadeclient.module.misc.AutoReconnect.addTitleButton(screen);
             // Menu feedback ("Code copied", "Profile imported") shows over the menu and its blur.
             ScreenEvents.afterRender(screen).register((s, ctx, mx, my, delta) -> Notifications.render(ctx));
+            // Toast action chips ("Join", "Dismiss") take the click before the screen does.
+            net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents.allowMouseClick(screen)
+                    .register((s, click) -> !Notifications.mouseClicked(click.x(), click.y()));
         });
         // System (game) messages: end-of-game announcements come this way, ordinary player chat does not.
         net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents.GAME.register((message, overlay) -> {

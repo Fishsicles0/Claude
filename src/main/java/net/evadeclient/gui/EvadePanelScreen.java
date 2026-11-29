@@ -146,8 +146,46 @@ public abstract class EvadePanelScreen extends Screen {
         return Motion.standard(Motion.clamp01((System.currentTimeMillis() - openedAt) / (float) Motion.DUR_SLOW));
     }
 
+    /** GUI px per design px this frame, and whether the window is in the compact tier ({@link PanelFit}). */
+    protected float vs = 1f;
+    protected boolean compact;
+
+    /** Whether the window is small (the compact tier): layouts drop descriptions, columns and labels. */
+    protected boolean compactLayout() { return compact; }
+
+    /** A mouse position from the game (GUI px) in this panel's design px. */
+    protected double dx(double guiX) { return guiX / vs; }
+    protected double dy(double guiY) { return guiY / vs; }
+
+    private Click design(Click c) { return vs == 1f ? c : new Click(c.x() / vs, c.y() / vs, c.buttonInfo()); }
+
     @Override
     public void render(DrawContext ctx, int mx, int my, float delta) {
+        // Laid out in design px at a whole number of device px each (the menu's fit): on small windows 1 device px
+        // per design px with the compact layout, instead of 2 overflowing the window.
+        PanelFit fit = PanelFit.of(client);
+        vs = (float) fit.vs();
+        compact = fit.compact();
+        int realW = width, realH = height;
+        width = Math.round(realW / vs);
+        height = Math.round(realH / vs);
+        var mm = ctx.getMatrices();
+        mm.pushMatrix();
+        mm.scale(vs, vs);
+        UiFont.designG = fit.fontG();
+        try {
+            kit.boundsW = width;
+            kit.boundsH = height;
+            renderPanel(ctx, (int) Math.floor(mx / vs), (int) Math.floor(my / vs), delta);
+        } finally {
+            UiFont.designG = 0;
+            mm.popMatrix();
+            width = realW;
+            height = realH;
+        }
+    }
+
+    private void renderPanel(DrawContext ctx, int mx, int my, float delta) {
         super.render(ctx, mx, my, delta);
         anims = Motion.level() != Motion.Level.OFF;
         kit.begin(ctx, mx, my);
@@ -497,23 +535,26 @@ public abstract class EvadePanelScreen extends Screen {
 
     @Override
     public boolean mouseClicked(Click click, boolean doubled) {
-        if (kit.mouseClicked(click.x(), click.y(), click.button())) return true;
-        return super.mouseClicked(click, doubled);
+        Click d = design(click);
+        if (kit.mouseClicked(d.x(), d.y(), d.button())) return true;
+        return super.mouseClicked(d, doubled);
     }
 
     @Override
     public boolean mouseReleased(Click click) {
-        return kit.mouseReleased(click.x(), click.y(), click.button()) || super.mouseReleased(click);
+        Click d = design(click);
+        return kit.mouseReleased(d.x(), d.y(), d.button()) || super.mouseReleased(d);
     }
 
     @Override
     public boolean mouseDragged(Click click, double dx, double dy) {
-        return kit.mouseDragged(click.x(), click.y(), click.button()) || super.mouseDragged(click, dx, dy);
+        Click d = design(click);
+        return kit.mouseDragged(d.x(), d.y(), d.button()) || super.mouseDragged(d, dx / vs, dy / vs);
     }
 
     @Override
     public boolean mouseScrolled(double x, double y, double h, double v) {
-        if (kit.mouseScrolled(x, y, v)) return true;
+        if (kit.mouseScrolled(x / vs, y / vs, v)) return true;
         scrollTarget = Math.max(0, Math.min(maxScroll(), scrollTarget - (float) v * 28f));
         return true;
     }

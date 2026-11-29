@@ -241,8 +241,10 @@ public final class OpenToFriends {
             }
             boolean inGame = MinecraftClient.getInstance().world != null;
             String what = world.isBlank() ? "their world" : "their world \"" + world + "\"";
-            Notifications.push("World invite", name + " invited you to " + what + (inGame ? ": [Join] in chat" : ": Join on the Friends page, Requests"),
-                    Notifications.Level.SUCCESS, 10_000);
+            // Inline Join / Dismiss on the toast (they work while a screen is open; in game the chat line has [Join]).
+            Notifications.push("World invite", name + " invited you to " + what, Notifications.Level.INFO, 10_000,
+                    java.util.List.of(new Notifications.Action("Dismiss", () -> {}),
+                            new Notifications.Action("Join", () -> SocialJoin.ask(name, addr))));
             if (inGame) SocialJoin.postWorldInvite(name, addr, world);
         });
     }

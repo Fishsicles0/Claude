@@ -156,6 +156,9 @@ public final class TitleScreenTest {
         ctx.getInput().resizeWindow(1920, 1080);
         ctx.runOnClient(c -> { c.options.getGuiScale().setValue(2); c.onResolutionChanged(); });
         ctx.setScreen(() -> null);
+        logoStage(ctx);
+        ctx.getInput().resizeWindow(1920, 1080);
+        ctx.runOnClient(c -> { c.options.getGuiScale().setValue(2); c.onResolutionChanged(); });
         cost(ctx);
         ctx.runOnClient(c -> EvadeClient.modules.get(TitleScreenModule.class).setEnabled(false));
         ctx.runOnClient(c -> c.setScreen(new TitleScreen()));
@@ -328,6 +331,7 @@ public final class TitleScreenTest {
                 ctx.takeScreenshot("title-" + sz[0] + "x" + sz[1] + "-gui" + sz[2]);
             }
         }
+        logoStage(ctx);
         ctx.getInput().resizeWindow(1920, 1080);
         ctx.runOnClient(c -> { c.options.getGuiScale().setValue(2); c.onResolutionChanged(); c.setScreen(new TitleScreen()); });
         ctx.waitTicks(6);
@@ -432,6 +436,53 @@ public final class TitleScreenTest {
         }
         ctx.runOnClient(c -> { EvadeClient.modules.get(TitleScreenModule.class).background.reset(); c.setScreen(new TitleScreen()); });
         ctx.waitTicks(4);
+    }
+
+    /**
+     * The logo stage: behind the logo (plus a 24 px margin) the backdrop is calm, with no bright block of
+     * the panorama: the luminance variance of the backdrop alone (the menu hidden, embers off) stays under 0.004, at
+     * 4K, 1366x768 and 1080p.
+     */
+    private static void logoStage(ClientGameTestContext ctx) {
+        int[][] sizes = {{3840, 2160, 4}, {1366, 768, 2}, {1920, 1080, 2}};
+        for (int[] sz : sizes) {
+            ctx.getInput().resizeWindow(sz[0], sz[1]);
+            ctx.runOnClient(c -> { c.options.getGuiScale().setValue(sz[2]); c.onResolutionChanged(); c.setScreen(new TitleScreen()); });
+            ctx.waitTicks(12);
+            ctx.runOnClient(c -> EvadeTitleScreen.skipLayersForTest = EvadeTitleScreen.L_UI | EvadeTitleScreen.L_EMBERS);
+            ctx.waitTicks(4);
+            int[] box = ctx.computeOnClient(c -> ((EvadeTitleScreen) c.currentScreen).logoStageBox());
+            int gs = ctx.computeOnClient(c -> c.getWindow().getScaleFactor());
+            float turn = ctx.computeOnClient(c -> ((EvadeTitleScreen) c.currentScreen).panoramaTurn());
+            java.nio.file.Path shot = ctx.takeScreenshot("title-logo-stage-" + sz[0] + "x" + sz[1]);
+            ctx.runOnClient(c -> EvadeTitleScreen.skipLayersForTest = 0);
+            double var = lumVariance(shot, box[0] * gs, box[1] * gs, box[2] * gs, box[3] * gs);
+            check(var < 0.004, "Title Screen: the backdrop behind the logo is calm at " + sz[0] + "x" + sz[1] + " (luminance variance "
+                    + String.format(Locale.ROOT, "%.5f", var) + ", panorama turn " + turn + ")");
+        }
+    }
+
+    /** Luminance (0..1) variance of a screenshot inside (x1, y1)-(x2, y2) device px, sampled every 2nd pixel. */
+    static double lumVariance(java.nio.file.Path p, int x1, int y1, int x2, int y2) {
+        try (var img = net.minecraft.client.texture.NativeImage.read(java.nio.file.Files.newInputStream(p))) {
+            x1 = Math.max(0, x1); y1 = Math.max(0, y1); x2 = Math.min(img.getWidth(), x2); y2 = Math.min(img.getHeight(), y2);
+            double sum = 0, sum2 = 0;
+            long n = 0;
+            for (int y = y1; y < y2; y += 2) {
+                for (int x = x1; x < x2; x += 2) {
+                    int c = img.getColorArgb(x, y);
+                    double l = (0.2126 * (c >> 16 & 255) + 0.7152 * (c >> 8 & 255) + 0.0722 * (c & 255)) / 255.0;
+                    sum += l;
+                    sum2 += l * l;
+                    n++;
+                }
+            }
+            if (n == 0) return 1;
+            double mean = sum / n;
+            return Math.max(0, sum2 / n - mean * mean);
+        } catch (java.io.IOException e) {
+            return 1;
+        }
     }
 
     /** Mean absolute RGB difference (0..255) between two screenshots of the same size (sampled every 4th pixel). */

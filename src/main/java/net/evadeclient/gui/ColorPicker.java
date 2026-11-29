@@ -32,9 +32,40 @@ import java.util.Locale;
  * window. Changes apply live; clicking outside, Enter or Escape closes it and remembers the colour.
  */
 public final class ColorPicker {
-    private static final int PW = 232, PAD = 16, SV_W = 200, SV_H = 120, STRIP = 10, SW = 14;
+    private static final int PW = 304, PAD = 16, SV_W = PW - 2 * PAD, SV_H = 136, STRIP = 10, SW = 16;
     private static final int TOP = 40, HUE_Y = TOP + SV_H + 12;
-    private static final int HEX_W = 92, ROW_H = 22;
+    /** The bottom row: [before | after 56 x 32][12][# hex, up to 120][16][Chroma][8][switch]. */
+    private static final int CHIP_W = 56, ROW_H = 32, HEX_MAX = 120, TOGGLE_W = 28;
+    private int hexW = HEX_MAX;
+
+    /** The palette in display order: the brand red first, then the other colours by hue, then the neutrals light to dark. */
+    private static final int[] ORDER = order(ColorSetting.PALETTE);
+
+    private static int[] order(int[] pal) {
+        java.util.List<Integer> chroma = new java.util.ArrayList<>(), grey = new java.util.ArrayList<>();
+        Integer brand = null;
+        for (int c : pal) {
+            float[] h = Color.RGBtoHSB((c >> 16) & 255, (c >> 8) & 255, c & 255, null);
+            if (brand == null && c == pal[0]) { brand = c; continue; }
+            if (h[1] < 0.15f) grey.add(c); else chroma.add(c);
+        }
+        chroma.sort(java.util.Comparator.comparingDouble(c -> {
+            float[] h = Color.RGBtoHSB((c >> 16) & 255, (c >> 8) & 255, c & 255, null);
+            return (h[0] + 0.97f) % 1f; // reds that wrap past 1 stay with the reds
+        }));
+        grey.sort(java.util.Comparator.comparingDouble(c -> -Color.RGBtoHSB((c >> 16) & 255, (c >> 8) & 255, c & 255, null)[2]));
+        int[] out = new int[pal.length];
+        int i = 0;
+        if (brand != null) out[i++] = brand;
+        for (int c : chroma) out[i++] = c;
+        for (int c : grey) out[i++] = c;
+        return out;
+    }
+
+    /** UK spelling on screen ("Text Color" shows as "Text colour"), whatever the setting's id says. */
+    public static String display(String name) {
+        return name == null ? "" : name.replace("Color", "Colour").replace("color", "colour");
+    }
 
     private enum Part { NONE, SV, HUE, ALPHA }
 
@@ -141,8 +172,8 @@ public final class ColorPicker {
 
     private int alphaY() { return HUE_Y + STRIP + 10; }
     private int rowY() { return (target != null && target.hasAlpha() ? alphaY() + STRIP : HUE_Y + STRIP) + 14; }
-    private int swatchY() { return rowY() + ROW_H + 26; }
-    private int recentY() { return swatchY() + SW + 22; }
+    private int swatchY() { return rowY() + ROW_H + 30; }
+    private int recentY() { return swatchY() + SW + 26; }
     private int height() { return ColorHistory.get().isEmpty() ? swatchY() + SW + PAD : recentY() + SW + PAD; }
 
     /** Handle travel inset: the 14 px ring handles stay inside the square and strips. */
@@ -164,10 +195,13 @@ public final class ColorPicker {
         k = Math.min(1f, Math.min((screenW - 12) / (float) PW, (screenH - 12) / (float) ph));
         k = Math.max(0.4f, k);
         int w = Math.round(PW * k), h = Math.round(ph * k);
-        // Anchored 8 px from the trigger: to its left, or flipped to its right when there is no room.
-        int x = (int) Math.round(anchorX) - w - 8;
-        if (x < 6) x = (int) Math.round(anchorX) + 34;
-        int y = (int) Math.round(anchorY) - 24;
+        // Anchored to the trigger (anchor = its left edge, vertical centre): 8 under it, right edges aligned; flipped
+        // above when it would clip the bottom; beside it only when neither fits.
+        int ax = (int) Math.round(anchorX), ay = (int) Math.round(anchorY);
+        int x = ax + 26 - w, y;
+        if (ay + 16 + h <= screenH - 6) y = ay + 16;
+        else if (ay - 16 - h >= 6) y = ay - 16 - h;
+        else { y = ay - h / 2; x = ax - w - 8 < 6 ? ax + 34 : ax - w - 8; }
         px = Math.max(6, Math.min(screenW - w - 6, x));
         py = Math.max(6, Math.min(screenH - h - 6, y));
     }
@@ -224,10 +258,18 @@ public final class ColorPicker {
         Paint.surface(ctx, 0, 0, PW, ph, Tokens.R_MD, Tokens.E4, 0, Float.NaN);
 
         // Title and close.
-        text(ctx, target.getName(), PAD, 20, Tokens.N950, Role.STRONG);
+        text(ctx, display(target.getName()), PAD, 20, Tokens.N950, Role.STRONG);
         boolean hx = in(mx, my, PW - 32, 8, PW - 8, 32);
         if (hx) Paint.rect(ctx, PW - 32, 8, PW - 8, 32, Tokens.R_SM, Theme.alpha(Tokens.N350, 0.8f));
         Icons.draw(ctx, "close", PW - 26, 14, 12, hx ? Tokens.N950 : Tokens.N700);
+        // "Theme" (follow the theme's colour) sits in the header, left of the close button.
+        if (target.followsTheme()) {
+            boolean on = target.get() >>> 24 == 0;
+            int tw = width("Theme", Role.LABEL) + 14, tx2 = PW - 38;
+            boolean ht = in(mx, my, tx2 - tw, 9, tx2, 31);
+            Paint.surface(ctx, tx2 - tw, 9, tx2, 31, Tokens.R_SM, Tokens.E3.noAmbient().withFill(on ? Tokens.N350 : ht ? Tokens.N300 : Tokens.N250), 0, Float.NaN);
+            text(ctx, "Theme", tx2 - tw + 7, 20, on ? Tokens.N950 : Tokens.N800, Role.LABEL);
+        }
 
         // Saturation (left to right) and value (top to bottom).
         int pure = Color.HSBtoRGB(hue, 1f, 1f) | 0xFF000000;
@@ -269,60 +311,55 @@ public final class ColorPicker {
             handle(ctx, hx(alpha), ay + STRIP / 2f, current());
         }
 
-        // Before | after, the hex value, Chroma and Theme.
+        // Before | after (50/50, a 1 dpx divider), the hex value, then Chroma and its switch.
         int ry = rowY();
         float rc = ry + ROW_H / 2f;
         int before = target.followsTheme() && initial >>> 24 == 0 ? Theme.RED : initial;
         int after = target.followsTheme() && target.get() >>> 24 == 0 ? Theme.RED : target.get();
-        checker(ctx, PAD, ry, PAD + 40, ry + ROW_H);
+        int half = CHIP_W / 2;
+        checker(ctx, PAD, ry, PAD + CHIP_W, ry + ROW_H);
         if (Paint.gpu()) {
-            UiShape.shape(PAD, ry, PAD + 20, ry + ROW_H).radii(Tokens.R_XS, 0, 0, Tokens.R_XS).fill(before).draw(ctx);
-            UiShape.shape(PAD + 20, ry, PAD + 40, ry + ROW_H).radii(0, Tokens.R_XS, Tokens.R_XS, 0).fill(after).draw(ctx);
+            UiShape.shape(PAD, ry, PAD + half, ry + ROW_H).radii(Tokens.R_SM, 0, 0, Tokens.R_SM).fill(before).draw(ctx);
+            UiShape.shape(PAD + half, ry, PAD + CHIP_W, ry + ROW_H).radii(0, Tokens.R_SM, Tokens.R_SM, 0).fill(after).draw(ctx);
         } else {
-            Theme.fill(ctx, PAD, ry, PAD + 20, ry + ROW_H, before);
-            Theme.fill(ctx, PAD + 20, ry, PAD + 40, ry + ROW_H, after);
+            Theme.fill(ctx, PAD, ry, PAD + half, ry + ROW_H, before);
+            Theme.fill(ctx, PAD + half, ry, PAD + CHIP_W, ry + ROW_H, after);
         }
-        Paint.ring(ctx, PAD, ry, PAD + 40, ry + ROW_H, Tokens.R_XS, Theme.alpha(0xFFFFFFFF, in(mx, my, PAD, ry, PAD + 20, ry + ROW_H) ? 0.4f : 0.12f), 1);
+        float dpx = 1f / Theme.deviceScale(ctx);
+        Paint.rect(ctx, PAD + half - dpx / 2, ry, PAD + half + dpx / 2, ry + ROW_H, 0, Theme.alpha(0xFFFFFFFF, 0.12f));
+        Paint.ring(ctx, PAD, ry, PAD + CHIP_W, ry + ROW_H, Tokens.R_SM, Theme.alpha(0xFFFFFFFF, in(mx, my, PAD, ry, PAD + half, ry + ROW_H) ? 0.4f : 0.12f), 1);
 
-        int hx1 = PAD + 48;
-        boolean hh = in(mx, my, hx1, ry, hx1 + HEX_W, ry + ROW_H);
-        Paint.surface(ctx, hx1, ry, hx1 + HEX_W, ry + ROW_H, Tokens.R_SM, Tokens.SUNKEN.withFill(hh ? Tokens.N200 : Tokens.N150), 0, Float.NaN);
-        if (hexFocused) Paint.ring(ctx, hx1, ry, hx1 + HEX_W, ry + ROW_H, Tokens.R_SM, Tokens.A400, 1);
+        BooleanSetting chroma = target.chromaSetting();
+        int chromaW = chroma != null ? 16 + width("Chroma", Role.SMALL) + 8 + TOGGLE_W : 0;
+        hexW = Math.min(HEX_MAX, SV_W - CHIP_W - 12 - chromaW);
+        int hx1 = PAD + CHIP_W + 12;
+        boolean hh = in(mx, my, hx1, ry, hx1 + hexW, ry + ROW_H);
+        Paint.surface(ctx, hx1, ry, hx1 + hexW, ry + ROW_H, Tokens.R_SM, Tokens.SUNKEN.withFill(hh ? Tokens.N200 : Tokens.N150), 0, Float.NaN);
+        if (hexFocused) Paint.ring(ctx, hx1, ry, hx1 + hexW, ry + ROW_H, Tokens.R_SM, Tokens.FOCUS_RING, 1);
         boolean caret = hexFocused && (System.currentTimeMillis() / 530) % 2 == 0;
         var tr = MinecraftClient.getInstance().textRenderer;
         int ty = Math.round(UiFont.centredY(Role.BODY, rc, smooth()));
-        UiFont.draw(ctx, tr, "#", hx1 + 7, ty, Tokens.N600, Role.BODY, smooth());
-        int dw = UiFont.drawTabular(ctx, tr, hex, hx1 + 7 + width("#", Role.BODY) + 1, ty, parseHex(hex) == null ? Tokens.DANGER : Tokens.N950, Role.BODY, smooth());
+        UiFont.draw(ctx, tr, "#", hx1 + 9, ty, Tokens.N600, Role.BODY, smooth());
+        UiFont.drawTabular(ctx, tr, hex, hx1 + 9 + width("#", Role.BODY) + 2, ty, parseHex(hex) == null ? Tokens.WARN : Tokens.N950, Role.BODY, smooth());
         if (caret) {
-            int cx = hx1 + 8 + width("#", Role.BODY) + UiFont.tabularWidth(tr, hex, Role.BODY, smooth());
-            Theme.fill(ctx, cx, Math.round(rc - 5), cx + 1, Math.round(rc + 5), Tokens.A400);
+            int cx = hx1 + 10 + width("#", Role.BODY) + 2 + UiFont.tabularWidth(tr, hex, Role.BODY, smooth());
+            Theme.fill(ctx, cx, Math.round(rc - 6), cx + 1, Math.round(rc + 6), Tokens.N950);
         }
 
-        int rx = PW - PAD;
-        BooleanSetting chroma = target.chromaSetting();
         if (chroma != null) {
             boolean on = chroma.get();
-            int tw = 28;
-            if (on) Paint.pill(ctx, rx - tw, rc - 7, rx, rc + 7, Tokens.A600);
-            else Paint.surface(ctx, rx - tw, rc - 7, rx, rc + 7, 7, Tokens.SUNKEN, 0, Float.NaN);
-            Paint.circle(ctx, on ? rx - 7 : rx - tw + 7, rc, 11, on ? 0xFFFFFFFF : Tokens.N800);
+            int rx = PW - PAD;
+            if (on) Paint.pill(ctx, rx - TOGGLE_W, rc - 8, rx, rc + 8, Tokens.A600);
+            else Paint.surface(ctx, rx - TOGGLE_W, rc - 8, rx, rc + 8, 8, Tokens.SUNKEN, 0, Float.NaN);
+            Paint.circle(ctx, on ? rx - 8 : rx - TOGGLE_W + 8, rc, 12, on ? 0xFFFFFFFF : Tokens.N800);
             int lw = width("Chroma", Role.SMALL);
-            text(ctx, "Chroma", rx - tw - 6 - lw, rc, Tokens.N800, Role.SMALL);
-            rx -= tw + 12 + lw;
-        }
-        if (target.followsTheme()) {
-            boolean on = target.get() >>> 24 == 0;
-            int tw = width("Theme", Role.LABEL) + 14;
-            boolean ht = in(mx, my, rx - tw, ry, rx, ry + ROW_H);
-            Paint.surface(ctx, rx - tw, ry, rx, ry + ROW_H, Tokens.R_SM, Tokens.E3.noAmbient().withFill(on ? Tokens.ACCENT_SURFACE : ht ? Tokens.N300 : Tokens.N250), 0, Float.NaN);
-            if (on) Paint.ring(ctx, rx - tw, ry, rx, ry + ROW_H, Tokens.R_SM, Theme.alpha(Tokens.A500, 0.7f), 1);
-            text(ctx, "Theme", rx - tw + 7, rc, on ? Tokens.N950 : Tokens.N800, Role.LABEL);
+            text(ctx, "Chroma", rx - TOGGLE_W - 8 - lw, rc, Tokens.N800, Role.SMALL);
         }
 
         // Theme swatches.
         int sy = swatchY();
         UiFont.caps(ctx, tr, "SWATCHES", PAD, sy - 13, Tokens.N600, Role.CAPS_SM, 1f, smooth());
-        int[] pal = ColorSetting.PALETTE;
+        int[] pal = ORDER;
         for (int i = 0; i < pal.length; i++) swatch(ctx, swatchX(i, pal.length), sy, pal[i], mx, my);
 
         // Recent colours (once there are any): eight slots, the empty ones as small dashed squares.
@@ -331,7 +368,7 @@ public final class ColorPicker {
         UiFont.caps(ctx, tr, "RECENT", PAD, ryy - 13, Tokens.N600, Role.CAPS_SM, 1f, smooth());
         List<Integer> recent = ColorHistory.get();
         for (int i = 0; i < 8; i++) {
-            float x = PAD + i * ((SV_W - SW) / 7f);
+            float x = PAD + i * ((SV_W - SW) / 12f);
             if (i < recent.size()) swatch(ctx, x, ryy, recent.get(i), mx, my);
             else Paint.dashed(ctx, Math.round(x) + 3, ryy + 3, Math.round(x) + SW - 3, ryy + SW - 3, Theme.alpha(Tokens.N500, 0.7f));
         }
@@ -375,21 +412,20 @@ public final class ColorPicker {
         if (in(mx, my, PAD - 4, TOP - 4, PAD + SV_W + 4, TOP + SV_H + 4)) { dragging = Part.SV; drag(mx, my); return true; }
         if (in(mx, my, PAD - 6, HUE_Y - 4, PAD + SV_W + 6, HUE_Y + STRIP + 4)) { dragging = Part.HUE; drag(mx, my); return true; }
         if (target.hasAlpha() && in(mx, my, PAD - 6, alphaY() - 4, PAD + SV_W + 6, alphaY() + STRIP + 4)) { dragging = Part.ALPHA; drag(mx, my); return true; }
+        if (target.followsTheme()) {
+            int tw = width("Theme", Role.LABEL) + 14, tx2 = PW - 38;
+            if (in(mx, my, tx2 - tw, 9, tx2, 31)) { target.set(target.getDefault()); load(target.get()); return true; }
+        }
         int ry = rowY();
-        if (in(mx, my, PAD + 48, ry, PAD + 48 + HEX_W, ry + ROW_H)) { hexFocused = true; return true; }
-        if (in(mx, my, PAD, ry, PAD + 20, ry + ROW_H)) { set(initial); return true; } // the "before" half: undo
-        int rx = PW - PAD;
+        int hx1 = PAD + CHIP_W + 12;
+        if (in(mx, my, hx1, ry, hx1 + hexW, ry + ROW_H)) { hexFocused = true; return true; }
+        if (in(mx, my, PAD, ry, PAD + CHIP_W / 2, ry + ROW_H)) { set(initial); return true; } // the "before" half: undo
         BooleanSetting chroma = target.chromaSetting();
         if (chroma != null) {
             int lw = width("Chroma", Role.SMALL);
-            if (in(mx, my, rx - 28 - 6 - lw, ry, rx, ry + ROW_H)) { chroma.set(!chroma.get()); return true; }
-            rx -= 28 + 12 + lw;
+            if (in(mx, my, PW - PAD - TOGGLE_W - 8 - lw, ry, PW - PAD, ry + ROW_H)) { chroma.set(!chroma.get()); return true; }
         }
-        if (target.followsTheme()) {
-            int tw = width("Theme", Role.LABEL) + 14;
-            if (in(mx, my, rx - tw, ry, rx, ry + ROW_H)) { target.set(target.getDefault()); load(target.get()); return true; }
-        }
-        int[] pal = ColorSetting.PALETTE;
+        int[] pal = ORDER;
         int sy = swatchY();
         for (int i = 0; i < pal.length; i++) {
             float x = swatchX(i, pal.length);
@@ -401,7 +437,7 @@ public final class ColorPicker {
         List<Integer> recent = ColorHistory.get();
         int ryy = recentY();
         for (int i = 0; i < Math.min(8, recent.size()); i++) {
-            float x = PAD + i * ((SV_W - SW) / 7f);
+            float x = PAD + i * ((SV_W - SW) / 12f);
             if (in(mx, my, x - 1, ryy - 1, x + SW + 1, ryy + SW + 1)) { set(recent.get(i)); return true; }
         }
         return true;

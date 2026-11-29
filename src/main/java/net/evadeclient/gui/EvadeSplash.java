@@ -355,7 +355,7 @@ public final class EvadeSplash {
             }
             OrderedText t = texts[id];
             if (t == null) {
-                UiFont.Role role = id >= SplashScene.T_TIP && id < SplashScene.T_PERCENT ? UiFont.Role.LABEL : UiFont.Role.SMALL;
+                UiFont.Role role = UiFont.Role.LABEL; // the step label, percentage and tips: LABEL (8 px), never smaller
                 Style st = smooth ? UiFont.style(role, gs) : Style.EMPTY;
                 t = Text.literal(SplashScene.text(id)).setStyle(st).asOrderedText();
                 texts[id] = t;

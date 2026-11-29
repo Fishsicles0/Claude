@@ -66,7 +66,11 @@ public final class HudDraw {
         int x2 = x + w, y2 = y + h, r = Theme.R_HUD;
         switch (Theme.hudStyle) {
             case "Solid" -> Theme.round(ctx, x, y, x2, y2, Theme.hudFill(), r);
-            case "Obsidian" -> Theme.round(ctx, x, y, x2, y2, Theme.hudFill(), Theme.R_HUD_OBSIDIAN);
+            case "Obsidian" -> {
+                int ro = Theme.R_HUD_OBSIDIAN;
+                Theme.round(ctx, x, y, x2, y2, Theme.hudFill(), ro);
+                obsidianRim(ctx, x + ro, y, x2 - ro, o);
+            }
             case "Glass" -> {
                 Theme.round(ctx, x, y, x2, y2, Theme.hudFill(), r);
                 Theme.stroke(ctx, x, y, x2, y2, Theme.alpha(0x30FFFFFF, o), r);
@@ -78,6 +82,18 @@ public final class HudDraw {
                 if (accentEdge) Theme.fadeLine(ctx, x + r, y, x2 - r, Theme.alpha(Theme.RED | 0xFF000000, Math.max(0.35f, o)));
             }
         }
+    }
+
+    /** The Obsidian plate's specular top rim: one device pixel of white at 6%, between the rounded corners. */
+    public static void obsidianRim(DrawContext ctx, int x1, int y, int x2, float opacity) {
+        if (x2 <= x1) return;
+        var m = ctx.getMatrices();
+        float k = Math.max(1f, Theme.deviceScale(ctx));
+        m.pushMatrix();
+        m.translate(0, y);
+        m.scale(1f, 1f / k);
+        Theme.fill(ctx, x1, 0, x2, 1, Theme.alpha(0xFFFFFFFF, 0.06f * opacity));
+        m.popMatrix();
     }
 
     // ---- text in a widget's font ----------------------------------------------------------------------

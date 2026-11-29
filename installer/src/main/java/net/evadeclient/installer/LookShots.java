@@ -18,18 +18,18 @@ final class LookShots {
     static void render(Path out) throws Exception {
         Files.createDirectories(out);
         LauncherView v = new LauncherView();
-        v.version = "2.4.0";
+        v.version = LauncherInfo.VERSION;
         Path mc = Paths.get("C:/Users/Player/AppData/Roaming/.minecraft");
         v.settings.minecraftDir = mc.toString();
         v.settings.defaultMemoryGb = 4;
         InstallerCore.ModFile mod = new InstallerCore.ModFile("Sodium", "0.6.13", "", "", "sodium-fabric-0.6.13+mc1.21.11.jar",
                 "AANobbMI", List.of(), Map.of());
-        v.release = new InstallerCore.Release("2.0.1", "", "", "0.18.6", "0.141.6+1.21.11", "", "", "", mod,
+        v.release = new InstallerCore.Release(Screenshots.CLIENT, "", "", "0.18.6", "0.141.6+1.21.11", "", "", "", mod,
                 List.of(mod), "1.4.0", "downloads/Evade-Clips.exe", "", null, null, mod, mod, mod, List.of(mod), mod);
         v.news = Screenshots.sampleNews();
         v.newsLoading = false;
         v.content.offline = true;
-        InstallerCore.Installed now = new InstallerCore.Installed("2.0.1", "0.18.6", "0.141.6+1.21.11");
+        InstallerCore.Installed now = new InstallerCore.Installed(Screenshots.CLIENT, "0.18.6", "0.141.6+1.21.11");
         Launcher.Instance main = Screenshots.instance("default", mc.resolve("evade"), "Main", now, 4, 16);
         Launcher.Instance pvp = Screenshots.instance("pvp", mc.resolve("evade-instances/pvp"), "PvP", now, 2, 9);
         Launcher.Instance bw = Screenshots.instance("bedwars", mc.resolve("evade-instances/bedwars"), "Bedwars", now, 3, 11);

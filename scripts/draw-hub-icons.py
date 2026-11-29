@@ -655,6 +655,53 @@ def hourglass():
     save(im, "hourglass")
 
 
+@icon
+def list_ordered():
+    im, d = canvas()
+    for i, y in enumerate((24, 48, 72)):
+        circle(d, 18, y, 5, fill=True)
+        line(d, (34, y), (82, y))
+    save(im, "list_ordered")
+
+
+@icon
+def table():
+    im, d = canvas()
+    box(d, 12, 16, 84, 80, r=8)
+    d.rounded_rectangle((14, 18, 82, 34), radius=6, fill=WHITE)
+    line(d, (14, 56), (82, 56))
+    line(d, (40, 34), (40, 78))
+    save(im, "table")
+
+
+@icon
+def motion():
+    im, d = canvas()
+    circle(d, 62, 48, 18)
+    arc(d, 50, 48, 18, 110, 250, w=W - 2)
+    arc(d, 38, 48, 18, 120, 240, w=W - 3)
+    line(d, (10, 36), (22, 36), w=W - 3)
+    line(d, (10, 60), (22, 60), w=W - 3)
+    save(im, "motion")
+
+
+@icon
+def download():
+    im, d = canvas()
+    line(d, (48, 12), (48, 60))
+    line(d, (30, 44), (48, 62), (66, 44))
+    line(d, (16, 66), (16, 82), (80, 82), (80, 66))
+    save(im, "download")
+
+
+@icon
+def link():
+    im, d = canvas()
+    d.rounded_rectangle((10, 34, 50, 62), radius=14, outline=WHITE, width=W)
+    d.rounded_rectangle((46, 34, 86, 62), radius=14, outline=WHITE, width=W)
+    save(im, "link")
+
+
 def main():
     nav.OUT.mkdir(parents=True, exist_ok=True)
     for f in ICONS.values():

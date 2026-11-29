@@ -170,7 +170,7 @@ public final class LauncherView extends JPanel {
     /** News pictures fetched from a news item's "image" (url -> picture). */
     final Map<String, Image> newsImages = new HashMap<>();
     private final String[][] slides = {
-            {"menu", "EVADE CLIENT", "Your game, sharper", "A clean menu with every module one click away: search, profiles and keybinds in one place."},
+            {"menu", "EVADE CLIENT", "Every module, one click away", "A clean menu with search, profiles and keybinds in one place."},
             {"hud", "HUD", "A HUD you place yourself", "Drag every element where you want it. FPS, CPS, armour, cooldowns and more, server-safe."},
             {"styles", "STYLES", "Pick the look you like", "Cards, list or compact menus, with themes from classic red to OLED black."},
             {"clips", "EVADE CLIPS · BUILT IN", "Every clutch, saved", "Instant replay runs while you play. Save the last 30 seconds with one key, then edit and share."}};
@@ -1219,26 +1219,44 @@ public final class LauncherView extends JPanel {
     /** Top bar, left: Evade's links, then the player's servers (icons, and + to add one). */
     private void paintLinksPill(Graphics2D g) {
         List<String[]> links = new ArrayList<>();
-        links.add(new String[]{"link-site", "globe", "evadeclient.com"});
+        links.add(new String[]{"link-site", "globe", "Website"});
         links.add(new String[]{"link-docs", "book", "Guides"});
         links.add(new String[]{"link-changelog", "list", "Changelog"});
         if (!DISCORD.isBlank()) links.add(new String[]{"link-discord", "chat", "Discord"});
         if (!YOUTUBE.isBlank()) links.add(new String[]{"link-youtube", "video", "YouTube"});
         if (!TIKTOK.isBlank()) links.add(new String[]{"link-tiktok", "music", "TikTok"});
         int x = CX, y = 22, h = 40;
-        int w = links.size() * 36 + 8;
+        // one segmented chip of labelled links; icons only when the top bar is short of room
+        g.setFont(interSemi.deriveFont(12f));
+        int[] bw = new int[links.size()];
+        int labelled = 8;
+        for (int i = 0; i < links.size(); i++) { bw[i] = 16 + 7 + g.getFontMetrics().stringWidth(links.get(i)[2]) + 22; labelled += bw[i] + (i > 0 ? 2 : 0); }
+        boolean labels = x + labelled + 12 + 8 + 92 + 2 * 36 <= topRightStart - 12;
+        if (!labels) for (int i = 0; i < bw.length; i++) bw[i] = 32;
+        int w = 8;
+        for (int i = 0; i < bw.length; i++) w += bw[i] + (i > 0 ? (labels ? 2 : 4) : 0);
         bar(g, x, y, w, h);
+        int bx = x + 4;
         for (int i = 0; i < links.size(); i++) {
             String id = links.get(i)[0];
-            int bx = x + 4 + i * 36;
             float t = anim(id, id.equals(hovered));
+            float p = press(id);
             if (t > 0) {
                 g.setColor(new Color(255, 255, 255, Math.round(16 * t)));
-                g.fill(Obsidian.rr(bx, y + 4 + press(id), 32, 32, Obsidian.R_SM));
+                g.fill(Obsidian.rr(bx, y + 4 + p, bw[i], 32, Obsidian.R_SM));
             }
-            icon(g, links.get(i)[1], bx + 16, y + 20, 16, mix(DIM, TEXT, t));
-            hit(id, new Rectangle(bx, y + 4, 32, 32));
-            tip(id, links.get(i)[2]);
+            Color c = mix(Obsidian.N800, TEXT, t);
+            if (labels) {
+                icon(g, links.get(i)[1], bx + 11 + 8, (int) Math.round(y + 20 + p), 15, c);
+                g.setFont(interSemi.deriveFont(12f));
+                g.setColor(c);
+                g.drawString(links.get(i)[2], bx + 11 + 16 + 7, (float) (y + 24.5 + p));
+            } else {
+                icon(g, links.get(i)[1], bx + 16, (int) Math.round(y + 20 + p), 16, c);
+                tip(id, links.get(i)[2]);
+            }
+            hit(id, new Rectangle(bx, y + 4, bw[i], 32));
+            bx += bw[i] + (labels ? 2 : 4);
         }
         paintServersPill(g, x + w + 12, y, topRightStart - 12 - (x + w + 12));
     }
@@ -1264,21 +1282,7 @@ public final class LauncherView extends JPanel {
                 float t = anim(id, id.equals(hovered) || id.equals(overlay));
                 String k = ServersDat.key(sv.address());
                 Image icon = serverIcons.get(k);
-                Shape was = g.getClip();
-                g.clip(new RoundRectangle2D.Double(bx + 2, by + 2, 28, 28, 16, 16));
-                if (icon != null) {
-                    Object hint = g.getRenderingHint(RenderingHints.KEY_INTERPOLATION);
-                    g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
-                    g.drawImage(icon, bx + 2, by + 2, 28, 28, null);
-                    g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, hint);
-                } else tile(g, bx + 2, by + 2, 28, sv.name());
-                g.setClip(was);
-                if (t > 0.01f) {
-                    g.setColor(new Color(255, 85, 102, Math.round(220 * t)));
-                    g.setStroke(new BasicStroke(1.75f));
-                    g.draw(new RoundRectangle2D.Double(bx + 1, by + 1, 30, 30, 16, 16));
-                    g.setStroke(new BasicStroke(1f));
-                }
+                serverTile(g, bx + 2, by + 2, 28, icon, sv.name(), t);
                 Color dc = serverStatus.containsKey(k) ? OK : serverDown.contains(k) ? LauncherTheme.DANGER : null;
                 if (dc != null) {
                     g.setColor(new Color(0x121419));
@@ -1299,6 +1303,34 @@ public final class LauncherView extends JPanel {
             }
         }
         serversPillX = sx;
+    }
+
+    /**
+     * A server's tile: its own favicon inset on a neutral n250 plate (so a colourful favicon reads as a picture, not a
+     * coloured button), or the plate with an n900 monogram. Hover lifts the plate; nothing turns red.
+     */
+    void serverTile(Graphics2D g, int x, int y, int s, Image icon, String name, float hover) {
+        Shape plate = Obsidian.rr(x, y, s, s, Obsidian.R_SM);
+        g.setColor(mix(Obsidian.N250, Obsidian.N350, hover));
+        g.fill(plate);
+        Obsidian.rim(g, plate, .08f + .06f * hover);
+        if (icon != null) {
+            int in = Math.max(3, Math.round(s * 0.14f)), is = s - 2 * in;
+            Shape was = g.getClip();
+            g.clip(Obsidian.rr(x + in, y + in, is, is, Obsidian.R_XS - 1));
+            Object hint = g.getRenderingHint(RenderingHints.KEY_INTERPOLATION);
+            g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, icon.getWidth(null) <= is ? RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR
+                    : RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+            g.drawImage(icon, x + in, y + in, is, is, null);
+            g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, hint);
+            g.setClip(was);
+        } else {
+            String letter = name == null || name.isBlank() ? "?" : name.strip().substring(0, 1).toUpperCase();
+            g.setFont(interSemi.deriveFont(s * 0.44f));
+            g.setColor(Obsidian.N900);
+            center(g, letter, x, y, s, s);
+        }
+        Obsidian.border(g, x, y, s, s, Obsidian.R_SM, Obsidian.white(.06f + .10f * hover));
     }
 
     /** Where the first server icon sits (the server card opens under it). */
@@ -1420,7 +1452,8 @@ public final class LauncherView extends JPanel {
 
     private void paintHeroIdle(Graphics2D g, Launcher.Instance sel, int x, int y, int w, int h) {
         // tag
-        String tag = "EVADE CLIENT" + (sel != null && sel.installed != null ? "  ·  " + sel.installed.evadeVersion() : "");
+        String cv = clientVersion(sel);
+        String tag = cv != null ? "CLIENT " + cv : "EVADE CLIENT";
         g.setFont(semi(10f, tag));
         int tw = (int) (g.getFontMetrics().stringWidth(tag) + tag.length() * 1.3f) + 24;
         g.setColor(Obsidian.white(.06f));
@@ -1471,22 +1504,51 @@ public final class LauncherView extends JPanel {
         boolean checking = release == null && releaseError == null;
         String label = checking ? "CHECKING" : sel != null && (sel.installed == null || reason != null || sel.dirty) && release != null ? "UPDATE & PLAY" : "PLAY";
         if (running != null) label = "PLAYING";
-        int by = y + h - 40 - 64;
-        launchButton(g, "play", x, by, 232, 64, label, checking ? "ONE MOMENT" : sub, ready && sel != null);
+        // Play sits 48px (32dp) above the hero's bottom edge; the carousel dots share its centre line
+        int by = y + h - 48 - 64;
+        boolean crash = game.crashCardShown(sel);
+        if (crash) {
+            // a crash card offers the fix as the one Primary: Play steps down to Secondary meanwhile
+            secondaryPlay(g, "play", x, by, 232, 64, label, ready && sel != null);
+        } else launchButton(g, "play", x, by, 232, 64, label, checking ? "ONE MOMENT" : sub, ready && sel != null);
         squareButton(g, "home-switch", x + 232 + 12, by, 64, "instances", "Switch instance");
         game.heroButtons(g, sel, x + 232 + 12 + 64 + 12, by);
+        // above Play: where they left off ("Last played 2 h ago · Evade Practice")
+        String last = game.lastPlayedLine(sel);
+        if (last != null) {
+            g.setFont(interSemi.deriveFont(10.5f));
+            g.setColor(FAINT);
+            spaced(g, ellipsizeEnd(g, last.toUpperCase(java.util.Locale.ROOT), w - 40), x, by - 22, 0.9f);
+        }
 
-        // artwork dots
-        int dx = x + w;
+        // artwork dots, right-aligned to the hero's inner edge on Play's centre line
+        int dx = x + w, dcy = by + 32;
         for (int i = slides.length - 1; i >= 0; i--) {
             boolean on = i == slide;
-            int dw = on ? 20 : 8;
+            float a = anim("dot-on:" + i, on);
+            int dw = Math.round(8 + 14 * a);
             dx -= dw;
-            g.setColor(on ? new Color(255, 255, 255, 210) : new Color(255, 255, 255, 60));
-            g.fill(new RoundRectangle2D.Double(dx, y + h - 40 - 4, dw, 8, 8, 8));
-            hit("dot:" + i, new Rectangle(dx - 3, y + h - 54, dw + 6, 28));
+            g.setColor(mix(new Color(255, 255, 255, 60), new Color(255, 255, 255, 220), a));
+            g.fill(new RoundRectangle2D.Double(dx, dcy - 4, dw, 8, 8, 8));
+            hit("dot:" + i, new Rectangle(dx - 3, dcy - 14, dw + 6, 28));
             dx -= 8;
         }
+    }
+
+    /** Play while a crash card offers the fix: a Secondary button (the fix is the one Primary). */
+    private void secondaryPlay(Graphics2D g, String id, int x, int y, int w, int h, String label, boolean enabled) {
+        float t = enabled ? anim(id, id.equals(hovered)) : 0;
+        float p = enabled ? press(id) : 0;
+        Obsidian.secondary(g, x, y, w, h, Obsidian.R_MD, t, p);
+        g.setFont(interBold.deriveFont(17f));
+        FontMetrics fm = g.getFontMetrics();
+        int iw = 13, gap = 10, lw = fm.stringWidth(label);
+        int tx = x + (w - lw - iw - gap) / 2;
+        Color fg = enabled ? mix(Obsidian.N900, TEXT, t) : Obsidian.N600;
+        icon(g, "play", tx + iw / 2, (int) Math.round(y + h / 2 + p), iw, fg);
+        g.setColor(fg);
+        g.drawString(label, tx + iw + gap, (float) (y + p + (h - fm.getHeight()) / 2f + fm.getAscent()));
+        hit(id, new Rectangle(x, y, w, h));
     }
 
     /** The big red Play button: a bold label and a small line under it. */
@@ -1548,7 +1610,9 @@ public final class LauncherView extends JPanel {
         // stage: backlight, a floor shadow and the bust
         double cx = x + w / 2.0, floor = y + stageH;
         Obsidian.glow(g, cx, y + 96, 120, 100, RED, 0.18f);
-        Obsidian.glow(g, cx, floor - 2, 96, 12, Obsidian.N0, 0.65f);
+        int rawMode = ThemedGraphics.raw(g, true);
+        Obsidian.glow(g, cx, floor - 2, 96, 12, Obsidian.N0, LauncherTheme.light() ? 0.22f : 0.65f);
+        ThemedGraphics.mode(g, rawMode);
         paintBust(g, (int) cx, y + 44, stageH - 50);
         g.setClip(clip);
         g.setPaint(Obsidian.linear(cx - 80, 0, cx + 80, 0, new float[]{0f, .5f, 1f},
@@ -1625,7 +1689,7 @@ public final class LauncherView extends JPanel {
             lit = litBust(src, iw, cropH, devW, devH, body, sx, rimC);
             busts.put(key, lit);
         }
-        double bx = cx - dw / 2, by = body ? top : top + (h - dh) / 2;
+        double bx = cx - dw / 2 - Math.ceil(14 * sx) / sx, by = (body ? top : top + (h - dh) / 2) - Math.ceil(14 * sx) / sx;
         Graphics2D q = (Graphics2D) g.create();
         q.setTransform(new AffineTransform());
         q.drawImage(lit, (int) Math.round(bx * sx + t.getTranslateX()), (int) Math.round(by * t.getScaleY() + t.getTranslateY()), null);
@@ -1634,6 +1698,8 @@ public final class LauncherView extends JPanel {
 
     /** Scales the picture to device size (pixel-art crisp when enlarging) and adds the key and back rim lights. */
     private static BufferedImage litBust(Image src, int iw, int cropH, int w, int h, boolean body, double sx, Color rimC) {
+        // the picture at device size, inside a margin for its halo
+        int pad = (int) Math.ceil(14 * sx);
         BufferedImage base = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
         Graphics2D b = base.createGraphics();
         b.setRenderingHint(RenderingHints.KEY_INTERPOLATION, iw * 2 < w ? RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR
@@ -1645,25 +1711,26 @@ public final class LauncherView extends JPanel {
         b.drawImage(src, 0, 0, w, h, 0, 0, iw, cropH, null);
         b.dispose();
         int[] px = ((java.awt.image.DataBufferInt) base.getRaster().getDataBuffer()).getData();
+        // soft key light from the top-left: a gentle lift on surfaces facing it (the top-left of each silhouette edge),
+        // fading over a few pixels instead of a 1px stroke
         int[] out = px.clone();
-        int k = Math.max(1, (int) Math.round(1 * sx)), kb = Math.max(1, (int) Math.round(2 * sx));
+        int k = Math.max(1, (int) Math.round(1.5 * sx));
         for (int y = 0; y < h; y++) {
             for (int x = 0; x < w; x++) {
                 int i = y * w + x, a = px[i] >>> 24;
                 if (a == 0) continue;
-                // key rim: an edge whose top-left neighbour is empty catches white light
-                int nx = x - k, ny = y - k;
-                int na = nx < 0 || ny < 0 ? 0 : px[ny * w + nx] >>> 24;
-                float key = Math.max(0, a - na) / 255f * 0.30f;
-                // back rim: an edge whose right neighbour is empty glows red
-                int rx = x + kb;
-                int ra = rx >= w ? 0 : px[y * w + rx] >>> 24;
-                float back = Math.max(0, a - ra) / 255f * 0.55f;
+                float lift = 0;
+                for (int d = 1; d <= k; d++) {
+                    int nx = x - d, ny = y - d;
+                    int na = nx < 0 || ny < 0 ? 0 : px[ny * w + nx] >>> 24;
+                    lift = Math.max(lift, Math.max(0, a - na) / 255f * (0.22f * (k - d + 1) / k));
+                }
+                if (lift <= 0) continue;
                 int c = px[i];
                 int r = (c >> 16) & 255, gg = (c >> 8) & 255, bb = c & 255;
-                r = Math.max(0, Math.min(255, Math.round(r + (255 - r) * key + (rimC.getRed() - r) * back * 0.85f)));
-                gg = Math.max(0, Math.min(255, Math.round(gg + (255 - gg) * key + (rimC.getGreen() - gg) * back * 0.85f)));
-                bb = Math.max(0, Math.min(255, Math.round(bb + (255 - bb) * key + (rimC.getBlue() - bb) * back * 0.85f)));
+                r = Math.min(255, Math.round(r + (255 - r) * lift));
+                gg = Math.min(255, Math.round(gg + (255 - gg) * lift));
+                bb = Math.min(255, Math.round(bb + (255 - bb) * lift));
                 out[i] = (a << 24) | (r << 16) | (gg << 8) | bb;
             }
         }
@@ -1679,7 +1746,25 @@ public final class LauncherView extends JPanel {
                 }
             }
         }
-        return base;
+        // a symmetric emissive halo behind the silhouette (accent @ .18, ~6dp), instead of a one-sided stroke
+        BufferedImage lit = new BufferedImage(w + 2 * pad, h + 2 * pad, BufferedImage.TYPE_INT_ARGB_PRE);
+        int[] halo = ((java.awt.image.DataBufferInt) lit.getRaster().getDataBuffer()).getData();
+        int lw = w + 2 * pad, rgb = rimC.getRGB() & 0xFFFFFF;
+        for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++) {
+                int a = px[y * w + x] >>> 24;
+                if (a > 0) halo[(y + pad) * lw + x + pad] = (a << 24) | 0xFFFFFF;
+            }
+        Obsidian.blur(lit, 6 * 1.5 * sx / 1.6);
+        int cr = (rgb >> 16) & 255, cg = (rgb >> 8) & 255, cb = rgb & 255;
+        for (int i = 0; i < halo.length; i++) {
+            int a = (int) ((halo[i] >>> 24) * 0.30f);
+            halo[i] = (a << 24) | ((cr * a / 255) << 16) | ((cg * a / 255) << 8) | (cb * a / 255);
+        }
+        Graphics2D lg = lit.createGraphics();
+        lg.drawImage(base, pad, pad, null);
+        lg.dispose();
+        return lit;
     }
 
     /** A painter for what sits behind a glass panel (in launcher px, offset to the panel's own origin). */
@@ -1839,7 +1924,7 @@ public final class LauncherView extends JPanel {
             g.setColor(mix(new Color(0x16181F), new Color(0x1B1E25), t));
             g.fill(box);
             Obsidian.sheen(g, box, 1f);
-            int ih = ch - 64;
+            int ih = ch - 84;
             Image img = e.image() != null ? newsImages.get(e.image()) : null;
             if (img == null) img = heroImages.get(fallback[i % fallback.length]);
             Shape was = g.getClip();
@@ -1858,15 +1943,17 @@ public final class LauncherView extends JPanel {
                 g.setColor(Color.WHITE);
                 center(g, "NEW", cx + 10, top + 10, pw, 20);
             }
-            int ty = top + ih + 24;
-            g.setFont(interSemi.deriveFont(14.5f));
+            // the title wraps to two lines (never "deep…"), the date under it
+            int ty = top + ih + 22;
+            g.setFont(interSemi.deriveFont(14f));
             g.setColor(TEXT);
-            g.drawString(ellipsizeEnd(g, e.title() + (e.summary().isEmpty() ? "" : ": " + e.summary()), cw - 70), cx + 14, ty);
-            g.setFont(inter.deriveFont(12f));
+            List<String> lines = wrapLines(g, e.title() + (e.summary().isEmpty() ? "" : ": " + e.summary()), cw - 66, 2);
+            for (int li = 0; li < lines.size(); li++) g.drawString(lines.get(li), cx + 14, ty + li * 18);
+            g.setFont(inter.deriveFont(11.5f));
             g.setColor(FAINT);
-            g.drawString(e.date(), cx + 14, ty + 20);
+            g.drawString(e.date(), cx + 14, ty + 2 * 18 + 2); // dates line up across the cards
             // square open-link button
-            int sb = 36, sx = cx + cw - sb - 12, sy = top + ih + 14;
+            int sb = 36, sx = cx + cw - sb - 12, sy = top + ih + 12;
             // a ghost icon: quiet until the card is under the cursor
             if (t > 0.01f) {
                 g.setColor(Obsidian.alpha(Obsidian.N400, .55f * t));
@@ -1898,11 +1985,7 @@ public final class LauncherView extends JPanel {
         raised(g, x, y, cw, ch);
         String k = ServersDat.key(sv.address());
         Image icon = serverIcons.get(k);
-        Shape was = g.getClip();
-        g.clip(new RoundRectangle2D.Double(x + 20, y + 20, 48, 48, 16, 16));
-        if (icon != null) g.drawImage(icon, x + 20, y + 20, 48, 48, null);
-        else tile(g, x + 20, y + 20, 48, sv.name());
-        g.setClip(was);
+        serverTile(g, x + 20, y + 20, 48, icon, sv.name(), 0);
         g.setFont(interBold.deriveFont(16f));
         g.setColor(TEXT);
         g.drawString(ellipsizeEnd(g, sv.name(), cw - 104), x + 82, y + 40);
@@ -2351,7 +2434,7 @@ public final class LauncherView extends JPanel {
         g.drawString("ready to play.", x - 1, 173);
         g.setFont(inter.deriveFont(13.5f));
         g.setColor(DIM);
-        String ver = release != null ? "v" + release.evadeVersion() : "the latest version";
+        String ver = release != null ? release.evadeVersion() : "the latest version";
         wrap(g, "One install sets up Fabric, Fabric API and Evade Client " + ver + " in their own folder, and adds an Evade Client "
                 + "profile to your Minecraft Launcher. After that, Play keeps it up to date.", x, 206, 330, 21);
 
@@ -2445,7 +2528,7 @@ public final class LauncherView extends JPanel {
         Color ic = DIM;
         if (releaseError != null) { info = EvadeInstaller.sentence(releaseError) + " Check your connection and press Retry."; ic = LauncherTheme.DANGER; }
         else if (release == null) info = "Checking for the latest version…";
-        else info = "Evade Client v" + release.evadeVersion() + " for Minecraft " + InstallerCore.MC_VERSION;
+        else info = "Evade Client " + release.evadeVersion() + " for Minecraft " + InstallerCore.MC_VERSION;
         List<String> lines = wrapLines(g, info, w - 14, 2);
         int iy = y + h - 108 - 16 * (lines.size() - 1);
         g.setColor(ic);
@@ -2933,7 +3016,7 @@ public final class LauncherView extends JPanel {
         g.drawString("Evade Launcher", jx + 48, ay + 38);
         g.setFont(inter.deriveFont(12f));
         g.setColor(FAINT);
-        g.drawString(ellipsizeEnd(g, "Launcher " + version + "  ·  Sign-in stays with the Minecraft Launcher", jw - 48), jx + 48, ay + 56);
+        g.drawString(ellipsizeEnd(g, "Launcher " + version + (clientVersion(selected()) != null ? "  ·  Client " + clientVersion(selected()) : "") + "  ·  Sign-in stays with the Minecraft Launcher", jw - 48), jx + 48, ay + 56);
         int ly = ay + ah - 20 - 36;
         paintVersionRows(g, jx, ay + 76, jw, ly - 4);
         if (legacyClips && !clipsBlocked) {
@@ -2972,7 +3055,7 @@ public final class LauncherView extends JPanel {
         }
         Image api = apiJar != null && java.nio.file.Files.isRegularFile(apiJar) ? ModIcons.get(apiJar, this::repaint) : null;
         Object[][] rows = {
-                {"Evade Client", mark, in != null ? "v" + in.evadeVersion() : "—", release != null ? "v" + release.evadeVersion() : "…"},
+                {"Evade Client", mark, in != null ? in.evadeVersion() : "—", release != null ? release.evadeVersion() : "…"},
                 {"Fabric Loader", null, in != null ? in.loaderVersion() : "—", release != null ? release.loaderVersion() : "…"},
                 {"Fabric API", api, in != null ? InstallerCore.shortVersion(in.fabricApiVersion()) : "—", release != null ? InstallerCore.shortVersion(release.fabricApiVersion()) : "…"}};
         int ry = y;
@@ -3938,6 +4021,15 @@ public final class LauncherView extends JPanel {
         if (!calm && rise != 0) q.translate(0, (1 - e) * rise);
         animating = true;
         return q;
+    }
+
+    /**
+     * The Evade Client version an instance runs: one source of truth for every label (Home pill, Settings, Game page,
+     * instance rows): the version installed in it, else the latest release Play would install. Null when unknown.
+     */
+    String clientVersion(Launcher.Instance i) {
+        if (i != null && i.installed != null) return i.installed.evadeVersion();
+        return release != null ? release.evadeVersion() : null;
     }
 
     /** The last control clicked and when (primary buttons "ignite" when pressed). */

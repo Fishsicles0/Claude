@@ -325,6 +325,8 @@ public final class SettingsPage {
             k.textCentredY("+", x - 8, my, Tokens.N600, Role.BODY);
             x -= 14;
             x = keyChip(k, mod, rid, x, my) - 12;
+            // A module with its own Mode setting already says how it behaves: Hold | Toggle would be a second answer.
+            if (hasMode(mod)) return x + 12;
             List<String> modes = List.of("Hold", "Toggle");
             int sw = Segmented.width(k, modes);
             Segmented.draw(k, "bm:" + rid, x - sw, my - Segmented.H / 2, modes, mod.isHoldBind() ? "Hold" : "Toggle", true, o -> {
@@ -356,16 +358,17 @@ public final class SettingsPage {
             }
             if (hover && enabled) hoverSlider = n;
         } else if (item instanceof ModeSetting md) {
-            List<String> opts = md.getModes();
+            List<String> ids = md.getModes(), opts = labels(ids);
+            String cur = CHOICE_LABELS.getOrDefault(md.get(), md.get());
             int segW = Segmented.width(k, opts);
             if (opts.size() <= 3 && segW <= 240) {
-                Segmented.draw(k, "c:" + rid, right - segW, my - Segmented.H / 2, opts, md.get(), enabled, o -> { md.set(o); EvadeClient.config.save(); });
+                Segmented.draw(k, "c:" + rid, right - segW, my - Segmented.H / 2, opts, cur, enabled, o -> { md.set(fromLabel(ids, o)); EvadeClient.config.save(); });
                 left = right - segW;
             } else {
                 int w = 96;
                 for (String o : opts) w = Math.max(w, k.width(o, Role.BODY) + 40);
                 w = Math.min(w, 220);
-                Dropdown.draw(k, "c:" + rid, right - w, my - Dropdown.H / 2, w, opts, md.get(), enabled, o -> { md.set(o); EvadeClient.config.save(); });
+                Dropdown.draw(k, "c:" + rid, right - w, my - Dropdown.H / 2, w, opts, cur, enabled, o -> { md.set(fromLabel(ids, o)); EvadeClient.config.save(); });
                 left = right - w;
             }
         } else if (item instanceof ColorSetting c) {
@@ -380,6 +383,25 @@ public final class SettingsPage {
         return left;
     }
 
+    private static boolean hasMode(Module mod) {
+        for (Setting<?> st : mod.getSettings()) if (st instanceof ModeSetting && st.getName().equalsIgnoreCase("Mode")) return true;
+        return false;
+    }
+
+    /** Friendlier names for a few technical choices (display only: the saved value keeps its id). */
+    private static final java.util.Map<String, String> CHOICE_LABELS = java.util.Map.of("Ease Out Back", "Bouncy", "Linear", "Steady");
+
+    private static List<String> labels(List<String> opts) {
+        List<String> out = new java.util.ArrayList<>(opts.size());
+        for (String o : opts) out.add(CHOICE_LABELS.getOrDefault(o, o));
+        return out;
+    }
+
+    private static String fromLabel(List<String> opts, String label) {
+        for (String o : opts) if (CHOICE_LABELS.getOrDefault(o, o).equals(label)) return o;
+        return label;
+    }
+
     private static String plain(double d) {
         return d == Math.rint(d) && Math.abs(d) < 1e15 ? String.valueOf((long) d) : String.valueOf(d);
     }
@@ -392,12 +414,11 @@ public final class SettingsPage {
         float hov = k.anim(id + "#h", (st & Kit.HOVER) != 0 ? 1f : 0f);
         float t = k.anim(id + "#t", on ? 1f : 0f);
         k.remember(id + "#w", t);
-        Paint.surface(k.ctx, x, my - 9, right, my + 9, Tokens.R_XS, Tokens.SUNKEN.withFill(Theme.lerpColor(Tokens.N150, Tokens.N250, hov * 0.6f)), 0, Float.NaN);
-        if (t > 0.01f) {
-            Paint.rect(k.ctx, x, my - 9, right, my + 9, Tokens.R_XS, Theme.alpha(Tokens.ACCENT_SURFACE, t));
-            Paint.ring(k.ctx, x, my - 9, right, my + 9, Tokens.R_XS, Theme.alpha(Tokens.A500, 0.75f * t), 1);
-        }
-        if (t > 0.5f) Icons.draw(k.ctx, "check", x + 5, my - 4, 8, Theme.alpha(Tokens.A400, t));
+        // A checkbox chip: ghost (an outline) when off, a solid n250 with a check when on. Neutral: the bind isn't red.
+        if (hov > 0.01f || t < 0.99f) Paint.rect(k.ctx, x, my - 9, right, my + 9, Tokens.R_XS, Theme.alpha(Tokens.N200, 0.7f * hov * (1 - t)));
+        Paint.ring(k.ctx, x, my - 9, right, my + 9, Tokens.R_XS, Theme.alpha(Tokens.N400, 1f - t), 1);
+        if (t > 0.01f) Paint.rect(k.ctx, x, my - 9, right, my + 9, Tokens.R_XS, Theme.alpha(Theme.lerpColor(Tokens.N250, Tokens.N300, hov), t));
+        if (t > 0.5f) Icons.draw(k.ctx, "check", x + 5, my - 4, 8, Theme.alpha(Tokens.N950, t));
         k.textCentredY(label, x + 7 + Math.round(9 * t), my, Theme.lerpColor(Tokens.N700, Tokens.N950, Math.max(t, hov * 0.6f)), Role.LABEL);
         if ((st & Kit.FOCUSED) != 0) Paint.focusRing(k, x, my - 9, right, my + 9, Tokens.R_XS, Tokens.FOCUS_RING);
         k.hit(id, x, my - 9, right, my + 9, toggle);
@@ -416,13 +437,31 @@ public final class SettingsPage {
                 : !users.isEmpty() || rejected ? KeyChip.Mode.CONFLICT : KeyChip.Mode.BOUND;
         String label = self instanceof Module m ? Keybinds.comboName(code, m.getBindMods()) : KeySetting.keyName(code);
         label = KeyChip.label(label);
-        int w = KeyChip.width(k, mode, label);
+        int w;
         String tip = !users.isEmpty() ? "Also bound to: " + String.join(", ", users) : null;
-        KeyChip.draw(k, "key:" + rid, right - w, my - KeyChip.H / 2, mode, label, tip, () -> startListening(self));
-        String hint = rejected ? rejectMsg : l ? (isMenuKey(self) ? "Esc cancel · Del reset" : "Esc cancel · Del clear") : null;
+        if (mode == KeyChip.Mode.NONE) {
+            // Unbound: a solid chip that says what it does ("Set key"), not a dash.
+            String t = "Set key";
+            w = Math.max(KeyChip.MIN_W, k.width(t, Role.LABEL) + 16);
+            int x = right - w, y = my - KeyChip.H / 2;
+            String id = "key:" + rid;
+            int st = k.state(id, x, y, right, y + KeyChip.H, true);
+            float hov = k.anim(id + "#h", (st & Kit.HOVER) != 0 ? 1f : 0f);
+            Paint.rect(k.ctx, x, y, right, y + KeyChip.H, Tokens.R_XS, Theme.lerpColor(Tokens.N150, Tokens.N200, hov));
+            Paint.ring(k.ctx, x, y, right, y + KeyChip.H, Tokens.R_XS, Tokens.N400, 1f / Theme.deviceScale(k.ctx) * 1.0001f);
+            k.textCentredY(t, x + (w - k.width(t, Role.LABEL)) / 2, my, Theme.lerpColor(Tokens.N800, Tokens.N950, hov), Role.LABEL);
+            if ((st & Kit.FOCUSED) != 0) Paint.focusRing(k, x, y, right, y + KeyChip.H, Tokens.R_XS, Tokens.FOCUS_RING);
+            k.hit(id, x, y, right, y + KeyChip.H, () -> startListening(self));
+        } else {
+            w = KeyChip.width(k, mode, label);
+            KeyChip.draw(k, "key:" + rid, right - w, my - KeyChip.H / 2, mode, label, tip, () -> startListening(self));
+        }
+        // A clash says so on the row (in the warning colour), not only in a tooltip.
+        String hint = rejected ? rejectMsg : l ? (isMenuKey(self) ? "Esc cancel · Del reset" : "Esc cancel · Del clear")
+                : tip != null ? k.ellipsize(tip, Role.SMALL, 170) : null;
         if (hint != null) {
             int hw = k.width(hint, Role.SMALL);
-            k.textCentredY(hint, right - w - 8 - hw, my, rejected ? Tokens.DANGER : Tokens.N700, Role.SMALL);
+            k.textCentredY(hint, right - w - 8 - hw, my, rejected || tip != null && !l ? Tokens.WARN : Tokens.N700, Role.SMALL);
             return right - w - 16 - hw;
         }
         return right - w;
@@ -449,7 +488,7 @@ public final class SettingsPage {
         if (themed) k.text(hex, x - 8 - hw, Math.round(ty), Tokens.N800, Role.LABEL);
         else UiFont.drawTabular(k.ctx, k.tr, hex, x - 8 - hw, Math.round(ty), Theme.lerpColor(Tokens.N800, Tokens.N950, hov), Role.LABEL, k.smooth);
         if ((st & Kit.FOCUSED) != 0) Paint.focusRing(k, x, my - 8, right, my + 8, Tokens.R_XS, Tokens.FOCUS_RING);
-        if (enabled) k.hit(id, x - 8 - hw, my - 9, right, my + 9, () -> host.openPicker(c, x - 6, my));
+        if (enabled) k.hit(id, x - 8 - hw, my - 9, right, my + 9, () -> host.openPicker(c, x, my));
         return x - 8 - hw;
     }
 

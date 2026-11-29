@@ -22,7 +22,7 @@ final class GameShots {
 
         // ---- playing
         GamePages.Info m = gp.info(main);
-        m.session = new GameState.Session(48211, now - 23 * 60_000, now - 2000, "2.3.0", "multiplayer", "practice.example.net",
+        m.session = new GameState.Session(48211, now - 23 * 60_000, now - 2000, Screenshots.CLIENT, "multiplayer", "practice.example.net",
                 "Evade Practice", null, null, 0, false, null);
         m.run = GameState.Run.RUNNING;
         m.playtime = new GameState.Playtime(41 * 3_600_000L + 12 * 60_000, now, 87, "Survival Island", "Survival Island", "practice.example.net");
@@ -34,14 +34,14 @@ final class GameShots {
 
         // ---- not playing: Continue on Home, then a crash card
         m.run = GameState.Run.ENDED_CLEAN;
-        m.session = new GameState.Session(48211, now - 3 * 3_600_000L, now - 2 * 3_600_000L, "2.3.0", "singleplayer", null, null,
+        m.session = new GameState.Session(48211, now - 3 * 3_600_000L, now - 2 * 3_600_000L, Screenshots.CLIENT, "singleplayer", null, null,
                 "Survival Island", "Survival Island", now - 2 * 3_600_000L, true, null);
         v.page = LauncherView.Page.HOME;
         save(v, out, "32-home-continue");
         GamePages.Info p = gp.info(pvp);
         p.playtime = new GameState.Playtime(6 * 3_600_000L, now - 26 * 3_600_000L, 14, null, null, "practice.example.net");
         p.run = GameState.Run.ENDED_BADLY;
-        p.session = new GameState.Session(51920, now - 40 * 60_000, now - 31 * 60_000, "2.3.0", "multiplayer", "practice.example.net", "Evade Practice", null, null, now - 31 * 60_000, false, null);
+        p.session = new GameState.Session(51920, now - 40 * 60_000, now - 31 * 60_000, Screenshots.CLIENT, "multiplayer", "practice.example.net", "Evade Practice", null, null, now - 31 * 60_000, false, null);
         Path jar = pvp.dir.resolve("mods").resolve("fancy-hats-1.4.2+1.21.4.jar");
         List<Mods.Entry> mods = List.of(new Mods.Entry(jar, true, "fancyhats", "Fancy Hats", "1.4.2", "", "", null, 1));
         String report = """
@@ -73,7 +73,7 @@ final class GameShots {
         v.page = LauncherView.Page.GAME;
         gp.tab = "overview";
         m.run = GameState.Run.RUNNING;
-        m.session = new GameState.Session(48211, now - 23 * 60_000, now - 2000, "2.3.0", "multiplayer", "practice.example.net",
+        m.session = new GameState.Session(48211, now - 23 * 60_000, now - 2000, Screenshots.CLIENT, "multiplayer", "practice.example.net",
                 "Evade Practice", null, null, 0, false, null);
         m.reports = List.of();
         save(v, out, "36-game-overview-playing");
@@ -153,7 +153,7 @@ final class GameShots {
                 "[14:01:59] [main/INFO]: Launching with --username Player --accessToken eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.dozjgNryP4J3jVmNHl0w5N",
                 "[14:01:59] [main/INFO]: Game folder: C:\\Users\\JamieSmith\\AppData\\Roaming\\.minecraft\\evade",
                 "[14:02:00] [Render thread/INFO]: Setting user: Player",
-                "[14:02:01] [Render thread/INFO]: [Evade] Evade 2.3.0 loaded with 142 modules",
+                "[14:02:01] [Render thread/INFO]: [Evade] Evade " + Screenshots.CLIENT + " loaded with 142 modules",
                 "[14:02:02] [Render thread/WARN]: [Sodium] The driver for this GPU is older than recommended (31.0.101.4502)",
                 "[14:02:02] [Render thread/INFO]: [Sodium] Using the Iris shader pipeline",
                 "[14:02:03] [Render thread/INFO]: OpenAL initialized on device OpenAL Soft",

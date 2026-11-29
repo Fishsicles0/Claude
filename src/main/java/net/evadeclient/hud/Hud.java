@@ -35,6 +35,10 @@ public final class Hud {
         var win = mc.getWindow();
         double gs = Math.max(1, win.getScaleFactor());
         double target = Math.max(2, Math.min(Math.floor(win.getFramebufferHeight() / 540.0), Math.floor(win.getFramebufferWidth() / 960.0)));
+        // Small windows (narrower than 960 design px = 1920 device px): scale the HUD with the width so widgets don't
+        // crowd each other, but never under 1.5 device px per HUD unit, where its text would stop being legible.
+        double widthDp = win.getFramebufferWidth() / 2.0;
+        if (widthDp < 960) target = Math.max(1.5, target * widthDp / 960.0);
         return (float) (Math.min(1.0, target / gs) * size);
     }
 
@@ -81,6 +85,8 @@ public final class Hud {
         ctx.getMatrices().scale(k, k);
         try {
             HudStacks.apply(sw, sh, false);
+            // Shared column widths, the safe margin and push-apart (render-only offsets, cleared below).
+            HudFlow.apply(EvadeClient.modules.hudElements(), sw, sh);
             // HUD Refresh: widgets that don't move every frame come from the HUD cache's texture (see HudCache),
             // drawn under the ones that do.
             if (HudCache.active()) {
@@ -105,6 +111,7 @@ public final class Hud {
                     if (el.isEnabled() && el.shouldShow() && !net.evadeclient.replay.ReplayOverrides.hudHidden(el.getName())) drawWidget(ctx, el, sw, sh);
             }
         } finally {
+            HudFlow.clear(EvadeClient.modules.hudElements());
             ctx.getMatrices().popMatrix();
         }
     }

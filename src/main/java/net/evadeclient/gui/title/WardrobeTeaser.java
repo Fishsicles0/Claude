@@ -96,7 +96,8 @@ public final class WardrobeTeaser {
         if (alpha < 0.99f) return; // the model can't fade or slide: it appears once the card has arrived
         // Still (Light effects, Reduce Motion): one fixed moment, so the picture is rendered once and kept.
         float time = turn ? (float) (Intro.now() / 1000.0) : 2f;
-        float yaw = turn ? 25f + (time * 28f) % 360f : 25f; // starts facing you, three-quarter
+        // A three-quarter view with a slow idle sway (+-10 degrees at 0.2 Hz), not a spin: the face stays readable.
+        float yaw = turn ? 28f + 10f * (float) Math.sin(time * Math.PI * 2 * 0.2) : 28f;
         try {
             TeaserFigure.draw(ctx, skin, loadout(), yaw, -6f, time, x1, y1, x2, y2);
         } catch (RuntimeException e) {

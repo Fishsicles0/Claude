@@ -38,6 +38,8 @@ public final class KitGalleryScreen extends Screen {
     private String liveDrop = "Hold", liveSeg = "All", liveTab = "Friends", liveNav = "mods";
     private int liveColor = 0xFFE11D2E;
     public boolean dialog;
+    /** Open the live dropdown on the first frame (screenshots); the responsive gametest turns it off. */
+    public boolean openPopups = true;
     private long dialogAt;
 
     public KitGalleryScreen(Screen parent) {
@@ -66,6 +68,7 @@ public final class KitGalleryScreen extends Screen {
         m.scale(scale, scale);
         kit.begin(ctx, Math.round((mouseX - ox) / scale), Math.round((mouseY - oy) / scale));
         kit.instantTooltips = true;
+        kit.legibleFloor = true; // the reference screen: small text steps up at small fits
         try {
             page();
             if (dialog) {
@@ -185,7 +188,7 @@ public final class KitGalleryScreen extends Screen {
         }
         y += 60;
         label("Open (live)", x, y + 8);
-        if (!"ddl".equals(k.popup()) && k.mem("ddlOnce", null) == null) { k.popup("ddl"); k.remember("ddlOnce", true); k.remember("ddl#openedAt", 0L); }
+        if (openPopups && !"ddl".equals(k.popup()) && k.mem("ddlOnce", null) == null) { k.popup("ddl"); k.remember("ddlOnce", true); k.remember("ddl#openedAt", 0L); }
         Dropdown.draw(k, "ddl", x + 70, y, 130, modes, liveDrop, true, o -> liveDrop = o);
         drawn.add("dropdown");
         y += 100;
@@ -269,7 +272,7 @@ public final class KitGalleryScreen extends Screen {
         k.force(Kit.HOVER);
         ListRow.draw(k, "lr1", x, y, 290, "camera", "Zoom", "Hold a key to zoom in.", true, () -> {}, () -> {}, () -> {});
         y += ListRow.height() + 2;
-        ListRow.draw(k, "lr2", x, y, 290, "hud", "Armor Status", "Shows your armour durability.", liveToggle, () -> liveToggle = !liveToggle, () -> {}, () -> {});
+        ListRow.draw(k, "lr2", x, y, 290, "hud", "Armour Status", "Shows your armour durability.", liveToggle, () -> liveToggle = !liveToggle, () -> {}, () -> {});
         y += ListRow.height() + 2;
         k.force(Kit.FOCUSED);
         ListRow.draw(k, "lr3", x, y, 290, "map", "World Map", null, null, null, null, () -> {});

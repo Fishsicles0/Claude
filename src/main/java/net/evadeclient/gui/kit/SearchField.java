@@ -27,9 +27,15 @@ public final class SearchField {
         float hov = k.anim(id + "#h", (st & Kit.HOVER) != 0 ? 1f : 0f);
         float foc = k.anim(id + "#f", focus ? 1f : 0f);
         Paint.surface(k.ctx, x, y, x + w, y + H, Tokens.R_SM, Tokens.SUNKEN.withFill(Theme.lerpColor(Tokens.N150, Tokens.N200, 0.5f * hov)), 0, Float.NaN);
-        if (foc > 0.01f) {
-            Paint.glow(k, x, y, x + w, y + H, Tokens.R_SM, 2, Theme.alpha(Tokens.A600, 0.35f * foc));
-            Paint.ring(k.ctx, x, y, x + w, y + H, Tokens.R_SM, Theme.alpha(Tokens.A400, foc), 1);
+        boolean invalid = k.mem(id + "#invalid", Boolean.FALSE);
+        if (invalid) {
+            // Validation error: a solid danger border (and the warning glyph at the right), never the focus look.
+            Paint.ring(k.ctx, x, y, x + w, y + H, Tokens.R_SM, Tokens.DANGER, 1.5f);
+        } else if (foc > 0.01f) {
+            // Typing focus: the same two-tone ring as every other focused control (light ring, soft accent glow).
+            float f = Theme.fade;
+            Theme.fade = f * foc;
+            try { Paint.focusRing(k, x, y, x + w, y + H, Tokens.R_SM, Tokens.FOCUS_RING); } finally { Theme.fade = f; }
         }
         float cy = y + H / 2f;
         int tx = x + 8;
@@ -69,7 +75,8 @@ public final class SearchField {
         } finally {
             k.ctx.disableScissor();
         }
-        if ((st & Kit.FOCUSED) != 0) Paint.focusRing(k, x, y, x + w, y + H, Tokens.R_SM, Tokens.FOCUS_RING);
+        if (invalid) Icons.draw(k.ctx, "warn", x + w - 16, Math.round(cy - 5), 10, Tokens.DANGER);
+        if ((st & Kit.FOCUSED) != 0 && foc <= 0.01f && !invalid) Paint.focusRing(k, x, y, x + w, y + H, Tokens.R_SM, Tokens.FOCUS_RING);
         k.hit(id, x, y, x + w, y + H, (b, mx, my) -> {
             k.focus(id, false);
             // Click to place the caret.
@@ -138,6 +145,9 @@ public final class SearchField {
         while (i < n && s.charAt(i) != ' ') i++;
         return i;
     }
+
+    /** Mark field {@code id} as failing validation (a danger border and a warning glyph) or clear it. */
+    public static void invalid(Kit k, String id, boolean on) { k.remember(id + "#invalid", on); }
 
     /** The current text of field {@code id}. */
     public static String text(Kit k, String id) { return k.text(id).text.toString(); }

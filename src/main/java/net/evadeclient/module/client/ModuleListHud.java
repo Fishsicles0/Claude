@@ -169,7 +169,9 @@ public class ModuleListHud extends HudElementModule {
         String side = sidebar.get();
         boolean outlineBar = side.equals("Outline");
         boolean bgOutline = background.get() && Theme.hudStyle.equals("Outline");
-        int edgePad = side.equals("Outer") || outlineBar ? PAD_BAR : PAD_TEXT;
+        // Obsidian: the accent tick sits 4 units from the name, inside the plate, with 6 units to the plate's edge.
+        int edgePad = Theme.hudStyle.equals("Obsidian") && side.equals("Outer") ? 12
+                : side.equals("Outer") || outlineBar ? PAD_BAR : PAD_TEXT;
         int innerPad = side.equals("Inner") || outlineBar ? PAD_BAR : PAD_TEXT;
         int closing = outlineBar || bgOutline ? 1 : 0;
 
@@ -205,8 +207,10 @@ public class ModuleListHud extends HudElementModule {
         // Obsidian (the modern default): one continuous plate behind the whole list, neutral names, a small slanted
         // accent tick after each name instead of red text, and a soft 1 device px shadow. Texture path only (HUD).
         boolean obsidian = Theme.hudStyle.equals("Obsidian");
-        if (obsidian && background.get() && count > 0)
+        if (obsidian && background.get() && count > 0) {
             Theme.round(ctx, left, top, left + width, top + height, Theme.hudFill(), Theme.R_HUD_OBSIDIAN);
+            net.evadeclient.hud.HudDraw.obsidianRim(ctx, left + Theme.R_HUD_OBSIDIAN, top, left + width - Theme.R_HUD_OBSIDIAN, Theme.hudOpacity);
+        }
         int fill = obsidian ? 0 : rowFill();
         boolean neutral = obsidian && colorMode.is("Accent Wave");
         float px = 1f / Math.max(1f, Theme.deviceScale(ctx));
@@ -246,7 +250,7 @@ public class ModuleListHud extends HudElementModule {
                 switch (obsidian && side.equals("Outer") ? "Tick" : side) {
                     case "Tick" -> {
                         // A 2 px accent tick leaning with the Evade slant, in the outer bar's place (not red text).
-                        int tickX = right ? x1 - 3 : x0 + 1;
+                        int tickX = right ? x1 - 8 : x0 + 6;
                         var mm = ctx.getMatrices();
                         mm.pushMatrix();
                         mm.translate(tickX, y0 + rowH / 2f);

@@ -116,6 +116,7 @@ public final class Kit {
         tipId = null;
         glows = 0;
         force = 0;
+        truncatedHeadlines.clear();
         clipping = false;
     }
 
@@ -124,6 +125,7 @@ public final class Kit {
         for (int i = 0; i < overlays.size(); i++) overlays.get(i).run(); // overlays may add overlays
         overlays.clear();
         frameOpen = false;
+        LAST = this;
         Paint.keyLight(false, 0, 0);
         if (tipId != null) {
             if (!tipId.equals(shownTip)) { shownTip = tipId; tipSince = now; }
@@ -199,6 +201,16 @@ public final class Kit {
 
     /** Keys for {@code id} while it is focused. */
     public void onKey(String id, KeyAction action) { keys.put(id, action); }
+
+    /**
+     * A modal is opening over the page: close the open popover (dropdown, colour picker) and drop the overlays and
+     * tooltip queued so far this frame, so nothing from the page draws above the modal.
+     */
+    public void modal() {
+        openPopup = null;
+        overlays.clear();
+        tipId = null;
+    }
 
     /** Draw {@code r} after every component this frame (popovers, menus). */
     public void overlay(Runnable r) { overlays.add(r); }
@@ -380,24 +392,39 @@ public final class Kit {
 
     // ------------------------------------------------------------------ text
 
-    public void text(String s, int x, int y, int color, Role r) { UiFont.draw(ctx, tr, s, x, y, color, r, smooth); }
+    /**
+     * The legibility floor for screens drawn at a small device scale (the kit gallery, design-unit fits): every role
+     * steps up until its capitals are at least 9 device px (11 for BODY) — see {@link UiFont#floorRole}. Off by
+     * default (a screen opts in, because bigger roles take more room).
+     */
+    public boolean legibleFloor;
+
+    /** {@code r}, or the role that meets the legibility floor at this frame's device scale when that is on. */
+    public Role role(Role r) {
+        return legibleFloor ? UiFont.floorRole(r, net.evadeclient.util.Theme.deviceScale(ctx)) : r;
+    }
+
+    public void text(String s, int x, int y, int color, Role r) { UiFont.draw(ctx, tr, s, x, y, color, role(r), smooth); }
 
     /** {@code s} with its caps optically centred on {@code centreY}. */
     public void textCentredY(String s, int x, float centreY, int color, Role r) {
+        r = role(r);
         float y = UiFont.centredY(r, centreY, smooth);
         int iy = (int) Math.floor(y);
-        if (y == iy) { text(s, x, iy, color, r); return; }
+        if (y == iy) { UiFont.draw(ctx, tr, s, x, iy, color, r, smooth); return; }
         var m = ctx.getMatrices();
         m.pushMatrix();
-        try { m.translate(0, y - iy); text(s, x, iy, color, r); } finally { m.popMatrix(); }
+        try { m.translate(0, y - iy); UiFont.draw(ctx, tr, s, x, iy, color, r, smooth); } finally { m.popMatrix(); }
     }
 
-    public int width(String s, Role r) { return UiFont.width(tr, s, r, smooth); }
+    public int width(String s, Role r) { return UiFont.width(tr, s, role(r), smooth); }
 
-    /** {@code s} cut to {@code max} px with an ellipsis. */
+    /** {@code s} cut to {@code max} px with an ellipsis. Cutting a headline (TITLE and up) is recorded: the
+     *  responsive gametest fails on it. */
     public String ellipsize(String s, Role r, int max) {
         if (s == null) return "";
         if (width(s, r) <= max) return s;
+        if (r == Role.TITLE || r == Role.HEADLINE || r == Role.DISPLAY) truncatedHeadlines.add(s);
         String e = "…";
         int lo = 0, hi = s.length();
         while (lo < hi) {
@@ -428,6 +455,40 @@ public final class Kit {
             return cut;
         }
         return out;
+    }
+
+    // ------------------------------------------------------------------ responsive checks (gametests)
+
+    /** The kit that finished a frame most recently (tests read its hits). */
+    public static Kit LAST;
+    /** Headlines (TITLE, HEADLINE, DISPLAY) that had to be ellipsized this frame. */
+    public final List<String> truncatedHeadlines = new ArrayList<>();
+
+    /**
+     * Pairs of interactive regions of the last complete frame that partly overlap (one fully inside another, like a
+     * toggle inside its row, is fine; touching edges are fine; modal scrims and popover backdrops are skipped).
+     */
+    public List<String> overlaps() {
+        List<Hit> all = new ArrayList<>();
+        for (Hit h : done()) if (isControl(h)) all.add(h);
+        List<String> out = new ArrayList<>();
+        for (int i = 0; i < all.size(); i++)
+            for (int j = i + 1; j < all.size(); j++) {
+                Hit a = all.get(i), b = all.get(j);
+                boolean meet = a.x1() < b.x2() && b.x1() < a.x2() && a.y1() < b.y2() && b.y1() < a.y2();
+                if (!meet || inside(a, b) || inside(b, a)) continue;
+                out.add(a.id() + " x " + b.id());
+            }
+        return out;
+    }
+
+    private static boolean isControl(Hit h) {
+        return h.action() != null && h.x2() > h.x1() && h.y2() > h.y1() && !h.id().endsWith("#scrim") && !h.id().endsWith("#menu")
+                && !h.id().endsWith("#bg");
+    }
+
+    private static boolean inside(Hit in, Hit out) {
+        return in.x1() >= out.x1() && in.x2() <= out.x2() && in.y1() >= out.y1() && in.y2() <= out.y2();
     }
 
     /** The scaled screen size. */

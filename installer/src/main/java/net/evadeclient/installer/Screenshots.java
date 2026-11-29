@@ -15,6 +15,30 @@ final class Screenshots {
     /** Device pixels per design pixel in the PNGs (-Devade.shots.scale=1, 1.25, 1.5 or 2; default 2). */
     static final float SCALE = Float.parseFloat(System.getProperty("evade.shots.scale", "2"));
 
+    /**
+     * The sample Evade Client version every screenshot shows (one source of truth): the client's real version from the
+     * repository's gradle.properties when it's there, and the release before it for "an update is out".
+     */
+    static final String CLIENT = clientVersion(), CLIENT_PREV = previous(CLIENT);
+
+    private static String clientVersion() {
+        for (Path p : new Path[]{Paths.get("../gradle.properties"), Paths.get("gradle.properties")}) {
+            try {
+                for (String l : Files.readAllLines(p)) if (l.startsWith("mod_version=")) return l.substring(12).trim();
+            } catch (Exception ignored) { }
+        }
+        return "2.9.2";
+    }
+
+    private static String previous(String v) {
+        String[] p = v.split("\\.");
+        try {
+            int last = Integer.parseInt(p[p.length - 1]);
+            if (last > 0) { p[p.length - 1] = String.valueOf(last - 1); return String.join(".", p); }
+        } catch (NumberFormatException ignored) { }
+        return v;
+    }
+
     static void render(Path out) throws Exception {
         if ("content".equals(System.getProperty("evade.shots.only"))) { ContentShots.render(out); return; }
         if ("look".equals(System.getProperty("evade.shots.only"))) { LookShots.render(out); return; }
@@ -29,7 +53,7 @@ final class Screenshots {
 
         InstallerCore.ModFile mod = new InstallerCore.ModFile("Sodium", "0.6.13", "", "", "sodium-fabric-0.6.13+mc1.21.11.jar",
                 "AANobbMI", List.of(), Map.of());
-        InstallerCore.Release release = new InstallerCore.Release("2.0.1", "", "", "0.18.6", "0.141.6+1.21.11", "", "", "", mod,
+        InstallerCore.Release release = new InstallerCore.Release(CLIENT, "", "", "0.18.6", "0.141.6+1.21.11", "", "", "", mod,
                 List.of(mod), "1.4.0", "downloads/Evade-Clips.exe", "", null, null, mod, mod, mod, List.of(mod), mod);
         v.release = release;
         v.news = sampleNews();
@@ -42,7 +66,7 @@ final class Screenshots {
         v.setup = true;
         v.play = LauncherView.Play.UPDATING;
         v.progress = 0.62;
-        v.status = "Downloading Evade Client v2.0.1";
+        v.status = "Downloading Evade Client " + CLIENT;
         save(v, out, "02-welcome-installing");
         v.play = LauncherView.Play.ERROR;
         v.error = "Couldn't reach evadeclient.com. Check your internet connection and try again.";
@@ -51,12 +75,12 @@ final class Screenshots {
         v.play = LauncherView.Play.IDLE;
 
         // ---- installed: three instances
-        main = instance("default", mc.resolve("evade"), "Main", new InstallerCore.Installed("2.0.1", "0.18.6", "0.141.6+1.21.11"), 4, 16);
-        Launcher.Instance pvp = instance("pvp", mc.resolve("evade-instances").resolve("pvp"), "PvP", new InstallerCore.Installed("2.0.0", "0.18.6", "0.141.6+1.21.11"), 2, 9);
-        pvp.pending = "Evade Client v2.0.1 is out";
+        main = instance("default", mc.resolve("evade"), "Main", new InstallerCore.Installed(CLIENT, "0.18.6", "0.141.6+1.21.11"), 4, 16);
+        Launcher.Instance pvp = instance("pvp", mc.resolve("evade-instances").resolve("pvp"), "PvP", new InstallerCore.Installed(CLIENT_PREV, "0.18.6", "0.141.6+1.21.11"), 2, 9);
+        pvp.pending = "Evade Client " + CLIENT + " is out";
         pvp.shaders = false;
         pvp.voice = false;
-        Launcher.Instance builds = instance("builds", mc.resolve("evade-instances").resolve("builds"), "Builds with shaders", new InstallerCore.Installed("2.0.1", "0.18.6", "0.141.6+1.21.11"), 6, 19);
+        Launcher.Instance builds = instance("builds", mc.resolve("evade-instances").resolve("builds"), "Builds with shaders", new InstallerCore.Installed(CLIENT, "0.18.6", "0.141.6+1.21.11"), 6, 19);
         builds.shaders = true;
         v.instances = new ArrayList<>(List.of(main, pvp, builds));
         v.settings.selected = "default";
@@ -186,38 +210,89 @@ final class Screenshots {
      * little side shading, the way the body render service returns a transparent PNG. No game art.
      */
     static java.awt.image.BufferedImage sampleBody() {
-        int u = 8; // px per skin pixel
-        var img = new java.awt.image.BufferedImage(16 * u + 8 * u, 32 * u, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+        // A tiny orthographic box renderer: head, torso, arms and legs as textured boxes seen from a 3/4 angle
+        // (yaw 25°, pitch 12°), lit from the top-left, like the body render service returns. Original design, no game art.
+        int u = 9;
+        double yaw = Math.toRadians(-25), pitch = Math.toRadians(12);
+        double cy = Math.cos(yaw), syw = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+        java.util.function.Function<double[], double[]> proj = v -> {
+            double x = v[0] * cy + v[2] * syw, z = -v[0] * syw + v[2] * cy;
+            double y = v[1] * cp - z * sp;
+            return new double[]{x * u, y * u, v[1] * sp + z * cp};
+        };
+        int W = 26 * u, H = 36 * u;
+        var img = new java.awt.image.BufferedImage(W, H, java.awt.image.BufferedImage.TYPE_INT_ARGB);
         var g = img.createGraphics();
-        int ox = 4 * u;
-        java.util.function.BiConsumer<int[], Integer> box = (r, c) -> { g.setColor(new java.awt.Color(c)); g.fillRect(ox + r[0] * u, r[1] * u, r[2] * u, r[3] * u); };
-        // head: skin, hair, eyes
-        box.accept(new int[]{4, 0, 8, 8}, 0xC99A7A);
-        box.accept(new int[]{4, 0, 8, 2}, 0x2A1E19);
-        box.accept(new int[]{4, 2, 1, 2}, 0x2A1E19);
-        box.accept(new int[]{11, 2, 1, 3}, 0x2A1E19);
-        box.accept(new int[]{6, 4, 1, 1}, 0x1B2430);
-        box.accept(new int[]{9, 4, 1, 1}, 0x1B2430);
-        box.accept(new int[]{7, 6, 2, 1}, 0xA67A60);
-        // hoodie with a red zip line, arms, trousers, shoes
-        box.accept(new int[]{4, 8, 8, 12}, 0x23262E);
-        box.accept(new int[]{4, 8, 8, 1}, 0x30343E);
-        box.accept(new int[]{7, 9, 2, 11}, 0x2C3039);
-        box.accept(new int[]{8, 9, 1, 10}, 0xC81E2E);
-        box.accept(new int[]{0, 8, 4, 12}, 0x1E2128);
-        box.accept(new int[]{12, 8, 4, 12}, 0x1E2128);
-        box.accept(new int[]{0, 18, 4, 2}, 0xC99A7A);
-        box.accept(new int[]{12, 18, 4, 2}, 0xC99A7A);
-        box.accept(new int[]{4, 20, 4, 10}, 0x2B3345);
-        box.accept(new int[]{8, 20, 4, 10}, 0x283041);
-        box.accept(new int[]{4, 30, 4, 2}, 0x15171B);
-        box.accept(new int[]{8, 30, 4, 2}, 0x15171B);
-        // side shade (a hint of the render's 3D)
-        g.setColor(new java.awt.Color(0, 0, 0, 60));
-        g.fillRect(ox + 11 * u, 0, u, 8 * u);
-        g.fillRect(ox + 15 * u, 8 * u, u, 12 * u);
+        g.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION, java.awt.RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
+        g.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING, java.awt.RenderingHints.VALUE_ANTIALIAS_ON);
+        g.translate(W / 2.0, 3 * u);
+        // boxes: x0, y0, z0, w, h, d, and texture colour rules per face
+        java.util.List<double[]> boxes = java.util.List.of(
+                new double[]{-4, 20, -2, 4, 12, 4, 3}, new double[]{0, 20, -2, 4, 12, 4, 3},   // legs
+                new double[]{-8, 8, -2, 4, 12, 4, 2}, new double[]{4, 8, -2, 4, 12, 4, 2},     // arms
+                new double[]{-4, 8, -2, 8, 12, 4, 1},                                           // torso
+                new double[]{-4, 0, -4, 8, 8, 8, 0});                                           // head
+        java.util.List<double[]> order = new java.util.ArrayList<>(boxes);
+        order.sort(java.util.Comparator.comparingDouble(b -> proj.apply(new double[]{b[0] + b[3] / 2, b[1] + b[4] / 2, b[2] + b[5] / 2})[2]));
+        for (double[] b : order) {
+            int part = (int) b[6];
+            // visible faces for this view: left side (-x), front (+z), top (-y); back to front
+            double x0 = b[0], y0 = b[1], z0 = b[2], w = b[3], h = b[4], d = b[5];
+            face(g, proj, new double[]{x0 + w, y0, z0 + d}, new double[]{x0 + w, y0, z0}, new double[]{x0 + w, y0 + h, z0 + d}, texture(part, 1, (int) d, (int) h), 0.72f);
+            face(g, proj, new double[]{x0, y0, z0}, new double[]{x0, y0, z0 + d}, new double[]{x0, y0 + h, z0}, texture(part, 1, (int) d, (int) h), 0.62f);
+            face(g, proj, new double[]{x0, y0, z0}, new double[]{x0 + w, y0, z0}, new double[]{x0, y0, z0 + d}, texture(part, 2, (int) w, (int) d), 1.12f);
+            face(g, proj, new double[]{x0, y0, z0 + d}, new double[]{x0 + w, y0, z0 + d}, new double[]{x0, y0 + h, z0 + d}, texture(part, 0, (int) w, (int) h), 1.0f);
+        }
         g.dispose();
         return img;
+    }
+
+    /** Draws a texture onto the parallelogram p00 (its top-left), p10 (top-right), p01 (bottom-left), shaded by {@code light}. */
+    private static void face(java.awt.Graphics2D g, java.util.function.Function<double[], double[]> proj, double[] p00, double[] p10, double[] p01,
+                             java.awt.image.BufferedImage tex, float light) {
+        double[] a = proj.apply(p00), b = proj.apply(p10), c = proj.apply(p01);
+        // skip faces turned away from the viewer (their winding flips)
+        double cross = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+        if (cross <= 0) return;
+        var shaded = new java.awt.image.BufferedImage(tex.getWidth(), tex.getHeight(), java.awt.image.BufferedImage.TYPE_INT_ARGB);
+        for (int y = 0; y < tex.getHeight(); y++)
+            for (int x = 0; x < tex.getWidth(); x++) {
+                int p = tex.getRGB(x, y);
+                int r = Math.min(255, Math.round(((p >> 16) & 255) * light)), gg = Math.min(255, Math.round(((p >> 8) & 255) * light)),
+                        bb = Math.min(255, Math.round((p & 255) * light));
+                shaded.setRGB(x, y, (p & 0xFF000000) | (r << 16) | (gg << 8) | bb);
+            }
+        var at = new java.awt.geom.AffineTransform((b[0] - a[0]) / tex.getWidth(), (b[1] - a[1]) / tex.getWidth(),
+                (c[0] - a[0]) / tex.getHeight(), (c[1] - a[1]) / tex.getHeight(), a[0], a[1]);
+        // a hair of overlap so neighbouring faces don't show seams
+        at.scale(1.004, 1.004);
+        g.drawImage(shaded, at, null);
+    }
+
+    /** The stand-in skin: part 0 head, 1 torso, 2 arm, 3 leg; face 0 front, 1 side, 2 top. */
+    private static java.awt.image.BufferedImage texture(int part, int face, int w, int h) {
+        var t = new java.awt.image.BufferedImage(w, h, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+        int skin = 0xFFC99A7A, hair = 0xFF2A1E19, eye = 0xFF1B2430, mouth = 0xFFA67A60, hood = 0xFF23262E, hoodLight = 0xFF30343E,
+                zip = 0xFFC81E2E, jeans = 0xFF2B3345, shoe = 0xFF15171B;
+        for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++) {
+                int c;
+                if (part == 0) {
+                    if (face == 2) c = hair;
+                    else if (face == 1) c = y < 3 || (y < 6 && x > 4) ? hair : skin;
+                    else c = y < 2 || (y < 4 && (x == 0 || x == 7)) ? hair : (y == 4 && (x == 2 || x == 5)) ? eye : (y == 6 && (x == 3 || x == 4)) ? mouth : skin;
+                } else if (part == 1) {
+                    c = face == 0 && x == 4 && y > 0 && y < 11 ? zip : y == 0 ? hoodLight : hood;
+                } else if (part == 2) {
+                    c = y >= 10 ? skin : y == 0 ? hoodLight : 0xFF1E2128;
+                } else c = y >= 10 ? shoe : jeans;
+                // a little per-pixel variation, like a real skin
+                int n = ((x * 7 + y * 13 + part * 5 + face * 3) % 5) - 2;
+                int r = Math.max(0, Math.min(255, ((c >> 16) & 255) + n * 2)), gg = Math.max(0, Math.min(255, ((c >> 8) & 255) + n * 2)),
+                        bb = Math.max(0, Math.min(255, (c & 255) + n * 2));
+                t.setRGB(x, y, 0xFF000000 | (r << 16) | (gg << 8) | bb);
+            }
+        return t;
     }
 
     static void sampleHome(LauncherView v) throws Exception {
@@ -241,28 +316,42 @@ final class Screenshots {
         }
         long now = System.currentTimeMillis();
         v.notices.add(new LauncherView.Notice("Clip saved", "1v3 clutch at mid · 0:30", now - 4 * 60_000, false));
-        v.notices.add(new LauncherView.Notice("Update ready for PvP", "Evade Client v2.0.1 is out. Press Play to update.", now - 26 * 60_000, false));
+        v.notices.add(new LauncherView.Notice("Update ready for PvP", "Evade Client " + CLIENT + " is out. Press Play to update.", now - 26 * 60_000, false));
         v.notices.add(new LauncherView.Notice("Evade Clips is built in now", "The separate Evade Clips app isn't needed any more.", now - 3 * 3_600_000, false));
         v.unread = 2;
+        // where the player left off (the hero's "Last played" line)
+        for (Launcher.Instance i : v.instances)
+            if (i.installed != null && v.game.info(i).playtime.lastPlayed() <= 0)
+                v.game.info(i).playtime = new GameState.Playtime(41 * 3_600_000L, now - 2 * 3_600_000L, 87, null, null, "practice.example.net");
         v.clipsNote = "Instant replay, the clip library and the editor run inside the launcher.";
     }
 
     /** A simple 64×64 server icon: a coloured tile with a pixel letter shape (made here, no real server art). */
     private static java.awt.image.BufferedImage icon(int rgb, int kind) {
+        // sample favicons drawn like real server icons: a 16×16 pixel-art emblem on a transparent field (no game art)
+        String[][] art = {
+                {"..............aa", ".............aba", "............aba.", "...........aba..", "..........aba...", ".........aba....",
+                 "..c.....aba.....", "..cc...aba......", "...cc.aba.......", "....ccba........", "....dccc........", "...ddd.cc.......",
+                 "..ddd...c.......", ".ddd............", ".dd.............", "................"},
+                {"................", "................", "......aaaa......", "....aaaaaaaa....", "...aaabbaaaaa...", "..aaaaaaaaaaaa..",
+                 "..cccccccccccc..", "...cccdddddcc...", "....cddddddc....", ".....dddddd.....", "......dddd......", ".......dd.......",
+                 "................", "......b.....b...", "....b...b.......", "................"},
+                {"................", ".......aa.......", "......aaaa......", ".....aaaaaa.....", "....aaaaaaaa....", "...aaaaaaaaaa...",
+                 "..aaaaaaaaaaaa..", "...cccccccccc...", "...cbbccccbbc...", "...cbbccccbbc...", "...cccccccccc...", "...ccccddcccc...",
+                 "...ccccddcccc...", "...ccccddcccc...", "..eeeeeeeeeeee..", "................"}};
+        int[][] pal = {{0xC9D2DC, 0xF2F5F8, 0x7A5230, 0x8A2A33}, {0x4E9A5A, 0x9AD08F, 0x6B4A2E, 0x8C6A48, 0x6FB4E0},
+                {0xA8473C, 0xE8C46A, 0xC9A27A, 0x5A3A22, 0x4E7A3A}};
+        int k = kind % art.length;
         var img = new java.awt.image.BufferedImage(64, 64, java.awt.image.BufferedImage.TYPE_INT_ARGB);
         var g = img.createGraphics();
-        java.awt.Color c = new java.awt.Color(rgb);
-        g.setPaint(new java.awt.GradientPaint(0, 0, c, 64, 64, c.darker().darker()));
-        g.fillRect(0, 0, 64, 64);
-        g.setColor(new java.awt.Color(255, 255, 255, 230));
-        int[][] shapes = {
-                {0b111110, 0b100000, 0b111100, 0b100000, 0b111110},
-                {0b011110, 0b100000, 0b011100, 0b000010, 0b111100},
-                {0b111110, 0b100000, 0b111100, 0b100000, 0b100000},
-                {0b111100, 0b100010, 0b111100, 0b100010, 0b111100}};
-        int[] sh = shapes[kind % shapes.length];
-        for (int r = 0; r < 5; r++) for (int col = 0; col < 6; col++)
-            if ((sh[r] >> (5 - col) & 1) == 1) g.fillRect(14 + col * 6, 17 + r * 6, 6, 6);
+        for (int y = 0; y < 16; y++)
+            for (int x = 0; x < 16; x++) {
+                char ch = art[k][y].charAt(x);
+                if (ch == '.') continue;
+                int i = ch - 'a';
+                g.setColor(new java.awt.Color(pal[k][Math.min(i, pal[k].length - 1)]));
+                g.fillRect(x * 4, y * 4, 4, 4);
+            }
         g.dispose();
         return img;
     }
@@ -332,13 +421,13 @@ final class Screenshots {
 
     static List<News.Entry> sampleNews() {
         return List.of(
-                new News.Entry("v2.0.1", "v2.0.1", "23 Nov 2026", "Updating is painless, and one mod removed.", List.of(
+                new News.Entry(CLIENT, CLIENT, "23 Nov 2026", "Updating is painless, and one mod removed.", List.of(
                         "The installer updates itself: open the copy you already have and it fetches the newest installer from evadeclient.com, checks it and switches to it.",
                         "Evade Clips updates even while it's open: the installer closes it, waits out antivirus scans, or installs the new version beside the running one.",
                         "Downloads always come straight from the latest build, never from an old cached copy.",
                         "Removed Nametags: restyling other players' name tags isn't allowed on many servers.",
                         "Fullbright now tells you when shaders are on, because shader packs do their own lighting and ignore it."), null),
-                new News.Entry("v2.0.0", "v2.0.0", "23 Nov 2026", "A new look, a much bigger FPS boost, deeper mods, a minimap, and Evade icons that work.", List.of(
+                new News.Entry(CLIENT_PREV, CLIENT_PREV, "23 Nov 2026", "A new look, a much bigger FPS boost, deeper mods, a minimap, and Evade icons that work.", List.of(
                         "New look: smooth rounded shapes, soft shadows, sharp Inter text at every GUI scale, and animations throughout the menu.",
                         "FPS Mode (Performance): one-click Max FPS, Balanced (default) or Quality.",
                         "Benchmark: type .bench to measure your average FPS and 1% low over 30 seconds.",
@@ -347,7 +436,7 @@ final class Screenshots {
 
     private static List<Mods.Entry> sampleMods(Path dir) {
         Object[][] rows = {
-                {"evade-client-2.0.1.jar", true, "Evade Client", "2.0.1", "Server-safe quality-of-life client: HUD, zoom, freelook, waypoints and more.", "Evade"},
+                {"evade-client-" + CLIENT + ".jar", true, "Evade Client", CLIENT, "Server-safe quality-of-life client: HUD, zoom, freelook, waypoints and more.", "Evade"},
                 {"fabric-api-0.141.6+1.21.11.jar", true, "Fabric API", "0.141.6+1.21.11", "Core API module providing key hooks and inter-compatibility features.", "Evade"},
                 {"sodium-fabric-0.6.13+mc1.21.11.jar", true, "Sodium", "0.6.13+mc1.21.11", "Sodium is a powerful rendering engine for Minecraft which improves frame rates.", "FPS mods"},
                 {"lithium-fabric-0.15.0+mc1.21.11.jar", true, "Lithium", "0.15.0+mc1.21.11", "General-purpose optimization mod for Minecraft.", "FPS mods"},

@@ -28,12 +28,12 @@ final class V25Shots {
         InstallerCore.ModFile mod = new InstallerCore.ModFile("Sodium", "0.6.13", "", "", "sodium-fabric-0.6.13+mc1.21.11.jar", "AANobbMI", List.of(), Map.of());
         Map<String, List<InstallerCore.ModFile>> optional = new LinkedHashMap<>();
         for (OptionalMods.Group gr : OptionalMods.GROUPS) optional.put(gr.key(), List.of(mod));
-        v.release = new InstallerCore.Release("2.5.0", "", "", "0.18.6", "0.141.6+1.21.11", "", "", "", mod, List.of(mod), "1.4.0",
+        v.release = new InstallerCore.Release(Screenshots.CLIENT, "", "", "0.18.6", "0.141.6+1.21.11", "", "", "", mod, List.of(mod), "1.4.0",
                 "downloads/Evade-Clips.exe", "", null, null, mod, mod, mod, List.of(mod), mod, optional);
         v.news = Screenshots.sampleNews();
         v.newsLoading = false;
         v.content.offline = true;
-        InstallerCore.Installed now = new InstallerCore.Installed("2.5.0", "0.18.6", "0.141.6+1.21.11");
+        InstallerCore.Installed now = new InstallerCore.Installed(Screenshots.CLIENT, "0.18.6", "0.141.6+1.21.11");
         Launcher.Instance main = Screenshots.instance("default", mc.resolve("evade"), "Main", now, 4, 16);
         Launcher.Instance pvp = Screenshots.instance("pvp", mc.resolve("evade-instances/pvp"), "PvP", now, 3, 9);
         Launcher.Instance smp = Screenshots.instance("smp", mc.resolve("evade-instances/smp"), "Friends SMP", now, 8, 24);

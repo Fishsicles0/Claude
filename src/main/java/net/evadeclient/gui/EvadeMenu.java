@@ -118,6 +118,8 @@ public class EvadeMenu extends Screen implements MenuHost {
 
     /** Test hook: back to the All mods page (what a fresh menu shows). */
     public static void openAllForTest() { page = MenuPage.ALL; selected = null; }
+    /** The page the menu shows (tests). */
+    public static MenuPage pageForTest() { return selected != null ? null : page; }
 
     /** Test hook: jump to the Friends page, on a tab (0 Friends, 1 Requests, 2 Party, 3 Chat, 4 Settings). */
     public static void openFriendsForTest(int tab) {
@@ -340,6 +342,7 @@ public class EvadeMenu extends Screen implements MenuHost {
         wy = (height - wh) / 2;
         // Toasts sit below the window's close button while the menu is open.
         Notifications.screenTopInset = Math.round((wy + 50) * vs);
+        Notifications.screenRightInset = Math.round((wx + ww) * vs); // and inside the window's right edge
 
         WindowState ws = windowState(now);
         var m = ctx.getMatrices();
@@ -408,7 +411,10 @@ public class EvadeMenu extends Screen implements MenuHost {
         int sx2 = wx + sbw();
         int plate = Theme.alpha(Tokens.N0, Tokens.reduceTransparency ? 0.45f : 0.32f);
         if (Paint.gpu()) {
-            UiShape.shape(wx + 0.5f, wy + 0.5f, sx2, y2 - 0.5f).radii(Tokens.R_LG - 0.5f, 0, 0, Tokens.R_LG - 0.5f)
+            // With glass the plate keeps clear of the window's lensing lip (concentric: radius minus the inset), so the
+            // rim bends the world all the way round.
+            float gi = net.evadeclient.render.ui.Glass.on() ? net.evadeclient.gui.kit.GlassStyle.WINDOW.lip : 0.5f;
+            UiShape.shape(wx + gi, wy + gi, sx2, y2 - gi).radii(Math.max(2f, Tokens.R_LG - gi), 0, 0, Math.max(2f, Tokens.R_LG - gi))
                     .vertical(plate, Theme.alpha(Tokens.N0, Tokens.reduceTransparency ? 0.5f : 0.40f)).draw(ctx);
             float px = 1f / Theme.deviceScale(ctx);
             UiShape.shape(sx2, wy + 10, sx2 + px, y2 - 10).mirror(Theme.alpha(0xFFFFFFFF, 0.07f), 0x00FFFFFF, false, 0.35f).draw(ctx);
@@ -750,6 +756,7 @@ public class EvadeMenu extends Screen implements MenuHost {
         settingsPage.leave();
         picker.close();
         Notifications.screenTopInset = -1;
+        Notifications.screenRightInset = -1;
         if (closingAt >= 0 && !finishing) {
             finishing = true;
             EvadeClient.config.save();

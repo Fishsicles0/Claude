@@ -27,6 +27,16 @@ public abstract class HudElementModule extends Module {
     public int x, y;
     /** Where the element sits in a fresh install (what {@link #resetPosition} goes back to). */
     public final int defaultX, defaultY;
+    /**
+     * The in-game layout pass ({@link net.evadeclient.hud.HudFlow}): a render offset that keeps this widget inside
+     * the safe margin and clear of the widgets before it, and a minimum panel width shared with the widgets stacked
+     * in its column. Render-only: stored positions, {@link #resolveX} and the HUD editor are unaffected. Zero outside
+     * the HUD's own draw.
+     */
+    public int layoutDx, layoutDy, layoutMinWidth;
+    /** The content width before {@link #layoutMinWidth} was applied (the layout pass groups by it). */
+    public int naturalWidth;
+
     /** Unscaled size of the content, set by {@link #render}. */
     protected int width = 20, height = 10;
     /**
@@ -139,7 +149,7 @@ public abstract class HudElementModule extends Module {
         float s = scale.getFloat();
         int left = resolveX(screenW), top = resolveY(screenH);
         ctx.getMatrices().pushMatrix();
-        ctx.getMatrices().translate(left, top);
+        ctx.getMatrices().translate(left + layoutDx, top + layoutDy);
         ctx.getMatrices().scale(s, s);
         Theme.hudStyle = backgroundStyle.get();
         Theme.hudOpacity = opacity.getFloat() / 100f;

@@ -255,23 +255,41 @@ void main() {
             vec3 frost = texture(Sampler0, screenUV + lens + ouv * 0.5).rgb;
             vec3 sharp = frost;
             if (bevel > 0.03) {
-                const float KD = 0.12;                     // dispersion: red bends least, blue most
-                sharp = vec3(texture(Sampler1, screenUV + ouv * (1.0 - KD)).r,
-                             texture(Sampler1, screenUV + ouv).g,
+                // The lip reads the pre-blurred half-resolution backdrop, softened further toward the frost (no
+                // sharp source: a crisp line crossing the rim must not print a hard notch). Dispersion fades out where
+                // the backdrop has strong local contrast, so edges of high-contrast lines never fringe.
+                vec3 mid = texture(Sampler1, screenUV + ouv).rgb;
+                vec3 far = texture(Sampler0, screenUV + ouv).rgb;
+                float busy = smoothstep(0.04, 0.22, abs(dot(mid - far, LUMA)));
+                float KD = 0.10 * (1.0 - busy);            // dispersion: red bends least, blue most
+                sharp = vec3(texture(Sampler1, screenUV + ouv * (1.0 - KD)).r, mid.g,
                              texture(Sampler1, screenUV + ouv * (1.0 + KD)).b);
+                sharp = mix(sharp, far, 0.35);
+                // The lip concentrates light: a lens edge is brighter than the scene it bends (edge glow sets how much).
+                sharp *= 1.0 + 12.0 * colB.a * smoothstep(0.0, 0.5, bevel);
             }
-            // The flat top is mostly frost with some clarity; the lip is clear, refracted glass.
-            vec3 bg = mix(frost, sharp, 0.35 + 0.65 * smoothstep(0.02, 0.35, bevel));
+            // The flat top is frost with a touch of clarity; the lip is the bent, brightened scene.
+            vec3 bg = mix(frost, sharp, 0.15 + 0.85 * smoothstep(0.02, 0.35, bevel));
             float l0 = dot(bg, LUMA);
             bg = max(mix(vec3(l0), bg, 1.2), 0.0);         // vibrancy
-            vec3 col = mix(bg, colA.rgb, colA.a * (1.0 - 0.55 * bevel)); // the tint thins out over the lip
+            // Adaptive smoked tint: over a bright backdrop (frost luminance above about 0.45) the tint turns to a
+            // lighter, cooler smoked glass (#2A2E37) with a faint white haze, instead of grey plastic.
+            float bright = smoothstep(0.30, 0.60, dot(frost * frost, LUMA));
+            vec3 tintRgb = mix(colA.rgb, vec3(0.165, 0.180, 0.216), bright);
+            vec3 col = mix(bg, tintRgb, colA.a * (1.0 - 0.55 * bevel)); // the tint thins out over the lip
             // Adaptive tint: cap the luminance (linear, gamma 2 approximation) so text keeps its contrast over a white
             // sky; the lip, where no text goes, may stay a little brighter so the bend still shows.
             float Y = dot(col * col, LUMA);
             float cap = mix(lumCap, max(lumCap, 0.45), smoothstep(0.0, 0.5, bevel));
-            if (Y > cap) col *= sqrt(cap / Y);
-            // Fresnel: glass grows lighter and more reflective toward its grazing edge.
-            col = mix(col, vec3(1.0), 0.10 * bevel * bevel);
+            if (Y > cap) {
+                col *= sqrt(cap / Y);
+                // At the cap over a bright scene, lean the hue to the cool smoked tint (same luminance): smoked
+                // glass, not neutral grey.
+                vec3 smoke = tintRgb * sqrt(cap / max(dot(tintRgb * tintRgb, LUMA), 1e-4));
+                col = mix(col, smoke, 0.6 * bright);
+            }
+            // Fresnel: glass grows lighter and more reflective toward its grazing edge; smoked glass has a faint haze.
+            col = mix(col, vec3(1.0), 0.10 * bevel * bevel) + 0.005 * bright;
             g = vec4(col, 1.0);
 #else
             g = premul(colA);
@@ -280,11 +298,14 @@ void main() {
             float sh = shapeL.y * (1.0 - smoothstep(0.0, lip * 1.4, depth)) * (0.5 + 0.5 * max(-facing, 0.0));
             g = vec4(g.rgb * (1.0 - sh), sh + g.a * (1.0 - sh));
             // Edge glow: light caught inside the lip (additive).
-            g.rgb += colB.rgb * colB.a * exp(-max(depth, 0.0) / max(lip * 0.45, 1.0));
+            g.rgb += colB.rgb * colB.a * 0.5 * exp(-max(depth, 0.0) / max(lip * 0.45, 1.0));
             // The rim line: a thin bright edge all the way round (the cut edge of the slab catching light), brightest
             // where it faces the light, a little on the far side too.
             float edge = clamp(depth + 0.5, 0.0, 1.0) * clamp(1.8 - depth, 0.0, 1.0);
             float rimLine = edge * (0.09 + 0.45 * pow(max(facing, 0.0), 2.0) + 0.22 * pow(max(-facing, 0.0), 3.0)) * min(1.0, shapeL.x * 1.4);
+#ifdef EVADE_GLASS
+            rimLine += edge * 0.10 * bright;               // smoked glass: a brighter rim (white at about .22)
+#endif
             float w = clamp(spec + 0.12 * topRim + rimLine, 0.0, 1.0);
             g = vec4(1.0) * w + g * (1.0 - w);
             if (shapeL.z > 0.0) g.rgb += (hash12(floor(gl_FragCoord.xy)) - 0.5) * shapeL.z * g.a;
