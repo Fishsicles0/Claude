@@ -124,7 +124,7 @@ the Cloudflare worker (`worker/index.js`, `wrangler.jsonc`).
 
 ## Evade GUI 3.0 ("Obsidian"): status and working docs
 
-**Shipped:** Evade 3.0.0 / Launcher 2.8.0 (29 Nov 2026), after review round 3.
+**Shipped:** Evade 3.0.0 / Launcher 2.8.0 (29 Nov 2026), after builder round 3. Review 3 scored that build (about 8.2).
 
 ### Files
 | File | What it is |
@@ -141,24 +141,25 @@ no faint banding and no inconsistent wording. The owner wants every area at 10, 
 round so progress can be seen in game.
 
 ### Scores so far
-| Area | Review 1 | Review 2 | After round 3 |
+| Area | Review 1 | Review 2 | Review 3 (3.0.0) |
 |---|---|---|---|
-| Title + loading screen | 7.0 | 8.5 | not re-scored |
-| Mods list | 7.0 | 8.5 | not re-scored |
-| Launcher | 7.0 | 8.5 | not re-scored |
-| Settings | 7.0 | 8.0 | not re-scored |
-| Emote wheel | 5.0 | 8.0 | not re-scored |
-| Mod browser | 6.0 | 8.0 | not re-scored |
-| Wardrobe | 6.5 | 7.5 | not re-scored |
-| Colour picker | 6.5 | 7.5 | not re-scored |
-| Panels and dialogs | 6.5 | 7.5 | not re-scored |
-| Evade Glass | – | 7.5 | not re-scored |
-| HUD editor | 5.5 | 6.5 | not re-scored |
-| In-game HUD | – | 6.5 | not re-scored |
+| Title + loading screen | 7.0 | 8.5 | **9.0** |
+| Mods list | 7.0 | 8.5 | **8.5** |
+| Launcher | 7.0 | 8.5 | **9.0** |
+| Settings | 7.0 | 8.0 | **8.5** |
+| Emote wheel | 5.0 | 8.0 | **8.5** |
+| Mod browser | 6.0 | 8.0 | **8.5** |
+| Wardrobe | 6.5 | 7.5 | **8.0** |
+| Colour picker | 6.5 | 7.5 | **8.0** |
+| Panels and dialogs | 6.5 | 7.5 | **8.5** |
+| Evade Glass | – | 7.5 | **8.0** |
+| HUD editor | 5.5 | 6.5 | **7.0** |
+| In-game HUD | – | 6.5 | **7.0** |
+| **Overall** | ~6.6 | ~7.8 | **~8.2** |
 
 ### Next step
-Run review 3: a fresh critic scores every area against the zero-flaw bar, using screenshots from the 3.0.0 build.
-Then builders fix each area's list, then release 3.0.x, and repeat.
+Round 4: builders fix each area's list in `docs/gui/CRITIQUE3.md` (start with the HUD and HUD editor, then red
+discipline, small-window text and wording), release 3.0.x, then run review 4.
 
 ### Known open items going into review 3
 - Panels at 854×480: SMALL text is tiny at 1 device px per design px, so the compact tier needs larger text

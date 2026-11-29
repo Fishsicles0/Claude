@@ -1,6 +1,6 @@
 # Evade GUI 3.0 ("Obsidian"): status and working docs
 
-**Shipped:** Evade 3.0.0 / Launcher 2.8.0 (29 Nov 2026), after review round 3.
+**Shipped:** Evade 3.0.0 / Launcher 2.8.0 (29 Nov 2026), after builder round 3. Review 3 scored that build (about 8.2).
 
 ## Files
 | File | What it is |
