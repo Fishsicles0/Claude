@@ -32,7 +32,7 @@ import java.util.List;
  */
 public final class EmoteWheelScreen extends Screen {
     private static final int SLOTS = 8;
-    private static final float R_IN = 70, R_OUT = 178, R_NUM = 192, DEAD = 40, SPAN = 45f, GAP = 2f;
+    private static final float R_IN = 70, R_OUT = 178, R_NUM = 198, DEAD = 40, SPAN = 45f, GAP = 2f;
     private static final int DESIGN = 460;
     private static final Identifier WEDGE = Identifier.of("evade", "textures/gui/hub/wedge.png");
     /** Times the wheel was used this session: the "click or let go" hint shows for the first three. */
@@ -191,7 +191,7 @@ public final class EmoteWheelScreen extends Screen {
                     wedge(ctx, cx, cy, i * step, grow, fill);
                 if (has && (t > 0.02f || flash > 0)) {
                     // The red edge light sits exactly on the outer rim.
-                    if (Paint.gpu()) UiShape.arc(ctx, cx, cy, R_OUT * grow, 2.2f, i * step - (SPAN - GAP) / 2f + 1.5f, SPAN - GAP - 3f,
+                    if (Paint.gpu()) UiShape.arc(ctx, cx, cy, R_OUT * grow - 0.6f, 2.2f, i * step - (SPAN - GAP - 1.5f) / 2f + 5.5f, SPAN - GAP - 1.5f - 11f,
                             Theme.alpha(Tokens.A500, Math.max(t, flash)));
                 }
                 // The number chip just outside the rim.
@@ -235,13 +235,17 @@ public final class EmoteWheelScreen extends Screen {
             else Paint.surface(ctx, cx - hub, cy - hub, cx + hub, cy + hub, hub, Tokens.E4, 0, Float.NaN);
             CosmeticItem sel = hovered >= 0 ? emotes.get(hovered) : null;
             if (sel != null) {
+                // The chosen emote, large, on you.
+                if (client != null && client.player != null && a > 0.05f)
+                    WardrobePreview.draw(ctx, Wardrobe.renderLoadout(), previews[hovered], 22, -2, (System.nanoTime() - opened) / 1e9f,
+                            Math.round((cx - 32) * vs), Math.round((cy - 56) * vs), Math.round((cx + 32) * vs), Math.round((cy + 14) * vs));
                 String name = sel.name;
                 int nw = UiFont.width(tr, name, Role.STRONG, smooth());
-                UiFont.draw(ctx, tr, name, Math.round(cx - nw / 2f), Math.round(UiFont.centredY(Role.STRONG, cy - 4, smooth())), Tokens.N950, Role.STRONG, smooth());
+                UiFont.draw(ctx, tr, name, Math.round(cx - nw / 2f), Math.round(UiFont.centredY(Role.STRONG, cy + 24, smooth())), Tokens.N950, Role.STRONG, smooth());
                 if (uses < 3) {
                     String hint = "Click or let go";
-                    int hw = UiFont.width(tr, hint, Role.SMALL, smooth());
-                    UiFont.draw(ctx, tr, hint, Math.round(cx - hw / 2f), Math.round(UiFont.centredY(Role.SMALL, cy + 10, smooth())), Tokens.N700, Role.SMALL, smooth());
+                    int hw = UiFont.width(tr, hint, Role.TINY, smooth());
+                    UiFont.draw(ctx, tr, hint, Math.round(cx - hw / 2f), Math.round(UiFont.centredY(Role.TINY, cy + 36, smooth())), Tokens.N700, Role.TINY, smooth());
                 }
             } else {
                 String s = "Emotes";

@@ -217,7 +217,7 @@ public final class WardrobeScreen extends Screen {
         WardrobePreview.draw(ctx, shown, previewEmote, yawBase + yawDrag + sway, pitch, time,
                 Math.round((cx - pw / 2) * vs), Math.round((py2 - ph) * vs), Math.round((cx + pw / 2) * vs), Math.round(py2 * vs));
         Paint.ignite(kit, "ig:stage");
-        kit.text("Drag to turn", x1 + 14, y2 - 16, Tokens.N600, Role.SMALL);
+        kit.text("Drag to turn", x2 - 14 - kit.width("Drag to turn", Role.SMALL), y1 + 15, Tokens.N600, Role.SMALL);
         if (lit != null) {
             String r = lit.partner != null ? lit.partner : lit.rarity.label;
             Badge.draw(kit, x1 + 12, y1 + 12, r, lit.rarity == Rarity.REGULAR ? Badge.Tone.NEUTRAL : Badge.Tone.WARN);
@@ -332,11 +332,11 @@ public final class WardrobeScreen extends Screen {
     /** The camera for a card of {@code s}: zoom, lift (blocks), yaw. Null: the slot shows its thumbnail. */
     private static float[] camera(Slot s) {
         return switch (s) {
-            case HAT -> new float[]{2.1f, 0.62f, 28};
-            case MASK -> new float[]{2.4f, 0.68f, 20};
-            case PET -> new float[]{1.45f, 0.42f, 24};
-            case CAPE, BACK -> new float[]{1.05f, 0f, 160};
-            case WINGS -> new float[]{1.0f, 0f, 160};
+            case HAT -> new float[]{1.75f, 1.3f, 28};
+            case MASK -> new float[]{2.2f, 1.15f, 20};
+            case PET -> new float[]{1.45f, 0.85f, 24};
+            case CAPE, BACK -> new float[]{0.9f, 0f, 160};
+            case WINGS -> new float[]{0.88f, 0f, 160};
             case AURA, EMOTE -> new float[]{1.0f, 0f, 24};
             default -> null;
         };
@@ -359,7 +359,7 @@ public final class WardrobeScreen extends Screen {
             if (sel > 0.01f) {
                 // Selected: the accent surface entering from the left and the slanted edge, inside the card.
                 Paint.hgradient(ctx, x, y, x + w, y + h, Tokens.R_MD, Theme.alpha(Tokens.ACCENT_SURFACE, 0.9f * sel), Theme.alpha(Tokens.ACCENT_SURFACE, 0f));
-                Paint.slant(ctx, x + 6, y + 12, x + 8, y + h - 12, Theme.alpha(Tokens.A500, sel));
+                Paint.slant(ctx, x + 8, y + 12, x + 10, y + 36, Theme.alpha(Tokens.A500, sel));
             }
             // Rarity floor glow under the model, brighter on hover.
             int rc = it.rarity.color;

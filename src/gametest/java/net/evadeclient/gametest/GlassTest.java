@@ -289,6 +289,8 @@ public final class GlassTest {
             String tag = res[0] + "-gui" + res[2];
             for (String l : LEVELS) {
                 level(ctx, mode(l));
+                // The title only draws glass at Menu Effects Full (Light keeps its cheap cards on slow machines).
+                ctx.runOnClient(c -> EvadeClient.modules.get(net.evadeclient.module.misc.TitleScreenModule.class).effects.set("Full"));
                 ctx.runOnClient(c -> c.setScreen(new net.minecraft.client.gui.screen.TitleScreen()));
                 ctx.getInput().setCursorPos(res[0] * 0.82, res[1] * 0.40);
                 ctx.waitTicks(50);
@@ -296,6 +298,7 @@ public final class GlassTest {
             }
         }
         level(ctx, null);
+        ctx.runOnClient(c -> EvadeClient.modules.get(net.evadeclient.module.misc.TitleScreenModule.class).effects.reset());
         scale(ctx, 1920, 1080, 2);
     }
 
@@ -335,6 +338,11 @@ public final class GlassTest {
     }
 
     private static void shots(ClientGameTestContext ctx) {
+        // Own the starter items (emotes for the wheel) and wear a cape and a hat for the wardrobe stage.
+        ctx.runOnClient(c -> {
+            net.evadeclient.cosmetics.Wardrobe.setTestMode(true);
+            net.evadeclient.cosmetics.Wardrobe.equip(net.evadeclient.cosmetics.Slot.CAPE, "chevron_standard", -1);
+        });
         for (int[] res : new int[][]{{1920, 1080, 2}, {3840, 2160, 4}}) {
             scale(ctx, res[0], res[1], res[2]);
             int[] fb = ctx.computeOnClient(c -> new int[]{c.getWindow().getFramebufferWidth(), c.getWindow().getFramebufferHeight()});
@@ -374,7 +382,7 @@ public final class GlassTest {
                 shot(ctx, "wardrobe-" + l + "-" + tag);
                 // Emote wheel.
                 ctx.runOnClient(c -> net.evadeclient.cosmetics.EmoteWheelScreen.open());
-                ctx.getInput().setCursorPos(res[0] * 0.5 + 120 * res[2] / 2.0, res[1] * 0.5 - 40 * res[2] / 2.0);
+                ctx.getInput().setCursorPos(res[0] * 0.5 + 170 * res[2] / 2.0, res[1] * 0.5 - 170 * res[2] / 2.0);
                 ctx.waitTicks(14);
                 shot(ctx, "emotes-" + l + "-" + tag);
                 ctx.setScreen(() -> null);

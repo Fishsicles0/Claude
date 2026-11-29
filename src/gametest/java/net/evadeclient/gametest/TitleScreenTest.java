@@ -244,11 +244,12 @@ public final class TitleScreenTest {
             return t.isEnabled() && c.currentScreen instanceof EvadeTitleScreen;
         });
         check(on, "Title Screen: a config from before it was the default start screen gets the Evade menu");
-        // A config saved since (it has Background) keeps a deliberate "off".
+        // A config saved since (it has Background and the new-look marker) keeps a deliberate "off".
         boolean kept = ctx.computeOnClient(c -> {
             TitleScreenModule t = EvadeClient.modules.get(TitleScreenModule.class);
             com.google.gson.JsonObject recent = new com.google.gson.JsonObject();
             recent.addProperty("Background", "Panorama");
+            recent.addProperty("New Look Shown", true); // saved since the new look was switched on once
             t.onConfigLoaded(recent);
             t.setEnabled(false);
             c.setScreen(new TitleScreen());

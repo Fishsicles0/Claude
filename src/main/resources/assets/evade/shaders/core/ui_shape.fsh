@@ -227,8 +227,9 @@ void main() {
             float depth = -d;
             float lip = max(shapeG.z, 1.0);
             float t = clamp(depth / lip, 0.0, 1.0);
-            // A circular bevel: 1 at the rim, falling to 0 where the lip meets the flat top.
-            float bevel = 1.0 - sqrt(max(0.0, 1.0 - (1.0 - t) * (1.0 - t)));
+            // The bevel: 1 at the rim, easing to 0 where the lip meets the flat top (a rounded, thick lip: the bend
+            // spreads across the whole lip instead of hugging the outermost pixels).
+            float bevel = pow(1.0 - t, 1.5);
             vec2 gn = softNormal(p, lip);
             vec2 toCur = shapeG.xy - p;
             float camt = shapeL.w;
@@ -260,14 +261,14 @@ void main() {
                              texture(Sampler1, screenUV + ouv * (1.0 + KD)).b);
             }
             // The flat top is mostly frost with some clarity; the lip is clear, refracted glass.
-            vec3 bg = mix(frost, sharp, 0.28 + 0.72 * smoothstep(0.02, 0.40, bevel));
+            vec3 bg = mix(frost, sharp, 0.35 + 0.65 * smoothstep(0.02, 0.35, bevel));
             float l0 = dot(bg, LUMA);
             bg = max(mix(vec3(l0), bg, 1.2), 0.0);         // vibrancy
             vec3 col = mix(bg, colA.rgb, colA.a * (1.0 - 0.55 * bevel)); // the tint thins out over the lip
             // Adaptive tint: cap the luminance (linear, gamma 2 approximation) so text keeps its contrast over a white
             // sky; the lip, where no text goes, may stay a little brighter so the bend still shows.
             float Y = dot(col * col, LUMA);
-            float cap = mix(lumCap, max(lumCap, 0.28), bevel);
+            float cap = mix(lumCap, max(lumCap, 0.45), smoothstep(0.0, 0.5, bevel));
             if (Y > cap) col *= sqrt(cap / Y);
             // Fresnel: glass grows lighter and more reflective toward its grazing edge.
             col = mix(col, vec3(1.0), 0.10 * bevel * bevel);

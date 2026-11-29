@@ -529,8 +529,12 @@ public class HudEditorScreen extends Screen {
         return out;
     }
 
+    /** On a narrow screen the dock drops its labels (icons with tooltips). */
+    private boolean compactDock() { return this.width < 640; }
+
     private int itemWidth(DockItem d) {
         if (d == null) return 9;
+        if (d.label() != null && compactDock()) return BTN;
         if (d.label() != null) return net.evadeclient.gui.kit.Button.width(kit, d.label(), net.evadeclient.gui.kit.Button.Size.SM, null, false) + 14;
         return BTN;
     }
@@ -571,14 +575,17 @@ public class HudEditorScreen extends Screen {
                     x += 9 + 2;
                     continue;
                 }
-                if (d.label() != null) {
+                if (d.label() != null && !compactDock()) {
                     int bw = itemWidth(d);
                     if (d.id().equals("add")) addBtnCx = x + bw / 2;
                     if (d.id().equals("layouts")) layoutsBtnCx = x + bw / 2;
                     dockLabelButton(ctx, d, x, cy - 13, bw, 26);
                     x += bw + 2;
                 } else {
-                    PanelGlyphs.button(kit, "dock:" + d.id(), x, cy - BTN / 2, BTN, d.glyph(), d.tip(), d.enabled(), d.on(), b -> { if (b == 0) d.run().run(); });
+                    if (d.id().equals("add")) addBtnCx = x + BTN / 2;
+                    if (d.id().equals("layouts")) layoutsBtnCx = x + BTN / 2;
+                    PanelGlyphs.button(kit, "dock:" + d.id(), x, cy - BTN / 2, BTN, d.glyph(), d.tip() != null ? d.tip() : d.label(), d.enabled(), d.on(),
+                            b -> { if (b == 0) d.run().run(); });
                     x += BTN + 2;
                 }
             }

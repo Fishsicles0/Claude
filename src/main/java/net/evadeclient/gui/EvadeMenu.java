@@ -352,7 +352,8 @@ public class EvadeMenu extends Screen implements MenuHost {
         m.pushMatrix();
         try {
             m.translate(width / 2f, height / 2f + Theme.snap(ctx, ws.dy()));
-            float sc = ws.scale() * (1f - 0.015f * push);
+            // (The push-back is a dim only: scaling the window would minify its text off the pixel grid.)
+            float sc = ws.scale();
             m.scale(sc, sc);
             m.translate(-width / 2f, -height / 2f);
             Theme.fade = base * ws.alpha();

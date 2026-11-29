@@ -92,7 +92,8 @@ public final class ModuleIcons {
         put("hub:mouse", "CPS");
         put("hub:wifi", "Connection Watch", "Network");
         put("hub:hourglass", "Cooldowns", "Playtime");
-        put("hub:text", "Custom Text", "Subtitles");
+        put("hub:text", "Custom Text");
+        put("hub:tooltip", "Subtitles");
         put("hub:compass", "Direction HUD");
         put("hud", "FPS");
         put("hub:graph", "Frame Profiler", "Frame Time Graph");
@@ -106,11 +107,17 @@ public final class ModuleIcons {
         put("info", "Tech Info");
         put("hub:watermark", "Watermark");
         put("settings", "Client Settings");
+        put("hub:trophy", "Hypixel Stats");
+        put("hub:sun", "Light Overlay");
+        put("profiles", "Nick Hider");
+        put("hub:broadcast", "Notifier");
+        put("hub:chip", "Tech Overlays");
+        put("keyboard", "Hotkeys");
     }
 
     /** Keyword (lower case, matched in the module name) to icon, for modules not named above. First hit wins. */
     private static final String[][] KEYWORDS = {
-            {"waypoint", "waypoint"}, {"map", "map"}, {"zoom", "hub:zoom_in"}, {"camera", "hub:orbit"},
+            {"custom text", "hub:text"}, {"waypoint", "waypoint"}, {"map", "map"}, {"zoom", "hub:zoom_in"}, {"camera", "hub:orbit"},
             {"chat", "hub:chat"}, {"key", "keyboard"}, {"time", "hub:clock"}, {"fps", "hud"}, {"ping", "hub:bars"},
             {"armor", "hub:armor"}, {"potion", "hub:potion"}, {"blur", "hub:blur"}, {"server", "server"},
     };

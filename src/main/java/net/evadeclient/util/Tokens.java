@@ -159,7 +159,7 @@ public final class Tokens {
 
         boolean oled = "OLED".equals(preset);
         float hc = highContrast ? 2.2f : 1f;
-        float glass = reduceTransparency ? 1f : 0.90f;
+        float glass = reduceTransparency || "Classic".equals(preset) ? 1f : 0.90f; // Classic containers are solid
         E1 = new Elevation("e1", Theme.alpha(oled ? 0xFF000000 : N100, glass), 0.10f, Math.min(0.22f, 0.06f * hc), 2, 3, 0.45f, 24, 32, 0.55f, 0);
         E2 = new Elevation("e2", N200, 0.06f, Math.min(0.22f, 0.05f * hc), 1, 1.5f, 0.35f, 6, 10, 0.30f, 0);
         E3 = new Elevation("e3", N250, 0.09f, Math.min(0.22f, 0.08f * hc), 2, 2, 0.40f, 10, 16, 0.35f, 0);

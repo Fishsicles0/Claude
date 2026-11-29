@@ -48,7 +48,7 @@ public final class MenuSidebar {
                 new Tool("keys", "Keybinds", "keyboard", net.evadeclient.gui.KeybindsScreen::openFromCurrent),
                 new Tool("map", "World map", "map", net.evadeclient.gui.WorldMapScreen::openFromMenu),
                 new Tool("schem", "Schematics", "schematic", net.evadeclient.gui.SchematicBrowserScreen::openFromMenu),
-                new Tool("browse", "Mods", "mods", net.evadeclient.gui.ModBrowserScreen::open),
+                new Tool("browse", "Mods", "plus", net.evadeclient.gui.ModBrowserScreen::open),
                 new Tool("play", "Servers", "server", net.evadeclient.module.misc.QuickPlay::open),
                 new Tool("shots", "Screenshots", "camera", net.evadeclient.gui.ScreenshotGalleryScreen::openFromCurrent),
                 new Tool("wardrobe", "Wardrobe", "wardrobe", net.evadeclient.cosmetics.WardrobeScreen::openFromCurrent));
@@ -117,8 +117,8 @@ public final class MenuSidebar {
         int st = k.state(id, x, y, x + w, y + h, true);
         float hov = k.anim(id + "#h", (st & Kit.HOVER) != 0 ? 1f : 0f);
         if (hov > 0.01f) Paint.rect(k.ctx, x, y, x + w, y + h, Tokens.R_SM, Theme.alpha(Tokens.N250, 0.75f * hov));
-        Icons.draw(k.ctx, t.icon, x + 7, y + (h - 14) / 2, 14, Theme.lerpColor(Tokens.N700, Tokens.N950, hov));
-        k.textCentredY(host.fit(t.label, Role.LABEL, w - 30), x + 26, y + h / 2f, Theme.lerpColor(Tokens.N800, Tokens.N950, hov), Role.LABEL);
+        Icons.draw(k.ctx, t.icon, x + 11, y + (h - 14) / 2, 14, Theme.lerpColor(Tokens.N700, Tokens.N950, hov));
+        k.textCentredY(host.fit(t.label, Role.LABEL, w - 34), x + 31, y + h / 2f, Theme.lerpColor(Tokens.N800, Tokens.N950, hov), Role.LABEL);
         if ((st & Kit.FOCUSED) != 0) Paint.focusRing(k, x, y, x + w, y + h, Tokens.R_SM, Tokens.FOCUS_RING);
         k.hit(id, x, y, x + w, y + h, t.action);
         rects.put(id, new int[]{x, y, x + w, y + h});
@@ -132,23 +132,23 @@ public final class MenuSidebar {
         net.evadeclient.util.Logo.mark(k.ctx, wx + (sw - 20) / 2, wy + 12, 20);
         MenuPage page = host.page();
         boolean deep = host.selected() != null;
-        int y = wy + 42, x = wx + 6, w = sw - 12;
+        int y = wy + 38, x = wx + 6, w = sw - 12;
         for (Group g : GROUPS) {
-            if (g.header != null) { Paint.fadeLine(k.ctx, x + 4, y + 3, x + w - 4, Theme.alpha(0xFFFFFFFF, 0.07f)); y += 7; }
+            if (g.header != null) { Paint.fadeLine(k.ctx, x + 4, y + 2, x + w - 4, Theme.alpha(0xFFFFFFFF, 0.07f)); y += 5; }
             for (Nav n : g.items) {
                 boolean sel = n.page == page || (n.page == MenuPage.ALL && page == MenuPage.PINNED);
                 String id = "nav:" + n.label;
-                railButton(k, id, x, y, w, 26, n.icon, n.label, sel ? (deep ? 0.6f : 1f) : 0f, () -> host.go(n.page));
-                y += 28;
+                railButton(k, id, x, y, w, 23, n.icon, n.label, sel ? (deep ? 0.6f : 1f) : 0f, () -> host.go(n.page));
+                y += 24;
             }
         }
-        y += 4;
+        y += 2;
         Paint.fadeLine(k.ctx, x + 4, y, x + w - 4, Theme.alpha(0xFFFFFFFF, 0.07f));
-        y += 6;
+        y += 4;
         int tw = (w - 2) / 2;
         for (int i = 0; i < tools.size(); i++) {
             Tool t = tools.get(i);
-            railButton(k, "tool:" + t.id, x + (i % 2) * (tw + 2), y + (i / 2) * 22, tw, 20, t.icon, t.label, 0f, t.action);
+            railButton(k, "tool:" + t.id, x + (i % 2) * (tw + 2), y + (i / 2) * 21, tw, 19, t.icon, t.label, 0f, t.action);
         }
         footer(k, wx + 6, wy + wh - 36, sw - 12, page == MenuPage.FRIENDS && !deep, true);
     }

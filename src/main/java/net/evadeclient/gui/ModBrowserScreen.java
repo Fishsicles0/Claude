@@ -789,8 +789,10 @@ public class ModBrowserScreen extends Screen {
         net.evadeclient.gui.kit.Paint.surface(ctx, x, y, x + w, y + HERO_H, Tokens.R_LG, Tokens.E3.withFill(Theme.lerpColor(Tokens.N200, Tokens.N250, h)), h, mouseX - x);
         // A soft light behind the icon, in the accent: the one bit of colour on the page.
         net.evadeclient.gui.kit.Paint.radial(ctx, x, y, x + w, y + HERO_H, Tokens.R_LG, Theme.alpha(Tokens.A700, 0.22f), Tokens.A700 & 0xFFFFFF, x + 56, y + HERO_H / 2f, 150);
-        iconMask = Theme.lerpColor(Tokens.N200, Tokens.N250, h);
-        drawIcon(ctx, "hit:" + hit.projectId(), hit.iconUrl(), hit.projectId(), null, hit.title(), x + 20, y + 18, 72);
+        // The icon on its own raised tile.
+        net.evadeclient.gui.kit.Paint.surface(ctx, x + 16, y + 14, x + 96, y + 94, 16, Tokens.E3.noAmbient().withFill(Tokens.N250), h, Float.NaN);
+        iconMask = Tokens.N250;
+        drawIcon(ctx, "hit:" + hit.projectId(), hit.iconUrl(), hit.projectId(), null, hit.title(), x + 24, y + 22, 64);
         iconMask = 0;
         int tx = x + 108;
         text(ctx, "FEATURED", tx, y + 18, Tokens.A400, Role.CAPS);

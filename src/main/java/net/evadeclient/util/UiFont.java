@@ -95,7 +95,7 @@ public final class UiFont {
      * a slightly magnified one keeps every stem. Inside a scaled group (a design-unit screen, the HUD scale, the kit
      * gallery's fit) this is floor(device scale), at least 1.
      */
-    static int drawG(DrawContext ctx) {
+    public static int drawG(DrawContext ctx) {
         float k = Theme.deviceScale(ctx);
         int floor = Math.max(1, (int) Math.floor(k + 0.02f));
         return clampG(Math.min(g(), floor));
@@ -201,6 +201,13 @@ public final class UiFont {
         } finally {
             m.popMatrix();
         }
+    }
+
+    /** The width of smooth {@code s} rasterised at atlas scale {@code g} (what {@link #draw} uses inside a scaled
+     *  group: {@link #drawG}), in GUI pixels. */
+    public static float widthAt(TextRenderer tr, String s, Role r, int g) {
+        if (s == null || s.isEmpty()) return 0;
+        return tr.getTextHandler().getWidth(Text.literal(s).setStyle(style(r, g)));
     }
 
     /** The width {@link #draw} takes for {@code s}, in GUI pixels (the vanilla width is rounded after scaling). */

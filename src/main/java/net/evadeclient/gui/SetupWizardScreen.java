@@ -235,7 +235,10 @@ public final class SetupWizardScreen extends EvadePanelScreen {
                 } else {
                     // A 32 icon in a 72 circle over the name and the description, the group centred in the card.
                     List<String> desc = kit.wrap(s.blurb(), Role.SMALL, cardW - 24, 5);
-                    int group = 72 + 16 + 22 + desc.size() * 11;
+                    // Same top for every card (the tallest description sets it), so the names line up.
+                    int most = 0;
+                    for (FirstRun.Style o : FirstRun.STYLES) most = Math.max(most, kit.wrap(o.blurb(), Role.SMALL, cardW - 24, 5).size());
+                    int group = 72 + 16 + 22 + most * 11;
                     int top0 = yy + Math.max(14, (cardH - group) / 2);
                     float icx = x + cardW / 2f, icy = top0 + 36;
                     Paint.circle(ctx, icx, icy, 72, Theme.lerpColor(Tokens.N250, Tokens.N300, lit));
