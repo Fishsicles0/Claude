@@ -257,6 +257,9 @@ public class HudEditorScreen extends Screen {
     private final Map<HudElementModule, int[]> flow = new java.util.IdentityHashMap<>();
     private int fdx(HudElementModule el) { int[] o = flow.get(el); return o == null ? 0 : o[0]; }
     private int fdy(HudElementModule el) { int[] o = flow.get(el); return o == null ? 0 : o[1]; }
+    /** The stored spot (before the layout pass): what align, distribute and nudge move, step for step. */
+    private int rawL(HudElementModule el) { return el.resolveX(width); }
+    private int rawT(HudElementModule el) { return el.resolveY(height); }
     private int gx(HudElementModule el, int hudW) { return el.resolveX(hudW) + fdx(el); }
     private int gy(HudElementModule el, int hudH) { return el.resolveY(hudH) + fdy(el); }
 
@@ -1199,13 +1202,13 @@ public class HudEditorScreen extends Screen {
         if (els.size() < 2) return;
         int minL = Integer.MAX_VALUE, maxR = Integer.MIN_VALUE, minT = Integer.MAX_VALUE, maxB = Integer.MIN_VALUE;
         for (HudElementModule e : els) {
-            minL = Math.min(minL, left(e)); maxR = Math.max(maxR, left(e) + e.scaledWidth());
-            minT = Math.min(minT, top(e)); maxB = Math.max(maxB, top(e) + e.scaledHeight());
+            minL = Math.min(minL, rawL(e)); maxR = Math.max(maxR, rawL(e) + e.scaledWidth());
+            minT = Math.min(minT, rawT(e)); maxB = Math.max(maxB, rawT(e) + e.scaledHeight());
         }
         int fl = minL, fr = maxR, ft = minT, fb = maxB;
         change(() -> {
             for (HudElementModule e : els) {
-                int x = left(e), y = top(e), w = e.scaledWidth(), h = e.scaledHeight();
+                int x = rawL(e), y = rawT(e), w = e.scaledWidth(), h = e.scaledHeight();
                 switch (how) {
                     case "Left" -> x = fl;
                     case "Right" -> x = fr - w;
@@ -1225,10 +1228,10 @@ public class HudEditorScreen extends Screen {
     public void distribute(boolean horizontal) {
         List<HudElementModule> els = movable();
         if (els.size() < 3) return;
-        els.sort(Comparator.comparingInt(e -> horizontal ? left(e) : top(e)));
-        int first = horizontal ? left(els.getFirst()) : top(els.getFirst());
+        els.sort(Comparator.comparingInt(e -> horizontal ? rawL(e) : rawT(e)));
+        int first = horizontal ? rawL(els.getFirst()) : rawT(els.getFirst());
         HudElementModule lastEl = els.getLast();
-        int end = horizontal ? left(lastEl) + lastEl.scaledWidth() : top(lastEl) + lastEl.scaledHeight();
+        int end = horizontal ? rawL(lastEl) + lastEl.scaledWidth() : rawT(lastEl) + lastEl.scaledHeight();
         int sizes = 0;
         for (HudElementModule e : els) sizes += horizontal ? e.scaledWidth() : e.scaledHeight();
         float gap = (end - first - sizes) / (float) (els.size() - 1);
@@ -1236,8 +1239,8 @@ public class HudEditorScreen extends Screen {
             float pos = first;
             for (HudElementModule e : els) {
                 int p = Math.round(pos);
-                if (horizontal) place(e, p, top(e), false);
-                else place(e, left(e), p, e.x == HudElementModule.CENTER);
+                if (horizontal) place(e, p, rawT(e), false);
+                else place(e, rawL(e), p, e.x == HudElementModule.CENTER);
                 pos += (horizontal ? e.scaledWidth() : e.scaledHeight()) + gap;
             }
         });

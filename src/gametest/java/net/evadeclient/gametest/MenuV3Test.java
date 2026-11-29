@@ -145,6 +145,9 @@ public final class MenuV3Test {
             ctx.getInput().pressKey(GLFW.GLFW_KEY_F);
             ctx.getInput().releaseKey(GLFW.GLFW_KEY_LEFT_CONTROL);
             ctx.getInput().typeChars("zoom");
+            ctx.waitTicks(2);
+            String f0 = ctx.computeOnClient(c -> c.currentScreen instanceof EvadeMenu m
+                    ? m.kit().focused() + "/'" + m.search() + "'/" + m.visibleModules().size() + "/" + EvadeMenu.pageForTest() : String.valueOf(c.currentScreen));
             ctx.getInput().pressKey(GLFW.GLFW_KEY_DOWN);
             ctx.waitTicks(4);
             String f1 = ctx.computeOnClient(c -> ((EvadeMenu) c.currentScreen).kit().focused());
@@ -163,7 +166,7 @@ public final class MenuV3Test {
             String f3 = ctx.computeOnClient(c -> c.currentScreen instanceof EvadeMenu m ? m.kit().focused() + "|" + m.selected() : "closed");
             shot(ctx, "keyboard-back");
             check("row:Zoom".equals(f1) && f2 != null && f2.startsWith("gear:Zoom") && onZoom && f3.startsWith("row:Zoom|null"),
-                    "Menu v3: keyboard path Ctrl+F → Down → Tab → Enter opens Zoom, Escape returns to its row (" + f1 + ", " + f2 + ", " + onZoom + ", " + f3 + ")");
+                    "Menu v3: keyboard path Ctrl+F → Down → Tab → Enter opens Zoom, Escape returns to its row (" + f0 + " -> " + f1 + ", " + f2 + ", " + onZoom + ", " + f3 + ")");
             ctx.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE); // clears the search
             ctx.waitTicks(2);
 
