@@ -762,7 +762,7 @@ public class HudEditorScreen extends Screen {
     private static final List<String> CATEGORIES = List.of("All", "Info", "Combat", "Movement", "World", "Social", "Custom");
 
     /** The widget's category and glyph, from its name: {category, glyph}. */
-    static String[] kind(HudElementModule el) {
+    public static String[] kind(HudElementModule el) {
         String n = el.getName().toLowerCase(java.util.Locale.ROOT);
         String[][] table = {
                 {"custom", "Custom", "text"}, {"example", "Custom", "hud"}, {"text", "Custom", "text"},

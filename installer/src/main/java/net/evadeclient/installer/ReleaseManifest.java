@@ -187,8 +187,10 @@ final class ReleaseManifest {
     static boolean sha256(String s) { return s != null && SHA256.matcher(s.strip()).matches(); }
 
     private static byte[] get(HttpClient http, String url) throws IOException, InterruptedException {
+        // never a cached copy: the ?t= cache-buster plus no-cache headers, so no CDN or proxy hands back an old list
         HttpResponse<byte[]> res = http.send(HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofSeconds(20))
-                .header("User-Agent", LauncherInfo.USER_AGENT).GET().build(), HttpResponse.BodyHandlers.ofByteArray());
+                .header("User-Agent", LauncherInfo.USER_AGENT).header("Cache-Control", "no-cache").header("Pragma", "no-cache")
+                .GET().build(), HttpResponse.BodyHandlers.ofByteArray());
         if (res.statusCode() != 200) throw new IOException("HTTP " + res.statusCode() + " from " + InstallerCore.host(url));
         if (res.body().length > 1 << 20) throw new IOException("The release list is too large");
         return res.body();

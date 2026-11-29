@@ -394,6 +394,8 @@ final class LauncherApp implements LauncherView.Actions {
                     releaseAt = System.currentTimeMillis();
                     view.release = r;
                     view.releaseError = null;
+                    view.releaseCheckedAt = releaseAt;
+                    view.releaseCheckFailed = false;
                     for (Launcher.Instance i : view.instances) {
                         Launcher.check(i, r);
                         if (i.installed != null && i.pending != null && notified.add(i.id + "|" + i.pending))
@@ -403,7 +405,7 @@ final class LauncherApp implements LauncherView.Actions {
             } catch (Exception e) {
                 Throwable c = e instanceof ExecutionException && e.getCause() != null ? e.getCause() : e;
                 String msg = c.getMessage() != null ? c.getMessage() : c.getClass().getSimpleName();
-                ui(() -> view.releaseError = msg);
+                ui(() -> { view.releaseError = msg; view.releaseCheckFailed = true; });
             }
         });
     }
@@ -627,7 +629,13 @@ final class LauncherApp implements LauncherView.Actions {
                 try { fresh = core.fetchRelease(); } catch (Exception e) { /* offline: play with what we have */ }
                 InstallerCore.Release f = fresh;
                 ui(() -> {
-                    if (f != null) { view.release = f; releaseAt = System.currentTimeMillis(); for (Launcher.Instance x : view.instances) Launcher.check(x, f); }
+                    if (f != null) {
+                        view.release = f;
+                        releaseAt = System.currentTimeMillis();
+                        view.releaseCheckedAt = releaseAt;
+                        view.releaseCheckFailed = false;
+                        for (Launcher.Instance x : view.instances) Launcher.check(x, f);
+                    } else view.releaseCheckFailed = true; // Home stops saying "Up to date" on the old list
                     try { play(); } finally { playAfterCheck = false; }
                 });
             });

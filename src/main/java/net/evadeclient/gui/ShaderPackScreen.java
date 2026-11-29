@@ -48,7 +48,7 @@ public final class ShaderPackScreen extends EvadePanelScreen {
 
     @Override protected int prefWidth() { return 560; }
     @Override protected int prefHeight() { return 400; }
-    @Override protected String headerIcon() { return "visuals"; }
+    @Override protected String headerIcon() { return "hub:sparkles"; }
 
     @Override
     protected String subtitle() {
@@ -121,15 +121,16 @@ public final class ShaderPackScreen extends EvadePanelScreen {
                     boolean hv = mouseIn(mx, my, cx, yy, cx + cw, y2);
                     rowSurface(cx, yy, cx + cw, y2, hover("row:" + key, hv), on);
                     float mid = (yy + y2) / 2f;
-                    Paint.rect(ctx, cx + 8, mid - 11, cx + 30, mid + 11, Tokens.R_XS, on ? Theme.alpha(Tokens.A900, 0.7f) : Tokens.N250);
-                    Icons.draw(ctx, pack == null ? "close" : "visuals", cx + 12, Math.round(mid - 7), 14, on ? Tokens.A400 : Tokens.N800);
+                    // Neutral tiles: "Off" is a choice, not an error (no red cross), and the selection is the row's own edge.
+                    Paint.rect(ctx, cx + 8, mid - 11, cx + 30, mid + 11, Tokens.R_XS, on ? Tokens.N350 : Tokens.N250);
+                    PanelGlyphs.draw(ctx, pack == null ? "circle_slash" : "hub:sparkles", cx + 12, Math.round(mid - 7), 14, on ? Tokens.N950 : Tokens.N700);
                     String label = pack == null ? "Off" : ShaderSwitch.displayName(pack);
                     kit.textCentredY(ellipsize(label, Role.STRONG, cw - 160), cx + 40, mid - (pack == null ? 6 : 0), Tokens.N950, Role.STRONG);
                     if (pack == null) kit.textCentredY("No shaders: the game's own look", cx + 40, mid + 7, Tokens.N700, Role.SMALL);
                     boolean live = pack == null ? current.isEmpty() : current.isPresent() && current.get().equals(pack);
                     int rx = cx + cw - 10;
                     if (live) rx -= Badge.draw(kit, rx - Badge.width(kit, "In use"), Math.round(mid - Badge.H / 2f), "In use", Badge.Tone.OK) + Tokens.S3;
-                    if (on) Icons.draw(ctx, "check", rx - 12, Math.round(mid - 6), 12, Tokens.A400);
+                    if (on) Icons.draw(ctx, "check", rx - 12, Math.round(mid - 6), 12, Tokens.N950);
                     contentHit("row:" + key, cx, yy, cx + cw, y2, b -> {
                         if (b != 0) return;
                         long now = System.currentTimeMillis();
@@ -147,7 +148,7 @@ public final class ShaderPackScreen extends EvadePanelScreen {
         }
         if (packs.isEmpty()) {
             y += 8;
-            y += EmptyState.draw(kit, "empty", cx + cw / 2, y, "visuals", "No packs yet", "Get more finds shader packs on Modrinth, or drop .zip packs in the folder.",
+            y += EmptyState.draw(kit, "empty", cx + cw / 2, y, "hub:sparkles", "No packs yet", "Get more finds shader packs on Modrinth, or drop .zip packs in the folder.",
                     null, null);
         }
         return y - top + 6;
@@ -161,7 +162,10 @@ public final class ShaderPackScreen extends EvadePanelScreen {
         int gw = Button.width(kit, "Get more", Button.Size.MD, "plus", false);
         drawButton("more", "Get more", "plus", x1 - 6, by, gw, Button.Size.MD, GHOST, true, b -> getMore());
         int aw = Button.width(kit, "Apply", Button.Size.MD, null, false);
-        drawButton("apply", "Apply", null, x2 - aw, by, aw, Button.Size.MD, PRIMARY, ShaderSwitch.irisLoaded(), b -> apply());
+        // Apply only does something when the pick differs from what's in use.
+        Optional<String> current = ShaderSwitch.enabled() ? ShaderSwitch.selectedPack() : Optional.empty();
+        boolean changed = picked == null ? current.isPresent() : !current.equals(Optional.of(picked));
+        drawButton("apply", "Apply", null, x2 - aw, by, aw, Button.Size.MD, PRIMARY, ShaderSwitch.irisLoaded() && changed, b -> apply());
         int fw = Button.width(kit, "Open folder", Button.Size.MD, "folder", false);
         drawButton("folder", "Open folder", "folder", x2 - aw - Tokens.S3 - fw, by, fw, Button.Size.MD, SECONDARY, true, b -> openFolder());
     }

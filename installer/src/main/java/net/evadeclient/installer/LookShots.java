@@ -26,6 +26,7 @@ final class LookShots {
                 "AANobbMI", List.of(), Map.of());
         v.release = new InstallerCore.Release(Screenshots.CLIENT, "", "", "0.18.6", "0.141.6+1.21.11", "", "", "", mod,
                 List.of(mod), "1.4.0", "downloads/Evade-Clips.exe", "", null, null, mod, mod, mod, List.of(mod), mod);
+        v.releaseCheckedAt = System.currentTimeMillis() - 3 * 60_000;
         v.news = Screenshots.sampleNews();
         v.newsLoading = false;
         v.content.offline = true;

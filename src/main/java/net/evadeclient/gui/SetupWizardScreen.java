@@ -45,6 +45,7 @@ public final class SetupWizardScreen extends EvadePanelScreen {
             {"star", "Pin favourites", "Click the star next to a mod's name to keep it on the Pinned page."},
             {"keyboard", "Chat commands", "Type .help in chat. Tab completes commands, mod and setting names."},
             {"edit", "Move the HUD", "Edit HUD Layout in the sidebar lets you drag every widget where you want it."},
+            {"wardrobe", "Dress up", "Wardrobe in the sidebar has capes, hats, wings, pets and emotes. Your look shows on the title screen."},
     };
 
     /** The FPS Mode cards: name, what it does, gauge needle (0..1). */
@@ -160,6 +161,7 @@ public final class SetupWizardScreen extends EvadePanelScreen {
 
     @Override
     protected int renderContent(DrawContext ctx, int top, int mx, int my) {
+        changesBox = null;
         // Shared axis: the new step slides in from the side it comes from and fades up.
         float t = Motion.clamp01((System.currentTimeMillis() - stepAt) / (float) Math.max(1, Motion.duration(Motion.DUR_BASE)));
         float e = stepAt == 0 || Motion.level() == Motion.Level.OFF ? 1f : Motion.standard(t);
@@ -206,7 +208,7 @@ public final class SetupWizardScreen extends EvadePanelScreen {
     private int renderStyles(DrawContext ctx, int top, int mx, int my) {
         int y = hero("How do you play?", "Pick one to switch on a set of mods. You can change anything later.", top);
         int n = FirstRun.STYLES.size();
-        boolean narrow = cw < 640;
+        boolean narrow = cw < 640 || compactLayout();
         int cols = narrow ? 3 : n, gap = 10;
         int rowsN = (n + cols - 1) / cols;
         int stage = (cy + ch) - y - 26; // down to the note line
@@ -328,8 +330,7 @@ public final class SetupWizardScreen extends EvadePanelScreen {
         if (a < 0.01f) return;
         // The one selected language: the accent surface from the left and a short 2 dpx slanted edge.
         Paint.hgradient(kit.ctx, x1, y1, x1 + (x2 - x1) * 0.6f, y2, Tokens.R_MD, Theme.alpha(Tokens.ACCENT_SURFACE, 0.9f * a), Theme.alpha(Tokens.ACCENT_SURFACE, 0f));
-        int m = (y1 + y2) / 2;
-        Paint.slant(kit.ctx, x1 + 6, m - 14, x1 + 6 + 2f / Theme.deviceScale(kit.ctx), m + 14, Theme.alpha(Tokens.A500, a));
+        // No slant on a tall card (it would float detached); the check badge marks the pick.
     }
 
     /** The 16 dp check badge in a picked card's top-right corner. */
@@ -395,19 +396,55 @@ public final class SetupWizardScreen extends EvadePanelScreen {
             int kw = Button.width(kit, "Keep my own settings", Button.Size.SM, "reset", false);
             drawButton("keepvideo", "Keep my own settings", "reset", cx + cw - kw, y - 4, kw, Button.Size.SM, GHOST, true, b -> p.keepMyVideoSettings());
         }
-        y += 16;
-        for (String c : changes) {
-            Paint.circle(ctx, cx + 4, y + 4, 3, Tokens.N600);
-            kit.text(c, cx + 12, y, Tokens.N800, Role.SMALL);
-            y += 12;
+        y += 18;
+        // The changes in a sunken box, two columns, at most 120 tall: it scrolls (wheel) with a fade instead of
+        // running under the footer.
+        if (!changes.isEmpty()) {
+            int cols = cw >= 520 ? 2 : 1, rowsN = (changes.size() + cols - 1) / cols;
+            int inner = rowsN * 14 + 12, boxH = Math.min(120, inner);
+            int bx1 = cx, bx2 = cx + cw, by1 = y, by2 = y + boxH;
+            Paint.surface(ctx, bx1, by1, bx2, by2, Tokens.R_SM, Tokens.SUNKEN.withFill(Tokens.N150), 0, Float.NaN);
+            changesMax = Math.max(0, inner - boxH);
+            changesScroll = Math.max(0, Math.min(changesMax, changesScroll));
+            changesBox = new int[]{bx1, by1, bx2, by2};
+            float sc = kit.anim("changes#scroll", changesScroll, Motion.SMOOTH);
+            ctx.enableScissor(bx1, Math.max(by1, cy), bx2, Math.min(by2, cy + ch));
+            try {
+                int colW = (cw - 20) / cols;
+                for (int i = 0; i < changes.size(); i++) {
+                    int c = i / rowsN, r = i % rowsN;
+                    int tx = bx1 + 12 + c * colW, ty = by1 + 7 + r * 14 - Math.round(sc);
+                    Paint.circle(ctx, tx + 2, ty + 4.5f, 3, Tokens.N600);
+                    kit.text(ellipsize(changes.get(i), Role.SMALL, colW - 16), tx + 10, ty, Tokens.N800, Role.SMALL);
+                }
+            } finally {
+                ctx.disableScissor();
+            }
+            if (changesMax > 0)
+                net.evadeclient.gui.kit.Scrollbar.edgeFades(kit, bx1 + 1, by1 + 1, bx2 - 1, by2 - 1, Tokens.N150, sc > 1, sc < changesMax - 1);
+            y = by2 + 8;
         }
-        y += 2;
         for (String line : kit.wrap("It also skips drawing far mobs and some particles, and lowers the frame rate while you're "
                 + "tabbed out or AFK. Turn Performance off for none of it.", Role.SMALL, cw, 4)) {
             kit.text(line, cx, y, Tokens.N700, Role.SMALL);
             y += 11;
         }
         return y - top + 6;
+    }
+
+    /** The changed-settings box: its scroll, how far it can scroll and where it is (design px). */
+    private float changesScroll;
+    private int changesMax;
+    private int[] changesBox;
+
+    @Override
+    public boolean mouseScrolled(double x, double y, double h, double v) {
+        double dx = dx(x), dy = dy(y);
+        if (changesBox != null && changesMax > 0 && dx >= changesBox[0] && dx < changesBox[2] && dy >= changesBox[1] && dy < changesBox[3]) {
+            changesScroll = Math.max(0, Math.min(changesMax, changesScroll - (float) v * 14));
+            return true;
+        }
+        return super.mouseScrolled(x, y, h, v);
     }
 
     /** Test hook: what the setup lists as changed by Performance. */

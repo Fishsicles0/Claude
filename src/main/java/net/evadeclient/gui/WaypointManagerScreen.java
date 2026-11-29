@@ -200,14 +200,25 @@ public final class WaypointManagerScreen extends EvadePanelScreen {
 
         // Clicking the row itself opens or closes its editor (the buttons, registered after, are on top).
         contentHit("row:" + key(p), cx, y, cx + cw, y2, b -> { if (p.equals(editing)) closeEditor(); else openEditor(p); });
-        int right = cx + cw - 8, by = Math.round(mid - 10);
-        right = button("del:" + key(p), "Delete", null, right, by, GHOST_DANGER, b -> delete(p)) - 2;
-        right = button("share:" + key(p), "Share", null, right, by, GHOST, b -> share(p)) - 2;
-        right = button("hide:" + key(p), p.hidden() ? "Show" : "Hide", null, right, by, GHOST,
-                b -> w.replacePoint(p, p.withHidden(!p.hidden()))) - Tokens.S3;
-        right = button("edit:" + key(p), open ? "Done" : "Edit", open ? "check" : "pencil", right, by, open ? SELECTED : SECONDARY, b -> {
-            if (open) closeEditor(); else openEditor(p);
-        }) - Tokens.S5;
+        // Actions: Edit as an icon, the rest (Hide, Share, Delete) in a ⋯ menu that shows on hover.
+        int right = cx + cw - 8, by = Math.round(mid - 12);
+        boolean menuHere = p.equals(menuFor);
+        float act = Math.max(h, open || menuHere ? 1f : 0f);
+        float f0 = Theme.fade;
+        Theme.fade = f0 * (0.35f + 0.65f * act);
+        int ax = right, ay = by + 26;
+        try {
+            glyphButton("more:" + key(p), right - 24, by, 24, "more", "More", true, menuHere, b -> {
+                if (menuHere) menuFor = null;
+                else { menuFor = p; menuX = ax; menuY = ay; }
+            });
+            glyphButton("edit:" + key(p), right - 52, by, 24, open ? "check" : "pencil", open ? "Done" : "Edit", true, open, b -> {
+                if (open) closeEditor(); else openEditor(p);
+            });
+        } finally {
+            Theme.fade = f0;
+        }
+        right -= 52 + Tokens.S5;
         // Distance: the row's number, tabular so the column doesn't jitter.
         // Distance: tabular digits, the unit small and quiet after them.
         if (d < 0) {
@@ -396,8 +407,48 @@ public final class WaypointManagerScreen extends EvadePanelScreen {
         kit.textCentredY("Click a point to edit it · Share types its coordinates into chat for you to send", x1 + 18, y + 15, Tokens.N700, Role.SMALL);
     }
 
+    /** The point whose ⋯ menu is open (null: none), and where it hangs from (its right edge, its top). */
+    private Point menuFor;
+    private int menuX, menuY;
+
+    /** The ⋯ menu: Hide or Show, Share, then Delete in the danger colour. */
+    private void drawRowMenu(DrawContext ctx) {
+        Waypoints w = wp();
+        Point p = menuFor;
+        if (w == null || p == null || !w.allInWorld().contains(p)) { menuFor = null; return; }
+        String[] items = {p.hidden() ? "Show" : "Hide", "Share", "Delete"};
+        String[] icons = {p.hidden() ? "visuals" : "eye_off", "chat", "trash"};
+        int mw = 150, ih = 26, mh = items.length * ih + 8;
+        int x2 = menuX, x1 = x2 - mw, y1 = menuY;
+        if (y1 + mh > wy + wh - 8) y1 = menuY - 26 - mh - 4; // flip above when it would leave the window
+        kit.barrier("wmenu#outside", 0, 0, width, height, () -> menuFor = null);
+        Paint.surface(ctx, x1, y1, x2, y1 + mh, Tokens.R_MD, Tokens.E4.withFill(Theme.alpha(Tokens.N300, 0.98f)), 0, Float.NaN);
+        kit.barrier("wmenu#body", x1, y1, x2, y1 + mh, null);
+        for (int i = 0; i < items.length; i++) {
+            int iy = y1 + 4 + i * ih;
+            String id = "wmenu:" + i;
+            int st = kit.state(id, x1 + 4, iy, x2 - 4, iy + ih, true);
+            float hv = kit.anim(id + "#h", (st & net.evadeclient.gui.kit.Kit.HOVER) != 0 ? 1f : 0f);
+            boolean danger = i == 2;
+            if (hv > 0.01f) Paint.rect(ctx, x1 + 4, iy, x2 - 4, iy + ih, Tokens.R_SM, Theme.alpha(danger ? Tokens.DANGER : Tokens.N350, danger ? 0.14f * hv : hv));
+            int col = danger ? Theme.lerpColor(Tokens.N900, Tokens.DANGER, Math.max(hv, 0.6f)) : Tokens.N900;
+            PanelGlyphs.draw(ctx, icons[i], x1 + 12, iy + ih / 2f - 6, 12, col);
+            kit.textCentredY(items[i], x1 + 32, iy + ih / 2f, col, Role.BODY);
+            int idx = i;
+            kit.hit(id, x1 + 4, iy, x2 - 4, iy + ih, () -> {
+                menuFor = null;
+                switch (idx) {
+                    case 0 -> w.replacePoint(p, p.withHidden(!p.hidden()));
+                    case 1 -> share(p);
+                    default -> delete(p);
+                }
+            });
+        }
+    }
+
     @Override
     protected void renderOverlay(DrawContext ctx, int mx, int my) {
+        if (menuFor != null) drawRowMenu(ctx);
         long now = System.currentTimeMillis();
         if (undoPoint != null && now - undoAt < UNDO_MS) {
             // A snackbar over the footer: e4, the message and Undo.

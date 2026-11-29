@@ -5,7 +5,6 @@ import net.evadeclient.gui.kit.Button;
 import net.evadeclient.gui.kit.EmptyState;
 import net.evadeclient.gui.kit.Paint;
 import net.evadeclient.gui.kit.Toggle;
-import net.evadeclient.util.Icons;
 import net.evadeclient.util.Theme;
 import net.evadeclient.util.Tokens;
 import net.evadeclient.util.UiFont.Role;
@@ -28,7 +27,7 @@ public final class ReplayHudScreen extends EvadePanelScreen {
     private final ReplayProject project;
 
     public ReplayHudScreen(Screen parent, ReplayProject project) {
-        super("HUD mods in this replay", parent);
+        super("HUD in replays", parent);
         this.project = project;
     }
 
@@ -45,7 +44,7 @@ public final class ReplayHudScreen extends EvadePanelScreen {
 
     @Override
     protected String subtitle() {
-        return "Switch one off to hide it while watching and in videos · your normal HUD stays as it is";
+        return "Hide a mod while watching this replay and in its videos · your normal HUD stays as it is";
     }
 
     @Override
@@ -73,7 +72,7 @@ public final class ReplayHudScreen extends EvadePanelScreen {
                 rowSurface(x, yy, x + colW, y2, hover("w:" + m.getName(), hv), false);
                 float mid = (yy + y2) / 2f;
                 Paint.rect(ctx, x + 6, mid - 10, x + 26, mid + 10, Tokens.R_XS, Tokens.N250);
-                Icons.draw(ctx, "hud", x + 10, Math.round(mid - 6), 12, on ? Tokens.A400 : Tokens.N600);
+                net.evadeclient.gui.PanelGlyphs.draw(ctx, net.evadeclient.gui.HudEditorScreen.kind(m)[1], x + 10, Math.round(mid - 6), 12, on ? Tokens.N900 : Tokens.N600);
                 kit.textCentredY(ellipsize(m.getName(), Role.STRONG, colW - 80), x + 34, mid, on ? Tokens.N950 : Tokens.N700, Role.STRONG);
                 Runnable flip = () -> { if (!project.scene.hiddenHud.remove(m.getName())) project.scene.hiddenHud.add(m.getName()); };
                 contentHit("w:" + m.getName(), x, yy, x + colW, y2, b -> { if (b == 0) flip.run(); });

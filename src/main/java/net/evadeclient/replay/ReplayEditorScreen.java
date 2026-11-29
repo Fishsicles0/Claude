@@ -15,7 +15,23 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
-import java.util.function.Supplier;
+import java.util.function.Consumer;
+
+import net.evadeclient.gui.PanelFit;
+import net.evadeclient.gui.PanelGlyphs;
+import net.evadeclient.gui.kit.Button;
+import net.evadeclient.gui.kit.Dropdown;
+import net.evadeclient.gui.kit.Kit;
+import net.evadeclient.gui.kit.Paint;
+import net.evadeclient.gui.kit.Progress;
+import net.evadeclient.gui.kit.Scrollbar;
+import net.evadeclient.gui.kit.Surface;
+import net.evadeclient.gui.kit.Tabs;
+import net.evadeclient.gui.kit.Toggle;
+import net.evadeclient.util.Theme;
+import net.evadeclient.util.Tokens;
+import net.evadeclient.util.UiFont;
+import net.evadeclient.util.UiFont.Role;
 
 /**
  * The replay editor: a timeline (scrub, markers, camera and speed keyframes) and three tabs:
@@ -289,32 +305,6 @@ public final class ReplayEditorScreen extends Screen {
         return null;
     }
 
-    private String lookAtName() {
-        Entity e = byUuid(project().lookAt);
-        return e == null ? (project().lookAt.isBlank() ? "nothing" : "(not here)") : e.getName().getString();
-    }
-
-    private String followName() {
-        Entity e = byUuid(project().follow);
-        return e == null ? (project().follow.isBlank() ? "off" : "(not here)") : e.getName().getString();
-    }
-
-    private void cycleFollow() {
-        List<Entity> c = candidates();
-        String cur = project().follow;
-        int i = -1;
-        for (int k = 0; k < c.size(); k++) if (c.get(k).getUuidAsString().equals(cur)) i = k;
-        ReplayOverrides.follow(project(), i + 1 < c.size() ? c.get(i + 1) : null);
-    }
-
-    private void cycleLookAt() {
-        List<Entity> c = candidates();
-        String cur = project().lookAt;
-        int i = -1;
-        for (int k = 0; k < c.size(); k++) if (c.get(k).getUuidAsString().equals(cur)) i = k;
-        project().lookAt = i + 1 < c.size() ? c.get(i + 1).getUuidAsString() : "";
-    }
-
     private Entity orbitTarget() {
         Entity e = byUuid(project().lookAt);
         return e != null ? e : player.self();
@@ -364,34 +354,33 @@ public final class ReplayEditorScreen extends Screen {
     // ------------------------------------------------------------------ timeline
 
     private int tickAt(double mx) {
-        int x0 = 10, x1 = panelX() - 10;
+        int x0 = trackX0(), x1 = trackX1();
         double f = Math.max(0, Math.min(1, (mx - x0) / (x1 - x0)));
         return player.startTick() + (int) Math.round(f * (player.endTick() - player.startTick()));
     }
 
     private double xAt(double tick) {
-        int x0 = 10, x1 = panelX() - 10;
+        int x0 = trackX0(), x1 = trackX1();
         return x0 + (x1 - x0) * (tick - player.startTick()) / Math.max(1.0, player.endTick() - player.startTick());
     }
 
     @Override
     public boolean mouseClicked(Click click, boolean doubled) {
-        if (kit.mouseClicked(click.x(), click.y(), click.button())) return true;
-        if (super.mouseClicked(click, doubled)) return true;
-        int by = barY();
-        if (click.x() < panelX() - 4 && click.y() >= by - 6 && click.y() <= by + 22) {
+        double mx = click.x() / vs, my = click.y() / vs;
+        if (kit.mouseClicked(mx, my, click.button())) return true;
+        int by = trackY();
+        if (mx >= trackX0() - 6 && mx <= trackX1() + 6 && my >= by - 10 && my <= by + 22) {
             // a keyframe diamond?
             for (int i = 0; i < project().camera.size(); i++) {
                 double kx = xAt(project().camera.get(i).tick);
-                if (Math.abs(click.x() - kx) <= 4 && click.y() >= by + 10) {
+                if (Math.abs(mx - kx) <= 5 && my >= by + 6) {
                     selectedKey = i;
                     player.seek((int) Math.round(project().camera.get(i).tick));
-                    clearAndInit();
                     return true;
                 }
             }
             dragging = true;
-            dragTick = tickAt(click.x());
+            dragTick = tickAt(mx);
             return true;
         }
         return false;
@@ -399,32 +388,39 @@ public final class ReplayEditorScreen extends Screen {
 
     @Override
     public boolean mouseDragged(Click click, double dx, double dy) {
-        if (dragging) { dragTick = tickAt(click.x()); return true; }
-        return super.mouseDragged(click, dx, dy);
+        if (dragging) { dragTick = tickAt(click.x() / vs); return true; }
+        return kit.mouseDragged(click.x() / vs, click.y() / vs, click.button()) || super.mouseDragged(click, dx, dy);
     }
 
     @Override
     public boolean mouseReleased(Click click) {
         if (dragging) {
             dragging = false;
-            player.seek(tickAt(click.x()));
+            player.seek(tickAt(click.x() / vs));
             dragTick = -1;
             return true;
         }
-        return super.mouseReleased(click);
+        return kit.mouseReleased(click.x() / vs, click.y() / vs, click.button()) || super.mouseReleased(click);
+    }
+
+    @Override
+    public boolean mouseScrolled(double x, double y, double h, double v) {
+        if (kit.mouseScrolled(x / vs, y / vs, v)) return true;
+        if (x / vs >= sheetX()) { sheetScroll -= (float) v * 32; return true; }
+        return false;
     }
 
     @Override
     public boolean keyPressed(net.minecraft.client.input.KeyInput input) {
         int k = input.key();
+        if (kit.keyPressed(k, input.modifiers())) return true;
         if (k == GLFW.GLFW_KEY_E) { close(); return true; }
-        if (k == GLFW.GLFW_KEY_P || k == GLFW.GLFW_KEY_SPACE) { player.togglePlay(); clearAndInit(); return true; }
-        if (k == GLFW.GLFW_KEY_K) { addKeyframe(player); clearAndInit(); return true; }
+        if (k == GLFW.GLFW_KEY_P || k == GLFW.GLFW_KEY_SPACE) { player.togglePlay(); return true; }
+        if (k == GLFW.GLFW_KEY_K) { addKeyframe(player); return true; }
         if ((k == GLFW.GLFW_KEY_DELETE || k == GLFW.GLFW_KEY_BACKSPACE) && selectedKey >= 0 && selectedKey < project().camera.size()) {
             project().camera.remove(selectedKey);
             selectedKey = -1;
             save();
-            clearAndInit();
             return true;
         }
         if (k == GLFW.GLFW_KEY_LEFT) { player.seek(player.tick() - 100); return true; }
@@ -439,75 +435,161 @@ public final class ReplayEditorScreen extends Screen {
 
     @Override
     public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
-        kit.begin(ctx, mouseX, mouseY);
-        // The side panel and the timeline bar: glass over the world (no blur: the world is the point).
-        net.evadeclient.gui.kit.Paint.surface(ctx, panelX() - 8, 4, width - 4, height - 4, net.evadeclient.util.Tokens.R_LG,
-                net.evadeclient.util.Tokens.E1.withFill(net.evadeclient.util.Theme.alpha(net.evadeclient.util.Tokens.N100, 0.86f)), 0, Float.NaN);
-        net.evadeclient.gui.kit.Paint.surface(ctx, 4, height - 74, panelX() - 14, height - 4, net.evadeclient.util.Tokens.R_LG,
-                net.evadeclient.util.Tokens.E1.withFill(net.evadeclient.util.Theme.alpha(net.evadeclient.util.Tokens.N100, 0.86f)), 0, Float.NaN);
-        super.render(ctx, mouseX, mouseY, delta);
-        net.evadeclient.gui.kit.Tabs.draw(kit, "tabs", panelX(), 10, 188, List.of("Camera", "Scene", "Render"), tab, t -> {
-            if (!t.equals(tab)) { tab = t; clearAndInit(); }
+        PanelFit fit = PanelFit.of(client);
+        vs = (float) fit.vs();
+        compact = fit.compact();
+        W = Math.round(width / vs);
+        H = Math.round(height / vs);
+        var m = ctx.getMatrices();
+        m.pushMatrix();
+        m.scale(vs, vs);
+        UiFont.designG = fit.fontG();
+        kit.boundsW = W;
+        kit.boundsH = H;
+        int mx = (int) Math.floor(mouseX / vs), my = (int) Math.floor(mouseY / vs);
+        kit.begin(ctx, mx, my);
+        try {
+            drawSheet(ctx);
+            drawDock(ctx, mx, my);
+            drawHint(ctx);
+            kit.end();
+        } finally {
+            UiFont.designG = 0;
+            m.popMatrix();
+        }
+    }
+
+    /** The side sheet: tabs, then the tab's rows (scrolling when they don't fit), its bottom 8 above the dock. */
+    private void drawSheet(DrawContext ctx) {
+        int x1 = sheetX(), y1 = GAP, x2 = W - GAP, y2 = dockY() - GAP;
+        panel(ctx, x1, y1, x2, y2);
+        int pad = 16;
+        Tabs.draw(kit, "tabs", x1 + pad, y1 + 10, x2 - x1 - 2 * pad, List.of("Camera", "Scene", "Render"), tab, t -> {
+            if (!t.equals(tab)) { tab = t; sheetScroll = 0; }
         });
-        drawButtons();
-        int by = barY(), x0 = 10, x1 = panelX() - 10;
-        // header: time
-        double now = player.seconds(player.tick()), total = player.seconds(player.endTick());
-        String head = (player.seeking() ? "Loading... " : player.playing() ? "Playing " : "Paused ") + Replays.time(now) + " / " + Replays.time(total)
-                + "   " + Replays.trim(player.speed()) + "x";
-        kit.text(head, 12, height - 68, net.evadeclient.util.Tokens.N950, net.evadeclient.util.UiFont.Role.STRONG);
-        // ruler
-        net.evadeclient.gui.kit.Paint.sunken(ctx, x0, by + 2, x1, by + 6, 2);
+        int top = y1 + 10 + Tabs.H + 4, bottom = y2 - 8;
+        int max = Math.max(0, sheetContent - (bottom - top));
+        sheetScroll = Math.max(0, Math.min(max, sheetScroll));
+        float sc = kit.anim("sheet#scroll", sheetScroll, net.evadeclient.gui.Motion.SMOOTH);
+        rx = x1 + pad;
+        rw = x2 - x1 - 2 * pad - (max > 0 ? 6 : 0);
+        ry = top - Math.round(sc);
+        ctx.enableScissor(x1, top, x2, bottom);
+        kit.clipHits(x1, top, x2, bottom);
+        try {
+            switch (tab) {
+                case "Scene" -> sceneTab();
+                case "Render" -> renderTab();
+                default -> cameraTab();
+            }
+        } finally {
+            kit.unclipHits();
+            ctx.disableScissor();
+        }
+        sheetContent = ry + Math.round(sc) - top + 6;
+        if (max > 0) {
+            Scrollbar.edgeFades(kit, x1 + 2, top, x2 - 2, bottom, Theme.alpha(Tokens.N100, 0.9f), sc > 1, sc < max - 1);
+            Scrollbar.draw(kit, "sheet#bar", x2 - 6, top, bottom, sc, max, v -> { sheetScroll = v; kit.snapAnim("sheet#scroll", v); });
+        }
+    }
+
+    private void panel(DrawContext ctx, int x1, int y1, int x2, int y2) {
+        if (net.evadeclient.render.ui.Glass.on())
+            Paint.glass(ctx, x1, y1, x2, y2, Tokens.R_LG, net.evadeclient.gui.kit.GlassStyle.SHEET, 0, -1, -1, 0, 0);
+        else Paint.surface(ctx, x1, y1, x2, y2, Tokens.R_LG, Tokens.E4.withFill(Theme.alpha(Tokens.N100, 0.94f)), 0, Float.NaN);
+    }
+
+    /** The playback dock: transport, the time and speed, then the timeline with its ruler, markers and keyframes. */
+    private void drawDock(DrawContext ctx, int mx, int my) {
+        int x1 = GAP, x2 = W - GAP, y1 = dockY(), y2 = H - GAP;
+        panel(ctx, x1, y1, x2, y2);
+        int cy = y1 + 20, x = x1 + 12;
+        PanelGlyphs.button(kit, "t:start", x, cy - 12, 24, "skip_start", "To the start", true, false, b -> player.seek(player.startTick()));
+        x += 26;
+        Button.draw(kit, "t:back", x, cy - 10, 44, Button.Size.SM, Button.Variant.GHOST, "−5 s", null, true, () -> player.seek(player.tick() - 100));
+        kit.tooltip("t:back", "Back 5 seconds", "←", x, cy - 10, x + 44, cy + 10);
+        x += 46;
+        PanelGlyphs.button(kit, "t:play", x, cy - 12, 24, player.playing() ? "pause" : "play", "Play / pause (P)", true, false, b -> player.togglePlay());
+        x += 26;
+        Button.draw(kit, "t:fwd", x, cy - 10, 44, Button.Size.SM, Button.Variant.GHOST, "+5 s", null, true, () -> player.seek(player.tick() + 100));
+        kit.tooltip("t:fwd", "On 5 seconds", "→", x, cy - 10, x + 44, cy + 10);
+        x += 56;
+        // time
+        String now = player.seeking() ? "Loading…" : Replays.time(player.seconds(player.tick()));
+        String total = " / " + Replays.time(player.seconds(player.endTick()));
+        int ty = Math.round(UiFont.centredY(Role.STRONG, cy, kit.smooth));
+        UiFont.drawTabular(ctx, textRenderer, now, x, ty, Tokens.N950, Role.STRONG, kit.smooth);
+        x += UiFont.tabularWidth(textRenderer, now, Role.STRONG, kit.smooth);
+        UiFont.drawTabular(ctx, textRenderer, total, x, ty, Tokens.N700, Role.STRONG, kit.smooth);
+        x += UiFont.tabularWidth(textRenderer, total, Role.STRONG, kit.smooth) + 12;
+        // speed: − [1×] +
+        PanelGlyphs.button(kit, "t:slower", x, cy - 10, 20, "chev_down", "Slower", true, false, b -> player.setSpeed(player.speed() / 2));
+        x += 22;
+        String sp = Replays.trim(player.speed()) + "×";
+        int sw = Math.max(34, kit.width(sp, Role.LABEL) + 12);
+        Paint.surface(ctx, x, cy - 9, x + sw, cy + 9, Tokens.R_XS, Tokens.SUNKEN.withFill(Tokens.N150), 0, Float.NaN);
+        kit.textCentredY(sp, x + (sw - kit.width(sp, Role.LABEL)) / 2, cy, Tokens.N950, Role.LABEL);
+        x += sw + 2;
+        PanelGlyphs.button(kit, "t:faster", x, cy - 10, 20, "chev_up", "Faster", true, false, b -> player.setSpeed(player.speed() * 2));
+        x += 30;
+        if (!player.meta.markers.isEmpty() && x + 120 < x2 - 12) {
+            int bw = Button.width(kit, "Next marker", Button.Size.SM, null, false);
+            Button.draw(kit, "t:marker", x2 - 12 - bw, cy - 10, bw, Button.Size.SM, Button.Variant.GHOST, "Next marker", null, true, this::nextMarker);
+        }
+        // timeline: ruler ticks and times, render range, played part, markers, keyframes, speed keys, playhead
+        int by = trackY(), x0 = trackX0(), xe = trackX1();
         int span = Math.max(1, player.endTick() - player.startTick());
         int stepSecs = span / 20 > 300 ? 60 : span / 20 > 60 ? 10 : 5;
         for (int s = 0; s * 20 <= span; s += stepSecs) {
-            int tx = (int) xAt(player.startTick() + s * 20);
-            ctx.fill(tx, by - 2, tx + 1, by + 2, 0xFF6A6A76);
-            if (s % (stepSecs * 2) == 0) kit.text(Replays.time(s), tx + 2, by - 11, net.evadeclient.util.Tokens.N600, net.evadeclient.util.UiFont.Role.TINY);
+            float tx = (float) xAt(player.startTick() + s * 20);
+            Paint.rect(ctx, tx, by - 8, tx + 1, by - 4, 0, Tokens.N500);
+            if (s % (stepSecs * 2) == 0 && tx + 30 < xe) kit.text(Replays.time(s), Math.round(tx) + 3, by - 13, Tokens.N600, Role.TINY);
         }
-        // render range
+        Paint.rect(ctx, x0, by - 2, xe, by + 2, 2, Theme.alpha(Tokens.N400, 0.9f));
         ReplayProject.Render r = project().render;
-        if (r.from >= 0) ctx.fill((int) xAt(r.from), by + 2, (int) xAt(r.to), by + 6, 0x8834C759);
-        // played part
-        float playedTo = (float) xAt(player.tick());
-        if (playedTo > x0 + 1) net.evadeclient.gui.kit.Paint.hgradient(ctx, x0, by + 2, playedTo, by + 6, 2, net.evadeclient.util.Tokens.A700, net.evadeclient.util.Tokens.A500);
-        // markers
-        for (var m : player.meta.markers) {
-            int mx = (int) xAt(m.tick());
-            ctx.fill(mx - 1, by - 4, mx + 1, by + 8, 0xFFFFC04D);
-            if (mouseX >= mx - 3 && mouseX <= mx + 3 && mouseY >= by - 6 && mouseY <= by + 8)
-                ctx.drawTooltip(textRenderer, Text.literal(m.label()), mouseX, mouseY);
+        if (r.from >= 0) Paint.rect(ctx, (float) xAt(r.from), by - 2, (float) xAt(r.to), by + 2, 2, Theme.alpha(Tokens.OK, 0.55f));
+        float played = (float) xAt(player.tick());
+        if (played > x0 + 1) Paint.rect(ctx, x0, by - 2, played, by + 2, 2, Tokens.N800);
+        for (var mk : player.meta.markers) {
+            float kx = (float) xAt(mk.tick());
+            Paint.rect(ctx, kx - 1, by - 6, kx + 1, by + 6, 1, Tokens.WARN);
+            kit.tooltip("mk" + mk.tick(), mk.label(), null, Math.round(kx) - 4, by - 8, Math.round(kx) + 4, by + 8);
         }
-        // camera keyframes (and the path between them)
         var keys = project().camera;
-        if (keys.size() >= 2) ctx.fill((int) xAt(keys.get(0).tick), by + 14, (int) xAt(keys.get(keys.size() - 1).tick), by + 15, 0x664C8DFF);
+        if (keys.size() >= 2) Paint.rect(ctx, (float) xAt(keys.get(0).tick), by + 10, (float) xAt(keys.get(keys.size() - 1).tick), by + 11, 0, Theme.alpha(Tokens.INFO, 0.45f));
         for (int i = 0; i < keys.size(); i++) {
-            int kx = (int) xAt(keys.get(i).tick);
-            int c = i == selectedKey ? 0xFFFFFFFF : 0xFF4C8DFF;
-            ctx.fill(kx - 3, by + 11, kx + 3, by + 18, c);
+            float kx = (float) xAt(keys.get(i).tick);
+            boolean sel = i == selectedKey;
+            var mm = ctx.getMatrices();
+            mm.pushMatrix();
+            mm.translate(kx, by + 10.5f);
+            mm.rotate((float) Math.toRadians(45));
+            Paint.rect(ctx, -3.5f, -3.5f, 3.5f, 3.5f, 1, sel ? 0xFFFFFFFF : Tokens.INFO);
+            mm.popMatrix();
         }
-        // speed keyframes
         for (var s : project().speeds) {
-            int sx = (int) xAt(s.tick);
-            ctx.fill(sx - 2, by + 19, sx + 2, by + 23, 0xFFFF4FA3);
+            float sx = (float) xAt(s.tick);
+            Paint.rect(ctx, sx - 2, by + 16, sx + 2, by + 20, 1, Tokens.N800);
         }
-        // playhead (or where a drag will land)
-        int ph = (int) xAt(dragTick >= 0 ? dragTick : player.tick());
-        net.evadeclient.gui.kit.Paint.rect(ctx, ph - 1, by - 6, ph + 1, by + 24, 1, 0xFFFFFFFF);
-        net.evadeclient.gui.kit.Paint.circle(ctx, ph, by + 4, 8, 0xFFFFFFFF);
-        // help
-        String help = keys.isEmpty() ? "Close (E), fly to a spot, press K; move on in time, fly somewhere else, K again. That's a camera path."
-                : keys.size() + " camera keyframes · click one to select it · Delete removes it · E closes to fly";
-        String shown = kit.ellipsize(help, net.evadeclient.util.UiFont.Role.SMALL, panelX() - 40);
-        int hw = kit.width(shown, net.evadeclient.util.UiFont.Role.SMALL);
-        net.evadeclient.gui.kit.Paint.pill(ctx, 6, 6, 26 + hw, 22, net.evadeclient.util.Theme.alpha(net.evadeclient.util.Tokens.N300, 0.88f));
-        kit.textCentredY(shown, 16, 14, net.evadeclient.util.Tokens.N900, net.evadeclient.util.UiFont.Role.SMALL);
-        ReplayRender rr = ReplayRender.current();
-        if (ReplayRender.lastResult != null && tab.equals("Render"))
-            kit.text(kit.ellipsize("Last render: " + ReplayRender.lastResult.getFileName(), net.evadeclient.util.UiFont.Role.SMALL, 188), panelX(), height - 18,
-                    net.evadeclient.util.Tokens.N800, net.evadeclient.util.UiFont.Role.SMALL);
-        if (rr != null) net.evadeclient.gui.kit.Progress.linear(kit, panelX(), height - 44, 186, (float) rr.progress(), "Rendering");
-        kit.end();
+        float ph = (float) xAt(dragTick >= 0 ? dragTick : player.tick());
+        Paint.rect(ctx, ph - 0.75f, by - 9, ph + 0.75f, by + 9, 0, 0xFFFFFFFF);
+        Paint.circle(ctx, ph, by, 10, Theme.alpha(Tokens.N0, 0.35f));
+        Paint.circle(ctx, ph, by, 8, 0xFFFFFFFF);
+    }
+
+    /** The how-to chip at the top left: up to 2 lines, never over the sheet. */
+    private void drawHint(DrawContext ctx) {
+        var keys = project().camera;
+        String help = keys.isEmpty() ? "Close (E), fly to a spot and press K. Move on in time, fly somewhere else, K again: that's a camera path."
+                : keys.size() + " camera keyframes · click one on the timeline to select it · Delete removes it · E closes to fly";
+        int maxW = Math.min(520, sheetX() - GAP - 24 - 20);
+        List<String> lines = kit.wrap(help, Role.SMALL, maxW, 2);
+        int w = 0;
+        for (String l : lines) w = Math.max(w, kit.width(l, Role.SMALL));
+        int h = 10 + lines.size() * 12;
+        Paint.surface(ctx, GAP, GAP, GAP + w + 20, GAP + h, Tokens.R_SM, Tokens.E3.withFill(Theme.alpha(Tokens.N200, 0.92f)), 0, Float.NaN);
+        int y = GAP + 5;
+        for (String l : lines) { kit.text(l, GAP + 10, y + 1, Tokens.N900, Role.SMALL); y += 12; }
     }
 
     @Override public boolean shouldPause() { return false; }
@@ -521,16 +603,6 @@ public final class ReplayEditorScreen extends Screen {
     }
 
     // ------------------------------------------------------------------ small helpers
-
-    private static float cycle(float[] values, float cur) {
-        for (int i = 0; i < values.length; i++) if (Math.abs(values[i] - cur) < 0.5f) return values[(i + 1) % values.length];
-        return values[0];
-    }
-
-    private static double cycle(double[] values, double cur) {
-        for (int i = 0; i < values.length; i++) if (Math.abs(values[i] - cur) < 1e-3) return values[(i + 1) % values.length];
-        return values[0];
-    }
 
     private static int indexOf(int[] values, int v) {
         for (int i = 0; i < values.length; i++) if (values[i] == v) return i;

@@ -56,6 +56,7 @@ final class Screenshots {
         InstallerCore.Release release = new InstallerCore.Release(CLIENT, "", "", "0.18.6", "0.141.6+1.21.11", "", "", "", mod,
                 List.of(mod), "1.4.0", "downloads/Evade-Clips.exe", "", null, null, mod, mod, mod, List.of(mod), mod);
         v.release = release;
+        v.releaseCheckedAt = System.currentTimeMillis() - 3 * 60_000;
         v.news = sampleNews();
         v.newsLoading = false;
 

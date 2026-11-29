@@ -4,8 +4,12 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import net.minecraft.client.model.ModelPart;
+import net.minecraft.client.render.VertexConsumer;
+import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.Direction;
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
 
 import java.util.ArrayList;
 import java.util.EnumSet;
@@ -186,12 +190,17 @@ public final class CosmeticModel {
         }
     }
 
-    /** A cube whose faces carry their own UV rectangles, oriented like the same face of a box-UV cube. */
+    /**
+     * A cube whose faces carry their own UV rectangles, oriented like the same face of a box-UV cube. It draws its own
+     * quads ({@link FaceCuboid}): Sodium replaces {@code Cuboid.renderCuboid} with a copy of the box-UV layout it takes
+     * from the constructor's arguments, so a vanilla cuboid with its quads' UVs changed afterwards would be drawn with
+     * box UVs from (0, 0) under Sodium (a cape's art sideways and wrapped round, v2.9.2).
+     */
     private ModelPart.Cuboid faceCuboid(float[] c, Faces f) {
         Set<Direction> dirs = EnumSet.noneOf(Direction.class);
         for (int i = 0; i < 6; i++) if (f.uv()[i] != null) dirs.add(DIR_ORDER[i]);
         // geometry from the game's own cuboid (UVs replaced below), so faces and normals match box-UV cubes exactly
-        ModelPart.Cuboid cub = new ModelPart.Cuboid(0, 0, c[0], c[1], c[2], c[3], c[4], c[5], c[8], c[8], c[8], false, texW, texH, dirs);
+        ModelPart.Cuboid cub = new FaceCuboid(c[0], c[1], c[2], c[3], c[4], c[5], c[8], texW, texH, dirs);
         int k = 0;
         for (int i = 0; i < 6; i++) {
             float[] uv = f.uv()[i];
@@ -209,6 +218,31 @@ public final class CosmeticModel {
             cub.sides[k++] = new ModelPart.Quad(nv, q.direction());
         }
         return cub;
+    }
+
+    /**
+     * A per-face-UV cuboid that renders its own {@link #sides} exactly as vanilla's {@code renderCuboid} does. Overriding
+     * the method keeps renderers that rewrite the vanilla one (Sodium's {@code CubeMixin}, which ignores {@code sides})
+     * from drawing it with box UVs.
+     */
+    static final class FaceCuboid extends ModelPart.Cuboid {
+        FaceCuboid(float x, float y, float z, float w, float h, float d, float inflate, float texW, float texH, Set<Direction> dirs) {
+            super(0, 0, x, y, z, w, h, d, inflate, inflate, inflate, false, texW, texH, dirs);
+        }
+
+        @Override
+        public void renderCuboid(MatrixStack.Entry entry, VertexConsumer vc, int light, int overlay, int color) {
+            Matrix4f pose = entry.getPositionMatrix();
+            Vector3f n = new Vector3f(), p = new Vector3f();
+            for (ModelPart.Quad quad : sides) {
+                entry.transformNormal(quad.direction(), n);
+                float nx = n.x(), ny = n.y(), nz = n.z();
+                for (ModelPart.Vertex v : quad.vertices()) {
+                    pose.transformPosition(v.worldX(), v.worldY(), v.worldZ(), p);
+                    vc.vertex(p.x(), p.y(), p.z(), color, v.u(), v.v(), overlay, light, nx, ny, nz);
+                }
+            }
+        }
     }
 
     private static final Direction[] DIR_ORDER = {Direction.DOWN, Direction.UP, Direction.WEST, Direction.NORTH, Direction.EAST, Direction.SOUTH};

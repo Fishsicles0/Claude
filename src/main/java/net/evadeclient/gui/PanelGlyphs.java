@@ -47,7 +47,7 @@ public final class PanelGlyphs {
         return switch (name) {
             case "folder", "mirror", "layers", "lock", "unlock", "copy", "grid", "undo", "redo", "rotate_cw", "rotate_ccw",
                  "align_left", "align_hcenter", "align_right", "align_top", "align_vcenter", "align_bottom",
-                 "dist_h", "dist_v", "play", "pause", "skip_start", "pencil", "film", "clock", "flask", "heart", "sword", "shield", "bolt", "chat", "text", "bed", "compass", "pin", "users", "info_i", "chev_up", "chev_down", "help", "trash", "eye_off", "list", "gauge", "sparkle" -> true;
+                 "dist_h", "dist_v", "play", "pause", "skip_start", "pencil", "film", "clock", "flask", "heart", "sword", "shield", "bolt", "chat", "text", "bed", "compass", "pin", "users", "info_i", "chev_up", "chev_down", "help", "trash", "eye_off", "list", "gauge", "sparkle", "circle_slash", "more" -> true;
             default -> false;
         };
     }
@@ -159,6 +159,8 @@ public final class PanelGlyphs {
                 g.line(12, 14, 16.5f, 9.5f);
                 g.dot(12, 14, 3);
             }
+            case "circle_slash" -> { g.arc(12, 12, 8.5f, 0, 360); g.line(6, 6, 18, 18); }
+            case "more" -> { g.dot(5.5f, 12, 2.6f); g.dot(12, 12, 2.6f); g.dot(18.5f, 12, 2.6f); }
             case "sparkle" -> {
                 g.poly(12, 3, 14, 10, 21, 12, 14, 14, 12, 21, 10, 14, 3, 12, 10, 10, 12, 3);
             }

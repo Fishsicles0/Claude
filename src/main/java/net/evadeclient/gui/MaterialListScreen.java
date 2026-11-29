@@ -199,7 +199,7 @@ public final class MaterialListScreen extends EvadePanelScreen {
         kit.textCentredY(pct, px2 + Tokens.S4, y + 40, Tokens.N700, Role.SMALL);
         // Status counts on the right, icon plus number (never colour alone).
         int rx = cx + cw - 14;
-        rx = statusCount(ctx, rx, y + 20, "error", Tokens.DANGER, none, "none") - Tokens.S5;
+        rx = statusCount(ctx, rx, y + 20, "circle_slash", Tokens.N700, none, "none") - Tokens.S5;
         rx = statusCount(ctx, rx, y + 20, "warn", Tokens.WARN, part, "some") - Tokens.S5;
         statusCount(ctx, rx, y + 20, "check", Tokens.OK, ok, "all");
         return h;
@@ -210,7 +210,7 @@ public final class MaterialListScreen extends EvadePanelScreen {
         int tw = width(t, Role.LABEL);
         int x = right - tw;
         kit.textCentredY(t, x, mid, n == 0 ? Tokens.N600 : Tokens.N900, Role.LABEL);
-        Icons.draw(ctx, icon, x - 15, Math.round(mid - 6), 12, n == 0 ? Theme.alpha(color, 0.4f) : color);
+        PanelGlyphs.draw(ctx, icon, x - 15, Math.round(mid - 6), 12, n == 0 ? Theme.alpha(color, 0.4f) : color);
         return x - 15;
     }
 
@@ -253,11 +253,12 @@ public final class MaterialListScreen extends EvadePanelScreen {
         if (v > 0) Paint.pill(ctx, colLeft - bw, barY, colLeft - bw + Math.max(2, bw * v), barY + 2, done ? Theme.alpha(Tokens.OK, 0.8f) : Tokens.N800);
         // You have: number and a status icon (all / some / none of what's left).
         String have = String.valueOf(e.inventory());
-        String icon = done ? "check" : e.missing() == 0 ? "check" : e.inventory() > 0 ? "warn" : "error";
-        int ic = done ? Theme.alpha(Tokens.OK, 0.5f) : e.missing() == 0 ? Tokens.OK : e.inventory() > 0 ? Tokens.WARN : Tokens.DANGER;
+        // A check when you carry enough; otherwise a small warn dot (still to get). Red is kept for real blockers.
         int hw = UiFont.tabularWidth(textRenderer, have, Role.BODY, smooth);
-        num(ctx, have, colHave, mid, done ? Tokens.N700 : Tokens.N900);
-        Icons.draw(ctx, icon, colHave - hw - 16, Math.round(mid - 6), 12, ic);
+        boolean enough = done || e.missing() == 0;
+        num(ctx, have, colHave, mid, done || e.inventory() == 0 ? Tokens.N700 : Tokens.N900);
+        if (enough) Icons.draw(ctx, "check", colHave - hw - 16, Math.round(mid - 6), 12, done ? Theme.alpha(Tokens.OK, 0.5f) : Tokens.OK);
+        else Paint.circle(ctx, colHave - hw - 10, mid, 6, Tokens.WARN);
         if (hv && !done) {
             String tip = e.missing() == 0 ? "You carry enough" : "Still to get: " + e.missing() + (Materials.stacks(e.missing()).isEmpty() ? "" : " (" + Materials.stacks(e.missing()) + ")");
             kit.tooltip("mrow:" + e.item(), tip, null, colHave - hw - 18, y, colHave, y2);
