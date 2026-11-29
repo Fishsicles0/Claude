@@ -46,6 +46,7 @@ public final class EmoteWheelScreen extends Screen {
     private long last = System.nanoTime();
     private final boolean heldAtOpen;
     private boolean hudWas;
+    private boolean hudTaken;
     private int picked = -1;
     private long pickedAt;
     private float vs = 1f;
@@ -76,12 +77,17 @@ public final class EmoteWheelScreen extends Screen {
     @Override
     protected void init() {
         // The HUD steps aside while the wheel is open (given back in removed()).
-        if (client != null) { hudWas = client.options.hudHidden; client.options.hudHidden = true; }
+        // init() runs again on every resize: remember the player's own setting only the first time.
+        if (client != null) {
+            if (!hudTaken) { hudWas = client.options.hudHidden; hudTaken = true; }
+            client.options.hudHidden = true;
+        }
     }
 
     @Override
     public void removed() {
-        if (client != null) client.options.hudHidden = hudWas;
+        if (client != null && hudTaken) client.options.hudHidden = hudWas;
+        hudTaken = false;
         super.removed();
     }
 
