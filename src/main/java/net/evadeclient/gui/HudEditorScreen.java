@@ -1578,7 +1578,8 @@ public class HudEditorScreen extends Screen {
             for (HudElementModule el : els) {
                 if (el.locked.get()) continue;
                 boolean keepCentre = dx == 0 && el.x == HudElementModule.CENTER;
-                el.moveTo(left(el) + dx, top(el) + dy, width, height, keepCentre);
+                // From the stored spot (not where the layout pass shows it), so a nudge is exactly the step.
+                el.moveTo(el.resolveX(width) + dx, el.resolveY(height) + dy, width, height, keepCentre);
             }
         });
     }

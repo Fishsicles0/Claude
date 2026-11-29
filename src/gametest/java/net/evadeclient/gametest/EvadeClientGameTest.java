@@ -62,7 +62,7 @@ public class EvadeClientGameTest implements FabricClientGameTest {
             return;
         }
 
-        if (!Boolean.getBoolean("evade.fpsonly") && !Boolean.getBoolean("evade.skipstart")) testStartScreens(ctx); // WP1-TEMP // the FPS pass profile skips the timing-sensitive start screens
+        if (!Boolean.getBoolean("evade.fpsonly")) testStartScreens(ctx); // the FPS pass profile skips the timing-sensitive start screens
 
         // Switched on before any world exists: the enable hooks must wait for the world (checked once in it).
         boolean[] beforeWorld = ctx.computeOnClient(c -> {
@@ -90,7 +90,6 @@ public class EvadeClientGameTest implements FabricClientGameTest {
 
             // JAVA_TOOL_OPTIONS=-Devade.perfonly=true: only the v2.5 performance checks (quick run for that area)
             if (Boolean.getBoolean("evade.perfonly")) { PerfV25Test.run(ctx, sp); return; }
-            if (Boolean.getBoolean("evade.kitonly")) { GuiKitTest.run(ctx, sp); return; } // WP1-TEMP kitonly
             if (Boolean.getBoolean("evade.fpsonly")) { FpsPassTest.profile(ctx, sp); return; } // FPS pass profiling
             MenuV3Test.run(ctx, sp); // the Evade hub, GUI 3.0 (-Devade.menuv3only=true: only this)
             testCore(ctx, sp);
