@@ -60,7 +60,12 @@ public final class HudFlow {
             HudElementModule el = SHOWN.get(i);
             rx[i] = el.resolveX(sw); ry[i] = el.resolveY(sh); rw[i] = el.scaledWidth(); rh[i] = el.scaledHeight();
         }
-        columns(n, sw);
+        // Shared columns and push-apart are for small windows (narrower than 960 design px), where a layout made for a
+        // big screen would overprint; at full size widgets stay exactly where the player put them (only the margin).
+        var win = net.minecraft.client.MinecraftClient.getInstance().getWindow();
+        boolean small = win != null && win.getFramebufferWidth() < 1920;
+        if (small) columns(n, sw);
+        else for (int i = 0; i < n; i++) SHOWN.get(i).layoutMinWidth = 0;
         for (int i = 0; i < n; i++) {
             HudElementModule el = SHOWN.get(i);
             int dx = 0, dy = 0;
@@ -73,7 +78,7 @@ public final class HudFlow {
             ry[i] += dy;
             // 3. Push-apart against the widgets already placed (a few rounds: a move can land on another one).
             boolean up = el.y < 0;
-            for (int round = 0; round < 4; round++) {
+            for (int round = 0; small && round < 4; round++) {
                 boolean moved = false;
                 for (int j = 0; j < i; j++) {
                     if (!overlaps(i, j)) continue;
