@@ -17,10 +17,10 @@ import net.evadeclient.util.Tokens;
  */
 public enum GlassStyle {
     //     slot lip  refr spec  inner  glow  tint  ambientY sigma alpha contact
-    WINDOW(0,   6f,  4f,  0.55f, 0.30f, 0.035f, 0.86f, 24f, 32f, 0.55f, 0.45f),
-    CARD  (0,  10f,  6f,  0.80f, 0.40f, 0.05f,  0.66f, 10f, 14f, 0.42f, 0.45f),
-    DOCK  (0,  10f,  7f,  0.90f, 0.40f, 0.06f,  0.58f, 12f, 18f, 0.48f, 0.50f),
-    SHEET (1,  10f,  6f,  0.75f, 0.40f, 0.05f,  0.74f, 32f, 48f, 0.60f, 0.50f),
+    WINDOW(0,   8f,  6f,  0.60f, 0.30f, 0.035f, 0.80f, 24f, 32f, 0.55f, 0.45f),
+    CARD  (0,  10f, 12f,  0.85f, 0.40f, 0.05f,  0.42f, 10f, 14f, 0.42f, 0.45f),
+    DOCK  (0,  10f, 12f,  0.95f, 0.40f, 0.06f,  0.38f, 12f, 18f, 0.48f, 0.50f),
+    SHEET (1,  10f, 10f,  0.80f, 0.40f, 0.05f,  0.58f, 32f, 48f, 0.60f, 0.50f),
     CHIP  (-1,  5f,  0f,  0.95f, 0.30f, 0.07f,  0.50f,  0f,  0f, 0f,    0.35f);
 
     /** Backdrop slot (-1: Lite always). */

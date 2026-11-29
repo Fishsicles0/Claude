@@ -247,6 +247,6 @@ public final class ReplayBrowserScreen extends EvadePanelScreen {
         drawButton("rename", "Rename", "pencil", x, by, rw, Button.Size.MD, GHOST, h, b -> startRename());
         int dw = Button.width(kit, "Delete", Button.Size.MD, null, false);
         x -= dw + Tokens.S2;
-        drawButton("delete", "Delete", null, x, by, dw, Button.Size.MD, DANGER, h, b -> confirmDelete());
+        drawButton("delete", "Delete", null, x, by, dw, Button.Size.MD, GHOST_DANGER, h, b -> confirmDelete());
     }
 }

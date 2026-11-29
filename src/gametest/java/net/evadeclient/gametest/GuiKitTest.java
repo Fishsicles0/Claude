@@ -255,6 +255,82 @@ public final class GuiKitTest {
         check(rss0 < 0 || rssGrowth < 120,
                 "Test screenshots release their images: 40 shots at 1920x1080 grew RSS by " + rssGrowth + " MB (leaking: about 330)");
 
+        // 12. Text legibility floor: no stem of "Hold Il1| tlf" drops out in the small roles, natively or under a
+        // design-unit fit (0.71, 0.5), at GUI 1-4 and 854x480 to 4K.
+        List<String> dropped = new ArrayList<>();
+        int[][] legSizes = {{854, 480, 1}, {854, 480, 2}, {1920, 1080, 2}, {1920, 1080, 3}, {3840, 2160, 4}};
+        for (int[] sz : legSizes) {
+            scale(ctx, sz[0], sz[1], sz[2]);
+            int[] fbSize = ctx.computeOnClient(c -> new int[]{c.getWindow().getFramebufferWidth(), c.getWindow().getScaleFactor()});
+            if (fbSize[0] < sz[0]) continue; // the virtual display couldn't grow that large
+            ctx.setScreen(KitCheckScreens.Legibility::new);
+            ctx.waitTicks(4);
+            int[] px = grabPixels(ctx);
+            List<String> bad = ctx.computeOnClient(c -> KitCheckScreens.dropped((KitCheckScreens.Legibility) c.currentScreen, px, fbSize[1]));
+            for (String b2 : bad) dropped.add(sz[0] + "x" + sz[1] + "@" + sz[2] + " " + b2);
+            if (sz[0] == 1920 && sz[2] == 3) ctx.takeScreenshot("kit-legibility-1080-gui3");
+        }
+        scale(ctx, 1920, 1080, 2);
+        ctx.setScreen(() -> null);
+        check(dropped.isEmpty(), "Text legibility: no stem drops out in TINY/SMALL/LABEL/BODY at fits 1, 0.71 and 0.5 (" + dropped + ")");
+
+        // 13. The red budget: no view is more than 8% red (hue 350-10, saturation > 0.5, value > 0.4).
+        List<String> overRed = new ArrayList<>();
+        StringBuilder shares = new StringBuilder();
+        String[] views = {"menu", "settings", "shaderpacks"};
+        for (String v : views) {
+            ctx.setScreen(() -> switch (v) {
+                case "menu" -> new EvadeMenu();
+                case "settings" -> EvadeMenu.open(EvadeClient.modules.get(net.evadeclient.module.mods.Zoom.class));
+                default -> new net.evadeclient.gui.ShaderPackScreen(null);
+            });
+            ctx.getInput().setCursorPos(1910, 1070);
+            ctx.waitTicks(10);
+            double share = KitCheckScreens.redShare(grabPixels(ctx));
+            shares.append(v).append(' ').append(String.format(Locale.ROOT, "%.1f%%", share * 100)).append("; ");
+            if (share > 0.08) overRed.add(v);
+        }
+        ctx.setScreen(() -> null);
+        EvadeClient.LOG.info("[gametest] REDBUDGET {}", shares);
+        check(overRed.isEmpty(), "Red budget: every view stays at or under 8% red pixels (" + shares + "over: " + overRed + ")");
+
+        // 14. Obsidian HUD (the new-install default) and the Classic skin, for the record.
+        List<String> hudOn = ctx.computeOnClient(c -> {
+            List<String> on = new ArrayList<>();
+            for (Class<? extends net.evadeclient.module.HudElementModule> t : List.of(net.evadeclient.module.hud.FpsHud.class,
+                    net.evadeclient.module.hud.CoordsHud.class, net.evadeclient.module.client.ModuleListHud.class)) {
+                var el = EvadeClient.modules.get(t);
+                if (!el.isEnabled()) { el.setEnabled(true); on.add(el.getName()); }
+            }
+            return on;
+        });
+        java.util.Map<String, String> stylesWas = ctx.computeOnClient(c -> {
+            java.util.Map<String, String> m = new java.util.HashMap<>();
+            for (var el : EvadeClient.modules.hudElements()) { m.put(el.getName(), el.backgroundStyle.get()); el.backgroundStyle.set("Obsidian"); }
+            return m;
+        });
+        ctx.waitTicks(10);
+        ctx.takeScreenshot("kit-hud-obsidian");
+        boolean obsidianDefault = ctx.computeOnClient(c -> "Obsidian".equals(EvadeClient.modules.get(net.evadeclient.module.hud.FpsHud.class).backgroundStyle.getDefault())
+                && EvadeClient.modules.get(net.evadeclient.module.hud.FpsHud.class).smoothFont.getDefault());
+        ctx.runOnClient(c -> {
+            for (var el : EvadeClient.modules.hudElements()) el.backgroundStyle.set(stylesWas.getOrDefault(el.getName(), "Obsidian"));
+            for (var el : EvadeClient.modules.hudElements()) if (hudOn.contains(el.getName())) el.setEnabled(false);
+        });
+        check(obsidianDefault, "Obsidian HUD: new installs default to the Obsidian panel style and the smooth font");
+        String themeWas = ctx.computeOnClient(c -> cs().theme.get());
+        ctx.runOnClient(c -> { cs().theme.set("Classic"); cs().applyTheme(); });
+        ctx.setScreen(EvadeMenu::new);
+        ctx.waitTicks(8);
+        ctx.takeScreenshot("kit-classic-menu");
+        ctx.setScreen(() -> new KitGalleryScreen(null));
+        ctx.waitTicks(8);
+        ctx.takeScreenshot("kit-classic-gallery");
+        boolean classic = ctx.computeOnClient(c -> net.evadeclient.util.Theme.square && net.evadeclient.util.Theme.CARD == 0xFFC6C6C6 && !UiShape.available());
+        ctx.runOnClient(c -> { cs().theme.set(themeWas); cs().applyTheme(); });
+        ctx.setScreen(() -> null);
+        check(classic, "Classic: the vanilla container skin (#C6C6C6 chrome, square, texture shapes, pixel font)");
+
         // 10. The tokens behind it all (Modern theme, Red accent).
         boolean tokens = ctx.computeOnClient(c -> { Tokens.refresh(); return Tokens.E1 != null && Tokens.A400 == 0xFFFF5566 && Tokens.N200 == 0xFF15171D; });
         check(tokens, "Tokens: the Obsidian neutral and red ramps are loaded (cards #15171D, accent text red 400 #FF5566)");
@@ -287,6 +363,15 @@ public final class GuiKitTest {
         ctx.setScreen(() -> again instanceof KitGalleryScreen ? new KitGalleryScreen(null) : new EvadeMenu());
         ctx.waitTicks(4);
         return best;
+    }
+
+    /** The framebuffer's pixels ({@code [w, h, argb...]}), waiting for the GPU copy. */
+    private static int[] grabPixels(ClientGameTestContext ctx) {
+        java.util.concurrent.atomic.AtomicReference<int[]> ref = new java.util.concurrent.atomic.AtomicReference<>();
+        ctx.runOnClient(c -> KitCheckScreens.grab(ref));
+        for (int i = 0; i < 40 && ref.get() == null; i++) ctx.waitTicks(1);
+        if (ref.get() == null) throw new AssertionError("FAILED: the framebuffer copy never completed");
+        return ref.get();
     }
 
     /** VmRSS of this process in MB (Linux), or -1. */

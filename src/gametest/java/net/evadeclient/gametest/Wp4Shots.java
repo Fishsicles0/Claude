@@ -196,9 +196,6 @@ final class Wp4Shots {
             var s = new HudEditorScreen(null);
             return s;
         });
-        hudShot(ctx, "hud-editor-add-dock", s -> s.openAddForTest());
-        hudShot(ctx, "hud-editor-menu", s -> s.openMenuForTest(EvadeClient.modules.get(net.evadeclient.module.hud.FpsHud.class)));
-        hudShot(ctx, "hud-editor-help2", s -> s.openHelpForTest());
         try {
             ctx.runOnClient(c -> ((HudEditorScreen) c.currentScreen).selection().add(EvadeClient.modules.get(net.evadeclient.module.hud.FpsHud.class)));
             ctx.waitTicks(3);
@@ -230,6 +227,9 @@ final class Wp4Shots {
         } catch (Throwable t) {
             System.out.println("[wp4shots] hud editor extras failed: " + t);
         }
+        hudShot(ctx, "hud-editor-add-dock", s -> s.openAddForTest());
+        hudShot(ctx, "hud-editor-menu", s -> s.openMenuForTest(EvadeClient.modules.get(net.evadeclient.module.hud.FpsHud.class)));
+        hudShot(ctx, "hud-editor-help2", s -> s.openHelpForTest());
         ctx.setScreen(() -> null);
     }
 }

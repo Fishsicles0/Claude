@@ -30,7 +30,7 @@ public final class Sidebar {
             // (leading edge on a snappy spring, trailing edge on a slower one, smooth-unioned).
             boolean morph = net.evadeclient.render.ui.Glass.morph();
             float yl = morph ? k.anim(group + "#hll", target, Motion.SNAPPY) : k.anim(group + "#hl", target, Motion.SMOOTH);
-            float mdy = morph ? k.anim(group + "#hlt", target, Toggle.TRAIL) - yl : 0;
+            float mdy = morph ? Math.max(-0.9f * ITEM_H, Math.min(0.9f * ITEM_H, k.anim(group + "#hlt", target, Toggle.TRAIL) - yl)) : 0;
             float y1 = Theme.snap(k.ctx, yl);
             Paint.droplet(k, x, y1, x + w, y1 + ITEM_H, Tokens.R_SM + 2, 0, mdy, 0);
             // The accent light entering from the left, flowing with the droplet.

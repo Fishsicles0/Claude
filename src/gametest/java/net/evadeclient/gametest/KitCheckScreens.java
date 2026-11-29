@@ -1,0 +1,116 @@
+package net.evadeclient.gametest;
+
+import net.evadeclient.util.UiFont;
+import net.evadeclient.util.UiFont.Role;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.texture.NativeImage;
+import net.minecraft.client.util.ScreenshotRecorder;
+import net.minecraft.text.Text;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicReference;
+
+/** Pixel checks for the GUI kit: a text legibility probe screen and a framebuffer grab. */
+final class KitCheckScreens {
+    private KitCheckScreens() {}
+
+    /** The probe string: thin stems that drop out first when a glyph atlas is minified or misplaced. */
+    static final String PROBE = "Hold Il1| tlf";
+
+    /** One probe line: a role drawn under a matrix scale. */
+    record Line(Role role, float scale, int y) {}
+
+    /** One glyph's expected box in GUI px. */
+    record Glyph(String what, float x1, float y1, float x2, float y2) {}
+
+    /** White probe lines on black, each role under a matrix scale (1 = native, below 1 = a design-unit fit). */
+    static final class Legibility extends Screen {
+        final List<Line> lines = new ArrayList<>();
+        final List<Glyph> glyphs = new ArrayList<>();
+
+        Legibility() {
+            super(Text.literal("Legibility probe"));
+            Role[] roles = {Role.TINY, Role.SMALL, Role.LABEL, Role.BODY};
+            float[] scales = {1f, 0.71f, 0.5f};
+            int y = 6;
+            for (float s : scales) for (Role r : roles) { lines.add(new Line(r, s, y)); y += Math.round(16 * Math.max(s, 0.6f)) + 2; }
+        }
+
+        @Override
+        public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
+            ctx.fill(0, 0, width, height, 0xFF000000);
+            glyphs.clear();
+            var tr = MinecraftClient.getInstance().textRenderer;
+            for (Line l : lines) {
+                var m = ctx.getMatrices();
+                m.pushMatrix();
+                m.translate(8, l.y());
+                m.scale(l.scale(), l.scale());
+                UiFont.draw(ctx, tr, PROBE, 0, 0, 0xFFFFFFFF, l.role(), true);
+                m.popMatrix();
+                float base = l.role().baseline(), cap = l.role().capHeight(true);
+                for (int i = 0; i < PROBE.length(); i++) {
+                    char ch = PROBE.charAt(i);
+                    if (ch == ' ') continue;
+                    float a = UiFont.width(tr, PROBE.substring(0, i), l.role(), true), b = UiFont.width(tr, PROBE.substring(0, i + 1), l.role(), true);
+                    glyphs.add(new Glyph(l.role() + "@" + l.scale() + " '" + ch + "'", 8 + a * l.scale(), l.y() + (base - cap) * l.scale(),
+                            8 + b * l.scale(), l.y() + base * l.scale()));
+                }
+            }
+        }
+
+        @Override public boolean shouldPause() { return false; }
+    }
+
+    /**
+     * Copies the current framebuffer into {@code out} as ARGB pixels, top row first ({@code [w, h, pixels...]}), once
+     * the GPU copy completes. Call on the render thread; poll {@code out} from the test thread.
+     */
+    static void grab(AtomicReference<int[]> out) {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        ScreenshotRecorder.takeScreenshot(mc.getFramebuffer(), img -> {
+            try (NativeImage im = img) {
+                int w = im.getWidth(), h = im.getHeight();
+                int[] px = new int[w * h + 2];
+                px[0] = w;
+                px[1] = h;
+                for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) px[2 + y * w + x] = im.getColorArgb(x, y);
+                out.set(px);
+            }
+        });
+    }
+
+    /** Glyphs (of the legibility screen) whose box has no pixel above 60% white: a dropped stem. */
+    static List<String> dropped(Legibility s, int[] px, int gs) {
+        List<String> bad = new ArrayList<>();
+        int w = px[0], h = px[1];
+        for (Glyph g : s.glyphs) {
+            int x1 = (int) Math.floor(g.x1() * gs) - 1, x2 = (int) Math.ceil(g.x2() * gs) + 1;
+            int y1 = (int) Math.floor(g.y1() * gs) - 1, y2 = (int) Math.ceil(g.y2() * gs) + 1;
+            int best = 0;
+            for (int y = Math.max(0, y1); y < Math.min(h, y2); y++)
+                for (int x = Math.max(0, x1); x < Math.min(w, x2); x++) {
+                    int c = px[2 + y * w + x];
+                    best = Math.max(best, Math.min(c >> 16 & 255, Math.min(c >> 8 & 255, c & 255)));
+                }
+            if (best < 153) bad.add(g.what() + "=" + best);
+        }
+        return bad;
+    }
+
+    /** Share of pixels that read as red (hue 350-10 degrees, saturation above 0.5, value above 0.4). */
+    static double redShare(int[] px) {
+        int n = px.length - 2, red = 0;
+        float[] hsv = new float[3];
+        for (int i = 2; i < px.length; i++) {
+            int c = px[i];
+            java.awt.Color.RGBtoHSB(c >> 16 & 255, c >> 8 & 255, c & 255, hsv);
+            float hue = hsv[0] * 360f;
+            if ((hue >= 350f || hue <= 10f) && hsv[1] > 0.5f && hsv[2] > 0.4f) red++;
+        }
+        return n == 0 ? 0 : red / (double) n;
+    }
+}

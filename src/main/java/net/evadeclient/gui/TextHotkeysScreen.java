@@ -234,13 +234,13 @@ public final class TextHotkeysScreen extends EvadePanelScreen {
 
         // Actions on the right (quiet), then the key chip
         int right = cx + cw - 8, by = Math.round(mid - 10);
-        right = button("del:" + id(h), "Delete", null, right, by, DANGER, b -> delete(h)) - Tokens.S2;
+        right = button("del:" + id(h), "Delete", null, right, by, GHOST_DANGER, b -> delete(h)) - Tokens.S2;
         right -= 20;
         glyphButton("down:" + id(h), right, by, 20, "chev_down", "Move down", index < count - 1, false, b -> move(h, 1));
         right -= 20;
         glyphButton("up:" + id(h), right, by, 20, "chev_up", "Move up", index > 0, false, b -> move(h, -1));
         right -= Tokens.S2;
-        right = button("edit:" + id(h), open ? "Done" : "Edit", open ? "check" : "edit", right, by, open ? SELECTED : SECONDARY,
+        right = button("edit:" + id(h), open ? "Done" : "Edit", open ? "check" : "pencil", right, by, open ? SELECTED : SECONDARY,
                 b -> { if (open) closeEditor(); else openEditor(h); }) - Tokens.S4;
         int keyLeft = renderKeyBox(ctx, h, !clash.isEmpty(), right, Math.round(mid - KeyChip.H / 2f), mx, my);
 

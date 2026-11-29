@@ -36,6 +36,7 @@ public class EvadeClientGameTest implements FabricClientGameTest {
         if (Boolean.getBoolean("evade.footage")) { Footage.film(ctx); return; } // scripts/film-footage.sh
         if (Boolean.getBoolean("evade.menushot")) { menuShots(ctx); return; }      // ./gradlew runClientGameTest -PmenuShot
         if (Boolean.getBoolean("evade.titleshots")) { TitleScreenTest.shots(ctx); return; } // JAVA_TOOL_OPTIONS=-Devade.titleshots=true
+        if (Boolean.getBoolean("evade.titleonly")) { testStartScreens(ctx); return; } // the start screens' checks only (title, splash)
         if (Boolean.getBoolean("evade.replaytest")) { ReplayTest.run(ctx); return; } // ./gradlew runClientGameTest -PreplayTest
         if (Boolean.getBoolean("evade.shadershots")) { EvadeShadersTest.film(ctx); return; } // JAVA_TOOL_OPTIONS=-Devade.shadershots=true
         if (Boolean.getBoolean("evade.wp4shots")) { Wp4Shots.run(ctx); return; } // JAVA_TOOL_OPTIONS=-Devade.wp4shots=true (GUI panel screenshots)
@@ -50,10 +51,12 @@ public class EvadeClientGameTest implements FabricClientGameTest {
                 ctx.waitTicks(20);
                 GlassTest.run(ctx, sp);
             }
+            EvadeClient.LOG.info("[gametest] glasstest: done, stopping");
+            Runtime.getRuntime().halt(0);
             return;
         }
 
-        if (!Boolean.getBoolean("evade.fpsonly")) testStartScreens(ctx); // the FPS pass profile skips the timing-sensitive start screens
+        if (!Boolean.getBoolean("evade.fpsonly") && !Boolean.getBoolean("evade.skipstart")) testStartScreens(ctx); // WP1-TEMP skipstart // the FPS pass profile skips the timing-sensitive start screens
 
         // Switched on before any world exists: the enable hooks must wait for the world (checked once in it).
         boolean[] beforeWorld = ctx.computeOnClient(c -> {
@@ -81,6 +84,7 @@ public class EvadeClientGameTest implements FabricClientGameTest {
 
             // JAVA_TOOL_OPTIONS=-Devade.perfonly=true: only the v2.5 performance checks (quick run for that area)
             if (Boolean.getBoolean("evade.perfonly")) { PerfV25Test.run(ctx, sp); return; }
+            if (Boolean.getBoolean("evade.kitonly")) { GuiKitTest.run(ctx, sp); return; } // WP1-TEMP kitonly
             if (Boolean.getBoolean("evade.fpsonly")) { FpsPassTest.profile(ctx, sp); return; } // FPS pass profiling
             MenuV3Test.run(ctx, sp); // the Evade hub, GUI 3.0 (-Devade.menuv3only=true: only this)
             testCore(ctx, sp);

@@ -60,6 +60,8 @@ public final class GlassTest {
     public static final class Probe extends Screen {
         final Kit kit = new Kit();
         public String seg = "One";
+        /** Draw a busy, colourful backdrop instead of pure white (to judge the refraction by eye). */
+        public boolean pattern;
         public int frames;
         public long morphShapes;
         static final int[][] RECTS = {{40, 40, 260, 160}, {300, 40, 520, 160}, {40, 200, 260, 320}, {300, 200, 520, 320}};
@@ -69,6 +71,18 @@ public final class GlassTest {
 
         @Override public void renderBackground(DrawContext ctx, int mx, int my, float d) {
             ctx.fill(0, 0, width, height, 0xFFFFFFFF);
+            if (!pattern) return;
+            int[] cols = {0xFFFF5566, 0xFFFBBF24, 0xFF34D399, 0xFF60A5FA, 0xFFA970FF, 0xFF1A1C22};
+            for (int x = -height, i = 0; x < width; x += 22, i++) // diagonal-ish stripes as vertical bars
+                ctx.fill(Math.max(0, x + height / 2), 0, Math.max(0, x + height / 2 + 11), height, cols[i % cols.length]);
+            for (int y = 0; y < height; y += 40) ctx.fill(0, y, width, y + 3, 0xFF101114);
+            var tr = net.minecraft.client.MinecraftClient.getInstance().textRenderer;
+            var m = ctx.getMatrices();
+            m.pushMatrix();
+            m.scale(6, 6);
+            ctx.drawText(tr, "EVADE GLASS", 10, 20, 0xFF000000, false);
+            ctx.drawText(tr, "liquid premium", 30, 60, 0xFFFFFFFF, true);
+            m.popMatrix();
         }
 
         @Override public void render(DrawContext ctx, int mx, int my, float d) {
@@ -191,6 +205,16 @@ public final class GlassTest {
                     + String.format(Locale.ROOT, "%.3f (cap %.3f): n800 text >= 4.5:1;", worst, cap) + b);
         }
 
+        // By eye: the same probe over a busy colourful backdrop (the refraction should visibly bend the stripes).
+        for (Glass.Mode m : new Glass.Mode[]{Glass.Mode.FULL, Glass.Mode.LITE}) {
+            level(ctx, m);
+            ctx.setScreen(Probe::new);
+            ctx.runOnClient(c -> ((Probe) c.currentScreen).pattern = true);
+            ctx.getInput().setCursorPos(560, 120);
+            ctx.waitTicks(8);
+            shot(ctx, "probe-pattern-" + m.name().toLowerCase(Locale.ROOT));
+        }
+
         // Morph: the segmented thumb mid-glide renders as one smooth-unioned shape, and settles back to plain.
         level(ctx, Glass.Mode.LITE);
         ctx.setScreen(Probe::new);
@@ -289,12 +313,18 @@ public final class GlassTest {
         check(hud == 0 && caps1 == caps0, "Evade Glass: the HUD draws 0 glass shapes and no backdrop captures (" + hud + ", " + (caps1 - caps0) + ")");
         level(ctx, null);
 
-        // Perf: menu record cost at the default (Auto), and with Full forced.
-        double auto = recordCost(ctx, EvadeMenu::new);
-        level(ctx, Glass.Mode.FULL);
-        double full = recordCost(ctx, EvadeMenu::new);
-        level(ctx, Glass.Mode.OFF);
-        double off = recordCost(ctx, EvadeMenu::new);
+        // Perf: menu record cost at the default (Auto), with Full forced and with Off; interleaved twice after a
+        // warm-up, best of the two (the test machine is shared).
+        recordCost(ctx, EvadeMenu::new);
+        double auto = Double.MAX_VALUE, full = Double.MAX_VALUE, off = Double.MAX_VALUE;
+        for (int i = 0; i < 2; i++) {
+            level(ctx, Glass.Mode.OFF);
+            off = Math.min(off, recordCost(ctx, EvadeMenu::new));
+            level(ctx, null);
+            auto = Math.min(auto, recordCost(ctx, EvadeMenu::new));
+            level(ctx, Glass.Mode.FULL);
+            full = Math.min(full, recordCost(ctx, EvadeMenu::new));
+        }
         level(ctx, null);
         String costs = String.format(Locale.ROOT, "Auto (%s) %.0f us, Full %.0f us, Off %.0f us", ctx.computeOnClient(c -> Glass.mode().toString()), auto, full, off);
         EvadeClient.LOG.info("[gametest] GLASSCOST menu record {}", costs);

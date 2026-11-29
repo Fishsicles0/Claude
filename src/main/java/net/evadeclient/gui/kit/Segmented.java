@@ -46,7 +46,8 @@ public final class Segmented {
                 // Liquid thumb: the leading edge springs fast, the trailing edge follows slower, and the two are
                 // smooth-unioned, so the thumb stretches toward its new segment and snaps together when it lands.
                 tx = k.anim(id + "#xl", selX, Motion.SNAPPY);
-                mdx = k.anim(id + "#xt", selX, Toggle.TRAIL) - tx;
+                // Clamped so the two ends always overlap: one stretched drop, never two beads on a thread.
+                mdx = Math.max(-0.8f * tw, Math.min(0.8f * tw, k.anim(id + "#xt", selX, Toggle.TRAIL) - tx));
             } else {
                 tx = k.anim(id + "#x", selX, Motion.SMOOTH);
             }

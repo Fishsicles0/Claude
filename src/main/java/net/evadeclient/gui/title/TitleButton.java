@@ -267,7 +267,7 @@ public class TitleButton extends PressableWidget implements TitleTip {
             paintRect(ctx, x1, y1, x2, y2, r, Theme.alpha(Tokens.N150, 0.70f));
             return;
         }
-        if (glass && net.evadeclient.render.ui.Glass.on() && gpu()) {
+        if (glass && net.evadeclient.render.ui.Glass.on() && gpu() && !net.evadeclient.module.misc.TitleScreenModule.lightEffects()) {
             // Evade Glass (DOCK): the panorama bends through the lip; hover deepens the bend and the specular.
             float lift = press ? 0.3f : h;
             net.evadeclient.gui.kit.Paint.glass(ctx, x1, y1 + (press ? 0.5f : 0), x2, y2 + (press ? 0.5f : 0), r,

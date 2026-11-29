@@ -61,7 +61,7 @@ public final class PlayerCardScreen extends EvadeDialog {
 
     @Override protected String titleIcon() { return player == null ? "friends" : null; }
 
-    @Override protected boolean autoHeight() { return player != null; }
+    @Override protected boolean autoHeight() { return player != null || PlayerCards.tabList().isEmpty(); }
 
     @Override protected String heading() { return player == null ? "Players" : player.name(); }
 
@@ -199,8 +199,9 @@ public final class PlayerCardScreen extends EvadeDialog {
         page = Math.max(0, Math.min(page, pages - 1));
         if (all.isEmpty()) {
             boolean none = PlayerCards.tabList().isEmpty();
-            EmptyState.draw(kit, "empty", bx + bw / 2, y + 6, none ? "friends" : "search", none ? "Nobody else here" : "Nothing matches",
+            int eh = EmptyState.draw(kit, "empty", bx + bw / 2, y + 6, none ? "friends" : "search", none ? "Nobody else here" : "Nothing matches",
                     none ? "Players in the tab list show up here." : "Try another name.", null, null);
+            reach(y + 6 + eh);
         }
         int cwid = (bw - (COLS - 1) * Tokens.S2) / COLS;
         for (int i = page * per; i < Math.min(all.size(), (page + 1) * per); i++) {
