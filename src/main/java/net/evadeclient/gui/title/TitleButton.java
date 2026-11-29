@@ -267,7 +267,7 @@ public class TitleButton extends PressableWidget implements TitleTip {
             paintRect(ctx, x1, y1, x2, y2, r, Theme.alpha(Tokens.N150, 0.70f));
             return;
         }
-        if (glass && net.evadeclient.render.ui.Glass.on() && gpu()) {
+        if (glass && net.evadeclient.render.ui.Glass.on() && gpu() && !net.evadeclient.module.misc.TitleScreenModule.lightEffects()) {
             // Evade Glass (DOCK): the panorama bends through the lip; hover deepens the bend and the specular.
             float lift = press ? 0.3f : h;
             net.evadeclient.gui.kit.Paint.glass(ctx, x1, y1 + (press ? 0.5f : 0), x2, y2 + (press ? 0.5f : 0), r,
@@ -315,7 +315,7 @@ public class TitleButton extends PressableWidget implements TitleTip {
     private void drawGhost(DrawContext ctx, float x1, float y1, float x2, float y2, float h, boolean press) {
         if (style == Style.ICON && active) {
             // Footer icons sit on a quiet plate (a visible 28 px target), brighter on hover.
-            paintRect(ctx, x1, y1, x2, y2, radius(), press ? Tokens.N200 : Theme.lerpColor(Theme.alpha(Tokens.N200, 0.6f), Theme.alpha(Tokens.N300, 0.85f), h));
+            paintRect(ctx, x1, y1, x2, y2, radius(), press ? Tokens.N200 : Theme.lerpColor(Theme.alpha(Tokens.N200, 0.45f), Theme.alpha(Tokens.N300, 0.85f), h));
             return;
         }
         if (!active || (h <= 0.01f && !press)) return;

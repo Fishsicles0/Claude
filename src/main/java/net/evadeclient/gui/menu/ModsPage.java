@@ -59,6 +59,13 @@ public final class ModsPage {
     private static int[] initTotals() { int[] t = new int[MenuPage.values().length]; java.util.Arrays.fill(t, -1); return t; }
     private final List<int[]> plates = new ArrayList<>();
     private int nameCol = 150;
+    /** Each section's own name column (its longest name + 24), so a short section's descriptions start close. */
+    private final Map<Module, Integer> sectionCol = new java.util.HashMap<>();
+    /** Cards view: a section with fewer cards than a row (Pinned with one or two) shows as list rows instead. */
+    private final java.util.Set<Module> asRow = new java.util.HashSet<>();
+
+    /** Secondary text: n700, or #404040 on the Classic theme's light panels (n700 is too faint there). */
+    private static int muted() { return Theme.square ? 0xFF404040 : Tokens.N700; }
     private Module pendingFocus;
     private boolean pendingVisible;
 
@@ -85,6 +92,8 @@ public final class ModsPage {
         laidOut = sig;
         items.clear();
         plates.clear();
+        sectionCol.clear();
+        asRow.clear();
         List<Module> mods = host.visibleModules();
         MenuPage p = host.page();
         boolean searching = !host.search().isBlank();
@@ -121,6 +130,18 @@ public final class ModsPage {
             }
             first = false;
             List<Module> list = e.getValue();
+            int sl = 0;
+            for (Module m : list) sl = Math.max(sl, host.kit().width(m.getName(), nameRole()));
+            int col0 = Math.max(90, Math.min(sl + 24, 180));
+            for (Module m : list) sectionCol.put(m, col0);
+            if (cards && cols > 1 && list.size() < cols && sections.size() > 1) {
+                // Too few for a row of cards: list rows on a plate, like the List view.
+                int rh = ListRow.height();
+                plates.add(new int[]{y, y + list.size() * (rh + ROW_GAP) - ROW_GAP});
+                for (Module m : list) { asRow.add(m); items.add(new Item(K_MOD, m, null, null, x, y, w, rh)); y += rh + ROW_GAP; }
+                y += gap - ROW_GAP;
+                continue;
+            }
             if (!cards && !compact && !list.isEmpty()) plates.add(new int[]{y, y + list.size() * (h + gap) - gap});
             for (int i = 0; i < list.size(); i++) {
                 int col = i % cols;
@@ -171,6 +192,7 @@ public final class ModsPage {
                 if (it.kind == K_HEADER && it.y - si <= cy) sticky = it;
                 if (y + it.h < cy || y > cy + ch) continue;
                 if (it.kind == K_HEADER) header(k, it.title, it.count, it.x, y);
+                else if (asRow.contains(it.mod)) row(k, it.mod, it.x, y, it.w, it.h);
                 else if (st.equals("Cards")) card(k, it.mod, it.x, y, it.w, it.h, mixed && (host.page() == MenuPage.PINNED || MenuState.isPinned(it.mod) || !host.search().isBlank()));
                 else if (st.equals("Compact")) compact(k, it.mod, it.x, y, it.w, it.h);
                 else row(k, it.mod, it.x, y, it.w, it.h);
@@ -248,10 +270,12 @@ public final class ModsPage {
             title = title.substring(2).toUpperCase(Locale.ROOT);
             x += 13;
         }
+        // Compact layout: LABEL caps with +0.4 tracking (wide tracking at that size reads as gaps).
         Role cr = host.compactLayout() ? Role.LABEL : Role.CAPS;
-        UiFont.caps(k.ctx, k.tr, title, x, ty, Tokens.N700, cr, 0.9f, k.smooth);
-        int w = UiFont.capsWidth(k.tr, title, cr, 0.9f, k.smooth);
-        k.text(count, x + w + 7, ty, Tokens.N600, Role.SMALL);
+        float track = host.compactLayout() ? 0.4f : 0.9f;
+        UiFont.caps(k.ctx, k.tr, title, x, ty, muted(), cr, track, k.smooth);
+        int w = UiFont.capsWidth(k.tr, title, cr, track, k.smooth);
+        k.text(count, x + w + 7, ty, Theme.square ? 0xFF404040 : Tokens.N600, Role.SMALL);
     }
 
     private void empty(Kit k, int cx, int y) {
@@ -366,18 +390,19 @@ public final class ModsPage {
         boolean showGear = hov > 0.02f || focusWithin(k, mod);
         int right = trailing(k, mod, x + w - Tokens.S4, cy, showGear);
         Role nr = nameRole();
-        String name = host.fit(mod.getName(), nr, Math.min(right - tx - 8, nameCol - 18));
+        int ncol = sectionCol.getOrDefault(mod, nameCol);
+        String name = host.fit(mod.getName(), nr, Math.min(right - tx - 8, ncol - 18));
         int nw = k.width(name, nr);
         k.textCentredY(name, tx, cy, Tokens.N950, nr);
         star(k, mod, tx + nw + 6, cy, hov);
-        int dx = tx + nameCol;
+        int dx = tx + ncol;
         String full = blurb(mod);
         if (host.compactLayout()) {
             k.tooltip(id, mod.getName(), full, x, y, x + w, y + h);
         } else if (right - dx > 40) {
             String d = host.fit(full, Role.SMALL, right - dx - 8);
             if (blocked(mod)) Icons.draw(k.ctx, "warn", dx - 13, Math.round(cy - 5), 10, Tokens.WARN);
-            k.textCentredY(d, dx, cy, blocked(mod) ? Tokens.WARN : Tokens.N700, Role.SMALL);
+            k.textCentredY(d, dx, cy, blocked(mod) ? Tokens.WARN : muted(), Role.SMALL);
             if (!d.equals(full)) k.tooltip(id, mod.getName(), full, x, y, x + w, y + h);
         }
         Paint.ignite(k, "ig:" + mod.getName());
@@ -392,12 +417,14 @@ public final class ModsPage {
         k.hit(id, x, y, x + w, y + h, bodyClick(mod), true);
         rects.put(id, new int[]{x, y, x + w, y + h});
         float cy = y + h / 2f;
-        ModuleIcons.draw(k.ctx, mod, x + 8, Math.round(cy - 6), 12, mod.isEnabled() ? Tokens.A400 : Tokens.N700);
+        ModuleIcons.draw(k.ctx, mod, x + 8, Math.round(cy - 6), 12, mod.isEnabled() ? Tokens.N950 : Tokens.N700);
         int right = x + w - 6;
         right -= Toggle.MD_W;
         Toggle.draw(k, "tg:" + mod.getName(), right, Math.round(cy - Toggle.MD_H / 2f), false, mod.isEnabled(), true, () -> toggle(mod));
         right -= 24;
-        Button.icon(k, "gear:" + mod.getName(), right, Math.round(cy - 10), 20, "settings", "Settings and keybind", true, () -> host.openModule(mod));
+        // The gear only on hover or focus (the row's right-click opens the page too).
+        if (hov > 0.02f || focusWithin(k, mod))
+            Button.icon(k, "gear:" + mod.getName(), right, Math.round(cy - 10), 20, "settings", "Settings and keybind", true, () -> host.openModule(mod));
         String name = host.fit(mod.getName(), Role.STRONG, right - (x + 26) - 18);
         k.textCentredY(name, x + 26, cy, blocked(mod) ? Tokens.WARN : Tokens.N950, Role.STRONG);
         star(k, mod, x + 26 + k.width(name, Role.STRONG) + 6, cy, hov);
@@ -448,6 +475,21 @@ public final class ModsPage {
     // ------------------------------------------------------------------ keyboard
 
     /** Up / Down (and Left / Right in grids) move the keyboard focus through the list, scrolling it into view. */
+    /** The item straight below (or above) {@code at}: the nearest row that way, then the nearest column in it. */
+    private static int vertical(List<Item> mods, int at, boolean down) {
+        Item cur = mods.get(at);
+        int best = -1;
+        long bestScore = Long.MAX_VALUE;
+        for (int i = 0; i < mods.size(); i++) {
+            Item it = mods.get(i);
+            int dy = it.y - cur.y;
+            if (down ? dy <= 0 : dy >= 0) continue;
+            long score = (long) Math.abs(dy) * 100000 + Math.abs(it.x - cur.x);
+            if (score < bestScore) { bestScore = score; best = i; }
+        }
+        return best;
+    }
+
     public boolean keyNav(int key) {
         Kit k = host.kit();
         String f = k.focused();
@@ -472,8 +514,7 @@ public final class ModsPage {
         boolean cards = style().equals("Cards"), compact = style().equals("Compact");
         int cols = cards ? (host.cw() >= 600 ? 3 : 2) : compact ? (host.cw() >= 380 ? 2 : 1) : 1;
         int to = switch (key) {
-            case GLFW.GLFW_KEY_DOWN -> at + cols;
-            case GLFW.GLFW_KEY_UP -> at - cols;
+            case GLFW.GLFW_KEY_DOWN, GLFW.GLFW_KEY_UP -> vertical(mods, at, key == GLFW.GLFW_KEY_DOWN);
             case GLFW.GLFW_KEY_RIGHT -> cols > 1 ? at + 1 : -1;
             case GLFW.GLFW_KEY_LEFT -> cols > 1 ? at - 1 : -1;
             default -> Integer.MIN_VALUE;

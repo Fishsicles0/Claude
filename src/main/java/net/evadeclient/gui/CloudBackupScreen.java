@@ -34,15 +34,15 @@ public final class CloudBackupScreen extends EvadeDialog {
 
     @Override protected int prefWidth() { return 440; }
     @Override protected int prefHeight() { return 300; }
-    @Override protected String titleIcon() { return "server"; }
+    @Override protected String titleIcon() { return "hub:cloud"; }
 
     private String pass() { return SearchField.text(kit, PASS); }
 
     @Override
     protected void init() {
         frame();
-        delete = action("Delete", Button.Variant.DANGER, () -> run(CloudBackup.delete(), d -> "Cloud backup deleted")).left();
-        action("Done", Button.Variant.GHOST, this::close);
+        // Left: the destructive one, quiet until hovered. Right: Restore, then the one primary. No Done: × closes.
+        delete = action("Delete backup", Button.Variant.DANGER, () -> run(CloudBackup.delete(), d -> "Cloud backup deleted")).left();
         restore = action("Restore", Button.Variant.SECONDARY, () -> {
             if (client == null) return;
             client.setScreen(new ConfirmScreen(yes -> {

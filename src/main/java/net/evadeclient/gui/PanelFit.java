@@ -12,7 +12,8 @@ import net.minecraft.client.MinecraftClient;
  *
  * @param vs      GUI px per design px (multiply design coordinates by this to draw; divide the mouse by it)
  * @param px      device px per design px
- * @param compact whether the window is in the compact tier (screens drop descriptions, columns and labels)
+ * @param compact whether the window is in the kit's {@link net.evadeclient.gui.kit.Tier#COMPACT} tier (screens drop
+ *                descriptions, columns and labels)
  */
 public record PanelFit(double vs, double px, boolean compact) {
     public static final int DESIGN_W = 900, DESIGN_H = 532, COMPACT_W = 660, COMPACT_H = 400;
@@ -28,7 +29,8 @@ public record PanelFit(double vs, double px, boolean compact) {
         boolean compact = fit < 1.5;
         if (compact) fit = Math.min(fw / COMPACT_W, fh / COMPACT_H);
         double k = fit >= 1 ? Math.min(gs, Math.floor(fit)) : fit;
-        return new PanelFit(k / gs, k, compact);
+        // The layout tier is the kit's (one answer for every screen); the scale above is the menu's.
+        return new PanelFit(k / gs, k, net.evadeclient.gui.kit.Tier.compact());
     }
 
     /** The smooth-font atlas scale for text drawn in these design px ({@link UiFont#designG}). */

@@ -122,11 +122,9 @@ public final class SchematicBrowserScreen extends EvadePanelScreen {
         Placement p = m.placement();
         int x1 = cx, x2 = cx + cw, y2 = y + CARD_H;
         Paint.surface(ctx, x1, y, x2, y2, Tokens.R_MD, Tokens.E3, 0, kit.mx - x1);
-        // Selected language: the accent surface entering from the left and a short slanted edge, nothing else red
-        // but the one primary (Place here).
+        // Selected language: the accent surface entering from the left (no detached slash on a tall card), nothing
+        // else red but the one primary (Place here).
         Paint.hgradient(ctx, x1, y, x1 + cw * 0.4f, y2, Tokens.R_MD, Theme.alpha(Tokens.ACCENT_SURFACE, 0.15f), Theme.alpha(Tokens.ACCENT_SURFACE, 0f));
-        int em = (y + y2) / 2;
-        Paint.slant(ctx, x1 + 6, em - 14, x1 + 8, em + 14, Tokens.A500);
         var o = p.origin();
         // Line 1: icon tile, name, facts, Unload.
         int tx = x1 + 14;

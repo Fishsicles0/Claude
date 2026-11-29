@@ -1866,9 +1866,14 @@ public final class InstallerCore {
         String actual = HexFormat.of().formatHex(md.digest());
         if (!actual.equalsIgnoreCase(expectedHash.strip())) {
             Files.deleteIfExists(tmp);
-            throw new IOException("Download check failed for " + target.getFileName() + " (file was corrupted or changed). Try again.");
+            throw new ChecksumMismatch("Download check failed for " + target.getFileName() + " (file was corrupted or changed). Try again.");
         }
         move(tmp, target);
+    }
+
+    /** A download that didn't match the hash its release list gave (the list may be stale: see StaleReleaseRetry). */
+    static final class ChecksumMismatch extends IOException {
+        ChecksumMismatch(String message) { super(message); }
     }
 
     /** No single download the launcher makes (the largest is ffmpeg, about 100 MB) is larger than this. */

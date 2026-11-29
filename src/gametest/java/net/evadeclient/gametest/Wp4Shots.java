@@ -79,6 +79,9 @@ final class Wp4Shots {
             guard("GraphicsUpgradesTest", () -> GraphicsUpgradesTest.run(ctx, sp));
             guard("MenuUpgradesTest", () -> MenuUpgradesTest.run(ctx, sp));
             guard("HudUpgradesTest", () -> HudUpgradesTest.run(ctx, sp));
+            // Not in the full suite yet: it fails until the in-game layout pass (HudFlow) can fit the right column
+            // at 854 x 480 (it pushes widgets off the screen); reported to the kit owner.
+            guard("HudUpgradesTest.smallWindow", () -> HudUpgradesTest.smallWindow(ctx));
             guard("MapsTest", () -> MapsTest.run(ctx, sp));
             guard("AddonAndShotsTest", () -> AddonAndShotsTest.run(ctx, sp));
             guard("SocialV25Test", () -> SocialV25Test.run(ctx, sp));
@@ -147,6 +150,9 @@ final class Wp4Shots {
         shot(ctx, "schematics" + sfx, c -> new SchematicBrowserScreen(null));
         shot(ctx, "materials" + sfx, c -> new MaterialListScreen(null));
         shot(ctx, "hud-editor" + sfx, c -> new HudEditorScreen(null));
+        if (!sfx.isEmpty()) hudShot(ctx, "hud-editor-add-dock" + sfx, s -> s.openAddForTest());
+        if (!sfx.isEmpty()) shot(ctx, "setup-tune" + sfx, c -> { var w = new SetupWizardScreen(null); w.nextForTest(); return w; });
+        if (!sfx.isEmpty()) shot(ctx, "waypoints" + sfx, c -> new WaypointManagerScreen(null));
         shot(ctx, "server-prompt" + sfx, c -> new ServerPromptScreen(new net.evadeclient.api.ApiPrompts.Prompt(
                 "prompt.input", "isle", "Name your island", "Up to 24 letters", "", 24, null)));
     }

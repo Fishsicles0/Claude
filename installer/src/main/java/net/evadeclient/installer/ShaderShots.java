@@ -33,8 +33,9 @@ final class ShaderShots {
         for (String[] p : v1) packs.put(p[0], new InstallerCore.ModFile(ShaderPacks.byKey(p[0]).name(), p[1], "", "", p[2], p[0], List.of(), Map.of()));
         Map<String, List<InstallerCore.ModFile>> optional = new LinkedHashMap<>();
         for (OptionalMods.Group gr : OptionalMods.GROUPS) optional.put(gr.key(), List.of(mod));
-        v.release = new InstallerCore.Release(LauncherInfo.VERSION, "", "", "0.18.6", "0.141.6+1.21.11", "", "", "", mod, List.of(mod), "1.4.0",
+        v.release = new InstallerCore.Release(Screenshots.CLIENT, "", "", "0.18.6", "0.141.6+1.21.11", "", "", "", mod, List.of(mod), "1.4.0",
                 "downloads/Evade-Clips.exe", "", null, null, iris, mod, packs.get("photon"), List.of(mod), mod, optional, packs);
+        v.releaseCheckedAt = System.currentTimeMillis() - 3 * 60_000;
         v.news = Screenshots.sampleNews();
         v.newsLoading = false;
         v.content.offline = true;

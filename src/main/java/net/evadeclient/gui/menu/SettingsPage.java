@@ -275,7 +275,12 @@ public final class SettingsPage {
                 k.textCentredY(host.fit(r.label, Role.BODY, labelMax), lx, midY, Tokens.N950, Role.BODY);
             }
             String how = how(r.item, mod);
-            if (how != null && hover) k.tooltip("row:" + rid, r.desc != null ? r.desc : r.label, how, cx, y, cx + cw, y + r.h - 2);
+            if (how != null && hover) {
+                // Never repeat what the row already says: with its description on screen, the tip is only the "how".
+                boolean descShown = r.desc != null && !host.compactLayout();
+                if (descShown) k.tooltip("row:" + rid, how, null, cx, y, cx + cw, y + r.h - 2);
+                else k.tooltip("row:" + rid, r.desc != null ? r.desc : r.label, how, cx, y, cx + cw, y + r.h - 2);
+            }
         } finally {
             Theme.fade = base;
         }

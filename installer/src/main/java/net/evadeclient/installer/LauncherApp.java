@@ -353,6 +353,7 @@ final class LauncherApp implements LauncherView.Actions {
         every.scheduleWithFixedDelay(() -> {
             if (busy) return;
             ui(this::retryRelease);
+            ui(this::loadNews); // the NEW card follows the release list
             SelfUpdate.Update u = SelfUpdate.check();
             if (u != null && (launcherUpdate == null || !u.version().equals(launcherUpdate.version()))) ui(() -> offerLauncherUpdate(u));
         }, RECHECK_EVERY, RECHECK_EVERY, java.util.concurrent.TimeUnit.MILLISECONDS);
@@ -394,6 +395,8 @@ final class LauncherApp implements LauncherView.Actions {
                     releaseAt = System.currentTimeMillis();
                     view.release = r;
                     view.releaseError = null;
+                    view.releaseCheckedAt = releaseAt;
+                    view.releaseCheckFailed = false;
                     for (Launcher.Instance i : view.instances) {
                         Launcher.check(i, r);
                         if (i.installed != null && i.pending != null && notified.add(i.id + "|" + i.pending))
@@ -403,13 +406,13 @@ final class LauncherApp implements LauncherView.Actions {
             } catch (Exception e) {
                 Throwable c = e instanceof ExecutionException && e.getCause() != null ? e.getCause() : e;
                 String msg = c.getMessage() != null ? c.getMessage() : c.getClass().getSimpleName();
-                ui(() -> view.releaseError = msg);
+                ui(() -> { view.releaseError = msg; view.releaseCheckFailed = true; });
             }
         });
     }
 
     private void loadNews() {
-        view.newsLoading = true;
+        if (view.news.isEmpty()) view.newsLoading = true; // a refresh keeps showing the news it has
         work.submit(() -> {
             try {
                 List<News.Entry> n = News.fetch(core);
@@ -627,7 +630,13 @@ final class LauncherApp implements LauncherView.Actions {
                 try { fresh = core.fetchRelease(); } catch (Exception e) { /* offline: play with what we have */ }
                 InstallerCore.Release f = fresh;
                 ui(() -> {
-                    if (f != null) { view.release = f; releaseAt = System.currentTimeMillis(); for (Launcher.Instance x : view.instances) Launcher.check(x, f); }
+                    if (f != null) {
+                        view.release = f;
+                        releaseAt = System.currentTimeMillis();
+                        view.releaseCheckedAt = releaseAt;
+                        view.releaseCheckFailed = false;
+                        for (Launcher.Instance x : view.instances) Launcher.check(x, f);
+                    } else view.releaseCheckFailed = true; // Home stops saying "Up to date" on the old list
                     try { play(); } finally { playAfterCheck = false; }
                 });
             });
@@ -697,7 +706,16 @@ final class LauncherApp implements LauncherView.Actions {
                 if (update) {
                     // ffmpeg for the built-in Clips rides along with an install (only fetched once).
                     boolean ffmpeg = settings.clips && clips != null && !net.evadeclient.clips.core.Ffmpeg.available();
-                    skipped.addAll(core.install(Launcher.options(settings, i, copySettings, ffmpeg, true), r, p));
+                    // a stale release list (the site moved to a newer client) fails the hash check: refetch it once and retry
+                    InstallerCore.Options opts = Launcher.options(settings, i, copySettings, ffmpeg, true);
+                    skipped.addAll(StaleReleaseRetry.run(r, rel -> core.install(opts, rel, p), core::fetchRelease, fresh -> ui(() -> {
+                        view.release = fresh;
+                        releaseAt = System.currentTimeMillis();
+                        view.releaseCheckedAt = releaseAt;
+                        view.releaseCheckFailed = false;
+                        for (Launcher.Instance x : view.instances) Launcher.check(x, fresh);
+                        loadNews();
+                    })));
                     i.dirty = false;
                     if (ffmpeg && net.evadeclient.clips.core.Ffmpeg.available()) {
                         net.evadeclient.clips.core.Ffmpeg.configure(clips.settings.ffmpegPath);

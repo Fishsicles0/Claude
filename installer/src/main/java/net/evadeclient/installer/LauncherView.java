@@ -141,6 +141,9 @@ public final class LauncherView extends JPanel {
     String focusedId = Launcher.DEFAULT_ID;
     InstallerCore.Release release;
     String releaseError;
+    /** When the release list was last fetched successfully (0: never), and whether the latest attempt failed. */
+    long releaseCheckedAt;
+    boolean releaseCheckFailed;
     List<News.Entry> news = List.of();
     String newsError;
     boolean newsLoading = true;
@@ -1481,6 +1484,10 @@ public final class LauncherView extends JPanel {
         else if (sel.installed == null) { status = "Evade installs when you press Play"; sc = AMBER; sub = "INSTALLS FIRST"; }
         else if (release == null && releaseError == null) { status = "Checking for updates…"; sc = DIM; sub = "READY TO LAUNCH"; }
         else if (release == null) { status = "Couldn't check for updates"; sc = DIM; sub = "READY TO LAUNCH"; }
+        else if (UpdateStatus.stale(true, releaseCheckedAt, releaseCheckFailed, System.currentTimeMillis())) {
+            // never "Up to date" on a list that couldn't be refreshed
+            status = UpdateStatus.staleLine(releaseCheckedAt, System.currentTimeMillis()); sc = AMBER; sub = "READY TO LAUNCH";
+        }
         else if (reason != null) { status = "Update ready: " + reason; sc = AMBER; sub = "UPDATES FIRST"; }
         else if (sel.dirty) { status = "Options changed: applied when you press Play"; sc = AMBER; sub = "UPDATES FIRST"; }
         else { status = "Up to date"; sc = OK; sub = "READY TO LAUNCH"; }
@@ -1491,7 +1498,13 @@ public final class LauncherView extends JPanel {
         g.fill(new Ellipse2D.Double(x + 1, y + 182, 8, 8));
         String st = ellipsizeEnd(g, status, w - 120);
         g.drawString(st, x + 18, y + 191);
-        if (release == null && releaseError != null) {
+        // what the release list says, and how old it is, on the status line's tooltip
+        int stw = g.getFontMetrics().stringWidth(st);
+        hit("x-update-status", new Rectangle(x, y + 176, stw + 20, 22));
+        tip("x-update-status", UpdateStatus.latestLine(release != null ? release.evadeVersion() : null, releaseCheckedAt, System.currentTimeMillis()));
+        boolean stale = release != null && running == null && sel != null && sel.installed != null
+                && UpdateStatus.stale(true, releaseCheckedAt, releaseCheckFailed, System.currentTimeMillis());
+        if ((release == null && releaseError != null) || stale) {
             int sw = g.getFontMetrics().stringWidth(st);
             float tr = anim("retry-release", "retry-release".equals(hovered));
             g.setColor(mix(DIM, TEXT, tr));

@@ -262,6 +262,37 @@ public final class HudUpgradesTest {
         ctx.waitTicks(2);
     }
 
+    /**
+     * 854 x 480 (GUI 2): the widgets that are on never overprint each other. The HUD editor shows them where the game
+     * draws them (after the layout pass), and no two of those rects intersect.
+     */
+    static void smallWindow(ClientGameTestContext ctx) {
+        int[] before = ctx.computeOnClient(c -> new int[]{c.getWindow().getWidth(), c.getWindow().getHeight(), c.options.getGuiScale().getValue()});
+        try {
+            ctx.getInput().resizeWindow(854, 480);
+            ctx.runOnClient(c -> { c.options.getGuiScale().setValue(2); c.onResolutionChanged(); });
+            ctx.setScreen(() -> new HudEditorScreen(null));
+            ctx.waitTicks(5);
+            String clash = ctx.computeOnClient(c -> {
+                var rects = ((HudEditorScreen) c.currentScreen).shownRectsForTest();
+                var names = new java.util.ArrayList<>(rects.keySet());
+                for (int i = 0; i < names.size(); i++)
+                    for (int j = i + 1; j < names.size(); j++) {
+                        int[] a = rects.get(names.get(i)), b = rects.get(names.get(j));
+                        if (a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3])
+                            return names.get(i) + " and " + names.get(j);
+                    }
+                return null;
+            });
+            check(clash == null, "854x480: no two HUD widgets overlap in the HUD editor" + (clash == null ? "" : " (" + clash + " do)"));
+        } finally {
+            ctx.setScreen(() -> null);
+            ctx.getInput().resizeWindow(before[0], before[1]);
+            ctx.runOnClient(c -> { c.options.getGuiScale().setValue(before[2]); c.onResolutionChanged(); });
+            ctx.waitTicks(3);
+        }
+    }
+
     private static void editor(ClientGameTestContext ctx) {
         ctx.runOnClient(c -> {
             // FPS, CPS and Ping in a loose column at the left, unlocked.
