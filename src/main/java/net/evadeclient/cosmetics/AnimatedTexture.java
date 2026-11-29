@@ -121,6 +121,38 @@ public final class AnimatedTexture {
 
     public boolean animated() { return spec != null; }
 
+    /** Tests: a frame-sized picture shown in place of the art (null = the art again), and the art it covers. */
+    private int[] override, saved;
+
+    /**
+     * Tests: shows {@code argb} (frameW x frameH, row by row) instead of the art, the animation held, until called
+     * with null, which puts the art back. Render thread.
+     */
+    public void overrideForTest(int[] argb) {
+        NativeImage dst = tex.getImage();
+        if (dst == null) return;
+        if (argb != null) {
+            if (argb.length != frameW * frameH) throw new IllegalArgumentException("override is not one frame");
+            if (override == null && strip == null) {
+                saved = new int[frameW * frameH];
+                for (int y = 0; y < frameH; y++) for (int x = 0; x < frameW; x++) saved[y * frameW + x] = dst.getColorArgb(x, y);
+            }
+            override = argb;
+            for (int y = 0; y < frameH; y++) for (int x = 0; x < frameW; x++) dst.setColorArgb(x, y, argb[y * frameW + x]);
+            tex.upload();
+            return;
+        }
+        if (override == null) return;
+        override = null;
+        if (saved != null) {
+            for (int y = 0; y < frameH; y++) for (int x = 0; x < frameW; x++) dst.setColorArgb(x, y, saved[y * frameW + x]);
+            saved = null;
+            tex.upload();
+        }
+        shownKey = -1;
+        lastFrameNo = -1;
+    }
+
     /** Ticks on the shared clock (20 per second, fractional). */
     public static double clockTicks() { return Util.getMeasuringTimeNano() / 50_000_000.0; }
 
@@ -129,7 +161,7 @@ public final class AnimatedTexture {
      * before drawing; many calls in one frame are free.
      */
     public void update() {
-        if (spec == null) return;
+        if (spec == null || override != null) return;
         long frameNo = renderFrame();
         if (frameNo == lastFrameNo) return;
         lastFrameNo = frameNo;
@@ -138,7 +170,7 @@ public final class AnimatedTexture {
 
     /** Same, at an explicit time in ticks (tests, the Wardrobe). */
     public void update(double ticks) {
-        if (spec == null) return;
+        if (spec == null || override != null) return;
         double cycle = spec.cycleTicks();
         double t = ticks % cycle;
         if (t < 0) t += cycle;

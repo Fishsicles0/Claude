@@ -18,11 +18,11 @@ public final class WhatsNew {
                     "Five new pets: Jungle Parrot, Wolf Pup, Cave Bat, Baby Turtle and Pocket Axolotl",
                     "Pets look around and blink, and never clip into you",
                     "Clearer names for cosmetics and emotes")),
-            new Release("v2.9.1", "26 Nov 2026", "Every cosmetic upgraded and a sharper shop.", List.of(
+            new Release("v2.9.1", "26 Nov 2026", "Every cosmetic upgraded.", List.of(
                     "All 130 cosmetics rebuilt to a stricter quality test",
                     "Shop previews in full resolution with real lighting",
                     "Tall hats and pets no longer cut off in the Wardrobe")),
-            new Release("v2.9.0", "26 Nov 2026", "Schematics, technical tools and 54 new cosmetics.", List.of(
+            new Release("v2.9.0", "26 Nov 2026", "Schematics and technical tools.", List.of(
                     "Load schematics as a hologram, layer by layer, with a material list",
                     "Tech Info HUD, Tech Overlays and Placement Lock",
                     "54 new cosmetics, including 12 new emotes")));

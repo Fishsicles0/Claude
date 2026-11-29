@@ -4,8 +4,10 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import net.evadeclient.EvadeClient;
+import net.evadeclient.cosmetics.AnimatedTexture;
 import net.evadeclient.cosmetics.CosmeticAssets;
 import net.evadeclient.cosmetics.CosmeticItem;
+import net.evadeclient.cosmetics.CosmeticModel;
 import net.evadeclient.cosmetics.CosmeticsApi;
 import net.evadeclient.cosmetics.CosmeticsCatalog;
 import net.evadeclient.cosmetics.Slot;
@@ -28,10 +30,12 @@ import java.util.concurrent.CompletableFuture;
 
 /**
  * Per-face UV rotation, checked on the real player: every bundled item whose model turns a face's art in the texture
- * ({@code "rotation"} on a face, the generator's {@code rect = np.rot90(face, rotation)}) is worn and photographed from
- * behind; the part of the shot the item covers (a diff against the same view with nothing worn) is compared with the
- * face's art taken back out of the texture upright, and with that art turned 90 / 180 / 270 degrees. The
- * upright art has to match best: a face drawn sideways or upside down (the v2.9.2 "Snow Peak points left" bug) fails.
+ * ({@code "rotation"} on a face; the generator stores the face as {@code rect = np.rot90(face, rotation)}) is worn and
+ * photographed from behind. Then a probe replaces its texture: each face painted red | green over blue | yellow as seen
+ * from outside and turned into its rect the generator's way. The outer face has to read R G / B Y on screen: drawn
+ * sideways, upside down or mirrored (v2.9.2 under Sodium: "Snow Peak points left") it reads otherwise and fails. The real
+ * art's match against its own face art turned 0 / 90 / 180 / 270 is logged too. The region is found by a diff against
+ * the same view with nothing worn. Sodium (libs/test-mods) must be loaded for this to cover the v2.9.2 case.
  * Screenshots: build/run/clientGameTest/screenshots/capeorient-*.png. Quick run: {@code -Devade.capetest=true}.
  */
 public final class CapeOrientationTest {
@@ -39,7 +43,6 @@ public final class CapeOrientationTest {
     private static final int CW = 20, CH = 32;
     /** Left out on each side (the collar, the thin edges and the arms showing past them), a fraction of the size. */
     private static final float TRIM = 0.08f;
-    private static final String[] TURNS = {"0", "90", "180", "270"};
 
     private CapeOrientationTest() {}
 
@@ -86,7 +89,7 @@ public final class CapeOrientationTest {
             c.player.setHeadYaw(0f);
             c.options.setPerspective(Perspective.THIRD_PERSON_BACK);
             c.options.hudHidden = true;
-            c.options.getFov().setValue(30);   // the cape large on screen, so its art can be told apart
+            c.options.getFov().setValue(45);   // the cape larger on screen (all of it in view), so its art can be told apart
         });
         ctx.waitTicks(30);
 
@@ -106,29 +109,47 @@ public final class CapeOrientationTest {
         // Sodium (in libs/test-mods) redraws vanilla cuboids from their box-UV arguments: the case that broke v2.9.2
         EvadeClient.LOG.info("[gametest] cape orientation: Sodium {}", net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("sodium") ? "loaded" : "NOT loaded (run scripts/fetch-test-mods.py)");
         BufferedImage bg = shot(ctx, "capeorient-none");
-        StringBuilder bad = new StringBuilder(), scores = new StringBuilder();
+        StringBuilder bad = new StringBuilder(), probes = new StringBuilder(), scores = new StringBuilder();
         for (String id : turned) {
             ctx.runOnClient(c -> {
                 Wardrobe.resetForTest();
                 check(Wardrobe.equip(Slot.CAPE, id, -1), "Cape orientation: equip " + id);
             });
             ctx.waitTicks(12);
-            BufferedImage img = shot(ctx, "capeorient-" + id);
             CosmeticItem item = ctx.computeOnClient(c -> CosmeticsCatalog.get(id));
+            // 1. the real art, against its own upright face art turned 0 / 90 / 180 / 270 (logged: busy or repeating
+            //    art can't always tell its turns apart, so the probe below is what decides)
+            BufferedImage img = shot(ctx, "capeorient-" + id);
             float[] seen = region(bg, img);
-            if (seen == null) { bad.append(id).append("=not-drawn "); continue; }
             float[][] art = faceArt(id, item, "north");
-            if (art == null) { bad.append(id).append("=no-art "); continue; }
-            // the art upright (as the generator painted it and the thumbnail shows it) against it turned a quarter,
-            // half and three quarters round
-            float[] sc = new float[4];
-            int best = 0;
-            for (int k = 0; k < 4; k++) {
-                sc[k] = ncc(seen, sample(trim(transform(art, k, false))));
-                if (sc[k] > sc[best]) best = k;
+            if (seen != null && art != null) {
+                float[] sc = new float[4];
+                for (int k = 0; k < 4; k++) sc[k] = ncc(seen, sample(trim(transform(art, k, false))));
+                scores.append(String.format(Locale.ROOT, "%s %.2f/%.2f/%.2f/%.2f; ", id, sc[0], sc[1], sc[2], sc[3]));
             }
-            scores.append(String.format(Locale.ROOT, "%s %.2f/%.2f/%.2f/%.2f; ", id, sc[0], sc[1], sc[2], sc[3]));
-            if (best != 0 || sc[0] < 0.25f) bad.append(id).append(" looks turned ").append(TURNS[best]).append(" (").append(String.format(Locale.ROOT, "%.2f", sc[best])).append(") ");
+            // 2. a probe in place of the art: every face painted, as seen from outside, red | green over blue | yellow,
+            //    and put in its rect turned by its rotation exactly as the generator does. From behind, the outer face
+            //    has to read red | green over blue | yellow; anything else names the turn (or mirror) it was drawn with.
+            JsonObject model = json("/assets/evade/cosmetics/" + id + "/model.json");
+            boolean set = ctx.computeOnClient(c -> {
+                CosmeticModel cm = CosmeticAssets.model(item);
+                if (cm == null || cm.texture() == null) return false;
+                AnimatedTexture t = cm.texture();
+                t.overrideForTest(probe(model, t.frameW, t.frameH));
+                if (cm.glow() != null) cm.glow().overrideForTest(new int[cm.glow().frameW * cm.glow().frameH]);   // no glow
+                return true;
+            });
+            if (!set) { bad.append(id).append("=no-texture "); continue; }
+            ctx.waitTicks(3);
+            BufferedImage pimg = shot(ctx, "capeorient-probe-" + id);
+            ctx.runOnClient(c -> {
+                CosmeticModel cm = CosmeticAssets.model(item);
+                cm.texture().overrideForTest(null);
+                if (cm.glow() != null) cm.glow().overrideForTest(null);
+            });
+            String read = readProbe(bg, pimg);
+            probes.append(id).append('=').append(read).append(' ');
+            if (!read.equals("upright")) bad.append(id).append(" drawn ").append(read).append(' ');
         }
         ctx.runOnClient(c -> {
             Wardrobe.resetForTest();
@@ -136,8 +157,98 @@ public final class CapeOrientationTest {
             c.options.setPerspective(Perspective.FIRST_PERSON);
             c.options.getFov().setValue(fov);
         });
-        EvadeClient.LOG.info("[gametest] cape orientation (match upright / 90 / 180 / 270): {}", scores);
-        check(bad.isEmpty(), "Cape orientation: all " + turned.size() + " capes show their art upright from behind, like their thumbnails (" + bad.toString().trim() + ")");
+        EvadeClient.LOG.info("[gametest] cape orientation, real art vs its face art turned 0/90/180/270: {}", scores);
+        EvadeClient.LOG.info("[gametest] cape orientation, probe: {}", probes);
+        check(bad.isEmpty(), "Cape orientation: all " + turned.size() + " capes show their outer face upright and unmirrored from behind, as the generator (and the thumbnails) paint it (" + bad.toString().trim() + ")");
+    }
+
+    // ------------------------------------------------------------------ the probe
+
+    /** Probe colours: a face's top-left, top-right, bottom-left and bottom-right quarters. */
+    private static final float[][] QUARTERS = {{1, 0, 0}, {0, 1, 0}, {0, 0, 1}, {1, 1, 0}};
+    private static final String[] QUARTER_NAMES = {"R", "G", "B", "Y"};
+
+    /**
+     * A frame-sized ARGB picture: mid grey, and every face of every cube painted with the four quarters as seen from
+     * outside, placed in its UV rect turned {@code rotation} quarter turns counter-clockwise ({@code np.rot90}).
+     */
+    static int[] probe(JsonObject model, int frameW, int frameH) {
+        var t = model.getAsJsonArray("texture");
+        float s = frameW / t.get(0).getAsFloat();
+        int[] out = new int[frameW * frameH];
+        java.util.Arrays.fill(out, 0xFF808080);
+        for (JsonElement be : model.getAsJsonArray("bones")) {
+            var cubes = be.getAsJsonObject().getAsJsonArray("cubes");
+            if (cubes == null) continue;
+            for (JsonElement ce : cubes) {
+                JsonObject c = ce.getAsJsonObject();
+                if (!c.has("faces")) continue;
+                for (var e : c.getAsJsonObject("faces").entrySet()) {
+                    JsonObject f = e.getValue().getAsJsonObject();
+                    var uv = f.getAsJsonArray("uv");
+                    int x0 = Math.round(uv.get(0).getAsFloat() * s), y0 = Math.round(uv.get(1).getAsFloat() * s);
+                    int x1 = Math.round(uv.get(2).getAsFloat() * s), y1 = Math.round(uv.get(3).getAsFloat() * s);
+                    int r = Math.floorMod(Math.round((f.has("rotation") ? f.get("rotation").getAsFloat() : 0) / 90f), 4);
+                    int rw = x1 - x0, rh = y1 - y0;
+                    if (rw <= 0 || rh <= 0) continue;
+                    int fw = r % 2 == 0 ? rw : rh, fh = r % 2 == 0 ? rh : rw;
+                    float[][] face = new float[fh][fw * 3];
+                    for (int y = 0; y < fh; y++) for (int x = 0; x < fw; x++)
+                        System.arraycopy(QUARTERS[(y * 2 >= fh ? 2 : 0) + (x * 2 >= fw ? 1 : 0)], 0, face[y], x * 3, 3);
+                    float[][] rect = transform(face, r, false);
+                    for (int y = 0; y < rh; y++) for (int x = 0; x < rw; x++) {
+                        int px = x0 + x, py = y0 + y;
+                        if (px < 0 || py < 0 || px >= frameW || py >= frameH) continue;
+                        float[] p = rect[y];
+                        out[py * frameW + px] = 0xFF000000 | Math.round(p[x * 3] * 255) << 16 | Math.round(p[x * 3 + 1] * 255) << 8 | Math.round(p[x * 3 + 2] * 255);
+                    }
+                }
+            }
+        }
+        return out;
+    }
+
+    /**
+     * What the probe looks like on screen: "upright" when the covered region reads R G / B Y, else the turn (or
+     * mirror) that would give what it reads, or the four colours read.
+     */
+    private static String readProbe(BufferedImage bg, BufferedImage img) {
+        int[] box = box(bg, img);
+        if (box == null) return "not-drawn";
+        int x0 = box[0], y0 = box[1], w = box[2] - box[0] + 1, h = box[3] - box[1] + 1;
+        String[] got = new String[4];
+        for (int q = 0; q < 4; q++) {
+            // the middle of each quarter (clear of the collar, the edges and the line between quarters)
+            float fx = q % 2 == 0 ? 0.25f : 0.75f, fy = q < 2 ? 0.3f : 0.72f;
+            double r = 0, g = 0, b = 0;
+            int n = 0;
+            for (int y = Math.round(y0 + h * (fy - 0.1f)); y <= Math.round(y0 + h * (fy + 0.1f)); y++)
+                for (int x = Math.round(x0 + w * (fx - 0.1f)); x <= Math.round(x0 + w * (fx + 0.1f)); x++) {
+                    int p = img.getRGB(x, y);
+                    r += (p >> 16) & 255; g += (p >> 8) & 255; b += p & 255; n++;
+                }
+            double sum = Math.max(1, r + g + b);
+            double[] c = {r / sum, g / sum, b / sum};
+            int best = 0;
+            double bestD = 9;
+            for (int k = 0; k < 4; k++) {
+                double ks = QUARTERS[k][0] + QUARTERS[k][1] + QUARTERS[k][2], d = 0;
+                for (int ch = 0; ch < 3; ch++) d += Math.pow(c[ch] - QUARTERS[k][ch] / ks, 2);
+                if (d < bestD) { bestD = d; best = k; }
+            }
+            got[q] = QUARTER_NAMES[best];
+        }
+        String seen = String.join("", got);
+        // the 2x2 quarters under each turn / mirror of the face
+        for (int k = 0; k < 8; k++) {
+            float[][] q = new float[2][6];
+            for (int i = 0; i < 4; i++) System.arraycopy(new float[]{i, 0, 0}, 0, q[i / 2], (i % 2) * 3, 3);
+            float[][] t = transform(q, k % 4, k >= 4);
+            StringBuilder b = new StringBuilder();
+            for (int i = 0; i < 4; i++) b.append(QUARTER_NAMES[Math.round(t[i / 2][(i % 2) * 3])]);
+            if (b.toString().equals(seen)) return k == 0 ? "upright" : (k >= 4 ? "mirrored " : "turned ") + (k % 4) * 90;
+        }
+        return "as " + seen;
     }
 
     // ------------------------------------------------------------------ model and texture
@@ -260,27 +371,33 @@ public final class CapeOrientationTest {
      * changed pixels, so a stray particle doesn't stretch it), sampled down to CW x CH. Null when nothing changed.
      */
     private static float[] region(BufferedImage bg, BufferedImage img) {
+        int[] b = box(bg, img);
+        if (b == null) return null;
+        float[][] crop = new float[b[3] - b[1] + 1][(b[2] - b[0] + 1) * 3];
+        for (int y = b[1]; y <= b[3]; y++) for (int x = b[0]; x <= b[2]; x++) {
+            int p = img.getRGB(x, y);
+            crop[y - b[1]][(x - b[0]) * 3] = ((p >> 16) & 255) / 255f;
+            crop[y - b[1]][(x - b[0]) * 3 + 1] = ((p >> 8) & 255) / 255f;
+            crop[y - b[1]][(x - b[0]) * 3 + 2] = (p & 255) / 255f;
+        }
+        return sample(trim(crop));
+    }
+
+    /** The bounding box {x0, y0, x1, y1} of what changed from {@code bg}, or null. */
+    private static int[] box(BufferedImage bg, BufferedImage img) {
         int w = Math.min(bg.getWidth(), img.getWidth()), h = Math.min(bg.getHeight(), img.getHeight());
-        boolean[][] diff = new boolean[h][w];
         int[] rows = new int[h], cols = new int[w];
         for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) {
             int a = bg.getRGB(x, y), b = img.getRGB(x, y);
             int d = Math.abs(((a >> 16) & 255) - ((b >> 16) & 255)) + Math.abs(((a >> 8) & 255) - ((b >> 8) & 255)) + Math.abs((a & 255) - (b & 255));
-            if (d > 30) { diff[y][x] = true; rows[y]++; cols[x]++; }
+            if (d > 30) { rows[y]++; cols[x]++; }
         }
         int minRow = Math.max(3, w / 200), minCol = Math.max(3, h / 200);
         int y0 = -1, y1 = -1, x0 = -1, x1 = -1;
         for (int y = 0; y < h; y++) if (rows[y] >= minRow) { if (y0 < 0) y0 = y; y1 = y; }
         for (int x = 0; x < w; x++) if (cols[x] >= minCol) { if (x0 < 0) x0 = x; x1 = x; }
         if (y0 < 0 || x0 < 0 || y1 - y0 < 16 || x1 - x0 < 8) return null;
-        float[][] crop = new float[y1 - y0 + 1][(x1 - x0 + 1) * 3];
-        for (int y = y0; y <= y1; y++) for (int x = x0; x <= x1; x++) {
-            int p = img.getRGB(x, y);
-            crop[y - y0][(x - x0) * 3] = ((p >> 16) & 255) / 255f;
-            crop[y - y0][(x - x0) * 3 + 1] = ((p >> 8) & 255) / 255f;
-            crop[y - y0][(x - x0) * 3 + 2] = (p & 255) / 255f;
-        }
-        return sample(trim(crop));
+        return new int[]{x0, y0, x1, y1};
     }
 
     // ------------------------------------------------------------------ files
