@@ -233,8 +233,9 @@ public abstract class TextHudModule extends HudElementModule {
         int align = align();
         boolean sh = shadow.get(), rainbow = chroma.get();
         // Smooth text gets the soft shadow (1 device px, 35%): a full offset shadow on Inter reads as a double image.
-        boolean soft = sh && smoothFont.get();
-        if (soft) sh = false;
+        // on a panel the plate already gives the contrast, so the extra shadow pass is only for bare text
+        boolean soft = sh && smoothFont.get() && !background.get();
+        if (soft || (sh && smoothFont.get())) sh = false; // smooth text never gets the hard offset shadow
         float px = 1f / Math.max(1f, Theme.deviceScale(ctx));
         for (int i = 0; i < lines.size(); i++) {
             int x = align < 0 ? left + lead + 4

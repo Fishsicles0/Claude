@@ -91,6 +91,7 @@ public class EvadeClientGameTest implements FabricClientGameTest {
             // JAVA_TOOL_OPTIONS=-Devade.perfonly=true: only the v2.5 performance checks (quick run for that area)
             if (Boolean.getBoolean("evade.perfonly")) { PerfV25Test.run(ctx, sp); return; }
             if (Boolean.getBoolean("evade.fpsonly")) { FpsPassTest.profile(ctx, sp); return; } // FPS pass profiling
+            if (Boolean.getBoolean("evade.hudcostonly")) { testHudCost(ctx, sp); return; } // only the HUD cost check
             MenuV3Test.run(ctx, sp); // the Evade hub, GUI 3.0 (-Devade.menuv3only=true: only this)
             testCore(ctx, sp);
             testQualityOfLife(ctx, sp);

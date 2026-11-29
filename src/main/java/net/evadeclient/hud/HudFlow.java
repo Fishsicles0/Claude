@@ -43,11 +43,14 @@ public final class HudFlow {
         // measuring cost off most frames (the HUD cost budget).
         long now = System.nanoTime();
         int count = widgets.size();
-        if (enabled && sw == lastW && sh == lastH && count == lastCount && now - lastRun < REFRESH_NS) return;
+        if (enabled && sw == lastW && sh == lastH && count == lastCount && now - lastRun < REFRESH_NS) {
+            for (HudElementModule el : widgets) { el.layoutDx = el.flowDx; el.layoutDy = el.flowDy; } // the last layout
+            return;
+        }
         lastRun = now; lastW = sw; lastH = sh; lastCount = count;
         SHOWN.clear();
         for (HudElementModule el : widgets) {
-            el.layoutDx = el.layoutDy = 0;
+            el.layoutDx = el.layoutDy = el.flowDx = el.flowDy = 0;
             if (el.isEnabled() && el.shouldShow() && el.scaledWidth() > 0 && el.scaledHeight() > 0) SHOWN.add(el);
         }
         if (!enabled) { for (HudElementModule el : SHOWN) el.layoutMinWidth = 0; return; }
@@ -57,7 +60,12 @@ public final class HudFlow {
             HudElementModule el = SHOWN.get(i);
             rx[i] = el.resolveX(sw); ry[i] = el.resolveY(sh); rw[i] = el.scaledWidth(); rh[i] = el.scaledHeight();
         }
-        columns(n, sw);
+        // Shared columns and push-apart are for small windows (narrower than 960 design px), where a layout made for a
+        // big screen would overprint; at full size widgets stay exactly where the player put them (only the margin).
+        var win = net.minecraft.client.MinecraftClient.getInstance().getWindow();
+        boolean small = win != null && win.getFramebufferWidth() < 1920;
+        if (small) columns(n, sw);
+        else for (int i = 0; i < n; i++) SHOWN.get(i).layoutMinWidth = 0;
         for (int i = 0; i < n; i++) {
             HudElementModule el = SHOWN.get(i);
             int dx = 0, dy = 0;
@@ -70,7 +78,7 @@ public final class HudFlow {
             ry[i] += dy;
             // 3. Push-apart against the widgets already placed (a few rounds: a move can land on another one).
             boolean up = el.y < 0;
-            for (int round = 0; round < 4; round++) {
+            for (int round = 0; small && round < 4; round++) {
                 boolean moved = false;
                 for (int j = 0; j < i; j++) {
                     if (!overlaps(i, j)) continue;
@@ -81,15 +89,14 @@ public final class HudFlow {
                 }
                 if (!moved) break;
             }
-            el.layoutDx = dx;
-            el.layoutDy = dy;
+            el.layoutDx = el.flowDx = dx;
+            el.layoutDy = el.flowDy = dy;
         }
     }
 
     /** Clear the offsets after the HUD has drawn (other code that draws widgets sees raw positions). */
     public static void clear(List<HudElementModule> widgets) {
-        for (HudElementModule el : widgets) el.layoutDx = el.layoutDy = 0;
-        invalidate();
+        for (HudElementModule el : widgets) el.layoutDx = el.layoutDy = 0; // the cached flowDx/flowDy stay for the next frame
     }
 
     private static boolean overlaps(int i, int j) {
