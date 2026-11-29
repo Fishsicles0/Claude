@@ -30,28 +30,28 @@ public final class ModuleIcons {
     static {
         // Visuals
         put("hub:sword", "1.7 Animations", "Item View");
-        put("hub:tooltip", "BetterTooltips", "Titles");
+        put("hub:tooltip", "Better Tooltips", "Titles");
         put("hub:bar", "Boss Bar", "Action Bar");
         put("hub:orbit", "Camera Distance");
         put("hub:grid", "Chunk Borders", "Inventory Viewer");
         put("hub:droplet", "Clear Water");
         put("wardrobe", "Cosmetics");
         put("hub:hash", "Damage Numbers", "Combo Counter", "Item Counter");
-        put("hub:heart", "Damage Tint", "Hit Color", "No Hurt Cam");
-        put("hub:sparkles", "EnchantGlint", "Particles");
+        put("hub:heart", "Damage Tint", "Hit Colour", "No Hurt Cam");
+        put("hub:sparkles", "Enchant Glint", "Particles");
         put("hub:sun", "Fullbright", "Day Counter");
         put("hub:brackets", "Hitboxes");
         put("hub:highlight", "Item Highlight");
         put("hub:drop", "Item Physics");
         put("hub:blur", "Menu Blur", "Inventory Blur");
         put("hub:motion", "Motion Blur");
-        put("hub:fog_off", "NoFog");
-        put("hub:eye_off", "NoRender", "HUD Toggle");
+        put("hub:fog_off", "No Fog");
+        put("hub:eye_off", "No Render", "HUD Toggle");
         put("hub:layers", "Pack Tweaks", "Pack Organizer", "Pack Display");
         put("hub:list_ordered", "Scoreboard");
         put("hub:table", "Tab Tweaks");
         put("hub:lines", "Module List");
-        put("hub:potion", "ShinyPots", "Potion Effects");
+        put("hub:potion", "Shiny Pots", "Potion Effects");
         put("hub:tnt", "TNT Timer");
         put("waypoint", "Waypoints", "Coordinates");
         put("map", "World Map", "Minimap");

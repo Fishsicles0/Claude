@@ -1182,18 +1182,15 @@ public class EvadeTitleScreen extends Screen {
         TitleArt.textMid(ctx, WhatsNew.DATE, l + w - 14 - dw, y + newsH - 17f, TitleArt.ink(Tokens.N600), Role.SMALL);
     }
 
-    /** The empty "Continue playing": two ghost rows (a favicon square and two bars each), so the card shows its shape. */
+    /**
+     * The empty "Continue playing": a server glyph and one line (CRITIQUE3: the old grey ghost rows read as a loading
+     * skeleton sitting next to the empty-state text, so the card said "loading" and "empty" at once).
+     */
     private static void ghostRows(DrawContext ctx, int x, int y, int w, int maxY) {
-        int ry = y;
-        for (int i = 0; i < 2 && ry + 18 <= maxY; i++, ry += 26) {
-            float a = i == 0 ? 0.5f : 0.32f;
-            int c = TitleArt.classic() ? Theme.alpha(0xFF8B8B8B, a) : Theme.alpha(0xFFFFFFFF, 0.13f * a);
-            rect(ctx, x, ry, x + 18, ry + 18, 3, c);
-            rect(ctx, x + 26, ry + 2, x + 26 + Math.round((w - 26) * (i == 0 ? 0.62f : 0.48f)), ry + 8, 3, c);
-            rect(ctx, x + 26, ry + 12, x + 26 + Math.round((w - 26) * (i == 0 ? 0.40f : 0.30f)), ry + 16, 2, c);
-        }
-        // The line only where it fits above the button (the compact card shows the ghost rows alone).
-        if (ry + 4 <= maxY) TitleArt.textMid(ctx, "Servers you join show up here.", x, ry + 4, TitleArt.ink(Tokens.N700), Role.SMALL);
+        if (y + 16 > maxY) return;
+        int c = TitleArt.classic() ? 0xFF555555 : Tokens.N600;
+        net.evadeclient.util.Icons.draw(ctx, "server", x, y, 16, TitleArt.ink(c));
+        TitleArt.textMid(ctx, "Servers you join show up here.", x + 24, y + 8, TitleArt.ink(Tokens.N700), Role.SMALL);
     }
 
     private static void rect(DrawContext ctx, float x1, float y1, float x2, float y2, float r, int color) {

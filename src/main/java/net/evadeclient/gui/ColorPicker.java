@@ -236,7 +236,7 @@ public final class ColorPicker {
         float a0 = Motion.clamp01((System.currentTimeMillis() - openedAt) / (float) Math.max(1, Motion.duration(Motion.DUR_QUICK)));
         if (Motion.level() == Motion.Level.OFF) a0 = 1f;
         // A soft dim behind the popover keeps the eye on it.
-        Paint.rect(ctx, 0, 0, screenW, screenH, 0, Theme.alpha(Tokens.N0, 0.35f * a0));
+        Paint.rect(ctx, 0, 0, screenW, screenH, 0, Theme.alpha(Tokens.N0, 0.5f * a0)); // the e0 scrim, so the rows under it recede
         float a = Motion.standard(Motion.clamp01((System.currentTimeMillis() - openedAt) / (float) Math.max(1, Motion.duration(Motion.DUR_QUICK))));
         if (Motion.level() == Motion.Level.OFF) a = 1f;
         var m = ctx.getMatrices();
@@ -255,7 +255,8 @@ public final class ColorPicker {
 
     private void draw(DrawContext ctx, double mx, double my) {
         int ph = height();
-        Paint.surface(ctx, 0, 0, PW, ph, Tokens.R_MD, Tokens.E4, 0, Float.NaN);
+        // Opaque (CRITIQUE3: at e4 0.96 the controls under it ghosted through the header).
+        Paint.surface(ctx, 0, 0, PW, ph, Tokens.R_MD, Tokens.E4.withFill(Tokens.N300), 0, Float.NaN);
 
         // Title and close.
         text(ctx, display(target.getName()), PAD, 20, Tokens.N950, Role.STRONG);

@@ -985,7 +985,7 @@ final class GamePages {
             if (where == null) where = p.lastServer();
         } else if (p.lastWorldName() != null && !p.lastWorldName().isBlank()) where = p.lastWorldName();
         long now = System.currentTimeMillis(), m = Math.max(0, now - p.lastPlayed()) / 60_000;
-        String when = m < 1 ? "just now" : m < 60 ? m + " min ago" : m < 24 * 60 ? (m / 60) + " h ago" : GameState.when(p.lastPlayed(), now);
+        String when = m < 1 ? "just now" : m < 60 ? m + " min ago" : m < 24 * 60 ? (m / 60) + "h ago" /* "2h ago": a spaced unit reads as a stray letter in caps */ : GameState.when(p.lastPlayed(), now);
         return "Last played " + when + (where != null ? "  ·  " + where : "");
     }
 

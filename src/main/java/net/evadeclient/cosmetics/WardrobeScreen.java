@@ -493,7 +493,8 @@ public final class WardrobeScreen extends Screen {
         }
         if (action != null) {
             int aw = Button.width(kit, action, Button.Size.LG, null, action.startsWith("Get"));
-            Button.draw(kit, "act", right - aw, y + 10, aw, Button.Size.LG, Button.Variant.PRIMARY, action, null, action.startsWith("Get"), true, act);
+            // Wear / Get / Play are the view's primary; taking an item off is a secondary step (CRITIQUE3).
+            Button.draw(kit, "act", right - aw, y + 10, aw, Button.Size.LG, "Take off".equals(action) ? Button.Variant.SECONDARY : Button.Variant.PRIMARY, action, null, action.startsWith("Get"), true, act);
             right -= aw + 8;
         }
         if (cur != null && cur.colourable && trying == null && it == cur) {

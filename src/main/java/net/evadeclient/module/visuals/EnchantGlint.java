@@ -63,7 +63,7 @@ public class EnchantGlint extends Module {
     private int rainbowTicks;
 
     public EnchantGlint() {
-        super("EnchantGlint", "Restyle the enchantment glow: colour, gradient or rainbow, brightness, speed and size.", Category.VISUALS);
+        super("Enchant Glint", "Restyle the enchantment glow: colour, gradient or rainbow, brightness, speed and size.", Category.VISUALS);
         instance = this;
     }
 

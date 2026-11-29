@@ -192,7 +192,7 @@ public class BetterTooltips extends Module {
     }
 
     public BetterTooltips() {
-        super("BetterTooltips", "Container previews, durability, food and more in item tooltips.", Category.VISUALS);
+        super("Better Tooltips", "Container previews, durability, food and more in item tooltips.", Category.VISUALS);
         setEnabled(true);
         INSTANCE = this;
         ItemTooltipCallback.EVENT.register((stack, context, type, lines) -> {

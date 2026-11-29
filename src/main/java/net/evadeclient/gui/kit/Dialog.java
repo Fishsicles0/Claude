@@ -39,7 +39,7 @@ public final class Dialog {
         Theme.fill(k.ctx, 0, 0, sw, sh, Theme.alpha(Tokens.N0, 0.6f * e));
         int w = Math.min(MAX_W, sw - 32);
         List<String> lines = k.wrap(body, Role.BODY, w - 2 * PAD, 8);
-        int h = PAD + 24 + 8 + lines.size() * 12 + 18 + Button.Size.MD.h + PAD;
+        int h = PAD + 24 + 12 + lines.size() * 12 + 18 + Button.Size.MD.h + PAD;
         int x = (sw - w) / 2, y = (sh - h) / 2;
         float f = Theme.fade;
         Theme.fade = f * e;
@@ -54,8 +54,18 @@ public final class Dialog {
             }
             // Evade Glass shell (SHEET: it refracts the page and the scrim under it); Off is the solid e5.
             Paint.glass(k, x, y, x + w, y + h, Tokens.R_LG, GlassStyle.SHEET, 0);
-            k.text(title, x + PAD, y + PAD - 3, Tokens.N950, Role.HEADLINE);
-            int ty = y + PAD + 24 + 8;
+            // The one dialog dialect (CRITIQUE3): an icon tile before the title (a warning for destructive dialogs, a
+            // question mark otherwise) and a close × that runs the cancel action.
+            boolean danger = !actions.isEmpty() && actions.getLast().variant() == Button.Variant.DANGER;
+            float tcy = y + PAD + 8;
+            int tx = x + PAD;
+            Paint.surface(k.ctx, tx, tcy - 16, tx + 32, tcy + 16, Tokens.R_SM, Tokens.E3.noAmbient(), 0, Float.NaN);
+            net.evadeclient.util.Icons.draw(k.ctx, danger ? "warn" : "info", tx + 8, Math.round(tcy - 8), 16, danger ? Tokens.DANGER : Tokens.N900);
+            tx += 32 + Tokens.S5;
+            int closeX = x + w - PAD + 4 - 24;
+            if (!actions.isEmpty()) Button.icon(k, id + "#x", closeX, Math.round(tcy - 12), 24, "close", "Close (Esc)", true, actions.getFirst().run());
+            k.textCentredY(k.ellipsize(title, Role.HEADLINE, closeX - 8 - tx), tx, tcy, Tokens.N950, Role.HEADLINE);
+            int ty = y + PAD + 24 + 12;
             // Body copy longer than one line sits on a faint scrim plate when it is on glass (CRITIQUE 5.2 rule 3).
             if (lines.size() > 1 && net.evadeclient.render.ui.Glass.on())
                 Paint.rect(k.ctx, x + PAD - 6, ty - 5, x + w - PAD + 6, ty + lines.size() * 12 + 3, Tokens.R_SM, Theme.alpha(Tokens.N0, 0.25f));

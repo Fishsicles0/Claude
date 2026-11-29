@@ -213,7 +213,8 @@ public class CompassHud extends HudElementModule {
         if (showReadout) {
             String text = readoutText(yaw, mc.player != null && mc.player.hasReducedDebugInfo());
             Text t = styled(text);
-            ctx.drawTextWithShadow(tr, t, center - tr.getWidth(t) / 2, above ? top + 2 : top + STRIP, dim);
+            // One unit of padding to the panel edge, so the readout never butts against a widget stacked under it.
+            ctx.drawTextWithShadow(tr, t, center - tr.getWidth(t) / 2, above ? top + 2 : top + STRIP - 1, dim);
         }
     }
 

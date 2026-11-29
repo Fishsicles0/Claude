@@ -52,7 +52,7 @@ public final class ShaderPackScreen extends EvadePanelScreen {
 
     @Override
     protected String subtitle() {
-        if (!ShaderSwitch.irisLoaded()) return "Shaders need Iris: run the Evade installer with Shaders on";
+        if (!ShaderSwitch.irisLoaded()) return "Your shader packs, ready for when Iris is installed"; // the banner below says how
         return "Now: " + (ShaderSwitch.enabled() ? ShaderSwitch.selectedPack().map(ShaderSwitch::displayName).orElse("Off") : "Off")
                 + " · pick a pack, then Apply (or double-click)";
     }
@@ -130,7 +130,8 @@ public final class ShaderPackScreen extends EvadePanelScreen {
                     boolean live = pack == null ? current.isEmpty() : current.isPresent() && current.get().equals(pack);
                     int rx = cx + cw - 10;
                     if (live) rx -= Badge.draw(kit, rx - Badge.width(kit, "In use"), Math.round(mid - Badge.H / 2f), "In use", Badge.Tone.OK) + Tokens.S3;
-                    if (on) Icons.draw(ctx, "check", rx - 12, Math.round(mid - 6), 12, Tokens.N950);
+                    // One marker per state: "In use" for the live pack, a check only for a different pick waiting for Apply.
+                    if (on && !live) Icons.draw(ctx, "check", rx - 12, Math.round(mid - 6), 12, Tokens.N950);
                     contentHit("row:" + key, cx, yy, cx + cw, y2, b -> {
                         if (b != 0) return;
                         long now = System.currentTimeMillis();
@@ -148,7 +149,7 @@ public final class ShaderPackScreen extends EvadePanelScreen {
         }
         if (packs.isEmpty()) {
             y += 8;
-            y += EmptyState.draw(kit, "empty", cx + cw / 2, y, "hub:sparkles", "No packs yet", "Get more finds shader packs on Modrinth, or drop .zip packs in the folder.",
+            y += EmptyState.draw(kit, "empty", cx + cw / 2, y, "hub:sparkles", "No packs yet", "Use Get more to find packs on Modrinth, or drop .zip packs in the folder.",
                     null, null);
         }
         return y - top + 6;

@@ -95,7 +95,7 @@ public final class SettingsPage {
         }
         if (!client || !keys.isEmpty()) {
             section("Keys");
-            if (!client) rows.add(new Row(K_KEYBIND, mod, "Toggle key", "Press it to switch " + mod.getName() + " on and off", false, rowH(true)));
+            if (!client) rows.add(new Row(K_KEYBIND, mod, "On/off key", "Press it to switch " + mod.getName() + " on and off.", false, rowH(true)));
             for (Setting<?> st : keys) add(st);
         }
         Map<String, List<Setting<?>>> groups = new LinkedHashMap<>();

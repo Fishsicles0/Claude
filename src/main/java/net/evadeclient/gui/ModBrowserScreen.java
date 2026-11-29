@@ -787,8 +787,7 @@ public class ModBrowserScreen extends Screen {
         boolean hv = hover(x, y, x + w, y + HERO_H);
         float h = animate("hero", hv ? 1 : 0, 14);
         net.evadeclient.gui.kit.Paint.surface(ctx, x, y, x + w, y + HERO_H, Tokens.R_LG, Tokens.E3.withFill(Theme.lerpColor(Tokens.N200, Tokens.N250, h)), h, mouseX - x);
-        // The accent surface fades out over the first 15%: a quiet warmth, no red wash.
-        net.evadeclient.gui.kit.Paint.hgradient(ctx, x, y, x + Math.round(w * 0.15f), y + HERO_H, Tokens.R_LG, Tokens.ACCENT_SURFACE, Tokens.ACCENT_SURFACE & 0xFFFFFF);
+        // Neutral card (CRITIQUE3): the eyebrow's slant tick is the only accent; the tab underline keeps the red.
         if (h > 0.01f) net.evadeclient.gui.kit.Paint.ring(ctx, x, y, x + w, y + HERO_H, Tokens.R_LG, Theme.alpha(0xFFFFFFFF, 0.06f * h), 1f);
         // The icon on its own raised tile: 12 above and below, the card is its content plus 24.
         net.evadeclient.gui.kit.Paint.surface(ctx, x + 12, y + 12, x + 92, y + 92, 16, Tokens.E3.noAmbient().withFill(Tokens.N250), h, Float.NaN);
@@ -845,16 +844,17 @@ public class ModBrowserScreen extends Screen {
         int bw = 82;
         installButton(ctx, hit, right - bw, y + (ROW - 22) / 2, bw, 22);
         right -= bw + 14;
-        // Downloads and freshness, tabular, right-aligned before the action.
+        // Downloads and freshness in one fixed column (CRITIQUE3: right-aligned text of different widths left the
+        // icons ragged): icons on one x, text left-aligned after them.
         String dl = compact(hit.downloads());
-        int dlw = width(Role.LABEL, dl);
-        net.evadeclient.gui.menu.ModuleIcons.draw(ctx, "hub:download", right - dlw - 14, y + 13, 10, Tokens.N600);
-        text(ctx, dl, right - dlw, y + 14, Tokens.N800, Role.LABEL);
         String up = ago(hit.dateModified());
-        int uw = width(Role.SMALL, up);
-        net.evadeclient.gui.menu.ModuleIcons.draw(ctx, "hub:clock", right - uw - 13, y + 29, 9, Tokens.N600);
-        text(ctx, up, right - uw, y + 30, Tokens.N600, Role.SMALL);
-        uw += 13;
+        int metaW = 14 + Math.max(width(Role.LABEL, "888.8M"), width(Role.SMALL, "11 months ago"));
+        int mx0 = right - metaW;
+        net.evadeclient.gui.menu.ModuleIcons.draw(ctx, "hub:download", mx0, y + 13, 10, Tokens.N600);
+        text(ctx, dl, mx0 + 14, y + 14, Tokens.N800, Role.LABEL);
+        net.evadeclient.gui.menu.ModuleIcons.draw(ctx, "hub:clock", mx0 + 1, y + 29, 9, Tokens.N600);
+        text(ctx, up, mx0 + 14, y + 30, Tokens.N600, Role.SMALL);
+        int dlw = metaW - 13, uw = metaW;
         int textW = right - Math.max(dlw + 13, uw) - 14 - tx;
         String title = ellipsize(Role.STRONG, hit.title(), textW);
         text(ctx, title, tx, y + 10, Tokens.N950, Role.STRONG);

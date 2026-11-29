@@ -9,7 +9,7 @@ import com.google.gson.JsonPrimitive;
  */
 public class ColorSetting extends Setting<Integer> {
     public static final int[] PALETTE = {
-            0xFFE11D2E, 0xFFFF4D5E, 0xFF9B111E, 0xFFFFFFFF, 0xFFB8B8C0, 0xFF5A5A66,
+            0xFFE11D2E, 0xFFFF4D5E, 0xFF9A6B3F, 0xFFFFFFFF, 0xFFB8B8C0, 0xFF5A5A66,
             0xFFFF8A1F, 0xFFFFD21F, 0xFF3BE37A, 0xFF29D3F0, 0xFF3D7BFF, 0xFFA95CFF, 0xFFFF5CC8};
 
     /** Hit Color's old default blue, which isn't a swatch; saved copies of it load as the palette blue. */

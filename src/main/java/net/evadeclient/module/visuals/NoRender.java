@@ -50,7 +50,7 @@ public class NoRender extends Module {
     private boolean vignetteMoved;
 
     public NoRender() {
-        super("NoRender", "Hides fire, pumpkin blur, screen wobble, totem animation, toasts and other overlays.", Category.VISUALS);
+        super("No Render", "Hides fire, pumpkin blur, screen wobble, totem animation, toasts and other overlays.", Category.VISUALS);
     }
 
     public static boolean hide(java.util.function.Function<NoRender, BooleanSetting> which) {
@@ -115,6 +115,6 @@ public class NoRender extends Module {
         if (!vignette.getValue()) return;
         vignette.setValue(false);
         mc.options.write();
-        Notifications.push("NoRender", "Vignette is now in Video Settings", true);
+        Notifications.push("No Render", "Vignette is now in Video Settings", true);
     }
 }

@@ -2994,7 +2994,7 @@ public final class LauncherView extends JPanel {
         int hy = ry + rh + 24;
         String hint = h >= 56 + 4 * 66 + 84 ? "Java: only set one if you know you need it. The Minecraft Launcher picks the right Java for "
                 + InstallerCore.MC_VERSION + "; a path set here is used by every Evade instance (javaw.exe on Windows)."
-                : "Java: leave it empty unless you need it; Minecraft picks the right one.";
+                : ""; // the row already says "Optional: leave empty" (CRITIQUE3: the hint was said twice)
         for (String line : wrapLines(g, hint, iw, 3)) {
             if (hy > y + h - 16) break;
             g.drawString(line, ix, hy);
@@ -3029,7 +3029,7 @@ public final class LauncherView extends JPanel {
         g.drawString("Evade Launcher", jx + 48, ay + 38);
         g.setFont(inter.deriveFont(12f));
         g.setColor(FAINT);
-        g.drawString(ellipsizeEnd(g, "Launcher " + version + (clientVersion(selected()) != null ? "  ·  Client " + clientVersion(selected()) : "") + "  ·  Sign-in stays with the Minecraft Launcher", jw - 48), jx + 48, ay + 56);
+        g.drawString(ellipsizeEnd(g, "Launcher " + version + (clientVersion(selected()) != null ? "  ·  Client " + clientVersion(selected()) : "") + "", jw - 48), jx + 48, ay + 56);
         int ly = ay + ah - 20 - 36;
         paintVersionRows(g, jx, ay + 76, jw, ly - 4);
         if (legacyClips && !clipsBlocked) {
@@ -3072,6 +3072,10 @@ public final class LauncherView extends JPanel {
                 {"Fabric Loader", null, in != null ? in.loaderVersion() : "—", release != null ? release.loaderVersion() : "…"},
                 {"Fabric API", api, in != null ? InstallerCore.shortVersion(in.fabricApiVersion()) : "—", release != null ? InstallerCore.shortVersion(release.fabricApiVersion()) : "…"}};
         int ry = y;
+        // One check column for every row (CRITIQUE3: right-aligned versions of different widths made it ragged).
+        g.setFont(interSemi.deriveFont(12.5f));
+        int verW = 0;
+        for (Object[] r : rows) verW = Math.max(verW, g.getFontMetrics().stringWidth((String) r[3]));
         for (Object[] r : rows) {
             if (ry + 40 > bottom) break;
             modIcon(g, x, ry + 6, 32, (String) r[0], (Image) r[1], true);
@@ -3090,7 +3094,7 @@ public final class LauncherView extends JPanel {
                 String a = have + "  →  ";
                 g.setColor(FAINT);
                 g.drawString(a, lx - g.getFontMetrics().stringWidth(a), ry + 27);
-            } else icon(g, "check", lx - 16, ry + 22, 10, release == null ? FAINT : OK);
+            } else icon(g, "check", x + w - verW - 16, ry + 22, 10, release == null ? FAINT : OK);
             ry += 44;
         }
     }

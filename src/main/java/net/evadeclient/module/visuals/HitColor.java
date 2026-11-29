@@ -64,7 +64,7 @@ public class HitColor extends Module {
     private long applied = 0;
 
     public HitColor() {
-        super("Hit Color", "Customise the flash colour when you hit players or mobs.", Category.VISUALS);
+        super("Hit Colour", "Customise the flash colour when you hit players or mobs.", Category.VISUALS);
         instance = this;
     }
 

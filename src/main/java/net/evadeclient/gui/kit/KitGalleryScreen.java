@@ -267,7 +267,7 @@ public final class KitGalleryScreen extends Screen {
         y = sy + 16;
 
         y = Surface.section(k, "List rows", ListRow.height() == Tokens.ROW_DENSE ? "dense" : "comfortable", x, y);
-        ListRow.draw(k, "lr0", x, y, 290, "visuals", "NoFog", "Clears distance fog. Water, lava and Blindness fog stay.", false, () -> {}, () -> {}, () -> {});
+        ListRow.draw(k, "lr0", x, y, 290, "visuals", "No Fog", "Clears distance fog. Water, lava and Blindness fog stay.", false, () -> {}, () -> {}, () -> {});
         y += ListRow.height() + 2;
         k.force(Kit.HOVER);
         ListRow.draw(k, "lr1", x, y, 290, "camera", "Zoom", "Hold a key to zoom in.", true, () -> {}, () -> {}, () -> {});
