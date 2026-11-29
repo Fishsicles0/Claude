@@ -244,7 +244,10 @@ void main() {
             float lumCap = fract(shapeM.w) / 0.999;
             vec4 g;
 #ifdef EVADE_GLASS
-            vec2 o = -gn * bevel * shapeG.w;               // device px: the lip pulls the backdrop in from the rim
+            // Device px: the lip sees past the rim. At the very edge it shows what lies shapeG.w px outside, easing to
+            // no shift where the lip meets the flat top, so the scene round the slab is squeezed into the lip and every
+            // line crossing the edge bends (a thick convex lip, not a flat cut).
+            vec2 o = gn * bevel * shapeG.w;
             vec2 ouv = vec2(o.x, -o.y) * px2uv;
             // The slab is a lens: what is under the flat top is magnified a little (about the shape's centre).
             vec2 lens = vec2(-p.x, p.y) * 0.035 * px2uv;
@@ -256,10 +259,11 @@ void main() {
                              texture(Sampler1, screenUV + ouv).g,
                              texture(Sampler1, screenUV + ouv * (1.0 + KD)).b);
             }
-            vec3 bg = mix(frost, sharp, smoothstep(0.02, 0.45, bevel) * 0.9);
+            // The flat top is mostly frost with some clarity; the lip is clear, refracted glass.
+            vec3 bg = mix(frost, sharp, 0.28 + 0.72 * smoothstep(0.02, 0.40, bevel));
             float l0 = dot(bg, LUMA);
             bg = max(mix(vec3(l0), bg, 1.2), 0.0);         // vibrancy
-            vec3 col = mix(bg, colA.rgb, colA.a);
+            vec3 col = mix(bg, colA.rgb, colA.a * (1.0 - 0.55 * bevel)); // the tint thins out over the lip
             // Adaptive tint: cap the luminance (linear, gamma 2 approximation) so text keeps its contrast over a white
             // sky; the lip, where no text goes, may stay a little brighter so the bend still shows.
             float Y = dot(col * col, LUMA);
@@ -279,7 +283,7 @@ void main() {
             // The rim line: a thin bright edge all the way round (the cut edge of the slab catching light), brightest
             // where it faces the light, a little on the far side too.
             float edge = clamp(depth + 0.5, 0.0, 1.0) * clamp(1.8 - depth, 0.0, 1.0);
-            float rimLine = edge * (0.07 + 0.30 * pow(max(facing, 0.0), 2.0) + 0.16 * pow(max(-facing, 0.0), 3.0)) * min(1.0, shapeL.x * 1.4);
+            float rimLine = edge * (0.09 + 0.45 * pow(max(facing, 0.0), 2.0) + 0.22 * pow(max(-facing, 0.0), 3.0)) * min(1.0, shapeL.x * 1.4);
             float w = clamp(spec + 0.12 * topRim + rimLine, 0.0, 1.0);
             g = vec4(1.0) * w + g * (1.0 - w);
             if (shapeL.z > 0.0) g.rgb += (hash12(floor(gl_FragCoord.xy)) - 0.5) * shapeL.z * g.a;

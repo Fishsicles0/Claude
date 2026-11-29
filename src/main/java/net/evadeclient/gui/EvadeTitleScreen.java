@@ -409,7 +409,7 @@ public class EvadeTitleScreen extends Screen {
 
         // Right: Your Look taking the rest, then Continue playing (at least 110).
         int nServers = RecentServers.get().entries().size();
-        serversH = Math.max(110, 34 + (nServers == 0 ? 2 * 26 + 6 + 24 : nServers * 30) + 10);
+        serversH = Math.max(110, 34 + (nServers == 0 ? 2 * 26 + 4 + 12 + 10 + 24 : nServers * 30) + 12);
         teaserH = avail - serversH - CARD_GAP;
         boolean teaser = (mod == null || mod.cosmeticsPreview.get()) && WardrobeTeaser.available() && teaserH >= 100;
         if (teaser) {
@@ -517,7 +517,7 @@ public class EvadeTitleScreen extends Screen {
         }
         // Measure, then lay out in up to two centred rows.
         int[] widths = new int[row.size()];
-        for (int i = 0; i < row.size(); i++) widths[i] = TitleArt.width(row.get(i).getMessage().getString(), Role.LABEL) + 10 + 6 + 2 * 10;
+        for (int i = 0; i < row.size(); i++) widths[i] = TitleArt.width(row.get(i).getMessage().getString(), Role.LABEL) + 10 + 7 + 2 * CHIP_H / 2 + 4;
         int gap = 6, i = 0;
         for (int r = 0; r < 2 && i < row.size(); r++) {
             int start = i, used = 0;
@@ -1058,7 +1058,7 @@ public class EvadeTitleScreen extends Screen {
         for (int i = 0; i < 2; i++) {
             float a = i == 0 ? 0.5f : 0.32f;
             int ry = y + i * 26;
-            int c = TitleArt.classic() ? Theme.alpha(0xFF8B8B8B, a) : Theme.alpha(Tokens.N250, a);
+            int c = TitleArt.classic() ? Theme.alpha(0xFF8B8B8B, a) : Theme.alpha(0xFFFFFFFF, 0.13f * a);
             rect(ctx, x, ry, x + 18, ry + 18, 3, c);
             rect(ctx, x + 26, ry + 2, x + 26 + Math.round((w - 26) * (i == 0 ? 0.62f : 0.48f)), ry + 8, 3, c);
             rect(ctx, x + 26, ry + 12, x + 26 + Math.round((w - 26) * (i == 0 ? 0.40f : 0.30f)), ry + 16, 2, c);
@@ -1099,7 +1099,8 @@ public class EvadeTitleScreen extends Screen {
             boolean over = mx >= x && mx < x + w && my >= y && my < y + h;
             if (TitleArt.classic()) {
                 TitleArt.bevel(ctx, x, y, x + w, y + h, TitleArt.C_CHROME, 0xFFFFFFFF, TitleArt.C_DARK, true, false);
-            } else if (net.evadeclient.render.ui.Glass.on() && TitleArt.gpu()) {
+            } else if (net.evadeclient.render.ui.Glass.on() && TitleArt.gpu() && !TitleScreenModule.lightEffects()) {
+                // (Light effects: the plain surface below; glass is a Full-effects material on the title.)
                 // Evade Glass (CARD): the panorama refracts through a thick lip, frosted and tinted in the middle;
                 // the specular leans toward the cursor. Content keeps 14 px from the edge (past the lip).
                 Paint.glass(ctx, x, y, x + w, y + h, Tokens.R_LG, net.evadeclient.gui.kit.GlassStyle.CARD, over ? 0.6f : 0f, mx, my, 0, 0);

@@ -257,7 +257,7 @@ public final class Paint {
         }
         boolean full = mode == Glass.Mode.FULL && s.slot >= 0 && Glass.fullLastFrameSoFar() < MAX_FULL_GLASS;
         float w = x2 - x1, h = y2 - y1;
-        float k = morph ? Math.min(w, h) * 0.9f : 0;
+        float k = morph ? Math.min(w, h) * 1.3f : 0;
         if (s.ambientAlpha > 0)
             UiShape.shape(x1, y1, x2, y2).radius(r).fill(Theme.alpha(0xFF000000, s.ambientAlpha * (0.85f + 0.3f * lift)))
                     .morph(morph ? mdx : 0, morph ? mdy : 0, k)
