@@ -55,6 +55,10 @@ public final class HudFlow {
             if (el.isEnabled() && el.shouldShow() && el.scaledWidth() > 0 && el.scaledHeight() > 0) SHOWN.add(el);
         }
         if (!enabled) { for (HudElementModule el : SHOWN) el.layoutMinWidth = 0; return; }
+        // Place the widgets nearest their own anchor edge first, so push-apart moves the ones further in (a compass at
+        // the very top stays there and the chip under it steps down), whatever order the modules were registered in.
+        // A stable sort: ties keep the registration order, so the result is the same at every window size.
+        SHOWN.sort(java.util.Comparator.comparingInt(el -> el.y < 0 ? sh - (el.resolveY(sh) + el.scaledHeight()) : el.resolveY(sh)));
         int n = SHOWN.size();
         if (rx.length < n) { rx = new int[n * 2]; ry = new int[n * 2]; rw = new int[n * 2]; rh = new int[n * 2]; }
         for (int i = 0; i < n; i++) {
