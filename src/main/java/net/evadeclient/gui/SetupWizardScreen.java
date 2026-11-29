@@ -233,14 +233,17 @@ public final class SetupWizardScreen extends EvadePanelScreen {
                     List<String> lines = kit.wrap(s.blurb(), Role.SMALL, cardW - 24, 2);
                     for (int l = 0; l < lines.size(); l++) kit.text(lines.get(l), x + 12, yy + 58 + l * 11, Tokens.N700, Role.SMALL);
                 } else {
-                    // A 32 icon in a 72 circle, centred in the top of the card.
-                    float icx = x + cardW / 2f, icy = yy + 22 + 36;
+                    // A 32 icon in a 72 circle over the name and the description, the group centred in the card.
+                    List<String> desc = kit.wrap(s.blurb(), Role.SMALL, cardW - 24, 5);
+                    int group = 72 + 16 + 22 + desc.size() * 11;
+                    int top0 = yy + Math.max(14, (cardH - group) / 2);
+                    float icx = x + cardW / 2f, icy = top0 + 36;
                     Paint.circle(ctx, icx, icy, 72, Theme.lerpColor(Tokens.N250, Tokens.N300, lit));
                     Paint.ring(ctx, icx - 36, icy - 36, icx + 36, icy + 36, 36, Theme.alpha(0xFFFFFFFF, 0.06f + 0.06f * lit), 1);
                     PanelGlyphs.draw(ctx, styleIcon(s.name()), icx - 16, icy - 16, 32, Theme.lerpColor(Tokens.N800, Tokens.N950, lit));
-                    int nameY = yy + 22 + 72 + 16;
+                    int nameY = top0 + 72 + 16;
                     kit.text(s.name(), Math.round(x + (cardW - width(s.name(), Role.TITLE)) / 2f), nameY, Tokens.N950, Role.TITLE);
-                    List<String> lines = kit.wrap(s.blurb(), Role.SMALL, cardW - 24, Math.max(2, (yy + cardH - 12 - (nameY + 22)) / 11));
+                    List<String> lines = desc;
                     for (int l = 0; l < lines.size(); l++)
                         kit.text(lines.get(l), Math.round(x + (cardW - width(lines.get(l), Role.SMALL)) / 2f), nameY + 22 + l * 11, Tokens.N700, Role.SMALL);
                 }
@@ -323,7 +326,7 @@ public final class SetupWizardScreen extends EvadePanelScreen {
         // The one selected language: the accent surface from the left and a short 2 dpx slanted edge.
         Paint.hgradient(kit.ctx, x1, y1, x1 + (x2 - x1) * 0.6f, y2, Tokens.R_MD, Theme.alpha(Tokens.ACCENT_SURFACE, 0.9f * a), Theme.alpha(Tokens.ACCENT_SURFACE, 0f));
         int m = (y1 + y2) / 2;
-        Paint.slant(kit.ctx, x1 + 2, m - 14, x1 + 2 + 2f / Theme.deviceScale(kit.ctx), m + 14, Theme.alpha(Tokens.A500, a));
+        Paint.slant(kit.ctx, x1 + 6, m - 14, x1 + 6 + 2f / Theme.deviceScale(kit.ctx), m + 14, Theme.alpha(Tokens.A500, a));
     }
 
     /** The 16 dp check badge in a picked card's top-right corner. */

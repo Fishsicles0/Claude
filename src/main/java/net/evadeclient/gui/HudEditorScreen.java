@@ -396,7 +396,7 @@ public class HudEditorScreen extends Screen {
             } else if (hov) {
                 net.evadeclient.gui.kit.Paint.ring(ctx, x1 - o, y1 - o, x2 + o, y2 + o, 1.5f, Theme.alpha(0xFFFFFFFF, 0.75f), 1);
             } else {
-                dashedRect(ctx, x1 - o, y1 - o, x2 + o, y2 + o, Theme.alpha(0xFFFFFFFF, 0.16f));
+                dashedRect(ctx, x1 - o, y1 - o, x2 + o, y2 + o, Theme.alpha(0xFFFFFFFF, 0.28f));
             }
             if (el.locked.get()) {
                 float lx = x2 - 4, ly = y1 - 6;
@@ -459,11 +459,10 @@ public class HudEditorScreen extends Screen {
         float[][] spots = {
                 {gx1, gy1 - 6 - th}, {gx1, gy2 + 6},
                 {gx2 + 8, (gy1 + gy2) / 2f - th / 2f}, {gx1 - 8 - tw, (gy1 + gy2) / 2f - th / 2f}};
-        float cx1 = spots[0][0], cy1 = spots[0][1];
+        float cx1 = spots[1][0], cy1 = spots[1][1];
         for (float[] sp : spots) {
-            float sx = Math.max(4, Math.min(sp[0], this.width - tw - 4)), sy = sp[1];
-            if (sy < 4 || sy + th > this.height - 4) continue;
-            if (!chipClear(sx, sy, tw, th, el, hudW, hudH)) continue;
+            float sx = Math.max(4, Math.min(sp[0], this.width - tw - 4)), sy = Math.max(4, Math.min(sp[1], this.height - th - 4));
+            if (!chipClear(sx, sy, tw, th, null, hudW, hudH)) continue; // clear of every widget, this one included
             cx1 = sx; cy1 = sy;
             break;
         }
@@ -957,7 +956,7 @@ public class HudEditorScreen extends Screen {
         keyW += 16;
         int descW = 0;
         for (String[] kk : keys) descW = Math.max(descW, kit.width(kk[1], Role.SMALL));
-        int colW = keyW + Math.min(descW, 230), rowH = 26, cols = sw >= 2 * colW + 100 ? 2 : 1;
+        int colW = keyW + Math.min(descW, 250) + 4, rowH = 26, cols = sw >= 2 * colW + 100 ? 2 : 1;
         int rowsN = (keys.length + cols - 1) / cols;
         int w = cols * colW + 40 + (cols - 1) * 24, h = 56 + 14 + rowsN * rowH + 56;
         int x = (sw - w) / 2, y = (sh - h) / 2;
@@ -976,7 +975,7 @@ public class HudEditorScreen extends Screen {
             int c = cols == 2 ? i % 2 : 0, r = cols == 2 ? i / 2 : i;
             int cx0 = x + 20 + c * (colW + 24), cy0 = ty + r * rowH;
             int kw = net.evadeclient.gui.kit.KeyChip.draw(kit, "help:" + i, cx0, cy0, net.evadeclient.gui.kit.KeyChip.Mode.BOUND, keys[i][0], null, () -> {});
-            kit.textCentredY(kit.ellipsize(keys[i][1], Role.SMALL, colW - Math.max(kw, keyW) - 12), cx0 + Math.max(kw, keyW) + 10,
+            kit.textCentredY(kit.ellipsize(keys[i][1], Role.SMALL, colW - Math.max(kw, keyW)), cx0 + Math.max(kw, keyW),
                     cy0 + net.evadeclient.gui.kit.KeyChip.H / 2f, Tokens.N800, Role.SMALL);
         }
         int bw = net.evadeclient.gui.kit.Button.width(kit, "Got it", net.evadeclient.gui.kit.Button.Size.MD, null, false);
