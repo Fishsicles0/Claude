@@ -27,10 +27,24 @@ public final class HudFlow {
     public static boolean enabled = true;
 
     private static final List<HudElementModule> SHOWN = new ArrayList<>();
+    /** How often the layout is recomputed while nothing structural changes (50 ms). */
+    private static final long REFRESH_NS = 50_000_000L;
+    private static long lastRun;
+    private static int lastW = -1, lastH = -1, lastCount = -1;
+
+    /** Forces the next {@link #apply} to recompute (editor closed, a widget moved or toggled, tests). */
+    public static void invalidate() { lastRun = 0; lastW = -1; }
     private static int[] rx = new int[32], ry = new int[32], rw = new int[32], rh = new int[32];
 
     /** Lay out {@code widgets} (those about to draw) on a {@code sw} x {@code sh} HUD. */
     public static void apply(List<HudElementModule> widgets, int sw, int sh) {
+        // Widget sizes and positions barely change frame to frame: re-run the layout at most every REFRESH_NS (or at
+        // once when the HUD size or the number of widgets changes) and keep the last offsets in between. This keeps the
+        // measuring cost off most frames (the HUD cost budget).
+        long now = System.nanoTime();
+        int count = widgets.size();
+        if (enabled && sw == lastW && sh == lastH && count == lastCount && now - lastRun < REFRESH_NS) return;
+        lastRun = now; lastW = sw; lastH = sh; lastCount = count;
         SHOWN.clear();
         for (HudElementModule el : widgets) {
             el.layoutDx = el.layoutDy = 0;
@@ -75,6 +89,7 @@ public final class HudFlow {
     /** Clear the offsets after the HUD has drawn (other code that draws widgets sees raw positions). */
     public static void clear(List<HudElementModule> widgets) {
         for (HudElementModule el : widgets) el.layoutDx = el.layoutDy = 0;
+        invalidate();
     }
 
     private static boolean overlaps(int i, int j) {
