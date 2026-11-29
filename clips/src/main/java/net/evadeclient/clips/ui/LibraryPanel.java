@@ -81,7 +81,30 @@ public final class LibraryPanel extends JPanel {
     private JScrollPane scroll;
     private final JLabel count = Theme.label("", 12f, false, Theme.DIM);
     private final JLabel storage = Theme.label("", 12f, false, Theme.DIM);
-    private final Set<String> selected = new LinkedHashSet<>();
+    /** The selected clips; every change updates the Delete button in the header. */
+    private final Set<String> selected = new LinkedHashSet<>() {
+        @Override public boolean add(String id) { boolean r = super.add(id); changed(); return r; }
+        @Override public boolean remove(Object id) { boolean r = super.remove(id); changed(); return r; }
+        @Override public void clear() { super.clear(); changed(); }
+        @Override public boolean retainAll(java.util.Collection<?> c) { boolean r = super.retainAll(c); changed(); return r; }
+        @Override public boolean removeAll(java.util.Collection<?> c) { boolean r = super.removeAll(c); changed(); return r; }
+        private void changed() { SwingUtilities.invokeLater(LibraryPanel.this::refreshDeleteButton); }
+    };
+    private JButton deleteBtn;
+
+    /** Shows "Delete" (with how many) while clips are selected, hidden otherwise. */
+    private void refreshDeleteButton() {
+        if (deleteBtn == null) return;
+        int n = selected.size();
+        boolean show = n > 0;
+        String text = n > 1 ? "Delete " + n + " clips" : "Delete";
+        if (deleteBtn.isVisible() != show || !deleteBtn.getText().equals(text)) {
+            deleteBtn.setText(text);
+            deleteBtn.setVisible(show);
+            deleteBtn.getParent().revalidate();
+            deleteBtn.getParent().repaint();
+        }
+    }
     /** Keyboard position in the grid (lead) and where a Shift selection starts (anchor), as indexes into {@link #shown}. */
     private int lead = -1, anchor = -1;
     /**
@@ -142,6 +165,13 @@ public final class LibraryPanel extends JPanel {
         if (!net.evadeclient.clips.ClipsApp.hosted) top.add(Box.createHorizontalStrut(14));
         top.add(count);
         top.add(Box.createHorizontalGlue());
+        deleteBtn = Theme.button("Delete", Theme.icon(Theme.Glyph.TRASH, 16, Theme.RED_HI), false);
+        deleteBtn.setForeground(Theme.RED_HI);
+        deleteBtn.setToolTipText("Delete the selected clips (Delete key). Favorites stay locked while \"Protect favorites\" is on.");
+        deleteBtn.addActionListener(e -> deleteSelected());
+        deleteBtn.setVisible(false);
+        top.add(deleteBtn);
+        top.add(Box.createHorizontalStrut(14));
         top.add(storage);
         top.add(Box.createHorizontalStrut(14));
         JButton recapBtn = Theme.button("Session recap", Theme.icon(Theme.Glyph.FILM, 16, Theme.TEXT), false);
@@ -1045,6 +1075,14 @@ public final class LibraryPanel extends JPanel {
                             app.library.update(clip);
                             return;
                         }
+                        if (trashHit(e.getX(), e.getY())) {
+                            // Deletes just this clip (asks first, and favorites stay locked as usual).
+                            selected.clear();
+                            selected.add(clip.id);
+                            grid.repaint();
+                            deleteSelected();
+                            return;
+                        }
                         int here = shown.indexOf(clip);
                         if (e.isControlDown() || e.isMetaDown()) {
                             if (!selected.remove(clip.id)) selected.add(clip.id);
@@ -1107,7 +1145,11 @@ public final class LibraryPanel extends JPanel {
 
         boolean starHit(int x, int y) { return x > getWidth() - 40 && y < 40; }
 
+        /** The delete button left of the star; it shows while the pointer is over the card. */
+        boolean trashHit(int x, int y) { return hoverAnim > 0.5f && x > getWidth() - 76 && x <= getWidth() - 40 && y < 40; }
+
         @Override public String getToolTipText(MouseEvent e) {
+            if (trashHit(e.getX(), e.getY())) return "Delete this clip";
             if (starHit(e.getX(), e.getY())) return clip.favorite ? "Unfavorite" + (app.settings.protectFavorites ? " (favorites are locked against deletion)" : "")
                     : "Favorite (locks it against deletion)";
             // The full title (it's cut short on the card), and whether it's shared.
@@ -1164,6 +1206,15 @@ public final class LibraryPanel extends JPanel {
                 g2.setColor(new Color(0, 0, 0, 150));
                 g2.fillOval(w - 38, 8, 30, 30);
                 Theme.icon(clip.favorite ? Theme.Glyph.STAR_FILLED : Theme.Glyph.STAR, 18, clip.favorite ? Theme.GOLD : Color.WHITE).paintIcon(this, g2, w - 32, 13);
+                g2.dispose();
+            }
+            // delete button (on hover)
+            if (hoverAnim > 0.05) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, hoverAnim));
+                g2.setColor(new Color(0, 0, 0, 150));
+                g2.fillOval(w - 74, 8, 30, 30);
+                Theme.icon(Theme.Glyph.TRASH, 17, Color.WHITE).paintIcon(this, g2, w - 67, 14);
                 g2.dispose();
             }
 

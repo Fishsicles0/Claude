@@ -81,6 +81,33 @@ public final class Screenshots {
         });
         Thread.sleep(1500);
         shot(w[0], out.resolve("library.png"));
+        // The delete buttons: two clips selected (header button) and the pointer over a card (its trash button).
+        SwingUtilities.invokeAndWait(() -> {
+            List<java.awt.Component> cards = new java.util.ArrayList<>();
+            collectCards(w[0].getContentPane(), cards);
+            for (int i = 0; i < Math.min(2, cards.size()); i++) {
+                var c = cards.get(i);
+                for (var l : c.getMouseListeners()) l.mousePressed(new java.awt.event.MouseEvent(c, java.awt.event.MouseEvent.MOUSE_PRESSED,
+                        System.currentTimeMillis(), java.awt.event.InputEvent.CTRL_DOWN_MASK | java.awt.event.InputEvent.BUTTON1_DOWN_MASK, 40, 120, 1, false, java.awt.event.MouseEvent.BUTTON1));
+            }
+        });
+        Thread.sleep(600);
+        SwingUtilities.invokeAndWait(() -> {
+            List<java.awt.Component> cards = new java.util.ArrayList<>();
+            collectCards(w[0].getContentPane(), cards);
+            if (!cards.isEmpty()) {
+                var c = cards.get(0);
+                for (var l : c.getMouseListeners()) l.mouseEntered(new java.awt.event.MouseEvent(c, java.awt.event.MouseEvent.MOUSE_ENTERED, System.currentTimeMillis(), 0, 40, 120, 0, false));
+            }
+        });
+        Thread.sleep(600);
+        shot(w[0], out.resolve("library-delete.png"));
+        SwingUtilities.invokeAndWait(() -> {
+            List<java.awt.Component> cards = new java.util.ArrayList<>();
+            collectCards(w[0].getContentPane(), cards);
+            if (!cards.isEmpty()) for (var l : cards.get(0).getMouseListeners())
+                l.mouseExited(new java.awt.event.MouseEvent(cards.get(0), java.awt.event.MouseEvent.MOUSE_EXITED, System.currentTimeMillis(), 0, -5, -5, 0, false));
+        });
 
         SwingUtilities.invokeAndWait(() -> w[0].show("record"));
         app.engine.startRecording("Minecraft");
@@ -303,6 +330,11 @@ public final class Screenshots {
             k.doLayout();
             for (java.awt.Component ch : k.getComponents()) layoutTree(ch);
         }
+    }
+
+    private static void collectCards(java.awt.Component c, List<java.awt.Component> out) {
+        if (c.getClass().getName().endsWith("LibraryPanel$Card") && c.isShowing()) out.add(c);
+        if (c instanceof java.awt.Container k) for (java.awt.Component ch : k.getComponents()) collectCards(ch, out);
     }
 
     private static javax.swing.JScrollPane findScroll(java.awt.Component c) {

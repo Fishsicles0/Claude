@@ -148,7 +148,8 @@ public final class VideoPlayer {
             at.setDaemon(true);
             at.start();
         }
-        Thread vt = new Thread(() -> runVideo(gen, start, speed, wallStart, line), "player-video");
+        SmoothClock sc = new SmoothClock(start, speed, wallStart);
+        Thread vt = new Thread(() -> runVideo(gen, start, speed, sc, line), "player-video");
         vt.setDaemon(true);
         vt.start();
     }
@@ -196,7 +197,7 @@ public final class VideoPlayer {
         return p;
     }
 
-    private void runVideo(int gen, double start, double speed, long wallStart, SourceDataLine[] line) {
+    private void runVideo(int gen, double start, double speed, SmoothClock sc, SourceDataLine[] line) {
         Process p = null;
         try {
             p = spawn(List.of("-loglevel", "error", "-ss", Library.fmt(start), "-i", file.toString(), "-an",
@@ -209,6 +210,12 @@ public final class VideoPlayer {
             for (int i = 0; i < ring.length; i++) ring[i] = new BufferedImage(w, h, BufferedImage.TYPE_3BYTE_BGR);
             int slot = 0;
             long n = 0;
+            // Start the picture with the sound (it takes a moment to open), not ahead of it.
+            if (hasAudio) {
+                long t0 = System.nanoTime();
+                while (line[0] == null && generation.get() == gen && System.nanoTime() - t0 < 400_000_000L) Thread.sleep(2);
+            }
+            sc.restart(start, System.nanoTime());
             while (generation.get() == gen) {
                 BufferedImage img = ring[slot];
                 slot = (slot + 1) % ring.length;
@@ -218,13 +225,13 @@ public final class VideoPlayer {
                 n++;
                 // Wait until the clock reaches this frame.
                 while (generation.get() == gen) {
-                    double clock = clock(start, speed, wallStart, line[0]);
+                    double clock = sc.now(audioPos(start, speed, line[0]), System.nanoTime());
                     double ahead = (ft - clock) / speed;
                     if (ahead <= 0.002) break;
                     Thread.sleep(Math.max(1, Math.min(20, (long) (ahead * 1000))));
                 }
                 if (generation.get() != gen) break;
-                double clock = clock(start, speed, wallStart, line[0]);
+                double clock = sc.now(audioPos(start, speed, line[0]), System.nanoTime());
                 if (clock - ft > 0.25) continue; // way behind: drop the frame
                 time = ft;
                 listener.frame(img, ft);
@@ -242,11 +249,41 @@ public final class VideoPlayer {
         }
     }
 
-    private double clock(double start, double speed, long wallStart, SourceDataLine line) {
-        if (line != null) {
-            return start + line.getMicrosecondPosition() / 1e6 * speed;
+    /** Where the sound card is in the clip, or NaN when there's no sound playing. */
+    private static double audioPos(double start, double speed, SourceDataLine line) {
+        if (line == null) return Double.NaN;
+        try { return start + line.getMicrosecondPosition() / 1e6 * speed; } catch (Exception e) { return Double.NaN; }
+    }
+
+    /**
+     * The playback clock. It runs on the computer's own steady clock and follows the sound gently: a sound card's
+     * position moves in steps (10-30 ms on Windows) and starts a moment after the picture, and timing frames straight
+     * off it released them in bunches, so video looked choppy even when the file was smooth. Only a real gap (a stall
+     * of over 120 ms) is jumped at once.
+     */
+    public static final class SmoothClock {
+        private final double speed;
+        private double base;
+        private long baseWall;
+        private boolean synced;
+
+        public SmoothClock(double start, double speed, long wallStart) { this.speed = speed; base = start; baseWall = wallStart; }
+
+        public synchronized void restart(double at, long nowNs) { base = at; baseWall = nowNs; synced = false; }
+
+        public synchronized double now(double audio, long nowNs) {
+            double est = base + (nowNs - baseWall) / 1e9 * speed;
+            if (Double.isNaN(audio)) return est;
+            double err = audio - est;
+            if (!synced || Math.abs(err) > 0.12) {
+                synced = true;
+                base = audio;
+                baseWall = nowNs;
+                return audio;
+            }
+            base += err * 0.02;
+            return est;
         }
-        return start + (System.nanoTime() - wallStart) / 1e9 * speed;
     }
 
     private void runAudio(int gen, double start, double speed, SourceDataLine[] lineOut) {
