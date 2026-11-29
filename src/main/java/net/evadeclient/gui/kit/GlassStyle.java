@@ -21,7 +21,7 @@ public enum GlassStyle {
     CARD  (0,  10f, 12f,  0.85f, 0.40f, 0.07f,  0.42f,  6f, 12f, 0.18f, 0.22f),
     DOCK  (0,  10f, 12f,  0.95f, 0.40f, 0.08f,  0.36f,  6f, 12f, 0.18f, 0.22f),
     SHEET (1,  10f, 10f,  0.80f, 0.40f, 0.06f,  0.58f, 10f, 16f, 0.22f, 0.22f),
-    CHIP  (-1,  5f,  0f,  0.95f, 0.30f, 0.07f,  0.50f,  0f,  0f, 0f,    0.35f);
+    CHIP  (-1,  5f,  0f,  0.60f, 0.30f, 0.07f,  0.50f,  0f,  0f, 0f,    0.35f);
 
     /** Backdrop slot (-1: Lite always). */
     public final int slot;

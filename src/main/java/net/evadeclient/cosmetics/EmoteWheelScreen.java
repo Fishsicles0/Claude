@@ -230,9 +230,11 @@ public final class EmoteWheelScreen extends Screen {
                         : Theme.alpha(Tokens.N100, 0.50f);
                 // One exact geometry for every level: the annular sector R_IN..R_OUT (x grow), SPAN - GAP wide, corners
                 // rounded 3. Glass only works inside it; Off draws the same sector solid (the texture without a shader).
-                if (!Paint.glassSector(ctx, cx, cy, R_IN * grow, R_OUT * grow, i * step, SPAN - GAP, WEDGE_CORNER,
+                // The hovered wedge grows outward only: its inner edge stays concentric with the hub.
+                float rIn = R_IN * (0.9f + 0.1f * in);
+                if (!Paint.glassSector(ctx, cx, cy, rIn, R_OUT * grow, i * step, SPAN - GAP, WEDGE_CORNER,
                         net.evadeclient.gui.kit.GlassStyle.CARD, gt, lift, mx, my)) {
-                    if (Paint.gpu()) Paint.sector(ctx, cx, cy, R_IN * grow, R_OUT * grow, i * step, SPAN - GAP, WEDGE_CORNER, fill);
+                    if (Paint.gpu()) Paint.sector(ctx, cx, cy, rIn, R_OUT * grow, i * step, SPAN - GAP, WEDGE_CORNER, fill);
                     else wedge(ctx, cx, cy, i * step, grow, fill);
                 }
                 if (has && (t > 0.02f || flash > 0)) {

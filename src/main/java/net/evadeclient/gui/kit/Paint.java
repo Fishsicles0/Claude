@@ -261,10 +261,12 @@ public final class Paint {
         if (morph) {
             // A true merge: both ends are live drops, smooth-unioned over 10 px. While they are apart each one thins
             // a little (the liquid is shared between them), so the joint necks and the drop snaps round on landing.
-            k = MORPH_K;
             boolean horizontal = Math.abs(mdx) >= Math.abs(mdy);
-            float sep = horizontal ? Math.abs(mdx) / Math.max(1f, w) : Math.abs(mdy) / Math.max(1f, h);
-            float squeeze = 0.30f * Math.min(1f, sep);
+            float size = horizontal ? w : h, dist = horizontal ? Math.abs(mdx) : Math.abs(mdy);
+            // The blend widens with the gap between the two drops, so they stay joined by a neck that thins as
+            // they part, never two beads.
+            k = MORPH_K + 1.2f * Math.max(0f, dist - size);
+            float squeeze = morphSqueeze(dist / Math.max(1f, size));
             if (horizontal) { float d = h * squeeze / 2f; y1 += d; y2 -= d; }
             else { float d = w * squeeze / 2f; x1 += d; x2 -= d; }
             r = Math.min(r, Math.min(x2 - x1, y2 - y1) / 2f);
@@ -294,6 +296,9 @@ public final class Paint {
                     .asShadow(s == GlassStyle.CHIP ? 0.8f : 1.5f, s == GlassStyle.CHIP ? 0.6f : 1.5f, true).draw(ctx);
         return full ? Glass.Mode.FULL : Glass.Mode.LITE;
     }
+
+    /** How much a morphing drop thins across its motion while its two ends are {@code sep} sizes apart (0..0.12). */
+    public static float morphSqueeze(float sep) { return 0.12f * Math.min(1f, sep); }
 
     /** The smooth-union radius of a morphing indicator, GUI px. */
     public static final float MORPH_K = 10f;

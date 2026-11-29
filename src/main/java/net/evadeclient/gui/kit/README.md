@@ -22,14 +22,19 @@ A thick glass slab, drawn by the `ui_shape_glass_N` pipelines (the same SDF shad
 
 - **Look.** A circular bevel across the lip (`GlassStyle.lip`) bends the backdrop along the SDF normal, strongest
   at the rim, with a faint red/blue split there. The middle shows the frosted backdrop (more saturated) under a tint
-  whose luminance is capped so text keeps 4.5:1 even over a white sky (tinted by default). A specular band follows
+  whose luminance is capped so secondary text (n800) keeps 5.5:1 even over a white sky (tinted by default); over a
+  bright backdrop the tint turns to a cooler, lighter smoked glass (#2A2E37 with a faint haze and a brighter rim).
+  The lip reads the pre-blurred half-resolution backdrop (never a sharp source), brightened like a lens edge, and
+  its dispersion fades out over high-contrast detail, so lines crossing the rim bend without printing notches. A specular band follows
   the key light (top left) and leans toward the cursor; the far rim catches some light, an inner shadow gives the
   slab thickness, and the lip glows faintly. Dithered like every shape.
 - **Backdrop.** `mixin/GuiRendererGlassMixin` splits the GUI render pass right before the first draw that uses a
   glass slot's pipeline; `Glass.capture` blurs the framebuffer as it is at that point (dual Kawase: 1/2 for the
   refracted lip, 1/16 back up to 1/4 for the frost, six tiny passes, no readback) and the pass resumes. It never
-  calls `applyBlur`, and frames without Full glass do nothing. Slot 0 is glass on the scene; slot 1 (`SHEET`) is
-  captured again later in the frame, for dialogs and menu toasts over other Evade UI.
+  calls `applyBlur`, and frames without Full glass do nothing. The backdrop is captured **once per frame**: the
+  first Full slot recorded owns it (slot 0 for glass on the scene, slot 1 for `SHEET` glass over a non-glass
+  screen), and glass of the other slot that frame draws as Lite (a dialog over the glass menu is tinted over it).
+  A slab is drawn before its own shadows, so it never refracts its shadow into its rim.
 - **Levels** (Client Settings › Evade Glass): **Full** (refraction, dispersion, frost, adaptive tint, specular, morph),
   **Lite** (the tint over what is already drawn, which the menu blur has frosted, with the same lip lighting and
   morph; no backdrop reads; dense enough for 4.5:1 over white), **Off** (the solid surfaces). **Auto** (default):
@@ -49,7 +54,8 @@ Styles: `WINDOW` (edge only: narrow lip, near-solid content), `CARD` (title side
 wedges), `DOCK` (HUD-editor dock, secondary title CTA), `SHEET` (dialog shells, menu toasts, emote hub: slot 1),
 `CHIP` (small glass on other surfaces: always Lite, so it never punches a hole through the surface under it).
 
-Rules: glass only on hero surfaces (never on lists, rows or the HUD); a glass shape never sits on another slot-0
+Rules: **glass never changes a silhouette** (the material only works inside the shape; `GlassTest` checks the
+alpha mask of a card, a pill and an emote wedge against the solid render, IoU ≥ 0.995). Glass only on hero surfaces (never on lists, rows or the HUD); a glass shape never sits on another slot-0
 glass shape (nest with `CHIP` or plain shapes); text never on the lip; body copy longer than one line on glass gets
 a faint `n0@.25` plate.
 
@@ -61,7 +67,8 @@ Shape-level API (`UiShape.Shape`): `.glass(slot, lip, refraction, specular, inne
 
 - **Liquid indicators.** With glass on and Animations Full, the Segmented thumb, the Tabs underline, the Sidebar
   highlight and the Toggle knob glide with their leading edge on `Motion.SNAPPY` and their trailing edge on a slower
-  spring (`Toggle.TRAIL`), smooth-unioned in one draw, so they stretch toward the target and snap together.
+  spring (`Toggle.TRAIL`). Both ends are live drops, smooth-unioned in one draw over `Paint.MORPH_K` (10) plus the
+  gap between them, and they thin slightly while apart, so the joint necks and the drop snaps round on landing.
 - **Cursor key light.** Every e1–e3 `Paint.surface` drawn during a kit frame has its rim peak at the cursor x and
   brighten as the cursor nears (0.06 → 0.16); on Full glass a faint white sheen follows the cursor across the fill.
 - **Ignite.** `Paint.igniteStart(k, id, row, emberX, emberY)` then `Paint.ignite(k, id)` every frame: a 12° slanted
