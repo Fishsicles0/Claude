@@ -147,14 +147,31 @@ public final class Glass {
 
     /** {@code argb}, lifted to at least the glass text floor's luminance when glass is on (keeps its alpha). */
     public static int text(int argb) {
-        if (!on() || luminance(argb) >= luminance(textFloor())) return argb;
+        if (!on() || luminance(argb) >= floorLum()) return argb;
         return (argb & 0xFF000000) | (textFloor() & 0xFFFFFF);
     }
 
     /** The most luminance glass behind text may have so the text floor keeps 4.5:1 (with a small safety margin). */
     public static float maxBackdropLum() {
-        double l = (luminance(textFloor()) + 0.05) / 4.6 - 0.05;
-        return (float) Math.max(0.004, l);
+        floorLum();
+        return capLum;
+    }
+
+    // The text floor's luminance and the cap, re-derived when the theme changes the floor colour.
+    private static int floorFor = 1;
+    private static double floorL;
+    private static float capLum;
+    private static final java.util.HashMap<Integer, Float> LITE = new java.util.HashMap<>();
+
+    private static double floorLum() {
+        int f = textFloor();
+        if (f != floorFor) {
+            floorFor = f;
+            floorL = luminance(f);
+            capLum = (float) Math.max(0.004, (floorL + 0.05) / 4.6 - 0.05);
+            LITE.clear();
+        }
+        return floorL;
     }
 
     /**
@@ -163,11 +180,14 @@ public final class Glass {
      */
     public static float liteAlpha(int tint) {
         double target = maxBackdropLum();
+        Float hit = LITE.get(tint);
+        if (hit != null) return hit;
         float lo = 0, hi = 1;
         for (int i = 0; i < 20; i++) {
             float a = (lo + hi) / 2;
             if (luminance(over(tint, 0xFFFFFFFF, a)) > target) lo = a; else hi = a;
         }
+        LITE.put(tint, hi);
         return hi;
     }
 

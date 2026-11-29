@@ -201,11 +201,11 @@ public final class WaypointManagerScreen extends EvadePanelScreen {
         // Clicking the row itself opens or closes its editor (the buttons, registered after, are on top).
         contentHit("row:" + key(p), cx, y, cx + cw, y2, b -> { if (p.equals(editing)) closeEditor(); else openEditor(p); });
         int right = cx + cw - 8, by = Math.round(mid - 10);
-        right = button("del:" + key(p), "Delete", null, right, by, DANGER, b -> delete(p)) - 2;
+        right = button("del:" + key(p), "Delete", null, right, by, GHOST_DANGER, b -> delete(p)) - 2;
         right = button("share:" + key(p), "Share", null, right, by, GHOST, b -> share(p)) - 2;
         right = button("hide:" + key(p), p.hidden() ? "Show" : "Hide", null, right, by, GHOST,
                 b -> w.replacePoint(p, p.withHidden(!p.hidden()))) - Tokens.S3;
-        right = button("edit:" + key(p), open ? "Done" : "Edit", open ? "check" : "edit", right, by, open ? SELECTED : SECONDARY, b -> {
+        right = button("edit:" + key(p), open ? "Done" : "Edit", open ? "check" : "pencil", right, by, open ? SELECTED : SECONDARY, b -> {
             if (open) closeEditor(); else openEditor(p);
         }) - Tokens.S5;
         // Distance: the row's number, tabular so the column doesn't jitter.
