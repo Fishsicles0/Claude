@@ -48,6 +48,8 @@ public final class ModsPage {
     private static final int K_HEADER = 0, K_MOD = 1;
 
     private record Item(int kind, Module mod, String title, String count, int x, int y, int w, int h) {}
+    /** Each section header's modules, so the header can say how many are on right now ("3/12 on"). */
+    private final Map<String, List<Module>> sectionMods = new java.util.HashMap<>();
 
     private final MenuHost host;
     private final List<Item> items = new ArrayList<>();
@@ -122,6 +124,8 @@ public final class ModsPage {
         int cw = (w - gap * (cols - 1)) / cols;
         int y = y0;
         boolean first = true;
+        sectionMods.clear();
+        sectionMods.putAll(sections);
         for (var e : sections.entrySet()) {
             if (!e.getKey().isEmpty()) {
                 if (!first) y += 10;
@@ -265,6 +269,12 @@ public final class ModsPage {
 
     private void header(Kit k, String title, String count, int x, int y) {
         int ty = y + 8;
+        List<Module> in = sectionMods.get(title);
+        if (in != null && !in.isEmpty()) {
+            int on = 0;
+            for (Module m : in) if (m.isEnabled()) on++;
+            count = on + "/" + in.size() + " on";
+        }
         if (title.startsWith("★")) {
             Icons.draw(k.ctx, "star", x, ty - 1, 9, Tokens.WARN);
             title = title.substring(2).toUpperCase(Locale.ROOT);
@@ -275,7 +285,11 @@ public final class ModsPage {
         float track = host.compactLayout() ? 0.4f : 0.9f;
         UiFont.caps(k.ctx, k.tr, title, x, ty, muted(), cr, track, k.smooth);
         int w = UiFont.capsWidth(k.tr, title, cr, track, k.smooth);
-        k.text(count, x + w + 7, ty, Theme.square ? 0xFF404040 : Tokens.N600, Role.SMALL);
+        // The count as a quiet chip after the title: how many of this group are switched on.
+        if (Theme.square) { k.text(count, x + w + 7, ty, 0xFF404040, Role.SMALL); return; }
+        int cw = k.width(count, Role.TINY) + 10, cx = x + w + 8, cy = ty + 4;
+        Paint.rect(k.ctx, cx, cy - 7, cx + cw, cy + 7, Tokens.R_XS, Tokens.N250);
+        k.textCentredY(count, cx + 5, cy, Tokens.N700, Role.TINY);
     }
 
     private void empty(Kit k, int cx, int y) {

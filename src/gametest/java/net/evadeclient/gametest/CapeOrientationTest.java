@@ -80,6 +80,9 @@ public final class CapeOrientationTest {
         server.runCommand("gamerule advance_time false");
         server.runCommand("tp @a 0 -60 0 0 0");
         server.runCommand("clear @a");
+        // nothing else in view may move between the empty shot and the probes: earlier tests leave dropped items
+        // (bobbing and spinning next to the player) and other entities behind
+        server.runCommand("kill @e[type=!player]");
         server.runCommand("effect clear @a");
         ctx.runOnClient(c -> {
             Wardrobe.setTestMode(true);
@@ -156,6 +159,14 @@ public final class CapeOrientationTest {
             if (!set) { bad.append(id).append("=no-texture "); continue; }
             ctx.waitTicks(3);
             BufferedImage pimg = shot(ctx, "capeorient-probe-" + id);
+            // Late in the full suite the probe texture can take a few more frames to reach the GPU (the old art is still
+            // on screen): read once more after a longer wait before calling it wrong. A real turn reads the same twice.
+            String first = readProbe(bg, pimg);
+            if (!first.equals("upright")) {
+                EvadeClient.LOG.info("[gametest] cape orientation: {} first read {}, reading again", id, first);
+                ctx.waitTicks(10);
+                pimg = shot(ctx, "capeorient-probe2-" + id);
+            }
             ctx.runOnClient(c -> {
                 CosmeticModel cm = CosmeticAssets.model(item);
                 cm.texture().overrideForTest(null);
