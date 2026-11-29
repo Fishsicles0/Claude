@@ -120,7 +120,7 @@ public final class CloudBackupScreen extends EvadeDialog {
         y += 42;
         label("Passphrase", bx, y);
         int len = pass().length();
-        String need = len >= CloudBackup.MIN_PASSPHRASE ? "" : (CloudBackup.MIN_PASSPHRASE - len) + " more";
+        String need = len >= CloudBackup.MIN_PASSPHRASE ? "" : (CloudBackup.MIN_PASSPHRASE - len) + " more characters";
         if (!need.isEmpty()) kit.text(need, bx + bw - kit.width(need, Role.SMALL), y, Tokens.N600, Role.SMALL);
         y += 14;
         field(PASS, bx, y, bw, "8 or more characters, only you know it", true, 128);

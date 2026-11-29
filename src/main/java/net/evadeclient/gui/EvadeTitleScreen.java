@@ -509,7 +509,7 @@ public class EvadeTitleScreen extends Screen {
      */
     private boolean fillNews(int h) {
         int textW = cardsW - 28;
-        int y = 36, limit = h - 30; // under the header; above the link and date
+        int y = 36, limit = h - 30; // under the header; above the changelog link
         boolean first = true;
         for (WhatsNew.Release r : WhatsNew.RELEASES) {
             List<Object[]> block = new ArrayList<>();
@@ -1154,7 +1154,7 @@ public class EvadeTitleScreen extends Screen {
         }
     }
 
-    /** What's new: the version badge, the headline, as many highlights as fit, the date by the changelog link. */
+    /** What's new: the date and version badge in the header line, the headline, as many highlights as fit. */
     private void drawNews(DrawContext ctx, int l, int y, int w) {
         header(ctx, "What's new", l + 14, y, l + w - 10);
         // The version as a small accent badge (red400 on a deep red tint; Classic: a vanilla slot).
@@ -1165,6 +1165,9 @@ public class EvadeTitleScreen extends Screen {
                 .border(Theme.alpha(Tokens.A500, 0.35f), 1).draw(ctx);
         else Theme.pill(ctx, px1, y + 9, px2, y + 23, Theme.alpha(Theme.RED, 0.22f));
         TitleArt.textMid(ctx, WhatsNew.VERSION, px1 + 6, y + 16f, TitleArt.classic() ? 0xFFFFFFFF : Tokens.A400, Role.SMALL);
+        // The date sits in the header line, before the badge, the same place older releases show theirs (CRITIQUE4).
+        int dw = TitleArt.width(WhatsNew.DATE, Role.SMALL);
+        TitleArt.textMid(ctx, WhatsNew.DATE, px1 - 8 - dw, y + 16f, TitleArt.ink(Tokens.N600), Role.SMALL);
         for (Object[] it : newsItems) {
             String kind = (String) it[0], text = (String) it[1];
             int ly = y + (int) it[2];
@@ -1178,8 +1181,6 @@ public class EvadeTitleScreen extends Screen {
                 }
             }
         }
-        int dw = TitleArt.width(WhatsNew.DATE, Role.SMALL);
-        TitleArt.textMid(ctx, WhatsNew.DATE, l + w - 14 - dw, y + newsH - 17f, TitleArt.ink(Tokens.N600), Role.SMALL);
     }
 
     /**

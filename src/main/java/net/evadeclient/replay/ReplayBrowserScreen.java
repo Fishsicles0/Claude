@@ -84,7 +84,7 @@ public final class ReplayBrowserScreen extends EvadePanelScreen {
             x -= rw + Tokens.S1;
         }
         if (n > 0 && !RenderQueue.running()) x = headerAction("clear", "Clear queue", "close", x, y, false, b -> RenderQueue.clear()) - Tokens.S1;
-        x = headerAction("share", "Share links", "list", x, y, RenderQueue.shareNew, b -> RenderQueue.shareNew = !RenderQueue.shareNew);
+        x = headerAction("share", "Share links", "link", x, y, RenderQueue.shareNew, b -> RenderQueue.shareNew = !RenderQueue.shareNew);
         kit.tooltip("share", "Queued renders also get a share link through Evade Clips", "Needs a share server set up there", x, y, x + 100, y + 20);
         headerReach(x);
     }
@@ -153,7 +153,7 @@ public final class ReplayBrowserScreen extends EvadePanelScreen {
     protected int renderContent(DrawContext ctx, int top, int mx, int my) {
         if (files.isEmpty()) {
             boolean inWorld = client != null && client.world != null && !ReplayRecorder.active();
-            int h = EmptyState.draw(kit, "empty", cx + cw / 2, top + 20, "camera", "No replays yet",
+            int h = EmptyState.draw(kit, "empty", cx + cw / 2, top + 20, "hub:film", "No replays yet",
                     inWorld ? "Record this world now, or press Esc in game, Start recording, then Save replay."
                             : "In a world, press Esc, Start recording, then Save replay.", null, null);
             if (inWorld) {

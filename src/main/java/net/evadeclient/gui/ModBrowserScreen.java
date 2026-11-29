@@ -792,8 +792,9 @@ public class ModBrowserScreen extends Screen {
         if (h > 0.01f) net.evadeclient.gui.kit.Paint.ring(ctx, x, y, x + w, y + HERO_H, Tokens.R_LG, Theme.alpha(0xFFFFFFFF, 0.06f * h), 1f);
         // The icon on its own raised tile: 12 above and below, the card is its content plus 24.
         net.evadeclient.gui.kit.Paint.surface(ctx, x + 12, y + 12, x + 92, y + 92, 16, Tokens.E3.noAmbient().withFill(Tokens.N250), h, Float.NaN);
-        iconMask = Tokens.N250;
-        drawIcon(ctx, "hit:" + hit.projectId(), hit.iconUrl(), hit.projectId(), null, hit.title(), x + 20, y + 20, 64);
+        // One frame (CRITIQUE4): the icon fills its tile edge to edge, masked to the tile's corners in the card colour.
+        iconMask = Theme.lerpColor(Tokens.N200, Tokens.N250, h);
+        drawIcon(ctx, "hit:" + hit.projectId(), hit.iconUrl(), hit.projectId(), null, hit.title(), x + 12, y + 12, 80);
         iconMask = 0;
         int tx = x + 108;
         // The eyebrow: a slant tick and neutral caps (the red is the tick, not the word).

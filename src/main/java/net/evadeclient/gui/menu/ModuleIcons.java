@@ -29,7 +29,8 @@ public final class ModuleIcons {
 
     static {
         // Visuals
-        put("hub:sword", "1.7 Animations", "Item View");
+        put("hub:rewind", "1.7 Animations");
+        put("hub:sword", "Item View");
         put("hub:tooltip", "Better Tooltips", "Titles");
         put("hub:bar", "Boss Bar", "Action Bar");
         put("hub:orbit", "Camera Distance");
@@ -37,13 +38,17 @@ public final class ModuleIcons {
         put("hub:droplet", "Clear Water");
         put("wardrobe", "Cosmetics");
         put("hub:hash", "Damage Numbers", "Combo Counter", "Item Counter");
-        put("hub:heart", "Damage Tint", "Hit Colour", "No Hurt Cam");
-        put("hub:sparkles", "Enchant Glint", "Particles");
-        put("hub:sun", "Fullbright", "Day Counter");
+        put("hub:heart", "Damage Tint", "No Hurt Cam");
+        put("hub:palette", "Hit Colour");
+        put("hub:sparkles", "Enchant Glint");
+        put("hub:dots", "Particles");
+        put("hub:sun", "Fullbright");
+        put("hub:calendar", "Day Counter");
         put("hub:brackets", "Hitboxes");
         put("hub:highlight", "Item Highlight");
         put("hub:drop", "Item Physics");
-        put("hub:blur", "Menu Blur", "Inventory Blur");
+        put("hub:blur", "Menu Blur");
+        put("hub:chest", "Inventory Blur");
         put("hub:motion", "Motion Blur");
         put("hub:fog_off", "No Fog");
         put("hub:eye_off", "No Render", "HUD Toggle");
@@ -111,9 +116,9 @@ public final class ModuleIcons {
         put("hub:watermark", "Watermark");
         put("settings", "Client Settings");
         put("hub:trophy", "Hypixel Stats");
-        put("hub:sun", "Light Overlay");
+        put("hub:bulb", "Light Overlay");
         put("profiles", "Nick Hider");
-        put("hub:broadcast", "Notifier");
+        put("hub:bell", "Notifier");
         put("hub:chip", "Tech Overlays");
         put("keyboard", "Hotkeys");
     }

@@ -422,13 +422,13 @@ final class Screenshots {
 
     static List<News.Entry> sampleNews() {
         return List.of(
-                new News.Entry(CLIENT, CLIENT, "23 Nov 2026", "Updating is painless, and one mod removed.", List.of(
+                new News.Entry(CLIENT, CLIENT, "29 Nov 2026", "Updating is painless, and one mod removed.", List.of(
                         "The installer updates itself: open the copy you already have and it fetches the newest installer from evadeclient.com, checks it and switches to it.",
                         "Evade Clips updates even while it's open: the installer closes it, waits out antivirus scans, or installs the new version beside the running one.",
                         "Downloads always come straight from the latest build, never from an old cached copy.",
                         "Removed Nametags: restyling other players' name tags isn't allowed on many servers.",
                         "Fullbright now tells you when shaders are on, because shader packs do their own lighting and ignore it."), null),
-                new News.Entry(CLIENT_PREV, CLIENT_PREV, "23 Nov 2026", "A new look, a much bigger FPS boost, deeper mods, a minimap, and Evade icons that work.", List.of(
+                new News.Entry(CLIENT_PREV, CLIENT_PREV, "29 Nov 2026", "A new look, a much bigger FPS boost, deeper mods, a minimap, and Evade icons that work.", List.of(
                         "New look: smooth rounded shapes, soft shadows, sharp Inter text at every GUI scale, and animations throughout the menu.",
                         "FPS Mode (Performance): one-click Max FPS, Balanced (default) or Quality.",
                         "Benchmark: type .bench to measure your average FPS and 1% low over 30 seconds.",

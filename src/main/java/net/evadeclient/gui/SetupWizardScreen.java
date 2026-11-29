@@ -270,10 +270,11 @@ public final class SetupWizardScreen extends EvadePanelScreen {
     private int renderTune(DrawContext ctx, int top, int mx, int my) {
         Performance p = EvadeClient.modules.get(Performance.class);
         String mode = p == null ? "" : p.isEnabled() ? p.fpsMode.get() : "";
-        int y = hero("How should it run?", "Pick an FPS Mode, or let Evade measure this PC and pick for you.", top);
+        int y = hero("How should it run?", "Pick an FPS mode, or let Evade measure this PC and pick for you.", top);
         String pick = FirstRun.lastPick();
-        int gap = 10, tuneW = 196;
-        int cardW = (cw - tuneW - gap * 3) / 3, cardH = 134;
+        // Four equal columns with equal gaps: the three modes, then the tune panel.
+        int gap = 10;
+        int cardW = (cw - gap * 3) / 4, cardH = 134;
         for (int i = 0; i < MODES.length; i++) {
             String name = MODES[i][0];
             int x = cx + i * (cardW + gap);
@@ -298,7 +299,7 @@ public final class SetupWizardScreen extends EvadePanelScreen {
             }
         }
         // The tune panel: measure for 10 seconds and highlight the card it recommends.
-        int tx = cx + 3 * (cardW + gap) + gap, tw = cx + cw - tx;
+        int tx = cx + 3 * (cardW + gap), tw = cx + cw - tx;
         Paint.surface(ctx, tx, y, tx + tw, y + cardH, Tokens.R_MD, Tokens.SUNKEN.withFill(Tokens.N150), 0, Float.NaN);
         boolean tuning = FirstRun.tuning();
         float rcx = tx + tw / 2f, rcy = y + 40;

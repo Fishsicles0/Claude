@@ -249,10 +249,10 @@ public class PotionHud extends HudElementModule {
                 cx += 11;
             }
             if (r.nameW > 0) {
-                ctx.drawTextWithShadow(tr, HudDraw.styled(r.name, smooth), cx, y + 2, nameColor(e));
+                net.evadeclient.hud.HudDraw.shadowed(ctx, tr, HudDraw.styled(r.name, smooth), cx, y + 2, nameColor(e));
                 cx += r.nameW + 4;
             }
-            if (r.timeW > 0) ctx.drawTextWithShadow(tr, HudDraw.styled(r.time, smooth), cx, y + 2, timeColor);
+            if (r.timeW > 0) net.evadeclient.hud.HudDraw.shadowed(ctx, tr, HudDraw.styled(r.time, smooth), cx, y + 2, timeColor);
             return;
         }
         int tx = x + (icon ? 25 : 4);
@@ -274,7 +274,7 @@ public class PotionHud extends HudElementModule {
     private static void line(DrawContext ctx, net.minecraft.client.font.TextRenderer tr, String text, boolean smooth, boolean mirror,
                              int left, int right, int y, int color) {
         var t = HudDraw.styled(text, smooth);
-        ctx.drawTextWithShadow(tr, t, mirror ? right - tr.getWidth(t) : left, y, color);
+        net.evadeclient.hud.HudDraw.shadowed(ctx, tr, t, mirror ? right - tr.getWidth(t) : left, y, color);
     }
 
     /** Test hook: the lines this widget would show right now, as "name|time", in order. */

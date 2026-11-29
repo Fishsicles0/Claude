@@ -185,7 +185,7 @@ public class CompassHud extends HudElementModule {
                 String l = labels[i];
                 int c = l.equals("N") ? northColor.get() : i % (n / 4) == 0 ? label : dim;
                 Text t = styled(l);
-                ctx.drawTextWithShadow(tr, t, px - tr.getWidth(t) / 2, s + 4, faded(c, rel, half));
+                net.evadeclient.hud.HudDraw.shadowed(ctx, tr, t, px - tr.getWidth(t) / 2, s + 4, faded(c, rel, half));
             }
 
             if (numbers) {
@@ -199,7 +199,7 @@ public class CompassHud extends HudElementModule {
                     m.pushMatrix();
                     m.translate(px - tr.getWidth(t) * 0.25f, s + 6);
                     m.scale(0.5f, 0.5f);
-                    ctx.drawTextWithShadow(tr, t, 0, 0, faded(dim, rel, half));
+                    net.evadeclient.hud.HudDraw.shadowed(ctx, tr, t, 0, 0, faded(dim, rel, half));
                     m.popMatrix();
                 }
             }
@@ -214,7 +214,7 @@ public class CompassHud extends HudElementModule {
             String text = readoutText(yaw, mc.player != null && mc.player.hasReducedDebugInfo());
             Text t = styled(text);
             // Wholly outside the strip (never straddling its edge), 2 units off it, with 2 units free below it.
-            ctx.drawTextWithShadow(tr, t, center - tr.getWidth(t) / 2, above ? top + 1 : top + STRIP + 2, dim);
+            net.evadeclient.hud.HudDraw.shadowed(ctx, tr, t, center - tr.getWidth(t) / 2, above ? top + 1 : top + STRIP + 2, dim);
         }
     }
 
@@ -333,7 +333,7 @@ public class CompassHud extends HudElementModule {
         m.pushMatrix();
         m.translate(tx, s + 1);
         m.scale(sc, sc);
-        ctx.drawTextWithShadow(tr, t, 0, 0, color | 0xFF000000);
+        net.evadeclient.hud.HudDraw.shadowed(ctx, tr, t, 0, 0, color | 0xFF000000);
         m.popMatrix();
     }
 

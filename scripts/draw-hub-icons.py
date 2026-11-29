@@ -702,6 +702,78 @@ def link():
     save(im, "link")
 
 
+# ---------------------------------------------------------------- round 5: one glyph per module
+
+@icon
+def palette():
+    im, d = canvas()
+    arc(d, 48, 48, 36, 40, 330)
+    circle(d, 70, 64, 9)
+    for cx, cy in ((32, 34), (50, 26), (66, 36), (30, 54)):
+        circle(d, cx, cy, 5, fill=True)
+    save(im, "palette")
+
+
+@icon
+def dots():
+    im, d = canvas()
+    for cx, cy, r in ((28, 30, 8), (62, 22, 5), (50, 50, 10), (78, 50, 6), (24, 68, 5), (60, 78, 8)):
+        circle(d, cx, cy, r, fill=True)
+    save(im, "dots")
+
+
+@icon
+def rewind():
+    im, d = canvas()
+    d.polygon([(46, 26), (46, 70), (14, 48)], outline=WHITE, width=W)
+    d.polygon([(82, 26), (82, 70), (50, 48)], outline=WHITE, width=W)
+    save(im, "rewind")
+
+
+@icon
+def bulb():
+    im, d = canvas()
+    arc(d, 48, 40, 26, 150, 390)
+    line(d, (26, 54), (36, 66), (36, 72))
+    line(d, (70, 54), (60, 66), (60, 72))
+    line(d, (36, 74), (60, 74))
+    line(d, (40, 84), (56, 84))
+    save(im, "bulb")
+
+
+@icon
+def bell():
+    im, d = canvas()
+    line(d, (22, 70), (28, 58), (28, 40))
+    line(d, (74, 70), (68, 58), (68, 40))
+    arc(d, 48, 40, 20, 180, 360)
+    line(d, (16, 70), (80, 70))
+    arc(d, 48, 76, 9, 20, 160)
+    line(d, (48, 12), (48, 20))
+    save(im, "bell")
+
+
+@icon
+def chest():
+    im, d = canvas()
+    box(d, 14, 24, 82, 76, r=8)
+    line(d, (14, 44), (82, 44))
+    d.rounded_rectangle((40, 38, 56, 54), radius=3, outline=WHITE, width=W - 2)
+    save(im, "chest")
+
+
+@icon
+def calendar():
+    im, d = canvas()
+    box(d, 14, 20, 82, 82, r=10)
+    line(d, (14, 38), (82, 38))
+    line(d, (32, 12), (32, 26))
+    line(d, (64, 12), (64, 26))
+    for cx, cy in ((32, 54), (48, 54), (64, 54), (32, 68), (48, 68)):
+        circle(d, cx, cy, 4, fill=True)
+    save(im, "calendar")
+
+
 def main():
     nav.OUT.mkdir(parents=True, exist_ok=True)
     for f in ICONS.values():
