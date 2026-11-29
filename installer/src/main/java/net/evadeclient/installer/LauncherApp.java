@@ -353,6 +353,7 @@ final class LauncherApp implements LauncherView.Actions {
         every.scheduleWithFixedDelay(() -> {
             if (busy) return;
             ui(this::retryRelease);
+            ui(this::loadNews); // the NEW card follows the release list
             SelfUpdate.Update u = SelfUpdate.check();
             if (u != null && (launcherUpdate == null || !u.version().equals(launcherUpdate.version()))) ui(() -> offerLauncherUpdate(u));
         }, RECHECK_EVERY, RECHECK_EVERY, java.util.concurrent.TimeUnit.MILLISECONDS);
@@ -411,7 +412,7 @@ final class LauncherApp implements LauncherView.Actions {
     }
 
     private void loadNews() {
-        view.newsLoading = true;
+        if (view.news.isEmpty()) view.newsLoading = true; // a refresh keeps showing the news it has
         work.submit(() -> {
             try {
                 List<News.Entry> n = News.fetch(core);
@@ -705,7 +706,16 @@ final class LauncherApp implements LauncherView.Actions {
                 if (update) {
                     // ffmpeg for the built-in Clips rides along with an install (only fetched once).
                     boolean ffmpeg = settings.clips && clips != null && !net.evadeclient.clips.core.Ffmpeg.available();
-                    skipped.addAll(core.install(Launcher.options(settings, i, copySettings, ffmpeg, true), r, p));
+                    // a stale release list (the site moved to a newer client) fails the hash check: refetch it once and retry
+                    InstallerCore.Options opts = Launcher.options(settings, i, copySettings, ffmpeg, true);
+                    skipped.addAll(StaleReleaseRetry.run(r, rel -> core.install(opts, rel, p), core::fetchRelease, fresh -> ui(() -> {
+                        view.release = fresh;
+                        releaseAt = System.currentTimeMillis();
+                        view.releaseCheckedAt = releaseAt;
+                        view.releaseCheckFailed = false;
+                        for (Launcher.Instance x : view.instances) Launcher.check(x, fresh);
+                        loadNews();
+                    })));
                     i.dirty = false;
                     if (ffmpeg && net.evadeclient.clips.core.Ffmpeg.available()) {
                         net.evadeclient.clips.core.Ffmpeg.configure(clips.settings.ffmpegPath);
