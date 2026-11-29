@@ -36,7 +36,12 @@ public class EvadeClientGameTest implements FabricClientGameTest {
         if (Boolean.getBoolean("evade.footage")) { Footage.film(ctx); return; } // scripts/film-footage.sh
         if (Boolean.getBoolean("evade.menushot")) { menuShots(ctx); return; }      // ./gradlew runClientGameTest -PmenuShot
         if (Boolean.getBoolean("evade.titleshots")) { TitleScreenTest.shots(ctx); return; } // JAVA_TOOL_OPTIONS=-Devade.titleshots=true
-        if (Boolean.getBoolean("evade.titleonly")) { testStartScreens(ctx); return; } // the start screens' checks only (title, splash)
+        if (Boolean.getBoolean("evade.titleonly")) { // the start screens' checks only (title, splash)
+            testStartScreens(ctx);
+            ctx.runOnClient(c -> c.setScreen(new net.minecraft.client.gui.screen.TitleScreen()));
+            ctx.waitTicks(3);
+            return;
+        }
         if (Boolean.getBoolean("evade.replaytest")) { ReplayTest.run(ctx); return; } // ./gradlew runClientGameTest -PreplayTest
         if (Boolean.getBoolean("evade.shadershots")) { EvadeShadersTest.film(ctx); return; } // JAVA_TOOL_OPTIONS=-Devade.shadershots=true
         if (Boolean.getBoolean("evade.wp4shots")) { Wp4Shots.run(ctx); return; } // JAVA_TOOL_OPTIONS=-Devade.wp4shots=true (GUI panel screenshots)
