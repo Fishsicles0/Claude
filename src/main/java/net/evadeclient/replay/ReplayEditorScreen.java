@@ -47,186 +47,209 @@ public final class ReplayEditorScreen extends Screen {
     /** Opens on this tab next time ("Camera", "Scene" or "Render"). */
     public static void showTab(String name) { tab = name; }
 
-    // ------------------------------------------------------------------ layout
+    // ------------------------------------------------------------------ layout (design px, see PanelFit)
 
-    private int panelX() { return width - 196; }
-    private int barY() { return height - 24; }
+    private final Kit kit = new Kit();
+    /** GUI px per design px; the screen's size in design px. */
+    private float vs = 1f;
+    private int W, H;
+    private boolean compact;
+    /** The playback dock under everything and the side sheet above its right end (8 apart, so they never overlap). */
+    private static final int DOCK_H = 84, GAP = 8;
+    private int sheetW() { return compact ? Math.min(300, W / 2) : 320; }
+    private int sheetX() { return W - GAP - sheetW(); }
+    private int dockY() { return H - GAP - DOCK_H; }
+    private int trackX0() { return GAP + 16; }
+    private int trackX1() { return W - GAP - 16; }
+    private int trackY() { return dockY() + 52; }
     private static Boolean hudBefore;
+
+    /** The sheet's scroll (design px) and its content height last frame. */
+    private float sheetScroll;
+    private int sheetContent;
 
     @Override
     protected void init() {
         if (player == null) { close(); return; }
         if (hudBefore == null) { hudBefore = mc.options.hudHidden; mc.options.hudHidden = true; }
-        int px = panelX(), y = 8;
-        // tabs
-        buttons.clear();
-        // (the tabs are kit Tabs, drawn in render)
-        y += 30;
-        switch (tab) {
-            case "Scene" -> sceneTab(px, y);
-            case "Render" -> renderTab(px, y);
-            default -> cameraTab(px, y);
+    }
+
+    // ------------------------------------------------------------------ the sheet's rows (immediate mode, per frame)
+
+    private int rx, rw, ry;
+
+    private void section(String title) {
+        ry += 6;
+        ry = Surface.section(kit, title, null, rx, ry) - 4;
+    }
+
+    /** A row: the label (with its explanation as a tooltip) on the left, the control's slot on the right. */
+    private int rowLabel(String id, String label, String tip, int controlW) {
+        int cy = ry + 15;
+        kit.textCentredY(kit.ellipsize(label, Role.BODY, rw - controlW - 12), rx, cy, Tokens.N900, Role.BODY);
+        if (tip != null) kit.tooltip(id + "#l", tip, null, rx, ry + 4, rx + rw - controlW - 8, ry + 26);
+        return cy;
+    }
+
+    private void rowDropdown(String id, String label, String tip, List<String> options, String selected, Consumer<String> pick) {
+        int dw = compact ? 124 : 150;
+        rowLabel(id, label, tip, dw);
+        Dropdown.draw(kit, id, rx + rw - dw, ry + 15 - Dropdown.H / 2, dw, options, selected, true, o -> { pick.accept(o); save(); });
+        ry += 32;
+    }
+
+    private void rowToggle(String id, String label, String tip, boolean on, Runnable flip) {
+        int cy = rowLabel(id, label, tip, Toggle.LG_W);
+        Toggle.draw(kit, id, rx + rw - Toggle.LG_W, cy - Toggle.LG_H / 2, true, on, true, () -> { flip.run(); save(); });
+        ry += 32;
+    }
+
+    /** One or two buttons across the row. */
+    private void rowButtons(Object... spec) {
+        int n = spec.length / 4, gap = 8, bw = (rw - gap * (n - 1)) / n, bx = rx;
+        for (int i = 0; i < n; i++) {
+            String id = (String) spec[i * 4], label = (String) spec[i * 4 + 1];
+            Button.Variant v = (Button.Variant) spec[i * 4 + 2];
+            Runnable run = (Runnable) spec[i * 4 + 3];
+            Button.draw(kit, id, bx, ry + 3, bw, Button.Size.SM, v, kit.ellipsize(label, Role.LABEL, bw - 12), null, true, () -> { run.run(); save(); });
+            bx += bw + gap;
         }
-        // transport
-        int ty = height - 54, tx = 8;
-        buttons.add(new KB(tx, ty, 22, () -> "", () -> player.seek(player.startTick()), "To the start").glyph("skip_start"));
-        buttons.add(new KB(tx + 24, ty, 30, () -> "−5s", () -> player.seek(player.tick() - 100), "Back 5 seconds"));
-        buttons.add(new KB(tx + 56, ty, 26, () -> "", player::togglePlay, "Play / pause (P)").glyph(() -> player.playing() ? "pause" : "play"));
-        buttons.add(new KB(tx + 84, ty, 30, () -> "+5s", () -> player.seek(player.tick() + 100), "On 5 seconds"));
-        buttons.add(new KB(tx + 120, ty, 20, () -> "−", () -> player.setSpeed(player.speed() / 2), "Slower"));
-        buttons.add(new KB(tx + 142, ty, 20, () -> "+", () -> player.setSpeed(player.speed() * 2), "Faster"));
-        if (!player.meta.markers.isEmpty())
-            buttons.add(new KB(tx + 168, ty, 80, () -> "Next marker", this::nextMarker, null));
+        ry += 30;
     }
 
-    // ------------------------------------------------------------------ kit buttons
+    private void tip(String id, String text) {
+        // the tooltip of the button drawn last with this id
+        kit.tooltip(id, text, null, rx, ry - 27, rx + rw, ry - 3);
+    }
 
-    private final net.evadeclient.gui.kit.Kit kit = new net.evadeclient.gui.kit.Kit();
-    private final List<KB> buttons = new java.util.ArrayList<>();
-
-    /** A kit button laid out by the tabs' code: its label is re-read every frame. */
-    private static final class KB {
-        final int x, y, w;
-        final Supplier<String> label;
-        final Runnable run;
-        final String tip;
-        Supplier<String> glyph;
-
-        KB(int x, int y, int w, Supplier<String> label, Runnable run, String tip) {
-            this.x = x; this.y = y; this.w = w; this.label = label; this.run = run; this.tip = tip;
+    private static List<String> names(List<? extends Entity> list, String none) {
+        List<String> out = new ArrayList<>();
+        out.add(none);
+        for (Entity e : list) {
+            String n = e.getName().getString();
+            while (out.contains(n)) n += " ·";
+            out.add(n);
         }
-
-        KB glyph(String g) { glyph = () -> g; return this; }
-        KB glyph(Supplier<String> g) { glyph = g; return this; }
+        return out;
     }
 
-    private void drawButtons() {
-        for (int i = 0; i < buttons.size(); i++) {
-            KB b = buttons.get(i);
-            String id = "b" + i;
-            int y = b.y - 1;
-            if (b.glyph != null) {
-                net.evadeclient.gui.PanelGlyphs.button(kit, id, b.x, y, Math.max(20, b.w), b.glyph.get(), b.tip, true, false, btn -> { if (btn == 0) b.run.run(); });
-                continue;
-            }
-            net.evadeclient.gui.kit.Button.draw(kit, id, b.x, y, b.w, net.evadeclient.gui.kit.Button.Size.SM,
-                    net.evadeclient.gui.kit.Button.Variant.SECONDARY, kit.ellipsize(b.label.get(), net.evadeclient.util.UiFont.Role.LABEL, b.w - 8), null, true, b.run);
-            if (b.tip != null) kit.tooltip(id, b.tip, null, b.x, y, b.x + b.w, y + 20);
-        }
-    }
-
-    /** A button whose label is recomputed after each click. */
-    private KB toggle(int x, int y, int w, Supplier<String> label, Runnable action, String tip) {
-        KB b = new KB(x, y + 1, w, label, () -> { action.run(); save(); }, tip);
-        buttons.add(b);
-        return b;
-    }
-
-    private KB action(int x, int y, int w, String label, Runnable action, String tip) {
-        KB b = new KB(x, y + 1, w, () -> label, () -> { action.run(); save(); clearAndInit(); }, tip);
-        buttons.add(b);
-        return b;
-    }
-
-    private void cameraTab(int x, int y) {
+    private void cameraTab() {
         ReplayProject pr = project();
-        toggle(x, y, 188, () -> "View: " + ReplayOverrides.povName(player), () -> ReplayOverrides.cyclePov(player),
-                "Watch through a player's eyes (V while watching): who recorded, then each other player, then the free camera. Renders use it too");
-        y += 20;
-        action(x, y, 92, "Add keyframe", () -> addKeyframe(player), "A keyframe where the camera is now, at this moment (K while flying)");
-        action(x + 96, y, 92, "Delete key", () -> { if (selectedKey >= 0 && selectedKey < pr.camera.size()) pr.camera.remove(selectedKey); selectedKey = -1; }, "Delete the selected keyframe (click one on the timeline)");
-        y += 20;
-        toggle(x, y, 92, () -> "FOV " + Math.round(fovNow()), () -> setFov(cycle(new float[]{30, 50, 70, 90, 110}, fovNow())), "Field of view of the selected keyframe (or the next one you add)");
-        toggle(x + 96, y, 92, () -> "Roll " + Math.round(rollNow()) + "°", () -> setRoll(cycle(new float[]{-30, -15, 0, 15, 30}, rollNow())), "Tilt the camera");
-        y += 20;
-        toggle(x, y, 188, () -> "Play camera path: " + (pr.previewPath ? "on" : "off"), () -> pr.previewPath = !pr.previewPath,
-                "While playing, the camera follows the path. Off: fly freely");
-        y += 20;
-        toggle(x, y, 92, () -> "Look: " + lookAtName(), this::cycleLookAt, "Keep the camera pointed at a player or mob (works with a path or flying)");
-        toggle(x + 96, y, 92, () -> "Follow: " + followName(), this::cycleFollow,
-                "Track a player or mob: the camera rides along at the distance it has now. With Look at, a chase camera. A camera path wins while it plays");
-        y += 20;
-        action(x, y, 188, "Orbit 8 s around " + orbitName(), this::orbit, "Keyframes for one smooth turn around them, starting now");
-        y += 20;
-        toggle(x, y, 92, () -> "Speed " + Replays.trim(nextSpeed) + "x", () -> nextSpeed = cycle(new double[]{0.1, 0.25, 0.5, 1, 2, 4, 8}, nextSpeed), "Speed for the next speed keyframe");
-        action(x + 96, y, 92, "Add speed key", () -> {
+        section("VIEW");
+        List<String> povs = new ArrayList<>();
+        povs.add("Free camera");
+        for (var e : ReplayOverrides.povCandidates(player)) povs.add(e.getName().getString() + "'s eyes");
+        rowDropdown("pov", "Watch from", "Watch through a player's eyes (V while watching). Renders use it too", povs, ReplayOverrides.povName(player), o -> {
+            for (int i = 0; i <= povs.size() && !ReplayOverrides.povName(player).equals(o); i++) ReplayOverrides.cyclePov(player);
+        });
+        rowToggle("path", "Play camera path", "While playing, the camera follows the path. Off: fly freely", pr.previewPath, () -> pr.previewPath = !pr.previewPath);
+        section("KEYFRAMES");
+        boolean sel = selectedKey >= 0 && selectedKey < pr.camera.size();
+        rowButtons("addkey", "Add keyframe", Button.Variant.SECONDARY, (Runnable) () -> addKeyframe(player),
+                "delkey", "Delete keyframe", sel ? Button.Variant.SECONDARY : Button.Variant.GHOST,
+                (Runnable) () -> { if (selectedKey >= 0 && selectedKey < pr.camera.size()) pr.camera.remove(selectedKey); selectedKey = -1; });
+        rowDropdown("fov", "Field of view", "Of the selected keyframe (or the next one you add)", List.of("30°", "50°", "70°", "90°", "110°"),
+                Math.round(fovNow()) + "°", o -> setFov(Float.parseFloat(o.replace("°", ""))));
+        rowDropdown("roll", "Roll", "Tilt the camera", List.of("−30°", "−15°", "0°", "15°", "30°"),
+                (Math.round(rollNow()) < 0 ? "−" + Math.abs(Math.round(rollNow())) : String.valueOf(Math.round(rollNow()))) + "°",
+                o -> setRoll(Float.parseFloat(o.replace("°", "").replace("−", "-"))));
+        section("TARGET");
+        List<Entity> c = candidates();
+        List<String> look = names(c, "Nothing");
+        rowDropdown("look", "Look at", "Keep the camera pointed at a player or mob (works with a path or flying)", look,
+                lookIndex(c, pr.lookAt) >= 0 ? look.get(lookIndex(c, pr.lookAt) + 1) : "Nothing",
+                o -> { int i = look.indexOf(o) - 1; pr.lookAt = i >= 0 ? c.get(i).getUuidAsString() : ""; });
+        List<String> fol = names(c, "Off");
+        rowDropdown("follow", "Follow", "Ride along with a player or mob at the distance the camera has now. With Look at, a chase camera", fol,
+                lookIndex(c, pr.follow) >= 0 ? fol.get(lookIndex(c, pr.follow) + 1) : "Off",
+                o -> { int i = fol.indexOf(o) - 1; ReplayOverrides.follow(pr, i >= 0 ? c.get(i) : null); });
+        rowButtons("orbit", "Orbit 8 s around " + orbitName(), Button.Variant.SECONDARY, (Runnable) this::orbit);
+        tip("orbit", "Keyframes for one smooth turn around them, starting now");
+        section("SPEED");
+        rowDropdown("speed", "Next speed key", "Slow motion or time-lapse from the playhead: speed eases between speed keyframes",
+                List.of("0.1×", "0.25×", "0.5×", "1×", "2×", "4×", "8×"), Replays.trim(nextSpeed) + "×",
+                o -> nextSpeed = Double.parseDouble(o.replace("×", "")));
+        rowButtons("addspeed", "Add speed keyframe", Button.Variant.SECONDARY, (Runnable) () -> {
             pr.speeds.removeIf(k -> Math.abs(k.tick - player.tick()) < 2);
             pr.speeds.add(new ReplayProject.SpeedKey(player.tick(), nextSpeed));
             pr.sort();
-        }, "Slow motion or time-lapse from here: speed eases between speed keyframes (renders and the path)");
-        y += 20;
-        action(x, y, 92, "Clear path", () -> { pr.camera.clear(); selectedKey = -1; }, "Delete every camera keyframe");
-        action(x + 96, y, 92, "Clear speeds", () -> pr.speeds.clear(), "Delete every speed keyframe");
+        });
+        section("CLEAR");
+        rowButtons("clearpath", "Clear path", Button.Variant.GHOST, (Runnable) () -> { pr.camera.clear(); selectedKey = -1; },
+                "clearspeeds", "Clear speeds", Button.Variant.GHOST, (Runnable) () -> pr.speeds.clear());
     }
 
-    private void sceneTab(int x, int y) {
+    private static int lookIndex(List<Entity> c, String uuid) {
+        if (uuid == null || uuid.isBlank()) return -1;
+        for (int i = 0; i < c.size(); i++) if (c.get(i).getUuidAsString().equals(uuid)) return i;
+        return -1;
+    }
+
+    private void sceneTab() {
         ReplayProject.Scene s = project().scene;
         String[] times = {"Recorded", "Morning", "Noon", "Sunset", "Night", "Midnight"};
         int[] values = {-1, 1000, 6000, 12500, 14000, 18000};
-        toggle(x, y, 92, () -> "Time: " + times[indexOf(values, s.timeOfDay)], () -> s.timeOfDay = values[(indexOf(values, s.timeOfDay) + 1) % values.length], null);
-        action(x + 96, y, 44, "Key", () -> {
+        section("WORLD");
+        rowDropdown("time", "Time of day", null, List.of(times), times[indexOf(values, s.timeOfDay)],
+                o -> s.timeOfDay = values[Math.max(0, List.of(times).indexOf(o))]);
+        rowButtons("timekey", "Add time keyframe", Button.Variant.SECONDARY, (Runnable) () -> {
             int now = s.timeOfDay >= 0 ? s.timeOfDay : (int) (mc.world.getTimeOfDay() % 24000);
             s.timeKeys.removeIf(k -> Math.abs(k.tick - player.tick()) < 2);
             s.timeKeys.add(new ReplayProject.TimeKey(player.tick(), now));
-        }, "Time keyframe here: the time chosen on the left (or the world's). The sky moves on from key to key, e.g. day to night");
-        action(x + 144, y, 44, "Clear", () -> s.timeKeys.clear(), "Delete every time keyframe");
-        y += 20;
-        toggle(x, y, 92, () -> "Weather: " + (s.clearWeather ? "clear" : "as is"), () -> s.clearWeather = !s.clearWeather, null);
-        toggle(x + 96, y, 92, () -> "Fog: " + (s.noFog ? "off" : "normal"), () -> s.noFog = !s.noFog, null);
-        y += 20;
-        toggle(x, y, 92, () -> "Names: " + (s.hideNametags ? "hidden" : "shown"), () -> s.hideNametags = !s.hideNametags, "Name tags above players and mobs");
-        toggle(x + 96, y, 92, () -> "You: " + (s.hideSelf ? "hidden" : "shown"), () -> s.hideSelf = !s.hideSelf, "Show or hide " + player.meta.playerName + ", who recorded");
-        y += 20;
-        toggle(x, y, 188, () -> "Green screen: " + (s.greenScreen ? "on" : "off"), () -> s.greenScreen = !s.greenScreen, "Replace the sky with pure green, for keying in an editor");
-        y += 20;
-        action(x, y, 92, "Hide target", this::hideTargeted, "Hide the player or mob the camera is looking at (close the editor with E to aim)");
-        action(x + 96, y, 92, "Unhide all (" + s.hidden.size() + ")", () -> s.hidden.clear(), null);
-        y += 20;
-        action(x, y, 188, "HUD mods" + (s.hiddenHud.isEmpty() ? "" : " (" + s.hiddenHud.size() + " hidden)"),
-                () -> client.setScreen(new ReplayHudScreen(this, project())),
-                "Choose which HUD mods (FPS, Keystrokes, CPS...) show while watching and in videos of this replay");
+        }, "timeclear", "Clear time keys", Button.Variant.GHOST, (Runnable) () -> s.timeKeys.clear());
+        rowToggle("weather", "Clear weather", null, s.clearWeather, () -> s.clearWeather = !s.clearWeather);
+        rowToggle("fog", "No fog", null, s.noFog, () -> s.noFog = !s.noFog);
+        rowToggle("green", "Green screen", "Replace the sky with pure green, for keying in an editor", s.greenScreen, () -> s.greenScreen = !s.greenScreen);
+        section("PEOPLE");
+        rowToggle("names", "Name tags", "Name tags above players and mobs", !s.hideNametags, () -> s.hideNametags = !s.hideNametags);
+        rowToggle("self", "Show " + player.meta.playerName, "Who recorded", !s.hideSelf, () -> s.hideSelf = !s.hideSelf);
+        rowButtons("hide", "Hide target", Button.Variant.SECONDARY, (Runnable) this::hideTargeted,
+                "unhide", s.hidden.isEmpty() ? "Nobody hidden" : "Unhide " + s.hidden.size(), Button.Variant.GHOST, (Runnable) () -> s.hidden.clear());
+        section("HUD");
+        rowButtons("hudmods", s.hiddenHud.isEmpty() ? "HUD mods in this replay…" : "HUD mods · " + s.hiddenHud.size() + " hidden", Button.Variant.SECONDARY,
+                (Runnable) () -> client.setScreen(new ReplayHudScreen(this, project())));
+        tip("hudmods", "Choose which HUD mods show while watching and in videos of this replay");
     }
 
-    private void renderTab(int x, int y) {
+    private void renderTab() {
         ReplayProject.Render r = project().render;
         int[][] sizes = {{0, 0}, {1280, 720}, {1920, 1080}, {2560, 1440}, {3840, 2160}, {1080, 1920}};
-        String[] names = {"Window size", "720p", "1080p", "1440p", "4K", "Vertical 1080x1920"};
-        toggle(x, y, 188, () -> "Size: " + names[sizeIndex(sizes, r)], () -> {
-            int i = (sizeIndex(sizes, r) + 1) % sizes.length;
+        String[] names = {"Window size", "720p", "1080p", "1440p", "4K", "Vertical 1080×1920"};
+        section("VIDEO");
+        rowDropdown("size", "Size", "Renders at this size whatever your window is", List.of(names), names[sizeIndex(sizes, r)], o -> {
+            int i = Math.max(0, List.of(names).indexOf(o));
             r.width = sizes[i][0]; r.height = sizes[i][1];
-        }, "Renders at this size whatever your window is");
-        y += 20;
-        toggle(x, y, 92, () -> r.fps + " fps", () -> r.fps = r.fps == 30 ? 60 : r.fps == 60 ? 120 : 30, null);
-        toggle(x + 96, y, 92, () -> "Quality: " + (r.quality <= 16 ? "high" : r.quality <= 21 ? "good" : "small"),
-                () -> r.quality = r.quality <= 16 ? 20 : r.quality <= 21 ? 26 : 16, "Higher quality makes bigger files");
-        y += 20;
-        toggle(x, y, 92, () -> "HUD: " + (project().scene.hideHud ? "off" : "on"), () -> project().scene.hideHud = !project().scene.hideHud, "Show the HUD in the video");
-        toggle(x + 96, y, 92, () -> r.from < 0 ? (project().hasPath() ? "Range: path" : "Range: all") : "Range: marked",
-                () -> { if (r.from < 0) { r.from = player.tick(); r.to = player.endTick(); } else { r.from = -1; r.to = -1; } },
-                "Path: from its first to its last keyframe. Marked: from the playhead (when you pressed this) to the end");
-        y += 20;
-        toggle(x, y, 92, () -> "Sound: " + switch (r.audio == null ? "sounds" : r.audio) {
-                    case "music" -> "+ music";
-                    case "off" -> "off";
-                    default -> "game";
-                }, () -> r.audio = switch (r.audio == null ? "sounds" : r.audio) {
-                    case "sounds" -> "music";
-                    case "music" -> "off";
-                    default -> "sounds";
-                }, "Game sounds and voice chat as heard from the camera, in sync with the video (+ music adds the game's music). You won't hear it while it renders");
-        toggle(x + 96, y, 92, () -> "Slow-mo: " + (r.slowSound ? "deep" : "normal"), () -> r.slowSound = !r.slowSound,
-                "Deep: in slow motion, sounds slow down too (lower and longer, like slowed-down tape). Normal: they play at normal speed");
-        y += 24;
-        action(x, y, 188, "Render video", () -> { save(); ReplayRender.start(); },
-                "Renders frame by frame (smooth whatever your FPS) to an MP4 in .minecraft/evade/renders, and into Evade Clips when it's open");
-        y += 24;
-        action(x, y, 188, "Add to render queue", () -> {
-            save();
+        });
+        rowDropdown("fps", "Frame rate", null, List.of("30 fps", "60 fps", "120 fps"), r.fps + " fps", o -> r.fps = Integer.parseInt(o.replace(" fps", "")));
+        rowDropdown("quality", "Quality", "Higher quality makes bigger files", List.of("High", "Good", "Small"),
+                r.quality <= 16 ? "High" : r.quality <= 21 ? "Good" : "Small", o -> r.quality = o.equals("High") ? 16 : o.equals("Good") ? 20 : 26);
+        String all = project().hasPath() ? "Camera path" : "Whole replay";
+        rowDropdown("range", "Range", "Camera path: its first to its last keyframe. From playhead: from where the playhead is now to the end",
+                List.of(all, "From playhead"), r.from < 0 ? all : "From playhead",
+                o -> { if (o.equals(all)) { r.from = -1; r.to = -1; } else { r.from = player.tick(); r.to = player.endTick(); } });
+        rowToggle("hud", "HUD in the video", null, !project().scene.hideHud, () -> project().scene.hideHud = !project().scene.hideHud);
+        section("SOUND");
+        String a = r.audio == null ? "sounds" : r.audio;
+        rowDropdown("audio", "Sound", "Game sounds and voice chat as heard from the camera, in sync with the video. You won't hear it while it renders",
+                List.of("Game", "Game + music", "Off"), switch (a) { case "music" -> "Game + music"; case "off" -> "Off"; default -> "Game"; },
+                o -> r.audio = switch (o) { case "Game + music" -> "music"; case "Off" -> "off"; default -> "sounds"; });
+        rowToggle("deep", "Deep slow motion", "In slow motion, sounds slow down too (lower and longer, like slowed-down tape)", r.slowSound, () -> r.slowSound = !r.slowSound);
+        ry += 6;
+        // The one primary action on this sheet.
+        rowButtons("render", "Render video", Button.Variant.PRIMARY, (Runnable) () -> { save(); ReplayRender.start(); });
+        tip("render", "Renders frame by frame (smooth whatever your FPS) to an MP4 in .minecraft/evade/renders");
+        rowButtons("queue", "Add to render queue", Button.Variant.GHOST, (Runnable) () -> {
             ReplayPlayer p = ReplayPlayer.current();
             if (p == null) return;
             RenderQueue.add(p.file, RenderQueue.shareNew);
             net.evadeclient.util.Notifications.push("Render queue", RenderQueue.jobs().size() + " in the queue. Run it from Replays on the title screen", true);
-        }, "Render it later with these settings, with other queued replays one after another (Replays, Render queue)");
+        });
+        ReplayRender rr = ReplayRender.current();
+        if (rr != null) { Progress.linear(kit, rx, ry + 4, rw, (float) rr.progress(), "Rendering"); ry += 30; }
+        if (ReplayRender.lastResult != null) {
+            kit.text(kit.ellipsize("Last render: " + ReplayRender.lastResult.getFileName(), Role.SMALL, rw), rx, ry + 4, Tokens.N700, Role.SMALL);
+            ry += 20;
+        }
     }
 
     // ------------------------------------------------------------------ camera actions

@@ -16,6 +16,10 @@ import org.lwjgl.glfw.GLFW;
 
 import java.util.Locale;
 
+import net.evadeclient.util.Theme;
+import net.evadeclient.util.Tokens;
+import net.evadeclient.util.UiFont.Role;
+
 /** Wires replays into the game: clocks, keys, the playback bar, and the buttons in the menus. */
 public final class Replays {
     private static final MinecraftClient mc = MinecraftClient.getInstance();
@@ -127,31 +131,132 @@ public final class Replays {
         return String.format(Locale.ROOT, "%d:%02d", s / 60, s % 60);
     }
 
-    private static void drawBar(DrawContext ctx) {
+    /** The playback dock's kit (text, shapes, springs); it draws in design px like the panels. */
+    private static final net.evadeclient.gui.kit.Kit BAR_KIT = new net.evadeclient.gui.kit.Kit();
+    /** Design px: the dock's height and its gap to the screen's bottom edge. */
+    static final int BAR_H = 56, BAR_GAP = 8;
+    private static boolean barShown;
+    private static float barVs = 1f;
+
+    /** Whether the playback dock is on screen. */
+    static boolean barVisible() {
         ReplayPlayer p = ReplayPlayer.current();
-        if (p == null || ReplayRender.rendering() || mc.currentScreen instanceof ReplayEditorScreen || mc.options.hudHidden) return;
-        int w = ctx.getScaledWindowWidth(), h = ctx.getScaledWindowHeight();
-        int x0 = 10, x1 = w - 10, y = h - 30;
-        ctx.fill(x0 - 4, y - 16, x1 + 4, y + 22, 0x99000000);
-        double now = p.seconds(p.tick()), total = p.seconds(p.endTick());
-        String state = p.seeking() ? "Loading..." : (p.playing() ? "▶ " : "❚❚ ") + time(now) + " / " + time(total)
-                + (Math.abs(p.speed() - 1) > 1e-3 ? String.format(Locale.ROOT, "   %sx", trim(p.speed())) : "");
-        ctx.drawTextWithShadow(mc.textRenderer, state, x0, y - 12, 0xFFFFFFFF);
-        String hint = "P play · ←/→ 5 s · ↑/↓ speed · V view · K keyframe · E editor";
-        ctx.drawTextWithShadow(mc.textRenderer, hint, x1 - mc.textRenderer.getWidth(hint), y - 12, 0xFF9A9AA6);
-        ctx.fill(x0, y + 4, x1, y + 8, 0xFF3A3A44);
-        int span = Math.max(1, p.endTick() - p.startTick());
-        int px = x0 + (int) ((x1 - x0) * (double) (p.tick() - p.startTick()) / span);
-        ctx.fill(x0, y + 4, px, y + 8, 0xFFE5484D);
-        for (var m : p.meta.markers) {
-            int mx = x0 + (int) ((x1 - x0) * (double) (m.tick() - p.startTick()) / span);
-            ctx.fill(mx - 1, y, mx + 1, y + 12, 0xFFFFC04D);
+        return p != null && !ReplayRender.rendering() && !(mc.currentScreen instanceof ReplayEditorScreen) && !mc.options.hudHidden;
+    }
+
+    /** How far (GUI px) chat moves up while the playback dock is shown: the dock's height plus 8, so nothing prints over it. */
+    public static int chatLift() {
+        return barShown && barVisible() ? Math.max(0, Math.round((BAR_H + BAR_GAP + 8) * barVs) - 40) : 0; // chat's bottom sits 40 GUI px up
+    }
+
+    /** One key hint: the keycaps, then what they do. */
+    private record Hint(String[] keys, String label) {}
+
+    private static final Hint[] HINTS = {
+            new Hint(new String[]{"P"}, "Play"), new Hint(new String[]{"←", "→"}, "5 s"), new Hint(new String[]{"↑", "↓"}, "Speed"),
+            new Hint(new String[]{"V"}, "View"), new Hint(new String[]{"K"}, "Keyframe"), new Hint(new String[]{"E"}, "Editor")};
+
+    /**
+     * The playback dock (a kit dock, spec 7.13): 56 design px, Evade Glass, smooth font. Top row: play state, the time
+     * in tabular figures and the speed; the keys as keycaps on the right (the ones that don't fit drop from the end,
+     * labels first). Bottom: the timeline with markers (warn) and camera keyframes (info) and a white playhead.
+     */
+    private static void drawBar(DrawContext ctx) {
+        barShown = false;
+        ReplayPlayer p = ReplayPlayer.current();
+        if (!barVisible()) return;
+        barShown = true;
+        var fit = net.evadeclient.gui.PanelFit.of(mc);
+        float vs = barVs = (float) fit.vs();
+        int W = Math.round(ctx.getScaledWindowWidth() / vs), H = Math.round(ctx.getScaledWindowHeight() / vs);
+        var m = ctx.getMatrices();
+        m.pushMatrix();
+        m.scale(vs, vs);
+        net.evadeclient.util.UiFont.designG = fit.fontG();
+        var k = BAR_KIT;
+        k.boundsW = W;
+        k.boundsH = H;
+        k.begin(ctx, -1000, -1000);
+        try {
+            int bw = Math.min(W - 24, 960);
+            int x1 = (W - bw) / 2, x2 = x1 + bw, y2 = H - BAR_GAP, y1 = y2 - BAR_H;
+            if (net.evadeclient.render.ui.Glass.on())
+                net.evadeclient.gui.kit.Paint.glass(ctx, x1, y1, x2, y2, 12, net.evadeclient.gui.kit.GlassStyle.DOCK, 0, -1, -1, 0, 0);
+            else net.evadeclient.gui.kit.Paint.surface(ctx, x1, y1, x2, y2, 12, Tokens.E4.withFill(Theme.alpha(Tokens.N100, 0.94f)), 0, Float.NaN);
+            int cy = y1 + 19, x = x1 + 14;
+            // play state + time + speed
+            if (p.seeking()) {
+                k.textCentredY("Loading…", x, cy, Tokens.N800, Role.STRONG);
+                x += k.width("Loading…", Role.STRONG);
+            } else {
+                net.evadeclient.gui.PanelGlyphs.draw(ctx, p.playing() ? "pause" : "play", x, cy - 7, 14, Tokens.N950);
+                x += 22;
+                String now = time(p.seconds(p.tick())), total = " / " + time(p.seconds(p.endTick()));
+                int ty = Math.round(net.evadeclient.util.UiFont.centredY(Role.STRONG, cy, k.smooth));
+                net.evadeclient.util.UiFont.drawTabular(ctx, mc.textRenderer, now, x, ty, Tokens.N950, Role.STRONG, k.smooth);
+                x += net.evadeclient.util.UiFont.tabularWidth(mc.textRenderer, now, Role.STRONG, k.smooth);
+                net.evadeclient.util.UiFont.drawTabular(ctx, mc.textRenderer, total, x, ty, Tokens.N700, Role.STRONG, k.smooth);
+                x += net.evadeclient.util.UiFont.tabularWidth(mc.textRenderer, total, Role.STRONG, k.smooth);
+                if (Math.abs(p.speed() - 1) > 1e-3) {
+                    x += 8;
+                    x += net.evadeclient.gui.kit.Badge.draw(k, x, cy - net.evadeclient.gui.kit.Badge.H / 2, trim(p.speed()) + "×", net.evadeclient.gui.kit.Badge.Tone.NEUTRAL);
+                }
+            }
+            // key hints, right-aligned; what doesn't fit drops (labels first, then whole hints from the end)
+            int room = x2 - 14 - (x + 24);
+            boolean labels = hintsWidth(k, HINTS.length, true) <= room;
+            int n = HINTS.length;
+            if (!labels) while (n > 0 && hintsWidth(k, n, false) > room) n--;
+            int hx = x2 - 14 - hintsWidth(k, n, labels);
+            for (int i = 0; i < n; i++) {
+                Hint h = HINTS[i];
+                for (String key : h.keys()) hx += keycap(k, key, hx, cy) + 3;
+                if (labels) { hx += 2; k.textCentredY(h.label(), hx, cy, Tokens.N800, Role.SMALL); hx += k.width(h.label(), Role.SMALL); }
+                hx += i < n - 1 ? 12 : 0;
+            }
+            // timeline
+            int tx1 = x1 + 14, tx2 = x2 - 14, ty = y1 + 40;
+            int span = Math.max(1, p.endTick() - p.startTick());
+            float pos = Math.max(0, Math.min(1, (float) (p.tick() - p.startTick()) / span));
+            float px = tx1 + (tx2 - tx1) * pos;
+            net.evadeclient.gui.kit.Paint.rect(ctx, tx1, ty - 2, tx2, ty + 2, 2, Theme.alpha(Tokens.N400, 0.9f));
+            net.evadeclient.gui.kit.Paint.rect(ctx, tx1, ty - 2, px, ty + 2, 2, Tokens.N800);
+            for (var mk : p.meta.markers) {
+                float mx = tx1 + (tx2 - tx1) * (float) (mk.tick() - p.startTick()) / span;
+                net.evadeclient.gui.kit.Paint.rect(ctx, mx - 1, ty - 6, mx + 1, ty + 6, 1, Tokens.WARN);
+            }
+            for (var kf : p.project.camera) {
+                float kx = tx1 + (tx2 - tx1) * (float) (kf.tick - p.startTick()) / span;
+                net.evadeclient.gui.kit.Paint.rect(ctx, kx - 2.5f, ty + 5, kx + 2.5f, ty + 10, 1, Tokens.INFO);
+            }
+            net.evadeclient.gui.kit.Paint.circle(ctx, px, ty, 10, Theme.alpha(Tokens.N0, 0.35f));
+            net.evadeclient.gui.kit.Paint.circle(ctx, px, ty, 8, 0xFFFFFFFF);
+            k.end();
+        } finally {
+            net.evadeclient.util.UiFont.designG = 0;
+            m.popMatrix();
         }
-        for (var k : p.project.camera) {
-            int kx = x0 + (int) ((x1 - x0) * (k.tick - p.startTick()) / span);
-            ctx.fill(kx - 2, y + 10, kx + 2, y + 14, 0xFF4C8DFF);
+    }
+
+    private static int hintsWidth(net.evadeclient.gui.kit.Kit k, int n, boolean labels) {
+        int w = 0;
+        for (int i = 0; i < n; i++) {
+            Hint h = HINTS[i];
+            for (String key : h.keys()) w += keycapWidth(k, key) + 3;
+            if (labels) w += 2 + k.width(h.label(), Role.SMALL);
+            if (i < n - 1) w += 12;
         }
-        ctx.fill(px - 1, y + 1, px + 1, y + 11, 0xFFFFFFFF);
+        return w;
+    }
+
+    private static int keycapWidth(net.evadeclient.gui.kit.Kit k, String key) { return Math.max(16, k.width(key, Role.LABEL) + 10); }
+
+    /** A small keycap (sunken, like the kit's key chips), centred on {@code cy}; returns its width. */
+    private static int keycap(net.evadeclient.gui.kit.Kit k, String key, int x, int cy) {
+        int w = keycapWidth(k, key), h = 16;
+        net.evadeclient.gui.kit.Paint.surface(k.ctx, x, cy - h / 2f, x + w, cy + h / 2f, Tokens.R_XS, Tokens.SUNKEN.withFill(Tokens.N200), 0, Float.NaN);
+        k.textCentredY(key, x + (w - k.width(key, Role.LABEL)) / 2, cy, Tokens.N900, Role.LABEL);
+        return w;
     }
 
     static String trim(double v) {

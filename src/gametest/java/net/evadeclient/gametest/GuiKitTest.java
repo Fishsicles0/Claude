@@ -365,7 +365,7 @@ public final class GuiKitTest {
                 });
                 for (String f : found) responsive.add(where + " " + screen + ": " + f);
             }
-            tiers.append(where).append('=').append(ctx.computeOnClient(c -> net.evadeclient.gui.kit.Tier.current())).append(' ');
+            tiers.append(where).append('=').append(ctx.computeOnClient(c -> net.evadeclient.gui.kit.Tier.current().name())).append(' ');
         }
         scale(ctx, 1920, 1080, 2);
         ctx.setScreen(() -> null);
@@ -377,7 +377,7 @@ public final class GuiKitTest {
                 "Tiers: 854 wide is Compact, 1080p Regular, 4K Wide");
 
         // 16. HUD at 854x480 with the default preset: no two widget rects intersect after the layout pass.
-        String hudBefore = ctx.computeOnClient(c -> net.evadeclient.hud.HudLayout.snapshot());
+        String layoutBefore = ctx.computeOnClient(c -> net.evadeclient.hud.HudLayout.snapshot());
         ctx.runOnClient(c -> net.evadeclient.hud.HudLayout.applyPreset("PvP"));
         scale(ctx, 854, 480, 0);
         ctx.waitTicks(6);
@@ -403,7 +403,7 @@ public final class GuiKitTest {
         });
         ctx.takeScreenshot("kit-hud-854-pvp");
         scale(ctx, 1920, 1080, 2);
-        ctx.runOnClient(c -> net.evadeclient.hud.HudLayout.restore(hudBefore));
+        ctx.runOnClient(c -> net.evadeclient.hud.HudLayout.restore(layoutBefore));
         check(hudHits.isEmpty(), "HUD at 854x480 (PvP preset): no two widgets overlap after the layout pass (" + hudHits + ")");
 
         // 10. The tokens behind it all (Modern theme, Red accent).

@@ -33,6 +33,7 @@
     "ItemCooldownManagerAccessor",
     "MouseMixin",
     "WorldBorderEditorMixin",
+    "ReplayChatLiftMixin",
     "BossBarHudMixin",
     "ParticleManagerMixin",
     "HandledScreenMixin",
