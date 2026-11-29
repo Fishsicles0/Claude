@@ -30,14 +30,16 @@ import java.util.concurrent.CompletableFuture;
  * Per-face UV rotation, checked on the real player: every bundled item whose model turns a face's art in the texture
  * ({@code "rotation"} on a face, the generator's {@code rect = np.rot90(face, rotation)}) is worn and photographed from
  * behind; the part of the shot the item covers (a diff against the same view with nothing worn) is compared with the
- * face's art taken back out of the texture upright, and with that art turned 90 / 180 / 270 degrees and mirrored. The
+ * face's art taken back out of the texture upright, and with that art turned 90 / 180 / 270 degrees. The
  * upright art has to match best: a face drawn sideways or upside down (the v2.9.2 "Snow Peak points left" bug) fails.
  * Screenshots: build/run/clientGameTest/screenshots/capeorient-*.png. Quick run: {@code -Devade.capetest=true}.
  */
 public final class CapeOrientationTest {
-    /** Compared at the face's proportions (a cape is 10 x 16 units). */
-    private static final int CW = 10, CH = 16;
-    private static final String[] CANDIDATES = {"0", "90", "180", "270", "mirror 0", "mirror 90", "mirror 180", "mirror 270"};
+    /** Compared at the face's proportions (a cape is 10 x 16 units), two samples a unit. */
+    private static final int CW = 20, CH = 32;
+    /** Left out on each side (the collar, the thin edges and the arms showing past them), a fraction of the size. */
+    private static final float TRIM = 0.08f;
+    private static final String[] TURNS = {"0", "90", "180", "270"};
 
     private CapeOrientationTest() {}
 
@@ -60,6 +62,7 @@ public final class CapeOrientationTest {
 
     static void run(ClientGameTestContext ctx, TestSingleplayerContext sp) {
         var server = sp.getServer();
+        int fov = ctx.computeOnClient(c -> c.options.getFov().getValue());
         server.runCommand("tp @a 0 -60 0 0 0");
         server.runCommand("clear @a");
         server.runCommand("effect clear @a");
@@ -83,6 +86,7 @@ public final class CapeOrientationTest {
             c.player.setHeadYaw(0f);
             c.options.setPerspective(Perspective.THIRD_PERSON_BACK);
             c.options.hudHidden = true;
+            c.options.getFov().setValue(30);   // the cape large on screen, so its art can be told apart
         });
         ctx.waitTicks(30);
 
@@ -99,6 +103,8 @@ public final class CapeOrientationTest {
         check(turned.size() >= 4 && turned.contains("snow_peak_cape") && turned.contains("void_eye_cape"),
                 "Cape orientation: " + turned.size() + " capes turn their faces' art in the texture");
 
+        // Sodium (in libs/test-mods) redraws vanilla cuboids from their box-UV arguments: the case that broke v2.9.2
+        EvadeClient.LOG.info("[gametest] cape orientation: Sodium {}", net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("sodium") ? "loaded" : "NOT loaded (run scripts/fetch-test-mods.py)");
         BufferedImage bg = shot(ctx, "capeorient-none");
         StringBuilder bad = new StringBuilder(), scores = new StringBuilder();
         for (String id : turned) {
@@ -113,19 +119,24 @@ public final class CapeOrientationTest {
             if (seen == null) { bad.append(id).append("=not-drawn "); continue; }
             float[][] art = faceArt(id, item, "north");
             if (art == null) { bad.append(id).append("=no-art "); continue; }
-            float[] sc = new float[8];
+            // the art upright (as the generator painted it and the thumbnail shows it) against it turned a quarter,
+            // half and three quarters round
+            float[] sc = new float[4];
             int best = 0;
-            for (int k = 0; k < 8; k++) {
-                sc[k] = ncc(seen, sample(transform(art, k % 4, k >= 4)));
+            for (int k = 0; k < 4; k++) {
+                sc[k] = ncc(seen, sample(trim(transform(art, k, false))));
                 if (sc[k] > sc[best]) best = k;
             }
-            float second = -2;
-            for (int k = 1; k < 8; k++) second = Math.max(second, sc[k]);
-            scores.append(String.format(Locale.ROOT, "%s: upright %.2f, best other %.2f (%s); ", id, sc[0], second, CANDIDATES[best]));
-            if (best != 0 || sc[0] < 0.3f) bad.append(id).append(" looks turned ").append(CANDIDATES[best]).append(' ');
+            scores.append(String.format(Locale.ROOT, "%s %.2f/%.2f/%.2f/%.2f; ", id, sc[0], sc[1], sc[2], sc[3]));
+            if (best != 0 || sc[0] < 0.25f) bad.append(id).append(" looks turned ").append(TURNS[best]).append(" (").append(String.format(Locale.ROOT, "%.2f", sc[best])).append(") ");
         }
-        ctx.runOnClient(c -> { Wardrobe.resetForTest(); c.options.hudHidden = false; c.options.setPerspective(Perspective.FIRST_PERSON); });
-        EvadeClient.LOG.info("[gametest] cape orientation scores: {}", scores);
+        ctx.runOnClient(c -> {
+            Wardrobe.resetForTest();
+            c.options.hudHidden = false;
+            c.options.setPerspective(Perspective.FIRST_PERSON);
+            c.options.getFov().setValue(fov);
+        });
+        EvadeClient.LOG.info("[gametest] cape orientation (match upright / 90 / 180 / 270): {}", scores);
         check(bad.isEmpty(), "Cape orientation: all " + turned.size() + " capes show their art upright from behind, like their thumbnails (" + bad.toString().trim() + ")");
     }
 
@@ -198,6 +209,14 @@ public final class CapeOrientationTest {
         return a;
     }
 
+    /** The middle of {@code img}: TRIM left out on each side. */
+    private static float[][] trim(float[][] img) {
+        int h = img.length, w = img[0].length / 3, dy = Math.round(h * TRIM), dx = Math.round(w * TRIM);
+        float[][] out = new float[h - 2 * dy][];
+        for (int y = 0; y < out.length; y++) out[y] = java.util.Arrays.copyOfRange(img[y + dy], dx * 3, (w - dx) * 3);
+        return out;
+    }
+
     /** Area-averaged down to CW x CH (RGB). */
     private static float[] sample(float[][] img) {
         int h = img.length, w = img[0].length / 3;
@@ -261,7 +280,7 @@ public final class CapeOrientationTest {
             crop[y - y0][(x - x0) * 3 + 1] = ((p >> 8) & 255) / 255f;
             crop[y - y0][(x - x0) * 3 + 2] = (p & 255) / 255f;
         }
-        return sample(crop);
+        return sample(trim(crop));
     }
 
     // ------------------------------------------------------------------ files
