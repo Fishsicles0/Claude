@@ -144,7 +144,7 @@ public final class SettingsPage {
             if (i > 0) b.append(' ');
             b.append(keep ? x : x.toLowerCase(java.util.Locale.ROOT));
         }
-        return b.toString();
+        return net.evadeclient.gui.ColorPicker.display(b.toString()); // UK spelling on screen
     }
 
     // ------------------------------------------------------------------ render
@@ -388,6 +388,13 @@ public final class SettingsPage {
         return left;
     }
 
+    /** The on-row clash note, whole words only (the tooltip lists every name): "Also bound to X and 2 more". */
+    private static String clash(Kit k, List<String> users) {
+        String one = "Also bound to " + users.get(0) + (users.size() > 1 ? " and " + (users.size() - 1) + " more" : "");
+        if (k.width(one, Role.SMALL) <= 230) return one;
+        return "Also bound to " + users.size() + (users.size() == 1 ? " other key" : " other keys");
+    }
+
     private static boolean hasMode(Module mod) {
         for (Setting<?> st : mod.getSettings()) if (st instanceof ModeSetting && st.getName().equalsIgnoreCase("Mode")) return true;
         return false;
@@ -463,7 +470,7 @@ public final class SettingsPage {
         }
         // A clash says so on the row (in the warning colour), not only in a tooltip.
         String hint = rejected ? rejectMsg : l ? (isMenuKey(self) ? "Esc cancel · Del reset" : "Esc cancel · Del clear")
-                : tip != null ? k.ellipsize(tip, Role.SMALL, 170) : null;
+                : tip != null ? clash(k, users) : null;
         if (hint != null) {
             int hw = k.width(hint, Role.SMALL);
             k.textCentredY(hint, right - w - 8 - hw, my, rejected || tip != null && !l ? Tokens.WARN : Tokens.N700, Role.SMALL);

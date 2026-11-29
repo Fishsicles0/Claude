@@ -301,15 +301,15 @@ public class EvadeTitleScreen extends Screen {
         int fx = fl;
         add(new TitleButton(fx, fy, fb, fb, Text.translatable("options.language"), Style.ICON, "server",
                 () -> client.setScreen(new LanguageOptionsScreen(this, client.options, client.getLanguageManager())))
-                .intro(intro, 260, 0, 4)).tip(Text.translatable("options.language"));
+                .intro(intro, 260, 0, 4).plane(P_CARDS)).tip(Text.translatable("options.language"));
         fx += fb + 6;
         add(new TitleButton(fx, fy, fb, fb, Text.translatable("options.accessibility"), Style.ICON, "access",
                 () -> client.setScreen(new AccessibilityOptionsScreen(this, client.options)))
-                .intro(intro, 280, 0, 4)).tip(Text.translatable("options.accessibility"));
+                .intro(intro, 280, 0, 4).plane(P_CARDS)).tip(Text.translatable("options.accessibility"));
         fx += fb + 6;
         if (WardrobeTeaser.available() && teaserY < 0) {
             add(new TitleButton(fx, fy, fb, fb, Text.literal("Wardrobe"), Style.ICON, "wardrobe", this::openWardrobe)
-                    .intro(intro, 300, 0, 4)).tip("Wardrobe: capes, wings, hats, pets and emotes");
+                    .intro(intro, 300, 0, 4).plane(P_CARDS)).tip("Wardrobe: capes, wings, hats, pets and emotes");
             fx += fb + 6;
         }
         int cw = TitleArt.width(COPYRIGHT.getString(), Role.SMALL);
@@ -318,7 +318,7 @@ public class EvadeTitleScreen extends Screen {
             int chipW = TitleArt.width(label, Role.LABEL) + 10 + 7 + CHIP_H + 4;
             if (fx + 6 + chipW + 12 < fr - cw) {
                 add(new TitleButton(fx + 6, footerCy - CHIP_H / 2, chipW, CHIP_H, Text.literal(label), Style.CHIP, "star",
-                        () -> ConfirmLinkScreen.open(this, WhatsNew.URL)).intro(intro, 320, 0, 4)).tip(WhatsNew.HEADLINE);
+                        () -> ConfirmLinkScreen.open(this, WhatsNew.URL)).intro(intro, 320, 0, 4).plane(P_CARDS)).tip(WhatsNew.HEADLINE);
                 fx += 6 + chipW;
             }
         }
@@ -326,7 +326,7 @@ public class EvadeTitleScreen extends Screen {
 
         // The required notice, clickable to the credits like vanilla's, in the menu's own type.
         add(new TitleButton(fr - cw, footerCy - 5, cw, 10, COPYRIGHT, Style.LINK, null,
-                () -> client.setScreen(new CreditsAndAttributionScreen(this))).intro(intro, 260, 0, 4))
+                () -> client.setScreen(new CreditsAndAttributionScreen(this))).intro(intro, 260, 0, 4).plane(P_CARDS))
                 .tip("Credits and attribution");
 
         // The client's own version line is named as such ("Evade Client"), so it never reads as the launcher's.
@@ -373,9 +373,9 @@ public class EvadeTitleScreen extends Screen {
         compact = H < 330;
         int primH, rowH, tileH, quitH, gap, logoGap;
         if (H < 236) { primH = 22; rowH = 20; tileH = 30; quitH = 16; gap = 3; logoGap = 8; }
-        else if (compact) { primH = 28; rowH = 24; tileH = 36; quitH = 18; gap = 5; logoGap = 16; }
-        else if (H >= 500) { primH = 44; rowH = 32; tileH = 60; quitH = 26; gap = 10; logoGap = 40; }
-        else { primH = Tokens.H_XL; rowH = Tokens.H_LG; tileH = 46; quitH = 22; gap = 7; logoGap = 30; }
+        else if (compact) { primH = 28; rowH = 24; tileH = 36; quitH = 18; gap = 5; logoGap = 14; }
+        else if (H >= 500) { primH = 44; rowH = 32; tileH = 60; quitH = 26; gap = 10; logoGap = 30; }
+        else { primH = Tokens.H_XL; rowH = Tokens.H_LG; tileH = 46; quitH = 22; gap = 7; logoGap = 24; }
         int buttons = 2 * primH + gap + (rejoin ? gap + rowH : 0) + gap + gap + tileH + gap + quitH;
         return new Metrics(primH, rowH, tileH, quitH, gap, logoGap, buttons);
     }
@@ -540,7 +540,19 @@ public class EvadeTitleScreen extends Screen {
             y = by;
             first = false;
         }
-        return !newsItems.isEmpty();
+        if (newsItems.isEmpty()) return false;
+        // Spread what is left evenly over the gaps between items (at most 8 px each), so the card has no void above
+        // its link: the content breathes to fill it instead.
+        int gaps = 0;
+        for (int i = 1; i < newsItems.size(); i++) if (!"q".equals(newsItems.get(i)[0])) gaps++;
+        if (gaps > 0) {
+            int spare = Math.max(0, limit - y), each = Math.min(8, spare / gaps), add = 0;
+            for (int i = 1; i < newsItems.size(); i++) {
+                if (!"q".equals(newsItems.get(i)[0])) add += each;
+                newsItems.get(i)[2] = (int) newsItems.get(i)[2] + add;
+            }
+        }
+        return true;
     }
 
     private void addCardWidgets(RecentServers recent, Text mpDisabled) {
@@ -959,7 +971,10 @@ public class EvadeTitleScreen extends Screen {
             if (showVersion && c > 0.01f) {
                 float base = Theme.fade;
                 Theme.fade = c;
+                m.pushMatrix();
+                plane(ctx); // the footer lines up with the card columns, so it moves with them
                 TitleArt.textMid(ctx, versionText, versionX, footerCy, TitleArt.onDark(Tokens.N600), Role.SMALL);
+                m.popMatrix();
                 Theme.fade = base;
             }
             drawTooltip(ctx, splash);
@@ -1154,7 +1169,7 @@ public class EvadeTitleScreen extends Screen {
             String kind = (String) it[0], text = (String) it[1];
             int ly = y + (int) it[2];
             switch (kind) {
-                case "v" -> TitleArt.caps(ctx, text, l + 14, ly, TitleArt.ink(Tokens.N600), Role.CAPS_SM, 1.2f);
+                case "v" -> TitleArt.text(ctx, text, l + 14, ly, TitleArt.ink(Tokens.N600), Role.SMALL);
                 case "h" -> TitleArt.text(ctx, text, l + 14, ly, TitleArt.ink(Tokens.N950), Role.STRONG);
                 default -> {
                     // A short slanted red tick (the Evade motif) instead of a bullet, on a highlight's first line.
@@ -1310,7 +1325,9 @@ public class EvadeTitleScreen extends Screen {
                 if (!teaserLines.isEmpty()) TitleArt.text(ctx, teaserLines.get(0), tx, y + 20, TitleArt.ink(Tokens.N950), Role.SMALL);
             } else {
                 header(ctx, "Your look", tx, y, x + w - 10);
-                int ty = y + 36;
+                // The text block sits centred between the header and the Wardrobe button.
+                int blockH = teaserLines.size() * 12 + 13;
+                int ty = y + 30 + Math.max(6, (teaserH - 30 - 40 - blockH) / 2);
                 for (String line : teaserLines) {
                     TitleArt.text(ctx, line, tx, ty, TitleArt.ink(Tokens.N950), Role.STRONG);
                     ty += 12;

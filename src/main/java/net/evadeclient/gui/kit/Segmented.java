@@ -47,7 +47,7 @@ public final class Segmented {
                 // smooth-unioned, so the thumb stretches toward its new segment and snaps together when it lands.
                 tx = k.anim(id + "#xl", selX, Motion.SNAPPY);
                 // Both ends are live drops: they neck while apart and merge on landing (at most 1.6 widths apart).
-                mdx = Math.max(-1.6f * tw, Math.min(1.6f * tw, k.anim(id + "#xt", selX, Toggle.TRAIL) - tx));
+                mdx = Math.max(-1.4f * tw, Math.min(1.4f * tw, k.anim(id + "#xt", selX, Toggle.TRAIL) - tx));
             } else {
                 tx = k.anim(id + "#x", selX, Motion.SMOOTH);
             }

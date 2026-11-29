@@ -135,6 +135,7 @@ public final class MenuV3Test {
             String clientPage = ctx.computeOnClient(c -> c.currentScreen instanceof EvadeMenu ? String.valueOf(EvadeMenu.pageForTest()) : "none");
             check("SETTINGS".equals(clientPage), "Menu v3: the sidebar's Settings opens Client Settings (" + clientPage + ")");
             shot(ctx, "settings-client");
+            ctx.runOnClient(c -> EvadeMenu.openAllForTest()); // the next steps start on All mods
 
             // 4. Keyboard: Ctrl+F, type, Down to the result, Tab to its gear, Enter opens it, Escape comes back
             //    with the focus on its row.
