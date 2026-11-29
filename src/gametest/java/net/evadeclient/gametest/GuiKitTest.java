@@ -365,7 +365,7 @@ public final class GuiKitTest {
                 });
                 for (String f : found) responsive.add(where + " " + screen + ": " + f);
             }
-            tiers.append(where).append('=').append(ctx.computeOnClient(c -> net.evadeclient.gui.kit.Tier.current().name())).append(' ');
+            tiers.append(where).append('=').append((String) ctx.computeOnClient(c -> net.evadeclient.gui.kit.Tier.current().name())).append(' ');
         }
         scale(ctx, 1920, 1080, 2);
         ctx.setScreen(() -> null);

@@ -351,7 +351,7 @@ public class EvadeTitleScreen extends Screen {
         float fw = win.getFramebufferWidth(), fh = win.getFramebufferHeight();
         if (fw <= 0 || fh <= 0) return;
         int lw = TitleArt.lockupWidth(markSize);
-        float bx1 = (logoX - 24) * k, by1 = (logoY - 24) * k, bx2 = (logoX + lw + 24) * k, by2 = (logoY + markSize + 24) * k;
+        float bx1 = (logoX - 64) * k, by1 = (logoY - 32) * k, bx2 = (logoX + lw + 64) * k, by2 = (logoY + markSize + 32) * k; // the logo plus room around it
         panoramaTurn = PanoramaYaw.best(2 * bx1 / fw - 1, 1 - 2 * by2 / fh, 2 * bx2 / fw - 1, 1 - 2 * by1 / fh, fw / fh, 10f,
                 TitleScene.SWAY + TitleScene.YAW_RANGE);
     }
@@ -1120,7 +1120,7 @@ public class EvadeTitleScreen extends Screen {
             float base = beginCard(ctx, x, in);
             try {
                 header(ctx, "Continue playing", x + 14, serversY, x + w - 10);
-                if (RecentServers.get().entries().isEmpty()) ghostRows(ctx, x + 14, serversY + 36, w - 28);
+                if (RecentServers.get().entries().isEmpty()) ghostRows(ctx, x + 14, serversY + 36, w - 28, serversY + serversH - 12 - 24 - 6);
             } finally {
                 endCard(ctx, base);
             }
@@ -1168,16 +1168,17 @@ public class EvadeTitleScreen extends Screen {
     }
 
     /** The empty "Continue playing": two ghost rows (a favicon square and two bars each), so the card shows its shape. */
-    private static void ghostRows(DrawContext ctx, int x, int y, int w) {
-        for (int i = 0; i < 2; i++) {
+    private static void ghostRows(DrawContext ctx, int x, int y, int w, int maxY) {
+        int ry = y;
+        for (int i = 0; i < 2 && ry + 18 <= maxY; i++, ry += 26) {
             float a = i == 0 ? 0.5f : 0.32f;
-            int ry = y + i * 26;
             int c = TitleArt.classic() ? Theme.alpha(0xFF8B8B8B, a) : Theme.alpha(0xFFFFFFFF, 0.13f * a);
             rect(ctx, x, ry, x + 18, ry + 18, 3, c);
             rect(ctx, x + 26, ry + 2, x + 26 + Math.round((w - 26) * (i == 0 ? 0.62f : 0.48f)), ry + 8, 3, c);
             rect(ctx, x + 26, ry + 12, x + 26 + Math.round((w - 26) * (i == 0 ? 0.40f : 0.30f)), ry + 16, 2, c);
         }
-        TitleArt.textMid(ctx, "Servers you join show up here.", x, y + 2 * 26 + 6, TitleArt.ink(Tokens.N700), Role.SMALL);
+        // The line only where it fits above the button (the compact card shows the ghost rows alone).
+        if (ry + 4 <= maxY) TitleArt.textMid(ctx, "Servers you join show up here.", x, ry + 4, TitleArt.ink(Tokens.N700), Role.SMALL);
     }
 
     private static void rect(DrawContext ctx, float x1, float y1, float x2, float y2, float r, int color) {
@@ -1213,7 +1214,9 @@ public class EvadeTitleScreen extends Screen {
             boolean over = mx >= x && mx < x + w && my >= y && my < y + h;
             if (TitleArt.classic()) {
                 TitleArt.bevel(ctx, x, y, x + w, y + h, TitleArt.C_CHROME, 0xFFFFFFFF, TitleArt.C_DARK, true, false);
-            } else if (net.evadeclient.render.ui.Glass.on() && TitleArt.gpu()) {
+            } else if (net.evadeclient.render.ui.Glass.on() && TitleArt.gpu() && !TitleScreenModule.lightEffects()) {
+                // Light effects (Auto on weak and software GPUs) keep the plain surface: the glass's backdrop capture
+                // and blur cost about 60% of the frame there (measured: 14.7 against vanilla's 36.4 fps).
                 // Evade Glass (CARD): the panorama refracts through a thick lip, frosted and tinted in the middle;
                 // the specular leans toward the cursor. Content keeps 14 px from the edge (past the lip).
                 Paint.glass(ctx, x, y, x + w, y + h, Tokens.R_LG, net.evadeclient.gui.kit.GlassStyle.CARD, over ? 0.6f : 0f, mx, my, 0, 0);
