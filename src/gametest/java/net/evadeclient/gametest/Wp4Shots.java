@@ -147,6 +147,9 @@ final class Wp4Shots {
         shot(ctx, "schematics" + sfx, c -> new SchematicBrowserScreen(null));
         shot(ctx, "materials" + sfx, c -> new MaterialListScreen(null));
         shot(ctx, "hud-editor" + sfx, c -> new HudEditorScreen(null));
+        if (!sfx.isEmpty()) hudShot(ctx, "hud-editor-add-dock" + sfx, s -> s.openAddForTest());
+        if (!sfx.isEmpty()) shot(ctx, "setup-tune" + sfx, c -> { var w = new SetupWizardScreen(null); w.nextForTest(); return w; });
+        if (!sfx.isEmpty()) shot(ctx, "waypoints" + sfx, c -> new WaypointManagerScreen(null));
         shot(ctx, "server-prompt" + sfx, c -> new ServerPromptScreen(new net.evadeclient.api.ApiPrompts.Prompt(
                 "prompt.input", "isle", "Name your island", "Up to 24 letters", "", 24, null)));
     }

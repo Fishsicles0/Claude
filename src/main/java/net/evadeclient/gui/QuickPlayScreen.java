@@ -82,8 +82,33 @@ public final class QuickPlayScreen extends Screen {
         Paint.scrim(ctx, width, height, fade());
     }
 
+    /** GUI px per design px (see {@link PanelFit}): small windows lay out at 1 device px per design px. */
+    private float vs = 1f;
+
     @Override
     public void render(DrawContext ctx, int mx, int my, float delta) {
+        PanelFit fit = PanelFit.of(client);
+        vs = (float) fit.vs();
+        int realW = width, realH = height;
+        width = Math.round(realW / vs);
+        height = Math.round(realH / vs);
+        var mm = ctx.getMatrices();
+        mm.pushMatrix();
+        mm.scale(vs, vs);
+        net.evadeclient.util.UiFont.designG = fit.fontG();
+        try {
+            kit.boundsW = width;
+            kit.boundsH = height;
+            renderScaled(ctx, (int) Math.floor(mx / vs), (int) Math.floor(my / vs), delta);
+        } finally {
+            net.evadeclient.util.UiFont.designG = 0;
+            mm.popMatrix();
+            width = realW;
+            height = realH;
+        }
+    }
+
+    private void renderScaled(DrawContext ctx, int mx, int my, float delta) {
         super.render(ctx, mx, my, delta);
         kit.begin(ctx, mx, my);
         ww = Math.min(680, width - 20);
@@ -273,17 +298,17 @@ public final class QuickPlayScreen extends Screen {
 
     @Override
     public boolean mouseClicked(Click click, boolean doubled) {
-        return kit.mouseClicked(click.x(), click.y(), click.button()) || super.mouseClicked(click, doubled);
+        return kit.mouseClicked(click.x() / vs, click.y() / vs, click.button()) || super.mouseClicked(click, doubled);
     }
 
     @Override
     public boolean mouseReleased(Click click) {
-        return kit.mouseReleased(click.x(), click.y(), click.button()) || super.mouseReleased(click);
+        return kit.mouseReleased(click.x() / vs, click.y() / vs, click.button()) || super.mouseReleased(click);
     }
 
     @Override
     public boolean mouseDragged(Click click, double dx, double dy) {
-        return kit.mouseDragged(click.x(), click.y(), click.button()) || super.mouseDragged(click, dx, dy);
+        return kit.mouseDragged(click.x() / vs, click.y() / vs, click.button()) || super.mouseDragged(click, dx, dy);
     }
 
     @Override

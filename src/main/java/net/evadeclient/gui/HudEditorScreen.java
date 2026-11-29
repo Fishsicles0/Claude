@@ -230,6 +230,15 @@ public class HudEditorScreen extends Screen {
     public void openHelpForTest() { togglePop(Pop.HELP, -1, -1); }
     public String popoverForTest() { return pop.name(); }
     public int undoDepth() { return undo.size(); }
+    /** Where each enabled widget showed last frame (HUD units, after the layout pass): name → {x, y, w, h}. */
+    public Map<String, int[]> shownRectsForTest() {
+        Map<String, int[]> out = new java.util.LinkedHashMap<>();
+        float kh = net.evadeclient.hud.Hud.scale();
+        int hudW = Math.round(width / kh), hudH = Math.round(height / kh);
+        for (HudElementModule el : EvadeClient.modules.hudElements())
+            if (el.isEnabled() && el.shouldShow()) out.put(el.getName(), new int[]{gx(el, hudW), gy(el, hudH), el.scaledWidth(), el.scaledHeight()});
+        return out;
+    }
     public int redoDepth() { return redo.size(); }
     public Set<HudElementModule> selection() { return selection; }
 
@@ -751,6 +760,9 @@ public class HudEditorScreen extends Screen {
         int y = popAbove ? popY - h : popY;
         x = Math.max(6, Math.min(sw - w - 6, x));
         y = Math.max(6, Math.min(sh - h - 6, y));
+        // Opened at the mouse: never over the dock (above it when there is room, else below it).
+        if (!popFromDock && dockY2 > 0 && x < dockX2 && x + w > dockX1 && y < dockY2 && y + h > dockY1)
+            y = dockY1 - 8 - h >= 6 ? dockY1 - 8 - h : Math.min(sh - h - 6, dockY2 + 8);
         popX1 = x; popY1 = y; popX2 = x + w; popY2 = y + h;
         net.evadeclient.gui.kit.Paint.surface(kit.ctx, x, y, x + w, y + h, Tokens.R_MD, Tokens.E4.withFill(Theme.alpha(Tokens.N300, 0.98f)), 0, Float.NaN);
         kit.barrier("pop#body", x, y, x + w, y + h, null);
