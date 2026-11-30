@@ -240,7 +240,7 @@ public final class OpenToFriends {
                 while (INVITES.size() > 10) INVITES.remove(0);
             }
             boolean inGame = MinecraftClient.getInstance().world != null;
-            String what = world.isBlank() ? "their world" : "their world \"" + world + "\"";
+            String what = world.isBlank() ? "their world" : "their world “" + world + "”";
             // Inline Join / Dismiss on the toast (they work while a screen is open; in game the chat line has [Join]).
             Notifications.push("World invite", name + " invited you to " + what, Notifications.Level.INFO, 10_000,
                     java.util.List.of(new Notifications.Action("Dismiss", () -> {}),

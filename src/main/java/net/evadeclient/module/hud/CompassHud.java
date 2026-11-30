@@ -31,7 +31,7 @@ public class CompassHud extends HudElementModule {
     private static final String[] LABELS_8 = {"S", "SW", "W", "NW", "N", "NE", "E", "SE"};
     private static final String[] LABELS_16 = {"S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW",
             "N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE"};
-    private static final int DEFAULT_Y = 2, STRIP = 13, READOUT = 9;
+    private static final int DEFAULT_Y = 2, STRIP = 13, READOUT = 12;
     private static final int SPAWN_COLOR = 0xFF3BE37A;
     /** Pixels per degree of older versions' strip at Zoom 1 (for moving Zoom onto Field Of View). */
     private static final double LEGACY_PX_PER_DEG = 1.6;
@@ -150,7 +150,7 @@ public class CompassHud extends HudElementModule {
         float fovDeg = Math.max(1f, fov.getFloat());
         float half = fovDeg / 2f, pxPerDeg = width / fovDeg;
         int center = left + width / 2;
-        int label = labelColor.get(), dim = Theme.lerpColor(label, 0xFF000000, 0.4f), faint = Theme.lerpColor(label, 0xFF000000, 0.6f);
+        int label = labelColor.get(), dim = Theme.lerpColor(label, 0xFF000000, 0.1f), faint = Theme.lerpColor(label, 0xFF000000, 0.5f);
 
         // Fewer labels when they'd run into each other on a narrow strip or a wide field of view.
         int n = points.is("16 Points") ? 16 : points.is("4 Points") ? 4 : 8;
@@ -185,7 +185,7 @@ public class CompassHud extends HudElementModule {
                 String l = labels[i];
                 int c = l.equals("N") ? northColor.get() : i % (n / 4) == 0 ? label : dim;
                 Text t = styled(l);
-                ctx.drawTextWithShadow(tr, t, px - tr.getWidth(t) / 2, s + 4, faded(c, rel, half));
+                net.evadeclient.hud.HudDraw.shadowed(ctx, tr, t, px - tr.getWidth(t) / 2, s + 4, faded(c, rel, half, 0.5f));
             }
 
             if (numbers) {
@@ -199,7 +199,7 @@ public class CompassHud extends HudElementModule {
                     m.pushMatrix();
                     m.translate(px - tr.getWidth(t) * 0.25f, s + 6);
                     m.scale(0.5f, 0.5f);
-                    ctx.drawTextWithShadow(tr, t, 0, 0, faded(dim, rel, half));
+                    net.evadeclient.hud.HudDraw.shadowed(ctx, tr, t, 0, 0, faded(dim, rel, half));
                     m.popMatrix();
                 }
             }
@@ -213,7 +213,8 @@ public class CompassHud extends HudElementModule {
         if (showReadout) {
             String text = readoutText(yaw, mc.player != null && mc.player.hasReducedDebugInfo());
             Text t = styled(text);
-            ctx.drawTextWithShadow(tr, t, center - tr.getWidth(t) / 2, above ? top + 2 : top + STRIP, dim);
+            // Wholly outside the strip (never straddling its edge), 2 units off it, with 2 units free below it.
+            net.evadeclient.hud.HudDraw.shadowed(ctx, tr, t, center - tr.getWidth(t) / 2, above ? top + 1 : top + STRIP + 2, dim);
         }
     }
 
@@ -224,10 +225,14 @@ public class CompassHud extends HudElementModule {
     }
 
     /** {@code color} faded towards the ends of the strip (Edge Fade). */
-    private int faded(int color, float rel, float half) {
+    private int faded(int color, float rel, float half) { return faded(color, rel, half, 0.85f); }
+
+    /** {@code color} faded towards the strip's ends by up to {@code depth}; labels fade less than ticks so SE/SW stay
+     *  legible (CRITIQUE5: about 2.6:1 against the bar). */
+    private int faded(int color, float rel, float half, float depth) {
         if (!edgeFade.get() || half <= 0) return color;
         float f = rel / half;
-        return Theme.alpha(color, 1f - 0.85f * f * f);
+        return Theme.alpha(color, 1f - depth * f * f);
     }
 
     /** "247°", "247° SW" or "SW (-X)"; degrees give way to the point where the server hides coordinates. */
@@ -322,16 +327,14 @@ public class CompassHud extends HudElementModule {
         if (dist < 0) dist = Math.sqrt(dx * dx + dz * dz);
         String d = showDist ? distance(dist) : null;
         String text = name == null ? d : d == null ? name : name + " " + d;
-        Text t = styled(text);
-        float w = tr.getWidth(t) * 0.5f;
+        // The marker label in the smooth UI font's smallest role, rasterised for this scale (CRITIQUE5: the scaled
+        // pixel font with its offset shadow read as a doubled red ghost over the ticks), kept inside the strip.
+        var role = net.evadeclient.util.UiFont.Role.TINY;
+        float w = net.evadeclient.util.UiFont.width(ctx, tr, text, role, true);
         boolean right = side != 0 ? side < 0 : px >= center;
         float tx = right ? px + 4 : px - 3 - w;
-        var m = ctx.getMatrices();
-        m.pushMatrix();
-        m.translate(tx, s + 1);
-        m.scale(0.5f, 0.5f);
-        ctx.drawTextWithShadow(tr, t, 0, 0, color | 0xFF000000);
-        m.popMatrix();
+        tx = Math.max(left + 2, Math.min(tx, left + width - 2 - w));
+        net.evadeclient.util.UiFont.draw(ctx, tr, text, Math.round(tx), s + 1, color | 0xFF000000, role, true);
     }
 
     /** "85m", "1.2km". */

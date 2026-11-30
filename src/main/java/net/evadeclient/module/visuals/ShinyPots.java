@@ -77,7 +77,7 @@ public class ShinyPots extends Module {
     }
 
     public ShinyPots() {
-        super("ShinyPots", "Makes potions glint, with optional slot tints and level and time badges.", Category.VISUALS);
+        super("Shiny Pots", "Makes potions glint, with optional slot tints and level and time badges.", Category.VISUALS);
         INSTANCE = this;
     }
 

@@ -18,10 +18,16 @@ final class StartupChecks {
 
     /** What's new in this launcher version (newest first; shown once after an update). */
     static final String[][] WHATS_NEW = {
-            {"Always up to date", "The launcher now looks for a new Evade and a new launcher every 10 minutes and again right before Play, so leaving it open never keeps you on an old version."},
-            {"Add-ons tab", "Mods > Add-ons installs Distant Horizons, Flashback, Litematica, MiniHUD, SkyHanni and Axiom from Modrinth in one click, with each one's licence and what was tested."},
-            {"Smarter mod checks", "Version clashes are spotted (e.g. a mod that needs a different Sodium), no more false \"problems will stop the game\" warnings, and an overlap with an Evade mod offers to switch Evade's off."},
-            {"Updates ask first", "When a newer Evade Launcher is out, it asks before updating, checks the download's SHA-256, and never installs an older version."}};
+            {"Evade 3.1", "The finished new look: install it from Home, or let it update on its own."},
+            {"Neutral tabs", "Segmented controls lose their red tick, like the client's."},
+            {"Calmer switches", "Switches that are on are a light grey instead of red, like the client's settings."},
+            {"Plainer words", "Real ellipses and sentence-case labels across the launcher and Clips."},
+            {"Calmer crash help", "A crash card is only as tall as it needs to be, with one red edge instead of a red wash."},
+            {"Clips matches the launcher", "The Clips pages use the same dark buttons and colours as the rest of the launcher."},
+            {"A new look", "The launcher matches Evade 3.0: sharper, calmer and easier to read, with Evade Glass on the account card (switch it off in Settings)."},
+            {"Honest update status", "If the launcher can't check for updates it says so, with when it last checked and a Retry, instead of showing \"Up to date\"."},
+            {"Fixes itself", "If a download doesn't match the release list, the launcher fetches a fresh list and retries on its own."},
+            {"One version everywhere", "Every screen shows the same client and launcher version."}};
 
     /** Checks every installed instance's own mods and packs; {@code report(instance, updates)} runs for each with updates. */
     static void modUpdates(List<Launcher.Instance> instances, BiConsumer<Launcher.Instance, Integer> report) {

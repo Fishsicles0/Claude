@@ -165,7 +165,7 @@ public class ModBrowserScreen extends Screen {
     private static final int DETAIL_W = 296, ROW = 56, IROW = 46, GAP = 6;
 
     public ModBrowserScreen(Screen returnTo) {
-        super(Text.literal("Mod Browser"));
+        super(Text.literal("Mod browser"));
         this.returnTo = returnTo;
     }
 
@@ -739,7 +739,8 @@ public class ModBrowserScreen extends Screen {
             if (hero && y - si + HERO_H > y) renderHero(ctx, hits.get(0), x, y - si, w);
             if (hero) {
                 // 24 above, 10 below, on the rows' content edge (the icon's left).
-                text(ctx, "MOST POPULAR", x + 10, y + HERO_H + 24 - si, Tokens.N700, Role.CAPS);
+                text(ctx, "RESULTS", // the sort dropdown says the order; a "Most popular" heading contradicted "Relevance"
+                         x + 10, y + HERO_H + 24 - si, Tokens.N700, Role.CAPS);
             }
             for (int i = first; i < hits.size(); i++) {
                 int ry = y + top0 + (i - first) * (ROW + GAP) - si;
@@ -787,18 +788,17 @@ public class ModBrowserScreen extends Screen {
         boolean hv = hover(x, y, x + w, y + HERO_H);
         float h = animate("hero", hv ? 1 : 0, 14);
         net.evadeclient.gui.kit.Paint.surface(ctx, x, y, x + w, y + HERO_H, Tokens.R_LG, Tokens.E3.withFill(Theme.lerpColor(Tokens.N200, Tokens.N250, h)), h, mouseX - x);
-        // The accent surface fades out over the first 15%: a quiet warmth, no red wash.
-        net.evadeclient.gui.kit.Paint.hgradient(ctx, x, y, x + Math.round(w * 0.15f), y + HERO_H, Tokens.R_LG, Tokens.ACCENT_SURFACE, Tokens.ACCENT_SURFACE & 0xFFFFFF);
+        // Neutral card (CRITIQUE3): the eyebrow's slant tick is the only accent; the tab underline keeps the red.
         if (h > 0.01f) net.evadeclient.gui.kit.Paint.ring(ctx, x, y, x + w, y + HERO_H, Tokens.R_LG, Theme.alpha(0xFFFFFFFF, 0.06f * h), 1f);
         // The icon on its own raised tile: 12 above and below, the card is its content plus 24.
         net.evadeclient.gui.kit.Paint.surface(ctx, x + 12, y + 12, x + 92, y + 92, 16, Tokens.E3.noAmbient().withFill(Tokens.N250), h, Float.NaN);
-        iconMask = Tokens.N250;
-        drawIcon(ctx, "hit:" + hit.projectId(), hit.iconUrl(), hit.projectId(), null, hit.title(), x + 20, y + 20, 64);
+        // One frame (CRITIQUE4): the icon fills its tile edge to edge, masked to the tile's corners in the card colour.
+        iconMask = Theme.lerpColor(Tokens.N200, Tokens.N250, h);
+        drawIcon(ctx, "hit:" + hit.projectId(), hit.iconUrl(), hit.projectId(), null, hit.title(), x + 12, y + 12, 80);
         iconMask = 0;
         int tx = x + 108;
-        // The eyebrow: a slant tick and neutral caps (the red is the tick, not the word).
-        net.evadeclient.gui.kit.Paint.slant(ctx, tx, y + 16, tx + 2, y + 24, Tokens.A500);
-        text(ctx, "FEATURED", tx + 8, y + 17, Tokens.N700, Role.CAPS);
+        // The eyebrow: neutral caps only; the tab underline above already carries the page's red (CRITIQUE5).
+        text(ctx, "FEATURED", tx, y + 17, Tokens.N700, Role.CAPS);
         text(ctx, ellipsize(Role.TITLE, hit.title(), w - 240), tx, y + 29, Tokens.N950, Role.TITLE);
         int my = y + 47, mx2 = tx;
         String by = ellipsize(Role.LABEL, "by " + hit.author(), 180);
@@ -845,16 +845,17 @@ public class ModBrowserScreen extends Screen {
         int bw = 82;
         installButton(ctx, hit, right - bw, y + (ROW - 22) / 2, bw, 22);
         right -= bw + 14;
-        // Downloads and freshness, tabular, right-aligned before the action.
+        // Downloads and freshness in one fixed column (CRITIQUE3: right-aligned text of different widths left the
+        // icons ragged): icons on one x, text left-aligned after them.
         String dl = compact(hit.downloads());
-        int dlw = width(Role.LABEL, dl);
-        net.evadeclient.gui.menu.ModuleIcons.draw(ctx, "hub:download", right - dlw - 14, y + 13, 10, Tokens.N600);
-        text(ctx, dl, right - dlw, y + 14, Tokens.N800, Role.LABEL);
         String up = ago(hit.dateModified());
-        int uw = width(Role.SMALL, up);
-        net.evadeclient.gui.menu.ModuleIcons.draw(ctx, "hub:clock", right - uw - 13, y + 29, 9, Tokens.N600);
-        text(ctx, up, right - uw, y + 30, Tokens.N600, Role.SMALL);
-        uw += 13;
+        int metaW = 14 + Math.max(width(Role.LABEL, "888.8M"), width(Role.SMALL, "11 months ago"));
+        int mx0 = right - metaW;
+        net.evadeclient.gui.menu.ModuleIcons.draw(ctx, "hub:download", mx0, y + 13, 10, Tokens.N600);
+        text(ctx, dl, mx0 + 14, y + 14, Tokens.N800, Role.LABEL);
+        net.evadeclient.gui.menu.ModuleIcons.draw(ctx, "hub:clock", mx0 + 1, y + 29, 9, Tokens.N600);
+        text(ctx, up, mx0 + 14, y + 30, Tokens.N600, Role.SMALL);
+        int dlw = metaW - 13, uw = metaW;
         int textW = right - Math.max(dlw + 13, uw) - 14 - tx;
         String title = ellipsize(Role.STRONG, hit.title(), textW);
         text(ctx, title, tx, y + 10, Tokens.N950, Role.STRONG);
@@ -1015,7 +1016,7 @@ public class ModBrowserScreen extends Screen {
             y += 10;
 
             if (detailLoading) {
-                text(ctx, "Loading details...", x, y, Theme.TEXT_DIM, Role.LABEL);
+                text(ctx, "Loading details…", x, y, Theme.TEXT_DIM, Role.LABEL);
                 y += 14;
             } else if (detailError != null) {
                 for (String line : wrap(Role.LABEL, detailError, w)) { text(ctx, line, x, y, Theme.DANGER, Role.LABEL); y += 11; }
@@ -1115,7 +1116,7 @@ public class ModBrowserScreen extends Screen {
         if (plan != null && plan.projectId().equals(pid)) return renderPlan(ctx, x, y, w);
         boolean hv = hover(x, y, x + w, y + 24) && !planning;
         button(ctx, "install", x, y, x + w, y + 24, hv, Theme.RED, Theme.RED_BRIGHT, Theme.RED, Theme.RED_BRIGHT);
-        centered(ctx, planning ? "Checking what it needs..." : "Install", x, x + w, y + 8, Theme.ON_ACCENT, Role.STRONG);
+        centered(ctx, planning ? "Checking what it needs…" : "Install", x, x + w, y + 8, Theme.ON_ACCENT, Role.STRONG);
         if (!planning) hot(x, y, x + w, y + 24, () -> planInstall(pid));
         y += 24;
         if (planError != null) {
@@ -1132,7 +1133,7 @@ public class ModBrowserScreen extends Screen {
     private int renderContentInstall(DrawContext ctx, Hit hit, int x, int y, int w) {
         if (detailLoading) {
             Theme.roundBordered(ctx, x, y, x + w, y + 24, Theme.CONTROL, Theme.BORDER);
-            centered(ctx, "Loading...", x, x + w, y + 8, Theme.TEXT_DIM, Role.STRONG);
+            centered(ctx, "Loading…", x, x + w, y + 8, Theme.TEXT_DIM, Role.STRONG);
             return y + 24;
         }
         Version v = versions == null ? null : ContentInstaller.newest(versions);
@@ -1244,7 +1245,7 @@ public class ModBrowserScreen extends Screen {
     private void renderInstalled(DrawContext ctx) {
         // actions
         int y = cy;
-        String chk = checking ? "Checking..." : "Check for updates";
+        String chk = checking ? "Checking…" : "Check for updates";
         int cw1 = width(Role.LABEL, chk) + 20;
         boolean h1 = hover(cx, y, cx + cw1, y + 22) && !checking;
         button(ctx, "check", cx, y, cx + cw1, y + 22, h1, Theme.CONTROL, Theme.CONTROL_HOVER, Theme.BORDER, Theme.BORDER);
@@ -1263,7 +1264,7 @@ public class ModBrowserScreen extends Screen {
                 Notifications.push("Couldn't open the folder", String.valueOf(e.getMessage()), false);
             }
         });
-        String note = scanning && installed.isEmpty() ? "Reading the mods folder..." : updateNote != null ? updateNote
+        String note = scanning && installed.isEmpty() ? "Reading the mods folder…" : updateNote != null ? updateNote
                 : installed.size() + (installed.size() == 1 ? " mod" : " mods") + " in " + shortPath(browser.manager.modsDir());
         int nx = ox + ow + 12;
         text(ctx, ellipsize(Role.LABEL, note, cx + cw - nx), nx, y + 8, updateNote != null && !updates.isEmpty() ? Theme.RED_BRIGHT : Theme.TEXT_DIM, Role.LABEL);
@@ -1310,7 +1311,7 @@ public class ModBrowserScreen extends Screen {
         String reason = ModManager.protectedReason(mod);
         String state = busy.get(mod.fileName());
         if (state != null) {
-            right = chip(ctx, state + "...", right, by + 4, Theme.TEXT_SOFT, Theme.CONTROL);
+            right = chip(ctx, state + "…", right, by + 4, Theme.TEXT_SOFT, Theme.CONTROL);
         } else if (pending) {
             right = chip(ctx, "Removed on restart", right, by + 4, Theme.WARN, Theme.alpha(Theme.WARN, 0.16f));
         } else {
@@ -1732,9 +1733,9 @@ public class ModBrowserScreen extends Screen {
 
     private String ellipsize(Role r, String s, int max) {
         if (s == null || width(r, s) <= max) return s;
-        int dots = width(r, "...");
+        int dots = width(r, "…");
         if (max <= dots) return "";
-        return trim(r, s, max - dots).stripTrailing() + "...";
+        return trim(r, s, max - dots).stripTrailing() + "…";
     }
 
     private String trimStart(String s, int max) {

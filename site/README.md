@@ -34,3 +34,11 @@ Worker `evade-client` using static assets:
   `claude/evade-client-minecraft-yt571w`) and runs `npx wrangler deploy` on every push, so pushing is deploying.
 - Domains: `evadeclient.com` is a Worker custom domain; `www.evadeclient.com` is a Worker route
   (`www.evadeclient.com/*`) with a proxied `AAAA 100::` DNS record.
+
+## Home page feature rows
+
+The "A closer look" rows put real in-game panels over small isometric block scenes. The scenes
+(`site/assets/iso-*.svg`) come from `scripts/iso-scenes.py`; `scripts/build-shots.py` cuts the panel crops
+(`panel-mods.webp`) from the gametest screenshots. `panel-emotes.webp` is cut by hand from
+`docs/gui/shots/emote-wheel-glass.jpg`. The cosmetics row and the emote count come from `site-src/cosmetics/catalog.json`
+at build time (`COS_ROW` in `scripts/build-pages.py`). The FPS card uses only our own measured numbers (see the FAQ).

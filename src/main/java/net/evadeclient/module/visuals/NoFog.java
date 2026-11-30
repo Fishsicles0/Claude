@@ -54,7 +54,7 @@ public class NoFog extends Module {
             .describe("Also remove the haze where the sky meets the horizon, for a crisp horizon line."));
 
     public NoFog() {
-        super("NoFog", "Clears distance fog. Water, lava, snow, Blindness and Darkness fog stay.", Category.VISUALS);
+        super("No Fog", "Clears distance fog. Water, lava, snow, Blindness and Darkness fog stay.", Category.VISUALS);
     }
 
     /** NoFog while it's switched on, otherwise null. */

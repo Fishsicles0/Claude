@@ -518,7 +518,7 @@ public class HudEditorScreen extends Screen {
         String more = selection.size() > 1 && selection.contains(el) ? "  ·  +" + (selection.size() - 1) : "";
         String text = el.getName() + "  ·  " + w + "×" + h + "  ·  x " + x + "  y " + y + "  ·  " + Math.round(el.scale.get() * 100) + "%"
                 + (el.locked.get() ? "  ·  locked" : "") + more;
-        int tw = UiFont.tabularWidth(textRenderer, text, Role.TINY, kit.smooth) + 18, th = 16;
+        int tw = UiFont.tabularWidth(textRenderer, text, Role.TINY, kit.smooth) + 16 + 8, th = 16; // dot + 16 before, 8 after
         float kk = k;
         float gx1 = x * kk, gy1 = y * kk, gx2 = (x + w) * kk, gy2 = (y + h) * kk;
         float[][] spots = {
@@ -796,7 +796,7 @@ public class HudEditorScreen extends Screen {
                 {"map", "World", "map"}, {"biome", "World", "map"}, {"clock", "World", "clock"}, {"day", "World", "clock"},
                 {"time", "World", "clock"}, {"weather", "World", "visuals"}, {"light", "World", "visuals"},
                 {"saturation", "World", "heart"}, {"food", "World", "heart"}, {"tnt", "World", "warn"}, {"schematic", "World", "schematic"},
-                {"bedwars", "Social", "bed"}, {"bed wars", "Social", "bed"}, {"party", "Social", "users"}, {"friend", "Social", "users"},
+                {"bedwars", "Combat", "bed"}, {"bed wars", "Combat", "bed"}, {"party", "Social", "users"}, {"friend", "Social", "users"},
                 {"hypixel", "Social", "server"}, {"player", "Social", "users"}, {"chat", "Social", "chat"}, {"server", "Info", "server"},
                 {"fps", "Info", "gauge"}, {"ping", "Info", "server"}, {"memory", "Info", "layers"}, {"tps", "Info", "gauge"},
                 {"connection", "Info", "server"}, {"list", "Info", "list"}, {"scoreboard", "Info", "list"},
@@ -808,7 +808,7 @@ public class HudEditorScreen extends Screen {
 
     /** One glyph per widget, so no two rows in Add widget look alike. */
     private static final Map<String, String> GLYPHS = Map.ofEntries(
-            Map.entry("Action Bar", "hub:bar"), Map.entry("ArmorHUD", "hub:armor"), Map.entry("BedWars Helper", "hub:bed"),
+            Map.entry("Action Bar", "hub:bar"), Map.entry("Armor HUD", "hub:armor"), Map.entry("BedWars Helper", "hub:bed"),
             Map.entry("CPS", "hub:mouse"), Map.entry("Clock", "hub:clock"), Map.entry("Combo Counter", "hub:sword"),
             Map.entry("Connection Watch", "hub:wifi"), Map.entry("Cooldowns", "hub:hourglass"), Map.entry("Coordinates", "pin"),
             Map.entry("Custom Text", "hub:text"), Map.entry("Day Counter", "hub:sun"), Map.entry("Direction HUD", "hub:compass"),
@@ -821,7 +821,7 @@ public class HudEditorScreen extends Screen {
             Map.entry("Saturation", "hub:apple"), Map.entry("Schematic Materials", "schematic"), Map.entry("Scoreboard", "hub:table"),
             Map.entry("Server Address", "server"), Map.entry("Server TPS", "hub:orbit"), Map.entry("Speed", "hub:motion"),
             Map.entry("Stopwatch", "hub:stopwatch"), Map.entry("Subtitles", "hub:speaker"), Map.entry("Tech Info", "hub:brackets"),
-            Map.entry("Titles", "hub:tooltip"), Map.entry("ToggleSprint", "hub:sprint"), Map.entry("Totem Counter", "hub:heart"),
+            Map.entry("Titles", "hub:tooltip"), Map.entry("Toggle Sprint", "hub:sprint"), Map.entry("Totem Counter", "hub:heart"),
             Map.entry("Watermark", "hub:watermark"));
 
     /** Custom Text 1, 2, 3 show as one row ("Custom text", with how many are free); this is how many. */
@@ -829,11 +829,14 @@ public class HudEditorScreen extends Screen {
 
     private static boolean customText(HudElementModule el) { return el.getName().startsWith("Custom Text"); }
 
+    /** Widgets left out of Add widget (the screenshot runs hide the gametest's example add-ons). */
+    public static java.util.function.Predicate<HudElementModule> hideFromAdd = el -> false;
+
     private List<HudElementModule> addable() {
         String q = net.evadeclient.gui.kit.SearchField.text(kit, "add#q").strip().toLowerCase(java.util.Locale.ROOT);
         List<HudElementModule> off = new ArrayList<>();
         for (HudElementModule el : EvadeClient.modules.hudElements())
-            if (!el.isEnabled() && HudLayout.ownsVisibility(el)
+            if (!el.isEnabled() && HudLayout.ownsVisibility(el) && !hideFromAdd.test(el)
                     && (addTab.equals("All") || kind(el)[0].equals(addTab))
                     && (q.isEmpty() || el.getName().toLowerCase(java.util.Locale.ROOT).contains(q)
                     || el.getDescription().toLowerCase(java.util.Locale.ROOT).contains(q))) off.add(el);
@@ -857,7 +860,7 @@ public class HudEditorScreen extends Screen {
         int x = px0 + 12, y = py0 + 12, w = addW - 24;
         kit.text("Add widget", x, y + 1, Tokens.N950, Role.STRONG);
         String n = list.size() + " to add";
-        kit.text(n, x + w - kit.width(n, Role.SMALL), y + 2, Tokens.N600, Role.SMALL);
+        kit.text(n, x + w - kit.width(n, Role.SMALL), y + 2, Tokens.N700, Role.SMALL);
         y += 18;
         net.evadeclient.gui.kit.SearchField.draw(kit, "add#q", x, y, w, "Search widgets", null, true);
         y += net.evadeclient.gui.kit.SearchField.H + 6;
@@ -1078,7 +1081,7 @@ public class HudEditorScreen extends Screen {
         kit.barrier("help#scrim", 0, 0, sw, sh, this::closePop);
         Theme.fill(ctx, 0, 0, sw, sh, Theme.alpha(Tokens.N0, 0.55f));
         String[][] keys = {
-                {"Drag", "Move (snaps to edges and other widgets)"}, {"Shift Click", "Pick several"},
+                {"Drag", "Move (snaps to edges and other widgets)"}, {"Shift-click", "Pick several"},
                 {"Drag on empty", "Box-pick widgets"}, {"Ctrl A", "Pick every widget"},
                 {"Scroll", "Resize"}, {"Drag a corner", "Resize from the opposite corner"},
                 {"Arrows", "Nudge 1 (Shift: 10)"}, {"Right-click", "Widget menu, or add one on empty space"},

@@ -140,7 +140,7 @@ public class EvadeIcons extends Module {
             return;
         }
         authing = true;
-        statusText = "Signing in...";
+        statusText = "Signing in…";
         // Proof without Mojang's join check (Mojang refuses those from our server): the Mojang-signed chat key
         // every Microsoft account has, and our one-time id signed with its private half. No token leaves the game.
         mc.getProfileKeys().fetchKeyPair().thenCombine(post("/auth/challenge", new JsonObject(), null), (keys, ch) -> {
@@ -187,7 +187,7 @@ public class EvadeIcons extends Module {
         if (t == null) return;
         lastPresence = System.currentTimeMillis();
         post("/presence", new JsonObject(), t).whenComplete((res, err) -> {
-            if (err != null && String.valueOf(err.getMessage()).contains("401")) { token = null; statusText = "Signing in again..."; }
+            if (err != null && String.valueOf(err.getMessage()).contains("401")) { token = null; statusText = "Signing in again…"; }
             UUID me = mc.getSession().getUuidOrNull();
             if (res != null) statusText = "Signed in as " + mc.getSession().getUsername() + ": your icon is showing";
             if (res != null && me != null) CACHE.remove(me); // show our own icon on the next lookup
@@ -234,7 +234,7 @@ public class EvadeIcons extends Module {
         if (!m.authing && (m.token == null || now > m.tokenExpiry - 60_000) && now >= m.nextAuthAttempt) m.signIn();
     }
 
-    /** Where signing in is: "Signing in...", "Signed in as ...", why it failed. */
+    /** Where signing in is: "Signing in…", "Signed in as ...", why it failed. */
     public static String signInStatus() { return statusText; }
 
     /** evadeclient.com refused the token (HTTP 401): drop it so the next request signs in again. */

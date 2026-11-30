@@ -17,6 +17,8 @@ import org.joml.Matrix3x2f;
  * allowed); colours are ARGB and honour {@link Theme#fade}.
  */
 public final class Paint {
+    /** The least tint alpha of a Lite glass panel that holds text (WINDOW, CARD, DOCK, SHEET). */
+    public static final float LITE_FLOOR = 0.96f;
     private Paint() {}
 
     // ------------------------------------------------------------------ cursor key light (CRITIQUE wow #2)
@@ -153,6 +155,21 @@ public final class Paint {
         Theme.stroke(ctx, Math.round(x1 - 1), Math.round(y1 - 1), Math.round(x2 + 1), Math.round(y2 + 1), inner, Math.round(r + 1));
     }
 
+    /**
+     * Typing focus on a text input: one neutral light ring (n950 at 0.7, 1.5 dpx, 1 dpx outside the field) and no accent
+     * glow. A field you type in is not a selection, so it carries no red.
+     */
+    public static void inputFocus(Kit k, float x1, float y1, float x2, float y2, float r) {
+        DrawContext ctx = k.ctx;
+        float dp = 1f / Theme.deviceScale(ctx);
+        int c = Theme.alpha(Tokens.N950, 0.7f);
+        if (gpu()) {
+            UiShape.shape(x1 - dp, y1 - dp, x2 + dp, y2 + dp).radius(r + dp).border(c, 1.5f).draw(ctx);
+            return;
+        }
+        Theme.stroke(ctx, Math.round(x1 - 1), Math.round(y1 - 1), Math.round(x2 + 1), Math.round(y2 + 1), c, Math.round(r + 1));
+    }
+
     /** 1 inside the rect, falling to 0 at {@code reach} GUI px outside it. */
     static float proximity(float x1, float y1, float x2, float y2, float x, float y, float reach) {
         float dx = Math.max(Math.max(x1 - x, x - x2), 0), dy = Math.max(Math.max(y1 - y, y - y2), 0);
@@ -274,22 +291,27 @@ public final class Paint {
         }
         int tint = s.tintColor();
         // Tinted by default; Lite (no backdrop reads) must be dense enough that text keeps its contrast over white.
-        float a = full || s == GlassStyle.CHIP ? s.tint : Math.max(s.tint, Glass.liteAlpha(tint));
+        // Lite has no frost, so a panel that holds text gets a firm floor (CRITIQUE5: stripes and lettering read through
+        // Lite and through SHEET drawn as Lite); over white it then reads as tinted obsidian, not mid-grey.
+        float a = full || s == GlassStyle.CHIP ? s.tint : Math.max(Math.max(s.tint, Glass.liteAlpha(tint)), LITE_FLOOR);
         float lip = s.lipFor(w, h);
         // The slab first, then its shadows (knocked out of its body, so the order doesn't show): the backdrop is
         // captured before the first glass draw, so a slab never refracts its own shadow into its rim.
         UiShape.Shape g = UiShape.shape(x1, y1, x2, y2).radius(r).fill(Theme.alpha(tint, a))
                 .glass(full ? s.slot : -1, lip, Math.min(1.5f * lip, s.refraction * (1f + 0.35f * lift)), s.specular * (1f + 0.3f * lift),
-                        s.innerShadow, Theme.alpha(0xFFFFFFFF, s.glow * (1f + 0.8f * lift)), Glass.maxBackdropLum())
+                        // Lite has no edge vignette: over a light backdrop its inner shadow read as dark bands.
+                        full ? s.innerShadow : 0f, Theme.alpha(0xFFFFFFFF, s.glow * (1f + 0.8f * lift)), Glass.maxBackdropLum())
                 .cursor(mx - x1, my - y1, net.evadeclient.gui.Motion.decorative() ? proximity(x1, y1, x2, y2, mx, my, 60f) : 0f)
                 .border(Theme.alpha(0xFFFFFFFF, Tokens.highContrast ? 0.22f : 0.09f + 0.05f * lift), 1);
         if (morph) g.morph(mdx, mdy, k);
         if (full) g.grain(0.010f);
         g.draw(ctx);
+        // Lite's ambient shadow is tighter and lighter: a dense slab over a light backdrop doesn't need a wide grey halo.
+        float amb = full ? 1f : 0.5f, sig = full ? 1f : 0.6f;
         if (s.ambientAlpha > 0)
-            UiShape.shape(x1, y1, x2, y2).radius(r).fill(Theme.alpha(0xFF000000, s.ambientAlpha * (0.85f + 0.3f * lift)))
+            UiShape.shape(x1, y1, x2, y2).radius(r).fill(Theme.alpha(0xFF000000, amb * s.ambientAlpha * (0.85f + 0.3f * lift)))
                     .morph(morph ? mdx : 0, morph ? mdy : 0, k)
-                    .asShadow(s.ambientSigma * (1f + 0.25f * lift), s.ambientY * (1f + 0.3f * lift), true).draw(ctx);
+                    .asShadow(sig * s.ambientSigma * (1f + 0.25f * lift), s.ambientY * (1f + 0.3f * lift), true).draw(ctx);
         if (s.contactAlpha > 0)
             UiShape.shape(x1, y1, x2, y2).radius(r).fill(Theme.alpha(0xFF000000, s.contactAlpha))
                     .morph(morph ? mdx : 0, morph ? mdy : 0, k)

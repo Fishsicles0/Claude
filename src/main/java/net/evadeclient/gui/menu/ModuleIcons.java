@@ -29,29 +29,34 @@ public final class ModuleIcons {
 
     static {
         // Visuals
-        put("hub:sword", "1.7 Animations", "Item View");
-        put("hub:tooltip", "BetterTooltips", "Titles");
+        put("hub:rewind", "1.7 Animations");
+        put("hub:sword", "Item View");
+        put("hub:tooltip", "Better Tooltips", "Titles");
         put("hub:bar", "Boss Bar", "Action Bar");
         put("hub:orbit", "Camera Distance");
         put("hub:grid", "Chunk Borders", "Inventory Viewer");
         put("hub:droplet", "Clear Water");
         put("wardrobe", "Cosmetics");
         put("hub:hash", "Damage Numbers", "Combo Counter", "Item Counter");
-        put("hub:heart", "Damage Tint", "Hit Color", "No Hurt Cam");
-        put("hub:sparkles", "EnchantGlint", "Particles");
-        put("hub:sun", "Fullbright", "Day Counter");
+        put("hub:heart", "Damage Tint", "No Hurt Cam");
+        put("hub:palette", "Hit Colour");
+        put("hub:sparkles", "Enchant Glint");
+        put("hub:dots", "Particles");
+        put("hub:sun", "Fullbright");
+        put("hub:calendar", "Day Counter");
         put("hub:brackets", "Hitboxes");
         put("hub:highlight", "Item Highlight");
         put("hub:drop", "Item Physics");
-        put("hub:blur", "Menu Blur", "Inventory Blur");
+        put("hub:blur", "Menu Blur");
+        put("hub:chest", "Inventory Blur");
         put("hub:motion", "Motion Blur");
-        put("hub:fog_off", "NoFog");
-        put("hub:eye_off", "NoRender", "HUD Toggle");
-        put("hub:layers", "Pack Tweaks", "Pack Organizer", "Pack Display");
+        put("hub:fog_off", "No Fog");
+        put("hub:eye_off", "No Render", "HUD Toggle");
+        put("hub:layers", "Pack Tweaks", "Pack Organiser", "Pack Display");
         put("hub:list_ordered", "Scoreboard");
         put("hub:table", "Tab Tweaks");
         put("hub:lines", "Module List");
-        put("hub:potion", "ShinyPots", "Potion Effects");
+        put("hub:potion", "Shiny Pots", "Potion Effects");
         put("hub:tnt", "TNT Timer");
         put("waypoint", "Waypoints", "Coordinates");
         put("map", "World Map", "Minimap");
@@ -63,14 +68,14 @@ public final class ModuleIcons {
         put("visuals", "Freelook", "Look Info");
         put("hub:gauge", "Performance", "Server TPS", "Speed");
         put("hub:lock", "Placement Lock");
-        put("reset", "Snaplook", "AutoReconnect");
+        put("reset", "Snaplook", "Auto Reconnect");
         put("hub:speaker", "Sound Tweaks");
         put("hub:clock", "Time Changer", "Clock");
-        put("hub:sprint", "ToggleSprint");
+        put("hub:sprint", "Toggle Sprint");
         put("hub:cloud", "Weather Changer");
         put("hub:zoom_in", "Zoom");
         // Misc
-        put("hub:chat", "BetterChat", "Smooth Chat");
+        put("hub:chat", "Better Chat", "Smooth Chat");
         put("hub:face", "Chat Heads");
         put("hub:tabs", "Chat Tabs");
         put("hub:film", "Clips", "Replay");
@@ -85,12 +90,12 @@ public final class ModuleIcons {
         put("hub:home", "Title Screen");
         put("hub:mic", "Voice Chat");
         // Server-facing
-        put("hub:trophy", "AutoGG");
-        put("hub:coin", "AutoTip");
+        put("hub:trophy", "Auto GG");
+        put("hub:coin", "Auto Tip");
         put("hub:play", "Quick Play");
         put("keyboard", "Text Hotkeys", "Keystrokes");
         // HUD
-        put("hub:armor", "ArmorHUD", "Armor Status");
+        put("hub:armor", "Armor HUD", "Armor Status");
         put("hub:bed", "BedWars Helper");
         put("hub:mouse", "CPS");
         put("hub:wifi", "Connection Watch", "Network");
@@ -111,9 +116,9 @@ public final class ModuleIcons {
         put("hub:watermark", "Watermark");
         put("settings", "Client Settings");
         put("hub:trophy", "Hypixel Stats");
-        put("hub:sun", "Light Overlay");
+        put("hub:bulb", "Light Overlay");
         put("profiles", "Nick Hider");
-        put("hub:broadcast", "Notifier");
+        put("hub:bell", "Notifier");
         put("hub:chip", "Tech Overlays");
         put("keyboard", "Hotkeys");
     }

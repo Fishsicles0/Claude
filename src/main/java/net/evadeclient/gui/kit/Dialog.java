@@ -39,7 +39,7 @@ public final class Dialog {
         Theme.fill(k.ctx, 0, 0, sw, sh, Theme.alpha(Tokens.N0, 0.6f * e));
         int w = Math.min(MAX_W, sw - 32);
         List<String> lines = k.wrap(body, Role.BODY, w - 2 * PAD, 8);
-        int h = PAD + 24 + 8 + lines.size() * 12 + 18 + Button.Size.MD.h + PAD;
+        int h = PAD + 24 + 12 + lines.size() * 14 + 16 + Button.Size.MD.h + PAD;
         int x = (sw - w) / 2, y = (sh - h) / 2;
         float f = Theme.fade;
         Theme.fade = f * e;
@@ -54,21 +54,31 @@ public final class Dialog {
             }
             // Evade Glass shell (SHEET: it refracts the page and the scrim under it); Off is the solid e5.
             Paint.glass(k, x, y, x + w, y + h, Tokens.R_LG, GlassStyle.SHEET, 0);
-            k.text(title, x + PAD, y + PAD - 3, Tokens.N950, Role.HEADLINE);
-            int ty = y + PAD + 24 + 8;
-            // Body copy longer than one line sits on a faint scrim plate when it is on glass (CRITIQUE 5.2 rule 3).
-            if (lines.size() > 1 && net.evadeclient.render.ui.Glass.on())
-                Paint.rect(k.ctx, x + PAD - 6, ty - 5, x + w - PAD + 6, ty + lines.size() * 12 + 3, Tokens.R_SM, Theme.alpha(Tokens.N0, 0.25f));
+            // The one dialog dialect (CRITIQUE3): an icon tile before the title (a warning for destructive dialogs, a
+            // question mark otherwise) and a close × that runs the cancel action.
+            boolean danger = !actions.isEmpty() && actions.getLast().variant() == Button.Variant.DANGER;
+            float tcy = y + PAD + 8;
+            int tx = x + PAD;
+            Paint.surface(k.ctx, tx, tcy - 16, tx + 32, tcy + 16, Tokens.R_SM, Tokens.E3.noAmbient(), 0, Float.NaN);
+            net.evadeclient.util.Icons.draw(k.ctx, danger ? "warn" : "info", tx + 8, Math.round(tcy - 8), 16, danger ? Tokens.DANGER : Tokens.N900);
+            tx += 32 + Tokens.S5;
+            int closeX = x + w - PAD + 4 - 24;
+            if (!actions.isEmpty()) Button.icon(k, id + "#x", closeX, Math.round(tcy - 12), 24, "close", "Close (Esc)", true, actions.getFirst().run());
+            k.textCentredY(k.ellipsize(title, Role.HEADLINE, closeX - 8 - tx), tx, tcy, Tokens.N950, Role.HEADLINE);
+            int ty = y + PAD + 24 + 12;
+            // No scrim plate behind the body (it read as a stray box): the glass text floor already keeps it legible.
             for (String l : lines) {
                 k.text(l, x + PAD, ty, Tokens.N800, Role.BODY);
-                ty += 12;
+                ty += 14; // 1.5x the body size
             }
             int bx = x + w - PAD, by = y + h - PAD - Button.Size.MD.h;
             for (int i = actions.size() - 1; i >= 0; i--) {
                 Action a = actions.get(i);
                 int bw = Button.width(k, a.label(), Button.Size.MD, null, false);
                 bx -= bw;
-                Button.draw(k, id + "#a" + i, bx, by, bw, Button.Size.MD, a.variant(), a.label(), null, true, a.run());
+                // Every dialog action has button chrome: a Ghost (bare text) action is drawn as Secondary.
+                Button.Variant v = a.variant() == Button.Variant.GHOST ? Button.Variant.SECONDARY : a.variant();
+                Button.draw(k, id + "#a" + i, bx, by, bw, Button.Size.MD, v, a.label(), null, true, a.run());
                 bx -= Tokens.S3;
             }
         } finally {

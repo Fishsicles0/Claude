@@ -138,13 +138,14 @@ public class Waypoints extends Module {
         COLOR_NAMES.put("blue", 0xFF3D7BFF);
         COLOR_NAMES.put("purple", 0xFFA95CFF);
         COLOR_NAMES.put("pink", 0xFFFF5CC8);
+        COLOR_NAMES.put("teal", 0xFF14B8A6);
         COLOR_NAMES.put("white", 0xFFFFFFFF);
         COLOR_NAMES.put("gray", 0xFFB8B8C0);
     }
     /** Swatches Random Colors picks from (the bright ones; never the dark greys or dark red). */
     private static final int[] RANDOM_SWATCHES = {
             0xFFE11D2E, 0xFFFF8A1F, 0xFFFFD21F, 0xFF3BE37A, 0xFF29D3F0, 0xFF3D7BFF, 0xFFA95CFF, 0xFFFF5CC8,
-            0xFFFF4D5E, 0xFFFFFFFF};
+            0xFF14B8A6, 0xFFFFFFFF};
 
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static final Type FILE_TYPE = new TypeToken<LinkedHashMap<String, List<Point>>>() {}.getType();

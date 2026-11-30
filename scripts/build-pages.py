@@ -856,6 +856,53 @@ def shop_grid(catalog: pathlib.Path) -> str:
     return "".join(out)
 
 
+# The home page's cosmetics row: one lit render per category, with the live count and starting price.
+# (slot, shop #cat key, label, hero item id, glow colour)
+COS_ROW = [
+    ("CAPE", "capes", "Capes", "starlit_veil", "#7b5cff"),
+    ("WINGS", "wings", "Wings", "aurora_wings", "#4fd2ff"),
+    ("PET", "pets", "Pets", "ember_fox", "#ff8a3d"),
+    ("EMOTE", "emotes", "Emotes", "disco", "#c06bff"),
+    ("HAT", "hats", "Hats", "regal_crown", "#ffc23d"),
+    ("BACK", "back", "Back items", "rocket_jetpack", "#ff3b4c"),
+]
+
+
+def cos_count(catalog: pathlib.Path, slot: str) -> int:
+    try:
+        return sum(1 for i in json.loads(catalog.read_text())["items"] if str(i.get("slot", "")).upper() == slot)
+    except (OSError, ValueError, KeyError):
+        return 0
+
+
+def cos_row(catalog: pathlib.Path) -> str:
+    try:
+        items = json.loads(catalog.read_text())["items"]
+    except (OSError, ValueError, KeyError):
+        return ""
+    out = []
+    for slot, key, label, hero, glow in COS_ROW:
+        mine = [i for i in items if str(i.get("slot", "")).upper() == slot]
+        if not mine:
+            continue
+        prices = [i["priceCents"] for i in mine if isinstance(i.get("priceCents"), int)]
+        if prices and max(prices) == 0:
+            price = "All free"
+        elif prices:
+            lo = min(p for p in prices if p > 0)
+            price = f"From ${lo / 100:.2f}".replace(".00", "")
+        else:
+            price = "Coming soon"
+        it = next((i for i in mine if i["id"] == hero), mine[0])
+        thumb = cosmetic_thumb(it, catalog.parent)
+        img = (f'<img src="{thumb[0]}" alt="{html.escape(it.get("name") or it["id"])}" width="{thumb[1]}" '
+               f'height="{thumb[1]}" loading="lazy" decoding="async">' if thumb else "")
+        out.append(f'<a class="card cos-cat rv" href="/shop#cat={key}" style="--glow:{glow}">'
+                   f'<span class="cos-cat-img">{img}</span><span class="cos-cat-txt"><b>{label}</b>'
+                   f'<small>{len(mine)} items &middot; <em{" class=\"free\"" if price == "All free" else ""}>{price}</em></small></span></a>')
+    return "".join(out)
+
+
 def file_key(path: pathlib.Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()[:10]
 
@@ -904,7 +951,8 @@ def main() -> None:
     if cosmetics.is_dir():
         shutil.copytree(cosmetics, OUT / "cosmetics", dirs_exist_ok=True,
                         ignore=shutil.ignore_patterns("README*", "*.md", ".*"))
-    tokens |= {"{{SHOP_GRID}}": shop_grid(cosmetics / "catalog.json")}
+    tokens |= {"{{SHOP_GRID}}": shop_grid(cosmetics / "catalog.json"), "{{COS_ROW}}": cos_row(cosmetics / "catalog.json"),
+               "{{EMOTES}}": str(cos_count(cosmetics / "catalog.json", "EMOTE"))}
     # One card per HUD element, for the Showcase page's HUD gallery (links to each element's detail view).
     hud_cards = "".join(
         f'<a class="card hud-card" href="/features#m={html.escape(m["name"].replace(" ", "%20"))}">'

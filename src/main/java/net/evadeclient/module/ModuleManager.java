@@ -412,7 +412,7 @@ public class ModuleManager {
                     case MOUSE -> KeySetting.mouseCode(bound.getCode());
                     default -> GLFW.GLFW_KEY_UNKNOWN;
                 };
-                if (c == code) out.add(net.minecraft.text.Text.translatable(kb.getId()).getString());
+                if (c == code) out.add(net.evadeclient.util.Keybinds.gameName(kb)); // the name Keybinds shows
             }
         }
         return out;

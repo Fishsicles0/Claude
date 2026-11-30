@@ -158,13 +158,13 @@ public final class ReviewFixesV27Test {
         check(def == GLFW.GLFW_KEY_J, "World Map: Open Key defaults to J, off Simple Voice Chat's M");
         if (!FabricLoader.getInstance().isModLoaded("voicechat")) return;
         List<String> clean = ctx.computeOnClient(c -> KeyClashNotice.check(false));
-        check(clean.stream().noneMatch(s -> s.startsWith("World Map")), "key clashes: none for World Map by default (" + clean + ")");
+        check(clean.stream().noneMatch(s -> s.startsWith("World map")), "key clashes: none for World Map by default (" + clean + ")");
         KeySetting key = ctx.computeOnClient(c -> EvadeClient.modules.get(WorldMap.class).openKey);
         int was = ctx.computeOnClient(c -> key.get());
         try {
             ctx.runOnClient(c -> key.set(GLFW.GLFW_KEY_M));
             List<String> clash = ctx.computeOnClient(c -> KeyClashNotice.check(false));
-            check(clash.stream().anyMatch(s -> s.startsWith("World Map Open Key|")),
+            check(clash.stream().anyMatch(s -> s.startsWith("Open world map|")),
                     "key clashes: World Map on M is found against Simple Voice Chat (" + clash + ")");
         } finally {
             ctx.runOnClient(c -> key.set(was));

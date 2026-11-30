@@ -236,7 +236,7 @@ public final class ColorPicker {
         float a0 = Motion.clamp01((System.currentTimeMillis() - openedAt) / (float) Math.max(1, Motion.duration(Motion.DUR_QUICK)));
         if (Motion.level() == Motion.Level.OFF) a0 = 1f;
         // A soft dim behind the popover keeps the eye on it.
-        Paint.rect(ctx, 0, 0, screenW, screenH, 0, Theme.alpha(Tokens.N0, 0.35f * a0));
+        Paint.rect(ctx, 0, 0, screenW, screenH, 0, Theme.alpha(Tokens.N0, 0.5f * a0)); // the e0 scrim, so the rows under it recede
         float a = Motion.standard(Motion.clamp01((System.currentTimeMillis() - openedAt) / (float) Math.max(1, Motion.duration(Motion.DUR_QUICK))));
         if (Motion.level() == Motion.Level.OFF) a = 1f;
         var m = ctx.getMatrices();
@@ -255,10 +255,11 @@ public final class ColorPicker {
 
     private void draw(DrawContext ctx, double mx, double my) {
         int ph = height();
-        Paint.surface(ctx, 0, 0, PW, ph, Tokens.R_MD, Tokens.E4, 0, Float.NaN);
+        // Opaque (CRITIQUE3: at e4 0.96 the controls under it ghosted through the header).
+        Paint.surface(ctx, 0, 0, PW, ph, Tokens.R_MD, Tokens.E4.withFill(Tokens.N300), 0, Float.NaN);
 
         // Title and close.
-        text(ctx, display(target.getName()), PAD, 20, Tokens.N950, Role.STRONG);
+        text(ctx, display(net.evadeclient.gui.menu.SettingsPage.sentence(target.getName())), PAD, 20, Tokens.N950, Role.STRONG);
         boolean hx = in(mx, my, PW - 32, 8, PW - 8, 32);
         if (hx) Paint.rect(ctx, PW - 32, 8, PW - 8, 32, Tokens.R_SM, Theme.alpha(Tokens.N350, 0.8f));
         Icons.draw(ctx, "close", PW - 26, 14, 12, hx ? Tokens.N950 : Tokens.N700);
@@ -317,7 +318,8 @@ public final class ColorPicker {
         int before = target.followsTheme() && initial >>> 24 == 0 ? Theme.RED : initial;
         int after = target.followsTheme() && target.get() >>> 24 == 0 ? Theme.RED : target.get();
         int half = CHIP_W / 2;
-        checker(ctx, PAD, ry, PAD + CHIP_W, ry + ROW_H);
+        // The checkerboard only under a translucent colour (CRITIQUE5: its square corners showed round the swatch).
+        if ((before >>> 24) != 0xFF || (after >>> 24) != 0xFF) checker(ctx, PAD, ry, PAD + CHIP_W, ry + ROW_H);
         if (Paint.gpu()) {
             UiShape.shape(PAD, ry, PAD + half, ry + ROW_H).radii(Tokens.R_SM, 0, 0, Tokens.R_SM).fill(before).draw(ctx);
             UiShape.shape(PAD + half, ry, PAD + CHIP_W, ry + ROW_H).radii(0, Tokens.R_SM, Tokens.R_SM, 0).fill(after).draw(ctx);

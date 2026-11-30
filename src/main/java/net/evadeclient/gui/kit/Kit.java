@@ -417,7 +417,7 @@ public final class Kit {
         try { m.translate(0, y - iy); UiFont.draw(ctx, tr, s, x, iy, color, r, smooth); } finally { m.popMatrix(); }
     }
 
-    public int width(String s, Role r) { return UiFont.width(tr, s, role(r), smooth); }
+    public int width(String s, Role r) { return UiFont.width(ctx, tr, s, role(r), smooth); }
 
     /** {@code s} cut to {@code max} px with an ellipsis. Cutting a headline (TITLE and up) is recorded: the
      *  responsive gametest fails on it. */

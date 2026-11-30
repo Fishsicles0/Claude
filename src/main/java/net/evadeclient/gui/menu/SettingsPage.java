@@ -95,7 +95,7 @@ public final class SettingsPage {
         }
         if (!client || !keys.isEmpty()) {
             section("Keys");
-            if (!client) rows.add(new Row(K_KEYBIND, mod, "Toggle key", "Press it to switch " + mod.getName() + " on and off", false, rowH(true)));
+            if (!client) rows.add(new Row(K_KEYBIND, mod, "On/off key", "Press it to switch " + mod.getName() + " on and off.", false, rowH(true)));
             for (Setting<?> st : keys) add(st);
         }
         Map<String, List<Setting<?>>> groups = new LinkedHashMap<>();
@@ -127,14 +127,26 @@ public final class SettingsPage {
     private void add(Setting<?> st) {
         String d = st.getDescription();
         boolean desc = d != null && !d.isEmpty();
-        rows.add(new Row(K_SETTING, st, sentence(st.getName()), desc ? d : null, st.getDependsOn() != null, rowH(desc)));
+        rows.add(new Row(K_SETTING, st, sentence(st.getName()), desc ? labelsAsShown(d) : null, st.getDependsOn() != null, rowH(desc)));
+    }
+
+    /**
+     * A description that names other settings ("instead of Zoom Level") quotes them as the rows show them ("Zoom
+     * level"): every multi-word setting name of the open module, and a few app-wide labels, in sentence case.
+     */
+    private String labelsAsShown(String d) {
+        if (built != null) for (Setting<?> o : built.getSettings()) {
+            String n = o.getName();
+            if (n.indexOf(' ') > 0 && d.contains(n)) d = d.replace(n, sentence(n));
+        }
+        return d.replace("GUI Scale", "GUI scale").replace("Custom Accent", "Custom accent");
     }
 
     /** Rows with a description are taller, except in the compact layout (the description moves to the tooltip). */
     private int rowH(boolean desc) { return desc && !host.compactLayout() ? ROW_DESC_H : ROW_H; }
 
     /** "Scroll To Zoom" as "Scroll to zoom": sentence case, keeping acronyms (HUD, FOV) and words with digits. */
-    static String sentence(String s) {
+    public static String sentence(String s) {
         String[] w = s.split(" ");
         StringBuilder b = new StringBuilder();
         for (int i = 0; i < w.length; i++) {
@@ -320,15 +332,19 @@ public final class SettingsPage {
             int[] bits = {Keybinds.ALT, Keybinds.SHIFT, Keybinds.CTRL};
             String[] names = {"Alt", "Shift", "Ctrl"};
             int x = right;
-            for (int i = 0; i < 3; i++) {
+            // Modifiers only mean something once there is a key: an unbound row shows just "Set key".
+            boolean bound = mod.getKey() != GLFW.GLFW_KEY_UNKNOWN || listening == mod;
+            for (int i = 0; bound && i < 3; i++) {
                 int bit = bits[i];
                 x -= modifier(k, "mod:" + names[i] + ":" + rid, x, my, names[i], (mod.getBindMods() & bit) != 0, () -> {
                     mod.setBindMods(mod.getBindMods() ^ bit);
                     EvadeClient.config.save();
                 }) + 4;
             }
-            k.textCentredY("+", x - 8, my, Tokens.N600, Role.BODY);
-            x -= 14;
+            if (bound) {
+                k.textCentredY("+", x - 8, my, Tokens.N600, Role.BODY);
+                x -= 14;
+            }
             x = keyChip(k, mod, rid, x, my) - 12;
             // A module with its own Mode setting already says how it behaves: Hold | Toggle would be a second answer.
             if (hasMode(mod)) return x + 12;

@@ -419,9 +419,9 @@ public final class Theme {
             case "Solid" -> alpha(CARD | 0xFF000000, 0.94f * hudOpacity);
             case "Glass" -> alpha(lerpColor(HUD_BG | 0xFF000000, 0xFFFFFFFF, 0.1f), 0.5f * hudOpacity);
             case "Outline" -> 0;
-            // Obsidian HUD: a fixed obsidian plate (n100 #0E1015) at 78%, so it reads #1C2028-ish over a bright sky
-            // instead of picking up its hue; no border or accent edge (the modern default).
-            case "Obsidian" -> alpha(Tokens.OBSIDIAN[3], 0.78f * hudOpacity);
+            // Obsidian HUD: a fixed obsidian plate (n100 #0E1015) at 92%, so it stays obsidian over a bright sky
+            // (at most 8% of the sky's hue bleeds through) instead of turning slate blue; no border or accent edge.
+            case "Obsidian" -> alpha(Tokens.OBSIDIAN[3], 0.92f * hudOpacity);
             default -> alpha(HUD_BG, hudOpacity);
         };
     }

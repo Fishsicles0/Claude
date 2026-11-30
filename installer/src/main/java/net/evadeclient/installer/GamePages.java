@@ -543,20 +543,35 @@ final class GamePages {
 
     /** The crash card: what happened, the likely cause, and the fixes. {@code compact}: Home's shorter version. */
     void paintCrash(Graphics2D g, Launcher.Instance i, CrashHelper.Diagnosis d, int x, int y, int w, int h, boolean compact) {
-        v.card(g, x, y, w, h, false);
-        int was = ThemedGraphics.danger(g); // a crash is an error: its frame and heading stay red whatever the accent
-        g.setColor(new Color(225, 29, 46, 16));
-        g.fill(new RoundRectangle2D.Double(x, y, w, h, 24, 24));
-        g.setColor(new Color(225, 29, 46, 60));
-        g.draw(new RoundRectangle2D.Double(x + .5, y + .5, w - 1, h - 1, 24, 24));
         int ix = x + 24, iw = w - 48;
+        if (compact) {
+            // Home: the card is as tall as its content (title, two lines, the action row 16 below), not the whole row.
+            g.setFont(v.inter.deriveFont(12.5f));
+            int lines = LauncherView.wrapLines(g, d.cause(), iw - 330, 2).size();
+            h = Math.min(h, 86 + Math.max(1, lines) * 18 + 16 + 40 + 24 - 18);
+        }
+        // Neutral card with one red cue: a 3 px red left edge and the red alert tile. The eyebrow is quiet (n700).
+        v.card(g, x, y, w, h, false);
+        int was = ThemedGraphics.danger(g); // a crash is an error: its edge and icon stay red whatever the accent
+        java.awt.Shape clip = g.getClip();
+        g.clip(new RoundRectangle2D.Double(x, y, w, h, 24, 24));
+        g.setColor(RED);
+        g.fillRect(x, y, 3, h);
+        g.setClip(clip);
         g.setColor(new Color(225, 29, 46, 40));
         g.fill(new RoundRectangle2D.Double(ix, y + 20, 40, 40, 16, 16));
         LauncherView.icon(g, "alert", ix + 20, y + 40, 18, RED_HI);
-        g.setFont(v.interBold.deriveFont(10f));
-        g.setColor(RED_HI);
-        v.spaced(g, ("YOUR LAST SESSION " + (i != null ? "OF " + i.name.toUpperCase() + " " : "") + "CRASHED"), ix + 54, y + 34, 1.2f);
         ThemedGraphics.mode(g, was);
+        g.setFont(v.interBold.deriveFont(10f));
+        g.setColor(FAINT);
+        // The instance keeps its own casing ("PvP"), outside the caps run.
+        String eyebrow = i != null ? "YOUR LAST SESSION OF " : "YOUR LAST SESSION CRASHED";
+        v.spaced(g, eyebrow, ix + 54, y + 34, 1.2f);
+        if (i != null) {
+            int ex = ix + 54 + spacedWidth(g, eyebrow, 1.2f) + g.getFontMetrics().charWidth(' ');
+            g.drawString(i.name, ex, y + 34);
+            v.spaced(g, "  CRASHED", ex + g.getFontMetrics().stringWidth(i.name), y + 34, 1.2f);
+        }
         g.setFont(v.interBold.deriveFont(compact ? 16f : 18f));
         g.setColor(TEXT);
         g.drawString(LauncherView.ellipsizeEnd(g, d.title(), iw - 54 - (compact ? 40 : 0)), ix + 54, y + 56);
@@ -599,6 +614,11 @@ final class GamePages {
         }
         if (fix[1] != null) { ghost(g, "gp-fix-alt", ix, by, iw, bh, fix[1], false, null, fix[1]); by -= bh + 10; }
         if (fix[0] != null) primary(g, "gp-fix", ix, by, iw, bh, fix[0], null, fix[0]);
+    }
+
+    /** Width of {@code s} drawn by {@link LauncherView#spaced} with {@code track} px between letters. */
+    private static int spacedWidth(Graphics2D g, String s, float track) {
+        return Math.round(g.getFontMetrics().stringWidth(s) + track * s.length());
     }
 
     /** The main fix and a second one, as button labels (null: none). */
@@ -985,7 +1005,7 @@ final class GamePages {
             if (where == null) where = p.lastServer();
         } else if (p.lastWorldName() != null && !p.lastWorldName().isBlank()) where = p.lastWorldName();
         long now = System.currentTimeMillis(), m = Math.max(0, now - p.lastPlayed()) / 60_000;
-        String when = m < 1 ? "just now" : m < 60 ? m + " min ago" : m < 24 * 60 ? (m / 60) + " h ago" : GameState.when(p.lastPlayed(), now);
+        String when = m < 1 ? "just now" : m < 60 ? m + " min ago" : m < 24 * 60 ? (m / 60) + "h ago" /* "2h ago": a spaced unit reads as a stray letter in caps */ : GameState.when(p.lastPlayed(), now);
         return "Last played " + when + (where != null ? "  ·  " + where : "");
     }
 

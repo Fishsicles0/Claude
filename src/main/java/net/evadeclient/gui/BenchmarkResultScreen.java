@@ -23,7 +23,7 @@ public final class BenchmarkResultScreen extends EvadeDialog {
     private final BenchmarkScene.Result r;
 
     public BenchmarkResultScreen(Screen parent, BenchmarkScene.Result result) {
-        super("Benchmark Result", parent);
+        super("Benchmark result", parent);
         this.r = result;
     }
 
@@ -32,7 +32,7 @@ public final class BenchmarkResultScreen extends EvadeDialog {
     @Override protected int prefWidth() { return 440; }
     @Override protected int prefHeight() { return 300; }
     @Override protected String titleIcon() { return "gauge"; }
-    @Override protected String heading() { return "Benchmark Scene"; }
+    @Override protected String heading() { return "Benchmark scene"; }
 
     @Override
     protected void init() {

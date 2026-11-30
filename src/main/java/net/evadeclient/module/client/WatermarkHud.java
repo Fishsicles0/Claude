@@ -261,8 +261,14 @@ public class WatermarkHud extends HudElementModule {
      * (3 px at Watermark Size 17, in proportion at other sizes).
      */
     public int stackY(int screenH) {
-        int bottom = resolveY(screenH) + scaledHeight();
+        int top = resolveY(screenH);
+        // The HUD layout pass keeps every widget a safe margin inside the screen edge and moves the watermark down by
+        // that much; stack under where it is drawn, not under its raw spot (else the list covers the mark's bottom).
+        if (net.evadeclient.hud.HudFlow.enabled) top = Math.max(top, net.evadeclient.hud.HudFlow.MARGIN);
+        int bottom = top + scaledHeight();
         if (background.get() || style.is("Text")) return bottom + 1;
-        return bottom - Math.round(MARK_BOTTOM_SPACE * size.getFloat() / BASE_SIZE * scale.getFloat());
+        // The list starts a clear 2-unit gap under the mark's drawn bottom (tucking it into the mark's empty bottom
+        // space let the list's panel cut through the letters).
+        return bottom - Math.round(MARK_BOTTOM_SPACE * size.getFloat() / BASE_SIZE * scale.getFloat()) + 2;
     }
 }

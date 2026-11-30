@@ -1,6 +1,93 @@
 {
- "version": "2.9.2",
+ "version": "3.1.0",
  "entries": [
+  {
+   "id": "v3.1.0",
+   "title": "v3.1.0",
+   "date": "2026-11-30",
+   "dateText": "30 Nov 2026",
+   "summary": "Evade 3.1: the 3.0 look, finished. Everything from the 3.0.x polish rounds, plus a last round and a refreshed website.",
+   "items": [
+    "Menu: Cards view text always fits its card, and the selected sidebar item has a lighter wash.",
+    "Dialogs: one footer everywhere: a grey button to go back or cancel, and a solid one to go ahead.",
+    "Key binds: names without the word \"key\" (\"Zoom\", \"Freelook\"), and the Schematics keys say what they do (\"Nudge schematic left\").",
+    "Launcher 2.9.0: segmented controls are neutral, like the client's, and Home's news matches What's New.",
+    "Clips 1.2.4: Favourites, spelled the way the rest of Evade spells it.",
+    "Launcher 2.9.1 and Clips 1.2.5: a redesigned Clips: a live Record page with big hotkey buttons, one-tap replay length and Smooth / Balanced / Sharp quality; a cleaner Library with a delete button on every clip; Settings with simple on/off switches; and smoother playback when you rewatch a clip.",
+    "Website: the home page shows real Evade panels over block scenes, cosmetics by category and an FPS card.",
+    "Since 3.0.0: see 3.0.1 to 3.0.3 below for the HUD, Evade Glass, icon, colour picker and wording work in this release."
+   ],
+   "url": "https://evadeclient.com/changelog#v3.1.0"
+  },
+  {
+   "id": "v3.0.3",
+   "title": "v3.0.3",
+   "date": "2026-11-30",
+   "dateText": "30 Nov 2026",
+   "summary": "Polish round three: steadier small windows, calmer glass and clearer names.",
+   "items": [
+    "HUD: in small windows, widgets that don't fit move to the empty side of the screen instead of next to the crosshair; the waypoint marker on the compass uses the smooth font; SE and SW are easier to read; the ArrayList has even padding and shows details as \"Schematics · house\".",
+    "HUD editor: Armour HUD previews a full set instead of empty squares, and the selection readout has room on both sides.",
+    "Evade Glass: Lite panels that hold text stay readable over busy or bright backgrounds, Full glass no longer prints dark notches where lines cross its rim, and window shadows are tighter.",
+    "Dialogs: text always wraps inside the dialog, whatever the window size.",
+    "Names: key binds read as actions (\"Open world map\", \"Save clip\", \"Emote wheel\"), game keys are in sentence case, and quotes are curly everywhere.",
+    "Colour picker: a teal swatch replaces the second red, the title is in sentence case and the preview has clean corners.",
+    "Less red: Quick Play, Setup and the mod browser's Featured card each keep one red mark.",
+    "Launcher 2.8.3: switches that are on are light grey instead of red."
+   ],
+   "url": "https://evadeclient.com/changelog#v3.0.3"
+  },
+  {
+   "id": "v3.0.2",
+   "title": "v3.0.2",
+   "date": "2026-11-29",
+   "dateText": "29 Nov 2026",
+   "summary": "Polish round two: a steadier HUD, an icon for every mod and plainer wording.",
+   "items": [
+    "HUD: widgets keep the same order at every window size, the compass keeps the top edge with its heading under the strip, the ArrayList starts under the watermark, and smooth text gets a soft shadow instead of a hard one.",
+    "Menu: every mod has its own icon (new ones for 1.7 Animations, Inventory Blur, Hit Colour, Particles, Day Counter, Light Overlay and Notifier), selected rows and cards are neutral with one red edge, and off toggles are quieter.",
+    "Names: Auto GG, Auto Tip, Auto Reconnect, Toggle Sprint, Better Chat and Pack Organiser, with your settings carried over. Settings use sentence case, and key binds say Save hotbar and Load hotbar.",
+    "Dialogs and panels: every dialog action is a real button, Delete is a calm red, Setup's tune card lines up with the others, and Replays uses a film icon.",
+    "Evade Glass: Lite glass drops the dark edge bands and keeps a tighter shadow over bright backgrounds.",
+    "Launcher 2.8.2 and Clips 1.2.3: real ellipses and plainer wording."
+   ],
+   "url": "https://evadeclient.com/changelog#v3.0.2"
+  },
+  {
+   "id": "v3.0.1",
+   "title": "v3.0.1",
+   "date": "2026-11-29",
+   "dateText": "29 Nov 2026",
+   "summary": "A polish round on top of 3.0: a cleaner HUD, calmer menus and clearer wording.",
+   "items": [
+    "HUD: widgets step sideways instead of overlapping in small windows, the ArrayList sits under the watermark, stacked chips share one edge, panels stay obsidian over a bright sky, compass labels are easier to read, and a right-hand potion list lines up on the right.",
+    "Less red: row toggles use a quieter red, selected tiles and text fields are neutral, and each screen keeps one red button.",
+    "Menu: each group says how many of its mods are on; clearer names (No Fog, No Render, Better Tooltips, Shiny Pots, Enchant Glint, Hit Colour), with your settings carried over.",
+    "Settings: the \"On/off key\" row shows Ctrl, Shift and Alt only once a key is set.",
+    "Wardrobe, dialogs and panels: matching header buttons, names on one edge, a clearer confirm dialog, and plainer Shader Packs and Cloud Backup wording.",
+    "Launcher 2.8.1 and Clips 1.2.2: a smaller crash card with one red edge, and Clips in the launcher's colours and buttons."
+   ],
+   "url": "https://evadeclient.com/changelog#v3.0.1"
+  },
+  {
+   "id": "v3.0.0",
+   "title": "v3.0.0",
+   "date": "2026-11-29",
+   "dateText": "29 Nov 2026",
+   "summary": "A whole new look: every screen of Evade rebuilt, plus Evade Glass.",
+   "items": [
+    "New design everywhere: the title screen, menu, settings, Wardrobe, emote wheel, mod browser, colour picker, HUD editor, setup wizard, schematics, replays and every dialog, with crisp corners and text at any size up to 4K, soft depth and smooth, calm motion.",
+    "Evade Glass: lit glass panels that blur and bend the world behind them, with a moving highlight. Auto picks the right level for your PC; set it to Full, Lite or Off in Client Settings. Never on the in-game HUD.",
+    "Menu: grouped mods with new icons, labelled tools, proper dropdowns instead of arrow cyclers, a full keyboard path, and a Compact layout for small windows.",
+    "Wardrobe: every card shows your own skin wearing the item, and the stage previews what you pick (Esc to go back).",
+    "Emote wheel: glass slices with you doing each emote; the world blurs behind it.",
+    "HUD: a clean Obsidian style for new installs (yours is kept), and widgets no longer overlap in small windows.",
+    "Pets: all 15 restyled to look like they belong in Minecraft.",
+    "Fixes: capes no longer show sideways with Sodium installed; resizing the window with the emote wheel open no longer hides your HUD; the Evade main menu is switched on once for the new look (switch it off in Title Screen if you prefer vanilla).",
+    "Launcher 2.8.0: the new look, honest update status (no more false \"Up to date\"), and it re-checks and retries by itself if a download doesn't match."
+   ],
+   "url": "https://evadeclient.com/changelog#v3.0.0"
+  },
   {
    "id": "v2.9.2",
    "title": "v2.9.2",
@@ -9,89 +96,9 @@
    "summary": "Cleaner cosmetic names and five new pets that fit the world.",
    "items": [
     "Five new pets: Jungle Parrot, Wolf Pup, Cave Bat, Baby Turtle and Pocket Axolotl, built like the other pets (they look around, blink and never clip into you).",
-    "Redesigned Clips in the launcher (Launcher 2.7.3, Evade Clips 1.2.2): a live Record page with big hotkey buttons, one-tap replay length and Smooth / Balanced / Sharp quality; a cleaner Library; Settings with simple on/off switches; smoother playback when you rewatch a clip; and a delete button on every clip in the Library.",
     "Cleaner names: Ginger Cat, Ember Fox, Soul Wisp, Baby Dragon, Honey Bee, Swamp Frog, Wandering Ghost, Cat Ears, Pet the Cat, Wave, Salute, Bow, Monocle & Mustache, Party Hat, Comet Beanie and Witch Hat."
    ],
    "url": "https://evadeclient.com/changelog#v2.9.2"
-  },
-  {
-   "id": "v2.9.1",
-   "title": "v2.9.1",
-   "date": "2026-11-26",
-   "dateText": "26 Nov 2026",
-   "summary": "Every cosmetic upgraded, a much sharper shop, the Wardrobe preview fixed, and launcher and Clips fixes.",
-   "items": [
-    "All 130 cosmetics upgraded to a stricter quality test that checks every side of every item: capes get a quilted, stitched lining and bound edges; sharper hats, masks, back items and pets; emotes get props and sparkles.",
-    "Sharper shop: full-resolution 3D previews with real lighting and glowing parts that actually glow, every item framed properly on phones, denser particle effects, and crisp 512 px pictures on high-resolution screens.",
-    "Wardrobe: tall hats and pets are no longer cut off at the top of the preview.",
-    "Launcher 2.7.2: checks for a new Evade and a new launcher every 10 minutes and right before Play, so leaving it open never keeps you on an old version; \"Close it now\" closes the old Clips app wherever it runs from.",
-    "Evade Clips 1.2.1: no more falling back to slow capture after an unrelated error, quiet (no sounds or pop-ups) while Minecraft is closed, and editor toolbars that wrap instead of overlapping."
-   ],
-   "url": "https://evadeclient.com/changelog#v2.9.1"
-  },
-  {
-   "id": "v2.9.0",
-   "title": "v2.9.0",
-   "date": "2026-11-26",
-   "dateText": "26 Nov 2026",
-   "summary": "Schematics, technical tools, 54 new cosmetics, rebuilt wings and launcher add-ons.",
-   "items": [
-    "Schematics (new): load .litematic, .schem and structure .nbt files, see them as a hologram you can move, rotate and mirror, view one layer at a time, check your build (missing, wrong, extra blocks), and get a material list against your inventory. Save an area you built, and paste in singleplayer. It never places or breaks anything for you, and servers can switch it off.",
-    "Technical tools (new): Tech Info HUD (light, slime chunk, moon phase and more), Tech Overlays (slime chunks, random-tick range, region borders, block grid, beacon and conduit range, structure boxes in singleplayer), Placement Lock (keeps your placements on a line, wall or layer) and Break Guard (stops you breaking spawners, budding amethyst and unripe crops by accident). Light Overlay gets a \"Tall Mobs\" option.",
-    "54 new cosmetics: new capes (all free), pets, hats, masks, back items, sword skins, effects and 12 new emotes, including animated Glitch Koi, Void Eye, Code Rain, Warp Speed and Bass Drop capes, the Storm Ring aura and the Wandering Ghost pet. New emotes can do handstands, float and bring props and particles.",
-    "Better cosmetics: every wing rebuilt with a real arched shape and layered feathers or membranes (none clip any more), the three crowns made clearly different, sharper hats and masks, and brighter emote and aura pictures. Every item now passes a quality test.",
-    "Launcher 2.7.0, add-ons: a new Add-ons tab installs Distant Horizons, Flashback, Litematica, MiniHUD, SkyHanni and Axiom from Modrinth in one click, warns about version clashes and offers to switch off an Evade mod that does the same job.",
-    "Shop: emote previews now play in full, including handstands and floating."
-   ],
-   "url": "https://evadeclient.com/changelog#v2.9.0"
-  },
-  {
-   "id": "v2.8.0",
-   "title": "v2.8.0",
-   "date": "2026-11-25",
-   "dateText": "25 Nov 2026",
-   "summary": "Rebuilt pets, sharper cosmetics, free capes, faster hotkeys, Evade Clips 1.2.0 and a safer launcher.",
-   "items": [
-    "Pets rebuilt: all 7 pets redrawn as proper little creatures that look around and blink. They sit on your shoulder or float beside your head and never clip into you.",
-    "Sharper cosmetics: every regular item redrawn as crisp pixel art (capes have 4× the detail), bigger shop pictures, and bolder aura circles.",
-    "Every cape is free for every Evade player, including the animated ones.",
-    "Text Hotkeys: 0.1 s cooldown by default (as low as 0.05 s) and a new Kick Guard that only holds back a press that would get you kicked for spam.",
-    "Evade Clips 1.2.0: one download source for the app, the clips site is launcher-first and Minecraft-only, sharing only to secure servers with a warning before you change server, clear \"no sound\" and \"storage full\" messages, and ffmpeg is only installed when its checksum checks out.",
-    "Launcher 2.6.0: asks before updating itself and never downgrades, refuses downloads without a checksum, no more hidden PowerShell, a \"Faster graphics card\" switch, and no false \"problems will stop the game\" warning on fresh installs.",
-    "Mods: every setting now has a description, a new Playtime HUD, World Map moved to J (M is voice chat's mute key) with a one-time notice when two mods share a key, Mouse Movement for Keystrokes, Nether/End fog strength and \"only while moving\" Motion Blur.",
-    "Privacy policy updated: cosmetics send nothing while the Cosmetics mod is off and no longer check every 5 minutes; shop rate limits store only a salted hash of your IP address. Discover removed.",
-    "Website: clearer download page with launcher screenshots, better contrast, fixed laptop-width menu, a /discord page, a press kit and a changelog feed."
-   ],
-   "url": "https://evadeclient.com/changelog#v2.8.0"
-  },
-  {
-   "id": "v2.7.1",
-   "title": "v2.7.1",
-   "date": "2026-11-25",
-   "dateText": "25 Nov 2026",
-   "summary": "Much sharper animated Special cosmetics.",
-   "items": [
-    "Special cosmetics redrawn: all 10 animated items now have 2–4 times the detail and smoother, seamless loops (16–24 frames). Hearthfire has real layered flames and rising sparks, Riptide rolling waves with foam, Galaxy Flow a turning spiral galaxy, Polar Lights rippling aurora curtains, and the wings, crown, halo, aura and sprite all got new artwork.",
-    "Crisp in the shop: textures are drawn pixel-sharp on phones and desktops, and the Special items' button now reads \"Coming soon\".",
-    "Smaller download: the cosmetics take about 850 KB less space."
-   ],
-   "url": "https://evadeclient.com/changelog#v2.7.1"
-  },
-  {
-   "id": "v2.7.0",
-   "title": "v2.7.0",
-   "date": "2026-11-25",
-   "dateText": "25 Nov 2026",
-   "summary": "Evade Shaders, 76 cosmetics, a new start screen, one-click hotkeys and more FPS.",
-   "items": [
-    "Evade Shaders (free): our own shader pack, with Potato, Low, Medium, High and Ultra levels. Soft shadows, a real sky with sunsets, clouds, reflective water, light rays and more. On laptops it starts on Low. Turn it on in the launcher's Shader packs.",
-    "More shader packs in the launcher: Complementary Unbound, BSL and Sildur's Vibrant join Photon and Complementary Reimagined, all downloaded from Modrinth.",
-    "Cosmetics: 76 items (57 new): capes, wings, hats, masks, back items, pets, auras, trails, kill and win effects, emotes and sword skins. Sharper textures, glowing parts, capes that move like cloth, wings that flap faster when you sprint and fold when you sneak, and pets that follow you. 10 Special items are animated (prices coming soon).",
-    "New start screen: drifting embers, an animated logo, friends online, your character in 3D with your cosmetics, and a Light mode picked automatically on laptops. It now always replaces the vanilla screen, including for players whose settings had it switched off.",
-    "Text Hotkeys: up to 20 one-click hotkeys with an editor, Ctrl/Shift/Alt combos, labels, presets and server-only hotkeys, and a shorter, adjustable cooldown (0.5 s by default).",
-    "Faster: less work for the HUD every frame, quicker mod lookups, and benchmarks no longer slowed by the idle FPS cap."
-   ],
-   "url": "https://evadeclient.com/changelog#v2.7.0"
   }
  ]
 }

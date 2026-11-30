@@ -12,6 +12,9 @@ import net.evadeclient.util.Tokens;
  * "|" glyph, a white knob and a soft glow under it. State is never colour-only. The knob slides on a snappy spring
  * and, with Evade Glass and Full motion, stretches like a drop of liquid while it moves (its trailing edge follows on
  * a slower spring, smooth-unioned with the leading one). (Module rows "ignite" when switched on: {@link Paint#ignite}.)
+ * <p>Red discipline (CRITIQUE3, CRITIQUE4): the md switch used in rows is <i>neutral</i>: on is a light n900 track with
+ * a dark knob and no glow, so a page of rows is never a column of red; only the lg switch (a page's master switch)
+ * keeps the accent.
  */
 public final class Toggle {
     private Toggle() {}
@@ -34,6 +37,7 @@ public final class Toggle {
         float f = Theme.fade;
         if (dis) Theme.fade = f * 0.4f;
         try {
+            boolean muted = !large;
             float r = h / 2f;
             float dp = 1f / Theme.deviceScale(k.ctx);
             // Track: n400 with a light inner border when off, accent when on (crossfaded).
@@ -45,10 +49,11 @@ public final class Toggle {
             if (t > 0.001f) {
                 if (Paint.gpu()) {
                     UiShape.shape(x, y, x + w, y + h).radius(r)
-                            .fill(Theme.alpha(Theme.lerpColor(Tokens.A600, Tokens.A500, hov), t))
-                            .rim(0.22f * t).draw(k.ctx);
+                            .fill(Theme.alpha(muted ? Theme.lerpColor(Tokens.N900, Tokens.N950, hov)
+                                    : Theme.lerpColor(Tokens.A600, Tokens.A500, hov), t))
+                            .rim((muted ? 0f : 0.22f) * t).draw(k.ctx);
                 } else {
-                    Paint.pill(k.ctx, x, y, x + w, y + h, Theme.alpha(Tokens.A600, t));
+                    Paint.pill(k.ctx, x, y, x + w, y + h, Theme.alpha(muted ? Tokens.N900 : Tokens.A600, t));
                 }
             }
             // State glyphs: "|" on the left of the on track, "O" on the right of the off track.
@@ -56,7 +61,7 @@ public final class Toggle {
             if (t > 0.05f) {
                 float gx = x + h / 2f;
                 Paint.rect(k.ctx, gx - Math.max(dp, 0.6f), gy - gs / 2f, gx + Math.max(dp, 0.6f), gy + gs / 2f, 0.5f,
-                        Theme.alpha(0xFFFFFFFF, 0.85f * t));
+                        Theme.alpha(muted ? Tokens.N200 : 0xFFFFFFFF, 0.85f * t));
             }
             if (t < 0.95f) {
                 float gx = x + w - h / 2f;
@@ -68,8 +73,8 @@ public final class Toggle {
             float kx = x + pad + (w - h) * t, ky = y + pad;
             float kxs = Theme.snap(k.ctx, kx);
             float mdx = morph ? Math.max(-0.45f * d, Math.min(0.45f * d, (trail - t) * (w - h))) : 0;
-            if (halo > 0.01f && !dis) Paint.glow(k, kxs, ky, kxs + d, ky + d, d / 2, large ? 4 : 3, Theme.alpha(Tokens.A600, 0.5f * halo));
-            int knob = Theme.lerpColor(Tokens.N900, 0xFFFFFFFF, t);
+            if (halo > 0.01f && !dis && !muted) Paint.glow(k, kxs, ky, kxs + d, ky + d, d / 2, large ? 4 : 3, Theme.alpha(Tokens.A600, 0.5f * halo));
+            int knob = Theme.lerpColor(Tokens.N900, muted ? Tokens.N100 : 0xFFFFFFFF, t);
             if (Paint.gpu()) {
                 UiShape.shape(kxs, ky, kxs + d, ky + d).radius(d / 2).fill(Theme.alpha(0xFF000000, 0.35f))
                         .morph(mdx, 0, d * 0.8f).asShadow(0.8f, 0.6f, false).draw(k.ctx);

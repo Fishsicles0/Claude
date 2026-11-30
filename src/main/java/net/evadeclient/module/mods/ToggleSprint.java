@@ -91,7 +91,7 @@ public class ToggleSprint extends TextHudModule {
     private long saveAt = -1;
 
     public ToggleSprint() {
-        super("ToggleSprint", "Tap sprint or sneak to toggle them.", Category.MODS, CENTRED, DEFAULT_Y);
+        super("Toggle Sprint", "Tap sprint or sneak to toggle them.", Category.MODS, CENTRED, DEFAULT_Y);
         setEnabled(true);
     }
 

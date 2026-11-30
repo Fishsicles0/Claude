@@ -261,7 +261,7 @@ public final class GlassTest {
             if (m == Glass.Mode.FULL)
                 check(stats[1] >= 3 && stats[2] == 1, "Evade Glass Full: " + stats[1] + " glass shapes read the backdrop, captured "
                         + stats[2] + "x this frame (backdrop bound, one capture per frame)");
-            check(Glass.contrast(floor, worst) >= 5.5, "Evade Glass " + m + ": over pure white, the glass under text stays at most L "
+            check(Glass.contrast(floor, worst) >= 5.5 && worst <= cap + 0.0005, "Evade Glass " + m + ": over pure white, the glass under text stays at most L "
                     + String.format(Locale.ROOT, "%.3f (cap %.3f): n800 text >= 5.5:1;", worst, cap) + b);
         }
 
@@ -435,7 +435,7 @@ public final class GlassTest {
                 ctx.runOnClient(c -> {
                     Notifications.clear();
                     Notifications.push("Zoom enabled", "Hold C to zoom", Notifications.Level.SUCCESS, 8000);
-                    Notifications.push("World invite", "Dex invited you to \"Island\"", Notifications.Level.INFO, 8000);
+                    Notifications.push("World invite", "Dex invited you to “Island”", Notifications.Level.INFO, 8000);
                 });
                 ctx.waitTicks(10);
                 shot(ctx, "toasts-" + l + "-" + tag);

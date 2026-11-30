@@ -136,8 +136,9 @@ public final class SetupWizardScreen extends EvadePanelScreen {
         int nx = x2 - nw;
         Button.draw(kit, "next", nx, by, nw, Button.Size.LG, keep ? Button.Variant.SECONDARY : Button.Variant.PRIMARY, nextLabel, null, true, true, this::next);
         if (step > 0) {
-            int bw = Button.width(kit, "Back", Button.Size.LG, "chevron_l", false);
-            drawButton("prev", "Back", "chevron_l", nx - Tokens.S3 - bw, by, bw, Button.Size.LG, SECONDARY, true, b -> back());
+            // No chevron on Back: one arrow in the footer, Continue's (CRITIQUE5: two chevron sizes).
+            int bw = Button.width(kit, "Back", Button.Size.LG, null, false);
+            drawButton("prev", "Back", null, nx - Tokens.S3 - bw, by, bw, Button.Size.LG, SECONDARY, true, b -> back());
         }
     }
 
@@ -270,10 +271,11 @@ public final class SetupWizardScreen extends EvadePanelScreen {
     private int renderTune(DrawContext ctx, int top, int mx, int my) {
         Performance p = EvadeClient.modules.get(Performance.class);
         String mode = p == null ? "" : p.isEnabled() ? p.fpsMode.get() : "";
-        int y = hero("How should it run?", "Pick an FPS Mode, or let Evade measure this PC and pick for you.", top);
+        int y = hero("How should it run?", "Pick an FPS mode, or let Evade measure this PC and pick for you.", top);
         String pick = FirstRun.lastPick();
-        int gap = 10, tuneW = 196;
-        int cardW = (cw - tuneW - gap * 3) / 3, cardH = 134;
+        // Four equal columns with equal gaps: the three modes, then the tune panel.
+        int gap = 10;
+        int cardW = (cw - gap * 3) / 4, cardH = 134;
         for (int i = 0; i < MODES.length; i++) {
             String name = MODES[i][0];
             int x = cx + i * (cardW + gap);
@@ -298,7 +300,7 @@ public final class SetupWizardScreen extends EvadePanelScreen {
             }
         }
         // The tune panel: measure for 10 seconds and highlight the card it recommends.
-        int tx = cx + 3 * (cardW + gap) + gap, tw = cx + cw - tx;
+        int tx = cx + 3 * (cardW + gap), tw = cx + cw - tx;
         Paint.surface(ctx, tx, y, tx + tw, y + cardH, Tokens.R_MD, Tokens.SUNKEN.withFill(Tokens.N150), 0, Float.NaN);
         boolean tuning = FirstRun.tuning();
         float rcx = tx + tw / 2f, rcy = y + 40;
@@ -328,9 +330,10 @@ public final class SetupWizardScreen extends EvadePanelScreen {
      */
     private void picked(int x1, int y1, int x2, int y2, float a) {
         if (a < 0.01f) return;
-        // The one selected language: the accent surface from the left and a short 2 dpx slanted edge.
-        Paint.hgradient(kit.ctx, x1, y1, x1 + (x2 - x1) * 0.6f, y2, Tokens.R_MD, Theme.alpha(Tokens.ACCENT_SURFACE, 0.9f * a), Theme.alpha(Tokens.ACCENT_SURFACE, 0f));
-        // No slant on a tall card (it would float detached); the check badge marks the pick.
+        // A neutral lift with a white ring (CRITIQUE5: a red wash plus a red badge was two red marks); the red check
+        // badge is the one red mark on the pick.
+        Paint.rect(kit.ctx, x1, y1, x2, y2, Tokens.R_MD, Theme.alpha(Tokens.N300, 0.5f * a));
+        Paint.ring(kit.ctx, x1, y1, x2, y2, Tokens.R_MD, Theme.alpha(0xFFFFFFFF, 0.22f * a), 1);
     }
 
     /** The 16 dp check badge in a picked card's top-right corner. */
@@ -400,7 +403,8 @@ public final class SetupWizardScreen extends EvadePanelScreen {
                 ix - 2, y - 2, ix + 14, y + 14);
         if (!changes.isEmpty()) {
             int kw = Button.width(kit, "Keep my own settings", Button.Size.SM, "reset", false);
-            drawButton("keepvideo", "Keep my own settings", "reset", cx + cw - kw, y - 4, kw, Button.Size.SM, GHOST, true, b -> p.keepMyVideoSettings());
+            // A ghost button's text sits inside its padding: shift it so the text ends on the list's right edge.
+            drawButton("keepvideo", "Keep my own settings", "reset", cx + cw - kw + Tokens.S4, y - 4, kw, Button.Size.SM, GHOST, true, b -> p.keepMyVideoSettings());
         }
         y += 18;
         // The changes in a sunken box, two columns, at most 120 tall: it scrolls (wheel) with a fade instead of

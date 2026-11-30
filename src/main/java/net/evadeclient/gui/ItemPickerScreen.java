@@ -88,7 +88,7 @@ public final class ItemPickerScreen extends EvadeDialog {
     protected void init() {
         frame();
         if (!setting.isSingle()) action("Clear", Button.Variant.GHOST, chosen::clear).left();
-        action("Cancel", Button.Variant.GHOST, this::close);
+        action("Cancel", Button.Variant.SECONDARY, this::close);
         if (!setting.isSingle()) action("Save", Button.Variant.PRIMARY, this::save);
         kit.focus(SEARCH, false);
     }

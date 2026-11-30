@@ -498,8 +498,9 @@ public abstract class EvadePanelScreen extends Screen {
         Paint.surface(kit.ctx, x1, y1, x2, y2, Tokens.R_SM,
                 Tokens.E2.noAmbient().withFill(Theme.lerpColor(Tokens.N200, Tokens.N250, hover)), hover, kit.mx - x1);
         if (on) {
-            Paint.hgradient(kit.ctx, x1, y1, x2, y2, Tokens.R_SM, Theme.alpha(Tokens.A900, 0.5f), Theme.alpha(Tokens.A900, 0f));
-            Paint.slant(kit.ctx, x1 + 2, y1 + 8, x1 + 4, y2 - 8, Tokens.A500);
+            // Selected: one neutral step lighter and a straight 2-unit red edge (one quiet cue, no red wash).
+            Paint.rect(kit.ctx, x1, y1, x2, y2, Tokens.R_SM, Theme.alpha(Tokens.N300, 0.7f));
+            Paint.rect(kit.ctx, x1, y1 + 8, x1 + 2, y2 - 8, 1, Tokens.A500);
         }
     }
 

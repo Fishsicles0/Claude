@@ -66,7 +66,7 @@ public class CrosshairEditorScreen extends Screen {
     }
 
     public CrosshairEditorScreen(Screen parent, Crosshair crosshair) {
-        super(Text.literal("Crosshair Editor"));
+        super(Text.literal("Crosshair editor"));
         this.parent = parent;
         this.crosshair = crosshair;
         this.work = crosshair.pattern.pattern().copy();
@@ -183,7 +183,7 @@ public class CrosshairEditorScreen extends Screen {
             float tcy = wy + TITLE_H / 2f;
             net.evadeclient.gui.kit.Paint.surface(ctx, wx + PAD, tcy - 16, wx + PAD + 32, tcy + 16, Tokens.R_SM, Tokens.E3.noAmbient(), 0, Float.NaN);
             net.evadeclient.util.Icons.draw(ctx, "controls", wx + PAD + 8, Math.round(tcy - 8), 16, Tokens.N900);
-            kit.textCentredY("Crosshair Editor", wx + PAD + 44, tcy, Tokens.N950, Role.HEADLINE);
+            kit.textCentredY("Crosshair editor", wx + PAD + 44, tcy, Tokens.N950, Role.HEADLINE);
             int closeX = wx + ww - PAD + 4 - 24;
             net.evadeclient.gui.kit.Button.icon(kit, "close", closeX, Math.round(tcy - 12), 24, "close", "Close (Esc)", true, this::close);
             int n = work.count();
@@ -264,11 +264,11 @@ public class CrosshairEditorScreen extends Screen {
             int x = colX + (i % 4) * (tb + GAP), y = sy + (i / 4) * (tb + GAP);
             boolean current = CrosshairPattern.PRESETS.get(i).pattern().equals(work);
             net.evadeclient.gui.kit.Paint.surface(ctx, x, y, x + tb, y + tb, Tokens.R_SM,
-                    Tokens.E3.noAmbient().withFill(current ? Tokens.ACCENT_SURFACE : i == hover ? Tokens.N300 : Tokens.N250), i == hover ? 1f : 0f, Float.NaN);
+                    Tokens.E3.noAmbient().withFill(current || i == hover ? Tokens.N300 : Tokens.N250), i == hover ? 1f : 0f, Float.NaN);
             if (current) net.evadeclient.gui.kit.Paint.ring(ctx, x, y, x + tb, y + tb, Tokens.R_SM, Theme.alpha(Tokens.A500, 0.8f), 1);
             int ox = x + (tb - N * ts) / 2, oy = y + (tb - N * ts) / 2;
             int[] r = PRESET_RECTS[i];
-            int c = current ? Tokens.A300 : i == hover ? Tokens.N950 : Tokens.N800;
+            int c = current || i == hover ? Tokens.N950 : Tokens.N800; // selected: neutral tile, the red ring is the one cue
             for (int k = 0; k < r.length; k += 4)
                 ctx.fill(ox + r[k] * ts, oy + r[k + 1] * ts, ox + r[k + 2] * ts, oy + r[k + 3] * ts, Theme.fa(c));
         }
@@ -279,7 +279,7 @@ public class CrosshairEditorScreen extends Screen {
             switch (b.id()) {
                 case "clear" -> button(ctx, b, "Clear", false, !work.isEmpty(), mx, my, sm);
                 case "invert" -> button(ctx, b, "Invert", false, true, mx, my, sm);
-                case "mirror" -> button(ctx, b, mirror ? "Mirror: On" : "Mirror: Off", mirror, true, mx, my, sm);
+                case "mirror" -> button(ctx, b, "Mirror", mirror, true, mx, my, sm); // a toggle button: the check says it is on
                 case "undo" -> button(ctx, b, "Undo", false, !undo.isEmpty(), mx, my, sm);
                 default -> { }
             }
@@ -318,7 +318,7 @@ public class CrosshairEditorScreen extends Screen {
         if (on) {
             float hv = kit.anim(b.id() + "#h", b.contains(mx, my) ? 1f : 0f);
             net.evadeclient.gui.kit.Paint.surface(ctx, b.x1(), b.y1(), b.x2(), b.y2(), Tokens.R_SM,
-                    Tokens.E3.noAmbient().withFill(Theme.lerpColor(Tokens.ACCENT_SURFACE, Tokens.N300, 0.3f * hv)), hv, Float.NaN);
+                    Tokens.E3.noAmbient().withFill(Theme.lerpColor(Tokens.N300, Tokens.N350, hv)), hv, Float.NaN);
             net.evadeclient.gui.kit.Paint.ring(ctx, b.x1(), b.y1(), b.x2(), b.y2(), Tokens.R_SM, Theme.alpha(Tokens.A500, 0.6f), 1);
             int lw = kit.width(label, Role.LABEL);
             net.evadeclient.util.Icons.draw(ctx, "check", b.x1() + (w - lw - 14) / 2, Math.round((b.y1() + b.y2()) / 2f - 5), 10, Tokens.A400);

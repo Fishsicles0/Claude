@@ -102,16 +102,75 @@ public final class Keybinds {
             for (KeyBinding kb : mc.options.allKeys) {
                 String group;
                 try { group = kb.getCategory().getLabel().getString(); } catch (RuntimeException e) { group = "Game"; }
-                out.add(new Binding(Kind.GAME, kb, Text.translatable(kb.getId()).getString(), group, gameCode(kb), 0, false));
+                out.add(new Binding(Kind.GAME, kb, gameName(kb), group, gameCode(kb), 0, false));
             }
         }
         return out;
     }
 
     /** "Zoom Key", or "Waypoints Quick Add Key" when the setting's name doesn't already say which mod it is. */
+    /** A vanilla key's name in sentence case; the two hotbar "Activator" keys get the plain names players know them by. */
+    public static String gameName(KeyBinding kb) {
+        return switch (kb.getId()) {
+            case "key.saveToolbarActivator" -> "Save hotbar";
+            case "key.loadToolbarActivator" -> "Load hotbar";
+            // Sentence case like every other label ("Pick block", "Save hotbar").
+            default -> net.evadeclient.gui.menu.SettingsPage.sentence(Text.translatable(kb.getId()).getString());
+        };
+    }
+
+    /** Hand-written names for module keys whose built name reads as machine text ("World map open key"). */
+    private static final java.util.Map<String, String> KEY_LABELS = java.util.Map.ofEntries(
+            java.util.Map.entry("World Map|Open Key", "Open world map"),
+            java.util.Map.entry("Quick Play|Open Key", "Open Quick Play"),
+            java.util.Map.entry("Clips|Save Clip Key", "Save clip"),
+            java.util.Map.entry("Clips|Open Clips App", "Open the Clips app"),
+            java.util.Map.entry("Cosmetics|Emote Wheel Key", "Emote wheel"),
+            java.util.Map.entry("Party Ping|Ping Key", "Party ping"),
+            java.util.Map.entry("HUD Toggle|Toggle Key", "Show or hide the HUD"),
+            java.util.Map.entry("Toggle Sprint|Toggle Key", "Toggle sprint"),
+            java.util.Map.entry("Replay|Marker Key", "Add a replay marker"),
+            java.util.Map.entry("Replay|Start / Save Key", "Start or save a replay"),
+            java.util.Map.entry("Stopwatch|Lap Key", "Stopwatch lap"),
+            java.util.Map.entry("Stopwatch|Reset Key", "Reset the stopwatch"),
+            java.util.Map.entry("Stopwatch|Start/Pause Key", "Start or pause the stopwatch"),
+            java.util.Map.entry("Coordinates|Copy Key", "Copy coordinates"),
+            java.util.Map.entry("Coordinates|Share Key", "Share coordinates"),
+            java.util.Map.entry("Waypoints|Quick Add Key", "Add a waypoint here"),
+            java.util.Map.entry("Minimap|Zoom Key", "Minimap zoom"),
+            java.util.Map.entry("FOV Changer|Alt FOV Key", "Alternate FOV"),
+            java.util.Map.entry("Frame Time Graph|Freeze Key", "Freeze the frame time graph"),
+            java.util.Map.entry("Camera Distance|Scroll Key", "Camera distance scroll"),
+            java.util.Map.entry("Camera Distance|Swap Shoulder Key", "Swap camera shoulder"),
+            java.util.Map.entry("Item Counter|Pin Held Item", "Pin the held item"),
+            java.util.Map.entry("Schematics|Nudge Back", "Nudge schematic back"),
+            java.util.Map.entry("Schematics|Nudge Forward", "Nudge schematic forward"),
+            java.util.Map.entry("Schematics|Nudge Left", "Nudge schematic left"),
+            java.util.Map.entry("Schematics|Nudge Right", "Nudge schematic right"),
+            java.util.Map.entry("Schematics|Nudge Up", "Nudge schematic up"),
+            java.util.Map.entry("Schematics|Nudge Down", "Nudge schematic down"),
+            java.util.Map.entry("Schematics|Layer Up Key", "Schematic layer up"),
+            java.util.Map.entry("Schematics|Layer Down Key", "Schematic layer down"),
+            java.util.Map.entry("Schematics|Mirror Key", "Mirror schematic"),
+            java.util.Map.entry("Schematics|Rotate Key", "Rotate schematic"),
+            java.util.Map.entry("Schematics|Selection Corner Key", "Set a selection corner"));
+
     public static String settingLabel(Module m, KeySetting k) {
+        String hand = KEY_LABELS.get(m.getName() + "|" + k.getName());
+        if (hand != null) return hand;
         boolean named = m instanceof ClientSettings || ModuleManager.normalize(k.getName()).startsWith(ModuleManager.normalize(m.getName()));
-        return named ? k.getName() : m.getName() + " " + k.getName();
+        // Sentence case, as the settings page shows labels ("Zoom key").
+        // "Zoom key" on a page of keys is just "Zoom" (CRITIQUE6).
+        if (named) return dropKey(net.evadeclient.gui.menu.SettingsPage.sentence(k.getName()));
+        // "Party Ping" + "Ping Key" is "Party ping key", not "Party Ping Ping Key".
+        String mn = m.getName(), kn = k.getName();
+        String last = mn.substring(mn.lastIndexOf(' ') + 1);
+        String full = kn.startsWith(last + " ") ? mn + kn.substring(last.length()) : mn + " " + kn;
+        return dropKey(net.evadeclient.gui.menu.SettingsPage.sentence(full));
+    }
+
+    private static String dropKey(String label) {
+        return label.endsWith(" key") && label.length() > 4 ? label.substring(0, label.length() - 4) : label;
     }
 
     /** A game binding's key as Evade stores codes (mouse buttons as {@link KeySetting#mouseCode}). */

@@ -14,6 +14,26 @@ public final class WhatsNew {
     public record Release(String version, String date, String headline, List<String> points) {}
 
     public static final List<Release> RELEASES = List.of(
+            new Release("v3.1.0", "30 Nov 2026", "Evade 3.1: the new look, finished.", List.of(
+                    "Seven polish rounds on 3.0: a steadier HUD at every window size, calmer red and clearer names",
+                    "Evade Glass stays readable over anything, and every mod has its own icon",
+                    "Key binds that read as actions, dialogs with real buttons, and a teal colour swatch")),
+            new Release("v3.0.3", "30 Nov 2026", "Polish round three: calmer glass and clearer names.", List.of(
+                    "Small windows move HUD widgets to the empty side instead of next to the crosshair",
+                    "Key names you can read at a glance (Open world map, Save clip), and dialogs whose text fits",
+                    "Lite glass panels stay readable over anything, and the colour picker has a teal swatch")),
+            new Release("v3.0.2", "29 Nov 2026", "Polish round two: a steadier HUD and plainer words.", List.of(
+                    "HUD widgets keep their order at every window size, and the compass stays on top",
+                    "Every mod has its own icon, and dialogs have proper buttons",
+                    "Plainer names and labels (Auto GG, Toggle Sprint, Save hotbar) with your settings kept")),
+            new Release("v3.0.1", "29 Nov 2026", "Polish round: a cleaner HUD and calmer menus.", List.of(
+                    "HUD widgets no longer overlap in small windows, and the panels stay dark over a bright sky",
+                    "Less red: quieter toggles, neutral selections and text fields, one red button per screen",
+                    "Clearer names (No Fog, Better Tooltips) and simpler key binding")),
+            new Release("v3.0.0", "29 Nov 2026", "A whole new look: Evade 3.0.", List.of(
+                    "Every menu, panel and editor rebuilt with sharper text, depth and smooth motion",
+                    "Evade Glass: lit glass that bends the world behind it (Auto, Full, Lite or Off)",
+                    "Pets restyled to fit Minecraft, and capes now face the right way")),
             new Release("v2.9.2", "28 Nov 2026", "Cleaner cosmetic names and five new pets.", List.of(
                     "Five new pets: Jungle Parrot, Wolf Pup, Cave Bat, Baby Turtle and Pocket Axolotl",
                     "Pets look around and blink, and never clip into you",

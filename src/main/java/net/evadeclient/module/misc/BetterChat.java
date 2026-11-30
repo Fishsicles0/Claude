@@ -151,7 +151,7 @@ public class BetterChat extends Module {
     private List<Pattern> filterRegex = List.of();
 
     public BetterChat() {
-        super("BetterChat", "Chat timestamps, stacked repeats, longer history, copy, mention highlights and a filter.", Category.MISC);
+        super("Better Chat", "Chat timestamps, stacked repeats, longer history, copy, mention highlights and a filter.", Category.MISC);
         // Filter: Hide drops matching lines before they reach chat. Action-bar (overlay) text is left alone.
         ClientReceiveMessageEvents.ALLOW_GAME.register((message, overlay) -> overlay || !hides(message));
         ClientReceiveMessageEvents.ALLOW_CHAT.register((message, signed, sender, params, receivedAt) -> !hides(message));

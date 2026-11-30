@@ -168,7 +168,7 @@ public final class Notifications {
         boolean bottomLane = menu && screenTopInset < 0;
         int top = menu ? (screenTopInset >= 0 ? Math.round(screenTopInset / k) + 8 : 16) : sh / 2 - 40;
         // Inside the window: the stack's right edge is 16 px in from the window's right edge.
-        int laneRight = menu && screenRightInset > 0 ? Math.round(screenRightInset / k) - 16 : sw - 8;
+        int laneRight = menu && screenRightInset > 0 ? Math.round(screenRightInset / k) - 16 : sw - (menu ? 8 : net.evadeclient.hud.HudFlow.MARGIN); // in game: the HUD's own right margin
         CHIPS.clear();
         CHIP_ACTIONS.clear();
         CHIP_TOASTS.clear();
@@ -233,7 +233,7 @@ public final class Notifications {
                 Theme.fade = fade;
                 String more = "+" + (live.size() - shown) + " more";
                 int cw = UiFont.width(tr, more, Role.TINY, smooth) + 12;
-                float cx = sw - 8 - cw, cy = y;
+                float cx = laneRight - cw, cy = y;
                 Paint.pill(ctx, cx, cy, cx + cw, cy + 14, Theme.alpha(Tokens.N300, 0.94f));
                 UiFont.draw(ctx, tr, more, Math.round(cx + 6), Math.round(UiFont.centredY(Role.TINY, cy + 7, smooth)), Tokens.N800, Role.TINY, smooth);
             }

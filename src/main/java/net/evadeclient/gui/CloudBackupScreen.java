@@ -29,7 +29,7 @@ public final class CloudBackupScreen extends EvadeDialog {
     private Act backup, restore, delete;
 
     public CloudBackupScreen(Screen parent) {
-        super("Cloud Backup", parent);
+        super("Cloud backup", parent);
     }
 
     @Override protected int prefWidth() { return 440; }
@@ -87,7 +87,7 @@ public final class CloudBackupScreen extends EvadeDialog {
                 note = null;
             } else {
                 note = done.apply(r);
-                Notifications.push("Cloud Backup", note, true);
+                Notifications.push("Cloud backup", note, true);
                 CloudBackup.info().whenComplete((i, e2) -> client.execute(() -> { if (i != null) info = i; update(); }));
             }
             update();
@@ -102,25 +102,28 @@ public final class CloudBackupScreen extends EvadeDialog {
         int y = para("Keeps your settings, HUD layout, profiles and waypoints on evadeclient.com, tied to your Minecraft account. They're encrypted on this PC with your passphrase first, so Evade can't read them, and nobody can restore them without it.",
                 bx, by, bw, Tokens.N800, Role.BODY);
         y += 10;
-        // The backup's state, as a sunken row.
-        Paint.surface(ctx, bx, y, bx + bw, y + 30, Tokens.R_SM, Tokens.SUNKEN.withFill(Tokens.N150), 0, Float.NaN);
-        String state, icon = "info";
-        int ic = Tokens.N600;
-        if (busy && info == null) state = "Checking…";
-        else if (info == null) state = "Not checked";
-        else if (exists()) {
-            state = "Backup from " + CloudBackup.date(info.get("updated").getAsLong()) + "  ·  "
-                    + Math.max(1, info.get("size").getAsInt() * 3 / 4 / 1024) + " KB  ·  kept until " + CloudBackup.date(info.get("expires").getAsLong());
-            icon = "check";
-            ic = Tokens.OK;
-        } else state = "No backup yet. Type a passphrase and press Back up.";
-        if (busy) Progress.circle(kit, bx + 15, y + 15, 5, Float.NaN);
-        else Icons.draw(ctx, icon, bx + 9, y + 9, 12, ic);
-        kit.textCentredY(kit.ellipsize(state, Role.SMALL, bw - 36), bx + 28, y + 15, Tokens.N900, Role.SMALL);
-        y += 42;
+        // The backup's state, as a sunken row; left out when nothing was checked and the warning below already
+        // explains why (CRITIQUE5: "Not checked" next to the offline warning said nothing).
+        if (!(info == null && !busy && error != null)) {
+            Paint.surface(ctx, bx, y, bx + bw, y + 30, Tokens.R_SM, Tokens.SUNKEN.withFill(Tokens.N150), 0, Float.NaN);
+            String state, icon = "info";
+            int ic = Tokens.N600;
+            if (busy && info == null) state = "Checking…";
+            else if (info == null) state = "Not checked";
+            else if (exists()) {
+                state = "Backup from " + CloudBackup.date(info.get("updated").getAsLong()) + "  ·  "
+                        + Math.max(1, info.get("size").getAsInt() * 3 / 4 / 1024) + " KB  ·  kept until " + CloudBackup.date(info.get("expires").getAsLong());
+                icon = "check";
+                ic = Tokens.OK;
+            } else state = "No backup yet. Type a passphrase and press Back up.";
+            if (busy) Progress.circle(kit, bx + 15, y + 15, 5, Float.NaN);
+            else Icons.draw(ctx, icon, bx + 9, y + 9, 12, ic);
+            kit.textCentredY(kit.ellipsize(state, Role.SMALL, bw - 36), bx + 28, y + 15, Tokens.N900, Role.SMALL);
+            y += 42;
+        }
         label("Passphrase", bx, y);
         int len = pass().length();
-        String need = len >= CloudBackup.MIN_PASSPHRASE ? "" : (CloudBackup.MIN_PASSPHRASE - len) + " more";
+        String need = len >= CloudBackup.MIN_PASSPHRASE ? "" : (CloudBackup.MIN_PASSPHRASE - len) + " more characters";
         if (!need.isEmpty()) kit.text(need, bx + bw - kit.width(need, Role.SMALL), y, Tokens.N600, Role.SMALL);
         y += 14;
         field(PASS, bx, y, bw, "8 or more characters, only you know it", true, 128);

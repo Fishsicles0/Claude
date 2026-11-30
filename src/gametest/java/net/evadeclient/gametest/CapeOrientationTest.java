@@ -57,6 +57,11 @@ public final class CapeOrientationTest {
             sp.getClientWorld().waitForChunksRender();
             sp.getServer().runCommand("time set day");
             ctx.waitTicks(20);
+            if (Boolean.getBoolean("evade.capeseq")) { // -Devade.capeseq=true: the full suite's cosmetics tests first, in order
+                CosmeticsTest.run(ctx, sp);
+                CosmeticsFreeTest.run(ctx, sp);
+                CosmeticsQualityTest.run(ctx, sp);
+            }
             run(ctx, sp);
         }
         EvadeClient.LOG.info("[gametest] capetest: done, stopping");
@@ -66,8 +71,18 @@ public final class CapeOrientationTest {
     static void run(ClientGameTestContext ctx, TestSingleplayerContext sp) {
         var server = sp.getServer();
         int fov = ctx.computeOnClient(c -> c.options.getFov().getValue());
+        var clouds = ctx.computeOnClient(c -> c.options.getCloudRenderMode().getValue());
+        // a still scene: the shots are diffed against the empty one, so nothing else may move (clouds drift, the sky
+        // darkens, rain falls); earlier tests in the full suite leave all of these on
+        server.runCommand("time set day");
+        server.runCommand("weather clear");
+        server.runCommand("gamerule doDaylightCycle false");
+        server.runCommand("gamerule advance_time false");
         server.runCommand("tp @a 0 -60 0 0 0");
         server.runCommand("clear @a");
+        // nothing else in view may move between the empty shot and the probes: earlier tests leave dropped items
+        // (bobbing and spinning next to the player) and other entities behind
+        server.runCommand("kill @e[type=!player]");
         server.runCommand("effect clear @a");
         ctx.runOnClient(c -> {
             Wardrobe.setTestMode(true);
@@ -89,7 +104,8 @@ public final class CapeOrientationTest {
             c.player.setHeadYaw(0f);
             c.options.setPerspective(Perspective.THIRD_PERSON_BACK);
             c.options.hudHidden = true;
-            c.options.getFov().setValue(45);   // the cape larger on screen (all of it in view), so its art can be told apart
+            c.options.getFov().setValue(45);
+            c.options.getCloudRenderMode().setValue(net.minecraft.client.option.CloudRenderMode.OFF);   // the cape larger on screen (all of it in view), so its art can be told apart
         });
         ctx.waitTicks(30);
 
@@ -143,6 +159,14 @@ public final class CapeOrientationTest {
             if (!set) { bad.append(id).append("=no-texture "); continue; }
             ctx.waitTicks(3);
             BufferedImage pimg = shot(ctx, "capeorient-probe-" + id);
+            // Late in the full suite the probe texture can take a few more frames to reach the GPU (the old art is still
+            // on screen): read once more after a longer wait before calling it wrong. A real turn reads the same twice.
+            String first = readProbe(bg, pimg);
+            if (!first.equals("upright")) {
+                EvadeClient.LOG.info("[gametest] cape orientation: {} first read {}, reading again", id, first);
+                ctx.waitTicks(10);
+                pimg = shot(ctx, "capeorient-probe2-" + id);
+            }
             ctx.runOnClient(c -> {
                 CosmeticModel cm = CosmeticAssets.model(item);
                 cm.texture().overrideForTest(null);
@@ -157,10 +181,17 @@ public final class CapeOrientationTest {
             c.options.hudHidden = false;
             c.options.setPerspective(Perspective.FIRST_PERSON);
             c.options.getFov().setValue(fov);
+            c.options.getCloudRenderMode().setValue(clouds);
         });
+        server.runCommand("gamerule doDaylightCycle true");   // back to the default for the tests after this one
+        server.runCommand("gamerule advance_time true");
         EvadeClient.LOG.info("[gametest] cape orientation, real art vs its face art turned 0/90/180/270: {}", scores);
         EvadeClient.LOG.info("[gametest] cape orientation, probe: {}", probes);
         check(bad.isEmpty(), "Cape orientation: all " + turned.size() + " capes show their outer face upright and unmirrored from behind, as the generator (and the thumbnails) paint it (" + bad.toString().trim() + ")");
+        if (Boolean.getBoolean("evade.capestop")) { // -Devade.capestop=true: the full suite up to here, then stop
+            EvadeClient.LOG.info("[gametest] capestop: done, stopping");
+            Runtime.getRuntime().halt(0);
+        }
     }
 
     // ------------------------------------------------------------------ the probe
@@ -384,20 +415,46 @@ public final class CapeOrientationTest {
         return sample(trim(crop));
     }
 
-    /** The bounding box {x0, y0, x1, y1} of what changed from {@code bg}, or null. */
+    /**
+     * The bounding box {x0, y0, x1, y1} of the changed area (vs {@code bg}) that holds the player: the connected
+     * region of changed pixels around the middle of the screen, so anything changing elsewhere (a cloud, a toast,
+     * a particle) can't stretch it. Null when nothing there changed.
+     */
     private static int[] box(BufferedImage bg, BufferedImage img) {
         int w = Math.min(bg.getWidth(), img.getWidth()), h = Math.min(bg.getHeight(), img.getHeight());
-        int[] rows = new int[h], cols = new int[w];
+        boolean[] diff = new boolean[w * h];
         for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) {
             int a = bg.getRGB(x, y), b = img.getRGB(x, y);
             int d = Math.abs(((a >> 16) & 255) - ((b >> 16) & 255)) + Math.abs(((a >> 8) & 255) - ((b >> 8) & 255)) + Math.abs((a & 255) - (b & 255));
-            if (d > 30) { rows[y]++; cols[x]++; }
+            diff[y * w + x] = d > 30;
         }
-        int minRow = Math.max(3, w / 200), minCol = Math.max(3, h / 200);
-        int y0 = -1, y1 = -1, x0 = -1, x1 = -1;
-        for (int y = 0; y < h; y++) if (rows[y] >= minRow) { if (y0 < 0) y0 = y; y1 = y; }
-        for (int x = 0; x < w; x++) if (cols[x] >= minCol) { if (x0 < 0) x0 = x; x1 = x; }
-        if (y0 < 0 || x0 < 0 || y1 - y0 < 16 || x1 - x0 < 8) return null;
+        // the seed: the changed pixel nearest the player's back (the screen's middle column, two thirds down)
+        int seed = -1;
+        long bestD = Long.MAX_VALUE;
+        int cx = w / 2, cy = h * 2 / 3;
+        for (int y = h / 3; y < h; y++) for (int x = w / 3; x < w - w / 3; x++) {
+            if (!diff[y * w + x]) continue;
+            long d = (long) (x - cx) * (x - cx) + (long) (y - cy) * (y - cy);
+            if (d < bestD) { bestD = d; seed = y * w + x; }
+        }
+        if (seed < 0) return null;
+        // its connected region (8-neighbours; a 2 px gap is bridged, so thin dark seams don't split the cape)
+        boolean[] seen = new boolean[w * h];
+        int[] stack = new int[w * h];
+        int sp = 0, x0 = w, y0 = h, x1 = -1, y1 = -1;
+        stack[sp++] = seed;
+        seen[seed] = true;
+        while (sp > 0) {
+            int p = stack[--sp], px = p % w, py = p / w;
+            x0 = Math.min(x0, px); x1 = Math.max(x1, px); y0 = Math.min(y0, py); y1 = Math.max(y1, py);
+            for (int dy = -2; dy <= 2; dy++) for (int dx = -2; dx <= 2; dx++) {
+                int nx = px + dx, ny = py + dy;
+                if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+                int q = ny * w + nx;
+                if (!seen[q] && diff[q]) { seen[q] = true; stack[sp++] = q; }
+            }
+        }
+        if (y1 - y0 < 16 || x1 - x0 < 8) return null;
         return new int[]{x0, y0, x1, y1};
     }
 

@@ -167,7 +167,7 @@ public final class LibraryPanel extends JPanel {
         top.add(Box.createHorizontalGlue());
         deleteBtn = Theme.button("Delete", Theme.icon(Theme.Glyph.TRASH, 16, Theme.RED_HI), false);
         deleteBtn.setForeground(Theme.RED_HI);
-        deleteBtn.setToolTipText("Delete the selected clips (Delete key). Favorites stay locked while \"Protect favorites\" is on.");
+        deleteBtn.setToolTipText("Delete the selected clips (Delete key). Favourites stay locked while \"Protect favourites\" is on.");
         deleteBtn.addActionListener(e -> deleteSelected());
         deleteBtn.setVisible(false);
         top.add(deleteBtn);
@@ -223,7 +223,7 @@ public final class LibraryPanel extends JPanel {
         header.add(Box.createVerticalStrut(10));
 
         JPanel chips = row();
-        for (String[] f : new String[][]{{"all", "All"}, {"favorites", "★ Favorites"}, {"replays", "Replays"}, {"recordings", "Recordings"}, {"exports", "Exports"}, {"imports", "Imported"}, {"screenshots", "Screenshots"}}) {
+        for (String[] f : new String[][]{{"all", "All"}, {"favorites", "★ Favourites"}, {"replays", "Replays"}, {"recordings", "Recordings"}, {"exports", "Exports"}, {"imports", "Imported"}, {"screenshots", "Screenshots"}}) {
             JToggleButton b = new JToggleButton(f[1], f[0].equals("all"));
             b.setRequestFocusEnabled(false); // Tab reaches the filters; a click doesn't take focus
             b.putClientProperty("JButton.buttonType", "roundRect");
@@ -426,7 +426,8 @@ public final class LibraryPanel extends JPanel {
         int total = app.library.all().size();
         count.setText(shown.size() == total ? total + (total == 1 ? " clip" : " clips") : shown.size() + " of " + total);
         long bytes = app.library.totalBytes();
-        storage.setText(Theme.size(bytes) + (app.settings.storageLimitGb > 0 ? " of " + (int) app.settings.storageLimitGb + " GB" : ""));
+        // No clips: no storage line (a size "of 50 GB" with nothing saved reads as noise).
+        storage.setText(total == 0 ? "" : Theme.size(bytes) + (app.settings.storageLimitGb > 0 ? " of " + (int) app.settings.storageLimitGb + " GB" : ""));
         grid.rebuild();
     }
 
@@ -636,17 +637,17 @@ public final class LibraryPanel extends JPanel {
         long favs = list.stream().filter(c -> c.favorite).count();
         boolean locked = app.settings.protectFavorites;
         if (locked && favs == list.size()) {
-            JOptionPane.showMessageDialog(this, (favs == 1 ? "This clip is a favorite" : "These clips are favorites")
-                    + ", so " + (favs == 1 ? "it's" : "they're") + " locked.\nUnfavorite to delete, or turn off \"Protect favorites\" in Settings.",
-                    "Favorites are locked", JOptionPane.INFORMATION_MESSAGE);
+            JOptionPane.showMessageDialog(this, (favs == 1 ? "This clip is a favourite" : "These clips are favourites")
+                    + ", so " + (favs == 1 ? "it's" : "they're") + " locked.\nUnfavourite to delete, or turn off “Protect favourites” in Settings.",
+                    "Favourites are locked", JOptionPane.INFORMATION_MESSAGE);
             return;
         }
         List<Clip> doomed = new ArrayList<>();
         for (Clip c : list) if (!(locked && c.favorite)) doomed.add(c);
         long del = doomed.size();
         String msg = del == 1 && list.size() == 1 ? "Delete \"" + list.get(0).title + "\"?" : "Delete " + del + " clip" + (del == 1 ? "" : "s") + "?";
-        if (favs > 0) msg += locked ? "\n" + favs + " favorite" + (favs == 1 ? " is" : "s are") + " locked and will be kept."
-                : "\n" + favs + " of them " + (favs == 1 ? "is a favorite." : "are favorites.");
+        if (favs > 0) msg += locked ? "\n" + favs + " favourite" + (favs == 1 ? " is" : "s are") + " locked and will be kept."
+                : "\n" + favs + " of them " + (favs == 1 ? "is a favourite." : "are favourites.");
         msg += "\n" + (del == 1 ? "It goes" : "They go") + " to the recycle bin where your system has one.";
         List<Clip> shared = new ArrayList<>();
         for (Clip c : doomed) if (c.shareId != null) shared.add(c);
@@ -734,7 +735,7 @@ public final class LibraryPanel extends JPanel {
             m.addSeparator();
             m.add(item("Rename…", null, () -> rename(c)));
         }
-        m.add(item(list.stream().allMatch(x -> x.favorite) ? "Remove from favorites" : "Add to favorites", Theme.Glyph.STAR, () -> toggleFavorite(list)));
+        m.add(item(list.stream().allMatch(x -> x.favorite) ? "Remove from favourites" : "Add to favourites", Theme.Glyph.STAR, () -> toggleFavorite(list)));
         m.add(item("Tags…", null, () -> editTags(list)));
         if (list.size() >= 2) {
             m.addSeparator();
@@ -1124,7 +1125,7 @@ public final class LibraryPanel extends JPanel {
                     @Override public String getAccessibleName() { return clip.title == null ? "Clip" : clip.title; }
                     @Override public String getAccessibleDescription() {
                         return (clip.game == null || clip.game.isBlank() ? "" : clip.game + ", ") + Theme.time(clip.duration) + ", " + Theme.ago(clip.created)
-                                + (clip.favorite ? ", favorite" : "") + (selected.contains(clip.id) ? ", selected" : "");
+                                + (clip.favorite ? ", favourite" : "") + (selected.contains(clip.id) ? ", selected" : "");
                     }
                 };
             }
@@ -1150,8 +1151,8 @@ public final class LibraryPanel extends JPanel {
 
         @Override public String getToolTipText(MouseEvent e) {
             if (trashHit(e.getX(), e.getY())) return "Delete this clip";
-            if (starHit(e.getX(), e.getY())) return clip.favorite ? "Unfavorite" + (app.settings.protectFavorites ? " (favorites are locked against deletion)" : "")
-                    : "Favorite (locks it against deletion)";
+            if (starHit(e.getX(), e.getY())) return clip.favorite ? "Unfavourite" + (app.settings.protectFavorites ? " (favourites are locked against deletion)" : "")
+                    : "Favourite (locks it against deletion)";
             // The full title (it's cut short on the card), and whether it's shared.
             String t = clip.title == null ? "" : clip.title;
             if (clip.shareUrl != null) t += clip.sharePrivate ? "  ·  shared privately" : "  ·  shared";

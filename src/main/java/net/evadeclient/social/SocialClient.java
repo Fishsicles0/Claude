@@ -96,7 +96,7 @@ public final class SocialClient {
 
     public static SocialState state() { return state; }
     public static Link link() { return link; }
-    /** One line for the Friends page: "Connected", "Signing in...", "Off", ... */
+    /** One line for the Friends page: "Connected", "Signing in…", "Off", ... */
     public static String status() { return status; }
     public static boolean ready() { return link == Link.LIVE || link == Link.POLLING || link == Link.LOOPBACK; }
 
@@ -145,7 +145,7 @@ public final class SocialClient {
 
     private static void connect(String token) {
         connecting = true;
-        if (!polling) { link = Link.CONNECTING; status = "Connecting..."; }
+        if (!polling) { link = Link.CONNECTING; status = "Connecting…"; }
         int gen = GEN.get();
         Listener listener = new Listener();
         HTTP.newWebSocketBuilder()
@@ -195,7 +195,7 @@ public final class SocialClient {
             nextConnectAt = now + WS_RETRY_WHILE_POLLING_MS;
         } else {
             link = Link.CONNECTING;
-            status = why + "; retrying...";
+            status = why + "; retrying…";
             nextConnectAt = now + delay;
         }
     }
@@ -296,7 +296,7 @@ public final class SocialClient {
             long now = System.currentTimeMillis();
             if (err != null) {
                 nextPollAt = now + 30_000;
-                if (polling) status = "Can't reach evadeclient.com; retrying...";
+                if (polling) status = "Can't reach evadeclient.com; retrying…";
                 return;
             }
             nextPollAt = now + POLL_MS;

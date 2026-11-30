@@ -96,7 +96,7 @@ public class AutoGG extends Module {
     private String warnedFor;
 
     public AutoGG() {
-        super("AutoGG", "Says gg when a match ends.", Category.SERVER);
+        super("Auto GG", "Says gg when a match ends.", Category.SERVER);
     }
 
     private static AutoGG instance() {
@@ -156,7 +156,7 @@ public class AutoGG extends Module {
         if (trigger == null || trigger.equals(warnedFor)) return;
         warnedFor = trigger;
         EvadeClient.LOG.warn("AutoGG Custom Trigger {} ({}); using Generic", why, detail);
-        Notifications.push("AutoGG", "Custom Trigger " + why + ", using Generic", false);
+        Notifications.push("Auto GG", "Custom Trigger " + why + ", using Generic", false);
     }
 
     /** Text that stops a regex search (by throwing) once the deadline has passed. */

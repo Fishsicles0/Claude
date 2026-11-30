@@ -163,11 +163,11 @@ public final class WardrobeScreen extends Screen {
         net.evadeclient.util.Notifications.screenRightInset = Math.round((wx + ww) * vs);
         int right = Surface.header(kit, "wd", wx, wy, wx + ww, "Wardrobe", subtitle(), parent != null ? this::close : null, this::close);
         // Header actions: the shop link code and the shop (secondary: the view's one primary is in the detail bar).
-        // Both buttons: the same size, each with its glyph; the link is Ghost, the shop Secondary.
+        // Both buttons: the same size, each with its glyph, both Secondary (one button dialect in the header).
         int sw = Button.width(kit, "Shop", Button.Size.MD, "wardrobe", false);
         Button.draw(kit, "shop", right - sw, wy + 8, sw, Button.Size.MD, Button.Variant.SECONDARY, "Shop", "wardrobe", true, this::openShop);
         int lw = Button.width(kit, "Link the shop", Button.Size.MD, "hub:link", false);
-        Button.draw(kit, "link", right - sw - 6 - lw, wy + 8, lw, Button.Size.MD, Button.Variant.GHOST, "Link the shop", "hub:link", true, this::link);
+        Button.draw(kit, "link", right - sw - 6 - lw, wy + 8, lw, Button.Size.MD, Button.Variant.SECONDARY, "Link the shop", "hub:link", true, this::link);
         kit.tooltip("link", "Link this account to the shop", "Gets a code to enter on evadeclient.com/shop", right - sw - 6 - lw, wy + 8, right - sw - 6, wy + 32);
 
         int pad = 16, top = wy + Surface.HEADER_H + 12, bottom = wy + wh - pad;
@@ -382,10 +382,10 @@ public final class WardrobeScreen extends Screen {
             if (kit.hovered(id)) focus = it;
             float sel = kit.anim(id + "#s", wearing || tryingThis ? 1f : 0f);
             if (sel > 0.01f) {
-                // Selected: the accent surface entering from the left and the slanted edge, inside the card.
-                Paint.hgradient(ctx, x, y, x + w, y + h, Tokens.R_MD, Theme.alpha(Tokens.ACCENT_SURFACE, 0.9f * sel), Theme.alpha(Tokens.ACCENT_SURFACE, 0f));
-                // The edge sits on the card's own left edge, 10 in from top and bottom: attached, not floating.
-                Paint.slant(ctx, x, y + 10, x + 2, y + h - 10, Theme.alpha(Tokens.A500, sel));
+                // Selected: one step lighter (neutral) and a straight 2-unit red edge on the card's left side, 10 in
+                // from top and bottom: one quiet red cue (a slanted bar read as a rendering glitch).
+                Paint.rect(ctx, x, y, x + w, y + h, Tokens.R_MD, Theme.alpha(Tokens.N300, 0.6f * sel));
+                Paint.rect(ctx, x, y + 10, x + 2, y + h - 10, 1, Theme.alpha(Tokens.A500, sel));
             }
             // Rarity floor glow under the model, brighter on hover.
             int rc = it.rarity.color;
@@ -429,18 +429,19 @@ public final class WardrobeScreen extends Screen {
                     }
                 }
             }
-            // Name with its rarity gem, then the status chip.
+            // Name on the card's one left edge, then its rarity gem after it (names line up across cards).
             int nx = x + 10;
-            if (it.rarity != Rarity.REGULAR || it.partner != null) {
+            boolean gem = it.rarity != Rarity.REGULAR || it.partner != null;
+            String name = kit.ellipsize(it.name, Role.STRONG, x + w - 8 - nx - (gem ? 13 : 0));
+            kit.textCentredY(name, nx, y + h - 28, Tokens.N950, Role.STRONG);
+            if (gem) {
                 var mm = ctx.getMatrices();
                 mm.pushMatrix();
-                mm.translate(nx + 4, y + h - 28);
+                mm.translate(nx + kit.width(name, Role.STRONG) + 8, y + h - 28);
                 mm.rotate((float) Math.toRadians(45));
                 Paint.rect(ctx, -3.5f, -3.5f, 3.5f, 3.5f, 1, rc);
                 mm.popMatrix();
-                nx += 13;
             }
-            kit.textCentredY(kit.ellipsize(it.name, Role.STRONG, x + w - 8 - nx), nx, y + h - 28, Tokens.N950, Role.STRONG);
             // Status only when it says something: owned is the norm, so it has no chip.
             String chip = wearing ? "Wearing" : tryingThis ? (owned ? "Previewing" : "Trying on") : it.free() && !owned ? "Free" : owned ? null : "Locked";
             Badge.Tone tone = wearing ? Badge.Tone.ACCENT : tryingThis ? (owned ? Badge.Tone.NEUTRAL : Badge.Tone.WARN) : it.free() && !owned ? Badge.Tone.OK : Badge.Tone.NEUTRAL;
@@ -493,7 +494,8 @@ public final class WardrobeScreen extends Screen {
         }
         if (action != null) {
             int aw = Button.width(kit, action, Button.Size.LG, null, action.startsWith("Get"));
-            Button.draw(kit, "act", right - aw, y + 10, aw, Button.Size.LG, Button.Variant.PRIMARY, action, null, action.startsWith("Get"), true, act);
+            // Wear / Get / Play are the view's primary; taking an item off is a secondary step (CRITIQUE3).
+            Button.draw(kit, "act", right - aw, y + 10, aw, Button.Size.LG, "Take off".equals(action) ? Button.Variant.SECONDARY : Button.Variant.PRIMARY, action, null, action.startsWith("Get"), true, act);
             right -= aw + 8;
         }
         if (cur != null && cur.colourable && trying == null && it == cur) {

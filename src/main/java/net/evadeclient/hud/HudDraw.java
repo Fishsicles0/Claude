@@ -107,6 +107,23 @@ public final class HudDraw {
         return smooth ? t.setStyle(HudElementModule.smoothStyle()) : t;
     }
 
+    /**
+     * Shadowed HUD text: smooth (Evade font) text gets the spec's soft shadow, 1 device px at 35% of its alpha, since
+     * a full offset shadow on Inter reads as a dark double image; the pixel font keeps the vanilla offset shadow.
+     */
+    public static void shadowed(DrawContext ctx, net.minecraft.client.font.TextRenderer tr, Text t, int x, int y, int color) {
+        boolean smooth = !java.util.Objects.equals(t.getStyle().getFont(), net.minecraft.text.Style.EMPTY.getFont());
+        if (!smooth) { ctx.drawTextWithShadow(tr, t, x, y, color); return; }
+        float px = 1f / Math.max(1f, Theme.deviceScale(ctx));
+        var m = ctx.getMatrices();
+        m.pushMatrix();
+        m.translate(px, px);
+        ctx.drawText(tr, t.copy().setStyle(t.getStyle().withColor((net.minecraft.text.TextColor) null)), x, y,
+                Theme.alpha(0xFF000000, 0.35f * ((color >>> 24) / 255f)), false);
+        m.popMatrix();
+        ctx.drawText(tr, t, x, y, color, false);
+    }
+
     /** Width of {@code s} in the font {@link #styled} picks. */
     public static int width(String s, boolean smooth) {
         var tr = MinecraftClient.getInstance().textRenderer;

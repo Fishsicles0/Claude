@@ -47,7 +47,7 @@ public final class PanelGlyphs {
         return switch (name) {
             case "folder", "mirror", "layers", "lock", "unlock", "copy", "grid", "undo", "redo", "rotate_cw", "rotate_ccw",
                  "align_left", "align_hcenter", "align_right", "align_top", "align_vcenter", "align_bottom",
-                 "dist_h", "dist_v", "play", "pause", "skip_start", "pencil", "film", "clock", "flask", "heart", "sword", "shield", "bolt", "chat", "text", "bed", "compass", "pin", "users", "info_i", "chev_up", "chev_down", "help", "trash", "eye_off", "list", "gauge", "sparkle", "circle_slash", "more" -> true;
+                 "dist_h", "dist_v", "play", "pause", "skip_start", "pencil", "film", "clock", "flask", "heart", "sword", "shield", "bolt", "chat", "text", "bed", "compass", "pin", "users", "info_i", "chev_up", "chev_down", "help", "trash", "eye_off", "list", "link", "gauge", "sparkle", "circle_slash", "more" -> true;
             default -> false;
         };
     }
@@ -154,6 +154,7 @@ public final class PanelGlyphs {
             case "list" -> {
                 for (int i = 0; i < 3; i++) { g.dot(5, 6.5f + i * 5.5f, 2.4f); g.line(9, 6.5f + i * 5.5f, 20, 6.5f + i * 5.5f); }
             }
+            case "link" -> { g.box(2.5f, 8.5f, 13.5f, 15.5f, 3.5f); g.box(10.5f, 8.5f, 21.5f, 15.5f, 3.5f); }
             case "gauge" -> {
                 g.arc(12, 14, 8.5f, 150, 240);
                 g.line(12, 14, 16.5f, 9.5f);

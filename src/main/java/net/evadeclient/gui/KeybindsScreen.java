@@ -244,7 +244,8 @@ public final class KeybindsScreen extends EvadePanelScreen {
         }
         // Who else is on this key, in words (the warn chip carries the colour)
         if (conflict) {
-            String also = "Also " + clash.get(0).name() + (clash.size() > 1 ? " +" + (clash.size() - 1) : "");
+            // The same sentence as the menu's conflict chip.
+            String also = "Also bound to " + clash.get(0).name() + (clash.size() > 1 ? " and " + (clash.size() - 1) + " more" : "");
             int maxW = cx + cw - 10 - ax;
             if (maxW > 30) kit.textCentredY(ellipsize(also, Role.SMALL, maxW), ax, mid, Tokens.N700, Role.SMALL);
         }
@@ -353,7 +354,7 @@ public final class KeybindsScreen extends EvadePanelScreen {
     protected void renderFooter(DrawContext ctx, int x1, int y, int x2, int mx, int my) {
         float mid = y + 15;
         String hint = listening != null ? "Press a key · hold Ctrl, Shift or Alt with it for a combo · Esc cancels · Delete clears"
-                : "Toggle or Hold and the modifiers of a mod key are on each mod's page too";
+                : "Each mod’s page has its key too, set to toggle or hold.";
         Icons.draw(ctx, listening != null ? "keyboard" : "info", x1, Math.round(mid - 6), 12, listening != null ? Tokens.A400 : Tokens.N600);
         kit.textCentredY(ellipsize(hint, Role.SMALL, x2 - x1 - 18), x1 + 18, mid, Tokens.N700, Role.SMALL);
     }

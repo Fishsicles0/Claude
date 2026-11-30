@@ -71,6 +71,10 @@ save(cd.resize((cd.width * 2, cd.height * 2), Image.NEAREST), "crop-cooldowns.we
 # keystrokes, bottom right
 keys = hud.crop((1774, 798, 1920, 976))
 save(keys.resize((keys.width * 3, keys.height * 3), Image.NEAREST), "crop-keys.webp")
+# panel crops for the home page's feature rows (each sits over an iso scene from scripts/iso-scenes.py):
+# the Cards view, two columns of Visuals, cut small enough to read (the HUD row reuses the crops below)
+cards = Image.open(latest("evade-gui-cards")).convert("RGB").crop((480, 206, 1360, 650))
+save(cards, "panel-mods.webp", q=88)
 p = f"{OUT}/crop-target.webp"
 if os.path.exists(p):
     os.remove(p)

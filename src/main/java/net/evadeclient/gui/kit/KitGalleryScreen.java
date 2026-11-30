@@ -72,8 +72,8 @@ public final class KitGalleryScreen extends Screen {
         try {
             page();
             if (dialog) {
-                Dialog.draw(kit, "dlg", "Delete this profile?", "\"PvP\" and its settings will be removed from this computer. This can't be undone.",
-                        List.of(new Dialog.Action("Cancel", Button.Variant.GHOST, () -> dialog = false),
+                Dialog.draw(kit, "dlg", "Delete this profile?", "“PvP” and its settings will be removed from this computer. This can’t be undone.",
+                        List.of(new Dialog.Action("Cancel", Button.Variant.SECONDARY, () -> dialog = false),
                                 new Dialog.Action("Delete", Button.Variant.DANGER, () -> dialog = false)), dialogAt);
                 drawn.add("dialog");
             }
@@ -267,7 +267,7 @@ public final class KitGalleryScreen extends Screen {
         y = sy + 16;
 
         y = Surface.section(k, "List rows", ListRow.height() == Tokens.ROW_DENSE ? "dense" : "comfortable", x, y);
-        ListRow.draw(k, "lr0", x, y, 290, "visuals", "NoFog", "Clears distance fog. Water, lava and Blindness fog stay.", false, () -> {}, () -> {}, () -> {});
+        ListRow.draw(k, "lr0", x, y, 290, "visuals", "No Fog", "Clears distance fog. Water, lava and Blindness fog stay.", false, () -> {}, () -> {}, () -> {});
         y += ListRow.height() + 2;
         k.force(Kit.HOVER);
         ListRow.draw(k, "lr1", x, y, 290, "camera", "Zoom", "Hold a key to zoom in.", true, () -> {}, () -> {}, () -> {});
@@ -318,7 +318,7 @@ public final class KitGalleryScreen extends Screen {
         y += 48;
         Notifications.preview(k.ctx, x, y, 276, Notifications.Level.WARN, "Server rules", "This server turns Freelook off", 3);
         y += 48;
-        Notifications.preview(k.ctx, x, y, 276, Notifications.Level.INFO, "World invite", "Dex invited you to \"Island\"", 1);
+        Notifications.preview(k.ctx, x, y, 276, Notifications.Level.INFO, "World invite", "Dex invited you to “Island”", 1);
         drawn.add("toast");
         y += 50;
 

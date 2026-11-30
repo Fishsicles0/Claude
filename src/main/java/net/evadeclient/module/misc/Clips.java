@@ -1397,7 +1397,7 @@ public class Clips extends Module {
             setStatus("Clip queued", 2500);
             CommandManager.print("§7Clip queued: it saves after the " + (ahead == 1 ? "one" : ahead + " clips") + " in progress.");
         } else {
-            status = null; // "Saving clip..." while saves are running (liveStatus)
+            status = null; // "Saving clip…" while saves are running (liveStatus)
         }
         File file = reserveFile();
         int outFps = fps.getInt(), wanted = seconds.getInt();
@@ -1524,11 +1524,11 @@ public class Clips extends Module {
 
     private void setStatus(String s, long ms) { status = s; statusUntil = System.currentTimeMillis() + ms; }
 
-    /** The latest status while it's live, else "Saving clip..." while clips are being written, else null. */
+    /** The latest status while it's live, else "Saving clip…" while clips are being written, else null. */
     private String liveStatus() {
         String s = status;
         if (s != null && System.currentTimeMillis() < statusUntil) return s;
-        return saves.get() > 0 ? "Saving clip..." : null;
+        return saves.get() > 0 ? "Saving clip…" : null;
     }
 
     /**

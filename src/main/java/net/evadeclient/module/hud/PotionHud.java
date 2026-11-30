@@ -226,18 +226,27 @@ public class PotionHud extends HudElementModule {
         if (background.get()) Theme.hudBox(ctx, left, top, width, height);
         int x = left, y = top + (horizontal ? 0 : 1);
         for (int i = 0; i < list.size(); i++) {
-            drawTile(ctx, list.get(i), x, y, horizontal ? sizes[i][0] : width, sizes[i][1]);
+            drawTile(ctx, list.get(i), x, y, horizontal ? sizes[i][0] : width, sizes[i][1], preview, !horizontal && onRight());
             if (horizontal) x += sizes[i][0] + 2;
             else y += sizes[i][1];
         }
     }
 
-    private void drawTile(DrawContext ctx, Row r, int x, int y, int w, int h) {
+    /** Whether the list is drawn on the right half: right-anchored and not moved across by the small-window layout. */
+    private boolean onRight() {
+        if (this.x >= 0) return false;
+        var win = net.minecraft.client.MinecraftClient.getInstance().getWindow();
+        return win == null || layoutDx > -win.getScaledWidth() / 2;
+    }
+
+    /** {@code mirror}: a right-anchored list puts the icon on the right and right-aligns its text. */
+    private void drawTile(DrawContext ctx, Row r, int x, int y, int w, int h, boolean preview, boolean mirror) {
         var tr = mc.textRenderer;
         boolean smooth = smoothFont.get();
         StatusEffectInstance e = r.effect;
         boolean expiring = expiring(e);
-        boolean blinkOff = expiring && (System.currentTimeMillis() / 250) % 2 == 0;
+        // The editor preview never blinks (an icon that is missing in a still reads as broken).
+        boolean blinkOff = !preview && expiring && (System.currentTimeMillis() / 250) % 2 == 0;
         int timeColor = expiring ? Theme.RED_BRIGHT : Theme.TEXT_DIM;
         boolean icon = showIcon.get();
         if (compact.get()) {
@@ -247,23 +256,32 @@ public class PotionHud extends HudElementModule {
                 cx += 11;
             }
             if (r.nameW > 0) {
-                ctx.drawTextWithShadow(tr, HudDraw.styled(r.name, smooth), cx, y + 2, nameColor(e));
+                net.evadeclient.hud.HudDraw.shadowed(ctx, tr, HudDraw.styled(r.name, smooth), cx, y + 2, nameColor(e));
                 cx += r.nameW + 4;
             }
-            if (r.timeW > 0) ctx.drawTextWithShadow(tr, HudDraw.styled(r.time, smooth), cx, y + 2, timeColor);
+            if (r.timeW > 0) net.evadeclient.hud.HudDraw.shadowed(ctx, tr, HudDraw.styled(r.time, smooth), cx, y + 2, timeColor);
             return;
         }
         int tx = x + (icon ? 25 : 4);
-        if (icon && !blinkOff) ctx.drawGuiTexture(GUI, InGameHud.getEffectTexture(e.getEffectType()), x + 3, y + (h - 18) / 2, 18, 18);
-        int maxW = Math.max(0, x + w - tx - 2);
+        int ix = mirror ? x + w - 21 : x + 3;
+        if (icon && !blinkOff) ctx.drawGuiTexture(GUI, InGameHud.getEffectTexture(e.getEffectType()), ix, y + (h - 18) / 2, 18, 18);
+        int maxW = Math.max(0, w - (icon ? 25 : 4) - 2);
+        int edge = x + w - (icon ? 25 : 4); // the right edge of mirrored text
         if (r.nameW > 0 && r.timeW > 0) {
-            ctx.drawTextWithShadow(tr, HudDraw.styled(HudDraw.trim(r.name, maxW, smooth), smooth), tx, y + 2, nameColor(e));
-            ctx.drawTextWithShadow(tr, HudDraw.styled(r.time, smooth), tx, y + 11, timeColor);
+            String nm = HudDraw.trim(r.name, maxW, smooth);
+            line(ctx, tr, nm, smooth, mirror, tx, edge, y + 2, nameColor(e));
+            line(ctx, tr, r.time, smooth, mirror, tx, edge, y + 11, timeColor);
         } else if (r.nameW > 0) {
-            ctx.drawTextWithShadow(tr, HudDraw.styled(HudDraw.trim(r.name, maxW, smooth), smooth), tx, y + (h - 8) / 2, nameColor(e));
+            line(ctx, tr, HudDraw.trim(r.name, maxW, smooth), smooth, mirror, tx, edge, y + (h - 8) / 2, nameColor(e));
         } else if (r.timeW > 0) {
-            ctx.drawTextWithShadow(tr, HudDraw.styled(r.time, smooth), tx, y + (h - 8) / 2, timeColor);
+            line(ctx, tr, r.time, smooth, mirror, tx, edge, y + (h - 8) / 2, timeColor);
         }
+    }
+
+    private static void line(DrawContext ctx, net.minecraft.client.font.TextRenderer tr, String text, boolean smooth, boolean mirror,
+                             int left, int right, int y, int color) {
+        var t = HudDraw.styled(text, smooth);
+        net.evadeclient.hud.HudDraw.shadowed(ctx, tr, t, mirror ? right - tr.getWidth(t) : left, y, color);
     }
 
     /** Test hook: the lines this widget would show right now, as "name|time", in order. */

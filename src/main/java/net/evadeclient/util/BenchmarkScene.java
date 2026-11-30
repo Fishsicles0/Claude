@@ -92,8 +92,8 @@ public final class BenchmarkScene {
 
     public static String status() {
         return switch (phase) {
-            case LOADING -> "Making the world...";
-            case WARMUP -> "Loading the scene...";
+            case LOADING -> "Making the world…";
+            case WARMUP -> "Loading the scene…";
             case FLYING -> String.format(Locale.ROOT, "Flying... %d s left", Math.max(0, seconds - (System.nanoTime() - flightStart) / 1_000_000_000L));
             default -> status;
         };
@@ -124,7 +124,7 @@ public final class BenchmarkScene {
         MinecraftClient mc = MinecraftClient.getInstance();
         if (running() || Benchmark.running()) return false;
         if (mc.world != null && mc.currentScreen != null && !(mc.currentScreen instanceof net.minecraft.client.gui.screen.ChatScreen)) {
-            Notifications.push("Benchmark Scene", "Leave your world first, then run it from the menu, or type .bench scene confirm", false);
+            Notifications.push("Benchmark scene", "Leave your world first, then run it from the menu, or type .bench scene confirm", false);
             return false;
         }
         seconds = Math.max(10, Math.min(120, secs));
@@ -175,7 +175,7 @@ public final class BenchmarkScene {
         phase = Phase.IDLE;
         status = why;
         Benchmark.setQuiet(false);
-        Notifications.push("Benchmark Scene", why, false);
+        Notifications.push("Benchmark scene", why, false);
     }
 
     // ------------------------------------------------------------------ every client tick and frame
@@ -204,7 +204,7 @@ public final class BenchmarkScene {
                 if (Benchmark.running()) {
                     if (mc.currentScreen != null && !(mc.currentScreen instanceof net.minecraft.client.gui.screen.ChatScreen)) {
                         cancel();
-                        Notifications.push("Benchmark Scene", "Stopped: a menu opened during the flight", false);
+                        Notifications.push("Benchmark scene", "Stopped: a menu opened during the flight", false);
                     }
                     return;
                 }

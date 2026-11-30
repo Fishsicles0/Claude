@@ -181,7 +181,11 @@ public final class CloudBackup {
         String token = EvadeIcons.socialToken();
         if (token == null) {
             EvadeIcons.requestSignIn();
-            return CompletableFuture.failedFuture(new BackupException("Checking your Minecraft account (" + EvadeIcons.signInStatus() + "). Try again in a moment", 0));
+            // An offline account can never sign in: say so plainly instead of "try again in a moment".
+            String why = EvadeIcons.signInStatus().startsWith("Offline account")
+                    ? "Cloud backup needs a Microsoft account. You're playing on an offline account."
+                    : "Checking your Minecraft account. Try again in a moment.";
+            return CompletableFuture.failedFuture(new BackupException(why, 0));
         }
         HttpRequest req = HttpRequest.newBuilder(URI.create(API + op)).timeout(Duration.ofSeconds(30))
                 .header("content-type", "application/json")

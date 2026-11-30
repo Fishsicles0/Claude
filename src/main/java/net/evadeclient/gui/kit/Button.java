@@ -92,10 +92,18 @@ public final class Button {
                     Paint.rect(k.ctx, x1, y1, x2, y2, r, press ? Tokens.N200 : Theme.alpha(Tokens.N250, 0.6f * hov));
                 text = dis ? Tokens.N600 : Theme.lerpColor(Tokens.N800, Tokens.N950, hov);
             }
-            default -> { // DANGER
-                if (!dis && (hov > 0.01f || press))
-                    Paint.rect(k.ctx, x1, y1, x2, y2, r, Theme.alpha(Tokens.DANGER, press ? 0.22f : 0.14f * hov));
-                text = dis ? Tokens.N600 : Tokens.DANGER;
+            default -> { // DANGER: Secondary chrome (a neutral raised fill) with danger text, warming on hover
+                if (dis) {
+                    float f = Theme.fade;
+                    Theme.fade = f * 0.4f;
+                    try { Paint.surface(k.ctx, x1, y1, x2, y2, r, Tokens.E3, 0, Float.NaN); } finally { Theme.fade = f; }
+                    text = Tokens.N600;
+                } else {
+                    int fill = press ? Tokens.N250 : Theme.lerpColor(Tokens.N250, Tokens.N300, hov);
+                    Paint.surface(k.ctx, x1, y1, x2, y2, r, Tokens.E3.noAmbient().withFill(fill), press ? 0 : hov, k.mx - x1);
+                    if (hov > 0.01f || press) Paint.rect(k.ctx, x1, y1, x2, y2, r, Theme.alpha(Tokens.DANGER, press ? 0.16f : 0.10f * hov));
+                    text = Tokens.DANGER;
+                }
             }
         }
         if ((st & Kit.FOCUSED) != 0) Paint.focusRing(k, x1, y1, x2, y2, r, v == Variant.DANGER ? Tokens.DANGER : Tokens.FOCUS_RING);

@@ -145,7 +145,7 @@ public final class Wardrobe {
         refreshing = true;
         lastRefresh = now;
         retryAt = 0;
-        if (!CosmeticsApi.signedIn()) status = "Signing in...";
+        if (!CosmeticsApi.signedIn()) status = "Signing in…";
         CosmeticsApi.me().whenComplete((r, err) -> MinecraftClient.getInstance().execute(() -> {
             refreshing = false;
             if (err != null) {

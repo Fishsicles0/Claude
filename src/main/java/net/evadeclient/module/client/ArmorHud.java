@@ -160,7 +160,7 @@ public class ArmorHud extends HudElementModule {
     private record Cell(ItemStack icon, Text label, int color, int width) {}
 
     public ArmorHud() {
-        super("ArmorHUD", "Shows your armour durability and supplies.", -1, -24);
+        super("Armor HUD", "Shows your armour durability and supplies.", -1, -24);
         setEnabled(true);
     }
 
@@ -421,6 +421,8 @@ public class ArmorHud extends HudElementModule {
         List<SlotView> out = new ArrayList<>(shown.size());
         for (EquipmentSlot slot : shown) {
             ItemStack s = p.getEquippedStack(slot);
+            // The editor previews a full set where a slot is empty (CRITIQUE5: a row of blank squares said nothing).
+            if (s.isEmpty() && preview) s = sample(slot);
             if (s.isEmpty() && hideEmpty.get()) continue;
             out.add(view(p, slot, s));
         }
@@ -428,6 +430,19 @@ public class ArmorHud extends HudElementModule {
         if (out.isEmpty() && preview)
             for (EquipmentSlot slot : shown) if (!isHand(slot)) out.add(new SlotView(slot, ItemStack.EMPTY, null, 0, null, false));
         return out;
+    }
+
+    /** A sample item for {@code slot} in the HUD editor's preview. */
+    private static ItemStack sample(EquipmentSlot slot) {
+        return new ItemStack(switch (slot) {
+            case HEAD -> net.minecraft.item.Items.DIAMOND_HELMET;
+            case CHEST -> net.minecraft.item.Items.DIAMOND_CHESTPLATE;
+            case LEGS -> net.minecraft.item.Items.DIAMOND_LEGGINGS;
+            case FEET -> net.minecraft.item.Items.DIAMOND_BOOTS;
+            case MAINHAND -> net.minecraft.item.Items.DIAMOND_SWORD;
+            case OFFHAND -> net.minecraft.item.Items.SHIELD;
+            default -> net.minecraft.item.Items.AIR;
+        });
     }
 
     private SlotView view(ClientPlayerEntity p, EquipmentSlot slot, ItemStack s) {

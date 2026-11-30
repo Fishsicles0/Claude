@@ -93,7 +93,7 @@ public class AutoReconnect extends Module {
     private static boolean force;
 
     public AutoReconnect() {
-        super("AutoReconnect", "Rejoins the server after you get disconnected.", Category.SERVER);
+        super("Auto Reconnect", "Rejoins the server after you get disconnected.", Category.SERVER);
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> client.execute(AutoReconnect::onJoin));
     }
 
@@ -357,7 +357,7 @@ public class AutoReconnect extends Module {
         int color = 0xFFAAAAAA;
         float bar = -1;
         if (force) {
-            s = "Reconnecting to " + last.address + "...";
+            s = "Reconnecting to " + last.address + "…";
             color = ar.countdownColor.get();
         } else if (skipReason != null) {
             s = "Auto reconnect skipped: " + skipReason;
@@ -400,7 +400,7 @@ public class AutoReconnect extends Module {
         TextRenderer tr = mc.textRenderer;
         String prefix = "Rejoin ";
         int room = TITLE_W - 8 - tr.getWidth(prefix);
-        String shown = tr.getWidth(name) <= room ? name : tr.trimToWidth(name, room - tr.getWidth("...")).strip() + "...";
+        String shown = tr.getWidth(name) <= room ? name : tr.trimToWidth(name, room - tr.getWidth("…")).strip() + "…";
         String serverName = name;
         Screens.getButtons(screen).add(ButtonWidget.builder(Text.literal(prefix + shown), b -> rejoin(screen, mc, serverName, address))
                 .dimensions(TITLE_X, TITLE_Y, TITLE_W, 20)

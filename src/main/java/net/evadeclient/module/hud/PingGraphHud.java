@@ -126,7 +126,7 @@ public class PingGraphHud extends HudElementModule {
         int shown = demo ? n : Math.min(n, count);
         if (shown == 0 && !preview) {
             // Nothing measured yet (or singleplayer): keep the frame so it can still be placed, but say so.
-            headerString = mc.isInSingleplayer() ? "Ping: local" : "Ping: waiting...";
+            headerString = mc.isInSingleplayer() ? "Ping: local" : "Ping: waiting…";
         } else if (EvadeClient.ticks != headerTick) {
             headerTick = EvadeClient.ticks;
             long sum = 0;

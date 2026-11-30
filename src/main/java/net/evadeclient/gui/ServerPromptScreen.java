@@ -38,10 +38,10 @@ public final class ServerPromptScreen extends EvadeDialog {
     protected void init() {
         frame();
         if (prompt.transfer()) {
-            action("Stay here", Button.Variant.GHOST, () -> answer(null, false));
+            action("Stay here", Button.Variant.SECONDARY, () -> answer(null, false));
             action("Join", Button.Variant.PRIMARY, () -> answer(null, true));
         } else {
-            action("Cancel", Button.Variant.GHOST, () -> answer(null, false));
+            action("Cancel", Button.Variant.SECONDARY, () -> answer(null, false));
             action("Send", Button.Variant.PRIMARY, () -> answer(SearchField.text(kit, FIELD), true));
             kit.focus(FIELD, false);
         }

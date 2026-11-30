@@ -182,7 +182,9 @@ public final class Glass {
      * {@link #maxBackdropLum} (blending happens on sRGB values, as the GPU does).
      */
     public static float liteAlpha(int tint) {
-        double target = maxBackdropLum();
+        // 6% under the cap: the rim light and the frost grain add a little on top of the flat tint, and the
+        // measured composite must still stay at or under the cap.
+        double target = maxBackdropLum() * 0.94;
         Float hit = LITE.get(tint);
         if (hit != null) return hit;
         float lo = 0, hi = 1;
