@@ -78,7 +78,8 @@ public final class ModuleIcons {
         put("hub:chat", "Better Chat", "Smooth Chat");
         put("hub:face", "Chat Heads");
         put("hub:tabs", "Chat Tabs");
-        put("hub:film", "Clips", "Replay");
+        put("hub:film", "Replay");
+        put("hub:clapper", "Clips");
         put("hub:chat_dots", "Discord Status");
         put("hub:smile", "Emoji");
         put("hub:badge", "Evade Icons");

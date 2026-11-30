@@ -774,6 +774,19 @@ def calendar():
     save(im, "calendar")
 
 
+@icon
+def clapper():
+    """Clips: a clapperboard (Replay keeps the film strip, so the two no longer share a glyph)."""
+    im, d = canvas()
+    box(d, 14, 40, 82, 82, r=8)
+    # the open clapstick, hinged at the top left, with its two stripes
+    line(d, (16, 32), (78, 18))
+    line(d, (34, 28), (40, 40))
+    line(d, (56, 23), (62, 36))
+    line(d, (14, 40), (82, 40))
+    save(im, "clapper")
+
+
 def main():
     nav.OUT.mkdir(parents=True, exist_ok=True)
     for f in ICONS.values():

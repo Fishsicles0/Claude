@@ -362,7 +362,7 @@ public final class ModsPage {
         right -= 22;
         if (gear) {
             Button.icon(k, "gear:" + n, right, Math.round(cy - 11), 22, "settings", "Settings and keybind", true, () -> host.openModule(mod));
-        } else if (mod.isEnabled()) {
+        } else { // at rest on every row, on or off: one gear rule in every view (CRITIQUE6)
             Icons.draw(k.ctx, "settings", right + 5, Math.round(cy - 6), 12, Tokens.N600);
             k.hit("gear:" + n, right, Math.round(cy - 11), right + 22, Math.round(cy + 11), () -> host.openModule(mod));
         }
@@ -436,9 +436,13 @@ public final class ModsPage {
         right -= Toggle.MD_W;
         Toggle.draw(k, "tg:" + mod.getName(), right, Math.round(cy - Toggle.MD_H / 2f), false, mod.isEnabled(), true, () -> toggle(mod));
         right -= 24;
-        // The gear only on hover or focus (the row's right-click opens the page too).
+        // The gear on every row (quiet at rest, a button on hover or focus), as in List and Cards.
         if (hov > 0.02f || focusWithin(k, mod))
             Button.icon(k, "gear:" + mod.getName(), right, Math.round(cy - 10), 20, "settings", "Settings and keybind", true, () -> host.openModule(mod));
+        else {
+            Icons.draw(k.ctx, "settings", right + 4, Math.round(cy - 6), 12, Tokens.N600);
+            k.hit("gear:" + mod.getName(), right, Math.round(cy - 10), right + 20, Math.round(cy + 10), () -> host.openModule(mod));
+        }
         String name = host.fit(mod.getName(), Role.STRONG, right - (x + 26) - 18);
         k.textCentredY(name, x + 26, cy, blocked(mod) ? Tokens.WARN : Tokens.N950, Role.STRONG);
         star(k, mod, x + 26 + k.width(name, Role.STRONG) + 6, cy, hov);

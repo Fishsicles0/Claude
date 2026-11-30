@@ -193,12 +193,12 @@ public abstract class EvadePanelScreen extends Screen {
         autoId = 0;
 
         ww = Math.min(prefWidth(), width - 20);
-        // The window fits its content: clamp(280, content + chrome, 0.86 x screen), up to prefHeight, and grows
+        // The window fits its content: clamp(200, content + chrome, 0.86 x screen), up to prefHeight, and grows
         // (spring) as content arrives.
         int foot0 = footerHeight();
         int chrome = HEAD_H + (hasSearch() ? TOOL_H + 10 : 0) + 6 + (foot0 > 0 ? foot0 : 10);
         int maxH = Math.min(prefHeight(), Math.round(Math.min(height - 20, height * 0.86f)));
-        int wantH = shrinkToContent() ? Math.max(Math.min(280, maxH), Math.min(maxH, contentHeight + chrome)) : maxH;
+        int wantH = shrinkToContent() ? Math.max(Math.min(200, maxH), Math.min(maxH, contentHeight + chrome)) : maxH;
         if (frames++ < 2) kit.snapAnim("panel#h", wantH);
         wh = Math.round(kit.anim("panel#h", wantH, Motion.SMOOTH));
         wx = (width - ww) / 2;

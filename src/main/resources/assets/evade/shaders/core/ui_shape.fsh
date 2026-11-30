@@ -266,6 +266,16 @@ void main() {
             // The slab is a lens: what is under the flat top is magnified a little (about the shape's centre).
             vec2 lens = vec2(-p.x, p.y) * 0.035 * px2uv;
             vec3 frost = texture(Sampler0, screenUV + lens + ouv * 0.5).rgb;
+            // A wider frost under the flat top (CRITIQUE6: large lettering behind a window still smudged through):
+            // four more taps 24 device px out, weighted in away from the lip, so the content area is an even haze.
+            // Only text-holding glass (windows and sheets, tint 0.7 and up): cards keep their clearer frost.
+            float flat = (1.0 - smoothstep(0.0, 0.25, bevel)) * smoothstep(0.55, 0.70, colA.a);
+            if (flat > 0.0) {
+                vec2 d = vec2(24.0) * px2uv;
+                vec3 wide = texture(Sampler0, screenUV + lens + vec2(d.x, d.y)).rgb + texture(Sampler0, screenUV + lens + vec2(-d.x, d.y)).rgb
+                          + texture(Sampler0, screenUV + lens + vec2(d.x, -d.y)).rgb + texture(Sampler0, screenUV + lens + vec2(-d.x, -d.y)).rgb;
+                frost = mix(frost, (frost + wide) / 5.0, 0.75 * flat);
+            }
             vec3 sharp = frost;
             if (bevel > 0.03) {
                 // The lip reads the pre-blurred half-resolution backdrop, softened further toward the frost (no
