@@ -112,7 +112,8 @@ public final class QuickPlayScreen extends Screen {
         super.render(ctx, mx, my, delta);
         kit.begin(ctx, mx, my);
         ww = Math.min(680, width - 20);
-        wh = Math.min(420, height - 20);
+        // Height = the game list (header, one row per game, padding): no empty band under it (CRITIQUE7).
+        wh = Math.min(Math.min(420, 58 + QuickPlay.GAMES.size() * Sidebar.ITEM_H + 14), height - 20);
         wx = (width - ww) / 2;
         wy = (height - wh) / 2;
         float rise = Motion.decorative() ? Motion.standard(Motion.clamp01((System.currentTimeMillis() - openedAt) / (float) Motion.DUR_SLOW)) : 1f;

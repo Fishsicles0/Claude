@@ -191,7 +191,8 @@ public final class PlayerCardScreen extends EvadeDialog {
     private void renderList(DrawContext ctx, int mx, int my) {
         int y = by;
         String before = SearchField.text(kit, SEARCH);
-        SearchField.draw(kit, SEARCH, bx, y, Math.min(SearchField.MAX_W, bw), "Search players", null, true);
+        // Full width in this narrow window: a field stopping short of the edge read as a mistake.
+        SearchField.draw(kit, SEARCH, bx, y, bw <= SearchField.MAX_W + 200 ? bw : SearchField.MAX_W, "Search players", null, true);
         if (!before.equals(SearchField.text(kit, SEARCH))) page = 0;
         y += SearchField.H + Tokens.S4;
         List<PlayerCards.Player> all = filtered();
