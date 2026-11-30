@@ -174,6 +174,9 @@ public class ModuleListHud extends HudElementModule {
                 : side.equals("Outer") || outlineBar ? PAD_BAR : PAD_TEXT;
         int innerPad = side.equals("Inner") || outlineBar ? PAD_BAR : PAD_TEXT;
         int closing = outlineBar || bgOutline ? 1 : 0;
+        // Obsidian plate: the same inset above the first and below the last name as beside them (CRITIQUE5: the
+        // names sat on the plate's top and bottom edges).
+        int vpad = Theme.hudStyle.equals("Obsidian") && background.get() ? 3 : 0;
 
         // Size from the finished layout, so the element doesn't jitter while lines animate.
         boolean showSample = preview && activeCount == 0;
@@ -187,7 +190,7 @@ public class ModuleListHud extends HudElementModule {
             if (sorted.isEmpty()) return;
         } else {
             width = textW + edgePad + innerPad;
-            height = count * rowH + closing;
+            height = count * rowH + closing + 2 * vpad;
         }
 
         boolean right = alignRight();
@@ -235,7 +238,7 @@ public class ModuleListHud extends HudElementModule {
 
             int rowW = r.textW + edgePad + innerPad;
             int ry = Math.round(pos);
-            int y0 = upward ? bottom - ry - rowH : top + ry;
+            int y0 = upward ? bottom - vpad - ry - rowH : top + vpad + ry;
             int restX0 = right ? edge - rowW : edge, restX1 = restX0 + rowW;
             int dx = slide && show < 1f ? Math.round((1f - show) * (rowW + 2)) : 0;
             int x0 = right ? restX0 + dx : restX0 - dx, x1 = x0 + rowW;
@@ -452,7 +455,8 @@ public class ModuleListHud extends HudElementModule {
             case "Hidden" -> null;
             case "Brackets" -> " [" + s + "]";
             case "Dash" -> " - " + s;
-            default -> " " + s;
+            // Plain: a middle dot between the name and its detail, so "Schematics · house" doesn't read as one name.
+            default -> " · " + s;
         };
     }
 

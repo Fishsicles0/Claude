@@ -518,7 +518,7 @@ public class HudEditorScreen extends Screen {
         String more = selection.size() > 1 && selection.contains(el) ? "  ·  +" + (selection.size() - 1) : "";
         String text = el.getName() + "  ·  " + w + "×" + h + "  ·  x " + x + "  y " + y + "  ·  " + Math.round(el.scale.get() * 100) + "%"
                 + (el.locked.get() ? "  ·  locked" : "") + more;
-        int tw = UiFont.tabularWidth(textRenderer, text, Role.TINY, kit.smooth) + 18, th = 16;
+        int tw = UiFont.tabularWidth(textRenderer, text, Role.TINY, kit.smooth) + 16 + 8, th = 16; // dot + 16 before, 8 after
         float kk = k;
         float gx1 = x * kk, gy1 = y * kk, gx2 = (x + w) * kk, gy2 = (y + h) * kk;
         float[][] spots = {
@@ -829,11 +829,14 @@ public class HudEditorScreen extends Screen {
 
     private static boolean customText(HudElementModule el) { return el.getName().startsWith("Custom Text"); }
 
+    /** Widgets left out of Add widget (the screenshot runs hide the gametest's example add-ons). */
+    public static java.util.function.Predicate<HudElementModule> hideFromAdd = el -> false;
+
     private List<HudElementModule> addable() {
         String q = net.evadeclient.gui.kit.SearchField.text(kit, "add#q").strip().toLowerCase(java.util.Locale.ROOT);
         List<HudElementModule> off = new ArrayList<>();
         for (HudElementModule el : EvadeClient.modules.hudElements())
-            if (!el.isEnabled() && HudLayout.ownsVisibility(el)
+            if (!el.isEnabled() && HudLayout.ownsVisibility(el) && !hideFromAdd.test(el)
                     && (addTab.equals("All") || kind(el)[0].equals(addTab))
                     && (q.isEmpty() || el.getName().toLowerCase(java.util.Locale.ROOT).contains(q)
                     || el.getDescription().toLowerCase(java.util.Locale.ROOT).contains(q))) off.add(el);
@@ -1078,7 +1081,7 @@ public class HudEditorScreen extends Screen {
         kit.barrier("help#scrim", 0, 0, sw, sh, this::closePop);
         Theme.fill(ctx, 0, 0, sw, sh, Theme.alpha(Tokens.N0, 0.55f));
         String[][] keys = {
-                {"Drag", "Move (snaps to edges and other widgets)"}, {"Shift Click", "Pick several"},
+                {"Drag", "Move (snaps to edges and other widgets)"}, {"Shift-click", "Pick several"},
                 {"Drag on empty", "Box-pick widgets"}, {"Ctrl A", "Pick every widget"},
                 {"Scroll", "Resize"}, {"Drag a corner", "Resize from the opposite corner"},
                 {"Arrows", "Nudge 1 (Shift: 10)"}, {"Right-click", "Widget menu, or add one on empty space"},

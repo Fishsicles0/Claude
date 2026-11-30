@@ -17,6 +17,8 @@ import org.joml.Matrix3x2f;
  * allowed); colours are ARGB and honour {@link Theme#fade}.
  */
 public final class Paint {
+    /** The least tint alpha of a Lite glass panel that holds text (WINDOW, CARD, DOCK, SHEET). */
+    public static final float LITE_FLOOR = 0.96f;
     private Paint() {}
 
     // ------------------------------------------------------------------ cursor key light (CRITIQUE wow #2)
@@ -289,7 +291,9 @@ public final class Paint {
         }
         int tint = s.tintColor();
         // Tinted by default; Lite (no backdrop reads) must be dense enough that text keeps its contrast over white.
-        float a = full || s == GlassStyle.CHIP ? s.tint : Math.max(s.tint, Glass.liteAlpha(tint));
+        // Lite has no frost, so a panel that holds text gets a firm floor (CRITIQUE5: stripes and lettering read through
+        // Lite and through SHEET drawn as Lite); over white it then reads as tinted obsidian, not mid-grey.
+        float a = full || s == GlassStyle.CHIP ? s.tint : Math.max(Math.max(s.tint, Glass.liteAlpha(tint)), LITE_FLOOR);
         float lip = s.lipFor(w, h);
         // The slab first, then its shadows (knocked out of its body, so the order doesn't show): the backdrop is
         // captured before the first glass draw, so a slab never refracts its own shadow into its rim.

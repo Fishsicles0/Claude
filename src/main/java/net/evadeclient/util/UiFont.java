@@ -215,6 +215,17 @@ public final class UiFont {
     }
 
     /** The width {@link #draw} takes for {@code s}, in GUI pixels (the vanilla width is rounded after scaling). */
+    /**
+     * {@code s}'s width as {@link #draw} will lay it out under {@code ctx}'s current matrix: inside a scaled group the
+     * text is rasterised at {@link #drawG}, whose whole-pixel advances can be wider than the GUI-scale font's, so
+     * wrapping and ellipsizing must measure with the same font (CRITIQUE5: dialog text ran past its frame).
+     */
+    public static int width(DrawContext ctx, TextRenderer tr, String s, Role r, boolean smooth) {
+        if (s == null || s.isEmpty()) return 0;
+        if (ctx != null && smooth && !Theme.square) return tr.getWidth(Text.literal(s).setStyle(style(r, drawG(ctx))));
+        return width(tr, s, r, smooth);
+    }
+
     public static int width(TextRenderer tr, String s, Role r, boolean smooth) {
         if (s == null || s.isEmpty()) return 0;
         if (smooth && !Theme.square) return tr.getWidth(text(s, r, true));

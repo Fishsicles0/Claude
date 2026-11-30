@@ -38,7 +38,7 @@ public final class OpenToFriendsScreen extends EvadeDialog {
     private Act send;
 
     public OpenToFriendsScreen(Screen parent) {
-        super("Open to Friends", parent);
+        super("Open to friends", parent);
     }
 
     @Override protected int prefWidth() { return 420; }
@@ -138,7 +138,7 @@ public final class OpenToFriendsScreen extends EvadeDialog {
                 y = para("Open to Friends lets Evade friends and your party join this world without a server. It needs the free e4mc mod, which the Evade launcher can add for you.", bx, y, bw, Tokens.N800, Role.BODY);
                 y += 8;
                 // The steps, numbered.
-                String[] steps = {"In the Evade launcher, open this instance's settings, then Extras.", "Turn on \"Open to Friends\".", "Restart the game, then press this button again."};
+                String[] steps = {"In the Evade launcher, open this instance's settings, then Extras.", "Turn on “Open to Friends”.", "Restart the game, then press this button again."};
                 for (int i = 0; i < steps.length; i++) {
                     Paint.circle(ctx, bx + 7, y + 5, 14, Tokens.N250);
                     String n = String.valueOf(i + 1);

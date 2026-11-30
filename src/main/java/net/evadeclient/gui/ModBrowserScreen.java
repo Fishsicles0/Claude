@@ -797,9 +797,8 @@ public class ModBrowserScreen extends Screen {
         drawIcon(ctx, "hit:" + hit.projectId(), hit.iconUrl(), hit.projectId(), null, hit.title(), x + 12, y + 12, 80);
         iconMask = 0;
         int tx = x + 108;
-        // The eyebrow: a slant tick and neutral caps (the red is the tick, not the word).
-        net.evadeclient.gui.kit.Paint.slant(ctx, tx, y + 16, tx + 2, y + 24, Tokens.A500);
-        text(ctx, "FEATURED", tx + 8, y + 17, Tokens.N700, Role.CAPS);
+        // The eyebrow: neutral caps only; the tab underline above already carries the page's red (CRITIQUE5).
+        text(ctx, "FEATURED", tx, y + 17, Tokens.N700, Role.CAPS);
         text(ctx, ellipsize(Role.TITLE, hit.title(), w - 240), tx, y + 29, Tokens.N950, Role.TITLE);
         int my = y + 47, mx2 = tx;
         String by = ellipsize(Role.LABEL, "by " + hit.author(), 180);

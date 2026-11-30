@@ -270,7 +270,7 @@ public class EvadeTitleScreen extends Screen {
                 .tip("Open Evade Clips, or your clips folder"));
         if (mods) tiles.add(new TitleButton(0, y, 0, k.tileH, Text.literal("Mods"), Style.TILE, "mods", this::openModMenu)
                 .tip("Every mod installed, with its own settings"));
-        tiles.add(new TitleButton(0, y, 0, k.tileH, Text.translatable("menu.options"), Style.TILE, "settings",
+        tiles.add(new TitleButton(0, y, 0, k.tileH, Text.literal(Text.translatable("menu.options").getString().replace("...", "…")), Style.TILE, "settings",
                 () -> client.setScreen(new OptionsScreen(this, client.options))).tip("Minecraft's video, sound and control settings"));
         for (int i = 0; i < tiles.size(); i++) {
             TitleButton t = tiles.get(i);

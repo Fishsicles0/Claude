@@ -40,7 +40,7 @@ public final class SafeStartScreen extends EvadeDialog {
 
     @Override protected int prefWidth() { return 440; }
     @Override protected int prefHeight() { return 196 + Math.min(MAX_ROWS, Math.max(1, waiting.size())) * ROW; }
-    @Override protected String titleIcon() { return "warn"; }
+    @Override protected String titleIcon() { return waiting != null && waiting.isEmpty() ? "check" : "warn"; }
     // When nothing is waiting any more (every module was turned back on), the screen says so instead of "are off".
     @Override protected String heading() { return waiting == null || !waiting.isEmpty() ? "Evade's modules are off" : "Evade's modules are back on"; }
 

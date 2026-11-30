@@ -164,7 +164,7 @@ public final class ReviewFixesV27Test {
         try {
             ctx.runOnClient(c -> key.set(GLFW.GLFW_KEY_M));
             List<String> clash = ctx.computeOnClient(c -> KeyClashNotice.check(false));
-            check(clash.stream().anyMatch(s -> s.startsWith("World map open key|")),
+            check(clash.stream().anyMatch(s -> s.startsWith("Open world map|")),
                     "key clashes: World Map on M is found against Simple Voice Chat (" + clash + ")");
         } finally {
             ctx.runOnClient(c -> key.set(was));

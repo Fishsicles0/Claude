@@ -50,7 +50,7 @@ public final class FirstRun {
             new Style("Survival", "Coordinates, direction, minimap, waypoints, armour, saturation and better tooltips.",
                     List.of(ToggleSprint.class, CoordsHud.class, CompassHud.class, MinimapHud.class, Waypoints.class,
                             ArmorHud.class, PotionHud.class, SaturationHud.class, BetterTooltips.class)),
-            new Style("Hypixel", "Quick Play, player stats in tab, Bed Wars info, FPS and ping, armour and potions.",
+            new Style("Hypixel", "Quick Play, player stats in tab, BedWars info, FPS and ping, armour and potions.",
                     List.of(QuickPlay.class, HypixelStats.class, BedWarsHud.class, FpsHud.class, PingHud.class,
                             ArmorHud.class, PotionHud.class, ToggleSprint.class)),
             new Style("Building", "Coordinates and direction, a clear block outline, Zoom, the clock and Toggle Sprint.",

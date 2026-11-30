@@ -150,7 +150,7 @@ public class CompassHud extends HudElementModule {
         float fovDeg = Math.max(1f, fov.getFloat());
         float half = fovDeg / 2f, pxPerDeg = width / fovDeg;
         int center = left + width / 2;
-        int label = labelColor.get(), dim = Theme.lerpColor(label, 0xFF000000, 0.18f), faint = Theme.lerpColor(label, 0xFF000000, 0.5f);
+        int label = labelColor.get(), dim = Theme.lerpColor(label, 0xFF000000, 0.1f), faint = Theme.lerpColor(label, 0xFF000000, 0.5f);
 
         // Fewer labels when they'd run into each other on a narrow strip or a wide field of view.
         int n = points.is("16 Points") ? 16 : points.is("4 Points") ? 4 : 8;
@@ -185,7 +185,7 @@ public class CompassHud extends HudElementModule {
                 String l = labels[i];
                 int c = l.equals("N") ? northColor.get() : i % (n / 4) == 0 ? label : dim;
                 Text t = styled(l);
-                net.evadeclient.hud.HudDraw.shadowed(ctx, tr, t, px - tr.getWidth(t) / 2, s + 4, faded(c, rel, half));
+                net.evadeclient.hud.HudDraw.shadowed(ctx, tr, t, px - tr.getWidth(t) / 2, s + 4, faded(c, rel, half, 0.5f));
             }
 
             if (numbers) {
@@ -225,10 +225,14 @@ public class CompassHud extends HudElementModule {
     }
 
     /** {@code color} faded towards the ends of the strip (Edge Fade). */
-    private int faded(int color, float rel, float half) {
+    private int faded(int color, float rel, float half) { return faded(color, rel, half, 0.85f); }
+
+    /** {@code color} faded towards the strip's ends by up to {@code depth}; labels fade less than ticks so SE/SW stay
+     *  legible (CRITIQUE5: about 2.6:1 against the bar). */
+    private int faded(int color, float rel, float half, float depth) {
         if (!edgeFade.get() || half <= 0) return color;
         float f = rel / half;
-        return Theme.alpha(color, 1f - 0.85f * f * f);
+        return Theme.alpha(color, 1f - depth * f * f);
     }
 
     /** "247°", "247° SW" or "SW (-X)"; degrees give way to the point where the server hides coordinates. */
@@ -323,18 +327,14 @@ public class CompassHud extends HudElementModule {
         if (dist < 0) dist = Math.sqrt(dx * dx + dz * dz);
         String d = showDist ? distance(dist) : null;
         String text = name == null ? d : d == null ? name : name + " " + d;
-        Text t = styled(text);
-        // Three-quarter size (about 7 units: the smallest text the HUD draws), kept inside the strip.
-        float sc = 0.75f, w = tr.getWidth(t) * sc;
+        // The marker label in the smooth UI font's smallest role, rasterised for this scale (CRITIQUE5: the scaled
+        // pixel font with its offset shadow read as a doubled red ghost over the ticks), kept inside the strip.
+        var role = net.evadeclient.util.UiFont.Role.TINY;
+        float w = net.evadeclient.util.UiFont.width(ctx, tr, text, role, true);
         boolean right = side != 0 ? side < 0 : px >= center;
         float tx = right ? px + 4 : px - 3 - w;
-        tx = Math.max(left + 1, Math.min(tx, left + width - 1 - w));
-        var m = ctx.getMatrices();
-        m.pushMatrix();
-        m.translate(tx, s + 1);
-        m.scale(sc, sc);
-        net.evadeclient.hud.HudDraw.shadowed(ctx, tr, t, 0, 0, color | 0xFF000000);
-        m.popMatrix();
+        tx = Math.max(left + 2, Math.min(tx, left + width - 2 - w));
+        net.evadeclient.util.UiFont.draw(ctx, tr, text, Math.round(tx), s + 1, color | 0xFF000000, role, true);
     }
 
     /** "85m", "1.2km". */

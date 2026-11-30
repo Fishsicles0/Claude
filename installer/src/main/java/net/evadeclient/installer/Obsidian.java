@@ -750,7 +750,7 @@ final class Obsidian {
 
     /**
      * A switch, 38×20: off is an n400 track with a white@.10 inner border, an n900 knob and a small "O" glyph; on is
-     * red with a "|" glyph and a soft halo. State never relies on colour alone (WCAG 1.4.1 / 1.4.11).
+     * a light n900 track with a dark knob and a "|" glyph. State never relies on colour alone (WCAG 1.4.1 / 1.4.11).
      */
     static void toggle(Graphics2D g, double tx, double ry, float on, boolean enabled, float hover) {
         Shape track = rr(tx, ry, 38, 20, 10);
@@ -760,7 +760,7 @@ final class Obsidian {
             g.setColor(alpha(N300, .7f));
             g.fill(track);
             border(g, tx, ry, 38, 20, 10, white(.06f));
-            g.setColor(on > .5f ? alpha(RED700, .55f) : N500);
+            g.setColor(on > .5f ? alpha(N800, .55f) : N500);
             g.fill(new java.awt.geom.Ellipse2D.Double(kx, ry + 3, 14, 14));
             return;
         }
@@ -778,18 +778,18 @@ final class Obsidian {
         if (on > 0.01f) {
             java.awt.Composite c0 = g.getComposite();
             g.setComposite(java.awt.AlphaComposite.getInstance(java.awt.AlphaComposite.SRC_OVER, Math.min(1f, on)));
-            g.setPaint(linear(0, ry, 0, ry + 20, RED500, RED600));
+            // On is a light neutral track (the client's row toggles, CRITIQUE5): a page of settings is not a column
+            // of red. The dark "|" glyph and the knob's side still say "on" without colour.
+            g.setPaint(linear(0, ry, 0, ry + 20, N900, mix(N900, N800, 1f)));
             g.fill(track);
             g.setComposite(c0);
-            rim(g, track, .28f * on);
-            border(g, tx, ry, 38, 20, 10, alpha(RED300, .25f * on));
-            glow(g, kx + 7, ry + 10, 16, 14, RED600, .30f * on);
+            rim(g, track, .18f * on);
         }
         // state glyphs (6px): "|" in the on side, "O" in the off side
         Stroke ws = g.getStroke();
         g.setStroke(new BasicStroke(1.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
         if (on > 0.02f) {
-            g.setColor(white(.9f * on));
+            g.setColor(alpha(N100, .9f * on));
             g.draw(new java.awt.geom.Line2D.Double(tx + 11, ry + 7, tx + 11, ry + 13));
         }
         if (on < 0.98f) {
@@ -798,7 +798,7 @@ final class Obsidian {
         }
         g.setStroke(ws);
         shadow(g, kx, ry + 3, 14, 14, 7, 1, 1.2, .45f);
-        g.setColor(light ? Color.WHITE : mix(N900, Color.WHITE, on));
+        g.setColor(light ? Color.WHITE : mix(N900, N100, on));
         g.fill(new java.awt.geom.Ellipse2D.Double(kx, ry + 3, 14, 14));
     }
 
