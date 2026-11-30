@@ -258,7 +258,9 @@ public final class SettingsPage {
         boolean inView = k.my >= viewTop && k.my < viewBottom;
         boolean hover = inView && k.mx >= cx - 4 && k.mx < cx + cw + 4 && k.my >= y && k.my < y + r.h - 2;
         float hov = k.anim("rh:" + rid, hover ? 1f : 0f);
-        if (hov > 0.01f) Paint.rect(k.ctx, cx - 4, y, cx + cw + 4, y + r.h - 2, Tokens.R_SM, Theme.alpha(Tokens.N250, 0.5f * hov));
+        // 2.9's setting rows (the owner preferred them): each row its own rounded card with a faint rim.
+        Paint.rect(k.ctx, cx - 4, y, cx + cw + 4, y + r.h - 3, Tokens.R_SM, Theme.lerpColor(Tokens.N150, Tokens.N200, hov));
+        Paint.ring(k.ctx, cx - 4, y, cx + cw + 4, y + r.h - 3, Tokens.R_SM, Theme.alpha(0xFFFFFFFF, 0.05f + 0.05f * hov), 1);
         boolean enabled = !(r.item instanceof Setting<?> st0) || st0.getDependsOn() == null || Boolean.TRUE.equals(st0.getDependsOn().get());
         int lx = cx + 8 + (r.dependent ? 16 : 0);
         float midY = y + (r.h - 2) / 2f;
