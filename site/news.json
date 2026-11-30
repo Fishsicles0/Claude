@@ -1,6 +1,24 @@
 {
- "version": "3.0.2",
+ "version": "3.0.3",
  "entries": [
+  {
+   "id": "v3.0.3",
+   "title": "v3.0.3",
+   "date": "2026-11-30",
+   "dateText": "30 Nov 2026",
+   "summary": "Polish round three: steadier small windows, calmer glass and clearer names.",
+   "items": [
+    "HUD: in small windows, widgets that don't fit move to the empty side of the screen instead of next to the crosshair; the waypoint marker on the compass uses the smooth font; SE and SW are easier to read; the ArrayList has even padding and shows details as \"Schematics · house\".",
+    "HUD editor: Armour HUD previews a full set instead of empty squares, and the selection readout has room on both sides.",
+    "Evade Glass: Lite panels that hold text stay readable over busy or bright backgrounds, Full glass no longer prints dark notches where lines cross its rim, and window shadows are tighter.",
+    "Dialogs: text always wraps inside the dialog, whatever the window size.",
+    "Names: key binds read as actions (\"Open world map\", \"Save clip\", \"Emote wheel\"), game keys are in sentence case, and quotes are curly everywhere.",
+    "Colour picker: a teal swatch replaces the second red, the title is in sentence case and the preview has clean corners.",
+    "Less red: Quick Play, Setup and the mod browser's Featured card each keep one red mark.",
+    "Launcher 2.8.3: switches that are on are light grey instead of red."
+   ],
+   "url": "https://evadeclient.com/changelog#v3.0.3"
+  },
   {
    "id": "v3.0.2",
    "title": "v3.0.2",
@@ -78,22 +96,6 @@
     "Evade Clips 1.2.1: no more falling back to slow capture after an unrelated error, quiet (no sounds or pop-ups) while Minecraft is closed, and editor toolbars that wrap instead of overlapping."
    ],
    "url": "https://evadeclient.com/changelog#v2.9.1"
-  },
-  {
-   "id": "v2.9.0",
-   "title": "v2.9.0",
-   "date": "2026-11-26",
-   "dateText": "26 Nov 2026",
-   "summary": "Schematics, technical tools, 54 new cosmetics, rebuilt wings and launcher add-ons.",
-   "items": [
-    "Schematics (new): load .litematic, .schem and structure .nbt files, see them as a hologram you can move, rotate and mirror, view one layer at a time, check your build (missing, wrong, extra blocks), and get a material list against your inventory. Save an area you built, and paste in singleplayer. It never places or breaks anything for you, and servers can switch it off.",
-    "Technical tools (new): Tech Info HUD (light, slime chunk, moon phase and more), Tech Overlays (slime chunks, random-tick range, region borders, block grid, beacon and conduit range, structure boxes in singleplayer), Placement Lock (keeps your placements on a line, wall or layer) and Break Guard (stops you breaking spawners, budding amethyst and unripe crops by accident). Light Overlay gets a \"Tall Mobs\" option.",
-    "54 new cosmetics: new capes (all free), pets, hats, masks, back items, sword skins, effects and 12 new emotes, including animated Glitch Koi, Void Eye, Code Rain, Warp Speed and Bass Drop capes, the Storm Ring aura and the Wandering Ghost pet. New emotes can do handstands, float and bring props and particles.",
-    "Better cosmetics: every wing rebuilt with a real arched shape and layered feathers or membranes (none clip any more), the three crowns made clearly different, sharper hats and masks, and brighter emote and aura pictures. Every item now passes a quality test.",
-    "Launcher 2.7.0, add-ons: a new Add-ons tab installs Distant Horizons, Flashback, Litematica, MiniHUD, SkyHanni and Axiom from Modrinth in one click, warns about version clashes and offers to switch off an Evade mod that does the same job.",
-    "Shop: emote previews now play in full, including handstands and floating."
-   ],
-   "url": "https://evadeclient.com/changelog#v2.9.0"
   }
  ]
 }

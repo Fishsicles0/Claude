@@ -14,6 +14,10 @@ public final class WhatsNew {
     public record Release(String version, String date, String headline, List<String> points) {}
 
     public static final List<Release> RELEASES = List.of(
+            new Release("v3.0.3", "30 Nov 2026", "Polish round three: calmer glass and clearer names.", List.of(
+                    "Small windows move HUD widgets to the empty side instead of next to the crosshair",
+                    "Key names you can read at a glance (Open world map, Save clip), and dialogs whose text fits",
+                    "Lite glass panels stay readable over anything, and the colour picker has a teal swatch")),
             new Release("v3.0.2", "29 Nov 2026", "Polish round two: a steadier HUD and plainer words.", List.of(
                     "HUD widgets keep their order at every window size, and the compass stays on top",
                     "Every mod has its own icon, and dialogs have proper buttons",
