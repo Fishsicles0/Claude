@@ -89,8 +89,12 @@ public class EvadeTitleScreen extends Screen {
     /** Design size the zoom aims for (the layout works from about 320x200 up). */
     private static final int DESIGN_W = 960, DESIGN_H = 540;
     private static final int FRIENDS_H = 24, CARD_GAP = 10, CHIP_H = 22, CHIP_GAP = 18;
-    /** Parallax depths (design px at the screen's edge): side cards, centre stack, logo (floats against them). */
-    private static final float P_CARDS = 5f, P_STACK = 1.5f, P_LOGO = -3f;
+    /**
+     * Parallax depths (design px at the screen's edge): side cards, centre stack, logo. Close together, so the
+     * centred group stays visibly centred wherever the mouse is (CRITIQUE7: with the mouse in a corner the cards and
+     * the logo slid 7-9 px off the column's centre line).
+     */
+    private static final float P_CARDS = 2.5f, P_STACK = 1.5f, P_LOGO = 0.5f;
 
     // ---- frame cost (CPU time of this screen's own drawing, for the gametest's report)
     private static double costEmaMicros;
@@ -545,7 +549,7 @@ public class EvadeTitleScreen extends Screen {
         boolean wardrobe = (mod == null || mod.cosmeticsPreview.get()) && WardrobeTeaser.available();
         int nServers = RecentServers.get().entries().size();
         accountH = 36 + 24 + (friends ? FRIENDS_H : 0);
-        newsH = fillNewsShort();
+        newsH = fillNewsShort(0);
         teaserH = wardrobe ? 132 : 0;
         serversH = 34 + (nServers == 0 ? 16 + 14 + 24 : Math.min(3, nServers) * 30) + 12;
 
@@ -553,15 +557,19 @@ public class EvadeTitleScreen extends Screen {
         int block = markSize + tagH + k.logoGap + k.buttons;
         int lh = accountH + CARD_GAP + newsH;
         int rh = (wardrobe ? teaserH + CARD_GAP : 0) + serversH;
-        int cluster = Math.max(block, Math.max(lh, rh));
+        // Both card stacks the same height, ending on the last button's bottom edge: three columns with one bottom
+        // line (CRITIQUE7). The shorter stack's flexible card takes the difference: What's new shows highlights in
+        // it, Your Look grows.
+        int side = Math.max(lh, rh);
+        if (lh < side) { newsItems.clear(); newsH = fillNewsShort(newsH + side - lh); }
+        if (rh < side) { if (wardrobe) teaserH += side - rh; else serversH += side - rh; }
+        int cluster = Math.max(block, side);
         if (cluster > bottom - top) return null;
         int clusterTop = Math.max(top, Math.min(bottom - cluster, Math.round(H * 0.5f - cluster / 2f)));
-        logoY = clusterTop + (cluster - block) / 2;
+        logoY = clusterTop + (cluster - block);
         logoX = stackCx - TitleArt.lockupWidth(markSize) / 2;
-        // The card stacks centred on the actions (the logo's lower edge to the last button).
-        int actTop = logoY + markSize + tagH + k.logoGap, actMid = actTop + k.buttons / 2;
-        int ly = Math.max(clusterTop, Math.min(clusterTop + cluster - lh, actMid - lh / 2));
-        int ry = Math.max(clusterTop, Math.min(clusterTop + cluster - rh, actMid - rh / 2));
+        int actBottom = logoY + markSize + tagH + k.logoGap + k.buttons;
+        int ly = Math.max(clusterTop, actBottom - side), ry = ly;
         accountY = ly;
         newsY = ly + accountH + CARD_GAP;
         if (wardrobe) {
@@ -571,7 +579,13 @@ public class EvadeTitleScreen extends Screen {
             figX2 = figX1 + figW;
             figY2 = teaserY + teaserH - 14;
             figY1 = figY2 - figH;
-            wrap(WardrobeTeaser.summary(), rightX + cardsW - 14 - (figX2 + 12), Role.STRONG, teaserLines, 2);
+            int tw = rightX + cardsW - 14 - (figX2 + 12);
+            wrap(WardrobeTeaser.summary(), tw, Role.STRONG, teaserLines, 2);
+            // No lone last word ("Nothing equipped / yet"): rewrap narrower so the two lines balance.
+            if (teaserLines.size() == 2 && !teaserLines.get(1).contains(" ")) {
+                teaserLines.clear();
+                wrap(WardrobeTeaser.summary(), Math.round(tw * 0.7f), Role.STRONG, teaserLines, 2);
+            }
             serversY = ry + teaserH + CARD_GAP;
         } else {
             serversY = ry;
@@ -583,13 +597,28 @@ public class EvadeTitleScreen extends Screen {
         return k;
     }
 
-    /** What's new, short: the newest release's headline (up to three lines) and the changelog link; the card's height. */
-    private int fillNewsShort() {
+    /**
+     * What's new, short: the newest release's headline (up to three lines), then its highlights while they fit in a
+     * card {@code h} tall (0: the headline only), and the changelog link. Returns the card's height.
+     */
+    private int fillNewsShort(int h) {
         List<String> head = new ArrayList<>(3);
-        wrap(WhatsNew.RELEASES.get(0).headline(), cardsW - 28, Role.STRONG, head, 3);
+        WhatsNew.Release r = WhatsNew.RELEASES.get(0);
+        wrap(r.headline(), cardsW - 28, Role.STRONG, head, 3);
         int by = 36;
         for (String l : head) { newsItems.add(new Object[]{"h", l, by}); by += 12; }
-        return by + 8 + 22;
+        int min = by + 8 + 22;
+        if (h <= min) return min;
+        by += 4;
+        for (String p : r.points()) {
+            List<String> pl = new ArrayList<>(2);
+            wrap(p, cardsW - 38, Role.SMALL, pl, 3); // never cut a highlight short
+            if (by + pl.size() * 10 + 5 > h - 30) break;
+            boolean first = true;
+            for (String l : pl) { newsItems.add(new Object[]{first ? "p" : "q", l, by}); by += 10; first = false; }
+            by += 5;
+        }
+        return h;
     }
 
     /**
