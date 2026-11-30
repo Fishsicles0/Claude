@@ -1174,8 +1174,8 @@ public final class LauncherView extends JPanel {
         else {
             var st = clips.status;
             boolean rec = st.recording(), live = st.state() == net.evadeclient.clips.core.CaptureEngine.State.LIVE;
-            text = rec ? "Recording " + net.evadeclient.clips.ui.Theme.time(st.recordingSeconds()) : live ? "Instant replay on"
-                    : clips.settings.replayEnabled ? "Instant replay on with Minecraft" : "Instant replay off";
+            text = rec ? "Recording " + net.evadeclient.clips.ui.Theme.time(st.recordingSeconds()) : live ? "Clips is on"
+                    : clips.settings.replayEnabled ? "Clips starts with Minecraft" : "Clips is off";
             dot = rec ? RED_HI : live ? OK : FAINT;
             if (rec || live) animating = true;
         }
@@ -3904,7 +3904,8 @@ public final class LauncherView extends JPanel {
         if (!forceDots && fm.stringWidth(s) <= w) return s;
         String e = "…";
         for (int i = s.length(); i > 0; i--) {
-            String t = s.substring(0, i).stripTrailing() + e;
+            // Never end on a dangling separator ("2 GB ·…"): cut back to the word before it.
+            String t = s.substring(0, i).replaceAll("[\\s·,:–—-]+$", "") + e;
             if (fm.stringWidth(t) <= w && (forceDots || i < s.length())) return t;
         }
         return e;
@@ -3916,7 +3917,13 @@ public final class LauncherView extends JPanel {
         String e = "…";
         for (int i = 1; i < s.length(); i++) {
             String t = e + s.substring(i);
-            if (fm.stringWidth(t) <= w) return t;
+            if (fm.stringWidth(t) <= w) {
+                // A path is cut at a folder boundary ("…/AppData/…", not "…yer/AppData/…").
+                int sl = s.indexOf('/', i), bs = s.indexOf('\\', i);
+                int cut = sl < 0 ? bs : bs < 0 ? sl : Math.min(sl, bs);
+                if (cut >= 0 && cut < s.length() - 1) return e + s.substring(cut);
+                return t;
+            }
         }
         return e;
     }

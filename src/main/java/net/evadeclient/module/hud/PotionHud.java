@@ -263,7 +263,7 @@ public class PotionHud extends HudElementModule {
             return;
         }
         int tx = x + (icon ? 25 : 4);
-        int ix = mirror ? x + w - 21 : x + 3;
+        int ix = mirror ? x + w - 22 : x + 4; // the same 4-unit inset as the text on the other side
         if (icon && !blinkOff) ctx.drawGuiTexture(GUI, InGameHud.getEffectTexture(e.getEffectType()), ix, y + (h - 18) / 2, 18, 18);
         int maxW = Math.max(0, w - (icon ? 25 : 4) - 2);
         int edge = x + w - (icon ? 25 : 4); // the right edge of mirrored text

@@ -347,8 +347,9 @@ public class EvadeMenu extends Screen implements MenuHost {
         wh = compact ? Math.min(height - 8, 392) : Math.min(height - 12, 520);
         wx = (width - ww) / 2;
         wy = (height - wh) / 2;
-        // Toasts sit below the window's close button while the menu is open.
-        Notifications.screenTopInset = Math.round((wy + 50) * vs);
+        // Toasts start under the page header (title, search, filter and View controls) while the menu is open, so
+        // they never cover a control (CRITIQUE6: they sat on the View segmented control).
+        Notifications.screenTopInset = Math.round((wy + 84) * vs);
         Notifications.screenRightInset = Math.round((wx + ww) * vs); // and inside the window's right edge
 
         WindowState ws = windowState(now);

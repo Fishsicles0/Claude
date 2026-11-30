@@ -169,8 +169,9 @@ public class ModuleListHud extends HudElementModule {
         String side = sidebar.get();
         boolean outlineBar = side.equals("Outline");
         boolean bgOutline = background.get() && Theme.hudStyle.equals("Outline");
-        // Obsidian: the accent tick sits 4 units from the name, inside the plate, with 6 units to the plate's edge.
-        int edgePad = Theme.hudStyle.equals("Obsidian") && side.equals("Outer") ? 12
+        // Obsidian: the tick sits 4 units from the name, with the same 3-unit inset to the plate's edge as the text
+        // keeps on the other side (CRITIQUE6: the outer inset was larger than the inner one).
+        int edgePad = Theme.hudStyle.equals("Obsidian") && side.equals("Outer") ? 9
                 : side.equals("Outer") || outlineBar ? PAD_BAR : PAD_TEXT;
         int innerPad = side.equals("Inner") || outlineBar ? PAD_BAR : PAD_TEXT;
         int closing = outlineBar || bgOutline ? 1 : 0;
@@ -254,7 +255,7 @@ public class ModuleListHud extends HudElementModule {
                     case "Tick" -> {
                         // A 2 px tick leaning with the Evade slant, in the outer bar's place: neutral (white at 30%), so
                         // a long list isn't a column of red marks; the watermark above carries the one red.
-                        int tickX = right ? x1 - 8 : x0 + 6;
+                        int tickX = right ? x1 - 6 : x0 + 4;
                         var mm = ctx.getMatrices();
                         mm.pushMatrix();
                         mm.translate(tickX, y0 + rowH / 2f);
