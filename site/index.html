@@ -28,7 +28,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Sora:wght@600;700;800&family=Chakra+Petch:ital,wght@1,700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/site.css?v=65f172c954">
+<link rel="stylesheet" href="/assets/site.css?v=184c073499">
 <script>document.documentElement.classList.add("js")</script>
 </head>
 <body data-page="home">
@@ -158,33 +158,86 @@
   </div>
 </section>
 
-<section class="wrap">
+<section class="wrap" id="tour">
   <div class="sec-head rv">
-    <div class="eyebrow">Highlights</div>
-    <h2>Built in. Tested in game.</h2>
-    <p>Real screenshots from the client. New features in v3.0.3 are covered by an automated in-game test suite.</p>
+    <div class="eyebrow">A closer look</div>
+    <h2>Real panels, straight from the game.</h2>
+    <p>Every panel here is cut from a screenshot of v3.0.3, taken by our in-game test suite.</p>
   </div>
-  <div class="shots">
-    <a class="card shot-card w3 rv" href="/showcase">
-      <div class="img"><img src="/assets/menu-settings.webp" alt="A mod's settings in the Evade menu: sliders, switches and a keybind" width="1920" height="1080" loading="lazy"></div>
-      <div class="txt"><span class="tag">Menu</span><h3>Every setting, one click away</h3><p>Categories down the side, a search that starts as soon as you type, and sliders, modes, colours and keybinds for every mod.</p></div>
-    </a>
-    <a class="card shot-card w3 rv d1" href="/showcase">
-      <div class="img"><img src="/assets/gui-styles.webp" alt="The three Evade GUI styles stacked: List, Cards and Compact" width="1920" height="1080" loading="lazy"></div>
-      <div class="txt"><span class="tag">Menu styles</span><h3>Three GUI styles, four themes</h3><p>A spacious list, a grid of cards or a compact view, in Modern, Midnight, OLED or Classic with your choice of accent colour. Switch any time under Settings.</p></div>
-    </a>
+  <div class="feat">
+    <div class="feat-txt rv">
+      <span class="tag">Menu</span>
+      <h3>Every mod, one switch.</h3>
+      <p>Each group shows how many of its mods are on, so you can read your setup at a glance. Start typing anywhere to search.</p>
+      <ul class="ticks"><li>113 mods in 5 groups, each with its own switch</li><li>Search by mod or by setting: 1603 settings in all</li><li>List, Cards or Compact view, in four themes</li></ul>
+      <a class="link-go" href="/features">Browse all 113 mods <span aria-hidden="true">&rarr;</span></a>
+    </div>
+    <div class="feat-art feat-mods rv d1">
+      <img class="feat-scene" src="/assets/iso-mods.svg" alt="" width="560" height="540" loading="lazy">
+      <img class="feat-panel" src="/assets/panel-mods.webp" alt="The Evade menu in Cards view: the Visuals group, 6 of 32 on, with No Fog, No Render, Better Tooltips, Camera Distance, Motion Blur and Waypoints" width="880" height="444" loading="lazy">
+    </div>
+  </div>
+  <div class="feat flip">
+    <div class="feat-txt rv">
+      <span class="tag">HUD</span>
+      <h3>Your HUD, where you want it.</h3>
+      <p>41 HUD elements, from cooldowns to keystrokes. Drag them, snap them and resize them in the HUD editor.</p>
+      <ul class="ticks"><li>Item cooldowns with a live timer</li><li>Keystrokes with clicks per second</li><li>Layouts you can save and swap</li></ul>
+      <a class="link-go" href="/showcase">See the HUD elements <span aria-hidden="true">&rarr;</span></a>
+    </div>
+    <div class="feat-art feat-hud rv d1">
+      <img class="feat-scene" src="/assets/iso-hud.svg" alt="" width="560" height="540" loading="lazy">
+      <img class="feat-panel hud-cd" src="/assets/crop-cooldowns.webp" alt="The Cooldowns HUD element: Wind Charge and Ender Pearl with timers" width="536" height="196" loading="lazy">
+      <img class="feat-panel hud-keys" src="/assets/crop-keys.webp" alt="The Keystrokes HUD element: W, A, S, D and both mouse buttons with CPS" width="438" height="534" loading="lazy">
+    </div>
+  </div>
+  <div class="feat">
+    <div class="feat-txt rv">
+      <span class="tag">Emotes</span>
+      <h3>Say it without typing.</h3>
+      <p>Hold <span class="kbd">Y</span>, point at an emote and let go. Other Evade players see it too.</p>
+      <ul class="ticks"><li>Up to eight emotes on your wheel</li><li>17 emotes to pick from in the Wardrobe</li><li>Never a gameplay advantage</li></ul>
+      <a class="link-go" href="/shop#cat=emotes">See the emotes <span aria-hidden="true">&rarr;</span></a>
+    </div>
+    <div class="feat-art feat-emotes rv d1">
+      <img class="feat-scene" src="/assets/iso-emotes.svg" alt="" width="560" height="540" loading="lazy">
+      <img class="feat-panel" src="/assets/panel-emotes.webp" alt="The emote wheel: eight emotes around the centre, with Drum Solo picked" width="540" height="586" loading="lazy">
+    </div>
+  </div>
+  <div class="shots shots-3">
     <a class="card shot-card w2 rv" href="/showcase">
+      <div class="img"><img src="/assets/gui-styles.webp" alt="The three Evade GUI styles stacked: List, Cards and Compact" width="1920" height="1080" loading="lazy"></div>
+      <div class="txt"><span class="tag">Menu styles</span><h3>Three styles, four themes</h3><p>List, Cards or Compact, with your accent colour.</p></div>
+    </a>
+    <a class="card shot-card w2 rv d1" href="/showcase">
       <div class="img"><img class="zoom-hud" src="/assets/hud.webp" alt="The in-game HUD" width="1920" height="1080" loading="lazy"></div>
       <div class="txt"><span class="tag">HUD</span><h3>Everything at a glance</h3><p>Cooldowns, armour and keystrokes.</p></div>
     </a>
-    <a class="card shot-card w2 rv d1" href="/showcase">
+    <a class="card shot-card w2 rv d2" href="/showcase">
       <div class="img"><img class="zoom-editor" src="/assets/hud-editor.webp" alt="The HUD editor with its hint bar, Undo, Layouts and Add Widget" width="1920" height="1080" loading="lazy"></div>
       <div class="txt"><span class="tag">HUD editor</span><h3>Put it where you want</h3><p>Drag, snap and resize every element.</p></div>
     </a>
-    <a class="card shot-card w2 rv d2" href="/docs#profiles">
-      <div class="img"><img src="/assets/gui-profiles.webp" alt="The Evade Profiles page" width="1920" height="1080" loading="lazy"></div>
-      <div class="txt"><span class="tag">Profiles</span><h3>One click, whole setup</h3><p>Separate mods, keybinds and HUD per game.</p></div>
-    </a>
+  </div>
+</section>
+
+<section class="wrap" id="fps">
+  <div class="fps-card card rv">
+    <div class="fps-txt">
+      <div class="eyebrow">Performance</div>
+      <h2>More frames where it counts.</h2>
+      <p>In our busy test scene, full of mobs, particles and block entities, the full Evade setup lifts the frame rate by about a third.</p>
+      <ul class="ticks">
+        <li>Sodium, Lithium and 9 more FPS mods, set up for you</li>
+        <li>Evade&rsquo;s Performance mod skips far mobs and decorative particles</li>
+        <li>Type <span class="kbd">.bench</span> in game to measure your own PC</li>
+      </ul>
+    </div>
+    <div class="fps-chart" role="img" aria-label="Busy test scene: without Evade 21 to 25 FPS; with Evade's full setup 32 to 34 FPS.">
+      <div class="fps-head"><b>32&ndash;34</b><span>FPS with Evade<br>in our busy test scene</span></div>
+      <div class="fps-bar"><span class="fps-name">Without Evade</span><span class="fps-track"><i style="--lo:21;--hi:25"></i></span><span class="fps-val">21&ndash;25</span></div>
+      <div class="fps-bar on"><span class="fps-name">Evade, full setup</span><span class="fps-track"><i style="--lo:32;--hi:34"></i></span><span class="fps-val">32&ndash;34</span></div>
+      <p class="fps-note">Measured by us, on the same PC, in the same scene. Your numbers will vary with your PC and world.</p>
+    </div>
   </div>
 </section>
 
@@ -255,14 +308,7 @@
     <h2>Wear something <span class="red">yours</span>.</h2>
     <p>Capes, wings, hats, pets, emotes and effects, seen by other Evade players and never a gameplay advantage. Every cape is free for everyone: pick one in the in-game Wardrobe. Preview everything in 3D in the shop.</p>
   </div>
-  <div class="cos-strip">
-    <a class="card cos-tile rv" href="/shop#item=ember_mantle"><img src="/cosmetics/ember_mantle/thumb-hd.png?v=342e9e959cb7" alt="Ember Mantle preview" width="512" height="512" loading="lazy" decoding="async"><b>Ember Mantle</b><small>Cape · free</small></a>
-    <a class="card cos-tile rv" href="/shop#item=starlit_veil"><img src="/cosmetics/starlit_veil/thumb-hd.png?v=16cb2e102538" alt="Starlit Veil preview" width="512" height="512" loading="lazy" decoding="async"><b>Starlit Veil</b><small>Cape · free</small></a>
-    <a class="card cos-tile rv" href="/shop#item=aurora_wings"><img src="/cosmetics/aurora_wings/thumb-hd.png?v=5076a9ab7fbc" alt="Aurora Wings preview" width="512" height="512" loading="lazy" decoding="async"><b>Aurora Wings</b><small>Wings</small></a>
-    <a class="card cos-tile rv" href="/shop#item=circuit_crown"><img src="/cosmetics/circuit_crown/thumb-hd.png?v=ea71912e5ce5" alt="Circuit Crown preview" width="512" height="512" loading="lazy" decoding="async"><b>Circuit Crown</b><small>Hat</small></a>
-    <a class="card cos-tile rv" href="/shop#item=lantern_pack"><img src="/cosmetics/lantern_pack/thumb-hd.png?v=c21ecf3d3c45" alt="Lantern Pack preview" width="512" height="512" loading="lazy" decoding="async"><b>Lantern Pack</b><small>Back</small></a>
-    <a class="card cos-tile rv" href="/shop#item=comet_cap"><img src="/cosmetics/comet_cap/thumb-hd.png?v=24451787b900" alt="Comet Beanie preview" width="512" height="512" loading="lazy" decoding="async"><b>Comet Beanie</b><small>Hat</small></a>
-  </div>
+  <div class="cos-row"><a class="card cos-cat rv" href="/shop#cat=capes" style="--glow:#7b5cff"><span class="cos-cat-img"><img src="/cosmetics/starlit_veil/thumb-hd.png?v=16cb2e102538" alt="Starlit Veil" width="512" height="512" loading="lazy" decoding="async"></span><span class="cos-cat-txt"><b>Capes</b><small>32 items &middot; <em class="free">All free</em></small></span></a><a class="card cos-cat rv" href="/shop#cat=wings" style="--glow:#4fd2ff"><span class="cos-cat-img"><img src="/cosmetics/aurora_wings/thumb-hd.png?v=5076a9ab7fbc" alt="Aurora Wings" width="512" height="512" loading="lazy" decoding="async"></span><span class="cos-cat-txt"><b>Wings</b><small>12 items &middot; <em>From $6</em></small></span></a><a class="card cos-cat rv" href="/shop#cat=pets" style="--glow:#ff8a3d"><span class="cos-cat-img"><img src="/cosmetics/ember_fox/thumb-hd.png?v=2d403c6f2576" alt="Ember Fox" width="512" height="512" loading="lazy" decoding="async"></span><span class="cos-cat-txt"><b>Pets</b><small>15 items &middot; <em>From $5</em></small></span></a><a class="card cos-cat rv" href="/shop#cat=emotes" style="--glow:#c06bff"><span class="cos-cat-img"><img src="/cosmetics/disco/thumb-hd.png?v=2cffbbeb24e3" alt="Disco" width="512" height="512" loading="lazy" decoding="async"></span><span class="cos-cat-txt"><b>Emotes</b><small>17 items &middot; <em>From $2.50</em></small></span></a><a class="card cos-cat rv" href="/shop#cat=hats" style="--glow:#ffc23d"><span class="cos-cat-img"><img src="/cosmetics/regal_crown/thumb-hd.png?v=d32e73317a8a" alt="Regal Crown" width="512" height="512" loading="lazy" decoding="async"></span><span class="cos-cat-txt"><b>Hats</b><small>16 items &middot; <em>From $1</em></small></span></a><a class="card cos-cat rv" href="/shop#cat=back" style="--glow:#ff3b4c"><span class="cos-cat-img"><img src="/cosmetics/rocket_jetpack/thumb-hd.png?v=81c8d9e2e264" alt="Rocket Jetpack" width="512" height="512" loading="lazy" decoding="async"></span><span class="cos-cat-txt"><b>Back items</b><small>8 items &middot; <em>From $4</em></small></span></a></div>
   <div class="cta-row rv">
     <a class="btn btn-red" href="/shop">Browse the shop <span aria-hidden="true">&rarr;</span></a>
   </div>

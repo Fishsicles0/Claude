@@ -844,13 +844,79 @@ details.rel-more > summary { justify-content: flex-start; gap: 10px; padding: 8p
 details.rel-more > summary::after { width: 20px; height: 20px; border-radius: 6px; background-size: 10px; }
 details.rel-more[open] > summary { margin-bottom: 8px; }
 
-/* Home: the cosmetics strip (thumbnails link to each item in the shop) */
-.cos-strip { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
-.cos-tile { display: grid; gap: 2px; padding: 0 0 14px; overflow: hidden; text-align: center; }
-/* smooth scaling: these tiles show the 256 px thumbnails at 0.7-1.5x, where nearest-neighbour gives uneven, jagged pixels */
-.cos-tile img { width: 100%; height: auto; aspect-ratio: 1 / 1; object-fit: contain; image-rendering: auto; margin-bottom: 8px;
-  background: radial-gradient(70% 60% at 50% 38%, rgba(195, 199, 209, .16), transparent 72%), linear-gradient(180deg, #111115, #09090b); border-bottom: 1px solid var(--stroke); }
-.cos-tile b { font-size: 14.5px; letter-spacing: -.01em; }
-.cos-tile small { font-size: 12px; color: var(--faint); }
-@media (max-width: 860px) { .cos-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-@media (max-width: 560px) { .cos-strip { gap: 8px; } .cos-tile b { font-size: 13px; } }
+
+/* Home: feature rows. A real panel crop floats over a small iso block scene (scripts/iso-scenes.py). */
+.feat { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(28px, 5vw, 72px); align-items: center; margin-bottom: clamp(56px, 8vw, 96px); }
+.feat.flip { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
+.feat.flip .feat-txt { order: 2; }
+.feat-txt h3 { font-size: clamp(26px, 3vw, 36px); letter-spacing: -.02em; line-height: 1.15; margin-bottom: 12px; }
+.feat-txt > p { color: var(--muted); font-size: 16.5px; }
+.feat-txt .ticks { margin: 20px 0 22px; }
+.link-go { display: inline-flex; gap: 8px; font-weight: 600; font-size: 15px; color: var(--text); border-bottom: 1px solid var(--stroke-2); padding-bottom: 2px; transition: border-color .2s; }
+.link-go span { color: var(--red-2); transition: transform .2s var(--ease); }
+.link-go:hover { border-color: var(--red); }
+.link-go:hover span { transform: translateX(3px); }
+.feat-art { position: relative; aspect-ratio: 7 / 5; border-radius: var(--r-lg); border: 1px solid var(--stroke); overflow: hidden;
+  background: radial-gradient(80% 70% at 30% 20%, rgba(255, 255, 255, .06), transparent 70%), linear-gradient(180deg, #0e0e12, #070709); }
+.feat-scene { position: absolute; width: 62%; height: auto; left: -4%; top: -6%; opacity: .95; }
+.feat.flip .feat-scene { left: auto; right: -4%; }
+.feat-panel { position: absolute; width: 74%; right: 5%; bottom: 7%; border-radius: 12px; border: 1px solid var(--stroke-2);
+  box-shadow: 0 30px 60px -20px rgba(0, 0, 0, .9), 0 0 0 1px rgba(0, 0, 0, .6); transition: transform .5s var(--ease); }
+.feat.flip .feat-panel { right: auto; left: 5%; }
+.feat-art:hover .feat-panel { transform: translateY(-4px); }
+.shots-3 { margin-top: 8px; }
+@media (max-width: 860px) {
+  .feat, .feat.flip { grid-template-columns: 1fr; gap: 24px; }
+  .feat.flip .feat-txt { order: 0; }
+  .feat-art { aspect-ratio: 6 / 5; }
+  .feat-panel, .feat.flip .feat-panel { width: 86%; left: 7%; right: auto; bottom: 6%; }
+  .feat-scene, .feat.flip .feat-scene { width: 70%; left: -6%; right: auto; }
+}
+@media (max-width: 760px) { .shots.shots-3 { margin-top: 0; } }
+
+/* Home: FPS card. Bars share one 0-40 FPS scale; each bar is the measured range. */
+.fps-card { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(24px, 5vw, 64px); padding: clamp(24px, 4vw, 48px); align-items: center; }
+.fps-txt h2 { font-size: clamp(28px, 3.6vw, 42px); margin: 14px 0 12px; }
+.fps-txt > p { color: var(--muted); }
+.fps-chart { border-radius: var(--r); border: 1px solid var(--stroke); background: #09090c; padding: 24px; display: grid; gap: 18px; }
+.fps-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; }
+.fps-head b { white-space: nowrap; font: 800 clamp(48px, 6vw, 68px)/1 var(--display); letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+.fps-head span { color: var(--muted); font-size: 13.5px; line-height: 1.4; }
+.fps-bar { display: grid; grid-template-columns: 118px minmax(0, 1fr) 54px; gap: 12px; align-items: center; font-size: 13.5px; }
+.fps-name { color: var(--muted); }
+.fps-bar.on .fps-name { color: var(--text); font-weight: 600; }
+.fps-track { position: relative; height: 12px; border-radius: 6px; background: rgba(255, 255, 255, .05); }
+.fps-track i { position: absolute; left: 0; top: 0; bottom: 0; width: calc(var(--hi) / 40 * 100%); border-radius: 6px; background: #3a3a44; }
+.fps-track i::after { content: ""; position: absolute; top: 0; bottom: 0; right: 0; width: calc((var(--hi) - var(--lo)) / var(--hi) * 100%); border-radius: 0 6px 6px 0; background: rgba(255, 255, 255, .18); }
+.fps-bar.on .fps-track i { background: linear-gradient(90deg, var(--red-deep), var(--red)); box-shadow: 0 0 18px rgba(225, 29, 46, .35); }
+.fps-val { font: 600 13.5px var(--mono); text-align: right; font-variant-numeric: tabular-nums; }
+.fps-note { color: var(--faint); font-size: 12.5px; line-height: 1.5; }
+@media (max-width: 860px) { .fps-card { grid-template-columns: 1fr; } }
+@media (max-width: 420px) { .fps-bar { grid-template-columns: 1fr 54px; } .fps-name { grid-column: 1 / -1; } }
+
+/* Home: cosmetics by category, one lit render each. */
+.cos-row { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+.cos-cat { display: flex; flex-direction: column; overflow: hidden; }
+.cos-cat-img { display: block; aspect-ratio: 1 / 1; border-bottom: 1px solid var(--stroke);
+  background: radial-gradient(60% 55% at 50% 45%, color-mix(in srgb, var(--glow) 30%, transparent), transparent 72%), linear-gradient(180deg, #111115, #09090b); }
+.cos-cat-img img { width: 100%; height: 100%; object-fit: contain; transition: transform .5s var(--ease); }
+.cos-cat:hover .cos-cat-img img { transform: scale(1.05); }
+.cos-cat-txt { display: grid; gap: 2px; padding: 12px 14px 14px; }
+.cos-cat-txt b { font-size: 15px; }
+.cos-cat-txt small { font-size: 12.5px; color: var(--faint); }
+.cos-cat-txt em { font-style: normal; color: var(--text); }
+.cos-cat-txt em.free { color: var(--ok); }
+@media (max-width: 1040px) { .cos-row { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .cos-row { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } }
+/* Per-row panel placement: Cards crop wide, HUD elements floating apart, the emote wheel tall. */
+.feat-mods .feat-panel { width: 78%; }
+.feat-hud .feat-panel { border-radius: 10px; }
+.feat-art.feat-hud .hud-cd { width: 44%; left: 6%; right: auto; bottom: auto; top: 10%; }
+.feat-art.feat-hud .hud-keys { width: 26%; right: 6%; left: auto; bottom: 8%; }
+.feat-emotes .feat-panel { width: 46%; right: 8%; bottom: 6%; border-radius: 18px; }
+@media (max-width: 860px) {
+  .feat-mods .feat-panel { width: 88%; }
+  .feat-art.feat-hud .hud-cd { width: 56%; left: 5%; top: 10%; }
+  .feat-art.feat-hud .hud-keys { width: 34%; left: auto; right: 6%; bottom: 7%; }
+  .feat-emotes .feat-panel { width: 54%; left: auto; right: 6%; }
+}
