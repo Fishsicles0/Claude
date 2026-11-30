@@ -1,6 +1,23 @@
 {
- "version": "3.0.3",
+ "version": "3.1.0",
  "entries": [
+  {
+   "id": "v3.1.0",
+   "title": "v3.1.0",
+   "date": "2026-11-30",
+   "dateText": "30 Nov 2026",
+   "summary": "Evade 3.1: the 3.0 look, finished. Everything from the 3.0.x polish rounds, plus a last round and a refreshed website.",
+   "items": [
+    "Menu: Cards view text always fits its card, and the selected sidebar item has a lighter wash.",
+    "Dialogs: one footer everywhere: a grey button to go back or cancel, and a solid one to go ahead.",
+    "Key binds: names without the word \"key\" (\"Zoom\", \"Freelook\"), and the Schematics keys say what they do (\"Nudge schematic left\").",
+    "Launcher 2.9.0: segmented controls are neutral, like the client's, and Home's news matches What's New.",
+    "Clips 1.2.4: Favourites, spelled the way the rest of Evade spells it.",
+    "Website: the home page shows real Evade panels over block scenes, cosmetics by category and an FPS card.",
+    "Since 3.0.0: see 3.0.1 to 3.0.3 below for the HUD, Evade Glass, icon, colour picker and wording work in this release."
+   ],
+   "url": "https://evadeclient.com/changelog#v3.1.0"
+  },
   {
    "id": "v3.0.3",
    "title": "v3.0.3",
@@ -81,21 +98,6 @@
     "Cleaner names: Ginger Cat, Ember Fox, Soul Wisp, Baby Dragon, Honey Bee, Swamp Frog, Wandering Ghost, Cat Ears, Pet the Cat, Wave, Salute, Bow, Monocle & Mustache, Party Hat, Comet Beanie and Witch Hat."
    ],
    "url": "https://evadeclient.com/changelog#v2.9.2"
-  },
-  {
-   "id": "v2.9.1",
-   "title": "v2.9.1",
-   "date": "2026-11-26",
-   "dateText": "26 Nov 2026",
-   "summary": "Every cosmetic upgraded, a much sharper shop, the Wardrobe preview fixed, and launcher and Clips fixes.",
-   "items": [
-    "All 130 cosmetics upgraded to a stricter quality test that checks every side of every item: capes get a quilted, stitched lining and bound edges; sharper hats, masks, back items and pets; emotes get props and sparkles.",
-    "Sharper shop: full-resolution 3D previews with real lighting and glowing parts that actually glow, every item framed properly on phones, denser particle effects, and crisp 512 px pictures on high-resolution screens.",
-    "Wardrobe: tall hats and pets are no longer cut off at the top of the preview.",
-    "Launcher 2.7.2: checks for a new Evade and a new launcher every 10 minutes and right before Play, so leaving it open never keeps you on an old version; \"Close it now\" closes the old Clips app wherever it runs from.",
-    "Evade Clips 1.2.1: no more falling back to slow capture after an unrelated error, quiet (no sounds or pop-ups) while Minecraft is closed, and editor toolbars that wrap instead of overlapping."
-   ],
-   "url": "https://evadeclient.com/changelog#v2.9.1"
   }
  ]
 }

@@ -1,19 +1,19 @@
 {
-  "version": "3.0.3",
+  "version": "3.1.0",
   "minecraft": "1.21.11",
   "loader": "Fabric",
   "file": "downloads/evade-client-latest.jar",
-  "size": "13267 KB",
-  "sha256": "35f4b1c49a7d49ed11166a1ae7d6c8b3425bd010bcb2e858516e87e523ace1a3",
+  "size": "13268 KB",
+  "sha256": "093ebe37d7ee638bdb9ad7f8e26dcabca16c887bf0590f90803a9198e7a3be04",
   "installer": {
-    "version": "2.8.3",
-    "windows": { "file": "downloads/Evade-Installer.exe", "size": "7941 KB", "sha256": "e62d8d8b7d55dbc5e0e13b482f0992c2f5b376f20e111284f7607e6815b8ab4f" },
-    "jar": { "file": "downloads/EvadeInstaller.jar", "size": "7829 KB", "sha256": "c0ff35e56755604e73925def533fde15b1cdd895a48efad008cc9f567e652fff" }
+    "version": "2.9.0",
+    "windows": { "file": "downloads/Evade-Installer.exe", "size": "7941 KB", "sha256": "596e1acbe5abd7fdfbedfa8bdc4b45abe371db69a5d2854d51b74060c114d715" },
+    "jar": { "file": "downloads/EvadeInstaller.jar", "size": "7829 KB", "sha256": "11ee77b31d985c1dc2c5341690e778f0e2707c3dbb8113c2a8b622fc2c0e3e48" }
   },
   "clips": {
-    "version": "1.2.3",
-    "windows": { "file": "downloads/Evade-Clips.exe", "size": "4244 KB", "sha256": "b07ae8fe9fd9a95723b1988883d4fad5fbf625e026c3087ee376dbb44b740ff9" },
-    "jar": { "file": "downloads/EvadeClips.jar", "size": "4132 KB", "sha256": "cd4329a2465d47bba44059393bdcf328552fafe087cbe0555c97d4947c1c255b" },
+    "version": "1.2.4",
+    "windows": { "file": "downloads/Evade-Clips.exe", "size": "4244 KB", "sha256": "eb27aaa75df6bd4d132075181c4b9b1f0eca820ec6c3752487a9b3f67db41905" },
+    "jar": { "file": "downloads/EvadeClips.jar", "size": "4132 KB", "sha256": "86cb3c52649e178fb6405f4e496be328659d27e065c851e8442b0dbdd4e73818" },
     "ffmpeg": { "url": "https://github.com/GyanD/codexffmpeg/releases/download/7.1.1/ffmpeg-7.1.1-essentials_build.zip", "sha256": "04861d3339c5ebe38b56c19a15cf2c0cc97f5de4fa8910e4d47e5e6404e4a2d4" }
   },
   "serverApi": { "file": "downloads/EvadeServerAPI.jar", "size": "38 KB", "sha256": "7d5dd7444188205ae2a7e0679d2c5a3f198ca04300ef5135195639a47c28532a" },
