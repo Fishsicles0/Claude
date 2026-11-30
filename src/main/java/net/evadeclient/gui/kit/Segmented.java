@@ -11,7 +11,7 @@ import java.util.function.Consumer;
 
 /**
  * The segmented control (spec 6.6): a sunken pill holding the options, with a raised e3 thumb that glides to the
- * selected one on a smooth spring. Selected text n950, the others n700. Never red. Left / Right move it while focused.
+ * selected one on a smooth spring. Selected: a red thumb with white text, as in 2.9; the others n700. Left / Right move it while focused.
  */
 public final class Segmented {
     private Segmented() {}
@@ -51,15 +51,16 @@ public final class Segmented {
             } else {
                 tx = k.anim(id + "#x", selX, Motion.SMOOTH);
             }
-            if (!Paint.droplet(k, tx, y + 2, tx + tw, y + H - 2, (H - 4) / 2f, mdx, 0, 0))
-                Paint.surface(k.ctx, tx, y + 2, tx + tw, y + H - 2, (H - 4) / 2f, Tokens.E3.noAmbient(), 0, Float.NaN);
+            // 2.9's red thumb (the owner preferred it): the selected segment is a solid accent pill.
+            float tl = Math.min(tx, tx + mdx), tr = Math.max(tx, tx + mdx) + tw;
+            Paint.rect(k.ctx, tl, y + 2, tr, y + H - 2, (H - 4) / 2f, Tokens.A600);
             sx = x + 2;
             for (int i = 0; i < options.size(); i++) {
                 String o = options.get(i);
                 int sw = k.width(o, Role.LABEL) + 20;
                 String sid = id + "#" + i;
                 boolean hot = k.hovered(sid);
-                int col = i == sel ? Tokens.N950 : hot ? Tokens.N900 : Tokens.N700;
+                int col = i == sel ? Tokens.ON_ACCENT : hot ? Tokens.N900 : Tokens.N700;
                 k.textCentredY(o, sx + 10, y + H / 2f, col, Role.LABEL);
                 if (enabled) k.hit(sid, sx, y, sx + sw, y + H, (b, mx, my) -> { if (b == 0) onPick.accept(o); }, false);
                 sx += sw;

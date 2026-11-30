@@ -25,28 +25,11 @@ public final class Sidebar {
     public static void highlight(Kit k, String group, int x, int w) {
         Integer target = k.mem(group + "#selY", null);
         if (target == null) return;
-        if (net.evadeclient.render.ui.Glass.on() && Paint.gpu()) {
-            // A glass droplet: with Full motion it stretches between the old and the new item while it glides
-            // (leading edge on a snappy spring, trailing edge on a slower one, smooth-unioned).
-            boolean morph = net.evadeclient.render.ui.Glass.morph();
-            float yl = morph ? k.anim(group + "#hll", target, Motion.SNAPPY) : k.anim(group + "#hl", target, Motion.SMOOTH);
-            float mdy = morph ? Math.max(-1.4f * ITEM_H, Math.min(1.4f * ITEM_H, k.anim(group + "#hlt", target, Toggle.TRAIL) - yl)) : 0;
-            float y1 = Theme.snap(k.ctx, yl);
-            Paint.droplet(k, x, y1, x + w, y1 + ITEM_H, Tokens.R_SM + 2, 0, mdy, 0);
-            // The accent light entering from the left, flowing with the droplet.
-            net.evadeclient.render.ui.UiShape.shape(x, y1, x + w, y1 + ITEM_H).radius(Tokens.R_SM + 2)
-                    .horizontal(Theme.alpha(Tokens.A700, 0.07f * (1f - Math.min(1f, Math.abs(mdy) / ITEM_H))), Theme.alpha(Tokens.A700, 0f))
-                    .draw(k.ctx); // the accent wash settles in with the drop
-            // The slant edge rides on the drop's left edge: it spans the merged body while the drop is stretched.
-            float e1 = Math.min(y1, y1 + mdy), e2 = Math.max(y1, y1 + mdy) + ITEM_H;
-            float inset = w * Paint.morphSqueeze(Math.abs(mdy) / ITEM_H) / 2f; // the drop's left edge while it thins
-            Paint.edgeLight(k.ctx, x + inset, e1, e2, Tokens.A500);
-            return;
-        }
+        // 2.9's selected item (the owner preferred it): a deep red box with a red rim, gliding between items.
         float y = k.anim(group + "#hl", target, Motion.SMOOTH);
-        int y1 = Math.round(Theme.snap(k.ctx, y));
-        Paint.hgradient(k.ctx, x, y1, x + w, y1 + ITEM_H, Tokens.R_SM, Theme.lerpColor(Tokens.N200, Tokens.A900, 0.2f), Theme.alpha(Tokens.N200, 0.0f)); // a light wash: the slant is the mark
-        Paint.edgeLight(k.ctx, x, y1, y1 + ITEM_H, Tokens.A500);
+        float y1 = Theme.snap(k.ctx, y);
+        Paint.rect(k.ctx, x, y1, x + w, y1 + ITEM_H, Tokens.R_SM, Theme.alpha(Tokens.A900, 0.45f));
+        Paint.ring(k.ctx, x, y1, x + w, y1 + ITEM_H, Tokens.R_SM, Theme.alpha(Tokens.A500, 0.85f), 1);
     }
 
     /** A CAPS section header (n600, tracked). */
@@ -69,7 +52,7 @@ public final class Sidebar {
         if (hov > 0.01f) Paint.rect(k.ctx, x, y, x + w, y + ITEM_H, Tokens.R_SM, Theme.alpha(Tokens.N250, 0.7f * hov));
         float cy = y + ITEM_H / 2f;
         if (icon != null) Icons.draw(k.ctx, icon, x + 10, Math.round(cy - 8), 16, selected ? Tokens.A400 : Theme.lerpColor(Tokens.N700, Tokens.N900, hov));
-        k.textCentredY(label, x + 34, cy, selected ? Tokens.N950 : Theme.lerpColor(Tokens.N800, Tokens.N950, hov), Role.BODY);
+        k.textCentredY(label, x + 34, cy, selected ? Tokens.A400 : Theme.lerpColor(Tokens.N800, Tokens.N950, hov), Role.BODY);
         if (dot) {
             Paint.circle(k.ctx, x + w - 12, cy, 6, Tokens.A500);
         } else if (count != null) {
