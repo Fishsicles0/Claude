@@ -244,9 +244,10 @@ public final class EmoteWheelScreen extends Screen {
                     if (Paint.gpu()) UiShape.arc(ctx, cx, cy, R_OUT * grow - dpx, 2f * dpx, i * step - (SPAN - GAP) / 2f + 2f, SPAN - GAP - 4f,
                             Theme.alpha(Tokens.A500, Math.max(t, flash)));
                 }
-                // The number chip just outside the rim.
+                // The number chip just outside the rim, on one fixed radius (CRITIQUE6: the hovered chip popped out);
+                // it still clears the hovered wedge, which grows 8 past R_OUT.
                 double ang = Math.toRadians(i * step);
-                float nx = cx + (float) Math.sin(ang) * (R_NUM + 8 * t), ny = cy - (float) Math.cos(ang) * (R_NUM + 8 * t);
+                float nx = cx + (float) Math.sin(ang) * R_NUM, ny = cy - (float) Math.cos(ang) * R_NUM;
                 if (has) {
                     // An 18 dp chip, 22 outside the rim: neutral, the hovered one on the accent surface.
                     Paint.circle(ctx, nx, ny, CHIP, i == hovered ? Tokens.ACCENT_SURFACE : Tokens.N300);

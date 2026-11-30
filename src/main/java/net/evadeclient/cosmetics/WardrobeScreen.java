@@ -195,9 +195,10 @@ public final class WardrobeScreen extends Screen {
         CosmeticItem subject = previewing();
         CosmeticItem lit = subject != null ? subject : wornIn(slot);
         int floor = lit != null ? lit.rarity.color : Tokens.A600;
-        float cx = (x1 + x2) / 2f, fy = y2 - 34;
         // The lit floor: an elliptical light pool and a thin ring, then a soft contact shadow under the feet.
         float fw = (x2 - x1) * 0.42f;
+        // The ring keeps 12 clear of the stage's bottom edge on a wide stage too (CRITIQUE6: they met).
+        float cx = (x1 + x2) / 2f, fy = Math.min(y2 - 34, y2 - 12 - fw * 0.26f);
         var m = ctx.getMatrices();
         m.pushMatrix();
         try {
@@ -231,7 +232,11 @@ public final class WardrobeScreen extends Screen {
             chipX1 = Math.round(cx - cw / 2f);
             Badge.draw(kit, chipX1, y1 + 12, chip, own ? Badge.Tone.NEUTRAL : Badge.Tone.WARN);
         } else {
-            kit.text("Drag to turn", x2 - 14 - kit.width("Drag to turn", Role.SMALL), y1 + 15, Tokens.N600, Role.SMALL);
+            // The same chip in the same place as "Previewing" (CRITIQUE6: two hint styles in two places).
+            String hint = "Drag to turn";
+            int cw = Badge.width(kit, hint);
+            chipX1 = Math.round(cx - cw / 2f);
+            Badge.draw(kit, chipX1, y1 + 12, hint, Badge.Tone.NEUTRAL);
         }
         if (lit != null) {
             String r = lit.partner != null ? lit.partner : lit.rarity.label;

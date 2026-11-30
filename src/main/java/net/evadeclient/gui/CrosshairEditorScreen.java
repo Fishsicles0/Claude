@@ -106,7 +106,7 @@ public class CrosshairEditorScreen extends Screen {
         wx = (width - ww) / 2;
         wy = Math.max(4, (height - wh) / 2);
         gx = wx + PAD;
-        gy = wy + TITLE_H + (bodyH - grid) / 2;
+        gy = wy + TITLE_H + Math.min(HEADER, bodyH - grid); // top-aligned with the Preview tiles (CRITIQUE6), not centred
         colX = gx + grid + PAD;
         colY = wy + TITLE_H;
 

@@ -356,10 +356,10 @@ public class EvadeTitleScreen extends Screen {
                 TitleScene.SWAY + TitleScene.YAW_RANGE);
     }
 
-    /** "3 friends on" for the Multiplayer button, or nothing when none are. */
+    /** "3 online" for the Multiplayer button (it fits uncut; the account card says "friends online" in full), or nothing. */
     private static String friendsNote() {
         int n = FriendsStrip.onlineCount();
-        return n == 0 ? "" : n + (n == 1 ? " friend on" : " friends on");
+        return n == 0 ? "" : n + " online";
     }
 
     private <T extends ClickableWidget> T add(T w) {
@@ -445,7 +445,9 @@ public class EvadeTitleScreen extends Screen {
         friends = (mod == null || mod.friendsOnline.get()) && FriendsStrip.available();
         boolean wardrobe = (mod == null || mod.cosmeticsPreview.get()) && WardrobeTeaser.available();
         int nServers = RecentServers.get().entries().size();
-        int serversMin = 34 + (nServers == 0 ? 2 * 26 + 4 + 12 + 10 + 24 : nServers * 30) + 12;
+        // Empty: the header, the one empty-state line, a gap and the Add a server button (CRITIQUE6: sized for the old
+        // two ghost rows, it left a void under the line).
+        int serversMin = 34 + (nServers == 0 ? 16 + 14 + 24 : nServers * 30) + 12;
         int accountContent = 36 + 24; // the face and its padding
         accountH = accountContent + (friends ? FRIENDS_H : 0);
         compactTeaser = t == Tier.SIDE;
@@ -457,7 +459,7 @@ public class EvadeTitleScreen extends Screen {
             newsH = avail - accountH - CARD_GAP;
             if (!fillNews(newsH)) return null;
             // Right: Your Look (the hero) filling, then Continue playing.
-            serversH = Math.max(110, serversMin);
+            serversH = Math.max(nServers == 0 ? 96 : 110, serversMin);
             teaserH = wardrobe ? avail - serversH - CARD_GAP : 0;
             if (wardrobe && teaserH < 150) return null; // never drop Your Look: step down a tier instead
             if (wardrobe) {
@@ -467,7 +469,7 @@ public class EvadeTitleScreen extends Screen {
                 int figW = Math.round(figH * 0.5f);
                 figX1 = rightX + 10;
                 figX2 = figX1 + figW;
-                figY2 = teaserY + teaserH - Math.round(teaserH * 0.06f);
+                figY2 = teaserY + teaserH - Math.round(teaserH * 0.06f) - 8; // the floor ring keeps the card padding (CRITIQUE6)
                 figY1 = figY2 - figH;
                 wrap(WardrobeTeaser.summary(), rightX + cardsW - 14 - (figX2 + 12), Role.STRONG, teaserLines, 2);
             } else {

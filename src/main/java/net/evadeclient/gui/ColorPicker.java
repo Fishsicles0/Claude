@@ -320,7 +320,11 @@ public final class ColorPicker {
         int half = CHIP_W / 2;
         // The checkerboard only under a translucent colour (CRITIQUE5: its square corners showed round the swatch).
         if ((before >>> 24) != 0xFF || (after >>> 24) != 0xFF) checker(ctx, PAD, ry, PAD + CHIP_W, ry + ROW_H);
-        if (Paint.gpu()) {
+        boolean same = before == after;
+        if (same) {
+            // Unchanged: one swatch, no seam (CRITIQUE6: a divider between two equal halves read as a rendering flaw).
+            Paint.rect(ctx, PAD, ry, PAD + CHIP_W, ry + ROW_H, Tokens.R_SM, after);
+        } else if (Paint.gpu()) {
             UiShape.shape(PAD, ry, PAD + half, ry + ROW_H).radii(Tokens.R_SM, 0, 0, Tokens.R_SM).fill(before).draw(ctx);
             UiShape.shape(PAD + half, ry, PAD + CHIP_W, ry + ROW_H).radii(0, Tokens.R_SM, Tokens.R_SM, 0).fill(after).draw(ctx);
         } else {
@@ -328,8 +332,8 @@ public final class ColorPicker {
             Theme.fill(ctx, PAD + half, ry, PAD + CHIP_W, ry + ROW_H, after);
         }
         float dpx = 1f / Theme.deviceScale(ctx);
-        Paint.rect(ctx, PAD + half - dpx / 2, ry, PAD + half + dpx / 2, ry + ROW_H, 0, Theme.alpha(0xFFFFFFFF, 0.12f));
-        Paint.ring(ctx, PAD, ry, PAD + CHIP_W, ry + ROW_H, Tokens.R_SM, Theme.alpha(0xFFFFFFFF, in(mx, my, PAD, ry, PAD + half, ry + ROW_H) ? 0.4f : 0.12f), 1);
+        if (!same) Paint.rect(ctx, PAD + half - dpx / 2, ry, PAD + half + dpx / 2, ry + ROW_H, 0, Theme.alpha(0xFFFFFFFF, 0.25f));
+        Paint.ring(ctx, PAD, ry, PAD + CHIP_W, ry + ROW_H, Tokens.R_SM, Theme.alpha(0xFFFFFFFF, !same && in(mx, my, PAD, ry, PAD + half, ry + ROW_H) ? 0.4f : 0.12f), 1);
 
         BooleanSetting chroma = target.chromaSetting();
         int chromaW = chroma != null ? 16 + width("Chroma", Role.SMALL) + 8 + TOGGLE_W : 0;

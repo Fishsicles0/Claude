@@ -870,7 +870,8 @@ public class ModBrowserScreen extends Screen {
             if (c == null) continue;
             int cw2 = width(Role.TINY, c) + 10;
             if (gx + cw2 > tx + textW) break;
-            net.evadeclient.gui.kit.Paint.pill(ctx, gx, y + 37, gx + cw2, y + 48, Tokens.N250);
+            // Always one step above the row's fill, so a hovered row (n250) doesn't swallow its chips (CRITIQUE6).
+            net.evadeclient.gui.kit.Paint.pill(ctx, gx, y + 37, gx + cw2, y + 48, Theme.lerpColor(Tokens.N250, Tokens.N300, h));
             text(ctx, c, gx + 5, y + 39, Tokens.N800, Role.TINY);
             gx += cw2 + 4;
             n++;
