@@ -20,7 +20,7 @@ public class TotemCounterHud extends TextHudModule {
     private static final ItemStack ICON = new ItemStack(Items.TOTEM_OF_UNDYING);
 
     private final BooleanSetting showIcon = add(new BooleanSetting("Show Icon", true)
-            .describe("Draw the totem's icon in front of the count."));
+            .describe("Draw the totem’s icon in front of the count."));
     private final BooleanSetting showLabel = add(new BooleanSetting("Show Label", false)
             .describe("Write \"Totems\" after the count."));
     private final BooleanSetting hideWhenZero = add(new BooleanSetting("Hide When Zero", false)
@@ -28,7 +28,7 @@ public class TotemCounterHud extends TextHudModule {
     private final NumberSetting lowAt = add(new NumberSetting("Low At", 1, 0, 10, 1)
             .describe("The count turns Low Color at this many totems or fewer (0 turns the warning off)."));
     private final ColorSetting lowColor = add(new ColorSetting("Low Color", 0xFFFFB020)
-            .describe("Colour of the count when you're down to Low At totems."));
+            .describe("Colour of the count when you’re down to Low At totems."));
     private final ColorSetting emptyColor = add(new ColorSetting("Empty Color", 0xFFFF4D5E)
             .describe("Colour of the count when you have no totems."));
 

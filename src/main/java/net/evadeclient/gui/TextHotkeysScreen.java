@@ -308,7 +308,7 @@ public final class TextHotkeysScreen extends EvadePanelScreen {
         row += 26;
         String note = "Starts with / for a command.  {server} and {time} are filled in when sent.";
         boolean warnNote = h.text.contains(TextHotkeys.NAME_SLOT);
-        if (warnNote) note = "Replace " + TextHotkeys.NAME_SLOT + " with the player's name: it is never filled in for you.";
+        if (warnNote) note = "Replace " + TextHotkeys.NAME_SLOT + " with the player’s name: it is never filled in for you.";
         else if (h.text.indexOf('{') >= 0) {
             String shown = t.expand(h.text.strip());
             note = (shown.length() > TextHotkeys.MAX_CHARS ? "Too long once filled in: " : "Sends: ") + shown;
@@ -328,7 +328,7 @@ public final class TextHotkeysScreen extends EvadePanelScreen {
         field(ctx, Field.SERVERS, h.servers, "every server  (or e.g. hypixel.net | mc.example.org)", vx, row, fx2, mx, my);
         row += 26;
         String where = h.servers.isBlank() ? "Works everywhere. Only on servers whose address contains one of these, separated by |."
-                : TextHotkeys.worksOn(h, t.serverAddress()) ? "Works on the server you're on." : "Doesn't work where you are now.";
+                : TextHotkeys.worksOn(h, t.serverAddress()) ? "Works on the server you’re on." : "Doesn’t work where you are now.";
         kit.text(ellipsize(where, Role.SMALL, fx2 - vx), vx, row, Tokens.N700, Role.SMALL);
         row += 16;
 
@@ -526,12 +526,12 @@ public final class TextHotkeysScreen extends EvadePanelScreen {
         TextHotkeys t = mod();
         if (t == null) return;
         if (code != GLFW.GLFW_KEY_UNKNOWN && !TextHotkeys.validKey(code)) {
-            Notifications.push("Text Hotkeys", "Can't use that key", false);
+            Notifications.push("Text Hotkeys", "Can’t use that key", false);
             return;
         }
         ClientSettings cs = settings();
         if (cs != null && code != GLFW.GLFW_KEY_UNKNOWN && code == cs.menuKey.get() && mods == 0) {
-            Notifications.push("Text Hotkeys", "That's the Menu Key", false);
+            Notifications.push("Text Hotkeys", "That’s the Menu Key", false);
             return;
         }
         h.key = code;

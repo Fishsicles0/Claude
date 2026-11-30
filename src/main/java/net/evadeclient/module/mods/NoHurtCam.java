@@ -12,11 +12,11 @@ import net.evadeclient.setting.NumberSetting;
  */
 public class NoHurtCam extends Module {
     public final NumberSetting worldShake = add(new NumberSetting("World Shake %", 0, 0, 100, 5)
-            .describe("How much the camera still tilts when you're hurt (0 = none, 100 = vanilla)."));
+            .describe("How much the camera still tilts when you’re hurt (0 = none, 100 = vanilla)."));
     public final NumberSetting handShake = add(new NumberSetting("Hand Shake %", 0, 0, 100, 5)
-            .describe("How much your hand and held item still shake when you're hurt (0 = none, 100 = vanilla)."));
+            .describe("How much your hand and held item still shake when you’re hurt (0 = none, 100 = vanilla)."));
     public final BooleanSetting deathTilt = add(new BooleanSetting("Death Tilt", true)
-            .describe("Keep the camera's slow sideways tilt when you die."));
+            .describe("Keep the camera’s slow sideways tilt when you die."));
 
     /**
      * Share of the hurt tilt for the {@code tiltViewWhenHurt} call being made right now (1 = vanilla). Set by

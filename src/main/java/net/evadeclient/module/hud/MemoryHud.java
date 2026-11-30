@@ -66,7 +66,7 @@ public class MemoryHud extends TextHudModule {
     private final NumberSetting barHeight = add(new NumberSetting("Bar Height", 2, 1, 4, 1)
             .describe("Thickness of the Usage Bar in pixels."));
     private final BooleanSetting barAllocated = add(new BooleanSetting("Show Allocated On Bar", true)
-            .describe("A fainter part of the bar for the memory Java has reserved but isn't using."));
+            .describe("A fainter part of the bar for the memory Java has reserved but isn’t using."));
 
     // ---- the shown lines and the readings behind them
     private List<String> shown;

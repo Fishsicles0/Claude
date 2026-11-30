@@ -49,7 +49,7 @@ public class InventoryBlur extends Module {
     private static final float TOP_SHADE = 0xC0 / (float) 0xD0;
 
     public final NumberSetting strength = add(new NumberSetting("Strength", 5, 1, 15, 1)
-            .describe("How blurry the world behind gets, on the same scale as the game's Menu Background Blur (which goes to 10)."));
+            .describe("How blurry the world behind gets, on the same scale as the game’s Menu Background Blur (which goes to 10)."));
     public final NumberSetting dim = add(new NumberSetting("Dim %", 50, 0, 100, 5)
             .describe("How much the world behind darkens. 80 looks like vanilla; 0 leaves only the blur."));
     public final ColorSetting tint = add(new ColorSetting("Tint", 0xFF101010)

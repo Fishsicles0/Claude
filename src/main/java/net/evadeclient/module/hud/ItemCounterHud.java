@@ -75,7 +75,7 @@ public class ItemCounterHud extends TextHudModule {
     private final ModeSetting track3 = add(new ModeSetting("Track 3", OFF, withOff(KINDS))
             .describe("A third row, counting something else."));
     private final ModeSetting display = add(new ModeSetting("Display", "Icon + Count", "Text", "Icon + Count", "Icon + Name + Count")
-            .describe("Text only (\"64x Arrows\"), the item's icon with its count, or the icon with count and name."));
+            .describe("Text only (\"64x Arrows\"), the item’s icon with its count, or the icon with count and name."));
     private final ModeSetting layout = add(new ModeSetting("Layout", "Vertical", "Vertical", "Horizontal")
             .describe("Rows stacked, or side by side (with an icon display)."));
     private final BooleanSetting hideWhenZero = add(new BooleanSetting("Hide When Zero", true)
@@ -90,7 +90,7 @@ public class ItemCounterHud extends TextHudModule {
             .describe("For Held Item: count every item of the same type, or only exact copies (same potion, same "
                     + "enchantments, same name)."));
     private final ModeSetting countFormat = add(new ModeSetting("Count Format", "Items", "Items", "Stacks", "Stacks + Items", "Items (Stacks)")
-            .describe("200 items, 3.1 st (stacks), 3s 8 (stacks and the rest), or 200 (3.1 st). Uses the item's own stack size."));
+            .describe("200 items, 3.1 st (stacks), 3s 8 (stacks and the rest), or 200 (3.1 st). Uses the item’s own stack size."));
     private final NumberSetting lowAt = add(new NumberSetting("Low Warning At", 16, 0, 256, 1)
             .describe("A row turns Warning Color at this many items or fewer (0 turns it off). Scaled for items that "
                     + "stack to 16 or 1: 16 warns at 4 pearls, or at your last totem."));

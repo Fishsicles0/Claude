@@ -75,7 +75,7 @@ public class BedWarsHud extends TextHudModule {
     private final BooleanSetting showUpgrades = add(new BooleanSetting("Show Team Upgrades", true)
             .describe("Upgrades your team bought, read from the purchase lines in chat."));
     private final BooleanSetting showTraps = add(new BooleanSetting("Show Traps", true)
-            .describe("Your team's trap queue, read from chat."));
+            .describe("Your team’s trap queue, read from chat."));
     private final BooleanSetting showGameTime = add(new BooleanSetting("Show Game Time", false)
             .describe("How long the game has been running."));
 
@@ -89,7 +89,7 @@ public class BedWarsHud extends TextHudModule {
     private final List<String> traps = new ArrayList<>();
 
     public BedWarsHud() {
-        super("BedWars Helper", "Upcoming diamond and emerald upgrades, the next game event and your team's upgrades. Hypixel BedWars.",
+        super("BedWars Helper", "Upcoming diamond and emerald upgrades, the next game event and your team’s upgrades. Hypixel BedWars.",
                 -3, 120);
         ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
             if (!overlay && isEnabled() && message != null) onChat(message.getString());

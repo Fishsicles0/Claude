@@ -45,7 +45,7 @@ public class Fullbright extends Module {
     private final NumberSetting strength = add(new NumberSetting("Strength %", 100, 10, 100, 5)
             .describe("How much brighter dark places get. 100 lights everything fully."));
     private final BooleanSetting adaptive = add(new BooleanSetting("Adaptive", false)
-            .describe("Only brighten where it's dark: full strength at or below Full Boost Below Light, fading out "
+            .describe("Only brighten where it’s dark: full strength at or below Full Boost Below Light, fading out "
                     + "towards full light (bright daylight or a torch at your feet)."));
     private final NumberSetting threshold = add(new NumberSetting("Full Boost Below Light", 7, 1, 15, 1)
             .describe("Adaptive: the light level (0-15) at or below which Fullbright works at full strength."));

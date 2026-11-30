@@ -17,13 +17,13 @@ import net.minecraft.client.gui.DrawContext;
  */
 public class StreamerMode extends Module {
     public final BooleanSetting hideCoords = add(new BooleanSetting("Hide Coordinates", true)
-            .describe("Evade's Coordinates widget, waypoint labels and shares leave out your coordinates."));
+            .describe("Evade’s Coordinates widget, waypoint labels and shares leave out your coordinates."));
     public final BooleanSetting hideServer = add(new BooleanSetting("Hide Server Address", true)
-            .describe("The Server widget shows the server's name from your list instead of its address."));
+            .describe("The Server widget shows the server’s name from your list instead of its address."));
     public final BooleanSetting nickHider = add(new BooleanSetting("Turn On Nick Hider", true)
             .describe("Switch Nick Hider on with Streamer Mode (and off again after, if it was off before)."));
     public final BooleanSetting hideFriends = add(new BooleanSetting("Hide Friend Servers", true)
-            .describe("Friends' servers and message previews are hidden in Evade's friends list and toasts."));
+            .describe("Friends' servers and message previews are hidden in Evade’s friends list and toasts."));
     public final BooleanSetting indicator = add(new BooleanSetting("Indicator", true)
             .describe("A small Streamer tag in the top-right corner while this is on."));
 
@@ -32,7 +32,7 @@ public class StreamerMode extends Module {
     private boolean turnedNickOn;
 
     public StreamerMode() {
-        super("Streamer Mode", "Hides your coordinates, server address and friends' servers from Evade's HUD and turns on Nick Hider.", Category.MISC);
+        super("Streamer Mode", "Hides your coordinates, server address and friends' servers from Evade’s HUD and turns on Nick Hider.", Category.MISC);
         instance = this;
     }
 

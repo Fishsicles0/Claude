@@ -38,14 +38,14 @@ public class ChatTabs extends Module {
     private final ModeSetting dms = add(new ModeSetting("DMs Tab", "Pling", PRESET_MODES)
             .describe("A tab for Hypixel private messages (From and To lines), and the sound a new one plays."));
     private final BooleanSetting hypixelOnly = add(new BooleanSetting("Hypixel Tabs Only On Hypixel", true)
-            .describe("Show the Party, Guild and DMs tabs only while you're on Hypixel."));
+            .describe("Show the Party, Guild and DMs tabs only while you’re on Hypixel."));
     private final ModeSetting friends = add(new ModeSetting("Evade Friends Tab", "Silent", PRESET_MODES)
             .describe("A tab for messages from your Evade friends and party, and the sound a new one plays."));
     private final StringSetting[] names = new StringSetting[CUSTOM];
     private final StringSetting[] rules = new StringSetting[CUSTOM];
     private final ModeSetting[] sounds = new ModeSetting[CUSTOM];
     private final BooleanSetting badges = add(new BooleanSetting("Unread Badges", true)
-            .describe("Show how many new lines a tab has that you haven't looked at."));
+            .describe("Show how many new lines a tab has that you haven’t looked at."));
     private final NumberSetting volume = add(new NumberSetting("Sound Volume", 0.6, 0.1, 1.0, 0.1)
             .describe("How loud the tab sounds are (at most one a second per tab)."));
     private final BooleanSetting backToAll = add(new BooleanSetting("Back To All On Close", true)

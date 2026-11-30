@@ -155,11 +155,11 @@ public class TextHotkeys extends Module {
             .onClick(() -> openEditor(mc.currentScreen))
             .describe("Add, change, reorder and test your one-click chat macros (auto text, autotext) in the hotkey editor (also .hotkeys)."));
     private final NumberSetting cooldown = add(new NumberSetting("Cooldown (s)", DEFAULT_COOLDOWN, MIN_COOLDOWN, 3.0, 0.05)
-            .describe("The shortest time between two hotkey messages (0.05 to 3 seconds). Kick Guard below still stops a burst that the game's own spam filter would kick you for."));
+            .describe("The shortest time between two hotkey messages (0.05 to 3 seconds). Kick Guard below still stops a burst that the game’s own spam filter would kick you for."));
     private final BooleanSetting kickGuard = add(new BooleanSetting("Kick Guard", true)
-            .describe("Holds back a press that would trip Minecraft's built-in spam kick (about 10 quick messages, then about 1 a second). Turn off only if the server allows more."));
+            .describe("Holds back a press that would trip Minecraft’s built-in spam kick (about 10 quick messages, then about 1 a second). Turn off only if the server allows more."));
     private final BooleanSetting confirm = add(new BooleanSetting("Confirmation", true)
-            .describe("A small notification with what was sent (and the hotkey's label), or why a press was skipped."));
+            .describe("A small notification with what was sent (and the hotkey’s label), or why a press was skipped."));
     private final BooleanSetting addToHistory = add(new BooleanSetting("Add To Chat History", true)
             .describe("Put sent messages in your chat history, so the up arrow in chat brings them back."));
 

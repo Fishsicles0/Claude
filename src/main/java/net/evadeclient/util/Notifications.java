@@ -303,6 +303,8 @@ public final class Notifications {
         // Time hairline along the bottom, inside the rounded corners.
         float remaining = Math.max(0f, 1f - t.age(now) / (float) t.life);
         float hw = (w - 2 * Tokens.R_MD) * remaining;
+        // A faint full-width track under it, so a part-run bar reads as time left rather than a bar cut short.
+        Paint.rect(ctx, Tokens.R_MD, H - 2, w - Tokens.R_MD, H - 1, 0.5f, Theme.alpha(0xFFFFFFFF, 0.06f));
         if (hw > 0.5f) Paint.rect(ctx, Tokens.R_MD, H - 2, Tokens.R_MD + hw, H - 1, 0.5f, Theme.alpha(status, 0.6f));
     }
 

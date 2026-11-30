@@ -22,7 +22,7 @@ import org.joml.Vector3f;
  */
 public class PaperDollHud extends HudElementModule {
     public final NumberSetting size = add(new NumberSetting("Doll Size", 30, 16, 80, 2)
-            .describe("How tall the model is drawn (the widget's Scale enlarges the whole box too)."));
+            .describe("How tall the model is drawn (the widget’s Scale enlarges the whole box too)."));
     public final ModeSetting rotation = add(new ModeSetting("Rotation", "Follow Camera", "Follow Camera", "Fixed", "Spin")
             .describe("Follow Camera: the model looks where you look. Fixed: it stays at Angle. Spin: it turns slowly."));
     public final NumberSetting angle = add(new NumberSetting("Angle", 25, -180, 180, 5)
@@ -30,7 +30,7 @@ public class PaperDollHud extends HudElementModule {
     public final NumberSetting spinSpeed = add(new NumberSetting("Spin Speed", 30, 5, 180, 5)
             .describe("Degrees per second with Rotation Spin."));
     public final ModeSetting pose = add(new ModeSetting("Pose", "Live", "Live", "Standing")
-            .describe("Live copies what you're doing (walking, sneaking, swinging). Standing keeps the model still and upright."));
+            .describe("Live copies what you’re doing (walking, sneaking, swinging). Standing keeps the model still and upright."));
 
     public PaperDollHud() {
         super("Paper Doll", "Your own player model on the HUD, facing you, fixed or spinning.", -1, 330);

@@ -66,7 +66,7 @@ public class ArmorHud extends HudElementModule {
     private final BooleanSetting heldTotal = add(new BooleanSetting("Held Total", true)
             .describe("For stackable held items, show how many you carry in total instead of the stack in your hand."));
     private final BooleanSetting ammoCount = add(new BooleanSetting("Ammo Count", true)
-            .describe("Arrows (and rockets for a crossbow) left for a held bow or crossbow. A red 0 when you're out."));
+            .describe("Arrows (and rockets for a crossbow) left for a held bow or crossbow. A red 0 when you’re out."));
     private final BooleanSetting elytraTime = add(new BooleanSetting("Elytra Time", true)
             .describe("An elytra shows roughly how much flight time it has left instead of its durability."));
     private final BooleanSetting hideEmpty = add(new BooleanSetting("Hide Empty Slots", false)
@@ -81,15 +81,15 @@ public class ArmorHud extends HudElementModule {
             "minecraft:totem_of_undying,minecraft:golden_apple", ".set ArmorHUD CustomSupplies <ids>")
             .describe("The items counted by the Custom preset. Click to pick them from a searchable grid."));
     private final BooleanSetting showEmptySupplies = add(new BooleanSetting("Show Empty Supplies", false)
-            .describe("Keep supplies you've run out of on the panel, with a red 0."));
+            .describe("Keep supplies you’ve run out of on the panel, with a red 0."));
     private final BooleanSetting absorptionTimer = add(new BooleanSetting("Absorption Timer", false)
             .describe("A line with the absorption time left, for gapple timing."));
     private final NumberSetting warnBelow = add(new NumberSetting("Warn Below %", 15, 1, 50, 1)
             .describe("Durability left at which an item counts as about to break."));
     private final ModeSetting warnStyle = add(new ModeSetting("Warn Style", "Flash Slot", "Flash Slot", "Flash Border", "Off")
-            .describe("How the panel shows an item about to break: flash its slot, flash the panel's border, or nothing."));
+            .describe("How the panel shows an item about to break: flash its slot, flash the panel’s border, or nothing."));
     private final BooleanSetting warnToast = add(new BooleanSetting("Warn Toast", true)
-            .describe("A notification once when an item drops below Warn Below % (again after it's repaired or replaced)."));
+            .describe("A notification once when an item drops below Warn Below % (again after it’s repaired or replaced)."));
     private final BooleanSetting warnSound = add(new BooleanSetting("Warn Sound", false)
             .describe("A quiet item-break sound with the warning."));
     private final BooleanSetting warnHeld = add(new BooleanSetting("Warn Held Items", true)

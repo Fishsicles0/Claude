@@ -19,7 +19,7 @@ public class ChunkBorders extends Module {
     public final NumberSetting height = add(new NumberSetting("Height", 32, 8, 96, 4)
             .describe("How many blocks above and below you the grid reaches."));
     private final BooleanSetting sectionLines = add(new BooleanSetting("Section Lines", true)
-            .describe("Brighter rings every 16 blocks of height, where the world's sections meet."));
+            .describe("Brighter rings every 16 blocks of height, where the world’s sections meet."));
     private final BooleanSetting throughWalls = add(new BooleanSetting("Through Walls", true)
             .describe("Draw the grid over blocks. Off: blocks in front of a line hide it."));
     private int lines;

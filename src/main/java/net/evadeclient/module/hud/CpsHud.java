@@ -32,7 +32,7 @@ public class CpsHud extends TextHudModule {
     private final ModeSetting peak = add(new ModeSetting("Peak", "Off", "Off", "Last 10s", "Session")
             .describe("Also show your highest CPS of the last 10 seconds, or since you joined this world."));
     private final BooleanSetting hideIdle = add(new BooleanSetting("Hide When Idle", false)
-            .describe("Hide the counter when you haven't clicked for a while."));
+            .describe("Hide the counter when you haven’t clicked for a while."));
     private final NumberSetting idleDelay = add(new NumberSetting("Idle Delay", 3, 1, 10, 1)
             .describe("Seconds without a click before Hide When Idle hides the counter."));
 

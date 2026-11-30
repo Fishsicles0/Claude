@@ -135,7 +135,7 @@ public final class FirstRun {
         p.applyLaptopProfile();
         EvadeClient.config.save();
         Notifications.push("Tuned for integrated graphics",
-                "Max FPS, Render Scale " + Performance.LAPTOP_RENDER_SCALE + "% with Evade's upscaler. Measure it: Performance > Benchmark Scene",
+                "Max FPS, Render Scale " + Performance.LAPTOP_RENDER_SCALE + "% with Evade’s upscaler. Measure it: Performance > Benchmark Scene",
                 Notifications.Level.SUCCESS, 9000);
         EvadeClient.LOG.info("First run: {} is integrated graphics, laptop profile applied", gpu);
         return "laptop";
@@ -159,9 +159,9 @@ public final class FirstRun {
         if (tuning) return "Already measuring…";
         if (mc.player == null || mc.world == null) {
             MenuState.setTunePending(true);
-            return "We'll measure for 10 seconds the next time you join a world.";
+            return "We’ll measure for 10 seconds the next time you join a world.";
         }
-        return beginRun() ? "Measuring for 10 seconds... keep the game in view." : "Couldn't start: a benchmark is already running.";
+        return beginRun() ? "Measuring for 10 seconds... keep the game in view." : "Couldn’t start: a benchmark is already running.";
     }
 
     private static boolean beginRun() {

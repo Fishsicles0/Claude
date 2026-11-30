@@ -24,9 +24,9 @@ public class PlaytimeHud extends TextHudModule {
     private static final long SAMPLE_SESSION = 72 * 60, SAMPLE_TODAY = 160 * 60;
 
     private final BooleanSetting showSession = add(new BooleanSetting("Show Session", true)
-            .describe("Time since you joined the world or server you're in now."));
+            .describe("Time since you joined the world or server you’re in now."));
     private final BooleanSetting showToday = add(new BooleanSetting("Show Today", true)
-            .describe("Everything you've played today, across worlds, servers and restarts. Starts again at midnight."));
+            .describe("Everything you’ve played today, across worlds, servers and restarts. Starts again at midnight."));
     private final ModeSetting format = add(new ModeSetting("Format", "1h 05m", "1h 05m", "1:05:00")
             .describe("Hours and minutes, or hours, minutes and seconds like a clock."));
     private final ModeSetting breakReminder = add(new ModeSetting("Break Reminder", "Off", "Off", "30 min", "1 hour", "2 hours")
@@ -40,7 +40,7 @@ public class PlaytimeHud extends TextHudModule {
     private long sessionStartMs, lastCountMs, nextReminderSec;
 
     public PlaytimeHud() {
-        super("Playtime", "How long you've played this session and today, with an optional break reminder.", 4, 244);
+        super("Playtime", "How long you’ve played this session and today, with an optional break reminder.", 4, 244);
         ClientTickEvents.END_CLIENT_TICK.register(client -> count());
     }
 

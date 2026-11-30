@@ -42,7 +42,7 @@ public final class SafeStartScreen extends EvadeDialog {
     @Override protected int prefHeight() { return 196 + Math.min(MAX_ROWS, Math.max(1, waiting.size())) * ROW; }
     @Override protected String titleIcon() { return waiting != null && waiting.isEmpty() ? "check" : "warn"; }
     // When nothing is waiting any more (every module was turned back on), the screen says so instead of "are off".
-    @Override protected String heading() { return waiting == null || !waiting.isEmpty() ? "Evade's modules are off" : "Evade's modules are back on"; }
+    @Override protected String heading() { return waiting == null || !waiting.isEmpty() ? "Evade’s modules are off" : "Evade’s modules are back on"; }
 
     @Override
     protected void init() {
@@ -92,11 +92,13 @@ public final class SafeStartScreen extends EvadeDialog {
     @Override
     protected void renderBody(DrawContext ctx, int mx, int my) {
         int y = by;
-        kit.text(reason, bx, y, Tokens.N800, Role.BODY);
-        y += 16;
+        if (!reason.isEmpty()) { // no blank line under the header when there is no saved reason
+            kit.text(reason, bx, y, Tokens.N800, Role.BODY);
+            y += 16;
+        }
         boolean named = suspect != null || !suspects.isEmpty();
         String sus = suspect != null ? "Suspect: " + suspect + (suspects.isEmpty() ? "" : " (" + String.join(", ", suspects) + ")")
-                : !suspects.isEmpty() ? "Suspect: " + String.join(", ", suspects) : "The crash report didn't name an Evade module.";
+                : !suspects.isEmpty() ? "Suspect: " + String.join(", ", suspects) : "The crash report didn’t name an Evade module.";
         y = note(named ? "warn" : "info", named ? Tokens.WARN : Tokens.N600, sus, y) + 2;
         if (!waiting.isEmpty()) y = note("info", Tokens.N600, "Turn them back on one at a time and play a little after each to find the one that breaks.", y) + 8;
         int rows = Math.min(MAX_ROWS, waiting.size());

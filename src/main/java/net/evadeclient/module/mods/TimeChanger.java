@@ -50,10 +50,10 @@ public class TimeChanger extends Module {
     private final NumberSetting custom = add(new NumberSetting("Custom Ticks", 6000, 0, 23999, 100)
             .describe("Time for the Custom preset: 0 is morning, 6000 noon, 12000 dusk, 18000 midnight."));
     private final ModeSetting flow = add(new ModeSetting("Flow", "Fixed", "Fixed", "Server + Offset", "Custom Speed", "Real Time")
-            .describe("Fixed: hold the preset. Server + Offset: the server's time, shifted. Custom Speed: your own day "
+            .describe("Fixed: hold the preset. Server + Offset: the server’s time, shifted. Custom Speed: your own day "
                     + "from the preset at Day Speed. Real Time: your computer's clock (06:00 is sunrise)."));
     private final NumberSetting offset = add(new NumberSetting("Offset (ticks)", 0, -12000, 12000, 500)
-            .describe("Server + Offset: how far ahead (or behind) of the server's time to show. 1000 ticks is an hour."));
+            .describe("Server + Offset: how far ahead (or behind) of the server’s time to show. 1000 ticks is an hour."));
     private final NumberSetting daySpeed = add(new NumberSetting("Day Speed", 1, 0, 20, 0.25)
             .describe("Custom Speed: how fast the day runs. 1 is normal, 0 stops it, 20 is a day a minute."));
     private final NumberSetting realOffset = add(new NumberSetting("Real Time Offset (h)", 0, -12, 12, 1)
@@ -88,7 +88,7 @@ public class TimeChanger extends Module {
     private String speedSeed;
     private long speedGameTime;
 
-    public TimeChanger() { super("Time Changer", "Change the time of day you see. The server's time is untouched.", Category.MODS); }
+    public TimeChanger() { super("Time Changer", "Change the time of day you see. The server’s time is untouched.", Category.MODS); }
 
     // ------------------------------------------------------------------ server time
 

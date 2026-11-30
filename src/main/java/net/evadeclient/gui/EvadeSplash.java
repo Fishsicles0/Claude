@@ -413,7 +413,7 @@ public final class EvadeSplash {
                 loaded = true;
             } catch (Exception e) {
                 failed = true;
-                EvadeClient.LOG.warn("Evade loading screen: couldn't load its textures", e);
+                EvadeClient.LOG.warn("Evade loading screen: couldn’t load its textures", e);
             }
         }
         if (!iconDone) {
@@ -447,7 +447,7 @@ public final class EvadeSplash {
                 GLFW.glfwSetWindowIcon(mc.getWindow().getHandle(), buf);
             }
         } catch (Throwable e) {
-            EvadeClient.LOG.warn("Evade: couldn't set the window icon", e);
+            EvadeClient.LOG.warn("Evade: couldn’t set the window icon", e);
         } finally {
             for (ByteBuffer b : pixels) if (b != null) MemoryUtil.memFree(b);
         }

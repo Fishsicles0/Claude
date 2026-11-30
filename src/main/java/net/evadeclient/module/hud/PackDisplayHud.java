@@ -56,11 +56,11 @@ public class PackDisplayHud extends TextHudModule {
     private final ModeSetting label = add(new ModeSetting("Label", "Pack:", "Pack:", "None")
             .describe("Start with \"Pack:\", or show only the name."));
     private final BooleanSetting showIcon = add(new BooleanSetting("Show Icon", true)
-            .describe("The pack's icon beside its name."));
+            .describe("The pack’s icon beside its name."));
     private final NumberSetting iconSize = add(new NumberSetting("Icon Size", 16, 8, 32, 2)
             .describe("Icon size in pixels."));
     private final BooleanSetting showDescription = add(new BooleanSetting("Show Description", false)
-            .describe("The pack's description under its name, dimmed."));
+            .describe("The pack’s description under its name, dimmed."));
     private final NumberSetting maxWidth = add(new NumberSetting("Max Width", 160, 60, 300, 10)
             .describe("Longer names and descriptions are cut short with \"...\"."));
     private final BooleanSetting markIncompatible = add(new BooleanSetting("Mark Incompatible", true)

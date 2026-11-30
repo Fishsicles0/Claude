@@ -99,7 +99,7 @@ public final class CloudBackupScreen extends EvadeDialog {
 
     @Override
     protected void renderBody(DrawContext ctx, int mx, int my) {
-        int y = para("Keeps your settings, HUD layout, profiles and waypoints on evadeclient.com, tied to your Minecraft account. They're encrypted on this PC with your passphrase first, so Evade can't read them, and nobody can restore them without it.",
+        int y = para("Keeps your settings, HUD layout, profiles and waypoints on evadeclient.com, tied to your Minecraft account. They’re encrypted on this PC with your passphrase first, so Evade can’t read them, and nobody can restore them without it.",
                 bx, by, bw, Tokens.N800, Role.BODY);
         y += 10;
         // The backup's state, as a sunken row; left out when nothing was checked and the warning below already
@@ -130,6 +130,6 @@ public final class CloudBackupScreen extends EvadeDialog {
         y += SearchField.H + 8;
         if (error != null) note("warn", Tokens.WARN, error, y);
         else if (note != null) note("check", Tokens.OK, note, y);
-        else note("info", Tokens.N600, "Forget the passphrase and the backup can't be opened. It isn't saved anywhere.", y);
+        else note("info", Tokens.N600, "Forget the passphrase and the backup can’t be opened. It isn’t saved anywhere.", y);
     }
 }

@@ -41,7 +41,7 @@ public class DayCounterHud extends TextHudModule {
     private WeakReference<World> serverWorld = new WeakReference<>(null);
 
     public DayCounterHud() {
-        super("Day Counter", "The world's day number, and the in-game time if you like.", 4, 214);
+        super("Day Counter", "The world’s day number, and the in-game time if you like.", 4, 214);
     }
 
     /** Records the server's time; runs for every time update, whether the module is on or not. */

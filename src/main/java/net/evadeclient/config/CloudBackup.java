@@ -132,7 +132,7 @@ public final class CloudBackup {
                 try {
                     JsonParser.parseString(new String(data, StandardCharsets.UTF_8));
                 } catch (RuntimeException bad) {
-                    throw new IOException(n + " in the backup isn't valid");
+                    throw new IOException(n + " in the backup isn’t valid");
                 }
                 out.put(n, data);
             }
@@ -183,7 +183,7 @@ public final class CloudBackup {
             EvadeIcons.requestSignIn();
             // An offline account can never sign in: say so plainly instead of "try again in a moment".
             String why = EvadeIcons.signInStatus().startsWith("Offline account")
-                    ? "Cloud backup needs a Microsoft account. You're playing on an offline account."
+                    ? "Cloud backup needs a Microsoft account. You’re playing on an offline account."
                     : "Checking your Minecraft account. Try again in a moment.";
             return CompletableFuture.failedFuture(new BackupException(why, 0));
         }
@@ -193,7 +193,7 @@ public final class CloudBackup {
                 .header("authorization", "Bearer " + token)
                 .POST(HttpRequest.BodyPublishers.ofString(body.toString())).build();
         return HTTP.sendAsync(req, HttpResponse.BodyHandlers.ofString()).handle((r, err) -> {
-            if (err != null) throw new BackupException("Can't reach evadeclient.com", 0);
+            if (err != null) throw new BackupException("Can’t reach evadeclient.com", 0);
             JsonObject o;
             try { o = JsonParser.parseString(r.body()).getAsJsonObject(); } catch (RuntimeException e) { o = new JsonObject(); }
             if (r.statusCode() == 401) EvadeIcons.forgetSocialToken();
@@ -252,7 +252,7 @@ public final class CloudBackup {
                 b.addProperty("label", label == null ? "" : label);
                 return b;
             } catch (IOException | GeneralSecurityException e) {
-                throw new BackupException("Couldn't pack your files: " + e.getMessage(), 0);
+                throw new BackupException("Couldn’t pack your files: " + e.getMessage(), 0);
             } finally {
                 Arrays.fill(pass, '\0');
             }
@@ -285,7 +285,7 @@ public final class CloudBackup {
                 return unpack(plain);
             } catch (IOException | RuntimeException e) {
                 if (e instanceof BackupException be) throw be;
-                throw new BackupException("The backup couldn't be read: " + e.getMessage(), 0);
+                throw new BackupException("The backup couldn’t be read: " + e.getMessage(), 0);
             } finally {
                 Arrays.fill(pass, '\0');
             }
@@ -302,7 +302,7 @@ public final class CloudBackup {
             Files.write(root.resolve("before-restore.zip"), pack(collect(root)));
             for (var e : files.entrySet()) ConfigManager.writeAtomic(root.resolve(e.getKey()), new String(e.getValue(), StandardCharsets.UTF_8));
         } catch (IOException e) {
-            throw new BackupException("Couldn't write your files: " + e.getMessage(), 0);
+            throw new BackupException("Couldn’t write your files: " + e.getMessage(), 0);
         }
         if (EvadeClient.config != null && files.containsKey("config.json")) EvadeClient.config.load();
         reloadWaypoints();

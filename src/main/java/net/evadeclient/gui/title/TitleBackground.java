@@ -121,7 +121,7 @@ public final class TitleBackground {
             loadedKey = key;
             return true;
         } catch (IOException | RuntimeException e) {
-            EvadeClient.LOG.warn("Title Screen couldn't load background {}", file, e);
+            EvadeClient.LOG.warn("Title Screen couldn’t load background {}", file, e);
             failedKey = key;
             texture = null;
             loadedKey = null;

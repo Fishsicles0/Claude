@@ -466,7 +466,9 @@ public class HudEditorScreen extends Screen {
                 PanelGlyphs.draw(ctx, "lock", lx - 4, ly - 4, 8, sel || hov ? Tokens.A400 : Tokens.N900);
             }
         }
-        if (readout != null && readout.isEnabled()) readoutChip(ctx, readout, hudW, hudH);
+        // Under an open sheet (Add widget, Layouts, the shortcut sheet) the chip would be cut by its edge (CRITIQUE6).
+        boolean sheet = pop != Pop.NONE;
+        if (readout != null && readout.isEnabled() && !sheet) readoutChip(ctx, readout, hudW, hudH);
     }
 
     /** A 1 device px dashed frame (4 on, 3 off) with the dashes centred on each side. */
@@ -979,6 +981,14 @@ public class HudEditorScreen extends Screen {
         rows.add(new String[]{"hide", "Hide", "eye_off", "Del"});
         int w = 210, h = 12 + 18 + 4 + 8;
         for (String[] r : rows) h += r == null ? 9 : 24;
+        // Beside the widget, not over it (CRITIQUE6): right of it when there is room, else left, else below.
+        float f = k / cs;
+        int ex1 = Math.round(left(el) * f), ey1 = Math.round(top(el) * f);
+        int ex2 = Math.round((left(el) + el.scaledWidth()) * f), ey2 = Math.round((top(el) + el.scaledHeight()) * f);
+        popAbove = false;
+        if (ex2 + 10 + w <= width - 6) { popX = ex2 + 10; popY = ey1; }
+        else if (ex1 - 10 - w >= 6) { popX = ex1 - 10 - w; popY = ey1; }
+        else { popX = ex1; popY = ey2 + 10; }
         int[] p = placePop(w, h, false);
         int x = p[0] + 6, y = p[1] + 10;
         kit.text(kit.ellipsize(el.getName(), Role.STRONG, w - 24), x + 6, y, Tokens.N950, Role.STRONG);
@@ -1169,7 +1179,7 @@ public class HudEditorScreen extends Screen {
         String before = HudLayout.snapshot();
         HudLayout.ImportResult r = HudLayout.importCode(text);
         if (!r.ok()) {
-            Notifications.push("Couldn't paste HUD code", r.error(), false);
+            Notifications.push("Couldn’t paste HUD code", r.error(), false);
             return;
         }
         remember(before);

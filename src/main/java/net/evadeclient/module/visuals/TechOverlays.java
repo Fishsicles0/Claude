@@ -42,7 +42,7 @@ import java.util.Map;
  */
 public class TechOverlays extends Module {
     private final StringSetting seed = add(new StringSetting("Seed", "", "e.g. your own server's seed")
-            .describe("For slime chunks on a server: a world seed you know, like your own server's. Never guessed. Singleplayer uses its own seed."));
+            .describe("For slime chunks on a server: a world seed you know, like your own server’s. Never guessed. Singleplayer uses its own seed."));
     private final BooleanSetting slimeChunks = add(new BooleanSetting("Slime Chunks", true)
             .describe("Tints slime chunks around you in the Overworld. Needs your singleplayer world or a typed Seed."));
     private final NumberSetting slimeRadius = add(new NumberSetting("Slime Radius", 4, 1, 8, 1)
@@ -50,7 +50,7 @@ public class TechOverlays extends Module {
     private final ColorSetting slimeColor = add(new ColorSetting("Slime Color", 0xFF5BD75B)
             .describe("Colour of the slime chunk outlines and tint."));
     private final BooleanSetting randomTicks = add(new BooleanSetting("Random Tick Range", false)
-            .describe("The 128-block circle around you where crops grow and leaves decay, and the server's simulation distance."));
+            .describe("The 128-block circle around you where crops grow and leaves decay, and the server’s simulation distance."));
     private final ColorSetting tickColor = add(new ColorSetting("Random Tick Color", 0xFF3DA5FF)
             .describe("Colour of the random tick circle and simulation square."));
     private final BooleanSetting regionBorders = add(new BooleanSetting("Region Borders", false)

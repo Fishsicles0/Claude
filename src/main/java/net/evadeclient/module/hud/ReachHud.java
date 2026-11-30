@@ -33,7 +33,7 @@ public class ReachHud extends TextHudModule {
 
     @Override
     protected List<String> lines(boolean preview) {
-        if (last < 0) return new ArrayList<>(List.of(preview ? "3.00 blocks" : "-.-- blocks"));
+        if (last < 0) return new ArrayList<>(List.of(preview ? "3.00 blocks" : "— blocks"));
         return new ArrayList<>(List.of(String.format(Locale.ROOT, "%.2f blocks", last)));
     }
 

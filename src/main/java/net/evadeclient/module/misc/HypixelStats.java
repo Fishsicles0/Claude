@@ -30,7 +30,7 @@ import java.util.UUID;
  */
 public class HypixelStats extends Module {
     private final ModeSetting stat = add(new ModeSetting("Stat", "Auto", "Auto", "Network Level", "BedWars Star", "SkyWars Level", "Duels Wins")
-            .describe("What to show after each name. Auto picks the stat of the game you're in (from the scoreboard), else network level."));
+            .describe("What to show after each name. Auto picks the stat of the game you’re in (from the scoreboard), else network level."));
     private final BooleanSetting showSelf = add(new BooleanSetting("Show Yourself", true)
             .describe("Also show your own stat in the tab list."));
     private final BooleanSetting showInChat = add(new BooleanSetting("Show In Chat", false)

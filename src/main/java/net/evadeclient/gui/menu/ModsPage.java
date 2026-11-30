@@ -241,7 +241,7 @@ public final class ModsPage {
         int dw = 112;
         Dropdown.draw(k, "sort", right - dw, top + 4, dw, List.of("Featured", "A–Z"), host.sortAz() ? "A–Z" : "Featured", true,
                 o -> host.sortAz(o.equals("A–Z")));
-        k.tooltip("sort", "Sort", "Featured keeps Evade's order; A–Z sorts by name", right - dw, top + 4, right, top + 28);
+        k.tooltip("sort", "Sort", "Featured keeps Evade’s order; A–Z sorts by name", right - dw, top + 4, right, top + 28);
         int sw = Math.min(SearchField.MAX_W - 100, right - dw - 8 - (tx + 60));
         SearchField.draw(k, net.evadeclient.gui.EvadeMenu.SEARCH, right - dw - 8 - sw, top + 4, sw, "Search mods and settings", "Ctrl F", true);
         rects.put("search", new int[]{right - dw - 8 - sw, top + 4, right - dw - 8, top + 28});
@@ -295,9 +295,9 @@ public final class ModsPage {
     private void empty(Kit k, int cx, int y) {
         String q = host.search().trim();
         String title, line;
-        if (!q.isEmpty()) { title = "No mods match “" + q + "”"; line = host.enabledOnly() ? "Only enabled mods are shown: try All." : "Try fewer words, or a setting's name."; }
+        if (!q.isEmpty()) { title = "No mods match “" + q + "”"; line = host.enabledOnly() ? "Only enabled mods are shown: try All." : "Try fewer words, or a setting’s name."; }
         else if (host.enabledOnly()) { title = "Nothing enabled here"; line = "Switch the filter back to All to see every mod."; }
-        else if (host.page() == MenuPage.PINNED) { title = "Nothing pinned yet"; line = "Click the star next to a mod's name to pin it."; }
+        else if (host.page() == MenuPage.PINNED) { title = "Nothing pinned yet"; line = "Click the star next to a mod’s name to pin it."; }
         else { title = "Nothing here yet"; line = null; }
         EmptyState.draw(k, "empty", cx, y, q.isEmpty() ? "star" : "search", host.fit(title, Role.TITLE, host.cw() - 40), line,
                 host.enabledOnly() ? "Show all" : null, () -> host.enabledOnly(false));

@@ -364,7 +364,7 @@ public final class WaypointManagerScreen extends EvadePanelScreen {
         if (n.isEmpty() || n.equals(editing.name())) return;
         for (Point q : w.allInWorld()) {
             if (q != editing && q.dim().equals(editing.dim()) && q.name().equalsIgnoreCase(n) && !q.equals(editing)) {
-                Notifications.push("Waypoints", "There's already a " + q.name() + " there", false);
+                Notifications.push("Waypoints", "There’s already a " + q.name() + " there", false);
                 return;
             }
         }

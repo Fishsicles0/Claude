@@ -53,7 +53,7 @@ public final class LauncherJoinScreen extends EvadeDialog {
         done = true;
         if (request.world()) {
             if (!client.getLevelStorage().levelExists(request.target())) {
-                Notifications.push("Evade Launcher", "World \"" + request.name() + "\" isn't in this instance", false);
+                Notifications.push("Evade Launcher", "World \"" + request.name() + "\" isn’t in this instance", false);
                 client.setScreen(parent);
                 return;
             }
@@ -75,7 +75,7 @@ public final class LauncherJoinScreen extends EvadeDialog {
             list.loadFile();
             info = list.get(request.target());
         } catch (RuntimeException e) {
-            EvadeClient.LOG.warn("Launcher join couldn't read the server list", e);
+            EvadeClient.LOG.warn("Launcher join couldn’t read the server list", e);
         }
         if (info == null) info = new ServerInfo(request.name(), request.target(), ServerInfo.ServerType.OTHER);
         ConnectScreen.connect(new MultiplayerScreen(parent), client, ServerAddress.parse(request.target()), info, false, null);

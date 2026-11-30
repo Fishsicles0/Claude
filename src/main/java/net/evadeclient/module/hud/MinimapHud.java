@@ -79,7 +79,7 @@ public class MinimapHud extends HudElementModule {
     }
 
     private final NumberSetting size = add(new NumberSetting("Size", 120, 64, 256, 8)
-            .describe("Width and height of the map in pixels (before the widget's Scale)."));
+            .describe("Width and height of the map in pixels (before the widget’s Scale)."));
     private final NumberSetting zoom = add(new NumberSetting("Zoom", 1.0, 0.5, 4.0, 0.25)
             .describe("Pixels per block. Lower shows more ground, higher shows more detail."));
     private final ModeSetting shape = add(new ModeSetting("Shape", "Square", "Square", "Circle")
@@ -89,7 +89,7 @@ public class MinimapHud extends HudElementModule {
     private final BooleanSetting showCoords = add(new BooleanSetting("Show Coordinates", true)
             .describe("Your block position under the map (hidden where the server hides coordinates from F3)."));
     private final BooleanSetting showWaypoints = add(new BooleanSetting("Show Waypoints", true)
-            .describe("Your waypoints (and any the server adds) as dots, pinned to the edge when they're off the map (needs Waypoints on)."));
+            .describe("Your waypoints (and any the server adds) as dots, pinned to the edge when they’re off the map (needs Waypoints on)."));
     private final BooleanSetting showTeammates = add(new BooleanSetting("Show Teammates", true)
             .describe("Team mates the server shares with Evade, as dots: only players already loaded near you, never anyone else."));
     private final BooleanSetting showCardinals = add(new BooleanSetting("Show Cardinal Directions", true)
@@ -107,7 +107,7 @@ public class MinimapHud extends HudElementModule {
     private final BooleanSetting chunkGrid = add(new BooleanSetting("Chunk Grid", false)
             .describe("Faint lines on chunk borders."));
     private final BooleanSetting showExplored = add(new BooleanSetting("Show Explored", true)
-            .describe("Also show ground you explored earlier beyond the chunks loaded now (the World Map's saved tiles)."));
+            .describe("Also show ground you explored earlier beyond the chunks loaded now (the World Map’s saved tiles)."));
     private final KeySetting zoomKey = add(new KeySetting("Zoom Key", GLFW.GLFW_KEY_UNKNOWN)
             .describe("Steps the zoom through 0.5, 1, 2 and 4 pixels per block."));
     private static final double[] ZOOM_STEPS = {0.5, 1, 2, 4};

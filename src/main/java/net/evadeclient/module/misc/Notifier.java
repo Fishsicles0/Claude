@@ -46,7 +46,7 @@ public class Notifier extends Module {
     private final ModeSetting sound = add(new ModeSetting("Sound", "Off", "Off", "Pling", "Bell", "Anvil")
             .describe("A sound with each alert."));
     private final ColorSetting accent = add(new ColorSetting("Accent Color", 0xFFE11D2E)
-            .describe("Colour of an alert's title, and of the coordinates in the death message."));
+            .describe("Colour of an alert’s title, and of the coordinates in the death message."));
 
     private enum Alert { HEALTH, HUNGER, AIR, INVENTORY }
 

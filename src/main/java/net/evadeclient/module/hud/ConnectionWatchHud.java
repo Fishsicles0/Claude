@@ -18,7 +18,7 @@ public class ConnectionWatchHud extends TextHudModule {
     private final NumberSetting after = add(new NumberSetting("Warn After", 2.0, 1.0, 10.0, 0.5)
             .describe("Seconds without anything from the server before the warning shows."));
     private final BooleanSetting singleplayer = add(new BooleanSetting("In Singleplayer", false)
-            .describe("Also watch singleplayer's built-in server (it stops while the game is paused)."));
+            .describe("Also watch singleplayer’s built-in server (it stops while the game is paused)."));
     private final BooleanSetting pulse = add(new BooleanSetting("Pulse", true)
             .describe("The warning fades in and out so it catches your eye."));
     private final ColorSetting warnColor = add(new ColorSetting("Warning Color", 0xFFFF4D5E)

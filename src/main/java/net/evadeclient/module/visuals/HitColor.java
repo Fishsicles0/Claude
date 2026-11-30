@@ -42,7 +42,7 @@ public class HitColor extends Module {
     public final ColorSetting color = add(new ColorSetting("Color", 0xFF3D7BFF)
             .describe("The colour mobs and players flash when they take damage (vanilla is red)."));
     public final NumberSetting opacity = add(new NumberSetting("Opacity %", 70, 10, 100, 5)
-            .describe("How much of the entity's own colours shows through the flash: lower is a stronger tint."));
+            .describe("How much of the entity’s own colours shows through the flash: lower is a stronger tint."));
     public final ModeSetting animation = add(new ModeSetting("Animation", "Static", "Static", "Fade Out")
             .describe("Static: the full flash for as long as the entity is hurt. Fade Out: it fades away over the hurt time."));
     public final ModeSetting onDeath = add(new ModeSetting("On Death", "Keep", "Keep", "Fade", "None")

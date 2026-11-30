@@ -52,17 +52,17 @@ public class BlockOutline extends Module {
     private final NumberSetting width = add(new NumberSetting("Thickness", 3, 1, 8, 0.5)
             .describe("Width of the outline."));
     private final ModeSetting outlineShape = add(new ModeSetting("Outline Shape", "Exact", "Exact", "Bounding Box", "Full Block")
-            .describe("Exact follows the block's shape (stairs, fences), Bounding Box draws one box around it, Full Block always a whole cube."));
+            .describe("Exact follows the block’s shape (stairs, fences), Bounding Box draws one box around it, Full Block always a whole cube."));
     private final BooleanSetting fill = add(new BooleanSetting("Fill", true)
             .describe("Tint the faces of the block too."));
     private final ColorSetting fillColor = add(new ColorSetting("Fill Color", 0xFFE11D2E)
             .describe("Colour of the fill when Sync Fill With Outline is off."));
     private final BooleanSetting syncFill = add(new BooleanSetting("Sync Fill With Outline", true)
-            .describe("Fill with the outline's colour (including Chroma and Break Progress) instead of Fill Color."));
+            .describe("Fill with the outline’s colour (including Chroma and Break Progress) instead of Fill Color."));
     private final NumberSetting fillAlpha = add(new NumberSetting("Fill Opacity", 0.15, 0.05, 0.6, 0.05)
             .describe("How strong the fill tint is."));
     private final ModeSetting fillShape = add(new ModeSetting("Fill Shape", "Exact", "Exact", "Bounding Box")
-            .describe("Exact tints each part of the block's shape, Bounding Box fills the outline's box."));
+            .describe("Exact tints each part of the block’s shape, Bounding Box fills the outline’s box."));
     private final ModeSetting fillAnimation = add(new ModeSetting("Fill Animation", "None", "None", "Grow From Center", "Rise From Bottom")
             .describe("While you mine a block, its fill grows with the mining progress."));
     private final BooleanSetting smooth = add(new BooleanSetting("Smooth Movement", false)

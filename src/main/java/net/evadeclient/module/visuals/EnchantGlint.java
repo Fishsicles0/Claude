@@ -43,15 +43,15 @@ public class EnchantGlint extends Module {
     public final ColorSetting secondColor = add(new ColorSetting("Second Color", 0xFF3D7BFF)
             .describe("The other end of the Gradient style."));
     public final NumberSetting rainbowSaturation = add(new NumberSetting("Rainbow Saturation %", 80, 20, 100, 5)
-            .describe("How vivid the Rainbow style's colours are: lower is more pastel."));
+            .describe("How vivid the Rainbow style’s colours are: lower is more pastel."));
     public final NumberSetting intensity = add(new NumberSetting("Intensity %", 100, 25, 250, 25)
-            .describe("Brightness of the glint's sheen (100 = as bright as the original)."));
+            .describe("Brightness of the glint’s sheen (100 = as bright as the original)."));
     public final ModeSetting armorGlint = add(new ModeSetting("Armor Glint", "Same", "Same", "Custom", "Vanilla", "Hidden")
-            .describe("Glint on worn armour: the same style as items, Armor Color, the game's own purple, or none at all."));
+            .describe("Glint on worn armour: the same style as items, Armor Color, the game’s own purple, or none at all."));
     public final ColorSetting armorColor = add(new ColorSetting("Armor Color", 0xFFA95CFF)
             .describe("Glint colour on armour worn by you and other players and mobs (Armor Glint: Custom)."));
     public final NumberSetting speed = add(new NumberSetting("Speed", 1.0, 0.0, 5.0, 0.1)
-            .describe("How fast the glint pattern scrolls, on top of the game's Glint Speed option (0 = still)."));
+            .describe("How fast the glint pattern scrolls, on top of the game’s Glint Speed option (0 = still)."));
     public final NumberSetting scale = add(new NumberSetting("Scale", 1.0, 0.25, 4.0, 0.25)
             .describe("Size of the glint pattern (1 = vanilla, higher = bigger streaks)."));
 

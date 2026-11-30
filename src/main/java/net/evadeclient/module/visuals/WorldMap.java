@@ -29,9 +29,9 @@ public class WorldMap extends Module {
 
     private final StatusSetting open = add((StatusSetting) new StatusSetting("World Map", WorldMap::statusLabel, "click: open")
             .onClick(() -> WorldMapScreen.open(mc.currentScreen))
-            .describe("Open the map of the ground you've explored (also the Open Key and .map)."));
+            .describe("Open the map of the ground you’ve explored (also the Open Key and .map)."));
     public final KeySetting openKey = add(new KeySetting("Open Key", GLFW.GLFW_KEY_J)
-            .describe("Opens and closes the World Map. J by default: M is Simple Voice Chat's Mute Microphone key."));
+            .describe("Opens and closes the World Map. J by default: M is Simple Voice Chat’s Mute Microphone key."));
     public final ModeSetting shading = add(new ModeSetting("Height Shading", "Smooth", MapShading.MODES)
             .describe("Shade slopes so hills stand out: Classic uses three steps like a vanilla map, Smooth one per block."));
     public final BooleanSetting waterDepth = add(new BooleanSetting("Water Depth", true)
@@ -46,7 +46,7 @@ public class WorldMap extends Module {
             .describe("Most megabytes of map kept in memory; older areas are saved and reloaded when you look at them."));
 
     public WorldMap() {
-        super("World Map", "Full-screen map of the ground you've explored, with your waypoints.", Category.VISUALS);
+        super("World Map", "Full-screen map of the ground you’ve explored, with your waypoints.", Category.VISUALS);
         instance = this;
         setEnabled(true);
     }

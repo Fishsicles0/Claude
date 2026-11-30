@@ -60,7 +60,7 @@ public class BetterChat extends Module {
     private final ColorSetting timeColor = add(new ColorSetting("Time Color", 0xFF5A5A66)
             .describe("Colour of the timestamp (and of the copy button)."));
     private final BooleanSetting copyButton = add(new BooleanSetting("Copy Button", true)
-            .describe("Click a message's timestamp (or the ⧉ after it without timestamps) to copy the message."));
+            .describe("Click a message’s timestamp (or the ⧉ after it without timestamps) to copy the message."));
     // -- stacking
     private final BooleanSetting antiSpam = add(new BooleanSetting("Stack Repeats", true)
             .describe("A repeated message is shown once with a (x3) counter instead of filling chat."));

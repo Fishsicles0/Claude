@@ -57,11 +57,11 @@ public abstract class HudElementModule extends Module {
     public final NumberSetting opacity = add(new NumberSetting("Background Opacity", 100, 10, 100, 5)
             .describe("How see-through the panel is. Lower lets more of the game show through."));
     public final BooleanSetting hideInMenus = add(new BooleanSetting("Hide In Menus", false)
-            .describe("Hides it while a menu or inventory is open. Chat doesn't count."));
+            .describe("Hides it while a menu or inventory is open. Chat doesn’t count."));
     public final BooleanSetting combatOnly = add(new BooleanSetting("Only In Combat", false)
             .describe("Shows it only during a fight: for 8 seconds after you hit something or take damage."));
     public final BooleanSetting smoothFont = add(new BooleanSetting("Smooth Font", true)
-            .describe("Draw this widget's text in Evade's smooth font instead of the pixel font."));
+            .describe("Draw this widget’s text in Evade’s smooth font instead of the pixel font."));
     /** Locked in the HUD editor: it can't be dragged, nudged or resized there until unlocked (L). Saved, never shown. */
     public final BooleanSetting locked = add(new BooleanSetting("Locked", false).hidden());
     /**

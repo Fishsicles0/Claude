@@ -114,14 +114,14 @@ public final class PlayerCardScreen extends EvadeDialog {
         java.util.UUID u = player.uuid();
         String name = player.name();
         if (socialOn() && !s.isFriend(u)) cardActions.add(new CardAction("Add friend", "plus", () -> Friends.run(Friends.addFriend(name), "Friends", null,
-                r -> Notifications.push("Friends", SocialState.bool(r, "accepted") ? "You're now friends with " + name : "Friend request sent to " + name, true))));
+                r -> Notifications.push("Friends", SocialState.bool(r, "accepted") ? "You’re now friends with " + name : "Friend request sent to " + name, true))));
         if (socialOn() && s.isFriend(u)) {
             boolean online = s.friends().stream().anyMatch(p -> p.uuid().equals(u) && p.online());
             boolean inParty = s.party() != null && s.party().has(u);
             cardActions.add(new CardAction(inParty ? "In your party" : "Invite to party", "friends", () -> {
                 if (inParty) return;
                 if (online) Friends.run(Friends.withUuid("party.invite", u), "Party", "Invited " + name, null);
-                else Notifications.push("Party", name + " isn't online on Evade right now", false);
+                else Notifications.push("Party", name + " isn’t online on Evade right now", false);
             }));
         }
         cardActions.add(new CardAction("Copy name", "copy", () -> {
@@ -185,7 +185,7 @@ public final class PlayerCardScreen extends EvadeDialog {
         y += ((cardActions.size() + 1) / 2) * 30 + 4;
         reach(y);
         if (!socialOn()) note("info", Tokens.N600, "Turn on Friends to add friends and invite to your party.", y);
-        else if (!ApiInteractions.entries().isEmpty()) note("server", Tokens.N600, "Server entries run the server's own command.", y);
+        else if (!ApiInteractions.entries().isEmpty()) note("server", Tokens.N600, "Server entries run the server’s own command.", y);
     }
 
     private void renderList(DrawContext ctx, int mx, int my) {

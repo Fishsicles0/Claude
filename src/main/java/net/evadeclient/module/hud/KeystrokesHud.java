@@ -66,11 +66,11 @@ public class KeystrokesHud extends HudElementModule {
     private final ModeSetting spaceStyle = add(new ModeSetting("Space Bar Style", "Bar", "Bar", "Label")
             .describe("The space bar as a dash, or labelled with the key jump is bound to."));
     private final BooleanSetting sneak = add(new BooleanSetting("Sneak Key", false)
-            .describe("A sneak key, lit while you hold it, and while the game's own Sneak: Toggle keeps you sneaking."));
+            .describe("A sneak key, lit while you hold it, and while the game’s own Sneak: Toggle keeps you sneaking."));
     private final BooleanSetting sprint = add(new BooleanSetting("Sprint Key", false)
-            .describe("A sprint key, lit while you hold it, and while the game's own Sprint: Toggle keeps you sprinting."));
+            .describe("A sprint key, lit while you hold it, and while the game’s own Sprint: Toggle keeps you sprinting."));
     private final ModeSetting keyLabels = add(new ModeSetting("Key Labels", "Bound Keys", "Bound Keys", "WASD", "Arrows")
-            .describe("Label the movement keys with the keys they're bound to (LShift, MMB, M4...), always W A S D, or arrows."));
+            .describe("Label the movement keys with the keys they’re bound to (LShift, MMB, M4...), always W A S D, or arrows."));
     private final NumberSetting keySize = add(new NumberSetting("Key Size", 22, 16, 32, 1)
             .describe("Width and height of a movement key, in pixels. The rows below scale with it."));
     private final NumberSetting gap = add(new NumberSetting("Gap", 2, 0, 6, 1)

@@ -78,7 +78,7 @@ public class NickHider extends Module {
     public final BooleanSetting hideCape = add(new BooleanSetting("Hide Cape", false)
             .describe("Hides your cape, and the cape pattern on your elytra, on your screen."));
     public final BooleanSetting hideOthers = add(new BooleanSetting("Hide Others", false)
-            .describe("Shows other players' names as aliases on your screen, so viewers can't see who you play with."));
+            .describe("Shows other players' names as aliases on your screen, so viewers can’t see who you play with."));
     public final ModeSetting othersStyle = add(new ModeSetting("Others Style", "Numbered", "Generic", "Numbered", "Hashed")
             .describe("Hidden names as Player, Player 3 (in the order you met them) or Player-7F3A (the same each time)."));
     public final BooleanSetting hideOthersSkins = add(new BooleanSetting("Hide Others' Skins", false)

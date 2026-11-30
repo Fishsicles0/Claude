@@ -46,7 +46,7 @@ public class CoordsHud extends TextHudModule {
     private final ModeSetting layout = add(new ModeSetting("Layout", "Horizontal", "Horizontal", "Vertical")
             .describe("Your position on one line, or X, Y and Z on a line each."));
     private final NumberSetting decimals = add(new NumberSetting("Decimals", 1, 0, 3, 1)
-            .describe("Digits after the point. At 0 it shows the block you're standing in."));
+            .describe("Digits after the point. At 0 it shows the block you’re standing in."));
     private final ModeSetting axisLabels = add(new ModeSetting("Axis Labels", "X 12", "X 12", LABELS_COLON, LABELS_NONE)
             .describe("How the X, Y and Z labels are written, or None for just the numbers."));
     private final ColorSetting labelColor = add(new ColorSetting("Label Color", 0xFFB8B8C0)
@@ -56,7 +56,7 @@ public class CoordsHud extends TextHudModule {
     private final ColorSetting extraLineColor = add(new ColorSetting("Extra Line Color", 0xFFFFFFFF)
             .describe("Colour of the lines under your position: direction, biome, chunk and so on."));
     private final BooleanSetting direction = add(new BooleanSetting("Direction", true)
-            .describe("Adds the direction you're facing, like North."));
+            .describe("Adds the direction you’re facing, like North."));
     private final ModeSetting directionFormat = add(new ModeSetting("Direction Format", "North", "North", "N", "North-East", "NE")
             .describe("Four or eight directions, written out or short."));
     private final BooleanSetting showAxis = add(new BooleanSetting("Show Axis", true)
@@ -64,11 +64,11 @@ public class CoordsHud extends TextHudModule {
     private final BooleanSetting showAngles = add(new BooleanSetting("Show Angles", false)
             .describe("Your yaw and pitch in degrees."));
     private final BooleanSetting biome = add(new BooleanSetting("Biome", true)
-            .describe("Adds the name of the biome you're standing in."));
+            .describe("Adds the name of the biome you’re standing in."));
     private final BooleanSetting nether = add(new BooleanSetting("Nether Coords", false)
             .describe("The matching Nether position in the Overworld, and the Overworld position in the Nether."));
     private final ModeSetting chunkInfo = add(new ModeSetting("Chunk Info", "Off", "Off", "Chunk", "Chunk + Block", "Region")
-            .describe("The chunk you're in, your block within it, or the region file it's saved in."));
+            .describe("The chunk you’re in, your block within it, or the region file it’s saved in."));
     private final BooleanSetting targetedBlock = add(new BooleanSetting("Targeted Block", false)
             .describe("The position of the block under your crosshair, as F3 shows it."));
     private final KeySetting copyKey = add(new KeySetting("Copy Key", GLFW.GLFW_KEY_UNKNOWN)

@@ -90,7 +90,7 @@ public final class WardrobeTeaser {
             try {
                 CosmeticAssets.preloadBundled();
             } catch (RuntimeException e) {
-                EvadeClient.LOG.warn("Title Screen: couldn't preload cosmetics", e);
+                EvadeClient.LOG.warn("Title Screen: couldn’t preload cosmetics", e);
             }
         }
         if (alpha < 0.99f) return; // the model can't fade or slide: it appears once the card has arrived

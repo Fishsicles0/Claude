@@ -28,7 +28,7 @@ public class SoundTweaks extends Module {
     }
 
     private static NumberSetting percent(String name, String what) {
-        return new NumberSetting(name, 100, 0, 100, 5).describe("Volume in %, on top of Minecraft's sliders. " + what);
+        return new NumberSetting(name, 100, 0, 100, 5).describe("Volume in %, on top of Minecraft’s sliders. " + what);
     }
 
     /** How loud a sound with this id plays, 0 to 1 (1 for anything not covered, or while the module is off). */

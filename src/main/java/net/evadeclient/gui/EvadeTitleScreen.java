@@ -271,7 +271,7 @@ public class EvadeTitleScreen extends Screen {
         if (mods) tiles.add(new TitleButton(0, y, 0, k.tileH, Text.literal("Mods"), Style.TILE, "mods", this::openModMenu)
                 .tip("Every mod installed, with its own settings"));
         tiles.add(new TitleButton(0, y, 0, k.tileH, Text.literal(Text.translatable("menu.options").getString().replace("...", "…")), Style.TILE, "settings",
-                () -> client.setScreen(new OptionsScreen(this, client.options))).tip("Minecraft's video, sound and control settings"));
+                () -> client.setScreen(new OptionsScreen(this, client.options))).tip("Minecraft’s video, sound and control settings"));
         for (int i = 0; i < tiles.size(); i++) {
             TitleButton t = tiles.get(i);
             int w = tw + (i < extra ? 1 : 0);
@@ -314,7 +314,7 @@ public class EvadeTitleScreen extends Screen {
         }
         int cw = TitleArt.width(COPYRIGHT.getString(), Role.SMALL);
         if (tier == Tier.SIDE) {
-            String label = "What's new " + WhatsNew.VERSION;
+            String label = "What’s new " + WhatsNew.VERSION;
             int chipW = TitleArt.width(label, Role.LABEL) + 10 + 7 + CHIP_H + 4;
             if (fx + 6 + chipW + 12 < fr - cw) {
                 add(new TitleButton(fx + 6, footerCy - CHIP_H / 2, chipW, CHIP_H, Text.literal(label), Style.CHIP, "star",
@@ -630,7 +630,7 @@ public class EvadeTitleScreen extends Screen {
         String name = TitleArt.ellipsize(client.getSession().getUsername(), 90, Role.LABEL);
         row.add(new TitleButton(0, 0, 0, CHIP_H, Text.literal(name), Style.CHIP, "profiles", this::openFriends)
                 .tip("Friends and your profile"));
-        row.add(new TitleButton(0, 0, 0, CHIP_H, Text.literal("What's new " + WhatsNew.VERSION), Style.CHIP, "star",
+        row.add(new TitleButton(0, 0, 0, CHIP_H, Text.literal("What’s new " + WhatsNew.VERSION), Style.CHIP, "star",
                 () -> ConfirmLinkScreen.open(this, WhatsNew.URL)).tip(WhatsNew.HEADLINE));
         if (WardrobeTeaser.available()) row.add(new TitleButton(0, 0, 0, CHIP_H, Text.literal("Wardrobe"), Style.CHIP, "wardrobe",
                 this::openWardrobe).tip("Capes, wings, hats, pets and emotes"));
@@ -771,9 +771,9 @@ public class EvadeTitleScreen extends Screen {
                 return;
             }
         } catch (ReflectiveOperationException | LinkageError | RuntimeException e) {
-            EvadeClient.LOG.warn("Couldn't open Mod Menu's mod list", e);
+            EvadeClient.LOG.warn("Couldn’t open Mod Menu’s mod list", e);
         }
-        Notifications.push("Title Screen", "Couldn't open the mod list", false);
+        Notifications.push("Title Screen", "Couldn’t open the mod list", false);
     }
 
     private void join(RecentServers.Entry e) {
@@ -796,7 +796,7 @@ public class EvadeTitleScreen extends Screen {
             list.loadFile();
             info = list.get(address);
         } catch (RuntimeException e) {
-            EvadeClient.LOG.warn("Title Screen couldn't read the server list", e);
+            EvadeClient.LOG.warn("Title Screen couldn’t read the server list", e);
         }
         if (info == null) info = new ServerInfo(name, address, ServerInfo.ServerType.OTHER);
         ConnectScreen.connect(new MultiplayerScreen(this), client, ServerAddress.parse(address), info, false, null);
@@ -1156,7 +1156,7 @@ public class EvadeTitleScreen extends Screen {
 
     /** What's new: the date and version badge in the header line, the headline, as many highlights as fit. */
     private void drawNews(DrawContext ctx, int l, int y, int w) {
-        header(ctx, "What's new", l + 14, y, l + w - 10);
+        header(ctx, "What’s new", l + 14, y, l + w - 10);
         // The version as a small accent badge (red400 on a deep red tint; Classic: a vanilla slot).
         int pw = TitleArt.width(WhatsNew.VERSION, Role.SMALL) + 12;
         int px2 = l + w - 14, px1 = px2 - pw;

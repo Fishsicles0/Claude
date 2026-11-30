@@ -171,7 +171,7 @@ public class Waypoints extends Module {
             .describe("Remove death points this many minutes after you died. 0 keeps them."));
     // -- colours and adding
     private final ColorSetting defaultColor = add(new ColorSetting("Default Color", DEFAULT_COLOR)
-            .describe("Colour of points that don't have their own (set one with .wp color)."));
+            .describe("Colour of points that don’t have their own (set one with .wp color)."));
     private final ColorSetting deathColor = add(new ColorSetting("Death Color", DEATH_COLOR)
             .describe("Colour of death points."));
     private final BooleanSetting randomColors = add(new BooleanSetting("Random Colors", false)
@@ -180,9 +180,9 @@ public class Waypoints extends Module {
             .describe("Save a point where you stand (Waypoint 1, Waypoint 2, ...)."));
     // -- labels
     private final ModeSetting label = add(new ModeSetting("Label", "Name+Distance", "Name+Distance", "Name", "Distance")
-            .describe("What each point's label shows."));
+            .describe("What each point’s label shows."));
     private final BooleanSetting showCoordinates = add(new BooleanSetting("Show Coordinates", false)
-            .describe("Add each point's coordinates to its label (not where the server hides coordinates)."));
+            .describe("Add each point’s coordinates to its label (not where the server hides coordinates)."));
     private final BooleanSetting yDifference = add(new BooleanSetting("Y Difference", false)
             .describe("Add how many blocks above or below you each point is."));
     private final NumberSetting labelScale = add(new NumberSetting("Label Scale", 1.0, 0.5, 2.0, 0.1)
@@ -195,7 +195,7 @@ public class Waypoints extends Module {
     private final BooleanSetting outlineBox = add(new BooleanSetting("Outline Box", true)
             .describe("Outline the block each point is on."));
     private final NumberSetting fillOpacity = add(new NumberSetting("Fill Opacity", 0, 0, 80, 5)
-            .describe("Fill the point's block with its colour, in percent. 0 leaves it clear."));
+            .describe("Fill the point’s block with its colour, in percent. 0 leaves it clear."));
     private final NumberSetting lineWidth = add(new NumberSetting("Line Width", 2.0, 1.0, 5.0, 0.5)
             .describe("Thickness of the outline and of line beams."));
     private final BooleanSetting beams = add(new BooleanSetting("Beams", true)
@@ -217,7 +217,7 @@ public class Waypoints extends Module {
     private final NumberSetting arrowRadius = add(new NumberSetting("Arrow Radius", 70, 30, 160, 5)
             .describe("How far from the crosshair the arrows sit."));
     private final BooleanSetting compassMarkers = add(new BooleanSetting("Direction HUD Markers", true)
-            .describe("Mark your points on the Direction HUD's compass strip."));
+            .describe("Mark your points on the Direction HUD’s compass strip."));
     private final NumberSetting arrivalDistance = add(new NumberSetting("Arrival Distance", 3, 1, 16, 1)
             .describe("How close counts as arriving: at your target (which then clears) and at a death point."));
 

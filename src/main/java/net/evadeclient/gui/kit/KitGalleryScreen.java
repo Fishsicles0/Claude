@@ -323,7 +323,7 @@ public final class KitGalleryScreen extends Screen {
         y += 50;
 
         y = Surface.section(k, "Empty state", null, x, y);
-        EmptyState.draw(k, "empty", x + 138, y, "friends", "No friends yet", "Add someone by name to see when they're online.", "Add friend", () -> {});
+        EmptyState.draw(k, "empty", x + 138, y, "friends", "No friends yet", "Add someone by name to see when they’re online.", "Add friend", () -> {});
         drawn.add("emptyState");
 
     }

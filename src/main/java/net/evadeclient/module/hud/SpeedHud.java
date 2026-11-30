@@ -87,7 +87,7 @@ public class SpeedHud extends TextHudModule {
     private String lastMeasure = "";
     private boolean drawingPreview;
 
-    public SpeedHud() { super("Speed", "How fast you're moving, with an optional peak and graph.", 4, 120); }
+    public SpeedHud() { super("Speed", "How fast you’re moving, with an optional peak and graph.", 4, 120); }
 
     @Override
     protected void onEnable() { clear(); }

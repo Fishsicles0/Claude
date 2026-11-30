@@ -23,13 +23,13 @@ public class TpsHud extends TextHudModule {
     private final BooleanSetting decimals = add(new BooleanSetting("Decimals", true)
             .describe("Show one decimal place (19.8) instead of whole numbers."));
     private final ModeSetting label = add(new ModeSetting("Label", "TPS (est.)", "TPS (est.)", "~TPS", "Server TPS")
-            .describe("How the line is labelled. It's always an estimate from what the server sends."));
+            .describe("How the line is labelled. It’s always an estimate from what the server sends."));
 
     private final TpsEstimator fast = new TpsEstimator(3), normal = new TpsEstimator(6), steady = new TpsEstimator(12);
     /** The value shown this tick (NaN while there is none), for the colour. */
     private float shown = Float.NaN;
 
-    public TpsHud() { super("Server TPS", "An estimate of the server's ticks per second, from its time updates.", 4, 270); }
+    public TpsHud() { super("Server TPS", "An estimate of the server’s ticks per second, from its time updates.", 4, 270); }
 
     @Override
     public void onServerPacket(Packet<?> packet) {

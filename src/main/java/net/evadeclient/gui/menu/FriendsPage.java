@@ -345,7 +345,7 @@ public final class FriendsPage {
     private List<Row> rows(Kit k, boolean on, boolean ready, SocialState s) {
         List<Row> rows = new ArrayList<>();
         if (!on) {
-            rows.add(empty("Play with your friends", "See who's online and on which server, make a party, and ping spots for your party.",
+            rows.add(empty("Play with your friends", "See who’s online and on which server, make a party, and ping spots for your party.",
                     new Btn("fstart", "Turn on Friends", 1, () -> {
                         var f = Friends.get();
                         if (f != null) f.activate();
@@ -363,7 +363,7 @@ public final class FriendsPage {
         switch (tab) {
             case FRIENDS -> {
                 if (s.friends().isEmpty()) {
-                    rows.add(empty("No friends yet", "Type a friend's Minecraft name above. They need Evade and Friends turned on.", null));
+                    rows.add(empty("No friends yet", "Type a friend’s Minecraft name above. They need Evade and Friends turned on.", null));
                     break;
                 }
                 List<Row> on2 = new ArrayList<>(), off = new ArrayList<>();
@@ -416,7 +416,7 @@ public final class FriendsPage {
                         String name = MojangNames.shown(r.uuid(), r.name());
                         boolean checked = MojangNames.confirmed(r.uuid(), name);
                         rows.add(person("in:" + r.uuid(), name, (checked ? "Name checked with Mojang" : "Checking the name with Mojang…") + "  ·  " + ago(r.at()), r.uuid(), 0, null, List.of(
-                                new Btn("racc:" + r.uuid(), "Accept", 1, () -> act("racc:" + r.uuid(), Friends.withUuid("friend.accept", r.uuid()), "Friends", "You're now friends with " + name)),
+                                new Btn("racc:" + r.uuid(), "Accept", 1, () -> act("racc:" + r.uuid(), Friends.withUuid("friend.accept", r.uuid()), "Friends", "You’re now friends with " + name)),
                                 new Btn("rdec:" + r.uuid(), "Decline", 0, () -> act("rdec:" + r.uuid(), Friends.withUuid("friend.decline", r.uuid()), "Friends", null)),
                                 new Btn("rbl:" + r.uuid(), "Block", 2, () -> act("rbl:" + r.uuid(), Friends.withUuid("block", r.uuid()), "Friends", "Blocked " + name)))));
                     }
@@ -440,7 +440,7 @@ public final class FriendsPage {
     private void party(List<Row> rows, SocialState s, int online, int away) {
         var party = s.party();
         if (party == null) {
-            rows.add(empty("You're not in a party", "Invite an online friend from Friends, or start an empty party.",
+            rows.add(empty("You’re not in a party", "Invite an online friend from Friends, or start an empty party.",
                     new Btn("pcreate", "Create party", 1, () -> act("pcreate", SocialClient.call("party.create", new com.google.gson.JsonObject()), "Party", "Party created"))));
         } else {
             boolean lead = s.isLeader();
@@ -496,9 +496,9 @@ public final class FriendsPage {
         rows.add(head("Privacy"));
         rows.add(toggle("allow", "Allow friend requests", "Off: nobody can send you new requests", s::allowRequests,
                 () -> setting("allowRequests", s.allowRequests() ? "nobody" : "everyone"), ready));
-        rows.add(toggle("share", "Share my server with friends", "Friends and your party see which server you're on", s::shareServer,
+        rows.add(toggle("share", "Share my server with friends", "Friends and your party see which server you’re on", s::shareServer,
                 () -> setting("shareServer", !s.shareServer()), ready));
-        rows.add(toggle("shareact", "Share what I'm doing", "In menus, singleplayer, on a server or AFK, and for how long",
+        rows.add(toggle("shareact", "Share what I’m doing", "In menus, singleplayer, on a server or AFK, and for how long",
                 f.shareActivity::get, () -> f.shareActivity.set(!f.shareActivity.get()), true));
         rows.add(head("Notifications"));
         rows.add(toggle("otoast", "Friend online toasts", null, f.onlineToasts::get, () -> f.onlineToasts.set(!f.onlineToasts.get()), true));
@@ -508,7 +508,7 @@ public final class FriendsPage {
         rows.add(toggle("jprompt", "Join buttons in chat", "When a friend starts playing on a server", f.joinPrompts::get, () -> f.joinPrompts.set(!f.joinPrompts.get()), true));
         rows.add(head("Friend colours"));
         rows.add(toggle("fcol", "Colour friends' names", "In chat and the tab list, on your screen", f.friendColors::get, () -> f.friendColors.set(!f.friendColors.get()), true));
-        rows.add(person("fcolp", "Colour and highlighted players", "Pick the colour, or add players who aren't on Evade", null, 0, null,
+        rows.add(person("fcolp", "Colour and highlighted players", "Pick the colour, or add players who aren’t on Evade", null, 0, null,
                 List.of(new Btn("fcolp", "Open", 0, () -> host.openModule(f)))));
         if (pp != null) {
             rows.add(head("Party Ping"));
@@ -560,17 +560,17 @@ public final class FriendsPage {
             SocialChat.setOpen(null);
             if (s.inParty()) {
                 int u = SocialChat.unread(SocialChat.PARTY);
-                rows.add(person("c:party", "Party chat", preview(SocialChat.PARTY, "Everyone in your party who's online"), null, 0, u > 0 ? u + " NEW" : null,
+                rows.add(person("c:party", "Party chat", preview(SocialChat.PARTY, "Everyone in your party who’s online"), null, 0, u > 0 ? u + " NEW" : null,
                         List.of(new Btn("copen:party", "Open", u > 0 ? 1 : 0, () -> openChat(SocialChat.PARTY)))));
             }
             if (s.friends().isEmpty() && !s.inParty()) {
-                rows.add(empty("No one to message yet", "Add friends first. Messages go through Evade, not the server you're on.", null));
+                rows.add(empty("No one to message yet", "Add friends first. Messages go through Evade, not the server you’re on.", null));
                 return;
             }
             for (var p : s.friends()) {
                 String name = MojangNames.shown(p.uuid(), p.name());
                 int u = SocialChat.unread(p.uuid());
-                rows.add(person("c:" + p.uuid(), name, preview(p.uuid(), p.online() ? "Online" : "Offline: can't get messages now"),
+                rows.add(person("c:" + p.uuid(), name, preview(p.uuid(), p.online() ? "Online" : "Offline: can’t get messages now"),
                         p.uuid(), p.online() ? online : away, u > 0 ? u + " NEW" : null,
                         List.of(new Btn("copen:" + p.uuid(), "Open", u > 0 ? 1 : 0, () -> openChat(p.uuid())))));
             }
@@ -581,7 +581,7 @@ public final class FriendsPage {
         boolean party = SocialChat.PARTY.equals(open);
         String title = party ? "Party chat" : chatTitle(s, open);
         boolean on = party || s.friends().stream().anyMatch(p -> p.uuid().equals(open) && p.online());
-        rows.add(person("chead", title, party ? "Your party: " + s.party().members().size() + " players" : on ? "Online" : "Offline: they won't get messages now",
+        rows.add(person("chead", title, party ? "Your party: " + s.party().members().size() + " players" : on ? "Online" : "Offline: they won’t get messages now",
                 party ? null : open, party ? 0 : on ? online : away, null,
                 List.of(new Btn("cback", "Back", 0, () -> { SocialChat.setOpen(null); host.scroll().reset(); }))));
         var lines = SocialChat.lines(open);
@@ -623,7 +623,7 @@ public final class FriendsPage {
         SearchField.set(k, ADD, "");
         act("fadd", Friends.addFriend(name), "Friends", null, r ->
                 Notifications.push("Friends", r.has("accepted") && r.get("accepted").getAsBoolean()
-                        ? "You're now friends with " + name : "Friend request sent to " + name, true));
+                        ? "You’re now friends with " + name : "Friend request sent to " + name, true));
     }
 
     private void setting(String key, Object value) {

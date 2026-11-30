@@ -86,33 +86,33 @@ public class ClockHud extends TextHudModule {
                     + "yyyy year, z zone; put other text in 'quotes'."));
     private final ModeSetting date = add(new ModeSetting("Date", OFF,
             OFF, DATE_SHORT, "22/11/2026", "11/22/2026", "2026-11-22", "Monday, 22 November")
-            .describe("Today's date in the style shown. Day and month names follow your computer's language."));
+            .describe("Today’s date in the style shown. Day and month names follow your computer’s language."));
     private final ModeSetting datePosition = add(new ModeSetting("Date Position", "Below", "Below", "Same Line")
             .describe("The date on its own line, or in front of the time."));
 
     // ---- zones -------------------------------------------------------------------------------------------
     private final ModeSetting timeZone = add(new ModeSetting("Time Zone", "Local", prepend("Local", ZONE_CHOICES))
-            .describe("Local is your computer's time zone. The alarm and chime follow this zone too."));
+            .describe("Local is your computer’s time zone. The alarm and chime follow this zone too."));
     private final BooleanSetting showZone = add(new BooleanSetting("Show Zone", false)
-            .describe("Adds the zone's short name after the time, e.g. PST."));
+            .describe("Adds the zone’s short name after the time, e.g. PST."));
     private final ModeSetting secondZone = add(new ModeSetting("Second Zone", OFF, prepend(OFF, ZONE_CHOICES))
             .describe("A second line with the time somewhere else, e.g. UTC 05:41."));
 
     // ---- in-game time ------------------------------------------------------------------------------------
     private final ModeSetting gameTime = add(new ModeSetting("Game Time", OFF, OFF, "Extra Line", REPLACE)
-            .describe("The time of day in the world, from the server, so Time Changer doesn't change it. "
+            .describe("The time of day in the world, from the server, so Time Changer doesn’t change it. "
                     + "Replace shows it instead of the real time."));
     private final ModeSetting gameStyle = add(new ModeSetting("Game Time Style", "Clock", "Clock", "Ticks", "Phase", "Countdown")
             .describe("Clock: 6:00 AM at sunrise. Ticks: 0 to 23999. Phase: Sunrise, Day, Sunset, Night or Midnight. "
                     + "Countdown: time left until night or day."));
     private final BooleanSetting showDay = add(new BooleanSetting("Show Day", true)
-            .describe("The world's day number, as F3 shows it."));
+            .describe("The world’s day number, as F3 shows it."));
     private final BooleanSetting sleepIndicator = add(new BooleanSetting("Sleep Indicator", true)
-            .describe("Shows ☾ Bed with the game time once it's late (or stormy) enough to sleep."));
+            .describe("Shows ☾ Bed with the game time once it’s late (or stormy) enough to sleep."));
 
     // ---- alarm -------------------------------------------------------------------------------------------
     private final BooleanSetting alarm = add(new BooleanSetting("Alarm", false)
-            .describe("A reminder at a set time in the Time Zone above, while you're in a world with the Clock on."));
+            .describe("A reminder at a set time in the Time Zone above, while you’re in a world with the Clock on."));
     private final NumberSetting alarmHour = add(new NumberSetting("Alarm Hour", 7, 0, 23, 1)
             .describe("Hour of the alarm, 0 to 23."));
     private final NumberSetting alarmMinute = add(new NumberSetting("Alarm Minute", 0, 0, 59, 1)

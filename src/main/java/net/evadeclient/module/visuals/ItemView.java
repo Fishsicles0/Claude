@@ -52,11 +52,11 @@ public class ItemView extends Module {
             .describe("How big the item in your off hand is drawn."));
     // ---- animation
     public final NumberSetting swingSpeed = add(new NumberSetting("Swing Speed %", 100, 25, 300, 5)
-            .describe("How fast your hand's swing animation plays on your screen. Looks only: attack speed and cooldown don't change."));
+            .describe("How fast your hand’s swing animation plays on your screen. Looks only: attack speed and cooldown don’t change."));
     public final BooleanSetting equipAnimation = add(new BooleanSetting("Equip Animation", true)
             .describe("The dip when you switch items or after an attack. Off: held items stay put."));
     public final ModeSetting shield = add(new ModeSetting("Shield", "Normal", "Normal", "Hide When Idle", "Hide")
-            .describe("Hide your shield in first person, or only while you aren't blocking. It still blocks as normal."));
+            .describe("Hide your shield in first person, or only while you aren’t blocking. It still blocks as normal."));
 
     public ItemView() {
         super("Item View", "Position, rotation and size of held items per hand, swing speed and shield.", Category.VISUALS);

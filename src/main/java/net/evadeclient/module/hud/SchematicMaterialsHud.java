@@ -16,7 +16,7 @@ import java.util.List;
  */
 public class SchematicMaterialsHud extends TextHudModule {
     private final BooleanSetting showMissing = add(new BooleanSetting("Show Still To Get", true)
-            .describe("Adds how many blocks you still need beyond what's in your inventory."));
+            .describe("Adds how many blocks you still need beyond what’s in your inventory."));
     private final NumberSetting topItems = add(new NumberSetting("Top Items", 0, 0, 5, 1)
             .describe("Also lists this many of the items with the most left to place."));
 

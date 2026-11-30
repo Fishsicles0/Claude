@@ -35,9 +35,9 @@ public class InventoryHud extends HudElementModule {
     private final BooleanSetting slotBackgrounds = add(new BooleanSetting("Slot Backgrounds", true)
             .describe("A background behind every slot, so empty slots show. Slot Style picks its look."));
     private final ModeSetting slotStyle = add(new ModeSetting("Slot Style", "Faint", "Faint", "Vanilla", "Outline")
-            .describe("Look of the slot backgrounds: a faint square, the game's own inventory slot, or a thin outline."));
+            .describe("Look of the slot backgrounds: a faint square, the game’s own inventory slot, or a thin outline."));
     private final NumberSetting slotSpacing = add(new NumberSetting("Slot Spacing", 18, 16, 22, 1)
-            .describe("Distance from one slot to the next, in pixels (18 is the game's own spacing)."));
+            .describe("Distance from one slot to the next, in pixels (18 is the game’s own spacing)."));
     private final BooleanSetting hideWhileOpen = add(new BooleanSetting("Hide While Inventory Open", true)
             .describe("Hide the viewer while an inventory or container screen is open."));
     private final BooleanSetting hideWhenEmpty = add(new BooleanSetting("Hide When Empty", false)
@@ -47,7 +47,7 @@ public class InventoryHud extends HudElementModule {
     private final BooleanSetting showHotbar = add(new BooleanSetting("Show Hotbar", false)
             .describe("Your hotbar as a fourth row under the inventory."));
     private final BooleanSetting highlightSelected = add(new BooleanSetting("Highlight Selected", true)
-            .describe("Outline the hotbar slot you're holding (with Show Hotbar)."));
+            .describe("Outline the hotbar slot you’re holding (with Show Hotbar)."));
     private final ModeSetting freeSlots = add(new ModeSetting("Free Slots", "Off", "Off", "Text", "Bar")
             .describe("How many of your 36 slots are free, as text (\"14 free\") or a bar that fills as the inventory does."));
     private final NumberSetting lowSpaceAt = add(new NumberSetting("Low Space At", 3, 0, 9, 1)

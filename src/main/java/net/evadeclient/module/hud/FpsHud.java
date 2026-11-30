@@ -30,7 +30,7 @@ public class FpsHud extends TextHudModule {
     private final BooleanSetting showFrameTime = add(new BooleanSetting("Show Frame Time", false)
             .describe("Also show the average time per frame, in milliseconds."));
     private final NumberSetting interval = add(new NumberSetting("Update Interval", 1.0, 0.25, 2.0, 0.25)
-            .describe("Seconds between updates. 1 matches the game's F3 counter; shorter reacts faster, longer is steadier."));
+            .describe("Seconds between updates. 1 matches the game’s F3 counter; shorter reacts faster, longer is steadier."));
     private final ModeSetting colorBy = add(new ModeSetting("Color By FPS", "Off", "Off", "Steps", "Gradient")
             .describe("Colour the counter by frame rate: three fixed colours, or a smooth blend between them."));
     private final NumberSetting goodFps = add(new NumberSetting("Good FPS", 60, 20, 360, 5)

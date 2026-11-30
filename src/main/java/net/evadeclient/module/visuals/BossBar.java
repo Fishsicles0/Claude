@@ -25,7 +25,7 @@ public class BossBar extends Module {
     public final NumberSetting maxBars = add(new NumberSetting("Max Bars", 6, 1, 6, 1)
             .describe("The most boss bars shown at once. Vanilla also stops at a third of the screen."));
     public final ModeSetting mode = add(new ModeSetting("Mode", "Full", "Full", "Bar Only", "Text Only")
-            .describe("Show each bar with the boss's name, just the bar, or just the name."));
+            .describe("Show each bar with the boss’s name, just the bar, or just the name."));
 
     public BossBar() {
         super("Boss Bar", "Shrink, move, trim or hide the boss health bars.", Category.VISUALS);

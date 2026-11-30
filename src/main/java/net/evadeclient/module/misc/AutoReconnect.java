@@ -52,7 +52,7 @@ public class AutoReconnect extends Module {
             .describe("The longest Back-off waits between attempts (never shorter than Delay)."));
     private final StringSetting ignoreWords = add(new StringSetting("Ignore Words",
             "banned|suspended|whitelist|outdated|duplicate|logged in from another location", "words split by |")
-            .describe("Don't reconnect when the kick message contains one of these, split with | (case doesn't matter). Bans, whitelist refusals and AFK kicks are always skipped."));
+            .describe("Don’t reconnect when the kick message contains one of these, split with | (case doesn’t matter). Bans, whitelist refusals and AFK kicks are always skipped."));
     private final BooleanSetting showButtons = add(new BooleanSetting("Show Buttons", true)
             .describe("Cancel and Reconnect Now buttons on the disconnect screen."));
     private final ColorSetting countdownColor = add(new ColorSetting("Countdown Color", 0xFFFF3B4C)

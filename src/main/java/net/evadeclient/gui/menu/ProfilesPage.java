@@ -128,7 +128,7 @@ public final class ProfilesPage {
             host.kit().focus(null, false);
             Notifications.push("Profile created", name + " is now active", true);
         } else if (!clean.isEmpty()) {
-            Notifications.push("Name taken", "There's already a profile called " + name, false);
+            Notifications.push("Name taken", "There’s already a profile called " + name, false);
         }
     }
 

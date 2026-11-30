@@ -29,15 +29,15 @@ public class TechInfoHud extends TextHudModule {
     private final BooleanSetting light = add(new BooleanSetting("Light", true)
             .describe("Block light and sky light where you stand. Monsters spawn at 0 block light."));
     private final BooleanSetting slime = add(new BooleanSetting("Slime Chunk", true)
-            .describe("Whether you're in a slime chunk. Needs your singleplayer world, or a seed typed into Tech Overlays."));
+            .describe("Whether you’re in a slime chunk. Needs your singleplayer world, or a seed typed into Tech Overlays."));
     private final BooleanSetting moon = add(new BooleanSetting("Moon Phase", true)
-            .describe("Tonight's moon. Swamp slimes spawn most at a full moon, none at a new moon."));
+            .describe("Tonight’s moon. Swamp slimes spawn most at a full moon, none at a new moon."));
     private final BooleanSetting weather = add(new BooleanSetting("Weather", false)
             .describe("Clear, rain or thunder, as your game shows it."));
     private final BooleanSetting difficulty = add(new BooleanSetting("Difficulty", false)
-            .describe("The world's difficulty, plus the local difficulty where you stand in singleplayer."));
+            .describe("The world’s difficulty, plus the local difficulty where you stand in singleplayer."));
     private final BooleanSetting dimension = add(new BooleanSetting("Dimension", false)
-            .describe("Which dimension you're in."));
+            .describe("Which dimension you’re in."));
     private final BooleanSetting entities = add(new BooleanSetting("Loaded Entities", false)
             .describe("How many entities your game has loaded, the same count F3 shows."));
     private final BooleanSetting chunks = add(new BooleanSetting("Loaded Chunks", false)

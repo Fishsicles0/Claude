@@ -37,25 +37,25 @@ import java.util.regex.Pattern;
  */
 public class ServerHud extends TextHudModule {
     private final ModeSetting show = add(new ModeSetting("Show", "Address", "Address", "Server Name", "Name + Address")
-            .describe("The server's address, its name from your server list (handy on stream), or both."));
+            .describe("The server’s address, its name from your server list (handy on stream), or both."));
     private final ModeSetting trim = add(new ModeSetting("Trim", "Port", "None", "Port", "Port + Prefix")
             .describe("Shorten the address: drop the :port, and also play., mc., hub. and similar prefixes."));
     private final ModeSetting singleplayer = add(new ModeSetting("Singleplayer", "World Name", "World Name", "Singleplayer", "Hide")
             .describe("What to show in a singleplayer world: its name, the word Singleplayer, or nothing."));
     private final BooleanSetting serverIcon = add(new BooleanSetting("Server Icon", true)
-            .describe("The server's icon from your server list beside the text."));
+            .describe("The server’s icon from your server list beside the text."));
     private final ModeSetting iconSize = add(new ModeSetting("Icon Size", "Auto", "Small", "Large", "Auto")
             .describe("Small is one line tall, Large two; Auto follows the number of lines."));
     private final BooleanSetting playerCount = add(new BooleanSetting("Player Count", false)
-            .describe("Players online (from the tab list), with the server's limit when your server list knows it."));
+            .describe("Players online (from the tab list), with the server’s limit when your server list knows it."));
     private final BooleanSetting serverBrand = add(new BooleanSetting("Server Brand", false)
             .describe("The server software it reports, e.g. Paper."));
     private final BooleanSetting sessionTime = add(new BooleanSetting("Session Time", false)
-            .describe("How long you've been connected."));
+            .describe("How long you’ve been connected."));
     private final ModeSetting layout = add(new ModeSetting("Layout", "Lines", "Lines", "Inline")
             .describe("One line per item, or everything on one line separated by |."));
     private final BooleanSetting showTps = add(new BooleanSetting("Show TPS", false)
-            .describe("The server's ticks per second (20 at full speed), measured from its time updates."));
+            .describe("The server’s ticks per second (20 at full speed), measured from its time updates."));
     private final BooleanSetting tpsColors = add(new BooleanSetting("TPS Colors", true)
             .describe("TPS in green at full speed, yellow when the server slows down and red when it lags."));
 
@@ -84,7 +84,7 @@ public class ServerHud extends TextHudModule {
     }
 
     public ServerHud() {
-        super("Server Address", "The server you're playing on.", 4, 200);
+        super("Server Address", "The server you’re playing on.", 4, 200);
         registerListeners();
     }
 

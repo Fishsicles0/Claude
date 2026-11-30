@@ -28,7 +28,7 @@ import java.util.Locale;
  */
 public class DamageNumbers extends Module {
     public final ModeSetting show = add(new ModeSetting("Show", "Your Damage", "Your Damage", "Hit Marker")
-            .describe("Your Damage: your swing's damage before armour. Hit Marker: just a mark where each confirmed hit landed."));
+            .describe("Your Damage: your swing’s damage before armour. Hit Marker: just a mark where each confirmed hit landed."));
     public final NumberSetting duration = add(new NumberSetting("Duration", 1.0, 0.4, 3.0, 0.1)
             .describe("Seconds each number stays up while it floats away."));
     public final NumberSetting size = add(new NumberSetting("Size", 1.0, 0.5, 2.5, 0.1)

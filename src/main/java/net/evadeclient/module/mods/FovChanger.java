@@ -25,7 +25,7 @@ public class FovChanger extends Module {
     public final ModeSetting mode = add(new ModeSetting("Mode", "Lock", "Lock", "Custom Effects")
             .describe("Lock: speed, sprinting and flying never change your FOV. Custom Effects: choose how much they do."));
     public final BooleanSetting useGameFov = add(new BooleanSetting("Use Game FOV", true)
-            .describe("Keep the FOV from Minecraft's options; turn off to use the FOV below."));
+            .describe("Keep the FOV from Minecraft’s options; turn off to use the FOV below."));
     public final NumberSetting fov = add(new NumberSetting("FOV", 70, 30, 120, 1)
             .describe("The field of view to use when Use Game FOV is off."));
     public final NumberSetting speedEffect = add(new NumberSetting("Speed & Sprint Effect %", 0, 0, 100, 5)

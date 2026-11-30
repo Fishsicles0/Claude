@@ -26,11 +26,11 @@ public class OldAnimations extends Module {
     public final BooleanSetting oldBow = add(new BooleanSetting("1.7 Bow", false)
             .describe("Tilts the bow toward the middle of the screen while you draw it, like 1.7."));
     public final BooleanSetting redArmor = add(new BooleanSetting("Red Armour", true)
-            .describe("Armour flashes red along with the player or mob wearing it when they're hurt, like 1.7."));
+            .describe("Armour flashes red along with the player or mob wearing it when they’re hurt, like 1.7."));
     public final BooleanSetting oldHurtTilt = add(new BooleanSetting("1.7 Hurt Tilt", false)
-            .describe("Your view always shakes the same way when you're hurt, like 1.7, instead of away from the hit."));
+            .describe("Your view always shakes the same way when you’re hurt, like 1.7, instead of away from the hit."));
     public final BooleanSetting oldSneak = add(new BooleanSetting("1.7 Sneak Camera", false)
-            .describe("Your view drops straight down when you sneak instead of gliding. Camera only: your real eye height is the server's."));
+            .describe("Your view drops straight down when you sneak instead of gliding. Camera only: your real eye height is the server’s."));
     public final BooleanSetting oldHealthFlash = add(new BooleanSetting("1.7 Health Flash", false)
             .describe("Your hearts flash only right after you take damage, with 1.7's timing, not when you heal."));
 

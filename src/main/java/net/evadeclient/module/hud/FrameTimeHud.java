@@ -45,7 +45,7 @@ public class FrameTimeHud extends HudElementModule {
     public final ModeSetting header = add(new ModeSetting("Header", "Top", "Top", "Bottom", "Off")
             .describe("Where the stats line sits: above the graph, below it, or hidden."));
     public final ModeSetting statsWindow = add(new ModeSetting("Stats Window", "10 s", "1 s", "5 s", "10 s")
-            .describe("How many seconds of recent frames the header's stats cover."));
+            .describe("How many seconds of recent frames the header’s stats cover."));
     public final BooleanSetting showAverage = add(new BooleanSetting("Show Average", true)
             .describe("Average FPS over the stats window."));
     public final BooleanSetting showLow = add(new BooleanSetting("Show 1% Low", true)
@@ -65,13 +65,13 @@ public class FrameTimeHud extends HudElementModule {
     public final NumberSetting barWidth = add(new NumberSetting("Bar Width", 1, 1, 3, 1)
             .describe("Pixels per frame. Wider bars make a wider graph."));
     public final ModeSetting graphRange = add(new ModeSetting("Graph Range", "50 ms", "Auto", "25 ms", "50 ms", "100 ms", "200 ms")
-            .describe("The frame time that fills the graph's height. Auto fits it to your recent frames."));
+            .describe("The frame time that fills the graph’s height. Auto fits it to your recent frames."));
     public final ModeSetting graphStyle = add(new ModeSetting("Graph Style", "Bars", "Bars", "Line", "Area")
             .describe("Draw each frame as a bar, as a connected line, or as a filled area."));
 
     // ---- target and colours
     public final ModeSetting targetFps = add(new ModeSetting("Target FPS", "60", "30", "60", "120", "144", "165", "240", "Monitor", "FPS Limit")
-            .describe("Frames within this frame rate's budget are good, up to twice the budget slow, beyond that a stutter. "
+            .describe("Frames within this frame rate’s budget are good, up to twice the budget slow, beyond that a stutter. "
                     + "Monitor uses your screen's refresh rate, FPS Limit the game's Max Framerate."));
     public final BooleanSetting targetLine = add(new BooleanSetting("Target Line", true)
             .describe("A faint line across the graph at the target frame time."));

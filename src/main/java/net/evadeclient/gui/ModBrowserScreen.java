@@ -80,7 +80,7 @@ public class ModBrowserScreen extends Screen {
     /** The type tabs: label and content type. */
     private static final ContentType[] TYPES = {ContentType.MOD, ContentType.RESOURCE_PACK, ContentType.SHADER, ContentType.DATA_PACK};
 
-    private static final String WARNING = "Mods come from Modrinth and aren't checked by Evade. Some servers don't allow certain mods: check their rules first.";
+    private static final String WARNING = "Mods come from Modrinth and aren’t checked by Evade. Some servers don’t allow certain mods: check their rules first.";
     private static final int PAGE = 20;
 
     // Kept for the session, so the browser reopens where it was left.
@@ -413,7 +413,7 @@ public class ModBrowserScreen extends Screen {
         }, msg -> {
             installing.remove(pid);
             if (msg.equals("Already installed")) contentInstalledNow.add(t + ":" + pid);
-            Notifications.push("Couldn't install " + hit.title(), msg, false);
+            Notifications.push("Couldn’t install " + hit.title(), msg, false);
         });
     }
 
@@ -456,7 +456,7 @@ public class ModBrowserScreen extends Screen {
             rescan(false);
         }, msg -> {
             installing.remove(pid);
-            Notifications.push("Couldn't install " + title, msg, false);
+            Notifications.push("Couldn’t install " + title, msg, false);
         });
     }
 
@@ -472,7 +472,7 @@ public class ModBrowserScreen extends Screen {
             rescan(false);
         }, msg -> {
             busy.remove(m.fileName());
-            Notifications.push("Couldn't update " + m.displayName(), msg, false);
+            Notifications.push("Couldn’t update " + m.displayName(), msg, false);
         });
     }
 
@@ -484,11 +484,11 @@ public class ModBrowserScreen extends Screen {
             String pid = browser.manager.projectIdOf(m);
             if (pid != null) installedNow.remove(pid);
             Notifications.push("Removed " + m.displayName(), out == ModManager.Outcome.DONE ? "Restart Minecraft to unload it"
-                    : "It's in use: it will be deleted when Minecraft closes", true);
+                    : "It’s in use: it will be deleted when Minecraft closes", true);
             rescan(false);
         }, msg -> {
             busy.remove(m.fileName());
-            Notifications.push("Couldn't remove " + m.displayName(), msg, false);
+            Notifications.push("Couldn’t remove " + m.displayName(), msg, false);
         });
     }
 
@@ -1194,7 +1194,7 @@ public class ModBrowserScreen extends Screen {
         int boxH = 22 + rows * 14 + 32;
         Theme.roundBordered(ctx, x, y, x + w, y + boxH, Theme.INPUT, Theme.BORDER_HOVER);
         int iy = y + 8;
-        String head = todo.isEmpty() ? "Already installed" : "Install " + todo.size() + (todo.size() == 1 ? " mod" : " mods") + " into Evade's mods folder";
+        String head = todo.isEmpty() ? "Already installed" : "Install " + todo.size() + (todo.size() == 1 ? " mod" : " mods") + " into Evade’s mods folder";
         text(ctx, ellipsize(Role.LABEL, head, w - 16), x + 8, iy, Theme.TEXT, Role.LABEL);
         iy += 14;
         for (ModManager.Step s : steps) {
@@ -1261,7 +1261,7 @@ public class ModBrowserScreen extends Screen {
                 java.nio.file.Files.createDirectories(browser.manager.modsDir());
                 Util.getOperatingSystem().open(browser.manager.modsDir());
             } catch (Exception e) {
-                Notifications.push("Couldn't open the folder", String.valueOf(e.getMessage()), false);
+                Notifications.push("Couldn’t open the folder", String.valueOf(e.getMessage()), false);
             }
         });
         String note = scanning && installed.isEmpty() ? "Reading the mods folder…" : updateNote != null ? updateNote

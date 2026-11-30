@@ -42,7 +42,7 @@ public final class SetupWizardScreen extends EvadePanelScreen {
     private static final String[][] TIPS = {
             {"mods", "Open the menu", "Right Shift opens Evade any time (change it under Settings). Ctrl+F jumps to search."},
             {"settings", "Toggle and tune", "Click a mod to switch it on; right-click or the gear opens its settings and keybind."},
-            {"star", "Pin favourites", "Click the star next to a mod's name to keep it on the Pinned page."},
+            {"star", "Pin favourites", "Click the star next to a mod’s name to keep it on the Pinned page."},
             {"keyboard", "Chat commands", "Type .help in chat. Tab completes commands, mod and setting names."},
             {"edit", "Move the HUD", "Edit HUD Layout in the sidebar lets you drag every widget where you want it."},
             {"wardrobe", "Dress up", "Wardrobe in the sidebar has capes, hats, wings, pets and emotes. Your look shows on the title screen."},
@@ -186,7 +186,8 @@ public final class SetupWizardScreen extends EvadePanelScreen {
     /** The DISPLAY question and its BODY line; returns the y below. */
     private int hero(String q, String line, int y) {
         // The eyebrow (window title and step), then one headline: DISPLAY on a tall window, HEADLINE on a short one.
-        String eyebrow = "WELCOME TO EVADE  ·  STEP " + (step + 1) + " OF " + STEPS.length;
+        // The stepper (or its compact chip) already says which step this is (CRITIQUE6: the step was shown twice).
+        String eyebrow = "WELCOME TO EVADE";
         UiFont.caps(kit.ctx, textRenderer, eyebrow, cx, y, Tokens.N700, Role.CAPS, 0.9f, smooth);
         boolean big = wh * 0.052f >= 23;
         Role r = big ? Role.DISPLAY : Role.HEADLINE;
@@ -393,13 +394,13 @@ public final class SetupWizardScreen extends EvadePanelScreen {
         List<String> changes = p.videoChangesSummary();
         int y = top;
         y = section("YOUR VIDEO SETTINGS", changes.isEmpty() ? null : String.valueOf(changes.size()), cx, y);
-        String lead = changes.isEmpty() ? "Performance hasn't changed any of your video settings."
+        String lead = changes.isEmpty() ? "Performance hasn’t changed any of your video settings."
                 : "Performance changed these video settings of yours:";
         kit.text(lead, cx, y, Tokens.N900, Role.BODY);
         // What else it does (no settings changed) lives in the info icon's tooltip, so the page fits.
         int ix = cx + width(lead, Role.BODY) + 8;
         Icons.draw(ctx, "info", ix, y, 12, Tokens.N600);
-        kit.tooltip("perf#also", "It also skips drawing far mobs and some particles,", "and lowers the frame rate while you're tabbed out or AFK. Turn Performance off for none of it.",
+        kit.tooltip("perf#also", "It also skips drawing far mobs and some particles,", "and lowers the frame rate while you’re tabbed out or AFK. Turn Performance off for none of it.",
                 ix - 2, y - 2, ix + 14, y + 14);
         if (!changes.isEmpty()) {
             int kw = Button.width(kit, "Keep my own settings", Button.Size.SM, "reset", false);
@@ -459,7 +460,7 @@ public final class SetupWizardScreen extends EvadePanelScreen {
     }
 
     private int renderTips(DrawContext ctx, int top) {
-        int y = hero("You're set.", "A few things worth knowing before you play.", top);
+        int y = hero("You’re set.", "A few things worth knowing before you play.", top);
         int cols = cw >= 600 ? 3 : 2, gap = 10;
         int cardW = (cw - gap * (cols - 1)) / cols, cardH = 92;
         for (int i = 0; i < TIPS.length; i++) {

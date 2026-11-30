@@ -21,9 +21,9 @@ import java.util.function.Consumer;
  */
 public class HudToggle extends Module {
     public final KeySetting toggleKey = add(new KeySetting("Toggle Key", GLFW.GLFW_KEY_UNKNOWN)
-            .describe("Press to hide or show Evade's HUD widgets. The game's own HUD stays; F1 still hides everything."));
+            .describe("Press to hide or show Evade’s HUD widgets. The game’s own HUD stays; F1 still hides everything."));
     public final BooleanSetting hideInScreenshots = add(new BooleanSetting("Hide In Screenshots", false)
-            .describe("F2 screenshots are taken without Evade's widgets (the game's own HUD is kept). They vanish for one frame while the shot is taken."));
+            .describe("F2 screenshots are taken without Evade’s widgets (the game’s own HUD is kept). They vanish for one frame while the shot is taken."));
     public final BooleanSetting announce = add(new BooleanSetting("Show Toast", true)
             .describe("A short note when the toggle key hides or shows the HUD."));
 
@@ -39,7 +39,7 @@ public class HudToggle extends Module {
     private static int shotFramesWithoutHud;
 
     public HudToggle() {
-        super("HUD Toggle", "A key that hides only Evade's HUD widgets, and an option to keep them out of screenshots.", Category.MODS);
+        super("HUD Toggle", "A key that hides only Evade’s HUD widgets, and an option to keep them out of screenshots.", Category.MODS);
         setEnabled(true);
     }
 

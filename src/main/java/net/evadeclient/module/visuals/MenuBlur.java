@@ -26,7 +26,7 @@ public class MenuBlur extends Module {
     private static final long CONTINUE_MS = 250;
 
     public final NumberSetting strength = add(new NumberSetting("Strength", 6, 1, 15, 1)
-            .describe("How blurry the background gets, on the same scale as the game's Menu Background Blur (which goes to 10)."));
+            .describe("How blurry the background gets, on the same scale as the game’s Menu Background Blur (which goes to 10)."));
     public final NumberSetting fadeIn = add(new NumberSetting("Fade In", 150, 0, 600, 50)
             .describe("Milliseconds the blur takes to fade in when a menu opens. 0 = instant."));
     public final BooleanSetting inWorld = add(new BooleanSetting("In Game Menus", true)

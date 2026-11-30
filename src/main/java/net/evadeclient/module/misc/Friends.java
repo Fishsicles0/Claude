@@ -50,9 +50,9 @@ public class Friends extends Module {
             .describe("The colour of friends' names."));
     public final StringSetting highlightedPlayers = add(new StringSetting("Highlighted Players", "", "names, separated by ,")
             .maxLength(400)
-            .describe("Other players whose names also get the friend colour (they don't need Evade). Kept on this PC only."));
+            .describe("Other players whose names also get the friend colour (they don’t need Evade). Kept on this PC only."));
     public final BooleanSetting shareActivity = add(new BooleanSetting("Share Activity", true)
-            .describe("Friends and your party see whether you're in menus, in singleplayer, on a server or AFK, and for how long. Only while you're online."));
+            .describe("Friends and your party see whether you’re in menus, in singleplayer, on a server or AFK, and for how long. Only while you’re online."));
     public final StatusSetting players = add((StatusSetting) new StatusSetting("Player Cards", () -> "click: open", "")
             .onClick(() -> net.evadeclient.gui.PlayerCardScreen.openList(mc.currentScreen))
             .describe("The players in the tab list: add a friend, invite to your party, copy a name, or hide someone on your screen for this session (also .card)."));
@@ -60,12 +60,12 @@ public class Friends extends Module {
             .onClick(() -> mc.setScreen(new net.evadeclient.gui.CloudBackupScreen(mc.currentScreen)))
             .describe("Opt-in: keep your profiles, HUD layout and waypoints on evadeclient.com, locked with a passphrase only you know (also .backup)."));
     public final StatusSetting connection = add(new StatusSetting("Connection", SocialClient::status, "auto")
-            .describe("Whether you're connected to Evade's friends service."));
+            .describe("Whether you’re connected to Evade’s friends service."));
     /** Set the first time you use Friends: until then nothing is sent to evadeclient.com. */
     private final BooleanSetting activated = add(new BooleanSetting("Activated", false).hidden());
 
     public Friends() {
-        super("Friends", "Friends and parties: see who's online and where, invite friends to a party and share pings.", Category.MISC);
+        super("Friends", "Friends and parties: see who’s online and where, invite friends to a party and share pings.", Category.MISC);
         setVisible(false);
         setEnabled(true);
         SocialClient.init();

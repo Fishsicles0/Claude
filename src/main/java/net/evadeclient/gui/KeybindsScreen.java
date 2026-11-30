@@ -156,7 +156,7 @@ public final class KeybindsScreen extends EvadePanelScreen {
             }
             boolean none = filter == 2 && blank;
             int h = EmptyState.draw(kit, "empty", cx + cw / 2, top + 24, none ? "check" : "search",
-                    none ? "No conflicts" : "Nothing matches", none ? "Every key does one thing." : "Try a mod's name or a key, like \"R\".",
+                    none ? "No conflicts" : "Nothing matches", none ? "Every key does one thing." : "Try a mod’s name or a key, like \"R\".",
                     null, null);
             return h + 48;
         }
@@ -281,11 +281,11 @@ public final class KeybindsScreen extends EvadePanelScreen {
         pendingModifier = -1;
         ClientSettings cs = settings();
         if (cs != null && b.owner() != cs.menuKey && !b.game() && code == cs.menuKey.get() && mods == 0) {
-            Notifications.push("Keybinds", "That's the Menu Key", false);
+            Notifications.push("Keybinds", "That’s the Menu Key", false);
             return;
         }
         if (!Keybinds.rebind(b, code)) {
-            Notifications.push("Keybinds", "Can't bind that here", false);
+            Notifications.push("Keybinds", "Can’t bind that here", false);
             return;
         }
         if (b.owner() instanceof Module m) {

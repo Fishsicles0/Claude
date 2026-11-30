@@ -23,7 +23,7 @@ public class ChatHeads extends Module {
             .describe("Only lines from a player are moved over for a face. Off: every line is, so chat stays lined up."));
 
     public ChatHeads() {
-        super("Chat Heads", "The sender's face in front of their chat messages.", Category.MISC);
+        super("Chat Heads", "The sender’s face in front of their chat messages.", Category.MISC);
         // Signed chat names its sender: remember it for the line that is added right after this event.
         ClientReceiveMessageEvents.CHAT.register((message, signed, sender, params, receivedAt) ->
                 ChatLines.signedSender(sender == null ? null : sender.id(), message));

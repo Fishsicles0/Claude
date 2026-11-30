@@ -48,9 +48,9 @@ public class PackTweaks extends Module {
     public final BooleanSetting clearGlass = add(new BooleanSetting("Clear Glass", false)
             .describe("Plain glass loses the white streaks inside its frame, so it looks perfectly clear. Reloads textures."));
     public final BooleanSetting noMapBobbing = add(new BooleanSetting("No Map Bobbing", false)
-            .describe("A map in your hand stays still while you walk, so it's easy to read. View Bobbing is kept for everything else."));
+            .describe("A map in your hand stays still while you walk, so it’s easy to read. View Bobbing is kept for everything else."));
     public final BooleanSetting hideStuckArrows = add(new BooleanSetting("Hide Arrows Stuck In You", false)
-            .describe("Arrows and bee stingers stuck in your own player aren't drawn (in third person and the inventory)."));
+            .describe("Arrows and bee stingers stuck in your own player aren’t drawn (in third person and the inventory)."));
     public final ColorSetting fishingLine = add(new ColorSetting("Fishing Line Color", 0xFF000000).opaque()
             .describe("Colour of fishing lines. Black is vanilla."));
     public final NumberSetting spyglassOverlay = add(new NumberSetting("Spyglass Overlay %", 100, 0, 100, 5)

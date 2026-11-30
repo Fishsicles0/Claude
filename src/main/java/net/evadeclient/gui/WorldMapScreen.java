@@ -193,7 +193,7 @@ public final class WorldMapScreen extends Screen {
             drawArrow(ctx, sx(px), sy(pz), p.getYaw(td));
         } else {
             String a = ceiling && client.world.getRegistryKey() == World.NETHER ? "No map in the Nether" : ceiling ? "No map in this dimension" : "Nothing mapped here yet";
-            String b = ceiling ? "Its ground is under a solid roof: mapping below it would show caves, so Evade doesn't."
+            String b = ceiling ? "Its ground is under a solid roof: mapping below it would show caves, so Evade doesn’t."
                     : "Walk around: the ground you load is mapped as you go.";
             net.evadeclient.gui.kit.Paint.circle(ctx, width / 2f, height / 2f - 44, 56, Tokens.N200);
             net.evadeclient.util.Icons.draw(ctx, "map", width / 2 - 14, height / 2 - 58, 28, Tokens.N600);
@@ -427,7 +427,7 @@ public final class WorldMapScreen extends Screen {
         int x = MathHelper.floor(wx(mx)), z = MathHelper.floor(wz(my));
         WorldChunk chunk = client.world.getChunkManager().getChunk(x >> 4, z >> 4, ChunkStatus.FULL, false);
         if (chunk == null && MapStore.column(x, z) == 0) {
-            Notifications.push("World Map", "You haven't explored there", false);
+            Notifications.push("World Map", "You haven’t explored there", false);
             return null;
         }
         int y = chunk != null ? chunk.sampleHeightmap(Heightmap.Type.WORLD_SURFACE, x & 15, z & 15) + 1 : client.player.getBlockY();

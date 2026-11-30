@@ -70,9 +70,9 @@ public final class MaterialListScreen extends EvadePanelScreen {
     protected String subtitle() {
         Schematics m = mod();
         if (m == null || m.placement() == null) return "No schematic loaded";
-        String s = m.placement().schematic.name + "  ·  what the build needs, what's placed and what you carry";
+        String s = m.placement().schematic.name + "  ·  what the build needs, what’s placed and what you carry";
         var r = m.verifier().last();
-        if (r != null && r.count(SchematicVerifier.UNLOADED) > 0) s = m.placement().schematic.name + "  ·  part of it isn't loaded (not counted as placed)";
+        if (r != null && r.count(SchematicVerifier.UNLOADED) > 0) s = m.placement().schematic.name + "  ·  part of it isn’t loaded (not counted as placed)";
         return s;
     }
 

@@ -97,7 +97,7 @@ public final class Button {
                     float f = Theme.fade;
                     Theme.fade = f * 0.4f;
                     try { Paint.surface(k.ctx, x1, y1, x2, y2, r, Tokens.E3, 0, Float.NaN); } finally { Theme.fade = f; }
-                    text = Tokens.N600;
+                    text = Theme.alpha(Tokens.DANGER, 0.5f); // still reads as a danger action, just dimmed (CRITIQUE6)
                 } else {
                     int fill = press ? Tokens.N250 : Theme.lerpColor(Tokens.N250, Tokens.N300, hov);
                     Paint.surface(k.ctx, x1, y1, x2, y2, r, Tokens.E3.noAmbient().withFill(fill), press ? 0 : hov, k.mx - x1);

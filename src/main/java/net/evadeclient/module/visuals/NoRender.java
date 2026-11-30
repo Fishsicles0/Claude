@@ -26,9 +26,9 @@ import net.minecraft.entity.effect.StatusEffects;
  */
 public class NoRender extends Module {
     public final BooleanSetting fire = add(new BooleanSetting("Fire Overlay", true)
-            .describe("Hide the flames on your screen while you're burning."));
+            .describe("Hide the flames on your screen while you’re burning."));
     public final BooleanSetting fireOnlyImmune = add(new BooleanSetting("Fire: Only When Immune", false)
-            .describe("Only hide the flames while fire can't hurt you: Fire Resistance, Creative, or a fire-proof body."));
+            .describe("Only hide the flames while fire can’t hurt you: Fire Resistance, Creative, or a fire-proof body."));
     public final BooleanSetting pumpkin = add(new BooleanSetting("Pumpkin Blur", true)
             .describe("Hide the carved pumpkin view while you wear one."));
     public final BooleanSetting nausea = add(new BooleanSetting("Nausea & Portal", true)
@@ -38,7 +38,7 @@ public class NoRender extends Module {
     public final BooleanSetting totem = add(new BooleanSetting("Totem Animation", false)
             .describe("Hide the big totem that pops up when one saves you."));
     public final NumberSetting totemSize = add(new NumberSetting("Totem Size %", 100, 20, 100, 5)
-            .describe("Size of the totem pop animation while it isn't hidden. 100 is vanilla."));
+            .describe("Size of the totem pop animation while it isn’t hidden. 100 is vanilla."));
     public final BooleanSetting advancementToasts = add(new BooleanSetting("Advancement Toasts", false)
             .describe("Hide the advancement pop-ups in the top-right corner. The chat message stays."));
     public final BooleanSetting recipeToasts = add(new BooleanSetting("Recipe Toasts", true)

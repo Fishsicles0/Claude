@@ -65,7 +65,7 @@ public class ModuleListHud extends HudElementModule {
     public final NumberSetting waveSpread = add(new NumberSetting("Wave Spread", 0.45, 0.05, 1.5, 0.05)
             .describe("How far the colour moves on from one line to the next."));
     public final ColorSetting suffixColor = add(new ColorSetting("Suffix Color", 0xFFB8B8C0)
-            .describe("Colour of the mode shown after a mod's name."));
+            .describe("Colour of the mode shown after a mod’s name."));
 
     // ---- layout and line style -------------------------------------------------------------------------
 
@@ -80,7 +80,7 @@ public class ModuleListHud extends HudElementModule {
     public final ModeSetting textCase = add(new ModeSetting("Text Case", "Normal", "Normal", "lowercase", "UPPERCASE")
             .describe("Write mod names as they are, in lowercase or in UPPERCASE."));
     public final ModeSetting suffixStyle = add(new ModeSetting("Suffix Style", "Plain", "Plain", "Brackets", "Dash", "Hidden")
-            .describe("How a mod's mode is shown after its name: Mod Mode, Mod [Mode], Mod - Mode, or not at all."));
+            .describe("How a mod’s mode is shown after its name: Mod Mode, Mod [Mode], Mod - Mode, or not at all."));
     public final BooleanSetting textShadow = add(new BooleanSetting("Text Shadow", true)
             .describe("Draws a dark drop shadow under the names."));
     // Smooth Font is the shared HudElementModule setting (same name, so saved values carry over).

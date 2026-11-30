@@ -59,17 +59,17 @@ public class PartyPing extends Module {
     private static final UUID SELF = new UUID(0, 0);
 
     public final KeySetting pingKey = add(new KeySetting("Ping Key", KeySetting.mouseCode(GLFW.GLFW_MOUSE_BUTTON_MIDDLE), true)
-            .describe("Pings where you look. Hold Sneak for a danger ping. Only while you're in a party."));
+            .describe("Pings where you look. Hold Sneak for a danger ping. Only while you’re in a party."));
     public final BooleanSetting keepPickBlock = add(new BooleanSetting("Keep Pick Block In Creative", true)
             .describe("In creative, looking at a block within reach, the key picks the block as usual instead of pinging."));
     public final BooleanSetting beams = add(new BooleanSetting("Beams", true)
-            .describe("A beam of light above each ping, so it's easy to spot from far away."));
+            .describe("A beam of light above each ping, so it’s easy to spot from far away."));
     public final BooleanSetting sound = add(new BooleanSetting("Ping Sound", true)
             .describe("A short sound when a party member pings."));
     public final BooleanSetting toasts = add(new BooleanSetting("Ping Toasts", true)
             .describe("A toast saying who pinged and where."));
     public final BooleanSetting minimap = add(new BooleanSetting("Show On Minimap", true)
-            .describe("Pings as dots on the Minimap (when it's on)."));
+            .describe("Pings as dots on the Minimap (when it’s on)."));
     public final BooleanSetting showOwn = add(new BooleanSetting("Show My Pings", true)
             .describe("Your own pings show for you too, the way your party sees them."));
     public final NumberSetting labelScale = add(new NumberSetting("Label Scale", 1.0, 0.5, 2.0, 0.1)

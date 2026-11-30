@@ -19,9 +19,9 @@ import net.minecraft.util.math.BlockPos;
 public class BreakGuard extends Module {
     private final ItemListSetting protectedBlocks = add(new ItemListSetting("Protected Blocks",
             "budding_amethyst,spawner,trial_spawner,vault,end_portal_frame", "Blocks you can't break by accident")
-            .describe("Blocks your clicks won't break. Pick them like items."));
+            .describe("Blocks your clicks won’t break. Pick them like items."));
     private final BooleanSetting unripeCrops = add(new BooleanSetting("Protect Unripe Crops", true)
-            .describe("Don't break wheat, carrots, potatoes and other crops until they are fully grown."));
+            .describe("Don’t break wheat, carrots, potatoes and other crops until they are fully grown."));
     private final BooleanSetting sneakOverride = add(new BooleanSetting("Sneak To Break", true)
             .describe("Holding sneak lets you break a protected block after all."));
     private final BooleanSetting creativeToo = add(new BooleanSetting("In Creative Too", false)

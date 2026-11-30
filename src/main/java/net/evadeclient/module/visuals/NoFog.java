@@ -48,7 +48,7 @@ public class NoFog extends Module {
     private final NumberSetting endStrength = add(sameOrPercent("End Fog Strength %")
             .describe("Fog Strength for the End only. Same (the lowest step) follows Fog Strength."));
     private final NumberSetting edgeFade = add(new NumberSetting("Edge Fade %", 25, 0, 100, 5)
-            .describe("How softly the world fades out at the edge of your render distance, as a share of vanilla's "
+            .describe("How softly the world fades out at the edge of your render distance, as a share of vanilla’s "
                     + "fade. 0 is a hard edge, 100 is vanilla."));
     private final BooleanSetting clearSky = add(new BooleanSetting("Clear Sky Fog", false)
             .describe("Also remove the haze where the sky meets the horizon, for a crisp horizon line."));

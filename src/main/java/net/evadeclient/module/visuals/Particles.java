@@ -55,7 +55,7 @@ public class Particles extends Module {
     public final BooleanSetting mining = add(new BooleanSetting("Hide Mining Particles", false)
             .describe("No little cracks fly off the block you are breaking."));
     public final BooleanSetting blockBreak = add(new BooleanSetting("Hide Block Break Particles", false)
-            .describe("No burst of block pieces when a block breaks (yours or anyone's). The break sound stays."));
+            .describe("No burst of block pieces when a block breaks (yours or anyone’s). The break sound stays."));
     public final ModeSetting potionSwirls = add(new ModeSetting("Potion Swirls", "Show", "Show", "Hide Own", "Hide All")
             .describe("Hide Own: your own effect swirls are skipped while you look through your own eyes. "
                     + "Hide All: nobody's effect swirls are drawn."));

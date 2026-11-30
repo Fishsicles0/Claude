@@ -31,7 +31,7 @@ public class CameraClip extends Module {
     private final NumberSetting frontDistance = add(new NumberSetting("Front Distance", 4, 1, 8, 0.25)
             .describe("Blocks in front of you in the front view (press F5 twice)."));
     private final BooleanSetting followScale = add(new BooleanSetting("Follow Player Scale", true)
-            .describe("Grow and shrink the distance with your size and your mount's, like vanilla (a big mount pulls the camera further back)."));
+            .describe("Grow and shrink the distance with your size and your mount’s, like vanilla (a big mount pulls the camera further back)."));
     private final ModeSetting wallMode = add(new ModeSetting("Wall Mode", "Collide", "Collide", "Clip")
             .describe("Collide stops the camera in front of blocks, like vanilla. Clip lets it pass through blocks, but only in spectator mode; everywhere else it collides."));
     private final BooleanSetting smooth = add(new BooleanSetting("Smooth Camera", true)

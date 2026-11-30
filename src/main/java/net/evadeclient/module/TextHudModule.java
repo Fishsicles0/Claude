@@ -20,7 +20,7 @@ import java.util.List;
  */
 public abstract class TextHudModule extends HudElementModule {
     public final ColorSetting color = add(new ColorSetting("Text Color", 0xFFFFFFFF)
-            .describe("Colour of the widget's text."));
+            .describe("Colour of the widget’s text."));
     public final BooleanSetting brackets = add(new BooleanSetting("Brackets", false)
             .describe("Wraps each line in square brackets, like [120 FPS]."));
     public final BooleanSetting shadow = add(new BooleanSetting("Text Shadow", true)
@@ -28,7 +28,7 @@ public abstract class TextHudModule extends HudElementModule {
     public final BooleanSetting chroma = add(new BooleanSetting("Chroma", false)
             .describe("Cycles the text through rainbow colours instead of using Text Color."));
     public final ModeSetting textAlign = add(new ModeSetting("Text Align", "Auto", "Auto", "Left", "Center", "Right")
-            .describe("Auto lines text up with the screen edge the widget is anchored to, so changing numbers don't jitter."));
+            .describe("Auto lines text up with the screen edge the widget is anchored to, so changing numbers don’t jitter."));
     public final BooleanSetting splitColors = add(new BooleanSetting("Label/Value Colors", false)
             .describe("In lines like \"Ping: 42 ms\", draw the label in Text Color and the value in Value Color."));
     public final ColorSetting valueColor = add(new ColorSetting("Value Color", 0xFFFFD21F)

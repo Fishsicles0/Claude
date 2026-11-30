@@ -55,7 +55,7 @@ public final class PanoramaYaw {
             faces = out;
             return true;
         } catch (Exception e) {
-            EvadeClient.LOG.warn("Title Screen: couldn't read the panorama for its framing", e);
+            EvadeClient.LOG.warn("Title Screen: couldn’t read the panorama for its framing", e);
             failed = true;
             return false;
         }

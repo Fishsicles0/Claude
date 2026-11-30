@@ -345,7 +345,7 @@ public final class ScreenshotGalleryScreen extends EvadePanelScreen {
                 else {
                     Tex pending = thumbs.get(s.file());
                     if (pending != null && pending.failed) {
-                        String state = "Can't read this image";
+                        String state = "Can’t read this image";
                         kit.textCentredY(state, x + (cardW - width(state, Role.SMALL)) / 2, y + 4 + thumbH / 2f, Tokens.N600, Role.SMALL);
                     } else {
                         Progress.circle(kit, x + cardW / 2f, y + 4 + thumbH / 2f, 7, Float.NaN);
@@ -422,7 +422,7 @@ public final class ScreenshotGalleryScreen extends EvadePanelScreen {
             Tex t = fullImage(s);
             if (t != null) drawFitted(ctx, t, 12, top, width - 24, bottom - top);
             else if (full != null && full.failed) {
-                String msg = "Can't read this image";
+                String msg = "Can’t read this image";
                 kit.textCentredY(msg, (width - width(msg, Role.BODY)) / 2, height / 2f, Tokens.N700, Role.BODY);
             } else {
                 Progress.circle(kit, width / 2f, height / 2f, 14, Float.NaN);
@@ -529,7 +529,7 @@ public final class ScreenshotGalleryScreen extends EvadePanelScreen {
                     afterDelete(s);
                 });
             } catch (Exception e) {
-                MinecraftClient.getInstance().execute(() -> Notifications.push("Screenshots", "Couldn't delete it: " + e.getMessage(), false));
+                MinecraftClient.getInstance().execute(() -> Notifications.push("Screenshots", "Couldn’t delete it: " + e.getMessage(), false));
             }
         });
     }
@@ -557,7 +557,7 @@ public final class ScreenshotGalleryScreen extends EvadePanelScreen {
                 Path back = Screenshots.restore(t);
                 MinecraftClient.getInstance().execute(() -> reload(viewing >= 0 ? back : null));
             } catch (Exception e) {
-                MinecraftClient.getInstance().execute(() -> Notifications.push("Screenshots", "Couldn't undo: " + e.getMessage(), false));
+                MinecraftClient.getInstance().execute(() -> Notifications.push("Screenshots", "Couldn’t undo: " + e.getMessage(), false));
             }
         });
     }

@@ -24,7 +24,7 @@ public class Hitboxes extends Module {
     public final ColorSetting boxColor = add(new ColorSetting("Box Color", 0xFFFFFFFF)
             .describe("Colour of the hitbox outline."));
     public final NumberSetting lineWidth = add(new NumberSetting("Line Width", 2.5, 1, 5, 0.5)
-            .describe("Thickness of the hitbox lines. The game's own is 2.5."));
+            .describe("Thickness of the hitbox lines. The game’s own is 2.5."));
     public final BooleanSetting eyeLine = add(new BooleanSetting("Eye Line", true)
             .describe("The line at eye height on players and mobs."));
     public final ColorSetting eyeColor = add(new ColorSetting("Eye Line Color", 0xFFE11D2E)

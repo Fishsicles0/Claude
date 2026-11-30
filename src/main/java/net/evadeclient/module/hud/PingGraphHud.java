@@ -26,7 +26,7 @@ public class PingGraphHud extends HudElementModule {
     private static final int[] SAMPLE = {42, 44, 41, 47, 52, 45, 43, 40, 61, 88, 54, 46, 44, 43, 45, 49, 42, 41, 44, 46};
 
     public final ModeSetting source = add(new ModeSetting("Source", "Live", "Live", "Tab List")
-            .describe("Live measures the round trip once a second with the game's own ping query. Tab List graphs the ping the server lists."));
+            .describe("Live measures the round trip once a second with the game’s own ping query. Tab List graphs the ping the server lists."));
     public final NumberSetting samples = add(new NumberSetting("Samples Shown", 60, 20, 240, 10)
             .describe("How many seconds of history the graph shows."));
     public final NumberSetting graphHeight = add(new NumberSetting("Graph Height", 28, 16, 64, 4)
@@ -34,7 +34,7 @@ public class PingGraphHud extends HudElementModule {
     public final NumberSetting barWidth = add(new NumberSetting("Bar Width", 2, 1, 4, 1)
             .describe("Pixels per sample. Wider bars make a wider graph."));
     public final ModeSetting range = add(new ModeSetting("Graph Range", "Auto", "Auto", "100 ms", "200 ms", "500 ms")
-            .describe("The ping that fills the graph's height. Auto fits it to the pings shown."));
+            .describe("The ping that fills the graph’s height. Auto fits it to the pings shown."));
     public final BooleanSetting header = add(new BooleanSetting("Header", true)
             .describe("Current, average and worst ping and the jitter above the graph."));
     public final NumberSetting goodBelow = add(new NumberSetting("Good Below", 80, 20, 300, 10)

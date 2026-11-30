@@ -58,18 +58,18 @@ public class Crosshair extends Module {
 
     private final ModeSetting style = add(new ModeSetting("Style", "Cross",
             "Cross", "Dot", "Circle", "Cross + Dot", "T", "X", "Square", "Arrow", "Circle + Dot", "Custom")
-            .describe("The crosshair's shape. Custom uses the pixels you draw in the editor (Pattern)."));
+            .describe("The crosshair’s shape. Custom uses the pixels you draw in the editor (Pattern)."));
     public final CrosshairPattern.PatternSetting pattern = add(new CrosshairPattern.PatternSetting("Pattern",
             CrosshairPattern.preset("Cross + Dot"), "click: open editor")
-            .describe("The Custom style's pixels. Click to draw your own, pick a preset or paste a code."));
+            .describe("The Custom style’s pixels. Click to draw your own, pick a preset or paste a code."));
     private final ModeSetting colorMode = add(new ModeSetting("Color Mode", "Static", "Static", INVERT, "Chroma")
-            .describe("Static uses Color. Invert flips what's behind it like the vanilla crosshair (always readable, no outline). Chroma cycles through the rainbow."));
+            .describe("Static uses Color. Invert flips what’s behind it like the vanilla crosshair (always readable, no outline). Chroma cycles through the rainbow."));
     private final ColorSetting color = add(new ColorSetting("Color", 0xFFFFFFFF)
-            .describe("The crosshair's colour while Color Mode is Static."));
+            .describe("The crosshair’s colour while Color Mode is Static."));
     private final NumberSetting chromaSpeed = add(new NumberSetting("Chroma Speed", 1.0, 0.2, 5.0, 0.1)
             .describe("How fast Chroma cycles: 1 goes round the rainbow every 4 seconds."));
     private final ColorSetting targetColor = add(new ColorSetting("Target Color", 0xFFE11D2E)
-            .describe("The crosshair's colour while you aim at a mob or player, with Highlight Targets on."));
+            .describe("The crosshair’s colour while you aim at a mob or player, with Highlight Targets on."));
     private final BooleanSetting highlight = add(new BooleanSetting("Highlight Targets", true)
             .describe("Use Target Color while you aim at a mob or player (not with Invert)."));
     private final NumberSetting opacity = add(new NumberSetting("Opacity", 1.0, 0.1, 1.0, 0.05)
@@ -79,7 +79,7 @@ public class Crosshair extends Module {
     private final NumberSetting gap = add(new NumberSetting("Gap", 2, 0, 10, 1)
             .describe("Empty pixels between the centre and the arms."));
     private final NumberSetting thickness = add(new NumberSetting("Thickness", 1, 1, 4, 1)
-            .describe("Width of the arms and of the Square's border."));
+            .describe("Width of the arms and of the Square’s border."));
     private final NumberSetting dotSize = add(new NumberSetting("Dot Size", 2, 1, 6, 1)
             .describe("The dot of Dot, Cross + Dot and Circle + Dot: 1 is a single pixel, each step adds a pixel all round."));
     private final NumberSetting circleThickness = add(new NumberSetting("Circle Thickness", 1, 1, 4, 0.5)
@@ -100,13 +100,13 @@ public class Crosshair extends Module {
             .describe("How quickly Dynamic Gap follows: higher is snappier."));
     private final ModeSetting attackIndicator = add(new ModeSetting("Attack Indicator", "Follow Vanilla",
             "Follow Vanilla", "Off", "Vanilla Texture", "Bar", "Ring")
-            .describe("Your attack cooldown under the crosshair. Follow Vanilla shows vanilla's when Video Settings' Attack Indicator is Crosshair."));
+            .describe("Your attack cooldown under the crosshair. Follow Vanilla shows vanilla’s when Video Settings' Attack Indicator is Crosshair."));
     private final ColorSetting indicatorColor = add(new ColorSetting("Indicator Color", 0xFFFFFFFF)
             .describe("Colour of the Bar or Ring attack cooldown indicator."));
     private final NumberSetting indicatorWidth = add(new NumberSetting("Indicator Width", 16, 8, 40, 1)
             .describe("Length of the Bar indicator."));
     private final NumberSetting indicatorOffset = add(new NumberSetting("Indicator Offset", 9, 4, 24, 1)
-            .describe("How far below the centre the indicator sits; the Ring's radius."));
+            .describe("How far below the centre the indicator sits; the Ring’s radius."));
     private final BooleanSetting thirdPerson = add(new BooleanSetting("Show In 3rd Person", false)
             .describe("Also draws the crosshair in third-person view, where the game normally hides it."));
     public final BooleanSetting hitMarker = add(new BooleanSetting("Hit Marker", false)

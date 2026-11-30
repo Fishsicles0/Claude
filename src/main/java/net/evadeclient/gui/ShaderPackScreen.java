@@ -80,7 +80,7 @@ public final class ShaderPackScreen extends EvadePanelScreen {
             Files.createDirectories(ShaderSwitch.packsDir());
             Util.getOperatingSystem().open(ShaderSwitch.packsDir());
         } catch (Exception e) {
-            Notifications.push("Couldn't open the folder", String.valueOf(e.getMessage()), false);
+            Notifications.push("Couldn’t open the folder", String.valueOf(e.getMessage()), false);
         }
     }
 
@@ -126,7 +126,7 @@ public final class ShaderPackScreen extends EvadePanelScreen {
                     PanelGlyphs.draw(ctx, pack == null ? "circle_slash" : "hub:sparkles", cx + 12, Math.round(mid - 7), 14, on ? Tokens.N950 : Tokens.N700);
                     String label = pack == null ? "Off" : ShaderSwitch.displayName(pack);
                     kit.textCentredY(ellipsize(label, Role.STRONG, cw - 160), cx + 40, mid - (pack == null ? 6 : 0), Tokens.N950, Role.STRONG);
-                    if (pack == null) kit.textCentredY("No shaders: the game's own look", cx + 40, mid + 7, Tokens.N700, Role.SMALL);
+                    if (pack == null) kit.textCentredY("No shaders: the game’s own look", cx + 40, mid + 7, Tokens.N700, Role.SMALL);
                     boolean live = pack == null ? current.isEmpty() : current.isPresent() && current.get().equals(pack);
                     int rx = cx + cw - 10;
                     if (live) rx -= Badge.draw(kit, rx - Badge.width(kit, "In use"), Math.round(mid - Badge.H / 2f), "In use", Badge.Tone.NEUTRAL) + Tokens.S3;

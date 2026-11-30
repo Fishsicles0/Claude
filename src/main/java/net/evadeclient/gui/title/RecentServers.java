@@ -149,7 +149,7 @@ public final class RecentServers {
             list = new ServerList(mc);
             list.loadFile();
         } catch (RuntimeException e) {
-            EvadeClient.LOG.warn("Title screen couldn't read the server list", e);
+            EvadeClient.LOG.warn("Title screen couldn’t read the server list", e);
             list = null;
         }
         List<String[]> wanted = new ArrayList<>(MAX);
@@ -244,7 +244,7 @@ public final class RecentServers {
             try {
                 list.saveFile();
             } catch (RuntimeException ex) {
-                EvadeClient.LOG.debug("Title screen couldn't save the server list", ex);
+                EvadeClient.LOG.debug("Title screen couldn’t save the server list", ex);
             }
         }
     }

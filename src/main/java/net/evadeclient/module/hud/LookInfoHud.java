@@ -30,15 +30,15 @@ import java.util.Locale;
  */
 public class LookInfoHud extends TextHudModule {
     private final BooleanSetting showIcon = add(new BooleanSetting("Show Icon", true)
-            .describe("The block's item (or the mob's spawn egg) in front of the text."));
+            .describe("The block’s item (or the mob’s spawn egg) in front of the text."));
     private final BooleanSetting showMod = add(new BooleanSetting("Show Mod", true)
-            .describe("Which game or mod the block or entity comes from (minecraft, or a mod's id)."));
+            .describe("Which game or mod the block or entity comes from (minecraft, or a mod’s id)."));
     private final BooleanSetting showTool = add(new BooleanSetting("Show Tool", true)
             .describe("Whether the item in your hand can harvest the block, or which tool it needs."));
     private final BooleanSetting showBreakTime = add(new BooleanSetting("Show Break Time", true)
             .describe("How long the block takes to break with the item in your hand, as you are now."));
     private final BooleanSetting showLight = add(new BooleanSetting("Show Light", true)
-            .describe("Block light and sky light on the face you're looking at (0 block light lets monsters spawn)."));
+            .describe("Block light and sky light on the face you’re looking at (0 block light lets monsters spawn)."));
     private final BooleanSetting showEntities = add(new BooleanSetting("Show Entities", true)
             .describe("Also show the name and type of a mob or player in reach. Never their health."));
 

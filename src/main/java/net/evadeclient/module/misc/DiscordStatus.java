@@ -36,15 +36,15 @@ public class DiscordStatus extends Module {
     private final StatusSetting status = add(new StatusSetting("Status", this::statusText, "")
             .describe("Whether Evade is connected to the Discord app on this computer."));
     private final BooleanSetting hideAddress = add(new BooleanSetting("Hide Server Address", true)
-            .describe("Show \"Playing multiplayer\" instead of the server's address, so friends don't see where you play."));
+            .describe("Show \"Playing multiplayer\" instead of the server’s address, so friends don’t see where you play."));
     private final BooleanSetting useListName = add(new BooleanSetting("Use Server List Name", false)
             .describe("Show the name you gave the server in your server list instead of its address."));
     private final BooleanSetting showTime = add(new BooleanSetting("Show Elapsed Time", true)
-            .describe("Show how long you've been playing under your status."));
+            .describe("Show how long you’ve been playing under your status."));
     private final ModeSetting timeFrom = add(new ModeSetting("Elapsed Since", "Current Activity", "Current Activity", "Game Start")
             .describe("Count the time from when you joined the current world or server, or from when the game started."));
     private final BooleanSetting showInMenus = add(new BooleanSetting("Show In Menus", true)
-            .describe("Keep a status (\"In menus\") while you're on the title screen. Off: no status outside a world."));
+            .describe("Keep a status (\"In menus\") while you’re on the title screen. Off: no status outside a world."));
     private final BooleanSetting showButton = add(new BooleanSetting("Show Discord Button", true)
             .describe("Add a \"Join the Discord\" button to your status so friends can find the Evade Discord."));
     /** The Discord application id to use when {@link #DISCORD_APP_ID} is empty (never shown in the menu). */
@@ -58,7 +58,7 @@ public class DiscordStatus extends Module {
     private int countdown;
 
     public DiscordStatus() {
-        super("Discord Status", "Shows what you're playing on your Discord profile.", Category.MISC);
+        super("Discord Status", "Shows what you’re playing on your Discord profile.", Category.MISC);
         ClientTickEvents.END_CLIENT_TICK.register(this::clientTick);
         setEnabled(true); // on by default; the server address stays hidden unless the player turns it on
     }

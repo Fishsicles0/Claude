@@ -29,7 +29,7 @@ public class TitleScreenModule extends Module {
             .describe("A button that joins the last server you played on again, in one click."));
     public final net.evadeclient.setting.ModeSetting background = add(new net.evadeclient.setting.ModeSetting("Background", "Panorama",
             "Panorama", "Evade Animated", "Evade Grid", "Solid Color", "Custom Image")
-            .describe("Behind the menu: the game's panorama, Evade's animated or plain backdrop, one colour, or your own picture."));
+            .describe("Behind the menu: the game’s panorama, Evade’s animated or plain backdrop, one colour, or your own picture."));
     public final net.evadeclient.setting.ColorSetting backgroundColor = add(new net.evadeclient.setting.ColorSetting("Background Color", 0xFF101015)
             .opaque().describe("The colour of Background: Solid Color."));
     /** The picture chosen for Custom Image (a file name in config/evade/backgrounds), "" for the first one there. */
@@ -42,9 +42,9 @@ public class TitleScreenModule extends Module {
             net.minecraft.util.Util.getOperatingSystem().open(net.evadeclient.gui.title.TitleBackground.folder()))
             .describe("Opens the folder Custom Image reads .png pictures from."));
     public final BooleanSetting blur = add(new BooleanSetting("Blur Panorama", false)
-            .describe("Softens the panorama with the game's menu blur (its strength is Menu Background Blur in Accessibility)."));
+            .describe("Softens the panorama with the game’s menu blur (its strength is Menu Background Blur in Accessibility)."));
     public final BooleanSetting sidePanels = add(new BooleanSetting("Side Panels", true)
-            .describe("Cards beside the buttons on wide screens: your account, servers to continue on and what's new in Evade."));
+            .describe("Cards beside the buttons on wide screens: your account, servers to continue on and what’s new in Evade."));
     public final BooleanSetting serverStatus = add(new BooleanSetting("Server Status", true)
             .describe("Pings the servers in Continue playing for players online and ping, like the server list does."));
     public final BooleanSetting showVersion = add(new BooleanSetting("Show Version", true)

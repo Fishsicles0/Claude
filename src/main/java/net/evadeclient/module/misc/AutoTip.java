@@ -33,7 +33,7 @@ public class AutoTip extends Module {
     public final NumberSetting minutes = add(new NumberSetting("Every (min)", 15, 1, 60, 1)
             .describe("How often to tip while you stay on the server."));
     private final StringSetting serverFilter = add(new StringSetting("Server Filter", "hypixel.net", "addresses split by |")
-            .describe("Only tip on servers whose address contains one of these, split with | (case doesn't matter)."));
+            .describe("Only tip on servers whose address contains one of these, split with | (case doesn’t matter)."));
     /** The only command AutoTip ever sends: shown as a read-only line, not a choice with one option. */
     private static final String COMMAND = "tip all";
     private final net.evadeclient.setting.StatusSetting command = add(new net.evadeclient.setting.StatusSetting("Command",
@@ -44,11 +44,11 @@ public class AutoTip extends Module {
     private final NumberSetting joinDelay = add(new NumberSetting("Join Delay (s)", 30, 10, 120, 5)
             .describe("How long after joining the first tip waits, with Tip On Join on."));
     private final BooleanSetting hideResponses = add(new BooleanSetting("Hide Responses", true)
-            .describe("Keep the server's replies to the tip out of chat."));
+            .describe("Keep the server’s replies to the tip out of chat."));
     private final ModeSetting summary = add(new ModeSetting("Summary", "Toast", "Off", "Chat", "Toast")
             .describe("One short note per tip: a toast, or a chat line in place of the hidden replies."));
     private final BooleanSetting showCount = add(new BooleanSetting("Show Count", false)
-            .describe("Number the summary with how many tips you've sent this session (Tip #3)."));
+            .describe("Number the summary with how many tips you’ve sent this session (Tip #3)."));
 
     /** When the last tip was sent; 0 means the timer hasn't started for this connection yet. */
     private long lastSent;

@@ -68,19 +68,19 @@ public class Scoreboard extends HudElementModule {
     public final ColorSetting numberColor = add(new ColorSetting("Number Color", 0xFFFF5555)
             .describe("The colour Recolor Numbers uses."));
     public final BooleanSetting hideServerIp = add(new BooleanSetting("Hide Server IP Line", false)
-            .describe("Drop the last line when it is just the server's address (play.example.net)."));
+            .describe("Drop the last line when it is just the server’s address (play.example.net)."));
     public final BooleanSetting showTitle = add(new BooleanSetting("Show Title", true)
-            .describe("Show the sidebar's title above the lines."));
+            .describe("Show the sidebar’s title above the lines."));
     public final NumberSetting maxLines = add(new NumberSetting("Max Lines", 15, 1, 15, 1)
             .describe("Show at most this many lines, from the top."));
     public final NumberSetting lineHeight = add(new NumberSetting("Line Height", 9, 8, 12, 1)
             .describe("Space per line in pixels. Vanilla uses 9."));
     public final BooleanSetting vanillaLook = add(new BooleanSetting("Vanilla Look", true)
-            .describe("Vanilla's flat dark strips. Off: Evade's panel, in the chosen Background Style."));
+            .describe("Vanilla’s flat dark strips. Off: Evade’s panel, in the chosen Background Style."));
     public final BooleanSetting textShadow = add(new BooleanSetting("Text Shadow", false)
-            .describe("Draw the sidebar's text with a shadow."));
+            .describe("Draw the sidebar’s text with a shadow."));
     public final BooleanSetting hide = add(new BooleanSetting("Hide Scoreboard", false)
-            .describe("Don't draw the sidebar at all."));
+            .describe("Don’t draw the sidebar at all."));
 
     /** One sidebar line: the name (team prefix and suffix included) and its score, or none. */
     private record Row(Text name, Text score, int scoreWidth) {}
@@ -126,10 +126,10 @@ public class Scoreboard extends HudElementModule {
         super("Scoreboard", "Hide or recolour the numbers, trim, restyle, move, resize or hide the sidebar.", Category.VISUALS,
                 -1, VANILLA_SPOT);
         setVisible(true); // a tweak to vanilla's sidebar: listed in the module list like the other visual mods
-        background.describe("Draw the sidebar's background.");
-        backgroundStyle.describe("The panel's style with Vanilla Look off.");
-        opacity.describe("How solid the sidebar's background is.");
-        smoothFont.describe("With Vanilla Look off, draw the sidebar in Evade's smooth font.");
+        background.describe("Draw the sidebar’s background.");
+        backgroundStyle.describe("The panel’s style with Vanilla Look off.");
+        opacity.describe("How solid the sidebar’s background is.");
+        smoothFont.describe("With Vanilla Look off, draw the sidebar in Evade’s smooth font.");
         // This module's own settings first, then the placement and visibility ones every HUD element has.
         List<Setting<?>> settings = getSettings();
         List<Setting<?>> own = List.of(numbers, recolorNumbers, numberColor, hideServerIp, showTitle, maxLines, lineHeight,

@@ -139,14 +139,14 @@ public final class OpenToFriendsScreen extends EvadeDialog {
                 y = para("Open to Friends lets Evade friends and your party join this world without a server. It needs the free e4mc mod, which the Evade launcher can add for you.", bx, y, bw, Tokens.N800, Role.BODY);
                 y += 8;
                 // The steps, numbered.
-                String[] steps = {"In the Evade launcher, open this instance's settings, then Extras.", "Turn on “Open to Friends”.", "Restart the game, then press this button again."};
+                String[] steps = {"In the Evade launcher, open this instance’s settings, then Extras.", "Turn on “Open to Friends”.", "Restart the game, then press this button again."};
                 for (int i = 0; i < steps.length; i++) {
                     Paint.circle(ctx, bx + 7, y + 5, 14, Tokens.N250);
                     String n = String.valueOf(i + 1);
                     kit.textCentredY(n, bx + 7 - kit.width(n, Role.TINY) / 2, y + 5, Tokens.N900, Role.TINY);
                     y = para(steps[i], bx + 22, y, bw - 22, Tokens.N950, Role.BODY) + 4;
                 }
-                note("info", Tokens.INFO, "e4mc is MIT licensed and downloaded from Modrinth by the launcher. It's off unless you turn it on.", y + 4);
+                note("info", Tokens.INFO, "e4mc is MIT licensed and downloaded from Modrinth by the launcher. It’s off unless you turn it on.", y + 4);
             }
             case NO_FRIENDS -> {
                 y = para("Invites go to your Evade friends and party, so Friends needs to be on and connected.", bx, y, bw, Tokens.N800, Role.BODY);
@@ -159,7 +159,7 @@ public final class OpenToFriendsScreen extends EvadeDialog {
                     Progress.circle(kit, bx + 6, y + 5, 6, Float.NaN);
                     kit.text("Waiting for e4mc…", bx + 18, y, Tokens.N950, Role.BODY);
                 } else if (error != null) note("warn", Tokens.WARN, error, y);
-                else if (OpenToFriends.timedOut()) note("warn", Tokens.WARN, "e4mc didn't answer. Check chat for its message, or try again.", y);
+                else if (OpenToFriends.timedOut()) note("warn", Tokens.WARN, "e4mc didn’t answer. Check chat for its message, or try again.", y);
             }
             case OPEN -> {
                 kit.text(people.isEmpty() ? "None of your friends or party are online right now." : "Pick who gets an invite (party members are picked).", bx, y, Tokens.N800, Role.BODY);

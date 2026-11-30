@@ -111,7 +111,7 @@ public class Clips extends Module {
     public final KeySetting saveKey = add(new KeySetting("Save Clip Key", GLFW.GLFW_KEY_F8)
             .describe("Press to save the last moments of gameplay as a clip."));
     public final ModeSetting recorder = add(new ModeSetting("Recorder", "Auto", "Auto", "Evade Clips", "Built-in")
-            .describe("Auto: uses the Evade Clips app whenever it's running (with sound), otherwise Evade's built-in recorder (video only, no sound). Or pick one yourself."));
+            .describe("Auto: uses the Evade Clips app whenever it’s running (with sound), otherwise Evade’s built-in recorder (video only, no sound). Or pick one yourself."));
     public final NumberSetting seconds = add(new NumberSetting("Clip Length (s)", 30, 10, 120, 5)
             .describe("Built-in recorder only. Evade Clips uses the replay length set in the app."));
     public final NumberSetting fps = add(new NumberSetting("Clip FPS", 30, 15, 60, 15)
@@ -126,11 +126,11 @@ public class Clips extends Module {
      * banner and pop-ups stay off screen while it records, so they aren't burned into every clip.
      */
     public final BooleanSetting showOverlays = add(new BooleanSetting("Show Overlays In Clips", false)
-            .describe("Lets Evade's recording dot, banners and pop-ups appear in built-in recordings. Off keeps them out of your clips."));
+            .describe("Lets Evade’s recording dot, banners and pop-ups appear in built-in recordings. Off keeps them out of your clips."));
     private final BooleanSetting kills = add(new BooleanSetting("Auto Clip Kills", true)
             .describe("Saves a clip by itself when you kill a player. Kills close together become one clip."));
     private final BooleanSetting pops = add(new BooleanSetting("Auto Clip Pops", true)
-            .describe("Saves a clip when a player you're fighting uses a Totem of Undying."));
+            .describe("Saves a clip when a player you’re fighting uses a Totem of Undying."));
     private final BooleanSetting deaths = add(new BooleanSetting("Auto Clip Deaths", false)
             .describe("Saves a clip of the moments before you die."));
     private final BooleanSetting wins = add(new BooleanSetting("Auto Clip Wins", true)
@@ -144,7 +144,7 @@ public class Clips extends Module {
     private final BooleanSetting launchApp = add(new BooleanSetting("Start Evade Clips With Game", true)
             .describe("Starts the Evade Clips app in the tray when the game starts, so instant replay is ready. Ignored when Recorder is Built-in."));
     private final NumberSetting port = add(new NumberSetting("App Port", 47821, 1024, 65535, 1)
-            .describe("Evade Clips' control port. Read from the app when it's installed; only used if it can't be."));
+            .describe("Evade Clips' control port. Read from the app when it’s installed; only used if it can’t be."));
 
     /** The replay buffer's cap: 600 MB, or a sixth of the game's memory when it has less than 3.6 GB. */
     private static final long MAX_BYTES = Math.min(600L << 20, Runtime.getRuntime().maxMemory() / 6);
@@ -274,7 +274,7 @@ public class Clips extends Module {
     private String eventServer;
 
     public Clips() {
-        super("Clips", "Instant replay and auto-clips: in Evade Clips when it's installed, or straight to MP4.", Category.MISC);
+        super("Clips", "Instant replay and auto-clips: in Evade Clips when it’s installed, or straight to MP4.", Category.MISC);
         instance = this;
         // On by default for people who installed Evade Clips; everyone else turns it on when they want it.
         setEnabled(java.nio.file.Files.exists(appDir().resolve("location.json")));

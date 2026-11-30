@@ -57,7 +57,7 @@ public final class HypixelKeyScreen extends EvadeDialog {
     private void save() {
         String key = SearchField.text(kit, FIELD).strip();
         if (!key.isEmpty() && !HypixelApi.validKey(key)) {
-            Notifications.push("Hypixel API Key", "That doesn't look like an API key", false);
+            Notifications.push("Hypixel API Key", "That doesn’t look like an API key", false);
             return;
         }
         onSave.accept(key);

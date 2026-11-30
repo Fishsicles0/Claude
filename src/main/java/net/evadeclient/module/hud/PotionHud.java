@@ -37,9 +37,9 @@ public class PotionHud extends HudElementModule {
     private final BooleanSetting compact = add(new BooleanSetting("Compact", false)
             .describe("One small line per effect: icon, name and time side by side."));
     private final BooleanSetting showIcon = add(new BooleanSetting("Show Icon", true)
-            .describe("The effect's icon."));
+            .describe("The effect’s icon."));
     private final BooleanSetting showName = add(new BooleanSetting("Show Name", true)
-            .describe("The effect's name."));
+            .describe("The effect’s name."));
     private final BooleanSetting showLevel = add(new BooleanSetting("Show Level", true)
             .describe("The level after the name (II, III...). Level I is never written, as in vanilla."));
     private final ModeSetting levelStyle = add(new ModeSetting("Level Style", "Roman", "Roman", "Number")
@@ -47,11 +47,11 @@ public class PotionHud extends HudElementModule {
     private final BooleanSetting showDuration = add(new BooleanSetting("Show Duration", true)
             .describe("The time left. Permanent effects show **:**, as in vanilla."));
     private final BooleanSetting blink = add(new BooleanSetting("Blink When Expiring", true)
-            .describe("Flash an effect's icon and turn its time red when it is about to run out."));
+            .describe("Flash an effect’s icon and turn its time red when it is about to run out."));
     private final NumberSetting blinkBelow = add(new NumberSetting("Blink Below", 10, 1, 60, 1)
             .describe("Seconds left at which an effect starts to blink."));
     private final ModeSetting colorBy = add(new ModeSetting("Name Color", "Theme", "Theme", "Effect", "Helpful/Harmful")
-            .describe("Colour of the effect names: plain, the effect's own colour, or green for helpful and red for harmful."));
+            .describe("Colour of the effect names: plain, the effect’s own colour, or green for helpful and red for harmful."));
     private final BooleanSetting hideInfinite = add(new BooleanSetting("Hide Permanent", false)
             .describe("Leave out effects that never run out (e.g. from a server or a mod)."));
     private final BooleanSetting hideAmbient = add(new BooleanSetting("Hide Beacon Effects", false)

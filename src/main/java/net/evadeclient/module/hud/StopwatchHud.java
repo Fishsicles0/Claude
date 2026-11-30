@@ -64,13 +64,13 @@ public class StopwatchHud extends TextHudModule {
     private final NumberSetting decimals = add(new NumberSetting("Decimals", 2, 0, 3, 1)
             .describe("Digits shown after the seconds."));
     private final ModeSetting timeSource = add(new ModeSetting("Time Source", "Real Time", "Real Time", "Game Ticks")
-            .describe("Real Time is wall-clock time. Game Ticks counts the world's ticks (20 a second), so lag and pauses don't count."));
+            .describe("Real Time is wall-clock time. Game Ticks counts the world’s ticks (20 a second), so lag and pauses don’t count."));
     private final BooleanSetting pauseWithGame = add(new BooleanSetting("Pause With Game", false)
             .describe("Real Time stops while the singleplayer pause menu is open."));
     private final NumberSetting shownLaps = add(new NumberSetting("Shown Laps", 3, 0, 8, 1)
             .describe("How many of the latest laps are listed under the time, newest first. The best lap is marked *."));
     private final ModeSetting lapTime = add(new ModeSetting("Lap Time", "Lap", "Lap", "Split", "Both")
-            .describe("Each lap row shows the lap's own time, the timer's reading when it was recorded, or both."));
+            .describe("Each lap row shows the lap’s own time, the timer’s reading when it was recorded, or both."));
     private final BooleanSetting lapDelta = add(new BooleanSetting("Lap Delta", true)
             .describe("How much faster (green) or slower (red) each lap was than the one before."));
 

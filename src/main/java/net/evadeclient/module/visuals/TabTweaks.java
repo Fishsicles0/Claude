@@ -27,7 +27,7 @@ public class TabTweaks extends Module {
     public static final int VANILLA_PING_SPACE = 13;
 
     public final BooleanSetting numericPing = add(new BooleanSetting("Numeric Ping", true)
-            .describe("Show each player's ping in milliseconds, coloured by quality, instead of signal bars."));
+            .describe("Show each player’s ping in milliseconds, coloured by quality, instead of signal bars."));
     public final BooleanSetting pingColours = add(new BooleanSetting("Ping Colours", true)
             .describe("Colour the ping number by quality: green, yellow, orange, red. Off: plain grey."));
     public final BooleanSetting selfFirst = add(new BooleanSetting("Yourself First", false)

@@ -89,9 +89,9 @@ public class Performance extends Module {
     public final NumberSetting entityDistance = add(new NumberSetting("Entity Distance", 64, 16, 160, 8)
             .describe("How far away entities are still drawn while Entity Culling is on, in blocks."));
     public final NumberSetting itemDistance = add(new NumberSetting("Item Distance", 32, 8, 128, 8)
-            .describe("Dropped items farther away than this aren't drawn."));
+            .describe("Dropped items farther away than this aren’t drawn."));
     public final NumberSetting decorationDistance = add(new NumberSetting("Decoration Distance", 48, 8, 128, 8)
-            .describe("Item frames, paintings, armor stands and display blocks farther away than this aren't drawn. Map art, holograms and named stands always are."));
+            .describe("Item frames, paintings, armor stands and display blocks farther away than this aren’t drawn. Map art, holograms and named stands always are."));
     public final BooleanSetting cullProjectiles = add(new BooleanSetting("Cull Projectiles & XP", false)
             .describe("Also skip far arrows, tridents, thrown items and experience orbs. Your own are always drawn. Off: the game decides, as usual."));
     public final NumberSetting projectileDistance = add(new NumberSetting("Projectile & XP Distance", 48, 16, 160, 8)
@@ -101,7 +101,7 @@ public class Performance extends Module {
     public final BooleanSetting blockEntityCulling = add(new BooleanSetting("Block Entity Culling", true)
             .describe("Skips drawing chests, signs, banners, beds and similar blocks farther away than Block Entity Distance."));
     public final NumberSetting blockEntityDistance = add(new NumberSetting("Block Entity Distance", 40, 16, 64, 4)
-            .describe("How far away chests, signs and other block entities are still drawn, in blocks. Never past the game's own 64."));
+            .describe("How far away chests, signs and other block entities are still drawn, in blocks. Never past the game’s own 64."));
     public final StatusSetting culledNow = add(new StatusSetting("Culled Right Now", this::culledNowText, "last frame")
             .describe("How many entities and block entities were skipped in the last frame."));
     public final BooleanSetting singleItems = add(new BooleanSetting("Render One Item Per Stack", true)
@@ -128,25 +128,25 @@ public class Performance extends Module {
             .describe("Stops drawing falling rain and snow. The weather itself and its sounds are unchanged."));
     /** On top of the game's "Reduce FPS when": applies only with "AFK" there (with "Minimized" the game keeps full speed). */
     public final BooleanSetting unfocusedCap = add(new BooleanSetting("Low FPS When Tabbed Out", true)
-            .describe("Lowers the frame rate while another window has focus, so your PC runs cooler. Only while the game's \"Reduce FPS when\" is AFK (its default)."));
+            .describe("Lowers the frame rate while another window has focus, so your PC runs cooler. Only while the game’s \"Reduce FPS when\" is AFK (its default)."));
     public final NumberSetting unfocusedFps = add(new NumberSetting("Tabbed Out FPS", 30, 5, 60, 5)
-            .describe("Frame rate used while Low FPS When Tabbed Out is on and the game isn't the focused window."));
+            .describe("Frame rate used while Low FPS When Tabbed Out is on and the game isn’t the focused window."));
     /** Only ever lowers the game's own 10 FPS while minimised; in a world it stays at {@link #MIN_WORLD_FPS} or more. */
     public final NumberSetting minimisedFps = add(new NumberSetting("Minimised FPS", 1, 1, 10, 1)
-            .describe("Frame rate while the game is minimised (the game's own is 10). Used as set outside a world (title screen, server list); in a world it never goes below 4, so the game keeps all 20 ticks a second."));
+            .describe("Frame rate while the game is minimised (the game’s own is 10). Used as set outside a world (title screen, server list); in a world it never goes below 4, so the game keeps all 20 ticks a second."));
     public final NumberSetting backgroundVolume = add(new NumberSetting("Volume When Tabbed Out %", 100, 0, 100, 10)
-            .describe("Turns every sound down while the game isn't the focused window. Your volume settings are never changed."));
+            .describe("Turns every sound down while the game isn’t the focused window. Your volume settings are never changed."));
     /** On top of the game's "Reduce FPS when": applies only with "AFK" there, and only ever lowers the game's own cap. */
     public final BooleanSetting afkCap = add(new BooleanSetting("Low FPS When AFK", true)
-            .describe("Lowers the frame rate after a while with no mouse or keyboard input; any input brings full speed back. Only while the game's \"Reduce FPS when\" is AFK."));
+            .describe("Lowers the frame rate after a while with no mouse or keyboard input; any input brings full speed back. Only while the game’s \"Reduce FPS when\" is AFK."));
     public final NumberSetting afkSeconds = add(new NumberSetting("AFK After (s)", 60, 15, 600, 15)
             .describe("Seconds without any input before Low FPS When AFK kicks in."));
     public final NumberSetting afkFps = add(new NumberSetting("AFK FPS", 15, 5, 60, 5)
-            .describe("Frame rate used while you are AFK. Only ever lowers the game's own cap."));
+            .describe("Frame rate used while you are AFK. Only ever lowers the game’s own cap."));
     public final BooleanSetting adaptive = add(new BooleanSetting("Adaptive Quality", false)
             .describe("While the frame rate is under Target FPS, thin particles first, then draw entities and block entities less far. Everything comes back once it recovers."));
     public final NumberSetting targetFps = add(new NumberSetting("Target FPS", 90, 30, 240, 10)
-            .describe("The frame rate Adaptive Quality aims for. Never above your Max Framerate or, with VSync, your monitor's refresh rate."));
+            .describe("The frame rate Adaptive Quality aims for. Never above your Max Framerate or, with VSync, your monitor’s refresh rate."));
     public final ModeSetting adaptSpeed = add(new ModeSetting("Adapt Speed", "Normal", "Slow", "Normal", "Fast")
             .describe("How quickly Adaptive Quality reacts to the frame rate."));
     public final StatusSetting adaptiveNow = add(new StatusSetting("Adaptive Now", this::adaptiveNowText, "live")
@@ -168,9 +168,9 @@ public class Performance extends Module {
             .describe("Lowers your render distance to this while Performance is on (0 = leave it alone). Far chunks cost the most frames, especially on laptop graphics."));
     /** Render Scale: the 3D world is drawn at this share of the window's resolution and scaled up (see {@link RenderScale}). */
     public final NumberSetting renderScale = add(new NumberSetting("Render Scale %", 100, 40, 100, 5)
-            .describe("Draws the 3D world at this share of your screen's resolution and scales it up, while the HUD, chat, menus and text stay sharp at full resolution. The biggest FPS win on laptop graphics: 70% draws half the pixels. 100 = off. Paused automatically while a shader pack is on, since shaders draw at their own resolution."));
+            .describe("Draws the 3D world at this share of your screen’s resolution and scales it up, while the HUD, chat, menus and text stay sharp at full resolution. The biggest FPS win on laptop graphics: 70% draws half the pixels. 100 = off. Paused automatically while a shader pack is on, since shaders draw at their own resolution."));
     public final ModeSetting upscale = add(new ModeSetting("Upscale", Upscaler.Mode.EVADE.label, Upscaler.LABELS)
-            .describe("How the smaller world image is scaled up. Evade (best): Evade's own edge-aware upscaler, which keeps edges clean and detail crisp, so 50 to 80% looks close to full resolution. Smooth: filtered, soft edges. Sharp: blocky, pixel-exact."));
+            .describe("How the smaller world image is scaled up. Evade (best): Evade’s own edge-aware upscaler, which keeps edges clean and detail crisp, so 50 to 80% looks close to full resolution. Smooth: filtered, soft edges. Sharp: blocky, pixel-exact."));
     public final BooleanSetting sharpen = add(new BooleanSetting("Sharpen", true)
             .describe("A light sharpening pass on the scaled-up world that wins back detail without halos. Costs next to nothing. Only used below 100%."));
     public final StatusSetting renderScaleNow = add(new StatusSetting("Render Scale Now", this::renderScaleText, "live")
@@ -179,7 +179,7 @@ public class Performance extends Module {
     private String renderScalePaused;
     /** Iris shader packs the launcher adds. "Leave Alone" never touches Iris; any other choice applies once when picked. */
     public final ModeSetting shaders = add(new ModeSetting("Shaders", "Leave Alone", "Leave Alone", "Off", "Evade Shaders", "Photon", "Complementary")
-            .describe("Switch shaders without opening Iris. Evade Shaders is Evade's own pack, free and fast on laptops (pick Potato to Ultra in its settings); Photon looks the best; Complementary is lighter. Shaders cost a lot of FPS, so they're best left Off for the highest frame rates."));
+            .describe("Switch shaders without opening Iris. Evade Shaders is Evade’s own pack, free and fast on laptops (pick Potato to Ultra in its settings); Photon looks the best; Complementary is lighter. Shaders cost a lot of FPS, so they’re best left Off for the highest frame rates."));
     public final StatusSetting shadersNow = add((StatusSetting) new StatusSetting("Shaders Now", net.evadeclient.util.ShaderSwitch::status, "click: pick a pack")
             .onClick(() -> mc.setScreen(new net.evadeclient.gui.ShaderPackScreen(mc.currentScreen)))
             .describe("Click to pick any shader pack in your shaderpacks folder, turn shaders off, or get more packs from Modrinth."));
@@ -191,26 +191,26 @@ public class Performance extends Module {
     public final BooleanSetting sharperTextures = add(new BooleanSetting("Sharper Distant Textures", false)
             .describe("Turns on anisotropic texture filtering when yours is off, so floors and walls stay crisp at a distance. Costs very little on most graphics cards. Ignored while Low-End PC Mode is on."));
     public final BooleanSetting borderless = add(new BooleanSetting("Borderless Fullscreen", false)
-            .describe("Fills the screen with a frameless window instead of the game's own fullscreen: instant Alt-Tab and no flicker on a second monitor. While F11 fullscreen is on, that one is used."));
+            .describe("Fills the screen with a frameless window instead of the game’s own fullscreen: instant Alt-Tab and no flicker on a second monitor. While F11 fullscreen is on, that one is used."));
     public final StatusSetting addons = add((StatusSetting) new StatusSetting("FPS Mods Installed", Performance::installedAddons,
             "click: get more").onClick(net.evadeclient.gui.ModBrowserScreen::openOptimization)
             .describe("How many of the performance mods the Evade installer adds are loaded right now. Click to find them in the Mod Browser."));
     public final BooleanSetting tuneSodium = add(new BooleanSetting("Tune Sodium Too", true)
-            .describe("FPS Mode also sets Sodium and Sodium Extra when they're installed: Max FPS turns off water, lava, fire and portal animations and the stars, and defers chunk updates; Max FPS and Balanced size Sodium's chunk build threads to your processor. Your own Sodium settings come back when you turn this off."));
+            .describe("FPS Mode also sets Sodium and Sodium Extra when they’re installed: Max FPS turns off water, lava, fire and portal animations and the stars, and defers chunk updates; Max FPS and Balanced size Sodium’s chunk build threads to your processor. Your own Sodium settings come back when you turn this off."));
     public final StatusSetting sodiumNow = add(new StatusSetting("Also Changed In Sodium", SodiumBridge::status, "live")
-            .describe("What Tune Sodium Too changed in Sodium right now, or why it couldn't."));
+            .describe("What Tune Sodium Too changed in Sodium right now, or why it couldn’t."));
     // HUD cache: Evade's widgets are drawn once and repeated until something changes (see HudCache).
     public final ModeSetting hudRefresh = add(new ModeSetting("HUD Refresh", "Auto", "Auto", "Every Frame", "60 Hz", "30 Hz")
-            .describe("How often Evade's HUD widgets are redrawn. Between redraws the last drawing is reused, and a widget whose text changes is redrawn at once. Auto: 60 times a second while the game runs above 90 FPS, every frame below that. Moving widgets (minimap, graphs, keystrokes while a key lights up) are drawn every frame."));
+            .describe("How often Evade’s HUD widgets are redrawn. Between redraws the last drawing is reused, and a widget whose text changes is redrawn at once. Auto: 60 times a second while the game runs above 90 FPS, every frame below that. Moving widgets (minimap, graphs, keystrokes while a key lights up) are drawn every frame."));
     public final StatusSetting hudCacheNow = add(new StatusSetting("HUD Cache Now", HudCache::status, "live")
-            .describe("How often Evade's HUD is actually being redrawn right now."));
+            .describe("How often Evade’s HUD is actually being redrawn right now."));
     // Battery and frame pacing.
     public final ModeSetting batteryCap = add(new ModeSetting("Battery FPS Cap", "60", "Off", "60", "90")
             .describe("While your laptop runs on battery, the frame rate is held at this, for a longer battery life and a cooler laptop. Plugged in, nothing changes."));
     public final StatusSetting powerNow = add(new StatusSetting("Power Now", this::powerText, "live")
             .describe("Whether your laptop is on battery or plugged in, and any Battery FPS Cap in effect."));
     public final BooleanSetting smoothPacing = add(new BooleanSetting("Smooth Pacing", false)
-            .describe("Caps the frame rate 3 below your monitor's refresh rate and spaces frames evenly, for steadier motion without VSync's input delay. Only used while VSync is off."));
+            .describe("Caps the frame rate 3 below your monitor’s refresh rate and spaces frames evenly, for steadier motion without VSync’s input delay. Only used while VSync is off."));
     /** The graphics the laptop profile last looked at (so it's applied once per GPU, not on every start). */
     public final StringSetting tunedGpu = add(new StringSetting("Tuned For Graphics", "", "").hidden());
     public final StatusSetting graphicsNow = add(new StatusSetting("Graphics", Performance::graphicsText, "detected")

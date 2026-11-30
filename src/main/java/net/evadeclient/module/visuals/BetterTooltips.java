@@ -115,11 +115,11 @@ public class BetterTooltips extends Module {
 
     // ---------------------------------------------------------------- containers
     public final ModeSetting shulkerDisplay = add(new ModeSetting("Shulker Display", "Grid", "Grid", "List", "Compact", "Off")
-            .describe("How shulker boxes and other filled containers show what's inside: a slot grid, a totalled list, one icon per item kind, or nothing extra."));
+            .describe("How shulker boxes and other filled containers show what’s inside: a slot grid, a totalled list, one icon per item kind, or nothing extra."));
     public final BooleanSetting tintByBox = add(new BooleanSetting("Tint By Box Colour", true)
-            .describe("Colours a shulker box's grid like the box itself."));
+            .describe("Colours a shulker box’s grid like the box itself."));
     public final BooleanSetting hideVanillaSummary = add(new BooleanSetting("Hide Vanilla Summary", true)
-            .describe("Leaves out the game's short \"and 3 more...\" list, so contents aren't shown twice."));
+            .describe("Leaves out the game’s short \"and 3 more...\" list, so contents aren’t shown twice."));
     public final BooleanSetting holdShiftToExpand = add(new BooleanSetting("Hold Shift To Expand", false)
             .describe("Shows the compact row of item kinds until you hold Shift, then the full grid or list."));
     public final ModeSetting listSort = add(new ModeSetting("List Sort", "Count", "Count", "Name", "Slot Order")
@@ -135,7 +135,7 @@ public class BetterTooltips extends Module {
     public final ModeSetting durabilityFormat = add(new ModeSetting("Durability Format", "Remaining/Max", "Remaining/Max", "Percent", "Remaining", "Both")
             .describe("120/250, 48%, 120, or 120/250 (48%)."));
     public final BooleanSetting onlyWhenDamaged = add(new BooleanSetting("Only When Damaged", false)
-            .describe("Leaves the durability line off items that haven't been used yet."));
+            .describe("Leaves the durability line off items that haven’t been used yet."));
     public final BooleanSetting unbreakingEstimate = add(new BooleanSetting("Unbreaking Estimate", true)
             .describe("On Unbreaking items, adds about how many uses are really left (Unbreaking skips some of the wear)."));
     public final NumberSetting lowWarning = add(new NumberSetting("Low Warning %", 10, 0, 50, 5)
@@ -156,7 +156,7 @@ public class BetterTooltips extends Module {
             .describe("Shows how many items a fuel smelts in a furnace, and for how long it burns."));
     // ---------------------------------------------------------------- previews
     public final BooleanSetting mapPreview = add(new BooleanSetting("Map Preview", true)
-            .describe("Filled maps show their picture, for maps your game already has (ones you've held or seen in an item frame)."));
+            .describe("Filled maps show their picture, for maps your game already has (ones you’ve held or seen in an item frame)."));
     public final NumberSetting mapSize = add(new NumberSetting("Map Preview Size", 96, 64, 128, 16)
             .describe("How big the map picture is, in GUI pixels."));
     public final BooleanSetting bookPreview = add(new BooleanSetting("Book Preview", true)

@@ -107,7 +107,7 @@ public final class SettingsPage {
         }
         if (!client) {
             section("Share");
-            rows.add(new Row(K_SHARE, "share", "Share settings", "A code with this mod's settings, for chat or a message", false, rowH(true)));
+            rows.add(new Row(K_SHARE, "share", "Share settings", "A code with this mod’s settings, for chat or a message", false, rowH(true)));
         }
     }
 
@@ -217,7 +217,7 @@ public final class SettingsPage {
         boolean changed = hasChanged(mod);
         int resetW = changed ? Button.width(k, "Reset", Button.Size.SM, "reset", false) : 0;
         // Where you are: the list this page belongs to, above the name.
-        String crumb = modulePage ? (host.page() == MenuPage.SETTINGS ? "All mods" : host.page().label) + "  ›" : "Evade";
+        String crumb = modulePage ? (host.page() == MenuPage.SETTINGS ? "All mods" : host.page().label) : "Evade";
         k.text(crumb, x, top - 1, Tokens.N700, Role.LABEL);
         int titleMax = host.headerRight() - x - resetW - 70;
         String name = host.fit(modulePage ? mod.getName() : "Settings", Role.HEADLINE, titleMax);
@@ -236,7 +236,7 @@ public final class SettingsPage {
                 if (mod instanceof HudElementModule hem) hem.resetPosition();
                 EvadeClient.config.save();
             });
-            k.tooltip("reset", "Reset every setting", "Back to Evade's defaults", host.headerRight() - resetW, Math.round(cy - 10), host.headerRight(), Math.round(cy + 10));
+            k.tooltip("reset", "Reset every setting", "Back to Evade’s defaults", host.headerRight() - resetW, Math.round(cy - 10), host.headerRight(), Math.round(cy + 10));
         }
     }
 
@@ -571,7 +571,7 @@ public final class SettingsPage {
         MinecraftClient mc = MinecraftClient.getInstance();
         if (copy) {
             String code = net.evadeclient.config.ModShare.code(mod);
-            if (code == null) { Notifications.push(mod.getName(), "Couldn't make a code", false); return; }
+            if (code == null) { Notifications.push(mod.getName(), "Couldn’t make a code", false); return; }
             mc.keyboard.setClipboard(code);
             Notifications.push(mod.getName(), "Settings code copied", true);
         } else {
@@ -601,8 +601,8 @@ public final class SettingsPage {
 
     private boolean bindKey(Object target, int code) {
         boolean valid = KeySetting.isMouse(code) ? KeySetting.isValidMouse(code) : code != GLFW.GLFW_KEY_UNKNOWN && KeySetting.isValidKey(code);
-        if (!valid) { reject(target, "Can't bind that"); return false; }
-        if (!isMenuKey(target) && code == cs().menuKey.get()) { reject(target, "That's the Menu Key"); return false; }
+        if (!valid) { reject(target, "Can’t bind that"); return false; }
+        if (!isMenuKey(target) && code == cs().menuKey.get()) { reject(target, "That’s the Menu Key"); return false; }
         if (target instanceof Module m) m.setKey(code);
         else if (target instanceof KeySetting k) {
             if (!k.accepts(code)) { reject(target, "Keys only here"); return false; }

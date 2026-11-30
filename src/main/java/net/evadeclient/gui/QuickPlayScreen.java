@@ -47,7 +47,7 @@ public final class QuickPlayScreen extends Screen {
     private int wx, wy, ww, wh;
 
     public QuickPlayScreen(Screen parent) {
-        super(Text.literal("Quick Play"));
+        super(Text.literal("Quick play"));
         this.parent = parent;
         QuickPlay qp = QuickPlay.instance();
         this.game = QuickPlay.gameNamed(qp == null ? "" : qp.lastGame());
@@ -144,7 +144,7 @@ public final class QuickPlayScreen extends Screen {
 
     private void renderSidebar(DrawContext ctx) {
         int x = wx + 12, w = SIDE - 18;
-        kit.text("Quick Play", x + 4, wy + 16, Tokens.N950, Role.HEADLINE);
+        kit.text("Quick play", x + 4, wy + 16, Tokens.N950, Role.HEADLINE);
         kit.text("Hypixel games", x + 4, wy + 38, Tokens.N700, Role.SMALL);
         int y = wy + 58;
         Sidebar.highlight(kit, "games", x, w);
@@ -255,7 +255,7 @@ public final class QuickPlayScreen extends Screen {
             // No per-card colour edge: the game's colour is said once, in the header (seven coloured slashes in one
             // view read as noise, and a red game colour became a second accent).
             kit.text(kit.ellipsize(m.label(), Role.STRONG, w - 36), x + 12, y + 12, Tokens.N950, Role.STRONG);
-            kit.text("/" + m.command(), x + 12, y + 30, Tokens.N600, Role.SMALL);
+            kit.text("/" + m.command(), x + 12, y + 30, Tokens.N700, Role.SMALL);
             if (on && kit.hovered(id)) Icons.draw(ctx, "chevron_r", x + w - 16, y + CARD_H - 18, 8, Tokens.N800);
         } finally {
             Surface.endCard(kit);

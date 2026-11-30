@@ -69,7 +69,7 @@ public class WeatherChanger extends Module {
     private final Random random = Random.create();
 
     public WeatherChanger() {
-        super("Weather Changer", "Change the weather you see. The server's weather is untouched.", Category.MODS);
+        super("Weather Changer", "Change the weather you see. The server’s weather is untouched.", Category.MODS);
         instance = this;
     }
 

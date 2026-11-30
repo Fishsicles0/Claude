@@ -65,9 +65,9 @@ public class CompassHud extends HudElementModule {
     private final BooleanSetting deathMarker = add(new BooleanSetting("Death Marker", true)
             .describe("Mark where you last died."));
     private final BooleanSetting spawnMarker = add(new BooleanSetting("Spawn Marker", false)
-            .describe("Mark the world spawn, while you're in its dimension."));
+            .describe("Mark the world spawn, while you’re in its dimension."));
     private final BooleanSetting markerDistance = add(new BooleanSetting("Marker Distance", true)
-            .describe("Show each marker's distance next to it."));
+            .describe("Show each marker’s distance next to it."));
     private final BooleanSetting pinOffScreen = add(new BooleanSetting("Pin Off-Screen", true)
             .describe("Keep markers outside the strip at its ends, pointing the way to turn."));
 

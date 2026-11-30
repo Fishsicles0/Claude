@@ -48,19 +48,19 @@ public class SaturationHud extends TextHudModule {
     private final BooleanSetting showText = add(new BooleanSetting("Show Text", true)
             .describe("Show the saturation readout. Off keeps only the marks on the hunger bar."));
     private final ModeSetting format = add(new ModeSetting("Format", "Value", "Value", "Labelled", "Of Cap", "Percent")
-            .describe("7.5 Sat, Saturation: 7.5, 7.5 / 18 (it can't go above your food level) or a percentage of that cap."));
+            .describe("7.5 Sat, Saturation: 7.5, 7.5 / 18 (it can’t go above your food level) or a percentage of that cap."));
     private final NumberSetting decimals = add(new NumberSetting("Decimals", 1, 0, 2, 1)
             .describe("Digits after the decimal point."));
     private final BooleanSetting showFood = add(new BooleanSetting("Show Food Level", false)
             .describe("Also show your food level (0 to 20)."));
     private final ModeSetting syncMode = add(new ModeSetting("Sync Mode", "Mark Stale", "Server Only", "Mark Stale", "Estimate")
-            .describe("The server only resends saturation when your food or health changes. Mark Stale dims the value once it's likely out of date; Estimate counts sprinting, jumps, swimming, mining and hits to keep it current (it may under-count by up to one point)."));
+            .describe("The server only resends saturation when your food or health changes. Mark Stale dims the value once it’s likely out of date; Estimate counts sprinting, jumps, swimming, mining and hits to keep it current (it may under-count by up to one point)."));
     private final BooleanSetting dynamicColor = add(new BooleanSetting("Dynamic Color", false)
             .describe("Colour the value from red (empty) through yellow to green (full)."));
     private final NumberSetting warnBelow = add(new NumberSetting("Warn Below", 2, 0, 10, 0.5)
             .describe("Show the value in Warn Color below this much saturation (0 turns it off)."));
     private final ColorSetting warnColor = add(new ColorSetting("Warn Color", 0xFFFF4D5E)
-            .describe("The value's colour below Warn Below."));
+            .describe("The value’s colour below Warn Below."));
     private final BooleanSetting emptyAlert = add(new BooleanSetting("Empty Alert", false)
             .describe("A toast and a soft note when saturation runs out and your food bar starts to drop."));
     private final BooleanSetting hideInCreative = add(new BooleanSetting("Hide In Creative", true)

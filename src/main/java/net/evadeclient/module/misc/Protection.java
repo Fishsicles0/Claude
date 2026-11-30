@@ -26,7 +26,7 @@ import java.util.Map;
  */
 public class Protection extends Module {
     private final ModeSetting thresholdMode = add(new ModeSetting("Threshold Mode", "Percent", "Percent", "Uses Left")
-            .describe("Warn at a share of an item's durability, or at a number of uses left."));
+            .describe("Warn at a share of an item’s durability, or at a number of uses left."));
     public final NumberSetting percent = add(new NumberSetting("Warn At %", 10, 2, 50, 1)
             .describe("Percent mode: warn once an item is down to this much of its durability."));
     private final NumberSetting warnUses = add(new NumberSetting("Warn At Uses", 25, 5, 200, 5)

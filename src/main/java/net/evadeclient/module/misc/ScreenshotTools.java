@@ -58,7 +58,7 @@ public class ScreenshotTools extends Module {
     private final net.evadeclient.setting.StatusSetting gallery = add((net.evadeclient.setting.StatusSetting)
             new net.evadeclient.setting.StatusSetting("Screenshot Gallery", () -> "Open", "click: open")
                     .onClick(() -> net.evadeclient.gui.ScreenshotGalleryScreen.openFromCurrent())
-                    .describe("Browse this game folder's screenshots: view, copy, rename and delete them (also .shots)."));
+                    .describe("Browse this game folder’s screenshots: view, copy, rename and delete them (also .shots)."));
 
     /** The client-side command the buttons run. Fabric runs it locally; it is never sent to the server. */
     public static final String COMMAND = "evadeshot";

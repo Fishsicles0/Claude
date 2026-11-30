@@ -22,11 +22,11 @@ public class ClientSettings extends Module {
     public final net.evadeclient.setting.ColorSetting customAccent = add(new net.evadeclient.setting.ColorSetting("Custom Accent", 0xFFE11D2E)
             .opaque().describe("Any accent colour you like, used when Accent Color is Custom."));
     public final net.evadeclient.setting.ColorSetting windowColor = add(new net.evadeclient.setting.ColorSetting("Window Color", 0x00000000)
-            .opaque().describe("The Evade menu's background. Theme (the default) follows the Theme preset."));
+            .opaque().describe("The Evade menu’s background. Theme (the default) follows the Theme preset."));
     public final net.evadeclient.setting.ColorSetting cardColor = add(new net.evadeclient.setting.ColorSetting("Card Color", 0x00000000)
             .opaque().describe("Cards, rows and buttons in the Evade menu. Theme (the default) follows the Theme preset."));
     public final net.evadeclient.setting.ColorSetting textColor = add(new net.evadeclient.setting.ColorSetting("Text Color", 0x00000000)
-            .opaque().describe("The menu's main text; dimmer text is mixed from it. Theme (the default) follows the Theme preset."));
+            .opaque().describe("The menu’s main text; dimmer text is mixed from it. Theme (the default) follows the Theme preset."));
     public final net.evadeclient.setting.StatusSetting copyTheme = add(new net.evadeclient.setting.StatusSetting("Copy Theme Code",
             () -> net.evadeclient.util.ThemeStudio.export(this), "click: copy").onClick(() -> net.evadeclient.util.ThemeStudio.copy(this))
             .describe("Copies your theme (preset, accent and custom colours) as a short EVTH1: code to share."));
@@ -34,9 +34,9 @@ public class ClientSettings extends Module {
             () -> "from clipboard", "click: paste").onClick(() -> net.evadeclient.util.ThemeStudio.paste(this))
             .describe("Applies an EVTH1: theme code from your clipboard."));
     public final BooleanSetting smoothFont = add(new BooleanSetting("Smooth Font", true)
-            .describe("Draw the Evade menu in Evade's smooth font instead of the pixel font."));
+            .describe("Draw the Evade menu in Evade’s smooth font instead of the pixel font."));
     public final BooleanSetting autoHudScale = add(new BooleanSetting("Auto HUD Scale", true)
-            .describe("Keeps Evade's HUD widgets a sensible size whatever your GUI Scale, so they don't cover the scoreboard on small screens."));
+            .describe("Keeps Evade’s HUD widgets a sensible size whatever your GUI Scale, so they don’t cover the scoreboard on small screens."));
     public final net.evadeclient.setting.NumberSetting hudSize = add(new net.evadeclient.setting.NumberSetting("HUD Size", 100, 50, 200, 5)
             .describe("Makes every Evade HUD widget bigger or smaller at once, in percent."));
     public final BooleanSetting hudGrid = add(new BooleanSetting("HUD Editor Grid", false)
@@ -46,17 +46,17 @@ public class ClientSettings extends Module {
     public final AnimationsSetting animations = add(new AnimationsSetting("Animations")
             .describe("Motion in the menus and HUD. Reduced keeps only short fades (no parallax, tilt or sliding); Off makes everything change instantly."));
     public final net.evadeclient.setting.ModeSetting density = add(new net.evadeclient.setting.ModeSetting("Density", "Dense", "Dense", "Comfortable")
-            .describe("How tall list rows are in Evade's redesigned screens: Dense fits more, Comfortable gives bigger targets."));
+            .describe("How tall list rows are in Evade’s redesigned screens: Dense fits more, Comfortable gives bigger targets."));
     public final net.evadeclient.setting.NumberSetting uiScale = add(new net.evadeclient.setting.NumberSetting("UI Scale", 100, 90, 130, 5)
-            .describe("Makes Evade's redesigned screens a little smaller or bigger than your GUI Scale, in percent."));
+            .describe("Makes Evade’s redesigned screens a little smaller or bigger than your GUI Scale, in percent."));
     public final BooleanSetting reduceTransparency = add(new BooleanSetting("Reduce Transparency", false)
             .describe("Solid panels instead of see-through glass, and no glow effects."));
     public final BooleanSetting highContrast = add(new BooleanSetting("High Contrast", false)
             .describe("Stronger borders and no glow, so every control stands out clearly."));
     public final net.evadeclient.setting.ModeSetting glass = add(new net.evadeclient.setting.ModeSetting("Evade Glass", "Auto", "Auto", "Full", "Lite", "Off")
-            .describe("The glass look of Evade's menus. Full bends and frosts what is behind the glass; Lite is a lighter tinted glass for slower computers; Off uses solid panels. Auto picks for your computer. Reduce Transparency and High Contrast always turn it off."));
+            .describe("The glass look of Evade’s menus. Full bends and frosts what is behind the glass; Lite is a lighter tinted glass for slower computers; Off uses solid panels. Auto picks for your computer. Reduce Transparency and High Contrast always turn it off."));
     public final BooleanSetting evadeToasts = add(new BooleanSetting("Evade Toasts", true)
-            .describe("Shows the game's and other mods' pop-up messages (like \"World saved\") in Evade's toast style."));
+            .describe("Shows the game’s and other mods' pop-up messages (like \"World saved\") in Evade’s toast style."));
     public final BooleanSetting toggleMessages = add(new BooleanSetting("Keybind Messages", true)
             .describe("Shows a small pop-up when you turn a mod on or off with its key."));
 

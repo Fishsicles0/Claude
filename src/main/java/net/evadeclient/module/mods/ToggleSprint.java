@@ -38,27 +38,27 @@ public class ToggleSprint extends TextHudModule {
     private final ModeSetting sprintMode = add(new ModeSetting("Sprint Mode", "Toggle", "Toggle", "Hold", "Always")
             .describe("Toggle: tap to start or stop sprinting. Hold: sprint only while the key is held. Always: always sprint when you can."));
     private final KeySetting toggleKey = add(new KeySetting("Toggle Key", GLFW.GLFW_KEY_UNKNOWN, true)
-            .describe("A separate key that toggles sprint, leaving the game's sprint key as a normal hold. None uses the sprint key itself."));
+            .describe("A separate key that toggles sprint, leaving the game’s sprint key as a normal hold. None uses the sprint key itself."));
     private final ModeSetting sprintOnJoin = add(new ModeSetting("Sprint On Join", REMEMBER, REMEMBER, ON, OFF)
             .describe("Whether sprint starts toggled on when you join a world or server. Remember keeps it as you left it."));
 
     // ---- Sneak
     private final BooleanSetting sneak = add(new BooleanSetting("Toggle Sneak", false)
-            .describe("Tap sneak to stay sneaking, tap again to stand. Off while the game's own Sneak: Toggle is on."));
+            .describe("Tap sneak to stay sneaking, tap again to stand. Off while the game’s own Sneak: Toggle is on."));
     private final ModeSetting sneakOnJoin = add(new ModeSetting("Sneak On Join", OFF, REMEMBER, ON, OFF)
             .describe("Whether a toggled sneak starts on when you join a world or server. Remember keeps it as you left it."));
     private final BooleanSetting releaseMounting = add(new BooleanSetting("Release Sneak When Mounting", true)
-            .describe("Stand up when you get on a horse, boat or minecart, so a toggled sneak doesn't get you straight off again."));
+            .describe("Stand up when you get on a horse, boat or minecart, so a toggled sneak doesn’t get you straight off again."));
     private final BooleanSetting releaseFlying = add(new BooleanSetting("Release Sneak When Flying", true)
-            .describe("Stand up when you start flying or gliding, so you don't keep sinking. Tap sneak again to toggle it back."));
+            .describe("Stand up when you start flying or gliding, so you don’t keep sinking. Tap sneak again to toggle it back."));
     private final BooleanSetting releaseWater = add(new BooleanSetting("Release Sneak In Water", false)
-            .describe("Stand up when you go into water, so you don't keep sinking. Tap sneak again to toggle it back."));
+            .describe("Stand up when you go into water, so you don’t keep sinking. Tap sneak again to toggle it back."));
     private final BooleanSetting pauseInMenus = add(new BooleanSetting("Pause In Menus", true)
             .describe("Let go of a toggled sprint and sneak while a menu or chat is open; they come back when it closes."));
 
     // ---- Status line
     private final BooleanSetting showHud = add(new BooleanSetting("Show Status", true)
-            .describe("Shows a line of text on screen saying whether you're sprinting or sneaking, and why."));
+            .describe("Shows a line of text on screen saying whether you’re sprinting or sneaking, and why."));
     private final StringSetting sprintToggledText = add(label("Sprint Toggled Text", "Sprinting (Toggled)")
             .describe("What the status line says while sprint is toggled on. Leave blank to hide that line."));
     private final StringSetting sprintHeldText = add(label("Sprint Held Text", "Sprinting (Key Held)")
@@ -70,9 +70,9 @@ public class ToggleSprint extends TextHudModule {
     private final StringSetting sneakHeldText = add(label("Sneak Held Text", "Sneaking (Key Held)")
             .describe("What the status line says while you hold the sneak key. Leave blank to hide that line."));
     private final BooleanSetting showWhenIdle = add(new BooleanSetting("Show When Idle", false)
-            .describe("Show a line even when you're neither sprinting nor sneaking."));
+            .describe("Show a line even when you’re neither sprinting nor sneaking."));
     private final StringSetting idleText = add(label("Idle Text", "Walking")
-            .describe("What the status line says while you're neither sprinting nor sneaking, with Show When Idle on."));
+            .describe("What the status line says while you’re neither sprinting nor sneaking, with Show When Idle on."));
 
     // ---- Remembered between sessions (never shown)
     private final BooleanSetting lastSprint = add(new BooleanSetting("Last Sprint", true).hidden());

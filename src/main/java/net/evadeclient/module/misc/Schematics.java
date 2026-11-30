@@ -63,13 +63,13 @@ public class Schematics extends Module {
     // -- schematic
     private final StatusSetting schematicRow = add((StatusSetting) new StatusSetting("Schematic", this::schematicLabel, "click: choose")
             .onClick(() -> net.evadeclient.gui.SchematicBrowserScreen.open(mc.currentScreen))
-            .describe("The schematic you're building. Click to pick one from your schematics folder (also .schem list)."));
+            .describe("The schematic you’re building. Click to pick one from your schematics folder (also .schem list)."));
     private final StatusSetting folderRow = add((StatusSetting) new StatusSetting("Schematics Folder", () -> "schematics", "click: open folder")
             .onClick(Schematics::openFolder)
-            .describe("Opens the game folder's schematics folder: put .litematic, .schem and .nbt files here."));
+            .describe("Opens the game folder’s schematics folder: put .litematic, .schem and .nbt files here."));
     private final StatusSetting materialsRow = add((StatusSetting) new StatusSetting("Material List", this::materialsLabel, "click: open")
             .onClick(() -> net.evadeclient.gui.MaterialListScreen.open(mc.currentScreen))
-            .describe("What the schematic needs, what's already placed and what you carry; copy it as text (also .schem materials)."));
+            .describe("What the schematic needs, what’s already placed and what you carry; copy it as text (also .schem materials)."));
     private final ModeSetting placeAt = add(new ModeSetting("Place At", "Feet", "Feet", "Looked-at Block")
             .describe("Where a newly loaded schematic starts: its corner at your feet, or next to the block you look at."));
     // -- ghost
@@ -82,7 +82,7 @@ public class Schematics extends Module {
     private final NumberSetting maxBlocks = add(new NumberSetting("Max Ghost Blocks", 15000, 1000, 50000, 1000)
             .describe("The most ghost blocks drawn at once (the nearest ones). Lower it if a big build costs FPS."));
     private final BooleanSetting showBox = add(new BooleanSetting("Show Box", true)
-            .describe("Outlines the schematic's whole area, and the selection you're marking."));
+            .describe("Outlines the schematic’s whole area, and the selection you’re marking."));
     // -- verifier
     private final BooleanSetting verifier = add(new BooleanSetting("Verifier", false)
             .describe("Checks the build against the blocks you can see: missing blue, wrong red, wrong way orange, in the way magenta."));
@@ -93,7 +93,7 @@ public class Schematics extends Module {
     private final ColorSetting missingColor = add(new ColorSetting("Missing Color", 0xFF3D7BFF).opaque()
             .describe("Verifier colour for blocks that still need placing."));
     private final ColorSetting wrongColor = add(new ColorSetting("Wrong Block Color", 0xFFFF4D5E).opaque()
-            .describe("Verifier colour for a different block than the schematic's."));
+            .describe("Verifier colour for a different block than the schematic’s."));
     private final ColorSetting stateColor = add(new ColorSetting("Wrong State Color", 0xFFFF8A1F).opaque()
             .describe("Verifier colour for the right block facing or set up the wrong way."));
     private final ColorSetting extraColor = add(new ColorSetting("Extra Block Color", 0xFFFF3DF0).opaque()
@@ -102,7 +102,7 @@ public class Schematics extends Module {
     private final ModeSetting layers = add(new ModeSetting("Layers", "All", "All", "Single", "Below", "Above")
             .describe("Show every layer, just one, everything up to it, or everything from it up."));
     private final NumberSetting layer = add(new NumberSetting("Layer", 0, 0, 1023, 1)
-            .describe("The layer Single/Below/Above use, counted from the schematic's bottom (0)."));
+            .describe("The layer Single/Below/Above use, counted from the schematic’s bottom (0)."));
     // -- keys
     private final BooleanSetting lockPlacement = add(new BooleanSetting("Lock Placement", false)
             .describe("Stops the nudge, turn and mirror keys from moving the schematic by accident."));
@@ -123,9 +123,9 @@ public class Schematics extends Module {
     private final KeySetting mirrorKey = add(new KeySetting("Mirror Key", GLFW.GLFW_KEY_UNKNOWN)
             .describe("Steps the mirror: none, front-back, left-right (also .schem mirror)."));
     private final KeySetting layerUpKey = add(new KeySetting("Layer Up Key", GLFW.GLFW_KEY_UNKNOWN)
-            .describe("Shows the next layer up (switches Layers to Single if it's on All)."));
+            .describe("Shows the next layer up (switches Layers to Single if it’s on All)."));
     private final KeySetting layerDownKey = add(new KeySetting("Layer Down Key", GLFW.GLFW_KEY_UNKNOWN)
-            .describe("Shows the next layer down (switches Layers to Single if it's on All)."));
+            .describe("Shows the next layer down (switches Layers to Single if it’s on All)."));
     private final KeySetting cornerKey = add(new KeySetting("Selection Corner Key", GLFW.GLFW_KEY_UNKNOWN)
             .describe("Marks the block you look at as a corner of the area to save: first corner, then second, in turn."));
     // -- singleplayer

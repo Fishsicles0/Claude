@@ -81,7 +81,7 @@ public final class ServerPromptScreen extends EvadeDialog {
         if (prompt.transfer()) {
             y = para("This server wants to send you to " + prompt.address() + ".", bx, y, bw, Tokens.N950, Role.BODY);
             if (!prompt.text().isEmpty()) y = para(prompt.text(), bx, y + 4, bw, Tokens.N800, Role.BODY);
-            note("info", Tokens.INFO, "You'll leave this server. Nothing happens unless you click Join.", y + 8);
+            note("info", Tokens.INFO, "You’ll leave this server. Nothing happens unless you click Join.", y + 8);
         } else {
             y = para(prompt.text().isEmpty() ? "Type your answer." : prompt.text(), bx, y, bw, Tokens.N800, Role.BODY);
             y += 8;

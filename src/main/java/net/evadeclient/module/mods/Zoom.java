@@ -71,7 +71,7 @@ public class Zoom extends Module {
     private final NumberSetting zoomSensitivity = add(new NumberSetting("Zoom Sensitivity %", 100, 10, 100, 5)
             .describe("Scaled: mouse sensitivity while zoomed, on top of the automatic slowdown."));
     private final BooleanSetting cinematic = add(new BooleanSetting("Cinematic Camera", false)
-            .describe("Turn on vanilla's smooth Cinematic Camera while zoomed."));
+            .describe("Turn on vanilla’s smooth Cinematic Camera while zoomed."));
     private final BooleanSetting hideHand = add(new BooleanSetting("Hide Hand", true)
             .describe("Hide your hand and held item while zoomed."));
     private final BooleanSetting hideHud = add(new BooleanSetting("Hide HUD", false)
