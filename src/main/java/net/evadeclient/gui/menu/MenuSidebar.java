@@ -39,7 +39,7 @@ public final class MenuSidebar {
     private final Map<String, int[]> rects = new HashMap<>();
     private int[] counts;
 
-    static final int TOP = 52, HEADER = 18, GROUP_GAP = 4, TILE_H = 30, TOOL_H = 24, TOOL_PAD = 37;
+    static final int TOP = 52, HEADER = 18, GROUP_GAP = 4, TILE_H = 30, TOOL_H = 24, TOOL_PAD = 35;
 
     public MenuSidebar(MenuHost host) {
         this.host = host;
@@ -104,7 +104,7 @@ public final class MenuSidebar {
         y += GROUP_GAP;
         Sidebar.header(k, "TOOLS", x + 10, y + 6);
         y += HEADER;
-        // Each column is as wide as its longest name (glyph 10 + 16 + 5, text, 6 right): nothing truncates. If the
+        // Each column is as wide as its longest name (glyph 11 + 14 + 4, text, 6 right): nothing truncates. If the
         // two together don't fit, the list falls back to one column of full names.
         int lw = 0, rw = 0;
         for (int i = 0; i < tools.size(); i++) {
@@ -136,9 +136,9 @@ public final class MenuSidebar {
         int st = k.state(id, x, y, x + w, y + h, true);
         float hov = k.anim(id + "#h", (st & Kit.HOVER) != 0 ? 1f : 0f);
         if (hov > 0.01f) Paint.rect(k.ctx, x, y, x + w, y + h, Tokens.R_SM, Theme.alpha(Tokens.N250, 0.75f * hov));
-        // The same icon column and size as the page list above (CRITIQUE6: the tools sat 3 px left and smaller).
-        Icons.draw(k.ctx, t.icon, x + 10, y + (h - 16) / 2, 16, Theme.lerpColor(Tokens.N700, Tokens.N950, hov));
-        k.textCentredY(host.fit(t.label, Role.LABEL, w - 34), x + 31, y + h / 2f, Theme.lerpColor(Tokens.N800, Tokens.N950, hov), Role.LABEL);
+        // The same icon column and size as the page list above (CRITIQUE6: the tools sat 3 px left): centred on the page icons' centre line.
+        Icons.draw(k.ctx, t.icon, x + 11, y + (h - 14) / 2, 14, Theme.lerpColor(Tokens.N700, Tokens.N950, hov));
+        k.textCentredY(host.fit(t.label, Role.LABEL, w - 32), x + 29, y + h / 2f, Theme.lerpColor(Tokens.N800, Tokens.N950, hov), Role.LABEL);
         if ((st & Kit.FOCUSED) != 0) Paint.focusRing(k, x, y, x + w, y + h, Tokens.R_SM, Tokens.FOCUS_RING);
         k.hit(id, x, y, x + w, y + h, t.action);
         rects.put(id, new int[]{x, y, x + w, y + h});
