@@ -94,7 +94,7 @@ public final class SettingsPanel extends JPanel {
         watermarkSection(s);
 
         section("Library");
-        check("Protect favorites: they can't be deleted (even in bulk) until you unfavorite them", s.protectFavorites, v -> s.protectFavorites = v);
+        check("Protect favourites: they can't be deleted (even in bulk) until you unfavourite them", s.protectFavorites, v -> s.protectFavorites = v);
         check("Preview clips when hovering them in the library", s.hoverPreview, v -> s.hoverPreview = v);
 
         section("Behavior");
@@ -237,7 +237,7 @@ public final class SettingsPanel extends JPanel {
         limit.addChangeListener(e -> { s.storageLimitGb = ((Number) limit.getValue()).doubleValue(); s.save(); });
         row("Storage limit (GB)", small(limit));
         note("When the library gets bigger than this, the oldest replays are removed first, then recordings. "
-                + "Favorites, exports, imports and shared clips are never removed. 0 = no limit.");
+                + "Favourites, exports, imports and shared clips are never removed. 0 = no limit.");
         int[] ages = {0, 7, 14, 30};
         List<Integer> ageValues = new ArrayList<>();
         for (int a : ages) ageValues.add(a);
@@ -251,7 +251,7 @@ public final class SettingsPanel extends JPanel {
             if (s.replayMaxAgeDays > 0) new Thread(app.library::sweepOldReplays, "replay-cleanup").start();
         });
         row("Delete old replays", small(age));
-        note("Unfavorited instant replays older than this are deleted. Favorites, shared clips, recordings and exports are kept.");
+        note("Unfavourited instant replays older than this are deleted. Favourites, shared clips, recordings and exports are kept.");
     }
 
     private void watermarkSection(Settings s) {
@@ -350,7 +350,7 @@ public final class SettingsPanel extends JPanel {
         secret.putClientProperty("JTextField.placeholderText", "Only for private servers");
         commit(secret, v -> s.cloudRegisterSecret = v);
         row("Server invite code", secret);
-        JComboBox<String> sync = new JComboBox<>(new String[]{"Only clips I share", "Favorites and exports", "Every new clip"});
+        JComboBox<String> sync = new JComboBox<>(new String[]{"Only clips I share", "Favourites and exports", "Every new clip"});
         sync.setSelectedIndex(switch (s.cloudSync) { case "favorites" -> 1; case "all" -> 2; default -> 0; });
         sync.addActionListener(e -> { s.cloudSync = new String[]{"off", "favorites", "all"}[sync.getSelectedIndex()]; s.save(); });
         row("Send to phone", small(sync));

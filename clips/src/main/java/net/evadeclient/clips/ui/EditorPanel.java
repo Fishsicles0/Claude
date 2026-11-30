@@ -324,7 +324,7 @@ public final class EditorPanel extends JPanel {
         favBtn.setSelectedIcon(Theme.icon(Theme.Glyph.STAR_FILLED, 20, Theme.GOLD));
         favBtn.putClientProperty("JButton.buttonType", "toolBarButton");
         favBtn.setFocusable(false);
-        favBtn.setToolTipText("Favorite (favorites are never auto-deleted)");
+        favBtn.setToolTipText("Favourite (favourites are never auto-deleted)");
         favBtn.addActionListener(e -> { if (clip != null) { clip.favorite = favBtn.isSelected(); app.library.update(clip); } });
         p.add(favBtn);
         p.add(Box.createHorizontalGlue());

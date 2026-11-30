@@ -68,17 +68,18 @@ public final class OpenToFriendsScreen extends EvadeDialog {
         send = null;
         switch (m) {
             case NO_E4MC, NO_FRIENDS -> {
-                action("Back", Button.Variant.GHOST, this::close);
+                // One footer pattern: Secondary to go back, Primary for the step forward; a lone OK is Primary.
+                if (m == Mode.NO_FRIENDS) action("Back", Button.Variant.SECONDARY, this::close);
                 if (m == Mode.NO_FRIENDS) action("Open Friends", Button.Variant.PRIMARY, () -> {
                     Friends f = Friends.get();
                     if (f != null) f.activate();
                     EvadeMenu.openFriendsForTest(0); // sets the page the menu opens on
                     client.setScreen(EvadeMenu.open(null, this));
                 });
-                else action("OK", Button.Variant.SECONDARY, this::close);
+                else action("OK", Button.Variant.PRIMARY, this::close);
             }
             case START, WAITING -> {
-                action("Back", Button.Variant.GHOST, this::close);
+                action("Back", Button.Variant.SECONDARY, this::close);
                 Act open = action(m == Mode.WAITING ? "Opening…" : "Open my world", Button.Variant.PRIMARY, () -> {
                     error = OpenToFriends.start();
                     asked = error == null;
@@ -99,7 +100,7 @@ public final class OpenToFriendsScreen extends EvadeDialog {
                     Notifications.push("Open to Friends", "Your world is no longer shared", false);
                     close();
                 }).left();
-                action("Back", Button.Variant.GHOST, this::close);
+                action("Back", Button.Variant.SECONDARY, this::close);
                 send = action("Send invites", Button.Variant.PRIMARY, this::sendInvites);
                 updateSend();
             }

@@ -44,7 +44,7 @@ public final class LauncherJoinScreen extends EvadeDialog {
     @Override
     protected void init() {
         frame();
-        action("Cancel", Button.Variant.GHOST, this::close);
+        action("Cancel", Button.Variant.SECONDARY, this::close);
         action(request.world() ? "Open world" : "Join server", Button.Variant.PRIMARY, this::go);
     }
 

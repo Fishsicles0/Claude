@@ -462,7 +462,9 @@ public final class ModsPage {
             k.textCentredY(name, tx, cy, Tokens.N950, Role.STRONG);
             star(k, mod, tx + k.width(name, Role.STRONG) + 6, cy, hov);
             String full = blurb(mod);
-            String key = w + ":" + full;
+            // The font size the text is rasterised at is part of the key: a wrap measured mid-animation (a scaled
+            // card) must not be reused at rest (CRITIQUE6: descriptions ran past the card edge).
+            String key = w + ":" + net.evadeclient.util.UiFont.drawG(k.ctx) + ":" + full;
             List<String> lines = wraps.get(key);
             if (lines == null) {
                 if (wraps.size() > 600) wraps.clear();

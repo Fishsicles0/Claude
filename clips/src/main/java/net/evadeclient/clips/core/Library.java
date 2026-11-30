@@ -574,7 +574,7 @@ public final class Library {
             // Once an hour at most: every saved clip would say it again.
             if (System.currentTimeMillis() - lastFullWarning < 3_600_000L) return;
             lastFullWarning = System.currentTimeMillis();
-            notice("Storage limit reached", "Exports, favorites and shared clips alone are over the "
+            notice("Storage limit reached", "Exports, favourites and shared clips alone are over the "
                     + gb(settings.storageLimitGb) + " limit, so nothing was deleted. Raise it in Settings → Storage.", true);
         } else if (c.count() > 0) {
             System.err.println("[clips] storage limit: removed " + c.count() + " old clip(s)");

@@ -476,7 +476,7 @@ public final class ScreenshotGalleryScreen extends EvadePanelScreen {
         renaming = typed;
         int x = width - 14 - sw;
         drawButton("r:save", "Save name", null, x, by, sw, Button.Size.MD, PRIMARY, true, b -> finishRename());
-        drawButton("r:cancel", "Cancel", null, x - Tokens.S3 - cwid, by, cwid, Button.Size.MD, GHOST, true, b -> cancelRename());
+        drawButton("r:cancel", "Cancel", null, x - Tokens.S3 - cwid, by, cwid, Button.Size.MD, SECONDARY, true, b -> cancelRename());
     }
 
     private void cancelRename() {

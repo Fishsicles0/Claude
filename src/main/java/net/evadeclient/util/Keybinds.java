@@ -142,19 +142,35 @@ public final class Keybinds {
             java.util.Map.entry("Frame Time Graph|Freeze Key", "Freeze the frame time graph"),
             java.util.Map.entry("Camera Distance|Scroll Key", "Camera distance scroll"),
             java.util.Map.entry("Camera Distance|Swap Shoulder Key", "Swap camera shoulder"),
-            java.util.Map.entry("Item Counter|Pin Held Item", "Pin the held item"));
+            java.util.Map.entry("Item Counter|Pin Held Item", "Pin the held item"),
+            java.util.Map.entry("Schematics|Nudge Back", "Nudge schematic back"),
+            java.util.Map.entry("Schematics|Nudge Forward", "Nudge schematic forward"),
+            java.util.Map.entry("Schematics|Nudge Left", "Nudge schematic left"),
+            java.util.Map.entry("Schematics|Nudge Right", "Nudge schematic right"),
+            java.util.Map.entry("Schematics|Nudge Up", "Nudge schematic up"),
+            java.util.Map.entry("Schematics|Nudge Down", "Nudge schematic down"),
+            java.util.Map.entry("Schematics|Layer Up Key", "Schematic layer up"),
+            java.util.Map.entry("Schematics|Layer Down Key", "Schematic layer down"),
+            java.util.Map.entry("Schematics|Mirror Key", "Mirror schematic"),
+            java.util.Map.entry("Schematics|Rotate Key", "Rotate schematic"),
+            java.util.Map.entry("Schematics|Selection Corner Key", "Set a selection corner"));
 
     public static String settingLabel(Module m, KeySetting k) {
         String hand = KEY_LABELS.get(m.getName() + "|" + k.getName());
         if (hand != null) return hand;
         boolean named = m instanceof ClientSettings || ModuleManager.normalize(k.getName()).startsWith(ModuleManager.normalize(m.getName()));
         // Sentence case, as the settings page shows labels ("Zoom key").
-        if (named) return net.evadeclient.gui.menu.SettingsPage.sentence(k.getName());
+        // "Zoom key" on a page of keys is just "Zoom" (CRITIQUE6).
+        if (named) return dropKey(net.evadeclient.gui.menu.SettingsPage.sentence(k.getName()));
         // "Party Ping" + "Ping Key" is "Party ping key", not "Party Ping Ping Key".
         String mn = m.getName(), kn = k.getName();
         String last = mn.substring(mn.lastIndexOf(' ') + 1);
         String full = kn.startsWith(last + " ") ? mn + kn.substring(last.length()) : mn + " " + kn;
-        return net.evadeclient.gui.menu.SettingsPage.sentence(full);
+        return dropKey(net.evadeclient.gui.menu.SettingsPage.sentence(full));
+    }
+
+    private static String dropKey(String label) {
+        return label.endsWith(" key") && label.length() > 4 ? label.substring(0, label.length() - 4) : label;
     }
 
     /** A game binding's key as Evade stores codes (mouse buttons as {@link KeySetting#mouseCode}). */

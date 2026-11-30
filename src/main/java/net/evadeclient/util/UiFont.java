@@ -222,7 +222,10 @@ public final class UiFont {
      */
     public static int width(DrawContext ctx, TextRenderer tr, String s, Role r, boolean smooth) {
         if (s == null || s.isEmpty()) return 0;
-        if (ctx != null && smooth && !Theme.square) return tr.getWidth(Text.literal(s).setStyle(style(r, drawG(ctx))));
+        // The wider of the two fonts' widths: whichever one a later frame draws with (a transient scale can change
+        // drawG between measuring and drawing), the text never runs past the space it was measured into.
+        if (ctx != null && smooth && !Theme.square)
+            return Math.max(tr.getWidth(Text.literal(s).setStyle(style(r, drawG(ctx)))), width(tr, s, r, true));
         return width(tr, s, r, smooth);
     }
 

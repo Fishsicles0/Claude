@@ -354,7 +354,7 @@ public final class KeybindsScreen extends EvadePanelScreen {
     protected void renderFooter(DrawContext ctx, int x1, int y, int x2, int mx, int my) {
         float mid = y + 15;
         String hint = listening != null ? "Press a key · hold Ctrl, Shift or Alt with it for a combo · Esc cancels · Delete clears"
-                : "Each mod's page has its key too, with Toggle or Hold";
+                : "Each mod’s page has its key too, set to toggle or hold.";
         Icons.draw(ctx, listening != null ? "keyboard" : "info", x1, Math.round(mid - 6), 12, listening != null ? Tokens.A400 : Tokens.N600);
         kit.textCentredY(ellipsize(hint, Role.SMALL, x2 - x1 - 18), x1 + 18, mid, Tokens.N700, Role.SMALL);
     }
