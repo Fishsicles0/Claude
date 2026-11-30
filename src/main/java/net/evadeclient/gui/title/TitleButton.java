@@ -414,7 +414,7 @@ public class TitleButton extends PressableWidget implements TitleTip {
             return;
         }
 
-        int pad = Math.round(bh * (center ? 0.5f : 0.45f));
+        int pad = Math.round(bh * (center ? 0.3f : 0.45f)); // centred: the group is centred anyway, so the label gets the room
         int gap = bh >= 32 ? 10 : 7;
         boolean hasIcon = icon != null || favicon != null;
         boolean chevron = !center && bh >= 24;

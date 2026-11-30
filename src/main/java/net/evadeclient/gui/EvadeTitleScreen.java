@@ -273,6 +273,10 @@ public class EvadeTitleScreen extends Screen {
         tiles.add(new TitleButton(0, y, 0, k.rowH, Text.translatable("menu.quit"), Style.SECONDARY, "power", () -> client.scheduleStop())
                 .danger().tip("Close Minecraft"));
         int half = (colW - k.gap) / 2;
+        // STRONG labels when every one fits its half (icon, gap and padding included), else LABEL: never cut a name.
+        Role gridRole = Role.STRONG;
+        int need = Math.round(k.rowH * 0.6f) + Math.round(k.rowH * 0.5f) + 12; // padding, icon and gap (see TitleButton)
+        for (TitleButton t : tiles) if (TitleArt.width(t.getMessage().getString(), Role.STRONG) + need > half) gridRole = Role.LABEL;
         for (int i = 0; i < tiles.size(); i++) {
             TitleButton t = tiles.get(i);
             boolean span = i == tiles.size() - 1 && tiles.size() % 2 == 1;
@@ -280,7 +284,7 @@ public class EvadeTitleScreen extends Screen {
             t.setX(span ? x : x + col * (colW - half));
             t.setY(y + row * (k.rowH + k.gap));
             t.setWidth(span ? colW : half);
-            add(t.centered(true).glass().role(Role.STRONG).intro(intro, d + i * 24, 0, sy).plane(P_STACK));
+            add(t.centered(true).glass().role(gridRole).intro(intro, d + i * 24, 0, sy).plane(P_STACK));
         }
         int rows = (tiles.size() + 1) / 2;
         y += rows * k.rowH + (rows - 1) * k.gap;
@@ -400,7 +404,7 @@ public class EvadeTitleScreen extends Screen {
         margin = Math.round(Math.max(14, Math.min(64, W * 0.04f)));
         boolean panels = mod == null || mod.sidePanels.get();
         Metrics k = metrics(rejoin);
-        tier = !panels || H < 300 ? Tier.NARROW : W >= 820 ? Tier.THREE : W >= 600 ? Tier.SIDE : Tier.NARROW;
+        tier = !panels || H < 300 ? Tier.NARROW : W >= 600 ? Tier.THREE : Tier.NARROW; // THREE steps down to SIDE when it doesn't fit
         Metrics m = place(mod, k, tier);
         if (m == null && tier == Tier.THREE) m = place(mod, k, tier = Tier.SIDE);
         if (m == null) m = place(mod, k, tier = Tier.NARROW);
@@ -430,6 +434,9 @@ public class EvadeTitleScreen extends Screen {
         colW = t == Tier.NARROW ? Math.min(260, W - 32) : Math.min(room, Math.round(Math.max(216, Math.min(320, W * 0.28f))));
         if (t != Tier.NARROW && colW < 200) return null;
         int stackCx = (region1 + region2) / 2;
+        // One side column: the stack and the cards centred as one group (the owner: keep it in the centre).
+        int sideGap = gapSide;
+        if (t == Tier.SIDE) stackCx = (W - (colW + sideGap + cardsW)) / 2 + colW / 2;
         colX = stackCx - colW / 2;
         // The optical centre: the stage's middle at 46% of the height.
         int blockTop = Math.max(top, Math.min(bottom - block, Math.round(H * 0.46f - block / 2f)));
@@ -442,7 +449,7 @@ public class EvadeTitleScreen extends Screen {
         teaserLines.clear();
         if (t == Tier.NARROW) return k;
         leftX = margin;
-        rightX = W - margin - cardsW;
+        rightX = t == Tier.SIDE ? colX + colW + sideGap : W - margin - cardsW;
         int capY = logoY + Math.round(markSize * (80f / 512f));
         int baseY = logoY + markSize + k.logoGap + k.buttons;
         int avail = baseY - capY;
@@ -518,11 +525,11 @@ public class EvadeTitleScreen extends Screen {
     private int tagH;
 
     private Metrics placeCentred(TitleScreenModule mod, Metrics k, int top, int bottom) {
-        int gapSide = Math.round(Math.max(20, Math.min(36, W * 0.02f)));
+        int gapSide = Math.round(Math.max(16, Math.min(36, W * 0.02f)));
         // A smaller logo than the stacked tiers: the logo heads the group, it doesn't dominate it (as in 2.9).
         markSize = Math.round(Math.max(26, Math.min(64, H * 0.105f)));
-        cardsW = Math.round(Math.max(190, Math.min(270, W * 0.2f)));
-        colW = Math.round(Math.max(216, Math.min(300, W * 0.25f)));
+        cardsW = Math.round(Math.max(170, Math.min(270, W * 0.2f)));
+        colW = Math.round(Math.max(196, Math.min(300, W * 0.25f)));
         int groupW = cardsW + gapSide + colW + gapSide + cardsW;
         if (groupW > W - 2 * 12) return null;
         int stackCx = W / 2;
@@ -559,7 +566,7 @@ public class EvadeTitleScreen extends Screen {
         newsY = ly + accountH + CARD_GAP;
         if (wardrobe) {
             teaserY = ry;
-            int figH = Math.round(teaserH * 0.80f), figW = Math.round(figH * 0.5f);
+            int figH = Math.round(teaserH * 0.80f), figW = Math.round(figH * (cardsW < 220 ? 0.38f : 0.5f)); // narrow: a slimmer stand
             figX1 = rightX + 12;
             figX2 = figX1 + figW;
             figY2 = teaserY + teaserH - 14;
@@ -1256,7 +1263,9 @@ public class EvadeTitleScreen extends Screen {
         TitleArt.textMid(ctx, WhatsNew.VERSION, px1 + 6, y + 16f, TitleArt.classic() ? 0xFFFFFFFF : Tokens.A400, Role.SMALL);
         // The date sits in the header line, before the badge, the same place older releases show theirs (CRITIQUE4).
         int dw = TitleArt.width(WhatsNew.DATE, Role.SMALL);
-        TitleArt.textMid(ctx, WhatsNew.DATE, px1 - 8 - dw, y + 16f, TitleArt.ink(Tokens.N600), Role.SMALL);
+        // Only when it clears the header word (a narrow card keeps the badge alone).
+        if (l + 14 + TitleArt.capsWidth("What’s new", Role.CAPS, 1.0f) + 10 < px1 - 8 - dw)
+            TitleArt.textMid(ctx, WhatsNew.DATE, px1 - 8 - dw, y + 16f, TitleArt.ink(Tokens.N600), Role.SMALL);
         for (Object[] it : newsItems) {
             String kind = (String) it[0], text = (String) it[1];
             int ly = y + (int) it[2];
