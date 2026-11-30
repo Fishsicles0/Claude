@@ -15,7 +15,8 @@ import java.util.List;
  *   <li><b>Safe margin.</b> Every widget is kept {@link #MARGIN} units inside every screen edge.</li>
  *   <li><b>Push-apart.</b> A widget that overlaps one drawn before it (with a {@link #GAP}-unit gap) moves away along
  *       the vertical axis, away from the edge it is anchored to, so nothing overprints at any size. In windows
- *       narrower than 1920 px, a widget that can't fit vertically steps sideways instead.</li>
+ *       narrower than 1920 px, a widget that can't fit vertically moves to the same row on the opposite edge, or
+ *       failing that steps sideways.</li>
  * </ol>
  * Costs a few comparisons per widget pair per frame; no allocation once warm. Render thread only.
  */
@@ -104,6 +105,26 @@ public final class HudFlow {
                 ry[i] = startY;
                 dy = startDy;
                 boolean right = el.x < 0;
+                // 4a. First try the mirrored column on the other side of the screen (CRITIQUE5: stepping sideways put
+                // the potions beside the crosshair and Keystrokes under the editor dock at 854x480, while the other
+                // edge was empty). The widget keeps its row there, pushed down or up only as far as it fits.
+                int keepX = rx[i];
+                rx[i] = right ? MARGIN : sw - MARGIN - rw[i];
+                for (int round = 0; round < 4 && overlapsAny(i); round++) {
+                    for (int j = 0; j < i; j++) {
+                        if (!overlaps(i, j)) continue;
+                        ry[i] += up ? (ry[j] - GAP) - (ry[i] + rh[i]) : (ry[j] + rh[j] + GAP) - ry[i];
+                    }
+                }
+                if (ry[i] >= MARGIN && ry[i] + rh[i] <= sh - MARGIN && !overlapsAny(i)) {
+                    dx += rx[i] - keepX;
+                    dy += ry[i] - startY;
+                    el.layoutDx = el.flowDx = dx;
+                    el.layoutDy = el.flowDy = dy;
+                    continue;
+                }
+                rx[i] = keepX;
+                ry[i] = startY;
                 for (int round = 0; round < 4 && overlapsAny(i); round++) {
                     for (int j = 0; j < i; j++) {
                         if (!overlaps(i, j)) continue;

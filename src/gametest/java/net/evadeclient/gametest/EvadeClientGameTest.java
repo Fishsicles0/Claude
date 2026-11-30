@@ -45,6 +45,9 @@ public class EvadeClientGameTest implements FabricClientGameTest {
         if (Boolean.getBoolean("evade.capetest")) { CapeOrientationTest.focused(ctx); return; } // JAVA_TOOL_OPTIONS=-Devade.capetest=true (cape face orientation only)
         if (Boolean.getBoolean("evade.replaytest")) { ReplayTest.run(ctx); return; } // ./gradlew runClientGameTest -PreplayTest
         if (Boolean.getBoolean("evade.shadershots")) { EvadeShadersTest.film(ctx); return; } // JAVA_TOOL_OPTIONS=-Devade.shadershots=true
+        // Screenshots show what a player sees: the example add-ons stay out of Add widget there.
+        if (Boolean.getBoolean("evade.wp4shots") || Boolean.getBoolean("evade.glasstest") || Boolean.getBoolean("evade.menushot"))
+            net.evadeclient.gui.HudEditorScreen.hideFromAdd = net.evadeclient.addon.EvadeAddons::isAddon;
         if (Boolean.getBoolean("evade.wp4shots")) { Wp4Shots.run(ctx); return; } // JAVA_TOOL_OPTIONS=-Devade.wp4shots=true (GUI panel screenshots)
         if (Boolean.getBoolean("evade.wp4tests")) { Wp4Shots.tests(ctx); return; } // JAVA_TOOL_OPTIONS=-Devade.wp4tests=true (the suites that drive the GUI panels)
         if (Boolean.getBoolean("evade.glasstest")) { // JAVA_TOOL_OPTIONS=-Devade.glasstest=true (Evade Glass only; -Devade.glassshots=DIR copies the shots)
