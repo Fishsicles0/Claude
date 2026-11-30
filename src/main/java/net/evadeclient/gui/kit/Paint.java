@@ -18,7 +18,7 @@ import org.joml.Matrix3x2f;
  */
 public final class Paint {
     /** The least tint alpha of a Lite glass panel that holds text (WINDOW, CARD, DOCK, SHEET). */
-    public static final float LITE_FLOOR = 0.975f;
+    public static final float LITE_FLOOR = 0.985f;
     private Paint() {}
 
     // ------------------------------------------------------------------ cursor key light (CRITIQUE wow #2)
@@ -301,7 +301,7 @@ public final class Paint {
                 // Lite's top sheen at half strength: over white a full one read as a grey stripe (CRITIQUE6).
                 .glass(full ? s.slot : -1, lip, Math.min(1.5f * lip, s.refraction * (1f + 0.35f * lift)), (full ? 1f : 0.5f) * s.specular * (1f + 0.3f * lift),
                         // Lite has no edge vignette: over a light backdrop its inner shadow read as dark bands.
-                        full ? s.innerShadow : 0f, Theme.alpha(0xFFFFFFFF, s.glow * (1f + 0.8f * lift)), Glass.maxBackdropLum())
+                        full ? s.innerShadow : 0f, Theme.alpha(0xFFFFFFFF, (full ? 1f : 0.4f) * s.glow * (1f + 0.8f * lift)), Glass.maxBackdropLum())
                 .cursor(mx - x1, my - y1, net.evadeclient.gui.Motion.decorative() ? proximity(x1, y1, x2, y2, mx, my, 60f) : 0f)
                 .border(Theme.alpha(0xFFFFFFFF, Tokens.highContrast ? 0.22f : 0.09f + 0.05f * lift), 1);
         if (morph) g.morph(mdx, mdy, k);

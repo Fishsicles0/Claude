@@ -18,7 +18,7 @@ public class ClientSettings extends Module {
                     .describe("The colour preset for the Evade menu and its screens."));
     public final net.evadeclient.setting.ModeSetting accent =
             add(new net.evadeclient.setting.ModeSetting("Accent Color", "Red", net.evadeclient.util.ThemeStudio.accentOptions())
-                    .describe("The highlight colour used for toggles, sliders and selected items. Custom uses Custom Accent."));
+                    .describe("The highlight colour for selection marks, sliders and the main buttons. Custom uses Custom Accent."));
     public final net.evadeclient.setting.ColorSetting customAccent = add(new net.evadeclient.setting.ColorSetting("Custom Accent", 0xFFE11D2E)
             .opaque().describe("Any accent colour you like, used when Accent Color is Custom."));
     public final net.evadeclient.setting.ColorSetting windowColor = add(new net.evadeclient.setting.ColorSetting("Window Color", 0x00000000)

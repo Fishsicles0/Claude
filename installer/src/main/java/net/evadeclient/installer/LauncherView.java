@@ -1960,7 +1960,7 @@ public final class LauncherView extends JPanel {
             int ty = top + ih + 22;
             g.setFont(interSemi.deriveFont(14f));
             g.setColor(TEXT);
-            List<String> lines = wrapLines(g, e.title() + (e.summary().isEmpty() ? "" : ": " + e.summary()), cw - 66, 2);
+            List<String> lines = wrapLines(g, newsHeadline(e), cw - 66, 2);
             for (int li = 0; li < lines.size(); li++) g.drawString(lines.get(li), cx + 14, ty + li * 18);
             g.setFont(inter.deriveFont(11.5f));
             g.setColor(FAINT);
@@ -3893,6 +3893,13 @@ public final class LauncherView extends JPanel {
             lines.add(ellipsizeEnd(g, line.toString(), w));
         }
         return lines;
+    }
+
+    /** "3.0.3: Polish round three", or just the summary when it already names the release ("Evade 3.1: …"). */
+    static String newsHeadline(News.Entry e) {
+        if (e.summary().isEmpty()) return e.title();
+        String v = e.title().replaceAll("\\.0$", "");
+        return e.summary().contains(v) ? e.summary() : e.title() + ": " + e.summary();
     }
 
     static String ellipsizeEnd(Graphics2D g, String s, int w) {

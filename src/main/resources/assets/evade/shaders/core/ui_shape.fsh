@@ -267,14 +267,24 @@ void main() {
             vec2 lens = vec2(-p.x, p.y) * 0.035 * px2uv;
             vec3 frost = texture(Sampler0, screenUV + lens + ouv * 0.5).rgb;
             // A wider frost under the flat top (CRITIQUE6: large lettering behind a window still smudged through):
-            // four more taps 24 device px out, weighted in away from the lip, so the content area is an even haze.
+            // more taps further out, weighted in away from the lip, so the content area is an even haze.
             // Only text-holding glass (windows and sheets, tint 0.7 and up): cards keep their clearer frost.
             float flatW = (1.0 - smoothstep(0.0, 0.25, bevel)) * smoothstep(0.55, 0.70, colA.a);
             if (flatW > 0.0) {
-                vec2 d = vec2(24.0) * px2uv;
-                vec3 wide = texture(Sampler0, screenUV + lens + vec2(d.x, d.y)).rgb + texture(Sampler0, screenUV + lens + vec2(-d.x, d.y)).rgb
-                          + texture(Sampler0, screenUV + lens + vec2(d.x, -d.y)).rgb + texture(Sampler0, screenUV + lens + vec2(-d.x, -d.y)).rgb;
-                frost = mix(frost, (frost + wide) / 5.0, 0.75 * flatW);
+                // Sixteen taps on a golden-angle spiral out to 112 device px over the 1/4-res frost. Irregular spacing on
+                // purpose: evenly spaced taps line up with evenly spaced stripes or letters and average nothing.
+                vec2 c0 = screenUV + lens;
+                vec3 wide = vec3(0.0);
+                for (int i = 0; i < 16; i++) {
+                    float fi = float(i) + 0.5;
+                    float a = fi * 2.39996;
+                    wide += texture(Sampler0, c0 + vec2(cos(a), sin(a)) * (112.0 * sqrt(fi / 16.0)) * px2uv).rgb;
+                }
+                frost = mix(frost, (frost + wide) / 17.0, 0.95 * flatW);
+                // Big dark shapes still shade the haze: halve the luminance swing round a mid grey (hue kept), so text
+                // holding glass reads as one even pane. Never brighter than white's frost, so the contrast cap holds.
+                float fl = dot(frost, LUMA);
+                frost += vec3((mix(fl, 0.6, 0.5) - fl) * flatW * step(fl, 0.6));
             }
             vec3 sharp = frost;
             if (bevel > 0.03) {
@@ -284,10 +294,10 @@ void main() {
                 vec3 mid = texture(Sampler1, screenUV + ouv).rgb;
                 vec3 far = texture(Sampler0, screenUV + ouv).rgb;
                 float busy = smoothstep(0.04, 0.22, abs(dot(mid - far, LUMA)));
-                float KD = 0.10 * (1.0 - busy);            // dispersion: red bends least, blue most
+                float KD = 0.05 * (1.0 - busy);            // dispersion: red bends least, blue most
                 sharp = vec3(texture(Sampler1, screenUV + ouv * (1.0 - KD)).r, mid.g,
                              texture(Sampler1, screenUV + ouv * (1.0 + KD)).b);
-                sharp = mix(sharp, far, 0.6); // mostly the soft frost: a dark line crossing the rim must not print a notch
+                sharp = mix(sharp, far, 0.75); // mostly the soft frost: a dark line crossing the rim must not print a notch
                 sharp = max(sharp, far * 0.9); // and never darker than the frost round it (CRITIQUE5: rim notches)
                 // The lip concentrates light: a lens edge is brighter than the scene it bends (edge glow sets how much).
                 sharp *= 1.0 + 12.0 * colB.a * smoothstep(0.0, 0.5, bevel);
@@ -299,7 +309,9 @@ void main() {
             // Adaptive smoked tint: over a bright backdrop (frost luminance above about 0.45) the tint turns to a
             // lighter, cooler smoked glass (#2A2E37) with a faint white haze, instead of grey plastic.
             float bright = smoothstep(0.30, 0.60, dot(frost * frost, LUMA));
-            vec3 tintRgb = mix(colA.rgb, vec3(0.165, 0.180, 0.216), bright);
+            // Text-holding glass (windows, sheets) takes the smoke half way everywhere: switching it per pixel made big
+            // shapes behind a window show through as light and dark patches (CRITIQUE7).
+            vec3 tintRgb = mix(colA.rgb, vec3(0.165, 0.180, 0.216), mix(bright, 0.5, 0.8 * flatW));
             vec3 col = mix(bg, tintRgb, colA.a * (1.0 - 0.55 * bevel)); // the tint thins out over the lip
             // Adaptive tint: cap the luminance (linear, gamma 2 approximation) so text keeps its contrast over a white
             // sky; the lip, where no text goes, may stay a little brighter so the bend still shows.

@@ -47,7 +47,7 @@ import java.util.function.Supplier;
 
 /** Storage, hotkeys, behavior and integrations, one card per section. */
 public final class SettingsPanel extends JPanel {
-    private static final String VOICE_LABEL = "Listen for \"clip that\", \"clip it\", \"save clip\", \"save that\", \"start recording\", \"stop recording\" and \"mark that\"";
+    private static final String VOICE_LABEL = "Listen for “clip that”, “clip it”, “save clip”, “save that”, “start recording”, “stop recording” and “mark that”";
     /**
      * Notes and long check box labels wrap to the card's width: their text is laid out again whenever the page
      * changes width (Swing's HTML needs the width up front).
@@ -196,7 +196,7 @@ public final class SettingsPanel extends JPanel {
                         voice.setEnabled(true);
                         refit(voice, esc(VOICE_LABEL));
                         if (fail != null) { JOptionPane.showMessageDialog(this, fail); voice.setSelected(false); s.voiceCommands = false; s.save(); }
-                        else app.notify("Voice commands on", "Say \"clip that\"", false);
+                        else app.notify("Voice commands on", "Say “clip that”", false);
                     });
                 }, "voice-model").start();
                 return;
