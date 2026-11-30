@@ -109,16 +109,44 @@ public final class Keybinds {
     }
 
     /** "Zoom Key", or "Waypoints Quick Add Key" when the setting's name doesn't already say which mod it is. */
-    /** A vanilla key's name; the two hotbar "Activator" keys get the plain names players know them by. */
-    static String gameName(KeyBinding kb) {
+    /** A vanilla key's name in sentence case; the two hotbar "Activator" keys get the plain names players know them by. */
+    public static String gameName(KeyBinding kb) {
         return switch (kb.getId()) {
             case "key.saveToolbarActivator" -> "Save hotbar";
             case "key.loadToolbarActivator" -> "Load hotbar";
-            default -> Text.translatable(kb.getId()).getString();
+            // Sentence case like every other label ("Pick block", "Save hotbar").
+            default -> net.evadeclient.gui.menu.SettingsPage.sentence(Text.translatable(kb.getId()).getString());
         };
     }
 
+    /** Hand-written names for module keys whose built name reads as machine text ("World map open key"). */
+    private static final java.util.Map<String, String> KEY_LABELS = java.util.Map.ofEntries(
+            java.util.Map.entry("World Map|Open Key", "Open world map"),
+            java.util.Map.entry("Quick Play|Open Key", "Open Quick Play"),
+            java.util.Map.entry("Clips|Save Clip Key", "Save clip"),
+            java.util.Map.entry("Clips|Open Clips App", "Open the Clips app"),
+            java.util.Map.entry("Cosmetics|Emote Wheel Key", "Emote wheel"),
+            java.util.Map.entry("Party Ping|Ping Key", "Party ping"),
+            java.util.Map.entry("HUD Toggle|Toggle Key", "Show or hide the HUD"),
+            java.util.Map.entry("Toggle Sprint|Toggle Key", "Toggle sprint"),
+            java.util.Map.entry("Replay|Marker Key", "Add a replay marker"),
+            java.util.Map.entry("Replay|Start / Save Key", "Start or save a replay"),
+            java.util.Map.entry("Stopwatch|Lap Key", "Stopwatch lap"),
+            java.util.Map.entry("Stopwatch|Reset Key", "Reset the stopwatch"),
+            java.util.Map.entry("Stopwatch|Start/Pause Key", "Start or pause the stopwatch"),
+            java.util.Map.entry("Coordinates|Copy Key", "Copy coordinates"),
+            java.util.Map.entry("Coordinates|Share Key", "Share coordinates"),
+            java.util.Map.entry("Waypoints|Quick Add Key", "Add a waypoint here"),
+            java.util.Map.entry("Minimap|Zoom Key", "Minimap zoom"),
+            java.util.Map.entry("FOV Changer|Alt FOV Key", "Alternate FOV"),
+            java.util.Map.entry("Frame Time Graph|Freeze Key", "Freeze the frame time graph"),
+            java.util.Map.entry("Camera Distance|Scroll Key", "Camera distance scroll"),
+            java.util.Map.entry("Camera Distance|Swap Shoulder Key", "Swap camera shoulder"),
+            java.util.Map.entry("Item Counter|Pin Held Item", "Pin the held item"));
+
     public static String settingLabel(Module m, KeySetting k) {
+        String hand = KEY_LABELS.get(m.getName() + "|" + k.getName());
+        if (hand != null) return hand;
         boolean named = m instanceof ClientSettings || ModuleManager.normalize(k.getName()).startsWith(ModuleManager.normalize(m.getName()));
         // Sentence case, as the settings page shows labels ("Zoom key").
         if (named) return net.evadeclient.gui.menu.SettingsPage.sentence(k.getName());

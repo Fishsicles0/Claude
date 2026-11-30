@@ -259,7 +259,7 @@ public final class ColorPicker {
         Paint.surface(ctx, 0, 0, PW, ph, Tokens.R_MD, Tokens.E4.withFill(Tokens.N300), 0, Float.NaN);
 
         // Title and close.
-        text(ctx, display(target.getName()), PAD, 20, Tokens.N950, Role.STRONG);
+        text(ctx, display(net.evadeclient.gui.menu.SettingsPage.sentence(target.getName())), PAD, 20, Tokens.N950, Role.STRONG);
         boolean hx = in(mx, my, PW - 32, 8, PW - 8, 32);
         if (hx) Paint.rect(ctx, PW - 32, 8, PW - 8, 32, Tokens.R_SM, Theme.alpha(Tokens.N350, 0.8f));
         Icons.draw(ctx, "close", PW - 26, 14, 12, hx ? Tokens.N950 : Tokens.N700);
@@ -318,7 +318,8 @@ public final class ColorPicker {
         int before = target.followsTheme() && initial >>> 24 == 0 ? Theme.RED : initial;
         int after = target.followsTheme() && target.get() >>> 24 == 0 ? Theme.RED : target.get();
         int half = CHIP_W / 2;
-        checker(ctx, PAD, ry, PAD + CHIP_W, ry + ROW_H);
+        // The checkerboard only under a translucent colour (CRITIQUE5: its square corners showed round the swatch).
+        if ((before >>> 24) != 0xFF || (after >>> 24) != 0xFF) checker(ctx, PAD, ry, PAD + CHIP_W, ry + ROW_H);
         if (Paint.gpu()) {
             UiShape.shape(PAD, ry, PAD + half, ry + ROW_H).radii(Tokens.R_SM, 0, 0, Tokens.R_SM).fill(before).draw(ctx);
             UiShape.shape(PAD + half, ry, PAD + CHIP_W, ry + ROW_H).radii(0, Tokens.R_SM, Tokens.R_SM, 0).fill(after).draw(ctx);

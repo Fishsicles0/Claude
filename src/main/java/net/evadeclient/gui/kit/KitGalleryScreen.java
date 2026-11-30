@@ -318,7 +318,7 @@ public final class KitGalleryScreen extends Screen {
         y += 48;
         Notifications.preview(k.ctx, x, y, 276, Notifications.Level.WARN, "Server rules", "This server turns Freelook off", 3);
         y += 48;
-        Notifications.preview(k.ctx, x, y, 276, Notifications.Level.INFO, "World invite", "Dex invited you to \"Island\"", 1);
+        Notifications.preview(k.ctx, x, y, 276, Notifications.Level.INFO, "World invite", "Dex invited you to “Island”", 1);
         drawn.add("toast");
         y += 50;
 

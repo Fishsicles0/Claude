@@ -183,7 +183,7 @@ public final class GuiKitTest {
             Notifications.push("Server rules", "This server turns Freelook off", Notifications.Level.WARN, 8000);
             Notifications.push("Server rules", "This server turns Freelook off", Notifications.Level.WARN, 8000);
             Notifications.push("Zoom enabled", "Hold C to zoom", Notifications.Level.SUCCESS, 8000);
-            Notifications.push("World invite", "Dex invited you to \"Island\"", Notifications.Level.INFO, 8000,
+            Notifications.push("World invite", "Dex invited you to “Island”", Notifications.Level.INFO, 8000,
                     List.of(new Notifications.Action("Dismiss", () -> {}), new Notifications.Action("Join", () -> {})));
             Notifications.push("Backup failed", "Couldn't reach the server", Notifications.Level.ERROR, 8000);
         });

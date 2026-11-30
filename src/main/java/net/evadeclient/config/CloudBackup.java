@@ -183,7 +183,7 @@ public final class CloudBackup {
             EvadeIcons.requestSignIn();
             // An offline account can never sign in: say so plainly instead of "try again in a moment".
             String why = EvadeIcons.signInStatus().startsWith("Offline account")
-                    ? "Cloud Backup needs a Microsoft account. You're playing on an offline account."
+                    ? "Cloud backup needs a Microsoft account. You're playing on an offline account."
                     : "Checking your Minecraft account. Try again in a moment.";
             return CompletableFuture.failedFuture(new BackupException(why, 0));
         }

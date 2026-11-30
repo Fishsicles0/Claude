@@ -226,10 +226,17 @@ public class PotionHud extends HudElementModule {
         if (background.get()) Theme.hudBox(ctx, left, top, width, height);
         int x = left, y = top + (horizontal ? 0 : 1);
         for (int i = 0; i < list.size(); i++) {
-            drawTile(ctx, list.get(i), x, y, horizontal ? sizes[i][0] : width, sizes[i][1], preview, !horizontal && this.x < 0);
+            drawTile(ctx, list.get(i), x, y, horizontal ? sizes[i][0] : width, sizes[i][1], preview, !horizontal && onRight());
             if (horizontal) x += sizes[i][0] + 2;
             else y += sizes[i][1];
         }
+    }
+
+    /** Whether the list is drawn on the right half: right-anchored and not moved across by the small-window layout. */
+    private boolean onRight() {
+        if (this.x >= 0) return false;
+        var win = net.minecraft.client.MinecraftClient.getInstance().getWindow();
+        return win == null || layoutDx > -win.getScaledWidth() / 2;
     }
 
     /** {@code mirror}: a right-anchored list puts the icon on the right and right-aligns its text. */

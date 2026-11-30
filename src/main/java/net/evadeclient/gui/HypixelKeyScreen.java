@@ -34,7 +34,7 @@ public final class HypixelKeyScreen extends EvadeDialog {
     private boolean reveal, seeded;
 
     public HypixelKeyScreen(Screen parent, String current, Consumer<String> onSave) {
-        super("Hypixel API Key", parent);
+        super("Hypixel API key", parent);
         this.initial = current == null ? "" : current;
         this.onSave = onSave;
     }

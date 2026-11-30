@@ -153,8 +153,8 @@ public final class QuickPlayScreen extends Screen {
             Game gg = g;
             Sidebar.item(kit, "games", "g:" + g.name(), x, y, w, null, g.name(), String.valueOf(g.modes().size()), g == game, false, () -> pick(gg));
             // The game's colour as a lit dot where the icon goes.
-            Paint.circle(ctx, x + 18, y + Sidebar.ITEM_H / 2f, g == game ? 9 : 7, g.color() | 0xFF000000);
-            if (g == game) Paint.glow(kit, x + 13, y + 9, x + 23, y + 19, 5, 4, Theme.alpha(g.color() | 0xFF000000, 0.35f));
+            // The same size selected or not, with no glow: the sidebar's own marker is the one selection mark.
+            Paint.circle(ctx, x + 18, y + Sidebar.ITEM_H / 2f, 7, g.color() | 0xFF000000);
             y += Sidebar.ITEM_H;
         }
     }
@@ -184,8 +184,10 @@ public final class QuickPlayScreen extends Screen {
         kit.textCentredY(status, sx + 17, top + 15, on ? Tokens.OK : Tokens.WARN, Role.TINY);
 
         // Game header: a colour tile, the name and the hint.
-        Paint.rect(ctx, cx, top, cx + 30, top + 30, Tokens.R_SM, Theme.lerpColor(Tokens.N250, game.color() | 0xFF000000, 0.25f));
-        Paint.ring(ctx, cx, top, cx + 30, top + 30, Tokens.R_SM, Theme.alpha(game.color() | 0xFF000000, 0.5f), 1);
+        // A neutral tile with the game's colour as a small dot (CRITIQUE5: a red BedWars tile was a fourth red mark).
+        Paint.rect(ctx, cx, top, cx + 30, top + 30, Tokens.R_SM, Tokens.N250);
+        Paint.ring(ctx, cx, top, cx + 30, top + 30, Tokens.R_SM, Theme.alpha(0xFFFFFFFF, 0.08f), 1);
+        Paint.circle(ctx, cx + 26, top + 4, 5, game.color() | 0xFF000000);
         String tag = game.tag() == null || game.tag().isEmpty() ? game.name().substring(0, 1) : game.tag();
         kit.textCentredY(tag, cx + 15 - kit.width(tag, Role.STRONG) / 2, top + 15, Tokens.N950, Role.STRONG);
         kit.text(game.name(), cx + 40, top + 1, Tokens.N950, Role.TITLE);
