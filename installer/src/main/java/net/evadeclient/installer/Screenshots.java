@@ -35,6 +35,11 @@ final class Screenshots {
         try {
             int last = Integer.parseInt(p[p.length - 1]);
             if (last > 0) { p[p.length - 1] = String.valueOf(last - 1); return String.join(".", p); }
+            // x.y.0: the previous minor line's first release (3.1.0 → 3.0.0, the "new look" entry below).
+            if (p.length >= 2 && Integer.parseInt(p[p.length - 2]) > 0) {
+                p[p.length - 2] = String.valueOf(Integer.parseInt(p[p.length - 2]) - 1);
+                return String.join(".", p);
+            }
         } catch (NumberFormatException ignored) { }
         return v;
     }
@@ -422,12 +427,10 @@ final class Screenshots {
 
     static List<News.Entry> sampleNews() {
         return List.of(
-                new News.Entry(CLIENT, CLIENT, "29 Nov 2026", "Updating is painless, and one mod removed.", List.of(
-                        "The installer updates itself: open the copy you already have and it fetches the newest installer from evadeclient.com, checks it and switches to it.",
-                        "Evade Clips updates even while it's open: the installer closes it, waits out antivirus scans, or installs the new version beside the running one.",
-                        "Downloads always come straight from the latest build, never from an old cached copy.",
-                        "Removed Nametags: restyling other players' name tags isn't allowed on many servers.",
-                        "Fullbright now tells you when shaders are on, because shader packs do their own lighting and ignore it."), null),
+                new News.Entry(CLIENT, CLIENT, "30 Nov 2026", "Evade 3.1: the new look, finished.", List.of(
+                        "Seven polish rounds on 3.0: a steadier HUD at every window size, calmer red and clearer names.",
+                        "Evade Glass stays readable over anything, and every mod has its own icon.",
+                        "Key binds that read as actions, dialogs with real buttons, and a teal colour swatch."), null),
                 new News.Entry(CLIENT_PREV, CLIENT_PREV, "29 Nov 2026", "A new look, a much bigger FPS boost, deeper mods, a minimap, and Evade icons that work.", List.of(
                         "New look: smooth rounded shapes, soft shadows, sharp Inter text at every GUI scale, and animations throughout the menu.",
                         "FPS Mode (Performance): one-click Max FPS, Balanced (default) or Quality.",

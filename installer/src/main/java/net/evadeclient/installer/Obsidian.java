@@ -709,9 +709,8 @@ final class Obsidian {
 
     /** The chosen segment: a raised e3 thumb (never red) with a short accent tick under the label. */
     static void segThumb(Graphics2D g, double x, double y, double w, double h) {
+        // A neutral raised thumb, no red tick: the client's segmented controls are neutral too (CRITIQUE6).
         surface(g, x, y, w, h, h / 2, E3.noAmbient(), N350, N300, 0);
-        g.setColor(RED400);
-        g.fill(new Rectangle2D.Double(x + w / 2 - 8, y + h - 3, 16, 1.5));
     }
 
     /** The tab indicator: a 3px red-500 bar leaning 12° at its ends (the Evade slant), with a faint glow. */
@@ -744,8 +743,6 @@ final class Obsidian {
         g.setPaint(linear(0, y, 0, y + h, N350, N300));
         g.fill(p);
         rim(g, p, .09f);
-        g.setColor(RED400);
-        g.fill(new Rectangle2D.Double(x + w / 2 - 8, y + h - 3, 16, 1.5));
     }
 
     /**

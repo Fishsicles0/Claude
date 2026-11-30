@@ -18,6 +18,8 @@ final class StartupChecks {
 
     /** What's new in this launcher version (newest first; shown once after an update). */
     static final String[][] WHATS_NEW = {
+            {"Evade 3.1", "The finished new look: install it from Home, or let it update on its own."},
+            {"Neutral tabs", "Segmented controls lose their red tick, like the client's."},
             {"Calmer switches", "Switches that are on are a light grey instead of red, like the client's settings."},
             {"Plainer words", "Real ellipses and sentence-case labels across the launcher and Clips."},
             {"Calmer crash help", "A crash card is only as tall as it needs to be, with one red edge instead of a red wash."},
