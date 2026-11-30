@@ -71,7 +71,7 @@ public final class ModsPage {
     private Module pendingFocus;
     private boolean pendingVisible;
 
-    static final int HEADER_H = 24, CARD_H = 96, CARD_GAP = 8, COMPACT_H = 24, COMPACT_GAP = 4, ROW_GAP = 2;
+    static final int HEADER_H = 24, CARD_H = 96, CARD_GAP = 8, COMPACT_H = 24, COMPACT_GAP = 4, ROW_GAP = 6, ROW_H = 40;
 
     public ModsPage(MenuHost host) { this.host = host; }
 
@@ -115,7 +115,7 @@ public final class ModsPage {
         boolean cards = st.equals("Cards"), compact = st.equals("Compact");
         int cols = cards ? (w >= 600 ? 3 : 2) : compact ? (w >= 380 ? 2 : 1) : 1;
         int gap = cards ? CARD_GAP : compact ? COMPACT_GAP : ROW_GAP;
-        int h = cards ? CARD_H : compact ? COMPACT_H : ListRow.height();
+        int h = cards ? CARD_H : compact ? COMPACT_H : ROW_H; // List: 2.9's two-line row cards
         // The name column: as wide as the longest name shown (plus 24), at most 180, so descriptions start close.
         int longest = 0;
         for (Module m : mods) longest = Math.max(longest, host.kit().width(m.getName(), nameRole()));
@@ -138,13 +138,11 @@ public final class ModsPage {
             for (Module m : list) sectionCol.put(m, nameCol);
             if (cards && cols > 1 && list.size() < cols && sections.size() > 1) {
                 // Too few for a row of cards: list rows on a plate, like the List view.
-                int rh = ListRow.height();
-                plates.add(new int[]{y, y + list.size() * (rh + ROW_GAP) - ROW_GAP});
+                int rh = ROW_H;
                 for (Module m : list) { asRow.add(m); items.add(new Item(K_MOD, m, null, null, x, y, w, rh)); y += rh + ROW_GAP; }
                 y += gap - ROW_GAP;
                 continue;
             }
-            if (!cards && !compact && !list.isEmpty()) plates.add(new int[]{y, y + list.size() * (h + gap) - gap});
             for (int i = 0; i < list.size(); i++) {
                 int col = i % cols;
                 if (col == 0 && i > 0) y += h + gap;
@@ -386,41 +384,47 @@ public final class ModsPage {
     }
 
     private void row(Kit k, Module mod, int x, int y, int w, int h) {
+        // 2.9's row card (the owner's pick): each mod on its own card, the name over its description, and a
+        // switched-on mod lit red (a red rim, the slanted red edge and a faint red wash).
         String id = "row:" + mod.getName();
         int st = k.state(id, x, y, x + w, y + h, true);
         boolean inside = k.mx >= x && k.mx < x + w && k.my >= y && k.my < y + h && k.my >= host.cy() && k.my < host.cy() + host.ch();
         float hov = k.anim(id + "#h", inside ? 1f : 0f);
+        float on = k.anim(id + "#on", mod.isEnabled() ? 1f : 0f);
         float press = (st & Kit.PRESSED) != 0 ? 0.5f / Theme.deviceScale(k.ctx) : 0f;
-        // A switched-on mod gets 2.9's red: a faint wash from the left and the slanted red edge.
-        if (mod.isEnabled()) {
-            Paint.hgradient(k.ctx, x + 2, y, x + w - 2, y + h, Tokens.R_SM, Theme.alpha(Tokens.A700, 0.16f), Theme.alpha(Tokens.A700, 0f));
-            Paint.edgeLight(k.ctx, x + 2, y + 4, y + h - 4, Tokens.A500);
+        Paint.surface(k.ctx, x, y + press, x + w, y + h + press, Tokens.R_MD,
+                Tokens.E2.noAmbient().withFill(Theme.lerpColor(Tokens.N150, Tokens.N200, hov)), hov, k.mx - x);
+        if (on > 0.01f) {
+            Paint.hgradient(k.ctx, x, y + press, x + w, y + h + press, Tokens.R_MD, Theme.alpha(Tokens.A700, 0.18f * on), Theme.alpha(Tokens.A700, 0.04f * on));
+            Paint.edgeLight(k.ctx, x + 1, y + 5 + press, y + h - 5 + press, Theme.alpha(Tokens.A500, on));
         }
-        if (hov > 0.01f) Paint.rect(k.ctx, x + 2, y + press, x + w - 2, y + h + press, Tokens.R_SM, Theme.alpha(Tokens.N300, 0.6f * hov));
-        if ((st & Kit.FOCUSED) != 0) Paint.focusRing(k, x + 2, y, x + w - 2, y + h, Tokens.R_SM, Tokens.FOCUS_RING);
+        Paint.ring(k.ctx, x, y + press, x + w, y + h + press, Tokens.R_MD,
+                Theme.lerpColor(Theme.alpha(0xFFFFFFFF, 0.06f + 0.06f * hov), Theme.alpha(Tokens.A500, 0.75f), on), 1);
+        if ((st & Kit.FOCUSED) != 0) Paint.focusRing(k, x, y, x + w, y + h, Tokens.R_MD, Tokens.FOCUS_RING);
         k.hit(id, x, y, x + w, y + h, bodyClick(mod), true);
         rects.put(id, new int[]{x, y, x + w, y + h});
         float cy = y + h / 2f + press;
-        int tx = x + Tokens.S4;
+        int tx = x + Tokens.S5;
         tile(k, mod, tx, cy, 24, hov);
         tx += 24 + 10;
         boolean showGear = hov > 0.02f || focusWithin(k, mod);
-        int right = trailing(k, mod, x + w - Tokens.S4, cy, showGear);
+        int right = trailing(k, mod, x + w - Tokens.S5, cy, showGear);
         Role nr = nameRole();
-        int ncol = sectionCol.getOrDefault(mod, nameCol);
-        String name = host.fit(mod.getName(), nr, Math.min(right - tx - 8, ncol - 18));
-        int nw = k.width(name, nr);
-        k.textCentredY(name, tx, cy, Tokens.N950, nr);
-        star(k, mod, tx + nw + 6, cy, hov);
-        int dx = tx + ncol;
         String full = blurb(mod);
-        if (host.compactLayout()) {
-            k.tooltip(id, mod.getName(), full, x, y, x + w, y + h);
-        } else if (right - dx > 40) {
-            String d = host.fit(full, Role.SMALL, right - dx - 8);
-            if (blocked(mod)) Icons.draw(k.ctx, "warn", dx - 13, Math.round(cy - 5), 10, Tokens.WARN);
-            k.textCentredY(d, dx, cy, blocked(mod) ? Tokens.WARN : muted(), Role.SMALL);
+        boolean desc = !host.compactLayout() && h >= 34;
+        String name = host.fit(mod.getName(), nr, right - tx - 22);
+        int nw = k.width(name, nr);
+        float ny = desc ? cy - 6 : cy;
+        k.textCentredY(name, tx, ny, Tokens.N950, nr);
+        star(k, mod, tx + nw + 6, ny, hov);
+        if (desc) {
+            String d = host.fit(full, Role.SMALL, right - tx - 8);
+            int dx = tx;
+            if (blocked(mod)) { Icons.draw(k.ctx, "warn", tx, Math.round(cy + 7 - 5), 10, Tokens.WARN); dx += 13; }
+            k.textCentredY(d, dx, cy + 7, blocked(mod) ? Tokens.WARN : muted(), Role.SMALL);
             if (!d.equals(full)) k.tooltip(id, mod.getName(), full, x, y, x + w, y + h);
+        } else {
+            k.tooltip(id, mod.getName(), full, x, y, x + w, y + h);
         }
         Paint.ignite(k, "ig:" + mod.getName());
     }
