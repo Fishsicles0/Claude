@@ -124,7 +124,7 @@ the Cloudflare worker (`worker/index.js`, `wrangler.jsonc`).
 
 ## Evade GUI 3.0 ("Obsidian"): status and working docs
 
-**Shipped:** Evade 3.0.3 / Launcher 2.8.3 / Clips 1.2.3 (30 Nov 2026), after builder round 6. Review 6 scored that build (about 9.0).
+**Shipped:** Evade 3.1.0 / Launcher 2.9.0 / Clips 1.2.4 (30 Nov 2026), after builder round 7. Round 8 is committed locally only; review 7 scored it (about 9.1).
 
 ### Files
 | File | What it is |
@@ -136,6 +136,7 @@ the Cloudflare worker (`worker/index.js`, `wrangler.jsonc`).
 | `CRITIQUE4.md` | Review 4 of the 3.0.1 build (overall about 8.7/10), with a fix list for every area and a suggested order for round 5. |
 | `CRITIQUE5.md` | Review 5 of the 3.0.2 build (overall about 8.8/10), with two regressions to fix first and a suggested order for round 6. |
 | `CRITIQUE6.md` | Review 6 of the 3.0.3 build (overall about 9.0/10), with one regression (Cards view text) and a suggested order for round 7. |
+| `CRITIQUE7.md` | Review 7 of 3.1.0 plus round 8 (local, not shipped; overall about 9.1/10), with the centred title by the owner's request and a suggested order for round 9. |
 | `COSMETICS-BUILD-RULES.md` | Rules for anyone building cosmetics. |
 | `shots/` | Key screenshots: before/after for the title and menu, plus the 3.0 menu, settings, wardrobe, mod browser, glass emote wheel, launcher, and the cape fix. |
 
@@ -145,25 +146,25 @@ no faint banding and no inconsistent wording. The owner wants every area at 10, 
 round so progress can be seen in game.
 
 ### Scores so far
-| Area | Review 1 | Review 2 | Review 3 (3.0.0) | Review 4 (3.0.1) | Review 5 (3.0.2) | Review 6 (3.0.3) |
-|---|---|---|---|---|---|---|
-| Title + loading screen | 7.0 | 8.5 | 9.0 | 9.0 | 9.0 | **9.0** |
-| Mods list | 7.0 | 8.5 | 8.5 | 8.5 | 9.0 | **8.5** |
-| Launcher | 7.0 | 8.5 | 9.0 | 9.0 | 9.0 | **9.0** |
-| Settings | 7.0 | 8.0 | 8.5 | 9.0 | 9.0 | **9.0** |
-| Emote wheel | 5.0 | 8.0 | 8.5 | 9.5 | 9.5 | **9.5** |
-| Mod browser | 6.0 | 8.0 | 8.5 | 9.0 | 9.0 | **9.0** |
-| Wardrobe | 6.5 | 7.5 | 8.0 | 9.0 | 9.0 | **9.0** |
-| Colour picker | 6.5 | 7.5 | 8.0 | 8.5 | 8.5 | **9.0** |
-| Panels and dialogs | 6.5 | 7.5 | 8.5 | 8.5 | 8.5 | **9.0** |
-| Evade Glass | – | 7.5 | 8.0 | 8.0 | 8.0 | **8.5** |
-| HUD editor | 5.5 | 6.5 | 7.0 | 8.0 | 8.5 | **9.0** |
-| In-game HUD | – | 6.5 | 7.0 | 8.0 | 9.0 | **9.0** |
-| **Overall** | ~6.6 | ~7.8 | ~8.2 | ~8.7 | ~8.8 | **~9.0** |
+| Area | Review 1 | Review 2 | Review 3 (3.0.0) | Review 4 (3.0.1) | Review 5 (3.0.2) | Review 6 (3.0.3) | Review 7 (3.1.0 + round 8, local) |
+|---|---|---|---|---|---|---|---|
+| Title + loading screen | 7.0 | 8.5 | 9.0 | 9.0 | 9.0 | 9.0 | **9.0** |
+| Mods list | 7.0 | 8.5 | 8.5 | 8.5 | 9.0 | 8.5 | **9.0** |
+| Launcher | 7.0 | 8.5 | 9.0 | 9.0 | 9.0 | 9.0 | **9.0** |
+| Settings | 7.0 | 8.0 | 8.5 | 9.0 | 9.0 | 9.0 | **9.0** |
+| Emote wheel | 5.0 | 8.0 | 8.5 | 9.5 | 9.5 | 9.5 | **9.5** |
+| Mod browser | 6.0 | 8.0 | 8.5 | 9.0 | 9.0 | 9.0 | **9.5** |
+| Wardrobe | 6.5 | 7.5 | 8.0 | 9.0 | 9.0 | 9.0 | **9.0** |
+| Colour picker | 6.5 | 7.5 | 8.0 | 8.5 | 8.5 | 9.0 | **9.0** |
+| Panels and dialogs | 6.5 | 7.5 | 8.5 | 8.5 | 8.5 | 9.0 | **9.5** |
+| Evade Glass | – | 7.5 | 8.0 | 8.0 | 8.0 | 8.5 | **8.5** |
+| HUD editor | 5.5 | 6.5 | 7.0 | 8.0 | 8.5 | 9.0 | **9.0** |
+| In-game HUD | – | 6.5 | 7.0 | 8.0 | 9.0 | 9.0 | **9.0** |
+| **Overall** | ~6.6 | ~7.8 | ~8.2 | ~8.7 | ~8.8 | ~9.0 | **~9.1** |
 
 ### Next step
-Round 7: builders fix the Cards-view text regression first, then the list in `CRITIQUE6.md` (section 4);
-it ships as 3.1.0 together with the website changes. After 3.1.0, polish towards 10 continues locally (not pushed).
+Round 9 (local, not pushed): the list in `CRITIQUE7.md` (section 4), starting with exact centring of the title group
+the owner asked for, then Evade Glass Full. The title stays the centred 2.9 layout (owner's decision).
 
 ## Known open items going into review 3
 - Panels at 854×480: SMALL text is tiny at 1 device px per design px, so the compact tier needs larger text
@@ -420,7 +421,7 @@ Status is always icon plus colour (fixes the Material List red/amber/green digit
 Each level is a fill plus a rim plus shadows. Shadows are given as `y-offset / blur σ / alpha`, in design px.
 
 | Level | Fill | Rim (top 1 dpx) | Border (all) | Contact shadow | Ambient shadow | Use |
-|---|---|---|---|---|---|---|
+|---|---|---|---|---|---|---|---|
 | e0 scrim | gradient `n0@0.55 → n0@0.78` plus 6% accent tint at the bottom, dithered | none | none | none | none | behind windows |
 | e1 window | `n100 @ 0.90` (glass) | white @ 0.10 | `white @ 0.06` | 2 / 3 / 0.45 | 24 / 32 / 0.55 | menu window, panel window |
 | e2 card | `n200` | white @ 0.06 | `white @ 0.05` | 1 / 1.5 / 0.35 | 6 / 10 / 0.30 | cards, rows (rows: no ambient) |
@@ -436,7 +437,7 @@ Borders are drawn as an SDF ring of 1 *device* px (not GUI px), so they stay hai
 There is one real blur per frame (vanilla `applyBlur`, radius set from Menu Blur), so "glass" means *blurred world, then translucent tinted panel, then grain, then rim*.
 
 | Level | Backdrop | Panel alpha | Grain | Use |
-|---|---|---|---|---|---|---|
+|---|---|---|---|---|---|---|---|
 | `glass.none` | world as-is | 1.0 | none | Blur off, Light Effects, Classic |
 | `glass.soft` | blur radius 4 | 0.86 | 1.5% | in-game menus over the world |
 | `glass.deep` | blur radius 8 | 0.78 | 2% | title side cards over the panorama |
@@ -493,7 +494,7 @@ Nested rule: inner radius = outer radius − inset (a card at 8 inside a window 
 Fonts are added to `assets/evade/font/`: keep `inter-medium.ttf` and `inter-semibold.ttf`, add `inter-display-bold.ttf` (Inter Display Bold, optical size for large text). Optionally add `inter-regular.ttf` for long body text. All are OFL; bundle the licence file.
 
 | Role | Face | Size (design px) | Line height | Tracking | Use |
-|---|---|---|---|---|---|---|
+|---|---|---|---|---|---|---|---|
 | `DISPLAY` | Display Bold | 28 | 32 | −0.5 | title hero, benchmark numbers, wizard step titles |
 | `HEADLINE` *(new)* | Display Bold | 18 | 22 | −0.2 | window titles, modal titles |
 | `TITLE` | SemiBold | 13 | 16 | 0 | page titles (keep) |
@@ -657,7 +658,7 @@ All components are immediate-mode helpers in the style of today's `EvadePanelScr
 
 #### 6.2 Buttons
 | Variant | Idle | Hover | Pressed | Focus | Disabled |
-|---|---|---|---|---|---|---|
+|---|---|---|---|---|---|---|---|
 | Primary (one per view) | `grad.cta`, rim white@.18, text white STRONG | `grad.ctaHover` + `glow.cta` | red700 flat, +0.5 dpx | ring 2 dpx red400 + glow.focus, offset 2 | n400 fill, n600 text |
 | Secondary | e3 fill, border white@.08, text n950 | n300, rim .14 | n250, +0.5 dpx | ring | 40% opacity |
 | Ghost | transparent, text n800 | n250 @ .6 fill, text n950 | n200 | ring | n600 text |
@@ -1011,7 +1012,7 @@ Keybinds (category sections with icons, conflicts-first sort, "None" receding ch
 Measured with the existing `cost(t0)` timing pattern (title) and gametest perf (CPU per frame, 1080p, mid GPU; llvmpipe numbers are just for regression ratios):
 
 | Surface | CPU (record + build) | GPU | Draw elements | Notes |
-|---|---|---|---|---|---|---|
+|---|---|---|---|---|---|---|---|
 | HUD (in game) | ≤ 0.15 ms total, ≤ 0.01 ms per widget | ≤ 0.10 ms | ≤ 120 shapes | no glows, no blur, no grain; SDF optional ("Lite HUD" keeps textures); HudCache stays |
 | Toasts | ≤ 0.03 ms | ≤ 0.02 ms | ≤ 20 | |
 | Evade Menu | ≤ 1.2 ms | ≤ 0.5 ms incl. blur | ≤ 600 | blur once; virtualise rows (draw only visible ± 1) |
@@ -1492,7 +1493,7 @@ col   += (ign(fragCoord) - 0.5)/255                   // dither (existing)
 **Modes** (Client Settings → Appearance → Evade Glass):
 
 | Mode | `tintA` | Refraction | Dispersion | Notes |
-|---|---|---|---|---|---|---|
+|---|---|---|---|---|---|---|---|
 | **Tinted** (default) | 0.78 (adaptive +0.10) | 4 dp | off | ships on |
 | **Clear** | 0.50 (adaptive +0.18) | 6 dp | 0.06 | opt-in |
 | **Off** | n/a: solid e1/e2 | none | none | forced by Reduce Transparency, High Contrast, Light Effects, Classic, a shader compile failure, or software GL (llvmpipe/Mesa softpipe detected via the renderer string) |
@@ -1524,7 +1525,7 @@ col   += (ign(fragCoord) - 0.5)/255                   // dither (existing)
 #### 5.3 Signature effects in the same spirit
 
 | # | Effect | Technique | Cost on a mid GPU / on llvmpipe (software GL) | Fallback |
-|---|---|---|---|---|---|---|
+|---|---|---|---|---|---|---|---|
 | a | **Gooey indicators** | During a glide, draw the indicator as `smin_poly(dOld, dNew, k = 8 dp)` with both rects in the vertex params ([Quilez smin](https://iquilezles.org/articles/smin)). Also for dock growth and toast stack merge (×N). | +1 SDF per indicator: ~0 / under 0.05 ms | Plain spring glide (Reduce Motion: crossfade) |
 | b | **Cursor key light** | Uniform `lightPos`. The rim highlight peaks at the cursor x, a radial sheen `white@.04` σ 220 dp moves on card fills, and the glass specular in 5.2 uses it. | ~4 ALU/px / about 0.1 ms at 1080p | Fixed top-left light |
 | c | **Emissive bloom on accents** | Keep it analytic: each emissive shape (CTA, toggle-on, focus, progress head, logo) also draws a Gaussian SDF halo in `ui_shape_add` (σ 4–10 dp, ≤ 6 on screen). No post pass. | ≤ 6 quads / ≤ 0.1 ms | Halo off (Light Effects) |
