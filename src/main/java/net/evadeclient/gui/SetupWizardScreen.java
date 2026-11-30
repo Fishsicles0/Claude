@@ -216,6 +216,16 @@ public final class SetupWizardScreen extends EvadePanelScreen {
         int stage = (cy + ch) - y - 26; // down to the note line
         int cardW = (cw - gap * (cols - 1)) / cols;
         int cardH = Math.max(narrow ? 96 : 150, Math.min(240, (stage - gap * (rowsN - 1)) / rowsN));
+        if (!narrow) {
+            // Height = content (icon, name, the longest description) plus 24 above and below, the block centred in
+            // the stage: a stage-filling card left 90-140 px empty under each description (CRITIQUE7).
+            int most = 0;
+            for (FirstRun.Style o : FirstRun.STYLES) most = Math.max(most, kit.wrap(o.blurb(), Role.SMALL, cardW - 24, 5).size());
+            int content = 72 + 16 + 22 + most * 11 + 48;
+            int fit = Math.max(150, Math.min(cardH, content));
+            y += Math.max(0, (rowsN * (cardH - fit)) / 2);
+            cardH = fit;
+        }
         int i = 0;
         for (FirstRun.Style s : FirstRun.STYLES) {
             int x = cx + (i % cols) * (cardW + gap), cy0 = y + (i / cols) * (cardH + gap);

@@ -61,7 +61,7 @@ public final class ModsPage {
     private static int[] initTotals() { int[] t = new int[MenuPage.values().length]; java.util.Arrays.fill(t, -1); return t; }
     private final List<int[]> plates = new ArrayList<>();
     private int nameCol = 150;
-    /** Each section's own name column (its longest name + 24), so a short section's descriptions start close. */
+    /** The name column each row uses: the list's one column (kept per module for rows drawn outside a section). */
     private final Map<Module, Integer> sectionCol = new java.util.HashMap<>();
     /** Cards view: a section with fewer cards than a row (Pinned with one or two) shows as list rows instead. */
     private final java.util.Set<Module> asRow = new java.util.HashSet<>();
@@ -134,10 +134,8 @@ public final class ModsPage {
             }
             first = false;
             List<Module> list = e.getValue();
-            int sl = 0;
-            for (Module m : list) sl = Math.max(sl, host.kit().width(m.getName(), nameRole()));
-            int col0 = Math.max(90, Math.min(sl + 24, 180));
-            for (Module m : list) sectionCol.put(m, col0);
+            // One description column for the whole list (CRITIQUE7: per-section columns made the blocks step).
+            for (Module m : list) sectionCol.put(m, nameCol);
             if (cards && cols > 1 && list.size() < cols && sections.size() > 1) {
                 // Too few for a row of cards: list rows on a plate, like the List view.
                 int rh = ListRow.height();

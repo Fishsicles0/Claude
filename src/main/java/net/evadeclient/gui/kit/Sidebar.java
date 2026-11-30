@@ -35,7 +35,7 @@ public final class Sidebar {
             Paint.droplet(k, x, y1, x + w, y1 + ITEM_H, Tokens.R_SM + 2, 0, mdy, 0);
             // The accent light entering from the left, flowing with the droplet.
             net.evadeclient.render.ui.UiShape.shape(x, y1, x + w, y1 + ITEM_H).radius(Tokens.R_SM + 2)
-                    .horizontal(Theme.alpha(Tokens.A700, 0.14f * (1f - Math.min(1f, Math.abs(mdy) / ITEM_H))), Theme.alpha(Tokens.A700, 0f))
+                    .horizontal(Theme.alpha(Tokens.A700, 0.07f * (1f - Math.min(1f, Math.abs(mdy) / ITEM_H))), Theme.alpha(Tokens.A700, 0f))
                     .draw(k.ctx); // the accent wash settles in with the drop
             // The slant edge rides on the drop's left edge: it spans the merged body while the drop is stretched.
             float e1 = Math.min(y1, y1 + mdy), e2 = Math.max(y1, y1 + mdy) + ITEM_H;

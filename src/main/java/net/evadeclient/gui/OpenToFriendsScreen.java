@@ -68,7 +68,8 @@ public final class OpenToFriendsScreen extends EvadeDialog {
         send = null;
         switch (m) {
             case NO_E4MC, NO_FRIENDS -> {
-                // One footer pattern: Secondary to go back, Primary for the step forward; a lone OK is Primary.
+                // One footer pattern: Secondary to go back, Primary for the step forward. A notice with nothing to do gets a
+                // Secondary "Got it": red is kept for actions (CRITIQUE7).
                 if (m == Mode.NO_FRIENDS) action("Back", Button.Variant.SECONDARY, this::close);
                 if (m == Mode.NO_FRIENDS) action("Open Friends", Button.Variant.PRIMARY, () -> {
                     Friends f = Friends.get();
@@ -76,7 +77,7 @@ public final class OpenToFriendsScreen extends EvadeDialog {
                     EvadeMenu.openFriendsForTest(0); // sets the page the menu opens on
                     client.setScreen(EvadeMenu.open(null, this));
                 });
-                else action("OK", Button.Variant.PRIMARY, this::close);
+                else action("Got it", Button.Variant.SECONDARY, this::close);
             }
             case START, WAITING -> {
                 action("Back", Button.Variant.SECONDARY, this::close);

@@ -267,6 +267,7 @@ public class CompassHud extends HudElementModule {
         Waypoints wp = EvadeClient.modules == null ? null : EvadeClient.modules.get(Waypoints.class);
         boolean fromWaypoints = wp != null && wp.isEnabled() && wp.compassMarkers();
         Waypoints.Shown target = null;
+        pinned[0] = pinned[1] = null;
         if (fromWaypoints) {
             for (Waypoints.Shown sh : wp.visible()) {
                 if (sh.target()) { target = sh; continue; } // drawn last, on top
@@ -293,6 +294,23 @@ public class CompassHud extends HudElementModule {
             marker(ctx, tr, from, target.x() + 0.5, target.z() + 0.5, target.distance(), yaw, left, s, center, half,
                     pxPerDeg, c, target.point().name());
         }
+        // One pinned arrow per end: several points past the same end drew their labels over each other ("3Q9m",
+        // CRITIQUE7). The named one (target, death, spawn) wins, else the nearest.
+        for (Pin p : pinned) if (p != null) pinLabel(ctx, tr, p, left, s);
+    }
+
+    /** A point past one end of the strip, waiting to be drawn: only the best one per end is. */
+    private record Pin(int side, int color, String name, double dist) {}
+    private final Pin[] pinned = new Pin[2];
+
+    private void pinLabel(DrawContext ctx, TextRenderer tr, Pin p, int left, int s) {
+        int side = p.side(), color = p.color();
+        int px = side > 0 ? left + width - 6 : left + 6; // inside the strip's padding, clear of the rounded corner
+        // Tip pointing out of the strip, towards the way to turn.
+        ctx.fill(px - side, s + 1, px - side + 1, s + 6, color);
+        ctx.fill(px, s + 2, px + 1, s + 5, color);
+        ctx.fill(px + side, s + 3, px + side + 1, s + 4, color);
+        label(ctx, tr, p.name(), p.dist(), color, side, px, left, s);
     }
 
     /**
@@ -315,16 +333,22 @@ public class CompassHud extends HudElementModule {
         } else {
             if (!pinOffScreen.get()) return;
             side = rel > 0 ? 1 : -1;
-            px = side > 0 ? left + width - 4 : left + 4;
-            // Tip pointing out of the strip, towards the way to turn.
-            ctx.fill(px - side, s + 1, px - side + 1, s + 6, color);
-            ctx.fill(px, s + 2, px + 1, s + 5, color);
-            ctx.fill(px + side, s + 3, px + side + 1, s + 4, color);
+            if (dist < 0) dist = Math.sqrt(dx * dx + dz * dz);
+            int i = side > 0 ? 1 : 0;
+            Pin was = pinned[i];
+            boolean better = was == null || (name != null && was.name() == null)
+                    || ((name != null) == (was.name() != null) && dist < was.dist());
+            if (better) pinned[i] = new Pin(side, color, name, dist);
+            return;
         }
+        if (dist < 0) dist = Math.sqrt(dx * dx + dz * dz);
+        label(ctx, tr, name, dist, color, side, px, left, s);
+    }
 
+    private void label(DrawContext ctx, TextRenderer tr, String name, double dist, int color, int side, int px, int left, int s) {
+        int center = left + width / 2;
         boolean showDist = markerDistance.get();
         if (name == null && !showDist) return;
-        if (dist < 0) dist = Math.sqrt(dx * dx + dz * dz);
         String d = showDist ? distance(dist) : null;
         String text = name == null ? d : d == null ? name : name + " " + d;
         // The marker label in the smooth UI font's smallest role, rasterised for this scale (CRITIQUE5: the scaled
@@ -333,7 +357,7 @@ public class CompassHud extends HudElementModule {
         float w = net.evadeclient.util.UiFont.width(ctx, tr, text, role, true);
         boolean right = side != 0 ? side < 0 : px >= center;
         float tx = right ? px + 4 : px - 3 - w;
-        tx = Math.max(left + 2, Math.min(tx, left + width - 2 - w));
+        tx = Math.max(left + 4, Math.min(tx, left + width - 4 - w));
         net.evadeclient.util.UiFont.draw(ctx, tr, text, Math.round(tx), s + 1, color | 0xFF000000, role, true);
     }
 

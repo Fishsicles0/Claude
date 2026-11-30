@@ -720,7 +720,7 @@ public class ModBrowserScreen extends Screen {
     /** The featured card: the first result, large, while nothing is searched or filtered (and no detail is open). */
     private boolean hero() { return query.isBlank() && category == null && selected == null && !hits.isEmpty() && !loading; }
 
-    private static final int HERO_H = 104, LIST_HEAD = 14 + 8 + 8; // 14 above the caps, 8 below (CRITIQUE6: the old 42 dwarfed the row gap)
+    private static final int HERO_H = 104, LIST_HEAD = 12 + 8 + 4; // 12 above the caps, 4 below: the eyebrow belongs to the rows (CRITIQUE6, CRITIQUE7)
 
     private void renderResults(DrawContext ctx, int x, int y, int w, int h) {
         boolean hero = hero();
@@ -738,9 +738,9 @@ public class ModBrowserScreen extends Screen {
         try {
             if (hero && y - si + HERO_H > y) renderHero(ctx, hits.get(0), x, y - si, w);
             if (hero) {
-                // 14 above, 8 below, on the rows' content edge (the icon's left).
+                // 12 above, 4 below, on the rows' content edge (the icon's left).
                 text(ctx, "RESULTS", // the sort dropdown says the order; a "Most popular" heading contradicted "Relevance"
-                         x + 10, y + HERO_H + 14 - si, Tokens.N700, Role.CAPS);
+                         x + 10, y + HERO_H + 12 - si, Tokens.N700, Role.CAPS);
             }
             for (int i = first; i < hits.size(); i++) {
                 int ry = y + top0 + (i - first) * (ROW + GAP) - si;

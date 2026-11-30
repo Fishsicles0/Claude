@@ -1198,7 +1198,8 @@ public class EvadeTitleScreen extends Screen {
                 String tl = "Your game, sharper";
                 int tx = logoX + (lw - TitleArt.capsWidth(tl, Role.CAPS_SM, 1.6f)) / 2;
                 Theme.fade = handed ? 1f : intro.p(380, 460);
-                TitleArt.caps(ctx, tl, tx, logoY + markSize + 4, Tokens.N800, Role.CAPS_SM, 1.6f);
+                // Classic remaps n800 to a dark panel grey; over the dark panorama it read at about 2:1 (CRITIQUE7).
+                TitleArt.caps(ctx, tl, tx, logoY + markSize + 4, Theme.square ? 0xFFB4B4B4 : Tokens.N800, Role.CAPS_SM, 1.6f);
             }
         } finally {
             Theme.fade = base;
@@ -1282,14 +1283,15 @@ public class EvadeTitleScreen extends Screen {
     /** What's new: the date and version badge in the header line, the headline, as many highlights as fit. */
     private void drawNews(DrawContext ctx, int l, int y, int w) {
         header(ctx, "What’s new", l + 14, y, l + w - 10);
-        // The version as a small accent badge (red400 on a deep red tint; Classic: a vanilla slot).
+        // The version as a small neutral chip (n250 with a faint rim; Classic: a vanilla slot). Neutral, so the two
+        // red buttons stay the only red on the screen (CRITIQUE7).
         int pw = TitleArt.width(WhatsNew.VERSION, Role.SMALL) + 12;
         int px2 = l + w - 14, px1 = px2 - pw;
         if (TitleArt.classic()) TitleArt.slot(ctx, px1, y + 9, px2, y + 23);
-        else if (TitleArt.gpu()) UiShape.shape(px1, y + 9, px2, y + 23).pill().fill(Theme.alpha(Tokens.A900, 0.55f))
-                .border(Theme.alpha(Tokens.A500, 0.35f), 1).draw(ctx);
-        else Theme.pill(ctx, px1, y + 9, px2, y + 23, Theme.alpha(Theme.RED, 0.22f));
-        TitleArt.textMid(ctx, WhatsNew.VERSION, px1 + 6, y + 16f, TitleArt.classic() ? 0xFFFFFFFF : Tokens.A400, Role.SMALL);
+        else if (TitleArt.gpu()) UiShape.shape(px1, y + 9, px2, y + 23).pill().fill(Theme.alpha(Tokens.N250, 0.85f))
+                .border(Theme.alpha(0xFFFFFFFF, 0.08f), 1).draw(ctx);
+        else Theme.pill(ctx, px1, y + 9, px2, y + 23, Theme.alpha(Tokens.N250, 0.85f));
+        TitleArt.textMid(ctx, WhatsNew.VERSION, px1 + 6, y + 16f, TitleArt.classic() ? 0xFFFFFFFF : Tokens.N900, Role.SMALL);
         // The date sits in the header line, before the badge, the same place older releases show theirs (CRITIQUE4).
         int dw = TitleArt.width(WhatsNew.DATE, Role.SMALL);
         // Only when it clears the header word (a narrow card keeps the badge alone).
