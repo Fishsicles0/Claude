@@ -845,7 +845,7 @@ details.rel-more > summary::after { width: 20px; height: 20px; border-radius: 6p
 details.rel-more[open] > summary { margin-bottom: 8px; }
 
 
-/* Home: feature rows. A real panel crop floats over a small iso block scene (scripts/iso-scenes.py). */
+/* Home: feature rows. A real in-game view (SiteScenes gametest, scripts/build-site-scenes.py), with the open panel on top. */
 .feat { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(28px, 5vw, 72px); align-items: center; margin-bottom: clamp(56px, 8vw, 96px); }
 .feat.flip { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
 .feat.flip .feat-txt { order: 2; }
@@ -858,8 +858,8 @@ details.rel-more[open] > summary { margin-bottom: 8px; }
 .link-go:hover span { transform: translateX(3px); }
 .feat-art { position: relative; aspect-ratio: 7 / 5; border-radius: var(--r-lg); border: 1px solid var(--stroke); overflow: hidden;
   background: radial-gradient(80% 70% at 30% 20%, rgba(255, 255, 255, .06), transparent 70%), linear-gradient(180deg, #0e0e12, #070709); }
-.feat-scene { position: absolute; width: 62%; height: auto; left: -4%; top: -6%; opacity: .95; }
-.feat.flip .feat-scene { left: auto; right: -4%; }
+.feat-scene { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.feat-art::after { content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .06), inset 0 -80px 80px -40px rgba(0, 0, 0, .35); }
 .feat-panel { position: absolute; width: 74%; right: 5%; bottom: 7%; border-radius: 12px; border: 1px solid var(--stroke-2);
   box-shadow: 0 30px 60px -20px rgba(0, 0, 0, .9), 0 0 0 1px rgba(0, 0, 0, .6); transition: transform .5s var(--ease); }
 .feat.flip .feat-panel { right: auto; left: 5%; }
@@ -870,7 +870,6 @@ details.rel-more[open] > summary { margin-bottom: 8px; }
   .feat.flip .feat-txt { order: 0; }
   .feat-art { aspect-ratio: 6 / 5; }
   .feat-panel, .feat.flip .feat-panel { width: 86%; left: 7%; right: auto; bottom: 6%; }
-  .feat-scene, .feat.flip .feat-scene { width: 70%; left: -6%; right: auto; }
 }
 @media (max-width: 760px) { .shots.shots-3 { margin-top: 0; } }
 
@@ -908,15 +907,11 @@ details.rel-more[open] > summary { margin-bottom: 8px; }
 .cos-cat-txt em.free { color: var(--ok); }
 @media (max-width: 1040px) { .cos-row { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 560px) { .cos-row { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } }
-/* Per-row panel placement: Cards crop wide, HUD elements floating apart, the emote wheel tall. */
-.feat-mods .feat-panel { width: 78%; }
-.feat-hud .feat-panel { border-radius: 10px; }
-.feat-art.feat-hud .hud-cd { width: 44%; left: 6%; right: auto; bottom: auto; top: 10%; }
-.feat-art.feat-hud .hud-keys { width: 26%; right: 6%; left: auto; bottom: 8%; }
-.feat-emotes .feat-panel { width: 46%; right: 8%; bottom: 6%; border-radius: 18px; }
+/* Per-row panel placement: the Cards crop wide, the emote wheel tall. The HUD row is the screenshot alone. */
+.feat-hud .feat-scene { object-position: right center; }
+.feat-mods .feat-panel { width: 80%; }
+.feat-emotes .feat-panel { width: 50%; right: 7%; bottom: 6%; border-radius: 18px; }
 @media (max-width: 860px) {
   .feat-mods .feat-panel { width: 88%; }
-  .feat-art.feat-hud .hud-cd { width: 56%; left: 5%; top: 10%; }
-  .feat-art.feat-hud .hud-keys { width: 34%; left: auto; right: 6%; bottom: 7%; }
-  .feat-emotes .feat-panel { width: 54%; left: auto; right: 6%; }
+  .feat-emotes .feat-panel { width: 56%; left: auto; right: 6%; }
 }

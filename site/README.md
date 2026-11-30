@@ -37,8 +37,7 @@ Worker `evade-client` using static assets:
 
 ## Home page feature rows
 
-The "A closer look" rows put real in-game panels over small isometric block scenes. The scenes
-(`site/assets/iso-*.svg`) come from `scripts/iso-scenes.py`; `scripts/build-shots.py` cuts the panel crops
-(`panel-mods.webp`) from the gametest screenshots. `panel-emotes.webp` is cut by hand from
-`docs/gui/shots/emote-wheel-glass.jpg`. The cosmetics row and the emote count come from `site-src/cosmetics/catalog.json`
+The "A closer look" rows are real Minecraft views shot by the `SiteScenes` gametest
+(`-Devade.sitescenes=true`, a normal world, seed "evadesite"); `scripts/build-site-scenes.py` cuts them into
+`scene-*.webp` and the open-panel crops `panel-mods.webp` and `panel-emotes.webp`. The cosmetics row and the emote count come from `site-src/cosmetics/catalog.json`
 at build time (`COS_ROW` in `scripts/build-pages.py`). The FPS card uses only our own measured numbers (see the FAQ).

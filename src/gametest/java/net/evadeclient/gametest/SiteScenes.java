@@ -1,0 +1,156 @@
+package net.evadeclient.gametest;
+
+import net.evadeclient.EvadeClient;
+import net.evadeclient.gui.EvadeMenu;
+import net.evadeclient.module.Module;
+import net.evadeclient.setting.Setting;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.minecraft.registry.RegistryKey;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.Heightmap;
+import net.minecraft.world.biome.Biome;
+import net.minecraft.world.biome.BiomeKeys;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+
+/**
+ * Real Minecraft scenes for the website's feature rows: a few good-looking spots in a normal world, each shot four
+ * ways at 1920x1080 (GUI scale 2): clean (no HUD), with the HUD, with the menu open in Cards view, and with the
+ * emote wheel open. scripts/build-site-scenes.py turns the picked ones into site/assets/scene-*.webp.
+ * <p>
+ * Run: {@code JAVA_TOOL_OPTIONS="$JAVA_TOOL_OPTIONS -Devade.sitescenes=true" xvfb-run -a -s "-screen 0 1920x1080x24"
+ * ./gradlew runClientGameTest -q}. Shots are copied to {@code -Devade.sitescenes.dir} (default ../site-scenes).
+ */
+final class SiteScenes {
+    private record Spot(String name, RegistryKey<Biome> biome, float yaw, float pitch, String time) {}
+
+    private static final Spot[] SPOTS = {
+            new Spot("cherry", BiomeKeys.CHERRY_GROVE, 135f, 18f, "1500"),
+            new Spot("taiga", BiomeKeys.TAIGA, 30f, 6f, "1000"),
+            new Spot("forest", BiomeKeys.BIRCH_FOREST, 60f, 16f, "2500"),
+            new Spot("meadow", BiomeKeys.MEADOW, 200f, 14f, "1200"),
+            new Spot("peaks", BiomeKeys.STONY_PEAKS, 300f, 14f, "11600"),
+            new Spot("savanna", BiomeKeys.SAVANNA, 250f, 12f, "11400"),
+    };
+
+    static void run(ClientGameTestContext ctx) {
+        Path out = Path.of(System.getProperty("evade.sitescenes.dir", "../site-scenes")).toAbsolutePath();
+        String only = System.getProperty("evade.sitescenes.only", "");
+        try (TestSingleplayerContext sp = ctx.worldBuilder().setUseConsistentSettings(false).adjustSettings(c -> {
+            c.setSeed("evadesite");
+            c.setCheatsEnabled(true);
+        }).create()) {
+            Files.createDirectories(out);
+            ctx.getInput().resizeWindow(1920, 1080);
+            ctx.runOnClient(c -> {
+                c.options.getGuiScale().setValue(2);
+                c.options.getViewDistance().setValue(10);
+                c.options.getFov().setValue(80);
+                c.onResolutionChanged();
+            });
+            cmd(sp, "gamerule advance_time false");
+            cmd(sp, "gamerule advance_weather false");
+            cmd(sp, "gamerule spawn_mobs false");
+            cmd(sp, "weather clear");
+            cmd(sp, "gamemode creative @p");
+            for (String[] a : new String[][]{{"head", "diamond_helmet"}, {"chest", "diamond_chestplate"}, {"legs", "diamond_leggings"}, {"feet", "diamond_boots"}})
+                cmd(sp, "item replace entity @p armor." + a[0] + " with " + a[1]);
+            cmd(sp, "item replace entity @p hotbar.0 with diamond_sword");
+            cmd(sp, "item replace entity @p hotbar.1 with ender_pearl 16");
+            cmd(sp, "item replace entity @p hotbar.2 with golden_apple 12");
+            cmd(sp, "item replace entity @p hotbar.3 with oak_planks 64");
+            cmd(sp, "item replace entity @p hotbar.8 with cooked_beef 32");
+            cmd(sp, "effect give @p speed infinite 1 true");
+            cmd(sp, "effect give @p strength infinite 0 true");
+            hud(ctx);
+            for (Spot s : SPOTS) {
+                if (!only.isEmpty() && !only.contains(s.name())) continue;
+                BlockPos p = find(sp, s.biome());
+                if (p == null) { System.out.println("[sitescenes] no " + s.name() + " biome found"); continue; }
+                System.out.println("[sitescenes] " + s.name() + " at " + p);
+                cmd(sp, "time set " + s.time());
+                cmd(sp, String.format(java.util.Locale.ROOT, "tp @p %d.5 %d %d.5 %.1f %.1f", p.getX(), p.getY(), p.getZ(), s.yaw(), s.pitch()));
+                sp.getServer().runOnServer(server -> {
+                    for (var pl : server.getPlayerManager().getPlayerList()) { pl.getAbilities().flying = true; pl.sendAbilitiesUpdate(); }
+                });
+                ctx.runOnClient(c -> c.player.getInventory().setSelectedSlot(5));
+                ctx.waitTicks(60);
+                settle(sp); // software rendering is slow: give the far chunks time, without failing the run
+                ctx.waitTicks(300);
+                settle(sp);
+                ctx.runOnClient(c -> c.getToastManager().clear());
+                ctx.runOnClient(c -> c.options.hudHidden = true);
+                ctx.waitTicks(4);
+                shot(ctx, out, s.name() + "-clean");
+                ctx.runOnClient(c -> c.options.hudHidden = false);
+                ctx.waitTicks(4);
+                shot(ctx, out, s.name() + "-hud");
+                ctx.setScreen(EvadeMenu::new);
+                ctx.getInput().setCursorPos(1300, 1000);
+                ctx.waitTicks(14);
+                shot(ctx, out, s.name() + "-menu");
+                ctx.setScreen(() -> null);
+                ctx.waitTicks(4);
+                ctx.runOnClient(c -> net.evadeclient.cosmetics.EmoteWheelScreen.open());
+                ctx.getInput().setCursorPos(960 + 150, 540 - 160);
+                ctx.waitTicks(14);
+                shot(ctx, out, s.name() + "-emotes");
+                ctx.setScreen(() -> null);
+                ctx.waitTicks(4);
+            }
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
+        EvadeClient.LOG.info("[sitescenes] done, stopping");
+        Runtime.getRuntime().halt(0);
+    }
+
+    /** The HUD a typical player runs: FPS, CPS, coordinates, compass, armour, keystrokes and potions. */
+    private static void hud(ClientGameTestContext ctx) {
+        ctx.runOnClient(c -> {
+            for (String n : new String[]{"FPS", "CPS", "Coordinates", "Keystrokes", "ArmorHUD", "Potion Effects"}) {
+                Module m = EvadeClient.modules.get(n);
+                if (m != null) m.setEnabled(true);
+                else System.out.println("[sitescenes] no module " + n);
+            }
+            net.evadeclient.cosmetics.Wardrobe.setTestMode(true); // the bundled emotes fill the wheel
+            var cs = EvadeClient.modules.get(net.evadeclient.module.client.ClientSettings.class);
+            for (Setting<?> st : cs.getSettings())
+                if (st.getName().equals("GUI Style")) ((net.evadeclient.setting.ModeSetting) st).fromJson(new com.google.gson.JsonPrimitive("Cards"));
+        });
+    }
+
+    /** A view a few blocks above the ground in the biome nearest the world spawn. */
+    private static BlockPos find(TestSingleplayerContext sp, RegistryKey<Biome> biome) {
+        return sp.getServer().computeOnServer(server -> {
+            var w = server.getOverworld();
+            var found = w.locateBiome(b -> b.matchesKey(biome), new BlockPos(0, 80, 0), 6000, 32, 64);
+            if (found == null) return null;
+            BlockPos c = found.getFirst();
+            w.getChunk(c.getX() >> 4, c.getZ() >> 4);
+            int y = 0;
+            for (int dx = -12; dx <= 12; dx += 4) for (int dz = -12; dz <= 12; dz += 4)
+                y = Math.max(y, w.getTopY(Heightmap.Type.MOTION_BLOCKING, c.getX() + dx, c.getZ() + dz));
+            boolean low = biome == BiomeKeys.TAIGA;
+            return new BlockPos(c.getX(), Math.max(y, w.getSeaLevel()) + (low ? 4 : 10), c.getZ());
+        });
+    }
+
+    private static void settle(TestSingleplayerContext sp) {
+        try { sp.getClientWorld().waitForChunksRender(); }
+        catch (Throwable t) { System.out.println("[sitescenes] chunks still building: " + t.getMessage()); }
+    }
+
+    private static void cmd(TestSingleplayerContext sp, String c) {
+        try { sp.getServer().runCommand(c); } catch (Throwable t) { System.out.println("[sitescenes] command failed: " + c + " (" + t.getMessage() + ")"); }
+    }
+
+    private static void shot(ClientGameTestContext ctx, Path out, String name) {
+        Path p = ctx.takeScreenshot("site-" + name);
+        try { Files.copy(p, out.resolve(name + ".png"), StandardCopyOption.REPLACE_EXISTING); }
+        catch (Exception e) { System.out.println("[sitescenes] copy failed: " + e); }
+    }
+}
