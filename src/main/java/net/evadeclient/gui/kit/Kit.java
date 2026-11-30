@@ -399,8 +399,21 @@ public final class Kit {
      */
     public boolean legibleFloor;
 
+    /**
+     * The compact step: on a panel drawn at one device px per design px (the compact tier) the small roles move one
+     * step up (TINY to SMALL, SMALL to LABEL, CAPS_SM to CAPS), so footnotes stay readable at 854 x 480 (CRITIQUE7).
+     * Set by the panel each frame.
+     */
+    public boolean stepSmall;
+
     /** {@code r}, or the role that meets the legibility floor at this frame's device scale when that is on. */
     public Role role(Role r) {
+        if (stepSmall) r = switch (r) {
+            case TINY -> Role.SMALL;
+            case SMALL -> Role.LABEL;
+            case CAPS_SM -> Role.CAPS;
+            default -> r;
+        };
         return legibleFloor ? UiFont.floorRole(r, net.evadeclient.util.Theme.deviceScale(ctx)) : r;
     }
 

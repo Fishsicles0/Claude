@@ -176,6 +176,7 @@ public abstract class EvadePanelScreen extends Screen {
         try {
             kit.boundsW = width;
             kit.boundsH = height;
+            kit.stepSmall = compact && fit.px() < 1.5;
             renderPanel(ctx, (int) Math.floor(mx / vs), (int) Math.floor(my / vs), delta);
         } finally {
             UiFont.designG = 0;
@@ -358,7 +359,7 @@ public abstract class EvadePanelScreen extends Screen {
         UiFont.draw(ctx, textRenderer, s, x, y, color, r, smooth);
     }
 
-    protected int width(String s, Role r) { return UiFont.width(textRenderer, s, r, smooth); }
+    protected int width(String s, Role r) { return UiFont.width(textRenderer, s, kit.role(r), smooth); }
 
     protected String ellipsize(String s, Role r, int max) {
         if (max <= 0) return "";
