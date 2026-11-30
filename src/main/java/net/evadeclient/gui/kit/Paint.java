@@ -18,7 +18,7 @@ import org.joml.Matrix3x2f;
  */
 public final class Paint {
     /** The least tint alpha of a Lite glass panel that holds text (WINDOW, CARD, DOCK, SHEET). */
-    public static final float LITE_FLOOR = 0.9f;
+    public static final float LITE_FLOOR = 0.96f;
     private Paint() {}
 
     // ------------------------------------------------------------------ cursor key light (CRITIQUE wow #2)
