@@ -12,9 +12,8 @@ import net.evadeclient.util.Tokens;
  * "|" glyph, a white knob and a soft glow under it. State is never colour-only. The knob slides on a snappy spring
  * and, with Evade Glass and Full motion, stretches like a drop of liquid while it moves (its trailing edge follows on
  * a slower spring, smooth-unioned with the leading one). (Module rows "ignite" when switched on: {@link Paint#ignite}.)
- * <p>Red discipline (CRITIQUE3, CRITIQUE4): the md switch used in rows is <i>neutral</i>: on is a light n900 track with
- * a dark knob and no glow, so a page of rows is never a column of red; only the lg switch (a page's master switch)
- * keeps the accent.
+ * <p>Both sizes use the accent when on, as in 2.9: the owner preferred red switches to the neutral row switch that
+ * reviews 3 and 4 asked for.
  */
 public final class Toggle {
     private Toggle() {}
@@ -37,7 +36,8 @@ public final class Toggle {
         float f = Theme.fade;
         if (dis) Theme.fade = f * 0.4f;
         try {
-            boolean muted = !large;
+            // Every switch is the accent when on, as in 2.9 (the owner preferred it to the neutral row switch).
+            boolean muted = false;
             float r = h / 2f;
             float dp = 1f / Theme.deviceScale(k.ctx);
             // Track: n400 with a light inner border when off, accent when on (crossfaded).

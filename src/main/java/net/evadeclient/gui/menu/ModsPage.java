@@ -391,6 +391,11 @@ public final class ModsPage {
         boolean inside = k.mx >= x && k.mx < x + w && k.my >= y && k.my < y + h && k.my >= host.cy() && k.my < host.cy() + host.ch();
         float hov = k.anim(id + "#h", inside ? 1f : 0f);
         float press = (st & Kit.PRESSED) != 0 ? 0.5f / Theme.deviceScale(k.ctx) : 0f;
+        // A switched-on mod gets 2.9's red: a faint wash from the left and the slanted red edge.
+        if (mod.isEnabled()) {
+            Paint.hgradient(k.ctx, x + 2, y, x + w - 2, y + h, Tokens.R_SM, Theme.alpha(Tokens.A700, 0.16f), Theme.alpha(Tokens.A700, 0f));
+            Paint.edgeLight(k.ctx, x + 2, y + 4, y + h - 4, Tokens.A500);
+        }
         if (hov > 0.01f) Paint.rect(k.ctx, x + 2, y + press, x + w - 2, y + h + press, Tokens.R_SM, Theme.alpha(Tokens.N300, 0.6f * hov));
         if ((st & Kit.FOCUSED) != 0) Paint.focusRing(k, x + 2, y, x + w - 2, y + h, Tokens.R_SM, Tokens.FOCUS_RING);
         k.hit(id, x, y, x + w, y + h, bodyClick(mod), true);
