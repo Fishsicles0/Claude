@@ -379,8 +379,9 @@ public class EvadeTitleScreen extends Screen {
         int primH, rowH, tileH, quitH, gap, logoGap;
         if (H < 236) { primH = 22; rowH = 20; tileH = 30; quitH = 16; gap = 3; logoGap = 8; }
         else if (compact) { primH = 28; rowH = 24; tileH = 36; quitH = 18; gap = 5; logoGap = 14; }
-        else if (H >= 500) { primH = 44; rowH = 32; tileH = 60; quitH = 26; gap = 10; logoGap = 30; }
-        else { primH = Tokens.H_XL; rowH = Tokens.H_LG; tileH = 46; quitH = 22; gap = 7; logoGap = 24; }
+        // The 2.9 proportions the owner preferred: slim buttons with air round them, not tall slabs.
+        else if (H >= 500) { primH = 30; rowH = 26; tileH = 60; quitH = 26; gap = 6; logoGap = 24; }
+        else { primH = 26; rowH = 22; tileH = 46; quitH = 22; gap = 5; logoGap = 22; }
         int rows = gridRows;
         int buttons = 2 * primH + gap + (rejoin ? gap + rowH : 0) + gap + gap + rows * rowH + (rows - 1) * gap;
         return new Metrics(primH, rowH, tileH, quitH, gap, logoGap, buttons);
@@ -529,11 +530,12 @@ public class EvadeTitleScreen extends Screen {
     private int tagH;
 
     private Metrics placeCentred(TitleScreenModule mod, Metrics k, int top, int bottom) {
-        int gapSide = Math.round(Math.max(16, Math.min(36, W * 0.02f)));
-        // A smaller logo than the stacked tiers: the logo heads the group, it doesn't dominate it (as in 2.9).
-        markSize = Math.round(Math.max(26, Math.min(64, H * 0.105f)));
-        cardsW = Math.round(Math.max(170, Math.min(270, W * 0.2f)));
-        colW = Math.round(Math.max(196, Math.min(300, W * 0.25f)));
+        // 2.9's proportions (the owner's photo): a slim centre column, the cards standing well apart from it.
+        int gapSide = Math.round(Math.max(20, Math.min(90, W * 0.06f)));
+        markSize = Math.round(Math.max(26, Math.min(60, H * 0.12f)));
+        cardsW = Math.round(Math.max(170, Math.min(236, W * 0.22f)));
+        colW = Math.round(Math.max(196, Math.min(236, W * 0.24f)));
+        if (cardsW + gapSide + colW + gapSide + cardsW > W - 24) gapSide = Math.max(16, (W - 24 - 2 * cardsW - colW) / 2);
         int groupW = cardsW + gapSide + colW + gapSide + cardsW;
         if (groupW > W - 2 * 12) return null;
         int stackCx = W / 2;
@@ -560,16 +562,16 @@ public class EvadeTitleScreen extends Screen {
         // Both card stacks the same height, ending on the last button's bottom edge: three columns with one bottom
         // line (CRITIQUE7). The shorter stack's flexible card takes the difference: What's new shows highlights in
         // it, Your Look grows.
+        // As in 2.9: each card stack keeps its own content height, and both are centred on the middle of the
+        // logo-and-buttons block.
         int side = Math.max(lh, rh);
-        if (lh < side) { newsItems.clear(); newsH = fillNewsShort(newsH + side - lh); }
-        if (rh < side) { if (wardrobe) teaserH += side - rh; else serversH += side - rh; }
         int cluster = Math.max(block, side);
         if (cluster > bottom - top) return null;
-        int clusterTop = Math.max(top, Math.min(bottom - cluster, Math.round(H * 0.5f - cluster / 2f)));
-        logoY = clusterTop + (cluster - block);
+        int blockTop = Math.max(top, Math.min(bottom - block, Math.round(H * 0.48f - block / 2f)));
+        logoY = blockTop;
         logoX = stackCx - TitleArt.lockupWidth(markSize) / 2;
-        int actBottom = logoY + markSize + tagH + k.logoGap + k.buttons;
-        int ly = Math.max(clusterTop, actBottom - side), ry = ly;
+        int mid = blockTop + block / 2;
+        int ly = Math.max(top, Math.min(bottom - lh, mid - lh / 2)), ry = Math.max(top, Math.min(bottom - rh, mid - rh / 2));
         accountY = ly;
         newsY = ly + accountH + CARD_GAP;
         if (wardrobe) {
@@ -1058,7 +1060,8 @@ public class EvadeTitleScreen extends Screen {
         float cx = logoX + lw / 2f + TitleScene.planeX(P_LOGO);
         float cy = logoY + markSize / 2f + TitleScene.planeY(P_LOGO);
         int red = Tokens.A600;
-        TitleArt.softGlow(ctx, cx - lw * 0.18f, cy, lw * 0.62f, markSize * 1.45f, Theme.alpha(red, (0.22f + 0.05f * breathe) * in));
+        // 2.9's big warm glow behind the logo (the owner preferred it): the red light the whole menu sits in.
+        TitleArt.softGlow(ctx, cx, cy, markSize * 4.5f, markSize * 3f, Theme.alpha(red, (0.32f + 0.06f * breathe) * in));
         // The warm under-light (spec 7.1): the world is lit from below the stage, so the panorama reads, not murk.
         TitleArt.softGlow(ctx, W / 2f, H * 1.02f, W * 0.70f, H * 0.50f, Theme.alpha(red, (0.24f + 0.04f * (1f - breathe)) * in));
         TitleArt.softGlow(ctx, W / 2f, colBottom + 26, colW * 0.9f, 34, Theme.alpha(Tokens.A500, 0.10f * in));
