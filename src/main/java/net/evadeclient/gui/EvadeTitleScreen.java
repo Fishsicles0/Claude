@@ -225,7 +225,7 @@ public class EvadeTitleScreen extends Screen {
         framePanorama();
 
         // ---- the action column: one primary, then glass
-        int y = logoY + markSize + k.logoGap;
+        int y = logoY + markSize + tagH + k.logoGap;
         double d = 60;
         int x = colX;
         float sy = 8f;
@@ -235,8 +235,9 @@ public class EvadeTitleScreen extends Screen {
                 .tip("Play your worlds, or create a new one");
         y += k.primH + k.gap; d += 30;
 
-        TitleButton mp = add(new TitleButton(x, y, colW, k.primH, Text.translatable("menu.multiplayer"), Style.SECONDARY, "users",
-                this::openMultiplayer).intro(intro, d, 0, sy).plane(P_STACK).glass());
+        // Multiplayer is a primary too, as in the 2.9 menu the owner asked to keep (two red actions, then the grid).
+        TitleButton mp = add(new TitleButton(x, y, colW, k.primH, Text.translatable("menu.multiplayer"), Style.PRIMARY, "users",
+                this::openMultiplayer).intro(intro, d, 0, sy).plane(P_STACK));
         if (mpDisabled != null) {
             mp.active = false;
             mp.tip(mpDisabled);
@@ -258,36 +259,32 @@ public class EvadeTitleScreen extends Screen {
         }
         y += k.gap;
 
-        // The utility tiles: Evade Menu, Clips, (Mods), Options.
-        int n = mods ? 4 : 3;
-        int tw = (colW - (n - 1) * k.gap) / n;
-        int extra = colW - (tw * n + (n - 1) * k.gap);
-        int tx = x;
-        List<TitleButton> tiles = new ArrayList<>(4);
-        tiles.add(new TitleButton(0, y, 0, k.tileH, Text.literal("Evade Menu"), Style.TILE, "evade",
+        // The secondary actions in a two-column grid: Evade Menu, Evade Clips, (Mods), Options, Quit Game. With an odd
+        // count the last one (Quit) spans the row.
+        List<TitleButton> tiles = new ArrayList<>(5);
+        tiles.add(new TitleButton(0, y, 0, k.rowH, Text.literal("Evade Menu"), Style.SECONDARY, "evade",
                 () -> client.setScreen(EvadeMenu.open(null, this))).tip("Mods, HUD, profiles and settings of Evade"));
-        tiles.add(new TitleButton(0, y, 0, k.tileH, Text.literal("Evade Clips"), Style.TILE, "clips", this::openClips)
+        tiles.add(new TitleButton(0, y, 0, k.rowH, Text.literal("Evade Clips"), Style.SECONDARY, "clips", this::openClips)
                 .tip("Open Evade Clips, or your clips folder"));
-        if (mods) tiles.add(new TitleButton(0, y, 0, k.tileH, Text.literal("Mods"), Style.TILE, "mods", this::openModMenu)
+        if (mods) tiles.add(new TitleButton(0, y, 0, k.rowH, Text.literal("Mods"), Style.SECONDARY, "mods", this::openModMenu)
                 .tip("Every mod installed, with its own settings"));
-        tiles.add(new TitleButton(0, y, 0, k.tileH, Text.literal(Text.translatable("menu.options").getString().replace("...", "…")), Style.TILE, "settings",
+        tiles.add(new TitleButton(0, y, 0, k.rowH, Text.literal(Text.translatable("menu.options").getString().replace("...", "…")), Style.SECONDARY, "settings",
                 () -> client.setScreen(new OptionsScreen(this, client.options))).tip("Minecraft’s video, sound and control settings"));
+        tiles.add(new TitleButton(0, y, 0, k.rowH, Text.translatable("menu.quit"), Style.SECONDARY, "power", () -> client.scheduleStop())
+                .danger().tip("Close Minecraft"));
+        int half = (colW - k.gap) / 2;
         for (int i = 0; i < tiles.size(); i++) {
             TitleButton t = tiles.get(i);
-            int w = tw + (i < extra ? 1 : 0);
-            t.setX(tx);
-            t.setWidth(w);
-            add(t.intro(intro, d + i * 24, 0, sy).plane(P_STACK));
-            tx += w + k.gap;
+            boolean span = i == tiles.size() - 1 && tiles.size() % 2 == 1;
+            int col = i % 2, row = i / 2;
+            t.setX(span ? x : x + col * (colW - half));
+            t.setY(y + row * (k.rowH + k.gap));
+            t.setWidth(span ? colW : half);
+            add(t.centered(true).glass().role(Role.STRONG).intro(intro, d + i * 24, 0, sy).plane(P_STACK));
         }
-        y += k.tileH + k.gap;
-        d += 30;
-
-        Text quitText = Text.translatable("menu.quit");
-        int qw = Math.min(colW, TitleArt.width(quitText.getString(), Role.STRONG) + 14 + 7 + 2 * Math.round(k.quitH * 0.5f));
-        add(new TitleButton(x + (colW - qw) / 2, y, qw, k.quitH, quitText, Style.GHOST, "power", () -> client.scheduleStop())
-                .centered(true).danger().intro(intro, d + 60, 0, sy * 0.5f).plane(P_STACK));
-        colBottom = y + k.quitH;
+        int rows = (tiles.size() + 1) / 2;
+        y += rows * k.rowH + (rows - 1) * k.gap;
+        colBottom = y;
 
         // ---- side cards, or (tall narrow windows) the same things as chips under the column
         if (wide) addCardWidgets(recent, mpDisabled);
@@ -376,7 +373,8 @@ public class EvadeTitleScreen extends Screen {
         else if (compact) { primH = 28; rowH = 24; tileH = 36; quitH = 18; gap = 5; logoGap = 14; }
         else if (H >= 500) { primH = 44; rowH = 32; tileH = 60; quitH = 26; gap = 10; logoGap = 30; }
         else { primH = Tokens.H_XL; rowH = Tokens.H_LG; tileH = 46; quitH = 22; gap = 7; logoGap = 24; }
-        int buttons = 2 * primH + gap + (rejoin ? gap + rowH : 0) + gap + gap + tileH + gap + quitH;
+        int rows = gridRows;
+        int buttons = 2 * primH + gap + (rejoin ? gap + rowH : 0) + gap + gap + rows * rowH + (rows - 1) * gap;
         return new Metrics(primH, rowH, tileH, quitH, gap, logoGap, buttons);
     }
 
@@ -394,7 +392,11 @@ public class EvadeTitleScreen extends Screen {
      * </ul>
      * The whole stage is centred on the optical centre (46% of the height).
      */
+    /** Rows in the secondary grid (4 or 5 buttons: 2 or 3 rows). */
+    private int gridRows = 2;
+
     private Metrics layout(TitleScreenModule mod, boolean rejoin, boolean mods) {
+        gridRows = mods ? 3 : 2;
         margin = Math.round(Math.max(14, Math.min(64, W * 0.04f)));
         boolean panels = mod == null || mod.sidePanels.get();
         Metrics k = metrics(rejoin);
@@ -417,6 +419,8 @@ public class EvadeTitleScreen extends Screen {
         int top = bottom - 24 >= block ? 24 : 8;
 
         int gapSide = 24;
+        tagH = 0;
+        if (t == Tier.THREE) return placeCentred(mod, k, top, bottom);
         cardsW = t == Tier.THREE ? Math.round(Math.max(190, Math.min(280, W * 0.235f)))
                 : t == Tier.SIDE ? Math.round(Math.max(200, Math.min(280, W * 0.32f))) : 0;
         int region1 = margin, region2 = W - margin;
@@ -502,6 +506,83 @@ public class EvadeTitleScreen extends Screen {
         playerName = TitleArt.ellipsize(client.getSession().getUsername(), cardsW - 70, Role.STRONG);
         accountNote = client.getSession().getXuid().isPresent() ? "Microsoft account" : "Offline profile";
         return k;
+    }
+
+    /**
+     * Three columns, centred (the 2.9 menu the owner asked to keep): the logo and the actions in the middle, and the
+     * cards hugging them on both sides, each sized to its content: the account and a short What's new on the left,
+     * Your Look and Continue playing on the right. The whole group sits in the middle of the screen, the two card
+     * stacks centred on the action column. Null when the group doesn't fit (the caller steps down a tier).
+     */
+    /** The tagline's height under the logo (0: none; only the centred layout has it). */
+    private int tagH;
+
+    private Metrics placeCentred(TitleScreenModule mod, Metrics k, int top, int bottom) {
+        int gapSide = Math.round(Math.max(20, Math.min(36, W * 0.02f)));
+        // A smaller logo than the stacked tiers: the logo heads the group, it doesn't dominate it (as in 2.9).
+        markSize = Math.round(Math.max(26, Math.min(64, H * 0.105f)));
+        cardsW = Math.round(Math.max(190, Math.min(270, W * 0.2f)));
+        colW = Math.round(Math.max(216, Math.min(300, W * 0.25f)));
+        int groupW = cardsW + gapSide + colW + gapSide + cardsW;
+        if (groupW > W - 2 * 12) return null;
+        int stackCx = W / 2;
+        colX = stackCx - colW / 2;
+        leftX = colX - gapSide - cardsW;
+        rightX = colX + colW + gapSide;
+
+        accountY = serversY = newsY = teaserY = -1;
+        friends = (mod == null || mod.friendsOnline.get()) && FriendsStrip.available();
+        newsItems.clear();
+        teaserLines.clear();
+        compactTeaser = false;
+        boolean wardrobe = (mod == null || mod.cosmeticsPreview.get()) && WardrobeTeaser.available();
+        int nServers = RecentServers.get().entries().size();
+        accountH = 36 + 24 + (friends ? FRIENDS_H : 0);
+        newsH = fillNewsShort();
+        teaserH = wardrobe ? 132 : 0;
+        serversH = 34 + (nServers == 0 ? 16 + 14 + 24 : Math.min(3, nServers) * 30) + 12;
+
+        tagH = H >= 330 ? 14 : 0; // "Your game, sharper" under the logo, as in 2.9
+        int block = markSize + tagH + k.logoGap + k.buttons;
+        int lh = accountH + CARD_GAP + newsH;
+        int rh = (wardrobe ? teaserH + CARD_GAP : 0) + serversH;
+        int cluster = Math.max(block, Math.max(lh, rh));
+        if (cluster > bottom - top) return null;
+        int clusterTop = Math.max(top, Math.min(bottom - cluster, Math.round(H * 0.5f - cluster / 2f)));
+        logoY = clusterTop + (cluster - block) / 2;
+        logoX = stackCx - TitleArt.lockupWidth(markSize) / 2;
+        // The card stacks centred on the actions (the logo's lower edge to the last button).
+        int actTop = logoY + markSize + tagH + k.logoGap, actMid = actTop + k.buttons / 2;
+        int ly = Math.max(clusterTop, Math.min(clusterTop + cluster - lh, actMid - lh / 2));
+        int ry = Math.max(clusterTop, Math.min(clusterTop + cluster - rh, actMid - rh / 2));
+        accountY = ly;
+        newsY = ly + accountH + CARD_GAP;
+        if (wardrobe) {
+            teaserY = ry;
+            int figH = Math.round(teaserH * 0.80f), figW = Math.round(figH * 0.5f);
+            figX1 = rightX + 12;
+            figX2 = figX1 + figW;
+            figY2 = teaserY + teaserH - 14;
+            figY1 = figY2 - figH;
+            wrap(WardrobeTeaser.summary(), rightX + cardsW - 14 - (figX2 + 12), Role.STRONG, teaserLines, 2);
+            serversY = ry + teaserH + CARD_GAP;
+        } else {
+            serversY = ry;
+        }
+        int hour = LocalTime.now().getHour();
+        greeting = hour < 5 ? "Good night" : hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+        playerName = TitleArt.ellipsize(client.getSession().getUsername(), cardsW - 70, Role.STRONG);
+        accountNote = client.getSession().getXuid().isPresent() ? "Microsoft account" : "Offline profile";
+        return k;
+    }
+
+    /** What's new, short: the newest release's headline (up to three lines) and the changelog link; the card's height. */
+    private int fillNewsShort() {
+        List<String> head = new ArrayList<>(3);
+        wrap(WhatsNew.RELEASES.get(0).headline(), cardsW - 28, Role.STRONG, head, 3);
+        int by = 36;
+        for (String l : head) { newsItems.add(new Object[]{"h", l, by}); by += 12; }
+        return by + 8 + 22;
     }
 
     /**
@@ -1077,6 +1158,12 @@ public class EvadeTitleScreen extends Screen {
                 TitleArt.word(ctx, wx, logoY + (markSize - letter) / 2, letter, Theme.fa(0xFFF2F2F5));
                 if (clip) ctx.disableScissor();
             }
+            if (tagH > 0) {
+                String tl = "Your game, sharper";
+                int tx = logoX + (lw - TitleArt.capsWidth(tl, Role.CAPS_SM, 1.6f)) / 2;
+                Theme.fade = handed ? 1f : intro.p(380, 460);
+                TitleArt.caps(ctx, tl, tx, logoY + markSize + 4, Tokens.N800, Role.CAPS_SM, 1.6f);
+            }
         } finally {
             Theme.fade = base;
             m.popMatrix();
@@ -1397,7 +1484,7 @@ public class EvadeTitleScreen extends Screen {
     public Map<String, int[]> boxes() {
         Map<String, int[]> out = new LinkedHashMap<>();
         int z = zoom;
-        out.put("logo", new int[]{logoX * z, logoY * z, (logoX + TitleArt.lockupWidth(markSize)) * z, (logoY + markSize) * z});
+        out.put("logo", new int[]{logoX * z, logoY * z, (logoX + TitleArt.lockupWidth(markSize)) * z, (logoY + markSize + tagH) * z});
         if (accountY >= 0) out.put("card:account", new int[]{x0(accountY) * z, accountY * z, (x0(accountY) + cardsW) * z, (accountY + accountH) * z});
         if (newsY >= 0) out.put("card:news", new int[]{leftX * z, newsY * z, (leftX + cardsW) * z, (newsY + newsH) * z});
         if (teaserY >= 0) out.put("card:teaser", new int[]{rightX * z, teaserY * z, (rightX + cardsW) * z, (teaserY + teaserH) * z});

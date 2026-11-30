@@ -89,6 +89,10 @@ public class TitleButton extends PressableWidget implements TitleTip {
     /** Centre the icon and label instead of left-aligning them. */
     public TitleButton centered(boolean c) { this.center = c; return this; }
 
+    /** The label's text role, overriding the one chosen from the style and height (null: automatic). */
+    private Role roleOverride;
+    public TitleButton role(Role r) { this.roleOverride = r; return this; }
+
     /** Moves with parallax plane {@code depth} (see {@link TitleScene#planeX}). */
     public TitleButton plane(float depth) { this.plane = depth; return this; }
 
@@ -347,6 +351,7 @@ public class TitleButton extends PressableWidget implements TitleTip {
     // ------------------------------------------------------------------ content
 
     private Role role() {
+        if (roleOverride != null) return roleOverride;
         return switch (style) {
             case LINK -> Role.SMALL;
             case TILE, CHIP -> Role.LABEL;
