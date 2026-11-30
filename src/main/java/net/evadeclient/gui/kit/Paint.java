@@ -267,7 +267,9 @@ public final class Paint {
                                    float mx, float my, float mdx, float mdy) {
         Glass.Mode mode = Glass.mode();
         boolean morph = (mdx != 0 || mdy != 0) && Glass.morph();
-        if (mode == Glass.Mode.OFF || !gpu()) {
+        // Evade Glass only where it looks good (the owner, 2026-11-30): the title cards and buttons, the emote wheel and
+        // the floating docks. Windows and dialogs (WINDOW, SHEET) are solid panels, as in 2.9.
+        if (mode == Glass.Mode.OFF || !gpu() || s == GlassStyle.WINDOW || s == GlassStyle.SHEET) {
             Elevation e = s.solid();
             surface(ctx, x1, y1, x2, y2, r, e, lift, Float.NaN);
             return Glass.Mode.OFF;

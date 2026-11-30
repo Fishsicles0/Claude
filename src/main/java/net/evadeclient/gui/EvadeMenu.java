@@ -421,7 +421,7 @@ public class EvadeMenu extends Screen implements MenuHost {
         if (Paint.gpu()) {
             // With glass the plate keeps clear of the window's lensing lip (concentric: radius minus the inset), so the
             // rim bends the world all the way round.
-            float gi = net.evadeclient.render.ui.Glass.on() ? net.evadeclient.gui.kit.GlassStyle.WINDOW.lip : 0.5f;
+            float gi = 0.5f; // the window is solid now (glass only on the showpieces)
             UiShape.shape(wx + gi, wy + gi, sx2, y2 - gi).radii(Math.max(2f, Tokens.R_LG - gi), 0, 0, Math.max(2f, Tokens.R_LG - gi))
                     .vertical(plate, Theme.alpha(Tokens.N0, Tokens.reduceTransparency ? 0.5f : 0.40f)).draw(ctx);
             float px = 1f / Theme.deviceScale(ctx);

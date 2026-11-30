@@ -52,8 +52,11 @@ public final class Segmented {
                 tx = k.anim(id + "#x", selX, Motion.SMOOTH);
             }
             // 2.9's red thumb (the owner preferred it): the selected segment is a solid accent pill.
-            float tl = Math.min(tx, tx + mdx), tr = Math.max(tx, tx + mdx) + tw;
-            Paint.rect(k.ctx, tl, y + 2, tr, y + H - 2, (H - 4) / 2f, Tokens.A600);
+            // With motion it still stretches like a liquid drop between segments while it glides.
+            if (mdx != 0 && Paint.gpu())
+                net.evadeclient.render.ui.UiShape.shape(tx, y + 2, tx + tw, y + H - 2).radius((H - 4) / 2f).fill(Tokens.A600)
+                        .morph(mdx, 0, Math.max(10f, 1.2f * Math.max(0f, Math.abs(mdx) - tw))).draw(k.ctx);
+            else Paint.rect(k.ctx, tx, y + 2, tx + tw, y + H - 2, (H - 4) / 2f, Tokens.A600);
             sx = x + 2;
             for (int i = 0; i < options.size(); i++) {
                 String o = options.get(i);

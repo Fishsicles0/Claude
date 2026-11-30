@@ -259,7 +259,7 @@ public final class GlassTest {
                 b.append(String.format(Locale.ROOT, " %s L=%.3f (%.2f:1)", Probe.STYLES[i], l, Glass.contrast(floor, l)));
             }
             if (m == Glass.Mode.FULL)
-                check(stats[1] >= 3 && stats[2] == 1, "Evade Glass Full: " + stats[1] + " glass shapes read the backdrop, captured "
+                check(stats[1] >= 2 && stats[2] == 1, "Evade Glass Full: " + stats[1] + " glass shapes read the backdrop, captured "
                         + stats[2] + "x this frame (backdrop bound, one capture per frame)");
             check(Glass.contrast(floor, worst) >= 5.5 && worst <= cap + 0.0005, "Evade Glass " + m + ": over pure white, the glass under text stays at most L "
                     + String.format(Locale.ROOT, "%.3f (cap %.3f): n800 text >= 5.5:1;", worst, cap) + b);

@@ -183,11 +183,7 @@ public final class WardrobeScreen extends Screen {
     /** The stage: an r.xl plate, a lit floor in the worn item's rarity, the turning model and its shadow. */
     private void stage(DrawContext ctx, int x1, int y1, int x2, int y2, float time) {
         sx1 = x1; sy1 = y1; sx2 = x2; sy2 = y2;
-        if (net.evadeclient.render.ui.Glass.on()) {
-            // Evade Glass stage (CARD): a clear display case; the floor darkens toward the feet so the model reads.
-            Paint.glass(kit, x1, y1, x2, y2, Tokens.R_XL, net.evadeclient.gui.kit.GlassStyle.CARD, 0);
-            Paint.vgradient(ctx, x1 + 10, y1 + 10, x2 - 10, y2 - 10, Tokens.R_XL - 10, Theme.alpha(Tokens.N150, 0f), Theme.alpha(Tokens.N25, 0.55f));
-        } else {
+        { // a solid stage, as in 2.9 (Evade Glass only on the showpieces)
             Paint.surface(ctx, x1, y1, x2, y2, Tokens.R_XL, Tokens.E2.noAmbient(), 0, kit.mx - x1);
             Paint.vgradient(ctx, x1 + 0.5f, y1 + 0.5f, x2 - 0.5f, y2 - 0.5f, Tokens.R_XL - 0.5f, Theme.alpha(Tokens.N150, 0.7f), Theme.alpha(Tokens.N25, 0.9f));
         }
