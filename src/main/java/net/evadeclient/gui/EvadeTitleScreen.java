@@ -443,6 +443,9 @@ public class EvadeTitleScreen extends Screen {
         int sideGap = gapSide;
         if (t == Tier.SIDE) stackCx = (W - (colW + sideGap + cardsW)) / 2 + colW / 2;
         colX = stackCx - colW / 2;
+        // The logo no wider than the buttons plus a little (CRITIQUE12: on a tall window it ran to the screen edges).
+        while (markSize > 26 && TitleArt.lockupWidth(markSize) > colW + 24) markSize--;
+        block = markSize + k.logoGap + k.buttons + chipsH;
         // The optical centre: the stage's middle at 46% of the height.
         int blockTop = Math.max(top, Math.min(bottom - block, Math.round(H * 0.46f - block / 2f)));
         logoY = blockTop;
