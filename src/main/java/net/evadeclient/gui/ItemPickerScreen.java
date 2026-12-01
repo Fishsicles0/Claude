@@ -149,7 +149,8 @@ public final class ItemPickerScreen extends EvadeDialog {
         String sub = setting.isSingle() ? "Click an item to choose it" : chosen.size() + " chosen · click to add or remove";
         kit.textCentredY(sub, bx + bw - kit.width(sub, Role.SMALL), by + SearchField.H / 2f, Tokens.N700, Role.SMALL);
         int y = by;
-        SearchField.draw(kit, SEARCH, bx, y, Math.min(SearchField.MAX_W, bw), "Search items by name or id", null, true);
+        // The field stops short of the count on its right (CRITIQUE11: it covered "3 chosen").
+        SearchField.draw(kit, SEARCH, bx, y, Math.min(SearchField.MAX_W, bw - kit.width(sub, Role.SMALL) - 16), "Search items by name or id", null, true);
         y += SearchField.H + Tokens.S4;
 
         // The chosen tray: a sunken strip of chips; click one to take it out.
