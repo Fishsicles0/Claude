@@ -6,14 +6,14 @@
   "size": "13268 KB",
   "sha256": "093ebe37d7ee638bdb9ad7f8e26dcabca16c887bf0590f90803a9198e7a3be04",
   "installer": {
-    "version": "2.9.0",
-    "windows": { "file": "downloads/Evade-Installer.exe", "size": "7941 KB", "sha256": "596e1acbe5abd7fdfbedfa8bdc4b45abe371db69a5d2854d51b74060c114d715" },
-    "jar": { "file": "downloads/EvadeInstaller.jar", "size": "7829 KB", "sha256": "11ee77b31d985c1dc2c5341690e778f0e2707c3dbb8113c2a8b622fc2c0e3e48" }
+    "version": "2.9.1",
+    "windows": { "file": "downloads/Evade-Installer.exe", "size": "7977 KB", "sha256": "344639dcf76641a7b8fd7dd652ba579599cb4cbecf6302c3bdcd1885e92c2c19" },
+    "jar": { "file": "downloads/EvadeInstaller.jar", "size": "7865 KB", "sha256": "fa87522d0907c280267c4d5c8e84a47ab2fb8c2db71f41d5500a29b20bfad745" }
   },
   "clips": {
-    "version": "1.2.4",
-    "windows": { "file": "downloads/Evade-Clips.exe", "size": "4244 KB", "sha256": "eb27aaa75df6bd4d132075181c4b9b1f0eca820ec6c3752487a9b3f67db41905" },
-    "jar": { "file": "downloads/EvadeClips.jar", "size": "4132 KB", "sha256": "86cb3c52649e178fb6405f4e496be328659d27e065c851e8442b0dbdd4e73818" },
+    "version": "1.2.5",
+    "windows": { "file": "downloads/Evade-Clips.exe", "size": "4283 KB", "sha256": "2f0811f19d3c435e8557e66250cfb1afbf38a6d3412e6eb035ee1656601fabd8" },
+    "jar": { "file": "downloads/EvadeClips.jar", "size": "4171 KB", "sha256": "4bc8be6f4ba810cd521da8287b610ecc8030416a2952f09202392feb7fdddf0e" },
     "ffmpeg": { "url": "https://github.com/GyanD/codexffmpeg/releases/download/7.1.1/ffmpeg-7.1.1-essentials_build.zip", "sha256": "04861d3339c5ebe38b56c19a15cf2c0cc97f5de4fa8910e4d47e5e6404e4a2d4" }
   },
   "serverApi": { "file": "downloads/EvadeServerAPI.jar", "size": "38 KB", "sha256": "7d5dd7444188205ae2a7e0679d2c5a3f198ca04300ef5135195639a47c28532a" },

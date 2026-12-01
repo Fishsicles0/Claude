@@ -81,7 +81,30 @@ public final class LibraryPanel extends JPanel {
     private JScrollPane scroll;
     private final JLabel count = Theme.label("", 12f, false, Theme.DIM);
     private final JLabel storage = Theme.label("", 12f, false, Theme.DIM);
-    private final Set<String> selected = new LinkedHashSet<>();
+    /** The selected clips; every change updates the Delete button in the header. */
+    private final Set<String> selected = new LinkedHashSet<>() {
+        @Override public boolean add(String id) { boolean r = super.add(id); changed(); return r; }
+        @Override public boolean remove(Object id) { boolean r = super.remove(id); changed(); return r; }
+        @Override public void clear() { super.clear(); changed(); }
+        @Override public boolean retainAll(java.util.Collection<?> c) { boolean r = super.retainAll(c); changed(); return r; }
+        @Override public boolean removeAll(java.util.Collection<?> c) { boolean r = super.removeAll(c); changed(); return r; }
+        private void changed() { SwingUtilities.invokeLater(LibraryPanel.this::refreshDeleteButton); }
+    };
+    private JButton deleteBtn;
+
+    /** Shows "Delete" (with how many) while clips are selected, hidden otherwise. */
+    private void refreshDeleteButton() {
+        if (deleteBtn == null) return;
+        int n = selected.size();
+        boolean show = n > 0;
+        String text = n > 1 ? "Delete " + n + " clips" : "Delete";
+        if (deleteBtn.isVisible() != show || !deleteBtn.getText().equals(text)) {
+            deleteBtn.setText(text);
+            deleteBtn.setVisible(show);
+            deleteBtn.getParent().revalidate();
+            deleteBtn.getParent().repaint();
+        }
+    }
     /** Keyboard position in the grid (lead) and where a Shift selection starts (anchor), as indexes into {@link #shown}. */
     private int lead = -1, anchor = -1;
     /**
@@ -136,9 +159,19 @@ public final class LibraryPanel extends JPanel {
         JPanel top = row();
         JLabel title = Theme.label("Library", 26f, true, Theme.TEXT);
         top.add(title);
-        top.add(Box.createHorizontalStrut(14));
+        // In the launcher the tab already says "Library"; the clip count leads instead.
+        title.setVisible(!net.evadeclient.clips.ClipsApp.hosted);
+        if (net.evadeclient.clips.ClipsApp.hosted) { count.setFont(Theme.interBold.deriveFont(15f)); count.setForeground(Theme.TEXT); }
+        if (!net.evadeclient.clips.ClipsApp.hosted) top.add(Box.createHorizontalStrut(14));
         top.add(count);
         top.add(Box.createHorizontalGlue());
+        deleteBtn = Theme.button("Delete", Theme.icon(Theme.Glyph.TRASH, 16, Theme.RED_HI), false);
+        deleteBtn.setForeground(Theme.RED_HI);
+        deleteBtn.setToolTipText("Delete the selected clips (Delete key). Favourites stay locked while \"Protect favourites\" is on.");
+        deleteBtn.addActionListener(e -> deleteSelected());
+        deleteBtn.setVisible(false);
+        top.add(deleteBtn);
+        top.add(Box.createHorizontalStrut(14));
         top.add(storage);
         top.add(Box.createHorizontalStrut(14));
         JButton recapBtn = Theme.button("Session recap", Theme.icon(Theme.Glyph.FILM, 16, Theme.TEXT), false);
@@ -952,7 +985,7 @@ public final class LibraryPanel extends JPanel {
             Theme.hq(g);
             int cx = getWidth() / 2;
             boolean filtered = !search.getText().isBlank() || !filter.equals("all") || game.getSelectedIndex() > 0;
-            Theme.icon(Theme.Glyph.FILM, 56, Theme.FAINT).paintIcon(this, g, cx - 28, 90);
+            if (filtered || !app.library.loaded()) Theme.icon(Theme.Glyph.FILM, 56, Theme.FAINT).paintIcon(this, g, cx - 28, 90);
             g.setFont(Theme.interBold.deriveFont(20f));
             g.setColor(Theme.TEXT);
             if (!app.library.loaded() && !filtered) {
@@ -963,15 +996,54 @@ public final class LibraryPanel extends JPanel {
                 return;
             }
             String a = filtered ? "No clips match" : "No clips yet";
-            g.drawString(a, cx - g.getFontMetrics().stringWidth(a) / 2, 190);
-            g.setFont(Theme.inter.deriveFont(14f));
-            g.setColor(Theme.DIM);
-            String b = filtered ? "Try a different search or filter." : "Press " + app.settings.hotkeySaveClip + " in game to save the last " + app.settings.replaySeconds + " seconds,";
-            g.drawString(b, cx - g.getFontMetrics().stringWidth(b) / 2, 220);
-            if (!filtered) {
-                String c = "press " + app.settings.hotkeyRecord + " to record, or drop video files here.";
-                g.drawString(c, cx - g.getFontMetrics().stringWidth(c) / 2, 242);
+            if (filtered) {
+                g.drawString(a, cx - g.getFontMetrics().stringWidth(a) / 2, 190);
+                g.setFont(Theme.inter.deriveFont(14f));
+                g.setColor(Theme.DIM);
+                String b = "Try a different search or filter.";
+                g.drawString(b, cx - g.getFontMetrics().stringWidth(b) / 2, 220);
+                return;
             }
+            // A drop zone with the two keys that make clips, drawn as keycaps.
+            int zw = Math.min(560, getWidth() - 40), zh = 300, zx = cx - zw / 2, zy = 40;
+            g.setColor(Theme.CARD);
+            g.fillRoundRect(zx, zy, zw, zh, 22, 22);
+            g.setColor(Theme.BORDER);
+            g.setStroke(new java.awt.BasicStroke(1.5f, java.awt.BasicStroke.CAP_ROUND, java.awt.BasicStroke.JOIN_ROUND, 1, new float[]{7, 6}, 0));
+            g.drawRoundRect(zx, zy, zw - 1, zh - 1, 22, 22);
+            g.setStroke(new java.awt.BasicStroke(1f));
+            g.setColor(new Color(Theme.RED.getRed(), Theme.RED.getGreen(), Theme.RED.getBlue(), 38));
+            g.fillOval(cx - 36, zy + 30, 72, 72);
+            Theme.icon(Theme.Glyph.FILM, 34, Theme.RED_HI).paintIcon(this, g, cx - 17, zy + 49);
+            g.setFont(Theme.interBold.deriveFont(20f));
+            g.setColor(Theme.TEXT);
+            g.drawString(a, cx - g.getFontMetrics().stringWidth(a) / 2, zy + 140);
+            int y = zy + 186;
+            keyLine(g, cx, y, app.settings.hotkeySaveClip, "save the last " + app.settings.replaySeconds + " seconds");
+            keyLine(g, cx, y + 40, app.settings.hotkeyRecord, "start or stop a recording");
+            g.setFont(Theme.inter.deriveFont(13f));
+            g.setColor(Theme.FAINT);
+            String c = "or drop video files here to import them";
+            g.drawString(c, cx - g.getFontMetrics().stringWidth(c) / 2, zy + zh - 26);
+        }
+
+        /** "[key]  text", centred on {@code cx}, with the key drawn as a keycap. */
+        private void keyLine(Graphics2D g, int cx, int y, String key, String text) {
+            g.setFont(Theme.interBold.deriveFont(13f));
+            var kf = g.getFontMetrics();
+            int kw = Math.max(34, kf.stringWidth(key) + 20), kh = 28;
+            Font tf = Theme.inter.deriveFont(14f);
+            int tw = g.getFontMetrics(tf).stringWidth(text);
+            int x = cx - 130;
+            g.setColor(Theme.BORDER);
+            g.fillRoundRect(x, y - kh / 2 + 3, kw, kh, 8, 8);
+            g.setColor(Theme.CARD_HI);
+            g.fillRoundRect(x, y - kh / 2, kw, kh - 2, 8, 8);
+            g.setColor(Theme.TEXT);
+            g.drawString(key, x + (kw - kf.stringWidth(key)) / 2, y + kf.getAscent() / 2 - 2);
+            g.setFont(tf);
+            g.setColor(Theme.DIM);
+            g.drawString(text, x + kw + 12, y + g.getFontMetrics().getAscent() / 2 - 1);
         }
     }
 
@@ -1002,6 +1074,14 @@ public final class LibraryPanel extends JPanel {
                         if (starHit(e.getX(), e.getY())) {
                             clip.favorite = !clip.favorite;
                             app.library.update(clip);
+                            return;
+                        }
+                        if (trashHit(e.getX(), e.getY())) {
+                            // Deletes just this clip (asks first, and favorites stay locked as usual).
+                            selected.clear();
+                            selected.add(clip.id);
+                            grid.repaint();
+                            deleteSelected();
                             return;
                         }
                         int here = shown.indexOf(clip);
@@ -1066,7 +1146,11 @@ public final class LibraryPanel extends JPanel {
 
         boolean starHit(int x, int y) { return x > getWidth() - 40 && y < 40; }
 
+        /** The delete button left of the star; it shows while the pointer is over the card. */
+        boolean trashHit(int x, int y) { return hoverAnim > 0.5f && x > getWidth() - 76 && x <= getWidth() - 40 && y < 40; }
+
         @Override public String getToolTipText(MouseEvent e) {
+            if (trashHit(e.getX(), e.getY())) return "Delete this clip";
             if (starHit(e.getX(), e.getY())) return clip.favorite ? "Unfavourite" + (app.settings.protectFavorites ? " (favourites are locked against deletion)" : "")
                     : "Favourite (locks it against deletion)";
             // The full title (it's cut short on the card), and whether it's shared.
@@ -1123,6 +1207,15 @@ public final class LibraryPanel extends JPanel {
                 g2.setColor(new Color(0, 0, 0, 150));
                 g2.fillOval(w - 38, 8, 30, 30);
                 Theme.icon(clip.favorite ? Theme.Glyph.STAR_FILLED : Theme.Glyph.STAR, 18, clip.favorite ? Theme.GOLD : Color.WHITE).paintIcon(this, g2, w - 32, 13);
+                g2.dispose();
+            }
+            // delete button (on hover)
+            if (hoverAnim > 0.05) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, hoverAnim));
+                g2.setColor(new Color(0, 0, 0, 150));
+                g2.fillOval(w - 74, 8, 30, 30);
+                Theme.icon(Theme.Glyph.TRASH, 17, Color.WHITE).paintIcon(this, g2, w - 67, 14);
                 g2.dispose();
             }
 

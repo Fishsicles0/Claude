@@ -187,6 +187,7 @@ final class SelfTest {
 
         speakerTests(dir);
         eventTests();
+        playbackClockTests();
         voiceTests(dir);
 
         engine.startRecording("Minecraft");
@@ -367,6 +368,38 @@ final class SelfTest {
     }
 
     /** Minecraft events → clips, and Minecraft-only game detection. */
+    /**
+     * The player's clock with a Windows-like sound card: its position moves in 20 ms steps and starts 150 ms after
+     * the picture. A 60 fps clip must still come out as evenly spaced frames (it used to come out in bunches), and a
+     * real stall of the sound must still be caught up at once.
+     */
+    private void playbackClockTests() {
+        var sc = new net.evadeclient.clips.ui.VideoPlayer.SmoothClock(0, 1, 0);
+        sc.restart(0, 0);
+        List<Double> shown = new java.util.ArrayList<>();
+        double next = 0, stepMs = 20, lateMs = 150;
+        for (long us = 0; us <= 4_000_000 && shown.size() < 200; us += 500) {
+            double wall = us / 1e6;
+            // the card's reported position: nothing until it starts, then only in 20 ms steps
+            double audio = wall * 1000 < lateMs ? Double.NaN : Math.floor((wall * 1000 - lateMs) / stepMs) * stepMs / 1000;
+            double clock = sc.now(audio, us * 1000L);
+            if (clock >= next) { shown.add(wall); next += 1 / 60.0; }
+        }
+        // spacing of frames after the sound has settled (from 0.5 s)
+        List<Double> gaps = new java.util.ArrayList<>();
+        for (int i = 1; i < shown.size(); i++) if (shown.get(i - 1) > 0.5) gaps.add((shown.get(i) - shown.get(i - 1)) * 1000);
+        double worst = gaps.stream().mapToDouble(g -> Math.abs(g - 1000 / 60.0)).max().orElse(99);
+        check(!gaps.isEmpty() && worst < 2.5,
+                "playback stays smooth with a jumpy, late sound card: 60 fps frames " + Math.round(1000 / 60.0 * 10) / 10.0
+                        + " ms apart, at most " + Math.round(worst * 10) / 10.0 + " ms off (" + gaps.size() + " frames)");
+        // A stall: the sound jumps 0.5 s ahead; the clock follows at once.
+        var st = new net.evadeclient.clips.ui.VideoPlayer.SmoothClock(0, 1, 0);
+        st.now(0, 0);
+        st.now(1.0, 1_000_000_000L);
+        double after = st.now(1.5, 1_001_000_000L);
+        check(Math.abs(after - 1.5) < 0.01, "a real jump in the sound is followed at once (clock " + Math.round(after * 1000) / 1000.0 + " s, sound 1.5 s)");
+    }
+
     private void eventTests() throws Exception {
         List<String> saved = new java.util.concurrent.CopyOnWriteArrayList<>();
         var clipper = new net.evadeclient.clips.events.AutoClipper((sec, title, game, tags) -> saved.add(game + "|" + title + "|" + tags + "|" + sec));
