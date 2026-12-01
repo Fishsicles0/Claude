@@ -256,11 +256,11 @@ public final class SettingsPage {
     private void row(Kit k, Module mod, Row r, int cx, int y, int cw, int right, int viewTop, int viewBottom) {
         String rid = rowId(r.item, mod);
         boolean inView = k.my >= viewTop && k.my < viewBottom;
-        boolean hover = inView && k.mx >= cx - 4 && k.mx < cx + cw + 4 && k.my >= y && k.my < y + r.h - 2;
+        boolean hover = inView && k.mx >= cx - 4 && k.mx < cx + cw && k.my >= y && k.my < y + r.h - 2;
         float hov = k.anim("rh:" + rid, hover ? 1f : 0f);
         // 2.9's setting rows (the owner preferred them): each row its own rounded card with a faint rim.
-        Paint.rect(k.ctx, cx - 4, y, cx + cw + 4, y + r.h - 3, Tokens.R_SM, Theme.lerpColor(Tokens.N150, Tokens.N200, hov));
-        Paint.ring(k.ctx, cx - 4, y, cx + cw + 4, y + r.h - 3, Tokens.R_SM, Theme.alpha(0xFFFFFFFF, 0.05f + 0.05f * hov), 1);
+        Paint.rect(k.ctx, cx - 4, y, cx + cw, y + r.h - 3, Tokens.R_SM, Theme.lerpColor(Tokens.N150, Tokens.N200, hov));
+        Paint.ring(k.ctx, cx - 4, y, cx + cw, y + r.h - 3, Tokens.R_SM, Theme.alpha(0xFFFFFFFF, 0.05f + 0.05f * hov), 1);
         boolean enabled = !(r.item instanceof Setting<?> st0) || st0.getDependsOn() == null || Boolean.TRUE.equals(st0.getDependsOn().get());
         int lx = cx + 8 + (r.dependent ? 16 : 0);
         float midY = y + (r.h - 2) / 2f;
@@ -270,7 +270,7 @@ public final class SettingsPage {
             if (r.dependent) Paint.rect(k.ctx, cx + 12, y + 4, cx + 13, y + r.h - 6, 0, Theme.alpha(0xFFFFFFFF, 0.08f));
             if (r.item instanceof Setting<?> st && changed(st)) Paint.circle(k.ctx, lx - 5, r.desc != null && !host.compactLayout() ? y + 11 : midY, 4, Tokens.A500);
             // The row itself: right-click its name / middle-click resets a changed setting.
-            k.hit("row:" + rid, cx - 4, y, cx + cw + 4, y + r.h - 2, (b, mx, my) -> {
+            k.hit("row:" + rid, cx - 4, y, cx + cw, y + r.h - 2, (b, mx, my) -> {
                 if (r.item instanceof Setting<?> st && changed(st) && (b == GLFW.GLFW_MOUSE_BUTTON_MIDDLE || (b == 1 && mx < lx + k.width(r.label, Role.BODY) + 8))) {
                     st.reset();
                     EvadeClient.config.save();
