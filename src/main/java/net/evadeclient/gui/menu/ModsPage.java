@@ -434,11 +434,17 @@ public final class ModsPage {
         int st = k.state(id, x, y, x + w, y + h, true);
         float hov = k.anim(id + "#h", (st & Kit.HOVER) != 0 ? 1f : 0f);
         Paint.surface(k.ctx, x, y, x + w, y + h, Tokens.R_SM, Tokens.E2.noAmbient().withFill(Theme.lerpColor(Tokens.N200, Tokens.N250, hov)), hov, k.mx - x);
+        // Lit red when on, like List and Cards (CRITIQUE11): a faint wash and a red rim; no slash at this height.
+        float on = k.anim(id + "#on", mod.isEnabled() ? 1f : 0f);
+        if (on > 0.01f) {
+            Paint.hgradient(k.ctx, x, y, x + w, y + h, Tokens.R_SM, Theme.alpha(Tokens.A700, 0.16f * on), Theme.alpha(Tokens.A700, 0.03f * on));
+            Paint.ring(k.ctx, x, y, x + w, y + h, Tokens.R_SM, Theme.alpha(Tokens.A500, 0.6f * on), 1);
+        }
         if ((st & Kit.FOCUSED) != 0) Paint.focusRing(k, x, y, x + w, y + h, Tokens.R_SM, Tokens.FOCUS_RING);
         k.hit(id, x, y, x + w, y + h, bodyClick(mod), true);
         rects.put(id, new int[]{x, y, x + w, y + h});
         float cy = y + h / 2f;
-        ModuleIcons.draw(k.ctx, mod, x + 8, Math.round(cy - 6), 12, mod.isEnabled() ? Tokens.N950 : Tokens.N700);
+        ModuleIcons.draw(k.ctx, mod, x + 8, Math.round(cy - 6), 12, Theme.lerpColor(Tokens.N700, Tokens.A400, on));
         int right = x + w - 6;
         right -= Toggle.MD_W;
         Toggle.draw(k, "tg:" + mod.getName(), right, Math.round(cy - Toggle.MD_H / 2f), false, mod.isEnabled(), true, () -> toggle(mod));

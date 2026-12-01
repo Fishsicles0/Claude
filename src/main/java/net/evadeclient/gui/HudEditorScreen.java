@@ -884,6 +884,8 @@ public class HudEditorScreen extends Screen {
                 Icons.draw(ctx, blank ? "check" : "search", x + listW / 2 - 9, y + 31, 18, Tokens.N700);
                 kit.textCentredY(msg, x + (listW - kit.width(msg, Role.SMALL)) / 2, y + 74, Tokens.N800, Role.SMALL);
             }
+            // Pick the previewed row before drawing, so it's marked on the first frame too.
+            if (addHover == null || !list.contains(addHover)) addHover = list.isEmpty() ? null : list.get(0);
             for (int i = 0; i < list.size(); i++) {
                 int ry = y + i * ADD_ROW - Math.round(sc);
                 if (ry + ADD_ROW < y || ry > y + listH) continue;
@@ -893,7 +895,10 @@ public class HudEditorScreen extends Screen {
                 boolean over = (st & net.evadeclient.gui.kit.Kit.HOVER) != 0;
                 if (over) hov = el;
                 float hv = kit.anim(id + "#h", over ? 1f : 0f);
-                if (hv > 0.01f) net.evadeclient.gui.kit.Paint.rect(ctx, x, ry, x + listW, ry + ADD_ROW - 2, Tokens.R_SM, Theme.alpha(Tokens.N350, hv));
+                // The previewed row keeps a soft fill so the preview on the right says which row it shows (CRITIQUE11).
+                float shown = previewW > 0 && el == addHover ? 0.7f : 0f;
+                float fill = Math.max(hv, shown);
+                if (fill > 0.01f) net.evadeclient.gui.kit.Paint.rect(ctx, x, ry, x + listW, ry + ADD_ROW - 2, Tokens.R_SM, Theme.alpha(Tokens.N350, fill));
                 String[] kd = kind(el);
                 net.evadeclient.gui.kit.Paint.rect(ctx, x + 4, ry + 5, x + 26, ry + 27, Tokens.R_XS, Theme.lerpColor(Tokens.N250, Tokens.N400, hv));
                 PanelGlyphs.draw(ctx, kd[1], x + 8, ry + 9, 14, Theme.lerpColor(Tokens.N800, Tokens.N950, hv));
