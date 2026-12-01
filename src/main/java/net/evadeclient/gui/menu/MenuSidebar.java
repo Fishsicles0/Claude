@@ -106,39 +106,49 @@ public final class MenuSidebar {
         y += HEADER;
         // Each column is as wide as its longest name (glyph 11 + 14 + 4, text, 6 right): nothing truncates. If the
         // two together don't fit, the list falls back to one column of full names.
-        int lw = 0, rw = 0;
-        for (int i = 0; i < tools.size(); i++) {
-            int tw = k.width(tools.get(i).label, Role.LABEL) + TOOL_PAD;
-            if (i % 2 == 0) lw = Math.max(lw, tw); else rw = Math.max(rw, tw);
-        }
+        // On a small window the names step down to SMALL before anything is cut (CRITIQUE10: "HUD layo…" at 1280x720).
         int gap = 2;
+        Role role = Role.LABEL;
+        int[] cw2 = toolCols(k, role);
+        if (cw2[0] + cw2[1] + gap > w) { role = Role.SMALL; cw2 = toolCols(k, role); }
+        int lw = cw2[0], rw = cw2[1];
         if (lw + rw + gap <= w) {
             int extra = (w - lw - rw - gap) / 2;
             lw += extra; rw = w - lw - gap;
             for (int i = 0; i < tools.size(); i++) {
                 Tool t = tools.get(i);
                 boolean right = i % 2 == 1;
-                toolRow(k, "tool:" + t.id, x + (right ? lw + gap : 0), y + (i / 2) * TOOL_H, right ? rw : lw, t);
+                toolRow(k, "tool:" + t.id, x + (right ? lw + gap : 0), y + (i / 2) * TOOL_H, right ? rw : lw, t, role);
             }
         } else {
             int rows = Math.max(1, (wy + wh - 48 - y) / TOOL_H);
             int cols = (tools.size() + rows - 1) / rows;
             int cw = (w - (cols - 1) * gap) / Math.max(1, cols);
             for (int i = 0; i < tools.size(); i++)
-                toolRow(k, "tool:" + tools.get(i).id, x + (i / rows) * (cw + gap), y + (i % rows) * TOOL_H, cw, tools.get(i));
+                toolRow(k, "tool:" + tools.get(i).id, x + (i / rows) * (cw + gap), y + (i % rows) * TOOL_H, cw, tools.get(i), role);
         }
         footer(k, wx + 10, wy + wh - 44, sw - 20, page == MenuPage.FRIENDS && !deep, false);
     }
 
     /** One labelled tool: a 16 px glyph and a LABEL caption, a soft fill on hover. */
-    private void toolRow(Kit k, String id, int x, int y, int w, Tool t) {
+    /** Each column as wide as its longest name at this size (glyph, gap, text, right pad). */
+    private int[] toolCols(Kit k, Role role) {
+        int lw = 0, rw = 0;
+        for (int i = 0; i < tools.size(); i++) {
+            int tw = k.width(tools.get(i).label, role) + TOOL_PAD;
+            if (i % 2 == 0) lw = Math.max(lw, tw); else rw = Math.max(rw, tw);
+        }
+        return new int[]{lw, rw};
+    }
+
+    private void toolRow(Kit k, String id, int x, int y, int w, Tool t, Role role) {
         int h = TOOL_H - 2;
         int st = k.state(id, x, y, x + w, y + h, true);
         float hov = k.anim(id + "#h", (st & Kit.HOVER) != 0 ? 1f : 0f);
         if (hov > 0.01f) Paint.rect(k.ctx, x, y, x + w, y + h, Tokens.R_SM, Theme.alpha(Tokens.N250, 0.75f * hov));
         // The same icon column and size as the page list above (CRITIQUE6: the tools sat 3 px left): centred on the page icons' centre line.
         Icons.draw(k.ctx, t.icon, x + 11, y + (h - 14) / 2, 14, Theme.lerpColor(Tokens.N700, Tokens.N950, hov));
-        k.textCentredY(host.fit(t.label, Role.LABEL, w - 32), x + 29, y + h / 2f, Theme.lerpColor(Tokens.N800, Tokens.N950, hov), Role.LABEL);
+        k.textCentredY(host.fit(t.label, role, w - 32), x + 29, y + h / 2f, Theme.lerpColor(Tokens.N800, Tokens.N950, hov), role);
         if ((st & Kit.FOCUSED) != 0) Paint.focusRing(k, x, y, x + w, y + h, Tokens.R_SM, Tokens.FOCUS_RING);
         k.hit(id, x, y, x + w, y + h, t.action);
         rects.put(id, new int[]{x, y, x + w, y + h});

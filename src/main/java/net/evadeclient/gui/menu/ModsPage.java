@@ -460,6 +460,15 @@ public final class ModsPage {
         String id = "row:" + mod.getName();
         Surface.card(k, id, x, y, x + w, y + h, false, true, null);
         try {
+            // Lit like the list's row cards (CRITIQUE10: a switched-on mod looked the same as an off one here):
+            // a faint red wash from the left, the slanted red edge and a red rim.
+            float on = k.anim(id + "#on", mod.isEnabled() ? 1f : 0f);
+            if (on > 0.01f) {
+                Paint.hgradient(k.ctx, x, y, x + w, y + h, Tokens.R_MD, Theme.alpha(Tokens.A700, 0.16f * on), Theme.alpha(Tokens.A700, 0.03f * on));
+                // The edge only beside the name row: full-height it cut through the description.
+                Paint.edgeLight(k.ctx, x + 1, y + Tokens.S5 + 1, y + Tokens.S5 + 25, Theme.alpha(Tokens.A500, on));
+                Paint.ring(k.ctx, x, y, x + w, y + h, Tokens.R_MD, Theme.alpha(Tokens.A500, 0.75f * on), 1);
+            }
             k.hit(id, x, y, x + w, y + h, bodyClick(mod), true);
             rects.put(id, new int[]{x, y, x + w, y + h});
             float hov = k.anim(id + "#h", k.hovered(id) ? 1f : 0f);
