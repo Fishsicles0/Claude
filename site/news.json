@@ -1,6 +1,23 @@
 {
- "version": "3.1.0",
+ "version": "3.1.1",
  "entries": [
+  {
+   "id": "v3.1.1",
+   "title": "v3.1.1",
+   "date": "2026-12-01",
+   "dateText": "1 Dec 2026",
+   "summary": "The 2.9 look is back, with every 3.x feature kept.",
+   "items": [
+    "Title screen: 2.9's slimmer buttons, cards set apart and the big red logo glow, still centred. On tall windows the logo is never wider than the buttons.",
+    "Menu: red switches, a red sidebar selection and 2.9's row cards. Switched-on mods light up red in List, Cards and Compact views.",
+    "Evade Glass: only where it looks best: the title cards and buttons, the emote wheel and the HUD editor. Menus and dialogs are solid.",
+    "Small windows: the sidebar's tool names show in full, Quick Play fits its game list, and search boxes no longer cover the text next to them.",
+    "HUD editor: Add widget marks the row its preview is showing.",
+    "Website: the home page feature rows show real Minecraft scenes.",
+    "Launcher 2.9.2: steadier glass over busy scenes, and long folder paths shorten at a folder."
+   ],
+   "url": "https://evadeclient.com/changelog#v3.1.1"
+  },
   {
    "id": "v3.1.0",
    "title": "v3.1.0",
@@ -87,18 +104,6 @@
     "Launcher 2.8.0: the new look, honest update status (no more false \"Up to date\"), and it re-checks and retries by itself if a download doesn't match."
    ],
    "url": "https://evadeclient.com/changelog#v3.0.0"
-  },
-  {
-   "id": "v2.9.2",
-   "title": "v2.9.2",
-   "date": "2026-11-28",
-   "dateText": "28 Nov 2026",
-   "summary": "Cleaner cosmetic names and five new pets that fit the world.",
-   "items": [
-    "Five new pets: Jungle Parrot, Wolf Pup, Cave Bat, Baby Turtle and Pocket Axolotl, built like the other pets (they look around, blink and never clip into you).",
-    "Cleaner names: Ginger Cat, Ember Fox, Soul Wisp, Baby Dragon, Honey Bee, Swamp Frog, Wandering Ghost, Cat Ears, Pet the Cat, Wave, Salute, Bow, Monocle & Mustache, Party Hat, Comet Beanie and Witch Hat."
-   ],
-   "url": "https://evadeclient.com/changelog#v2.9.2"
   }
  ]
 }
