@@ -1,6 +1,21 @@
 {
- "version": "3.1.1",
+ "version": "3.1.2",
  "entries": [
+  {
+   "id": "v3.1.2",
+   "title": "v3.1.2",
+   "date": "2026-12-02",
+   "dateText": "2 Dec 2026",
+   "summary": "A new Auto Clicker, capped at 12 clicks per second.",
+   "items": [
+    "Auto Clicker: hold left, right or both mouse buttons and it keeps clicking for you. Or set a Clicker Key and use Toggle Key (tap to start and stop) or Hold Key.",
+    "12 CPS, never more: separate left and right CPS sliders from 1 to 12. The cap can't be raised by settings, config files or lag, and your own clicks count toward it.",
+    "Clicks only when it should: never in menus, chat or with the game in the background. Pause On Blocks lets you mine normally, Weapons Only and Blocks Only limit it to fighting or building.",
+    "Live status: an on-screen line shows your real clicks per second while it clicks, and the CPS counter counts every auto click.",
+    "For server owners: it's an ordinary Evade mod, so a server can switch it off or lower its CPS with Evade server rules."
+   ],
+   "url": "https://evadeclient.com/changelog#v3.1.2"
+  },
   {
    "id": "v3.1.1",
    "title": "v3.1.1",
@@ -85,25 +100,6 @@
     "Launcher 2.8.1 and Clips 1.2.2: a smaller crash card with one red edge, and Clips in the launcher's colours and buttons."
    ],
    "url": "https://evadeclient.com/changelog#v3.0.1"
-  },
-  {
-   "id": "v3.0.0",
-   "title": "v3.0.0",
-   "date": "2026-11-29",
-   "dateText": "29 Nov 2026",
-   "summary": "A whole new look: every screen of Evade rebuilt, plus Evade Glass.",
-   "items": [
-    "New design everywhere: the title screen, menu, settings, Wardrobe, emote wheel, mod browser, colour picker, HUD editor, setup wizard, schematics, replays and every dialog, with crisp corners and text at any size up to 4K, soft depth and smooth, calm motion.",
-    "Evade Glass: lit glass panels that blur and bend the world behind them, with a moving highlight. Auto picks the right level for your PC; set it to Full, Lite or Off in Client Settings. Never on the in-game HUD.",
-    "Menu: grouped mods with new icons, labelled tools, proper dropdowns instead of arrow cyclers, a full keyboard path, and a Compact layout for small windows.",
-    "Wardrobe: every card shows your own skin wearing the item, and the stage previews what you pick (Esc to go back).",
-    "Emote wheel: glass slices with you doing each emote; the world blurs behind it.",
-    "HUD: a clean Obsidian style for new installs (yours is kept), and widgets no longer overlap in small windows.",
-    "Pets: all 15 restyled to look like they belong in Minecraft.",
-    "Fixes: capes no longer show sideways with Sodium installed; resizing the window with the emote wheel open no longer hides your HUD; the Evade main menu is switched on once for the new look (switch it off in Title Screen if you prefer vanilla).",
-    "Launcher 2.8.0: the new look, honest update status (no more false \"Up to date\"), and it re-checks and retries by itself if a download doesn't match."
-   ],
-   "url": "https://evadeclient.com/changelog#v3.0.0"
   }
  ]
 }
