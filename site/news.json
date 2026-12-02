@@ -1,6 +1,19 @@
 {
- "version": "3.1.2",
+ "version": "3.1.3",
  "entries": [
+  {
+   "id": "v3.1.3",
+   "title": "v3.1.3",
+   "date": "2026-12-02",
+   "dateText": "2 Dec 2026",
+   "summary": "Small polish on top of the Auto Clicker release.",
+   "items": [
+    "Wardrobe: the header has an icon tile, like every other screen.",
+    "HUD editor: in Add widget, the row the preview is showing has a red edge.",
+    "Emote wheel: the number chips are solid with a faint rim, so they read over bright ground."
+   ],
+   "url": "https://evadeclient.com/changelog#v3.1.3"
+  },
   {
    "id": "v3.1.2",
    "title": "v3.1.2",
@@ -84,22 +97,6 @@
     "Launcher 2.8.2 and Clips 1.2.3: real ellipses and plainer wording."
    ],
    "url": "https://evadeclient.com/changelog#v3.0.2"
-  },
-  {
-   "id": "v3.0.1",
-   "title": "v3.0.1",
-   "date": "2026-11-29",
-   "dateText": "29 Nov 2026",
-   "summary": "A polish round on top of 3.0: a cleaner HUD, calmer menus and clearer wording.",
-   "items": [
-    "HUD: widgets step sideways instead of overlapping in small windows, the ArrayList sits under the watermark, stacked chips share one edge, panels stay obsidian over a bright sky, compass labels are easier to read, and a right-hand potion list lines up on the right.",
-    "Less red: row toggles use a quieter red, selected tiles and text fields are neutral, and each screen keeps one red button.",
-    "Menu: each group says how many of its mods are on; clearer names (No Fog, No Render, Better Tooltips, Shiny Pots, Enchant Glint, Hit Colour), with your settings carried over.",
-    "Settings: the \"On/off key\" row shows Ctrl, Shift and Alt only once a key is set.",
-    "Wardrobe, dialogs and panels: matching header buttons, names on one edge, a clearer confirm dialog, and plainer Shader Packs and Cloud Backup wording.",
-    "Launcher 2.8.1 and Clips 1.2.2: a smaller crash card with one red edge, and Clips in the launcher's colours and buttons."
-   ],
-   "url": "https://evadeclient.com/changelog#v3.0.1"
   }
  ]
 }

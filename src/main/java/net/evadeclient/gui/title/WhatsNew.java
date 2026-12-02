@@ -14,6 +14,10 @@ public final class WhatsNew {
     public record Release(String version, String date, String headline, List<String> points) {}
 
     public static final List<Release> RELEASES = List.of(
+            new Release("v3.1.3", "2 Dec 2026", "Small polish: tidier Wardrobe, HUD editor and emote wheel.", List.of(
+                    "The Wardrobe header has an icon tile like the other screens",
+                    "Add widget marks the widget its preview is showing with a red edge",
+                    "Emote wheel numbers stay readable over bright ground")),
             new Release("v3.1.2", "2 Dec 2026", "Auto Clicker: up to 12 CPS, never more.", List.of(
                     "Hold left, right or both to click, or use a Toggle Key or Hold Key",
                     "Separate left and right CPS sliders with a hard 12 CPS cap",
