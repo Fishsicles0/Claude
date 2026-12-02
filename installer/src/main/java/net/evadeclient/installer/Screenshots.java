@@ -27,7 +27,7 @@ final class Screenshots {
                 for (String l : Files.readAllLines(p)) if (l.startsWith("mod_version=")) return l.substring(12).trim();
             } catch (Exception ignored) { }
         }
-        return "2.9.2";
+        return "2.9.3";
     }
 
     private static String previous(String v) {
