@@ -350,6 +350,10 @@ public final class ClipsApp {
         if (args.length > 0 && args[0].equals("--sizetest")) {
             System.exit(SizeTest.run(Path.of(args.length > 1 ? args[1] : "build/sizetest")));
         }
+        // Off the Minecraft Launcher's Java before anything loads, so its Java updates are never blocked by Evade.
+        if (args.length == 0 || !args[0].equals("--screenshots")) {
+            if (net.evadeclient.clips.core.OwnJava.restartIfBorrowed(ClipsApp.class.getName(), args)) return;
+        }
         System.setProperty("flatlaf.uiScale.allowScaleDown", "true");
         System.setProperty("sun.java2d.uiScale.enabled", "true");
         // Direct3D corrupts see-through windows (the clip toast) on some Windows graphics drivers; plain GDI is reliable.

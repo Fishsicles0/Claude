@@ -38,6 +38,8 @@ public final class EvadeInstaller {
         if (a.contains("--screenshots")) { screenshots(Paths.get(arg(a, "--screenshots", "screenshots"))); return; }
         // Evade Clips' own test and tool modes still work from this file.
         if (!a.isEmpty() && List.of("--selftest", "--edittest", "--sizetest").contains(a.get(0))) { net.evadeclient.clips.ClipsApp.main(args); return; }
+        // Off the Minecraft Launcher's Java before anything loads, so its Java updates are never blocked by Evade.
+        if (net.evadeclient.clips.core.OwnJava.restartIfBorrowed(EvadeInstaller.class.getName(), args)) return;
         System.setProperty("awt.useSystemAAFontSettings", "lcd");
         System.setProperty("sun.java2d.uiScale.enabled", "true");
         // Direct3D corrupts see-through windows (the clip toast) on some Windows graphics drivers; plain GDI is reliable.

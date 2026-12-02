@@ -92,9 +92,11 @@ launch4j {
     internalName = 'EvadeInstaller'
     jreMinVersion = '17'
     requires64Bit = true
-    // Launch4j caps this at 260 chars: the Minecraft Launcher's Java 21 runtime (Store/new and classic installs),
-    // then JAVA_HOME. If none match, Launch4j also searches installed JREs before showing the message below.
+    // Launch4j caps this at 260 chars. Evade's own copy of Java first (OwnJava makes it on first start, so Evade never
+    // holds the Minecraft Launcher's Java open and blocks its updates), then the Minecraft Launcher's Java 21 runtime
+    // (Store/new and classic installs) to make that copy from, then JAVA_HOME. If none match, Launch4j also searches installed JREs before showing the message below.
     bundledJrePath = [
+        '%LOCALAPPDATA%\\EvadeJava',
         '%LOCALAPPDATA%\\Packages\\Microsoft.4297127D64EC6_8wekyb3d8bbwe\\LocalCache\\Local\\runtime\\java-runtime-delta\\windows-x64\\java-runtime-delta',
         '%APPDATA%\\.minecraft\\runtime\\java-runtime-delta\\windows-x64\\java-runtime-delta',
         '%JAVA_HOME%'

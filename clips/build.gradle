@@ -98,7 +98,9 @@ launch4j {
     internalName = 'EvadeClips'
     jreMinVersion = '17'
     requires64Bit = true
+    // Evade's own copy of Java first (see OwnJava and installer/build.gradle), then the Minecraft Launcher's to copy from.
     bundledJrePath = [
+        '%LOCALAPPDATA%\\EvadeJava',
         '%LOCALAPPDATA%\\Packages\\Microsoft.4297127D64EC6_8wekyb3d8bbwe\\LocalCache\\Local\\runtime\\java-runtime-delta\\windows-x64\\java-runtime-delta',
         '%APPDATA%\\.minecraft\\runtime\\java-runtime-delta\\windows-x64\\java-runtime-delta',
         '%JAVA_HOME%'
