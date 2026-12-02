@@ -250,9 +250,7 @@ public final class EmoteWheelScreen extends Screen {
                 float nx = cx + (float) Math.sin(ang) * R_NUM, ny = cy - (float) Math.cos(ang) * R_NUM;
                 if (has) {
                     // An 18 dp chip, 22 outside the rim: neutral, the hovered one on the accent surface.
-                    // Opaque, with a faint rim, so the number reads over bright ground as well as sky (CRITIQUE14).
-                    Paint.circle(ctx, nx, ny, CHIP, (i == hovered ? Tokens.ACCENT_SURFACE : Tokens.N300) | 0xFF000000);
-                    Paint.ring(ctx, nx - CHIP / 2f, ny - CHIP / 2f, nx + CHIP / 2f, ny + CHIP / 2f, CHIP / 2f, Theme.alpha(0xFFFFFFFF, 0.10f), 1);
+                    Paint.circle(ctx, nx, ny, CHIP, i == hovered ? Tokens.ACCENT_SURFACE : Tokens.N300);
                     String num = String.valueOf(i + 1);
                     UiFont.draw(ctx, tr, num, Math.round(nx - UiFont.width(tr, num, Role.TINY, smooth()) / 2f), Math.round(UiFont.centredY(Role.TINY, ny, smooth())),
                             i == hovered ? Tokens.N950 : Tokens.N900, Role.TINY, smooth());

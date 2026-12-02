@@ -1,33 +1,16 @@
 {
- "version": "3.1.3",
+ "version": "3.1.4",
  "entries": [
   {
-   "id": "v3.1.3",
-   "title": "v3.1.3",
+   "id": "v3.1.4",
+   "title": "v3.1.4",
    "date": "2026-12-02",
    "dateText": "2 Dec 2026",
-   "summary": "Small polish on top of the Auto Clicker release.",
+   "summary": "Back to 3.1.1 while we look into a launch problem.",
    "items": [
-    "Wardrobe: the header has an icon tile, like every other screen.",
-    "HUD editor: in Add widget, the row the preview is showing has a red edge.",
-    "Emote wheel: the number chips are solid with a faint rim, so they read over bright ground."
+    "Rollback: 3.1.4 is the same as 3.1.1. The Auto Clicker (3.1.2) and the 3.1.3 polish are paused and will return in a later update."
    ],
-   "url": "https://evadeclient.com/changelog#v3.1.3"
-  },
-  {
-   "id": "v3.1.2",
-   "title": "v3.1.2",
-   "date": "2026-12-02",
-   "dateText": "2 Dec 2026",
-   "summary": "A new Auto Clicker, capped at 12 clicks per second.",
-   "items": [
-    "Auto Clicker: hold left, right or both mouse buttons and it keeps clicking for you. Or set a Clicker Key and use Toggle Key (tap to start and stop) or Hold Key.",
-    "12 CPS, never more: separate left and right CPS sliders from 1 to 12. The cap can't be raised by settings, config files or lag, and your own clicks count toward it.",
-    "Clicks only when it should: never in menus, chat or with the game in the background. Pause On Blocks lets you mine normally, Weapons Only and Blocks Only limit it to fighting or building.",
-    "Live status: an on-screen line shows your real clicks per second while it clicks, and the CPS counter counts every auto click.",
-    "For server owners: it's an ordinary Evade mod, so a server can switch it off or lower its CPS with Evade server rules."
-   ],
-   "url": "https://evadeclient.com/changelog#v3.1.2"
+   "url": "https://evadeclient.com/changelog#v3.1.4"
   },
   {
    "id": "v3.1.1",
@@ -97,6 +80,22 @@
     "Launcher 2.8.2 and Clips 1.2.3: real ellipses and plainer wording."
    ],
    "url": "https://evadeclient.com/changelog#v3.0.2"
+  },
+  {
+   "id": "v3.0.1",
+   "title": "v3.0.1",
+   "date": "2026-11-29",
+   "dateText": "29 Nov 2026",
+   "summary": "A polish round on top of 3.0: a cleaner HUD, calmer menus and clearer wording.",
+   "items": [
+    "HUD: widgets step sideways instead of overlapping in small windows, the ArrayList sits under the watermark, stacked chips share one edge, panels stay obsidian over a bright sky, compass labels are easier to read, and a right-hand potion list lines up on the right.",
+    "Less red: row toggles use a quieter red, selected tiles and text fields are neutral, and each screen keeps one red button.",
+    "Menu: each group says how many of its mods are on; clearer names (No Fog, No Render, Better Tooltips, Shiny Pots, Enchant Glint, Hit Colour), with your settings carried over.",
+    "Settings: the \"On/off key\" row shows Ctrl, Shift and Alt only once a key is set.",
+    "Wardrobe, dialogs and panels: matching header buttons, names on one edge, a clearer confirm dialog, and plainer Shader Packs and Cloud Backup wording.",
+    "Launcher 2.8.1 and Clips 1.2.2: a smaller crash card with one red edge, and Clips in the launcher's colours and buttons."
+   ],
+   "url": "https://evadeclient.com/changelog#v3.0.1"
   }
  ]
 }

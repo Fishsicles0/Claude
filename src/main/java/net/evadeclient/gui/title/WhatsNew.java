@@ -14,14 +14,9 @@ public final class WhatsNew {
     public record Release(String version, String date, String headline, List<String> points) {}
 
     public static final List<Release> RELEASES = List.of(
-            new Release("v3.1.3", "2 Dec 2026", "Small polish: tidier Wardrobe, HUD editor and emote wheel.", List.of(
-                    "The Wardrobe header has an icon tile like the other screens",
-                    "Add widget marks the widget its preview is showing with a red edge",
-                    "Emote wheel numbers stay readable over bright ground")),
-            new Release("v3.1.2", "2 Dec 2026", "Auto Clicker: up to 12 CPS, never more.", List.of(
-                    "Hold left, right or both to click, or use a Toggle Key or Hold Key",
-                    "Separate left and right CPS sliders with a hard 12 CPS cap",
-                    "A live CPS status line, Pause On Blocks, Weapons Only and Blocks Only")),
+            new Release("v3.1.4", "2 Dec 2026", "Back to 3.1.1 while we look into a launch problem.", List.of(
+                    "Evade 3.1.4 is the same as 3.1.1: the Auto Clicker and the 3.1.3 polish are paused for now",
+                    "They will come back in a later update")),
             new Release("v3.1.1", "1 Dec 2026", "The 2.9 look is back, with everything 3.x added.", List.of(
                     "Red switches, red-lit mods in every view and the slimmer 2.9 title screen",
                     "Evade Glass only where it looks best: the title, emote wheel and HUD editor",

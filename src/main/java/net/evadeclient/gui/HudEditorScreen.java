@@ -899,7 +899,6 @@ public class HudEditorScreen extends Screen {
                 float shown = previewW > 0 && el == addHover ? 0.7f : 0f;
                 float fill = Math.max(hv, shown);
                 if (fill > 0.01f) net.evadeclient.gui.kit.Paint.rect(ctx, x, ry, x + listW, ry + ADD_ROW - 2, Tokens.R_SM, Theme.alpha(Tokens.N350, fill));
-                if (shown > 0) net.evadeclient.gui.kit.Paint.edgeLight(ctx, x + 1, ry + 6, ry + ADD_ROW - 8, Tokens.A500);
                 String[] kd = kind(el);
                 net.evadeclient.gui.kit.Paint.rect(ctx, x + 4, ry + 5, x + 26, ry + 27, Tokens.R_XS, Theme.lerpColor(Tokens.N250, Tokens.N400, hv));
                 PanelGlyphs.draw(ctx, kd[1], x + 8, ry + 9, 14, Theme.lerpColor(Tokens.N800, Tokens.N950, hv));

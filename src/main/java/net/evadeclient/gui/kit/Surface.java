@@ -26,20 +26,10 @@ public final class Surface {
      * where right-side header actions should end (left of the close button).
      */
     public static int header(Kit k, String id, int x1, int y1, int x2, String title, String subtitle, Runnable onBack, Runnable onClose) {
-        return header(k, id, x1, y1, x2, null, title, subtitle, onBack, onClose);
-    }
-
-    /** As above, with {@code icon} (an Icons name, null: none) in a raised tile before the title, as the panels have. */
-    public static int header(Kit k, String id, int x1, int y1, int x2, String icon, String title, String subtitle, Runnable onBack, Runnable onClose) {
         int tx = x1 + PAD, cy = y1 + HEADER_H / 2;
         if (onBack != null) {
             Button.icon(k, id + "#back", tx - 4, cy - 12, 24, "chevron_l", "Back", true, onBack);
             tx += 26;
-        }
-        if (icon != null && Tier.current() != Tier.COMPACT) {
-            Paint.surface(k.ctx, tx, cy - 14, tx + 28, cy + 14, Tokens.R_SM, Tokens.E3.noAmbient(), 0, Float.NaN);
-            net.evadeclient.util.Icons.draw(k.ctx, icon, tx + 7, cy - 7, 14, Tokens.N900);
-            tx += 28 + Tokens.S4;
         }
         int titleMax = x2 - PAD - (onClose != null ? 30 : 0) - tx;
         // COMPACT windows drop the subtitle (the title gets the whole header).

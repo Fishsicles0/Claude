@@ -96,7 +96,6 @@ public class EvadeClientGameTest implements FabricClientGameTest {
             if (Boolean.getBoolean("evade.perfonly")) { PerfV25Test.run(ctx, sp); return; }
             if (Boolean.getBoolean("evade.fpsonly")) { FpsPassTest.profile(ctx, sp); return; } // FPS pass profiling
             if (Boolean.getBoolean("evade.hudcostonly")) { testHudCost(ctx, sp); return; } // only the HUD cost check
-            if (Boolean.getBoolean("evade.autoclickeronly")) { AutoClickerTest.run(ctx, sp); return; } // only the Auto Clicker checks
             MenuV3Test.run(ctx, sp); // the Evade hub, GUI 3.0 (-Devade.menuv3only=true: only this)
             testCore(ctx, sp);
             testQualityOfLife(ctx, sp);
@@ -133,7 +132,6 @@ public class EvadeClientGameTest implements FabricClientGameTest {
             AddonAndShotsTest.run(ctx, sp);
             SocialV25Test.run(ctx, sp);
             FeaturesV25Test.run(ctx, sp);
-            AutoClickerTest.run(ctx, sp);
             PerfV25Test.run(ctx, sp);
             ReliabilityV25Test.run(ctx, sp);
             CosmeticsTest.run(ctx, sp);
@@ -1072,7 +1070,6 @@ public class EvadeClientGameTest implements FabricClientGameTest {
             StringBuilder p = new StringBuilder();
             for (var el : EvadeClient.modules.hudElements()) {
                 if (!(el instanceof net.evadeclient.module.TextHudModule t) || el instanceof net.evadeclient.module.mods.ToggleSprint
-                        || el instanceof net.evadeclient.module.mods.AutoClicker // only shows while it clicks
                         || el instanceof net.evadeclient.module.hud.BedWarsHud // only shows during a BedWars game
                         || el instanceof net.evadeclient.module.hud.ConnectionWatchHud // only shows when the server goes quiet
                         || el instanceof net.evadeclient.module.hud.LookInfoHud // only shows with a block or mob in reach

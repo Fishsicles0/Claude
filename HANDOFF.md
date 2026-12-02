@@ -23,7 +23,7 @@ the Cloudflare worker (`worker/index.js`, `wrangler.jsonc`).
   - Results are in `build/run/clientGameTest/logs/latest.log`. Count `PASS:` and grep `FAILED:`.
   - Always run under the lock; parallel game runs break each other's timing checks.
   - Quick modes go in `JAVA_TOOL_OPTIONS=-Devade.<mode>=true`. The list is in `EvadeClientGameTest.runTest`:
-    `menuv3only`, `titleonly`, `glasstest`, `capetest`, `hudcostonly`, `wp4tests`, `replaytest`, `perfonly`, `autoclickeronly`.
+    `menuv3only`, `titleonly`, `glasstest`, `capetest`, `hudcostonly`, `wp4tests`, `replaytest`, `perfonly`.
 - **Other tests:**
   - `./gradlew :installer:test :clips:test`
   - `node worker/test/social.test.mjs`
