@@ -41,7 +41,7 @@ SECURITY = {
     "max_open_tickets": 1,            # per member
     "ticket_cooldown": 300,           # seconds between tickets from the same member
     "members_can_invite": False,      # let Members create invite links
-    "verification_level": "high",     # Discord's own gate: low | medium | high | highest
+    "verification_level": "low",     # no 10-minute wait: people just press Verify     # Discord's own gate: low | medium | high | highest
 }
 
 # ── Roles ─────────────────────────────────────────────────────────────────────
