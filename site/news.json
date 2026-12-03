@@ -1,6 +1,19 @@
 {
- "version": "3.1.7",
+ "version": "3.1.8",
  "entries": [
+  {
+   "id": "v3.1.8",
+   "title": "v3.1.8",
+   "date": "2026-12-03",
+   "dateText": "3 Dec 2026",
+   "summary": "Small polish for the Wardrobe, HUD editor and emote wheel.",
+   "items": [
+    "Wardrobe: the header has an icon tile, like every other screen.",
+    "HUD editor: in Add widget, the row the preview is showing has a red edge.",
+    "Emote wheel: the number chips are solid with a faint rim, so they read over bright ground."
+   ],
+   "url": "https://evadeclient.com/changelog#v3.1.8"
+  },
   {
    "id": "v3.1.7",
    "title": "v3.1.7",
@@ -76,24 +89,6 @@
     "Launcher 2.9.2: steadier glass over busy scenes, and long folder paths shorten at a folder."
    ],
    "url": "https://evadeclient.com/changelog#v3.1.1"
-  },
-  {
-   "id": "v3.1.0",
-   "title": "v3.1.0",
-   "date": "2026-11-30",
-   "dateText": "30 Nov 2026",
-   "summary": "Evade 3.1: the 3.0 look, finished. Everything from the 3.0.x polish rounds, plus a last round and a refreshed website.",
-   "items": [
-    "Menu: Cards view text always fits its card, and the selected sidebar item has a lighter wash.",
-    "Dialogs: one footer everywhere: a grey button to go back or cancel, and a solid one to go ahead.",
-    "Key binds: names without the word \"key\" (\"Zoom\", \"Freelook\"), and the Schematics keys say what they do (\"Nudge schematic left\").",
-    "Launcher 2.9.0: segmented controls are neutral, like the client's, and Home's news matches What's New.",
-    "Clips 1.2.4: Favourites, spelled the way the rest of Evade spells it.",
-    "Launcher 2.9.1 and Clips 1.2.5: a redesigned Clips: a live Record page with big hotkey buttons, one-tap replay length and Smooth / Balanced / Sharp quality; a cleaner Library with a delete button on every clip; Settings with simple on/off switches; and smoother playback when you rewatch a clip.",
-    "Website: the home page shows real Evade panels over block scenes, cosmetics by category and an FPS card.",
-    "Since 3.0.0: see 3.0.1 to 3.0.3 below for the HUD, Evade Glass, icon, colour picker and wording work in this release."
-   ],
-   "url": "https://evadeclient.com/changelog#v3.1.0"
   }
  ]
 }

@@ -14,6 +14,10 @@ public final class WhatsNew {
     public record Release(String version, String date, String headline, List<String> points) {}
 
     public static final List<Release> RELEASES = List.of(
+            new Release("v3.1.8", "3 Dec 2026", "Small polish: tidier Wardrobe, HUD editor and emote wheel.", List.of(
+                    "The Wardrobe header has an icon tile like the other screens",
+                    "Add widget marks the widget its preview is showing with a red edge",
+                    "Emote wheel numbers stay readable over bright ground")),
             new Release("v3.1.7", "3 Dec 2026", "Settings fixes: your choices stay put.", List.of(
                     "Auto GG's gg and the Clock's am/pm no longer change after a restart",
                     "Scrolling a settings page no longer nudges the sliders, and a server's limit never overwrites your own value",
