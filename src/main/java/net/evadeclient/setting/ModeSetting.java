@@ -13,7 +13,13 @@ public class ModeSetting extends Setting<String> {
         this.modes = List.of(modes);
     }
 
-    public boolean is(String mode) { return value.equalsIgnoreCase(mode); }
+    /**
+     * True when this mode is picked. Case doesn't matter, unless the options themselves differ only by case
+     * (Auto GG's "gg" and "GG", Clock's "AM/PM" and "am/pm"): then only the exact option matches.
+     */
+    public boolean is(String mode) {
+        return value.equals(mode) || (value.equalsIgnoreCase(mode) && !modes.contains(mode));
+    }
 
     /** The options, in menu order (unmodifiable). */
     public List<String> getModes() { return modes; }
@@ -29,7 +35,10 @@ public class ModeSetting extends Setting<String> {
     @Override
     public void fromJson(JsonElement json) {
         String s = json.getAsString();
-        for (String m : modes) if (m.equalsIgnoreCase(s)) value = m;
+        // Exact match first: options can differ only by case ("gg" and "GG"), and a case-blind pass used to
+        // turn the saved one into the last look-alike on every restart.
+        if (modes.contains(s)) { value = s; return; }
+        for (String m : modes) if (m.equalsIgnoreCase(s)) { value = m; return; }
     }
 
     @Override public String display() { return value; }

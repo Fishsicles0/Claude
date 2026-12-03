@@ -79,7 +79,7 @@ public final class SplashScene {
             "Right Shift opens the Evade menu",
             "Type .bench in a world to measure your FPS",
             "Press F8 to save a clip of the last 30 seconds",
-            "Hold C to zoom in",
+            "Hold Z to zoom in",
             "Type .help in chat for every Evade command",
             "Type .t <mod> to toggle any mod from chat",
     };

@@ -173,7 +173,7 @@ public final class MenuV3Test {
             // 5. Toasts sit below the window's close button.
             ctx.runOnClient(c -> {
                 Notifications.clear();
-                Notifications.push("Zoom enabled", "Hold C to zoom", Notifications.Level.SUCCESS, 8000);
+                Notifications.push("Zoom enabled", "Hold Z to zoom", Notifications.Level.SUCCESS, 8000);
                 Notifications.push("World invite", "Dex invited you to “Island”", Notifications.Level.INFO, 8000);
             });
             ctx.waitTicks(10);

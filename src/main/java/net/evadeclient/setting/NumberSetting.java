@@ -60,6 +60,9 @@ public class NumberSetting extends Setting<Double> {
         return v;
     }
 
+    /** The player's own value, ignoring any server bounds (what the config saves). */
+    public double getOwn() { return value; }
+
     /** Server bounds for this session; NaN leaves that side open. See {@link #get()}. */
     public void limit(double lo, double hi) {
         serverMin = lo;

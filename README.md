@@ -189,7 +189,7 @@ The tables follow the menu's pages. Each mod has its own settings and keybind.
 | Mod | What it does |
 |---|---|
 | **ToggleSprint** | Tap sprint (and optionally sneak) to toggle it. Shows the state on screen. |
-| **Zoom** | Hold **C** to zoom and scroll to change the level. Zooms smoothly and lowers mouse sensitivity while zoomed, with an optional cinematic camera. |
+| **Zoom** | Hold **Z** to zoom and scroll to change the level. Zooms smoothly and lowers mouse sensitivity while zoomed, with an optional cinematic camera. |
 | **Freelook** | Hold **Left Alt** to look around your player without turning. Off by default, and always off on servers that forbid it. |
 | **Crosshair** | Cross, dot, circle, cross + dot, T, X, square, arrow, circle + dot, or your own pixel pattern (with share codes). Set the size, gap, thickness, rotation, outline and colour, with a second colour while it's over a mob or player. Can also show in third person. |
 | **No Hurt Cam** | Removes the screen shake when you're hit. |

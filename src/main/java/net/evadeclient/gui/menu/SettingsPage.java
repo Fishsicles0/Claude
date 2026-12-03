@@ -12,7 +12,6 @@ import net.evadeclient.gui.kit.Segmented;
 import net.evadeclient.gui.kit.Slider;
 import net.evadeclient.gui.kit.Toggle;
 import net.evadeclient.module.Category;
-import net.evadeclient.module.HudElementModule;
 import net.evadeclient.module.Module;
 import net.evadeclient.module.client.ClientSettings;
 import net.evadeclient.setting.BooleanSetting;
@@ -72,6 +71,10 @@ public final class SettingsPage {
     private String rejectMsg = "";
     private Editor editor;
     private NumberSetting hoverSlider;
+    /** When the wheel last scrolled the list (ms), so a scroll gesture isn't taken over by a slider it passes. */
+    private double listWheelAt = Double.NEGATIVE_INFINITY;
+    private static final double LIST_WHEEL_GRACE_MS = 600;
+    private double capNoteAt = Double.NEGATIVE_INFINITY;
 
     private static final int ROW_H = 28, ROW_DESC_H = 38, SECTION_H = 26, SLIDER_W = 236;
 
@@ -232,12 +235,32 @@ public final class SettingsPage {
                 net.evadeclient.util.ServerRules.isDisabled(mod) ? Tokens.WARN : Tokens.N700, Role.SMALL);
         if (changed) {
             Button.draw(k, "reset", host.headerRight() - resetW, Math.round(cy - 10), resetW, Button.Size.SM, Button.Variant.GHOST, "Reset", "reset", true, () -> {
-                for (Setting<?> st : mod.getSettings()) st.reset();
-                if (mod instanceof HudElementModule hem) hem.resetPosition();
-                EvadeClient.config.save();
+                Runnable undo = resetSettings(mod);
+                Notifications.push(mod.getName() + " reset", "Settings are back to Evade’s defaults.", Notifications.Level.INFO, 10_000,
+                        List.of(new Notifications.Action("Undo", undo)));
             });
-            k.tooltip("reset", "Reset every setting", "Back to Evade’s defaults", host.headerRight() - resetW, Math.round(cy - 10), host.headerRight(), Math.round(cy + 10));
+            k.tooltip("reset", "Reset every setting", "Back to Evade’s defaults (you can undo it). Its HUD position stays put.",
+                    host.headerRight() - resetW, Math.round(cy - 10), host.headerRight(), Math.round(cy + 10));
         }
+    }
+
+    /**
+     * The module page's Reset: every setting you can see goes back to its default and the config is saved. Hidden
+     * state the module keeps for itself and a HUD element's position are left alone (the HUD editor resets
+     * positions). Returns an undo that puts back exactly what was there before.
+     */
+    public static Runnable resetSettings(Module mod) {
+        Map<Setting<?>, com.google.gson.JsonElement> before = new LinkedHashMap<>();
+        for (Setting<?> st : mod.getSettings()) {
+            if (st.isHidden() || st instanceof StatusSetting) continue;
+            before.put(st, st.toJson());
+            st.reset();
+        }
+        EvadeClient.config.save();
+        return () -> {
+            before.forEach(Setting::loadJson);
+            EvadeClient.config.save();
+        };
     }
 
     private static boolean hasChanged(Module mod) {
@@ -379,7 +402,8 @@ public final class SettingsPage {
                 k.tooltip("v:" + rid, "Type a value", n.getMin() == Math.rint(n.getMin()) && n.getMax() == Math.rint(n.getMax())
                         ? plain(n.getMin()) + " to " + plain(n.getMax()) : null, vx, my - 8, right, my + 8);
             }
-            if (hover && enabled) hoverSlider = n;
+            // Only the track itself takes the wheel, not the whole row.
+            if (hover && enabled && k.mx >= sx && k.mx < right) hoverSlider = n;
         } else if (item instanceof ModeSetting md) {
             List<String> ids = md.getModes(), opts = labels(ids);
             String cur = CHOICE_LABELS.getOrDefault(md.get(), md.get());
@@ -682,11 +706,33 @@ public final class SettingsPage {
 
     /** The wheel over a slider row steps it (Shift: 10 steps). */
     public boolean wheel(double amount, boolean shift) {
-        if (hoverSlider == null || editor != null) return false;
+        double now = host.now();
+        // A wheel gesture that started as list scrolling stays list scrolling, even when a slider slides under the
+        // pointer mid-gesture: before, scrolling a long page nudged every slider it passed. The wheel only adjusts
+        // a slider when the pointer is on its track and the list hasn't scrolled for a moment.
+        boolean scrolling = now - listWheelAt < LIST_WHEEL_GRACE_MS;
+        if (hoverSlider == null || editor != null || scrolling) {
+            listWheelAt = now;
+            return false;
+        }
         NumberSetting n = hoverSlider;
         double step = n.getStep() > 0 ? n.getStep() : (n.getMax() - n.getMin()) / 100;
         if (!(step > 0)) return false;
-        n.set(n.get() + (amount > 0 ? 1 : -1) * (shift ? 10 : 1) * step);
+        double delta = (amount > 0 ? 1 : -1) * (shift ? 10 : 1) * step;
+        if (n.isLimited()) {
+            // A server bounds this setting for now: get() is the bound, not your own value. Stepping outward can't
+            // change what you see, so it leaves your saved value alone instead of overwriting it with the bound.
+            double shown = n.get(), own = n.getOwn();
+            if (shown != own && Math.signum(delta) == Math.signum(own - shown)) {
+                if (now - capNoteAt > 3000) Notifications.push(n.getName(), "This server holds it at " + n.display() + " for now. Your own "
+                        + plain(own) + " comes back when you leave.", false);
+                capNoteAt = now;
+                return true;
+            }
+            n.set(shown + delta);
+        } else {
+            n.set(n.get() + delta);
+        }
         return true;
     }
 

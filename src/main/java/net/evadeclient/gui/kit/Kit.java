@@ -306,6 +306,19 @@ public final class Kit {
     /** Whether {@code id} was hovered (topmost) when this frame began. */
     public boolean hovered(String id) { return id.equals(hovered); }
 
+    /** Tests: the ids of the last complete frame's hits. */
+    public List<String> hitIdsForTest() {
+        List<String> out = new ArrayList<>();
+        for (Hit h : frameOpen ? lastHits : hits) out.add(h.id());
+        return out;
+    }
+
+    /** Tests: the last complete frame's hit with this id (menu units), or null. */
+    public Hit hitForTest(String id) {
+        for (Hit h : frameOpen ? lastHits : hits) if (h.id().equals(id)) return h;
+        return null;
+    }
+
     /** A mouse press: runs the topmost hit's action. A press outside an open popover closes it. */
     public boolean mouseClicked(double x, double y, int button) {
         Hit h = topHitObj(x, y);

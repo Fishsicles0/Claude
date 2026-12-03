@@ -21,7 +21,7 @@ import java.util.Set;
  * A one-time heads-up when one of Evade's keys is also used by another installed mod (Simple Voice Chat, Iris and the
  * like), e.g. "World Map and Mute Microphone are both on M". Each clash is mentioned once, the first time the title
  * screen shows after it appears; the Keybinds page keeps showing every clash in red. Clashes with the game's own
- * controls are left to that page (Evade's defaults sit on them on purpose, like Zoom on C).
+ * controls are left to that page (a fresh install has none: Zoom is on Z, Party Ping on R).
  * Remembered in {@code config/evade/key-clashes.json}.
  */
 public final class KeyClashNotice {

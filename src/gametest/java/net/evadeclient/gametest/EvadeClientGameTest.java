@@ -97,6 +97,7 @@ public class EvadeClientGameTest implements FabricClientGameTest {
             if (Boolean.getBoolean("evade.fpsonly")) { FpsPassTest.profile(ctx, sp); return; } // FPS pass profiling
             if (Boolean.getBoolean("evade.hudcostonly")) { testHudCost(ctx, sp); return; } // only the HUD cost check
             if (Boolean.getBoolean("evade.autoclickeronly")) { AutoClickerTest.run(ctx, sp); return; } // only the Auto Clicker checks
+            if (Boolean.getBoolean("evade.settingsfixonly")) { SettingsFixesTest.run(ctx, sp); return; } // only the settings fixes
             MenuV3Test.run(ctx, sp); // the Evade hub, GUI 3.0 (-Devade.menuv3only=true: only this)
             testCore(ctx, sp);
             testQualityOfLife(ctx, sp);
@@ -143,6 +144,7 @@ public class EvadeClientGameTest implements FabricClientGameTest {
             PetsTest.run(ctx, sp);
             EmoteExtrasTest.run(ctx, sp);
             TextHotkeysTest.run(ctx, sp);
+            SettingsFixesTest.run(ctx, sp);
             ctx.runOnClient(c -> net.evadeclient.social.SocialClient.setLoopback(false));
             testPhase1(ctx, sp);
             testFrameTime(ctx);
@@ -425,7 +427,7 @@ public class EvadeClientGameTest implements FabricClientGameTest {
 
         // Zoom: holding the key narrows the world FOV and the mouse; scrolling narrows it further; letting go restores.
         float fov0 = ctx.computeOnClient(c -> net.evadeclient.util.Projection.fov);
-        ctx.getInput().holdKey(GLFW.GLFW_KEY_C);
+        ctx.getInput().holdKey(GLFW.GLFW_KEY_Z);
         ctx.waitTicks(15);
         double zoomMult = ctx.computeOnClient(c -> EvadeClient.modules.get(Zoom.class).fovMultiplier());
         float fovZoomed = ctx.computeOnClient(c -> net.evadeclient.util.Projection.fov);
@@ -434,7 +436,7 @@ public class EvadeClientGameTest implements FabricClientGameTest {
         ctx.getInput().scroll(1);
         ctx.waitTicks(8);
         float fovScrolled = ctx.computeOnClient(c -> net.evadeclient.util.Projection.fov);
-        ctx.getInput().releaseKey(GLFW.GLFW_KEY_C);
+        ctx.getInput().releaseKey(GLFW.GLFW_KEY_Z);
         ctx.waitTicks(30);
         float fovBack = ctx.computeOnClient(c -> net.evadeclient.util.Projection.fov);
         boolean stillZooming = ctx.computeOnClient(c -> EvadeClient.modules.get(Zoom.class).zooming());
@@ -669,10 +671,10 @@ public class EvadeClientGameTest implements FabricClientGameTest {
                     Math.abs(side[0] - p[0])};
         };
         double[] plain = ctx.computeOnClient(ahead::apply);
-        ctx.getInput().holdKey(GLFW.GLFW_KEY_C);
+        ctx.getInput().holdKey(GLFW.GLFW_KEY_Z);
         ctx.waitTicks(15);
         double[] zoomed = ctx.computeOnClient(ahead::apply);
-        ctx.getInput().releaseKey(GLFW.GLFW_KEY_C);
+        ctx.getInput().releaseKey(GLFW.GLFW_KEY_Z);
         ctx.waitTicks(20);
         check(Math.abs(plain[0]) < 2 && Math.abs(plain[1]) < 2 && zoomed[2] > plain[2] * 2,
                 "Projection follows the world view and zoom (offset " + plain[0] + "," + plain[1] + "; side " + plain[2] + " -> " + zoomed[2] + ")");
@@ -766,12 +768,12 @@ public class EvadeClientGameTest implements FabricClientGameTest {
             c.options.hudHidden = false;
         });
         setBool(ctx, zoomMod, "Hide HUD", true);
-        tapKey(ctx, GLFW.GLFW_KEY_C);
+        tapKey(ctx, GLFW.GLFW_KEY_Z);
         ctx.waitTicks(12);
         boolean[] zin = ctx.computeOnClient(c -> new boolean[]{zoomMod.zooming(), c.options.hudHidden,
                 Math.abs(zoomMod.fovMultiplier() - 0.2) < 0.01, zoomMod.sensitivity() < 1});
         ctx.takeScreenshot("evade-zoom-spyglass");
-        tapKey(ctx, GLFW.GLFW_KEY_C);
+        tapKey(ctx, GLFW.GLFW_KEY_Z);
         ctx.waitTicks(20);
         boolean[] zout = ctx.computeOnClient(c -> new boolean[]{!zoomMod.zooming(), !c.options.hudHidden,
                 zoomMod.fovMultiplier() == 1, zoomMod.sensitivity() == 1});
@@ -3538,13 +3540,13 @@ public class EvadeClientGameTest implements FabricClientGameTest {
         Runnable play = () -> { t.addAndGet(33); ctx.takeScreenshot("clip-play"); };
         try {
             for (int i = 0; i < 15; i++) play.run();
-            in.holdKey(GLFW.GLFW_KEY_C);
+            in.holdKey(GLFW.GLFW_KEY_Z);
             for (int i = 0; i < 30; i++) play.run();
             in.scroll(1);
             for (int i = 0; i < 12; i++) play.run();
             in.scroll(1);
             for (int i = 0; i < 24; i++) play.run();
-            in.releaseKey(GLFW.GLFW_KEY_C);
+            in.releaseKey(GLFW.GLFW_KEY_Z);
             for (int i = 0; i < 18; i++) play.run();
             in.holdKey(GLFW.GLFW_KEY_LEFT_ALT);
             for (int i = 0; i < 4; i++) play.run();

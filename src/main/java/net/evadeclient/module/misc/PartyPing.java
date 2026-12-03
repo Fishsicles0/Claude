@@ -34,7 +34,7 @@ import java.util.Locale;
 import java.util.UUID;
 
 /**
- * Party pings: press the Ping Key (middle mouse by default) to mark where you're looking, up to 256 blocks away (the
+ * Party pings: press the Ping Key (R by default, so it never takes the middle-click pick block) to mark where you're looking, up to 256 blocks away (the
  * block you look at, or the mob or player in the way). Party members on the same server see a marker there for
  * 10 seconds with your name, distance and coordinates, a toast and a sound, and a dot on their minimap. Hold Sneak
  * for a danger ping; {@code .ping [danger|loot]} pings from chat.
@@ -42,9 +42,9 @@ import java.util.UUID;
  * <p>Location sharing both players chose: evadeclient.com only relays a ping to members of the sender's party who are
  * online on the same server, and never stores it. A server can switch Party Ping off through {@code evade:rules}.
  *
- * <p>The Ping Key only does anything while you're in a party, so middle-click pick block works as usual otherwise.
- * In a party, Keep Pick Block In Creative (on by default) leaves the key to pick block in creative while you look at a
- * block within reach; bind Ping Key to a side button (mouse 4/5) to keep both everywhere.
+ * <p>The Ping Key only does anything while you're in a party. Bound to the middle button (it was the default before
+ * 3.1.7), Keep Pick Block In Creative (on by default) leaves the key to pick block in creative while you look at a
+ * block within reach; a side button (mouse 4/5) or a key keeps both everywhere.
  */
 public class PartyPing extends Module {
     /** A ping on screen: who sent it (the sender is you for your own), where and when it arrived. */
@@ -58,10 +58,10 @@ public class PartyPing extends Module {
     public static final int COLOR_LOCATION = 0xFF5AC8FA, COLOR_DANGER = 0xFFFF4D5E, COLOR_LOOT = 0xFFFFC233;
     private static final UUID SELF = new UUID(0, 0);
 
-    public final KeySetting pingKey = add(new KeySetting("Ping Key", KeySetting.mouseCode(GLFW.GLFW_MOUSE_BUTTON_MIDDLE), true)
-            .describe("Pings where you look. Hold Sneak for a danger ping. Only while you’re in a party."));
+    public final KeySetting pingKey = add(new KeySetting("Ping Key", GLFW.GLFW_KEY_R, true)
+            .describe("Pings where you look (R by default; side mouse buttons work too). Hold Sneak for a danger ping. Only while you’re in a party."));
     public final BooleanSetting keepPickBlock = add(new BooleanSetting("Keep Pick Block In Creative", true)
-            .describe("In creative, looking at a block within reach, the key picks the block as usual instead of pinging."));
+            .describe("When the Ping Key is the middle mouse button: in creative, looking at a block within reach, it picks the block as usual instead of pinging."));
     public final BooleanSetting beams = add(new BooleanSetting("Beams", true)
             .describe("A beam of light above each ping, so it’s easy to spot from far away."));
     public final BooleanSetting sound = add(new BooleanSetting("Ping Sound", true)

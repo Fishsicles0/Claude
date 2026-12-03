@@ -157,6 +157,8 @@ public class EvadeMenu extends Screen implements MenuHost {
     // ------------------------------------------------------------------ MenuHost
 
     @Override public Kit kit() { return kit; }
+    /** Tests: GUI units per menu unit (a hit's menu coordinates times this are GUI coordinates). */
+    public float viewScaleForTest() { return vs; }
     @Override public MenuScroll scroll() { return scroll; }
     @Override public double now() { return clock.getAsDouble(); }
     @Override public int cx() { return wx + sbw() + (compact ? 14 : 20); }

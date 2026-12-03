@@ -314,7 +314,7 @@ public final class KitGalleryScreen extends Screen {
         y += ColorPicker.height() + 10;
 
         y = Surface.section(k, "Toasts", null, x, y);
-        Notifications.preview(k.ctx, x, y, 276, Notifications.Level.SUCCESS, "Zoom enabled", "Hold C to zoom", 1);
+        Notifications.preview(k.ctx, x, y, 276, Notifications.Level.SUCCESS, "Zoom enabled", "Hold Z to zoom", 1);
         y += 48;
         Notifications.preview(k.ctx, x, y, 276, Notifications.Level.WARN, "Server rules", "This server turns Freelook off", 3);
         y += 48;
