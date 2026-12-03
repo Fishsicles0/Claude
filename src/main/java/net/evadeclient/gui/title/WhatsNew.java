@@ -14,6 +14,11 @@ public final class WhatsNew {
     public record Release(String version, String date, String headline, List<String> points) {}
 
     public static final List<Release> RELEASES = List.of(
+            new Release("v3.1.6", "3 Dec 2026", "Auto Clicker upgrades: charge-aware hits and finer control.", List.of(
+                    "Cooldown mode swings only once your own attack has fully charged, for full-strength hits",
+                    "Only On Target clicks just when your crosshair is on a mob or player",
+                    "A mining tool pauses the moment you aim at a block, and spears count as a weapon",
+                    "CPS sliders now take half steps, like 11.5, still capped at 12")),
             new Release("v3.1.5", "3 Dec 2026", "The Auto Clicker is back, tuned for PvP.", List.of(
                     "Hold left, right or both, or use a Clicker Key, at up to 12 CPS and never more",
                     "No stall after a miss when you turn from one player to the next",

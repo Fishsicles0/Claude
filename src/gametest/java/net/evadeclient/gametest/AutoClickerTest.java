@@ -40,6 +40,7 @@ public final class AutoClickerTest {
         pacer(ctx);
         inGame(ctx, sp);
         pvp(ctx, sp);
+        combat(ctx, sp);
     }
 
     // ------------------------------------------------------------------ the cap in settings
@@ -337,5 +338,126 @@ public final class AutoClickerTest {
         });
         server.runCommand("tp @a 0 -60 0 0 0");
         ctx.waitTicks(20);
+    }
+
+    // ------------------------------------------------------------------ 3.1.6 combat upgrades
+
+    private static int leftMade(ClientGameTestContext ctx) {
+        return ctx.computeOnClient(c -> EvadeClient.modules.get(AutoClicker.class).leftMadeForTest());
+    }
+
+    private static void giveMainhand(TestSingleplayerContext sp, String item) {
+        sp.getServer().runCommand("item replace entity @a weapon.mainhand with " + item);
+    }
+
+    /**
+     * The 3.1.6 upgrades: half-step CPS, Cooldown hit mode (swing only when the attack is charged and on a target,
+     * never at air), and Pause On Blocks reacting at once to a mining tool.
+     */
+    private static void combat(ClientGameTestContext ctx, TestSingleplayerContext sp) {
+        var server = sp.getServer();
+        server.runCommand("gamemode creative @a");
+        server.runCommand("kill @e[type=pig]");
+        server.runCommand("tp @a 300 -60 300 0 30");
+        ctx.waitTicks(30); // load the chunks before building
+        server.runCommand("fill 296 -61 296 304 -61 304 stone");
+        server.runCommand("fill 296 -60 296 304 -54 304 air");
+        // Full knockback resistance so the hits below never nudge it out of the crosshair.
+        server.runCommand("summon pig 300.5 -60 302.5 {NoAI:1b,Invulnerable:1b,Silent:1b,Rotation:[180f,0f],Attributes:[{id:\"minecraft:knockback_resistance\",base:1}]}");
+        giveMainhand(sp, "minecraft:netherite_sword");
+        ctx.waitTicks(20);
+        // Aim at the pig once and keep it: re-aiming after a server tp is flaky (its rotation packet can land after
+        // aimAtPig), so every "clicks on a target" check below runs while still pointed here, and only the negative
+        // "never clicks at air" checks look away, which needs no re-aim.
+        aimAtPig(ctx);
+        boolean onPig = ctx.computeOnClient(c -> c.crosshairTarget != null && c.crosshairTarget.getType() == net.minecraft.util.hit.HitResult.Type.ENTITY);
+        check(onPig, "Auto Clicker: the combat test aims at a pig");
+
+        // Half-step CPS stores exactly (not snapped to a whole number).
+        double half = ctx.computeOnClient(c -> {
+            NumberSetting l = setting(EvadeClient.modules.get(AutoClicker.class), "Left CPS");
+            l.set(11.5);
+            double v = l.get();
+            l.reset();
+            return v;
+        });
+        check(half == 11.5, "Auto Clicker: Left CPS takes half steps (stored " + half + ")");
+
+        // Cooldown mode on a mob: swings only when the sword is fully charged, so a few full hits, not a 12/s spam.
+        ctx.runOnClient(c -> {
+            AutoClicker a = EvadeClient.modules.get(AutoClicker.class);
+            for (Setting<?> s : a.getSettings()) s.reset();
+            AutoClicker.ignoreFocusForTest(true);
+            ((ModeSetting) setting(a, "Left Mode")).set("Cooldown");
+            ((ModeSetting) setting(a, "Activation")).set("Toggle Key");
+            ((NumberSetting) setting(a, "Left CPS")).set(12.0);
+            a.setEnabled(true);
+            a.setToggledForTest(true);
+            ClickTracker.clear();
+        });
+        resetCounts(ctx);
+        ctx.waitTicks(40);
+        int cd = leftMade(ctx);
+        check(cd >= 2 && cd <= 8, "Auto Clicker: Cooldown mode hits only when the sword is charged, a few full hits not a spam (" + cd + " in ~2s)");
+
+        // Spam mode with Only On Target: clicks at the full rate on a mob. A fresh pig in case the Cooldown hits above
+        // disturbed the first one, then re-aim and confirm the crosshair is on it before measuring.
+        server.runCommand("kill @e[type=pig]");
+        server.runCommand("summon pig 300.5 -60 302.5 {NoAI:1b,Invulnerable:1b,Silent:1b,Rotation:[180f,0f],Attributes:[{id:\"minecraft:knockback_resistance\",base:1}]}");
+        ctx.waitTicks(5);
+        ctx.runOnClient(c -> {
+            AutoClicker a = EvadeClient.modules.get(AutoClicker.class);
+            ((ModeSetting) setting(a, "Left Mode")).set("Spam");
+            ((BooleanSetting) setting(a, "Only On Target")).set(true);
+            ((NumberSetting) setting(a, "Left CPS")).set(10.0);
+        });
+        aimAtPig(ctx);
+        boolean onPig2 = ctx.computeOnClient(c -> c.crosshairTarget != null && c.crosshairTarget.getType() == net.minecraft.util.hit.HitResult.Type.ENTITY);
+        check(onPig2, "Auto Clicker: Only On Target test aims at the fresh pig");
+        resetCounts(ctx);
+        ctx.waitTicks(20);
+        int targetPig = leftMade(ctx);
+        check(targetPig >= 8, "Auto Clicker: Only On Target clicks on a mob (" + targetPig + " in 1s)");
+
+        // Now look straight up at air. Neither Cooldown mode nor Only On Target should swing with no target.
+        server.runCommand("tp @a 300 -60 300 0 -90");
+        ctx.waitTicks(5);
+        resetCounts(ctx);
+        ctx.waitTicks(20);
+        int targetAir = leftMade(ctx);
+        check(targetAir == 0, "Auto Clicker: Only On Target doesn't click at air (" + targetAir + ")");
+        ctx.runOnClient(c -> ((ModeSetting) setting(EvadeClient.modules.get(AutoClicker.class), "Left Mode")).set("Cooldown"));
+        resetCounts(ctx);
+        ctx.waitTicks(30);
+        int cdAir = leftMade(ctx);
+        check(cdAir == 0, "Auto Clicker: Cooldown mode doesn't swing at air (" + cdAir + ")");
+
+        // Pause On Blocks reacts at once to a mining tool: a pickaxe aimed at the floor never clicks.
+        ctx.runOnClient(c -> {
+            AutoClicker a = EvadeClient.modules.get(AutoClicker.class);
+            ((ModeSetting) setting(a, "Left Mode")).set("Spam");
+            ((BooleanSetting) setting(a, "Only On Target")).set(false);
+        });
+        giveMainhand(sp, "minecraft:netherite_pickaxe");
+        server.runCommand("tp @a 300 -60 300 0 90"); // look straight down at the stone floor
+        ctx.waitTicks(3);
+        resetCounts(ctx);
+        ctx.waitTicks(20);
+        int pick = leftMade(ctx);
+        check(pick <= 1, "Auto Clicker: Pause On Blocks stops a mining tool at once (" + pick + " in 1s)");
+
+        ctx.runOnClient(c -> {
+            AutoClicker a = EvadeClient.modules.get(AutoClicker.class);
+            for (Setting<?> s : a.getSettings()) s.reset();
+            a.setToggledForTest(false);
+            a.setEnabled(false);
+            AutoClicker.ignoreFocusForTest(false);
+            ClickTracker.clear();
+        });
+        server.runCommand("kill @e[type=pig]");
+        giveMainhand(sp, "minecraft:air");
+        server.runCommand("gamemode survival @a");
+        server.runCommand("tp @a 0 -60 0 0 0");
+        ctx.waitTicks(10);
     }
 }

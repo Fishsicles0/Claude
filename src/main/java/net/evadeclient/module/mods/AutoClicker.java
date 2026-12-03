@@ -17,6 +17,7 @@ import net.minecraft.client.util.InputUtil;
 import net.minecraft.item.BlockItem;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
+import net.minecraft.registry.Registries;
 import net.minecraft.registry.tag.ItemTags;
 import net.minecraft.util.Util;
 import net.minecraft.util.hit.BlockHitResult;
@@ -47,6 +48,11 @@ import java.util.Locale;
  * pauses once you keep aiming at the same block (you're mining), so sweeping over the ground from one player to the
  * next keeps the rhythm.
  *
+ * <p>Left Mode "Cooldown" is for 1.21 combat: instead of spamming, it swings only once your attack is charged (to the
+ * Cooldown Charge percent) and you're aiming at a mob or player, so every hit lands at full damage and a swing at air
+ * never resets your charge. It's the vanilla cooldown read straight off your own player; nothing is sent to the server
+ * and nothing is faked.
+ *
  * <p>The 12 CPS cap is enforced three ways, so no config edit, share code or server can raise it: the CPS sliders
  * stop at 12 (and a saved value above that loads as 12), {@link Pacer} clamps whatever rate it is given to 12, and a
  * rolling one-second window refuses any click that would make more than 12 presses of that button (your own clicks
@@ -62,21 +68,28 @@ public class AutoClicker extends TextHudModule {
     /** Default x: centred on screen (see {@link #resolveX}); dragging it in the HUD editor stores a real position. */
     private static final int CENTRED = Integer.MIN_VALUE;
     private static final String HOLD_MOUSE = "Hold Mouse", TOGGLE_KEY = "Toggle Key", HOLD_KEY = "Hold Key";
+    private static final String SPAM = "Spam", COOLDOWN = "Cooldown";
 
     // ---- Left click
     private final BooleanSetting left = add(new BooleanSetting("Left Click", true).group("Buttons")
             .describe("Auto click the attack button (left click)."));
-    private final NumberSetting leftCps = add(new NumberSetting("Left CPS", 10, 1, MAX_CPS, 1).group("Buttons").dependsOn(left)
+    private final ModeSetting leftMode = add(new ModeSetting("Left Mode", SPAM, SPAM, COOLDOWN).group("Buttons").dependsOn(left)
+            .describe("Spam: click at Left CPS. Cooldown: swing only when your attack is charged and you aim at a mob or player, for full-damage 1.21 combat hits."));
+    private final NumberSetting leftCps = add(new NumberSetting("Left CPS", 10, 1, MAX_CPS, 0.5).group("Buttons").dependsOn(left)
             .describe("Left clicks per second, up to 12."));
+    private final NumberSetting charge = add(new NumberSetting("Cooldown Charge", 100, 80, 100, 1).group("Buttons").dependsOn(left)
+            .describe("Cooldown mode: how charged the attack must be before it swings, in percent. 100 is full damage; crits and sweeps need over 90."));
+    private final BooleanSetting targetOnly = add(new BooleanSetting("Only On Target", false).group("Buttons").dependsOn(left)
+            .describe("Spam mode: only click while you aim at a mob or player, never at air or blocks. Cooldown mode always does this."));
     private final BooleanSetting pauseOnBlocks = add(new BooleanSetting("Pause On Blocks", true).group("Buttons").dependsOn(left)
-            .describe("Stop left clicking once you keep aiming at the same block, so holding left mines it normally. Passing over the ground between players doesn't pause it."));
+            .describe("Stop left clicking when you're mining: at once with a pickaxe, shovel, hoe or shears in hand, otherwise once you keep aiming at the same block for a quarter second."));
     private final BooleanSetting weaponsOnly = add(new BooleanSetting("Weapons Only", false).group("Buttons").dependsOn(left)
-            .describe("Only left click while you hold a sword, axe, mace or trident."));
+            .describe("Only left click while you hold a sword, axe, mace, spear or trident."));
 
     // ---- Right click
     private final BooleanSetting right = add(new BooleanSetting("Right Click", false).group("Buttons")
             .describe("Auto click the use button (right click): placing blocks, throwing, using items."));
-    private final NumberSetting rightCps = add(new NumberSetting("Right CPS", 12, 1, MAX_CPS, 1).group("Buttons").dependsOn(right)
+    private final NumberSetting rightCps = add(new NumberSetting("Right CPS", 12, 1, MAX_CPS, 0.5).group("Buttons").dependsOn(right)
             .describe("Right clicks per second, up to 12."));
     private final BooleanSetting blocksOnly = add(new BooleanSetting("Blocks Only", false).group("Buttons").dependsOn(right)
             .describe("Only right click while you hold a block (for bridging and building)."));
@@ -91,7 +104,7 @@ public class AutoClicker extends TextHudModule {
 
     // ---- Status line
     private final ModeSetting status = add(new ModeSetting("Show Status", "While Clicking", "While Clicking", "While Ready", "Off").group("Status")
-            .describe("A line on screen showing your live clicks per second. While Ready also shows it when Toggle Key is on but you aren't clicking yet."));
+            .describe("A line on screen showing your live clicks per second (and charge in Cooldown mode). While Ready also shows it when Toggle Key is on but you aren't clicking yet."));
 
     private final Pacer leftPacer = new Pacer(), rightPacer = new Pacer();
     /** Toggle Key: whether clicking is switched on. */
@@ -102,7 +115,7 @@ public class AutoClicker extends TextHudModule {
     private boolean leftWasHeld, rightWasHeld;
     /** Whether each button was being auto clicked at the last tick (for the status line). */
     private boolean leftClicking, rightClicking;
-    /** Aiming at the same block for this many ticks counts as mining (Pause On Blocks). */
+    /** Aiming at the same block for this many ticks counts as mining (Pause On Blocks, non-tool items). */
     public static final int MINING_TICKS = 5;
     /** Pause On Blocks: the block aimed at and for how many ticks in a row. */
     private BlockPos aimedBlock;
@@ -146,8 +159,14 @@ public class AutoClicker extends TextHudModule {
     @Override
     public String getSuffix() {
         if (!left.get() && !right.get()) return null;
-        String l = left.get() ? "L " + leftCps.getInt() : null, r = right.get() ? "R " + rightCps.getInt() : null;
+        String l = left.get() ? (leftMode.is(COOLDOWN) ? "L CD" : "L " + fmt(leftCps.get())) : null;
+        String r = right.get() ? "R " + fmt(rightCps.get()) : null;
         return l != null && r != null ? l + " · " + r : l != null ? l : r;
+    }
+
+    /** A CPS value, as a whole number where it is one (10) or one decimal otherwise (10.5). */
+    private static String fmt(double v) {
+        return v == Math.rint(v) ? String.valueOf((int) v) : String.format(Locale.ROOT, "%.1f", v);
     }
 
     // ------------------------------------------------------------------ the click
@@ -197,8 +216,15 @@ public class AutoClicker extends TextHudModule {
         if (leftClicking) {
             // The game would swallow this click (miss lockout, or eating/blocking): wait, and click the moment it
             // takes clicks again instead of spending one of the 12 on nothing.
-            if (attackLocked(p)) leftPacer.ready();
-            else if (leftPacer.due(now, leftCps.get()) && underCap(true)) click(mc.options.attackKey, true);
+            if (attackLocked(p)) {
+                leftPacer.ready();
+            } else if (leftMode.is(COOLDOWN)) {
+                // Cooldown mode: only swing once your own attack has charged to the set percent (read off the player,
+                // never sent or faked), and still within the pacer and the 12 cap.
+                if (charged(p) && leftPacer.due(now, leftCps.get()) && underCap(true)) click(mc.options.attackKey, true);
+            } else if (leftPacer.due(now, leftCps.get()) && underCap(true)) {
+                click(mc.options.attackKey, true);
+            }
         } else {
             leftPacer.reset();
         }
@@ -221,6 +247,16 @@ public class AutoClicker extends TextHudModule {
         return mc.attackCooldown > 0 || p.isUsingItem();
     }
 
+    /** Cooldown mode: your own attack is charged to at least the set percent (vanilla's value, read-only). */
+    private boolean charged(ClientPlayerEntity p) {
+        return p.getAttackCooldownProgress(0.5f) >= charge.get() / 100.0;
+    }
+
+    /** Aiming at a mob or player. */
+    private static boolean onEntity() {
+        return mc.crosshairTarget != null && mc.crosshairTarget.getType() == HitResult.Type.ENTITY;
+    }
+
     /** Pause On Blocks: counts the ticks the crosshair has stayed on the same block. */
     private void updateAim() {
         if (mc.crosshairTarget instanceof BlockHitResult b && b.getType() == HitResult.Type.BLOCK) {
@@ -236,14 +272,19 @@ public class AutoClicker extends TextHudModule {
         }
     }
 
-    /** Mining: aimed at the same block for {@link #MINING_TICKS} ticks (a quarter of a second) or more. */
-    private boolean mining() {
-        return aimedTicks >= MINING_TICKS;
+    /** Mining: a mining tool on any block at once, anything else after {@link #MINING_TICKS} ticks on one block. */
+    private boolean mining(ClientPlayerEntity p) {
+        if (aimedTicks <= 0) return false;
+        return isMiningTool(p.getMainHandStack()) || aimedTicks >= MINING_TICKS;
     }
 
     private boolean leftAllowed(ClientPlayerEntity p) {
-        if (pauseOnBlocks.get() && mining()) return false;
-        return !weaponsOnly.get() || isWeapon(p.getMainHandStack());
+        if (pauseOnBlocks.get() && mining(p)) return false;
+        if (weaponsOnly.get() && !isWeapon(p.getMainHandStack())) return false;
+        // Cooldown mode (and Only On Target) never swing at air or blocks: in 1.21 a swing at air resets your charge.
+        // Not clicking there also hands the attack button back to vanilla, so holding left on a block still mines.
+        if ((leftMode.is(COOLDOWN) || targetOnly.get()) && !onEntity()) return false;
+        return true;
     }
 
     private boolean rightAllowed(ClientPlayerEntity p) {
@@ -252,7 +293,16 @@ public class AutoClicker extends TextHudModule {
     }
 
     private static boolean isWeapon(ItemStack s) {
-        return s.isIn(ItemTags.SWORDS) || s.isIn(ItemTags.AXES) || s.isOf(Items.MACE) || s.isOf(Items.TRIDENT);
+        return s.isIn(ItemTags.SWORDS) || s.isIn(ItemTags.AXES) || s.isOf(Items.MACE) || s.isOf(Items.TRIDENT) || isSpear(s);
+    }
+
+    /** Spears, matched by id so this compiles whether or not a spear item or tag exists in these mappings. */
+    private static boolean isSpear(ItemStack s) {
+        return !s.isEmpty() && Registries.ITEM.getId(s.getItem()).getPath().endsWith("_spear");
+    }
+
+    private static boolean isMiningTool(ItemStack s) {
+        return s.isIn(ItemTags.PICKAXES) || s.isIn(ItemTags.SHOVELS) || s.isIn(ItemTags.HOES) || s.isOf(Items.SHEARS);
     }
 
     /**
@@ -310,18 +360,21 @@ public class AutoClicker extends TextHudModule {
         return Math.max(0, (screenW - scaledWidth()) / 2);
     }
 
-    /** "Auto Clicker: 12 CPS" (or "L 10 · R 12" for both buttons), measured live, while clicking. */
+    /** "Auto Clicker: 11 CPS", "Auto Clicker: L 10 · R 11 CPS", or with Cooldown "Auto Clicker: 2 CPS · 87%". */
     @Override
     protected List<String> lines(boolean preview) {
         List<String> out = new ArrayList<>(1);
         if (preview) {
-            out.add("Auto Clicker: " + leftCps.getInt() + " CPS");
+            out.add("Auto Clicker: " + fmt(leftCps.get()) + " CPS");
             return out;
         }
         if (status.is("Off") || !isEnabled() || !hooksActive()) return out;
         if (leftClicking || rightClicking) {
             String l = leftClicking ? live(true) : null, r = rightClicking ? live(false) : null;
-            out.add(l != null && r != null ? "Auto Clicker: L " + l + " · R " + r + " CPS" : "Auto Clicker: " + (l != null ? l : r) + " CPS");
+            String line = l != null && r != null ? "Auto Clicker: L " + l + " · R " + r + " CPS" : "Auto Clicker: " + (l != null ? l : r) + " CPS";
+            if (leftClicking && leftMode.is(COOLDOWN) && mc.player != null)
+                line += " · " + Math.round(mc.player.getAttackCooldownProgress(0.5f) * 100) + "%";
+            out.add(line);
         } else if (status.is("While Ready") && activation.is(TOGGLE_KEY) && toggledOn) {
             out.add("Auto Clicker: Ready");
         }

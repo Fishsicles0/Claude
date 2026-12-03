@@ -1,6 +1,21 @@
 {
- "version": "3.1.5",
+ "version": "3.1.6",
  "entries": [
+  {
+   "id": "v3.1.6",
+   "title": "v3.1.6",
+   "date": "2026-12-03",
+   "dateText": "3 Dec 2026",
+   "summary": "Auto Clicker upgrades: charge-aware hits, target-only clicking and finer control, still capped at 12 CPS.",
+   "items": [
+    "Cooldown mode: a new Left Mode that swings only once your own attack has fully charged (read from your attack cooldown, never faked), so each hit lands at full strength instead of spamming part-charged swings. A charge percent sets how full it must be.",
+    "Only On Target: clicks just when your crosshair is on a mob or player, so it holds while you line a shot up and never swings at thin air.",
+    "Instant Pause On Blocks for tools: a pickaxe, shovel, hoe or shears pauses the moment you aim at a block, not after a short hold, so mining never turns into an auto-swing.",
+    "Spears count as a weapon: Weapons Only now allows spears alongside swords, axes and tridents.",
+    "Half-step CPS: the Left and Right sliders take half values like 11.5, and the 12 CPS hard cap is unchanged."
+   ],
+   "url": "https://evadeclient.com/changelog#v3.1.6"
+  },
   {
    "id": "v3.1.5",
    "title": "v3.1.5",
@@ -81,22 +96,6 @@
     "Launcher 2.8.3: switches that are on are light grey instead of red."
    ],
    "url": "https://evadeclient.com/changelog#v3.0.3"
-  },
-  {
-   "id": "v3.0.2",
-   "title": "v3.0.2",
-   "date": "2026-11-29",
-   "dateText": "29 Nov 2026",
-   "summary": "Polish round two: a steadier HUD, an icon for every mod and plainer wording.",
-   "items": [
-    "HUD: widgets keep the same order at every window size, the compass keeps the top edge with its heading under the strip, the ArrayList starts under the watermark, and smooth text gets a soft shadow instead of a hard one.",
-    "Menu: every mod has its own icon (new ones for 1.7 Animations, Inventory Blur, Hit Colour, Particles, Day Counter, Light Overlay and Notifier), selected rows and cards are neutral with one red edge, and off toggles are quieter.",
-    "Names: Auto GG, Auto Tip, Auto Reconnect, Toggle Sprint, Better Chat and Pack Organiser, with your settings carried over. Settings use sentence case, and key binds say Save hotbar and Load hotbar.",
-    "Dialogs and panels: every dialog action is a real button, Delete is a calm red, Setup's tune card lines up with the others, and Replays uses a film icon.",
-    "Evade Glass: Lite glass drops the dark edge bands and keeps a tighter shadow over bright backgrounds.",
-    "Launcher 2.8.2 and Clips 1.2.3: real ellipses and plainer wording."
-   ],
-   "url": "https://evadeclient.com/changelog#v3.0.2"
   }
  ]
 }
