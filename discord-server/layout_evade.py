@@ -166,6 +166,8 @@ CATEGORIES = [
          "topic": "Pre-release builds. Never share them outside this channel."},
         {"key": "beta-chat", "emoji": "💬", "name": "beta-chat"},
         {"key": "beta-bugs", "emoji": "🐞", "name": "beta-bugs", "type": "forum",
+         "topic": "One bug per post. Include the build, what happened, steps to reproduce, your OS and GPU, "
+                  "and your latest.log or crash report. Say if it also happens on the release version.",
          "tags": ["Crash", "Visual", "Performance", "Regression", "Fixed"]},
         {"key": "beta-feedback", "emoji": "🗳️", "name": "beta-feedback"},
         {"key": "beta-voice", "emoji": "🔊", "name": "Beta Testing", "type": "voice"},
@@ -222,6 +224,12 @@ CATEGORIES = [
 # Shown on invites and in Server Discovery (Community servers only).
 DESCRIPTION = ("The official Discord for Evade Client, the free Minecraft Java client for clean, fast play: "
                "downloads, help, updates and the Evade Shop. Not the Roblox game Evade.")
+# Community: the screen Discord shows when someone joins (channel keys must be visible before verifying).
+WELCOME_SCREEN = {
+    "description": "Evade Client: the free Minecraft Java client for clean, fast play. Not the Roblox game.",
+    "channels": [("verify", "Press Verify to unlock the server", "✅"), ("rules", "Read the rules first", "📖")],
+}
+SAFETY_ALERTS_CHANNEL = "security-alerts"
 SYSTEM_CHANNEL = "member-log"       # Discord's own join/boost messages (kept out of public chat)
 RULES_CHANNEL = "rules"             # Community servers only
 UPDATES_CHANNEL = "security-alerts" # Community servers only: Discord's notices to staff

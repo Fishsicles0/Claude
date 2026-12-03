@@ -204,6 +204,8 @@ class Setup:
             if getattr(layout, "DESCRIPTION", ""):
                 body["description"] = layout.DESCRIPTION
             body["rules_channel_id"] = cid(layout.RULES_CHANNEL)
+            if getattr(layout, "SAFETY_ALERTS_CHANNEL", None):
+                body["safety_alerts_channel_id"] = cid(layout.SAFETY_ALERTS_CHANNEL)
             body["public_updates_channel_id"] = cid(layout.UPDATES_CHANNEL)
         if self.rename:
             body["name"] = layout.CLIENT["name"]
@@ -211,6 +213,12 @@ class Setup:
             mime = "image/png" if self.icon.suffix.lower() == ".png" else "image/jpeg"
             body["icon"] = f"data:{mime};base64," + base64.b64encode(self.icon.read_bytes()).decode()
         self.api("PATCH", f"/guilds/{self.gid}", body)
+        ws = getattr(layout, "WELCOME_SCREEN", None)
+        if self.community and ws:
+            self.api("PATCH", f"/guilds/{self.gid}/welcome-screen", {
+                "enabled": True, "description": ws["description"],
+                "welcome_channels": [{"channel_id": cid(k), "description": d, "emoji_name": e}
+                                     for k, d, e in ws["channels"] if cid(k)]})
         self.log(f"~ server: verification {layout.SECURITY['verification_level']}, media filter, "
                  "mentions-only notifications" + (", name" if self.rename else "") + (", icon" if self.icon else ""))
 
