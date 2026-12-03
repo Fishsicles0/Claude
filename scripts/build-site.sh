@@ -100,4 +100,6 @@ cat > clips-share/public/downloads/clips.json <<JSON
 }
 JSON
 python3 scripts/build-pages.py
+# clips.evadeclient.com shows the same checksums: rebuild its pages from this version.json so they never drift.
+python3 scripts/build-clips-share.py
 echo "site/ updated: Evade ${VERSION} ($(kb "$JAR")), Evade Launcher ${LAUNCHER_VERSION}: installer exe $(kb "$EXE"), installer jar $(kb "$IJAR"), Evade Clips ${CLIPS_VERSION} ($(kb "$CEXE") exe, $(kb "$CJAR") jar)"
