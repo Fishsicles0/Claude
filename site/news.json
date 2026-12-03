@@ -1,6 +1,22 @@
 {
- "version": "3.1.4",
+ "version": "3.1.5",
  "entries": [
+  {
+   "id": "v3.1.5",
+   "title": "v3.1.5",
+   "date": "2026-12-03",
+   "dateText": "3 Dec 2026",
+   "summary": "The Auto Clicker is back, capped at 12 clicks per second and tuned for PvP.",
+   "items": [
+    "Auto Clicker: hold left, right or both mouse buttons and it keeps clicking. Or set a Clicker Key and use Toggle Key (tap to start and stop) or Hold Key. Left and right each have a CPS slider from 1 to 12.",
+    "12 CPS, never more: settings, config files and lag can't raise it, and your own clicks count toward it.",
+    "Better for PvP: auto clicks act like clicks by hand, with the button let go between them, so a swing that misses while you turn to the next player no longer stalls it for half a second. Clicks the game would ignore (while you eat or block) are never wasted.",
+    "Pause On Blocks: only pauses once you keep aiming at the same block to mine it. Moving your aim across the ground keeps it clicking.",
+    "Clicks only when it should: never in menus or chat, or with the game in the background. Weapons Only and Blocks Only limit it to fighting or building, and a status line shows your live CPS.",
+    "For server owners: it's an ordinary Evade mod, so a server can switch it off or lower its CPS with Evade server rules."
+   ],
+   "url": "https://evadeclient.com/changelog#v3.1.5"
+  },
   {
    "id": "v3.1.4",
    "title": "v3.1.4",
@@ -81,22 +97,6 @@
     "Launcher 2.8.2 and Clips 1.2.3: real ellipses and plainer wording."
    ],
    "url": "https://evadeclient.com/changelog#v3.0.2"
-  },
-  {
-   "id": "v3.0.1",
-   "title": "v3.0.1",
-   "date": "2026-11-29",
-   "dateText": "29 Nov 2026",
-   "summary": "A polish round on top of 3.0: a cleaner HUD, calmer menus and clearer wording.",
-   "items": [
-    "HUD: widgets step sideways instead of overlapping in small windows, the ArrayList sits under the watermark, stacked chips share one edge, panels stay obsidian over a bright sky, compass labels are easier to read, and a right-hand potion list lines up on the right.",
-    "Less red: row toggles use a quieter red, selected tiles and text fields are neutral, and each screen keeps one red button.",
-    "Menu: each group says how many of its mods are on; clearer names (No Fog, No Render, Better Tooltips, Shiny Pots, Enchant Glint, Hit Colour), with your settings carried over.",
-    "Settings: the \"On/off key\" row shows Ctrl, Shift and Alt only once a key is set.",
-    "Wardrobe, dialogs and panels: matching header buttons, names on one edge, a clearer confirm dialog, and plainer Shader Packs and Cloud Backup wording.",
-    "Launcher 2.8.1 and Clips 1.2.2: a smaller crash card with one red edge, and Clips in the launcher's colours and buttons."
-   ],
-   "url": "https://evadeclient.com/changelog#v3.0.1"
   }
  ]
 }

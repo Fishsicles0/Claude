@@ -14,6 +14,10 @@ public final class WhatsNew {
     public record Release(String version, String date, String headline, List<String> points) {}
 
     public static final List<Release> RELEASES = List.of(
+            new Release("v3.1.5", "3 Dec 2026", "The Auto Clicker is back, tuned for PvP.", List.of(
+                    "Hold left, right or both, or use a Clicker Key, at up to 12 CPS and never more",
+                    "No stall after a miss when you turn from one player to the next",
+                    "Pause On Blocks only pauses when you mine, not when you aim across the ground")),
             new Release("v3.1.4", "2 Dec 2026", "Back to 3.1.1 while we look into a launch problem.", List.of(
                     "Evade 3.1.4 is the same as 3.1.1: the Auto Clicker and the 3.1.3 polish are paused for now",
                     "They will come back in a later update")),
