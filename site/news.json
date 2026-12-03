@@ -1,6 +1,22 @@
 {
- "version": "3.1.6",
+ "version": "3.1.7",
  "entries": [
+  {
+   "id": "v3.1.7",
+   "title": "v3.1.7",
+   "date": "2026-12-03",
+   "dateText": "3 Dec 2026",
+   "summary": "Settings fixes: what you pick stays picked, and new installs have no key clashes.",
+   "items": [
+    "Settings that changed after a restart: Auto GG's \"gg\" no longer turns into \"GG\", and the Clock's \"am/pm\" no longer turns into \"AM/PM\".",
+    "Scrolling settings pages: the mouse wheel scrolls the list and leaves the sliders alone. To nudge a slider with the wheel, rest the pointer on it first.",
+    "Server limits: when a server caps a setting, scrolling past the cap no longer overwrites your own value. It comes back when you leave.",
+    "Reset: a mod's Reset button keeps its HUD position, and an Undo button shows for 10 seconds.",
+    "New installs: Zoom is on Z (C is Minecraft's Save Hotbar key) and Party Ping is on R (middle-click stays pick block). If you already have Evade, your keys stay as they are.",
+    "Website: the Clips page lists the current checksums, the Windows download says it uses Java 21, and the privacy page names Cloudflare Web Analytics."
+   ],
+   "url": "https://evadeclient.com/changelog#v3.1.7"
+  },
   {
    "id": "v3.1.6",
    "title": "v3.1.6",
@@ -78,24 +94,6 @@
     "Since 3.0.0: see 3.0.1 to 3.0.3 below for the HUD, Evade Glass, icon, colour picker and wording work in this release."
    ],
    "url": "https://evadeclient.com/changelog#v3.1.0"
-  },
-  {
-   "id": "v3.0.3",
-   "title": "v3.0.3",
-   "date": "2026-11-30",
-   "dateText": "30 Nov 2026",
-   "summary": "Polish round three: steadier small windows, calmer glass and clearer names.",
-   "items": [
-    "HUD: in small windows, widgets that don't fit move to the empty side of the screen instead of next to the crosshair; the waypoint marker on the compass uses the smooth font; SE and SW are easier to read; the ArrayList has even padding and shows details as \"Schematics · house\".",
-    "HUD editor: Armour HUD previews a full set instead of empty squares, and the selection readout has room on both sides.",
-    "Evade Glass: Lite panels that hold text stay readable over busy or bright backgrounds, Full glass no longer prints dark notches where lines cross its rim, and window shadows are tighter.",
-    "Dialogs: text always wraps inside the dialog, whatever the window size.",
-    "Names: key binds read as actions (\"Open world map\", \"Save clip\", \"Emote wheel\"), game keys are in sentence case, and quotes are curly everywhere.",
-    "Colour picker: a teal swatch replaces the second red, the title is in sentence case and the preview has clean corners.",
-    "Less red: Quick Play, Setup and the mod browser's Featured card each keep one red mark.",
-    "Launcher 2.8.3: switches that are on are light grey instead of red."
-   ],
-   "url": "https://evadeclient.com/changelog#v3.0.3"
   }
  ]
 }

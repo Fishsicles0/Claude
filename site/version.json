@@ -1,18 +1,18 @@
 {
-  "version": "3.1.6",
+  "version": "3.1.7",
   "minecraft": "1.21.11",
   "loader": "Fabric",
   "file": "downloads/evade-client-latest.jar",
-  "size": "13293 KB",
-  "sha256": "73056f7c76d85e8597f2a7eb9533861fbcc261b99f99cf7fd199300653152e55",
+  "size": "13295 KB",
+  "sha256": "422f5cd64965f6cab3268a39d5ebce7af241dc7d0f52d9ff40dd4ad326f753d6",
   "installer": {
     "version": "2.9.3",
-    "windows": { "file": "downloads/Evade-Installer.exe", "size": "7984 KB", "sha256": "d5bf4a67fd4ec21302b71229d1e49350cf0b8bbaaa610af331aba8653aece1cd" },
-    "jar": { "file": "downloads/EvadeInstaller.jar", "size": "7871 KB", "sha256": "bb726e388812448d32eb41ca9e3a5f1ce0d28f080b498df1ca93cbdf32064671" }
+    "windows": { "file": "downloads/Evade-Installer.exe", "size": "7984 KB", "sha256": "ce540eae248e8a6c02b80d395ec4f4c55cc9d753aa79897ec8dd53c75a85301a" },
+    "jar": { "file": "downloads/EvadeInstaller.jar", "size": "7872 KB", "sha256": "752228267e84cb85f91734b78e2e7338425665108072f0de3bfebff464ccb0be" }
   },
   "clips": {
     "version": "1.2.6",
-    "windows": { "file": "downloads/Evade-Clips.exe", "size": "4289 KB", "sha256": "82a8e6dbf08d270a9f784ea8bb64a7c8613bbff53a2deadbf523a42ba1d9bb0a" },
+    "windows": { "file": "downloads/Evade-Clips.exe", "size": "4289 KB", "sha256": "1497e9f1042b5af94df4c163a6b90d30b56e682cd0a236e1b1158151ef3298a1" },
     "jar": { "file": "downloads/EvadeClips.jar", "size": "4177 KB", "sha256": "3d9d8c5b40c402e70396500384d3651ac2cba4dcfbdee7dffff2eab44c802d27" },
     "ffmpeg": { "url": "https://github.com/GyanD/codexffmpeg/releases/download/7.1.1/ffmpeg-7.1.1-essentials_build.zip", "sha256": "04861d3339c5ebe38b56c19a15cf2c0cc97f5de4fa8910e4d47e5e6404e4a2d4" }
   },

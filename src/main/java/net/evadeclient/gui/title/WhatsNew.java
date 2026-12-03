@@ -14,6 +14,11 @@ public final class WhatsNew {
     public record Release(String version, String date, String headline, List<String> points) {}
 
     public static final List<Release> RELEASES = List.of(
+            new Release("v3.1.7", "3 Dec 2026", "Settings fixes: your choices stay put.", List.of(
+                    "Auto GG's gg and the Clock's am/pm no longer change after a restart",
+                    "Scrolling a settings page no longer nudges the sliders, and a server's limit never overwrites your own value",
+                    "A mod's Reset keeps its HUD position and can be undone",
+                    "New installs: Zoom is on Z and Party Ping on R, so nothing clashes with Minecraft's own keys")),
             new Release("v3.1.6", "3 Dec 2026", "Auto Clicker upgrades: charge-aware hits and finer control.", List.of(
                     "Cooldown mode swings only once your own attack has fully charged, for full-strength hits",
                     "Only On Target clicks just when your crosshair is on a mob or player",

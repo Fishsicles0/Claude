@@ -49,7 +49,7 @@
       <a href="/shop">Shop <span class="nav-soon">Soon</span></a>
     </div>
     <div class="nav-right">
-      <a href="/changelog" class="nav-ver" title="What's new in v3.1.6">v3.1.6</a>
+      <a href="/changelog" class="nav-ver" title="What's new in v3.1.7">v3.1.7</a>
       <a href="https://clips.evadeclient.com" class="btn btn-ghost btn-sm nav-clips">Evade Clips &#8599;</a>
       <a href="/download" class="btn btn-red btn-sm">Download</a>
       <button class="burger" id="burger" aria-label="Open menu" aria-expanded="false" aria-controls="mobileMenu"><span></span></button>
@@ -82,8 +82,21 @@
 
 <section class="wrap page-body">
   <div class="log">
+    <article class="card rel rv" id="v3.1.7">
+      <div class="rel-head"><h2>v3.1.7</h2><span class="pill-sm">Latest</span><time datetime="2026-12-03">3 Dec 2026</time></div>
+      <p class="rel-sum">Settings fixes: what you pick stays picked, and new installs have no key clashes.</p>
+      <ul>
+        <li><b>Settings that changed after a restart:</b> Auto GG's "gg" no longer turns into "GG", and the Clock's "am/pm" no longer turns into "AM/PM".</li>
+        <li><b>Scrolling settings pages:</b> the mouse wheel scrolls the list and leaves the sliders alone. To nudge a slider with the wheel, rest the pointer on it first.</li>
+        <li><b>Server limits:</b> when a server caps a setting, scrolling past the cap no longer overwrites your own value. It comes back when you leave.</li>
+        <li><b>Reset:</b> a mod's Reset button keeps its HUD position, and an Undo button shows for 10 seconds.</li>
+        <li><b>New installs:</b> Zoom is on <span class="kbd">Z</span> (C is Minecraft's Save Hotbar key) and Party Ping is on <span class="kbd">R</span> (middle-click stays pick block). If you already have Evade, your keys stay as they are.</li>
+        <li><b>Website:</b> the Clips page lists the current checksums, the Windows download says it uses Java 21, and the privacy page names Cloudflare Web Analytics.</li>
+      </ul>
+    </article>
+
     <article class="card rel rv" id="v3.1.6">
-      <div class="rel-head"><h2>v3.1.6</h2><span class="pill-sm">Latest</span><time datetime="2026-12-03">3 Dec 2026</time></div>
+      <div class="rel-head"><h2>v3.1.6</h2><time datetime="2026-12-03">3 Dec 2026</time></div>
       <p class="rel-sum">Auto Clicker upgrades: charge-aware hits, target-only clicking and finer control, still capped at 12 CPS.</p>
       <ul>
         <li><b>Cooldown mode:</b> a new Left Mode that swings only once your own attack has fully charged (read from your attack cooldown, never faked), so each hit lands at full strength instead of spamming part-charged swings. A charge percent sets how full it must be.</li>
@@ -451,7 +464,7 @@
       <div><h5>Help</h5><a href="/faq">FAQ</a><a href="/faq#update">Updating</a><a href="/servers">Servers</a><a href="/discord">Discord</a><a href="mailto:privacy@evadeclient.com">Contact</a></div>
     </div>
   </div>
-  <div class="wrap foot-bottom"><span>&copy; 2026 Evade Client &middot; Made and run by the Evade Team &middot; <a href="mailto:privacy@evadeclient.com">privacy@evadeclient.com</a> &middot; <a href="/privacy">Privacy</a></span><span>v3.1.6 &middot; Minecraft 1.21.11 &middot; Fabric</span></div>
+  <div class="wrap foot-bottom"><span>&copy; 2026 Evade Client &middot; Made and run by the Evade Team &middot; <a href="mailto:privacy@evadeclient.com">privacy@evadeclient.com</a> &middot; <a href="/privacy">Privacy</a></span><span>v3.1.7 &middot; Minecraft 1.21.11 &middot; Fabric</span></div>
 </footer>
 
 <div class="toast" id="toast" role="status" aria-live="polite"><span id="toastText">Download started. Open it and click <b>Install</b>.</span></div>
