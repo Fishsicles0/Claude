@@ -69,14 +69,23 @@ class Sync:
         return out
 
     def write(self, what: str, method: str, path: str, body=None):
+        if self.dry:
+            self.changes.append(what)
+            return None
+        try:
+            result = self.api(method, path, body)
+        except RuntimeError as e:   # one bad channel shouldn't stop the rest of the sync
+            print(f"(couldn't {what}: {str(e)[:120]})")
+            return None
         self.changes.append(what)
-        if not self.dry:
-            return self.api(method, path, body)
+        return result
 
     def sync_posts(self, posts: dict) -> None:
+        # Forum channels can't hold normal messages; their guidelines are the forum's own post guidelines.
+        forums = {c["key"] for cat in layout.CATEGORIES for c in cat["channels"] if c.get("type") == "forum"}
         for key, specs in posts.items():
             ch = self.channels.get(key)
-            if not ch:
+            if not ch or key in forums:
                 continue
             try:
                 mine = self.bot_posts(ch)
