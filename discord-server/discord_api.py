@@ -48,3 +48,19 @@ class Discord:
                     continue
                 raise RuntimeError(f"{method} {path} -> {e.code}: {raw.decode(errors='replace')[:500]}") from None
         raise RuntimeError(f"{method} {path}: gave up after retries")
+
+
+def post_with_file(channel_id: str, payload: dict, filename: str, data: bytes, content_type: str = "image/png") -> dict:
+    """POST a message with one attached file (payload can refer to it as attachment://filename)."""
+    import uuid
+    boundary = "----evade" + uuid.uuid4().hex
+    payload = {**payload, "attachments": [{"id": 0, "filename": filename}]}
+    body = (f"--{boundary}\r\nContent-Disposition: form-data; name=\"payload_json\"\r\n"
+            f"Content-Type: application/json\r\n\r\n{json.dumps(payload)}\r\n"
+            f"--{boundary}\r\nContent-Disposition: form-data; name=\"files[0]\"; filename=\"{filename}\"\r\n"
+            f"Content-Type: {content_type}\r\n\r\n").encode() + data + f"\r\n--{boundary}--\r\n".encode()
+    req = urllib.request.Request(f"{API}/channels/{channel_id}/messages", data=body, method="POST",
+                                 headers={"Content-Type": f"multipart/form-data; boundary={boundary}",
+                                          "User-Agent": "DiscordBot (server-setup, 1.0)"})
+    with urllib.request.urlopen(req, timeout=60) as r:
+        return json.loads(r.read())

@@ -29,6 +29,12 @@ def norm_embed(e: dict) -> tuple:
     return (e.get("title", ""), e.get("description", ""), fields, (e.get("footer") or {}).get("text", ""))
 
 
+def is_big(version: str) -> bool:
+    """x.y.0 (or x.y) is a bigger release; x.y.1 and up are patch releases."""
+    parts = vkey(version)
+    return len(parts) < 3 or parts[2] == 0
+
+
 def vkey(version: str) -> tuple:
     return tuple(int(x) for x in re.findall(r"\d+", version)[:3])
 
@@ -92,10 +98,13 @@ class Sync:
                                          for m in self.api("GET", f"/channels/{ch}/messages?limit=100")
                                          if m["author"]["id"] == self.me)))
         newest_posted = max((vkey(v) for v in posted), default=None)
+        # Only bigger releases (x.y.0) get an announcement; patch releases (x.y.1+) just update
+        # #download and #changelog, so the channel isn't flooded with hourly hotfixes.
+        big = [e for e in entries[:10] if is_big(e["version"])]
         if newest_posted is None:
-            todo = entries[:1]   # first run: only announce the latest release, not the whole history
+            todo = big[:1]   # first run: only announce the latest one, not the whole history
         else:
-            todo = [e for e in entries[:5] if e["id"] not in posted and vkey(e["version"]) > newest_posted]
+            todo = [e for e in big if e["id"] not in posted and vkey(e["version"]) > newest_posted]
         for e in reversed(todo):
             spec = site_content.announcement(e)
             embed = self.embed("announcements", 0, spec)
@@ -113,6 +122,43 @@ class Sync:
                     pass
 
 
+SHOWCASE = f"{MARKER}cosmetics-showcase"
+
+
+def refresh_showcase(s: "Sync") -> None:
+    """Redraw the #cosmetics showcase image when the shop's lineup changes."""
+    import tempfile
+    from pathlib import Path
+    import showcase
+    from discord_api import post_with_file
+    ch = s.channels.get("cosmetics")
+    if not ch:
+        return
+    items = site_content.cosmetics_catalog()
+    fp = showcase.fingerprint(items)
+    old = [m for m in s.api("GET", f"/channels/{ch}/messages?limit=50") if m["author"]["id"] == s.me
+           and SHOWCASE in (((m.get("embeds") or [{}])[0].get("footer") or {}).get("text", ""))]
+    if any(((m["embeds"][0].get("footer") or {}).get("text", "")).endswith(f"{SHOWCASE}:{fp}") for m in old):
+        return
+    s.changes.append(f"refreshed the #cosmetics showcase ({len(items)} items)")
+    if s.dry:
+        return
+    with tempfile.TemporaryDirectory() as tmp:
+        png = showcase.render(items, Path(tmp) / "showcase.png").read_bytes()
+    special = sum(1 for i in items if i.get("rarity") == "special")
+    post_with_file(ch, {
+        "embeds": [{"title": "✨ A first look at the Evade Shop", "color": layout.CLIENT["color"],
+                    "description": f"The {min(special, 10)} animated **Special** items and a few favourites from "
+                                   f"{len(items)} cosmetics. Every item can already be previewed in 3D on the shop.",
+                    "image": {"url": "attachment://cosmetics-showcase.png"},
+                    "footer": {"text": f"{NAME} · {SHOWCASE}:{fp}"}}],
+        "components": [{"type": 1, "components": [{"type": 2, "style": 5, "label": "Preview the shop",
+                                                   "emoji": {"name": "🛍️"}, "url": f"{site_content.SITE}/shop"}]}],
+    }, "cosmetics-showcase.png", png)
+    for m in old:   # remove the outdated image(s) once the new one is up
+        s.api("DELETE", f"/channels/{ch}/messages/{m['id']}")
+
+
 def main() -> None:
     dry = "--dry-run" in sys.argv
     try:
@@ -123,6 +169,10 @@ def main() -> None:
     s = Sync(dry)
     s.sync_posts(posts)
     s.announce(entries)
+    try:
+        refresh_showcase(s)
+    except Exception as e:  # noqa: BLE001 - the image is a nice-to-have; never fail the sync over it
+        print(f"(showcase not refreshed: {e})")
     print(f"Website: v{v['version']} ({v.get('date', '?')}), latest changelog entry {entries[0]['version']}")
     if s.changes:
         print(("Would change" if dry else "Changed") + f" {len(s.changes)}:\n  " + "\n  ".join(s.changes))
