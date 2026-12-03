@@ -146,7 +146,7 @@ CATEGORIES = [
         {"key": "bug-reports", "emoji": "🐛", "name": "bug-reports", "type": "forum",
          "topic": "What you did, what you expected, what happened, and logs.",
          "tags": ["HUD", "Mods", "Performance", "Cosmetics", "Launcher", "Confirmed", "Fixed"]},
-        {"key": "suggestions", "emoji": "💡", "name": "suggestions", "type": "forum", "slowmode": 60,
+        {"key": "suggestions", "emoji": "💡", "name": "suggestions", "type": "forum", "slowmode": 60, "reaction": "👍",
          "topic": "One idea per post. Search first.",
          "tags": ["Mod", "HUD", "Performance", "Cosmetic", "QoL", "Planned", "Added", "Declined"]},
     ]},
@@ -219,6 +219,9 @@ CATEGORIES = [
 ]
 
 # Channels the bot uses (channel keys).
+# Shown on invites and in Server Discovery (Community servers only).
+DESCRIPTION = ("The official Discord for Evade Client, the free Minecraft Java client for clean, fast play: "
+               "downloads, help, updates and the Evade Shop. Not the Roblox game Evade.")
 SYSTEM_CHANNEL = "member-log"       # Discord's own join/boost messages (kept out of public chat)
 RULES_CHANNEL = "rules"             # Community servers only
 UPDATES_CHANNEL = "security-alerts" # Community servers only: Discord's notices to staff

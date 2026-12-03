@@ -169,6 +169,8 @@ class Setup:
                     body["rate_limit_per_user"] = spec.get("slowmode", 0)
                 if ctype == FORUM:
                     body["available_tags"] = [{"name": t} for t in spec.get("tags", [])][:20]
+                    if spec.get("reaction"):
+                        body["default_reaction_emoji"] = {"emoji_name": spec["reaction"]}
                 if ch is not None and ctype == FORUM and ch["type"] == TEXT:
                     self.warn(f"{name} is a text channel; delete it and run --update to make it a forum")
                 if ch is None:
@@ -199,6 +201,8 @@ class Setup:
                 "system_channel_id": cid(layout.SYSTEM_CHANNEL), "afk_channel_id": cid(layout.AFK_CHANNEL),
                 "afk_timeout": 300}
         if self.community:
+            if getattr(layout, "DESCRIPTION", ""):
+                body["description"] = layout.DESCRIPTION
             body["rules_channel_id"] = cid(layout.RULES_CHANNEL)
             body["public_updates_channel_id"] = cid(layout.UPDATES_CHANNEL)
         if self.rename:

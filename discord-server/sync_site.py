@@ -78,7 +78,11 @@ class Sync:
             ch = self.channels.get(key)
             if not ch:
                 continue
-            mine = self.bot_posts(ch)
+            try:
+                mine = self.bot_posts(ch)
+            except RuntimeError as e:   # forum channel, deleted channel or no access: skip it, don't stop the sync
+                print(f"(skipped #{key}: {str(e)[:120]})")
+                continue
             for i, spec in enumerate(specs):
                 want = self.embed(key, i, spec)
                 old = mine.get(f"{key}:{i}")
