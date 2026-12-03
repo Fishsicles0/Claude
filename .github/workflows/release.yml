@@ -1,0 +1,131 @@
+# Release gate: the only road to evadeclient.com.
+#
+# A push to the working branch no longer goes live by itself. This workflow builds and tests it, checks site/ is an
+# intact release (scripts/check-release.py), signs site/version.json with the release key, and only then moves the
+# `live` branch to it. Cloudflare Workers Builds deploys `live` (its production branch), so a commit that fails any
+# step here never reaches the site, and nobody who gets into the website alone can sign a release.
+#
+# Setup (owner, once):
+#   * Repo secret EVADE_SIGNING_KEY: the release key's private PEM (openssl genpkey -algorithm ed25519).
+#   * Cloudflare: Workers & Pages > evade-client > Settings > Build > Branch control: production branch `live`.
+# Until a launcher carries the public key (ReleaseManifest.PUBLIC_KEYS), signing is optional and an unset secret only
+# leaves version.json unsigned. Once one does, check-release.py refuses to publish without a valid signature.
+name: Release
+
+on:
+  push:
+    branches: [claude/evade-client-minecraft-yt571w]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One release at a time; a newer push replaces a queued or running older one.
+concurrency:
+  group: release
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Compile and unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Compile the mod and its in-game tests
+        run: ./gradlew compileJava compileGametestJava --no-daemon
+      - name: Compile the launcher and Evade Clips
+        run: ./gradlew :installer:compileJava :clips:compileJava --no-daemon
+      - name: Unit tests (launcher and Clips)
+        run: ./gradlew :installer:test :clips:test --no-daemon
+      - name: Mod jar
+        run: ./gradlew :remapJar --no-daemon
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: unit-test-reports
+          path: |
+            installer/build/reports/tests/test
+            clips/build/reports/tests/test
+          if-no-files-found: ignore
+
+  worker:
+    name: Worker tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'   # node:sqlite stands in for the Durable Object storage
+      - run: node worker/test/social.test.mjs
+      - run: node worker/test/cosmetics.test.mjs
+
+  site:
+    name: Release files intact
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Every listed file matches its SHA-256; versions match the source
+        run: python3 scripts/check-release.py
+
+  publish:
+    name: Sign and publish
+    needs: [build, worker, site]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write   # to move the `live` branch
+    env:
+      BRANCH: claude/evade-client-minecraft-yt571w
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Still the newest commit?
+        id: head
+        run: |
+          head=$(git ls-remote origin "refs/heads/$BRANCH" | cut -f1)
+          if [ "$head" != "$GITHUB_SHA" ]; then
+            echo "::notice::$BRANCH moved on to ${head:0:7}; that push publishes instead of ${GITHUB_SHA:0:7}"
+            echo "stale=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Sign version.json
+        if: steps.head.outputs.stale != 'true'
+        env:
+          EVADE_SIGNING_KEY: ${{ secrets.EVADE_SIGNING_KEY }}
+        run: |
+          if [ -z "$EVADE_SIGNING_KEY" ]; then
+            echo "::warning::EVADE_SIGNING_KEY isn't set, so version.json goes out unsigned"
+            exit 0
+          fi
+          umask 077
+          key="$RUNNER_TEMP/release.pem"
+          printf '%s\n' "$EVADE_SIGNING_KEY" > "$key"
+          openssl pkeyutl -sign -inkey "$key" -rawin -in site/version.json | base64 -w0 > site/version.json.sig
+          rm -f "$key"
+          echo "SIGNED=1" >> "$GITHUB_ENV"
+      - name: Final check (signature included)
+        if: steps.head.outputs.stale != 'true'
+        run: python3 scripts/check-release.py ${SIGNED:+--signed}
+      - name: Move `live` to this release
+        if: steps.head.outputs.stale != 'true'
+        run: |
+          git config user.name "Evade release"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [ -n "${SIGNED:-}" ]; then
+            git add -f site/version.json.sig
+            git commit -q -m "Publish ${GITHUB_SHA:0:7} (signed release list)"
+          fi
+          git push --force origin HEAD:refs/heads/live
+          {
+            echo "## Published"
+            echo "\`live\` is now ${GITHUB_SHA:0:7}$([ -n "${SIGNED:-}" ] && echo ' with a signed version.json' || echo ', unsigned')."
+            echo "Cloudflare deploys it to evadeclient.com in a minute or two."
+          } >> "$GITHUB_STEP_SUMMARY"

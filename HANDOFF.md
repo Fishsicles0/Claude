@@ -1,8 +1,10 @@
 # Evade Client: handoff
 
 Evade Client is a free, server-safe QoL client (Fabric) for Minecraft Java 1.21.11. Work happens on the branch
-`claude/evade-client-minecraft-yt571w`. **Pushing that branch deploys evadeclient.com** (the `site/` folder) and
-the Cloudflare worker (`worker/index.js`, `wrangler.jsonc`).
+`claude/evade-client-minecraft-yt571w`. **Pushing that branch starts a release**: the Release workflow
+(`.github/workflows/release.yml`) builds, tests and checks it, signs `site/version.json`, and moves the `live` branch to
+it. Cloudflare Workers Builds deploys `live` to evadeclient.com (the `site/` folder) and the worker (`worker/index.js`,
+`wrangler.jsonc`). Until the owner sets the Cloudflare production branch to `live`, a push still deploys directly.
 
 ## Parts
 | Path | What it is |
@@ -44,9 +46,13 @@ the Cloudflare worker (`worker/index.js`, `wrangler.jsonc`).
 4. Run the full gametest and the other tests. All must pass.
 5. Build the site with `flock /tmp/evade-gradle.lock bash scripts/build-site.sh`, then check every page on phone
    and desktop.
-6. Commit, then `git fetch` and merge if needed, then push.
+6. Run `python3 scripts/check-release.py` (every listed file matches its SHA-256, versions match the source).
+   Commit, then `git fetch` and merge if needed, then push.
+   - Watch the Release workflow on that commit. If it fails, nothing went live; fix and push again.
+   - Never put `version.json.sig` in a commit by hand, and never edit `site/version.json` after signing.
 7. Poll `https://evadeclient.com/version.json` until the new version shows.
 8. Verify the sha256 of every file listed in `version.json`, using curl. Python's default user agent gets a 403.
+   Once launchers carry a key, also check `https://evadeclient.com/version.json.sig` is there.
 9. **Purge the Cloudflare cache for every host**, not only Clips. Stale edges once made launchers show
    "Up to date" on an old version.
    ```
@@ -54,6 +60,17 @@ the Cloudflare worker (`worker/index.js`, `wrangler.jsonc`).
    {"hosts":["evadeclient.com","www.evadeclient.com","clips.evadeclient.com"]}
    ```
    The session's network proxy supplies the token.
+
+## Release signing
+- `site/version.json` lists every file the launcher installs, with its SHA-256. `version.json.sig` is an Ed25519
+  signature over its exact bytes. Launchers check it once `ReleaseManifest.PUBLIC_KEYS` has keys.
+- Two keys: the **release key** (private half only in the GitHub secret `EVADE_SIGNING_KEY`, used by the Release
+  workflow) and the **recovery key** (private half kept offline by the owner, for replacing a lost or leaked release
+  key).
+- **Order matters.** Add public keys to `PUBLIC_KEYS` only after the Cloudflare production branch is `live` and the
+  secret is set. A launcher with a key refuses an unsigned list; `check-release.py` refuses to publish one without a
+  valid signature, so the workflow fails instead of bricking updates.
+- The Evade Clips self-test fails in GitHub's CI on one caption-pixel check, so it isn't part of the release gate.
 
 ## Owner rules (binding)
 - **Fairness:** no cheats or unfair advantages.

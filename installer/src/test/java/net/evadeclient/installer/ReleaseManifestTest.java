@@ -70,9 +70,20 @@ class ReleaseManifestTest {
         assertThrows(IOException.class, () -> ReleaseManifest.parse(changed, sig, pub));
         assertThrows(IOException.class, () -> ReleaseManifest.parse(body, null, pub), "a missing signature fails once a key is set");
         assertThrows(IOException.class, () -> ReleaseManifest.parse(body, "not base64!", pub));
-        assertNotNull(ReleaseManifest.parse(body, null, ""), "no key yet: unsigned lists are read");
-        // The key the launcher ships with is either unset or a valid 32-byte Ed25519 key.
-        if (!ReleaseManifest.PUBLIC_KEY.isBlank()) assertEquals(32, Base64.getDecoder().decode(ReleaseManifest.PUBLIC_KEY).length);
+        assertNotNull(ReleaseManifest.parse(body, null), "no key yet: unsigned lists are read");
+
+        // Two keys (release + recovery): a list signed by either one is accepted, by a stranger's key never.
+        KeyPair other = KeyPairGenerator.getInstance("Ed25519").generateKeyPair();
+        byte[] ospki = other.getPublic().getEncoded();
+        String otherPub = Base64.getEncoder().encodeToString(Arrays.copyOfRange(ospki, ospki.length - 32, ospki.length));
+        assertNotNull(ReleaseManifest.parse(body, sig, otherPub, pub), "signed by the second key");
+        assertNotNull(ReleaseManifest.parse(body, sig, pub, otherPub), "signed by the first key");
+        assertThrows(IOException.class, () -> ReleaseManifest.parse(body, sig, otherPub), "signed by a key the launcher doesn't know");
+        assertThrows(IOException.class, () -> ReleaseManifest.parse(body, "", pub, otherPub));
+
+        // The keys the launcher ships with are valid 32-byte Ed25519 keys, and there are never more than two.
+        assertTrue(ReleaseManifest.PUBLIC_KEYS.length <= 2);
+        for (String k : ReleaseManifest.PUBLIC_KEYS) assertEquals(32, Base64.getDecoder().decode(k).length);
     }
 
     @Test

@@ -83,7 +83,7 @@ cat > site/version.json <<JSON
 }
 JSON
 # Release signature: with EVADE_SIGNING_KEY pointing at the OFFLINE Ed25519 key (never in this repo or on the server),
-# sign version.json's exact bytes into version.json.sig. Launchers check it once ReleaseManifest.PUBLIC_KEY is set.
+# sign version.json's exact bytes into version.json.sig. Launchers check it once ReleaseManifest.PUBLIC_KEYS has a key. Day to day the Release workflow signs instead.
 if [ -n "${EVADE_SIGNING_KEY:-}" ]; then
   openssl pkeyutl -sign -inkey "$EVADE_SIGNING_KEY" -rawin -in site/version.json | base64 -w0 > site/version.json.sig
   echo "version.json signed"

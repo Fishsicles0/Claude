@@ -25,7 +25,7 @@ import java.util.regex.Pattern;
  * evadeclient.com/version.json, the release list every update comes from (the client jar, Evade Shaders, ffmpeg's
  * pinned checksum and this launcher itself), fetched and checked in one place:
  * <ul>
- *   <li><b>Signature.</b> When {@link #PUBLIC_KEY} is set, version.json must come with {@code version.json.sig}: a
+ *   <li><b>Signature.</b> When {@link #PUBLIC_KEYS} has a key, version.json must come with {@code version.json.sig}: a
  *   base64 Ed25519 signature over its exact bytes, made with an offline key. A missing or wrong signature rejects
  *   the whole list, so a changed website alone can't push a file to anyone.</li>
  *   <li><b>Never older.</b> The highest Evade Client version a list ever named is remembered per site; a list naming
@@ -39,18 +39,24 @@ final class ReleaseManifest {
     private ReleaseManifest() {}
 
     /**
-     * The release-signing public key: the raw 32-byte Ed25519 key, base64. Empty: signatures aren't checked yet.
-     * <p>
-     * TODO(owner): make the key pair OFFLINE (never in this repo, never on the web server) and paste the public half here:
+     * The release-signing public keys: raw 32-byte Ed25519 keys, base64. A list signed by ANY of them is accepted.
+     * Empty: signatures aren't checked yet (every launcher up to 2.9.3 shipped this way).
+     * <ol>
+     *   <li>The <b>release key</b>. Its private half is only the {@code EVADE_SIGNING_KEY} secret of the GitHub repo; the
+     *   Release workflow (.github/workflows/release.yml) signs version.json with it after the tests pass.</li>
+     *   <li>The <b>recovery key</b>. Its private half is kept offline by the owner and is never used day to day. If the
+     *   release key is lost or leaks, sign once with this one and ship a launcher with a new pair.</li>
+     * </ol>
+     * Make a key pair with
      * <pre>
      *   openssl genpkey -algorithm ed25519 -out evade-release.pem
      *   openssl pkey -in evade-release.pem -pubout -outform DER | tail -c 32 | base64
      * </pre>
-     * then publish each release with {@code EVADE_SIGNING_KEY=/path/to/evade-release.pem scripts/build-site.sh}, which
-     * writes site/version.json.sig. Once this is set, launchers refuse an unsigned version.json, so sign before you
-     * ship a launcher with the key in it.
+     * <b>Order matters.</b> Add keys here only after the Release workflow is the only way the site deploys and its
+     * secret is set: a launcher with a key refuses an unsigned version.json, and scripts/check-release.py refuses to
+     * publish a launcher that has a key without a matching signature.
      */
-    static final String PUBLIC_KEY = "";
+    static final String[] PUBLIC_KEYS = {};
 
     /** Name of the detached signature next to version.json. */
     static final String SIG_FILE = "version.json.sig";
@@ -63,27 +69,33 @@ final class ReleaseManifest {
         String bust = "?t=" + System.currentTimeMillis();
         byte[] body = get(http, site + "/version.json" + bust);
         String sig = null;
-        if (!PUBLIC_KEY.isBlank()) {
+        if (PUBLIC_KEYS.length > 0) {
             try {
                 sig = new String(get(http, site + "/" + SIG_FILE + bust), StandardCharsets.US_ASCII).strip();
             } catch (IOException e) {
                 throw new IOException(InstallerCore.host(site) + " sent a release list without its signature", e);
             }
         }
-        JsonObject o = parse(body, sig, PUBLIC_KEY);
+        JsonObject o = parse(body, sig, PUBLIC_KEYS);
         checkFloor(site, InstallerCore.str(o, "version"), floorFile());
         return o;
     }
 
-    /** Checks {@code sig} (when a key is set) and parses the list. */
-    static JsonObject parse(byte[] body, String sig, String publicKey) throws IOException {
-        if (publicKey != null && !publicKey.isBlank() && !verify(body, sig, publicKey))
+    /** Checks {@code sig} (when any key is set) and parses the list. */
+    static JsonObject parse(byte[] body, String sig, String... publicKeys) throws IOException {
+        if (publicKeys != null && publicKeys.length > 0 && !verifyAny(body, sig, publicKeys))
             throw new IOException("The release list's signature didn't check out, so nothing from it is installed");
         try {
             return JsonParser.parseString(new String(body, StandardCharsets.UTF_8)).getAsJsonObject();
         } catch (RuntimeException e) {
             throw new IOException("The release list couldn't be read", e);
         }
+    }
+
+    /** True when {@code sigB64} is a valid signature of {@code data} by at least one of {@code publicKeys}. */
+    static boolean verifyAny(byte[] data, String sigB64, String... publicKeys) {
+        for (String k : publicKeys) if (verify(data, sigB64, k)) return true;
+        return false;
     }
 
     /** True when {@code sigB64} is a valid Ed25519 signature of {@code data} by {@code publicKeyB64} (raw 32 bytes). */
