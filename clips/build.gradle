@@ -108,5 +108,8 @@ launch4j {
         '%PATH%'
     ].join(';')
     downloadUrl = 'https://adoptium.net/temurin/releases/?version=21'
-    messagesJreNotFoundError = 'Evade Clips needs 64-bit Java 17 or newer. Easiest fix: in the Minecraft Launcher, play Minecraft 1.21.11 once (that installs Java 21), close it, then open Evade Clips again. Or install the Java 21 JRE for Windows x64 from adoptium.net. The Java on java.com is Java 8, which is too old.'
+    // Launch4j 3.50 shows messagesJreVersionError whenever jreMinVersion is set and appends " 17 (64-bit)" to it, so it ends
+    // with "needs Java". Its default reads "This application requires a Java Runtime Environment 17 (64-bit)".
+    messagesJreVersionError = 'Evade Clips did not find Java. Easiest fix: in the Minecraft Launcher, play Minecraft 1.21.11 once, close it, then open Evade Clips again. Or install the Windows x64 Java 21 JRE from adoptium.net (the Java on java.com is Java 8, too old). It needs Java'
+    messagesJreNotFoundError = 'Evade Clips did not find Java. Easiest fix: in the Minecraft Launcher, play Minecraft 1.21.11 once, close it, then open Evade Clips again. Or install the Windows x64 Java 21 JRE from adoptium.net (the Java on java.com is Java 8, too old). It needs Java 17 or newer (64-bit).'
 }
