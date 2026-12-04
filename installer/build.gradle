@@ -94,13 +94,16 @@ launch4j {
     requires64Bit = true
     // Launch4j caps this at 260 chars. Evade's own copy of Java first (OwnJava makes it on first start, so Evade never
     // holds the Minecraft Launcher's Java open and blocks its updates), then the Minecraft Launcher's Java 21 runtime
-    // (Store/new and classic installs) to make that copy from, then JAVA_HOME. If none match, Launch4j also searches installed JREs before showing the message below.
+    // (Store/new and classic installs) to make that copy from, then JAVA_HOME, then every folder on PATH (the Adoptium
+    // installer adds Java to PATH by default but sets neither JAVA_HOME nor the JavaSoft registry keys Launch4j reads).
+    // If none match, Launch4j also searches the registry before showing the message below. This string is 259 chars.
     bundledJrePath = [
         '%LOCALAPPDATA%\\EvadeJava',
         '%LOCALAPPDATA%\\Packages\\Microsoft.4297127D64EC6_8wekyb3d8bbwe\\LocalCache\\Local\\runtime\\java-runtime-delta\\windows-x64\\java-runtime-delta',
         '%APPDATA%\\.minecraft\\runtime\\java-runtime-delta\\windows-x64\\java-runtime-delta',
-        '%JAVA_HOME%'
+        '%JAVA_HOME%',
+        '%PATH%'
     ].join(';')
     downloadUrl = 'https://adoptium.net/temurin/releases/?version=21'
-    messagesJreNotFoundError = 'Evade Launcher needs Java 17 or newer, and Minecraft 1.21.11 needs Java 21. Open the Minecraft Launcher once (it installs Java 21), or install Java 21 from adoptium.net.'
+    messagesJreNotFoundError = 'Evade Launcher needs 64-bit Java 17 or newer. Easiest fix: in the Minecraft Launcher, play Minecraft 1.21.11 once (that installs Java 21), close it, then open Evade again. Or install the Java 21 JRE for Windows x64 from adoptium.net. The Java on java.com is Java 8, which is too old.'
 }

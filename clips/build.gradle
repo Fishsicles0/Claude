@@ -98,13 +98,15 @@ launch4j {
     internalName = 'EvadeClips'
     jreMinVersion = '17'
     requires64Bit = true
-    // Evade's own copy of Java first (see OwnJava and installer/build.gradle), then the Minecraft Launcher's to copy from.
+    // Evade's own copy of Java first (see OwnJava and installer/build.gradle), then the Minecraft Launcher's to copy from,
+    // then JAVA_HOME and PATH (where the Adoptium installer puts Java by default).
     bundledJrePath = [
         '%LOCALAPPDATA%\\EvadeJava',
         '%LOCALAPPDATA%\\Packages\\Microsoft.4297127D64EC6_8wekyb3d8bbwe\\LocalCache\\Local\\runtime\\java-runtime-delta\\windows-x64\\java-runtime-delta',
         '%APPDATA%\\.minecraft\\runtime\\java-runtime-delta\\windows-x64\\java-runtime-delta',
-        '%JAVA_HOME%'
+        '%JAVA_HOME%',
+        '%PATH%'
     ].join(';')
     downloadUrl = 'https://adoptium.net/temurin/releases/?version=21'
-    messagesJreNotFoundError = 'Evade Clips needs Java 17 or newer. Open the Minecraft Launcher once (it installs Java), or install Java from adoptium.net.'
+    messagesJreNotFoundError = 'Evade Clips needs 64-bit Java 17 or newer. Easiest fix: in the Minecraft Launcher, play Minecraft 1.21.11 once (that installs Java 21), close it, then open Evade Clips again. Or install the Java 21 JRE for Windows x64 from adoptium.net. The Java on java.com is Java 8, which is too old.'
 }
