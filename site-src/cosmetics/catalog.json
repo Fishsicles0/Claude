@@ -6279,11 +6279,11 @@
    "description": "Feathers dipped in a summer sunset, gold to coral to violet, with warm light drifting out along them.",
    "assets": {
     "files": {
-     "item.json": "776ae329a2d2745ec1d2f37b569b0e8605720134f12c31d6fa2a16997a2c2332",
-     "model.json": "73edd11c20a513da98a47b3860cbe3a905fc5be5f838f331f34a4d168217ccb9",
-     "texture.png": "09ebbe80410ed8e4a176d620dfeea7843baee3068df5bdae53d34b6c7fa893f5",
-     "emissive.png": "2c202a2d6442ae1272ed2fcb015c201be9d520819ffe6665017f09c6eaaaebf1",
-     "thumb.png": "8a6cb0ee31bbd147f719eb4b85416932b5496cbeeaa2fa972764c8e9aa20c4de"
+     "item.json": "f75ef4bf8839d86055fd79bd8ae299c4ccca2419061e6e69da191d45b6367d75",
+     "model.json": "74ef07f55bb8da49e64e5ae6701b86b01634ef71bafeee2efc10e40ea9a49f15",
+     "texture.png": "7e943fe1839c14cfb6d0e33b05dc4e76068c31cecbfb643468bf69b2cb931ed0",
+     "emissive.png": "9e7f1845021574b007ee8a97c918237af5c3d027cfb32030a01dc2c5807d0dfe",
+     "thumb.png": "34fbae7dde3030b895acbd16745d3fe2cd0d177bef6d1f1ed901eb529337deb0"
     }
    }
   },
@@ -6300,11 +6300,11 @@
    "description": "Wings cut from deep space: violet and pink gas clouds roll through them while stars blink on and off.",
    "assets": {
     "files": {
-     "item.json": "23b5acc28d9d84eb9c2ed7198e3ed180eb4179c6c77b5b0a76e305c01422e1ae",
-     "model.json": "73edd11c20a513da98a47b3860cbe3a905fc5be5f838f331f34a4d168217ccb9",
-     "texture.png": "a1134345ad9fad38508601f594a37adfe4a27c6583e8a064b936d41e6f4d3711",
-     "emissive.png": "df93fa2b06a1229859a1f2daeef49e08142eb424e3270bb74814d678817e9769",
-     "thumb.png": "a8b8102a7a70e6dfd15a6a1baf8aa18641b025f8d836d8e1adf348870f3c8ab2"
+     "item.json": "433b73f1a40933bebbc0f049317a1c2bb41600471aea2eb20f9cd6be1392caa9",
+     "model.json": "6b240d377f39dcad438622861803b20aaeb512fc6f484b50646955d905d3eaef",
+     "texture.png": "1a591968c42d13893b1acbc83223abc872252a1bd9c92989e18db0b51ccb7253",
+     "emissive.png": "a8264638fd34d00ac44afc466f94640d80040d08c978d5007dd9316196e8b91e",
+     "thumb.png": "d971fa757876060d08a79e5afd92f5642a01f477eda074831d634f11d4be9d58"
     }
    }
   },
@@ -6321,11 +6321,11 @@
    "description": "Black blade wings etched with circuitry, pulses of green light racing along the traces to the tips.",
    "assets": {
     "files": {
-     "item.json": "942706e2f6fe65428c8674283144cef8084661de926bd767fe7860f3c2aa9020",
-     "model.json": "73edd11c20a513da98a47b3860cbe3a905fc5be5f838f331f34a4d168217ccb9",
-     "texture.png": "a3fc03799682d1aea34fab9cf9d08d4210f4e45b34da4680efc92a695835ae6f",
-     "emissive.png": "97ea0cec323218f1ab01c204c67c5ad83c8be8f61bee7b35a738bd65584587a3",
-     "thumb.png": "f9a527969f1c73e1f2eebd51294f8561d680de6b1ebc6c87df18761033515193"
+     "item.json": "2e40c265260516b69eccc072fb27e47c7f4c4b3ede9c5cfa337af990a01920b5",
+     "model.json": "a8c3019b5966945b2c5e3c74262acec710a9657671caa72f1181841fd31e2587",
+     "texture.png": "e9b6f0ec4792dce94c65518b65616bae6e2f5f47b9794e82e6e931be5199fcd5",
+     "emissive.png": "d92a593b4d7bb61b62c072b317658340876256f64ba825da1174c5f495eef19c",
+     "thumb.png": "22ca4252da02671dc4c2fdeb63f6abd6b56e07d0aa1608b8fb9ae60f044fe2de"
     }
    }
   },
@@ -6342,11 +6342,11 @@
    "description": "Translucent shards of green venom, glowing slime pumping through their veins out to the tips.",
    "assets": {
     "files": {
-     "item.json": "9074e97fd90f579fa0c4a62910a6b63fa27540c8ac7c60c598c85e09f1cc3c41",
-     "model.json": "73edd11c20a513da98a47b3860cbe3a905fc5be5f838f331f34a4d168217ccb9",
-     "texture.png": "80ea83539d703dcdcf90f3221dfa7110c60c8a54ef8cd81d1fc8c8c5090e7714",
-     "emissive.png": "83488e9340610ee22c3ece658519a7b27e4f1a632ba77b4ca8154b2f8cc63379",
-     "thumb.png": "e5c372babdf081a37baf96b2931d36e40ee935a7287136844dd97394aa24d2de"
+     "item.json": "0c80bfac1dd7f03320ead455151cdd79452150545d0ecb578feae23adea47644",
+     "model.json": "c32215dbc8bd8ad441bc432aa88198f71da5712b2263237bda438db3177544b6",
+     "texture.png": "ed8679e7b4bd6fdac99182e6c332f89a1604879937860adbec30e5eefbfef907",
+     "emissive.png": "23ce5806569cdaa89bf20853a07e03942c51f030779a1f927d76c7d177c05402",
+     "thumb.png": "54738f52648f038dd2424366ee4cdc7620bac4eb83dcc49c9c28b18558a8ce34"
     }
    }
   },
@@ -6363,11 +6363,11 @@
    "description": "Polished rose-gold feathers that catch the light, a bright shine sweeping across them again and again.",
    "assets": {
     "files": {
-     "item.json": "ad1d3e62af9b60081c6a63263ae51e9e6beba3c02449b8d3c68ed7c98f88a4dd",
-     "model.json": "73edd11c20a513da98a47b3860cbe3a905fc5be5f838f331f34a4d168217ccb9",
-     "texture.png": "649f67ba6df0f01591446ce0c70b316f6d55e88caac16a3b06690ccbf5eaec59",
-     "emissive.png": "7dbf6aabfaf9b9c3e13a96c3b7378a5f430e20f57a2c3c0cf8b2da428942c32b",
-     "thumb.png": "876f547a796593eb06967e2d41906160875ece992123b39942fdc2c743665763"
+     "item.json": "d044ffe9800c2cf9e8a61095358ae62c3045c547aa6601fbe293744d4f1cf468",
+     "model.json": "fc3b2b2c515788d24637185a8c8dea9dd62ac8887bc11759af4d5e13bcad830d",
+     "texture.png": "9805e9b54dbe359fac9a49b69a311217f3262fc1e6e5cb1e2002d07d4ef5be33",
+     "emissive.png": "131b5fa6f41e95473c8c324b0c620bba096fa0ca52850e13626f04a2b4ea06b3",
+     "thumb.png": "5ff2a5f8c77306389f9959487542924f00e38b896c25ae9869dac7f91c547ba8"
     }
    }
   },
@@ -6384,11 +6384,11 @@
    "description": "Soft pale-green moth wings, the eyespots on them slowly glowing gold and fading like lanterns.",
    "assets": {
     "files": {
-     "item.json": "48ab83aac021282549eee7678a3fceb5475b8824e693935b48dcedc155345f3a",
-     "model.json": "4affbc9a518bac3aec67eb50f8df4b750f6f92d4c3c9dd65df80d7da5cc564b4",
-     "texture.png": "f1ce8fbef74f7c80fdec33c0d065a20e8f0ebe2b40167cda85c27d968b9b70d8",
-     "emissive.png": "b9941f07ed302c5c6bd7ab006feb32b13bdb7afee0db09bd828c14f1352a96f9",
-     "thumb.png": "00612804f51ebcef6d95de2c1ed97957f668f0a3af641eb2c69e00d9b3510d59"
+     "item.json": "6ba11292b7bfc23c96467f8be5a6e627ed77e614ee54f57c33e6da0bf462ca96",
+     "model.json": "c550ad8300898cc302514ce0b3b62cce162f48b573b3d77d14aafae6d662acc9",
+     "texture.png": "4dff14dd19b6140a11b4a4462782165961e91c40c32577e1c06a525f049e9b32",
+     "emissive.png": "b3e29343184de86be911a01465a7e7b22e23ccab7aac1261ee319c391451c6e4",
+     "thumb.png": "bfded5d4e7158f1b77cfc5437812d085aafea855cbc0353b414f88c2a69cd36e"
     }
    }
   },

@@ -8,8 +8,8 @@
  "partner": null,
  "description": "Translucent shards of green venom, glowing slime pumping through their veins out to the tips.",
  "animation": {
-  "frames": 16,
-  "frametime": 1.8,
+  "frames": 8,
+  "frametime": 3.6,
   "interpolate": true
  }
 }

@@ -586,8 +586,8 @@
     "venom_blade"
    ],
    "art": {
-    "hero.jpg": "db1499c7549a",
-    "card.jpg": "be96808148b8"
+    "hero.jpg": "225ffd39f9e7",
+    "card.jpg": "861e77baeb23"
    }
   },
   {
@@ -630,7 +630,7 @@
    "name": "Capes",
    "description": "Cloth capes that ripple in the wind",
    "icon": "phoenix_cape",
-   "count": 63
+   "count": 64
   },
   {
    "slot": "HAT",

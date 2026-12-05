@@ -8,8 +8,8 @@
  "partner": null,
  "description": "Black blade wings etched with circuitry, pulses of green light racing along the traces to the tips.",
  "animation": {
-  "frames": 16,
-  "frametime": 1.8,
+  "frames": 8,
+  "frametime": 3.6,
   "interpolate": true
  }
 }

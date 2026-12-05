@@ -8,8 +8,8 @@
  "partner": null,
  "description": "Wings cut from deep space: violet and pink gas clouds roll through them while stars blink on and off.",
  "animation": {
-  "frames": 16,
-  "frametime": 1.8,
+  "frames": 8,
+  "frametime": 3.6,
   "interpolate": true
  }
 }

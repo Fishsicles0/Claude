@@ -46,7 +46,7 @@ def nebula_glow(a, along, side, ph, cov):
 w3_wings("nebula_wings", "Nebula Wings",
          "Wings cut from deep space: violet and pink gas clouds roll through them while stars blink on and off.",
          {"line": "#04040e", "cols": nebula_cols, "glow": nebula_glow, "shape": "scale", "hi": "#ffd0f0",
-          "arm": ["#ffd0f0", "#a04ad0", "#2a1a6a"], "arm_glow": 0.4},
+          "arm": ["#ffd0f0", "#a04ad0", "#2a1a6a"], "arm_glow": 0.4, "chain": (["#ffe8a0", "#c89a3a", "#6a4a12", "#2a1a04"], "#000000", None)},
          (["#ffd0f0", "#a04ad0", "#2a1a6a"], "#04040e"), gem=w3_gem("#ffffff", "#a04ad0", "#ff7ad0"))
 
 
@@ -89,7 +89,7 @@ w3_wings("venom_wings", "Venom Wings",
          "Translucent shards of green venom, glowing slime pumping through their veins out to the tips.",
          {"line": "#0a240a", "cols": venom_cols, "alpha": 0.8, "shape": "shard", "hi": "#ecffb0",
           "glow": lambda a, al, s, ph, c: 0.25 + 0.6 * (np.abs(np.sin(s * 6 + al * 4)) < 0.12) * (np.sin(al * 14 - ph * math.tau * 3) > 0.6),
-          "arm": ["#ecffb0", "#7aff3a", "#1a5a1a"], "arm_glow": 0.4},
+          "arm": ["#ecffb0", "#7aff3a", "#1a5a1a"], "arm_glow": 0.4, "chain": (["#c8ffa0", "#4a5a40", "#1e2618", "#0a0e08"], "#000000", None)},
          (["#ecffb0", "#7aff3a", "#1a5a1a"], "#0a240a"), gem=w3_gem("#ecffb0", "#3ab42a", "#7aff3a"))
 
 
@@ -105,7 +105,7 @@ w3_wings("rose_gold_wings", "Rose Gold Wings",
          "Polished rose-gold feathers that catch the light, a bright shine sweeping across them again and again.",
          {"line": "#4a2420", "cols": rosegold_cols, "shaft": "#fff4ee", "hi": "#fff4ee",
           "glow": lambda a, al, s, ph, c: 0.08 + 0.8 * np.exp(-(((al * 0.7 + a * 0.5) - (ph * 1.6 - 0.3)) * 5) ** 2) * math.sin(math.pi * ph),
-          "arm": ["#fff4ee", "#f0a890", "#8a4a40"], "arm_glow": 0.2},
+          "arm": ["#fff4ee", "#f0a890", "#8a4a40"], "arm_glow": 0.2, "chain": (["#fff4ee", "#f0b8a0", "#b07060", "#6a3a30"], "#4a2018", None)},
          (["#fff4ee", "#f0a890", "#8a4a40"], "#4a2420"), gem=w3_gem("#ffffff", "#f0a890", "#ffd0c0"))
 
 
