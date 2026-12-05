@@ -127,6 +127,23 @@ LAYOUT = """<!doctype html>
 ACTIVE = ' class="on" aria-current="page"'
 
 
+
+def mc_list(ver):
+    """The Minecraft versions this release is built for, newest first: "26.3 and 1.21.11"."""
+    others = sorted((ver.get("versions") or {}).keys(), key=lambda v: [int(x) for x in v.split(".")], reverse=True)
+    allv = sorted(set(others + [ver["minecraft"]]), key=lambda v: [int(x) for x in v.split(".")], reverse=True)
+    return " and ".join([", ".join(allv[:-1]), allv[-1]]) if len(allv) > 1 else allv[0]
+
+
+def mod_rows(ver):
+    """Download-page rows and checksum lines for the builds of Evade for other Minecraft versions ("versions")."""
+    rows, sums = [], []
+    for mc, b in sorted((ver.get("versions") or {}).items(), key=lambda kv: [int(x) for x in kv[0].split(".")], reverse=True):
+        f = b["file"]; name = f.rsplit("/", 1)[-1]; sid = "sha-mod-" + mc.replace(".", "-")
+        rows.append(f'    <div class="file"><div><b>Just the mod, Minecraft {mc}</b><small>Already use Fabric? Put it in your <span class="mono">mods</span> folder with Fabric API for Minecraft {mc}.</small></div><span class="size">{b.get("size", "")}</span><a class="btn btn-ghost btn-sm" href="/{f}" download>Mod .jar</a></div>')
+        sums.append(f'    <div class="sum"><b>{name}<small>Evade Client v{b["version"]} for Minecraft {mc}</small></b><code id="{sid}">{b["sha256"]}</code><button class="copy" data-copy="#{sid}">Copy</button></div>')
+    return "".join(r + "\n" for r in rows), "".join(r + "\n" for r in sums)
+
 def page(name: str, meta: dict, body: str, ver: dict, keys: dict) -> str:
     nav = meta.get("nav", "home")
     links = "\n".join(
@@ -137,7 +154,7 @@ def page(name: str, meta: dict, body: str, ver: dict, keys: dict) -> str:
         for key, href, label in NAV)
     path = "/" if name == "index" else f"/{name}"
     title = meta["title"] if name == "index" else f'{meta["title"]} · Evade Client'
-    og_alt = f'Evade Client: free, server-safe quality of life for Minecraft {ver["minecraft"]}'
+    og_alt = f'Evade Client: free, server-safe quality of life for Minecraft {mc_list(ver)}'
     # The error page must not be indexed or claim a canonical URL of its own; every other page names its address.
     index_meta = ('<meta name="robots" content="noindex">' if name == "404"
                   else f'<link rel="canonical" href="{SITE + path}">')
@@ -148,7 +165,7 @@ def page(name: str, meta: dict, body: str, ver: dict, keys: dict) -> str:
     keys = dict(keys, og_key=file_key(OUT / og_img.lstrip("/")))
     return LAYOUT.format(index_meta=index_meta, og_img=og_img,
         title=html.escape(title), description=html.escape(meta["description"]), url=SITE + path, site=SITE,
-        nav=nav, logo=LOGO, links=links, mobile_links=mobile, version=ver["version"], mc=ver["minecraft"],
+        nav=nav, logo=LOGO, links=links, mobile_links=mobile, version=ver["version"], mc=mc_list(ver),
         og_alt=html.escape(og_alt), body=body.strip(),
         robots=f'<meta name="robots" content="{html.escape(meta["robots"])}">\n' if meta.get("robots") else "", **keys)
 
@@ -433,9 +450,15 @@ def color(expr: str):
 
 def key_name(k: str) -> str:
     k = re.sub(r"^(?:[\w.]*\.)?mouseCode\((.*)\)$", r"\1", k.strip())  # KeySetting.mouseCode(GLFW_MOUSE_BUTTON_X)
-    k = k.split(".")[-1].replace("GLFW_KEY_", "")
+    k = k.split(".")[-1]
+    # GLFW names (GLFW_KEY_RIGHT_SHIFT) and Minecraft's InputConstants names (KEY_RSHIFT) read the same.
+    k = re.sub(r"^(?:GLFW_)?KEY_", "", k)
+    k = {"RSHIFT": "RIGHT_SHIFT", "LSHIFT": "LEFT_SHIFT", "RCONTROL": "RIGHT_CONTROL", "LCONTROL": "LEFT_CONTROL",
+         "RALT": "RIGHT_ALT", "LALT": "LEFT_ALT", "RWIN": "RIGHT_SUPER", "LWIN": "LEFT_SUPER", "RETURN": "ENTER",
+         "NUMPADENTER": "KP_ENTER", "PAGEUP": "PAGE_UP", "PAGEDOWN": "PAGE_DOWN", "CAPSLOCK": "CAPS_LOCK"}.get(k, k)
     if k in ("UNKNOWN", "-1"):
         return "None"
+    k = re.sub(r"^(?:GLFW_)?MOUSE_BUTTON_", "GLFW_MOUSE_BUTTON_", k)
     if k.startswith("GLFW_MOUSE_BUTTON_"):
         button = k.replace("GLFW_MOUSE_BUTTON_", "").title()
         return {"Left": "Left Mouse Button", "Right": "Right Mouse Button", "Middle": "Middle Mouse Button"}.get(button, "Mouse " + button)
@@ -922,7 +945,9 @@ def main() -> None:
     tokens |= {"{{SETTINGS}}": str(n_settings), "{{NEW}}": str(n_new), "{{CATS}}": str(len([c for c in counts.values() if c]))}
     clips = ver.get("clips") or {}
     tokens |= {
-        "{{VERSION}}": ver["version"], "{{MC}}": ver["minecraft"], "{{DATE}}": ver["date"],
+        "{{VERSION}}": ver["version"], "{{MC}}": ver["minecraft"], "{{MCS}}": mc_list(ver), "{{DATE}}": ver["date"],
+        "{{MCS_SHORT}}": mc_list(ver).replace(" and ", " + "),
+        "{{MOD_ROWS}}": mod_rows(ver)[0], "{{MOD_SUMS}}": mod_rows(ver)[1],
         "{{SIZE_MOD}}": ver["size"], "{{SHA_MOD}}": ver["sha256"],
         "{{SIZE_EXE}}": ver["installer"]["windows"]["size"], "{{SHA_EXE}}": ver["installer"]["windows"]["sha256"],
         "{{SIZE_IJAR}}": ver["installer"]["jar"]["size"], "{{SHA_IJAR}}": ver["installer"]["jar"]["sha256"],

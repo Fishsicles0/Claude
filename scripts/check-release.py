@@ -101,6 +101,10 @@ def check_versions(m):
         if listed != src:
             problems.append(f"{name}: version.json lists {listed!r}, the source says {src!r}. Rebuild with scripts/build-site.sh")
     v = m.get("version")
+    # Every Minecraft version ships the same Evade release (one changelog, one version number).
+    for mc, b in (m.get("versions") or {}).items():
+        if not isinstance(b, dict) or b.get("version") != v:
+            problems.append(f"versions.{mc}: Evade {(b or {}).get('version')!r}, but the main build is {v!r}. Rebuild with scripts/build-site.sh (JDK25 set)")
     latest = os.path.join(SITE, m.get("file") or "downloads/evade-client-latest.jar")
     numbered = os.path.join(SITE, "downloads", f"evade-client-{v}.jar")
     if os.path.isfile(numbered) and os.path.isfile(latest) and sha256(numbered) != sha256(latest):

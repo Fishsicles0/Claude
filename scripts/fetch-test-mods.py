@@ -39,8 +39,7 @@ PROJECTS = ["simple-voice-chat"] + ([] if "--no-perf" in sys.argv else
             ["sodium", "lithium", "ferrite-core", "immediatelyfast", "entityculling", "moreculling", "krypton", "badoptimizations", "sodium-extra", "fast-ip-ping", "fastquit", "iris"])
 for old in glob.glob(os.path.join(OUT, "*.jar")):
     os.remove(old)
-# 26.3 (2026-12-05): the only Iris releases need Sodium 0.9.2, which More Culling and Sodium Extra refuse.
-SKIP = {"26.3": {"iris"}}.get(MC, set())
+SKIP = {}.get(MC, set())  # projects to leave out per version (e.g. a mod whose only build conflicts with the rest)
 PROJECTS = [p for p in PROJECTS if p not in SKIP]
 FABRIC_API = "P7dR8mSH"
 # Pick a version per project first, then honour exact versions other mods require (Iris names the Sodium it was

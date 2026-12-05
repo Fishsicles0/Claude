@@ -10,6 +10,16 @@ JAR="build/libs/evade-client-${VERSION}.jar"
 EXE="installer/build/launch4j/Evade-Installer.exe"
 IJAR="installer/build/libs/EvadeInstaller.jar"
 mkdir -p site/downloads
+# Evade for Minecraft 26.3: its own Gradle build (versions/26.3) made from the same sources, which needs Java 25.
+# Set JDK25 to a Java 25 home; without one the site keeps the 26.3 build it already has.
+JDK25="${JDK25:-}"
+if [ -z "$JDK25" ] && [ -x /opt/jdk25/jdk-25.0.5.1+2/bin/java ]; then JDK25=/opt/jdk25/jdk-25.0.5.1+2; fi
+if [ -n "$JDK25" ]; then
+  (cd versions/26.3 && ./remap.sh >/dev/null && JAVA_HOME="$JDK25" ./gradlew build --no-daemon -q -I init-mirror.gradle)
+  cp "versions/26.3/build/libs/evade-client-${VERSION}+mc26.3.jar" site/downloads/evade-client-26.3-latest.jar
+else
+  echo "JDK25 not set: keeping site/downloads/evade-client-26.3-latest.jar as it is"
+fi
 rm -f site/downloads/evade-client-[0-9]*.jar site/downloads/Evade-Texture-Pack.zip
 cp "$JAR" site/downloads/evade-client-latest.jar
 cp "$JAR" "site/downloads/evade-client-${VERSION}.jar"
@@ -53,6 +63,12 @@ fi
 if ./gradlew :server-plugin:build --no-daemon -q; then
   cp "$(ls -t server-plugin/build/libs/EvadeServerAPI-*.jar | head -1)" site/downloads/EvadeServerAPI.jar
 fi
+VERSIONS_JSON=""
+J26=site/downloads/evade-client-26.3-latest.jar
+if [ -f "$J26" ]; then
+  V26=$(unzip -p "$J26" fabric.mod.json | python3 -c "import json,sys; print(json.load(sys.stdin)['version'].split('+')[0])")
+  VERSIONS_JSON=$(printf '\n  "versions": {\n    "26.3": { "version": "%s", "file": "downloads/evade-client-26.3-latest.jar", "size": "%s", "sha256": "%s" }\n  },' "$V26" "$(kb "$J26")" "$(sha "$J26")")
+fi
 SERVER_API_JSON=""
 if [ -f site/downloads/EvadeServerAPI.jar ]; then
   SERVER_API_JSON=$(printf '\n  "serverApi": { "file": "downloads/EvadeServerAPI.jar", "size": "%s", "sha256": "%s" },' "$(kb site/downloads/EvadeServerAPI.jar)" "$(sha site/downloads/EvadeServerAPI.jar)")
@@ -64,7 +80,7 @@ cat > site/version.json <<JSON
   "loader": "Fabric",
   "file": "downloads/evade-client-latest.jar",
   "size": "$(kb "$JAR")",
-  "sha256": "$(sha "$JAR")",
+  "sha256": "$(sha "$JAR")",${VERSIONS_JSON}
   "installer": {
     "version": "${LAUNCHER_VERSION}",
     "windows": { "file": "downloads/Evade-Installer.exe", "size": "$(kb "$EXE")", "sha256": "$(sha "$EXE")" },

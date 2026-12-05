@@ -1,12 +1,12 @@
 title: Download
-description: Download Evade Client v{{VERSION}} for Minecraft {{MC}}: the free launcher for Windows, macOS and Linux, the mod jar, and SHA-256 checksums.
+description: Download Evade Client v{{VERSION}} for Minecraft {{MCS}}: the free launcher for Windows, macOS and Linux, the mod jar, and SHA-256 checksums.
 nav: download
 image: /assets/og-download.png
 ---
 <header class="page-hero wrap">
   <div class="eyebrow rv">Download</div>
   <h1 class="rv d1">Get <span class="red">Evade</span> v{{VERSION}}.</h1>
-  <p class="rv d2">Free, no account. The Evade Launcher installs Evade, keeps it up to date and starts it through the official Minecraft Launcher, which signs you in. Minecraft {{MC}}, Java Edition.</p>
+  <p class="rv d2">Free, no account. The Evade Launcher installs Evade, keeps it up to date and starts it through the official Minecraft Launcher, which signs you in. Minecraft {{MCS}}, Java Edition: pick the version on the launcher's Versions page.</p>
   <a class="latest rv d2" href="/changelog#v{{VERSION}}"><b>Latest</b> v{{VERSION}} &middot; {{DATE}} &middot; what's new <span aria-hidden="true">&rarr;</span></a>
 </header>
 
@@ -34,7 +34,7 @@ image: /assets/og-download.png
       <small>EvadeInstaller.jar &middot; {{SIZE_IJAR}}</small>
     </div>
   </div>
-  <p class="os-meta rv">Installs Evade Client v{{VERSION}} for Minecraft {{MC}} &middot; {{DATE}} &middot; <a href="#verify">SHA-256 checksums</a></p>
+  <p class="os-meta rv">Installs Evade Client v{{VERSION}} for Minecraft {{MCS}} &middot; {{DATE}} &middot; <a href="#verify">SHA-256 checksums</a></p>
   <div class="callout rv" data-os-only="windows">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 6v6c0 5 3.4 8.4 8 9 4.6-.6 8-4 8-9V6z"/><path d="M12 8v5M12 16.5v.01"/></svg>
     <p>Windows may show "Windows protected your PC" the first time: the launcher isn't code-signed yet. Check the file's SHA-256 against the list below, then click <b>More info</b>, then <b>Run anyway</b>. <a href="/faq#windows">Why?</a></p>
@@ -86,7 +86,7 @@ image: /assets/og-download.png
 
   <div class="card files rv" id="more">
     <div class="release-head"><h3>More downloads</h3><span>Most people only need the launcher above</span></div>
-    <div class="file"><div><b>Just the mod</b><small>Already use Fabric? Put it in your <span class="mono">mods</span> folder with Fabric API for Minecraft {{MC}}.</small></div><span class="size">{{SIZE_MOD}}</span><a class="btn btn-ghost btn-sm" href="/downloads/evade-client-latest.jar" download>Mod .jar</a></div>
+{{MOD_ROWS}}    <div class="file"><div><b>Just the mod, Minecraft {{MC}}</b><small>Already use Fabric? Put it in your <span class="mono">mods</span> folder with Fabric API for Minecraft {{MC}}.</small></div><span class="size">{{SIZE_MOD}}</span><a class="btn btn-ghost btn-sm" href="/downloads/evade-client-latest.jar" download>Mod .jar</a></div>
     <div class="file" id="shaders"><div><b>Evade Shaders v{{SHADERS_VERSION}}</b><small>Our own shader pack, also in the launcher. Put the zip in your <span class="mono">shaderpacks</span> folder (needs Iris).</small></div><span class="size">{{SIZE_SHADERS}}</span><a class="btn btn-ghost btn-sm" href="/downloads/EvadeShaders.zip" download>.zip</a></div>
     <div class="file" id="clips"><div><b>Old standalone Evade Clips v{{CLIPS_VERSION}}</b><small>Evade Clips is now built into the launcher; this older separate app will be removed in a later release. <a href="/clips">About Evade Clips</a></small></div><span class="size">{{SIZE_CLIPS_EXE}}</span><a class="btn btn-ghost btn-sm" href="/downloads/Evade-Clips.exe" download>Windows .exe</a></div>
     <div class="file"><div><b>Old standalone Evade Clips, macOS and Linux</b><small>The same older app as a .jar.</small></div><span class="size">{{SIZE_CLIPS_JAR}}</span><a class="btn btn-ghost btn-sm" href="/downloads/EvadeClips.jar" download>.jar</a></div>
@@ -114,11 +114,11 @@ image: /assets/og-download.png
   </div>
 
   <div class="card release rv" id="verify">
-    <div class="release-head"><h3>Release <span class="red">v{{VERSION}}</span></h3><span>Minecraft {{MC}} &middot; {{DATE}} &middot; SHA-256</span></div>
+    <div class="release-head"><h3>Release <span class="red">v{{VERSION}}</span></h3><span>Minecraft {{MCS}} &middot; {{DATE}} &middot; SHA-256</span></div>
     <div class="sum"><b>Evade-Installer.exe<small>Evade Launcher v{{LAUNCHER_VERSION}}</small></b><code id="sha-exe">{{SHA_EXE}}</code><button class="copy" data-copy="#sha-exe">Copy</button></div>
     <div class="sum"><b>EvadeInstaller.jar<small>Evade Launcher v{{LAUNCHER_VERSION}}</small></b><code id="sha-ijar">{{SHA_IJAR}}</code><button class="copy" data-copy="#sha-ijar">Copy</button></div>
-    <div class="sum"><b>evade-client-latest.jar<small>Evade Client v{{VERSION}}</small></b><code id="sha-mod">{{SHA_MOD}}</code><button class="copy" data-copy="#sha-mod">Copy</button></div>
-    <div class="sum"><b>EvadeShaders.zip<small>Evade Shaders v{{SHADERS_VERSION}}</small></b><code id="sha-shaders">{{SHA_SHADERS}}</code><button class="copy" data-copy="#sha-shaders">Copy</button></div>
+    <div class="sum"><b>evade-client-latest.jar<small>Evade Client v{{VERSION}} for Minecraft {{MC}}</small></b><code id="sha-mod">{{SHA_MOD}}</code><button class="copy" data-copy="#sha-mod">Copy</button></div>
+{{MOD_SUMS}}    <div class="sum"><b>EvadeShaders.zip<small>Evade Shaders v{{SHADERS_VERSION}}</small></b><code id="sha-shaders">{{SHA_SHADERS}}</code><button class="copy" data-copy="#sha-shaders">Copy</button></div>
     <div class="sum"><b>Evade-Clips.exe<small>Evade Clips v{{CLIPS_VERSION}}</small></b><code id="sha-cexe">{{SHA_CLIPS_EXE}}</code><button class="copy" data-copy="#sha-cexe">Copy</button></div>
     <div class="sum"><b>EvadeClips.jar<small>Evade Clips v{{CLIPS_VERSION}}</small></b><code id="sha-cjar">{{SHA_CLIPS_JAR}}</code><button class="copy" data-copy="#sha-cjar">Copy</button></div>
     <div class="sum"><b>EvadeServerAPI.jar<small>Server plugin (Paper)</small></b><code id="sha-sapi">{{SHA_SERVER_API}}</code><button class="copy" data-copy="#sha-sapi">Copy</button></div>
