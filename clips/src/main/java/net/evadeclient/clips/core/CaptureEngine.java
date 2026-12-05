@@ -217,7 +217,11 @@ public final class CaptureEngine {
         outH = in.outH();
         trackTitles = new ArrayList<>(in.audioTitles());
         List<String> args = captureArgs(in, settings.replayBitrateMbps, true);
+        // initial_discontinuity: each segment starts its TS packet counters at 0. Without the flag, joining
+        // segments (replays, recordings) looks like packet loss at every seam, and "+discardcorrupt" then threw
+        // away the last frame of every second: a hitch once a second in every clip.
         args.addAll(List.of("-f", "segment", "-segment_time", "1", "-segment_format", "mpegts",
+                "-segment_format_options", "mpegts_flags=+initial_discontinuity",
                 "-segment_list", "segments.csv", "-segment_list_type", "csv", "-segment_list_flags", "+live",
                 "-segment_start_number", String.valueOf(nextSegmentIndex),
                 "-break_non_keyframes", "0", "seg%06d.ts"));
@@ -283,6 +287,9 @@ public final class CaptureEngine {
         for (String l : maps) args.addAll(List.of("-map", l));
         args.addAll(Ffmpeg.liveEncoderArgs(encoder, settings.quality, settings.fps, in.outW(), in.outH(), (long) (mbps * 1_000_000)));
         args.addAll(List.of("-r", String.valueOf(settings.fps)));
+        // Say which colours the video uses (CaptureSource converts with BT.709), so every player shows them the same.
+        if (CaptureSource.rgbSource(settings)) args.addAll(List.of("-colorspace", "bt709", "-color_primaries", "bt709",
+                "-color_trc", "bt709", "-color_range", "tv"));
         if (in.hasAudio()) args.addAll(List.of("-c:a", "aac", "-b:a", "160k", "-ar", "48000", "-ac", "2"));
         for (int i = 0; i < in.audioTitles().size(); i++) args.addAll(List.of("-metadata:s:a:" + i, "title=" + in.audioTitles().get(i)));
         return args;

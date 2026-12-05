@@ -162,9 +162,14 @@ public final class CaptureSource {
                     // Desktop Duplication of the monitor Minecraft is on: captures fullscreen and is far cheaper than GDI.
                     List<Rectangle> mons = monitors();
                     int idx = monitorIndex(window == null ? null : window.rect(), mons, primaryMonitorIndex());
-                    a.addAll(List.of("-f", "lavfi", "-i", "ddagrab=output_idx=" + idx + ":framerate=" + fps
+                    // ddagrab paces itself with Sleep(), which on Windows wakes on the 15.6 ms timer tick: asked for 60 fps,
+                    // each 16.7 ms wait rounds up to two ticks (31 ms), so only ~32 real frames a second reached the
+                    // clip and the rest were repeats (choppy motion even at 145 game FPS). Grabbing at a rate whose
+                    // wait is under one tick takes every new desktop frame; the fps filter then picks the target rate
+                    // while the frames are still on the GPU, so nothing extra is copied to the CPU.
+                    a.addAll(List.of("-f", "lavfi", "-i", "ddagrab=output_idx=" + idx + ":framerate=" + ddagrabRate(fps)
                             + ":draw_mouse=" + (s.captureCursor ? 1 : 0)));
-                    vf = "hwdownload,format=bgra";
+                    vf = "fps=" + fps + ",hwdownload,format=bgra";
                     srcH = mons.get(Math.min(idx, mons.size() - 1)).height;
                     dda = true;
                 } else if (Ffmpeg.WINDOWS) {
@@ -194,11 +199,19 @@ public final class CaptureSource {
         // Video chain: optional crop to even size, then downscale to the chosen resolution.
         List<String> chain = new ArrayList<>();
         if (vf != null) chain.add(vf);
+        // Screen grabs are RGB. Convert with the HD (BT.709) matrix, which is what players assume for HD video and
+        // what the encoder tags (captureArgs), instead of swscale's SD default that shifts reds and greens. The
+        // conversion rides on the downscale when there is one, so frames go through swscale once. macOS hands over
+        // YUV already, so it's left alone.
+        String color = rgbSource(s) ? ":" + COLOR_709_OPTS : "";
+        String scale = null;
         if (s.resolution > 0) {
             // A window's size is only known once it's grabbed: shrink big ones, never blow small ones up.
-            if (srcH == 0) chain.add("scale=w=-2:h='min(ih\\," + s.resolution + ")':flags=bilinear");
-            else if (srcH > s.resolution) chain.add("scale=-2:" + s.resolution + ":flags=bilinear");
+            if (srcH == 0) scale = "scale=w=-2:h='min(ih\\," + s.resolution + ")':flags=bilinear";
+            else if (srcH > s.resolution) scale = "scale=-2:" + s.resolution + ":flags=bilinear";
         }
+        if (scale != null) chain.add(scale + color);
+        else if (!color.isEmpty()) chain.add("scale" + color.replaceFirst(":", "="));
         // VA-API encodes from GPU memory: convert to its format and upload the frames.
         chain.add(vaapi ? "format=nv12,hwupload" : "format=yuv420p");
         StringBuilder fc = new StringBuilder("[0:v]" + String.join(",", chain) + "[v]");
@@ -279,6 +292,18 @@ public final class CaptureSource {
         else a.addAll(List.of("-f", "pulse", "-fragment_size", "1024", "-i", device));
         return true;
     }
+
+    /** Scale options for RGB to video-range BT.709 YUV, for {@link #build}. */
+    static final String COLOR_709_OPTS = "out_color_matrix=bt709:out_range=tv";
+
+    /** True when the video input is RGB (every grabber but macOS's, and the self-test sources). */
+    static boolean rgbSource(Settings s) { return s.source.startsWith("test") || !Ffmpeg.MAC; }
+
+    /**
+     * The rate to ask Desktop Duplication for: at least twice the target and 120, so its wait between grabs is
+     * under one 15.6 ms Windows timer tick; at most 240 (the extra grabs stay on the GPU and are dropped there).
+     */
+    static int ddagrabRate(int fps) { return Math.min(240, Math.max(120, fps * 2)); }
 
     private static int even(int v) { return Math.max(2, v - (v % 2)); }
 
