@@ -3823,11 +3823,11 @@
    "description": "The house cloak, drawn like a film poster: a hooded figure before a blood moon, eyes and the Evade mark pulsing, embers rising through red smoke, and once a loop a red lightning strike splits the sky. Quilted black lining with the mark embroidered in red.",
    "assets": {
     "files": {
-     "item.json": "9fb09193a75ecac801274a81d6efde307d94c36d3620adf328ee8880e411d545",
+     "item.json": "b255d79840dd4c6b37c79db9adb757a062dfea6b493ae9d88f1c25036c9fca13",
      "model.json": "3a5e76d1bf174f955165ad6d7de28a831262724383e8f91c3f1a3437041e0d23",
-     "texture.png": "e9768af221393c3997bd6a77e3bbaab8e5f9da06cab30d7546e19d060373581a",
-     "emissive.png": "cb63c3d56eade1138e92180bc1f3816b61fdabc46f699c93b7891f6dd44a7210",
-     "thumb.png": "a3d96ace655a294802ff49a5061deb1c8f6ce2b215cd07a23a905964164aea38"
+     "texture.png": "aff6aa986463cb57cd07faf276f7ac0f11acd79aad15b96a9aa325a425bdab3a",
+     "emissive.png": "ed9d99168bd1400099a1226a0705c076a7f607259d82c2eba3b8730dd3b77945",
+     "thumb.png": "e983a2c393eca40ccde42a7b6d59d3d06e835cc8fdc9c66e590e9fb46eb42a65"
     }
    }
   },
