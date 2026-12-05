@@ -68,6 +68,8 @@ public class MixinCheck {
                 } else {
                     Object meth = val(an, "method");
                     if (!(meth instanceof List<?> ml)) continue;
+                    List<MethodNode> bodies = new ArrayList<>();
+                    boolean wildcard = false;
                     for (Object o : ml) {
                         checked++;
                         String spec = (String) o;
@@ -75,12 +77,14 @@ public class MixinCheck {
                         int paren = spec.indexOf('(');
                         if (paren >= 0) { name = spec.substring(0, paren); desc = spec.substring(paren); }
                         if (name.startsWith("L") && name.contains(";")) name = name.substring(name.indexOf(';') + 1);
-                        if (name.contains("*")) continue;
+                        if (name.contains("*")) { wildcard = true; continue; }
                         boolean found = false;
-                        for (MethodNode tm : tc.methods) if (tm.name.equals(name) && (desc == null || tm.desc.equals(desc))) found = true;
+                        for (MethodNode tm : tc.methods) if (tm.name.equals(name) && (desc == null || tm.desc.equals(desc))) { found = true; bodies.add(tm); }
                         if (!found) report(where, an.desc.substring(an.desc.lastIndexOf('/') + 1).replace(";", "") + " method " + spec + " not in " + target);
                     }
                     checkAts(where, an);
+                    if (!wildcard && !bodies.isEmpty()) checkCalled(where, an, bodies);
+                    if (!wildcard && bodies.size() == 1) checkSignature(where, an, m, bodies.get(0));
                 }
             }
         }
@@ -107,6 +111,68 @@ public class MixinCheck {
                 int p = rest.indexOf('(');
                 String n = p < 0 ? rest : rest.substring(0, p), dd = p < 0 ? null : rest.substring(p);
                 if (findMethod(owner, n, dd) == null) report(where, "@At INVOKE " + tgt);
+            }
+        }
+    }
+
+    /** Whether each INVOKE / FIELD @At target is actually used inside the method(s) the injector names. */
+    static void checkCalled(String where, AnnotationNode an, List<MethodNode> bodies) {
+        for (Object at : atList(an)) {
+            AnnotationNode a = (AnnotationNode) at;
+            String value = (String) val(a, "value");
+            String tgt = (String) val(a, "target");
+            if (tgt == null || value == null || !(value.equals("INVOKE") || value.equals("FIELD") || value.equals("INVOKE_ASSIGN"))) continue;
+            int semi = tgt.indexOf(';');
+            if (!tgt.startsWith("L") || semi < 0) continue;
+            String rest = tgt.substring(semi + 1);
+            boolean field = rest.contains(":");
+            String n = field ? rest.substring(0, rest.indexOf(':')) : rest.substring(0, Math.max(0, rest.indexOf('(')) == 0 && !rest.contains("(") ? rest.length() : rest.indexOf('('));
+            String dd = field ? rest.substring(rest.indexOf(':') + 1) : (rest.contains("(") ? rest.substring(rest.indexOf('(')) : null);
+            boolean hit = false;
+            for (MethodNode b : bodies) {
+                if (b.instructions == null) continue;
+                for (var insn : b.instructions) {
+                    if (!field && insn instanceof org.objectweb.asm.tree.MethodInsnNode mi && mi.name.equals(n) && (dd == null || mi.desc.equals(dd))) hit = true;
+                    if (field && insn instanceof org.objectweb.asm.tree.FieldInsnNode fi && fi.name.equals(n) && fi.desc.equals(dd)) hit = true;
+                }
+            }
+            if (!hit) report(where, "@At " + value + " " + tgt + " never used in " + bodies.get(0).name);
+        }
+    }
+
+    /** Handler parameters against the target: @Inject takes the target's arguments, @WrapOperation the call's. */
+    static void checkSignature(String where, AnnotationNode an, MethodNode h, MethodNode target) {
+        Type[] hp = Type.getArgumentTypes(h.desc);
+        String kind = an.desc.substring(an.desc.lastIndexOf('/') + 1).replace(";", "");
+        if (kind.equals("Inject")) {
+            Type[] tp = Type.getArgumentTypes(target.desc);
+            if (hp.length == 1) return; // CallbackInfo only
+            for (int i = 0; i < tp.length; i++) {
+                if (i >= hp.length || !hp[i].equals(tp[i])) {
+                    report(where, "@Inject " + h.name + h.desc + " doesn't take " + target.name + target.desc + "'s arguments");
+                    return;
+                }
+            }
+        } else if (kind.equals("WrapOperation")) {
+            for (Object at : atList(an)) {
+                AnnotationNode a = (AnnotationNode) at;
+                String tgt = (String) val(a, "target");
+                if (tgt == null || !"INVOKE".equals(val(a, "value"))) continue;
+                int semi = tgt.indexOf(';');
+                String owner = tgt.substring(1, semi), rest = tgt.substring(semi + 1);
+                if (!rest.contains("(")) continue;
+                String n = rest.substring(0, rest.indexOf('(')), dd = rest.substring(rest.indexOf('('));
+                MethodNode called = findMethod(owner, n, dd);
+                if (called == null) continue;
+                List<Type> want = new ArrayList<>();
+                if ((called.access & Opcodes.ACC_STATIC) == 0) want.add(Type.getObjectType(owner));
+                want.addAll(Arrays.asList(Type.getArgumentTypes(dd)));
+                for (int i = 0; i < want.size(); i++) {
+                    if (i >= hp.length || !hp[i].equals(want.get(i))) {
+                        report(where, "@WrapOperation " + h.name + h.desc + " doesn't match the call " + tgt);
+                        break;
+                    }
+                }
             }
         }
     }
@@ -173,7 +239,7 @@ public class MixinCheck {
 
     static ClassNode read(byte[] b) {
         ClassNode cn = new ClassNode();
-        new ClassReader(b).accept(cn, ClassReader.SKIP_CODE);
+        new ClassReader(b).accept(cn, ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
         return cn;
     }
 

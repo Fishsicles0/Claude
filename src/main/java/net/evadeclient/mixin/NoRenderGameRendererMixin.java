@@ -18,6 +18,19 @@ import org.spongepowered.asm.mixin.injection.At;
  */
 @Mixin(GameRenderer.class)
 public abstract class NoRenderGameRendererMixin {
+    //#if MC26
+    //$$ @ModifyExpressionValue(method = "renderLevel", at = @At(value = "FIELD",
+    //$$         target = "Lnet/minecraft/client/renderer/state/level/PlayerRenderState;nauseaEffectIntensity:F"))
+    //$$ private float evade$noNauseaWobble(float fade) {
+    //$$     return Guard.getFloat(NoRender.class, "nausea wobble", () -> NoRender.hide(n -> n.wobble) ? 0f : fade, fade);
+    //$$ }
+    //$$
+    //$$ @ModifyExpressionValue(method = "renderLevel", at = @At(value = "FIELD",
+    //$$         target = "Lnet/minecraft/client/renderer/state/level/PlayerRenderState;portalEffectIntensity:F"))
+    //$$ private float evade$noPortalWobble(float intensity) {
+    //$$     return Guard.getFloat(NoRender.class, "portal wobble", () -> NoRender.hide(n -> n.wobble) ? 0f : intensity, intensity);
+    //$$ }
+    //#else
     @ModifyExpressionValue(method = "renderLevel", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/player/LocalPlayer;getEffectBlendFactor(Lnet/minecraft/core/Holder;F)F"))
     private float evade$noNauseaWobble(float fade) {
@@ -35,4 +48,5 @@ public abstract class NoRenderGameRendererMixin {
     private float evade$noPortalWobbleLast(float intensity) {
         return Guard.getFloat(NoRender.class, "portal wobble", () -> NoRender.hide(n -> n.wobble) ? 0f : intensity, intensity);
     }
+    //#endif
 }

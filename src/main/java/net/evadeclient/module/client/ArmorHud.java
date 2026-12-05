@@ -97,8 +97,10 @@ public class ArmorHud extends HudElementModule {
 
     // ---- supplies -----------------------------------------------------------------------------------------
 
-    private record Supply(ItemStack icon, Predicate<ItemStack> match) {
-        static Supply of(Item item) { return new Supply(new ItemStack(item), s -> s.is(item)); }
+    /** A supply to count. The icon stack is made when first drawn: on 26.x items can't make stacks at class load. */
+    private record Supply(Item iconItem, Predicate<ItemStack> match) {
+        static Supply of(Item item) { return new Supply(item, s -> s.is(item)); }
+        ItemStack icon() { return new ItemStack(iconItem); }
     }
 
     private static final Set<Item> TORCHES = Set.of(Items.TORCH, Items.SOUL_TORCH, Items.COPPER_TORCH);
@@ -113,10 +115,10 @@ public class ArmorHud extends HudElementModule {
                     Supply.of(Items.ENCHANTED_GOLDEN_APPLE), Supply.of(Items.EXPERIENCE_BOTTLE),
                     Supply.of(Items.RESPAWN_ANCHOR), Supply.of(Items.GLOWSTONE)),
             "Builder", List.of(
-                    new Supply(new ItemStack(Items.BRICKS), ArmorHud::isBuildingBlock),
-                    new Supply(new ItemStack(Items.TORCH), s -> TORCHES.contains(s.getItem())),
+                    new Supply(Items.BRICKS, ArmorHud::isBuildingBlock),
+                    new Supply(Items.TORCH, s -> TORCHES.contains(s.getItem())),
                     Supply.of(Items.SCAFFOLDING), Supply.of(Items.WATER_BUCKET),
-                    new Supply(new ItemStack(Items.COOKED_BEEF), s -> s.has(DataComponents.FOOD))),
+                    new Supply(Items.COOKED_BEEF, s -> s.has(DataComponents.FOOD))),
             "Archery", List.of(
                     Supply.of(Items.ARROW), Supply.of(Items.SPECTRAL_ARROW), Supply.of(Items.TIPPED_ARROW),
                     Supply.of(Items.FIREWORK_ROCKET)));
@@ -259,8 +261,8 @@ public class ArmorHud extends HudElementModule {
             List<Supply> list = supplyList();
             int[] n = supplyCounts(list);
             for (int i = 0; i < list.size(); i++) {
-                if (n[i] > 0 || showEmptySupplies.get()) cells.add(cell(list.get(i).icon, n[i], smooth));
-                else if (preview && cells.size() < 3) cells.add(cell(list.get(i).icon, SAMPLE_COUNTS[cells.size()], smooth));
+                if (n[i] > 0 || showEmptySupplies.get()) cells.add(cell(list.get(i).icon(), n[i], smooth));
+                else if (preview && cells.size() < 3) cells.add(cell(list.get(i).icon(), SAMPLE_COUNTS[cells.size()], smooth));
             }
         }
         if (!preview && cells.isEmpty() && slots.stream().allMatch(s -> s.stack.isEmpty())) { empty = true; return; }

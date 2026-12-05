@@ -144,3 +144,10 @@ re: GLFW\.glfwGetWindowAttrib\(c\.getWindow\(\)\.handle\(\), GLFW\.GLFW_DECORATE
 re: \[0\] == GLFW\.GLFW_FALSE => [0] == 0
 re: \[0\] == GLFW\.GLFW_TRUE => [0] == 1
 re: ^import org\.lwjgl\.glfw\.GLFW;$ => ""
+# Handlers that receive the HUD (26.x Hud, the old Gui) and multi-target shadows (no remapping on 26.x)
+re: \(Gui hud, Operation<Void> original => (net.minecraft.client.gui.Hud hud, Operation<Void> original
+re: ^    @Shadow @Final private GuiGraphicsExtractor graphics;$ =>     @Shadow(remap = false) @Final private GuiGraphicsExtractor graphics;
+# Injector handlers whose targets gained an argument on 26.x
+re: double x, double y, double z, CallbackInfoReturnable<Boolean> cir\) => double x, double y, double z, float partialTicks, CallbackInfoReturnable<Boolean> cir)
+re: ModelFeatureRenderer\.CrumblingOverlay crumbling, CallbackInfoReturnable<S> cir\) => ModelFeatureRenderer.CrumblingOverlay crumbling, boolean globallyRendered, CallbackInfoReturnable<S> cir)
+re: evade\$loopback\(String specifier, CallbackInfoReturnable<Long> cir\) => evade\$loopback(String specifier, String systemDefault, CallbackInfoReturnable<Long> cir)

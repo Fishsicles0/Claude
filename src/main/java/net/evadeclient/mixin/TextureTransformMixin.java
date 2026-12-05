@@ -21,6 +21,13 @@ public abstract class TextureTransformMixin {
     }
 
     /** The game's own Glint Speed option, times Speed (0 freezes the pattern). */
+    //#if MC26
+    //$$ @ModifyExpressionValue(method = "setupGlintTexturing",
+    //$$         at = @At(value = "FIELD", target = "Lnet/minecraft/client/renderer/state/OptionsRenderState;glintSpeed:D"))
+    //$$ private static double evade$glintSpeed(double value) {
+    //$$     return Guard.get(EnchantGlint.class, "glint speed", () -> value * EnchantGlint.speed(), value);
+    //$$ }
+    //#else
     @ModifyExpressionValue(method = "setupGlintTexturing",
             at = @At(value = "INVOKE", target = "Lnet/minecraft/client/OptionInstance;get()Ljava/lang/Object;"))
     private static Object evade$glintSpeed(Object value) {
@@ -29,4 +36,5 @@ public abstract class TextureTransformMixin {
             return speed == 1f || !(value instanceof Double d) ? value : (Object) (d * speed);
         }, value);
     }
+    //#endif
 }

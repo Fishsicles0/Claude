@@ -16,7 +16,8 @@ import java.util.List;
  * Low Color at or below Low At, and Empty Color at zero. Only your own inventory is read.
  */
 public class TotemCounterHud extends TextHudModule {
-    private static final ItemStack ICON = new ItemStack(Items.TOTEM_OF_UNDYING);
+    /** Made when first drawn: on 26.x items can't make stacks at class load. */
+    private static ItemStack icon;
 
     private final BooleanSetting showIcon = add(new BooleanSetting("Show Icon", true)
             .describe("Draw the totem’s icon in front of the count."));
@@ -75,7 +76,7 @@ public class TotemCounterHud extends TextHudModule {
 
     @Override
     protected void drawLeading(GuiGraphics ctx, int x, int y, int h) {
-        if (showIcon.get()) ctx.renderItem(ICON, x, y + Math.max(0, (h - 16) / 2));
+        if (showIcon.get()) ctx.renderItem(icon != null ? icon : (icon = new ItemStack(Items.TOTEM_OF_UNDYING)), x, y + Math.max(0, (h - 16) / 2));
     }
 
     /** Test hook: the count shown right now. */
