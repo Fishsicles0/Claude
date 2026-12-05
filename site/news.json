@@ -1,6 +1,20 @@
 {
- "version": "3.2.0",
+ "version": "3.2.1",
  "entries": [
+  {
+   "id": "v3.2.1",
+   "title": "v3.2.1",
+   "date": "2026-12-05",
+   "dateText": "5 Dec 2026",
+   "summary": "An optional PvP resource pack, animated launcher loading screens, and smoother clips.",
+   "items": [
+    "PvP Essentials pack (optional): a built-in resource pack for fights: smaller first-person held items, clear combat particles, and no clouds, vignette or fire overlay in the way. It is off until you turn it on in Performance or on the Resource Packs screen, and it keeps your own textures.",
+    "Launcher loading screens: an animated start-up screen, an update screen with each stage, download speed and time left, a full-window screen while the launcher updates itself, progress on the Windows taskbar, and an error card with Copy error and Ask on Discord.",
+    "Finding Java on Windows: the launcher and Clips also look for Java on your PATH, and if there is none they say exactly which Java to install.",
+    "Smoother clips: Evade Clips now records every real frame instead of repeating some, no longer drops a frame each second, and uses the right colour standard for HD video."
+   ],
+   "url": "https://evadeclient.com/changelog#v3.2.1"
+  },
   {
    "id": "v3.2.0",
    "title": "v3.2.0",
@@ -77,18 +91,6 @@
     "For server owners: it's an ordinary Evade mod, so a server can switch it off or lower its CPS with Evade server rules."
    ],
    "url": "https://evadeclient.com/changelog#v3.1.5"
-  },
-  {
-   "id": "v3.1.4",
-   "title": "v3.1.4",
-   "date": "2026-12-02",
-   "dateText": "2 Dec 2026",
-   "summary": "Back to 3.1.1, and a fix so Evade never stops the Minecraft Launcher from updating.",
-   "items": [
-    "Rollback: 3.1.4 is the same as 3.1.1. The Auto Clicker (3.1.2) and the 3.1.3 polish are paused and will return in a later update.",
-    "Launcher 2.9.3 and Clips 1.2.6: Evade now runs on its own copy of Java. Before, an Evade Launcher left open in the tray could stop the Minecraft Launcher updating its Java (\"Unable to delete file ... awt.dll\")."
-   ],
-   "url": "https://evadeclient.com/changelog#v3.1.4"
   }
  ]
 }
