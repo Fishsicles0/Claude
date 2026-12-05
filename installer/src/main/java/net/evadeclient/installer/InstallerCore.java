@@ -118,6 +118,9 @@ public final class InstallerCore {
 
     public interface Progress {
         void update(double fraction, String message);
+
+        /** {@code n} more bytes arrived (for the download speed under the progress bar). Called from the download thread. */
+        default void bytes(long n) {}
     }
 
     // ------------------------------------------------------------------ memory
@@ -1847,6 +1850,7 @@ public final class InstallerCore {
                 out.write(buf, 0, n);
                 md.update(buf, 0, n);
                 done += n;
+                p.bytes(n);
                 if (done > MAX_DOWNLOAD) throw new IOException(target.getFileName() + " is larger than any file the launcher installs");
                 long now = System.nanoTime();
                 String msg = null;

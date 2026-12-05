@@ -38,15 +38,50 @@ public final class EvadeInstaller {
         if (a.contains("--screenshots")) { screenshots(Paths.get(arg(a, "--screenshots", "screenshots"))); return; }
         // Evade Clips' own test and tool modes still work from this file.
         if (!a.isEmpty() && List.of("--selftest", "--edittest", "--sizetest").contains(a.get(0))) { net.evadeclient.clips.ClipsApp.main(args); return; }
+        // The splash covers everything up to the window (it appears only if that takes a moment). The tray start
+        // with Windows stays silent.
+        boolean splash = !a.contains("--minimized");
+        if (splash) {
+            try { LauncherTheme.apply(UiPrefs.load()); } catch (RuntimeException ignored) { }
+            boolean updated = a.contains(SelfUpdate.UPDATED);
+            BootSplash.show(updated ? "Finishing the update" : "Starting Evade", updated ? "Evade Launcher " + LauncherInfo.VERSION + " is ready" : "");
+            if (ownJavaFirstCopy()) BootSplash.status("Setting up Evade's own Java", "First start only: a few seconds");
+        }
         // Off the Minecraft Launcher's Java before anything loads, so its Java updates are never blocked by Evade.
-        if (net.evadeclient.clips.core.OwnJava.restartIfBorrowed(EvadeInstaller.class.getName(), args)) return;
+        if (net.evadeclient.clips.core.OwnJava.restartIfBorrowed(EvadeInstaller.class.getName(), args)) {
+            // The copy on Evade's own Java shows the same splash in the same place: overlap them so it doesn't blink.
+            if (splash) {
+                try { Thread.sleep(900); } catch (InterruptedException ignored) { }
+                BootSplash.closeNow();
+                System.exit(0);
+            }
+            return;
+        }
         System.setProperty("awt.useSystemAAFontSettings", "lcd");
         System.setProperty("sun.java2d.uiScale.enabled", "true");
         // Direct3D corrupts see-through windows (the clip toast) on some Windows graphics drivers; plain GDI is reliable.
         if (System.getProperty("os.name", "").toLowerCase(java.util.Locale.ROOT).contains("win")) System.setProperty("sun.java2d.d3d", "false");
         System.setProperty("flatlaf.uiScale.allowScaleDown", "true");
         // Self-update, single instance, the built-in Evade Clips and the window.
-        AppHost.start(a);
+        try {
+            AppHost.start(a);
+        } finally {
+            // the window is up (or this start ended early): the splash goes either way
+            BootSplash.close();
+        }
+    }
+
+    /** True when this start is about to copy the Minecraft Launcher's Java into Evade's own folder (first start, Windows). */
+    private static boolean ownJavaFirstCopy() {
+        try {
+            if (!InstallerCore.WINDOWS || System.getProperty("evade.ownJava") != null) return false;
+            Path home = Paths.get(System.getProperty("java.home")).toAbsolutePath().normalize();
+            String local = System.getenv("LOCALAPPDATA");
+            return local != null && net.evadeclient.clips.core.OwnJava.borrowed(home)
+                    && !net.evadeclient.clips.core.OwnJava.finished(Paths.get(local, "EvadeJava"));
+        } catch (RuntimeException e) {
+            return false;
+        }
     }
 
     // ------------------------------------------------------------------ system helpers

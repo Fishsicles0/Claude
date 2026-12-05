@@ -83,6 +83,11 @@ final class SelfUpdate {
 
     /** Downloads {@code u}, checks it and starts it. True when the new launcher was started (the caller then quits). */
     static boolean install(Update u) {
+        return install(u, f -> { }, n -> { });
+    }
+
+    /** {@link #install(Update)}, reporting the download's fraction (0..1) and each chunk's bytes as they arrive. */
+    static boolean install(Update u, java.util.function.DoubleConsumer fraction, java.util.function.LongConsumer bytes) {
         Path self = selfPath();
         if (self == null || u == null) return false;
         Path dir = null;
@@ -95,10 +100,13 @@ final class SelfUpdate {
             try (InputStream in = InstallerCore.stallGuard(dl.body(), InstallerCore.STALL_MS); var out = Files.newOutputStream(fresh)) {
                 if (dl.statusCode() != 200) throw new IOException("HTTP " + dl.statusCode());
                 byte[] buf = new byte[64 * 1024];
-                long done = 0;
+                long done = 0, size = dl.headers().firstValueAsLong("content-length").orElse(-1), shown = 0;
                 int n;
                 while ((n = in.read(buf)) > 0) {
                     if ((done += n) > MAX_BYTES) throw new IOException("the download is too large");
+                    bytes.accept(n);
+                    long now = System.nanoTime();
+                    if (size > 0 && now - shown > 50_000_000L) { shown = now; fraction.accept(Math.min(0.98, done / (double) size)); }
                     md.update(buf, 0, n);
                     out.write(buf, 0, n);
                 }
