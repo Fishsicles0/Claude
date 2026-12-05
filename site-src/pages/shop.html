@@ -3,11 +3,12 @@ description: Every Evade Client cosmetic, free for everyone: capes, wings, hats,
 nav: shop
 ---
 <link rel="stylesheet" href="/assets/shop.css?v={{SHOP_KEY}}">
-<header class="page-hero wrap shop-hero">
+<header class="page-hero wrap shop-hero shop-hero-tight">
   <div class="eyebrow rv">Evade Cosmetics</div>
   <h1 class="rv d1">All of it. <span class="red">Free.</span></h1>
-  <p class="rv d2">Capes, wings, hats, pets, auras, emotes and more for Evade Client, most of them animated, each one previewed in 3D. Every cosmetic is free for every Evade player: open the Wardrobe in game and wear anything. Cosmetics only: nothing here changes how the game plays, and other players see them only if they use Evade.</p>
+  <p class="rv d2">Animated wings, capes, hats, pets, auras, emotes and more, each one previewed in 3D, and every one free for every Evade player. Cosmetics only: nothing here changes how the game plays.</p>
 </header>
+<section class="wrap store-front" id="storeFront" aria-label="Featured cosmetics"></section>
 
 <section class="wrap page-body shop shop-free" id="shop" aria-label="Cosmetics">
   <div class="shop-banner rv" id="shopBanner" data-state="soon" role="status">
@@ -40,6 +41,7 @@ nav: shop
       </div>
       <div class="shop-cats" id="shopCats" role="tablist" aria-label="Categories"></div>
       <p class="shop-count" id="shopCount" aria-live="polite"></p>
+      <button class="link-inline shop-ids-clear" id="shopIdsClear" type="button" hidden></button>
       <p class="shop-note" id="shopNote" hidden><b>Everything here is free.</b> Every Evade player can wear any item, animated ones too: open the Wardrobe in Evade and pick one. No account link and no purchase.</p>
       <div class="shop-grid" id="shopGrid">{{SHOP_GRID}}</div>
       <noscript><p class="shop-count">3D previews and search need JavaScript; every item is listed above.</p></noscript>
@@ -173,3 +175,4 @@ nav: shop
   </div>
 </div>
 <script src="/assets/shop.js?v={{SHOP_KEY}}" defer></script>
+<script src="/assets/store.js?v={{SHOP_KEY}}" defer></script>

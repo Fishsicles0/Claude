@@ -946,7 +946,7 @@ def main() -> None:
     tokens |= {"{{MODS_KEY}}": keys["mods_key"]}
     # The shop pages load their own stylesheet and script; cosmetics from site-src/cosmetics are served at /cosmetics/.
     tokens |= {"{{SHOP_KEY}}": hashlib.sha256(b"".join(
-        (OUT / "assets" / f).read_bytes() for f in ("shop.css", "shop.js") if (OUT / "assets" / f).exists())).hexdigest()[:10]}
+        (OUT / "assets" / f).read_bytes() for f in ("shop.css", "shop.js", "store.js") if (OUT / "assets" / f).exists())).hexdigest()[:10]}
     cosmetics = ROOT / "site-src" / "cosmetics"
     if cosmetics.is_dir():
         shutil.copytree(cosmetics, OUT / "cosmetics", dirs_exist_ok=True,

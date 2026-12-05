@@ -1,0 +1,648 @@
+{
+ "version": 1,
+ "catalog": "3.2-1",
+ "featured": [
+  "inferno",
+  "cosmic",
+  "neon",
+  "frost",
+  "sakura",
+  "storm"
+ ],
+ "collections": [
+  {
+   "id": "inferno",
+   "name": "Inferno",
+   "tagline": "Wings, crowns and blades that burn and leave embers behind you.",
+   "accent": "#ff5a1f",
+   "backdrop": [
+    "#3b0d06",
+    "#14090a"
+   ],
+   "hero": [
+    "blaze_wings",
+    "flame_crown",
+    "ember_fox",
+    "inferno_ring"
+   ],
+   "items": [
+    "blaze_wings",
+    "infernal_wings",
+    "ashen_feathers",
+    "phoenix_cape",
+    "hearthfire_cape",
+    "lava_flow_cape",
+    "ember_mantle",
+    "flame_crown",
+    "ember_horns",
+    "ember_fox",
+    "ember_sprite",
+    "inferno_ring",
+    "ember_orbit",
+    "solar_flare_aura",
+    "inferno_trail",
+    "ember_trail",
+    "ember_nova",
+    "supernova",
+    "solar_pillar",
+    "molten_blade",
+    "emberfang_saber",
+    "shadowflame_blade"
+   ]
+  },
+  {
+   "id": "frost",
+   "name": "Frost",
+   "tagline": "Ice wings that shed snow, frozen footsteps and a crown of frost.",
+   "accent": "#5cc8ff",
+   "backdrop": [
+    "#0b2a44",
+    "#08121c"
+   ],
+   "hero": [
+    "glacier_wings",
+    "frost_crown",
+    "frost_star",
+    "frost_steps"
+   ],
+   "items": [
+    "glacier_wings",
+    "borealis_wings",
+    "frostfall_cloak",
+    "snow_peak_cape",
+    "winter_night_cape",
+    "crystal_cave_cape",
+    "polar_lights_cape",
+    "frost_crown",
+    "floating_crystal",
+    "crystal_tiara",
+    "frost_star",
+    "frost_sigil",
+    "frost_steps",
+    "ice_comet",
+    "frost_pillar",
+    "frost_aurora",
+    "northern_lights",
+    "frostbite_edge",
+    "glacier_fang",
+    "crystal_cluster"
+   ]
+  },
+  {
+   "id": "neon",
+   "name": "Neon",
+   "tagline": "Circuits, holograms and synthwave light for the night.",
+   "accent": "#ff3df2",
+   "backdrop": [
+    "#2b0b3d",
+    "#0d0814"
+   ],
+   "hero": [
+    "mecha_wings",
+    "rgb_cat_headset",
+    "circuit_pulse_cape",
+    "neon_keytar"
+   ],
+   "items": [
+    "mecha_wings",
+    "circuit_wings",
+    "hologram_wings",
+    "pulse_wings",
+    "circuit_pulse_cape",
+    "neon_plasma_cape",
+    "synthwave_cape",
+    "code_rain_cape",
+    "neon_horizon",
+    "rgb_cat_headset",
+    "neon_top_hat",
+    "circuit_crown",
+    "neon_shades",
+    "cyber_goggles",
+    "glitch_visor",
+    "led_face_mask",
+    "neon_keytar",
+    "twin_plasma_blades",
+    "reactor_pack",
+    "scout_drone",
+    "plasma_ring",
+    "hex_field",
+    "neon_zigzag",
+    "pixel_pop",
+    "neon_fireworks",
+    "cyber_katana",
+    "plasma_edge",
+    "matrix_blade"
+   ]
+  },
+  {
+   "id": "cosmic",
+   "name": "Cosmic",
+   "tagline": "Galaxies, comets and black holes, straight out of deep space.",
+   "accent": "#9b7bff",
+   "backdrop": [
+    "#1a1446",
+    "#0a0918"
+   ],
+   "hero": [
+    "void_wings",
+    "orbit_halo",
+    "galaxy_swirl",
+    "pocket_comet"
+   ],
+   "items": [
+    "void_wings",
+    "nebula_wings",
+    "galaxy_flow_cape",
+    "event_horizon_cape",
+    "void_eye_cape",
+    "meteor_shower_cape",
+    "total_eclipse_cape",
+    "starlit_veil",
+    "orbit_halo",
+    "solar_system_hat",
+    "starry_wizard_hat",
+    "star_halo",
+    "comet_cap",
+    "pocket_comet",
+    "moon_jelly",
+    "saucer_buddy",
+    "galaxy_swirl",
+    "void_portal",
+    "void_rift",
+    "star_compass",
+    "starfall_trail",
+    "comet_tail",
+    "void_rings",
+    "stardust_trail",
+    "black_hole",
+    "cosmic_vortex",
+    "star_strike",
+    "galaxy_orbit",
+    "meteor_shower_win",
+    "comet_orbit",
+    "galaxy_blade",
+    "void_reaver"
+   ]
+  },
+  {
+   "id": "sakura",
+   "name": "Sakura",
+   "tagline": "Cherry blossom petals, spirit masks and a quiet blade.",
+   "accent": "#ff8fc2",
+   "backdrop": [
+    "#4a1630",
+    "#170a12"
+   ],
+   "hero": [
+    "origami_sakura_wings",
+    "kitsune_mask",
+    "blossom_circle",
+    "sakura_blade"
+   ],
+   "items": [
+    "origami_sakura_wings",
+    "fae_wings",
+    "sakura_storm_cape",
+    "blossom_drift",
+    "torii_sunset_cape",
+    "samurai_cloak",
+    "kitsune_mask",
+    "oni_mask",
+    "spirit_headband",
+    "shadow_samurai_helm",
+    "spirit_lantern",
+    "blossom_circle",
+    "sakura_ribbon",
+    "petal_trail",
+    "rose_burst",
+    "sakura_aurora",
+    "sakura_blade"
+   ]
+  },
+  {
+   "id": "ocean",
+   "name": "Deep Sea",
+   "tagline": "Tides, waterfalls and glowing jellyfish from the deep.",
+   "accent": "#2fd3c9",
+   "backdrop": [
+    "#073a44",
+    "#04141a"
+   ],
+   "hero": [
+    "tidal_wings",
+    "moon_jelly",
+    "ripple_pool",
+    "tidecaller"
+   ],
+   "items": [
+    "tidal_wings",
+    "deep_sea_cape",
+    "waterfall_cape",
+    "riptide_cape",
+    "tidal_weave",
+    "moonlit_sea_cape",
+    "aquarium_pack",
+    "turtle_shell",
+    "sea_turtle",
+    "axolotl_pal",
+    "moon_jelly",
+    "ripple_pool",
+    "bubble_trail",
+    "ripple_rings",
+    "tidecaller"
+   ]
+  },
+  {
+   "id": "storm",
+   "name": "Storm",
+   "tagline": "Thunderbird wings, a raincloud hat and lightning on every hit.",
+   "accent": "#ffd84a",
+   "backdrop": [
+    "#1d2338",
+    "#0a0c14"
+   ],
+   "hero": [
+    "thunderbird_wings",
+    "personal_raincloud",
+    "storm_ring_aura",
+    "storm_blade"
+   ],
+   "items": [
+    "thunderbird_wings",
+    "stormcaller_wings",
+    "thunderstorm_cape",
+    "rainy_city_cape",
+    "personal_raincloud",
+    "storm_ring_aura",
+    "lightning_trail",
+    "storm_cloud",
+    "thunderstrike",
+    "shockwave",
+    "storm_blade"
+   ]
+  },
+  {
+   "id": "royal",
+   "name": "Royal Gold",
+   "tagline": "Crowns, halos and golden victory rings for champions.",
+   "accent": "#ffc23d",
+   "backdrop": [
+    "#3a2a08",
+    "#120d04"
+   ],
+   "hero": [
+    "radiant_wings",
+    "sovereign_crown",
+    "golden_helix",
+    "holy_avenger"
+   ],
+   "items": [
+    "radiant_wings",
+    "seraph_wings",
+    "rose_gold_wings",
+    "royal_ermine_cape",
+    "winged_crest_cape",
+    "sovereign_crown",
+    "regal_crown",
+    "angel_halo",
+    "sun_disc",
+    "lucky_cat",
+    "golden_helix",
+    "golden_ring",
+    "ascension",
+    "champion_crown",
+    "gold_rush",
+    "golden_vortex",
+    "royal_rings",
+    "heavens_pillar",
+    "holy_avenger"
+   ]
+  },
+  {
+   "id": "toxic",
+   "name": "Toxic",
+   "tagline": "Acid green spills, venom wings and a poison blade.",
+   "accent": "#7dff3a",
+   "backdrop": [
+    "#1b3308",
+    "#0a1205"
+   ],
+   "hero": [
+    "venom_wings",
+    "toxic_puddle",
+    "toxic_trail",
+    "venom_blade"
+   ],
+   "items": [
+    "venom_wings",
+    "toxic_spill_cape",
+    "glowshroom_cap",
+    "toxic_puddle",
+    "toxic_trail",
+    "acid_rain",
+    "venom_blade",
+    "bubble_slime",
+    "swamp_frog"
+   ]
+  },
+  {
+   "id": "sweetheart",
+   "name": "Sweetheart",
+   "tagline": "Hearts, candy and a whole lot of pink.",
+   "accent": "#ff5c8a",
+   "backdrop": [
+    "#4a0f22",
+    "#16070c"
+   ],
+   "hero": [
+    "candy_wings",
+    "heart_glasses",
+    "heartbeat_ring",
+    "heartbeat_blade"
+   ],
+   "items": [
+    "candy_wings",
+    "sweetheart_cape",
+    "heartbeat_cape",
+    "heart_glasses",
+    "heartbeat_ring",
+    "heart_steps",
+    "heartbreaker",
+    "broken_heart",
+    "candy_meteors",
+    "heartbeat_blade",
+    "candy_cane_blade",
+    "heart_toss"
+   ]
+  }
+ ],
+ "bundles": [
+  {
+   "id": "inferno_set",
+   "name": "Inferno Bundle",
+   "collection": "inferno",
+   "description": "Burning wings, a crown of fire, an ember fox and a flame ring.",
+   "items": [
+    "blaze_wings",
+    "flame_crown",
+    "ember_fox",
+    "inferno_ring",
+    "inferno_trail",
+    "ember_nova",
+    "solar_pillar",
+    "molten_blade"
+   ]
+  },
+  {
+   "id": "frost_set",
+   "name": "Frost Bundle",
+   "collection": "frost",
+   "description": "Ice wings, a crown of frost, a star aura and frozen footsteps.",
+   "items": [
+    "glacier_wings",
+    "frost_crown",
+    "frost_star",
+    "frost_steps",
+    "frost_pillar",
+    "frost_aurora",
+    "frostbite_edge"
+   ]
+  },
+  {
+   "id": "neon_set",
+   "name": "Neon Bundle",
+   "collection": "neon",
+   "description": "Mecha wings, an RGB headset, a keytar and plasma everything.",
+   "items": [
+    "mecha_wings",
+    "rgb_cat_headset",
+    "cyber_goggles",
+    "neon_keytar",
+    "scout_drone",
+    "plasma_ring",
+    "neon_zigzag",
+    "pixel_pop",
+    "neon_fireworks",
+    "cyber_katana"
+   ]
+  },
+  {
+   "id": "cosmic_set",
+   "name": "Cosmic Bundle",
+   "collection": "cosmic",
+   "description": "Void wings, an orbiting halo, a galaxy aura and a comet that follows you.",
+   "items": [
+    "void_wings",
+    "orbit_halo",
+    "pocket_comet",
+    "galaxy_swirl",
+    "starfall_trail",
+    "black_hole",
+    "galaxy_orbit",
+    "galaxy_blade"
+   ]
+  },
+  {
+   "id": "sakura_set",
+   "name": "Sakura Bundle",
+   "collection": "sakura",
+   "description": "Paper sakura wings, a kitsune mask and petals wherever you go.",
+   "items": [
+    "origami_sakura_wings",
+    "kitsune_mask",
+    "spirit_lantern",
+    "blossom_circle",
+    "sakura_ribbon",
+    "rose_burst",
+    "sakura_aurora",
+    "sakura_blade"
+   ]
+  },
+  {
+   "id": "ocean_set",
+   "name": "Deep Sea Bundle",
+   "collection": "ocean",
+   "description": "Tidal wings, an aquarium on your back and a glowing jellyfish.",
+   "items": [
+    "tidal_wings",
+    "aquarium_pack",
+    "moon_jelly",
+    "ripple_pool",
+    "ripple_rings",
+    "tidecaller"
+   ]
+  },
+  {
+   "id": "storm_set",
+   "name": "Storm Bundle",
+   "collection": "storm",
+   "description": "Thunderbird wings, your own raincloud and a lightning strike on every kill.",
+   "items": [
+    "thunderbird_wings",
+    "personal_raincloud",
+    "storm_ring_aura",
+    "lightning_trail",
+    "thunderstrike",
+    "storm_blade"
+   ]
+  },
+  {
+   "id": "royal_set",
+   "name": "Royal Gold Bundle",
+   "collection": "royal",
+   "description": "Radiant wings, a sovereign crown and golden rings for every win.",
+   "items": [
+    "radiant_wings",
+    "sovereign_crown",
+    "sun_disc",
+    "lucky_cat",
+    "golden_helix",
+    "golden_ring",
+    "royal_rings",
+    "holy_avenger"
+   ]
+  },
+  {
+   "id": "toxic_set",
+   "name": "Toxic Bundle",
+   "collection": "toxic",
+   "description": "Venom wings, a glowing mushroom cap and acid on every kill.",
+   "items": [
+    "venom_wings",
+    "glowshroom_cap",
+    "swamp_frog",
+    "toxic_puddle",
+    "toxic_trail",
+    "acid_rain",
+    "venom_blade"
+   ]
+  },
+  {
+   "id": "sweetheart_set",
+   "name": "Sweetheart Bundle",
+   "collection": "sweetheart",
+   "description": "Candy wings, heart glasses and hearts in every step.",
+   "items": [
+    "candy_wings",
+    "heart_glasses",
+    "heartbeat_ring",
+    "heart_steps",
+    "heartbreaker",
+    "candy_meteors",
+    "heartbeat_blade"
+   ]
+  }
+ ],
+ "categories": [
+  {
+   "slot": "WINGS",
+   "name": "Wings",
+   "description": "Animated wings that flap as you move",
+   "icon": "seraph_wings",
+   "count": 30
+  },
+  {
+   "slot": "CAPE",
+   "name": "Capes",
+   "description": "Cloth capes that ripple in the wind",
+   "icon": "phoenix_cape",
+   "count": 63
+  },
+  {
+   "slot": "HAT",
+   "name": "Headwear",
+   "description": "Crowns, halos, hats and headsets",
+   "icon": "flame_crown",
+   "count": 32
+  },
+  {
+   "slot": "MASK",
+   "name": "Masks",
+   "description": "Visors, shades and masks",
+   "icon": "neon_shades",
+   "count": 15
+  },
+  {
+   "slot": "BACK",
+   "name": "Back",
+   "description": "Packs, blades and gear on your back",
+   "icon": "neon_keytar",
+   "count": 19
+  },
+  {
+   "slot": "PET",
+   "name": "Pets",
+   "description": "A companion that follows you around",
+   "icon": "ember_fox",
+   "count": 21
+  },
+  {
+   "slot": "AURA",
+   "name": "Auras",
+   "description": "Effects that circle your character",
+   "icon": "galaxy_swirl",
+   "count": 20
+  },
+  {
+   "slot": "TRAIL",
+   "name": "Trails",
+   "description": "What you leave behind as you run",
+   "icon": "starfall_trail",
+   "count": 22
+  },
+  {
+   "slot": "EMOTE",
+   "name": "Emotes",
+   "description": "Dances and moves for your character",
+   "icon": "backflip",
+   "count": 39
+  },
+  {
+   "slot": "KILL_EFFECT",
+   "name": "Kill effects",
+   "description": "A burst when you take someone out",
+   "icon": "star_strike",
+   "count": 22
+  },
+  {
+   "slot": "WIN_EFFECT",
+   "name": "Win effects",
+   "description": "A show when you win the game",
+   "icon": "champion_crown",
+   "count": 22
+  },
+  {
+   "slot": "ITEM_SKIN",
+   "name": "Item skins",
+   "description": "New looks for your sword",
+   "icon": "galaxy_blade",
+   "count": 22
+  }
+ ],
+ "newest": [
+  "moonwalk",
+  "raise_the_roof",
+  "peace_sign",
+  "big_stretch",
+  "conductor",
+  "jump_for_joy",
+  "candy_meteors",
+  "solar_pillar",
+  "galaxy_orbit",
+  "sakura_aurora",
+  "royal_rings",
+  "neon_fireworks",
+  "cosmic_vortex",
+  "golden_ring",
+  "acid_rain",
+  "frost_pillar",
+  "rose_burst",
+  "pixel_pop",
+  "ripple_rings",
+  "heart_steps",
+  "ice_comet",
+  "neon_zigzag",
+  "golden_helix",
+  "aurora_ribbon"
+ ]
+}

@@ -73,6 +73,7 @@ tasks.register('screenshots', JavaExec) {
     systemProperty 'java.awt.headless', 'true'
     if (project.hasProperty('only')) systemProperty 'evade.shots.only', project.property('only')
     if (project.hasProperty('shotScale')) systemProperty 'evade.shots.scale', project.property('shotScale')
+    if (project.hasProperty('cosmeticsDir')) systemProperty 'evade.cosmeticsDir', project.property('cosmeticsDir')
 }
 
 // Windows .exe wrapper around the jar. It looks for Java in the places the Minecraft Launcher installs

@@ -1126,14 +1126,16 @@ addEventListener("resize", () => { clearTimeout(crispT); crispT = setTimeout(() 
 let io = null;
 function renderGrid() {
   const q = state.q.trim().toLowerCase();
-  let list = state.items.filter(i => inCat(i, state.cat) && (!state.rarity || i.rarity === state.rarity) && (!q || q.split(/\s+/).every(w => i.search.includes(w))));
+  let list = state.items.filter(i => (!state.ids || state.ids.has(i.id)) && inCat(i, state.cat) && (!state.rarity || i.rarity === state.rarity) && (!q || q.split(/\s+/).every(w => i.search.includes(w))));
   const price = i => forSale(i) || isFree(i) ? i.priceCents : Infinity;
   if (state.sort === "price-asc") list.sort((a, b) => price(a) - price(b));
   else if (state.sort === "price-desc") list.sort((a, b) => (forSale(b) || isFree(b) ? b.priceCents : -1) - (forSale(a) || isFree(a) ? a.priceCents : -1));
   else if (state.sort === "name") list.sort((a, b) => a.name.localeCompare(b.name));
   else list.sort((a, b) => a.order - b.order);
   grid.innerHTML = list.map(card).join("");
-  count.textContent = state.items.length ? `${list.length} item${list.length === 1 ? "" : "s"}${state.cat ? " in " + CAT_LABEL[state.cat] : ""}` : "";
+  count.textContent = state.items.length ? `${list.length} item${list.length === 1 ? "" : "s"}${state.idsLabel ? " in " + state.idsLabel : state.cat ? " in " + CAT_LABEL[state.cat] : ""}` : "";
+  const clr = one("#shopIdsClear");
+  if (clr) { clr.hidden = !state.ids; clr.textContent = state.ids ? "Show every item" : ""; }
   // the Capes category says up front that every cape is free
   one("#shopNote").hidden = !state.items.some(isFree);
   empty.hidden = list.length > 0;
@@ -1174,7 +1176,7 @@ function renderGrid() {
 cats.addEventListener("click", e => {
   const b = e.target.closest("[data-cat]");
   if (!b) return;
-  state.cat = b.dataset.cat; renderCats(); renderGrid();
+  state.cat = b.dataset.cat; state.ids = null; state.idsLabel = ""; renderCats(); renderGrid();
 });
 one("#shopSearch").addEventListener("input", e => { state.q = e.target.value; renderGrid(); });
 one("#shopRarity").addEventListener("change", e => { state.rarity = e.target.value; renderGrid(); });
@@ -1521,6 +1523,18 @@ function renderStatus() {
   // The nav's "Soon" pill goes once the shop is open.
   if (s.open && s.mode !== "test") all(".nav-soon").forEach(x => x.remove());
 }
+
+// ---------------------------------------------------------------- for the store front (store.js)
+// Opens an item, or narrows the grid to a collection or bundle (ids) and scrolls to it.
+window.evadeShop = {
+  openItem: id => openItem(id),
+  show(label, ids, cat) {
+    state.ids = ids ? new Set(ids) : null; state.idsLabel = ids ? label : ""; state.cat = cat || "";
+    renderCats(); renderGrid();
+    one("#shop").scrollIntoView({ behavior: "smooth", block: "start" });
+  },
+};
+addEventListener("click", e => { if (e.target.closest("#shopIdsClear")) window.evadeShop.show("", null); });
 
 // ---------------------------------------------------------------- start
 (async () => {

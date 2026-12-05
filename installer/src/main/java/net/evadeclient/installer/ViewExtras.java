@@ -70,7 +70,7 @@ final class ViewExtras {
     /** Window-wide shortcuts (they work from text fields too). */
     void installKeys() {
         int mod = net.evadeclient.clips.core.Ffmpeg.MAC ? InputEvent.META_DOWN_MASK : InputEvent.CTRL_DOWN_MASK;
-        Page[] pages = {Page.HOME, Page.INSTANCES, Page.MODS, Page.CLIPS, Page.GAME, Page.SETTINGS};
+        Page[] pages = {Page.HOME, Page.INSTANCES, Page.MODS, Page.COSMETICS, Page.CLIPS, Page.GAME, Page.SETTINGS};
         for (int k = 0; k < pages.length; k++) {
             Page p = pages[k];
             key(KeyStroke.getKeyStroke(KeyEvent.VK_1 + k, mod), "page-" + k, () -> go(p));
@@ -125,6 +125,7 @@ final class ViewExtras {
             case HOME -> "Home";
             case INSTANCES -> "Instances";
             case MODS -> "Mods";
+            case COSMETICS -> "Cosmetics";
             case CLIPS -> "Clips";
             case GAME -> "Game";
             case SETTINGS -> "Settings";
@@ -171,6 +172,7 @@ final class ViewExtras {
             case "nav-home": return "Home page";
             case "nav-instances": return "Instances page";
             case "nav-mods": return "Mods page";
+            case "nav-cosmetics": return "Cosmetics page";
             case "nav-clips": return "Clips page";
             case "nav-game": return "Game page";
             case "nav-settings": return "Settings page";
@@ -519,7 +521,7 @@ final class ViewExtras {
     }
 
     static final String[][] SHORTCUTS = {
-            {"Ctrl+1 … 6", "Home, Instances, Mods, Clips, Game, Settings"},
+            {"Ctrl+1 … 7", "Home, Instances, Mods, Cosmetics, Clips, Game, Settings"},
             {"Ctrl+P", "Play the selected instance"},
             {"Ctrl+F", "Search mods (or the game log)"},
             {"F5", "Refresh this page"},
