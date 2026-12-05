@@ -16,4 +16,7 @@ rm -rf "$here/build/remapped"
 cd "$root"
 ./gradlew -q -I "$here/remap/remap-init.gradle" compileSvcstubJava
 ./gradlew -q -I "$here/remap/remap-init.gradle" migrateMappings --mappings "evade:mc26:1.0" --input src/main/java --output "$here/build/remapped/main/java"
+# The in-game tests: same remap, with the compiled 1.21.11 mod on the classpath so their calls into Evade resolve.
+./gradlew -q compileJava
+EVADE_REMAP_TESTS=1 ./gradlew -q -I "$here/remap/remap-init.gradle" migrateMappings --mappings "evade:mc26:1.0" --input src/gametest/java --output "$here/build/remapped/gametest/java"
 echo "Remapped into $here/build/remapped"

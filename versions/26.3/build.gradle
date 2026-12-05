@@ -20,7 +20,7 @@ repositories { mavenCentral() }
 //  - a file under versions/26.3/src (same path) replaces the shared one outright.
 def pp = { String set, String kind ->
     def t = tasks.register("preprocess${set.capitalize()}${kind.capitalize()}", PreprocessTask) {
-        from = set == "main" && kind == "java" ? file("build/remapped/main/java") : file("$root/src/$set/$kind")
+        from = kind == "java" ? file("build/remapped/$set/java") : file("$root/src/$set/$kind")
         overlay = file("src/$set/$kind")
         renames = file('renames.txt')
         into = layout.buildDirectory.dir("pp/$set/$kind").get().asFile

@@ -119,3 +119,28 @@ re: Lcom\/mojang\/blaze3d\/textures\/GpuTexture; => Lcom/mojang/renderpearl/api/
 re: Lcom\/mojang\/blaze3d\/textures\/GpuTextureView; => Lcom/mojang/renderpearl/api/textures/GpuTextureView;
 re: Lcom\/mojang\/blaze3d\/vertex\/VertexFormat; => Lcom/mojang/renderpearl/api/vertex/VertexFormat;
 re: Lcom\/mojang\/blaze3d\/vertex\/VertexFormatElement; => Lcom/mojang/renderpearl/api/vertex/VertexFormatElement;
+
+# ---- In-game tests (remapped by remap.sh's second pass, then these)
+re: \.resizeDisplay\(\) => .framebufferSizeChanged()
+re: \bc\.getToastManager\(\) => c.gui.toastManager()
+re: \bsp\.getClientWorld\(\)\.waitForChunksRender => sp.getConnection().waitForChunksRender
+re: \bconn\.getClientWorld\(\)\.waitForChunksRender => conn.waitForChunksRender
+re: \.getDayTime\(\) => .getOverworldClockTime()
+re: \.withTickDelta\( => .withDeltaTicks(
+re: \bc\.gui\.setOverlayMessage\( => c.gui.hud.setOverlayMessage(
+re: \bs\.getPlayerList\(\)\.isAllowCommandsForAllPlayers\(\) => s.getWorldData().isAllowCommands()
+re: \bs\.getPlayerList\(\)\.setAllowCommandsForAllPlayers\((\w+)\) => ((net.minecraft.client.server.IntegratedServer) s).setWorldAllowCommands($1)
+ServerboundSwingPacket -> ServerboundPunchPacket
+re: net\.minecraft\.world\.entity\.net\.minecraft\.world\.entity\. => net.minecraft.world.entity.
+re: \bhud\.addMessage\((net\.minecraft\.network\.chat\.Component\.literal\() => hud.addClientSystemMessage($1
+re: new GuiMessage\(0, (.*), null, null\) => new GuiMessage(0, $1, null, net.minecraft.client.multiplayer.chat.GuiMessageSource.SYSTEM_CLIENT, null)
+re: \bc\.level\.addBreakingBlockEffect\((\w+), ([\w.]+)\) => c.level.addBreakingBlockEffects($1, $2, false)
+re: \b(c\.player|p)\.swing\(((?:net\.minecraft\.world\.)?InteractionHand\.MAIN_HAND)\) => net.evadeclient.util.Swing.start($1, $2)
+re: \bc\.player\.swinging\b => net.evadeclient.util.Swing.active(c.player)
+re: \bs\.getPlayerList\(\)\.getPlayers\(\)\.get\(0\)\.swinging\b => net.evadeclient.util.Swing.active(s.getPlayerList().getPlayers().get(0))
+re: createFireworks\(([^;]*?), 0, 0, 0, boom\) => createFireworks($1, 0, 0, 0, boom, true)
+re: IntList\.of\(\), true, false\)\)\);$ => IntList.of(), true, false)), true);
+re: GLFW\.glfwGetWindowAttrib\(c\.getWindow\(\)\.handle\(\), GLFW\.GLFW_DECORATED\) => (c.options.fullscreen().get() ? 0 : 1)
+re: \[0\] == GLFW\.GLFW_FALSE => [0] == 0
+re: \[0\] == GLFW\.GLFW_TRUE => [0] == 1
+re: ^import org\.lwjgl\.glfw\.GLFW;$ => ""

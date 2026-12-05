@@ -256,7 +256,7 @@ public final class FeaturesV25Test {
             c.player.setXRot(90f);
             LookInfoHud li = EvadeClient.modules.get(LookInfoHud.class);
             li.setEnabled(true);
-            c.gameRenderer.pick(1f);
+            TestCompat.pick(c);
             return li.textForTest();
         });
         check(bare.contains("Stone") && bare.contains("minecraft") && bare.stream().anyMatch(s -> s.startsWith("✘ Needs a pickaxe"))
@@ -265,7 +265,7 @@ public final class FeaturesV25Test {
         server.runCommand("item replace entity @a weapon.mainhand with diamond_pickaxe");
         ctx.waitTicks(5);
         List<String> pick = ctx.computeOnClient(c -> {
-            c.gameRenderer.pick(1f);
+            TestCompat.pick(c);
             return EvadeClient.modules.get(LookInfoHud.class).textForTest();
         });
         check(pick.contains("✔ Right tool") && pick.stream().anyMatch(s -> s.startsWith("Breaks in 0.")),
@@ -278,7 +278,7 @@ public final class FeaturesV25Test {
             for (Entity e : c.level.entitiesForRendering()) if (e instanceof Pig) pig = e;
             if (pig == null) return List.of("no pig");
             c.player.lookAt(EntityAnchorArgument.Anchor.EYES, pig.getBoundingBox().getCenter());
-            c.gameRenderer.pick(1f);
+            TestCompat.pick(c);
             return EvadeClient.modules.get(LookInfoHud.class).textForTest();
         });
         check(mob.contains("Bacon") && mob.contains("minecraft:pig") && mob.stream().noneMatch(s -> s.contains("♥") || s.matches(".*\\d+/\\d+.*")),

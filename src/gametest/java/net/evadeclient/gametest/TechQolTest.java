@@ -218,6 +218,9 @@ public final class TechQolTest {
         @Override public VertexConsumer setUv2(int u, int v) { return this; }
         @Override public VertexConsumer setNormal(float x, float y, float z) { return this; }
         @Override public VertexConsumer setLineWidth(float w) { return this; }
+        //#if MC26
+        //$$ @Override public VertexConsumer setUv3(float u, float v) { return this; }
+        //#endif
     }
 
     private static void overlaysAndCost(ClientGameTestContext ctx) {

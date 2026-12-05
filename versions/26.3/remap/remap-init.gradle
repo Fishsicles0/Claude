@@ -2,3 +2,15 @@
 allprojects {
     repositories { maven { url = new File(gradle.startParameter.currentDir, 'versions/26.3/build/remap/m2').toURI() } }
 }
+
+// remap.sh's second pass (the in-game tests): the compiled mod and the gametest API on the main classpath.
+if (System.getenv('EVADE_REMAP_TESTS') != null) {
+    allprojects {
+        afterEvaluate {
+            dependencies {
+                compileOnly files("$rootDir/build/classes/java/main")
+                compileOnly files("$rootDir/build/resources/main")
+            }
+        }
+    }
+}
