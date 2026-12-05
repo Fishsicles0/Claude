@@ -1,0 +1,136 @@
+{
+ "id": "peace_sign",
+ "name": "Peace Out",
+ "slot": "EMOTE",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "Throw up a peace sign by your face with a wink and a little head tilt.",
+ "fx": {
+  "type": "aura",
+  "shape": "puff",
+  "particle": "soft",
+  "colors": [
+   "#FFFFFF",
+   "#9AFF8A"
+  ],
+  "rate": 8,
+  "height": 1.8,
+  "size": 0.4,
+  "sizeEnd": 0.05,
+  "life": 0.5,
+  "from": 0.85,
+  "to": 1.05
+ },
+ "emote": {
+  "length": 1.8,
+  "loop": false,
+  "parts": {
+   "rightArm": [
+    [
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0.25,
+     -150,
+     -20,
+     -40
+    ],
+    [
+     1.5,
+     -150,
+     -20,
+     -40
+    ],
+    [
+     1.8,
+     0,
+     0,
+     0
+    ]
+   ],
+   "leftArm": [
+    [
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0.25,
+     0,
+     0,
+     10
+    ],
+    [
+     1.5,
+     0,
+     0,
+     10
+    ],
+    [
+     1.8,
+     0,
+     0,
+     0
+    ]
+   ],
+   "head": [
+    [
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0.25,
+     5,
+     0,
+     15
+    ],
+    [
+     1.5,
+     5,
+     0,
+     15
+    ],
+    [
+     1.8,
+     0,
+     0,
+     0
+    ]
+   ],
+   "body": [
+    [
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0.25,
+     0,
+     0,
+     -4
+    ],
+    [
+     1.5,
+     0,
+     0,
+     -4
+    ],
+    [
+     1.8,
+     0,
+     0,
+     0
+    ]
+   ]
+  }
+ }
+}

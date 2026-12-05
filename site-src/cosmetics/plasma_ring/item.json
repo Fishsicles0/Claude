@@ -1,0 +1,29 @@
+{
+ "id": "plasma_ring",
+ "name": "Plasma Ring",
+ "slot": "AURA",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "A ring of plasma hums round your feet, arcs of electricity crawling all the way round it.",
+ "fx": {
+  "type": "aura",
+  "pattern": "orbit",
+  "particle": "soft",
+  "colors": [
+   "#E0FFFF",
+   "#FF8AE0"
+  ],
+  "rate": 4,
+  "size": 0.35,
+  "life": 0.5,
+  "sizeEnd": 0.2,
+  "gravity": 0.0
+ },
+ "animation": {
+  "frames": 16,
+  "frametime": 1.5,
+  "interpolate": false
+ }
+}

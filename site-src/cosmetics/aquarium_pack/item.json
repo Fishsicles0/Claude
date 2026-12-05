@@ -1,0 +1,15 @@
+{
+ "id": "aquarium_pack",
+ "name": "Aquarium Pack",
+ "slot": "BACK",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "A little glass tank on your back: fish swim back and forth, weed sways and bubbles rise.",
+ "animation": {
+  "frames": 16,
+  "frametime": 2,
+  "interpolate": false
+ }
+}

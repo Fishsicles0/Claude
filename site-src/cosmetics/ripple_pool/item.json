@@ -1,0 +1,29 @@
+{
+ "id": "ripple_pool",
+ "name": "Ripple Pool",
+ "slot": "AURA",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "A pool of clear water follows your feet, ripples spreading out and light shimmering through it.",
+ "fx": {
+  "type": "aura",
+  "pattern": "ground",
+  "particle": "soft",
+  "colors": [
+   "#E8FFFF",
+   "#7AE0FF"
+  ],
+  "rate": 3,
+  "size": 0.35,
+  "life": 0.9,
+  "sizeEnd": 0.6,
+  "gravity": -0.05
+ },
+ "animation": {
+  "frames": 16,
+  "frametime": 2,
+  "interpolate": false
+ }
+}

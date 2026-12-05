@@ -1,0 +1,15 @@
+{
+ "id": "aurora_blade",
+ "name": "Aurora Blade",
+ "slot": "ITEM_SKIN",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "A blade full of northern lights, green, teal and violet rolling through it.",
+ "animation": {
+  "frames": 16,
+  "frametime": 1.5,
+  "interpolate": false
+ }
+}

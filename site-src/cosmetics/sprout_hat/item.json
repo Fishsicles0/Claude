@@ -1,0 +1,15 @@
+{
+ "id": "sprout_hat",
+ "name": "Sprout",
+ "slot": "HAT",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "A little seedling sprouting from your head, its two leaves swaying while a dewdrop rolls along one.",
+ "animation": {
+  "frames": 16,
+  "frametime": 1.5,
+  "interpolate": false
+ }
+}

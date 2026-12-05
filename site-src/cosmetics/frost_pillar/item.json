@@ -1,0 +1,25 @@
+{
+ "id": "frost_pillar",
+ "name": "Frost Pillar",
+ "slot": "KILL_EFFECT",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "A column of ice-blue light shoots up where they fell and bursts into snow.",
+ "fx": {
+  "particle": "soft",
+  "size": 0.8,
+  "life": 1.2,
+  "fade": 0.25,
+  "sizeEnd": 0.25,
+  "gravity": 0.0,
+  "type": "pillar",
+  "colors": [
+   "#FFFFFF",
+   "#C8F0FF",
+   "#7AC8FF"
+  ],
+  "count": 44
+ }
+}

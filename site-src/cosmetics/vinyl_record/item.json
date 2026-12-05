@@ -1,0 +1,30 @@
+{
+ "id": "vinyl_record",
+ "name": "Vinyl Record",
+ "slot": "AURA",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "A vinyl record spins under your feet, light sliding round its grooves, music notes drifting up.",
+ "fx": {
+  "type": "aura",
+  "pattern": "orbit",
+  "particle": "soft",
+  "colors": [
+   "#FF6AD8",
+   "#6AE0FF",
+   "#FFD23A"
+  ],
+  "rate": 4,
+  "size": 0.4,
+  "life": 1.0,
+  "sizeEnd": 0.3,
+  "gravity": -0.1
+ },
+ "animation": {
+  "frames": 16,
+  "frametime": 2,
+  "interpolate": false
+ }
+}

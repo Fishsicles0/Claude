@@ -1,0 +1,15 @@
+{
+ "id": "matrix_blade",
+ "name": "Code Blade",
+ "slot": "ITEM_SKIN",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "A black blade with green code raining down it, column after column.",
+ "animation": {
+  "frames": 16,
+  "frametime": 1,
+  "interpolate": false
+ }
+}

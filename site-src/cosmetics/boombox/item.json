@@ -1,0 +1,15 @@
+{
+ "id": "boombox",
+ "name": "Boombox",
+ "slot": "BACK",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "A chunky boombox slung on your back, its speakers thumping and EQ bars bouncing to the beat.",
+ "animation": {
+  "frames": 16,
+  "frametime": 1,
+  "interpolate": false
+ }
+}

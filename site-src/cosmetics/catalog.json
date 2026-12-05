@@ -6244,6 +6244,1209 @@
     "size": 512,
     "sha256": "4a5d773b0ec4c9a3f182d56c2cf05a99e5a5f5483b3e1bc41989a1e133d05165"
    }
+  },
+  {
+   "id": "sunset_wings",
+   "name": "Sunset Wings",
+   "slot": "WINGS",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "Feathers dipped in a summer sunset, gold to coral to violet, with warm light drifting out along them.",
+   "assets": {
+    "files": {
+     "item.json": "a71ca8d45e236ff388765eb33298cd55ab7ff772d0c3111b56f993f86a4456a3",
+     "model.json": "73edd11c20a513da98a47b3860cbe3a905fc5be5f838f331f34a4d168217ccb9",
+     "texture.png": "09ebbe80410ed8e4a176d620dfeea7843baee3068df5bdae53d34b6c7fa893f5",
+     "emissive.png": "2c202a2d6442ae1272ed2fcb015c201be9d520819ffe6665017f09c6eaaaebf1",
+     "thumb.png": "8a6cb0ee31bbd147f719eb4b85416932b5496cbeeaa2fa972764c8e9aa20c4de"
+    }
+   }
+  },
+  {
+   "id": "nebula_wings",
+   "name": "Nebula Wings",
+   "slot": "WINGS",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "Wings cut from deep space: violet and pink gas clouds roll through them while stars blink on and off.",
+   "assets": {
+    "files": {
+     "item.json": "2e5b6613b24f4c43b2cff7c24d3a4579f80579ac76b1edc222ec8f67d0146595",
+     "model.json": "73edd11c20a513da98a47b3860cbe3a905fc5be5f838f331f34a4d168217ccb9",
+     "texture.png": "a1134345ad9fad38508601f594a37adfe4a27c6583e8a064b936d41e6f4d3711",
+     "emissive.png": "df93fa2b06a1229859a1f2daeef49e08142eb424e3270bb74814d678817e9769",
+     "thumb.png": "a8b8102a7a70e6dfd15a6a1baf8aa18641b025f8d836d8e1adf348870f3c8ab2"
+    }
+   }
+  },
+  {
+   "id": "circuit_wings",
+   "name": "Circuit Wings",
+   "slot": "WINGS",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "Black blade wings etched with circuitry, pulses of green light racing along the traces to the tips.",
+   "assets": {
+    "files": {
+     "item.json": "c0ba409fc45b5ccf5dfea891d1ae5ec499810fad0986c2aef461c60a347bb624",
+     "model.json": "73edd11c20a513da98a47b3860cbe3a905fc5be5f838f331f34a4d168217ccb9",
+     "texture.png": "a3fc03799682d1aea34fab9cf9d08d4210f4e45b34da4680efc92a695835ae6f",
+     "emissive.png": "97ea0cec323218f1ab01c204c67c5ad83c8be8f61bee7b35a738bd65584587a3",
+     "thumb.png": "f9a527969f1c73e1f2eebd51294f8561d680de6b1ebc6c87df18761033515193"
+    }
+   }
+  },
+  {
+   "id": "venom_wings",
+   "name": "Venom Wings",
+   "slot": "WINGS",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "Translucent shards of green venom, glowing slime pumping through their veins out to the tips.",
+   "assets": {
+    "files": {
+     "item.json": "8aefe3959bc6099b4b74473dccdcf53a6617226c2a7f952d53f779cc0246af81",
+     "model.json": "73edd11c20a513da98a47b3860cbe3a905fc5be5f838f331f34a4d168217ccb9",
+     "texture.png": "80ea83539d703dcdcf90f3221dfa7110c60c8a54ef8cd81d1fc8c8c5090e7714",
+     "emissive.png": "83488e9340610ee22c3ece658519a7b27e4f1a632ba77b4ca8154b2f8cc63379",
+     "thumb.png": "e5c372babdf081a37baf96b2931d36e40ee935a7287136844dd97394aa24d2de"
+    }
+   }
+  },
+  {
+   "id": "rose_gold_wings",
+   "name": "Rose Gold Wings",
+   "slot": "WINGS",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "Polished rose-gold feathers that catch the light, a bright shine sweeping across them again and again.",
+   "assets": {
+    "files": {
+     "item.json": "7f84c3a09a6a48c432dba5405cda17d47f017a72a809c3dfc8a0b96790e6782f",
+     "model.json": "73edd11c20a513da98a47b3860cbe3a905fc5be5f838f331f34a4d168217ccb9",
+     "texture.png": "649f67ba6df0f01591446ce0c70b316f6d55e88caac16a3b06690ccbf5eaec59",
+     "emissive.png": "7dbf6aabfaf9b9c3e13a96c3b7378a5f430e20f57a2c3c0cf8b2da428942c32b",
+     "thumb.png": "876f547a796593eb06967e2d41906160875ece992123b39942fdc2c743665763"
+    }
+   }
+  },
+  {
+   "id": "luna_moth_wings",
+   "name": "Luna Moth Wings",
+   "slot": "WINGS",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "Soft pale-green moth wings, the eyespots on them slowly glowing gold and fading like lanterns.",
+   "assets": {
+    "files": {
+     "item.json": "c8bb455b532d93345d3d0f97090854b2397206496e6cd6397a718753d4a4cd51",
+     "model.json": "4affbc9a518bac3aec67eb50f8df4b750f6f92d4c3c9dd65df80d7da5cc564b4",
+     "texture.png": "f1ce8fbef74f7c80fdec33c0d065a20e8f0ebe2b40167cda85c27d968b9b70d8",
+     "emissive.png": "b9941f07ed302c5c6bd7ab006feb32b13bdb7afee0db09bd828c14f1352a96f9",
+     "thumb.png": "00612804f51ebcef6d95de2c1ed97957f668f0a3af641eb2c69e00d9b3510d59"
+    }
+   }
+  },
+  {
+   "id": "disco_ball_hat",
+   "name": "Disco Ball",
+   "slot": "HAT",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "A little mirror ball turning over your head, every tile flashing a different colour.",
+   "assets": {
+    "files": {
+     "item.json": "8be00251d707c1a12fd7ecdd50fecfda372a00cca878c68ea2f86eeb5b0f232d",
+     "model.json": "7e609d5d22e0506ed4c3964094ec61dee1b959b458b6144dc305be6d002327ec",
+     "texture.png": "a23b552fe8fc5b4aac6a81bc737f836403ac7aeaff0b3a426c750782a00c1954",
+     "emissive.png": "108fc42519fb9b6135259b144f868bcce6d16be44472ce65f243cc61d10178f9",
+     "thumb.png": "e3c74ffd2873d8a2b0e91974defb4c5b807acc34f3350d8d21e635152a410b51"
+    }
+   }
+  },
+  {
+   "id": "antenna_boppers",
+   "name": "Antenna Boppers",
+   "slot": "HAT",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "A pink headband with two springy antennae, glowing gold and cyan balls bouncing and pulsing on top.",
+   "assets": {
+    "files": {
+     "item.json": "2e5db16ce15d26461275e40798ecc56c3e036977e5fb9fbeb5271f7599a61b5a",
+     "model.json": "833ce5dd06d9c2684b33cd2c1174e54b631b184aba32d4017f85a3c09968f465",
+     "texture.png": "ff7db3563f6f3064cafca78ec92470f082683a6604590df975da66271fa3992e",
+     "emissive.png": "1f86e0ee549ef485cbe0d31cb13e2a4e2f0615a8dba2105cb70933b9bec17220",
+     "thumb.png": "806950cf595afe840e1aeaae8a615e40bb2309026bc67c25d9d5242bd09c1209"
+    }
+   }
+  },
+  {
+   "id": "crystal_tiara",
+   "name": "Crystal Tiara",
+   "slot": "HAT",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "A silver tiara set with three violet crystals, glints of light chasing across them.",
+   "assets": {
+    "files": {
+     "item.json": "000ffacc9e38397396a1431389fe558b6049067276060a3e88667fad0a9cbbe5",
+     "model.json": "996669cf2bc8e8bc36800ddeaa31b6453460de0d78e1f441a6140eb9d62370af",
+     "texture.png": "a284f419ae5bf05045314aa8011e54d96956f7baf602866b67e4ff2f3ff9c8f2",
+     "emissive.png": "1252f8e2561bb5f932be73ee83a858de634fc13c39eda3e65743b912d348a8c2",
+     "thumb.png": "ccb0ea283ce393779b07f35c9e0843b90ff18734cf8969b3bac19ab0072165f6"
+    }
+   }
+  },
+  {
+   "id": "sprout_hat",
+   "name": "Sprout",
+   "slot": "HAT",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "A little seedling sprouting from your head, its two leaves swaying while a dewdrop rolls along one.",
+   "assets": {
+    "files": {
+     "item.json": "bfd0ba060b876a8de4fbee441f1a214fc30473c56e8eaf3d31a3b71957c69509",
+     "model.json": "14fc66c830838d45612929f2b2bb2e6faae06be3312aa1f38f6a48f5c3ee0f87",
+     "texture.png": "bf546741fc04ed7c132b57d3edce562402893c2a4dc003aef1ef802c6b9f61b0",
+     "emissive.png": "d26873f4c420e3d1b5b025cba0a3ede0a0fcdbf5b36a3ada4ede1ded72c6f389",
+     "thumb.png": "d2c9dddc7e808c0467dd9dd38b6c10480b77989060166108203b4efe4d9e052e"
+    }
+   }
+  },
+  {
+   "id": "star_halo",
+   "name": "Star Halo",
+   "slot": "HAT",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "A ring of little gold stars turning slowly over your head, each one twinkling in turn.",
+   "assets": {
+    "files": {
+     "item.json": "1f4ff642ed1aa00c03d2e0c38bf59395b30a1ed6bced9827885d3adde75daea3",
+     "model.json": "448edee4d8943d832f0d678e9dcf65991399c69159444d182a81e9adbc51cd3b",
+     "texture.png": "9c223f77ae6df5762b75b4e477ee8d00eddc271685ac994183bba259e8b9fe98",
+     "emissive.png": "51cd90ef2d744e1abbd5d37cbf264b2ba91f41cad058be2d3d935382a7822a80",
+     "thumb.png": "9370f0d20853e85a44282438deee6480c2dd2cfd8cc568e2ee93c40f176b9cce"
+    }
+   }
+  },
+  {
+   "id": "pixel_shades",
+   "name": "Pixel Shades",
+   "slot": "MASK",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "Huge black pixel sunglasses for when you have to deal with it, a white shine sliding across the lenses.",
+   "assets": {
+    "files": {
+     "item.json": "d9e62ce5cf274d589328da8f1532959beec1d8deea2ca5cb83319dd5a697337f",
+     "model.json": "1b9fcb8179fb65e7d490c38837266b2b081757bd3af7a38298a1a9c2d10c63c9",
+     "texture.png": "d481138e44f95035b1c6a14f4ce415b64c7a30582e186ad1bb2db3e5352dfc5b",
+     "emissive.png": "ba299829a25b7d036742fa60fb3d4ba4065627284fba8beb192ced44721451e1",
+     "thumb.png": "273a1795602edc10624e1a2b29b9f8e743e2a0eff3bfebce591b9c3e19cfbd65"
+    }
+   }
+  },
+  {
+   "id": "cyber_goggles",
+   "name": "Cyber Goggles",
+   "slot": "MASK",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "Round tech goggles with a HUD ring turning in each lens and a cyan scanline rolling down them.",
+   "assets": {
+    "files": {
+     "item.json": "3a06aa8d19781561844d9a87c70d00465918cb7d0bfe60997cf39c6b0819372f",
+     "model.json": "7a402286431bd1ff153a71b8eb0bf6ce02c67186ef6285600c023c5830f14a71",
+     "texture.png": "1dc42da8907f814c090d0e492df4d42011cda50de1c272a6021f2e609ada6981",
+     "emissive.png": "0cb3ef011bf90ef3382c20d70096aca87a5caae96fa76ba7c8f08db07e7c4c0c",
+     "thumb.png": "4dbe564af55bf064d69fd8a372b877c9312eb1159d4e7b9a6fa49d390a6a64a0"
+    }
+   }
+  },
+  {
+   "id": "glitch_visor",
+   "name": "Glitch Visor",
+   "slot": "MASK",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "A black visor whose display keeps tearing: bars of pink, cyan and white glitch jump across it.",
+   "assets": {
+    "files": {
+     "item.json": "85e9545152133d4ed3af3e560717f4c5dfd8b95051bf97b8201c11c591aa2942",
+     "model.json": "acca0ce1d6655ff179d265c6aba99c7bf1aeb313ff58efc09d3ebfee1615086f",
+     "texture.png": "98807aa86ea99f34310cd91a6d024dbed3275cbaaf6de46a3bfc7cb82ce451cc",
+     "emissive.png": "221a49a9ad5ee119c34a32dec67fefc3116eb8a15c14c638f91ca71fc473b56d",
+     "thumb.png": "885ef4a2fd9a0677190ac17cfabddedbdb2b68b49c2413f7fd53f936cc601f6a"
+    }
+   }
+  },
+  {
+   "id": "heart_glasses",
+   "name": "Heart Glasses",
+   "slot": "MASK",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "Pink glasses with heart-shaped lenses that beat and glow like a crush.",
+   "assets": {
+    "files": {
+     "item.json": "14f954bab68989017d3fb0b67a05f6bdea71926effa9182ec4698e16a6678a69",
+     "model.json": "2007ae74f79ab4edd14b07f65d06da5944f5426b868ca4c3243093826460ecc3",
+     "texture.png": "e52f25dfda8df96f6d9cb4d21c7888b25f1734ce09b106d12862316321456011",
+     "emissive.png": "3e42f8379ab6f516998a226256234a9a6814259394ddafe2a11592986b073a0f",
+     "thumb.png": "4d2351c95abb0cf8fe7782d137c5d161dd7311eb575a0cde71ba2a0676cf0327"
+    }
+   }
+  },
+  {
+   "id": "windup_key",
+   "name": "Wind-Up Key",
+   "slot": "BACK",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "A big brass wind-up key in your back, turning round and round like a clockwork toy.",
+   "assets": {
+    "files": {
+     "item.json": "2b3a17ccc62dac2ac6b2aad2f43cd8db97a50d110505ac3aa110eed5fe8cf25e",
+     "model.json": "79b1429d1dc8f1f953403244320e73919926c8307186d2885eaa1f336e6066c7",
+     "texture.png": "2156d1b932979a52b05d9c5ed7c6b75a9f78ca50bd7658db7a8255b0fcc20c7d",
+     "emissive.png": "c962b45036746b2706b81746491876386dddf5428e07500add89b84a303cddf9",
+     "thumb.png": "e1ca2c945857aa09775551c7f564485f83ad64a64aeefc42fbf98849cdbf0b4a"
+    }
+   }
+  },
+  {
+   "id": "aquarium_pack",
+   "name": "Aquarium Pack",
+   "slot": "BACK",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "A little glass tank on your back: fish swim back and forth, weed sways and bubbles rise.",
+   "assets": {
+    "files": {
+     "item.json": "f2b53eb153a63c97e308474eae3c9b452e9cf675c51b90bdcae60d4c4e60fc36",
+     "model.json": "358f83e409a6dd26de4b649475e3434fa9cd95785040ef6f3cc2e7414609a740",
+     "texture.png": "fc62b878e557068d3af95ad4b48926d4eb8553e050bf2e8d0cd9c40cc00d5167",
+     "emissive.png": "b6ef61929037bbd22cb517fdaf00f9d4bffd9c7d7b62fbc3811430646a43deb1",
+     "thumb.png": "55092ca762a249118231df1068d986a487e1db5033bf80a8ef51b57bbb9650d9"
+    }
+   }
+  },
+  {
+   "id": "crystal_cluster",
+   "name": "Crystal Cluster",
+   "slot": "BACK",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "Three crystals of ice, amethyst and jade float behind your back, bobbing and glinting.",
+   "assets": {
+    "files": {
+     "item.json": "fb8ff05ccf973d5e29ee5e4421c92d0e3950a7af6f842258ac167dcf516e34af",
+     "model.json": "6f79b8f1301676cecb2011f8e2b0ca0476c6f08f945e2a6c9bf3d37cd85c0984",
+     "texture.png": "0fdc8a2e073b1ca01fbcd0b3193fb0331b3bb30281df308b6a18418a01d24a76",
+     "emissive.png": "041d696719ac95b14388cf27061954db38d402a7cef29e104a855e208b84d32c",
+     "thumb.png": "56be322404a821e8f28fc815ae86c49308416182e7b2f2178c06054d1567c45a"
+    }
+   }
+  },
+  {
+   "id": "boombox",
+   "name": "Boombox",
+   "slot": "BACK",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "A chunky boombox slung on your back, its speakers thumping and EQ bars bouncing to the beat.",
+   "assets": {
+    "files": {
+     "item.json": "951f481af4c9445da0a34a1abe4a2e28a1d6e26726ca45a3eac1a0bdf237917a",
+     "model.json": "584c7110d5e30d2b3d96e32e1a93d2e5d017d0bae155f9364d4735a4fb40a142",
+     "texture.png": "fa32f874b7b4e06feb7337418f10a10bb1f53c672e3d7c125d21216d90ff7628",
+     "emissive.png": "212ab19e869859cb36911f2d76363b7cab816bba3087d146d696e244431c886c",
+     "thumb.png": "824e9f88c9c5a98d7c0a66057c8592b136b90bf2d542eb64b802a6dc7e2b81aa"
+    }
+   }
+  },
+  {
+   "id": "vinyl_record",
+   "name": "Vinyl Record",
+   "slot": "AURA",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "A vinyl record spins under your feet, light sliding round its grooves, music notes drifting up.",
+   "assets": {
+    "files": {
+     "item.json": "82462e7070b8e6ef971fb6b6c1e7b91e6837a90788ff6db84a27b126e85aa5b0",
+     "model.json": "f092fd80080f4de347eda4e1040b55bb0477e5118f0b722bf41dee683214503e",
+     "texture.png": "f91e4656acdbfa611fb127e3edf74973c819cf4032bfd83267fb70c492be7a4c",
+     "emissive.png": "ea0378ac3cb683b77fc750e0442f06f33fb75efdc540f76a41d123dd8dd62ebe",
+     "thumb.png": "2520dc7ced3cfe5241cedf368645df74d8f5bc5662619e90f5751d23df9bc33a"
+    }
+   }
+  },
+  {
+   "id": "ripple_pool",
+   "name": "Ripple Pool",
+   "slot": "AURA",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "A pool of clear water follows your feet, ripples spreading out and light shimmering through it.",
+   "assets": {
+    "files": {
+     "item.json": "90fd6c0aea825e08fad1c85db4595c599e7ded0b2dadfeeeb6970e297386b152",
+     "model.json": "f092fd80080f4de347eda4e1040b55bb0477e5118f0b722bf41dee683214503e",
+     "texture.png": "b900c92175a14e4c5dce05562e1c10fa9b20dbb69fad2c35005000455db18a3b",
+     "emissive.png": "a5cc91faf765556c4cbf4cd31a8d1cc43ad020783a1f9d40a52cb1b0165da5f4",
+     "thumb.png": "3d053779eaa0728aaa734aa37264e818bcb0be950b6284feb20db62de26eaba6"
+    }
+   }
+  },
+  {
+   "id": "plasma_ring",
+   "name": "Plasma Ring",
+   "slot": "AURA",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "A ring of plasma hums round your feet, arcs of electricity crawling all the way round it.",
+   "assets": {
+    "files": {
+     "item.json": "129717a48e38d584e1e8d5ed3e647cbc399416dca7b9a4da298c291b10ebf717",
+     "model.json": "f092fd80080f4de347eda4e1040b55bb0477e5118f0b722bf41dee683214503e",
+     "texture.png": "365d8ce9c31f0f41e8c84148a457e1c4094b0838d88e5518f1d12499182be543",
+     "emissive.png": "292db46b3ded66795f9e545c5d76161dfbd1730411f16ea3317bc78e028ba8e1",
+     "thumb.png": "4978f73ab97b411ef552fb27ec89b1c6fdd006ca8a47ee66cc735f460b34911a"
+    }
+   }
+  },
+  {
+   "id": "star_compass",
+   "name": "Star Compass",
+   "slot": "AURA",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "A golden compass rose at your feet, its red needle swinging round and settling as you move.",
+   "assets": {
+    "files": {
+     "item.json": "37904c3d92c53de98c7ae6ac4c4e1ad18d4e38fc44242cd79733f6b62452b2ce",
+     "model.json": "f092fd80080f4de347eda4e1040b55bb0477e5118f0b722bf41dee683214503e",
+     "texture.png": "94370299ab077464b3bc20bd7eb59cae5cb6a42dc72c44e0a68ac1b454bee1dd",
+     "emissive.png": "477db805a54abecab4f5bfa4d0432ea6a5726917ce628465a0c8870570eb15b5",
+     "thumb.png": "3d7fec43862d0b0c14789c5298bfc4cf53bdd5be694cf63ed216a698e84e3c5f"
+    }
+   }
+  },
+  {
+   "id": "sakura_blade",
+   "name": "Sakura Blade",
+   "slot": "ITEM_SKIN",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "A pale pink blade with cherry-blossom petals drifting up through it.",
+   "assets": {
+    "files": {
+     "item.json": "97dbe98c61bde4ec6391233797780ff0ce9f9a6e48c41420f7fdc7311c85f4e3",
+     "model.json": "684dbff39416378f27da071047235bd0c3442d665a14c4ca25650a5f66bfddda",
+     "texture.png": "239456aa835da2bef7cd7bf19df179d7e9017b8b2a8013173735a84314a36dc8",
+     "emissive.png": "7eecde229fd30dabd86e3a1b028485418cf387acf2b30f942a40925ada1d5a41",
+     "thumb.png": "70f50aea51f6e4a9b73d6e74a047496e094764b89720f17a190ed3353e23c98c"
+    }
+   }
+  },
+  {
+   "id": "matrix_blade",
+   "name": "Code Blade",
+   "slot": "ITEM_SKIN",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "A black blade with green code raining down it, column after column.",
+   "assets": {
+    "files": {
+     "item.json": "ba8bef09a04cd2ce03e87ee2b852393c12bb3bb225c6156bf9a47c94ded817ef",
+     "model.json": "684dbff39416378f27da071047235bd0c3442d665a14c4ca25650a5f66bfddda",
+     "texture.png": "14851021f8d67fa698235b88f4d42f15e3b5a9efd542132a266bc4acdcbea752",
+     "emissive.png": "2e0002e883a5d733c1d704b0390a8df2e6f9a053749c30837bfab2263ba72325",
+     "thumb.png": "97bbc1a1511bf3065930cf4bef5b623efa65236ed692e13b1173956270bc5d97"
+    }
+   }
+  },
+  {
+   "id": "heartbeat_blade",
+   "name": "Heartbeat Blade",
+   "slot": "ITEM_SKIN",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "A dark blade with a red heartbeat line racing up it from hilt to tip.",
+   "assets": {
+    "files": {
+     "item.json": "4c6faeaedc3695e590e4d7acf0a4ec83b1283464b5bffaf90464144822b29e9a",
+     "model.json": "684dbff39416378f27da071047235bd0c3442d665a14c4ca25650a5f66bfddda",
+     "texture.png": "fa2e53d4e020c141540775e0d09d284b09cc2cbcbdc0043c2a6c6fc269e7ce88",
+     "emissive.png": "499bb2bcbdef0600d19bf22f8dfe568574a6fee061bc01cf8a0643c50510639f",
+     "thumb.png": "e6b1e1577212d6de22d5265cc476aa834ffe73ad6587ee8f6c41d7d512bf225d"
+    }
+   }
+  },
+  {
+   "id": "amethyst_blade",
+   "name": "Amethyst Blade",
+   "slot": "ITEM_SKIN",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "A faceted violet crystal blade, light pulsing up through its core.",
+   "assets": {
+    "files": {
+     "item.json": "22ab8679a8585e539e18422aed90f0d447376b024a9b2d85d8507cb5c27b3e71",
+     "model.json": "684dbff39416378f27da071047235bd0c3442d665a14c4ca25650a5f66bfddda",
+     "texture.png": "7dc40dfdbf2c464552e3573bc4c1bc6166beaa8fda01f22ac06453023f0e6bdd",
+     "emissive.png": "b1f8f8a1c3fd8325589ca81ff6cab7c04a6792f0443d672e427cbfc529737f7e",
+     "thumb.png": "517b8af7c89988bc7c31e806d24362c7431d627c4f05dcd67bbe4b3397820a48"
+    }
+   }
+  },
+  {
+   "id": "aurora_blade",
+   "name": "Aurora Blade",
+   "slot": "ITEM_SKIN",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "A blade full of northern lights, green, teal and violet rolling through it.",
+   "assets": {
+    "files": {
+     "item.json": "2c11b724a753c8e5c6c8749221ca27b614751a8f6f4744de5e36dfc46a03bff5",
+     "model.json": "684dbff39416378f27da071047235bd0c3442d665a14c4ca25650a5f66bfddda",
+     "texture.png": "4be466db04092606da36d6eee839b5877375f3c6b9962033b4fe34e5c6b5eb32",
+     "emissive.png": "a1416a1db7f98a75523950bc6712f57c8c72dd58f3b6a4dc61fd6b3f20df2774",
+     "thumb.png": "36c609bb53506b45db625c46a44fd8f8603c31c10253a769dcfbbcf1232ff4e8"
+    }
+   }
+  },
+  {
+   "id": "shadowflame_blade",
+   "name": "Shadowflame Blade",
+   "slot": "ITEM_SKIN",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "A blade of black and violet fire, flames licking up it from the hilt.",
+   "assets": {
+    "files": {
+     "item.json": "92961b8bcfd1d41cb1309ab484901d1cc20e1b4817765e563ccfc8191a121bf3",
+     "model.json": "684dbff39416378f27da071047235bd0c3442d665a14c4ca25650a5f66bfddda",
+     "texture.png": "41b0d5b2da9a4b6c1b5011411b9962fd438c41a14f22a8904219f35b385bc2e6",
+     "emissive.png": "4775ebf6fc680863956511289c43a173ffe4d98229cd81539ee00940a8025e8f",
+     "thumb.png": "2c195b637d0e37e787c42bca25963d1765b6148344ac1571077ea8d98212999b"
+    }
+   }
+  },
+  {
+   "id": "saucer_buddy",
+   "name": "Saucer Buddy",
+   "slot": "PET",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "A tiny flying saucer hovers by your shoulder, rim lights chasing round and a little alien peeking out.",
+   "assets": {
+    "files": {
+     "item.json": "34e498f2d16e3fc969da5a1259d4b6064c40429e3fa38c9ce8d4c82e32551330",
+     "model.json": "43092c85f708b7d97d5d8ed6f87a2686e875c62b69f5c1084f04c54df152b94d",
+     "texture.png": "30114c0b958f1c0eb0a9a948c4b03403573e6dd6dad6037bc79e3f17123d2e7f",
+     "emissive.png": "35d851bb53e166b3c49d28a9b4ed9721c750683686abe466b9af0b1f3f3647c7",
+     "thumb.png": "6a36a1f7d97e6314224da24d96b6009f44ed6e7798879eeb8323c1673b24aa84"
+    }
+   }
+  },
+  {
+   "id": "lucky_cat",
+   "name": "Lucky Cat",
+   "slot": "PET",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "A little white beckoning cat that floats by your shoulder, waving its paw, its gold bell shining.",
+   "assets": {
+    "files": {
+     "item.json": "129f51d14f12d0575097edc695f4367d857316ae21e538066521e066eb3e58b6",
+     "model.json": "e2ccbd81a8477ed88870678ca9d7541d219ca73dfcf155a82dd92282023f72bd",
+     "texture.png": "bbbe4b60fc607b45be103b58e78617ea70f028ec66695fbe6053d324b6a7de88",
+     "emissive.png": "75239bfb9b4678010166e1203fad6a2e046bad75a43776a5a8b7d787c413c75a",
+     "thumb.png": "507b59623b76401c400d2e84885cd767af18540ae488fe1c21b0c60d6cb1c9fd"
+    }
+   }
+  },
+  {
+   "id": "aurora_ribbon",
+   "name": "Aurora Ribbon",
+   "slot": "TRAIL",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "A ribbon of northern lights streams behind you, green fading through teal to violet.",
+   "assets": {
+    "files": {
+     "item.json": "4abde2696de045df8bc74ffa1116baca9471066b4447da8e78baa839dedabb37",
+     "thumb.png": "2d06146e18735fce2b1c90a1aaecc252f8e92fdb34762b7c14fcaafb40fd63ca"
+    }
+   },
+   "thumbHd": {
+    "file": "thumb-hd.png",
+    "size": 512,
+    "sha256": "7a505557072d18aabad5f9f3971f573d0da87b147fe7fa1c08b23ab66646b147"
+   }
+  },
+  {
+   "id": "golden_helix",
+   "name": "Golden Helix",
+   "slot": "TRAIL",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "Two strands of gold and white light twist round each other behind you.",
+   "assets": {
+    "files": {
+     "item.json": "340e14a9c3386b7411803bebf44476b93799d81f26c61b565486e1bd62fa2ed7",
+     "thumb.png": "f6fa377a2fe77e2906d7aaa0e274d33c322219a3b4951f453a550ca0c57e752f"
+    }
+   },
+   "thumbHd": {
+    "file": "thumb-hd.png",
+    "size": 512,
+    "sha256": "f982f6e0b232a0156b51aa00b6a394eda35504981a67029d8469fb7fcb997667"
+   }
+  },
+  {
+   "id": "neon_zigzag",
+   "name": "Neon Zigzag",
+   "slot": "TRAIL",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "A pink and cyan neon zigzag crackles along the ground behind you.",
+   "assets": {
+    "files": {
+     "item.json": "d3c8674a6d5288c0c23b09c6ee937c50dd1dc9fbdc9b7427b338d064e57b75e3",
+     "thumb.png": "82c961c75445028328b3b0bfb727374512723c0c47578c148f00c05268901961"
+    }
+   },
+   "thumbHd": {
+    "file": "thumb-hd.png",
+    "size": 512,
+    "sha256": "ebe864368279cd54bbc70711c2f2506b3f07af5b5f1fb00afefe2d1c30cfb127"
+   }
+  },
+  {
+   "id": "ice_comet",
+   "name": "Ice Comet",
+   "slot": "TRAIL",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "A comet of ice streaks along at your heels, its tail glittering pale blue.",
+   "assets": {
+    "files": {
+     "item.json": "9fbdf3f5eb76958e793cc9db6b12c87a7a0684dd9bbc3b193dfc7827cf5559aa",
+     "thumb.png": "820213bd4c5093718b9572b4362c70c871e8a0d0b5b86daaa77316050989050a"
+    }
+   },
+   "thumbHd": {
+    "file": "thumb-hd.png",
+    "size": 512,
+    "sha256": "8b704ce83e350f344f983397f1a3687ff835ae3fd8585c27cab2fc2a84c9d0b3"
+   }
+  },
+  {
+   "id": "heart_steps",
+   "name": "Heart Steps",
+   "slot": "TRAIL",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "Every step leaves a glowing pink print that fades slowly away.",
+   "assets": {
+    "files": {
+     "item.json": "1d20f0facf2766b1c8a9bb827a0b64ade0e6e01c0980a0d6339d99deb7533331",
+     "thumb.png": "201f0688cfb81f3953faa11d813b5d25a413ca3aaaf68b45e5386832aac6cb27"
+    }
+   },
+   "thumbHd": {
+    "file": "thumb-hd.png",
+    "size": 512,
+    "sha256": "a76158f3cd9ad6c249b9417794d0e9c97eeb6c8bd8bbe2ab166feec5d9970fa5"
+   }
+  },
+  {
+   "id": "ripple_rings",
+   "name": "Ripple Rings",
+   "slot": "TRAIL",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "Rings of water-blue light ripple out along the ground behind you.",
+   "assets": {
+    "files": {
+     "item.json": "bbfcd3360604c71ef2e8285d85c8651c4b610cf570b915c9b5b11f6a93dde139",
+     "thumb.png": "2c1c5a284acacfb23fa4bab008a204b1a489b73c67aef237ea2165cd6ee9ac74"
+    }
+   },
+   "thumbHd": {
+    "file": "thumb-hd.png",
+    "size": 512,
+    "sha256": "805c1a1f633b0a22d54f80a3bebe47c8fff08801d8b62ffebd21820ddc6e6176"
+   }
+  },
+  {
+   "id": "pixel_pop",
+   "name": "Pixel Pop",
+   "slot": "KILL_EFFECT",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "Your opponent pops into a sphere of bright arcade-coloured pixels.",
+   "assets": {
+    "files": {
+     "item.json": "208fb60d65bdc787d20f34eaedcbbbafd1804a42315b390ab9c1209b07313ed3",
+     "thumb.png": "58910990b9a08452d5c0fff001eb9aaff3b7ad576698c4d67ca382257914c5b3"
+    }
+   },
+   "thumbHd": {
+    "file": "thumb-hd.png",
+    "size": 512,
+    "sha256": "eb7b22ad9622b9468a0284c4d776d20457faa3d7e80c47ee8fe3d1c01207d0c5"
+   }
+  },
+  {
+   "id": "rose_burst",
+   "name": "Rose Burst",
+   "slot": "KILL_EFFECT",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "A big red heart of rose petals blooms where they fell, then opens once more.",
+   "assets": {
+    "files": {
+     "item.json": "9ebced84aa4763f782fa849fa86e584771b00acf05afa76a536fd4da9db59440",
+     "thumb.png": "bd695d7e24e49e96e1ff7979bc4276c41b384cde91a05b78474ff50ae9726082"
+    }
+   },
+   "thumbHd": {
+    "file": "thumb-hd.png",
+    "size": 512,
+    "sha256": "0302fd47409334ada931b1b04f316e96a5043fbfcba88c61171ffa5c98563854"
+   }
+  },
+  {
+   "id": "frost_pillar",
+   "name": "Frost Pillar",
+   "slot": "KILL_EFFECT",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "A column of ice-blue light shoots up where they fell and bursts into snow.",
+   "assets": {
+    "files": {
+     "item.json": "7b8ac8ddd2baf1a76da7d540475fe204c88fefc0c1f8a6daa1214ab21e3f55fa",
+     "thumb.png": "33d4e9c31eac0882e120d1d045d29a9092a0c14c404c1043f565afe808f3b442"
+    }
+   },
+   "thumbHd": {
+    "file": "thumb-hd.png",
+    "size": 512,
+    "sha256": "0a1aa71cccf4c36f810bb23aa890f495d3aefcc9f6a5a79744767f1e83a798ed"
+   }
+  },
+  {
+   "id": "acid_rain",
+   "name": "Acid Rain",
+   "slot": "KILL_EFFECT",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "A little cloud pours glowing green rain on the spot where they fell.",
+   "assets": {
+    "files": {
+     "item.json": "ceda093dbc42a66a577c02005a59b394d25f7e0fbb1405a7febbd0738a276855",
+     "thumb.png": "4c4515c91520b34ec9f1361b1bb26d954ed5415ff7f9e4cad9e37592db9feb93"
+    }
+   },
+   "thumbHd": {
+    "file": "thumb-hd.png",
+    "size": 512,
+    "sha256": "900ec48ce50e81c961102ce9929ecbee4db9a0c60835c6039cdebea136a9ea11"
+   }
+  },
+  {
+   "id": "golden_ring",
+   "name": "Golden Ring",
+   "slot": "KILL_EFFECT",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "Two rings of gold race out along the ground where they fell.",
+   "assets": {
+    "files": {
+     "item.json": "f0b710b9e6a303285fe540c71da2055fd5a8e18f501f4ee79432e07586eba8d0",
+     "thumb.png": "94226f08e22d1d65c8e7256f3e00dd48f19e4ba4bbce8ced821c25d7699b6f94"
+    }
+   },
+   "thumbHd": {
+    "file": "thumb-hd.png",
+    "size": 512,
+    "sha256": "f9a4b05bc992ce8d1be53372d192f5e6b528978a4f28bcd55d9ef68cd4839aca"
+   }
+  },
+  {
+   "id": "cosmic_vortex",
+   "name": "Cosmic Vortex",
+   "slot": "KILL_EFFECT",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "A swirl of pink and blue stars winds in round where they fell, then bursts.",
+   "assets": {
+    "files": {
+     "item.json": "34addf4e68953fbb4dce5bb887870c61f5f38875e088848e126a5a50d51bff3c",
+     "thumb.png": "e3779d3ccb7e68bbffe5661ec62fd2deb13696e07f5d96a080479c090a75eca8"
+    }
+   },
+   "thumbHd": {
+    "file": "thumb-hd.png",
+    "size": 512,
+    "sha256": "d60df8a810cb11fb1ed8afe2152fea74ff5e9aed48f1acef344ae93c5f0d1d8a"
+   }
+  },
+  {
+   "id": "neon_fireworks",
+   "name": "Neon Fireworks",
+   "slot": "WIN_EFFECT",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "Hot pink, cyan and lime fireworks burst one after another all round you.",
+   "assets": {
+    "files": {
+     "item.json": "66bd17d780a115eab45991ddf23fb03e90c14aa8757291a4e2fe1115c8da0b21",
+     "thumb.png": "1b15ec7d3c31ec9756a3044e0b6c5aadb7aa29118b2ed865d094039ceecb18c2"
+    }
+   },
+   "thumbHd": {
+    "file": "thumb-hd.png",
+    "size": 512,
+    "sha256": "b8238d4417b04cc111db3b6d8ab603a43f35a7aa0d0337dd2f61d6982c3100aa"
+   }
+  },
+  {
+   "id": "royal_rings",
+   "name": "Royal Rings",
+   "slot": "WIN_EFFECT",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "Rings of violet and gold rise from your feet, one after another.",
+   "assets": {
+    "files": {
+     "item.json": "0e89ee18a36d79c05d28ca6e4c1d36757f39e2bf6c1eedb5b73ebe4ac4dca0b3",
+     "thumb.png": "5d35bbd40344bcc8fb3a23819599ee0c344f3fd13d3532bd0544dbaa41b977ec"
+    }
+   },
+   "thumbHd": {
+    "file": "thumb-hd.png",
+    "size": 512,
+    "sha256": "c97abb131b6e8eba72507b58937521ffd6e387115a7b4a98a6e97c5b64fe9f81"
+   }
+  },
+  {
+   "id": "sakura_aurora",
+   "name": "Sakura Aurora",
+   "slot": "WIN_EFFECT",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "A curtain of cherry-blossom pink light ripples in a ring around you.",
+   "assets": {
+    "files": {
+     "item.json": "6810d46d6eabd1a4a145d205e49890bbea994a74d9aea4b8b6d945c32427ad8f",
+     "thumb.png": "e223ed20a3c662ad28f56c9e264fdd34e610dadbab0689c5b899a8cbcf6d385e"
+    }
+   },
+   "thumbHd": {
+    "file": "thumb-hd.png",
+    "size": 512,
+    "sha256": "89bd4e7c8238b09bbd61074b684ff762b94d15cd727baff152773ad6c466b08b"
+   }
+  },
+  {
+   "id": "galaxy_orbit",
+   "name": "Galaxy Orbit",
+   "slot": "WIN_EFFECT",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "Three violet comets circle you, climbing higher and higher, then burst into stars.",
+   "assets": {
+    "files": {
+     "item.json": "8281a96d8dcc979d6cfac81d3871f51e79e8be50075a71e6b607197cbe70e225",
+     "thumb.png": "ef384d140892cc9f61ca8581e766cb1b5c74e778e45135634eae54c34e58964f"
+    }
+   },
+   "thumbHd": {
+    "file": "thumb-hd.png",
+    "size": 512,
+    "sha256": "7febc94ba50d49e1e6dd038128804007ceda20db052be92e65304ab3fdaa3fb1"
+   }
+  },
+  {
+   "id": "solar_pillar",
+   "name": "Solar Pillar",
+   "slot": "WIN_EFFECT",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "A blazing column of sunlight blasts up from you into the sky and flares.",
+   "assets": {
+    "files": {
+     "item.json": "1ec2649e69418cc86cdb8aa510d5c3f7d2ff20087ff66b0a49fac7e94c872359",
+     "thumb.png": "2d374c43b2d5959f3daaac5f01570d6784ce8e36a84d3ed9c9f21e52f8359b58"
+    }
+   },
+   "thumbHd": {
+    "file": "thumb-hd.png",
+    "size": 512,
+    "sha256": "4c33341d9a3121d016d70befccee33775e0e4a554c55883a04f9e261cfaae977"
+   }
+  },
+  {
+   "id": "candy_meteors",
+   "name": "Candy Meteors",
+   "slot": "WIN_EFFECT",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "Pink, mint and lemon meteors streak down all round you and pop where they land.",
+   "assets": {
+    "files": {
+     "item.json": "0d875b2ba64871810dc2693c4fc9e642f19e90a5b7de0206484f0e7f1dc7486c",
+     "thumb.png": "013a5e58c319c79811369d0ebbba4e062d6ff5d3138a705f27b66e844e4ee3f4"
+    }
+   },
+   "thumbHd": {
+    "file": "thumb-hd.png",
+    "size": 512,
+    "sha256": "115fd26325cb68014ef3c392907182ec0069367033fd84fbdfe1c7dd5d9ccbb9"
+   }
+  },
+  {
+   "id": "jump_for_joy",
+   "name": "Jump for Joy",
+   "slot": "EMOTE",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "Leap up with both fists in the air, kick your heels together and land happy.",
+   "assets": {
+    "files": {
+     "item.json": "d14c8fc21b1dee89a43ab65a20e430933b49278662a2fc3f6af5f8dc146dcd4f",
+     "thumb.png": "a399a31a31c06a77197d4abcf562fc63528fa1be572fee0f5b6c297104bb9c11"
+    }
+   },
+   "thumbHd": {
+    "file": "thumb-hd.png",
+    "size": 512,
+    "sha256": "491477ab5de5544a10e60da71a5d6454a1bb06ebc575f9380bb20dce8d691535"
+   }
+  },
+  {
+   "id": "conductor",
+   "name": "Conductor",
+   "slot": "EMOTE",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "Raise an invisible baton and conduct the orchestra, sweeping in time.",
+   "assets": {
+    "files": {
+     "item.json": "171e626b0ea7cae7609d7c2bdc67896917efb2361615074b33b9e76d085f282d",
+     "thumb.png": "ed0d9d1e865ea94613fcc3c46793711d06150d4456560f219f9a5b156a2fb741"
+    }
+   },
+   "thumbHd": {
+    "file": "thumb-hd.png",
+    "size": 512,
+    "sha256": "1322384c13c1545410ef384612d91ab12401106ab7dd7b27e3ba6d67692a7708"
+   }
+  },
+  {
+   "id": "big_stretch",
+   "name": "Big Stretch",
+   "slot": "EMOTE",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "Reach both arms high over your head, lean side to side and let out a big stretch.",
+   "assets": {
+    "files": {
+     "item.json": "fc0d1cbb5d9ac2c8516c33f13968db647a4e22c25d68da8a325894579134e396",
+     "thumb.png": "4c072e71b7f2a5e8a038a3f589712d75bddb5dc4b3d0d11717eb460397d1412b"
+    }
+   },
+   "thumbHd": {
+    "file": "thumb-hd.png",
+    "size": 512,
+    "sha256": "7f0338431f786eda8962c5c9987b54328f38890571fc53f356c3a2b1e858ba78"
+   }
+  },
+  {
+   "id": "peace_sign",
+   "name": "Peace Out",
+   "slot": "EMOTE",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "Throw up a peace sign by your face with a wink and a little head tilt.",
+   "assets": {
+    "files": {
+     "item.json": "583883744054726820c59c7853c3afd554b75c40f892a7a803cec2b08981d73c",
+     "thumb.png": "b55d517eaa20129767c5abc1fe00682f8c8d3a72c3a4736cd92be6b9c1641a21"
+    }
+   },
+   "thumbHd": {
+    "file": "thumb-hd.png",
+    "size": 512,
+    "sha256": "aab40806fe9cd5ecaea0d41c17adeea8c2e60c85d14d7d9f8d5cb230a4f9dcea"
+   }
+  },
+  {
+   "id": "raise_the_roof",
+   "name": "Raise the Roof",
+   "slot": "EMOTE",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "Push the roof up with both hands, again and again, bouncing to the beat.",
+   "assets": {
+    "files": {
+     "item.json": "4f1f921aaf11652135e613fa634541e53329cb71bc54dcf8e68f1c23da0d81d6",
+     "thumb.png": "5aa48cbb94bed668cece0cd2fbcb7b516aa85d7099abcbe6b5e7f14ab3469be4"
+    }
+   },
+   "thumbHd": {
+    "file": "thumb-hd.png",
+    "size": 512,
+    "sha256": "263a866428c7cd1bf146433a778fdbf373854af94017cbfacd176c5589cf680d"
+   }
+  },
+  {
+   "id": "moonwalk",
+   "name": "Moonwalk",
+   "slot": "EMOTE",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "Glide backwards on the spot, one heel up then the other, smooth as anything.",
+   "assets": {
+    "files": {
+     "item.json": "6cf0c1d7b639f2c900e1240d30e658bd911aa2a959a74c1c5e5d7d4ccea70df4",
+     "thumb.png": "0d230e8c7151bc6a2942a2c5ec4df1ddfaa029bb97467b0e56199f7421920a09"
+    }
+   },
+   "thumbHd": {
+    "file": "thumb-hd.png",
+    "size": 512,
+    "sha256": "f0ad323cf3d7d645836c6b8c948045cf4dc0b89428982543d91e05d4a4bf39f1"
+   }
   }
  ]
 }
