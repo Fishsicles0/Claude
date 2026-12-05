@@ -52,10 +52,17 @@ public abstract class CameraMixin {
     /** When the camera was last placed in third person ({@link EvadeMenu#clock} ms). */
     @Unique private double evade$lastFrame = Double.NaN;
 
+    //#if MC26
+    //$$ @Inject(method = "alignWithEntity", at = @At("HEAD"))
+    //$$ private void evade$frame(float tickProgress, CallbackInfo ci) {
+    //$$     evade$inverseView = net.minecraft.client.Minecraft.getInstance().options.getCameraType().isMirrored();
+    //$$ }
+    //#else
     @Inject(method = "setup", at = @At("HEAD"))
     private void evade$frame(Level area, Entity focused, boolean thirdPerson, boolean inverseView, float tickProgress, CallbackInfo ci) {
         evade$inverseView = inverseView;
     }
+    //#endif
 
     /**
      * Freelook: replace the entity's rotation with the free camera's, or with the smooth return's animated angles
@@ -63,7 +70,11 @@ public abstract class CameraMixin {
      * (minecart and normal path) are wrapped; the front-view flip that follows still works on top of them, and the
      * sleeping view stays vanilla.
      */
+    //#if MC26
+    //$$ @WrapOperation(method = "alignWithEntity", require = 2, at = {
+    //#else
     @WrapOperation(method = "setup", require = 2, at = {
+    //#endif
             @At(value = "INVOKE", target = "Lnet/minecraft/client/Camera;setRotation(FF)V", ordinal = 0),
             @At(value = "INVOKE", target = "Lnet/minecraft/client/Camera;setRotation(FF)V", ordinal = 1)})
     private void evade$freelook(Camera camera, float yaw, float pitch, Operation<Void> original) {
@@ -179,6 +190,74 @@ public abstract class CameraMixin {
         if (reach <= 0) return;
         setPosition(position.add(dir.scale(len * reach)));
     }
+
+    //#if MC26
+    //$$ // ---------------------------------------------------------------- FOV (26.x: worked out by the camera)
+    //$$ @Shadow private boolean isPanoramicMode;
+    //$$
+    //$$ /** FOV Changer: its base FOV of this frame replaces the options value (the lost fraction is put back below). */
+    //$$ @com.llamalad7.mixinextras.injector.ModifyExpressionValue(method = "calculateFov", at = @At(value = "INVOKE", target = "Ljava/lang/Integer;intValue()I"))
+    //$$ private int evade$baseFov(int optionsFov) {
+    //$$     float base = net.evadeclient.module.mods.FovChanger.baseFov();
+    //$$     return Float.isNaN(base) ? optionsFov : Math.round(base);
+    //$$ }
+    //$$
+    //$$ /** FOV Changer: the speed/sprint/flying/bow/spyglass multiplier, each effect weighted by the module's settings. */
+    //$$ @WrapOperation(method = "tickFov", at = @At(value = "INVOKE",
+    //$$         target = "Lnet/minecraft/client/player/AbstractClientPlayer;getFieldOfViewModifier(ZF)F"))
+    //$$ private float evade$fovEffects(net.minecraft.client.player.AbstractClientPlayer player, boolean firstPerson, float effectScale, Operation<Float> original) {
+    //$$     net.evadeclient.module.mods.FovChanger m = net.evadeclient.module.mods.FovChanger.active();
+    //$$     return m != null ? m.multiplier(player, firstPerson, effectScale) : original.call(player, firstPerson, effectScale);
+    //$$ }
+    //$$
+    //$$ /** FOV Changer Transition Speed. */
+    //$$ @org.spongepowered.asm.mixin.injection.ModifyConstant(method = "tickFov", constant = @org.spongepowered.asm.mixin.injection.Constant(floatValue = 0.5F))
+    //$$ private float evade$fovTransition(float vanilla) {
+    //$$     return net.evadeclient.module.mods.FovChanger.transition(vanilla);
+    //$$ }
+    //$$
+    //$$ /** FOV Changer Underwater FOV off. */
+    //$$ @com.llamalad7.mixinextras.injector.ModifyExpressionValue(method = "modifyFovBasedOnDeathOrFluid", at = @At(value = "INVOKE",
+    //$$         target = "Lnet/minecraft/client/Camera;getFluidInCamera()Lnet/minecraft/world/level/material/FogType;"))
+    //$$ private net.minecraft.world.level.material.FogType evade$underwaterFov(net.minecraft.world.level.material.FogType type) {
+    //$$     return net.evadeclient.module.mods.FovChanger.underwater() ? type : net.minecraft.world.level.material.FogType.NONE;
+    //$$ }
+    //$$
+    //$$ /** FOV Changer Death Zoom off. */
+    //$$ @com.llamalad7.mixinextras.injector.ModifyExpressionValue(method = "modifyFovBasedOnDeathOrFluid", at = @At(value = "INVOKE",
+    //$$         target = "Lnet/minecraft/world/entity/LivingEntity;isDeadOrDying()Z"))
+    //$$ private boolean evade$deathZoom(boolean dead) {
+    //$$     return net.evadeclient.module.mods.FovChanger.deathZoom(dead);
+    //$$ }
+    //$$
+    //$$ /** Zoom narrows the world's FOV. The panorama keeps its 90. */
+    //$$ @com.llamalad7.mixinextras.injector.ModifyReturnValue(method = "calculateFov", at = @At("RETURN"))
+    //$$ private float evade$zoom(float fov) {
+    //$$     float replay = net.evadeclient.replay.ReplayOverrides.fov();
+    //$$     if (replay > 0) return replay;
+    //$$     if (EvadeClient.modules == null || isPanoramicMode || !Float.isFinite(fov)) return fov;
+    //$$     net.evadeclient.module.mods.Zoom zoom = EvadeClient.modules.get(net.evadeclient.module.mods.Zoom.class);
+    //$$     double zoomMult = zoom != null && zoom.isEnabled() ? zoom.fovMultiplier() : 1;
+    //$$     float base = net.evadeclient.module.mods.FovChanger.baseFov();
+    //$$     if (Float.isFinite(base)) {
+    //$$         int rounded = Math.round(base);
+    //$$         if (rounded != 0) fov *= base / rounded;
+    //$$     }
+    //$$     fov *= (float) zoomMult;
+    //$$     return Math.max(0.1f, Math.min(179f, fov));
+    //$$ }
+    //$$
+    //$$ /** The hand keeps vanilla's 70 (or FOV Changer's Hand FOV) and only zooms when Hand FOV Ignores Zoom is off. */
+    //$$ @com.llamalad7.mixinextras.injector.ModifyReturnValue(method = "calculateHudFov", at = @At("RETURN"))
+    //$$ private float evade$handFov(float fov) {
+    //$$     float replay = net.evadeclient.replay.ReplayOverrides.fov();
+    //$$     if (replay > 0) return replay;
+    //$$     if (EvadeClient.modules == null || !Float.isFinite(fov)) return fov;
+    //$$     net.evadeclient.module.mods.Zoom zoom = EvadeClient.modules.get(net.evadeclient.module.mods.Zoom.class);
+    //$$     double zoomMult = zoom != null && zoom.isEnabled() ? zoom.fovMultiplier() : 1;
+    //$$     return Math.max(1f, Math.min(179f, net.evadeclient.module.mods.FovChanger.handFov(fov, zoomMult)));
+    //$$ }
+    //#endif
 
     @Unique
     private static Freelook evade$freelookModule() {

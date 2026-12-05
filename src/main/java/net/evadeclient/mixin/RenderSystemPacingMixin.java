@@ -9,7 +9,11 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /** Performance's Smooth Pacing: Evade's even-spaced frame limiter (sleep, then spin) replaces the game's. */
+//#if MC26
+//$$ @Mixin(net.minecraft.client.FramerateLimiter.class)
+//#else
 @Mixin(RenderSystem.class)
+//#endif
 public abstract class RenderSystemPacingMixin {
     @Inject(method = "limitDisplayFPS", at = @At("HEAD"), cancellable = true)
     private static void evade$smoothPacing(int fps, CallbackInfo ci) {

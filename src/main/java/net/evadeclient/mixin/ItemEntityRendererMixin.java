@@ -48,7 +48,11 @@ public abstract class ItemEntityRendererMixin {
      * matrix and moved it before this call; going back one level and pushing again gives a clean copy of the
      * entity's own frame (vanilla's pop right after still matches).
      */
+    //#if MC26
+    //$$ @WrapOperation(method = "submit(Lnet/minecraft/client/renderer/entity/state/ItemEntityRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/renderer/state/level/CameraRenderState;)V",
+    //#else
     @WrapOperation(method = "submit(Lnet/minecraft/client/renderer/entity/state/ItemEntityRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/renderer/state/CameraRenderState;)V",
+    //#endif
             at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/entity/ItemEntityRenderer;submitMultipleFromCount(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;ILnet/minecraft/client/renderer/entity/state/ItemClusterRenderState;Lnet/minecraft/util/RandomSource;Lnet/minecraft/world/phys/AABB;)V"))
     private void evade$physics(PoseStack matrices, SubmitNodeCollector queue, int light, ItemClusterRenderState stackState,
                                RandomSource rng, AABB box, Operation<Void> original, @Local(argsOnly = true) ItemEntityRenderState state) {

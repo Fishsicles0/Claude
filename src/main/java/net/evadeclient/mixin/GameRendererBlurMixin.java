@@ -14,10 +14,15 @@ import org.spongepowered.asm.mixin.injection.ModifyArg;
  */
 @Mixin(GameRenderer.class)
 public abstract class GameRendererBlurMixin {
+    //#if MC26
+    //$$ @ModifyArg(method = "render()V", at = @At(value = "INVOKE",
+    //$$         target = "Lnet/minecraft/client/renderer/GlobalSettingsUniform;update(IIDJFILnet/minecraft/world/phys/Vec3;Z)V"), index = 5)
+    //#else
     @ModifyArg(method = "render(Lnet/minecraft/client/DeltaTracker;Z)V",
             at = @At(value = "INVOKE",
                     target = "Lnet/minecraft/client/renderer/GlobalSettingsUniform;update(IIDJLnet/minecraft/client/DeltaTracker;ILnet/minecraft/client/Camera;Z)V"),
             index = 5)
+    //#endif
     private int evade$inventoryBlurRadius(int vanilla) {
         return net.evadeclient.module.visuals.MenuBlur.blurRadius(InventoryBlur.blurRadius(vanilla));
     }

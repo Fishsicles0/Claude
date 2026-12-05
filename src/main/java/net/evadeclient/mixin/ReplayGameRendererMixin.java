@@ -13,6 +13,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 /** Replays: the camera path moves the camera each frame and sets the field of view. */
 @Mixin(GameRenderer.class)
 public abstract class ReplayGameRendererMixin {
+    //#if MC26
+    //$$ /** 26.x: once per frame, before the camera moves (the replay FOV is applied in CameraMixin). */
+    //$$ @Inject(method = "update", at = @At("HEAD"))
+    //$$ private void evade$replayFrame(DeltaTracker tickCounter, CallbackInfo ci) {
+    //$$     ReplayOverrides.onFrame(tickCounter);
+    //$$ }
+    //#else
     @Inject(method = "render(Lnet/minecraft/client/DeltaTracker;Z)V", at = @At("HEAD"))
     private void evade$replayFrame(DeltaTracker tickCounter, boolean tick, CallbackInfo ci) {
         ReplayOverrides.onFrame(tickCounter);
@@ -23,4 +30,5 @@ public abstract class ReplayGameRendererMixin {
         float fov = ReplayOverrides.fov();
         if (fov > 0) cir.setReturnValue(fov);
     }
+    //#endif
 }

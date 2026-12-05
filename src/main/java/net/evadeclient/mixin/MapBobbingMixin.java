@@ -13,9 +13,17 @@ import org.spongepowered.asm.mixin.injection.At;
  */
 @Mixin(GameRenderer.class)
 public abstract class MapBobbingMixin {
+    //#if MC26
+    //$$ @WrapWithCondition(method = "renderItemInHand", at = @At(value = "INVOKE",
+    //$$         target = "Lnet/minecraft/client/renderer/GameRenderer;bobView(Lnet/minecraft/client/renderer/state/level/CameraRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;)V"))
+    //$$ private boolean evade$stillMap(GameRenderer self, net.minecraft.client.renderer.state.level.CameraRenderState state, PoseStack matrices) {
+    //$$     return !PackTweaks.stillMap();
+    //$$ }
+    //#else
     @WrapWithCondition(method = "renderItemInHand", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/renderer/GameRenderer;bobView(Lcom/mojang/blaze3d/vertex/PoseStack;F)V"))
     private boolean evade$stillMap(GameRenderer self, PoseStack matrices, float tickProgress) {
         return !PackTweaks.stillMap();
     }
+    //#endif
 }

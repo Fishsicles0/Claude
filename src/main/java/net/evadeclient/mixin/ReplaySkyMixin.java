@@ -13,6 +13,15 @@ public abstract class ReplaySkyMixin {
     @Inject(method = "addSkyPass", at = @At("HEAD"), cancellable = true)
     private void evade$noSky(CallbackInfo ci) { if (ReplayOverrides.greenScreen()) ci.cancel(); }
 
+    //#if MC26
+    //$$ /** 26.x: clouds are drawn in several passes; every check of the cloud setting reads Off on a green screen. */
+    //$$ @com.llamalad7.mixinextras.injector.ModifyExpressionValue(method = "*", at = @At(value = "FIELD",
+    //$$         target = "Lnet/minecraft/client/renderer/state/OptionsRenderState;cloudStatus:Lnet/minecraft/client/CloudStatus;"))
+    //$$ private net.minecraft.client.CloudStatus evade$noClouds(net.minecraft.client.CloudStatus status) {
+    //$$     return ReplayOverrides.greenScreen() ? net.minecraft.client.CloudStatus.OFF : status;
+    //$$ }
+    //#else
     @Inject(method = "addCloudsPass", at = @At("HEAD"), cancellable = true)
     private void evade$noClouds(CallbackInfo ci) { if (ReplayOverrides.greenScreen()) ci.cancel(); }
+    //#endif
 }

@@ -14,7 +14,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  */
 @Mixin(ChatComponent.class)
 public abstract class ChatHudOpenToFriendsMixin {
+    //#if MC26
+    //$$ @Inject(method = {"addClientSystemMessage", "addServerSystemMessage"}, at = @At("HEAD"))
+    //#else
     @Inject(method = "addMessage(Lnet/minecraft/network/chat/Component;)V", at = @At("HEAD"))
+    //#endif
     private void evade$openToFriends(Component message, CallbackInfo ci) {
         try {
             net.evadeclient.social.OpenToFriends.onChat(message);

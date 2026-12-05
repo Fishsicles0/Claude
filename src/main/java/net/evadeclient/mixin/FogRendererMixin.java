@@ -35,10 +35,20 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  */
 @Mixin(value = FogRenderer.class, priority = 1500)
 public abstract class FogRendererMixin {
+    //#if MC26
+    //$$ /** 26.x: the fog of this frame is returned as a render state; changed on its way out. */
+    //$$ @Inject(method = "setupFog", at = @At("RETURN"))
+    //$$ private void evade$clearFog(Camera camera, int viewDistance, DeltaTracker tickCounter, float skyDarkness, ClientLevel world,
+    //$$                             CallbackInfoReturnable<FogData> cir) {
+    //$$     FogData data = cir.getReturnValue();
+    //$$     FogType fluid = camera.getFluidInCamera();
+    //$$     FogType submersion = fluid == FogType.NONE ? FogType.ATMOSPHERIC : fluid;
+    //#else
     @Inject(method = "setupFog(Lnet/minecraft/client/Camera;ILnet/minecraft/client/DeltaTracker;FLnet/minecraft/client/multiplayer/ClientLevel;)Lorg/joml/Vector4f;",
             at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/systems/RenderSystem;getDevice()Lcom/mojang/blaze3d/systems/GpuDevice;"))
     private void evade$clearFog(Camera camera, int viewDistance, DeltaTracker tickCounter, float skyDarkness, ClientLevel world,
                                 CallbackInfoReturnable<Vector4f> cir, @Local FogData data, @Local FogType submersion) {
+    //#endif
         Guard.run(NoFog.class, "fog", () -> {
             // NoFog decides for itself whether this frame's fog may change (open air only, never under Blindness or
             // Darkness, per dimension). `submersion` is vanilla's own pick for this frame (open air reads ATMOSPHERIC).

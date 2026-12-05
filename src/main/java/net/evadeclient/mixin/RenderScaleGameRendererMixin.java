@@ -21,6 +21,25 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class RenderScaleGameRendererMixin {
     @Shadow @Final private Minecraft minecraft;
 
+    //#if MC26
+    //$$ @Inject(method = "render()V", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/GameRenderer;renderLevel()V"))
+    //$$ private void evade$renderScaleBegin(CallbackInfo ci) {
+    //$$     if (RenderScale.enabled()) RenderScale.beginWorld(minecraft);
+    //$$ }
+    //$$
+    //$$ @Inject(method = "render()V", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/fog/FogRenderer;endFrame()V", shift = At.Shift.AFTER))
+    //$$ private void evade$renderScaleEnd(CallbackInfo ci) {
+    //$$     if (RenderScale.inScaledPass()) RenderScale.endWorld(minecraft);
+    //$$ }
+    //$$
+    //$$ /** 26.x: the game renderer reads its own main target directly while it draws the world, hand and post effects. */
+    //$$ @com.llamalad7.mixinextras.injector.ModifyExpressionValue(
+    //$$         method = {"renderLevel", "render3dHud", "renderItemInHand", "integrate3DHudDepth", "applyPostEffects"},
+    //$$         at = @At(value = "FIELD", target = "Lnet/minecraft/client/renderer/GameRenderer;mainRenderTarget:Lcom/mojang/blaze3d/pipeline/RenderTarget;"))
+    //$$ private com.mojang.blaze3d.pipeline.RenderTarget evade$scaledTarget(com.mojang.blaze3d.pipeline.RenderTarget main) {
+    //$$     return RenderScale.redirect(main);
+    //$$ }
+    //#else
     @Inject(method = "render(Lnet/minecraft/client/DeltaTracker;Z)V", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/renderer/GameRenderer;renderLevel(Lnet/minecraft/client/DeltaTracker;)V"))
     private void evade$renderScaleBegin(DeltaTracker counter, boolean tick, CallbackInfo ci) {
@@ -32,4 +51,5 @@ public abstract class RenderScaleGameRendererMixin {
     private void evade$renderScaleEnd(DeltaTracker counter, boolean tick, CallbackInfo ci) {
         if (RenderScale.inScaledPass()) RenderScale.endWorld(minecraft);
     }
+    //#endif
 }

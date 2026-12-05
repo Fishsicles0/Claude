@@ -34,7 +34,11 @@ import java.util.List;
 public abstract class ChatHudV25Mixin {
     @Unique
     private static final String ADD_MESSAGE =
+    //#if MC26
+    //$$         "addMessage(Lnet/minecraft/network/chat/Component;Lnet/minecraft/network/chat/MessageSignature;Lnet/minecraft/client/multiplayer/chat/GuiMessageSource;Lnet/minecraft/client/multiplayer/chat/GuiMessageTag;)V";
+    //#else
             "addMessage(Lnet/minecraft/network/chat/Component;Lnet/minecraft/network/chat/MessageSignature;Lnet/minecraft/client/GuiMessageTag;)V";
+    //#endif
     @Unique
     private static final String ADD_VISIBLE = "Lnet/minecraft/client/gui/components/ChatComponent;addMessageToDisplayQueue(Lnet/minecraft/client/GuiMessage;)V";
     @Unique
@@ -112,9 +116,16 @@ public abstract class ChatHudV25Mixin {
     }
 
     /** Smooth Chat: new lines slide up into place (the whole chat is drawn a little lower, easing back to 0). */
+    //#if MC26
+    //$$ @Inject(method = "extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/gui/Font;IIILnet/minecraft/client/gui/components/ChatComponent$DisplayMode;Z)V",
+    //$$         at = @At(value = "INVOKE", target = "Lorg/joml/Matrix3x2fStack;pushMatrix()Lorg/joml/Matrix3x2fStack;", shift = At.Shift.AFTER))
+    //$$ private void evade$slide(net.minecraft.client.gui.GuiGraphicsExtractor ctx, Font tr, int tick, int mx, int my,
+    //$$                          net.minecraft.client.gui.components.ChatComponent.DisplayMode mode, boolean shift, CallbackInfo ci) {
+    //#else
     @Inject(method = "render(Lnet/minecraft/client/gui/GuiGraphics;Lnet/minecraft/client/gui/Font;IIIZZ)V",
             at = @At(value = "INVOKE", target = "Lorg/joml/Matrix3x2fStack;pushMatrix()Lorg/joml/Matrix3x2fStack;", shift = At.Shift.AFTER))
     private void evade$slide(GuiGraphics ctx, Font tr, int tick, int mx, int my, boolean interactable, boolean shift, CallbackInfo ci) {
+    //#endif
         if (chatScrollbarPos != 0) return;
         double spacing = minecraft.options.chatLineSpacing().get();
         double lineHeight = (int) (9.0 * (spacing + 1.0)) * minecraft.options.chatScale().get();
@@ -123,7 +134,11 @@ public abstract class ChatHudV25Mixin {
     }
 
     /** Smooth Chat: Background Opacity % for the lines' background (vanilla's Text Background Opacity otherwise). */
+    //#if MC26
+    //$$ @ModifyExpressionValue(method = "extractRenderState(Lnet/minecraft/client/gui/components/ChatComponent$ChatGraphicsAccess;IILnet/minecraft/client/gui/components/ChatComponent$DisplayMode;)V",
+    //#else
     @ModifyExpressionValue(method = "render(Lnet/minecraft/client/gui/components/ChatComponent$ChatGraphicsAccess;IIZ)V",
+    //#endif
             at = @At(value = "INVOKE", target = "Ljava/lang/Double;floatValue()F", ordinal = 1))
     private float evade$background(float original) {
         return SmoothChat.backgroundOpacity(original);

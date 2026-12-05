@@ -19,8 +19,17 @@ public abstract class HandledScreenMixin extends Screen {
      * Screen.applyBlur, which skips it when Menu Background Blur is 0), for the screen groups the module covers; its
      * strength comes from GameRendererBlurMixin, and the dim over it from ScreenMixin.
      */
+    //#if MC26
+    //$$ /** 26.x: container screens use Screen's background, so this adds their own that blurs first. */
+    //$$ @Override
+    //$$ public void extractBackground(net.minecraft.client.gui.GuiGraphicsExtractor ctx, int mouseX, int mouseY, float delta) {
+    //$$     InventoryBlur.blurBehind(this, ctx);
+    //$$     super.extractBackground(ctx, mouseX, mouseY, delta);
+    //$$ }
+    //#else
     @Inject(method = "renderBackground", at = @At("HEAD"))
     private void evade$blur(GuiGraphics ctx, int mouseX, int mouseY, float delta, CallbackInfo ci) {
         InventoryBlur.blurBehind(this, ctx);
     }
+    //#endif
 }

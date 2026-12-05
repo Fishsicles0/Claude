@@ -21,6 +21,24 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(Gui.class)
 public abstract class InGameHudMixin {
+    //#if MC26
+    //$$ /** Zoom Overlay (26.x): drawn first so the HUD stays on top; also with the HUD hidden. */
+    //$$ @Inject(method = "extractRenderState", at = @At("HEAD"))
+    //$$ private void evade$zoomOverlay(net.minecraft.client.gui.GuiGraphicsExtractor context, DeltaTracker counter, CallbackInfo ci) {
+    //$$     if (EvadeClient.modules == null) return;
+    //$$     net.evadeclient.module.mods.Zoom zoom = EvadeClient.modules.get(net.evadeclient.module.mods.Zoom.class);
+    //$$     if (zoom != null) zoom.renderOverlay(context, counter.getGameTimeDeltaTicks());
+    //$$ }
+    //$$
+    //$$ /** Zoom Level Indicator (26.x): over the HUD, also with the HUD hidden. */
+    //$$ @Inject(method = "extractRenderState", at = @At("RETURN"))
+    //$$ private void evade$zoomIndicator(net.minecraft.client.gui.GuiGraphicsExtractor context, DeltaTracker counter, CallbackInfo ci) {
+    //$$     if (EvadeClient.modules == null) return;
+    //$$     net.evadeclient.module.mods.Zoom zoom = EvadeClient.modules.get(net.evadeclient.module.mods.Zoom.class);
+    //$$     if (zoom != null) zoom.renderIndicator(context);
+    //$$ }
+    //#endif
+
     /**
      * Full-screen overlays (the carved pumpkin view, powder snow frost): NoRender's Pumpkin Blur hides the pumpkin
      * outright, and Pack Tweaks' Pumpkin Overlay % / Freezing Overlay % at 0 hide theirs.

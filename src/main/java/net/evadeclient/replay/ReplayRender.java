@@ -115,6 +115,12 @@ public final class ReplayRender {
         return r.nextClock(real);
     }
 
+    /** The clock {@link #clock} handed out last this frame, for a second read of the same frame (26.x UI time). */
+    public static long sameClock(long real) {
+        ReplayRender r = current;
+        return r != null && r.started ? r.clockMs : real;
+    }
+
     private long nextClock(long real) {
         if (!started) {
             // wait for the seek to the start and for the world to be fully drawn, then take over the clock

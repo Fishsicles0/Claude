@@ -27,7 +27,11 @@ import java.util.List;
 public abstract class ChatHudMixin {
     @Unique
     private static final String ADD_MESSAGE =
+    //#if MC26
+    //$$         "addMessage(Lnet/minecraft/network/chat/Component;Lnet/minecraft/network/chat/MessageSignature;Lnet/minecraft/client/multiplayer/chat/GuiMessageSource;Lnet/minecraft/client/multiplayer/chat/GuiMessageTag;)V";
+    //#else
             "addMessage(Lnet/minecraft/network/chat/Component;Lnet/minecraft/network/chat/MessageSignature;Lnet/minecraft/client/GuiMessageTag;)V";
+    //#endif
 
     @Shadow @Final Minecraft minecraft;
     @Shadow @Final private List<GuiMessage> allMessages;
@@ -49,8 +53,40 @@ public abstract class ChatHudMixin {
      * copy button, mention colours and bar, or collapse a filtered line. Off, or on any error, the message is added
      * exactly as vanilla would.
      */
+    //#if MC26
+    //$$ /** 26.x: where the message came from (player, server, client), passed back unchanged. */
+    //$$ @Unique private net.minecraft.client.multiplayer.chat.GuiMessageSource evade$source;
+    //$$
+    //$$ @WrapMethod(method = ADD_MESSAGE)
+    //$$ private void evade$betterChat(Component received, MessageSignature signature, net.minecraft.client.multiplayer.chat.GuiMessageSource source,
+    //$$                               GuiMessageTag indicator, Operation<Void> original) {
+    //$$     net.minecraft.client.multiplayer.chat.GuiMessageSource prev = evade$source;
+    //$$     evade$source = source;
+    //$$     try {
+    //$$         evade$betterChat0(received, signature, indicator, original);
+    //$$     } finally {
+    //$$         evade$source = prev;
+    //$$     }
+    //$$ }
+    //$$
+    //$$ @Unique
+    //$$ private void evade$call(Operation<Void> original, Component m, MessageSignature s, GuiMessageTag t) {
+    //$$     original.call(m, s, evade$source, t);
+    //$$ }
+    //#else
     @WrapMethod(method = ADD_MESSAGE)
     private void evade$betterChat(Component received, MessageSignature signature, GuiMessageTag indicator, Operation<Void> original) {
+        evade$betterChat0(received, signature, indicator, original);
+    }
+
+    @Unique
+    private void evade$call(Operation<Void> original, Component m, MessageSignature s, GuiMessageTag t) {
+        original.call(m, s, t);
+    }
+    //#endif
+
+    @Unique
+    private void evade$betterChat0(Component received, MessageSignature signature, GuiMessageTag indicator, Operation<Void> original) {
         net.evadeclient.chat.ChatLines.received(received); // Chat Heads / Chat Tabs read the line as received
         // Friend Colours and Hypixel Stats' chat stat first (display only), then BetterChat.
         Component message = received;
@@ -72,7 +108,7 @@ public abstract class ChatHudMixin {
         }
         if (p == null) {
             if (message == received) {
-                original.call(message, signature, indicator);
+                evade$call(original, message, signature, indicator);
                 return;
             }
             Component prevRaw = evade$undecorated;
@@ -80,7 +116,7 @@ public abstract class ChatHudMixin {
             evade$undecorated = received;
             evade$rawIndicator = indicator;
             try {
-                original.call(message, signature, indicator);
+                evade$call(original, message, signature, indicator);
             } finally {
                 evade$undecorated = prevRaw;
                 evade$rawIndicator = prevIndicator;
@@ -96,7 +132,7 @@ public abstract class ChatHudMixin {
         evade$undecorated = received;
         evade$rawIndicator = indicator;
         try {
-            original.call(p.text(), signature, p.indicator());
+            evade$call(original, p.text(), signature, p.indicator());
         } finally {
             evade$undecorated = prevRaw;
             evade$rawIndicator = prevIndicator;
