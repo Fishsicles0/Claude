@@ -156,7 +156,7 @@ public final class SchematicBrowserScreen extends EvadePanelScreen {
         gx += Math.max(lw, 48) + Tokens.S6;
         lw = cluster("MIRROR", gx, ly) - gx;
         glyphButton("mirror", gx - 2, by - 2, 24, "mirror", "Mirror: " + Placement.mirrorName(p.mirror()) + " (click for the next)",
-                true, p.mirror() != Placement.MIRROR_NONE, b -> m.setMirror((p.mirror() + (b == 1 ? 2 : 1)) % 3));
+                true, p.mirror() != Placement.MIRROR_NONE, b -> m.setMirror((p.mirror() + (b == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT ? 2 : 1)) % 3));
         gx += Math.max(lw, 24) + Tokens.S5;
         // divider between the transform tools and the view tools
         Paint.rect(ctx, gx, ly + 2, gx + 1, y2 - 10, 0, Theme.alpha(0xFFFFFFFF, 0.06f));

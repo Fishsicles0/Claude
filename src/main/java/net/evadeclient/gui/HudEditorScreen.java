@@ -659,7 +659,7 @@ public class HudEditorScreen extends Screen {
                     if (d.id().equals("add")) addBtnCx = x + BTN / 2;
                     if (d.id().equals("layouts")) layoutsBtnCx = x + BTN / 2;
                     PanelGlyphs.button(kit, "dock:" + d.id(), x, cy - BTN / 2, BTN, d.glyph(), d.tip() != null ? d.tip() : d.label(), d.enabled(), d.on(),
-                            b -> { if (b == 0) d.run().run(); });
+                            b -> { if (b == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT) d.run().run(); });
                     x += BTN + 2;
                 }
             }
@@ -1302,16 +1302,16 @@ public class HudEditorScreen extends Screen {
         double mx = click.x(), my = click.y();
         int button = click.button();
         boolean shift = (click.buttonInfo().modifiers() & InputConstants.MOD_SHIFT) != 0 || minecraft.hasShiftDown();
-        if (button == 0 && startResize(mx, my)) return true;
+        if (button == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT && startResize(mx, my)) return true;
         HudElementModule el = at(mx, my);
         if (el != null) {
-            if (button == 1) {
+            if (button == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT) {
                 if (!selection.contains(el)) { selection.clear(); selection.add(el); }
                 menuEl = el;
                 togglePop(Pop.MENU, (int) Math.round(mx), (int) Math.round(my));
                 return true;
             }
-            if (button != 0) return true;
+            if (button != com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT) return true;
             if (shift) {
                 if (!selection.remove(el)) selection.add(el);
                 return true;
@@ -1332,8 +1332,8 @@ public class HudEditorScreen extends Screen {
             for (HudElementModule s : selection) dragFrom.put(s, new int[]{left(s), top(s)});
             return true;
         }
-        if (button == 1) { togglePop(Pop.ADD, (int) Math.round(mx), (int) Math.round(my)); return true; }
-        if (button == 0) {
+        if (button == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT) { togglePop(Pop.ADD, (int) Math.round(mx), (int) Math.round(my)); return true; }
+        if (button == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT) {
             boxing = true;
             boxX0 = boxX1 = mx;
             boxY0 = boxY1 = my;

@@ -37,7 +37,7 @@ public abstract class PackEntryMixin {
 
     @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)
     private void evade$favourite(MouseButtonEvent click, boolean doubled, CallbackInfoReturnable<Boolean> cir) {
-        if (click.button() != 1 || !evade$applies()) return;
+        if (click.button() != com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT || !evade$applies()) return;
         PackOrganizer.toggleFavourite(pack.getId());
         cir.setReturnValue(true);
     }

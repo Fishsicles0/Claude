@@ -412,7 +412,7 @@ public final class ColorPicker {
         if (target == null) return false;
         double mx = lx(mouseX), my = ly(mouseY);
         if (!in(mx, my, 0, 0, PW, height())) { close(); return true; }
-        if (button != 0) return true;
+        if (button != com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT) return true;
         if (in(mx, my, PW - 32, 8, PW - 8, 32)) { close(); return true; }
         hexFocused = false;
         if (in(mx, my, PAD - 4, TOP - 4, PAD + SV_W + 4, TOP + SV_H + 4)) { dragging = Part.SV; drag(mx, my); return true; }

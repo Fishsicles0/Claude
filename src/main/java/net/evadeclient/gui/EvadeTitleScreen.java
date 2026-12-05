@@ -816,7 +816,7 @@ public class EvadeTitleScreen extends Screen {
     public boolean mouseClicked(MouseButtonEvent click, boolean doubled) {
         if (intro.full() && intro.skip()) return true;
         MouseButtonEvent c = scaled(click);
-        if (teaserY >= 0 && c.button() == 0 && c.x() >= figX1 && c.x() < figX2 && c.y() >= figY1 && c.y() < figY2) {
+        if (teaserY >= 0 && c.button() == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT && c.x() >= figX1 && c.x() < figX2 && c.y() >= figY1 && c.y() < figY2) {
             openWardrobe();
             return true;
         }

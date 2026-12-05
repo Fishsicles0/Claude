@@ -58,7 +58,7 @@ public final class Tabs {
                 int col = i == sel ? Tokens.N950 : k.hovered(tid) ? Tokens.N900 : Tokens.N700;
                 k.textCentredY(t, tx, y + (H - 4) / 2f, col, Role.STRONG);
                 int hx1 = Math.max(vx, tx - GAP / 2), hx2 = Math.min(vx + vw, tx + widths[i] + GAP / 2);
-                if (hx2 > hx1) k.hit(tid, hx1, y, hx2, y + H, (b, mx, my) -> { if (b == 0) onPick.accept(t); }, false);
+                if (hx2 > hx1) k.hit(tid, hx1, y, hx2, y + H, (b, mx, my) -> { if (b == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT) onPick.accept(t); }, false);
             }
             float uw = k.anim(id + "#w", widths[sel], Motion.SMOOTH), ux, umx = 0;
             if (net.evadeclient.render.ui.Glass.morph()) { // a liquid underline: it stretches while it glides

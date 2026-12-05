@@ -390,7 +390,7 @@ public final class WardrobeScreen extends Screen {
         String id = "card:" + it.id;
         Surface.card(kit, id, x, y, x + w, y + h, false, true, null);
         try {
-            kit.hit(id, x, y, x + w, y + h, (b, mx, my) -> { if (b == 0) preview(it); }, true);
+            kit.hit(id, x, y, x + w, y + h, (b, mx, my) -> { if (b == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT) preview(it); }, true);
             float hov = kit.anim(id + "#h", kit.hovered(id) ? 1f : 0f);
             if (kit.hovered(id)) focus = it;
             float sel = kit.anim(id + "#s", wearing || tryingThis ? 1f : 0f);
@@ -605,7 +605,7 @@ public final class WardrobeScreen extends Screen {
     /** Outfit chip: left-click wears a saved outfit (or saves into an empty one), right-click saves over it. */
     public void clickOutfit(int i, int button) {
         Wardrobe.Outfit o = Wardrobe.outfit(i);
-        if (button == 1 || o == null) {
+        if (button == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT || o == null) {
             Wardrobe.saveOutfit(i, null);
             Notifications.push("Wardrobe", "Saved outfit " + (i + 1) + (o == null ? "" : " (right-click saves over it)"), true);
         } else {

@@ -200,7 +200,7 @@ public final class FriendsPage {
                         int sx = x + 8 + k.width(r.title, Role.BODY) + 12;
                         k.textCentredY(host.fit(r.sub, Role.SMALL, x + w - 60 - sx), sx, cy, Tokens.N700, Role.SMALL);
                     }
-                    k.hit(id + "#row", x - 4, y, x + w + 4, y + r.h() - 2, (b, mx, my) -> { if (b == 0 && r.enabled) r.toggle.run(); }, false);
+                    k.hit(id + "#row", x - 4, y, x + w + 4, y + r.h() - 2, (b, mx, my) -> { if (b == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT && r.enabled) r.toggle.run(); }, false);
                     Toggle.draw(k, id, x + w - 10 - Toggle.MD_W, Math.round(cy - Toggle.MD_H / 2f), false, r.on.getAsBoolean(), r.enabled, r.toggle);
                 } finally {
                     Theme.fade = base;

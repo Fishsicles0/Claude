@@ -151,3 +151,5 @@ re: ^    @Shadow @Final private GuiGraphicsExtractor graphics;$ =>     @Shadow(r
 re: double x, double y, double z, CallbackInfoReturnable<Boolean> cir\) => double x, double y, double z, float partialTicks, CallbackInfoReturnable<Boolean> cir)
 re: ModelFeatureRenderer\.CrumblingOverlay crumbling, CallbackInfoReturnable<S> cir\) => ModelFeatureRenderer.CrumblingOverlay crumbling, boolean globallyRendered, CallbackInfoReturnable<S> cir)
 re: evade\$loopback\(String specifier, CallbackInfoReturnable<Long> cir\) => evade\$loopback(String specifier, String systemDefault, CallbackInfoReturnable<Long> cir)
+# 26.x only sorts quads: line render types can't ask for sorting
+re: RenderSetup\.builder\((LINES_PIPELINE|LINES_DEPTH_PIPELINE)\)\.sortOnUpload\(\) => RenderSetup.builder($1)

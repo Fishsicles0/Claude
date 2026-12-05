@@ -160,7 +160,7 @@ public final class Kit {
     }
 
     public void hit(String id, int x1, int y1, int x2, int y2, Runnable onClick) {
-        add(new Hit(id, x1, y1, x2, y2, onClick == null ? null : (b, x, y) -> { if (b == 0) onClick.run(); }, true));
+        add(new Hit(id, x1, y1, x2, y2, onClick == null ? null : (b, x, y) -> { if (b == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT) onClick.run(); }, true));
     }
 
     /** Register a region with a full click handler (any button, the click position). */
@@ -331,7 +331,7 @@ public final class Kit {
         if (openPopup != null && !h.id().startsWith(openPopup)) { openPopup = null; return true; }
         pressed = h.id();
         if (h.focusable()) focus(h.id(), false);
-        if (drags.containsKey(h.id()) && button == 0) {
+        if (drags.containsKey(h.id()) && button == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT) {
             dragging = h.id();
             drags.get(h.id()).drag(x, y);
         }
@@ -385,7 +385,7 @@ public final class Kit {
         if (key == InputConstants.KEY_ESCAPE && openPopup != null) { openPopup = null; return true; }
         if ((key == InputConstants.KEY_RETURN || key == InputConstants.KEY_NUMPADENTER || key == InputConstants.KEY_SPACE) && focused != null) {
             for (Hit h : done()) if (h.id().equals(focused) && h.action() != null) {
-                h.action().click(0, (h.x1() + h.x2()) / 2.0, (h.y1() + h.y2()) / 2.0);
+                h.action().click(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT, (h.x1() + h.x2()) / 2.0, (h.y1() + h.y2()) / 2.0);
                 focusVisible = true;
                 return true;
             }

@@ -131,7 +131,7 @@ public final class ShaderPackScreen extends EvadePanelScreen {
                     // One marker per state: "In use" for the live pack, a check only for a different pick waiting for Apply.
                     if (on && !live) Icons.draw(ctx, "check", rx - 12, Math.round(mid - 6), 12, Tokens.N950);
                     contentHit("row:" + key, cx, yy, cx + cw, y2, b -> {
-                        if (b != 0) return;
+                        if (b != com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT) return;
                         long now = System.currentTimeMillis();
                         boolean dbl = key.equals(lastClick) && now - lastClickAt < 400;
                         lastClick = key;

@@ -277,12 +277,12 @@ public final class QuickPlayScreen extends Screen {
     private void clickMode(Mode m, int button, boolean star) {
         QuickPlay qp = QuickPlay.instance();
         if (qp == null) return;
-        if (button == 1 || star) {
+        if (button == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT || star) {
             boolean now = qp.toggleFavourite(m);
             Notifications.push("Quick Play", (now ? "Pinned " : "Unpinned ") + m.fullName(), now);
             return;
         }
-        if (button != 0) return;
+        if (button != com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT) return;
         if (!QuickPlay.available()) {
             Notifications.push("Quick Play", "Only works on Hypixel", false);
             return;

@@ -352,16 +352,16 @@ public class CrosshairEditorScreen extends Screen {
         double mx = click.x(), my = click.y();
         int button = click.button();
         int[] c = cellAt(mx, my);
-        if (c != null && (button == 0 || button == 1)) {
+        if (c != null && (button == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT || button == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT)) {
             strokeButton = button;
-            strokeValue = button == 0 && !work.get(c[0], c[1]);
+            strokeValue = button == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT && !work.get(c[0], c[1]);
             strokeBefore = work.encode();
             lastX = c[0];
             lastY = c[1];
             paint(c[0], c[1]);
             return true;
         }
-        if (button != 0) return super.mouseClicked(click, doubled);
+        if (button != com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT) return super.mouseClicked(click, doubled);
         int preset = presetAt(mx, my);
         if (preset >= 0) {
             change(() -> work.load(CrosshairPattern.PRESETS.get(preset).pattern()));

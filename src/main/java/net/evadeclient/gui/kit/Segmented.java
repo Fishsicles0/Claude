@@ -65,7 +65,7 @@ public final class Segmented {
                 boolean hot = k.hovered(sid);
                 int col = i == sel ? Tokens.ON_ACCENT : hot ? Tokens.N900 : Tokens.N700;
                 k.textCentredY(o, sx + 10, y + H / 2f, col, Role.LABEL);
-                if (enabled) k.hit(sid, sx, y, sx + sw, y + H, (b, mx, my) -> { if (b == 0) onPick.accept(o); }, false);
+                if (enabled) k.hit(sid, sx, y, sx + sw, y + H, (b, mx, my) -> { if (b == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT) onPick.accept(o); }, false);
                 sx += sw;
             }
         } finally {

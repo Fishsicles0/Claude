@@ -72,7 +72,7 @@ public final class ReplayHudScreen extends EvadePanelScreen {
                 net.evadeclient.gui.PanelGlyphs.draw(ctx, net.evadeclient.gui.HudEditorScreen.kind(m)[1], x + 10, Math.round(mid - 6), 12, on ? Tokens.N900 : Tokens.N600);
                 kit.textCentredY(ellipsize(m.getName(), Role.STRONG, colW - 80), x + 34, mid, on ? Tokens.N950 : Tokens.N700, Role.STRONG);
                 Runnable flip = () -> { if (!project.scene.hiddenHud.remove(m.getName())) project.scene.hiddenHud.add(m.getName()); };
-                contentHit("w:" + m.getName(), x, yy, x + colW, y2, b -> { if (b == 0) flip.run(); });
+                contentHit("w:" + m.getName(), x, yy, x + colW, y2, b -> { if (b == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT) flip.run(); });
                 Toggle.draw(kit, "t:" + m.getName(), x + colW - 8 - Toggle.MD_W, Math.round(mid - Toggle.MD_H / 2f), false, on, true, flip);
             } finally {
                 Theme.fade = fd;

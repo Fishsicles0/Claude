@@ -295,12 +295,12 @@ public final class SettingsPage {
             if (r.item instanceof Setting<?> st && changed(st)) Paint.circle(k.ctx, lx - 5, r.desc != null && !host.compactLayout() ? y + 11 : midY, 4, Tokens.A500);
             // The row itself: right-click its name / middle-click resets a changed setting.
             k.hit("row:" + rid, cx - 4, y, cx + cw, y + r.h - 2, (b, mx, my) -> {
-                if (r.item instanceof Setting<?> st && changed(st) && (b == InputConstants.MOUSE_BUTTON_MIDDLE || (b == 1 && mx < lx + k.width(r.label, Role.BODY) + 8))) {
+                if (r.item instanceof Setting<?> st && changed(st) && (b == InputConstants.MOUSE_BUTTON_MIDDLE || (b == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT && mx < lx + k.width(r.label, Role.BODY) + 8))) {
                     st.reset();
                     EvadeClient.config.save();
-                } else if (b == 0 && r.item instanceof BooleanSetting bs && enabled) {
+                } else if (b == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT && r.item instanceof BooleanSetting bs && enabled) {
                     bs.toggle();
-                } else if (b == 0 && (r.kind == K_KEYBIND || r.item instanceof KeySetting)) {
+                } else if (b == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT && (r.kind == K_KEYBIND || r.item instanceof KeySetting)) {
                     startListening(r.kind == K_KEYBIND ? mod : r.item);
                 }
             }, false);
@@ -397,7 +397,7 @@ public final class SettingsPage {
                 editor.draw(k, vx - 20, my - 9, right, my + 9);
             } else if (enabled) {
                 k.hit("v:" + rid, vx, my - 8, right, my + 8, (b, mx, mmy) -> {
-                    if (b == 0) editor = new Editor(n, n.display(), 12, cp -> Character.isDigit(cp) || cp == '.' || cp == ',' || cp == '-');
+                    if (b == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT) editor = new Editor(n, n.display(), 12, cp -> Character.isDigit(cp) || cp == '.' || cp == ',' || cp == '-');
                 }, false);
                 if (k.hovered("v:" + rid)) Paint.ring(k.ctx, vx, my - 8, right, my + 8, Tokens.R_XS, Theme.alpha(Tokens.A400, 0.6f), 1);
                 k.tooltip("v:" + rid, "Type a value", n.getMin() == Math.rint(n.getMin()) && n.getMax() == Math.rint(n.getMax())

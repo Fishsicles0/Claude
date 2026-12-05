@@ -126,7 +126,7 @@ public final class ColorPicker {
         Paint.ring(k.ctx, x, y, x + 14, y + 14, Tokens.R_XS, Theme.alpha(0xFFFFFFFF, k.hovered(id) ? 0.35f : 0.1f), 1);
         if (selected) Paint.ring(k.ctx, x - 2, y - 2, x + 16, y + 16, Tokens.R_XS + 2, Tokens.A400, 2);
         int alphaBits = keepAlpha < 0 ? (c & 0xFF000000) : Math.round(keepAlpha * 255) << 24;
-        k.hit(id, x, y, x + 14, y + 14, (b, mx, my) -> { if (b == 0) onChange.accept(alphaBits | (c & 0xFFFFFF)); }, false);
+        k.hit(id, x, y, x + 14, y + 14, (b, mx, my) -> { if (b == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT) onChange.accept(alphaBits | (c & 0xFFFFFF)); }, false);
     }
 
     /** A 14 px ring handle: 2 px white over a 1 px dark outline, filled with {@code fill}. */

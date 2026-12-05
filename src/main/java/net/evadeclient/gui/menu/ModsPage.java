@@ -313,8 +313,8 @@ public final class ModsPage {
     /** The row/card body's click: left toggles, right opens the settings. */
     private Kit.ClickAction bodyClick(Module mod) {
         return (b, mx, my) -> {
-            if (b == 0) toggle(mod);
-            else if (b == 1) host.openModule(mod);
+            if (b == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT) toggle(mod);
+            else if (b == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT) host.openModule(mod);
         };
     }
 
@@ -334,7 +334,7 @@ public final class ModsPage {
         int col = pinned ? Tokens.WARN : over ? Tokens.N900 : Theme.alpha(Tokens.N600, hov);
         Icons.draw(k.ctx, "star", x, Math.round(cy - 5), 10, col);
         k.hit(id, x - 2, Math.round(cy - 7), x + 12, Math.round(cy + 7), (b, mx, my) -> {
-            if (b != 0) return;
+            if (b != com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT) return;
             boolean on = MenuState.togglePin(mod);
             Notifications.push(mod.getName(), on ? "Pinned" : "Unpinned", on);
         }, false);
