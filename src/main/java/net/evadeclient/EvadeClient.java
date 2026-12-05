@@ -51,6 +51,8 @@ public class EvadeClient implements ClientModInitializer {
         modules.get(net.evadeclient.module.client.ClientSettings.class).applyTheme();
         // Safe Start: after failed starts (or the launcher's "Start in safe mode") every Evade module starts off.
         net.evadeclient.util.SafeStart.init();
+        // Evade PvP Essentials: the optional resource pack in the jar (off until the player turns it on).
+        net.evadeclient.util.PvpPack.register();
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> { ticks++; modules.onTick(); });
         // Evade's widgets sit just under chat, so chat, the tab list and subtitles stay readable on top of them.

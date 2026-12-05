@@ -183,6 +183,10 @@ public class Performance extends Module {
     public final StatusSetting shadersNow = add((StatusSetting) new StatusSetting("Shaders Now", net.evadeclient.util.ShaderSwitch::status, "click: pick a pack")
             .onClick(() -> mc.setScreen(new net.evadeclient.gui.ShaderPackScreen(mc.currentScreen)))
             .describe("Click to pick any shader pack in your shaderpacks folder, turn shaders off, or get more packs from Modrinth."));
+    /** Evade PvP Essentials, the optional resource pack in the jar. Clicking switches it (and reloads resources). */
+    public final StatusSetting pvpPack = add((StatusSetting) new StatusSetting("PvP Essentials Pack", net.evadeclient.util.PvpPack::status, "click: switch")
+            .onClick(() -> net.evadeclient.util.Notifications.push("PvP Essentials", net.evadeclient.util.PvpPack.set(!net.evadeclient.util.PvpPack.isOn()), true))
+            .describe("Evade’s free PvP texture pack, off until you want it: smaller swords, tools, blocks, pearls, potions and shields in your hand, no fire on your screen, no crit, sharpness, sweep, explosion or totem particles, and no clouds or vignette for more FPS. Keeps your own 16x textures. Also in Resource Packs."));
     private String shadersApplied = "Leave Alone";
     public final BooleanSetting lighterOptions = add(new BooleanSetting("Lighter Video Settings", true)
             .describe("Clouds and entity shadows off, fewer particles, a smaller rain and snow area, shorter cloud distance and Improved Transparency off. Your own values come back when you turn this off."));
