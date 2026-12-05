@@ -281,17 +281,20 @@ FAE_COLS = ["#0a3a2a", "#127a4a", "#1ab86a", "#4af0a0", "#b0ffd8", "#ffffff"]
 
 
 def fae_cols(a, along, side, ph, cov):
-    col = bands(np.clip(0.3 + along * 0.5 + 0.15 * np.sin(a * 8), 0, 0.999), FAE_COLS[:5], 0.4)
+    # a shimmer of light sweeps out along the wing each loop, the sparkles twinkling under it
+    sweep = np.exp(-(((along - (ph * 1.6 - 0.3)) * 4) ** 2)) * math.sin(math.pi * ph)
+    col = bands(np.clip(0.3 + along * 0.5 + 0.15 * np.sin(a * 8) + sweep * 0.3, 0, 0.999), FAE_COLS[:5], 0.4)
     h = hash_noise(*along.shape, 571)
     tw = np.sin(h * 90 + ph * math.tau * 2) > 0.6
-    col[(h > 0.975) & tw, :3] = hexc("#ffffff")[:3]
-    col[(h > 0.96) & (h <= 0.975) & tw, :3] = hexc("#ffe8a0")[:3]
+    col[(h > 0.97) & tw, :3] = hexc("#ffffff")[:3]
+    col[(h > 0.95) & (h <= 0.97) & tw, :3] = hexc("#ffe8a0")[:3]
     return col
 
 
 def fae_glow(a, along, side, ph, cov):
     h = hash_noise(*along.shape, 571)
-    return np.where((h > 0.96) & (np.sin(h * 90 + ph * math.tau * 2) > 0.6), 1.0, 0.25 + 0.2 * along)
+    sweep = np.exp(-(((along - (ph * 1.6 - 0.3)) * 4) ** 2)) * math.sin(math.pi * ph)
+    return np.where((h > 0.95) & (np.sin(h * 90 + ph * math.tau * 2) > 0.6), 1.0, 0.25 + 0.2 * along + 0.45 * sweep)
 
 
 w3_wings("fae_wings", "Fae Wings",

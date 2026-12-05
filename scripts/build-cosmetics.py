@@ -790,7 +790,7 @@ def hd_trim(cv, top, bottom, color, light, stitch=None):
         cv.arr[top // 2, m, :3] = hexc(stitch)[:3]
 
 
-def lining_binding(cv, bind, thread, unit=1.0, light=None):
+def lining_binding(cv, bind, thread, unit=1.0, light=None, stitch=True):
     """The bound edge of a cape's lining, `unit` model units wide all round: piping rounded by its light (a dark
     outline at both sides, a lit crown), with a running stitch along its middle. The cape's thin edges sample this
     band 1:1 (see CAPE_EDGES), so it also reads as the rolled hem seen edge-on."""
@@ -811,7 +811,7 @@ def lining_binding(cv, bind, thread, unit=1.0, light=None):
     cv.arr[band] = rgb[band]
     # a running stitch down the middle of the band, following it round the corners
     along = np.where(np.minimum(x, cv.w - 1 - x) < np.minimum(y, cv.h - 1 - y), y, x)
-    st = band & (np.abs(d - (w - 1) / 2) < max(0.75, cv.s / 16)) & ((along % (cv.s * 0.5)) < cv.s * 0.28)
+    st = band & (np.abs(d - (w - 1) / 2) < max(0.75, cv.s / 16)) & ((along % (cv.s * 0.5)) < cv.s * 0.28) & stitch
     cv.arr[st, :3] = (hexc(thread) if isinstance(thread, str) else np.asarray(thread, np.float32))[:3]
     cv.arr[band, 3] = 1
     cv.em[band] = 0
@@ -841,7 +841,7 @@ def lining_label(cv, cx, cy, thread, ground="#efe6d2"):
     cv.arr[y0 - 1:y0 + h + 1, x0 - 1:x0 + w + 1, 3] = 1
 
 
-def lining_hd(color_top, color_bottom, quilt):
+def lining_hd(color_top, color_bottom, quilt, edge_stitch=True):
     """Every cape's lining: padded satin quilted in diamonds (each pad lit at its crown and shaded into its seams, the
     seams sewn with a running stitch), a soft diagonal sheen across the satin, a bound edge all round (lining_binding,
     which the cape's thin edges sample too) and a woven maker's label under the collar. Crisp bands, no noise (it
@@ -878,7 +878,10 @@ def lining_hd(color_top, color_bottom, quilt):
         rgb[knot, :3] = mix(q, np.ones(4, np.float32), 0.25)[:3]
         cv.arr[:] = rgb
         cv.arr[..., 3] = 1
-        lining_binding(cv, mix(bot, q, 0.45), mix(q, np.ones(4, np.float32), 0.3), light=mix(q, np.ones(4, np.float32), 0.35))
+        # edge_stitch=False: plain piping, no running stitch. The cape's thin edges sample this band, and seen edge-on
+        # from above (the website's previews) a stitch reads as a broken dotted line along the shoulders
+        lining_binding(cv, mix(bot, q, 0.45), mix(q, np.ones(4, np.float32), 0.3), light=mix(q, np.ones(4, np.float32), 0.35),
+                       stitch=edge_stitch)
         lining_label(cv, W / 2, 2.15, q)
     return p
 

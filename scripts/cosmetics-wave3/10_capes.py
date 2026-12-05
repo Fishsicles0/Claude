@@ -68,8 +68,13 @@ def w3_cape(id, name, desc, outer, pal, trim, lining, phys=(0.45, 1.1, 1.1), em_
         cv.arr[..., 3] = 1
         outer(cv)
         mc_crisp(cv, pal, edge=edge, em_cols=em_pal, alpha=False)
-        mc_cape_trim(cv, trim[0], trim[1], stitch=trim[2])
-    item(id, name, "CAPE", "SPECIAL", 0, desc, cape_bones_hd(painter, lining_hd(*lining)), layout=CAPE_HD,
+        # the collar binding without the gold running stitch (a fine dotted line at the shoulders that read as a
+        # rendering glitch on the website and in the Wardrobe): a solid thread-coloured piping instead
+        mc_cape_trim(cv, trim[0], trim[1], stitch=None)
+        top = cape_top(cv)
+        if top >= 4:
+            cv.arr[top // 2, :, :3] = mix(hexc(trim[1]), hexc(trim[2]), 0.45)[:3]
+    item(id, name, "CAPE", "SPECIAL", 0, desc, cape_bones_hd(painter, lining_hd(*lining, edge_stitch=False)), layout=CAPE_HD,
          view=CAPE_VIEW, animation=dict(CAPE_HD_FX, frames=W3_FRAMES, frametime=frametime, interpolate=False),
          physics={"stiffness": phys[0], "lift": phys[1], "sway": phys[2]})
     W3_CAPES.append(id)

@@ -110,7 +110,10 @@ w3_back_item("sun_disc", "Sun Disc", "A blazing golden disc of rays floats behin
 def ghost_flame_fn(cv, face, ph):
     t, u = cv.yy(), cv.xx()
     n = np.roll(pnoise(cv.h, cv.w, 2, 651, 3, aspect=1.5), -int(round(ph * cv.h)), 0)
-    shape = (n * 0.5 + (0.5 - np.abs(u - 0.5)) * 1.3 + t * 0.8) > 1.0
+    f = int(round(ph * 16)) % 16
+    tall = [0.0, 0.18, 0.32, 0.12, 0.26, 0.05, 0.3, 0.2, 0.08, 0.34, 0.16, 0.02, 0.28, 0.22, 0.1, 0.3][f]
+    lean = math.sin(ph * math.tau * 3) * 0.12
+    shape = (n * 0.5 + (0.5 - np.abs(u - 0.5 - lean * (1 - t))) * 1.3 + t * 0.8 + tall * 0.6) > 1.0
     cv.arr[:] = bands(np.clip(t * 0.7 + (0.5 - np.abs(u - 0.5)) * 0.5, 0, 0.999), ["#1a4aff", "#3a9aff", "#8ae0ff", "#e8ffff"], 0.3)
     cv.arr[..., 3] = shape
     if face in ("top", "bottom"):
@@ -118,8 +121,23 @@ def ghost_flame_fn(cv, face, ph):
     return shape * 1.0
 
 
+def lantern_iron_fn(cv, face, ph):
+    t, u = cv.yy(), cv.xx()
+    y, x = cv.grid()
+    k = {"top": 0.1, "bottom": 0.9}.get(face, 0.25 + t * 0.5)
+    cv.arr[:] = bands(np.clip(k + hash_noise(cv.h, cv.w, 653) * 0.15, 0, 0.999), ["#6a6a7a", "#5a5a68", "#3a3a46", "#22222a"], 0.3)
+    rivet = ((x % 4) == 2) & ((y == 1) | (y == cv.h - 2))
+    cv.arr[rivet, :3] = hexc("#a8acb8")[:3]
+    if face == "top":
+        vent = (np.abs(t - 0.5) < 0.25) & ((x % 3) == 1) & (np.abs(u - 0.5) < 0.3)
+        cv.arr[vent, :3] = hexc("#0a0a10")[:3]
+        glow = (np.abs(t - 0.5) < 0.25) & ((x % 3) == 1) & (np.abs(u - 0.5) < 0.3)
+        cv.arr[glow & (hash_noise(cv.h, cv.w, 654) > 0.5), :3] = mix(hexc("#1a4aff"), hexc("#8ae0ff"), 0.5 + 0.5 * math.cos(ph * math.tau * 3))[:3]
+    return None
+
+
 def spirit_lantern():
-    iron = w3_box(["#5a5a68", "#3a3a46", "#22222a"], "#0a0a10")
+    iron = w3_anim_box(lantern_iron_fn, "#0a0a10")
     glass = w3_box(["#3a5a7a", "#2a4060", "#1a2a40"], None)
     flame = w3_anim_box(ghost_flame_fn)
     return [Bone("lantern", "body", (0, 4, 4), (0, 0, -10), cubes=[
@@ -137,25 +155,54 @@ w3_back_item("spirit_lantern", "Spirit Lantern", "An iron lantern on your back h
 
 def tome_page_fn(cv, face, ph):
     t, u = cv.yy(), cv.xx()
-    cv.arr[:] = bands(np.clip(0.2 + t * 0.3, 0, 0.999), ["#fff4dc", "#f0e0c0", "#d8c098"], 0.3)
+    cv.arr[:] = bands(np.clip(0.2 + t * 0.3 + 0.12 * math.sin(ph * math.tau * 2), 0, 0.999), ["#fffbe8", "#fff4dc", "#f0e0c0", "#d8c098"], 0.3)
+    y, x = cv.grid()
+    if face in ("east", "west", "bottom"):     # the page block's edges: stacked leaves, gilt along the middle
+        leaf = ((y if face == "bottom" else y) % 2) == 0 if face != "bottom" else (x % 2) == 0
+        cv.arr[leaf, :3] = hexc("#c8b080")[:3]
+        gilt = np.abs(cv.yy() - 0.5) < 0.15 if face != "bottom" else np.abs(cv.xx() - 0.5) < 0.15
+        cv.arr[gilt & ~leaf, :3] = hexc("#e8c860")[:3]
+        return None
     if face not in ("north", "south", "top"):
         return None
-    y, x = cv.grid()
     line = ((y // 3) % 2 == 0) & (u > 0.1) & (u < 0.9) & (t > 0.08) & (t < 0.92)
     glyph = line & (hash_noise(cv.h, cv.w, 661) > 0.45)
     row = (y // 6).astype(int)
     nrows = max(1, cv.h // 6)
     lit = ((row - int(ph * nrows)) % nrows) < 2
+    near = ((row - int(ph * nrows)) % nrows) == 2
     cv.arr[glyph, :3] = hexc("#6a4a8a")[:3]
-    cv.arr[glyph & lit, :3] = hexc("#b07aff")[:3]
-    return (glyph & lit) * 0.9
+    cv.arr[line & lit & ~glyph, :3] = hexc("#e8d8ff")[:3]
+    cv.arr[glyph & near, :3] = hexc("#9a6ae0")[:3]
+    cv.arr[glyph & lit, :3] = hexc("#d8b0ff")[:3]
+    return (glyph & lit) * 1.0 + (glyph & near) * 0.45 + (line & lit & ~glyph) * 0.25
+
+
+def tome_cover_fn(cv, face, ph):
+    t, u = cv.yy(), cv.xx()
+    y, x = cv.grid()
+    cv.arr[:] = bands(np.clip(0.25 + t * 0.4 + hash_noise(cv.h, cv.w, 667) * 0.12, 0, 0.999), ["#9a4ae0", "#8a3ad0", "#5a1a9a", "#3a0e6a"], 0.3)
+    if face not in ("top", "bottom"):
+        return None
+    c = 3
+    corner = ((x < c) | (x >= cv.w - c)) & ((y < c) | (y >= cv.h - c))
+    cv.arr[corner, :3] = hexc("#e8b83a")[:3]
+    d = np.sqrt((u - 0.5) ** 2 + ((t - 0.5) * cv.h / cv.w) ** 2)
+    ring = np.abs(d - 0.28) < 0.035
+    ang = np.arctan2(t - 0.5, u - 0.5)
+    spoke = (d < 0.26) & (np.abs(np.sin(ang * 3)) < 0.18)
+    glow = 0.5 + 0.5 * math.cos(ph * math.tau * 2)
+    cv.arr[ring | spoke, :3] = mix(hexc("#b07aff"), hexc("#f0e0ff"), glow)[:3]
+    return (ring | spoke) * (0.3 + 0.7 * glow)
 
 
 def arcane_tome():
-    cover = w3_box(["#8a3ad0", "#5a1a9a", "#3a0e6a"], "#1a0430")
+    cover = w3_anim_box(tome_cover_fn, "#1a0430")
     page = w3_anim_box(tome_page_fn)
     gold = w3_box(["#fff0a8", "#e8b83a", "#b8801a"], "#3a2408")
-    return [Bone("tome", "body", (4, 2, 6), (-20, 20, 10), cubes=[
+    # floats behind the right shoulder, tipped up so its open pages face back and up at whoever is behind you (lying
+    # flat it read as a plank stuck through the shoulder from the front)
+    return [Bone("tome", "body", (4, 1, 7), (-58, 18, 8), cubes=[
         Cube((0, 0, 5), (5, 1, 7), cover), Cube((-5, 0, 5), (5, 1, 7), cover),
         Cube((0.5, -1, 5.5), (4, 1, 6), page), Cube((-4.5, -1, 5.5), (4, 1, 6), page),
         Cube((-0.5, -0.5, 5), (1, 1, 7), gold)], anim={"type": "bob", "amp": 0.6, "speed": 0.5})]
@@ -209,15 +256,28 @@ w3_back_item("jet_thrusters", "Jet Thrusters", "Two compact turbines strapped to
 
 def keytar_fn(cv, face, ph):
     t, u = cv.yy(), cv.xx()
-    cv.arr[:] = bands(np.clip(0.2 + t * 0.5, 0, 0.999), ["#ffffff", "#e0e4f0", "#a8acc0"], 0.3)
-    if face != "south":
-        return None
+    sheen = np.exp(-((u - t * 0.4 - 0.2) ** 2) / 0.01) * 0.25
+    cv.arr[:] = bands(np.clip(0.2 + t * 0.5 - sheen, 0, 0.999), ["#ffffff", "#e0e4f0", "#a8acc0", "#7a7e90"], 0.3)
     y, x = cv.grid()
+    if face != "south":
+        # the rim: a strip of light chasing round the body in the keys' colours
+        strip = np.abs(t - 0.5) < 0.18 if face in ("north", "top", "bottom") else np.abs(u - 0.5) < 0.25
+        h = (u * 0.5 + {"north": 0, "top": 0.25, "bottom": 0.5}.get(face, 0.75) - ph) % 1.0
+        col = hsv_rgb(np.floor(h * 8) / 8, 0.7, 1.0)
+        cv.arr[strip, :3] = col[strip]
+        if face == "north":
+            knob = ((np.abs(u - 0.12) < 0.04) | (np.abs(u - 0.2) < 0.04)) & (np.abs(t - 0.25) < 0.12)
+            cv.arr[knob, :3] = hexc("#2a2a34")[:3]
+        return strip * 0.7
+    knob = ((np.abs(u - 0.08) < 0.035) | (np.abs(u - 0.16) < 0.035)) & (np.abs(t - 0.5) < 0.12)
+    cv.arr[knob, :3] = hexc("#2a2a34")[:3]
+    pitch = (u > 0.03) & (u < 0.2) & (np.abs(t - 0.82) < 0.05)
+    cv.arr[pitch, :3] = hexc("#3af0ff")[:3]
     key = ((x % 4) != 0) & (t > 0.3) & (t < 0.8) & (u > 0.25) & (u < 0.95)
     h = ((x // 4) / 12 - ph) % 1.0
     cv.arr[key, :3] = hsv_rgb(np.floor(h * 8)[key] / 8, 0.75, 1.0)
     cv.arr[~key & (t > 0.3) & (t < 0.8) & (u > 0.25) & (u < 0.95), :3] = hexc("#1a1a24")[:3]
-    return key * 0.85
+    return key * 0.85 + pitch * (0.5 + 0.5 * math.cos(ph * math.tau * 2))
 
 
 def keytar():

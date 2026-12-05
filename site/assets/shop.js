@@ -454,13 +454,25 @@ async function buildModel(viewer, it, model) {
   };
   const tint = it.defaultColor || null;
   const byName = {};
+  // Shared motion, as the client's CosmeticMotion keeps it per player: walking speed (blocks a tick over 0.28, walk
+  // about .77, run 1), the ripple clock a cape's lower panels wave on, the wing clock, and the bouncy pendulum that
+  // dangling parts hang from. Ticked first each frame, before any bone reads it.
+  const st = { speed: 0, ripple: 0, wingClock: 0, capeX: 0, capeV: 0, dp: 0, dpv: 0, last: 0 };
+  anims.push(t => {
+    const dt = Math.min(.1, Math.max(0, t - st.last)); st.last = t;
+    const hs = motion.moving > 1 ? 1 : motion.moving ? .77 : 0;
+    st.speed += (hs - st.speed) * (1 - Math.exp(-dt * 6));
+    st.ripple += dt * (.45 + 2.4 * st.speed);
+    const dk = 110, dc = 2 * Math.sqrt(dk) * .3, tp = st.speed * 22;
+    for (let left = dt; left > 1e-5;) { const h = Math.min(left, 1 / 120); left -= h; st.dpv += (dk * (tp - st.dp) - dc * st.dpv) * h; st.dp += st.dpv * h; }
+  });
   for (const b of model.bones || []) {
     const outer = new T.Group(), inner = new T.Group();
     const piv = b.pivot || [0, 0, 0], rot = (b.rotation || [0, 0, 0]).map(a => a * Math.PI / 180);
     outer.position.set(...piv); outer.rotation.order = "ZYX"; outer.rotation.set(...rot);
     inner.position.set(-piv[0], -piv[1], -piv[2]);
     outer.add(inner);
-    const see = b.alpha < 1 || b.glass || b.emissive;
+    const see = !!(b.alpha < 1 || b.glass || b.emissive);
     // an emissive bone is unlit (its texture at full strength, as in the thumbnails); a glow layer adds to the lit colour
     const opts = { map: tex, transparent: see, alphaTest: see ? 1e-3 : .1, side: 2, opacity: b.alpha == null ? 1 : b.alpha, depthWrite: !see };
     const mat = new T.Mat({ ...opts, color: b.emissive ? "#000000" : b.tint && tint ? tint : "#ffffff",
@@ -494,17 +506,39 @@ async function buildModel(viewer, it, model) {
         const target = motion.moving * 22 * phys.lift + (motion.moving ? Math.sin(t * 11) * motion.moving * 2.5 * (1.2 - phys.stiffness) : 0);
         for (let left = dt; left > 1e-5;) { const h = Math.min(left, 1 / 120); left -= h; v += (k * (target - x) - c * v) * h; x += v * h; }
         outer.rotation.x = R(9 + x + 1.5 * Math.sin(t * 1.6) * phys.sway);
+        st.capeX = x; st.capeV = v;
+      });
+    } else if (a.type === "cape_bend") {
+      // a lower panel of a cloth cape (child of the panel above): curls back the harder the cape swings, lags when the
+      // swing changes, and carries a wave running down from the shoulders (CosmeticDraw "cape_bend")
+      anims.push(() => {
+        const k = +a.amp || 0, moving = motion.moving > 0;
+        const sp = moving ? st.speed : .25, clk = moving ? st.ripple : st.last * .55;
+        let bend = st.capeX * .16 - Math.max(-120, Math.min(120, st.capeV)) * .02;
+        bend += Math.sin((clk - ph) * TAU) * (1.1 + 5.5 * Math.min(1.2, sp));
+        outer.rotation.x = base[0] - R(Math.max(-9, Math.min(24, bend * k)));
       });
     } else if (a.type === "wing") {
       let clock = 0, rate = 1, last = 0;
       anims.push(t => {
         const dt = Math.min(.1, Math.max(0, t - last)); last = t;
-        rate += ((motion.moving > 1 ? 1.8 : 1) - rate) * (1 - Math.exp(-dt * 5)); clock += dt * rate;
+        rate += ((motion.moving > 1 ? 1.8 : 1) - rate) * (1 - Math.exp(-dt * 5)); clock += dt * rate; st.wingClock = clock;
         const w = wave(clock * (a.speed || 1) + ph, a.ease === "flap");
         outer.rotation.y = base[1] + R((a.side || 1) * ((a.base || 0) + (a.amp || 0) * (motion.moving > 1 ? 1.3 : 1) * w));
         outer.rotation.x = base[0] + R((a.lift || 0) * Math.max(0, w));
       });
-    } else if (a.type === "pet") anims.push(t => { // bobs up from its seat, hops now and then, sways a little
+    } else if (a.type === "wing_tip") anims.push(() => {
+      // an outer wing panel: follows the beat a fraction of a cycle behind, so the wing bends instead of flapping flat
+      const w = wave(st.wingClock * (a.speed || 1) - .12 + ph, a.ease === "flap");
+      outer.rotation.y = base[1] + R((a.side || 1) * ((a.base || 0) + (a.amp || 0) * (motion.moving > 1 ? 1.3 : 1) * w));
+    });
+    else if (a.type === "dangle") anims.push(t => {
+      // hangs from its pivot: swings back as the player walks or runs (a bouncy pendulum), a soft sway otherwise
+      const k = +a.amp || 1;
+      outer.rotation.x = base[0] + R(st.dp * k + Math.sin((t * .5 + ph) * TAU) * 2.5 * k);
+      outer.rotation.z = base[2] + R(Math.sin((t * .37 + ph) * TAU) * 3 * k);
+    });
+    else if (a.type === "pet") anims.push(t => { // bobs up from its seat, hops now and then, sways a little
       let dy = -(.5 + .5 * Math.sin((t * (a.speed || 1) * .5 + ph) * TAU)) * (a.amp || .5) * 1.4;
       const cyc = (t + ph * 7) % 7;
       if (cyc < .5) dy -= Math.sin(cyc / .5 * Math.PI) * 2.5;
@@ -549,6 +583,7 @@ function softGlow() {
 const hexRgb = h => { const m = /^#?([0-9a-f]{6})$/i.exec(String(h)); const n = m ? parseInt(m[1], 16) : 0xffffff; return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
 const hash = (a, b) => { const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x); };
 function buildEffect(viewer, fx) {
+  if (simulated(fx)) return buildSimEffect(viewer, fx);
   const T = threeOf(viewer);
   const colors = Array.isArray(fx.colors) && fx.colors.length ? fx.colors : ["#ff3b4c"];
   const type = String(fx.type || "aura"), kind = String(fx.particle || "soft"), glowy = kind !== "dust";
@@ -622,6 +657,207 @@ function buildEffect(viewer, fx) {
     : type === "spiral" ? [[-R, -17, -R], [R, -16 + height + 2, R]]
     : [[-R, -17, -R], [R, fx.shape === "ring" ? -16 + from * 32 + 4 + 4 * life : Math.min(24, top), R]];
   return { group, update, bounds, dispose() { geo.dispose(); if (glowTex) glowTex.dispose(); } };
+}
+
+// The 3.2 effect kinds (trail and aura "pattern"s; ring, pillar, nova, vortex, rain, shape, lightning, fountain,
+// fireworks, crown, aurora, rings, meteor and orbit kill / win effects) are emitted by a port of the client's
+// CosmeticFx and simulated as Minecraft does it, 20 ticks a second: each particle moves by its velocity, which drag
+// slows and gravity pulls, for its life. Kill and win effects replay after a short pause; a trail is laid along a path
+// the preview walks (+z, 2 blocks a second); an aura runs on the clock. Units here: blocks, feet at 0 (px on screen).
+const SIM_TRAILS = new Set(["helix", "ribbon", "footsteps", "rings", "zigzag", "comet"]);
+const SIM_AURAS = new Set(["orbit", "halo", "helix", "ground"]);
+const SIM_EFFECTS = { ring: 14, pillar: 24, fountain: 24, vortex: 30, rain: 30, shape: 16, lightning: 12, fireworks: 60, aurora: 60,
+  crown: 50, meteor: 50, orbit: 50, rings: 40, nova: 6 };
+function simulated(fx) {
+  const type = String(fx.type || ""), pat = String(fx.pattern || "");
+  return type === "trail" ? SIM_TRAILS.has(pat) : type === "aura" ? SIM_AURAS.has(pat) : SIM_EFFECTS[type] !== undefined;
+}
+function buildSimEffect(viewer, fx) {
+  const T = threeOf(viewer), TAU = Math.PI * 2;
+  const num = (v, d) => Number.isFinite(+v) && v !== null && v !== undefined ? +v : d;
+  const type = String(fx.type || ""), pat = String(fx.pattern || ""), kind = String(fx.particle || "soft");
+  const cols = (Array.isArray(fx.colors) && fx.colors.length ? fx.colors : ["#ffffff"]).slice(0, 8).map(hexRgb);
+  const size = num(fx.size, 1), soft = kind === "soft", glowy = kind !== "dust";
+  const life = Math.max(.2, Math.min(4, num(fx.life, 1.2))), fade = num(fx.fade, .25), sizeEnd = Math.max(0, Math.min(3, num(fx.sizeEnd, .4)));
+  const gravity = Math.max(-2, Math.min(2, num(fx.gravity, -.15))) / 16;
+  const each = !!fx.each, rate = num(fx.rate, 4) / 20, count = num(fx.count, 30);
+  const allowance = Math.min(count, 120);
+  const trail = type === "trail", aura = type === "aura", len = trail || aura ? 0 : SIM_EFFECTS[type];
+  const CAP = 420, live = [];
+  let rnd = Math.random;
+  const seeded = s => { let a = s >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
+  const gauss = () => { let u = 0, v = 0; while (!u) u = rnd(); while (!v) v = rnd(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(TAU * v); };
+  const dim = c => c.map(x => x * 3 / 5);
+  const spawn = (c, sz, x, y, z, vx, vy, vz) => {
+    if (live.length >= CAP) return;
+    const grad = soft ? (cols.length >= 2 && !each ? cols : [c, each ? dim(c) : c]) : [c];
+    const max = soft ? Math.max(4, Math.round(life * 20 * (.85 + rnd() * .3))) : Math.round(10 + rnd() * 14);
+    live.push({ x, y, z, vx, vy, vz, age: 0, max, grad, sz: sz * (soft ? 1 : .8), r: rnd() });
+  };
+  const fib = (i, n) => { const y = 1 - 2 * (i + .5) / n, rr = Math.sqrt(1 - y * y), a = i * 2.399963229728653; return [Math.cos(a) * rr, y, Math.sin(a) * rr]; };
+  const nova = (k, at, sp) => { k = Math.max(16, k); for (let i = 0; i < k; i++) { const d = fib(i, k); spawn(cols[i % cols.length], size, at[0], at[1], at[2], d[0] * sp, d[1] * sp, d[2] * sp); } };
+  const burst = (n, at) => { for (let i = 0; i < n; i++) spawn(cols[i % cols.length], size, at[0], at[1], at[2], gauss() * .18, rnd() * .25, gauss() * .18); };
+  const bolt = (r) => {
+    let prev = [(r() - .5) * 2, 7, (r() - .5) * 2];
+    for (let s = 1; s <= 9; s++) {
+      const f = s / 9, j = s === 9 ? 0 : .55 * (1 - f * .6), next = [(r() - .5) * j, 7 * (1 - f), (r() - .5) * j];
+      for (let i = 0; i < 6; i++) { const q = i / 6; spawn(cols[i === 0 ? 0 : Math.min(1, cols.length - 1)], size, prev[0] + (next[0] - prev[0]) * q, prev[1] + (next[1] - prev[1]) * q, prev[2] + (next[2] - prev[2]) * q, 0, 0, 0); }
+      prev = next;
+    }
+  };
+  const shapeAt = (shape, n, scale) => {
+    const k = Math.max(24, Math.min(80, n));
+    for (let i = 0; i < k; i++) {
+      const t = i / k; let x, y;
+      if (shape === "star") {
+        const edge = (t * 10) % 1, p0 = Math.floor(t * 10), a0 = p0 * Math.PI / 5 - Math.PI / 2, a1 = (p0 + 1) * Math.PI / 5 - Math.PI / 2;
+        const r0 = p0 % 2 === 0 ? .6 : .25, r1 = p0 % 2 === 0 ? .25 : .6;
+        x = Math.cos(a0) * r0 * (1 - edge) + Math.cos(a1) * r1 * edge; y = -(Math.sin(a0) * r0 * (1 - edge) + Math.sin(a1) * r1 * edge);
+      } else if (shape === "diamond") {
+        const a = t * 4, f = a % 1, q = Math.floor(a), v = [[0, .6], [.42, 0], [0, -.6], [-.42, 0]];
+        x = v[q][0] + (v[(q + 1) % 4][0] - v[q][0]) * f; y = v[q][1] + (v[(q + 1) % 4][1] - v[q][1]) * f;
+      } else if (shape === "swords") {
+        const f = (t * 2) % 1, s = t < .5 ? 1 : -1; x = (f - .5) * 1.1 * s; y = (f - .5) * 1.1; if (Math.abs(f - .82) < .06) x += .12 * s;
+      } else { const a = t * TAU; x = 16 * Math.pow(Math.sin(a), 3) / 17 * .55; y = (13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)) / 17 * .55; }
+      x *= scale; y *= scale;
+      spawn(cols[i % cols.length], size, x, 1.3 + y, 0, x * .02, y * .02, 0); // in the player's own plane, facing the camera
+    }
+  };
+  // ---- emitters, one tick each (CosmeticFx.pattern and CosmeticFx.shaped)
+  let carry = 0, walked = 0, effAge = 0, seed = 1;
+  const SPEED = 2 / 20; // a trail's preview walks 2 blocks a second
+  const emitTrail = () => {
+    carry += rate; const n = Math.floor(carry); carry -= n;
+    const before = walked, step = SPEED, after = before + step; walked = after;
+    const px = 0, pz = after, dz = step, fz = 1, sx = -1; // walking +z: forward (0, 1), side (-1, 0) as the client's (-fz, fx)
+    const at = f => [0, pz - dz + dz * f];
+    if (pat === "helix") for (let i = 0; i < Math.max(2, n); i++) {
+      const f = (i + 1) / Math.max(2, n), d = before + step * f, ph = d * TAU / 1.6 + (i % 2) * Math.PI, b = at(f);
+      spawn(cols[i % 2 % cols.length], size, b[0] + sx * Math.cos(ph) * .42, .85 + Math.sin(ph) * .42, b[1] - .35, 0, .004, 0);
+    } else if (pat === "ribbon") { const k = Math.max(2, Math.ceil(step / .08)); for (let i = 0; i < k; i++) {
+      const f = (i + 1) / k, d = before + step * f, b = at(f);
+      spawn(cols[Math.floor(d * 1.5) % cols.length], size, b[0], 1.05 + Math.sin(d * 2.2) * .12, b[1] - .4, 0, 0, 0);
+    } } else if (pat === "footsteps") { for (let s = Math.floor(before / .62) + 1; s * .62 <= after; s++) {
+      const f = (s * .62 - before) / step, side = s % 2 === 0 ? .16 : -.16, b = at(f);
+      for (let j = 0; j < 3; j++) spawn(cols[s % cols.length], size, b[0] + sx * side, .03, b[1] + fz * (j - 1) * .07, 0, 0, 0);
+    } } else if (pat === "rings") { for (let s = Math.floor(before / 1.1) + 1; s * 1.1 <= after; s++) {
+      const b = at((s * 1.1 - before) / step);
+      for (let j = 0; j < 12; j++) { const a = j * TAU / 12; spawn(cols[j % cols.length], size, b[0] + Math.cos(a) * .15, .05, b[1] + Math.sin(a) * .15, Math.cos(a) * .09, 0, Math.sin(a) * .09); }
+    } } else if (pat === "zigzag") { const k = Math.max(2, Math.ceil(step / .07)); for (let i = 0; i < k; i++) {
+      const f = (i + 1) / k, d = before + step * f, z = d / .3, tri = 2 * Math.abs(z - Math.floor(z) - .5) - .5, b = at(f);
+      spawn(cols[Math.floor(rnd() * cols.length)], size, b[0] + sx * tri * .5, .12, b[1], 0, .003, 0);
+    } } else if (pat === "comet") for (let i = 0; i < Math.max(2, n); i++) {
+      const f = rnd(), b = at(f);
+      spawn(cols[i % cols.length], size * (.6 + .6 * f), b[0] + gauss() * .05, .25 + gauss() * .05, b[1] + gauss() * .05, 0, .01, -fz * .03);
+    }
+  };
+  const emitAura = t => {
+    carry += rate; const n = Math.floor(carry); carry -= n;
+    if (pat === "orbit") { if (n > 0) for (let i = 0; i < 3; i++) { const a = t * TAU / 2.4 + i * TAU / 3, h = .9 + Math.sin(t * 1.7 + i * 2) * .25; spawn(cols[i % cols.length], size, Math.cos(a) * .75, h, Math.sin(a) * .75, 0, 0, 0); } }
+    else if (pat === "halo") for (let i = 0; i < Math.max(2, n); i++) { const a = t * 1.4 + rnd() * TAU; spawn(cols[i % cols.length], size, Math.cos(a) * .42, 2.15, Math.sin(a) * .42, 0, .002, 0); }
+    else if (pat === "helix") for (let i = 0; i < Math.max(2, n); i++) { const h = rnd() * 2, a = h * 3.2 - t * 2.4 + (i % 2) * Math.PI; spawn(cols[i % 2 % cols.length], size, Math.cos(a) * .55, h, Math.sin(a) * .55, 0, .012, 0); }
+    else if (pat === "ground") for (let i = 0; i < n; i++) { const a = rnd() * TAU; spawn(cols[Math.floor(rnd() * cols.length)], size, Math.cos(a) * .7, .05, Math.sin(a) * .7, 0, .03, 0); }
+  };
+  const emitEffect = age => {
+    const per = Math.max(1, Math.floor(allowance / Math.max(1, Math.floor(len / 2)))), pick = () => cols[Math.floor(rnd() * cols.length)];
+    if (type === "ring") { if (age === 0 || age === 5) { const k = Math.max(12, Math.floor(allowance / 2)); for (let i = 0; i < k; i++) { const a = i * TAU / k; spawn(cols[i % cols.length], size, Math.cos(a) * .3, .15 + age * .04, Math.sin(a) * .3, Math.cos(a) * .42, 0, Math.sin(a) * .42); } } }
+    else if (type === "pillar") { for (let i = 0; i < per; i++) { const a = rnd() * TAU, rr = rnd() * .28; spawn(pick(), size, Math.cos(a) * rr, rnd() * .4, Math.sin(a) * rr, 0, .32 + rnd() * .2, 0); } if (age === len - 1) nova(allowance, [0, 3.6, 0], .22); }
+    else if (type === "nova") { if (age === 0) nova(allowance, [0, 1, 0], .34); }
+    else if (type === "vortex") { if (age < len - 6) { const t = age / (len - 6); for (let i = 0; i < per; i++) { const a = t * Math.PI * 6 + i * TAU / per, rad = 1.5 * (1 - t) + .15; spawn(cols[i % cols.length], size, Math.cos(a) * rad, .2 + t * 1.4, Math.sin(a) * rad, -Math.sin(a) * .12, .01, Math.cos(a) * .12); } } else if (age === len - 6) nova(allowance, [0, 1.6, 0], .3); }
+    else if (type === "rain") { if (age < len - 8) for (let i = 0; i < per; i++) { const a = rnd() * TAU, rr = Math.sqrt(rnd()) * 1.1; spawn(pick(), size, Math.cos(a) * rr, 3.2 + rnd() * .3, Math.sin(a) * rr, 0, -.28, 0); } }
+    else if (type === "shape") { if (age === 0 || age === 7) shapeAt(String(fx.shape || ""), allowance, age === 0 ? 1 : 1.35); }
+    else if (type === "lightning") { if (age === 0 || age === 4) bolt(seeded(seed * 7919 + age)); if (age === 0) burst(Math.floor(allowance / 2), [0, .2, 0]); }
+    else if (type === "fountain") { if (age < len - 8) for (let i = 0; i < per; i++) spawn(pick(), size, 0, .3, 0, gauss() * .07, .42 + rnd() * .16, gauss() * .07); }
+    else if (type === "fireworks") {
+      const shot = Math.floor(age / 12), at = age % 12; if (shot >= 5) return;
+      const sr = seeded(seed * 31 + shot * 31), ox = (sr() - .5) * 5, oz = (sr() - .5) * 5, top = 3.2 + sr() * 2.2;
+      if (at < 6) { const y = .6 + (top - .6) * (at + 1) / 6; for (let i = 0; i < 2; i++) spawn(cols[shot % cols.length], size * .6, ox, y - i * .25, oz, 0, -.02, 0); }
+      else if (at === 6) { const k = Math.max(16, allowance), ca = cols[shot % cols.length], cb = cols[(shot + 1) % cols.length]; for (let i = 0; i < k; i++) { const d = fib(i, k); spawn(i % 3 === 0 ? cb : ca, size, ox, top, oz, d[0] * .28, d[1] * .28, d[2] * .28); } }
+    } else if (type === "crown") {
+      for (let i = 0; i < 12; i++) { const a = age * .12 + i * TAU / 12, h = 2.25 + (i % 2 === 0 ? .18 : 0); spawn(cols[i % cols.length], size, Math.cos(a) * .55, h, Math.sin(a) * .55, 0, .004, 0); }
+      if (age % 3 === 0) for (let i = 0; i < 3; i++) { const a = rnd() * TAU; spawn(pick(), size * .7, Math.cos(a) * .6, 2.3, Math.sin(a) * .6, 0, .08, 0); }
+    } else if (type === "aurora") { for (let i = 0; i < per; i++) {
+      const a = rnd() * TAU, wave = Math.sin(a * 3 + age * .18) * .5, h = 2.4 + wave + rnd() * 1.2, ci = Math.floor((h - 1.9) / 1.8 * cols.length);
+      spawn(cols[Math.max(0, Math.min(cols.length - 1, ci))], size, Math.cos(a) * 2.4, h, Math.sin(a) * 2.4, 0, -.015, 0);
+    } } else if (type === "rings") { if (age % 8 === 0) for (let i = 0; i < 18; i++) { const a = i * TAU / 18; spawn(cols[Math.floor(age / 8) % cols.length], size, Math.cos(a) * .85, .1, Math.sin(a) * .85, 0, .16, 0); } }
+    else if (type === "meteor") { if (age % 6 === 0 && age < len - 8) {
+      const sr = seeded(seed * 131 + age), a = sr() * TAU, rr = 1.8 + sr() * 1.6, land = [Math.cos(a) * rr, .1, Math.sin(a) * rr], from = [land[0] - Math.cos(a) * 2.5, 6.1, land[2] - Math.sin(a) * 2.5];
+      for (let i = 0; i < 14; i++) { const f = i / 13; spawn(cols[i < 4 ? 0 : i % cols.length], size * (.5 + f * .7), from[0] + (land[0] - from[0]) * f, from[1] + (land[1] - from[1]) * f, from[2] + (land[2] - from[2]) * f, 0, 0, 0); }
+      for (let i = 0; i < 10; i++) { const b = i * TAU / 10; spawn(cols[i % cols.length], size * .8, land[0], land[1], land[2], Math.cos(b) * .18, .12, Math.sin(b) * .18); }
+    } } else if (type === "orbit") {
+      const t = age / len;
+      for (let k = 0; k < 3; k++) { const a = t * Math.PI * 6 + k * TAU / 3, h = .2 + t * 2.6; for (let j = 0; j < 2; j++) spawn(cols[k % cols.length], size, Math.cos(a - j * .12) * 1.1, h, Math.sin(a - j * .12) * 1.1, 0, 0, 0); }
+      if (age === len - 1) nova(allowance, [0, 2.9, 0], .25);
+    }
+  };
+  const cycle = len ? len + Math.round(life * 20) + 12 : 0; // an effect, its particles dying away, a short pause
+  let tick = 0;
+  const step = () => {
+    if (trail) emitTrail(); else if (aura) emitAura(tick / 20);
+    else { const age = tick % cycle; if (age === 0) seed++; if (age < len) emitEffect(age); }
+    for (let i = live.length - 1; i >= 0; i--) {
+      const p = live[i];
+      if (++p.age >= p.max) { live.splice(i, 1); continue; }
+      p.x += p.vx; p.y += p.vy; p.z += p.vz;
+      p.vy -= .04 * (soft ? gravity : 0);
+      const drag = soft ? .94 : .96; p.vx *= drag; p.vy *= drag; p.vz *= drag;
+    }
+    tick++;
+  };
+  // ---- drawing: a pool of camera-facing glows (or small flakes for dust)
+  const group = new T.Group(), pool = [];
+  group.userData.fx = true;
+  const geo = new T.Box(1, 1, glowy ? .001 : 1);
+  let glowTex = null;
+  if (glowy) { glowTex = pixelated(new T.Tex(softGlow())); glowTex.magFilter = glowTex.minFilter = 1006; glowTex.needsUpdate = true; }
+  for (let i = 0; i < CAP; i++) {
+    const mat = glowy
+      ? new T.Mat({ map: glowTex, color: "#000000", emissive: "#ffffff", emissiveMap: glowTex, emissiveIntensity: 1.25, transparent: true, depthWrite: false, blending: 2 })
+      : new T.Mat({ color: "#ffffff", emissive: "#ffffff", emissiveIntensity: .35, transparent: true, depthWrite: false });
+    const m = new T.Mesh(geo, mat); m.visible = false; m.userData.glow = mat; group.add(m); pool.push(m);
+  }
+  viewer.playerObject.add(group);
+  const q = viewer.camera.quaternion.clone();
+  const draw = () => {
+    if (glowy) { group.updateWorldMatrix(true, false); group.getWorldQuaternion(q).invert().multiply(viewer.camera.quaternion); }
+    const wz = trail ? walked : 0;
+    for (let i = 0; i < CAP; i++) {
+      const m = pool[i], p = live[i];
+      if (!p) { m.visible = false; continue; }
+      const k = p.age / p.max;
+      let v = Math.max(0, Math.min(1, k / Math.max(.02, fade), (1 - k) / Math.max(.02, fade))); v = v * v * (3 - 2 * v);
+      m.visible = true;
+      m.position.set(p.x * 16, p.y * 16 - 16, (p.z - wz) * 16);
+      m.scale.setScalar((glowy ? 3.8 : 1.6) * p.sz * (soft ? 1 + (sizeEnd - 1) * k : 1) * (.8 + .4 * p.r));
+      const g = p.grad, pos = k * (g.length - 1), a = Math.min(g.length - 1, Math.floor(pos)), b = Math.min(g.length - 1, a + 1), f = pos - a;
+      const c = g[a].map((x, ci) => (x + (g[b][ci] - x) * f) / 255);
+      if (glowy) { m.material.emissive.setRGB(c[0] * v, c[1] * v, c[2] * v); m.quaternion.copy(q); }
+      else { m.material.color.setRGB(...c); m.material.emissive.setRGB(...c); m.material.opacity = v; m.rotation.set(p.age * .1 + p.r * 6, p.age * .07, 0); }
+    }
+  };
+  // where the effect reaches (player space, px), from a dry run of a whole cycle, so the preview frames all of it
+  // (the bulk of it: a few stray sparks flung far out would leave the player tiny in the middle)
+  const seen = [[], [], []], dry = cycle || 80;
+  for (let i = 0; i < dry; i++) {
+    step();
+    if (i % 2) for (const p of live) { seen[0].push(p.x * 16); seen[1].push(p.y * 16 - 16); seen[2].push(Math.max(-48, (p.z - (trail ? walked : 0)) * 16)); }
+  }
+  const lo = [-8, -17, -8], hi = [8, 16, 8];
+  seen.forEach((a, j) => {
+    if (a.length < 8) return;
+    a.sort((x, y) => x - y);
+    lo[j] = Math.min(lo[j], a[Math.floor(a.length * .04)] - 3); hi[j] = Math.max(hi[j], a[Math.ceil(a.length * .96) - 1] + 3);
+  });
+  if (!len) { live.length = 0; tick = 0; } else tick = 0, live.length = 0;
+  let simT = 0;
+  const update = t => {
+    const want = Math.floor(t * 20);
+    if (want < simT || want - simT > 200) simT = want - 40; // first frame or a long pause: catch up from a little before
+    while (simT < want) { step(); simT++; }
+    draw();
+  };
+  update(1.3);
+  return { group, update, bounds: [lo, hi], dispose() { geo.dispose(); if (glowTex) glowTex.dispose(); } };
 }
 
 // Emotes: keyframes [time, pitch, yaw, roll] (degrees, Minecraft's axes) per body part, played on a loop.
