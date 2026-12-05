@@ -41,7 +41,7 @@ public final class ReliabilityV25Test {
     private static final long BOOT_SLACK_MS = 1500, HEAP_SLACK_MB = 24;
 
     private static void check(boolean ok, String what) {
-        if (!ok) throw new AssertionError("FAILED: " + what);
+        if (!ok) { if (SoftChecks.recordFailure(what)) return; throw new AssertionError("FAILED: " + what); }
         EvadeClient.LOG.info("[gametest] PASS: {}", what);
     }
 

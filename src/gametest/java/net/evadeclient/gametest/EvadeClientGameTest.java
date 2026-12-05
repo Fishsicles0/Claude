@@ -35,6 +35,11 @@ import java.util.Locale;
 public class EvadeClientGameTest implements FabricClientGameTest {
     @Override
     public void runTest(ClientGameTestContext ctx) {
+        runAll(ctx);
+        SoftChecks.finish();
+    }
+
+    private void runAll(ClientGameTestContext ctx) {
         if (Boolean.getBoolean("evade.footage")) { Footage.film(ctx); return; } // scripts/film-footage.sh
         if (Boolean.getBoolean("evade.sitescenes")) { SiteScenes.run(ctx); return; } // website feature-row scenes (SiteScenes)
         if (Boolean.getBoolean("evade.wardrobeshot")) { WardrobeShots.run(ctx); return; } // JAVA_TOOL_OPTIONS=-Devade.wardrobeshot=true
@@ -194,7 +199,7 @@ public class EvadeClientGameTest implements FabricClientGameTest {
     }
 
     private static void check(boolean ok, String what) {
-        if (!ok) throw new AssertionError("FAILED: " + what);
+        if (!ok) { if (SoftChecks.recordFailure(what)) return; throw new AssertionError("FAILED: " + what); }
         EvadeClient.LOG.info("[gametest] PASS: {}", what);
     }
 

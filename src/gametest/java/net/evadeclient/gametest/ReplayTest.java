@@ -27,7 +27,7 @@ final class ReplayTest {
 
     static void check(boolean ok, String what) {
         System.out.println("[gametest] " + (ok ? "PASS" : "FAIL") + ": " + what);
-        if (!ok) throw new AssertionError("FAILED: " + what);
+        if (!ok) { if (SoftChecks.recordFailure(what)) return; throw new AssertionError("FAILED: " + what); }
     }
 
     /** Mean loudness (dB) of the video's sound in a narrow band around {@code hz}, from {@code at} for {@code len} s. */

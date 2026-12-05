@@ -68,7 +68,7 @@ public final class SchematicsTest {
     private SchematicsTest() {}
 
     private static void check(boolean ok, String what) {
-        if (!ok) throw new AssertionError("FAILED: " + what);
+        if (!ok) { if (SoftChecks.recordFailure(what)) return; throw new AssertionError("FAILED: " + what); }
         EvadeClient.LOG.info("[gametest] PASS: {}", what);
     }
 
