@@ -1,0 +1,23 @@
+{
+ "id": "hex_field",
+ "name": "Hex Field",
+ "slot": "AURA",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "A circle of electric hexagons under your feet, ripples of light spreading out from you.",
+ "fx": {
+  "type": "aura",
+  "particle": "spark",
+  "colors": [
+   "#FFFFFF"
+  ],
+  "rate": 3
+ },
+ "animation": {
+  "frames": 16,
+  "frametime": 2,
+  "interpolate": false
+ }
+}

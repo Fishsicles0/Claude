@@ -42,6 +42,7 @@ OUT_RES = ROOT / "src/main/resources/assets/evade/cosmetics"
 OUT_SITE = ROOT / "site-src/cosmetics"
 NAV = ROOT / "src/main/resources/assets/evade/textures/gui/nav"
 FORMAT = "evade-cosmetic-model/1"
+CATALOG_VERSION = "3.2-1"
 MAX_UV = 256           # largest UV space (model.json "texture"), each side
 MAX_FRAME_PX = 512     # largest texture frame we draw, each side (the client takes up to 1024)
 ANIM_FRAME_PX = 1024   # animated (special) items: the client's own limit
@@ -3161,8 +3162,8 @@ item("comet_cap", "Comet Beanie", "HAT", "REGULAR", 200,
      [Bone("beanie", "head", cubes=[Cube((-4, -10, -4), (8, 2, 8), knit_px, inflate=0.6),
                                     Cube((-3, -11, -3), (6, 1, 6), knit_px, inflate=0.6),
                                     Cube((-4, -8, -4), (8, 2, 8), knit_cuff_px, inflate=1.0)], tint=True),
-      Bone("pompom", "head", (0, -12, 0), cubes=[Cube((-1.5, -14.4, -1.5), (3, 3, 3), pompom_px)],
-           anim={"type": "bob", "amp": 0.25, "speed": 2.0})],
+      Bone("pompom", "head", (0, -11.4, 0), cubes=[Cube((-1.5, -14.4, -1.5), (3, 3, 3), pompom_px)],
+           anim={"type": "dangle", "amp": -0.55})],
      colourable=True, default_color="#3D7BFF", view=HEAD_VIEW)
 
 
@@ -3399,13 +3400,13 @@ def witch_hat():
         Cube((-7, -8.5, -3), (4, 1, 6), fb), Cube((3, -8.5, -3), (4, 1, 6), fb),            # brim (sides)
         Cube((-4.5, -11, -4.5), (9, 3, 9), f),
         Cube((-3.5, -14, -3), (7, 3, 7), f),
-        Cube((-2.5, -17, -1.5), (5, 3, 5), f),
-        Cube((-1.5, -19, 0), (3, 2, 3), f),
-        Cube((-1, -20, 2), (2, 2, 2), f),
-        Cube((-0.5, -20.5, 4), (1, 1, 2), f),
         Cube((-4.5, -10.5, -4.5), (9, 2, 9), hat_band("#c8a040", buckle="#ffe9a6"), inflate=0.15),
     ]
-    return [Bone("witch_hat", "head", cubes=cubes)]
+    # the crooked tip is its own part: it flops back when you run and bounces when you jump
+    tip = [Cube((-2.5, -17, -1.5), (5, 3, 5), f), Cube((-1.5, -19, 0), (3, 2, 3), f), Cube((-1, -20, 2), (2, 2, 2), f),
+           Cube((-0.5, -20.5, 4), (1, 1, 2), f)]
+    return [Bone("witch_hat", "head", cubes=cubes),
+            Bone("witch_tip", "head", (0, -14, 0.5), cubes=tip, anim={"type": "dangle", "amp": -0.45}, parent="witch_hat")]
 
 
 item("witch_hat", "Witch Hat", "HAT", "REGULAR", 300,
@@ -5547,9 +5548,58 @@ item("frostbite_edge", "Frostbite Edge", "ITEM_SKIN", "REGULAR", 250,
 
 # ============================================================================================== serialisation
 
+# Capes are drawn as one cloth (one cube) and shipped as CAPE_PANELS panels hung one under the other: the top panel swings
+# like a vanilla cape, each lower one is its child ("cape_bend") and curls a little further with a wave running down, so
+# the cape moves like cloth instead of a board. Every panel samples its own slice of the same texture rects, so the art
+# and the texture are exactly what the single cube had (older clients just see the panels move together).
+CAPE_PANELS = (0, 4, 8, 12, 16)
+CAPE_BEND = ((0.0, 0.0), (0.5, 0.14), (0.8, 0.28), (1.0, 0.42))      # (how far down: amp, wave delay: phase) per panel
+
+
+def cape_panels(b, cube, stiffness=0.5):
+    """The panel bones for a hand-laid cape cube (CAPE_HD / CAPE_REG layout: faces turned a quarter, rows along u)."""
+    x0, y0, z0 = cube.origin
+    out = []
+    soft = 1.25 - 0.5 * stiffness            # a stiff cape (a shield-like mantle) bends less than silk
+    for k, (a, c) in enumerate(zip(CAPE_PANELS, CAPE_PANELS[1:])):
+        faces = {}
+        for f, (rect, rot, _) in cube.faces.items():
+            u1, v1, u2, v2 = rect
+            if f in ("north", "south", "east"):        # face row y runs along +u (a quarter turn)
+                faces[f] = ([u1 + a, v1, u1 + c, v2], rot, False)
+            elif f == "west":                           # turned three quarters: row y runs along -u
+                faces[f] = ([u2 - c, v1, u2 - a, v2], rot, False)
+            elif f == "top" and k == 0 or f == "bottom" and c == CAPE_PANELS[-1]:
+                faces[f] = (rect, rot, False)
+        cd = Cube((x0, y0 + a, z0), (cube.size[0], c - a, cube.size[2]), cube.paint, faces=faces)
+        if k == 0:
+            nb = Bone(b.name, b.attach, b.pivot, b.rotation, [cd], anim=b.anim, emissive=b.emissive, tint=b.tint,
+                      alpha=b.alpha, parent=b.parent)
+        else:
+            amp, ph = CAPE_BEND[k]
+            nb = Bone(f"{b.name}_{k}", b.attach, (0, y0 + a, z0 + cube.size[2] / 2), (0, 0, 0), [cd],
+                      anim={"type": "cape_bend", "amp": round(amp * soft, 3), "phase": ph}, emissive=b.emissive,
+                      tint=b.tint, alpha=b.alpha, parent=out[-1].name)
+        out.append(nb)
+    return out
+
+
+def is_cape_cloth(b):
+    return (b.anim == {"type": "cape"} and len(b.cubes) == 1 and b.cubes[0].faces is not None
+            and tuple(b.cubes[0].size) == (10, 16, 1) and "north" in b.cubes[0].faces)
+
+
+def shipped_bones(it):
+    bones = []
+    stiff = (it.get("physics") or {}).get("stiffness", 0.5)
+    for b in it["bones"]:
+        bones += cape_panels(b, b.cubes[0], stiff) if it["slot"] == "CAPE" and is_cape_cloth(b) else [b]
+    return bones
+
+
 def model_json(it, tw, th, scale):
     bones = []
-    for b in it["bones"]:
+    for b in shipped_bones(it):
         cubes = []
         for c in b.cubes:
             cd = {"origin": c.origin, "size": c.size, "uv": c.uv}
@@ -6661,32 +6711,81 @@ def contact_sheet(path, built):
     sheet.save(path)
 
 
+def catalog_entry(it, files):
+    site_files = it.get("_site_files") or {}
+    # every cosmetic is free for every Evade player (owner's decision, Evade 3.2): priceCents 0 for all
+    return ({
+        "id": it["id"], "name": it["name"], "slot": it["slot"], "rarity": it["rarity"].lower(),
+        "priceCents": 0, "currency": "USD", "partner": it["partner"], "colourable": it["colourable"],
+        "defaultColor": it["default_color"], "description": it["desc"],
+        "assets": {"files": {name: sha256(data) for name, data in files.items()}}}
+        | ({"thumbHd": {"file": "thumb-hd.png", "size": THUMB_SITE, "sha256": sha256(site_files["thumb-hd.png"])}}
+           if "thumb-hd.png" in site_files else {}))
+
+
+def _build_one(k):
+    it = ITEMS[k]
+    files = build(it)
+    return k, files, {key: v for key, v in it.items() if key.startswith("_")}
+
+
 def main():
+    """Builds every item (or with --write a,b,c only those, keeping the others' files and catalogue entries as they are)
+    and writes the catalogues. Items marked bundle=False (the large animated sets) go to the website only: the client
+    downloads them on demand, which keeps the jar small; the jar's own catalogue lists only the bundled ones."""
     only = None
     sheet = None
+    write = None
     args = sys.argv[1:]
     if "--sheet" in args:
         sheet = args[args.index("--sheet") + 1]
     if "--only" in args:
         only = set(args[args.index("--only") + 1].split(","))
+    if "--write" in args:
+        write = set(args[args.index("--write") + 1].split(","))
+        unknown = write - {i["id"] for i in ITEMS}
+        if unknown:
+            raise SystemExit(f"--write: unknown ids {sorted(unknown)}")
+    jobs = int(args[args.index("--jobs") + 1]) if "--jobs" in args else 1
+    todo = [k for k, it in enumerate(ITEMS) if not ((only and it["id"] not in only) or (write and it["id"] not in write))]
     built = []
-    for it in ITEMS:
-        if only and it["id"] not in only:
-            continue
-        built.append((it, build(it)))
+    if jobs > 1:
+        # one item per task in forked workers (the items are independent); the build's notes on an item (its "_" keys,
+        # such as the site-only pictures) come back with its files
+        import multiprocessing
+        with multiprocessing.get_context("fork").Pool(jobs) as pool:
+            for k, files, notes in pool.imap(_build_one, todo):
+                ITEMS[k].update(notes)
+                built.append((ITEMS[k], files))
+                print(f"  built {ITEMS[k]['id']}", file=sys.stderr, flush=True)
+    else:
+        for k in todo:
+            built.append((ITEMS[k], build(ITEMS[k])))
+            print(f"  built {ITEMS[k]['id']}", file=sys.stderr, flush=True)
     if sheet:
         contact_sheet(sheet, built)
     if only:
         print(f"built {len(built)} (preview only, nothing written)", file=sys.stderr)
         return
-    for out in (OUT_RES, OUT_SITE):
-        out.mkdir(parents=True, exist_ok=True)
-        for child in out.iterdir():
-            if child.is_dir():
-                shutil.rmtree(child)
-    index = {"version": "2.7-1", "format": FORMAT, "items": []}
-    for it, files in built:
+    old = {}
+    if write:
+        try:
+            old = {e["id"]: e for e in json.loads((OUT_SITE / "catalog.json").read_text())["items"]}
+        except (OSError, ValueError, KeyError):
+            raise SystemExit("--write needs an existing site-src/cosmetics/catalog.json")
+    else:
         for out in (OUT_RES, OUT_SITE):
+            out.mkdir(parents=True, exist_ok=True)
+            for child in out.iterdir():
+                if child.is_dir():
+                    shutil.rmtree(child)
+    entries = {}
+    for it, files in built:
+        outs = (OUT_RES, OUT_SITE) if it.get("bundle", True) else (OUT_SITE,)
+        for out in (OUT_RES, OUT_SITE):
+            if (out / it["id"]).exists():
+                shutil.rmtree(out / it["id"])
+        for out in outs:
             d = out / it["id"]
             d.mkdir(parents=True, exist_ok=True)
             for name, data in files.items():
@@ -6694,21 +6793,24 @@ def main():
         site_files = it.get("_site_files") or {}
         for name, data in site_files.items():
             (OUT_SITE / it["id"] / name).write_bytes(data)
-        index["items"].append({
-            "id": it["id"], "name": it["name"], "slot": it["slot"], "rarity": it["rarity"].lower(),
-            "priceCents": it["price"], "currency": "USD", "partner": it["partner"], "colourable": it["colourable"],
-            "defaultColor": it["default_color"], "description": it["desc"],
-            "assets": {"files": {name: sha256(data) for name, data in files.items()}}}
-            | ({"thumbHd": {"file": "thumb-hd.png", "size": THUMB_SITE, "sha256": sha256(site_files["thumb-hd.png"])}}
-               if "thumb-hd.png" in site_files else {}))
-    data = (json.dumps(index, indent=1) + "\n").encode()
-    for out in (OUT_RES, OUT_SITE):
+        entries[it["id"]] = catalog_entry(it, files)
+    site_items, res_items = [], []
+    for it in ITEMS:
+        e = entries.get(it["id"]) or old.get(it["id"])
+        if e is None:
+            raise SystemExit(f"{it['id']}: not built and not in the old catalogue (build it with --write)")
+        e = dict(e, priceCents=0)
+        site_items.append(e)
+        if it.get("bundle", True):
+            res_items.append(e)
+    for out, items in ((OUT_RES, res_items), (OUT_SITE, site_items)):
         stale = out / "index.json"
         if stale.exists():
             stale.unlink()
-        (out / "catalog.json").write_bytes(data)
+        index = {"version": CATALOG_VERSION, "format": FORMAT, "items": items}
+        (out / "catalog.json").write_bytes((json.dumps(index, indent=1) + "\n").encode())
     wardrobe_icon()
-    print(f"{len(built)} cosmetics -> {OUT_RES.relative_to(ROOT)} and {OUT_SITE.relative_to(ROOT)}", file=sys.stderr)
+    print(f"{len(built)} built; catalogue: {len(site_items)} items on the site, {len(res_items)} in the jar", file=sys.stderr)
 
 
 # ============================================================================================== mockup collection
@@ -9754,6 +9856,16 @@ item("superhero_landing", "Hero Landing", "EMOTE", "REGULAR", 250,
            "fx_pic": lambda: [(p, 2.6 + (k % 2), GM_DUST, "matte") for k, p in enumerate(gm_ring(14, 11, 22.6, 0.1, 13))]},
      thumb="emote")
 # ============================================================================================== end of gemini concept collection
+
+
+# ============================================================================================== wave 3 (Evade 3.2)
+# The big animated set: every file in scripts/cosmetics-wave3/ (in name order) adds items with the same helpers. They
+# are website-hosted (bundle=False): the client downloads each one the first time it is shown, so the jar stays small.
+_WAVE3_START = len(ITEMS)
+for _f in sorted((ROOT / "scripts" / "cosmetics-wave3").glob("*.py")):
+    exec(compile(_f.read_text(), str(_f), "exec"))
+for _it in ITEMS[_WAVE3_START:]:
+    _it["bundle"] = False
 
 
 if __name__ == "__main__":

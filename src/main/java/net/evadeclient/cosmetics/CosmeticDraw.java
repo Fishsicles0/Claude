@@ -146,6 +146,7 @@ public final class CosmeticDraw {
             // the pet turns about your own vertical axis with your head (so it stays beside it, never in it), trailing a
             // few degrees behind when you turn; it sits lower with your shoulders when you sneak
             if (d.petDrop != 0) m.translate(0, d.petDrop / 16f, 0);
+            if (motion && d.petFloat > 0) m.translate(0, -d.petFloat / 16f, 0);
             float orbit = d.petHeadYaw - (motion ? Math.max(-CosmeticMotion.PET_LAG, Math.min(CosmeticMotion.PET_LAG, d.petLag)) * DEG : 0);
             if (orbit != 0) m.multiply(new Quaternionf().rotationY(orbit));
         }
@@ -169,10 +170,49 @@ public final class CosmeticDraw {
                     // folded: swept back by `fold` degrees, beating only a little
                     base += an.fold() * fold;
                     amp *= 1 - 0.75f * fold;
+                    if (motion) {
+                        // running sweeps them back a little and lifts the beat; turning banks them like a glider
+                        base += d.speed * 7f * (1 - fold);
+                        roll += an.side() * Math.max(-10f, Math.min(10f, d.capeSide * 0.35f)) * (1 - fold);
+                        pitch -= Math.min(1f, d.speed) * 4f * (1 - fold);
+                    } else {
+                        // the Wardrobe: a slow breath under the beat, so the feathers never look frozen
+                        roll += an.side() * (float) Math.sin(t * 0.7f * TAU) * 1.5f;
+                    }
                     float w = wave(clock * an.speed() + phase, an.flap());
                     yaw += an.side() * (base + amp * w);
                     pitch += an.lift() * Math.max(0, w) - fold * 12f;
                     roll += an.side() * fold * an.fold() * 0.35f;
+                }
+                case "wing_tip" -> {
+                    // an outer wing panel (child of a "wing" bone): follows through, trailing the beat a fraction of a
+                    // cycle behind so the wing bends like a real one instead of flapping as a board
+                    float clock = motion ? d.wingClock : t, amp = an.amp() * (motion ? d.wingAmp : 1f);
+                    float fold = motion ? smooth(d.fold) : (s != null && s.sneaking ? 1 : 0);
+                    float w = wave(clock * an.speed() - 0.12f + phase, an.flap());
+                    yaw += an.side() * (an.base() + amp * w) * (1 - 0.7f * fold);
+                }
+                case "cape_bend" -> {
+                    // a lower panel of the cape (child of the panel above it): the cloth curls further back the harder
+                    // it is swinging, lags when the swing changes, and carries a wave that runs down from the shoulders,
+                    // slow and soft standing still, a quick flutter when sprinting. amp is how far down the cape it is.
+                    float k = an.amp(), sw, sv, sp, clk;
+                    if (motion) { sw = d.capeSwing; sv = d.capeSwingV; sp = d.speed; clk = d.rippleClock; }
+                    else { sw = s == null ? 0 : s.field_53537; sv = 0; sp = 0.25f; clk = t * 0.55f; }
+                    float bend = sw * 0.16f - Math.max(-120f, Math.min(120f, sv)) * 0.02f;
+                    bend += (float) Math.sin((clk - phase) * TAU) * (1.1f + 5.5f * Math.min(1.2f, sp));
+                    pitch -= Math.max(-9f, Math.min(24f, bend * k));
+                }
+                case "dangle" -> {
+                    // hangs from its pivot and swings: back when you run, up and down when you jump and land, sideways
+                    // when you turn your head; a soft idle sway otherwise. amp scales it (a heavy tassel: less)
+                    float a = an.amp() == 0 ? 1f : an.amp();   // negative: an upright part (a pom-pom) leans the other way
+                    if (motion) {
+                        pitch += d.danglePitch * a;
+                        roll += d.dangleRoll * a;
+                    }
+                    pitch += (float) Math.sin((t * 0.5f + phase) * TAU) * 2.5f * a;
+                    roll += (float) Math.sin((t * 0.37f + phase) * TAU) * 3f * a;
                 }
                 case "spin" -> yaw += (t * an.speed() + phase * 360f) % 360f;
                 case "bob" -> dy = (float) Math.sin((t * an.speed() + phase) * TAU) * an.amp();

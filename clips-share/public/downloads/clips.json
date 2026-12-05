@@ -1,5 +1,5 @@
 {
   "version": "1.2.6",
-  "windows": { "file": "Evade-Clips.exe", "size": "4289 KB", "sha256": "d56bf17d8926b58a496f061f978a5f9390fd0fb5a90edbe96944c4230c43b430" },
+  "windows": { "file": "Evade-Clips.exe", "size": "4289 KB", "sha256": "e06f135633393559a84a7090ea9104f29d20abfb6ff2fbceb349fe3ec6760603" },
   "jar": { "file": "EvadeClips.jar", "size": "4177 KB", "sha256": "3d9d8c5b40c402e70396500384d3651ac2cba4dcfbdee7dffff2eab44c802d27" }
 }

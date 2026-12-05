@@ -1,0 +1,60 @@
+{
+ "format": "evade-cosmetic-model/1",
+ "space": "entity",
+ "texture": [
+  32,
+  20
+ ],
+ "textureScale": 8,
+ "bones": [
+  {
+   "name": "jack",
+   "attach": "head",
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "cubes": [
+    {
+     "origin": [
+      -4.0,
+      -8.0,
+      -4.0
+     ],
+     "size": [
+      8,
+      8,
+      8
+     ],
+     "uv": [
+      0,
+      0
+     ],
+     "inflate": 0.6
+    },
+    {
+     "origin": [
+      -1.0,
+      -10.0,
+      -1.0
+     ],
+     "size": [
+      2,
+      2,
+      2
+     ],
+     "uv": [
+      0,
+      16
+     ]
+    }
+   ]
+  }
+ ]
+}

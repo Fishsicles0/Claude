@@ -1,0 +1,28 @@
+{
+ "id": "rainbow_fireworks",
+ "name": "Rainbow Fireworks",
+ "slot": "WIN_EFFECT",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "A show of rainbow fireworks bursts in the sky around you.",
+ "fx": {
+  "particle": "soft",
+  "size": 0.8,
+  "life": 1.4,
+  "fade": 0.25,
+  "sizeEnd": 0.25,
+  "gravity": 0.3,
+  "type": "fireworks",
+  "colors": [
+   "#FF3A4A",
+   "#FF8A2A",
+   "#FFD83A",
+   "#4AD86A",
+   "#3AA8FF",
+   "#B07AFF"
+  ],
+  "count": 70
+ }
+}

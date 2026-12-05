@@ -1,0 +1,25 @@
+{
+ "id": "broken_heart",
+ "name": "Love Letter",
+ "slot": "KILL_EFFECT",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "A big glowing heart appears where they fell, then beats once more.",
+ "fx": {
+  "particle": "soft",
+  "size": 0.8,
+  "life": 1.4,
+  "fade": 0.25,
+  "sizeEnd": 0.25,
+  "gravity": 0.0,
+  "type": "shape",
+  "shape": "heart",
+  "colors": [
+   "#FF4A6A",
+   "#FFB0C0"
+  ],
+  "count": 60
+ }
+}

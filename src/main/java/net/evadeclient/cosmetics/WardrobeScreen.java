@@ -169,9 +169,12 @@ public final class WardrobeScreen extends Screen {
         // Both buttons: the same size, each with its glyph, both Secondary (one button dialect in the header).
         int sw = Button.width(kit, "Shop", Button.Size.MD, "wardrobe", false);
         Button.draw(kit, "shop", right - sw, wy + 8, sw, Button.Size.MD, Button.Variant.SECONDARY, "Shop", "wardrobe", true, this::openShop);
-        int lw = Button.width(kit, "Link the shop", Button.Size.MD, "hub:link", false);
-        Button.draw(kit, "link", right - sw - 6 - lw, wy + 8, lw, Button.Size.MD, Button.Variant.SECONDARY, "Link the shop", "hub:link", true, this::link);
-        kit.tooltip("link", "Link this account to the shop", "Gets a code to enter on evadeclient.com/shop", right - sw - 6 - lw, wy + 8, right - sw - 6, wy + 32);
+        // Every cosmetic free (3.2): nothing to buy, so no link code. It comes back if any item is ever priced.
+        if (!allFree()) {
+            int lw = Button.width(kit, "Link the shop", Button.Size.MD, "hub:link", false);
+            Button.draw(kit, "link", right - sw - 6 - lw, wy + 8, lw, Button.Size.MD, Button.Variant.SECONDARY, "Link the shop", "hub:link", true, this::link);
+            kit.tooltip("link", "Link this account to the shop", "Gets a code to enter on evadeclient.com/shop", right - sw - 6 - lw, wy + 8, right - sw - 6, wy + 32);
+        }
 
         int pad = 16, top = wy + Surface.HEADER_H + 12, bottom = wy + wh - pad;
         int stageW = Math.min(250, Math.max(180, ww * 30 / 100));
@@ -477,6 +480,12 @@ public final class WardrobeScreen extends Screen {
     }
 
     /** The detail bar: the selected item's full description, Colour, and the one primary action. */
+    /** True when no item in the catalog is sold (partner rewards aside): then the shop link code has no use. */
+    private static boolean allFree() {
+        for (CosmeticItem i : CosmeticsCatalog.all()) if (!i.free() && i.rarity != Rarity.PARTNER) return false;
+        return true;
+    }
+
     private void detail(int x, int y, int w) {
         Paint.fadeLine(kit.ctx, x, y - 6, x + w, Theme.alpha(0xFFFFFFFF, 0.06f));
         CosmeticItem cur = wornIn(slot);

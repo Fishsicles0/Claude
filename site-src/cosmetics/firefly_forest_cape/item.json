@@ -1,0 +1,20 @@
+{
+ "id": "firefly_forest_cape",
+ "name": "Firefly Forest Cape",
+ "slot": "CAPE",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "A moonlit pine forest where fireflies drift between the trunks, blinking on and off.",
+ "physics": {
+  "stiffness": 0.45,
+  "lift": 1.05,
+  "sway": 1.05
+ },
+ "animation": {
+  "frames": 24,
+  "frametime": 2,
+  "interpolate": false
+ }
+}

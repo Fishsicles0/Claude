@@ -1,0 +1,15 @@
+{
+ "id": "starry_wizard_hat",
+ "name": "Starry Wizard Hat",
+ "slot": "HAT",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "A tall midnight-blue wizard hat sprinkled with twinkling stars, a glowing moon and a floppy tip that bounces.",
+ "animation": {
+  "frames": 16,
+  "frametime": 1.5,
+  "interpolate": false
+ }
+}

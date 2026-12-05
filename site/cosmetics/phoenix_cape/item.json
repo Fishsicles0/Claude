@@ -1,0 +1,20 @@
+{
+ "id": "phoenix_cape",
+ "name": "Phoenix Cape",
+ "slot": "CAPE",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "A firebird with its wings spread, every feather made of living flame that pours up off it as it beats.",
+ "physics": {
+  "stiffness": 0.45,
+  "lift": 1.1,
+  "sway": 1.1
+ },
+ "animation": {
+  "frames": 24,
+  "frametime": 2,
+  "interpolate": false
+ }
+}

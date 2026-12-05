@@ -1,0 +1,25 @@
+{
+ "id": "shockwave",
+ "name": "Shockwave",
+ "slot": "KILL_EFFECT",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "Two rings of white-blue force blast out along the ground where they fell.",
+ "fx": {
+  "particle": "soft",
+  "size": 0.8,
+  "life": 1.2,
+  "fade": 0.25,
+  "sizeEnd": 0.25,
+  "gravity": 0.0,
+  "type": "ring",
+  "colors": [
+   "#FFFFFF",
+   "#9ADFFF",
+   "#3A8AFF"
+  ],
+  "count": 48
+ }
+}

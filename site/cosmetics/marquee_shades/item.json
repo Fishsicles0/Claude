@@ -1,0 +1,15 @@
+{
+ "id": "marquee_shades",
+ "name": "Marquee Shades",
+ "slot": "MASK",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "Pink LED shades with a message scrolling across the lenses: GG, a heart, a star.",
+ "animation": {
+  "frames": 32,
+  "frametime": 2,
+  "interpolate": false
+ }
+}

@@ -76,6 +76,11 @@ Blockbench-style cuboids, Minecraft entity units (1 unit = 1 skin pixel = 1/16 b
 * `anim` (optional): `cape` (swings like a vanilla cape), `wing` (`side` 1 right / -1 left, `base` sweep-back and `amp`
   beat in degrees, `speed` beats per second; folds when sneaking), `spin` (`speed` degrees per second about y),
   `bob` (`amp` units at `speed` Hz), `sway` (roll by `amp` degrees), `pet` (bob plus a slow look-around).
+  Client 3.2+ adds: `cape_bend` (a lower panel of a cape, a child of the panel above: curls with the swing and carries a
+  wave running down the cloth; `amp` 0..1 is how far down it is, `phase` delays the wave), `wing_tip` (an outer wing
+  panel, a child of a `wing` bone, trailing the beat; `side`, `base`, `amp`, `speed` as for `wing`) and `dangle` (a
+  springy pendulum about its pivot pushed by running, jumping and head turns; `amp` scales it, negative for a part
+  that stands up from its pivot, such as a pom-pom). Older clients ignore them (the part moves with its parent).
 * `display` (item skins): Minecraft item-model display transforms for the right hand; the left hand mirrors them.
 
 Limits the client enforces: 32 bones, 256 cubes, coordinates within ±64, UV space (`texture`) up to 256 x 256, one

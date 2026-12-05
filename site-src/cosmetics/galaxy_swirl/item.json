@@ -1,0 +1,29 @@
+{
+ "id": "galaxy_swirl",
+ "name": "Galaxy Swirl",
+ "slot": "AURA",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "A spiral galaxy turns slowly under your feet, its arms full of stars round a blazing core.",
+ "fx": {
+  "type": "aura",
+  "pattern": "helix",
+  "particle": "soft",
+  "colors": [
+   "#FFB0E0",
+   "#B07AFF"
+  ],
+  "rate": 5,
+  "size": 0.35,
+  "life": 1.0,
+  "sizeEnd": 0.2,
+  "gravity": 0.0
+ },
+ "animation": {
+  "frames": 16,
+  "frametime": 2,
+  "interpolate": false
+ }
+}

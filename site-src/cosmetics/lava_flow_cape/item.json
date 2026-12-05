@@ -1,0 +1,20 @@
+{
+ "id": "lava_flow_cape",
+ "name": "Lava Flow Cape",
+ "slot": "CAPE",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "Molten rock pours down the cape under drifting plates of black crust, glowing white-hot where they split.",
+ "physics": {
+  "stiffness": 0.55,
+  "lift": 1.0,
+  "sway": 1.0
+ },
+ "animation": {
+  "frames": 24,
+  "frametime": 3,
+  "interpolate": false
+ }
+}

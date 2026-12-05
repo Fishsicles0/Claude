@@ -1,0 +1,20 @@
+{
+ "id": "sakura_storm_cape",
+ "name": "Sakura Storm Cape",
+ "slot": "CAPE",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "A blossoming cherry branch under a dusk moon, with petals tumbling and spinning down the cape all the time.",
+ "physics": {
+  "stiffness": 0.38,
+  "lift": 1.2,
+  "sway": 1.2
+ },
+ "animation": {
+  "frames": 24,
+  "frametime": 2,
+  "interpolate": false
+ }
+}

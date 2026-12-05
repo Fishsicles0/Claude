@@ -209,12 +209,27 @@ public final class CapeOrientationTest {
         float s = frameW / t.get(0).getAsFloat();
         int[] out = new int[frameW * frameH];
         java.util.Arrays.fill(out, 0xFF808080);
+        // a cape ships as panels hung one under the other (bones "cape", "cape_1" ...: 3.2's cloth motion), one cloth
+        // cut in strips: its side faces are painted as one face over the whole cloth, so the quarters fall where a single
+        // cube's would
+        float clothY0 = Float.MAX_VALUE, clothY1 = -Float.MAX_VALUE;
+        for (JsonElement be : model.getAsJsonArray("bones")) {
+            var cubes = be.getAsJsonObject().getAsJsonArray("cubes");
+            if (cubes == null || !isCloth(be.getAsJsonObject())) continue;
+            for (JsonElement ce : cubes) {
+                var o = ce.getAsJsonObject().getAsJsonArray("origin"); var sz = ce.getAsJsonObject().getAsJsonArray("size");
+                clothY0 = Math.min(clothY0, o.get(1).getAsFloat());
+                clothY1 = Math.max(clothY1, o.get(1).getAsFloat() + sz.get(1).getAsFloat());
+            }
+        }
         for (JsonElement be : model.getAsJsonArray("bones")) {
             var cubes = be.getAsJsonObject().getAsJsonArray("cubes");
             if (cubes == null) continue;
+            boolean cloth = isCloth(be.getAsJsonObject()) && clothY1 > clothY0;
             for (JsonElement ce : cubes) {
                 JsonObject c = ce.getAsJsonObject();
                 if (!c.has("faces")) continue;
+                float cy0 = c.getAsJsonArray("origin").get(1).getAsFloat(), ch = c.getAsJsonArray("size").get(1).getAsFloat();
                 for (var e : c.getAsJsonObject("faces").entrySet()) {
                     JsonObject f = e.getValue().getAsJsonObject();
                     var uv = f.getAsJsonArray("uv");
@@ -225,8 +240,11 @@ public final class CapeOrientationTest {
                     if (rw <= 0 || rh <= 0) continue;
                     int fw = r % 2 == 0 ? rw : rh, fh = r % 2 == 0 ? rh : rw;
                     float[][] face = new float[fh][fw * 3];
-                    for (int y = 0; y < fh; y++) for (int x = 0; x < fw; x++)
-                        System.arraycopy(QUARTERS[(y * 2 >= fh ? 2 : 0) + (x * 2 >= fw ? 1 : 0)], 0, face[y], x * 3, 3);
+                    boolean side = cloth && !e.getKey().equals("up") && !e.getKey().equals("down");
+                    for (int y = 0; y < fh; y++) for (int x = 0; x < fw; x++) {
+                        boolean low = side ? (cy0 + (y + 0.5f) / fh * ch - clothY0) * 2 >= (clothY1 - clothY0) : y * 2 >= fh;
+                        System.arraycopy(QUARTERS[(low ? 2 : 0) + (x * 2 >= fw ? 1 : 0)], 0, face[y], x * 3, 3);
+                    }
                     float[][] rect = transform(face, r, false);
                     for (int y = 0; y < rh; y++) for (int x = 0; x < rw; x++) {
                         int px = x0 + x, py = y0 + y;
@@ -284,6 +302,10 @@ public final class CapeOrientationTest {
     }
 
     // ------------------------------------------------------------------ model and texture
+
+    private static boolean isCloth(JsonObject bone) {
+        return bone.has("name") && bone.get("name").getAsString().matches("cape(_\\d+)?");
+    }
 
     private static boolean turnsFaces(JsonObject model) {
         for (JsonElement be : model.getAsJsonArray("bones")) {

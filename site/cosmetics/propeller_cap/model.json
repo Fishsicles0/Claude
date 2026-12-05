@@ -1,0 +1,113 @@
+{
+ "format": "evade-cosmetic-model/1",
+ "space": "entity",
+ "texture": [
+  32,
+  18
+ ],
+ "textureScale": 8,
+ "bones": [
+  {
+   "name": "cap",
+   "attach": "head",
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "cubes": [
+    {
+     "origin": [
+      -4.0,
+      -10.0,
+      -4.0
+     ],
+     "size": [
+      8,
+      2,
+      8
+     ],
+     "uv": [
+      0,
+      0
+     ],
+     "inflate": 0.5
+    },
+    {
+     "origin": [
+      -3.0,
+      -11.0,
+      -3.0
+     ],
+     "size": [
+      6,
+      1,
+      6
+     ],
+     "uv": [
+      0,
+      10
+     ],
+     "inflate": 0.5
+    }
+   ]
+  },
+  {
+   "name": "prop",
+   "attach": "head",
+   "pivot": [
+    0,
+    -13,
+    0
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "cubes": [
+    {
+     "origin": [
+      -0.5,
+      -13.0,
+      -0.5
+     ],
+     "size": [
+      1,
+      2,
+      1
+     ],
+     "uv": [
+      24,
+      10
+     ]
+    },
+    {
+     "origin": [
+      -5.0,
+      -13.5,
+      -0.75
+     ],
+     "size": [
+      10,
+      0,
+      1
+     ],
+     "uv": [
+      0,
+      17
+     ]
+    }
+   ],
+   "anim": {
+    "type": "spin",
+    "speed": 900
+   }
+  }
+ ]
+}

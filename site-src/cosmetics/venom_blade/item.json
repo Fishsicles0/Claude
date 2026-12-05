@@ -1,0 +1,15 @@
+{
+ "id": "venom_blade",
+ "name": "Venom Blade",
+ "slot": "ITEM_SKIN",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "A sword dripping with glowing green venom.",
+ "animation": {
+  "frames": 16,
+  "frametime": 1.5,
+  "interpolate": false
+ }
+}

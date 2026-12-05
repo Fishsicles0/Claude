@@ -21,8 +21,8 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
- * Free capes and the cosmetics privacy rules: every cape (regular and special) is free for every Evade player (price 0,
- * owned with no account or purchase check, wearable without test mode), items without a price are never free, the
+ * Free cosmetics and the cosmetics privacy rules: every item (regular and special) is free for every Evade player (price 0,
+ * owned with no account or purchase check, wearable without test mode), an item priced above 0 still needs owning, the
  * client asks evadeclient.com nothing while the Cosmetics mod is off, asks once when it is turned on and again after an
  * equip, has no timed /me poll, and keeps "wears nothing" answers for five minutes. Against a mock evadeclient.com.
  */
@@ -61,42 +61,50 @@ public final class CosmeticsFreeTest {
             if (!Cosmetics.get().isEnabled()) Cosmetics.get().setEnabled(true);
         });
 
-        // ---- prices: every cape is free (special ones too); nothing else is; unpriced specials read as -1, not free
+        // ---- prices: every cosmetic is free for everyone (Evade 3.2), capes, special and animated items included
         String prices = ctx.computeOnClient(c -> {
             StringBuilder b = new StringBuilder();
-            int capes = 0, specialCapes = 0;
+            int all = 0, special = 0;
             for (CosmeticItem i : CosmeticsCatalog.all()) {
                 if (!i.bundled) continue;
-                if (i.slot == Slot.CAPE) {
-                    capes++;
-                    if (i.rarity == Rarity.SPECIAL) specialCapes++;
-                    if (i.priceCents != 0 || !i.free()) b.append(i.id).append("=notfree ");
-                } else if (i.free()) b.append(i.id).append("=free ");
-                else if (i.rarity == Rarity.SPECIAL && i.priceCents != -1) b.append(i.id).append('=').append(i.priceCents).append(' ');
+                all++;
+                if (i.rarity == Rarity.SPECIAL) special++;
+                if (i.priceCents != 0 || !i.free()) b.append(i.id).append("=notfree ");
             }
-            return capes + "/" + specialCapes + " " + b;
+            return all + "/" + special + " " + b;
         });
         String[] pc = prices.split(" ", 2)[0].split("/");
-        check(prices.endsWith(" ") && prices.split(" ", 2)[1].isEmpty() && Integer.parseInt(pc[0]) >= 17 && Integer.parseInt(pc[1]) >= 4,
-                "Free capes: every cape (regular and special) is priced 0 and free, nothing else is, unpriced specials stay unpriced (" + prices + ")");
+        check(prices.endsWith(" ") && prices.split(" ", 2)[1].isEmpty() && Integer.parseInt(pc[0]) >= 100 && Integer.parseInt(pc[1]) >= 10,
+                "Free cosmetics: every item (regular and special) is priced 0 and free (" + prices + ")");
 
-        // ---- ownership: no test mode, nothing owned, no account: every cape is still yours, nothing else is
+        // ---- ownership: no test mode, nothing owned, no account: every item is still yours
         String owns = ctx.computeOnClient(c -> {
             StringBuilder b = new StringBuilder();
             for (CosmeticItem i : CosmeticsCatalog.all()) {
                 if (!i.bundled) continue;
-                if (Wardrobe.owns(i.id) != (i.slot == Slot.CAPE)) b.append(i.id).append(' ');
+                if (!Wardrobe.owns(i.id)) b.append(i.id).append(' ');
             }
             return Wardrobe.testMode() + "|" + Wardrobe.owned().size() + "|" + b;
         });
-        check(owns.equals("false|0|"), "Free capes: owned by everyone without an account or purchase; other items stay locked (" + owns + ")");
+        check(owns.equals("false|0|"), "Free cosmetics: every item is owned by everyone without an account or purchase (" + owns + ")");
+        // an item priced above 0 (should one ever come back) still needs owning
+        String paid = ctx.computeOnClient(c -> {
+            CosmeticsCatalog.ignoreRemoteForTest = false;
+            CosmeticsCatalog.mergeRemote(JsonParser.parseString("{\"version\":\"paid-test\",\"items\":[{\"id\":\"aurora_wings\",\"name\":\"Aurora Wings\",\"slot\":\"WINGS\",\"rarity\":\"regular\",\"priceCents\":250,\"currency\":\"USD\",\"partner\":null,\"assets\":{\"base\":\"https://evadeclient.com/cosmetics/aurora_wings/\",\"files\":{}}}]}").getAsJsonObject());
+            CosmeticsCatalog.ignoreRemoteForTest = true;
+            CosmeticItem w = CosmeticsCatalog.get("aurora_wings");
+            String r = (w == null ? "null" : w.priceCents + "|" + w.free() + "|" + Wardrobe.owns("aurora_wings"));
+            CosmeticsCatalog.loadBundled();
+            return r;
+        });
+        check(paid.equals("250|false|false"), "Free cosmetics: an item priced above 0 is not free and not owned (" + paid + ")");
         String worn = ctx.computeOnClient(c -> {
             boolean cape = Wardrobe.equip(Slot.CAPE, "hearthfire_cape", -1);
             boolean wings = Wardrobe.equip(Slot.WINGS, "aurora_wings", -1);
             return cape + "|" + wings + "|" + Wardrobe.renderLoadout().get(Slot.CAPE) + "|" + Wardrobe.renderLoadout().get(Slot.WINGS);
         });
-        check(worn.startsWith("true|false|") && worn.contains("hearthfire_cape") && worn.endsWith("|null"),
-                "Free capes: a special cape is worn and drawn without test mode; a paid item isn't (" + worn + ")");
+        check(worn.startsWith("true|true|") && worn.contains("hearthfire_cape") && worn.contains("aurora_wings"),
+                "Free cosmetics: a special cape and wings are worn and drawn without test mode or an account (" + worn + ")");
 
         // ---- equipping tells evadeclient.com, then asks /me once the change has landed
         ctx.waitTicks(5);

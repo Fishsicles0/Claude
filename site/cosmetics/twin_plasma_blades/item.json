@@ -1,0 +1,15 @@
+{
+ "id": "twin_plasma_blades",
+ "name": "Twin Plasma Blades",
+ "slot": "BACK",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "Two energy swords crossed on your back, one pink, one cyan, their blades pulsing with power.",
+ "animation": {
+  "frames": 16,
+  "frametime": 1.2,
+  "interpolate": false
+ }
+}

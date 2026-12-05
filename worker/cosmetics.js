@@ -685,13 +685,17 @@ export class CosmeticsStore {
         this.memLimit("ip:" + a.ip, 120, 60 * 1000);
         const uuids = (a.uuids || []).filter((u) => UUID.test(u)).slice(0, COS.MAX_PLAYERS);
         const players = {};
-        const free = (Array.isArray(a.free) ? a.free : []).filter((i) => ITEM_ID.test(i)).slice(0, 500);
+        const free = new Set((Array.isArray(a.free) ? a.free : []).filter((i) => ITEM_ID.test(i)));
         if (uuids.length) {
-          // owned items, and free ones (every cape) for anyone
-          const freeSql = free.length ? `e.item IN (${free.map(() => "?").join(",")}) OR ` : "";
-          const rows = this.sql.exec(`SELECT e.uuid, e.slot, e.item, e.color FROM cos_equipped e WHERE e.uuid IN (${uuids.map(() => "?").join(",")})
-              AND (${freeSql}EXISTS (SELECT 1 FROM cos_owned o WHERE o.uuid = e.uuid AND o.item = e.item))`, ...uuids, ...free).toArray();
-          for (const r of rows) (players[r.uuid] ||= {})[r.slot] = r.color ? { id: r.item, color: r.color } : { id: r.item };
+          // owned items, and free ones for anyone. Free items are checked here rather than bound into the query:
+          // Durable Object SQLite takes at most 100 bound parameters, and with every item free the list is long.
+          const rows = this.sql.exec(`SELECT e.uuid, e.slot, e.item, e.color,
+              EXISTS (SELECT 1 FROM cos_owned o WHERE o.uuid = e.uuid AND o.item = e.item) AS owned
+              FROM cos_equipped e WHERE e.uuid IN (${uuids.map(() => "?").join(",")})`, ...uuids).toArray();
+          for (const r of rows) {
+            if (!r.owned && !free.has(r.item)) continue;
+            (players[r.uuid] ||= {})[r.slot] = r.color ? { id: r.item, color: r.color } : { id: r.item };
+          }
         }
         return { players };
       }
@@ -866,9 +870,11 @@ export class CosmeticsStore {
 
   /** Takes off what {@code uuid} no longer owns; free items ({@code free}: their ids) stay on. */
   unequipUnowned(uuid, free) {
-    const keep = (Array.isArray(free) ? free : []).filter((i) => ITEM_ID.test(i)).slice(0, 500);
-    const keepSql = keep.length ? ` AND item NOT IN (${keep.map(() => "?").join(",")})` : "";
-    this.sql.exec("DELETE FROM cos_equipped WHERE uuid = ? AND item NOT IN (SELECT item FROM cos_owned WHERE uuid = ?)" + keepSql, uuid, uuid, ...keep);
+    // Free items stay equipped. Filtered here, not bound into the query (at most 100 bound parameters).
+    const keep = new Set((Array.isArray(free) ? free : []).filter((i) => ITEM_ID.test(i)));
+    const gone = this.sql.exec("SELECT slot, item FROM cos_equipped WHERE uuid = ? AND item NOT IN (SELECT item FROM cos_owned WHERE uuid = ?)",
+      uuid, uuid).toArray().filter((r) => !keep.has(r.item));
+    for (const r of gone) this.sql.exec("DELETE FROM cos_equipped WHERE uuid = ? AND slot = ? AND item = ?", uuid, r.slot, r.item);
   }
 
   session(id) {

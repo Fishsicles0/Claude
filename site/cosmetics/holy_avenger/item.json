@@ -1,0 +1,15 @@
+{
+ "id": "holy_avenger",
+ "name": "Dawnbringer",
+ "slot": "ITEM_SKIN",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "A white-gold blade with waves of holy light sweeping up it.",
+ "animation": {
+  "frames": 16,
+  "frametime": 1.5,
+  "interpolate": false
+ }
+}

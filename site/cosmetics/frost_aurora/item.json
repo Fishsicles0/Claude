@@ -1,0 +1,25 @@
+{
+ "id": "frost_aurora",
+ "name": "Frost Aurora",
+ "slot": "WIN_EFFECT",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "An icy curtain of blue and white light shimmers around you.",
+ "fx": {
+  "particle": "soft",
+  "size": 1.0,
+  "life": 1.8,
+  "fade": 0.25,
+  "sizeEnd": 0.25,
+  "gravity": 0.0,
+  "type": "aurora",
+  "colors": [
+   "#FFFFFF",
+   "#B0E8FF",
+   "#3A8AD0"
+  ],
+  "count": 40
+ }
+}

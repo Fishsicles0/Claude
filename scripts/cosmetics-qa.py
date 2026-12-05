@@ -96,7 +96,8 @@ def load_generator():
 def sections():
     """id -> section ("shipped", "mockup", "gemini", or another header's name) from the generator's section headers."""
     out, sec = {}, "shipped"
-    for line in SRC.read_text().split("\n"):
+    text = SRC.read_text() + "".join("\n" + f.read_text() for f in sorted((ROOT / "scripts/cosmetics-wave3").glob("*.py")))
+    for line in text.split("\n"):
         if line.startswith("# ====="):
             low = line.lower()
             if "end of" in low:

@@ -1,0 +1,15 @@
+{
+ "id": "arcane_tome",
+ "name": "Arcane Tome",
+ "slot": "BACK",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "A spellbook floats open behind your shoulder, runes glowing up its pages a line at a time.",
+ "animation": {
+  "frames": 16,
+  "frametime": 2,
+  "interpolate": false
+ }
+}

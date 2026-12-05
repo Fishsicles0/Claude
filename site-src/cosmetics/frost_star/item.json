@@ -1,0 +1,23 @@
+{
+ "id": "frost_star",
+ "name": "Frost Star",
+ "slot": "AURA",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "A great snowflake of ice at your feet, glints racing out along its arms as it turns.",
+ "fx": {
+  "type": "aura",
+  "particle": "snow",
+  "colors": [
+   "#FFFFFF"
+  ],
+  "rate": 3
+ },
+ "animation": {
+  "frames": 16,
+  "frametime": 2,
+  "interpolate": false
+ }
+}

@@ -1,0 +1,15 @@
+{
+ "id": "scanner_visor",
+ "name": "Scanner Visor",
+ "slot": "MASK",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "A wraparound black visor with a red light that sweeps from side to side, scanning everything.",
+ "animation": {
+  "frames": 16,
+  "frametime": 1.2,
+  "interpolate": false
+ }
+}

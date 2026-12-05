@@ -1,0 +1,20 @@
+{
+ "id": "meteor_shower_cape",
+ "name": "Meteor Shower Cape",
+ "slot": "CAPE",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "Meteors streak across a deep starry sky, a few big ones burning gold as they fall.",
+ "physics": {
+  "stiffness": 0.42,
+  "lift": 1.1,
+  "sway": 1.15
+ },
+ "animation": {
+  "frames": 24,
+  "frametime": 2,
+  "interpolate": false
+ }
+}

@@ -1,0 +1,160 @@
+{
+ "format": "evade-cosmetic-model/1",
+ "space": "entity",
+ "texture": [
+  20,
+  20
+ ],
+ "textureScale": 8,
+ "bones": [
+  {
+   "name": "sun",
+   "attach": "head",
+   "pivot": [
+    0,
+    -13,
+    0
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "cubes": [
+    {
+     "origin": [
+      -2.0,
+      -15.0,
+      -2.0
+     ],
+     "size": [
+      4,
+      4,
+      4
+     ],
+     "uv": [
+      0,
+      0
+     ]
+    }
+   ],
+   "anim": {
+    "type": "bob",
+    "amp": 0.4,
+    "speed": 0.6
+   },
+   "emissive": true
+  },
+  {
+   "name": "planet0",
+   "attach": "head",
+   "pivot": [
+    0,
+    -13,
+    0
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "cubes": [
+    {
+     "origin": [
+      4.0,
+      -14.0,
+      -1.0
+     ],
+     "size": [
+      2,
+      2,
+      2
+     ],
+     "uv": [
+      12,
+      14
+     ]
+    }
+   ],
+   "parent": "sun",
+   "anim": {
+    "type": "spin",
+    "speed": 120
+   }
+  },
+  {
+   "name": "planet1",
+   "attach": "head",
+   "pivot": [
+    0,
+    -13,
+    0
+   ],
+   "rotation": [
+    0,
+    120,
+    0
+   ],
+   "cubes": [
+    {
+     "origin": [
+      6.0,
+      -14.5,
+      -1.5
+     ],
+     "size": [
+      3,
+      3,
+      3
+     ],
+     "uv": [
+      0,
+      8
+     ]
+    }
+   ],
+   "parent": "sun",
+   "anim": {
+    "type": "spin",
+    "speed": 70
+   }
+  },
+  {
+   "name": "planet2",
+   "attach": "head",
+   "pivot": [
+    0,
+    -13,
+    0
+   ],
+   "rotation": [
+    0,
+    240,
+    0
+   ],
+   "cubes": [
+    {
+     "origin": [
+      8.5,
+      -14.5,
+      -1.5
+     ],
+     "size": [
+      3,
+      3,
+      3
+     ],
+     "uv": [
+      0,
+      14
+     ]
+    }
+   ],
+   "parent": "sun",
+   "anim": {
+    "type": "spin",
+    "speed": 45
+   }
+  }
+ ]
+}

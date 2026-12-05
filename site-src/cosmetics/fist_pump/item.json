@@ -1,0 +1,128 @@
+{
+ "id": "fist_pump",
+ "name": "Fist Pump",
+ "slot": "EMOTE",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "Yes! Pump your fist in the air, again and again.",
+ "fx": {
+  "type": "aura",
+  "shape": "puff",
+  "particle": "soft",
+  "colors": [
+   "#FFF4B0",
+   "#FFB03A"
+  ],
+  "rate": 10,
+  "height": 2.4,
+  "size": 0.4,
+  "sizeEnd": 0.05,
+  "life": 0.5,
+  "from": 0.15,
+  "to": 1.0
+ },
+ "emote": {
+  "length": 1.2,
+  "loop": false,
+  "parts": {
+   "rightArm": [
+    [
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0.2,
+     -160,
+     0,
+     -10
+    ],
+    [
+     0.4,
+     -110,
+     0,
+     -10
+    ],
+    [
+     0.6,
+     -170,
+     0,
+     -10
+    ],
+    [
+     0.8,
+     -110,
+     0,
+     -10
+    ],
+    [
+     1.0,
+     -170,
+     0,
+     -10
+    ],
+    [
+     1.2,
+     0,
+     0,
+     0
+    ]
+   ],
+   "head": [
+    [
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0.2,
+     -15,
+     0,
+     0
+    ],
+    [
+     1.0,
+     -15,
+     0,
+     0
+    ],
+    [
+     1.2,
+     0,
+     0,
+     0
+    ]
+   ],
+   "leftArm": [
+    [
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0.2,
+     20,
+     0,
+     -15
+    ],
+    [
+     1.0,
+     20,
+     0,
+     -15
+    ],
+    [
+     1.2,
+     0,
+     0,
+     0
+    ]
+   ]
+  }
+ }
+}

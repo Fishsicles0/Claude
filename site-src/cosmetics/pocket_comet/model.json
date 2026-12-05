@@ -1,0 +1,87 @@
+{
+ "format": "evade-cosmetic-model/1",
+ "space": "entity",
+ "texture": [
+  12,
+  12
+ ],
+ "textureScale": 8,
+ "bones": [
+  {
+   "name": "comet",
+   "attach": "root",
+   "pivot": [
+    10.75,
+    -5.0,
+    0.75
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "cubes": [
+    {
+     "origin": [
+      9.25,
+      -7.0,
+      -1.25
+     ],
+     "size": [
+      3,
+      3,
+      3
+     ],
+     "uv": [
+      0,
+      0
+     ]
+    }
+   ],
+   "anim": {
+    "type": "pet",
+    "amp": 1.1,
+    "speed": 0.9
+   }
+  },
+  {
+   "name": "tail",
+   "attach": "root",
+   "pivot": [
+    10.75,
+    -5.5,
+    1.75
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "cubes": [
+    {
+     "origin": [
+      9.75,
+      -6.5,
+      1.75
+     ],
+     "size": [
+      2,
+      2,
+      4
+     ],
+     "uv": [
+      0,
+      6
+     ]
+    }
+   ],
+   "parent": "comet",
+   "anim": {
+    "type": "sway",
+    "amp": 12,
+    "speed": 0.9
+   },
+   "emissive": true
+  }
+ ]
+}

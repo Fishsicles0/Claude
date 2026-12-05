@@ -1,0 +1,15 @@
+{
+ "id": "propeller_cap",
+ "name": "Propeller Cap",
+ "slot": "HAT",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "A rainbow beanie whose colours roll round and round, with a propeller whirring on top.",
+ "animation": {
+  "frames": 16,
+  "frametime": 1.5,
+  "interpolate": false
+ }
+}

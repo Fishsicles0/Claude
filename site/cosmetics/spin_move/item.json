@@ -1,0 +1,143 @@
+{
+ "id": "spin_move",
+ "name": "Spin Move",
+ "slot": "EMOTE",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "Throw your arms out and spin round on the spot in a blur of light.",
+ "fx": {
+  "type": "spiral",
+  "shape": "orbit",
+  "particle": "soft",
+  "colors": [
+   "#E0C0FF",
+   "#B07AFF"
+  ],
+  "rate": 14,
+  "radius": 1.0,
+  "height": 1.2,
+  "size": 0.5,
+  "sizeEnd": 0.1,
+  "life": 0.6,
+  "from": 0.2,
+  "to": 1.0
+ },
+ "emote": {
+  "length": 1.6,
+  "loop": false,
+  "parts": {
+   "root": [
+    [
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0.2,
+     0,
+     0,
+     0
+    ],
+    [
+     0.6,
+     0,
+     180,
+     0
+    ],
+    [
+     1.0,
+     0,
+     360,
+     0
+    ],
+    [
+     1.6,
+     0,
+     360,
+     0
+    ]
+   ],
+   "rightArm": [
+    [
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0.2,
+     0,
+     0,
+     80
+    ],
+    [
+     1.0,
+     0,
+     0,
+     80
+    ],
+    [
+     1.6,
+     0,
+     0,
+     0
+    ]
+   ],
+   "leftArm": [
+    [
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0.2,
+     0,
+     0,
+     -80
+    ],
+    [
+     1.0,
+     0,
+     0,
+     -80
+    ],
+    [
+     1.6,
+     0,
+     0,
+     0
+    ]
+   ],
+   "head": [
+    [
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0.2,
+     -10,
+     0,
+     0
+    ],
+    [
+     1.0,
+     -10,
+     0,
+     0
+    ],
+    [
+     1.6,
+     0,
+     0,
+     0
+    ]
+   ]
+  }
+ }
+}

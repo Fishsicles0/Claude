@@ -47,7 +47,9 @@ public final class CosmeticFx {
     /** Kill and win effects started since launch (tests). */
     public static int killEffects, winEffects;
 
-    private record Effect(CosmeticItem item, Vec3d at, int[] colors, float size, int length, int[] age) {}
+    private record Effect(CosmeticItem item, Vec3d at, int[] colors, float size, int length, int[] age, float yaw, long seed) {}
+    /** How far each player has walked (blocks), for trail patterns laid out along the path. */
+    private static final Map<UUID, Double> walked = new HashMap<>();
 
     private CosmeticFx() {}
 
@@ -57,7 +59,7 @@ public final class CosmeticFx {
     public static int takeSpawned() { int s = spawned; spawned = 0; return s; }
 
     public static void clear() {
-        hitAt.clear(); wasAlive.clear(); carry.clear(); lastPos.clear(); sight.clear(); effects.clear();
+        hitAt.clear(); wasAlive.clear(); carry.clear(); lastPos.clear(); sight.clear(); effects.clear(); walked.clear();
     }
 
     // ------------------------------------------------------------------ kills and wins
@@ -112,9 +114,27 @@ public final class CosmeticFx {
 
     private static void start(CosmeticItem item, Vec3d at) {
         JsonObject fx = item.fx();
-        int len = "spiral".equals(str(fx, "type")) ? 40 : 6;
-        effects.add(new Effect(item, at, colors(fx), num(fx, "size", 1f), len, new int[1]));
+        MinecraftClient mc = MinecraftClient.getInstance();
+        float yaw = mc.gameRenderer != null && mc.gameRenderer.getCamera() != null ? mc.gameRenderer.getCamera().getYaw() : 0f;
+        effects.add(new Effect(item, at, colors(fx), num(fx, "size", 1f), lengthOf(str(fx, "type")), new int[1], yaw,
+                ThreadLocalRandom.current().nextLong()));
         if (effects.size() > 8) effects.remove(0);
+    }
+
+    /** Ticks each kind of kill or win effect plays for. */
+    static int lengthOf(String type) {
+        return switch (type) {
+            case "spiral" -> 40;
+            case "ring" -> 14;
+            case "pillar", "fountain" -> 24;
+            case "vortex", "rain" -> 30;
+            case "shape" -> 16;
+            case "lightning" -> 12;
+            case "fireworks", "aurora" -> 60;
+            case "crown", "meteor", "orbit" -> 50;
+            case "rings" -> 40;
+            default -> 6;
+        };
     }
 
     // ------------------------------------------------------------------ every tick
@@ -185,6 +205,8 @@ public final class CosmeticFx {
         float size = num(fx, "size", 1f);
         String particle = str(fx, "particle");
         ThreadLocalRandom r = ThreadLocalRandom.current();
+        String pattern = str(fx, "pattern");
+        if (!pattern.isEmpty() && pattern(p, fx, pattern, trail, n, cols, size, particle, pos, prev, key, r)) return;
         for (int i = 0; i < n && budget > 0; i++) {
             double x, y, z, vx = 0, vy, vz = 0;
             if (trail) {
@@ -201,6 +223,116 @@ public final class CosmeticFx {
             }
             spawn(fx, particle, cols[r.nextInt(cols.length)], size, x, y, z, vx, vy, vz);
         }
+    }
+
+    /**
+     * Trail and aura patterns (fx "pattern"). Trails are laid out along the path you walked (so they look the same at any
+     * frame rate), auras on the clock. False for an unknown pattern (the plain scatter plays instead).
+     */
+    private static boolean pattern(PlayerEntity p, JsonObject fx, String pattern, boolean trail, int n, int[] cols, float size,
+                                   String particle, Vec3d pos, Vec3d prev, UUID key, ThreadLocalRandom r) {
+        double t = (p.age + MinecraftClient.getInstance().getRenderTickCounter().getTickProgress(false)) / 20.0;
+        if (trail) {
+            if (prev == null) return true;
+            double dx = pos.x - prev.x, dz = pos.z - prev.z, step = Math.sqrt(dx * dx + dz * dz);
+            if (step < 1e-4 || step > 4) return true;
+            double before = walked.getOrDefault(key, 0.0), after = before + step;
+            walked.put(key, after);
+            if (walked.size() > 256) walked.clear();
+            double fx0 = dx / step, fz0 = dz / step, sx = -fz0, sz = fx0;     // forward and to the side
+            switch (pattern) {
+                case "helix" -> {
+                    // two strands twisting round the path at waist height, a turn every 1.6 blocks
+                    for (int i = 0; i < Math.max(2, n) && budget > 0; i++) {
+                        double f = (i + 1.0) / Math.max(2, n), d = before + step * f, ph = d * Math.PI * 2 / 1.6 + (i % 2) * Math.PI;
+                        double bx = prev.x + dx * f - fx0 * 0.35, bz = prev.z + dz * f - fz0 * 0.35;
+                        spawn(fx, particle, cols[i % 2 % cols.length], size, bx + sx * Math.cos(ph) * 0.42, pos.y + 0.85 + Math.sin(ph) * 0.42,
+                                bz + sz * Math.cos(ph) * 0.42, 0, 0.004, 0);
+                    }
+                }
+                case "ribbon" -> {
+                    // one unbroken band at chest height, its colour sliding along it as you go
+                    int k = Math.max(2, (int) Math.ceil(step / 0.08));
+                    for (int i = 0; i < k && budget > 0; i++) {
+                        double f = (i + 1.0) / k, d = before + step * f;
+                        int c = cols[(int) Math.floor(d * 1.5) % cols.length];
+                        spawn(fx, particle, c, size, prev.x + dx * f - fx0 * 0.4, pos.y + 1.05 + Math.sin(d * 2.2) * 0.12,
+                                prev.z + dz * f - fz0 * 0.4, 0, 0, 0);
+                    }
+                }
+                case "footsteps" -> {
+                    // a glowing print every 0.62 blocks, left and right in turn, left on the ground behind you
+                    for (long s = (long) Math.floor(before / 0.62) + 1; s * 0.62 <= after && budget > 0; s++) {
+                        double f = (s * 0.62 - before) / step, side = (s % 2 == 0 ? 0.16 : -0.16);
+                        double bx = prev.x + dx * f + sx * side, bz = prev.z + dz * f + sz * side;
+                        for (int j = 0; j < 3; j++)
+                            spawn(fx, particle, cols[(int) (s % cols.length)], size, bx + fx0 * (j - 1) * 0.07, pos.y + 0.03, bz + fz0 * (j - 1) * 0.07, 0, 0, 0);
+                    }
+                }
+                case "rings" -> {
+                    // a ring on the ground every 1.1 blocks that spreads out and fades
+                    for (long s = (long) Math.floor(before / 1.1) + 1; s * 1.1 <= after && budget > 0; s++) {
+                        double f = (s * 1.1 - before) / step, bx = prev.x + dx * f, bz = prev.z + dz * f;
+                        for (int j = 0; j < 12; j++) {
+                            double a = j * Math.PI * 2 / 12;
+                            spawn(fx, particle, cols[j % cols.length], size, bx + Math.cos(a) * 0.15, pos.y + 0.05, bz + Math.sin(a) * 0.15,
+                                    Math.cos(a) * 0.09, 0, Math.sin(a) * 0.09);
+                        }
+                    }
+                }
+                case "zigzag" -> {
+                    // a crackling bolt along the ground: sharp corners left and right every 0.3 blocks
+                    int k = Math.max(2, (int) Math.ceil(step / 0.07));
+                    for (int i = 0; i < k && budget > 0; i++) {
+                        double f = (i + 1.0) / k, d = before + step * f, z = d / 0.3, tri = 2 * Math.abs(z - Math.floor(z) - 0.5) - 0.5;
+                        spawn(fx, particle, cols[r.nextInt(cols.length)], size, prev.x + dx * f + sx * tri * 0.5, pos.y + 0.12,
+                                prev.z + dz * f + sz * tri * 0.5, 0, 0.003, 0);
+                    }
+                }
+                case "comet" -> {
+                    // a tight, bright head at your heels and a long tail that streams off behind
+                    for (int i = 0; i < Math.max(2, n) && budget > 0; i++) {
+                        double f = r.nextDouble();
+                        spawn(fx, particle, cols[i % cols.length], size * (0.6f + 0.6f * (float) f), prev.x + dx * f + r.nextGaussian() * 0.05,
+                                pos.y + 0.25 + r.nextGaussian() * 0.05, prev.z + dz * f + r.nextGaussian() * 0.05, -fx0 * 0.03, 0.01, -fz0 * 0.03);
+                    }
+                }
+                default -> { return false; }
+            }
+            return true;
+        }
+        switch (pattern) {
+            case "orbit" -> {
+                // motes circling you at waist height, three of them, a full turn every 2.4 s
+                for (int i = 0; i < 3 && budget > 0 && n > 0; i++) {
+                    double a = t * Math.PI * 2 / 2.4 + i * Math.PI * 2 / 3, h = 0.9 + Math.sin(t * 1.7 + i * 2) * 0.25;
+                    spawn(fx, particle, cols[i % cols.length], size, pos.x + Math.cos(a) * 0.75, pos.y + h, pos.z + Math.sin(a) * 0.75, 0, 0, 0);
+                }
+            }
+            case "halo" -> {
+                // a slowly turning ring of light over your head
+                for (int i = 0; i < Math.max(2, n) && budget > 0; i++) {
+                    double a = t * 1.4 + r.nextDouble() * Math.PI * 2;
+                    spawn(fx, particle, cols[i % cols.length], size, pos.x + Math.cos(a) * 0.42, pos.y + 2.15, pos.z + Math.sin(a) * 0.42, 0, 0.002, 0);
+                }
+            }
+            case "helix" -> {
+                // two strands rising round you in a double spiral
+                for (int i = 0; i < Math.max(2, n) && budget > 0; i++) {
+                    double h = r.nextDouble() * 2.0, a = h * 3.2 - t * 2.4 + (i % 2) * Math.PI;
+                    spawn(fx, particle, cols[i % 2 % cols.length], size, pos.x + Math.cos(a) * 0.55, pos.y + h, pos.z + Math.sin(a) * 0.55, 0, 0.012, 0);
+                }
+            }
+            case "ground" -> {
+                // a glowing circle round your feet, particles drifting up from its edge
+                for (int i = 0; i < n && budget > 0; i++) {
+                    double a = r.nextDouble() * Math.PI * 2;
+                    spawn(fx, particle, cols[r.nextInt(cols.length)], size, pos.x + Math.cos(a) * 0.7, pos.y + 0.05, pos.z + Math.sin(a) * 0.7, 0, 0.03, 0);
+                }
+            }
+            default -> { return false; }
+        }
+        return true;
     }
 
     private static void tickEffects(MinecraftClient mc) {
@@ -226,9 +358,230 @@ public final class CosmeticFx {
                     }
                 }
                 if (age == e.length() - 1) burst(e, allowance, e.at().add(0, h, 0), r);
-            } else if (age == 0) {
+            } else if (!shaped(e, fx, type, age, allowance, r) && age == 0) {
                 burst(e, allowance, e.at().add(0, 1.0, 0), r);
             }
+        }
+    }
+
+    /** One tick of a shaped kill or win effect; false for the plain burst (or an unknown type). */
+    private static boolean shaped(Effect e, JsonObject fx, String type, int age, int allowance, ThreadLocalRandom r) {
+        Vec3d c = e.at();
+        int[] cols = e.colors();
+        float size = e.size();
+        String part = str(fx, "particle");
+        int len = e.length();
+        int per = Math.max(1, allowance / Math.max(1, len / 2));
+        switch (type) {
+            case "ring" -> {
+                // two shockwaves race out along the ground
+                if (age == 0 || age == 5) {
+                    int k = Math.max(12, allowance / 2);
+                    for (int i = 0; i < k; i++) {
+                        double a = i * Math.PI * 2 / k;
+                        spawn(fx, part, cols[i % cols.length], size, c.x + Math.cos(a) * 0.3, c.y + 0.15 + age * 0.04, c.z + Math.sin(a) * 0.3,
+                                Math.cos(a) * 0.42, 0.0, Math.sin(a) * 0.42);
+                    }
+                }
+            }
+            case "pillar" -> {
+                // a column of light shoots up from where they fell, then flares at the top
+                for (int i = 0; i < per; i++) {
+                    double a = r.nextDouble() * Math.PI * 2, rr = r.nextDouble() * 0.28;
+                    spawn(fx, part, cols[r.nextInt(cols.length)], size, c.x + Math.cos(a) * rr, c.y + r.nextDouble() * 0.4, c.z + Math.sin(a) * rr,
+                            0, 0.32 + r.nextDouble() * 0.2, 0);
+                }
+                if (age == len - 1) nova(e, fx, part, allowance, c.add(0, 3.6, 0), 0.22);
+            }
+            case "nova" -> {
+                if (age == 0) nova(e, fx, part, allowance, c.add(0, 1.0, 0), 0.34);
+            }
+            case "vortex" -> {
+                // a whirlpool winds in and up round them, then bursts outwards
+                if (age < len - 6) {
+                    float t = age / (float) (len - 6);
+                    for (int i = 0; i < per; i++) {
+                        double a = t * Math.PI * 6 + i * Math.PI * 2 / per, rad = 1.5 * (1 - t) + 0.15;
+                        spawn(fx, part, cols[i % cols.length], size, c.x + Math.cos(a) * rad, c.y + 0.2 + t * 1.4, c.z + Math.sin(a) * rad,
+                                -Math.sin(a) * 0.12, 0.01, Math.cos(a) * 0.12);
+                    }
+                } else if (age == len - 6) nova(e, fx, part, allowance, c.add(0, 1.6, 0), 0.3);
+            }
+            case "rain" -> {
+                // a short shower falls on the spot from a little cloud above it
+                if (age < len - 8) for (int i = 0; i < per; i++) {
+                    double a = r.nextDouble() * Math.PI * 2, rr = Math.sqrt(r.nextDouble()) * 1.1;
+                    spawn(fx, part, cols[r.nextInt(cols.length)], size, c.x + Math.cos(a) * rr, c.y + 3.2 + r.nextDouble() * 0.3, c.z + Math.sin(a) * rr,
+                            0, -0.28, 0);
+                }
+            }
+            case "shape" -> {
+                // a picture drawn in light (heart, star, diamond, crossed swords...) standing where they fell, facing you
+                if (age == 0 || age == 7) shapeAt(e, fx, part, str(fx, "shape"), allowance, age == 0 ? 1f : 1.35f);
+            }
+            case "lightning" -> {
+                // a bolt from the sky (struck twice), sparks where it lands
+                if (age == 0 || age == 4) bolt(e, fx, part, c, new java.util.Random(e.seed() + age));
+                if (age == 0) burst(e, allowance / 2, c.add(0, 0.2, 0), r);
+            }
+            case "fountain" -> {
+                // a fountain that sprays up and falls back around them
+                if (age < len - 8) for (int i = 0; i < per; i++)
+                    spawn(fx, part, cols[r.nextInt(cols.length)], size, c.x, c.y + 0.3, c.z,
+                            r.nextGaussian() * 0.07, 0.42 + r.nextDouble() * 0.16, r.nextGaussian() * 0.07);
+            }
+            // ---- win effects (played round you)
+            case "fireworks" -> {
+                // five shells, each a rising streak that bursts into a sphere, in turn round you
+                int shot = age / 12, at = age % 12;
+                if (shot >= 5) return true;
+                java.util.Random sr = new java.util.Random(e.seed() + shot * 31L);
+                double ox = (sr.nextDouble() - 0.5) * 5, oz = (sr.nextDouble() - 0.5) * 5, top = 3.2 + sr.nextDouble() * 2.2;
+                if (at < 6) {
+                    double y = c.y + 0.6 + (top - 0.6) * (at + 1) / 6.0;
+                    for (int i = 0; i < 2; i++)
+                        spawn(fx, part, cols[(shot) % cols.length], size * 0.6f, c.x + ox, y - i * 0.25, c.z + oz, 0, -0.02, 0);
+                } else if (at == 6) {
+                    Vec3d b = new Vec3d(c.x + ox, c.y + top, c.z + oz);
+                    int k = Math.max(16, allowance);
+                    int ca = cols[shot % cols.length], cb = cols[(shot + 1) % cols.length];
+                    for (int i = 0; i < k; i++) {
+                        Vec3d d = fib(i, k);
+                        spawn(fx, part, i % 3 == 0 ? cb : ca, size, b.x, b.y, b.z, d.x * 0.28, d.y * 0.28, d.z * 0.28);
+                    }
+                }
+            }
+            case "crown" -> {
+                // a ring of light turns over your head while sparks rise off it
+                int k = 12;
+                for (int i = 0; i < k; i++) {
+                    double a = age * 0.12 + i * Math.PI * 2 / k, h = 2.25 + ((i % 2 == 0) ? 0.18 : 0);
+                    spawn(fx, part, cols[i % cols.length], size, c.x + Math.cos(a) * 0.55, c.y + h, c.z + Math.sin(a) * 0.55, 0, 0.004, 0);
+                }
+                if (age % 3 == 0) for (int i = 0; i < 3; i++) {
+                    double a = r.nextDouble() * Math.PI * 2;
+                    spawn(fx, part, cols[r.nextInt(cols.length)], size * 0.7f, c.x + Math.cos(a) * 0.6, c.y + 2.3, c.z + Math.sin(a) * 0.6, 0, 0.08, 0);
+                }
+            }
+            case "aurora" -> {
+                // a rippling curtain of light hangs in a ring around you
+                for (int i = 0; i < per; i++) {
+                    double a = r.nextDouble() * Math.PI * 2, wave = Math.sin(a * 3 + age * 0.18) * 0.5;
+                    double h = 2.4 + wave + r.nextDouble() * 1.2;
+                    int ci = (int) ((h - 1.9) / 1.8 * cols.length);
+                    spawn(fx, part, cols[Math.max(0, Math.min(cols.length - 1, ci))], size, c.x + Math.cos(a) * 2.4, c.y + h, c.z + Math.sin(a) * 2.4,
+                            0, -0.015, 0);
+                }
+            }
+            case "rings" -> {
+                // rings of light rise from your feet, one after another
+                if (age % 8 == 0) {
+                    int k = 18;
+                    for (int i = 0; i < k; i++) {
+                        double a = i * Math.PI * 2 / k;
+                        spawn(fx, part, cols[(age / 8) % cols.length], size, c.x + Math.cos(a) * 0.85, c.y + 0.1, c.z + Math.sin(a) * 0.85, 0, 0.16, 0);
+                    }
+                }
+            }
+            case "meteor" -> {
+                // meteors streak down around you and burst where they land
+                if (age % 6 == 0 && age < len - 8) {
+                    java.util.Random sr = new java.util.Random(e.seed() + age);
+                    double a = sr.nextDouble() * Math.PI * 2, rr = 1.8 + sr.nextDouble() * 1.6;
+                    Vec3d land = new Vec3d(c.x + Math.cos(a) * rr, c.y + 0.1, c.z + Math.sin(a) * rr);
+                    Vec3d from = land.add(-Math.cos(a) * 2.5, 6, -Math.sin(a) * 2.5);
+                    for (int i = 0; i < 14; i++) {
+                        double f = i / 13.0;
+                        Vec3d q = from.lerp(land, f);
+                        spawn(fx, part, cols[i < 4 ? 0 : (i % cols.length)], size * (float) (0.5 + f * 0.7), q.x, q.y, q.z, 0, 0, 0);
+                    }
+                    for (int i = 0; i < 10; i++) {
+                        double b = i * Math.PI * 2 / 10;
+                        spawn(fx, part, cols[i % cols.length], size * 0.8f, land.x, land.y, land.z, Math.cos(b) * 0.18, 0.12, Math.sin(b) * 0.18);
+                    }
+                }
+            }
+            case "orbit" -> {
+                // three comets circle you, climbing as they go, and burst at the top
+                float t = age / (float) len;
+                for (int k = 0; k < 3; k++) {
+                    double a = t * Math.PI * 6 + k * Math.PI * 2 / 3, h = 0.2 + t * 2.6;
+                    for (int j = 0; j < 2; j++)
+                        spawn(fx, part, cols[k % cols.length], size, c.x + Math.cos(a - j * 0.12) * 1.1, c.y + h, c.z + Math.sin(a - j * 0.12) * 1.1, 0, 0, 0);
+                }
+                if (age == len - 1) nova(e, fx, part, allowance, c.add(0, 2.9, 0), 0.25);
+            }
+            default -> { return false; }
+        }
+        return true;
+    }
+
+    /** A point on a sphere (unit), the i-th of n spread evenly (Fibonacci). */
+    private static Vec3d fib(int i, int n) {
+        double y = 1 - 2 * (i + 0.5) / n, rr = Math.sqrt(1 - y * y), a = i * 2.399963229728653;
+        return new Vec3d(Math.cos(a) * rr, y, Math.sin(a) * rr);
+    }
+
+    private static void nova(Effect e, JsonObject fx, String part, int n, Vec3d at, double speed) {
+        int k = Math.max(16, n);
+        for (int i = 0; i < k; i++) {
+            Vec3d d = fib(i, k);
+            spawn(fx, part, e.colors()[i % e.colors().length], e.size(), at.x, at.y, at.z, d.x * speed, d.y * speed, d.z * speed);
+        }
+    }
+
+    /** A jagged bolt from 7 blocks up down to {@code to}. */
+    private static void bolt(Effect e, JsonObject fx, String part, Vec3d to, java.util.Random r) {
+        Vec3d prev = to.add((r.nextDouble() - 0.5) * 2, 7, (r.nextDouble() - 0.5) * 2);
+        int segs = 9;
+        for (int s = 1; s <= segs; s++) {
+            double f = s / (double) segs, j = s == segs ? 0 : 0.55 * (1 - f * 0.6);
+            Vec3d next = new Vec3d(to.x + (r.nextDouble() - 0.5) * j, to.y + 7 * (1 - f), to.z + (r.nextDouble() - 0.5) * j);
+            for (int i = 0; i < 6; i++) {
+                Vec3d q = prev.lerp(next, i / 6.0);
+                spawn(fx, part, e.colors()[i == 0 ? 0 : Math.min(1, e.colors().length - 1)], e.size(), q.x, q.y, q.z, 0, 0, 0);
+            }
+            prev = next;
+        }
+    }
+
+    /** A picture drawn in light on a vertical plane facing the camera, about a block across, centred 1.3 up. */
+    private static void shapeAt(Effect e, JsonObject fx, String part, String shape, int n, float scale) {
+        int k = Math.max(24, Math.min(80, n));
+        double yaw = Math.toRadians(e.yaw()), rx = Math.cos(yaw), rz = Math.sin(yaw);   // the camera's right
+        Vec3d c = e.at().add(0, 1.3, 0);
+        for (int i = 0; i < k; i++) {
+            double t = i / (double) k, x, y;
+            switch (shape) {
+                case "star" -> {
+                    double edge = (t * 10) % 1, p0 = Math.floor(t * 10);
+                    double a0 = p0 * Math.PI / 5 - Math.PI / 2, a1 = (p0 + 1) * Math.PI / 5 - Math.PI / 2;
+                    double r0 = p0 % 2 == 0 ? 0.6 : 0.25, r1 = p0 % 2 == 0 ? 0.25 : 0.6;
+                    x = Math.cos(a0) * r0 * (1 - edge) + Math.cos(a1) * r1 * edge;
+                    y = -(Math.sin(a0) * r0 * (1 - edge) + Math.sin(a1) * r1 * edge);
+                }
+                case "diamond" -> {
+                    double a = t * 4, f = a % 1; int q = (int) a;
+                    double[][] v = {{0, 0.6}, {0.42, 0}, {0, -0.6}, {-0.42, 0}};
+                    x = v[q][0] + (v[(q + 1) % 4][0] - v[q][0]) * f;
+                    y = v[q][1] + (v[(q + 1) % 4][1] - v[q][1]) * f;
+                }
+                case "swords" -> {
+                    // two crossed blades
+                    double f = (t * 2) % 1, s = t < 0.5 ? 1 : -1;
+                    x = (f - 0.5) * 1.1 * s;
+                    y = (f - 0.5) * 1.1;
+                    if (Math.abs(f - 0.82) < 0.06) x += 0.12 * s;
+                }
+                default -> {   // heart
+                    double a = t * Math.PI * 2;
+                    x = 16 * Math.pow(Math.sin(a), 3) / 17.0 * 0.55;
+                    y = (13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)) / 17.0 * 0.55;
+                }
+            }
+            x *= scale; y *= scale;
+            spawn(fx, part, e.colors()[i % e.colors().length], e.size(), c.x + rx * x, c.y + y, c.z + rz * x,
+                    rx * x * 0.02, y * 0.02, rz * x * 0.02);
         }
     }
 
@@ -246,7 +599,8 @@ public final class CosmeticFx {
         if ("soft".equals(particle)) {
             // Evade's soft additive glow: colour over life through the effect's colours (or just this one)
             int[] cols = colors(fx);
-            int[] grad = cols.length >= 2 ? cols : new int[]{rgb, rgb};
+            boolean each = fx != null && fx.has("each") && fx.get("each").getAsBoolean();
+            int[] grad = cols.length >= 2 && !each ? cols : new int[]{rgb, each ? dim(rgb) : rgb};
             if (SoftParticle.spawn(x, y, z, vx, vy, vz, grad, Math.max(0.1f, Math.min(4f, size)), Math.max(0f, Math.min(3f, num(fx, "sizeEnd", 0.4f))),
                     Math.max(0.2f, Math.min(4f, num(fx, "life", 1.2f))), num(fx, "fade", 0.25f), Math.max(-2f, Math.min(2f, num(fx, "gravity", -0.15f))))) {
                 spawned++;
@@ -270,6 +624,11 @@ public final class CosmeticFx {
         world.addParticleClient(p, x, y, z, vx, vy, vz);
         spawned++;
         budget--;
+    }
+
+    /** The colour a little darker (an "each" particle fades towards it). */
+    private static int dim(int rgb) {
+        return ((rgb >> 16 & 0xFF) * 3 / 5) << 16 | ((rgb >> 8 & 0xFF) * 3 / 5) << 8 | (rgb & 0xFF) * 3 / 5;
     }
 
     private static int[] colors(JsonObject fx) {

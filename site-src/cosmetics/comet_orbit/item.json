@@ -1,0 +1,25 @@
+{
+ "id": "comet_orbit",
+ "name": "Comet Orbit",
+ "slot": "WIN_EFFECT",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "Three comets circle you, climbing higher and higher, then burst at the top.",
+ "fx": {
+  "particle": "soft",
+  "size": 0.8,
+  "life": 1.4,
+  "fade": 0.25,
+  "sizeEnd": 0.25,
+  "gravity": 0.0,
+  "type": "orbit",
+  "colors": [
+   "#3AF0FF",
+   "#FF3AD8",
+   "#FFD23A"
+  ],
+  "count": 60
+ }
+}

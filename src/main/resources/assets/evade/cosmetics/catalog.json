@@ -1,5 +1,5 @@
 {
- "version": "2.7-1",
+ "version": "3.2-1",
  "format": "evade-cosmetic-model/1",
  "items": [
   {
@@ -16,7 +16,7 @@
    "assets": {
     "files": {
      "item.json": "3da9b8cb78db96750ef25b18d0de947ff8858c77aaf73eb9c26c11e4449a43d0",
-     "model.json": "a25615b0bb675ca7899502e2483e9891a5b9ce3c70839e880f9d77dc76973fe5",
+     "model.json": "bddff3463d77dd7838167cd40a59378ee9cff83a67c9c0e3214e2d6d5461676d",
      "texture.png": "1d824f207cf23ae5a4ce8aaea1148e622458192e26e8a6c62022502fe0902895",
      "emissive.png": "6d3f7c1e0bad7df6b6b3505222a6d61337fb5efdedcc12afc6558f85665fe8c2",
      "thumb.png": "febd8fdac949cb58fb24333f1bad12cba6ef7fb680b1b1ff2be6b83477595320"
@@ -42,7 +42,7 @@
    "assets": {
     "files": {
      "item.json": "55b30538a79513cccbe3bdc0fdd648d0a7058d1635bbc3efd542d2e2843d7424",
-     "model.json": "a25615b0bb675ca7899502e2483e9891a5b9ce3c70839e880f9d77dc76973fe5",
+     "model.json": "db2d559183f55965a51dc2b74a4655d2c625cb6c8e5526718096a33cde6c6f99",
      "texture.png": "013fe6aee711d90bb65b4effa92f49830955f1af35e3c831a322d5d2aa0455cc",
      "emissive.png": "4e3104fff0ddf57378bd15fec62c3aade247f2e9bc4a8e21780e0395b1276649",
      "thumb.png": "f8a707c3caa8d6d4a8c1c1dd504092361d6e29b5e4a5a76f6625da925aeaf02d"
@@ -63,7 +63,7 @@
    "assets": {
     "files": {
      "item.json": "be98b5014ca82e97d3bd4dd19940e1005148d4c2af8b571479590d85e48e9976",
-     "model.json": "a25615b0bb675ca7899502e2483e9891a5b9ce3c70839e880f9d77dc76973fe5",
+     "model.json": "db2d559183f55965a51dc2b74a4655d2c625cb6c8e5526718096a33cde6c6f99",
      "texture.png": "8b528a5bfa49e4fc5192ec7bc567989b7b1e9d41ccfe0139b413644dcd4da953",
      "emissive.png": "44395c83b91394550812d970ce288a69dfadf128017b76cbf69f8af6971f994d",
      "thumb.png": "cab3003dab3edb736987efbc9f88d5983073898e01d6e1173f8d7a631b3f1e0f"
@@ -89,7 +89,7 @@
    "assets": {
     "files": {
      "item.json": "14980bf31b36383688725d27904d74371e1bad242d50c77606d455e56174c1c5",
-     "model.json": "a25615b0bb675ca7899502e2483e9891a5b9ce3c70839e880f9d77dc76973fe5",
+     "model.json": "8978207e6cdf32561fdce3a3a5ff555bc8a5bb6e8111fec735f1c79d87b9a87c",
      "texture.png": "fd4227917f718513ca31b7ce74a19409922033e7ddae94991178445a28f2398e",
      "emissive.png": "61aef09216147b9cfe924e7845493889fa8025188c34b92bfa2dd1df3ced5115",
      "thumb.png": "158f504bebaef9af87cd38e8c470b5ff6b3584adb3754475da8b0c414804775b"
@@ -110,7 +110,7 @@
    "assets": {
     "files": {
      "item.json": "b1aaa345d76cfa4a08170847eee2ccb4813990124d559b05395985e5bad208ff",
-     "model.json": "a25615b0bb675ca7899502e2483e9891a5b9ce3c70839e880f9d77dc76973fe5",
+     "model.json": "ce5024009e0f60d4e6cec24ba813c4d05b1c45c4a3ea29b21b21c78f9aba4d59",
      "texture.png": "898f6c4815cd46d995f84e5fda4750510f6d7fab50383180980eee0733ca7c1c",
      "emissive.png": "94bc45636931ac7f17b0cab7c26a1ae912388654e24ffc6d5b4ef62b7c2f9e0a",
      "thumb.png": "9f89126c921aff5c45cf32d7df8c6355ef4dd8c7f1525c0192ae41ded5df8e7c"
@@ -136,7 +136,7 @@
    "assets": {
     "files": {
      "item.json": "98fa32f3ff5d7bf1435295ae1e1a13361d84bdde16b52c3ce451b4671f6757d7",
-     "model.json": "a25615b0bb675ca7899502e2483e9891a5b9ce3c70839e880f9d77dc76973fe5",
+     "model.json": "ce5024009e0f60d4e6cec24ba813c4d05b1c45c4a3ea29b21b21c78f9aba4d59",
      "texture.png": "b2aee9c91164a657c34924012f72bf4c96478d3d1456e6931f9dd379f5aa73a3",
      "emissive.png": "1e340882760a483e72c8a081a037ccb9261190dca2c72177db11f3197d6188a7",
      "thumb.png": "4ea408aaff6684a595bc68a66392dabc149ca17865daa41b04d9a08b6a327057"
@@ -157,7 +157,7 @@
    "assets": {
     "files": {
      "item.json": "0f3a93340fdf38d5a04d37f23b6f9b11250b8ee8d1f08efc118d81e82c701165",
-     "model.json": "a25615b0bb675ca7899502e2483e9891a5b9ce3c70839e880f9d77dc76973fe5",
+     "model.json": "db2d559183f55965a51dc2b74a4655d2c625cb6c8e5526718096a33cde6c6f99",
      "texture.png": "60095f93a77aeefeba555bf342815f064ef45821c12c7c3198ce1534ac0d6189",
      "emissive.png": "427f9835a0606231a58a624fa318dc94eeead08bdc4301fa8f6b935e704f8c09",
      "thumb.png": "8ebde682621c99dfb437b8d8b4b2e6619933c0820233f494e9050c5cdd11c44a"
@@ -178,7 +178,7 @@
    "assets": {
     "files": {
      "item.json": "b57b9792c1306a6e5dcf796ee244ceaaf997b1e075797691d1e2f4160d1b0571",
-     "model.json": "40077bdfe3702a29e369284bbf9058731ce03b2d48114497f637384b589c18d1",
+     "model.json": "595833185a2732af57b915d32ca9d196bc8624ccba571f2d78d3a8f3e456b00c",
      "texture.png": "37328a075ac878ecef92dde42cb8398f2c7015544bfbfec877b07dad68b57bc6",
      "thumb.png": "14304e586135cbb5c8928908d95e63455186756e2f36adc45d0e099176472de5"
     }
@@ -203,7 +203,7 @@
    "assets": {
     "files": {
      "item.json": "5aaa2a6b3460f82762132952aeaf587eb2804ae8345eb8114809df302948f2b6",
-     "model.json": "a25615b0bb675ca7899502e2483e9891a5b9ce3c70839e880f9d77dc76973fe5",
+     "model.json": "e0f8c31f5d8474d0c3cb2a57ff6325efa010388efe359a2e67d3d37e587d7d69",
      "texture.png": "7ad06fd2d5ec14b67a62e3784f42af9b0ab0b8e019c4b4ddcfb268410393ff88",
      "thumb.png": "c7b56e543b19c795993c4d06e6735214d17498a7e9b60f4d6adf3da71e5e6a10"
     }
@@ -228,7 +228,7 @@
    "assets": {
     "files": {
      "item.json": "10887f9f2deecfa663e12cd1c584c4ca014e18eaa4773d066b1b413ab795c65b",
-     "model.json": "40077bdfe3702a29e369284bbf9058731ce03b2d48114497f637384b589c18d1",
+     "model.json": "a121528421be9b08de9361e233409891497a3f60ef2dfe7b6b94cc79bf700b51",
      "texture.png": "20bd8baf3c2eea76712dbab14b5b9d50350f3c4645abc5c6fbd1aea81e43058d",
      "thumb.png": "ef7c8a3e58ae579da2f32f9ec12333e2a1632ccdf5516c26666d205d62c2dc04"
     }
@@ -253,7 +253,7 @@
    "assets": {
     "files": {
      "item.json": "a150d9fb28cb66221358c1077ee10045f437d11d9158097eef5fdeb7bd5837bc",
-     "model.json": "a25615b0bb675ca7899502e2483e9891a5b9ce3c70839e880f9d77dc76973fe5",
+     "model.json": "b6c1b797e945fa254b7d5bc9277e639b8d51f6bf3d9c0400ea6ead606819cd5a",
      "texture.png": "03857a87024fe1cfc79e1d5cd7c7cc9c6a8fe15b009574c351f9e70eed80f82a",
      "thumb.png": "9da5acef98776cc5395c87508650381764b90977374c2c685674ee305a4e812e"
     }
@@ -278,7 +278,7 @@
    "assets": {
     "files": {
      "item.json": "c2ace36b46ec9e990522e034817c53a2ad1338f37b29543f5c72fc31ab35e5b4",
-     "model.json": "a25615b0bb675ca7899502e2483e9891a5b9ce3c70839e880f9d77dc76973fe5",
+     "model.json": "bddff3463d77dd7838167cd40a59378ee9cff83a67c9c0e3214e2d6d5461676d",
      "texture.png": "84d815f872e48e13d6dfc874e15649501d6ae9080c762887f31d5642105e6dfb",
      "emissive.png": "b622d3ef88ef724d36c83025f923aa1083eefaf78b8621dcd04eda8d36be9455",
      "thumb.png": "53b7172360728fce21954523c475cb10f0b1d8ef4d26f987c447767f7681b4b3"
@@ -304,7 +304,7 @@
    "assets": {
     "files": {
      "item.json": "8ec51e92f9f6e7b0d027bfd4fd07ac8734d3d0161eb8b65e7387958bc86de3b3",
-     "model.json": "42c6109435b0a8749c0fc4ec68c983753ed6758d1adf923d572e9f57f485380b",
+     "model.json": "b0d02b6f2839539f2fb875d8a4b00dcf12fb73ab77ffe9d6c1099f80f75b5cc0",
      "texture.png": "994d2ab0d5f037c6b0e98685acd0081e908cb7372b79a98bc1fa14ef02c9e9bf",
      "emissive.png": "bb526ac9c42292742c5fd3f2fbeada14fcb9f0f7de69489e1b4f62ed5b6abce9",
      "thumb.png": "bc1dd2a935bff7cfc89f5da0b99ec22e42c3cd803697a373fc44ef6cb6a9873e"
@@ -330,7 +330,7 @@
    "assets": {
     "files": {
      "item.json": "adb92ab520337f4170bf218f12950fda8d9a36c04b19c5e2b98a585be12c9a29",
-     "model.json": "a25615b0bb675ca7899502e2483e9891a5b9ce3c70839e880f9d77dc76973fe5",
+     "model.json": "250e65890d4600f4bcf9286dcfbd9decf132e4add7e98fb4f7addc93859ff17a",
      "texture.png": "01c58e48db537ec508763c45695e3ddcc94ce0f0094e85efd9753fb6da74b9e8",
      "thumb.png": "49eaf5509e5889903e74404b0be4044f08dbb4aed83b25908059fd5e8c3294c5"
     }
@@ -355,7 +355,7 @@
    "assets": {
     "files": {
      "item.json": "764397bb821944356523a76a32aab76f71f397ffe27eb035aee7c1ed606bcf21",
-     "model.json": "a25615b0bb675ca7899502e2483e9891a5b9ce3c70839e880f9d77dc76973fe5",
+     "model.json": "bddff3463d77dd7838167cd40a59378ee9cff83a67c9c0e3214e2d6d5461676d",
      "texture.png": "7de1558a8bf1fe56b1153b0725d8cf57c0082a39750383477d83b5fb2915509d",
      "emissive.png": "5993a79ded93044946230414735f702d88f032582037be9c4f2143fd62a3926f",
      "thumb.png": "db958197e6e05dc62603136bca89ba2c8d89b17fcc6398605c61a85fe6a3deee"
@@ -381,7 +381,7 @@
    "assets": {
     "files": {
      "item.json": "186837642040965e2abad40d7e01d2ec8444b1332f0363703340b9433959b919",
-     "model.json": "a25615b0bb675ca7899502e2483e9891a5b9ce3c70839e880f9d77dc76973fe5",
+     "model.json": "d85972d640420bd714a17198ce766d515e38fc99cee71b5b4fa43fa79e30ae98",
      "texture.png": "cd8006b1e98fb55a34dc7f7f04c560b1efb0c92fd4138275df6ccb066f93600f",
      "thumb.png": "de494ec2ba867df281c5696e12b7cb0dc9b7e075f4ab02fe711b172f2d04509f"
     }
@@ -406,7 +406,7 @@
    "assets": {
     "files": {
      "item.json": "e8409cd43d1b29f42cae45908d7017b2c82fab7f255df226673744f84e28e05e",
-     "model.json": "a25615b0bb675ca7899502e2483e9891a5b9ce3c70839e880f9d77dc76973fe5",
+     "model.json": "ce5024009e0f60d4e6cec24ba813c4d05b1c45c4a3ea29b21b21c78f9aba4d59",
      "texture.png": "c9edfe86f24e03f9538b97173e7be984f8b86a171891dddd0ccb7397cdba7cf9",
      "thumb.png": "672ff43129233d3f3b5d4b1a62f789ea48480ffdaadf2efb18c104a203de7425"
     }
@@ -422,7 +422,7 @@
    "name": "Aurora Wings",
    "slot": "WINGS",
    "rarity": "regular",
-   "priceCents": 1100,
+   "priceCents": 0,
    "currency": "USD",
    "partner": null,
    "colourable": false,
@@ -448,7 +448,7 @@
    "name": "Pulse Wings",
    "slot": "WINGS",
    "rarity": "special",
-   "priceCents": null,
+   "priceCents": 0,
    "currency": "USD",
    "partner": null,
    "colourable": false,
@@ -469,7 +469,7 @@
    "name": "Ashen Feathers",
    "slot": "WINGS",
    "rarity": "regular",
-   "priceCents": 800,
+   "priceCents": 0,
    "currency": "USD",
    "partner": null,
    "colourable": false,
@@ -495,7 +495,7 @@
    "name": "Seraph Wings",
    "slot": "WINGS",
    "rarity": "regular",
-   "priceCents": 1000,
+   "priceCents": 0,
    "currency": "USD",
    "partner": null,
    "colourable": false,
@@ -521,7 +521,7 @@
    "name": "Wyrmspan Wings",
    "slot": "WINGS",
    "rarity": "regular",
-   "priceCents": 1100,
+   "priceCents": 0,
    "currency": "USD",
    "partner": null,
    "colourable": false,
@@ -546,7 +546,7 @@
    "name": "Infernal Wings",
    "slot": "WINGS",
    "rarity": "regular",
-   "priceCents": 900,
+   "priceCents": 0,
    "currency": "USD",
    "partner": null,
    "colourable": false,
@@ -572,7 +572,7 @@
    "name": "Stormcaller Wings",
    "slot": "WINGS",
    "rarity": "special",
-   "priceCents": null,
+   "priceCents": 0,
    "currency": "USD",
    "partner": null,
    "colourable": false,
@@ -593,7 +593,7 @@
    "name": "Azure Butterfly Wings",
    "slot": "WINGS",
    "rarity": "regular",
-   "priceCents": 600,
+   "priceCents": 0,
    "currency": "USD",
    "partner": null,
    "colourable": false,
@@ -619,7 +619,7 @@
    "name": "Clockwork Wings",
    "slot": "WINGS",
    "rarity": "regular",
-   "priceCents": 1000,
+   "priceCents": 0,
    "currency": "USD",
    "partner": null,
    "colourable": false,
@@ -645,7 +645,7 @@
    "name": "Glacier Wings",
    "slot": "WINGS",
    "rarity": "regular",
-   "priceCents": 900,
+   "priceCents": 0,
    "currency": "USD",
    "partner": null,
    "colourable": false,
@@ -671,7 +671,7 @@
    "name": "Comet Beanie",
    "slot": "HAT",
    "rarity": "regular",
-   "priceCents": 200,
+   "priceCents": 0,
    "currency": "USD",
    "partner": null,
    "colourable": true,
@@ -680,7 +680,7 @@
    "assets": {
     "files": {
      "item.json": "80d51e94870bdb6a72e81594abaeb36fcf77cf0c30456540599db7db082e632f",
-     "model.json": "9aa0c0e42933813879969e0564d271f1b22dd9c5d3e0975c919d6dd7ec77baf6",
+     "model.json": "ae9034efaf2d54b5e93b4b16b892e353cfc0d2ece53a3e47d5212d5dc8333b07",
      "texture.png": "40c11f1399bdd04ff0b4e96ec84f2e67febab414754ef34308b0e8d0f62730f1",
      "emissive.png": "da93149fa908752bcd514400df7ea29813325b8984f10cac099b432401d5d83b",
      "thumb.png": "ab5e31cf400356e710c20befbeedb3ce71e836bacf66dc0695da8b42796312fc"
@@ -697,7 +697,7 @@
    "name": "Circuit Crown",
    "slot": "HAT",
    "rarity": "regular",
-   "priceCents": 400,
+   "priceCents": 0,
    "currency": "USD",
    "partner": null,
    "colourable": false,
@@ -723,7 +723,7 @@
    "name": "Regal Crown",
    "slot": "HAT",
    "rarity": "regular",
-   "priceCents": 400,
+   "priceCents": 0,
    "currency": "USD",
    "partner": null,
    "colourable": false,
@@ -749,7 +749,7 @@
    "name": "Sovereign Crown",
    "slot": "HAT",
    "rarity": "special",
-   "priceCents": null,
+   "priceCents": 0,
    "currency": "USD",
    "partner": null,
    "colourable": false,
@@ -770,7 +770,7 @@
    "name": "Witch Hat",
    "slot": "HAT",
    "rarity": "regular",
-   "priceCents": 300,
+   "priceCents": 0,
    "currency": "USD",
    "partner": null,
    "colourable": false,
@@ -779,7 +779,7 @@
    "assets": {
     "files": {
      "item.json": "573400cb51b311af102adb07f9710d0b4b8567ba26b58228fbd02f783a443bd1",
-     "model.json": "5360db8cc8c403f134878f8f0e3ced964256daf306995cb97eb9dd082935ad97",
+     "model.json": "3d770f1d81f41168de533d2ef3709df8e1ea510925f15927568fdb23a4d6d8d4",
      "texture.png": "0744438365edf7873fa5c91cffa67b8df0a61e80913d3deed5ad1d2cd3354597",
      "thumb.png": "88135dd0072b311a6f2a3ba67592eb96fd6944525df3151a1d2b2191fae135e2"
     }
@@ -795,7 +795,7 @@
    "name": "Party Hat",
    "slot": "HAT",
    "rarity": "regular",
-   "priceCents": 100,
+   "priceCents": 0,
    "currency": "USD",
    "partner": null,
    "colourable": false,
@@ -821,7 +821,7 @@
    "name": "Angel Halo",
    "slot": "HAT",
    "rarity": "regular",
-   "priceCents": 300,
+   "priceCents": 0,
    "currency": "USD",
    "partner": null,
    "colourable": false,
@@ -846,7 +846,7 @@
    "name": "Orbit Halo",
    "slot": "HAT",
    "rarity": "special",
-   "priceCents": null,
+   "priceCents": 0,
    "currency": "USD",
    "partner": null,
    "colourable": false,
@@ -866,7 +866,7 @@
    "name": "Ember Horns",
    "slot": "HAT",
    "rarity": "regular",
-   "priceCents": 300,
+   "priceCents": 0,
    "currency": "USD",
    "partner": null,
    "colourable": false,
@@ -892,7 +892,7 @@
    "name": "Cat Ears",
    "slot": "HAT",
    "rarity": "regular",
-   "priceCents": 100,
+   "priceCents": 0,
    "currency": "USD",
    "partner": null,
    "colourable": true,
@@ -917,7 +917,7 @@
    "name": "Toadstool Cap",
    "slot": "HAT",
    "rarity": "regular",
-   "priceCents": 200,
+   "priceCents": 0,
    "currency": "USD",
    "partner": null,
    "colourable": false,
@@ -942,7 +942,7 @@
    "name": "Dusk Visor",
    "slot": "MASK",
    "rarity": "regular",
-   "priceCents": 250,
+   "priceCents": 0,
    "currency": "USD",
    "partner": null,
    "colourable": false,
@@ -968,7 +968,7 @@
    "name": "Outlaw Bandana",
    "slot": "MASK",
    "rarity": "regular",
-   "priceCents": 250,
+   "priceCents": 0,
    "currency": "USD",
    "partner": null,
    "colourable": false,
@@ -993,7 +993,7 @@
    "name": "Fox Spirit Mask",
    "slot": "MASK",
    "rarity": "regular",
-   "priceCents": 250,
+   "priceCents": 0,
    "currency": "USD",
    "partner": null,
    "colourable": false,
@@ -1018,7 +1018,7 @@
    "name": "Neon Shades",
    "slot": "MASK",
    "rarity": "regular",
-   "priceCents": 250,
+   "priceCents": 0,
    "currency": "USD",
    "partner": null,
    "colourable": false,
@@ -1044,7 +1044,7 @@
    "name": "Lantern Pack",
    "slot": "BACK",
    "rarity": "regular",
-   "priceCents": 400,
+   "priceCents": 0,
    "currency": "USD",
    "partner": null,
    "colourable": false,
@@ -1069,7 +1069,7 @@
    "name": "Runeblade Sheath",
    "slot": "BACK",
    "rarity": "regular",
-   "priceCents": 400,
+   "priceCents": 0,
    "currency": "USD",
    "partner": null,
    "colourable": false,
@@ -1095,7 +1095,7 @@
    "name": "Rocket Jetpack",
    "slot": "BACK",
    "rarity": "regular",
-   "priceCents": 400,
+   "priceCents": 0,
    "currency": "USD",
    "partner": null,
    "colourable": false,
@@ -1121,7 +1121,7 @@
    "name": "Ranger's Quiver",
    "slot": "BACK",
    "rarity": "regular",
-   "priceCents": 400,
+   "priceCents": 0,
    "currency": "USD",
    "partner": null,
    "colourable": false,
@@ -1146,7 +1146,7 @@
    "name": "Bastion Shield",
    "slot": "BACK",
    "rarity": "regular",
-   "priceCents": 400,
+   "priceCents": 0,
    "currency": "USD",
    "partner": null,
    "colourable": false,
@@ -1171,7 +1171,7 @@
    "name": "Ember Orbit",
    "slot": "AURA",
    "rarity": "regular",
-   "priceCents": 400,
+   "priceCents": 0,
    "currency": "USD",
    "partner": null,
    "colourable": false,
@@ -1197,7 +1197,7 @@
    "name": "Frost Sigil",
    "slot": "AURA",
    "rarity": "regular",
-   "priceCents": 400,
+   "priceCents": 0,
    "currency": "USD",
    "partner": null,
    "colourable": false,
@@ -1223,7 +1223,7 @@
    "name": "Verdant Bloom",
    "slot": "AURA",
    "rarity": "regular",
-   "priceCents": 400,
+   "priceCents": 0,
    "currency": "USD",
    "partner": null,
    "colourable": false,
@@ -1249,7 +1249,7 @@
    "name": "Void Rift",
    "slot": "AURA",
    "rarity": "regular",
-   "priceCents": 400,
+   "priceCents": 0,
    "currency": "USD",
    "partner": null,
    "colourable": false,
@@ -1275,7 +1275,7 @@
    "name": "Spectrum Aura",
    "slot": "AURA",
    "rarity": "special",
-   "priceCents": null,
+   "priceCents": 0,
    "currency": "USD",
    "partner": null,
    "colourable": false,
@@ -1296,7 +1296,7 @@
    "name": "Ginger Cat",
    "slot": "PET",
    "rarity": "regular",
-   "priceCents": 500,
+   "priceCents": 0,
    "currency": "USD",
    "partner": null,
    "colourable": false,
@@ -1321,7 +1321,7 @@
    "name": "Ember Fox",
    "slot": "PET",
    "rarity": "regular",
-   "priceCents": 600,
+   "priceCents": 0,
    "currency": "USD",
    "partner": null,
    "colourable": false,
@@ -1346,7 +1346,7 @@
    "name": "Jungle Parrot",
    "slot": "PET",
    "rarity": "regular",
-   "priceCents": 500,
+   "priceCents": 0,
    "currency": "USD",
    "partner": null,
    "colourable": false,
@@ -1371,7 +1371,7 @@
    "name": "Bubble Slime",
    "slot": "PET",
    "rarity": "regular",
-   "priceCents": 500,
+   "priceCents": 0,
    "currency": "USD",
    "partner": null,
    "colourable": false,
@@ -1396,7 +1396,7 @@
    "name": "Soul Wisp",
    "slot": "PET",
    "rarity": "regular",
-   "priceCents": 500,
+   "priceCents": 0,
    "currency": "USD",
    "partner": null,
    "colourable": false,
@@ -1422,7 +1422,7 @@
    "name": "Baby Dragon",
    "slot": "PET",
    "rarity": "regular",
-   "priceCents": 800,
+   "priceCents": 0,
    "currency": "USD",
    "partner": null,
    "colourable": false,
@@ -1447,7 +1447,7 @@
    "name": "Prism Sprite",
    "slot": "PET",
    "rarity": "special",
-   "priceCents": null,
+   "priceCents": 0,
    "currency": "USD",
    "partner": null,
    "colourable": false,
@@ -1468,7 +1468,7 @@
    "name": "Stardust Trail",
    "slot": "TRAIL",
    "rarity": "regular",
-   "priceCents": 200,
+   "priceCents": 0,
    "currency": "USD",
    "partner": null,
    "colourable": false,
@@ -1491,7 +1491,7 @@
    "name": "Ember Trail",
    "slot": "TRAIL",
    "rarity": "regular",
-   "priceCents": 200,
+   "priceCents": 0,
    "currency": "USD",
    "partner": null,
    "colourable": false,
@@ -1514,7 +1514,7 @@
    "name": "Petal Trail",
    "slot": "TRAIL",
    "rarity": "regular",
-   "priceCents": 200,
+   "priceCents": 0,
    "currency": "USD",
    "partner": null,
    "colourable": false,
@@ -1537,7 +1537,7 @@
    "name": "Shatterburst",
    "slot": "KILL_EFFECT",
    "rarity": "regular",
-   "priceCents": 200,
+   "priceCents": 0,
    "currency": "USD",
    "partner": null,
    "colourable": false,
@@ -1560,7 +1560,7 @@
    "name": "Firework Pop",
    "slot": "KILL_EFFECT",
    "rarity": "regular",
-   "priceCents": 200,
+   "priceCents": 0,
    "currency": "USD",
    "partner": null,
    "colourable": false,
@@ -1583,7 +1583,7 @@
    "name": "Soul Release",
    "slot": "KILL_EFFECT",
    "rarity": "regular",
-   "priceCents": 200,
+   "priceCents": 0,
    "currency": "USD",
    "partner": null,
    "colourable": false,
@@ -1606,7 +1606,7 @@
    "name": "Victory Spiral",
    "slot": "WIN_EFFECT",
    "rarity": "regular",
-   "priceCents": 200,
+   "priceCents": 0,
    "currency": "USD",
    "partner": null,
    "colourable": false,
@@ -1629,7 +1629,7 @@
    "name": "Confetti Cannon",
    "slot": "WIN_EFFECT",
    "rarity": "regular",
-   "priceCents": 200,
+   "priceCents": 0,
    "currency": "USD",
    "partner": null,
    "colourable": false,
@@ -1652,7 +1652,7 @@
    "name": "Starlight Fountain",
    "slot": "WIN_EFFECT",
    "rarity": "regular",
-   "priceCents": 200,
+   "priceCents": 0,
    "currency": "USD",
    "partner": null,
    "colourable": false,
@@ -1675,7 +1675,7 @@
    "name": "Wave",
    "slot": "EMOTE",
    "rarity": "regular",
-   "priceCents": 250,
+   "priceCents": 0,
    "currency": "USD",
    "partner": null,
    "colourable": false,
@@ -1698,7 +1698,7 @@
    "name": "Drum Solo",
    "slot": "EMOTE",
    "rarity": "regular",
-   "priceCents": 250,
+   "priceCents": 0,
    "currency": "USD",
    "partner": null,
    "colourable": false,
@@ -1723,7 +1723,7 @@
    "name": "Salute",
    "slot": "EMOTE",
    "rarity": "regular",
-   "priceCents": 250,
+   "priceCents": 0,
    "currency": "USD",
    "partner": null,
    "colourable": false,
@@ -1746,7 +1746,7 @@
    "name": "Slow Clap",
    "slot": "EMOTE",
    "rarity": "regular",
-   "priceCents": 250,
+   "priceCents": 0,
    "currency": "USD",
    "partner": null,
    "colourable": false,
@@ -1769,7 +1769,7 @@
    "name": "Bow",
    "slot": "EMOTE",
    "rarity": "regular",
-   "priceCents": 250,
+   "priceCents": 0,
    "currency": "USD",
    "partner": null,
    "colourable": false,
@@ -1792,7 +1792,7 @@
    "name": "Nightglass Blade",
    "slot": "ITEM_SKIN",
    "rarity": "regular",
-   "priceCents": 250,
+   "priceCents": 0,
    "currency": "USD",
    "partner": null,
    "colourable": false,
@@ -1818,7 +1818,7 @@
    "name": "Emberfang Saber",
    "slot": "ITEM_SKIN",
    "rarity": "regular",
-   "priceCents": 250,
+   "priceCents": 0,
    "currency": "USD",
    "partner": null,
    "colourable": false,
@@ -1844,7 +1844,7 @@
    "name": "Frostbite Edge",
    "slot": "ITEM_SKIN",
    "rarity": "regular",
-   "priceCents": 250,
+   "priceCents": 0,
    "currency": "USD",
    "partner": null,
    "colourable": false,
@@ -1879,7 +1879,7 @@
    "assets": {
     "files": {
      "item.json": "2a03b3a8e4a58f36175692e7fe40bd681ed55231bb37f2a4804453fd5676a88d",
-     "model.json": "a25615b0bb675ca7899502e2483e9891a5b9ce3c70839e880f9d77dc76973fe5",
+     "model.json": "bddff3463d77dd7838167cd40a59378ee9cff83a67c9c0e3214e2d6d5461676d",
      "texture.png": "57cda277d16294493e45be426d374390fc273a9bd5c291b0f2aebeada5166dc9",
      "emissive.png": "f66f4130d4c22b16cfac54f3302eaad90a71efe8ca8f1ccfbde72b8822632755",
      "thumb.png": "2430d9454858444a03310b037d876208097cb61634576eefd8c1ae8c3aedfae9"
@@ -1905,7 +1905,7 @@
    "assets": {
     "files": {
      "item.json": "084dd2bf751bd157f1f834c5b0fea2d3d32d6289b1f9b3b22ccaa5602ce3d0ae",
-     "model.json": "a25615b0bb675ca7899502e2483e9891a5b9ce3c70839e880f9d77dc76973fe5",
+     "model.json": "bddff3463d77dd7838167cd40a59378ee9cff83a67c9c0e3214e2d6d5461676d",
      "texture.png": "a74a227833eff607e6b071545aec728dda036810db13b0eb3694ece4a62ac244",
      "emissive.png": "6dd6e55f752a0877f13fe052f547c0283d4965900c0d014068c0a028a01f2bb4",
      "thumb.png": "ff779936de8398a07739cf7834cfeb42cc314638b65ffa57c0bc5eb5e752e007"
@@ -1931,7 +1931,7 @@
    "assets": {
     "files": {
      "item.json": "d0c4d43866d4ea2ff2646772ad0a55c0ec888336c8f32f5fd6b3221f3a57e0ce",
-     "model.json": "40077bdfe3702a29e369284bbf9058731ce03b2d48114497f637384b589c18d1",
+     "model.json": "fc2b061be3f3aa64b281a90f95037993101c320f6ea0cede8534863d5f39fc33",
      "texture.png": "3d3ff344ac2e058fe60754f81ccb56ab51e445d71112ced8f660e557c32caf46",
      "thumb.png": "93e86bdafae5e0c6cf2fcc9ca4bae5b46580523ad252f48a602ecc38bb8015a1"
     }
@@ -1956,7 +1956,7 @@
    "assets": {
     "files": {
      "item.json": "f49fda042cefdb11b49cabf1f5697498ab623499edfcc1ea0becb90d463ca4ad",
-     "model.json": "a25615b0bb675ca7899502e2483e9891a5b9ce3c70839e880f9d77dc76973fe5",
+     "model.json": "bddff3463d77dd7838167cd40a59378ee9cff83a67c9c0e3214e2d6d5461676d",
      "texture.png": "4c4a9b0a68b2bda6cb013ff8d3946043ae519915f8652d395f2776d688bab8f8",
      "emissive.png": "88a47b4b21b8bb84f99d2c7da49bfd9522a8781e78d79e639b85668d62e08bad",
      "thumb.png": "271be481fad9d9398101c4ebbafe2040fe4a24565f2c6383718447bf9786c4ec"
@@ -1977,7 +1977,7 @@
    "assets": {
     "files": {
      "item.json": "7011a810503dd7af33d4ef207da870e48fbd4e0a6e1a9d25002797f511d0e1e1",
-     "model.json": "a25615b0bb675ca7899502e2483e9891a5b9ce3c70839e880f9d77dc76973fe5",
+     "model.json": "bddff3463d77dd7838167cd40a59378ee9cff83a67c9c0e3214e2d6d5461676d",
      "texture.png": "4785f959baa92abbe737e49f7039cd5befb4a844827d3dec93023fb657e51677",
      "emissive.png": "f9c901a219fcb35c3c022ea99f43c185a90a8e1aeb32fcc89590a40d774ec4ea",
      "thumb.png": "a1a3377b0263cfce2584ef32959300eb64c9ae022d94c156b5feae2f78583693"
@@ -1998,7 +1998,7 @@
    "assets": {
     "files": {
      "item.json": "2b0df187507eaaea73a28aadb3aba20a717541aecc5dd1dbdc0910f16384f29b",
-     "model.json": "a25615b0bb675ca7899502e2483e9891a5b9ce3c70839e880f9d77dc76973fe5",
+     "model.json": "bddff3463d77dd7838167cd40a59378ee9cff83a67c9c0e3214e2d6d5461676d",
      "texture.png": "d599322afbad16c3362eaad94c3411eb5238872f43713e1bfd5fd46656d5f1b5",
      "emissive.png": "c207e85475c179f21acb276f024dc1eb6b1a08a064758ee14b84e555db36cf05",
      "thumb.png": "bc18bd9e33871bf70c37ba19a4dad4e5f556b60758b2e9e6f32533bdcdeeb7cc"
@@ -2010,7 +2010,7 @@
    "name": "Dusk Moth Wings",
    "slot": "WINGS",
    "rarity": "regular",
-   "priceCents": 700,
+   "priceCents": 0,
    "currency": "USD",
    "partner": null,
    "colourable": false,
@@ -2035,7 +2035,7 @@
    "name": "Pro Headset",
    "slot": "HAT",
    "rarity": "regular",
-   "priceCents": 300,
+   "priceCents": 0,
    "currency": "USD",
    "partner": null,
    "colourable": false,
@@ -2061,7 +2061,7 @@
    "name": "Dapper Top Hat",
    "slot": "HAT",
    "rarity": "regular",
-   "priceCents": 300,
+   "priceCents": 0,
    "currency": "USD",
    "partner": null,
    "colourable": false,
@@ -2086,7 +2086,7 @@
    "name": "Raider Helm",
    "slot": "HAT",
    "rarity": "regular",
-   "priceCents": 400,
+   "priceCents": 0,
    "currency": "USD",
    "partner": null,
    "colourable": false,
@@ -2111,7 +2111,7 @@
    "name": "Personal Raincloud",
    "slot": "HAT",
    "rarity": "special",
-   "priceCents": null,
+   "priceCents": 0,
    "currency": "USD",
    "partner": null,
    "colourable": false,
@@ -2132,7 +2132,7 @@
    "name": "Aviator Goggles",
    "slot": "MASK",
    "rarity": "regular",
-   "priceCents": 250,
+   "priceCents": 0,
    "currency": "USD",
    "partner": null,
    "colourable": false,
@@ -2158,7 +2158,7 @@
    "name": "Monocle & Mustache",
    "slot": "MASK",
    "rarity": "regular",
-   "priceCents": 250,
+   "priceCents": 0,
    "currency": "USD",
    "partner": null,
    "colourable": false,
@@ -2183,7 +2183,7 @@
    "name": "Acoustic Guitar",
    "slot": "BACK",
    "rarity": "regular",
-   "priceCents": 400,
+   "priceCents": 0,
    "currency": "USD",
    "partner": null,
    "colourable": false,
@@ -2208,7 +2208,7 @@
    "name": "Turtle Shell",
    "slot": "BACK",
    "rarity": "regular",
-   "priceCents": 400,
+   "priceCents": 0,
    "currency": "USD",
    "partner": null,
    "colourable": false,
@@ -2233,7 +2233,7 @@
    "name": "Reactor Pack",
    "slot": "BACK",
    "rarity": "special",
-   "priceCents": null,
+   "priceCents": 0,
    "currency": "USD",
    "partner": null,
    "colourable": false,
@@ -2254,7 +2254,7 @@
    "name": "Candy Cane Blade",
    "slot": "ITEM_SKIN",
    "rarity": "regular",
-   "priceCents": 250,
+   "priceCents": 0,
    "currency": "USD",
    "partner": null,
    "colourable": false,
@@ -2280,7 +2280,7 @@
    "name": "Verdant Thorn",
    "slot": "ITEM_SKIN",
    "rarity": "regular",
-   "priceCents": 250,
+   "priceCents": 0,
    "currency": "USD",
    "partner": null,
    "colourable": false,
@@ -2306,7 +2306,7 @@
    "name": "Plasma Edge",
    "slot": "ITEM_SKIN",
    "rarity": "special",
-   "priceCents": null,
+   "priceCents": 0,
    "currency": "USD",
    "partner": null,
    "colourable": false,
@@ -2316,9 +2316,9 @@
     "files": {
      "item.json": "723433b21d09647c0e9637198463ff13804869b265c73d190155b5efcb8e7acd",
      "model.json": "684dbff39416378f27da071047235bd0c3442d665a14c4ca25650a5f66bfddda",
-     "texture.png": "67741ca5258a197bb69c3cc11687e2a9d8357ff9b6cec75380648b52c217758a",
-     "emissive.png": "da3513492ce1eee29f70e74449a829d6dd486638e7aa8e08a1d658216e3c5046",
-     "thumb.png": "aa83eeed4b49635ad4c65628e62894bac0dc71777e06e82a810aa3bdbc731bc8"
+     "texture.png": "4555236803d44572695a113f140e550febd98a0cc2eb7f5458d9d2016d216398",
+     "emissive.png": "6578f13ed929d67bfff764d56a174262a16e7e607fb23c893aa38488c1c02955",
+     "thumb.png": "2cc3642abd93a9cc98ec808776e21fa5f4657c62bc8e82b1526c6a7331c102b5"
     }
    }
   },
@@ -2327,7 +2327,7 @@
    "name": "Baby Turtle",
    "slot": "PET",
    "rarity": "regular",
-   "priceCents": 600,
+   "priceCents": 0,
    "currency": "USD",
    "partner": null,
    "colourable": false,
@@ -2352,7 +2352,7 @@
    "name": "Honey Bee",
    "slot": "PET",
    "rarity": "regular",
-   "priceCents": 500,
+   "priceCents": 0,
    "currency": "USD",
    "partner": null,
    "colourable": false,
@@ -2377,7 +2377,7 @@
    "name": "Swamp Frog",
    "slot": "PET",
    "rarity": "regular",
-   "priceCents": 500,
+   "priceCents": 0,
    "currency": "USD",
    "partner": null,
    "colourable": false,
@@ -2402,7 +2402,7 @@
    "name": "Wandering Ghost",
    "slot": "PET",
    "rarity": "special",
-   "priceCents": null,
+   "priceCents": 0,
    "currency": "USD",
    "partner": null,
    "colourable": false,
@@ -2423,7 +2423,7 @@
    "name": "Bubble Trail",
    "slot": "TRAIL",
    "rarity": "regular",
-   "priceCents": 200,
+   "priceCents": 0,
    "currency": "USD",
    "partner": null,
    "colourable": false,
@@ -2446,7 +2446,7 @@
    "name": "Heartbreaker",
    "slot": "KILL_EFFECT",
    "rarity": "regular",
-   "priceCents": 200,
+   "priceCents": 0,
    "currency": "USD",
    "partner": null,
    "colourable": false,
@@ -2469,7 +2469,7 @@
    "name": "Gold Rush",
    "slot": "WIN_EFFECT",
    "rarity": "regular",
-   "priceCents": 200,
+   "priceCents": 0,
    "currency": "USD",
    "partner": null,
    "colourable": false,
@@ -2492,7 +2492,7 @@
    "name": "Facepalm",
    "slot": "EMOTE",
    "rarity": "regular",
-   "priceCents": 250,
+   "priceCents": 0,
    "currency": "USD",
    "partner": null,
    "colourable": false,
@@ -2515,7 +2515,7 @@
    "name": "Shrug",
    "slot": "EMOTE",
    "rarity": "regular",
-   "priceCents": 250,
+   "priceCents": 0,
    "currency": "USD",
    "partner": null,
    "colourable": false,
@@ -2538,7 +2538,7 @@
    "name": "Victory Flex",
    "slot": "EMOTE",
    "rarity": "regular",
-   "priceCents": 250,
+   "priceCents": 0,
    "currency": "USD",
    "partner": null,
    "colourable": false,
@@ -2570,7 +2570,7 @@
    "assets": {
     "files": {
      "item.json": "a23524af1f3b776deb89650b4d65535a3b896142e37220a1d1cd67484b9b2adf",
-     "model.json": "a25615b0bb675ca7899502e2483e9891a5b9ce3c70839e880f9d77dc76973fe5",
+     "model.json": "bddff3463d77dd7838167cd40a59378ee9cff83a67c9c0e3214e2d6d5461676d",
      "texture.png": "97e4c7b71e5147c56eb53248a778037c141566b9dd30ccf08c4a9135e38bb6a8",
      "emissive.png": "b0fdac3c9798c2585830e00c794dc693741c19df7ef5010d4c3568b18e13e291",
      "thumb.png": "433bc9f6cfc573cc7ef2016b9d0fae1d8da2b0e1aa710bbd56889c0b703c766a"
@@ -2596,7 +2596,7 @@
    "assets": {
     "files": {
      "item.json": "6c8bdde1ccbbdabb317758d282641dbd0722c4022aa2c29a0df7f0caad3e09f4",
-     "model.json": "a25615b0bb675ca7899502e2483e9891a5b9ce3c70839e880f9d77dc76973fe5",
+     "model.json": "bddff3463d77dd7838167cd40a59378ee9cff83a67c9c0e3214e2d6d5461676d",
      "texture.png": "c6b7444dfc8b175fc75c8621200445509860df818308a6104b664f1966503d68",
      "thumb.png": "0d497194faf5ef8898c1b7fe825d5f6e3cee89fd91586f156db78e995b582668"
     }
@@ -2621,7 +2621,7 @@
    "assets": {
     "files": {
      "item.json": "0e2d3c965ea55896d7e1b176e7fe73789ceeb4bba3e8aa6b3c19a83112ca884f",
-     "model.json": "a25615b0bb675ca7899502e2483e9891a5b9ce3c70839e880f9d77dc76973fe5",
+     "model.json": "bddff3463d77dd7838167cd40a59378ee9cff83a67c9c0e3214e2d6d5461676d",
      "texture.png": "9aa487478bbbccc7d0fb355082c139d665a9004edaf5d687f2e8e2035c813d22",
      "emissive.png": "a3fa64ae865fa6013e8170d47a0d3ce7cd71a41cd593dab5a91393acd614cdee",
      "thumb.png": "6804fb96b133d3133129d4ca4bb82ba5617029b85ae42c6bcda14dfb16a62f28"
@@ -2647,7 +2647,7 @@
    "assets": {
     "files": {
      "item.json": "abba31d9368c882682ecf584e48adc1091d64cb4bf6f9e23eadc6a49830d78f5",
-     "model.json": "a25615b0bb675ca7899502e2483e9891a5b9ce3c70839e880f9d77dc76973fe5",
+     "model.json": "bddff3463d77dd7838167cd40a59378ee9cff83a67c9c0e3214e2d6d5461676d",
      "texture.png": "ae5e48e6fc6db77e9fde6fbb8bdd6723b77a4b17a675699a4978cb3a65bd0fbd",
      "emissive.png": "ea08eb6fb4621a6f111f6b576a83d154012e5f552d26591cad4c76f9b38b9a2c",
      "thumb.png": "07a7060f6cf516411fd2065243b2a8d8859fbbd3cf5802a125bcc9684ccdde1f"
@@ -2673,7 +2673,7 @@
    "assets": {
     "files": {
      "item.json": "84001aa5e312bbc0693db4b3917d1668057da3b55150e655e3fa140989fc5291",
-     "model.json": "a25615b0bb675ca7899502e2483e9891a5b9ce3c70839e880f9d77dc76973fe5",
+     "model.json": "bddff3463d77dd7838167cd40a59378ee9cff83a67c9c0e3214e2d6d5461676d",
      "texture.png": "1ec0f7d3912e06500f52403464af84cdd1eb3fb7042605b7b0b91cbb1cb36c9f",
      "thumb.png": "a154a4e28e9f0f1877eb1c9bdd2c831667992ae69ac0faf56a653ed896341528"
     }
@@ -2698,7 +2698,7 @@
    "assets": {
     "files": {
      "item.json": "c78967482298c8eabf4282b9764784d60a776c9749c9fb6904e0ee8f96fc0405",
-     "model.json": "a25615b0bb675ca7899502e2483e9891a5b9ce3c70839e880f9d77dc76973fe5",
+     "model.json": "bddff3463d77dd7838167cd40a59378ee9cff83a67c9c0e3214e2d6d5461676d",
      "texture.png": "2bed6cab4de8ac9c40d1e593d61f7eb20e35dee7d31ab191747a1d40d1e36a35",
      "emissive.png": "639ce0646ad233e5953784708ff8b1c7a61a540204527bae1678876cfb887ff3",
      "thumb.png": "36d0f2bbf3f7ea72c50f2f33f07e3cab9ca09ce4b09119a51be3bcc68c25c5ab"
@@ -2724,7 +2724,7 @@
    "assets": {
     "files": {
      "item.json": "564c7d2260ab2498959b24d208d82260cbf68f63f403a640c7e78dd63379157e",
-     "model.json": "a25615b0bb675ca7899502e2483e9891a5b9ce3c70839e880f9d77dc76973fe5",
+     "model.json": "bddff3463d77dd7838167cd40a59378ee9cff83a67c9c0e3214e2d6d5461676d",
      "texture.png": "27e3653b827724461e051fca5198ebdef9959b830a3511c33236093f8077edb6",
      "emissive.png": "c7b1eacf1c2814677c1a9626df548352aefa9b2331c870c4325592e529046a0a",
      "thumb.png": "6c864760611f964e83f4da4885f49fa4940f49f9b94b1067cff3857760a4cbce"
@@ -2750,7 +2750,7 @@
    "assets": {
     "files": {
      "item.json": "0a98e1497c1826b66d7421ecc4d7aa087f8564209da453076b928ac150447439",
-     "model.json": "a25615b0bb675ca7899502e2483e9891a5b9ce3c70839e880f9d77dc76973fe5",
+     "model.json": "bddff3463d77dd7838167cd40a59378ee9cff83a67c9c0e3214e2d6d5461676d",
      "texture.png": "1dc0ac52f461b1556df0076c95c805661621c4dfa782246ecf8ff934517818da",
      "emissive.png": "6aba6a9f95476c3860e9443e32e4209575ff32fe654c91380760279f4e065fb4",
      "thumb.png": "d52e8920f7a1a4e5d1223aa98d78d2649ff3abbfa498d97976e15228ed7e8b7d"
@@ -2771,7 +2771,7 @@
    "assets": {
     "files": {
      "item.json": "69355c806627f82ef0c24c2bd3cc86b0efb704f452dfd50981cb7ac34b60113a",
-     "model.json": "a25615b0bb675ca7899502e2483e9891a5b9ce3c70839e880f9d77dc76973fe5",
+     "model.json": "bddff3463d77dd7838167cd40a59378ee9cff83a67c9c0e3214e2d6d5461676d",
      "texture.png": "87ddc16240d0cebb1fdda40b9b8b9f32e508ed0c28d11bad3a3943e0d17b013d",
      "emissive.png": "a4a4dae9055df0aadb42ad236f832022cd97b16497f717888d98d5b96198fd17",
      "thumb.png": "f07e60352858960690b8c87de349d4341cc408852d1fc2046e5f345dc0a8c18e"
@@ -2783,7 +2783,7 @@
    "name": "Origami Sakura Wings",
    "slot": "WINGS",
    "rarity": "regular",
-   "priceCents": 800,
+   "priceCents": 0,
    "currency": "USD",
    "partner": null,
    "colourable": false,
@@ -2808,7 +2808,7 @@
    "name": "Shadow Samurai Helm",
    "slot": "HAT",
    "rarity": "regular",
-   "priceCents": 400,
+   "priceCents": 0,
    "currency": "USD",
    "partner": null,
    "colourable": false,
@@ -2834,7 +2834,7 @@
    "name": "Storm Ring",
    "slot": "AURA",
    "rarity": "special",
-   "priceCents": null,
+   "priceCents": 0,
    "currency": "USD",
    "partner": null,
    "colourable": false,
@@ -2855,7 +2855,7 @@
    "name": "Wolf Pup",
    "slot": "PET",
    "rarity": "regular",
-   "priceCents": 500,
+   "priceCents": 0,
    "currency": "USD",
    "partner": null,
    "colourable": false,
@@ -2880,7 +2880,7 @@
    "name": "Panda Cub",
    "slot": "PET",
    "rarity": "regular",
-   "priceCents": 600,
+   "priceCents": 0,
    "currency": "USD",
    "partner": null,
    "colourable": false,
@@ -2905,7 +2905,7 @@
    "name": "Cave Bat",
    "slot": "PET",
    "rarity": "regular",
-   "priceCents": 700,
+   "priceCents": 0,
    "currency": "USD",
    "partner": null,
    "colourable": false,
@@ -2930,7 +2930,7 @@
    "name": "Pocket Axolotl",
    "slot": "PET",
    "rarity": "regular",
-   "priceCents": 700,
+   "priceCents": 0,
    "currency": "USD",
    "partner": null,
    "colourable": false,
@@ -2955,7 +2955,7 @@
    "name": "Breakdance",
    "slot": "EMOTE",
    "rarity": "regular",
-   "priceCents": 250,
+   "priceCents": 0,
    "currency": "USD",
    "partner": null,
    "colourable": false,
@@ -2978,7 +2978,7 @@
    "name": "Levitate",
    "slot": "EMOTE",
    "rarity": "regular",
-   "priceCents": 250,
+   "priceCents": 0,
    "currency": "USD",
    "partner": null,
    "colourable": false,
@@ -3001,7 +3001,7 @@
    "name": "Heart Toss",
    "slot": "EMOTE",
    "rarity": "regular",
-   "priceCents": 250,
+   "priceCents": 0,
    "currency": "USD",
    "partner": null,
    "colourable": false,
@@ -3024,7 +3024,7 @@
    "name": "Pet the Cat",
    "slot": "EMOTE",
    "rarity": "regular",
-   "priceCents": 250,
+   "priceCents": 0,
    "currency": "USD",
    "partner": null,
    "colourable": false,
@@ -3049,7 +3049,7 @@
    "name": "Fire Ring",
    "slot": "EMOTE",
    "rarity": "regular",
-   "priceCents": 250,
+   "priceCents": 0,
    "currency": "USD",
    "partner": null,
    "colourable": false,
@@ -3072,7 +3072,7 @@
    "name": "Disco",
    "slot": "EMOTE",
    "rarity": "regular",
-   "priceCents": 250,
+   "priceCents": 0,
    "currency": "USD",
    "partner": null,
    "colourable": false,
@@ -3095,7 +3095,7 @@
    "name": "Bring It",
    "slot": "EMOTE",
    "rarity": "regular",
-   "priceCents": 250,
+   "priceCents": 0,
    "currency": "USD",
    "partner": null,
    "colourable": false,
@@ -3118,7 +3118,7 @@
    "name": "Laugh",
    "slot": "EMOTE",
    "rarity": "regular",
-   "priceCents": 250,
+   "priceCents": 0,
    "currency": "USD",
    "partner": null,
    "colourable": false,
@@ -3141,7 +3141,7 @@
    "name": "Hero Landing",
    "slot": "EMOTE",
    "rarity": "regular",
-   "priceCents": 250,
+   "priceCents": 0,
    "currency": "USD",
    "partner": null,
    "colourable": false,

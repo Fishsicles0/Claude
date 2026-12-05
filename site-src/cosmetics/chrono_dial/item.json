@@ -1,0 +1,30 @@
+{
+ "id": "chrono_dial",
+ "name": "Chrono Dial",
+ "slot": "AURA",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "A golden clock face of light at your feet, its hand sweeping round and leaving a glowing trail.",
+ "fx": {
+  "type": "aura",
+  "pattern": "orbit",
+  "particle": "soft",
+  "colors": [
+   "#FFF8E0",
+   "#FFD27A",
+   "#FFB03A"
+  ],
+  "rate": 4,
+  "size": 0.45,
+  "life": 0.6,
+  "sizeEnd": 0.3,
+  "gravity": 0.0
+ },
+ "animation": {
+  "frames": 16,
+  "frametime": 2,
+  "interpolate": false
+ }
+}

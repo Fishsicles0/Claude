@@ -1,0 +1,15 @@
+{
+ "id": "galaxy_blade",
+ "name": "Galaxy Blade",
+ "slot": "ITEM_SKIN",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "A blade cut from the night sky: nebulae drift through it and stars glide past.",
+ "animation": {
+  "frames": 16,
+  "frametime": 1.5,
+  "interpolate": false
+ }
+}

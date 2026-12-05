@@ -899,7 +899,7 @@ function renderGrid() {
   grid.innerHTML = list.map(card).join("");
   count.textContent = state.items.length ? `${list.length} item${list.length === 1 ? "" : "s"}${state.cat ? " in " + CAT_LABEL[state.cat] : ""}` : "";
   // the Capes category says up front that every cape is free
-  one("#shopNote").hidden = state.cat !== "capes" || !state.items.some(isFree);
+  one("#shopNote").hidden = !state.items.some(isFree);
   empty.hidden = list.length > 0;
   if (!list.length) {
     one("#shopEmptyText").textContent = !state.items.length ? "The catalogue couldn't be loaded. Please try again later."
@@ -1114,6 +1114,7 @@ function updateAdd() {
   addBtn.disabled = !forSale(it) || own;
   // free items (capes) are never sold: no cart, just where to get them; the price line already says "Price coming soon"
   // in gold for unpriced specials, so their (disabled) button just says "Coming soon"
+  addBtn.hidden = isFree(it) && !!one(".shop-free");
   addBtn.textContent = isFree(it) ? "Equip in game" : own ? "Owned" : !forSale(it) ? (it.partner ? "Earn on the server" : soon(it) ? "Coming soon" : "Not for sale") : inCart ? "In cart ✓ Remove" : "Add to cart";
 }
 addBtn.addEventListener("click", () => {

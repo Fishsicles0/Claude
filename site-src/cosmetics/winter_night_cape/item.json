@@ -1,0 +1,20 @@
+{
+ "id": "winter_night_cape",
+ "name": "Winter Night Cape",
+ "slot": "CAPE",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "A snowy village under the stars, its windows glowing warm, with snow falling past in three layers.",
+ "physics": {
+  "stiffness": 0.5,
+  "lift": 1.0,
+  "sway": 1.0
+ },
+ "animation": {
+  "frames": 24,
+  "frametime": 2,
+  "interpolate": false
+ }
+}

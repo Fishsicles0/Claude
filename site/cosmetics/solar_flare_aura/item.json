@@ -1,0 +1,28 @@
+{
+ "id": "solar_flare_aura",
+ "name": "Solar Flare",
+ "slot": "AURA",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "A blazing sun under your feet, its rays pulsing out and in.",
+ "fx": {
+  "type": "aura",
+  "particle": "soft",
+  "colors": [
+   "#FFF4B0",
+   "#FFA82A"
+  ],
+  "rate": 5,
+  "size": 0.45,
+  "life": 0.9,
+  "sizeEnd": 0.2,
+  "gravity": -0.3
+ },
+ "animation": {
+  "frames": 16,
+  "frametime": 2,
+  "interpolate": false
+ }
+}

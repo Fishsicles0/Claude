@@ -1,6 +1,23 @@
 {
- "version": "3.1.8",
+ "version": "3.2.0",
  "entries": [
+  {
+   "id": "v3.2.0",
+   "title": "v3.2.0",
+   "date": "2026-12-05",
+   "dateText": "5 Dec 2026",
+   "summary": "Twice the cosmetics, most of them animated, and every cosmetic is now free for everyone.",
+   "items": [
+    "Every cosmetic is free: no shop, no purchase and no account link. Open the Wardrobe and wear anything. The cosmetics page previews every item in 3D.",
+    "Over 140 new cosmetics: 31 animated capes (lava flows, thunderstorms, a black hole, clockwork, fireworks and more), 12 animated wings, 16 animated hats and masks, 7 back items, 10 auras, 10 animated swords, 4 pets, 16 emotes, and 12 each of new trails, kill effects and win effects.",
+    "Capes move like cloth: every cape now bends in four panels, with a ripple running down it that grows as you run and flaps when you sprint. Older clients still see them as before.",
+    "Livelier wings, hats and pets: wings lean back and sway as you run and their tips follow through each beat; pompoms, hat tips and headband tails dangle and swing as you turn; hover pets bob up when you move.",
+    "New particle shapes: helix, ribbon, footstep, ring, zigzag and comet trails; orbiting and helix auras; shockwaves, light pillars, novas, whirlpools, lightning, pictures drawn in light, fireworks, crowns and auroras for kill and win effects.",
+    "Downloads on demand: the new items come from evadeclient.com the first time you see them and are kept on your PC, so the download of Evade itself stays small. Every file is checked against its checksum.",
+    "Wardrobe: the grid scrolls a whole row at a time, so no card is left cut in half."
+   ],
+   "url": "https://evadeclient.com/changelog#v3.2.0"
+  },
   {
    "id": "v3.1.8",
    "title": "v3.1.8",
@@ -72,23 +89,6 @@
     "Launcher 2.9.3 and Clips 1.2.6: Evade now runs on its own copy of Java. Before, an Evade Launcher left open in the tray could stop the Minecraft Launcher updating its Java (\"Unable to delete file ... awt.dll\")."
    ],
    "url": "https://evadeclient.com/changelog#v3.1.4"
-  },
-  {
-   "id": "v3.1.1",
-   "title": "v3.1.1",
-   "date": "2026-12-01",
-   "dateText": "1 Dec 2026",
-   "summary": "The 2.9 look is back, with every 3.x feature kept.",
-   "items": [
-    "Title screen: 2.9's slimmer buttons, cards set apart and the big red logo glow, still centred. On tall windows the logo is never wider than the buttons.",
-    "Menu: red switches, a red sidebar selection and 2.9's row cards. Switched-on mods light up red in List, Cards and Compact views.",
-    "Evade Glass: only where it looks best: the title cards and buttons, the emote wheel and the HUD editor. Menus and dialogs are solid.",
-    "Small windows: the sidebar's tool names show in full, Quick Play fits its game list, and search boxes no longer cover the text next to them.",
-    "HUD editor: Add widget marks the row its preview is showing.",
-    "Website: the home page feature rows show real Minecraft scenes.",
-    "Launcher 2.9.2: steadier glass over busy scenes, and long folder paths shorten at a folder."
-   ],
-   "url": "https://evadeclient.com/changelog#v3.1.1"
   }
  ]
 }

@@ -1,0 +1,15 @@
+{
+ "id": "prism_wings",
+ "name": "Prism Wings",
+ "slot": "WINGS",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "Crystal-shard wings that split light into a rainbow, the colours sliding across them without end.",
+ "animation": {
+  "frames": 16,
+  "frametime": 1.8,
+  "interpolate": false
+ }
+}

@@ -1,0 +1,15 @@
+{
+ "id": "storm_blade",
+ "name": "Storm Blade",
+ "slot": "ITEM_SKIN",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "A storm-blue sword with lightning forking down its blade, a new strike every moment.",
+ "animation": {
+  "frames": 16,
+  "frametime": 1,
+  "interpolate": false
+ }
+}

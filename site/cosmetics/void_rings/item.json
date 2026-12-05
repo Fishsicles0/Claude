@@ -1,0 +1,26 @@
+{
+ "id": "void_rings",
+ "name": "Void Rings",
+ "slot": "TRAIL",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "Black-violet rings of shadow ripple out along your path.",
+ "fx": {
+  "type": "trail",
+  "particle": "soft",
+  "size": 0.7,
+  "life": 1.4,
+  "fade": 0.3,
+  "sizeEnd": 0.25,
+  "gravity": 0.0,
+  "pattern": "rings",
+  "colors": [
+   "#C08AFF",
+   "#5A2AA8",
+   "#1A0A30"
+  ],
+  "rate": 10
+ }
+}

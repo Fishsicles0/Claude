@@ -1,0 +1,15 @@
+{
+ "id": "hourglass_back",
+ "name": "Hourglass",
+ "slot": "BACK",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "A brass hourglass slung across your back, its golden sand forever pouring through.",
+ "animation": {
+  "frames": 16,
+  "frametime": 3,
+  "interpolate": false
+ }
+}

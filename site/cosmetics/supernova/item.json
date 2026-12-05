@@ -1,0 +1,25 @@
+{
+ "id": "supernova",
+ "name": "Supernova",
+ "slot": "KILL_EFFECT",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "Your opponent explodes into a perfect sphere of blazing light.",
+ "fx": {
+  "particle": "soft",
+  "size": 0.9,
+  "life": 1.2,
+  "fade": 0.25,
+  "sizeEnd": 0.25,
+  "gravity": 0.0,
+  "type": "nova",
+  "colors": [
+   "#FFFFFF",
+   "#FFD23A",
+   "#FF6A12"
+  ],
+  "count": 80
+ }
+}

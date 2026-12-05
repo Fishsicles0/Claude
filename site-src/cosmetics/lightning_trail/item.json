@@ -1,0 +1,26 @@
+{
+ "id": "lightning_trail",
+ "name": "Lightning Trail",
+ "slot": "TRAIL",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "A crackling yellow zigzag of electricity follows you.",
+ "fx": {
+  "type": "trail",
+  "particle": "soft",
+  "size": 0.55,
+  "life": 0.7,
+  "fade": 0.3,
+  "sizeEnd": 0.25,
+  "gravity": 0.0,
+  "pattern": "zigzag",
+  "colors": [
+   "#FFFFFF",
+   "#FFF08A",
+   "#FFC83A"
+  ],
+  "rate": 14
+ }
+}

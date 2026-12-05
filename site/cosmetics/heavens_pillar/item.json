@@ -1,0 +1,25 @@
+{
+ "id": "heavens_pillar",
+ "name": "Heaven's Pillar",
+ "slot": "WIN_EFFECT",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "A column of white light blasts up from you into the sky and flares.",
+ "fx": {
+  "particle": "soft",
+  "size": 0.8,
+  "life": 1.4,
+  "fade": 0.25,
+  "sizeEnd": 0.25,
+  "gravity": 0.0,
+  "type": "pillar",
+  "colors": [
+   "#FFFFFF",
+   "#E0F0FF",
+   "#9AC8FF"
+  ],
+  "count": 50
+ }
+}

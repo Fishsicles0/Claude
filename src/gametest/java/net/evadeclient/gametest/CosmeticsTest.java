@@ -109,19 +109,18 @@ public final class CosmeticsTest {
         check(hd.matches("\\d+ ") && Integer.parseInt(hd.trim()) >= 10,
                 "Cosmetics: special items are animated at high resolution (16+ frames, 8+ texels per unit, capes 16) " + hd);
         testDownloadCache(ctx);
+        loadSiteItems(ctx);
         // ---- tiers and prices: three tiers, old names read as regular; bundled regular items are priced, bundled
         //      special (animated) items wait for their price
         String tiers = ctx.computeOnClient(c -> {
             StringBuilder b = new StringBuilder();
-            // capes are free for everyone (priceCents 0, special ones too); other regular items are priced
-            for (CosmeticItem i : CosmeticsCatalog.all()) if (i.bundled && (i.rarity == Rarity.PARTNER
-                    || (i.slot == Slot.CAPE ? i.priceCents != 0
-                        : (i.rarity == Rarity.REGULAR && i.priceCents <= 0) || (i.rarity == Rarity.SPECIAL && i.priceCents > 0)))) b.append(i.id).append(' ');
+            // every cosmetic is free for everyone (Evade 3.2): priceCents 0, special ones too
+            for (CosmeticItem i : CosmeticsCatalog.all()) if (i.bundled && (i.rarity == Rarity.PARTNER || i.priceCents != 0)) b.append(i.id).append(' ');
             return b.toString();
         });
         check(tiers.isEmpty() && Rarity.values().length == 3 && Rarity.parse("legendary") == Rarity.REGULAR && Rarity.parse("special") == Rarity.SPECIAL
                 && Rarity.parse("Partner") == Rarity.PARTNER && Rarity.parse(null) == Rarity.REGULAR,
-                "Cosmetics: regular / special / partner tiers, old names read as regular, starter items regular and priced " + tiers);
+                "Cosmetics: regular / special / partner tiers, old names read as regular, every starter item free " + tiers);
 
         // ---- the backend contract, against the mock
         String me = ctx.computeOnClient(c -> {
@@ -153,7 +152,9 @@ public final class CosmeticsTest {
         ctx.waitTicks(5);
 
         // ---- each item, on you and on the bot (both drawn), with a screenshot
-        List<String> ids = ctx.computeOnClient(c -> CosmeticsCatalog.all().stream().filter(i -> i.bundled).map(i -> i.id).toList());
+        // every item: the starter set in the jar and the website-hosted ones loaded above
+        List<String> ids = ctx.computeOnClient(c -> CosmeticsCatalog.all().stream().filter(i -> i.bundled || i.base != null)
+                .filter(i -> !i.id.startsWith("cached_") && !i.id.startsWith("tampered_")).map(i -> i.id).toList());
         for (String id : ids) {
             Slot slot = ctx.computeOnClient(c -> CosmeticsCatalog.get(id).slot);
             ctx.runOnClient(c -> {
@@ -328,8 +329,9 @@ public final class CosmeticsTest {
         });
         ctx.waitTicks(3);
         ctx.takeScreenshot("cosmetic-wardrobe-try-on");
-        check(locked.startsWith("aurora_wings|false|") && locked.contains("chevron_standard"),
-                "Wardrobe: without test mode nothing unowned is worn (free capes still are); locked items are only tried on (" + locked + ")");
+        // every cosmetic is free (3.2): without test mode or an account, clicking wings wears them, nothing is a try-on
+        check(locked.startsWith("none|true|") && locked.contains("chevron_standard"),
+                "Wardrobe: without test mode every item is yours and worn straight away, nothing is locked (" + locked + ")");
         ctx.runOnClient(c -> {
             Wardrobe.setTestMode(true);
             c.setScreen(null);
@@ -633,6 +635,76 @@ public final class CosmeticsTest {
             }
         });
         check(tampered.equals("safe"), "Cosmetics: a cached file that doesn't match its sha256 is never used (" + tampered + ")");
+    }
+
+    /**
+     * The website-hosted items (Evade 3.2's wave 3: not in the jar, the client downloads them from evadeclient.com):
+     * this build's copies from site-src/cosmetics go into the download cache, where they load exactly as a download
+     * whose sha256 matches would, so every one of them is loaded, checked and worn below like the starter items.
+     */
+    private static void loadSiteItems(ClientGameTestContext ctx) {
+        String r = ctx.computeOnClient(c -> {
+            try {
+                Path dir = Path.of("").toAbsolutePath();
+                while (dir != null && !Files.isRegularFile(dir.resolve("site-src/cosmetics/catalog.json"))) dir = dir.getParent();
+                if (dir == null) return "no site-src/cosmetics/catalog.json above " + Path.of("").toAbsolutePath();
+                Path site = dir.resolve("site-src/cosmetics");
+                JsonObject cat = JsonParser.parseString(Files.readString(site.resolve("catalog.json"))).getAsJsonObject();
+                com.google.gson.JsonArray keep = new com.google.gson.JsonArray();
+                int n = 0;
+                for (var e : cat.getAsJsonArray("items")) {
+                    JsonObject it = e.getAsJsonObject();
+                    String id = it.get("id").getAsString();
+                    CosmeticItem have = CosmeticsCatalog.get(id);
+                    if (have != null && have.bundled) continue;
+                    JsonObject assets = it.getAsJsonObject("assets");
+                    assets.addProperty("base", "https://evadeclient.com/cosmetics/" + id + "/");
+                    Path to = CosmeticAssets.cacheDir().resolve(id);
+                    Files.createDirectories(to);
+                    for (String f : assets.getAsJsonObject("files").keySet())
+                        Files.copy(site.resolve(id).resolve(f), to.resolve(f), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                    keep.add(it);
+                    n++;
+                }
+                JsonObject merged = new JsonObject();
+                merged.addProperty("version", "site-test");
+                merged.add("items", keep);
+                CosmeticsCatalog.ignoreRemoteForTest = false; CosmeticsCatalog.mergeRemote(merged); CosmeticsCatalog.ignoreRemoteForTest = true;
+                for (CosmeticItem i : CosmeticsCatalog.all()) if (!i.bundled) CosmeticAssets.request(i);
+                return "ok " + n;
+            } catch (Exception e) {
+                return e.toString();
+            }
+        });
+        check(r.startsWith("ok ") && Integer.parseInt(r.substring(3)) >= 100, "Cosmetics: the website-hosted items are prepared from this build (" + r + ")");
+        ctx.waitFor(c -> CosmeticsCatalog.all().stream().noneMatch(i -> CosmeticAssets.state(i) == CosmeticAssets.State.LOADING), 2400);
+        String errs = ctx.computeOnClient(c -> {
+            StringBuilder b = new StringBuilder();
+            for (CosmeticItem i : CosmeticsCatalog.all())
+                if (!i.id.startsWith("cached_") && !i.id.startsWith("tampered_") && CosmeticAssets.state(i) != CosmeticAssets.State.READY)
+                    b.append(i.id).append('=').append(CosmeticAssets.error(i)).append(' ');
+            return b.toString();
+        });
+        check(errs.isEmpty(), "Cosmetics: every website-hosted item loads (models, textures, thumbnails) " + errs);
+        String hd = ctx.computeOnClient(c -> {
+            StringBuilder b = new StringBuilder();
+            int n = 0, special = 0;
+            for (CosmeticItem i : CosmeticsCatalog.all()) {
+                if (i.bundled || i.id.startsWith("cached_") || i.id.startsWith("tampered_")) continue;
+                n++;
+                if (i.priceCents != 0) b.append(i.id).append("=price").append(i.priceCents).append(' ');
+                if (i.rarity != Rarity.SPECIAL) continue;
+                special++;
+                var m = CosmeticAssets.model(i);
+                if (m == null || m.texture() == null) continue;           // particle-only effects and emotes
+                var t = m.texture();
+                int perUnit = t.frameW / m.texW;
+                if (!t.animated() || t.frames < 16 || perUnit < (i.slot == Slot.CAPE ? 16 : 8))
+                    b.append(i.id).append('=').append(t.frames).append("f@").append(perUnit).append(' ');
+            }
+            return n + "/" + special + " " + b;
+        });
+        check(hd.endsWith(" ") && hd.split(" ", 2)[1].isEmpty(), "Cosmetics: website-hosted items are free and animated at high resolution (" + hd + ")");
     }
 
     private static byte[] readBundled(String id, String file) throws java.io.IOException {

@@ -1,0 +1,24 @@
+{
+ "id": "thunderstrike",
+ "name": "Thunderstrike",
+ "slot": "KILL_EFFECT",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "A bolt of lightning strikes twice where they fell, scattering sparks.",
+ "fx": {
+  "particle": "soft",
+  "size": 0.6,
+  "life": 0.6,
+  "fade": 0.25,
+  "sizeEnd": 0.25,
+  "gravity": 0.0,
+  "type": "lightning",
+  "colors": [
+   "#FFFFFF",
+   "#B0D8FF"
+  ],
+  "count": 30
+ }
+}

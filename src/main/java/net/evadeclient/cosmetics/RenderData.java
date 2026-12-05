@@ -32,6 +32,22 @@ public final class RenderData {
     /** Pet, set per frame from the posed model: your head's turn (radians) and how far your shoulders dropped (sneaking). */
     public float petHeadYaw, petDrop;
     boolean petInit;
+    /**
+     * Movement, eased: horizontal speed (1 = sprinting) and the cape's ripple clock (cycles, faster the faster you go),
+     * which the cape's lower panels follow as a wave running down the cloth.
+     */
+    public float speed, rippleClock;
+    /**
+     * Dangling parts (a pom-pom, a floppy hat tip, tassels): a springy pendulum (degrees of pitch and roll and their
+     * speeds) pushed by running, jumping, landing and turning your head, so they swing and settle with a little bounce.
+     */
+    public float danglePitch, dangleRoll;
+    float danglePitchV, dangleRollV, lastHeadYaw;
+    boolean dangleInit;
+    /** Pet: a lagging copy of your height (blocks), so the pet floats up a little when you drop and settles back. */
+    float petY, petYV;
+    /** How far above its seat the pet floats this frame (model pixels, 0..4). */
+    public float petFloat;
     /** A chestplate (or other body armour model) is worn: back items sit a little further out. */
     public boolean chestArmour;
 

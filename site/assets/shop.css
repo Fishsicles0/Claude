@@ -135,6 +135,9 @@
 .order-done code { font: 500 12px var(--mono); color: var(--text); }
 
 .cart-fab { display: none; }
+/* every cosmetic free: no cart or account panel, the grid takes the full width */
+.shop-free .shop-layout { grid-template-columns: minmax(0, 1fr); }
+.shop-free .shop-side, .shop-free .cart-fab { display: none !important; }
 
 /* ---------- how it works / partners / questions ---------- */
 main > section.shop-how { margin-top: 110px; }

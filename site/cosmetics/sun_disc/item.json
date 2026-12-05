@@ -1,0 +1,15 @@
+{
+ "id": "sun_disc",
+ "name": "Sun Disc",
+ "slot": "BACK",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "A blazing golden disc of rays floats behind your shoulders, the rays slowly turning.",
+ "animation": {
+  "frames": 16,
+  "frametime": 2,
+  "interpolate": false
+ }
+}
