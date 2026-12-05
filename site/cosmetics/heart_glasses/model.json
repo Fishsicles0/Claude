@@ -1,0 +1,75 @@
+{
+ "format": "evade-cosmetic-model/1",
+ "space": "entity",
+ "texture": [
+  20,
+  14
+ ],
+ "textureScale": 8,
+ "bones": [
+  {
+   "name": "hearts",
+   "attach": "head",
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "cubes": [
+    {
+     "origin": [
+      -4.5,
+      -7.5,
+      -5.1
+     ],
+     "size": [
+      9,
+      4,
+      1
+     ],
+     "uv": [
+      0,
+      9
+     ]
+    },
+    {
+     "origin": [
+      -4.6,
+      -5.5,
+      -4.4
+     ],
+     "size": [
+      1,
+      1,
+      8
+     ],
+     "uv": [
+      0,
+      0
+     ]
+    },
+    {
+     "origin": [
+      3.6,
+      -5.5,
+      -4.4
+     ],
+     "size": [
+      1,
+      1,
+      8
+     ],
+     "uv": [
+      0,
+      0
+     ]
+    }
+   ]
+  }
+ ]
+}

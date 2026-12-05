@@ -1,0 +1,15 @@
+{
+ "id": "amethyst_blade",
+ "name": "Amethyst Blade",
+ "slot": "ITEM_SKIN",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "A faceted violet crystal blade, light pulsing up through its core.",
+ "animation": {
+  "frames": 16,
+  "frametime": 1.5,
+  "interpolate": true
+ }
+}

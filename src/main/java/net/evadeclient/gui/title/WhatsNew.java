@@ -14,6 +14,11 @@ public final class WhatsNew {
     public record Release(String version, String date, String headline, List<String> points) {}
 
     public static final List<Release> RELEASES = List.of(
+            new Release("v3.3.0", "5 Dec 2026", "Evade 3.3: full armour sets, bigger wings and a cosmetics store.", List.of(
+                    "New Outfits: ten full armour sets from helm to boots, each animated and glowing",
+                    "Wings are bigger and bend as they beat, many with swinging chains and charms",
+                    "Every animated cosmetic now blends smoothly between frames, with no stepping",
+                    "Over 50 more animated cosmetics and the Evade Redline Cloak, all free")),
             new Release("v3.2.1", "5 Dec 2026", "PvP Essentials pack, a smoother launcher and smoother clips.", List.of(
                     "New optional PvP Essentials pack: smaller held items, clear hit particles, no clouds or vignette",
                     "Turn it on in Performance or the Resource Packs screen; it is off until you do",

@@ -1,0 +1,26 @@
+{
+ "id": "ripple_rings",
+ "name": "Ripple Rings",
+ "slot": "TRAIL",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "Rings of water-blue light ripple out along the ground behind you.",
+ "fx": {
+  "type": "trail",
+  "particle": "soft",
+  "size": 0.7,
+  "life": 1.2,
+  "fade": 0.3,
+  "sizeEnd": 0.25,
+  "gravity": 0.0,
+  "pattern": "rings",
+  "colors": [
+   "#E8FFFF",
+   "#7AE0FF",
+   "#1A84B4"
+  ],
+  "rate": 10
+ }
+}

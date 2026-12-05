@@ -1,0 +1,25 @@
+{
+ "id": "solar_pillar",
+ "name": "Solar Pillar",
+ "slot": "WIN_EFFECT",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "A blazing column of sunlight blasts up from you into the sky and flares.",
+ "fx": {
+  "particle": "soft",
+  "size": 0.8,
+  "life": 1.4,
+  "fade": 0.25,
+  "sizeEnd": 0.25,
+  "gravity": 0.0,
+  "type": "pillar",
+  "colors": [
+   "#FFFFFF",
+   "#FFE08A",
+   "#FF8A2A"
+  ],
+  "count": 50
+ }
+}

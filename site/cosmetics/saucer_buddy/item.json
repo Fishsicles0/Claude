@@ -1,0 +1,15 @@
+{
+ "id": "saucer_buddy",
+ "name": "Saucer Buddy",
+ "slot": "PET",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "A tiny flying saucer hovers by your shoulder, rim lights chasing round and a little alien peeking out.",
+ "animation": {
+  "frames": 16,
+  "frametime": 2,
+  "interpolate": true
+ }
+}

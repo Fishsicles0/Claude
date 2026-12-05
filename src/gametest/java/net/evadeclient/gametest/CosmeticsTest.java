@@ -699,7 +699,9 @@ public final class CosmeticsTest {
                 if (m == null || m.texture() == null) continue;           // particle-only effects and emotes
                 var t = m.texture();
                 int perUnit = t.frameW / m.texW;
-                if (!t.animated() || t.frames < 16 || perUnit < (i.slot == Slot.CAPE ? 16 : 8))
+                // 16+ frames, or 8+ that blend into each other, or 12+ played in a hand-timed order
+                boolean smooth = t.frames >= 16 || (t.blends() && t.frames >= 8) || (t.ordered() && t.frames >= 12);
+                if (!t.animated() || !smooth || perUnit < (i.slot == Slot.CAPE ? 16 : 8))
                     b.append(i.id).append('=').append(t.frames).append("f@").append(perUnit).append(' ');
             }
             return n + "/" + special + " " + b;

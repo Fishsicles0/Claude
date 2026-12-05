@@ -1,0 +1,15 @@
+{
+ "id": "sakura_blade",
+ "name": "Sakura Blade",
+ "slot": "ITEM_SKIN",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "A pale pink blade with cherry-blossom petals drifting up through it.",
+ "animation": {
+  "frames": 16,
+  "frametime": 1.5,
+  "interpolate": true
+ }
+}

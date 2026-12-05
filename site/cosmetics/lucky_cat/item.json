@@ -1,0 +1,15 @@
+{
+ "id": "lucky_cat",
+ "name": "Lucky Cat",
+ "slot": "PET",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "A little white beckoning cat that floats by your shoulder, waving its paw, its gold bell shining.",
+ "animation": {
+  "frames": 16,
+  "frametime": 2,
+  "interpolate": true
+ }
+}

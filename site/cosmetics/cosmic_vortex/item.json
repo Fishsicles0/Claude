@@ -1,0 +1,26 @@
+{
+ "id": "cosmic_vortex",
+ "name": "Cosmic Vortex",
+ "slot": "KILL_EFFECT",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "A swirl of pink and blue stars winds in round where they fell, then bursts.",
+ "fx": {
+  "particle": "soft",
+  "size": 0.8,
+  "life": 1.2,
+  "fade": 0.25,
+  "sizeEnd": 0.25,
+  "gravity": 0.0,
+  "type": "vortex",
+  "colors": [
+   "#FFD0F0",
+   "#FF7AD0",
+   "#7A8AFF",
+   "#3A2A9A"
+  ],
+  "count": 44
+ }
+}

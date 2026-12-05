@@ -1,0 +1,15 @@
+{
+ "id": "nebula_wings",
+ "name": "Nebula Wings",
+ "slot": "WINGS",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "Wings cut from deep space: violet and pink gas clouds roll through them while stars blink on and off.",
+ "animation": {
+  "frames": 8,
+  "frametime": 3.6,
+  "interpolate": true
+ }
+}

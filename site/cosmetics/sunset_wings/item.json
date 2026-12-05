@@ -1,0 +1,15 @@
+{
+ "id": "sunset_wings",
+ "name": "Sunset Wings",
+ "slot": "WINGS",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "Feathers dipped in a summer sunset, gold to coral to violet, with warm light drifting out along them.",
+ "animation": {
+  "frames": 8,
+  "frametime": 3.6,
+  "interpolate": true
+ }
+}
