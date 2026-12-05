@@ -1,0 +1,30 @@
+{
+ "id": "rainbow_ribbon",
+ "name": "Rainbow Ribbon",
+ "slot": "TRAIL",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "A long ribbon of rainbow light streams and waves behind you as you run.",
+ "fx": {
+  "type": "trail",
+  "particle": "soft",
+  "size": 0.7,
+  "life": 1.4,
+  "fade": 0.3,
+  "sizeEnd": 0.25,
+  "gravity": 0.0,
+  "pattern": "ribbon",
+  "colors": [
+   "#FF3A4A",
+   "#FF8A2A",
+   "#FFD83A",
+   "#4AD86A",
+   "#3AA8FF",
+   "#7A5AFF"
+  ],
+  "each": true,
+  "rate": 16
+ }
+}

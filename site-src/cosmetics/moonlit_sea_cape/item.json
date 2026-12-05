@@ -1,0 +1,20 @@
+{
+ "id": "moonlit_sea_cape",
+ "name": "Moonlit Sea Cape",
+ "slot": "CAPE",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "A full moon over calm night water, its long silver reflection shimmering in the swell.",
+ "physics": {
+  "stiffness": 0.42,
+  "lift": 1.1,
+  "sway": 1.1
+ },
+ "animation": {
+  "frames": 24,
+  "frametime": 2,
+  "interpolate": false
+ }
+}

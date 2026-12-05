@@ -37,6 +37,7 @@ public class EvadeClientGameTest implements FabricClientGameTest {
     public void runTest(ClientGameTestContext ctx) {
         if (Boolean.getBoolean("evade.footage")) { Footage.film(ctx); return; } // scripts/film-footage.sh
         if (Boolean.getBoolean("evade.sitescenes")) { SiteScenes.run(ctx); return; } // website feature-row scenes (SiteScenes)
+        if (Boolean.getBoolean("evade.wardrobeshot")) { WardrobeShots.run(ctx); return; } // JAVA_TOOL_OPTIONS=-Devade.wardrobeshot=true
         if (Boolean.getBoolean("evade.menushot")) { menuShots(ctx); return; }      // ./gradlew runClientGameTest -PmenuShot
         if (Boolean.getBoolean("evade.titleshots")) { TitleScreenTest.shots(ctx); return; } // JAVA_TOOL_OPTIONS=-Devade.titleshots=true
         if (Boolean.getBoolean("evade.titleonly")) { // the start screens' checks only (title, splash)
@@ -100,6 +101,7 @@ public class EvadeClientGameTest implements FabricClientGameTest {
             if (Boolean.getBoolean("evade.hudcostonly")) { testHudCost(ctx, sp); return; } // only the HUD cost check
             if (Boolean.getBoolean("evade.autoclickeronly")) { AutoClickerTest.run(ctx, sp); return; } // only the Auto Clicker checks
             if (Boolean.getBoolean("evade.settingsfixonly")) { SettingsFixesTest.run(ctx, sp); return; } // only the settings fixes
+            if (Boolean.getBoolean("evade.pvppackonly")) { PvpPackTest.run(ctx, sp); return; } // only PvP Essentials (with shots)
             MenuV3Test.run(ctx, sp); // the Evade hub, GUI 3.0 (-Devade.menuv3only=true: only this)
             testCore(ctx, sp);
             testQualityOfLife(ctx, sp);
@@ -137,6 +139,7 @@ public class EvadeClientGameTest implements FabricClientGameTest {
             SocialV25Test.run(ctx, sp);
             FeaturesV25Test.run(ctx, sp);
             AutoClickerTest.run(ctx, sp);
+            PvpPackTest.run(ctx, sp);
             PerfV25Test.run(ctx, sp);
             ReliabilityV25Test.run(ctx, sp);
             CosmeticsTest.run(ctx, sp);

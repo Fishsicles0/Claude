@@ -199,6 +199,13 @@ public final class LauncherView extends JPanel {
     /** True while the first-run install runs from the Home page's setup card. */
     boolean setup;
     double progress, shownProgress;
+    /** Bytes downloaded by the running install or update, for its speed line. */
+    final TransferMeter meter = new TransferMeter();
+    /** The launcher's own update: 0..1 while it downloads (the window becomes its update screen), negative otherwise. */
+    double selfUpdate = -1;
+    String selfUpdateVersion = "";
+
+    boolean selfUpdating() { return selfUpdate >= 0 && selfUpdate <= 1; }
     String status = "", error = "";
     List<String> skipped = List.of();
     /** Which instance Play is working on (its name, for the messages). */
@@ -395,7 +402,8 @@ public final class LauncherView extends JPanel {
                 if (Math.abs(s[0] - s[1]) > 0.5f) { s[1] += (s[0] - s[1]) * 0.3f; scrolling = true; }
                 else s[1] = s[0];
             }
-            boolean busy = play == Play.UPDATING || play == Play.LAUNCHING || searching || modState.containsValue("installing");
+            boolean busy = play == Play.UPDATING || play == Play.LAUNCHING || selfUpdating() || searching || modState.containsValue("installing");
+            TaskbarProgress.sync(this, play == Play.UPDATING ? progress : play == Play.LAUNCHING ? -1 : selfUpdating() ? selfUpdate : Double.NaN, play == Play.ERROR);
             boolean showing = isShowing();
             if (showing && page == Page.HOME && !firstRun() && !LauncherTheme.reduceMotion() && System.currentTimeMillis() - slideAt > 8000 && modal == null) nextSlide(1);
             if (LauncherTheme.reduceMotion()) { slideFrom = -1; for (float[] s : scroll.values()) s[1] = s[0]; scrolling = false; }
@@ -565,6 +573,13 @@ public final class LauncherView extends JPanel {
             case "link-docs" -> actions.openUrl(InstallerCore.SITE + "/docs");
             case "link-changelog" -> actions.openUrl(InstallerCore.SITE + "/changelog");
             case "link-discord" -> actions.openUrl(DISCORD);
+            case "play-copy-error" -> {
+                try {
+                    String text = "Evade Launcher " + version + " · " + (playName.isEmpty() ? "" : playName + ": ") + error;
+                    java.awt.Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new java.awt.datatransfer.StringSelection(text), null);
+                    toast("Copied. Paste it in Discord so we can help");
+                } catch (RuntimeException e) { toast("Couldn't reach the clipboard"); }
+            }
             case "link-youtube" -> actions.openUrl(YOUTUBE);
             case "link-tiktok" -> actions.openUrl(TIKTOK);
             case "nav-settings" -> showPage(Page.SETTINGS);
@@ -934,6 +949,16 @@ public final class LauncherView extends JPanel {
             paintPopup(pg);
             pg.dispose();
         }
+        // The launcher updating itself takes the whole window (only Minimize and dragging still work).
+        boolean takeover = selfUpdating();
+        if (!takeover) selfUpdateShownAt = 0;
+        if (takeover) {
+            Rectangle min = hitMap.get("min");
+            hitMap.clear();
+            hitMap.put("dismiss", new Rectangle(0, 0, W, H));
+            if (min != null) hitMap.put("min", min);
+            search = java = modalBox = clipsBox = null;
+        }
         // Real text fields sit where the painted boxes are; any covered by a menu or dialog hide meanwhile.
         Rectangle pop = popup != null ? new Rectangle(popup.x(), popup.y(), popup.w(), popup.items().size() * 38 + 12) : null;
         place(searchField, modal == null ? search : null, pop);
@@ -941,7 +966,7 @@ public final class LauncherView extends JPanel {
         place(modalField, modalBox, pop);
         place(modalField2, modalBox == null || !modal.kind().equals("server") ? null
                 : new Rectangle(modalBox.x, modalBox.y + 78, modalBox.width, modalBox.height), pop);
-        content.placeFields(modal != null || overlay != null, pop);
+        content.placeFields(modal != null || overlay != null || takeover, pop);
         if (clipsHost != null) {
             boolean show = clipsBox != null && modal == null && popup == null && overlay == null;
             Rectangle cb = toScreen(clipsBox);
@@ -950,6 +975,7 @@ public final class LauncherView extends JPanel {
         }
         game.paintOverlay(g);
         tools.paintDrag(g);
+        if (takeover) paintSelfUpdate(g);
         g.dispose();
     }
 
@@ -1927,6 +1953,32 @@ public final class LauncherView extends JPanel {
         card(g, x, y, w, h, false);
         int pad = 16, gap = 16, allW = 88;
         int top = y + pad, ch = h - 2 * pad;
+        if (news.isEmpty() && newsLoading) {
+            // placeholder cards with a light sweeping across them, shaped like the news that's coming
+            int n = 2, cw = (w - 2 * pad - allW - gap * n) / n;
+            boolean motion = !LauncherTheme.reduceMotion() && !snapshotting;
+            double sweep = motion ? ((System.currentTimeMillis() - start) % 1400) / 1400.0 : 0.35;
+            for (int i = 0; i < n; i++) {
+                int cx = x + pad + i * (cw + gap);
+                Shape box = Obsidian.rr(cx, top, cw, ch, Obsidian.R_MD);
+                g.setColor(new Color(0x16181F));
+                g.fill(box);
+                int ih = ch - 84;
+                Color bone = new Color(0x20232B);
+                g.setColor(bone);
+                g.fill(Obsidian.rr(cx, top, cw, ih, Obsidian.R_MD));
+                g.fill(Obsidian.rr(cx + 24, top + ih + 22, cw * 0.62, 12, 6));
+                g.fill(Obsidian.rr(cx + 24, top + ih + 50, cw * 0.28, 10, 5));
+                Shape was = g.getClip();
+                g.clip(box);
+                double sx = cx - cw * 0.5 + cw * 2.0 * sweep - i * 40;
+                g.setPaint(Obsidian.linear(sx, 0, sx + cw * 0.5, 0, new float[]{0f, .5f, 1f}, Obsidian.white(0), Obsidian.white(.045f), Obsidian.white(0)));
+                g.fill(box);
+                g.setClip(was);
+            }
+            if (motion) animating = true;
+            return;
+        }
         if (news.isEmpty()) {
             g.setFont(inter.deriveFont(13f));
             g.setColor(newsError != null ? FAINT : DIM);
@@ -2255,20 +2307,198 @@ public final class LauncherView extends JPanel {
         return box;
     }
 
+    /** The stages an install moves through, and the progress fraction each one ends at (see InstallerCore.install). */
+    private static final String[] UPDATE_STAGES = {"Prepare", "Download", "Extras", "Finish"};
+    private static final double[] UPDATE_ENDS = {0.15, 0.75, 0.83, 1.0};
+    private static final String[] LAUNCH_STAGES = {"Update", "Servers", "Profile", "Open"};
+
+    /**
+     * Updating or starting an instance: the hero becomes a loading screen. On the left, what's happening (the percent
+     * and the current step), the four stages, the bar and a live "MB · MB/s · time left" line; on the right, Evade's
+     * reactor turning over its speed lines.
+     */
     private void paintHeroProgress(Graphics2D g, int x, int y, int w, int h) {
         boolean launching = play == Play.LAUNCHING;
-        label(g, launching ? "STARTING" : "UPDATING " + playName.toUpperCase(), x, y + 40);
-        g.setFont(interBold.deriveFont(30f));
-        g.setColor(TEXT);
-        g.drawString(launching ? "Opening the Minecraft Launcher…" : Math.round(shownProgress * 100) + "%", x - 1, y + 82);
-        int by = y + 108;
-        progressBar(g, x, by, w, 6, launching ? 1 : shownProgress);
-        g.setFont(inter.deriveFont(13f));
+        boolean motion = !LauncherTheme.reduceMotion() && !snapshotting;
+        long now = snapshotting ? 2600 : System.currentTimeMillis() - start;
+        int artW = Math.min(300, w / 3 + 40);
+        int lw = w - artW - 24;
+        // the art: speed lines across the right of the hero, the reactor on top of them
+        double rcx = x + w - artW / 2.0 + 10, rcy = y + h / 2.0 - 6;
+        double size = Math.min(artW - 40, h - 96);
+        LoadingArt.streaks(g, x + lw * 0.45, y - 8, w - lw * 0.45 + 40, h + 16, rcx, now, motion, 0.9f);
+        LoadingArt.core(g, rcx, rcy, size, launching ? -1 : shownProgress, now, motion, mark);
+        animating |= motion;
+
+        label(g, launching ? "STARTING " + playName.toUpperCase() : "UPDATING " + playName.toUpperCase(), x, y + 40);
+        String step = launching ? "Opening Minecraft" + LoadingArt.dots(now, motion) : headline(status);
+        int ty = y + 86;
+        if (!launching) {
+            String pct = Math.round(shownProgress * 100) + "%";
+            g.setFont(interBold.deriveFont(34f));
+            g.setColor(TEXT);
+            g.drawString(pct, x - 1, ty);
+            int pw = g.getFontMetrics().stringWidth(pct) + 16;
+            g.setFont(inter.deriveFont(15f));
+            g.setColor(DIM);
+            g.drawString(ellipsizeEnd(g, step, lw - pw), x + pw, ty - 3);
+        } else {
+            g.setFont(interBold.deriveFont(lw < 360 ? 20f : 24f));
+            g.setColor(TEXT);
+            g.drawString(ellipsizeEnd(g, step, lw), x - 1, ty - 4);
+        }
+
+        // the stages
+        int stage = launching ? 3 : 0;
+        if (!launching) while (stage < UPDATE_ENDS.length - 1 && shownProgress >= UPDATE_ENDS[stage]) stage++;
+        stageRail(g, x, ty + 30, lw, launching ? LAUNCH_STAGES : UPDATE_STAGES, stage, now, motion);
+
+        int by = ty + 96;
+        progressBar(g, x, by, lw, 6, launching ? 1 : shownProgress);
+        g.setFont(inter.deriveFont(12.5f));
         g.setColor(DIM);
-        g.drawString(ellipsizeEnd(g, launching ? "Making “" + playName + "” the profile it selects" : status, w), x, by + 34);
+        String stats = launching ? "Making “" + playName + "” the profile it selects" : transferLine();
+        g.drawString(ellipsizeEnd(g, stats, lw), x, by + 30);
         g.setFont(inter.deriveFont(11.5f));
         g.setColor(FAINT);
-        g.drawString(launching ? "" : "Every file is checked before it is used. Your worlds and settings stay as they are.", x, y + h - 28);
+        g.drawString(ellipsizeEnd(g, launching ? "It opens with this instance's profile already picked."
+                : "Every file is checked before it's used. Your worlds stay as they are.", lw), x, y + h - 28);
+    }
+
+    /** The part of a status line before its " · " details ("Downloading ffmpeg · 34 of 101 MB" → "Downloading ffmpeg"). */
+    static String headline(String status) {
+        if (status == null || status.isBlank()) return "Getting ready";
+        int i = status.indexOf(" · ");
+        return i > 0 ? status.substring(0, i) : status;
+    }
+
+    /** "34.2 MB downloaded · 4.1 MB/s · about 10 s left" for the running install (parts drop out until they're known). */
+    String transferLine() {
+        List<String> parts = new ArrayList<>();
+        long got = meter.total();
+        double bps = meter.speed();
+        if (got > 0) parts.add(LoadingArt.size(got) + " downloaded");
+        if (bps > 32 * 1024) parts.add(LoadingArt.size((long) bps) + "/s");
+        String eta = LoadingArt.eta(meter.etaSeconds(progress));
+        if (eta != null) parts.add(eta);
+        if (parts.isEmpty()) return progress <= 0.001 ? "Checking what this instance needs" + LoadingArt.dots(System.currentTimeMillis(), !LauncherTheme.reduceMotion())
+                : "Checking files";
+        return String.join("  ·  ", parts);
+    }
+
+    /**
+     * A row of stages joined by a line: done ones filled red with a check, the current one a ring with a light
+     * running round it, the rest dim. The line between fills as the stages pass.
+     */
+    private void stageRail(Graphics2D g, int x, int y, int w, String[] names, int current, long now, boolean motion) {
+        int n = names.length;
+        double gap = (w - 22) / (double) (n - 1);
+        g.setStroke(new BasicStroke(2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        for (int i = 0; i < n - 1; i++) {
+            double x0 = x + 11 + i * gap + 15, x1 = x + 11 + (i + 1) * gap - 15;
+            g.setColor(BORDER);
+            g.draw(new Line2D.Double(x0, y + 11, x1, y + 11));
+            if (i < current) {
+                g.setPaint(Obsidian.linear(x0, 0, x1, 0, Obsidian.RED700, Obsidian.RED500));
+                g.draw(new Line2D.Double(x0, y + 11, x1, y + 11));
+            }
+        }
+        for (int i = 0; i < n; i++) {
+            double cx = x + 11 + i * gap;
+            boolean done = i < current, on = i == current;
+            if (done) {
+                g.setColor(RED);
+                g.fill(new Ellipse2D.Double(cx - 11, y, 22, 22));
+                g.setColor(Color.WHITE);
+                g.setStroke(new BasicStroke(2.2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+                Path2D c = new Path2D.Double();
+                c.moveTo(cx - 4.8, y + 11.4);
+                c.lineTo(cx - 1.4, y + 14.6);
+                c.lineTo(cx + 4.8, y + 7.6);
+                g.draw(c);
+            } else if (on) {
+                float pulse = motion ? (float) (0.5 + 0.5 * Math.sin(now / 260.0)) : 0.6f;
+                Obsidian.glow(g, cx, y + 11, 20, 20, Obsidian.RED500, 0.25f + 0.25f * pulse);
+                g.setColor(Obsidian.alpha(Obsidian.RED950, 0.9f));
+                g.fill(new Ellipse2D.Double(cx - 11, y, 22, 22));
+                g.setStroke(new BasicStroke(2f));
+                g.setColor(Obsidian.alpha(RED_HI, 0.35f));
+                g.draw(new Ellipse2D.Double(cx - 10, y + 1, 20, 20));
+                double a = motion ? (now % 900) / 900.0 * 360 : 40;
+                g.setColor(RED_HI);
+                g.setStroke(new BasicStroke(2.2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+                g.draw(new Arc2D.Double(cx - 10, y + 1, 20, 20, -a, 110, Arc2D.OPEN));
+                g.setColor(Obsidian.RED200);
+                g.fill(new Ellipse2D.Double(cx - 3, y + 8, 6, 6));
+            } else {
+                g.setColor(BORDER);
+                g.setStroke(new BasicStroke(2f));
+                g.draw(new Ellipse2D.Double(cx - 10, y + 1, 20, 20));
+            }
+            g.setStroke(new BasicStroke(1f));
+            g.setFont(on ? semi(12f, names[i]) : inter.deriveFont(12f));
+            g.setColor(done || on ? TEXT : FAINT);
+            int sw = g.getFontMetrics().stringWidth(names[i]);
+            int lx = (int) Math.round(i == 0 ? cx - 11 : i == n - 1 ? cx + 11 - sw : cx - sw / 2.0);
+            g.drawString(names[i], lx, y + 42);
+        }
+    }
+
+    private long selfUpdateShownAt;
+
+    /**
+     * The launcher updating itself: the whole window becomes Evade's loading screen (the reactor over speed lines, the
+     * version, a live percent and speed) until the new copy takes over. Only Minimize and dragging work meanwhile.
+     */
+    private void paintSelfUpdate(Graphics2D g0) {
+        Graphics2D g = (Graphics2D) g0.create();
+        long nowAbs = System.currentTimeMillis();
+        if (selfUpdateShownAt == 0) selfUpdateShownAt = nowAbs;
+        float in = snapshotting || LauncherTheme.reduceMotion() ? 1f : Math.min(1f, (nowAbs - selfUpdateShownAt) / 280f);
+        in = in * in * (3 - 2 * in);
+        g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, in));
+        boolean motion = !LauncherTheme.reduceMotion() && !snapshotting;
+        long now = snapshotting ? 2600 : nowAbs - start;
+        Shape win = roundCorners ? Obsidian.rr(0, 0, W, H, RADIUS) : new Rectangle2D.Double(0, 0, W, H);
+        g.setColor(Obsidian.N25);
+        g.fill(win);
+        Shape clip = g.getClip();
+        g.clip(win);
+        Obsidian.glow(g, W / 2.0, H * 0.42, W * 0.55, H * 0.5, RED, 0.10f);
+        LoadingArt.streaks(g, 0, 60, W, H - 160, W / 2.0, now, motion, 1f);
+        double size = 230;
+        double cy = H / 2.0 - 70;
+        boolean restarting = selfUpdate >= 1;
+        LoadingArt.core(g, W / 2.0, cy, size, selfUpdate <= 0.001 || restarting ? -1 : selfUpdate, now, motion, mark);
+        animating |= motion;
+
+        int ty = (int) (cy + size / 2 + 62);
+        g.setFont(interBold.deriveFont(28f));
+        g.setColor(TEXT);
+        center(g, restarting ? "Restarting Evade Launcher" + LoadingArt.dots(now, motion) : "Updating Evade Launcher", 0, ty - 26, W, 34);
+        g.setFont(inter.deriveFont(14f));
+        g.setColor(DIM);
+        String v = selfUpdateVersion == null || selfUpdateVersion.isBlank() ? "" : "Version " + selfUpdateVersion;
+        String line;
+        if (restarting) line = v + (v.isEmpty() ? "" : " is ready. ") + "It opens again in a moment.";
+        else {
+            List<String> parts = new ArrayList<>();
+            if (!v.isEmpty()) parts.add(v);
+            if (selfUpdate > 0.001) parts.add(Math.round(selfUpdate * 100) + "%");
+            long got = meter.total();
+            if (got > 0) parts.add(LoadingArt.size(got));
+            double bps = meter.speed();
+            if (bps > 32 * 1024) parts.add(LoadingArt.size((long) bps) + "/s");
+            line = parts.isEmpty() ? "Starting the download" : String.join("  ·  ", parts);
+        }
+        center(g, line, 0, ty + 12, W, 22);
+        int bw = 360;
+        progressBar(g, (W - bw) / 2, ty + 50, bw, 5, restarting ? 1 : Math.max(0, selfUpdate));
+        g.setFont(inter.deriveFont(12f));
+        g.setColor(FAINT);
+        center(g, "It's checked against the SHA-256 on evadeclient.com before it runs. Your instances, worlds and clips stay as they are.", 0, H - 58, W, 20);
+        g.setClip(clip);
+        g.dispose();
     }
 
     private void paintHeroLaunched(Graphics2D g, int x, int y, int w, int h) {
@@ -2357,11 +2587,14 @@ public final class LauncherView extends JPanel {
         g.setFont(inter.deriveFont(13f));
         g.setColor(DIM);
         int ly = y + 84;
-        for (String line : wrapLines(g, error, w - 330, 5)) {
+        for (String line : wrapLines(g, error, w - 110, 6)) {
             g.drawString(line, x + 70, ly);
             ly += 19;
         }
         playButton(g, "play", x + w - 220, y + h - 88, 220, 60, "Try again", true);
+        // help that doesn't need a second window: the exact error to paste, and where to paste it
+        ghostButton(g, "play-copy-error", x + 70, y + h - 80, 150, 44, "Copy the error", false);
+        if (!DISCORD.isBlank()) ghostButton(g, "link-discord", x + 230, y + h - 80, 150, 44, "Ask on Discord", false);
     }
 
     void badge(Graphics2D g, int cx, int cy, String s) {
@@ -2570,7 +2803,10 @@ public final class LauncherView extends JPanel {
         progressBar(g, x, y + 114, w, 6, shownProgress);
         g.setFont(inter.deriveFont(12.5f));
         g.setColor(DIM);
-        g.drawString(ellipsizeEnd(g, status, w), x, y + 146);
+        g.drawString(ellipsizeEnd(g, headline(status), w), x, y + 146);
+        g.setFont(inter.deriveFont(11.5f));
+        g.setColor(FAINT);
+        g.drawString(ellipsizeEnd(g, transferLine(), w), x, y + 166);
         boolean clips = InstallerCore.WINDOWS && release != null && release.ffmpegUrl() != null && !InstallerCore.ffmpegPresent();
         boolean extras = setupVoice || setupPerf || setupShaders;
         List<String> steps = new ArrayList<>(List.of("Fabric Loader", "Fabric API", "Evade Client"));
@@ -2579,12 +2815,20 @@ public final class LauncherView extends JPanel {
         if (clips) { steps.add("Video engine for Clips"); at.add(0.96); }
         steps.add("Launcher profile");
         at.add(1.0);
-        int sy = y + 180;
+        int sy = y + 196;
         for (int i = 0; i < steps.size(); i++) {
             boolean done = progress >= at.get(i);
             boolean active = !done && (i == 0 || progress >= at.get(i - 1));
             stepRow(g, x, sy, steps.get(i), done, active);
             sy += 36;
+        }
+        // the reactor fills the rest of the card
+        int room = y + h - 24 - sy;
+        if (room > 150) {
+            boolean motion = !LauncherTheme.reduceMotion() && !snapshotting;
+            long now = snapshotting ? 2600 : System.currentTimeMillis() - start;
+            LoadingArt.core(g, x + w / 2.0, sy + room / 2.0, Math.min(220, room - 30), shownProgress, now, motion, mark);
+            animating |= motion;
         }
     }
 

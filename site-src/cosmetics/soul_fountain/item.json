@@ -1,0 +1,25 @@
+{
+ "id": "soul_fountain",
+ "name": "Soul Fountain",
+ "slot": "KILL_EFFECT",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "A fountain of blue soul-light sprays up from where they fell and falls back.",
+ "fx": {
+  "particle": "soft",
+  "size": 0.8,
+  "life": 1.2,
+  "fade": 0.25,
+  "sizeEnd": 0.25,
+  "gravity": 0.8,
+  "type": "fountain",
+  "colors": [
+   "#E8FFFF",
+   "#7AE0FF",
+   "#3A7AFF"
+  ],
+  "count": 40
+ }
+}

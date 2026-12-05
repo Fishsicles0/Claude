@@ -14,6 +14,16 @@ public final class WhatsNew {
     public record Release(String version, String date, String headline, List<String> points) {}
 
     public static final List<Release> RELEASES = List.of(
+            new Release("v3.2.1", "5 Dec 2026", "PvP Essentials pack, a smoother launcher and smoother clips.", List.of(
+                    "New optional PvP Essentials pack: smaller held items, clear hit particles, no clouds or vignette",
+                    "Turn it on in Performance or the Resource Packs screen; it is off until you do",
+                    "The launcher shows animated loading and update screens with speed and time left",
+                    "Evade Clips records every real frame, with truer colours")),
+            new Release("v3.2.0", "5 Dec 2026", "Evade 3.2: twice the cosmetics, and every one is free.", List.of(
+                    "Over 140 new cosmetics, most of them animated: capes, wings, hats, auras, pets, swords, emotes and effects",
+                    "Every cosmetic is free for everyone: open the Wardrobe and wear anything",
+                    "Capes ripple like cloth when you run, wings sway, hat tips and tails dangle, pets bob as you move",
+                    "New particle shapes: helix and ribbon trails, shockwaves, lightning, fireworks and more")),
             new Release("v3.1.8", "3 Dec 2026", "Small polish: tidier Wardrobe, HUD editor and emote wheel.", List.of(
                     "The Wardrobe header has an icon tile like the other screens",
                     "Add widget marks the widget its preview is showing with a red edge",

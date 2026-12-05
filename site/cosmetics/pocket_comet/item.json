@@ -1,0 +1,15 @@
+{
+ "id": "pocket_comet",
+ "name": "Pocket Comet",
+ "slot": "PET",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "A twinkling star-rock that floats beside you, trailing a sparkling blue tail.",
+ "animation": {
+  "frames": 16,
+  "frametime": 2,
+  "interpolate": true
+ }
+}

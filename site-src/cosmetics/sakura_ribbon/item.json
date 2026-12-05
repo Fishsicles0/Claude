@@ -1,0 +1,26 @@
+{
+ "id": "sakura_ribbon",
+ "name": "Sakura Ribbon",
+ "slot": "TRAIL",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "A ribbon of pink cherry-blossom light ripples behind you.",
+ "fx": {
+  "type": "trail",
+  "particle": "soft",
+  "size": 0.7,
+  "life": 1.5,
+  "fade": 0.3,
+  "sizeEnd": 0.25,
+  "gravity": 0.05,
+  "pattern": "ribbon",
+  "colors": [
+   "#FFE0EC",
+   "#FFB0CC",
+   "#FF7AA8"
+  ],
+  "rate": 12
+ }
+}

@@ -1,0 +1,30 @@
+{
+ "id": "inferno_ring",
+ "name": "Inferno Ring",
+ "slot": "AURA",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "A ring of fire roars round your feet, flames leaping and racing round it.",
+ "fx": {
+  "type": "aura",
+  "pattern": "ground",
+  "particle": "soft",
+  "colors": [
+   "#FFF4B0",
+   "#FFA82A",
+   "#D0380A"
+  ],
+  "rate": 6,
+  "size": 0.5,
+  "life": 0.9,
+  "sizeEnd": 0.2,
+  "gravity": -0.4
+ },
+ "animation": {
+  "frames": 16,
+  "frametime": 2,
+  "interpolate": false
+ }
+}

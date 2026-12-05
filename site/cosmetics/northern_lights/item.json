@@ -1,0 +1,25 @@
+{
+ "id": "northern_lights",
+ "name": "Northern Lights",
+ "slot": "WIN_EFFECT",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "A rippling curtain of green and violet aurora hangs in a ring around you.",
+ "fx": {
+  "particle": "soft",
+  "size": 1.0,
+  "life": 1.8,
+  "fade": 0.25,
+  "sizeEnd": 0.25,
+  "gravity": 0.0,
+  "type": "aurora",
+  "colors": [
+   "#3AFFA8",
+   "#3AD8FF",
+   "#9A5AFF"
+  ],
+  "count": 40
+ }
+}

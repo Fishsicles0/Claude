@@ -1,0 +1,20 @@
+{
+ "id": "rainbow_wave_cape",
+ "name": "Rainbow Wave Cape",
+ "slot": "CAPE",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "Bold rainbow bands roll down the cape in waves, rippling like a flag in the wind.",
+ "physics": {
+  "stiffness": 0.38,
+  "lift": 1.25,
+  "sway": 1.2
+ },
+ "animation": {
+  "frames": 24,
+  "frametime": 2,
+  "interpolate": false
+ }
+}

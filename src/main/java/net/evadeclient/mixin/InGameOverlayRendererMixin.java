@@ -16,10 +16,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(ScreenEffectRenderer.class)
 public abstract class InGameOverlayRendererMixin {
-    /** NoRender Fire Overlay (with Fire: Only When Immune, only while fire can't hurt you). */
+    /** NoRender Fire Overlay (with Fire: Only When Immune, only while fire can't hurt you), or the PvP Essentials pack. */
     @Inject(method = "renderFire", at = @At("HEAD"), cancellable = true)
     private static void evade$noFire(PoseStack matrices, MultiBufferSource consumers, TextureAtlasSprite sprite, CallbackInfo ci) {
-        if (NoRender.hideFire()) ci.cancel();
+        if (NoRender.hideFire() || net.evadeclient.util.PvpPack.hidesFire()) ci.cancel();
     }
 
     @Unique private static boolean evade$fireLowered;

@@ -1,0 +1,20 @@
+{
+ "id": "waterfall_cape",
+ "name": "Waterfall Cape",
+ "slot": "CAPE",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "A waterfall pours down mossy rocks into a churning, foaming pool, and it never runs dry.",
+ "physics": {
+  "stiffness": 0.45,
+  "lift": 1.05,
+  "sway": 1.1
+ },
+ "animation": {
+  "frames": 24,
+  "frametime": 2,
+  "interpolate": false
+ }
+}

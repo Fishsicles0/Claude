@@ -1,0 +1,15 @@
+{
+ "id": "solar_system_hat",
+ "name": "Solar System",
+ "slot": "HAT",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "A little boiling sun floats over your head while three tiny planets orbit it, each at its own speed.",
+ "animation": {
+  "frames": 16,
+  "frametime": 1.5,
+  "interpolate": false
+ }
+}

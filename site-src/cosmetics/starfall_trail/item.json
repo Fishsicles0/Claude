@@ -1,0 +1,26 @@
+{
+ "id": "starfall_trail",
+ "name": "Starfall Trail",
+ "slot": "TRAIL",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "A tail of falling golden stars streams out behind you.",
+ "fx": {
+  "type": "trail",
+  "particle": "soft",
+  "size": 0.7,
+  "life": 1.2,
+  "fade": 0.3,
+  "sizeEnd": 0.25,
+  "gravity": 0.3,
+  "pattern": "comet",
+  "colors": [
+   "#FFFFFF",
+   "#FFE08A",
+   "#FFA82A"
+  ],
+  "rate": 14
+ }
+}

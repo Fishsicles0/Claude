@@ -1,0 +1,26 @@
+{
+ "id": "portal_rings",
+ "name": "Portal Rings",
+ "slot": "TRAIL",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "Violet rings of light hang in the air along your path like a tunnel.",
+ "fx": {
+  "type": "trail",
+  "particle": "soft",
+  "size": 0.7,
+  "life": 1.3,
+  "fade": 0.3,
+  "sizeEnd": 0.25,
+  "gravity": 0.0,
+  "pattern": "rings",
+  "colors": [
+   "#E0C0FF",
+   "#B07AFF",
+   "#5A2AD0"
+  ],
+  "rate": 10
+ }
+}

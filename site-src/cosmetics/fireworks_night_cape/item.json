@@ -1,0 +1,20 @@
+{
+ "id": "fireworks_night_cape",
+ "name": "Fireworks Night Cape",
+ "slot": "CAPE",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "Shell after shell rises over the rooftops and bursts in red, gold, green, blue and violet.",
+ "physics": {
+  "stiffness": 0.45,
+  "lift": 1.1,
+  "sway": 1.1
+ },
+ "animation": {
+  "frames": 24,
+  "frametime": 2,
+  "interpolate": false
+ }
+}

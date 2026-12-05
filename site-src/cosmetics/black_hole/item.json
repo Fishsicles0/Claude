@@ -1,0 +1,25 @@
+{
+ "id": "black_hole",
+ "name": "Black Hole",
+ "slot": "KILL_EFFECT",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "A violet whirlpool winds in round where they fell, then bursts outwards.",
+ "fx": {
+  "particle": "soft",
+  "size": 0.8,
+  "life": 1.2,
+  "fade": 0.25,
+  "sizeEnd": 0.25,
+  "gravity": 0.0,
+  "type": "vortex",
+  "colors": [
+   "#E0C0FF",
+   "#9A5AFF",
+   "#3A1A7A"
+  ],
+  "count": 40
+ }
+}

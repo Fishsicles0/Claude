@@ -1,0 +1,25 @@
+{
+ "id": "storm_cloud",
+ "name": "Storm Cloud",
+ "slot": "KILL_EFFECT",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "A little storm cloud rains down on the spot where they fell.",
+ "fx": {
+  "particle": "soft",
+  "size": 0.5,
+  "life": 1.2,
+  "fade": 0.25,
+  "sizeEnd": 0.25,
+  "gravity": 0.4,
+  "type": "rain",
+  "colors": [
+   "#C8E4FF",
+   "#7AB8FF",
+   "#3A7AD8"
+  ],
+  "count": 30
+ }
+}

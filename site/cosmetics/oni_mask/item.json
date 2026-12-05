@@ -1,0 +1,15 @@
+{
+ "id": "oni_mask",
+ "name": "Oni Mask",
+ "slot": "MASK",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "A red demon mask with gold horns and fangs, its eyes burning brighter and dimmer like coals.",
+ "animation": {
+  "frames": 16,
+  "frametime": 1.5,
+  "interpolate": false
+ }
+}

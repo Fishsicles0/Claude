@@ -60,6 +60,48 @@ public final class CosmeticMotion {
         if (d.wingClock > 10_000f) d.wingClock -= 10_000f;
         d.fold = Mth.clamp(d.fold + (s.isDiscrete ? dt : -dt) / 0.25f, 0f, 1f);
 
+        // ---- movement: horizontal speed (from the position change, so it works for other players too) and the ripple
+        // clock a cape's lower panels wave on: a slow breathing sway standing still, a quick flutter when sprinting
+        double mx = p.getX() - p.xo, mz = p.getZ() - p.zo, my = p.getY() - p.yo;
+        float hs = (float) Math.min(1.6, Math.sqrt(mx * mx + mz * mz) / 0.28);
+        if (p.isInWater()) hs *= 0.5f;
+        d.speed += (hs - d.speed) * (1f - (float) Math.exp(-dt * 6f));
+        d.rippleClock += dt * (0.45f + 2.4f * d.speed);
+        if (d.rippleClock > 10_000f) d.rippleClock -= 10_000f;
+
+        // ---- dangling parts: a bouncy pendulum. Running swings them back, jumping and landing kick them up and down,
+        // turning your head flings them sideways; they always settle back to hanging straight
+        float headYawNow = s.bodyRot + s.yRot;
+        if (!d.dangleInit) { d.lastHeadYaw = headYawNow; d.dangleInit = true; }
+        float turnV = Mth.wrapDegrees(headYawNow - d.lastHeadYaw) / dt;
+        d.lastHeadYaw = headYawNow;
+        float tPitch = d.speed * 22f + Mth.clamp((float) my * 90f, -20f, 20f);
+        float tRoll = Mth.clamp(turnV * 0.06f, -28f, 28f);
+        float dk = 110f, dc = 2f * (float) Math.sqrt(dk) * 0.3f;   // under-damped: a swing and a couple of bounces
+        for (float left = dt; left > 1e-5f; ) {
+            float h = Math.min(left, 1 / 120f);
+            left -= h;
+            d.danglePitchV += (dk * (tPitch - d.danglePitch) - dc * d.danglePitchV) * h;
+            d.dangleRollV += (dk * (tRoll - d.dangleRoll) - dc * d.dangleRollV) * h;
+            d.danglePitch += d.danglePitchV * h;
+            d.dangleRoll += d.dangleRollV * h;
+        }
+        d.danglePitch = Mth.clamp(d.danglePitch, -35f, 35f);
+        d.dangleRoll = Mth.clamp(d.dangleRoll, -35f, 35f);
+
+        // ---- pet float: a lagging copy of your height; when you drop it trails above you and settles back (it never
+        // sinks below its seat, so it can't reach into your shoulder)
+        double y = p.getY();
+        if (!d.petInit || Math.abs(d.petY - y) > 3) { d.petY = (float) y; d.petYV = 0; }
+        float pk2 = 70f, pc2 = 2f * (float) Math.sqrt(pk2) * 0.5f;
+        for (float left = dt; left > 1e-5f; ) {
+            float h = Math.min(left, 1 / 120f);
+            left -= h;
+            d.petYV += (pk2 * ((float) y - d.petY) - pc2 * d.petYV) * h;
+            d.petY += d.petYV * h;
+        }
+        d.petFloat = Mth.clamp((d.petY - (float) y) * 16f, 0f, 4f);
+
         // ---- pet: rides beside your head (it turns with it, so it can never end up inside it), trailing your turns by
         // a few degrees like a follower, and looks where you look
         float headYaw = s.bodyRot + s.yRot;

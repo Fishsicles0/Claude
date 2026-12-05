@@ -1,0 +1,20 @@
+{
+ "id": "double_helix_cape",
+ "name": "Double Helix Cape",
+ "slot": "CAPE",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "A glowing strand of DNA twists slowly down the cape, its rungs flashing as they turn to face you.",
+ "physics": {
+  "stiffness": 0.5,
+  "lift": 1.0,
+  "sway": 1.0
+ },
+ "animation": {
+  "frames": 24,
+  "frametime": 2,
+  "interpolate": false
+ }
+}

@@ -80,7 +80,7 @@
    "attach": "head",
    "pivot": [
     0,
-    -12,
+    -11.4,
     0
    ],
    "rotation": [
@@ -107,9 +107,8 @@
     }
    ],
    "anim": {
-    "type": "bob",
-    "amp": 0.25,
-    "speed": 2.0
+    "type": "dangle",
+    "amp": -0.55
    }
   }
  ]

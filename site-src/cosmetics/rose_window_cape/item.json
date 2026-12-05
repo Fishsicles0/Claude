@@ -1,0 +1,20 @@
+{
+ "id": "rose_window_cape",
+ "name": "Rose Window Cape",
+ "slot": "CAPE",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "A cathedral's stained glass rose window: a sweep of sunlight crosses it and every pane blazes as it passes.",
+ "physics": {
+  "stiffness": 0.6,
+  "lift": 0.95,
+  "sway": 0.9
+ },
+ "animation": {
+  "frames": 24,
+  "frametime": 2,
+  "interpolate": false
+ }
+}

@@ -1,0 +1,15 @@
+{
+ "id": "tidal_wings",
+ "name": "Tidal Wings",
+ "slot": "WINGS",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "Feathers of seawater, deep blue at your shoulders, with waves of white foam rolling out to the tips.",
+ "animation": {
+  "frames": 16,
+  "frametime": 1.8,
+  "interpolate": false
+ }
+}

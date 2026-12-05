@@ -1,0 +1,25 @@
+{
+ "id": "diamond_drop",
+ "name": "Diamond Drop",
+ "slot": "KILL_EFFECT",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "A sparkling cyan diamond outline glitters where they fell.",
+ "fx": {
+  "particle": "soft",
+  "size": 0.8,
+  "life": 1.4,
+  "fade": 0.25,
+  "sizeEnd": 0.25,
+  "gravity": 0.0,
+  "type": "shape",
+  "shape": "diamond",
+  "colors": [
+   "#FFFFFF",
+   "#7AF0FF"
+  ],
+  "count": 56
+ }
+}

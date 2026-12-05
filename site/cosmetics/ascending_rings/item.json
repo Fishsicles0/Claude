@@ -1,0 +1,26 @@
+{
+ "id": "ascending_rings",
+ "name": "Ascending Rings",
+ "slot": "WIN_EFFECT",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "Ring after ring of light rises from your feet into the sky.",
+ "fx": {
+  "particle": "soft",
+  "size": 0.8,
+  "life": 1.6,
+  "fade": 0.25,
+  "sizeEnd": 0.25,
+  "gravity": 0.0,
+  "type": "rings",
+  "colors": [
+   "#FFFFFF",
+   "#9ADFFF",
+   "#B07AFF",
+   "#FF9AD8"
+  ],
+  "count": 40
+ }
+}

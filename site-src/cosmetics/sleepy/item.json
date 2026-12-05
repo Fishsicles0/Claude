@@ -1,0 +1,146 @@
+{
+ "id": "sleepy",
+ "name": "Sleepy",
+ "slot": "EMOTE",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "Yawn, stretch and nod off standing up.",
+ "fx": {
+  "type": "aura",
+  "shape": "puff",
+  "particle": "soft",
+  "colors": [
+   "#E0E8FF",
+   "#9AA8FF"
+  ],
+  "rate": 2,
+  "height": 2.0,
+  "size": 0.6,
+  "sizeEnd": 0.9,
+  "life": 2.0,
+  "gravity": -0.1,
+  "from": 1.8
+ },
+ "emote": {
+  "length": 4.0,
+  "loop": true,
+  "parts": {
+   "rightArm": [
+    [
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0.5,
+     -170,
+     0,
+     -10
+    ],
+    [
+     1.2,
+     -170,
+     0,
+     -10
+    ],
+    [
+     1.6,
+     0,
+     0,
+     0
+    ],
+    [
+     4.0,
+     0,
+     0,
+     0
+    ]
+   ],
+   "leftArm": [
+    [
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0.5,
+     -170,
+     0,
+     10
+    ],
+    [
+     1.2,
+     -170,
+     0,
+     10
+    ],
+    [
+     1.6,
+     0,
+     0,
+     0
+    ],
+    [
+     4.0,
+     0,
+     0,
+     0
+    ]
+   ],
+   "head": [
+    [
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0.5,
+     -25,
+     0,
+     0
+    ],
+    [
+     1.2,
+     -25,
+     0,
+     0
+    ],
+    [
+     1.8,
+     35,
+     0,
+     8
+    ],
+    [
+     2.8,
+     40,
+     0,
+     10
+    ],
+    [
+     3.2,
+     10,
+     0,
+     0
+    ],
+    [
+     3.5,
+     38,
+     0,
+     8
+    ],
+    [
+     4.0,
+     0,
+     0,
+     0
+    ]
+   ]
+  }
+ }
+}

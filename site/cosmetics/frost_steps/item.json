@@ -1,0 +1,25 @@
+{
+ "id": "frost_steps",
+ "name": "Frost Steps",
+ "slot": "TRAIL",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "Each step leaves a print of frost that glitters and melts away.",
+ "fx": {
+  "type": "trail",
+  "particle": "soft",
+  "size": 0.6,
+  "life": 2.6,
+  "fade": 0.3,
+  "sizeEnd": 0.5,
+  "gravity": 0.0,
+  "pattern": "footsteps",
+  "colors": [
+   "#FFFFFF",
+   "#B0E8FF"
+  ],
+  "rate": 6
+ }
+}

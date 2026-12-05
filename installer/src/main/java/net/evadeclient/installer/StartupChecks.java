@@ -18,6 +18,9 @@ final class StartupChecks {
 
     /** What's new in this launcher version (newest first; shown once after an update). */
     static final String[][] WHATS_NEW = {
+            {"Loading screens", "Start-up, updates and launching show animated screens with stages, speed and time left."},
+            {"Finds your Java", "The launcher also finds Java on your PATH, and says plainly what to install if there is none."},
+            {"Smoother clips", "Evade Clips records every real frame, without a hitch each second, in truer colours."},
             {"Minecraft updates never blocked", "Evade runs on its own copy of Java, so the Minecraft Launcher can always update its Java."},
             {"Evade 3.1.1", "The 2.9 look is back in the client, with everything 3.x added."},
             {"Steadier glass", "Glass panels hold an even pane over busy scenes, and long folder paths shorten at a folder."},

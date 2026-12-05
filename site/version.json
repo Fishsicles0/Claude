@@ -1,24 +1,24 @@
 {
-  "version": "3.1.8",
+  "version": "3.2.1",
   "minecraft": "1.21.11",
   "loader": "Fabric",
   "file": "downloads/evade-client-latest.jar",
-  "size": "13295 KB",
-  "sha256": "bb8fd3d2f13f7fc53341c4acd568df04d3e3d4e37d42839b2fe5754012bd4625",
+  "size": "13376 KB",
+  "sha256": "63112345f5187c69eacb38946f6e4dd7f01c39cb34205b75d4a26fc8c020ac7f",
   "installer": {
-    "version": "2.9.3",
-    "windows": { "file": "downloads/Evade-Installer.exe", "size": "7984 KB", "sha256": "933cfff66a296694bb99c6d25c65fc6c4964aca4ecf90c488148d3d36753a187" },
-    "jar": { "file": "downloads/EvadeInstaller.jar", "size": "7872 KB", "sha256": "752228267e84cb85f91734b78e2e7338425665108072f0de3bfebff464ccb0be" }
+    "version": "2.9.4",
+    "windows": { "file": "downloads/Evade-Installer.exe", "size": "8010 KB", "sha256": "b13b8772fe31c7ac1da2214547af23d4973f923e8926400315a85d99a1cf08c5" },
+    "jar": { "file": "downloads/EvadeInstaller.jar", "size": "7897 KB", "sha256": "9b6fdb77080a9923cd77bbc796a1972e332a8eb630767024757c70566b1b35e2" }
   },
   "clips": {
-    "version": "1.2.6",
-    "windows": { "file": "downloads/Evade-Clips.exe", "size": "4289 KB", "sha256": "d56bf17d8926b58a496f061f978a5f9390fd0fb5a90edbe96944c4230c43b430" },
-    "jar": { "file": "downloads/EvadeClips.jar", "size": "4177 KB", "sha256": "3d9d8c5b40c402e70396500384d3651ac2cba4dcfbdee7dffff2eab44c802d27" },
+    "version": "1.2.7",
+    "windows": { "file": "downloads/Evade-Clips.exe", "size": "4290 KB", "sha256": "4adfb6688ccfbc51308f833fb5685b3b7d157a49e648b7f12fd864b2a7e634f7" },
+    "jar": { "file": "downloads/EvadeClips.jar", "size": "4178 KB", "sha256": "31cee2ec6d56922319d32644a8d8d062d47fbc3fb2d1fad7d0d1e4fc9dde0945" },
     "ffmpeg": { "url": "https://github.com/GyanD/codexffmpeg/releases/download/7.1.1/ffmpeg-7.1.1-essentials_build.zip", "sha256": "04861d3339c5ebe38b56c19a15cf2c0cc97f5de4fa8910e4d47e5e6404e4a2d4" }
   },
   "serverApi": { "file": "downloads/EvadeServerAPI.jar", "size": "38 KB", "sha256": "7d5dd7444188205ae2a7e0679d2c5a3f198ca04300ef5135195639a47c28532a" },
   "shaders": {
     "evade": { "file": "downloads/EvadeShaders.zip", "version": "1.0", "size": "45 KB", "sha256": "7b74a205975fdb2a66ef225971821de3c963e52caa6a19720313b01ba22b6d90" }
   },
-  "date": "2026-12-03"
+  "date": "2026-12-05"
 }

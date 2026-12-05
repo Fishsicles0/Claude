@@ -379,10 +379,25 @@ final class LauncherApp implements LauncherView.Actions {
         SelfUpdate.Update u = launcherUpdate;
         if (u == null) return;
         if (busy) { view.toast("Wait a moment: an install is still running"); return; }
-        view.toast("Downloading Evade Launcher v" + u.version());
+        // The whole window becomes the update screen until the new launcher takes over (it shows its own start-up
+        // splash, "Finishing the update"), so the window never just vanishes.
+        busy = true;
+        view.meter.reset();
+        view.selfUpdate = 0;
+        view.selfUpdateVersion = u.version();
+        view.repaint();
         work.submit(() -> {
-            if (SelfUpdate.install(u)) ui(this::quit);
-            else ui(() -> view.notice("The launcher update didn't finish", "Nothing was changed. Try again later, or download it from evadeclient.com.", true));
+            boolean ok = SelfUpdate.install(u, f -> ui(() -> view.selfUpdate = Math.max(view.selfUpdate, f)), view.meter::add);
+            if (ok) {
+                ui(() -> view.selfUpdate = 1);
+                // let "Restarting" show for a moment before the window closes
+                try { Thread.sleep(650); } catch (InterruptedException ignored) { }
+                ui(() -> { busy = false; quit(); });
+            } else ui(() -> {
+                busy = false;
+                view.selfUpdate = -1;
+                view.notice("The launcher update didn't finish", "Nothing was changed. Try again later, or download it from evadeclient.com.", true);
+            });
         });
     }
 
@@ -733,15 +748,21 @@ final class LauncherApp implements LauncherView.Actions {
         view.skipped = List.of();
         view.error = "";
         view.play = update ? LauncherView.Play.UPDATING : LauncherView.Play.LAUNCHING;
+        view.meter.reset();
         view.repaint();
         List<ServersDat.Entry> servers = serverEntries();
         work.submit(() -> {
             List<String> skipped = new ArrayList<>();
             try {
-                InstallerCore.Progress p = (f, msg) -> ui(() -> {
-                    view.progress = Math.max(view.progress, f);
-                    if (msg != null) view.status = msg;
-                });
+                InstallerCore.Progress p = new InstallerCore.Progress() {
+                    @Override public void update(double f, String msg) {
+                        ui(() -> {
+                            view.progress = Math.max(view.progress, f);
+                            if (msg != null) view.status = msg;
+                        });
+                    }
+                    @Override public void bytes(long n) { view.meter.add(n); }
+                };
                 if (update) {
                     // ffmpeg for the built-in Clips rides along with an install (only fetched once).
                     boolean ffmpeg = settings.clips && clips != null && !net.evadeclient.clips.core.Ffmpeg.available();

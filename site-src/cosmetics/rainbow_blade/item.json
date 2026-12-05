@@ -1,0 +1,15 @@
+{
+ "id": "rainbow_blade",
+ "name": "Rainbow Blade",
+ "slot": "ITEM_SKIN",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "A blade of pure colour, rainbow bands rolling up it from hilt to tip.",
+ "animation": {
+  "frames": 16,
+  "frametime": 1.5,
+  "interpolate": false
+ }
+}

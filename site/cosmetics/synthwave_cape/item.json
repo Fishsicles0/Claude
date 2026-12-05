@@ -1,0 +1,20 @@
+{
+ "id": "synthwave_cape",
+ "name": "Synthwave Cape",
+ "slot": "CAPE",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "A striped retro sun sinks behind purple mountains while a neon grid rushes towards you, forever.",
+ "physics": {
+  "stiffness": 0.45,
+  "lift": 1.1,
+  "sway": 1.1
+ },
+ "animation": {
+  "frames": 24,
+  "frametime": 2,
+  "interpolate": false
+ }
+}

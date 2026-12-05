@@ -1,0 +1,15 @@
+{
+ "id": "void_reaver",
+ "name": "Void Reaver",
+ "slot": "ITEM_SKIN",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "A black blade leaking violet smoke, its edges burning with purple light.",
+ "animation": {
+  "frames": 16,
+  "frametime": 1.5,
+  "interpolate": false
+ }
+}

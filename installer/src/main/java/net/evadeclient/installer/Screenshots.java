@@ -73,6 +73,7 @@ final class Screenshots {
         v.play = LauncherView.Play.UPDATING;
         v.progress = 0.62;
         v.status = "Downloading Evade Client " + CLIENT;
+        v.meter.fix(21_400_000, 4_300_000, 9);
         save(v, out, "02-welcome-installing");
         v.play = LauncherView.Play.ERROR;
         v.error = "Couldn't reach evadeclient.com. Check your internet connection and try again.";
@@ -92,6 +93,7 @@ final class Screenshots {
         v.settings.selected = "default";
         sampleHome(v);
         save(v, out, "04-home");
+        { var keep = v.news; v.news = List.of(); v.newsLoading = true; save(v, out, "04g-home-news-loading"); v.news = keep; v.newsLoading = false; }
         v.overlay = "friends";
         save(v, out, "04b-home-friends");
         v.overlay = "server:1";
@@ -117,7 +119,28 @@ final class Screenshots {
         v.playName = "PvP";
         v.progress = 0.71;
         v.status = "Downloading Lithium 0.15.0";
+        v.meter.fix(38_600_000, 5_200_000, 7);
         save(v, out, "06-home-updating");
+        v.progress = 0.08;
+        v.status = "Setting up Fabric Loader 0.18.6";
+        v.meter.fix(0, 0, -1);
+        save(v, out, "06b-home-updating-start");
+        v.play = LauncherView.Play.LAUNCHING;
+        save(v, out, "06c-home-launching");
+        v.play = LauncherView.Play.IDLE;
+        v.selfUpdate = 0.46;
+        v.selfUpdateVersion = "2.9.4";
+        v.meter.fix(9_800_000, 3_100_000, -1);
+        save(v, out, "06d-launcher-self-update");
+        v.selfUpdate = 1;
+        save(v, out, "06e-launcher-self-update-restarting");
+        v.selfUpdate = -1;
+        v.meter.fix(0, -1, -1);
+        javax.imageio.ImageIO.write(BootSplash.render("Starting Evade", "", 2), "png", out.resolve("00-splash.png").toFile());
+        javax.imageio.ImageIO.write(BootSplash.render("Setting up Evade's own Java", "First start only: a few seconds", 2), "png", out.resolve("00b-splash-java.png").toFile());
+        v.play = LauncherView.Play.UPDATING;
+        v.progress = 0.71;
+        v.status = "Downloading Lithium 0.15.0";
         v.play = LauncherView.Play.LAUNCHED;
         save(v, out, "07-home-press-play");
         v.play = LauncherView.Play.NO_LAUNCHER;

@@ -1,0 +1,60 @@
+{
+ "format": "evade-cosmetic-model/1",
+ "space": "entity",
+ "texture": [
+  28,
+  12
+ ],
+ "textureScale": 8,
+ "bones": [
+  {
+   "name": "visor",
+   "attach": "head",
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "cubes": [
+    {
+     "origin": [
+      -4.5,
+      -6.5,
+      -4.6
+     ],
+     "size": [
+      9,
+      2,
+      4
+     ],
+     "uv": [
+      0,
+      6
+     ],
+     "inflate": 0.1
+    },
+    {
+     "origin": [
+      -4.5,
+      -6.3,
+      -0.6
+     ],
+     "size": [
+      9,
+      1,
+      5
+     ],
+     "uv": [
+      0,
+      0
+     ]
+    }
+   ]
+  }
+ ]
+}

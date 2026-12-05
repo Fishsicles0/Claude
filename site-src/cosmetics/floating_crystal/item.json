@@ -1,0 +1,15 @@
+{
+ "id": "floating_crystal",
+ "name": "Floating Crystal",
+ "slot": "HAT",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "A faceted violet crystal hovers over your head, turning slowly, its core pulsing with light.",
+ "animation": {
+  "frames": 16,
+  "frametime": 1.5,
+  "interpolate": false
+ }
+}

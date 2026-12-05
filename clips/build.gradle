@@ -4,7 +4,7 @@ plugins {
 }
 
 // Evade Clips: records, stores and edits gameplay clips. Standalone desktop app, no Minecraft dependencies.
-version = '1.2.6'
+version = '1.2.7'
 
 repositories { mavenCentral() }
 
@@ -98,13 +98,18 @@ launch4j {
     internalName = 'EvadeClips'
     jreMinVersion = '17'
     requires64Bit = true
-    // Evade's own copy of Java first (see OwnJava and installer/build.gradle), then the Minecraft Launcher's to copy from.
+    // Evade's own copy of Java first (see OwnJava and installer/build.gradle), then the Minecraft Launcher's to copy from,
+    // then JAVA_HOME and PATH (where the Adoptium installer puts Java by default).
     bundledJrePath = [
         '%LOCALAPPDATA%\\EvadeJava',
         '%LOCALAPPDATA%\\Packages\\Microsoft.4297127D64EC6_8wekyb3d8bbwe\\LocalCache\\Local\\runtime\\java-runtime-delta\\windows-x64\\java-runtime-delta',
         '%APPDATA%\\.minecraft\\runtime\\java-runtime-delta\\windows-x64\\java-runtime-delta',
-        '%JAVA_HOME%'
+        '%JAVA_HOME%',
+        '%PATH%'
     ].join(';')
     downloadUrl = 'https://adoptium.net/temurin/releases/?version=21'
-    messagesJreNotFoundError = 'Evade Clips needs Java 17 or newer. Open the Minecraft Launcher once (it installs Java), or install Java from adoptium.net.'
+    // Launch4j 3.50 shows messagesJreVersionError whenever jreMinVersion is set and appends " 17 (64-bit)" to it, so it ends
+    // with "needs Java". Its default reads "This application requires a Java Runtime Environment 17 (64-bit)".
+    messagesJreVersionError = 'Evade Clips did not find Java. Easiest fix: in the Minecraft Launcher, play Minecraft 1.21.11 once, close it, then open Evade Clips again. Or install the Windows x64 Java 21 JRE from adoptium.net (the Java on java.com is Java 8, too old). It needs Java'
+    messagesJreNotFoundError = 'Evade Clips did not find Java. Easiest fix: in the Minecraft Launcher, play Minecraft 1.21.11 once, close it, then open Evade Clips again. Or install the Windows x64 Java 21 JRE from adoptium.net (the Java on java.com is Java 8, too old). It needs Java 17 or newer (64-bit).'
 }

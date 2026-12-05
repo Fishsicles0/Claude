@@ -1,0 +1,15 @@
+{
+ "id": "spirit_lantern",
+ "name": "Spirit Lantern",
+ "slot": "BACK",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "An iron lantern on your back holding a ghostly blue flame that dances and flares.",
+ "animation": {
+  "frames": 16,
+  "frametime": 1.2,
+  "interpolate": false
+ }
+}

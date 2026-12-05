@@ -1,0 +1,25 @@
+{
+ "id": "golden_vortex",
+ "name": "Golden Vortex",
+ "slot": "WIN_EFFECT",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "A whirlwind of gold winds up around you and bursts into sparks.",
+ "fx": {
+  "particle": "soft",
+  "size": 0.8,
+  "life": 1.4,
+  "fade": 0.25,
+  "sizeEnd": 0.25,
+  "gravity": 0.0,
+  "type": "vortex",
+  "colors": [
+   "#FFF4B0",
+   "#FFD23A",
+   "#C8901A"
+  ],
+  "count": 50
+ }
+}

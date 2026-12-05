@@ -1,0 +1,20 @@
+{
+ "id": "deep_sea_cape",
+ "name": "Deep Sea Cape",
+ "slot": "CAPE",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "Sunbeams ripple down through deep blue water as bubbles rise and a glowing jellyfish pulses its way up.",
+ "physics": {
+  "stiffness": 0.4,
+  "lift": 1.1,
+  "sway": 1.15
+ },
+ "animation": {
+  "frames": 24,
+  "frametime": 2,
+  "interpolate": false
+ }
+}

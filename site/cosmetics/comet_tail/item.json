@@ -1,0 +1,26 @@
+{
+ "id": "comet_tail",
+ "name": "Comet Tail",
+ "slot": "TRAIL",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "You leave a blazing comet tail, white hot at your feet, burning out to blue.",
+ "fx": {
+  "type": "trail",
+  "particle": "soft",
+  "size": 0.9,
+  "life": 1.0,
+  "fade": 0.3,
+  "sizeEnd": 0.25,
+  "gravity": 0.0,
+  "pattern": "comet",
+  "colors": [
+   "#FFFFFF",
+   "#9ADFFF",
+   "#3A6AFF"
+  ],
+  "rate": 16
+ }
+}

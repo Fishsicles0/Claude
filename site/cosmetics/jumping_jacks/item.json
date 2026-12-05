@@ -1,0 +1,138 @@
+{
+ "id": "jumping_jacks",
+ "name": "Jumping Jacks",
+ "slot": "EMOTE",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "Warm up with a quick set of jumping jacks.",
+ "fx": {
+  "type": "burst",
+  "shape": "impact",
+  "particle": "poof",
+  "colors": [
+   "#D8CCB8"
+  ],
+  "count": 6,
+  "at": 0.4
+ },
+ "emote": {
+  "length": 0.8,
+  "loop": true,
+  "parts": {
+   "offset": [
+    [
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0.2,
+     0,
+     -4,
+     0
+    ],
+    [
+     0.4,
+     0,
+     0,
+     0
+    ],
+    [
+     0.6,
+     0,
+     -4,
+     0
+    ],
+    [
+     0.8,
+     0,
+     0,
+     0
+    ]
+   ],
+   "rightArm": [
+    [
+     0,
+     0,
+     0,
+     10
+    ],
+    [
+     0.4,
+     0,
+     0,
+     170
+    ],
+    [
+     0.8,
+     0,
+     0,
+     10
+    ]
+   ],
+   "leftArm": [
+    [
+     0,
+     0,
+     0,
+     -10
+    ],
+    [
+     0.4,
+     0,
+     0,
+     -170
+    ],
+    [
+     0.8,
+     0,
+     0,
+     -10
+    ]
+   ],
+   "rightLeg": [
+    [
+     0,
+     0,
+     0,
+     2
+    ],
+    [
+     0.4,
+     0,
+     0,
+     22
+    ],
+    [
+     0.8,
+     0,
+     0,
+     2
+    ]
+   ],
+   "leftLeg": [
+    [
+     0,
+     0,
+     0,
+     -2
+    ],
+    [
+     0.4,
+     0,
+     0,
+     -22
+    ],
+    [
+     0.8,
+     0,
+     0,
+     -2
+    ]
+   ]
+  }
+ }
+}

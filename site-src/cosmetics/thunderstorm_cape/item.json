@@ -1,0 +1,20 @@
+{
+ "id": "thunderstorm_cape",
+ "name": "Thunderstorm Cape",
+ "slot": "CAPE",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "Storm clouds roll across the cape, lit from inside, and forked lightning cracks down it twice a loop.",
+ "physics": {
+  "stiffness": 0.42,
+  "lift": 1.15,
+  "sway": 1.2
+ },
+ "animation": {
+  "frames": 24,
+  "frametime": 2,
+  "interpolate": false
+ }
+}

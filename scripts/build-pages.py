@@ -28,9 +28,9 @@ SITE = "https://evadeclient.com"
 
 NAV = [("home", "/", "Home"), ("features", "/features", "Features"), ("clips", "/clips", "Clips"), ("download", "/download", "Download"),
        ("docs", "/docs", "Docs"), ("changelog", "/changelog", "Changelog"), ("showcase", "/showcase", "Showcase"),
-       ("faq", "/faq", "FAQ"), ("shop", "/shop", "Shop")]
+       ("faq", "/faq", "FAQ"), ("shop", "/shop", "Cosmetics")]
 # The shop isn't open yet: its nav link carries a "Soon" pill. Set to False when the shop opens.
-SHOP_SOON = True
+SHOP_SOON = False   # every cosmetic is free (3.2): no shop to open
 if SHOP_SOON:
     NAV[-1] = ("shop", "/shop", 'Shop <span class="nav-soon">Soon</span>')
 
@@ -110,7 +110,7 @@ LAYOUT = """<!doctype html>
     <div class="foot-cols">
       <div><h5>Client</h5><a href="/features">Features</a><a href="/showcase">Showcase</a><a href="/docs">Docs</a><a href="/changelog">Changelog</a><a href="/changelog.xml">Changelog RSS</a></div>
       <div><h5>Get Evade</h5><a href="/download">Download</a><a href="/download#install">Install guide</a><a href="/download#verify">Check a download</a><a href="/clips">Evade Clips</a><a href="https://clips.evadeclient.com">clips.evadeclient.com</a></div>
-      <div><h5>Shop</h5><a href="/shop">Cosmetics</a><a href="/shop-terms">Terms of sale</a><a href="/press">Press kit</a></div>
+      <div><h5>Cosmetics</h5><a href="/shop">All cosmetics (free)</a><a href="/press">Press kit</a></div>
       <div><h5>Help</h5><a href="/faq">FAQ</a><a href="/faq#update">Updating</a><a href="/servers">Servers</a><a href="/discord">Discord</a><a href="mailto:privacy@evadeclient.com">Contact</a></div>
     </div>
   </div>

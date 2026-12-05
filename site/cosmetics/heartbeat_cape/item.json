@@ -1,0 +1,20 @@
+{
+ "id": "heartbeat_cape",
+ "name": "Heartbeat Cape",
+ "slot": "CAPE",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "A heart monitor's glowing trace sweeps across the cape while a red heart throbs with every beat.",
+ "physics": {
+  "stiffness": 0.5,
+  "lift": 1.0,
+  "sway": 1.0
+ },
+ "animation": {
+  "frames": 24,
+  "frametime": 2,
+  "interpolate": false
+ }
+}

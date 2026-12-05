@@ -28,6 +28,8 @@ function fakeSql() {
   const db = new DatabaseSync(":memory:");
   return {
     exec(q, ...binds) {
+      // Durable Object SQLite refuses a query with more than 100 bound parameters
+      assert.ok(binds.length <= 100, "more than 100 bound parameters: " + binds.length);
       const parts = q.split(";").map((s) => s.trim()).filter(Boolean);
       let rows = [];
       if (parts.length > 1) db.exec(q);
@@ -534,6 +536,27 @@ await test("free items (every cape): never sold, worn by any signed-in player, s
   } finally {
     CATALOG.items = saved;
     cos.resetCatalogCache();
+  }
+});
+
+await test("every item free: a catalog of 300 free items stays under the 100 bound-parameter limit", async () => {
+  const saved = CATALOG.items;
+  const many = Array.from({ length: 300 }, (_, k) => ({ id: "free_" + k, name: "Free " + k, slot: "CAPE", priceCents: 0 }));
+  CATALOG.items = saved.map((i) => ({ ...i, priceCents: 0 })).concat(many);
+  try {
+    const env = makeEnv({ SHOP_MODE: "test", ADMIN_TOKEN: ADMIN });
+    const call = caller(env, "https://shop.test");
+    for (const [u, id] of [[A, "free_17"], [B, "free_299"], [C, "red_cape"]]) {
+      const eq = await call("/api/cosmetics/equip", post({ slot: "CAPE", id }, { uuid: u }));
+      assert.equal(eq.status, 200, JSON.stringify(eq.body));
+    }
+    const pl = await call("/api/cosmetics/players?uuids=" + [A, B, C].join(","));
+    assert.equal(pl.status, 200, JSON.stringify(pl.body));
+    assert.deepEqual(pl.body.players[A].equipped, { CAPE: { id: "free_17" } });
+    assert.deepEqual(pl.body.players[B].equipped, { CAPE: { id: "free_299" } });
+    assert.deepEqual(pl.body.players[C].equipped, { CAPE: { id: "red_cape" } });
+  } finally {
+    CATALOG.items = saved;
   }
 });
 

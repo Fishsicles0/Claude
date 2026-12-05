@@ -1,0 +1,15 @@
+{
+ "id": "neon_keytar",
+ "name": "Neon Keytar",
+ "slot": "BACK",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "A white keytar slung on your back, waves of rainbow light running along its keys.",
+ "animation": {
+  "frames": 16,
+  "frametime": 1.5,
+  "interpolate": false
+ }
+}

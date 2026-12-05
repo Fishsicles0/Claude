@@ -1,0 +1,20 @@
+{
+ "id": "hypnotic_cape",
+ "name": "Hypnotic Cape",
+ "slot": "CAPE",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "A violet spiral that turns and turns, pulling everyone's eyes into the middle. Look away. If you can.",
+ "physics": {
+  "stiffness": 0.45,
+  "lift": 1.1,
+  "sway": 1.1
+ },
+ "animation": {
+  "frames": 24,
+  "frametime": 2,
+  "interpolate": false
+ }
+}

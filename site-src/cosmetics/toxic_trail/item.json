@@ -1,0 +1,26 @@
+{
+ "id": "toxic_trail",
+ "name": "Toxic Trail",
+ "slot": "TRAIL",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "Bubbling green ooze zigzags behind you, glowing as it drips.",
+ "fx": {
+  "type": "trail",
+  "particle": "soft",
+  "size": 0.7,
+  "life": 1.0,
+  "fade": 0.3,
+  "sizeEnd": 0.25,
+  "gravity": 0.3,
+  "pattern": "zigzag",
+  "colors": [
+   "#CCFF8A",
+   "#7AFF3A",
+   "#2A8A1A"
+  ],
+  "rate": 12
+ }
+}

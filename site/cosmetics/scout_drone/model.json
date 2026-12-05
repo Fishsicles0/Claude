@@ -1,0 +1,207 @@
+{
+ "format": "evade-cosmetic-model/1",
+ "space": "entity",
+ "texture": [
+  12,
+  8
+ ],
+ "textureScale": 8,
+ "bones": [
+  {
+   "name": "drone",
+   "attach": "root",
+   "pivot": [
+    10.75,
+    -5.0,
+    0.75
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "cubes": [
+    {
+     "origin": [
+      9.25,
+      -6.0,
+      -1.25
+     ],
+     "size": [
+      3,
+      2,
+      3
+     ],
+     "uv": [
+      0,
+      0
+     ]
+    },
+    {
+     "origin": [
+      10.25,
+      -6.5,
+      -0.25
+     ],
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "uv": [
+      8,
+      5
+     ]
+    }
+   ],
+   "anim": {
+    "type": "pet",
+    "amp": 0.8,
+    "speed": 1.2
+   }
+  },
+  {
+   "name": "arm_r",
+   "attach": "root",
+   "pivot": [
+    9.25,
+    -5.5,
+    0.25
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "cubes": [
+    {
+     "origin": [
+      8.25,
+      -5.75,
+      -0.25
+     ],
+     "size": [
+      1,
+      0,
+      1
+     ],
+     "uv": [
+      0,
+      7
+     ]
+    }
+   ],
+   "parent": "drone"
+  },
+  {
+   "name": "arm_l",
+   "attach": "root",
+   "pivot": [
+    12.25,
+    -5.5,
+    0.25
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "cubes": [
+    {
+     "origin": [
+      12.25,
+      -5.75,
+      -0.25
+     ],
+     "size": [
+      1,
+      0,
+      1
+     ],
+     "uv": [
+      0,
+      7
+     ],
+     "mirror": true
+    }
+   ],
+   "parent": "drone"
+  },
+  {
+   "name": "rotor_r",
+   "attach": "root",
+   "pivot": [
+    8.75,
+    -6.0,
+    0.25
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "cubes": [
+    {
+     "origin": [
+      7.75,
+      -6.0,
+      -0.75
+     ],
+     "size": [
+      2,
+      0,
+      2
+     ],
+     "uv": [
+      0,
+      5
+     ]
+    }
+   ],
+   "parent": "drone",
+   "anim": {
+    "type": "spin",
+    "speed": 1440
+   }
+  },
+  {
+   "name": "rotor_l",
+   "attach": "root",
+   "pivot": [
+    12.75,
+    -6.0,
+    0.25
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "cubes": [
+    {
+     "origin": [
+      11.75,
+      -6.0,
+      -0.75
+     ],
+     "size": [
+      2,
+      0,
+      2
+     ],
+     "uv": [
+      0,
+      5
+     ],
+     "mirror": true
+    }
+   ],
+   "parent": "drone",
+   "anim": {
+    "type": "spin",
+    "speed": 1440,
+    "side": -1
+   }
+  }
+ ]
+}

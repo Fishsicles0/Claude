@@ -1,0 +1,15 @@
+{
+ "id": "ember_sprite",
+ "name": "Ember Sprite",
+ "slot": "PET",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "A little living flame with bright eyes that flickers by your shoulder, waving its arms.",
+ "animation": {
+  "frames": 16,
+  "frametime": 2,
+  "interpolate": true
+ }
+}

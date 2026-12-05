@@ -1,0 +1,25 @@
+{
+ "id": "meteor_shower_win",
+ "name": "Meteor Storm",
+ "slot": "WIN_EFFECT",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "Blazing meteors streak down all round you and burst where they land.",
+ "fx": {
+  "particle": "soft",
+  "size": 0.8,
+  "life": 1.4,
+  "fade": 0.25,
+  "sizeEnd": 0.25,
+  "gravity": 0.0,
+  "type": "meteor",
+  "colors": [
+   "#FFFFFF",
+   "#FFA82A",
+   "#FF4A12"
+  ],
+  "count": 40
+ }
+}

@@ -1,0 +1,20 @@
+{
+ "id": "radar_sweep_cape",
+ "name": "Radar Sweep Cape",
+ "slot": "CAPE",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "A green radar scope: the beam sweeps round and round, lighting up blips that fade until it comes back.",
+ "physics": {
+  "stiffness": 0.55,
+  "lift": 1.0,
+  "sway": 0.95
+ },
+ "animation": {
+  "frames": 24,
+  "frametime": 2,
+  "interpolate": false
+ }
+}

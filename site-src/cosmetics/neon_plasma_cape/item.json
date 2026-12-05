@@ -1,0 +1,20 @@
+{
+ "id": "neon_plasma_cape",
+ "name": "Neon Plasma Cape",
+ "slot": "CAPE",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "Liquid neon plasma swirls through hot pink, violet and electric cyan and never repeats the same way twice.",
+ "physics": {
+  "stiffness": 0.42,
+  "lift": 1.1,
+  "sway": 1.15
+ },
+ "animation": {
+  "frames": 24,
+  "frametime": 2,
+  "interpolate": false
+ }
+}

@@ -1,0 +1,15 @@
+{
+ "id": "bright_idea",
+ "name": "Bright Idea",
+ "slot": "HAT",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "A light bulb floats over your head and flickers into life, again and again. You've had a thought.",
+ "animation": {
+  "frames": 16,
+  "frametime": 1.5,
+  "interpolate": false
+ }
+}

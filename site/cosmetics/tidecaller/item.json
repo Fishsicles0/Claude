@@ -1,0 +1,15 @@
+{
+ "id": "tidecaller",
+ "name": "Tidecaller",
+ "slot": "ITEM_SKIN",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "A blade of seawater with waves rolling up it, crested with foam.",
+ "animation": {
+  "frames": 16,
+  "frametime": 1.5,
+  "interpolate": false
+ }
+}

@@ -1,0 +1,24 @@
+{
+ "id": "champion_crown",
+ "name": "Champion's Crown",
+ "slot": "WIN_EFFECT",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "A crown of golden light turns over your head, sparks rising off it.",
+ "fx": {
+  "particle": "soft",
+  "size": 0.8,
+  "life": 0.6,
+  "fade": 0.25,
+  "sizeEnd": 0.25,
+  "gravity": 0.0,
+  "type": "crown",
+  "colors": [
+   "#FFF4B0",
+   "#FFD23A"
+  ],
+  "count": 30
+ }
+}

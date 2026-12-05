@@ -48,6 +48,9 @@ public final class WardrobeScreen extends Screen {
     private final Screen parent;
     private final Kit kit = new Kit();
     private final MenuScroll scroll = new MenuScroll();
+    /** One row of cards plus its gap (the grid scrolls a whole row at a time); the wheel's unspent part. */
+    private int rowPitch;
+    private double wheelRest;
     private Slot slot = lastSlot;
     private CosmeticItem trying, focus;
     private Emotes.Playing previewEmote;
@@ -166,9 +169,12 @@ public final class WardrobeScreen extends Screen {
         // Both buttons: the same size, each with its glyph, both Secondary (one button dialect in the header).
         int sw = Button.width(kit, "Shop", Button.Size.MD, "wardrobe", false);
         Button.draw(kit, "shop", right - sw, wy + 8, sw, Button.Size.MD, Button.Variant.SECONDARY, "Shop", "wardrobe", true, this::openShop);
-        int lw = Button.width(kit, "Link the shop", Button.Size.MD, "hub:link", false);
-        Button.draw(kit, "link", right - sw - 6 - lw, wy + 8, lw, Button.Size.MD, Button.Variant.SECONDARY, "Link the shop", "hub:link", true, this::link);
-        kit.tooltip("link", "Link this account to the shop", "Gets a code to enter on evadeclient.com/shop", right - sw - 6 - lw, wy + 8, right - sw - 6, wy + 32);
+        // Every cosmetic free (3.2): nothing to buy, so no link code. It comes back if any item is ever priced.
+        if (!allFree()) {
+            int lw = Button.width(kit, "Link the shop", Button.Size.MD, "hub:link", false);
+            Button.draw(kit, "link", right - sw - 6 - lw, wy + 8, lw, Button.Size.MD, Button.Variant.SECONDARY, "Link the shop", "hub:link", true, this::link);
+            kit.tooltip("link", "Link this account to the shop", "Gets a code to enter on evadeclient.com/shop", right - sw - 6 - lw, wy + 8, right - sw - 6, wy + 32);
+        }
 
         int pad = 16, top = wy + Surface.HEADER_H + 12, bottom = wy + wh - pad;
         int stageW = Math.min(250, Math.max(180, ww * 30 / 100));
@@ -332,7 +338,13 @@ public final class WardrobeScreen extends Screen {
         int gap = 10, cols = Math.max(2, (w + gap) / (132 + gap));
         int cw = (w - gap * (cols - 1)) / cols, ch = Math.round(cw * 1.2f);
         int rows = (items.size() + cols - 1) / cols;
-        scroll.clamp(rows * (ch + gap) - gap + 12, bottom - top);
+        // Whole rows: every stop puts a row's top at the grid's top, so a card is never left cut in half (the
+        // camera frames a hat at the top of its card, so a half row hid the very thing it shows). The end is
+        // rounded up to a row too: the last stop leaves a little room under the last row instead.
+        rowPitch = ch + gap;
+        int contentH = rows * (ch + gap) - gap + 12, viewH = bottom - top;
+        if (contentH > viewH) contentH = viewH + (int) Math.ceil((contentH - viewH) / (double) rowPitch) * rowPitch;
+        scroll.clamp(contentH, viewH);
         if (items.isEmpty()) {
             kit.text("Nothing here yet: new items arrive with the shop.", x, top + 8, Tokens.N700, Role.BODY);
             return;
@@ -468,6 +480,12 @@ public final class WardrobeScreen extends Screen {
     }
 
     /** The detail bar: the selected item's full description, Colour, and the one primary action. */
+    /** True when no item in the catalog is sold (partner rewards aside): then the shop link code has no use. */
+    private static boolean allFree() {
+        for (CosmeticItem i : CosmeticsCatalog.all()) if (!i.free() && i.rarity != Rarity.PARTNER) return false;
+        return true;
+    }
+
     private void detail(int x, int y, int w) {
         Paint.fadeLine(kit.ctx, x, y - 6, x + w, Theme.alpha(0xFFFFFFFF, 0.06f));
         CosmeticItem cur = wornIn(slot);
@@ -550,7 +568,7 @@ public final class WardrobeScreen extends Screen {
     // ------------------------------------------------------------------ actions (also used by the tests)
 
     public void selectSlot(Slot s) {
-        if (s != slot) scroll.reset();
+        if (s != slot) { scroll.reset(); wheelRest = 0; }
         slot = s;
         lastSlot = s;
         trying = null;
@@ -681,7 +699,16 @@ public final class WardrobeScreen extends Screen {
     @Override
     public boolean mouseScrolled(double x, double y, double h, double v) {
         if (picker.isOpen()) return true;
-        scroll.wheel(v);
+        if (rowPitch <= 0) { scroll.wheel(v); return true; }
+        // A row per wheel notch; a touchpad's small steps add up to a notch first (and start over on a turn).
+        if (wheelRest != 0 && Math.signum(wheelRest) != Math.signum(v)) wheelRest = 0;
+        wheelRest += v;
+        int rows = (int) wheelRest;
+        if (rows == 0) return true;
+        wheelRest -= rows;
+        double at = scroll.target / rowPitch;
+        int row = rows < 0 ? (int) Math.floor(at + 1e-3) - rows : (int) Math.ceil(at - 1e-3) - rows;
+        scroll.to(row * (double) rowPitch);
         return true;
     }
 

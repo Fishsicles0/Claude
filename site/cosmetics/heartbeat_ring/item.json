@@ -1,0 +1,29 @@
+{
+ "id": "heartbeat_ring",
+ "name": "Heartbeat Ring",
+ "slot": "AURA",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "Eight hearts circle your feet, each beating in turn in a soft red glow.",
+ "fx": {
+  "type": "aura",
+  "pattern": "halo",
+  "particle": "soft",
+  "colors": [
+   "#FF4A6A",
+   "#FFB0C0"
+  ],
+  "rate": 3,
+  "size": 0.4,
+  "life": 1.0,
+  "sizeEnd": 0.3,
+  "gravity": 0.0
+ },
+ "animation": {
+  "frames": 16,
+  "frametime": 2,
+  "interpolate": false
+ }
+}

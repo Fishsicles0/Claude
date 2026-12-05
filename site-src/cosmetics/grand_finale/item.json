@@ -1,0 +1,27 @@
+{
+ "id": "grand_finale",
+ "name": "Grand Finale",
+ "slot": "WIN_EFFECT",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "Five firework shells rocket up round you and burst in turn, red, gold and blue.",
+ "fx": {
+  "particle": "soft",
+  "size": 0.8,
+  "life": 1.4,
+  "fade": 0.25,
+  "sizeEnd": 0.25,
+  "gravity": 0.3,
+  "type": "fireworks",
+  "colors": [
+   "#FF4A5A",
+   "#FFD23A",
+   "#4A8AFF",
+   "#5AE07A",
+   "#FF7AE0"
+  ],
+  "count": 60
+ }
+}

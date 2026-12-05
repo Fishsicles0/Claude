@@ -1,0 +1,15 @@
+{
+ "id": "flame_crown",
+ "name": "Flame Crown",
+ "slot": "HAT",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "A gold crown whose points are tongues of living fire, flickering and licking upward.",
+ "animation": {
+  "frames": 16,
+  "frametime": 1.2,
+  "interpolate": false
+ }
+}

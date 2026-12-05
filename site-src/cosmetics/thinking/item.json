@@ -1,0 +1,97 @@
+{
+ "id": "thinking",
+ "name": "Thinking",
+ "slot": "EMOTE",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "Hand on your chin, head tilted, deep in thought.",
+ "fx": {
+  "type": "aura",
+  "shape": "puff",
+  "particle": "soft",
+  "colors": [
+   "#FFFFFF",
+   "#FFE08A"
+  ],
+  "rate": 1.5,
+  "height": 2.2,
+  "size": 0.4,
+  "sizeEnd": 0.6,
+  "life": 1.6,
+  "gravity": -0.1
+ },
+ "emote": {
+  "length": 3.0,
+  "loop": true,
+  "parts": {
+   "rightArm": [
+    [
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0.4,
+     -125,
+     -40,
+     0
+    ],
+    [
+     3.0,
+     -125,
+     -40,
+     0
+    ]
+   ],
+   "leftArm": [
+    [
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0.4,
+     -40,
+     40,
+     0
+    ],
+    [
+     3.0,
+     -40,
+     40,
+     0
+    ]
+   ],
+   "head": [
+    [
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0.4,
+     -8,
+     0,
+     12
+    ],
+    [
+     1.6,
+     -8,
+     10,
+     14
+    ],
+    [
+     3.0,
+     -8,
+     0,
+     12
+    ]
+   ]
+  }
+ }
+}

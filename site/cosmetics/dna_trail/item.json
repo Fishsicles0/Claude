@@ -1,0 +1,26 @@
+{
+ "id": "dna_trail",
+ "name": "Double Helix Trail",
+ "slot": "TRAIL",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "Two strands of light, cyan and magenta, twist round each other behind you.",
+ "fx": {
+  "type": "trail",
+  "particle": "soft",
+  "size": 0.7,
+  "life": 1.1,
+  "fade": 0.3,
+  "sizeEnd": 0.25,
+  "gravity": 0.0,
+  "pattern": "helix",
+  "colors": [
+   "#3AF0FF",
+   "#FF3AD8"
+  ],
+  "each": true,
+  "rate": 14
+ }
+}

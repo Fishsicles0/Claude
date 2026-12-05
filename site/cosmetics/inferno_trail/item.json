@@ -1,0 +1,26 @@
+{
+ "id": "inferno_trail",
+ "name": "Inferno Trail",
+ "slot": "TRAIL",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "Flames roar up from your path in a twisting helix of fire.",
+ "fx": {
+  "type": "trail",
+  "particle": "soft",
+  "size": 0.7,
+  "life": 1.1,
+  "fade": 0.3,
+  "sizeEnd": 0.25,
+  "gravity": -0.4,
+  "pattern": "helix",
+  "colors": [
+   "#FFF4B0",
+   "#FFA82A",
+   "#FF4A12"
+  ],
+  "rate": 14
+ }
+}
