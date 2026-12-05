@@ -154,7 +154,7 @@ CATEGORIES = [
         {"key": "general", "emoji": "💬", "name": "general", "slowmode": 3},
         {"key": "media", "emoji": "📸", "name": "media", "topic": "Screenshots, clips and montages."},
         {"key": "hud-setups", "emoji": "🖥️", "name": "hud-setups"},
-        {"key": "cosmetics", "emoji": "👕", "name": "cosmetics", "topic": "The Evade Shop is coming soon: preview every cosmetic in 3D at evadeclient.com/shop. Until then, show off your setup."},
+        {"key": "cosmetics", "emoji": "👕", "name": "cosmetics", "topic": "Every Evade cosmetic is free: open the Wardrobe in game. Browse them in 3D at evadeclient.com/shop."},
         {"key": "fps", "emoji": "⚡", "name": "fps-and-performance"},
         {"key": "lfg", "emoji": "🤝", "name": "looking-for-group"},
         {"key": "off-topic", "emoji": "🎲", "name": "off-topic", "slowmode": 3},
@@ -223,7 +223,7 @@ CATEGORIES = [
 # Channels the bot uses (channel keys).
 # Shown on invites and in Server Discovery (Community servers only).
 DESCRIPTION = ("The official Discord for Evade Client, the free Minecraft Java client for clean, fast play: "
-               "downloads, help, updates and the Evade Shop.")
+               "downloads, help, updates and free cosmetics.")
 # Community: the screen Discord shows when someone joins (channel keys must be visible before verifying).
 WELCOME_SCREEN = {
     "description": "Evade Client: the free Minecraft Java client for clean, fast play.",
@@ -243,7 +243,7 @@ TICKET_TYPES = [
     {"key": "install", "label": "Download / install help", "emoji": "⬇️", "staff": TICKET_STAFF},
     {"key": "support", "label": "Technical support", "emoji": "🛠️", "staff": TICKET_STAFF},
     {"key": "bug", "label": "Bug report", "emoji": "🐛", "staff": [*TICKET_STAFF, "developer"]},
-    {"key": "account", "label": "Account / purchase", "emoji": "💳", "staff": ADMINS},
+    {"key": "account", "label": "Account help", "emoji": "👤", "staff": ADMINS},
     {"key": "report", "label": "Report a user", "emoji": "🚩", "staff": TICKET_STAFF},
     {"key": "appeal", "label": "Appeal a punishment", "emoji": "⚖️", "staff": ADMINS},
     {"key": "other", "label": "Something else", "emoji": "💬", "staff": TICKET_STAFF},
@@ -351,7 +351,7 @@ POSTS = {
         "**Email:** privacy@evadeclient.com\n\n"
         "These are the only official links. More socials will be added here as they launch."))],
     "faq": [_p("Frequently Asked Questions", (
-        "**Is it free?**\nYes, completely. No account or licence key.\n\n"
+        "**Is it free?**\nYes, completely: every mod and every cosmetic. No account or licence key.\n\n"
         "**Is it allowed on servers?**\nOn the great majority. Evade is quality of life only: HUD, zoom, freelook, "
         "crosshair, waypoints and visual tweaks. No combat or movement cheats, ESP or x-ray. Some servers (including "
         "Hypixel) forbid freelook, so Evade switches it off there automatically. Always check a server's own rules.\n\n"
@@ -452,11 +452,11 @@ POSTS = {
         "**Share your setup as a code:** open the menu, go to Profiles and share your profile. Paste the code here with a screenshot so others "
         "can import it in one click.\n\n"
         "Edit your own HUD with **Edit HUD Layout** in the menu: drag to move, scroll to resize."))],
-    "cosmetics": [_p("👕 Cosmetics: Coming Soon", (
-        "**Evade cosmetics are on the way.** They're not out yet; keep an eye on #announcements for news.\n\n"
-        "**Until then**, show off how your game looks: themes, accent colours, crosshairs, block outlines and resource packs.\n\n"
-        "Every Evade player already gets the Evade icon in the tab list. Turn it off under **Evade Icons** if you'd rather not show it.\n\n"
-        "⚠️ Anyone selling or giving away \"Evade cosmetics\" right now is a scammer. Report them in #create-ticket."))],
+    "cosmetics": [_p("👕 Cosmetics: All Free", (
+        "Every Evade cosmetic is **free**. In Evade, open the **Wardrobe** and wear anything; browse them in 3D at "
+        "evadeclient.com/shop.\n\n"
+        "⚠️ Anyone selling Evade cosmetics, or asking for your login to \"unlock\" them, is a scammer. "
+        "Report them in #create-ticket."))],
     "fps": [_p("⚡ FPS & Performance", (
         "Tips, benchmarks and help getting more frames.\n\n"
         "**Quick wins**\n"

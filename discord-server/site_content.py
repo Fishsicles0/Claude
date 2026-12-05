@@ -151,6 +151,23 @@ def cosmetics_post(items: list[dict]) -> dict:
     kinds = " · ".join(f"{emoji} {counts[slot]} {label}" for slot, label, emoji in SLOTS if counts.get(slot))
     special = [it["name"] for it in items if it.get("rarity") == "special"]
     examples = ", ".join(special[:3])
+    if all(not it.get("priceCents") for it in items):
+        return {
+            "raw": True,
+            "title": "👕 Cosmetics: All Free",
+            "description": (
+                f"Every Evade cosmetic is **free**: **{len(items)} items**, {len(special)} of them animated. "
+                "No purchase, no account link.\n\n"
+                "**How to wear them**\nIn Evade, open the **Wardrobe** and pick anything. "
+                f"Browse every item in 3D at {SITE}/shop.\n\n"
+                f"**What's there**\n{kinds}\n\n"
+                "**Cosmetic only:** nothing changes hitboxes, reach or speed. Only Evade players see them, "
+                "and you can hide everyone's cosmetics if you'd rather not see them.\n\n"
+                "Show off your look in this channel!\n\n"
+                "⚠️ Cosmetics are free for everyone. Anyone selling Evade cosmetics, or asking for your login "
+                "to \"unlock\" them, is a scammer. Report them in #create-ticket."),
+            "fields": [],
+        }
     return {
         "raw": True,
         "title": "👕 Cosmetics: Coming Soon",

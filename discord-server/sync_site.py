@@ -159,13 +159,17 @@ def refresh_showcase(s: "Sync") -> None:
     with tempfile.TemporaryDirectory() as tmp:
         png = showcase.render(items, Path(tmp) / "showcase.png").read_bytes()
     special = sum(1 for i in items if i.get("rarity") == "special")
+    free = showcase.is_free(items)
+    title = "✨ Every Evade cosmetic is free" if free else "✨ A first look at the Evade Shop"
+    desc = (f"A few of the {len(items)} cosmetics, {special} of them animated. Open the **Wardrobe** in Evade to wear any of them."
+            if free else f"The {min(special, 10)} animated **Special** items and a few favourites from "
+                         f"{len(items)} cosmetics. Every item can already be previewed in 3D on the shop.")
     post_with_file(ch, {
-        "embeds": [{"title": "✨ A first look at the Evade Shop", "color": layout.CLIENT["color"],
-                    "description": f"The {min(special, 10)} animated **Special** items and a few favourites from "
-                                   f"{len(items)} cosmetics. Every item can already be previewed in 3D on the shop.",
+        "embeds": [{"title": title, "color": layout.CLIENT["color"], "description": desc,
                     "image": {"url": "attachment://cosmetics-showcase.png"},
                     "footer": {"text": f"{NAME} · {SHOWCASE}:{fp}"}}],
-        "components": [{"type": 1, "components": [{"type": 2, "style": 5, "label": "Preview the shop",
+        "components": [{"type": 1, "components": [{"type": 2, "style": 5,
+                                                   "label": "Browse in 3D" if free else "Preview the shop",
                                                    "emoji": {"name": "🛍️"}, "url": f"{site_content.SITE}/shop"}]}],
     }, "cosmetics-showcase.png", png)
     for m in old:   # remove the outdated image(s) once the new one is up

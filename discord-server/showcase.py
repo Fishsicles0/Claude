@@ -1,6 +1,6 @@
 """The #cosmetics showcase image, built from the Evade Shop's live catalogue.
 
-render(items) draws a "EVADE SHOP · COMING SOON" grid: every animated Special item (up to 10)
+render(items) draws an "EVADE COSMETICS · ALL FREE" (or "EVADE SHOP · COMING SOON") grid: every animated Special item (up to 10)
 plus a varied pick of others, 15 tiles in all. Uses the Chromium + Playwright that are
 pre-installed in this environment (through node), and only Python's standard library, so the
 hourly sync can run it without installing anything.
@@ -41,8 +41,12 @@ def pick(items: list[dict]) -> list[dict]:
     return chosen
 
 
+def is_free(items: list[dict]) -> bool:
+    return all(not it.get("priceCents") for it in items)
+
+
 def fingerprint(items: list[dict]) -> str:
-    key = json.dumps([len(items)] + [(i["id"], (i.get("assets") or {}).get("files", {}).get("thumb.png"))
+    key = json.dumps([len(items), is_free(items)] + [(i["id"], (i.get("assets") or {}).get("files", {}).get("thumb.png"))
                                      for i in pick(items)])
     return hashlib.sha256(key.encode()).hexdigest()[:12]
 
@@ -68,7 +72,12 @@ def render(items: list[dict], out: Path) -> Path:
             tiles.append(f'<div class="t{" sp" if special else ""}"><div class="img" style="{style}"></div>'
                          f'<div class="n">{html.escape(it["name"])}</div><div class="k">{tag}</div></div>')
         kinds = ", ".join(label for slot, label, _ in site_content.SLOTS if any(i.get("slot") == slot for i in items))
-        page = PAGE.replace("{{COUNT}}", str(len(items))).replace("{{KINDS}}", html.escape(kinds)).replace("{{TILES}}", "".join(tiles))
+        free = is_free(items)
+        page = PAGE.replace("{{BADGE}}", "All free" if free else "Coming soon").replace(
+            "{{TITLE}}", "EVADE <span>COSMETICS</span>" if free else "EVADE <span>SHOP</span>").replace(
+            "{{FOOT}}", "Free for every Evade player · open the Wardrobe in game · browse in 3D at <b>evadeclient.com/shop</b>"
+            if free else "Cosmetic only · no gameplay advantage · preview every item in 3D at <b>evadeclient.com/shop</b>")
+        page = page.replace("{{COUNT}}", str(len(items))).replace("{{KINDS}}", html.escape(kinds)).replace("{{TILES}}", "".join(tiles))
         (tmp / "showcase.html").write_text(page)
         script = (
             "const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();"
@@ -99,8 +108,8 @@ h1 span{color:#ff4552}
 .f{text-align:center;margin-top:40px;color:#a89396;font-size:21px;letter-spacing:1px}
 .f b{color:#ff4552}
 </style></head><body><div class="w">
-<h1>EVADE <span>SHOP</span></h1><span class="soon">Coming soon</span>
+<h1>{{TITLE}}</h1><span class="soon">{{BADGE}}</span>
 <div class="sub">{{COUNT}} cosmetics · {{KINDS}}</div>
 <div class="g">{{TILES}}</div>
-<div class="f">Cosmetic only · no gameplay advantage · preview every item in 3D at <b>evadeclient.com/shop</b></div>
+<div class="f">{{FOOT}}</div>
 </div></body></html>"""
