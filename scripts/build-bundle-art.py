@@ -12,6 +12,7 @@ Original Evade art only. Run after build-cosmetics.py and build-cosmetics-store.
 Usage: python3 scripts/build-bundle-art.py [--only inferno_set,frost_set] [--size 1600]   (needs Pillow and numpy)
 """
 import hashlib
+import zlib
 import importlib.util
 import json
 import math
@@ -216,7 +217,7 @@ def hero(bundle, col, catalog, W=1600, H=900, frame=3):
             items.append((iid, it["slot"], it.get("defaultColor")))
         elif it["slot"] in FX_SLOTS:
             fx.append((iid, it["slot"]))
-    img = stage(W, H, col["backdrop"][0], col["backdrop"][1], col["accent"], hash(bundle["id"]) & 0xffff)
+    img = stage(W, H, col["backdrop"][0], col["backdrop"][1], col["accent"], zlib.crc32(bundle["id"].encode()) & 0xffff)
     fig_size = int(H * 1.16)
     cx, cy = W * 0.62, H * 0.44
     # effects behind the figure: the win effect high and wide, the kill effect off to the side, the trail on the floor

@@ -842,7 +842,8 @@ final class CosmeticsPage {
 
     /** One item's picture centred at (cx, cy) in a square of {@code size}, with a contact shadow; animated when asked. */
     private void art(Graphics2D g, String id, int cx, int cy, int size, boolean animate, float hover) {
-        BufferedImage img = store.art(id, animate && motion(), now());
+        CosmeticsStore.Blend bl = store.blend(id, animate && motion(), now());
+        BufferedImage img = bl == null ? null : bl.a();
         int s = (int) (size * (1 + .05f * hover));
         if (img == null) {
             g.setColor(Obsidian.white(.05f));
@@ -854,6 +855,13 @@ final class CosmeticsPage {
         double k = s / (double) Math.max(img.getWidth(), img.getHeight());
         int dw = (int) Math.round(img.getWidth() * k), dh = (int) Math.round(img.getHeight() * k);
         g.drawImage(img, cx - dw / 2, cy - dh / 2, dw, dh, null);
+        if (bl.b() != null && bl.f() > .02f) {
+            // the next frame faded in over this one: animations move smoothly at any frame rate
+            java.awt.Composite was = g.getComposite();
+            g.setComposite(java.awt.AlphaComposite.SrcOver.derive(Math.min(1f, bl.f())));
+            g.drawImage(bl.b(), cx - dw / 2, cy - dh / 2, dw, dh, null);
+            g.setComposite(was);
+        }
     }
 
     /** A small pill; returns its right edge. */

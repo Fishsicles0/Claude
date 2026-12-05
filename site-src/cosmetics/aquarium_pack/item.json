@@ -10,6 +10,6 @@
  "animation": {
   "frames": 16,
   "frametime": 2,
-  "interpolate": false
+  "interpolate": true
  }
 }

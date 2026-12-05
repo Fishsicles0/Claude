@@ -5645,8 +5645,10 @@ def item_json(it):
         j["physics"] = it["physics"]
     if it["animation"]:
         a = it["animation"]
+        # every animation blends between its frames in game (about 60 updates a second, so nothing steps or
+        # stutters); only a hand-timed frame order (a lightning strike that must snap) keeps its own setting
         j["animation"] = {"frames": a["frames"], "frametime": a.get("frametime", 2),
-                          "interpolate": a.get("interpolate", True)}
+                          "interpolate": a.get("interpolate", False) if a.get("order") else True}
         if a.get("order"):
             j["animation"]["order"] = a["order"]
     return j

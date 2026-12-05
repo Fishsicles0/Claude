@@ -41,7 +41,7 @@
    "description": "Living flames climb and flicker up from the hem, throwing off embers that rise and glow in the dark.",
    "assets": {
     "files": {
-     "item.json": "55b30538a79513cccbe3bdc0fdd648d0a7058d1635bbc3efd542d2e2843d7424",
+     "item.json": "304006bbca05a4b23a771801ca70fc427d8e5fc5726cd6305001b43f53543e97",
      "model.json": "db2d559183f55965a51dc2b74a4655d2c625cb6c8e5526718096a33cde6c6f99",
      "texture.png": "013fe6aee711d90bb65b4effa92f49830955f1af35e3c831a322d5d2aa0455cc",
      "emissive.png": "4e3104fff0ddf57378bd15fec62c3aade247f2e9bc4a8e21780e0395b1276649",
@@ -456,7 +456,7 @@
    "description": "Energy wings with waves of light pulsing out from your shoulders to the tips, over and over.",
    "assets": {
     "files": {
-     "item.json": "7ba26bb0e183ba5e88f89fc4d4336f56e10604ef5a99cd543fe03c3df876b3ea",
+     "item.json": "6f5a55824392b8efb1d745bc975576a4408b1bf92fc6826cac1cdea2ba8973c4",
      "model.json": "73edd11c20a513da98a47b3860cbe3a905fc5be5f838f331f34a4d168217ccb9",
      "texture.png": "ca37143c83c047760455a6d8189d84b499df8b4c62fb8b67dfc45d4f126cb16f",
      "emissive.png": "f60471d7442b1651873675ac3ebbb51bd40338e22a553aac16256c95e14237cb",
@@ -580,7 +580,7 @@
    "description": "Storm-cloud wings that crackle with lightning: bolts flash across the membrane while the veins flicker.",
    "assets": {
     "files": {
-     "item.json": "09c701672e180c002b64b19bfa7c8dce0a0a52bd1e283218d270b1fece8ac80b",
+     "item.json": "862c8b29ae28f25c3d30ac23d3f28fc105439fbbc4f005b6dbbdecb6d031a3c1",
      "model.json": "faac4b2bf2c5c17f2c4a148d32919ed2fd73e91bac8c908c383837dc27d4a46a",
      "texture.png": "5238ed0060f17bb816878d63a8ef5375629dea0836ac79373a7c9751a49db8be",
      "emissive.png": "ecdedfa7233227adcb8ed3fb4b9f29b9719edf0ea63bcfcb18729580c8ad2c85",
@@ -1955,7 +1955,7 @@
    "description": "Columns of glowing green code stream down the cape and never stop.",
    "assets": {
     "files": {
-     "item.json": "f49fda042cefdb11b49cabf1f5697498ab623499edfcc1ea0becb90d463ca4ad",
+     "item.json": "4aa918c6f4f57d5f2210b98d18a2d2deb2c7883fbd6443fdbc38550d1fc6df6b",
      "model.json": "bddff3463d77dd7838167cd40a59378ee9cff83a67c9c0e3214e2d6d5461676d",
      "texture.png": "4c4a9b0a68b2bda6cb013ff8d3946043ae519915f8652d395f2776d688bab8f8",
      "emissive.png": "88a47b4b21b8bb84f99d2c7da49bfd9522a8781e78d79e639b85668d62e08bad",
@@ -1976,7 +1976,7 @@
    "description": "Stars stream past from a violet core, like jumping to lightspeed.",
    "assets": {
     "files": {
-     "item.json": "7011a810503dd7af33d4ef207da870e48fbd4e0a6e1a9d25002797f511d0e1e1",
+     "item.json": "550c97afd202519811c2da1c46a8a6235cb7aea2f1e93ee09878829cb328b285",
      "model.json": "bddff3463d77dd7838167cd40a59378ee9cff83a67c9c0e3214e2d6d5461676d",
      "texture.png": "4785f959baa92abbe737e49f7039cd5befb4a844827d3dec93023fb657e51677",
      "emissive.png": "f9c901a219fcb35c3c022ea99f43c185a90a8e1aeb32fcc89590a40d774ec4ea",
@@ -1997,7 +1997,7 @@
    "description": "A neon equalizer that bounces to a beat on your back.",
    "assets": {
     "files": {
-     "item.json": "2b0df187507eaaea73a28aadb3aba20a717541aecc5dd1dbdc0910f16384f29b",
+     "item.json": "78802c16762b907eb16696025485fce02fce87acdab970bcb253b53d6a3aa75f",
      "model.json": "bddff3463d77dd7838167cd40a59378ee9cff83a67c9c0e3214e2d6d5461676d",
      "texture.png": "d599322afbad16c3362eaad94c3411eb5238872f43713e1bfd5fd46656d5f1b5",
      "emissive.png": "c207e85475c179f21acb276f024dc1eb6b1a08a064758ee14b84e555db36cf05",
@@ -2119,7 +2119,7 @@
    "description": "Your own little storm cloud: it rains on you nonstop, with the odd flash of lightning.",
    "assets": {
     "files": {
-     "item.json": "e65d7123e9fe692e25a0bf282b151bb25e59c03f226aadde187a508b4cd640ba",
+     "item.json": "f3e5b8daed31f6a288c7e34fec9430e395bdce0176bf6cadcb7a63deac332e99",
      "model.json": "15f2d1e483659ac888d785efcfef8aee5518b18e22ba358b88f8870989a40c37",
      "texture.png": "e5dd83985280328135826087f28887cd5797a5b94a7048fe37733f384d1527c1",
      "emissive.png": "56da55dc0d212025c9cffae818ee7f06938aa9bdcaa0526b2565d301bf517bce",
@@ -2314,7 +2314,7 @@
    "description": "Your sword as a humming violet energy blade with light pulsing up the edge. Shows on swords you hold, on your screen.",
    "assets": {
     "files": {
-     "item.json": "723433b21d09647c0e9637198463ff13804869b265c73d190155b5efcb8e7acd",
+     "item.json": "7d763826406fa8efa7f2eaf8105cf21659aee52c3fbe5290a868fa4f8518c658",
      "model.json": "684dbff39416378f27da071047235bd0c3442d665a14c4ca25650a5f66bfddda",
      "texture.png": "4555236803d44572695a113f140e550febd98a0cc2eb7f5458d9d2016d216398",
      "emissive.png": "6578f13ed929d67bfff764d56a174262a16e7e607fb23c893aa38488c1c02955",
@@ -2749,7 +2749,7 @@
    "description": "Two neon koi, one pink and one cyan, chase each other round dark water while the signal glitches and tears.",
    "assets": {
     "files": {
-     "item.json": "0a98e1497c1826b66d7421ecc4d7aa087f8564209da453076b928ac150447439",
+     "item.json": "e7aedc4169c608154b1e9d62b31e0dab53ea25666f685d59ed018932020801b4",
      "model.json": "bddff3463d77dd7838167cd40a59378ee9cff83a67c9c0e3214e2d6d5461676d",
      "texture.png": "1dc0ac52f461b1556df0076c95c805661621c4dfa782246ecf8ff934517818da",
      "emissive.png": "6aba6a9f95476c3860e9443e32e4209575ff32fe654c91380760279f4e065fb4",
@@ -2770,7 +2770,7 @@
    "description": "A great glowing eye in a swirling violet void. It looks one way, then the other, and every so often it blinks.",
    "assets": {
     "files": {
-     "item.json": "69355c806627f82ef0c24c2bd3cc86b0efb704f452dfd50981cb7ac34b60113a",
+     "item.json": "7d27e459165388f04b4f360183278d6cad8d674c05b8bafefe6a44b203ddf41b",
      "model.json": "bddff3463d77dd7838167cd40a59378ee9cff83a67c9c0e3214e2d6d5461676d",
      "texture.png": "87ddc16240d0cebb1fdda40b9b8b9f32e508ed0c28d11bad3a3943e0d17b013d",
      "emissive.png": "a4a4dae9055df0aadb42ad236f832022cd97b16497f717888d98d5b96198fd17",
@@ -2842,7 +2842,7 @@
    "description": "A ring of crackling cyan lightning circles your waist and strikes again and again over a scorched ring at your feet.",
    "assets": {
     "files": {
-     "item.json": "02e63247aa8b726319033ad6e5060a9d916809e2cc11ac30f0df06c3cf7e5db0",
+     "item.json": "69ca9627a64bb14108f0d91c9d6c4c51b323fb03f9071bcd07e82334df5d91b6",
      "model.json": "e07274c8ccb87583f9305922120ed06d669ba2d9e928616dd2a0dacc13cca594",
      "texture.png": "0a4fbab331364112b0fd0f42f6b2c50c1ab3f00e55927ff993327934426e4f9d",
      "emissive.png": "e6ef30536498fdd36a2bec4d43df8eb6484fdf823248518f9a623e4c15b2a43c",
@@ -3172,7 +3172,7 @@
    "description": "Molten rock pours down the cape under drifting plates of black crust, glowing white-hot where they split.",
    "assets": {
     "files": {
-     "item.json": "debfb8b1f2fc084a0a5a366bf7868edcd8b877128b3c39e8ca87e5269d2ddd9d",
+     "item.json": "09652fd41841c4675153e7ef3a71665e504c2370e2db5e27f6994fc5dbc1637b",
      "model.json": "2395a955e3222da291e13b1afede121941e155ada0a49459d788117f7c37e7bd",
      "texture.png": "56adff98204d558223b523f0e17e1598c8928b78459c2da02589d0917a26093f",
      "emissive.png": "a860f52551ff46ce618022d97ccf170849e3a25fcf6817df9cab0f93e3f1e989",
@@ -3193,7 +3193,7 @@
    "description": "Storm clouds roll across the cape, lit from inside, and forked lightning cracks down it twice a loop.",
    "assets": {
     "files": {
-     "item.json": "32f74e75af4e7f4c45ec28e8e06a984f89debb1c077a8ace398ae91bdcbe5732",
+     "item.json": "b45f26c9526c3283f221c0190f05a177e85b57c2864cbe68058a322196797ddd",
      "model.json": "ce5024009e0f60d4e6cec24ba813c4d05b1c45c4a3ea29b21b21c78f9aba4d59",
      "texture.png": "fdadfbc99cb3012bf67d4b069f0993089a6f448e81d7a16e79d91b070f1a5e50",
      "emissive.png": "d510a6270b240e98421c5559a3d8cb0d6f18a66f526a865be7b71bdaf2dea83a",
@@ -3214,7 +3214,7 @@
    "description": "A blossoming cherry branch under a dusk moon, with petals tumbling and spinning down the cape all the time.",
    "assets": {
     "files": {
-     "item.json": "668b21b64c38fdfa43d5460c85bbd3d8e7c9838321ea04a7c0581afc93cc535a",
+     "item.json": "372b4acb4cba2be8e4f3989b350af54b9616bc2720a987749df8fb7ab2c9bfae",
      "model.json": "b6c1b797e945fa254b7d5bc9277e639b8d51f6bf3d9c0400ea6ead606819cd5a",
      "texture.png": "7b45a248c99ba25aed21824014f39d6d6ef440ce445784cdeec02a6a9147c0eb",
      "emissive.png": "ee3233fee4032fc98da1a615260d12e04b23ac28d50c7f5359635c17f22638a6",
@@ -3235,7 +3235,7 @@
    "description": "A striped retro sun sinks behind purple mountains while a neon grid rushes towards you, forever.",
    "assets": {
     "files": {
-     "item.json": "03ec4ed4f0c3d9dba3fbc026f0903f08a9f05a446b8e4300c564237908b185d0",
+     "item.json": "8d212916a15dbd30f399fa16efad0e79250cea20a6e4320b43d172f69b48ab88",
      "model.json": "db2d559183f55965a51dc2b74a4655d2c625cb6c8e5526718096a33cde6c6f99",
      "texture.png": "923cf200dc9e9dc84d479a64f774bf919d6025817544eaa555a67d006e032077",
      "emissive.png": "ba7f8867219e2d3fe7e02b99bbafadb42ed8e04fd999ee98e110197faad448fe",
@@ -3256,7 +3256,7 @@
    "description": "A black hole whose blazing accretion disk spins round it, bending its light into a ring that never goes out.",
    "assets": {
     "files": {
-     "item.json": "8f63d6715ad6c233ec9f98c470b3663010b4c86af5275b7f4575acdadf817827",
+     "item.json": "e421dd2096dede05b7cfc529c856c936ca029f0dc9f0a7da35bd93e0bc6bc361",
      "model.json": "598a2fd59c0c9b8a78d0ee6de96b934ba643b723e1362f86af1392cfbc3691b7",
      "texture.png": "d83cbd375f3ce67c6cabf5f03cf5c3227fe0f83b245eabd6fc6f55f078c67fe2",
      "emissive.png": "fb85a9fdf3f29e3731277412d51704883ade106d976dd492608c9e51458f4598",
@@ -3277,7 +3277,7 @@
    "description": "Liquid neon plasma swirls through hot pink, violet and electric cyan and never repeats the same way twice.",
    "assets": {
     "files": {
-     "item.json": "01a666259f5778e35ac053a3423906537e45698147777abadbdf19801c7d43c3",
+     "item.json": "719576a1a643ddec7f691fb097fff81227363b71a18e649de2d9f952ba8bef3d",
      "model.json": "ce5024009e0f60d4e6cec24ba813c4d05b1c45c4a3ea29b21b21c78f9aba4d59",
      "texture.png": "fb292f876dfb2d68f17f7cd9e08d37a00cb33a542bb0d5a84b4ad51a75da14a3",
      "emissive.png": "afaa194d8f163011a010cc93d2c1f76e6de09f87b036ebe2391bd69610d9974d",
@@ -3298,7 +3298,7 @@
    "description": "A honeycomb energy shield on your back: ripples race out across it, lighting up every cell they cross.",
    "assets": {
     "files": {
-     "item.json": "2a2b3cc9a61a7fac2ec871d59e983f801697995979fb2ff8e497f04d34337e27",
+     "item.json": "a71ebb2e825a9f9ce0194cdb12082f5889b579bb276538917ce1d82df178cce7",
      "model.json": "bf14895ba5f23af048aef6a3cb36b17adc1856a6c2b29453c41329ec841d2147",
      "texture.png": "ef217806a21e5b26aa96e4dcc5c03444300f2458b801117e5d934bc1d48b9887",
      "emissive.png": "03a8d81644c2ea859b625ad5b62ef003f16bdcce8ac481f0e2ffebf5708eef28",
@@ -3319,7 +3319,7 @@
    "description": "A waterfall pours down mossy rocks into a churning, foaming pool, and it never runs dry.",
    "assets": {
     "files": {
-     "item.json": "08d42b1f287431204daad41b52e2c84c6e9729b26b80228af83f3ba50854dd1c",
+     "item.json": "56174c27600f493f075a414af0b1f0e158d63d056031860f70a1c02e6a904feb",
      "model.json": "db2d559183f55965a51dc2b74a4655d2c625cb6c8e5526718096a33cde6c6f99",
      "texture.png": "d86c683c9932c94479965446431988c213ecc3316aa68fde7a6319299fcffa09",
      "emissive.png": "75295bfd3382ea952c5c8553b6ab877d832dd4908aa2e46056aae35439631093",
@@ -3340,7 +3340,7 @@
    "description": "A heart monitor's glowing trace sweeps across the cape while a red heart throbs with every beat.",
    "assets": {
     "files": {
-     "item.json": "a4045297676835b238170755e4e8610f0f2a7676b2058975032f0eae5548b478",
+     "item.json": "ba81d253ad4d6c7b6c04d6e13835b4ed4a5f325fea775f93316f4722849e1da1",
      "model.json": "bddff3463d77dd7838167cd40a59378ee9cff83a67c9c0e3214e2d6d5461676d",
      "texture.png": "3c8e6aaef25f3bbbc95f6d3313ae8cfc227830ec404226201c4a19ca0bb0456c",
      "emissive.png": "32b267fd69635e88848ea2084f28a8c0f83debd6d17961e55e3d88118d9f9c47",
@@ -3361,7 +3361,7 @@
    "description": "Six mirrored wedges of jewel-coloured glass turn and bloom round a bright centre, endlessly.",
    "assets": {
     "files": {
-     "item.json": "e448c06619b53abeb0bed01ca6fa8aac0540251a66bea246e456c55f8fb0cb57",
+     "item.json": "f7c20570f86657ccc8757843e3ecbfa584b09379f814b02c78e6d19efbc61a48",
      "model.json": "bddff3463d77dd7838167cd40a59378ee9cff83a67c9c0e3214e2d6d5461676d",
      "texture.png": "077e34499d5529614f096f42fe1aa4f90da2a7a621c95dbb7e3e3a08e64510c2",
      "emissive.png": "4fee2776f117d8944597f72f59b08e99f880ff67183b68a3ef0c046c6eca7f0f",
@@ -3382,7 +3382,7 @@
    "description": "A violet spiral that turns and turns, pulling everyone's eyes into the middle. Look away. If you can.",
    "assets": {
     "files": {
-     "item.json": "42ae4025b777ada45bc679e2f837e5b68b2b86c5653adcc9288da22acdf4b0d0",
+     "item.json": "f798dfdab4c12d6f2b2cdf6398b63c5695a55cd3a97c5568cbaacd5040cda129",
      "model.json": "db2d559183f55965a51dc2b74a4655d2c625cb6c8e5526718096a33cde6c6f99",
      "texture.png": "a67f5179a2da8425b94525d92ff003b2f78246c721efccca376a7917aea7792f",
      "emissive.png": "33b45a2969a1049ae7cc9415f909f97808a098b244970bac5d1dd9c8e224c60d",
@@ -3403,7 +3403,7 @@
    "description": "A moonlit pine forest where fireflies drift between the trunks, blinking on and off.",
    "assets": {
     "files": {
-     "item.json": "3334c21c4142f5b6087573336018e2a718cc731d9ee8b37d2805d28dfa4bfe50",
+     "item.json": "7336c5944dad21d6412ef40ecf971e119abb1df9d18069930109c27c182f1113",
      "model.json": "db2d559183f55965a51dc2b74a4655d2c625cb6c8e5526718096a33cde6c6f99",
      "texture.png": "aec5ea66b850e99263769211970c2f2d4f88e699ea6ab37db96f480adc732319",
      "emissive.png": "249a7a1d2d1111c291b6e5144a69b5a26db027c5b55b9f2d421b5e10ad210f4e",
@@ -3424,7 +3424,7 @@
    "description": "A snowy village under the stars, its windows glowing warm, with snow falling past in three layers.",
    "assets": {
     "files": {
-     "item.json": "69c33c0f761fd68d0521c00db189a13776959f7561c52f24bb072092ae16132d",
+     "item.json": "025430427335962062d8f317310c61d78acaf12410eb36f7426d93016603987f",
      "model.json": "bddff3463d77dd7838167cd40a59378ee9cff83a67c9c0e3214e2d6d5461676d",
      "texture.png": "477a98451f6a3e6121c15de36b795459dbfc4c65f2d7f0bbea0e3c891eb7f9db",
      "emissive.png": "272727f6da3839d74034a0fe40423edf061370d3144f0f273b96ff8886653655",
@@ -3445,7 +3445,7 @@
    "description": "A city at night through a rain-streaked window: neon lights glowing behind the glass and drops trickling down.",
    "assets": {
     "files": {
-     "item.json": "4f1dc9aa12608fe94a6fd09a779fcb9f8a2737db71a4c1647a13a0c6344f2597",
+     "item.json": "b9613f3418d26dffe861b7138bc58bda966dbc794629ef5d85f5a2dabd9de1b1",
      "model.json": "db2d559183f55965a51dc2b74a4655d2c625cb6c8e5526718096a33cde6c6f99",
      "texture.png": "202628e2f40d292d677b10810c4353c3981c69f4776c67017c50c6c301355f0e",
      "emissive.png": "af1b391f088e3992eac9cac6bcad5cdf4c68bb8e21eabda27e03c0d17a46adce",
@@ -3466,7 +3466,7 @@
    "description": "A glowing strand of DNA twists slowly down the cape, its rungs flashing as they turn to face you.",
    "assets": {
     "files": {
-     "item.json": "bbc31b6afd6226023cc16cbb0e97db3876c83d63ae62e2d7fb53427e6255e653",
+     "item.json": "25fcfb24efd8a00d28003d6ac185908a8d6f85d0af97891f8e1539ecb2dc1d48",
      "model.json": "bddff3463d77dd7838167cd40a59378ee9cff83a67c9c0e3214e2d6d5461676d",
      "texture.png": "85da2014336e3a15669d7a68288efba9abf11d9e68d9893258b92db26e4d952c",
      "emissive.png": "e793ec7a1570e1207e44355220e2044bd715e265c6e81a6d87f9a3d431d547e9",
@@ -3487,7 +3487,7 @@
    "description": "A green radar scope: the beam sweeps round and round, lighting up blips that fade until it comes back.",
    "assets": {
     "files": {
-     "item.json": "9ec452b92bfd2197d7a516804dd062f3ba8f8fc22de533036b8e952469eb46ed",
+     "item.json": "bc179856c5e90ac1f13d2e1faf30b5d42e9aa2c99d8d9323c547305ecd9810ff",
      "model.json": "2395a955e3222da291e13b1afede121941e155ada0a49459d788117f7c37e7bd",
      "texture.png": "fa83ac6811c26ca7b218abf8f243d64ed7f46f8054dd7531b30206973e4565d3",
      "emissive.png": "9dd44ef644f079630df6d4563aa0fa588a1368965c4cb189e83d100d91abf0f5",
@@ -3508,7 +3508,7 @@
    "description": "Brass gears of every size mesh and turn together behind a clock face whose hands sweep round.",
    "assets": {
     "files": {
-     "item.json": "681d2277e8d8c38c4cc963b4f3927953bdec04ed39ba56cc827f3db72c69f5b5",
+     "item.json": "09b7a44cd981858400ca75c91ed0a1c8987574ee69593c7c7107458f90b4bdc6",
      "model.json": "250e65890d4600f4bcf9286dcfbd9decf132e4add7e98fb4f7addc93859ff17a",
      "texture.png": "c8549b37520d71562edcdf7eadfb2d73b53fc6b469050a8222d1c1f3517c3692",
      "emissive.png": "f8a93c702389a82a63b6cfffd5bc84a0a4e2a3dcde7c0015c3029b9143ec1948",
@@ -3529,7 +3529,7 @@
    "description": "Sunbeams ripple down through deep blue water as bubbles rise and a glowing jellyfish pulses its way up.",
    "assets": {
     "files": {
-     "item.json": "073b600b9791973bb20beec545053ee914c61abd9e1a5eeb54c7efb42d5c3a21",
+     "item.json": "a248ae78750d43d143a9fe13e91f0729e70f7bea7f8d4a6701177c6dac1e30eb",
      "model.json": "8978207e6cdf32561fdce3a3a5ff555bc8a5bb6e8111fec735f1c79d87b9a87c",
      "texture.png": "35054afdaed7411747cd59a3eccbeeab8076b0011befe636b0e23374744c2202",
      "emissive.png": "c4ee2498be44ff5ce6ec34d7e985fc4c1ad38040047702843473bb6e3b91f585",
@@ -3550,7 +3550,7 @@
    "description": "A firebird with its wings spread, every feather made of living flame that pours up off it as it beats.",
    "assets": {
     "files": {
-     "item.json": "9114c645fdbae7cca12a131ac444c4e54f07eb161fdb53d25aa2f616b4801d3f",
+     "item.json": "8e8d24af62af1c876e804a55144666aee4e34668b5ffec0f7f157952df28a4f6",
      "model.json": "db2d559183f55965a51dc2b74a4655d2c625cb6c8e5526718096a33cde6c6f99",
      "texture.png": "a324bbf6f1a81f6d25fdc527a25b2d929798cbf39c6bc7e25d14af5821656007",
      "emissive.png": "27767a077a2f233f090e48d10446de4195acab1ac36fddca664376a7a835e91d",
@@ -3571,7 +3571,7 @@
    "description": "The moon slides over the sun: the corona's streamers flicker and turn round the black disc, with a diamond flash.",
    "assets": {
     "files": {
-     "item.json": "be1de15b03245cffb831449304779e30a983c27711cd3c5e566658c8161374e2",
+     "item.json": "17b01657e1a770ea01ceaaaa104f4cd65ebf37acf309abf1c7d308e72485bf76",
      "model.json": "bddff3463d77dd7838167cd40a59378ee9cff83a67c9c0e3214e2d6d5461676d",
      "texture.png": "90d49af05ea3c7404245520362b8aef48a682b1bcdfe8eb6e4e5942751d9f64a",
      "emissive.png": "6752bd49a4b1cf13993e64b048fb3116d0530604477e3ad73fbb84a2c9d51dce",
@@ -3592,7 +3592,7 @@
    "description": "A circuit board of gold traces and chips, with packets of cyan light racing along every trace.",
    "assets": {
     "files": {
-     "item.json": "62f0df08ce1764701c493fd4e3bfb9dd5ab601e841d76d3d7add61c074e93fb1",
+     "item.json": "ce89cd2fa4d84c7457a58730bb115a1d06d79b6e283c1f37b29436f1322decd1",
      "model.json": "bf14895ba5f23af048aef6a3cb36b17adc1856a6c2b29453c41329ec841d2147",
      "texture.png": "910b13694c914aaeec8dcb1859f0f5b69237d04a7ad56db9d25d83e4347920d5",
      "emissive.png": "e92519e5230960d5653a99069e8c8d49e8676e3bc96621ecb9d84d28173451da",
@@ -3613,7 +3613,7 @@
    "description": "Shell after shell rises over the rooftops and bursts in red, gold, green, blue and violet.",
    "assets": {
     "files": {
-     "item.json": "0c3354f72dd242585c4ecd7bb0a40e58e7cd685a7929804f7a49f1322198c98c",
+     "item.json": "74f13a2867e21a2464fdb951c6b06045f18a66ec059cdaf9a1a13ba7e8bcb5ff",
      "model.json": "db2d559183f55965a51dc2b74a4655d2c625cb6c8e5526718096a33cde6c6f99",
      "texture.png": "d730862f7e7589c1e17a4586a5eeece4ef86a44a7e6ea054e4debf931eb885cc",
      "emissive.png": "f95d8ad50b5cc7644b9dc1d83dfeffdc3b453302ae6e5665493a7b9d0c81c2a2",
@@ -3634,7 +3634,7 @@
    "description": "A broken broadcast: colour bars torn apart by sliding glitches, colours splitting, NO SIGNAL flickering on.",
    "assets": {
     "files": {
-     "item.json": "5e379d8bebdc1e3386aa82b87bf96a605d3e547eaafcfe51f44859c94b69d04c",
+     "item.json": "5adf35987cb67ccbbcd455b5e7ea41c394c874501102ee0e46e3508dc12a65bf",
      "model.json": "bddff3463d77dd7838167cd40a59378ee9cff83a67c9c0e3214e2d6d5461676d",
      "texture.png": "5d7a98eb2e993cf92a4b1b35800d9cd4288952191b02f73dd6c6273965870d50",
      "emissive.png": "5c7389a54c69f07458cfd64a5c6f67c0e4fdecd57a027d2f8e1254d987ecbf63",
@@ -3655,7 +3655,7 @@
    "description": "Bold rainbow bands roll down the cape in waves, rippling like a flag in the wind.",
    "assets": {
     "files": {
-     "item.json": "55ec46cdd64e9117b395ee0bf9e5fbc805e26eb38550ce900f61f066de8ba78c",
+     "item.json": "ecbceb3658535afbc0a93f14ed9d6197f7dcfb3a06e379eda81b13b7da9e0fe5",
      "model.json": "b6c1b797e945fa254b7d5bc9277e639b8d51f6bf3d9c0400ea6ead606819cd5a",
      "texture.png": "2bd50e22e669cb7e11b4fdcb823a78e83c0d442c3db3bd4c7218c655d9e00665",
      "emissive.png": "1095c39dccbb0099ef061b4a5eb0fd25b247ccadb7f3c6ab66ec2999e8ed30e7",
@@ -3676,7 +3676,7 @@
    "description": "A retro chrome lava lamp: warm wax blobs rise, stretch, merge and sink in glowing liquid.",
    "assets": {
     "files": {
-     "item.json": "285ca307c540f17d7e9616508b7da395260c6a004bb1bc8dff7670e2d5f4d4fe",
+     "item.json": "aa4d383ba459e9864720777a81618347470e8196ba24a8d43f3804e7396dd9cd",
      "model.json": "bddff3463d77dd7838167cd40a59378ee9cff83a67c9c0e3214e2d6d5461676d",
      "texture.png": "ffcae3b58376366c6dfee77e1c6443a79b5ec6f128a211819e8ea37db7fe42f9",
      "emissive.png": "71c46cf35cb9751292f57c7db0174d3f515e0fd3b4c93003fdd435fa7a8384c1",
@@ -3697,7 +3697,7 @@
    "description": "A cathedral's stained glass rose window: a sweep of sunlight crosses it and every pane blazes as it passes.",
    "assets": {
     "files": {
-     "item.json": "288c7efb4fae671480f45fa934db1d5a0abe0010014b959bb6c18621d96010f7",
+     "item.json": "8c011f6158679b201e38be111e13713a1562b9299df222ea9eb88b18e2a62681",
      "model.json": "bf14895ba5f23af048aef6a3cb36b17adc1856a6c2b29453c41329ec841d2147",
      "texture.png": "b1bfabe7f84b8a7fa271863cfa160d97db22fb7da0ea573135504ff90d006641",
      "emissive.png": "30334220a623f305d41fecfc58eecff1eabed6261941cb2289132df98f555f9a",
@@ -3718,7 +3718,7 @@
    "description": "Meteors streak across a deep starry sky, a few big ones burning gold as they fall.",
    "assets": {
     "files": {
-     "item.json": "8d9d526ecc42ae0943461213eff48beee74a04acdecc4357085f124043729532",
+     "item.json": "2a12a2a496e841496605dec1dc9aaa83b373989c3785374737fc31a7a17ad1c5",
      "model.json": "ce5024009e0f60d4e6cec24ba813c4d05b1c45c4a3ea29b21b21c78f9aba4d59",
      "texture.png": "edd87d0a2e590b1257cf7a4e666dc037f9022ce120d8cb16e58844539732ff0f",
      "emissive.png": "aab6110317b53f420dbe093682af0caa234101f3d1eb0e0ae361e51d7d08ac13",
@@ -3739,7 +3739,7 @@
    "description": "Golden dunes under a hazy desert sun, with sand streaming across in waves and smoking off every crest.",
    "assets": {
     "files": {
-     "item.json": "ba2fb17ce2d3328f3866d51221ddbb11233eb53cb5f81779fd27a6fd67f83112",
+     "item.json": "5f86535da951a8ad5cf485a2dac8bbb6a02b6b7baa493b8769ccb006c9a7a42c",
      "model.json": "db2d559183f55965a51dc2b74a4655d2c625cb6c8e5526718096a33cde6c6f99",
      "texture.png": "f17f9ec0a85d9d68fa303b6a47aeb947749c3c4cd02e0b4ea80dd5aa9b9e1c31",
      "emissive.png": "6dcb94355349dec6c79ec135f490eec3a749b2d9fecdb4de02dbfdfca20715f5",
@@ -3760,7 +3760,7 @@
    "description": "Radioactive green ooze bubbles and pops down the cape under a sliding hazard stripe.",
    "assets": {
     "files": {
-     "item.json": "50681e83b1deaa69518ab0162ebfe242f688c39c8c47dc9277523e34dd79c8d3",
+     "item.json": "6a442cfa72059b4bfe8694ea746dc2eaf7c30968d9b39807cd83ea4fc6ab9fa3",
      "model.json": "db2d559183f55965a51dc2b74a4655d2c625cb6c8e5526718096a33cde6c6f99",
      "texture.png": "959e9ecb812defaaa02ac0263513e6f28b4164671ce21534ac49086031827937",
      "emissive.png": "b3a1760cd80fdd6930309bfc05f4d9ce1920fc59fdbbe4236eacdae57b53462e",
@@ -3781,7 +3781,7 @@
    "description": "Towering violet and cyan crystals in a dark cave, glowing softly, with glints running up their edges.",
    "assets": {
     "files": {
-     "item.json": "faa22ec59cf601345374cd60e2aec9402306cb1b307bee43d3874394bcd9cbcb",
+     "item.json": "6ef3d5f154794581d202b55bd9ce08f857bb86b5fbcc683ff8c645cd28a44e5a",
      "model.json": "2395a955e3222da291e13b1afede121941e155ada0a49459d788117f7c37e7bd",
      "texture.png": "ce7da9cd2126d8816b25b607776816dd86d25882f0514cf55ae1be2558ff5b8e",
      "emissive.png": "07f809ddd6071c2f18bcd74dc24c73eb97bd612a362bbae6769a36aa7e9a35a1",
@@ -3802,7 +3802,7 @@
    "description": "A full moon over calm night water, its long silver reflection shimmering in the swell.",
    "assets": {
     "files": {
-     "item.json": "73be80985d8a592df3fc5eab9fe72064382fd63d35b592a0eabd53d5045de833",
+     "item.json": "23b09e215bc8e62f2df581171a1cb437deeb484dde75a56099a19a5e784a9b3f",
      "model.json": "ce5024009e0f60d4e6cec24ba813c4d05b1c45c4a3ea29b21b21c78f9aba4d59",
      "texture.png": "e3919245976bee35ef3df62ddbb8fe8feaec5beaf4d264a3b94557a529fb29ee",
      "emissive.png": "04b11356e40796dd1ef772aa1ee2677da01c12d2717ea4fb3ca35e70ffe4619a",
@@ -3823,7 +3823,7 @@
    "description": "Wings of living fire: flames lick out along every feather from your shoulders to the white-hot tips.",
    "assets": {
     "files": {
-     "item.json": "5a347c40460b16673cce9948c93332523f443832b022a2c714e6296da3052e3d",
+     "item.json": "77ed3025f34910efc1d2f123544df73e91bac9402f35730de19699a06a7461ef",
      "model.json": "73edd11c20a513da98a47b3860cbe3a905fc5be5f838f331f34a4d168217ccb9",
      "texture.png": "1cc57b686bcfbeb3d27f1b1310d9d0ba670c437161f2c391af219b2591cd72ed",
      "emissive.png": "852881b38d49197cc6ee22c88ca66e2e9c4925d2d50eb7d8c2e05c4b28d4dfaa",
@@ -3844,7 +3844,7 @@
    "description": "Crystal-shard wings that split light into a rainbow, the colours sliding across them without end.",
    "assets": {
     "files": {
-     "item.json": "44b1e060d7258d4dccb6c09e32ba43ac644bafb00cfd032c02c58cd968145655",
+     "item.json": "c0382538f1a984963654113b3f4f1baf3cf6f92d819d38fd85e5876afb1fd950",
      "model.json": "73edd11c20a513da98a47b3860cbe3a905fc5be5f838f331f34a4d168217ccb9",
      "texture.png": "1ada028d5a6ceb5fa6e2d31d8a822e91c43b371c825c77c8f1deadc032b683b1",
      "emissive.png": "78188c8292bf6e832e51652735a7c4ad6639afe91387501b5be377fc57a89ca5",
@@ -3865,7 +3865,7 @@
    "description": "Black-violet wings that are windows into deep space: stars drift through the feathers past a glowing nebula.",
    "assets": {
     "files": {
-     "item.json": "aba9a6fb7cf11e571710ef90f2bb6a7cb6f1329920d868d627757721016300ee",
+     "item.json": "cd6c9dd323819636b24933066fb56107c0aa9789b9952ee05e4d0e3590c48899",
      "model.json": "73edd11c20a513da98a47b3860cbe3a905fc5be5f838f331f34a4d168217ccb9",
      "texture.png": "ce779fb4051a5ea718c964cfbf1b5d20894b6b85546cb46bf68f034c8aa87761",
      "emissive.png": "b77408941fb3df76855c8de062fd969eb7e5190d54203b769ee9207600bf96e3",
@@ -3886,7 +3886,7 @@
    "description": "White and gold feathers lit by waves of light that run from your shoulders out to the tips, again and again.",
    "assets": {
     "files": {
-     "item.json": "5696c64b54fa7522f90ac127354d39840dd6e6be6c017a796ba36fda416e548c",
+     "item.json": "ba6a6c9b6349c881e425e7f5090ff4ec37b8d2e59d43744edac5ece1ca423a2c",
      "model.json": "73edd11c20a513da98a47b3860cbe3a905fc5be5f838f331f34a4d168217ccb9",
      "texture.png": "93f5bcf287fa1e9a12c9e6744ddc0764ce061afe8adaa5059a0aa13c67f1c44f",
      "emissive.png": "3dd51afcab05a10c8cdd7be17cfa62f28372bce4382d7cd27f86c33bca52c7b4",
@@ -3907,7 +3907,7 @@
    "description": "Wings that hold the northern lights: green curtains ripple across the feathers, violet at the tips.",
    "assets": {
     "files": {
-     "item.json": "4fd48781c7c83f0e0914b64638702c692a437f2552a826d5f19e7a84f0e13262",
+     "item.json": "0191f365d31f9d3e69862f8862272d63eab0b8e8643d54a55e8f58fd54cc2338",
      "model.json": "73edd11c20a513da98a47b3860cbe3a905fc5be5f838f331f34a4d168217ccb9",
      "texture.png": "46c6b71562054b3ae8f9254fe616466fb206cee98fd41e332acc27c86893d9f9",
      "emissive.png": "1f9d75ad44919c0b76f96ba84c740a23a40f9a68836b5672f553ed22bd96af41",
@@ -3928,7 +3928,7 @@
    "description": "Smoky black feathers trailing violet wisps that curl off them and drift away as you move.",
    "assets": {
     "files": {
-     "item.json": "9c852368442dbfc179cec796a3332409ade213120c8baa9439663754dc8661b7",
+     "item.json": "aa224ac7e4d266222ed1b01c724f9e34a49cf84a093e67999a62a8e29719356b",
      "model.json": "73edd11c20a513da98a47b3860cbe3a905fc5be5f838f331f34a4d168217ccb9",
      "texture.png": "da06b8e17a5642239730afced7f35a6c579692c6cc4cdd7eed639702655d6def",
      "emissive.png": "59ac42f8fbab323acdbc8f17311b9c461971731695f6e99a6eb8a58ec0e1d961",
@@ -3949,7 +3949,7 @@
    "description": "See-through cyan wings drawn in light by a projector, scanlines rolling down them and the edges flickering.",
    "assets": {
     "files": {
-     "item.json": "c9275e4bd7e5ad43466752b67c7e4b8a1eed64f3a8968ab56776d2dee9675630",
+     "item.json": "ecc898c9801fe04edf65404b4bbf8de69e8e5adc5c2c1724a639ecef424c7daf",
      "model.json": "73edd11c20a513da98a47b3860cbe3a905fc5be5f838f331f34a4d168217ccb9",
      "texture.png": "c7b9fee71b4cd24349327f0c21bce5d5b2beee7ada9ce2d7f9ac20244d0584c9",
      "emissive.png": "4653fbfb4f8be875facf05a6ba780a89efe4a1deb1628b8a6cb0fbd35a27ac34",
@@ -3970,7 +3970,7 @@
    "description": "Feathers of seawater, deep blue at your shoulders, with waves of white foam rolling out to the tips.",
    "assets": {
     "files": {
-     "item.json": "168c1394c69a54cf243dec09a7cfce18aaf4338d4484f6354efa68fbec87739c",
+     "item.json": "390ca46e384d0d5526607a089e8c9f21281f16dabf2e0f7cb122ab3a58eb0f1e",
      "model.json": "73edd11c20a513da98a47b3860cbe3a905fc5be5f838f331f34a4d168217ccb9",
      "texture.png": "ae7cdd582aa67a19e42acd80c38d2f348c70d3e91e053d0108142d127872cf75",
      "emissive.png": "b95f70fdbfa348c653b2471f3a6b3d55d27661982125dd107029d2d755823139",
@@ -3991,7 +3991,7 @@
    "description": "Storm-blue wings that crackle: lightning forks out along the feathers, striking somewhere new every moment.",
    "assets": {
     "files": {
-     "item.json": "f282ed87c73559bfc340408aa23fbdb3606760b5e02fb673ff060e156ce7c017",
+     "item.json": "5783bccdb7475b65639aab5e2ffb4a89b5bc3f368a37b129cdd3424f294a7ffa",
      "model.json": "73edd11c20a513da98a47b3860cbe3a905fc5be5f838f331f34a4d168217ccb9",
      "texture.png": "1a1d3d2a03e408e3910ccd95f9aeedc5b8dd105ae075c5b175a9ac14cea79ec9",
      "emissive.png": "bd9c3c3e5a4e46cd4d2d4c388682459b9fd6577a97774c061d3c2e9dc92780f8",
@@ -4012,7 +4012,7 @@
    "description": "Translucent emerald wings dusted with sparkles that twinkle on and off all over them.",
    "assets": {
     "files": {
-     "item.json": "4e14a786e0fdaee37913bd043b463068743d23d356195f022464aa5fa6fe1c52",
+     "item.json": "7d06dcb10118ed6a6b6cbc7c9f48119089060ffb3ef48bec805986d21ff8c63e",
      "model.json": "73edd11c20a513da98a47b3860cbe3a905fc5be5f838f331f34a4d168217ccb9",
      "texture.png": "4d3a32f1690ea5f6ed1a52d1ec093fc5373be2087b577c937c75d87ca19c2d25",
      "emissive.png": "be5754c5f303323c9ea59cc169fed5d5e86b4b00c5397ca804dbc1575f5781e0",
@@ -4033,7 +4033,7 @@
    "description": "Armoured steel blade-wings, a thruster vent at every tip roaring blue in a rolling sequence.",
    "assets": {
     "files": {
-     "item.json": "707f04e5fd565e84d49ec646e1ef5cbfe95d9f9a7174b75b480172e9ed9fb88e",
+     "item.json": "f481198858ad2666fcf0a176e497910ecc3f966a836a4f119136566a44074c1b",
      "model.json": "89e77e74798c3cf02b95a5a0c0477a8ec90c1b6597ca9d5965fd78fd631cc209",
      "texture.png": "6a2a69e174c7eaefe5a4c01c1f2b57d0797b0a8387c44e6dab6ee5fbac2923df",
      "emissive.png": "223675f41e9d4f6706dc82e1d1d329827fa3c483b6720000919494507b145851",
@@ -4054,7 +4054,7 @@
    "description": "Sugar-twist wings: pink and white stripes swirl round every feather, with sprinkles on top.",
    "assets": {
     "files": {
-     "item.json": "a5b135b924acaffc2c04b1ca93e7f706a4fbeeecb51d9f94652fe39734cc4c3e",
+     "item.json": "d54c51430637150a57f7aa1c67accbb22e94040664997ce81027033e4bccbeab",
      "model.json": "73edd11c20a513da98a47b3860cbe3a905fc5be5f838f331f34a4d168217ccb9",
      "texture.png": "2f6c06961dce1000c1017af7cd79061f07336a3acc17847e8293bd7bea7e7d56",
      "emissive.png": "7e1188e4bd8b9aea59a7d7002f3c44910cd7859124431ccb90fdf80062f8a9fb",
@@ -4075,11 +4075,11 @@
    "description": "A little boiling sun floats over your head while three tiny planets orbit it, each at its own speed.",
    "assets": {
     "files": {
-     "item.json": "8bb52f2a9526fa7395b75f355ec4d60cec16d285fc07b302eb6ac2d8e8a96f3f",
+     "item.json": "7cc72489b55c84d9795e8c47341aa5b8ab4dbd18175fa000a5836b63d67d8bd6",
      "model.json": "83d08482335deec6e401b0e04a65b5b615a8d46ea866aa0f8cc5a921d32f13b9",
-     "texture.png": "ec94dacad41cab8abc245bc18f6cdb8e6b12b5fa21a687ad5943c1bf59e8bdf4",
-     "emissive.png": "1980bd0366d5dfae1dbb4657f5acd44f0586fbd2d6cd47c1885291009ef56eca",
-     "thumb.png": "fce32fc0d61e42c5c82ff4f429c8d92d72ff930dc079c6734228efeb5de70d51"
+     "texture.png": "90c8a5c685e8b22e5116fd6e5c89f4365e05538cd821e318b211570d595a118e",
+     "emissive.png": "5a69616424ac017bd28066843cbee2becde209d0d3a00f5347fdb5c262a82992",
+     "thumb.png": "609897d5544ed08fdf03f6d6ac759550862da4d9e2aa4a2363b5aa91f5f6b2f7"
     }
    }
   },
@@ -4096,7 +4096,7 @@
    "description": "A gold crown whose points are tongues of living fire, flickering and licking upward.",
    "assets": {
     "files": {
-     "item.json": "8a53c965bb8f9932d94a5dbf46485570cfeae814bd7f990f70d3aad4a8a17965",
+     "item.json": "960ed203cd5b942ec0c84a7838e295a8f05542962fa8428fe4417a56b2e78ae1",
      "model.json": "daac214c4b74d536367c4c10ef8d47b6127ee6474ad1b21a30ab448881a2ca4c",
      "texture.png": "5c672ce8a517d56369aeb9c1a646905867fa50a281def443aba21a4e1f39ca0a",
      "emissive.png": "2322784321ca045055a0eda94d4355a18d54bbc951ba528e4d418810a0041ae8",
@@ -4117,7 +4117,7 @@
    "description": "A tall midnight-blue wizard hat sprinkled with twinkling stars, a glowing moon and a floppy tip that bounces.",
    "assets": {
     "files": {
-     "item.json": "504434872cb50da12c9d3d5f2d69bd21e070b3a04cf296c7c5ca7cf6ce84bed1",
+     "item.json": "8693e7d1b53e1705a88af04fd570111d760513310d3d36810c9af3342c2c696d",
      "model.json": "9b97ac153899c53482833370ff4cf90777adeebfe7ff5b97fffdcf04975c426e",
      "texture.png": "873264022ee92d47343042af4df333a64fcbe0905d035cbb1f8d6d6a957356b1",
      "emissive.png": "675804badeaaa0037f268fdb9b321943b81b83f62817d7144e16abb63e535708",
@@ -4138,7 +4138,7 @@
    "description": "A faceted violet crystal hovers over your head, turning slowly, its core pulsing with light.",
    "assets": {
     "files": {
-     "item.json": "6668668c8260ad1daaa8e9af09fe6000f6704e4cd0b06ff66cdfb63a27bd0996",
+     "item.json": "243c49dc09466179ab5a23e0070bce4633c8f329d62fef61adb6b3374bc353dd",
      "model.json": "de0778638172557125215ffd8649990ebd103118634808b079f4243048723b16",
      "texture.png": "39cae1b593fa86507d4cbb79cdd497a293fd8c6d3770e5e35363aedc736f430f",
      "emissive.png": "59b636b9397ca1b2b13fdb93b6e888758f21cb00131d5cca5379f7c26516ff96",
@@ -4159,7 +4159,7 @@
    "description": "A light bulb floats over your head and flickers into life, again and again. You've had a thought.",
    "assets": {
     "files": {
-     "item.json": "7d38afc557463e2143aa0872acc754ff6bd1d6064ef912cc49e3f4249f91cb4b",
+     "item.json": "efc16c18b08985a5716a87e5b1d46f0e16dceefe9ca43acd7a3dd312df73a464",
      "model.json": "ff75897e1d008627e8cc55dd56dbc3d6758794b948965231a83ba28444873b15",
      "texture.png": "92ffe75558f90a803f50386cce3daa057fc5f925fda898554c97dce1d795576b",
      "emissive.png": "a4408d95bb8b32bde688d70bbe89f45fa1f76d0852245dbf0dfad23ce11ff108",
@@ -4180,7 +4180,7 @@
    "description": "A rainbow beanie whose colours roll round and round, with a propeller whirring on top.",
    "assets": {
     "files": {
-     "item.json": "1b630fb1893d9387f32f8cc9d4f741db9c0105889fa35ddebcfefa829bed3253",
+     "item.json": "b0e80946fb45bbd675023010680f0d631339409bdd03608a094f628cdf4a7a9e",
      "model.json": "84fbf0c3d9bb1bb332588b415f7527be6c80c789ea88cbe00336d45260183771",
      "texture.png": "f25ebad62ff9ea99c94172201ce4c955cfa0aad685c0f2cd4f21136825756d63",
      "emissive.png": "42b36a1b4e815a5488e2861575240439f02261238ea7aca246f0692fb98bb171",
@@ -4201,7 +4201,7 @@
    "description": "A crown of jagged blue ice: glints run up its spikes and frost glitters all over the band.",
    "assets": {
     "files": {
-     "item.json": "7e7964de28bf2822ff0926875c593e05c226d625ac5d39af627772b71a0512da",
+     "item.json": "d80070ce74792496e689177bfcfc48475e2ab3a4b357deb8d1b1032fa831b2fc",
      "model.json": "709ea566adb28ed096d1096c66a7da7d2d718151263f1e8acd98710044e22f5c",
      "texture.png": "21376bbfa654ed3dc4d76d1e8953729042dff0234a6c3131e435bc8fff293540",
      "emissive.png": "996377c4f7ce7ed04e7c3bc99474e14e5bf24cc97e98b2c3b033d6530d677106",
@@ -4222,7 +4222,7 @@
    "description": "A gaming headset with cat ears and a mic, a rainbow of light running round the cups and the ears.",
    "assets": {
     "files": {
-     "item.json": "d23a1abab8b93f45b43a17f967deb7d164132213ca65de987aaedb9286208109",
+     "item.json": "379ea7c1ee4a4c4813f977ae847ef9752ba8b2d8b48ea4e845400b893c9cbd5d",
      "model.json": "c40d502788fcce85e1980898103abd8eff69783ddf0c64509581f4817d6feef3",
      "texture.png": "3655251c74a7e60599ef6c587bc64c092a312ddee8dc6defef8db55bbc29044d",
      "emissive.png": "64f588cfc611408effa1aac78f1cd4a1c52b8cb4abf278bf9220d4e5bc1a6f02",
@@ -4243,7 +4243,7 @@
    "description": "A big teal toadstool cap whose spots glow and pulse softly, like mushrooms deep in a cave.",
    "assets": {
     "files": {
-     "item.json": "aca114dba6b94246ca19acef2d66ac93f316116add47a7192d6fead000d183e0",
+     "item.json": "a9017d91aa01b37d8a2cf9f919d1201e129228c452ddbd63e2e4277c6f6ef325",
      "model.json": "5bd44405f74b71c94d8296839bd753bf0116858b434d255e218c248fba7ad8d4",
      "texture.png": "74b9073375d6e4b717a8914965a1e98a60e1d8115f740a97d9d99fb5b6c24e32",
      "emissive.png": "f02d80147142923b17708fc8132255d2beae5afd2bfc55f62cd38530d10736ab",
@@ -4264,7 +4264,7 @@
    "description": "A red headband whose golden runes light up one after another, its long tails streaming behind you.",
    "assets": {
     "files": {
-     "item.json": "658fdb10e7848fe0b3bd5ba821020f4cda9209db167a6d42dd820226a4c68837",
+     "item.json": "4738b96efe334844c98d72fa20ab552b84ab9cecbcb5feade8ad64758813091b",
      "model.json": "81f450457900b5bfe3070e71845fd6d225b282ce6779bf7048ed55182676609d",
      "texture.png": "18a14d69dff853f370749646f9f98510765e5953f6381a70d1cba0bc5302bfbb",
      "emissive.png": "41b0e74e55c47a1b70f2c7030256feac902624d1357fb321807c4450a595ce04",
@@ -4285,7 +4285,7 @@
    "description": "A black top hat ringed with marquee lights that chase round and round in hot pink.",
    "assets": {
     "files": {
-     "item.json": "08fbe412a825625d70a49908e788c894cbbedbf95caa2fec0ed4c7b375dea856",
+     "item.json": "a0ca6f12871f72f624ac2aba8bf9a1a80044c37dc5eb13ad33f34735ef785d72",
      "model.json": "eeaee7b06cd726ac8196de611727f07b7d3c0dd30a4b613f47e05b7a9ef45f3c",
      "texture.png": "73b4f59ddd0a850688b62303f85f1274ddcb17ec429abdfea364f384cd596f7f",
      "emissive.png": "d805e6bbc8c511ad8fb257e10e76cd9da53a1400184e19496fcbe1f1c71159bf",
@@ -4306,7 +4306,7 @@
    "description": "A black LED panel over your face that pulls expressions: a grin, a blink, heart eyes and a cheeky wink.",
    "assets": {
     "files": {
-     "item.json": "21518dabcd56f5f1cc3766437291e59d0ef5d482105fcf636c7eda10f8f1973b",
+     "item.json": "e19bd189e0ef33b20d49f0a44ea8a3ea23004eeedee8587a005604aeaf7603f9",
      "model.json": "9b9b21ea80088b3c1ab84c0ac0cbda57ec892a170584c02f9f2ee9c65cfa8730",
      "texture.png": "65037da19565759ad56dbbda2d9dcd07905ce5bb0901c4a5061295d5afacd4b4",
      "emissive.png": "bd48db0d0a355204b57790095412582241637a88441250a08ecfe336646a81b6",
@@ -4327,7 +4327,7 @@
    "description": "Pink LED shades with a message scrolling across the lenses: GG, a heart, a star.",
    "assets": {
     "files": {
-     "item.json": "6a6ec23cf9f88ae8fefd1f0e29134e68ad01f3e5755177ab53076f2be1a15b18",
+     "item.json": "92504c947ef9b0069d26500a4a40d1227232f899f2a75845ba5c05794dcbfbab",
      "model.json": "334f7eb3b9d166c8542ac388a74b6981a319f0f3d3c8ecd021871e695fba64cd",
      "texture.png": "5b2031e05ee6bdec791b38ba535e829271fe4155c8330baeda59864da23aed61",
      "emissive.png": "d4ccfd008b0c2ef1ffea6acd1e78a77db50d52c14862927dfc78dd512c041034",
@@ -4348,7 +4348,7 @@
    "description": "A red demon mask with gold horns and fangs, its eyes burning brighter and dimmer like coals.",
    "assets": {
     "files": {
-     "item.json": "3f5c4661830fe03bad68b118f46a9bb637989a9060d5b919e9efd863ed33bf6a",
+     "item.json": "d195824217f8ea4462fa0b721a0cea547e67b36d5e8afd0b306136bdeb1a78d4",
      "model.json": "f9f9c7deec02a074b400728a002c087f1b66d430628d78e02dffe74aa08ccaa6",
      "texture.png": "628ee292d552bb7398867d78635d43d5cb347e728335242f2666710d42094712",
      "emissive.png": "6a5e164a62dfd7bf6cfaffaef559750cd1b11d0298617c4347dcee3da53f2772",
@@ -4369,7 +4369,7 @@
    "description": "A carved pumpkin head with a wicked grin, the candle inside flickering through every cut.",
    "assets": {
     "files": {
-     "item.json": "39f79669c1e9626de523ae9a12d6605d436fa61057fe4e526e0c2443a9aed33e",
+     "item.json": "3c8edbcc7454ccb798e4af12841657ae8412c11537f1302b7ef3ddf83dba5098",
      "model.json": "0d23d308847eb16123fe80127f4e17feb4157a01b7adfd628b2d93d385b723b1",
      "texture.png": "95d11d85baabd6107d492f643dd4e79c34bef62b00ee69eed4ff712cb1e322f3",
      "emissive.png": "e736948550e1c96fb2a4e07ee7c755f45aec6f0a97c3564d34f74b1ca5dc157f",
@@ -4390,7 +4390,7 @@
    "description": "A wraparound black visor with a red light that sweeps from side to side, scanning everything.",
    "assets": {
     "files": {
-     "item.json": "a29e77ee3bad1c5ebded69d4484c79edd4187aedbf5f0b84e6a3c2df52fd8e79",
+     "item.json": "d39c357dd8abec340c184477e9cf5aa575898d50d8f76d856fb981f6f8c9f841",
      "model.json": "388c526f0345962abf0dadf85d545c22e0d0faffd2eb15ff1b22acaa61534d06",
      "texture.png": "f2b3626c1c7d4a3559ae534ca5ce813a8a85fd64d155ec5a1a63a7534e886263",
      "emissive.png": "e42e8f8145ddea41dd654cc9d29d5cb4bad8b73e317a46ee35e3a1f84b88709d",
@@ -4411,7 +4411,7 @@
    "description": "A brass hourglass slung across your back, its golden sand forever pouring through.",
    "assets": {
     "files": {
-     "item.json": "37dc6b7b9f51ffd26114aa804ad4901efab7396e79e3915c49443af35c260fed",
+     "item.json": "83b2f5fa85b86c9ed4dfb518e25c209306667e9d381d0dcde86e1803d1fb4e4b",
      "model.json": "fa25cf1cd624babfd382811afc6b08e8168af4051d53de6b3fda534e477db308",
      "texture.png": "0cdbc08d23bf2c9771308c0b257ee540fff8b4d87f937d4e4a2a950411727bde",
      "emissive.png": "b2cf6655e6d21272edc3a87c47d1b3bb61ea60d5d0373e46d4530e347409b44f",
@@ -4432,7 +4432,7 @@
    "description": "Two energy swords crossed on your back, one pink, one cyan, their blades pulsing with power.",
    "assets": {
     "files": {
-     "item.json": "afd43538292ee2c4a214bd72d9f4c6e8d957e1ef66dceaa0fd99b2221bad24ba",
+     "item.json": "e3c44f89eb3f215c79931e7e2ea502c8dbcae04d66ef86f235987ef1cef95a09",
      "model.json": "7cff4678aacf09ee8a1a74d81629076655b63766a5285613f79c9ff3a97971d5",
      "texture.png": "155939a91d3dda379d5753ce51132244b92aeac29435e3a3542679dd251d3bd1",
      "emissive.png": "3b7b4382d55c24efb6f33deafb6883ade7fbb86ba28337b7fec742f4bf76bd2a",
@@ -4453,7 +4453,7 @@
    "description": "A blazing golden disc of rays floats behind your shoulders, the rays slowly turning.",
    "assets": {
     "files": {
-     "item.json": "f75cd43f0c919dc851559ce0343c59230165542181642e7ce3ba5bdf1d256f16",
+     "item.json": "29ef4b5859c8497e75ec61c5be38169920dfbc092b1fb688c00bf660b43527de",
      "model.json": "51202fa7e8caa1be19294e965ef6c730ad5d3325f95511e10be1853ffba548f5",
      "texture.png": "fdd73016137905bd36b894a9e3fe7d83e3e2e078e88a644a938519e0acb7919f",
      "emissive.png": "c519a5e5ccd6b7ff0eecd5b342ee90aedeed00152db0861f9aabf839e7df6c8f",
@@ -4474,7 +4474,7 @@
    "description": "An iron lantern on your back holding a ghostly blue flame that dances and flares.",
    "assets": {
     "files": {
-     "item.json": "67a7676bba917a07c7cf117663f3696e69c3e26817930803f7909f664b34e56a",
+     "item.json": "83dd71888f5d8952bc59e7f8f57453b2265ed3dcfbf0af648af18e1573fb320e",
      "model.json": "1d5f47ff707dd1e49baa0a90c1bbd0394d2773dd6e866319ca55631270a420b7",
      "texture.png": "152b58fb84e8ebff21b390cdfdcdde3719dd448f14a19aca4430be15a61eb537",
      "emissive.png": "20b5838be9c1851889dd7667b35f2067a9581e7ec064d34bfd4dbba2f727c112",
@@ -4495,7 +4495,7 @@
    "description": "A spellbook floats open behind your shoulder, runes glowing up its pages a line at a time.",
    "assets": {
     "files": {
-     "item.json": "11ad05d70f8a17ae91e59918a851b4a23120a6b39bb960642ad37edd2d799140",
+     "item.json": "62c856619a9f89e475020d5bcbefce6a701342fe50be4f16ded3e29b089208fc",
      "model.json": "c2420e36cca8f249e66571854c8ada6d16c13bc601671befb88eb0a3de691ffc",
      "texture.png": "7b24efb98734ad103bc5d9b23092584332873c2bf38c65da2f17853defcab5b7",
      "emissive.png": "ffd453d15ae17532a95444284b0bd9f1fb4a8a56629ac7798cda0d19efbd12da",
@@ -4516,7 +4516,7 @@
    "description": "Two compact turbines strapped to your back, their blue jets roaring and flickering.",
    "assets": {
     "files": {
-     "item.json": "1747d617be74ead228a7f7d378b92a40e70003f5b32a528a87d744c782641180",
+     "item.json": "7da3d0054d57df4d34b5c51ade241991c87fda2a7d743036e06de40214393480",
      "model.json": "1cd2a8dd52b6ce1a46a0a061955811016fc4b702ded5f877b5e3eff961701653",
      "texture.png": "20e9628394576ed4ee817c08b6206c94b4b8e99c8dfc6e3f05763c439a83e969",
      "emissive.png": "f7cc0718b34e4b6c2a3f3645044ab2b8dd9bbf907fab2744a996a42d05ddd1aa",
@@ -4537,7 +4537,7 @@
    "description": "A white keytar slung on your back, waves of rainbow light running along its keys.",
    "assets": {
     "files": {
-     "item.json": "aa34aad0800f374db60eaf1dfcc9837a064a2a083cf9f977440fd37c908d0c79",
+     "item.json": "7eea2c8dc9c80d6c7538020875cf09f48505b8f14b1f2ba9e3bfad93387e1f7d",
      "model.json": "0b894cafe703b85d54e4aea92d42c3d5b7f76d1be779b5d8b9ec73f2131bc5ad",
      "texture.png": "8b6a7ffbe98a03f8e252d180940060f755827d511159b794cd20743edfe473b3",
      "emissive.png": "086e0d86e225982a1586c7bcae536ad889fba3f35b2562187c1ee4c2f9c776b3",
@@ -4558,7 +4558,7 @@
    "description": "A ring of fire roars round your feet, flames leaping and racing round it.",
    "assets": {
     "files": {
-     "item.json": "50def50f39083798ec28332bcfc2b729e17002dbd4a7c26e75b45c181f9025ba",
+     "item.json": "39d333f19c683c2a51fa233c25889ca650dd5549933532e1a98d4446c02660fb",
      "model.json": "ad8bd0b82073d82a0e4dcbfb37196ecedcab4b5d7c0772187144613778125072",
      "texture.png": "421d9a1e8a2bdfb7926448855b994ea254c6ccf6307691a2c71d01be8a9081c7",
      "emissive.png": "2dc6285dc4725b778cfa32297a894e3bc5652839a30ab5a12d53836a6456a00d",
@@ -4579,7 +4579,7 @@
    "description": "A golden clock face of light at your feet, its hand sweeping round and leaving a glowing trail.",
    "assets": {
     "files": {
-     "item.json": "e73f2b5368446e11763c807f8757102745af56b467a208a0225fcbc7d7c5cedd",
+     "item.json": "0083e0fc3247f2b63cea7cb5389e371a145c9b63faebc8a7a9211f3314f918ae",
      "model.json": "f092fd80080f4de347eda4e1040b55bb0477e5118f0b722bf41dee683214503e",
      "texture.png": "19983a7e4c355db21fe383ec09a5e818b35fe2e11d564833984ab72ae90ea79b",
      "emissive.png": "c166bd2b44d61f09dfc67c8e56e71728c6e2b23cd22208800dbef7032a0cbb45",
@@ -4600,7 +4600,7 @@
    "description": "A great snowflake of ice at your feet, glints racing out along its arms as it turns.",
    "assets": {
     "files": {
-     "item.json": "9e8055e4b5c39f69525b565e024b5a37b290ab764c6e360f84434fb08a2dc8be",
+     "item.json": "ed1de5b15b36136a1efcbd5edbdf5730eec5c459b031cf2c4d0ccf29a7d62fb9",
      "model.json": "7a76f6a134454373ce53aa9eb9d36cbfd1bb48dcc0fa5f7d8f1a976d8d46009f",
      "texture.png": "d1162af3c9d3b0d1cde15422c3b5de2b004ce79e96491bea33335ca78926e4b8",
      "emissive.png": "86dbd2e1e3b7eabc8626b59497f291b146c7f1206bc25dbbdae595f26cc860f3",
@@ -4621,7 +4621,7 @@
    "description": "A spiral galaxy turns slowly under your feet, its arms full of stars round a blazing core.",
    "assets": {
     "files": {
-     "item.json": "b655209b86a75d2307cd7bb0bc75dc348c29485711ca4169a3f4f5d0ef3a915f",
+     "item.json": "38c81d82f98d0371928c6d4b496725acdfd0b2b8ad3217654d463c148191501e",
      "model.json": "4dcd56db0088e81155a369a541941b89643db6a5a568b8d13785af854d0a9f8e",
      "texture.png": "058b771644cfe59e1e91bad704def2ea8d129b248702952cc7e8a87e9584f9b4",
      "emissive.png": "aa5978773ba7d663b238d3751635a48f4a9e9e77ea775a2d633b695d8fe7a594",
@@ -4642,7 +4642,7 @@
    "description": "A circle of electric hexagons under your feet, ripples of light spreading out from you.",
    "assets": {
     "files": {
-     "item.json": "ba96002d7866bf914b422f8284c122cb9c9ef79afc5d82713a55e2a88ca45154",
+     "item.json": "dc26ae0991c31bba32b2a0025769c3cdbb7d5d902f65b2b7f147bc2e538ed036",
      "model.json": "f092fd80080f4de347eda4e1040b55bb0477e5118f0b722bf41dee683214503e",
      "texture.png": "e34a990d0bb856fcf840f327f2d3e9315b4d942700d81421416e5a1abdfaa522",
      "emissive.png": "0723bafe5b2291ea4688ee6f6dd0b5f19c703068bc7dc2c48813191dc7001213",
@@ -4663,7 +4663,7 @@
    "description": "A ring of cherry blossoms turns round your feet in a soft pink glow, petals drifting up.",
    "assets": {
     "files": {
-     "item.json": "76edf19afee0e2d7f7fa6d0519b46a6a4197be9267b642bb696ca82725e50202",
+     "item.json": "b646e51e04b78bd310c3a85e3bad6ecc9796c785ed842907a7abedf97face9e3",
      "model.json": "203318eaaee0ccaae8a920bbbbde0761442a71ac8cef631333b6ddb84766aea4",
      "texture.png": "5a45cb30ee7943a1cf6535c3a7765b0a6c15abd6a642cebb50b7d9e1d4e6d46b",
      "emissive.png": "dac5bf0fe7a3d454c8a002606ff29961d26ae86dbe04af1f2a4e540ecabb2f16",
@@ -4684,7 +4684,7 @@
    "description": "Eight hearts circle your feet, each beating in turn in a soft red glow.",
    "assets": {
     "files": {
-     "item.json": "e7ccc1fc968b3148cc0a8458d9f9133f08287ce313fbe47e3b43fb5c73a646dc",
+     "item.json": "de88b485b21db351fbbd6e0d8d648391e2d630f55081022d43f83fd2aed11b5a",
      "model.json": "759bdb4ec25afa29b1a6a0800d256a1b23bc1637da49f9f946fe2f132857710d",
      "texture.png": "44eecbb92b8dfccc68b2a6198dec58fd096818a60eca9a7f9d4d27a0b7c467a2",
      "emissive.png": "ddbb382f8ae42bf5f360e25a8e9f8bd353a596c501c2cdeded43c797fb6607be",
@@ -4705,7 +4705,7 @@
    "description": "You stand over a portal into nothing: a black hole with violet light spiralling into it.",
    "assets": {
     "files": {
-     "item.json": "87b8fae58bc263b5425f6dcfb73c6b8a3c511c6bef6c63e18776a6463863270b",
+     "item.json": "fd8666e30cd99c2410055064c43c7d1181f8a74d22507e2635ed91ad6c7a78cc",
      "model.json": "3acd74582da8b8f13aa6a97415eea7ac5cc92a6e6f8f3034b1f5c2738257e53c",
      "texture.png": "8aa577b7dfe7fba46988d1a914d2edae2c2a97052d0d1d594722a0402f6f4c87",
      "emissive.png": "824c3b6761a44102ab764f2367e15f9a9148374cc4a4986d4258672bc08ff1b4",
@@ -4726,7 +4726,7 @@
    "description": "A blazing sun under your feet, its rays pulsing out and in.",
    "assets": {
     "files": {
-     "item.json": "1551226c5c5935f6179a570caeb4e72ebda209406527fba84f727d06d381c6fd",
+     "item.json": "cd9dc27823b192d6cf7b538b137e3f7152864fc944bcb76caf94130aa28968c5",
      "model.json": "f9e71e213bcac581116d1ff2c89aa0861f867efef70fe3652e1d5d2db3499a1b",
      "texture.png": "c597522587bd23e06427918b53bf40bdf74ba15d72feb3c50fc34138e790e159",
      "emissive.png": "0c5a1bd4a5b1b4f894f953ffa29675ff5771f3c95be6c07483160dc09f537927",
@@ -4747,7 +4747,7 @@
    "description": "A puddle of glowing green ooze follows you around, bubbles swelling and popping on it.",
    "assets": {
     "files": {
-     "item.json": "66e91b9bfe3c79af1bf4d5335ffd975b342d53f47dbdd900246ff6f120d346ad",
+     "item.json": "548e7c77d4aa5ea05ed1de93b7215decf3f491611e889875f1918c5b7e72d60d",
      "model.json": "2035491dcaca55bbf2189e455adde60f47a1f0363250a1782f4b755cfe28f9ea",
      "texture.png": "9377081b3b38ec1cef394a2dd4e527634daccb6aca141805a5f2848b3856434d",
      "emissive.png": "a81a9aa09a9c0b5696ed68478b0997f267a6df364a50da4f892208f0c82008d5",
@@ -4768,7 +4768,7 @@
    "description": "A sword of flowing magma, glowing cracks shifting up the blade.",
    "assets": {
     "files": {
-     "item.json": "46f44bc6d9244c57545ea3f148c0ff5df9bf15972bf705ec0c27d1157f0376cd",
+     "item.json": "2dc2ab9c6d6980f696e0d46a164404e60bdc5f5e6758d2aac1f9a85c0ef11b27",
      "model.json": "684dbff39416378f27da071047235bd0c3442d665a14c4ca25650a5f66bfddda",
      "texture.png": "115d9fdc95252766f36b025cee6dcbe61e30cc645c527c1661b6eccf9df73db1",
      "emissive.png": "971265f870b8834a8b7ad8a189e26099f935b9a887fd8732e73ea90cb7ec1090",
@@ -4789,7 +4789,7 @@
    "description": "A blade cut from the night sky: nebulae drift through it and stars glide past.",
    "assets": {
     "files": {
-     "item.json": "eaa4a5f2c3ffa2d7e1a1042049ce2f9ee99bf1ec1938aa1345512b1499c5aede",
+     "item.json": "afb8e80e48158d0c0299887c7811674f28590bcdcc21f5ccdaefe61955fbd033",
      "model.json": "684dbff39416378f27da071047235bd0c3442d665a14c4ca25650a5f66bfddda",
      "texture.png": "5d218f5c027f1f63f2ca285bc7d92c19649d478623b3d31f6c1d59afdd09d7d1",
      "emissive.png": "f2c782d92c92d476e16c037874a125fbcf00270d2f427da20a58525fa8f0dbf9",
@@ -4810,7 +4810,7 @@
    "description": "A storm-blue sword with lightning forking down its blade, a new strike every moment.",
    "assets": {
     "files": {
-     "item.json": "f9568e0c6559302aeab2ceeb8bb27792d8be00e45b24bb4c506e84cdef242a04",
+     "item.json": "c62eaafc8a36449222ef9eaa6b33e81037496c4514cbc08a43f4a18a8b5ee957",
      "model.json": "684dbff39416378f27da071047235bd0c3442d665a14c4ca25650a5f66bfddda",
      "texture.png": "e81a63c27cc1203c03fcd53a9b1e819dbc5291c72f342c30a746f0f12a22d250",
      "emissive.png": "20a9d5e76e640e54f65cf4b012c1a9f174bea20ba27da9257bc1cc48cb11e9f1",
@@ -4831,7 +4831,7 @@
    "description": "A blade of pure colour, rainbow bands rolling up it from hilt to tip.",
    "assets": {
     "files": {
-     "item.json": "0c528dccd2d2e82a239d9b34674913d939f26ee1131a1654de5e721fce2bf6b1",
+     "item.json": "789b08c472d16b3450a461140564386a38b2cdc5ba7dcc3fe576e7fa2eb2c956",
      "model.json": "684dbff39416378f27da071047235bd0c3442d665a14c4ca25650a5f66bfddda",
      "texture.png": "6b4cb7e5520b0c6e6f431a0017af04348e9800f8bf8fccec7991dd4e3b8ac705",
      "emissive.png": "b16cba40b4b2cdcb8dc6122a19a81f2aca1b33abec2344cdabc8c2b6201aa606",
@@ -4852,7 +4852,7 @@
    "description": "A sword of clear blue ice, glints racing up the blade.",
    "assets": {
     "files": {
-     "item.json": "f56c6f9e72119f11db6f513b95a6b49b8c13933b7fa5495d39e86a3f1581250b",
+     "item.json": "225c9aba1ab0a90891b4e675825e1c7bce583efd475d840669478d3f02829482",
      "model.json": "684dbff39416378f27da071047235bd0c3442d665a14c4ca25650a5f66bfddda",
      "texture.png": "e080d6aa50ed8471d52f518c59008af90b10da24ced50ca76924b802d4fe374f",
      "emissive.png": "e25486dd7dcdeecb927db76778db9af68954a6c7af5444515d93d14e0b71d121",
@@ -4873,7 +4873,7 @@
    "description": "A black blade leaking violet smoke, its edges burning with purple light.",
    "assets": {
     "files": {
-     "item.json": "86cab19bf10c75d8f861441849f835b16c63a8a73490c785f10a86aa1e52fa59",
+     "item.json": "b176ae2d3660393f78ba31603a375fe6d77e461f6f58d5e4b1e26be6d4a49440",
      "model.json": "684dbff39416378f27da071047235bd0c3442d665a14c4ca25650a5f66bfddda",
      "texture.png": "bd6709ef0b3d86608796cb208f490eb7800188a5dd01a557e21c6ad39924b6f2",
      "emissive.png": "bc892d1750b520c8bb17ae2cef94741b91a8c85f550bc0ddf0f6896fee922c0e",
@@ -4894,7 +4894,7 @@
    "description": "A neon katana: pink edges and cyan scanlines racing down the steel.",
    "assets": {
     "files": {
-     "item.json": "24ec5083e382014b3d44b5ca9963a6fa1503eb69c8faf78fdc0958afead995b7",
+     "item.json": "0730ea7e5930e6f7a36f465780e5f24597113db6a2d070781919e803c172b2f8",
      "model.json": "684dbff39416378f27da071047235bd0c3442d665a14c4ca25650a5f66bfddda",
      "texture.png": "f109db4e1644b6520e7b93370159b8ebe24a6be8bd11c3edb14db28e7dcaf3b9",
      "emissive.png": "9086b748d7fa05530e5e82f5656ec5bd1d1bbd36d4337fc24efe51cb3191c9fc",
@@ -4915,7 +4915,7 @@
    "description": "A white-gold blade with waves of holy light sweeping up it.",
    "assets": {
     "files": {
-     "item.json": "67bd9aa90e22bf9cbe32b727249ea7fc7bc1a156d13dce9f91d47241c2aed4be",
+     "item.json": "eb56ac92b9571d3785d506d95e62673f5deb2c4e27c01f6aed4685624e7cf9c8",
      "model.json": "684dbff39416378f27da071047235bd0c3442d665a14c4ca25650a5f66bfddda",
      "texture.png": "582eab92c69e5b5eb113f1b8a6dcbbe03311d924ccd5125fdb7a3bf429831a40",
      "emissive.png": "4799ff84eb11c26341dbdd678afeeffb321ab4a6f3cb494c2394c450d682b842",
@@ -4936,7 +4936,7 @@
    "description": "A sword dripping with glowing green venom.",
    "assets": {
     "files": {
-     "item.json": "85ef172078cee10ead3c5a3f6c3ad84d730d11c355f1faf9bc20382090695e80",
+     "item.json": "bbb7e04eea6c6c8e4688002af54227384495cf101c105e876f285d08d4e04029",
      "model.json": "684dbff39416378f27da071047235bd0c3442d665a14c4ca25650a5f66bfddda",
      "texture.png": "e2f08aa0a8580c9ae311fe5dcdd07746954497a6c756afcec9d1fa322b86f780",
      "emissive.png": "8a3b94ec6d2d55bdcfae100edf2d1a1adaafa0f061105915bfe400464585f591",
@@ -4957,7 +4957,7 @@
    "description": "A blade of seawater with waves rolling up it, crested with foam.",
    "assets": {
     "files": {
-     "item.json": "729393b39b389351be1e8c7d1cf225f63c7c57873dafced2ab356beeefabf012",
+     "item.json": "817d5408c7b00b0595bffaa1135f732cda40038d35e90fa4a259e969666a9d00",
      "model.json": "684dbff39416378f27da071047235bd0c3442d665a14c4ca25650a5f66bfddda",
      "texture.png": "9c32497eb06e8889eb9778e90bee4cf6e19b63507fd203339f41abdfcecf64de",
      "emissive.png": "e52515a892f8c707402c96b1e85b0effff7bcad91a1b3a84c93e2006257ca891",
@@ -6258,7 +6258,7 @@
    "description": "Feathers dipped in a summer sunset, gold to coral to violet, with warm light drifting out along them.",
    "assets": {
     "files": {
-     "item.json": "a71ca8d45e236ff388765eb33298cd55ab7ff772d0c3111b56f993f86a4456a3",
+     "item.json": "776ae329a2d2745ec1d2f37b569b0e8605720134f12c31d6fa2a16997a2c2332",
      "model.json": "73edd11c20a513da98a47b3860cbe3a905fc5be5f838f331f34a4d168217ccb9",
      "texture.png": "09ebbe80410ed8e4a176d620dfeea7843baee3068df5bdae53d34b6c7fa893f5",
      "emissive.png": "2c202a2d6442ae1272ed2fcb015c201be9d520819ffe6665017f09c6eaaaebf1",
@@ -6279,7 +6279,7 @@
    "description": "Wings cut from deep space: violet and pink gas clouds roll through them while stars blink on and off.",
    "assets": {
     "files": {
-     "item.json": "2e5b6613b24f4c43b2cff7c24d3a4579f80579ac76b1edc222ec8f67d0146595",
+     "item.json": "23b5acc28d9d84eb9c2ed7198e3ed180eb4179c6c77b5b0a76e305c01422e1ae",
      "model.json": "73edd11c20a513da98a47b3860cbe3a905fc5be5f838f331f34a4d168217ccb9",
      "texture.png": "a1134345ad9fad38508601f594a37adfe4a27c6583e8a064b936d41e6f4d3711",
      "emissive.png": "df93fa2b06a1229859a1f2daeef49e08142eb424e3270bb74814d678817e9769",
@@ -6300,7 +6300,7 @@
    "description": "Black blade wings etched with circuitry, pulses of green light racing along the traces to the tips.",
    "assets": {
     "files": {
-     "item.json": "c0ba409fc45b5ccf5dfea891d1ae5ec499810fad0986c2aef461c60a347bb624",
+     "item.json": "942706e2f6fe65428c8674283144cef8084661de926bd767fe7860f3c2aa9020",
      "model.json": "73edd11c20a513da98a47b3860cbe3a905fc5be5f838f331f34a4d168217ccb9",
      "texture.png": "a3fc03799682d1aea34fab9cf9d08d4210f4e45b34da4680efc92a695835ae6f",
      "emissive.png": "97ea0cec323218f1ab01c204c67c5ad83c8be8f61bee7b35a738bd65584587a3",
@@ -6321,7 +6321,7 @@
    "description": "Translucent shards of green venom, glowing slime pumping through their veins out to the tips.",
    "assets": {
     "files": {
-     "item.json": "8aefe3959bc6099b4b74473dccdcf53a6617226c2a7f952d53f779cc0246af81",
+     "item.json": "9074e97fd90f579fa0c4a62910a6b63fa27540c8ac7c60c598c85e09f1cc3c41",
      "model.json": "73edd11c20a513da98a47b3860cbe3a905fc5be5f838f331f34a4d168217ccb9",
      "texture.png": "80ea83539d703dcdcf90f3221dfa7110c60c8a54ef8cd81d1fc8c8c5090e7714",
      "emissive.png": "83488e9340610ee22c3ece658519a7b27e4f1a632ba77b4ca8154b2f8cc63379",
@@ -6342,7 +6342,7 @@
    "description": "Polished rose-gold feathers that catch the light, a bright shine sweeping across them again and again.",
    "assets": {
     "files": {
-     "item.json": "7f84c3a09a6a48c432dba5405cda17d47f017a72a809c3dfc8a0b96790e6782f",
+     "item.json": "ad1d3e62af9b60081c6a63263ae51e9e6beba3c02449b8d3c68ed7c98f88a4dd",
      "model.json": "73edd11c20a513da98a47b3860cbe3a905fc5be5f838f331f34a4d168217ccb9",
      "texture.png": "649f67ba6df0f01591446ce0c70b316f6d55e88caac16a3b06690ccbf5eaec59",
      "emissive.png": "7dbf6aabfaf9b9c3e13a96c3b7378a5f430e20f57a2c3c0cf8b2da428942c32b",
@@ -6363,7 +6363,7 @@
    "description": "Soft pale-green moth wings, the eyespots on them slowly glowing gold and fading like lanterns.",
    "assets": {
     "files": {
-     "item.json": "c8bb455b532d93345d3d0f97090854b2397206496e6cd6397a718753d4a4cd51",
+     "item.json": "48ab83aac021282549eee7678a3fceb5475b8824e693935b48dcedc155345f3a",
      "model.json": "4affbc9a518bac3aec67eb50f8df4b750f6f92d4c3c9dd65df80d7da5cc564b4",
      "texture.png": "f1ce8fbef74f7c80fdec33c0d065a20e8f0ebe2b40167cda85c27d968b9b70d8",
      "emissive.png": "b9941f07ed302c5c6bd7ab006feb32b13bdb7afee0db09bd828c14f1352a96f9",
@@ -6384,7 +6384,7 @@
    "description": "A little mirror ball turning over your head, every tile flashing a different colour.",
    "assets": {
     "files": {
-     "item.json": "8be00251d707c1a12fd7ecdd50fecfda372a00cca878c68ea2f86eeb5b0f232d",
+     "item.json": "3badd949f8c0422b22966fa84c1ad1224993ff6e5d2ec9458da50b3ceee1bcbc",
      "model.json": "7e609d5d22e0506ed4c3964094ec61dee1b959b458b6144dc305be6d002327ec",
      "texture.png": "a23b552fe8fc5b4aac6a81bc737f836403ac7aeaff0b3a426c750782a00c1954",
      "emissive.png": "108fc42519fb9b6135259b144f868bcce6d16be44472ce65f243cc61d10178f9",
@@ -6405,7 +6405,7 @@
    "description": "A pink headband with two springy antennae, glowing gold and cyan balls bouncing and pulsing on top.",
    "assets": {
     "files": {
-     "item.json": "2e5db16ce15d26461275e40798ecc56c3e036977e5fb9fbeb5271f7599a61b5a",
+     "item.json": "019598253fe71282253d1c1adacff1edc659c91c1950050dcaca8d7d538f082d",
      "model.json": "833ce5dd06d9c2684b33cd2c1174e54b631b184aba32d4017f85a3c09968f465",
      "texture.png": "ff7db3563f6f3064cafca78ec92470f082683a6604590df975da66271fa3992e",
      "emissive.png": "1f86e0ee549ef485cbe0d31cb13e2a4e2f0615a8dba2105cb70933b9bec17220",
@@ -6426,7 +6426,7 @@
    "description": "A silver tiara set with three violet crystals, glints of light chasing across them.",
    "assets": {
     "files": {
-     "item.json": "000ffacc9e38397396a1431389fe558b6049067276060a3e88667fad0a9cbbe5",
+     "item.json": "09094cdc7c574468bbbd4b350ac989d3de41eac0540de038305307bfde2312d8",
      "model.json": "996669cf2bc8e8bc36800ddeaa31b6453460de0d78e1f441a6140eb9d62370af",
      "texture.png": "a284f419ae5bf05045314aa8011e54d96956f7baf602866b67e4ff2f3ff9c8f2",
      "emissive.png": "1252f8e2561bb5f932be73ee83a858de634fc13c39eda3e65743b912d348a8c2",
@@ -6447,7 +6447,7 @@
    "description": "A little seedling sprouting from your head, its two leaves swaying while a dewdrop rolls along one.",
    "assets": {
     "files": {
-     "item.json": "bfd0ba060b876a8de4fbee441f1a214fc30473c56e8eaf3d31a3b71957c69509",
+     "item.json": "283421632b7e04b0766fc3627e4184d064be3ba0e7da3588e16eb289093376ae",
      "model.json": "14fc66c830838d45612929f2b2bb2e6faae06be3312aa1f38f6a48f5c3ee0f87",
      "texture.png": "bf546741fc04ed7c132b57d3edce562402893c2a4dc003aef1ef802c6b9f61b0",
      "emissive.png": "d26873f4c420e3d1b5b025cba0a3ede0a0fcdbf5b36a3ada4ede1ded72c6f389",
@@ -6468,7 +6468,7 @@
    "description": "A ring of little gold stars turning slowly over your head, each one twinkling in turn.",
    "assets": {
     "files": {
-     "item.json": "1f4ff642ed1aa00c03d2e0c38bf59395b30a1ed6bced9827885d3adde75daea3",
+     "item.json": "8d5344835c6b14b823646d3993dfb3e574c6fa55df4149767cfeae52ea07613a",
      "model.json": "448edee4d8943d832f0d678e9dcf65991399c69159444d182a81e9adbc51cd3b",
      "texture.png": "9c223f77ae6df5762b75b4e477ee8d00eddc271685ac994183bba259e8b9fe98",
      "emissive.png": "51cd90ef2d744e1abbd5d37cbf264b2ba91f41cad058be2d3d935382a7822a80",
@@ -6489,7 +6489,7 @@
    "description": "Huge black pixel sunglasses for when you have to deal with it, a white shine sliding across the lenses.",
    "assets": {
     "files": {
-     "item.json": "d9e62ce5cf274d589328da8f1532959beec1d8deea2ca5cb83319dd5a697337f",
+     "item.json": "238644ebca4eb143e8f0c7b4ddfaf01e67e55ea63fa5a1a7797a71f96ddf2584",
      "model.json": "1b9fcb8179fb65e7d490c38837266b2b081757bd3af7a38298a1a9c2d10c63c9",
      "texture.png": "d481138e44f95035b1c6a14f4ce415b64c7a30582e186ad1bb2db3e5352dfc5b",
      "emissive.png": "ba299829a25b7d036742fa60fb3d4ba4065627284fba8beb192ced44721451e1",
@@ -6510,7 +6510,7 @@
    "description": "Round tech goggles with a HUD ring turning in each lens and a cyan scanline rolling down them.",
    "assets": {
     "files": {
-     "item.json": "3a06aa8d19781561844d9a87c70d00465918cb7d0bfe60997cf39c6b0819372f",
+     "item.json": "0fc78e4242d2a88e6913646ac19655d0759ef24d8ee59b63547473789c13e461",
      "model.json": "7a402286431bd1ff153a71b8eb0bf6ce02c67186ef6285600c023c5830f14a71",
      "texture.png": "1dc42da8907f814c090d0e492df4d42011cda50de1c272a6021f2e609ada6981",
      "emissive.png": "0cb3ef011bf90ef3382c20d70096aca87a5caae96fa76ba7c8f08db07e7c4c0c",
@@ -6531,7 +6531,7 @@
    "description": "A black visor whose display keeps tearing: bars of pink, cyan and white glitch jump across it.",
    "assets": {
     "files": {
-     "item.json": "85e9545152133d4ed3af3e560717f4c5dfd8b95051bf97b8201c11c591aa2942",
+     "item.json": "e9c6edcd5c50b9afc1272321bfbc65bd837cc7fe327f58ecbce58ef1ca217e0f",
      "model.json": "acca0ce1d6655ff179d265c6aba99c7bf1aeb313ff58efc09d3ebfee1615086f",
      "texture.png": "98807aa86ea99f34310cd91a6d024dbed3275cbaaf6de46a3bfc7cb82ce451cc",
      "emissive.png": "221a49a9ad5ee119c34a32dec67fefc3116eb8a15c14c638f91ca71fc473b56d",
@@ -6552,7 +6552,7 @@
    "description": "Pink glasses with heart-shaped lenses that beat and glow like a crush.",
    "assets": {
     "files": {
-     "item.json": "14f954bab68989017d3fb0b67a05f6bdea71926effa9182ec4698e16a6678a69",
+     "item.json": "7cb47bcd11c16bc6f839af4dd25f043cdd2a622deae5d30ca22b49dfb7a2f126",
      "model.json": "2007ae74f79ab4edd14b07f65d06da5944f5426b868ca4c3243093826460ecc3",
      "texture.png": "e52f25dfda8df96f6d9cb4d21c7888b25f1734ce09b106d12862316321456011",
      "emissive.png": "3e42f8379ab6f516998a226256234a9a6814259394ddafe2a11592986b073a0f",
@@ -6573,7 +6573,7 @@
    "description": "A big brass wind-up key in your back, turning round and round like a clockwork toy.",
    "assets": {
     "files": {
-     "item.json": "2b3a17ccc62dac2ac6b2aad2f43cd8db97a50d110505ac3aa110eed5fe8cf25e",
+     "item.json": "5cdfb41d55be4c55c9e4152667793883fb0d1d3b9210727bc028708bc4f474f2",
      "model.json": "79b1429d1dc8f1f953403244320e73919926c8307186d2885eaa1f336e6066c7",
      "texture.png": "2156d1b932979a52b05d9c5ed7c6b75a9f78ca50bd7658db7a8255b0fcc20c7d",
      "emissive.png": "c962b45036746b2706b81746491876386dddf5428e07500add89b84a303cddf9",
@@ -6594,7 +6594,7 @@
    "description": "A little glass tank on your back: fish swim back and forth, weed sways and bubbles rise.",
    "assets": {
     "files": {
-     "item.json": "f2b53eb153a63c97e308474eae3c9b452e9cf675c51b90bdcae60d4c4e60fc36",
+     "item.json": "10524d737d515fd38c5bf66660eab1fe2114002369d02176e4fc5a7c7d9353f7",
      "model.json": "358f83e409a6dd26de4b649475e3434fa9cd95785040ef6f3cc2e7414609a740",
      "texture.png": "fc62b878e557068d3af95ad4b48926d4eb8553e050bf2e8d0cd9c40cc00d5167",
      "emissive.png": "b6ef61929037bbd22cb517fdaf00f9d4bffd9c7d7b62fbc3811430646a43deb1",
@@ -6615,7 +6615,7 @@
    "description": "Three crystals of ice, amethyst and jade float behind your back, bobbing and glinting.",
    "assets": {
     "files": {
-     "item.json": "fb8ff05ccf973d5e29ee5e4421c92d0e3950a7af6f842258ac167dcf516e34af",
+     "item.json": "96b4e3fc08dbf8602488a5a24fca33b731b065b44c507abae13cb10a1339d6d7",
      "model.json": "6f79b8f1301676cecb2011f8e2b0ca0476c6f08f945e2a6c9bf3d37cd85c0984",
      "texture.png": "0fdc8a2e073b1ca01fbcd0b3193fb0331b3bb30281df308b6a18418a01d24a76",
      "emissive.png": "041d696719ac95b14388cf27061954db38d402a7cef29e104a855e208b84d32c",
@@ -6636,7 +6636,7 @@
    "description": "A chunky boombox slung on your back, its speakers thumping and EQ bars bouncing to the beat.",
    "assets": {
     "files": {
-     "item.json": "951f481af4c9445da0a34a1abe4a2e28a1d6e26726ca45a3eac1a0bdf237917a",
+     "item.json": "e280d82980c02e03b8a48c960fae4dfe903beeb6824025250bc74409777aee4a",
      "model.json": "584c7110d5e30d2b3d96e32e1a93d2e5d017d0bae155f9364d4735a4fb40a142",
      "texture.png": "fa32f874b7b4e06feb7337418f10a10bb1f53c672e3d7c125d21216d90ff7628",
      "emissive.png": "212ab19e869859cb36911f2d76363b7cab816bba3087d146d696e244431c886c",
@@ -6657,7 +6657,7 @@
    "description": "A vinyl record spins under your feet, light sliding round its grooves, music notes drifting up.",
    "assets": {
     "files": {
-     "item.json": "82462e7070b8e6ef971fb6b6c1e7b91e6837a90788ff6db84a27b126e85aa5b0",
+     "item.json": "0dd9febdc2a39d56d25bd3c354e1d99975613af75da99d73aac10a8c73064cc5",
      "model.json": "f092fd80080f4de347eda4e1040b55bb0477e5118f0b722bf41dee683214503e",
      "texture.png": "f91e4656acdbfa611fb127e3edf74973c819cf4032bfd83267fb70c492be7a4c",
      "emissive.png": "ea0378ac3cb683b77fc750e0442f06f33fb75efdc540f76a41d123dd8dd62ebe",
@@ -6678,7 +6678,7 @@
    "description": "A pool of clear water follows your feet, ripples spreading out and light shimmering through it.",
    "assets": {
     "files": {
-     "item.json": "90fd6c0aea825e08fad1c85db4595c599e7ded0b2dadfeeeb6970e297386b152",
+     "item.json": "f42c118110417cc393b7571a6d39a98b539b29a5e80b57bcbbc5c245648c5902",
      "model.json": "f092fd80080f4de347eda4e1040b55bb0477e5118f0b722bf41dee683214503e",
      "texture.png": "b900c92175a14e4c5dce05562e1c10fa9b20dbb69fad2c35005000455db18a3b",
      "emissive.png": "a5cc91faf765556c4cbf4cd31a8d1cc43ad020783a1f9d40a52cb1b0165da5f4",
@@ -6699,7 +6699,7 @@
    "description": "A ring of plasma hums round your feet, arcs of electricity crawling all the way round it.",
    "assets": {
     "files": {
-     "item.json": "129717a48e38d584e1e8d5ed3e647cbc399416dca7b9a4da298c291b10ebf717",
+     "item.json": "6662915c05f574e86b5fc4823ce2bfdcf0a336a40fb18b0276248e9fc48258c4",
      "model.json": "f092fd80080f4de347eda4e1040b55bb0477e5118f0b722bf41dee683214503e",
      "texture.png": "365d8ce9c31f0f41e8c84148a457e1c4094b0838d88e5518f1d12499182be543",
      "emissive.png": "292db46b3ded66795f9e545c5d76161dfbd1730411f16ea3317bc78e028ba8e1",
@@ -6720,7 +6720,7 @@
    "description": "A golden compass rose at your feet, its red needle swinging round and settling as you move.",
    "assets": {
     "files": {
-     "item.json": "37904c3d92c53de98c7ae6ac4c4e1ad18d4e38fc44242cd79733f6b62452b2ce",
+     "item.json": "bc30109310e6a1dd9c5c2fe37ae9958a19db0ae9c0b7d20b930c7067ad8ac964",
      "model.json": "f092fd80080f4de347eda4e1040b55bb0477e5118f0b722bf41dee683214503e",
      "texture.png": "94370299ab077464b3bc20bd7eb59cae5cb6a42dc72c44e0a68ac1b454bee1dd",
      "emissive.png": "477db805a54abecab4f5bfa4d0432ea6a5726917ce628465a0c8870570eb15b5",
@@ -6741,7 +6741,7 @@
    "description": "A pale pink blade with cherry-blossom petals drifting up through it.",
    "assets": {
     "files": {
-     "item.json": "97dbe98c61bde4ec6391233797780ff0ce9f9a6e48c41420f7fdc7311c85f4e3",
+     "item.json": "206e805f44843da71e96b87ceb9f9d8e6f8252af9c0dd618c85a3c80810d8506",
      "model.json": "684dbff39416378f27da071047235bd0c3442d665a14c4ca25650a5f66bfddda",
      "texture.png": "239456aa835da2bef7cd7bf19df179d7e9017b8b2a8013173735a84314a36dc8",
      "emissive.png": "7eecde229fd30dabd86e3a1b028485418cf387acf2b30f942a40925ada1d5a41",
@@ -6762,7 +6762,7 @@
    "description": "A black blade with green code raining down it, column after column.",
    "assets": {
     "files": {
-     "item.json": "ba8bef09a04cd2ce03e87ee2b852393c12bb3bb225c6156bf9a47c94ded817ef",
+     "item.json": "1f9bcbb781b7d9d1cc930e4436328e18dfa4b67cbbbcd8fbbbe52db61dd1eb73",
      "model.json": "684dbff39416378f27da071047235bd0c3442d665a14c4ca25650a5f66bfddda",
      "texture.png": "14851021f8d67fa698235b88f4d42f15e3b5a9efd542132a266bc4acdcbea752",
      "emissive.png": "2e0002e883a5d733c1d704b0390a8df2e6f9a053749c30837bfab2263ba72325",
@@ -6783,7 +6783,7 @@
    "description": "A dark blade with a red heartbeat line racing up it from hilt to tip.",
    "assets": {
     "files": {
-     "item.json": "4c6faeaedc3695e590e4d7acf0a4ec83b1283464b5bffaf90464144822b29e9a",
+     "item.json": "0550ab17492ad7c8d43d43405e281a31de04f0bcffa8cda2f0e23d6c030748d5",
      "model.json": "684dbff39416378f27da071047235bd0c3442d665a14c4ca25650a5f66bfddda",
      "texture.png": "fa2e53d4e020c141540775e0d09d284b09cc2cbcbdc0043c2a6c6fc269e7ce88",
      "emissive.png": "499bb2bcbdef0600d19bf22f8dfe568574a6fee061bc01cf8a0643c50510639f",
@@ -6804,7 +6804,7 @@
    "description": "A faceted violet crystal blade, light pulsing up through its core.",
    "assets": {
     "files": {
-     "item.json": "22ab8679a8585e539e18422aed90f0d447376b024a9b2d85d8507cb5c27b3e71",
+     "item.json": "d73e37ca186d4981c336a4c2fef7c2fafb4104dc8e33fb8a810a337d763c7f96",
      "model.json": "684dbff39416378f27da071047235bd0c3442d665a14c4ca25650a5f66bfddda",
      "texture.png": "7dc40dfdbf2c464552e3573bc4c1bc6166beaa8fda01f22ac06453023f0e6bdd",
      "emissive.png": "b1f8f8a1c3fd8325589ca81ff6cab7c04a6792f0443d672e427cbfc529737f7e",
@@ -6825,7 +6825,7 @@
    "description": "A blade full of northern lights, green, teal and violet rolling through it.",
    "assets": {
     "files": {
-     "item.json": "2c11b724a753c8e5c6c8749221ca27b614751a8f6f4744de5e36dfc46a03bff5",
+     "item.json": "18afb7fbd5837567bc8c24dd4db059a32ff896647dff40849b3f280dd64234aa",
      "model.json": "684dbff39416378f27da071047235bd0c3442d665a14c4ca25650a5f66bfddda",
      "texture.png": "4be466db04092606da36d6eee839b5877375f3c6b9962033b4fe34e5c6b5eb32",
      "emissive.png": "a1416a1db7f98a75523950bc6712f57c8c72dd58f3b6a4dc61fd6b3f20df2774",
@@ -6846,7 +6846,7 @@
    "description": "A blade of black and violet fire, flames licking up it from the hilt.",
    "assets": {
     "files": {
-     "item.json": "92961b8bcfd1d41cb1309ab484901d1cc20e1b4817765e563ccfc8191a121bf3",
+     "item.json": "397782f12dce312950d89073fd007042ea7e7651202e5c0f5d9d4c693d000d3b",
      "model.json": "684dbff39416378f27da071047235bd0c3442d665a14c4ca25650a5f66bfddda",
      "texture.png": "41b0d5b2da9a4b6c1b5011411b9962fd438c41a14f22a8904219f35b385bc2e6",
      "emissive.png": "4775ebf6fc680863956511289c43a173ffe4d98229cd81539ee00940a8025e8f",
@@ -7461,7 +7461,7 @@
    "description": "Armour of cooled obsidian split by rivers of lava that flow while you move, curling horns on the helm, molten spikes on the shoulders and embers circling you.",
    "assets": {
     "files": {
-     "item.json": "67a85a683ffbd0c24dcbf6cb43bca7c7b29f31cf1a6b325264af88d15c82b72e",
+     "item.json": "69d7780395cf103a59f84307c5b85b773f384329ef5532f478ea1ce87ef62e5c",
      "model.json": "93420b0bc3dce5b8bdd35c5754b07bfce7c7b5a9a67be14b2d5e68db5ad5d133",
      "texture.png": "97d0279b7e946dba50c662d28372beba9757579babd7bdd7e53c56d5732607d2",
      "emissive.png": "2c5aac6142383c246a6b9f88c7757bef9c2e1436e75bf500186565e5bb5b574d",
@@ -7482,7 +7482,7 @@
    "description": "Glacier plate with frost spreading across it, a crown of ice crystals, crystal shoulders and ice shards turning round you.",
    "assets": {
     "files": {
-     "item.json": "ce4a5719cfeedc5d1d2c15e346a2529b7246e7e3dd7c3e106c48b3a961967889",
+     "item.json": "2b300d7ece3453ac16d4c67f106305838a4f7bf843595b8f1c784f35e946e699",
      "model.json": "eb18a8dbe596406854b9dc93a2e8f31c6dd065aa9dd52ac1c2f80921f8fa408d",
      "texture.png": "dd87262e0f9aecbf010ad6766d86e0d9d65618696e570f27a4f2d757f6b347e6",
      "emissive.png": "91b073e0f2b07989b9f1c1b428262c5e0ae19e7ab916abb48d1afbd50a8f411d",
@@ -7503,7 +7503,7 @@
    "description": "Black street armour traced with circuits, pulses of pink and cyan racing through it, a light-strip visor and an antenna that blinks.",
    "assets": {
     "files": {
-     "item.json": "c07f66272fcbeb1489ee35511fa1de75cf2519d0b75e3ffc9d7cae4fb12cf03a",
+     "item.json": "b62ee2be34bbdbace2c51da76f4c172d85effa875d00e265a2f565fad818e9a7",
      "model.json": "4a08dd416db25744fd9ede949d67a37b7102b1bb4ce71029dd45c3bf458ed1d5",
      "texture.png": "08ddd228af6ea6cac85d2650083fb0717205630ba8de0dc2bdc4d6bad91baf6b",
      "emissive.png": "fcbced444809b80dc70be2e46381d48af781949a167364a09f9d2d32c5ff1ba8",
@@ -7524,7 +7524,7 @@
    "description": "Night-sky plate with gas clouds drifting across it and stars blinking on, a halo of starlight behind the helm.",
    "assets": {
     "files": {
-     "item.json": "722c7eb424d242467b983618f7b05f229ddd0db267027d0418d72654b3829f46",
+     "item.json": "b9d9ad546c2394f4ca706ffadb8adda3f812d7df887b6c9c6e8312c0c797b2b0",
      "model.json": "a23afaea90ff4cac9dd3d88bc1c9f181d39fde78eedfdab4d252b4b5ff6e58f7",
      "texture.png": "ef167536b7cba203a126cd72ce296fe4be36bd027048e143fa4020c1d87579da",
      "emissive.png": "e1dd4b176f293d643fc642193c2fc58a9d1fbd80f1dac418e56cde2211964e7f",
@@ -7545,7 +7545,7 @@
    "description": "Pink lacquered samurai armour with black lacing, a wide helm with a glowing crescent and petals of light turning round you.",
    "assets": {
     "files": {
-     "item.json": "f4b609fd72bbdd2d9e3bfe01fbc3f566f362386119d9675ca8e44dfa579e4ccf",
+     "item.json": "ff74e1760fac89cebd96673924be8978e8a0b66689c063f4744a5abe8edfe8e6",
      "model.json": "378540b2499b84ba4df4a298424da39239154f58ae4da1f4b88fe03d60a149da",
      "texture.png": "de926b9597ed928f15540b2a14fe631d4b15f5f7687e577d9026a55ed616c939",
      "emissive.png": "e7a0fd112ab34f3af4121d0d660482940ebe38d121e943cb10e03eef96192e79",
@@ -7566,7 +7566,7 @@
    "description": "Deep-sea plate in shimmering scales with glowing coral on the helm and little lights drifting round you like plankton.",
    "assets": {
     "files": {
-     "item.json": "4ad99b51469ce6d4764482c0d6ad8f5d35236c24ff8b8e32d65bf5f84f684aa0",
+     "item.json": "7d32a7e2d4f71c01421bc0d4d41e9c049d06c8c8190821a749e9f2bef1b50bd3",
      "model.json": "df958e4f32fb70913da6c47ab0cf1fc50fe434c907102f96d3ddac48bcfd4e55",
      "texture.png": "df39dd8cd2db8e149edd25bc72e4e86bf288a5b822b5ae067cb8fd6e133c9364",
      "emissive.png": "799db93767be52c677cb65a4213e01b7e4f72ee767649943fa22f5260c0ce2ee",
@@ -7587,7 +7587,7 @@
    "description": "Storm-grey armour with gold trim that crackles with lightning, winged fins on the helm and sparks spinning round you.",
    "assets": {
     "files": {
-     "item.json": "c911478127ce5a52472dfa9681424c30e1c080264606bf8317ee1ad1e94f0f9d",
+     "item.json": "4f6e8b1195cf2c1e7862f5ee89d3f3dbeb5c16951d650a01db99e4fb779c2c12",
      "model.json": "f20d64a2468c9e0c16127e1117855b0467726d8963940e489e298d9cd4b9eae7",
      "texture.png": "c233fb74f5f2c5a1ed6957bb8dbe636129a48a2c4234e1c6336bcbc1eec39fcb",
      "emissive.png": "4412e8cdc6b92a13b7279c21360da4cd4617bfe807a11a682366e935006eb94c",
@@ -7608,7 +7608,7 @@
    "description": "White and gold paladin plate with gold filigree catching the light, a plume of light on the helm and a sun halo behind it.",
    "assets": {
     "files": {
-     "item.json": "c43bac93aff553b8e6ce3161e2339dfbb2daeb6f3b968f9ee626f79797991ab7",
+     "item.json": "cb0c15be50a9681b3a14c074dfb46b7c1e12c696f9f05605dee69a56dba6b27e",
      "model.json": "840ba11c8007f09d4fabcf647c23fdbe7be17b6faa37158e1d182d3f21fe089e",
      "texture.png": "8d8ab67948f58ba1356041af19756c0f43289ab15f1bc9238aff54c8f613d64b",
      "emissive.png": "0e67ec354484b5aefdc1a529dc298953c94d5158f5b22ba024299e7bc9bb6d78",
@@ -7629,7 +7629,7 @@
    "description": "Hazmat armour with a gas mask, glowing tanks on your back, warning stripes and toxic slime dripping down the plates.",
    "assets": {
     "files": {
-     "item.json": "ca0cd6a6f6b8d15721ffadd2106969cec4d3e3b1708a84d5f8473a081c94f3e5",
+     "item.json": "6f12cc8e5858a33590d9c216c909c62c62456dabf27a7882b73b5b062878893d",
      "model.json": "c95fb13c7f93c8745ccf9e74bccc0450ea2a563173de39af1230a599a3183daa",
      "texture.png": "4c4bec8c421ddaf65d94ffbc23fbb0c0b5e90ebfc5203a036e88b976f9b71631",
      "emissive.png": "faa2227a068e6fc3b9ccc38ba3619781b9cd31cc468d572f55adee1b63f431f6",
@@ -7650,7 +7650,7 @@
    "description": "Crimson dragon-scale armour with a dragon's snout and horns on the helm, ridged spines down your back and embers glowing between the scales.",
    "assets": {
     "files": {
-     "item.json": "4b366fccafe9c2e0bc4f7a47b27dc6c2fa00cdcd0e4086dc6d6ffd188cc3f4d3",
+     "item.json": "2a7a9a4315226fbd170be22acb5eae7e867fc19c1acabfa60dbd6f294ddaa1e4",
      "model.json": "1cc34bbbd052e715961357f20639bad02a6ddcff13db27060642e7c556c75f22",
      "texture.png": "df70c363741e8c4fe624631abc80a0ac53568243b8914a42fbdd61f21c89c5ba",
      "emissive.png": "9412cbc9844e9e403bc4a5df97504ee25380b15aab902da720dd48dbd1b6847f",

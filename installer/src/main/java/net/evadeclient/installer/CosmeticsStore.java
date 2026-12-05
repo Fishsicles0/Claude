@@ -268,6 +268,25 @@ final class CosmeticsStore {
         return s;
     }
 
+    /** What to draw now: frame {@code a}, and for animations the next frame {@code b} to blend in by {@code f}. */
+    record Blend(BufferedImage a, BufferedImage b, float f) {}
+
+    /** Like {@link #art}, with the next frame and how far toward it, so previews crossfade instead of stepping. */
+    Blend blend(String id, boolean animate, long nowMs) {
+        Item it = items.get(id);
+        if (it == null) return null;
+        if (animate && it.animated()) {
+            BufferedImage[] f = live.get(id);
+            if (f != null) {
+                double p = nowMs * (double) FPS / 1000.0;
+                int i = (int) (((long) Math.floor(p)) % f.length);
+                return new Blend(f[i], f[(i + 1) % f.length], (float) (p - Math.floor(p)));
+            }
+        }
+        BufferedImage s = art(id, animate, nowMs);
+        return s == null ? null : new Blend(s, null, 0f);
+    }
+
     private void request(Item it, boolean frames) {
         String key = (frames ? "f:" : "s:") + it.id;
         if (failed.contains(it.id) || !pending.add(key)) return;
