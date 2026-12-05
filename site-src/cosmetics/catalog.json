@@ -3811,6 +3811,27 @@
    }
   },
   {
+   "id": "evade_redline_cloak",
+   "name": "Evade Redline Cloak",
+   "slot": "CAPE",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "The house cloak, drawn like a film poster: a hooded figure before a blood moon, eyes and the Evade mark pulsing, embers rising through red smoke, and once a loop a red lightning strike splits the sky. Quilted black lining with the mark embroidered in red.",
+   "assets": {
+    "files": {
+     "item.json": "9fb09193a75ecac801274a81d6efde307d94c36d3620adf328ee8880e411d545",
+     "model.json": "3a5e76d1bf174f955165ad6d7de28a831262724383e8f91c3f1a3437041e0d23",
+     "texture.png": "e9768af221393c3997bd6a77e3bbaab8e5f9da06cab30d7546e19d060373581a",
+     "emissive.png": "cb63c3d56eade1138e92180bc1f3816b61fdabc46f699c93b7891f6dd44a7210",
+     "thumb.png": "a3d96ace655a294802ff49a5061deb1c8f6ce2b215cd07a23a905964164aea38"
+    }
+   }
+  },
+  {
    "id": "blaze_wings",
    "name": "Blaze Wings",
    "slot": "WINGS",
