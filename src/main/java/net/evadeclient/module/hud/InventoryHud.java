@@ -8,16 +8,15 @@ import net.evadeclient.setting.ColorSetting;
 import net.evadeclient.setting.ModeSetting;
 import net.evadeclient.setting.NumberSetting;
 import net.evadeclient.util.Theme;
-import net.minecraft.client.font.TextRenderer;
-import net.minecraft.client.gl.RenderPipelines;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.screen.ingame.HandledScreen;
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.entity.player.PlayerInventory;
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.Identifier;
-
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import java.util.Arrays;
 
 /**
@@ -27,9 +26,9 @@ import java.util.Arrays;
 public class InventoryHud extends HudElementModule {
     private static final EquipmentSlot[] SIDE = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET, EquipmentSlot.OFFHAND};
     /** The game's own 18 x 18 inventory slot (the sprite chests and the inventory are drawn with). */
-    private static final Identifier SLOT_SPRITE = Identifier.ofVanilla("container/slot");
+    private static final Identifier SLOT_SPRITE = Identifier.withDefaultNamespace("container/slot");
     /** Main inventory and hotbar slots (0-8 hotbar, 9-35 the three rows above it). */
-    private static final int SLOTS = PlayerInventory.MAIN_SIZE;
+    private static final int SLOTS = Inventory.INVENTORY_SIZE;
     private static final int FAINT = 0x30FFFFFF;
 
     private final BooleanSetting slotBackgrounds = add(new BooleanSetting("Slot Backgrounds", true)
@@ -83,7 +82,7 @@ public class InventoryHud extends HudElementModule {
 
     @Override
     public boolean shouldShow() {
-        if (hideWhileOpen.get() && mc.currentScreen instanceof HandledScreen<?>) return false;
+        if (hideWhileOpen.get() && mc.screen instanceof AbstractContainerScreen<?>) return false;
         return super.shouldShow();
     }
 
@@ -102,57 +101,57 @@ public class InventoryHud extends HudElementModule {
             snapshotValid = false;
             return;
         }
-        PlayerInventory inv = p.getInventory();
-        if (mc.world != snapshotWorld) {
+        Inventory inv = p.getInventory();
+        if (mc.level != snapshotWorld) {
             snapshotValid = false;
             Arrays.fill(changedAt, 0L);
         }
         // Re-snapshot quietly on the first tick and while sorting your own inventory (or a chest).
-        boolean quiet = !snapshotValid || mc.currentScreen instanceof HandledScreen<?>;
+        boolean quiet = !snapshotValid || mc.screen instanceof AbstractContainerScreen<?>;
         boolean gainsOnly = highlightChanges.is("Gains");
         long now = System.currentTimeMillis();
         for (int i = 0; i < SLOTS; i++) {
-            ItemStack cur = inv.getStack(i), old = snapshot[i];
-            if (ItemStack.areEqual(old, cur)) continue;
+            ItemStack cur = inv.getItem(i), old = snapshot[i];
+            if (ItemStack.matches(old, cur)) continue;
             if (!quiet && (gainsOnly ? gained(old, cur) : changed(old, cur))) changedAt[i] = now;
             snapshot[i] = cur.copy();
         }
         snapshotValid = true;
-        snapshotWorld = mc.world;
+        snapshotWorld = mc.level;
     }
 
     /** A pickup: an empty slot filled, a stack that grew, or a different item in the slot. */
     private static boolean gained(ItemStack old, ItemStack cur) {
         if (cur.isEmpty()) return false;
-        if (old.isEmpty() || !ItemStack.areItemsEqual(old, cur)) return true;
-        return ItemStack.areItemsAndComponentsEqual(old, cur) && cur.getCount() > old.getCount();
+        if (old.isEmpty() || !ItemStack.isSameItem(old, cur)) return true;
+        return ItemStack.isSameItemSameComponents(old, cur) && cur.getCount() > old.getCount();
     }
 
     /** Anything but wear: a tool losing durability as you use it is not a change worth lighting up. */
     private static boolean changed(ItemStack old, ItemStack cur) {
-        if (old.isEmpty() != cur.isEmpty() || !ItemStack.areItemsEqual(old, cur) || old.getCount() != cur.getCount()) return true;
-        if (old.isDamageable() && old.getDamage() != cur.getDamage()) {
+        if (old.isEmpty() != cur.isEmpty() || !ItemStack.isSameItem(old, cur) || old.getCount() != cur.getCount()) return true;
+        if (old.isDamageableItem() && old.getDamageValue() != cur.getDamageValue()) {
             ItemStack worn = old.copy();
-            worn.setDamage(cur.getDamage());
-            return !ItemStack.areEqual(worn, cur);
+            worn.setDamageValue(cur.getDamageValue());
+            return !ItemStack.matches(worn, cur);
         }
         return true;
     }
 
     /** Free slots among the 36 main and hotbar slots, recounted once a tick. */
-    private int freeSlots(PlayerInventory inv) {
+    private int freeSlots(Inventory inv) {
         long tick = EvadeClient.ticks;
         if (tick != freeTick) {
             freeTick = tick;
             int n = 0;
-            for (int i = 0; i < SLOTS; i++) if (inv.getStack(i).isEmpty()) n++;
+            for (int i = 0; i < SLOTS; i++) if (inv.getItem(i).isEmpty()) n++;
             free = n;
         }
         return free;
     }
 
     @Override
-    public void render(DrawContext ctx, int left, int top, boolean preview) {
+    public void render(GuiGraphics ctx, int left, int top, boolean preview) {
         int pitch = slotSpacing.getInt();
         boolean side = armorColumn.get(), hotbar = showHotbar.get();
         int sideW = side ? pitch + 3 : 0;
@@ -181,14 +180,14 @@ public class InventoryHud extends HudElementModule {
             Theme.stroke(ctx, left, top, left + width, top + height, Theme.alpha(warnColor.get() | 0xFF000000, pulse), Theme.R_HUD);
         }
 
-        var tr = mc.textRenderer;
+        var tr = mc.font;
         boolean bg = slotBackgrounds.get();
         if (side) {
             int colTop = top + 3 + (bodyH - sideH) / 2;
             for (int i = 0; i < SIDE.length; i++) {
                 int x = left + 3, y = colTop + i * pitch;
                 if (bg) slotBackground(ctx, x, y, pitch);
-                ItemStack s = p.getEquippedStack(SIDE[i]);
+                ItemStack s = p.getItemBySlot(SIDE[i]);
                 if (!s.isEmpty()) HudDraw.itemWithDurability(ctx, s, x, y, false, smoothFont.get());
             }
         }
@@ -199,11 +198,11 @@ public class InventoryHud extends HudElementModule {
         int gridTop = top + 3 + (bodyH - gridH) / 2;
         for (int i = 0; i < 27; i++) {
             int x = gridLeft + (i % 9) * pitch, y = gridTop + (i / 9) * pitch;
-            slot(ctx, tr, inv.getStack(9 + i), 9 + i, x, y, pitch, bg, highlight, lifeMs, now);
+            slot(ctx, tr, inv.getItem(9 + i), 9 + i, x, y, pitch, bg, highlight, lifeMs, now);
         }
         if (hotbar) {
             int y = gridTop + 3 * pitch + 4;
-            for (int i = 0; i < 9; i++) slot(ctx, tr, inv.getStack(i), i, gridLeft + i * pitch, y, pitch, bg, highlight, lifeMs, now);
+            for (int i = 0; i < 9; i++) slot(ctx, tr, inv.getItem(i), i, gridLeft + i * pitch, y, pitch, bg, highlight, lifeMs, now);
             if (highlightSelected.get()) {
                 int sel = inv.getSelectedSlot();
                 if (sel >= 0 && sel < 9) {
@@ -221,7 +220,7 @@ public class InventoryHud extends HudElementModule {
             int y = top + 3 + bodyH;
             if (freeMode.equals("Text")) {
                 String label = nFree == 0 ? "Full" : nFree + " free";
-                ctx.drawText(tr, styled(label), gridLeft, y + 1, isLow ? warn : Theme.TEXT, true);
+                ctx.drawString(tr, styled(label), gridLeft, y + 1, isLow ? warn : Theme.TEXT, true);
             } else {
                 float used = (SLOTS - nFree) / (float) SLOTS;
                 int barLeft = left + 3, barW = width - 6;
@@ -232,13 +231,13 @@ public class InventoryHud extends HudElementModule {
     }
 
     /** Whether every slot the viewer shows (rows, hotbar if shown, armour column if shown) is empty. */
-    private static boolean nothingShown(PlayerEntity p, PlayerInventory inv, boolean side, boolean hotbar) {
-        for (int i = hotbar ? 0 : 9; i < SLOTS; i++) if (!inv.getStack(i).isEmpty()) return false;
-        if (side) for (EquipmentSlot s : SIDE) if (!p.getEquippedStack(s).isEmpty()) return false;
+    private static boolean nothingShown(Player p, Inventory inv, boolean side, boolean hotbar) {
+        for (int i = hotbar ? 0 : 9; i < SLOTS; i++) if (!inv.getItem(i).isEmpty()) return false;
+        if (side) for (EquipmentSlot s : SIDE) if (!p.getItemBySlot(s).isEmpty()) return false;
         return true;
     }
 
-    private void slot(DrawContext ctx, TextRenderer tr, ItemStack s, int index, int x, int y,
+    private void slot(GuiGraphics ctx, Font tr, ItemStack s, int index, int x, int y,
                       int pitch, boolean bg, boolean highlight, float lifeMs, long now) {
         if (bg) slotBackground(ctx, x, y, pitch);
         if (highlight && changedAt[index] != 0) {
@@ -247,18 +246,18 @@ public class InventoryHud extends HudElementModule {
             else changedAt[index] = 0;
         }
         if (!s.isEmpty()) {
-            ctx.drawItem(s, x, y);
-            ctx.drawStackOverlay(tr, s, x, y);
+            ctx.renderItem(s, x, y);
+            ctx.renderItemDecorations(tr, s, x, y);
         }
     }
 
     /** The background of one 16 x 16 slot at (x, y) in the chosen Slot Style. */
-    private void slotBackground(DrawContext ctx, int x, int y, int pitch) {
+    private void slotBackground(GuiGraphics ctx, int x, int y, int pitch) {
         switch (slotStyle.get()) {
             case "Vanilla" -> {
                 // The sprite is 18 px with a 1 px rim: centred on the item, neighbours share a rim at tight spacing.
                 int size = Math.min(18, pitch + 2), off = (size - 16) / 2;
-                ctx.drawGuiTexture(RenderPipelines.GUI_TEXTURED, SLOT_SPRITE, x - off, y - off, size, size);
+                ctx.blitSprite(RenderPipelines.GUI_TEXTURED, SLOT_SPRITE, x - off, y - off, size, size);
             }
             case "Outline" -> {
                 // Outside the item when there's room between slots, on its edge when they touch.

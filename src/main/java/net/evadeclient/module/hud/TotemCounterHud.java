@@ -4,12 +4,11 @@ import net.evadeclient.module.TextHudModule;
 import net.evadeclient.setting.BooleanSetting;
 import net.evadeclient.setting.ColorSetting;
 import net.evadeclient.setting.NumberSetting;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.entity.player.PlayerInventory;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import java.util.List;
 
 /**
@@ -40,16 +39,16 @@ public class TotemCounterHud extends TextHudModule {
     }
 
     /** Totems in the main inventory (hotbar included) and the offhand. */
-    public static int countTotems(PlayerEntity p) {
+    public static int countTotems(Player p) {
         if (p == null) return 0;
-        PlayerInventory inv = p.getInventory();
+        Inventory inv = p.getInventory();
         int n = 0;
-        for (int i = 0; i < PlayerInventory.MAIN_SIZE; i++) {
-            ItemStack s = inv.getStack(i);
-            if (s.isOf(Items.TOTEM_OF_UNDYING)) n += s.getCount();
+        for (int i = 0; i < Inventory.INVENTORY_SIZE; i++) {
+            ItemStack s = inv.getItem(i);
+            if (s.is(Items.TOTEM_OF_UNDYING)) n += s.getCount();
         }
-        ItemStack off = p.getOffHandStack();
-        if (off.isOf(Items.TOTEM_OF_UNDYING)) n += off.getCount();
+        ItemStack off = p.getOffhandItem();
+        if (off.is(Items.TOTEM_OF_UNDYING)) n += off.getCount();
         return n;
     }
 
@@ -75,8 +74,8 @@ public class TotemCounterHud extends TextHudModule {
     protected int minHeight() { return showIcon.get() ? 20 : 0; }
 
     @Override
-    protected void drawLeading(DrawContext ctx, int x, int y, int h) {
-        if (showIcon.get()) ctx.drawItem(ICON, x, y + Math.max(0, (h - 16) / 2));
+    protected void drawLeading(GuiGraphics ctx, int x, int y, int h) {
+        if (showIcon.get()) ctx.renderItem(ICON, x, y + Math.max(0, (h - 16) / 2));
     }
 
     /** Test hook: the count shown right now. */

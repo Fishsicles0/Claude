@@ -4,11 +4,11 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.evadeclient.module.visuals.Hitboxes;
 import net.evadeclient.util.Guard;
-import net.minecraft.client.render.DrawStyle;
-import net.minecraft.client.render.debug.EntityHitboxDebugRenderer;
-import net.minecraft.entity.Entity;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.debug.gizmo.VisibilityConfigurable;
+import net.minecraft.client.renderer.debug.EntityHitboxDebugRenderer;
+import net.minecraft.gizmos.GizmoProperties;
+import net.minecraft.gizmos.GizmoStyle;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -21,7 +21,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  */
 @Mixin(EntityHitboxDebugRenderer.class)
 public abstract class EntityHitboxDebugRendererMixin {
-    private static final String DRAW_HITBOX = "drawHitbox(Lnet/minecraft/entity/Entity;FZ)V";
+    private static final String DRAW_HITBOX = "showHitboxes(Lnet/minecraft/world/entity/Entity;FZ)V";
 
     /** Type filters: Players, Items, Projectiles, Other Entities. */
     @Inject(method = DRAW_HITBOX, at = @At("HEAD"), cancellable = true)
@@ -34,15 +34,15 @@ public abstract class EntityHitboxDebugRendererMixin {
 
     /** Box colour, eye line colour/visibility and line width, told apart by the colour vanilla passes. */
     @WrapOperation(method = DRAW_HITBOX, at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/client/render/DrawStyle;stroked(I)Lnet/minecraft/client/render/DrawStyle;"))
-    private DrawStyle evade$style(int stroke, Operation<DrawStyle> original) {
+            target = "Lnet/minecraft/gizmos/GizmoStyle;stroke(I)Lnet/minecraft/gizmos/GizmoStyle;"))
+    private GizmoStyle evade$style(int stroke, Operation<GizmoStyle> original) {
         Hitboxes h = Hitboxes.active();
         return h == null ? original.call(stroke) : h.restyle(stroke);
     }
 
     /** The entity's centre point follows Box Color. */
     @ModifyArg(method = DRAW_HITBOX, at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/world/debug/gizmo/GizmoDrawing;point(Lnet/minecraft/util/math/Vec3d;IF)Lnet/minecraft/world/debug/gizmo/VisibilityConfigurable;"),
+            target = "Lnet/minecraft/gizmos/Gizmos;point(Lnet/minecraft/world/phys/Vec3;IF)Lnet/minecraft/gizmos/GizmoProperties;"),
             index = 1)
     private int evade$pointColor(int color) {
         return Guard.getInt(Hitboxes.class, "point colour", () -> {
@@ -53,8 +53,8 @@ public abstract class EntityHitboxDebugRendererMixin {
 
     /** Look Vector off: skip the blue look arrow (the result is unused by vanilla). */
     @WrapOperation(method = DRAW_HITBOX, at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/world/debug/gizmo/GizmoDrawing;arrow(Lnet/minecraft/util/math/Vec3d;Lnet/minecraft/util/math/Vec3d;I)Lnet/minecraft/world/debug/gizmo/VisibilityConfigurable;"))
-    private VisibilityConfigurable evade$lookVector(Vec3d start, Vec3d end, int color, Operation<VisibilityConfigurable> original) {
+            target = "Lnet/minecraft/gizmos/Gizmos;arrow(Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/Vec3;I)Lnet/minecraft/gizmos/GizmoProperties;"))
+    private GizmoProperties evade$lookVector(Vec3 start, Vec3 end, int color, Operation<GizmoProperties> original) {
         Hitboxes h = Hitboxes.active();
         if (h != null && color == Hitboxes.VANILLA_LOOK && !h.lookVector.get()) return null;
         return original.call(start, end, color);

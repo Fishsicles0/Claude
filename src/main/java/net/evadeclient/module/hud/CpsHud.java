@@ -5,8 +5,7 @@ import net.evadeclient.setting.BooleanSetting;
 import net.evadeclient.setting.ModeSetting;
 import net.evadeclient.setting.NumberSetting;
 import net.evadeclient.util.ClickTracker;
-import net.minecraft.client.world.ClientWorld;
-
+import net.minecraft.client.multiplayer.ClientLevel;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -40,7 +39,7 @@ public class CpsHud extends TextHudModule {
     private final float[] historyLeft = new float[HISTORY], historyRight = new float[HISTORY];
     private int historyPos;
     private float sessionLeft, sessionRight;
-    private ClientWorld lastWorld;
+    private ClientLevel lastWorld;
 
     public CpsHud() {
         super("CPS", "Clicks per second.", 4, 20);
@@ -50,14 +49,14 @@ public class CpsHud extends TextHudModule {
     @Override
     protected void onEnable() {
         resetPeaks();
-        lastWorld = mc.world;
+        lastWorld = mc.level;
     }
 
     @Override
     public void onTick() {
-        if (mc.world != lastWorld) {
+        if (mc.level != lastWorld) {
             resetPeaks();
-            lastWorld = mc.world;
+            lastWorld = mc.level;
         }
         double w = windowMs();
         float l = ClickTracker.cps(true, w), r = ClickTracker.cps(false, w);

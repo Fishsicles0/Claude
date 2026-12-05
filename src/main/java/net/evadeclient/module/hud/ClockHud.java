@@ -1,5 +1,7 @@
 package net.evadeclient.module.hud;
 
+import net.evadeclient.util.WorldTime;
+
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import net.evadeclient.EvadeClient;
@@ -11,13 +13,12 @@ import net.evadeclient.setting.NumberSetting;
 import net.evadeclient.setting.StatusSetting;
 import net.evadeclient.setting.StringSetting;
 import net.evadeclient.util.Notifications;
-import net.minecraft.client.sound.PositionedSoundInstance;
-import net.minecraft.network.packet.Packet;
-import net.minecraft.network.packet.s2c.play.WorldTimeUpdateS2CPacket;
-import net.minecraft.sound.SoundEvents;
-import net.minecraft.world.World;
-import net.minecraft.world.dimension.DimensionType;
-
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientboundSetTimePacket;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.dimension.DimensionType;
 import java.lang.ref.WeakReference;
 import java.time.DateTimeException;
 import java.time.Duration;
@@ -129,7 +130,7 @@ public class ClockHud extends TextHudModule {
     private boolean serverTicking;
     private long serverTimeAt;
     /** Weak, so a world that was left is never kept in memory by the clock. */
-    private WeakReference<World> serverWorld = new WeakReference<>(null);
+    private WeakReference<Level> serverWorld = new WeakReference<>(null);
 
     /** Formatters, rebuilt only when the settings they are made from change (see {@link #refreshFormatters}). */
     private String fmtKey, dateKey;
@@ -149,11 +150,11 @@ public class ClockHud extends TextHudModule {
 
     @Override
     public void onServerPacket(Packet<?> packet) {
-        if (!(packet instanceof WorldTimeUpdateS2CPacket p)) return;
-        serverTimeOfDay = p.timeOfDay();
-        serverTicking = p.tickDayTime();
+        if (!(packet instanceof ClientboundSetTimePacket p)) return;
+        serverTimeOfDay = WorldTime.dayTime(p);
+        serverTicking = WorldTime.ticking(p);
         serverTimeAt = EvadeClient.ticks;
-        if (serverWorld.get() != mc.world) serverWorld = new WeakReference<>(mc.world);
+        if (serverWorld.get() != mc.level) serverWorld = new WeakReference<>(mc.level);
     }
 
     /**
@@ -161,19 +162,19 @@ public class ClockHud extends TextHudModule {
      * {@link #UNKNOWN}.
      */
     private long timeOfDay() {
-        World w = mc.world;
+        Level w = mc.level;
         if (w == null) return UNKNOWN;
         if (serverWorld.get() != w) {
             // A world whose first time update hasn't arrived yet: its own clock is still the server's, unless
             // Time Changer has already replaced it.
-            return timeChangerOn() ? UNKNOWN : w.getTimeOfDay();
+            return timeChangerOn() ? UNKNOWN : WorldTime.dayTime(w);
         }
         long since = serverTicking ? Math.max(0, Math.min(MAX_EXTRAPOLATE, EvadeClient.ticks - serverTimeAt)) : 0;
         return serverTimeOfDay + since;
     }
 
     /** Whether the day cycle is known to be stopped (the doDaylightCycle game rule is off). */
-    private boolean dayFrozen() { return mc.world != null && serverWorld.get() == mc.world && !serverTicking; }
+    private boolean dayFrozen() { return mc.level != null && serverWorld.get() == mc.level && !serverTicking; }
 
     private static boolean timeChangerOn() {
         if (EvadeClient.modules == null) return false;
@@ -182,8 +183,8 @@ public class ClockHud extends TextHudModule {
     }
 
     /** The in-game time in Game Time Style, or "--:--" where there's no day cycle to show. */
-    private String gameText(World w, long tod) {
-        if (w == null || tod == UNKNOWN || w.getDimension().hasFixedTime()) return NO_TIME;
+    private String gameText(Level w, long tod) {
+        if (w == null || tod == UNKNOWN || w.dimensionType().hasFixedTime()) return NO_TIME;
         int t = (int) Math.floorMod(tod, 24000L);
         return switch (gameStyle.get()) {
             case "Ticks" -> t + " ticks";
@@ -218,9 +219,9 @@ public class ClockHud extends TextHudModule {
      * 23459 (12010 and 23991 in rain), or any time in a thunderstorm. Uses the server's time and weather, so
      * Time Changer and Weather Changer don't fool it.
      */
-    private static boolean canSleep(World w, long tod) {
+    private static boolean canSleep(Level w, long tod) {
         if (w == null || tod == UNKNOWN) return false;
-        DimensionType d = w.getDimension();
+        DimensionType d = w.dimensionType();
         if (d.hasFixedTime() || !d.hasSkyLight() || d.skybox() != DimensionType.Skybox.OVERWORLD) return false;
         if (w.isThundering()) return true;
         int t = (int) Math.floorMod(tod, 24000L);
@@ -234,7 +235,7 @@ public class ClockHud extends TextHudModule {
         refreshFormatters();
         List<String> out = new ArrayList<>(4);
         String game = gameTime.get();
-        World w = mc.world;
+        Level w = mc.level;
         long tod = game.equals(OFF) ? UNKNOWN : timeOfDay();
         String bed = sleepIndicator.get() && canSleep(w, tod) ? BED : "";
 
@@ -364,7 +365,7 @@ public class ClockHud extends TextHudModule {
             }
         }
         if (ringsLeft > 0 && --ringCountdown <= 0) {
-            mc.getSoundManager().play(PositionedSoundInstance.ui(SoundEvents.BLOCK_BELL_USE, 1f));
+            mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.BELL_BLOCK, 1f));
             ringsLeft--;
             ringCountdown = 10;
         }
@@ -372,7 +373,7 @@ public class ClockHud extends TextHudModule {
             long hour = hourKey(now);
             // No chime over the alarm's own bell.
             if (hourlyChime.get() && hour != lastChimeHour && !alarmed) {
-                mc.getSoundManager().play(PositionedSoundInstance.ui(SoundEvents.BLOCK_NOTE_BLOCK_PLING, 1.5f));
+                mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_PLING, 1.5f));
             }
             lastChimeHour = hour;
         }

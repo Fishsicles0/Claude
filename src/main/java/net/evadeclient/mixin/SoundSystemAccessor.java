@@ -1,13 +1,13 @@
 package net.evadeclient.mixin;
 
-import net.minecraft.client.sound.SoundExecutor;
-import net.minecraft.client.sound.SoundSystem;
+import net.minecraft.client.sounds.SoundEngine;
+import net.minecraft.client.sounds.SoundEngineExecutor;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
-@Mixin(SoundSystem.class)
+@Mixin(SoundEngine.class)
 public interface SoundSystemAccessor {
-    @Accessor("taskQueue") SoundExecutor evade$taskQueue();
-    @Accessor("started") boolean evade$started();
-    @Accessor("channel") net.minecraft.client.sound.Channel evade$channel();
+    @Accessor("executor") SoundEngineExecutor evade$taskQueue();
+    @Accessor("loaded") boolean evade$started();
+    @Accessor("channelAccess") net.minecraft.client.sounds.ChannelAccess evade$channel();
 }

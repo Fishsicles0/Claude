@@ -1,5 +1,6 @@
 package net.evadeclient.util;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -8,7 +9,6 @@ import net.evadeclient.EvadeClient;
 import net.evadeclient.module.Module;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.loader.api.FabricLoader;
-import org.lwjgl.glfw.GLFW;
 
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -47,9 +47,9 @@ public final class ModCompat {
 
     /** Hotkeys of mods that don't use game controls: {mod id, what it is, GLFW key}. */
     static final Object[][] HOTKEYS = {
-            {"litematica", "Litematica's selection tool", GLFW.GLFW_KEY_LEFT_ALT},
-            {"minihud", "MiniHUD's show/hide", GLFW.GLFW_KEY_H},
-            {"tweakeroo", "Tweakeroo's placement keys", GLFW.GLFW_KEY_LEFT_ALT},
+            {"litematica", "Litematica's selection tool", InputConstants.KEY_LALT},
+            {"minihud", "MiniHUD's show/hide", InputConstants.KEY_H},
+            {"tweakeroo", "Tweakeroo's placement keys", InputConstants.KEY_LALT},
     };
 
     private static final Set<String> seen = new LinkedHashSet<>();

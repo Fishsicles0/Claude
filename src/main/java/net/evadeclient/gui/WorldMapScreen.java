@@ -1,5 +1,7 @@
 package net.evadeclient.gui;
 
+import net.evadeclient.util.Keys;
+import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.textures.GpuTextureView;
 import net.evadeclient.EvadeClient;
 import net.evadeclient.api.ApiTeams;
@@ -19,21 +21,20 @@ import net.evadeclient.util.Theme;
 import net.evadeclient.util.Tokens;
 import net.evadeclient.util.UiFont;
 import net.evadeclient.util.UiFont.Role;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.Click;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.input.KeyInput;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.text.Text;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.Mth;
 import net.minecraft.util.Util;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.world.Heightmap;
-import net.minecraft.world.World;
-import net.minecraft.world.chunk.ChunkStatus;
-import net.minecraft.world.chunk.WorldChunk;
-import org.lwjgl.glfw.GLFW;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.level.levelgen.Heightmap;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -75,22 +76,22 @@ public final class WorldMapScreen extends Screen {
     private List<String> lastInfo = List.of();
 
     private WorldMapScreen(Screen parent) {
-        super(Text.literal("World Map"));
+        super(Component.literal("World Map"));
         this.parent = parent;
     }
 
     /** Opens the map (key, command, menu), or says why it can't. */
     public static void open(Screen parent) {
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
         WorldMap wm = EvadeClient.modules == null ? null : EvadeClient.modules.get(WorldMap.class);
-        if (mc.world == null || mc.player == null) { Notifications.push("World Map", "Join a world to see its map", false); return; }
+        if (mc.level == null || mc.player == null) { Notifications.push("World Map", "Join a world to see its map", false); return; }
         if (wm == null || ServerRules.isDisabled(wm)) { Notifications.push("World Map", "Disabled by this server", false); return; }
         if (!wm.isEnabled()) { Notifications.push("World Map", "Turn on World Map (Visuals) to use it", false); return; }
         mc.setScreen(new WorldMapScreen(parent));
     }
 
     /** From the menu's sidebar. */
-    public static void openFromMenu() { open(MinecraftClient.getInstance().currentScreen); }
+    public static void openFromMenu() { open(Minecraft.getInstance().screen); }
 
     private static WorldMap wm() { return EvadeClient.modules == null ? null : EvadeClient.modules.get(WorldMap.class); }
     private static Waypoints wp() { return EvadeClient.modules == null ? null : EvadeClient.modules.get(Waypoints.class); }
@@ -100,29 +101,29 @@ public final class WorldMapScreen extends Screen {
         ClientSettings s = EvadeClient.modules == null ? null : EvadeClient.modules.get(ClientSettings.class);
         smooth = s == null || s.smoothFont.get();
         if (zoom == 0) {
-            String here = MapStore.dimension() + "|" + (client.world == null ? "" : client.world.hashCode());
+            String here = MapStore.dimension() + "|" + (minecraft.level == null ? "" : minecraft.level.hashCode());
             if (here.equals(savedFor)) { camX = savedX; camZ = savedZ; zoom = savedZoom; }
             else centre();
         }
     }
 
     private void centre() {
-        ClientPlayerEntity p = client.player;
+        LocalPlayer p = minecraft.player;
         if (p != null) { camX = p.getX(); camZ = p.getZ(); }
         if (zoom == 0) zoom = 1f;
     }
 
-    @Override public boolean shouldPause() { return false; }
+    @Override public boolean isPauseScreen() { return false; }
 
     @Override
-    public void close() {
-        if (client != null) client.setScreen(parent);
+    public void onClose() {
+        if (minecraft != null) minecraft.setScreen(parent);
     }
 
     @Override
     public void removed() {
         savedX = camX; savedZ = camZ; savedZoom = zoom;
-        savedFor = MapStore.dimension() + "|" + (client.world == null ? "" : client.world.hashCode());
+        savedFor = MapStore.dimension() + "|" + (minecraft.level == null ? "" : minecraft.level.hashCode());
         textures.close();
         super.removed();
     }
@@ -131,7 +132,7 @@ public final class WorldMapScreen extends Screen {
     public void tick() {
         WorldMap w = wm();
         // The server switched the map off (or you left): close.
-        if (client.world == null || w == null || !w.isEnabled() || ServerRules.isDisabled(w)) close();
+        if (minecraft.level == null || w == null || !w.isEnabled() || ServerRules.isDisabled(w)) onClose();
     }
 
     // ================================================================== maths
@@ -157,42 +158,42 @@ public final class WorldMapScreen extends Screen {
     private boolean waterDepth() { WorldMap w = wm(); return w == null || w.waterDepth.get(); }
 
     private boolean coordsHidden() {
-        return (client.player != null && client.player.hasReducedDebugInfo()) || StreamerMode.hidesCoordinates();
+        return (minecraft.player != null && minecraft.player.isReducedDebugInfo()) || StreamerMode.hidesCoordinates();
     }
 
     // ================================================================== render
 
     @Override
-    public void renderBackground(DrawContext ctx, int mouseX, int mouseY, float delta) {
+    public void renderBackground(GuiGraphics ctx, int mouseX, int mouseY, float delta) {
         ctx.fill(0, 0, width, height, Tokens.N25 | 0xFF000000);
     }
 
     @Override
-    public void render(DrawContext ctx, int mx, int my, float delta) {
+    public void render(GuiGraphics ctx, int mx, int my, float delta) {
         super.render(ctx, mx, my, delta);
         hits.clear();
-        ClientPlayerEntity p = client.player;
-        if (p == null || client.world == null) return;
-        zoom = MathHelper.clamp(zoom, minZoom(), MAX_ZOOM);
-        float td = client.getRenderTickCounter().getTickProgress(true);
-        double px = MathHelper.lerp(td, p.lastX, p.getX()), pz = MathHelper.lerp(td, p.lastZ, p.getZ());
+        LocalPlayer p = minecraft.player;
+        if (p == null || minecraft.level == null) return;
+        zoom = Mth.clamp(zoom, minZoom(), MAX_ZOOM);
+        float td = minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(true);
+        double px = Mth.lerp(td, p.xo, p.getX()), pz = Mth.lerp(td, p.zo, p.getZ());
         if (followPlayer) { camX = px; camZ = pz; }
 
-        boolean ceiling = client.world.getDimension().hasCeiling();
+        boolean ceiling = minecraft.level.dimensionType().hasCeiling();
         // GUI elements in one layer are batched by pipeline, not drawn in order: each stage gets its own layer.
-        ctx.createNewRootLayer();
+        ctx.nextStratum();
         int mode = shadeMode();
         boolean wd = waterDepth();
         if (!ceiling && textures.begin(mode, wd)) {
             drawTerrain(ctx, mode, wd);
-            ctx.createNewRootLayer();
+            ctx.nextStratum();
             WorldMap w = wm();
             if (w == null || w.showWaypoints.get()) drawWaypoints(ctx, mx, my);
             if (w == null || w.showTeammates.get()) drawTeammates(ctx, td);
-            ctx.createNewRootLayer();
-            drawArrow(ctx, sx(px), sy(pz), p.getYaw(td));
+            ctx.nextStratum();
+            drawArrow(ctx, sx(px), sy(pz), p.getViewYRot(td));
         } else {
-            String a = ceiling && client.world.getRegistryKey() == World.NETHER ? "No map in the Nether" : ceiling ? "No map in this dimension" : "Nothing mapped here yet";
+            String a = ceiling && minecraft.level.dimension() == Level.NETHER ? "No map in the Nether" : ceiling ? "No map in this dimension" : "Nothing mapped here yet";
             String b = ceiling ? "Its ground is under a solid roof: mapping below it would show caves, so Evade doesn’t."
                     : "Walk around: the ground you load is mapped as you go.";
             net.evadeclient.gui.kit.Paint.circle(ctx, width / 2f, height / 2f - 44, 56, Tokens.N200);
@@ -201,17 +202,17 @@ public final class WorldMapScreen extends Screen {
             centred(ctx, b, height / 2 + 16, Tokens.N700, Role.BODY);
         }
 
-        ctx.createNewRootLayer();
+        ctx.nextStratum();
         drawBar(ctx, mx, my, ceiling);
         if (!ceiling) drawInfo(ctx, mx, my);
-        if (menuPoint != null) { ctx.createNewRootLayer(); drawMenu(ctx, mx, my); }
+        if (menuPoint != null) { ctx.nextStratum(); drawMenu(ctx, mx, my); }
         textures.trim(Math.max(16, MapStore.capacity() / 2));
     }
 
-    private void drawTerrain(DrawContext ctx, int mode, boolean wd) {
+    private void drawTerrain(GuiGraphics ctx, int mode, boolean wd) {
         drawnRegions = 0;
-        int rx0 = MathHelper.floor(wx(0)) >> 9, rx1 = MathHelper.floor(wx(width)) >> 9;
-        int rz0 = MathHelper.floor(wz(0)) >> 9, rz1 = MathHelper.floor(wz(height)) >> 9;
+        int rx0 = Mth.floor(wx(0)) >> 9, rx1 = Mth.floor(wx(width)) >> 9;
+        int rz0 = Mth.floor(wz(0)) >> 9, rz1 = Mth.floor(wz(height)) >> 9;
         for (int rz = rz0; rz <= rz1; rz++) {
             for (int rx = rx0; rx <= rx1; rx++) {
                 GpuTextureView v = textures.view(rx, rz, mode, wd);
@@ -223,7 +224,7 @@ public final class WorldMapScreen extends Screen {
     }
 
     /** Waypoints of this dimension (yours, then the server's), with names when there's room. */
-    private void drawWaypoints(DrawContext ctx, int mx, int my) {
+    private void drawWaypoints(GuiGraphics ctx, int mx, int my) {
         Waypoints w = wp();
         if (w == null) return;
         String dim = w.currentDim();
@@ -244,7 +245,7 @@ public final class WorldMapScreen extends Screen {
         return dx * dx + dy * dy <= 36;
     }
 
-    private void drawPoint(DrawContext ctx, int x, int z, int color, String name, boolean target, boolean label) {
+    private void drawPoint(GuiGraphics ctx, int x, int z, int color, String name, boolean target, boolean label) {
         float cx = sx(x + 0.5), cy = sy(z + 0.5);
         if (cx < -40 || cy < -20 || cx > width + 40 || cy > height + 20) return;
         int d = target ? 8 : 6;
@@ -253,50 +254,50 @@ public final class WorldMapScreen extends Screen {
         Theme.disc(ctx, ix - 1, iy - 1, d + 2, 0xC0000000);
         Theme.disc(ctx, ix, iy, d, color | 0xFF000000);
         if (label && name != null) {
-            int tw = UiFont.width(textRenderer, name, Role.SMALL, smooth);
+            int tw = UiFont.width(font, name, Role.SMALL, smooth);
             int tx = Math.round(cx - tw / 2f), ty = iy + d + 3;
             Theme.round(ctx, tx - 3, ty - 2, tx + tw + 3, ty + 8, 0xA0000000, 2);
-            UiFont.draw(ctx, textRenderer, name, tx, ty, Tokens.N950, Role.SMALL, smooth);
+            UiFont.draw(ctx, font, name, tx, ty, Tokens.N950, Role.SMALL, smooth);
         }
     }
 
     /** Team mates the server shared, only those already loaded near you (as on the Minimap). */
-    private void drawTeammates(DrawContext ctx, float td) {
+    private void drawTeammates(GuiGraphics ctx, float td) {
         if (!ApiTeams.any()) return;
         for (ApiTeams.Member m : ApiTeams.loaded()) {
             var o = m.player();
-            float cx = sx(MathHelper.lerp(td, o.lastX, o.getX())), cy = sy(MathHelper.lerp(td, o.lastZ, o.getZ()));
+            float cx = sx(Mth.lerp(td, o.xo, o.getX())), cy = sy(Mth.lerp(td, o.zo, o.getZ()));
             int ix = Math.round(cx - 2.5f), iy = Math.round(cy - 2.5f);
             Theme.disc(ctx, ix - 1, iy - 1, 7, 0xC0000000);
             Theme.disc(ctx, ix, iy, 5, m.color());
         }
     }
 
-    private void drawArrow(DrawContext ctx, float cx, float cy, float yaw) {
-        float dx = -MathHelper.sin(yaw * MathHelper.RADIANS_PER_DEGREE), dy = MathHelper.cos(yaw * MathHelper.RADIANS_PER_DEGREE);
+    private void drawArrow(GuiGraphics ctx, float cx, float cy, float yaw) {
+        float dx = -Mth.sin(yaw * Mth.DEG_TO_RAD), dy = Mth.cos(yaw * Mth.DEG_TO_RAD);
         float qx = -dy, qy = dx;
         dart(ctx, cx, cy, dx, dy, qx, qy, 1.9f, 0xC0000000);
         dart(ctx, cx, cy, dx, dy, qx, qy, 1.35f, 0xFFFFFFFF);
     }
 
-    private static void dart(DrawContext ctx, float cx, float cy, float dx, float dy, float qx, float qy, float k, int color) {
+    private static void dart(GuiGraphics ctx, float cx, float cy, float dx, float dy, float qx, float qy, float k, int color) {
         float tip = 5f * k, back = 3.5f * k, side = 3.5f * k, notch = 1.2f * k;
         MapDraw.quad(ctx, cx + dx * tip, cy + dy * tip, cx - dx * back + qx * side, cy - dy * back + qy * side,
                 cx - dx * notch, cy - dy * notch, cx - dx * back - qx * side, cy - dy * back - qy * side, color);
     }
 
-    private void drawBar(DrawContext ctx, int mx, int my, boolean ceiling) {
+    private void drawBar(GuiGraphics ctx, int mx, int my, boolean ceiling) {
         // A dithered scrim under the chrome (no hard band), then the title and the actions.
         net.evadeclient.gui.kit.Paint.vgradient(ctx, 0, 0, width, BAR_H + 22, 0, Theme.alpha(Tokens.N0, 0.78f), Theme.alpha(Tokens.N0, 0f));
         net.evadeclient.gui.kit.Paint.rect(ctx, 10, 5, 30, 25, Tokens.R_SM, Theme.alpha(Tokens.N250, 0.9f));
         net.evadeclient.util.Icons.draw(ctx, "map", 13, 8, 14, Tokens.N900);
         float ty = UiFont.centredY(Role.TITLE, 15, smooth);
         text(ctx, "World Map", 38, Math.round(ty), Tokens.N950, Role.TITLE);
-        String dim = Waypoints.dimensionName(client.world.getRegistryKey().getValue().toString());
-        text(ctx, dim + " · explored ground only", 38 + UiFont.width(textRenderer, "World Map", Role.TITLE, smooth) + 10,
+        String dim = Waypoints.dimensionName(minecraft.level.dimension().identifier().toString());
+        text(ctx, dim + " · explored ground only", 38 + UiFont.width(font, "World Map", Role.TITLE, smooth) + 10,
                 Math.round(UiFont.centredY(Role.SMALL, 15.5f, smooth)), Tokens.N800, Role.SMALL);
-        int x = iconButton(ctx, "close", width - 8, 5, mx, my, b -> close());
-        x = button(ctx, "Waypoints", x - 6, 6, mx, my, false, b -> client.setScreen(new WaypointManagerScreen(this)));
+        int x = iconButton(ctx, "close", width - 8, 5, mx, my, b -> onClose());
+        x = button(ctx, "Waypoints", x - 6, 6, mx, my, false, b -> minecraft.setScreen(new WaypointManagerScreen(this)));
         if (!ceiling) {
             x = button(ctx, followPlayer ? "Following" : "Follow", x - 6, 6, mx, my, followPlayer, b -> followPlayer = !followPlayer);
             button(ctx, "Centre", x - 6, 6, mx, my, false, b -> { followPlayer = false; centre(); });
@@ -304,19 +305,19 @@ public final class WorldMapScreen extends Screen {
     }
 
     /** Bottom-left: the cursor's coordinates and biome, and the controls. */
-    private void drawInfo(DrawContext ctx, int mx, int my) {
+    private void drawInfo(GuiGraphics ctx, int mx, int my) {
         List<String> lines = cursorInfo(mx, my);
         lastInfo = lines;
         int y = height - 10 - 11 * lines.size();
         int w = 0;
-        for (String s : lines) w = Math.max(w, UiFont.width(textRenderer, s, Role.LABEL, smooth));
+        for (String s : lines) w = Math.max(w, UiFont.width(font, s, Role.LABEL, smooth));
         if (!lines.isEmpty()) {
             net.evadeclient.gui.kit.Paint.surface(ctx, 6, y - 6, 6 + w + 14, height - 6, Tokens.R_MD,
                     Tokens.E4.withFill(Theme.alpha(Tokens.N300, 0.9f)), 0, Float.NaN);
-            for (String s : lines) { net.evadeclient.util.UiFont.drawTabular(ctx, textRenderer, s, 13, y, Tokens.N950, Role.LABEL, smooth); y += 11; }
+            for (String s : lines) { net.evadeclient.util.UiFont.drawTabular(ctx, font, s, 13, y, Tokens.N950, Role.LABEL, smooth); y += 11; }
         }
         String hint = "Drag to move · Scroll to zoom · Click: add waypoint · Right-click a waypoint: edit";
-        int hw = UiFont.width(textRenderer, hint, Role.SMALL, smooth);
+        int hw = UiFont.width(font, hint, Role.SMALL, smooth);
         net.evadeclient.gui.kit.Paint.pill(ctx, width - hw - 18, height - 18, width - 6, height - 4, Theme.alpha(Tokens.N0, 0.55f));
         text(ctx, hint, width - hw - 12, Math.round(UiFont.centredY(Role.SMALL, height - 11, smooth)), Tokens.N800, Role.SMALL);
     }
@@ -327,19 +328,19 @@ public final class WorldMapScreen extends Screen {
      */
     public List<String> cursorInfo(double mx, double my) {
         List<String> out = new ArrayList<>();
-        if (client.world == null || my < BAR_H) return out;
-        int x = MathHelper.floor(wx(mx)), z = MathHelper.floor(wz(my));
-        WorldChunk chunk = client.world.getChunkManager().getChunk(x >> 4, z >> 4, ChunkStatus.FULL, false);
+        if (minecraft.level == null || my < BAR_H) return out;
+        int x = Mth.floor(wx(mx)), z = Mth.floor(wz(my));
+        LevelChunk chunk = minecraft.level.getChunkSource().getChunk(x >> 4, z >> 4, ChunkStatus.FULL, false);
         boolean explored = MapStore.column(x, z) != 0;
         if (!explored && chunk == null) return out;
         boolean hidden = coordsHidden();
         if (hidden) out.add("Coordinates hidden");
-        else if (chunk != null) out.add("X " + x + "  Y " + chunk.sampleHeightmap(Heightmap.Type.WORLD_SURFACE, x & 15, z & 15) + "  Z " + z);
+        else if (chunk != null) out.add("X " + x + "  Y " + chunk.getHeight(Heightmap.Types.WORLD_SURFACE, x & 15, z & 15) + "  Z " + z);
         else out.add("X " + x + "  Z " + z);
         if (chunk != null && !hidden) {
-            int y = chunk.sampleHeightmap(Heightmap.Type.WORLD_SURFACE, x & 15, z & 15);
-            client.world.getBiome(new BlockPos(x, y, z)).getKey().ifPresent(k ->
-                    out.add(Text.translatable(Util.createTranslationKey("biome", k.getValue())).getString()));
+            int y = chunk.getHeight(Heightmap.Types.WORLD_SURFACE, x & 15, z & 15);
+            minecraft.level.getBiome(new BlockPos(x, y, z)).unwrapKey().ifPresent(k ->
+                    out.add(Component.translatable(Util.makeDescriptionId("biome", k.identifier())).getString()));
         }
         return out;
     }
@@ -355,13 +356,13 @@ public final class WorldMapScreen extends Screen {
 
     // ================================================================== right-click menu
 
-    private void drawMenu(DrawContext ctx, int mx, int my) {
+    private void drawMenu(GuiGraphics ctx, int mx, int my) {
         Waypoints w = wp();
         if (w == null) { menuPoint = null; return; }
         String[] items = {"Edit", w.target() != null && w.target().equals(menuPoint) ? "Clear target" : "Set as target", "Delete"};
         int mw = 0;
-        for (String s : items) mw = Math.max(mw, UiFont.width(textRenderer, s, Role.LABEL, smooth));
-        mw = Math.max(mw, UiFont.width(textRenderer, menuPoint.name(), Role.SMALL, smooth)) + 20;
+        for (String s : items) mw = Math.max(mw, UiFont.width(font, s, Role.LABEL, smooth));
+        mw = Math.max(mw, UiFont.width(font, menuPoint.name(), Role.SMALL, smooth)) + 20;
         int x1 = Math.min(menuX, width - mw - 4), y1 = Math.min(menuY, height - 18 - items.length * 16);
         int y2 = y1 + 16 + items.length * 16;
         net.evadeclient.gui.kit.Paint.surface(ctx, x1, y1, x1 + mw, y2, Tokens.R_MD, Tokens.E4, 0, Float.NaN);
@@ -384,7 +385,7 @@ public final class WorldMapScreen extends Screen {
         menuPoint = null;
         if (w == null) return;
         switch (idx) {
-            case 0 -> client.setScreen(WaypointManagerScreen.editing(this, pt));
+            case 0 -> minecraft.setScreen(WaypointManagerScreen.editing(this, pt));
             case 1 -> w.setTarget(pt.equals(w.target()) ? null : pt);
             case 2 -> { if (w.deletePoint(pt) >= 0) Notifications.push("Waypoints", "Deleted " + pt.name(), true); }
             default -> {}
@@ -423,14 +424,14 @@ public final class WorldMapScreen extends Screen {
     /** A click on the map: a new waypoint there (on the ground if that chunk is loaded, else at your height). */
     public Point addWaypointAt(double mx, double my) {
         Waypoints w = wp();
-        if (w == null || client.world == null || client.world.getDimension().hasCeiling()) return null;
-        int x = MathHelper.floor(wx(mx)), z = MathHelper.floor(wz(my));
-        WorldChunk chunk = client.world.getChunkManager().getChunk(x >> 4, z >> 4, ChunkStatus.FULL, false);
+        if (w == null || minecraft.level == null || minecraft.level.dimensionType().hasCeiling()) return null;
+        int x = Mth.floor(wx(mx)), z = Mth.floor(wz(my));
+        LevelChunk chunk = minecraft.level.getChunkSource().getChunk(x >> 4, z >> 4, ChunkStatus.FULL, false);
         if (chunk == null && MapStore.column(x, z) == 0) {
             Notifications.push("World Map", "You haven’t explored there", false);
             return null;
         }
-        int y = chunk != null ? chunk.sampleHeightmap(Heightmap.Type.WORLD_SURFACE, x & 15, z & 15) + 1 : client.player.getBlockY();
+        int y = chunk != null ? chunk.getHeight(Heightmap.Types.WORLD_SURFACE, x & 15, z & 15) + 1 : minecraft.player.getBlockY();
         Point added = w.addAt(w.freeName("Waypoint"), null, new BlockPos(x, y, z));
         if (added != null) Notifications.push("Waypoints", "Added " + added.name() + " · right-click it to edit", true);
         return added;
@@ -439,16 +440,16 @@ public final class WorldMapScreen extends Screen {
     // ================================================================== input
 
     @Override
-    public boolean mouseClicked(Click click, boolean doubled) {
+    public boolean mouseClicked(MouseButtonEvent click, boolean doubled) {
         double mx = click.x(), my = click.y();
         for (int i = hits.size() - 1; i >= 0; i--) {
             Hit h = hits.get(i);
             if (mx >= h.x1 && mx < h.x2 && my >= h.y1 && my < h.y2) { h.action.accept(click.button()); return true; }
         }
         if (menuPoint != null) { menuPoint = null; return true; }
-        if (client.world == null || client.world.getDimension().hasCeiling()) return true;
-        if (click.button() == GLFW.GLFW_MOUSE_BUTTON_RIGHT) { openMenuAt(mx, my); return true; }
-        if (click.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
+        if (minecraft.level == null || minecraft.level.dimensionType().hasCeiling()) return true;
+        if (click.button() == InputConstants.MOUSE_BUTTON_RIGHT) { openMenuAt(mx, my); return true; }
+        if (click.button() == InputConstants.MOUSE_BUTTON_LEFT) {
             pressed = true;
             dragged = false;
             pressX = mx;
@@ -458,7 +459,7 @@ public final class WorldMapScreen extends Screen {
     }
 
     @Override
-    public boolean mouseDragged(Click click, double dx, double dy) {
+    public boolean mouseDragged(MouseButtonEvent click, double dx, double dy) {
         if (!pressed) return false;
         if (!dragged && Math.abs(click.x() - pressX) + Math.abs(click.y() - pressY) > 3) dragged = true;
         if (dragged) {
@@ -470,8 +471,8 @@ public final class WorldMapScreen extends Screen {
     }
 
     @Override
-    public boolean mouseReleased(Click click) {
-        if (pressed && click.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
+    public boolean mouseReleased(MouseButtonEvent click) {
+        if (pressed && click.button() == InputConstants.MOUSE_BUTTON_LEFT) {
             pressed = false;
             if (!dragged && click.y() >= BAR_H) addWaypointAt(click.x(), click.y());
             return true;
@@ -483,7 +484,7 @@ public final class WorldMapScreen extends Screen {
     public boolean mouseScrolled(double mx, double my, double h, double v) {
         if (v == 0) return false;
         double bx = wx(mx), bz = wz(my);
-        zoom = MathHelper.clamp(zoom * (float) Math.pow(1.25, v), minZoom(), MAX_ZOOM);
+        zoom = Mth.clamp(zoom * (float) Math.pow(1.25, v), minZoom(), MAX_ZOOM);
         // Keep the block under the cursor where it is.
         camX = bx - (mx - width / 2.0) / zoom;
         camZ = bz - (my - height / 2.0) / zoom;
@@ -491,16 +492,16 @@ public final class WorldMapScreen extends Screen {
     }
 
     @Override
-    public boolean keyPressed(KeyInput input) {
+    public boolean keyPressed(KeyEvent input) {
         int key = input.key();
         WorldMap w = wm();
-        if (key == GLFW.GLFW_KEY_ESCAPE && menuPoint != null) { menuPoint = null; return true; }
-        if (key == GLFW.GLFW_KEY_ESCAPE || (w != null && key == w.openKey.get() && key != GLFW.GLFW_KEY_UNKNOWN)) {
+        if (key == InputConstants.KEY_ESCAPE && menuPoint != null) { menuPoint = null; return true; }
+        if (key == InputConstants.KEY_ESCAPE || (w != null && key == w.openKey.get() && key != Keys.NONE)) {
             if (w != null && key == w.openKey.get()) w.holdOff();
-            close();
+            onClose();
             return true;
         }
-        if (key == GLFW.GLFW_KEY_SPACE || key == GLFW.GLFW_KEY_C) { followPlayer = false; centre(); return true; }
+        if (key == InputConstants.KEY_SPACE || key == InputConstants.KEY_C) { followPlayer = false; centre(); return true; }
         return super.keyPressed(input);
     }
 
@@ -519,18 +520,18 @@ public final class WorldMapScreen extends Screen {
 
     // ================================================================== small UI helpers
 
-    private void text(DrawContext ctx, String s, int x, int y, int color, Role r) {
-        UiFont.draw(ctx, textRenderer, s, x, y, color, r, smooth);
+    private void text(GuiGraphics ctx, String s, int x, int y, int color, Role r) {
+        UiFont.draw(ctx, font, s, x, y, color, r, smooth);
     }
 
-    private void centred(DrawContext ctx, String s, int y, int color, Role r) {
-        int w = UiFont.width(textRenderer, s, r, smooth);
+    private void centred(GuiGraphics ctx, String s, int y, int color, Role r) {
+        int w = UiFont.width(font, s, r, smooth);
         text(ctx, s, (width - w) / 2, y, color, r);
     }
 
     /** A kit-style secondary button (18 tall) ending at {@code right}; {@code on}: switched on (accent surface). */
-    private int button(DrawContext ctx, String label, int right, int y, int mx, int my, boolean on, IntConsumer action) {
-        int w = UiFont.width(textRenderer, label, Role.LABEL, smooth) + 20;
+    private int button(GuiGraphics ctx, String label, int right, int y, int mx, int my, boolean on, IntConsumer action) {
+        int w = UiFont.width(font, label, Role.LABEL, smooth) + 20;
         int x1 = right - w, h = 18;
         boolean hv = mx >= x1 && mx < right && my >= y && my < y + h;
         int fill = on ? Tokens.ACCENT_SURFACE : hv ? Tokens.N300 : Tokens.N250;
@@ -542,7 +543,7 @@ public final class WorldMapScreen extends Screen {
     }
 
     /** A 20 px ghost icon button ending at {@code right}. */
-    private int iconButton(DrawContext ctx, String icon, int right, int y, int mx, int my, IntConsumer action) {
+    private int iconButton(GuiGraphics ctx, String icon, int right, int y, int mx, int my, IntConsumer action) {
         int s = 20, x1 = right - s;
         boolean hv = mx >= x1 && mx < right && my >= y && my < y + s;
         if (hv) net.evadeclient.gui.kit.Paint.rect(ctx, x1, y, right, y + s, Tokens.R_SM, Theme.alpha(Tokens.N250, 0.85f));

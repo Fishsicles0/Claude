@@ -1,9 +1,9 @@
 package net.evadeclient.mixin;
 
 import net.evadeclient.module.visuals.BetterTooltips;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.tooltip.TooltipData;
+import net.minecraft.world.inventory.tooltip.TooltipComponent;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -18,9 +18,9 @@ import java.util.Optional;
  */
 @Mixin(Item.class)
 public abstract class ItemTooltipDataMixin {
-    @Inject(method = "getTooltipData", at = @At("HEAD"), cancellable = true)
-    private void evade$betterTooltipsPreview(ItemStack stack, CallbackInfoReturnable<Optional<TooltipData>> cir) {
-        TooltipData data = BetterTooltips.tooltipData(stack);
+    @Inject(method = "getTooltipImage", at = @At("HEAD"), cancellable = true)
+    private void evade$betterTooltipsPreview(ItemStack stack, CallbackInfoReturnable<Optional<TooltipComponent>> cir) {
+        TooltipComponent data = BetterTooltips.tooltipData(stack);
         if (data != null) cir.setReturnValue(Optional.of(data));
     }
 }

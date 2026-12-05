@@ -10,12 +10,11 @@ import net.evadeclient.setting.StatusSetting;
 import net.evadeclient.setting.StringSetting;
 import net.evadeclient.util.Hypixel;
 import net.evadeclient.util.HypixelApi;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.PlayerListEntry;
-import net.minecraft.text.MutableText;
-import net.minecraft.text.Text;
-import net.minecraft.util.Formatting;
-
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.PlayerInfo;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
@@ -69,8 +68,8 @@ public class HypixelStats extends Module {
     private String statusDisplay() { return HypixelApi.status(key()); }
 
     private void openKeyScreen() {
-        MinecraftClient mc = MinecraftClient.getInstance();
-        mc.setScreen(new HypixelKeyScreen(mc.currentScreen, key(), this::setKey));
+        Minecraft mc = Minecraft.getInstance();
+        mc.setScreen(new HypixelKeyScreen(mc.screen, key(), this::setKey));
     }
 
     /** Stores a new key (blank clears it) and saves the config. Cached results are dropped when it changes. */
@@ -111,17 +110,17 @@ public class HypixelStats extends Module {
      * The tab-list name for {@code entry} with the stat appended, or {@code name} unchanged (module off, not on
      * Hypixel, no key, nothing cached yet). Render thread; never waits for the network.
      */
-    public static Text decorate(PlayerListEntry entry, Text name) {
+    public static Component decorate(PlayerInfo entry, Component name) {
         HypixelStats m = instance();
         if (m == null || !m.isEnabled() || name == null || entry == null || !m.hasKey() || !Hypixel.connected()) return name;
         UUID id = entry.getProfile().id();
-        MinecraftClient mc = MinecraftClient.getInstance();
-        if (!m.showSelf.get() && mc.player != null && mc.player.getUuid().equals(id)) return name;
+        Minecraft mc = Minecraft.getInstance();
+        if (!m.showSelf.get() && mc.player != null && mc.player.getUUID().equals(id)) return name;
         HypixelApi.Stats s = HypixelApi.lookup(id);
         if (s == null || !s.found()) return name;
-        Text suffix = m.format(s);
+        Component suffix = m.format(s);
         if (suffix == null) return name;
-        return Text.empty().append(name).append(Text.literal(" ")).append(suffix);
+        return Component.empty().append(name).append(Component.literal(" ")).append(suffix);
     }
 
     /** "[MVP+] Steve: hi" -> Steve: the last word before the first ": " that is a player in the tab list. */
@@ -132,57 +131,57 @@ public class HypixelStats extends Module {
      * sender must be in the tab list (its UUID comes from there, never from the chat text) and already looked up:
      * a lookup is queued for next time, so this never waits for the network. Render thread.
      */
-    public static Text chatDecorate(Text message) {
+    public static Component chatDecorate(Component message) {
         HypixelStats m = instance();
         if (m == null || message == null || !m.isEnabled() || !m.showInChat.get() || !m.hasKey() || !Hypixel.connected()) return message;
-        MinecraftClient mc = MinecraftClient.getInstance();
-        var handler = mc.getNetworkHandler();
+        Minecraft mc = Minecraft.getInstance();
+        var handler = mc.getConnection();
         if (handler == null) return message;
-        String plain = Formatting.strip(message.getString());
+        String plain = ChatFormatting.stripFormatting(message.getString());
         int colon = plain == null ? -1 : plain.indexOf(": ");
         if (colon <= 0 || colon > 80) return message;
         String[] words = plain.substring(0, colon).split("[\\s\\[\\]<>()]+");
         for (int i = words.length - 1; i >= 0; i--) {
             if (!WORD.matcher(words[i]).matches()) continue;
-            PlayerListEntry e = handler.getPlayerListEntry(words[i]);
+            PlayerInfo e = handler.getPlayerInfo(words[i]);
             if (e == null) continue;
             UUID id = e.getProfile().id();
-            if (!m.showSelf.get() && mc.player != null && mc.player.getUuid().equals(id)) return message;
+            if (!m.showSelf.get() && mc.player != null && mc.player.getUUID().equals(id)) return message;
             HypixelApi.Stats s = HypixelApi.lookup(id);
-            Text stat = s == null || !s.found() ? null : m.format(s);
-            return stat == null ? message : Text.empty().append(stat).append(Text.literal(" ")).append(message);
+            Component stat = s == null || !s.found() ? null : m.format(s);
+            return stat == null ? message : Component.empty().append(stat).append(Component.literal(" ")).append(message);
         }
         return message;
     }
 
-    private Text format(HypixelApi.Stats s) {
+    private Component format(HypixelApi.Stats s) {
         String which = stat.is("Auto") ? autoStat : stat.get();
         return switch (which) {
-            case "BedWars Star" -> Text.literal("[" + s.bedwarsStar() + "✫]").formatted(prestige(s.bedwarsStar()));
+            case "BedWars Star" -> Component.literal("[" + s.bedwarsStar() + "✫]").withStyle(prestige(s.bedwarsStar()));
             case "SkyWars Level" -> s.skywarsLevel().isEmpty() ? null
-                    : Text.literal("[" + s.skywarsLevel() + "]").formatted(Formatting.AQUA);
-            case "Duels Wins" -> Text.literal(s.duelsWins() + "W").formatted(Formatting.GREEN);
+                    : Component.literal("[" + s.skywarsLevel() + "]").withStyle(ChatFormatting.AQUA);
+            case "Duels Wins" -> Component.literal(s.duelsWins() + "W").withStyle(ChatFormatting.GREEN);
             default -> {
-                MutableText t = Text.literal("Lv" + Math.max(1, s.networkLevel()));
-                yield t.formatted(Formatting.GOLD);
+                MutableComponent t = Component.literal("Lv" + Math.max(1, s.networkLevel()));
+                yield t.withStyle(ChatFormatting.GOLD);
             }
         };
     }
 
     /** BedWars prestige colour of a star count (one per hundred stars, gold from 1000 up). */
-    private static Formatting prestige(int star) {
+    private static ChatFormatting prestige(int star) {
         return switch (Math.max(0, star) / 100) {
-            case 0 -> Formatting.GRAY;
-            case 1 -> Formatting.WHITE;
-            case 2 -> Formatting.GOLD;
-            case 3 -> Formatting.AQUA;
-            case 4 -> Formatting.DARK_GREEN;
-            case 5 -> Formatting.DARK_AQUA;
-            case 6 -> Formatting.DARK_RED;
-            case 7 -> Formatting.LIGHT_PURPLE;
-            case 8 -> Formatting.BLUE;
-            case 9 -> Formatting.DARK_PURPLE;
-            default -> Formatting.YELLOW;
+            case 0 -> ChatFormatting.GRAY;
+            case 1 -> ChatFormatting.WHITE;
+            case 2 -> ChatFormatting.GOLD;
+            case 3 -> ChatFormatting.AQUA;
+            case 4 -> ChatFormatting.DARK_GREEN;
+            case 5 -> ChatFormatting.DARK_AQUA;
+            case 6 -> ChatFormatting.DARK_RED;
+            case 7 -> ChatFormatting.LIGHT_PURPLE;
+            case 8 -> ChatFormatting.BLUE;
+            case 9 -> ChatFormatting.DARK_PURPLE;
+            default -> ChatFormatting.YELLOW;
         };
     }
 
@@ -192,7 +191,7 @@ public class HypixelStats extends Module {
     @Override
     public void command(String[] args) {
         // Opens the key screen (after chat closes); the key is never typed into chat, where it would stay in history.
-        MinecraftClient.getInstance().send(this::openKeyScreen);
+        Minecraft.getInstance().schedule(this::openKeyScreen);
     }
 
     @Override

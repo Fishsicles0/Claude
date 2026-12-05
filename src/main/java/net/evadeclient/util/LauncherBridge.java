@@ -6,12 +6,11 @@ import net.evadeclient.EvadeClient;
 import net.evadeclient.gui.LauncherJoinScreen;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.network.ServerInfo;
-import net.minecraft.server.integrated.IntegratedServer;
-import net.minecraft.util.WorldSavePath;
-
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.multiplayer.ServerData;
+import net.minecraft.client.server.IntegratedServer;
+import net.minecraft.world.level.storage.LevelResource;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -80,28 +79,28 @@ public final class LauncherBridge {
     }
 
     /** Once a second on the client thread: what the player is doing, and any launcher request on the title screen. */
-    private static void tick(MinecraftClient mc) {
+    private static void tick(Minecraft mc) {
         if (++requestTicks % 20 != 0) return;
-        ServerInfo entry = mc.getCurrentServerEntry();
-        IntegratedServer sp = mc.getServer();
+        ServerData entry = mc.getCurrentServer();
+        IntegratedServer sp = mc.getSingleplayerServer();
         if (sp != null) {
             state = "singleplayer";
             server = null;
             serverName = null;
             try {
-                world = sp.getSaveProperties().getLevelName();
-                Path root = sp.getSavePath(WorldSavePath.ROOT).toAbsolutePath().normalize();
+                world = sp.getWorldData().getLevelName();
+                Path root = sp.getWorldPath(LevelResource.ROOT).toAbsolutePath().normalize();
                 worldFolder = root.getFileName() != null ? root.getFileName().toString() : null;
             } catch (RuntimeException ignored) { }
-        } else if (entry != null && mc.getNetworkHandler() != null) {
+        } else if (entry != null && mc.getConnection() != null) {
             state = "multiplayer";
-            server = entry.address;
+            server = entry.ip;
             serverName = entry.name;
         } else {
             state = "menu";
         }
-        Screen s = mc.currentScreen;
-        if (s instanceof net.minecraft.client.gui.screen.TitleScreen || s instanceof net.evadeclient.gui.EvadeTitleScreen) {
+        Screen s = mc.screen;
+        if (s instanceof net.minecraft.client.gui.screens.TitleScreen || s instanceof net.evadeclient.gui.EvadeTitleScreen) {
             Request r = takeRequest(dir, System.currentTimeMillis());
             if (r != null) mc.setScreen(new LauncherJoinScreen(s, r));
         }

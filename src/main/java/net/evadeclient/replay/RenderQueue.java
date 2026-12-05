@@ -6,9 +6,8 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import net.evadeclient.EvadeClient;
 import net.evadeclient.util.Notifications;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.screen.TitleScreen;
-
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.TitleScreen;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.net.http.HttpClient;
@@ -33,7 +32,7 @@ public final class RenderQueue {
 
     private enum Phase { IDLE, OPENING, RENDERING, CLOSING }
 
-    private static final MinecraftClient mc = MinecraftClient.getInstance();
+    private static final Minecraft mc = Minecraft.getInstance();
     private static final List<Job> JOBS = new ArrayList<>();
     private static boolean running, loaded;
     private static Phase phase = Phase.IDLE;
@@ -47,7 +46,7 @@ public final class RenderQueue {
 
     private RenderQueue() {}
 
-    private static Path file() { return mc.runDirectory.toPath().resolve("evade").resolve("renders").resolve("queue.json"); }
+    private static Path file() { return mc.gameDirectory.toPath().resolve("evade").resolve("renders").resolve("queue.json"); }
 
     private static void load() {
         if (loaded) return;
@@ -157,7 +156,7 @@ public final class RenderQueue {
                 ReplayPlayer p = ReplayPlayer.current();
                 if (p == null) { failed++; phase = Phase.IDLE; return; }
                 if (now - phaseAt > 5 * 60_000) { failed++; p.close(); phase = Phase.CLOSING; return; }
-                if (mc.world == null || p.seeking() || mc.currentScreen instanceof ReplayLoadingScreen) return;
+                if (mc.level == null || p.seeking() || mc.screen instanceof ReplayLoadingScreen) return;
                 if (now - phaseAt < 2000) return; // let chunks settle
                 currentOut = ReplayRender.start();
                 if (currentOut == null) { failed++; p.close(); phase = Phase.CLOSING; return; }
@@ -173,7 +172,7 @@ public final class RenderQueue {
                 phaseAt = now;
             }
             case CLOSING -> {
-                if (mc.world != null && now - phaseAt < 15_000) return;
+                if (mc.level != null && now - phaseAt < 15_000) return;
                 phase = Phase.IDLE;
             }
         }
@@ -216,7 +215,7 @@ public final class RenderQueue {
                     String url = o.get("url").getAsString();
                     lastShareUrl = url;
                     mc.execute(() -> {
-                        mc.keyboard.setClipboard(url);
+                        mc.keyboardHandler.setClipboard(url);
                         Notifications.push("Render shared", "Link copied: " + url, true);
                     });
                 } else {

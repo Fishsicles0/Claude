@@ -1,5 +1,6 @@
 package net.evadeclient.module.hud;
 
+import net.evadeclient.util.Keys;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import net.evadeclient.EvadeClient;
@@ -14,22 +15,21 @@ import net.evadeclient.setting.NumberSetting;
 import net.evadeclient.setting.StringSetting;
 import net.evadeclient.util.Notifications;
 import net.evadeclient.util.Theme;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.component.DataComponentTypes;
-import net.minecraft.component.type.BundleContentsComponent;
-import net.minecraft.component.type.ContainerComponent;
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.entity.player.PlayerInventory;
-import net.minecraft.item.BlockItem;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.registry.Registries;
-import net.minecraft.text.MutableText;
-import net.minecraft.text.Text;
-import net.minecraft.util.Identifier;
-import org.lwjgl.glfw.GLFW;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.BundleContents;
+import net.minecraft.world.item.component.ItemContainerContents;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -52,16 +52,16 @@ public class ItemCounterHud extends TextHudModule {
 
     private static final Map<String, Predicate<ItemStack>> CATEGORY = Map.ofEntries(
             Map.entry("Blocks", ItemCounterHud::isBuildingBlock),
-            Map.entry("Arrows", s -> s.isOf(Items.ARROW) || s.isOf(Items.SPECTRAL_ARROW) || s.isOf(Items.TIPPED_ARROW)),
-            Map.entry("Food", s -> s.contains(DataComponentTypes.FOOD)),
-            Map.entry("Gapples", s -> s.isOf(Items.GOLDEN_APPLE) || s.isOf(Items.ENCHANTED_GOLDEN_APPLE)),
-            Map.entry("Pearls", s -> s.isOf(Items.ENDER_PEARL)),
-            Map.entry("Totems", s -> s.isOf(Items.TOTEM_OF_UNDYING)),
-            Map.entry("Fireworks", s -> s.isOf(Items.FIREWORK_ROCKET)),
-            Map.entry("XP Bottles", s -> s.isOf(Items.EXPERIENCE_BOTTLE)),
-            Map.entry("Wind Charges", s -> s.isOf(Items.WIND_CHARGE)),
-            Map.entry("Potions", s -> s.isOf(Items.POTION) || s.isOf(Items.SPLASH_POTION) || s.isOf(Items.LINGERING_POTION)),
-            Map.entry("Torches", s -> s.isOf(Items.TORCH) || s.isOf(Items.SOUL_TORCH) || s.isOf(Items.COPPER_TORCH)));
+            Map.entry("Arrows", s -> s.is(Items.ARROW) || s.is(Items.SPECTRAL_ARROW) || s.is(Items.TIPPED_ARROW)),
+            Map.entry("Food", s -> s.has(DataComponents.FOOD)),
+            Map.entry("Gapples", s -> s.is(Items.GOLDEN_APPLE) || s.is(Items.ENCHANTED_GOLDEN_APPLE)),
+            Map.entry("Pearls", s -> s.is(Items.ENDER_PEARL)),
+            Map.entry("Totems", s -> s.is(Items.TOTEM_OF_UNDYING)),
+            Map.entry("Fireworks", s -> s.is(Items.FIREWORK_ROCKET)),
+            Map.entry("XP Bottles", s -> s.is(Items.EXPERIENCE_BOTTLE)),
+            Map.entry("Wind Charges", s -> s.is(Items.WIND_CHARGE)),
+            Map.entry("Potions", s -> s.is(Items.POTION) || s.is(Items.SPLASH_POTION) || s.is(Items.LINGERING_POTION)),
+            Map.entry("Torches", s -> s.is(Items.TORCH) || s.is(Items.SOUL_TORCH) || s.is(Items.COPPER_TORCH)));
 
     /** Sample rows for the HUD editor when nothing is counted yet. */
     private static final Item[] SAMPLE_ITEMS = {Items.ARROW, Items.ENDER_PEARL, Items.TOTEM_OF_UNDYING};
@@ -107,7 +107,7 @@ public class ItemCounterHud extends TextHudModule {
     private final ModeSetting heldMemory = add(new ModeSetting("Held Item Memory", "Last Stackable", OFF, "Last Item", "Last Stackable")
             .describe("What Held Item counts while your hand is empty: nothing, the last item you held, or the last "
                     + "stackable item (so blocks stay counted while you hold a sword)."));
-    private final KeySetting pinKey = add(new KeySetting("Pin Held Item", GLFW.GLFW_KEY_UNKNOWN)
+    private final KeySetting pinKey = add(new KeySetting("Pin Held Item", Keys.NONE)
             .describe("Press to pin the item in your hand to the Pinned row."));
     private final StringSetting pinned = add(new net.evadeclient.setting.ItemListSetting("Pinned Item", "minecraft:arrow",
             "Pin key / .counter pin", true))
@@ -164,8 +164,8 @@ public class ItemCounterHud extends TextHudModule {
      * anything else that holds items.
      */
     private static boolean isBuildingBlock(ItemStack s) {
-        return s.getItem() instanceof BlockItem b && b.getTranslationKey().startsWith("block.")
-                && !s.contains(DataComponentTypes.CONTAINER) && !s.contains(DataComponentTypes.BUNDLE_CONTENTS);
+        return s.getItem() instanceof BlockItem b && b.getDescriptionId().startsWith("block.")
+                && !s.has(DataComponents.CONTAINER) && !s.has(DataComponents.BUNDLE_CONTENTS);
     }
 
     /** The item shown for a category when none is in the inventory. */
@@ -204,8 +204,8 @@ public class ItemCounterHud extends TextHudModule {
         s = s.strip().toLowerCase(Locale.ROOT);
         if (s.isEmpty()) return null;
         Identifier id = Identifier.tryParse(s);
-        if (id == null || !Registries.ITEM.containsId(id)) return null;
-        Item item = Registries.ITEM.get(id);
+        if (id == null || !BuiltInRegistries.ITEM.containsKey(id)) return null;
+        Item item = BuiltInRegistries.ITEM.getValue(id);
         return item == Items.AIR ? null : item;
     }
 
@@ -226,16 +226,16 @@ public class ItemCounterHud extends TextHudModule {
 
     /** Pins {@code item}; returns the confirmation ("Pinned Ender Pearl"). */
     private String pin(Item item) {
-        pinned.set(Registries.ITEM.getId(item).toString());
+        pinned.set(BuiltInRegistries.ITEM.getKey(item).toString());
         if (EvadeClient.config != null) EvadeClient.config.save();
-        String msg = "Pinned " + item.getName().getString();
+        String msg = "Pinned " + item.getName(item.getDefaultInstance()).getString();
         return tracksPinned() ? msg : msg + " (set a Track to Pinned)";
     }
 
     private void pollPinKey() {
         boolean down = pinKey.isDown();
         if (down && !pinWasDown && mc.player != null) {
-            ItemStack hand = mc.player.getMainHandStack();
+            ItemStack hand = mc.player.getMainHandItem();
             if (hand.isEmpty()) Notifications.push(getName(), "Hold an item to pin it", false);
             else Notifications.push(getName(), pin(hand.getItem()), true);
         }
@@ -260,9 +260,9 @@ public class ItemCounterHud extends TextHudModule {
                     item = parseItem(a[2]);
                     if (item == null) throw new CommandManager.CommandError("Unknown item \"" + a[2] + "\". Use an id like minecraft:ender_pearl.");
                 } else {
-                    if (mc.player == null || mc.player.getMainHandStack().isEmpty())
+                    if (mc.player == null || mc.player.getMainHandItem().isEmpty())
                         throw new CommandManager.CommandError("Hold an item to pin it, or name one: .counter pin minecraft:ender_pearl");
-                    item = mc.player.getMainHandStack().getItem();
+                    item = mc.player.getMainHandItem().getItem();
                 }
                 CommandManager.print("§7" + pin(item) + ".");
             }
@@ -278,36 +278,36 @@ public class ItemCounterHud extends TextHudModule {
     // ------------------------------------------------------------------ counting
 
     /** The item Held Item counts this tick (Held Item Memory applied); empty for none. */
-    private ItemStack heldReference(PlayerEntity p) {
-        ItemStack hand = p.getMainHandStack();
+    private ItemStack heldReference(Player p) {
+        ItemStack hand = p.getMainHandItem();
         return switch (heldMemory.get()) {
             case OFF -> hand;
             case "Last Item" -> hand.isEmpty() ? lastHeld : hand;
-            default -> hand.isEmpty() || hand.getMaxCount() <= 1 ? (lastHeld.isEmpty() ? hand : lastHeld) : hand;
+            default -> hand.isEmpty() || hand.getMaxStackSize() <= 1 ? (lastHeld.isEmpty() ? hand : lastHeld) : hand;
         };
     }
 
-    private void rememberHeld(PlayerEntity p) {
+    private void rememberHeld(Player p) {
         boolean stackableOnly = heldMemory.is("Last Stackable");
         // A sword remembered under Last Item is forgotten when switching to Last Stackable.
-        if (stackableOnly && !lastHeld.isEmpty() && lastHeld.getMaxCount() <= 1) lastHeld = ItemStack.EMPTY;
-        ItemStack hand = p.getMainHandStack();
-        if (hand.isEmpty() || (stackableOnly && hand.getMaxCount() <= 1)) return;
-        if (!ItemStack.areItemsAndComponentsEqual(lastHeld, hand)) lastHeld = hand.copyWithCount(1);
+        if (stackableOnly && !lastHeld.isEmpty() && lastHeld.getMaxStackSize() <= 1) lastHeld = ItemStack.EMPTY;
+        ItemStack hand = p.getMainHandItem();
+        if (hand.isEmpty() || (stackableOnly && hand.getMaxStackSize() <= 1)) return;
+        if (!ItemStack.isSameItemSameComponents(lastHeld, hand)) lastHeld = hand.copyWithCount(1);
     }
 
     /** Matching items in the Count In scope; the offhand always counts, once. */
-    private int countMatching(PlayerEntity p, Predicate<ItemStack> pred) {
+    private int countMatching(Player p, Predicate<ItemStack> pred) {
         firstMatch = ItemStack.EMPTY;
         String scope = countIn.get();
         boolean deep = scope.equals("Including Containers");
-        PlayerInventory inv = p.getInventory();
-        int end = scope.equals("Hotbar") ? PlayerInventory.HOTBAR_SIZE : PlayerInventory.MAIN_SIZE;
+        Inventory inv = p.getInventory();
+        int end = scope.equals("Hotbar") ? Inventory.SELECTION_SIZE : Inventory.INVENTORY_SIZE;
         int n = 0;
-        for (int i = 0; i < end; i++) n += countStack(inv.getStack(i), pred, deep);
-        n += countStack(inv.getStack(PlayerInventory.OFF_HAND_SLOT), pred, deep);
+        for (int i = 0; i < end; i++) n += countStack(inv.getItem(i), pred, deep);
+        n += countStack(inv.getItem(Inventory.SLOT_OFFHAND), pred, deep);
         if (deep || scope.equals("Inventory + Equipment"))
-            for (EquipmentSlot slot : HudDraw.ARMOR_TOP_DOWN) n += countStack(p.getEquippedStack(slot), pred, deep);
+            for (EquipmentSlot slot : HudDraw.ARMOR_TOP_DOWN) n += countStack(p.getItemBySlot(slot), pred, deep);
         return n;
     }
 
@@ -320,10 +320,15 @@ public class ItemCounterHud extends TextHudModule {
             if (firstMatch.isEmpty()) firstMatch = s;
         }
         if (!deep) return n;
-        ContainerComponent box = s.get(DataComponentTypes.CONTAINER);
-        if (box != null) for (ItemStack in : box.iterateNonEmpty()) n += countInner(in, pred);
-        BundleContentsComponent bundle = s.get(DataComponentTypes.BUNDLE_CONTENTS);
-        if (bundle != null) for (ItemStack in : bundle.iterate()) n += countInner(in, pred);
+        ItemContainerContents box = s.get(DataComponents.CONTAINER);
+        BundleContents bundle = s.get(DataComponents.BUNDLE_CONTENTS);
+        //#if MC26
+        //$$ if (box != null) for (ItemStack in : (Iterable<ItemStack>) box.nonEmptyItemCopyStream()::iterator) n += countInner(in, pred);
+        //$$ if (bundle != null) for (ItemStack in : (Iterable<ItemStack>) bundle.itemCopies()::iterator) n += countInner(in, pred);
+        //#else
+        if (box != null) for (ItemStack in : box.nonEmptyItems()) n += countInner(in, pred);
+        if (bundle != null) for (ItemStack in : bundle.items()) n += countInner(in, pred);
+        //#endif
         return n;
     }
 
@@ -334,7 +339,7 @@ public class ItemCounterHud extends TextHudModule {
     }
 
     /** Tracker {@code i}'s row this tick, and what it counted (for {@link Tracker#sig}). */
-    private Row row(int i, String kind, PlayerEntity p, ItemStack held, StringBuilder sig) {
+    private Row row(int i, String kind, Player p, ItemStack held, StringBuilder sig) {
         sig.append(kind).append('|').append(countIn.get()).append('|');
         Tracker t = trackers[i];
         switch (kind) {
@@ -342,34 +347,34 @@ public class ItemCounterHud extends TextHudModule {
                 boolean exact = match.is("Exact");
                 sig.append(match.get()).append('|');
                 if (held.isEmpty()) return new Row(i, "Item", ItemStack.EMPTY, 0, 64, false);
-                sig.append(Registries.ITEM.getId(held.getItem()));
+                sig.append(BuiltInRegistries.ITEM.getKey(held.getItem()));
                 if (exact) sig.append('#').append(held.getComponents().hashCode());
                 ItemStack ref = held.copyWithCount(1);
-                Predicate<ItemStack> pred = exact ? s -> ItemStack.areItemsAndComponentsEqual(s, ref) : s -> s.isOf(ref.getItem());
+                Predicate<ItemStack> pred = exact ? s -> ItemStack.isSameItemSameComponents(s, ref) : s -> s.is(ref.getItem());
                 int n = countMatching(p, pred);
-                String label = (exact ? ref.getName() : ref.getItem().getName()).getString();
-                return new Row(i, label, icon(t, ref), n, ref.getMaxCount(), true);
+                String label = (exact ? ref.getHoverName() : ref.getItem().getName(ref.getItem().getDefaultInstance())).getString();
+                return new Row(i, label, icon(t, ref), n, ref.getMaxStackSize(), true);
             }
             case "Pinned" -> {
                 Item item = pinnedItem();
                 if (item == null) return new Row(i, "Pinned (none)", ItemStack.EMPTY, 0, 64, false);
-                sig.append(Registries.ITEM.getId(item));
-                int n = countMatching(p, s -> s.isOf(item));
+                sig.append(BuiltInRegistries.ITEM.getKey(item));
+                int n = countMatching(p, s -> s.is(item));
                 ItemStack icon = icon(t, firstMatch.isEmpty() ? new ItemStack(item) : firstMatch);
-                return new Row(i, item.getName().getString(), icon, n, icon.getMaxCount(), true);
+                return new Row(i, item.getName(item.getDefaultInstance()).getString(), icon, n, icon.getMaxStackSize(), true);
             }
             default -> {
                 Predicate<ItemStack> pred = CATEGORY.getOrDefault(kind, s -> false);
                 int n = countMatching(p, pred);
                 ItemStack icon = icon(t, firstMatch.isEmpty() ? new ItemStack(fallbackIcon(kind)) : firstMatch);
-                return new Row(i, kind, icon, n, icon.getMaxCount(), true);
+                return new Row(i, kind, icon, n, icon.getMaxStackSize(), true);
             }
         }
     }
 
     /** A one-item copy of {@code s} for the icon, reused while the item shown stays the same. */
     private static ItemStack icon(Tracker t, ItemStack s) {
-        if (!ItemStack.areItemsAndComponentsEqual(t.icon, s)) t.icon = s.copyWithCount(1);
+        if (!ItemStack.isSameItemSameComponents(t.icon, s)) t.icon = s.copyWithCount(1);
         return t.icon;
     }
 
@@ -396,8 +401,8 @@ public class ItemCounterHud extends TextHudModule {
     public void onTick() {
         var p = mc.player;
         if (p == null) return;
-        if (mc.world != lastWorld) {
-            lastWorld = mc.world;
+        if (mc.level != lastWorld) {
+            lastWorld = mc.level;
             lastHeld = ItemStack.EMPTY;
             resetTrackers();
         }
@@ -534,7 +539,7 @@ public class ItemCounterHud extends TextHudModule {
                 icon = new ItemStack(SAMPLE_ITEMS[j]);
                 label = SAMPLE_LABELS[j];
             }
-            out.add(new Row(i, label, icon, SAMPLE_COUNTS[j], icon.isEmpty() ? 64 : icon.getMaxCount(), false));
+            out.add(new Row(i, label, icon, SAMPLE_COUNTS[j], icon.isEmpty() ? 64 : icon.getMaxStackSize(), false));
             j++;
         }
         return out;
@@ -557,15 +562,15 @@ public class ItemCounterHud extends TextHudModule {
 
     /** The Text display: the change in green or red after the count (the rest follows Text Color). */
     @Override
-    protected List<Text> styledLines(boolean preview) {
+    protected List<Component> styledLines(boolean preview) {
         List<Row> rs = visibleRows(preview);
         drawn = rs;
         long now = System.currentTimeMillis();
-        List<Text> out = new ArrayList<>(rs.size());
+        List<Component> out = new ArrayList<>(rs.size());
         for (Row r : rs) {
-            MutableText t = Text.literal(rowText(r, true));
+            MutableComponent t = Component.literal(rowText(r, true));
             String d = deltaText(r, now);
-            if (d != null) t.append(Text.literal(" " + d).withColor(trackers[r.tracker()].delta > 0 ? GAIN_COLOR & 0xFFFFFF : LOSS_COLOR & 0xFFFFFF));
+            if (d != null) t.append(Component.literal(" " + d).withColor(trackers[r.tracker()].delta > 0 ? GAIN_COLOR & 0xFFFFFF : LOSS_COLOR & 0xFFFFFF));
             out.add(t);
         }
         return out;
@@ -580,7 +585,7 @@ public class ItemCounterHud extends TextHudModule {
     // ------------------------------------------------------------------ icon displays
 
     @Override
-    public void render(DrawContext ctx, int left, int top, boolean preview) {
+    public void render(GuiGraphics ctx, int left, int top, boolean preview) {
         if (display.is("Text")) {
             super.render(ctx, left, top, preview);
             return;
@@ -593,21 +598,21 @@ public class ItemCounterHud extends TextHudModule {
             empty = true;
             return;
         }
-        var tr = mc.textRenderer;
+        var tr = mc.font;
         boolean withName = display.is("Icon + Name + Count"), br = brackets.get();
         long now = System.currentTimeMillis();
         int n = rs.size();
-        Text[] texts = new Text[n], deltas = new Text[n];
+        Component[] texts = new Component[n], deltas = new Component[n];
         int[] tw = new int[n], dw = new int[n];
         for (int i = 0; i < n; i++) {
             Row r = rs.get(i);
             String s = rowText(r, withName);
             texts[i] = styled(br ? "[" + s + "]" : s);
-            tw[i] = tr.getWidth(texts[i]);
+            tw[i] = tr.width(texts[i]);
             String d = deltaText(r, now);
             if (d != null) {
                 deltas[i] = styled(" " + d);
-                dw[i] = tr.getWidth(deltas[i]);
+                dw[i] = tr.width(deltas[i]);
             }
         }
         boolean horizontal = layout.is("Horizontal");
@@ -638,14 +643,14 @@ public class ItemCounterHud extends TextHudModule {
                 iconX = cx;
                 tx = cx + 18;
             }
-            if (!r.icon().isEmpty()) ctx.drawItem(r.icon(), iconX, cy);
+            if (!r.icon().isEmpty()) ctx.renderItem(r.icon(), iconX, cy);
             int ty = cy + 4;
             if (rainbow) drawChroma(ctx, tr, texts[i], tx, ty, sh);
-            else ctx.drawText(tr, texts[i], tx, ty, rowColor(r, base), sh);
+            else ctx.drawString(tr, texts[i], tx, ty, rowColor(r, base), sh);
             if (deltas[i] != null) {
                 int dc = trackers[r.tracker()].delta > 0 ? GAIN_COLOR : LOSS_COLOR;
                 float a = deltaAlpha(r, now);
-                if (a > 0.02f) ctx.drawText(tr, deltas[i], tx + tw[i], ty, Theme.alpha(dc, a), sh);
+                if (a > 0.02f) ctx.drawString(tr, deltas[i], tx + tw[i], ty, Theme.alpha(dc, a), sh);
             }
             if (horizontal) cx += 18 + tw[i] + dw[i] + 6;
             else cy += ROW;

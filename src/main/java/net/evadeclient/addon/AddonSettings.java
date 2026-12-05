@@ -1,5 +1,6 @@
 package net.evadeclient.addon;
 
+import net.evadeclient.util.Keys;
 import net.evadeclient.setting.BooleanSetting;
 import net.evadeclient.setting.ColorSetting;
 import net.evadeclient.setting.KeySetting;
@@ -41,7 +42,7 @@ final class AddonSettings {
     }
 
     static KeySetting key(String name, int glfwKey, String description) {
-        KeySetting k = new KeySetting(name(name), KeySetting.isValidKey(glfwKey) ? glfwKey : org.lwjgl.glfw.GLFW.GLFW_KEY_UNKNOWN);
+        KeySetting k = new KeySetting(name(name), KeySetting.isValidKey(glfwKey) ? glfwKey : net.evadeclient.util.Keys.NONE);
         return k.describe(description);
     }
 

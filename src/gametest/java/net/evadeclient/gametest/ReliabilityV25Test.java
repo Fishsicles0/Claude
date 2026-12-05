@@ -201,7 +201,7 @@ public final class ReliabilityV25Test {
         ctx.waitTicks(5);
         ctx.takeScreenshot("evade-safe-start");
         String r = ctx.computeOnClient(c -> {
-            boolean open = c.currentScreen instanceof SafeStartScreen;
+            boolean open = c.screen instanceof SafeStartScreen;
             List<String> waiting = SafeStart.waitingModules();
             ShinyPots sp = EvadeClient.modules.get(ShinyPots.class);
             SafeStart.restore(sp.getName());

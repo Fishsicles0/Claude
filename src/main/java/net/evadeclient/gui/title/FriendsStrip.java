@@ -9,17 +9,16 @@ import net.evadeclient.social.SocialClient;
 import net.evadeclient.social.SocialState;
 import net.evadeclient.util.Theme;
 import net.evadeclient.util.UiFont.Role;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.PlayerSkinDrawer;
-import net.minecraft.client.gui.screen.narration.NarrationMessageBuilder;
-import net.minecraft.client.gui.screen.narration.NarrationPart;
-import net.minecraft.client.gui.widget.PressableWidget;
-import net.minecraft.client.input.AbstractInput;
-import net.minecraft.entity.player.SkinTextures;
-import net.minecraft.text.Text;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.AbstractButton;
+import net.minecraft.client.gui.components.PlayerFaceRenderer;
+import net.minecraft.client.gui.narration.NarratedElementType;
+import net.minecraft.client.gui.narration.NarrationElementOutput;
+import net.minecraft.client.input.InputWithModifiers;
+import net.minecraft.network.chat.Component;
 import net.minecraft.util.Util;
-
+import net.minecraft.world.entity.player.PlayerSkin;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -33,9 +32,9 @@ import java.util.function.Supplier;
  * then "+N"). It reads Friends' snapshot each frame, so it follows friends coming and going. Clicking it (or Enter)
  * opens the Friends page of the Evade menu. Shown only while Friends is on and you have friends.
  */
-public class FriendsStrip extends PressableWidget implements TitleTip {
+public class FriendsStrip extends AbstractButton implements TitleTip {
     static final int HEAD = 12;
-    private static final Map<UUID, Supplier<SkinTextures>> SKINS = new HashMap<>();
+    private static final Map<UUID, Supplier<PlayerSkin>> SKINS = new HashMap<>();
     private static final Map<UUID, Boolean> FETCHED = new HashMap<>();
 
     private final Runnable open;
@@ -55,7 +54,7 @@ public class FriendsStrip extends PressableWidget implements TitleTip {
     public FriendsStrip plane(float depth) { this.plane = depth; return this; }
 
     public FriendsStrip(int x, int y, int w, int h, Runnable open, Intro intro, double delayMs) {
-        super(x, y, w, h, Text.literal("Friends"));
+        super(x, y, w, h, Component.literal("Friends"));
         this.open = open;
         this.intro = intro;
         this.delayMs = delayMs;
@@ -90,33 +89,33 @@ public class FriendsStrip extends PressableWidget implements TitleTip {
     }
 
     @Override
-    public void onPress(AbstractInput input) {
+    public void onPress(InputWithModifiers input) {
         open.run();
     }
 
     @Override
-    protected void appendClickableNarrations(NarrationMessageBuilder builder) {
-        appendDefaultNarrations(builder);
+    protected void updateWidgetNarration(NarrationElementOutput builder) {
+        defaultButtonNarrationText(builder);
         List<SocialState.Person> on = online();
         StringBuilder sb = new StringBuilder(summary(on.size()));
         for (int i = 0; i < Math.min(5, on.size()); i++) sb.append(i == 0 ? ": " : ", ").append(on.get(i).name());
-        builder.put(NarrationPart.HINT, Text.literal(sb.toString()));
+        builder.add(NarratedElementType.HINT, Component.literal(sb.toString()));
     }
 
     @Override
-    protected void drawIcon(DrawContext ctx, int mouseX, int mouseY, float delta) {
+    protected void renderContents(GuiGraphics ctx, int mouseX, int mouseY, float delta) {
         long nowNs = System.nanoTime();
         float dt = Math.min(0.1f, (nowNs - lastFrame) / 1e9f);
         lastFrame = nowNs;
         float in = intro == null ? 1f : intro.p(delayMs, 380);
         if (in <= 0.001f) return;
-        MinecraftClient mc = MinecraftClient.getInstance();
-        boolean keyboardFocus = isFocused() && mc.getNavigationType().isKeyboard();
+        Minecraft mc = Minecraft.getInstance();
+        boolean keyboardFocus = isFocused() && mc.getLastInputType().isKeyboard();
         boolean hot = isHovered() || keyboardFocus;
         float h = Math.max(0f, Math.min(1f, Motion.spring(hover, hot ? 1f : 0f, Motion.SNAPPY, dt)));
 
         float base = Theme.fade;
-        var mm = ctx.getMatrices();
+        var mm = ctx.pose();
         mm.pushMatrix();
         try {
             Theme.fade = base * in;
@@ -159,7 +158,7 @@ public class FriendsStrip extends PressableWidget implements TitleTip {
                 SocialState.Person p = on.get(i);
                 int fx = x - i * step, fy = cy - HEAD / 2;
                 Theme.round(ctx, fx - 1, fy - 1, fx + HEAD + 1, fy + HEAD + 1, 0xFF0A0A0D, 3);
-                PlayerSkinDrawer.draw(ctx, skin(p.uuid(), p.name()).get(), fx, fy, HEAD, Theme.fa(0xFFFFFFFF));
+                PlayerFaceRenderer.draw(ctx, skin(p.uuid(), p.name()).get(), fx, fy, HEAD, Theme.fa(0xFFFFFFFF));
             }
             if (h > 0.01f) {
                 float b = Theme.fade;
@@ -178,19 +177,19 @@ public class FriendsStrip extends PressableWidget implements TitleTip {
      * has returned their profile (fetched once per friend per session, off the render thread; never in offline or
      * test modes).
      */
-    static Supplier<SkinTextures> skin(UUID id, String name) {
-        Supplier<SkinTextures> s = SKINS.get(id);
-        MinecraftClient mc = MinecraftClient.getInstance();
+    static Supplier<PlayerSkin> skin(UUID id, String name) {
+        Supplier<PlayerSkin> s = SKINS.get(id);
+        Minecraft mc = Minecraft.getInstance();
         if (s == null) {
-            s = mc.getSkinProvider().supplySkinTextures(new GameProfile(id, name), false);
+            s = mc.getSkinManager().createLookup(new GameProfile(id, name), false);
             SKINS.put(id, s);
         }
         if (!FETCHED.containsKey(id) && !SocialClient.isLoopback() && !MojangNames.offline) {
             FETCHED.put(id, true);
-            CompletableFuture.supplyAsync(() -> mc.getApiServices().sessionService().fetchProfile(id, false), Util.getDownloadWorkerExecutor())
+            CompletableFuture.supplyAsync(() -> mc.services().sessionService().fetchProfile(id, false), Util.nonCriticalIoPool())
                     .whenComplete((r, err) -> {
                         if (err != null || r == null) return;
-                        mc.execute(() -> SKINS.put(id, mc.getSkinProvider().supplySkinTextures(r.profile(), false)));
+                        mc.execute(() -> SKINS.put(id, mc.getSkinManager().createLookup(r.profile(), false)));
                     })
                     .exceptionally(e -> {
                         EvadeClient.LOG.debug("Title Screen: no profile for friend {}", id);

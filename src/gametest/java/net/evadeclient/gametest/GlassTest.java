@@ -19,10 +19,9 @@ import net.evadeclient.util.UiFont.Role;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.text.Text;
-
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
@@ -48,7 +47,7 @@ public final class GlassTest {
 
     private static void scale(ClientGameTestContext ctx, int w, int h, int gui) {
         ctx.getInput().resizeWindow(w, h);
-        ctx.runOnClient(c -> { c.options.getGuiScale().setValue(gui); c.onResolutionChanged(); });
+        ctx.runOnClient(c -> { c.options.guiScale().set(gui); c.resizeDisplay(); });
         ctx.waitTicks(3);
     }
 
@@ -67,25 +66,25 @@ public final class GlassTest {
         static final int[][] RECTS = {{40, 40, 260, 160}, {300, 40, 520, 160}, {40, 200, 260, 320}, {300, 200, 520, 320}};
         static final GlassStyle[] STYLES = {GlassStyle.WINDOW, GlassStyle.CARD, GlassStyle.DOCK, GlassStyle.SHEET};
 
-        public Probe() { super(Text.literal("Glass probe")); }
+        public Probe() { super(Component.literal("Glass probe")); }
 
-        @Override public void renderBackground(DrawContext ctx, int mx, int my, float d) {
+        @Override public void renderBackground(GuiGraphics ctx, int mx, int my, float d) {
             ctx.fill(0, 0, width, height, 0xFFFFFFFF);
             if (!pattern) return;
             int[] cols = {0xFFFF5566, 0xFFFBBF24, 0xFF34D399, 0xFF60A5FA, 0xFFA970FF, 0xFF1A1C22};
             for (int x = -height, i = 0; x < width; x += 22, i++) // diagonal-ish stripes as vertical bars
                 ctx.fill(Math.max(0, x + height / 2), 0, Math.max(0, x + height / 2 + 11), height, cols[i % cols.length]);
             for (int y = 0; y < height; y += 40) ctx.fill(0, y, width, y + 3, 0xFF101114);
-            var tr = net.minecraft.client.MinecraftClient.getInstance().textRenderer;
-            var m = ctx.getMatrices();
+            var tr = net.minecraft.client.Minecraft.getInstance().font;
+            var m = ctx.pose();
             m.pushMatrix();
             m.scale(6, 6);
-            ctx.drawText(tr, "EVADE GLASS", 10, 20, 0xFF000000, false);
-            ctx.drawText(tr, "liquid premium", 30, 60, 0xFFFFFFFF, true);
+            ctx.drawString(tr, "EVADE GLASS", 10, 20, 0xFF000000, false);
+            ctx.drawString(tr, "liquid premium", 30, 60, 0xFFFFFFFF, true);
             m.popMatrix();
         }
 
-        @Override public void render(DrawContext ctx, int mx, int my, float d) {
+        @Override public void render(GuiGraphics ctx, int mx, int my, float d) {
             super.render(ctx, mx, my, d);
             kit.begin(ctx, mx, my);
             for (int i = 0; i < RECTS.length; i++) {
@@ -103,7 +102,7 @@ public final class GlassTest {
             frames++;
         }
 
-        @Override public boolean shouldPause() { return false; }
+        @Override public boolean isPauseScreen() { return false; }
     }
 
     /** Black backdrop; a card, a pill and an emote wedge, solid magenta (Off) or as glass tinted magenta. */
@@ -111,11 +110,11 @@ public final class GlassTest {
         public boolean glass;
         static final float[][] BOUNDS = {{40, 40, 280, 180}, {320, 60, 640, 120}, {660, 20, 900, 320}};
 
-        public MaskProbe(boolean glass) { super(Text.literal("Mask probe")); this.glass = glass; }
+        public MaskProbe(boolean glass) { super(Component.literal("Mask probe")); this.glass = glass; }
 
-        @Override public void renderBackground(DrawContext ctx, int mx, int my, float d) { ctx.fill(0, 0, width, height, 0xFF000000); }
+        @Override public void renderBackground(GuiGraphics ctx, int mx, int my, float d) { ctx.fill(0, 0, width, height, 0xFF000000); }
 
-        @Override public void render(DrawContext ctx, int mx, int my, float d) {
+        @Override public void render(GuiGraphics ctx, int mx, int my, float d) {
             int mag = 0xFFFF00FF;
             for (int i = 0; i < 3; i++) {
                 UiShape.Shape s = i < 2 ? (i == 0 ? UiShape.shape(60, 50, 260, 170).radius(12) : UiShape.shape(330, 70, 630, 110).pill())
@@ -130,7 +129,7 @@ public final class GlassTest {
             }
         }
 
-        @Override public boolean shouldPause() { return false; }
+        @Override public boolean isPauseScreen() { return false; }
     }
 
     private static Path maskShot(ClientGameTestContext ctx, Glass.Mode m, String tag) {
@@ -284,7 +283,7 @@ public final class GlassTest {
         for (Glass.Mode m : new Glass.Mode[]{Glass.Mode.FULL, Glass.Mode.LITE}) {
             level(ctx, m);
             ctx.setScreen(Probe::new);
-            ctx.runOnClient(c -> ((Probe) c.currentScreen).pattern = true);
+            ctx.runOnClient(c -> ((Probe) c.screen).pattern = true);
             ctx.getInput().setCursorPos(560, 120);
             ctx.waitTicks(8);
             shot(ctx, "probe-pattern-" + m.name().toLowerCase(Locale.ROOT));
@@ -294,14 +293,14 @@ public final class GlassTest {
         level(ctx, Glass.Mode.LITE);
         ctx.setScreen(Probe::new);
         ctx.waitTicks(6);
-        ctx.runOnClient(c -> ((Probe) c.currentScreen).seg = "Four");
+        ctx.runOnClient(c -> ((Probe) c.screen).seg = "Four");
         ctx.waitTicks(1);
-        long mid = ctx.computeOnClient(c -> ((Probe) c.currentScreen).morphShapes);
+        long mid = ctx.computeOnClient(c -> ((Probe) c.screen).morphShapes);
         Path midShot = ctx.takeScreenshot("glass-morph-segmented");
         Path dir = shotDir();
         if (dir != null) try { Files.copy(midShot, dir.resolve("morph-segmented-mid.png"), StandardCopyOption.REPLACE_EXISTING); } catch (Exception ignored) {}
         ctx.waitTicks(40);
-        long settled = ctx.computeOnClient(c -> ((Probe) c.currentScreen).morphShapes);
+        long settled = ctx.computeOnClient(c -> ((Probe) c.screen).morphShapes);
         check(mid > 0 && settled == 0, "Evade Glass morph: the segmented thumb renders as a morph mid-transition (" + mid
                 + " morph shapes) and as a plain shape once settled (" + settled + ")");
         String reduced = ctx.computeOnClient(c -> {
@@ -336,7 +335,7 @@ public final class GlassTest {
         ctx.waitTicks(6);
         long[] acc = new long[3];
         ctx.runOnClient(c -> {
-            Screen s = c.currentScreen;
+            Screen s = c.screen;
             ScreenEvents.beforeRender(s).register((sc, dc, mx, my, d) -> acc[2] = System.nanoTime());
             ScreenEvents.afterRender(s).register((sc, dc, mx, my, d) -> {
                 if (acc[2] == 0) return;
@@ -359,14 +358,14 @@ public final class GlassTest {
     static void titleShots(ClientGameTestContext ctx) {
         for (int[] res : new int[][]{{1920, 1080, 2}, {3840, 2160, 4}}) {
             scale(ctx, res[0], res[1], res[2]);
-            int[] fb = ctx.computeOnClient(c -> new int[]{c.getWindow().getFramebufferWidth(), c.getWindow().getFramebufferHeight()});
+            int[] fb = ctx.computeOnClient(c -> new int[]{c.getWindow().getWidth(), c.getWindow().getHeight()});
             if (fb[0] < res[0]) { EvadeClient.LOG.info("[gametest] NOTE: window kept at {}x{}", fb[0], fb[1]); continue; }
             String tag = res[0] + "-gui" + res[2];
             for (String l : LEVELS) {
                 level(ctx, mode(l));
                 // The title only draws glass at Menu Effects Full (Light keeps its cheap cards on slow machines).
                 ctx.runOnClient(c -> EvadeClient.modules.get(net.evadeclient.module.misc.TitleScreenModule.class).effects.set("Full"));
-                ctx.runOnClient(c -> c.setScreen(new net.minecraft.client.gui.screen.TitleScreen()));
+                ctx.runOnClient(c -> c.setScreen(new net.minecraft.client.gui.screens.TitleScreen()));
                 ctx.getInput().setCursorPos(res[0] * 0.82, res[1] * 0.40);
                 ctx.waitTicks(50);
                 shot(ctx, "title-" + l + "-" + tag);
@@ -420,7 +419,7 @@ public final class GlassTest {
         });
         for (int[] res : new int[][]{{1920, 1080, 2}, {3840, 2160, 4}}) {
             scale(ctx, res[0], res[1], res[2]);
-            int[] fb = ctx.computeOnClient(c -> new int[]{c.getWindow().getFramebufferWidth(), c.getWindow().getFramebufferHeight()});
+            int[] fb = ctx.computeOnClient(c -> new int[]{c.getWindow().getWidth(), c.getWindow().getHeight()});
             if (fb[0] < res[0]) { EvadeClient.LOG.info("[gametest] NOTE: window kept at {}x{}", fb[0], fb[1]); continue; }
             String tag = res[0] + "-gui" + res[2];
             boolean big = res[0] > 2000;
@@ -442,7 +441,7 @@ public final class GlassTest {
                 ctx.runOnClient(c -> Notifications.clear());
                 // A kit dialog (the gallery's).
                 ctx.setScreen(() -> new KitGalleryScreen(null));
-                ctx.runOnClient(c -> ((KitGalleryScreen) c.currentScreen).dialog(true));
+                ctx.runOnClient(c -> ((KitGalleryScreen) c.screen).dialog(true));
                 ctx.waitTicks(14);
                 shot(ctx, "dialog-" + l + "-" + tag);
                 // HUD editor dock.
@@ -467,14 +466,14 @@ public final class GlassTest {
             level(ctx, Glass.Mode.FULL);
             ctx.setScreen(EvadeMenu::new);
             ctx.waitTicks(10);
-            ctx.runOnClient(c -> ((EvadeMenu) c.currentScreen).go(MenuPage.values()[Math.min(3, MenuPage.values().length - 1)]));
+            ctx.runOnClient(c -> ((EvadeMenu) c.screen).go(MenuPage.values()[Math.min(3, MenuPage.values().length - 1)]));
             ctx.waitTicks(1);
             shot(ctx, "morph-sidebar-mid-" + tag);
             ctx.waitTicks(20);
             shot(ctx, "morph-sidebar-settled-" + tag);
             ctx.setScreen(Probe::new);
             ctx.waitTicks(6);
-            ctx.runOnClient(c -> ((Probe) c.currentScreen).seg = "Four");
+            ctx.runOnClient(c -> ((Probe) c.screen).seg = "Four");
             ctx.waitTicks(1);
             shot(ctx, "morph-segmented-mid-" + tag);
             ctx.setScreen(() -> null);

@@ -19,10 +19,9 @@ import net.evadeclient.util.Benchmark;
 import net.evadeclient.util.Notifications;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.gui.screen.TitleScreen;
-
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.TitleScreen;
 import java.util.List;
 import java.util.Locale;
 
@@ -91,8 +90,8 @@ public final class FirstRun {
             boolean title = screen instanceof TitleScreen || screen instanceof EvadeTitleScreen;
             if (!menu && !title) return;
             MenuState.setSetupDone(true); // shown once, however it is left
-            client.send(() -> {
-                if (client.currentScreen == screen) client.setScreen(new SetupWizardScreen(screen));
+            client.schedule(() -> {
+                if (client.screen == screen) client.setScreen(new SetupWizardScreen(screen));
             });
         });
         ClientTickEvents.END_CLIENT_TICK.register(FirstRun::tickTune);
@@ -155,9 +154,9 @@ public final class FirstRun {
      * for the setup screen to show.
      */
     public static String startTune() {
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
         if (tuning) return "Already measuring…";
-        if (mc.player == null || mc.world == null) {
+        if (mc.player == null || mc.level == null) {
             MenuState.setTunePending(true);
             return "We’ll measure for 10 seconds the next time you join a world.";
         }
@@ -175,11 +174,11 @@ public final class FirstRun {
         return true;
     }
 
-    private static void tickTune(MinecraftClient mc) {
-        if (mc.player == null || mc.world == null) { joinedTicks = 0; return; }
+    private static void tickTune(Minecraft mc) {
+        if (mc.player == null || mc.level == null) { joinedTicks = 0; return; }
         joinedTicks++;
         // A tune picked outside a world starts a few seconds into the next one, once nothing is open.
-        if (!tuning && MenuState.tunePending() && joinedTicks > 100 && mc.currentScreen == null && !Benchmark.running()) {
+        if (!tuning && MenuState.tunePending() && joinedTicks > 100 && mc.screen == null && !Benchmark.running()) {
             Notifications.push("Tune for my PC", "Measuring your FPS for 10 seconds…", true);
             beginRun();
         }

@@ -3,6 +3,7 @@ package net.evadeclient.module.visuals;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.mojang.authlib.GameProfile;
+import com.mojang.blaze3d.platform.NativeImage;
 import net.evadeclient.EvadeClient;
 import net.evadeclient.module.Category;
 import net.evadeclient.module.Module;
@@ -12,22 +13,20 @@ import net.evadeclient.setting.StatusSetting;
 import net.evadeclient.setting.StringSetting;
 import net.evadeclient.util.Notifications;
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.screen.ChatScreen;
-import net.minecraft.client.network.AbstractClientPlayerEntity;
-import net.minecraft.client.network.ClientPlayNetworkHandler;
-import net.minecraft.client.network.PlayerListEntry;
-import net.minecraft.client.texture.NativeImage;
-import net.minecraft.client.texture.NativeImageBackedTexture;
-import net.minecraft.client.util.DefaultSkinHelper;
-import net.minecraft.entity.player.PlayerSkinType;
-import net.minecraft.entity.player.SkinTextures;
-import net.minecraft.text.StringVisitable;
-import net.minecraft.text.Style;
-import net.minecraft.util.AssetInfo;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.ChatScreen;
+import net.minecraft.client.multiplayer.ClientPacketListener;
+import net.minecraft.client.multiplayer.PlayerInfo;
+import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.client.resources.DefaultPlayerSkin;
+import net.minecraft.core.ClientAsset;
+import net.minecraft.network.chat.FormattedText;
+import net.minecraft.network.chat.Style;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Util;
-
+import net.minecraft.world.entity.player.PlayerModelType;
+import net.minecraft.world.entity.player.PlayerSkin;
 import java.io.IOException;
 import java.io.InputStream;
 import java.lang.ref.WeakReference;
@@ -115,7 +114,7 @@ public class NickHider extends Module {
 
     /** Everyone this connection has shown (never shrinks, so old chat lines stay hidden after someone leaves). */
     private final LinkedHashMap<UUID, Seen> seen = new LinkedHashMap<>();
-    private WeakReference<ClientPlayNetworkHandler> seenFor = new WeakReference<>(null);
+    private WeakReference<ClientPacketListener> seenFor = new WeakReference<>(null);
     private int seenListSize = -1, nextNumber = 1;
     private record Seen(String name, int number) {}
 
@@ -152,8 +151,8 @@ public class NickHider extends Module {
         if (text == null || text.isEmpty()) return text;
         NickHider n = active();
         if (n == null) return text;
-        MinecraftClient mc = MinecraftClient.getInstance();
-        if (mc == null || !mc.isOnThread()) return text;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc == null || !mc.isSameThread()) return text;
         if (n.hideOthers.get()) n.noticeNewPlayers(mc);
         Swap s = n.swap(mc);
         if (s.idle() || text.length() < s.minLength || !s.mayMatch(text)) return text;
@@ -187,15 +186,15 @@ public class NickHider extends Module {
      * shows the nickname when drawn and the real text everywhere else. Built once per translation and cached by
      * the game, so it decides on every visit rather than when it is made.
      */
-    public static StringVisitable translationArgument(String raw) {
-        return new StringVisitable() {
+    public static FormattedText translationArgument(String raw) {
+        return new FormattedText() {
             @Override
-            public <T> Optional<T> visit(StringVisitable.Visitor<T> visitor) {
+            public <T> Optional<T> visit(FormattedText.ContentConsumer<T> visitor) {
                 return visitor.accept(raw);
             }
 
             @Override
-            public <T> Optional<T> visit(StringVisitable.StyledVisitor<T> styledVisitor, Style style) {
+            public <T> Optional<T> visit(FormattedText.StyledContentConsumer<T> styledVisitor, Style style) {
                 return styledVisitor.accept(style, replace(raw));
             }
 
@@ -207,9 +206,9 @@ public class NickHider extends Module {
     }
 
     /** The swap for the current session name, nickname, flags and aliases. */
-    private Swap swap(MinecraftClient mc) {
-        var session = mc.getSession();
-        String real = session == null || session.getUsername() == null ? "" : session.getUsername();
+    private Swap swap(Minecraft mc) {
+        var session = mc.getUser();
+        String real = session == null || session.getName() == null ? "" : session.getName();
         String raw = nick.get();
         boolean ic = ignoreCase.get(), ww = wholeWord.get();
         Aliases a = hideOthers.get() ? aliases : null;
@@ -519,14 +518,14 @@ public class NickHider extends Module {
      * Called before every swap while Hide Others is on: picks up players as soon as the list changes size, so a
      * join message is already wrapped with the new player's alias. Same-size changes are caught on the next tick.
      */
-    private void noticeNewPlayers(MinecraftClient mc) {
-        ClientPlayNetworkHandler nh = mc.getNetworkHandler();
+    private void noticeNewPlayers(Minecraft mc) {
+        ClientPacketListener nh = mc.getConnection();
         if (nh == null) {
             if (!seen.isEmpty() || aliases != null) forgetPlayers();
             return;
         }
         Aliases a = aliases;
-        if (seenFor.get() != nh || nh.getPlayerList().size() != seenListSize || a == null || !a.style().equals(othersStyle.get())) {
+        if (seenFor.get() != nh || nh.getOnlinePlayers().size() != seenListSize || a == null || !a.style().equals(othersStyle.get())) {
             updateSeen(mc, nh, false);
         }
     }
@@ -536,7 +535,7 @@ public class NickHider extends Module {
      * names that can't be player names and names made only of digits (they would hide numbers on screen) are left
      * out. Returns whether anyone new was added.
      */
-    private boolean updateSeen(MinecraftClient mc, ClientPlayNetworkHandler nh, boolean withWorld) {
+    private boolean updateSeen(Minecraft mc, ClientPacketListener nh, boolean withWorld) {
         boolean added = false;
         if (seenFor.get() != nh) {
             seen.clear();
@@ -544,14 +543,14 @@ public class NickHider extends Module {
             seenFor = new WeakReference<>(nh);
             aliases = null;
         }
-        Collection<PlayerListEntry> list = nh.getPlayerList();
-        for (PlayerListEntry e : list) {
+        Collection<PlayerInfo> list = nh.getOnlinePlayers();
+        for (PlayerInfo e : list) {
             GameProfile p = e.getProfile();
             if (p != null && see(p.id(), p.name())) added = true;
         }
-        if (withWorld && mc.world != null) {
-            for (AbstractClientPlayerEntity p : mc.world.getPlayers()) {
-                if (see(p.getUuid(), p.getGameProfile().name())) added = true;
+        if (withWorld && mc.level != null) {
+            for (AbstractClientPlayer p : mc.level.players()) {
+                if (see(p.getUUID(), p.getGameProfile().name())) added = true;
             }
         }
         seenListSize = list.size();
@@ -637,19 +636,19 @@ public class NickHider extends Module {
 
     // ------------------------------------------------------------------ skins
 
-    private static final SkinTextures STEVE = new SkinTextures(
-            new AssetInfo.TextureAssetInfo(Identifier.ofVanilla("entity/player/wide/steve")), null, null, PlayerSkinType.WIDE, true);
-    private static final SkinTextures ALEX = new SkinTextures(
-            new AssetInfo.TextureAssetInfo(Identifier.ofVanilla("entity/player/slim/alex")), null, null, PlayerSkinType.SLIM, true);
-    private static final Identifier CUSTOM_ID = Identifier.of("evade", "nick_hider/custom_skin");
-    private static final SkinTextures CUSTOM_WIDE = new SkinTextures(
-            new AssetInfo.TextureAssetInfo(CUSTOM_ID, CUSTOM_ID), null, null, PlayerSkinType.WIDE, true);
-    private static final SkinTextures CUSTOM_SLIM = new SkinTextures(
-            new AssetInfo.TextureAssetInfo(CUSTOM_ID, CUSTOM_ID), null, null, PlayerSkinType.SLIM, true);
+    private static final PlayerSkin STEVE = new PlayerSkin(
+            new ClientAsset.ResourceTexture(Identifier.withDefaultNamespace("entity/player/wide/steve")), null, null, PlayerModelType.WIDE, true);
+    private static final PlayerSkin ALEX = new PlayerSkin(
+            new ClientAsset.ResourceTexture(Identifier.withDefaultNamespace("entity/player/slim/alex")), null, null, PlayerModelType.SLIM, true);
+    private static final Identifier CUSTOM_ID = Identifier.fromNamespaceAndPath("evade", "nick_hider/custom_skin");
+    private static final PlayerSkin CUSTOM_WIDE = new PlayerSkin(
+            new ClientAsset.ResourceTexture(CUSTOM_ID, CUSTOM_ID), null, null, PlayerModelType.WIDE, true);
+    private static final PlayerSkin CUSTOM_SLIM = new PlayerSkin(
+            new ClientAsset.ResourceTexture(CUSTOM_ID, CUSTOM_ID), null, null, PlayerModelType.SLIM, true);
     private static final long MAX_SKIN_BYTES = 8L << 20;
 
     /** The custom skin texture while one is registered (client thread). */
-    private NativeImageBackedTexture customTexture;
+    private DynamicTexture customTexture;
     /** Modification time and size of the skin.png last loaded or tried, so it is only read again once it changes. */
     private long customStamp = Long.MIN_VALUE;
     private int customCheckIn;
@@ -658,39 +657,39 @@ public class NickHider extends Module {
     private String fileStatus = "";
     private long fileStatusAt;
     /** The last skin whose cape was hidden, and the result (the skin supplier hands back the same instance). */
-    private SkinTextures capedSkin, capelessSkin;
+    private PlayerSkin capedSkin, capelessSkin;
 
     /** Whether {@code id} is you: your player in the world, or your account (they differ behind some proxies). */
     public static boolean isSelf(UUID id) {
         if (id == null) return false;
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
         if (mc == null) return false;
-        if (mc.player != null && id.equals(mc.player.getUuid())) return true;
-        return mc.getSession() != null && mc.uuidEquals(id);
+        if (mc.player != null && id.equals(mc.player.getUUID())) return true;
+        return mc.getUser() != null && mc.isLocalPlayer(id);
     }
 
     /** The skin to show for the player {@code id} (only ever on your screen). */
-    public static SkinTextures skin(UUID id, SkinTextures original) {
+    public static PlayerSkin skin(UUID id, PlayerSkin original) {
         NickHider n = active();
         if (n == null || id == null || original == null) return original;
         if (isSelf(id)) return n.ownSkinFor(id, original);
-        return n.hideOthersSkins.get() ? DefaultSkinHelper.getSkinTextures(id) : original;
+        return n.hideOthersSkins.get() ? DefaultPlayerSkin.get(id) : original;
     }
 
-    private SkinTextures ownSkinFor(UUID id, SkinTextures original) {
-        SkinTextures s = switch (ownSkin.get()) {
-            case "Default" -> DefaultSkinHelper.getSkinTextures(id);
+    private PlayerSkin ownSkinFor(UUID id, PlayerSkin original) {
+        PlayerSkin s = switch (ownSkin.get()) {
+            case "Default" -> DefaultPlayerSkin.get(id);
             case "Steve" -> STEVE;
             case "Alex" -> ALEX;
             // Until skin.png has loaded (or when it can't be), a default skin rather than the real one.
-            case CUSTOM_FILE -> customTexture == null ? DefaultSkinHelper.getSkinTextures(id)
+            case CUSTOM_FILE -> customTexture == null ? DefaultPlayerSkin.get(id)
                     : customModel.is("Slim") ? CUSTOM_SLIM : CUSTOM_WIDE;
             default -> original;
         };
         if (s != original || !hideCape.get() || original.cape() == null && original.elytra() == null) return s;
-        SkinTextures caped = capedSkin, capeless = capelessSkin;
+        PlayerSkin caped = capedSkin, capeless = capelessSkin;
         if (caped == original && capeless != null) return capeless;
-        capeless = new SkinTextures(original.body(), null, null, original.model(), original.secure());
+        capeless = new PlayerSkin(original.body(), null, null, original.model(), original.secure());
         capedSkin = original;
         capelessSkin = capeless;
         return capeless;
@@ -743,9 +742,9 @@ public class NickHider extends Module {
             int w = image.getWidth(), h = image.getHeight();
             if (!skinSize(w, h)) return "skin.png is " + w + "x" + h + ": a skin is 64x64 or 64x32";
             image = toModernLayout(image);
-            NativeImageBackedTexture texture = new NativeImageBackedTexture(() -> "Evade Nick Hider skin", image);
+            DynamicTexture texture = new DynamicTexture(() -> "Evade Nick Hider skin", image);
             image = null; // owned by the texture now
-            mc.getTextureManager().registerTexture(CUSTOM_ID, texture); // closes the one it replaces
+            mc.getTextureManager().register(CUSTOM_ID, texture); // closes the one it replaces
             customTexture = texture;
             return null;
         } catch (IOException | RuntimeException e) {
@@ -789,17 +788,17 @@ public class NickHider extends Module {
 
     private static void opaque(NativeImage image, int x1, int y1, int x2, int y2) {
         for (int x = x1; x < x2; x++) {
-            for (int y = y1; y < y2; y++) image.setColorArgb(x, y, image.getColorArgb(x, y) | 0xFF000000);
+            for (int y = y1; y < y2; y++) image.setPixel(x, y, image.getPixel(x, y) | 0xFF000000);
         }
     }
 
     /** A classic skin's hat layer drawn fully opaque was never meant as a hat: make it see-through, like the game. */
     private static void clearIfOpaque(NativeImage image, int x1, int y1, int x2, int y2) {
         for (int x = x1; x < x2; x++) {
-            for (int y = y1; y < y2; y++) if ((image.getColorArgb(x, y) >>> 24) < 128) return;
+            for (int y = y1; y < y2; y++) if ((image.getPixel(x, y) >>> 24) < 128) return;
         }
         for (int x = x1; x < x2; x++) {
-            for (int y = y1; y < y2; y++) image.setColorArgb(x, y, image.getColorArgb(x, y) & 0xFFFFFF);
+            for (int y = y1; y < y2; y++) image.setPixel(x, y, image.getPixel(x, y) & 0xFFFFFF);
         }
     }
 
@@ -812,7 +811,7 @@ public class NickHider extends Module {
     private void dropCustomTexture() {
         if (customTexture == null) return;
         customTexture = null;
-        mc.getTextureManager().destroyTexture(CUSTOM_ID);
+        mc.getTextureManager().release(CUSTOM_ID);
     }
 
     private void releaseCustomSkin() {
@@ -862,7 +861,7 @@ public class NickHider extends Module {
         Path dir = skinPath().getParent();
         try {
             Files.createDirectories(dir);
-            Util.getOperatingSystem().open(dir.toFile());
+            Util.getPlatform().openPath(dir);
         } catch (IOException | RuntimeException e) {
             EvadeClient.LOG.warn("Couldn't open {}", dir, e);
         }
@@ -895,12 +894,12 @@ public class NickHider extends Module {
     private void refreshChat() {
         chatKey = currentKey();
         chatRefreshPending = false;
-        if (mc.inGameHud != null) mc.inGameHud.getChatHud().reset();
+        if (mc.gui != null) mc.gui.getChat().rescaleChat();
     }
 
     private String currentKey() {
-        var session = mc.getSession();
-        return (session == null ? "" : session.getUsername()) + "\n" + nick.get() + "\n" + ignoreCase.get() + wholeWord.get()
+        var session = mc.getUser();
+        return (session == null ? "" : session.getName()) + "\n" + nick.get() + "\n" + ignoreCase.get() + wholeWord.get()
                 + "\n" + (hideOthers.get() ? othersStyle.get() : "-");
     }
 
@@ -922,7 +921,7 @@ public class NickHider extends Module {
     @Override
     public void onTick() {
         if (hideOthers.get()) {
-            ClientPlayNetworkHandler nh = mc.getNetworkHandler();
+            ClientPacketListener nh = mc.getConnection();
             // Someone the size check missed (a swap in the same packet, a player only seen in the world):
             // their name may already be in wrapped chat lines.
             if (nh != null && updateSeen(mc, nh, true)) chatRefreshPending = true;
@@ -930,7 +929,7 @@ public class NickHider extends Module {
         swap(mc); // build outside rendering when something changed
         if (!currentKey().equals(chatKey)) chatRefreshPending = true;
         // Re-wrapping jumps the chat back to the newest line: wait until it is closed.
-        if (chatRefreshPending && !(mc.currentScreen instanceof ChatScreen)) refreshChat();
+        if (chatRefreshPending && !(mc.screen instanceof ChatScreen)) refreshChat();
         tickCustomSkin();
     }
 

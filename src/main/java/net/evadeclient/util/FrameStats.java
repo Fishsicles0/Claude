@@ -1,8 +1,7 @@
 package net.evadeclient.util;
 
-import net.minecraft.client.MinecraftClient;
-
 import java.util.Arrays;
+import net.minecraft.client.Minecraft;
 
 /**
  * Records how long every frame took (measured at the end of each frame) for the FPS widget, the Frame Time Graph
@@ -71,7 +70,12 @@ public final class FrameStats {
         if (now - refreshCheckedMs >= 2000 || now < refreshCheckedMs) {
             refreshCheckedMs = now;
             try {
-                int hz = MinecraftClient.getInstance().getWindow().getRefreshRate();
+                //#if MC26
+                //$$ var dm = org.lwjgl.sdl.SDLVideo.SDL_GetCurrentDisplayMode(org.lwjgl.sdl.SDLVideo.SDL_GetDisplayForWindow(Minecraft.getInstance().getWindow().handle()));
+                //$$ int hz = dm == null ? 0 : Math.round(dm.refresh_rate());
+                //#else
+                int hz = Minecraft.getInstance().getWindow().getRefreshRate();
+                //#endif
                 if (hz > 0) refreshHz = hz;
             } catch (RuntimeException ignored) {
                 // No window yet, or called off the render thread: keep the last known rate.

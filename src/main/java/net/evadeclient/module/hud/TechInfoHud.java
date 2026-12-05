@@ -1,19 +1,20 @@
 package net.evadeclient.module.hud;
 
+import net.evadeclient.util.Chunks;
+
 import net.evadeclient.module.TextHudModule;
 import net.evadeclient.setting.BooleanSetting;
 import net.evadeclient.util.SlimeChunks;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.server.integrated.IntegratedServer;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.ChunkPos;
-import net.minecraft.world.LightType;
-import net.minecraft.world.LocalDifficulty;
-import net.minecraft.world.MoonPhase;
-import net.minecraft.world.World;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.server.IntegratedServer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.attribute.EnvironmentAttributes;
-
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LightLayer;
+import net.minecraft.world.level.MoonPhase;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -49,21 +50,21 @@ public class TechInfoHud extends TextHudModule {
 
     @Override
     protected List<String> lines(boolean preview) {
-        ClientWorld w = mc.world;
+        ClientLevel w = mc.level;
         var p = mc.player;
         if (w == null || p == null) return preview ? sample() : List.of();
         List<String> out = new ArrayList<>(8);
-        BlockPos feet = p.getBlockPos();
+        BlockPos feet = p.blockPosition();
         if (light.get()) {
-            out.add("Light: " + w.getLightLevel(LightType.BLOCK, feet) + " block, " + w.getLightLevel(LightType.SKY, feet) + " sky");
+            out.add("Light: " + w.getBrightness(LightLayer.BLOCK, feet) + " block, " + w.getBrightness(LightLayer.SKY, feet) + " sky");
         }
-        if (slime.get()) out.add("Slime Chunk: " + slimeText(w, p.getChunkPos()));
-        if (moon.get() && !w.getDimension().hasFixedTime()) out.add("Moon: " + moonName(w, feet));
+        if (slime.get()) out.add("Slime Chunk: " + slimeText(w, p.chunkPosition()));
+        if (moon.get() && !w.dimensionType().hasFixedTime()) out.add("Moon: " + moonName(w, feet));
         if (weather.get()) out.add("Weather: " + (w.isThundering() ? "Thunder" : w.isRaining() ? "Rain" : "Clear"));
         if (difficulty.get()) out.add("Difficulty: " + difficultyText(w, feet));
         if (dimension.get()) out.add("Dimension: " + dimensionName(w));
-        if (entities.get()) out.add("Entities: " + w.getRegularEntityCount());
-        if (chunks.get()) out.add("Chunks: " + w.getChunkManager().getLoadedChunkCount());
+        if (entities.get()) out.add("Entities: " + w.getEntityCount());
+        if (chunks.get()) out.add("Chunks: " + w.getChunkSource().getLoadedChunksCount());
         return out;
     }
 
@@ -72,55 +73,55 @@ public class TechInfoHud extends TextHudModule {
     }
 
     /** "Yes", "No", "Overworld only" or "needs a seed". */
-    static String slimeText(ClientWorld w, ChunkPos chunk) {
-        if (w.getRegistryKey() != World.OVERWORLD) return "Overworld only";
+    static String slimeText(ClientLevel w, ChunkPos chunk) {
+        if (w.dimension() != Level.OVERWORLD) return "Overworld only";
         Long seed = SlimeChunks.seed();
         if (seed == null) return "needs a seed";
-        return SlimeChunks.isSlimeChunk(seed, chunk.x, chunk.z) ? "Yes" : "No";
+        return SlimeChunks.isSlimeChunk(seed, Chunks.x(chunk), Chunks.z(chunk)) ? "Yes" : "No";
     }
 
-    static String moonName(ClientWorld w, BlockPos pos) {
+    static String moonName(ClientLevel w, BlockPos pos) {
         MoonPhase phase;
         try {
-            phase = w.getEnvironmentAttributes().getAttributeValue(EnvironmentAttributes.MOON_PHASE_VISUAL, pos);
+            phase = w.environmentAttributes().getValue(EnvironmentAttributes.MOON_PHASE, pos);
         } catch (RuntimeException e) {
             phase = null;
         }
-        return phase == null ? "Unknown" : title(phase.asString());
+        return phase == null ? "Unknown" : title(phase.getSerializedName());
     }
 
     /** The last local difficulty the integrated server worked out for you (NaN for none), and when it was asked. */
     private volatile float localDifficulty = Float.NaN;
     private long localAskedAt = -100;
 
-    private String difficultyText(ClientWorld w, BlockPos pos) {
-        String base = title(w.getDifficulty().getName());
+    private String difficultyText(ClientLevel w, BlockPos pos) {
+        String base = title(w.getDifficulty().getSerializedName());
         // Local difficulty needs the chunk's inhabited time, which only the integrated server has (F3 reads it from
         // there too). It is asked for on the server's own thread once a second, never from this one.
-        IntegratedServer server = mc.getServer();
-        if (server == null || !mc.isIntegratedServerRunning()) { localDifficulty = Float.NaN; return base; }
+        IntegratedServer server = mc.getSingleplayerServer();
+        if (server == null || !mc.hasSingleplayerServer()) { localDifficulty = Float.NaN; return base; }
         long now = net.evadeclient.EvadeClient.ticks;
         if (now - localAskedAt >= 20) {
             localAskedAt = now;
-            var key = w.getRegistryKey();
-            BlockPos at = pos.toImmutable();
+            var key = w.dimension();
+            BlockPos at = pos.immutable();
             server.execute(() -> {
-                ServerWorld sw = server.getWorld(key);
-                if (sw == null || !sw.isChunkLoaded(at.getX() >> 4, at.getZ() >> 4)) return;
-                LocalDifficulty ld = sw.getLocalDifficulty(at);
-                localDifficulty = ld.getLocalDifficulty();
+                ServerLevel sw = server.getLevel(key);
+                if (sw == null || !sw.hasChunk(at.getX() >> 4, at.getZ() >> 4)) return;
+                DifficultyInstance ld = sw.getCurrentDifficultyAt(at);
+                localDifficulty = ld.getEffectiveDifficulty();
             });
         }
         float ld = localDifficulty;
         return Float.isNaN(ld) ? base : String.format(Locale.ROOT, "%s (local %.2f)", base, ld);
     }
 
-    private static String dimensionName(ClientWorld w) {
-        var key = w.getRegistryKey();
-        if (key == World.OVERWORLD) return "Overworld";
-        if (key == World.NETHER) return "Nether";
-        if (key == World.END) return "The End";
-        return key.getValue().toString();
+    private static String dimensionName(ClientLevel w) {
+        var key = w.dimension();
+        if (key == Level.OVERWORLD) return "Overworld";
+        if (key == Level.NETHER) return "Nether";
+        if (key == Level.END) return "The End";
+        return key.identifier().toString();
     }
 
     /** "full_moon" or "normal" as "Full Moon", "Normal". */

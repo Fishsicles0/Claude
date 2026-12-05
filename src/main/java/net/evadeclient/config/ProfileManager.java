@@ -1,5 +1,7 @@
 package net.evadeclient.config;
 
+import net.evadeclient.util.Keys;
+
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -12,8 +14,7 @@ import net.evadeclient.setting.Setting;
 import net.evadeclient.util.Notifications;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.client.network.ServerAddress;
-
+import net.minecraft.client.multiplayer.resolver.ServerAddress;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -583,7 +584,7 @@ public class ProfileManager {
             JsonObject src = ConfigManager.object(cfg, m.getName());
             JsonObject e = new JsonObject();
             e.addProperty("enabled", ConfigManager.bool(src == null ? null : src.get("enabled"), config.defaultEnabled(m)));
-            e.addProperty("key", m.getKey()); // codes never carry keybinds: yours stay
+            e.addProperty("key", Keys.toStored(m.getKey())); // codes never carry keybinds: yours stay
             if (m.isHoldBind()) e.addProperty("bindMode", "hold");
             if (m.getBindMods() != 0) e.addProperty("bindMods", m.getBindMods());
             JsonObject from = ConfigManager.object(src, "settings");
@@ -680,8 +681,8 @@ public class ProfileManager {
         if (raw.isEmpty()) return "";
         String fallback = raw.toLowerCase(Locale.ROOT);
         try {
-            ServerAddress parsed = ServerAddress.parse(raw);
-            String host = parsed.getAddress().toLowerCase(Locale.ROOT);
+            ServerAddress parsed = ServerAddress.parseString(raw);
+            String host = parsed.getHost().toLowerCase(Locale.ROOT);
             // parse() answers "server.invalid" for anything it can't read.
             if (host.equals("server.invalid") && !fallback.startsWith("server.invalid")) return fallback;
             while (host.endsWith(".")) host = host.substring(0, host.length() - 1);

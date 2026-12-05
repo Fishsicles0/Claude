@@ -2,13 +2,12 @@ package net.evadeclient.gametest;
 
 import net.evadeclient.util.UiFont;
 import net.evadeclient.util.UiFont.Role;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.texture.NativeImage;
-import net.minecraft.client.util.ScreenshotRecorder;
-import net.minecraft.text.Text;
-
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+import com.mojang.blaze3d.platform.NativeImage;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
@@ -37,7 +36,7 @@ final class KitCheckScreens {
         Legibility() { this(false); }
 
         Legibility(boolean caps) {
-            super(Text.literal("Legibility probe"));
+            super(Component.literal("Legibility probe"));
             this.caps = caps;
             Role[] roles = {Role.TINY, Role.SMALL, Role.LABEL, Role.BODY};
             float[] scales = {1f, 0.71f, 0.5f};
@@ -50,16 +49,16 @@ final class KitCheckScreens {
         static final String CAPS_PROBE = "PINNED VISUALS OPTIONS 118";
 
         @Override
-        public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
+        public void render(GuiGraphics ctx, int mouseX, int mouseY, float delta) {
             ctx.fill(0, 0, width, height, 0xFF000000);
             glyphs.clear();
-            var tr = MinecraftClient.getInstance().textRenderer;
+            var tr = Minecraft.getInstance().font;
             int cy = 8;
             if (caps) for (float s : new float[]{1f, 1.5f}) for (boolean compact : new boolean[]{false, true}) {
                 Role r = compact ? UiFont.CAPS_COMPACT : Role.CAPS;
                 float track = compact ? UiFont.CAPS_COMPACT_TRACKING : 0.9f;
                 int lx = 8;
-                var m = ctx.getMatrices();
+                var m = ctx.pose();
                 m.pushMatrix();
                 m.translate(lx, cy);
                 m.scale(s, s);
@@ -78,7 +77,7 @@ final class KitCheckScreens {
             }
             if (caps) return;
             for (Line l : lines) {
-                var m = ctx.getMatrices();
+                var m = ctx.pose();
                 m.pushMatrix();
                 m.translate(8, l.y());
                 m.scale(l.scale(), l.scale());
@@ -99,7 +98,7 @@ final class KitCheckScreens {
             }
         }
 
-        @Override public boolean shouldPause() { return false; }
+        @Override public boolean isPauseScreen() { return false; }
     }
 
     /**
@@ -107,14 +106,14 @@ final class KitCheckScreens {
      * the GPU copy completes. Call on the render thread; poll {@code out} from the test thread.
      */
     static void grab(AtomicReference<int[]> out) {
-        MinecraftClient mc = MinecraftClient.getInstance();
-        ScreenshotRecorder.takeScreenshot(mc.getFramebuffer(), img -> {
+        Minecraft mc = Minecraft.getInstance();
+        Screenshot.takeScreenshot(mc.getMainRenderTarget(), img -> {
             try (NativeImage im = img) {
                 int w = im.getWidth(), h = im.getHeight();
                 int[] px = new int[w * h + 2];
                 px[0] = w;
                 px[1] = h;
-                for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) px[2 + y * w + x] = im.getColorArgb(x, y);
+                for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) px[2 + y * w + x] = im.getPixel(x, y);
                 out.set(px);
             }
         });

@@ -4,8 +4,7 @@ import net.evadeclient.module.TextHudModule;
 import net.evadeclient.setting.BooleanSetting;
 import net.evadeclient.setting.ModeSetting;
 import net.evadeclient.util.TpsEstimator;
-import net.minecraft.network.packet.Packet;
-
+import net.minecraft.network.protocol.Packet;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;

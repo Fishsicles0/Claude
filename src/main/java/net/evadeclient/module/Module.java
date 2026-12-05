@@ -1,16 +1,16 @@
 package net.evadeclient.module;
 
+import net.evadeclient.util.Keys;
 import net.evadeclient.render.RenderContext;
 import net.evadeclient.setting.Setting;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.entity.Entity;
-import org.lwjgl.glfw.GLFW;
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.entity.Entity;
 
 import java.util.ArrayList;
 import java.util.List;
 
 public abstract class Module {
-    protected static final MinecraftClient mc = MinecraftClient.getInstance();
+    protected static final Minecraft mc = Minecraft.getInstance();
 
     private final String name;
     private final String description;
@@ -23,7 +23,7 @@ public abstract class Module {
     private boolean visible = true;
 
     protected Module(String name, String description, Category category) {
-        this(name, description, category, GLFW.GLFW_KEY_UNKNOWN);
+        this(name, description, category, Keys.NONE);
     }
 
     protected Module(String name, String description, Category category, int key) {
@@ -45,7 +45,7 @@ public abstract class Module {
     public void onRender(RenderContext ctx) {}
 
     /** Called every frame while enabled, on the 2D HUD layer (labels that follow world positions, etc.). */
-    public void onHud(net.minecraft.client.gui.DrawContext ctx, float tickDelta) {}
+    public void onHud(net.minecraft.client.gui.GuiGraphics ctx, float tickDelta) {}
 
     /** Called right before the local player attacks {@code target}. */
     public void onAttack(Entity target) {}
@@ -55,7 +55,7 @@ public abstract class Module {
      * packets the network mixin forwards: world time, entity damage, health and game state changes. Keep it cheap
      * and never send anything back; it exists so modules can react to what the server just told the client.
      */
-    public void onServerPacket(net.minecraft.network.packet.Packet<?> packet) {}
+    public void onServerPacket(net.minecraft.network.protocol.Packet<?> packet) {}
 
     /**
      * Called after this module's settings were loaded from a config or profile. {@code settings} is the raw saved

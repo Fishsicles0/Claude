@@ -1,5 +1,6 @@
 package net.evadeclient.module.visuals;
 
+import net.evadeclient.util.Keys;
 import com.google.gson.JsonObject;
 import net.evadeclient.EvadeClient;
 import net.evadeclient.gui.EvadeMenu;
@@ -9,9 +10,8 @@ import net.evadeclient.setting.BooleanSetting;
 import net.evadeclient.setting.KeySetting;
 import net.evadeclient.setting.ModeSetting;
 import net.evadeclient.setting.NumberSetting;
-import net.minecraft.client.option.Perspective;
-import net.minecraft.util.math.MathHelper;
-import org.lwjgl.glfw.GLFW;
+import net.minecraft.client.CameraType;
+import net.minecraft.util.Mth;
 
 /**
  * Camera Distance: set how far back the third-person camera sits (4 is vanilla), separately for the front view, with
@@ -40,7 +40,7 @@ public class CameraClip extends Module {
             .describe("How quickly the smooth camera catches up; higher is snappier."));
     private final BooleanSetting scrollAdjust = add(new BooleanSetting("Scroll To Adjust", false)
             .describe("Scroll the mouse wheel in third person to move the camera closer or further. Off keeps hotbar scrolling as normal."));
-    private final KeySetting scrollKey = add(new KeySetting("Scroll Key", GLFW.GLFW_KEY_UNKNOWN, true)
+    private final KeySetting scrollKey = add(new KeySetting("Scroll Key", Keys.NONE, true)
             .describe("Only adjust the distance while this key is held, so scrolling still changes your hotbar slot otherwise. None: always adjust in third person."));
     private final NumberSetting scrollStep = add(new NumberSetting("Scroll Step", 0.5, 0.25, 2.0, 0.25)
             .describe("Blocks the camera moves per scroll notch."));
@@ -49,7 +49,7 @@ public class CameraClip extends Module {
                     + "Your aim does not move, so a third-person crosshair no longer lines up exactly with what you hit."));
     private final NumberSetting heightOffset = add(new NumberSetting("Height Offset", 0, -1.0, 1.0, 0.1)
             .describe("Raise or lower the back view. It stops at ceilings and floors."));
-    private final KeySetting swapKey = add(new KeySetting("Swap Shoulder Key", GLFW.GLFW_KEY_UNKNOWN, true)
+    private final KeySetting swapKey = add(new KeySetting("Swap Shoulder Key", Keys.NONE, true)
             .describe("Press to move the camera to your other shoulder."));
 
     /** Part of a scroll notch not applied yet (smooth-scrolling touchpads send fractions of a notch). */
@@ -105,7 +105,7 @@ public class CameraClip extends Module {
     public float heightOffset() { return heightOffset.getFloat(); }
 
     private boolean isFrontView() {
-        return mc.options != null && mc.options.getPerspective() == Perspective.THIRD_PERSON_FRONT;
+        return mc.options != null && mc.options.getCameraType() == CameraType.THIRD_PERSON_FRONT;
     }
 
     // ------------------------------------------------------------------ scroll to adjust
@@ -116,20 +116,20 @@ public class CameraClip extends Module {
      */
     public boolean onScroll(double vertical) {
         if (!isEnabled() || !scrollAdjust.get() || vertical == 0 || !Double.isFinite(vertical)) return false;
-        if (mc.player == null || mc.currentScreen != null || mc.getOverlay() != null) return false;
-        if (mc.options.getPerspective().isFirstPerson()) return false;
+        if (mc.player == null || mc.screen != null || mc.getOverlay() != null) return false;
+        if (mc.options.getCameraType().isFirstPerson()) return false;
         // The spectator menu (middle click) uses the wheel to pick an entry.
-        if (mc.player.isSpectator() && mc.inGameHud.getSpectatorHud().isOpen()) return false;
-        if (scrollKey.get() != GLFW.GLFW_KEY_UNKNOWN && !scrollKey.isDown()) return false;
+        if (mc.player.isSpectator() && mc.gui.getSpectatorGui().isMenuActive()) return false;
+        if (scrollKey.get() != Keys.NONE && !scrollKey.isDown()) return false;
 
-        double amount = mc.options.getDiscreteMouseScroll().getValue() ? Math.signum(vertical) : vertical;
-        amount *= mc.options.getMouseWheelSensitivity().getValue();
+        double amount = mc.options.discreteMouseScroll().get() ? Math.signum(vertical) : vertical;
+        amount *= mc.options.mouseWheelSensitivity().get();
         if (scrollRemainder != 0 && Math.signum(amount) != Math.signum(scrollRemainder)) scrollRemainder = 0;
         scrollRemainder += amount;
         int notches = (int) scrollRemainder; // whole notches, toward zero
         if (notches == 0) return true;
         scrollRemainder -= notches;
-        notches = MathHelper.clamp(notches, -10, 10);
+        notches = Mth.clamp(notches, -10, 10);
 
         NumberSetting target = isFrontView() ? frontDistance : distance;
         // Wheel up brings the camera closer, like zooming in.

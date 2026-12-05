@@ -3,19 +3,19 @@ package net.evadeclient.mixin;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 import net.evadeclient.module.mods.Performance;
 import net.evadeclient.module.visuals.ItemPhysics;
 import net.evadeclient.util.EntityVisualsDuck;
-import net.minecraft.client.render.command.OrderedRenderCommandQueue;
-import net.minecraft.client.render.entity.ItemEntityRenderer;
-import net.minecraft.client.render.entity.state.ItemEntityRenderState;
-import net.minecraft.client.render.entity.state.ItemStackEntityRenderState;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.entity.ItemEntity;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.RotationAxis;
-import net.minecraft.util.math.random.Random;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.entity.ItemEntityRenderer;
+import net.minecraft.client.renderer.entity.state.ItemClusterRenderState;
+import net.minecraft.client.renderer.entity.state.ItemEntityRenderState;
+import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.phys.AABB;
 import org.joml.Quaternionf;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -38,7 +38,7 @@ public abstract class ItemEntityRendererMixin {
     /** Gap between a flat item and the ground, so it doesn't flicker into the block below. */
     @Unique private static final float GROUND_GAP = 0.02f;
 
-    @Shadow @Final private Random random;
+    @Shadow @Final private RandomSource random;
 
     /** Scratch rotation (render thread only). */
     @Unique private final Quaternionf evade$rotation = new Quaternionf();
@@ -48,35 +48,35 @@ public abstract class ItemEntityRendererMixin {
      * matrix and moved it before this call; going back one level and pushing again gives a clean copy of the
      * entity's own frame (vanilla's pop right after still matches).
      */
-    @WrapOperation(method = "render(Lnet/minecraft/client/render/entity/state/ItemEntityRenderState;Lnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/command/OrderedRenderCommandQueue;Lnet/minecraft/client/render/state/CameraRenderState;)V",
-            at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/entity/ItemEntityRenderer;render(Lnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/command/OrderedRenderCommandQueue;ILnet/minecraft/client/render/entity/state/ItemStackEntityRenderState;Lnet/minecraft/util/math/random/Random;Lnet/minecraft/util/math/Box;)V"))
-    private void evade$physics(MatrixStack matrices, OrderedRenderCommandQueue queue, int light, ItemStackEntityRenderState stackState,
-                               Random rng, Box box, Operation<Void> original, @Local(argsOnly = true) ItemEntityRenderState state) {
+    @WrapOperation(method = "submit(Lnet/minecraft/client/renderer/entity/state/ItemEntityRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/renderer/state/CameraRenderState;)V",
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/entity/ItemEntityRenderer;submitMultipleFromCount(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;ILnet/minecraft/client/renderer/entity/state/ItemClusterRenderState;Lnet/minecraft/util/RandomSource;Lnet/minecraft/world/phys/AABB;)V"))
+    private void evade$physics(PoseStack matrices, SubmitNodeCollector queue, int light, ItemClusterRenderState stackState,
+                               RandomSource rng, AABB box, Operation<Void> original, @Local(argsOnly = true) ItemEntityRenderState state) {
         ItemPhysics physics = ItemPhysics.active();
         if (physics == null) {
             original.call(matrices, queue, light, stackState, rng, box);
             return;
         }
-        matrices.pop();
-        matrices.push();
+        matrices.popPose();
+        matrices.pushPose();
 
         ItemPhysics.Motion motion = state instanceof EntityVisualsDuck duck && duck.evade$itemMotion() instanceof ItemPhysics.Motion m ? m : null;
         float size = physics.size();
         float yaw = physics.yaw(state);
-        int copies = Math.max(1, state.renderedAmount);
-        float thickness = (float) box.getLengthZ();
+        int copies = Math.max(1, state.count);
+        float thickness = (float) box.getZsize();
         boolean flat = thickness <= ItemPhysics.FLAT_MAX_THICKNESS;
 
         // Half extents of the model in its resting frame (where the tumble and the yaw apply). A flat item lies down:
         // its pile of copies (vanilla stacks them along Z, centred, 1.5 thicknesses apart) becomes its height.
-        float hx = (float) box.getLengthX() / 2f, hy, hz;
+        float hx = (float) box.getXsize() / 2f, hy, hz;
         float base;
         if (flat) {
             hy = thickness * 1.5f * (copies - 1) / 2f + thickness / 2f;
-            hz = (float) box.getLengthY() / 2f;
+            hz = (float) box.getYsize() / 2f;
             base = GROUND_GAP;
         } else {
-            hy = (float) box.getLengthY() / 2f;
+            hy = (float) box.getYsize() / 2f;
             hz = thickness / 2f;
             base = -lowestCopyOffset(state.seed, copies);
         }
@@ -88,15 +88,15 @@ public abstract class ItemEntityRendererMixin {
         matrices.translate(0f, (base + verticalHalfExtent(full, hx, hy, hz)) * size, 0f);
 
         if (motion != null && motion.floating) {
-            float t = state.age, off = state.uniqueOffset;
-            matrices.translate(0f, MathHelper.sin(t / 10f + off) * 0.04f, 0f);
-            matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(MathHelper.sin(t / 40f + off) * 10f));
-            matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(MathHelper.sin(t / 30f) * 6f));
+            float t = state.ageInTicks, off = state.bobOffset;
+            matrices.translate(0f, Mth.sin(t / 10f + off) * 0.04f, 0f);
+            matrices.mulPose(Axis.YP.rotationDegrees(Mth.sin(t / 40f + off) * 10f));
+            matrices.mulPose(Axis.ZP.rotationDegrees(Mth.sin(t / 30f) * 6f));
         }
-        if (tumbling) matrices.multiply(motion.orientation);
-        matrices.multiply(RotationAxis.POSITIVE_Y.rotation(yaw));
+        if (tumbling) matrices.mulPose(motion.orientation);
+        matrices.mulPose(Axis.YP.rotation(yaw));
         matrices.scale(size, size, size);
-        if (flat) matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(90));
+        if (flat) matrices.mulPose(Axis.XP.rotationDegrees(90));
         // Turn about the model's centre (the ground pose sits a flat item 1/8 block up, which lying down is sideways).
         matrices.translate(-(float) ((box.minX + box.maxX) / 2), -(float) ((box.minY + box.maxY) / 2), -(float) ((box.minZ + box.maxZ) / 2));
         original.call(matrices, queue, light, stackState, rng, box);
@@ -130,11 +130,11 @@ public abstract class ItemEntityRendererMixin {
     }
 
     /** Item Physics' per-frame motion, and Performance: draw one item for a dropped stack instead of a pile of copies. */
-    @Inject(method = "updateRenderState(Lnet/minecraft/entity/ItemEntity;Lnet/minecraft/client/render/entity/state/ItemEntityRenderState;F)V",
+    @Inject(method = "extractRenderState(Lnet/minecraft/world/entity/item/ItemEntity;Lnet/minecraft/client/renderer/entity/state/ItemEntityRenderState;F)V",
             at = @At("RETURN"))
     private void evade$singleItem(ItemEntity entity, ItemEntityRenderState state, float tickDelta, CallbackInfo ci) {
         var p = Performance.active();
-        if (p != null && p.singleItems.get()) state.renderedAmount = 1;
+        if (p != null && p.singleItems.get()) state.count = 1;
         ItemPhysics.update(entity, state, tickDelta);
     }
 }

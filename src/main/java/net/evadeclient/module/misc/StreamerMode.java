@@ -1,5 +1,6 @@
 package net.evadeclient.module.misc;
 
+import net.evadeclient.util.GameUi;
 import net.evadeclient.EvadeClient;
 import net.evadeclient.module.Category;
 import net.evadeclient.module.Module;
@@ -7,7 +8,7 @@ import net.evadeclient.module.visuals.NickHider;
 import net.evadeclient.setting.BooleanSetting;
 import net.evadeclient.util.Theme;
 import net.evadeclient.util.UiFont;
-import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.GuiGraphics;
 
 /**
  * One switch for streaming and recording: Evade's own widgets stop showing your coordinates and the server address,
@@ -77,16 +78,16 @@ public class StreamerMode extends Module {
     }
 
     @Override
-    public void onHud(DrawContext ctx, float tickDelta) {
-        if (!indicator.get() || mc.options.hudHidden) return;
+    public void onHud(GuiGraphics ctx, float tickDelta) {
+        if (!indicator.get() || GameUi.hudHidden()) return;
         String label = "STREAMER";
         boolean smooth = true;
         var cs = EvadeClient.modules.get(net.evadeclient.module.client.ClientSettings.class);
         if (cs != null) smooth = cs.smoothFont.get();
-        int w = UiFont.width(mc.textRenderer, label, UiFont.Role.TINY, smooth) + 14;
-        int x = ctx.getScaledWindowWidth() - w - 3, y = 3;
+        int w = UiFont.width(mc.font, label, UiFont.Role.TINY, smooth) + 14;
+        int x = ctx.guiWidth() - w - 3, y = 3;
         Theme.pill(ctx, x, y, x + w, y + 11, Theme.alpha(0xFF000000, 0.55f));
         Theme.disc(ctx, x + 4, y + 3, 5, Theme.RED);
-        UiFont.draw(ctx, mc.textRenderer, label, x + 11, y + 3, Theme.TEXT, UiFont.Role.TINY, smooth);
+        UiFont.draw(ctx, mc.font, label, x + 11, y + 3, Theme.TEXT, UiFont.Role.TINY, smooth);
     }
 }

@@ -4,19 +4,18 @@ import com.google.common.collect.MapMaker;
 import net.evadeclient.module.misc.ChatHeads;
 import net.evadeclient.module.misc.ChatTabs;
 import net.evadeclient.module.misc.SmoothChat;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.PlayerSkinDrawer;
-import net.minecraft.client.gui.hud.ChatHudLine;
-import net.minecraft.client.network.ClientPlayNetworkHandler;
-import net.minecraft.client.network.PlayerListEntry;
-import net.minecraft.client.util.DefaultSkinHelper;
-import net.minecraft.entity.player.SkinTextures;
-import net.minecraft.text.OrderedText;
-import net.minecraft.text.Text;
-import net.minecraft.util.Formatting;
-import net.minecraft.util.math.ColorHelper;
-
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.GuiMessage;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.PlayerFaceRenderer;
+import net.minecraft.client.multiplayer.ClientPacketListener;
+import net.minecraft.client.multiplayer.PlayerInfo;
+import net.minecraft.client.resources.DefaultPlayerSkin;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.ARGB;
+import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.world.entity.player.PlayerSkin;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -40,7 +39,7 @@ public final class ChatLines {
         public final String plain;
         public final UUID sender;
         final boolean headed;
-        private SkinTextures skin;
+        private PlayerSkin skin;
         /** Chat Tabs: which tabs it belongs to, for the tab list version {@link #tabsVersion}. */
         public long tabBits;
         public int tabsVersion = -1;
@@ -53,12 +52,12 @@ public final class ChatLines {
     }
 
     /** Stored message content (the exact Text object in its ChatHudLine) to its record. Weak, identity keys. */
-    private static final Map<Text, Info> BY_CONTENT = new MapMaker().weakKeys().makeMap();
+    private static final Map<Component, Info> BY_CONTENT = new MapMaker().weakKeys().makeMap();
     /** The first wrapped screen line of a message with a head, to that message. Weak, identity keys. */
-    private static final Map<OrderedText, Info> FIRST_ROW = new MapMaker().weakKeys().makeMap();
+    private static final Map<FormattedCharSequence, Info> FIRST_ROW = new MapMaker().weakKeys().makeMap();
 
     /** The message the chat mixin is adding right now, as received (set just before {@link #onAdd}). */
-    private static Text pendingRaw;
+    private static Component pendingRaw;
     /** The signed sender of the chat message about to be added, and its text (from the receive event). */
     private static UUID pendingSender;
     private static String pendingSenderText;
@@ -79,10 +78,10 @@ public final class ChatLines {
     // ------------------------------------------------------------------ hooks
 
     /** From ChatHudMixin as a message starts to be added: the text as it arrived, before any decoration. */
-    public static void received(Text raw) { pendingRaw = raw; }
+    public static void received(Component raw) { pendingRaw = raw; }
 
     /** From the chat receive event: the signed sender of the message about to be added. */
-    public static void signedSender(UUID sender, Text message) {
+    public static void signedSender(UUID sender, Component message) {
         pendingSender = sender;
         pendingSenderText = sender == null || message == null ? null : message.getString();
     }
@@ -92,8 +91,8 @@ public final class ChatLines {
      * head's space in front of it. Returns the text to store. Does nothing while neither Chat Heads nor Chat Tabs is
      * on.
      */
-    public static Text onAdd(Text text) {
-        Text raw = pendingRaw != null ? pendingRaw : text;
+    public static Component onAdd(Component text) {
+        Component raw = pendingRaw != null ? pendingRaw : text;
         pendingRaw = null;
         UUID signed = pendingSender;
         String signedText = pendingSenderText;
@@ -105,11 +104,11 @@ public final class ChatLines {
         if (heads == null && tabs == null) return text;
 
         String rawString = raw.getString();
-        String plain = Formatting.strip(rawString);
+        String plain = ChatFormatting.stripFormatting(rawString);
         UUID sender = signed != null && rawString.equals(signedText) ? signed : null;
         if (sender == null && heads != null) sender = senderByName(plain);
         boolean headed = heads != null && (sender != null || !heads.onlyPlayers());
-        Text out = headed ? Text.empty().append(Text.literal(heads.spacer())).append(text) : text;
+        Component out = headed ? Component.empty().append(Component.literal(heads.spacer())).append(text) : text;
         Info info = new Info(plain, sender, headed && sender != null);
         BY_CONTENT.put(out, info);
         if (tabs != null) tabs.onNewMessage(info);
@@ -117,21 +116,21 @@ public final class ChatLines {
     }
 
     /** The record for a stored chat line, or null for one added while both modules were off. */
-    public static Info info(ChatHudLine line) {
+    public static Info info(GuiMessage line) {
         return line == null ? null : BY_CONTENT.get(line.content());
     }
 
     /** Plain text to match a line by: as received when known, else as stored. */
-    public static String plain(ChatHudLine line) {
+    public static String plain(GuiMessage line) {
         Info i = info(line);
-        return i != null ? i.plain : Formatting.strip(line.content().getString());
+        return i != null ? i.plain : ChatFormatting.stripFormatting(line.content().getString());
     }
 
     /** From the ChatHud mixin around wrapping a new message (not a re-wrap) into screen lines. */
     public static void setFresh(boolean value) { fresh = value; }
 
     /** From the ChatHud mixin when {@code line} has been wrapped into {@code rows} (first line first). */
-    public static void rows(ChatHudLine line, List<OrderedText> rows) {
+    public static void rows(GuiMessage line, List<FormattedCharSequence> rows) {
         if (rows == null || rows.isEmpty()) return;
         if (fresh) SmoothChat.linesAdded(rows.size());
         Info info = info(line);
@@ -145,8 +144,8 @@ public final class ChatLines {
     static UUID senderByName(String plain) {
         String name = senderName(plain);
         if (name == null || name.equalsIgnoreCase("you")) return null;
-        ClientPlayNetworkHandler nh = MinecraftClient.getInstance().getNetworkHandler();
-        PlayerListEntry e = nh == null ? null : nh.getPlayerListEntry(name);
+        ClientPacketListener nh = Minecraft.getInstance().getConnection();
+        PlayerInfo e = nh == null ? null : nh.getPlayerInfo(name);
         return e == null ? null : e.getProfile().id();
     }
 
@@ -162,24 +161,24 @@ public final class ChatLines {
      * From the chat line drawers before a line's text: draws the sender's face in the space in front of it. {@code y}
      * is the text's top in chat's own coordinates, {@code opacity} the line's.
      */
-    public static void drawHead(DrawContext ctx, int y, float opacity, OrderedText row) {
+    public static void drawHead(GuiGraphics ctx, int y, float opacity, FormattedCharSequence row) {
         if (row == null || FIRST_ROW.isEmpty()) return;
         Info info = FIRST_ROW.get(row);
         if (info == null || info.sender == null) return;
         ChatHeads heads = ChatHeads.active();
         if (heads == null || opacity <= 0.02f) return;
-        SkinTextures skin = skin(info);
+        PlayerSkin skin = skin(info);
         if (skin == null) return;
         int size = heads.size();
-        PlayerSkinDrawer.draw(ctx, skin, 0, y + (8 - size) / 2, size, ColorHelper.getWhite(Math.min(1f, opacity)));
+        PlayerFaceRenderer.draw(ctx, skin, 0, y + (8 - size) / 2, size, ARGB.white(Math.min(1f, opacity)));
     }
 
     /** The sender's skin from the player list (kept once seen, so it stays after they leave), or the default one. */
-    private static SkinTextures skin(Info info) {
-        ClientPlayNetworkHandler nh = MinecraftClient.getInstance().getNetworkHandler();
-        PlayerListEntry e = nh == null ? null : nh.getPlayerListEntry(info.sender);
-        if (e != null) info.skin = e.getSkinTextures();
-        return info.skin != null ? info.skin : DefaultSkinHelper.getSkinTextures(info.sender);
+    private static PlayerSkin skin(Info info) {
+        ClientPacketListener nh = Minecraft.getInstance().getConnection();
+        PlayerInfo e = nh == null ? null : nh.getPlayerInfo(info.sender);
+        if (e != null) info.skin = e.getSkin();
+        return info.skin != null ? info.skin : DefaultPlayerSkin.get(info.sender);
     }
 
     /** Whether the newest message put on screen got a head (for the tests). */

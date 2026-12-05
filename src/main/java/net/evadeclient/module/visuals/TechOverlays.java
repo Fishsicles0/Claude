@@ -1,5 +1,7 @@
 package net.evadeclient.module.visuals;
 
+import net.evadeclient.util.Chunks;
+
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import net.evadeclient.module.Category;
@@ -10,27 +12,26 @@ import net.evadeclient.setting.ColorSetting;
 import net.evadeclient.setting.NumberSetting;
 import net.evadeclient.setting.StringSetting;
 import net.evadeclient.util.SlimeChunks;
-import net.minecraft.block.Block;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.Blocks;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.registry.RegistryKeys;
-import net.minecraft.registry.tag.BlockTags;
-import net.minecraft.server.integrated.IntegratedServer;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.structure.StructurePiece;
-import net.minecraft.structure.StructureStart;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.hit.HitResult;
-import net.minecraft.util.math.BlockBox;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.ChunkPos;
-import net.minecraft.world.World;
-import net.minecraft.world.chunk.Chunk;
-import net.minecraft.world.chunk.ChunkStatus;
-import net.minecraft.world.gen.structure.Structure;
-
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.server.IntegratedServer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.StructurePiece;
+import net.minecraft.world.level.levelgen.structure.StructureStart;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import java.util.Map;
 
 /**
@@ -122,9 +123,9 @@ public class TechOverlays extends Module {
 
     @Override
     public void onTick() {
-        if (mc.world == null || mc.player == null) return;
+        if (mc.level == null || mc.player == null) return;
         if (slimeChunks.get()) updateSlime();
-        if (beaconRange.get()) updateRange(mc.world);
+        if (beaconRange.get()) updateRange(mc.level);
         else rangePos = null;
         if (structures.get()) {
             if (++structureTicks >= 40) { structureTicks = 0; requestStructures(); }
@@ -137,7 +138,7 @@ public class TechOverlays extends Module {
 
     private void updateSlime() {
         Long s = SlimeChunks.seed();
-        ChunkPos c = mc.player.getChunkPos();
+        ChunkPos c = mc.player.chunkPosition();
         int r = slimeRadius.getInt();
         if (s == null) { slimeCount = 0; slimeKeySeed = null; return; }
         if (c.toLong() == slimeKeyCenter && s.equals(slimeKeySeed) && r == slimeKeyRadius) return;
@@ -148,7 +149,7 @@ public class TechOverlays extends Module {
         if (slime.length < side * side * 2) slime = new int[side * side * 2];
         slimeCount = 0;
         for (int dx = -r; dx <= r; dx++) for (int dz = -r; dz <= r; dz++) {
-            int cx = c.x + dx, cz = c.z + dz;
+            int cx = Chunks.x(c) + dx, cz = Chunks.z(c) + dz;
             if (!SlimeChunks.isSlimeChunk(s, cx, cz)) continue;
             slime[slimeCount * 2] = cx;
             slime[slimeCount * 2 + 1] = cz;
@@ -161,22 +162,22 @@ public class TechOverlays extends Module {
 
     // ------------------------------------------------------------------ beacon / conduit
 
-    private void updateRange(ClientWorld w) {
-        HitResult hit = mc.crosshairTarget;
+    private void updateRange(ClientLevel w) {
+        HitResult hit = mc.hitResult;
         if (hit instanceof BlockHitResult bh && hit.getType() == HitResult.Type.BLOCK) {
             BlockPos pos = bh.getBlockPos();
             BlockState st = w.getBlockState(pos);
-            if (st.isOf(Blocks.BEACON)) {
+            if (st.is(Blocks.BEACON)) {
                 int level = beaconLevel(w, pos);
-                rangePos = pos.toImmutable();
+                rangePos = pos.immutable();
                 rangeConduit = false;
                 rangeRadius = level == 0 ? 0 : level * 10 + 10;
                 rangeTicks = BEACON_LINGER_TICKS;
                 return;
             }
-            if (st.isOf(Blocks.CONDUIT)) {
+            if (st.is(Blocks.CONDUIT)) {
                 int frame = conduitFrame(w, pos);
-                rangePos = pos.toImmutable();
+                rangePos = pos.immutable();
                 rangeConduit = true;
                 rangeRadius = frame >= 16 ? frame / 7 * 16 : 0;
                 rangeTicks = BEACON_LINGER_TICKS;
@@ -187,30 +188,30 @@ public class TechOverlays extends Module {
     }
 
     /** The beacon's pyramid level (0-4), counted from the blocks under it the way the game does. */
-    public static int beaconLevel(World w, BlockPos pos) {
+    public static int beaconLevel(Level w, BlockPos pos) {
         int level = 0;
         for (int layer = 1; layer <= 4; layer++) {
             int y = pos.getY() - layer;
-            if (y < w.getBottomY()) break;
+            if (y < w.getMinY()) break;
             for (int x = pos.getX() - layer; x <= pos.getX() + layer; x++)
                 for (int z = pos.getZ() - layer; z <= pos.getZ() + layer; z++)
-                    if (!w.getBlockState(new BlockPos(x, y, z)).isIn(BlockTags.BEACON_BASE_BLOCKS)) return level;
+                    if (!w.getBlockState(new BlockPos(x, y, z)).is(BlockTags.BEACON_BASE_BLOCKS)) return level;
             level = layer;
         }
         return level;
     }
 
     /** How many prismarine-type frame blocks sit in a conduit's frame positions (16 or more activate it). */
-    public static int conduitFrame(World w, BlockPos pos) {
+    public static int conduitFrame(Level w, BlockPos pos) {
         int count = 0;
-        BlockPos.Mutable m = new BlockPos.Mutable();
+        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
         for (int x = -2; x <= 2; x++) for (int y = -2; y <= 2; y++) for (int z = -2; z <= 2; z++) {
             int ax = Math.abs(x), ay = Math.abs(y), az = Math.abs(z);
             if (ax <= 1 && ay <= 1 && az <= 1) continue;
             boolean ring = (x == 0 && (ay == 2 || az == 2)) || (y == 0 && (ax == 2 || az == 2)) || (z == 0 && (ax == 2 || ay == 2));
             if (!ring) continue;
             BlockState st = w.getBlockState(m.set(pos.getX() + x, pos.getY() + y, pos.getZ() + z));
-            for (Block b : CONDUIT_FRAME) if (st.isOf(b)) { count++; break; }
+            for (Block b : CONDUIT_FRAME) if (st.is(b)) { count++; break; }
         }
         return count;
     }
@@ -222,22 +223,22 @@ public class TechOverlays extends Module {
 
     /** Whether structure boxes can be shown here: only with your own integrated server. */
     public boolean structuresAvailable() {
-        return mc.getServer() != null && mc.isIntegratedServerRunning();
+        return mc.getSingleplayerServer() != null && mc.hasSingleplayerServer();
     }
 
     /** Asks the integrated server, on its own thread, for the structures around you. */
     public void requestStructures() {
-        IntegratedServer server = mc.getServer();
-        if (!structuresAvailable() || server == null || mc.world == null || mc.player == null) { boxes = new int[0]; return; }
+        IntegratedServer server = mc.getSingleplayerServer();
+        if (!structuresAvailable() || server == null || mc.level == null || mc.player == null) { boxes = new int[0]; return; }
         if (structureBusy) return;
         structureBusy = true;
-        var key = mc.world.getRegistryKey();
-        ChunkPos center = mc.player.getChunkPos();
+        var key = mc.level.dimension();
+        ChunkPos center = mc.player.chunkPosition();
         int r = structureRadius.getInt();
         boolean pieces = structurePieces.get();
         server.execute(() -> {
             try {
-                ServerWorld sw = server.getWorld(key);
+                ServerLevel sw = server.getLevel(key);
                 boxes = sw == null ? new int[0] : collectStructures(sw, center, r, pieces);
             } catch (RuntimeException e) {
                 boxes = new int[0];
@@ -248,29 +249,29 @@ public class TechOverlays extends Module {
     }
 
     /** Server thread: the boxes of every structure that touches a chunk within {@code r} of {@code center}. */
-    private static int[] collectStructures(ServerWorld sw, ChunkPos center, int r, boolean pieces) {
-        var registry = sw.getRegistryManager().getOrThrow(RegistryKeys.STRUCTURE);
+    private static int[] collectStructures(ServerLevel sw, ChunkPos center, int r, boolean pieces) {
+        var registry = sw.registryAccess().lookupOrThrow(Registries.STRUCTURE);
         LongSet seen = new LongOpenHashSet();
         int[] out = new int[64 * 8];
         int n = 0;
         for (int dx = -r; dx <= r; dx++) for (int dz = -r; dz <= r; dz++) {
-            if (!sw.getChunkManager().isChunkLoaded(center.x + dx, center.z + dz)) continue;
-            Chunk chunk = sw.getChunk(center.x + dx, center.z + dz, ChunkStatus.STRUCTURE_REFERENCES, false);
+            if (!sw.getChunkSource().hasChunk(Chunks.x(center) + dx, Chunks.z(center) + dz)) continue;
+            ChunkAccess chunk = sw.getChunk(Chunks.x(center) + dx, Chunks.z(center) + dz, ChunkStatus.STRUCTURE_REFERENCES, false);
             if (chunk == null) continue;
-            for (Map.Entry<Structure, it.unimi.dsi.fastutil.longs.LongSet> e : chunk.getStructureReferences().entrySet()) {
+            for (Map.Entry<Structure, it.unimi.dsi.fastutil.longs.LongSet> e : chunk.getAllReferences().entrySet()) {
                 Structure structure = e.getKey();
                 for (long ref : e.getValue()) {
-                    Identifier id = registry.getId(structure);
+                    Identifier id = registry.getKey(structure);
                     long key = ref * 31 + (id == null ? 0 : id.hashCode());
                     if (!seen.add(key)) continue;
-                    Chunk origin = sw.getChunk(ChunkPos.getPackedX(ref), ChunkPos.getPackedZ(ref), ChunkStatus.STRUCTURE_STARTS, false);
+                    ChunkAccess origin = sw.getChunk(ChunkPos.getX(ref), ChunkPos.getZ(ref), ChunkStatus.STRUCTURE_STARTS, false);
                     if (origin == null) continue;
-                    StructureStart start = origin.getStructureStart(structure);
-                    if (start == null || !start.hasChildren()) continue;
+                    StructureStart start = origin.getStartForStructure(structure);
+                    if (start == null || !start.isValid()) continue;
                     int color = colorFor(id);
                     if (n + 1 > MAX_STRUCTURE_BOXES) break;
                     out = put(out, n++, start.getBoundingBox(), color, 0);
-                    if (pieces) for (StructurePiece piece : start.getChildren()) {
+                    if (pieces) for (StructurePiece piece : start.getPieces()) {
                         if (n + 1 > MAX_STRUCTURE_BOXES) break;
                         out = put(out, n++, piece.getBoundingBox(), color, 1);
                     }
@@ -280,11 +281,11 @@ public class TechOverlays extends Module {
         return java.util.Arrays.copyOf(out, n * 8);
     }
 
-    private static int[] put(int[] out, int i, BlockBox b, int color, int piece) {
+    private static int[] put(int[] out, int i, BoundingBox b, int color, int piece) {
         if (out.length < (i + 1) * 8) out = java.util.Arrays.copyOf(out, out.length * 2);
         int o = i * 8;
-        out[o] = b.getMinX(); out[o + 1] = b.getMinY(); out[o + 2] = b.getMinZ();
-        out[o + 3] = b.getMaxX() + 1; out[o + 4] = b.getMaxY() + 1; out[o + 5] = b.getMaxZ() + 1;
+        out[o] = b.minX(); out[o + 1] = b.minY(); out[o + 2] = b.minZ();
+        out[o + 3] = b.maxX() + 1; out[o + 4] = b.maxY() + 1; out[o + 5] = b.maxZ() + 1;
         out[o + 6] = color; out[o + 7] = piece;
         return out;
     }
@@ -306,7 +307,7 @@ public class TechOverlays extends Module {
     @Override
     public void onRender(RenderContext ctx) {
         lines = 0;
-        if (mc.player == null || mc.world == null) return;
+        if (mc.player == null || mc.level == null) return;
         double py = mc.player.getY();
         int feet = (int) Math.floor(py);
         if (slimeChunks.get() && slimeCount > 0) drawSlime(ctx, feet);
@@ -350,10 +351,10 @@ public class TechOverlays extends Module {
             prevZ = z;
         }
         // The server's simulation distance, in chunks around yours: outside it nothing ticks at all.
-        int sim = mc.world.getSimulationDistance();
+        int sim = mc.level.getServerSimulationDistance();
         if (sim > 0) {
-            ChunkPos p = mc.player.getChunkPos();
-            double x0 = (p.x - sim) * 16.0, z0 = (p.z - sim) * 16.0, x1 = (p.x + sim + 1) * 16.0, z1 = (p.z + sim + 1) * 16.0;
+            ChunkPos p = mc.player.chunkPosition();
+            double x0 = (Chunks.x(p) - sim) * 16.0, z0 = (Chunks.z(p) - sim) * 16.0, x1 = (Chunks.x(p) + sim + 1) * 16.0, z1 = (Chunks.z(p) + sim + 1) * 16.0;
             int faint = (0x90 << 24) | (c & 0xFFFFFF);
             line(ctx, x0, y, z0, x1, y, z0, faint, 1.5f);
             line(ctx, x1, y, z0, x1, y, z1, faint, 1.5f);
@@ -366,7 +367,7 @@ public class TechOverlays extends Module {
         int c = regionColor.get();
         double px = mc.player.getX(), pz = mc.player.getZ();
         int reach = 128, half = 96, h = 24;
-        int bottom = mc.world.getBottomY(), top = mc.world.getTopYInclusive() + 1;
+        int bottom = mc.level.getMinY(), top = mc.level.getMaxY() + 1;
         double y0 = Math.max(bottom, Math.floor(py) - h), y1 = Math.min(top, Math.floor(py) + h);
         int rx = Math.floorDiv((int) Math.floor(px), 512), rz = Math.floorDiv((int) Math.floor(pz), 512);
         for (int k = 0; k <= 1; k++) {
@@ -415,8 +416,8 @@ public class TechOverlays extends Module {
         }
         if (!rangeConduit) {
             // The game's beacon box: the block grown by the range, stretched up through the world's height.
-            int top = mc.world.getTopYInclusive() + 1;
-            double y0 = Math.max(mc.world.getBottomY(), p.getY() - r), y1 = Math.min(top, p.getY() + 1 + r + mc.world.getHeight());
+            int top = mc.level.getMaxY() + 1;
+            double y0 = Math.max(mc.level.getMinY(), p.getY() - r), y1 = Math.min(top, p.getY() + 1 + r + mc.level.getHeight());
             ctx.boxOutline(p.getX() - r, y0, p.getZ() - r, p.getX() + 1 + r, y1, p.getZ() + 1 + r, c, 2f);
             lines += 12;
             // A ring at your height so the edge is easy to find on the ground.

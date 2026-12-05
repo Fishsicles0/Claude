@@ -1,13 +1,12 @@
 package net.evadeclient.mods;
 
 import net.evadeclient.util.Theme;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.RenderPipelines;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.texture.NativeImage;
-import net.minecraft.client.texture.NativeImageBackedTexture;
-import net.minecraft.util.Identifier;
-
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.resources.Identifier;
+import com.mojang.blaze3d.platform.NativeImage;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -59,10 +58,10 @@ public final class IconCache {
     }
 
     /** Draw {@code id} as a {@code size} square at (x, y), honouring {@link Theme#fade}. */
-    public static void draw(DrawContext ctx, Identifier id, int x, int y, int size) {
+    public static void draw(GuiGraphics ctx, Identifier id, int x, int y, int size) {
         int c = Theme.fa(0xFFFFFFFF);
         if (c >>> 24 == 0) return;
-        ctx.drawTexture(RenderPipelines.GUI_TEXTURED, id, x, y, 0, 0, size, size, SIZE, SIZE, SIZE, SIZE, c);
+        ctx.blit(RenderPipelines.GUI_TEXTURED, id, x, y, 0, 0, size, size, SIZE, SIZE, SIZE, SIZE, c);
     }
 
     private void load(Entry e, Callable<byte[]> source) {
@@ -74,14 +73,14 @@ public final class IconCache {
             argb = null;
         }
         int[] px = argb;
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
         mc.execute(() -> {
             if (px == null) { e.state = State.FAILED; return; }
             if (!entries.containsValue(e)) return; // evicted while loading
             NativeImage img = new NativeImage(SIZE, SIZE, false);
-            for (int y = 0; y < SIZE; y++) for (int x = 0; x < SIZE; x++) img.setColorArgb(x, y, px[y * SIZE + x]);
-            Identifier id = Identifier.of("evade", "mod_browser/icon_" + SEQ.incrementAndGet());
-            mc.getTextureManager().registerTexture(id, new NativeImageBackedTexture(() -> "Evade mod icon", img));
+            for (int y = 0; y < SIZE; y++) for (int x = 0; x < SIZE; x++) img.setPixel(x, y, px[y * SIZE + x]);
+            Identifier id = Identifier.fromNamespaceAndPath("evade", "mod_browser/icon_" + SEQ.incrementAndGet());
+            mc.getTextureManager().register(id, new DynamicTexture(() -> "Evade mod icon", img));
             e.id = id;
             e.state = State.READY;
         });
@@ -89,20 +88,20 @@ public final class IconCache {
 
     private void evict() {
         if (entries.size() <= MAX) return;
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
         Iterator<Map.Entry<String, Entry>> it = entries.entrySet().iterator();
         while (entries.size() > MAX && it.hasNext()) {
             Entry e = it.next().getValue();
             if (e.state == State.LOADING) continue;
-            if (e.id != null) mc.getTextureManager().destroyTexture(e.id);
+            if (e.id != null) mc.getTextureManager().release(e.id);
             it.remove();
         }
     }
 
     /** Free every texture (the screen is never needed again this session, e.g. a resource reload). */
     public void clear() {
-        MinecraftClient mc = MinecraftClient.getInstance();
-        for (Entry e : entries.values()) if (e.id != null) mc.getTextureManager().destroyTexture(e.id);
+        Minecraft mc = Minecraft.getInstance();
+        for (Entry e : entries.values()) if (e.id != null) mc.getTextureManager().release(e.id);
         entries.clear();
     }
 
@@ -122,7 +121,7 @@ public final class IconCache {
                 w = img.getWidth();
                 h = img.getHeight();
                 if (w > 2048 || h > 2048) return null;
-                src = img.copyPixelsArgb();
+                src = img.getPixels();
             } catch (Exception e) {
                 return null;
             }

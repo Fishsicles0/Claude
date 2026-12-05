@@ -1,5 +1,6 @@
 package net.evadeclient.gametest;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import com.google.gson.JsonElement;
 import net.evadeclient.EvadeClient;
 import net.evadeclient.gui.ModBrowserScreen;
@@ -22,7 +23,6 @@ import net.evadeclient.util.SodiumBridge;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.fabricmc.loader.api.FabricLoader;
-import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -105,7 +105,7 @@ public final class ReviewFixesV27Test {
         // 9. FPS Mods Installed opens the Mod Browser on optimization mods.
         ctx.runOnClient(c -> ModBrowserScreen.openOptimization());
         ctx.waitTicks(3);
-        boolean browser = ctx.computeOnClient(c -> c.currentScreen instanceof ModBrowserScreen);
+        boolean browser = ctx.computeOnClient(c -> c.screen instanceof ModBrowserScreen);
         ctx.runOnClient(c -> c.setScreen(null));
         ctx.waitTicks(2);
         check(browser, "Performance: FPS Mods Installed opens the Mod Browser");
@@ -119,11 +119,11 @@ public final class ReviewFixesV27Test {
             return m;
         });
         boolean wasOn = ctx.computeOnClient(c -> EvadeClient.modules.get(Performance.class).isEnabled());
-        int[] mine = ctx.computeOnClient(c -> new int[]{c.options.getMaxFps().getValue(), c.options.getEnableVsync().getValue() ? 1 : 0});
+        int[] mine = ctx.computeOnClient(c -> new int[]{c.options.framerateLimit().get(), c.options.enableVsync().get() ? 1 : 0});
         try {
             ctx.runOnClient(c -> {
                 EvadeClient.modules.get(Performance.class).setEnabled(false);
-                c.options.getMaxFps().setValue(120);
+                c.options.framerateLimit().set(120);
             });
             ctx.waitTicks(2);
             ctx.runOnClient(c -> {
@@ -137,7 +137,7 @@ public final class ReviewFixesV27Test {
                     "Performance: the first-run setup lists the video settings it changed (" + listed + ")");
             ctx.runOnClient(c -> EvadeClient.modules.get(Performance.class).keepMyVideoSettings());
             ctx.waitTicks(5);
-            int fps = ctx.computeOnClient(c -> c.options.getMaxFps().getValue());
+            int fps = ctx.computeOnClient(c -> c.options.framerateLimit().get());
             List<String> after = ctx.computeOnClient(c -> SetupWizardScreen.changesForTest());
             check(fps == 120 && after.isEmpty(), "Performance: Keep my own settings puts them back (Max Framerate " + fps + ", " + after + ")");
         } finally {
@@ -145,8 +145,8 @@ public final class ReviewFixesV27Test {
                 Performance p = EvadeClient.modules.get(Performance.class);
                 p.setEnabled(false);
                 for (Setting<?> s : p.getSettings()) if (saved.containsKey(s.getName())) s.loadJson(saved.get(s.getName()));
-                c.options.getMaxFps().setValue(mine[0]);
-                c.options.getEnableVsync().setValue(mine[1] == 1);
+                c.options.framerateLimit().set(mine[0]);
+                c.options.enableVsync().set(mine[1] == 1);
                 if (wasOn) p.setEnabled(true);
             });
             ctx.waitTicks(2);
@@ -155,14 +155,14 @@ public final class ReviewFixesV27Test {
 
     private static void keyClashes(ClientGameTestContext ctx) {
         int def = ctx.computeOnClient(c -> EvadeClient.modules.get(WorldMap.class).openKey.getDefault());
-        check(def == GLFW.GLFW_KEY_J, "World Map: Open Key defaults to J, off Simple Voice Chat's M");
+        check(def == InputConstants.KEY_J, "World Map: Open Key defaults to J, off Simple Voice Chat's M");
         if (!FabricLoader.getInstance().isModLoaded("voicechat")) return;
         List<String> clean = ctx.computeOnClient(c -> KeyClashNotice.check(false));
         check(clean.stream().noneMatch(s -> s.startsWith("World map")), "key clashes: none for World Map by default (" + clean + ")");
         KeySetting key = ctx.computeOnClient(c -> EvadeClient.modules.get(WorldMap.class).openKey);
         int was = ctx.computeOnClient(c -> key.get());
         try {
-            ctx.runOnClient(c -> key.set(GLFW.GLFW_KEY_M));
+            ctx.runOnClient(c -> key.set(InputConstants.KEY_M));
             List<String> clash = ctx.computeOnClient(c -> KeyClashNotice.check(false));
             check(clash.stream().anyMatch(s -> s.startsWith("Open world map|")),
                     "key clashes: World Map on M is found against Simple Voice Chat (" + clash + ")");
@@ -181,7 +181,7 @@ public final class ReviewFixesV27Test {
         });
         float most = 0f;
         for (int i = 0; i < 12; i++) {
-            ctx.runOnClient(c -> c.player.setYaw(c.player.getYaw() + 12f));
+            ctx.runOnClient(c -> c.player.setYRot(c.player.getYRot() + 12f));
             ctx.waitTicks(1);
             float dot = ctx.computeOnClient(c -> EvadeClient.modules.get(KeystrokesHud.class).mouseDotForTest()[0]);
             most = Math.max(most, Math.abs(dot));

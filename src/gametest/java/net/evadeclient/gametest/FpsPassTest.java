@@ -76,10 +76,10 @@ public final class FpsPassTest {
             var k = EvadeClient.modules.get(ks);
             boolean settled = !net.evadeclient.util.HudCache.animated(k);
             long key = k.cacheKey();
-            c.options.forwardKey.setPressed(true);
+            c.options.keyUp.setDown(true);
             boolean pressed = net.evadeclient.util.HudCache.animated(k);
             boolean keyChanged = k.cacheKey() != key;
-            c.options.forwardKey.setPressed(false);
+            c.options.keyUp.setDown(false);
             return new boolean[]{settled, pressed, keyChanged};
         });
         ctx.runOnClient(c -> EvadeClient.modules.get(ks).setEnabled(was));
@@ -96,26 +96,26 @@ public final class FpsPassTest {
             Performance p = EvadeClient.modules.get(Performance.class);
             boolean was = p.isEnabled();
             p.setEnabled(true);
-            var option = c.options.getInactivityFpsLimit();
-            var old = option.getValue();
-            option.setValue(net.minecraft.client.option.InactivityFpsLimit.AFK);
-            var lim = c.getInactivityFpsLimiter();
+            var option = c.options.inactivityFpsLimit();
+            var old = option.get();
+            option.set(net.minecraft.client.InactivityFpsLimit.AFK);
+            var lim = c.getFramerateLimitTracker();
             try {
                 var pretend = lim.getClass().getMethod("evade$pretendIdle", long.class);
                 pretend.invoke(lim, 600_000L);
-                int idle = lim.update();
+                int idle = lim.getFramerateLimit();
                 Benchmark.setQuiet(true);
                 Benchmark.start(5, false);
                 pretend.invoke(lim, 600_000L);
-                int measuring = lim.update();
+                int measuring = lim.getFramerateLimit();
                 return new int[]{idle, measuring, p.afkFps.getInt()};
             } catch (ReflectiveOperationException e) {
                 throw new AssertionError(e);
             } finally {
                 Benchmark.cancel();
                 Benchmark.setQuiet(false);
-                lim.onInput();
-                option.setValue(old);
+                lim.onInputReceived();
+                option.set(old);
                 p.setEnabled(was);
             }
         });
@@ -243,7 +243,7 @@ public final class FpsPassTest {
                         long b0 = bean.getThreadAllocatedBytes(tid), t0 = System.nanoTime();
                         for (int i = 0; i < 100; i++) {
                             if (pass == 2) EvadeClient.ticks++;
-                            var dc = new net.minecraft.client.gui.DrawContext(c, new net.minecraft.client.gui.render.state.GuiRenderState(), 0, 0);
+                            var dc = new net.minecraft.client.gui.GuiGraphics(c, new net.minecraft.client.gui.render.state.GuiRenderState(), 0, 0);
                             net.evadeclient.hud.Hud.render(dc);
                         }
                         best = Math.min(best, System.nanoTime() - t0);
@@ -314,7 +314,7 @@ public final class FpsPassTest {
                     for (int i = 0; i < 200; i++) {
                         // Switching the refresh rate drops the cached picture, so every draw redraws it.
                         if (kind == 1) net.evadeclient.util.HudCache.configure(i % 2 == 0 ? "30 Hz" : "60 Hz");
-                        var dc = new net.minecraft.client.gui.DrawContext(c, new net.minecraft.client.gui.render.state.GuiRenderState(), 0, 0);
+                        var dc = new net.minecraft.client.gui.GuiGraphics(c, new net.minecraft.client.gui.render.state.GuiRenderState(), 0, 0);
                         net.evadeclient.hud.Hud.render(dc);
                     }
                     if (pass > 0) out[kind] = (System.nanoTime() - t0) / 200 / 1000.0;

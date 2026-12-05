@@ -1,10 +1,10 @@
 package net.evadeclient.gui.kit;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import net.evadeclient.util.Theme;
 import net.evadeclient.util.Tokens;
 import net.evadeclient.util.UiFont;
 import net.evadeclient.util.UiFont.Role;
-import org.lwjgl.glfw.GLFW;
 
 import java.util.function.DoubleConsumer;
 
@@ -73,10 +73,10 @@ public final class Slider {
         k.onDrag(id, (mx, my) -> onChange.accept(snap(min + (max - min) * Math.max(0, Math.min(1, (mx - a) / (b2 - a))), min, max, step)));
         double inc = step > 0 ? step : span / 100.0;
         k.onKey(id, (key, mods) -> {
-            if (key == GLFW.GLFW_KEY_LEFT || key == GLFW.GLFW_KEY_DOWN) { onChange.accept(snap(value - inc, min, max, step)); return true; }
-            if (key == GLFW.GLFW_KEY_RIGHT || key == GLFW.GLFW_KEY_UP) { onChange.accept(snap(value + inc, min, max, step)); return true; }
-            if (key == GLFW.GLFW_KEY_HOME) { onChange.accept(min); return true; }
-            if (key == GLFW.GLFW_KEY_END) { onChange.accept(max); return true; }
+            if (key == InputConstants.KEY_LEFT || key == InputConstants.KEY_DOWN) { onChange.accept(snap(value - inc, min, max, step)); return true; }
+            if (key == InputConstants.KEY_RIGHT || key == InputConstants.KEY_UP) { onChange.accept(snap(value + inc, min, max, step)); return true; }
+            if (key == InputConstants.KEY_HOME) { onChange.accept(min); return true; }
+            if (key == InputConstants.KEY_END) { onChange.accept(max); return true; }
             return false;
         });
     }

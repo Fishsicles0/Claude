@@ -4,15 +4,14 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import net.evadeclient.util.Projection;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.util.hit.HitResult;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.RaycastContext;
-
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -28,7 +27,7 @@ import java.util.UUID;
  */
 public final class ApiTeams {
     /** A player in view this tick and their team colour. */
-    public record Member(PlayerEntity player, int color) {}
+    public record Member(Player player, int color) {}
 
     static final int MAX_TEAMS = 16, MAX_PLAYERS = 256;
     /** Markers are shown up to this far away (blocks). */
@@ -96,18 +95,18 @@ public final class ApiTeams {
      * more than the client has), not the local player, not spectators, not players hidden from this client.
      */
     public static List<Member> loaded() {
-        MinecraftClient mc = MinecraftClient.getInstance();
-        if (colors.isEmpty() || mc.world == null || mc.player == null) return List.of();
+        Minecraft mc = Minecraft.getInstance();
+        if (colors.isEmpty() || mc.level == null || mc.player == null) return List.of();
         List<Member> out = new ArrayList<>();
-        for (PlayerEntity p : mc.world.getPlayers()) {
+        for (Player p : mc.level.players()) {
             if (!shownAtAll(mc, p)) continue;
-            Integer c = colors.get(p.getUuid());
+            Integer c = colors.get(p.getUUID());
             if (c != null) out.add(new Member(p, c));
         }
         return out;
     }
 
-    private static boolean shownAtAll(MinecraftClient mc, PlayerEntity p) {
+    private static boolean shownAtAll(Minecraft mc, Player p) {
         return p != mc.player && !p.isRemoved() && !p.isSpectator() && !p.isInvisibleTo(mc.player);
     }
 
@@ -117,42 +116,42 @@ public final class ApiTeams {
     /** Once a tick: which listed players the camera can see. */
     static void tick() {
         inView.clear();
-        MinecraftClient mc = MinecraftClient.getInstance();
-        if (colors.isEmpty() || mc.world == null || mc.player == null) return;
-        Vec3d cam = mc.gameRenderer.getCamera().getCameraPos();
+        Minecraft mc = Minecraft.getInstance();
+        if (colors.isEmpty() || mc.level == null || mc.player == null) return;
+        Vec3 cam = mc.gameRenderer.getMainCamera().position();
         double r2 = RANGE * RANGE;
-        for (PlayerEntity p : mc.world.getPlayers()) {
-            Integer c = colors.get(p.getUuid());
-            if (c == null || !shownAtAll(mc, p) || p.squaredDistanceTo(cam) > r2) continue;
+        for (Player p : mc.level.players()) {
+            Integer c = colors.get(p.getUUID());
+            if (c == null || !shownAtAll(mc, p) || p.distanceToSqr(cam) > r2) continue;
             if (canSee(mc, cam, p)) inView.add(new Member(p, c));
         }
-        inView.sort((a, b) -> Double.compare(a.player.squaredDistanceTo(cam), b.player.squaredDistanceTo(cam)));
+        inView.sort((a, b) -> Double.compare(a.player.distanceToSqr(cam), b.player.distanceToSqr(cam)));
     }
 
     /** A clear line (blocks you can't see through stop it; glass doesn't) from the camera to the head or middle. */
-    static boolean canSee(MinecraftClient mc, Vec3d cam, Entity e) {
-        Box b = e.getBoundingBox();
-        Vec3d mid = b.getCenter();
-        return clearLine(mc, cam, e.getEyePos()) || clearLine(mc, cam, mid);
+    static boolean canSee(Minecraft mc, Vec3 cam, Entity e) {
+        AABB b = e.getBoundingBox();
+        Vec3 mid = b.getCenter();
+        return clearLine(mc, cam, e.getEyePosition()) || clearLine(mc, cam, mid);
     }
 
-    static boolean clearLine(MinecraftClient mc, Vec3d from, Vec3d to) {
-        return mc.world.raycast(new RaycastContext(from, to, RaycastContext.ShapeType.VISUAL,
-                RaycastContext.FluidHandling.NONE, mc.player)).getType() == HitResult.Type.MISS;
+    static boolean clearLine(Minecraft mc, Vec3 from, Vec3 to) {
+        return mc.level.clip(new ClipContext(from, to, ClipContext.Block.VISUAL,
+                ClipContext.Fluid.NONE, mc.player)).getType() == HitResult.Type.MISS;
     }
 
     /** The markers: a small downward arrow in the team colour above each player in view, above their name tag. */
-    static void render(DrawContext ctx, float td) {
+    static void render(GuiGraphics ctx, float td) {
         if (inView.isEmpty()) return;
-        MinecraftClient mc = MinecraftClient.getInstance();
-        Vec3d cam = mc.gameRenderer.getCamera().getCameraPos();
-        int sw = ctx.getScaledWindowWidth(), sh = ctx.getScaledWindowHeight();
+        Minecraft mc = Minecraft.getInstance();
+        Vec3 cam = mc.gameRenderer.getMainCamera().position();
+        int sw = ctx.guiWidth(), sh = ctx.guiHeight();
         // Far first, so near markers end up on top.
         for (int i = inView.size() - 1; i >= 0; i--) {
             Member m = inView.get(i);
-            PlayerEntity p = m.player;
+            Player p = m.player;
             if (p.isRemoved()) continue;
-            Vec3d at = p.getLerpedPos(td).add(0, p.getHeight() + 0.95, 0);
+            Vec3 at = p.getPosition(td).add(0, p.getBbHeight() + 0.95, 0);
             double[] sp = Projection.toScreen(at);
             if (sp == null || sp[0] < -8 || sp[0] > sw + 8 || sp[1] < -8 || sp[1] > sh + 8) continue;
             double dist = Math.max(0.001, at.distanceTo(cam));
@@ -162,8 +161,8 @@ public final class ApiTeams {
     }
 
     /** A 7 px wide arrow pointing down with a dark rim, its tip at (x, y). */
-    private static void drawMarker(DrawContext ctx, float x, float y, float s, int color) {
-        var mat = ctx.getMatrices();
+    private static void drawMarker(GuiGraphics ctx, float x, float y, float s, int color) {
+        var mat = ctx.pose();
         mat.pushMatrix();
         try {
             mat.translate(Math.round(x), Math.round(y));

@@ -1,5 +1,6 @@
 package net.evadeclient.api;
 
+import net.evadeclient.util.GameUi;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -14,17 +15,14 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
-import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
-import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.network.ClientPlayNetworkHandler;
-import net.minecraft.network.PacketByteBuf;
-import net.minecraft.network.codec.PacketCodec;
-import net.minecraft.network.packet.CustomPayload;
-import net.minecraft.util.Identifier;
-
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.multiplayer.ClientPacketListener;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.Identifier;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayDeque;
 import java.util.List;
@@ -49,8 +47,8 @@ import java.util.Locale;
  * line of sight, the minimap only shows team mates the client already has loaded, and no message can switch a mod on.
  */
 public final class ServerApi {
-    public static final Identifier CHANNEL = Identifier.of("evade", "api");
-    public static final Identifier HELLO_CHANNEL = Identifier.of("evade", "hello");
+    public static final Identifier CHANNEL = Identifier.fromNamespaceAndPath("evade", "api");
+    public static final Identifier HELLO_CHANNEL = Identifier.fromNamespaceAndPath("evade", "hello");
     /** Version of the message format; bumped only for changes that old servers would misread. */
     public static final int API_VERSION = 1;
     /** What this client understands, as sent in the hello. */
@@ -63,25 +61,25 @@ public final class ServerApi {
     private static final long NOTIFY_WINDOW_MS = 2000;
 
     /** S2C {@code evade:api}: plain bytes, no length prefix, so any server plugin can send it. */
-    public record ApiPayload(byte[] body) implements CustomPayload {
-        public static final Id<ApiPayload> ID = new Id<>(CHANNEL);
-        public static final PacketCodec<PacketByteBuf, ApiPayload> CODEC = PacketCodec.of(
+    public record ApiPayload(byte[] body) implements CustomPacketPayload {
+        public static final Type<ApiPayload> ID = new Type<>(CHANNEL);
+        public static final StreamCodec<FriendlyByteBuf, ApiPayload> CODEC = StreamCodec.ofMember(
                 (p, buf) -> buf.writeBytes(p.body()),
                 buf -> { byte[] b = new byte[Math.min(buf.readableBytes(), 65536)]; buf.readBytes(b); buf.skipBytes(buf.readableBytes()); return new ApiPayload(b); });
-        @Override public Id<? extends CustomPayload> getId() { return ID; }
+        @Override public Type<? extends CustomPacketPayload> type() { return ID; }
     }
 
     /** C2S {@code evade:hello}: the same raw UTF-8 JSON format. */
-    public record HelloPayload(byte[] body) implements CustomPayload {
-        public static final Id<HelloPayload> ID = new Id<>(HELLO_CHANNEL);
-        public static final PacketCodec<PacketByteBuf, HelloPayload> CODEC = PacketCodec.of(
+    public record HelloPayload(byte[] body) implements CustomPacketPayload {
+        public static final Type<HelloPayload> ID = new Type<>(HELLO_CHANNEL);
+        public static final StreamCodec<FriendlyByteBuf, HelloPayload> CODEC = StreamCodec.ofMember(
                 (p, buf) -> buf.writeBytes(p.body()),
                 buf -> { byte[] b = new byte[Math.min(buf.readableBytes(), 65536)]; buf.readBytes(b); buf.skipBytes(buf.readableBytes()); return new HelloPayload(b); });
-        @Override public Id<? extends CustomPayload> getId() { return ID; }
+        @Override public Type<? extends CustomPacketPayload> type() { return ID; }
     }
 
     /** The connection the hello went out on (one hello per connection, however often channels are registered). */
-    private static ClientPlayNetworkHandler helloSentOn;
+    private static ClientPacketListener helloSentOn;
     /** Server-provided Discord status, for a Discord presence mod to read; null when the server sent none. */
     private static String discordText, discordDetails;
     private static final ArrayDeque<Long> recentNotifications = new ArrayDeque<>();
@@ -125,11 +123,11 @@ public final class ServerApi {
             }
         });
         // Markers and holograms sit with Evade's other world labels (under chat); the title where vanilla's goes.
-        HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, Identifier.of("evade", "server_api"),
-                (ctx, tc) -> renderHud(ctx, tc.getTickProgress(true)));
-        HudElementRegistry.attachElementAfter(VanillaHudElements.TITLE_AND_SUBTITLE, Identifier.of("evade", "server_title"),
+        HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, Identifier.fromNamespaceAndPath("evade", "server_api"),
+                (ctx, tc) -> renderHud(ctx, tc.getGameTimeDeltaPartialTick(true)));
+        HudElementRegistry.attachElementAfter(VanillaHudElements.TITLE_AND_SUBTITLE, Identifier.fromNamespaceAndPath("evade", "server_title"),
                 (ctx, tc) -> renderTitle(ctx));
-        WorldRenderEvents.END_MAIN.register(ServerApi::renderWorld);
+        net.evadeclient.render.WorldHooks.onWorld(ServerApi::renderWorld);
     }
 
     // ------------------------------------------------------------------ hello
@@ -147,10 +145,10 @@ public final class ServerApi {
     }
 
     /** Sends the hello on {@code handler}'s connection once, and only if the server registered the channel. */
-    private static void sendHello(ClientPlayNetworkHandler handler) {
+    private static void sendHello(ClientPacketListener handler) {
         if (handler == null || helloSentOn == handler) return;
-        MinecraftClient mc = MinecraftClient.getInstance();
-        if (mc.getNetworkHandler() != handler) return;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.getConnection() != handler) return;
         try {
             if (!ClientPlayNetworking.canSend(HelloPayload.ID)) return;
             ClientPlayNetworking.send(new HelloPayload(helloJson().getBytes(StandardCharsets.UTF_8)));
@@ -307,9 +305,9 @@ public final class ServerApi {
 
     // ------------------------------------------------------------------ drawing
 
-    private static void renderHud(DrawContext ctx, float td) {
-        MinecraftClient mc = MinecraftClient.getInstance();
-        if (mc.player == null || mc.world == null || mc.options.hudHidden) return;
+    private static void renderHud(GuiGraphics ctx, float td) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || mc.level == null || GameUi.hudHidden()) return;
         try {
             ApiHolograms.render(ctx);
             ApiTeams.render(ctx, td);
@@ -319,9 +317,9 @@ public final class ServerApi {
         }
     }
 
-    private static void renderTitle(DrawContext ctx) {
-        MinecraftClient mc = MinecraftClient.getInstance();
-        if (mc.player == null || mc.options.hudHidden) return;
+    private static void renderTitle(GuiGraphics ctx) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || GameUi.hudHidden()) return;
         try {
             ApiTitle.render(ctx);
         } catch (Exception e) {
@@ -329,16 +327,9 @@ public final class ServerApi {
         }
     }
 
-    private static long lastFrame = System.nanoTime();
-
-    private static void renderWorld(WorldRenderContext context) {
-        MinecraftClient mc = MinecraftClient.getInstance();
-        if (mc.player == null || mc.world == null || (!ApiBorder.active() && ApiBeams.count() == 0)) return;
-        long now = System.nanoTime();
-        float frameTime = Math.min(0.1f, (now - lastFrame) / 1_000_000_000f);
-        lastFrame = now;
-        RenderContext ctx = new RenderContext(context.matrices(), context.consumers(),
-                mc.getRenderTickCounter().getTickProgress(true), frameTime);
+    private static void renderWorld(RenderContext ctx) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || mc.level == null || (!ApiBorder.active() && ApiBeams.count() == 0)) return;
         try {
             ApiBorder.render(ctx);
             ApiBeams.render(ctx);

@@ -3,8 +3,8 @@ package net.evadeclient.replay;
 import net.evadeclient.EvadeClient;
 import net.evadeclient.mixin.SoundManagerAccessor;
 import net.evadeclient.mixin.SoundSystemAccessor;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.sound.SoundExecutor;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.sounds.SoundEngineExecutor;
 import org.lwjgl.openal.ALC10;
 import org.lwjgl.openal.SOFTLoopback;
 import org.lwjgl.system.MemoryStack;
@@ -24,7 +24,7 @@ import java.nio.file.Path;
  */
 public final class ReplayAudio {
     public static final int RATE = 48_000, CHANNELS = 2;
-    private static final MinecraftClient mc = MinecraftClient.getInstance();
+    private static final Minecraft mc = Minecraft.getInstance();
     private static volatile boolean wanted;
     private static volatile long device;
     /** Sounds played while rendering whose files are still loading. */
@@ -101,7 +101,7 @@ public final class ReplayAudio {
         timeScale = f;
         try {
             SoundSystemAccessor sys = system();
-            if (sys.evade$started()) sys.evade$channel().execute(sources -> sources.forEach(s -> ((ScaledSource) s).evade$rescale()));
+            if (sys.evade$started()) sys.evade$channel().executeOnChannels(sources -> sources.forEach(s -> ((ScaledSource) s).evade$rescale()));
         } catch (Throwable t) {
             EvadeClient.LOG.debug("Replay audio: couldn't rescale sounds: {}", t.toString());
         }
@@ -127,7 +127,7 @@ public final class ReplayAudio {
         if (paused == pausedByReplay) return;
         pausedByReplay = paused;
         if (paused) mc.getSoundManager().pauseAllExcept();
-        else mc.getSoundManager().resumeAll();
+        else mc.getSoundManager().resume();
     }
 
     // ------------------------------------------------------------------ switching
@@ -141,7 +141,7 @@ public final class ReplayAudio {
         if (device != 0L) return true;
         wanted = true;
         try {
-            mc.getSoundManager().reloadSounds();
+            mc.getSoundManager().reload();
         } catch (Throwable t) {
             EvadeClient.LOG.warn("Replay audio: restarting the sound engine failed", t);
         }
@@ -158,7 +158,7 @@ public final class ReplayAudio {
         device = 0L;
         loading.clear();
         if (was) {
-            try { mc.getSoundManager().reloadSounds(); }
+            try { mc.getSoundManager().reload(); }
             catch (Throwable t) { EvadeClient.LOG.warn("Replay audio: restarting the sound engine failed", t); }
         }
     }
@@ -185,7 +185,7 @@ public final class ReplayAudio {
             if (n <= 0) return;
             owed -= n;
             short[] buf = new short[n * CHANNELS];
-            SoundExecutor exec = d != 0L ? system().evade$taskQueue() : null;
+            SoundEngineExecutor exec = d != 0L ? system().evade$taskQueue() : null;
             // the loaded sounds queue their start on the sound thread; mixing after that queue keeps them on this frame
             if (exec != null) awaitLoading();
             if (exec != null) exec.submit(() -> SOFTLoopback.alcRenderSamplesSOFT(d, buf, n)).join();

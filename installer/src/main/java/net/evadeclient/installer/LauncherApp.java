@@ -300,6 +300,7 @@ final class LauncherApp implements LauncherView.Actions {
         view.instances = list;
         if (list.stream().noneMatch(i -> i.id.equals(settings.selected))) settings.selected = Launcher.DEFAULT_ID;
         if (list.stream().noneMatch(i -> i.id.equals(view.focusedId))) view.focusedId = settings.selected;
+        InstallerCore.showVersion(shownVersion());
         view.extras.instancesReloaded();
         view.repaint();
     }
@@ -385,13 +386,34 @@ final class LauncherApp implements LauncherView.Actions {
         });
     }
 
+    /** The selected instance's Minecraft version: the release list Home, Play and the pages are about. */
+    private String shownVersion() {
+        Launcher.Instance i = view.selected();
+        return i != null ? i.mc : GameVersions.DEFAULT.id();
+    }
+
+    /** Release lists already fetched, per Minecraft version (each version has its own Evade build and mods). */
+    private final java.util.Map<String, InstallerCore.Release> releases = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** Points the pages at the selected instance's version, and its release list when one is known (else fetches it). */
+    private void showVersionOfSelected() {
+        String mc = shownVersion();
+        InstallerCore.showVersion(mc);
+        if (view.release != null && view.release.minecraft().equals(mc)) return;
+        view.release = releases.get(mc);
+        if (view.release == null) retryRelease();
+    }
+
     @Override public void retryRelease() {
         view.releaseError = null;
         view.repaint();
+        String mc = shownVersion();
         work.submit(() -> {
             try {
-                InstallerCore.Release r = core.fetchRelease();
+                InstallerCore.Release r = core.fetchRelease(mc);
+                releases.put(mc, r);
                 ui(() -> {
+                    if (!mc.equals(shownVersion())) return; // another version was picked meanwhile
                     releaseAt = System.currentTimeMillis();
                     view.release = r;
                     view.releaseError = null;
@@ -402,11 +424,17 @@ final class LauncherApp implements LauncherView.Actions {
                         if (i.installed != null && i.pending != null && notified.add(i.id + "|" + i.pending))
                             view.notice("Update ready for " + i.name, i.pending + ". Press Play to update.", false);
                     }
+                    if (playWhenReleased) { playWhenReleased = false; play(); }
                 });
             } catch (Exception e) {
                 Throwable c = e instanceof ExecutionException && e.getCause() != null ? e.getCause() : e;
                 String msg = c.getMessage() != null ? c.getMessage() : c.getClass().getSimpleName();
-                ui(() -> { view.releaseError = msg; view.releaseCheckFailed = true; });
+                ui(() -> {
+                    if (!mc.equals(shownVersion())) return;
+                    view.releaseError = msg;
+                    view.releaseCheckFailed = true;
+                    if (playWhenReleased) { playWhenReleased = false; play(); } // shows why it can't
+                });
             }
         });
     }
@@ -614,6 +642,8 @@ final class LauncherApp implements LauncherView.Actions {
     /** When the release list was last fetched; the launcher stays open after Play, so it's checked again regularly. */
     private volatile long releaseAt;
     private boolean playAfterCheck;
+    /** Play was pressed while the selected version's release list was still loading. */
+    private boolean playWhenReleased;
     /** Update notices already shown (instance + reason), so the regular re-check doesn't repeat them. */
     private final java.util.Set<String> notified = new java.util.HashSet<>();
     private static final long RELEASE_MAX_AGE = 60_000, RECHECK_EVERY = 10 * 60_000;
@@ -621,14 +651,17 @@ final class LauncherApp implements LauncherView.Actions {
     @Override public void play() {
         Launcher.Instance i = view.selected();
         if (i == null || busy) return;
+        if (view.release != null && !view.release.minecraft().equals(i.mc)) showVersionOfSelected();
         if (view.release != null && !playAfterCheck && System.currentTimeMillis() - releaseAt > RELEASE_MAX_AGE) {
             // a list from more than a minute ago may be out of date: get the latest first, then play
             playAfterCheck = true;
             view.toast("Checking for updates…");
+            String mc = i.mc;
             work.submit(() -> {
                 InstallerCore.Release fresh = null;
-                try { fresh = core.fetchRelease(); } catch (Exception e) { /* offline: play with what we have */ }
+                try { fresh = core.fetchRelease(mc); } catch (Exception e) { /* offline: play with what we have */ }
                 InstallerCore.Release f = fresh;
+                if (f != null) releases.put(mc, f);
                 ui(() -> {
                     if (f != null) {
                         view.release = f;
@@ -640,6 +673,12 @@ final class LauncherApp implements LauncherView.Actions {
                     try { play(); } finally { playAfterCheck = false; }
                 });
             });
+            return;
+        }
+        if (view.release == null && view.releaseError == null && (i.installed == null || i.dirty)) {
+            // Its version's list is still on the way (just picked on the Versions page): play once it's here.
+            playWhenReleased = true;
+            view.toast("Checking for the latest Evade for Minecraft " + i.mc + "…");
             return;
         }
         InstallerCore.Release r = view.release;
@@ -708,7 +747,8 @@ final class LauncherApp implements LauncherView.Actions {
                     boolean ffmpeg = settings.clips && clips != null && !net.evadeclient.clips.core.Ffmpeg.available();
                     // a stale release list (the site moved to a newer client) fails the hash check: refetch it once and retry
                     InstallerCore.Options opts = Launcher.options(settings, i, copySettings, ffmpeg, true);
-                    skipped.addAll(StaleReleaseRetry.run(r, rel -> core.install(opts, rel, p), core::fetchRelease, fresh -> ui(() -> {
+                    skipped.addAll(StaleReleaseRetry.run(r, rel -> core.install(opts, rel, p), () -> core.fetchRelease(i.mc), fresh -> ui(() -> {
+                        releases.put(fresh.minecraft(), fresh);
                         view.release = fresh;
                         releaseAt = System.currentTimeMillis();
                         view.releaseCheckedAt = releaseAt;
@@ -842,10 +882,47 @@ final class LauncherApp implements LauncherView.Actions {
         settings.selected = i.id;
         view.focusedId = i.id;
         Launcher.saveSettings(settings);
+        showVersionOfSelected();
         if (view.play != LauncherView.Play.UPDATING && view.play != LauncherView.Play.LAUNCHING) view.play = LauncherView.Play.IDLE;
         if (view.page == LauncherView.Page.MODS) showMods(i);
         if (view.page == LauncherView.Page.GAME) game.pageShown();
         view.repaint();
+    }
+
+    /**
+     * Versions page: plays Minecraft {@code mc}. Uses the selected instance when it's on that version, else the oldest
+     * one that is, else makes "Evade &lt;version&gt;" with the settings (options, servers, Evade layout) of the
+     * selected instance, so the first game on a new version still feels like yours.
+     */
+    @Override public void playVersion(String mc) {
+        if (busy) { view.toast("Wait a moment: an install is still running"); return; }
+        GameVersions.Version v = GameVersions.of(mc);
+        if (v == null) return;
+        Launcher.Instance pick = view.selected() != null && mc.equals(view.selected().mc) ? view.selected() : null;
+        if (pick == null) for (Launcher.Instance x : view.instances) if (mc.equals(x.mc)) { pick = x; break; }
+        if (pick != null) {
+            select(pick);
+            view.showPage(LauncherView.Page.HOME);
+            play();
+            return;
+        }
+        List<Launcher.Instance> all = view.instances;
+        String from = settings.selected;
+        int mem = settings.defaultMemoryGb;
+        view.toast("Setting up Evade for Minecraft " + mc + "…");
+        work.submit(() -> {
+            try {
+                Launcher.Instance made = Launcher.create(settings, all, "Evade " + mc, from, mem, true, false, true, mc);
+                ui(() -> {
+                    reloadInstances();
+                    for (Launcher.Instance x : view.instances) if (x.id.equals(made.id)) select(x);
+                    view.showPage(LauncherView.Page.HOME);
+                    play();
+                });
+            } catch (Exception e) {
+                fail("Couldn't set up Minecraft " + mc, e);
+            }
+        });
     }
 
     @Override public void createInstance(String name, String copyFrom) {

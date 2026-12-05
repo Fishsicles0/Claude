@@ -3,10 +3,10 @@ package net.evadeclient.cosmetics;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.texture.NativeImage;
-import net.minecraft.client.texture.NativeImageBackedTexture;
-import net.minecraft.util.Identifier;
+import com.mojang.blaze3d.platform.NativeImage;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Util;
 
 import java.io.IOException;
@@ -67,7 +67,7 @@ public final class AnimatedTexture {
     public final int frameW, frameH, frames;
     private final Spec spec;
     private final NativeImage strip;            // null for a still texture (the GPU copy is all there is)
-    private final NativeImageBackedTexture tex;
+    private final DynamicTexture tex;
     private int shownKey = -1;
     private long lastFrameNo = -1;
     /** Uploads since load (tests and the profiler read this). */
@@ -93,7 +93,7 @@ public final class AnimatedTexture {
                 throw new IOException("frame is " + w + "x" + fh + ", the model's UV space wants " + w + "x" + Math.round(w * aspect));
             boolean partial = false;
             for (int y = 0; y < h && !partial; y++) for (int x = 0; x < w; x++) {
-                int al = img.getColorArgb(x, y) >>> 24;
+                int al = img.getPixel(x, y) >>> 24;
                 if (al > 12 && al < 243) { partial = true; break; }
             }
             this.partialAlpha = partial;
@@ -105,14 +105,14 @@ public final class AnimatedTexture {
             if (this.spec == null) {
                 // still: the image itself becomes the texture (one upload, no CPU copy kept beyond the texture's own)
                 strip = null;
-                tex = new NativeImageBackedTexture(() -> name, img);
+                tex = new DynamicTexture(() -> name, img);
                 uploads = 1;
             } else {
                 strip = img;
-                tex = new NativeImageBackedTexture(() -> name, w, fh, false);
+                tex = new DynamicTexture(() -> name, w, fh, false);
                 copyFrame(0, 0, 0);
             }
-            MinecraftClient.getInstance().getTextureManager().registerTexture(id, tex);
+            Minecraft.getInstance().getTextureManager().register(id, tex);
         } catch (IOException | RuntimeException e) {
             img.close();
             throw e;
@@ -129,23 +129,23 @@ public final class AnimatedTexture {
      * with null, which puts the art back. Render thread.
      */
     public void overrideForTest(int[] argb) {
-        NativeImage dst = tex.getImage();
+        NativeImage dst = tex.getPixels();
         if (dst == null) return;
         if (argb != null) {
             if (argb.length != frameW * frameH) throw new IllegalArgumentException("override is not one frame");
             if (override == null && strip == null) {
                 saved = new int[frameW * frameH];
-                for (int y = 0; y < frameH; y++) for (int x = 0; x < frameW; x++) saved[y * frameW + x] = dst.getColorArgb(x, y);
+                for (int y = 0; y < frameH; y++) for (int x = 0; x < frameW; x++) saved[y * frameW + x] = dst.getPixel(x, y);
             }
             override = argb;
-            for (int y = 0; y < frameH; y++) for (int x = 0; x < frameW; x++) dst.setColorArgb(x, y, argb[y * frameW + x]);
+            for (int y = 0; y < frameH; y++) for (int x = 0; x < frameW; x++) dst.setPixel(x, y, argb[y * frameW + x]);
             tex.upload();
             return;
         }
         if (override == null) return;
         override = null;
         if (saved != null) {
-            for (int y = 0; y < frameH; y++) for (int x = 0; x < frameW; x++) dst.setColorArgb(x, y, saved[y * frameW + x]);
+            for (int y = 0; y < frameH; y++) for (int x = 0; x < frameW; x++) dst.setPixel(x, y, saved[y * frameW + x]);
             saved = null;
             tex.upload();
         }
@@ -154,7 +154,7 @@ public final class AnimatedTexture {
     }
 
     /** Ticks on the shared clock (20 per second, fractional). */
-    public static double clockTicks() { return Util.getMeasuringTimeNano() / 50_000_000.0; }
+    public static double clockTicks() { return Util.getNanos() / 50_000_000.0; }
 
     /**
      * Brings the GPU copy up to date for now; costs nothing unless the visible frame (or blend step) changed. Call it
@@ -193,7 +193,7 @@ public final class AnimatedTexture {
 
     /** Fills the frame texture with frame {@code a} blended toward {@code b} by {@code f}, and uploads it once. */
     private void copyFrame(int a, int b, float f) {
-        NativeImage dst = tex.getImage();
+        NativeImage dst = tex.getPixels();
         if (dst == null || strip == null) return;
         int ya = a * frameH, yb = b * frameH;
         if (f <= 0f || a == b) {
@@ -201,12 +201,12 @@ public final class AnimatedTexture {
         } else {
             int wb = Math.round(f * 256), wa = 256 - wb;
             for (int y = 0; y < frameH; y++) for (int x = 0; x < frameW; x++) {
-                int ca = strip.getColorArgb(x, ya + y), cb = strip.getColorArgb(x, yb + y);
+                int ca = strip.getPixel(x, ya + y), cb = strip.getPixel(x, yb + y);
                 int r = ((ca >>> 24) * wa + (cb >>> 24) * wb) >> 8;
                 int g = (((ca >> 16) & 255) * wa + ((cb >> 16) & 255) * wb) >> 8;
                 int bl = (((ca >> 8) & 255) * wa + ((cb >> 8) & 255) * wb) >> 8;
                 int al = ((ca & 255) * wa + (cb & 255) * wb) >> 8;
-                dst.setColorArgb(x, y, r << 24 | g << 16 | bl << 8 | al);
+                dst.setPixel(x, y, r << 24 | g << 16 | bl << 8 | al);
             }
         }
         tex.upload();
@@ -215,7 +215,7 @@ public final class AnimatedTexture {
 
     private static long renderFrame() {
         // one update per rendered frame at most, whichever player or screen asks first
-        return Util.getMeasuringTimeNano() / 4_000_000L;   // 4 ms buckets: never more than 250 checks a second
+        return Util.getNanos() / 4_000_000L;   // 4 ms buckets: never more than 250 checks a second
     }
 
     /** Frame index and blend for GUI drawing of a strip (thumbnails): {frame a, frame b, blend 0..1}. */

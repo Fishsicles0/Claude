@@ -4,10 +4,9 @@ import net.evadeclient.module.TextHudModule;
 import net.evadeclient.setting.BooleanSetting;
 import net.evadeclient.util.Hypixel;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
-import net.minecraft.text.MutableText;
-import net.minecraft.text.Text;
-import net.minecraft.util.Formatting;
-
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -100,8 +99,8 @@ public class BedWarsHud extends TextHudModule {
 
     @Override
     public void onTick() {
-        if (mc.world != world) {
-            world = mc.world;
+        if (mc.level != world) {
+            world = mc.level;
             reset();
         }
         if (!Hypixel.connected()) return;
@@ -192,7 +191,7 @@ public class BedWarsHud extends TextHudModule {
     protected List<String> lines(boolean preview) { return List.of(); }
 
     @Override
-    protected List<Text> styledLines(boolean preview) {
+    protected List<Component> styledLines(boolean preview) {
         if (preview && (startedAt == 0 || over)) return sample();
         if (startedAt == 0 || over || !Hypixel.connected()) return List.of();
         int t = (int) ((System.currentTimeMillis() - startedAt) / 1000);
@@ -200,7 +199,7 @@ public class BedWarsHud extends TextHudModule {
         return build(t, upgrades, forge, traps);
     }
 
-    private List<Text> sample() {
+    private List<Component> sample() {
         Map<String, Integer> up = new LinkedHashMap<>();
         up.put("Sharp", 1);
         up.put("Prot", 2);
@@ -208,17 +207,17 @@ public class BedWarsHud extends TextHudModule {
         return build(4 * 60 + 37, up, 1, List.of("Alarm"));
     }
 
-    private List<Text> build(int t, Map<String, Integer> up, int forgeTier, List<String> trapList) {
-        List<Text> out = new ArrayList<>();
-        if (showGameTime.get()) out.add(line("Time ", Formatting.GRAY, clock(t), Formatting.WHITE));
+    private List<Component> build(int t, Map<String, Integer> up, int forgeTier, List<String> trapList) {
+        List<Component> out = new ArrayList<>();
+        if (showGameTime.get()) out.add(line("Time ", ChatFormatting.GRAY, clock(t), ChatFormatting.WHITE));
         if (showGenerators.get()) {
-            out.add(generator(t, Kind.DIAMOND, "Diamond", Formatting.AQUA));
-            out.add(generator(t, Kind.EMERALD, "Emerald", Formatting.GREEN));
+            out.add(generator(t, Kind.DIAMOND, "Diamond", ChatFormatting.AQUA));
+            out.add(generator(t, Kind.EMERALD, "Emerald", ChatFormatting.GREEN));
         }
         if (showEvents.get()) {
             for (Event e : TIMELINE) {
                 if (e.kind() != Kind.OTHER || e.at() <= t) continue;
-                out.add(line(e.name() + " in ", Formatting.RED, clock(e.at() - t), Formatting.WHITE));
+                out.add(line(e.name() + " in ", ChatFormatting.RED, clock(e.at() - t), ChatFormatting.WHITE));
                 break;
             }
         }
@@ -238,29 +237,29 @@ public class BedWarsHud extends TextHudModule {
                 // Two per line, so the widget stays narrow.
                 for (int i = 0; i < parts.size(); i += 2) {
                     String text = parts.get(i) + (i + 1 < parts.size() ? ", " + parts.get(i + 1) : "");
-                    out.add(i == 0 ? line("Upgrades ", Formatting.GRAY, text, Formatting.GOLD)
-                            : Text.literal(text).formatted(Formatting.GOLD));
+                    out.add(i == 0 ? line("Upgrades ", ChatFormatting.GRAY, text, ChatFormatting.GOLD)
+                            : Component.literal(text).withStyle(ChatFormatting.GOLD));
                 }
             }
         }
         if (showTraps.get() && !trapList.isEmpty())
-            out.add(line("Traps ", Formatting.GRAY, String.join(", ", trapList), Formatting.LIGHT_PURPLE));
+            out.add(line("Traps ", ChatFormatting.GRAY, String.join(", ", trapList), ChatFormatting.LIGHT_PURPLE));
         return out;
     }
 
     /** "Diamond II in 4:23", or "Diamond III (max)" once the last tier is reached. */
-    private Text generator(int t, Kind kind, String name, Formatting color) {
+    private Component generator(int t, Kind kind, String name, ChatFormatting color) {
         int tier = 1;
         for (Event e : TIMELINE) {
             if (e.kind() != kind) continue;
-            if (e.at() > t) return line(e.name() + " in ", color, clock(e.at() - t), Formatting.WHITE);
+            if (e.at() > t) return line(e.name() + " in ", color, clock(e.at() - t), ChatFormatting.WHITE);
             tier++;
         }
-        return line(name + " " + numeral(tier) + " ", color, "(max)", Formatting.GRAY);
+        return line(name + " " + numeral(tier) + " ", color, "(max)", ChatFormatting.GRAY);
     }
 
-    private static MutableText line(String a, Formatting ca, String b, Formatting cb) {
-        return Text.literal(a).formatted(ca).append(Text.literal(b).formatted(cb));
+    private static MutableComponent line(String a, ChatFormatting ca, String b, ChatFormatting cb) {
+        return Component.literal(a).withStyle(ca).append(Component.literal(b).withStyle(cb));
     }
 
     private static String numeral(int n) {

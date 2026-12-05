@@ -353,7 +353,7 @@ final class GameController implements GamePages.Actions {
                 selectAndPlay(i);
             }
             case FIND_MOD -> view.actions.openUrl("https://modrinth.com/mods?q=" + URLEncoder.encode(d.mod() == null ? "" : d.mod(), StandardCharsets.UTF_8)
-                    + "&g=categories:fabric&v=" + InstallerCore.MC_VERSION);
+                    + "&g=categories:fabric&v=" + InstallerCore.mc());
             case OPEN_MODS -> view.actions.openFolder(i.dir.resolve("mods"));
             default -> openReport(d.report());
         }

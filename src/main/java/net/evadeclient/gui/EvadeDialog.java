@@ -1,5 +1,6 @@
 package net.evadeclient.gui;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import net.evadeclient.EvadeClient;
 import net.evadeclient.gui.kit.Button;
 import net.evadeclient.gui.kit.Kit;
@@ -11,13 +12,12 @@ import net.evadeclient.util.Theme;
 import net.evadeclient.util.Tokens;
 import net.evadeclient.util.UiFont;
 import net.evadeclient.util.UiFont.Role;
-import net.minecraft.client.gui.Click;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.input.CharInput;
-import net.minecraft.client.input.KeyInput;
-import net.minecraft.text.Text;
-import org.lwjgl.glfw.GLFW;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.CharacterEvent;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.network.chat.Component;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -29,7 +29,7 @@ import java.util.List;
  * ({@link #renderBody}); and the actions right-aligned in the footer (quiet ones first, the one primary last).
  * Everything is kit: buttons, text fields (with an optional mask for secrets), keyboard focus.
  *
- * <p>Esc cancels ({@link #close}); Enter runs the primary action unless a field or a focused control takes it.
+ * <p>Esc cancels ({@link #onClose}); Enter runs the primary action unless a field or a focused control takes it.
  * Motion: a fade, a 0.97 to 1 scale and a 10 px rise (Full); a short fade (Reduced); nothing (Off).
  */
 public abstract class EvadeDialog extends Screen {
@@ -61,7 +61,7 @@ public abstract class EvadeDialog extends Screen {
     private final List<Act> acts = new ArrayList<>();
 
     protected EvadeDialog(String title, Screen parent) {
-        super(Text.literal(title));
+        super(Component.literal(title));
         this.parent = parent;
     }
 
@@ -76,7 +76,7 @@ public abstract class EvadeDialog extends Screen {
     protected String heading() { return title.getString(); }
 
     /** Draw the body inside (bx, by)-(bx + bw, footer). Report how far it reaches with {@link #reach}. */
-    protected void renderBody(DrawContext ctx, int mx, int my) {}
+    protected void renderBody(GuiGraphics ctx, int mx, int my) {}
 
     /** Whether the window's height follows its body (default) or is always {@link #prefHeight}. */
     protected boolean autoHeight() { return true; }
@@ -139,7 +139,7 @@ public abstract class EvadeDialog extends Screen {
     // ------------------------------------------------------------------ frame
 
     @Override
-    public void renderBackground(DrawContext ctx, int mouseX, int mouseY, float delta) {
+    public void renderBackground(GuiGraphics ctx, int mouseX, int mouseY, float delta) {
         ClientSettings s = EvadeClient.modules == null ? null : EvadeClient.modules.get(ClientSettings.class);
         if (s != null) s.applyTheme();
         if (s == null || s.blur.get()) super.renderBackground(ctx, mouseX, mouseY, delta);
@@ -157,19 +157,19 @@ public abstract class EvadeDialog extends Screen {
     protected float vs = 1f;
     protected boolean compact;
 
-    private Click design(Click c) { return vs == 1f ? c : new Click(c.x() / vs, c.y() / vs, c.buttonInfo()); }
+    private MouseButtonEvent design(MouseButtonEvent c) { return vs == 1f ? c : new MouseButtonEvent(c.x() / vs, c.y() / vs, c.buttonInfo()); }
 
     @Override
-    public void render(DrawContext ctx, int mx, int my, float delta) {
+    public void render(GuiGraphics ctx, int mx, int my, float delta) {
         // Design px at a whole number of device px each, like the panels and the menu (1 per design px on small
         // windows, where 2 would overflow).
-        PanelFit fit = PanelFit.of(client);
+        PanelFit fit = PanelFit.of(minecraft);
         vs = (float) fit.vs();
         compact = fit.compact();
         int realW = width, realH = height;
         width = Math.round(realW / vs);
         height = Math.round(realH / vs);
-        var mm = ctx.getMatrices();
+        var mm = ctx.pose();
         mm.pushMatrix();
         mm.scale(vs, vs);
         UiFont.designG = fit.fontG();
@@ -185,7 +185,7 @@ public abstract class EvadeDialog extends Screen {
         }
     }
 
-    private void renderDialog(DrawContext ctx, int mx, int my, float delta) {
+    private void renderDialog(GuiGraphics ctx, int mx, int my, float delta) {
         super.render(ctx, mx, my, delta);
         kit.begin(ctx, mx, my);
         layout();
@@ -195,7 +195,7 @@ public abstract class EvadeDialog extends Screen {
         float a = fade();
         float rise = Motion.decorative() ? Motion.standard(Motion.clamp01((System.currentTimeMillis() - openedAt) / (float) Motion.DUR_SLOW)) : 1f;
         Theme.fade = base * a;
-        var m = ctx.getMatrices();
+        var m = ctx.pose();
         m.pushMatrix();
         try {
             if (rise < 1f) {
@@ -218,7 +218,7 @@ public abstract class EvadeDialog extends Screen {
                 tx += 32 + Tokens.S5;
             }
             int closeX = px + pw - PAD + 4 - 24;
-            Button.icon(kit, "dlg#close", closeX, Math.round(tcy - 12), 24, "close", "Close (Esc)", true, this::close);
+            Button.icon(kit, "dlg#close", closeX, Math.round(tcy - 12), 24, "close", "Close (Esc)", true, this::onClose);
             String head = heading();
             if (head != null && !head.isEmpty())
                 kit.textCentredY(kit.ellipsize(head, Role.HEADLINE, closeX - 8 - tx), tx, tcy, Tokens.N950, Role.HEADLINE);
@@ -257,14 +257,14 @@ public abstract class EvadeDialog extends Screen {
     // ------------------------------------------------------------------ body helpers
 
     /** Old helper: the title is drawn by the frame now. */
-    protected void title(DrawContext ctx, String text) {}
+    protected void title(GuiGraphics ctx, String text) {}
 
-    protected void line(DrawContext ctx, String text, int x, int y, int color) {
-        UiFont.draw(ctx, textRenderer, text, x, y, color, Role.SMALL, smooth);
+    protected void line(GuiGraphics ctx, String text, int x, int y, int color) {
+        UiFont.draw(ctx, font, text, x, y, color, Role.SMALL, smooth);
     }
 
     /** Draws {@code text} (BODY) wrapped to the content width from {@code y}; returns the y below it. */
-    protected int para(DrawContext ctx, String text, int y, int color) {
+    protected int para(GuiGraphics ctx, String text, int y, int color) {
         return para(text, bx, y, bw, color, Role.BODY);
     }
 
@@ -320,21 +320,21 @@ public abstract class EvadeDialog extends Screen {
     // ------------------------------------------------------------------ input
 
     @Override
-    public boolean mouseClicked(Click click, boolean doubled) {
-        Click d = design(click);
+    public boolean mouseClicked(MouseButtonEvent click, boolean doubled) {
+        MouseButtonEvent d = design(click);
         if (kit.mouseClicked(d.x(), d.y(), d.button())) return true;
         return super.mouseClicked(d, doubled);
     }
 
     @Override
-    public boolean mouseReleased(Click click) {
-        Click d = design(click);
+    public boolean mouseReleased(MouseButtonEvent click) {
+        MouseButtonEvent d = design(click);
         return kit.mouseReleased(d.x(), d.y(), d.button()) || super.mouseReleased(d);
     }
 
     @Override
-    public boolean mouseDragged(Click click, double dx, double dy) {
-        Click d = design(click);
+    public boolean mouseDragged(MouseButtonEvent click, double dx, double dy) {
+        MouseButtonEvent d = design(click);
         return kit.mouseDragged(d.x(), d.y(), d.button()) || super.mouseDragged(d, dx / vs, dy / vs);
     }
 
@@ -344,10 +344,10 @@ public abstract class EvadeDialog extends Screen {
     }
 
     @Override
-    public boolean keyPressed(KeyInput input) {
+    public boolean keyPressed(KeyEvent input) {
         int key = input.key();
-        if (key == GLFW.GLFW_KEY_ESCAPE) { close(); return true; }
-        if (key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER) {
+        if (key == InputConstants.KEY_ESCAPE) { onClose(); return true; }
+        if (key == InputConstants.KEY_RETURN || key == InputConstants.KEY_NUMPADENTER) {
             String f = kit.focused();
             boolean onButton = f != null && f.startsWith("act");
             if (!onButton) {
@@ -360,11 +360,11 @@ public abstract class EvadeDialog extends Screen {
     }
 
     @Override
-    public boolean charTyped(CharInput input) {
+    public boolean charTyped(CharacterEvent input) {
         return kit.charTyped(input.codepoint()) || super.charTyped(input);
     }
 
-    @Override public boolean shouldPause() { return false; }
+    @Override public boolean isPauseScreen() { return false; }
 
-    @Override public void close() { if (client != null) client.setScreen(parent); }
+    @Override public void onClose() { if (minecraft != null) minecraft.setScreen(parent); }
 }

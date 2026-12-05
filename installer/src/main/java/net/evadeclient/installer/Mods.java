@@ -159,7 +159,7 @@ final class Mods {
 
     /** Fabric mods for this Minecraft version, most relevant first ({@code query} blank: most downloaded). */
     static Page search(InstallerCore core, String query, int offset) throws IOException, InterruptedException {
-        String facets = "[[\"categories:fabric\"],[\"versions:" + InstallerCore.MC_VERSION + "\"],[\"project_type:mod\"]]";
+        String facets = "[[\"categories:fabric\"],[\"versions:" + InstallerCore.mc() + "\"],[\"project_type:mod\"]]";
         String q = query == null ? "" : query.strip();
         String url = SEARCH + "?limit=20&offset=" + offset + "&index=" + (q.isEmpty() ? "downloads" : "relevance")
                 + "&facets=" + InstallerCore.enc(facets) + (q.isEmpty() ? "" : "&query=" + InstallerCore.enc(q));
@@ -210,7 +210,7 @@ final class Mods {
         Map<String, InstallerCore.ModFile> plan = new LinkedHashMap<>();
         List<String[]> todo = new ArrayList<>();
         todo.add(new String[]{hit.projectId(), hit.title(), hit.slug()});
-        String query = "?game_versions=" + InstallerCore.enc("[\"" + InstallerCore.MC_VERSION + "\"]") + "&loaders=" + InstallerCore.enc("[\"fabric\"]");
+        String query = "?game_versions=" + InstallerCore.enc("[\"" + InstallerCore.mc() + "\"]") + "&loaders=" + InstallerCore.enc("[\"fabric\"]");
         while (!todo.isEmpty()) {
             String[] next = todo.remove(0);
             String pid = next[0];
@@ -240,8 +240,8 @@ final class Mods {
                 throw new IOException("Couldn't reach Modrinth", e);
             }
             if (f == null) {
-                throw new IOException(pid.equals(hit.projectId()) ? hit.title() + " has no version for Fabric " + InstallerCore.MC_VERSION
-                        : hit.title() + " needs " + title + ", which has no version for Fabric " + InstallerCore.MC_VERSION);
+                throw new IOException(pid.equals(hit.projectId()) ? hit.title() + " has no version for Fabric " + InstallerCore.mc()
+                        : hit.title() + " needs " + title + ", which has no version for Fabric " + InstallerCore.mc());
             }
             plan.put(pid, f);
             for (String dep : f.requires()) if (dep != null && !plan.containsKey(dep) && !have.contains(dep)) todo.add(new String[]{dep, null, null});

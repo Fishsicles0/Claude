@@ -6,22 +6,22 @@ import net.evadeclient.setting.BooleanSetting;
 import net.evadeclient.setting.ModeSetting;
 import net.evadeclient.setting.NumberSetting;
 import net.evadeclient.util.ColorUtil;
-import net.minecraft.client.font.TextRenderer;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.component.DataComponentTypes;
-import net.minecraft.component.type.OminousBottleAmplifierComponent;
-import net.minecraft.component.type.PotionContentsComponent;
-import net.minecraft.component.type.SuspiciousStewEffectsComponent;
-import net.minecraft.entity.effect.StatusEffect;
-import net.minecraft.entity.effect.StatusEffectCategory;
-import net.minecraft.entity.effect.StatusEffectInstance;
-import net.minecraft.entity.effect.StatusEffects;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemDisplayContext;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.util.HeldItemContext;
-import net.minecraft.util.math.MathHelper;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.util.Mth;
+import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.effect.MobEffectCategory;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.ItemOwner;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.alchemy.PotionContents;
+import net.minecraft.world.item.component.OminousBottleAmplifier;
+import net.minecraft.world.item.component.SuspiciousStewEffects;
 
 /**
  * Gives potions (and tipped arrows, optionally stews and ominous bottles) the enchantment shine, so they stand out in
@@ -61,10 +61,10 @@ public class ShinyPots extends Module {
 
     /** What the item renderer is drawing right now (ItemModelManagerMixin); null outside item rendering. */
     private static ItemDisplayContext renderCtx;
-    private static HeldItemContext renderHeld;
+    private static ItemOwner renderHeld;
     /** The outer values while item renders nest (a bundle drawing its selected item), restored on the way out. */
     private static final ItemDisplayContext[] SAVED_CTX = new ItemDisplayContext[16];
-    private static final HeldItemContext[] SAVED_HELD = new HeldItemContext[16];
+    private static final ItemOwner[] SAVED_HELD = new ItemOwner[16];
     private static int depth;
 
     /**
@@ -101,19 +101,19 @@ public class ShinyPots extends Module {
     }
 
     private boolean showsHere() {
-        if (showOn.is("Everywhere") || !mc.isOnThread()) return true;
+        if (showOn.is("Everywhere") || !mc.isSameThread()) return true;
         ItemDisplayContext ctx = renderCtx;
         if (ctx == null || ctx == ItemDisplayContext.GUI) return true;
         if (!showOn.is("Inventory+Hand")) return false;
         boolean hand = ctx == ItemDisplayContext.FIRST_PERSON_LEFT_HAND || ctx == ItemDisplayContext.FIRST_PERSON_RIGHT_HAND
                 || ctx == ItemDisplayContext.THIRD_PERSON_LEFT_HAND || ctx == ItemDisplayContext.THIRD_PERSON_RIGHT_HAND;
-        HeldItemContext held = renderHeld;
-        return hand && held != null && mc.player != null && held.getEntity() == mc.player;
+        ItemOwner held = renderHeld;
+        return hand && held != null && mc.player != null && held.asLivingEntity() == mc.player;
     }
 
     /** ItemModelManagerMixin, HEAD of clearAndUpdate: an item is about to be prepared for drawing. */
-    public static void enterRender(ItemDisplayContext ctx, HeldItemContext held) {
-        if (!mc.isOnThread()) return;
+    public static void enterRender(ItemDisplayContext ctx, ItemOwner held) {
+        if (!mc.isSameThread()) return;
         if (depth < SAVED_CTX.length) {
             SAVED_CTX[depth] = renderCtx;
             SAVED_HELD[depth] = renderHeld;
@@ -125,7 +125,7 @@ public class ShinyPots extends Module {
 
     /** ItemModelManagerMixin, RETURN of clearAndUpdate. */
     public static void exitRender() {
-        if (!mc.isOnThread() || depth == 0) return;
+        if (!mc.isSameThread() || depth == 0) return;
         depth--;
         if (depth < SAVED_CTX.length) {
             renderCtx = SAVED_CTX[depth];
@@ -143,34 +143,34 @@ public class ShinyPots extends Module {
         Item item = stack.getItem();
         if (item == Items.SUSPICIOUS_STEW) {
             if (!stewsAndBottles.get() || !effectType.is("Any") || minLevel.getInt() > 1) return null;
-            SuspiciousStewEffectsComponent stew = stack.get(DataComponentTypes.SUSPICIOUS_STEW_EFFECTS);
+            SuspiciousStewEffects stew = stack.get(DataComponents.SUSPICIOUS_STEW_EFFECTS);
             return stew != null && !stew.effects().isEmpty() ? Match.SECRET : null;
         }
         if (item == Items.OMINOUS_BOTTLE) {
-            if (!stewsAndBottles.get() || !categoryMatches(StatusEffectCategory.NEUTRAL)) return null;
-            OminousBottleAmplifierComponent amp = stack.get(DataComponentTypes.OMINOUS_BOTTLE_AMPLIFIER);
+            if (!stewsAndBottles.get() || !categoryMatches(MobEffectCategory.NEUTRAL)) return null;
+            OminousBottleAmplifier amp = stack.get(DataComponents.OMINOUS_BOTTLE_AMPLIFIER);
             int level = (amp == null ? 0 : amp.value()) + 1;
             if (level < minLevel.getInt()) return null;
-            return new Match(0xFF000000 | StatusEffects.BAD_OMEN.value().getColor(), level, OminousBottleAmplifierComponent.DURATION, false, false);
+            return new Match(0xFF000000 | MobEffects.BAD_OMEN.value().getColor(), level, OminousBottleAmplifier.EFFECT_DURATION, false, false);
         }
-        PotionContentsComponent pc = stack.get(DataComponentTypes.POTION_CONTENTS);
+        PotionContents pc = stack.get(DataComponents.POTION_CONTENTS);
         if (pc == null || !pc.hasEffects() || !kindEnabled(item)) return null;
 
-        float scale = stack.getOrDefault(DataComponentTypes.POTION_DURATION_SCALE, 1f);
+        float scale = stack.getOrDefault(DataComponents.POTION_DURATION_SCALE, 1f);
         int level = 0, duration = 0;
         boolean infinite = false;
         int firstColor = 0;
-        for (StatusEffectInstance e : pc.getEffects()) {
-            StatusEffect type = e.getEffectType().value();
+        for (MobEffectInstance e : pc.getAllEffects()) {
+            MobEffect type = e.getEffect().value();
             if (firstColor == 0) firstColor = 0xFF000000 | type.getColor();
             if (!categoryMatches(type.getCategory()) || e.getAmplifier() + 1 < minLevel.getInt()) continue;
             level = Math.max(level, e.getAmplifier() + 1);
-            if (type.isInstant()) continue;
-            if (e.isInfinite()) infinite = true;
-            else duration = Math.max(duration, MathHelper.floor(e.getDuration() * scale));
+            if (type.isInstantenous()) continue;
+            if (e.isInfiniteDuration()) infinite = true;
+            else duration = Math.max(duration, Mth.floor(e.getDuration() * scale));
         }
         if (level == 0) return null;
-        int color = pc.customColor().orElseGet(() -> PotionContentsComponent.mixColors(pc.getEffects()).orElse(0));
+        int color = pc.customColor().orElseGet(() -> PotionContents.getColorOptional(pc.getAllEffects()).orElse(0));
         if (color == 0) color = firstColor;
         return new Match(color, level, duration, infinite, false);
     }
@@ -182,10 +182,10 @@ public class ShinyPots extends Module {
         return drinkable.get(); // potions, and anything else carrying potion contents
     }
 
-    private boolean categoryMatches(StatusEffectCategory category) {
+    private boolean categoryMatches(MobEffectCategory category) {
         return switch (effectType.get()) {
-            case "Beneficial" -> category == StatusEffectCategory.BENEFICIAL;
-            case "Harmful" -> category == StatusEffectCategory.HARMFUL;
+            case "Beneficial" -> category == MobEffectCategory.BENEFICIAL;
+            case "Harmful" -> category == MobEffectCategory.HARMFUL;
             default -> true;
         };
     }
@@ -193,23 +193,23 @@ public class ShinyPots extends Module {
     // ================================================================ slot tint
 
     /** ShinyPotsSlotMixin: the potion colour behind an inventory slot's item. Uses the filters, not Show On. */
-    public static void drawSlotTint(DrawContext ctx, ItemStack stack, int x, int y) {
+    public static void drawSlotTint(GuiGraphics ctx, ItemStack stack, int x, int y) {
         ShinyPots s = active();
         if (s != null && s.slotTint.get()) s.drawTint(ctx, stack, x, y);
     }
 
     /** ShinyPotsHotbarMixin: the same behind a hotbar item, when Tint Hotbar is on. */
-    public static void drawHotbarTint(DrawContext ctx, ItemStack stack, int x, int y) {
+    public static void drawHotbarTint(GuiGraphics ctx, ItemStack stack, int x, int y) {
         ShinyPots s = active();
         if (s != null && s.slotTint.get() && s.tintHotbar.get()) s.drawTint(ctx, stack, x, y);
     }
 
-    private void drawTint(DrawContext ctx, ItemStack stack, int x, int y) {
+    private void drawTint(GuiGraphics ctx, ItemStack stack, int x, int y) {
         Match m = match(stack);
         if (m == null || m.secret()) return;
         int c = ColorUtil.withAlpha(m.color(), Math.round(tintOpacity.getFloat() * 255 / 100f));
         switch (tintStyle.get()) {
-            case "Outline" -> ctx.drawStrokedRectangle(x, y, 16, 16, c);
+            case "Outline" -> ctx.renderOutline(x, y, 16, 16, c);
             case "Underline" -> ctx.fill(x, y + 14, x + 16, y + 16, c);
             default -> ctx.fill(x, y, x + 16, y + 16, c);
         }
@@ -221,7 +221,7 @@ public class ShinyPots extends Module {
      * DrawContextMixin, TAIL of drawStackOverlay: half-size badges on a potion's slot, its level (II and up) top left
      * and its time left bottom left. Instant and endless effects get no time.
      */
-    public static void drawBadge(DrawContext ctx, TextRenderer tr, ItemStack stack, int x, int y) {
+    public static void drawBadge(GuiGraphics ctx, Font tr, ItemStack stack, int x, int y) {
         ShinyPots s = active();
         if (s == null || s.badge.is("Off") || stack.isEmpty()) return;
         Match m = s.match(stack);
@@ -230,18 +230,18 @@ public class ShinyPots extends Module {
         String level = (both || s.badge.is("Level")) && m.level() >= 2 ? roman(m.level()) : null;
         String time = (both || s.badge.is("Duration")) && !m.infinite() && m.duration() > 0 ? duration(m.duration()) : null;
         if (level == null && time == null) return;
-        ctx.getMatrices().pushMatrix();
-        ctx.getMatrices().translate(x, y);
-        ctx.getMatrices().scale(0.5f, 0.5f);
-        if (level != null) ctx.drawTextWithShadow(tr, level, 1, 1, 0xFFFFD866);
-        if (time != null) ctx.drawTextWithShadow(tr, time, 1, 32 - tr.fontHeight, 0xFFFFFFFF);
-        ctx.getMatrices().popMatrix();
+        ctx.pose().pushMatrix();
+        ctx.pose().translate(x, y);
+        ctx.pose().scale(0.5f, 0.5f);
+        if (level != null) ctx.drawString(tr, level, 1, 1, 0xFFFFD866);
+        if (time != null) ctx.drawString(tr, time, 1, 32 - tr.lineHeight, 0xFFFFFFFF);
+        ctx.pose().popMatrix();
     }
 
     /** m:ss below an hour, whole hours above ("1h"), at the world's tick rate. */
     private static String duration(int ticks) {
-        float tickRate = mc.world != null ? mc.world.getTickManager().getTickRate() : 20f;
-        int seconds = MathHelper.floor(ticks / Math.max(1f, tickRate));
+        float tickRate = mc.level != null ? mc.level.tickRateManager().tickrate() : 20f;
+        int seconds = Mth.floor(ticks / Math.max(1f, tickRate));
         if (seconds >= 3600) return (seconds / 3600) + "h";
         return (seconds / 60) + ":" + String.format(java.util.Locale.ROOT, "%02d", seconds % 60);
     }

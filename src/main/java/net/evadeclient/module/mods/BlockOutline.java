@@ -1,5 +1,7 @@
 package net.evadeclient.module.mods;
 
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.evadeclient.mixin.InteractionManagerAccessor;
 import net.evadeclient.module.Category;
 import net.evadeclient.module.Module;
@@ -9,23 +11,20 @@ import net.evadeclient.setting.ColorSetting;
 import net.evadeclient.setting.ModeSetting;
 import net.evadeclient.setting.NumberSetting;
 import net.evadeclient.util.Theme;
-import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
-import net.minecraft.block.BlockState;
-import net.minecraft.client.render.RenderLayers;
-import net.minecraft.client.render.VertexConsumer;
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.render.state.OutlineRenderState;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.client.world.ClientWorld;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.evadeclient.render.Buffers;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.state.BlockOutlineRenderState;
+import net.minecraft.core.BlockPos;
+import net.minecraft.util.Mth;
 import net.minecraft.util.Util;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.hit.HitResult;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.util.shape.VoxelShape;
-import net.minecraft.util.shape.VoxelShapes;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
  * Custom colour and thickness for the outline of the block you're looking at, with optional fill. Purely cosmetic:
@@ -75,8 +74,8 @@ public class BlockOutline extends Module {
             .describe("Use the vanilla outline while in third person."));
 
     /** The outline box Smooth Movement shows, in world coordinates (null: jump straight to the target). */
-    private Box animBox;
-    private ClientWorld animWorld;
+    private AABB animBox;
+    private ClientLevel animWorld;
     private long lastDraw;
 
     public BlockOutline() { super("Block Outline", "Custom block selection outline.", Category.MODS); }
@@ -93,8 +92,8 @@ public class BlockOutline extends Module {
     @Override
     public void onTick() {
         // Looking away from blocks (or a new world) drops the glide, so the next block starts where it is.
-        boolean targeting = mc.crosshairTarget instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK;
-        if (!targeting || mc.world != animWorld) animBox = null;
+        boolean targeting = mc.hitResult instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK;
+        if (!targeting || mc.level != animWorld) animBox = null;
     }
 
     /**
@@ -102,29 +101,29 @@ public class BlockOutline extends Module {
      *
      * @return false to cancel the vanilla outline, true to let it draw.
      */
-    public boolean draw(WorldRenderContext ctx, OutlineRenderState state) {
-        if (hideInThirdPerson.get() && !mc.options.getPerspective().isFirstPerson()) {
+    public boolean draw(RenderContext ctx, BlockOutlineRenderState state) {
+        if (hideInThirdPerson.get() && !mc.options.getCameraType().isFirstPerson()) {
             resetAnimation();
             return true;
         }
         VoxelShape exact = state.shape();
         if (exact.isEmpty()) return false;
         BlockPos pos = state.pos();
-        float tickDelta = mc.getRenderTickCounter().getTickProgress(true);
+        float tickDelta = mc.getDeltaTracker().getGameTimeDeltaPartialTick(true);
 
         VoxelShape outline = switch (outlineShape.get()) {
-            case "Bounding Box" -> VoxelShapes.cuboid(exact.getBoundingBox());
-            case "Full Block" -> VoxelShapes.fullCube();
+            case "Bounding Box" -> Shapes.create(exact.bounds());
+            case "Full Block" -> Shapes.block();
             default -> exact;
         };
-        Box target = outline.getBoundingBox();
-        Box shown = smoothBox(target.offset(pos));
+        AABB target = outline.bounds();
+        AABB shown = smoothBox(target.move(pos));
         Mapping map = new Mapping(target, shown);
 
         // Colours: the mode picks the base, Pulse and Fade With Distance scale the alpha of outline and fill alike.
         float progress = breakProgress(pos, tickDelta);
         int base = color.get();
-        long ms = Util.getMeasuringTimeMs();
+        long ms = Util.getMillis();
         if (colorMode.is("Chroma")) {
             float hue = (float) ((ms * chromaSpeed.get()) % 4000.0 / 4000.0);
             base = (base & 0xFF000000) | (java.awt.Color.HSBtoRGB(hue, 0.9f, 1f) & 0xFFFFFF);
@@ -139,50 +138,50 @@ public class BlockOutline extends Module {
         if (fadeWithDistance.get()) alphaMul *= distanceFade(pos, tickDelta);
         int lineColor = Theme.alpha(base, alphaMul);
 
-        Vec3d cam = mc.gameRenderer.getCamera().getCameraPos();
-        VertexConsumerProvider consumers = ctx.consumers();
+        Vec3 cam = mc.gameRenderer.getMainCamera().position();
+        Buffers consumers = ctx.consumers();
 
         // The fill goes first so the outline is drawn over it. It is depth-tested: only the faces you can actually
         // see are tinted.
         if (fill.get()) {
             int fillBase = (syncFill.get() ? base : fillColor.get()) | 0xFF000000;
             int c = Theme.alpha(fillBase, fillAlpha.getFloat() * alphaMul);
-            VoxelShape fillShapeV = fillShape.is("Bounding Box") ? VoxelShapes.cuboid(target) : exact;
+            VoxelShape fillShapeV = fillShape.is("Bounding Box") ? Shapes.create(target) : exact;
             boolean animate = progress >= 0 && !fillAnimation.is("None");
             if (c >>> 24 > 0 && !(animate && progress <= 0)) drawFill(ctx, consumers, fillShapeV, map, animate ? progress : -1, c);
         }
 
-        drawEdges(ctx.matrices(), consumers.getBuffer(RenderLayers.lines()), outline, map, cam, lineColor, width.getFloat());
+        drawEdges(ctx.matrices(), consumers.getBuffer(RenderTypes.lines()), outline, map, cam, lineColor, width.getFloat());
         // Vanilla draws its outline straight away (the hook cancels that part of the method), so do the same.
-        if (consumers instanceof VertexConsumerProvider.Immediate immediate) immediate.drawCurrentLayer();
+        ctx.endBatch(RenderTypes.lines());
         return false;
     }
 
     // ------------------------------------------------------------------ smooth movement
 
     /** Eases the shown box toward {@code target} (world coordinates) with Smooth Movement, else returns the target. */
-    private Box smoothBox(Box target) {
+    private AABB smoothBox(AABB target) {
         long now = System.nanoTime();
         boolean gap = lastDraw == 0 || now - lastDraw > GAP_NANOS;
         float dt = gap ? 0f : Math.min(0.1f, (now - lastDraw) / 1_000_000_000f);
         lastDraw = now;
-        if (!smooth.get() || animBox == null || gap || mc.world != animWorld) {
-            animWorld = mc.world;
+        if (!smooth.get() || animBox == null || gap || mc.level != animWorld) {
+            animWorld = mc.level;
             animBox = target;
             return target;
         }
         double k = 1 - Math.exp(-moveSpeed.get() * dt);
-        Box b = new Box(
-                MathHelper.lerp(k, animBox.minX, target.minX), MathHelper.lerp(k, animBox.minY, target.minY),
-                MathHelper.lerp(k, animBox.minZ, target.minZ), MathHelper.lerp(k, animBox.maxX, target.maxX),
-                MathHelper.lerp(k, animBox.maxY, target.maxY), MathHelper.lerp(k, animBox.maxZ, target.maxZ));
+        AABB b = new AABB(
+                Mth.lerp(k, animBox.minX, target.minX), Mth.lerp(k, animBox.minY, target.minY),
+                Mth.lerp(k, animBox.minZ, target.minZ), Mth.lerp(k, animBox.maxX, target.maxX),
+                Mth.lerp(k, animBox.maxY, target.maxY), Mth.lerp(k, animBox.maxZ, target.maxZ));
         // Close enough: land exactly, so the exact shape is drawn without any scaling.
         if (near(b, target)) b = target;
         animBox = b;
         return b;
     }
 
-    private static boolean near(Box a, Box b) {
+    private static boolean near(AABB a, AABB b) {
         double e = 1e-3;
         return Math.abs(a.minX - b.minX) < e && Math.abs(a.minY - b.minY) < e && Math.abs(a.minZ - b.minZ) < e
                 && Math.abs(a.maxX - b.maxX) < e && Math.abs(a.maxY - b.maxY) < e && Math.abs(a.maxZ - b.maxZ) < e;
@@ -192,10 +191,10 @@ public class BlockOutline extends Module {
      * Maps the block's local shape coordinates (inside {@code from}) onto the box being shown in the world
      * ({@code to}): a plain offset when they match, a move and stretch while Smooth Movement is gliding.
      */
-    private record Mapping(double fx, double fy, double fz, double sx, double sy, double sz, Box to) {
-        Mapping(Box from, Box to) {
-            this(from.minX, from.minY, from.minZ, scale(to.getLengthX(), from.getLengthX()),
-                    scale(to.getLengthY(), from.getLengthY()), scale(to.getLengthZ(), from.getLengthZ()), to);
+    private record Mapping(double fx, double fy, double fz, double sx, double sy, double sz, AABB to) {
+        Mapping(AABB from, AABB to) {
+            this(from.minX, from.minY, from.minZ, scale(to.getXsize(), from.getXsize()),
+                    scale(to.getYsize(), from.getYsize()), scale(to.getZsize(), from.getZsize()), to);
         }
 
         private static double scale(double to, double from) { return from < 1e-6 ? 1 : to / from; }
@@ -211,15 +210,15 @@ public class BlockOutline extends Module {
      * Fills each box of {@code shape}. With {@code progress} at 0..1 the fill shows the mining progress: grown from
      * the centre, or risen from the bottom, relative to the whole shape's bounds.
      */
-    private void drawFill(WorldRenderContext ctx, VertexConsumerProvider consumers, VoxelShape shape, Mapping map,
+    private void drawFill(RenderContext ctx, Buffers consumers, VoxelShape shape, Mapping map,
                           float progress, int c) {
         RenderContext rc = new RenderContext(ctx.matrices(), consumers, 0, 0);
-        Box bounds = shape.getBoundingBox();
+        AABB bounds = shape.bounds();
         boolean grow = progress >= 0 && fillAnimation.is("Grow From Center");
         boolean rise = progress >= 0 && fillAnimation.is("Rise From Bottom");
-        Vec3d mid = bounds.getCenter();
-        double cut = bounds.minY + progress * bounds.getLengthY();
-        shape.forEachBox((x1, y1, z1, x2, y2, z2) -> {
+        Vec3 mid = bounds.getCenter();
+        double cut = bounds.minY + progress * bounds.getYsize();
+        shape.forAllBoxes((x1, y1, z1, x2, y2, z2) -> {
             if (grow) {
                 x1 = mid.x + (x1 - mid.x) * progress; x2 = mid.x + (x2 - mid.x) * progress;
                 y1 = mid.y + (y1 - mid.y) * progress; y2 = mid.y + (y2 - mid.y) * progress;
@@ -237,10 +236,10 @@ public class BlockOutline extends Module {
     }
 
     /** The shape's edges as lines, like vanilla's outline but through {@code map}. */
-    private static void drawEdges(MatrixStack matrices, VertexConsumer lines, VoxelShape shape, Mapping map, Vec3d cam,
+    private static void drawEdges(PoseStack matrices, VertexConsumer lines, VoxelShape shape, Mapping map, Vec3 cam,
                                   int color, float lineWidth) {
-        MatrixStack.Entry entry = matrices.peek();
-        shape.forEachEdge((x1, y1, z1, x2, y2, z2) -> {
+        PoseStack.Pose entry = matrices.last();
+        shape.forAllEdges((x1, y1, z1, x2, y2, z2) -> {
             // Subtract the camera in double first: far from the origin a float can't hold the world coordinate.
             float ax = (float) (map.x(x1) - cam.x), ay = (float) (map.y(y1) - cam.y), az = (float) (map.z(z1) - cam.z);
             float bx = (float) (map.x(x2) - cam.x), by = (float) (map.y(y2) - cam.y), bz = (float) (map.z(z2) - cam.z);
@@ -248,8 +247,8 @@ public class BlockOutline extends Module {
             float len = (float) Math.sqrt(nx * nx + ny * ny + nz * nz);
             if (len < 1e-6f) return;
             nx /= len; ny /= len; nz /= len;
-            lines.vertex(entry, ax, ay, az).color(color).normal(entry, nx, ny, nz).lineWidth(lineWidth);
-            lines.vertex(entry, bx, by, bz).color(color).normal(entry, nx, ny, nz).lineWidth(lineWidth);
+            lines.addVertex(entry, ax, ay, az).setColor(color).setNormal(entry, nx, ny, nz).setLineWidth(lineWidth);
+            lines.addVertex(entry, bx, by, bz).setColor(color).setNormal(entry, nx, ny, nz).setLineWidth(lineWidth);
         });
     }
 
@@ -260,28 +259,28 @@ public class BlockOutline extends Module {
      * mining it. Only reads the game's own progress.
      */
     private float breakProgress(BlockPos pos, float tickDelta) {
-        var im = mc.interactionManager;
-        if (im == null || mc.player == null || mc.world == null || !im.isBreakingBlock()) return -1;
+        var im = mc.gameMode;
+        if (im == null || mc.player == null || mc.level == null || !im.isDestroying()) return -1;
         if (im instanceof InteractionManagerAccessor acc) {
             if (!pos.equals(acc.evade$getBreakingPos())) return -1;
-            BlockState bs = mc.world.getBlockState(pos);
+            BlockState bs = mc.level.getBlockState(pos);
             // Progress moves once a tick; add this tick's share so the fill grows every frame.
-            float step = bs.isAir() ? 0 : bs.calcBlockBreakingDelta(mc.player, mc.world, pos);
-            return MathHelper.clamp(acc.evade$getBreakingProgress() + step * tickDelta, 0f, 1f);
+            float step = bs.isAir() ? 0 : bs.getDestroyProgress(mc.player, mc.level, pos);
+            return Mth.clamp(acc.evade$getBreakingProgress() + step * tickDelta, 0f, 1f);
         }
         // Without the accessor: vanilla keeps mining the block under the crosshair, in tenths.
-        int stage = im.getBlockBreakingProgress();
-        return stage < 0 ? 0f : MathHelper.clamp(stage / 10f, 0f, 1f);
+        int stage = im.getDestroyStage();
+        return stage < 0 ? 0f : Mth.clamp(stage / 10f, 0f, 1f);
     }
 
     /** 1 up close, easing to 0.4 at the edge of your reach. */
     private float distanceFade(BlockPos pos, float tickDelta) {
         if (mc.player == null) return 1f;
-        Vec3d eye = mc.player.getCameraPosVec(tickDelta);
-        Vec3d point = mc.crosshairTarget instanceof BlockHitResult hit && hit.getBlockPos().equals(pos)
-                ? hit.getPos() : Vec3d.ofCenter(pos);
-        double reach = Math.max(1.5, mc.player.getBlockInteractionRange());
-        double f = MathHelper.clamp((eye.distanceTo(point) - 1) / (reach - 1), 0, 1);
-        return (float) MathHelper.lerp(f, 1.0, 0.4);
+        Vec3 eye = mc.player.getEyePosition(tickDelta);
+        Vec3 point = mc.hitResult instanceof BlockHitResult hit && hit.getBlockPos().equals(pos)
+                ? hit.getLocation() : Vec3.atCenterOf(pos);
+        double reach = Math.max(1.5, mc.player.blockInteractionRange());
+        double f = Mth.clamp((eye.distanceTo(point) - 1) / (reach - 1), 0, 1);
+        return (float) Mth.lerp(f, 1.0, 0.4);
     }
 }

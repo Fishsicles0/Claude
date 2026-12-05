@@ -13,18 +13,16 @@ import net.evadeclient.util.ServerRules;
 import net.evadeclient.util.SlimeChunks;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
-import net.minecraft.block.Blocks;
-import net.minecraft.block.CropBlock;
-import net.minecraft.client.render.VertexConsumer;
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.util.ActionResult;
-import net.minecraft.util.Hand;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.Vec3d;
-
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CropBlock;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
@@ -124,7 +122,7 @@ public final class TechQolTest {
     private static void slimeSeeds(ClientGameTestContext ctx) {
         Object[] r = ctx.computeOnClient(c -> {
             TechOverlays o = EvadeClient.modules.get(TechOverlays.class);
-            long worldSeed = c.getServer().getOverworld().getSeed();
+            long worldSeed = c.getSingleplayerServer().overworld().getSeed();
             Long used = SlimeChunks.seed();
             set(o, "Seed", "12345");
             Long typedNum = SlimeChunks.typedSeed();
@@ -137,7 +135,7 @@ public final class TechQolTest {
             int agree = 0;
             for (int x = -6; x <= 6; x++) for (int z = -6; z <= 6; z++) {
                 boolean mine = SlimeChunks.isSlimeChunk(worldSeed, x, z);
-                boolean game = net.minecraft.util.math.random.ChunkRandom.getSlimeRandom(x, z, worldSeed, 987234911L).nextInt(10) == 0;
+                boolean game = net.minecraft.world.level.levelgen.WorldgenRandom.seedSlimeChunk(x, z, worldSeed, 987234911L).nextInt(10) == 0;
                 if (mine == game) agree++;
             }
             set(o, "Slime Radius", 8.0);
@@ -170,34 +168,34 @@ public final class TechQolTest {
         server.runCommand("setblock 1198 -57 1210 conduit");
         ctx.waitTicks(20);
         int[] lv = ctx.computeOnClient(c -> new int[]{
-                TechOverlays.beaconLevel(c.world, new BlockPos(1206, -59, 1201)),
-                TechOverlays.conduitFrame(c.world, new BlockPos(1198, -57, 1210))});
+                TechOverlays.beaconLevel(c.level, new BlockPos(1206, -59, 1201)),
+                TechOverlays.conduitFrame(c.level, new BlockPos(1198, -57, 1210))});
         check(lv[0] == 1, "Beacon Range: a 3x3 iron base counts as a level-1 pyramid (" + lv[0] + ")");
         check(lv[1] == 42, "Beacon Range: a full conduit frame counts 42 blocks (" + lv[1] + ")");
 
         int beacon = ctx.computeOnClient(c -> {
             TechOverlays o = EvadeClient.modules.get(TechOverlays.class);
             o.setEnabled(true);
-            c.crosshairTarget = new BlockHitResult(new Vec3d(1206.5, -58.5, 1201), Direction.NORTH, new BlockPos(1206, -59, 1201), false);
+            c.hitResult = new BlockHitResult(new Vec3(1206.5, -58.5, 1201), Direction.NORTH, new BlockPos(1206, -59, 1201), false);
             o.onTick();
             return o.rangeRadiusForTest();
         });
         check(beacon == 20, "Beacon Range: looking at a level-1 beacon shows its 20-block effect area (" + beacon + ")");
         int conduit = ctx.computeOnClient(c -> {
             TechOverlays o = EvadeClient.modules.get(TechOverlays.class);
-            c.crosshairTarget = new BlockHitResult(new Vec3d(1198.5, -56.7, 1210.5), Direction.UP, new BlockPos(1198, -57, 1210), false);
+            c.hitResult = new BlockHitResult(new Vec3(1198.5, -56.7, 1210.5), Direction.UP, new BlockPos(1198, -57, 1210), false);
             o.onTick();
             return o.rangeRadiusForTest();
         });
         check(conduit == 96, "Beacon Range: looking at a conduit with a full frame shows its 96-block reach (" + conduit + ")");
         int stone = ctx.computeOnClient(c -> {
             TechOverlays o = EvadeClient.modules.get(TechOverlays.class);
-            c.crosshairTarget = new BlockHitResult(new Vec3d(1206.5, -59, 1200.5), Direction.UP, new BlockPos(1206, -60, 1200), false);
+            c.hitResult = new BlockHitResult(new Vec3(1206.5, -59, 1200.5), Direction.UP, new BlockPos(1206, -60, 1200), false);
             o.onTick();
             return o.rangeRadiusForTest();
         });
         check(stone == 96, "Beacon Range: the range stays up for a moment after you look away");
-        ctx.runOnClient(c -> c.player.lookAt(net.minecraft.command.argument.EntityAnchorArgumentType.EntityAnchor.EYES, new Vec3d(1206.5, -58.5, 1201.5)));
+        ctx.runOnClient(c -> c.player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, new Vec3(1206.5, -58.5, 1201.5)));
         ctx.waitTicks(3);
         ctx.takeScreenshot("tech-beacon-range");
         // Take the conduit away again: its water would flow over the later tests' blocks.
@@ -212,22 +210,22 @@ public final class TechQolTest {
     /** A buffer that only counts vertices: lets onRender run outside the world pass. */
     private static final class Counter implements VertexConsumer {
         int vertices;
-        @Override public VertexConsumer vertex(float x, float y, float z) { vertices++; return this; }
-        @Override public VertexConsumer color(int r, int g, int b, int a) { return this; }
-        @Override public VertexConsumer color(int argb) { return this; }
-        @Override public VertexConsumer texture(float u, float v) { return this; }
-        @Override public VertexConsumer overlay(int u, int v) { return this; }
-        @Override public VertexConsumer light(int u, int v) { return this; }
-        @Override public VertexConsumer normal(float x, float y, float z) { return this; }
-        @Override public VertexConsumer lineWidth(float w) { return this; }
+        @Override public VertexConsumer addVertex(float x, float y, float z) { vertices++; return this; }
+        @Override public VertexConsumer setColor(int r, int g, int b, int a) { return this; }
+        @Override public VertexConsumer setColor(int argb) { return this; }
+        @Override public VertexConsumer setUv(float u, float v) { return this; }
+        @Override public VertexConsumer setUv1(int u, int v) { return this; }
+        @Override public VertexConsumer setUv2(int u, int v) { return this; }
+        @Override public VertexConsumer setNormal(float x, float y, float z) { return this; }
+        @Override public VertexConsumer setLineWidth(float w) { return this; }
     }
 
     private static void overlaysAndCost(ClientGameTestContext ctx) {
         Object[] r = ctx.computeOnClient(c -> {
             TechOverlays o = EvadeClient.modules.get(TechOverlays.class);
             Counter counter = new Counter();
-            VertexConsumerProvider vcp = layer -> counter;
-            RenderContext rc = new RenderContext(new MatrixStack(), vcp, 1f, 0.016f);
+            net.evadeclient.render.Buffers vcp = layer -> counter;
+            RenderContext rc = new RenderContext(new PoseStack(), vcp, 1f, 0.016f);
             int[] each = new int[5];
             String[] names = {"Slime Chunks", "Random Tick Range", "Region Borders", "Block Grid", "Structure Boxes"};
             for (String n : names) set(o, n, false);
@@ -271,9 +269,9 @@ public final class TechQolTest {
             TechOverlays o = EvadeClient.modules.get(TechOverlays.class);
             for (String n : new String[]{"Slime Chunks", "Random Tick Range", "Block Grid", "Structure Boxes", "Beacon Range"}) set(o, n, false);
             set(o, "Region Borders", true);
-            c.player.setPosition(1030, c.player.getY(), 1200);
-            o.onRender(new RenderContext(new MatrixStack(), layer -> new Counter(), 1f, 0.016f));
-            c.player.setPosition(1200.5, c.player.getY(), 1200.5);
+            c.player.setPos(1030, c.player.getY(), 1200);
+            o.onRender(new RenderContext(new PoseStack(), layer -> new Counter(), 1f, 0.016f));
+            c.player.setPos(1200.5, c.player.getY(), 1200.5);
             return o.linesForTest();
         });
         check(region > 0, "Tech Overlays: a region border is drawn when you're near one (" + region + " lines)");
@@ -282,7 +280,7 @@ public final class TechQolTest {
             set(o, "Slime Chunks", true);
             set(o, "Random Tick Range", true);
             set(o, "Block Grid", true);
-            c.player.setPitch(45f);
+            c.player.setXRot(45f);
         });
         ctx.waitTicks(5);
         ctx.takeScreenshot("tech-overlays");
@@ -366,14 +364,14 @@ public final class TechQolTest {
         // Real clicks: the first sets the anchor, one above it is held back (nothing sent), one beside it goes through.
         Object[] clicks = ctx.computeOnClient(c -> {
             PlacementLock pl = EvadeClient.modules.get(PlacementLock.class);
-            BlockHitResult first = new BlockHitResult(new Vec3d(1202.5, -60.0, 1201.5), Direction.UP, new BlockPos(1202, -61, 1201), false);
-            ActionResult a = c.interactionManager.interactBlock(c.player, Hand.MAIN_HAND, first);
+            BlockHitResult first = new BlockHitResult(new Vec3(1202.5, -60.0, 1201.5), Direction.UP, new BlockPos(1202, -61, 1201), false);
+            InteractionResult a = c.gameMode.useItemOn(c.player, InteractionHand.MAIN_HAND, first);
             BlockPos anchor = pl.anchorForTest();
-            BlockHitResult up = new BlockHitResult(new Vec3d(1202.5, -59.0, 1201.5), Direction.UP, new BlockPos(1202, -60, 1201), false);
-            ActionResult b = c.interactionManager.interactBlock(c.player, Hand.MAIN_HAND, up);
-            BlockHitResult beside = new BlockHitResult(new Vec3d(1203.5, -60.0, 1201.5), Direction.UP, new BlockPos(1203, -61, 1201), false);
-            ActionResult d = c.interactionManager.interactBlock(c.player, Hand.MAIN_HAND, beside);
-            return new Object[]{a.isAccepted(), anchor, b == ActionResult.FAIL, d.isAccepted(), pl.blockedForTest()};
+            BlockHitResult up = new BlockHitResult(new Vec3(1202.5, -59.0, 1201.5), Direction.UP, new BlockPos(1202, -60, 1201), false);
+            InteractionResult b = c.gameMode.useItemOn(c.player, InteractionHand.MAIN_HAND, up);
+            BlockHitResult beside = new BlockHitResult(new Vec3(1203.5, -60.0, 1201.5), Direction.UP, new BlockPos(1203, -61, 1201), false);
+            InteractionResult d = c.gameMode.useItemOn(c.player, InteractionHand.MAIN_HAND, beside);
+            return new Object[]{a.consumesAction(), anchor, b == InteractionResult.FAIL, d.consumesAction(), pl.blockedForTest()};
         });
         check((boolean) clicks[0] && new BlockPos(1202, -60, 1201).equals(clicks[1]),
                 "Placement Lock: the first real placement goes through and becomes the anchor (" + clicks[1] + ")");
@@ -382,9 +380,9 @@ public final class TechQolTest {
         ctx.waitTicks(10);
         // Read on the server's own thread: the test pauses it between ticks, so the client thread must not wait on it.
         boolean[] world = server.computeOnServer(s -> new boolean[]{
-                s.getOverworld().getBlockState(new BlockPos(1202, -60, 1201)).isOf(Blocks.STONE),
-                s.getOverworld().getBlockState(new BlockPos(1202, -59, 1201)).isAir(),
-                s.getOverworld().getBlockState(new BlockPos(1203, -60, 1201)).isOf(Blocks.STONE)});
+                s.overworld().getBlockState(new BlockPos(1202, -60, 1201)).is(Blocks.STONE),
+                s.overworld().getBlockState(new BlockPos(1202, -59, 1201)).isAir(),
+                s.overworld().getBlockState(new BlockPos(1203, -60, 1201)).is(Blocks.STONE)});
         check(world[0] && world[1] && world[2], "Placement Lock: the server has exactly the allowed blocks, never the held-back one");
         ctx.runOnClient(c -> reset(EvadeClient.modules.get(PlacementLock.class)));
         server.runCommand("fill 1202 -60 1201 1203 -59 1201 air");
@@ -402,16 +400,16 @@ public final class TechQolTest {
         Object[] r = ctx.computeOnClient(c -> {
             BreakGuard g = EvadeClient.modules.get(BreakGuard.class);
             g.setEnabled(true);
-            boolean budding = g.guards(Blocks.BUDDING_AMETHYST.getDefaultState());
-            boolean stone = g.guards(Blocks.STONE.getDefaultState());
-            boolean young = g.guards(Blocks.WHEAT.getDefaultState().with(CropBlock.AGE, 3));
-            boolean ripe = g.guards(Blocks.WHEAT.getDefaultState().with(CropBlock.AGE, 7));
-            boolean attack = c.interactionManager.attackBlock(new BlockPos(1201, -60, 1202), Direction.UP);
-            boolean progress = c.interactionManager.updateBlockBreakingProgress(new BlockPos(1199, -60, 1202), Direction.UP);
-            boolean stoneAttack = c.interactionManager.attackBlock(new BlockPos(1204, -61, 1204), Direction.UP);
-            c.interactionManager.cancelBlockBreaking();
-            String seen = c.world.getBlockState(new BlockPos(1201, -60, 1202)) + " / " + c.world.getBlockState(new BlockPos(1199, -60, 1202))
-                    + " / creative=" + c.player.isCreative() + " sneaking=" + c.player.isSneaking() + " enabled=" + g.isEnabled();
+            boolean budding = g.guards(Blocks.BUDDING_AMETHYST.defaultBlockState());
+            boolean stone = g.guards(Blocks.STONE.defaultBlockState());
+            boolean young = g.guards(Blocks.WHEAT.defaultBlockState().setValue(CropBlock.AGE, 3));
+            boolean ripe = g.guards(Blocks.WHEAT.defaultBlockState().setValue(CropBlock.AGE, 7));
+            boolean attack = c.gameMode.startDestroyBlock(new BlockPos(1201, -60, 1202), Direction.UP);
+            boolean progress = c.gameMode.continueDestroyBlock(new BlockPos(1199, -60, 1202), Direction.UP);
+            boolean stoneAttack = c.gameMode.startDestroyBlock(new BlockPos(1204, -61, 1204), Direction.UP);
+            c.gameMode.stopDestroyBlock();
+            String seen = c.level.getBlockState(new BlockPos(1201, -60, 1202)) + " / " + c.level.getBlockState(new BlockPos(1199, -60, 1202))
+                    + " / creative=" + c.player.isCreative() + " sneaking=" + c.player.isShiftKeyDown() + " enabled=" + g.isEnabled();
             return new Object[]{budding, stone, young, ripe, attack, progress, stoneAttack, g.blockedForTest(), seen};
         });
         check((boolean) r[0] && !(boolean) r[1], "Break Guard: budding amethyst is protected by default, stone isn't");
@@ -419,7 +417,7 @@ public final class TechQolTest {
         check(!(boolean) r[4] && !(boolean) r[5] && (int) r[7] >= 2, "Break Guard: your clicks on protected blocks are held back (attack " + r[4] + ", progress " + r[5] + ", held back " + r[7] + "; " + r[8] + ")");
         check((boolean) r[6], "Break Guard: other blocks break as normal");
         ctx.waitTicks(10);
-        boolean kept = server.computeOnServer(s -> s.getOverworld().getBlockState(new BlockPos(1201, -60, 1202)).isOf(Blocks.BUDDING_AMETHYST));
+        boolean kept = server.computeOnServer(s -> s.overworld().getBlockState(new BlockPos(1201, -60, 1202)).is(Blocks.BUDDING_AMETHYST));
         check(kept, "Break Guard: the protected block is still there on the server");
         ctx.runOnClient(c -> reset(EvadeClient.modules.get(BreakGuard.class)));
         server.runCommand("setblock 1201 -60 1202 air");
@@ -439,8 +437,8 @@ public final class TechQolTest {
             boolean stayOff = mods.stream().noneMatch(Module::isEnabled);
             // A switched-off Placement Lock / Break Guard holds nothing back.
             PlacementLock pl = (PlacementLock) mods.get(2);
-            BlockHitResult hit = new BlockHitResult(new Vec3d(1200.5, -60, 1200.5), Direction.UP, new BlockPos(1200, -61, 1200), false);
-            boolean placeFree = pl.allows(c.player, Hand.MAIN_HAND, hit);
+            BlockHitResult hit = new BlockHitResult(new Vec3(1200.5, -60, 1200.5), Direction.UP, new BlockPos(1200, -61, 1200), false);
+            boolean placeFree = pl.allows(c.player, InteractionHand.MAIN_HAND, hit);
             boolean breakFree = ((BreakGuard) mods.get(3)).allows(c.player, new BlockPos(1201, -60, 1202));
             ServerRules.clear();
             boolean back = mods.stream().allMatch(Module::isEnabled);

@@ -4,12 +4,11 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import net.evadeclient.module.misc.Cosmetics;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.particle.DustParticleEffect;
-import net.minecraft.particle.ParticleEffect;
-import net.minecraft.particle.ParticleTypes;
-
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
@@ -35,10 +34,10 @@ public final class EmoteFx {
     private EmoteFx() {}
 
     /** Every tick while an emote plays. */
-    public static void tick(MinecraftClient mc, Emotes.Playing playing) {
-        ClientPlayerEntity p = mc.player;
+    public static void tick(Minecraft mc, Emotes.Playing playing) {
+        LocalPlayer p = mc.player;
         if (playing != last) { last = playing; carry = 0; lastT = -1; }
-        if (p == null || mc.world == null || playing == null) return;
+        if (p == null || mc.level == null || playing == null) return;
         JsonObject fx = playing.item().fx();
         if (fx == null) return;
         Cosmetics m = CosmeticsEngine.module();
@@ -65,9 +64,9 @@ public final class EmoteFx {
         for (int i = 0; i < n; i++) emit(p, fx, shape, i, n);
     }
 
-    private static void emit(ClientPlayerEntity p, JsonObject fx, String shape, int i, int n) {
+    private static void emit(LocalPlayer p, JsonObject fx, String shape, int i, int n) {
         ThreadLocalRandom r = ThreadLocalRandom.current();
-        double yaw = Math.toRadians(p.bodyYaw);
+        double yaw = Math.toRadians(p.yBodyRot);
         // the way you face (the camera swings round to your front while an emote plays) and your right hand side
         double fx_ = -Math.sin(yaw), fz = Math.cos(yaw), rx = -fz, rz = fx_;
         double cx = p.getX(), cy = p.getY(), cz = p.getZ();
@@ -116,7 +115,7 @@ public final class EmoteFx {
             }
         }
         if ("note".equals(particle)) vx = r.nextInt(25) / 24.0;    // a note's colour comes from its x speed
-        ParticleEffect pe = switch (particle) {
+        ParticleOptions pe = switch (particle) {
             case "heart" -> ParticleTypes.HEART;
             case "note" -> ParticleTypes.NOTE;
             case "enchant" -> ParticleTypes.ENCHANT;
@@ -125,9 +124,9 @@ public final class EmoteFx {
             case "end_rod" -> ParticleTypes.END_ROD;
             case "glow" -> ParticleTypes.GLOW;
             case "spark" -> ParticleTypes.ELECTRIC_SPARK;
-            default -> new DustParticleEffect(rgb, Math.max(0.1f, Math.min(2f, num(fx, "size", 1f))));
+            default -> new DustParticleOptions(rgb, Math.max(0.1f, Math.min(2f, num(fx, "size", 1f))));
         };
-        MinecraftClient.getInstance().world.addParticleClient(pe, x, y, z, vx, "note".equals(particle) ? 0 : vy, "note".equals(particle) ? 0 : vz);
+        Minecraft.getInstance().level.addParticle(pe, x, y, z, vx, "note".equals(particle) ? 0 : vy, "note".equals(particle) ? 0 : vz);
         spawnedTotal++;
     }
 

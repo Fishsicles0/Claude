@@ -1,7 +1,7 @@
 package net.evadeclient.gui;
 
 import net.evadeclient.util.UiFont;
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 
 /**
  * How the panels, dialogs and the HUD editor's chrome fit the window: the same rule as the Evade menu. They are laid
@@ -19,11 +19,11 @@ public record PanelFit(double vs, double px, boolean compact) {
     public static final int DESIGN_W = 900, DESIGN_H = 532, COMPACT_W = 660, COMPACT_H = 400;
     private static final PanelFit ONE = new PanelFit(1, 2, false);
 
-    public static PanelFit of(MinecraftClient client) {
+    public static PanelFit of(Minecraft client) {
         if (client == null || client.getWindow() == null) return ONE;
         var win = client.getWindow();
-        double gs = Math.max(1, win.getScaleFactor());
-        double fw = win.getFramebufferWidth(), fh = win.getFramebufferHeight();
+        double gs = Math.max(1, win.getGuiScale());
+        double fw = win.getWidth(), fh = win.getHeight();
         if (fw <= 0 || fh <= 0) return ONE;
         double fit = Math.min(fw / DESIGN_W, fh / DESIGN_H);
         boolean compact = fit < 1.5;

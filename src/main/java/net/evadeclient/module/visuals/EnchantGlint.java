@@ -2,6 +2,7 @@ package net.evadeclient.module.visuals;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.GpuDevice;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.textures.GpuTexture;
@@ -11,12 +12,9 @@ import net.evadeclient.module.Module;
 import net.evadeclient.setting.ColorSetting;
 import net.evadeclient.setting.ModeSetting;
 import net.evadeclient.setting.NumberSetting;
-import net.minecraft.client.render.item.ItemRenderer;
-import net.minecraft.client.texture.AbstractTexture;
-import net.minecraft.client.texture.NativeImage;
-import net.minecraft.client.texture.TextureManager;
-import net.minecraft.util.Identifier;
-
+import net.minecraft.client.renderer.texture.AbstractTexture;
+import net.minecraft.client.renderer.texture.TextureManager;
+import net.minecraft.resources.Identifier;
 import java.awt.Color;
 
 /**
@@ -57,8 +55,8 @@ public class EnchantGlint extends Module {
 
     private static EnchantGlint instance;
 
-    private final Glint item = new Glint(ItemRenderer.ITEM_ENCHANTMENT_GLINT);
-    private final Glint armor = new Glint(ItemRenderer.ENTITY_ENCHANTMENT_GLINT);
+    private final Glint item = new Glint(net.minecraft.client.renderer.entity.ItemRenderer.ENCHANTED_GLINT_ITEM);
+    private final Glint armor = new Glint(net.minecraft.client.renderer.entity.ItemRenderer.ENCHANTED_GLINT_ARMOR);
     private float rainbowPhase = Float.NaN;
     private int rainbowTicks;
 
@@ -217,7 +215,7 @@ public class EnchantGlint extends Module {
             try {
                 TextureManager textures = mc.getTextureManager();
                 AbstractTexture tex = textures == null ? null : textures.getTexture(id);
-                return tex == null ? null : tex.getGlTexture();
+                return tex == null ? null : tex.getTexture();
             } catch (IllegalStateException e) {
                 return null;
             }
@@ -240,7 +238,7 @@ public class EnchantGlint extends Module {
                 width = img.getWidth();
                 height = img.getHeight();
                 original = new int[width * height];
-                for (int y = 0; y < height; y++) for (int x = 0; x < width; x++) original[y * width + x] = img.getColorArgb(x, y);
+                for (int y = 0; y < height; y++) for (int x = 0; x < width; x++) original[y * width + x] = img.getPixel(x, y);
             } catch (Exception e) {
                 EvadeClient.LOG.warn("EnchantGlint: couldn't read {}", id, e);
                 failed = true;
@@ -290,7 +288,7 @@ public class EnchantGlint extends Module {
                             }
                             p = (a << 24) | (tr * l / 255 << 16) | (tg * l / 255 << 8) | (tb * l / 255);
                         }
-                        buffer.setColorArgb(x, y, p);
+                        buffer.setPixel(x, y, p);
                     }
                 }
                 device.createCommandEncoder().writeToTexture(gpu, buffer);

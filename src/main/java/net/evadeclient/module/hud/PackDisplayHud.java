@@ -3,6 +3,7 @@ package net.evadeclient.module.hud;
 import com.google.common.hash.Hashing;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.mojang.blaze3d.platform.NativeImage;
 import net.evadeclient.EvadeClient;
 import net.evadeclient.module.TextHudModule;
 import net.evadeclient.setting.BooleanSetting;
@@ -10,23 +11,20 @@ import net.evadeclient.setting.ModeSetting;
 import net.evadeclient.setting.NumberSetting;
 import net.evadeclient.util.Theme;
 import net.evadeclient.util.UiFont;
-import net.minecraft.client.font.TextRenderer;
-import net.minecraft.client.gl.RenderPipelines;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.texture.NativeImage;
-import net.minecraft.client.texture.NativeImageBackedTexture;
-import net.minecraft.resource.InputSupplier;
-import net.minecraft.resource.ResourcePack;
-import net.minecraft.resource.ResourcePackCompatibility;
-import net.minecraft.resource.ResourcePackManager;
-import net.minecraft.resource.ResourcePackProfile;
-import net.minecraft.resource.ResourcePackSource;
-import net.minecraft.text.MutableText;
-import net.minecraft.text.Style;
-import net.minecraft.text.Text;
-import net.minecraft.util.Formatting;
-import net.minecraft.util.Identifier;
-
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.chat.Style;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.packs.PackResources;
+import net.minecraft.server.packs.repository.PackCompatibility;
+import net.minecraft.server.packs.repository.PackRepository;
+import net.minecraft.server.packs.repository.PackSource;
+import net.minecraft.server.packs.resources.IoSupplier;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -66,18 +64,18 @@ public class PackDisplayHud extends TextHudModule {
     private final BooleanSetting markIncompatible = add(new BooleanSetting("Mark Incompatible", true)
             .describe("Add (old) or (new) to a pack made for another game version."));
 
-    private static final Identifier UNKNOWN_PACK = Identifier.ofVanilla("textures/misc/unknown_pack.png");
+    private static final Identifier UNKNOWN_PACK = Identifier.withDefaultNamespace("textures/misc/unknown_pack.png");
     private static final String ICON_NAMESPACE = "evade";
     /** Enabled ids that are never a user's pack, whatever source they report. */
     private static final Set<String> SKIP_IDS = Set.of("vanilla", "fabric", "programmer_art", "high_contrast");
     private static final String ELLIPSIS = "...";
 
     /** One enabled pack: its id, display name (colour codes kept), description, version fit, kind and icon. */
-    private record Pack(String id, String name, String description, ResourcePackCompatibility compat, boolean server, Identifier icon) {}
+    private record Pack(String id, String name, String description, PackCompatibility compat, boolean server, Identifier icon) {}
 
     /** User and server packs, top (highest priority) first, rebuilt only when the enabled list itself changes. */
     private List<Pack> packs = List.of();
-    private Collection<ResourcePackProfile> lastEnabled;
+    private Collection<net.minecraft.server.packs.repository.Pack> lastEnabled;
     /** The game's own pack icon, shown beside "Default". */
     private Identifier defaultIcon;
     /** Icon textures this module registered (all in the evade namespace), so stale ones can be freed. */
@@ -89,7 +87,7 @@ public class PackDisplayHud extends TextHudModule {
     private Identifier leadIcon;
 
     /** All Packs with icons: rows as last built, their text widths, the tick and font raster they were built for. */
-    private record Row(Identifier icon, Text name, Text description, boolean more) {}
+    private record Row(Identifier icon, Component name, Component description, boolean more) {}
     private List<Row> rows;
     private int[] rowNameW, rowDescW;
     private long rowTick = -1;
@@ -101,26 +99,26 @@ public class PackDisplayHud extends TextHudModule {
 
     /** Rebuilds {@link #packs} and loads icons when the enabled-profile list has been replaced. Render thread. */
     private void refresh() {
-        ResourcePackManager manager = mc.getResourcePackManager();
+        PackRepository manager = mc.getResourcePackRepository();
         if (manager == null) return;
-        Collection<ResourcePackProfile> enabled = manager.getEnabledProfiles();
+        Collection<net.minecraft.server.packs.repository.Pack> enabled = manager.getSelectedPacks();
         if (enabled == lastEnabled) return;
         lastEnabled = enabled;
         Set<Identifier> keep = new HashSet<>();
         List<Pack> out = new ArrayList<>();
         Identifier def = null;
-        for (ResourcePackProfile p : enabled) { // bottom to top
+        for (net.minecraft.server.packs.repository.Pack p : enabled) { // bottom to top
             try {
                 String id = p.getId();
                 if ("vanilla".equals(id)) {
                     def = loadIcon(p, keep);
                     continue;
                 }
-                ResourcePackSource src = p.getSource();
-                boolean server = src == ResourcePackSource.SERVER || src == ResourcePackSource.WORLD;
-                if (!server && src != ResourcePackSource.NONE) continue; // built-in, feature and mod packs
+                PackSource src = p.getPackSource();
+                boolean server = src == PackSource.SERVER || src == PackSource.WORLD;
+                if (!server && src != PackSource.DEFAULT) continue; // built-in, feature and mod packs
                 if (SKIP_IDS.contains(id)) continue;
-                String name = server ? (src == ResourcePackSource.WORLD ? "World Pack" : "Server Pack") : displayName(p);
+                String name = server ? (src == PackSource.WORLD ? "World Pack" : "Server Pack") : displayName(p);
                 String description = oneLine(p.getDescription().getString());
                 out.add(0, new Pack(id, name, description, p.getCompatibility(), server, loadIcon(p, keep)));
             } catch (RuntimeException e) {
@@ -129,7 +127,7 @@ public class PackDisplayHud extends TextHudModule {
         }
         var textures = mc.getTextureManager();
         for (Identifier old : loadedIcons) {
-            if (!keep.contains(old) && ICON_NAMESPACE.equals(old.getNamespace())) textures.destroyTexture(old);
+            if (!keep.contains(old) && ICON_NAMESPACE.equals(old.getNamespace())) textures.release(old);
         }
         loadedIcons.clear();
         loadedIcons.addAll(keep);
@@ -142,15 +140,15 @@ public class PackDisplayHud extends TextHudModule {
      * texture id hashes the pack id with SHA-1 like the game's pack screen (an id, not a security use).
      */
     @SuppressWarnings("deprecation")
-    private static Identifier loadIcon(ResourcePackProfile profile, Set<Identifier> loaded) {
-        Identifier id = Identifier.of(ICON_NAMESPACE, "pack_icon/" + Hashing.sha1().hashUnencodedChars(profile.getId()));
-        try (ResourcePack pack = profile.createResourcePack()) {
-            InputSupplier<InputStream> supplier = pack.openRoot("pack.png");
+    private static Identifier loadIcon(net.minecraft.server.packs.repository.Pack profile, Set<Identifier> loaded) {
+        Identifier id = Identifier.fromNamespaceAndPath(ICON_NAMESPACE, "pack_icon/" + Hashing.sha1().hashUnencodedChars(profile.getId()));
+        try (PackResources pack = profile.open()) {
+            IoSupplier<InputStream> supplier = pack.getRootResource("pack.png");
             if (supplier == null) return null;
             try (InputStream in = supplier.get()) {
                 NativeImage image = NativeImage.read(in);
                 try {
-                    mc.getTextureManager().registerTexture(id, new NativeImageBackedTexture(id::toString, image));
+                    mc.getTextureManager().register(id, new DynamicTexture(id::toString, image));
                 } catch (RuntimeException e) {
                     image.close();
                     throw e;
@@ -165,15 +163,15 @@ public class PackDisplayHud extends TextHudModule {
     }
 
     /** The pack's name without a trailing ".zip", or its id when it has no name. */
-    private static String displayName(ResourcePackProfile p) {
-        String n = p.getDisplayName().getString().strip();
+    private static String displayName(net.minecraft.server.packs.repository.Pack p) {
+        String n = p.getTitle().getString().strip();
         if (n.toLowerCase(Locale.ROOT).endsWith(".zip")) n = n.substring(0, n.length() - 4).strip();
         return n.isEmpty() ? p.getId() : n;
     }
 
     private static String oneLine(String s) {
         if (s == null) return "";
-        String stripped = Formatting.strip(s);
+        String stripped = ChatFormatting.stripFormatting(s);
         return stripped == null ? "" : stripped.replaceAll("\\s+", " ").strip();
     }
 
@@ -218,27 +216,27 @@ public class PackDisplayHud extends TextHudModule {
 
     /** "Pack: Name (old)" (the label only on the first line), cut to Max Width; colours end before the marker. */
     private String nameLine(Pack p, boolean first) {
-        TextRenderer tr = mc.textRenderer;
+        Font tr = mc.font;
         String prefix = first ? prefix() : "", mark = marker(p);
         String name = p.name();
-        if (stripColors()) name = Formatting.strip(name);
-        int room = maxWidth.getInt() - tr.getWidth(prefix) - tr.getWidth(mark);
+        if (stripColors()) name = ChatFormatting.stripFormatting(name);
+        int room = maxWidth.getInt() - tr.width(prefix) - tr.width(mark);
         name = fit(tr, name, Math.max(24, room));
         return prefix + name + (name.indexOf('§') >= 0 ? "§r" : "") + mark;
     }
 
     private String descriptionLine(Pack p) {
         if (!showDescription.get() || p.description().isEmpty()) return null;
-        return fit(mc.textRenderer, p.description(), maxWidth.getInt());
+        return fit(mc.font, p.description(), maxWidth.getInt());
     }
 
     /**
      * {@code s} cut to {@code width} pixels with "..." when it is longer. Colour codes take no width, and a code
      * is never cut in half.
      */
-    private static String fit(TextRenderer tr, String s, int width) {
-        if (tr.getWidth(s) <= width) return s;
-        String cut = tr.trimToWidth(s, Math.max(0, width - tr.getWidth(ELLIPSIS)));
+    private static String fit(Font tr, String s, int width) {
+        if (tr.width(s) <= width) return s;
+        String cut = tr.plainSubstrByWidth(s, Math.max(0, width - tr.width(ELLIPSIS)));
         if (cut.endsWith("§")) cut = cut.substring(0, cut.length() - 1);
         return cut.stripTrailing() + ELLIPSIS;
     }
@@ -313,17 +311,17 @@ public class PackDisplayHud extends TextHudModule {
     protected int minHeight() { return leadIcon != null ? iconPx() + 4 : 0; }
 
     @Override
-    protected void drawLeading(DrawContext ctx, int x, int y, int h) {
+    protected void drawLeading(GuiGraphics ctx, int x, int y, int h) {
         Identifier icon = leadIcon;
         if (icon == null) return;
         int s = iconPx();
-        ctx.drawTexture(RenderPipelines.GUI_TEXTURED, icon, x, y + Math.max(0, (h - s) / 2), 0, 0, s, s, s, s);
+        ctx.blit(RenderPipelines.GUI_TEXTURED, icon, x, y + Math.max(0, (h - s) / 2), 0, 0, s, s, s, s);
     }
 
     // ---- All Packs with icons: one row per pack, the icon beside its name (and description) ---------------
 
     @Override
-    public void render(DrawContext ctx, int left, int top, boolean preview) {
+    public void render(GuiGraphics ctx, int left, int top, boolean preview) {
         if (show.is("All Packs") && showIcon.get()) renderRows(ctx, left, top, preview);
         else super.render(ctx, left, top, preview);
     }
@@ -337,13 +335,13 @@ public class PackDisplayHud extends TextHudModule {
         };
     }
 
-    private Text styledText(String s, Style font) {
-        MutableText t = Text.literal(brackets.get() ? "[" + s + "]" : s);
+    private Component styledText(String s, Style font) {
+        MutableComponent t = Component.literal(brackets.get() ? "[" + s + "]" : s);
         if (font != null) t.setStyle(font);
         return t;
     }
 
-    private void buildRows(TextRenderer tr, int fontKey, boolean preview) {
+    private void buildRows(Font tr, int fontKey, boolean preview) {
         Style font = fontKey > 0 ? UiFont.style(UiFont.Role.BODY, fontKey) : null;
         List<Pack> v = visible();
         List<Row> out = new ArrayList<>();
@@ -363,8 +361,8 @@ public class PackDisplayHud extends TextHudModule {
         }
         int[] nameW = new int[out.size()], descW = new int[out.size()];
         for (int i = 0; i < out.size(); i++) {
-            nameW[i] = tr.getWidth(out.get(i).name());
-            descW[i] = out.get(i).description() == null ? 0 : tr.getWidth(out.get(i).description());
+            nameW[i] = tr.width(out.get(i).name());
+            descW[i] = out.get(i).description() == null ? 0 : tr.width(out.get(i).description());
         }
         rows = out;
         rowNameW = nameW;
@@ -376,8 +374,8 @@ public class PackDisplayHud extends TextHudModule {
         return r.more() ? 10 : Math.max(s, textH);
     }
 
-    private void renderRows(DrawContext ctx, int left, int top, boolean preview) {
-        TextRenderer tr = mc.textRenderer;
+    private void renderRows(GuiGraphics ctx, int left, int top, boolean preview) {
+        Font tr = mc.font;
         long tick = EvadeClient.ticks;
         int fontKey = smoothFont.get() ? smoothRaster(ctx) : 0;
         if (preview || NO_CACHE || rows == null || rowTick != tick || rowFont != fontKey) {
@@ -408,7 +406,7 @@ public class PackDisplayHud extends TextHudModule {
             Row r = rs.get(i);
             int rh = rowHeight(r, s);
             if (r.icon() != null) {
-                ctx.drawTexture(RenderPipelines.GUI_TEXTURED, r.icon(), left + 3, y + (rh - s) / 2, 0, 0, s, s, s, s);
+                ctx.blit(RenderPipelines.GUI_TEXTURED, r.icon(), left + 3, y + (rh - s) / 2, 0, 0, s, s, s, s);
             }
             int lines = r.description() != null ? 2 : 1;
             int ty = y + 1 + Math.max(0, (rh - lines * 10) / 2);
@@ -418,13 +416,13 @@ public class PackDisplayHud extends TextHudModule {
         }
     }
 
-    private void drawRowText(DrawContext ctx, TextRenderer tr, Text t, int w, int left, int y, int lead, int align,
+    private void drawRowText(GuiGraphics ctx, Font tr, Component t, int w, int left, int y, int lead, int align,
                              int c, boolean sh, boolean rainbow) {
         int tx = align < 0 ? left + lead + 4
                 : align > 0 ? left + width - 4 - w
                 : left + lead + (width - lead - w) / 2;
         if (rainbow) drawChroma(ctx, tr, t, tx, y, sh);
-        else ctx.drawText(tr, t, tx, y, c, sh);
+        else ctx.drawString(tr, t, tx, y, c, sh);
     }
 
     // ---- config ------------------------------------------------------------------------------------------

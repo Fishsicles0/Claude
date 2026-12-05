@@ -2,17 +2,16 @@ package net.evadeclient.util;
 
 import net.evadeclient.EvadeClient;
 import net.evadeclient.module.Module;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.item.ItemStack;
-import net.minecraft.registry.Registries;
-import net.minecraft.text.MutableText;
-import net.minecraft.text.Text;
-import net.minecraft.util.Formatting;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.world.World;
-
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.Mth;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayDeque;
@@ -63,14 +62,14 @@ public final class Placeholders {
     // ------------------------------------------------------------------------------------------------ API
 
     /** {@code template} as styled lines with live values (the first line only when it has no {@code \n}). */
-    public static List<Text> lines(String template) {
+    public static List<Component> lines(String template) {
         return toText(parse(template, Placeholders::resolve));
     }
 
     /** {@code template} as one styled line (line breaks become spaces). */
-    public static MutableText text(String template) {
+    public static MutableComponent text(String template) {
         List<List<Run>> lines = parse(template, Placeholders::resolve);
-        MutableText out = Text.empty();
+        MutableComponent out = Component.empty();
         for (int i = 0; i < lines.size(); i++) {
             if (i > 0) out.append(" ");
             for (Run r : lines.get(i)) out.append(literal(r));
@@ -103,18 +102,18 @@ public final class Placeholders {
     }
 
     /** Lines of coloured runs to Text lines. */
-    public static List<Text> toText(List<List<Run>> lines) {
-        List<Text> out = new ArrayList<>(lines.size());
+    public static List<Component> toText(List<List<Run>> lines) {
+        List<Component> out = new ArrayList<>(lines.size());
         for (List<Run> line : lines) {
-            MutableText t = Text.empty();
+            MutableComponent t = Component.empty();
             for (Run r : line) t.append(literal(r));
             out.add(t);
         }
         return out;
     }
 
-    private static MutableText literal(Run r) {
-        MutableText t = Text.literal(r.text());
+    private static MutableComponent literal(Run r) {
+        MutableComponent t = Component.literal(r.text());
         return r.color() == null ? t : t.withColor(r.color() & 0xFFFFFF);
     }
 
@@ -250,8 +249,14 @@ public final class Placeholders {
             case "orange" -> { return 0xFF8A1F; }
             default -> { }
         }
-        Formatting f = Formatting.byName(s);
-        return f != null && f.isColor() && f.getColorValue() != null ? f.getColorValue() : null;
+        //#if MC26
+        //$$ if (s.startsWith("#")) return null;
+        //$$ var c = net.minecraft.network.chat.TextColor.parseColor(s).result();
+        //$$ return c.isPresent() ? c.get().getValue() : null;
+        //#else
+        ChatFormatting f = ChatFormatting.getByName(s);
+        return f != null && f.isColor() && f.getColor() != null ? f.getColor() : null;
+        //#endif
     }
 
     // ------------------------------------------------------------------------------------------------ conditions
@@ -342,7 +347,7 @@ public final class Placeholders {
      * The live value of {@code key} ("fps", "time:HH:mm", ...), or null when it isn't a placeholder. Render thread.
      */
     public static String resolve(String key) {
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
         String name = key, arg = null;
         int colon = key.indexOf(':');
         if (colon >= 0) {
@@ -351,9 +356,9 @@ public final class Placeholders {
         }
         name = name.strip().toLowerCase(Locale.ROOT);
         var p = mc.player;
-        var w = mc.world;
+        var w = mc.level;
         switch (name) {
-            case "fps": return Integer.toString(mc.getCurrentFps());
+            case "fps": return Integer.toString(mc.getFps());
             case "ping": return Integer.toString(ping());
             case "time": return time(arg);
             case "memory": {
@@ -384,62 +389,62 @@ public final class Placeholders {
         };
         if (!known) return null;
         if (p == null || w == null) return "-";
-        boolean hidden = p.hasReducedDebugInfo();
+        boolean hidden = p.isReducedDebugInfo();
         switch (name) {
-            case "x": return hidden ? "?" : Integer.toString(MathHelper.floor(p.getX()));
-            case "y": return hidden ? "?" : Integer.toString(MathHelper.floor(p.getY()));
-            case "z": return hidden ? "?" : Integer.toString(MathHelper.floor(p.getZ()));
+            case "x": return hidden ? "?" : Integer.toString(Mth.floor(p.getX()));
+            case "y": return hidden ? "?" : Integer.toString(Mth.floor(p.getY()));
+            case "z": return hidden ? "?" : Integer.toString(Mth.floor(p.getZ()));
             case "nether_x":
             case "nether_z": {
                 if (hidden) return "?";
                 double v = name.equals("nether_x") ? p.getX() : p.getZ();
-                var dim = w.getRegistryKey();
-                double f = dim == World.NETHER ? 8 : 1 / 8.0;
-                return Integer.toString(MathHelper.floor(v * f));
+                var dim = w.dimension();
+                double f = dim == Level.NETHER ? 8 : 1 / 8.0;
+                return Integer.toString(Mth.floor(v * f));
             }
             case "biome": {
                 if (hidden) return "?";
-                return w.getBiome(BlockPos.ofFloored(p.getX(), p.getY(), p.getZ())).getKey()
-                        .map(k -> pretty(k.getValue().getPath())).orElse("?");
+                return w.getBiome(BlockPos.containing(p.getX(), p.getY(), p.getZ())).unwrapKey()
+                        .map(k -> pretty(k.identifier().getPath())).orElse("?");
             }
             case "dimension": {
-                var dim = w.getRegistryKey();
-                if (dim == World.OVERWORLD) return "Overworld";
-                if (dim == World.NETHER) return "Nether";
-                if (dim == World.END) return "The End";
-                return pretty(dim.getValue().getPath());
+                var dim = w.dimension();
+                if (dim == Level.OVERWORLD) return "Overworld";
+                if (dim == Level.NETHER) return "Nether";
+                if (dim == Level.END) return "The End";
+                return pretty(dim.identifier().getPath());
             }
-            case "facing": return FACING[MathHelper.floor(p.getYaw() / 90.0 + 0.5) & 3];
-            case "facing_short": return FACING[MathHelper.floor(p.getYaw() / 90.0 + 0.5) & 3].substring(0, 1);
-            case "yaw": return String.format(Locale.ROOT, "%.1f", MathHelper.wrapDegrees(p.getYaw()));
-            case "pitch": return String.format(Locale.ROOT, "%.1f", p.getPitch());
+            case "facing": return FACING[Mth.floor(p.getYRot() / 90.0 + 0.5) & 3];
+            case "facing_short": return FACING[Mth.floor(p.getYRot() / 90.0 + 0.5) & 3].substring(0, 1);
+            case "yaw": return String.format(Locale.ROOT, "%.1f", Mth.wrapDegrees(p.getYRot()));
+            case "pitch": return String.format(Locale.ROOT, "%.1f", p.getXRot());
             case "day": return day();
             case "count": return Integer.toString(count(arg));
             case "speed": return String.format(Locale.ROOT, "%.1f", speed(p.getX(), p.getZ()));
-            case "health": return Integer.toString(MathHelper.ceil(p.getHealth()));
-            case "food": return Integer.toString(p.getHungerManager().getFoodLevel());
-            case "armor": return Integer.toString(p.getArmor());
+            case "health": return Integer.toString(Mth.ceil(p.getHealth()));
+            case "food": return Integer.toString(p.getFoodData().getFoodLevel());
+            case "armor": return Integer.toString(p.getArmorValue());
             case "level": return Integer.toString(p.experienceLevel);
             case "held": {
-                ItemStack s = p.getMainHandStack();
-                return s.isEmpty() ? "Nothing" : s.getName().getString();
+                ItemStack s = p.getMainHandItem();
+                return s.isEmpty() ? "Nothing" : s.getHoverName().getString();
             }
             case "durability": {
-                ItemStack s = p.getMainHandStack();
-                if (s.isEmpty() || !s.isDamageable() || s.getMaxDamage() <= 0) return "-";
-                return Math.round((1f - s.getDamage() / (float) s.getMaxDamage()) * 100) + "%";
+                ItemStack s = p.getMainHandItem();
+                if (s.isEmpty() || !s.isDamageableItem() || s.getMaxDamage() <= 0) return "-";
+                return Math.round((1f - s.getDamageValue() / (float) s.getMaxDamage()) * 100) + "%";
             }
-            case "username": return mc.getSession() == null ? "-" : mc.getSession().getUsername();
+            case "username": return mc.getUser() == null ? "-" : mc.getUser().getName();
             default: return null;
         }
     }
 
     /** Your own latency from the player list; 0 in singleplayer or before the server has sent it. */
     private static int ping() {
-        MinecraftClient mc = MinecraftClient.getInstance();
-        if (mc.player == null || mc.isInSingleplayer()) return 0;
-        var nh = mc.getNetworkHandler();
-        var entry = nh == null ? null : nh.getPlayerListEntry(mc.player.getUuid());
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || mc.isLocalServer()) return 0;
+        var nh = mc.getConnection();
+        var entry = nh == null ? null : nh.getPlayerInfo(mc.player.getUUID());
         return entry == null ? 0 : entry.getLatency();
     }
 
@@ -465,34 +470,34 @@ public final class Placeholders {
 
     /** The world's day (as F3 shows it), or ? while Time Changer replaces the time you see. */
     private static String day() {
-        MinecraftClient mc = MinecraftClient.getInstance();
-        if (mc.world == null) return "-";
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null) return "-";
         var tc = EvadeClient.modules == null ? null : EvadeClient.modules.get(net.evadeclient.module.mods.TimeChanger.class);
         if (tc != null && tc.isEnabled()) return "?";
-        return Long.toString(mc.world.getTimeOfDay() / 24000L);
+        return Long.toString(WorldTime.dayTime(mc.level) / 24000L);
     }
 
     private static String server() {
-        MinecraftClient mc = MinecraftClient.getInstance();
-        var entry = mc.getCurrentServerEntry();
+        Minecraft mc = Minecraft.getInstance();
+        var entry = mc.getCurrentServer();
         if (entry != null) {
             if (entry.isRealm()) return "Realms";
-            if (entry.isLocal()) return "LAN World";
-            String a = entry.address == null ? "" : entry.address.strip();
+            if (entry.isLan()) return "LAN World";
+            String a = entry.ip == null ? "" : entry.ip.strip();
             if (a.endsWith(":25565")) a = a.substring(0, a.length() - 6);
             return a.isEmpty() ? "Multiplayer" : a;
         }
-        if (mc.getServer() != null) return "Singleplayer";
-        return mc.getNetworkHandler() != null ? "Multiplayer" : "-";
+        if (mc.getSingleplayerServer() != null) return "Singleplayer";
+        return mc.getConnection() != null ? "Multiplayer" : "-";
     }
 
     /** How many of an item you carry (main inventory, hotbar, off hand), by id ("totem_of_undying", "minecraft:arrow"). */
     private static int count(String id) {
         if (id == null || id.isBlank()) return 0;
         Identifier key = Identifier.tryParse(id.strip().toLowerCase(Locale.ROOT));
-        if (key == null || !Registries.ITEM.containsId(key)) return 0;
-        var item = Registries.ITEM.get(key);
-        return InvUtil.count(s -> !s.isEmpty() && s.isOf(item));
+        if (key == null || !BuiltInRegistries.ITEM.containsKey(key)) return 0;
+        var item = BuiltInRegistries.ITEM.getValue(key);
+        return InvUtil.count(s -> !s.isEmpty() && s.is(item));
     }
 
     private static float speed(double x, double z) {

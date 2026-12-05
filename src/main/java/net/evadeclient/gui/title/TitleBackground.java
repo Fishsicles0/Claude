@@ -3,13 +3,12 @@ package net.evadeclient.gui.title;
 import net.evadeclient.EvadeClient;
 import net.evadeclient.util.Theme;
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.RenderPipelines;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.texture.NativeImage;
-import net.minecraft.client.texture.NativeImageBackedTexture;
-import net.minecraft.util.Identifier;
-
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.resources.Identifier;
+import com.mojang.blaze3d.platform.NativeImage;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
@@ -27,8 +26,8 @@ import java.util.stream.Stream;
 public final class TitleBackground {
     private TitleBackground() {}
 
-    private static final Identifier IMAGE_ID = Identifier.of("evade", "title_background");
-    private static NativeImageBackedTexture texture;
+    private static final Identifier IMAGE_ID = Identifier.fromNamespaceAndPath("evade", "title_background");
+    private static DynamicTexture texture;
     private static String loadedKey;
     private static int texW, texH;
     private static String failedKey;
@@ -65,7 +64,7 @@ public final class TitleBackground {
     }
 
     /** The plain Evade backdrop: a dark gradient with a faint grid (the Title Screen's old "Panorama off" look). */
-    public static void grid(DrawContext ctx, int w, int h, float offset) {
+    public static void grid(GuiGraphics ctx, int w, int h, float offset) {
         ctx.fillGradient(0, 0, w, h, 0xFF0D0D11, 0xFF060608);
         int step = 32;
         int o = Math.floorMod(Math.round(offset), step);
@@ -75,7 +74,7 @@ public final class TitleBackground {
     }
 
     /** Evade Animated: the grid drifting slowly with two soft accent lights wandering across it. */
-    public static void animated(DrawContext ctx, int w, int h) {
+    public static void animated(GuiGraphics ctx, int w, int h) {
         double t = System.currentTimeMillis() / 1000.0;
         boolean anim = TitleArt.anims();
         grid(ctx, w, h, anim ? (float) (t * 4 % 32) : 0);
@@ -90,12 +89,12 @@ public final class TitleBackground {
      * Your picture, scaled to cover the screen and centred. Returns false (draw something else) when there is no
      * usable image.
      */
-    public static boolean image(DrawContext ctx, int w, int h, String wanted) {
+    public static boolean image(GuiGraphics ctx, int w, int h, String wanted) {
         String name = resolve(wanted);
         if (name == null || !load(name)) return false;
         float s = Math.max(w / (float) texW, h / (float) texH);
         int dw = Math.round(texW * s), dh = Math.round(texH * s);
-        ctx.drawTexture(RenderPipelines.GUI_TEXTURED, IMAGE_ID, (w - dw) / 2, (h - dh) / 2, 0, 0, dw, dh, texW, texH, texW, texH);
+        ctx.blit(RenderPipelines.GUI_TEXTURED, IMAGE_ID, (w - dw) / 2, (h - dh) / 2, 0, 0, dw, dh, texW, texH, texW, texH);
         return true;
     }
 
@@ -112,12 +111,12 @@ public final class TitleBackground {
         if (key.equals(failedKey)) return false;
         try (InputStream in = Files.newInputStream(file)) {
             NativeImage img = NativeImage.read(in);
-            MinecraftClient mc = MinecraftClient.getInstance();
-            if (texture != null) mc.getTextureManager().destroyTexture(IMAGE_ID);
+            Minecraft mc = Minecraft.getInstance();
+            if (texture != null) mc.getTextureManager().release(IMAGE_ID);
             texW = img.getWidth();
             texH = img.getHeight();
-            texture = new NativeImageBackedTexture(() -> "evade_title_background", img);
-            mc.getTextureManager().registerTexture(IMAGE_ID, texture);
+            texture = new DynamicTexture(() -> "evade_title_background", img);
+            mc.getTextureManager().register(IMAGE_ID, texture);
             loadedKey = key;
             return true;
         } catch (IOException | RuntimeException e) {

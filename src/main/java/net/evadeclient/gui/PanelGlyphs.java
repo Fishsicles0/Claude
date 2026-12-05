@@ -3,7 +3,7 @@ package net.evadeclient.gui;
 import net.evadeclient.gui.kit.Paint;
 import net.evadeclient.util.Icons;
 import net.evadeclient.util.Theme;
-import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.GuiGraphics;
 
 /**
  * Small vector glyphs the panels need that the icon set doesn't have yet (folder, mirror, layers, lock, copy, grid,
@@ -53,7 +53,7 @@ public final class PanelGlyphs {
     }
 
     /** Draws {@code name} in a {@code size} px box at (x, y). */
-    public static void draw(DrawContext ctx, String name, float x, float y, float size, int color) {
+    public static void draw(GuiGraphics ctx, String name, float x, float y, float size, int color) {
         if (!has(name)) { Icons.draw(ctx, name, Math.round(x), Math.round(y), Math.round(size), color); return; }
         float u = size / 24f, w = Math.max(1.75f * u, 1f);
         G g = new G(ctx, x, y, u, w, color);
@@ -170,7 +170,7 @@ public final class PanelGlyphs {
     }
 
     /** Stroke drawing in glyph units (24 per glyph) at (x, y). */
-    private record G(DrawContext ctx, float x, float y, float u, float w, int color) {
+    private record G(GuiGraphics ctx, float x, float y, float u, float w, int color) {
         float px(float v) { return x + v * u; }
         float py(float v) { return y + v * u; }
 
@@ -178,7 +178,7 @@ public final class PanelGlyphs {
         void line(float x1, float y1, float x2, float y2) {
             float ax = px(x1), ay = py(y1), bx = px(x2), by = py(y2);
             float dx = bx - ax, dy = by - ay, len = (float) Math.sqrt(dx * dx + dy * dy);
-            var m = ctx.getMatrices();
+            var m = ctx.pose();
             m.pushMatrix();
             try {
                 m.translate(ax, ay);

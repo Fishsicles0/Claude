@@ -1,14 +1,14 @@
 package net.evadeclient.gametest;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import net.evadeclient.EvadeClient;
 import net.evadeclient.gui.*;
 import net.evadeclient.module.HudElementModule;
 import net.evadeclient.util.Notifications;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.screen.Screen;
-import org.lwjgl.glfw.GLFW;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -57,7 +57,7 @@ final class Wp4Shots {
             });
             try { Files.deleteIfExists(dir.resolve(FILE)); } catch (Exception ignored) {}
         }
-        ctx.setScreen(net.minecraft.client.gui.screen.TitleScreen::new);
+        ctx.setScreen(net.minecraft.client.gui.screens.TitleScreen::new);
     }
 
     /**
@@ -102,7 +102,7 @@ final class Wp4Shots {
                 }
             });
         }
-        ctx.setScreen(net.minecraft.client.gui.screen.TitleScreen::new);
+        ctx.setScreen(net.minecraft.client.gui.screens.TitleScreen::new);
         System.out.println("[wp4tests] done");
     }
 
@@ -112,17 +112,17 @@ final class Wp4Shots {
             System.out.println("[wp4tests] " + name + " finished");
         } catch (Throwable t) {
             System.out.println("[wp4tests] " + name + " FAILED: " + t);
-            try { MinecraftClient.getInstance().execute(() -> MinecraftClient.getInstance().setScreen(null)); } catch (Throwable ignored) {}
+            try { Minecraft.getInstance().execute(() -> Minecraft.getInstance().setScreen(null)); } catch (Throwable ignored) {}
         }
     }
 
     private static void size(ClientGameTestContext ctx, int w, int h, int gui) {
         ctx.getInput().resizeWindow(w, h);
-        ctx.runOnClient(c -> { c.options.getGuiScale().setValue(gui); c.onResolutionChanged(); });
+        ctx.runOnClient(c -> { c.options.guiScale().set(gui); c.resizeDisplay(); });
         ctx.waitTicks(5);
     }
 
-    private static void shot(ClientGameTestContext ctx, String name, Function<MinecraftClient, Screen> s) {
+    private static void shot(ClientGameTestContext ctx, String name, Function<Minecraft, Screen> s) {
         try {
             ctx.runOnClient(c -> c.setScreen(s.apply(c)));
             ctx.getInput().setCursorPos(4, 4);
@@ -166,7 +166,7 @@ final class Wp4Shots {
             w.setEnabled(true);
             for (String n : new String[]{"WP4 Base", "WP4 Mine", "WP4 Village"})
                 if (w.allInWorld().stream().noneMatch(pt -> pt.name().equals(n)))
-                    w.addAt(n, null, c.player.getBlockPos().add(n.length() * 37, 0, -n.length() * 11));
+                    w.addAt(n, null, c.player.blockPosition().offset(n.length() * 37, 0, -n.length() * 11));
         });
         shot(ctx, "waypoints", c -> new WaypointManagerScreen(null));
         shot(ctx, "waypoints-edit", c -> {
@@ -178,7 +178,7 @@ final class Wp4Shots {
         shot(ctx, "benchmark", c -> new BenchmarkResultScreen(null, new net.evadeclient.util.BenchmarkScene.Result(
                 143.6, 92.4, 61.0, 1436, 10, "Mesa llvmpipe", "Test CPU", "Balanced", "1920x1080", 12, "100%", "2.9.2")));
         shot(ctx, "safe-start", c -> new SafeStartScreen(null));
-        shot(ctx, "player-cards", c -> { PlayerCardScreen.openList(null); return c.currentScreen; });
+        shot(ctx, "player-cards", c -> { PlayerCardScreen.openList(null); return c.screen; });
         shot(ctx, "open-to-friends", c -> new OpenToFriendsScreen(null));
         shot(ctx, "quick-play", c -> new QuickPlayScreen(null));
         shot(ctx, "item-picker", c -> new ItemPickerScreen(null, EvadeClient.modules.get(net.evadeclient.module.visuals.ItemHighlight.class).itemsSetting()));
@@ -195,7 +195,7 @@ final class Wp4Shots {
         });
         shot(ctx, "gallery", c -> new ScreenshotGalleryScreen(null));
         shot(ctx, "crosshair-editor", c -> new CrosshairEditorScreen(null, EvadeClient.modules.get(net.evadeclient.module.mods.Crosshair.class)));
-        shot(ctx, "world-map", c -> { WorldMapScreen.open(null); return c.currentScreen; });
+        shot(ctx, "world-map", c -> { WorldMapScreen.open(null); return c.screen; });
         shot(ctx, "replay-browser", c -> new net.evadeclient.replay.ReplayBrowserScreen(null));
         // HUD editor: the add-widget list (right-click on empty space).
         shot(ctx, "hud-editor-select", c -> {
@@ -203,13 +203,13 @@ final class Wp4Shots {
             return s;
         });
         try {
-            ctx.runOnClient(c -> ((HudEditorScreen) c.currentScreen).selection().add(EvadeClient.modules.get(net.evadeclient.module.hud.FpsHud.class)));
+            ctx.runOnClient(c -> ((HudEditorScreen) c.screen).selection().add(EvadeClient.modules.get(net.evadeclient.module.hud.FpsHud.class)));
             ctx.waitTicks(3);
             ctx.takeScreenshot("wp4-hud-editor-selected");
             double[] p = ctx.computeOnClient(c -> {
                 float k = net.evadeclient.hud.Hud.scale();
-                double f = c.getWindow().getScaleFactor();
-                int w = Math.round(c.getWindow().getScaledWidth() / k), h = Math.round(c.getWindow().getScaledHeight() / k);
+                double f = c.getWindow().getGuiScale();
+                int w = Math.round(c.getWindow().getGuiScaledWidth() / k), h = Math.round(c.getWindow().getGuiScaledHeight() / k);
                 for (int yy = h / 4; yy < h / 2; yy += 4) for (int xx = w / 4; xx < w * 3 / 4; xx += 4) {
                     boolean hit = false;
                     for (HudElementModule el : EvadeClient.modules.hudElements()) {
@@ -222,12 +222,12 @@ final class Wp4Shots {
                 return new double[]{800, 400};
             });
             ctx.getInput().setCursorPos(p[0], p[1]);
-            ctx.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_RIGHT);
+            ctx.getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT);
             ctx.waitTicks(4);
             ctx.takeScreenshot("wp4-hud-editor-add");
-            ctx.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+            ctx.getInput().pressKey(InputConstants.KEY_ESCAPE);
             ctx.waitTicks(2);
-            ctx.getInput().pressKey(GLFW.GLFW_KEY_SLASH);
+            ctx.getInput().pressKey(InputConstants.KEY_SLASH);
             ctx.waitTicks(4);
             ctx.takeScreenshot("wp4-hud-editor-help");
         } catch (Throwable t) {

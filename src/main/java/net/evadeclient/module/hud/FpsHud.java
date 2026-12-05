@@ -53,7 +53,7 @@ public class FpsHud extends TextHudModule {
 
     private int fps;
     private float low, frameMs;
-    /** When the shown values next update ({@link Util#getMeasuringTimeMs} clock). */
+    /** When the shown values next update ({@link Util#getMillis} clock). */
     private long nextUpdate;
     /** Frames the last update covered, and whether {@link #low}/{@link #frameMs} were computed for them. */
     private int spanFrames = 1;
@@ -71,7 +71,7 @@ public class FpsHud extends TextHudModule {
 
     @Override
     protected List<String> lines(boolean preview) {
-        long now = Util.getMeasuringTimeMs();
+        long now = Util.getMillis();
         update(now);
         int threshold = showBelow.getInt();
         if (threshold > 0 && fps < threshold) lastLowMs = now;
@@ -102,16 +102,16 @@ public class FpsHud extends TextHudModule {
         long ms = Math.round(interval.get() * 1000);
         boolean f3 = ms == 1000;
         // The game's counter only changes once a second, so reading it every tick keeps us in step with F3.
-        if (f3) fps = mc.getCurrentFps();
+        if (f3) fps = mc.getFps();
         // A shorter interval picked in the menu applies at once instead of after the old one runs out.
         if (now >= nextUpdate || nextUpdate - now > ms) {
             nextUpdate = now + ms;
             if (f3) {
-                spanFrames = Math.max(1, mc.getCurrentFps());
+                spanFrames = Math.max(1, mc.getFps());
             } else {
                 float[] span = FrameStats.framesWithin(ms);
                 spanFrames = Math.max(1, (int) span[0]);
-                fps = span[1] > 0 ? Math.round(span[0] * 1000f / span[1]) : mc.getCurrentFps();
+                fps = span[1] > 0 ? Math.round(span[0] * 1000f / span[1]) : mc.getFps();
             }
             extrasFresh = false;
         }
@@ -145,23 +145,23 @@ public class FpsHud extends TextHudModule {
 
     /** "cap 144", "cap inf", or with Cap + Reason and a lowered limit, "cap 30 (AFK)". */
     private String cap() {
-        var limiter = mc.getInactivityFpsLimiter();
-        int eff = limiter.update();
-        int base = mc.options.getMaxFps().getValue();
+        var limiter = mc.getFramerateLimitTracker();
+        int eff = limiter.getFramerateLimit();
+        int base = mc.options.framerateLimit().get();
         String value;
-        if (mc.options.getEnableVsync().getValue()) {
+        if (mc.options.enableVsync().get()) {
             int hz = FrameStats.refreshRate();
             value = Integer.toString(Math.min(eff >= UNLIMITED ? hz : eff, hz));
         } else {
             value = eff >= UNLIMITED ? "inf" : Integer.toString(eff);
         }
         if (!showCap.is("Cap + Reason") || eff >= base) return "cap " + value;
-        String reason = switch (limiter.getLimitReason()) {
+        String reason = switch (limiter.getThrottleReason()) {
             case WINDOW_ICONIFIED -> "Minimized";
             case SHORT_AFK, LONG_AFK -> "AFK";
             case OUT_OF_LEVEL_MENU -> "Menu";
             // The game itself isn't limiting: Performance's idle caps are (unfocused window or no input for a while).
-            case NONE -> mc.isWindowFocused() ? "AFK" : "Unfocused";
+            case NONE -> mc.isWindowActive() ? "AFK" : "Unfocused";
         };
         return "cap " + value + " (" + reason + ")";
     }

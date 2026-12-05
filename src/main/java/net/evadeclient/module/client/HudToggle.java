@@ -1,16 +1,15 @@
 package net.evadeclient.module.client;
 
+import net.evadeclient.util.Keys;
 import net.evadeclient.EvadeClient;
 import net.evadeclient.module.Category;
 import net.evadeclient.module.Module;
 import net.evadeclient.setting.BooleanSetting;
 import net.evadeclient.setting.KeySetting;
 import net.evadeclient.util.Notifications;
-import net.minecraft.client.gl.Framebuffer;
-import net.minecraft.client.util.ScreenshotRecorder;
-import net.minecraft.text.Text;
-import org.lwjgl.glfw.GLFW;
-
+import net.minecraft.client.Screenshot;
+import net.minecraft.network.chat.Component;
+import com.mojang.blaze3d.pipeline.RenderTarget;
 import java.io.File;
 import java.util.function.Consumer;
 
@@ -20,7 +19,7 @@ import java.util.function.Consumer;
  * without it. Nothing is sent anywhere; it only changes what Evade draws.
  */
 public class HudToggle extends Module {
-    public final KeySetting toggleKey = add(new KeySetting("Toggle Key", GLFW.GLFW_KEY_UNKNOWN)
+    public final KeySetting toggleKey = add(new KeySetting("Toggle Key", Keys.NONE)
             .describe("Press to hide or show Evade’s HUD widgets. The game’s own HUD stays; F1 still hides everything."));
     public final BooleanSetting hideInScreenshots = add(new BooleanSetting("Hide In Screenshots", false)
             .describe("F2 screenshots are taken without Evade’s widgets (the game’s own HUD is kept). They vanish for one frame while the shot is taken."));
@@ -33,7 +32,7 @@ public class HudToggle extends Module {
 
     /** A screenshot waiting for a frame drawn without Evade's HUD. */
     private static File shotDir;
-    private static Consumer<Text> shotReceiver;
+    private static Consumer<Component> shotReceiver;
     private static boolean shotPending;
     /** Frames drawn while a screenshot waited (tests). */
     private static int shotFramesWithoutHud;
@@ -61,7 +60,7 @@ public class HudToggle extends Module {
         if (hide == hidden) return;
         hidden = hide;
         if (announce.get()) {
-            String key = toggleKey.get() == GLFW.GLFW_KEY_UNKNOWN ? "the toggle key" : KeySetting.keyName(toggleKey.get());
+            String key = toggleKey.get() == Keys.NONE ? "the toggle key" : KeySetting.keyName(toggleKey.get());
             Notifications.push("Evade HUD", hide ? "Hidden. Press " + key + " to show it." : "Shown", false);
         }
     }
@@ -84,7 +83,7 @@ public class HudToggle extends Module {
      * From F2: with Hide In Screenshots on (and Evade's HUD showing), hold the screenshot for one frame drawn without
      * Evade's HUD and return true; otherwise false, and the game takes it as usual.
      */
-    public static boolean deferScreenshot(File dir, Consumer<Text> receiver) {
+    public static boolean deferScreenshot(File dir, Consumer<Component> receiver) {
         HudToggle t = get();
         if (t == null || !t.isEnabled() || !t.hideInScreenshots.get() || t.hidden || shotPending) return false;
         shotDir = dir;
@@ -95,12 +94,12 @@ public class HudToggle extends Module {
     }
 
     /** End of every frame: a held screenshot is taken now, from the frame just drawn without Evade's HUD. */
-    public static void onFrameEnd(Framebuffer framebuffer) {
+    public static void onFrameEnd(RenderTarget framebuffer) {
         if (!shotPending) return;
         shotPending = false;
         shotFramesWithoutHud++;
         try {
-            ScreenshotRecorder.saveScreenshot(shotDir, framebuffer, shotReceiver);
+            Screenshot.grab(shotDir, framebuffer, shotReceiver);
         } catch (RuntimeException e) {
             EvadeClient.LOG.warn("HUD Toggle: couldn't take the screenshot", e);
         } finally {

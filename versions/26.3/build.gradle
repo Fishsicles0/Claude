@@ -1,0 +1,91 @@
+// Evade Client for Minecraft 26.3 (Java 25). Build from this folder: ./gradlew build  (jar in build/libs).
+// Minecraft 26.x ships unobfuscated, so this build compiles straight against the game's own names with no remapping.
+plugins {
+    id 'net.fabricmc.fabric-loom' version '1.19.7'
+}
+
+def root = file('../..')
+def rootProps = new Properties()
+file("$root/gradle.properties").withInputStream { rootProps.load(it) }
+version = rootProps.mod_version + '+mc' + project.minecraft_version
+group = rootProps.maven_group
+base { archivesName = rootProps.archives_base_name }
+
+repositories { mavenCentral() }
+
+// Shared sources from the repository root, run through a small preprocessor (buildSrc/src/main/groovy/PreprocessTask.groovy):
+//  - renames.txt: classes and members that only moved or were renamed in 26.x, applied as whole words;
+//  - "//#if MC26" ... "//#else" ... "//#endif" blocks: the 26.x lines are kept as "//$$ " comments in the shared
+//    file (so the 1.21.11 build ignores them) and switched on here, and the 1.21.11 lines are switched off;
+//  - a file under versions/26.3/src (same path) replaces the shared one outright.
+def pp = { String set, String kind ->
+    def t = tasks.register("preprocess${set.capitalize()}${kind.capitalize()}", PreprocessTask) {
+        from = set == "main" && kind == "java" ? file("build/remapped/main/java") : file("$root/src/$set/$kind")
+        overlay = file("src/$set/$kind")
+        renames = file('renames.txt')
+        into = layout.buildDirectory.dir("pp/$set/$kind").get().asFile
+    }
+    t
+}
+def ppMainJava = pp('main', 'java'), ppMainRes = pp('main', 'resources')
+def ppTestJava = pp('gametest', 'java'), ppTestRes = pp('gametest', 'resources')
+sourceSets {
+    svcstub { java.srcDir "$root/src/svcstub/java" }
+    main {
+        java.srcDirs = [ppMainJava.map { it.into }]
+        resources.srcDirs = [ppMainRes.map { it.into }]
+    }
+}
+compileJava.dependsOn ppMainJava
+processResources.dependsOn ppMainRes
+
+dependencies {
+    include(implementation("org.jcodec:jcodec:0.2.5"))
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+    compileOnly sourceSets.svcstub.output.classesDirs
+}
+
+def modJson = ["version": project.version, "minecraft_dep": "~26.3", "java_version": "25", "fabric_api_min": "0.169.0"]
+processResources {
+    inputs.properties modJson
+    filesMatching("fabric.mod.json") { expand modJson }
+}
+
+tasks.withType(JavaCompile).configureEach { it.options.release = 25; it.options.encoding = 'UTF-8'; it.options.compilerArgs += ['-Xmaxerrs', '5000'] }
+java {
+    sourceCompatibility = JavaVersion.VERSION_25
+    targetCompatibility = JavaVersion.VERSION_25
+}
+jar { from("$root/LICENSE") { rename { "${it}_${base.archivesName.get()}" } } }
+
+fabricApi {
+    configureTests {
+        createSourceSet = true
+        modId = "evade-gametest"
+        enableGameTests = false
+        enableClientGameTests = true
+        eula = true
+    }
+}
+sourceSets {
+    gametest {
+        java.srcDirs = [ppTestJava.map { it.into }]
+        resources.srcDirs = [ppTestRes.map { it.into }]
+    }
+}
+tasks.named('compileGametestJava') { dependsOn ppTestJava }
+tasks.named('processGametestResources') { dependsOn ppTestRes }
+loom.runs.matching { it.name == 'clientGameTest' }.configureEach {
+    vmArg "-Dfabric.client.gametest.disableNetworkSynchronizer=true"
+    if (project.hasProperty('menuShot')) vmArg "-Devade.menushot=true"
+}
+afterEvaluate {
+    def testMods = fileTree(dir: 'libs/test-mods', include: '*.jar').files
+    if (!testMods.isEmpty()) {
+        loom.runs.matching { it.name == 'clientGameTest' }.configureEach {
+            vmArg "-Dfabric.addMods=${testMods.collect { it.absolutePath }.join(File.pathSeparator)}"
+        }
+    }
+}

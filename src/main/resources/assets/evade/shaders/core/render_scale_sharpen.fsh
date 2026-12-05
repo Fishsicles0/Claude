@@ -1,4 +1,8 @@
 #version 330
+//#if MC26
+//$$ #extension GL_ARB_separate_shader_objects : require
+//#else
+//#endif
 
 // Evade Render Scale: scales the smaller world image up to the window with a light contrast-adaptive sharpen.
 // The four neighbours are one source texel away, so the sharpening follows the source pixels. Where the local
@@ -6,9 +10,17 @@
 
 uniform sampler2D InSampler;
 
+//#if MC26
+//$$ layout(location = 0) in vec2 texCoord;
+//#else
 in vec2 texCoord;
+//#endif
 
+//#if MC26
+//$$ layout(location = 0) out vec4 fragColor;
+//#else
 out vec4 fragColor;
+//#endif
 
 // 0 = gentle, 1 = strongest. Kept light: it should win back detail, not look processed.
 const float SHARPNESS = 0.35;

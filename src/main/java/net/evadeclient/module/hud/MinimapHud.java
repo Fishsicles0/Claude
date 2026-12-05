@@ -1,8 +1,11 @@
 package net.evadeclient.module.hud;
 
+import net.evadeclient.util.Keys;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.textures.FilterMode;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.evadeclient.EvadeClient;
 import net.evadeclient.api.ApiTeams;
 import net.evadeclient.hud.HudDraw;
@@ -16,24 +19,21 @@ import net.evadeclient.setting.ColorSetting;
 import net.evadeclient.setting.ModeSetting;
 import net.evadeclient.setting.NumberSetting;
 import net.evadeclient.util.Theme;
-import net.minecraft.client.gl.RenderPipelines;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.ScreenRect;
-import net.minecraft.client.gui.render.state.SimpleGuiElementRenderState;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.client.render.VertexConsumer;
-import net.minecraft.client.texture.NativeImage;
-import net.minecraft.client.texture.NativeImageBackedTexture;
-import net.minecraft.client.texture.TextureSetup;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.text.Style;
-import net.minecraft.text.Text;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.world.World;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.navigation.ScreenRectangle;
+import net.minecraft.client.gui.render.TextureSetup;
+import net.minecraft.client.gui.render.state.GuiElementRenderState;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Style;
+import net.minecraft.util.Mth;
+import net.minecraft.world.level.Level;
 import org.joml.Matrix3x2f;
 import org.joml.Matrix3x2fc;
 import org.joml.Vector2f;
-import org.lwjgl.glfw.GLFW;
 
 import java.util.Arrays;
 
@@ -108,13 +108,13 @@ public class MinimapHud extends HudElementModule {
             .describe("Faint lines on chunk borders."));
     private final BooleanSetting showExplored = add(new BooleanSetting("Show Explored", true)
             .describe("Also show ground you explored earlier beyond the chunks loaded now (the World Map’s saved tiles)."));
-    private final KeySetting zoomKey = add(new KeySetting("Zoom Key", GLFW.GLFW_KEY_UNKNOWN)
+    private final KeySetting zoomKey = add(new KeySetting("Zoom Key", Keys.NONE)
             .describe("Steps the zoom through 0.5, 1, 2 and 4 pixels per block."));
     private static final double[] ZOOM_STEPS = {0.5, 1, 2, 4};
     private boolean zoomWasDown;
 
     // ---- terrain texture (a torus of chunks x chunks slots, 16 texels each)
-    private NativeImageBackedTexture texture;
+    private DynamicTexture texture;
     /** Slots per side; the texture is {@code chunks * 16} texels square. */
     private int chunks, texSize;
     /** Which chunk each slot holds, and whether it is painted from real terrain (else cleared to UNKNOWN). */
@@ -129,7 +129,7 @@ public class MinimapHud extends HudElementModule {
     /** Chunk offsets of the window, nearest first. */
     private int[] ringDx, ringDz;
     private int nearCount, nearCursor, farCursor;
-    private ClientWorld lastWorld;
+    private ClientLevel lastWorld;
 
     // ---- per-frame geometry (two sets, alternated per draw, so nothing is allocated per frame)
     private final Geometry[] bgGeo = {new Geometry(4 * 4 * (SEGMENTS / 2)), new Geometry(4 * 4 * (SEGMENTS / 2))};
@@ -147,8 +147,8 @@ public class MinimapHud extends HudElementModule {
     // ---- cached text
     private Style cachedStyle;
     private boolean cachedSmooth;
-    private final Text[] cardinalText = new Text[4];
-    private Text coordsText = Text.empty();
+    private final Component[] cardinalText = new Component[4];
+    private Component coordsText = Component.empty();
     private int coordsX = Integer.MIN_VALUE, coordsY, coordsZ;
     private boolean coordsSmooth;
 
@@ -178,12 +178,12 @@ public class MinimapHud extends HudElementModule {
 
     @Override
     public void onTick() {
-        ClientWorld world = mc.world;
-        ClientPlayerEntity p = mc.player;
+        ClientLevel world = mc.level;
+        LocalPlayer p = mc.player;
         if (world == null || p == null) return;
         MapStore.tick();
         stepZoom();
-        if (world.getDimension().hasCeiling()) {
+        if (world.dimensionType().hasCeiling()) {
             // Nothing is mapped under a ceiling; free the memory until we leave.
             if (texture != null) release();
             lastWorld = world;
@@ -218,7 +218,7 @@ public class MinimapHud extends HudElementModule {
         release();
         chunks = n;
         texSize = n * 16;
-        texture = new NativeImageBackedTexture(() -> "evade_minimap", texSize, texSize, false);
+        texture = new DynamicTexture(() -> "evade_minimap", texSize, texSize, false);
         slotCx = new int[n * n];
         slotCz = new int[n * n];
         slotState = new byte[n * n];
@@ -257,7 +257,7 @@ public class MinimapHud extends HudElementModule {
 
     /** Forget everything painted (new world or dimension): fill with UNKNOWN and upload once. */
     private void clearAll() {
-        NativeImage img = texture.getImage();
+        NativeImage img = texture.getPixels();
         if (img != null) {
             img.fillRect(0, 0, texSize, texSize, UNKNOWN);
             texture.upload();
@@ -272,8 +272,8 @@ public class MinimapHud extends HudElementModule {
      * two of being mapped, with no polling of the world. Ground beyond the loaded chunks shows when Show Explored is
      * on and the server allows the World Map.
      */
-    private void update(ClientWorld world, ClientPlayerEntity p) {
-        NativeImage img = texture.getImage();
+    private void update(ClientLevel world, LocalPlayer p) {
+        NativeImage img = texture.getPixels();
         if (img == null) return;
         int style = MapShading.mode(shading.get()) * 4 + (waterDepth.get() ? 2 : 0) + (chunkGrid.get() ? 1 : 0);
         if (style != paintedStyle) {
@@ -286,7 +286,7 @@ public class MinimapHud extends HudElementModule {
         for (int i = 0, total = ringDx.length; i < total && (paint > 0 || clear > 0); i++) {
             int cx = pcx + ringDx[i], cz = pcz + ringDz[i];
             int slot = slot(cx, cz);
-            int rev = liveOnly && world.getChunkManager().getChunk(cx, cz, net.minecraft.world.chunk.ChunkStatus.FULL, false) == null ? 0 : MapStore.revision(cx, cz);
+            int rev = liveOnly && world.getChunkSource().getChunk(cx, cz, net.minecraft.world.level.chunk.status.ChunkStatus.FULL, false) == null ? 0 : MapStore.revision(cx, cz);
             boolean ours = slotState[slot] != SLOT_FREE && slotCx[slot] == cx && slotCz[slot] == cz;
             if (ours && slotRev[slot] == rev) continue;
             int bx = Math.floorMod(cx, chunks) * 16, bz = Math.floorMod(cz, chunks) * 16;
@@ -318,27 +318,27 @@ public class MinimapHud extends HudElementModule {
             int lx = i & 15, lz = i >> 4;
             int argb = MapShading.argb(column[i], mode, wd, UNKNOWN);
             if (grid && (lx == 0 || lz == 0)) argb = MapShading.darken(argb, 0.7f);
-            img.setColorArgb(bx + lx, bz + lz, argb);
+            img.setPixel(bx + lx, bz + lz, argb);
         }
         uploadSlot(img, bx, bz);
     }
 
     private void uploadSlot(NativeImage img, int bx, int bz) {
-        if (texture.getGlTexture() == null) return;
-        RenderSystem.getDevice().createCommandEncoder().writeToTexture(texture.getGlTexture(), img, 0, 0, bx, bz, 16, 16, bx, bz);
+        if (texture.getTexture() == null) return;
+        net.evadeclient.util.TexUpload.region(texture.getTexture(), img, bx, bz, 16, 16);
     }
 
     // ================================================================== render
 
     @Override
-    public void render(DrawContext ctx, int left, int top, boolean preview) {
+    public void render(GuiGraphics ctx, int left, int top, boolean preview) {
         int s = size.getInt();
         boolean circle = shape.is("Circle");
-        ClientPlayerEntity p = mc.player;
-        ClientWorld world = mc.world;
+        LocalPlayer p = mc.player;
+        ClientLevel world = mc.level;
         boolean live = p != null && world != null;
         if (!live && !preview) { empty = true; return; }
-        boolean reduced = live && p.hasReducedDebugInfo();
+        boolean reduced = live && p.isReducedDebugInfo();
         boolean coordsLine = showCoords.get() && (!live || !reduced);
 
         width = s + 2 * PAD;
@@ -356,21 +356,21 @@ public class MinimapHud extends HudElementModule {
                 if ((fill >>> 24) != 0) {
                     Geometry g = bgGeo[set].reset();
                     fan(g, cx, cy, r + PAD, false);
-                    g.submit(ctx, RenderPipelines.GUI, TextureSetup.empty(), false, fill, cx, cy, r + PAD);
+                    g.submit(ctx, RenderPipelines.GUI, TextureSetup.noTexture(), false, fill, cx, cy, r + PAD);
                 }
             }
         }
 
-        boolean ceiling = live && world.getDimension().hasCeiling();
-        float td = live ? mc.getRenderTickCounter().getTickProgress(true) : 0f;
-        float yaw = live ? p.getYaw(td) : 200f;
+        boolean ceiling = live && world.dimensionType().hasCeiling();
+        float td = live ? mc.getDeltaTracker().getGameTimeDeltaPartialTick(true) : 0f;
+        float yaw = live ? p.getViewYRot(td) : 200f;
         float viewYaw = rotateMap.get() ? yaw : 180f; // 180: north up
-        rotCos = MathHelper.cos(viewYaw * MathHelper.RADIANS_PER_DEGREE);
-        rotSin = MathHelper.sin(viewYaw * MathHelper.RADIANS_PER_DEGREE);
+        rotCos = Mth.cos(viewYaw * Mth.DEG_TO_RAD);
+        rotSin = Mth.sin(viewYaw * Mth.DEG_TO_RAD);
 
         // The map itself.
-        if (live && !ceiling && texture != null && texture.getGlTextureView() != null) {
-            double px = MathHelper.lerp(td, p.lastX, p.getX()), pz = MathHelper.lerp(td, p.lastZ, p.getZ());
+        if (live && !ceiling && texture != null && texture.getTextureView() != null) {
+            double px = Mth.lerp(td, p.xo, p.getX()), pz = Mth.lerp(td, p.zo, p.getZ());
             uCentre = (float) (px - Math.floor(px / texSize) * texSize);
             vCentre = (float) (pz - Math.floor(pz / texSize) * texSize);
             invZoomTex = 1f / (zoom.getFloat() * texSize);
@@ -381,19 +381,19 @@ public class MinimapHud extends HudElementModule {
                         cx - r, cy + r, uvU(-r, r, uc), uvV(-r, r, vc),
                         cx + r, cy + r, uvU(r, r, uc), uvV(r, r, vc),
                         cx + r, cy - r, uvU(r, -r, uc), uvV(r, -r, vc));
-            TextureSetup setup = TextureSetup.of(texture.getGlTextureView(),
-                    RenderSystem.getSamplerCache().getRepeated(FilterMode.NEAREST));
+            TextureSetup setup = TextureSetup.singleTexture(texture.getTextureView(),
+                    RenderSystem.getSamplerCache().getRepeat(FilterMode.NEAREST));
             g.submit(ctx, RenderPipelines.GUI_TEXTURED, setup, true, 0xFFFFFFFF, cx, cy, r);
         } else {
             // Placeholder ground: sample terrain in the editor, a plain unknown fill otherwise.
             boolean sample = !live;
             Geometry g = mapGeo[set].reset();
             shapeFill(g, cx, cy, r, circle);
-            g.submit(ctx, RenderPipelines.GUI, TextureSetup.empty(), false, sample ? SAMPLE_GRASS : UNKNOWN, cx, cy, r);
+            g.submit(ctx, RenderPipelines.GUI, TextureSetup.noTexture(), false, sample ? SAMPLE_GRASS : UNKNOWN, cx, cy, r);
             if (sample) {
                 Geometry lake = lakeGeo[set].reset();
                 fan(lake, cx + r * 0.35f, cy - r * 0.3f, r * 0.28f, false);
-                lake.submit(ctx, RenderPipelines.GUI, TextureSetup.empty(), false, SAMPLE_WATER, cx + r * 0.35f, cy - r * 0.3f, r * 0.28f);
+                lake.submit(ctx, RenderPipelines.GUI, TextureSetup.noTexture(), false, SAMPLE_WATER, cx + r * 0.35f, cy - r * 0.3f, r * 0.28f);
             }
         }
 
@@ -403,7 +403,7 @@ public class MinimapHud extends HudElementModule {
             if (circle) {
                 Geometry g = ringGeo[set].reset();
                 ring(g, cx, cy, r - 1f, r + 0.5f);
-                g.submit(ctx, RenderPipelines.GUI, TextureSetup.empty(), false, borderArgb, cx, cy, r + 1);
+                g.submit(ctx, RenderPipelines.GUI, TextureSetup.noTexture(), false, borderArgb, cx, cy, r + 1);
             } else {
                 int x1 = left + PAD, y1 = top + PAD, x2 = x1 + s, y2 = y1 + s;
                 Theme.fill(ctx, x1, y1, x2, y1 + 1, borderArgb);
@@ -414,7 +414,7 @@ public class MinimapHud extends HudElementModule {
         }
 
         if (ceiling) {
-            String msg = world.getRegistryKey() == World.NETHER ? "No map in the Nether" : "No map here";
+            String msg = world.dimension() == Level.NETHER ? "No map in the Nether" : "No map here";
             HudDraw.smallText(ctx, styled(msg), cx, cy - 3, Theme.TEXT_DIM, s - 8);
         } else {
             if (showWaypoints.get() && live) drawWaypoints(ctx, p, td, cx, cy, r, circle);
@@ -426,14 +426,14 @@ public class MinimapHud extends HudElementModule {
 
         if (coordsLine) {
             int bx = live ? p.getBlockX() : 128, by = live ? p.getBlockY() : 64, bz = live ? p.getBlockZ() : -302;
-            Text t = coordsText(bx, by, bz);
-            int tw = mc.textRenderer.getWidth(t);
+            Component t = coordsText(bx, by, bz);
+            int tw = mc.font.width(t);
             int ty = top + s + 2 * PAD + 1;
             if (circle && background.get()) {
                 int fill = Theme.hudFill();
                 if ((fill >>> 24) != 0) Theme.round(ctx, (int) cx - tw / 2 - 3, ty - 2, (int) cx + (tw + 1) / 2 + 3, ty + 9, fill, Theme.R_HUD);
             }
-            ctx.drawTextWithShadow(mc.textRenderer, t, Math.round(cx - tw / 2f), ty, Theme.TEXT);
+            ctx.drawString(mc.font, t, Math.round(cx - tw / 2f), ty, Theme.TEXT);
         }
     }
 
@@ -469,19 +469,19 @@ public class MinimapHud extends HudElementModule {
 
     // ---------------------------------------------------------------- overlays
 
-    private void drawArrow(DrawContext ctx, int set, float cx, float cy, float yaw) {
+    private void drawArrow(GuiGraphics ctx, int set, float cx, float cy, float yaw) {
         // Facing as a world vector (east, south), then onto the map.
-        float fx = -MathHelper.sin(yaw * MathHelper.RADIANS_PER_DEGREE), fz = MathHelper.cos(yaw * MathHelper.RADIANS_PER_DEGREE);
+        float fx = -Mth.sin(yaw * Mth.DEG_TO_RAD), fz = Mth.cos(yaw * Mth.DEG_TO_RAD);
         float dx = -rotCos * fx - rotSin * fz, dy = rotSin * fx - rotCos * fz;
         float len = (float) Math.sqrt(dx * dx + dy * dy);
         if (len < 1e-4f) { dx = 0; dy = -1; } else { dx /= len; dy /= len; }
         float qx = -dy, qy = dx; // perpendicular
         Geometry g = arrowGeo[set].reset();
         dart(g, cx, cy, dx, dy, qx, qy, 1.45f);
-        g.submit(ctx, RenderPipelines.GUI, TextureSetup.empty(), false, 0xC0000000, cx, cy, 9);
+        g.submit(ctx, RenderPipelines.GUI, TextureSetup.noTexture(), false, 0xC0000000, cx, cy, 9);
         Geometry f = arrowFillGeo[set].reset();
         dart(f, cx, cy, dx, dy, qx, qy, 1f);
-        f.submit(ctx, RenderPipelines.GUI, TextureSetup.empty(), false, arrowColor.get() | 0xFF000000, cx, cy, 6);
+        f.submit(ctx, RenderPipelines.GUI, TextureSetup.noTexture(), false, arrowColor.get() | 0xFF000000, cx, cy, 6);
     }
 
     /** The arrow: tip ahead, two back corners and a notch, scaled by {@code k}. */
@@ -496,7 +496,7 @@ public class MinimapHud extends HudElementModule {
     private static final double[][] CARDINAL_DIRS = {{0, -1}, {1, 0}, {0, 1}, {-1, 0}};
     private static final String[] CARDINAL_LABELS = {"N", "E", "S", "W"};
 
-    private void drawCardinals(DrawContext ctx, float cx, float cy, float r, boolean circle) {
+    private void drawCardinals(GuiGraphics ctx, float cx, float cy, float r, boolean circle) {
         refreshTextCache();
         for (int i = 0; i < 4; i++) {
             project(CARDINAL_DIRS[i][0] * r * 4, CARDINAL_DIRS[i][1] * r * 4);
@@ -506,10 +506,10 @@ public class MinimapHud extends HudElementModule {
         }
     }
 
-    private void drawWaypoints(DrawContext ctx, ClientPlayerEntity p, float td, float cx, float cy, float r, boolean circle) {
+    private void drawWaypoints(GuiGraphics ctx, LocalPlayer p, float td, float cx, float cy, float r, boolean circle) {
         Waypoints wp = EvadeClient.modules == null ? null : EvadeClient.modules.get(Waypoints.class);
         if (wp == null || !wp.isEnabled()) return;
-        double px = MathHelper.lerp(td, p.lastX, p.getX()), pz = MathHelper.lerp(td, p.lastZ, p.getZ());
+        double px = Mth.lerp(td, p.xo, p.getX()), pz = Mth.lerp(td, p.zo, p.getZ());
         var list = wp.visible();
         for (int i = 0, n = list.size(); i < n; i++) {
             Waypoints.Shown sh = list.get(i);
@@ -529,12 +529,12 @@ public class MinimapHud extends HudElementModule {
      * players in the client's loaded entity list that the server listed, and only while they're on the map (never
      * pinned to the edge).
      */
-    private void drawTeammates(DrawContext ctx, ClientPlayerEntity p, float td, float cx, float cy, float r, boolean circle) {
+    private void drawTeammates(GuiGraphics ctx, LocalPlayer p, float td, float cx, float cy, float r, boolean circle) {
         if (!ApiTeams.any()) return;
-        double px = MathHelper.lerp(td, p.lastX, p.getX()), pz = MathHelper.lerp(td, p.lastZ, p.getZ());
+        double px = Mth.lerp(td, p.xo, p.getX()), pz = Mth.lerp(td, p.zo, p.getZ());
         for (ApiTeams.Member m : ApiTeams.loaded()) {
             var o = m.player();
-            project(MathHelper.lerp(td, o.lastX, o.getX()) - px, MathHelper.lerp(td, o.lastZ, o.getZ()) - pz);
+            project(Mth.lerp(td, o.xo, o.getX()) - px, Mth.lerp(td, o.zo, o.getZ()) - pz);
             if (clampToEdge(r, circle, 2f)) continue;
             int d = 4;
             int x = Math.round(cx + tmp.x - d / 2f), y = Math.round(cy + tmp.y - d / 2f);
@@ -547,10 +547,10 @@ public class MinimapHud extends HudElementModule {
      * Party pings (Party Ping's Show On Minimap): a white-rimmed dot in the ping's colour, fading with it, pinned to the
      * edge while it's off the map.
      */
-    private void drawPartyPings(DrawContext ctx, ClientPlayerEntity p, float td, float cx, float cy, float r, boolean circle) {
+    private void drawPartyPings(GuiGraphics ctx, LocalPlayer p, float td, float cx, float cy, float r, boolean circle) {
         var dots = net.evadeclient.module.misc.PartyPing.minimapDots();
         if (dots.isEmpty()) return;
-        double px = MathHelper.lerp(td, p.lastX, p.getX()), pz = MathHelper.lerp(td, p.lastZ, p.getZ());
+        double px = Mth.lerp(td, p.xo, p.getX()), pz = Mth.lerp(td, p.zo, p.getZ());
         for (var dot : dots) {
             project(dot.x() - px, dot.z() - pz);
             clampToEdge(r, circle, 3f);
@@ -572,7 +572,7 @@ public class MinimapHud extends HudElementModule {
     }
 
     /** "128 64 -302", rebuilt only when the block position or font changes. */
-    private Text coordsText(int x, int y, int z) {
+    private Component coordsText(int x, int y, int z) {
         boolean smooth = smoothFont.get();
         if (x != coordsX || y != coordsY || z != coordsZ || smooth != coordsSmooth) {
             coordsX = x;
@@ -655,10 +655,10 @@ public class MinimapHud extends HudElementModule {
         }
 
         /** Adds the quads as one GUI element; {@code ext} is the shape's half-size around (cx, cy), for its bounds. */
-        void submit(DrawContext ctx, RenderPipeline pipeline, TextureSetup setup, boolean textured, int color,
+        void submit(GuiGraphics ctx, RenderPipeline pipeline, TextureSetup setup, boolean textured, int color,
                     float cx, float cy, float ext) {
             if (n == 0 || (color >>> 24) == 0) return;
-            Matrix3x2f pose = new Matrix3x2f(ctx.getMatrices());
+            Matrix3x2f pose = new Matrix3x2f(ctx.pose());
             float minX = Float.POSITIVE_INFINITY, minY = Float.POSITIVE_INFINITY;
             float maxX = Float.NEGATIVE_INFINITY, maxY = Float.NEGATIVE_INFINITY;
             Vector2f p = P;
@@ -668,25 +668,25 @@ public class MinimapHud extends HudElementModule {
                 maxX = Math.max(maxX, p.x); maxY = Math.max(maxY, p.y);
             }
             int x0 = (int) Math.floor(minX), y0 = (int) Math.floor(minY);
-            ScreenRect bounds = new ScreenRect(x0, y0, Math.max(1, (int) Math.ceil(maxX) - x0), Math.max(1, (int) Math.ceil(maxY) - y0));
-            ScreenRect scissor = ctx.scissorStack.peekLast();
+            ScreenRectangle bounds = new ScreenRectangle(x0, y0, Math.max(1, (int) Math.ceil(maxX) - x0), Math.max(1, (int) Math.ceil(maxY) - y0));
+            ScreenRectangle scissor = ctx.scissorStack.peek();
             if (scissor != null) {
                 bounds = scissor.intersection(bounds);
                 if (bounds == null) return;
             }
-            ctx.state.addSimpleElement(new Element(pipeline, setup, pose, v, n, textured, color, scissor, bounds));
+            ctx.guiRenderState.submitGuiElement(new Element(pipeline, setup, pose, v, n, textured, color, scissor, bounds));
         }
     }
 
     private record Element(RenderPipeline pipeline, TextureSetup textureSetup, Matrix3x2fc pose, float[] v, int n,
-                           boolean textured, int color, ScreenRect scissorArea, ScreenRect bounds)
-            implements SimpleGuiElementRenderState {
+                           boolean textured, int color, ScreenRectangle scissorArea, ScreenRectangle bounds)
+            implements GuiElementRenderState {
         @Override
-        public void setupVertices(VertexConsumer vertices) {
+        public void buildVertices(VertexConsumer vertices) {
             if (textured) {
-                for (int i = 0; i + 3 < n; i += 4) vertices.vertex(pose, v[i], v[i + 1]).texture(v[i + 2], v[i + 3]).color(color);
+                for (int i = 0; i + 3 < n; i += 4) vertices.addVertexWith2DPose(pose, v[i], v[i + 1]).setUv(v[i + 2], v[i + 3]).setColor(color);
             } else {
-                for (int i = 0; i + 3 < n; i += 4) vertices.vertex(pose, v[i], v[i + 1]).color(color);
+                for (int i = 0; i + 3 < n; i += 4) vertices.addVertexWith2DPose(pose, v[i], v[i + 1]).setColor(color);
             }
         }
     }

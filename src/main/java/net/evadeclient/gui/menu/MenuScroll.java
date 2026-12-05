@@ -5,7 +5,7 @@ import net.evadeclient.gui.kit.Kit;
 import net.evadeclient.gui.kit.Scrollbar;
 import net.evadeclient.util.Theme;
 import net.evadeclient.util.Tokens;
-import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.GuiGraphics;
 
 /**
  * The scroll of a menu page: where the content is drawn ({@link #pos}, gliding on a critically damped spring so
@@ -52,13 +52,13 @@ public final class MenuScroll {
     public void jump(double to) { pos = target = Math.max(0, Math.min(max, to)); spring.set((float) pos); }
 
     /** Push the sub-pixel part of the scroll as an upward translation (after enableScissor); pop it after. */
-    public void push(DrawContext ctx) {
-        var m = ctx.getMatrices();
+    public void push(GuiGraphics ctx) {
+        var m = ctx.pose();
         m.pushMatrix();
         m.translate(0, -Theme.snap(ctx, (float) (pos - px())));
     }
 
-    public void pop(DrawContext ctx) { ctx.getMatrices().popMatrix(); }
+    public void pop(GuiGraphics ctx) { ctx.pose().popMatrix(); }
 
     /** The overlay scrollbar at the view's right edge {@code x}, and the soft fades at the clipped ends. */
     public void chrome(Kit k, String id, int x1, int y1, int x2, int y2) {

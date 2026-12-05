@@ -5,14 +5,14 @@ import net.evadeclient.module.Category;
 import net.evadeclient.module.Module;
 import net.evadeclient.setting.BooleanSetting;
 import net.evadeclient.setting.NumberSetting;
-import net.minecraft.block.enums.CameraSubmersionType;
-import net.minecraft.client.render.Camera;
-import net.minecraft.client.render.fog.FogData;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.effect.StatusEffects;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.world.World;
+import net.minecraft.client.Camera;
+import net.minecraft.client.renderer.fog.FogData;
+import net.minecraft.util.Mth;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.material.FogType;
 
 /**
  * Thins or removes the open-air distance fog (terrain, rain and dimension fog), per dimension, and softens the fade
@@ -69,10 +69,10 @@ public class NoFog extends Module {
         return active() != null;
     }
 
-    /** {@link #clears(Camera, World)} for the game's own camera and world. */
+    /** {@link #clears(Camera, Level)} for the game's own camera and world. */
     public static boolean clears() {
-        if (mc.gameRenderer == null || mc.world == null) return false;
-        return clears(mc.gameRenderer.getCamera(), mc.world);
+        if (mc.gameRenderer == null || mc.level == null) return false;
+        return clears(mc.gameRenderer.getMainCamera(), mc.level);
     }
 
     /**
@@ -80,14 +80,14 @@ public class NoFog extends Module {
      * snow), has neither Blindness nor Darkness, and NoFog is switched on for the current dimension. In every other
      * case the fog must stay exactly as vanilla draws it.
      */
-    public static boolean clears(Camera camera, World world) {
+    public static boolean clears(Camera camera, Level world) {
         NoFog nf = active();
         if (nf == null || camera == null || world == null) return false;
-        CameraSubmersionType sub = camera.getSubmersionType();
-        if (sub != CameraSubmersionType.ATMOSPHERIC && sub != CameraSubmersionType.NONE) return false;
-        if (effectFog(camera.getFocusedEntity())) return false;
-        if (world.getRegistryKey() == World.NETHER) return nf.nether.get();
-        if (world.getRegistryKey() == World.END) return nf.end.get();
+        FogType sub = camera.getFluidInCamera();
+        if (sub != FogType.ATMOSPHERIC && sub != FogType.NONE) return false;
+        if (effectFog(camera.entity())) return false;
+        if (world.dimension() == Level.NETHER) return nf.nether.get();
+        if (world.dimension() == Level.END) return nf.end.get();
         return nf.overworld.get(); // the Overworld and any dimension a mod or data pack adds
     }
 
@@ -98,16 +98,16 @@ public class NoFog extends Module {
      */
     public static boolean effectFog(Entity camera) {
         return camera instanceof LivingEntity e
-                && (e.hasStatusEffect(StatusEffects.BLINDNESS) || e.hasStatusEffect(StatusEffects.DARKNESS));
+                && (e.hasEffect(MobEffects.BLINDNESS) || e.hasEffect(MobEffects.DARKNESS));
     }
 
     /**
      * Applies NoFog to the fog vanilla just worked out for this frame, and returns whether it changed anything (false
-     * whenever {@link #clears(Camera, World)} is false: the fog then stays exactly as vanilla made it). The terrain fog
+     * whenever {@link #clears(Camera, Level)} is false: the fog then stays exactly as vanilla made it). The terrain fog
      * follows Fog Strength, the render-distance fade follows Edge Fade (its end, the edge of the loaded world, is
      * never moved), and the sky and cloud fog follow Clear Sky Fog and boss fights. Called by FogRendererMixin.
      */
-    public static boolean apply(FogData data, Camera camera, World world, int viewDistance) {
+    public static boolean apply(FogData data, Camera camera, Level world, int viewDistance) {
         if (!clears(camera, world)) return false;
         NoFog nf = active();
         data.environmentalStart = scaleEnvUnchecked(nf, data.environmentalStart, false);
@@ -144,9 +144,9 @@ public class NoFog extends Module {
 
     /** Fog Strength for the dimension you're in: the Nether's or End's own value when set, otherwise Fog Strength. */
     private double strengthHere() {
-        NumberSetting own = mc.world == null ? null
-                : mc.world.getRegistryKey() == World.NETHER ? netherStrength
-                : mc.world.getRegistryKey() == World.END ? endStrength : null;
+        NumberSetting own = mc.level == null ? null
+                : mc.level.dimension() == Level.NETHER ? netherStrength
+                : mc.level.dimension() == Level.END ? endStrength : null;
         return own != null && own.get() >= 0 ? own.get() : strength.get();
     }
 
@@ -158,7 +158,7 @@ public class NoFog extends Module {
     public static float edgeStart(float renderEnd) {
         NoFog nf = active();
         double pct = nf == null ? 100 : nf.edgeFade.get();
-        float width = MathHelper.clamp(renderEnd / 10f, 4f, 64f) * (float) (pct / 100.0);
+        float width = Mth.clamp(renderEnd / 10f, 4f, 64f) * (float) (pct / 100.0);
         return renderEnd - Math.max(width, 0.01f);
     }
 
@@ -178,11 +178,11 @@ public class NoFog extends Module {
     /** The cloud fog distance: during a boss fight that thickens the fog, back to your cloud distance; else vanilla's. */
     public static float cloudEnd(float v) {
         if (active() == null || !bossFog() || mc.options == null) return v;
-        return mc.options.getCloudRenderDistance().getValue() * 16f;
+        return mc.options.cloudRange().get() * 16f;
     }
 
     private static boolean bossFog() {
-        return mc.inGameHud != null && mc.inGameHud.getBossBarHud().shouldThickenFog();
+        return mc.gui != null && mc.gui.getBossOverlay().shouldCreateWorldFog();
     }
 
     @Override

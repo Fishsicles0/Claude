@@ -12,25 +12,24 @@ import net.evadeclient.util.Notifications;
 import net.evadeclient.util.Theme;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
-import net.minecraft.client.gl.RenderPipelines;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.client.sound.PositionedSoundInstance;
-import net.minecraft.component.DataComponentTypes;
-import net.minecraft.component.type.FoodComponent;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.effect.StatusEffectInstance;
-import net.minecraft.entity.effect.StatusEffects;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.network.packet.Packet;
-import net.minecraft.network.packet.s2c.play.HealthUpdateS2CPacket;
-import net.minecraft.registry.tag.FluidTags;
-import net.minecraft.sound.SoundEvents;
-import net.minecraft.text.MutableText;
-import net.minecraft.text.Text;
-import net.minecraft.util.Hand;
-import net.minecraft.util.Identifier;
-
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientboundSetHealthPacket;
+import net.minecraft.resources.Identifier;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.tags.FluidTags;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.food.FoodProperties;
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.List;
@@ -72,11 +71,11 @@ public class SaturationHud extends TextHudModule {
     private final ModeSetting foodPreview = add(new ModeSetting("Food Preview", "Both", "Off", "Text", "Bar", "Both")
             .describe("While you hold food: what eating it would restore, as text, as fading shanks on the hunger bar, or both."));
 
-    private static final Identifier OVERLAY_ID = Identifier.of("evade", "saturation_overlay");
-    private static final Identifier FOOD_FULL = Identifier.ofVanilla("hud/food_full");
-    private static final Identifier FOOD_HALF = Identifier.ofVanilla("hud/food_half");
-    private static final Identifier FOOD_FULL_HUNGER = Identifier.ofVanilla("hud/food_full_hunger");
-    private static final Identifier FOOD_HALF_HUNGER = Identifier.ofVanilla("hud/food_half_hunger");
+    private static final Identifier OVERLAY_ID = Identifier.fromNamespaceAndPath("evade", "saturation_overlay");
+    private static final Identifier FOOD_FULL = Identifier.withDefaultNamespace("hud/food_full");
+    private static final Identifier FOOD_HALF = Identifier.withDefaultNamespace("hud/food_half");
+    private static final Identifier FOOD_FULL_HUNGER = Identifier.withDefaultNamespace("hud/food_full_hunger");
+    private static final Identifier FOOD_HALF_HUNGER = Identifier.withDefaultNamespace("hud/food_half_hunger");
     private static final String[] NUMBER_FORMATS = {"%.0f", "%.1f", "%.2f"};
     /** Vanilla drains one saturation point per 4 exhaustion. */
     private static final float EXHAUSTION_PER_POINT = 4f;
@@ -93,7 +92,7 @@ public class SaturationHud extends TextHudModule {
     /** Exhaustion the server has most likely added since it last sent saturation. */
     private float estExhaustion;
     /** The player whose movement is being followed, and the player the last health update was for. */
-    private WeakReference<PlayerEntity> tracked = new WeakReference<>(null), synced = new WeakReference<>(null);
+    private WeakReference<Player> tracked = new WeakReference<>(null), synced = new WeakReference<>(null);
     private double lastX, lastY, lastZ;
     private boolean hasLast, wasOnGround;
     /** Saturation last tick, or -1 until the server has sent this player's first value (so joins never alert). */
@@ -123,7 +122,7 @@ public class SaturationHud extends TextHudModule {
     }
 
     /** The saturation the client has, exactly as the server last sent it. */
-    public float saturation() { return mc.player == null ? 0 : mc.player.getHungerManager().getSaturationLevel(); }
+    public float saturation() { return mc.player == null ? 0 : mc.player.getFoodData().getSaturationLevel(); }
 
     /** The value shown: the client's value, less the points the estimate says the server has drained since. */
     private float shownSaturation() {
@@ -148,7 +147,7 @@ public class SaturationHud extends TextHudModule {
 
     @Override
     public void onServerPacket(Packet<?> packet) {
-        if (!(packet instanceof HealthUpdateS2CPacket)) return;
+        if (!(packet instanceof ClientboundSetHealthPacket)) return;
         // Fresh from the server (the client's value is now exactly this packet's): nothing is drained since.
         estExhaustion = 0;
         synced = new WeakReference<>(mc.player);
@@ -156,7 +155,7 @@ public class SaturationHud extends TextHudModule {
 
     @Override
     public void onTick() {
-        ClientPlayerEntity p = mc.player;
+        LocalPlayer p = mc.player;
         if (p == null) return;
         if (tracked.get() != p) {
             // Joined or respawned: nothing carries over from the old player.
@@ -170,16 +169,16 @@ public class SaturationHud extends TextHudModule {
     }
 
     /** Adds what this tick cost in exhaustion, mirroring the server's rules for movement, jumps and Hunger. */
-    private void trackExhaustion(ClientPlayerEntity p) {
+    private void trackExhaustion(LocalPlayer p) {
         double x = p.getX(), y = p.getY(), z = p.getZ();
-        boolean ground = p.isOnGround();
+        boolean ground = p.onGround();
         if (hasLast && !p.getAbilities().invulnerable) {
             double dx = x - lastX, dy = y - lastY, dz = z - lastZ;
-            if (!p.hasVehicle() && dx * dx + dz * dz < TELEPORT_SQ) {
+            if (!p.isPassenger() && dx * dx + dz * dz < TELEPORT_SQ) {
                 estExhaustion += movementExhaustion(p, dx, dy, dz);
                 if (wasOnGround && !ground && dy > 0) estExhaustion += p.isSprinting() ? 0.2f : 0.05f;
             }
-            StatusEffectInstance hunger = p.getStatusEffect(StatusEffects.HUNGER);
+            MobEffectInstance hunger = p.getEffect(MobEffects.HUNGER);
             if (hunger != null) estExhaustion += 0.005f * (hunger.getAmplifier() + 1);
             estExhaustion = Math.min(estExhaustion, 400f);
         }
@@ -191,12 +190,12 @@ public class SaturationHud extends TextHudModule {
     }
 
     /** The server's travel cost for one move: swimming or underwater, wading, sprinting on the ground. */
-    private static float movementExhaustion(PlayerEntity p, double dx, double dy, double dz) {
+    private static float movementExhaustion(Player p, double dx, double dy, double dz) {
         if (dx == 0 && dy == 0 && dz == 0) return 0;
-        if (p.isSwimming() || p.isSubmergedIn(FluidTags.WATER)) return 0.01f * cm(Math.sqrt(dx * dx + dy * dy + dz * dz)) * 0.01f;
-        if (p.isTouchingWater()) return 0.01f * cm(Math.sqrt(dx * dx + dz * dz)) * 0.01f;
-        if (p.isClimbing()) return 0;
-        if (p.isOnGround() && p.isSprinting()) return 0.1f * cm(Math.sqrt(dx * dx + dz * dz)) * 0.01f;
+        if (p.isSwimming() || p.isEyeInFluid(FluidTags.WATER)) return 0.01f * cm(Math.sqrt(dx * dx + dy * dy + dz * dz)) * 0.01f;
+        if (p.isInWater()) return 0.01f * cm(Math.sqrt(dx * dx + dz * dz)) * 0.01f;
+        if (p.onClimbable()) return 0;
+        if (p.onGround() && p.isSprinting()) return 0.1f * cm(Math.sqrt(dx * dx + dz * dz)) * 0.01f;
         return 0;
     }
 
@@ -204,7 +203,7 @@ public class SaturationHud extends TextHudModule {
 
     @Override
     public void onAttack(Entity target) {
-        ClientPlayerEntity p = mc.player;
+        LocalPlayer p = mc.player;
         if (p != null && !p.getAbilities().invulnerable) estExhaustion += 0.1f;
     }
 
@@ -212,11 +211,11 @@ public class SaturationHud extends TextHudModule {
     public static void onBlockBroken() {
         SaturationHud s = instance;
         if (s == null || !s.isEnabled()) return;
-        ClientPlayerEntity p = mc.player;
+        LocalPlayer p = mc.player;
         if (p != null && !p.getAbilities().invulnerable) s.estExhaustion += 0.005f;
     }
 
-    private void checkEmpty(ClientPlayerEntity p) {
+    private void checkEmpty(LocalPlayer p) {
         if (synced.get() != p) {
             prevSat = -1;
             return;
@@ -224,7 +223,7 @@ public class SaturationHud extends TextHudModule {
         float sat = saturation();
         if (emptyAlert.get() && prevSat > 0 && sat <= 0 && !p.getAbilities().invulnerable) {
             Notifications.push("Saturation empty", "Hunger will now drop", false);
-            mc.getSoundManager().play(PositionedSoundInstance.ui(SoundEvents.BLOCK_NOTE_BLOCK_PLING.value(), 0.8f, 0.5f));
+            mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_PLING.value(), 0.8f, 0.5f));
         }
         prevSat = sat;
     }
@@ -251,21 +250,21 @@ public class SaturationHud extends TextHudModule {
     }
 
     /** The food in your main hand, else your offhand, or null. */
-    private static FoodComponent heldFood(PlayerEntity p) {
-        for (Hand hand : Hand.values()) {
-            FoodComponent fc = p.getStackInHand(hand).get(DataComponentTypes.FOOD);
+    private static FoodProperties heldFood(Player p) {
+        for (InteractionHand hand : InteractionHand.values()) {
+            FoodProperties fc = p.getItemInHand(hand).get(DataComponents.FOOD);
             if (fc != null) return fc;
         }
         return null;
     }
 
     /** "+6 food +9.6 sat", with "(wastes 2)" for points over a full bar, "Full", or null when not holding food. */
-    private Line foodLine(PlayerEntity p) {
+    private Line foodLine(Player p) {
         if (!(foodPreview.is("Text") || foodPreview.is("Both"))) return null;
-        FoodComponent fc = heldFood(p);
+        FoodProperties fc = heldFood(p);
         if (fc == null) return null;
-        if (!p.canConsume(fc.canAlwaysEat())) return new Line("Full", null);
-        int food = Math.max(0, Math.min(20, p.getHungerManager().getFoodLevel()));
+        if (!p.canEat(fc.canAlwaysEat())) return new Line("Full", null);
+        int food = Math.max(0, Math.min(20, p.getFoodData().getFoodLevel()));
         float sat = Math.min(shownSaturation(), food);
         int nutrition = Math.max(0, fc.nutrition());
         int newFood = Math.min(20, food + nutrition);
@@ -278,13 +277,13 @@ public class SaturationHud extends TextHudModule {
     private List<Line> build(boolean preview) {
         List<Line> out = new ArrayList<>(2);
         if (!showText.get()) return out;
-        ClientPlayerEntity p = mc.player;
+        LocalPlayer p = mc.player;
         if (p == null) {
             if (preview) out.add(new Line(valueText(7.5f, 18, false), null));
             return out;
         }
-        if (!preview && hideInCreative.get() && mc.interactionManager != null && !mc.interactionManager.hasStatusBars()) return out;
-        int food = p.getHungerManager().getFoodLevel();
+        if (!preview && hideInCreative.get() && mc.gameMode != null && !mc.gameMode.canHurtPlayer()) return out;
+        int food = p.getFoodData().getFoodLevel();
         out.add(new Line(valueText(shownSaturation(), food, syncMode.is("Estimate") && stale()), null));
         Line fl = foodLine(p);
         if (fl != null) out.add(fl);
@@ -300,12 +299,12 @@ public class SaturationHud extends TextHudModule {
     }
 
     @Override
-    protected List<Text> styledLines(boolean preview) {
+    protected List<Component> styledLines(boolean preview) {
         List<Line> built = build(preview);
-        List<Text> out = new ArrayList<>(built.size());
+        List<Component> out = new ArrayList<>(built.size());
         for (Line l : built) {
-            MutableText t = Text.literal(l.main());
-            if (l.warn() != null) t.append(Text.literal(l.warn()).withColor(Theme.DANGER & 0xFFFFFF));
+            MutableComponent t = Component.literal(l.main());
+            if (l.warn() != null) t.append(Component.literal(l.warn()).withColor(Theme.DANGER & 0xFFFFFF));
             out.add(t);
         }
         return out;
@@ -330,7 +329,7 @@ public class SaturationHud extends TextHudModule {
     // ---- hunger bar --------------------------------------------------------------------------------------
 
     /** Drawn by Fabric right after vanilla's hunger bar, so only while vanilla shows the status bars. */
-    private void drawOverlay(DrawContext ctx) {
+    private void drawOverlay(GuiGraphics ctx) {
         if (!isEnabled()) return;
         try {
             drawOverlayInner(ctx);
@@ -339,18 +338,18 @@ public class SaturationHud extends TextHudModule {
         }
     }
 
-    private void drawOverlayInner(DrawContext ctx) {
+    private void drawOverlayInner(GuiGraphics ctx) {
         boolean bar = !barOverlay.is("Off");
         boolean ghost = foodPreview.is("Bar") || foodPreview.is("Both");
         if (!bar && !ghost) return;
-        if (!(mc.getCameraEntity() instanceof PlayerEntity player)) return;
-        var hunger = player.getHungerManager();
+        if (!(mc.getCameraEntity() instanceof Player player)) return;
+        var hunger = player.getFoodData();
         int food = Math.max(0, Math.min(20, hunger.getFoodLevel()));
         float sat = player == mc.player ? shownSaturation() : hunger.getSaturationLevel();
         // Vanilla's food row: ten shanks right of centre, right to left, on the row above the hotbar's XP bar.
-        int right = ctx.getScaledWindowWidth() / 2 + 91, top = ctx.getScaledWindowHeight() - 39;
-        FoodComponent fc = ghost ? heldFood(player) : null;
-        if (fc != null && player.canConsume(fc.canAlwaysEat())) {
+        int right = ctx.guiWidth() / 2 + 91, top = ctx.guiHeight() - 39;
+        FoodProperties fc = ghost ? heldFood(player) : null;
+        if (fc != null && player.canEat(fc.canAlwaysEat())) {
             int newFood = Math.min(20, food + Math.max(0, fc.nutrition()));
             float newSat = Math.min(newFood, Math.min(sat, food) + Math.max(0, fc.saturation()));
             float pulse = pulse();
@@ -372,16 +371,16 @@ public class SaturationHud extends TextHudModule {
     }
 
     /** Faded shanks for the food points eating would add (shank i holds points 2i+1 and 2i+2). */
-    private static void drawGhostShanks(DrawContext ctx, PlayerEntity player, int right, int top, int food, int newFood, float alpha) {
+    private static void drawGhostShanks(GuiGraphics ctx, Player player, int right, int top, int food, int newFood, float alpha) {
         if (newFood <= food) return;
-        boolean hungry = player.hasStatusEffect(StatusEffects.HUNGER);
+        boolean hungry = player.hasEffect(MobEffects.HUNGER);
         Identifier full = hungry ? FOOD_FULL_HUNGER : FOOD_FULL, half = hungry ? FOOD_HALF_HUNGER : FOOD_HALF;
         int color = Math.round(alpha * 255) << 24 | 0xFFFFFF;
         for (int i = 0; i < 10; i++) {
             int x = right - i * 8 - 9;
             int first = 2 * i + 1, second = 2 * i + 2;
-            if (second <= newFood && second > food) ctx.drawGuiTexture(RenderPipelines.GUI_TEXTURED, full, x, top, 9, 9, color);
-            else if (first == newFood && first > food) ctx.drawGuiTexture(RenderPipelines.GUI_TEXTURED, half, x, top, 9, 9, color);
+            if (second <= newFood && second > food) ctx.blitSprite(RenderPipelines.GUI_TEXTURED, full, x, top, 9, 9, color);
+            else if (first == newFood && first > food) ctx.blitSprite(RenderPipelines.GUI_TEXTURED, half, x, top, 9, 9, color);
         }
     }
 
@@ -390,7 +389,7 @@ public class SaturationHud extends TextHudModule {
      * whole shank it covers and the right half of a shank it half covers (vanilla's half shank is the right half),
      * drawn as one frame so shared edges aren't blended twice; Underline draws a line under the bar.
      */
-    private void drawSaturation(DrawContext ctx, int right, int top, float sat, int cap, int color) {
+    private void drawSaturation(GuiGraphics ctx, int right, int top, float sat, int cap, int color) {
         float s = Math.max(0, Math.min(sat, cap));
         if (s <= 0 || (color >>> 24) == 0) return;
         if (barOverlay.is("Underline")) {

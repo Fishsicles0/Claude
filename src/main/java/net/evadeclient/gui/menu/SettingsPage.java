@@ -1,5 +1,7 @@
 package net.evadeclient.gui.menu;
 
+import net.evadeclient.util.Keys;
+import com.mojang.blaze3d.platform.InputConstants;
 import net.evadeclient.EvadeClient;
 import net.evadeclient.gui.ItemListRow;
 import net.evadeclient.gui.Motion;
@@ -30,11 +32,10 @@ import net.evadeclient.util.Theme;
 import net.evadeclient.util.Tokens;
 import net.evadeclient.util.UiFont;
 import net.evadeclient.util.UiFont.Role;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.input.CharInput;
-import net.minecraft.client.input.KeyInput;
-import net.minecraft.util.StringHelper;
-import org.lwjgl.glfw.GLFW;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.input.CharacterEvent;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.util.StringUtil;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -294,7 +295,7 @@ public final class SettingsPage {
             if (r.item instanceof Setting<?> st && changed(st)) Paint.circle(k.ctx, lx - 5, r.desc != null && !host.compactLayout() ? y + 11 : midY, 4, Tokens.A500);
             // The row itself: right-click its name / middle-click resets a changed setting.
             k.hit("row:" + rid, cx - 4, y, cx + cw, y + r.h - 2, (b, mx, my) -> {
-                if (r.item instanceof Setting<?> st && changed(st) && (b == GLFW.GLFW_MOUSE_BUTTON_MIDDLE || (b == 1 && mx < lx + k.width(r.label, Role.BODY) + 8))) {
+                if (r.item instanceof Setting<?> st && changed(st) && (b == InputConstants.MOUSE_BUTTON_MIDDLE || (b == 1 && mx < lx + k.width(r.label, Role.BODY) + 8))) {
                     st.reset();
                     EvadeClient.config.save();
                 } else if (b == 0 && r.item instanceof BooleanSetting bs && enabled) {
@@ -358,7 +359,7 @@ public final class SettingsPage {
             String[] names = {"Alt", "Shift", "Ctrl"};
             int x = right;
             // Modifiers only mean something once there is a key: an unbound row shows just "Set key".
-            boolean bound = mod.getKey() != GLFW.GLFW_KEY_UNKNOWN || listening == mod;
+            boolean bound = mod.getKey() != Keys.NONE || listening == mod;
             for (int i = 0; bound && i < 3; i++) {
                 int bit = bits[i];
                 x -= modifier(k, "mod:" + names[i] + ":" + rid, x, my, names[i], (mod.getBindMods() & bit) != 0, () -> {
@@ -487,7 +488,7 @@ public final class SettingsPage {
         int code = self instanceof Module m ? m.getKey() : ((KeySetting) self).get();
         boolean rejected = rejectRow == self && now - rejectAt < 1400;
         List<String> users = l ? List.of() : conflicts(code, self);
-        KeyChip.Mode mode = l ? KeyChip.Mode.LISTENING : code == GLFW.GLFW_KEY_UNKNOWN ? KeyChip.Mode.NONE
+        KeyChip.Mode mode = l ? KeyChip.Mode.LISTENING : code == Keys.NONE ? KeyChip.Mode.NONE
                 : !users.isEmpty() || rejected ? KeyChip.Mode.CONFLICT : KeyChip.Mode.BOUND;
         String label = self instanceof Module m ? Keybinds.comboName(code, m.getBindMods()) : KeySetting.keyName(code);
         label = KeyChip.label(label);
@@ -581,7 +582,7 @@ public final class SettingsPage {
         k.textCentredY(v.isEmpty() ? st.hint() : v, right - w + 8, my, v.isEmpty() ? Tokens.N600 : Tokens.N900, Role.BODY);
         Icons.draw(k.ctx, "edit", right - 16, my - 5, 10, Theme.lerpColor(Tokens.N600, Tokens.N900, hov));
         if ((s & Kit.FOCUSED) != 0) Paint.focusRing(k, right - w, my - 11, right, my + 11, Tokens.R_SM, Tokens.FOCUS_RING);
-        if (enabled) k.hit(id, right - w, my - 11, right, my + 11, () -> editor = new Editor(st, st.get(), stringLimit(st), StringHelper::isValidChar));
+        if (enabled) k.hit(id, right - w, my - 11, right, my + 11, () -> editor = new Editor(st, st.get(), stringLimit(st), StringUtil::isAllowedChatCharacter));
         return right - w;
     }
 
@@ -594,14 +595,14 @@ public final class SettingsPage {
     }
 
     private static void share(Module mod, boolean copy) {
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
         if (copy) {
             String code = net.evadeclient.config.ModShare.code(mod);
             if (code == null) { Notifications.push(mod.getName(), "Couldn’t make a code", false); return; }
-            mc.keyboard.setClipboard(code);
+            mc.keyboardHandler.setClipboard(code);
             Notifications.push(mod.getName(), "Settings code copied", true);
         } else {
-            var r = net.evadeclient.config.ModShare.apply(mc.keyboard.getClipboard(), mod);
+            var r = net.evadeclient.config.ModShare.apply(mc.keyboardHandler.getClipboard(), mod);
             Notifications.push(mod.getName(), r.ok() ? "Settings pasted from the code" : r.error(), r.ok());
         }
     }
@@ -615,7 +616,7 @@ public final class SettingsPage {
     }
 
     private static List<String> conflicts(int code, Object self) {
-        if (code == GLFW.GLFW_KEY_UNKNOWN) return List.of();
+        if (code == Keys.NONE) return List.of();
         if (self instanceof Module m) return Keybinds.conflictNames(code, m.getBindMods(), m);
         return EvadeClient.modules.usersOf(code, self);
     }
@@ -626,7 +627,7 @@ public final class SettingsPage {
     }
 
     private boolean bindKey(Object target, int code) {
-        boolean valid = KeySetting.isMouse(code) ? KeySetting.isValidMouse(code) : code != GLFW.GLFW_KEY_UNKNOWN && KeySetting.isValidKey(code);
+        boolean valid = KeySetting.isMouse(code) ? KeySetting.isValidMouse(code) : code != Keys.NONE && KeySetting.isValidKey(code);
         if (!valid) { reject(target, "Can’t bind that"); return false; }
         if (!isMenuKey(target) && code == cs().menuKey.get()) { reject(target, "That’s the Menu Key"); return false; }
         if (target instanceof Module m) m.setKey(code);
@@ -640,9 +641,9 @@ public final class SettingsPage {
     }
 
     private static void clearKey(Object target) {
-        if (target instanceof Module m) m.setKey(GLFW.GLFW_KEY_UNKNOWN);
+        if (target instanceof Module m) m.setKey(Keys.NONE);
         else if (target instanceof KeySetting k) {
-            if (isMenuKey(k)) k.reset(); else k.set(GLFW.GLFW_KEY_UNKNOWN);
+            if (isMenuKey(k)) k.reset(); else k.set(Keys.NONE);
         }
         EvadeClient.config.save();
     }
@@ -666,17 +667,17 @@ public final class SettingsPage {
         }
         if (listening != null) {
             Object target = listening;
-            if (button >= GLFW.GLFW_MOUSE_BUTTON_MIDDLE) {
+            if (button >= InputConstants.MOUSE_BUTTON_MIDDLE) {
                 if (!acceptsMouse(target)) reject(target, "Keys only here");
                 else if (bindKey(target, KeySetting.mouseCode(button))) listening = null;
                 return true;
             }
-            if (button == GLFW.GLFW_MOUSE_BUTTON_RIGHT) clearKey(target);
+            if (button == InputConstants.MOUSE_BUTTON_RIGHT) clearKey(target);
             listening = null;
             return true;
         }
         // A right-click on a key chip clears it (the chip itself only handles the left button).
-        if (button == GLFW.GLFW_MOUSE_BUTTON_RIGHT) {
+        if (button == InputConstants.MOUSE_BUTTON_RIGHT) {
             Kit k = host.kit();
             Module mod = host.selected() != null ? host.selected() : (host.page() == MenuPage.SETTINGS ? cs() : null);
             if (mod != null) for (Row r : rows) {
@@ -687,20 +688,20 @@ public final class SettingsPage {
         return false;
     }
 
-    public boolean keyPressed(KeyInput input) {
+    public boolean keyPressed(KeyEvent input) {
         int key = input.key();
         if (editor != null) { editor.key(input); return true; }
         if (listening != null) {
-            if (key == GLFW.GLFW_KEY_ESCAPE) { listening = null; return true; }
-            if (key == GLFW.GLFW_KEY_DELETE || key == GLFW.GLFW_KEY_BACKSPACE) { clearKey(listening); listening = null; return true; }
+            if (key == InputConstants.KEY_ESCAPE) { listening = null; return true; }
+            if (key == InputConstants.KEY_DELETE || key == InputConstants.KEY_BACKSPACE) { clearKey(listening); listening = null; return true; }
             if (bindKey(listening, key)) listening = null;
             return true;
         }
         return false;
     }
 
-    public boolean charTyped(CharInput input) {
-        if (editor != null) { if (input.isValidChar()) editor.insert(input.asString()); return true; }
+    public boolean charTyped(CharacterEvent input) {
+        if (editor != null) { if (input.isAllowedChatCharacter()) editor.insert(input.codepointAsString()); return true; }
         return listening != null;
     }
 
@@ -838,36 +839,36 @@ public final class SettingsPage {
             typedAt = host.now();
         }
 
-        void key(KeyInput in) {
+        void key(KeyEvent in) {
             int key = in.key();
             typedAt = host.now();
             if (in.isEscape()) { editor = null; return; }
-            if (in.isEnter()) { commit(); return; }
+            if (in.isConfirmation()) { commit(); return; }
             if (in.isSelectAll()) { all = true; return; }
-            MinecraftClient mc = MinecraftClient.getInstance();
+            Minecraft mc = Minecraft.getInstance();
             if (in.isCopy() || in.isCut()) {
-                mc.keyboard.setClipboard(text);
+                mc.keyboardHandler.setClipboard(text);
                 if (in.isCut()) { text = ""; caret = 0; all = false; }
                 return;
             }
-            if (in.isPaste()) { insert(net.evadeclient.gui.EvadeMenu.clean(mc.keyboard.getClipboard())); return; }
+            if (in.isPaste()) { insert(net.evadeclient.gui.EvadeMenu.clean(mc.keyboardHandler.getClipboard())); return; }
             switch (key) {
-                case GLFW.GLFW_KEY_BACKSPACE -> {
+                case InputConstants.KEY_BACKSPACE -> {
                     if (all) { text = ""; caret = 0; all = false; }
                     else if (caret > 0) {
-                        int from = in.hasCtrlOrCmd() ? 0 : caret - 1;
+                        int from = in.hasControlDownWithQuirk() ? 0 : caret - 1;
                         text = text.substring(0, from) + text.substring(caret);
                         caret = from;
                     }
                 }
-                case GLFW.GLFW_KEY_DELETE -> {
+                case InputConstants.KEY_DELETE -> {
                     if (all) { text = ""; caret = 0; all = false; }
                     else if (caret < text.length()) text = text.substring(0, caret) + text.substring(caret + 1);
                 }
-                case GLFW.GLFW_KEY_LEFT -> { caret = all ? 0 : Math.max(0, caret - 1); all = false; }
-                case GLFW.GLFW_KEY_RIGHT -> { caret = all ? text.length() : Math.min(text.length(), caret + 1); all = false; }
-                case GLFW.GLFW_KEY_HOME -> { caret = 0; all = false; }
-                case GLFW.GLFW_KEY_END -> { caret = text.length(); all = false; }
+                case InputConstants.KEY_LEFT -> { caret = all ? 0 : Math.max(0, caret - 1); all = false; }
+                case InputConstants.KEY_RIGHT -> { caret = all ? text.length() : Math.min(text.length(), caret + 1); all = false; }
+                case InputConstants.KEY_HOME -> { caret = 0; all = false; }
+                case InputConstants.KEY_END -> { caret = text.length(); all = false; }
                 default -> { }
             }
         }

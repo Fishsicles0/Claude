@@ -1,19 +1,19 @@
 package net.evadeclient.module.visuals.tooltip;
 
-import net.minecraft.client.font.TextRenderer;
-import net.minecraft.client.gl.RenderPipelines;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.tooltip.TooltipComponent;
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.ItemStack;
 
 /**
  * Draws a {@link ContainerPreviewData}: the container's slots as a grid of vanilla slot frames with the items and
  * their counts (dyed in the box's colour when tinted), or the frameless Compact row of item kinds with totals.
  * Sits right under the item's name, where the game puts bundle contents.
  */
-public final class ContainerPreviewComponent implements TooltipComponent {
-    private static final Identifier SLOT = Identifier.ofVanilla("container/slot");
+public final class ContainerPreviewComponent implements ClientTooltipComponent {
+    private static final Identifier SLOT = Identifier.withDefaultNamespace("container/slot");
     /** A vanilla slot is 18x18 with the 16x16 item at +1,+1. */
     private static final int CELL = 18;
     private static final int HEADER_HEIGHT = 10;
@@ -41,23 +41,23 @@ public final class ContainerPreviewComponent implements TooltipComponent {
     }
 
     @Override
-    public int getHeight(TextRenderer textRenderer) {
+    public int getHeight(Font textRenderer) {
         return headerHeight() + data.rows() * CELL + 2 * border() + GAP;
     }
 
     @Override
-    public int getWidth(TextRenderer textRenderer) {
+    public int getWidth(Font textRenderer) {
         int cells = Math.min(data.columns(), Math.max(1, data.stacks().size())) * CELL + 2 * border();
-        return data.header() == null ? cells : Math.max(cells, textRenderer.getWidth(data.header()));
+        return data.header() == null ? cells : Math.max(cells, textRenderer.width(data.header()));
     }
 
     @Override
-    public void drawText(DrawContext ctx, TextRenderer textRenderer, int x, int y) {
-        if (data.header() != null) ctx.drawText(textRenderer, data.header(), x, y, HEADER_COLOR, true);
+    public void renderText(GuiGraphics ctx, Font textRenderer, int x, int y) {
+        if (data.header() != null) ctx.drawString(textRenderer, data.header(), x, y, HEADER_COLOR, true);
     }
 
     @Override
-    public void drawItems(TextRenderer textRenderer, int x, int y, int width, int height, DrawContext ctx) {
+    public void renderImage(Font textRenderer, int x, int y, int width, int height, GuiGraphics ctx) {
         int cols = data.columns();
         int top = y + headerHeight();
         int b = border();
@@ -70,12 +70,12 @@ public final class ContainerPreviewComponent implements TooltipComponent {
         for (int i = 0; i < data.stacks().size(); i++) {
             int cx = x + b + (i % cols) * CELL;
             int cy = top + b + (i / cols) * CELL;
-            if (data.slots()) ctx.drawGuiTexture(RenderPipelines.GUI_TEXTURED, SLOT, cx, cy, CELL, CELL, slotColor);
+            if (data.slots()) ctx.blitSprite(RenderPipelines.GUI_TEXTURED, SLOT, cx, cy, CELL, CELL, slotColor);
             else ctx.fill(cx + 1, cy + 1, cx + CELL - 1, cy + CELL - 1, COMPACT_CELL_BG);
             ItemStack stack = data.stacks().get(i);
             if (stack.isEmpty()) continue;
-            ctx.drawItem(stack, cx + 1, cy + 1, i);
-            ctx.drawStackOverlay(textRenderer, stack, cx + 1, cy + 1, data.counts() == null ? null : data.counts().get(i));
+            ctx.renderItem(stack, cx + 1, cy + 1, i);
+            ctx.renderItemDecorations(textRenderer, stack, cx + 1, cy + 1, data.counts() == null ? null : data.counts().get(i));
         }
     }
 

@@ -1,22 +1,21 @@
 package net.evadeclient.module.visuals.tooltip;
 
-import net.minecraft.client.font.TextRenderer;
-import net.minecraft.client.gl.RenderPipelines;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.tooltip.TooltipComponent;
-import net.minecraft.util.Identifier;
-
 import java.util.Locale;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.resources.Identifier;
 
 /**
  * A row of hunger shanks, the same sprites as the hunger bar: an empty shank behind each one, then full and half
  * shanks for the hunger restored (one shank = 2 points). Saturation follows as dim text. Foods that restore more than
  * {@link #MAX_SHANKS} shanks (custom items) show one shank and a multiplier instead of a row off the screen.
  */
-public final class FoodPreviewComponent implements TooltipComponent {
-    private static final Identifier EMPTY = Identifier.ofVanilla("hud/food_empty");
-    private static final Identifier FULL = Identifier.ofVanilla("hud/food_full");
-    private static final Identifier HALF = Identifier.ofVanilla("hud/food_half");
+public final class FoodPreviewComponent implements ClientTooltipComponent {
+    private static final Identifier EMPTY = Identifier.withDefaultNamespace("hud/food_empty");
+    private static final Identifier FULL = Identifier.withDefaultNamespace("hud/food_full");
+    private static final Identifier HALF = Identifier.withDefaultNamespace("hud/food_half");
     private static final int ICON = 9;
     private static final int MAX_SHANKS = 10;
     private static final int TEXT_GAP = 4;
@@ -45,50 +44,50 @@ public final class FoodPreviewComponent implements TooltipComponent {
         return data.showSaturation() ? "Saturation " + decimal(data.saturation()) : null;
     }
 
-    private int iconsWidth(TextRenderer tr) {
+    private int iconsWidth(Font tr) {
         if (shanks() == 0) return 0;
         if (!condensed()) return shanks() * ICON;
-        return ICON + 1 + tr.getWidth(multiplier());
+        return ICON + 1 + tr.width(multiplier());
     }
 
     @Override
-    public int getHeight(TextRenderer textRenderer) {
+    public int getHeight(Font textRenderer) {
         return 11;
     }
 
     @Override
-    public int getWidth(TextRenderer textRenderer) {
+    public int getWidth(Font textRenderer) {
         int w = iconsWidth(textRenderer);
         String sat = saturationText();
-        if (sat != null) w += (w > 0 ? TEXT_GAP : 0) + textRenderer.getWidth(sat);
+        if (sat != null) w += (w > 0 ? TEXT_GAP : 0) + textRenderer.width(sat);
         return w;
     }
 
     @Override
-    public void drawText(DrawContext ctx, TextRenderer textRenderer, int x, int y) {
+    public void renderText(GuiGraphics ctx, Font textRenderer, int x, int y) {
         String mult = multiplier();
-        if (mult != null) ctx.drawText(textRenderer, mult, x + ICON + 1, y + 1, 0xFFFFFFFF, true);
+        if (mult != null) ctx.drawString(textRenderer, mult, x + ICON + 1, y + 1, 0xFFFFFFFF, true);
         String sat = saturationText();
         if (sat != null) {
             int icons = iconsWidth(textRenderer);
-            ctx.drawText(textRenderer, sat, x + icons + (icons > 0 ? TEXT_GAP : 0), y + 1, TEXT_COLOR, true);
+            ctx.drawString(textRenderer, sat, x + icons + (icons > 0 ? TEXT_GAP : 0), y + 1, TEXT_COLOR, true);
         }
     }
 
     @Override
-    public void drawItems(TextRenderer textRenderer, int x, int y, int width, int height, DrawContext ctx) {
+    public void renderImage(Font textRenderer, int x, int y, int width, int height, GuiGraphics ctx) {
         int n = data.nutrition();
         if (n <= 0) return;
         if (condensed()) {
-            ctx.drawGuiTexture(RenderPipelines.GUI_TEXTURED, EMPTY, x, y, ICON, ICON);
-            ctx.drawGuiTexture(RenderPipelines.GUI_TEXTURED, FULL, x, y, ICON, ICON);
+            ctx.blitSprite(RenderPipelines.GUI_TEXTURED, EMPTY, x, y, ICON, ICON);
+            ctx.blitSprite(RenderPipelines.GUI_TEXTURED, FULL, x, y, ICON, ICON);
             return;
         }
         for (int i = 0; i < shanks(); i++) {
             int ix = x + i * ICON;
-            ctx.drawGuiTexture(RenderPipelines.GUI_TEXTURED, EMPTY, ix, y, ICON, ICON);
-            if (i * 2 + 1 < n) ctx.drawGuiTexture(RenderPipelines.GUI_TEXTURED, FULL, ix, y, ICON, ICON);
-            else if (i * 2 + 1 == n) ctx.drawGuiTexture(RenderPipelines.GUI_TEXTURED, HALF, ix, y, ICON, ICON);
+            ctx.blitSprite(RenderPipelines.GUI_TEXTURED, EMPTY, ix, y, ICON, ICON);
+            if (i * 2 + 1 < n) ctx.blitSprite(RenderPipelines.GUI_TEXTURED, FULL, ix, y, ICON, ICON);
+            else if (i * 2 + 1 == n) ctx.blitSprite(RenderPipelines.GUI_TEXTURED, HALF, ix, y, ICON, ICON);
         }
     }
 

@@ -10,18 +10,18 @@ import net.evadeclient.setting.ColorSetting;
 import net.evadeclient.setting.ModeSetting;
 import net.evadeclient.setting.NumberSetting;
 import net.evadeclient.util.ParticleColorDuck;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.client.particle.BillboardParticle;
-import net.minecraft.client.particle.FireworksSparkParticle;
+import net.minecraft.client.particle.FireworkParticles;
 import net.minecraft.client.particle.Particle;
-import net.minecraft.component.EnchantmentEffectComponentTypes;
-import net.minecraft.enchantment.EnchantmentHelper;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.effect.StatusEffects;
-import net.minecraft.particle.ParticleEffect;
-import net.minecraft.particle.ParticleType;
-import net.minecraft.particle.ParticleTypes;
+import net.minecraft.client.particle.SingleQuadParticle;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.core.particles.ParticleType;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.enchantment.EnchantmentEffectComponents;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
 
 /**
  * Hides particle clutter for a cleaner screen (combat particles, explosions, totem pops, fireworks, mining cracks,
@@ -118,7 +118,7 @@ public class Particles extends Module {
     // ------------------------------------------------------------------ hiding
 
     /** True if a particle of this type should not be spawned (or, once created, not be added to the world). */
-    public static boolean blocks(ParticleEffect effect) {
+    public static boolean blocks(ParticleOptions effect) {
         if (effect == null) return false;
         Particles p = on();
         if (p == null) return false;
@@ -140,7 +140,7 @@ public class Particles extends Module {
     public static boolean blocksCreated(Particle particle) {
         Particles p = on();
         return p != null && p.fireworks.get() && isFireworkVisual(particle)
-                && !(particle instanceof FireworksSparkParticle.FireworkParticle);
+                && !(particle instanceof FireworkParticles.Starter);
     }
 
     /** "Hide Explosions" is on: the debris cloud an explosion throws out is skipped too, not just the blast. */
@@ -185,7 +185,7 @@ public class Particles extends Module {
         protected Boolean computeValue(Class<?> type) {
             for (Class<?> c = type; c != null && c != Particle.class; c = c.getSuperclass()) {
                 try {
-                    if (c.getEnclosingClass() == FireworksSparkParticle.class) return true;
+                    if (c.getEnclosingClass() == FireworkParticles.class) return true;
                 } catch (Throwable ignored) {
                     return false;
                 }
@@ -207,28 +207,28 @@ public class Particles extends Module {
      */
     @Override
     public void onAttack(Entity target) {
-        ClientPlayerEntity player = mc.player;
+        LocalPlayer player = mc.player;
         if (player == null || target == null) return;
         lastTargetId = target.getId();
         lastAttackTick = EvadeClient.ticks;
         if (!(target instanceof LivingEntity living) || !living.isAlive()) return;
         // The server already sends sparks for a damage-enchanted weapon (when the enchantment applies to the target).
         if (alwaysSharpness.get() && !sharpness.get()
-                && !EnchantmentHelper.hasAnyEnchantmentsWith(player.getWeaponStack(), EnchantmentEffectComponentTypes.DAMAGE)) {
-            player.addEnchantedHitParticles(target);
+                && !EnchantmentHelper.has(player.getWeaponItem(), EnchantmentEffectComponents.DAMAGE)) {
+            player.magicCrit(target);
         }
-        if (alwaysCrits.get() && !crits.get() && !isCritical(player)) player.addCritParticles(target);
+        if (alwaysCrits.get() && !crits.get() && !isCritical(player)) player.crit(target);
     }
 
     /** Vanilla's melee crit rule (PlayerEntity.attack), checked before the swing resets the cooldown. */
-    private static boolean isCritical(ClientPlayerEntity p) {
-        return p.getAttackCooldownProgress(0.5f) > 0.9f
+    private static boolean isCritical(LocalPlayer p) {
+        return p.getAttackStrengthScale(0.5f) > 0.9f
                 && p.fallDistance > 0
-                && !p.isOnGround()
-                && !p.isClimbing()
-                && !p.isTouchingWater()
-                && !p.hasStatusEffect(StatusEffects.BLINDNESS)
-                && !p.hasVehicle()
+                && !p.onGround()
+                && !p.onClimbable()
+                && !p.isInWater()
+                && !p.hasEffect(MobEffects.BLINDNESS)
+                && !p.isPassenger()
                 && !p.isSprinting();
     }
 
@@ -237,7 +237,7 @@ public class Particles extends Module {
      * Multiplier minus one, 0 for other particle types, while the type is hidden, or (with "Only My Hits") when the
      * burst isn't on the entity you just hit.
      */
-    public static int extraEmitters(Entity entity, ParticleEffect effect) {
+    public static int extraEmitters(Entity entity, ParticleOptions effect) {
         Particles p = on();
         if (p == null || entity == null || effect == null) return 0;
         ParticleType<?> t = effect.getType();
@@ -266,8 +266,8 @@ public class Particles extends Module {
      * A crit or sharpness particle was just created: give it Crit / Sharpness Color and Hit Particle Size. The colour
      * is kept for the particle's whole life (vanilla fades it to yellow/orange every tick).
      */
-    public static void styleHitParticle(ParticleEffect effect, Particle particle) {
-        if (effect == null || !(particle instanceof BillboardParticle)) return;
+    public static void styleHitParticle(ParticleOptions effect, Particle particle) {
+        if (effect == null || !(particle instanceof SingleQuadParticle)) return;
         Particles p = on();
         if (p == null) return;
         ParticleType<?> t = effect.getType();

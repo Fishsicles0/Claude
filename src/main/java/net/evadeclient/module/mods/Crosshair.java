@@ -1,8 +1,10 @@
 package net.evadeclient.module.mods;
 
+import net.evadeclient.util.GameUi;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.evadeclient.EvadeClient;
 import net.evadeclient.module.Category;
 import net.evadeclient.module.Module;
@@ -10,28 +12,27 @@ import net.evadeclient.setting.BooleanSetting;
 import net.evadeclient.setting.ColorSetting;
 import net.evadeclient.setting.ModeSetting;
 import net.evadeclient.setting.NumberSetting;
-import net.minecraft.client.gl.RenderPipelines;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.ScreenRect;
-import net.minecraft.client.gui.hud.debug.DebugHudEntries;
-import net.minecraft.client.gui.render.state.SimpleGuiElementRenderState;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.client.option.AttackIndicator;
-import net.minecraft.client.render.VertexConsumer;
-import net.minecraft.client.texture.TextureSetup;
-import net.minecraft.component.DataComponentTypes;
-import net.minecraft.component.type.AttackRangeComponent;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.item.BowItem;
-import net.minecraft.item.CrossbowItem;
-import net.minecraft.item.ItemStack;
-import net.minecraft.screen.NamedScreenHandlerFactory;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.hit.EntityHitResult;
-import net.minecraft.util.hit.HitResult;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.GameMode;
+import net.minecraft.client.AttackIndicatorStatus;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.debug.DebugScreenEntries;
+import net.minecraft.client.gui.navigation.ScreenRectangle;
+import net.minecraft.client.gui.render.TextureSetup;
+import net.minecraft.client.gui.render.state.GuiElementRenderState;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.MenuProvider;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.BowItem;
+import net.minecraft.world.item.CrossbowItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.AttackRange;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.HitResult;
 import org.joml.Matrix3x2f;
 import org.joml.Matrix3x2fStack;
 import org.joml.Matrix3x2fc;
@@ -49,9 +50,9 @@ import java.util.Objects;
  * cooldown, your bow charge, your speed.
  */
 public class Crosshair extends Module {
-    private static final Identifier INDICATOR_FULL = Identifier.ofVanilla("hud/crosshair_attack_indicator_full");
-    private static final Identifier INDICATOR_BACKGROUND = Identifier.ofVanilla("hud/crosshair_attack_indicator_background");
-    private static final Identifier INDICATOR_PROGRESS = Identifier.ofVanilla("hud/crosshair_attack_indicator_progress");
+    private static final Identifier INDICATOR_FULL = Identifier.withDefaultNamespace("hud/crosshair_attack_indicator_full");
+    private static final Identifier INDICATOR_BACKGROUND = Identifier.withDefaultNamespace("hud/crosshair_attack_indicator_background");
+    private static final Identifier INDICATOR_PROGRESS = Identifier.withDefaultNamespace("hud/crosshair_attack_indicator_progress");
     private static final String INVERT = "Invert (Vanilla Blend)";
     /** Width of the attack indicator's Ring, in GUI pixels. */
     private static final float RING_WIDTH = 1.5f;
@@ -126,7 +127,7 @@ public class Crosshair extends Module {
 
     public Crosshair() {
         super("Crosshair", "Custom crosshair.", Category.MODS);
-        pattern.onClick(() -> mc.setScreen(new net.evadeclient.gui.CrosshairEditorScreen(mc.currentScreen, this)));
+        pattern.onClick(() -> mc.setScreen(new net.evadeclient.gui.CrosshairEditorScreen(mc.screen, this)));
     }
 
     /**
@@ -156,22 +157,22 @@ public class Crosshair extends Module {
      * Draws the crosshair for this frame. Returns false when vanilla should draw this element instead (F3's 3D
      * crosshair is showing, so vanilla's own rules apply), true when it was handled here (drawn, or hidden on purpose).
      */
-    public boolean draw(DrawContext ctx) {
-        if (mc.options.hudHidden || mc.player == null) return true;
-        boolean firstPerson = mc.options.getPerspective().isFirstPerson();
+    public boolean draw(GuiGraphics ctx) {
+        if (GameUi.hudHidden() || mc.player == null) return true;
+        boolean firstPerson = mc.options.getCameraType().isFirstPerson();
         // F3's 3D crosshair is drawn in the world instead (first person only), exactly as vanilla decides.
-        if (firstPerson && mc.debugHudEntryList.isEntryVisible(DebugHudEntries.THREE_DIMENSIONAL_CROSSHAIR)) return false;
+        if (firstPerson && mc.debugEntries.isCurrentlyEnabled(DebugScreenEntries.THREE_DIMENSIONAL_CROSSHAIR)) return false;
         if (!firstPerson && !thirdPerson.get()) return true;
         // Spectators only get a crosshair over something they can open (vanilla's rule).
-        if (mc.interactionManager != null && mc.interactionManager.getCurrentGameMode() == GameMode.SPECTATOR
-                && !spectatorCanUse(mc.crosshairTarget)) return true;
+        if (mc.gameMode != null && mc.gameMode.getPlayerMode() == GameType.SPECTATOR
+                && !spectatorCanUse(mc.hitResult)) return true;
         // Freelook turns the camera away from where you aim, so a crosshair would point at the wrong thing.
         Freelook fl = EvadeClient.modules == null ? null : EvadeClient.modules.get(Freelook.class);
         if (fl != null && fl.active()) return true;
 
         float extra = dynamicGap();
-        ctx.createNewRootLayer();
-        int cx = ctx.getScaledWindowWidth() / 2, cy = ctx.getScaledWindowHeight() / 2;
+        ctx.nextStratum();
+        int cx = ctx.guiWidth() / 2, cy = ctx.guiHeight() / 2;
         float op = opacity.getFloat();
         boolean invert = colorMode.is(INVERT);
         RenderPipeline pipeline;
@@ -183,14 +184,14 @@ public class Crosshair extends Module {
             edge = 0;
             pipeline = RenderPipelines.GUI_INVERT;
         } else {
-            boolean onTarget = highlight.get() && mc.crosshairTarget instanceof EntityHitResult e && e.getEntity() instanceof LivingEntity;
+            boolean onTarget = highlight.get() && mc.hitResult instanceof EntityHitResult e && e.getEntity() instanceof LivingEntity;
             int base = onTarget ? targetColor.get() : colorMode.is("Chroma") ? chroma(color.get()) : color.get();
             fill = withOpacity(base, op);
             edge = outline.get() ? withOpacity(outlineColor.get(), op) : 0;
             pipeline = RenderPipelines.GUI;
         }
 
-        Matrix3x2fStack m = ctx.getMatrices();
+        Matrix3x2fStack m = ctx.pose();
         float rot = rotation.getFloat();
         if (rot != 0) {
             m.pushMatrix();
@@ -227,7 +228,7 @@ public class Crosshair extends Module {
      * Hit Marker: four short diagonal strokes around the centre after a confirmed hit (the server named you as the
      * cause in its damage event; see HitConfirm), fading out over Hit Marker Time.
      */
-    private void drawHitMarker(DrawContext ctx, int cx, int cy, float op) {
+    private void drawHitMarker(GuiGraphics ctx, int cx, int cy, float op) {
         if (!hitMarker.get()) return;
         long life = Math.round(hitMarkerTime.get() * 1000);
         long since = net.evadeclient.util.HitConfirm.sinceLastHit();
@@ -255,11 +256,11 @@ public class Crosshair extends Module {
     private boolean spectatorCanUse(HitResult hit) {
         if (hit == null) return false;
         if (hit.getType() == HitResult.Type.ENTITY && hit instanceof EntityHitResult e) {
-            return e.getEntity() instanceof NamedScreenHandlerFactory;
+            return e.getEntity() instanceof MenuProvider;
         }
-        if (hit.getType() == HitResult.Type.BLOCK && hit instanceof BlockHitResult b && mc.world != null) {
+        if (hit.getType() == HitResult.Type.BLOCK && hit instanceof BlockHitResult b && mc.level != null) {
             BlockPos pos = b.getBlockPos();
-            return mc.world.getBlockState(pos).createScreenHandlerFactory(mc.world, pos) != null;
+            return mc.level.getBlockState(pos).getMenuProvider(mc.level, pos) != null;
         }
         return false;
     }
@@ -287,13 +288,13 @@ public class Crosshair extends Module {
         dynamicAt = now;
         String mode = dynamicGap.get();
         if (mode.equals("Off")) return dynamic = 0;
-        ClientPlayerEntity p = mc.player;
+        LocalPlayer p = mc.player;
         float target = 0;
         if (p != null) {
             float strength = dynamicStrength.getFloat();
             if (!mode.equals("Movement")) target = Math.max(target, strength * (1 - chargeProgress(p)));
             if (!mode.equals("Bow Charge")) {
-                double speed = p.getVelocity().horizontalLength() / 0.28;
+                double speed = p.getDeltaMovement().horizontalDistance() / 0.28;
                 target = Math.max(target, strength * (float) Math.min(1, speed));
             }
         }
@@ -307,14 +308,14 @@ public class Crosshair extends Module {
      * How charged the bow or crossbow you're drawing is (1 when not drawing one, so it adds no gap): the crosshair
      * opens when you start drawing and closes as the shot gets ready. A loaded crossbow adds nothing.
      */
-    private static float chargeProgress(ClientPlayerEntity p) {
+    private static float chargeProgress(LocalPlayer p) {
         if (!p.isUsingItem()) return 1;
-        ItemStack active = p.getActiveItem();
-        if (active.getItem() instanceof BowItem) return BowItem.getPullProgress(p.getItemUseTime());
+        ItemStack active = p.getUseItem();
+        if (active.getItem() instanceof BowItem) return BowItem.getPowerForTime(p.getTicksUsingItem());
         if (active.getItem() instanceof CrossbowItem) {
             if (CrossbowItem.isCharged(active)) return 1;
-            int pull = CrossbowItem.getPullTime(active, p);
-            return pull <= 0 ? 1 : Math.min(1f, p.getItemUseTime() / (float) pull);
+            int pull = CrossbowItem.getChargeDuration(active, p);
+            return pull <= 0 ? 1 : Math.min(1f, p.getTicksUsingItem() / (float) pull);
         }
         return 1;
     }
@@ -322,11 +323,11 @@ public class Crosshair extends Module {
     // ------------------------------------------------------------------ attack indicator
 
     /** Your own attack cooldown, in the Attack Indicator style. */
-    private void drawAttackIndicator(DrawContext ctx, int cx, int cy, float op) {
+    private void drawAttackIndicator(GuiGraphics ctx, int cx, int cy, float op) {
         String mode = attackIndicator.get();
         if (mode.equals("Off")) return;
-        if (mode.equals("Follow Vanilla") && mc.options.getAttackIndicator().getValue() != AttackIndicator.CROSSHAIR) return;
-        float progress = mc.player.getAttackCooldownProgress(0.0F);
+        if (mode.equals("Follow Vanilla") && mc.options.attackIndicator().get() != AttackIndicatorStatus.CROSSHAIR) return;
+        float progress = mc.player.getAttackStrengthScale(0.0F);
         boolean full = attackReady(progress);
         if (!full && progress >= 1.0F) return; // vanilla shows nothing once charged unless you aim at something
         int offset = indicatorOffset.getInt();
@@ -364,12 +365,12 @@ public class Crosshair extends Module {
             }
             default -> {
                 // Follow Vanilla and Vanilla Texture: vanilla's sprites, drawn exactly as vanilla does.
-                int x = ctx.getScaledWindowWidth() / 2 - 8, y = ctx.getScaledWindowHeight() / 2 + offset;
+                int x = ctx.guiWidth() / 2 - 8, y = ctx.guiHeight() / 2 + offset;
                 if (full) {
-                    ctx.drawGuiTexture(RenderPipelines.CROSSHAIR, INDICATOR_FULL, x, y, 16, 16);
+                    ctx.blitSprite(RenderPipelines.CROSSHAIR, INDICATOR_FULL, x, y, 16, 16);
                 } else {
-                    ctx.drawGuiTexture(RenderPipelines.CROSSHAIR, INDICATOR_BACKGROUND, x, y, 16, 4);
-                    ctx.drawGuiTexture(RenderPipelines.CROSSHAIR, INDICATOR_PROGRESS, 16, 4, 0, 0, x, y, (int) (progress * 17.0F), 4);
+                    ctx.blitSprite(RenderPipelines.CROSSHAIR, INDICATOR_BACKGROUND, x, y, 16, 4);
+                    ctx.blitSprite(RenderPipelines.CROSSHAIR, INDICATOR_PROGRESS, 16, 4, 0, 0, x, y, (int) (progress * 17.0F), 4);
                 }
             }
         }
@@ -377,10 +378,10 @@ public class Crosshair extends Module {
 
     /** Vanilla's "full" indicator: charged, aiming at a living thing in reach (InGameHud.renderCrosshair). */
     private boolean attackReady(float progress) {
-        if (!(mc.targetedEntity instanceof LivingEntity) || progress < 1.0F) return false;
-        boolean full = mc.player.getAttackCooldownProgressPerTick() > 5.0F && mc.targetedEntity.isAlive();
-        AttackRangeComponent range = mc.player.getActiveOrMainHandStack().get(DataComponentTypes.ATTACK_RANGE);
-        return full && (range == null || (mc.crosshairTarget != null && range.isWithinRange(mc.player, mc.crosshairTarget.getPos())));
+        if (!(mc.crosshairPickEntity instanceof LivingEntity) || progress < 1.0F) return false;
+        boolean full = mc.player.getCurrentItemAttackStrengthDelay() > 5.0F && mc.crosshairPickEntity.isAlive();
+        AttackRange range = mc.player.getActiveItem().get(DataComponents.ATTACK_RANGE);
+        return full && (range == null || (mc.hitResult != null && range.isInRange(mc.player, mc.hitResult.getLocation())));
     }
 
     // ------------------------------------------------------------------ shape
@@ -433,7 +434,7 @@ public class Crosshair extends Module {
         private static final int MARGIN = 3;
 
         /** Draws it in {@code color} with its outline colour, centred on the pixel at (cx, cy). */
-        public void draw(DrawContext ctx, int cx, int cy, int color) {
+        public void draw(GuiGraphics ctx, int cx, int cy, int color) {
             Batch out = new Batch(), in = new Batch();
             addTo(out, in, cx, cy);
             out.submit(ctx, RenderPipelines.GUI, outlineColor);
@@ -599,9 +600,9 @@ public class Crosshair extends Module {
         }
 
         /** Adds the quads to the GUI as one element with the current transform and scissor. */
-        void submit(DrawContext ctx, RenderPipeline pipeline, int color) {
+        void submit(GuiGraphics ctx, RenderPipeline pipeline, int color) {
             if (n == 0 || (color >>> 24) == 0) return;
-            Matrix3x2f pose = new Matrix3x2f(ctx.getMatrices());
+            Matrix3x2f pose = new Matrix3x2f(ctx.pose());
             Vector2f p = new Vector2f();
             float minX = Float.POSITIVE_INFINITY, minY = Float.POSITIVE_INFINITY;
             float maxX = Float.NEGATIVE_INFINITY, maxY = Float.NEGATIVE_INFINITY;
@@ -611,25 +612,25 @@ public class Crosshair extends Module {
                 maxX = Math.max(maxX, p.x); maxY = Math.max(maxY, p.y);
             }
             int x0 = (int) Math.floor(minX), y0 = (int) Math.floor(minY);
-            ScreenRect bounds = new ScreenRect(x0, y0, Math.max(1, (int) Math.ceil(maxX) - x0), Math.max(1, (int) Math.ceil(maxY) - y0));
-            ScreenRect scissor = ctx.scissorStack.peekLast();
+            ScreenRectangle bounds = new ScreenRectangle(x0, y0, Math.max(1, (int) Math.ceil(maxX) - x0), Math.max(1, (int) Math.ceil(maxY) - y0));
+            ScreenRectangle scissor = ctx.scissorStack.peek();
             if (scissor != null) {
                 bounds = scissor.intersection(bounds);
                 if (bounds == null) return;
             }
-            ctx.state.addSimpleElement(new Quads(pipeline, pose, Arrays.copyOf(v, n), color, scissor, bounds));
+            ctx.guiRenderState.submitGuiElement(new Quads(pipeline, pose, Arrays.copyOf(v, n), color, scissor, bounds));
         }
     }
 
     /** Any number of single-colour quads as one GUI element (vanilla's fill draws exactly one). */
     private record Quads(RenderPipeline pipeline, Matrix3x2fc pose, float[] v, int color,
-                         ScreenRect scissorArea, ScreenRect bounds) implements SimpleGuiElementRenderState {
+                         ScreenRectangle scissorArea, ScreenRectangle bounds) implements GuiElementRenderState {
         @Override
-        public TextureSetup textureSetup() { return TextureSetup.empty(); }
+        public TextureSetup textureSetup() { return TextureSetup.noTexture(); }
 
         @Override
-        public void setupVertices(VertexConsumer vertices) {
-            for (int i = 0; i + 1 < v.length; i += 2) vertices.vertex(pose, v[i], v[i + 1]).color(color);
+        public void buildVertices(VertexConsumer vertices) {
+            for (int i = 0; i + 1 < v.length; i += 2) vertices.addVertexWith2DPose(pose, v[i], v[i + 1]).setColor(color);
         }
     }
 }

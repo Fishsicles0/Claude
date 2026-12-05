@@ -2,8 +2,7 @@ package net.evadeclient.util;
 
 import net.evadeclient.EvadeClient;
 import net.evadeclient.module.client.ClientSettings;
-import net.minecraft.client.MinecraftClient;
-
+import net.minecraft.client.Minecraft;
 import java.util.Arrays;
 import java.util.Locale;
 
@@ -136,13 +135,13 @@ public final class ThemeStudio {
 
     /** Copy Theme Code: to the clipboard, with a toast. */
     public static void copy(ClientSettings cs) {
-        MinecraftClient.getInstance().keyboard.setClipboard(export(cs));
+        Minecraft.getInstance().keyboardHandler.setClipboard(export(cs));
         Notifications.push("Theme", "Theme code copied", true);
     }
 
     /** Paste Theme Code: from the clipboard, with a toast saying how it went. */
     public static void paste(ClientSettings cs) {
-        String err = importCode(cs, MinecraftClient.getInstance().keyboard.getClipboard());
+        String err = importCode(cs, Minecraft.getInstance().keyboardHandler.getClipboard());
         Notifications.push("Theme", err == null ? "Theme applied" : err, err == null);
     }
 }

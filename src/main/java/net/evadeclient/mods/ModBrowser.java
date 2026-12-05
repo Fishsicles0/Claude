@@ -2,8 +2,7 @@ package net.evadeclient.mods;
 
 import net.evadeclient.EvadeClient;
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.client.MinecraftClient;
-
+import net.minecraft.client.Minecraft;
 import java.nio.file.Path;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutorService;
@@ -80,10 +79,10 @@ public final class ModBrowser {
             } catch (Throwable t) {
                 String msg = t.getMessage() != null ? t.getMessage() : t.getClass().getSimpleName();
                 if (!(t instanceof java.io.IOException)) EvadeClient.LOG.warn("Mod Browser task failed", t);
-                MinecraftClient.getInstance().execute(() -> onError.accept(msg));
+                Minecraft.getInstance().execute(() -> onError.accept(msg));
                 return;
             }
-            MinecraftClient.getInstance().execute(() -> onDone.accept(result));
+            Minecraft.getInstance().execute(() -> onDone.accept(result));
         });
     }
 }

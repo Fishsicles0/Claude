@@ -1,23 +1,39 @@
 package net.evadeclient.render.ui;
 
+//#if MC26
+//$$ import com.mojang.renderpearl.api.GpuFormat;
+//$$ import com.mojang.renderpearl.api.pipeline.BindGroupLayout;
+//$$ import com.mojang.renderpearl.api.pipeline.BlendFactor;
+//$$ import com.mojang.renderpearl.api.pipeline.BlendFunction;
+//$$ import com.mojang.renderpearl.api.pipeline.ColorTargetState;
+//$$ import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
+//$$ import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+//$$ import com.mojang.renderpearl.api.pipeline.UniformType;
+//$$ import com.mojang.renderpearl.api.vertex.VertexFormat;
+//$$ import com.mojang.blaze3d.systems.RenderSystem;
+//$$ import com.mojang.blaze3d.vertex.VertexConsumer;
+//$$ import net.minecraft.client.renderer.BindGroupLayouts;
+//$$ import net.minecraft.client.renderer.RenderPipelines;
+//#else
 import com.mojang.blaze3d.pipeline.BlendFunction;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.platform.DepthTestFunction;
 import com.mojang.blaze3d.platform.DestFactor;
 import com.mojang.blaze3d.platform.SourceFactor;
+import com.mojang.blaze3d.shaders.UniformType;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormatElement;
+//#endif
 import net.evadeclient.EvadeClient;
 import net.evadeclient.mixin.BufferBuilderAccessor;
 import net.evadeclient.util.Theme;
-import net.minecraft.client.gl.UniformType;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.ScreenRect;
-import net.minecraft.client.gui.render.state.SimpleGuiElementRenderState;
-import net.minecraft.client.render.VertexConsumer;
-import net.minecraft.client.texture.TextureSetup;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.navigation.ScreenRectangle;
+import net.minecraft.client.gui.render.TextureSetup;
+import net.minecraft.client.gui.render.state.GuiElementRenderState;
+import net.minecraft.resources.Identifier;
 import org.joml.Matrix3x2f;
 import org.joml.Vector2f;
 import org.lwjgl.system.MemoryUtil;
@@ -51,8 +67,14 @@ public final class UiShape {
 
     // ------------------------------------------------------------------ vertex format and pipelines
 
+//#if MC26
+//$$     /** Byte offsets of the shape attributes in a vertex (26.x vertex formats are free-form: no element registry). */
+//$$     private static long O_A, O_R, O_G, O_L, O_M, O_CB, O_CC;
+//$$     private static final VertexFormat FORMAT;
+//#else
     private static VertexFormatElement E_A, E_R, E_G, E_L, E_M, E_CB, E_CC;
     private static final VertexFormat FORMAT;
+//#endif
     private static final RenderPipeline PIPE, PIPE_ADD;
     /** The Evade Glass variants (Full): the same shader with the backdrop samplers, one pipeline per backdrop slot
      *  (the GUI renderer captures slot n's backdrop right before the first draw that uses its pipeline). */
@@ -62,6 +84,31 @@ public final class UiShape {
         VertexFormat format = null;
         RenderPipeline pipe = null, add = null;
         try {
+//#if MC26
+//$$             format = VertexFormat.builder(0)
+//$$                     .addAttribute("Position", GpuFormat.RGB32_FLOAT)
+//$$                     .addAttribute("Color", GpuFormat.RGBA8_UNORM)
+//$$                     .addAttribute("UV0", GpuFormat.RG32_FLOAT)
+//$$                     .addAttribute("ShapeA", GpuFormat.RGBA32_FLOAT)
+//$$                     .addAttribute("ShapeR", GpuFormat.RGBA32_FLOAT)
+//$$                     .addAttribute("ShapeG", GpuFormat.RGBA32_FLOAT)
+//$$                     .addAttribute("ShapeL", GpuFormat.RGBA32_FLOAT)
+//$$                     .addAttribute("ShapeM", GpuFormat.RGBA32_FLOAT)
+//$$                     .addAttribute("ColorB", GpuFormat.RGBA8_UINT)
+//$$                     .addAttribute("ColorC", GpuFormat.RGBA8_UINT)
+//$$                     .build();
+//$$             O_A = format.getElement("ShapeA").offset();
+//$$             O_R = format.getElement("ShapeR").offset();
+//$$             O_G = format.getElement("ShapeG").offset();
+//$$             O_L = format.getElement("ShapeL").offset();
+//$$             O_M = format.getElement("ShapeM").offset();
+//$$             O_CB = format.getElement("ColorB").offset();
+//$$             O_CC = format.getElement("ColorC").offset();
+//$$             pipe = pipeline("pipeline/ui_shape", format, BlendFunction.TRANSLUCENT_PREMULTIPLIED_ALPHA);
+//$$             // Glows add light (premultiplied colour, dst alpha kept).
+//$$             add = pipeline("pipeline/ui_shape_add", format,
+//$$                     new BlendFunction(BlendFactor.ONE, BlendFactor.ONE, BlendFactor.ZERO, BlendFactor.ONE));
+//#else
             E_A = element(VertexFormatElement.Type.FLOAT, 4);
             E_R = element(VertexFormatElement.Type.FLOAT, 4);
             E_G = element(VertexFormatElement.Type.FLOAT, 4);
@@ -85,6 +132,7 @@ public final class UiShape {
             // Glows add light (premultiplied colour, dst alpha kept).
             add = pipeline("pipeline/ui_shape_add", format,
                     new BlendFunction(SourceFactor.ONE, DestFactor.ONE, SourceFactor.ZERO, DestFactor.ONE));
+//#endif
             for (int i = 0; i < Glass.SLOTS; i++)
                 PIPE_GLASS[i] = pipeline("pipeline/ui_shape_glass_" + i, format, BlendFunction.TRANSLUCENT_PREMULTIPLIED_ALPHA, true);
         } catch (Throwable t) {
@@ -96,6 +144,8 @@ public final class UiShape {
         PIPE_ADD = add;
     }
 
+//#if MC26
+//#else
     /** A generic vertex element on the highest free element id (other mods, Iris included, take the next free low one). */
     private static VertexFormatElement element(VertexFormatElement.Type type, int count) {
         for (int id = VertexFormatElement.MAX_COUNT - 1; id > 6; id--)
@@ -103,25 +153,40 @@ public final class UiShape {
                 return VertexFormatElement.register(id, 0, type, VertexFormatElement.Usage.GENERIC, count);
         throw new IllegalStateException("no free vertex format element id");
     }
-
+//#endif
     private static RenderPipeline pipeline(String location, VertexFormat format, BlendFunction blend) {
         return pipeline(location, format, blend, false);
     }
 
     private static RenderPipeline pipeline(String location, VertexFormat format, BlendFunction blend, boolean glass) {
+//#if MC26
+//$$         RenderPipeline.Builder b = RenderPipeline.builder(RenderPipelines.GLOBALS_SNIPPET)
+//$$                 .withBindGroupLayout(BindGroupLayouts.PROJECTION)
+//$$                 .withBindGroupLayout(BindGroupLayouts.DYNAMIC_TRANSFORMS);
+//$$         if (glass) b.withShaderDefine("EVADE_GLASS").withBindGroupLayout(BindGroupLayouts.SAMPLER0_SAMPLER1);
+//$$         return b
+//$$                 .withLocation(Identifier.fromNamespaceAndPath("evade", location))
+//$$                 .withVertexShader(Identifier.fromNamespaceAndPath("evade", "core/ui_shape"))
+//$$                 .withFragmentShader(Identifier.fromNamespaceAndPath("evade", "core/ui_shape"))
+//$$                 .withColorTargetState(new ColorTargetState(blend))
+//$$                 .withVertexBinding(0, format)
+//$$                 .withPrimitiveTopology(PrimitiveTopology.QUADS)
+//$$                 .build();
+//#else
         RenderPipeline.Builder b = RenderPipeline.builder();
         if (glass) b.withShaderDefine("EVADE_GLASS").withSampler("Sampler0").withSampler("Sampler1");
         return b
-                .withLocation(Identifier.of("evade", location))
+                .withLocation(Identifier.fromNamespaceAndPath("evade", location))
                 .withUniform("DynamicTransforms", UniformType.UNIFORM_BUFFER)
                 .withUniform("Projection", UniformType.UNIFORM_BUFFER)
-                .withVertexShader(Identifier.of("evade", "core/ui_shape"))
-                .withFragmentShader(Identifier.of("evade", "core/ui_shape"))
+                .withVertexShader(Identifier.fromNamespaceAndPath("evade", "core/ui_shape"))
+                .withFragmentShader(Identifier.fromNamespaceAndPath("evade", "core/ui_shape"))
                 .withBlend(blend)
                 .withDepthWrite(false)
                 .withDepthTestFunction(DepthTestFunction.NO_DEPTH_TEST)
-                .withVertexFormat(format, VertexFormat.DrawMode.QUADS)
+                .withVertexFormat(format, VertexFormat.Mode.QUADS)
                 .build();
+//#endif
     }
 
     // ------------------------------------------------------------------ availability
@@ -151,13 +216,17 @@ public final class UiShape {
         if (now - checkedAt < 250_000_000L && checkedAt != Long.MIN_VALUE) return valid;
         checkedAt = now;
         try {
+//#if MC26
+//$$             valid = RenderSystem.getCompiledPipelineNullable(PIPE) != null && RenderSystem.getCompiledPipelineNullable(PIPE_ADD) != null;
+//#else
             var device = RenderSystem.getDevice();
             valid = device.precompilePipeline(PIPE).isValid() && device.precompilePipeline(PIPE_ADD).isValid();
+//#endif
         } catch (Throwable t) {
             valid = false;
         }
         if (!valid && !warned) {
-            var mc = net.minecraft.client.MinecraftClient.getInstance();
+            var mc = net.minecraft.client.Minecraft.getInstance();
             // While the first resource load runs the shader source may simply not be there yet: no warning then.
             if (mc != null && mc.getOverlay() == null) {
                 warned = true;
@@ -177,9 +246,14 @@ public final class UiShape {
         if (now - glassCheckedAt < 250_000_000L && glassCheckedAt != Long.MIN_VALUE) return glassValid;
         glassCheckedAt = now;
         try {
+//#if MC26
+//$$             boolean ok = true;
+//$$             for (RenderPipeline p : PIPE_GLASS) ok &= RenderSystem.getCompiledPipelineNullable(p) != null;
+//#else
             var device = RenderSystem.getDevice();
             boolean ok = true;
             for (RenderPipeline p : PIPE_GLASS) ok &= device.precompilePipeline(p).isValid();
+//#endif
             ok &= Glass.backdropCompiled();
             glassValid = ok;
         } catch (Throwable t) {
@@ -215,7 +289,7 @@ public final class UiShape {
     }
 
     /** A filled rounded rect (radius {@code r}, clamped to half the shorter side). */
-    public static void round(DrawContext ctx, float x1, float y1, float x2, float y2, int color, float r) {
+    public static void round(GuiGraphics ctx, float x1, float y1, float x2, float y2, int color, float r) {
         shape(x1, y1, x2, y2).radius(r).fill(color).draw(ctx);
     }
 
@@ -223,14 +297,14 @@ public final class UiShape {
      * A soft Gaussian shadow of the rounded rect, {@code sigma} GUI px wide and pushed down {@code offY} GUI px.
      * {@code knockout} cuts the rect's own body out, so it can sit under a translucent panel without darkening it.
      */
-    public static void shadow(DrawContext ctx, float x1, float y1, float x2, float y2, float r, float sigma, float offY,
+    public static void shadow(GuiGraphics ctx, float x1, float y1, float x2, float y2, float r, float sigma, float offY,
                               int color, boolean knockout) {
         shape(x1, y1, x2, y2).radius(r).fill(color).asShadow(sigma, offY, knockout).draw(ctx);
     }
 
     /** An additive Gaussian glow around the rounded rect (light, not paint: it brightens what is under it). Only the
      *  outside glows: the rect's own body is knocked out, so it never tints what sits inside the shape. */
-    public static void glow(DrawContext ctx, float x1, float y1, float x2, float y2, float r, float sigma, int color) {
+    public static void glow(GuiGraphics ctx, float x1, float y1, float x2, float y2, float r, float sigma, int color) {
         shape(x1, y1, x2, y2).radius(r).fill(color).asGlow(sigma, true).draw(ctx);
     }
 
@@ -238,7 +312,7 @@ public final class UiShape {
      * A round-capped ring arc centred on (cx, cy): outer radius {@code radius}, {@code thickness} wide, from
      * {@code startDeg} (0 = top, clockwise) sweeping {@code sweepDeg}. 360 draws a full ring.
      */
-    public static void arc(DrawContext ctx, float cx, float cy, float radius, float thickness, float startDeg, float sweepDeg, int color) {
+    public static void arc(GuiGraphics ctx, float cx, float cy, float radius, float thickness, float startDeg, float sweepDeg, int color) {
         Shape s = shape(cx - radius, cy - radius, cx + radius, cy + radius).fill(color).mode(M_ARC);
         s.arcStart = (float) Math.toRadians(startDeg);
         s.arcSweep = (float) Math.toRadians(Math.max(0f, Math.min(360f, sweepDeg)));
@@ -432,7 +506,7 @@ public final class UiShape {
         Shape sigma(float s, float offsetY) { sigma = Math.max(0.05f, s); offY = offsetY; return this; }
 
         /** Submit the shape. Draws nothing when it is empty or fully transparent. */
-        public void draw(DrawContext ctx) {
+        public void draw(GuiGraphics ctx) {
             if (FORMAT == null || !(x2 > x1) || !(y2 > y1)) return;
             boolean glassy = glassSlot > -2;
             float fade = raw ? 1f : Math.max(0f, Math.min(1f, Theme.fade));
@@ -456,7 +530,7 @@ public final class UiShape {
             e.pipeline = full ? PIPE_GLASS[Math.min(glassSlot, PIPE_GLASS.length - 1)] : m == M_GLOW ? PIPE_ADD : PIPE;
             if (full) e.textures = Glass.textures(glassSlot);
             if (full && e.textures == null) { e.pipeline = PIPE; full = false; }
-            e.pose = new Matrix3x2f(ctx.getMatrices());
+            e.pose = new Matrix3x2f(ctx.pose());
             e.qx1 = x1 - reach + Math.min(0, mdx); e.qy1 = y1 - reach + Math.min(0, mdy);
             e.qx2 = x2 + reach + Math.max(0, mdx); e.qy2 = y2 + reach + Math.max(0, mdy);
             e.cx = (x1 + x2) / 2f; e.cy = (y1 + y2) / 2f; e.k = k;
@@ -514,12 +588,12 @@ public final class UiShape {
                 }
             }
             if (!e.place(ctx)) return;
-            ctx.state.addSimpleElement(e);
+            ctx.guiRenderState.submitGuiElement(e);
             submitted++;
         }
 
         /** One edge band of a split shape: the same shape, its quad cut to (bx1, by1)-(bx2, by2). */
-        private static void band(DrawContext ctx, ShapeElement whole, float bx1, float by1, float bx2, float by2) {
+        private static void band(GuiGraphics ctx, ShapeElement whole, float bx1, float by1, float bx2, float by2) {
             if (!(bx2 > bx1) || !(by2 > by1)) return;
             ShapeElement e = new ShapeElement();
             e.pipeline = whole.pipeline;
@@ -530,7 +604,7 @@ public final class UiShape {
             e.textures = whole.textures;
             System.arraycopy(whole.p, 0, e.p, 0, e.p.length);
             if (!e.place(ctx)) return;
-            ctx.state.addSimpleElement(e);
+            ctx.guiRenderState.submitGuiElement(e);
             submitted++;
         }
     }
@@ -540,17 +614,17 @@ public final class UiShape {
     private static final Vector2f TMP = new Vector2f();
 
     /** One shape as recorded for this frame's GUI render: the quad, its pose and the packed shader parameters. */
-    static final class ShapeElement implements SimpleGuiElementRenderState {
+    static final class ShapeElement implements GuiElementRenderState {
         RenderPipeline pipeline;
         Matrix3x2f pose;
         float qx1, qy1, qx2, qy2, cx, cy, k;
         int colA, colB, colC;
         final float[] p = new float[20];
-        TextureSetup textures = TextureSetup.empty();
-        ScreenRect scissor, bounds;
+        TextureSetup textures = TextureSetup.noTexture();
+        ScreenRectangle scissor, bounds;
 
         /** Work out the screen bounds (clipped to the scissor); false when nothing is visible. */
-        boolean place(DrawContext ctx) {
+        boolean place(GuiGraphics ctx) {
             float minX = Float.POSITIVE_INFINITY, minY = Float.POSITIVE_INFINITY, maxX = Float.NEGATIVE_INFINITY, maxY = Float.NEGATIVE_INFINITY;
             for (int i = 0; i < 4; i++) {
                 pose.transformPosition(i < 2 ? qx1 : qx2, (i & 1) == 0 ? qy1 : qy2, TMP);
@@ -559,8 +633,8 @@ public final class UiShape {
             }
             if (!Float.isFinite(minX) || !Float.isFinite(minY) || !Float.isFinite(maxX) || !Float.isFinite(maxY)) return false;
             int x0 = (int) Math.floor(minX), y0 = (int) Math.floor(minY);
-            ScreenRect r = new ScreenRect(x0, y0, Math.max(1, (int) Math.ceil(maxX) - x0), Math.max(1, (int) Math.ceil(maxY) - y0));
-            scissor = ctx.scissorStack.peekLast();
+            ScreenRectangle r = new ScreenRectangle(x0, y0, Math.max(1, (int) Math.ceil(maxX) - x0), Math.max(1, (int) Math.ceil(maxY) - y0));
+            scissor = ctx.scissorStack.peek();
             if (scissor != null) {
                 r = scissor.intersection(r);
                 if (r == null) return false;
@@ -571,11 +645,11 @@ public final class UiShape {
 
         @Override public RenderPipeline pipeline() { return pipeline; }
         @Override public TextureSetup textureSetup() { return textures; }
-        @Override public ScreenRect scissorArea() { return scissor; }
-        @Override public ScreenRect bounds() { return bounds; }
+        @Override public ScreenRectangle scissorArea() { return scissor; }
+        @Override public ScreenRectangle bounds() { return bounds; }
 
         @Override
-        public void setupVertices(VertexConsumer vertices) {
+        public void buildVertices(VertexConsumer vertices) {
             if (!(vertices instanceof BufferBuilderAccessor b)) return;
             corner(vertices, b, qx1, qy1);
             corner(vertices, b, qx1, qy2);
@@ -584,7 +658,18 @@ public final class UiShape {
         }
 
         private void corner(VertexConsumer v, BufferBuilderAccessor b, float x, float y) {
-            v.vertex(pose, x, y).color(colA).texture((x - cx) * k, (y - cy) * k);
+            v.addVertexWith2DPose(pose, x, y).setColor(colA).setUv((x - cx) * k, (y - cy) * k);
+//#if MC26
+//$$             long at = b.evade$vertexPointer();
+//$$             if (at == -1L) return;
+//$$             put4(at + O_A, p[0], p[1], p[2], p[3]);
+//$$             put4(at + O_R, p[4], p[5], p[6], p[7]);
+//$$             put4(at + O_G, p[8], p[9], p[10], p[11]);
+//$$             put4(at + O_L, p[12], p[13], p[14], p[15]);
+//$$             put4(at + O_M, p[16], p[17], p[18], p[19]);
+//$$             putColor(at + O_CB, colB);
+//$$             putColor(at + O_CC, colC);
+//#else
             put4(b.evade$beginElement(E_A), p[0], p[1], p[2], p[3]);
             put4(b.evade$beginElement(E_R), p[4], p[5], p[6], p[7]);
             put4(b.evade$beginElement(E_G), p[8], p[9], p[10], p[11]);
@@ -592,6 +677,7 @@ public final class UiShape {
             put4(b.evade$beginElement(E_M), p[16], p[17], p[18], p[19]);
             putColor(b.evade$beginElement(E_CB), colB);
             putColor(b.evade$beginElement(E_CC), colC);
+//#endif
         }
 
         private static void put4(long ptr, float a, float b, float c, float d) {

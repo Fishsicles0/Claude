@@ -1,5 +1,7 @@
 package net.evadeclient.gui;
 
+import net.evadeclient.util.Keys;
+import com.mojang.blaze3d.platform.InputConstants;
 import net.evadeclient.EvadeClient;
 import net.evadeclient.module.Module;
 import net.evadeclient.module.client.ClientSettings;
@@ -17,12 +19,11 @@ import net.evadeclient.util.Icons;
 import net.evadeclient.util.Theme;
 import net.evadeclient.util.Tokens;
 import net.evadeclient.util.UiFont.Role;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.Click;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.input.KeyInput;
-import org.lwjgl.glfw.GLFW;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -51,8 +52,8 @@ public final class KeybindsScreen extends EvadePanelScreen {
 
     /** From the menu's sidebar: comes back to whatever screen was open. */
     public static void openFromCurrent() {
-        MinecraftClient mc = MinecraftClient.getInstance();
-        mc.setScreen(new KeybindsScreen(mc.currentScreen));
+        Minecraft mc = Minecraft.getInstance();
+        mc.setScreen(new KeybindsScreen(mc.screen));
     }
 
     @Override protected int prefWidth() { return 620; }
@@ -85,7 +86,7 @@ public final class KeybindsScreen extends EvadePanelScreen {
     }
 
     @Override
-    protected void renderToolbar(DrawContext ctx, int x, int y, int right, int mx, int my) {
+    protected void renderToolbar(GuiGraphics ctx, int x, int y, int right, int mx, int my) {
         int n = conflictCount();
         List<String> opts = List.of("Bound", "All  " + bindings().size(), n == 0 ? "Conflicts" : "Conflicts  " + n);
         int w = Segmented.width(kit, opts);
@@ -143,7 +144,7 @@ public final class KeybindsScreen extends EvadePanelScreen {
     }
 
     @Override
-    protected int renderContent(DrawContext ctx, int top, int mx, int my) {
+    protected int renderContent(GuiGraphics ctx, int top, int mx, int my) {
         List<Object> rows = rows();
         List<Binding> list = bindings();
         int y = top;
@@ -190,7 +191,7 @@ public final class KeybindsScreen extends EvadePanelScreen {
         return y - top + 6;
     }
 
-    private void renderRow(DrawContext ctx, Binding b, List<Binding> list, int y, int mx, int my) {
+    private void renderRow(GuiGraphics ctx, Binding b, List<Binding> list, int y, int mx, int my) {
         String key = b.kind() + ":" + b.name();
         int y2 = y + ROW_H - 2;
         boolean hv = mouseIn(mx, my, cx, y, cx + cw, y2);
@@ -254,17 +255,17 @@ public final class KeybindsScreen extends EvadePanelScreen {
     private void clickKey(Binding b, int button) {
         if (listening != null && listening.owner() == b.owner()) {
             // A click while waiting: middle/side buttons bind where allowed, anything else cancels.
-            if (button >= GLFW.GLFW_MOUSE_BUTTON_MIDDLE) bind(b, KeySetting.mouseCode(button), 0);
+            if (button >= InputConstants.MOUSE_BUTTON_MIDDLE) bind(b, KeySetting.mouseCode(button), 0);
             else listening = null;
             return;
         }
-        if (button == GLFW.GLFW_MOUSE_BUTTON_RIGHT) {
+        if (button == InputConstants.MOUSE_BUTTON_RIGHT) {
             if (b.owner() == menuKey()) Keybinds.reset(b);
-            else Keybinds.rebind(b, GLFW.GLFW_KEY_UNKNOWN);
+            else Keybinds.rebind(b, Keys.NONE);
             refresh();
             return;
         }
-        if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
+        if (button == InputConstants.MOUSE_BUTTON_LEFT) {
             listening = b;
             pendingModifier = -1;
         }
@@ -299,14 +300,14 @@ public final class KeybindsScreen extends EvadePanelScreen {
     }
 
     @Override
-    public boolean keyPressed(KeyInput input) {
+    public boolean keyPressed(KeyEvent input) {
         if (listening != null) {
             int key = input.key();
-            if (key == GLFW.GLFW_KEY_ESCAPE) { listening = null; pendingModifier = -1; return true; }
-            if (key == GLFW.GLFW_KEY_DELETE || key == GLFW.GLFW_KEY_BACKSPACE) {
+            if (key == InputConstants.KEY_ESCAPE) { listening = null; pendingModifier = -1; return true; }
+            if (key == InputConstants.KEY_DELETE || key == InputConstants.KEY_BACKSPACE) {
                 Binding b = listening;
                 listening = null;
-                if (b.owner() == menuKey()) Keybinds.reset(b); else Keybinds.rebind(b, GLFW.GLFW_KEY_UNKNOWN);
+                if (b.owner() == menuKey()) Keybinds.reset(b); else Keybinds.rebind(b, Keys.NONE);
                 refresh();
                 return true;
             }
@@ -318,19 +319,19 @@ public final class KeybindsScreen extends EvadePanelScreen {
             int mods = 0;
             if (listening.kind() == Keybinds.Kind.MOD) {
                 int m = input.modifiers();
-                if ((m & GLFW.GLFW_MOD_CONTROL) != 0) mods |= Keybinds.CTRL;
-                if ((m & GLFW.GLFW_MOD_SHIFT) != 0) mods |= Keybinds.SHIFT;
-                if ((m & GLFW.GLFW_MOD_ALT) != 0) mods |= Keybinds.ALT;
+                if ((m & InputConstants.MOD_CONTROL) != 0) mods |= Keybinds.CTRL;
+                if ((m & InputConstants.MOD_SHIFT) != 0) mods |= Keybinds.SHIFT;
+                if ((m & InputConstants.MOD_ALT) != 0) mods |= Keybinds.ALT;
             }
             bind(listening, key, mods);
             return true;
         }
-        if (input.key() == GLFW.GLFW_KEY_ESCAPE && !searchFocused()) { close(); return true; }
+        if (input.key() == InputConstants.KEY_ESCAPE && !searchFocused()) { onClose(); return true; }
         return super.keyPressed(input);
     }
 
     @Override
-    public boolean keyReleased(KeyInput input) {
+    public boolean keyReleased(KeyEvent input) {
         if (listening != null && pendingModifier >= 0 && input.key() == pendingModifier) {
             bind(listening, pendingModifier, 0);
             return true;
@@ -339,7 +340,7 @@ public final class KeybindsScreen extends EvadePanelScreen {
     }
 
     @Override
-    public boolean mouseClicked(Click click, boolean doubled) {
+    public boolean mouseClicked(MouseButtonEvent click, boolean doubled) {
         boolean wasListening = listening != null;
         Binding before = listening;
         boolean handled = super.mouseClicked(click, doubled);
@@ -351,7 +352,7 @@ public final class KeybindsScreen extends EvadePanelScreen {
     @Override protected int footerHeight() { return 30; }
 
     @Override
-    protected void renderFooter(DrawContext ctx, int x1, int y, int x2, int mx, int my) {
+    protected void renderFooter(GuiGraphics ctx, int x1, int y, int x2, int mx, int my) {
         float mid = y + 15;
         String hint = listening != null ? "Press a key · hold Ctrl, Shift or Alt with it for a combo · Esc cancels · Delete clears"
                 : "Each mod’s page has its key too, set to toggle or hold.";

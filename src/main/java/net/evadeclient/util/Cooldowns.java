@@ -2,10 +2,9 @@ package net.evadeclient.util;
 
 import net.evadeclient.EvadeClient;
 import net.evadeclient.mixin.ItemCooldownManagerAccessor;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.util.Identifier;
-
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.resources.Identifier;
 import java.lang.reflect.Method;
 import java.lang.reflect.RecordComponent;
 import java.util.Collections;
@@ -29,16 +28,16 @@ public final class Cooldowns {
     /** {@link #activeCached()}'s result, the tick it was read on and the player it belongs to. */
     private static Map<Identifier, Cooldown> cached = Map.of();
     private static long cachedTick = Long.MIN_VALUE;
-    private static ClientPlayerEntity cachedPlayer;
+    private static LocalPlayer cachedPlayer;
 
     private Cooldowns() {}
 
     /** The local player's active cooldowns, read fresh (empty without a player). */
     public static Map<Identifier, Cooldown> active() {
-        ClientPlayerEntity player = MinecraftClient.getInstance().player;
+        LocalPlayer player = Minecraft.getInstance().player;
         if (player == null) return Map.of();
         Map<Identifier, Cooldown> out = new LinkedHashMap<>();
-        var acc = (ItemCooldownManagerAccessor) player.getItemCooldownManager();
+        var acc = (ItemCooldownManagerAccessor) player.getCooldowns();
         int now = acc.evade$getTick();
         for (Map.Entry<Identifier, ?> e : acc.evade$getEntries().entrySet()) {
             int[] se = read(e.getValue());
@@ -54,7 +53,7 @@ public final class Cooldowns {
      * widget, its tick logic and every hotbar slot share one read. Unmodifiable. Render/client thread only.
      */
     public static Map<Identifier, Cooldown> activeCached() {
-        ClientPlayerEntity player = MinecraftClient.getInstance().player;
+        LocalPlayer player = Minecraft.getInstance().player;
         if (player == null) {
             cachedPlayer = null;
             cached = Map.of();

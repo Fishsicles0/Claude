@@ -2,10 +2,10 @@ package net.evadeclient.mixin;
 
 import com.mojang.blaze3d.buffers.GpuBuffer;
 import com.mojang.blaze3d.buffers.GpuBufferSlice;
+import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import net.evadeclient.render.ui.Glass;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.Framebuffer;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.render.GuiRenderer;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -28,14 +28,14 @@ public abstract class GuiRendererGlassMixin {
     @Shadow @Final private List<Object> draws;
 
     @Shadow
-    private void render(Supplier<String> nameSupplier, Framebuffer framebuffer, GpuBufferSlice fogBuffer, GpuBufferSlice dynamicTransformsBuffer,
+    private void executeDrawRange(Supplier<String> nameSupplier, RenderTarget framebuffer, GpuBufferSlice fogBuffer, GpuBufferSlice dynamicTransformsBuffer,
                         GpuBuffer buffer, VertexFormat.IndexType indexType, int from, int to) {}
 
     @Unique private boolean evade$splitting;
 
-    @Inject(method = "render(Ljava/util/function/Supplier;Lnet/minecraft/client/gl/Framebuffer;Lcom/mojang/blaze3d/buffers/GpuBufferSlice;Lcom/mojang/blaze3d/buffers/GpuBufferSlice;Lcom/mojang/blaze3d/buffers/GpuBuffer;Lcom/mojang/blaze3d/vertex/VertexFormat$IndexType;II)V",
+    @Inject(method = "executeDrawRange(Ljava/util/function/Supplier;Lcom/mojang/blaze3d/pipeline/RenderTarget;Lcom/mojang/blaze3d/buffers/GpuBufferSlice;Lcom/mojang/blaze3d/buffers/GpuBufferSlice;Lcom/mojang/blaze3d/buffers/GpuBuffer;Lcom/mojang/blaze3d/vertex/VertexFormat$IndexType;II)V",
             at = @At("HEAD"), cancellable = true)
-    private void evade$glassSplit(Supplier<String> name, Framebuffer fb, GpuBufferSlice fog, GpuBufferSlice dyn, GpuBuffer buffer,
+    private void evade$glassSplit(Supplier<String> name, RenderTarget fb, GpuBufferSlice fog, GpuBufferSlice dyn, GpuBuffer buffer,
                                   VertexFormat.IndexType indexType, int from, int to, CallbackInfo ci) {
         if (evade$splitting) return;
         int split = evade$next(from, to);
@@ -45,12 +45,12 @@ public abstract class GuiRendererGlassMixin {
         try {
             int start = from;
             while (split >= 0) {
-                if (split > start) render(name, fb, fog, dyn, buffer, indexType, start, split);
+                if (split > start) executeDrawRange(name, fb, fog, dyn, buffer, indexType, start, split);
                 Glass.capture(Glass.slotNeedingCapture(((GlassGuiDrawAccessor) draws.get(split)).evade$pipeline()), fb);
                 start = split;
                 split = evade$next(start + 1, to);
             }
-            render(name, fb, fog, dyn, buffer, indexType, start, to);
+            executeDrawRange(name, fb, fog, dyn, buffer, indexType, start, to);
         } finally {
             evade$splitting = false;
         }
@@ -65,7 +65,7 @@ public abstract class GuiRendererGlassMixin {
 
     @Inject(method = "render(Lcom/mojang/blaze3d/buffers/GpuBufferSlice;)V", at = @At("RETURN"))
     private void evade$glassFrame(GpuBufferSlice fog, CallbackInfo ci) {
-        var gr = MinecraftClient.getInstance().gameRenderer;
+        var gr = Minecraft.getInstance().gameRenderer;
         if (gr != null && ((GlassGameRendererAccessor) gr).evade$guiRenderer() == (Object) this) Glass.endFrame();
     }
 }

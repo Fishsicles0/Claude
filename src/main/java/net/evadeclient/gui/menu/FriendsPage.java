@@ -20,8 +20,7 @@ import net.evadeclient.util.Theme;
 import net.evadeclient.util.Tokens;
 import net.evadeclient.util.UiFont;
 import net.evadeclient.util.UiFont.Role;
-import net.minecraft.client.MinecraftClient;
-
+import net.minecraft.client.Minecraft;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -458,7 +457,7 @@ public final class FriendsPage {
             }
             for (var p : party.invited())
                 rows.add(person("pi:" + p.uuid(), MojangNames.shown(p.uuid(), p.name()), "Invited  ·  waiting for them", p.uuid(), away, null, List.of()));
-            String here = SocialClient.currentServer(MinecraftClient.getInstance());
+            String here = SocialClient.currentServer(Minecraft.getInstance());
             if (lead && party.members().size() > 1) rows.add(person("pbring", "Bring party here", here != null
                     ? "Asks your party to join you on " + here + " (they choose)" : "Join a multiplayer server first", null, 0, null,
                     here == null ? List.of() : List.of(new Btn("pbring", "Bring", 1, () -> act("pbring", SocialJoin.summonParty(), "Party", "Asked your party to join you")))));

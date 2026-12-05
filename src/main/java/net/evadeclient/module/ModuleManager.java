@@ -1,5 +1,6 @@
 package net.evadeclient.module;
 
+import net.evadeclient.util.Keys;
 import net.evadeclient.EvadeClient;
 import net.evadeclient.module.client.ArmorHud;
 import net.evadeclient.module.client.ClientSettings;
@@ -11,17 +12,15 @@ import net.evadeclient.gui.EvadeMenu;
 import net.evadeclient.setting.KeySetting;
 import net.evadeclient.setting.Setting;
 import net.evadeclient.util.Notifications;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.world.entity.Entity;
 import net.evadeclient.module.client.CooldownHud;
 import net.evadeclient.module.visuals.*;
 import net.evadeclient.module.misc.*;
 import net.evadeclient.render.RenderContext;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.option.KeyBinding;
-import net.minecraft.client.util.InputUtil;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.entity.Entity;
-import org.lwjgl.glfw.GLFW;
-
+import com.mojang.blaze3d.platform.InputConstants;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -38,7 +37,7 @@ public class ModuleManager {
     /** Hold-mode mods switched on by their key that turn off again when it is let go. */
     private final List<Module> heldOn = new ArrayList<>();
     /** The world the enable hooks were last applied for (null outside a world). */
-    private ClientWorld lastWorld;
+    private ClientLevel lastWorld;
 
     public ModuleManager() {
         // Visuals & quality of life
@@ -230,10 +229,10 @@ public class ModuleManager {
     }
 
     public void onTick() {
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
         pollKeybinds(mc);
         trackWorld(mc);
-        if (mc.player == null || mc.world == null) return;
+        if (mc.player == null || mc.level == null) return;
         net.evadeclient.util.Combat.tick(mc);
         for (Module m : modules) {
             if (!m.isEnabled()) continue;
@@ -250,8 +249,8 @@ public class ModuleManager {
      * get their onEnable once a world has loaded. Modules that change game options undo them when you leave,
      * so the game never saves Evade's values as your own, and apply them again on the next join.
      */
-    private void trackWorld(MinecraftClient mc) {
-        ClientWorld world = mc.player == null ? null : mc.world;
+    private void trackWorld(Minecraft mc) {
+        ClientLevel world = mc.player == null ? null : mc.level;
         if (world == lastWorld) return;
         if (world == null) {
             for (Module m : modules) {
@@ -272,10 +271,10 @@ public class ModuleManager {
     }
 
     public void onRender(RenderContext ctx) {
-        MinecraftClient mc = MinecraftClient.getInstance();
-        if (mc.player == null || mc.world == null) return;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || mc.level == null) return;
         // The HUD editor shows a clean world: no schematic boxes, chunk or region lines, light levels while it's open.
-        boolean editing = mc.currentScreen instanceof net.evadeclient.gui.HudEditorScreen;
+        boolean editing = mc.screen instanceof net.evadeclient.gui.HudEditorScreen;
         for (Module m : modules) {
             if (!m.isEnabled()) continue;
             if (editing && (m instanceof net.evadeclient.module.misc.Schematics || m instanceof net.evadeclient.module.visuals.ChunkBorders
@@ -320,7 +319,7 @@ public class ModuleManager {
 
     /** Called by the input mixins for a key (GLFW code) or mouse button ({@link KeySetting#mouseCode}) press. */
     public void queueBindPress(int code) {
-        if (code == GLFW.GLFW_KEY_UNKNOWN || bindPresses.size() >= 64) return;
+        if (code == Keys.NONE || bindPresses.size() >= 64) return;
         // The modifiers held at the moment of the press travel with it (packed under the code).
         bindPresses.add(((long) code << 8) | net.evadeclient.util.Keybinds.heldMods());
     }
@@ -329,11 +328,11 @@ public class ModuleManager {
      * Toggles modules and opens the menu for every bound key pressed since the last tick. Presses are queued by
      * the input mixins (only while no screen is open and F3 isn't held), so a tap shorter than a tick still counts.
      */
-    private void pollKeybinds(MinecraftClient mc) {
+    private void pollKeybinds(Minecraft mc) {
         ClientSettings cs = get(ClientSettings.class);
         // Backstop: the menu must always be reachable, whatever a config or share code says.
         int menuKey = cs.menuKey.get();
-        if (menuKey == GLFW.GLFW_KEY_UNKNOWN || !cs.menuKey.accepts(menuKey)) {
+        if (menuKey == Keys.NONE || !cs.menuKey.accepts(menuKey)) {
             cs.menuKey.reset();
             menuKey = cs.menuKey.get();
         }
@@ -341,7 +340,7 @@ public class ModuleManager {
         while ((packed = bindPresses.poll()) != null) {
             int code = (int) (packed >> 8), held = (int) (packed & 0xFF);
             if (code == menuKey) {
-                if (mc.currentScreen == null) mc.setScreen(new EvadeMenu());
+                if (mc.screen == null) mc.setScreen(new EvadeMenu());
                 continue;
             }
             // Binds whose modifiers are all held; only the most specific of them fire, so Ctrl + K doesn't also
@@ -366,21 +365,21 @@ public class ModuleManager {
     }
 
     /** Hold-mode mods turn off once their key is let go, the bind changes, or a screen opens. */
-    private void releaseHeld(MinecraftClient mc) {
+    private void releaseHeld(Minecraft mc) {
         if (heldOn.isEmpty()) return;
         for (java.util.Iterator<Module> it = heldOn.iterator(); it.hasNext(); ) {
             Module m = it.next();
-            boolean down = m.isHoldBind() && mc.currentScreen == null && physicallyDown(mc, m.getKey());
+            boolean down = m.isHoldBind() && mc.screen == null && physicallyDown(mc, m.getKey());
             if (down && m.isEnabled()) continue;
             it.remove();
             if (m.isEnabled() && m.isHoldBind()) m.setEnabled(false);
         }
     }
 
-    private static boolean physicallyDown(MinecraftClient mc, int code) {
-        if (code == GLFW.GLFW_KEY_UNKNOWN || mc.getWindow() == null) return false;
-        if (KeySetting.isMouse(code)) return GLFW.glfwGetMouseButton(mc.getWindow().getHandle(), KeySetting.mouseButton(code)) == GLFW.GLFW_PRESS;
-        return InputUtil.isKeyPressed(mc.getWindow(), code);
+    private static boolean physicallyDown(Minecraft mc, int code) {
+        if (code == Keys.NONE || mc.getWindow() == null) return false;
+        if (KeySetting.isMouse(code)) return Keys.mouseDown(KeySetting.mouseButton(code));
+        return Keys.keyDown(code);
     }
 
     /** Hold-mode mods currently held on (for tests). */
@@ -393,7 +392,7 @@ public class ModuleManager {
      */
     public List<String> usersOf(int code, Object self) {
         List<String> out = new ArrayList<>();
-        if (code == GLFW.GLFW_KEY_UNKNOWN) return out;
+        if (code == Keys.NONE) return out;
         for (Module m : modules) {
             if (m != self && m.getKey() == code) out.add(m.getName());
             for (Setting<?> s : m.getSettings()) {
@@ -403,15 +402,15 @@ public class ModuleManager {
                 out.add(named ? k.getName() : m.getName() + " " + k.getName());
             }
         }
-        var mc = MinecraftClient.getInstance();
+        var mc = Minecraft.getInstance();
         if (mc.options != null) {
-            for (KeyBinding kb : mc.options.allKeys) {
+            for (KeyMapping kb : mc.options.keyMappings) {
                 if (kb == self || kb.isUnbound()) continue;
-                InputUtil.Key bound = net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper.getBoundKeyOf(kb);
-                int c = switch (bound.getCategory()) {
-                    case KEYSYM -> bound.getCode();
-                    case MOUSE -> KeySetting.mouseCode(bound.getCode());
-                    default -> GLFW.GLFW_KEY_UNKNOWN;
+                InputConstants.Key bound = net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper.getBoundKeyOf(kb);
+                int c = switch (bound.getType()) {
+                    case KEYSYM -> bound.getValue();
+                    case MOUSE -> KeySetting.mouseCode(bound.getValue());
+                    default -> Keys.NONE;
                 };
                 if (c == code) out.add(net.evadeclient.util.Keybinds.gameName(kb)); // the name Keybinds shows
             }

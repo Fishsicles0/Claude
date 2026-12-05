@@ -7,12 +7,10 @@ import net.evadeclient.module.ModuleManager;
 import net.evadeclient.module.client.ClientSettings;
 import net.evadeclient.setting.KeySetting;
 import net.evadeclient.setting.Setting;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.option.KeyBinding;
-import net.minecraft.client.util.InputUtil;
-import net.minecraft.text.Text;
-import org.lwjgl.glfw.GLFW;
-
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
+import com.mojang.blaze3d.platform.InputConstants;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -36,7 +34,7 @@ public final class Keybinds {
      * is only ever set for mod toggle keys.
      */
     public record Binding(Kind kind, Object owner, String name, String group, int code, int mods, boolean hold) {
-        public boolean bound() { return code != GLFW.GLFW_KEY_UNKNOWN; }
+        public boolean bound() { return code != Keys.NONE; }
         public boolean game() { return kind == Kind.GAME; }
         /** "Ctrl + Shift + K", or "None". */
         public String keyText() { return comboName(code, mods); }
@@ -46,22 +44,22 @@ public final class Keybinds {
 
     /** The modifier flags held right now. */
     public static int heldMods() {
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
         if (mc == null || mc.getWindow() == null) return 0;
         var w = mc.getWindow();
         int m = 0;
-        if (InputUtil.isKeyPressed(w, GLFW.GLFW_KEY_LEFT_CONTROL) || InputUtil.isKeyPressed(w, GLFW.GLFW_KEY_RIGHT_CONTROL)) m |= CTRL;
-        if (InputUtil.isKeyPressed(w, GLFW.GLFW_KEY_LEFT_SHIFT) || InputUtil.isKeyPressed(w, GLFW.GLFW_KEY_RIGHT_SHIFT)) m |= SHIFT;
-        if (InputUtil.isKeyPressed(w, GLFW.GLFW_KEY_LEFT_ALT) || InputUtil.isKeyPressed(w, GLFW.GLFW_KEY_RIGHT_ALT)) m |= ALT;
+        if (Keys.keyDown(InputConstants.KEY_LCONTROL) || Keys.keyDown(InputConstants.KEY_RCONTROL)) m |= CTRL;
+        if (Keys.keyDown(InputConstants.KEY_LSHIFT) || Keys.keyDown(InputConstants.KEY_RSHIFT)) m |= SHIFT;
+        if (Keys.keyDown(InputConstants.KEY_LALT) || Keys.keyDown(InputConstants.KEY_RALT)) m |= ALT;
         return m;
     }
 
     /** The modifier flag a key is (both sides count), or 0 for any other key. */
     public static int modifierOf(int code) {
         return switch (code) {
-            case GLFW.GLFW_KEY_LEFT_CONTROL, GLFW.GLFW_KEY_RIGHT_CONTROL -> CTRL;
-            case GLFW.GLFW_KEY_LEFT_SHIFT, GLFW.GLFW_KEY_RIGHT_SHIFT -> SHIFT;
-            case GLFW.GLFW_KEY_LEFT_ALT, GLFW.GLFW_KEY_RIGHT_ALT -> ALT;
+            case InputConstants.KEY_LCONTROL, InputConstants.KEY_RCONTROL -> CTRL;
+            case InputConstants.KEY_LSHIFT, InputConstants.KEY_RSHIFT -> SHIFT;
+            case InputConstants.KEY_LALT, InputConstants.KEY_RALT -> ALT;
             default -> 0;
         };
     }
@@ -76,7 +74,7 @@ public final class Keybinds {
     }
 
     public static String comboName(int code, int mods) {
-        if (code == GLFW.GLFW_KEY_UNKNOWN) return "None";
+        if (code == Keys.NONE) return "None";
         return modsPrefix(mods) + KeySetting.keyName(code);
     }
 
@@ -97,11 +95,11 @@ public final class Keybinds {
             }
         }
         out.addAll(net.evadeclient.module.misc.TextHotkeys.bindings());
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
         if (mc != null && mc.options != null) {
-            for (KeyBinding kb : mc.options.allKeys) {
+            for (KeyMapping kb : mc.options.keyMappings) {
                 String group;
-                try { group = kb.getCategory().getLabel().getString(); } catch (RuntimeException e) { group = "Game"; }
+                try { group = kb.getCategory().label().getString(); } catch (RuntimeException e) { group = "Game"; }
                 out.add(new Binding(Kind.GAME, kb, gameName(kb), group, gameCode(kb), 0, false));
             }
         }
@@ -110,12 +108,12 @@ public final class Keybinds {
 
     /** "Zoom Key", or "Waypoints Quick Add Key" when the setting's name doesn't already say which mod it is. */
     /** A vanilla key's name in sentence case; the two hotbar "Activator" keys get the plain names players know them by. */
-    public static String gameName(KeyBinding kb) {
-        return switch (kb.getId()) {
+    public static String gameName(KeyMapping kb) {
+        return switch (kb.getName()) {
             case "key.saveToolbarActivator" -> "Save hotbar";
             case "key.loadToolbarActivator" -> "Load hotbar";
             // Sentence case like every other label ("Pick block", "Save hotbar").
-            default -> net.evadeclient.gui.menu.SettingsPage.sentence(Text.translatable(kb.getId()).getString());
+            default -> net.evadeclient.gui.menu.SettingsPage.sentence(Component.translatable(kb.getName()).getString());
         };
     }
 
@@ -174,13 +172,13 @@ public final class Keybinds {
     }
 
     /** A game binding's key as Evade stores codes (mouse buttons as {@link KeySetting#mouseCode}). */
-    public static int gameCode(KeyBinding kb) {
-        if (kb.isUnbound()) return GLFW.GLFW_KEY_UNKNOWN;
-        InputUtil.Key bound = net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper.getBoundKeyOf(kb);
-        return switch (bound.getCategory()) {
-            case KEYSYM -> bound.getCode();
-            case MOUSE -> KeySetting.mouseCode(bound.getCode());
-            default -> GLFW.GLFW_KEY_UNKNOWN;
+    public static int gameCode(KeyMapping kb) {
+        if (kb.isUnbound()) return Keys.NONE;
+        InputConstants.Key bound = net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper.getBoundKeyOf(kb);
+        return switch (bound.getType()) {
+            case KEYSYM -> bound.getValue();
+            case MOUSE -> KeySetting.mouseCode(bound.getValue());
+            default -> Keys.NONE;
         };
     }
 
@@ -226,23 +224,23 @@ public final class Keybinds {
     public static boolean rebind(Binding b, int code) {
         switch (b.owner()) {
             case Module m -> {
-                if (code != GLFW.GLFW_KEY_UNKNOWN && !KeySetting.isValidKey(code) && !KeySetting.isValidMouse(code)) return false;
+                if (code != Keys.NONE && !KeySetting.isValidKey(code) && !KeySetting.isValidMouse(code)) return false;
                 m.setKey(code);
             }
             case KeySetting k -> {
                 if (!k.accepts(code)) return false;
-                if (code == GLFW.GLFW_KEY_UNKNOWN && EvadeClient.modules.get(ClientSettings.class).menuKey == k) return false;
+                if (code == Keys.NONE && EvadeClient.modules.get(ClientSettings.class).menuKey == k) return false;
                 k.set(code);
             }
             case net.evadeclient.module.misc.TextHotkeys.Hotkey h -> {
-                if (code != GLFW.GLFW_KEY_UNKNOWN && !net.evadeclient.module.misc.TextHotkeys.validKey(code)) return false;
+                if (code != Keys.NONE && !net.evadeclient.module.misc.TextHotkeys.validKey(code)) return false;
                 h.key = code;
-                if (code == GLFW.GLFW_KEY_UNKNOWN) h.mods = 0;
+                if (code == Keys.NONE) h.mods = 0;
             }
-            case KeyBinding kb -> {
-                InputUtil.Key key = code == GLFW.GLFW_KEY_UNKNOWN ? InputUtil.UNKNOWN_KEY
-                        : KeySetting.isMouse(code) ? InputUtil.Type.MOUSE.createFromCode(KeySetting.mouseButton(code))
-                        : InputUtil.Type.KEYSYM.createFromCode(code);
+            case KeyMapping kb -> {
+                InputConstants.Key key = code == Keys.NONE ? InputConstants.UNKNOWN
+                        : KeySetting.isMouse(code) ? InputConstants.Type.MOUSE.getOrCreate(KeySetting.mouseButton(code))
+                        : Keys.KEYBOARD.getOrCreate(code);
                 setGameKey(kb, key);
             }
             default -> { return false; }
@@ -260,7 +258,7 @@ public final class Keybinds {
                 m.setHoldBind(false);
             }
             case KeySetting k -> k.reset();
-            case KeyBinding kb -> setGameKey(kb, kb.getDefaultKey());
+            case KeyMapping kb -> setGameKey(kb, kb.getDefaultKey());
             default -> {}
         }
         saveAfter(b);
@@ -271,20 +269,20 @@ public final class Keybinds {
         return switch (b.owner()) {
             case Module m -> m.getKey() == EvadeClient.config.defaultKey(m) && m.getBindMods() == 0 && !m.isHoldBind();
             case KeySetting k -> k.isDefault();
-            case KeyBinding kb -> kb.isDefault();
+            case KeyMapping kb -> kb.isDefault();
             default -> true;
         };
     }
 
-    private static void setGameKey(KeyBinding kb, InputUtil.Key key) {
-        kb.setBoundKey(key);
-        KeyBinding.updateKeysByCode();
+    private static void setGameKey(KeyMapping kb, InputConstants.Key key) {
+        kb.setKey(key);
+        KeyMapping.resetMapping();
     }
 
     private static void saveAfter(Binding b) {
         if (b.game()) {
-            MinecraftClient mc = MinecraftClient.getInstance();
-            if (mc.options != null) mc.options.write();
+            Minecraft mc = Minecraft.getInstance();
+            if (mc.options != null) mc.options.save();
         } else if (EvadeClient.config != null) {
             EvadeClient.config.save();
         }

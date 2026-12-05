@@ -2,9 +2,8 @@ package net.evadeclient.module.hud;
 
 import net.evadeclient.module.TextHudModule;
 import net.evadeclient.util.Theme;
-import net.minecraft.entity.Entity;
-import net.minecraft.util.math.Vec3d;
-
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.Vec3;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -20,12 +19,12 @@ public class ReachHud extends TextHudModule {
 
     @Override
     public void onAttack(Entity target) {
-        Vec3d eye = mc.player.getEyePos();
+        Vec3 eye = mc.player.getEyePosition();
         var box = target.getBoundingBox();
         double x = Math.max(box.minX, Math.min(eye.x, box.maxX));
         double y = Math.max(box.minY, Math.min(eye.y, box.maxY));
         double z = Math.max(box.minZ, Math.min(eye.z, box.maxZ));
-        last = Math.sqrt(eye.squaredDistanceTo(x, y, z));
+        last = Math.sqrt(eye.distanceToSqr(x, y, z));
         when = System.currentTimeMillis();
     }
 

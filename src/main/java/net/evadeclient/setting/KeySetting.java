@@ -1,9 +1,9 @@
 package net.evadeclient.setting;
 
+import net.evadeclient.util.Keys;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonPrimitive;
-import net.minecraft.client.util.InputUtil;
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 
 /**
  * A key the user picks in the menu (e.g. "hold to zoom"). Codes are GLFW key codes; codes of -100 and below are
@@ -13,7 +13,7 @@ public class KeySetting extends Setting<Integer> {
     /** Mouse button {@code b} is stored as {@code MOUSE_BASE - b}. */
     public static final int MOUSE_BASE = -100;
     /** Lowest and highest mouse button that can be bound: middle (2) up to GLFW's last button (7). Left/right never. */
-    public static final int FIRST_MOUSE_BUTTON = GLFW.GLFW_MOUSE_BUTTON_MIDDLE, LAST_MOUSE_BUTTON = GLFW.GLFW_MOUSE_BUTTON_LAST;
+    public static final int FIRST_MOUSE_BUTTON = InputConstants.MOUSE_BUTTON_MIDDLE, LAST_MOUSE_BUTTON = Keys.LAST_MOUSE_BUTTON;
 
     /** Whether a mouse button may be bound here (true only for hold keys such as Zoom Key and Freelook Key). */
     public final boolean allowMouse;
@@ -26,10 +26,10 @@ public class KeySetting extends Setting<Integer> {
     }
 
     public boolean isDown() {
-        var mc = net.minecraft.client.MinecraftClient.getInstance();
-        if (value == GLFW.GLFW_KEY_UNKNOWN || mc.currentScreen != null) return false;
-        if (isMouse(value)) return GLFW.glfwGetMouseButton(mc.getWindow().getHandle(), mouseButton(value)) == GLFW.GLFW_PRESS;
-        return InputUtil.isKeyPressed(mc.getWindow(), value);
+        var mc = net.minecraft.client.Minecraft.getInstance();
+        if (value == Keys.NONE || mc.screen != null) return false;
+        if (isMouse(value)) return Keys.mouseDown(mouseButton(value));
+        return Keys.keyDown(value);
     }
 
     /** Whether {@code code} is a value this setting can hold. */
@@ -37,13 +37,13 @@ public class KeySetting extends Setting<Integer> {
         return isValidKey(code) || (allowMouse && isValidMouse(code));
     }
 
-    @Override public JsonElement toJson() { return new JsonPrimitive(value); }
+    @Override public JsonElement toJson() { return new JsonPrimitive(Keys.toStored(value)); }
 
     /** Configs and share codes can hold anything: keep only real keys (and mouse buttons where allowed). */
     @Override
     public void fromJson(JsonElement json) {
         int code;
-        try { code = json.getAsInt(); } catch (RuntimeException e) { reset(); return; }
+        try { code = Keys.fromStored(json.getAsInt()); } catch (RuntimeException e) { reset(); return; }
         if (accepts(code)) value = code; else reset();
     }
 
@@ -59,7 +59,7 @@ public class KeySetting extends Setting<Integer> {
 
     /** "None" or a real keyboard key. */
     public static boolean isValidKey(int code) {
-        return code == GLFW.GLFW_KEY_UNKNOWN || (code >= GLFW.GLFW_KEY_SPACE && code <= GLFW.GLFW_KEY_LAST);
+        return code == Keys.NONE || (code >= Keys.FIRST && code <= Keys.LAST);
     }
 
     /** A bindable mouse button code (middle or side buttons). */
@@ -68,8 +68,8 @@ public class KeySetting extends Setting<Integer> {
     }
 
     public static String keyName(int key) {
-        if (key == GLFW.GLFW_KEY_UNKNOWN) return "None";
-        if (isMouse(key)) return InputUtil.Type.MOUSE.createFromCode(mouseButton(key)).getLocalizedText().getString();
-        return InputUtil.Type.KEYSYM.createFromCode(key).getLocalizedText().getString();
+        if (key == Keys.NONE) return "None";
+        if (isMouse(key)) return InputConstants.Type.MOUSE.getOrCreate(mouseButton(key)).getDisplayName().getString();
+        return Keys.KEYBOARD.getOrCreate(key).getDisplayName().getString();
     }
 }

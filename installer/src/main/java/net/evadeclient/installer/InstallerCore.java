@@ -54,7 +54,19 @@ public final class InstallerCore {
     public static final String SITE = System.getProperty("evade.siteBase", System.getProperty("evade.site", "https://evadeclient.com"));
     public static final String PROFILE_KEY = "evade-client", PROFILE_NAME = "Evade Client";
     public static final String VERSION_ID = "evade-client-" + MC_VERSION;
-    private static final String FABRIC_META = "https://meta.fabricmc.net/v2/versions/loader/" + MC_VERSION;
+    private static final String FABRIC_META_ROOT = "https://meta.fabricmc.net/v2/versions/loader/";
+    /**
+     * The Minecraft version the launcher's pages are showing (the selected instance's; see {@link GameVersions}): what
+     * Modrinth searches, add-ons and mod checks are for. Installs never read it: they take the version from their release.
+     */
+    private static volatile String shown = MC_VERSION;
+
+    static String mc() { return shown; }
+
+    static void showVersion(String mc) { shown = GameVersions.orDefault(mc).id(); }
+
+    /** The Minecraft Launcher version id of Evade's Fabric profile for {@code mc} ("evade-client-1.21.11"). */
+    static String versionId(String mc) { return "evade-client-" + mc; }
     private static final String MODRINTH = "https://api.modrinth.com/v2/project/fabric-api/version";
     /** Simple Voice Chat by henkelmax. All Rights Reserved, so we never host it: players get it straight from Modrinth. */
     private static final String SVC = "https://api.modrinth.com/v2/project/simple-voice-chat/version";
@@ -181,14 +193,22 @@ public final class InstallerCore {
                           boolean performanceMods, boolean installClips, boolean shaders,
                           String profileKey, String profileName, String javaDir,
                           boolean packFeatures, boolean dynamicLights, java.util.Set<String> optional,
-                          java.util.Set<String> shaderPacks) {
+                          java.util.Set<String> shaderPacks, String minecraft) {
         /**
          * {@code optional}: the {@link OptionalMods} groups switched on (none: the default); {@code shaderPacks}: the
          * {@link ShaderPacks} keys ticked for the Shaders option (null: the defaults).
          */
         public Options {
+            if (minecraft == null) minecraft = MC_VERSION;
             optional = optional == null ? java.util.Set.of() : java.util.Set.copyOf(optional);
             shaderPacks = java.util.Collections.unmodifiableSet(ShaderPacks.clean(shaderPacks));
+        }
+        public Options(Path minecraftDir, Path gameDir, int memoryGb, boolean copySettings, boolean voiceChat,
+                       boolean performanceMods, boolean installClips, boolean shaders,
+                       String profileKey, String profileName, String javaDir,
+                       boolean packFeatures, boolean dynamicLights, java.util.Set<String> optional, java.util.Set<String> shaderPacks) {
+            this(minecraftDir, gameDir, memoryGb, copySettings, voiceChat, performanceMods, installClips, shaders,
+                    profileKey, profileName, javaDir, packFeatures, dynamicLights, optional, shaderPacks, MC_VERSION);
         }
         public Options(Path minecraftDir, Path gameDir, int memoryGb, boolean copySettings, boolean voiceChat,
                        boolean performanceMods, boolean installClips, boolean shaders,
@@ -229,13 +249,14 @@ public final class InstallerCore {
                           ModFile iris, ModFile irisSodium, ModFile shaderPack,
                           java.util.List<ModFile> packFeatures, ModFile dynamicLights,
                           java.util.Map<String, java.util.List<ModFile>> optional,
-                          java.util.Map<String, ModFile> shaderPacks) {
+                          java.util.Map<String, ModFile> shaderPacks, String minecraft) {
         /**
          * {@code optional}: each {@link OptionalMods} group's files (with their libraries); a missing group isn't available.
          * {@code shaderPacks}: each {@link ShaderPacks} key's newest pack on Modrinth; a missing key isn't available.
          * {@code shaderPack} is Photon's (the same as {@code shaderPacks.get("photon")}).
          */
         public Release {
+            if (minecraft == null) minecraft = MC_VERSION;
             optional = optional == null ? java.util.Map.of() : java.util.Map.copyOf(optional);
             if (shaderPacks == null) shaderPacks = shaderPack == null ? java.util.Map.of() : java.util.Map.of(ShaderPacks.PHOTON.key(), shaderPack);
             else shaderPacks = java.util.Map.copyOf(shaderPacks);
@@ -249,7 +270,18 @@ public final class InstallerCore {
                        java.util.Map<String, java.util.List<ModFile>> optional) {
             this(evadeVersion, evadeUrl, evadeSha256, loaderVersion, fabricApiVersion, fabricApiUrl, fabricApiSha512, fabricApiFile,
                     voiceChat, performance, clipsVersion, clipsUrl, clipsSha256, ffmpegUrl, ffmpegShaUrl, iris, irisSodium, shaderPack,
-                    packFeatures, dynamicLights, optional, null);
+                    packFeatures, dynamicLights, optional, null, MC_VERSION);
+        }
+        public Release(String evadeVersion, String evadeUrl, String evadeSha256, String loaderVersion,
+                       String fabricApiVersion, String fabricApiUrl, String fabricApiSha512, String fabricApiFile,
+                       ModFile voiceChat, java.util.List<ModFile> performance,
+                       String clipsVersion, String clipsUrl, String clipsSha256, String ffmpegUrl, String ffmpegShaUrl,
+                       ModFile iris, ModFile irisSodium, ModFile shaderPack,
+                       java.util.List<ModFile> packFeatures, ModFile dynamicLights,
+                       java.util.Map<String, java.util.List<ModFile>> optional, java.util.Map<String, ModFile> shaderPacks) {
+            this(evadeVersion, evadeUrl, evadeSha256, loaderVersion, fabricApiVersion, fabricApiUrl, fabricApiSha512, fabricApiFile,
+                    voiceChat, performance, clipsVersion, clipsUrl, clipsSha256, ffmpegUrl, ffmpegShaUrl, iris, irisSodium, shaderPack,
+                    packFeatures, dynamicLights, optional, shaderPacks, MC_VERSION);
         }
         public Release(String evadeVersion, String evadeUrl, String evadeSha256, String loaderVersion,
                        String fabricApiVersion, String fabricApiUrl, String fabricApiSha512, String fabricApiFile,
@@ -331,6 +363,15 @@ public final class InstallerCore {
      * Modrinth); the optional extras never fail the lookup, they're just left out.
      */
     public Release fetchRelease() throws IOException, InterruptedException {
+        return fetchRelease(MC_VERSION);
+    }
+
+    /**
+     * What to install for Minecraft {@code mc}: Evade's build for it (version.json lists the {@value #MC_VERSION} build
+     * at the top, and every other version's under "versions"), and each extra mod's build for {@code mc} on Modrinth.
+     */
+    public Release fetchRelease(String mc) throws IOException, InterruptedException {
+        if (!GameVersions.supported(mc)) throw new IOException("Evade isn't made for Minecraft " + mc);
         JsonObject site;
         try {
             // never a cached copy; signature (when enabled) and never-older checks in ReleaseManifest
@@ -338,24 +379,26 @@ public final class InstallerCore {
         } catch (IOException | RuntimeException e) {
             throw new IOException(e.getMessage() != null && e.getMessage().contains("release list") ? e.getMessage() : "Couldn't reach " + host(SITE), e);
         }
-        String evadeVersion = str(site, "version"), file0 = ReleaseManifest.safeFile(str(site, "file"));
-        String evadeSha = str(site, "sha256");
+        JsonObject build = buildFor(site, mc);
+        if (build == null) throw new IOException("Evade for Minecraft " + mc + " isn't out yet");
+        String evadeVersion = str(build, "version"), file0 = ReleaseManifest.safeFile(str(build, "file"));
+        String evadeSha = str(build, "sha256");
         if (evadeVersion == null || file0 == null || !ReleaseManifest.sha256(evadeSha))
             throw new IOException(host(SITE) + " sent an incomplete version list");
         String evadeUrl = SITE + "/" + file0 + bust(evadeSha);
 
         String loader = null;
         try {
-            for (JsonElement e : getJson(FABRIC_META).getAsJsonArray()) {
+            for (JsonElement e : getJson(FABRIC_META_ROOT + mc).getAsJsonArray()) {
                 JsonObject l = e.getAsJsonObject().getAsJsonObject("loader");
                 if (l.get("stable").getAsBoolean()) { loader = l.get("version").getAsString(); break; }
             }
         } catch (IOException | RuntimeException e) {
             throw new IOException("Couldn't reach Fabric (meta.fabricmc.net)", e);
         }
-        if (loader == null) throw new IOException("No stable Fabric Loader found for " + MC_VERSION);
+        if (loader == null) throw new IOException("No stable Fabric Loader found for " + mc);
 
-        String query = "?game_versions=" + enc("[\"" + MC_VERSION + "\"]") + "&loaders=" + enc("[\"fabric\"]");
+        String query = "?game_versions=" + enc("[\"" + mc + "\"]") + "&loaders=" + enc("[\"fabric\"]");
         JsonObject api = null;
         String apiVersion = null, apiUrl = null, apiSha = null, apiFile = null;
         try {
@@ -379,7 +422,7 @@ public final class InstallerCore {
         } catch (IOException | RuntimeException e) {
             throw new IOException("Couldn't reach Modrinth (Fabric API)", e);
         }
-        if (api == null || apiUrl == null || apiFile == null) throw new IOException("No Fabric API release found for " + MC_VERSION);
+        if (api == null || apiUrl == null || apiFile == null) throw new IOException("No Fabric API release found for " + mc);
 
         ModFile voice = null;
         try { voice = latestOnModrinth("Simple Voice Chat", SVC + query); } catch (Exception e) { /* optional: install without voice chat */ }
@@ -415,7 +458,7 @@ public final class InstallerCore {
             for (ShaderPacks.Pack sp : ShaderPacks.ALL) {
                 if (sp.ours()) continue;
                 try {
-                    ModFile f = shaderPackOnModrinth(sp);
+                    ModFile f = shaderPackOnModrinth(sp, mc);
                     if (f != null) shaderPacks.put(sp.key(), f);
                 } catch (Exception e) { /* Iris still installs; that pack is reported as not available */ }
             }
@@ -448,7 +491,22 @@ public final class InstallerCore {
             if (all && !files.isEmpty()) optional.put(g.key(), files);
         }
         return new Release(evadeVersion, evadeUrl, evadeSha, loader, apiVersion, apiUrl, apiSha, apiFile, voice, perf,
-                clipsVersion, clipsUrl, clipsSha, ffUrl, ffSha, iris, irisSodium, pack, packFeatures, dynamicLights, optional, shaderPacks);
+                clipsVersion, clipsUrl, clipsSha, ffUrl, ffSha, iris, irisSodium, pack, packFeatures, dynamicLights, optional, shaderPacks, mc);
+    }
+
+    /**
+     * Evade's build for {@code mc} in version.json: the top level for {@value #MC_VERSION} (as every launcher before
+     * versions expects), {@code "versions": {"26.3": {"version", "file", "sha256"}}} for the others. Null when the
+     * site doesn't list one.
+     */
+    static JsonObject buildFor(JsonObject site, String mc) {
+        String top = str(site, "minecraft");
+        if (mc.equals(top != null ? top : MC_VERSION)) return site;
+        if (site.has("versions") && site.get("versions").isJsonObject()) {
+            JsonElement e = site.getAsJsonObject("versions").get(mc);
+            if (e != null && e.isJsonObject()) return e.getAsJsonObject();
+        }
+        return null;
     }
 
     /**
@@ -485,8 +543,12 @@ public final class InstallerCore {
      * release), or null. For a pack published as one version per edition, only that edition's versions count.
      */
     ModFile shaderPackOnModrinth(ShaderPacks.Pack sp) throws IOException, InterruptedException {
+        return shaderPackOnModrinth(sp, MC_VERSION);
+    }
+
+    ModFile shaderPackOnModrinth(ShaderPacks.Pack sp, String mc) throws IOException, InterruptedException {
         JsonArray versions = getJson("https://api.modrinth.com/v2/project/" + sp.slug() + "/version?game_versions="
-                + enc("[\"" + MC_VERSION + "\"]") + "&loaders=" + enc("[\"iris\"]")).getAsJsonArray();
+                + enc("[\"" + mc + "\"]") + "&loaders=" + enc("[\"iris\"]")).getAsJsonArray();
         JsonObject pick = null, any = null;
         for (JsonElement e : versions) {
             JsonObject v = e.getAsJsonObject();
@@ -676,6 +738,9 @@ public final class InstallerCore {
      * @return what was left out (extras that couldn't be downloaded or aren't available right now), for the player
      */
     public List<String> install(Options o, Release r, Progress p) throws Exception {
+        // An instance stays on the Minecraft it was made for: never put another version's mods in it.
+        if (!o.minecraft().equals(r.minecraft()))
+            throw new IOException("This instance is for Minecraft " + o.minecraft() + ", not " + r.minecraft());
         Path mc = o.minecraftDir();
         Path game = o.gameDir();
         Path mods = game.resolve("mods");
@@ -688,11 +753,12 @@ public final class InstallerCore {
         p.update(0.05, "Setting up Fabric Loader " + r.loaderVersion());
         JsonObject profile;
         try {
-            profile = getJson(FABRIC_META + "/" + r.loaderVersion() + "/profile/json").getAsJsonObject();
+            profile = getJson(FABRIC_META_ROOT + r.minecraft() + "/" + r.loaderVersion() + "/profile/json").getAsJsonObject();
         } catch (IOException | RuntimeException e) {
             throw new IOException("Couldn't reach Fabric (meta.fabricmc.net)", e);
         }
-        profile.addProperty("id", VERSION_ID);
+        String versionId = versionId(r.minecraft());
+        profile.addProperty("id", versionId);
 
         Path staging = game.resolve(".evade-staging");
         try {
@@ -710,11 +776,11 @@ public final class InstallerCore {
             swapIn(mods, aside, List.of(api, evade), n -> n.startsWith("evade-client") || n.startsWith("fabric-api"));
             Set<String> placed = new HashSet<>(List.of(lower(api.getFileName().toString()), lower(evade.getFileName().toString())));
 
-            Path versionDir = mc.resolve("versions").resolve(VERSION_ID);
+            Path versionDir = mc.resolve("versions").resolve(versionId);
             Files.createDirectories(versionDir);
-            writeAtomic(versionDir.resolve(VERSION_ID + ".json"), GSON.toJson(profile));
+            writeAtomic(versionDir.resolve(versionId + ".json"), GSON.toJson(profile));
             // Some launchers expect a jar next to the json even though inheritsFrom supplies the real one.
-            Path stub = versionDir.resolve(VERSION_ID + ".jar");
+            Path stub = versionDir.resolve(versionId + ".jar");
             if (!Files.exists(stub)) Files.write(stub, new byte[0]);
 
             // 3. Extras: FPS mods, shaders and voice chat (each optional; a failure never stops the install).
@@ -745,7 +811,7 @@ public final class InstallerCore {
             marker.addProperty("evade", r.evadeVersion());
             marker.addProperty("loader", r.loaderVersion());
             marker.addProperty("fabricApi", r.fabricApiVersion());
-            marker.addProperty("minecraft", MC_VERSION);
+            marker.addProperty("minecraft", r.minecraft());
             marker.addProperty("installedAt", Instant.now().toString());
             if (clips != null) marker.addProperty("clips", clips);
             writeAtomic(game.resolve("evade-install.json"), GSON.toJson(marker));
@@ -1587,7 +1653,7 @@ public final class InstallerCore {
         prof.addProperty("type", "custom");
         if (!prof.has("created")) prof.addProperty("created", now);
         prof.addProperty("lastUsed", now); // newest, so the launcher selects it
-        prof.addProperty("lastVersionId", VERSION_ID);
+        prof.addProperty("lastVersionId", versionId(o.minecraft()));
         prof.addProperty("icon", iconDataUri());
         prof.addProperty("gameDir", o.gameDir().toAbsolutePath().toString());
         prof.addProperty("javaArgs", javaArgs(str(prof, "javaArgs"), o.memoryGb()));

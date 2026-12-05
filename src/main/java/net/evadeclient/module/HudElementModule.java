@@ -6,9 +6,8 @@ import net.evadeclient.setting.NumberSetting;
 import net.evadeclient.setting.Setting;
 import net.evadeclient.util.Theme;
 import net.evadeclient.util.UiFont;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.text.Style;
-
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Style;
 import java.util.Map;
 
 /**
@@ -78,7 +77,7 @@ public abstract class HudElementModule extends Module {
      * they use {@link #smoothStyle()}, rasterised for the scale they are drawn at. Kept for callers without a matrix.
      */
     public static final Style UI_FONT = Style.EMPTY
-            .withFont(new net.minecraft.text.StyleSpriteSource.Font(net.minecraft.util.Identifier.of("evade", "ui")));
+            .withFont(new net.minecraft.network.chat.FontDescription.Resource(net.minecraft.resources.Identifier.fromNamespaceAndPath("evade", "ui")));
 
     /** The smooth font for the element being drawn (set around {@link #render} by {@link #renderScaled}). */
     private static Style currentSmooth;
@@ -101,12 +100,12 @@ public abstract class HudElementModule extends Module {
      * {@code UiFont.style(BODY, g)} is then rasterised 1:1, so a scaled Smooth Font widget stays as sharp as an
      * unscaled one. Render thread only.
      */
-    public static int smoothRaster(DrawContext ctx) {
+    public static int smoothRaster(GuiGraphics ctx) {
         return Math.max(UiFont.MIN_G, Math.min(UiFont.MAX_G, Math.round(Theme.deviceScale(ctx))));
     }
 
     /** The smooth HUD font for text drawn under {@code ctx}'s current matrix (see {@link #smoothRaster}). */
-    public static Style hudFont(DrawContext ctx) {
+    public static Style hudFont(GuiGraphics ctx) {
         return UiFont.style(UiFont.Role.BODY, smoothRaster(ctx));
     }
 
@@ -144,15 +143,15 @@ public abstract class HudElementModule extends Module {
      *
      * @param preview true in the HUD editor: draw sample content if there's nothing to show.
      */
-    public abstract void render(DrawContext ctx, int left, int top, boolean preview);
+    public abstract void render(GuiGraphics ctx, int left, int top, boolean preview);
 
     /** Renders at the stored position with this element's scale and background style applied. */
-    public void renderScaled(DrawContext ctx, int screenW, int screenH, boolean preview) {
+    public void renderScaled(GuiGraphics ctx, int screenW, int screenH, boolean preview) {
         float s = scale.getFloat();
         int left = resolveX(screenW), top = resolveY(screenH);
-        ctx.getMatrices().pushMatrix();
-        ctx.getMatrices().translate(left + layoutDx, top + layoutDy);
-        ctx.getMatrices().scale(s, s);
+        ctx.pose().pushMatrix();
+        ctx.pose().translate(left + layoutDx, top + layoutDy);
+        ctx.pose().scale(s, s);
         Theme.hudStyle = backgroundStyle.get();
         Theme.hudOpacity = opacity.getFloat() / 100f;
         if (STYLE_PROBE != null) STYLE_PROBE.put(getName(), Theme.hudStyle);
@@ -166,14 +165,14 @@ public abstract class HudElementModule extends Module {
             if (preview) empty = false;
             Theme.hudStyle = "Evade";
             Theme.hudOpacity = 1f;
-            ctx.getMatrices().popMatrix();
+            ctx.pose().popMatrix();
         }
     }
 
     /** Visibility rules: hidden while a menu is open (chat excepted), or shown only around a fight. */
     public boolean shouldShow() {
-        var screen = mc.currentScreen;
-        if (hideInMenus.get() && screen != null && !(screen instanceof net.minecraft.client.gui.screen.ChatScreen)) return false;
+        var screen = mc.screen;
+        if (hideInMenus.get() && screen != null && !(screen instanceof net.minecraft.client.gui.screens.ChatScreen)) return false;
         return !combatOnly.get() || net.evadeclient.util.Combat.active();
     }
 
@@ -183,7 +182,7 @@ public abstract class HudElementModule extends Module {
      */
     public boolean isShowing() {
         if (!isEnabled() || empty) return false;
-        return mc.currentScreen instanceof net.evadeclient.gui.HudEditorScreen || shouldShow();
+        return mc.screen instanceof net.evadeclient.gui.HudEditorScreen || shouldShow();
     }
 
     /** Whether the element is still where a fresh install puts it (never dragged, or reset). */
@@ -196,7 +195,7 @@ public abstract class HudElementModule extends Module {
     }
 
     /** {@link #styled} results kept between frames (created on first use; cleared when the font changes). */
-    private java.util.Map<String, net.minecraft.text.MutableText> styledCache;
+    private java.util.Map<String, net.minecraft.network.chat.MutableComponent> styledCache;
     private Style styledCacheFont;
 
     /**
@@ -204,14 +203,14 @@ public abstract class HudElementModule extends Module {
      * gives back the same Text from frame to frame, so the game doesn't lay its characters out again (bidirectional
      * reordering included) every frame for labels that rarely change. Don't modify the result.
      */
-    protected net.minecraft.text.MutableText styled(String s) {
+    protected net.minecraft.network.chat.MutableComponent styled(String s) {
         Style font = smoothFont.get() ? smoothStyle() : null;
         if (styledCache == null) styledCache = new java.util.HashMap<>();
         if (!java.util.Objects.equals(font, styledCacheFont) || styledCache.size() >= 64) {
             styledCache.clear();
             styledCacheFont = font;
         }
-        net.minecraft.text.MutableText t = styledCache.get(s);
+        net.minecraft.network.chat.MutableComponent t = styledCache.get(s);
         if (t == null) {
             t = net.evadeclient.hud.HudDraw.styled(s, font != null);
             styledCache.put(s, t);

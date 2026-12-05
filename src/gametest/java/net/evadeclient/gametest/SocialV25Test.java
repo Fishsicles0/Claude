@@ -21,11 +21,10 @@ import net.evadeclient.social.SocialState;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.fabricmc.fabric.api.client.screen.v1.Screens;
-import net.minecraft.client.gui.screen.GameMenuScreen;
-import net.minecraft.text.ClickEvent;
-import net.minecraft.text.Style;
-import net.minecraft.text.Text;
-
+import net.minecraft.client.gui.screens.PauseScreen;
+import net.minecraft.network.chat.ClickEvent;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Style;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.LinkedHashMap;
@@ -51,7 +50,7 @@ public final class SocialV25Test {
         ctx.runOnClient(c -> {
             Friends.get().activate();
             SocialClient.setLoopback(true);
-            UUID me = c.getSession().getUuidOrNull() != null ? c.getSession().getUuidOrNull() : new UUID(0, 2);
+            UUID me = c.getUser().getProfileId() != null ? c.getUser().getProfileId() : new UUID(0, 2);
             SocialClient.injectForTest(SocialTest.state(me));
             OpenToFriends.resetForTest();
         });
@@ -78,30 +77,30 @@ public final class SocialV25Test {
         check(SocialPresence.duration(65 * 60_000L).equals("1h 5m") && SocialPresence.duration(30_000L) == null, "Presence: durations read 1h 5m, nothing under a minute");
 
         // 2. Open to Friends: the pause-menu button, the "turn it on in the launcher" screen without e4mc.
-        ctx.setScreen(() -> new GameMenuScreen(true));
+        ctx.setScreen(() -> new PauseScreen(true));
         ctx.waitTicks(2);
-        boolean button = ctx.computeOnClient(c -> Screens.getButtons(c.currentScreen).stream()
+        boolean button = ctx.computeOnClient(c -> Screens.getButtons(c.screen).stream()
                 .anyMatch(b -> b.getMessage().getString().startsWith("Open to Friends")));
         check(button, "Open to Friends: the pause menu has the button in singleplayer");
         ctx.runOnClient(c -> OpenToFriends.e4mcForTest(false));
         ctx.setScreen(() -> new OpenToFriendsScreen(null));
         ctx.waitTicks(2);
         ctx.takeScreenshot("v25-open-to-friends-no-e4mc");
-        check(ctx.computeOnClient(c -> c.currentScreen instanceof OpenToFriendsScreen), "Open to Friends: explains how to turn e4mc on");
+        check(ctx.computeOnClient(c -> c.screen instanceof OpenToFriendsScreen), "Open to Friends: explains how to turn e4mc on");
 
         // 3. e4mc's "Local game hosted on domain [...]" line: the address is read (also when e4mc hides it behind
         //    "click to copy"); other lines are left alone.
         String domains = ctx.computeOnClient(c -> {
             OpenToFriends.e4mcForTest(true);
-            Text shown = Text.literal("quiet-fox.eu.e4mc.link").setStyle(Style.EMPTY.withClickEvent(new ClickEvent.CopyToClipboard("quiet-fox.eu.e4mc.link")));
-            c.inGameHud.getChatHud().addMessage(Text.translatable("text.e4mc_minecraft.domainAssigned", shown));
+            Component shown = Component.literal("quiet-fox.eu.e4mc.link").setStyle(Style.EMPTY.withClickEvent(new ClickEvent.CopyToClipboard("quiet-fox.eu.e4mc.link")));
+            c.gui.getChat().addMessage(Component.translatable("text.e4mc_minecraft.domainAssigned", shown));
             String a = OpenToFriends.announcedForTest();
-            Text hidden = Text.literal("hidden, click to copy").setStyle(Style.EMPTY.withClickEvent(new ClickEvent.CopyToClipboard("Brave-Owl.us.e4mc.link")));
-            OpenToFriends.onChat(Text.translatable("text.e4mc_minecraft.domainAssigned", hidden));
+            Component hidden = Component.literal("hidden, click to copy").setStyle(Style.EMPTY.withClickEvent(new ClickEvent.CopyToClipboard("Brave-Owl.us.e4mc.link")));
+            OpenToFriends.onChat(Component.translatable("text.e4mc_minecraft.domainAssigned", hidden));
             String b = OpenToFriends.announcedForTest();
-            OpenToFriends.onChat(Text.translatable("text.e4mc_minecraft.domainAssigned", Text.literal("evil.example.com")));
+            OpenToFriends.onChat(Component.translatable("text.e4mc_minecraft.domainAssigned", Component.literal("evil.example.com")));
             String still = OpenToFriends.announcedForTest();
-            OpenToFriends.onChat(Text.translatable("text.e4mc_minecraft.closeServer"));
+            OpenToFriends.onChat(Component.translatable("text.e4mc_minecraft.closeServer"));
             return a + "|" + b + "|" + still + "|" + OpenToFriends.announcedForTest();
         });
         check(domains.equals("quiet-fox.eu.e4mc.link|brave-owl.us.e4mc.link|brave-owl.us.e4mc.link|null"),
@@ -136,8 +135,8 @@ public final class SocialV25Test {
             UUID u = UUID.randomUUID();
             PlayerCards.hide(u);
             boolean hidden = PlayerCards.isHidden(u);
-            PlayerCards.hide(c.player.getUuid()); // never yourself
-            boolean self = PlayerCards.isHidden(c.player.getUuid());
+            PlayerCards.hide(c.player.getUUID()); // never yourself
+            boolean self = PlayerCards.isHidden(c.player.getUUID());
             PlayerCards.show(u);
             return hidden && !self && !PlayerCards.isHidden(u) && PlayerCards.hiddenCount() == 0;
         });
@@ -145,7 +144,7 @@ public final class SocialV25Test {
         ctx.runOnClient(c -> PlayerCardScreen.openList(null));
         ctx.waitTicks(2);
         ctx.takeScreenshot("v25-player-cards");
-        check(ctx.computeOnClient(c -> c.currentScreen instanceof PlayerCardScreen), "Player cards: the player list opens");
+        check(ctx.computeOnClient(c -> c.screen instanceof PlayerCardScreen), "Player cards: the player list opens");
         ctx.setScreen(() -> null);
 
         // 6. Server API v2: widgets, player-card entries, prompts (answered on evade:reply), and the hello lists them.
@@ -165,8 +164,8 @@ public final class SocialV25Test {
         ctx.runOnClient(c -> ServerApi.handle("{\"type\":\"prompt.input\",\"id\":\"isle\",\"title\":\"Name your island\",\"text\":\"Up to 24 letters\",\"max\":24}"));
         ctx.waitTicks(3);
         ctx.takeScreenshot("v25-server-prompt");
-        check(ctx.computeOnClient(c -> c.currentScreen instanceof ServerPromptScreen), "Server API v2: a prompt shows once no other screen is open");
-        ctx.runOnClient(c -> c.currentScreen.close());
+        check(ctx.computeOnClient(c -> c.screen instanceof ServerPromptScreen), "Server API v2: a prompt shows once no other screen is open");
+        ctx.runOnClient(c -> c.screen.onClose());
         ctx.waitTicks(1);
         String reply = ctx.computeOnClient(c -> ApiPrompts.lastReplyForTest());
         check(reply != null && reply.contains("\"id\":\"isle\"") && reply.contains("\"cancelled\":true"), "Server API v2: closing a prompt answers 'cancelled' (" + reply + ")");
@@ -200,7 +199,7 @@ public final class SocialV25Test {
 
         // 9. Render queue: queue, status, remove.
         String queue = ctx.computeOnClient(c -> {
-            Path fake = c.runDirectory.toPath().resolve("evade").resolve("replays").resolve("queued-test.evrp");
+            Path fake = c.gameDirectory.toPath().resolve("evade").resolve("replays").resolve("queued-test.evrp");
             RenderQueue.add(fake, true);
             RenderQueue.add(fake, false); // the same replay again replaces it
             String s = RenderQueue.jobs().size() + "|" + RenderQueue.status() + "|" + RenderQueue.jobs().get(0).share();

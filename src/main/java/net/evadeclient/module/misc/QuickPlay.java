@@ -1,5 +1,6 @@
 package net.evadeclient.module.misc;
 
+import net.evadeclient.util.Keys;
 import net.evadeclient.EvadeClient;
 import net.evadeclient.gui.QuickPlayScreen;
 import net.evadeclient.module.Category;
@@ -9,9 +10,8 @@ import net.evadeclient.setting.KeySetting;
 import net.evadeclient.setting.StringSetting;
 import net.evadeclient.util.Hypixel;
 import net.evadeclient.util.Notifications;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.screen.Screen;
-import org.lwjgl.glfw.GLFW;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -96,7 +96,7 @@ public class QuickPlay extends Module {
     /** Shortest time between two commands sent from Quick Play. */
     private static final long COOLDOWN_MS = 1500;
 
-    private final KeySetting openKey = add(new KeySetting("Open Key", GLFW.GLFW_KEY_UNKNOWN)
+    private final KeySetting openKey = add(new KeySetting("Open Key", Keys.NONE)
             .describe("Opens the Quick Play picker in game. Unbound by default."));
     private final BooleanSetting closeOnPick = add(new BooleanSetting("Close On Pick", true)
             .describe("Close the picker after you click a mode. Off keeps it open (one command per click either way)."));
@@ -132,19 +132,19 @@ public class QuickPlay extends Module {
 
     /** Opens the picker over the current screen (or over the game); Esc goes back there. For menu buttons. */
     public static void open() {
-        MinecraftClient mc = MinecraftClient.getInstance();
-        open(mc.currentScreen);
+        Minecraft mc = Minecraft.getInstance();
+        open(mc.screen);
     }
 
     /** Opens the picker; Esc goes back to {@code parent} (null: the game). */
     public static void open(Screen parent) {
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
         mc.setScreen(new QuickPlayScreen(parent));
     }
 
     @Override
     public void onTick() {
-        boolean down = openKey.isDown() && mc.currentScreen == null;
+        boolean down = openKey.isDown() && mc.screen == null;
         if (down && !keyWasDown) open(null);
         keyWasDown = down;
     }
@@ -155,7 +155,7 @@ public class QuickPlay extends Module {
     @Override
     public void command(String[] args) {
         // Opened after chat has closed, or the chat screen closing would close the picker straight away.
-        MinecraftClient.getInstance().send(() -> open(null));
+        Minecraft.getInstance().schedule(() -> open(null));
     }
 
     @Override
@@ -171,7 +171,7 @@ public class QuickPlay extends Module {
      * Returns whether it was sent. Elsewhere it only shows a message.
      */
     public boolean play(Mode mode) {
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
         if (mode == null || find(mode.command()) == null) return false;
         if (!available()) {
             Notifications.push("Quick Play", "Only works on Hypixel", false);
@@ -179,9 +179,9 @@ public class QuickPlay extends Module {
         }
         long now = System.currentTimeMillis();
         if (now - lastSent < COOLDOWN_MS) return false;
-        if (mc.player == null || mc.getNetworkHandler() == null) return false;
+        if (mc.player == null || mc.getConnection() == null) return false;
         lastSent = now;
-        mc.getNetworkHandler().sendChatCommand(mode.command());
+        mc.getConnection().sendCommand(mode.command());
         remember(mode);
         return true;
     }

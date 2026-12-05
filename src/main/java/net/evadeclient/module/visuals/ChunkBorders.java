@@ -1,12 +1,14 @@
 package net.evadeclient.module.visuals;
 
+import net.evadeclient.util.Chunks;
+
 import net.evadeclient.module.Category;
 import net.evadeclient.module.Module;
 import net.evadeclient.render.RenderContext;
 import net.evadeclient.setting.BooleanSetting;
 import net.evadeclient.setting.ColorSetting;
 import net.evadeclient.setting.NumberSetting;
-import net.minecraft.util.math.ChunkPos;
+import net.minecraft.world.level.ChunkPos;
 
 /**
  * Draws chunk boundaries around you: a grid on your current chunk and corner posts on the ones next to it. The grid
@@ -34,12 +36,12 @@ public class ChunkBorders extends Module {
     @Override
     public void onRender(RenderContext ctx) {
         lines = 0;
-        if (mc.player == null || mc.world == null) return;
-        ChunkPos chunk = mc.player.getChunkPos();
-        int cx = chunk.getStartX(), cz = chunk.getStartZ();
+        if (mc.player == null || mc.level == null) return;
+        ChunkPos chunk = mc.player.chunkPosition();
+        int cx = chunk.getMinBlockX(), cz = chunk.getMinBlockZ();
         double py = mc.player.getY();
         int h = height.getInt();
-        int bottom = mc.world.getBottomY(), top = mc.world.getTopYInclusive() + 1;
+        int bottom = mc.level.getMinY(), top = mc.level.getMaxY() + 1;
         // Snapped to even heights so the rings don't move as you walk up and down; clamped to the build height.
         double y0 = Math.max(bottom, Math.floor((py - h) / 2.0) * 2);
         double y1 = Math.min(top, Math.ceil((py + h) / 2.0) * 2);

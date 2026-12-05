@@ -1,10 +1,9 @@
 package net.evadeclient.util;
 
-import net.minecraft.client.gui.DrawContext;
-
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.client.gui.GuiGraphics;
 
 /**
  * Waypoint icons: a small set of 9 x 9 pixel symbols Evade draws itself (no textures), tinted in the point's colour
@@ -127,7 +126,7 @@ public final class WaypointIcons {
     }
 
     /** Draw {@code name} with its top-left at (x, y), {@code px} GUI pixels per icon pixel, in {@code color}. */
-    public static void draw(DrawContext ctx, String name, int x, int y, int px, int color) {
+    public static void draw(GuiGraphics ctx, String name, int x, int y, int px, int color) {
         String[] rows = ICONS.get(name);
         if (rows == null || px <= 0) return;
         int rim = Theme.fa(0xC0000000);

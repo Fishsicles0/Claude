@@ -10,11 +10,10 @@ import net.evadeclient.setting.ModeSetting;
 import net.evadeclient.setting.NumberSetting;
 import net.evadeclient.setting.StringSetting;
 import net.evadeclient.util.Notifications;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.ServerInfo;
-import net.minecraft.util.Formatting;
-import net.minecraft.util.StringHelper;
-
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ServerData;
+import net.minecraft.util.StringUtil;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -109,7 +108,7 @@ public class AutoGG extends Module {
     public static void onGame(String text) {
         AutoGG gg = instance();
         if (gg == null || !gg.isEnabled() || text == null || EvadeClient.mc().player == null) return;
-        String line = Formatting.strip(text); // legacy § colour codes would hide the start of the line from the patterns
+        String line = ChatFormatting.stripFormatting(text); // legacy § colour codes would hide the start of the line from the patterns
         // Player chat relayed as a system line never counts, whatever the preset.
         if (looksLikePlayerChat(line)) return;
         if (gg.find(gg.endPattern(), line)) gg.gameEnded();
@@ -121,7 +120,7 @@ public class AutoGG extends Module {
         AutoGG gg = instance();
         if (gg == null || !gg.isEnabled() || text == null || EvadeClient.mc().player == null) return;
         if (!gg.triggerSource.is("System + Chat")) return;
-        String line = Formatting.strip(text);
+        String line = ChatFormatting.stripFormatting(text);
         // Test what was said, without the "<Steve> " or "[VIP] Steve: " in front.
         Matcher m = CHAT.matcher(line);
         if (m.find()) line = line.substring(m.end());
@@ -132,7 +131,7 @@ public class AutoGG extends Module {
     public static boolean matches(String text) {
         if (text == null) return false;
         AutoGG gg = instance();
-        String line = Formatting.strip(text);
+        String line = ChatFormatting.stripFormatting(text);
         return gg == null ? END.matcher(line).find() : gg.find(gg.endPattern(), line);
     }
 
@@ -221,9 +220,9 @@ public class AutoGG extends Module {
     /** The preset in use: Auto resolves to Hypixel on a Hypixel address, otherwise Generic. */
     public String activePreset() {
         if (!preset.is("Auto")) return preset.get();
-        MinecraftClient mc = EvadeClient.mc();
-        ServerInfo entry = mc.isInSingleplayer() ? null : mc.getCurrentServerEntry();
-        return entry != null && entry.address != null && entry.address.toLowerCase(Locale.ROOT).contains("hypixel")
+        Minecraft mc = EvadeClient.mc();
+        ServerData entry = mc.isLocalServer() ? null : mc.getCurrentServer();
+        return entry != null && entry.ip != null && entry.ip.toLowerCase(Locale.ROOT).contains("hypixel")
                 ? "Hypixel" : "Generic";
     }
 
@@ -291,7 +290,7 @@ public class AutoGG extends Module {
     /** {@code text} without characters chat refuses, cut to what fits the Channel; null when nothing is left. */
     private String clean(String text) {
         if (text == null) return null;
-        String s = StringHelper.stripInvalidChars(text).strip();
+        String s = StringUtil.filterText(text).strip();
         if (s.isEmpty() || s.startsWith("/")) return null;
         int max = MAX_CHAT - prefix().length();
         if (s.length() > max) {
@@ -336,8 +335,8 @@ public class AutoGG extends Module {
             pending = null;
             if (msg == null || mc.player == null) return;
             String prefix = prefix();
-            if (prefix.isEmpty()) mc.player.networkHandler.sendChatMessage(msg);
-            else mc.player.networkHandler.sendChatCommand(prefix + msg);
+            if (prefix.isEmpty()) mc.player.connection.sendChat(msg);
+            else mc.player.connection.sendCommand(prefix + msg);
         }
     }
 }

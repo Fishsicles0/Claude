@@ -1,14 +1,14 @@
 package net.evadeclient.module.client;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import net.evadeclient.module.Category;
 import net.evadeclient.module.Module;
 import net.evadeclient.setting.BooleanSetting;
 import net.evadeclient.setting.KeySetting;
-import org.lwjgl.glfw.GLFW;
 
 /** Client-wide options, shown on the menu's Settings page. */
 public class ClientSettings extends Module {
-    public final KeySetting menuKey = add(new KeySetting("Menu Key", GLFW.GLFW_KEY_RIGHT_SHIFT)
+    public final KeySetting menuKey = add(new KeySetting("Menu Key", InputConstants.KEY_RSHIFT)
             .describe("The key that opens the Evade menu."));
     public final net.evadeclient.setting.ModeSetting guiStyle =
             add(new net.evadeclient.setting.ModeSetting("GUI Style", "List", "List", "Cards", "Compact")
@@ -81,7 +81,7 @@ public class ClientSettings extends Module {
     @Override
     public void command(String[] args) {
         // After the chat screen has closed, or it would close the gallery straight away.
-        var mc = net.minecraft.client.MinecraftClient.getInstance();
-        mc.send(() -> mc.setScreen(new net.evadeclient.gui.kit.KitGalleryScreen(null)));
+        var mc = net.minecraft.client.Minecraft.getInstance();
+        mc.schedule(() -> mc.setScreen(new net.evadeclient.gui.kit.KitGalleryScreen(null)));
     }
 }

@@ -1,22 +1,22 @@
 package net.evadeclient.replay;
 
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.text.Text;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
 
 /** Shown while a replay loads or jumps (fast-forwarding through the recording). */
 public final class ReplayLoadingScreen extends Screen {
     private final ReplayPlayer player;
 
     public ReplayLoadingScreen(ReplayPlayer player) {
-        super(Text.literal("Loading replay"));
+        super(Component.literal("Loading replay"));
         this.player = player;
     }
 
     private final net.evadeclient.gui.kit.Kit kit = new net.evadeclient.gui.kit.Kit();
 
     @Override
-    public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
+    public void render(GuiGraphics ctx, int mouseX, int mouseY, float delta) {
         kit.begin(ctx, mouseX, mouseY);
         net.evadeclient.gui.kit.Paint.vgradient(ctx, 0, 0, width, height, 0, net.evadeclient.util.Tokens.N50 | 0xFF000000,
                 net.evadeclient.util.Tokens.N0 | 0xFF000000);
@@ -31,5 +31,5 @@ public final class ReplayLoadingScreen extends Screen {
     }
 
     @Override public boolean shouldCloseOnEsc() { return false; }
-    @Override public boolean shouldPause() { return false; }
+    @Override public boolean isPauseScreen() { return false; }
 }

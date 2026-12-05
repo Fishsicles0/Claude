@@ -1,21 +1,20 @@
 package net.evadeclient.gui.title;
 
 import com.google.common.util.concurrent.ThreadFactoryBuilder;
+import com.mojang.blaze3d.platform.NativeImage;
 import net.evadeclient.EvadeClient;
 import net.evadeclient.module.misc.TitleScreenModule;
 import net.evadeclient.util.Theme;
 import net.minecraft.SharedConstants;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.screen.world.WorldIcon;
-import net.minecraft.client.network.MultiplayerServerListPinger;
-import net.minecraft.client.network.ServerAddress;
-import net.minecraft.client.network.ServerInfo;
-import net.minecraft.client.option.ServerList;
-import net.minecraft.client.texture.NativeImage;
-import net.minecraft.network.NetworkingBackend;
-import net.minecraft.text.TranslatableTextContent;
-import net.minecraft.util.Identifier;
-
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.FaviconTexture;
+import net.minecraft.client.multiplayer.ServerData;
+import net.minecraft.client.multiplayer.ServerList;
+import net.minecraft.client.multiplayer.ServerStatusPinger;
+import net.minecraft.client.multiplayer.resolver.ServerAddress;
+import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.network.EventLoopGroupHolder;
 import java.net.UnknownHostException;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -26,7 +25,7 @@ import java.util.concurrent.Executors;
 /**
  * The servers the main menu offers to continue on: the last few joined (newest first, remembered by the Title
  * Screen module), then the top of the server list (servers.dat), up to {@link #MAX}. Each one gets its favicon from
- * servers.dat and a live status (players, ping) from the game's own {@link MultiplayerServerListPinger}, pinged on a
+ * servers.dat and a live status (players, ping) from the game's own {@link ServerStatusPinger}, pinged on a
  * small background pool exactly as the multiplayer screen does; the pinger's connections are ticked by the menu.
  * Results are kept for a minute, so going back and forth to the menu doesn't ping again.
  *
@@ -44,8 +43,8 @@ public final class RecentServers {
 
     /** One server on the menu: its list entry, favicon texture and when it was last pinged. */
     public static final class Entry {
-        public final ServerInfo info;
-        final WorldIcon icon;
+        public final ServerData info;
+        final FaviconTexture icon;
         private byte[] uploaded;
         private boolean hasIcon;
         long pingedAt = Long.MIN_VALUE / 2;
@@ -53,34 +52,34 @@ public final class RecentServers {
         private int shownOnline = -1, shownMax = -1;
         private long shownPing = -1;
         private String statusText = "", shortText = "";
-        private ServerInfo.Status shownStatus;
+        private ServerData.State shownStatus;
 
-        Entry(ServerInfo info, WorldIcon icon) {
+        Entry(ServerData info, FaviconTexture icon) {
             this.info = info;
             this.icon = icon;
         }
 
         /** The favicon texture, or null (the caller draws an icon instead). */
         public Identifier favicon() {
-            return hasIcon ? icon.getTextureId() : null;
+            return hasIcon ? icon.textureLocation() : null;
         }
 
         public String name() {
-            return info.name == null || info.name.isBlank() ? info.address : info.name;
+            return info.name == null || info.name.isBlank() ? info.ip : info.name;
         }
 
         /** Status line: "Pinging…", "1.2K online · 38 ms", "Offline", "Needs 1.21.4". */
         public String status() {
-            ServerInfo.Status st = info.getStatus();
+            ServerData.State st = info.state();
             int online = info.players == null ? -1 : info.players.online(), max = info.players == null ? -1 : info.players.max();
-            if (!live && (st == ServerInfo.Status.INITIAL || st == ServerInfo.Status.PINGING)) return info.address;
+            if (!live && (st == ServerData.State.INITIAL || st == ServerData.State.PINGING)) return info.ip;
             if (st == shownStatus && online == shownOnline && max == shownMax && info.ping == shownPing) return statusText;
             shownStatus = st;
             shownOnline = online;
             shownMax = max;
             shownPing = info.ping;
-            shortText = st == ServerInfo.Status.SUCCESSFUL && online >= 0 ? TitleArt.compact(online) + " online"
-                    : st == ServerInfo.Status.UNREACHABLE ? "Offline" : "";
+            shortText = st == ServerData.State.SUCCESSFUL && online >= 0 ? TitleArt.compact(online) + " online"
+                    : st == ServerData.State.UNREACHABLE ? "Offline" : "";
             statusText = switch (st) {
                 case INITIAL, PINGING -> "Pinging…";
                 case UNREACHABLE -> "Offline";
@@ -99,7 +98,7 @@ public final class RecentServers {
 
         /** Status dot colour: green online, amber incompatible, red offline, grey (pulsing) while pinging. */
         public int dot() {
-            return switch (info.getStatus()) {
+            return switch (info.state()) {
                 case SUCCESSFUL -> Theme.OK;
                 case INCOMPATIBLE -> Theme.WARN;
                 case UNREACHABLE -> Theme.DANGER;
@@ -112,24 +111,24 @@ public final class RecentServers {
         }
 
         void syncIcon() {
-            byte[] bytes = info.getFavicon();
+            byte[] bytes = info.getIconBytes();
             if (Arrays.equals(bytes, uploaded) && (bytes == null) != hasIcon) return;
             uploaded = bytes;
             hasIcon = false;
             if (icon.isClosed()) return;
             try {
-                if (bytes == null) icon.destroy();
+                if (bytes == null) icon.clear();
                 else {
-                    icon.load(NativeImage.read(bytes));
+                    icon.upload(NativeImage.read(bytes));
                     hasIcon = true;
                 }
             } catch (Throwable t) {
-                EvadeClient.LOG.debug("Title screen: bad favicon for {}", info.address, t);
+                EvadeClient.LOG.debug("Title screen: bad favicon for {}", info.ip, t);
             }
         }
     }
 
-    private final MultiplayerServerListPinger pinger = new MultiplayerServerListPinger();
+    private final ServerStatusPinger pinger = new ServerStatusPinger();
     private final List<Entry> entries = new ArrayList<>(MAX);
     private ServerList list;
 
@@ -144,10 +143,10 @@ public final class RecentServers {
 
     /** Re-reads servers.dat and the remembered servers, keeping the entries (and their status) that stay. */
     public void refresh(TitleScreenModule mod) {
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
         try {
             list = new ServerList(mc);
-            list.loadFile();
+            list.load();
         } catch (RuntimeException e) {
             EvadeClient.LOG.warn("Title screen couldn’t read the server list", e);
             list = null;
@@ -161,30 +160,30 @@ public final class RecentServers {
         }
         if (list != null) {
             for (int i = 0; i < list.size() && wanted.size() < MAX; i++) {
-                ServerInfo s = list.get(i);
-                if (s == null || s.address == null || s.address.isBlank() || !ServerAddress.isValid(s.address)) continue;
-                if (!contains(wanted, s.address)) wanted.add(new String[]{s.name, s.address});
+                ServerData s = list.get(i);
+                if (s == null || s.ip == null || s.ip.isBlank() || !ServerAddress.isValidAddress(s.ip)) continue;
+                if (!contains(wanted, s.ip)) wanted.add(new String[]{s.name, s.ip});
             }
         }
         List<Entry> next = new ArrayList<>(MAX);
         for (String[] w : wanted) {
             Entry keep = find(w[1]);
             if (keep != null) {
-                ServerInfo fromList = list == null ? null : list.get(w[1]);
+                ServerData fromList = list == null ? null : list.get(w[1]);
                 if (fromList != null) {
                     keep.info.name = fromList.name;
-                    if (fromList.getFavicon() != null) keep.info.setFavicon(fromList.getFavicon());
+                    if (fromList.getIconBytes() != null) keep.info.setIconBytes(fromList.getIconBytes());
                 }
                 next.add(keep);
                 continue;
             }
-            ServerInfo fromList = list == null ? null : list.get(w[1]);
-            ServerInfo info = new ServerInfo(fromList != null ? fromList.name : w[0], w[1], ServerInfo.ServerType.OTHER);
+            ServerData fromList = list == null ? null : list.get(w[1]);
+            ServerData info = new ServerData(fromList != null ? fromList.name : w[0], w[1], ServerData.Type.OTHER);
             if (fromList != null) {
-                info.setFavicon(fromList.getFavicon());
-                info.setResourcePackPolicy(fromList.getResourcePackPolicy());
+                info.setIconBytes(fromList.getIconBytes());
+                info.setResourcePackStatus(fromList.getResourcePackStatus());
             }
-            next.add(new Entry(info, WorldIcon.forServer(mc.getTextureManager(), w[1])));
+            next.add(new Entry(info, FaviconTexture.forServer(mc.getTextureManager(), w[1])));
         }
         for (Entry e : entries) if (!next.contains(e)) e.icon.close();
         entries.clear();
@@ -198,7 +197,7 @@ public final class RecentServers {
     }
 
     private Entry find(String address) {
-        for (Entry e : entries) if (e.info.address.equalsIgnoreCase(address)) return e;
+        for (Entry e : entries) if (e.info.ip.equalsIgnoreCase(address)) return e;
         return null;
     }
 
@@ -211,24 +210,24 @@ public final class RecentServers {
     public void pingStale(boolean allowed) {
         live = allowed;
         if (!allowed) return;
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
         long now = System.currentTimeMillis();
         for (Entry e : entries) {
-            ServerInfo s = e.info;
+            ServerData s = e.info;
             boolean stale = now - e.pingedAt > REPING_MS;
-            if (!stale && s.getStatus() != ServerInfo.Status.INITIAL) continue;
+            if (!stale && s.state() != ServerData.State.INITIAL) continue;
             e.pingedAt = now;
-            s.setStatus(ServerInfo.Status.PINGING);
-            NetworkingBackend backend = NetworkingBackend.remote(mc.options.shouldUseNativeTransport());
+            s.setState(ServerData.State.PINGING);
+            EventLoopGroupHolder backend = EventLoopGroupHolder.remote(mc.options.useNativeTransport());
             PINGS.submit(() -> {
                 try {
-                    pinger.add(s, () -> mc.execute(() -> onFavicon(e)), () -> s.setStatus(
-                            s.protocolVersion == SharedConstants.getGameVersion().protocolVersion()
-                                    ? ServerInfo.Status.SUCCESSFUL : ServerInfo.Status.INCOMPATIBLE), backend);
+                    pinger.pingServer(s, () -> mc.execute(() -> onFavicon(e)), () -> s.setState(
+                            s.protocol == SharedConstants.getCurrentVersion().protocolVersion()
+                                    ? ServerData.State.SUCCESSFUL : ServerData.State.INCOMPATIBLE), backend);
                 } catch (UnknownHostException ex) {
-                    s.setStatus(ServerInfo.Status.UNREACHABLE);
+                    s.setState(ServerData.State.UNREACHABLE);
                 } catch (Exception ex) {
-                    s.setStatus(ServerInfo.Status.UNREACHABLE);
+                    s.setState(ServerData.State.UNREACHABLE);
                 }
             });
         }
@@ -238,11 +237,11 @@ public final class RecentServers {
     private void onFavicon(Entry e) {
         e.syncIcon();
         if (list == null) return;
-        ServerInfo inList = list.get(e.info.address);
+        ServerData inList = list.get(e.info.ip);
         if (inList != null) {
-            inList.setFavicon(e.info.getFavicon());
+            inList.setIconBytes(e.info.getIconBytes());
             try {
-                list.saveFile();
+                list.save();
             } catch (RuntimeException ex) {
                 EvadeClient.LOG.debug("Title screen couldn’t save the server list", ex);
             }
@@ -253,19 +252,19 @@ public final class RecentServers {
     public void tick() {
         pinger.tick();
         for (Entry e : entries) {
-            if (e.info.getStatus() != ServerInfo.Status.PINGING) continue;
-            boolean failed = e.info.label != null && e.info.label.getContent() instanceof TranslatableTextContent t
+            if (e.info.state() != ServerData.State.PINGING) continue;
+            boolean failed = e.info.motd != null && e.info.motd.getContents() instanceof TranslatableContents t
                     && t.getKey().equals("multiplayer.status.cannot_connect");
-            if (failed || System.currentTimeMillis() - e.pingedAt > 12_000) e.info.setStatus(ServerInfo.Status.UNREACHABLE);
+            if (failed || System.currentTimeMillis() - e.pingedAt > 12_000) e.info.setState(ServerData.State.UNREACHABLE);
         }
     }
 
     /** The menu closed: drop open pings; the ones that didn't finish are pinged again next time. */
     public void cancel() {
-        pinger.cancel();
+        pinger.removeAll();
         for (Entry e : entries) {
-            if (e.info.getStatus() == ServerInfo.Status.PINGING) {
-                e.info.setStatus(ServerInfo.Status.INITIAL);
+            if (e.info.state() == ServerData.State.PINGING) {
+                e.info.setState(ServerData.State.INITIAL);
                 e.pingedAt = Long.MIN_VALUE / 2;
             }
         }

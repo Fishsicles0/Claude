@@ -161,7 +161,7 @@ final class Addons {
      * @param hasSodium   the Sodium this instance has or will get (plain number), or null when it has none
      */
     static Status decide(Addon a, String version, Gpu gpu, List<String> gpus, String wantsSodium, String hasSodium) {
-        if (version == null) return new Status(State.NOT_FOR_VERSION, null, "Not available for " + InstallerCore.MC_VERSION + " yet");
+        if (version == null) return new Status(State.NOT_FOR_VERSION, null, "Not available for " + InstallerCore.mc() + " yet");
         if (a.nvidiaOnly()) {
             String have = gpus == null || gpus.isEmpty() ? "" : String.join(", ", gpus);
             switch (gpu) {
@@ -177,7 +177,7 @@ final class Addons {
                 return new Status(State.SODIUM_MISMATCH, version, "Not available for this Sodium yet: " + a.name() + " " + version
                         + " needs Sodium " + wantsSodium + ", Evade uses " + hasSodium);
         }
-        return new Status(State.AVAILABLE, version, "Version " + version + " for Fabric " + InstallerCore.MC_VERSION);
+        return new Status(State.AVAILABLE, version, "Version " + version + " for Fabric " + InstallerCore.mc());
     }
 
     private static final Pattern PLAIN = Pattern.compile("(\\d+\\.\\d+\\.\\d+(?:-(?:alpha|beta|rc|pre)[.\\d]*)?)");
@@ -212,7 +212,7 @@ final class Addons {
      */
     static Status check(InstallerCore core, Addon a, Path gameDir, boolean perfOn, List<String> gpus) {
         try {
-            String query = "?game_versions=" + InstallerCore.enc("[\"" + InstallerCore.MC_VERSION + "\"]") + "&loaders=" + InstallerCore.enc("[\"fabric\"]");
+            String query = "?game_versions=" + InstallerCore.enc("[\"" + InstallerCore.mc() + "\"]") + "&loaders=" + InstallerCore.enc("[\"fabric\"]");
             String url = "https://api.modrinth.com/v2/project/" + a.projectId() + "/version" + query;
             InstallerCore.ModFile f = a.newest() ? core.newestOnModrinth(a.name(), url) : core.latestOnModrinth(a.name(), url);
             String wants = null, has = null;

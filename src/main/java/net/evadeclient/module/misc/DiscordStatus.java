@@ -11,8 +11,8 @@ import net.evadeclient.setting.StringSetting;
 import net.evadeclient.util.DiscordIpc;
 import net.evadeclient.util.Notifications;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.ServerInfo;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ServerData;
 
 /**
  * Discord Rich Presence: your Discord profile shows "Playing on &lt;server&gt;", "Singleplayer" or "In menus", with the
@@ -101,7 +101,7 @@ public class DiscordStatus extends Module {
         if (i != null) i.stop();
     }
 
-    private void clientTick(MinecraftClient mc) {
+    private void clientTick(Minecraft mc) {
         DiscordIpc i = ipc;
         if (i == null || !isEnabled()) return;
         if (--countdown > 0) return;
@@ -117,14 +117,14 @@ public class DiscordStatus extends Module {
     }
 
     /** The first status line, or null for no status at all. */
-    String details(MinecraftClient mc) {
-        if (mc.world == null || mc.player == null) return showInMenus.get() ? "In menus" : null;
-        if (mc.isInSingleplayer()) return "Singleplayer";
-        ServerInfo entry = mc.getCurrentServerEntry();
+    String details(Minecraft mc) {
+        if (mc.level == null || mc.player == null) return showInMenus.get() ? "In menus" : null;
+        if (mc.isLocalServer()) return "Singleplayer";
+        ServerData entry = mc.getCurrentServer();
         if (entry == null) return "Playing multiplayer";
         if (entry.isRealm()) return "Playing on Realms";
         if (hideAddress.get()) return "Playing multiplayer";
-        String shown = useListName.get() && entry.name != null && !entry.name.isBlank() ? entry.name : entry.address;
+        String shown = useListName.get() && entry.name != null && !entry.name.isBlank() ? entry.name : entry.ip;
         if (shown == null || shown.isBlank()) return "Playing multiplayer";
         shown = shown.strip();
         if (shown.length() > 100) shown = shown.substring(0, 100);
@@ -134,7 +134,7 @@ public class DiscordStatus extends Module {
     private JsonObject activity(String details) {
         JsonObject a = new JsonObject();
         a.addProperty("details", details);
-        a.addProperty("state", "Minecraft " + net.minecraft.SharedConstants.getGameVersion().name());
+        a.addProperty("state", "Minecraft " + net.minecraft.SharedConstants.getCurrentVersion().name());
         if (showTime.get()) {
             JsonObject ts = new JsonObject();
             ts.addProperty("start", timeFrom.is("Game Start") ? GAME_START : activitySince);

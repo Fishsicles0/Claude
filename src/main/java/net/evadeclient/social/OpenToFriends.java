@@ -7,18 +7,17 @@ import net.evadeclient.util.Notifications;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.Screens;
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.screen.GameMenuScreen;
-import net.minecraft.client.gui.tooltip.Tooltip;
-import net.minecraft.client.gui.widget.ButtonWidget;
-import net.minecraft.util.NetworkUtils;
-import net.minecraft.server.integrated.IntegratedServer;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.text.ClickEvent;
-import net.minecraft.text.Text;
-import net.minecraft.text.TranslatableTextContent;
-import net.minecraft.world.GameMode;
-
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.gui.screens.PauseScreen;
+import net.minecraft.client.server.IntegratedServer;
+import net.minecraft.network.chat.ClickEvent;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.HttpUtil;
+import net.minecraft.world.level.GameType;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -58,12 +57,12 @@ public final class OpenToFriends {
         if (registered) return;
         registered = true;
         ScreenEvents.AFTER_INIT.register((client, screen, w, h) -> {
-            if (screen instanceof GameMenuScreen && client.isIntegratedServerRunning() && client.getServer() != null
+            if (screen instanceof PauseScreen && client.hasSingleplayerServer() && client.getSingleplayerServer() != null
                     && !net.evadeclient.replay.ReplayPlayer.active()) {
-                Screens.getButtons(screen).add(ButtonWidget.builder(Text.literal(buttonLabel()),
+                Screens.getButtons(screen).add(Button.builder(Component.literal(buttonLabel()),
                                 b -> client.setScreen(new net.evadeclient.gui.OpenToFriendsScreen(screen)))
-                        .dimensions(w - 6 - 130, 6, 130, 20)
-                        .tooltip(Tooltip.of(Text.literal(e4mcInstalled()
+                        .bounds(w - 6 - 130, 6, 130, 20)
+                        .tooltip(Tooltip.create(Component.literal(e4mcInstalled()
                                 ? "Invite Evade friends and your party to this world. Only the people you pick get the address."
                                 : "Needs the Open to Friends extra: turn it on in the Evade launcher"))).build());
             }
@@ -86,9 +85,9 @@ public final class OpenToFriends {
 
     /** Whether this world is open to friends right now (e4mc gave it an address). */
     public static boolean open() {
-        MinecraftClient mc = MinecraftClient.getInstance();
-        IntegratedServer s = mc.getServer();
-        if (address != null && (s == null || !s.isRemote())) address = null; // world closed or left
+        Minecraft mc = Minecraft.getInstance();
+        IntegratedServer s = mc.getSingleplayerServer();
+        if (address != null && (s == null || !s.isPublished())) address = null; // world closed or left
         return address != null;
     }
 
@@ -106,20 +105,25 @@ public final class OpenToFriends {
      * them). Render thread. Returns an error to show, or null.
      */
     public static String start() {
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
         if (!e4mcInstalled()) return "e4mc isn't installed";
-        IntegratedServer s = mc.getServer();
-        if (s == null || !mc.isIntegratedServerRunning()) return "Open a singleplayer world first";
+        IntegratedServer s = mc.getSingleplayerServer();
+        if (s == null || !mc.hasSingleplayerServer()) return "Open a singleplayer world first";
         startedAt = System.currentTimeMillis();
-        if (s.isRemote()) {
+        if (s.isPublished()) {
             // Already open to LAN (e4mc started with it): its address came by in chat, unless that was before we listened.
             if (address == null) return "This world is already open to LAN. Close and reopen the world to share it with friends.";
             return null;
         }
-        GameMode mode = mc.interactionManager == null ? GameMode.SURVIVAL : mc.interactionManager.getCurrentGameMode();
-        boolean cheats = s.getSaveProperties().areCommandsAllowed();
+        GameType mode = mc.gameMode == null ? GameType.SURVIVAL : mc.gameMode.getPlayerMode();
+        boolean cheats = s.getWorldData().isAllowCommands();
         try {
-            if (!s.openToLan(mode, cheats, NetworkUtils.findLocalPort())) return "The world couldn't be opened";
+            //#if MC26
+            //$$ boolean ok = s.publishServer(net.minecraft.server.MinecraftServer.MultiplayerScope.LAN, cheats, HttpUtil.getAvailablePort());
+            //#else
+            boolean ok = s.publishServer(mode, cheats, HttpUtil.getAvailablePort());
+            //#endif
+            if (!ok) return "The world couldn't be opened";
         } catch (RuntimeException e) {
             EvadeClient.LOG.warn("Open to Friends: couldn't open the world", e);
             return "The world couldn't be opened";
@@ -129,23 +133,23 @@ public final class OpenToFriends {
 
     /** Stops sharing (e4mc's own "/e4mc stop"; the world stays open to LAN until you leave it). */
     public static void stop() {
-        MinecraftClient mc = MinecraftClient.getInstance();
-        if (mc.player != null && mc.player.networkHandler != null) mc.player.networkHandler.sendChatCommand("e4mc stop");
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player != null && mc.player.connection != null) mc.player.connection.sendCommand("e4mc stop");
         address = null;
         startedAt = 0;
     }
 
     /** Evade friends and party members playing in your world right now. Render thread. */
     public static int friendsInWorld() {
-        MinecraftClient mc = MinecraftClient.getInstance();
-        IntegratedServer s = mc.getServer();
+        Minecraft mc = Minecraft.getInstance();
+        IntegratedServer s = mc.getSingleplayerServer();
         if (s == null) return 0;
         SocialState st = SocialClient.state();
         int n = 0;
         try {
-            for (ServerPlayerEntity p : s.getPlayerManager().getPlayerList()) {
-                UUID u = p.getUuid();
-                if (u.equals(st.me()) || (mc.player != null && u.equals(mc.player.getUuid()))) continue;
+            for (ServerPlayer p : s.getPlayerList().getPlayers()) {
+                UUID u = p.getUUID();
+                if (u.equals(st.me()) || (mc.player != null && u.equals(mc.player.getUUID()))) continue;
                 if (st.isFriend(u) || (st.party() != null && st.party().has(u))) n++;
             }
         } catch (RuntimeException e) {
@@ -175,22 +179,22 @@ public final class OpenToFriends {
         for (UUID u : who) list.add(SocialState.hex(u));
         b.add("uuids", list);
         b.addProperty("address", a);
-        MinecraftClient mc = MinecraftClient.getInstance();
-        IntegratedServer s = mc.getServer();
-        if (s != null) b.addProperty("world", s.getSaveProperties().getLevelName());
+        Minecraft mc = Minecraft.getInstance();
+        IntegratedServer s = mc.getSingleplayerServer();
+        if (s != null) b.addProperty("world", s.getWorldData().getLevelName());
         return SocialClient.call("world.invite", b);
     }
 
     // ------------------------------------------------------------------ e4mc's chat line
 
     /** Every chat line the client adds (render thread): picks up e4mc's address when it announces one. */
-    public static void onChat(Text message) {
-        if (message == null || !(message.getContent() instanceof TranslatableTextContent t)) return;
+    public static void onChat(Component message) {
+        if (message == null || !(message.getContents() instanceof TranslatableContents t)) return;
         if (t.getKey().equals(KEY_CLOSED)) { address = null; startedAt = 0; return; }
         if (!t.getKey().equals(KEY_ASSIGNED)) return;
         String found = null;
         for (Object arg : t.getArgs()) {
-            if (arg instanceof Text a) {
+            if (arg instanceof Component a) {
                 found = domainIn(a);
                 if (found != null) break;
             } else if (arg instanceof String str && valid(str)) {
@@ -205,12 +209,12 @@ public final class OpenToFriends {
     }
 
     /** The domain in e4mc's argument: its copy-to-clipboard click (works when e4mc hides the domain), or its text. */
-    private static String domainIn(Text a) {
+    private static String domainIn(Component a) {
         String[] hit = new String[1];
         a.visit((style, str) -> {
             if (style.getClickEvent() instanceof ClickEvent.CopyToClipboard c && valid(c.value())) { hit[0] = normal(c.value()); return java.util.Optional.of(Boolean.TRUE); }
             return java.util.Optional.empty();
-        }, net.minecraft.text.Style.EMPTY);
+        }, net.minecraft.network.chat.Style.EMPTY);
         if (hit[0] != null) return hit[0];
         String s = a.getString();
         return valid(s) ? normal(s) : null;
@@ -231,7 +235,7 @@ public final class OpenToFriends {
         if (u == null || !valid(addr) || !SocialJoin.validAddress(addr)) return;
         String name = MojangNames.shown(u, SocialState.str(from, "name"));
         String world = SocialState.str(o, "world");
-        MinecraftClient.getInstance().execute(() -> {
+        Minecraft.getInstance().execute(() -> {
             SocialState s = SocialClient.state();
             if (s.blocked().stream().anyMatch(p -> p.uuid().equals(u))) return;
             synchronized (INVITES) {
@@ -239,7 +243,7 @@ public final class OpenToFriends {
                 INVITES.add(new Invite(u, name, addr, world, System.currentTimeMillis()));
                 while (INVITES.size() > 10) INVITES.remove(0);
             }
-            boolean inGame = MinecraftClient.getInstance().world != null;
+            boolean inGame = Minecraft.getInstance().level != null;
             String what = world.isBlank() ? "their world" : "their world “" + world + "”";
             // Inline Join / Dismiss on the toast (they work while a screen is open; in game the chat line has [Join]).
             Notifications.push("World invite", name + " invited you to " + what, Notifications.Level.INFO, 10_000,

@@ -7,16 +7,15 @@ import net.evadeclient.setting.BooleanSetting;
 import net.evadeclient.setting.ColorSetting;
 import net.evadeclient.setting.ModeSetting;
 import net.evadeclient.setting.NumberSetting;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.entity.Entity;
-import net.minecraft.text.ClickEvent;
-import net.minecraft.text.HoverEvent;
-import net.minecraft.text.Style;
-import net.minecraft.text.Text;
-import net.minecraft.util.Formatting;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.GlobalPos;
-
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
+import net.minecraft.network.chat.ClickEvent;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.HoverEvent;
+import net.minecraft.network.chat.Style;
+import net.minecraft.world.entity.Entity;
 import java.util.EnumSet;
 
 /**
@@ -57,7 +56,7 @@ public class Notifier extends Module {
     /** The connection seen last; a new one (another server or world) starts afresh. */
     private Object session;
     /** The player entity seen last tick (a new one after respawning or changing dimension) and whether it was dead. */
-    private ClientPlayerEntity player;
+    private LocalPlayer player;
     private boolean wasDead;
     /** Where the server last said you died, to catch a death that skipped the death screen (instant respawn). */
     private GlobalPos knownDeath;
@@ -95,19 +94,19 @@ public class Notifier extends Module {
 
     @Override
     public void onTick() {
-        ClientPlayerEntity p = mc.player;
-        if (p == null || mc.world == null) return;
+        LocalPlayer p = mc.player;
+        if (p == null || mc.level == null) return;
         syncSession();
-        boolean dead = p.isDead() || p.getHealth() <= 0;
+        boolean dead = p.isDeadOrDying() || p.getHealth() <= 0;
         if (p != player) {
             // Respawned, changed dimension or just joined. A new death spot with no death seen means an instant
             // respawn skipped it; the first player of a connection only notes the spot (that death is old news).
-            GlobalPos serverDeath = p.getLastDeathPos().orElse(null);
+            GlobalPos serverDeath = p.getLastDeathLocation().orElse(null);
             if (player != null && !wasDead && serverDeath != null && !serverDeath.equals(knownDeath)) onDeath(serverDeath);
             knownDeath = serverDeath;
             player = p;
         } else if (dead && !wasDead) {
-            onDeath(GlobalPos.create(mc.world.getRegistryKey(), p.getBlockPos()));
+            onDeath(GlobalPos.of(mc.level.dimension(), p.blockPosition()));
         }
         wasDead = dead;
         if (!dead) checkStatus(p);
@@ -115,7 +114,7 @@ public class Notifier extends Module {
 
     /** A new connection (another server, or a world opened again) starts the count and the alerts afresh. */
     private void syncSession() {
-        Object s = mc.getNetworkHandler();
+        Object s = mc.getConnection();
         if (s != session) {
             session = s;
             ownPops = 0;
@@ -133,32 +132,32 @@ public class Notifier extends Module {
 
     /** "You died at 120 64 -30 in minecraft:overworld", the coordinates click-to-copy. Never where coordinates are hidden. */
     private void deathMessage(GlobalPos at) {
-        if (mc.player == null || mc.player.hasReducedDebugInfo()) return;
+        if (mc.player == null || mc.player.isReducedDebugInfo()) return;
         BlockPos b = at.pos();
         String xyz = b.getX() + " " + b.getY() + " " + b.getZ();
         Style copy = Style.EMPTY.withColor(accent.get() & 0xFFFFFF)
                 .withClickEvent(new ClickEvent.CopyToClipboard(xyz))
-                .withHoverEvent(new HoverEvent.ShowText(Text.literal("Click to copy")));
-        AlertOutput.chat(Text.literal("You died at ").formatted(Formatting.GRAY)
-                .append(Text.literal(xyz).setStyle(copy))
-                .append(Text.literal(" in " + at.dimension().getValue()).formatted(Formatting.DARK_GRAY)));
+                .withHoverEvent(new HoverEvent.ShowText(Component.literal("Click to copy")));
+        AlertOutput.chat(Component.literal("You died at ").withStyle(ChatFormatting.GRAY)
+                .append(Component.literal(xyz).setStyle(copy))
+                .append(Component.literal(" in " + at.dimension().identifier()).withStyle(ChatFormatting.DARK_GRAY)));
     }
 
     /** Health, hunger, air and a full inventory: each alerts once, then waits until you have recovered. */
-    private void checkStatus(ClientPlayerEntity p) {
+    private void checkStatus(LocalPlayer p) {
         if (p.isCreative() || p.isSpectator()) return; // none of it matters there
         float health = p.getHealth();
         double hp = healthThreshold.get();
         latch(Alert.HEALTH, lowHealth.get(), health <= hp, health > hp + 2,
                 () -> alert("Low health", hearts(health) + " left"));
-        int food = p.getHungerManager().getFoodLevel();
+        int food = p.getFoodData().getFoodLevel();
         double fp = hungerThreshold.get();
         latch(Alert.HUNGER, lowHunger.get(), food <= fp, food > fp + 2,
                 () -> alert("Low hunger", "Food " + food + "/20: time to eat"));
-        int air = p.getAir(), maxAir = p.getMaxAir();
+        int air = p.getAirSupply(), maxAir = p.getMaxAirSupply();
         latch(Alert.AIR, lowAir.get(), maxAir > 0 && air <= maxAir * 0.3, air >= maxAir,
                 () -> alert("Low air", Math.max(0, Math.round(100f * air / maxAir)) + "% air left: surface"));
-        boolean full = p.getInventory().getEmptySlot() == -1;
+        boolean full = p.getInventory().getFreeSlot() == -1;
         latch(Alert.INVENTORY, inventoryFull.get(), full, !full,
                 () -> alert("Inventory full", "No free slot left"));
     }
@@ -183,7 +182,7 @@ public class Notifier extends Module {
 
     /** One alert through Output, in Accent Color, with the chosen Sound. */
     private void alert(String title, String body) {
-        AlertOutput.send(output.get(), Text.literal(title).withColor(accent.get() & 0xFFFFFF), title, body);
+        AlertOutput.send(output.get(), Component.literal(title).withColor(accent.get() & 0xFFFFFF), title, body);
         AlertOutput.play(sound.get(), 1.0f, 0.7f);
     }
 }

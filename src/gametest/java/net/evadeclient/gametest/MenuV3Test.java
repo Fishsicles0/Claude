@@ -1,5 +1,6 @@
 package net.evadeclient.gametest;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import net.evadeclient.EvadeClient;
 import net.evadeclient.config.MenuState;
 import net.evadeclient.gui.EvadeMenu;
@@ -13,8 +14,7 @@ import net.evadeclient.util.Notifications;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
-import net.minecraft.client.gui.screen.Screen;
-import org.lwjgl.glfw.GLFW;
+import net.minecraft.client.gui.screens.Screen;
 
 import java.util.Locale;
 
@@ -36,7 +36,7 @@ public final class MenuV3Test {
 
     private static void scale(ClientGameTestContext ctx, int w, int h, int gui) {
         ctx.getInput().resizeWindow(w, h);
-        ctx.runOnClient(c -> { c.options.getGuiScale().setValue(gui); c.onResolutionChanged(); });
+        ctx.runOnClient(c -> { c.options.guiScale().set(gui); c.resizeDisplay(); });
         ctx.waitTicks(3);
     }
 
@@ -63,19 +63,19 @@ public final class MenuV3Test {
             ctx.getInput().setCursorPos(560 * 2, 200 * 2);
             ctx.waitTicks(12);
             shot(ctx, "list-gui2");
-            double[] hud = ctx.computeOnClient(c -> ((EvadeMenu) c.currentScreen).controlCentreForTest("nav:HUD"));
+            double[] hud = ctx.computeOnClient(c -> ((EvadeMenu) c.screen).controlCentreForTest("nav:HUD"));
             check(hud != null && Math.abs(hud[0] - 132) < 4 && Math.abs(hud[1] - 232) < 4,
                     "Menu v3: the sidebar's HUD item is where the menu tests click it (" + (hud == null ? "none" : (int) hud[0] + "," + (int) hud[1]) + ")");
             // The All / Enabled filter where testMenu clicks it (x ~246..330, y ~66..88 GUI at 1080p GUI 2).
-            int allN = ctx.computeOnClient(c -> ((EvadeMenu) c.currentScreen).visibleModules().size());
+            int allN = ctx.computeOnClient(c -> ((EvadeMenu) c.screen).visibleModules().size());
             ctx.getInput().setCursorPos(300 * 2, 77 * 2);
-            ctx.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+            ctx.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
             ctx.waitTicks(3);
-            int enN = ctx.computeOnClient(c -> ((EvadeMenu) c.currentScreen).visibleModules().size());
+            int enN = ctx.computeOnClient(c -> ((EvadeMenu) c.screen).visibleModules().size());
             ctx.getInput().setCursorPos(260 * 2, 77 * 2);
-            ctx.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+            ctx.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
             ctx.waitTicks(3);
-            int backN = ctx.computeOnClient(c -> ((EvadeMenu) c.currentScreen).visibleModules().size());
+            int backN = ctx.computeOnClient(c -> ((EvadeMenu) c.screen).visibleModules().size());
             check(enN < allN && enN > 0 && backN == allN, "Menu v3: the All / Enabled filter narrows the list and back (" + allN + " -> " + enN + " -> " + backN + ")");
             // Icon semantics: no glyph is used by more than two modules of one category.
             String dupes = ctx.computeOnClient(c -> {
@@ -116,23 +116,23 @@ public final class MenuV3Test {
             ctx.getInput().setCursorPos(700 * 2, 250 * 2);
             ctx.waitTicks(14);
             shot(ctx, "settings-zoom");
-            ctx.runOnClient(c -> ((EvadeMenu) c.currentScreen).kit().popup("c:Zoom/Animation"));
+            ctx.runOnClient(c -> ((EvadeMenu) c.screen).kit().popup("c:Zoom/Animation"));
             ctx.waitTicks(4);
             shot(ctx, "settings-dropdown");
-            ctx.runOnClient(c -> ((EvadeMenu) c.currentScreen).kit().popup(null));
+            ctx.runOnClient(c -> ((EvadeMenu) c.screen).kit().popup(null));
             // Client Settings: open the menu, let it lay out, then click the sidebar's Settings where it really is.
             ctx.runOnClient(c -> EvadeMenu.openAllForTest());
             ctx.setScreen(EvadeMenu::new);
             ctx.waitTicks(6);
-            double[] st = ctx.computeOnClient(c -> ((EvadeMenu) c.currentScreen).controlCentreForTest("nav:Settings"));
+            double[] st = ctx.computeOnClient(c -> ((EvadeMenu) c.screen).controlCentreForTest("nav:Settings"));
             if (st != null) {
                 ctx.getInput().setCursorPos(st[0] * 2, st[1] * 2);
                 ctx.waitTicks(2);
-                ctx.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+                ctx.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
             }
             ctx.getInput().setCursorPos(1800, 1000);
             ctx.waitTicks(12);
-            String clientPage = ctx.computeOnClient(c -> c.currentScreen instanceof EvadeMenu ? String.valueOf(EvadeMenu.pageForTest()) : "none");
+            String clientPage = ctx.computeOnClient(c -> c.screen instanceof EvadeMenu ? String.valueOf(EvadeMenu.pageForTest()) : "none");
             check("SETTINGS".equals(clientPage), "Menu v3: the sidebar's Settings opens Client Settings (" + clientPage + ")");
             shot(ctx, "settings-client");
             ctx.runOnClient(c -> EvadeMenu.openAllForTest()); // the next steps start on All mods
@@ -141,33 +141,33 @@ public final class MenuV3Test {
             //    with the focus on its row.
             ctx.setScreen(EvadeMenu::new);
             ctx.waitTicks(6);
-            ctx.getInput().holdKey(GLFW.GLFW_KEY_LEFT_CONTROL);
-            ctx.getInput().pressKey(GLFW.GLFW_KEY_F);
-            ctx.getInput().releaseKey(GLFW.GLFW_KEY_LEFT_CONTROL);
+            ctx.getInput().holdKey(InputConstants.KEY_LCONTROL);
+            ctx.getInput().pressKey(InputConstants.KEY_F);
+            ctx.getInput().releaseKey(InputConstants.KEY_LCONTROL);
             ctx.getInput().typeChars("zoom");
             ctx.waitTicks(2);
-            String f0 = ctx.computeOnClient(c -> c.currentScreen instanceof EvadeMenu m
-                    ? m.kit().focused() + "/'" + m.search() + "'/" + m.visibleModules().size() + "/" + EvadeMenu.pageForTest() : String.valueOf(c.currentScreen));
-            ctx.getInput().pressKey(GLFW.GLFW_KEY_DOWN);
+            String f0 = ctx.computeOnClient(c -> c.screen instanceof EvadeMenu m
+                    ? m.kit().focused() + "/'" + m.search() + "'/" + m.visibleModules().size() + "/" + EvadeMenu.pageForTest() : String.valueOf(c.screen));
+            ctx.getInput().pressKey(InputConstants.KEY_DOWN);
             ctx.waitTicks(4);
-            String f1 = ctx.computeOnClient(c -> ((EvadeMenu) c.currentScreen).kit().focused());
+            String f1 = ctx.computeOnClient(c -> ((EvadeMenu) c.screen).kit().focused());
             shot(ctx, "keyboard-focus");
-            ctx.getInput().pressKey(GLFW.GLFW_KEY_TAB);
-            ctx.getInput().pressKey(GLFW.GLFW_KEY_TAB);
-            String f2 = ctx.computeOnClient(c -> ((EvadeMenu) c.currentScreen).kit().focused());
-            ctx.getInput().pressKey(GLFW.GLFW_KEY_ENTER);
+            ctx.getInput().pressKey(InputConstants.KEY_TAB);
+            ctx.getInput().pressKey(InputConstants.KEY_TAB);
+            String f2 = ctx.computeOnClient(c -> ((EvadeMenu) c.screen).kit().focused());
+            ctx.getInput().pressKey(InputConstants.KEY_RETURN);
             ctx.waitTicks(10);
-            boolean onZoom = ctx.computeOnClient(c -> c.currentScreen instanceof EvadeMenu m && m.selected() instanceof Zoom);
-            ctx.getInput().pressKey(GLFW.GLFW_KEY_TAB);
+            boolean onZoom = ctx.computeOnClient(c -> c.screen instanceof EvadeMenu m && m.selected() instanceof Zoom);
+            ctx.getInput().pressKey(InputConstants.KEY_TAB);
             ctx.waitTicks(6);
             shot(ctx, "keyboard-settings");
-            ctx.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+            ctx.getInput().pressKey(InputConstants.KEY_ESCAPE);
             ctx.waitTicks(6);
-            String f3 = ctx.computeOnClient(c -> c.currentScreen instanceof EvadeMenu m ? m.kit().focused() + "|" + m.selected() : "closed");
+            String f3 = ctx.computeOnClient(c -> c.screen instanceof EvadeMenu m ? m.kit().focused() + "|" + m.selected() : "closed");
             shot(ctx, "keyboard-back");
             check("row:Zoom".equals(f1) && f2 != null && f2.startsWith("gear:Zoom") && onZoom && f3.startsWith("row:Zoom|null"),
                     "Menu v3: keyboard path Ctrl+F → Down → Tab → Enter opens Zoom, Escape returns to its row (" + f0 + " -> " + f1 + ", " + f2 + ", " + onZoom + ", " + f3 + ")");
-            ctx.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE); // clears the search
+            ctx.getInput().pressKey(InputConstants.KEY_ESCAPE); // clears the search
             ctx.waitTicks(2);
 
             // 5. Toasts sit below the window's close button.
@@ -191,7 +191,7 @@ public final class MenuV3Test {
             EvadeMenu fps = ctx.computeOnClient(c -> { EvadeMenu m = EvadeMenu.open(EvadeClient.modules.get(net.evadeclient.module.hud.FpsHud.class)); c.setScreen(m); return m; });
             ctx.waitTicks(8);
             ctx.runOnClient(c -> fps.picker.open(EvadeClient.modules.get(net.evadeclient.module.hud.FpsHud.class).color,
-                    c.getWindow().getScaledWidth() * 0.7, c.getWindow().getScaledHeight() * 0.45));
+                    c.getWindow().getGuiScaledWidth() * 0.7, c.getWindow().getGuiScaledHeight() * 0.45));
             ctx.waitTicks(8);
             ctx.takeScreenshot("menu3-colorpicker");
             ctx.runOnClient(c -> fps.picker.close());
@@ -206,9 +206,9 @@ public final class MenuV3Test {
             ctx.runOnClient(c -> cs().animations.set(AnimationsSetting.OFF));
             ctx.setScreen(EvadeMenu::new);
             ctx.waitTicks(3);
-            ctx.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+            ctx.getInput().pressKey(InputConstants.KEY_ESCAPE);
             ctx.waitTicks(2);
-            boolean closedAtOnce = ctx.computeOnClient(c -> !(c.currentScreen instanceof EvadeMenu));
+            boolean closedAtOnce = ctx.computeOnClient(c -> !(c.screen instanceof EvadeMenu));
             check(closedAtOnce && Motion.level() == Motion.Level.OFF, "Menu v3: with Animations Off, Escape closes the menu at once");
             ctx.runOnClient(c -> cs().animations.set(AnimationsSetting.FULL));
 
@@ -226,9 +226,9 @@ public final class MenuV3Test {
             ctx.waitTicks(10);
             shot(ctx, "854x480-settings");
             ctx.getInput().resizeWindow(3840, 2160);
-            ctx.runOnClient(c -> { c.options.getGuiScale().setValue(4); c.onResolutionChanged(); });
+            ctx.runOnClient(c -> { c.options.guiScale().set(4); c.resizeDisplay(); });
             ctx.waitTicks(4);
-            int[] fb = ctx.computeOnClient(c -> new int[]{c.getWindow().getFramebufferWidth(), c.getWindow().getFramebufferHeight()});
+            int[] fb = ctx.computeOnClient(c -> new int[]{c.getWindow().getWidth(), c.getWindow().getHeight()});
             if (fb[0] >= 3840 && fb[1] >= 2160) {
                 ctx.setScreen(EvadeMenu::new);
                 ctx.waitTicks(10);
@@ -253,7 +253,7 @@ public final class MenuV3Test {
             });
             ctx.waitTicks(4);
             ctx.runOnClient(c -> {
-                var w = (net.evadeclient.cosmetics.WardrobeScreen) c.currentScreen;
+                var w = (net.evadeclient.cosmetics.WardrobeScreen) c.screen;
                 w.selectSlot(net.evadeclient.cosmetics.Slot.CAPE); w.clickItem(net.evadeclient.cosmetics.CosmeticsCatalog.get("chevron_standard"));
                 w.selectSlot(net.evadeclient.cosmetics.Slot.HAT); w.clickItem(net.evadeclient.cosmetics.CosmeticsCatalog.get("witch_hat"));
                 w.selectSlot(net.evadeclient.cosmetics.Slot.PET); w.clickItem(net.evadeclient.cosmetics.CosmeticsCatalog.get("baby_dragon"));
@@ -261,10 +261,10 @@ public final class MenuV3Test {
             ctx.getInput().setCursorPos(1300, 420);
             ctx.waitTicks(20);
             shot(ctx, "wardrobe-tall");
-            ctx.runOnClient(c -> ((net.evadeclient.cosmetics.WardrobeScreen) c.currentScreen).selectSlot(net.evadeclient.cosmetics.Slot.HAT));
+            ctx.runOnClient(c -> ((net.evadeclient.cosmetics.WardrobeScreen) c.screen).selectSlot(net.evadeclient.cosmetics.Slot.HAT));
             ctx.waitTicks(10);
             shot(ctx, "wardrobe-hats");
-            ctx.runOnClient(c -> ((net.evadeclient.cosmetics.WardrobeScreen) c.currentScreen).selectSlot(net.evadeclient.cosmetics.Slot.CAPE));
+            ctx.runOnClient(c -> ((net.evadeclient.cosmetics.WardrobeScreen) c.screen).selectSlot(net.evadeclient.cosmetics.Slot.CAPE));
             ctx.waitTicks(10);
             shot(ctx, "wardrobe-capes");
             scale(ctx, 1920, 1080, 3);
@@ -331,7 +331,7 @@ public final class MenuV3Test {
         long[] acc = new long[3];
         long[] shapes = new long[2];
         ctx.runOnClient(c -> {
-            Screen s = c.currentScreen;
+            Screen s = c.screen;
             ScreenEvents.beforeRender(s).register((sc, dc, mx, my, d) -> { acc[2] = System.nanoTime(); shapes[1] = UiShape.submitted; });
             ScreenEvents.afterRender(s).register((sc, dc, mx, my, d) -> {
                 if (acc[2] == 0) return;

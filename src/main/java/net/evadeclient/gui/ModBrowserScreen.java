@@ -1,5 +1,6 @@
 package net.evadeclient.gui;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import net.evadeclient.EvadeClient;
 import net.evadeclient.module.client.ClientSettings;
 import net.evadeclient.mods.ContentInstaller;
@@ -19,17 +20,16 @@ import net.evadeclient.util.Theme;
 import net.evadeclient.util.UiFont;
 import net.evadeclient.util.UiFont.Role;
 import net.evadeclient.util.Tokens;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.Click;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.screen.ConfirmLinkScreen;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.input.CharInput;
-import net.minecraft.client.input.KeyInput;
-import net.minecraft.text.Text;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.ConfirmLinkScreen;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.CharacterEvent;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Util;
-import org.lwjgl.glfw.GLFW;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -165,14 +165,14 @@ public class ModBrowserScreen extends Screen {
     private static final int DETAIL_W = 296, ROW = 56, IROW = 46, GAP = 6;
 
     public ModBrowserScreen(Screen returnTo) {
-        super(Text.literal("Mod browser"));
+        super(Component.literal("Mod browser"));
         this.returnTo = returnTo;
     }
 
     /** Open the Mod Browser over whatever is on screen; Back and Escape return there. */
     public static void open() {
-        MinecraftClient mc = MinecraftClient.getInstance();
-        mc.setScreen(new ModBrowserScreen(mc.currentScreen));
+        Minecraft mc = Minecraft.getInstance();
+        mc.setScreen(new ModBrowserScreen(mc.screen));
     }
 
     /** Open on the Installed tab (or Browse) over the current screen. */
@@ -220,8 +220,8 @@ public class ModBrowserScreen extends Screen {
     private static double now() { return EvadeMenu.clock.getAsDouble(); }
 
     @Override
-    public void onDisplayed() {
-        super.onDisplayed();
+    public void added() {
+        super.added();
         openedAt = lastFrame = now();
     }
 
@@ -234,11 +234,11 @@ public class ModBrowserScreen extends Screen {
     }
 
     @Override
-    public boolean shouldPause() { return false; }
+    public boolean isPauseScreen() { return false; }
 
     @Override
-    public void close() {
-        if (client != null) client.setScreen(returnTo);
+    public void onClose() {
+        if (minecraft != null) minecraft.setScreen(returnTo);
     }
 
     // ------------------------------------------------------------------ data
@@ -401,7 +401,7 @@ public class ModBrowserScreen extends Screen {
         installing.put(pid, "Starting");
         ModBrowser.async(() -> ContentInstaller.install(browser.manager.api(), t, world, v, frac -> {
             String s = (int) Math.round(frac * 100) + "%";
-            MinecraftClient.getInstance().execute(() -> installing.put(pid, s));
+            Minecraft.getInstance().execute(() -> installing.put(pid, s));
         }), file -> {
             installing.remove(pid);
             contentInstalledNow.add(t + ":" + pid);
@@ -440,7 +440,7 @@ public class ModBrowserScreen extends Screen {
         installing.put(pid, "Starting");
         ModBrowser.async(() -> browser.manager.install(p, (name, frac) -> {
             String s = name + "  " + (int) Math.round(frac * 100) + "%";
-            MinecraftClient.getInstance().execute(() -> installing.put(pid, s));
+            Minecraft.getInstance().execute(() -> installing.put(pid, s));
         }), r -> {
             installing.remove(pid);
             if (!r.installed().isEmpty()) {
@@ -495,7 +495,7 @@ public class ModBrowserScreen extends Screen {
     // ------------------------------------------------------------------ rendering
 
     @Override
-    public void renderBackground(DrawContext ctx, int mx, int my, float delta) {
+    public void renderBackground(GuiGraphics ctx, int mx, int my, float delta) {
         settings().applyTheme();
         net.evadeclient.util.Tokens.refresh();
         if (settings().blur.get()) super.renderBackground(ctx, mx, my, delta);
@@ -510,17 +510,17 @@ public class ModBrowserScreen extends Screen {
     }
 
     private void updateScale() {
-        if (client == null) { vs = 1f; return; }
-        var win = client.getWindow();
-        double gs = Math.max(1, win.getScaleFactor());
-        double fit = Math.min(win.getFramebufferWidth() / (double) DESIGN_W, win.getFramebufferHeight() / (double) DESIGN_H);
+        if (minecraft == null) { vs = 1f; return; }
+        var win = minecraft.getWindow();
+        double gs = Math.max(1, win.getGuiScale());
+        double fit = Math.min(win.getWidth() / (double) DESIGN_W, win.getHeight() / (double) DESIGN_H);
         double k = fit >= 1 ? Math.min(gs, Math.floor(fit)) : fit;
         vs = (float) (k / gs);
         menuPx = k;
     }
 
     @Override
-    public void render(DrawContext ctx, int mx, int my, float delta) {
+    public void render(GuiGraphics ctx, int mx, int my, float delta) {
         anims = settings().animations.on();
         smooth = settings().smoothFont.get();
         super.render(ctx, mx, my, delta);
@@ -528,7 +528,7 @@ public class ModBrowserScreen extends Screen {
         int realW = width, realH = height;
         width = Math.round(realW / vs);
         height = Math.round(realH / vs);
-        var m = ctx.getMatrices();
+        var m = ctx.pose();
         m.pushMatrix();
         m.scale(vs, vs);
         try {
@@ -542,7 +542,7 @@ public class ModBrowserScreen extends Screen {
         }
     }
 
-    private void renderWindow(DrawContext ctx) {
+    private void renderWindow(GuiGraphics ctx) {
         double t = now();
         dt = (float) Math.max(0, Math.min(0.1, (t - lastFrame) / 1000));
         lastFrame = t;
@@ -561,7 +561,7 @@ public class ModBrowserScreen extends Screen {
 
         float a = intro();
         float p = anims ? Motion.cubicOut((float) ((t - openedAt) / 200)) : 1f;
-        var m = ctx.getMatrices();
+        var m = ctx.pose();
         float base = Theme.fade;
         m.pushMatrix();
         try {
@@ -598,20 +598,20 @@ public class ModBrowserScreen extends Screen {
     }
 
     /** A window shadow (or halo) with its middle filled too, as the menu draws it (the window body is translucent). */
-    private static void windowShadow(DrawContext ctx, int x1, int y1, int x2, int y2, int color) {
+    private static void windowShadow(GuiGraphics ctx, int x1, int y1, int x2, int y2, int color) {
         Theme.Shadow s = Theme.SH_WINDOW;
         Theme.shadow(ctx, s, x1, y1, x2, y2, color);
         int in = s.slice() - s.pad();
         Theme.fill(ctx, x1 + in, y1 + in, x2 - in, y2 - in, color);
     }
 
-    private void renderTop(DrawContext ctx) {
+    private void renderTop(GuiGraphics ctx) {
         int y = wy + 14;
         int bx = wx + 12;
         boolean hb = hover(bx, y, bx + 24, y + 24);
         float h = button(ctx, "back", bx, y, bx + 24, y + 24, hb, 0, Theme.alpha(Tokens.N250, 0.7f), 0, Theme.alpha(Tokens.N250, 0.7f));
         Icons.draw(ctx, "chevron_l", bx + 6, y + 6, 12, Theme.lerpColor(Tokens.N800, Tokens.N950, h));
-        hot(bx, y, bx + 24, y + 24, this::close);
+        hot(bx, y, bx + 24, y + 24, this::onClose);
         if (hb) setTip(returnTo != null ? "Back" : "Close");
 
         // Content tabs (what to browse), then Installed with its count at the right: one row of chrome.
@@ -631,7 +631,7 @@ public class ModBrowserScreen extends Screen {
         boolean hc = hover(cxb, y, cxb + 24, y + 24);
         float hcv = button(ctx, "close", cxb, y, cxb + 24, y + 24, hc, 0, Theme.alpha(Tokens.N250, 0.7f), 0, Theme.alpha(Tokens.N250, 0.7f));
         Icons.draw(ctx, "close", cxb + 6, y + 6, 12, Theme.lerpColor(Tokens.N800, Tokens.N950, hcv));
-        hot(cxb, y, cxb + 24, y + 24, () -> { if (client != null) client.setScreen(null); });
+        hot(cxb, y, cxb + 24, y + 24, () -> { if (minecraft != null) minecraft.setScreen(null); });
 
         String inst = "Installed";
         String count = String.valueOf(installed.size()); // always, 0 included: the tab says what it holds
@@ -651,7 +651,7 @@ public class ModBrowserScreen extends Screen {
         net.evadeclient.gui.kit.Paint.fadeLine(ctx, wx + 8, wy + 44, wx + ww - 8, Theme.alpha(0xFFFFFFFF, 0.06f));
     }
 
-    private void renderRestartBanner(DrawContext ctx, int x1, int y, int x2) {
+    private void renderRestartBanner(GuiGraphics ctx, int x1, int y, int x2) {
         net.evadeclient.gui.kit.Paint.surface(ctx, x1, y, x2, y + 22, Tokens.R_SM, Tokens.E2.noAmbient().withFill(Tokens.ACCENT_SURFACE), 0, Float.NaN);
         net.evadeclient.gui.kit.Paint.slant(ctx, x1 + 1, y + 5, x1 + 3, y + 17, Tokens.A500);
         Icons.draw(ctx, "reset", x1 + 8, y + 5, 12, Tokens.A400);
@@ -663,7 +663,7 @@ public class ModBrowserScreen extends Screen {
 
     // ---- browse tab -----------------------------------------------------
 
-    private void renderBrowse(DrawContext ctx) {
+    private void renderBrowse(GuiGraphics ctx) {
         // One toolbar row: search, Sort ▾ and Categories ▾.
         String sortLabel = "Sort: " + sort.label;
         String catLabel = category == null ? "Categories" : "Category: " + categoryLabel(category);
@@ -722,7 +722,7 @@ public class ModBrowserScreen extends Screen {
 
     private static final int HERO_H = 104, LIST_HEAD = 12 + 8 + 4; // 12 above the caps, 4 below: the eyebrow belongs to the rows (CRITIQUE6, CRITIQUE7)
 
-    private void renderResults(DrawContext ctx, int x, int y, int w, int h) {
+    private void renderResults(GuiGraphics ctx, int x, int y, int w, int h) {
         boolean hero = hero();
         int first = hero ? 1 : 0, top0 = hero ? HERO_H + LIST_HEAD : 0;
         int contentH = top0 + (hits.size() - first) * (ROW + GAP) + (loadingMore ? 24 : 0);
@@ -732,7 +732,7 @@ public class ModBrowserScreen extends Screen {
         if (hover(x, y, x + w + 12, y + h)) hoverScroll = s;
         int si = s.px();
         pushClip(ctx, x - 6, y, x + w + 6, y + h);
-        var m = ctx.getMatrices();
+        var m = ctx.pose();
         m.pushMatrix();
         m.translate(0, -Theme.snap(ctx, (float) (s.pos - si)));
         try {
@@ -771,7 +771,7 @@ public class ModBrowserScreen extends Screen {
     }
 
     /** A loading placeholder row: a shimmer band crossing a neutral skeleton (still under reduced motion). */
-    private void skeleton(DrawContext ctx, int x, int y, int w, int i) {
+    private void skeleton(GuiGraphics ctx, int x, int y, int w, int i) {
         net.evadeclient.gui.kit.Paint.rect(ctx, x, y, x + w, y + ROW, Tokens.R_MD, Theme.alpha(Tokens.N200, 0.7f));
         net.evadeclient.gui.kit.Paint.rect(ctx, x + 10, y + 10, x + 46, y + 46, 6, Tokens.N250);
         net.evadeclient.gui.kit.Paint.rect(ctx, x + 58, y + 14, x + 58 + 120 + (i * 37) % 80, y + 22, 4, Tokens.N250);
@@ -784,7 +784,7 @@ public class ModBrowserScreen extends Screen {
     }
 
     /** The featured project: a large lit card with its icon, name, author, two lines and the Install action. */
-    private void renderHero(DrawContext ctx, Hit hit, int x, int y, int w) {
+    private void renderHero(GuiGraphics ctx, Hit hit, int x, int y, int w) {
         boolean hv = hover(x, y, x + w, y + HERO_H);
         float h = animate("hero", hv ? 1 : 0, 14);
         net.evadeclient.gui.kit.Paint.surface(ctx, x, y, x + w, y + HERO_H, Tokens.R_LG, Tokens.E3.withFill(Theme.lerpColor(Tokens.N200, Tokens.N250, h)), h, mouseX - x);
@@ -824,7 +824,7 @@ public class ModBrowserScreen extends Screen {
         return out;
     }
 
-    private void renderHit(DrawContext ctx, Hit hit, int x, int y, int w) {
+    private void renderHit(GuiGraphics ctx, Hit hit, int x, int y, int w) {
         boolean sel = selected != null && selected.projectId().equals(hit.projectId());
         boolean hv = hover(x, y, x + w, y + ROW);
         float h = animate("hit:" + hit.projectId(), hv ? 1 : 0, 14);
@@ -882,7 +882,7 @@ public class ModBrowserScreen extends Screen {
      * A project's install action, sized w x h: Secondary "Install" (it opens the project and, for a mod, checks what it
      * needs, then asks), a progress pill while installing, and a quiet "Installed" with a check once it is there.
      */
-    private void installButton(DrawContext ctx, Hit hit, int x, int y, int w, int h) {
+    private void installButton(GuiGraphics ctx, Hit hit, int x, int y, int w, int h) {
         String pid = hit.projectId();
         String prog = installing.get(pid);
         if (prog != null) {
@@ -918,12 +918,12 @@ public class ModBrowserScreen extends Screen {
     }
 
     /** A dropdown trigger (raised, value and chevron) opening popover {@code id}. */
-    private void dropdownButton(DrawContext ctx, String id, int x, int y, int w, String label) {
+    private void dropdownButton(GuiGraphics ctx, String id, int x, int y, int w, String label) {
         boolean open = id.equals(popup), hv = hover(x, y, x + w, y + 24);
         float h = animate("dd:" + id, hv || open ? 1 : 0, 22);
         net.evadeclient.gui.kit.Paint.surface(ctx, x, y, x + w, y + 24, Tokens.R_SM, Tokens.E3.noAmbient().withFill(Theme.lerpColor(Tokens.N250, Tokens.N300, h)), h, Float.NaN);
         text(ctx, ellipsize(Role.BODY, label, w - 30), x + 10, y + 8, Tokens.N950, Role.BODY);
-        var m = ctx.getMatrices();
+        var m = ctx.pose();
         m.pushMatrix();
         m.translate(x + w - 13, y + 12);
         m.rotate((float) Math.toRadians(open ? -90 : 90));
@@ -937,7 +937,7 @@ public class ModBrowserScreen extends Screen {
     private double popupAt;
 
     /** The open dropdown's menu, drawn over everything; a click outside closes it. */
-    private void renderPopup(DrawContext ctx) {
+    private void renderPopup(GuiGraphics ctx) {
         if (popup == null || tab != Tab.BROWSE) { popup = null; return; }
         hot(0, 0, width, height, () -> popup = null);
         List<String[]> opts = new ArrayList<>();
@@ -977,12 +977,12 @@ public class ModBrowserScreen extends Screen {
 
     // ---- detail panel ---------------------------------------------------
 
-    private void renderDetail(DrawContext ctx, int x1, int y1, int x2, int y2) {
+    private void renderDetail(GuiGraphics ctx, int x1, int y1, int x2, int y2) {
         Hit hit = selected;
         // Slides in from the right (spec 7.8), a fade at reduced motion.
         float in = anims ? Motion.standard(Motion.clamp01((float) ((now() - detailAt) / Math.max(1, Motion.duration(Motion.DUR_BASE))))) : 1f;
         float slide = Motion.decorative() ? (1 - in) * 24 : 0;
-        var mm0 = ctx.getMatrices();
+        var mm0 = ctx.pose();
         mm0.pushMatrix();
         mm0.translate(Theme.snap(ctx, slide), 0);
         float base0 = Theme.fade;
@@ -997,7 +997,7 @@ public class ModBrowserScreen extends Screen {
         if (hover(x1, y1, x2, y2)) hoverScroll = s;
         int si = s.px();
         pushClip(ctx, x1 + 1, y1 + 1, x2 - 1, y2 - 1);
-        var m = ctx.getMatrices();
+        var m = ctx.pose();
         m.pushMatrix();
         m.translate(0, -Theme.snap(ctx, (float) (s.pos - si)));
         int y = y1 + pad - si;
@@ -1045,7 +1045,7 @@ public class ModBrowserScreen extends Screen {
                 centered(ctx, link, x, x + lw, y + 5, Theme.TEXT_SOFT, Role.LABEL);
                 String slug = project.slug() != null ? project.slug() : project.id();
                 ContentType pt = type;
-                hot(x, y, x + lw, y + 18, () -> ConfirmLinkScreen.open(this, pageUrl(pt, slug)));
+                hot(x, y, x + lw, y + 18, () -> ConfirmLinkScreen.confirmLinkNow(this, pageUrl(pt, slug)));
                 y += 26;
 
                 y = section(ctx, (type == ContentType.MOD ? "Versions for Fabric " : "Versions for ") + ModrinthApi.GAME_VERSION, x, y, w);
@@ -1100,7 +1100,7 @@ public class ModBrowserScreen extends Screen {
     }
 
     /** The Install button, or the plan to confirm, or progress. Returns the y below it. */
-    private int renderInstallBox(DrawContext ctx, Hit hit, int x, int y, int w) {
+    private int renderInstallBox(GuiGraphics ctx, Hit hit, int x, int y, int w) {
         String pid = hit.projectId();
         String prog = installing.get(pid);
         if (prog != null) {
@@ -1131,7 +1131,7 @@ public class ModBrowserScreen extends Screen {
      * The Install box for a resource pack, shader pack or data pack: installs the newest version straight into its
      * folder. Data packs first pick one of your singleplayer worlds.
      */
-    private int renderContentInstall(DrawContext ctx, Hit hit, int x, int y, int w) {
+    private int renderContentInstall(GuiGraphics ctx, Hit hit, int x, int y, int w) {
         if (detailLoading) {
             Theme.roundBordered(ctx, x, y, x + w, y + 24, Theme.CONTROL, Theme.BORDER);
             centered(ctx, "Loading…", x, x + w, y + 8, Theme.TEXT_DIM, Role.STRONG);
@@ -1188,7 +1188,7 @@ public class ModBrowserScreen extends Screen {
         return y;
     }
 
-    private int renderPlan(DrawContext ctx, int x, int y, int w) {
+    private int renderPlan(GuiGraphics ctx, int x, int y, int w) {
         List<ModManager.Step> steps = plan.steps();
         List<ModManager.Step> todo = plan.toInstall();
         int rows = steps.size();
@@ -1225,7 +1225,7 @@ public class ModBrowserScreen extends Screen {
         return y + boxH;
     }
 
-    private int section(DrawContext ctx, String title, int x, int y, int w) {
+    private int section(GuiGraphics ctx, String title, int x, int y, int w) {
         text(ctx, title.toUpperCase(Locale.ROOT), x, y, Theme.TEXT_HEADER, Role.CAPS);
         Theme.fill(ctx, x, y + 11, x + w, y + 12, Theme.DIVIDER);
         return y + 17;
@@ -1243,7 +1243,7 @@ public class ModBrowserScreen extends Screen {
 
     // ---- installed tab --------------------------------------------------
 
-    private void renderInstalled(DrawContext ctx) {
+    private void renderInstalled(GuiGraphics ctx) {
         // actions
         int y = cy;
         String chk = checking ? "Checking…" : "Check for updates";
@@ -1260,7 +1260,7 @@ public class ModBrowserScreen extends Screen {
         hot(ox, y, ox + ow, y + 22, () -> {
             try {
                 java.nio.file.Files.createDirectories(browser.manager.modsDir());
-                Util.getOperatingSystem().open(browser.manager.modsDir());
+                Util.getPlatform().openPath(browser.manager.modsDir());
             } catch (Exception e) {
                 Notifications.push("Couldn’t open the folder", String.valueOf(e.getMessage()), false);
             }
@@ -1278,7 +1278,7 @@ public class ModBrowserScreen extends Screen {
         if (hover(cx, listTop, cx + cw + 12, listTop + listH)) hoverScroll = s;
         int si = s.px();
         pushClip(ctx, cx - 6, listTop, cx + cw + 6, listTop + listH);
-        var m = ctx.getMatrices();
+        var m = ctx.pose();
         m.pushMatrix();
         m.translate(0, -Theme.snap(ctx, (float) (s.pos - si)));
         try {
@@ -1296,7 +1296,7 @@ public class ModBrowserScreen extends Screen {
         if (installed.isEmpty() && !scanning) centered(ctx, "No mods in the mods folder yet", cx, cx + cw, listTop + 30, Theme.TEXT_DIM, Role.BODY);
     }
 
-    private void renderInstalledRow(DrawContext ctx, InstalledMod mod, int x, int y, int w) {
+    private void renderInstalledRow(GuiGraphics ctx, InstalledMod mod, int x, int y, int w) {
         ModManager mm = browser.manager;
         boolean pending = mm.removalPending(mod);
         boolean hv = hover(x, y, x + w, y + IROW);
@@ -1370,7 +1370,7 @@ public class ModBrowserScreen extends Screen {
     }
 
     /** A small status chip right-aligned at {@code right}; returns its left edge minus the gap. */
-    private int chip(DrawContext ctx, String label, int right, int y, int color, int fill) {
+    private int chip(GuiGraphics ctx, String label, int right, int y, int color, int fill) {
         int w = width(Role.LABEL, label) + 14;
         Theme.pill(ctx, right - w, y, right, y + 12, fill);
         text(ctx, label, right - w + 7, y + 2, color, Role.LABEL);
@@ -1397,7 +1397,7 @@ public class ModBrowserScreen extends Screen {
     /** Set by a caller around drawIcon: the surface colour under the icon, used to round its corners (0 = none). */
     private int iconMask;
 
-    private void drawIcon(DrawContext ctx, String key, String url, String projectId, byte[] jarIcon, String title, int x, int y, int size) {
+    private void drawIcon(GuiGraphics ctx, String key, String url, String projectId, byte[] jarIcon, String title, int x, int y, int size) {
         Identifier id = null;
         if (url != null && ModrinthApi.isModrinthCdn(url)) {
             ModrinthApi api = browser.manager.api();
@@ -1462,20 +1462,20 @@ public class ModBrowserScreen extends Screen {
         int px() { return (int) Math.floor(pos); }
     }
 
-    private void edgeFades(DrawContext ctx, Scroll s, int x1, int x2, int top, int bottom) {
+    private void edgeFades(GuiGraphics ctx, Scroll s, int x1, int x2, int top, int bottom) {
         float topA = (float) Math.min(1, s.pos / 24), botA = (float) Math.min(1, (s.max - s.pos) / 24);
         int solid = Tokens.N100, clear = Tokens.N100 & 0xFFFFFF;
         if (topA > 0.004f) net.evadeclient.gui.kit.Paint.vgradient(ctx, x1, top, x2, top + 16, 0, Theme.alpha(solid, topA), clear);
         if (botA > 0.004f) net.evadeclient.gui.kit.Paint.vgradient(ctx, x1, bottom - 16, x2, bottom, 0, clear, Theme.alpha(solid, botA));
     }
 
-    private void scrollbar(DrawContext ctx, Scroll s, int right, int top, int viewH, int contentH) {
+    private void scrollbar(GuiGraphics ctx, Scroll s, int right, int top, int viewH, int contentH) {
         if (contentH <= viewH || viewH <= 0) return;
         int th = Math.min(viewH, Math.max(24, viewH * viewH / Math.max(1, contentH)));
         float frac = s.max == 0 ? 0 : (float) Math.max(0, Math.min(1, s.pos / s.max));
         float fy = top + (viewH - th) * frac;
         int iy = (int) Math.floor(fy);
-        var m = ctx.getMatrices();
+        var m = ctx.pose();
         m.pushMatrix();
         m.translate(0, Theme.snap(ctx, fy - iy));
         net.evadeclient.gui.kit.Paint.pill(ctx, right - 4, iy, right, iy + th, Theme.alpha(0xFFFFFFFF, 0.18f));
@@ -1483,7 +1483,7 @@ public class ModBrowserScreen extends Screen {
     }
 
     /** A horizontal gradient from {@code from} (left) to {@code to} (right). */
-    private static void fadeH(DrawContext ctx, int x1, int y1, int x2, int y2, int from, int to) {
+    private static void fadeH(GuiGraphics ctx, int x1, int y1, int x2, int y2, int from, int to) {
         int w = x2 - x1;
         for (int i = 0; i < w; i++) {
             float t = (i + 0.5f) / w;
@@ -1493,7 +1493,7 @@ public class ModBrowserScreen extends Screen {
 
     // ------------------------------------------------------------------ hit areas and clips
 
-    private void pushClip(DrawContext ctx, int x1, int y1, int x2, int y2) {
+    private void pushClip(GuiGraphics ctx, int x1, int y1, int x2, int y2) {
         if (!clips.isEmpty()) {
             int[] c = clips.get(clips.size() - 1);
             x1 = Math.max(x1, c[0]); y1 = Math.max(y1, c[1]); x2 = Math.min(x2, c[2]); y2 = Math.min(y2, c[3]);
@@ -1502,7 +1502,7 @@ public class ModBrowserScreen extends Screen {
         ctx.enableScissor(x1, y1, Math.max(x1, x2), Math.max(y1, y2));
     }
 
-    private void popClip(DrawContext ctx) {
+    private void popClip(GuiGraphics ctx) {
         clips.remove(clips.size() - 1);
         ctx.disableScissor();
     }
@@ -1528,9 +1528,9 @@ public class ModBrowserScreen extends Screen {
     // ------------------------------------------------------------------ input
 
     @Override
-    public boolean mouseClicked(Click click, boolean doubled) {
+    public boolean mouseClicked(MouseButtonEvent click, boolean doubled) {
         double mx = click.x() / vs, my = click.y() / vs;
-        if (click.button() != GLFW.GLFW_MOUSE_BUTTON_LEFT) return true;
+        if (click.button() != InputConstants.MOUSE_BUTTON_LEFT) return true;
         boolean wasFocused = searchFocused;
         searchFocused = false;
         for (int i = hots.size() - 1; i >= 0; i--) {
@@ -1563,30 +1563,30 @@ public class ModBrowserScreen extends Screen {
     }
 
     @Override
-    public boolean keyPressed(KeyInput input) {
+    public boolean keyPressed(KeyEvent input) {
         int key = input.key();
         if (input.isEscape()) {
             if (searchFocused) { searchFocused = false; return true; }
             if (selected != null && tab == Tab.BROWSE) { selected = null; detailGen++; plan = null; return true; }
-            close();
+            onClose();
             return true;
         }
         if (tab == Tab.BROWSE) {
-            if (key == GLFW.GLFW_KEY_F && input.hasCtrlOrCmd()) { searchFocused = true; return true; }
+            if (key == InputConstants.KEY_F && input.hasControlDownWithQuirk()) { searchFocused = true; return true; }
             if (searchFocused || !query.isEmpty()) {
-                if (input.isPaste() && client != null) {
-                    String clip = client.keyboard.getClipboard().replaceAll("[\\p{Cntrl}]", " ").trim();
+                if (input.isPaste() && minecraft != null) {
+                    String clip = minecraft.keyboardHandler.getClipboard().replaceAll("[\\p{Cntrl}]", " ").trim();
                     query = cap(query + clip);
                     searchFocused = true;
                     searchDue = now() + 350;
                     return true;
                 }
-                if (key == GLFW.GLFW_KEY_BACKSPACE && searchFocused && !query.isEmpty()) {
-                    query = input.hasCtrlOrCmd() ? "" : query.substring(0, query.offsetByCodePoints(query.length(), -1));
+                if (key == InputConstants.KEY_BACKSPACE && searchFocused && !query.isEmpty()) {
+                    query = input.hasControlDownWithQuirk() ? "" : query.substring(0, query.offsetByCodePoints(query.length(), -1));
                     searchDue = now() + 350;
                     return true;
                 }
-                if ((key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER) && searchFocused) {
+                if ((key == InputConstants.KEY_RETURN || key == InputConstants.KEY_NUMPADENTER) && searchFocused) {
                     searchDue = -1;
                     search(false);
                     return true;
@@ -1594,18 +1594,18 @@ public class ModBrowserScreen extends Screen {
             }
         }
         Scroll s = tab == Tab.BROWSE ? listScroll : installedScroll;
-        if (key == GLFW.GLFW_KEY_PAGE_DOWN) { s.by(200); return true; }
-        if (key == GLFW.GLFW_KEY_PAGE_UP) { s.by(-200); return true; }
-        if (key == GLFW.GLFW_KEY_HOME && !searchFocused) { s.target = 0; return true; }
+        if (key == InputConstants.KEY_PAGEDOWN) { s.by(200); return true; }
+        if (key == InputConstants.KEY_PAGEUP) { s.by(-200); return true; }
+        if (key == InputConstants.KEY_HOME && !searchFocused) { s.target = 0; return true; }
         return super.keyPressed(input);
     }
 
     @Override
-    public boolean charTyped(CharInput input) {
-        if (tab != Tab.BROWSE || !input.isValidChar()) return false;
+    public boolean charTyped(CharacterEvent input) {
+        if (tab != Tab.BROWSE || !input.isAllowedChatCharacter()) return false;
         // typing anywhere searches, like the menu
         searchFocused = true;
-        query = cap(query + input.asString());
+        query = cap(query + input.codepointAsString());
         searchDue = now() + 350;
         return true;
     }
@@ -1623,7 +1623,7 @@ public class ModBrowserScreen extends Screen {
     }
 
     /** A push button's shape with hover cross-fade and a brief darken when clicked. Returns the hover amount. */
-    private float button(DrawContext ctx, String id, int x1, int y1, int x2, int y2, boolean hover,
+    private float button(GuiGraphics ctx, String id, int x1, int y1, int x2, int y2, boolean hover,
                          int fill, int fillHover, int border, int borderHover) {
         float h = animate("bh:" + id, hover ? 1 : 0, 22);
         boolean down = now() - pressedAt < 120 && pressX >= x1 && pressX < x2 && pressY >= y1 && pressY < y2;
@@ -1673,7 +1673,7 @@ public class ModBrowserScreen extends Screen {
         tipY = mouseY;
     }
 
-    private void drawTip(DrawContext ctx) {
+    private void drawTip(GuiGraphics ctx) {
         if (tip == null) return;
         Role r = Role.LABEL;
         List<String> lines = new ArrayList<>();
@@ -1701,26 +1701,26 @@ public class ModBrowserScreen extends Screen {
         return r == Role.TINY ? Role.SMALL : r == Role.CAPS_SM ? Role.CAPS : r;
     }
 
-    private Text smoothText(String s, Role r) {
-        return Text.literal(s).setStyle(UiFont.style(shown(r), fontG()));
+    private Component smoothText(String s, Role r) {
+        return Component.literal(s).setStyle(UiFont.style(shown(r), fontG()));
     }
 
-    private void text(DrawContext ctx, String s, int x, int y, int color, Role r) {
+    private void text(GuiGraphics ctx, String s, int x, int y, int color, Role r) {
         if (s == null || s.isEmpty()) return;
         if (!smooth) {
-            UiFont.draw(ctx, textRenderer, s, x, y, color, shown(r), false);
+            UiFont.draw(ctx, font, s, x, y, color, shown(r), false);
             return;
         }
         int c = Theme.fa(color);
-        if (c >>> 24 != 0) ctx.drawText(textRenderer, smoothText(s, r), x, y, c, false);
+        if (c >>> 24 != 0) ctx.drawString(font, smoothText(s, r), x, y, c, false);
     }
 
     private int width(Role r, String s) {
         if (s == null || s.isEmpty()) return 0;
-        return smooth ? textRenderer.getWidth(smoothText(s, r)) : UiFont.width(textRenderer, s, shown(r), false);
+        return smooth ? font.width(smoothText(s, r)) : UiFont.width(font, s, shown(r), false);
     }
 
-    private void centered(DrawContext ctx, String s, int x1, int x2, int y, int color, Role r) {
+    private void centered(GuiGraphics ctx, String s, int x1, int x2, int y, int color, Role r) {
         text(ctx, s, x1 + (x2 - x1 - width(r, s)) / 2, y, color, r);
     }
 

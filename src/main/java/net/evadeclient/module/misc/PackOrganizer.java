@@ -7,15 +7,14 @@ import net.evadeclient.setting.BooleanSetting;
 import net.evadeclient.setting.StringSetting;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.Screens;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.gui.screen.pack.PackScreen;
-import net.minecraft.client.gui.screen.pack.ResourcePackOrganizer;
-import net.minecraft.client.gui.tooltip.Tooltip;
-import net.minecraft.client.gui.widget.ButtonWidget;
-import net.minecraft.client.gui.widget.ClickableWidget;
-import net.minecraft.client.gui.widget.TextFieldWidget;
-import net.minecraft.text.Text;
-
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.packs.PackSelectionModel;
+import net.minecraft.client.gui.screens.packs.PackSelectionScreen;
+import net.minecraft.network.chat.Component;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -65,7 +64,7 @@ public class PackOrganizer extends Module {
         setEnabled(true); // its pack feature check helps everyone; favourites change nothing until you star a pack
         INSTANCE = this;
         ScreenEvents.AFTER_INIT.register((client, screen, w, h) -> {
-            if (screen instanceof PackScreen ps) onPackScreen(ps);
+            if (screen instanceof PackSelectionScreen ps) onPackScreen(ps);
         });
     }
 
@@ -79,10 +78,10 @@ public class PackOrganizer extends Module {
 
     /** Whether the module is on and {@code screen} is the resource pack screen (not a data pack one). */
     public static boolean appliesTo(Screen screen) {
-        if (active() == null || !(screen instanceof PackScreen)) return false;
+        if (active() == null || !(screen instanceof PackSelectionScreen)) return false;
         if (!(screen instanceof net.evadeclient.mixin.PackScreenAccessor a)) return false;
         Path file = a.evade$getFile();
-        Path dir = mc.getResourcePackDir();
+        Path dir = mc.getResourcePackDirectory();
         try {
             return file != null && dir != null && file.toAbsolutePath().normalize().equals(dir.toAbsolutePath().normalize());
         } catch (RuntimeException e) {
@@ -125,41 +124,41 @@ public class PackOrganizer extends Module {
      * PackListWidgetMixin, HEAD of PackListWidget.set: the packs to list. Lists with an enabled pack are the Selected
      * list (load order) and are left as they are; the Available list gets favourites first / favourites only.
      */
-    public static Stream<ResourcePackOrganizer.Pack> arrange(Screen screen, Stream<ResourcePackOrganizer.Pack> packs) {
+    public static Stream<PackSelectionModel.Entry> arrange(Screen screen, Stream<PackSelectionModel.Entry> packs) {
         PackOrganizer p = active();
         if (p == null || !appliesTo(screen)) return packs;
-        List<ResourcePackOrganizer.Pack> all = packs.toList();
-        for (ResourcePackOrganizer.Pack pack : all) if (pack.isEnabled()) return all.stream();
+        List<PackSelectionModel.Entry> all = packs.toList();
+        for (PackSelectionModel.Entry pack : all) if (pack.isSelected()) return all.stream();
         Set<String> fav = p.favourites();
-        List<ResourcePackOrganizer.Pack> out = new ArrayList<>(all.size());
+        List<PackSelectionModel.Entry> out = new ArrayList<>(all.size());
         if (p.favouritesFirst.get() || p.favouritesOnly.get())
-            for (ResourcePackOrganizer.Pack pack : all) if (fav.contains(pack.getName())) out.add(pack);
+            for (PackSelectionModel.Entry pack : all) if (fav.contains(pack.getId())) out.add(pack);
         if (!p.favouritesOnly.get())
-            for (ResourcePackOrganizer.Pack pack : all) if (!p.favouritesFirst.get() || !fav.contains(pack.getName())) out.add(pack);
+            for (PackSelectionModel.Entry pack : all) if (!p.favouritesFirst.get() || !fav.contains(pack.getId())) out.add(pack);
         return out.stream();
     }
 
     // ------------------------------------------------------------------ screen
 
-    private void onPackScreen(PackScreen screen) {
+    private void onPackScreen(PackSelectionScreen screen) {
         if (!appliesTo(screen)) return;
         dirty = false;
-        TextFieldWidget search = null;
-        for (ClickableWidget w : Screens.getButtons(screen)) if (w instanceof TextFieldWidget t) search = t;
+        EditBox search = null;
+        for (AbstractWidget w : Screens.getButtons(screen)) if (w instanceof EditBox t) search = t;
         int x = search != null ? search.getX() + search.getWidth() + 4 : screen.width / 2 + 104;
         int y = search != null ? search.getY() - 2 : 28;
-        ButtonWidget star = ButtonWidget.builder(starLabel(), b -> {
+        Button star = Button.builder(starLabel(), b -> {
                     favouritesOnly.toggle();
                     b.setMessage(starLabel());
                     dirty = true;
                 })
-                .dimensions(x, y, 20, 20)
-                .tooltip(Tooltip.of(Text.literal("Show only favourite packs. Right-click a pack to star it.")))
+                .bounds(x, y, 20, 20)
+                .tooltip(Tooltip.create(Component.literal("Show only favourite packs. Right-click a pack to star it.")))
                 .build();
         Screens.getButtons(screen).add(star);
-        ButtonWidget info = ButtonWidget.builder(Text.literal("?"), b -> mc.setScreen(new net.evadeclient.gui.PackFeaturesScreen(screen)))
-                .dimensions(x + 22, y, 20, 20)
-                .tooltip(Tooltip.of(Text.literal("What your packs need: connected textures, custom items, entity models, skies, and whether the mods for them are installed.")))
+        Button info = Button.builder(Component.literal("?"), b -> mc.setScreen(new net.evadeclient.gui.PackFeaturesScreen(screen)))
+                .bounds(x + 22, y, 20, 20)
+                .tooltip(Tooltip.create(Component.literal("What your packs need: connected textures, custom items, entity models, skies, and whether the mods for them are installed.")))
                 .build();
         Screens.getButtons(screen).add(info);
         if (featureCheck.get()) checkSelected();
@@ -176,8 +175,8 @@ public class PackOrganizer extends Module {
      */
     private void checkSelected() {
         List<Path> on = new ArrayList<>();
-        Path dir = mc.getResourcePackDir();
-        for (String id : mc.getResourcePackManager().getEnabledIds()) {
+        Path dir = mc.getResourcePackDirectory();
+        for (String id : mc.getResourcePackRepository().getSelectedIds()) {
             if (!id.startsWith("file/")) continue;
             String name = id.substring(5);
             if (noticed.contains(name) || name.contains("/") || name.contains("\\")) continue;
@@ -196,10 +195,10 @@ public class PackOrganizer extends Module {
                             "Uses " + missing.stream().filter(f -> f.modId != null).findFirst().orElse(missing.get(0)).label.toLowerCase(java.util.Locale.ROOT) + ": turn on Resource pack features in the Evade Launcher. Press ? for more.", false);
                 });
             }
-        }, net.minecraft.util.Util.getIoWorkerExecutor());
+        }, net.minecraft.util.Util.ioPool());
     }
 
-    private Text starLabel() {
-        return Text.literal(favouritesOnly.get() ? "§e★" : "☆");
+    private Component starLabel() {
+        return Component.literal(favouritesOnly.get() ? "§e★" : "☆");
     }
 }

@@ -15,9 +15,8 @@ import net.evadeclient.util.Icons;
 import net.evadeclient.util.Theme;
 import net.evadeclient.util.Tokens;
 import net.evadeclient.util.UiFont.Role;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.screen.Screen;
-
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -70,21 +69,21 @@ public final class OpenToFriendsScreen extends EvadeDialog {
             case NO_E4MC, NO_FRIENDS -> {
                 // One footer pattern: Secondary to go back, Primary for the step forward. A notice with nothing to do gets a
                 // Secondary "Got it": red is kept for actions (CRITIQUE7).
-                if (m == Mode.NO_FRIENDS) action("Back", Button.Variant.SECONDARY, this::close);
+                if (m == Mode.NO_FRIENDS) action("Back", Button.Variant.SECONDARY, this::onClose);
                 if (m == Mode.NO_FRIENDS) action("Open Friends", Button.Variant.PRIMARY, () -> {
                     Friends f = Friends.get();
                     if (f != null) f.activate();
                     EvadeMenu.openFriendsForTest(0); // sets the page the menu opens on
-                    client.setScreen(EvadeMenu.open(null, this));
+                    minecraft.setScreen(EvadeMenu.open(null, this));
                 });
-                else action("Got it", Button.Variant.SECONDARY, this::close);
+                else action("Got it", Button.Variant.SECONDARY, this::onClose);
             }
             case START, WAITING -> {
-                action("Back", Button.Variant.SECONDARY, this::close);
+                action("Back", Button.Variant.SECONDARY, this::onClose);
                 Act open = action(m == Mode.WAITING ? "Opening…" : "Open my world", Button.Variant.PRIMARY, () -> {
                     error = OpenToFriends.start();
                     asked = error == null;
-                    clearAndInit();
+                    rebuildWidgets();
                 });
                 open.active = m == Mode.START;
             }
@@ -99,9 +98,9 @@ public final class OpenToFriendsScreen extends EvadeDialog {
                 action("Stop sharing", Button.Variant.DANGER, () -> {
                     OpenToFriends.stop();
                     Notifications.push("Open to Friends", "Your world is no longer shared", false);
-                    close();
+                    onClose();
                 }).left();
-                action("Back", Button.Variant.SECONDARY, this::close);
+                action("Back", Button.Variant.SECONDARY, this::onClose);
                 send = action("Send invites", Button.Variant.PRIMARY, this::sendInvites);
                 updateSend();
             }
@@ -124,16 +123,16 @@ public final class OpenToFriendsScreen extends EvadeDialog {
                     : "Invite sent to " + n + (n == 1 ? " player" : " players") + ". They join with the Join button", n > 0);
         });
         sending = false;
-        close();
+        onClose();
     }
 
     @Override
     public void tick() {
-        if (built != mode()) clearAndInit(); // the address arrived, Friends connected, ...
+        if (built != mode()) rebuildWidgets(); // the address arrived, Friends connected, ...
     }
 
     @Override
-    protected void renderBody(DrawContext ctx, int mx, int my) {
+    protected void renderBody(GuiGraphics ctx, int mx, int my) {
         int y = by;
         switch (built) {
             case NO_E4MC -> {

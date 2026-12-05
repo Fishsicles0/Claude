@@ -1,9 +1,9 @@
 package net.evadeclient.mixin;
 
 import net.evadeclient.module.misc.TitleScreenModule;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.gui.screen.TitleScreen;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.TitleScreen;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
@@ -20,16 +20,16 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
  * the gametest framework's {@code setScreen(() -> null)}). Both are swapped here, at the head of the method, so the
  * vanilla title screen is never even initialised.
  */
-@Mixin(MinecraftClient.class)
+@Mixin(Minecraft.class)
 public abstract class MinecraftClientTitleScreenMixin {
-    @Shadow private boolean disconnecting;
+    @Shadow private boolean clientLevelTeardownInProgress;
 
     @ModifyVariable(method = "setScreen", at = @At("HEAD"), argsOnly = true)
     private Screen evade$evadeTitleScreen(Screen screen) {
         // null with no world means "the title screen" (vanilla makes one further down); not while disconnecting,
         // where vanilla throws on purpose.
         TitleScreenModule.applyPending();
-        if (screen == null && ((MinecraftClient) (Object) this).world == null && !disconnecting
+        if (screen == null && ((Minecraft) (Object) this).level == null && !clientLevelTeardownInProgress
                 && TitleScreenModule.active() != null) {
             screen = new TitleScreen();
         }

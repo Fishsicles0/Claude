@@ -7,15 +7,14 @@ import net.evadeclient.setting.BooleanSetting;
 import net.evadeclient.setting.ModeSetting;
 import net.evadeclient.setting.NumberSetting;
 import net.evadeclient.util.Notifications;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.component.DataComponentTypes;
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.text.MutableText;
-import net.minecraft.text.Text;
-import net.minecraft.util.Formatting;
-
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -97,35 +96,35 @@ public class Protection extends Module {
 
     @Override
     public void onTick() {
-        ClientPlayerEntity p = mc.player;
+        LocalPlayer p = mc.player;
         if (p == null) return;
-        Object s = mc.getNetworkHandler();
+        Object s = mc.getConnection();
         if (s != session) {
             session = s;
             stages.clear();
         }
         if (armor.get()) {
-            for (EquipmentSlot slot : ARMOR) check(slot.ordinal(), p.getEquippedStack(slot));
+            for (EquipmentSlot slot : ARMOR) check(slot.ordinal(), p.getItemBySlot(slot));
         } else {
             stages.keySet().removeIf(k -> k >= 0 && k < HOTBAR);
         }
-        if (mainhand.get()) check(HOTBAR + p.getInventory().getSelectedSlot(), p.getMainHandStack());
+        if (mainhand.get()) check(HOTBAR + p.getInventory().getSelectedSlot(), p.getMainHandItem());
         else stages.keySet().removeIf(k -> k >= HOTBAR);
-        if (offhand.get()) check(OFFHAND, p.getOffHandStack());
+        if (offhand.get()) check(OFFHAND, p.getOffhandItem());
         else stages.remove(OFFHAND);
     }
 
     private void check(int key, ItemStack stack) {
         // Empty, unbreakable or not enchanted (with Only Enchanted): nothing to say, and nothing to forget (you may
         // just have scrolled past it or taken it off for a moment).
-        if (stack == null || stack.isEmpty() || !stack.isDamageable()) return;
-        if (onlyEnchanted.get() && !stack.hasEnchantments()) return;
+        if (stack == null || stack.isEmpty() || !stack.isDamageableItem()) return;
+        if (onlyEnchanted.get() && !stack.isEnchanted()) return;
         int max = stack.getMaxDamage();
         // An elytra stops working with one point left, so that last point is not a use.
-        boolean glider = stack.contains(DataComponentTypes.GLIDER);
+        boolean glider = stack.has(DataComponents.GLIDER);
         int usable = glider ? max - 1 : max;
         if (usable <= 0) return;
-        int uses = Math.max(0, usable - stack.getDamage());
+        int uses = Math.max(0, usable - stack.getDamageValue());
         float pct = 100f * uses / usable;
 
         boolean byUses = thresholdMode.is("Uses Left");
@@ -139,7 +138,7 @@ public class Protection extends Module {
         Stage old = stages.get(key);
         int stage = old != null && old.item() == item ? old.stage() : 0;
         int next;
-        if (stack.getDamage() <= 0 || value > warnAt + rearm) next = 0; // new, repaired or replaced
+        if (stack.getDamageValue() <= 0 || value > warnAt + rearm) next = 0; // new, repaired or replaced
         else if (critical.get() && value <= critAt) next = CRITICAL;
         else if (value <= warnAt) next = stage == CRITICAL && (!critical.get() || value > critAt + critRearm) ? WARNED : Math.max(stage, WARNED);
         else next = Math.min(stage, WARNED); // just above the warning: stay warned until clearly repaired
@@ -151,27 +150,27 @@ public class Protection extends Module {
 
     /** "Elytra 12% · 52 uses": the first warning through Alert, the critical one always as a red title. */
     private void warn(ItemStack stack, boolean crit, float pct, int uses) {
-        String name = Formatting.strip(stack.getName().getString());
+        String name = ChatFormatting.stripFormatting(stack.getHoverName().getString());
         String detail = Math.round(pct) + "% · " + uses + (uses == 1 ? " use" : " uses");
-        Text subtitle = Text.literal(detail + " left").formatted(Formatting.GRAY);
+        Component subtitle = Component.literal(detail + " left").withStyle(ChatFormatting.GRAY);
         String mode = alert.get();
         if (crit) {
-            AlertOutput.title(Text.literal("⚠ " + name).formatted(Formatting.RED), subtitle);
+            AlertOutput.title(Component.literal("⚠ " + name).withStyle(ChatFormatting.RED), subtitle);
             if (AlertOutput.toChat(mode)) AlertOutput.chat(line(name, " is about to break: ", detail));
             AlertOutput.play(sound.get(), 0.8f, volume.getFloat());
             return;
         }
         if (AlertOutput.toChat(mode)) AlertOutput.chat(line(name, " is at ", detail));
         if (AlertOutput.toToast(mode)) Notifications.push("Low durability", name + " " + detail, false);
-        if (AlertOutput.toTitle(mode)) AlertOutput.title(Text.literal("⚠ " + name).formatted(Formatting.GOLD), subtitle);
+        if (AlertOutput.toTitle(mode)) AlertOutput.title(Component.literal("⚠ " + name).withStyle(ChatFormatting.GOLD), subtitle);
         AlertOutput.play(sound.get(), 1.0f, volume.getFloat());
     }
 
     /** "⚠ Elytra is at 12% · 52 uses left", built from styled parts (the name has had its § codes stripped). */
-    private static Text line(String name, String verb, String detail) {
-        MutableText t = Text.literal("⚠ " + name).formatted(Formatting.RED);
-        return t.append(Text.literal(verb).formatted(Formatting.GRAY))
-                .append(Text.literal(detail).formatted(Formatting.RED))
-                .append(Text.literal(" left").formatted(Formatting.GRAY));
+    private static Component line(String name, String verb, String detail) {
+        MutableComponent t = Component.literal("⚠ " + name).withStyle(ChatFormatting.RED);
+        return t.append(Component.literal(verb).withStyle(ChatFormatting.GRAY))
+                .append(Component.literal(detail).withStyle(ChatFormatting.RED))
+                .append(Component.literal(" left").withStyle(ChatFormatting.GRAY));
     }
 }

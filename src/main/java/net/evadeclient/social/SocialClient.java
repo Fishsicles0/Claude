@@ -11,8 +11,7 @@ import net.evadeclient.module.misc.PartyPing;
 import net.evadeclient.util.Notifications;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.minecraft.client.MinecraftClient;
-
+import net.minecraft.client.Minecraft;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -102,7 +101,7 @@ public final class SocialClient {
 
     // ------------------------------------------------------------------ connection
 
-    private static void tick(MinecraftClient mc) {
+    private static void tick(Minecraft mc) {
         try {
             tick0(mc);
         } catch (RuntimeException e) {
@@ -110,7 +109,7 @@ public final class SocialClient {
         }
     }
 
-    private static void tick0(MinecraftClient mc) {
+    private static void tick0(Minecraft mc) {
         if (loopback) return;
         Friends f = Friends.get();
         if (f == null || !f.isEnabled() || !f.activated()) {
@@ -175,7 +174,7 @@ public final class SocialClient {
                     status = "Connected";
                     lastKeepAlive = System.currentTimeMillis();
                     synchronized (SocialClient.class) { sendTail = CompletableFuture.completedFuture(null); }
-                    MinecraftClient.getInstance().execute(() -> sentServer = null); // say where we are right away
+                    Minecraft.getInstance().execute(() -> sentServer = null); // say where we are right away
                 });
     }
 
@@ -273,7 +272,7 @@ public final class SocialClient {
             if (current == this) current = null;
             if (code == 4001) EvadeIcons.forgetSocialToken();
             if (code == 4002) { // our social data was deleted (from this or another game)
-                MinecraftClient.getInstance().execute(() -> {
+                Minecraft.getInstance().execute(() -> {
                     Friends f = Friends.get();
                     if (f != null) f.deactivate();
                     stop("Your social data was deleted");
@@ -286,7 +285,7 @@ public final class SocialClient {
 
     // ------------------------------------------------------------------ polling fallback
 
-    private static void poll(MinecraftClient mc, String token) {
+    private static void poll(Minecraft mc, String token) {
         pollInFlight = true;
         int gen = GEN.get();
         JsonObject b = presenceBody(mc);
@@ -317,10 +316,10 @@ public final class SocialClient {
     // ------------------------------------------------------------------ presence
 
     /** Sends where we're playing when it changes (or every 5 minutes over a socket, as a sign of life). */
-    private static void presence(MinecraftClient mc, long now) {
+    private static void presence(Minecraft mc, long now) {
         if (link != Link.LIVE) return; // polling carries it in every /state
         String server = currentServer(mc);
-        String name = mc.getSession().getUsername();
+        String name = mc.getUser().getName();
         String s = server == null ? "" : server;
         String act = SocialPresence.key(mc);
         if (s.equals(sentServer) && name.equals(sentName) && act.equals(sentActivity) && now - lastPresenceSent < 5 * 60_000) return;
@@ -328,12 +327,12 @@ public final class SocialClient {
         sentName = name;
         sentActivity = act;
         lastPresenceSent = now;
-        call("presence", presenceBody(mc)).exceptionally(e -> { MinecraftClient.getInstance().execute(() -> sentServer = null); return null; });
+        call("presence", presenceBody(mc)).exceptionally(e -> { Minecraft.getInstance().execute(() -> sentServer = null); return null; });
     }
 
-    private static JsonObject presenceBody(MinecraftClient mc) {
+    private static JsonObject presenceBody(Minecraft mc) {
         JsonObject b = new JsonObject();
-        b.addProperty("name", mc.getSession().getUsername());
+        b.addProperty("name", mc.getUser().getName());
         String server = currentServer(mc);
         if (server == null) b.add("server", JsonNull.INSTANCE); else b.addProperty("server", server);
         SocialPresence.addTo(b, mc);
@@ -344,11 +343,11 @@ public final class SocialClient {
      * The address of the multiplayer server you're on (lower case, without the default port), or null in singleplayer,
      * on a Realm or in the menus. Render thread.
      */
-    public static String currentServer(MinecraftClient mc) {
-        if (mc.isInSingleplayer() || mc.getNetworkHandler() == null) return null;
-        var entry = mc.getCurrentServerEntry();
+    public static String currentServer(Minecraft mc) {
+        if (mc.isLocalServer() || mc.getConnection() == null) return null;
+        var entry = mc.getCurrentServer();
         if (entry == null || entry.isRealm()) return null;
-        return normalize(entry.address);
+        return normalize(entry.ip);
     }
 
     /** Lower case, trimmed, no trailing dot, no ":25565" (the server normalizes again and also drops LAN addresses). */
@@ -433,7 +432,7 @@ public final class SocialClient {
 
     /** Asks for a fresh state (the Friends page does when it opens). */
     public static void refresh() {
-        if (ready()) call("state", link == Link.POLLING ? presenceBody(MinecraftClient.getInstance()) : new JsonObject()).exceptionally(e -> null);
+        if (ready()) call("state", link == Link.POLLING ? presenceBody(Minecraft.getInstance()) : new JsonObject()).exceptionally(e -> null);
     }
 
     // ------------------------------------------------------------------ pings
@@ -443,7 +442,7 @@ public final class SocialClient {
      * when you're not in a party or not on a multiplayer server (no request is made).
      */
     public static CompletableFuture<JsonObject> sendPing(double x, double y, double z, String dimension, String kind) {
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
         String server = currentServer(mc);
         if (!loopback) {
             if (!ready()) return CompletableFuture.failedFuture(new SocialException("Friends aren't connected", 0, 0));
@@ -492,7 +491,7 @@ public final class SocialClient {
                 }
                 // A [Join] button in chat when a friend starts playing on a server they share (you still confirm).
                 if (before.isFriend(u) && on && server != null && !server.equals(wasServer) && (f == null || f.joinPrompts.get())) {
-                    MinecraftClient.getInstance().execute(() -> SocialJoin.postOffer(name, server, false));
+                    Minecraft.getInstance().execute(() -> SocialJoin.postOffer(name, server, false));
                 }
             }
             case "friend.request" -> {
@@ -541,7 +540,7 @@ public final class SocialClient {
         PartyPing.Ping p = new PartyPing.Ping(u, MojangNames.shown(u, SocialState.str(from, "name")),
                 num(o, "x"), num(o, "y"), num(o, "z"), SocialState.str(o, "dimension"), kind.isEmpty() ? "location" : kind,
                 System.currentTimeMillis());
-        MinecraftClient.getInstance().execute(() -> PartyPing.receive(p));
+        Minecraft.getInstance().execute(() -> PartyPing.receive(p));
     }
 
     private static double num(JsonObject o, String k) {
@@ -580,13 +579,13 @@ public final class SocialClient {
         static final UUID BUDDY = new UUID(0, 1);
 
         static SocialState state() {
-            MinecraftClient mc = MinecraftClient.getInstance();
-            UUID me = mc.getSession().getUuidOrNull();
+            Minecraft mc = Minecraft.getInstance();
+            UUID me = mc.getUser().getProfileId();
             if (me == null) me = new UUID(0, 2);
-            String server = mc.getNetworkHandler() != null ? currentServer(mc) : null;
-            var meP = new SocialState.Person(me, mc.getSession().getUsername(), true, server, 0, true);
+            String server = mc.getConnection() != null ? currentServer(mc) : null;
+            var meP = new SocialState.Person(me, mc.getUser().getName(), true, server, 0, true);
             var buddy = new SocialState.Person(BUDDY, "Loopback", true, server, 0, false);
-            return new SocialState(true, me, mc.getSession().getUsername(), true, true, List.of(buddy), List.of(), List.of(),
+            return new SocialState(true, me, mc.getUser().getName(), true, true, List.of(buddy), List.of(), List.of(),
                     List.of(), new SocialState.Party("0000000000000000", me, List.of(meP, buddy), List.of()), List.of());
         }
 

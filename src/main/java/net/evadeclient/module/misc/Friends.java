@@ -16,8 +16,7 @@ import net.evadeclient.social.MojangNames;
 import net.evadeclient.social.SocialClient;
 import net.evadeclient.social.SocialState;
 import net.evadeclient.util.Notifications;
-import net.minecraft.client.MinecraftClient;
-
+import net.minecraft.client.Minecraft;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
@@ -54,10 +53,10 @@ public class Friends extends Module {
     public final BooleanSetting shareActivity = add(new BooleanSetting("Share Activity", true)
             .describe("Friends and your party see whether you’re in menus, in singleplayer, on a server or AFK, and for how long. Only while you’re online."));
     public final StatusSetting players = add((StatusSetting) new StatusSetting("Player Cards", () -> "click: open", "")
-            .onClick(() -> net.evadeclient.gui.PlayerCardScreen.openList(mc.currentScreen))
+            .onClick(() -> net.evadeclient.gui.PlayerCardScreen.openList(mc.screen))
             .describe("The players in the tab list: add a friend, invite to your party, copy a name, or hide someone on your screen for this session (also .card)."));
     public final StatusSetting cloudBackup = add((StatusSetting) new StatusSetting("Cloud Backup", net.evadeclient.config.CloudBackup::statusLine, "")
-            .onClick(() -> mc.setScreen(new net.evadeclient.gui.CloudBackupScreen(mc.currentScreen)))
+            .onClick(() -> mc.setScreen(new net.evadeclient.gui.CloudBackupScreen(mc.screen)))
             .describe("Opt-in: keep your profiles, HUD layout and waypoints on evadeclient.com, locked with a passphrase only you know (also .backup)."));
     public final StatusSetting connection = add(new StatusSetting("Connection", SocialClient::status, "auto")
             .describe("Whether you’re connected to Evade’s friends service."));
@@ -121,7 +120,7 @@ public class Friends extends Module {
 
     /** Runs a request and reports how it went as a toast ({@code done} gets the answer on the game thread). */
     public static void run(CompletableFuture<JsonObject> f, String title, String success, Consumer<JsonObject> done) {
-        f.whenComplete((r, e) -> MinecraftClient.getInstance().execute(() -> {
+        f.whenComplete((r, e) -> Minecraft.getInstance().execute(() -> {
             if (e != null) Notifications.push(title, SocialClient.message(e), Notifications.Level.WARN, 4000);
             else {
                 if (success != null) Notifications.push(title, success, true);
@@ -150,14 +149,14 @@ public class Friends extends Module {
         // Player cards and cloud backup don't need Friends switched on.
         if (word.equals("card")) {
             String name = a.length > 1 ? a[1] : null;
-            mc.send(() -> {
+            mc.schedule(() -> {
                 if (name == null) net.evadeclient.gui.PlayerCardScreen.openList(null);
                 else if (!net.evadeclient.gui.PlayerCardScreen.openFor(name, null)) Notifications.push("Player card", name + " isn't in the tab list", false);
             });
             return;
         }
         if (word.equals("backup")) {
-            mc.send(() -> mc.setScreen(new net.evadeclient.gui.CloudBackupScreen(null)));
+            mc.schedule(() -> mc.setScreen(new net.evadeclient.gui.CloudBackupScreen(null)));
             return;
         }
         activate();
@@ -179,7 +178,7 @@ public class Friends extends Module {
                 SocialState.Person p = s.friends().stream().filter(x -> x.uuid().equals(u)).findFirst().orElse(null);
                 if (p == null || !p.online() || p.server() == null) throw new CommandError(a[1] + " isn't sharing a server right now");
                 String name = shown(u, p.name()), server = p.server();
-                MinecraftClient.getInstance().send(() -> SocialJoin.ask(name, server)); // once chat has closed
+                Minecraft.getInstance().schedule(() -> SocialJoin.ask(name, server)); // once chat has closed
                 return;
             }
             default -> { }
@@ -295,7 +294,7 @@ public class Friends extends Module {
         if (t.isEmpty()) throw new CommandError("Type a message");
         if (text.strip().codePointCount(0, text.strip().length()) > SocialChat.MAX_CHARS)
             throw new CommandError("Messages are " + SocialChat.MAX_CHARS + " characters at most");
-        SocialChat.send(to, t).whenComplete((r, e) -> MinecraftClient.getInstance().execute(() -> {
+        SocialChat.send(to, t).whenComplete((r, e) -> Minecraft.getInstance().execute(() -> {
             if (e != null) CommandManager.print("§c" + SocialClient.message(e));
             else SocialChat.echo(to, name, t);
         }));
@@ -335,7 +334,7 @@ public class Friends extends Module {
 
     /** Prints the answer in chat ({@code ok} builds the line), or the error in red. */
     private static void say(CompletableFuture<JsonObject> f, java.util.function.Function<JsonObject, String> ok) {
-        f.whenComplete((r, e) -> MinecraftClient.getInstance().execute(() ->
+        f.whenComplete((r, e) -> Minecraft.getInstance().execute(() ->
                 CommandManager.print(e != null ? "§c" + SocialClient.message(e) : "§7" + ok.apply(r))));
     }
 }

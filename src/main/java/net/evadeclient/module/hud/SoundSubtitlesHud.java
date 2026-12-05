@@ -3,8 +3,7 @@ package net.evadeclient.module.hud;
 import net.evadeclient.mixin.InGameHudTextAccessor;
 import net.evadeclient.mixin.SubtitleEntryAccessor;
 import net.evadeclient.mixin.SubtitlesHudAccessor;
-import net.minecraft.client.gui.DrawContext;
-
+import net.minecraft.client.gui.GuiGraphics;
 import java.util.List;
 
 /**
@@ -21,24 +20,24 @@ public class SoundSubtitlesHud extends VanillaTextHud {
     }
 
     private int arrows() {
-        var tr = mc.textRenderer;
-        return tr.getWidth("<") + tr.getWidth(" ") + tr.getWidth(">") + tr.getWidth(" ");
+        var tr = mc.font;
+        return tr.width("<") + tr.width(" ") + tr.width(">") + tr.width(" ");
     }
 
     @Override
     protected int[] guiSize(boolean sample) {
-        var tr = mc.textRenderer;
+        var tr = mc.font;
         int max = 0, n;
         if (sample) {
-            for (String s : SAMPLE) max = Math.max(max, tr.getWidth(s));
+            for (String s : SAMPLE) max = Math.max(max, tr.width(s));
             n = SAMPLE.length;
         } else {
-            if (!mc.options.getShowSubtitles().getValue()) return null;
-            if (!(mc.inGameHud instanceof InGameHudTextAccessor a)) return null;
+            if (!mc.options.showSubtitles().get()) return null;
+            if (!(mc.gui instanceof InGameHudTextAccessor a)) return null;
             List<Object> entries = ((SubtitlesHudAccessor) a.evade$subtitlesHud()).evade$entries();
             if (entries.isEmpty()) return null;
             n = entries.size();
-            for (Object e : entries) max = Math.max(max, tr.getWidth(((SubtitleEntryAccessor) e).evade$text()));
+            for (Object e : entries) max = Math.max(max, tr.width(((SubtitleEntryAccessor) e).evade$text()));
         }
         int half = (max + arrows()) / 2;
         return new int[]{half * 2 + 2, n * LINE};
@@ -49,16 +48,16 @@ public class SoundSubtitlesHud extends VanillaTextHud {
     @Override protected float vanillaY(int sw, int sh, int w, int h) { return sh - BOTTOM_GAP - h; }
 
     @Override
-    protected void drawSample(DrawContext ctx, int w, int h) {
-        var tr = mc.textRenderer;
-        int bg = mc.options.getTextBackgroundColor(0.8F);
+    protected void drawSample(GuiGraphics ctx, int w, int h) {
+        var tr = mc.font;
+        int bg = mc.options.getBackgroundColor(0.8F);
         for (int i = 0; i < SAMPLE.length; i++) {
             // Bottom line first, as vanilla stacks them upwards.
             int top = h - (i + 1) * LINE;
             ctx.fill(0, top, w, top + LINE, bg);
             String s = SAMPLE[i];
-            ctx.drawTextWithShadow(tr, s, (w - tr.getWidth(s)) / 2, top + 1, 0xFFFFFFFF);
-            if (i == 0) ctx.drawTextWithShadow(tr, ">", w - 1 - tr.getWidth(">"), top + 1, 0xFFFFFFFF);
+            ctx.drawString(tr, s, (w - tr.width(s)) / 2, top + 1, 0xFFFFFFFF);
+            if (i == 0) ctx.drawString(tr, ">", w - 1 - tr.width(">"), top + 1, 0xFFFFFFFF);
         }
     }
 }

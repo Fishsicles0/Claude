@@ -1,0 +1,4 @@
+// Used by remap.sh only: lets the 1.21.11 build find the generated 1.21.11 -> 26.3 mappings (a local Maven repo).
+allprojects {
+    repositories { maven { url = new File(gradle.startParameter.currentDir, 'versions/26.3/build/remap/m2').toURI() } }
+}

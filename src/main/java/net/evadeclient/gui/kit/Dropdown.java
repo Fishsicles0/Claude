@@ -1,11 +1,11 @@
 package net.evadeclient.gui.kit;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import net.evadeclient.gui.Motion;
 import net.evadeclient.util.Icons;
 import net.evadeclient.util.Theme;
 import net.evadeclient.util.Tokens;
 import net.evadeclient.util.UiFont.Role;
-import org.lwjgl.glfw.GLFW;
 
 import java.util.List;
 import java.util.function.Consumer;
@@ -36,7 +36,7 @@ public final class Dropdown {
             Paint.surface(k.ctx, x, y, x + w, y + H, Tokens.R_SM, Tokens.E3.noAmbient().withFill(Theme.lerpColor(Tokens.N250, Tokens.N300, hov)), hov, Float.NaN);
             k.textCentredY(k.ellipsize(selected, Role.BODY, w - 30), x + 10, y + H / 2f, Tokens.N950, Role.BODY);
             // Down chevron: the right chevron turned a quarter, flipping up while open.
-            var m = k.ctx.getMatrices();
+            var m = k.ctx.pose();
             m.pushMatrix();
             m.translate(x + w - 13, y + H / 2f);
             m.rotate((float) Math.toRadians(open ? -90 : 90));
@@ -56,7 +56,7 @@ public final class Dropdown {
         k.onKey(id + "#wheel", (key, mods) -> {
             if (open || options.isEmpty()) return false;
             int n = options.size();
-            onPick.accept(options.get(((sel + (key == GLFW.GLFW_KEY_UP ? -1 : 1)) % n + n) % n));
+            onPick.accept(options.get(((sel + (key == InputConstants.KEY_UP ? -1 : 1)) % n + n) % n));
             return true;
         });
         k.onKey(id, (key, mods) -> {
@@ -64,21 +64,21 @@ public final class Dropdown {
             if (n == 0) return false;
             int cur = k.mem(id + "#cursor", sel);
             if (!open) {
-                if (key == GLFW.GLFW_KEY_DOWN || key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_SPACE) {
+                if (key == InputConstants.KEY_DOWN || key == InputConstants.KEY_RETURN || key == InputConstants.KEY_SPACE) {
                     k.popup(id); k.remember(id + "#cursor", sel); k.remember(id + "#openedAt", k.now); return true;
                 }
                 return false;
             }
             switch (key) {
-                case GLFW.GLFW_KEY_DOWN -> { k.remember(id + "#cursor", Math.min(n - 1, cur + 1)); return true; }
-                case GLFW.GLFW_KEY_UP -> { k.remember(id + "#cursor", Math.max(0, cur - 1)); return true; }
-                case GLFW.GLFW_KEY_ENTER, GLFW.GLFW_KEY_KP_ENTER, GLFW.GLFW_KEY_SPACE -> {
+                case InputConstants.KEY_DOWN -> { k.remember(id + "#cursor", Math.min(n - 1, cur + 1)); return true; }
+                case InputConstants.KEY_UP -> { k.remember(id + "#cursor", Math.max(0, cur - 1)); return true; }
+                case InputConstants.KEY_RETURN, InputConstants.KEY_NUMPADENTER, InputConstants.KEY_SPACE -> {
                     onPick.accept(options.get(cur)); k.popup(null); return true;
                 }
-                case GLFW.GLFW_KEY_ESCAPE -> { k.popup(null); return true; }
+                case InputConstants.KEY_ESCAPE -> { k.popup(null); return true; }
                 default -> {
-                    if (key >= GLFW.GLFW_KEY_A && key <= GLFW.GLFW_KEY_Z) { // type-ahead
-                        char c = (char) ('a' + key - GLFW.GLFW_KEY_A);
+                    if (key >= InputConstants.KEY_A && key <= InputConstants.KEY_Z) { // type-ahead
+                        char c = (char) ('a' + key - InputConstants.KEY_A);
                         for (int i = 1; i <= n; i++) {
                             int j = (cur + i) % n;
                             if (!options.get(j).isEmpty() && Character.toLowerCase(options.get(j).charAt(0)) == c) {
@@ -107,7 +107,7 @@ public final class Dropdown {
         float dy = (1 - a) * -4;
         float f = Theme.fade;
         Theme.fade = f * a;
-        var m = k.ctx.getMatrices();
+        var m = k.ctx.pose();
         m.pushMatrix();
         try {
             m.translate(0, Theme.snap(k.ctx, dy));

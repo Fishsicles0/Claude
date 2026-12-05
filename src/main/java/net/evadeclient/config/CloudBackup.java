@@ -226,8 +226,8 @@ public final class CloudBackup {
 
     /** Your account's UUID as the server knows it (32 hex), or null before you've played. */
     private static String uuid() {
-        var s = EvadeClient.mc().getSession();
-        return s == null || s.getUuidOrNull() == null ? null : s.getUuidOrNull().toString().replace("-", "");
+        var s = EvadeClient.mc().getUser();
+        return s == null || s.getProfileId() == null ? null : s.getProfileId().toString().replace("-", "");
     }
 
     /** Encrypts and uploads the current files. Completes with the encrypted size in bytes. */

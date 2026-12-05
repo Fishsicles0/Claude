@@ -1,14 +1,16 @@
 package net.evadeclient.module.misc;
 
+import net.evadeclient.util.Keys;
+import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.buffers.GpuBuffer;
+import com.mojang.blaze3d.pipeline.RenderTarget;
+import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.CommandEncoder;
 import com.mojang.blaze3d.systems.GpuDevice;
-import com.mojang.blaze3d.systems.RenderPass;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.textures.FilterMode;
 import com.mojang.blaze3d.textures.GpuTexture;
 import com.mojang.blaze3d.textures.GpuTextureView;
-import com.mojang.blaze3d.textures.TextureFormat;
 import net.evadeclient.EvadeClient;
 import net.evadeclient.command.CommandManager;
 import net.evadeclient.module.Category;
@@ -23,21 +25,19 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.SharedConstants;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.Framebuffer;
-import net.minecraft.client.gl.RenderPipelines;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.resource.language.I18n;
-import net.minecraft.client.texture.NativeImage;
-import net.minecraft.client.util.ScreenshotRecorder;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.entity.projectile.PersistentProjectileEntity;
-import net.minecraft.network.packet.Packet;
-import net.minecraft.network.packet.s2c.play.EntityDamageS2CPacket;
-import net.minecraft.network.packet.s2c.play.GameStateChangeS2CPacket;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.resources.language.I18n;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientboundDamageEventPacket;
+import net.minecraft.network.protocol.game.ClientboundGameEventPacket;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
+import net.minecraft.world.phys.Vec3;
 import org.jcodec.api.SequenceEncoder;
 import org.jcodec.common.Codec;
 import org.jcodec.common.Format;
@@ -46,7 +46,6 @@ import org.jcodec.common.io.SeekableByteChannel;
 import org.jcodec.common.model.ColorSpace;
 import org.jcodec.common.model.Picture;
 import org.jcodec.common.model.Rational;
-import org.lwjgl.glfw.GLFW;
 import org.lwjgl.system.MemoryUtil;
 
 import javax.imageio.IIOImage;
@@ -108,7 +107,7 @@ import java.util.regex.Pattern;
  * only copies one small finished frame; JPEG and MP4 encoding run on their own background threads.
  */
 public class Clips extends Module {
-    public final KeySetting saveKey = add(new KeySetting("Save Clip Key", GLFW.GLFW_KEY_F8)
+    public final KeySetting saveKey = add(new KeySetting("Save Clip Key", InputConstants.KEY_F8)
             .describe("Press to save the last moments of gameplay as a clip."));
     public final ModeSetting recorder = add(new ModeSetting("Recorder", "Auto", "Auto", "Evade Clips", "Built-in")
             .describe("Auto: uses the Evade Clips app whenever it’s running (with sound), otherwise Evade’s built-in recorder (video only, no sound). Or pick one yourself."));
@@ -139,7 +138,7 @@ public class Clips extends Module {
             .describe("Saves a clip when you earn an advancement."));
     private final NumberSetting after = add(new NumberSetting("Seconds After", 4, 0, 15, 1)
             .describe("How long an auto clip keeps recording after the moment that triggered it."));
-    private final KeySetting openKey = add(new KeySetting("Open Clips App", GLFW.GLFW_KEY_UNKNOWN)
+    private final KeySetting openKey = add(new KeySetting("Open Clips App", Keys.NONE)
             .describe("Press to open the Evade Clips desktop app. Unbound by default."));
     private final BooleanSetting launchApp = add(new BooleanSetting("Start Evade Clips With Game", true)
             .describe("Starts the Evade Clips app in the tray when the game starts, so instant replay is ready. Ignored when Recorder is Built-in."));
@@ -242,7 +241,7 @@ public class Clips extends Module {
     private final Map<UUID, Long> hitAt = new HashMap<>();
     private final Map<UUID, Boolean> wasAlive = new HashMap<>();
     private boolean wasDead;
-    private ClientWorld tickWorld;
+    private ClientLevel tickWorld;
     private final List<String> events = new ArrayList<>();
     /** Tags of the pending events ("kill", "pop", "death", "win", "advancement"), in order. */
     private final LinkedHashSet<String> eventTags = new LinkedHashSet<>();
@@ -251,17 +250,17 @@ public class Clips extends Module {
 
     /** One of your arrows or tridents in flight (client thread). */
     private static final class Shot {
-        final PersistentProjectileEntity entity;
-        Vec3d pos;
+        final AbstractArrow entity;
+        Vec3 pos;
         /** How far it moved in the last tick: how far short of its target it may be when it vanishes. */
         double move;
         long flyingTick, goneTick;
 
-        Shot(PersistentProjectileEntity entity, long tick) {
+        Shot(AbstractArrow entity, long tick) {
             this.entity = entity;
-            this.pos = entity.getEntityPos();
+            this.pos = entity.position();
             // One already lying still (stuck in a block when its chunk loads) isn't flying until it moves.
-            this.flyingTick = entity.getVelocity().lengthSquared() > 0.04 ? tick : tick - 3;
+            this.flyingTick = entity.getDeltaMovement().lengthSqr() > 0.04 ? tick : tick - 3;
         }
     }
 
@@ -270,7 +269,7 @@ public class Clips extends Module {
     private final Map<UUID, Integer> lastHurt = new HashMap<>();
     private long shotTick;
     /** Where the pending events happened (the clip is about them, wherever you are when it's saved). */
-    private ClientWorld eventWorld;
+    private ClientLevel eventWorld;
     private String eventServer;
 
     public Clips() {
@@ -281,7 +280,7 @@ public class Clips extends Module {
         // Leaving a server: save what's pending (it happened there) and forget it, so it never turns up later as a
         // stale, wrongly titled clip on the next server.
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
-            if (client.isOnThread()) onDisconnect();
+            if (client.isSameThread()) onDisconnect();
             else client.execute(this::onDisconnect);
         });
         // Players who had Evade Client before they installed Evade Clips: their saved config keeps Clips off, so turn
@@ -291,7 +290,7 @@ public class Clips extends Module {
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> client.execute(this::autoEnableForApp));
         // Your own arrows and tridents, so ranged kills count too (see trackShots).
         ClientEntityEvents.ENTITY_LOAD.register((entity, world) -> {
-            if (entity instanceof PersistentProjectileEntity shot) onShotLoaded(shot);
+            if (entity instanceof AbstractArrow shot) onShotLoaded(shot);
         });
     }
 
@@ -347,7 +346,7 @@ public class Clips extends Module {
         return c != null && c.isEnabled() && !c.useApp() && !c.showOverlays.get();
     }
 
-    public File folder() { return new File(mc.runDirectory, "clips"); }
+    public File folder() { return new File(mc.gameDirectory, "clips"); }
 
     /** Frames currently held in the built-in replay buffer. */
     public int bufferedFrames() { synchronized (frames) { return frames.size(); } }
@@ -372,7 +371,7 @@ public class Clips extends Module {
 
     @Override
     public void onAttack(Entity target) {
-        if (target instanceof PlayerEntity p) hitAt.put(p.getUuid(), System.currentTimeMillis());
+        if (target instanceof Player p) hitAt.put(p.getUUID(), System.currentTimeMillis());
     }
 
     /** Kills and pops are only worth tracking hits for while one of them is clipped. */
@@ -387,29 +386,29 @@ public class Clips extends Module {
      */
     @Override
     public void onServerPacket(Packet<?> packet) {
-        if (!isEnabled() || mc.player == null || mc.world == null || !tracksHits()) return;
-        if (packet instanceof EntityDamageS2CPacket damage) {
+        if (!isEnabled() || mc.player == null || mc.level == null || !tracksHits()) return;
+        if (packet instanceof ClientboundDamageEventPacket damage) {
             if (damage.sourceCauseId() != mc.player.getId()) return;
-            if (mc.world.getEntityById(damage.entityId()) instanceof PlayerEntity p && p != mc.player) {
-                hitAt.put(p.getUuid(), System.currentTimeMillis());
+            if (mc.level.getEntity(damage.entityId()) instanceof Player p && p != mc.player) {
+                hitAt.put(p.getUUID(), System.currentTimeMillis());
             }
-        } else if (packet instanceof GameStateChangeS2CPacket state
-                && state.getReason() == GameStateChangeS2CPacket.PROJECTILE_HIT_PLAYER) {
+        } else if (packet instanceof ClientboundGameEventPacket state
+                && state.getEvent() == ClientboundGameEventPacket.PLAY_ARROW_HIT_SOUND) {
             // Servers that leave the attacker out of damage still ding: credit the player who was just hurt next to
             // one of your shots (the damage came just before the ding, so the hurt animation has just started).
-            PlayerEntity best = null;
+            Player best = null;
             double bestDist = Double.MAX_VALUE;
-            for (PlayerEntity p : mc.world.getPlayers()) {
+            for (Player p : mc.level.players()) {
                 if (p == mc.player || p.hurtTime < 8) continue;
                 double d = shotDistance(p, 3.0);
                 if (d < bestDist) { bestDist = d; best = p; }
             }
-            if (best != null) hitAt.put(best.getUuid(), System.currentTimeMillis());
+            if (best != null) hitAt.put(best.getUUID(), System.currentTimeMillis());
         }
     }
 
     /** An arrow or trident just appeared: keep an eye on it if it's yours (its owner comes with its spawn packet). */
-    private void onShotLoaded(PersistentProjectileEntity shot) {
+    private void onShotLoaded(AbstractArrow shot) {
         if (!isEnabled() || mc.player == null || !tracksHits() || shots.size() >= 64) return;
         if (shot.getOwner() == mc.player) shots.put(shot.getId(), new Shot(shot, shotTick));
     }
@@ -424,10 +423,10 @@ public class Clips extends Module {
             if (!lastHurt.isEmpty()) lastHurt.clear();
             return;
         }
-        List<PlayerEntity> hurt = null;
-        for (PlayerEntity p : mc.world.getPlayers()) {
+        List<Player> hurt = null;
+        for (Player p : mc.level.players()) {
             if (p == mc.player) continue;
-            Integer before = lastHurt.put(p.getUuid(), p.hurtTime);
+            Integer before = lastHurt.put(p.getUUID(), p.hurtTime);
             if (before != null && p.hurtTime > before) {
                 if (hurt == null) hurt = new ArrayList<>(2);
                 hurt.add(p);
@@ -436,11 +435,11 @@ public class Clips extends Module {
         if (lastHurt.size() > 256) lastHurt.clear();
         for (Iterator<Shot> it = shots.values().iterator(); it.hasNext(); ) {
             Shot s = it.next();
-            if (s.goneTick == 0 && !s.entity.isRemoved() && s.entity.getEntityWorld() == mc.world) {
-                Vec3d pos = s.entity.getEntityPos();
+            if (s.goneTick == 0 && !s.entity.isRemoved() && s.entity.level() == mc.level) {
+                Vec3 pos = s.entity.position();
                 s.move = pos.distanceTo(s.pos);
                 s.pos = pos;
-                if (s.move > 0.2 || s.entity.getVelocity().lengthSquared() > 0.04) s.flyingTick = shotTick;
+                if (s.move > 0.2 || s.entity.getDeltaMovement().lengthSqr() > 0.04) s.flyingTick = shotTick;
             } else if (s.goneTick == 0) {
                 s.goneTick = shotTick; // keep its last spot a moment: the hit can arrive a tick after it vanished
             }
@@ -448,7 +447,7 @@ public class Clips extends Module {
             if ((s.goneTick != 0 && shotTick - s.goneTick > 3) || shotTick - s.flyingTick > 100) it.remove();
         }
         if (hurt == null) return;
-        for (PlayerEntity p : hurt) if (shotDistance(p, 1.0) < Double.MAX_VALUE) hitAt.put(p.getUuid(), now);
+        for (Player p : hurt) if (shotDistance(p, 1.0) < Double.MAX_VALUE) hitAt.put(p.getUUID(), now);
     }
 
     /**
@@ -456,13 +455,13 @@ public class Clips extends Module {
      * {@code slack} blocks plus how far it moved in a tick (it can vanish up to a tick short of where it hit);
      * {@link Double#MAX_VALUE} if none did.
      */
-    private double shotDistance(PlayerEntity p, double slack) {
+    private double shotDistance(Player p, double slack) {
         var box = p.getBoundingBox();
         double best = Double.MAX_VALUE;
         for (Shot s : shots.values()) {
             if (shotTick - s.flyingTick > 2) continue;
             double reach = slack + Math.min(4.0, s.move);
-            double d = box.squaredMagnitude(s.pos);
+            double d = box.distanceToSqr(s.pos);
             if (d <= reach * reach && d < best) best = d;
         }
         return best;
@@ -474,7 +473,7 @@ public class Clips extends Module {
         if (!launchChecked) { launchChecked = true; ensureAppRunning(); }
         if (now - lastPing > 5000) { lastPing = now; ping(); }
 
-        boolean down = saveKey.isDown() && mc.currentScreen == null;
+        boolean down = saveKey.isDown() && mc.screen == null;
         if (down && !keyWasDown) {
             // Evade Clips listens for its hotkey everywhere; if it's the same key it has already saved this one, and
             // we only confirm it in game. Only while its keyboard hook is really running (it reports the key then),
@@ -490,8 +489,8 @@ public class Clips extends Module {
         openWasDown = open;
 
         // A new world (dimension change, server switch behind a proxy): the players and our own life start over.
-        if (mc.world != tickWorld) {
-            tickWorld = mc.world;
+        if (mc.level != tickWorld) {
+            tickWorld = mc.level;
             wasAlive.clear();
             hitAt.clear();
             shots.clear();
@@ -504,11 +503,11 @@ public class Clips extends Module {
         else if (!shots.isEmpty() || !lastHurt.isEmpty()) { shots.clear(); lastHurt.clear(); }
 
         // Kills: a player we hit in the last 10 s just died.
-        for (PlayerEntity p : mc.world.getPlayers()) {
+        for (Player p : mc.level.players()) {
             if (p == mc.player) continue;
-            boolean alive = p.isAlive() && !p.isDead();
-            Boolean prev = wasAlive.put(p.getUuid(), alive);
-            Long hit = hitAt.get(p.getUuid());
+            boolean alive = p.isAlive() && !p.isDeadOrDying();
+            Boolean prev = wasAlive.put(p.getUUID(), alive);
+            Long hit = hitAt.get(p.getUUID());
             if (Boolean.TRUE.equals(prev) && !alive && hit != null && now - hit < 10_000 && kills.get()) {
                 event("Kill " + p.getName().getString(), "kill"); // first: it may save the previous world's events
                 killCount++;
@@ -517,12 +516,12 @@ public class Clips extends Module {
         hitAt.values().removeIf(t -> now - t > 15_000);
         if (wasAlive.size() > 256) wasAlive.clear();
 
-        boolean dead = mc.player.isDead();
+        boolean dead = mc.player.isDeadOrDying();
         if (dead && !wasDead) { if (deaths.get()) event("Death", "death"); else mark("Death"); }
         wasDead = dead;
 
         // Save when the moment is over, or right away if the world changed under it (it's still in the replay).
-        if (!events.isEmpty() && (now >= fireAt || eventWorld != mc.world)) flush();
+        if (!events.isEmpty() && (now >= fireAt || eventWorld != mc.level)) flush();
     }
 
     /** Saves a clip now: in Evade Clips (at the app's own replay length), or with the built-in recorder. */
@@ -538,8 +537,8 @@ public class Clips extends Module {
     /** From the network mixin: someone popped a totem. Clip it if it's a player we've been fighting. */
     public static void onPop(Entity e) {
         Clips c = get();
-        if (c == null || !c.pops.get() || !(e instanceof PlayerEntity p) || p == EvadeClient.mc().player) return;
-        Long hit = c.hitAt.get(p.getUuid());
+        if (c == null || !c.pops.get() || !(e instanceof Player p) || p == EvadeClient.mc().player) return;
+        Long hit = c.hitAt.get(p.getUUID());
         if (hit != null && System.currentTimeMillis() - hit < 10_000) c.event("Popped " + p.getName().getString(), "pop");
     }
 
@@ -617,9 +616,9 @@ public class Clips extends Module {
         String name = m.group(1);
         // Anyone else: chat, even from someone on another server of the network (not in the tab list).
         if (!HEADINGS.contains(name.toLowerCase(Locale.ROOT))) return true;
-        var handler = EvadeClient.mc().getNetworkHandler();
+        var handler = EvadeClient.mc().getConnection();
         if (handler == null) return false;
-        for (var entry : handler.getPlayerList()) {
+        for (var entry : handler.getOnlinePlayers()) {
             if (entry.getProfile() != null && name.equalsIgnoreCase(entry.getProfile().name())) return true;
         }
         return false;
@@ -632,7 +631,7 @@ public class Clips extends Module {
     /** End-of-game lines come in bursts ("You won!", "Winner: you", top killers, ...): one clip per won game. */
     private void win() {
         long now = System.currentTimeMillis();
-        if ((events.contains("Win") && eventWorld == mc.world) || now - lastWinAt < 20_000) return;
+        if ((events.contains("Win") && eventWorld == mc.level) || now - lastWinAt < 20_000) return;
         lastWinAt = now;
         event("Win", "win");
     }
@@ -648,12 +647,12 @@ public class Clips extends Module {
     /** An auto-clip moment: {@code title} names it ("Kill Steve"), {@code tag} is its library tag ("kill"). */
     private void event(String title, String tag) {
         // Events from a world we've left are saved now, before this one starts a new clip.
-        if (!events.isEmpty() && eventWorld != mc.world) flush();
+        if (!events.isEmpty() && eventWorld != mc.level) flush();
         mark(title);
         long now = System.currentTimeMillis();
         if (events.isEmpty()) {
             firstEvent = now;
-            eventWorld = mc.world;
+            eventWorld = mc.level;
             eventServer = serverLabel();
         }
         if (events.size() < 64) events.add(title);
@@ -712,7 +711,7 @@ public class Clips extends Module {
     }
 
     private String serverLabel() {
-        return mc.getCurrentServerEntry() != null ? mc.getCurrentServerEntry().address : "Singleplayer";
+        return mc.getCurrentServer() != null ? mc.getCurrentServer().ip : "Singleplayer";
     }
 
     /**
@@ -964,7 +963,7 @@ public class Clips extends Module {
         } else {
             File dir = c.folder();
             dir.mkdirs();
-            net.minecraft.util.Util.getOperatingSystem().open(dir);
+            net.minecraft.util.Util.getPlatform().openPath(dir.toPath());
             CommandManager.print("§7Opening " + dir.getAbsolutePath());
         }
     }
@@ -1100,12 +1099,12 @@ public class Clips extends Module {
             return;
         }
         pendingSince = 0;
-        Framebuffer fb = mc.getFramebuffer();
-        if (fb == null || fb.textureWidth < 2 || fb.textureHeight < 2 || fb.getColorAttachment() == null) return;
+        RenderTarget fb = mc.getMainRenderTarget();
+        if (fb == null || fb.width < 2 || fb.height < 2 || fb.getColorTexture() == null) return;
         nextCapture = now - nextCapture > step ? now + step : nextCapture + step;
         int target = switch (quality.get()) { case "480p" -> 480; case "1080p" -> 1080; default -> 720; };
-        int outH = Math.max(2, Math.min(target, fb.textureHeight) & ~1);
-        int outW = Math.max(2, (int) Math.round(outH * (double) fb.textureWidth / fb.textureHeight) & ~1);
+        int outH = Math.max(2, Math.min(target, fb.height) & ~1);
+        int outW = Math.max(2, (int) Math.round(outH * (double) fb.width / fb.height) & ~1);
         if (!gpuFailed) {
             try {
                 captureGpu(fb, now, outW, outH);
@@ -1120,19 +1119,15 @@ public class Clips extends Module {
     }
 
     /** Scales the frame to the clip size on the GPU and queues an asynchronous readback of just that. */
-    private void captureGpu(Framebuffer fb, long nanos, int outW, int outH) {
-        GpuTextureView source = fb.getColorAttachmentView();
+    private void captureGpu(RenderTarget fb, long nanos, int outW, int outH) {
+        GpuTextureView source = fb.getColorTextureView();
         if (source == null) return;
         GpuDevice device = RenderSystem.getDevice();
-        prepareStages(device, fb.textureWidth, fb.textureHeight, outW, outH);
+        prepareStages(device, fb.width, fb.height, outW, outH);
         CommandEncoder encoder = device.createCommandEncoder();
-        var sampler = RenderSystem.getSamplerCache().get(FilterMode.LINEAR);
+        var sampler = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR);
         for (GpuTextureView target : stageView) {
-            try (RenderPass pass = encoder.createRenderPass(() -> "Evade Clips downscale", target, OptionalInt.empty())) {
-                pass.setPipeline(RenderPipelines.TRACY_BLIT);
-                pass.bindTexture("InSampler", source, sampler);
-                pass.draw(0, 3);
-            }
+            net.evadeclient.render.ScreenPass.draw(() -> "Evade Clips downscale", RenderPipelines.TRACY_BLIT, source, sampler, target);
             source = target;
         }
         GpuBuffer buffer = spareReadback.poll();
@@ -1175,7 +1170,7 @@ public class Clips extends Module {
         for (int i = 0; i < sizes.size(); i++) {
             boolean last = i == sizes.size() - 1;
             int usage = GpuTexture.USAGE_RENDER_ATTACHMENT | (last ? GpuTexture.USAGE_COPY_SRC : GpuTexture.USAGE_TEXTURE_BINDING);
-            tex[i] = device.createTexture("Evade Clips frame " + i, usage, TextureFormat.RGBA8, sizes.get(i)[0], sizes.get(i)[1], 1, 1);
+            tex[i] = device.createTexture("Evade Clips frame " + i, usage, com.mojang.blaze3d.textures.TextureFormat.RGBA8, sizes.get(i)[0], sizes.get(i)[1], 1, 1);
             views[i] = device.createTextureView(tex[i]);
         }
         stageSrcW = srcW;
@@ -1203,7 +1198,11 @@ public class Clips extends Module {
             if (isEnabled() && !useApp()) {
                 int n = w * h;
                 px = pixels(n);
+                //#if MC26
+                //$$ try (var view = buf.map(true, false)) {
+                //#else
                 try (GpuBuffer.MappedView view = RenderSystem.getDevice().createCommandEncoder().mapBuffer(buf, true, false)) {
+                //#endif
                     view.data().order(ByteOrder.LITTLE_ENDIAN).asIntBuffer().get(px, 0, n);
                 }
                 int[] frame = px;
@@ -1223,13 +1222,13 @@ public class Clips extends Module {
     }
 
     /** Fallback without the GPU blit: the game's own screenshot readback, scaled the rest of the way off-thread. */
-    private void captureCpu(Framebuffer fb, long nanos, int outW, int outH) {
-        int fw = fb.textureWidth, fh = fb.textureHeight, factor = 1;
+    private void captureCpu(RenderTarget fb, long nanos, int outW, int outH) {
+        int fw = fb.width, fh = fb.height, factor = 1;
         // The biggest whole factor the game can average by itself without going under the clip size.
         for (int k = 2; fh / k >= outH; k++) if (fw % k == 0 && fh % k == 0) factor = k;
         pending.incrementAndGet();
         try {
-            ScreenshotRecorder.takeScreenshot(fb, factor, img -> {
+            Screenshot.takeScreenshot(fb, factor, img -> {
                 try {
                     jpegPool.execute(() -> encodeImage(img, outW, outH, nanos));
                 } catch (Throwable e) {
@@ -1260,7 +1259,7 @@ public class Clips extends Module {
                 }
                 int n = w * h;
                 px = pixels(n);
-                MemoryUtil.memIntBuffer(src.imageId(), n).get(px, 0, n);
+                MemoryUtil.memIntBuffer(src.getPointer(), n).get(px, 0, n);
             } finally {
                 if (scaled != null) scaled.close();
             }
@@ -1544,7 +1543,7 @@ public class Clips extends Module {
         if (prefix == null) {
             if (titleShown != null) {
                 titleShown = null;
-                mc.updateWindowTitle();
+                mc.updateTitle();
             }
             return;
         }
@@ -1563,36 +1562,36 @@ public class Clips extends Module {
     /** The title the game itself would show ("Minecraft* 1.21.11 - Multiplayer (3rd-party Server)"). */
     private String gameTitle() {
         if (titleBase == null) {
-            titleBase = "Minecraft" + (MinecraftClient.getModStatus().isModded() ? "*" : "") + " " + SharedConstants.getGameVersion().name();
+            titleBase = "Minecraft" + (Minecraft.checkModStatus().shouldReportAsModified() ? "*" : "") + " " + SharedConstants.getCurrentVersion().name();
         }
-        var handler = mc.getNetworkHandler();
-        if (handler == null || !handler.getConnection().isOpen()) return titleBase;
-        var entry = mc.getCurrentServerEntry();
-        var server = mc.getServer();
+        var handler = mc.getConnection();
+        if (handler == null || !handler.getConnection().isConnected()) return titleBase;
+        var entry = mc.getCurrentServer();
+        var server = mc.getSingleplayerServer();
         String where;
-        if (server != null && !server.isRemote()) where = I18n.translate("title.singleplayer");
-        else if (entry != null && entry.isRealm()) where = I18n.translate("title.multiplayer.realms");
-        else if (server == null && (entry == null || !entry.isLocal())) where = I18n.translate("title.multiplayer.other");
-        else where = I18n.translate("title.multiplayer.lan");
+        if (server != null && !server.isPublished()) where = I18n.get("title.singleplayer");
+        else if (entry != null && entry.isRealm()) where = I18n.get("title.multiplayer.realms");
+        else if (server == null && (entry == null || !entry.isLan())) where = I18n.get("title.multiplayer.other");
+        else where = I18n.get("title.multiplayer.lan");
         return titleBase + " - " + where;
     }
 
     @Override
-    public void onHud(DrawContext ctx, float tickDelta) {
+    public void onHud(GuiGraphics ctx, float tickDelta) {
         // Built-in clips are filmed from this very frame: nothing here unless overlays were asked for.
         if (useApp() || !showOverlays.get()) return;
-        var tr = mc.textRenderer;
+        var tr = mc.font;
         if (indicator.get()) {
             boolean blink = (System.currentTimeMillis() / 600) % 2 == 0 || saves.get() > 0;
             ctx.fill(4, 4, 8, 8, blink ? 0xFFE11D2E : 0x80E11D2E);
         }
         String s = liveStatus();
         if (s != null) {
-            int w = tr.getWidth(s);
-            int x = (ctx.getScaledWindowWidth() - w) / 2;
+            int w = tr.width(s);
+            int x = (ctx.guiWidth() - w) / 2;
             ctx.fill(x - 6, 22, x + w + 6, 36, 0xC0000000);
             ctx.fill(x - 6, 22, x + w + 6, 23, 0xFFE11D2E);
-            ctx.drawTextWithShadow(tr, s, x, 26, 0xFFFFFFFF);
+            ctx.drawString(tr, s, x, 26, 0xFFFFFFFF);
         }
     }
 }

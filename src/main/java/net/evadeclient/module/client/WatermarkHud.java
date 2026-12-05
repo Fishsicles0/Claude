@@ -9,10 +9,10 @@ import net.evadeclient.setting.StringSetting;
 import net.evadeclient.util.Logo;
 import net.evadeclient.util.Theme;
 import net.evadeclient.util.UiFont;
-import net.minecraft.client.font.TextRenderer;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.text.MutableText;
-import net.minecraft.text.Text;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import org.joml.Matrix3x2fStack;
 
 import java.time.LocalTime;
@@ -60,7 +60,7 @@ public class WatermarkHud extends HudElementModule {
     private final Hud.ToastDodge dodge = new Hud.ToastDodge();
 
     // Text and widths are rebuilt once per client tick (and when the font's raster scale changes).
-    private Text nameText, infoText;
+    private Component nameText, infoText;
     private int nameW, infoW;
     private long builtTick = -1;
     private int builtKey = Integer.MIN_VALUE;
@@ -74,7 +74,7 @@ public class WatermarkHud extends HudElementModule {
     protected boolean defaultBackground() { return false; }
 
     @Override
-    public void render(DrawContext ctx, int left, int top, boolean preview) {
+    public void render(GuiGraphics ctx, int left, int top, boolean preview) {
         boolean bg = background.get();
         int mark = size.getInt();
         float k = mark / BASE_SIZE;
@@ -92,7 +92,7 @@ public class WatermarkHud extends HudElementModule {
     }
 
     /** The lockup, a hairline divider, then the info line centred on the mark. */
-    private void renderLogoInfo(DrawContext ctx, int left, int top, boolean bg, int mark, float k) {
+    private void renderLogoInfo(GuiGraphics ctx, int left, int top, boolean bg, int mark, float k) {
         float infoScale = Math.max(0.75f, Math.min(1.75f, k));
         build(ctx, false, 0f, infoScale);
         int pad = bg ? PAD : 0;
@@ -115,7 +115,7 @@ public class WatermarkHud extends HudElementModule {
     }
 
     /** Your text in Inter SemiBold (first letter in the accent), then the info line on the same baseline. */
-    private void renderText(DrawContext ctx, int left, int top, boolean bg, float k) {
+    private void renderText(GuiGraphics ctx, int left, int top, boolean bg, float k) {
         float nameScale = TEXT_SCALE_AT_BASE * k;
         float infoScale = Math.max(0.75f, nameScale * 0.62f);
         build(ctx, true, nameScale, infoScale);
@@ -134,13 +134,13 @@ public class WatermarkHud extends HudElementModule {
         if (hasInfo) drawScaled(ctx, infoText, x + namePx + gap, y + 7f * (nameScale - infoScale), infoScale, INFO_COLOR);
     }
 
-    private void drawScaled(DrawContext ctx, Text t, float x, float y, float s, int color) {
-        Matrix3x2fStack m = ctx.getMatrices();
+    private void drawScaled(GuiGraphics ctx, Component t, float x, float y, float s, int color) {
+        Matrix3x2fStack m = ctx.pose();
         m.pushMatrix();
         try {
             m.translate(Math.round(x), Math.round(y));
             m.scale(s, s);
-            ctx.drawText(mc.textRenderer, t, 0, 0, color, true);
+            ctx.drawString(mc.font, t, 0, 0, color, true);
         } finally {
             m.popMatrix();
         }
@@ -150,29 +150,29 @@ public class WatermarkHud extends HudElementModule {
      * Builds the name and info Texts once per tick, in Inter rasterised for the size they appear at on screen
      * (so scaled text stays crisp). {@code nameScale} 0 skips the name (Logo + Info has no text name).
      */
-    private void build(DrawContext ctx, boolean withName, float nameScale, float infoScale) {
+    private void build(GuiGraphics ctx, boolean withName, float nameScale, float infoScale) {
         float device = Theme.deviceScale(ctx);
         int gName = withName ? raster(device * nameScale) : 0, gInfo = raster(device * infoScale);
         int key = (withName ? 1 : 0) | gName << 1 | gInfo << 4;
         if (builtTick == EvadeClient.ticks && builtKey == key && !net.evadeclient.module.TextHudModule.NO_CACHE) return;
         builtTick = EvadeClient.ticks;
         builtKey = key;
-        TextRenderer tr = mc.textRenderer;
+        Font tr = mc.font;
 
         if (withName) {
             String s = text.get() == null ? "" : text.get().strip();
             if (s.isEmpty()) s = "Evade";
-            MutableText t = Text.empty().setStyle(UiFont.style(UiFont.Role.STRONG, gName));
+            MutableComponent t = Component.empty().setStyle(UiFont.style(UiFont.Role.STRONG, gName));
             if (net.evadeclient.util.Placeholders.isTemplate(s)) {
                 // Live values and colour tags (Placeholders); the accent letter is left to your own tags.
                 t.append(net.evadeclient.util.Placeholders.text(s));
             } else {
                 int split = s.offsetByCodePoints(0, 1);
-                t.append(Text.literal(s.substring(0, split)).withColor(Logo.markTint() & 0xFFFFFF));
-                t.append(Text.literal(s.substring(split)));
+                t.append(Component.literal(s.substring(0, split)).withColor(Logo.markTint() & 0xFFFFFF));
+                t.append(Component.literal(s.substring(split)));
             }
             nameText = t;
-            nameW = tr.getWidth(t);
+            nameW = tr.width(t);
         } else {
             nameText = null;
             nameW = 0;
@@ -184,18 +184,18 @@ public class WatermarkHud extends HudElementModule {
             infoW = 0;
         } else {
             var font = UiFont.style(UiFont.Role.BODY, gInfo);
-            MutableText t = Text.empty().setStyle(font), widest = Text.empty().setStyle(font);
+            MutableComponent t = Component.empty().setStyle(font), widest = Component.empty().setStyle(font);
             for (int i = 0; i < parts.size(); i++) {
                 if (i > 0) {
-                    t.append(Text.literal(SEP).withColor(SEP_COLOR & 0xFFFFFF));
+                    t.append(Component.literal(SEP).withColor(SEP_COLOR & 0xFFFFFF));
                     widest.append(SEP);
                 }
-                t.append(Text.literal(parts.get(i)));
+                t.append(Component.literal(parts.get(i)));
                 widest.append(parts.get(i).replaceAll("[0-9]", "0"));
             }
             infoText = t;
             // Measured with every digit as a 0, so a changing FPS or ping doesn't nudge the logo every tick.
-            infoW = Math.max(tr.getWidth(t), tr.getWidth(widest));
+            infoW = Math.max(tr.width(t), tr.width(widest));
         }
     }
 
@@ -208,7 +208,7 @@ public class WatermarkHud extends HudElementModule {
         String mode = info.get();
         if (mode.equals("None")) return List.of();
         List<String> parts = new ArrayList<>(3);
-        parts.add(mc.getCurrentFps() + " FPS");
+        parts.add(mc.getFps() + " FPS");
         if (mode.contains("Ping")) parts.add(ping());
         if (mode.contains("Time")) parts.add(TIME.format(LocalTime.now()).replace('\u202F', ' ').replace('\u00A0', ' '));
         return parts;
@@ -216,9 +216,9 @@ public class WatermarkHud extends HudElementModule {
 
     /** Your latency from the player list, or SP in singleplayer (and before the server has sent it). */
     private String ping() {
-        if (mc.isInSingleplayer() || mc.player == null) return "SP";
-        var nh = mc.getNetworkHandler();
-        var entry = nh == null ? null : nh.getPlayerListEntry(mc.player.getUuid());
+        if (mc.isLocalServer() || mc.player == null) return "SP";
+        var nh = mc.getConnection();
+        var entry = nh == null ? null : nh.getPlayerInfo(mc.player.getUUID());
         return entry == null ? "SP" : entry.getLatency() + " ms";
     }
 
@@ -234,15 +234,15 @@ public class WatermarkHud extends HudElementModule {
     }
 
     @Override
-    public void renderScaled(DrawContext ctx, int screenW, int screenH, boolean preview) {
+    public void renderScaled(GuiGraphics ctx, int screenW, int screenH, boolean preview) {
         int dy = preview ? 0 : toastOffset(screenW, screenH);
         if (dy == 0) { super.renderScaled(ctx, screenW, screenH, preview); return; }
-        ctx.getMatrices().pushMatrix();
-        ctx.getMatrices().translate(0, dy);
+        ctx.pose().pushMatrix();
+        ctx.pose().translate(0, dy);
         try {
             super.renderScaled(ctx, screenW, screenH, preview);
         } finally {
-            ctx.getMatrices().popMatrix();
+            ctx.pose().popMatrix();
         }
     }
 

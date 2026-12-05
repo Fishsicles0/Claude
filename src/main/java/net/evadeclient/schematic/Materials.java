@@ -1,13 +1,5 @@
 package net.evadeclient.schematic;
 
-import net.minecraft.block.BlockState;
-import net.minecraft.block.enums.BedPart;
-import net.minecraft.block.enums.DoubleBlockHalf;
-import net.minecraft.block.enums.SlabType;
-import net.minecraft.item.Item;
-import net.minecraft.item.Items;
-import net.minecraft.state.property.Properties;
-
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -15,6 +7,13 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.function.ToIntFunction;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BedPart;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.minecraft.world.level.block.state.properties.SlabType;
 
 /**
  * The material list: the items a schematic needs, how many are already placed (from the verifier's last pass, so
@@ -33,9 +32,9 @@ public final class Materials {
     /** The item and how many of it one block of {@code s} takes (0 for none). */
     static int itemCount(BlockState s) {
         if (s == null || s.isAir()) return 0;
-        if (s.contains(Properties.DOUBLE_BLOCK_HALF) && s.get(Properties.DOUBLE_BLOCK_HALF) == DoubleBlockHalf.UPPER) return 0;
-        if (s.contains(Properties.BED_PART) && s.get(Properties.BED_PART) == BedPart.HEAD) return 0;
-        if (s.contains(Properties.SLAB_TYPE) && s.get(Properties.SLAB_TYPE) == SlabType.DOUBLE) return 2;
+        if (s.hasProperty(BlockStateProperties.DOUBLE_BLOCK_HALF) && s.getValue(BlockStateProperties.DOUBLE_BLOCK_HALF) == DoubleBlockHalf.UPPER) return 0;
+        if (s.hasProperty(BlockStateProperties.BED_PART) && s.getValue(BlockStateProperties.BED_PART) == BedPart.HEAD) return 0;
+        if (s.hasProperty(BlockStateProperties.SLAB_TYPE) && s.getValue(BlockStateProperties.SLAB_TYPE) == SlabType.DOUBLE) return 2;
         return s.getBlock().asItem() == Items.AIR ? 0 : 1;
     }
 
@@ -66,7 +65,7 @@ public final class Materials {
         return out;
     }
 
-    public static String name(Item item) { return item.getName().getString(); }
+    public static String name(Item item) { return item.getName(item.getDefaultInstance()).getString(); }
 
     /** Plain text for the clipboard: one "Item: needed (placed, left, in inventory)" line each, plus totals. */
     public static String text(String schematicName, List<Entry> list) {

@@ -8,12 +8,11 @@ import net.evadeclient.module.Category;
 import net.evadeclient.module.Module;
 import net.evadeclient.setting.BooleanSetting;
 import net.evadeclient.setting.StatusSetting;
-import net.minecraft.client.network.PlayerListEntry;
-import net.minecraft.text.Style;
-import net.minecraft.text.StyleSpriteSource;
-import net.minecraft.text.Text;
-import net.minecraft.util.Identifier;
-
+import net.minecraft.client.multiplayer.PlayerInfo;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.FontDescription;
+import net.minecraft.network.chat.Style;
+import net.minecraft.resources.Identifier;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -36,9 +35,9 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public class EvadeIcons extends Module {
     private static final String API = "https://evadeclient.com/api";
-    private static final StyleSpriteSource FONT = new StyleSpriteSource.Font(Identifier.of("evade", "icons"));
+    private static final FontDescription FONT = new FontDescription.Resource(Identifier.fromNamespaceAndPath("evade", "icons"));
     /** The Evade logo (same mark as evadeclient.com), drawn as a font glyph so it lines up with the name. */
-    private static final Text ICON = Text.literal("\ue000").setStyle(Style.EMPTY.withFont(FONT));
+    private static final Component ICON = Component.literal("\ue000").setStyle(Style.EMPTY.withFont(FONT));
     private static final long CACHE_MS = 5 * 60_000, PRESENCE_MS = 4 * 60_000, SCAN_MS = 30_000;
 
     public final BooleanSetting showIcons = add(new BooleanSetting("Show Icons", true)
@@ -73,12 +72,12 @@ public class EvadeIcons extends Module {
     // ------------------------------------------------------------------ tab list
 
     /** Put the player's icon in front of their tab-list name (called from PlayerListHudMixin). */
-    public static Text decorate(UUID id, Text name) {
+    public static Component decorate(UUID id, Component name) {
         EvadeIcons m = active();
         if (m == null || !m.showIcons.get() || id == null) return name;
         Entry e = CACHE.get(id);
         if (e == null || !e.evade) return name;
-        return Text.empty().append(ICON).append(Text.literal(" ")).append(name);
+        return Component.empty().append(ICON).append(Component.literal(" ")).append(name);
     }
 
     /** Test hook: pretend the server said this player has an icon. */
@@ -88,12 +87,12 @@ public class EvadeIcons extends Module {
 
     @Override
     public void onTick() {
-        if (mc.getNetworkHandler() == null) return;
+        if (mc.getConnection() == null) return;
         long now = System.currentTimeMillis();
         if (shareMe.get() && !authing && (token == null || now > tokenExpiry - 60_000) && now >= nextAuthAttempt) signIn();
         if (shareMe.get() && token != null && now - lastPresence > PRESENCE_MS) heartbeat();
         if (!shareMe.get() && token != null && lastPresence != 0) hide();
-        if (showIcons.get() && (now - lastScan > SCAN_MS || (mc.options.playerListKey.isPressed() && now - lastScan > 2_000))) {
+        if (showIcons.get() && (now - lastScan > SCAN_MS || (mc.options.keyPlayerList.isDown() && now - lastScan > 2_000))) {
             lastScan = now;
             lookUpTabList(now);
         }
@@ -101,10 +100,10 @@ public class EvadeIcons extends Module {
 
     /** Ask the API about players in the tab list we don't have a fresh answer for (batched, at most 200). */
     private void lookUpTabList(long now) {
-        var handler = mc.getNetworkHandler();
+        var handler = mc.getConnection();
         if (handler == null) return;
         List<UUID> want = new ArrayList<>();
-        for (PlayerListEntry p : handler.getPlayerList()) {
+        for (PlayerInfo p : handler.getOnlinePlayers()) {
             UUID id = p.getProfile().id();
             Entry e = CACHE.get(id);
             if ((e == null || now - e.fetchedAt > CACHE_MS) && PENDING.add(id)) want.add(id);
@@ -131,9 +130,9 @@ public class EvadeIcons extends Module {
 
     /** Prove our account with Mojang, then get an Evade token for it. */
     private void signIn() {
-        var session = mc.getSession();
-        UUID uuid = session.getUuidOrNull();
-        String accessToken = session.getAccessToken(), name = session.getUsername();
+        var session = mc.getUser();
+        UUID uuid = session.getProfileId();
+        String accessToken = session.getAccessToken(), name = session.getName();
         if (uuid == null || accessToken == null || accessToken.length() < 20) {
             statusText = "Offline account: icons need a Microsoft login";
             nextAuthAttempt = Long.MAX_VALUE;
@@ -143,7 +142,7 @@ public class EvadeIcons extends Module {
         statusText = "Signing in…";
         // Proof without Mojang's join check (Mojang refuses those from our server): the Mojang-signed chat key
         // every Microsoft account has, and our one-time id signed with its private half. No token leaves the game.
-        mc.getProfileKeys().fetchKeyPair().thenCombine(post("/auth/challenge", new JsonObject(), null), (keys, ch) -> {
+        mc.getProfileKeyPairManager().prepareKeyPair().thenCombine(post("/auth/challenge", new JsonObject(), null), (keys, ch) -> {
             var pair = keys.orElseThrow(() -> new IllegalStateException("no chat key (chat signing unavailable for this account)"));
             String serverId = ch.get("serverId").getAsString();
             try {
@@ -178,7 +177,7 @@ public class EvadeIcons extends Module {
             statusText = "Signed in as " + name;
             // A sign-in Friends asked for (requestSignIn) never shows the icon by itself: only in a world, with the
             // module and "Show That I Use Evade" on, as before (onTick's heartbeat covers a world joined later).
-            if (isEnabled() && shareMe.get() && mc.getNetworkHandler() != null) heartbeat();
+            if (isEnabled() && shareMe.get() && mc.getConnection() != null) heartbeat();
         });
     }
 
@@ -188,8 +187,8 @@ public class EvadeIcons extends Module {
         lastPresence = System.currentTimeMillis();
         post("/presence", new JsonObject(), t).whenComplete((res, err) -> {
             if (err != null && String.valueOf(err.getMessage()).contains("401")) { token = null; statusText = "Signing in again…"; }
-            UUID me = mc.getSession().getUuidOrNull();
-            if (res != null) statusText = "Signed in as " + mc.getSession().getUsername() + ": your icon is showing";
+            UUID me = mc.getUser().getProfileId();
+            if (res != null) statusText = "Signed in as " + mc.getUser().getName() + ": your icon is showing";
             if (res != null && me != null) CACHE.remove(me); // show our own icon on the next lookup
         });
     }
@@ -229,7 +228,7 @@ public class EvadeIcons extends Module {
      */
     public static void requestSignIn() {
         EvadeIcons m = instance();
-        if (m == null || mc.getSession() == null) return;
+        if (m == null || mc.getUser() == null) return;
         long now = System.currentTimeMillis();
         if (!m.authing && (m.token == null || now > m.tokenExpiry - 60_000) && now >= m.nextAuthAttempt) m.signIn();
     }

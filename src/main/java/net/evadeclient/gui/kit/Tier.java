@@ -1,6 +1,6 @@
 package net.evadeclient.gui.kit;
 
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 
 /**
  * Responsive tiers: one answer to "how much room is there?" that every screen (title, hub, panels, HUD editor, HUD)
@@ -35,9 +35,9 @@ public enum Tier {
     /** The tier of the game window now. */
     public static Tier current() {
         if (forced != null) return forced;
-        var mc = MinecraftClient.getInstance();
+        var mc = Minecraft.getInstance();
         if (mc == null || mc.getWindow() == null) return REGULAR;
-        int fb = mc.getWindow().getFramebufferWidth();
+        int fb = mc.getWindow().getWidth();
         if (fb != cachedFb) { cachedFb = fb; cached = of(fb / 2f); }
         return cached;
     }

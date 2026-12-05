@@ -9,8 +9,7 @@ import net.evadeclient.module.Module;
 import net.evadeclient.setting.Setting;
 import net.evadeclient.setting.StatusSetting;
 import net.evadeclient.util.Keybinds;
-import net.minecraft.client.MinecraftClient;
-
+import net.minecraft.client.Minecraft;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -26,8 +25,8 @@ final class ExtraCommands {
     static void binds(String[] a) {
         String sub = a.length > 1 ? a[1].toLowerCase(Locale.ROOT) : "";
         if (sub.equals("gui") || sub.equals("menu") || sub.equals("page")) {
-            MinecraftClient mc = MinecraftClient.getInstance();
-            mc.send(() -> mc.setScreen(new net.evadeclient.gui.KeybindsScreen(null)));
+            Minecraft mc = Minecraft.getInstance();
+            mc.schedule(() -> mc.setScreen(new net.evadeclient.gui.KeybindsScreen(null)));
             return;
         }
         boolean onlyConflicts = sub.startsWith("conflict");
@@ -157,13 +156,13 @@ final class ExtraCommands {
         if (m.getCategory() == Category.CLIENT) throw new CommandError("Client Settings can't be shared this way; share a profile instead.");
         String code = ModShare.code(m);
         if (code == null) throw new CommandError("Couldn't make a code for " + m.getName() + ".");
-        MinecraftClient.getInstance().keyboard.setClipboard(code);
+        Minecraft.getInstance().keyboardHandler.setClipboard(code);
         print("Copied a code for §d" + m.getName() + "§7 (" + code.length() + " characters). Paste it with §d.import <code>§7 or on the mod's page.");
     }
 
     static void importCode(String[] a) {
         String text = CommandManager.join(a, 1, a.length);
-        if (text.isEmpty()) text = MinecraftClient.getInstance().keyboard.getClipboard();
+        if (text.isEmpty()) text = Minecraft.getInstance().keyboardHandler.getClipboard();
         ModShare.Result r = ModShare.apply(text, null);
         if (!r.ok()) throw new CommandError(r.error() + ".");
         print("Applied the code to §d" + r.module().getName() + "§7.");
@@ -172,7 +171,7 @@ final class ExtraCommands {
     // ---- .setup -----------------------------------------------------------
 
     static void setup() {
-        MinecraftClient mc = MinecraftClient.getInstance();
-        mc.send(() -> mc.setScreen(new net.evadeclient.gui.SetupWizardScreen(mc.currentScreen)));
+        Minecraft mc = Minecraft.getInstance();
+        mc.schedule(() -> mc.setScreen(new net.evadeclient.gui.SetupWizardScreen(mc.screen)));
     }
 }

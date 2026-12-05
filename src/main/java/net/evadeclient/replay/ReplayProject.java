@@ -1,12 +1,11 @@
 package net.evadeclient.replay;
 
 import com.google.gson.JsonObject;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.Vec3d;
-
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * What you build in the replay editor, saved inside the replay: camera keyframes (a smooth path through them),
@@ -24,7 +23,7 @@ public final class ReplayProject {
         public CamKey(double tick, double x, double y, double z, float yaw, float pitch, float roll, float fov) {
             this.tick = tick; this.x = x; this.y = y; this.z = z; this.yaw = yaw; this.pitch = pitch; this.roll = roll; this.fov = fov;
         }
-        public Vec3d pos() { return new Vec3d(x, y, z); }
+        public Vec3 pos() { return new Vec3(x, y, z); }
     }
 
     /** Playback speed from this tick on (eased into from the previous keyframe). */
@@ -154,16 +153,16 @@ public final class ReplayProject {
         out.y = cr(p0.y, p1.y, p2.y, p3.y, u);
         out.z = cr(p0.z, p1.z, p2.z, p3.z, u);
         out.yaw = (float) cr(y0, y1, y2, y3, u);
-        out.pitch = (float) MathHelper.clamp(cr(p0.pitch, p1.pitch, p2.pitch, p3.pitch, u), -90, 90);
+        out.pitch = (float) Mth.clamp(cr(p0.pitch, p1.pitch, p2.pitch, p3.pitch, u), -90, 90);
         out.roll = (float) cr(p0.roll, p1.roll, p2.roll, p3.roll, u);
-        out.fov = (float) MathHelper.clamp(cr(p0.fov, p1.fov, p2.fov, p3.fov, u), 5, 170);
+        out.fov = (float) Mth.clamp(cr(p0.fov, p1.fov, p2.fov, p3.fov, u), 5, 170);
         return out;
     }
 
     private static CamKey copy(CamKey k) { return new CamKey(k.tick, k.x, k.y, k.z, k.yaw, k.pitch, k.roll, k.fov); }
 
     private static float unwrap(float prev, float a) {
-        return prev + MathHelper.wrapDegrees(a - prev);
+        return prev + Mth.wrapDegrees(a - prev);
     }
 
     /** Uniform Catmull-Rom between p1 and p2. */
@@ -173,7 +172,7 @@ public final class ReplayProject {
     }
 
     /** Keyframes circling a point: an orbit of one full turn (or {@code degrees}) over {@code ticks}, looking at the centre. */
-    public void orbit(Vec3d center, double radius, double height, double startTick, double ticks, double degrees, float startAngle, float fov) {
+    public void orbit(Vec3 center, double radius, double height, double startTick, double ticks, double degrees, float startAngle, float fov) {
         int n = Math.max(4, (int) Math.ceil(Math.abs(degrees) / 45));
         camera.removeIf(k -> k.tick >= startTick - 1e-6 && k.tick <= startTick + ticks + 1e-6);
         for (int i = 0; i <= n; i++) {

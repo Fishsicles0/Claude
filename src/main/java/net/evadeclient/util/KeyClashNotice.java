@@ -7,8 +7,7 @@ import com.google.gson.JsonParser;
 import net.evadeclient.EvadeClient;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.client.option.KeyBinding;
-
+import net.minecraft.client.KeyMapping;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -55,7 +54,7 @@ public final class KeyClashNotice {
         for (Keybinds.Binding evade : all) {
             if (evade.game() || !evade.bound()) continue;
             for (Keybinds.Binding other : all) {
-                if (!other.game() || !(other.owner() instanceof KeyBinding kb) || vanilla(kb)) continue;
+                if (!other.game() || !(other.owner() instanceof KeyMapping kb) || vanilla(kb)) continue;
                 if (!Keybinds.clash(evade, other)) continue;
                 String id = evade.name() + "|" + other.name() + "|" + evade.keyText();
                 if (!seen.contains(id) && !fresh.contains(id)) fresh.add(id);
@@ -79,7 +78,7 @@ public final class KeyClashNotice {
     }
 
     /** A control of the game itself (its categories are in the minecraft namespace). */
-    private static boolean vanilla(KeyBinding kb) {
+    private static boolean vanilla(KeyMapping kb) {
         try {
             return "minecraft".equals(kb.getCategory().id().getNamespace());
         } catch (RuntimeException e) {

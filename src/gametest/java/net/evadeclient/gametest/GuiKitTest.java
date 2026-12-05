@@ -14,9 +14,8 @@ import net.evadeclient.util.UiFont;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.screen.Screen;
-
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -41,7 +40,7 @@ public final class GuiKitTest {
 
     private static void scale(ClientGameTestContext ctx, int w, int h, int gui) {
         ctx.getInput().resizeWindow(w, h);
-        ctx.runOnClient(c -> { c.options.getGuiScale().setValue(gui); c.onResolutionChanged(); });
+        ctx.runOnClient(c -> { c.options.guiScale().set(gui); c.resizeDisplay(); });
         ctx.waitTicks(3);
     }
 
@@ -118,13 +117,13 @@ public final class GuiKitTest {
             ctx.getInput().setCursorPos(1920 * 0.62, 1080 * 0.5);
             ctx.waitTicks(10);
             List<String> missing = ctx.computeOnClient(c -> {
-                if (!(c.currentScreen instanceof KitGalleryScreen g)) return List.of("<gallery not open>");
+                if (!(c.screen instanceof KitGalleryScreen g)) return List.of("<gallery not open>");
                 List<String> m = new ArrayList<>();
                 for (String w : want) if (!g.drawn.contains(w)) m.add(w);
                 if (g.frames < 3) m.add("<only " + g.frames + " frames>");
                 return m;
             });
-            long shapes = ctx.computeOnClient(c -> ((KitGalleryScreen) c.currentScreen).shapesLastFrame);
+            long shapes = ctx.computeOnClient(c -> ((KitGalleryScreen) c.screen).shapesLastFrame);
             check(missing.isEmpty() && shapes > 100,
                     "Kit gallery at GUI scale " + gui + ": every component drawn (" + want.size() + " kinds, " + shapes + " shader shapes a frame)" + (missing.isEmpty() ? "" : " missing " + missing));
             ctx.takeScreenshot("kit-gallery-gui" + gui);
@@ -132,9 +131,9 @@ public final class GuiKitTest {
         // The dialog over the gallery (scrim, push-back, focus).
         scale(ctx, 1920, 1080, 2);
         ctx.setScreen(() -> new KitGalleryScreen(null));
-        ctx.runOnClient(c -> ((KitGalleryScreen) c.currentScreen).dialog(true));
+        ctx.runOnClient(c -> ((KitGalleryScreen) c.screen).dialog(true));
         ctx.waitTicks(12);
-        check(ctx.computeOnClient(c -> c.currentScreen instanceof KitGalleryScreen g && g.drawn.contains("dialog")), "Kit gallery: the dialog draws over the page");
+        check(ctx.computeOnClient(c -> c.screen instanceof KitGalleryScreen g && g.drawn.contains("dialog")), "Kit gallery: the dialog draws over the page");
         ctx.takeScreenshot("kit-gallery-dialog");
         // Gallery record cost (the heaviest kit screen: about every component at once).
         double[] galleryCost = recordCost(ctx, false);
@@ -145,9 +144,9 @@ public final class GuiKitTest {
 
         // 4. A 4K window, when the virtual display lets the window grow that large.
         ctx.getInput().resizeWindow(3840, 2160);
-        ctx.runOnClient(c -> { c.options.getGuiScale().setValue(4); c.onResolutionChanged(); });
+        ctx.runOnClient(c -> { c.options.guiScale().set(4); c.resizeDisplay(); });
         ctx.waitTicks(4);
-        int[] fb = ctx.computeOnClient(c -> new int[]{c.getWindow().getFramebufferWidth(), c.getWindow().getFramebufferHeight()});
+        int[] fb = ctx.computeOnClient(c -> new int[]{c.getWindow().getWidth(), c.getWindow().getHeight()});
         if (fb[0] >= 3840 && fb[1] >= 2160) {
             ctx.setScreen(() -> new KitGalleryScreen(null));
             ctx.waitTicks(10);
@@ -163,8 +162,8 @@ public final class GuiKitTest {
         try {
             ctx.setScreen(() -> new KitGalleryScreen(null));
             ctx.waitTicks(8);
-            long fallbackShapes = ctx.computeOnClient(c -> ((KitGalleryScreen) c.currentScreen).shapesLastFrame);
-            boolean stillOpen = ctx.computeOnClient(c -> c.currentScreen instanceof KitGalleryScreen g && g.drawn.containsAll(want));
+            long fallbackShapes = ctx.computeOnClient(c -> ((KitGalleryScreen) c.screen).shapesLastFrame);
+            boolean stillOpen = ctx.computeOnClient(c -> c.screen instanceof KitGalleryScreen g && g.drawn.containsAll(want));
             check(fallbackShapes == 0 && stillOpen && !ctx.computeOnClient(c -> UiShape.available()),
                     "GUI shapes: with the fallback forced the gallery draws every component from the texture shapes (0 shader shapes)");
             ctx.takeScreenshot("kit-gallery-fallback");
@@ -207,7 +206,7 @@ public final class GuiKitTest {
         // 8. GUI scale 1: words keep their spaces in the smallest roles.
         scale(ctx, 1920, 1080, 1);
         int[] gaps = ctx.computeOnClient(c -> {
-            var tr = MinecraftClient.getInstance().textRenderer;
+            var tr = Minecraft.getInstance().font;
             return new int[]{UiFont.width(tr, "Quit Game", UiFont.Role.TINY, true) - UiFont.width(tr, "QuitGame", UiFont.Role.TINY, true),
                     UiFont.width(tr, "Read the changelog", UiFont.Role.SMALL, true) - UiFont.width(tr, "Readthechangelog", UiFont.Role.SMALL, true)};
         });
@@ -262,13 +261,13 @@ public final class GuiKitTest {
         int[][] legSizes = {{854, 480, 1}, {854, 480, 2}, {1920, 1080, 2}, {1920, 1080, 3}, {3840, 2160, 4}};
         for (int[] sz : legSizes) {
             scale(ctx, sz[0], sz[1], sz[2]);
-            int[] fbSize = ctx.computeOnClient(c -> new int[]{c.getWindow().getFramebufferWidth(), c.getWindow().getScaleFactor()});
+            int[] fbSize = ctx.computeOnClient(c -> new int[]{c.getWindow().getWidth(), c.getWindow().getGuiScale()});
             if (fbSize[0] < sz[0]) continue; // the virtual display couldn't grow that large
             for (boolean capsProbe : new boolean[]{false, true}) {
                 ctx.setScreen(() -> new KitCheckScreens.Legibility(capsProbe));
                 ctx.waitTicks(4);
                 int[] px = grabPixels(ctx);
-                List<String> bad = ctx.computeOnClient(c -> KitCheckScreens.dropped((KitCheckScreens.Legibility) c.currentScreen, px, fbSize[1]));
+                List<String> bad = ctx.computeOnClient(c -> KitCheckScreens.dropped((KitCheckScreens.Legibility) c.screen, px, fbSize[1]));
                 for (String b2 : bad) dropped.add(sz[0] + "x" + sz[1] + "@" + sz[2] + " " + b2);
             }
             if (sz[0] == 1920 && sz[2] == 3) ctx.takeScreenshot("kit-legibility-1080-gui3");
@@ -342,9 +341,9 @@ public final class GuiKitTest {
         for (int[] win : windows) for (int gui = 1; gui <= 4; gui++) {
             ctx.getInput().resizeWindow(win[0], win[1]);
             final int g = gui;
-            ctx.runOnClient(c -> { c.options.getGuiScale().setValue(g); c.onResolutionChanged(); });
+            ctx.runOnClient(c -> { c.options.guiScale().set(g); c.resizeDisplay(); });
             ctx.waitTicks(3);
-            int[] real = ctx.computeOnClient(c -> new int[]{c.getWindow().getFramebufferWidth(), c.getWindow().getScaleFactor()});
+            int[] real = ctx.computeOnClient(c -> new int[]{c.getWindow().getWidth(), c.getWindow().getGuiScale()});
             if (real[0] < win[0] || real[1] != gui) continue; // the display can't grow that large, or MC capped the scale
             String where = win[0] + "x" + win[1] + "@" + gui;
             for (String screen : new String[]{"gallery", "menu"}) {
@@ -384,7 +383,7 @@ public final class GuiKitTest {
         ctx.waitTicks(6);
         List<String> hudHits = ctx.computeOnClient(c -> {
             float k = net.evadeclient.hud.Hud.scale();
-            int sw = Math.round(c.getWindow().getScaledWidth() / k), sh = Math.round(c.getWindow().getScaledHeight() / k);
+            int sw = Math.round(c.getWindow().getGuiScaledWidth() / k), sh = Math.round(c.getWindow().getGuiScaledHeight() / k);
             List<net.evadeclient.module.HudElementModule> shown = new ArrayList<>();
             for (var el : EvadeClient.modules.hudElements()) if (el.isEnabled() && el.shouldShow() && el.scaledWidth() > 0) shown.add(el);
             net.evadeclient.hud.HudFlow.apply(EvadeClient.modules.hudElements(), sw, sh);
@@ -421,7 +420,7 @@ public final class GuiKitTest {
         long[] acc = new long[3]; // total ns, frames, start
         long[] shapes = new long[2];
         ctx.runOnClient(c -> {
-            Screen s = c.currentScreen;
+            Screen s = c.screen;
             ScreenEvents.beforeRender(s).register((sc, dc, mx, my, d) -> { acc[2] = System.nanoTime(); shapes[1] = UiShape.submitted; });
             ScreenEvents.afterRender(s).register((sc, dc, mx, my, d) -> {
                 if (acc[2] == 0) return;
@@ -435,7 +434,7 @@ public final class GuiKitTest {
         double[] best = ctx.computeOnClient(c -> new double[]{acc[1] == 0 ? 0 : acc[0] / 1000.0 / acc[1], acc[1] == 0 ? 0 : shapes[0] / (double) acc[1]});
         ctx.runOnClient(c -> UiShape.forceFallback(false));
         // The listeners stay on that screen instance only; reopen it fresh for the next measurement.
-        Screen again = ctx.computeOnClient(c -> c.currentScreen);
+        Screen again = ctx.computeOnClient(c -> c.screen);
         ctx.setScreen(() -> again instanceof KitGalleryScreen ? new KitGalleryScreen(null) : new EvadeMenu());
         ctx.waitTicks(4);
         return best;

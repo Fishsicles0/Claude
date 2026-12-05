@@ -30,7 +30,7 @@ public class ConnectionWatchHud extends TextHudModule {
 
     /** Seconds the server has been silent, or 0 when it isn't (or this situation isn't watched). */
     public double silence() {
-        if (mc.isInSingleplayer() && (!singleplayer.get() || mc.isPaused())) return 0;
+        if (mc.isLocalServer() && (!singleplayer.get() || mc.isPaused())) return 0;
         double s = NetStats.silentSeconds();
         return s >= after.get() ? s : 0;
     }

@@ -3,16 +3,16 @@ package net.evadeclient.util;
 import net.evadeclient.EvadeClient;
 import net.evadeclient.command.CommandManager;
 import net.evadeclient.module.visuals.Waypoints;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.font.Alignment;
-import net.minecraft.client.font.DrawnTextConsumer;
-import net.minecraft.client.font.TextRenderer;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.text.OrderedText;
-import net.minecraft.text.StringVisitable;
-import net.minecraft.text.Style;
-import net.minecraft.text.Text;
-import net.minecraft.util.math.BlockPos;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.ActiveTextCollector;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.TextAlignment;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.FormattedText;
+import net.minecraft.network.chat.Style;
+import net.minecraft.util.FormattedCharSequence;
 import org.joml.Matrix3x2f;
 import org.joml.Matrix3x2fc;
 import org.joml.Vector2f;
@@ -41,11 +41,11 @@ public final class ChatCoordinates {
     public record Hit(Matrix3x2fc pose, int lineX, int lineY, float x1, float x2, int x, int y, int z, String name, String dim) {}
 
     /** What is under ({@code mx}, {@code my}) in the open chat, or null. */
-    public static Hit at(MinecraftClient mc, TextRenderer tr, double mx, double my) {
-        if (mc.inGameHud == null || mc.world == null) return null;
+    public static Hit at(Minecraft mc, Font tr, double mx, double my) {
+        if (mc.gui == null || mc.level == null) return null;
         Probe probe = new Probe(tr, (float) mx, (float) my);
         try {
-            mc.inGameHud.getChatHud().render(probe, mc.getWindow().getScaledHeight(), mc.inGameHud.getTicks(), true);
+            mc.gui.getChat().captureClickableText(probe, mc.getWindow().getGuiScaledHeight(), mc.gui.getGuiTicks(), true);
         } catch (RuntimeException e) {
             return null;
         }
@@ -59,7 +59,7 @@ public final class ChatCoordinates {
             String ch = new String(Character.toChars(cp));
             for (int i = 0; i < ch.length(); i++) { xs.add(cur[0]); styles.add(style); }
             s.append(ch);
-            cur[0] += tr.getTextHandler().getWidth(StringVisitable.styled(ch, style));
+            cur[0] += tr.getSplitter().stringWidth(FormattedText.of(ch, style));
             return true;
         });
         xs.add(cur[0]);
@@ -91,10 +91,10 @@ public final class ChatCoordinates {
     }
 
     /** Underline the coordinates under the mouse and say what a click does. */
-    public static void renderHover(DrawContext ctx, MinecraftClient mc, TextRenderer tr, int mx, int my) {
+    public static void renderHover(GuiGraphics ctx, Minecraft mc, Font tr, int mx, int my) {
         Hit h = at(mc, tr, mx, my);
         if (h == null) return;
-        var m = ctx.getMatrices();
+        var m = ctx.pose();
         m.pushMatrix();
         try {
             m.mul(h.pose());
@@ -103,14 +103,14 @@ public final class ChatCoordinates {
         } finally {
             m.popMatrix();
         }
-        ctx.drawTooltip(tr, List.of(Text.literal("§fSave as a waypoint"),
-                Text.literal("§7" + h.x() + ", " + h.y() + ", " + h.z() + (h.name() != null ? " §8(" + h.name() + ")" : ""))), mx, my);
+        ctx.setComponentTooltipForNextFrame(tr, List.of(Component.literal("§fSave as a waypoint"),
+                Component.literal("§7" + h.x() + ", " + h.y() + ", " + h.z() + (h.name() != null ? " §8(" + h.name() + ")" : ""))), mx, my);
     }
 
     /** Save the hit as a waypoint (named after its label when it has one). Returns whether it was handled. */
     public static boolean save(Hit h) {
         Waypoints wp = EvadeClient.modules == null ? null : EvadeClient.modules.get(Waypoints.class);
-        if (wp == null || MinecraftClient.getInstance().world == null) return false;
+        if (wp == null || Minecraft.getInstance().level == null) return false;
         String base = h.name() != null && !h.name().isBlank() ? h.name() : "Chat";
         String name = wp.freeName(base);
         var p = wp.addAt(name, h.dim(), new BlockPos(h.x(), h.y(), h.z()));
@@ -121,36 +121,36 @@ public final class ChatCoordinates {
     }
 
     /** Finds which chat line the mouse is on, the way the game's own click handler walks the lines. */
-    private static final class Probe implements DrawnTextConsumer {
-        private final TextRenderer tr;
+    private static final class Probe implements ActiveTextCollector {
+        private final Font tr;
         private final float mx, my;
-        private Transformation transformation = new Transformation(new Matrix3x2f());
-        OrderedText text;
+        private Parameters transformation = new Parameters(new Matrix3x2f());
+        FormattedCharSequence text;
         Matrix3x2fc pose;
         int lineX, lineY;
         float localX;
 
-        Probe(TextRenderer tr, float mx, float my) {
+        Probe(Font tr, float mx, float my) {
             this.tr = tr;
             this.mx = mx;
             this.my = my;
         }
 
-        @Override public Transformation getTransformation() { return transformation; }
-        @Override public void setTransformation(Transformation t) { this.transformation = t; }
+        @Override public Parameters defaultParameters() { return transformation; }
+        @Override public void defaultParameters(Parameters t) { this.transformation = t; }
 
         @Override
-        public void text(Alignment alignment, int x, int y, Transformation t, OrderedText text) {
+        public void accept(TextAlignment alignment, int x, int y, Parameters t, FormattedCharSequence text) {
             if (t.opacity() <= 0.01f) return;
-            int ax = alignment.getAdjustedX(x, tr, text);
+            int ax = alignment.calculateLeft(x, tr, text);
             Matrix3x2f inv = new Matrix3x2f(t.pose());
             if (Math.abs(inv.determinant()) < 1e-9f) return;
             inv.invert();
             Vector2f local = inv.transformPosition(new Vector2f(mx, my));
-            if (local.y < y || local.y >= y + tr.fontHeight) return;
-            int w = tr.getWidth(text);
+            if (local.y < y || local.y >= y + tr.lineHeight) return;
+            int w = tr.width(text);
             if (local.x < ax || local.x >= ax + w) return;
-            if (t.scissor() != null && !t.scissor().contains((int) mx, (int) my)) return;
+            if (t.scissor() != null && !t.scissor().containsPoint((int) mx, (int) my)) return;
             this.text = text;
             this.pose = new Matrix3x2f(t.pose());
             this.lineX = ax;
@@ -159,6 +159,6 @@ public final class ChatCoordinates {
         }
 
         @Override
-        public void marqueedText(Text text, int x, int left, int right, int top, int bottom, Transformation t) {}
+        public void acceptScrolling(Component text, int x, int left, int right, int top, int bottom, Parameters t) {}
     }
 }

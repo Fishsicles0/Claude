@@ -13,22 +13,21 @@ import net.evadeclient.setting.StringSetting;
 import net.evadeclient.util.Notifications;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.GuiMessage;
+import net.minecraft.client.GuiMessageTag;
+import net.minecraft.client.gui.components.ChatComponent;
+import net.minecraft.client.gui.screens.multiplayer.ServerReconfigScreen;
+import net.minecraft.client.multiplayer.ServerData;
+import net.minecraft.client.resources.language.I18n;
+import net.minecraft.network.chat.ClickEvent;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.HoverEvent;
+import net.minecraft.network.chat.MessageSignature;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.chat.Style;
+import net.minecraft.util.StringDecomposer;
 import net.evadeclient.util.Hypixel;
-import net.minecraft.client.gui.hud.ChatHud;
-import net.minecraft.client.gui.hud.ChatHudLine;
-import net.minecraft.client.gui.hud.MessageIndicator;
-import net.minecraft.client.gui.screen.ReconfiguringScreen;
-import net.minecraft.client.network.ServerInfo;
-import net.minecraft.client.resource.language.I18n;
-import net.minecraft.network.message.MessageSignatureData;
-import net.minecraft.text.ClickEvent;
-import net.minecraft.text.HoverEvent;
-import net.minecraft.text.MutableText;
-import net.minecraft.text.Style;
-import net.minecraft.text.Text;
-import net.minecraft.text.TextVisitFactory;
-import net.minecraft.util.Formatting;
-
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayDeque;
@@ -109,9 +108,9 @@ public class BetterChat extends Module {
             .describe("Holds back a chat message that contains your current X and Z (within 3 blocks) once, with a warning. "
                     + "Send it again to send it anyway. Off in singleplayer and near spawn."));
 
-    private static final Text COPY_TOOLTIP = Text.literal("Click to copy");
-    private static final Text MENTION_TOOLTIP = Text.literal("Mentions you");
-    private static final Text FILTERED = Text.literal("[filtered]").formatted(Formatting.DARK_GRAY);
+    private static final Component COPY_TOOLTIP = Component.literal("Click to copy");
+    private static final Component MENTION_TOOLTIP = Component.literal("Mentions you");
+    private static final Component FILTERED = Component.literal("[filtered]").withStyle(ChatFormatting.DARK_GRAY);
     /** "<Steve> hi", "[VIP] Steve: hi", "[Team] Steve » hi": group 1 or 2 is who is talking. */
     private static final Pattern CHAT_PREFIX = Pattern.compile(
             "^(?:\\[[^\\]]{1,32}]\\s*){0,3}(?:<([A-Za-z0-9_]{1,16})>\\s|([A-Za-z0-9_]{1,16})\\s*(?::|»|>>|->|>)\\s)");
@@ -124,13 +123,13 @@ public class BetterChat extends Module {
     private static boolean switchingServer;
 
     /** A chat line this module added: what it said before decoration, and how many times it has been received. */
-    private record Tracked(ChatHudLine line, String key, int count) {}
+    private record Tracked(GuiMessage line, String key, int count) {}
 
     /**
      * What happens to one incoming message: the text and indicator to show, and which of the stored messages
      * ({@code stackIndex}, newest first, -1 for none) it repeats and replaces.
      */
-    public record Prepared(Text text, MessageIndicator indicator, int stackIndex, String key, int count, ChatHudLine replaces) {}
+    public record Prepared(Component text, GuiMessageTag indicator, int stackIndex, String key, int count, GuiMessage replaces) {}
 
     /** The newest lines this module added, newest first, matched by identity (records compare by value). */
     private final Deque<Tracked> recent = new ArrayDeque<>();
@@ -199,17 +198,17 @@ public class BetterChat extends Module {
      * signed one, so the server can still delete those), and decorates it with the timestamp, counter, copy button,
      * mention colours or the filter's [filtered]. {@code lines} is chat's stored messages, newest first.
      */
-    public Prepared prepare(Text message, MessageSignatureData signature, MessageIndicator indicator, List<ChatHudLine> lines) {
+    public Prepared prepare(Component message, MessageSignature signature, GuiMessageTag indicator, List<GuiMessage> lines) {
         String key = message.getString();
-        String plain = Formatting.strip(key);
+        String plain = ChatFormatting.stripFormatting(key);
         boolean own = ownLine > 0 || isEvadeLine(plain);
 
         int index = -1, count = 1;
-        ChatHudLine replaces = null;
+        GuiMessage replaces = null;
         if (antiSpam.get() && signature == null) {
             int window = stackMode.is("Recent Lines") ? lookBack.getInt() : 1;
             for (int i = 0, n = Math.min(window, lines.size()); i < n; i++) {
-                ChatHudLine line = lines.get(i);
+                GuiMessage line = lines.get(i);
                 if (line.signature() != null) continue;
                 Tracked t = tracked(line);
                 if (t != null && t.key().equals(key)) {
@@ -223,25 +222,25 @@ public class BetterChat extends Module {
 
         boolean collapsed = !own && filter.get() && filterAction.is("Collapse") && filtered(plain);
         boolean mention = !own && !collapsed && highlight.get() && mentionsYou(plain);
-        Text body = message;
+        Component body = message;
         if (collapsed) {
-            body = FILTERED.copy().styled(s -> s.withHoverEvent(new HoverEvent.ShowText(message)));
+            body = FILTERED.copy().withStyle(s -> s.withHoverEvent(new HoverEvent.ShowText(message)));
         } else if (mention) {
             body = recolour(message);
             ping();
         }
 
-        MessageIndicator shown = indicator;
+        GuiMessageTag shown = indicator;
         // Only where the bar carries no trust information: system lines and verified chat (no indicator).
-        if (mention && (indicator == null || indicator == MessageIndicator.system() || indicator == MessageIndicator.singlePlayer())) {
-            shown = new MessageIndicator(highlightColor.get() & 0xFFFFFF, null, MENTION_TOOLTIP,
-                    indicator == null ? null : indicator.loggedName());
+        if (mention && (indicator == null || indicator == GuiMessageTag.system() || indicator == GuiMessageTag.systemSinglePlayer())) {
+            shown = new GuiMessageTag(highlightColor.get() & 0xFFFFFF, null, MENTION_TOOLTIP,
+                    indicator == null ? null : indicator.logTag());
         }
         return new Prepared(decorate(body, plain, count), shown, index, key, count, replaces);
     }
 
     /** From the chat mixin once a prepared message is in chat: {@code line} is its stored chat line. */
-    public void added(ChatHudLine line, Prepared p) {
+    public void added(GuiMessage line, Prepared p) {
         if (p.replaces() != null) recent.removeIf(t -> t.line() == p.replaces());
         Tracked t = new Tracked(line, p.key(), p.count());
         recent.addFirst(t);
@@ -249,7 +248,7 @@ public class BetterChat extends Module {
         last = t;
     }
 
-    private Tracked tracked(ChatHudLine line) {
+    private Tracked tracked(GuiMessage line) {
         for (Tracked t : recent) if (t.line() == line) return t;
         return null;
     }
@@ -261,17 +260,17 @@ public class BetterChat extends Module {
     public String lastLineText() { return last == null ? null : last.line().content().getString(); }
 
     /** The timestamp, stack counter and copy button around {@code body}; {@code plain} is what Copy copies. */
-    private Text decorate(Text body, String plain, int count) {
-        MutableText out = Text.empty();
+    private Component decorate(Component body, String plain, int count) {
+        MutableComponent out = Component.empty();
         Style chrome = Style.EMPTY.withColor(timeColor.get() & 0xFFFFFF);
         if (copyButton.get()) {
             chrome = chrome.withClickEvent(new ClickEvent.CopyToClipboard(plain == null ? "" : plain))
                     .withHoverEvent(new HoverEvent.ShowText(COPY_TOOLTIP));
         }
-        if (timestamps.get()) out.append(Text.literal(timestamp()).setStyle(chrome));
+        if (timestamps.get()) out.append(Component.literal(timestamp()).setStyle(chrome));
         out.append(body);
-        if (count > 1) out.append(Text.literal(" (x" + count + ")").withColor(counterColor.get() & 0xFFFFFF));
-        if (copyButton.get() && !timestamps.get()) out.append(Text.literal(" ⧉").setStyle(chrome));
+        if (count > 1) out.append(Component.literal(" (x" + count + ")").withColor(counterColor.get() & 0xFFFFFF));
+        if (copyButton.get() && !timestamps.get()) out.append(Component.literal(" ⧉").setStyle(chrome));
         return out;
     }
 
@@ -319,12 +318,12 @@ public class BetterChat extends Module {
      * {@code chat} (Keep On Disconnect, or Keep Chat On Server Switch during a switch). A real disconnect then gets a
      * grey "--- Disconnected from ... ---" line.
      */
-    public static boolean keepChatOnHudClear(ChatHud chat) {
+    public static boolean keepChatOnHudClear(ChatComponent chat) {
         BetterChat b = active();
         if (b == null || chat == null) return false;
-        boolean switching = switchingServer || mc.currentScreen instanceof ReconfiguringScreen;
+        boolean switching = switchingServer || mc.screen instanceof ServerReconfigScreen;
         if (!b.keepOnDisconnect.get() && !(switching && b.keepChat.get())) return false;
-        mc.getMessageHandler().processAll(); // what ChatHud.clear does first: show the messages still queued
+        mc.getChatListener().flushQueue(); // what ChatHud.clear does first: show the messages still queued
         if (!switching) {
             b.ownLine++;
             try {
@@ -337,18 +336,18 @@ public class BetterChat extends Module {
     }
 
     /** "--- Disconnected from Hypixel ---", or "--- Left the world ---" in singleplayer. */
-    private Text leftLine() {
-        ServerInfo info = mc.getCurrentServerEntry();
+    private Component leftLine() {
+        ServerData info = mc.getCurrentServer();
         String where = info == null ? null : serverName(info);
         String s = where == null ? "--- Left the world ---" : "--- Disconnected from " + where + " ---";
-        return Text.literal(s).formatted(Formatting.DARK_GRAY);
+        return Component.literal(s).withStyle(ChatFormatting.DARK_GRAY);
     }
 
     /** The server's name in your list, or its address for an unnamed (direct) connection. */
-    private static String serverName(ServerInfo info) {
-        String name = info.name == null ? "" : Formatting.strip(info.name).strip();
-        if (name.isEmpty() || name.equals(I18n.translate("selectServer.defaultName"))) {
-            name = info.address == null ? "" : info.address.strip();
+    private static String serverName(ServerData info) {
+        String name = info.name == null ? "" : ChatFormatting.stripFormatting(info.name).strip();
+        if (name.isEmpty() || name.equals(I18n.get("selectServer.defaultName"))) {
+            name = info.ip == null ? "" : info.ip.strip();
         }
         return name.isEmpty() ? null : name;
     }
@@ -360,13 +359,13 @@ public class BetterChat extends Module {
      * except your own messages. Your own join, death and advancement messages never count.
      */
     public boolean mentionsYou(String text) {
-        return mention(Formatting.strip(text)) != null;
+        return mention(ChatFormatting.stripFormatting(text)) != null;
     }
 
     /** A matcher on the first mention in {@code plain} (keep calling find() for the rest), or null for none. */
     private Matcher mention(String plain) {
         if (plain == null || plain.isEmpty() || isEvadeLine(plain)) return null; // Evade's own lines
-        String me = mc.getSession() == null ? "" : mc.getSession().getUsername();
+        String me = mc.getUser() == null ? "" : mc.getUser().getName();
         Matcher prefix = CHAT_PREFIX.matcher(plain);
         String sender = null;
         int body = 0;
@@ -404,10 +403,10 @@ public class BetterChat extends Module {
      * {@code message} with every mention in Highlight Color. Legacy § codes are resolved into styles first, so the
      * rest of the line keeps its colours; click and hover events stay where they were.
      */
-    private Text recolour(Text message) {
+    private Component recolour(Component message) {
         StringBuilder flat = new StringBuilder();
         List<Style> styles = new ArrayList<>();
-        TextVisitFactory.visitFormatted(message, Style.EMPTY, (index, style, codePoint) -> {
+        StringDecomposer.iterateFormatted(message, Style.EMPTY, (index, style, codePoint) -> {
             int before = flat.length();
             flat.appendCodePoint(codePoint);
             for (int k = before; k < flat.length(); k++) styles.add(style);
@@ -421,12 +420,12 @@ public class BetterChat extends Module {
             for (int k = m.start(); k < m.end(); k++) hit[k] = true;
         } while (m.find());
         int rgb = highlightColor.get() & 0xFFFFFF;
-        MutableText out = Text.empty();
+        MutableComponent out = Component.empty();
         for (int i = 0; i < s.length(); ) {
             int j = i + 1;
             while (j < s.length() && hit[j] == hit[i] && styles.get(j).equals(styles.get(i))) j++;
             Style style = hit[i] ? styles.get(i).withColor(rgb) : styles.get(i);
-            out.append(Text.literal(s.substring(i, j)).setStyle(style));
+            out.append(Component.literal(s.substring(i, j)).setStyle(style));
             i = j;
         }
         return out;
@@ -442,10 +441,10 @@ public class BetterChat extends Module {
     // ------------------------------------------------------------------ filter
 
     /** Whether Hide (or the Hypixel clean-up) should keep {@code message} out of chat altogether. */
-    private boolean hides(Text message) {
+    private boolean hides(Component message) {
         try {
             if (message == null || !isEnabled()) return false;
-            String plain = Formatting.strip(message.getString());
+            String plain = ChatFormatting.stripFormatting(message.getString());
             if (hypixelCleanup.get() && Hypixel.connected() && hypixelNoise(plain)) return true;
             return filter.get() && filterAction.is("Hide") && filtered(plain);
         } catch (RuntimeException e) {
@@ -486,7 +485,7 @@ public class BetterChat extends Module {
     /** ClientSendMessageEvents.ALLOW_CHAT: false holds the message back (once). */
     private boolean allowSend(String message) {
         try {
-            if (mc.player == null || mc.isInSingleplayer()) return true;
+            if (mc.player == null || mc.isLocalServer()) return true;
             return guard(message, mc.player.getX(), mc.player.getZ());
         } catch (RuntimeException e) {
             return true; // never eat a message to a bug
@@ -542,16 +541,16 @@ public class BetterChat extends Module {
 
     /** "Held back: that message has your coordinates. [Send anyway]" (the button puts it back in the chat box). */
     private void warnHeldBack(String message) {
-        if (mc.inGameHud == null) return;
-        MutableText line = Text.literal("EVADE » ").formatted(Formatting.RED, Formatting.BOLD);
-        line.append(Text.literal("Held back: your message has your coordinates in it. Send it again to send it anyway. ")
-                .setStyle(Style.EMPTY.withColor(Formatting.GRAY)));
-        line.append(Text.literal("[Send anyway]").setStyle(Style.EMPTY.withColor(Formatting.YELLOW).withBold(true)
+        if (mc.gui == null) return;
+        MutableComponent line = Component.literal("EVADE » ").withStyle(ChatFormatting.RED, ChatFormatting.BOLD);
+        line.append(Component.literal("Held back: your message has your coordinates in it. Send it again to send it anyway. ")
+                .setStyle(Style.EMPTY.withColor(ChatFormatting.GRAY)));
+        line.append(Component.literal("[Send anyway]").setStyle(Style.EMPTY.withColor(ChatFormatting.YELLOW).withBold(true)
                 .withClickEvent(new ClickEvent.SuggestCommand(message))
-                .withHoverEvent(new HoverEvent.ShowText(Text.literal("Puts the message back in the chat box: press Enter to send")))));
+                .withHoverEvent(new HoverEvent.ShowText(Component.literal("Puts the message back in the chat box: press Enter to send")))));
         ownLine++;
         try {
-            mc.inGameHud.getChatHud().addMessage(line);
+            mc.gui.getChat().addMessage(line);
         } finally {
             ownLine--;
         }

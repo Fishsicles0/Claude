@@ -1,5 +1,6 @@
 package net.evadeclient.hud;
 
+import net.evadeclient.util.GameUi;
 import net.evadeclient.EvadeClient;
 import net.evadeclient.gui.HudEditorScreen;
 import net.evadeclient.module.HudElementModule;
@@ -7,8 +8,8 @@ import net.evadeclient.module.ModuleManager;
 import net.evadeclient.module.client.HudToggle;
 import net.evadeclient.util.ClickTracker;
 import net.evadeclient.util.HudCache;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
 
 /**
  * Draws Evade's HUD: world-anchored labels (waypoints, TNT timers) and every enabled HUD element.
@@ -28,21 +29,21 @@ public final class Hud {
      * screen (more on bigger screens), whatever the GUI scale; HUD Size then scales it to taste.
      */
     public static float scale() {
-        var mc = MinecraftClient.getInstance();
+        var mc = Minecraft.getInstance();
         var cs = EvadeClient.modules == null ? null : EvadeClient.modules.get(net.evadeclient.module.client.ClientSettings.class);
         float size = cs == null ? 1f : cs.hudSize.getFloat() / 100f;
         if (cs == null || !cs.autoHudScale.get() || mc.getWindow() == null) return size;
         var win = mc.getWindow();
-        double gs = Math.max(1, win.getScaleFactor());
-        double target = Math.max(2, Math.min(Math.floor(win.getFramebufferHeight() / 540.0), Math.floor(win.getFramebufferWidth() / 960.0)));
+        double gs = Math.max(1, win.getGuiScale());
+        double target = Math.max(2, Math.min(Math.floor(win.getHeight() / 540.0), Math.floor(win.getWidth() / 960.0)));
         // Small windows (narrower than 960 design px = 1920 device px): scale the HUD with the width so widgets don't
         // crowd each other, but never under 1.5 device px per HUD unit, where its text would stop being legible.
-        double widthDp = win.getFramebufferWidth() / 2.0;
+        double widthDp = win.getWidth() / 2.0;
         if (widthDp < 960) target = Math.max(1.5, target * widthDp / 960.0);
         return (float) (Math.min(1.0, target / gs) * size);
     }
 
-    public static void render(DrawContext ctx) {
+    public static void render(GuiGraphics ctx) {
         long t0 = System.nanoTime();
         // The HUD keeps the cheap texture shapes (no shader shapes, glows or grain in game).
         net.evadeclient.render.ui.UiShape.legacyScope(true);
@@ -52,16 +53,16 @@ public final class Hud {
         }
     }
 
-    private static void renderInner(DrawContext ctx) {
-        MinecraftClient mc = MinecraftClient.getInstance();
+    private static void renderInner(GuiGraphics ctx) {
+        Minecraft mc = Minecraft.getInstance();
         ClickTracker.update();
         if (mc.player == null || EvadeClient.modules == null) return;
         // Toggle Evade HUD key, or a screenshot being taken without Evade's HUD: vanilla's HUD stays.
         if (HudToggle.hiddenNow()) return;
 
         // Labels that follow world positions (waypoints, TNT timers) stay visible with F3 open.
-        if (!mc.options.hudHidden) {
-            float td = mc.getRenderTickCounter().getTickProgress(true);
+        if (!GameUi.hudHidden()) {
+            float td = mc.getDeltaTracker().getGameTimeDeltaPartialTick(true);
             for (var m : EvadeClient.modules.all()) {
                 if (!m.isEnabled()) continue;
                 try {
@@ -74,15 +75,15 @@ public final class Hud {
 
         // Corner widgets make way for the full F3 screen only. Pinned debug entries (e.g. the built-in
         // Performance profile, or FPS set to Always) don't count: those leave the rest of the HUD in place.
-        if (mc.debugHudEntryList.isF3Enabled()) return;
+        if (mc.debugEntries.isOverlayVisible()) return;
         // The HUD editor draws the elements itself (with drag handles).
-        if (mc.currentScreen instanceof HudEditorScreen) return;
+        if (mc.screen instanceof HudEditorScreen) return;
 
         float k = scale();
-        int sw = Math.round(ctx.getScaledWindowWidth() / k), sh = Math.round(ctx.getScaledWindowHeight() / k);
+        int sw = Math.round(ctx.guiWidth() / k), sh = Math.round(ctx.guiHeight() / k);
         if (PROFILE != null) PROFILE.merge("__frames", 1L, Long::sum);
-        ctx.getMatrices().pushMatrix();
-        ctx.getMatrices().scale(k, k);
+        ctx.pose().pushMatrix();
+        ctx.pose().scale(k, k);
         try {
             HudStacks.apply(sw, sh, false);
             // Shared column widths, the safe margin and push-apart (render-only offsets, cleared below).
@@ -112,7 +113,7 @@ public final class Hud {
             }
         } finally {
             HudFlow.clear(EvadeClient.modules.hudElements());
-            ctx.getMatrices().popMatrix();
+            ctx.pose().popMatrix();
         }
     }
 
@@ -120,7 +121,7 @@ public final class Hud {
     private static final java.util.List<HudElementModule> CACHED = new java.util.ArrayList<>(), MOVING = new java.util.ArrayList<>();
 
     /** One widget, timed for the profiler, switched off if it throws. */
-    private static void drawWidget(DrawContext ctx, HudElementModule el, int sw, int sh) {
+    private static void drawWidget(GuiGraphics ctx, HudElementModule el, int sw, int sh) {
         try {
             if (PROFILE != null) {
                 long t = System.nanoTime();
@@ -137,7 +138,7 @@ public final class Hud {
      * top-right corner; 0 when there are none. Each toast slot is 32 GUI pixels tall.
      */
     public static int toastBottom() {
-        var tm = MinecraftClient.getInstance().getToastManager();
+        var tm = Minecraft.getInstance().getToastManager();
         if (tm == null) return 0;
         return ((net.evadeclient.mixin.ToastManagerAccessor) tm).evade$occupiedSpaces().length() * 32;
     }

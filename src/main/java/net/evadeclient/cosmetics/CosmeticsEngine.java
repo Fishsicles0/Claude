@@ -9,22 +9,20 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.FabricRenderState;
 import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityFeatureRendererRegistrationCallback;
 import net.fabricmc.fabric.api.client.rendering.v1.RenderStateDataKey;
-import net.fabricmc.fabric.api.client.rendering.v1.SpecialGuiElementRegistry;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.AbstractClientPlayerEntity;
-import net.minecraft.client.render.command.OrderedRenderCommandQueue;
-import net.minecraft.client.render.entity.PlayerEntityRenderer;
-import net.minecraft.client.render.entity.feature.FeatureRenderer;
-import net.minecraft.client.render.entity.feature.FeatureRendererContext;
-import net.minecraft.client.render.entity.model.PlayerEntityModel;
-import net.minecraft.client.render.entity.state.PlayerEntityRenderState;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.component.DataComponentTypes;
-import net.minecraft.entity.Entity;
-import net.minecraft.item.ItemDisplayContext;
-import net.minecraft.item.ItemStack;
-import net.minecraft.registry.tag.ItemTags;
-
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.model.player.PlayerModel;
+import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.entity.RenderLayerParent;
+import net.minecraft.client.renderer.entity.layers.RenderLayer;
+import net.minecraft.client.renderer.entity.player.AvatarRenderer;
+import net.minecraft.client.renderer.entity.state.AvatarRenderState;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
+import com.mojang.blaze3d.vertex.PoseStack;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
@@ -57,13 +55,17 @@ public final class CosmeticsEngine {
         CosmeticsCatalog.loadBundled();
         Wardrobe.load();
         LivingEntityFeatureRendererRegistrationCallback.EVENT.register((type, renderer, helper, ctx) -> {
-            if (renderer instanceof PlayerEntityRenderer<?> pr) {
+            if (renderer instanceof AvatarRenderer<?> pr) {
                 @SuppressWarnings({"unchecked", "rawtypes"})
-                FeatureRendererContext<PlayerEntityRenderState, PlayerEntityModel> c = (FeatureRendererContext) pr;
+                RenderLayerParent<AvatarRenderState, PlayerModel> c = (RenderLayerParent) pr;
                 helper.register(new Layer(c));
             }
         });
-        SpecialGuiElementRegistry.register(ctx -> new WardrobePreview.Renderer(ctx.vertexConsumers()));
+        //#if MC26
+        //$$ net.fabricmc.fabric.api.client.rendering.v1.PictureInPictureRendererRegistry.register(ctx -> new WardrobePreview.Renderer());
+        //#else
+        net.fabricmc.fabric.api.client.rendering.v1.SpecialGuiElementRegistry.register(ctx -> new WardrobePreview.Renderer(ctx.vertexConsumers()));
+        //#endif
         ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
             if (!overlay) CosmeticFx.onMessage(message.getString());
         });
@@ -100,7 +102,7 @@ public final class CosmeticsEngine {
         if (!allowed() || now - lastCatalog < 60_000) return;
         lastCatalog = now;
         CosmeticsApi.catalog().whenComplete((r, err) -> {
-            if (r != null) MinecraftClient.getInstance().execute(() -> {
+            if (r != null) Minecraft.getInstance().execute(() -> {
                 try { CosmeticsCatalog.mergeRemote(r); } catch (RuntimeException e) { EvadeClient.LOG.warn("Cosmetics: bad catalog", e); }
             });
         });
@@ -109,7 +111,7 @@ public final class CosmeticsEngine {
     // ------------------------------------------------------------------ per frame
 
     /** From PlayerEntityRenderer.updateRenderState: what this player shows this frame (null data = nothing). */
-    public static void extract(Entity entity, PlayerEntityRenderState s) {
+    public static void extract(Entity entity, AvatarRenderState s) {
         long t0 = System.nanoTime();
         RenderData d = null;
         try {
@@ -118,39 +120,39 @@ public final class CosmeticsEngine {
             EvadeClient.LOG.warn("Cosmetics: skipped a player", e);
         }
         ((FabricRenderState) s).setData(KEY, d);
-        if (d != null && d.shows(Slot.CAPE)) s.capeVisible = false;
+        if (d != null && d.shows(Slot.CAPE)) s.showCape = false;
         CosmeticsPerf.add(System.nanoTime() - t0);
     }
 
-    private static RenderData compute(Entity entity, PlayerEntityRenderState s) {
-        if (!allowed() || !(entity instanceof AbstractClientPlayerEntity p)) return null;
-        MinecraftClient mc = MinecraftClient.getInstance();
-        boolean self = p == mc.player || (mc.player != null && p.getUuid().equals(mc.player.getUuid()));
+    private static RenderData compute(Entity entity, AvatarRenderState s) {
+        if (!allowed() || !(entity instanceof AbstractClientPlayer p)) return null;
+        Minecraft mc = Minecraft.getInstance();
+        boolean self = p == mc.player || (mc.player != null && p.getUUID().equals(mc.player.getUUID()));
         if (self ? !module.showMine.get() : !module.showOthers.get()) return null;
-        if (p.isInvisible() || p.isSpectator() || s.invisible || s.spectator) return null;
+        if (p.isInvisible() || p.isSpectator() || s.isInvisible || s.isSpectator) return null;
         if (module.hideInCombat.get() && Combat.active()) return null;
-        Loadout l = self ? Wardrobe.renderLoadout() : PlayerCosmetics.get(p.getUuid());
+        Loadout l = self ? Wardrobe.renderLoadout() : PlayerCosmetics.get(p.getUUID());
         if (l == null || l.isEmpty()) return null;
         float alpha = 1f;
         if (!self) {
             Entity cam = mc.getCameraEntity() != null ? mc.getCameraEntity() : mc.player;
             double max = module.distance.get();
-            double dist = cam == null ? 0 : Math.sqrt(cam.squaredDistanceTo(p));
+            double dist = cam == null ? 0 : Math.sqrt(cam.distanceToSqr(p));
             if (dist > max) return null;
             alpha = (float) Math.min(1, (max - dist) / Math.max(1, max * 0.15));
         }
-        RenderData d = DATA.computeIfAbsent(p.getUuid(), u -> new RenderData());
+        RenderData d = DATA.computeIfAbsent(p.getUUID(), u -> new RenderData());
         d.loadout = l;
         d.alpha = alpha;
         d.self = self;
         d.hidden = 0;
-        d.time = s.age / 20f;
-        if (!s.equippedHeadStack.isEmpty()) d.hide(Slot.HAT).hide(Slot.MASK);
-        if (s.equippedChestStack.contains(DataComponentTypes.GLIDER)) d.hide(Slot.CAPE).hide(Slot.WINGS).hide(Slot.BACK);
+        d.time = s.ageInTicks / 20f;
+        if (!s.headEquipment.isEmpty()) d.hide(Slot.HAT).hide(Slot.MASK);
+        if (s.chestEquipment.has(DataComponents.GLIDER)) d.hide(Slot.CAPE).hide(Slot.WINGS).hide(Slot.BACK);
         d.emote = self ? Emotes.current() : null;
-        net.minecraft.component.type.EquippableComponent eq = s.equippedChestStack.get(DataComponentTypes.EQUIPPABLE);
-        d.chestArmour = eq != null && eq.slot() == net.minecraft.entity.EquipmentSlot.CHEST && eq.assetId().isPresent()
-                && !s.equippedChestStack.contains(DataComponentTypes.GLIDER);
+        net.minecraft.world.item.equipment.Equippable eq = s.chestEquipment.get(DataComponents.EQUIPPABLE);
+        d.chestArmour = eq != null && eq.slot() == net.minecraft.world.entity.EquipmentSlot.CHEST && eq.assetId().isPresent()
+                && !s.chestEquipment.has(DataComponents.GLIDER);
         Loadout.Worn capeWorn = l.get(Slot.CAPE) != null ? l.get(Slot.CAPE) : l.get(Slot.BACK);
         CosmeticMotion.update(d, p, s, capeWorn == null ? null : CosmeticsCatalog.get(capeWorn.id()));
         return d;
@@ -159,21 +161,21 @@ public final class CosmeticsEngine {
     /** The latest per-frame data for a player (tests: motion state), or null. */
     public static RenderData dataFor(UUID player) { return DATA.get(player); }
 
-    public static RenderData data(PlayerEntityRenderState s) {
+    public static RenderData data(AvatarRenderState s) {
         return ((FabricRenderState) s).getData(KEY);
     }
 
     /** The cosmetics layer on every player renderer. */
-    static final class Layer extends FeatureRenderer<PlayerEntityRenderState, PlayerEntityModel> {
-        Layer(FeatureRendererContext<PlayerEntityRenderState, PlayerEntityModel> ctx) { super(ctx); }
+    static final class Layer extends RenderLayer<AvatarRenderState, PlayerModel> {
+        Layer(RenderLayerParent<AvatarRenderState, PlayerModel> ctx) { super(ctx); }
 
         @Override
-        public void render(MatrixStack m, OrderedRenderCommandQueue q, int light, PlayerEntityRenderState s, float yaw, float pitch) {
+        public void submit(PoseStack m, SubmitNodeCollector q, int light, AvatarRenderState s, float yaw, float pitch) {
             RenderData d = data(s);
             if (d == null) return;
             long t0 = System.nanoTime();
             try {
-                CosmeticDraw.player(d, getContextModel(), s, m, new CosmeticDraw.QueueSink(q), light);
+                CosmeticDraw.player(d, getParentModel(), s, m, new CosmeticDraw.QueueSink(q), light);
                 CosmeticsPerf.drew();
             } catch (RuntimeException e) {
                 EvadeClient.LOG.warn("Cosmetics: draw failed", e);
@@ -187,9 +189,9 @@ public final class CosmeticsEngine {
     /** Your item skin for {@code stack}, if it applies (your own swords only), else null. */
     public static CosmeticItem itemSkinFor(Entity holder, ItemStack stack) {
         if (!allowed() || !module.showMine.get() || stack == null || stack.isEmpty()) return null;
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || holder == null || holder.getId() != mc.player.getId()) return null;
-        if (!stack.isIn(ItemTags.SWORDS)) return null;
+        if (!stack.is(ItemTags.SWORDS)) return null;
         if (module.hideInCombat.get() && Combat.active()) return null;
         Loadout.Worn w = Wardrobe.renderLoadout().get(Slot.ITEM_SKIN);
         CosmeticItem item = w == null ? null : CosmeticsCatalog.get(w.id());
@@ -197,14 +199,14 @@ public final class CosmeticsEngine {
     }
 
     /** Draws the skin instead of the item; false when it can't (still loading), so vanilla draws the item. */
-    public static boolean drawItemSkin(Entity holder, ItemStack stack, ItemDisplayContext ctx, MatrixStack m, OrderedRenderCommandQueue q, int light) {
+    public static boolean drawItemSkin(Entity holder, ItemStack stack, ItemDisplayContext ctx, PoseStack m, SubmitNodeCollector q, int light) {
         if (ctx != ItemDisplayContext.FIRST_PERSON_LEFT_HAND && ctx != ItemDisplayContext.FIRST_PERSON_RIGHT_HAND
                 && ctx != ItemDisplayContext.THIRD_PERSON_LEFT_HAND && ctx != ItemDisplayContext.THIRD_PERSON_RIGHT_HAND) return false;
         CosmeticItem item = itemSkinFor(holder, stack);
         if (item == null) return false;
         long t0 = System.nanoTime();
         try {
-            return CosmeticDraw.itemSkin(item, ctx, m, q, light, stack.hasGlint());
+            return CosmeticDraw.itemSkin(item, ctx, m, q, light, stack.hasFoil());
         } finally {
             CosmeticsPerf.add(System.nanoTime() - t0);
         }
@@ -224,7 +226,7 @@ public final class CosmeticsEngine {
     public static void redeem(String code) {
         String c = code.strip();
         if (c.isEmpty() || c.length() > 64) { Notifications.push("Wardrobe", "That isn't a code", false); return; }
-        CosmeticsApi.redeem(c).whenComplete((r, err) -> MinecraftClient.getInstance().execute(() -> {
+        CosmeticsApi.redeem(c).whenComplete((r, err) -> Minecraft.getInstance().execute(() -> {
             if (err != null) { Notifications.push("Wardrobe", "Code not redeemed: " + CosmeticsApi.reason(err), false); return; }
             Notifications.push("Wardrobe", "Code redeemed! Check your Wardrobe", true);
             Wardrobe.refresh(true);

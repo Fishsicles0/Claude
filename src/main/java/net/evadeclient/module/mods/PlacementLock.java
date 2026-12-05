@@ -6,15 +6,15 @@ import net.evadeclient.render.RenderContext;
 import net.evadeclient.setting.BooleanSetting;
 import net.evadeclient.setting.ColorSetting;
 import net.evadeclient.setting.ModeSetting;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.item.BlockItem;
-import net.minecraft.item.ItemPlacementContext;
-import net.minecraft.item.ItemStack;
-import net.minecraft.text.Text;
-import net.minecraft.util.Hand;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.phys.BlockHitResult;
 
 /**
  * Stops you misplacing blocks while you build: the first block you place after switching it on sets an anchor, and
@@ -59,29 +59,29 @@ public class PlacementLock extends Module {
     }
 
     /** The block a right click with this hit would place, or null when it wouldn't place a block. */
-    public static BlockPos placementTarget(ClientPlayerEntity player, Hand hand, BlockHitResult hit) {
+    public static BlockPos placementTarget(LocalPlayer player, InteractionHand hand, BlockHitResult hit) {
         if (player == null || hit == null) return null;
-        ItemStack stack = player.getStackInHand(hand);
+        ItemStack stack = player.getItemInHand(hand);
         if (!(stack.getItem() instanceof BlockItem)) return null;
-        ItemPlacementContext ctx = new ItemPlacementContext(player, hand, stack, hit);
-        return ctx.getBlockPos().toImmutable();
+        BlockPlaceContext ctx = new BlockPlaceContext(player, hand, stack, hit);
+        return ctx.getClickedPos().immutable();
     }
 
     /**
      * Called by the interaction hook before your click is handled: whether this placement may go ahead. Returns
      * true when the module is off, the click wouldn't place a block, or the block is inside the lock.
      */
-    public boolean allows(ClientPlayerEntity player, Hand hand, BlockHitResult hit) {
+    public boolean allows(LocalPlayer player, InteractionHand hand, BlockHitResult hit) {
         if (!isEnabled()) return true;
         BlockPos target = placementTarget(player, hand, hit);
         if (target == null) return true;
-        boolean ok = allowsTarget(target, hit.getSide(), player.getHorizontalFacing());
+        boolean ok = allowsTarget(target, hit.getDirection(), player.getDirection());
         if (!ok) {
             blocked++;
             long now = System.currentTimeMillis();
             if (tellMe.get() && now - lastNote > 800) {
                 lastNote = now;
-                player.sendMessage(Text.literal("Placement Lock: outside the " + mode.get().toLowerCase(java.util.Locale.ROOT)), true);
+                player.displayClientMessage(Component.literal("Placement Lock: outside the " + mode.get().toLowerCase(java.util.Locale.ROOT)), true);
             }
         }
         return ok;

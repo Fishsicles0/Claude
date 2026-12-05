@@ -6,9 +6,9 @@ import com.llamalad7.mixinextras.sugar.Local;
 import net.evadeclient.module.mods.Performance;
 import net.evadeclient.module.visuals.Particles;
 import net.minecraft.client.particle.Particle;
-import net.minecraft.client.particle.ParticleManager;
-import net.minecraft.entity.Entity;
-import net.minecraft.particle.ParticleEffect;
+import net.minecraft.client.particle.ParticleEngine;
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.world.entity.Entity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -27,12 +27,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * spark right after creating it (returning null there crashed the game). A filtered particle is created as usual
  * and simply never added to the world.
  */
-@Mixin(ParticleManager.class)
+@Mixin(ParticleEngine.class)
 public abstract class ParticleManagerMixin {
     /** True only while addParticle(effect, ...) adds the particle it just created (already filtered by type). */
     @Unique private boolean evade$fromEffect;
 
-    @Shadow public abstract void addEmitter(Entity entity, ParticleEffect parameters, int maxAge);
+    @Shadow public abstract void createTrackingEmitter(Entity entity, ParticleOptions parameters, int maxAge);
 
     /**
      * addParticle(effect, ...) adding the particle it created: skip the add for types the Particles mod hides. The
@@ -40,10 +40,10 @@ public abstract class ParticleManagerMixin {
      * and budget to what it spawns, and the one vanilla caller that comes here directly is a firework explosion,
      * which Performance never thins.
      */
-    @WrapOperation(method = "addParticle(Lnet/minecraft/particle/ParticleEffect;DDDDDD)Lnet/minecraft/client/particle/Particle;",
-            at = @At(value = "INVOKE", target = "Lnet/minecraft/client/particle/ParticleManager;addParticle(Lnet/minecraft/client/particle/Particle;)V"))
-    private void evade$filterByType(ParticleManager self, Particle particle, Operation<Void> original,
-                                    @Local(argsOnly = true) ParticleEffect effect) {
+    @WrapOperation(method = "createParticle(Lnet/minecraft/core/particles/ParticleOptions;DDDDDD)Lnet/minecraft/client/particle/Particle;",
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/client/particle/ParticleEngine;add(Lnet/minecraft/client/particle/Particle;)V"))
+    private void evade$filterByType(ParticleEngine self, Particle particle, Operation<Void> original,
+                                    @Local(argsOnly = true) ParticleOptions effect) {
         if (Particles.blocks(effect)) return;
         evade$fromEffect = true;
         try {
@@ -54,16 +54,16 @@ public abstract class ParticleManagerMixin {
     }
 
     /** Particles "Custom Crit/Sharpness Color" and "Hit Particle Size": style a crit or sharpness particle once it exists. */
-    @Inject(method = "addParticle(Lnet/minecraft/particle/ParticleEffect;DDDDDD)Lnet/minecraft/client/particle/Particle;",
+    @Inject(method = "createParticle(Lnet/minecraft/core/particles/ParticleOptions;DDDDDD)Lnet/minecraft/client/particle/Particle;",
             at = @At("RETURN"))
-    private void evade$styleHitParticle(ParticleEffect effect, double x, double y, double z, double vx, double vy, double vz,
+    private void evade$styleHitParticle(ParticleOptions effect, double x, double y, double z, double vx, double vy, double vz,
                                         CallbackInfoReturnable<Particle> cir) {
         Particle particle = cir.getReturnValue();
         if (particle != null) Particles.styleHitParticle(effect, particle);
     }
 
     /** Particles created directly (block-break dust, firework sparks and their trails) are filtered here. */
-    @Inject(method = "addParticle(Lnet/minecraft/client/particle/Particle;)V", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "add(Lnet/minecraft/client/particle/Particle;)V", at = @At("HEAD"), cancellable = true)
     private void evade$filter(Particle particle, CallbackInfo ci) {
         if (evade$fromEffect) return;
         if (Particles.blocksCreated(particle)) {
@@ -80,9 +80,9 @@ public abstract class ParticleManagerMixin {
      * three-argument overload, which never comes back here, so this can't recurse. Their particles go through the
      * world like any other, so every hide filter still applies.
      */
-    @Inject(method = "addEmitter(Lnet/minecraft/entity/Entity;Lnet/minecraft/particle/ParticleEffect;)V", at = @At("TAIL"))
-    private void evade$multiplyHitParticles(Entity entity, ParticleEffect effect, CallbackInfo ci) {
+    @Inject(method = "createTrackingEmitter(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/core/particles/ParticleOptions;)V", at = @At("TAIL"))
+    private void evade$multiplyHitParticles(Entity entity, ParticleOptions effect, CallbackInfo ci) {
         int extra = Particles.extraEmitters(entity, effect);
-        for (int i = 0; i < extra; i++) addEmitter(entity, effect, Particles.emitterTicks());
+        for (int i = 0; i < extra; i++) createTrackingEmitter(entity, effect, Particles.emitterTicks());
     }
 }

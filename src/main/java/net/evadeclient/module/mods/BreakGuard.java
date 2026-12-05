@@ -4,11 +4,11 @@ import net.evadeclient.module.Category;
 import net.evadeclient.module.Module;
 import net.evadeclient.setting.BooleanSetting;
 import net.evadeclient.setting.ItemListSetting;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.CropBlock;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.text.Text;
-import net.minecraft.util.math.BlockPos;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.level.block.CropBlock;
+import net.minecraft.world.level.block.state.BlockState;
 
 /**
  * Keeps you from breaking blocks you didn't mean to: chosen blocks (budding amethyst and spawners by default) and,
@@ -37,18 +37,18 @@ public class BreakGuard extends Module {
     }
 
     /** Whether your click may start or keep breaking the block at {@code pos} (true when the module is off). */
-    public boolean allows(ClientPlayerEntity player, BlockPos pos) {
-        if (!isEnabled() || player == null || mc.world == null || pos == null) return true;
+    public boolean allows(LocalPlayer player, BlockPos pos) {
+        if (!isEnabled() || player == null || mc.level == null || pos == null) return true;
         if (player.isCreative() && !creativeToo.get()) return true;
-        if (sneakOverride.get() && player.isSneaking()) return true;
-        BlockState st = mc.world.getBlockState(pos);
+        if (sneakOverride.get() && player.isShiftKeyDown()) return true;
+        BlockState st = mc.level.getBlockState(pos);
         if (!guards(st)) return true;
         blocked++;
         long now = System.currentTimeMillis();
         if (tellMe.get() && now - lastNote > 1000) {
             lastNote = now;
             String what = st.getBlock().getName().getString();
-            player.sendMessage(Text.literal("Break Guard: " + what + " is protected" + (sneakOverride.get() ? " (sneak to break)" : "")), true);
+            player.displayClientMessage(Component.literal("Break Guard: " + what + " is protected" + (sneakOverride.get() ? " (sneak to break)" : "")), true);
         }
         return false;
     }
@@ -56,7 +56,7 @@ public class BreakGuard extends Module {
     /** Whether this block is one the guard protects. */
     public boolean guards(BlockState st) {
         if (st.isAir()) return false;
-        if (unripeCrops.get() && st.getBlock() instanceof CropBlock crop && !crop.isMature(st)) return true;
+        if (unripeCrops.get() && st.getBlock() instanceof CropBlock crop && !crop.isMaxAge(st)) return true;
         return protectedBlocks.contains(st.getBlock().asItem());
     }
 

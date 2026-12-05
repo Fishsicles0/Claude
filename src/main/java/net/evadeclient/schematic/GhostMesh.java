@@ -1,8 +1,7 @@
 package net.evadeclient.schematic;
 
-import net.minecraft.client.render.VertexConsumer;
-import net.minecraft.client.util.math.MatrixStack;
-
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import java.util.Arrays;
 
 /**
@@ -56,14 +55,14 @@ public final class GhostMesh {
      * Writes every quad into {@code vc}, offset by {@code (ox, oy, oz)} (the origin minus the camera, so the floats stay
      * small and precise far from 0, 0).
      */
-    public void emit(VertexConsumer vc, MatrixStack.Entry e, float ox, float oy, float oz) {
+    public void emit(VertexConsumer vc, PoseStack.Pose e, float ox, float oy, float oz) {
         float[] v = xyz;
         for (int q = 0; q < quads; q++) {
             int c = color[q], i = q * 12;
-            vc.vertex(e, v[i] + ox, v[i + 1] + oy, v[i + 2] + oz).color(c);
-            vc.vertex(e, v[i + 3] + ox, v[i + 4] + oy, v[i + 5] + oz).color(c);
-            vc.vertex(e, v[i + 6] + ox, v[i + 7] + oy, v[i + 8] + oz).color(c);
-            vc.vertex(e, v[i + 9] + ox, v[i + 10] + oy, v[i + 11] + oz).color(c);
+            vc.addVertex(e, v[i] + ox, v[i + 1] + oy, v[i + 2] + oz).setColor(c);
+            vc.addVertex(e, v[i + 3] + ox, v[i + 4] + oy, v[i + 5] + oz).setColor(c);
+            vc.addVertex(e, v[i + 6] + ox, v[i + 7] + oy, v[i + 8] + oz).setColor(c);
+            vc.addVertex(e, v[i + 9] + ox, v[i + 10] + oy, v[i + 11] + oz).setColor(c);
         }
     }
 

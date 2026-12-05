@@ -4,7 +4,7 @@ import net.evadeclient.module.Category;
 import net.evadeclient.module.Module;
 import net.evadeclient.setting.ColorSetting;
 import net.evadeclient.setting.NumberSetting;
-import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.GuiGraphics;
 
 /**
  * Fades a coloured vignette in around the screen edges as your health drops, so low health is hard to miss.
@@ -26,8 +26,8 @@ public class DamageTint extends Module {
     }
 
     /** Draws the vignette for the current health (nothing above the threshold). */
-    public void draw(DrawContext ctx) {
-        if (mc.player == null || mc.player.isDead() || mc.player.isSpectator()) return;
+    public void draw(GuiGraphics ctx) {
+        if (mc.player == null || mc.player.isDeadOrDying() || mc.player.isSpectator()) return;
         float hp = mc.player.getHealth();
         float limit = threshold.get().floatValue() * 2f; // hearts -> half-hearts
         if (hp >= limit || limit <= 0) return;
@@ -35,7 +35,7 @@ public class DamageTint extends Module {
         int maxA = (int) (255 * (strength.get() / 100.0) * intensity);
         if (maxA <= 2) return;
 
-        int w = ctx.getScaledWindowWidth(), h = ctx.getScaledWindowHeight();
+        int w = ctx.guiWidth(), h = ctx.guiHeight();
         int rgb = color.get() & 0xFFFFFF;
         int edge = (maxA << 24) | rgb;
         int clear = rgb; // alpha 0

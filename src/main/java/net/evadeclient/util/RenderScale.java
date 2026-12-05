@@ -1,16 +1,13 @@
 package net.evadeclient.util;
 
 import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.pipeline.RenderTarget;
+import com.mojang.blaze3d.pipeline.TextureTarget;
 import com.mojang.blaze3d.systems.GpuDevice;
-import com.mojang.blaze3d.systems.RenderPass;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.evadeclient.EvadeClient;
 import net.evadeclient.mixin.RenderScaleWorldRendererAccessor;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.Framebuffer;
-import net.minecraft.client.gl.SimpleFramebuffer;
-
-import java.util.OptionalInt;
+import net.minecraft.client.Minecraft;
 import java.util.function.Supplier;
 
 /**
@@ -45,9 +42,9 @@ public final class RenderScale {
 
     /** True only while the world pass runs into the scaled framebuffer: getFramebuffer() returns it then. */
     private static boolean redirect;
-    private static SimpleFramebuffer scaled;
+    private static TextureTarget scaled;
     /** The real main framebuffer of the frame being scaled: only that one is swapped for the scaled one. */
-    private static Framebuffer realMain;
+    private static RenderTarget realMain;
     /** The entity-outline framebuffer was resized to the scaled size (and must go back to the window size). */
     private static boolean outlineScaled;
     /** Render Scale can't work in this session (its hooks aren't applied, or the framebuffer couldn't be made). */
@@ -87,25 +84,29 @@ public final class RenderScale {
      * Only the game's own main framebuffer is swapped: if another hook already handed out a framebuffer of its own
      * (a projection effect drawing the world into its own target, say), that one is left alone.
      */
-    public static Framebuffer redirect(Framebuffer main) {
-        Framebuffer hud = HudCache.redirect(); // the HUD cache's own GUI pass draws into its texture
+    public static RenderTarget redirect(RenderTarget main) {
+        RenderTarget hud = HudCache.redirect(); // the HUD cache's own GUI pass draws into its texture
         if (hud != null) return hud;
         return redirect && main == realMain ? scaled : main;
     }
 
     /** Right before {@code GameRenderer.renderWorld} in {@code GameRenderer.render}. */
-    public static void beginWorld(MinecraftClient mc) {
+    public static void beginWorld(Minecraft mc) {
         redirect = false;
         if (scale >= 1 || broken) return;
-        if (mc.gameRenderer == null || mc.gameRenderer.isRenderingPanorama()) return;
-        Framebuffer main = mc.getFramebuffer();
-        int w = main.textureWidth, h = main.textureHeight;
-        if (w < 2 || h < 2 || main.getColorAttachment() == null) return;
+        //#if MC26
+        //$$ if (mc.gameRenderer == null) return;
+        //#else
+        if (mc.gameRenderer == null || mc.gameRenderer.isPanoramicMode()) return;
+        //#endif
+        RenderTarget main = mc.getMainRenderTarget();
+        int w = main.width, h = main.height;
+        if (w < 2 || h < 2 || main.getColorTexture() == null) return;
         int sw = Math.max(1, (int) Math.round(w * scale)), sh = Math.max(1, (int) Math.round(h * scale));
         if (sw >= w && sh >= h) return;
         try {
-            if (scaled == null) scaled = new SimpleFramebuffer("Evade Render Scale", sw, sh, true);
-            else if (scaled.textureWidth != sw || scaled.textureHeight != sh) scaled.resize(sw, sh);
+            if (scaled == null) scaled = net.evadeclient.render.ScreenPass.target("Evade Render Scale", sw, sh, true);
+            else if (scaled.width != sw || scaled.height != sh) scaled.resize(sw, sh);
             resizeOutline(mc, sw, sh);
         } catch (RuntimeException e) {
             EvadeClient.LOG.error("Render Scale: couldn't create the {}x{} world framebuffer, drawing at full resolution", sw, sh, e);
@@ -115,7 +116,7 @@ public final class RenderScale {
         }
         realMain = main;
         redirect = true;
-        if (mc.getFramebuffer() != scaled) {
+        if (mc.getMainRenderTarget() != scaled) {
             // The getFramebuffer hook isn't applied (mixin not registered): drawing on would scale an empty image.
             redirect = false;
             realMain = null;
@@ -134,30 +135,25 @@ public final class RenderScale {
      * Right after the fog buffer rotates in {@code GameRenderer.render}: the world, the entity outlines, the vanilla
      * post effect and Motion Blur are in the scaled framebuffer. Scale it up over the real one; the GUI follows.
      */
-    public static void endWorld(MinecraftClient mc) {
+    public static void endWorld(Minecraft mc) {
         if (!redirect) return;
         redirect = false;
-        Framebuffer main = realMain != null ? realMain : mc.getFramebuffer();
+        RenderTarget main = realMain != null ? realMain : mc.getMainRenderTarget();
         realMain = null;
-        if (scaled == null || scaled.getColorAttachmentView() == null || main.getColorAttachmentView() == null) return;
+        if (scaled == null || scaled.getColorTextureView() == null || main.getColorTextureView() == null) return;
         GpuDevice device = RenderSystem.getDevice();
         RenderPipeline pipeline = Upscaler.pipeline(device, mode, sharpen);
-        try (RenderPass pass = device.createCommandEncoder().createRenderPass(LABEL, main.getColorAttachmentView(), OptionalInt.empty())) {
-            pass.setPipeline(pipeline);
-            RenderSystem.bindDefaultUniforms(pass);
-            pass.bindTexture("InSampler", scaled.getColorAttachmentView(),
-                    RenderSystem.getSamplerCache().get(Upscaler.filter(mode)));
-            pass.draw(0, 3);
-        }
+        net.evadeclient.render.ScreenPass.draw(LABEL, pipeline, scaled.getColorTextureView(),
+                RenderSystem.getSamplerCache().getClampToEdge(Upscaler.filter(mode)), main.getColorTextureView());
         scaledFrames++;
     }
 
     /** The entity-outline framebuffer follows the world pass's size (the game re-creates it at window size on resize). */
-    private static void resizeOutline(MinecraftClient mc, int w, int h) {
-        if (!((Object) mc.worldRenderer instanceof RenderScaleWorldRendererAccessor acc)) return;
-        Framebuffer outline = acc.evade$entityOutlineFramebuffer();
+    private static void resizeOutline(Minecraft mc, int w, int h) {
+        if (!((Object) mc.levelRenderer instanceof RenderScaleWorldRendererAccessor acc)) return;
+        RenderTarget outline = acc.evade$entityOutlineFramebuffer();
         if (outline == null) return;
-        if (outline.textureWidth != w || outline.textureHeight != h) outline.resize(w, h);
+        if (outline.width != w || outline.height != h) outline.resize(w, h);
         outlineScaled = true;
     }
 
@@ -166,16 +162,16 @@ public final class RenderScale {
         redirect = false;
         realMain = null;
         if (scaled == null && !outlineScaled) return;
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
         if (scaled != null) {
-            scaled.delete();
+            scaled.destroyBuffers();
             scaled = null;
         }
-        if (outlineScaled && mc != null && (Object) mc.worldRenderer instanceof RenderScaleWorldRendererAccessor acc) {
+        if (outlineScaled && mc != null && (Object) mc.levelRenderer instanceof RenderScaleWorldRendererAccessor acc) {
             outlineScaled = false;
-            Framebuffer outline = acc.evade$entityOutlineFramebuffer();
-            int w = mc.getFramebuffer().textureWidth, h = mc.getFramebuffer().textureHeight;
-            if (outline != null && w > 0 && h > 0 && (outline.textureWidth != w || outline.textureHeight != h)) outline.resize(w, h);
+            RenderTarget outline = acc.evade$entityOutlineFramebuffer();
+            int w = mc.getMainRenderTarget().width, h = mc.getMainRenderTarget().height;
+            if (outline != null && w > 0 && h > 0 && (outline.width != w || outline.height != h)) outline.resize(w, h);
         }
     }
 
@@ -185,7 +181,7 @@ public final class RenderScale {
     public static int[] lastSize() { return new int[]{lastW, lastH, lastOutW, lastOutH}; }
 
     /** The scaled framebuffer, or null when Render Scale isn't in use (tests). */
-    public static Framebuffer scaledFramebuffer() { return scaled; }
+    public static RenderTarget scaledFramebuffer() { return scaled; }
 
     /** Frames scaled up so far (tests: it grows only while Render Scale is drawing). */
     public static long scaledFrames() { return scaledFrames; }

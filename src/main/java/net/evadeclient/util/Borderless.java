@@ -1,13 +1,12 @@
 package net.evadeclient.util;
 
 import net.evadeclient.EvadeClient;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.util.Window;
+import net.minecraft.client.Minecraft;
 import org.lwjgl.PointerBuffer;
 import org.lwjgl.glfw.GLFW;
 import org.lwjgl.glfw.GLFWVidMode;
 import org.lwjgl.system.MemoryStack;
-
+import com.mojang.blaze3d.platform.Window;
 import java.nio.IntBuffer;
 
 /**
@@ -30,18 +29,18 @@ public final class Borderless {
 
     /** Called every client tick with whether borderless is wanted. */
     public static void follow(boolean want) {
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
         Window w = mc.getWindow();
         if (w == null) return;
         if (w.isFullscreen()) return; // the game's fullscreen is in charge: wait
         if (want == applied) {
             // Something (a resize, the OS) gave the window its frame back: put borderless back.
-            if (applied && GLFW.glfwGetWindowAttrib(w.getHandle(), GLFW.GLFW_DECORATED) == GLFW.GLFW_TRUE) applied = false;
+            if (applied && GLFW.glfwGetWindowAttrib(w.handle(), GLFW.GLFW_DECORATED) == GLFW.GLFW_TRUE) applied = false;
             else return;
         }
         try {
-            if (want) enter(w.getHandle());
-            else leave(w.getHandle());
+            if (want) enter(w.handle());
+            else leave(w.handle());
         } catch (Throwable t) {
             EvadeClient.LOG.warn("Borderless fullscreen: couldn't {}", want ? "switch on" : "switch off", t);
             applied = want; // don't retry every tick

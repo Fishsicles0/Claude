@@ -3,11 +3,8 @@ package net.evadeclient.cosmetics;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import net.minecraft.client.model.ModelPart;
-import net.minecraft.client.render.VertexConsumer;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.math.Direction;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
@@ -17,6 +14,9 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.core.Direction;
+import net.minecraft.resources.Identifier;
 
 /**
  * A cosmetic's cuboid model (format {@code evade-cosmetic-model/1}, documented in site-src/cosmetics/README.md),
@@ -175,14 +175,14 @@ public final class CosmeticModel {
     /** Builds the parts (render thread; cheap, once per model). Per-face cubes get their own quads. */
     void bake() {
         for (Bone b : bones) {
-            List<ModelPart.Cuboid> cuboids = new ArrayList<>();
+            List<ModelPart.Cube> cuboids = new ArrayList<>();
             for (int i = 0; i < b.cubes.size(); i++) {
                 float[] c = b.cubes.get(i);
                 Faces f = b.faces.get(i);
                 if (f == null) {
                     if (c[3] != Math.floor(c[3]) || c[4] != Math.floor(c[4]) || c[5] != Math.floor(c[5]))
                         throw new IllegalArgumentException("box-UV cube sizes must be whole numbers");
-                    cuboids.add(new ModelPart.Cuboid((int) c[6], (int) c[7], c[0], c[1], c[2], c[3], c[4], c[5], c[8], c[8], c[8],
+                    cuboids.add(new ModelPart.Cube((int) c[6], (int) c[7], c[0], c[1], c[2], c[3], c[4], c[5], c[8], c[8], c[8],
                             c[9] != 0, texW, texH, EnumSet.allOf(Direction.class)));
                 } else cuboids.add(faceCuboid(c, f));
             }
@@ -196,16 +196,16 @@ public final class CosmeticModel {
      * from the constructor's arguments, so a vanilla cuboid with its quads' UVs changed afterwards would be drawn with
      * box UVs from (0, 0) under Sodium (a cape's art sideways and wrapped round, v2.9.2).
      */
-    private ModelPart.Cuboid faceCuboid(float[] c, Faces f) {
+    private ModelPart.Cube faceCuboid(float[] c, Faces f) {
         Set<Direction> dirs = EnumSet.noneOf(Direction.class);
         for (int i = 0; i < 6; i++) if (f.uv()[i] != null) dirs.add(DIR_ORDER[i]);
         // geometry from the game's own cuboid (UVs replaced below), so faces and normals match box-UV cubes exactly
-        ModelPart.Cuboid cub = new FaceCuboid(c[0], c[1], c[2], c[3], c[4], c[5], c[8], texW, texH, dirs);
+        ModelPart.Cube cub = new FaceCuboid(c[0], c[1], c[2], c[3], c[4], c[5], c[8], texW, texH, dirs);
         int k = 0;
         for (int i = 0; i < 6; i++) {
             float[] uv = f.uv()[i];
             if (uv == null) continue;
-            ModelPart.Quad q = cub.sides[k];
+            ModelPart.Polygon q = cub.polygons[k];
             ModelPart.Vertex[] v = q.vertices();
             // the corner UVs a box-UV face gets, in vertex order: (u2,v1) (u1,v1) (u1,v2) (u2,v2), turned by rotation
             float[][] corners = {{uv[2], uv[1]}, {uv[0], uv[1]}, {uv[0], uv[3]}, {uv[2], uv[3]}};
@@ -215,31 +215,31 @@ public final class CosmeticModel {
                 float[] cuv = corners[(j + r) % 4];
                 nv[j] = v[j].remap(cuv[0] / texW, cuv[1] / texH);
             }
-            cub.sides[k++] = new ModelPart.Quad(nv, q.direction());
+            cub.polygons[k++] = new ModelPart.Polygon(nv, q.normal());
         }
         return cub;
     }
 
     /**
-     * A per-face-UV cuboid that renders its own {@link #sides} exactly as vanilla's {@code renderCuboid} does. Overriding
+     * A per-face-UV cuboid that renders its own {@link #polygons} exactly as vanilla's {@code renderCuboid} does. Overriding
      * the method keeps renderers that rewrite the vanilla one (Sodium's {@code CubeMixin}, which ignores {@code sides})
      * from drawing it with box UVs.
      */
-    static final class FaceCuboid extends ModelPart.Cuboid {
+    static final class FaceCuboid extends ModelPart.Cube {
         FaceCuboid(float x, float y, float z, float w, float h, float d, float inflate, float texW, float texH, Set<Direction> dirs) {
             super(0, 0, x, y, z, w, h, d, inflate, inflate, inflate, false, texW, texH, dirs);
         }
 
         @Override
-        public void renderCuboid(MatrixStack.Entry entry, VertexConsumer vc, int light, int overlay, int color) {
-            Matrix4f pose = entry.getPositionMatrix();
+        public void compile(PoseStack.Pose entry, VertexConsumer vc, int light, int overlay, int color) {
+            Matrix4f pose = entry.pose();
             Vector3f n = new Vector3f(), p = new Vector3f();
-            for (ModelPart.Quad quad : sides) {
-                entry.transformNormal(quad.direction(), n);
+            for (ModelPart.Polygon quad : polygons) {
+                entry.transformNormal(quad.normal(), n);
                 float nx = n.x(), ny = n.y(), nz = n.z();
                 for (ModelPart.Vertex v : quad.vertices()) {
                     pose.transformPosition(v.worldX(), v.worldY(), v.worldZ(), p);
-                    vc.vertex(p.x(), p.y(), p.z(), color, v.u(), v.v(), overlay, light, nx, ny, nz);
+                    vc.addVertex(p.x(), p.y(), p.z(), color, v.u(), v.v(), overlay, light, nx, ny, nz);
                 }
             }
         }

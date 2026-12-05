@@ -1,9 +1,9 @@
 package net.evadeclient.mixin;
 
 import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
+import com.mojang.blaze3d.vertex.PoseStack;
 import net.evadeclient.module.visuals.PackTweaks;
-import net.minecraft.client.render.GameRenderer;
-import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.renderer.GameRenderer;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
@@ -13,9 +13,9 @@ import org.spongepowered.asm.mixin.injection.At;
  */
 @Mixin(GameRenderer.class)
 public abstract class MapBobbingMixin {
-    @WrapWithCondition(method = "renderHand", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/client/render/GameRenderer;bobView(Lnet/minecraft/client/util/math/MatrixStack;F)V"))
-    private boolean evade$stillMap(GameRenderer self, MatrixStack matrices, float tickProgress) {
+    @WrapWithCondition(method = "renderItemInHand", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/renderer/GameRenderer;bobView(Lcom/mojang/blaze3d/vertex/PoseStack;F)V"))
+    private boolean evade$stillMap(GameRenderer self, PoseStack matrices, float tickProgress) {
         return !PackTweaks.stillMap();
     }
 }

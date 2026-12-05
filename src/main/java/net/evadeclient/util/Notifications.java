@@ -3,10 +3,9 @@ package net.evadeclient.util;
 import net.evadeclient.gui.Motion;
 import net.evadeclient.gui.kit.Paint;
 import net.evadeclient.util.UiFont.Role;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.font.TextRenderer;
-import net.minecraft.client.gui.DrawContext;
-
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -139,7 +138,7 @@ public final class Notifications {
     }
 
     /** Draws the live toasts in HUD units (see {@link net.evadeclient.hud.Hud#scale()}). */
-    public static void render(DrawContext ctx) {
+    public static void render(GuiGraphics ctx) {
         long now = System.currentTimeMillis();
         long frameDt = lastFrame == 0 ? 0 : Math.min(100, now - lastFrame);
         lastFrame = now;
@@ -153,14 +152,14 @@ public final class Notifications {
         // ("Show Overlays In Clips"). Clips shows its own state in the window title meanwhile. Toasts still expire
         // on time above, so none pops up stale once recording stops.
         if (net.evadeclient.module.misc.Clips.hideOverlays()) return;
-        MinecraftClient mc = MinecraftClient.getInstance();
-        TextRenderer tr = mc.textRenderer;
+        Minecraft mc = Minecraft.getInstance();
+        Font tr = mc.font;
         Tokens.refresh();
         boolean smooth = !Theme.square;
         float k = net.evadeclient.hud.Hud.scale();
-        int sw = Math.round(ctx.getScaledWindowWidth() / k), sh = Math.round(ctx.getScaledWindowHeight() / k);
+        int sw = Math.round(ctx.guiWidth() / k), sh = Math.round(ctx.guiHeight() / k);
         int maxW = Math.max(120, Math.min(MAX_W, sw - 16));
-        boolean menu = mc.currentScreen != null;
+        boolean menu = mc.screen != null;
         // Below a screen's header close button when one is open (Evade screens put it in the top-right corner).
         // The safe lane: in game, the middle of the right edge; on a screen that tells us where its header ends
         // (screenTopInset), below that header; on any other screen, the bottom-right corner (16 px insets), stacking
@@ -172,9 +171,9 @@ public final class Notifications {
         CHIPS.clear();
         CHIP_ACTIONS.clear();
         CHIP_TOASTS.clear();
-        double mx = mc.mouse.getX() * ctx.getScaledWindowWidth() / Math.max(1, mc.getWindow().getWidth()) / k;
-        double my = mc.mouse.getY() * ctx.getScaledWindowHeight() / Math.max(1, mc.getWindow().getHeight()) / k;
-        var m = ctx.getMatrices();
+        double mx = mc.mouseHandler.xpos() * ctx.guiWidth() / Math.max(1, mc.getWindow().getScreenWidth()) / k;
+        double my = mc.mouseHandler.ypos() * ctx.guiHeight() / Math.max(1, mc.getWindow().getScreenHeight()) / k;
+        var m = ctx.pose();
         m.pushMatrix();
         m.scale(k, k);
         float fade = Theme.fade;
@@ -244,22 +243,22 @@ public final class Notifications {
     }
 
     /** One toast drawn at (x, y), {@code w} wide, without the queue (the kit gallery and screenshots). */
-    public static void preview(DrawContext ctx, int x, int y, int w, Level level, String title, String body, int count) {
+    public static void preview(GuiGraphics ctx, int x, int y, int w, Level level, String title, String body, int count) {
         Tokens.refresh();
         Toast t = new Toast(title, body, level, System.currentTimeMillis() - 700, 2200);
         t.count = count;
-        var m = ctx.getMatrices();
+        var m = ctx.pose();
         m.pushMatrix();
         m.translate(x, y);
         try {
-            drawToast(ctx, MinecraftClient.getInstance().textRenderer, !Theme.square, t, count > 1 ? title + "  \u00D7" + count : title, w,
+            drawToast(ctx, Minecraft.getInstance().font, !Theme.square, t, count > 1 ? title + "  \u00D7" + count : title, w,
                     System.currentTimeMillis());
         } finally {
             m.popMatrix();
         }
     }
 
-    private static void drawToast(DrawContext ctx, TextRenderer tr, boolean smooth, Toast t, String title, int w, long now) {
+    private static void drawToast(GuiGraphics ctx, Font tr, boolean smooth, Toast t, String title, int w, long now) {
         int status = switch (t.level) {
             case SUCCESS -> Tokens.OK;
             case WARN -> Tokens.WARN;
@@ -310,12 +309,12 @@ public final class Notifications {
 
     private static final int CHIP_H = 20;
 
-    private static int chipWidth(TextRenderer tr, boolean smooth, String label) {
+    private static int chipWidth(Font tr, boolean smooth, String label) {
         return UiFont.width(tr, label, Role.LABEL, smooth) + 16;
     }
 
     /** {@code s} cut to {@code width} pixels, ending in an ellipsis when it had to be shortened. */
-    private static String fit(TextRenderer tr, String s, Role r, boolean smooth, int width) {
+    private static String fit(Font tr, String s, Role r, boolean smooth, int width) {
         if (UiFont.width(tr, s, r, smooth) <= width) return s;
         String e = "…";
         int lo = 0, hi = s.length();

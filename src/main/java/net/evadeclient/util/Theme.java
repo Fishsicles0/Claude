@@ -1,10 +1,10 @@
 package net.evadeclient.util;
 
 import net.evadeclient.render.ui.UiShape;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.RenderPipelines;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.resources.Identifier;
 import org.joml.Matrix3x2f;
 
 /**
@@ -141,7 +141,7 @@ public final class Theme {
      *  Set it around a group (save the old value, multiply, restore in a finally); the HUD always draws at 1. */
     public static float fade = 1f;
 
-    /** Corner bits for {@link #round(DrawContext, int, int, int, int, int, int, int)}: top-left, top-right,
+    /** Corner bits for {@link #round(GuiGraphics, int, int, int, int, int, int, int)}: top-left, top-right,
      *  bottom-left, bottom-right, and all four. A corner whose bit is clear is drawn square. */
     public static final int TL = 1, TR = 2, BL = 4, BR = 8, ALL = 15;
 
@@ -156,7 +156,7 @@ public final class Theme {
     }
 
     private static Identifier shape(String name) {
-        return Identifier.of("evade", "textures/gui/shape/" + name + ".png");
+        return Identifier.fromNamespaceAndPath("evade", "textures/gui/shape/" + name + ".png");
     }
 
     /**
@@ -180,9 +180,9 @@ public final class Theme {
 
     /** The GUI scale: device pixels per GUI pixel (at least 1). */
     public static int gs() {
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
         if (mc == null || mc.getWindow() == null) return 1;
-        return Math.max(1, mc.getWindow().getScaleFactor());
+        return Math.max(1, mc.getWindow().getGuiScale());
     }
 
     /** {@code v} rounded to the nearest device pixel, for fractional translations (animations, scrolling). */
@@ -193,8 +193,8 @@ public final class Theme {
 
     /** Device pixels per GUI pixel at the current matrix: the GUI scale times any scale pushed on the matrix stack
      *  (HUD element scale). Used to pick a texture size that is never magnified. */
-    public static float deviceScale(DrawContext ctx) {
-        Matrix3x2f m = ctx.getMatrices();
+    public static float deviceScale(GuiGraphics ctx) {
+        Matrix3x2f m = ctx.pose();
         float sx = (float) Math.sqrt(m.m00() * m.m00() + m.m01() * m.m01());
         float sy = (float) Math.sqrt(m.m10() * m.m10() + m.m11() * m.m11());
         float s = Math.max(sx, sy);
@@ -206,38 +206,38 @@ public final class Theme {
     }
 
     /** A plain rectangle. Empty or reversed rects draw nothing (DrawContext.fill would swap them into a visible rect). */
-    public static void fill(DrawContext ctx, int x1, int y1, int x2, int y2, int color) {
+    public static void fill(GuiGraphics ctx, int x1, int y1, int x2, int y2, int color) {
         rawFill(ctx, x1, y1, x2, y2, fa(color));
     }
 
-    private static void rawFill(DrawContext ctx, int x1, int y1, int x2, int y2, int c) {
+    private static void rawFill(GuiGraphics ctx, int x1, int y1, int x2, int y2, int c) {
         if (x2 <= x1 || y2 <= y1 || invisible(c)) return;
         ctx.fill(x1, y1, x2, y2, c);
     }
 
     /** One quad of a shape texture: {@code w x h} GUI px at (x, y) from the {@code rw x rh} texel region at (u, v). */
-    private static void quad(DrawContext ctx, Identifier tex, int x, int y, int w, int h, float u, float v,
+    private static void quad(GuiGraphics ctx, Identifier tex, int x, int y, int w, int h, float u, float v,
                              int rw, int rh, int texW, int texH, int c) {
         if (w <= 0 || h <= 0) return;
-        ctx.drawTexture(RenderPipelines.GUI_TEXTURED, tex, x, y, u, v, w, h, rw, rh, texW, texH, c);
+        ctx.blit(RenderPipelines.GUI_TEXTURED, tex, x, y, u, v, w, h, rw, rh, texW, texH, c);
     }
 
     /** Rectangle with anti-aliased corners of the standard radius {@link #R}. */
-    public static void round(DrawContext ctx, int x1, int y1, int x2, int y2, int color) {
+    public static void round(GuiGraphics ctx, int x1, int y1, int x2, int y2, int color) {
         roundRaw(ctx, x1, y1, x2, y2, fa(color), R, ALL);
     }
 
     /** Rectangle with anti-aliased corners of radius {@code r} (clamped to half the shorter side). */
-    public static void round(DrawContext ctx, int x1, int y1, int x2, int y2, int color, int r) {
+    public static void round(GuiGraphics ctx, int x1, int y1, int x2, int y2, int color, int r) {
         roundRaw(ctx, x1, y1, x2, y2, fa(color), r, ALL);
     }
 
     /** Rectangle rounding only the corners in {@code corners} ({@link #TL} | {@link #TR} | {@link #BL} | {@link #BR}). */
-    public static void round(DrawContext ctx, int x1, int y1, int x2, int y2, int color, int r, int corners) {
+    public static void round(GuiGraphics ctx, int x1, int y1, int x2, int y2, int color, int r, int corners) {
         roundRaw(ctx, x1, y1, x2, y2, fa(color), r, corners);
     }
 
-    private static void roundRaw(DrawContext ctx, int x1, int y1, int x2, int y2, int c, int r, int corners) {
+    private static void roundRaw(GuiGraphics ctx, int x1, int y1, int x2, int y2, int c, int r, int corners) {
         if (x2 <= x1 || y2 <= y1 || invisible(c)) return;
         r = Math.min(r, Math.min((x2 - x1) / 2, (y2 - y1) / 2));
         if (square || r <= 0 || (corners & ALL) == 0) { ctx.fill(x1, y1, x2, y2, c); return; }
@@ -256,12 +256,12 @@ public final class Theme {
     }
 
     /** Fully rounded ends (radius half the shorter side): a capsule, or a circle for a square rect. */
-    public static void pill(DrawContext ctx, int x1, int y1, int x2, int y2, int color) {
+    public static void pill(GuiGraphics ctx, int x1, int y1, int x2, int y2, int color) {
         roundRaw(ctx, x1, y1, x2, y2, fa(color), Math.min(x2 - x1, y2 - y1) / 2, ALL);
     }
 
     /** A filled anti-aliased circle of diameter {@code d} with its top-left at (x, y). */
-    public static void disc(DrawContext ctx, int x, int y, int d, int color) {
+    public static void disc(GuiGraphics ctx, int x, int y, int d, int color) {
         int c = fa(color);
         if (d <= 0 || invisible(c)) return;
         if (square) { ctx.fill(x, y, x + d, y + d, c); return; }
@@ -271,16 +271,16 @@ public final class Theme {
     }
 
     /** A 1 px anti-aliased border of corner radius {@code r}, inside the rect. */
-    public static void stroke(DrawContext ctx, int x1, int y1, int x2, int y2, int color, int r) {
+    public static void stroke(GuiGraphics ctx, int x1, int y1, int x2, int y2, int color, int r) {
         strokeRaw(ctx, x1, y1, x2, y2, fa(color), r, ALL);
     }
 
     /** A 1 px border rounding only the corners in {@code corners}; the others get a square corner. */
-    public static void stroke(DrawContext ctx, int x1, int y1, int x2, int y2, int color, int r, int corners) {
+    public static void stroke(GuiGraphics ctx, int x1, int y1, int x2, int y2, int color, int r, int corners) {
         strokeRaw(ctx, x1, y1, x2, y2, fa(color), r, corners);
     }
 
-    private static void strokeRaw(DrawContext ctx, int x1, int y1, int x2, int y2, int c, int r, int corners) {
+    private static void strokeRaw(GuiGraphics ctx, int x1, int y1, int x2, int y2, int c, int r, int corners) {
         if (x2 <= x1 || y2 <= y1 || invisible(c)) return;
         r = Math.min(r, Math.min((x2 - x1) / 2, (y2 - y1) / 2));
         if (square || r < 2 || x2 - x1 < 4 || y2 - y1 < 4 || (corners & ALL) == 0) { frame(ctx, x1, y1, x2, y2, c); return; }
@@ -307,7 +307,7 @@ public final class Theme {
     }
 
     /** The square 1 px frame: four fills that do not overlap. */
-    private static void frame(DrawContext ctx, int x1, int y1, int x2, int y2, int c) {
+    private static void frame(GuiGraphics ctx, int x1, int y1, int x2, int y2, int c) {
         // Classic: a grey border is drawn as vanilla's raised bevel (light top-left, dark bottom-right). Coloured
         // borders (accent, status) stay plain frames.
         if (square && (c >> 16 & 255) == (c >> 8 & 255) && (c >> 8 & 255) == (c & 255) && x2 - x1 >= 3 && y2 - y1 >= 3) {
@@ -326,7 +326,7 @@ public final class Theme {
 
     /** A half-pixel anti-aliased border of corner radius {@code r} (one device pixel at GUI scale 2), on the
      *  rect's outer edge. Square, tiny or r &lt; 2 rects get the 1 px frame. */
-    public static void hairline(DrawContext ctx, int x1, int y1, int x2, int y2, int color, int r) {
+    public static void hairline(GuiGraphics ctx, int x1, int y1, int x2, int y2, int color, int r) {
         int c = fa(color);
         if (x2 <= x1 || y2 <= y1 || invisible(c)) return;
         r = Math.min(r, Math.min((x2 - x1) / 2, (y2 - y1) / 2));
@@ -349,7 +349,7 @@ public final class Theme {
 
     /** Rounded rectangle (radius {@link #R}) with a 1 px border: the fill first, then the ring over its edge, so a
      *  translucent fill never shows through the border. */
-    public static void roundBordered(DrawContext ctx, int x1, int y1, int x2, int y2, int fill, int border) {
+    public static void roundBordered(GuiGraphics ctx, int x1, int y1, int x2, int y2, int fill, int border) {
         if (!square && UiShape.available() && x2 - x1 >= 4 && y2 - y1 >= 4) {
             UiShape.shape(x1, y1, x2, y2).radius(R).fill(fa(fill)).borderGui(fa(border), 1).raw().draw(ctx);
             return;
@@ -359,7 +359,7 @@ public final class Theme {
     }
 
     /** The soft shadow under an 8 px toggle knob at (x, y) (14 x 14, centred on the knob). */
-    public static void knobShadow(DrawContext ctx, int x, int y, int color) {
+    public static void knobShadow(GuiGraphics ctx, int x, int y, int color) {
         int c = fa(color);
         if (invisible(c)) return;
         if (UiShape.available()) { UiShape.shape(x, y, x + 8, y + 8).radius(4).fill(c).asShadow(1f, 0.5f, false).raw().draw(ctx); return; }
@@ -367,7 +367,7 @@ public final class Theme {
     }
 
     /** A 1 px horizontal line that fades in over its first and out over its last 16 texels (a quarter of its length). */
-    public static void fadeLine(DrawContext ctx, int x1, int y, int x2, int color) {
+    public static void fadeLine(GuiGraphics ctx, int x1, int y, int x2, int color) {
         int c = fa(color);
         if (x2 <= x1 || invisible(c)) return;
         if (UiShape.available()) { UiShape.shape(x1, y, x2, y + 1).mirror(c, c & 0xFFFFFF, true, 0.5f).raw().draw(ctx); return; }
@@ -380,7 +380,7 @@ public final class Theme {
      * continuous down to tiny panels. Knockout shadows are skipped when square: their rounded hole would not match
      * a square body.
      */
-    public static void shadow(DrawContext ctx, Shadow s, int x1, int y1, int x2, int y2, int color) {
+    public static void shadow(GuiGraphics ctx, Shadow s, int x1, int y1, int x2, int y2, int color) {
         int c = fa(color);
         if (x2 <= x1 || y2 <= y1 || invisible(c) || (square && s.knockout())) return;
         if (UiShape.available()) {
@@ -433,13 +433,13 @@ public final class Theme {
      *  {@link net.evadeclient.hud.HudDraw#panel}): a soft knockout shadow, then Evade (dark glass with an accent top
      *  edge that fades out before the rounded corners), Solid, Glass (light frosted panel with a thin rim and a top
      *  highlight) or Outline (accent border only, no shadow). Classic squares it and drops the shadow. */
-    public static void hudBox(DrawContext ctx, int x, int y, int w, int h) {
+    public static void hudBox(GuiGraphics ctx, int x, int y, int w, int h) {
         hudBox(ctx, x, y, w, h, true);
     }
 
-    /** {@link #hudBox(DrawContext, int, int, int, int)} with or without the Evade style's accent top edge
+    /** {@link #hudBox(GuiGraphics, int, int, int, int)} with or without the Evade style's accent top edge
      *  (sub-panels inside a widget, like Keystrokes' keys, leave it off). */
-    public static void hudBox(DrawContext ctx, int x, int y, int w, int h, boolean accentEdge) {
+    public static void hudBox(GuiGraphics ctx, int x, int y, int w, int h, boolean accentEdge) {
         net.evadeclient.hud.HudDraw.panel(ctx, x, y, w, h, accentEdge);
     }
 
@@ -448,7 +448,7 @@ public final class Theme {
      * {@link #TRACK} to the accent while the round knob (with a soft contact shadow) slides across in device pixels.
      * Classic keeps its square track and knob, which step a whole GUI pixel at a time like vanilla widgets.
      */
-    public static void toggle(DrawContext ctx, int x, int y, float t) {
+    public static void toggle(GuiGraphics ctx, int x, int y, float t) {
         int w = 20, h = 10;
         t = Math.max(0f, Math.min(1f, t));
         int track = lerpColor(TRACK, RED, t);
@@ -459,7 +459,7 @@ public final class Theme {
             return;
         }
         pill(ctx, x, y, x + w, y + h, track);
-        var m = ctx.getMatrices();
+        var m = ctx.pose();
         m.pushMatrix();
         m.translate(snap(ctx, (w - h) * t), 0);
         knobShadow(ctx, x + 1, y + 2, alpha(0xFF000000, 0.35f));
@@ -472,7 +472,7 @@ public final class Theme {
      * like {@link #snap(float)}, but also right inside a scaled group (the menu drawn smaller to fit the screen, a
      * scaled HUD element). Use it for fractional offsets of animated parts.
      */
-    public static float snap(DrawContext ctx, float v) {
+    public static float snap(GuiGraphics ctx, float v) {
         float k = deviceScale(ctx);
         return k > 0f && Float.isFinite(k) ? Math.round(v * k) / k : v;
     }

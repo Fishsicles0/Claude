@@ -10,9 +10,8 @@ import net.evadeclient.setting.NumberSetting;
 import net.evadeclient.setting.StringSetting;
 import net.evadeclient.util.Hypixel;
 import net.evadeclient.util.Notifications;
-import net.minecraft.client.gui.hud.ChatHudLine;
-import net.minecraft.client.gui.screen.ChatScreen;
-
+import net.minecraft.client.GuiMessage;
+import net.minecraft.client.gui.screens.ChatScreen;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Pattern;
@@ -166,7 +165,7 @@ public class ChatTabs extends Module {
         if (b == 0) return;
         boolean own = info.plain.startsWith("To ") || info.plain.startsWith("[Evade] You >") || info.plain.startsWith("[Evade] Party > You:");
         long now = System.currentTimeMillis();
-        boolean viewing = mc.currentScreen instanceof ChatScreen;
+        boolean viewing = mc.screen instanceof ChatScreen;
         for (int i = 0; i < tabs.size() && i < 64; i++) {
             if ((b & (1L << i)) == 0) continue;
             if (!(viewing && selected == i)) unread[i]++;
@@ -179,7 +178,7 @@ public class ChatTabs extends Module {
     }
 
     /** Whether a stored chat line is shown with the selected tab (always, on All or while the module is off). */
-    public static boolean shows(ChatHudLine line) {
+    public static boolean shows(GuiMessage line) {
         ChatTabs t = active();
         if (t == null || t.selected < 0 || line == null) return true;
         if (t.selected >= t.tabs().size()) return true;
@@ -213,7 +212,7 @@ public class ChatTabs extends Module {
     }
 
     private void refreshChat() {
-        if (mc.inGameHud != null) mc.inGameHud.getChatHud().reset();
+        if (mc.gui != null) mc.gui.getChat().rescaleChat();
     }
 
     /** Test hook: the tab names, in order. */

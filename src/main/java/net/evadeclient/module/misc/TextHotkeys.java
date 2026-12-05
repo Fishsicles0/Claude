@@ -1,8 +1,10 @@
 package net.evadeclient.module.misc;
 
+import net.evadeclient.util.Keys;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.mojang.blaze3d.platform.InputConstants;
 import net.evadeclient.EvadeClient;
 import net.evadeclient.command.CommandManager;
 import net.evadeclient.module.Category;
@@ -15,9 +17,7 @@ import net.evadeclient.setting.Setting;
 import net.evadeclient.setting.StatusSetting;
 import net.evadeclient.util.Keybinds;
 import net.evadeclient.util.Notifications;
-import net.minecraft.client.network.ClientPlayNetworkHandler;
-import net.minecraft.client.util.InputUtil;
-import org.lwjgl.glfw.GLFW;
+import net.minecraft.client.multiplayer.ClientPacketListener;
 
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
@@ -60,7 +60,7 @@ public class TextHotkeys extends Module {
 
     /** One hotkey. Mutable: the editor changes it in place, then the module saves. */
     public static final class Hotkey {
-        public int key = GLFW.GLFW_KEY_UNKNOWN;
+        public int key = Keys.NONE;
         /** {@link Keybinds} modifier flags needed with {@link #key}. */
         public int mods;
         public String text = "";
@@ -77,7 +77,7 @@ public class TextHotkeys extends Module {
             this.text = clean(text, MAX_CHARS);
         }
 
-        public boolean bound() { return key != GLFW.GLFW_KEY_UNKNOWN; }
+        public boolean bound() { return key != Keys.NONE; }
 
         /** "Ctrl + K", or "None". */
         public String keyText() { return Keybinds.comboName(key, mods); }
@@ -90,7 +90,7 @@ public class TextHotkeys extends Module {
 
         JsonObject toJson() {
             JsonObject o = new JsonObject();
-            o.addProperty("key", key);
+            o.addProperty("key", Keys.toStored(key));
             if (mods != 0) o.addProperty("mods", mods);
             o.addProperty("text", text);
             if (!label.isEmpty()) o.addProperty("label", label);
@@ -102,7 +102,7 @@ public class TextHotkeys extends Module {
         /** Reads one saved hotkey, keeping only what a hotkey can hold (a config or profile can hold anything). */
         static Hotkey fromJson(JsonObject o) {
             Hotkey h = new Hotkey();
-            try { int k = o.get("key").getAsInt(); if (validKey(k)) h.key = k; } catch (RuntimeException ignored) {}
+            try { int k = Keys.fromStored(o.get("key").getAsInt()); if (validKey(k)) h.key = k; } catch (RuntimeException ignored) {}
             try { if (o.has("mods")) h.mods = o.get("mods").getAsInt() & Keybinds.ALL_MODS; } catch (RuntimeException ignored) {}
             h.text = clean(str(o, "text"), MAX_CHARS);
             h.label = clean(str(o, "label"), MAX_LABEL);
@@ -152,7 +152,7 @@ public class TextHotkeys extends Module {
 
     private final HotkeyList list = add(new HotkeyList().hidden());
     private final StatusSetting editor = add((StatusSetting) new StatusSetting("Edit Hotkeys", this::editorLabel, "click: open")
-            .onClick(() -> openEditor(mc.currentScreen))
+            .onClick(() -> openEditor(mc.screen))
             .describe("Add, change, reorder and test your one-click chat macros (auto text, autotext) in the hotkey editor (also .hotkeys)."));
     private final NumberSetting cooldown = add(new NumberSetting("Cooldown (s)", DEFAULT_COOLDOWN, MIN_COOLDOWN, 3.0, 0.05)
             .describe("The shortest time between two hotkey messages (0.05 to 3 seconds). Kick Guard below still stops a burst that the game’s own spam filter would kick you for."));
@@ -196,7 +196,7 @@ public class TextHotkeys extends Module {
         return n == 0 ? "none yet" : bound + " of " + n + " ready";
     }
 
-    public void openEditor(net.minecraft.client.gui.screen.Screen parent) {
+    public void openEditor(net.minecraft.client.gui.screens.Screen parent) {
         mc.setScreen(new net.evadeclient.gui.TextHotkeysScreen(parent));
     }
 
@@ -287,7 +287,7 @@ public class TextHotkeys extends Module {
     public void onRender(RenderContext ctx) { poll(); }
 
     private void poll() {
-        boolean inGame = mc.currentScreen == null && mc.player != null;
+        boolean inGame = mc.screen == null && mc.player != null;
         List<Integer> pressed = null;
         java.util.Set<Integer> seen = new java.util.HashSet<>();
         for (Hotkey h : hotkeys()) {
@@ -344,7 +344,7 @@ public class TextHotkeys extends Module {
             if (confirm.get()) Notifications.push(title, "Wait a moment before sending again", false);
             return;
         }
-        ClientPlayNetworkHandler net = mc.getNetworkHandler();
+        ClientPacketListener net = mc.getConnection();
         if (net == null) return;
         if (kickGuard.get() && spamScore(now) + SPAM_PER_MESSAGE > SPAM_KICK_AT) {
             if (confirm.get()) Notifications.push(title, "Held back so the server doesn't kick you for spam", false);
@@ -355,9 +355,9 @@ public class TextHotkeys extends Module {
         lastSent = now;
         lastSentForTest = text;
         sentCountForTest++;
-        if (addToHistory.get()) mc.inGameHud.getChatHud().addToMessageHistory(text);
-        if (text.startsWith("/")) net.sendChatCommand(text.substring(1));
-        else net.sendChatMessage(text);
+        if (addToHistory.get()) mc.gui.getChat().addRecentChat(text);
+        if (text.startsWith("/")) net.sendCommand(text.substring(1));
+        else net.sendChat(text);
         if (confirm.get()) Notifications.push(title, "Sent " + shorten(text), true);
     }
 
@@ -366,9 +366,9 @@ public class TextHotkeys extends Module {
     /** This server's address in lower case, or "" in singleplayer and on the title screen. */
     public String serverAddress() {
         if (serverForTest != null) return serverForTest.toLowerCase(Locale.ROOT);
-        var e = mc.getCurrentServerEntry();
-        if (e == null || mc.isInSingleplayer() || e.address == null) return "";
-        return e.address.strip().toLowerCase(Locale.ROOT);
+        var e = mc.getCurrentServer();
+        if (e == null || mc.isLocalServer() || e.ip == null) return "";
+        return e.ip.strip().toLowerCase(Locale.ROOT);
     }
 
     /** Whether {@code h} works on {@code server} (from {@link #serverAddress()}): no filter, or a part it contains. */
@@ -392,7 +392,7 @@ public class TextHotkeys extends Module {
         String out = text;
         if (out.contains("{server}")) {
             String s = serverAddress();
-            if (s.isEmpty()) s = mc.isInSingleplayer() ? "singleplayer" : "this server";
+            if (s.isEmpty()) s = mc.isLocalServer() ? "singleplayer" : "this server";
             else if (StreamerMode.hidesServerAddress()) s = "this server";
             out = out.replace("{server}", s);
         }
@@ -409,7 +409,7 @@ public class TextHotkeys extends Module {
 
     @Override
     public void command(String[] args) {
-        mc.send(() -> openEditor(null));
+        mc.schedule(() -> openEditor(null));
         if (!isEnabled()) CommandManager.print("§7Text Hotkeys is off: turn it on (Server) for your hotkeys to send.");
     }
 
@@ -439,10 +439,10 @@ public class TextHotkeys extends Module {
     }
 
     private boolean down(int code) {
-        if (code == GLFW.GLFW_KEY_UNKNOWN || mc.getWindow() == null) return false;
+        if (code == Keys.NONE || mc.getWindow() == null) return false;
         if (KeySetting.isMouse(code))
-            return GLFW.glfwGetMouseButton(mc.getWindow().getHandle(), KeySetting.mouseButton(code)) == GLFW.GLFW_PRESS;
-        return InputUtil.isKeyPressed(mc.getWindow(), code);
+            return Keys.mouseDown(KeySetting.mouseButton(code));
+        return Keys.keyDown(code);
     }
 
     /** The gap between two messages in milliseconds (never under {@link #MIN_COOLDOWN} seconds). */

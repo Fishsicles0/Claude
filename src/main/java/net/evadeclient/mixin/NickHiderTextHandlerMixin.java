@@ -2,7 +2,7 @@ package net.evadeclient.mixin;
 
 import net.evadeclient.module.visuals.NickHider;
 import net.evadeclient.util.Guard;
-import net.minecraft.client.font.TextHandler;
+import net.minecraft.client.StringSplitter;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
@@ -15,14 +15,14 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
  * edit boxes apply those indices to their own, unswapped text, and swapping there brings back the
  * out-of-bounds crash this design exists to prevent.
  */
-@Mixin(TextHandler.class)
+@Mixin(StringSplitter.class)
 public abstract class NickHiderTextHandlerMixin {
-    @ModifyVariable(method = "getWidth(Ljava/lang/String;)F", at = @At("HEAD"), argsOnly = true)
+    @ModifyVariable(method = "stringWidth(Ljava/lang/String;)F", at = @At("HEAD"), argsOnly = true)
     private String evade$nickWidth(String text) {
         return Guard.get(NickHider.class, "text width", () -> NickHider.replace(text), text);
     }
 
-    @ModifyVariable(method = "wrapLines(Ljava/lang/String;ILnet/minecraft/text/Style;)Ljava/util/List;", at = @At("HEAD"), argsOnly = true)
+    @ModifyVariable(method = "splitLines(Ljava/lang/String;ILnet/minecraft/network/chat/Style;)Ljava/util/List;", at = @At("HEAD"), argsOnly = true)
     private String evade$nickWrap(String text) {
         return Guard.get(NickHider.class, "text wrap", () -> NickHider.replace(text), text);
     }

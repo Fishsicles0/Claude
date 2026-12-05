@@ -1,5 +1,7 @@
 package net.evadeclient.cosmetics;
 
+import net.evadeclient.util.GameUi;
+import net.evadeclient.util.Keys;
 import net.evadeclient.gui.Motion;
 import net.evadeclient.gui.kit.Paint;
 import net.evadeclient.module.misc.Cosmetics;
@@ -8,17 +10,15 @@ import net.evadeclient.util.Theme;
 import net.evadeclient.util.Tokens;
 import net.evadeclient.util.UiFont;
 import net.evadeclient.util.UiFont.Role;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.RenderPipelines;
-import net.minecraft.client.gui.Click;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.input.KeyInput;
-import net.minecraft.client.util.InputUtil;
-import net.minecraft.text.Text;
-import net.minecraft.util.Identifier;
-import org.lwjgl.glfw.GLFW;
-
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import com.mojang.blaze3d.platform.InputConstants;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -36,7 +36,7 @@ public final class EmoteWheelScreen extends Screen {
     private static final float WEDGE_CORNER = 3f;
     private static final float R_IN = 70, R_OUT = 178, R_NUM = R_OUT + 22, CHIP = 18, DEAD = 40, SPAN = 45f, GAP = 2f;
     private static final int DESIGN = 460;
-    private static final Identifier WEDGE = Identifier.of("evade", "textures/gui/hub/wedge.png");
+    private static final Identifier WEDGE = Identifier.fromNamespaceAndPath("evade", "textures/gui/hub/wedge.png");
     /** Times the wheel was used this session: the "click or let go" hint shows for the first three. */
     private static int uses;
 
@@ -57,7 +57,7 @@ public final class EmoteWheelScreen extends Screen {
     private double menuPx = 2;
 
     private EmoteWheelScreen() {
-        super(Text.literal("Emotes"));
+        super(Component.literal("Emotes"));
         for (CosmeticItem i : CosmeticsCatalog.forSlot(Slot.EMOTE)) {
             if (Wardrobe.owns(i.id) && emotes.size() < SLOTS) { emotes.add(i); CosmeticAssets.request(i); }
         }
@@ -67,8 +67,8 @@ public final class EmoteWheelScreen extends Screen {
             peaks[i] = peak(emotes.get(i).emote());
         }
         Cosmetics m = Cosmetics.get();
-        MinecraftClient mc = MinecraftClient.getInstance();
-        heldAtOpen = m != null && m.emoteKey.get() > 0 && mc.getWindow() != null && InputUtil.isKeyPressed(mc.getWindow(), m.emoteKey.get());
+        Minecraft mc = Minecraft.getInstance();
+        heldAtOpen = m != null && m.emoteKey.get() > 0 && mc.getWindow() != null && Keys.keyDown(m.emoteKey.get());
     }
 
     /**
@@ -101,34 +101,34 @@ public final class EmoteWheelScreen extends Screen {
     }
 
     public static void open() {
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || !CosmeticsEngine.allowed()) return;
         mc.setScreen(new EmoteWheelScreen());
     }
 
     public List<CosmeticItem> emotes() { return emotes; }
 
-    @Override public boolean shouldPause() { return false; }
+    @Override public boolean isPauseScreen() { return false; }
 
     @Override
     protected void init() {
         // The HUD steps aside while the wheel is open (given back in removed()).
         // init() runs again on every resize: remember the player's own setting only the first time.
-        if (client != null) {
-            if (!hudTaken) { hudWas = client.options.hudHidden; hudTaken = true; }
-            client.options.hudHidden = true;
+        if (minecraft != null) {
+            if (!hudTaken) { hudWas = GameUi.hudHidden(); hudTaken = true; }
+            GameUi.setHudHidden(true);
         }
     }
 
     @Override
     public void removed() {
-        if (client != null && hudTaken) client.options.hudHidden = hudWas;
+        if (minecraft != null && hudTaken) GameUi.setHudHidden(hudWas);
         hudTaken = false;
         super.removed();
     }
 
     @Override
-    public void renderBackground(DrawContext ctx, int mouseX, int mouseY, float delta) {
+    public void renderBackground(GuiGraphics ctx, int mouseX, int mouseY, float delta) {
         Tokens.refresh();
         super.renderBackground(ctx, mouseX, mouseY, delta); // the world, blurred
         float a = appear() * fadeOut();
@@ -149,20 +149,20 @@ public final class EmoteWheelScreen extends Screen {
     private static boolean smooth() { return !Theme.square; }
 
     private void updateScale() {
-        if (client == null) return;
-        var win = client.getWindow();
-        double gs = Math.max(1, win.getScaleFactor());
-        double fit = Math.min(win.getFramebufferWidth(), win.getFramebufferHeight()) / (double) DESIGN;
+        if (minecraft == null) return;
+        var win = minecraft.getWindow();
+        double gs = Math.max(1, win.getGuiScale());
+        double fit = Math.min(win.getWidth(), win.getHeight()) / (double) DESIGN;
         double k = fit >= 1 ? Math.min(gs, Math.floor(fit)) : fit;
         vs = (float) (k / gs);
         menuPx = k;
     }
 
     @Override
-    public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
+    public void render(GuiGraphics ctx, int mouseX, int mouseY, float delta) {
         super.render(ctx, mouseX, mouseY, delta);
         updateScale();
-        var m = ctx.getMatrices();
+        var m = ctx.pose();
         m.pushMatrix();
         m.scale(vs, vs);
         UiFont.designG = Math.max(UiFont.MIN_G, Math.min(UiFont.MAX_G, (int) Math.ceil(menuPx - 0.01)));
@@ -172,18 +172,18 @@ public final class EmoteWheelScreen extends Screen {
             UiFont.designG = 0;
             m.popMatrix();
         }
-        if (picked >= 0 && fadeOut() <= 0.001f && client != null) {
+        if (picked >= 0 && fadeOut() <= 0.001f && minecraft != null) {
             int p = picked;
             picked = -2; // only once
-            client.send(() -> { close(); Emotes.play(emotes.get(p)); });
+            minecraft.schedule(() -> { onClose(); Emotes.play(emotes.get(p)); });
         }
     }
 
-    private void draw(DrawContext ctx, float mx, float my, float w, float h) {
+    private void draw(GuiGraphics ctx, float mx, float my, float w, float h) {
         long now = System.nanoTime();
         float dt = Math.min(0.1f, (now - last) / 1e9f);
         last = now;
-        var tr = textRenderer;
+        var tr = font;
         float cx = w / 2f, cy = h / 2f;
         float a = appear() * Math.max(0, fadeOut());
         float base = Theme.fade;
@@ -262,14 +262,14 @@ public final class EmoteWheelScreen extends Screen {
                 float r = (R_IN + R_OUT) / 2f * grow;
                 float fx = cx + (float) Math.sin(ang) * r, fy = cy - (float) Math.cos(ang) * r;
                 float bw = 58 * (1 + 0.12f * t), bh = 74 * (1 + 0.12f * t);
-                if (client != null && client.player != null && a > 0.05f) {
+                if (minecraft != null && minecraft.player != null && a > 0.05f) {
                     // Resting wedges hold the emote's peak pose; the hovered one plays it.
                     WardrobePreview.draw(ctx, Wardrobe.renderLoadout(), i == hovered ? previews[i] : still(i), 22, -2, (System.nanoTime() - opened) / 1e9f,
                             Math.round((fx - bw / 2) * vs), Math.round((fy - bh / 2 - 4) * vs), Math.round((fx + bw / 2) * vs), Math.round((fy + bh / 2 - 4) * vs));
                 } else {
                     Identifier thumb = CosmeticAssets.thumb(emotes.get(i));
                     int s = Math.round(bw);
-                    if (thumb != null) ctx.drawTexture(RenderPipelines.GUI_TEXTURED, thumb, Math.round(fx - s / 2f), Math.round(fy - s / 2f), 0, 0, s, s, 128, 128, 128, 128, Theme.fa(0xFFFFFFFF));
+                    if (thumb != null) ctx.blit(RenderPipelines.GUI_TEXTURED, thumb, Math.round(fx - s / 2f), Math.round(fy - s / 2f), 0, 0, s, s, 128, 128, 128, 128, Theme.fa(0xFFFFFFFF));
                 }
                 // No label in the wedge: the name shows once, in the hub.
             }
@@ -281,7 +281,7 @@ public final class EmoteWheelScreen extends Screen {
             CosmeticItem sel = hovered >= 0 ? emotes.get(hovered) : null;
             if (sel != null) {
                 // The chosen emote, large, on you.
-                if (client != null && client.player != null && a > 0.05f)
+                if (minecraft != null && minecraft.player != null && a > 0.05f)
                     WardrobePreview.draw(ctx, Wardrobe.renderLoadout(), previews[hovered], 22, -2, (System.nanoTime() - opened) / 1e9f,
                             Math.round((cx - 32) * vs), Math.round((cy - 56) * vs), Math.round((cx + 32) * vs), Math.round((cy + 14) * vs));
                 String name = sel.name;
@@ -310,14 +310,14 @@ public final class EmoteWheelScreen extends Screen {
      * shared anti-aliased wedge mask (textures/gui/hub/wedge.png), rotated. The glass material for the wedges is a kit
      * job; this is the layout and the fallback.
      */
-    private void wedge(DrawContext ctx, float cx, float cy, float deg, float grow, int fill) {
+    private void wedge(GuiGraphics ctx, float cx, float cy, float deg, float grow, int fill) {
         float size = 2 * 184 * grow;
-        var m = ctx.getMatrices();
+        var m = ctx.pose();
         m.pushMatrix();
         try {
             m.translate(cx, cy);
             m.rotate((float) Math.toRadians(deg));
-            ctx.drawTexture(RenderPipelines.GUI_TEXTURED, WEDGE, Math.round(-size / 2), Math.round(-size / 2), 0, 0,
+            ctx.blit(RenderPipelines.GUI_TEXTURED, WEDGE, Math.round(-size / 2), Math.round(-size / 2), 0, 0,
                     Math.round(size), Math.round(size), 1024, 1024, 1024, 1024, Theme.fa(fill));
         } finally {
             m.popMatrix();
@@ -327,23 +327,23 @@ public final class EmoteWheelScreen extends Screen {
     @Override
     public void tick() {
         Cosmetics m = Cosmetics.get();
-        if (m == null || client == null || picked != -1) return;
+        if (m == null || minecraft == null || picked != -1) return;
         int key = m.emoteKey.get();
-        if (heldAtOpen && key > 0 && !InputUtil.isKeyPressed(client.getWindow(), key) && (System.nanoTime() - opened) > 2.5e8 && hovered >= 0) pick(hovered);
+        if (heldAtOpen && key > 0 && !Keys.keyDown(key) && (System.nanoTime() - opened) > 2.5e8 && hovered >= 0) pick(hovered);
     }
 
     @Override
-    public boolean mouseClicked(Click click, boolean doubled) {
+    public boolean mouseClicked(MouseButtonEvent click, boolean doubled) {
         if (picked != -1) return true;
         if (hovered >= 0) { pick(hovered); return true; }
-        close();
+        onClose();
         return true;
     }
 
     @Override
-    public boolean keyPressed(KeyInput input) {
+    public boolean keyPressed(KeyEvent input) {
         int k = input.key();
-        if (picked == -1 && k >= GLFW.GLFW_KEY_1 && k <= GLFW.GLFW_KEY_8 && k - GLFW.GLFW_KEY_1 < emotes.size()) { pick(k - GLFW.GLFW_KEY_1); return true; }
+        if (picked == -1 && k >= InputConstants.KEY_1 && k <= InputConstants.KEY_8 && k - InputConstants.KEY_1 < emotes.size()) { pick(k - InputConstants.KEY_1); return true; }
         return super.keyPressed(input);
     }
 
@@ -351,9 +351,9 @@ public final class EmoteWheelScreen extends Screen {
     public void pick(int i) {
         if (i < 0 || i >= emotes.size()) return;
         uses++;
-        if (Motion.level() == Motion.Level.OFF || client == null) {
+        if (Motion.level() == Motion.Level.OFF || minecraft == null) {
             CosmeticItem e = emotes.get(i);
-            close();
+            onClose();
             Emotes.play(e);
             return;
         }

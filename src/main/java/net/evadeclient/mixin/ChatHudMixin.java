@@ -5,12 +5,12 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.evadeclient.EvadeClient;
 import net.evadeclient.module.misc.BetterChat;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.hud.ChatHud;
-import net.minecraft.client.gui.hud.ChatHudLine;
-import net.minecraft.client.gui.hud.MessageIndicator;
-import net.minecraft.network.message.MessageSignatureData;
-import net.minecraft.text.Text;
+import net.minecraft.client.GuiMessage;
+import net.minecraft.client.GuiMessageTag;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.ChatComponent;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MessageSignature;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -23,24 +23,24 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import java.util.List;
 
-@Mixin(ChatHud.class)
+@Mixin(ChatComponent.class)
 public abstract class ChatHudMixin {
     @Unique
     private static final String ADD_MESSAGE =
-            "addMessage(Lnet/minecraft/text/Text;Lnet/minecraft/network/message/MessageSignatureData;Lnet/minecraft/client/gui/hud/MessageIndicator;)V";
+            "addMessage(Lnet/minecraft/network/chat/Component;Lnet/minecraft/network/chat/MessageSignature;Lnet/minecraft/client/GuiMessageTag;)V";
 
-    @Shadow @Final MinecraftClient client;
-    @Shadow @Final private List<ChatHudLine> messages;
-    @Shadow @Final private List<ChatHudLine.Visible> visibleMessages;
-    @Shadow private int scrolledLines;
-    @Shadow private void refresh() {}
+    @Shadow @Final Minecraft minecraft;
+    @Shadow @Final private List<GuiMessage> allMessages;
+    @Shadow @Final private List<GuiMessage.Line> trimmedMessages;
+    @Shadow private int chatScrollbarPos;
+    @Shadow private void refreshTrimmedMessages() {}
 
     /** The message as received, before BetterChat decorated it (null when it didn't): what latest.log records. */
     @Unique
-    private Text evade$undecorated;
+    private Component evade$undecorated;
     /** Its indicator as received (BetterChat may swap in a mention bar): what latest.log tags the line with. */
     @Unique
-    private MessageIndicator evade$rawIndicator;
+    private GuiMessageTag evade$rawIndicator;
     @Unique
     private static boolean evade$warned;
 
@@ -50,10 +50,10 @@ public abstract class ChatHudMixin {
      * exactly as vanilla would.
      */
     @WrapMethod(method = ADD_MESSAGE)
-    private void evade$betterChat(Text received, MessageSignatureData signature, MessageIndicator indicator, Operation<Void> original) {
+    private void evade$betterChat(Component received, MessageSignature signature, GuiMessageTag indicator, Operation<Void> original) {
         net.evadeclient.chat.ChatLines.received(received); // Chat Heads / Chat Tabs read the line as received
         // Friend Colours and Hypixel Stats' chat stat first (display only), then BetterChat.
-        Text message = received;
+        Component message = received;
         try {
             message = net.evadeclient.module.misc.HypixelStats.chatDecorate(net.evadeclient.social.FriendColors.chat(received));
         } catch (RuntimeException e) {
@@ -64,7 +64,7 @@ public abstract class ChatHudMixin {
         BetterChat.Prepared p = null;
         if (bc != null) {
             try {
-                p = bc.prepare(message, signature, indicator, messages);
+                p = bc.prepare(message, signature, indicator, allMessages);
             } catch (RuntimeException e) {
                 if (!evade$warned) EvadeClient.LOG.error("BetterChat could not decorate a chat line", e);
                 evade$warned = true;
@@ -75,8 +75,8 @@ public abstract class ChatHudMixin {
                 original.call(message, signature, indicator);
                 return;
             }
-            Text prevRaw = evade$undecorated;
-            MessageIndicator prevIndicator = evade$rawIndicator;
+            Component prevRaw = evade$undecorated;
+            GuiMessageTag prevIndicator = evade$rawIndicator;
             evade$undecorated = received;
             evade$rawIndicator = indicator;
             try {
@@ -87,12 +87,12 @@ public abstract class ChatHudMixin {
             }
             return;
         }
-        if (p.stackIndex() >= 0 && p.stackIndex() < messages.size() && messages.get(p.stackIndex()) == p.replaces()) {
+        if (p.stackIndex() >= 0 && p.stackIndex() < allMessages.size() && allMessages.get(p.stackIndex()) == p.replaces()) {
             evade$removeEntry(p.stackIndex());
         }
-        ChatHudLine before = messages.isEmpty() ? null : messages.getFirst();
-        Text prevRaw = evade$undecorated;
-        MessageIndicator prevIndicator = evade$rawIndicator;
+        GuiMessage before = allMessages.isEmpty() ? null : allMessages.getFirst();
+        Component prevRaw = evade$undecorated;
+        GuiMessageTag prevIndicator = evade$rawIndicator;
         evade$undecorated = received;
         evade$rawIndicator = indicator;
         try {
@@ -102,15 +102,15 @@ public abstract class ChatHudMixin {
             evade$rawIndicator = prevIndicator;
         }
         // Remember the stored line (unless something else stopped it being added), so only it is ever stacked onto.
-        if (!messages.isEmpty() && messages.getFirst() != before) bc.added(messages.getFirst(), p);
+        if (!allMessages.isEmpty() && allMessages.getFirst() != before) bc.added(allMessages.getFirst(), p);
     }
 
     /** BetterChat: latest.log keeps the message as received, without our timestamp, counter, buttons or bar. */
     @WrapOperation(method = ADD_MESSAGE, at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/client/gui/hud/ChatHud;logChatMessage(Lnet/minecraft/client/gui/hud/ChatHudLine;)V"))
-    private void evade$logUndecorated(ChatHud self, ChatHudLine line, Operation<Void> original) {
-        Text raw = evade$undecorated;
-        original.call(self, raw == null ? line : new ChatHudLine(line.creationTick(), raw, line.signature(), evade$rawIndicator));
+            target = "Lnet/minecraft/client/gui/components/ChatComponent;logChatMessage(Lnet/minecraft/client/GuiMessage;)V"))
+    private void evade$logUndecorated(ChatComponent self, GuiMessage line, Operation<Void> original) {
+        Component raw = evade$undecorated;
+        original.call(self, raw == null ? line : new GuiMessage(line.addedTime(), raw, line.signature(), evade$rawIndicator));
     }
 
     /**
@@ -120,12 +120,12 @@ public abstract class ChatHudMixin {
      */
     @Unique
     private void evade$removeEntry(int index) {
-        messages.remove(index);
+        allMessages.remove(index);
         // A Chat Tabs tab shows only some messages, so the screen lines no longer line up with them: re-wrap.
-        if (net.evadeclient.module.misc.ChatTabs.filtering()) { refresh(); return; }
-        int group = -1, start = -1, end = visibleMessages.size();
-        for (int i = 0; i < visibleMessages.size(); i++) {
-            if (!visibleMessages.get(i).endOfEntry()) continue;
+        if (net.evadeclient.module.misc.ChatTabs.filtering()) { refreshTrimmedMessages(); return; }
+        int group = -1, start = -1, end = trimmedMessages.size();
+        for (int i = 0; i < trimmedMessages.size(); i++) {
+            if (!trimmedMessages.get(i).endOfEntry()) continue;
             group++;
             if (group == index) {
                 start = i;
@@ -136,10 +136,10 @@ public abstract class ChatHudMixin {
         }
         if (start < 0) return; // already scrolled out of the visible lines
         int removed = end - start;
-        visibleMessages.subList(start, end).clear();
-        if (scrolledLines >= end) scrolledLines -= removed;
-        else if (scrolledLines > start) scrolledLines = start;
-        scrolledLines = Math.max(0, scrolledLines);
+        trimmedMessages.subList(start, end).clear();
+        if (chatScrollbarPos >= end) chatScrollbarPos -= removed;
+        else if (chatScrollbarPos > start) chatScrollbarPos = start;
+        chatScrollbarPos = Math.max(0, chatScrollbarPos);
     }
 
     /**
@@ -147,10 +147,10 @@ public abstract class ChatHudMixin {
      * switch and Keep Chat On Server Switch is on. (The InGameHud mixin keeps chat before it gets here on a
      * disconnect; this covers the switch on its own.)
      */
-    @Inject(method = "clear(Z)V", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "clearMessages(Z)V", at = @At("HEAD"), cancellable = true)
     private void evade$clear(boolean clearHistory, CallbackInfo ci) {
         if (BetterChat.keepsChatNow()) {
-            client.getMessageHandler().processAll(); // what vanilla would do first: show messages still queued
+            minecraft.getChatListener().flushQueue(); // what vanilla would do first: show messages still queued
             ci.cancel();
             return;
         }
@@ -158,13 +158,13 @@ public abstract class ChatHudMixin {
     }
 
     /** BetterChat: History Lines (vanilla keeps 100 messages). Optional so another chat mod changing it can't crash. */
-    @ModifyConstant(method = "addMessage(Lnet/minecraft/client/gui/hud/ChatHudLine;)V", constant = @Constant(intValue = 100), require = 0)
+    @ModifyConstant(method = "addMessageToQueue(Lnet/minecraft/client/GuiMessage;)V", constant = @Constant(intValue = 100), require = 0)
     private int evade$messageLimit(int limit) {
         return BetterChat.historyLimit(limit);
     }
 
     /** BetterChat: History Lines for the wrapped lines chat can scroll through. */
-    @ModifyConstant(method = "addVisibleMessage(Lnet/minecraft/client/gui/hud/ChatHudLine;)V", constant = @Constant(intValue = 100), require = 0)
+    @ModifyConstant(method = "addMessageToDisplayQueue(Lnet/minecraft/client/GuiMessage;)V", constant = @Constant(intValue = 100), require = 0)
     private int evade$visibleLimit(int limit) {
         return BetterChat.historyLimit(limit);
     }

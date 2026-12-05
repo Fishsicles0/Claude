@@ -3,7 +3,7 @@ package net.evadeclient.mixin;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import net.evadeclient.module.visuals.NoRender;
 import net.evadeclient.util.Guard;
-import net.minecraft.client.render.GameRenderer;
+import net.minecraft.client.renderer.GameRenderer;
 import org.objectweb.asm.Opcodes;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -18,20 +18,20 @@ import org.spongepowered.asm.mixin.injection.At;
  */
 @Mixin(GameRenderer.class)
 public abstract class NoRenderGameRendererMixin {
-    @ModifyExpressionValue(method = "renderWorld", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/client/network/ClientPlayerEntity;getEffectFadeFactor(Lnet/minecraft/registry/entry/RegistryEntry;F)F"))
+    @ModifyExpressionValue(method = "renderLevel", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/player/LocalPlayer;getEffectBlendFactor(Lnet/minecraft/core/Holder;F)F"))
     private float evade$noNauseaWobble(float fade) {
         return Guard.getFloat(NoRender.class, "nausea wobble", () -> NoRender.hide(n -> n.wobble) ? 0f : fade, fade);
     }
 
-    @ModifyExpressionValue(method = "renderWorld", at = @At(value = "FIELD", opcode = Opcodes.GETFIELD,
-            target = "Lnet/minecraft/client/network/ClientPlayerEntity;nauseaIntensity:F"))
+    @ModifyExpressionValue(method = "renderLevel", at = @At(value = "FIELD", opcode = Opcodes.GETFIELD,
+            target = "Lnet/minecraft/client/player/LocalPlayer;portalEffectIntensity:F"))
     private float evade$noPortalWobble(float intensity) {
         return Guard.getFloat(NoRender.class, "portal wobble", () -> NoRender.hide(n -> n.wobble) ? 0f : intensity, intensity);
     }
 
-    @ModifyExpressionValue(method = "renderWorld", at = @At(value = "FIELD", opcode = Opcodes.GETFIELD,
-            target = "Lnet/minecraft/client/network/ClientPlayerEntity;lastNauseaIntensity:F"))
+    @ModifyExpressionValue(method = "renderLevel", at = @At(value = "FIELD", opcode = Opcodes.GETFIELD,
+            target = "Lnet/minecraft/client/player/LocalPlayer;oPortalEffectIntensity:F"))
     private float evade$noPortalWobbleLast(float intensity) {
         return Guard.getFloat(NoRender.class, "portal wobble", () -> NoRender.hide(n -> n.wobble) ? 0f : intensity, intensity);
     }

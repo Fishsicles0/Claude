@@ -4,13 +4,13 @@ import net.evadeclient.module.HudElementModule;
 import net.evadeclient.setting.ModeSetting;
 import net.evadeclient.setting.NumberSetting;
 import net.evadeclient.util.Theme;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.render.entity.state.BipedEntityRenderState;
-import net.minecraft.client.render.entity.state.EntityRenderState;
-import net.minecraft.client.render.entity.state.LivingEntityRenderState;
-import net.minecraft.entity.EntityPose;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.util.math.MathHelper;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Pose;
 import org.joml.Matrix3x2f;
 import org.joml.Quaternionf;
 import org.joml.Vector2f;
@@ -49,7 +49,7 @@ public class PaperDollHud extends HudElementModule {
     }
 
     @Override
-    public void render(DrawContext ctx, int left, int top, boolean preview) {
+    public void render(GuiGraphics ctx, int left, int top, boolean preview) {
         int s = size.getInt();
         width = Math.round(s * 1.6f) + 4;
         height = Math.round(s * 2.3f) + 4;
@@ -58,7 +58,7 @@ public class PaperDollHud extends HudElementModule {
         if (player == null) return;
 
         // The model is drawn into its own picture on screen, outside the HUD's matrix: map the box to screen pixels.
-        Matrix3x2f m = new Matrix3x2f(ctx.getMatrices());
+        Matrix3x2f m = new Matrix3x2f(ctx.pose());
         Vector2f a = m.transformPosition(new Vector2f(left + 2, top + 2));
         Vector2f b = m.transformPosition(new Vector2f(left + width - 2, top + height - 2));
         float k = (float) Math.sqrt(Math.abs(m.m00() * m.m11() - m.m01() * m.m10()));
@@ -66,39 +66,43 @@ public class PaperDollHud extends HudElementModule {
         int x2 = Math.round(Math.max(a.x, b.x)), y2 = Math.round(Math.max(a.y, b.y));
         if (x2 - x1 < 2 || y2 - y1 < 2) return;
 
-        float tickDelta = mc.getRenderTickCounter().getTickProgress(true);
+        float tickDelta = mc.getDeltaTracker().getGameTimeDeltaPartialTick(true);
         var renderer = mc.getEntityRenderDispatcher().getRenderer(player);
-        EntityRenderState state = renderer.getAndUpdateRenderState(player, tickDelta);
-        state.light = 0xF000F0;
+        EntityRenderState state = renderer.createRenderState(player, tickDelta);
+        state.lightCoords = 0xF000F0;
         state.shadowPieces.clear();
         state.outlineColor = 0;
         if (state instanceof LivingEntityRenderState l) {
             boolean still = pose.is("Standing");
-            float headYaw = MathHelper.wrapDegrees(player.getHeadYaw() - player.getBodyYaw());
+            float headYaw = Mth.wrapDegrees(player.getYHeadRot() - player.getVisualRotationYInDegrees());
             float turn = bodyAngle();
-            l.bodyYaw = 180f + turn;
-            l.relativeHeadYaw = still ? 0 : rotation.is("Follow Camera") ? headYaw : 0;
-            l.pitch = still ? 0 : MathHelper.clamp(player.getPitch(tickDelta), -60, 60);
-            if (rotation.is("Follow Camera") && !still) l.bodyYaw = 180f - headYaw;
-            l.width = l.width / l.baseScale;
-            l.height = l.height / l.baseScale;
-            l.baseScale = 1f;
+            l.bodyRot = 180f + turn;
+            l.yRot = still ? 0 : rotation.is("Follow Camera") ? headYaw : 0;
+            l.xRot = still ? 0 : Mth.clamp(player.getViewXRot(tickDelta), -60, 60);
+            if (rotation.is("Follow Camera") && !still) l.bodyRot = 180f - headYaw;
+            l.boundingBoxWidth = l.boundingBoxWidth / l.scale;
+            l.boundingBoxHeight = l.boundingBoxHeight / l.scale;
+            l.scale = 1f;
             if (still) {
-                l.pose = EntityPose.STANDING;
-                l.limbSwingAmplitude = 0;
-                l.limbSwingAnimationProgress = 0;
-                if (l instanceof BipedEntityRenderState bs) {
-                    bs.isInSneakingPose = false;
-                    bs.handSwingProgress = 0;
+                l.pose = Pose.STANDING;
+                l.walkAnimationSpeed = 0;
+                l.walkAnimationPos = 0;
+                if (l instanceof HumanoidRenderState bs) {
+                    bs.isCrouching = false;
+                    //#if MC26
+                    //$$ bs.swingAnimation = 0;
+                    //#else
+                    bs.attackTime = 0;
+                    //#endif
                     bs.isUsingItem = false;
-                    bs.leaningPitch = 0;
-                    bs.isSwimming = false;
-                    bs.isGliding = false;
+                    bs.swimAmount = 0;
+                    bs.isVisuallySwimming = false;
+                    bs.isFallFlying = false;
                 }
             }
         }
         Quaternionf rot = new Quaternionf().rotateZ((float) Math.PI);
-        Vector3f translation = new Vector3f(0, state.height / 2f + 0.0625f, 0);
-        ctx.addEntity(state, s * k, translation, rot, null, x1, y1, x2, y2);
+        Vector3f translation = new Vector3f(0, state.boundingBoxHeight / 2f + 0.0625f, 0);
+        ctx.submitEntityRenderState(state, s * k, translation, rot, null, x1, y1, x2, y2);
     }
 }

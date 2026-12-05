@@ -1,14 +1,15 @@
 package net.evadeclient.replay;
 
+import net.evadeclient.util.Keys;
+import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.buffers.GpuBuffer;
+import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.systems.CommandEncoder;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.textures.GpuTexture;
 import net.evadeclient.EvadeClient;
 import net.evadeclient.util.Notifications;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.Framebuffer;
-import org.lwjgl.glfw.GLFW;
+import net.minecraft.client.Minecraft;
 
 import java.io.IOException;
 import java.io.OutputStream;
@@ -30,7 +31,7 @@ import java.util.concurrent.BlockingQueue;
  * Game audio is mixed in step with the frames (see {@link ReplayAudio}) and muxed into the MP4.
  */
 public final class ReplayRender {
-    private static final MinecraftClient mc = MinecraftClient.getInstance();
+    private static final Minecraft mc = Minecraft.getInstance();
     private static volatile ReplayRender current;
 
     private final ReplayPlayer player;
@@ -62,7 +63,7 @@ public final class ReplayRender {
     private ReplayRender(ReplayPlayer player, ReplayProject.Render r, Path out) {
         this.player = player;
         this.fps = Math.max(10, Math.min(240, r.fps));
-        int ww = mc.getWindow().getFramebufferWidth(), wh = mc.getWindow().getFramebufferHeight();
+        int ww = mc.getWindow().getWidth(), wh = mc.getWindow().getHeight();
         this.width = (r.width > 0 ? r.width : ww) & ~1;
         this.height = (r.height > 0 ? r.height : wh) & ~1;
         ReplayProject pr = player.project;
@@ -83,7 +84,7 @@ public final class ReplayRender {
     public static Path start() {
         ReplayPlayer p = ReplayPlayer.current();
         if (p == null || current != null) return null;
-        Path dir = mc.runDirectory.toPath().resolve("evade").resolve("renders");
+        Path dir = mc.gameDirectory.toPath().resolve("evade").resolve("renders");
         String name = p.meta.name.replaceAll("[\\\\/:*?\"<>|]+", "_") + " " + LocalDateTime.now().format(DateTimeFormatter.ofPattern("HH.mm.ss")) + ".mp4";
         ReplayRender r = new ReplayRender(p, p.project.render, dir.resolve(name));
         current = r;
@@ -117,8 +118,8 @@ public final class ReplayRender {
     private long nextClock(long real) {
         if (!started) {
             // wait for the seek to the start and for the world to be fully drawn, then take over the clock
-            if (player.seeking() || mc.world == null || mc.currentScreen != null || mc.worldRenderer == null
-                    || !mc.worldRenderer.isTerrainRenderComplete()) { settled = 0; return real; }
+            if (player.seeking() || mc.level == null || mc.screen != null || mc.levelRenderer == null
+                    || !mc.levelRenderer.hasRenderedAllSections()) { settled = 0; return real; }
             if (++settled < 20) return real;
             try { begin(); } catch (Exception e) { fail("Couldn't start rendering: " + e.getMessage()); return real; }
             clockMs = real;
@@ -136,8 +137,8 @@ public final class ReplayRender {
 
     private void begin() throws IOException {
         Files.createDirectories(out.getParent());
-        origW = mc.getWindow().getFramebufferWidth();
-        origH = mc.getWindow().getFramebufferHeight();
+        origW = mc.getWindow().getWidth();
+        origH = mc.getWindow().getHeight();
         if (width != origW || height != origH) resize(width, height);
         player.setSpeed(1);
         player.setPlaying(true);
@@ -146,7 +147,7 @@ public final class ReplayRender {
         videoFile = out;
         if (audioOn) {
             // whatever played while seeking to the start would all come out at once on the first frame
-            mc.getSoundManager().stopAll();
+            mc.getSoundManager().stop();
             String base = out.getFileName().toString().replaceAll("\\.mp4$", "");
             audio = new ReplayAudio.Capture(out.resolveSibling("." + base + ".audio.pcm"));
             if (ff != null) videoFile = out.resolveSibling("." + base + ".video.mp4");
@@ -174,11 +175,11 @@ public final class ReplayRender {
         if (r == null || r.finishing) return;
         if (ReplayPlayer.current() != r.player) { r.fail("Render stopped: the replay was closed"); return; }
         if (!r.started) return;
-        if (GLFW.glfwGetKey(mc.getWindow().getHandle(), GLFW.GLFW_KEY_ESCAPE) == GLFW.GLFW_PRESS) { r.fail("Render cancelled"); return; }
+        if (Keys.keyDown(InputConstants.KEY_ESCAPE)) { r.fail("Render cancelled"); return; }
         if (r.writeError != null) { r.fail("Encoding failed: " + r.writeError.getMessage()); return; }
         r.capture();
         if (r.audio != null) {
-            if (r.audioMode.equals("sounds")) mc.getMusicTracker().stop();
+            if (r.audioMode.equals("sounds")) mc.getMusicManager().stopPlaying();
             try { r.audio.advance(1.0 / r.fps); }
             catch (Exception e) { r.fail("Recording the sound failed: " + e.getMessage()); return; }
         }
@@ -187,10 +188,10 @@ public final class ReplayRender {
     }
 
     private void capture() {
-        Framebuffer fb = mc.getFramebuffer();
-        GpuTexture tex = fb.getColorAttachment();
+        RenderTarget fb = mc.getMainRenderTarget();
+        GpuTexture tex = fb.getColorTexture();
         if (tex == null) return;
-        int w = fb.textureWidth, h = fb.textureHeight;
+        int w = fb.width, h = fb.height;
         if (w != width || h != height) return; // a resize is still settling
         int px = tex.getFormat().pixelSize();
         GpuBuffer buffer = RenderSystem.getDevice().createBuffer(() -> "Evade replay frame", 9, (long) w * h * px);
@@ -316,7 +317,7 @@ public final class ReplayRender {
         current = null;
         if (audioOn) ReplayAudio.disable();
         if (started && (width != origW || height != origH)) resize(origW, origH);
-        mc.getWindow().setTitle("Minecraft* " + net.minecraft.SharedConstants.getGameVersion().name());
+        mc.getWindow().setTitle("Minecraft* " + net.minecraft.SharedConstants.getCurrentVersion().name());
         player.setPlaying(false);
         lastResult = err == null ? out : null;
         lastError = err;
@@ -347,7 +348,7 @@ public final class ReplayRender {
         var acc = (net.evadeclient.mixin.WindowAccessor) (Object) mc.getWindow();
         acc.evade$setFramebufferWidth(w);
         acc.evade$setFramebufferHeight(h);
-        mc.onResolutionChanged();
+        mc.resizeDisplay();
     }
 
     static String findFfmpeg() {

@@ -3,9 +3,8 @@ package net.evadeclient.api;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import net.evadeclient.util.Theme;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.DrawContext;
-
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -89,9 +88,9 @@ public final class ApiWidgets {
     }
 
     /** Draws the widgets on the right, a little above the middle. Countdowns that reached zero stay at 0:00 for 3 s. */
-    static void render(DrawContext ctx) {
+    static void render(GuiGraphics ctx) {
         if (balances.isEmpty() && timers.isEmpty()) return;
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
         long now = System.currentTimeMillis();
         timers.values().removeIf(t -> !t.up() && now > t.end() + 3000);
         List<String[]> rows = new ArrayList<>();
@@ -99,15 +98,15 @@ public final class ApiWidgets {
         for (Balance b : balances.values()) { rows.add(new String[]{b.label(), b.value()}); colors.add(b.color()); }
         for (Timer t : timers.values()) { rows.add(new String[]{t.label(), clock(t.seconds(now))}); colors.add(t.color()); }
         int w = 0;
-        for (String[] r : rows) w = Math.max(w, mc.textRenderer.getWidth(r[0]) + (r[0].isEmpty() ? 0 : 8) + mc.textRenderer.getWidth(r[1]));
-        int x2 = ctx.getScaledWindowWidth() - 6, x1 = x2 - w - 10;
-        int y = ctx.getScaledWindowHeight() / 2 - 30 - rows.size() * 6;
+        for (String[] r : rows) w = Math.max(w, mc.font.width(r[0]) + (r[0].isEmpty() ? 0 : 8) + mc.font.width(r[1]));
+        int x2 = ctx.guiWidth() - 6, x1 = x2 - w - 10;
+        int y = ctx.guiHeight() / 2 - 30 - rows.size() * 6;
         ctx.fill(x1, y - 4, x2, y + rows.size() * 12 + 2, 0x80000000);
         for (int i = 0; i < rows.size(); i++) {
             String[] r = rows.get(i);
             int ty = y + i * 12;
-            if (!r[0].isEmpty()) ctx.drawTextWithShadow(mc.textRenderer, r[0], x1 + 5, ty, Theme.TEXT_DIM);
-            ctx.drawTextWithShadow(mc.textRenderer, r[1], x2 - 5 - mc.textRenderer.getWidth(r[1]), ty, colors.get(i));
+            if (!r[0].isEmpty()) ctx.drawString(mc.font, r[0], x1 + 5, ty, Theme.TEXT_DIM);
+            ctx.drawString(mc.font, r[1], x2 - 5 - mc.font.width(r[1]), ty, colors.get(i));
         }
     }
 

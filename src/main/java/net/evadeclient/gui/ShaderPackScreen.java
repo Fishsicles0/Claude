@@ -14,10 +14,8 @@ import net.evadeclient.util.Theme;
 import net.evadeclient.util.Tokens;
 import net.evadeclient.util.UiFont;
 import net.evadeclient.util.UiFont.Role;
-import net.minecraft.client.gui.Click;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.text.Text;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.util.Util;
 
 import java.nio.file.Files;
@@ -78,7 +76,7 @@ public final class ShaderPackScreen extends EvadePanelScreen {
     private void openFolder() {
         try {
             Files.createDirectories(ShaderSwitch.packsDir());
-            Util.getOperatingSystem().open(ShaderSwitch.packsDir());
+            Util.getPlatform().openPath(ShaderSwitch.packsDir());
         } catch (Exception e) {
             Notifications.push("Couldn’t open the folder", String.valueOf(e.getMessage()), false);
         }
@@ -86,7 +84,7 @@ public final class ShaderPackScreen extends EvadePanelScreen {
 
     private void getMore() {
         ModBrowserScreen.setContentTypeForTest(ModrinthApi.ContentType.SHADER);
-        if (client != null) client.setScreen(new ModBrowserScreen(this));
+        if (minecraft != null) minecraft.setScreen(new ModBrowserScreen(this));
     }
 
     /** Rows: "Off" first, then every pack. */
@@ -98,7 +96,7 @@ public final class ShaderPackScreen extends EvadePanelScreen {
     }
 
     @Override
-    protected int renderContent(DrawContext ctx, int top, int mx, int my) {
+    protected int renderContent(GuiGraphics ctx, int top, int mx, int my) {
         List<String> r = rows();
         Optional<String> current = ShaderSwitch.enabled() ? ShaderSwitch.selectedPack() : Optional.empty();
         boolean iris = ShaderSwitch.irisLoaded();
@@ -158,7 +156,7 @@ public final class ShaderPackScreen extends EvadePanelScreen {
     @Override protected int footerHeight() { return FOOT_H; }
 
     @Override
-    protected void renderFooter(DrawContext ctx, int x1, int y, int x2, int mx, int my) {
+    protected void renderFooter(GuiGraphics ctx, int x1, int y, int x2, int mx, int my) {
         int by = y + (FOOT_H - Button.Size.MD.h) / 2;
         int gw = Button.width(kit, "Get more", Button.Size.MD, "plus", false);
         drawButton("more", "Get more", "plus", x1 - 6, by, gw, Button.Size.MD, GHOST, true, b -> getMore());

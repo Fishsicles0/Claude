@@ -6,10 +6,10 @@ import net.evadeclient.setting.BooleanSetting;
 import net.evadeclient.setting.ModeSetting;
 import net.evadeclient.setting.NumberSetting;
 import net.evadeclient.util.EntityVisualsDuck;
-import net.minecraft.client.render.entity.state.ItemEntityRenderState;
-import net.minecraft.entity.ItemEntity;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.client.renderer.entity.state.ItemEntityRenderState;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
@@ -73,7 +73,7 @@ public class ItemPhysics extends Module {
 
     /** The item's resting yaw: its own random angle, or 0 when Random Rotation is off. */
     public float yaw(ItemEntityRenderState state) {
-        return randomRotation.get() ? state.uniqueOffset * 6.2831855f : 0f;
+        return randomRotation.get() ? state.bobOffset * 6.2831855f : 0f;
     }
 
     /** One item entity's motion: where it is in its tumble, and whether it is floating. */
@@ -101,19 +101,19 @@ public class ItemPhysics extends Module {
      */
     public static void update(ItemEntity entity, ItemEntityRenderState state, float tickDelta) {
         ItemPhysics p = active();
-        if (p == null || state.itemRenderState.isEmpty()) return;
+        if (p == null || state.item.isEmpty()) return;
         Motion m = p.motions.get(entity);
-        if (m == null) p.motions.put(entity, m = new Motion(state.uniqueOffset));
+        if (m == null) p.motions.put(entity, m = new Motion(state.bobOffset));
         p.advance(m, entity, state, tickDelta);
         if (state instanceof EntityVisualsDuck duck) duck.evade$setItemMotion(m);
     }
 
     private void advance(Motion m, ItemEntity entity, ItemEntityRenderState state, float tickDelta) {
-        float now = entity.age + tickDelta;
+        float now = entity.tickCount + tickDelta;
         float dt = Float.isNaN(m.lastTime) ? 0f : now - m.lastTime;
         if (dt < 0f || dt > 20f) dt = 0f; // a reset age or a long pause: don't integrate across it
         m.lastTime = now;
-        boolean water = entity.isTouchingWater();
+        boolean water = entity.isInWater();
         m.floating = water && floatInWater.get();
         if (!physics()) {
             m.orientation.identity();
@@ -121,10 +121,10 @@ public class ItemPhysics extends Module {
             return;
         }
         if (dt == 0f) return;
-        boolean resting = entity.isOnGround() || water || entity.isInLava();
+        boolean resting = entity.onGround() || water || entity.isInLava();
         if (!resting) {
             // Roll the way it flies: the axis is horizontal and square to the horizontal velocity.
-            Vec3d v = entity.getVelocity();
+            Vec3 v = entity.getDeltaMovement();
             double hs = Math.sqrt(v.x * v.x + v.z * v.z);
             if (hs > 1.0e-3) {
                 m.axisX = (float) (v.z / hs);
@@ -145,8 +145,8 @@ public class ItemPhysics extends Module {
      */
     private void settle(Motion m, ItemEntityRenderState state, float dt) {
         if (m.settled) return;
-        Box box = state.itemRenderState.getModelBoundingBox();
-        boolean flat = box.getLengthZ() <= FLAT_MAX_THICKNESS;
+        AABB box = state.item.getModelBoundingBox();
+        boolean flat = box.getZsize() <= FLAT_MAX_THICKNESS;
         // The orientation is applied on top of the yaw; find the model axis (after yaw) that is closest to vertical.
         // Lying down, a flat item's thin side is its Y; a block may rest on any of its three axes.
         Quaternionf full = scratch.set(m.orientation).rotateY(yaw(state));

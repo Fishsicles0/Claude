@@ -10,12 +10,11 @@ import net.evadeclient.setting.ColorSetting;
 import net.evadeclient.setting.ModeSetting;
 import net.evadeclient.setting.NumberSetting;
 import net.evadeclient.util.EntityVisualsDuck;
-import net.minecraft.client.render.OverlayTexture;
-import net.minecraft.client.render.entity.state.LivingEntityRenderState;
-import net.minecraft.client.render.entity.state.PlayerEntityRenderState;
-import net.minecraft.client.texture.NativeImage;
-import net.minecraft.client.texture.NativeImageBackedTexture;
-
+import net.minecraft.client.renderer.entity.state.AvatarRenderState;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import com.mojang.blaze3d.platform.NativeImage;
 import java.awt.Color;
 
 /**
@@ -107,12 +106,12 @@ public class HitColor extends Module {
 
     /** The colour currently painted for mobs at full strength (for tests). */
     public int current() {
-        NativeImageBackedTexture tex = texture();
-        NativeImage img = tex == null ? null : tex.getImage();
-        return img == null ? 0 : img.getColorArgb(0, 0);
+        DynamicTexture tex = texture();
+        NativeImage img = tex == null ? null : tex.getPixels();
+        return img == null ? 0 : img.getPixel(0, 0);
     }
 
-    private static NativeImageBackedTexture texture() {
+    private static DynamicTexture texture() {
         if (mc.gameRenderer == null) return null;
         OverlayTexture overlay = ((GameRendererAccessor) mc.gameRenderer).evade$overlay();
         return overlay == null ? null : ((OverlayTextureAccessor) overlay).evade$texture();
@@ -120,14 +119,14 @@ public class HitColor extends Module {
 
     /** Rows 0-3 (mobs) and 4-7 (players): column x holds the flash at (16 - x)/16 of its strength. Then re-uploads. */
     private boolean paint(int mob, int player) {
-        NativeImageBackedTexture tex = texture();
-        NativeImage img = tex == null ? null : tex.getImage();
+        DynamicTexture tex = texture();
+        NativeImage img = tex == null ? null : tex.getPixels();
         if (img == null) return false;
         for (int x = 0; x < STEPS; x++) {
             float strength = (STEPS - x) / (float) STEPS;
             int m = faded(mob, strength), p = faded(player, strength);
-            for (int y = 0; y < 4; y++) img.setColorArgb(x, y, m);
-            for (int y = 4; y < 8; y++) img.setColorArgb(x, y, p);
+            for (int y = 0; y < 4; y++) img.setPixel(x, y, m);
+            for (int y = 4; y < 8; y++) img.setPixel(x, y, p);
         }
         tex.upload();
         return true;
@@ -135,10 +134,10 @@ public class HitColor extends Module {
 
     /** All 8 hurt rows back to vanilla's flat red. */
     private void paintVanilla() {
-        NativeImageBackedTexture tex = texture();
-        NativeImage img = tex == null ? null : tex.getImage();
+        DynamicTexture tex = texture();
+        NativeImage img = tex == null ? null : tex.getPixels();
         if (img == null) return;
-        for (int y = 0; y < 8; y++) for (int x = 0; x < STEPS; x++) img.setColorArgb(x, y, VANILLA);
+        for (int y = 0; y < 8; y++) for (int x = 0; x < STEPS; x++) img.setPixel(x, y, VANILLA);
         tex.upload();
     }
 
@@ -171,11 +170,11 @@ public class HitColor extends Module {
      * creeper's fuse flash and every other non-hurt use are left alone).
      */
     public static int overlay(LivingEntityRenderState state, float whiteOverlayProgress) {
-        if (!state.hurt) return -1;
+        if (!state.hasRedOverlay) return -1;
         HitColor h = instance;
         if (h == null || !h.isEnabled()) return -1;
-        boolean player = state instanceof PlayerEntityRenderState;
-        if (player && !h.tintSelf.get() && mc.player != null && ((PlayerEntityRenderState) state).id == mc.player.getId()) {
+        boolean player = state instanceof AvatarRenderState;
+        if (player && !h.tintSelf.get() && mc.player != null && ((AvatarRenderState) state).id == mc.player.getId()) {
             return notHurt(whiteOverlayProgress);
         }
         float strength;
@@ -188,11 +187,11 @@ public class HitColor extends Module {
         // Column x holds (16 - x)/16 of the flash; below half a step there is nothing left to show.
         int column = Math.round((1f - strength) * STEPS);
         if (column >= STEPS) return notHurt(whiteOverlayProgress);
-        return OverlayTexture.packUv(Math.max(0, column), player ? PLAYER_ROW : MOB_ROW);
+        return OverlayTexture.pack(Math.max(0, column), player ? PLAYER_ROW : MOB_ROW);
     }
 
     /** Vanilla's overlay for an entity that isn't hurt (keeps the creeper's fuse flash). */
     private static int notHurt(float whiteOverlayProgress) {
-        return OverlayTexture.packUv(OverlayTexture.getU(whiteOverlayProgress), NOT_HURT_ROW);
+        return OverlayTexture.pack(OverlayTexture.u(whiteOverlayProgress), NOT_HURT_ROW);
     }
 }

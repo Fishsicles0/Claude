@@ -2,12 +2,11 @@ package net.evadeclient.util;
 
 import net.evadeclient.EvadeClient;
 import net.evadeclient.mixin.TextureManagerWarmupAccessor;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.texture.ResourceTexture;
-import net.minecraft.client.texture.TextureContents;
-import net.minecraft.resource.ResourceManager;
-import net.minecraft.util.Identifier;
-
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.texture.SimpleTexture;
+import net.minecraft.client.renderer.texture.TextureContents;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.packs.resources.ResourceManager;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ConcurrentLinkedQueue;
@@ -21,7 +20,7 @@ import java.util.concurrent.ConcurrentLinkedQueue;
 public final class TextureWarmup {
     private TextureWarmup() {}
 
-    private record Loaded(Identifier id, ResourceTexture texture, TextureContents contents) {}
+    private record Loaded(Identifier id, SimpleTexture texture, TextureContents contents) {}
 
     private static final ConcurrentLinkedQueue<Loaded> ready = new ConcurrentLinkedQueue<>();
     private static volatile boolean started;
@@ -31,7 +30,7 @@ public final class TextureWarmup {
     private static final int PER_TICK = 12;
 
     /** Starts the background decode once (after the game has started and resources are loaded). */
-    public static void start(MinecraftClient mc) {
+    public static void start(Minecraft mc) {
         if (started) return;
         started = true;
         ResourceManager rm = mc.getResourceManager();
@@ -44,11 +43,11 @@ public final class TextureWarmup {
     private static void decode(ResourceManager rm) {
         long t0 = System.nanoTime();
         try {
-            List<Identifier> ids = new ArrayList<>(rm.findResources("textures/gui",
+            List<Identifier> ids = new ArrayList<>(rm.listResources("textures/gui",
                     id -> id.getNamespace().equals("evade") && id.getPath().endsWith(".png")).keySet());
             found = ids.size();
             for (Identifier id : ids) {
-                ResourceTexture tex = new ResourceTexture(id);
+                SimpleTexture tex = new SimpleTexture(id);
                 try {
                     ready.add(new Loaded(id, tex, tex.loadContents(rm)));
                 } catch (Exception e) {
@@ -62,7 +61,7 @@ public final class TextureWarmup {
     }
 
     /** Every client tick (render thread): upload a few decoded textures the game hasn't loaded yet. */
-    public static void tick(MinecraftClient mc) {
+    public static void tick(Minecraft mc) {
         if (ready.isEmpty()) return;
         var tm = mc.getTextureManager();
         if (tm == null || mc.getOverlay() != null) return; // not during a resource reload
@@ -75,8 +74,8 @@ public final class TextureWarmup {
                     skipped++;
                     continue;
                 }
-                l.texture().reload(l.contents());
-                tm.registerTexture(l.id(), (net.minecraft.client.texture.AbstractTexture) l.texture()); // already uploaded: no second load
+                l.texture().apply(l.contents());
+                tm.register(l.id(), (net.minecraft.client.renderer.texture.AbstractTexture) l.texture()); // already uploaded: no second load
                 uploaded++;
             } catch (Throwable e) {
                 skipped++;

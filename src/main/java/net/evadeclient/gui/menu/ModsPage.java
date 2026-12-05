@@ -1,5 +1,7 @@
 package net.evadeclient.gui.menu;
 
+import net.evadeclient.util.Keys;
+import com.mojang.blaze3d.platform.InputConstants;
 import net.evadeclient.EvadeClient;
 import net.evadeclient.config.MenuState;
 import net.evadeclient.gui.kit.Badge;
@@ -24,7 +26,6 @@ import net.evadeclient.util.Theme;
 import net.evadeclient.util.Tokens;
 import net.evadeclient.util.UiFont;
 import net.evadeclient.util.UiFont.Role;
-import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -363,7 +364,7 @@ public final class ModsPage {
             k.hit("gear:" + n, right, Math.round(cy - 11), right + 22, Math.round(cy + 11), () -> host.openModule(mod));
         }
         right -= Tokens.S2;
-        if (mod.getKey() != GLFW.GLFW_KEY_UNKNOWN) {
+        if (mod.getKey() != Keys.NONE) {
             String key = KeyChip.label(net.evadeclient.util.Keybinds.comboName(mod.getKey(), mod.getBindMods()));
             int w = KeyChip.width(k, KeyChip.Mode.BOUND, key);
             right -= w;
@@ -504,7 +505,7 @@ public final class ModsPage {
             if (mixed) Badge.draw(k, x + pad, Math.round(fy - Badge.H / 2f), mod.getCategory().displayName, Badge.Tone.NEUTRAL);
             int gx = x + w - pad + 3 - 22;
             Button.icon(k, "gear:" + mod.getName(), gx, Math.round(fy - 11), 22, "settings", "Settings and keybind", true, () -> host.openModule(mod));
-            if (mod.getKey() != GLFW.GLFW_KEY_UNKNOWN) {
+            if (mod.getKey() != Keys.NONE) {
                 String kn = KeyChip.label(net.evadeclient.util.Keybinds.comboName(mod.getKey(), mod.getBindMods()));
                 int kw = KeyChip.width(k, KeyChip.Mode.BOUND, kn);
                 KeyChip.draw(k, "kc:" + mod.getName(), gx - 4 - kw, Math.round(fy - KeyChip.H / 2f), KeyChip.Mode.BOUND, kn, null, () -> host.openModule(mod));
@@ -536,7 +537,7 @@ public final class ModsPage {
         Kit k = host.kit();
         String f = k.focused();
         if (f == null) return false;
-        if (f.equals(net.evadeclient.gui.EvadeMenu.SEARCH) && key == GLFW.GLFW_KEY_DOWN) {
+        if (f.equals(net.evadeclient.gui.EvadeMenu.SEARCH) && key == InputConstants.KEY_DOWN) {
             for (Item it : items) if (it.kind == K_MOD) {
                 k.focus("row:" + it.mod.getName(), true);
                 host.scroll().to(it.y - host.cy() - HEADER_H);
@@ -556,9 +557,9 @@ public final class ModsPage {
         boolean cards = style().equals("Cards"), compact = style().equals("Compact");
         int cols = cards ? (host.cw() >= 600 ? 3 : 2) : compact ? (host.cw() >= 380 ? 2 : 1) : 1;
         int to = switch (key) {
-            case GLFW.GLFW_KEY_DOWN, GLFW.GLFW_KEY_UP -> vertical(mods, at, key == GLFW.GLFW_KEY_DOWN);
-            case GLFW.GLFW_KEY_RIGHT -> cols > 1 ? at + 1 : -1;
-            case GLFW.GLFW_KEY_LEFT -> cols > 1 ? at - 1 : -1;
+            case InputConstants.KEY_DOWN, InputConstants.KEY_UP -> vertical(mods, at, key == InputConstants.KEY_DOWN);
+            case InputConstants.KEY_RIGHT -> cols > 1 ? at + 1 : -1;
+            case InputConstants.KEY_LEFT -> cols > 1 ? at - 1 : -1;
             default -> Integer.MIN_VALUE;
         };
         if (to == Integer.MIN_VALUE) return false;

@@ -6,32 +6,32 @@ import net.evadeclient.setting.BooleanSetting;
 import net.evadeclient.setting.ColorSetting;
 import net.evadeclient.setting.NumberSetting;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.gui.screen.ingame.AbstractCommandBlockScreen;
-import net.minecraft.client.gui.screen.ingame.AbstractFurnaceScreen;
-import net.minecraft.client.gui.screen.ingame.AbstractSignEditScreen;
-import net.minecraft.client.gui.screen.ingame.BeaconScreen;
-import net.minecraft.client.gui.screen.ingame.BookEditScreen;
-import net.minecraft.client.gui.screen.ingame.BookScreen;
-import net.minecraft.client.gui.screen.ingame.BookSigningScreen;
-import net.minecraft.client.gui.screen.ingame.BrewingStandScreen;
-import net.minecraft.client.gui.screen.ingame.CartographyTableScreen;
-import net.minecraft.client.gui.screen.ingame.CrafterScreen;
-import net.minecraft.client.gui.screen.ingame.CraftingScreen;
-import net.minecraft.client.gui.screen.ingame.CreativeInventoryScreen;
-import net.minecraft.client.gui.screen.ingame.EnchantmentScreen;
-import net.minecraft.client.gui.screen.ingame.ForgingScreen;
-import net.minecraft.client.gui.screen.ingame.GrindstoneScreen;
-import net.minecraft.client.gui.screen.ingame.HandledScreen;
-import net.minecraft.client.gui.screen.ingame.InventoryScreen;
-import net.minecraft.client.gui.screen.ingame.JigsawBlockScreen;
-import net.minecraft.client.gui.screen.ingame.LoomScreen;
-import net.minecraft.client.gui.screen.ingame.MerchantScreen;
-import net.minecraft.client.gui.screen.ingame.StonecutterScreen;
-import net.minecraft.client.gui.screen.ingame.StructureBlockScreen;
-import net.minecraft.client.gui.screen.ingame.TestBlockScreen;
-import net.minecraft.client.gui.screen.ingame.TestInstanceBlockScreen;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.AbstractCommandBlockEditScreen;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.gui.screens.inventory.AbstractFurnaceScreen;
+import net.minecraft.client.gui.screens.inventory.AbstractSignEditScreen;
+import net.minecraft.client.gui.screens.inventory.BeaconScreen;
+import net.minecraft.client.gui.screens.inventory.BookEditScreen;
+import net.minecraft.client.gui.screens.inventory.BookSignScreen;
+import net.minecraft.client.gui.screens.inventory.BookViewScreen;
+import net.minecraft.client.gui.screens.inventory.BrewingStandScreen;
+import net.minecraft.client.gui.screens.inventory.CartographyTableScreen;
+import net.minecraft.client.gui.screens.inventory.CrafterScreen;
+import net.minecraft.client.gui.screens.inventory.CraftingScreen;
+import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
+import net.minecraft.client.gui.screens.inventory.EnchantmentScreen;
+import net.minecraft.client.gui.screens.inventory.GrindstoneScreen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.gui.screens.inventory.ItemCombinerScreen;
+import net.minecraft.client.gui.screens.inventory.JigsawBlockEditScreen;
+import net.minecraft.client.gui.screens.inventory.LoomScreen;
+import net.minecraft.client.gui.screens.inventory.MerchantScreen;
+import net.minecraft.client.gui.screens.inventory.StonecutterScreen;
+import net.minecraft.client.gui.screens.inventory.StructureBlockEditScreen;
+import net.minecraft.client.gui.screens.inventory.TestBlockEditScreen;
+import net.minecraft.client.gui.screens.inventory.TestInstanceBlockEditScreen;
 import net.minecraft.util.Util;
 
 import java.lang.ref.WeakReference;
@@ -73,7 +73,7 @@ public class InventoryBlur extends Module {
     /** When a screen this module blurs was last drawn. */
     private long lastShownAt = Long.MIN_VALUE / 2;
     /** The frame's DrawContext that was last blurred (a new one each frame), so one frame never blurs twice. */
-    private WeakReference<DrawContext> lastBlurred = new WeakReference<>(null);
+    private WeakReference<GuiGraphics> lastBlurred = new WeakReference<>(null);
 
     public InventoryBlur() {
         super("Inventory Blur", "Blurs the background behind open inventories.", Category.VISUALS);
@@ -91,7 +91,7 @@ public class InventoryBlur extends Module {
     private void onScreenInit(Screen screen) {
         if (screen == lastScreen.get()) return;
         lastScreen = new WeakReference<>(screen);
-        long now = Util.getMeasuringTimeMs();
+        long now = Util.getMillis();
         // A server swapping one menu for the next (or a chest's screen replacing another) keeps going smoothly.
         if (now - lastShownAt > CONTINUE_MS) openedAt = now;
     }
@@ -100,7 +100,7 @@ public class InventoryBlur extends Module {
     private float fade() {
         float ms = fadeIn.getFloat();
         if (ms <= 0) return 1f;
-        float p = Math.min(1f, Math.max(0f, (Util.getMeasuringTimeMs() - openedAt) / ms));
+        float p = Math.min(1f, Math.max(0f, (Util.getMillis() - openedAt) / ms));
         float inv = 1f - p;
         return 1f - inv * inv * inv;
     }
@@ -110,18 +110,18 @@ public class InventoryBlur extends Module {
     /** Whether the module is on and blurs {@code screen} (in a world; the title screen's menus are left alone). */
     public static boolean appliesTo(Screen screen) {
         InventoryBlur b = active();
-        return b != null && screen != null && mc.world != null && b.wants(screen);
+        return b != null && screen != null && mc.level != null && b.wants(screen);
     }
 
     private boolean wants(Screen s) {
-        if (s instanceof AbstractCommandBlockScreen || s instanceof StructureBlockScreen || s instanceof JigsawBlockScreen
-                || s instanceof TestBlockScreen || s instanceof TestInstanceBlockScreen) return false;
+        if (s instanceof AbstractCommandBlockEditScreen || s instanceof StructureBlockEditScreen || s instanceof JigsawBlockEditScreen
+                || s instanceof TestBlockEditScreen || s instanceof TestInstanceBlockEditScreen) return false;
         // LecternScreen is a BookScreen.
-        if (s instanceof BookScreen || s instanceof BookEditScreen || s instanceof BookSigningScreen
+        if (s instanceof BookViewScreen || s instanceof BookEditScreen || s instanceof BookSignScreen
                 || s instanceof AbstractSignEditScreen) return booksAndSigns.get();
-        if (!(s instanceof HandledScreen<?>)) return false;
-        if (s instanceof InventoryScreen || s instanceof CreativeInventoryScreen) return playerInventory.get();
-        if (s instanceof CraftingScreen || s instanceof AbstractFurnaceScreen<?> || s instanceof ForgingScreen<?> // anvil, smithing
+        if (!(s instanceof AbstractContainerScreen<?>)) return false;
+        if (s instanceof InventoryScreen || s instanceof CreativeModeInventoryScreen) return playerInventory.get();
+        if (s instanceof CraftingScreen || s instanceof AbstractFurnaceScreen<?> || s instanceof ItemCombinerScreen<?> // anvil, smithing
                 || s instanceof EnchantmentScreen || s instanceof BrewingStandScreen || s instanceof LoomScreen
                 || s instanceof StonecutterScreen || s instanceof GrindstoneScreen || s instanceof CartographyTableScreen
                 || s instanceof MerchantScreen || s instanceof BeaconScreen || s instanceof CrafterScreen)
@@ -138,8 +138,8 @@ public class InventoryBlur extends Module {
      */
     public static int blurRadius(int vanilla) {
         InventoryBlur b = active();
-        if (b == null || !appliesTo(mc.currentScreen)) return vanilla;
-        b.lastShownAt = Util.getMeasuringTimeMs();
+        if (b == null || !appliesTo(mc.screen)) return vanilla;
+        b.lastShownAt = Util.getMillis();
         return Math.max(1, Math.round(b.strength.getFloat() * b.fade()));
     }
 
@@ -147,12 +147,12 @@ public class InventoryBlur extends Module {
      * Asks for the menu blur behind {@code screen} (HandledScreenMixin for inventories, ScreenMixin for books and
      * signs). Called directly, not through Screen.applyBlur, which skips it when Menu Background Blur is 0.
      */
-    public static void blurBehind(Screen screen, DrawContext ctx) {
+    public static void blurBehind(Screen screen, GuiGraphics ctx) {
         InventoryBlur b = active();
         if (b == null || !appliesTo(screen) || b.lastBlurred.get() == ctx) return;
         b.lastBlurred = new WeakReference<>(ctx);
         try {
-            ctx.applyBlur();
+            ctx.blurBeforeThisStratum();
         } catch (IllegalStateException ignored) {
             // Something else already blurred this frame.
         }
@@ -163,11 +163,11 @@ public class InventoryBlur extends Module {
      * blurs with its own Dim % and Tint, faded in with the blur. Books and signs get their blur here too. Returns
      * whether vanilla's gradient should be skipped.
      */
-    public static boolean renderInGameBackground(Screen screen, DrawContext ctx) {
+    public static boolean renderInGameBackground(Screen screen, GuiGraphics ctx) {
         InventoryBlur b = active();
         if (b == null || !appliesTo(screen)) return false;
-        b.lastShownAt = Util.getMeasuringTimeMs();
-        if (!(screen instanceof HandledScreen<?>)) blurBehind(screen, ctx);
+        b.lastShownAt = Util.getMillis();
+        if (!(screen instanceof AbstractContainerScreen<?>)) blurBehind(screen, ctx);
         int alpha = Math.round(b.dim.getFloat() / 100f * 255f * b.fade());
         if (alpha > 0) {
             int rgb = b.tint.get() & 0xFFFFFF;

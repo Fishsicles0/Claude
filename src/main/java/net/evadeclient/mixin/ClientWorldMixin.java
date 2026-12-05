@@ -1,9 +1,9 @@
 package net.evadeclient.mixin;
 
 import net.evadeclient.module.visuals.Particles;
-import net.minecraft.block.BlockState;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.util.math.BlockPos;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.state.BlockState;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -14,9 +14,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * yours or anyone's) is never spawned. The break sound plays as usual; the cracks while mining are "Hide Mining
  * Particles" ({@link ClientWorldParticlesMixin}).
  */
-@Mixin(ClientWorld.class)
+@Mixin(ClientLevel.class)
 public abstract class ClientWorldMixin {
-    @Inject(method = "addBlockBreakParticles(Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/block/BlockState;)V",
+    @Inject(method = "addDestroyBlockEffect(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)V",
             at = @At("HEAD"), cancellable = true)
     private void evade$hideBlockBreakParticles(BlockPos pos, BlockState state, CallbackInfo ci) {
         if (Particles.hidesBlockBreak()) ci.cancel();

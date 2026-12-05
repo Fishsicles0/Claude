@@ -32,33 +32,32 @@ import net.evadeclient.replay.ReplayRender;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.client.option.CloudRenderMode;
-import net.minecraft.client.option.GameOptions;
-import net.minecraft.client.option.SimpleOption;
-import net.minecraft.client.option.TextureFilteringMode;
-import net.minecraft.client.particle.BlockDustParticle;
+import net.minecraft.client.CloudStatus;
+import net.minecraft.client.OptionInstance;
+import net.minecraft.client.Options;
+import net.minecraft.client.TextureFilteringMethod;
 import net.minecraft.client.particle.Particle;
-import net.minecraft.client.particle.ParticleManager;
-import net.minecraft.client.particle.ParticleRenderer;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.ExperienceOrbEntity;
-import net.minecraft.entity.ItemEntity;
-import net.minecraft.entity.boss.WitherEntity;
-import net.minecraft.entity.boss.dragon.EnderDragonEntity;
-import net.minecraft.entity.decoration.ArmorStandEntity;
-import net.minecraft.entity.decoration.BlockAttachedEntity;
-import net.minecraft.entity.decoration.DisplayEntity;
-import net.minecraft.entity.decoration.ItemFrameEntity;
-import net.minecraft.entity.decoration.MannequinEntity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.entity.projectile.ProjectileEntity;
-import net.minecraft.particle.ParticleEffect;
-import net.minecraft.particle.ParticleType;
-import net.minecraft.particle.ParticleTypes;
-import net.minecraft.particle.ParticlesMode;
-import net.minecraft.sound.SoundCategory;
-import net.minecraft.util.math.BlockPos;
-
+import net.minecraft.client.particle.ParticleEngine;
+import net.minecraft.client.particle.ParticleGroup;
+import net.minecraft.client.particle.TerrainParticle;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.core.particles.ParticleType;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ParticleStatus;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.Display;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.ExperienceOrb;
+import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
+import net.minecraft.world.entity.boss.wither.WitherBoss;
+import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.entity.decoration.BlockAttachedEntity;
+import net.minecraft.world.entity.decoration.ItemFrame;
+import net.minecraft.world.entity.decoration.Mannequin;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.Projectile;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
@@ -181,7 +180,7 @@ public class Performance extends Module {
     public final ModeSetting shaders = add(new ModeSetting("Shaders", "Leave Alone", "Leave Alone", "Off", "Evade Shaders", "Photon", "Complementary")
             .describe("Switch shaders without opening Iris. Evade Shaders is Evade’s own pack, free and fast on laptops (pick Potato to Ultra in its settings); Photon looks the best; Complementary is lighter. Shaders cost a lot of FPS, so they’re best left Off for the highest frame rates."));
     public final StatusSetting shadersNow = add((StatusSetting) new StatusSetting("Shaders Now", net.evadeclient.util.ShaderSwitch::status, "click: pick a pack")
-            .onClick(() -> mc.setScreen(new net.evadeclient.gui.ShaderPackScreen(mc.currentScreen)))
+            .onClick(() -> mc.setScreen(new net.evadeclient.gui.ShaderPackScreen(mc.screen)))
             .describe("Click to pick any shader pack in your shaderpacks folder, turn shaders off, or get more packs from Modrinth."));
     private String shadersApplied = "Leave Alone";
     public final BooleanSetting lighterOptions = add(new BooleanSetting("Lighter Video Settings", true)
@@ -332,8 +331,8 @@ public class Performance extends Module {
             adaptWarmup = ADAPT_WARMUP_TICKS;
             return;
         }
-        boolean paused = mc.world == null || mc.currentScreen != null || mc.getOverlay() != null
-                || !mc.isWindowFocused() || mc.getWindow().isMinimized() || idleCapped;
+        boolean paused = mc.level == null || mc.screen != null || mc.getOverlay() != null
+                || !mc.isWindowActive() || mc.getWindow().isIconified() || idleCapped;
         if (paused) {
             adaptWarmup = ADAPT_WARMUP_TICKS;
             return;
@@ -355,9 +354,9 @@ public class Performance extends Module {
 
         // The frame rate can't go past your Max Framerate (or the monitor with VSync): aim a little under that.
         double limit = Double.MAX_VALUE;
-        int maxFps = mc.options.getMaxFps().getValue();
+        int maxFps = mc.options.framerateLimit().get();
         if (maxFps < 260) limit = maxFps;
-        if (mc.options.getEnableVsync().getValue()) limit = Math.min(limit, FrameStats.refreshRate());
+        if (mc.options.enableVsync().get()) limit = Math.min(limit, FrameStats.refreshRate());
         limit = Math.min(limit, frameCap(UNLIMITED_FPS));
         double target = targetFps.get();
         double tightenBelow = Math.min(target, limit * 0.9);
@@ -394,12 +393,12 @@ public class Performance extends Module {
         if (!entityCulling.get() || alwaysShown(e)) return false;
         double base = cullDistance(e);
         if (base <= 0) return false;
-        double size = e.getBoundingBox().getAverageSideLength();
+        double size = e.getBoundingBox().getSize();
         if (Double.isNaN(size)) size = 1.0;
         double max = base * Math.max(1.0, size);
-        double distSq = e.squaredDistanceTo(cameraX, cameraY, cameraZ);
+        double distSq = e.distanceToSqr(cameraX, cameraY, cameraZ);
         if (distSq <= max * max) return false;
-        if (!e.shouldRender(distSq)) return false; // beyond the game's own limit too: nothing to save
+        if (!e.shouldRenderAtSqrDistance(distSq)) return false; // beyond the game's own limit too: nothing to save
         culled++;
         tickEntities++;
         return true;
@@ -408,11 +407,11 @@ public class Performance extends Module {
     /** The culling distance for this kind of entity, or -1 when it isn't culled at all. */
     private double cullDistance(Entity e) {
         if (e instanceof ItemEntity) return effItemDist();
-        if (e instanceof ArmorStandEntity || e instanceof BlockAttachedEntity || e instanceof DisplayEntity) return effDecorationDist();
-        if (e instanceof ProjectileEntity || e instanceof ExperienceOrbEntity) {
+        if (e instanceof ArmorStand || e instanceof BlockAttachedEntity || e instanceof Display) return effDecorationDist();
+        if (e instanceof Projectile || e instanceof ExperienceOrb) {
             if (!cullProjectiles.get()) return -1;
             // Your own arrows, pearls and fishing bobber: you always see where they went.
-            if (e instanceof ProjectileEntity p && mc.player != null && p.getOwner() == mc.player) return -1;
+            if (e instanceof Projectile p && mc.player != null && p.getOwner() == mc.player) return -1;
             return effProjectileDist();
         }
         return effEntityDist();
@@ -421,14 +420,14 @@ public class Performance extends Module {
     /** Entities that stay visible as far as the game draws them, whatever the culling distance. */
     private boolean alwaysShown(Entity e) {
         if (e == mc.player || e == mc.getCameraEntity()) return true;
-        if (alwaysPlayers.get() && e instanceof PlayerEntity) return true;
-        if (e.hasPassengers() || e.hasVehicle()) return true;
-        return e instanceof DisplayEntity.TextDisplayEntity                    // holograms
-                || (e instanceof ItemFrameEntity frame && frame.containsMap()) // map art
-                || e instanceof MannequinEntity                                // NPCs
-                || e instanceof EnderDragonEntity || e instanceof WitherEntity
+        if (alwaysPlayers.get() && e instanceof Player) return true;
+        if (e.isVehicle() || e.isPassenger()) return true;
+        return e instanceof Display.TextDisplay                    // holograms
+                || (e instanceof ItemFrame frame && frame.hasFramedMap()) // map art
+                || e instanceof Mannequin                                // NPCs
+                || e instanceof EnderDragon || e instanceof WitherBoss
                 || e.isCustomNameVisible()                                     // a name tag you're meant to see
-                || mc.hasOutline(e);                                           // glowing
+                || mc.shouldEntityAppearGlowing(e);                                           // glowing
     }
 
     /** Should the block entity at {@code pos} be skipped? (Assumes the game's default 64-block limit.) */
@@ -445,8 +444,8 @@ public class Performance extends Module {
         if (!blockEntityCulling.get() || mc.gameRenderer == null || vanillaDistance > 64) return false;
         double max = effBlockEntityDist();
         if (max >= vanillaDistance) return false;
-        var cam = mc.gameRenderer.getCamera().getCameraPos();
-        double distSq = pos.getSquaredDistance(cam);
+        var cam = mc.gameRenderer.getMainCamera().position();
+        double distSq = pos.distToCenterSqr(cam);
         if (distSq <= max * max) return false;
         if (distSq <= (double) vanillaDistance * vanillaDistance) tickBlockEntities++; // a real saving
         return true;
@@ -458,7 +457,7 @@ public class Performance extends Module {
      */
     private void updateCullStats() {
         if (++statTicks < 10) return;
-        float framesPerWindow = Math.max(1f, mc.getCurrentFps() * statTicks / 20f);
+        float framesPerWindow = Math.max(1f, mc.getFps() * statTicks / 20f);
         shownEntities = Math.round(tickEntities / framesPerWindow);
         shownBlockEntities = Math.round(tickBlockEntities / framesPerWindow);
         tickEntities = 0;
@@ -469,7 +468,7 @@ public class Performance extends Module {
     private String culledNowText() {
         if (!isEnabled()) return "Off";
         if (!entityCulling.get() && !blockEntityCulling.get()) return "Culling off";
-        if (mc.world == null) return "Not in a world";
+        if (mc.level == null) return "Not in a world";
         return count(shownEntities, "entity", "entities") + ", " + count(shownBlockEntities, "block entity", "block entities");
     }
 
@@ -497,12 +496,12 @@ public class Performance extends Module {
     }
 
     /** Live particles right now: the sum of every texture sheet's queue (the same figure F3 shows). Render thread. */
-    private static int countLiveParticles(ParticleManager pm) {
+    private static int countLiveParticles(ParticleEngine pm) {
         if (pm == null) return 0;
         if (!accessorMissing) {
             try {
                 int n = 0;
-                for (ParticleRenderer<?> r : ((ParticleManagerAccessor) pm).evade$particles().values()) n += r.size();
+                for (ParticleGroup<?> r : ((ParticleManagerAccessor) pm).evade$particles().values()) n += r.size();
                 return n;
             } catch (VirtualMachineError e) {
                 throw e;
@@ -512,7 +511,7 @@ public class Performance extends Module {
             }
         }
         try {
-            return Integer.parseInt(pm.getDebugString().trim());
+            return Integer.parseInt(pm.countParticles().trim());
         } catch (RuntimeException e) {
             return 0;
         }
@@ -545,7 +544,7 @@ public class Performance extends Module {
             ParticleTypes.ELDER_GUARDIAN, ParticleTypes.SONIC_BOOM);
 
     /** Should a particle of this type at this spot be skipped? Type filters, distance, the budget, then the cap. */
-    public boolean skipParticle(ParticleEffect effect, double x, double y, double z) {
+    public boolean skipParticle(ParticleOptions effect, double x, double y, double z) {
         var type = effect.getType();
         if (CUES.contains(type)) return false;
         if (ambientParticles.get() && AMBIENT.contains(type)) return true;
@@ -565,13 +564,13 @@ public class Performance extends Module {
         var box = p.getBoundingBox();
         double x = (box.minX + box.maxX) / 2, y = (box.minY + box.maxY) / 2, z = (box.minZ + box.maxZ) / 2;
         if (tooFar(x, y, z)) return true;
-        if (lessDust.get() && p instanceof BlockDustParticle && ThreadLocalRandom.current().nextInt(4) != 0) return true;
+        if (lessDust.get() && p instanceof TerrainParticle && ThreadLocalRandom.current().nextInt(4) != 0) return true;
         return overParticleCap();
     }
 
     private boolean tooFar(double x, double y, double z) {
         if (mc.gameRenderer == null) return false;
-        var cam = mc.gameRenderer.getCamera().getCameraPos();
+        var cam = mc.gameRenderer.getMainCamera().position();
         double d = effParticleDistance(), dx = x - cam.x, dy = y - cam.y, dz = z - cam.z;
         return dx * dx + dy * dy + dz * dz > d * d;
     }
@@ -604,7 +603,7 @@ public class Performance extends Module {
      */
     private void tickBackgroundAudio() {
         float f = 1f;
-        if (isEnabled() && mc.getWindow() != null && !mc.isWindowFocused()) {
+        if (isEnabled() && mc.getWindow() != null && !mc.isWindowActive()) {
             f = (float) (backgroundVolume.get() / 100.0);
             if (f < 1f) f = Math.max(f, SILENT_BUT_PLAYING);
         }
@@ -612,7 +611,7 @@ public class Performance extends Module {
         backgroundFactor = f;
         var sounds = mc.getSoundManager();
         // MASTER refreshes every playing sound, whatever its category.
-        if (sounds != null) sounds.refreshSoundVolumes(SoundCategory.MASTER);
+        if (sounds != null) sounds.refreshCategoryVolume(SoundSource.MASTER);
     }
 
     // ---- Sodium, frame caps, graphics (v2.5)
@@ -639,7 +638,7 @@ public class Performance extends Module {
 
     /** Smooth Pacing is on and VSync is off: Evade's even-spaced limiter replaces the game's. */
     public boolean smoothPacingActive() {
-        return isEnabled() && smoothPacing.get() && mc.options != null && !mc.options.getEnableVsync().getValue();
+        return isEnabled() && smoothPacing.get() && mc.options != null && !mc.options.enableVsync().get();
     }
 
     /**
@@ -728,7 +727,7 @@ public class Performance extends Module {
         if (renderScalePaused != null) return renderScalePaused;
         if (RenderScale.broken()) return "Unavailable (drawing at full resolution)";
         int[] s = RenderScale.lastSize();
-        if (s[0] == 0 || mc.world == null) return renderScale.getInt() + "% (in a world)";
+        if (s[0] == 0 || mc.level == null) return renderScale.getInt() + "% (in a world)";
         return s[0] + "x" + s[1] + " shown at " + s[2] + "x" + s[3];
     }
 
@@ -740,27 +739,27 @@ public class Performance extends Module {
     // options.txt as if they were yours: the next start puts them back.
 
     /** The options Evade may change, by the id they are saved under. */
-    private static final Map<String, Function<GameOptions, SimpleOption<?>>> OPTIONS = Map.ofEntries(
-            Map.entry("clouds", GameOptions::getCloudRenderMode),
-            Map.entry("entityShadows", GameOptions::getEntityShadows),
-            Map.entry("particles", GameOptions::getParticles),
-            Map.entry("weatherRadius", GameOptions::getWeatherRadius),
-            Map.entry("cutoutLeaves", GameOptions::getCutoutLeaves),
-            Map.entry("ao", GameOptions::getAo),
-            Map.entry("improvedTransparency", GameOptions::getImprovedTransparency),
-            Map.entry("chunkFade", GameOptions::getChunkFade),
-            Map.entry("biomeBlendRadius", GameOptions::getBiomeBlendRadius),
-            Map.entry("entityDistanceScaling", GameOptions::getEntityDistanceScaling),
-            Map.entry("enableVsync", GameOptions::getEnableVsync),
-            Map.entry("maxFps", GameOptions::getMaxFps),
-            Map.entry("renderDistance", GameOptions::getViewDistance),
-            Map.entry("simulationDistance", GameOptions::getSimulationDistance),
-            Map.entry("textureFiltering", GameOptions::getTextureFiltering),
-            Map.entry("vignette", GameOptions::getVignette),
-            Map.entry("cloudRenderDistance", GameOptions::getCloudRenderDistance));
+    private static final Map<String, Function<Options, OptionInstance<?>>> OPTIONS = Map.ofEntries(
+            Map.entry("clouds", Options::cloudStatus),
+            Map.entry("entityShadows", Options::entityShadows),
+            Map.entry("particles", Options::particles),
+            Map.entry("weatherRadius", Options::weatherRadius),
+            Map.entry("cutoutLeaves", Options::cutoutLeaves),
+            Map.entry("ao", Options::ambientOcclusion),
+            Map.entry("improvedTransparency", Options::improvedTransparency),
+            Map.entry("chunkFade", Options::chunkSectionFadeInTime),
+            Map.entry("biomeBlendRadius", Options::biomeBlendRadius),
+            Map.entry("entityDistanceScaling", Options::entityDistanceScaling),
+            Map.entry("enableVsync", Options::enableVsync),
+            Map.entry("maxFps", Options::framerateLimit),
+            Map.entry("renderDistance", Options::renderDistance),
+            Map.entry("simulationDistance", Options::simulationDistance),
+            Map.entry("textureFiltering", Options::textureFiltering),
+            Map.entry("vignette", Options::vignette),
+            Map.entry("cloudRenderDistance", Options::cloudRange));
 
     /** One option Evade changed: your value, and the value Evade put in its place. */
-    private record Changed(String id, SimpleOption<Object> option, Object original, Object applied) {}
+    private record Changed(String id, OptionInstance<Object> option, Object original, Object applied) {}
 
     private final List<Changed> lighterChanged = new ArrayList<>();
     private final List<Changed> lowEndChanged = new ArrayList<>();
@@ -798,7 +797,7 @@ public class Performance extends Module {
     /** Follows Shaders: a new choice is applied once (in a world, so Iris can reload). */
     private void followShaders() {
         String want = shaders.get();
-        if (want.equals(shadersApplied) || mc.world == null) return;
+        if (want.equals(shadersApplied) || mc.level == null) return;
         shadersApplied = want;
         if (want.equals("Leave Alone")) return;
         Notifications.push("Shaders", net.evadeclient.util.ShaderSwitch.apply(want), !want.equals("Off"));
@@ -820,8 +819,8 @@ public class Performance extends Module {
         if (on == unlockApplied || mc.options == null) return;
         boolean restored = false;
         if (on) {
-            boolean vsync = mc.options.getEnableVsync().getValue();
-            int cap = mc.options.getMaxFps().getValue();
+            boolean vsync = mc.options.enableVsync().get();
+            int cap = mc.options.framerateLimit().get();
             change(unlockChanged, "enableVsync", false);
             change(unlockChanged, "maxFps", UNLIMITED_FPS);
             if (!unlockChanged.isEmpty() && (vsync || cap < UNLIMITED_FPS) && !announcedUnlock) {
@@ -842,24 +841,24 @@ public class Performance extends Module {
         if (cap == distanceApplied || mc.options == null) return;
         boolean restored = putBack(distanceChanged);
         if (cap > 0) {
-            if (mc.options.getViewDistance().getValue() > cap) change(distanceChanged, "renderDistance", cap);
-            if (mc.options.getSimulationDistance().getValue() > cap) change(distanceChanged, "simulationDistance", Math.max(5, cap));
+            if (mc.options.renderDistance().get() > cap) change(distanceChanged, "renderDistance", cap);
+            if (mc.options.simulationDistance().get() > cap) change(distanceChanged, "simulationDistance", Math.max(5, cap));
         }
         distanceApplied = cap;
         videoChanged(restored);
     }
 
     @SuppressWarnings("unchecked")
-    private static SimpleOption<Object> option(GameOptions o, String id) {
-        return (SimpleOption<Object>) OPTIONS.get(id).apply(o);
+    private static OptionInstance<Object> option(Options o, String id) {
+        return (OptionInstance<Object>) OPTIONS.get(id).apply(o);
     }
 
     private void change(List<Changed> list, String id, Object value) {
-        SimpleOption<Object> option = option(mc.options, id);
-        Object old = option.getValue();
+        OptionInstance<Object> option = option(mc.options, id);
+        Object old = option.get();
         if (Objects.equals(old, value)) return;
-        option.setValue(value);
-        list.add(new Changed(id, option, old, option.getValue())); // what the game actually took
+        option.set(value);
+        list.add(new Changed(id, option, old, option.get())); // what the game actually took
     }
 
     /** Puts back the options in {@code list} that still hold Evade's value. True if any changed. */
@@ -867,8 +866,8 @@ public class Performance extends Module {
         boolean any = false;
         for (int i = list.size() - 1; i >= 0; i--) {
             Changed c = list.get(i);
-            if (!Objects.equals(c.option().getValue(), c.applied())) continue; // you changed it yourself: keep yours
-            c.option().setValue(c.original());
+            if (!Objects.equals(c.option().get(), c.applied())) continue; // you changed it yourself: keep yours
+            c.option().set(c.original());
             any = true;
         }
         list.clear();
@@ -881,11 +880,11 @@ public class Performance extends Module {
         boolean restored = false;
         if (on) {
             var o = mc.options;
-            change(lighterChanged, "clouds", CloudRenderMode.OFF);
+            change(lighterChanged, "clouds", CloudStatus.OFF);
             change(lighterChanged, "entityShadows", false);
-            if (o.getParticles().getValue() == ParticlesMode.ALL) change(lighterChanged, "particles", ParticlesMode.DECREASED);
-            if (o.getWeatherRadius().getValue() > 5) change(lighterChanged, "weatherRadius", 5);
-            if (o.getCloudRenderDistance().getValue() > 8) change(lighterChanged, "cloudRenderDistance", 8);
+            if (o.particles().get() == ParticleStatus.ALL) change(lighterChanged, "particles", ParticleStatus.DECREASED);
+            if (o.weatherRadius().get() > 5) change(lighterChanged, "weatherRadius", 5);
+            if (o.cloudRange().get() > 8) change(lighterChanged, "cloudRenderDistance", 8);
             change(lighterChanged, "improvedTransparency", false); // the game's Fast preset leaves it off too
         } else {
             restored = putBack(lighterChanged);
@@ -905,10 +904,10 @@ public class Performance extends Module {
             change(lowEndChanged, "improvedTransparency", false);
             change(lowEndChanged, "chunkFade", 0.0);               // no chunk fade-in
             change(lowEndChanged, "biomeBlendRadius", 0);
-            if (o.getEntityDistanceScaling().getValue() > 0.75) change(lowEndChanged, "entityDistanceScaling", 0.75);
-            change(lowEndChanged, "textureFiltering", TextureFilteringMode.NONE); // RGSS and anisotropic cost GPU time
+            if (o.entityDistanceScaling().get() > 0.75) change(lowEndChanged, "entityDistanceScaling", 0.75);
+            change(lowEndChanged, "textureFiltering", TextureFilteringMethod.NONE); // RGSS and anisotropic cost GPU time
             change(lowEndChanged, "vignette", false);
-            if (o.getWeatherRadius().getValue() > 3) change(lowEndChanged, "weatherRadius", 3);
+            if (o.weatherRadius().get() > 3) change(lowEndChanged, "weatherRadius", 3);
         } else {
             restored = putBack(lowEndChanged);
         }
@@ -921,8 +920,8 @@ public class Performance extends Module {
         if (on == sharperApplied || mc.options == null) return;
         boolean restored = false;
         if (on) {
-            if (mc.options.getTextureFiltering().getValue() == TextureFilteringMode.NONE)
-                change(sharperChanged, "textureFiltering", TextureFilteringMode.ANISOTROPIC);
+            if (mc.options.textureFiltering().get() == TextureFilteringMethod.NONE)
+                change(sharperChanged, "textureFiltering", TextureFilteringMethod.ANISOTROPIC);
         } else {
             restored = putBack(sharperChanged);
         }
@@ -1010,7 +1009,7 @@ public class Performance extends Module {
     private void videoChanged(boolean restored) {
         saveRestoreFile();
         // The game may have saved options.txt while Evade's values were in place (closing a settings screen does).
-        if (restored && mc.options != null) mc.options.write();
+        if (restored && mc.options != null) mc.options.save();
     }
 
     @Override
@@ -1023,7 +1022,7 @@ public class Performance extends Module {
         applyDistance((int) Math.round(renderCap.get()));
         applyVideo();
         // Max Particles: start the tick from what's actually alive (render thread, after the particles ticked).
-        liveParticles = countLiveParticles(mc.particleManager);
+        liveParticles = countLiveParticles(mc.particleEngine);
         addedSinceTick = 0;
         updateCullStats();
         adapt();
@@ -1073,7 +1072,7 @@ public class Performance extends Module {
             unlockApplied = false;
             distanceApplied = 0;
             saveRestoreFile();
-            if (restored && mc.options != null) mc.options.write();
+            if (restored && mc.options != null) mc.options.save();
         } catch (Exception e) {
             EvadeClient.LOG.warn("Performance: couldn't restore video settings on quit", e);
         }
@@ -1130,15 +1129,15 @@ public class Performance extends Module {
             JsonObject root = JsonParser.parseString(Files.readString(file)).getAsJsonObject();
             for (var e : root.entrySet()) {
                 if (!OPTIONS.containsKey(e.getKey()) || !e.getValue().isJsonObject()) continue;
-                SimpleOption<Object> option = option(mc.options, e.getKey());
+                OptionInstance<Object> option = option(mc.options, e.getKey());
                 JsonObject entry = e.getValue().getAsJsonObject();
                 Optional<Object> original = decode(option, entry.get("original")), applied = decode(option, entry.get("applied"));
-                if (original.isEmpty() || applied.isEmpty() || !Objects.equals(option.getValue(), applied.get())) continue;
-                option.setValue(original.get());
+                if (original.isEmpty() || applied.isEmpty() || !Objects.equals(option.get(), applied.get())) continue;
+                option.set(original.get());
                 restored = true;
             }
             if (restored) {
-                mc.options.write();
+                mc.options.save();
                 EvadeClient.LOG.info("Performance: restored your video settings after an unclean shutdown");
             }
         } catch (Exception e) {
@@ -1150,12 +1149,12 @@ public class Performance extends Module {
         }
     }
 
-    private static Optional<JsonElement> encode(SimpleOption<Object> option, Object value) {
-        return option.getCodec().encodeStart(JsonOps.INSTANCE, value).result();
+    private static Optional<JsonElement> encode(OptionInstance<Object> option, Object value) {
+        return option.codec().encodeStart(JsonOps.INSTANCE, value).result();
     }
 
-    private static Optional<Object> decode(SimpleOption<Object> option, JsonElement json) {
+    private static Optional<Object> decode(OptionInstance<Object> option, JsonElement json) {
         if (json == null) return Optional.empty();
-        return option.getCodec().parse(JsonOps.INSTANCE, json).result();
+        return option.codec().parse(JsonOps.INSTANCE, json).result();
     }
 }

@@ -17,10 +17,9 @@ import net.evadeclient.util.Theme;
 import net.evadeclient.util.Tokens;
 import net.evadeclient.util.UiFont;
 import net.evadeclient.util.UiFont.Role;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.screen.Screen;
-
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -43,11 +42,11 @@ public final class SchematicBrowserScreen extends EvadePanelScreen {
 
     /** Opens the browser over {@code parent} (null: over the game). */
     public static void open(Screen parent) {
-        MinecraftClient.getInstance().setScreen(new SchematicBrowserScreen(parent));
+        Minecraft.getInstance().setScreen(new SchematicBrowserScreen(parent));
     }
 
     /** The menu's sidebar entry. */
-    public static void openFromMenu() { open(MinecraftClient.getInstance().currentScreen); }
+    public static void openFromMenu() { open(Minecraft.getInstance().screen); }
 
     private static Schematics mod() { return Schematics.get(); }
 
@@ -65,7 +64,7 @@ public final class SchematicBrowserScreen extends EvadePanelScreen {
     }
 
     @Override
-    protected void renderHeaderRight(DrawContext ctx, int right, int y, int mx, int my) {
+    protected void renderHeaderRight(GuiGraphics ctx, int right, int y, int mx, int my) {
         int x = button("folder", "Open folder", "folder", right, y, GHOST, b -> Schematics.openFolder()) - Tokens.S1;
         button("refresh", "Refresh", "reset", x, y, GHOST, b -> listedAt = 0);
     }
@@ -83,7 +82,7 @@ public final class SchematicBrowserScreen extends EvadePanelScreen {
     }
 
     @Override
-    protected int renderContent(DrawContext ctx, int top, int mx, int my) {
+    protected int renderContent(GuiGraphics ctx, int top, int mx, int my) {
         Schematics m = mod();
         int y = top;
         boolean loaded = m != null && m.placement() != null;
@@ -118,7 +117,7 @@ public final class SchematicBrowserScreen extends EvadePanelScreen {
     }
 
     /** The loaded schematic: an e3 card with the accent edge, its facts and three grouped tool clusters. */
-    private void renderLoaded(DrawContext ctx, Schematics m, int y, int mx, int my) {
+    private void renderLoaded(GuiGraphics ctx, Schematics m, int y, int mx, int my) {
         Placement p = m.placement();
         int x1 = cx, x2 = cx + cw, y2 = y + CARD_H;
         Paint.surface(ctx, x1, y, x2, y2, Tokens.R_MD, Tokens.E3, 0, kit.mx - x1);
@@ -147,8 +146,8 @@ public final class SchematicBrowserScreen extends EvadePanelScreen {
         int gx = x1 + 14;
         int lw = cluster("PLACE", gx, ly) - gx;
         int pw = Button.width(kit, "Place here", Button.Size.SM, null, false);
-        drawButton("here", "Place here", null, gx, by, pw, Button.Size.SM, PRIMARY, client != null && client.player != null, b -> {
-            if (client != null && client.player != null) m.moveTo(client.player.getBlockPos());
+        drawButton("here", "Place here", null, gx, by, pw, Button.Size.SM, PRIMARY, minecraft != null && minecraft.player != null, b -> {
+            if (minecraft != null && minecraft.player != null) m.moveTo(minecraft.player.blockPosition());
         });
         gx += Math.max(lw, pw) + Tokens.S6;
         lw = cluster("ROTATE", gx, ly) - gx;
@@ -189,11 +188,11 @@ public final class SchematicBrowserScreen extends EvadePanelScreen {
 
     /** A cluster's CAPS label at (x, y); returns the x where its controls end (at least the label's width). */
     private int cluster(String label, int x, int y) {
-        UiFont.caps(kit.ctx, textRenderer, label, x, y, Tokens.N600, Role.CAPS, 0.9f, smooth);
-        return x + UiFont.capsWidth(textRenderer, label, Role.CAPS, 0.9f, smooth);
+        UiFont.caps(kit.ctx, font, label, x, y, Tokens.N600, Role.CAPS, 0.9f, smooth);
+        return x + UiFont.capsWidth(font, label, Role.CAPS, 0.9f, smooth);
     }
 
-    private void renderRow(DrawContext ctx, Schematics m, String f, int y, int mx, int my, boolean primaryLoad) {
+    private void renderRow(GuiGraphics ctx, Schematics m, String f, int y, int mx, int my, boolean primaryLoad) {
         boolean loaded = m != null && m.placement() != null && f.equals(m.placement().file);
         int y2 = y + ROW_H - 2;
         String id = "row:" + f;
@@ -250,7 +249,7 @@ public final class SchematicBrowserScreen extends EvadePanelScreen {
         Schematics m = mod();
         if (m == null) return;
         if (m.blockedByServer()) { Notifications.push("Schematics", "Disabled by this server", false); return; }
-        if (client == null || client.world == null) { Notifications.push("Schematics", "Join a world to place a schematic", false); return; }
+        if (minecraft == null || minecraft.level == null) { Notifications.push("Schematics", "Join a world to place a schematic", false); return; }
         if (!m.isEnabled()) m.setEnabled(true);
         if (m.isEnabled()) m.load(f);
     }

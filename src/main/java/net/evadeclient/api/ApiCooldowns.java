@@ -1,16 +1,15 @@
 package net.evadeclient.api;
 
 import com.google.gson.JsonObject;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.registry.Registries;
-import net.minecraft.util.Identifier;
-
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 
 /**
  * Cooldowns a server shows in Evade's Cooldown HUD ({@code cooldown.set / clear}), for its own abilities and
@@ -71,8 +70,8 @@ public final class ApiCooldowns {
     /** The item {@code id} names ("minecraft:ender_pearl", or just "ender_pearl"), or a clock if there's none. */
     static ItemStack icon(String id) {
         Identifier ident = id == null || id.isEmpty() ? null : Identifier.tryParse(id.toLowerCase(java.util.Locale.ROOT));
-        if (ident != null && Registries.ITEM.containsId(ident)) {
-            Item item = Registries.ITEM.get(ident);
+        if (ident != null && BuiltInRegistries.ITEM.containsKey(ident)) {
+            Item item = BuiltInRegistries.ITEM.getValue(ident);
             if (item != Items.AIR) return new ItemStack(item);
         }
         return new ItemStack(Items.CLOCK);

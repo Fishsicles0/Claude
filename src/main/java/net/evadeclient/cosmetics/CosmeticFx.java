@@ -6,16 +6,15 @@ import com.google.gson.JsonObject;
 import net.evadeclient.module.misc.Clips;
 import net.evadeclient.module.misc.Cosmetics;
 import net.evadeclient.util.Combat;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.network.packet.Packet;
-import net.minecraft.network.packet.s2c.play.EntityDamageS2CPacket;
-import net.minecraft.particle.DustParticleEffect;
-import net.minecraft.particle.ParticleEffect;
-import net.minecraft.particle.ParticleTypes;
-import net.minecraft.util.math.Vec3d;
-
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientboundDamageEventPacket;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;
@@ -37,7 +36,7 @@ public final class CosmeticFx {
     private static final Map<UUID, Long> hitAt = new HashMap<>();
     private static final Map<UUID, Boolean> wasAlive = new HashMap<>();
     private static final Map<UUID, Float> carry = new HashMap<>();
-    private static final Map<UUID, Vec3d> lastPos = new HashMap<>();
+    private static final Map<UUID, Vec3> lastPos = new HashMap<>();
     private static final Map<UUID, long[]> sight = new HashMap<>();
     private static final List<Effect> effects = new ArrayList<>();
     private static long lastWin;
@@ -47,7 +46,7 @@ public final class CosmeticFx {
     /** Kill and win effects started since launch (tests). */
     public static int killEffects, winEffects;
 
-    private record Effect(CosmeticItem item, Vec3d at, int[] colors, float size, int length, int[] age) {}
+    private record Effect(CosmeticItem item, Vec3 at, int[] colors, float size, int length, int[] age) {}
 
     private CosmeticFx() {}
 
@@ -63,19 +62,19 @@ public final class CosmeticFx {
     // ------------------------------------------------------------------ kills and wins
 
     public static void onAttack(Entity target) {
-        if (target instanceof PlayerEntity p) hitAt.put(p.getUuid(), System.currentTimeMillis());
+        if (target instanceof Player p) hitAt.put(p.getUUID(), System.currentTimeMillis());
     }
 
     public static void onServerPacket(Packet<?> packet) {
-        MinecraftClient mc = MinecraftClient.getInstance();
-        if (mc.player == null || mc.world == null || !(packet instanceof EntityDamageS2CPacket d)) return;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || mc.level == null || !(packet instanceof ClientboundDamageEventPacket d)) return;
         if (d.sourceCauseId() != mc.player.getId()) return;
-        if (mc.world.getEntityById(d.entityId()) instanceof PlayerEntity p && p != mc.player) hitAt.put(p.getUuid(), System.currentTimeMillis());
+        if (mc.level.getEntity(d.entityId()) instanceof Player p && p != mc.player) hitAt.put(p.getUUID(), System.currentTimeMillis());
     }
 
     /** A system chat line: a win for you plays your win effect (once per game). */
     public static void onMessage(String text) {
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || text == null || !CosmeticsEngine.allowed()) return;
         if ("Win".equals(Clips.endOfGame(text, mc.player.getName().getString()))) win();
     }
@@ -83,18 +82,18 @@ public final class CosmeticFx {
     /** Plays your win effect around you, if you wear one. */
     public static boolean win() {
         long now = System.currentTimeMillis();
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || now - lastWin < 20_000) return false;
         CosmeticItem item = worn(Slot.WIN_EFFECT);
         if (item == null) return false;
         lastWin = now;
-        start(item, mc.player.getEntityPos());
+        start(item, mc.player.position());
         winEffects++;
         return true;
     }
 
     /** Plays your kill effect where {@code victim} fell, if you wear one. */
-    public static boolean kill(Vec3d at) {
+    public static boolean kill(Vec3 at) {
         CosmeticItem item = worn(Slot.KILL_EFFECT);
         if (item == null) return false;
         start(item, at);
@@ -110,7 +109,7 @@ public final class CosmeticFx {
         return item.fx() == null ? null : item;
     }
 
-    private static void start(CosmeticItem item, Vec3d at) {
+    private static void start(CosmeticItem item, Vec3 at) {
         JsonObject fx = item.fx();
         int len = "spiral".equals(str(fx, "type")) ? 40 : 6;
         effects.add(new Effect(item, at, colors(fx), num(fx, "size", 1f), len, new int[1]));
@@ -119,21 +118,21 @@ public final class CosmeticFx {
 
     // ------------------------------------------------------------------ every tick
 
-    public static void tick(MinecraftClient mc, Cosmetics m) {
-        if (mc.world == null || mc.player == null) return;
+    public static void tick(Minecraft mc, Cosmetics m) {
+        if (mc.level == null || mc.player == null) return;
         long now = System.currentTimeMillis();
         float amount = (float) (m.particles.get() / 100.0);
         budget = Math.round(MAX_PER_TICK * amount);
         // kills: a player you hit recently just died
         if (!hitAt.isEmpty() || !wasAlive.isEmpty()) {
-            for (PlayerEntity p : mc.world.getPlayers()) {
+            for (Player p : mc.level.players()) {
                 if (p == mc.player) continue;
-                boolean alive = p.isAlive() && !p.isDead();
-                Boolean prev = wasAlive.put(p.getUuid(), alive);
-                Long hit = hitAt.get(p.getUuid());
+                boolean alive = p.isAlive() && !p.isDeadOrDying();
+                Boolean prev = wasAlive.put(p.getUUID(), alive);
+                Long hit = hitAt.get(p.getUUID());
                 if (Boolean.TRUE.equals(prev) && !alive && hit != null && now - hit < KILL_WINDOW_MS) {
-                    hitAt.remove(p.getUuid());
-                    kill(p.getEntityPos());
+                    hitAt.remove(p.getUUID());
+                    kill(p.position());
                 }
             }
             hitAt.values().removeIf(t -> now - t > KILL_WINDOW_MS * 2);
@@ -142,16 +141,16 @@ public final class CosmeticFx {
         tickEffects(mc);
         if (budget <= 0 || (m.hideInCombat.get() && Combat.active())) return;
         double range = m.distance.get();
-        for (PlayerEntity p : mc.world.getPlayers()) {
+        for (Player p : mc.level.players()) {
             boolean self = p == mc.player;
             if (self ? !m.showMine.get() : !m.showOthers.get()) continue;
-            Loadout l = self ? Wardrobe.renderLoadout() : PlayerCosmetics.get(p.getUuid());
+            Loadout l = self ? Wardrobe.renderLoadout() : PlayerCosmetics.get(p.getUUID());
             if (l == null) continue;
             Loadout.Worn aura = l.get(Slot.AURA), trail = l.get(Slot.TRAIL);
             if (aura == null && trail == null) continue;
-            if (p.isInvisible() || p.isSpectator() || p.isSneaking() || p.isDead()) continue;
-            if (!self && (p.squaredDistanceTo(mc.player) > range * range || !seen(mc, p, now))) continue;
-            Vec3d pos = p.getEntityPos(), prev = lastPos.put(p.getUuid(), pos);
+            if (p.isInvisible() || p.isSpectator() || p.isShiftKeyDown() || p.isDeadOrDying()) continue;
+            if (!self && (p.distanceToSqr(mc.player) > range * range || !seen(mc, p, now))) continue;
+            Vec3 pos = p.position(), prev = lastPos.put(p.getUUID(), pos);
             if (aura != null) emit(p, CosmeticsCatalog.get(aura.id()), amount, false, pos, prev);
             if (trail != null) emit(p, CosmeticsCatalog.get(trail.id()), amount, true, pos, prev);
         }
@@ -159,24 +158,24 @@ public final class CosmeticFx {
     }
 
     /** Line of sight from you to them, checked at most twice a second per player. */
-    private static boolean seen(MinecraftClient mc, PlayerEntity p, long now) {
-        long[] s = sight.computeIfAbsent(p.getUuid(), u -> new long[]{0, 0});
+    private static boolean seen(Minecraft mc, Player p, long now) {
+        long[] s = sight.computeIfAbsent(p.getUUID(), u -> new long[]{0, 0});
         if (now - s[0] > 500) {
             s[0] = now;
-            s[1] = mc.player.canSee(p) ? 1 : 0;
+            s[1] = mc.player.hasLineOfSight(p) ? 1 : 0;
         }
         if (sight.size() > 256) sight.clear();
         return s[1] == 1;
     }
 
-    private static void emit(PlayerEntity p, CosmeticItem item, float amount, boolean trail, Vec3d pos, Vec3d prev) {
+    private static void emit(Player p, CosmeticItem item, float amount, boolean trail, Vec3 pos, Vec3 prev) {
         if (item == null) return;
         CosmeticAssets.request(item);
         JsonObject fx = item.fx();
         if (fx == null) return;
-        if (trail && (prev == null || prev.squaredDistanceTo(pos) < 0.0025)) return;   // trails only while moving
+        if (trail && (prev == null || prev.distanceToSqr(pos) < 0.0025)) return;   // trails only while moving
         float rate = num(fx, "rate", 4) / 20f * amount;
-        UUID key = new UUID(p.getUuid().getMostSignificantBits(), p.getUuid().getLeastSignificantBits() ^ (trail ? 1 : 2));
+        UUID key = new UUID(p.getUUID().getMostSignificantBits(), p.getUUID().getLeastSignificantBits() ^ (trail ? 1 : 2));
         float c = carry.getOrDefault(key, 0f) + rate;
         int n = (int) c;
         carry.put(key, c - n);
@@ -203,7 +202,7 @@ public final class CosmeticFx {
         }
     }
 
-    private static void tickEffects(MinecraftClient mc) {
+    private static void tickEffects(Minecraft mc) {
         ThreadLocalRandom r = ThreadLocalRandom.current();
         for (Iterator<Effect> it = effects.iterator(); it.hasNext(); ) {
             Effect e = it.next();
@@ -232,7 +231,7 @@ public final class CosmeticFx {
         }
     }
 
-    private static void burst(Effect e, int n, Vec3d at, ThreadLocalRandom r) {
+    private static void burst(Effect e, int n, Vec3 at, ThreadLocalRandom r) {
         JsonObject fx = e.item().fx();
         boolean spark = fx.has("spark") && fx.get("spark").getAsBoolean();
         for (int i = 0; i < n; i++) {
@@ -254,20 +253,20 @@ public final class CosmeticFx {
                 return;
             }
         }
-        ParticleEffect p = switch (particle == null ? "dust" : particle) {
+        ParticleOptions p = switch (particle == null ? "dust" : particle) {
             case "snow" -> ParticleTypes.SNOWFLAKE;
             case "end_rod" -> ParticleTypes.END_ROD;
             case "spark" -> ParticleTypes.ELECTRIC_SPARK;
             case "glow" -> ParticleTypes.GLOW;
-            default -> new DustParticleEffect(rgb, Math.max(0.1f, Math.min(2f, size)));
+            default -> new DustParticleOptions(rgb, Math.max(0.1f, Math.min(2f, size)));
         };
         raw(p, x, y, z, vx, vy, vz);
     }
 
-    private static void raw(ParticleEffect p, double x, double y, double z, double vx, double vy, double vz) {
-        var world = MinecraftClient.getInstance().world;
+    private static void raw(ParticleOptions p, double x, double y, double z, double vx, double vy, double vz) {
+        var world = Minecraft.getInstance().level;
         if (world == null) return;
-        world.addParticleClient(p, x, y, z, vx, vy, vz);
+        world.addParticle(p, x, y, z, vx, vy, vz);
         spawned++;
         budget--;
     }

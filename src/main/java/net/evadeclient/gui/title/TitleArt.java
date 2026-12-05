@@ -7,12 +7,12 @@ import net.evadeclient.util.Logo;
 import net.evadeclient.util.Theme;
 import net.evadeclient.util.UiFont;
 import net.evadeclient.util.UiFont.Role;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.RenderPipelines;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.util.Identifier;
-import net.minecraft.text.MutableText;
-import net.minecraft.text.Text;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.resources.Identifier;
 import net.evadeclient.render.ui.UiShape;
 
 /**
@@ -41,7 +41,7 @@ public final class TitleArt {
     }
 
     private static Identifier tex(String name) {
-        return Identifier.of("evade", "textures/title/" + name + ".png");
+        return Identifier.fromNamespaceAndPath("evade", "textures/title/" + name + ".png");
     }
 
     // ------------------------------------------------------------------ settings read per frame
@@ -71,9 +71,9 @@ public final class TitleArt {
      * {@code #555555} one on the bottom and right ({@code pressed} swaps them). Drawn in device pixels, so it is
      * exact at every scale.
      */
-    public static void bevel(DrawContext ctx, float x1, float y1, float x2, float y2, int fill, int light, int dark, boolean outline, boolean pressed) {
+    public static void bevel(GuiGraphics ctx, float x1, float y1, float x2, float y2, int fill, int light, int dark, boolean outline, boolean pressed) {
         float k = Theme.deviceScale(ctx);
-        var m = ctx.getMatrices();
+        var m = ctx.pose();
         m.pushMatrix();
         try {
             m.scale(1f / k, 1f / k);
@@ -95,7 +95,7 @@ public final class TitleArt {
     }
 
     /** A vanilla slot (dark well): the bevel inverted, #373737 inside. */
-    public static void slot(DrawContext ctx, float x1, float y1, float x2, float y2) {
+    public static void slot(GuiGraphics ctx, float x1, float y1, float x2, float y2) {
         bevel(ctx, x1, y1, x2, y2, C_SLOT, C_DARK, 0xFFFFFFFF, false, false);
     }
 
@@ -147,65 +147,65 @@ public final class TitleArt {
         return Math.max(UiFont.MIN_G, Math.min(UiFont.MAX_G, Theme.gs() * zoom));
     }
 
-    private static MutableText styled(String s, Role r) {
-        return Text.literal(s).setStyle(UiFont.style(r, fontG()));
+    private static MutableComponent styled(String s, Role r) {
+        return Component.literal(s).setStyle(UiFont.style(r, fontG()));
     }
 
     /** {@code s} in role {@code r} with its top-left at (x, y), faded with {@link Theme#fade}. */
-    public static void text(DrawContext ctx, String s, int x, int y, int color, Role r) {
+    public static void text(GuiGraphics ctx, String s, int x, int y, int color, Role r) {
         if (s == null || s.isEmpty()) return;
-        if (!smooth()) { UiFont.draw(ctx, MinecraftClient.getInstance().textRenderer, s, x, y, color, r, false); return; }
+        if (!smooth()) { UiFont.draw(ctx, Minecraft.getInstance().font, s, x, y, color, r, false); return; }
         int c = Theme.fa(color);
         if (c >>> 24 == 0) return;
-        ctx.drawText(MinecraftClient.getInstance().textRenderer, styled(s, r), x, y, c, false);
+        ctx.drawString(Minecraft.getInstance().font, styled(s, r), x, y, c, false);
     }
 
     /** {@code s} with its capital letters optically centred on {@code centreY} (snapped to a device pixel). */
-    public static void textMid(DrawContext ctx, String s, int x, float centreY, int color, Role r) {
+    public static void textMid(GuiGraphics ctx, String s, int x, float centreY, int color, Role r) {
         float y = Theme.snap(ctx, centreY + r.capHeight(smooth()) / 2f - r.baseline());
         int iy = (int) Math.floor(y);
         if (y == iy) { text(ctx, s, x, iy, color, r); return; }
-        var m = ctx.getMatrices();
+        var m = ctx.pose();
         m.pushMatrix();
         try { m.translate(0, y - iy); text(ctx, s, x, iy, color, r); } finally { m.popMatrix(); }
     }
 
     public static int width(String s, Role r) {
         if (s == null || s.isEmpty()) return 0;
-        var tr = MinecraftClient.getInstance().textRenderer;
-        return smooth() ? tr.getWidth(styled(s, r)) : UiFont.width(tr, s, r, false);
+        var tr = Minecraft.getInstance().font;
+        return smooth() ? tr.width(styled(s, r)) : UiFont.width(tr, s, r, false);
     }
 
     /** Tracked small caps (section headers): each letter at its advance plus {@code tracking}, snapped to a device pixel. */
-    public static void caps(DrawContext ctx, String s, int x, int y, int color, Role r, float tracking) {
+    public static void caps(GuiGraphics ctx, String s, int x, int y, int color, Role r, float tracking) {
         if (s == null || s.isEmpty()) return;
-        var tr = MinecraftClient.getInstance().textRenderer;
+        var tr = Minecraft.getInstance().font;
         if (!smooth()) { UiFont.caps(ctx, tr, s, x, y, color, r, tracking, false); return; }
         int c = Theme.fa(color);
         if (c >>> 24 == 0) return;
         String up = s.toUpperCase(java.util.Locale.ROOT);
-        var m = ctx.getMatrices();
+        var m = ctx.pose();
         float pen = 0;
         for (int i = 0; i < up.length(); ) {
             int cp = up.codePointAt(i);
             i += Character.charCount(cp);
-            Text ch = styled(new String(Character.toChars(cp)), r);
+            Component ch = styled(new String(Character.toChars(cp)), r);
             if (!Character.isWhitespace(cp)) {
                 m.pushMatrix();
                 try {
                     m.translate(Theme.snap(ctx, x + pen), y);
-                    ctx.drawText(tr, ch, 0, 0, c, false);
+                    ctx.drawString(tr, ch, 0, 0, c, false);
                 } finally {
                     m.popMatrix();
                 }
             }
-            pen += tr.getTextHandler().getWidth(ch) + tracking;
+            pen += tr.getSplitter().stringWidth(ch) + tracking;
         }
     }
 
     public static int capsWidth(String s, Role r, float tracking) {
         if (s == null || s.isEmpty()) return 0;
-        var tr = MinecraftClient.getInstance().textRenderer;
+        var tr = Minecraft.getInstance().font;
         if (!smooth()) return UiFont.capsWidth(tr, s, r, tracking, false);
         String up = s.toUpperCase(java.util.Locale.ROOT);
         float pen = 0;
@@ -213,7 +213,7 @@ public final class TitleArt {
         for (int i = 0; i < up.length(); ) {
             int cp = up.codePointAt(i);
             i += Character.charCount(cp);
-            pen += tr.getTextHandler().getWidth(styled(new String(Character.toChars(cp)), r));
+            pen += tr.getSplitter().stringWidth(styled(new String(Character.toChars(cp)), r));
             n++;
         }
         return Math.round(pen + tracking * Math.max(0, n - 1));
@@ -235,7 +235,7 @@ public final class TitleArt {
     // ------------------------------------------------------------------ icons
 
     /** Icon {@code name} at {@code size} GUI px, tinted. Title icons first, then the menu's nav icons. */
-    public static void icon(DrawContext ctx, String name, int x, int y, int size, int color) {
+    public static void icon(GuiGraphics ctx, String name, int x, int y, int size, int color) {
         if ("evade".equals(name)) {
             mark(ctx, x, y, size, Theme.fa(Logo.markTint() & 0xFFFFFF | (color & 0xFF000000)));
             return;
@@ -246,7 +246,7 @@ public final class TitleArt {
             if (size <= 0 || c >>> 24 == 0) return;
             float px = size * Theme.deviceScale(ctx);
             int k = px <= 24 ? 0 : px <= 48 ? 1 : 2, src = 24 << k;
-            ctx.drawTexture(RenderPipelines.GUI_TEXTURED, OWN_IDS[i][k], x, y, 0, 0, size, size, src, src, src, src, c);
+            ctx.blit(RenderPipelines.GUI_TEXTURED, OWN_IDS[i][k], x, y, 0, 0, size, size, src, src, src, src, c);
             return;
         }
         Icons.draw(ctx, name, x, y, size, color);
@@ -256,12 +256,12 @@ public final class TitleArt {
 
     /** The mark at {@code size} GUI px multiplied by {@code color} (already faded by the caller): Logo's chain up
      *  to 128 px, then this screen's 256 and 512 px renders of the same artwork. */
-    public static void mark(DrawContext ctx, int x, int y, int size, int color) {
+    public static void mark(GuiGraphics ctx, int x, int y, int size, int color) {
         if (size <= 0 || color >>> 24 == 0) return;
         float px = size * Theme.deviceScale(ctx);
         if (px <= 128) { Logo.mark(ctx, x, y, size, color); return; }
         int src = px <= 256 ? 256 : 512;
-        ctx.drawTexture(RenderPipelines.GUI_TEXTURED, src == 256 ? MARK_256 : MARK_512, x, y, 0, 0, size, size, src, src, src, src, color);
+        ctx.blit(RenderPipelines.GUI_TEXTURED, src == 256 ? MARK_256 : MARK_512, x, y, 0, 0, size, size, src, src, src, src, color);
     }
 
     /** Height of the wordmark's letters for a lockup with a {@code markSize} mark. */
@@ -283,50 +283,50 @@ public final class TitleArt {
     }
 
     /** Mark (in {@code markColor}) and wordmark (in {@code wordColor}), both faded with {@link Theme#fade}. */
-    public static void lockup(DrawContext ctx, int x, int y, int markSize, int markColor, int wordColor) {
+    public static void lockup(GuiGraphics ctx, int x, int y, int markSize, int markColor, int wordColor) {
         mark(ctx, x, y, markSize, Theme.fa(markColor));
         int letter = wordLetter(markSize);
         word(ctx, wordX(x, markSize), y + (markSize - letter) / 2, letter, Theme.fa(wordColor));
     }
 
     /** The wordmark with letters {@code letterHeight} tall: Logo's chain, then a 960 px render of the same artwork (the loading screen's) for big sizes. */
-    public static void word(DrawContext ctx, int x, int y, int letterHeight, int color) {
+    public static void word(GuiGraphics ctx, int x, int y, int letterHeight, int color) {
         int w = Logo.wordWidth(letterHeight);
         int h = Math.round(w * 96f / 320f);
         if (h * Theme.deviceScale(ctx) <= 96 || color >>> 24 == 0) { Logo.word(ctx, x, y, letterHeight, color); return; }
         // Same placement as Logo.word: the letters' top sits at y.
         int top = y - Math.round((h - letterHeight) * 0.42f);
-        ctx.drawTexture(RenderPipelines.GUI_TEXTURED, WORD_960, x, top, 0, 0, w, h, 960, 288, 960, 288, color);
+        ctx.blit(RenderPipelines.GUI_TEXTURED, WORD_960, x, top, 0, 0, w, h, 960, 288, 960, 288, color);
     }
 
     // ------------------------------------------------------------------ soft shapes
 
     /** A soft round glow of diameter {@code d} centred on (cx, cy), tinted. */
-    public static void glow(DrawContext ctx, int cx, int cy, int dw, int dh, int color) {
+    public static void glow(GuiGraphics ctx, int cx, int cy, int dw, int dh, int color) {
         int c = Theme.fa(color);
         if (c >>> 24 == 0 || dw <= 0 || dh <= 0) return;
-        ctx.drawTexture(RenderPipelines.GUI_TEXTURED, GLOW, cx - dw / 2, cy - dh / 2, 0, 0, dw, dh, 256, 256, 256, 256, c);
+        ctx.blit(RenderPipelines.GUI_TEXTURED, GLOW, cx - dw / 2, cy - dh / 2, 0, 0, dw, dh, 256, 256, 256, 256, c);
     }
 
     /** A horizontal ramp from {@code color} at x1 to clear at x2 (or mirrored when {@code flip}). */
-    public static void rampH(DrawContext ctx, int x1, int y1, int x2, int y2, int color, boolean flip) {
+    public static void rampH(GuiGraphics ctx, int x1, int y1, int x2, int y2, int color, boolean flip) {
         int c = Theme.fa(color);
         if (c >>> 24 == 0 || x2 <= x1 || y2 <= y1) return;
-        if (flip) ctx.drawTexture(RenderPipelines.GUI_TEXTURED, RAMP_H, x1, y1, 256, 0, x2 - x1, y2 - y1, -256, 4, 256, 4, c);
-        else ctx.drawTexture(RenderPipelines.GUI_TEXTURED, RAMP_H, x1, y1, 0, 0, x2 - x1, y2 - y1, 256, 4, 256, 4, c);
+        if (flip) ctx.blit(RenderPipelines.GUI_TEXTURED, RAMP_H, x1, y1, 256, 0, x2 - x1, y2 - y1, -256, 4, 256, 4, c);
+        else ctx.blit(RenderPipelines.GUI_TEXTURED, RAMP_H, x1, y1, 0, 0, x2 - x1, y2 - y1, 256, 4, 256, 4, c);
     }
 
-    public static void vignette(DrawContext ctx, int w, int h, int color) {
+    public static void vignette(GuiGraphics ctx, int w, int h, int color) {
         int c = Theme.fa(color);
         if (c >>> 24 == 0) return;
-        ctx.drawTexture(RenderPipelines.GUI_TEXTURED, VIGNETTE, 0, 0, 0, 0, w, h, 256, 256, 256, 256, c);
+        ctx.blit(RenderPipelines.GUI_TEXTURED, VIGNETTE, 0, 0, 0, 0, w, h, 256, 256, 256, 256, c);
     }
 
     /** A soft vertical light band {@code w} wide over (x, y1..y2). */
-    public static void sheen(DrawContext ctx, int x, int y1, int w, int y2, int color) {
+    public static void sheen(GuiGraphics ctx, int x, int y1, int w, int y2, int color) {
         int c = Theme.fa(color);
         if (c >>> 24 == 0 || w <= 0 || y2 <= y1) return;
-        ctx.drawTexture(RenderPipelines.GUI_TEXTURED, SHEEN, x, y1, 0, 0, w, y2 - y1, 64, 4, 64, 4, c);
+        ctx.blit(RenderPipelines.GUI_TEXTURED, SHEEN, x, y1, 0, 0, w, y2 - y1, 64, 4, 64, 4, c);
     }
 
     // ------------------------------------------------------------------ light (shader: dithered, no banding)
@@ -341,7 +341,7 @@ public final class TitleArt {
      * alpha is the peak strength. Light adds to what is under it, so a red glow on dark glass reads as light, never
      * as a red smear. Without the shader: the soft glow texture (alpha blended).
      */
-    public static void softGlow(DrawContext ctx, float cx, float cy, float rx, float ry, int color) {
+    public static void softGlow(GuiGraphics ctx, float cx, float cy, float rx, float ry, int color) {
         int c = Theme.fa(color);
         if (c >>> 24 == 0 || !(rx > 1) || !(ry > 1)) return;
         if (!UiShape.available()) {
@@ -352,7 +352,7 @@ public final class TitleArt {
         // Additive light only needs colour x strength: fold the strength into the colour and send it opaque, so the
         // shader's dither runs at full amplitude across the whole falloff (it fades the dither out with alpha).
         c = emissive(c, (c >>> 24) / 255f * 1.7f);
-        var m = ctx.getMatrices();
+        var m = ctx.pose();
         m.pushMatrix();
         try {
             m.translate(cx, cy);
@@ -380,9 +380,9 @@ public final class TitleArt {
      * A dithered dark pool: an ellipse of radii (rx, ry) at (cx, cy), {@code color} in the middle fading to clear at
      * its edge (shader only; the logo stage that keeps the panorama from competing with the letters).
      */
-    public static void pool(DrawContext ctx, float cx, float cy, float rx, float ry, int color) {
+    public static void pool(GuiGraphics ctx, float cx, float cy, float rx, float ry, int color) {
         if (!UiShape.available() || !(rx > 1) || !(ry > 1)) return;
-        var m = ctx.getMatrices();
+        var m = ctx.pose();
         m.pushMatrix();
         try {
             m.translate(cx, cy);
@@ -398,10 +398,10 @@ public final class TitleArt {
      * {@code centre} and reaching {@code edge} at the screen's sides. It replaces a flat veil plus the vignette
      * texture (two full-screen passes) with one.
      */
-    public static void stage(DrawContext ctx, int w, int h, float cx, float cy, int centre, int edge) {
+    public static void stage(GuiGraphics ctx, int w, int h, float cx, float cy, int centre, int edge) {
         float aspect = Math.max(1f, w / (float) Math.max(1, h)) * 0.92f;
         float r = h * 0.86f;
-        var m = ctx.getMatrices();
+        var m = ctx.pose();
         m.pushMatrix();
         try {
             m.translate(cx, cy);
@@ -418,7 +418,7 @@ public final class TitleArt {
      * with 6 px clearance by default, else below, right or left, whichever covers none of the boxes in {@code avoid}
      * (the cards and other controls; the least covered when none is clear). {@code a} is its fade (0..1).
      */
-    public static void tooltip(DrawContext ctx, String text, int tx1, int ty1, int tx2, int ty2, int sw, int sh, float a,
+    public static void tooltip(GuiGraphics ctx, String text, int tx1, int ty1, int tx2, int ty2, int sw, int sh, float a,
                                java.util.List<int[]> avoid) {
         if (text == null || text.isEmpty() || a <= 0.01f) return;
         java.util.List<String> lines = new java.util.ArrayList<>(3);
@@ -449,7 +449,7 @@ public final class TitleArt {
         }
         boolean below = dir == 1;
         float base = Theme.fade;
-        var m = ctx.getMatrices();
+        var m = ctx.pose();
         m.pushMatrix();
         try {
             Theme.fade = base * a;

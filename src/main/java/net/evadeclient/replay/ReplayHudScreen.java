@@ -8,13 +8,10 @@ import net.evadeclient.gui.kit.Toggle;
 import net.evadeclient.util.Theme;
 import net.evadeclient.util.Tokens;
 import net.evadeclient.util.UiFont.Role;
-
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
 import net.evadeclient.EvadeClient;
 import net.evadeclient.module.HudElementModule;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.text.Text;
-
 import java.util.ArrayList;
 import java.util.List;
 
@@ -48,7 +45,7 @@ public final class ReplayHudScreen extends EvadePanelScreen {
     }
 
     @Override
-    protected int renderContent(DrawContext ctx, int top, int mx, int my) {
+    protected int renderContent(GuiGraphics ctx, int top, int mx, int my) {
         List<HudElementModule> all = widgets();
         if (all.isEmpty()) {
             return EmptyState.draw(kit, "empty", cx + cw / 2, top + 30, "hud", "No HUD mods on", "Switch some on in the menu and they show up here.", null, null) + 50;
@@ -88,17 +85,17 @@ public final class ReplayHudScreen extends EvadePanelScreen {
     @Override protected int footerHeight() { return FOOT_H; }
 
     @Override
-    protected void renderFooter(DrawContext ctx, int x1, int y, int x2, int mx, int my) {
+    protected void renderFooter(GuiGraphics ctx, int x1, int y, int x2, int mx, int my) {
         int by = y + (FOOT_H - Button.Size.MD.h) / 2;
         int sw = Button.width(kit, "Show all", Button.Size.MD, null, false);
         drawButton("all", "Show all", null, x1 - 6, by, sw, Button.Size.MD, GHOST, !project.scene.hiddenHud.isEmpty(), b -> project.scene.hiddenHud.clear());
         int dw = Button.width(kit, "Done", Button.Size.MD, null, false);
-        drawButton("done", "Done", null, x2 - dw, by, dw, Button.Size.MD, SECONDARY, true, b -> close());
+        drawButton("done", "Done", null, x2 - dw, by, dw, Button.Size.MD, SECONDARY, true, b -> onClose());
     }
 
     @Override
-    public void close() {
+    public void onClose() {
         if (ReplayPlayer.current() != null) ReplayPlayer.current().saveProject();
-        client.setScreen(parent);
+        minecraft.setScreen(parent);
     }
 }

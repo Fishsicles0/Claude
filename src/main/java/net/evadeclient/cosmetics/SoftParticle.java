@@ -2,17 +2,17 @@ package net.evadeclient.cosmetics;
 
 import com.mojang.blaze3d.pipeline.BlendFunction;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
-import net.minecraft.client.gl.UniformType;
+import com.mojang.blaze3d.shaders.UniformType;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.particle.BillboardParticle;
-import net.minecraft.client.render.VertexFormats;
-import net.minecraft.client.texture.Sprite;
-import net.minecraft.client.texture.SpriteAtlasTexture;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.util.Atlases;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.math.MathHelper;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.particle.SingleQuadParticle;
+import net.minecraft.client.renderer.texture.TextureAtlas;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.data.AtlasIds;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.Mth;
 
 /**
  * Evade's own cosmetic particle ({@code "particle": "soft"}): a soft round glow sprite blended additively (it brightens
@@ -20,10 +20,18 @@ import net.minecraft.util.math.MathHelper;
  * through the effect's colours (colour over life). No collision, no registry entry: it is added straight to the
  * particle manager, so it works on any server.
  */
-public final class SoftParticle extends BillboardParticle {
-    static final Identifier SPRITE = Identifier.of("evade", "soft_glow");
+public final class SoftParticle extends SingleQuadParticle {
+    static final Identifier SPRITE = Identifier.fromNamespaceAndPath("evade", "soft_glow");
+    //#if MC26
+    //$$ private static final RenderPipeline ADDITIVE = RenderPipeline.builder(net.minecraft.client.renderer.RenderPipelines.PARTICLE_SNIPPET)
+    //$$         .withLocation(Identifier.fromNamespaceAndPath("evade", "pipeline/soft_particle"))
+    //$$         .withColorTargetState(new com.mojang.renderpearl.api.pipeline.ColorTargetState(BlendFunction.LIGHTNING))
+    //$$         .withDepthStencilState(new com.mojang.renderpearl.api.pipeline.DepthStencilState(
+    //$$                 com.mojang.renderpearl.api.pipeline.CompareOp.GREATER_THAN_OR_EQUAL, false))
+    //$$         .build();
+    //#else
     private static final RenderPipeline ADDITIVE = RenderPipeline.builder()
-            .withLocation(Identifier.of("evade", "pipeline/soft_particle"))
+            .withLocation(Identifier.fromNamespaceAndPath("evade", "pipeline/soft_particle"))
             .withUniform("DynamicTransforms", UniformType.UNIFORM_BUFFER)
             .withUniform("Projection", UniformType.UNIFORM_BUFFER)
             .withUniform("Fog", UniformType.UNIFORM_BUFFER)
@@ -31,11 +39,12 @@ public final class SoftParticle extends BillboardParticle {
             .withFragmentShader("core/particle")
             .withSampler("Sampler0")
             .withSampler("Sampler2")
-            .withVertexFormat(VertexFormats.POSITION_TEXTURE_COLOR_LIGHT, VertexFormat.DrawMode.QUADS)
+            .withVertexFormat(DefaultVertexFormat.PARTICLE, VertexFormat.Mode.QUADS)
             .withBlend(BlendFunction.LIGHTNING)
             .withDepthWrite(false)
             .build();
-    private static final RenderType TYPE = new RenderType(true, SpriteAtlasTexture.PARTICLE_ATLAS_TEXTURE, ADDITIVE);
+    //#endif
+    private static final Layer TYPE = new Layer(true, TextureAtlas.LOCATION_PARTICLES, ADDITIVE);
 
     /** Soft particles spawned since launch (tests). */
     public static int spawnedTotal;
@@ -43,42 +52,42 @@ public final class SoftParticle extends BillboardParticle {
     private final int[] colors;
     private final float size0, size1, fade;
 
-    private SoftParticle(ClientWorld world, double x, double y, double z, double vx, double vy, double vz, Sprite sprite,
+    private SoftParticle(ClientLevel world, double x, double y, double z, double vx, double vy, double vz, TextureAtlasSprite sprite,
                          int[] colors, float size, float sizeEnd, float life, float fade, float gravity) {
         super(world, x, y, z, vx, vy, vz, sprite);
-        this.velocityX = vx;
-        this.velocityY = vy;
-        this.velocityZ = vz;
+        this.xd = vx;
+        this.yd = vy;
+        this.zd = vz;
         this.colors = colors;
         this.size0 = 0.12f * size;
         this.size1 = size0 * sizeEnd;
-        this.fade = MathHelper.clamp(fade, 0.02f, 0.5f);
-        this.maxAge = Math.max(4, Math.round(life * 20 * (0.85f + random.nextFloat() * 0.3f)));
-        this.gravityStrength = gravity / 16f;
-        this.velocityMultiplier = 0.94f;
-        this.collidesWithWorld = false;
-        this.scale = size0;
+        this.fade = Mth.clamp(fade, 0.02f, 0.5f);
+        this.lifetime = Math.max(4, Math.round(life * 20 * (0.85f + random.nextFloat() * 0.3f)));
+        this.gravity = gravity / 16f;
+        this.friction = 0.94f;
+        this.hasPhysics = false;
+        this.quadSize = size0;
         setColorAt(0);
     }
 
     /** Adds one soft particle; false if the sprite isn't there (a resource pack removed it). */
     static boolean spawn(double x, double y, double z, double vx, double vy, double vz, int[] colors, float size, float sizeEnd,
                          float life, float fade, float gravity) {
-        MinecraftClient mc = MinecraftClient.getInstance();
-        if (mc.world == null) return false;
-        Sprite sprite = sprite();
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null) return false;
+        TextureAtlasSprite sprite = sprite();
         if (sprite == null) return false;
         spawnedTotal++;
-        mc.particleManager.addParticle(new SoftParticle(mc.world, x, y, z, vx, vy, vz, sprite, colors, size, sizeEnd, life, fade, gravity));
+        mc.particleEngine.add(new SoftParticle(mc.level, x, y, z, vx, vy, vz, sprite, colors, size, sizeEnd, life, fade, gravity));
         return true;
     }
 
     /** The soft glow sprite from the particle atlas (keyed by its definition id, minecraft:particles), or null. */
-    static Sprite sprite() {
+    static TextureAtlasSprite sprite() {
         try {
-            SpriteAtlasTexture atlas = MinecraftClient.getInstance().getAtlasManager().getAtlasTexture(Atlases.PARTICLES);
-            Sprite s = atlas.getSprite(SPRITE);
-            return s != null && SPRITE.equals(s.getContents().getId()) ? s : null;   // missing: the caller falls back to dust
+            TextureAtlas atlas = Minecraft.getInstance().getAtlasManager().getAtlasOrThrow(AtlasIds.PARTICLES);
+            TextureAtlasSprite s = atlas.getSprite(SPRITE);
+            return s != null && SPRITE.equals(s.contents().name()) ? s : null;   // missing: the caller falls back to dust
         } catch (RuntimeException e) {
             return null;
         }
@@ -87,7 +96,7 @@ public final class SoftParticle extends BillboardParticle {
     @Override
     public void tick() {
         super.tick();
-        setColorAt(age / (float) maxAge);
+        setColorAt(age / (float) lifetime);
     }
 
     private void setColorAt(float k) {
@@ -101,14 +110,14 @@ public final class SoftParticle extends BillboardParticle {
         float v = Math.max(0, Math.min(fadeIn, fadeOut));
         v = v * v * (3 - 2 * v);
         setColor(lerp(a >> 16, b >> 16, f) * v, lerp(a >> 8, b >> 8, f) * v, lerp(a, b, f) * v);
-        this.scale = size0 + (size1 - size0) * k;
+        this.quadSize = size0 + (size1 - size0) * k;
     }
 
     private static float lerp(int a, int b, float f) { return ((a & 255) + ((b & 255) - (a & 255)) * f) / 255f; }
 
     @Override
-    protected RenderType getRenderType() { return TYPE; }
+    protected Layer getLayer() { return TYPE; }
 
     @Override
-    protected int getBrightness(float tint) { return 0xF000F0; }
+    protected int getLightColor(float tint) { return 0xF000F0; }
 }

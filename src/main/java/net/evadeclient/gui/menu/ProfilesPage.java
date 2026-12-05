@@ -11,8 +11,7 @@ import net.evadeclient.util.Notifications;
 import net.evadeclient.util.Theme;
 import net.evadeclient.util.Tokens;
 import net.evadeclient.util.UiFont.Role;
-import net.minecraft.client.MinecraftClient;
-
+import net.minecraft.client.Minecraft;
 import java.util.List;
 
 /**
@@ -72,7 +71,7 @@ public final class ProfilesPage {
         Button.draw(k, "create", right - cwid, top + 4, cwid, Button.Size.MD, Button.Variant.PRIMARY, "Create", "plus", true, this::create);
         int iw = Button.width(k, "Import", Button.Size.MD, null, false);
         Button.draw(k, "import", right - cwid - 6 - iw, top + 4, iw, Button.Size.MD, Button.Variant.SECONDARY, "Import", null, true, () -> {
-            var r = profiles.importProfile(MinecraftClient.getInstance().keyboard.getClipboard());
+            var r = profiles.importProfile(Minecraft.getInstance().keyboardHandler.getClipboard());
             if (r.ok()) Notifications.push("Profile imported", r.name() + " is ready to use", true);
             else Notifications.push(r.error().title, r.error().detail, false);
         });
@@ -101,7 +100,7 @@ public final class ProfilesPage {
         if ((st & Kit.FOCUSED) != 0) Paint.focusRing(k, x, y, x + w, y + h, Tokens.R_MD, Tokens.FOCUS_RING);
         k.hit(id, x, y, x + w, y + h, () -> {
             var profiles = EvadeClient.profiles;
-            String clip = MinecraftClient.getInstance().keyboard.getClipboard();
+            String clip = Minecraft.getInstance().keyboardHandler.getClipboard();
             if (clip != null && !clip.isBlank()) {
                 var r = profiles.importProfile(clip);
                 if (r.ok()) { Notifications.push("Profile imported", r.name() + " is ready to use", true); return; }
@@ -133,9 +132,9 @@ public final class ProfilesPage {
     }
 
     private static String currentServer() {
-        MinecraftClient mc = MinecraftClient.getInstance();
-        if (mc.isInSingleplayer() || mc.getCurrentServerEntry() == null) return null;
-        return mc.getCurrentServerEntry().address;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.isLocalServer() || mc.getCurrentServer() == null) return null;
+        return mc.getCurrentServer().ip;
     }
 
     private void row(Kit k, String name, boolean active, int total, int x, int y, int w) {
@@ -186,7 +185,7 @@ public final class ProfilesPage {
         Button.draw(k, id + "#copy", right - cpw, Math.round(cy - 12), cpw, Button.Size.MD, Button.Variant.GHOST, "Copy code", null, true, () -> {
             String code = profiles.shareCode(name);
             if (code != null) {
-                MinecraftClient.getInstance().keyboard.setClipboard(code);
+                Minecraft.getInstance().keyboardHandler.setClipboard(code);
                 Notifications.push("Code copied", "Share it; anyone can paste it into Import", true);
             }
         });

@@ -1,10 +1,9 @@
 package net.evadeclient.gui.title;
 
 import net.evadeclient.EvadeClient;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.texture.NativeImage;
-import net.minecraft.util.Identifier;
-
+import net.minecraft.client.Minecraft;
+import net.minecraft.resources.Identifier;
+import com.mojang.blaze3d.platform.NativeImage;
 import java.io.InputStream;
 
 /**
@@ -17,7 +16,7 @@ import java.io.InputStream;
 public final class PanoramaYaw {
     private PanoramaYaw() {}
 
-    private static final Identifier BASE = Identifier.ofVanilla("textures/gui/title/background/panorama");
+    private static final Identifier BASE = Identifier.withDefaultNamespace("textures/gui/title/background/panorama");
     /** GL cube map layer order (+X, -X, +Y, -Y, +Z, -Z) to the panorama file suffixes, as the game uploads them. */
     private static final String[] LAYER_FILES = {"_1.png", "_3.png", "_5.png", "_4.png", "_0.png", "_2.png"};
     private static final int S = 64;
@@ -34,18 +33,18 @@ public final class PanoramaYaw {
         if (faces != null) return true;
         if (failed) return false;
         try {
-            var rm = MinecraftClient.getInstance().getResourceManager();
+            var rm = Minecraft.getInstance().getResourceManager();
             float[][] out = new float[6][];
             for (int i = 0; i < 6; i++) {
-                Identifier id = BASE.withSuffixedPath(LAYER_FILES[i]);
+                Identifier id = BASE.withSuffix(LAYER_FILES[i]);
                 var res = rm.getResource(id);
                 if (res.isEmpty()) { failed = true; return false; }
-                try (InputStream in = res.get().getInputStream(); NativeImage img = NativeImage.read(in)) {
+                try (InputStream in = res.get().open(); NativeImage img = NativeImage.read(in)) {
                     float[] lum = new float[S * S];
                     int w = img.getWidth(), h = img.getHeight();
                     for (int y = 0; y < S; y++) {
                         for (int x = 0; x < S; x++) {
-                            int c = img.getColorArgb(Math.min(w - 1, (x * w + w / 2) / S), Math.min(h - 1, (y * h + h / 2) / S));
+                            int c = img.getPixel(Math.min(w - 1, (x * w + w / 2) / S), Math.min(h - 1, (y * h + h / 2) / S));
                             lum[y * S + x] = (0.2126f * (c >> 16 & 255) + 0.7152f * (c >> 8 & 255) + 0.0722f * (c & 255)) / 255f;
                         }
                     }

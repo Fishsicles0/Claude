@@ -1,5 +1,6 @@
 package net.evadeclient.gametest;
 
+import net.evadeclient.util.Keys;
 import net.evadeclient.EvadeClient;
 import net.evadeclient.gui.EvadeMenu;
 import net.evadeclient.gui.kit.Kit;
@@ -18,10 +19,8 @@ import net.evadeclient.setting.Setting;
 import net.evadeclient.util.Keybinds;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
-import net.minecraft.client.option.KeyBinding;
-import net.minecraft.client.util.InputUtil;
-import org.lwjgl.glfw.GLFW;
-
+import net.minecraft.client.KeyMapping;
+import com.mojang.blaze3d.platform.InputConstants;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -116,11 +115,11 @@ public final class SettingsFixesTest {
 
     // ------------------------------------------------------------------ fresh-install keys
 
-    private static int code(InputUtil.Key k) {
-        return switch (k.getCategory()) {
-            case KEYSYM -> k.getCode();
-            case MOUSE -> KeySetting.mouseCode(k.getCode());
-            default -> GLFW.GLFW_KEY_UNKNOWN;
+    private static int code(InputConstants.Key k) {
+        return switch (k.getType()) {
+            case KEYSYM -> k.getValue();
+            case MOUSE -> KeySetting.mouseCode(k.getValue());
+            default -> Keys.NONE;
         };
     }
 
@@ -131,11 +130,11 @@ public final class SettingsFixesTest {
                 for (Setting<?> s : m.getSettings()) {
                     if (!(s instanceof KeySetting ks)) continue;
                     int def = ks.getDefault();
-                    if (def == GLFW.GLFW_KEY_UNKNOWN) continue;
-                    for (KeyBinding kb : c.options.allKeys) {
+                    if (def == Keys.NONE) continue;
+                    for (KeyMapping kb : c.options.keyMappings) {
                         boolean vanilla;
                         try { vanilla = "minecraft".equals(kb.getCategory().id().getNamespace()); } catch (RuntimeException e) { vanilla = true; }
-                        if (vanilla && code(kb.getDefaultKey()) == def) out.add(m.getName() + "/" + s.getName() + " = " + kb.getId());
+                        if (vanilla && code(kb.getDefaultKey()) == def) out.add(m.getName() + "/" + s.getName() + " = " + kb.getName());
                     }
                 }
             return String.join(", ", out);
@@ -144,9 +143,9 @@ public final class SettingsFixesTest {
         int[] keys = ctx.computeOnClient(c -> new int[]{
                 ((KeySetting) setting(EvadeClient.modules.get(Zoom.class), "Zoom Key")).getDefault(),
                 ((KeySetting) setting(EvadeClient.modules.get(PartyPing.class), "Ping Key")).getDefault()});
-        check(keys[0] == GLFW.GLFW_KEY_Z && keys[1] == GLFW.GLFW_KEY_R,
+        check(keys[0] == InputConstants.KEY_Z && keys[1] == InputConstants.KEY_R,
                 "Fresh install: Zoom on Z (not Save Hotbar's C), Party Ping on R (not pick block's middle click)");
-        check(ctx.computeOnClient(c -> Keybinds.gameCode(c.options.pickItemKey) == KeySetting.mouseCode(GLFW.GLFW_MOUSE_BUTTON_MIDDLE)),
+        check(ctx.computeOnClient(c -> Keybinds.gameCode(c.options.keyPickItem) == KeySetting.mouseCode(InputConstants.MOUSE_BUTTON_MIDDLE)),
                 "Pick block is still the game's middle click");
     }
 
@@ -155,10 +154,10 @@ public final class SettingsFixesTest {
     /** Moves the real cursor to the middle of the left half of a hit's area on the open menu. */
     private static boolean pointAt(ClientGameTestContext ctx, String id) {
         double[] p = ctx.computeOnClient(c -> {
-            if (!(c.currentScreen instanceof EvadeMenu m)) return null;
+            if (!(c.screen instanceof EvadeMenu m)) return null;
             Kit.Hit h = m.kit().hitForTest(id);
             if (h == null) return null;
-            double s = m.viewScaleForTest() * c.getWindow().getScaleFactor();
+            double s = m.viewScaleForTest() * c.getWindow().getGuiScale();
             return new double[]{(h.x1() + (h.x2() - h.x1()) * 0.3) * s, (h.y1() + h.y2()) / 2.0 * s};
         });
         if (p == null) return false;
@@ -170,7 +169,7 @@ public final class SettingsFixesTest {
     /** Whether the hit is drawn and wholly inside the settings list (between its top and bottom edges). */
     private static boolean inList(ClientGameTestContext ctx, String id) {
         return ctx.computeOnClient(c -> {
-            if (!(c.currentScreen instanceof EvadeMenu m)) return false;
+            if (!(c.screen instanceof EvadeMenu m)) return false;
             Kit.Hit h = m.kit().hitForTest(id), top = m.kit().hitForTest("set#top"), bottom = m.kit().hitForTest("set#bottom");
             return h != null && top != null && bottom != null && h.y1() >= top.y2() + 4 && h.y2() <= bottom.y1() - 4;
         });
@@ -180,16 +179,16 @@ public final class SettingsFixesTest {
     private static void scrollTo(ClientGameTestContext ctx, String id, String labelRow) {
         for (int i = 0; i < 20 && !inList(ctx, id); i++) {
             double[] p = ctx.computeOnClient(c -> {
-                EvadeMenu m = (EvadeMenu) c.currentScreen;
+                EvadeMenu m = (EvadeMenu) c.screen;
                 Kit.Hit h = m.kit().hitForTest(labelRow);
                 if (h == null) h = m.kit().hitForTest("setbar");
-                double s = m.viewScaleForTest() * c.getWindow().getScaleFactor();
+                double s = m.viewScaleForTest() * c.getWindow().getGuiScale();
                 return new double[]{(h.x1() + 12) * s, (h.y1() + h.y2()) / 2.0 * s};
             });
             ctx.getInput().setCursorPos(p[0], p[1]);
             ctx.waitTicks(1);
             boolean below = ctx.computeOnClient(c -> {
-                EvadeMenu m = (EvadeMenu) c.currentScreen;
+                EvadeMenu m = (EvadeMenu) c.screen;
                 Kit.Hit h = m.kit().hitForTest(id), top = m.kit().hitForTest("set#top");
                 return h == null || top == null || h.y1() >= top.y2();
             });
@@ -224,9 +223,9 @@ public final class SettingsFixesTest {
         // Scrolling the list, then passing over the slider mid-gesture, keeps scrolling the list.
         ctx.runOnClient(c -> level.set(10.0));
         double[] row = ctx.computeOnClient(c -> {
-            EvadeMenu m = (EvadeMenu) c.currentScreen;
+            EvadeMenu m = (EvadeMenu) c.screen;
             Kit.Hit h = m.kit().hitForTest(label);
-            double s = m.viewScaleForTest() * c.getWindow().getScaleFactor();
+            double s = m.viewScaleForTest() * c.getWindow().getGuiScale();
             return new double[]{(h.x1() + 20) * s, (h.y1() + h.y2()) / 2.0 * s};
         });
         ctx.getInput().setCursorPos(row[0], row[1]); // the row's label, not the slider

@@ -12,9 +12,8 @@ import net.evadeclient.util.Benchmark;
 import net.evadeclient.util.ServerRules;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
-import net.minecraft.client.gui.Click;
-import net.minecraft.client.input.MouseInput;
-
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.input.MouseButtonInfo;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -36,7 +35,7 @@ public final class MapsTest {
     }
 
     private static WorldMapScreen screen(ClientGameTestContext ctx) {
-        return ctx.computeOnClient(c -> c.currentScreen instanceof WorldMapScreen s ? s : null);
+        return ctx.computeOnClient(c -> c.screen instanceof WorldMapScreen s ? s : null);
     }
 
     static void run(ClientGameTestContext ctx, TestSingleplayerContext sp) {
@@ -70,8 +69,8 @@ public final class MapsTest {
         double us = Double.parseDouble(stats.substring(0, stats.indexOf(' ')));
         check(us < 3000, "Mapping stays within its per-tick budget (" + stats + ")");
         // The first spot is out of range now but still explored: the Minimap draws it from the shared tiles.
-        boolean unloadedButExplored = ctx.computeOnClient(c -> c.world.getChunkManager().getChunk(0, 0, net.minecraft.world.chunk.ChunkStatus.FULL, false) == null && MapStore.revision(0, 0) != 0);
-        check(unloadedButExplored || ctx.computeOnClient(c -> c.options.getClampedViewDistance() >= 30),
+        boolean unloadedButExplored = ctx.computeOnClient(c -> c.level.getChunkSource().getChunk(0, 0, net.minecraft.world.level.chunk.status.ChunkStatus.FULL, false) == null && MapStore.revision(0, 0) != 0);
+        check(unloadedButExplored || ctx.computeOnClient(c -> c.options.getEffectiveRenderDistance() >= 30),
                 "Explored tiles outlive the loaded chunks (the Minimap reads them beyond the loaded area)");
         int painted = ctx.computeOnClient(c -> EvadeClient.modules.get(MinimapHud.class).paintedChunks());
         check(painted > 0, "Minimap paints from the shared map (" + painted + " chunks)");
@@ -110,19 +109,19 @@ public final class MapsTest {
         int before = ctx.computeOnClient(c -> EvadeClient.modules.get(Waypoints.class).allInWorld().size());
         float[] spot = ctx.computeOnClient(c -> map.screenAtForTest(980.5, 20.5));
         ctx.runOnClient(c -> {
-            map.mouseClicked(new Click(spot[0], spot[1], new MouseInput(0, 0)), false);
-            map.mouseReleased(new Click(spot[0], spot[1], new MouseInput(0, 0)));
+            map.mouseClicked(new MouseButtonEvent(spot[0], spot[1], new MouseButtonInfo(0, 0)), false);
+            map.mouseReleased(new MouseButtonEvent(spot[0], spot[1], new MouseButtonInfo(0, 0)));
         });
         Waypoints.Point added = ctx.computeOnClient(c -> {
             var all = EvadeClient.modules.get(Waypoints.class).allInWorld();
             return all.size() == before + 1 ? all.get(all.size() - 1) : null;
         });
         check(added != null && Math.abs(added.x() - 980) <= 1 && Math.abs(added.z() - 20) <= 1, "Clicking the map adds a waypoint there (" + added + ")");
-        ctx.runOnClient(c -> map.mouseClicked(new Click(spot[0], spot[1], new MouseInput(1, 0)), false));
+        ctx.runOnClient(c -> map.mouseClicked(new MouseButtonEvent(spot[0], spot[1], new MouseButtonInfo(1, 0)), false));
         ctx.waitTicks(2);
         check(added.equals(ctx.computeOnClient(c -> map.menuForTest())), "Right-clicking a waypoint opens its menu");
         ctx.takeScreenshot("world-map-waypoint-menu");
-        ctx.runOnClient(c -> { map.mouseClicked(new Click(2, 200, new MouseInput(0, 0)), false); EvadeClient.modules.get(Waypoints.class).deletePoint(added); });
+        ctx.runOnClient(c -> { map.mouseClicked(new MouseButtonEvent(2, 200, new MouseButtonInfo(0, 0)), false); EvadeClient.modules.get(Waypoints.class).deletePoint(added); });
 
         // Save and reload from disk.
         int[] probe = ctx.computeOnClient(c -> new int[]{MapStore.column(1002, 8), MapStore.column(8, 8), MapStore.column(-20, 30)});
@@ -143,10 +142,10 @@ public final class MapsTest {
         // A server that switches the Minimap off switches the World Map off too (and closes it).
         ctx.runOnClient(c -> ServerRules.apply("{\"disable\":[\"Minimap\"]}".getBytes(StandardCharsets.UTF_8)));
         ctx.waitTicks(3);
-        boolean[] blocked = ctx.computeOnClient(c -> new boolean[]{EvadeClient.modules.get(WorldMap.class).isEnabled(), c.currentScreen instanceof WorldMapScreen});
+        boolean[] blocked = ctx.computeOnClient(c -> new boolean[]{EvadeClient.modules.get(WorldMap.class).isEnabled(), c.screen instanceof WorldMapScreen});
         ctx.runOnClient(c -> WorldMapScreen.open(null));
         ctx.waitTicks(2);
-        boolean reopened = ctx.computeOnClient(c -> c.currentScreen instanceof WorldMapScreen);
+        boolean reopened = ctx.computeOnClient(c -> c.screen instanceof WorldMapScreen);
         ctx.runOnClient(c -> ServerRules.apply("{\"disable\":[]}".getBytes(StandardCharsets.UTF_8)));
         ctx.waitTicks(3);
         check(!blocked[0] && !blocked[1] && !reopened, "Disabling the Minimap by server rules disables the World Map");

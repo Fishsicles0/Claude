@@ -1,17 +1,20 @@
 package net.evadeclient.cosmetics;
 
-import net.minecraft.client.model.ModelPart;
-import net.minecraft.client.render.LightmapTextureManager;
-import net.minecraft.client.render.OverlayTexture;
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.render.RenderLayers;
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.render.command.OrderedRenderCommandQueue;
-import net.minecraft.client.render.entity.model.PlayerEntityModel;
-import net.minecraft.client.render.entity.state.PlayerEntityRenderState;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.item.ItemDisplayContext;
-import net.minecraft.util.Identifier;
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.model.player.PlayerModel;
+import net.minecraft.client.renderer.LightTexture;
+//#if MC26
+//#else
+import net.minecraft.client.renderer.MultiBufferSource;
+//#endif
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.entity.state.AvatarRenderState;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.ItemDisplayContext;
 import org.joml.Quaternionf;
 
 /**
@@ -26,27 +29,34 @@ public final class CosmeticDraw {
 
     /** Where parts go: the world's command queue, or straight into buffers (GUI preview). */
     public interface Sink {
-        void part(ModelPart part, MatrixStack m, RenderLayer layer, int light, int color, boolean glint);
+        void part(ModelPart part, PoseStack m, RenderType layer, int light, int color, boolean glint);
     }
 
-    public record QueueSink(OrderedRenderCommandQueue queue) implements Sink {
+    public record QueueSink(SubmitNodeCollector queue) implements Sink {
         @Override
-        public void part(ModelPart part, MatrixStack m, RenderLayer layer, int light, int color, boolean glint) {
-            queue.submitModelPart(part, m, layer, light, OverlayTexture.DEFAULT_UV, null, false, glint, color, null, 0);
+        public void part(ModelPart part, PoseStack m, RenderType layer, int light, int color, boolean glint) {
+            //#if MC26
+            //$$ queue.submitModelPart(part, m, layer, light, OverlayTexture.NO_OVERLAY, null, color, 0);
+            //#else
+            queue.submitModelPart(part, m, layer, light, OverlayTexture.NO_OVERLAY, null, false, glint, color, null, 0);
+            //#endif
         }
     }
 
-    public record BufferSink(VertexConsumerProvider buffers) implements Sink {
+    //#if MC26
+    //#else
+    public record BufferSink(MultiBufferSource buffers) implements Sink {
         @Override
-        public void part(ModelPart part, MatrixStack m, RenderLayer layer, int light, int color, boolean glint) {
-            part.render(m, buffers.getBuffer(layer), light, OverlayTexture.DEFAULT_UV, color);
+        public void part(ModelPart part, PoseStack m, RenderType layer, int light, int color, boolean glint) {
+            part.render(m, buffers.getBuffer(layer), light, OverlayTexture.NO_OVERLAY, color);
         }
     }
+    //#endif
 
     private CosmeticDraw() {}
 
     /** Everything {@code d} shows on {@code model} (posed for this frame). */
-    public static void player(RenderData d, PlayerEntityModel model, PlayerEntityRenderState s, MatrixStack m, Sink sink, int light) {
+    public static void player(RenderData d, PlayerModel model, AvatarRenderState s, PoseStack m, Sink sink, int light) {
         for (Slot slot : BODY_SLOTS) {
             if (!d.shows(slot)) continue;
             Loadout.Worn worn = d.loadout.get(slot);
@@ -58,7 +68,7 @@ public final class CosmeticDraw {
         if (d.emote != null && d.emote.item().hasModel()) model(d, model, s, m, sink, light, d.emote.item(), Slot.EMOTE, -1);
     }
 
-    private static void model(RenderData d, PlayerEntityModel model, PlayerEntityRenderState s, MatrixStack m, Sink sink, int light,
+    private static void model(RenderData d, PlayerModel model, AvatarRenderState s, PoseStack m, Sink sink, int light,
                               CosmeticItem item, Slot slot, int rgb) {
         CosmeticModel cm = CosmeticAssets.model(item);
         if (cm == null || cm.itemSpace) return;
@@ -68,14 +78,14 @@ public final class CosmeticDraw {
         Identifier glow = cm.glow == null ? null : cm.glow.id;
         if (slot == Slot.PET) {
             // the pet rides beside your head: it turns with your head and drops with your shoulders when you sneak
-            d.petHeadYaw = model.head.yaw;
-            d.petDrop = model.body.originY;
+            d.petHeadYaw = model.head.yRot;
+            d.petDrop = model.body.y;
         }
         for (CosmeticModel.Bone b : cm.drawOrder) {
             if (b.part() == null) continue;
             int a = Math.round(255 * Math.max(0, Math.min(1, d.alpha * b.alpha)));
             if (a <= 3) continue;
-            m.push();
+            m.pushPose();
             CosmeticModel.Bone root = b;
             while (root.parent != null) root = root.parent;
             attach(model, root.attach, m);
@@ -83,42 +93,42 @@ public final class CosmeticDraw {
             chain(b, s, d, m);
             int color = a << 24 | (b.tint && rgb >= 0 ? rgb : 0xFFFFFF);
             boolean translucent = b.translucent() || a < 255 || cm.tex.partialAlpha;
-            sink.part(b.part(), m, layer(cm, b, translucent), b.emissive ? LightmapTextureManager.MAX_LIGHT_COORDINATE : light, color, false);
+            sink.part(b.part(), m, layer(cm, b, translucent), b.emissive ? LightTexture.FULL_BRIGHT : light, color, false);
             if (glow != null) {
                 // emissive.png: added on top at full brightness (additive, so black = no glow); fades with the bone
                 int g = a;
                 int c = 0xFF << 24 | (g << 16) | (g << 8) | g;
-                sink.part(b.part(), m, RenderLayers.eyes(glow), LightmapTextureManager.MAX_LIGHT_COORDINATE, c, false);
+                sink.part(b.part(), m, RenderTypes.eyes(glow), LightTexture.FULL_BRIGHT, c, false);
                 CosmeticsPerf.glowParts++;
             }
-            m.pop();
+            m.popPose();
         }
     }
 
     /** Parents first, then the bone itself. */
-    private static void chain(CosmeticModel.Bone b, PlayerEntityRenderState s, RenderData d, MatrixStack m) {
+    private static void chain(CosmeticModel.Bone b, AvatarRenderState s, RenderData d, PoseStack m) {
         if (b.parent != null) chain(b.parent, s, d, m);
         bone(b, s, d, d == null ? 0 : d.time, m);
     }
 
-    private static RenderLayer layer(CosmeticModel cm, CosmeticModel.Bone b, boolean translucent) {
-        if (b.emissive) return RenderLayers.entityTranslucentEmissive(cm.texture);
+    private static RenderType layer(CosmeticModel cm, CosmeticModel.Bone b, boolean translucent) {
+        if (b.emissive) return RenderTypes.entityTranslucentEmissive(cm.texture);
         // cut-out for solid parts (never sorts wrong, no blending cost); translucent, sorted back to front, for glass,
         // see-through parts and fading
-        return translucent ? RenderLayers.entityTranslucent(cm.texture) : RenderLayers.entityCutoutNoCull(cm.texture);
+        return translucent ? RenderTypes.entityTranslucent(cm.texture) : RenderTypes.entityCutoutNoCull(cm.texture);
     }
 
-    private static void attach(PlayerEntityModel model, CosmeticModel.Attach at, MatrixStack m) {
+    private static void attach(PlayerModel model, CosmeticModel.Attach at, PoseStack m) {
         if (at == CosmeticModel.Attach.ROOT || at == CosmeticModel.Attach.ITEM) {
-            model.getRootPart().applyTransform(m);
+            model.root().translateAndRotate(m);
             return;
         }
-        model.getRootPart().applyTransform(m);
+        model.root().translateAndRotate(m);
         switch (at) {
-            case HEAD -> model.head.applyTransform(m);
-            case RIGHT_ARM -> model.rightArm.applyTransform(m);
-            case LEFT_ARM -> model.leftArm.applyTransform(m);
-            default -> model.body.applyTransform(m);
+            case HEAD -> model.head.translateAndRotate(m);
+            case RIGHT_ARM -> model.rightArm.translateAndRotate(m);
+            case LEFT_ARM -> model.leftArm.translateAndRotate(m);
+            default -> model.body.translateAndRotate(m);
         }
     }
 
@@ -137,7 +147,7 @@ public final class CosmeticDraw {
      * The bone's pivot, rest rotation and animation, on the stack. {@code s} and {@code d} may be null (item skins);
      * without motion data (the Wardrobe preview) animations run on time alone.
      */
-    static void bone(CosmeticModel.Bone b, PlayerEntityRenderState s, RenderData d, float t, MatrixStack m) {
+    static void bone(CosmeticModel.Bone b, AvatarRenderState s, RenderData d, float t, PoseStack m) {
         float px = b.px / 16f, py = b.py / 16f, pz = b.pz / 16f;
         float pitch = b.pitch, yaw = b.yaw, roll = b.roll, dy = 0;
         CosmeticModel.Anim an = b.anim;
@@ -147,7 +157,7 @@ public final class CosmeticDraw {
             // few degrees behind when you turn; it sits lower with your shoulders when you sneak
             if (d.petDrop != 0) m.translate(0, d.petDrop / 16f, 0);
             float orbit = d.petHeadYaw - (motion ? Math.max(-CosmeticMotion.PET_LAG, Math.min(CosmeticMotion.PET_LAG, d.petLag)) * DEG : 0);
-            if (orbit != 0) m.multiply(new Quaternionf().rotationY(orbit));
+            if (orbit != 0) m.mulPose(new Quaternionf().rotationY(orbit));
         }
         float sy = 1;
         m.translate(px, py, pz);
@@ -157,15 +167,15 @@ public final class CosmeticDraw {
                 case "cape" -> {
                     float f36, f37, f38;
                     if (motion) { f36 = d.capeLift; f37 = d.capeSwing; f38 = d.capeSide; }
-                    else { f36 = s == null ? 0 : s.field_53536; f37 = s == null ? 0 : s.field_53537; f38 = s == null ? 0 : s.field_53538; }
+                    else { f36 = s == null ? 0 : s.capeFlap; f37 = s == null ? 0 : s.capeLean; f38 = s == null ? 0 : s.capeLean2; }
                     // the same swing a vanilla cape has (it hangs from the shoulders and follows movement), sprung
-                    m.multiply(new Quaternionf().rotateX((6f + f37 / 2f + f36) * DEG).rotateZ(f38 / 2f * DEG).rotateY((180f - f38 / 2f) * DEG));
+                    m.mulPose(new Quaternionf().rotateX((6f + f37 / 2f + f36) * DEG).rotateZ(f38 / 2f * DEG).rotateY((180f - f38 / 2f) * DEG));
                 }
                 case "wing" -> {
                     float base = an.base(), amp = an.amp(), clock, fold;
                     if (motion) { clock = d.wingClock; amp *= d.wingAmp; fold = smooth(d.fold); }
-                    else { clock = t; fold = s != null && s.sneaking ? 1 : 0; }
-                    if (s != null && s.isGliding) { base *= 0.35f; amp *= 0.4f; }
+                    else { clock = t; fold = s != null && s.isDiscrete ? 1 : 0; }
+                    if (s != null && s.isFallFlying) { base *= 0.35f; amp *= 0.4f; }
                     // folded: swept back by `fold` degrees, beating only a little
                     base += an.fold() * fold;
                     amp *= 1 - 0.75f * fold;
@@ -211,7 +221,7 @@ public final class CosmeticDraw {
             }
         }
         if (dy != 0) m.translate(0, dy / 16f, 0);
-        if (pitch != 0 || yaw != 0 || roll != 0) m.multiply(new Quaternionf().rotationZYX(roll * DEG, yaw * DEG, pitch * DEG));
+        if (pitch != 0 || yaw != 0 || roll != 0) m.mulPose(new Quaternionf().rotationZYX(roll * DEG, yaw * DEG, pitch * DEG));
         if (sy != 1) m.scale(1f, sy, 1f);
         m.translate(-px, -py, -pz);
     }
@@ -231,17 +241,17 @@ public final class CosmeticDraw {
      * Your item skin in place of the item, held in {@code ctx} (first or third person). The matrix stack is at the
      * hand, before the item's own display transform, exactly where vanilla would draw the item model.
      */
-    public static boolean itemSkin(CosmeticItem item, ItemDisplayContext ctx, MatrixStack m, OrderedRenderCommandQueue q, int light, boolean glint) {
+    public static boolean itemSkin(CosmeticItem item, ItemDisplayContext ctx, PoseStack m, SubmitNodeCollector q, int light, boolean glint) {
         CosmeticModel cm = CosmeticAssets.model(item);
         if (cm == null || !cm.itemSpace) return false;
-        boolean left = ctx.isLeftHand();
+        boolean left = ctx.leftHand();
         boolean first = ctx == ItemDisplayContext.FIRST_PERSON_LEFT_HAND || ctx == ItemDisplayContext.FIRST_PERSON_RIGHT_HAND;
         CosmeticModel.Display d = first ? cm.firstPerson : cm.thirdPerson;
-        m.push();
+        m.pushPose();
         // like vanilla's item Transformation.apply: mirrored for the left hand, pixels to blocks
         float ry = left ? -d.ry() : d.ry(), rz = left ? -d.rz() : d.rz();
         m.translate((left ? -1 : 1) * d.tx() / 16f, d.ty() / 16f, d.tz() / 16f);
-        m.multiply(new Quaternionf().rotationXYZ(d.rx() * DEG, ry * DEG, rz * DEG));
+        m.mulPose(new Quaternionf().rotationXYZ(d.rx() * DEG, ry * DEG, rz * DEG));
         m.scale(d.sx(), d.sy(), d.sz());
         m.translate(-0.5f, -0.5f, -0.5f);
         float t = (float) Emotes.clock();
@@ -249,18 +259,18 @@ public final class CosmeticDraw {
         cm.updateTextures();
         for (CosmeticModel.Bone b : cm.drawOrder) {
             if (b.part() == null) continue;
-            m.push();
+            m.pushPose();
             itemChain(b, t, m);
-            sink.part(b.part(), m, layer(cm, b, b.translucent() || cm.tex.partialAlpha), b.emissive ? LightmapTextureManager.MAX_LIGHT_COORDINATE : light, 0xFFFFFFFF, glint && !b.emissive);
-            if (cm.glow != null) sink.part(b.part(), m, RenderLayers.eyes(cm.glow.id), LightmapTextureManager.MAX_LIGHT_COORDINATE, 0xFFFFFFFF, false);
-            m.pop();
+            sink.part(b.part(), m, layer(cm, b, b.translucent() || cm.tex.partialAlpha), b.emissive ? LightTexture.FULL_BRIGHT : light, 0xFFFFFFFF, glint && !b.emissive);
+            if (cm.glow != null) sink.part(b.part(), m, RenderTypes.eyes(cm.glow.id), LightTexture.FULL_BRIGHT, 0xFFFFFFFF, false);
+            m.popPose();
         }
-        m.pop();
+        m.popPose();
         CosmeticsPerf.drew();
         return true;
     }
 
-    private static void itemChain(CosmeticModel.Bone b, float t, MatrixStack m) {
+    private static void itemChain(CosmeticModel.Bone b, float t, PoseStack m) {
         if (b.parent != null) itemChain(b.parent, t, m);
         bone(b, null, null, t, m);
     }

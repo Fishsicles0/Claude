@@ -912,7 +912,7 @@ final class ContentPage {
         String sortLabel = browseSort.label;
         dropdown(g, "c-bsort", x + w - 190, y, 190, "Sort: " + sortLabel);
         browseRect = searchBox(g, browseField, x + sw + 12, y, w - sw - 12 - 190 - 12,
-                "Search " + browseType.label.toLowerCase(Locale.ROOT) + " for " + InstallerCore.MC_VERSION);
+                "Search " + browseType.label.toLowerCase(Locale.ROOT) + " for " + InstallerCore.mc());
         y += 50;
         h -= 50;
         // filters
@@ -1128,7 +1128,7 @@ final class ContentPage {
     /** Downloads a modpack's newest Fabric 1.21.11 .mrpack from Modrinth and imports it into a new instance. */
     private Launcher.Instance importFromModrinth(Mods.Hit h, InstallerCore.Progress p) throws Exception {
         ContentApi.Version ver = ContentApi.newest(h.projectId(), List.of("fabric"));
-        if (ver == null) throw new IOException(h.title() + " has no version for Fabric " + InstallerCore.MC_VERSION);
+        if (ver == null) throw new IOException(h.title() + " has no version for Fabric " + InstallerCore.mc());
         Path tmp = Launcher.dataDir().resolve("downloads").resolve("pack-" + Long.toHexString(System.nanoTime()) + ".mrpack");
         try {
             p.update(0.02, "Downloading " + h.title());
@@ -1265,7 +1265,7 @@ final class ContentPage {
         g.setColor(DIM);
         int ly = iy + 26;
         for (String l : LauncherView.wrapLines(g, "Import a Modrinth modpack (.mrpack) or a friend's share code. Each one becomes a new instance with Evade added on top. "
-                + "Only modpacks for Minecraft " + InstallerCore.MC_VERSION + " with Fabric work.", cw - 52, 4)) { g.drawString(l, ix, ly); ly += 19; }
+                + "Only modpacks for Minecraft " + InstallerCore.mc() + " with Fabric work.", cw - 52, 4)) { g.drawString(l, ix, ly); ly += 19; }
         int by = ly + 14;
         v.smallPrimary(g, "c-impfile", ix, by, cw - 52, 42, "Import a .mrpack file…", "download");
         v.ghostButton(g, "c-impbrowse", ix, by + 54, (cw - 52 - 12) / 2, 40, "Find modpacks", false, "search");
@@ -2072,7 +2072,7 @@ final class ContentPage {
                     try {
                         ContentApi.Project pr = p.projectId() != null ? ContentApi.project(p.projectId()) : ModChecks.findProject(p.needId());
                         if (pr == null) {
-                            ui(() -> v.toast(ModChecks.pretty(p.needId()) + " isn't on Modrinth for Fabric " + InstallerCore.MC_VERSION + ": get it where the mod that needs it says"));
+                            ui(() -> v.toast(ModChecks.pretty(p.needId()) + " isn't on Modrinth for Fabric " + InstallerCore.mc() + ": get it where the mod that needs it says"));
                             return;
                         }
                         List<String> names = Mods.install(core, sel.dir, new Mods.Hit(pr.id(), pr.slug(), pr.title(), "", "", 0, 0), (f, m) -> { });

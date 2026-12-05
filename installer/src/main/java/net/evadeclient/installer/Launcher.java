@@ -143,6 +143,8 @@ final class Launcher {
         final String id;
         final Path dir;
         String name;
+        /** The Minecraft version it's for ({@link GameVersions}); set when it's made and never changed. */
+        String mc = GameVersions.DEFAULT.id();
         int memoryGb;
         boolean perf = true, shaders = false, voice = true;
         /** Resource pack features (connected textures, CIT, ETF/EMF, skies; on by default) and dynamic lights (off). */
@@ -204,6 +206,10 @@ final class Launcher {
         String name = InstallerCore.str(o, "name");
         Instance i = new Instance(id, dir, name != null && !name.isBlank() ? name : DEFAULT_ID.equals(id) ? DEFAULT_NAME : id);
         JsonObject marker = InstallerCore.readMarker(dir);
+        // Instances from before versions existed are on the version their install marker names (1.21.11).
+        String mc = InstallerCore.str(o, "minecraft");
+        if (mc == null && marker != null) mc = InstallerCore.str(marker, "minecraft");
+        i.mc = GameVersions.orDefault(mc).id();
         if (o.size() == 0) {
             // A folder from the old installer: its options are whatever it installed, its memory whatever its profile says.
             if (marker != null) {
@@ -245,12 +251,14 @@ final class Launcher {
 
     /** Works out {@link Instance#pending} against the release on evadeclient.com (unknown while it's being checked). */
     static void check(Instance i, InstallerCore.Release r) {
+        if (r != null && !r.minecraft().equals(i.mc)) return; // another version's list says nothing about this one
         i.pending = r == null ? null : InstallerCore.updateReason(i.dir, r, i.perf, i.voice, i.shaders, i.packs, i.lights, i.optional, i.shaderPacks);
     }
 
     static void save(Instance i) throws IOException {
         JsonObject o = new JsonObject();
         o.addProperty("name", i.name);
+        o.addProperty("minecraft", i.mc);
         o.addProperty("memoryGb", i.memoryGb);
         o.addProperty("perf", i.perf);
         o.addProperty("shaders", i.shaders);
@@ -344,9 +352,16 @@ final class Launcher {
      */
     static Instance create(Settings s, List<Instance> all, String name, String copyFrom, int memoryGb, boolean perf,
                            boolean shaders, boolean voice) throws IOException {
+        return create(s, all, name, copyFrom, memoryGb, perf, shaders, voice, GameVersions.DEFAULT.id());
+    }
+
+    /** The same, for Minecraft {@code minecraft} (one of {@link GameVersions#ALL}). */
+    static Instance create(Settings s, List<Instance> all, String name, String copyFrom, int memoryGb, boolean perf,
+                           boolean shaders, boolean voice, String minecraft) throws IOException {
         Path mc = s.minecraftDir();
         String id = newId(mc, name);
         Instance i = new Instance(id, instancesRoot(mc).resolve(id), uniqueName(all, name, null));
+        i.mc = GameVersions.orDefault(minecraft).id();
         i.memoryGb = memoryGb;
         i.perf = perf;
         i.shaders = shaders;
@@ -428,13 +443,15 @@ final class Launcher {
     static InstallerCore.Options options(Settings s, Instance i, boolean copySettings, boolean updateClips, boolean writeJava) {
         String java = null;
         if (writeJava) {
-            String want = s.javaPath == null ? "" : s.javaPath.strip();
+            // The Java path in Settings is for Evade's 1.21.11 (Java 21). A newer Minecraft needs a newer Java, which
+            // the Minecraft Launcher brings itself, so those instances never get the override.
+            String want = s.javaPath == null || GameVersions.orDefault(i.mc).java() > 21 ? "" : s.javaPath.strip();
             // Blank removes only an override the launcher wrote itself; one the player set in the launcher stays.
             if (!want.isEmpty()) java = want;
             else if (i.javaDirWritten != null) java = "";
         }
         return new InstallerCore.Options(s.minecraftDir(), i.dir, i.memoryGb, copySettings, i.voice, i.perf, updateClips, i.shaders,
-                i.profileKey(), i.profileName(), java, i.packs, i.lights, i.optional, i.shaderPacks);
+                i.profileKey(), i.profileName(), java, i.packs, i.lights, i.optional, i.shaderPacks, i.mc);
     }
 
     /** Copies a folder tree, leaving out top-level entries named in {@code skip}. */

@@ -6,11 +6,11 @@ import net.evadeclient.module.Module;
 import net.evadeclient.setting.BooleanSetting;
 import net.evadeclient.setting.ColorSetting;
 import net.evadeclient.setting.NumberSetting;
-import net.minecraft.client.render.DrawStyle;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.ItemEntity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.entity.projectile.ProjectileEntity;
+import net.minecraft.gizmos.GizmoStyle;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.Projectile;
 
 /**
  * Restyles the game's own hitbox view (F3+B): box colour and line width, the eye-height line, the look arrow, and
@@ -50,9 +50,9 @@ public class Hitboxes extends Module {
 
     /** Whether F3+B should draw {@code e}'s hitbox under the type filters. */
     public boolean shows(Entity e) {
-        if (e instanceof PlayerEntity) return players.get();
+        if (e instanceof Player) return players.get();
         if (e instanceof ItemEntity) return items.get();
-        if (e instanceof ProjectileEntity) return projectiles.get();
+        if (e instanceof Projectile) return projectiles.get();
         return others.get();
     }
 
@@ -60,11 +60,11 @@ public class Hitboxes extends Module {
      * The style for one of vanilla's outlines, given the colour vanilla chose: the main box and the eye line get
      * their colours (a hidden eye line gets a style that draws nothing), every outline gets the line width.
      */
-    public DrawStyle restyle(int vanillaStroke) {
+    public GizmoStyle restyle(int vanillaStroke) {
         float width = lineWidth.getFloat();
-        if (vanillaStroke == VANILLA_BOX) return DrawStyle.stroked(boxColor.get(), width);
-        if (vanillaStroke == VANILLA_EYE) return eyeLine.get() ? DrawStyle.stroked(eyeColor.get(), width) : new DrawStyle(0, 0f, 0);
-        return DrawStyle.stroked(vanillaStroke, width);
+        if (vanillaStroke == VANILLA_BOX) return GizmoStyle.stroke(boxColor.get(), width);
+        if (vanillaStroke == VANILLA_EYE) return eyeLine.get() ? GizmoStyle.stroke(eyeColor.get(), width) : new GizmoStyle(0, 0f, 0);
+        return GizmoStyle.stroke(vanillaStroke, width);
     }
 
     /** The colour for vanilla's centre point (white like the box, so it follows Box Color). */

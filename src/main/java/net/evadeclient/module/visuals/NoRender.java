@@ -8,12 +8,12 @@ import net.evadeclient.module.Module;
 import net.evadeclient.setting.BooleanSetting;
 import net.evadeclient.setting.NumberSetting;
 import net.evadeclient.util.Notifications;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.client.toast.AdvancementToast;
-import net.minecraft.client.toast.RecipeToast;
-import net.minecraft.client.toast.Toast;
-import net.minecraft.client.toast.TutorialToast;
-import net.minecraft.entity.effect.StatusEffects;
+import net.minecraft.client.gui.components.toasts.AdvancementToast;
+import net.minecraft.client.gui.components.toasts.RecipeToast;
+import net.minecraft.client.gui.components.toasts.Toast;
+import net.minecraft.client.gui.components.toasts.TutorialToast;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.world.effect.MobEffects;
 
 /**
  * Hides screen clutter: the fire overlay (always, or only while fire can't hurt you), pumpkin blur, the nausea and
@@ -73,8 +73,8 @@ public class NoRender extends Module {
         NoRender nr = active();
         if (nr == null || !nr.fire.get()) return false;
         if (!nr.fireOnlyImmune.get()) return true;
-        ClientPlayerEntity p = mc.player;
-        return p != null && (p.hasStatusEffect(StatusEffects.FIRE_RESISTANCE) || p.getAbilities().invulnerable || p.isFireImmune());
+        LocalPlayer p = mc.player;
+        return p != null && (p.hasEffect(MobEffects.FIRE_RESISTANCE) || p.getAbilities().invulnerable || p.fireImmune());
     }
 
     /** Totem Size % as a scale for the totem pop animation (1 when NoRender is off). */
@@ -111,10 +111,10 @@ public class NoRender extends Module {
     public void onTick() {
         if (!vignetteMoved) return;
         vignetteMoved = false;
-        var vignette = mc.options.getVignette();
-        if (!vignette.getValue()) return;
-        vignette.setValue(false);
-        mc.options.write();
+        var vignette = mc.options.vignette();
+        if (!vignette.get()) return;
+        vignette.set(false);
+        mc.options.save();
         Notifications.push("No Render", "Vignette is now in Video Settings", true);
     }
 }

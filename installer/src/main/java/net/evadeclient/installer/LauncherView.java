@@ -63,7 +63,7 @@ public final class LauncherView extends JPanel {
     /** The sidebar's width as drawn this frame (it slides between the two), and the content area right of it. */
     int SIDE = SIDE_OPEN, CX = SIDE_OPEN + 26, CW = W - CX - 26;
 
-    enum Page { HOME, INSTANCES, MODS, CLIPS, GAME, SETTINGS }
+    enum Page { HOME, INSTANCES, VERSIONS, MODS, CLIPS, GAME, SETTINGS }
 
     /** Something the launcher told the player (the bell lists them). */
     record Notice(String title, String body, long at, boolean error) {}
@@ -88,6 +88,8 @@ public final class LauncherView extends JPanel {
         default void updateLauncher() {}
         default void select(Launcher.Instance i) {}
         default void createInstance(String name, String copyFrom) {}
+        /** Versions page: play Minecraft {@code mc} (its instance, made first when there's none). */
+        default void playVersion(String mc) {}
         default void rename(Launcher.Instance i, String name) {}
         default void duplicate(Launcher.Instance i) {}
         default void delete(Launcher.Instance i) {}
@@ -232,6 +234,8 @@ public final class LauncherView extends JPanel {
     final ViewExtras extras;
     /** Import from other launchers, drag and drop, templates, optional extras, safe mode, shortcuts, memory advice. */
     final LauncherTools tools;
+    /** The Versions page (pick which Minecraft to play); see {@link VersionsPage}. */
+    final VersionsPage versions;
 
     record Popup(String id, int x, int y, int w, List<String[]> items) {}
     record Modal(String kind, String title, String body, String confirm, Launcher.Instance target, Mods.Entry mod, int index) {
@@ -355,6 +359,7 @@ public final class LauncherView extends JPanel {
         extras = new ViewExtras(this);
         extras.installKeys();
         tools = new LauncherTools(this);
+        versions = new VersionsPage(this);
 
         MouseAdapter ma = new MouseAdapter() {
             @Override public void mouseMoved(MouseEvent e) {
@@ -528,11 +533,13 @@ public final class LauncherView extends JPanel {
         if (extras.click(id)) { repaint(); return; }
         if (tools.click(id)) { repaint(); return; }
         if (content.click(id)) { repaint(); return; }
+        if (versions.click(id)) { repaint(); return; }
         switch (id) {
             case "close" -> { if (play != Play.UPDATING) actions.close(); }
             case "min" -> { if (w instanceof java.awt.Frame f) f.setState(java.awt.Frame.ICONIFIED); }
             case "nav-home" -> showPage(Page.HOME);
             case "nav-instances" -> showPage(Page.INSTANCES);
+            case "nav-versions" -> { versions.focus = null; showPage(Page.VERSIONS); }
             case "nav-mods" -> showPage(Page.MODS);
             case "nav-clips" -> showPage(Page.CLIPS);
             case "nav-game" -> showPage(Page.GAME);
@@ -878,6 +885,7 @@ public final class LauncherView extends JPanel {
         switch (page) {
             case HOME -> { if (firstRun()) paintSetup(g); else paintHome(g); }
             case INSTANCES -> paintInstances(g);
+            case VERSIONS -> versions.paint(g);
             case MODS -> search = content.paint(g);
             case CLIPS -> clipsBox = clipsBoxShown = paintClips(g);
             case GAME -> game.paintPage(g);
@@ -1035,9 +1043,9 @@ public final class LauncherView extends JPanel {
 
     private void paintRail(Graphics2D g) {
         g.drawImage(mark, (RAIL - 40) / 2, 26, 40, 40, null);
-        String[][] nav = {{"nav-home", "Home", "home"}, {"nav-instances", "Instances", "instances"}, {"nav-mods", "Mods", "puzzle"},
-                {"nav-clips", "Clips", "clip"}, {"nav-game", "Game", "pulse"}};
-        Page[] pages = {Page.HOME, Page.INSTANCES, Page.MODS, Page.CLIPS, Page.GAME};
+        String[][] nav = {{"nav-home", "Home", "home"}, {"nav-instances", "Instances", "instances"}, {"nav-versions", "Versions", "layers"},
+                {"nav-mods", "Mods", "puzzle"}, {"nav-clips", "Clips", "clip"}, {"nav-game", "Game", "pulse"}};
+        Page[] pages = {Page.HOME, Page.INSTANCES, Page.VERSIONS, Page.MODS, Page.CLIPS, Page.GAME};
         // one selection for the whole rail that glides (and stretches) between items
         int sel = -1;
         for (int i = 0; i <= nav.length; i++) if (page == (i == nav.length ? Page.SETTINGS : pages[i])) sel = i;
@@ -1472,7 +1480,7 @@ public final class LauncherView extends JPanel {
         // what it is
         g.setFont(inter.deriveFont(14.5f));
         g.setColor(Obsidian.N900);
-        String meta = "Minecraft " + InstallerCore.MC_VERSION;
+        String meta = "Minecraft " + InstallerCore.mc();
         if (sel != null && sel.installed != null) meta += "  ·  Fabric " + sel.installed.loaderVersion();
         if (sel != null) meta += "  ·  " + sel.memoryGb + " GB" + (sel.installed != null ? "  ·  " + sel.modCount + " mods" : "");
         g.drawString(ellipsizeEnd(g, meta, w - 40), x, y + 162);
@@ -2474,8 +2482,8 @@ public final class LauncherView extends JPanel {
         // version chips
         int cx = x;
         String[] chips = release != null
-                ? new String[]{"Minecraft " + InstallerCore.MC_VERSION, "Fabric " + release.loaderVersion(), "Fabric API " + InstallerCore.shortVersion(release.fabricApiVersion())}
-                : new String[]{"Minecraft " + InstallerCore.MC_VERSION, releaseError != null ? "Offline" : "Checking versions…"};
+                ? new String[]{"Minecraft " + InstallerCore.mc(), "Fabric " + release.loaderVersion(), "Fabric API " + InstallerCore.shortVersion(release.fabricApiVersion())}
+                : new String[]{"Minecraft " + InstallerCore.mc(), releaseError != null ? "Offline" : "Checking versions…"};
         g.setFont(inter.deriveFont(11.5f));
         for (String c : chips) {
             int w = g.getFontMetrics().stringWidth(c) + 22;
@@ -2541,7 +2549,7 @@ public final class LauncherView extends JPanel {
         Color ic = DIM;
         if (releaseError != null) { info = EvadeInstaller.sentence(releaseError) + " Check your connection and press Retry."; ic = LauncherTheme.DANGER; }
         else if (release == null) info = "Checking for the latest version…";
-        else info = "Evade Client " + release.evadeVersion() + " for Minecraft " + InstallerCore.MC_VERSION;
+        else info = "Evade Client " + release.evadeVersion() + " for Minecraft " + InstallerCore.mc();
         List<String> lines = wrapLines(g, info, w - 14, 2);
         int iy = y + h - 108 - 16 * (lines.size() - 1);
         g.setColor(ic);
@@ -2854,7 +2862,7 @@ public final class LauncherView extends JPanel {
         }
         g.setFont(inter.deriveFont(11f));
         g.setColor(FAINT);
-        String facet = "Fabric · " + InstallerCore.MC_VERSION;
+        String facet = "Fabric · " + InstallerCore.mc();
         g.drawString(facet, x + w - 18 - g.getFontMetrics().stringWidth(facet), y + 26);
 
         int ly = y + 58, lh = h - 58;
@@ -2993,7 +3001,7 @@ public final class LauncherView extends JPanel {
         g.setColor(FAINT);
         int hy = ry + rh + 24;
         String hint = h >= 56 + 4 * 66 + 84 ? "Java: only set one if you know you need it. The Minecraft Launcher picks the right Java for "
-                + InstallerCore.MC_VERSION + "; a path set here is used by every Evade instance (javaw.exe on Windows)."
+                + "each version; a path set here is used by every 1.21.11 instance (javaw.exe on Windows)."
                 : ""; // the row already says "Optional: leave empty" (CRITIQUE3: the hint was said twice)
         for (String line : wrapLines(g, hint, iw, 3)) {
             if (hy > y + h - 16) break;

@@ -11,14 +11,14 @@ import net.evadeclient.setting.ColorSetting;
 import net.evadeclient.setting.ModeSetting;
 import net.evadeclient.setting.NumberSetting;
 import net.evadeclient.util.Theme;
-import net.minecraft.client.font.TextRenderer;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.entity.Entity;
-import net.minecraft.text.Text;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.GlobalPos;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.core.Direction;
+import net.minecraft.core.GlobalPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * A horizontal compass strip showing your heading (or the heading of the player you're spectating, or of the
@@ -89,8 +89,8 @@ public class CompassHud extends HudElementModule {
     @Override
     public boolean shouldShow() {
         if (!super.shouldShow()) return false;
-        if (mc.inGameHud != null && mc.inGameHud.getPlayerListHud() instanceof net.evadeclient.mixin.PlayerListHudAccessor list
-                && list.evade$isVisible() && !(mc.currentScreen instanceof net.evadeclient.gui.HudEditorScreen)) {
+        if (mc.gui != null && mc.gui.getTabList() instanceof net.evadeclient.mixin.PlayerListHudAccessor list
+                && list.evade$isVisible() && !(mc.screen instanceof net.evadeclient.gui.HudEditorScreen)) {
             int sh = HudDraw.screenHeight();
             return sh <= 0 || resolveY(sh) >= sh / 3;
         }
@@ -130,21 +130,21 @@ public class CompassHud extends HudElementModule {
     }
 
     @Override
-    public void render(DrawContext ctx, int left, int top, boolean preview) {
+    public void render(GuiGraphics ctx, int left, int top, boolean preview) {
         Entity cam = mc.getCameraEntity() != null ? mc.getCameraEntity() : mc.player;
-        if (cam == null || mc.world == null) { empty = true; return; }
-        float td = mc.getRenderTickCounter().getTickProgress(true);
+        if (cam == null || mc.level == null) { empty = true; return; }
+        float td = mc.getDeltaTracker().getGameTimeDeltaPartialTick(true);
         boolean camera = headingSource.is("Camera");
-        var view = mc.gameRenderer.getCamera();
-        float yaw = MathHelper.wrapDegrees(camera ? view.getYaw() : cam.getYaw(td));
-        Vec3d from = camera ? view.getCameraPos() : cam.getLerpedPos(td);
+        var view = mc.gameRenderer.getMainCamera();
+        float yaw = Mth.wrapDegrees(camera ? view.yRot() : cam.getViewYRot(td));
+        Vec3 from = camera ? view.position() : cam.getPosition(td);
 
         boolean showReadout = !readout.is("Off");
         boolean above = showReadout && readoutPosition.is("Above");
         width = stripWidth.getInt();
         height = showReadout ? STRIP + READOUT : STRIP;
         int s = above ? top + READOUT : top; // top of the strip
-        var tr = mc.textRenderer;
+        var tr = mc.font;
         if (background.get()) Theme.hudBox(ctx, left, top, width, height);
 
         float fovDeg = Math.max(1f, fov.getFloat());
@@ -172,32 +172,32 @@ public class CompassHud extends HudElementModule {
             while (step > 0 && step * pxPerDeg < 3) step = step * 2 > 45 ? 0 : step * 2;
             for (int deg = 0; step > 0 && deg < 360; deg += step) {
                 if (labelGap(deg, labelStep, pxPerDeg) < labelClear || (numbers && deg % 30 == 0)) continue;
-                float rel = MathHelper.wrapDegrees(deg - yaw);
+                float rel = Mth.wrapDegrees(deg - yaw);
                 if (Math.abs(rel) > half) continue;
                 int px = Math.round(center + rel * pxPerDeg);
                 ctx.fill(px, s + 6, px + 1, s + 10, faded(faint, rel, half));
             }
 
             for (int i = 0; i < n; i++) {
-                float rel = MathHelper.wrapDegrees(i * labelStep - yaw);
+                float rel = Mth.wrapDegrees(i * labelStep - yaw);
                 if (Math.abs(rel) > half) continue;
                 int px = Math.round(center + rel * pxPerDeg);
                 String l = labels[i];
                 int c = l.equals("N") ? northColor.get() : i % (n / 4) == 0 ? label : dim;
-                Text t = styled(l);
-                net.evadeclient.hud.HudDraw.shadowed(ctx, tr, t, px - tr.getWidth(t) / 2, s + 4, faded(c, rel, half, 0.5f));
+                Component t = styled(l);
+                net.evadeclient.hud.HudDraw.shadowed(ctx, tr, t, px - tr.width(t) / 2, s + 4, faded(c, rel, half, 0.5f));
             }
 
             if (numbers) {
-                var m = ctx.getMatrices();
+                var m = ctx.pose();
                 for (int deg = 0; deg < 360; deg += 30) {
                     if (labelGap(deg, labelStep, pxPerDeg) < labelClear + 4) continue;
-                    float rel = MathHelper.wrapDegrees(deg - yaw);
+                    float rel = Mth.wrapDegrees(deg - yaw);
                     if (Math.abs(rel) > half) continue;
                     float px = center + rel * pxPerDeg;
-                    Text t = styled(String.valueOf(Math.floorMod(deg + 180, 360)));
+                    Component t = styled(String.valueOf(Math.floorMod(deg + 180, 360)));
                     m.pushMatrix();
-                    m.translate(px - tr.getWidth(t) * 0.25f, s + 6);
+                    m.translate(px - tr.width(t) * 0.25f, s + 6);
                     m.scale(0.5f, 0.5f);
                     net.evadeclient.hud.HudDraw.shadowed(ctx, tr, t, 0, 0, faded(dim, rel, half));
                     m.popMatrix();
@@ -211,10 +211,10 @@ public class CompassHud extends HudElementModule {
 
         ctx.fill(center, s + 1, center + 1, s + 4, pointerColor.get());
         if (showReadout) {
-            String text = readoutText(yaw, mc.player != null && mc.player.hasReducedDebugInfo());
-            Text t = styled(text);
+            String text = readoutText(yaw, mc.player != null && mc.player.isReducedDebugInfo());
+            Component t = styled(text);
             // Wholly outside the strip (never straddling its edge), 2 units off it, with 2 units free below it.
-            net.evadeclient.hud.HudDraw.shadowed(ctx, tr, t, center - tr.getWidth(t) / 2, above ? top + 1 : top + STRIP + 2, dim);
+            net.evadeclient.hud.HudDraw.shadowed(ctx, tr, t, center - tr.width(t) / 2, above ? top + 1 : top + STRIP + 2, dim);
         }
     }
 
@@ -241,7 +241,7 @@ public class CompassHud extends HudElementModule {
         String point = LABELS_8[Math.floorMod(Math.round(yaw / 45f), 8)];
         return switch (readout.get()) {
             case "Degrees + Point" -> reduced ? point : heading + "° " + point;
-            case "Point + Axis" -> point + " (" + axis(Direction.fromHorizontalDegrees(yaw)) + ")";
+            case "Point + Axis" -> point + " (" + axis(Direction.fromYRot(yaw)) + ")";
             default -> reduced ? point : heading + "°";
         };
     }
@@ -261,7 +261,7 @@ public class CompassHud extends HudElementModule {
      * Waypoints (from the Waypoints mod's per-tick list), your last death, the world spawn and your target, each
      * as a small triangle at the top of the strip. Never entities.
      */
-    private void drawMarkers(DrawContext ctx, TextRenderer tr, Vec3d from, float yaw, int left, int s, int center,
+    private void drawMarkers(GuiGraphics ctx, Font tr, Vec3 from, float yaw, int left, int s, int center,
                              float half, float pxPerDeg) {
         boolean wpOn = waypointMarkers.get(), deathOn = deathMarker.get();
         Waypoints wp = EvadeClient.modules == null ? null : EvadeClient.modules.get(Waypoints.class);
@@ -278,14 +278,14 @@ public class CompassHud extends HudElementModule {
         }
         // Where Waypoints keeps no death points, the death the server told the client about (as a recovery compass).
         if (deathOn && mc.player != null && (!fromWaypoints || !wp.recordsDeaths())) {
-            GlobalPos death = mc.player.getLastDeathPos().orElse(null);
-            if (death != null && death.dimension() == mc.world.getRegistryKey())
+            GlobalPos death = mc.player.getLastDeathLocation().orElse(null);
+            if (death != null && death.dimension() == mc.level.dimension())
                 marker(ctx, tr, from, death.pos().getX() + 0.5, death.pos().getZ() + 0.5, -1, yaw, left, s, center,
                         half, pxPerDeg, Waypoints.deathColor(), "Death");
         }
         if (spawnMarker.get()) {
-            GlobalPos spawn = mc.world.getSpawnPoint().globalPos();
-            if (spawn.dimension() == mc.world.getRegistryKey())
+            GlobalPos spawn = mc.level.getRespawnData().globalPos();
+            if (spawn.dimension() == mc.level.dimension())
                 marker(ctx, tr, from, spawn.pos().getX() + 0.5, spawn.pos().getZ() + 0.5, -1, yaw, left, s, center,
                         half, pxPerDeg, SPAWN_COLOR, "Spawn");
         }
@@ -303,7 +303,7 @@ public class CompassHud extends HudElementModule {
     private record Pin(int side, int color, String name, double dist) {}
     private final Pin[] pinned = new Pin[2];
 
-    private void pinLabel(DrawContext ctx, TextRenderer tr, Pin p, int left, int s) {
+    private void pinLabel(GuiGraphics ctx, Font tr, Pin p, int left, int s) {
         int side = p.side(), color = p.color();
         int px = side > 0 ? left + width - 6 : left + 6; // inside the strip's padding, clear of the rounded corner
         // Tip pointing out of the strip, towards the way to turn.
@@ -318,12 +318,12 @@ public class CompassHud extends HudElementModule {
      * arrow at the end of the strip it is past. Beside it, on the side away from the pointer, its name (target,
      * death, spawn) and distance at half size. {@code dist} below 0 means "work it out from {@code from}".
      */
-    private void marker(DrawContext ctx, TextRenderer tr, Vec3d from, double x, double z, double dist, float yaw,
+    private void marker(GuiGraphics ctx, Font tr, Vec3 from, double x, double z, double dist, float yaw,
                         int left, int s, int center, float half, float pxPerDeg, int color, String name) {
         double dx = x - from.x, dz = z - from.z;
         if (dx * dx + dz * dz < 0.25) return; // standing on it: no bearing to show
         float bearing = (float) Math.toDegrees(Math.atan2(-dx, dz));
-        float rel = MathHelper.wrapDegrees(bearing - yaw);
+        float rel = Mth.wrapDegrees(bearing - yaw);
         int px, side = 0;
         if (Math.abs(rel) <= half) {
             px = Math.round(center + rel * pxPerDeg);
@@ -345,7 +345,7 @@ public class CompassHud extends HudElementModule {
         label(ctx, tr, name, dist, color, side, px, left, s);
     }
 
-    private void label(DrawContext ctx, TextRenderer tr, String name, double dist, int color, int side, int px, int left, int s) {
+    private void label(GuiGraphics ctx, Font tr, String name, double dist, int color, int side, int px, int left, int s) {
         int center = left + width / 2;
         boolean showDist = markerDistance.get();
         if (name == null && !showDist) return;

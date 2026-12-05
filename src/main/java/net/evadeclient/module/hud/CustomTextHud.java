@@ -3,8 +3,7 @@ package net.evadeclient.module.hud;
 import net.evadeclient.module.TextHudModule;
 import net.evadeclient.setting.StringSetting;
 import net.evadeclient.util.Placeholders;
-import net.minecraft.text.Text;
-
+import net.minecraft.network.chat.Component;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -43,24 +42,24 @@ public class CustomTextHud extends TextHudModule {
     }
 
     @Override
-    protected List<Text> styledLines(boolean preview) {
+    protected List<Component> styledLines(boolean preview) {
         String t = template();
         if (t.isEmpty()) {
-            List<Text> out = new ArrayList<>(1);
-            if (preview) out.add(Text.literal(getName()));
+            List<Component> out = new ArrayList<>(1);
+            if (preview) out.add(Component.literal(getName()));
             return out;
         }
-        List<Text> out = new ArrayList<>(Placeholders.lines(t));
+        List<Component> out = new ArrayList<>(Placeholders.lines(t));
         // Blank lines (e.g. a condition that is off) take no room; all blank hides the widget.
         out.removeIf(l -> l.getString().isBlank());
-        if (out.isEmpty() && preview) out.add(Text.literal(getName()));
+        if (out.isEmpty() && preview) out.add(Component.literal(getName()));
         return out;
     }
 
     @Override
     protected List<String> lines(boolean preview) {
         List<String> out = new ArrayList<>();
-        for (Text t : styledLines(preview)) out.add(t.getString());
+        for (Component t : styledLines(preview)) out.add(t.getString());
         return out;
     }
 }

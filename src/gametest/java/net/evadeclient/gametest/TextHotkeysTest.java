@@ -1,5 +1,7 @@
 package net.evadeclient.gametest;
 
+import net.evadeclient.util.Keys;
+import com.mojang.blaze3d.platform.InputConstants;
 import net.evadeclient.EvadeClient;
 import net.evadeclient.gui.EvadeMenu;
 import net.evadeclient.gui.TextHotkeysScreen;
@@ -9,7 +11,6 @@ import net.evadeclient.util.Keybinds;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.fabricmc.loader.api.FabricLoader;
-import org.lwjgl.glfw.GLFW;
 
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -36,8 +37,8 @@ public final class TextHotkeysTest {
     /** Two keys nothing else uses (so pressing them only does what this test expects). */
     private static int[] freeKeys(ClientGameTestContext ctx) {
         return ctx.computeOnClient(c -> {
-            int[] candidates = {GLFW.GLFW_KEY_KP_8, GLFW.GLFW_KEY_KP_9, GLFW.GLFW_KEY_KP_6, GLFW.GLFW_KEY_KP_5,
-                    GLFW.GLFW_KEY_J, GLFW.GLFW_KEY_U, GLFW.GLFW_KEY_I, GLFW.GLFW_KEY_O, GLFW.GLFW_KEY_N};
+            int[] candidates = {InputConstants.KEY_NUMPAD8, InputConstants.KEY_NUMPAD9, InputConstants.KEY_NUMPAD6, InputConstants.KEY_NUMPAD5,
+                    InputConstants.KEY_J, InputConstants.KEY_U, InputConstants.KEY_I, InputConstants.KEY_O, InputConstants.KEY_N};
             List<Integer> free = new ArrayList<>();
             for (int k : candidates) if (Keybinds.conflictNames(k, 0, null).isEmpty() && free.size() < 2) free.add(k);
             return new int[]{free.get(0), free.get(1)};
@@ -119,10 +120,10 @@ public final class TextHotkeysTest {
         });
         ctx.waitTicks(2);
         int c0 = sent(ctx);
-        ctx.getInput().holdKey(GLFW.GLFW_KEY_LEFT_CONTROL);
+        ctx.getInput().holdKey(InputConstants.KEY_LCONTROL);
         ctx.waitTicks(2);
         tap(ctx, a);
-        ctx.getInput().releaseKey(GLFW.GLFW_KEY_LEFT_CONTROL);
+        ctx.getInput().releaseKey(InputConstants.KEY_LCONTROL);
         ctx.waitTicks(2);
         int c1 = sent(ctx);
         String comboSent = ctx.computeOnClient(c -> th().lastSentForTest);
@@ -173,25 +174,25 @@ public final class TextHotkeysTest {
         ctx.waitTicks(2);
         ctx.runOnClient(c -> EvadeClient.commands.handleChat(".hotkeys"));
         ctx.waitTicks(4);
-        boolean opened = ctx.computeOnClient(c -> c.currentScreen instanceof TextHotkeysScreen);
+        boolean opened = ctx.computeOnClient(c -> c.screen instanceof TextHotkeysScreen);
         check(opened, ".hotkeys opens the Text Hotkeys editor");
-        ctx.runOnClient(c -> ((TextHotkeysScreen) c.currentScreen).addNewForTest());
+        ctx.runOnClient(c -> ((TextHotkeysScreen) c.screen).addNewForTest());
         ctx.waitTicks(2);
         ctx.getInput().typeChars("typed in editor");
         ctx.waitTicks(2);
         ctx.runOnClient(c -> {
-            var s = (TextHotkeysScreen) c.currentScreen;
+            var s = (TextHotkeysScreen) c.screen;
             s.captureKeyForTest(th().hotkeys().size() - 1);
         });
-        ctx.getInput().holdKey(GLFW.GLFW_KEY_LEFT_SHIFT);
+        ctx.getInput().holdKey(InputConstants.KEY_LSHIFT);
         ctx.waitTicks(1);
         ctx.getInput().pressKey(b);
         ctx.waitTicks(1);
-        ctx.getInput().releaseKey(GLFW.GLFW_KEY_LEFT_SHIFT);
+        ctx.getInput().releaseKey(InputConstants.KEY_LSHIFT);
         ctx.waitTicks(2);
         String edited = ctx.computeOnClient(c -> {
             Hotkey h = th().hotkeys().get(th().hotkeys().size() - 1);
-            return h.text + "|" + h.keyText() + "|" + ((TextHotkeysScreen) c.currentScreen).capturingForTest();
+            return h.text + "|" + h.keyText() + "|" + ((TextHotkeysScreen) c.screen).capturingForTest();
         });
         String expectKey = ctx.computeOnClient(c -> Keybinds.comboName(b, Keybinds.SHIFT));
         check(edited.equals("typed in editor|" + expectKey + "|false"), "Editor: typing sets the text and the key box captures a Shift combo (" + edited + ")");
@@ -206,7 +207,7 @@ public final class TextHotkeysTest {
         check(longLen == TextHotkeys.MAX_CHARS, "Editor: text is capped at 256 characters (" + longLen + ")");
 
         String presets = ctx.computeOnClient(c -> {
-            var s = (TextHotkeysScreen) c.currentScreen;
+            var s = (TextHotkeysScreen) c.screen;
             int before = th().hotkeys().size();
             s.addPresetForTest(0); // gg
             s.addPresetForTest(5); // /msg <name>
@@ -218,12 +219,12 @@ public final class TextHotkeysTest {
         String nameGuard = ctx.computeOnClient(c -> {
             TextHotkeys t = th();
             Hotkey msg = t.hotkeys().get(t.hotkeys().size() - 1);
-            msg.key = GLFW.GLFW_KEY_KP_DIVIDE;
+            msg.key = InputConstants.KEY_NUMPADEQUALS;
             t.resetGapForTest();
             int before = t.sentCountForTest;
-            t.pressForTest(GLFW.GLFW_KEY_KP_DIVIDE, 0);
+            t.pressForTest(InputConstants.KEY_NUMPADEQUALS, 0);
             String r = t.sentCountForTest == before ? "held" : "sent";
-            msg.key = GLFW.GLFW_KEY_UNKNOWN;
+            msg.key = Keys.NONE;
             String exp = t.expand("on {server} at {time}");
             return r + "|" + exp;
         });
@@ -231,10 +232,10 @@ public final class TextHotkeysTest {
                 "Presets: /msg <name> isn't sent until the name is filled in; {server} and {time} fill in (" + nameGuard + ")");
         // Esc leaves the text box, closes the open hotkey, then the editor, which saves.
         for (int i = 0; i < 3; i++) {
-            ctx.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+            ctx.getInput().pressKey(InputConstants.KEY_ESCAPE);
             ctx.waitTicks(2);
         }
-        boolean closed = ctx.computeOnClient(c -> c.currentScreen == null);
+        boolean closed = ctx.computeOnClient(c -> c.screen == null);
         String file = ctx.computeOnClient(c -> {
             try {
                 return Files.readString(FabricLoader.getInstance().getConfigDir().resolve("evade").resolve("config.json"), StandardCharsets.UTF_8);
@@ -248,7 +249,7 @@ public final class TextHotkeysTest {
         String migrated = ctx.computeOnClient(c -> {
             try {
                 Path tmp = Files.createTempFile("evade-old-hotkeys", ".json");
-                Files.writeString(tmp, "{\"Text Hotkeys\":{\"settings\":{\"Hotkey 1 Key\":" + GLFW.GLFW_KEY_KP_7
+                Files.writeString(tmp, "{\"Text Hotkeys\":{\"settings\":{\"Hotkey 1 Key\":" + InputConstants.KEY_NUMPAD7
                         + ",\"Hotkey 1 Text\":\"gg\",\"Hotkey 2 Key\":-1,\"Hotkey 2 Text\":\"\",\"Hotkey 4 Key\":-1,"
                         + "\"Hotkey 4 Text\":\"/spawn\",\"Confirmation\":true}}}", StandardCharsets.UTF_8);
                 EvadeClient.config.loadFrom(tmp);
@@ -260,7 +261,7 @@ public final class TextHotkeysTest {
                 return "error " + e;
             }
         });
-        check(migrated.equals("gg@" + GLFW.GLFW_KEY_KP_7 + ";/spawn@" + GLFW.GLFW_KEY_UNKNOWN + ";"),
+        check(migrated.equals("gg@" + InputConstants.KEY_NUMPAD7 + ";/spawn@" + Keys.NONE + ";"),
                 "Old nine-slot configs migrate to the hotkey list (" + migrated + ")");
 
         // 8. The menu's search finds it as a macro / auto text / one click.

@@ -1,7 +1,10 @@
 package net.evadeclient.module.misc;
 
+import net.evadeclient.util.Keys;
+import com.mojang.blaze3d.platform.InputConstants;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.evadeclient.EvadeClient;
 import net.evadeclient.command.CommandManager;
 import net.evadeclient.command.CommandManager.CommandError;
@@ -25,15 +28,13 @@ import net.evadeclient.util.InvUtil;
 import net.evadeclient.util.Notifications;
 import net.evadeclient.util.ServerRules;
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.client.render.VertexConsumer;
-import net.minecraft.client.world.ClientWorld;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.util.Util;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.hit.HitResult;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.Vec3d;
-import org.lwjgl.glfw.GLFW;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -62,13 +63,13 @@ public class Schematics extends Module {
 
     // -- schematic
     private final StatusSetting schematicRow = add((StatusSetting) new StatusSetting("Schematic", this::schematicLabel, "click: choose")
-            .onClick(() -> net.evadeclient.gui.SchematicBrowserScreen.open(mc.currentScreen))
+            .onClick(() -> net.evadeclient.gui.SchematicBrowserScreen.open(mc.screen))
             .describe("The schematic you’re building. Click to pick one from your schematics folder (also .schem list)."));
     private final StatusSetting folderRow = add((StatusSetting) new StatusSetting("Schematics Folder", () -> "schematics", "click: open folder")
             .onClick(Schematics::openFolder)
             .describe("Opens the game folder’s schematics folder: put .litematic, .schem and .nbt files here."));
     private final StatusSetting materialsRow = add((StatusSetting) new StatusSetting("Material List", this::materialsLabel, "click: open")
-            .onClick(() -> net.evadeclient.gui.MaterialListScreen.open(mc.currentScreen))
+            .onClick(() -> net.evadeclient.gui.MaterialListScreen.open(mc.screen))
             .describe("What the schematic needs, what’s already placed and what you carry; copy it as text (also .schem materials)."));
     private final ModeSetting placeAt = add(new ModeSetting("Place At", "Feet", "Feet", "Looked-at Block")
             .describe("Where a newly loaded schematic starts: its corner at your feet, or next to the block you look at."));
@@ -106,27 +107,27 @@ public class Schematics extends Module {
     // -- keys
     private final BooleanSetting lockPlacement = add(new BooleanSetting("Lock Placement", false)
             .describe("Stops the nudge, turn and mirror keys from moving the schematic by accident."));
-    private final KeySetting nudgeForward = add(new KeySetting("Nudge Forward", GLFW.GLFW_KEY_UP)
+    private final KeySetting nudgeForward = add(new KeySetting("Nudge Forward", InputConstants.KEY_UP)
             .describe("Moves the schematic one block the way you face."));
-    private final KeySetting nudgeBack = add(new KeySetting("Nudge Back", GLFW.GLFW_KEY_DOWN)
+    private final KeySetting nudgeBack = add(new KeySetting("Nudge Back", InputConstants.KEY_DOWN)
             .describe("Moves the schematic one block towards you."));
-    private final KeySetting nudgeLeft = add(new KeySetting("Nudge Left", GLFW.GLFW_KEY_LEFT)
+    private final KeySetting nudgeLeft = add(new KeySetting("Nudge Left", InputConstants.KEY_LEFT)
             .describe("Moves the schematic one block to your left."));
-    private final KeySetting nudgeRight = add(new KeySetting("Nudge Right", GLFW.GLFW_KEY_RIGHT)
+    private final KeySetting nudgeRight = add(new KeySetting("Nudge Right", InputConstants.KEY_RIGHT)
             .describe("Moves the schematic one block to your right."));
-    private final KeySetting nudgeUp = add(new KeySetting("Nudge Up", GLFW.GLFW_KEY_PAGE_UP)
+    private final KeySetting nudgeUp = add(new KeySetting("Nudge Up", InputConstants.KEY_PAGEUP)
             .describe("Moves the schematic one block up."));
-    private final KeySetting nudgeDown = add(new KeySetting("Nudge Down", GLFW.GLFW_KEY_PAGE_DOWN)
+    private final KeySetting nudgeDown = add(new KeySetting("Nudge Down", InputConstants.KEY_PAGEDOWN)
             .describe("Moves the schematic one block down."));
-    private final KeySetting rotateKey = add(new KeySetting("Rotate Key", GLFW.GLFW_KEY_UNKNOWN)
+    private final KeySetting rotateKey = add(new KeySetting("Rotate Key", Keys.NONE)
             .describe("Turns the schematic a quarter turn clockwise (also .schem rotate)."));
-    private final KeySetting mirrorKey = add(new KeySetting("Mirror Key", GLFW.GLFW_KEY_UNKNOWN)
+    private final KeySetting mirrorKey = add(new KeySetting("Mirror Key", Keys.NONE)
             .describe("Steps the mirror: none, front-back, left-right (also .schem mirror)."));
-    private final KeySetting layerUpKey = add(new KeySetting("Layer Up Key", GLFW.GLFW_KEY_UNKNOWN)
+    private final KeySetting layerUpKey = add(new KeySetting("Layer Up Key", Keys.NONE)
             .describe("Shows the next layer up (switches Layers to Single if it’s on All)."));
-    private final KeySetting layerDownKey = add(new KeySetting("Layer Down Key", GLFW.GLFW_KEY_UNKNOWN)
+    private final KeySetting layerDownKey = add(new KeySetting("Layer Down Key", Keys.NONE)
             .describe("Shows the next layer down (switches Layers to Single if it’s on All)."));
-    private final KeySetting cornerKey = add(new KeySetting("Selection Corner Key", GLFW.GLFW_KEY_UNKNOWN)
+    private final KeySetting cornerKey = add(new KeySetting("Selection Corner Key", Keys.NONE)
             .describe("Marks the block you look at as a corner of the area to save: first corner, then second, in turn."));
     // -- singleplayer
     private final BooleanSetting pasteAir = add(new BooleanSetting("Paste Air", true)
@@ -170,7 +171,7 @@ public class Schematics extends Module {
         Path dir = folder();
         try {
             Files.createDirectories(dir);
-            Util.getOperatingSystem().open(dir.toFile());
+            Util.getPlatform().openPath(dir);
         } catch (IOException | RuntimeException e) {
             EvadeClient.LOG.warn("Couldn't open {}", dir, e);
         }
@@ -241,7 +242,7 @@ public class Schematics extends Module {
         if (materialsCache != null && EvadeClient.ticks - materialsAt < 20 && materialsAt >= 0) return materialsCache;
         var r = verifierPass.last();
         int[] placed = r != null && verifierPass.placement() == placement ? r.placedByPalette() : null;
-        materialsCache = Materials.list(placement.schematic, paletteCounts, placed, item -> InvUtil.count(st -> st.isOf(item)));
+        materialsCache = Materials.list(placement.schematic, paletteCounts, placed, item -> InvUtil.count(st -> st.is(item)));
         materialsAt = EvadeClient.ticks;
         return materialsCache;
     }
@@ -317,23 +318,23 @@ public class Schematics extends Module {
     }
 
     private BlockPos defaultOrigin() {
-        if (mc.player == null) return BlockPos.ORIGIN;
+        if (mc.player == null) return BlockPos.ZERO;
         if (placeAt.is("Looked-at Block")) {
             BlockPos look = lookedAt();
             if (look != null) return look;
         }
-        return mc.player.getBlockPos();
+        return mc.player.blockPosition();
     }
 
     /** The air block next to the face you look at (where you'd put a block), or null. */
     private BlockPos lookedAt() {
-        HitResult hit = mc.crosshairTarget;
-        if (hit instanceof BlockHitResult b && hit.getType() == HitResult.Type.BLOCK) return b.getBlockPos().offset(b.getSide());
+        HitResult hit = mc.hitResult;
+        if (hit instanceof BlockHitResult b && hit.getType() == HitResult.Type.BLOCK) return b.getBlockPos().relative(b.getDirection());
         return null;
     }
 
     private BlockPos lookedAtBlock() {
-        HitResult hit = mc.crosshairTarget;
+        HitResult hit = mc.hitResult;
         if (hit instanceof BlockHitResult b && hit.getType() == HitResult.Type.BLOCK) return b.getBlockPos();
         return null;
     }
@@ -375,7 +376,7 @@ public class Schematics extends Module {
     protected void onEnable() {
         try { Files.createDirectories(folder()); } catch (IOException ignored) {}
         // Bring back the schematic placed in this world last time (before anything loaded after this replaces it).
-        if (mc.world != null && mc.player != null) {
+        if (mc.level != null && mc.player != null) {
             worldKey = currentWorldKey();
             restoreForWorld();
         } else {
@@ -392,7 +393,7 @@ public class Schematics extends Module {
 
     @Override
     public void onTick() {
-        ClientWorld world = mc.world;
+        ClientLevel world = mc.level;
         if (world == null || mc.player == null) return;
         String key = currentWorldKey();
         if (!key.equals(worldKey)) {
@@ -415,20 +416,20 @@ public class Schematics extends Module {
     }
 
     private void startPass(SchematicVerifier.Options o) {
-        Vec3d p = mc.player.getEntityPos();
+        Vec3 p = mc.player.position();
         verifierPass.start(placement, o, p.x, p.y, p.z);
         lastOptions = o;
         scanRevision = placement.revision();
         idleTicks = 0;
-        if (verifierPass.step(mc.world, SchematicVerifier.BUDGET)) materialsChanged();
+        if (verifierPass.step(mc.level, SchematicVerifier.BUDGET)) materialsChanged();
     }
 
     /** Runs a whole verifier pass right now (tests, and after a command so the answer is current). */
     public SchematicVerifier.Result verifyNow() {
-        if (placement == null || mc.world == null || mc.player == null) return null;
-        Vec3d p = mc.player.getEntityPos();
+        if (placement == null || mc.level == null || mc.player == null) return null;
+        Vec3 p = mc.player.position();
         SchematicVerifier.Options o = options();
-        var r = verifierPass.runNow(placement, o, mc.world, p.x, p.y, p.z);
+        var r = verifierPass.runNow(placement, o, mc.level, p.x, p.y, p.z);
         lastOptions = o;
         scanRevision = placement.revision();
         idleTicks = 0;
@@ -450,18 +451,18 @@ public class Schematics extends Module {
     }
 
     private void handleKeys() {
-        if (mc.currentScreen != null) { held.clear(); return; }
+        if (mc.screen != null) { held.clear(); return; }
         if (pressed(cornerKey)) markCorner();
         if (placement == null) return;
         if (pressed(layerUpKey)) stepLayer(1);
         if (pressed(layerDownKey)) stepLayer(-1);
         if (lockPlacement.get()) return;
-        Direction f = mc.player.getHorizontalFacing();
-        Direction left = f.rotateYCounterclockwise();
-        if (pressed(nudgeForward)) nudge(f.getOffsetX(), 0, f.getOffsetZ());
-        if (pressed(nudgeBack)) nudge(-f.getOffsetX(), 0, -f.getOffsetZ());
-        if (pressed(nudgeLeft)) nudge(left.getOffsetX(), 0, left.getOffsetZ());
-        if (pressed(nudgeRight)) nudge(-left.getOffsetX(), 0, -left.getOffsetZ());
+        Direction f = mc.player.getDirection();
+        Direction left = f.getCounterClockWise();
+        if (pressed(nudgeForward)) nudge(f.getStepX(), 0, f.getStepZ());
+        if (pressed(nudgeBack)) nudge(-f.getStepX(), 0, -f.getStepZ());
+        if (pressed(nudgeLeft)) nudge(left.getStepX(), 0, left.getStepZ());
+        if (pressed(nudgeRight)) nudge(-left.getStepX(), 0, -left.getStepZ());
         if (pressed(nudgeUp)) nudge(0, 1, 0);
         if (pressed(nudgeDown)) nudge(0, -1, 0);
         if (pressed(rotateKey)) rotate(true);
@@ -470,7 +471,7 @@ public class Schematics extends Module {
 
     /** A key press, with key repeat while held. */
     private boolean pressed(KeySetting k) {
-        if (k.get() == GLFW.GLFW_KEY_UNKNOWN) return false;
+        if (k.get() == Keys.NONE) return false;
         if (!k.isDown()) { held.remove(k); return false; }
         int t = held.merge(k, 1, Integer::sum);
         return t == 1 || (t > KEY_REPEAT_DELAY && (t - KEY_REPEAT_DELAY) % KEY_REPEAT_EVERY == 0);
@@ -494,13 +495,13 @@ public class Schematics extends Module {
 
     @Override
     public void onRender(RenderContext ctx) {
-        Vec3d cam = ctx.cameraPos();
+        Vec3 cam = ctx.cameraPos();
         if (placement != null) {
             BlockPos o = placement.origin();
             var r = verifierPass.last();
             if (r != null && verifierPass.placement() == placement && r.mesh().quads() > 0) {
                 VertexConsumer vc = ctx.consumers().getBuffer(EvadeRenderLayers.QUADS_DEPTH);
-                r.mesh().emit(vc, ctx.matrices().peek(), (float) (o.getX() - cam.x), (float) (o.getY() - cam.y), (float) (o.getZ() - cam.z));
+                r.mesh().emit(vc, ctx.matrices().last(), (float) (o.getX() - cam.x), (float) (o.getY() - cam.y), (float) (o.getZ() - cam.z));
                 ctx.flush();
             }
             if (showBox.get()) {
@@ -530,7 +531,7 @@ public class Schematics extends Module {
      */
     public String saveSelection(String name, boolean nbt) {
         if (corner1 == null || corner2 == null) throw new CommandError("Mark two corners first (.schem pos1 / .schem pos2, or the Selection Corner Key).");
-        ClientWorld w = mc.world;
+        ClientLevel w = mc.level;
         if (w == null) throw new CommandError("Join a world first.");
         int minX = Math.min(corner1.getX(), corner2.getX()), maxX = Math.max(corner1.getX(), corner2.getX());
         int minZ = Math.min(corner1.getZ(), corner2.getZ()), maxZ = Math.max(corner1.getZ(), corner2.getZ());
@@ -545,7 +546,7 @@ public class Schematics extends Module {
         for (int i = 2; Files.exists(file) && i < 1000; i++) file = dir.resolve(clean + " (" + i + ")" + ext);
         Schematic s;
         try {
-            s = SchematicIO.capture(w, clean, mc.getSession().getUsername(), corner1.getX(), corner1.getY(), corner1.getZ(),
+            s = SchematicIO.capture(w, clean, mc.getUser().getName(), corner1.getX(), corner1.getY(), corner1.getZ(),
                     corner2.getX(), corner2.getY(), corner2.getZ());
         } catch (SchematicIO.BadFile e) {
             throw new CommandError("Can't save that: " + e.getMessage() + ".");
@@ -591,13 +592,13 @@ public class Schematics extends Module {
 
     private String currentWorldKey() {
         String base;
-        var server = mc.getServer();
-        if (mc.isInSingleplayer() && server != null) base = "sp:" + server.getSaveProperties().getLevelName();
+        var server = mc.getSingleplayerServer();
+        if (mc.isLocalServer() && server != null) base = "sp:" + server.getWorldData().getLevelName();
         else {
-            var e = mc.getCurrentServerEntry();
-            base = "mp:" + (e == null ? "unknown" : e.address.toLowerCase(Locale.ROOT));
+            var e = mc.getCurrentServer();
+            base = "mp:" + (e == null ? "unknown" : e.ip.toLowerCase(Locale.ROOT));
         }
-        return base + "|" + mc.world.getRegistryKey().getValue();
+        return base + "|" + mc.level.dimension().identifier();
     }
 
     private static Path storeFile() { return FabricLoader.getInstance().getConfigDir().resolve("evade").resolve("schematics.json"); }
@@ -617,7 +618,7 @@ public class Schematics extends Module {
     }
 
     private void rememberPlacement() {
-        if (placement == null || mc.world == null) return;
+        if (placement == null || mc.level == null) return;
         if (worldKey == null) worldKey = currentWorldKey();
         JsonObject p = new JsonObject();
         BlockPos o = placement.origin();
@@ -635,7 +636,7 @@ public class Schematics extends Module {
     }
 
     private Placement savedPlacement(Schematic s, String file) {
-        if (mc.world == null) return null;
+        if (mc.level == null) return null;
         if (worldKey == null) worldKey = currentWorldKey();
         try {
             var el = store().getAsJsonObject("placements").get(worldKey + "|" + file);
@@ -720,7 +721,7 @@ public class Schematics extends Module {
             case "place", "here" -> {
                 need();
                 boolean look = a.length > 2 && a[2].toLowerCase(Locale.ROOT).startsWith("look");
-                BlockPos p = look ? lookedAt() : mc.player.getBlockPos();
+                BlockPos p = look ? lookedAt() : mc.player.blockPosition();
                 if (p == null) throw new CommandError("Look at a block first.");
                 moveTo(p);
                 CommandManager.print("Placed at " + p.getX() + ", " + p.getY() + ", " + p.getZ() + ".");
@@ -779,12 +780,12 @@ public class Schematics extends Module {
             }
             case "materials", "mats", "list-materials" -> {
                 need();
-                mc.send(() -> net.evadeclient.gui.MaterialListScreen.open(null));
+                mc.schedule(() -> net.evadeclient.gui.MaterialListScreen.open(null));
             }
             case "pos1", "pos2", "corner1", "corner2" -> {
                 int which = sub.endsWith("1") ? 1 : 2;
                 boolean look = a.length > 2 && a[2].toLowerCase(Locale.ROOT).startsWith("look");
-                BlockPos p = look ? lookedAtBlock() : mc.player.getBlockPos();
+                BlockPos p = look ? lookedAtBlock() : mc.player.blockPosition();
                 if (p == null) throw new CommandError("Look at a block first.");
                 setCorner(which, p);
                 CommandManager.print("Corner " + which + " at " + p.getX() + ", " + p.getY() + ", " + p.getZ() + ".");
@@ -806,7 +807,7 @@ public class Schematics extends Module {
     }
 
     private void need() {
-        if (mc.player == null || mc.world == null) throw new CommandError("Join a world first.");
+        if (mc.player == null || mc.level == null) throw new CommandError("Join a world first.");
         if (placement == null) throw new CommandError(loading != null ? "Still loading the schematic…" : "Load a schematic first (.schem list, .schem load <file>).");
     }
 }

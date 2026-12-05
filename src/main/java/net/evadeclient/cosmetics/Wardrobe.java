@@ -8,8 +8,7 @@ import com.google.gson.JsonParser;
 import net.evadeclient.EvadeClient;
 import net.evadeclient.util.Notifications;
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.client.MinecraftClient;
-
+import net.minecraft.client.Minecraft;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -124,7 +123,7 @@ public final class Wardrobe {
     private static void sync(Slot slot, String id, int color) {
         if (testMode || !CosmeticsApi.signedIn() || !CosmeticsEngine.allowed()) return;
         pendingSyncs++;
-        CosmeticsApi.equip(slot, id, color).whenComplete((r, err) -> MinecraftClient.getInstance().execute(() -> {
+        CosmeticsApi.equip(slot, id, color).whenComplete((r, err) -> Minecraft.getInstance().execute(() -> {
             pendingSyncs--;
             if (err != null) Notifications.push("Wardrobe", "Couldn't save on evadeclient.com: " + CosmeticsApi.reason(err), false);
             else if (pendingSyncs == 0) refresh(true);
@@ -146,7 +145,7 @@ public final class Wardrobe {
         lastRefresh = now;
         retryAt = 0;
         if (!CosmeticsApi.signedIn()) status = "Signing in…";
-        CosmeticsApi.me().whenComplete((r, err) -> MinecraftClient.getInstance().execute(() -> {
+        CosmeticsApi.me().whenComplete((r, err) -> Minecraft.getInstance().execute(() -> {
             refreshing = false;
             if (err != null) {
                 status = CosmeticsApi.reason(err);

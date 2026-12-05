@@ -1,8 +1,5 @@
 package net.evadeclient.social;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.PlayerListEntry;
-
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -10,6 +7,8 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.PlayerInfo;
 
 /**
  * Player cards: the players in the tab list (names the game already shows you) and "Hide this player", which stops
@@ -35,16 +34,16 @@ public final class PlayerCards {
     public static void showAll() { HIDDEN.clear(); }
 
     private static boolean isYou(UUID u) {
-        MinecraftClient mc = MinecraftClient.getInstance();
-        return mc.player != null && u.equals(mc.player.getUuid());
+        Minecraft mc = Minecraft.getInstance();
+        return mc.player != null && u.equals(mc.player.getUUID());
     }
 
     /** The players in the tab list (not you), by name. Render thread. */
     public static List<Player> tabList() {
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
         List<Player> out = new ArrayList<>();
-        if (mc.getNetworkHandler() == null) return out;
-        for (PlayerListEntry e : mc.getNetworkHandler().getPlayerList()) {
+        if (mc.getConnection() == null) return out;
+        for (PlayerInfo e : mc.getConnection().getOnlinePlayers()) {
             var p = e.getProfile();
             if (p == null || p.id() == null || p.name() == null || p.name().isBlank() || isYou(p.id())) continue;
             out.add(new Player(p.id(), p.name()));

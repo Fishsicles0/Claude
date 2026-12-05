@@ -7,8 +7,7 @@ import net.evadeclient.setting.NumberSetting;
 import net.evadeclient.setting.StringSetting;
 import net.evadeclient.util.Notifications;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.minecraft.client.network.ClientPlayNetworkHandler;
-
+import net.minecraft.client.multiplayer.ClientPacketListener;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -36,7 +35,7 @@ public class PlaytimeHud extends TextHudModule {
     private final StringSetting todayDate = add(new StringSetting("Playtime Date", "", "").hidden());
     private final NumberSetting todaySeconds = add(new NumberSetting("Playtime Today", 0, 0, 86_400, 1).hidden());
 
-    private ClientPlayNetworkHandler sessionHandler;
+    private ClientPacketListener sessionHandler;
     private long sessionStartMs, lastCountMs, nextReminderSec;
 
     public PlaytimeHud() {
@@ -47,8 +46,8 @@ public class PlaytimeHud extends TextHudModule {
     /** Runs every tick, shown or not: starts a session on a new connection and adds whole seconds to today. */
     private void count() {
         long now = System.currentTimeMillis();
-        ClientPlayNetworkHandler handler = mc.getNetworkHandler();
-        if (handler == null || mc.world == null) {
+        ClientPacketListener handler = mc.getConnection();
+        if (handler == null || mc.level == null) {
             sessionHandler = null;
             lastCountMs = 0;
             return;

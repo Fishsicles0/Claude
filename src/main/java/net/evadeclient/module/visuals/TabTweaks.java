@@ -6,12 +6,11 @@ import net.evadeclient.module.Module;
 import net.evadeclient.setting.BooleanSetting;
 import net.evadeclient.setting.NumberSetting;
 import net.evadeclient.social.FriendColors;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.font.TextRenderer;
-import net.minecraft.client.network.PlayerListEntry;
-import net.minecraft.text.Text;
-import net.minecraft.util.Formatting;
-
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.multiplayer.PlayerInfo;
+import net.minecraft.network.chat.Component;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -108,7 +107,7 @@ public class TabTweaks extends Module {
      * Whether a list entry looks like a fake one a server added for an NPC or decoration: no valid Minecraft name, or a
      * version-2 UUID (real accounts are version 4, offline-mode players version 3).
      */
-    public static boolean looksLikeNpc(PlayerListEntry e) {
+    public static boolean looksLikeNpc(PlayerInfo e) {
         if (e == null || e.getProfile() == null) return true;
         UUID id = e.getProfile().id();
         String name = e.getProfile().name();
@@ -119,7 +118,7 @@ public class TabTweaks extends Module {
      * The list's entries as Tab Tweaks orders them: NPCs dropped (Hide NPC Entries), then you, then friends, then
      * everyone else in the server's order. The same list (same order) while nothing is switched on.
      */
-    public static List<PlayerListEntry> arrange(List<PlayerListEntry> entries) {
+    public static List<PlayerInfo> arrange(List<PlayerInfo> entries) {
         TabTweaks t = active();
         if (t == null || entries == null) {
             shownCount = entries == null ? 0 : entries.size();
@@ -130,17 +129,17 @@ public class TabTweaks extends Module {
             shownCount = entries.size();
             return entries;
         }
-        MinecraftClient mc = MinecraftClient.getInstance();
-        UUID me = mc.player != null ? mc.player.getUuid() : null;
-        List<PlayerListEntry> mine = new ArrayList<>(1), friendList = new ArrayList<>(), rest = new ArrayList<>(entries.size());
-        for (PlayerListEntry e : entries) {
+        Minecraft mc = Minecraft.getInstance();
+        UUID me = mc.player != null ? mc.player.getUUID() : null;
+        List<PlayerInfo> mine = new ArrayList<>(1), friendList = new ArrayList<>(), rest = new ArrayList<>(entries.size());
+        for (PlayerInfo e : entries) {
             boolean isMe = me != null && me.equals(e.getProfile().id());
             if (npc && !isMe && looksLikeNpc(e)) continue;
             if (self && isMe) mine.add(e);
             else if (friends && FriendColors.isFriend(e.getProfile().id(), e.getProfile().name())) friendList.add(e);
             else rest.add(e);
         }
-        List<PlayerListEntry> out = new ArrayList<>(entries.size());
+        List<PlayerInfo> out = new ArrayList<>(entries.size());
         out.addAll(mine);
         out.addAll(friendList);
         out.addAll(rest);
@@ -151,13 +150,13 @@ public class TabTweaks extends Module {
     /**
      * The header as drawn: null with Hide Header on, and with Player Count on, "12 players" above it (or alone).
      */
-    public static Text header(Text header) {
+    public static Component header(Component header) {
         TabTweaks t = active();
         if (t == null) return header;
-        Text shown = t.hideHeader.get() ? null : header;
+        Component shown = t.hideHeader.get() ? null : header;
         if (!t.playerCount.get()) return shown;
-        Text count = Text.literal(shownCount + (shownCount == 1 ? " player" : " players")).formatted(Formatting.GRAY);
-        return shown == null ? count : Text.empty().append(count).append("\n").append(shown);
+        Component count = Component.literal(shownCount + (shownCount == 1 ? " player" : " players")).withStyle(ChatFormatting.GRAY);
+        return shown == null ? count : Component.empty().append(count).append("\n").append(shown);
     }
 
     /** The list's size (Scale), 1 while the module is off. */
@@ -171,13 +170,13 @@ public class TabTweaks extends Module {
      * it, like the bars. Never narrower than vanilla, so the unknown-ping icon still fits.
      */
     public static int pingSpace() {
-        MinecraftClient mc = MinecraftClient.getInstance();
-        var handler = mc.getNetworkHandler();
+        Minecraft mc = Minecraft.getInstance();
+        var handler = mc.getConnection();
         if (handler == null) return VANILLA_PING_SPACE;
-        TextRenderer tr = mc.textRenderer;
+        Font tr = mc.font;
         int widest = 0;
-        for (PlayerListEntry e : handler.getListedPlayerListEntries()) {
-            if (e.getLatency() >= 0) widest = Math.max(widest, tr.getWidth(pingText(e.getLatency())));
+        for (PlayerInfo e : handler.getListedOnlinePlayers()) {
+            if (e.getLatency() >= 0) widest = Math.max(widest, tr.width(pingText(e.getLatency())));
         }
         return Math.max(VANILLA_PING_SPACE, widest + 3);
     }

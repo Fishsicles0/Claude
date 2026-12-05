@@ -10,10 +10,9 @@ import net.evadeclient.setting.ModeSetting;
 import net.evadeclient.setting.NumberSetting;
 import net.evadeclient.util.ClickTracker;
 import net.evadeclient.util.Theme;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.option.KeyBinding;
-import net.minecraft.text.Text;
-
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Component;
 import java.util.Locale;
 import java.util.Map;
 
@@ -134,7 +133,7 @@ public class KeystrokesHud extends HudElementModule {
         if (tick == labelsTick) return;
         labelsTick = tick;
         var o = mc.options;
-        KeyBinding[] binds = {o.forwardKey, o.leftKey, o.backKey, o.rightKey};
+        KeyMapping[] binds = {o.keyUp, o.keyLeft, o.keyDown, o.keyRight};
         String mode = keyLabels.get();
         for (int i = 0; i < 4; i++) {
             labels[i] = switch (mode) {
@@ -143,7 +142,7 @@ public class KeystrokesHud extends HudElementModule {
                 default -> bindLabel(binds[i]);
             };
         }
-        labels[4] = mode.equals("Bound Keys") ? bindLabel(o.jumpKey) : "Space";
+        labels[4] = mode.equals("Bound Keys") ? bindLabel(o.keyJump) : "Space";
     }
 
     /**
@@ -151,9 +150,9 @@ public class KeystrokesHud extends HudElementModule {
      * buttons, a short name for long key names ("LShift", "PgUp", arrows for arrow keys) and otherwise the key's
      * name as the game shows it (the letter on your keyboard layout).
      */
-    public static String bindLabel(KeyBinding bind) {
+    public static String bindLabel(KeyMapping bind) {
         if (bind == null || bind.isUnbound()) return "-";
-        String key = bind.getBoundKeyTranslationKey();
+        String key = bind.saveString();
         if (key.startsWith("key.mouse.")) {
             String b = key.substring("key.mouse.".length());
             return switch (b) {
@@ -166,7 +165,7 @@ public class KeystrokesHud extends HudElementModule {
         String s = SHORT.get(key);
         if (s != null) return s;
         if (key.startsWith("key.keyboard.keypad.")) return "Num" + key.substring("key.keyboard.keypad.".length());
-        s = bind.getBoundKeyLocalizedText().getString().strip();
+        s = bind.getTranslatedKeyMessage().getString().strip();
         // No layout name from GLFW and no translation (letters, digits): the game shows the raw key, e.g. "key.keyboard.w".
         if (s.equals(key) && key.startsWith("key.keyboard.")) s = key.substring("key.keyboard.".length());
         if (s.isEmpty()) return "?";
@@ -174,7 +173,7 @@ public class KeystrokesHud extends HudElementModule {
     }
 
     @Override
-    public void render(DrawContext ctx, int left, int top, boolean preview) {
+    public void render(GuiGraphics ctx, int left, int top, boolean preview) {
         long now = System.nanoTime();
         float dt = Math.min(0.1f, (now - lastFrame) / 1e9f);
         lastFrame = now;
@@ -224,35 +223,35 @@ public class KeystrokesHud extends HudElementModule {
     private long pressedBits() {
         var o = mc.options;
         long b = 0;
-        if (o.forwardKey.isPressed()) b |= 1;
-        if (o.leftKey.isPressed()) b |= 2;
-        if (o.backKey.isPressed()) b |= 4;
-        if (o.rightKey.isPressed()) b |= 8;
+        if (o.keyUp.isDown()) b |= 1;
+        if (o.keyLeft.isDown()) b |= 2;
+        if (o.keyDown.isDown()) b |= 4;
+        if (o.keyRight.isDown()) b |= 8;
         if (ClickTracker.leftDown()) b |= 16;
         if (ClickTracker.rightDown()) b |= 32;
-        if (o.jumpKey.isPressed()) b |= 64;
-        if (o.sneakKey.isPressed()) b |= 128;
-        if (o.sprintKey.isPressed()) b |= 256;
+        if (o.keyJump.isDown()) b |= 64;
+        if (o.keyShift.isDown()) b |= 128;
+        if (o.keySprint.isDown()) b |= 256;
         return b;
     }
 
     /** Advances every key's press animation once per frame (both passes then read the same values). */
     private void animate(float dt) {
         var o = mc.options;
-        anim(W, o.forwardKey.isPressed(), dt);
-        anim(A, o.leftKey.isPressed(), dt);
-        anim(S, o.backKey.isPressed(), dt);
-        anim(D, o.rightKey.isPressed(), dt);
+        anim(W, o.keyUp.isDown(), dt);
+        anim(A, o.keyLeft.isDown(), dt);
+        anim(S, o.keyDown.isDown(), dt);
+        anim(D, o.keyRight.isDown(), dt);
         anim(LMB, ClickTracker.leftDown(), dt);
         anim(RMB, ClickTracker.rightDown(), dt);
-        anim(SPACE, o.jumpKey.isPressed(), dt);
+        anim(SPACE, o.keyJump.isDown(), dt);
         // isPressed() is the real key, or the latched state while the game's own Sneak/Sprint: Toggle is on.
-        anim(SNEAK, o.sneakKey.isPressed(), dt);
-        anim(SPRINT, o.sprintKey.isPressed(), dt);
+        anim(SNEAK, o.keyShift.isDown(), dt);
+        anim(SPRINT, o.keySprint.isDown(), dt);
     }
 
     /** Lays out and draws the keys (or, in the shadow pass, only their shadows), and sets the widget's size. */
-    private void layout(DrawContext ctx, int left, int top) {
+    private void layout(GuiGraphics ctx, int left, int top) {
         int k = keySize.getInt(), g = gap.getInt();
         // Rows under the movement keys keep their proportions at every key size (12 px at the default 22).
         int small = Math.max(10, Math.round(k * 6 / 11f));
@@ -335,7 +334,7 @@ public class KeystrokesHud extends HudElementModule {
      * size, not the number, so the label doesn't switch styles as the count changes.
      */
     private String cpsLabel(int n, int w) {
-        boolean roomy = mc.textRenderer.getWidth(styled("99 CPS")) <= w - 4;
+        boolean roomy = mc.font.width(styled("99 CPS")) <= w - 4;
         return roomy ? n + " CPS" : String.valueOf(n);
     }
 
@@ -354,7 +353,7 @@ public class KeystrokesHud extends HudElementModule {
      * -1 is a key that never lights up (the combined CPS row). Labels too wide for the key (or any label in a short
      * row) use small text.
      */
-    private void key(DrawContext ctx, int slot, String label, int x, int y, int w, int h, int k) {
+    private void key(GuiGraphics ctx, int slot, String label, int x, int y, int w, int h, int k) {
         float t = slot < 0 ? 0f : fade[slot];
         int in = shrinkInset(t, k);
         x += in; y += in; w -= 2 * in; h -= 2 * in;
@@ -362,8 +361,8 @@ public class KeystrokesHud extends HudElementModule {
         if (shadowPass) return;
         int color = Theme.lerpColor(labelColor(), pressedLabelColor(), t);
         boolean smallRow = h < k - 2 * in;
-        Text full = styled(label);
-        if (!smallRow && mc.textRenderer.getWidth(full) <= w - 4) {
+        Component full = styled(label);
+        if (!smallRow && mc.font.width(full) <= w - 4) {
             drawLabel(ctx, full, x + w / 2f, y + (h - 8) / 2f, 1f, color);
             return;
         }
@@ -374,7 +373,7 @@ public class KeystrokesHud extends HudElementModule {
     }
 
     /** A mouse button: label, and optionally a small CPS line under it. */
-    private void button(DrawContext ctx, int slot, String label, String sub, int x, int y, int w, int h, int k) {
+    private void button(GuiGraphics ctx, int slot, String label, String sub, int x, int y, int w, int h, int k) {
         if (sub == null) { key(ctx, slot, label, x, y, w, h, k); return; }
         float t = fade[slot];
         int in = shrinkInset(t, k);
@@ -384,26 +383,26 @@ public class KeystrokesHud extends HudElementModule {
         int color = Theme.lerpColor(labelColor(), pressedLabelColor(), t);
         // Label (8 px) over a 0.7-scale sub-label, centred together: 3 and 13 px down in a 22 px key.
         int top = y + Math.max(0, (h - 15) / 2);
-        Text main = styled(label);
-        if (mc.textRenderer.getWidth(main) <= w - 4) drawLabel(ctx, main, x + w / 2f, top, 1f, color);
+        Component main = styled(label);
+        if (mc.font.width(main) <= w - 4) drawLabel(ctx, main, x + w / 2f, top, 1f, color);
         else drawLabel(ctx, styled(HudDraw.trim(label, Math.round((w - 3) / 0.7f), smoothFont.get())), x + w / 2f, top + 1, 0.7f, color);
         int subColor = Theme.lerpColor(Theme.alpha(labelColor(), 0.8f), pressedLabelColor(), t);
         drawLabel(ctx, styled(sub), x + w / 2f, top + 10, 0.7f, subColor);
     }
 
     /** {@code text} centred on {@code cx} with its top at {@code top}, at {@code scale}. */
-    private void drawLabel(DrawContext ctx, Text text, float cx, float top, float scale, int color) {
-        var tr = mc.textRenderer;
-        int tw = tr.getWidth(text);
+    private void drawLabel(GuiGraphics ctx, Component text, float cx, float top, float scale, int color) {
+        var tr = mc.font;
+        int tw = tr.width(text);
         if (scale == 1f) {
-            ctx.drawText(tr, text, Math.round(cx - tw / 2f), Math.round(top), color, textShadow.get());
+            ctx.drawString(tr, text, Math.round(cx - tw / 2f), Math.round(top), color, textShadow.get());
             return;
         }
-        ctx.getMatrices().pushMatrix();
-        ctx.getMatrices().translate(cx, top);
-        ctx.getMatrices().scale(scale, scale);
-        ctx.drawText(tr, text, -tw / 2, 0, color, textShadow.get());
-        ctx.getMatrices().popMatrix();
+        ctx.pose().pushMatrix();
+        ctx.pose().translate(cx, top);
+        ctx.pose().scale(scale, scale);
+        ctx.drawString(tr, text, -tw / 2, 0, color, textShadow.get());
+        ctx.pose().popMatrix();
     }
 
     /**
@@ -411,7 +410,7 @@ public class KeystrokesHud extends HudElementModule {
      * shadow. The background follows the widget's Background Style (shadow, fill, Glass rim, Outline border) without
      * the Evade style's accent edge, which would be busy on every key; a Key Color replaces the style's fill.
      */
-    private void box(DrawContext ctx, int x, int y, int w, int h, float t) {
+    private void box(GuiGraphics ctx, int x, int y, int w, int h, float t) {
         if (w <= 0 || h <= 0) return;
         float bg = backgroundShown(t);
         if (bg > 0f) {
@@ -452,7 +451,7 @@ public class KeystrokesHud extends HudElementModule {
     /** Whether the camera turned since the last frame (Mouse Movement; read for the HUD cache). */
     private boolean turning() {
         var p = mc.player;
-        return p != null && anglesKnown && (p.getYaw() != lastYaw || p.getPitch() != lastPitch);
+        return p != null && anglesKnown && (p.getYRot() != lastYaw || p.getXRot() != lastPitch);
     }
 
     /**
@@ -468,9 +467,9 @@ public class KeystrokesHud extends HudElementModule {
             tx = (float) Math.sin(t) * 0.6f;
             ty = (float) Math.cos(t * 1.3) * 0.4f;
         } else if (p != null) {
-            float yaw = p.getYaw(), pitch = p.getPitch();
+            float yaw = p.getYRot(), pitch = p.getXRot();
             if (anglesKnown && dt > 0f) {
-                tx = clamp1(net.minecraft.util.math.MathHelper.wrapDegrees(yaw - lastYaw) / dt / 600f);
+                tx = clamp1(net.minecraft.util.Mth.wrapDegrees(yaw - lastYaw) / dt / 600f);
                 ty = clamp1((pitch - lastPitch) / dt / 600f);
             }
             lastYaw = yaw;

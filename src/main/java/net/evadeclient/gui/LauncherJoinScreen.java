@@ -10,15 +10,14 @@ import net.evadeclient.util.Icons;
 import net.evadeclient.util.Tokens;
 import net.evadeclient.util.UiFont;
 import net.evadeclient.util.UiFont.Role;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.gui.screen.multiplayer.ConnectScreen;
-import net.minecraft.client.gui.screen.multiplayer.MultiplayerScreen;
-import net.minecraft.client.gui.screen.multiplayer.MultiplayerWarningScreen;
-import net.minecraft.client.network.ServerAddress;
-import net.minecraft.client.network.ServerInfo;
-import net.minecraft.client.option.ServerList;
-import net.minecraft.text.Text;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.ConnectScreen;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen;
+import net.minecraft.client.gui.screens.multiplayer.SafetyScreen;
+import net.minecraft.client.multiplayer.ServerData;
+import net.minecraft.client.multiplayer.ServerList;
+import net.minecraft.client.multiplayer.resolver.ServerAddress;
 
 /**
  * Shown on the title screen when the player clicked Join (a server) or Continue (a world) in the Evade Launcher a
@@ -44,45 +43,45 @@ public final class LauncherJoinScreen extends EvadeDialog {
     @Override
     protected void init() {
         frame();
-        action("Cancel", Button.Variant.SECONDARY, this::close);
+        action("Cancel", Button.Variant.SECONDARY, this::onClose);
         action(request.world() ? "Open world" : "Join server", Button.Variant.PRIMARY, this::go);
     }
 
     private void go() {
-        if (done || client == null) return;
+        if (done || minecraft == null) return;
         done = true;
         if (request.world()) {
-            if (!client.getLevelStorage().levelExists(request.target())) {
+            if (!minecraft.getLevelSource().levelExists(request.target())) {
                 Notifications.push("Evade Launcher", "World \"" + request.name() + "\" isn’t in this instance", false);
-                client.setScreen(parent);
+                minecraft.setScreen(parent);
                 return;
             }
-            client.createIntegratedServerLoader().start(request.target(), () -> client.setScreen(parent));
+            minecraft.createWorldOpenFlows().openWorld(request.target(), () -> minecraft.setScreen(parent));
             return;
         }
-        if (!client.isMultiplayerEnabled()) {
+        if (!minecraft.allowsMultiplayer()) {
             Notifications.push("Evade Launcher", "Multiplayer is turned off for this account", false);
-            client.setScreen(parent);
+            minecraft.setScreen(parent);
             return;
         }
-        if (!client.options.skipMultiplayerWarning) {
-            client.setScreen(new MultiplayerWarningScreen(parent));
+        if (!minecraft.options.skipMultiplayerWarning) {
+            minecraft.setScreen(new SafetyScreen(parent));
             return;
         }
-        ServerInfo info = null;
+        ServerData info = null;
         try {
-            ServerList list = new ServerList(client);
-            list.loadFile();
+            ServerList list = new ServerList(minecraft);
+            list.load();
             info = list.get(request.target());
         } catch (RuntimeException e) {
             EvadeClient.LOG.warn("Launcher join couldn’t read the server list", e);
         }
-        if (info == null) info = new ServerInfo(request.name(), request.target(), ServerInfo.ServerType.OTHER);
-        ConnectScreen.connect(new MultiplayerScreen(parent), client, ServerAddress.parse(request.target()), info, false, null);
+        if (info == null) info = new ServerData(request.name(), request.target(), ServerData.Type.OTHER);
+        ConnectScreen.startConnecting(new JoinMultiplayerScreen(parent), minecraft, ServerAddress.parseString(request.target()), info, false, null);
     }
 
     @Override
-    protected void renderBody(DrawContext ctx, int mx, int my) {
+    protected void renderBody(GuiGraphics ctx, int mx, int my) {
         int y = by;
         kit.text("Requested from the Evade Launcher", bx, y, Tokens.N800, Role.BODY);
         y += 16;
@@ -95,8 +94,8 @@ public final class LauncherJoinScreen extends EvadeDialog {
         note("info", Tokens.N600, "Nothing happens until you click " + (request.world() ? "Open world." : "Join server."), y);
     }
 
-    @Override public void close() {
+    @Override public void onClose() {
         done = true;
-        if (client != null) client.setScreen(parent);
+        if (minecraft != null) minecraft.setScreen(parent);
     }
 }

@@ -1,5 +1,6 @@
 package net.evadeclient.gui;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import net.evadeclient.EvadeClient;
 import net.evadeclient.gui.kit.Badge;
 import net.evadeclient.gui.kit.Button;
@@ -18,12 +19,11 @@ import net.evadeclient.util.Theme;
 import net.evadeclient.util.Tokens;
 import net.evadeclient.util.UiFont;
 import net.evadeclient.util.UiFont.Role;
-import net.minecraft.client.gui.Click;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.input.KeyInput;
-import net.minecraft.text.Text;
-import org.lwjgl.glfw.GLFW;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.network.chat.Component;
 
 import java.util.List;
 
@@ -47,7 +47,7 @@ public final class QuickPlayScreen extends Screen {
     private int wx, wy, ww, wh;
 
     public QuickPlayScreen(Screen parent) {
-        super(Text.literal("Quick play"));
+        super(Component.literal("Quick play"));
         this.parent = parent;
         QuickPlay qp = QuickPlay.instance();
         this.game = QuickPlay.gameNamed(qp == null ? "" : qp.lastGame());
@@ -62,9 +62,9 @@ public final class QuickPlayScreen extends Screen {
         if (openedAt == 0) openedAt = System.currentTimeMillis();
     }
 
-    @Override public boolean shouldPause() { return false; }
+    @Override public boolean isPauseScreen() { return false; }
 
-    @Override public void close() { if (client != null) client.setScreen(parent); }
+    @Override public void onClose() { if (minecraft != null) minecraft.setScreen(parent); }
 
     // ------------------------------------------------------------------ drawing
 
@@ -75,7 +75,7 @@ public final class QuickPlayScreen extends Screen {
     }
 
     @Override
-    public void renderBackground(DrawContext ctx, int mouseX, int mouseY, float delta) {
+    public void renderBackground(GuiGraphics ctx, int mouseX, int mouseY, float delta) {
         ClientSettings s = settings();
         if (s != null) s.applyTheme();
         if (s == null || s.blur.get()) super.renderBackground(ctx, mouseX, mouseY, delta);
@@ -86,13 +86,13 @@ public final class QuickPlayScreen extends Screen {
     private float vs = 1f;
 
     @Override
-    public void render(DrawContext ctx, int mx, int my, float delta) {
-        PanelFit fit = PanelFit.of(client);
+    public void render(GuiGraphics ctx, int mx, int my, float delta) {
+        PanelFit fit = PanelFit.of(minecraft);
         vs = (float) fit.vs();
         int realW = width, realH = height;
         width = Math.round(realW / vs);
         height = Math.round(realH / vs);
-        var mm = ctx.getMatrices();
+        var mm = ctx.pose();
         mm.pushMatrix();
         mm.scale(vs, vs);
         net.evadeclient.util.UiFont.designG = fit.fontG();
@@ -108,7 +108,7 @@ public final class QuickPlayScreen extends Screen {
         }
     }
 
-    private void renderScaled(DrawContext ctx, int mx, int my, float delta) {
+    private void renderScaled(GuiGraphics ctx, int mx, int my, float delta) {
         super.render(ctx, mx, my, delta);
         kit.begin(ctx, mx, my);
         ww = Math.min(680, width - 20);
@@ -119,7 +119,7 @@ public final class QuickPlayScreen extends Screen {
         float rise = Motion.decorative() ? Motion.standard(Motion.clamp01((System.currentTimeMillis() - openedAt) / (float) Motion.DUR_SLOW)) : 1f;
         float base = Theme.fade;
         Theme.fade = base * fade();
-        var m = ctx.getMatrices();
+        var m = ctx.pose();
         m.pushMatrix();
         try {
             if (rise < 1f) {
@@ -129,7 +129,7 @@ public final class QuickPlayScreen extends Screen {
                 m.translate(-width / 2f, -height / 2f + Theme.snap(ctx, (1f - rise) * 10f));
             }
             // Anything outside the window closes the picker.
-            kit.barrier("outside", 0, 0, width, height, this::close);
+            kit.barrier("outside", 0, 0, width, height, this::onClose);
             kit.barrier("window", wx, wy, wx + ww, wy + wh, null);
             Surface.window(kit, wx, wy, wx + ww, wy + wh);
             // The sidebar: a darker inset panel along the left.
@@ -143,7 +143,7 @@ public final class QuickPlayScreen extends Screen {
         }
     }
 
-    private void renderSidebar(DrawContext ctx) {
+    private void renderSidebar(GuiGraphics ctx) {
         int x = wx + 12, w = SIDE - 18;
         kit.text("Quick play", x + 4, wy + 16, Tokens.N950, Role.HEADLINE);
         kit.text("Hypixel games", x + 4, wy + 38, Tokens.N700, Role.SMALL);
@@ -168,7 +168,7 @@ public final class QuickPlayScreen extends Screen {
         if (qp != null) qp.setLastGame(game.name());
     }
 
-    private void renderContent(DrawContext ctx, int mx, int my) {
+    private void renderContent(GuiGraphics ctx, int mx, int my) {
         QuickPlay qp = QuickPlay.instance();
         boolean on = QuickPlay.available();
         int cx = wx + SIDE + 18, cw = ww - SIDE - 36;
@@ -178,7 +178,7 @@ public final class QuickPlayScreen extends Screen {
         String status = on ? "On Hypixel" : "Not on Hypixel";
         int sw = Badge.width(kit, status) + 14;
         int closeX = wx + ww - 12 - 24;
-        Button.icon(kit, "close", closeX, top + 3, 24, "close", "Close (Esc)", true, this::close);
+        Button.icon(kit, "close", closeX, top + 3, 24, "close", "Close (Esc)", true, this::onClose);
         int sx = closeX - 8 - sw;
         Paint.pill(ctx, sx, top + 8, sx + sw, top + 22, Theme.alpha(on ? Tokens.OK : Tokens.WARN, 0.14f));
         Icons.draw(ctx, on ? "check" : "warn", sx + 4, top + 10, 10, on ? Tokens.OK : Tokens.WARN);
@@ -231,7 +231,7 @@ public final class QuickPlayScreen extends Screen {
         }
     }
 
-    private int chipRow(DrawContext ctx, String title, List<Mode> modes, int cx, int cw, int y, boolean on) {
+    private int chipRow(GuiGraphics ctx, String title, List<Mode> modes, int cx, int cw, int y, boolean on) {
         y = Surface.section(kit, title, null, cx, y);
         int x = cx;
         for (Mode m : modes) {
@@ -247,7 +247,7 @@ public final class QuickPlayScreen extends Screen {
         return y + Button.Size.SM.h + Tokens.S5;
     }
 
-    private void card(DrawContext ctx, Mode m, int x, int y, int w, boolean on, QuickPlay qp, int index) {
+    private void card(GuiGraphics ctx, Mode m, int x, int y, int w, boolean on, QuickPlay qp, int index) {
         String id = "card:" + m.command();
         float fd = Theme.fade;
         if (!on) Theme.fade = fd * 0.6f;
@@ -287,7 +287,7 @@ public final class QuickPlayScreen extends Screen {
             Notifications.push("Quick Play", "Only works on Hypixel", false);
             return;
         }
-        if (qp.play(m) && qp.closeOnPick() && client != null) client.setScreen(null);
+        if (qp.play(m) && qp.closeOnPick() && minecraft != null) minecraft.setScreen(null);
     }
 
     private int colorOf(Mode m) {
@@ -300,17 +300,17 @@ public final class QuickPlayScreen extends Screen {
     // ------------------------------------------------------------------ input
 
     @Override
-    public boolean mouseClicked(Click click, boolean doubled) {
+    public boolean mouseClicked(MouseButtonEvent click, boolean doubled) {
         return kit.mouseClicked(click.x() / vs, click.y() / vs, click.button()) || super.mouseClicked(click, doubled);
     }
 
     @Override
-    public boolean mouseReleased(Click click) {
+    public boolean mouseReleased(MouseButtonEvent click) {
         return kit.mouseReleased(click.x() / vs, click.y() / vs, click.button()) || super.mouseReleased(click);
     }
 
     @Override
-    public boolean mouseDragged(Click click, double dx, double dy) {
+    public boolean mouseDragged(MouseButtonEvent click, double dx, double dy) {
         return kit.mouseDragged(click.x() / vs, click.y() / vs, click.button()) || super.mouseDragged(click, dx, dy);
     }
 
@@ -321,15 +321,15 @@ public final class QuickPlayScreen extends Screen {
     }
 
     @Override
-    public boolean keyPressed(KeyInput input) {
+    public boolean keyPressed(KeyEvent input) {
         int key = input.key();
-        if (key == GLFW.GLFW_KEY_UP || key == GLFW.GLFW_KEY_DOWN) {
-            int i = QuickPlay.GAMES.indexOf(game) + (key == GLFW.GLFW_KEY_DOWN ? 1 : -1);
+        if (key == InputConstants.KEY_UP || key == InputConstants.KEY_DOWN) {
+            int i = QuickPlay.GAMES.indexOf(game) + (key == InputConstants.KEY_DOWN ? 1 : -1);
             int n = QuickPlay.GAMES.size();
             pick(QuickPlay.GAMES.get((i % n + n) % n));
             return true;
         }
-        if (key != GLFW.GLFW_KEY_ESCAPE && kit.keyPressed(key, input.modifiers())) return true;
+        if (key != InputConstants.KEY_ESCAPE && kit.keyPressed(key, input.modifiers())) return true;
         return super.keyPressed(input);
     }
 }

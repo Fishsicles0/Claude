@@ -1,9 +1,8 @@
 package net.evadeclient.util;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.network.packet.s2c.play.WorldTimeUpdateS2CPacket;
-
 import java.lang.ref.WeakReference;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.protocol.game.ClientboundSetTimePacket;
 
 /**
  * Estimates the server's ticks per second from its world time updates (sent about once a second): how far the
@@ -28,27 +27,27 @@ public final class TpsEstimator {
 
     /** Record a time update (call from a module's onServerPacket; anything else is ignored). */
     public void onPacket(Object packet) {
-        if (!(packet instanceof WorldTimeUpdateS2CPacket p)) return;
-        record(p.time(), System.nanoTime());
+        if (!(packet instanceof ClientboundSetTimePacket p)) return;
+        record(p.gameTime(), System.nanoTime());
     }
 
     /** Record that the server's clock read {@code serverTime} at {@code nowNs} (also the test hook). */
     public void record(long serverTime, long nowNs) {
-        MinecraftClient mc = MinecraftClient.getInstance();
-        Object connection = mc.getNetworkHandler();
+        Minecraft mc = Minecraft.getInstance();
+        Object connection = mc.getConnection();
         boolean reset = sampleConnection.get() != connection || sampleCount > 0 && serverTime < sampleTime[newest];
-        if (!reset && sampleCount > 0 && sampleWorld.get() != mc.world && mc.world != null) {
+        if (!reset && sampleCount > 0 && sampleWorld.get() != mc.level && mc.level != null) {
             // A new world on the same connection: a dimension change keeps the server's clock running, but a proxy
             // moving you to another server makes it jump. Keep the samples unless it jumped.
             double seconds = (nowNs - sampleNs[newest]) / 1e9;
-            reset = serverTime - sampleTime[newest] > seconds * mc.world.getTickManager().getTickRate() * 2 + 100;
+            reset = serverTime - sampleTime[newest] > seconds * mc.level.tickRateManager().tickrate() * 2 + 100;
         }
         if (reset) {
             sampleCount = 0;
             newest = -1;
             sampleConnection = new WeakReference<>(connection);
         }
-        sampleWorld = new WeakReference<>(mc.world);
+        sampleWorld = new WeakReference<>(mc.level);
         newest = (newest + 1) % samples;
         sampleNs[newest] = nowNs;
         sampleTime[newest] = serverTime;
@@ -57,28 +56,28 @@ public final class TpsEstimator {
 
     /** The server's tick rate target (20 unless /tick rate changed it). */
     public static float targetRate() {
-        var world = MinecraftClient.getInstance().world;
-        return world == null ? 20f : world.getTickManager().getTickRate();
+        var world = Minecraft.getInstance().level;
+        return world == null ? 20f : world.tickRateManager().tickrate();
     }
 
     /** Whether the server's ticking is frozen (/tick freeze). */
     public static boolean frozen() {
-        var world = MinecraftClient.getInstance().world;
-        return world != null && world.getTickManager().isFrozen();
+        var world = Minecraft.getInstance().level;
+        return world != null && world.tickRateManager().isFrozen();
     }
 
     /** The server's ticks per second, or NaN until enough time updates have arrived. */
     public float tps() {
-        MinecraftClient mc = MinecraftClient.getInstance();
-        var world = mc.world;
+        Minecraft mc = Minecraft.getInstance();
+        var world = mc.level;
         if (world == null) return Float.NaN;
-        float rate = world.getTickManager().getTickRate();
-        var server = mc.getServer();
+        float rate = world.tickRateManager().tickrate();
+        var server = mc.getSingleplayerServer();
         if (server != null) {
-            float ms = server.getAverageTickTime();
+            float ms = server.getCurrentSmoothedTickTime();
             return ms <= 0 ? rate : Math.min(rate, 1000f / ms);
         }
-        if (sampleCount < 2 || sampleConnection.get() != mc.getNetworkHandler()) return Float.NaN;
+        if (sampleCount < 2 || sampleConnection.get() != mc.getConnection()) return Float.NaN;
         int oldest = (newest - sampleCount + 1 + samples) % samples;
         long now = System.nanoTime();
         double span = (sampleNs[newest] - sampleNs[oldest]) / 1e9;

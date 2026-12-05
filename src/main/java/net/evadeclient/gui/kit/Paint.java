@@ -6,7 +6,7 @@ import net.evadeclient.render.ui.UiShape;
 import net.evadeclient.util.Theme;
 import net.evadeclient.util.Tokens;
 import net.evadeclient.util.Tokens.Elevation;
-import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.GuiGraphics;
 import org.joml.Matrix3x2f;
 
 /**
@@ -36,24 +36,24 @@ public final class Paint {
     public static boolean gpu() { return UiShape.available(); }
 
     /** A plain rounded fill. */
-    public static void rect(DrawContext ctx, float x1, float y1, float x2, float y2, float r, int color) {
+    public static void rect(GuiGraphics ctx, float x1, float y1, float x2, float y2, float r, int color) {
         if (gpu()) { UiShape.shape(x1, y1, x2, y2).radius(r).fill(color).draw(ctx); return; }
         Theme.round(ctx, Math.round(x1), Math.round(y1), Math.round(x2), Math.round(y2), color, Math.round(r));
     }
 
     /** A pill (fully rounded ends). */
-    public static void pill(DrawContext ctx, float x1, float y1, float x2, float y2, int color) {
+    public static void pill(GuiGraphics ctx, float x1, float y1, float x2, float y2, int color) {
         rect(ctx, x1, y1, x2, y2, Math.min(x2 - x1, y2 - y1) / 2f, color);
     }
 
     /** A circle of diameter {@code d} centred on (cx, cy). */
-    public static void circle(DrawContext ctx, float cx, float cy, float d, int color) {
+    public static void circle(GuiGraphics ctx, float cx, float cy, float d, int color) {
         if (gpu()) { UiShape.shape(cx - d / 2, cy - d / 2, cx + d / 2, cy + d / 2).radius(d / 2).fill(color).draw(ctx); return; }
         Theme.disc(ctx, Math.round(cx - d / 2), Math.round(cy - d / 2), Math.round(d), color);
     }
 
     /** A border ring inside the rect: {@code devicePx} device pixels wide (1 = hairline at any scale). */
-    public static void ring(DrawContext ctx, float x1, float y1, float x2, float y2, float r, int color, float devicePx) {
+    public static void ring(GuiGraphics ctx, float x1, float y1, float x2, float y2, float r, int color, float devicePx) {
         if (gpu()) { UiShape.shape(x1, y1, x2, y2).radius(r).border(color, devicePx).draw(ctx); return; }
         int ix1 = Math.round(x1), iy1 = Math.round(y1), ix2 = Math.round(x2), iy2 = Math.round(y2), ir = Math.round(r);
         if (devicePx <= 1.01f) Theme.hairline(ctx, ix1, iy1, ix2, iy2, color, ir);
@@ -61,27 +61,27 @@ public final class Paint {
     }
 
     /** A dithered vertical gradient (top to bottom). Falls back to vanilla's undithered gradient. */
-    public static void vgradient(DrawContext ctx, float x1, float y1, float x2, float y2, float r, int top, int bottom) {
+    public static void vgradient(GuiGraphics ctx, float x1, float y1, float x2, float y2, float r, int top, int bottom) {
         if (gpu()) { UiShape.shape(x1, y1, x2, y2).radius(r).vertical(top, bottom).draw(ctx); return; }
         if (r > 0) { Theme.round(ctx, Math.round(x1), Math.round(y1), Math.round(x2), Math.round(y2), Theme.lerpColor(top, bottom, 0.5f), Math.round(r)); return; }
         ctx.fillGradient(Math.round(x1), Math.round(y1), Math.round(x2), Math.round(y2), Theme.fa(top), Theme.fa(bottom));
     }
 
     /** A dithered horizontal gradient (left to right). */
-    public static void hgradient(DrawContext ctx, float x1, float y1, float x2, float y2, float r, int left, int right) {
+    public static void hgradient(GuiGraphics ctx, float x1, float y1, float x2, float y2, float r, int left, int right) {
         if (gpu()) { UiShape.shape(x1, y1, x2, y2).radius(r).horizontal(left, right).draw(ctx); return; }
         Theme.round(ctx, Math.round(x1), Math.round(y1), Math.round(x2), Math.round(y2), Theme.lerpColor(left, right, 0.5f), Math.round(r));
     }
 
     /** A dithered radial gradient: {@code centre} at (cx, cy) to {@code edge} at radius {@code rad}, clipped to the rect. */
-    public static void radial(DrawContext ctx, float x1, float y1, float x2, float y2, float r, int centre, int edge, float cx, float cy, float rad) {
+    public static void radial(GuiGraphics ctx, float x1, float y1, float x2, float y2, float r, int centre, int edge, float cx, float cy, float rad) {
         if (gpu()) { UiShape.shape(x1, y1, x2, y2).radius(r).radial(centre, edge, cx - x1, cy - y1, rad).draw(ctx); return; }
         // No soft radial without the shader: a faint flat wash of the mid colour.
         rect(ctx, x1, y1, x2, y2, r, Theme.lerpColor(centre, edge, 0.75f));
     }
 
     /** A 1 px line fading out at both ends (section dividers). */
-    public static void fadeLine(DrawContext ctx, float x1, float y, float x2, int color) {
+    public static void fadeLine(GuiGraphics ctx, float x1, float y, float x2, int color) {
         if (gpu()) { UiShape.shape(x1, y, x2, y + 1).mirror(color, color & 0xFFFFFF, true, 0.4f).draw(ctx); return; }
         Theme.fadeLine(ctx, Math.round(x1), Math.round(y), Math.round(x2), color);
     }
@@ -91,7 +91,7 @@ public final class Paint {
      * specular top rim. {@code lift} (0..1, hover) raises it a little: brighter rim, longer shadow. {@code rimX} is the
      * rim's brightest point in GUI px from the left edge (cursor-follow light), or NaN for the middle.
      */
-    public static void surface(DrawContext ctx, float x1, float y1, float x2, float y2, float r, Elevation e, float lift, float rimX) {
+    public static void surface(GuiGraphics ctx, float x1, float y1, float x2, float y2, float r, Elevation e, float lift, float rimX) {
         int fill = e.fill();
         boolean translucent = (fill >>> 24) < 0xF8;
         if (gpu()) {
@@ -129,7 +129,7 @@ public final class Paint {
     }
 
     /** A sunken well (inputs, tracks): darker fill, a faint hairline and an inner shade along the top edge. */
-    public static void sunken(DrawContext ctx, float x1, float y1, float x2, float y2, float r) {
+    public static void sunken(GuiGraphics ctx, float x1, float y1, float x2, float y2, float r) {
         surface(ctx, x1, y1, x2, y2, r, Tokens.SUNKEN, 0, Float.NaN);
     }
 
@@ -141,7 +141,7 @@ public final class Paint {
         // Two-tone (CRITIQUE fix 2): a light inner ring, 2 dpx of n950 at 0.92, 2 dpx outside the control, wrapped in
         // a soft accent glow (3 dpx, red 500 at 0.45). It reads as "here" on any surface and never as an error
         // (solid danger borders) or a selection (accent fills). {@code color} is kept for callers; the ring is light.
-        DrawContext ctx = k.ctx;
+        GuiGraphics ctx = k.ctx;
         float dp = 1f / Theme.deviceScale(ctx);
         float o = 2f * dp + 2f * dp;
         int inner = Theme.alpha(Tokens.N950, 0.92f);
@@ -160,7 +160,7 @@ public final class Paint {
      * glow. A field you type in is not a selection, so it carries no red.
      */
     public static void inputFocus(Kit k, float x1, float y1, float x2, float y2, float r) {
-        DrawContext ctx = k.ctx;
+        GuiGraphics ctx = k.ctx;
         float dp = 1f / Theme.deviceScale(ctx);
         int c = Theme.alpha(Tokens.N950, 0.7f);
         if (gpu()) {
@@ -196,7 +196,7 @@ public final class Paint {
     public static void ignite(Kit k, String id) {
         Ignition ig = k.mem(id + "#ignite", null);
         if (ig == null) return;
-        DrawContext ctx = k.ctx;
+        GuiGraphics ctx = k.ctx;
         long age = System.currentTimeMillis() - ig.start();
         int[] r = ig.row();
         boolean full = Motion.level() == Motion.Level.FULL;
@@ -214,7 +214,7 @@ public final class Paint {
             ctx.enableScissor(r[0], r[1], r[2], r[3]);
             try {
                 float t = (float) Math.tan(Math.toRadians(Tokens.SLANT_DEG));
-                var m = ctx.getMatrices();
+                var m = ctx.pose();
                 float cy = (r[1] + r[3]) / 2f;
                 m.pushMatrix();
                 try {
@@ -251,7 +251,7 @@ public final class Paint {
     /** Full glass shapes allowed per frame (CRITIQUE 5.4: at most 12 per screen); past it they draw as Lite. */
     public static final int MAX_FULL_GLASS = 12;
 
-    /** Evade Glass at (x1, y1)-(x2, y2) lit by the kit's cursor. See {@link #glass(DrawContext, float, float, float, float, float, GlassStyle, float, float, float, float, float)}. */
+    /** Evade Glass at (x1, y1)-(x2, y2) lit by the kit's cursor. See {@link #glass(GuiGraphics, float, float, float, float, float, GlassStyle, float, float, float, float, float)}. */
     public static Glass.Mode glass(Kit k, float x1, float y1, float x2, float y2, float r, GlassStyle s, float lift) {
         return glass(k.ctx, x1, y1, x2, y2, r, s, lift, k.mx, k.my, 0, 0);
     }
@@ -263,7 +263,7 @@ public final class Paint {
      * with a copy of itself that far away (0, 0: no morph). Off (Reduce Transparency, High Contrast, Classic, the HUD,
      * or the setting) draws the solid surface the style stands for. Returns the level drawn.
      */
-    public static Glass.Mode glass(DrawContext ctx, float x1, float y1, float x2, float y2, float r, GlassStyle s, float lift,
+    public static Glass.Mode glass(GuiGraphics ctx, float x1, float y1, float x2, float y2, float r, GlassStyle s, float lift,
                                    float mx, float my, float mdx, float mdy) {
         Glass.Mode mode = Glass.mode();
         boolean morph = (mdx != 0 || mdy != 0) && Glass.morph();
@@ -335,7 +335,7 @@ public final class Paint {
      * it (a lip of at most 8 px or 20% of the thickness). {@code tint} (ARGB, alpha = Full tint strength) overrides the
      * style's tint (a hovered wedge warms toward the accent). Returns false (nothing drawn) with glass off.
      */
-    public static boolean glassSector(DrawContext ctx, float cx, float cy, float rIn, float rOut, float deg, float span, float corner,
+    public static boolean glassSector(GuiGraphics ctx, float cx, float cy, float rIn, float rOut, float deg, float span, float corner,
                                       GlassStyle s, int tint, float lift, float mx, float my) {
         Glass.Mode mode = Glass.mode();
         if (mode == Glass.Mode.OFF || !gpu()) return false;
@@ -357,7 +357,7 @@ public final class Paint {
     }
 
     /** A solid wheel wedge with exactly the geometry of {@link #glassSector} (glass off, shader on). */
-    public static void sector(DrawContext ctx, float cx, float cy, float rIn, float rOut, float deg, float span, float corner, int color) {
+    public static void sector(GuiGraphics ctx, float cx, float cy, float rIn, float rOut, float deg, float span, float corner, int color) {
         if (!gpu()) return;
         UiShape.shape(0, 0, 1, 1).sector(cx, cy, rIn, rOut, deg, span, corner).fill(color).draw(ctx);
     }
@@ -384,14 +384,14 @@ public final class Paint {
      * The Evade slant: a bar from (x1, y1) to (x2, y2) sheared 12 degrees forward (the top leans right), with
      * anti-aliased slanted ends. Tab indicators, selected edge lights, progress heads.
      */
-    public static void slant(DrawContext ctx, float x1, float y1, float x2, float y2, int color) {
+    public static void slant(GuiGraphics ctx, float x1, float y1, float x2, float y2, int color) {
         slant(ctx, x1, y1, x2, y2, color, 0f);
     }
 
     /** {@link #slant} morphing with a copy of itself {@code mdx} GUI px along (a gliding, stretching indicator). */
-    public static void slant(DrawContext ctx, float x1, float y1, float x2, float y2, int color, float mdx) {
+    public static void slant(GuiGraphics ctx, float x1, float y1, float x2, float y2, int color, float mdx) {
         if (!gpu()) { Theme.fill(ctx, Math.round(x1), Math.round(y1), Math.round(x2), Math.round(y2), color); return; }
-        var m = ctx.getMatrices();
+        var m = ctx.pose();
         m.pushMatrix();
         try {
             float cy = (y1 + y2) / 2f, t = (float) Math.tan(Math.toRadians(Tokens.SLANT_DEG));
@@ -408,7 +408,7 @@ public final class Paint {
      * most {@code 22} px tall, with the Evade slant. Kept short so the slant stays inside the item on tall cards
      * (a full-height slanted bar leans out of them).
      */
-    public static void edgeLight(DrawContext ctx, float x, float y1, float y2, int color) {
+    public static void edgeLight(GuiGraphics ctx, float x, float y1, float y2, int color) {
         float h = Math.min(22f, y2 - y1 - 12f);
         if (h <= 2f) return;
         float cy = (y1 + y2) / 2f;
@@ -416,7 +416,7 @@ public final class Paint {
     }
 
     /** A dashed rounded outline (empty slots: a key chip with no key, an empty recent colour). */
-    public static void dashed(DrawContext ctx, int x1, int y1, int x2, int y2, int color) {
+    public static void dashed(GuiGraphics ctx, int x1, int y1, int x2, int y2, int color) {
         int dash = 3, gap = 2;
         for (int x = x1 + 2; x < x2 - 2; x += dash + gap) {
             Theme.fill(ctx, x, y1, Math.min(x + dash, x2 - 2), y1 + 1, color);
@@ -429,7 +429,7 @@ public final class Paint {
     }
 
     /** A full-screen scrim: n0 from 0.55 at the top to 0.78 at the bottom with a faint accent tint, dithered. */
-    public static void scrim(DrawContext ctx, int w, int h, float strength) {
+    public static void scrim(GuiGraphics ctx, int w, int h, float strength) {
         int top = Theme.alpha(Tokens.N0, 0.55f * strength), bottom = Theme.alpha(Theme.lerpColor(Tokens.N0, Tokens.A900, 0.10f), 0.78f * strength);
         vgradient(ctx, 0, 0, w, h, 0, top, bottom);
     }
@@ -440,7 +440,7 @@ public final class Paint {
      * {@link #endTilt}. No tilt below Full motion; always pair the calls.
      */
     public static void beginTilt(Kit k, float x1, float y1, float x2, float y2, float h) {
-        var m = k.ctx.getMatrices();
+        var m = k.ctx.pose();
         m.pushMatrix();
         if (h <= 0.001f || !net.evadeclient.gui.Motion.decorative()) return;
         float cx = (x1 + x2) / 2f, cy = (y1 + y2) / 2f;
@@ -452,5 +452,5 @@ public final class Paint {
         m.translate(-cx, -cy);
     }
 
-    public static void endTilt(Kit k) { k.ctx.getMatrices().popMatrix(); }
+    public static void endTilt(Kit k) { k.ctx.pose().popMatrix(); }
 }

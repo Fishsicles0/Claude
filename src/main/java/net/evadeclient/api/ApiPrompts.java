@@ -5,12 +5,11 @@ import net.evadeclient.EvadeClient;
 import net.evadeclient.social.SocialJoin;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.network.PacketByteBuf;
-import net.minecraft.network.codec.PacketCodec;
-import net.minecraft.network.packet.CustomPayload;
-import net.minecraft.util.Identifier;
-
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.Identifier;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayDeque;
 import java.util.Deque;
@@ -24,16 +23,16 @@ import java.util.Locale;
  * {@code {"type":"prompt.transfer","id":"...","accepted":true|false}}. A transfer connects only after you click Join.
  */
 public final class ApiPrompts {
-    public static final Identifier REPLY_CHANNEL = Identifier.of("evade", "reply");
+    public static final Identifier REPLY_CHANNEL = Identifier.fromNamespaceAndPath("evade", "reply");
     static final int MAX_QUEUE = 3, MAX_PER_MINUTE = 6, MAX_INPUT = 256;
 
     /** C2S {@code evade:reply}: raw UTF-8 JSON, no length prefix. */
-    public record ReplyPayload(byte[] body) implements CustomPayload {
-        public static final Id<ReplyPayload> ID = new Id<>(REPLY_CHANNEL);
-        public static final PacketCodec<PacketByteBuf, ReplyPayload> CODEC = PacketCodec.of(
+    public record ReplyPayload(byte[] body) implements CustomPacketPayload {
+        public static final Type<ReplyPayload> ID = new Type<>(REPLY_CHANNEL);
+        public static final StreamCodec<FriendlyByteBuf, ReplyPayload> CODEC = StreamCodec.ofMember(
                 (p, buf) -> buf.writeBytes(p.body()),
                 buf -> { byte[] b = new byte[Math.min(buf.readableBytes(), 65536)]; buf.readBytes(b); buf.skipBytes(buf.readableBytes()); return new ReplyPayload(b); });
-        @Override public Id<? extends CustomPayload> getId() { return ID; }
+        @Override public Type<? extends CustomPacketPayload> type() { return ID; }
     }
 
     /** A prompt waiting to be shown: input (title, text, placeholder, max) or transfer (address, name, reason). */
@@ -83,8 +82,8 @@ public final class ApiPrompts {
 
     /** Shows the next prompt once no screen is open (client tick). */
     static void tick() {
-        MinecraftClient mc = MinecraftClient.getInstance();
-        if (showing != null || queue.isEmpty() || mc.currentScreen != null || mc.player == null) return;
+        Minecraft mc = Minecraft.getInstance();
+        if (showing != null || queue.isEmpty() || mc.screen != null || mc.player == null) return;
         showing = queue.pollFirst();
         mc.setScreen(new net.evadeclient.gui.ServerPromptScreen(showing));
     }

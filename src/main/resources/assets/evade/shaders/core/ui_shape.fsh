@@ -1,4 +1,8 @@
 #version 330
+//#if MC26
+//$$ #extension GL_ARB_separate_shader_objects : require
+//#else
+//#endif
 
 // Evade's GUI shape primitive: an analytic signed-distance rounded rectangle (per-corner radii), drawn per pixel in
 // device-pixel units, so corners and 1-device-pixel borders stay exact at any GUI scale and any window size.
@@ -19,13 +23,34 @@
 // the tint lies over what is already drawn (which vanilla's menu blur has frosted) with the same lip lighting.
 // Every pixel is dithered by +-0.5 LSB of interleaved gradient noise before the 8-bit write, so gradients, glows
 // and scrims never band. Output is premultiplied alpha (the pipelines blend ONE, ONE_MINUS_SRC_ALPHA / ONE, ONE).
+//#if MC26
+//$$ layout(std140) uniform DynamicTransforms {
+//$$     mat4 ModelViewMat;
+//$$     mat4 TextureMat;
+//$$     vec4 ColorModulator;
+//$$     vec3 ModelOffset;
+//$$ };
+//#else
 layout(std140) uniform DynamicTransforms {
     mat4 ModelViewMat;
     vec4 ColorModulator;
     vec3 ModelOffset;
     mat4 TextureMat;
 };
+//#endif
 
+//#if MC26
+//$$ layout(location = 0) in vec2 local;
+//$$ layout(location = 1) flat in vec4 colA;
+//$$ layout(location = 2) flat in vec4 colB;
+//$$ layout(location = 3) flat in vec4 colC;
+//$$ layout(location = 4) flat in vec4 shapeA;
+//$$ layout(location = 5) flat in vec4 shapeR;
+//$$ layout(location = 6) flat in vec4 shapeG;
+//$$ layout(location = 7) flat in vec4 shapeL;
+//$$ layout(location = 8) flat in vec4 shapeM;
+//$$ layout(location = 9) in vec2 screenUV;
+//#else
 in vec2 local;
 flat in vec4 colA;
 flat in vec4 colB;
@@ -36,13 +61,18 @@ flat in vec4 shapeG;
 flat in vec4 shapeL;
 flat in vec4 shapeM;
 in vec2 screenUV;
+//#endif
 
 #ifdef EVADE_GLASS
 uniform sampler2D Sampler0; // the backdrop, heavily blurred (frost), 1/4 resolution
 uniform sampler2D Sampler1; // the backdrop, lightly blurred, 1/2 resolution: what the lip refracts
 #endif
 
+//#if MC26
+//$$ layout(location = 0) out vec4 fragColor;
+//#else
 out vec4 fragColor;
+//#endif
 
 const float TAU = 6.28318530718;
 const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);

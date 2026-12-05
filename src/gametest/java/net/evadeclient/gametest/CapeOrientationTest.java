@@ -1,5 +1,6 @@
 package net.evadeclient.gametest;
 
+import net.evadeclient.util.GameUi;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -15,8 +16,7 @@ import net.evadeclient.cosmetics.Wardrobe;
 import net.evadeclient.module.misc.Cosmetics;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
-import net.minecraft.client.option.Perspective;
-
+import net.minecraft.client.CameraType;
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
@@ -70,8 +70,8 @@ public final class CapeOrientationTest {
 
     static void run(ClientGameTestContext ctx, TestSingleplayerContext sp) {
         var server = sp.getServer();
-        int fov = ctx.computeOnClient(c -> c.options.getFov().getValue());
-        var clouds = ctx.computeOnClient(c -> c.options.getCloudRenderMode().getValue());
+        int fov = ctx.computeOnClient(c -> c.options.fov().get());
+        var clouds = ctx.computeOnClient(c -> c.options.cloudStatus().get());
         // a still scene: the shots are diffed against the empty one, so nothing else may move (clouds drift, the sky
         // darkens, rain falls); earlier tests in the full suite leave all of these on
         server.runCommand("time set day");
@@ -96,16 +96,16 @@ public final class CapeOrientationTest {
             m.hideInCombat.set(false);
             m.particles.set(0.0);
             CosmeticAssets.preloadBundled();
-            c.options.sneakKey.setPressed(false);
-            c.player.setSneaking(false);
-            c.player.setYaw(0f);
-            c.player.setPitch(0f);
-            c.player.setBodyYaw(0f);
-            c.player.setHeadYaw(0f);
-            c.options.setPerspective(Perspective.THIRD_PERSON_BACK);
-            c.options.hudHidden = true;
-            c.options.getFov().setValue(45);
-            c.options.getCloudRenderMode().setValue(net.minecraft.client.option.CloudRenderMode.OFF);   // the cape larger on screen (all of it in view), so its art can be told apart
+            c.options.keyShift.setDown(false);
+            c.player.setShiftKeyDown(false);
+            c.player.setYRot(0f);
+            c.player.setXRot(0f);
+            c.player.setYBodyRot(0f);
+            c.player.setYHeadRot(0f);
+            c.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+            GameUi.setHudHidden(true);
+            c.options.fov().set(45);
+            c.options.cloudStatus().set(net.minecraft.client.CloudStatus.OFF);   // the cape larger on screen (all of it in view), so its art can be told apart
         });
         ctx.waitTicks(30);
 
@@ -178,10 +178,10 @@ public final class CapeOrientationTest {
         }
         ctx.runOnClient(c -> {
             Wardrobe.resetForTest();
-            c.options.hudHidden = false;
-            c.options.setPerspective(Perspective.FIRST_PERSON);
-            c.options.getFov().setValue(fov);
-            c.options.getCloudRenderMode().setValue(clouds);
+            GameUi.setHudHidden(false);
+            c.options.setCameraType(CameraType.FIRST_PERSON);
+            c.options.fov().set(fov);
+            c.options.cloudStatus().set(clouds);
         });
         server.runCommand("gamerule doDaylightCycle true");   // back to the default for the tests after this one
         server.runCommand("gamerule advance_time true");

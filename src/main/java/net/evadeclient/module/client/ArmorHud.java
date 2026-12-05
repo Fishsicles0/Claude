@@ -12,22 +12,22 @@ import net.evadeclient.setting.StringSetting;
 import net.evadeclient.util.ColorUtil;
 import net.evadeclient.util.InvUtil;
 import net.evadeclient.util.Notifications;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.client.sound.PositionedSoundInstance;
-import net.minecraft.component.DataComponentTypes;
-import net.minecraft.enchantment.Enchantments;
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.entity.effect.StatusEffects;
-import net.minecraft.item.BlockItem;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.item.RangedWeaponItem;
-import net.minecraft.registry.Registries;
-import net.minecraft.sound.SoundEvents;
-import net.minecraft.text.Text;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.ProjectileWeaponItem;
+import net.minecraft.world.item.enchantment.Enchantments;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -98,7 +98,7 @@ public class ArmorHud extends HudElementModule {
     // ---- supplies -----------------------------------------------------------------------------------------
 
     private record Supply(ItemStack icon, Predicate<ItemStack> match) {
-        static Supply of(Item item) { return new Supply(new ItemStack(item), s -> s.isOf(item)); }
+        static Supply of(Item item) { return new Supply(new ItemStack(item), s -> s.is(item)); }
     }
 
     private static final Set<Item> TORCHES = Set.of(Items.TORCH, Items.SOUL_TORCH, Items.COPPER_TORCH);
@@ -116,7 +116,7 @@ public class ArmorHud extends HudElementModule {
                     new Supply(new ItemStack(Items.BRICKS), ArmorHud::isBuildingBlock),
                     new Supply(new ItemStack(Items.TORCH), s -> TORCHES.contains(s.getItem())),
                     Supply.of(Items.SCAFFOLDING), Supply.of(Items.WATER_BUCKET),
-                    new Supply(new ItemStack(Items.COOKED_BEEF), s -> s.contains(DataComponentTypes.FOOD))),
+                    new Supply(new ItemStack(Items.COOKED_BEEF), s -> s.has(DataComponents.FOOD))),
             "Archery", List.of(
                     Supply.of(Items.ARROW), Supply.of(Items.SPECTRAL_ARROW), Supply.of(Items.TIPPED_ARROW),
                     Supply.of(Items.FIREWORK_ROCKET)));
@@ -129,9 +129,9 @@ public class ArmorHud extends HudElementModule {
      * or anything else that holds items, and not the torches or scaffolding the Builder preset counts on their own.
      */
     private static boolean isBuildingBlock(ItemStack s) {
-        return s.getItem() instanceof BlockItem b && b.getTranslationKey().startsWith("block.")
-                && !s.contains(DataComponentTypes.CONTAINER) && !s.contains(DataComponentTypes.BUNDLE_CONTENTS)
-                && !TORCHES.contains(s.getItem()) && !s.isOf(Items.SCAFFOLDING);
+        return s.getItem() instanceof BlockItem b && b.getDescriptionId().startsWith("block.")
+                && !s.has(DataComponents.CONTAINER) && !s.has(DataComponents.BUNDLE_CONTENTS)
+                && !TORCHES.contains(s.getItem()) && !s.is(Items.SCAFFOLDING);
     }
 
     /** Custom Supplies parsed, and the text it was parsed from (re-parsed only when the setting changes). */
@@ -150,14 +150,14 @@ public class ArmorHud extends HudElementModule {
     /** Items already warned about ("slot|item id"); re-armed once seen above Warn Below % + 5. */
     private final Set<String> warned = new HashSet<>();
     /** The player {@link #warned} belongs to; a new one (respawn, dimension change, new server) starts clean. */
-    private ClientPlayerEntity alertPlayer;
+    private LocalPlayer alertPlayer;
 
     /** An item slot on the panel: what's in it, its label (or null), the label's colour and its count text. */
     private record SlotView(EquipmentSlot slot, ItemStack stack, @Nullable String label, int color,
                             @Nullable String count, boolean warn) {}
 
     /** A supply cell: icon, count label, its colour and its width (icon, gap, label, padding). */
-    private record Cell(ItemStack icon, Text label, int color, int width) {}
+    private record Cell(ItemStack icon, Component label, int color, int width) {}
 
     public ArmorHud() {
         super("Armor HUD", "Shows your armour durability and supplies.", -1, -24);
@@ -185,15 +185,15 @@ public class ArmorHud extends HudElementModule {
 
     @Override
     public void onTick() {
-        ClientPlayerEntity p = mc.player;
-        if (p == null || mc.world == null) return;
+        LocalPlayer p = mc.player;
+        if (p == null || mc.level == null) return;
         if (p != alertPlayer) {
             alertPlayer = p;
             warned.clear();
         }
         float threshold = warnBelow.getFloat();
         for (EquipmentSlot slot : ALERT_SLOTS) {
-            ItemStack s = p.getEquippedStack(slot);
+            ItemStack s = p.getItemBySlot(slot);
             if (!canWarn(slot, s)) continue;
             String key = alertKey(p, slot, s);
             float pct = HudDraw.durability(s) * 100f;
@@ -208,7 +208,7 @@ public class ArmorHud extends HudElementModule {
 
     /** Whether {@code s} in {@code slot} is something the warnings look at. */
     private boolean canWarn(EquipmentSlot slot, ItemStack s) {
-        if (s.isEmpty() || !s.isDamageable() || s.getMaxDamage() <= 0) return false;
+        if (s.isEmpty() || !s.isDamageableItem() || s.getMaxDamage() <= 0) return false;
         return !isHand(slot) || warnHeld.get();
     }
 
@@ -221,33 +221,33 @@ public class ArmorHud extends HudElementModule {
     }
 
     /** Identifies one item in one place, so switching hotbar slots never repeats a warning. */
-    private static String alertKey(ClientPlayerEntity p, EquipmentSlot slot, ItemStack s) {
+    private static String alertKey(LocalPlayer p, EquipmentSlot slot, ItemStack s) {
         String where = slot == EquipmentSlot.MAINHAND ? "hotbar" + p.getInventory().getSelectedSlot() : slot.getName();
-        return where + "|" + Registries.ITEM.getId(s.getItem());
+        return where + "|" + BuiltInRegistries.ITEM.getKey(s.getItem());
     }
 
     private void alert(EquipmentSlot slot, ItemStack s, float pct) {
         if (warnToast.get()) {
             String what = switch (slot) {
                 case HEAD -> "Helmet";
-                case CHEST -> s.contains(DataComponentTypes.GLIDER) ? "Elytra" : "Chestplate";
+                case CHEST -> s.has(DataComponents.GLIDER) ? "Elytra" : "Chestplate";
                 case LEGS -> "Leggings";
                 case FEET -> "Boots";
-                default -> s.getName().getString();
+                default -> s.getHoverName().getString();
             };
             Notifications.push("Low durability", what + " at " + Math.round(pct) + "%", true);
         }
         if (warnSound.get())
-            mc.getSoundManager().play(PositionedSoundInstance.ui(SoundEvents.ENTITY_ITEM_BREAK.value(), 1f, 0.35f));
+            mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.ITEM_BREAK.value(), 1f, 0.35f));
     }
 
     // ---- rendering -----------------------------------------------------------------------------------------
 
     @Override
-    public void render(DrawContext ctx, int left, int top, boolean preview) {
+    public void render(GuiGraphics ctx, int left, int top, boolean preview) {
         var p = mc.player;
         if (p == null) { empty = true; return; }
-        var tr = mc.textRenderer;
+        var tr = mc.font;
         boolean smooth = smoothFont.get();
         boolean vertical = layout.is("Vertical");
         int gap = spacing.getInt();
@@ -265,10 +265,10 @@ public class ArmorHud extends HudElementModule {
         }
         if (!preview && cells.isEmpty() && slots.stream().allMatch(s -> s.stack.isEmpty())) { empty = true; return; }
 
-        Text hint = null;
+        Component hint = null;
         if (absorptionTimer.get()) {
-            var absorb = p.getStatusEffect(StatusEffects.ABSORPTION);
-            if (absorb != null && !absorb.isInfinite()) hint = HudDraw.styled("Absorb " + HudDraw.seconds(absorb.getDuration()), smooth);
+            var absorb = p.getEffect(MobEffects.ABSORPTION);
+            if (absorb != null && !absorb.isInfiniteDuration()) hint = HudDraw.styled("Absorb " + HudDraw.seconds(absorb.getDuration()), smooth);
             else if (preview) hint = HudDraw.styled("Absorb " + HudDraw.seconds(20 * 102), smooth);
         }
 
@@ -342,7 +342,7 @@ public class ArmorHud extends HudElementModule {
         int hintY = height - 1;
         if (hint != null) {
             height += 10;
-            width = Math.max(width, tr.getWidth(hint) + 6);
+            width = Math.max(width, tr.width(hint) + 6);
         }
 
         if (background.get()) HudDraw.panel(ctx, left, top, width, height);
@@ -366,21 +366,21 @@ public class ArmorHud extends HudElementModule {
             boolean under = !vertical || side.equals("Under");
             HudDraw.itemWithDurability(ctx, s.stack, x, y, under ? s.label : null, s.color, s.count, smooth);
             if (!under && s.label != null) {
-                Text label = HudDraw.styled(s.label, smooth);
+                Component label = HudDraw.styled(s.label, smooth);
                 int lx = side.equals("Left") ? left + 3 + maxLabelW - labelW[i] : x + 20;
-                ctx.drawTextWithShadow(tr, label, lx, y + 4, s.color);
+                ctx.drawString(tr, label, lx, y + 4, s.color);
             }
         }
 
         for (int i = 0; i < cells.size(); i++) {
             Cell c = cells.get(i);
             int x = left + at[i][0], y = top + at[i][1];
-            ctx.drawItem(c.icon, x, y);
-            ctx.drawTextWithShadow(tr, c.label, x + 18, y + 5, c.color);
+            ctx.renderItem(c.icon, x, y);
+            ctx.drawString(tr, c.label, x + 18, y + 5, c.color);
         }
 
         // Absorption time for gapple timing, as its own line along the bottom of the panel.
-        if (hint != null) ctx.drawTextWithShadow(tr, hint, left + 3, top + hintY, 0xFFFFAA00);
+        if (hint != null) ctx.drawString(tr, hint, left + 3, top + hintY, 0xFFFFAA00);
     }
 
     /**
@@ -403,7 +403,7 @@ public class ArmorHud extends HudElementModule {
         return x < 0 && x != CENTER ? "Left" : "Right";
     }
 
-    private static void outline(DrawContext ctx, int x, int y, int w, int h, int color) {
+    private static void outline(GuiGraphics ctx, int x, int y, int w, int h, int color) {
         ctx.fill(x, y, x + w, y + 1, color);
         ctx.fill(x, y + h - 1, x + w, y + h, color);
         ctx.fill(x, y + 1, x + 1, y + h - 1, color);
@@ -411,7 +411,7 @@ public class ArmorHud extends HudElementModule {
     }
 
     /** The armour (in Order) and, with Hands on, both hands; empty ones left out with Hide Empty Slots. */
-    private List<SlotView> slots(ClientPlayerEntity p, boolean preview) {
+    private List<SlotView> slots(LocalPlayer p, boolean preview) {
         List<EquipmentSlot> shown = new ArrayList<>(List.of(HudDraw.ARMOR_TOP_DOWN));
         if (order.is("Boots First")) Collections.reverse(shown);
         if (hands.get()) {
@@ -420,7 +420,7 @@ public class ArmorHud extends HudElementModule {
         }
         List<SlotView> out = new ArrayList<>(shown.size());
         for (EquipmentSlot slot : shown) {
-            ItemStack s = p.getEquippedStack(slot);
+            ItemStack s = p.getItemBySlot(slot);
             // The editor previews a full set where a slot is empty (CRITIQUE5: a row of blank squares said nothing).
             if (s.isEmpty() && preview) s = sample(slot);
             if (s.isEmpty() && hideEmpty.get()) continue;
@@ -435,31 +435,31 @@ public class ArmorHud extends HudElementModule {
     /** A sample item for {@code slot} in the HUD editor's preview. */
     private static ItemStack sample(EquipmentSlot slot) {
         return new ItemStack(switch (slot) {
-            case HEAD -> net.minecraft.item.Items.DIAMOND_HELMET;
-            case CHEST -> net.minecraft.item.Items.DIAMOND_CHESTPLATE;
-            case LEGS -> net.minecraft.item.Items.DIAMOND_LEGGINGS;
-            case FEET -> net.minecraft.item.Items.DIAMOND_BOOTS;
-            case MAINHAND -> net.minecraft.item.Items.DIAMOND_SWORD;
-            case OFFHAND -> net.minecraft.item.Items.SHIELD;
-            default -> net.minecraft.item.Items.AIR;
+            case HEAD -> net.minecraft.world.item.Items.DIAMOND_HELMET;
+            case CHEST -> net.minecraft.world.item.Items.DIAMOND_CHESTPLATE;
+            case LEGS -> net.minecraft.world.item.Items.DIAMOND_LEGGINGS;
+            case FEET -> net.minecraft.world.item.Items.DIAMOND_BOOTS;
+            case MAINHAND -> net.minecraft.world.item.Items.DIAMOND_SWORD;
+            case OFFHAND -> net.minecraft.world.item.Items.SHIELD;
+            default -> net.minecraft.world.item.Items.AIR;
         });
     }
 
-    private SlotView view(ClientPlayerEntity p, EquipmentSlot slot, ItemStack s) {
+    private SlotView view(LocalPlayer p, EquipmentSlot slot, ItemStack s) {
         if (s.isEmpty()) return new SlotView(slot, s, null, 0, null, false);
         String label = null;
         int color = 0;
-        if (s.isDamageable() && s.getMaxDamage() > 0) {
+        if (s.isDamageableItem() && s.getMaxDamage() > 0) {
             float frac = HudDraw.durability(s);
             color = durabilityColor(frac);
-            if (elytraTime.get() && s.contains(DataComponentTypes.GLIDER)) label = flightTime(s);
+            if (elytraTime.get() && s.has(DataComponents.GLIDER)) label = flightTime(s);
             else label = durabilityLabel(s);
         }
         return new SlotView(slot, s, label, color, isHand(slot) ? countText(p, s) : null, lowDurability(slot, s));
     }
 
     private @Nullable String durabilityLabel(ItemStack s) {
-        int max = s.getMaxDamage(), left = Math.max(0, max - s.getDamage());
+        int max = s.getMaxDamage(), left = Math.max(0, max - s.getDamageValue());
         return switch (durabilityText.get()) {
             case "Remaining" -> String.valueOf(left);
             case "Remaining/Max" -> left + "/" + max;
@@ -481,10 +481,10 @@ public class ArmorHud extends HudElementModule {
      * breaking; Unbreaking makes each point last (level + 1) times as long on average.
      */
     private static String flightTime(ItemStack s) {
-        int usable = Math.max(0, s.getMaxDamage() - 1 - s.getDamage());
+        int usable = Math.max(0, s.getMaxDamage() - 1 - s.getDamageValue());
         int unbreaking = 0;
-        for (var e : s.getEnchantments().getEnchantmentEntries())
-            if (e.getKey().matchesKey(Enchantments.UNBREAKING)) unbreaking = e.getIntValue();
+        for (var e : s.getEnchantments().entrySet())
+            if (e.getKey().is(Enchantments.UNBREAKING)) unbreaking = e.getIntValue();
         long secs = (long) usable * (unbreaking + 1);
         return String.format(Locale.ROOT, "~%d:%02d", secs / 60, secs % 60);
     }
@@ -493,15 +493,15 @@ public class ArmorHud extends HudElementModule {
      * The corner count of a held item: ammo left for a bow or crossbow (a red 0 when out, nothing in creative), or
      * the total carried of a stackable item. Null keeps vanilla's count.
      */
-    private @Nullable String countText(ClientPlayerEntity p, ItemStack s) {
-        if (s.getItem() instanceof RangedWeaponItem weapon) {
-            if (!ammoCount.get() || p.isInCreativeMode()) return null;
-            if (p.getProjectileType(s).isEmpty()) return "§c0";
-            return HudDraw.shortCount(InvUtil.count(weapon.getProjectiles()));
+    private @Nullable String countText(LocalPlayer p, ItemStack s) {
+        if (s.getItem() instanceof ProjectileWeaponItem weapon) {
+            if (!ammoCount.get() || p.hasInfiniteMaterials()) return null;
+            if (p.getProjectile(s).isEmpty()) return "§c0";
+            return HudDraw.shortCount(InvUtil.count(weapon.getAllSupportedProjectiles()));
         }
         if (heldTotal.get() && s.isStackable()) {
             Item item = s.getItem();
-            int total = InvUtil.count(x -> x.isOf(item));
+            int total = InvUtil.count(x -> x.is(item));
             return total <= 1 ? null : HudDraw.shortCount(total);
         }
         return null;
@@ -524,8 +524,8 @@ public class ArmorHud extends HudElementModule {
             String id = part.strip().toLowerCase(Locale.ROOT);
             if (id.isEmpty()) continue;
             Identifier parsed = Identifier.tryParse(id);
-            if (parsed == null || !Registries.ITEM.containsId(parsed)) continue;
-            Item item = Registries.ITEM.get(parsed);
+            if (parsed == null || !BuiltInRegistries.ITEM.containsKey(parsed)) continue;
+            Item item = BuiltInRegistries.ITEM.getValue(parsed);
             if (item != Items.AIR) items.add(item);
         }
         List<Supply> out = new ArrayList<>(items.size());
@@ -546,7 +546,7 @@ public class ArmorHud extends HudElementModule {
     }
 
     private Cell cell(ItemStack icon, int count, boolean smooth) {
-        Text label = HudDraw.styled(HudDraw.shortCount(count), smooth);
-        return new Cell(icon, label, count == 0 ? RED : ColorUtil.TEXT, 16 + 2 + mc.textRenderer.getWidth(label) + 3);
+        Component label = HudDraw.styled(HudDraw.shortCount(count), smooth);
+        return new Cell(icon, label, count == 0 ? RED : ColorUtil.TEXT, 16 + 2 + mc.font.width(label) + 3);
     }
 }

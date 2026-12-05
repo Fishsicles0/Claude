@@ -1,5 +1,6 @@
 package net.evadeclient.gui;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import net.evadeclient.EvadeClient;
 import net.evadeclient.module.misc.ScreenshotTools;
 import net.evadeclient.util.Notifications;
@@ -16,18 +17,16 @@ import net.evadeclient.util.Theme;
 import net.evadeclient.util.Tokens;
 import net.evadeclient.util.UiFont;
 import net.evadeclient.util.UiFont.Role;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.RenderPipelines;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.input.CharInput;
-import net.minecraft.client.input.KeyInput;
-import net.minecraft.client.texture.NativeImage;
-import net.minecraft.client.texture.NativeImageBackedTexture;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.CharacterEvent;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Util;
-import org.lwjgl.glfw.GLFW;
-
+import com.mojang.blaze3d.platform.NativeImage;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
@@ -93,13 +92,13 @@ public final class ScreenshotGalleryScreen extends EvadePanelScreen {
 
     /** Opens the gallery over the current screen (Back returns there). */
     public static void openFromCurrent() {
-        MinecraftClient mc = MinecraftClient.getInstance();
-        mc.setScreen(new ScreenshotGalleryScreen(mc.currentScreen));
+        Minecraft mc = Minecraft.getInstance();
+        mc.setScreen(new ScreenshotGalleryScreen(mc.screen));
     }
 
     /** Opens the gallery; Back returns to {@code parent} (null: back to the game). */
     public static void open(Screen parent) {
-        MinecraftClient.getInstance().setScreen(new ScreenshotGalleryScreen(parent));
+        Minecraft.getInstance().setScreen(new ScreenshotGalleryScreen(parent));
     }
 
     @Override
@@ -121,7 +120,7 @@ public final class ScreenshotGalleryScreen extends EvadePanelScreen {
     }
 
     private String screenshotKey() {
-        return client != null && client.options != null ? client.options.screenshotKey.getBoundKeyLocalizedText().getString() : "F2";
+        return minecraft != null && minecraft.options != null ? minecraft.options.keyScreenshot.getTranslatedKeyMessage().getString() : "F2";
     }
 
     // ------------------------------------------------------------------ data
@@ -131,7 +130,7 @@ public final class ScreenshotGalleryScreen extends EvadePanelScreen {
         LOADER.execute(() -> {
             Screenshots.emptyOldTrash();
             List<Shot> list = Screenshots.list();
-            MinecraftClient.getInstance().execute(() -> {
+            Minecraft.getInstance().execute(() -> {
                 shots = list;
                 loaded = true;
                 if (focus != null) {
@@ -230,12 +229,12 @@ public final class ScreenshotGalleryScreen extends EvadePanelScreen {
                 img = null;
             }
             NativeImage done = img;
-            MinecraftClient mc = MinecraftClient.getInstance();
+            Minecraft mc = Minecraft.getInstance();
             mc.execute(() -> {
                 if (done == null) { into.failed = true; return; }
-                if (mc.currentScreen != this || !wanted.getAsBoolean()) { done.close(); return; }
-                Identifier tex = Identifier.of("evade", "screenshot_gallery/" + id);
-                mc.getTextureManager().registerTexture(tex, new NativeImageBackedTexture(() -> "Evade screenshot", done));
+                if (mc.screen != this || !wanted.getAsBoolean()) { done.close(); return; }
+                Identifier tex = Identifier.fromNamespaceAndPath("evade", "screenshot_gallery/" + id);
+                mc.getTextureManager().register(tex, new DynamicTexture(() -> "Evade screenshot", done));
                 into.w = done.getWidth();
                 into.h = done.getHeight();
                 into.id = tex;
@@ -258,21 +257,21 @@ public final class ScreenshotGalleryScreen extends EvadePanelScreen {
                     int sy = Math.min(sh - 1, (int) ((y + (j + 0.5) / ny) * fy));
                     for (int i = 0; i < nx; i++) {
                         int sx = Math.min(sw - 1, (int) ((x + (i + 0.5) / nx) * fx));
-                        int p = src.getColorArgb(sx, sy);
+                        int p = src.getPixel(sx, sy);
                         r += (p >> 16) & 0xFF;
                         g += (p >> 8) & 0xFF;
                         b += p & 0xFF;
                     }
                 }
                 int n = nx * ny;
-                out.setColorArgb(x, y, 0xFF000000 | (int) (r / n) << 16 | (int) (g / n) << 8 | (int) (b / n));
+                out.setPixel(x, y, 0xFF000000 | (int) (r / n) << 16 | (int) (g / n) << 8 | (int) (b / n));
             }
         }
         return out;
     }
 
     private void destroy(Tex t) {
-        if (t != null && t.id != null && client != null) client.getTextureManager().destroyTexture(t.id);
+        if (t != null && t.id != null && minecraft != null) minecraft.getTextureManager().release(t.id);
         if (t != null) t.id = null;
     }
 
@@ -287,12 +286,12 @@ public final class ScreenshotGalleryScreen extends EvadePanelScreen {
     }
 
     /** Draws {@code t} fitted and centred inside the box, letterboxed. */
-    private static void drawFitted(DrawContext ctx, Tex t, int x, int y, int w, int h) {
+    private static void drawFitted(GuiGraphics ctx, Tex t, int x, int y, int w, int h) {
         float k = Math.min(w / (float) t.w, h / (float) t.h);
         int dw = Math.max(1, Math.round(t.w * k)), dh = Math.max(1, Math.round(t.h * k));
         int c = Theme.fa(0xFFFFFFFF);
         if (c >>> 24 == 0) return;
-        ctx.drawTexture(RenderPipelines.GUI_TEXTURED, t.id, x + (w - dw) / 2, y + (h - dh) / 2, 0, 0, dw, dh, t.w, t.h, t.w, t.h, c);
+        ctx.blit(RenderPipelines.GUI_TEXTURED, t.id, x + (w - dw) / 2, y + (h - dh) / 2, 0, 0, dw, dh, t.w, t.h, t.w, t.h, c);
     }
 
     // ------------------------------------------------------------------ grid
@@ -301,13 +300,13 @@ public final class ScreenshotGalleryScreen extends EvadePanelScreen {
     @Override protected String searchHint() { return "Search by name or date"; }
 
     @Override
-    protected void renderHeaderRight(DrawContext ctx, int right, int y, int mx, int my) {
+    protected void renderHeaderRight(GuiGraphics ctx, int right, int y, int mx, int my) {
         int x = headerAction("folder", "Open folder", "folder", right, y, false, b -> openFolder(null)) - Tokens.S1;
         button("refresh", "Refresh", "reset", x, y, GHOST, b -> reload(null));
     }
 
     @Override
-    protected int renderContent(DrawContext ctx, int top, int mx, int my) {
+    protected int renderContent(GuiGraphics ctx, int top, int mx, int my) {
         List<Shot> list = filtered();
         if (list.isEmpty()) {
             if (!loaded) {
@@ -400,7 +399,7 @@ public final class ScreenshotGalleryScreen extends EvadePanelScreen {
     private long movedAt;
 
     @Override
-    protected void renderOverlay(DrawContext ctx, int mx, int my) {
+    protected void renderOverlay(GuiGraphics ctx, int mx, int my) {
         Shot s = current();
         if (s == null) {
             if (viewing >= 0) closeView();
@@ -410,7 +409,7 @@ public final class ScreenshotGalleryScreen extends EvadePanelScreen {
         long now = System.currentTimeMillis();
         if (mx != lastMx || my != lastMy || renaming != null) { lastMx = mx; lastMy = my; movedAt = now; }
         // The full view sits outside the window's entrance transform: the whole screen.
-        var m = ctx.getMatrices();
+        var m = ctx.pose();
         m.pushMatrix();
         m.identity();
         float f0 = Theme.fade;
@@ -436,9 +435,9 @@ public final class ScreenshotGalleryScreen extends EvadePanelScreen {
             Paint.vgradient(ctx, 0, height - 72, width, height, 0, Theme.alpha(Tokens.N0, 0f), Theme.alpha(Tokens.N0, 0.78f));
             int n = filtered().size();
             String count = (viewing + 1) + " / " + n;
-            int cwid = UiFont.tabularWidth(textRenderer, count, Role.STRONG, smooth);
+            int cwid = UiFont.tabularWidth(font, count, Role.STRONG, smooth);
             Paint.pill(ctx, 14, 14, 14 + cwid + 16, 32, Theme.alpha(Tokens.N300, 0.85f));
-            UiFont.drawTabular(ctx, textRenderer, count, 22, Math.round(UiFont.centredY(Role.STRONG, 23, smooth)), Tokens.N950, Role.STRONG, smooth);
+            UiFont.drawTabular(ctx, font, count, 22, Math.round(UiFont.centredY(Role.STRONG, 23, smooth)), Tokens.N950, Role.STRONG, smooth);
             int nx = 14 + cwid + 16 + Tokens.S4;
             kit.textCentredY(ellipsize(s.name(), Role.STRONG, width - nx - 60), nx, 18, Tokens.N950, Role.STRONG);
             kit.textCentredY(when(s) + "  ·  " + size(s.size()), nx, 30, Tokens.N800, Role.SMALL);
@@ -467,7 +466,7 @@ public final class ScreenshotGalleryScreen extends EvadePanelScreen {
 
     private static final String RENAME = "v#rename";
 
-    private void renderRename(DrawContext ctx, int by, int mx, int my) {
+    private void renderRename(GuiGraphics ctx, int by, int mx, int my) {
         int x1 = 14;
         int sw = Button.width(kit, "Save name", Button.Size.MD, null, false), cwid = Button.width(kit, "Cancel", Button.Size.MD, null, false);
         int x2 = Math.min(x1 + 420, width - 14 - sw - cwid - 2 * Tokens.S3 - 12);
@@ -484,7 +483,7 @@ public final class ScreenshotGalleryScreen extends EvadePanelScreen {
         kit.focus(null, false);
     }
 
-    private void renderUndo(DrawContext ctx, int mx, int my) {
+    private void renderUndo(GuiGraphics ctx, int mx, int my) {
         if (lastDeleted == null) return;
         long now = System.currentTimeMillis();
         if (now - deletedAt > UNDO_MS) { lastDeleted = null; return; }
@@ -512,9 +511,9 @@ public final class ScreenshotGalleryScreen extends EvadePanelScreen {
         Path dir = Screenshots.folder();
         LOADER.execute(() -> {
             try { Files.createDirectories(dir); } catch (Exception ignored) {}
-            MinecraftClient.getInstance().execute(() -> {
+            Minecraft.getInstance().execute(() -> {
                 if (s != null) ScreenshotTools.openFolder(s.file().toFile());
-                else Util.getOperatingSystem().open(dir.toFile());
+                else Util.getPlatform().openPath(dir);
             });
         });
     }
@@ -523,13 +522,13 @@ public final class ScreenshotGalleryScreen extends EvadePanelScreen {
         LOADER.execute(() -> {
             try {
                 Screenshots.Trashed t = Screenshots.trash(s.file());
-                MinecraftClient.getInstance().execute(() -> {
+                Minecraft.getInstance().execute(() -> {
                     lastDeleted = t;
                     deletedAt = System.currentTimeMillis();
                     afterDelete(s);
                 });
             } catch (Exception e) {
-                MinecraftClient.getInstance().execute(() -> Notifications.push("Screenshots", "Couldn’t delete it: " + e.getMessage(), false));
+                Minecraft.getInstance().execute(() -> Notifications.push("Screenshots", "Couldn’t delete it: " + e.getMessage(), false));
             }
         });
     }
@@ -555,9 +554,9 @@ public final class ScreenshotGalleryScreen extends EvadePanelScreen {
         LOADER.execute(() -> {
             try {
                 Path back = Screenshots.restore(t);
-                MinecraftClient.getInstance().execute(() -> reload(viewing >= 0 ? back : null));
+                Minecraft.getInstance().execute(() -> reload(viewing >= 0 ? back : null));
             } catch (Exception e) {
-                MinecraftClient.getInstance().execute(() -> Notifications.push("Screenshots", "Couldn’t undo: " + e.getMessage(), false));
+                Minecraft.getInstance().execute(() -> Notifications.push("Screenshots", "Couldn’t undo: " + e.getMessage(), false));
             }
         });
     }
@@ -582,12 +581,12 @@ public final class ScreenshotGalleryScreen extends EvadePanelScreen {
         LOADER.execute(() -> {
             try {
                 Path p = Screenshots.rename(s.file(), name);
-                MinecraftClient.getInstance().execute(() -> {
+                Minecraft.getInstance().execute(() -> {
                     viewingPath = p;
                     reload(p);
                 });
             } catch (Exception e) {
-                MinecraftClient.getInstance().execute(() -> Notifications.push("Rename", e.getMessage(), false));
+                Minecraft.getInstance().execute(() -> Notifications.push("Rename", e.getMessage(), false));
             }
         });
     }
@@ -595,13 +594,13 @@ public final class ScreenshotGalleryScreen extends EvadePanelScreen {
     // ------------------------------------------------------------------ input
 
     @Override
-    public boolean keyPressed(KeyInput input) {
+    public boolean keyPressed(KeyEvent input) {
         int key = input.key();
-        boolean ctrl = (input.modifiers() & (GLFW.GLFW_MOD_CONTROL | GLFW.GLFW_MOD_SUPER)) != 0;
+        boolean ctrl = (input.modifiers() & (InputConstants.MOD_CONTROL | InputConstants.MOD_SUPER)) != 0;
         if (renaming != null) {
             switch (key) {
-                case GLFW.GLFW_KEY_ESCAPE -> cancelRename();
-                case GLFW.GLFW_KEY_ENTER, GLFW.GLFW_KEY_KP_ENTER -> finishRename();
+                case InputConstants.KEY_ESCAPE -> cancelRename();
+                case InputConstants.KEY_RETURN, InputConstants.KEY_NUMPADENTER -> finishRename();
                 default -> {
                     if (!kit.isFocused(RENAME)) kit.focus(RENAME, false);
                     kit.keyPressed(key, input.modifiers());
@@ -609,16 +608,16 @@ public final class ScreenshotGalleryScreen extends EvadePanelScreen {
             }
             return true;
         }
-        if (ctrl && key == GLFW.GLFW_KEY_Z) { undo(); return true; }
+        if (ctrl && key == InputConstants.KEY_Z) { undo(); return true; }
         if (viewing >= 0) {
             Shot s = current();
             switch (key) {
-                case GLFW.GLFW_KEY_ESCAPE -> closeView();
-                case GLFW.GLFW_KEY_LEFT, GLFW.GLFW_KEY_A -> step(-1);
-                case GLFW.GLFW_KEY_RIGHT, GLFW.GLFW_KEY_D -> step(1);
-                case GLFW.GLFW_KEY_DELETE -> { if (s != null) delete(s); }
-                case GLFW.GLFW_KEY_F2 -> { if (s != null) startRename(s); }
-                case GLFW.GLFW_KEY_C -> { if (ctrl && s != null) ScreenshotTools.copy(s.file().toFile()); }
+                case InputConstants.KEY_ESCAPE -> closeView();
+                case InputConstants.KEY_LEFT, InputConstants.KEY_A -> step(-1);
+                case InputConstants.KEY_RIGHT, InputConstants.KEY_D -> step(1);
+                case InputConstants.KEY_DELETE -> { if (s != null) delete(s); }
+                case InputConstants.KEY_F2 -> { if (s != null) startRename(s); }
+                case InputConstants.KEY_C -> { if (ctrl && s != null) ScreenshotTools.copy(s.file().toFile()); }
                 default -> { }
             }
             return true;
@@ -627,10 +626,10 @@ public final class ScreenshotGalleryScreen extends EvadePanelScreen {
     }
 
     @Override
-    public boolean charTyped(CharInput input) {
+    public boolean charTyped(CharacterEvent input) {
         if (renaming != null) {
-            if (input.isValidChar()) {
-                String s = input.asString();
+            if (input.isAllowedChatCharacter()) {
+                String s = input.codepointAsString();
                 if (SearchField.text(kit, RENAME).length() + s.length() <= 100 && !s.isEmpty() && "/\\:*?\"<>|".indexOf(s.charAt(0)) < 0) {
                     if (!kit.isFocused(RENAME)) kit.focus(RENAME, false);
                     kit.charTyped(input.codepoint());

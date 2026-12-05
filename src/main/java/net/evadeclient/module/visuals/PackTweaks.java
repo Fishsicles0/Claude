@@ -2,6 +2,7 @@ package net.evadeclient.module.visuals;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.mojang.blaze3d.platform.NativeImage;
 import net.evadeclient.EvadeClient;
 import net.evadeclient.module.Category;
 import net.evadeclient.module.Module;
@@ -10,9 +11,8 @@ import net.evadeclient.setting.ColorSetting;
 import net.evadeclient.setting.NumberSetting;
 import net.evadeclient.util.Notifications;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.minecraft.client.texture.NativeImage;
-import net.minecraft.item.FilledMapItem;
-import net.minecraft.util.Identifier;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.MapItem;
 
 /**
  * Screen tweaks texture packs usually make: lower and fade the fire on your screen, fade (or drop) the pumpkin and
@@ -99,7 +99,7 @@ public class PackTweaks extends Module {
         if (glassBuiltClear == wantsClearGlass()) return;
         reloadQueued = true;
         Notifications.push("Pack Tweaks", "Reloading textures for Clear Glass", true);
-        mc.reloadResources().whenComplete((v, e) -> reloadQueued = false);
+        mc.reloadResourcePacks().whenComplete((v, e) -> reloadQueued = false);
     }
 
     /**
@@ -124,7 +124,7 @@ public class PackTweaks extends Module {
             int ty = y % tile;
             for (int x = 0; x < w; x++) {
                 if (x < frame || x >= w - frame || ty < frame || ty >= tile - frame) continue;
-                image.setColorArgb(x, y, 0);
+                image.setPixel(x, y, 0);
             }
         }
     }
@@ -133,8 +133,8 @@ public class PackTweaks extends Module {
     public static boolean stillMap() {
         PackTweaks pt = active();
         if (pt == null || !pt.noMapBobbing.get() || mc.player == null) return false;
-        return mc.player.getMainHandStack().getItem() instanceof FilledMapItem
-                || mc.player.getOffHandStack().getItem() instanceof FilledMapItem;
+        return mc.player.getMainHandItem().getItem() instanceof MapItem
+                || mc.player.getOffhandItem().getItem() instanceof MapItem;
     }
 
     /** Whether arrows and stingers stuck in {@code entity} are hidden: only ever your own player. */

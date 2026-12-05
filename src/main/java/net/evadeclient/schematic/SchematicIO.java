@@ -1,19 +1,18 @@
 package net.evadeclient.schematic;
 
 import net.minecraft.SharedConstants;
-import net.minecraft.block.Block;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.Blocks;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtInt;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.IntTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
-import net.minecraft.nbt.NbtList;
-import net.minecraft.nbt.NbtSizeTracker;
-import net.minecraft.registry.Registries;
-import net.minecraft.state.property.Property;
-import net.minecraft.util.Identifier;
-import net.minecraft.world.BlockView;
-
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.Property;
 import java.io.ByteArrayInputStream;
 import java.io.DataInputStream;
 import java.io.IOException;
@@ -82,7 +81,7 @@ public final class SchematicIO {
 
     /** Loads a file's bytes; {@code fileName} picks the format (by extension) and names the schematic. */
     public static Schematic read(byte[] bytes, String fileName) {
-        NbtCompound root;
+        CompoundTag root;
         try {
             root = parseNbt(bytes);
         } catch (IOException | RuntimeException e) {
@@ -106,12 +105,12 @@ public final class SchematicIO {
     }
 
     /** Gzipped (the usual) or plain NBT, with vanilla's size accounting so a crafted file can't eat the memory. */
-    static NbtCompound parseNbt(byte[] bytes) throws IOException {
+    static CompoundTag parseNbt(byte[] bytes) throws IOException {
         if (bytes.length < 3) throw new IOException("too short");
-        NbtSizeTracker tracker = NbtSizeTracker.of(MAX_NBT_BYTES);
+        NbtAccounter tracker = NbtAccounter.create(MAX_NBT_BYTES);
         boolean gzip = (bytes[0] & 0xFF) == 0x1F && (bytes[1] & 0xFF) == 0x8B;
         if (gzip) return NbtIo.readCompressed(new ByteArrayInputStream(bytes), tracker);
-        return NbtIo.readCompound(new DataInputStream(new ByteArrayInputStream(bytes)), tracker);
+        return NbtIo.read(new DataInputStream(new ByteArrayInputStream(bytes)), tracker);
     }
 
     /** Collects block states into one palette (index 0 stays "nothing here"). */
@@ -138,29 +137,29 @@ public final class SchematicIO {
         /** A palette entry: the named state, or air (counted as unknown) for a block this game doesn't have. */
         BlockState state(String name, Map<String, String> props) {
             BlockState s = parseState(name, props);
-            if (s == null) { unknown++; return Blocks.AIR.getDefaultState(); }
+            if (s == null) { unknown++; return Blocks.AIR.defaultBlockState(); }
             return s;
         }
     }
 
-    private static Schematic readLitematic(NbtCompound root, String name) {
-        NbtCompound regions = root.getCompoundOrEmpty("Regions");
+    private static Schematic readLitematic(CompoundTag root, String name) {
+        CompoundTag regions = root.getCompoundOrEmpty("Regions");
         if (regions.isEmpty()) throw new BadFile("it has no regions");
-        if (regions.getSize() > MAX_REGIONS) throw new BadFile("it has more than " + MAX_REGIONS + " regions");
-        NbtCompound meta = root.getCompoundOrEmpty("Metadata");
-        String title = meta.getString("Name", "");
-        String author = meta.getString("Author", "");
+        if (regions.size() > MAX_REGIONS) throw new BadFile("it has more than " + MAX_REGIONS + " regions");
+        CompoundTag meta = root.getCompoundOrEmpty("Metadata");
+        String title = meta.getStringOr("Name", "");
+        String author = meta.getStringOr("Author", "");
 
         // Each region's lowest corner and size, then the box around all of them.
-        record Region(NbtCompound tag, int x, int y, int z, int sx, int sy, int sz) {}
+        record Region(CompoundTag tag, int x, int y, int z, int sx, int sy, int sz) {}
         List<Region> list = new java.util.ArrayList<>();
         int minX = Integer.MAX_VALUE, minY = Integer.MAX_VALUE, minZ = Integer.MAX_VALUE;
         long maxX = Long.MIN_VALUE, maxY = Long.MIN_VALUE, maxZ = Long.MIN_VALUE;
-        for (String key : regions.getKeys()) {
-            NbtCompound r = regions.getCompoundOrEmpty(key);
-            NbtCompound pos = r.getCompoundOrEmpty("Position"), size = r.getCompoundOrEmpty("Size");
-            int px = pos.getInt("x", 0), py = pos.getInt("y", 0), pz = pos.getInt("z", 0);
-            int sx = size.getInt("x", 0), sy = size.getInt("y", 0), sz = size.getInt("z", 0);
+        for (String key : regions.keySet()) {
+            CompoundTag r = regions.getCompoundOrEmpty(key);
+            CompoundTag pos = r.getCompoundOrEmpty("Position"), size = r.getCompoundOrEmpty("Size");
+            int px = pos.getIntOr("x", 0), py = pos.getIntOr("y", 0), pz = pos.getIntOr("z", 0);
+            int sx = size.getIntOr("x", 0), sy = size.getIntOr("y", 0), sz = size.getIntOr("z", 0);
             if (sx == 0 || sy == 0 || sz == 0) continue;
             if (Math.abs((long) sx) > Schematic.MAX_SIDE || Math.abs((long) sy) > Schematic.MAX_SIDE || Math.abs((long) sz) > Schematic.MAX_SIDE)
                 throw new BadFile("region \"" + key + "\" is too big");
@@ -182,13 +181,13 @@ public final class SchematicIO {
         PaletteBuilder pb = new PaletteBuilder();
         short[] blocks = new short[sizeX * sizeY * sizeZ];
         for (Region r : list) {
-            NbtList pal = r.tag().getListOrEmpty("BlockStatePalette");
+            ListTag pal = r.tag().getListOrEmpty("BlockStatePalette");
             if (pal.isEmpty()) throw new BadFile("a region has no block palette");
             if (pal.size() > Schematic.MAX_PALETTE) throw new BadFile("a region uses too many different blocks");
             int[] map = new int[pal.size()];
             for (int i = 0; i < pal.size(); i++) {
-                NbtCompound e = pal.getCompoundOrEmpty(i);
-                map[i] = pb.id(pb.state(e.getString("Name", ""), props(e.getCompoundOrEmpty("Properties"))));
+                CompoundTag e = pal.getCompoundOrEmpty(i);
+                map[i] = pb.id(pb.state(e.getStringOr("Name", ""), props(e.getCompoundOrEmpty("Properties"))));
             }
             long[] packed = r.tag().getLongArray("BlockStates").orElse(new long[0]);
             int bits = Math.max(2, 32 - Integer.numberOfLeadingZeros(pal.size() - 1));
@@ -235,26 +234,26 @@ public final class SchematicIO {
         return out;
     }
 
-    private static Schematic readSponge(NbtCompound root, String name) {
+    private static Schematic readSponge(CompoundTag root, String name) {
         // Version 3 keeps everything under "Schematic"; version 2 has it at the root.
-        NbtCompound s = root.getCompound("Schematic").orElse(root);
-        int version = s.getInt("Version", 2);
-        int w = s.getShort("Width", (short) 0) & 0xFFFF, h = s.getShort("Height", (short) 0) & 0xFFFF, l = s.getShort("Length", (short) 0) & 0xFFFF;
+        CompoundTag s = root.getCompound("Schematic").orElse(root);
+        int version = s.getIntOr("Version", 2);
+        int w = s.getShortOr("Width", (short) 0) & 0xFFFF, h = s.getShortOr("Height", (short) 0) & 0xFFFF, l = s.getShortOr("Length", (short) 0) & 0xFFFF;
         if (w == 0 && h == 0 && l == 0) throw new BadFile("it isn't a Sponge schematic (no Width, Height and Length)");
         Schematic.checkSize(w, h, l);
-        NbtCompound blocksTag = version >= 3 ? s.getCompoundOrEmpty("Blocks") : s;
-        NbtCompound palette = blocksTag.getCompoundOrEmpty("Palette");
+        CompoundTag blocksTag = version >= 3 ? s.getCompoundOrEmpty("Blocks") : s;
+        CompoundTag palette = blocksTag.getCompoundOrEmpty("Palette");
         byte[] data = blocksTag.getByteArray(version >= 3 ? "Data" : "BlockData").orElse(null);
         if (palette.isEmpty() || data == null) {
-            if (s.contains("Blocks") && version < 3 && s.get("Blocks") instanceof net.minecraft.nbt.NbtByteArray)
+            if (s.contains("Blocks") && version < 3 && s.get("Blocks") instanceof net.minecraft.nbt.ByteArrayTag)
                 throw new BadFile("it is an old (pre-1.13) schematic, which uses numeric block ids");
             throw new BadFile("it has no block palette or block data");
         }
-        if (palette.getSize() > Schematic.MAX_PALETTE) throw new BadFile("it uses too many different blocks");
+        if (palette.size() > Schematic.MAX_PALETTE) throw new BadFile("it uses too many different blocks");
         PaletteBuilder pb = new PaletteBuilder();
         Map<Integer, Integer> map = new HashMap<>();
-        for (String key : palette.getKeys()) {
-            int id = palette.getInt(key, -1);
+        for (String key : palette.keySet()) {
+            int id = palette.getIntOr(key, -1);
             if (id < 0) continue;
             String[] parsed = splitStateString(key);
             map.put(id, pb.id(pb.state(parsed[0], propsFromString(parsed[1]))));
@@ -280,51 +279,51 @@ public final class SchematicIO {
         return new Schematic(name, "Sponge v" + Math.min(3, Math.max(2, version)), metaAuthor(s), w, h, l, pb.build(), blocks, 1, pb.unknown);
     }
 
-    private static String metaAuthor(NbtCompound s) {
-        NbtCompound meta = s.getCompoundOrEmpty("Metadata");
-        return meta.getString("Author", "");
+    private static String metaAuthor(CompoundTag s) {
+        CompoundTag meta = s.getCompoundOrEmpty("Metadata");
+        return meta.getStringOr("Author", "");
     }
 
-    private static Schematic readStructure(NbtCompound root, String name) {
-        NbtList size = root.getListOrEmpty("size");
+    private static Schematic readStructure(CompoundTag root, String name) {
+        ListTag size = root.getListOrEmpty("size");
         if (size.size() != 3) throw new BadFile("it isn't a structure file (no size)");
-        int sx = size.getInt(0, 0), sy = size.getInt(1, 0), sz = size.getInt(2, 0);
+        int sx = size.getIntOr(0, 0), sy = size.getIntOr(1, 0), sz = size.getIntOr(2, 0);
         Schematic.checkSize(sx, sy, sz);
-        NbtList palette = root.getListOrEmpty("palette");
-        NbtList palettes = root.getListOrEmpty("palettes");
+        ListTag palette = root.getListOrEmpty("palette");
+        ListTag palettes = root.getListOrEmpty("palettes");
         if (palette.isEmpty() && !palettes.isEmpty()) palette = palettes.getListOrEmpty(0);
         if (palette.isEmpty()) throw new BadFile("it has no block palette");
         if (palette.size() > Schematic.MAX_PALETTE) throw new BadFile("it uses too many different blocks");
         PaletteBuilder pb = new PaletteBuilder();
         int[] map = new int[palette.size()];
         for (int i = 0; i < palette.size(); i++) {
-            NbtCompound e = palette.getCompoundOrEmpty(i);
-            String n = e.getString("Name", "");
+            CompoundTag e = palette.getCompoundOrEmpty(i);
+            String n = e.getStringOr("Name", "");
             // Structure voids mean "leave this alone": the same as a position not listed at all.
             map[i] = n.equals("minecraft:structure_void") ? 0 : pb.id(pb.state(n, props(e.getCompoundOrEmpty("Properties"))));
         }
         short[] blocks = new short[sx * sy * sz];
-        NbtList list = root.getListOrEmpty("blocks");
+        ListTag list = root.getListOrEmpty("blocks");
         if (list.size() > sx * sy * sz) throw new BadFile("it lists more blocks than fit in its size");
         for (int i = 0; i < list.size(); i++) {
-            NbtCompound b = list.getCompoundOrEmpty(i);
-            NbtList pos = b.getListOrEmpty("pos");
+            CompoundTag b = list.getCompoundOrEmpty(i);
+            ListTag pos = b.getListOrEmpty("pos");
             if (pos.size() != 3) continue;
-            int x = pos.getInt(0, -1), y = pos.getInt(1, -1), z = pos.getInt(2, -1);
-            int st = b.getInt("state", -1);
+            int x = pos.getIntOr(0, -1), y = pos.getIntOr(1, -1), z = pos.getIntOr(2, -1);
+            int st = b.getIntOr("state", -1);
             if (x < 0 || y < 0 || z < 0 || x >= sx || y >= sy || z >= sz || st < 0 || st >= map.length) continue;
             blocks[(y * sz + z) * sx + x] = (short) map[st];
         }
-        String author = root.getString("author", "");
+        String author = root.getStringOr("author", "");
         return new Schematic(name, "Structure", author, sx, sy, sz, pb.build(), blocks, 1, pb.unknown);
     }
 
     // ------------------------------------------------------------------ block states
 
-    private static Map<String, String> props(NbtCompound tag) {
+    private static Map<String, String> props(CompoundTag tag) {
         if (tag.isEmpty()) return Map.of();
         Map<String, String> out = new HashMap<>();
-        for (String k : tag.getKeys()) out.put(k, tag.getString(k, ""));
+        for (String k : tag.keySet()) out.put(k, tag.getStringOr(k, ""));
         return out;
     }
 
@@ -350,30 +349,30 @@ public final class SchematicIO {
     public static BlockState parseState(String name, Map<String, String> props) {
         Identifier id = Identifier.tryParse(name == null ? "" : name.strip().toLowerCase(Locale.ROOT));
         if (id == null) return null;
-        Block block = Registries.BLOCK.getOptionalValue(id).orElse(null);
+        Block block = BuiltInRegistries.BLOCK.getOptional(id).orElse(null);
         if (block == null) return null;
-        BlockState state = block.getDefaultState();
+        BlockState state = block.defaultBlockState();
         for (var e : props.entrySet()) {
-            Property<?> p = block.getStateManager().getProperty(e.getKey());
+            Property<?> p = block.getStateDefinition().getProperty(e.getKey());
             if (p != null) state = with(state, p, e.getValue());
         }
         return state;
     }
 
     private static <T extends Comparable<T>> BlockState with(BlockState s, Property<T> p, String value) {
-        return p.parse(value).map(v -> s.with(p, v)).orElse(s);
+        return p.getValue(value).map(v -> s.setValue(p, v)).orElse(s);
     }
 
     /** "minecraft:oak_stairs[facing=east,half=bottom]". */
     public static String stateString(BlockState s) {
-        StringBuilder b = new StringBuilder(Registries.BLOCK.getId(s.getBlock()).toString());
-        if (!s.getEntries().isEmpty()) {
+        StringBuilder b = new StringBuilder(BuiltInRegistries.BLOCK.getKey(s.getBlock()).toString());
+        if (!s.getProperties().isEmpty()) {
             b.append('[');
             boolean first = true;
-            for (var e : s.getEntries().entrySet()) {
+            for (Property<?> prop : s.getProperties()) {
                 if (!first) b.append(',');
                 first = false;
-                b.append(e.getKey().getName()).append('=').append(valueName(e.getKey(), e.getValue()));
+                b.append(prop.getName()).append('=').append(valueName(prop, s.getValue(prop)));
             }
             b.append(']');
         }
@@ -382,15 +381,15 @@ public final class SchematicIO {
 
     @SuppressWarnings("unchecked")
     private static <T extends Comparable<T>> String valueName(Property<T> p, Comparable<?> v) {
-        return p.name((T) v);
+        return p.getName((T) v);
     }
 
-    private static NbtCompound stateTag(BlockState s) {
-        NbtCompound t = new NbtCompound();
-        t.putString("Name", Registries.BLOCK.getId(s.getBlock()).toString());
-        if (!s.getEntries().isEmpty()) {
-            NbtCompound p = new NbtCompound();
-            for (var e : s.getEntries().entrySet()) p.putString(e.getKey().getName(), valueName(e.getKey(), e.getValue()));
+    private static CompoundTag stateTag(BlockState s) {
+        CompoundTag t = new CompoundTag();
+        t.putString("Name", BuiltInRegistries.BLOCK.getKey(s.getBlock()).toString());
+        if (!s.getProperties().isEmpty()) {
+            CompoundTag p = new CompoundTag();
+            for (Property<?> prop : s.getProperties()) p.putString(prop.getName(), valueName(prop, s.getValue(prop)));
             t.put("Properties", p);
         }
         return t;
@@ -402,14 +401,14 @@ public final class SchematicIO {
      * Copies the blocks in the box between two corners out of {@code world} (what the client already has). Throws
      * {@link BadFile} for a box that's too big. The caller checks the chunks are loaded.
      */
-    public static Schematic capture(BlockView world, String name, String author, int x1, int y1, int z1, int x2, int y2, int z2) {
+    public static Schematic capture(BlockGetter world, String name, String author, int x1, int y1, int z1, int x2, int y2, int z2) {
         int minX = Math.min(x1, x2), minY = Math.min(y1, y2), minZ = Math.min(z1, z2);
         int sx = Math.abs(x2 - x1) + 1, sy = Math.abs(y2 - y1) + 1, sz = Math.abs(z2 - z1) + 1;
         Schematic.checkSize(sx, sy, sz);
         PaletteBuilder pb = new PaletteBuilder();
-        pb.id(Blocks.AIR.getDefaultState()); // air first, as the formats expect
+        pb.id(Blocks.AIR.defaultBlockState()); // air first, as the formats expect
         short[] blocks = new short[sx * sy * sz];
-        net.minecraft.util.math.BlockPos.Mutable p = new net.minecraft.util.math.BlockPos.Mutable();
+        net.minecraft.core.BlockPos.MutableBlockPos p = new net.minecraft.core.BlockPos.MutableBlockPos();
         int i = 0;
         for (int y = 0; y < sy; y++)
             for (int z = 0; z < sz; z++)
@@ -423,32 +422,32 @@ public final class SchematicIO {
         write(litematicTag(s), file);
     }
 
-    public static NbtCompound litematicTag(Schematic s) {
+    public static CompoundTag litematicTag(Schematic s) {
         // Local palette: air first, then the states in use.
         Map<BlockState, Integer> local = new LinkedHashMap<>();
-        local.put(Blocks.AIR.getDefaultState(), 0);
+        local.put(Blocks.AIR.defaultBlockState(), 0);
         int[] remap = new int[s.palette.length];
         for (int i = 1; i < s.palette.length; i++) remap[i] = local.computeIfAbsent(s.palette[i], k -> local.size());
         int[] values = new int[s.blocks.length];
         for (int i = 0; i < values.length; i++) values[i] = remap[s.blocks[i]];
         int bits = Math.max(2, 32 - Integer.numberOfLeadingZeros(local.size() - 1));
 
-        NbtCompound region = new NbtCompound();
+        CompoundTag region = new CompoundTag();
         region.put("Position", vec(0, 0, 0));
         region.put("Size", vec(s.sizeX, s.sizeY, s.sizeZ));
-        NbtList pal = new NbtList();
+        ListTag pal = new ListTag();
         for (BlockState st : local.keySet()) pal.add(stateTag(st));
         region.put("BlockStatePalette", pal);
         region.putLongArray("BlockStates", pack(values, bits));
-        region.put("TileEntities", new NbtList());
-        region.put("Entities", new NbtList());
-        region.put("PendingBlockTicks", new NbtList());
-        region.put("PendingFluidTicks", new NbtList());
-        NbtCompound regions = new NbtCompound();
+        region.put("TileEntities", new ListTag());
+        region.put("Entities", new ListTag());
+        region.put("PendingBlockTicks", new ListTag());
+        region.put("PendingFluidTicks", new ListTag());
+        CompoundTag regions = new CompoundTag();
         regions.put(s.name.isBlank() ? "Main" : s.name, region);
 
         long now = System.currentTimeMillis();
-        NbtCompound meta = new NbtCompound();
+        CompoundTag meta = new CompoundTag();
         meta.putString("Name", s.name);
         meta.putString("Author", s.author);
         meta.putString("Description", "");
@@ -459,7 +458,7 @@ public final class SchematicIO {
         meta.putLong("TimeModified", now);
         meta.put("EnclosingSize", vec(s.sizeX, s.sizeY, s.sizeZ));
 
-        NbtCompound root = new NbtCompound();
+        CompoundTag root = new CompoundTag();
         root.putInt("Version", 7);
         root.putInt("SubVersion", 1);
         root.putInt("MinecraftDataVersion", SharedConstants.WORLD_VERSION);
@@ -473,48 +472,48 @@ public final class SchematicIO {
         write(structureTag(s), file);
     }
 
-    public static NbtCompound structureTag(Schematic s) {
-        NbtList palette = new NbtList();
+    public static CompoundTag structureTag(Schematic s) {
+        ListTag palette = new ListTag();
         int[] remap = new int[s.palette.length];
         for (int i = 1; i < s.palette.length; i++) {
             remap[i] = palette.size();
             palette.add(stateTag(s.palette[i]));
         }
-        NbtList blocks = new NbtList();
+        ListTag blocks = new ListTag();
         int i = 0;
         for (int y = 0; y < s.sizeY; y++)
             for (int z = 0; z < s.sizeZ; z++)
                 for (int x = 0; x < s.sizeX; x++, i++) {
                     int p = s.blocks[i];
                     if (p == 0) continue;
-                    NbtCompound b = new NbtCompound();
+                    CompoundTag b = new CompoundTag();
                     b.put("pos", intList(x, y, z));
                     b.putInt("state", remap[p]);
                     blocks.add(b);
                 }
-        NbtCompound root = new NbtCompound();
+        CompoundTag root = new CompoundTag();
         root.putInt("DataVersion", SharedConstants.WORLD_VERSION);
         root.put("size", intList(s.sizeX, s.sizeY, s.sizeZ));
         root.put("palette", palette);
         root.put("blocks", blocks);
-        root.put("entities", new NbtList());
+        root.put("entities", new ListTag());
         return root;
     }
 
     /** A Sponge v3 tag (used by the tests to check the reader; Evade saves .litematic and .nbt). */
-    public static NbtCompound spongeTag(Schematic s, int version) {
+    public static CompoundTag spongeTag(Schematic s, int version) {
         Map<BlockState, Integer> ids = new LinkedHashMap<>();
-        ids.put(Blocks.AIR.getDefaultState(), 0);
+        ids.put(Blocks.AIR.defaultBlockState(), 0);
         java.io.ByteArrayOutputStream data = new java.io.ByteArrayOutputStream();
         for (short b : s.blocks) {
-            BlockState st = s.palette[b] == null ? Blocks.AIR.getDefaultState() : s.palette[b];
+            BlockState st = s.palette[b] == null ? Blocks.AIR.defaultBlockState() : s.palette[b];
             int v = ids.computeIfAbsent(st, k -> ids.size());
             while ((v & ~0x7F) != 0) { data.write((v & 0x7F) | 0x80); v >>>= 7; }
             data.write(v);
         }
-        NbtCompound palette = new NbtCompound();
+        CompoundTag palette = new CompoundTag();
         for (var e : ids.entrySet()) palette.putInt(stateString(e.getKey()), e.getValue());
-        NbtCompound body = new NbtCompound();
+        CompoundTag body = new CompoundTag();
         body.putInt("Version", version);
         body.putInt("DataVersion", SharedConstants.WORLD_VERSION);
         body.putShort("Width", (short) s.sizeX);
@@ -522,31 +521,31 @@ public final class SchematicIO {
         body.putShort("Length", (short) s.sizeZ);
         body.putIntArray("Offset", new int[3]);
         if (version >= 3) {
-            NbtCompound blocks = new NbtCompound();
+            CompoundTag blocks = new CompoundTag();
             blocks.put("Palette", palette);
             blocks.putByteArray("Data", data.toByteArray());
-            blocks.put("BlockEntities", new NbtList());
+            blocks.put("BlockEntities", new ListTag());
             body.put("Blocks", blocks);
-            NbtCompound root = new NbtCompound();
+            CompoundTag root = new CompoundTag();
             root.put("Schematic", body);
             return root;
         }
         body.putInt("PaletteMax", ids.size());
         body.put("Palette", palette);
         body.putByteArray("BlockData", data.toByteArray());
-        body.put("BlockEntities", new NbtList());
+        body.put("BlockEntities", new ListTag());
         return body;
     }
 
     /** Gzipped NBT bytes of a tag (what every format stores). */
-    public static byte[] gzip(NbtCompound tag) throws IOException {
+    public static byte[] gzip(CompoundTag tag) throws IOException {
         java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
         NbtIo.writeCompressed(tag, out);
         return out.toByteArray();
     }
 
     /** Writes through a temporary file, so a failed save never leaves half a file behind. */
-    private static void write(NbtCompound tag, Path file) throws IOException {
+    private static void write(CompoundTag tag, Path file) throws IOException {
         Files.createDirectories(file.getParent());
         Path tmp = file.resolveSibling(file.getFileName() + ".tmp");
         try (OutputStream out = Files.newOutputStream(tmp)) {
@@ -555,17 +554,17 @@ public final class SchematicIO {
         Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING);
     }
 
-    private static NbtCompound vec(int x, int y, int z) {
-        NbtCompound c = new NbtCompound();
+    private static CompoundTag vec(int x, int y, int z) {
+        CompoundTag c = new CompoundTag();
         c.putInt("x", x);
         c.putInt("y", y);
         c.putInt("z", z);
         return c;
     }
 
-    private static NbtList intList(int... v) {
-        NbtList l = new NbtList();
-        for (int i : v) l.add(NbtInt.of(i));
+    private static ListTag intList(int... v) {
+        ListTag l = new ListTag();
+        for (int i : v) l.add(IntTag.valueOf(i));
         return l;
     }
 }

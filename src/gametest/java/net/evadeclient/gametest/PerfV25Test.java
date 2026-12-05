@@ -1,5 +1,6 @@
 package net.evadeclient.gametest;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import com.google.gson.JsonElement;
 import net.evadeclient.EvadeClient;
 import net.evadeclient.gui.BenchmarkResultScreen;
@@ -24,7 +25,6 @@ import net.evadeclient.util.TextureWarmup;
 import net.evadeclient.util.Upscaler;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
-import org.lwjgl.glfw.GLFW;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -160,7 +160,7 @@ public final class PerfV25Test {
         String w = ctx.computeOnClient(c -> {
             int[] n = TextureWarmup.counts();
             boolean icon = c.getTextureManager() instanceof net.evadeclient.mixin.TextureManagerWarmupAccessor a
-                    && a.evade$textures().containsKey(net.minecraft.util.Identifier.of("evade", "textures/gui/nav/settings.png"));
+                    && a.evade$textures().containsKey(net.minecraft.resources.Identifier.fromNamespaceAndPath("evade", "textures/gui/nav/settings.png"));
             return n[0] + "|" + n[1] + "|" + n[2] + "|" + icon + "|" + TextureWarmup.decodeMs();
         });
         String[] wn = w.split("\\|");
@@ -225,7 +225,7 @@ public final class PerfV25Test {
         ctx.waitTicks(3);
         String applied = ctx.computeOnClient(c -> sodiumField("extra", "animationSettings.water") + "|" + sodiumField("extra", "detailSettings.stars")
                 + "|" + sodiumField("sodium", "performance.chunkBuildDeferMode") + "|" + sodiumField("sodium", "performance.chunkBuilderThreads")
-                + "|" + SodiumBridge.buildThreads() + "|" + Files.exists(c.runDirectory.toPath().resolve("config/evade/sodium-restore.json"))
+                + "|" + SodiumBridge.buildThreads() + "|" + Files.exists(c.gameDirectory.toPath().resolve("config/evade/sodium-restore.json"))
                 + "|" + EvadeClient.modules.get(Performance.class).sodiumNow.get());
         String[] a = applied.split("\\|");
         perf("sodium bridge, Max FPS: %s", applied);
@@ -240,7 +240,7 @@ public final class PerfV25Test {
             for (String k : keys) m.put(k, String.valueOf(sodiumField(k.substring(0, k.indexOf(':')), k.substring(k.indexOf(':') + 1))));
             return m;
         });
-        boolean fileGone = ctx.computeOnClient(c -> !Files.exists(c.runDirectory.toPath().resolve("config/evade/sodium-restore.json")));
+        boolean fileGone = ctx.computeOnClient(c -> !Files.exists(c.gameDirectory.toPath().resolve("config/evade/sodium-restore.json")));
         check(after.equals(before) && fileGone, "Sodium bridge: switching to Quality puts every Sodium option back and deletes the restore file (" + before + " -> " + after + ")");
 
         // A value you change yourself in Sodium's screen is kept.
@@ -267,7 +267,7 @@ public final class PerfV25Test {
                 Performance p = EvadeClient.modules.get(Performance.class);
                 p.tuneSodium.set(false); // the tick follows "" from here on
                 SodiumBridge.follow("Max FPS");
-                Path f = c.runDirectory.toPath().resolve("config/evade/sodium-restore.json");
+                Path f = c.gameDirectory.toPath().resolve("config/evade/sodium-restore.json");
                 String saved = Files.readString(f);
                 SodiumBridge.restore();
                 // the "crashed" state: Evade's values in Sodium, the restore file left behind
@@ -297,14 +297,14 @@ public final class PerfV25Test {
             p.smoothPacing.set(false);
             p.batteryCap.set("60");
             PowerState.forced = false;
-            int base = c.getInactivityFpsLimiter().update();
+            int base = c.getFramerateLimitTracker().getFramerateLimit();
             PowerState.forced = true;
-            int onBattery = c.getInactivityFpsLimiter().update();
+            int onBattery = c.getFramerateLimitTracker().getFramerateLimit();
             String status = p.powerNow.get();
             p.batteryCap.set("90");
-            int ninety = c.getInactivityFpsLimiter().update();
+            int ninety = c.getFramerateLimitTracker().getFramerateLimit();
             PowerState.forced = false;
-            int plugged = c.getInactivityFpsLimiter().update();
+            int plugged = c.getFramerateLimitTracker().getFramerateLimit();
             PowerState.forced = null;
             return onBattery + "|" + ninety + "|" + plugged + "|" + base + "|" + status;
         });
@@ -316,13 +316,13 @@ public final class PerfV25Test {
 
         String pacing = ctx.computeOnClient(c -> {
             Performance p = EvadeClient.modules.get(Performance.class);
-            boolean vsync = c.options.getEnableVsync().getValue();
-            c.options.getEnableVsync().setValue(false);
+            boolean vsync = c.options.enableVsync().get();
+            c.options.enableVsync().set(false);
             p.smoothPacing.set(true);
-            int cap = c.getInactivityFpsLimiter().update();
+            int cap = c.getFramerateLimitTracker().getFramerateLimit();
             int want = Math.max(30, FrameStats.refreshRate() - 3);
             p.smoothPacing.set(false);
-            c.options.getEnableVsync().setValue(vsync);
+            c.options.enableVsync().set(vsync);
             return cap + "|" + want;
         });
         String[] pc = pacing.split("\\|");
@@ -386,10 +386,10 @@ public final class PerfV25Test {
             for (int pass = 0; pass < 3; pass++) { // pass 0 warms up
                 HudCache.forceOff = pass == 1;
                 Hud.PROFILE = new java.util.HashMap<>();
-                net.minecraft.client.gui.DrawContext dc = null;
+                net.minecraft.client.gui.GuiGraphics dc = null;
                 long t0 = System.nanoTime();
                 for (int i = 0; i < 300; i++) {
-                    dc = new net.minecraft.client.gui.DrawContext(c, new net.minecraft.client.gui.render.state.GuiRenderState(), 0, 0);
+                    dc = new net.minecraft.client.gui.GuiGraphics(c, new net.minecraft.client.gui.render.state.GuiRenderState(), 0, 0);
                     Hud.render(dc);
                 }
                 if (pass > 0) out[pass - 1] = (System.nanoTime() - t0) / 300 / 1000.0;
@@ -428,7 +428,7 @@ public final class PerfV25Test {
         ctx.takeScreenshot("evade-hud-cache-30hz");
 
         // A screen (the Evade menu could be changing settings) always draws live.
-        ctx.runOnClient(c -> c.setScreen(new net.minecraft.client.gui.screen.GameMenuScreen(true)));
+        ctx.runOnClient(c -> c.setScreen(new net.minecraft.client.gui.screens.PauseScreen(true)));
         ctx.waitTicks(5);
         ctx.runOnClient(c -> HudCache.takeCounts());
         ctx.waitTicks(10);
@@ -456,10 +456,10 @@ public final class PerfV25Test {
         check(hiddenFrames == 0 && shownFrames > 0, "HUD Toggle: hides only Evade's widgets and shows them again (" + hiddenFrames + " / " + shownFrames + " frames)");
 
         // Hide In Screenshots: F2 waits for one frame drawn without Evade's HUD.
-        Path shots = ctx.computeOnClient(c -> c.runDirectory.toPath().resolve("screenshots"));
+        Path shots = ctx.computeOnClient(c -> c.gameDirectory.toPath().resolve("screenshots"));
         Set<Path> before = list(shots);
         int taken = ctx.computeOnClient(c -> { EvadeClient.modules.get(HudToggle.class).hideInScreenshots.set(true); return HudToggle.shotsWithoutHudForTest(); });
-        ctx.getInput().pressKey(GLFW.GLFW_KEY_F2);
+        ctx.getInput().pressKey(InputConstants.KEY_F2);
         ctx.waitTicks(10);
         int after = ctx.computeOnClient(c -> HudToggle.shotsWithoutHudForTest());
         boolean pending = ctx.computeOnClient(c -> HudToggle.shotPendingForTest());
@@ -472,12 +472,12 @@ public final class PerfV25Test {
 
     /** Mean absolute difference per colour channel of two screenshots of the same size (-1 if unreadable). */
     private static double meanDiff(Path a, Path b) {
-        try (var x = net.minecraft.client.texture.NativeImage.read(Files.newInputStream(a));
-             var y = net.minecraft.client.texture.NativeImage.read(Files.newInputStream(b))) {
+        try (var x = com.mojang.blaze3d.platform.NativeImage.read(Files.newInputStream(a));
+             var y = com.mojang.blaze3d.platform.NativeImage.read(Files.newInputStream(b))) {
             if (x.getWidth() != y.getWidth() || x.getHeight() != y.getHeight()) return -1;
             long sum = 0;
             for (int j = 0; j < x.getHeight(); j++) for (int i = 0; i < x.getWidth(); i++) {
-                int p = x.getColorArgb(i, j), q = y.getColorArgb(i, j);
+                int p = x.getPixel(i, j), q = y.getPixel(i, j);
                 for (int sh = 0; sh < 24; sh += 8) sum += Math.abs(((p >> sh) & 255) - ((q >> sh) & 255));
             }
             return sum / (3.0 * x.getWidth() * x.getHeight());
@@ -574,7 +574,7 @@ public final class PerfV25Test {
         ctx.runOnClient(c -> c.setScreen(new BenchmarkResultScreen(null, last)));
         ctx.waitTicks(5);
         ctx.takeScreenshot("evade-benchmark-result");
-        boolean card = ctx.computeOnClient(c -> c.currentScreen instanceof BenchmarkResultScreen);
+        boolean card = ctx.computeOnClient(c -> c.screen instanceof BenchmarkResultScreen);
         ctx.runOnClient(c -> c.setScreen(null));
         check(card, "Benchmark scene: the result card opens");
     }

@@ -1,5 +1,6 @@
 package net.evadeclient.module.visuals;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import net.evadeclient.EvadeClient;
 import net.evadeclient.command.CommandManager;
 import net.evadeclient.command.CommandManager.CommandError;
@@ -13,7 +14,6 @@ import net.evadeclient.setting.KeySetting;
 import net.evadeclient.setting.ModeSetting;
 import net.evadeclient.setting.NumberSetting;
 import net.evadeclient.setting.StatusSetting;
-import org.lwjgl.glfw.GLFW;
 
 import java.util.List;
 import java.util.Locale;
@@ -28,9 +28,9 @@ public class WorldMap extends Module {
     private static WorldMap instance;
 
     private final StatusSetting open = add((StatusSetting) new StatusSetting("World Map", WorldMap::statusLabel, "click: open")
-            .onClick(() -> WorldMapScreen.open(mc.currentScreen))
+            .onClick(() -> WorldMapScreen.open(mc.screen))
             .describe("Open the map of the ground you’ve explored (also the Open Key and .map)."));
-    public final KeySetting openKey = add(new KeySetting("Open Key", GLFW.GLFW_KEY_J)
+    public final KeySetting openKey = add(new KeySetting("Open Key", InputConstants.KEY_J)
             .describe("Opens and closes the World Map. J by default: M is Simple Voice Chat’s Mute Microphone key."));
     public final ModeSetting shading = add(new ModeSetting("Height Shading", "Smooth", MapShading.MODES)
             .describe("Shade slopes so hills stand out: Classic uses three steps like a vanilla map, Smooth one per block."));
@@ -60,8 +60,8 @@ public class WorldMap extends Module {
     public static int memoryRegions() { return instance == null ? 128 : instance.memoryLimit.getInt(); }
 
     private static String statusLabel() {
-        if (mc.world == null) return "Join a world";
-        if (mc.world.getDimension().hasCeiling()) return "No map here";
+        if (mc.level == null) return "Join a world";
+        if (mc.level.dimensionType().hasCeiling()) return "No map here";
         return "Open";
     }
 
@@ -74,7 +74,7 @@ public class WorldMap extends Module {
     public void onTick() {
         MapStore.tick();
         boolean down = openKey.isDown();
-        if (down && !keyWasDown && mc.currentScreen == null) WorldMapScreen.open(null);
+        if (down && !keyWasDown && mc.screen == null) WorldMapScreen.open(null);
         keyWasDown = down;
     }
 
@@ -92,7 +92,7 @@ public class WorldMap extends Module {
     public void command(String[] a) {
         String sub = a.length > 1 ? a[1].toLowerCase(Locale.ROOT) : "";
         switch (sub) {
-            case "" -> mc.send(() -> WorldMapScreen.open(null));
+            case "" -> mc.schedule(() -> WorldMapScreen.open(null));
             case "clear" -> {
                 if (!isEnabled()) throw new CommandError("Turn on the World Map first");
                 int n = MapStore.clearCurrent();

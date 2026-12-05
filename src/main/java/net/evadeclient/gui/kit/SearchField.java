@@ -1,11 +1,11 @@
 package net.evadeclient.gui.kit;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import net.evadeclient.util.Icons;
 import net.evadeclient.util.Theme;
 import net.evadeclient.util.Tokens;
 import net.evadeclient.util.UiFont.Role;
-import net.minecraft.client.MinecraftClient;
-import org.lwjgl.glfw.GLFW;
+import net.minecraft.client.Minecraft;
 
 /**
  * The search field (spec 6.10), also the kit's single-line text input: 24 tall, sunken, r5, a search icon and an
@@ -92,43 +92,43 @@ public final class SearchField {
     }
 
     private static boolean edit(Kit k, String id, Kit.TextState t, int key, int mods) {
-        boolean ctrl = (mods & (GLFW.GLFW_MOD_CONTROL | GLFW.GLFW_MOD_SUPER)) != 0;
+        boolean ctrl = (mods & (InputConstants.MOD_CONTROL | InputConstants.MOD_SUPER)) != 0;
         int n = t.text.length();
         t.caret = Math.max(0, Math.min(n, t.caret));
         t.lastEdit = k.now;
         switch (key) {
-            case GLFW.GLFW_KEY_LEFT -> t.caret = ctrl ? wordStart(t.text, t.caret) : Math.max(0, t.caret - 1);
-            case GLFW.GLFW_KEY_RIGHT -> t.caret = ctrl ? wordEnd(t.text, t.caret) : Math.min(n, t.caret + 1);
-            case GLFW.GLFW_KEY_HOME -> t.caret = 0;
-            case GLFW.GLFW_KEY_END -> t.caret = n;
-            case GLFW.GLFW_KEY_BACKSPACE -> {
+            case InputConstants.KEY_LEFT -> t.caret = ctrl ? wordStart(t.text, t.caret) : Math.max(0, t.caret - 1);
+            case InputConstants.KEY_RIGHT -> t.caret = ctrl ? wordEnd(t.text, t.caret) : Math.min(n, t.caret + 1);
+            case InputConstants.KEY_HOME -> t.caret = 0;
+            case InputConstants.KEY_END -> t.caret = n;
+            case InputConstants.KEY_BACKSPACE -> {
                 int from = ctrl ? wordStart(t.text, t.caret) : Math.max(0, t.caret - 1);
                 t.text.delete(from, t.caret);
                 t.caret = from;
             }
-            case GLFW.GLFW_KEY_DELETE -> {
+            case InputConstants.KEY_DELETE -> {
                 int to = ctrl ? wordEnd(t.text, t.caret) : Math.min(n, t.caret + 1);
                 t.text.delete(t.caret, to);
             }
-            case GLFW.GLFW_KEY_ESCAPE -> {
+            case InputConstants.KEY_ESCAPE -> {
                 if (t.text.isEmpty()) return false;
                 t.text.setLength(0);
                 t.caret = 0;
             }
-            case GLFW.GLFW_KEY_A -> {
+            case InputConstants.KEY_A -> {
                 if (!ctrl) return false;
                 t.caret = n; // no selection model: Ctrl+A then Backspace clears with Ctrl+Backspace semantics
             }
-            case GLFW.GLFW_KEY_V -> {
+            case InputConstants.KEY_V -> {
                 if (!ctrl) return false;
-                String clip = MinecraftClient.getInstance().keyboard.getClipboard();
+                String clip = Minecraft.getInstance().keyboardHandler.getClipboard();
                 if (clip != null) {
                     clip = clip.replaceAll("[\\r\\n\\t]", " ");
                     t.text.insert(t.caret, clip);
                     t.caret += clip.length();
                 }
             }
-            case GLFW.GLFW_KEY_ENTER, GLFW.GLFW_KEY_KP_ENTER, GLFW.GLFW_KEY_TAB -> { return false; }
+            case InputConstants.KEY_RETURN, InputConstants.KEY_NUMPADENTER, InputConstants.KEY_TAB -> { return false; }
             default -> { return key >= 32 && key < 256 && !ctrl; } // printable keys arrive as charTyped
         }
         return true;

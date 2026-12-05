@@ -1,5 +1,6 @@
 package net.evadeclient.config;
 
+import net.evadeclient.util.Keys;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
@@ -11,7 +12,6 @@ import net.evadeclient.module.Module;
 import net.evadeclient.setting.KeySetting;
 import net.evadeclient.setting.Setting;
 import net.fabricmc.loader.api.FabricLoader;
-import org.lwjgl.glfw.GLFW;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -78,7 +78,7 @@ public class ConfigManager {
         for (Module m : EvadeClient.modules.all()) {
             JsonObject obj = new JsonObject();
             obj.addProperty("enabled", m.isEnabled());
-            obj.addProperty("key", m.getKey());
+            obj.addProperty("key", Keys.toStored(m.getKey()));
             if (m.isHoldBind()) obj.addProperty("bindMode", "hold");
             if (m.getBindMods() != 0) obj.addProperty("bindMods", m.getBindMods());
             JsonObject settings = new JsonObject();
@@ -181,8 +181,8 @@ public class ConfigManager {
         JsonElement key = obj.get("key");
         if (key != null) {
             try {
-                int code = key.getAsInt();
-                m.setKey(isValidBind(code) ? code : GLFW.GLFW_KEY_UNKNOWN);
+                int code = Keys.fromStored(key.getAsInt());
+                m.setKey(isValidBind(code) ? code : Keys.NONE);
             } catch (RuntimeException e) {
                 EvadeClient.LOG.warn("Ignored a broken keybind for {}", m.getName());
             }
@@ -273,7 +273,7 @@ public class ConfigManager {
     /** {@code m}'s toggle key in a fresh install (what the Keybinds page's Reset puts back). */
     public int defaultKey(Module m) {
         captureDefaults();
-        return defaultKey.getOrDefault(m.getName(), GLFW.GLFW_KEY_UNKNOWN);
+        return defaultKey.getOrDefault(m.getName(), Keys.NONE);
     }
 
     /** Where a HUD element sits in a fresh install, as {x, y}. */

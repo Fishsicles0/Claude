@@ -4,10 +4,10 @@ import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import net.evadeclient.module.visuals.BossBar;
 import net.evadeclient.util.Guard;
-import net.minecraft.client.font.TextRenderer;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.hud.BossBarHud;
-import net.minecraft.text.Text;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.BossHealthOverlay;
+import net.minecraft.network.chat.Component;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -15,7 +15,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /** Boss Bar: hide the boss bars, or scale, move down, trim and slim them. Vanilla still draws them. */
-@Mixin(BossBarHud.class)
+@Mixin(BossHealthOverlay.class)
 public abstract class BossBarHudMixin {
     /** Whether this draw pushed a matrix (popped at its end). */
     @Unique private boolean evade$pushed;
@@ -24,7 +24,7 @@ public abstract class BossBarHudMixin {
 
     /** Hide, or scale around the top centre of the screen and move down by Y Offset. */
     @Inject(method = "render", at = @At("HEAD"), cancellable = true)
-    private void evade$head(DrawContext ctx, CallbackInfo ci) {
+    private void evade$head(GuiGraphics ctx, CallbackInfo ci) {
         Guard.run(BossBar.class, "layout", () -> {
             evade$pushed = false;
             evade$bars = 0;
@@ -34,11 +34,11 @@ public abstract class BossBarHudMixin {
             float s = b.scale.getFloat();
             int dy = b.yOffset.getInt();
             if (Math.abs(s - 1f) < 0.001f && dy == 0) return;
-            float cx = ctx.getScaledWindowWidth() / 2f;
-            ctx.getMatrices().pushMatrix();
-            ctx.getMatrices().translate(cx, dy);
-            ctx.getMatrices().scale(s, s);
-            ctx.getMatrices().translate(-cx, 0);
+            float cx = ctx.guiWidth() / 2f;
+            ctx.pose().pushMatrix();
+            ctx.pose().translate(cx, dy);
+            ctx.pose().scale(s, s);
+            ctx.pose().translate(-cx, 0);
             evade$pushed = true;
         });
     }
@@ -48,7 +48,7 @@ public abstract class BossBarHudMixin {
      * here) and stops if so; once Max Bars have been drawn a height of 0 makes that check stop it too.
      */
     @ModifyExpressionValue(method = "render",
-            at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/DrawContext;getScaledWindowHeight()I"))
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphics;guiHeight()I"))
     private int evade$maxBars(int height) {
         return Guard.getInt(BossBar.class, "max bars", () -> {
             BossBar b = BossBar.active();
@@ -59,24 +59,24 @@ public abstract class BossBarHudMixin {
 
     /** Mode Text Only: no bar, just the boss's name. */
     @WrapWithCondition(method = "render", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/client/gui/hud/BossBarHud;renderBossBar(Lnet/minecraft/client/gui/DrawContext;IILnet/minecraft/entity/boss/BossBar;)V"))
-    private boolean evade$drawBar(BossBarHud self, DrawContext ctx, int x, int y, net.minecraft.entity.boss.BossBar bar) {
+            target = "Lnet/minecraft/client/gui/components/BossHealthOverlay;drawBar(Lnet/minecraft/client/gui/GuiGraphics;IILnet/minecraft/world/BossEvent;)V"))
+    private boolean evade$drawBar(BossHealthOverlay self, GuiGraphics ctx, int x, int y, net.minecraft.world.BossEvent bar) {
         BossBar b = BossBar.active();
         return b == null || !b.mode.is("Text Only");
     }
 
     /** Mode Bar Only: no name above the bar. */
     @WrapWithCondition(method = "render", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/client/gui/DrawContext;drawTextWithShadow(Lnet/minecraft/client/font/TextRenderer;Lnet/minecraft/text/Text;III)V"))
-    private boolean evade$drawName(DrawContext ctx, TextRenderer tr, Text name, int x, int y, int color) {
+            target = "Lnet/minecraft/client/gui/GuiGraphics;drawString(Lnet/minecraft/client/gui/Font;Lnet/minecraft/network/chat/Component;III)V"))
+    private boolean evade$drawName(GuiGraphics ctx, Font tr, Component name, int x, int y, int color) {
         BossBar b = BossBar.active();
         return b == null || !b.mode.is("Bar Only");
     }
 
     @Inject(method = "render", at = @At("RETURN"))
-    private void evade$tail(DrawContext ctx, CallbackInfo ci) {
+    private void evade$tail(GuiGraphics ctx, CallbackInfo ci) {
         if (evade$pushed) {
-            ctx.getMatrices().popMatrix();
+            ctx.pose().popMatrix();
             evade$pushed = false;
         }
     }

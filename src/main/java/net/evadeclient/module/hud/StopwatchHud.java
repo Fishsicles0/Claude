@@ -1,5 +1,6 @@
 package net.evadeclient.module.hud;
 
+import net.evadeclient.util.Keys;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import net.evadeclient.module.TextHudModule;
@@ -9,11 +10,10 @@ import net.evadeclient.setting.ModeSetting;
 import net.evadeclient.setting.NumberSetting;
 import net.evadeclient.util.Notifications;
 import net.evadeclient.util.Theme;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.sound.PositionedSoundInstance;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.sound.SoundEvents;
-import org.lwjgl.glfw.GLFW;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.sounds.SoundEvents;
 
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
@@ -39,11 +39,11 @@ public class StopwatchHud extends TextHudModule {
     /** Kinds of line for {@link #lineColor}: the time, a lap as fast as the one before (or the first), faster, slower. */
     private static final int MAIN = 0, SAME = 1, FAST = 2, SLOW = 3;
 
-    private final KeySetting startPauseKey = add(new KeySetting("Start/Pause Key", GLFW.GLFW_KEY_UNKNOWN)
+    private final KeySetting startPauseKey = add(new KeySetting("Start/Pause Key", Keys.NONE)
             .describe("Starts, pauses and resumes the timer."));
-    private final KeySetting resetKey = add(new KeySetting("Reset Key", GLFW.GLFW_KEY_UNKNOWN)
+    private final KeySetting resetKey = add(new KeySetting("Reset Key", Keys.NONE)
             .describe("Sets the timer back to the start (it keeps running if it was, unless Auto Start is On First Move)."));
-    private final KeySetting lapKey = add(new KeySetting("Lap Key", GLFW.GLFW_KEY_UNKNOWN)
+    private final KeySetting lapKey = add(new KeySetting("Lap Key", Keys.NONE)
             .describe("Records a lap while the timer runs."));
     private final ModeSetting autoStart = add(new ModeSetting("Auto Start", "On Enable", "On Enable", "On First Move", "Manual")
             .describe("When the timer starts by itself: as soon as it is turned on, the first time you move or jump after turning it on or resetting it, or never (only Start/Pause Key)."));
@@ -89,7 +89,7 @@ public class StopwatchHud extends TextHudModule {
     /** When a countdown last reached zero (for the red flash), 0 for never. */
     private long finishedAt;
     private boolean startPauseWasDown, resetWasDown, lapWasDown;
-    private WeakReference<ClientWorld> lastWorld = new WeakReference<>(null);
+    private WeakReference<ClientLevel> lastWorld = new WeakReference<>(null);
     /** Whether a world has been seen since the stopwatch was turned on (the first one is no change). */
     private boolean seenWorld;
     /** Line kinds of the last lines built, in game and in the HUD editor (lineColor runs every frame). */
@@ -212,7 +212,7 @@ public class StopwatchHud extends TextHudModule {
         if (finishAlert.get()) {
             finishedAt = System.currentTimeMillis();
             Notifications.push("Timer finished", "Countdown of " + time(target, false) + " is up", true);
-            mc.getSoundManager().play(PositionedSoundInstance.ui(SoundEvents.BLOCK_NOTE_BLOCK_PLING, 1.0f));
+            mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_PLING, 1.0f));
         }
         if (loopCountdown.get()) {
             splits.clear();
@@ -262,7 +262,7 @@ public class StopwatchHud extends TextHudModule {
 
     @Override
     public void onTick() {
-        ClientWorld w = mc.world;
+        ClientLevel w = mc.level;
         if (lastWorld.get() != w) {
             boolean changed = seenWorld;
             lastWorld = new WeakReference<>(w);
@@ -273,7 +273,7 @@ public class StopwatchHud extends TextHudModule {
 
         // Game Ticks: the world's own clock, so lag and the pause menu don't count. Small backward corrections
         // from the server are taken off; jumps (a new world) are ignored.
-        long worldTime = w.getTime();
+        long worldTime = w.getGameTime();
         if (running && lastWorldTime != Long.MIN_VALUE) {
             long d = worldTime - lastWorldTime;
             if (Math.abs(d) <= MAX_TICK_STEP) tickCount = Math.max(0, tickCount + d);
@@ -305,8 +305,8 @@ public class StopwatchHud extends TextHudModule {
 
     private boolean movementPressed() {
         var o = mc.options;
-        return o.forwardKey.isPressed() || o.backKey.isPressed() || o.leftKey.isPressed() || o.rightKey.isPressed()
-                || o.jumpKey.isPressed();
+        return o.keyUp.isDown() || o.keyDown.isDown() || o.keyLeft.isDown() || o.keyRight.isDown()
+                || o.keyJump.isDown();
     }
 
     // ---- text ----------------------------------------------------------------------------------------------
@@ -398,7 +398,7 @@ public class StopwatchHud extends TextHudModule {
     }
 
     @Override
-    public void render(DrawContext ctx, int left, int top, boolean preview) {
+    public void render(GuiGraphics ctx, int left, int top, boolean preview) {
         drawingPreview = preview;
         super.render(ctx, left, top, preview);
     }

@@ -1,8 +1,8 @@
 package net.evadeclient.module.hud;
 
 import net.evadeclient.mixin.InGameHudTextAccessor;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.text.Text;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Component;
 
 /**
  * Vanilla's action bar message (the line above the hotbar: "Now playing", server messages), movable and scalable in
@@ -19,14 +19,14 @@ public class ActionBarHud extends VanillaTextHud {
 
     @Override
     protected int[] guiSize(boolean sample) {
-        Text t;
+        Component t;
         if (sample) {
-            t = Text.literal(SAMPLE);
+            t = Component.literal(SAMPLE);
         } else {
-            if (!(mc.inGameHud instanceof InGameHudTextAccessor a) || a.evade$overlayMessage() == null || a.evade$overlayRemaining() <= 0) return null;
+            if (!(mc.gui instanceof InGameHudTextAccessor a) || a.evade$overlayMessage() == null || a.evade$overlayRemaining() <= 0) return null;
             t = a.evade$overlayMessage();
         }
-        return new int[]{mc.textRenderer.getWidth(t) + 8, HEIGHT};
+        return new int[]{mc.font.width(t) + 8, HEIGHT};
     }
 
     @Override protected float vanillaX(int sw, int sh, int w, int h) { return sw / 2 - w / 2f; }
@@ -34,9 +34,9 @@ public class ActionBarHud extends VanillaTextHud {
     @Override protected float vanillaY(int sw, int sh, int w, int h) { return sh - FROM_BOTTOM - HEIGHT / 2f; }
 
     @Override
-    protected void drawSample(DrawContext ctx, int w, int h) {
-        var tr = mc.textRenderer;
-        int tw = tr.getWidth(SAMPLE);
-        ctx.drawTextWithBackground(tr, Text.literal(SAMPLE), (w - tw) / 2, h / 2 - 4, tw, 0xFFFFFFFF);
+    protected void drawSample(GuiGraphics ctx, int w, int h) {
+        var tr = mc.font;
+        int tw = tr.width(SAMPLE);
+        ctx.drawStringWithBackdrop(tr, Component.literal(SAMPLE), (w - tw) / 2, h / 2 - 4, tw, 0xFFFFFFFF);
     }
 }

@@ -8,15 +8,15 @@ import net.evadeclient.module.Module;
 import net.evadeclient.setting.StatusSetting;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.client.option.KeyBinding;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.resources.Identifier;
 
 /**
  * Shortcut to Simple Voice Chat (by henkelmax), which the Evade Installer downloads from Modrinth.
  * Evade has no voice code of its own; this only shows status and opens Simple Voice Chat's menu.
  */
 public class VoiceChat extends Module {
-    private static final Identifier SVC_CHANNEL = Identifier.of("voicechat", "request_secret");
+    private static final Identifier SVC_CHANNEL = Identifier.fromNamespaceAndPath("voicechat", "request_secret");
 
     public final StatusSetting status = add((StatusSetting) new StatusSetting("Voice Chat", VoiceChat::statusLabel,
             "click: voice menu").onClick(VoiceChat::openMenu)
@@ -36,7 +36,7 @@ public class VoiceChat extends Module {
 
     private static String statusLabel() {
         if (!installed()) return "Not installed";
-        if (EvadeClient.mc().getNetworkHandler() == null) return "Ready";
+        if (EvadeClient.mc().getConnection() == null) return "Ready";
         return serverHasVoice() ? "On this server" : "Not on this server";
     }
 
@@ -46,8 +46,8 @@ public class VoiceChat extends Module {
      */
     public static void openMenu() {
         var mc = EvadeClient.mc();
-        KeyBinding menu = null;
-        if (mc.options != null) for (KeyBinding k : mc.options.allKeys) if ("key.voice_chat".equals(k.getId())) menu = k;
+        KeyMapping menu = null;
+        if (mc.options != null) for (KeyMapping k : mc.options.keyMappings) if ("key.voice_chat".equals(k.getName())) menu = k;
         if (menu == null) {
             CommandManager.print("§7Voice chat isn't installed. Run the Evade Installer with §cVoice chat§7 on to add Simple Voice Chat.");
             return;
@@ -58,10 +58,10 @@ public class VoiceChat extends Module {
         }
         if (!(menu instanceof KeyBindingAccessor press)) {
             // Never press the key itself: that would also press every other binding on it (cinematic camera, ...).
-            CommandManager.print("§7Press §c" + menu.getBoundKeyLocalizedText().getString() + "§7 to open the voice chat menu.");
+            CommandManager.print("§7Press §c" + menu.getTranslatedKeyMessage().getString() + "§7 to open the voice chat menu.");
             return;
         }
-        if (mc.currentScreen != null) mc.setScreen(null);
+        if (mc.screen != null) mc.setScreen(null);
         press.evade$setTimesPressed(press.evade$getTimesPressed() + 1);
     }
 

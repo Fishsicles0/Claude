@@ -1,0 +1,121 @@
+# Plain renames applied after the type-aware remap (remap.sh), whole words: "old -> new". Prefer remap/*.txt.
+com.mojang.blaze3d.buffers.GpuBuffer -> com.mojang.renderpearl.api.buffers.GpuBuffer
+com.mojang.blaze3d.buffers.GpuBufferSlice -> com.mojang.renderpearl.api.buffers.GpuBufferSlice
+com.mojang.blaze3d.pipeline.BlendFunction -> com.mojang.renderpearl.api.pipeline.BlendFunction
+com.mojang.blaze3d.pipeline.RenderPipeline -> com.mojang.renderpearl.api.pipeline.RenderPipeline
+com.mojang.blaze3d.systems.CommandEncoder -> com.mojang.renderpearl.api.commands.CommandEncoder
+com.mojang.blaze3d.systems.GpuDevice -> com.mojang.renderpearl.api.device.GpuDevice
+com.mojang.blaze3d.systems.RenderPass -> com.mojang.renderpearl.api.commands.RenderPass
+com.mojang.blaze3d.textures.AddressMode -> com.mojang.renderpearl.api.textures.AddressMode
+com.mojang.blaze3d.textures.FilterMode -> com.mojang.renderpearl.api.textures.FilterMode
+com.mojang.blaze3d.textures.GpuTexture -> com.mojang.renderpearl.api.textures.GpuTexture
+com.mojang.blaze3d.textures.GpuTextureView -> com.mojang.renderpearl.api.textures.GpuTextureView
+com.mojang.blaze3d.vertex.VertexFormat -> com.mojang.renderpearl.api.vertex.VertexFormat
+com.mojang.blaze3d.vertex.VertexFormatElement -> com.mojang.renderpearl.api.vertex.VertexFormatElement
+# Minecraft's screen, overlay and chat moved onto Minecraft.gui (and Gui.hud)
+re: (?<![\w.])(mc|mc\(\)|client|minecraft|c|Minecraft\.getInstance\(\))\.screen\b(?!\s*\() => $1.gui.screen()
+re: (?<![\w.])(mc|mc\(\)|client|minecraft|c|Minecraft\.getInstance\(\))\.setScreen\( => $1.gui.setScreen(
+re: (?<![\w.])(mc|mc\(\)|client|minecraft|c|Minecraft\.getInstance\(\))\.getOverlay\(\) => $1.gui.overlay()
+re: (?<![\w.])(mc|mc\(\)|client|minecraft|c|Minecraft\.getInstance\(\))\.getMainRenderTarget\(\) => $1.gameRenderer.mainRenderTarget()
+# GuiGraphics drawing calls, every overload (Mercury only renames the overloads listed in remap/members.txt)
+re: \.drawString\( => .text(
+re: \.drawCenteredString\( => .centeredText(
+re: \.renderItem\( => .item(
+re: \.renderFakeItem\( => .fakeItem(
+re: \.renderItemDecorations\( => .itemDecorations(
+re: \.submitGuiElement\( => .addGuiElement(
+# Fabric API 26.x: render -> extract
+re: ScreenEvents\.afterRender\( => ScreenEvents.afterExtract(
+re: ScreenEvents\.beforeRender\( => ScreenEvents.beforeExtract(
+re: \bvanilla\.render\(ctx, tc\) => vanilla.extractRenderState(ctx, tc)
+VanillaHudElements.STATUS_EFFECTS -> VanillaHudElements.MOB_EFFECTS
+# GUI render -> extract (Screen, Renderable, AbstractButton); Mercury misses overrides of inherited members
+re: \bvoid render\(GuiGraphicsExtractor (\w+), int (\w+), int (\w+), float (\w+)\) => void extractRenderState(GuiGraphicsExtractor $1, int $2, int $3, float $4)
+re: \bsuper\.render\((?![^)]*\bpreview\)) => super.extractRenderState(
+re: \brenderBackground\( => extractBackground(
+re: \brenderBlurredBackground\( => extractBlurredBackground(
+re: \brenderPanorama\( => extractPanorama(
+re: \brenderMenuBackground\( => extractMenuBackground(
+re: \brenderTransparentBackground\( => extractTransparentBackground(
+re: \bvoid renderContents\( => void extractContents(
+re: \bvoid renderWidget\( => void extractWidgetRenderState(
+re: \bsuper\.renderWidget\( => super.extractWidgetRenderState(
+# Opening files and links moved to Blaze3D, links take a URI; player faces are extracted
+re: (?<![\w.])Util\.getPlatform\(\)\.openPath\( => com.mojang.blaze3d.Blaze3D.openPath(
+re: \bConfirmLinkScreen\.confirmLinkNow\(this, (pageUrl\(pt, slug\)|[\w.]+)\) => ConfirmLinkScreen.confirmLinkNow(this, java.net.URI.create($1))
+net.minecraft.client.gui.components.PlayerFaceRenderer -> net.minecraft.client.gui.components.PlayerFaceExtractor
+re: \bPlayerFaceRenderer\.draw\( => PlayerFaceExtractor.extractRenderState(
+# Gui and player bits that moved
+re: \bdisplayClientMessage\((.*), true\); => sendOverlayMessage($1);
+re: \bGui\.getMobEffectSprite\( => net.minecraft.client.gui.Hud.getMobEffectSprite(
+re: \bMinecraft\.getInstance\(\)\.getToastManager\(\) => Minecraft.getInstance().gui.toastManager()
+re: (?<![\w.])(mc|minecraft)\.getChatListener\(\) => $1.gui.chatListener()
+# Fabric API 26.x renames
+re: \bScreens\.getButtons\( => Screens.getWidgets(
+ClientCommandManager -> ClientCommands
+re: \bPayloadTypeRegistry\.playS2C\(\) => PayloadTypeRegistry.clientboundPlay()
+re: \bPayloadTypeRegistry\.playC2S\(\) => PayloadTypeRegistry.serverboundPlay()
+C2SPlayChannelEvents -> ServerboundPlayChannelEvents
+net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper -> net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper
+LivingEntityFeatureRendererRegistrationCallback -> LivingEntityRenderLayerRegistrationCallback
+# Gui methods that moved onto Gui.hud
+re: \.gui\.(getChat|getBossOverlay|getTabList|getGuiTicks|getSpectatorGui|setTitle|setSubtitle|setTimes|clearTitles)\( => .gui.hud.$1(
+re: \.getChat\(\)\.addMessage\( => .getChat().addClientSystemMessage(
+re: \bchat\.addMessage\( => chat.addClientSystemMessage(
+# input type, light, rotations
+re: \bcase KEYSYM -> => case KEYBOARD ->
+re: \bLightTexture\.FULL_BRIGHT\b => net.minecraft.util.LightCoordsUtil.FULL_BRIGHT
+re: \.mulPose\((Axis\.|new Quaternionf|motion\.orientation) => .rotate($1
+net.minecraft.client.renderer.state.BlockOutlineRenderState -> net.minecraft.client.renderer.state.level.BlockOutlineRenderState
+net.minecraft.client.renderer.state.CameraRenderState -> net.minecraft.client.renderer.state.level.CameraRenderState
+# entity type constants, GPU info
+re: \bEntityType\.([A-Z][A-Z_]+)\b => net.minecraft.world.entity.EntityTypes.$1
+re: \.getDevice\(\)\.getRenderer\(\) => .getDevice().getDeviceInfo().name()
+re: \.getDevice\(\)\.getVendor\(\) => .getDevice().getDeviceInfo().vendorName()
+# fully qualified Minecraft.getInstance().screen, platform openPath, chat lines, packs
+re: \bnet\.minecraft\.client\.Minecraft\.getInstance\(\)\.screen\b(?!\s*\() => net.minecraft.client.Minecraft.getInstance().gui.screen()
+re: \bnet\.minecraft\.util\.Util\.getPlatform\(\)\.openPath\( => com.mojang.blaze3d.Blaze3D.openPath(
+re: new GuiMessage\(line\.addedTime\(\), (\w+), line\.signature\(\), => new GuiMessage(line.addedTime(), $1, line.signature(), line.source(),
+re: (captureClickableText\([^;]*), true\); => $1, net.minecraft.client.gui.components.ChatComponent.DisplayMode.FOREGROUND);
+re: try \(PackResources pack = profile\.open\(\)\) => try (net.minecraft.server.packs.PackMetadataResources pack = profile.openMetadata())
+re: \bp\.invulnerableTime\b => p.getInvulnerableTime()
+# GUI entity drawing, glint textures, tooltip components
+re: \.submitEntityRenderState\( => .entity(
+re: \bnet\.minecraft\.client\.renderer\.entity\.ItemRenderer\.ENCHANTED_GLINT_(ITEM|ARMOR)\b => net.minecraft.client.renderer.feature.ItemFeatureRenderer.ENCHANTED_GLINT_$1
+net.fabricmc.fabric.api.client.rendering.v1.TooltipComponentCallback -> net.fabricmc.fabric.api.client.rendering.v1.ClientTooltipComponentCallback
+re: \bTooltipComponentCallback\.EVENT\b => ClientTooltipComponentCallback.EVENT
+re: \bcom\.mojang\.blaze3d\.textures\.TextureFormat\.RGBA8\b => com.mojang.renderpearl.api.GpuFormat.RGBA8_UNORM
+# LightTexture is gone (its FULL_BRIGHT moved above); no-cull cut-out is plain cut-out; lighting getter
+re: ^import net\.minecraft\.client\.renderer\.LightTexture;$ => ""
+re: \bRenderTypes\.entityCutoutNoCull\( => RenderTypes.entityCutout(
+re: \.gameRenderer\.getLighting\(\) => .gameRenderer.lighting()
+# title panorama
+net.minecraft.client.renderer.PanoramaRenderer -> net.minecraft.client.renderer.Panorama
+PanoramaRenderer -> Panorama
+re: \.gameRenderer\.getPanorama\(\) => .gameRenderer.panorama()
+# GPU readbacks, display resize
+re: \.getFormat\(\)\.pixelSize\(\) => .getFormat().blockSize()
+re: GpuBuffer\.MappedView (\w+) = \w+\.mapBuffer\((\w+), true, false\) => var $1 = $2.map(true, false)
+re: \bmc\.resizeDisplay\(\) => mc.framebufferSizeChanged()
+# mixins: the HUD parts of Gui moved to Hud (render* became extract*), screens moved to Gui
+re: @Mixin\(Gui\.class\) => @Mixin(net.minecraft.client.gui.Hud.class)
+re: Lnet/minecraft/client/gui/Gui; => Lnet/minecraft/client/gui/Hud;
+re: (method = "|@Invoker\(")render(TextureOverlay|ConfusionOverlay|PortalOverlay|Crosshair|SpyglassOverlay|Slot|Title|OverlayMessage|Chat|PlayerHealth|TransparentBackground|BlurredBackground|Content|Contents)\b => $1extract$2
+re: ;renderHearts\( => ;extractHearts(
+re: (method = ")renderItemDecorations\( => $1itemDecorations(
+re: GuiGraphicsExtractor;drawString\( => GuiGraphicsExtractor;text(
+re: Lnet/minecraft/client/Minecraft;setScreen\( => Lnet/minecraft/client/gui/Gui;setScreen(
+# the same class moves inside mixin descriptors
+re: Lcom\/mojang\/blaze3d\/buffers\/GpuBuffer; => Lcom/mojang/renderpearl/api/buffers/GpuBuffer;
+re: Lcom\/mojang\/blaze3d\/buffers\/GpuBufferSlice; => Lcom/mojang/renderpearl/api/buffers/GpuBufferSlice;
+re: Lcom\/mojang\/blaze3d\/pipeline\/BlendFunction; => Lcom/mojang/renderpearl/api/pipeline/BlendFunction;
+re: Lcom\/mojang\/blaze3d\/pipeline\/RenderPipeline; => Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;
+re: Lcom\/mojang\/blaze3d\/systems\/CommandEncoder; => Lcom/mojang/renderpearl/api/commands/CommandEncoder;
+re: Lcom\/mojang\/blaze3d\/systems\/GpuDevice; => Lcom/mojang/renderpearl/api/device/GpuDevice;
+re: Lcom\/mojang\/blaze3d\/systems\/RenderPass; => Lcom/mojang/renderpearl/api/commands/RenderPass;
+re: Lcom\/mojang\/blaze3d\/textures\/AddressMode; => Lcom/mojang/renderpearl/api/textures/AddressMode;
+re: Lcom\/mojang\/blaze3d\/textures\/FilterMode; => Lcom/mojang/renderpearl/api/textures/FilterMode;
+re: Lcom\/mojang\/blaze3d\/textures\/GpuTexture; => Lcom/mojang/renderpearl/api/textures/GpuTexture;
+re: Lcom\/mojang\/blaze3d\/textures\/GpuTextureView; => Lcom/mojang/renderpearl/api/textures/GpuTextureView;
+re: Lcom\/mojang\/blaze3d\/vertex\/VertexFormat; => Lcom/mojang/renderpearl/api/vertex/VertexFormat;
+re: Lcom\/mojang\/blaze3d\/vertex\/VertexFormatElement; => Lcom/mojang/renderpearl/api/vertex/VertexFormatElement;

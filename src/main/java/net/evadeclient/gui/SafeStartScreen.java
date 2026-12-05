@@ -13,10 +13,8 @@ import net.evadeclient.util.Icons;
 import net.evadeclient.util.Tokens;
 import net.evadeclient.util.UiFont;
 import net.evadeclient.util.UiFont.Role;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.text.Text;
-
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -66,19 +64,19 @@ public final class SafeStartScreen extends EvadeDialog {
         if (waiting.isEmpty()) {
             action("Done", Button.Variant.PRIMARY, () -> {
                 SafeStart.finish();
-                close();
+                onClose();
             });
             return;
         }
         action("Keep them off", Button.Variant.GHOST, () -> {
             SafeStart.finish();
-            close();
+            onClose();
         });
         action("Turn all back on", Button.Variant.PRIMARY, () -> {
             int n = waiting.size();
             SafeStart.restoreAll();
             Notifications.push("Safe Start", n + (n == 1 ? " module" : " modules") + " turned back on", true);
-            close();
+            onClose();
         });
     }
 
@@ -90,7 +88,7 @@ public final class SafeStartScreen extends EvadeDialog {
     }
 
     @Override
-    protected void renderBody(DrawContext ctx, int mx, int my) {
+    protected void renderBody(GuiGraphics ctx, int mx, int my) {
         int y = by;
         if (!reason.isEmpty()) { // no blank line under the header when there is no saved reason
             kit.text(reason, bx, y, Tokens.N800, Role.BODY);
@@ -120,7 +118,7 @@ public final class SafeStartScreen extends EvadeDialog {
             Button.draw(kit, "on:" + name, bx + bw - 6 - w, Math.round(mid - 10), w, Button.Size.SM, Button.Variant.SECONDARY, "Turn on", null, true, () -> {
                 SafeStart.restore(name);
                 Notifications.push(name, "Turned back on", true);
-                if (SafeStart.waitingModules().isEmpty()) close(); else clearAndInit();
+                if (SafeStart.waitingModules().isEmpty()) onClose(); else rebuildWidgets();
             });
         }
         reach(y + rows * ROW);

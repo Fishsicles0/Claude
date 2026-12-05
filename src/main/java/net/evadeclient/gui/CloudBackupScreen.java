@@ -10,11 +10,10 @@ import net.evadeclient.gui.kit.SearchField;
 import net.evadeclient.util.Icons;
 import net.evadeclient.util.Tokens;
 import net.evadeclient.util.UiFont.Role;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.screen.ConfirmScreen;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.text.Text;
-
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.ConfirmScreen;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
 import java.util.concurrent.CompletableFuture;
 
 /**
@@ -44,20 +43,20 @@ public final class CloudBackupScreen extends EvadeDialog {
         // Left: the destructive one, quiet until hovered. Right: Restore, then the one primary. No Done: × closes.
         delete = action("Delete backup", Button.Variant.DANGER, () -> run(CloudBackup.delete(), d -> "Cloud backup deleted")).left();
         restore = action("Restore", Button.Variant.SECONDARY, () -> {
-            if (client == null) return;
-            client.setScreen(new ConfirmScreen(yes -> {
-                client.setScreen(this);
+            if (minecraft == null) return;
+            minecraft.setScreen(new ConfirmScreen(yes -> {
+                minecraft.setScreen(this);
                 if (yes) run(CloudBackup.restore(pass().toCharArray()), n -> "Restored " + n + " files. Your old ones are in config/evade/before-restore.zip");
-            }, Text.literal("Restore your cloud backup?"), Text.literal("Your settings, HUD layout, profiles and waypoints are replaced by the backup. A copy of the current ones is kept on this PC.")));
+            }, Component.literal("Restore your cloud backup?"), Component.literal("Your settings, HUD layout, profiles and waypoints are replaced by the backup. A copy of the current ones is kept on this PC.")));
         });
-        backup = action("Back up", Button.Variant.PRIMARY, () -> run(CloudBackup.backup(pass().toCharArray(), net.minecraft.client.MinecraftClient.getInstance().getSession().getUsername()),
+        backup = action("Back up", Button.Variant.PRIMARY, () -> run(CloudBackup.backup(pass().toCharArray(), net.minecraft.client.Minecraft.getInstance().getUser().getName()),
                 n -> "Backed up (" + Math.max(1, (Integer) n / 1024) + " KB, encrypted)"));
         kit.focus(PASS, false);
         update();
         if (!loaded) {
             loaded = true;
             busy = true;
-            CloudBackup.info().whenComplete((r, e) -> client.execute(() -> {
+            CloudBackup.info().whenComplete((r, e) -> minecraft.execute(() -> {
                 busy = false;
                 if (e != null) error = CloudBackup.message(e); else info = r;
                 update();
@@ -80,7 +79,7 @@ public final class CloudBackupScreen extends EvadeDialog {
         error = null;
         note = "Working…";
         update();
-        f.whenComplete((r, e) -> client.execute(() -> {
+        f.whenComplete((r, e) -> minecraft.execute(() -> {
             busy = false;
             if (e != null) {
                 error = CloudBackup.message(e);
@@ -88,7 +87,7 @@ public final class CloudBackupScreen extends EvadeDialog {
             } else {
                 note = done.apply(r);
                 Notifications.push("Cloud backup", note, true);
-                CloudBackup.info().whenComplete((i, e2) -> client.execute(() -> { if (i != null) info = i; update(); }));
+                CloudBackup.info().whenComplete((i, e2) -> minecraft.execute(() -> { if (i != null) info = i; update(); }));
             }
             update();
         }));
@@ -98,7 +97,7 @@ public final class CloudBackupScreen extends EvadeDialog {
     public void tick() { update(); }
 
     @Override
-    protected void renderBody(DrawContext ctx, int mx, int my) {
+    protected void renderBody(GuiGraphics ctx, int mx, int my) {
         int y = para("Keeps your settings, HUD layout, profiles and waypoints on evadeclient.com, tied to your Minecraft account. They’re encrypted on this PC with your passphrase first, so Evade can’t read them, and nobody can restore them without it.",
                 bx, by, bw, Tokens.N800, Role.BODY);
         y += 10;

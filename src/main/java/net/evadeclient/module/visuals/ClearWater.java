@@ -4,9 +4,9 @@ import net.evadeclient.EvadeClient;
 import net.evadeclient.module.Category;
 import net.evadeclient.module.Module;
 import net.evadeclient.setting.BooleanSetting;
-import net.minecraft.block.enums.CameraSubmersionType;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.render.Camera;
+import net.minecraft.client.Camera;
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.level.material.FogType;
 
 /**
  * Removes the underwater fog (and optionally the blue water overlay) so you can see clearly when swimming. The edge
@@ -31,7 +31,7 @@ public class ClearWater extends Module {
     public static boolean clearFog() {
         if (active() == null) return false;
         Camera cam = camera();
-        return cam != null && cam.getSubmersionType() == CameraSubmersionType.WATER && !NoFog.effectFog(cam.getFocusedEntity());
+        return cam != null && cam.getFluidInCamera() == FogType.WATER && !NoFog.effectFog(cam.entity());
     }
 
     /**
@@ -42,11 +42,11 @@ public class ClearWater extends Module {
         ClearWater c = active();
         if (c == null || !c.overlay.get()) return false;
         Camera cam = camera();
-        return cam == null || !NoFog.effectFog(cam.getFocusedEntity());
+        return cam == null || !NoFog.effectFog(cam.entity());
     }
 
     private static Camera camera() {
-        var mc = MinecraftClient.getInstance();
-        return mc.gameRenderer == null ? null : mc.gameRenderer.getCamera();
+        var mc = Minecraft.getInstance();
+        return mc.gameRenderer == null ? null : mc.gameRenderer.getMainCamera();
     }
 }

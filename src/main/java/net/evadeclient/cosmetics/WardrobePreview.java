@@ -1,26 +1,29 @@
 package net.evadeclient.cosmetics;
 
+import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 import net.evadeclient.mixin.DrawContextStateAccessor;
 import net.fabricmc.fabric.api.client.rendering.v1.FabricRenderState;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.ScreenRect;
-import net.minecraft.client.gui.render.SpecialGuiElementRenderer;
-import net.minecraft.client.gui.render.state.special.SpecialGuiElementRenderState;
-import net.minecraft.client.render.DiffuseLighting;
-import net.minecraft.client.render.LightmapTextureManager;
-import net.minecraft.client.render.OverlayTexture;
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.render.entity.model.EntityModelLayers;
-import net.minecraft.client.render.entity.model.PlayerEntityModel;
-import net.minecraft.client.render.entity.state.PlayerEntityRenderState;
-import net.minecraft.client.util.DefaultSkinHelper;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.entity.player.PlayerSkinType;
-import net.minecraft.entity.player.SkinTextures;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.math.RotationAxis;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.navigation.ScreenRectangle;
+import net.minecraft.client.gui.render.pip.PictureInPictureRenderer;
+import net.minecraft.client.gui.render.state.pip.PictureInPictureRenderState;
+import net.minecraft.client.model.geom.ModelLayers;
+import net.minecraft.client.model.player.PlayerModel;
+import net.minecraft.client.renderer.LightTexture;
+//#if MC26
+//#else
+import net.minecraft.client.renderer.MultiBufferSource;
+//#endif
+import net.minecraft.client.renderer.entity.state.AvatarRenderState;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.client.resources.DefaultPlayerSkin;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.player.PlayerModelType;
+import net.minecraft.world.entity.player.PlayerSkin;
 import org.jspecify.annotations.Nullable;
 import org.joml.Matrix4fStack;
 
@@ -29,16 +32,16 @@ import org.joml.Matrix4fStack;
  * with the selected emote playing. Drawn like the game's own skin preview, so it works on the title screen too.
  */
 public final class WardrobePreview {
-    private static PlayerEntityModel wide, slim;
+    private static PlayerModel wide, slim;
 
     private WardrobePreview() {}
 
-    public record State(PlayerEntityModel model, Identifier skin, PlayerEntityRenderState player, RenderData data,
-                        float yaw, float pitch, int x1, int y1, int x2, int y2, float scale, float lift,
-                        @Nullable ScreenRect scissorArea, @Nullable ScreenRect bounds) implements SpecialGuiElementRenderState {}
+    public record State(PlayerModel model, Identifier skin, AvatarRenderState player, RenderData data,
+                        float yaw, float pitch, int x0, int y0, int x1, int y1, float scale, float lift,
+                        @Nullable ScreenRectangle scissorArea, @Nullable ScreenRectangle bounds) implements PictureInPictureRenderState {}
 
     /** Adds the preview to the frame. {@code time} drives animations (seconds). */
-    public static void draw(DrawContext ctx, Loadout loadout, Emotes.Playing emote, float yaw, float pitch, float time,
+    public static void draw(GuiGraphics ctx, Loadout loadout, Emotes.Playing emote, float yaw, float pitch, float time,
                             int x1, int y1, int x2, int y2) {
         draw(ctx, loadout, emote, yaw, pitch, time, x1, y1, x2, y2, 1f, 0f, null);
     }
@@ -48,17 +51,17 @@ public final class WardrobePreview {
      * (blocks the figure moves down, bringing a point above the middle, such as the head, to the centre), clipped to
      * {@code scissor} (screen GUI px) when it sits in a scrolling grid.
      */
-    public static void draw(DrawContext ctx, Loadout loadout, Emotes.Playing emote, float yaw, float pitch, float time,
-                            int x1, int y1, int x2, int y2, float zoom, float lift, @Nullable ScreenRect scissor) {
-        MinecraftClient mc = MinecraftClient.getInstance();
-        SkinTextures skin = mc.player != null ? mc.player.getSkin()
-                : DefaultSkinHelper.getSkinTextures(mc.getSession().getUuidOrNull() != null ? mc.getSession().getUuidOrNull() : new java.util.UUID(0, 0));
+    public static void draw(GuiGraphics ctx, Loadout loadout, Emotes.Playing emote, float yaw, float pitch, float time,
+                            int x1, int y1, int x2, int y2, float zoom, float lift, @Nullable ScreenRectangle scissor) {
+        Minecraft mc = Minecraft.getInstance();
+        PlayerSkin skin = mc.player != null ? mc.player.getSkin()
+                : DefaultPlayerSkin.get(mc.getUser().getProfileId() != null ? mc.getUser().getProfileId() : new java.util.UUID(0, 0));
         if (wide == null) {
-            wide = new PlayerEntityModel(mc.getLoadedEntityModels().getModelPart(EntityModelLayers.PLAYER), false);
-            slim = new PlayerEntityModel(mc.getLoadedEntityModels().getModelPart(new net.minecraft.client.render.entity.model.EntityModelLayer(Identifier.ofVanilla("player_slim"), "main")), true);
+            wide = new PlayerModel(mc.getEntityModels().bakeLayer(ModelLayers.PLAYER), false);
+            slim = new PlayerModel(mc.getEntityModels().bakeLayer(new net.minecraft.client.model.geom.ModelLayerLocation(Identifier.withDefaultNamespace("player_slim"), "main")), true);
         }
-        PlayerEntityRenderState ps = new PlayerEntityRenderState();
-        ps.age = time * 20f;
+        AvatarRenderState ps = new AvatarRenderState();
+        ps.ageInTicks = time * 20f;
         RenderData d = new RenderData();
         d.loadout = loadout;
         d.time = time;
@@ -67,9 +70,9 @@ public final class WardrobePreview {
         ((FabricRenderState) ps).setData(CosmeticsEngine.KEY, d);
         // Fit the player plus what sticks out above the head: tall hats, pets beside/above it, arched wings.
         float scale = 0.97f * (y2 - y1) / (2.125f + headroom(loadout)) * zoom;
-        ScreenRect bounds = SpecialGuiElementRenderState.createBounds(x1, y1, x2, y2, scissor);
+        ScreenRectangle bounds = PictureInPictureRenderState.getBounds(x1, y1, x2, y2, scissor);
         if (bounds == null) return; // scrolled out of its grid
-        ((DrawContextStateAccessor) ctx).evade$state().addSpecialElement(new State(skin.model() == PlayerSkinType.SLIM ? slim : wide,
+        ((DrawContextStateAccessor) ctx).evade$state().submitPicturesInPictureState(new State(skin.model() == PlayerModelType.SLIM ? slim : wide,
                 skin.body().texturePath(), ps, d, yaw, pitch, x1, y1, x2, y2, scale, lift, scissor, bounds));
     }
 
@@ -85,33 +88,46 @@ public final class WardrobePreview {
         return h;
     }
 
-    public static final class Renderer extends SpecialGuiElementRenderer<State> {
-        public Renderer(VertexConsumerProvider.Immediate buffers) { super(buffers); }
+    public static final class Renderer extends PictureInPictureRenderer<State> {
+        //#if MC26
+        //$$ public Renderer() {}
+        //#else
+        public Renderer(MultiBufferSource.BufferSource buffers) { super(buffers); }
+        //#endif
 
-        @Override public Class<State> getElementClass() { return State.class; }
+        @Override public Class<State> getRenderStateClass() { return State.class; }
 
-        @Override protected String getName() { return "evade wardrobe"; }
+        @Override protected String getTextureLabel() { return "evade wardrobe"; }
 
         @Override
-        protected void render(State st, MatrixStack m) {
-            MinecraftClient mc = MinecraftClient.getInstance();
-            mc.gameRenderer.getDiffuseLighting().setShaderLights(DiffuseLighting.Type.PLAYER_SKIN);
-            int k = mc.getWindow().getScaleFactor();
+        //#if MC26
+        //$$ protected void renderToTexture(State st, PoseStack m, net.minecraft.client.renderer.SubmitNodeCollector out) {
+        //#else
+        protected void renderToTexture(State st, PoseStack m) {
+        //#endif
+            Minecraft mc = Minecraft.getInstance();
+            mc.gameRenderer.getLighting().setupFor(Lighting.Entry.PLAYER_SKIN);
+            int k = mc.getWindow().getGuiScale();
             Matrix4fStack view = RenderSystem.getModelViewStack();
             view.pushMatrix();
             float f = st.scale() * k;
-            view.rotateAround(RotationAxis.POSITIVE_X.rotationDegrees(st.pitch()), 0f, f * 1.0625f, 0f);
-            m.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-st.yaw()));
+            view.rotateAround(Axis.XP.rotationDegrees(st.pitch()), 0f, f * 1.0625f, 0f);
+            m.mulPose(Axis.YP.rotationDegrees(-st.yaw()));
             // Centred: the smaller scale (see headroom) leaves room above the hat or pet and keeps the feet in view.
             m.translate(0f, -1.601f + st.lift(), 0f);
             long t0 = System.nanoTime();
             try {
-                PlayerEntityModel model = st.model();
-                model.setAngles(st.player());
-                int light = LightmapTextureManager.MAX_LIGHT_COORDINATE;
-                model.render(m, vertexConsumers.getBuffer(model.getLayer(st.skin())), light, OverlayTexture.DEFAULT_UV);
-                CosmeticDraw.player(st.data(), model, st.player(), m, new CosmeticDraw.BufferSink(vertexConsumers), light);
-                vertexConsumers.draw();
+                PlayerModel model = st.model();
+                model.setupAnim(st.player());
+                int light = LightTexture.FULL_BRIGHT;
+                //#if MC26
+                //$$ out.submitModel(model, st.player(), m, model.renderType(st.skin()), light, OverlayTexture.NO_OVERLAY, 0);
+                //$$ CosmeticDraw.player(st.data(), model, st.player(), m, new CosmeticDraw.QueueSink(out), light);
+                //#else
+                model.renderToBuffer(m, bufferSource.getBuffer(model.renderType(st.skin())), light, OverlayTexture.NO_OVERLAY);
+                CosmeticDraw.player(st.data(), model, st.player(), m, new CosmeticDraw.BufferSink(bufferSource), light);
+                bufferSource.endBatch();
+                //#endif
             } finally {
                 view.popMatrix();
                 CosmeticsPerf.add(System.nanoTime() - t0);

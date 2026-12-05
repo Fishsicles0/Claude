@@ -1,5 +1,6 @@
 package net.evadeclient.module.hud;
 
+import net.evadeclient.util.Keys;
 import net.evadeclient.EvadeClient;
 import net.evadeclient.module.HudElementModule;
 import net.evadeclient.setting.BooleanSetting;
@@ -10,14 +11,12 @@ import net.evadeclient.setting.NumberSetting;
 import net.evadeclient.util.FrameStats;
 import net.evadeclient.util.Notifications;
 import net.evadeclient.util.Theme;
-import net.minecraft.client.gl.RenderPipelines;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.texture.NativeImage;
-import net.minecraft.client.texture.NativeImageBackedTexture;
-import net.minecraft.text.Text;
-import net.minecraft.util.Identifier;
-import org.lwjgl.glfw.GLFW;
-
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import com.mojang.blaze3d.platform.NativeImage;
 import java.util.Locale;
 
 /**
@@ -30,7 +29,7 @@ import java.util.Locale;
  * drawn with a single call each frame, and the stats are recomputed four times a second.
  */
 public class FrameTimeHud extends HudElementModule {
-    private static final Identifier TEX_ID = Identifier.of("evade", "frame_time_graph");
+    private static final Identifier TEX_ID = Identifier.fromNamespaceAndPath("evade", "frame_time_graph");
     /** Ticks between header refreshes (four a second). */
     private static final int HEADER_TICKS = 5;
     /** The faint target line. */
@@ -83,7 +82,7 @@ public class FrameTimeHud extends HudElementModule {
             .describe("Colour of frames that took more than twice the target budget: visible stutters."));
 
     // ---- freeze and stutters
-    public final KeySetting freezeKey = add(new KeySetting("Freeze Key", GLFW.GLFW_KEY_UNKNOWN)
+    public final KeySetting freezeKey = add(new KeySetting("Freeze Key", Keys.NONE)
             .describe("Freezes the graph and its stats so you can read them; press again to go live."));
     public final BooleanSetting markStutters = add(new BooleanSetting("Mark Stutters", false)
             .describe("Tint the graph behind frames that took far longer than usual, and count them in the header."));
@@ -95,12 +94,12 @@ public class FrameTimeHud extends HudElementModule {
     /** Frames that took longer than the stutter limit in the stats window. */
     private int stutters;
     private String headerString = "";
-    private Text headerText = Text.empty();
+    private Component headerText = Component.empty();
     private int headerWidth;
     private long headerTick = Long.MIN_VALUE, paintTick = Long.MIN_VALUE;
     /** Fingerprint of everything that changes the painted graph (see {@link #paintKey}). */
     private int paintKey;
-    private NativeImageBackedTexture texture;
+    private DynamicTexture texture;
     private int texW, texH;
     /** The frame time (ms) that fills the graph; eased toward its target in Auto. */
     private float range = -1;
@@ -116,7 +115,7 @@ public class FrameTimeHud extends HudElementModule {
 
     @Override
     protected void onDisable() {
-        if (texture != null) { mc.getTextureManager().destroyTexture(TEX_ID); texture = null; }
+        if (texture != null) { mc.getTextureManager().release(TEX_ID); texture = null; }
         frozen = false;
         freezeWasDown = false;
         headerTick = paintTick = Long.MIN_VALUE;
@@ -155,8 +154,8 @@ public class FrameTimeHud extends HudElementModule {
     }
 
     @Override
-    public void render(DrawContext ctx, int left, int top, boolean preview) {
-        var tr = mc.textRenderer;
+    public void render(GuiGraphics ctx, int left, int top, boolean preview) {
+        var tr = mc.font;
         int n = bars.getInt(), bw = barWidth.getInt(), h = graphHeight.getInt();
         long tick = EvadeClient.ticks;
         if (tick != paintTick) {
@@ -181,9 +180,9 @@ public class FrameTimeHud extends HudElementModule {
         if (background.get()) Theme.hudBox(ctx, left, top, width, height);
         int gx = left + (width - gw) / 2;
         int gy = top + (head && !below ? 14 : 4);
-        if (head) ctx.drawText(tr, headerText, left + 4, below ? gy + h + 3 : top + 3, headerColor.get(), true);
+        if (head) ctx.drawString(tr, headerText, left + 4, below ? gy + h + 3 : top + 3, headerColor.get(), true);
         // One draw call per frame (measured ~4x cheaper than drawing a bar per frame).
-        if (texture != null) ctx.drawTexture(RenderPipelines.GUI_TEXTURED, TEX_ID, gx, gy, 0, 0, texW, texH, texW, texH);
+        if (texture != null) ctx.blit(RenderPipelines.GUI_TEXTURED, TEX_ID, gx, gy, 0, 0, texW, texH, texW, texH);
     }
 
     private float windowMs() {
@@ -219,7 +218,7 @@ public class FrameTimeHud extends HudElementModule {
         if (markStutters.get()) join(b, st + (st == 1 ? " stutter" : " stutters"));
         headerString = b.toString();
         headerText = styled(headerString);
-        headerWidth = headerString.isEmpty() ? 0 : mc.textRenderer.getWidth(headerText);
+        headerWidth = headerString.isEmpty() ? 0 : mc.font.width(headerText);
     }
 
     private static void join(StringBuilder b, String part) {
@@ -234,11 +233,11 @@ public class FrameTimeHud extends HudElementModule {
         return switch (targetFps.get()) {
             case "Monitor" -> FrameStats.refreshRate();
             case "FPS Limit" -> {
-                int limit = mc.options.getMaxFps().getValue();
+                int limit = mc.options.framerateLimit().get();
                 int hz = FrameStats.refreshRate();
                 // 260 is "Unlimited": nothing past the screen's refresh rate is ever seen.
                 if (limit >= 260) yield hz;
-                yield mc.options.getEnableVsync().getValue() ? Math.min(limit, hz) : limit;
+                yield mc.options.enableVsync().get() ? Math.min(limit, hz) : limit;
             }
             default -> {
                 try {
@@ -293,15 +292,15 @@ public class FrameTimeHud extends HudElementModule {
     private void paintGraph(int n, int bw, int h) {
         int w = n * bw;
         if (texture == null || texW != w || texH != h) {
-            if (texture != null) mc.getTextureManager().destroyTexture(TEX_ID);
-            texture = new NativeImageBackedTexture(() -> "evade_frame_time_graph", w, h, false);
-            mc.getTextureManager().registerTexture(TEX_ID, texture);
+            if (texture != null) mc.getTextureManager().release(TEX_ID);
+            texture = new DynamicTexture(() -> "evade_frame_time_graph", w, h, false);
+            mc.getTextureManager().register(TEX_ID, texture);
             texW = w;
             texH = h;
         }
         paintKey = paintKey(n, bw, h);
         repaint = false;
-        NativeImage img = texture.getImage();
+        NativeImage img = texture.getPixels();
         if (img == null) return;
 
         float scale = h / Math.max(1f, range);
@@ -345,7 +344,7 @@ public class FrameTimeHud extends HudElementModule {
                     if (has && y >= solidFrom && y <= solidTo) argb = color;
                     else if (has && y > topRow && fill != 0) argb = fill;
                     else argb = y == guideRow ? GUIDE : back;
-                    img.setColorArgb(x, y, argb);
+                    img.setPixel(x, y, argb);
                 }
             }
             prevTop = has ? topRow : -1;

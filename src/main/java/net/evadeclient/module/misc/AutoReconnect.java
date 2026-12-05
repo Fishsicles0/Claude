@@ -12,24 +12,23 @@ import net.evadeclient.setting.StringSetting;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.Screens;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.font.TextRenderer;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.screen.DisconnectedScreen;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.gui.screen.TitleScreen;
-import net.minecraft.client.gui.screen.multiplayer.ConnectScreen;
-import net.minecraft.client.gui.screen.multiplayer.MultiplayerScreen;
-import net.minecraft.client.gui.tooltip.Tooltip;
-import net.minecraft.client.gui.widget.ButtonWidget;
-import net.minecraft.client.network.ServerAddress;
-import net.minecraft.client.network.ServerInfo;
-import net.minecraft.client.option.ServerList;
-import net.minecraft.client.realms.gui.screen.RealmsMainScreen;
-import net.minecraft.network.DisconnectionInfo;
-import net.minecraft.text.Text;
-import net.minecraft.text.TranslatableTextContent;
-
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.gui.screens.ConnectScreen;
+import net.minecraft.client.gui.screens.DisconnectedScreen;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen;
+import net.minecraft.client.multiplayer.ServerData;
+import net.minecraft.client.multiplayer.ServerList;
+import net.minecraft.client.multiplayer.resolver.ServerAddress;
+import net.minecraft.network.DisconnectionDetails;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
+import com.mojang.realmsclient.RealmsMainScreen;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.regex.Matcher;
@@ -75,7 +74,7 @@ public class AutoReconnect extends Module {
             "\\b(banned|blacklisted|white-?list(?:ed)?|idle|idling|afk|inactivity)\\b|another location");
 
     /** The server the last connection attempt was for (null: nothing to reconnect to). */
-    private static ServerInfo last;
+    private static ServerData last;
     /** When the countdown on the current disconnect screen started (-1: not counting). */
     private static long disconnectedAt = -1;
     /** Reconnects made since you last stayed connected for {@link #STABLE_MS}. */
@@ -108,13 +107,13 @@ public class AutoReconnect extends Module {
      * From the connect-screen mixin: a connection to {@code info} is starting. One you start yourself (not one of
      * ours) also clears the attempt counter.
      */
-    public static void setTarget(ServerInfo info) {
+    public static void setTarget(ServerData info) {
         last = info == null || info.isRealm() ? null : info;
         if (!autoConnecting) attempts = 0;
     }
 
     /** The server AutoReconnect would rejoin, or null (for the tests). */
-    public static ServerInfo target() { return last; }
+    public static ServerData target() { return last; }
 
     /** Reconnects made in a row so far (for the tests). */
     public static int attempts() { return attempts; }
@@ -123,10 +122,10 @@ public class AutoReconnect extends Module {
     public static String skipReason() { return skipReason; }
 
     private static void onJoin() {
-        MinecraftClient mc = EvadeClient.mc();
-        ServerInfo entry = mc.getCurrentServerEntry();
+        Minecraft mc = EvadeClient.mc();
+        ServerData entry = mc.getCurrentServer();
         // Keeps the target right even for a connection the mixin didn't see; Realms and singleplayer are never rejoined.
-        last = mc.isInSingleplayer() || entry == null || entry.isRealm() ? null : entry;
+        last = mc.isLocalServer() || entry == null || entry.isRealm() ? null : entry;
         joinedAt = System.currentTimeMillis();
         inspected = null;
         skipReason = null;
@@ -138,18 +137,18 @@ public class AutoReconnect extends Module {
     // ------------------------------------------------------------------ tick
 
     /** Runs every client tick, in or out of a world (registered in EvadeClient). */
-    public static void clientTick(MinecraftClient mc) {
+    public static void clientTick(Minecraft mc) {
         long now = System.currentTimeMillis();
-        if (mc.isIntegratedServerRunning()) last = null; // singleplayer: nothing to rejoin
+        if (mc.hasSingleplayerServer()) last = null; // singleplayer: nothing to rejoin
         // Attempts are forgotten once you've stayed on for a while (not on the join itself, so a server that kicks
         // straight after login can't make an endless loop).
         if (mc.player != null && joinedAt > 0 && now - joinedAt >= STABLE_MS) { attempts = 0; joinedAt = -1; }
         AutoReconnect ar = instance();
         if (ar != null && ar.isEnabled() && mc.player != null) ar.rememberServer(mc);
-        Screen screen = mc.currentScreen;
+        Screen screen = mc.screen;
         if (!(screen instanceof DisconnectedScreen)) {
             // Back in the menus (left the disconnect screen, or disconnected yourself): forget the server.
-            if (screen instanceof TitleScreen || screen instanceof MultiplayerScreen || screen instanceof RealmsMainScreen
+            if (screen instanceof TitleScreen || screen instanceof JoinMultiplayerScreen || screen instanceof RealmsMainScreen
                     || (inspected != null && !(screen instanceof ConnectScreen))) {
                 last = null;
                 attempts = 0;
@@ -173,15 +172,15 @@ public class AutoReconnect extends Module {
         connect(mc);
     }
 
-    private static void connect(MinecraftClient mc) {
+    private static void connect(Minecraft mc) {
         force = false;
         cancelled = false;
         disconnectedAt = -1;
         attempts++;
-        ServerInfo info = last;
+        ServerData info = last;
         autoConnecting = true;
         try {
-            ConnectScreen.connect(new MultiplayerScreen(new TitleScreen()), mc, ServerAddress.parse(info.address), info, false, null);
+            ConnectScreen.startConnecting(new JoinMultiplayerScreen(new TitleScreen()), mc, ServerAddress.parseString(info.ip), info, false, null);
         } finally {
             autoConnecting = false;
         }
@@ -202,16 +201,16 @@ public class AutoReconnect extends Module {
     }
 
     /** Keeps Last Server up to date while you play on a server (saved only when it changes). */
-    private void rememberServer(MinecraftClient mc) {
-        if (mc.isInSingleplayer()) return;
-        ServerInfo entry = mc.getCurrentServerEntry();
-        if (entry == null || entry.isRealm() || entry.address == null || entry.address.isBlank()) return;
+    private void rememberServer(Minecraft mc) {
+        if (mc.isLocalServer()) return;
+        ServerData entry = mc.getCurrentServer();
+        if (entry == null || entry.isRealm() || entry.ip == null || entry.ip.isBlank()) return;
         String cur = lastServer.get();
         // This runs every tick: nothing to do while it's the same server and nothing (a profile switch) changed the value.
-        if (entry.name != null && entry.name.equals(seenName) && entry.address.equals(seenAddress) && Objects.equals(cur, written)) return;
+        if (entry.name != null && entry.name.equals(seenName) && entry.ip.equals(seenAddress) && Objects.equals(cur, written)) return;
         seenName = entry.name;
-        seenAddress = entry.address;
-        String address = entry.address.strip();
+        seenAddress = entry.ip;
+        String address = entry.ip.strip();
         String name = entry.name == null || entry.name.isBlank() ? address : entry.name.strip();
         lastServer.set(name + "|" + address);
         written = lastServer.get();
@@ -226,13 +225,13 @@ public class AutoReconnect extends Module {
         inspected = screen;
         disconnectedAt = -1;
         cancelled = false;
-        Text reason = null;
+        Component reason = null;
         try {
             if (screen instanceof DisconnectedScreenAccessor a) {
-                DisconnectionInfo info = a.evade$getInfo();
+                DisconnectionDetails info = a.evade$getInfo();
                 if (info != null) reason = info.reason();
             } else {
-                reason = screen.getNarratedTitle(); // title + reason, if the accessor isn't registered
+                reason = screen.getNarrationMessage(); // title + reason, if the accessor isn't registered
             }
         } catch (RuntimeException e) {
             EvadeClient.LOG.warn("AutoReconnect couldn't read the disconnect reason", e);
@@ -262,7 +261,7 @@ public class AutoReconnect extends Module {
      * fine (a timeout, a restart, a lost connection). Looks at vanilla's translation keys first, then the plain text
      * servers write themselves. Ignore Words come on top of this.
      */
-    public static String blockReason(Text reason) {
+    public static String blockReason(Component reason) {
         if (reason == null) return null;
         String byKey = byKey(reason, 0);
         if (byKey != null) return byKey;
@@ -275,19 +274,19 @@ public class AutoReconnect extends Module {
         return "AFK kick";
     }
 
-    private static String byKey(Text t, int depth) {
+    private static String byKey(Component t, int depth) {
         if (t == null || depth > 8) return null;
-        if (t.getContent() instanceof TranslatableTextContent tr) {
+        if (t.getContents() instanceof TranslatableContents tr) {
             String label = keyLabel(tr.getKey());
             if (label != null) return label;
             for (Object arg : tr.getArgs()) {
-                if (arg instanceof Text at) {
+                if (arg instanceof Component at) {
                     String r = byKey(at, depth + 1);
                     if (r != null) return r;
                 }
             }
         }
-        for (Text sibling : t.getSiblings()) {
+        for (Component sibling : t.getSiblings()) {
             String r = byKey(sibling, depth + 1);
             if (r != null) return r;
         }
@@ -322,15 +321,15 @@ public class AutoReconnect extends Module {
         AutoReconnect ar = instance();
         if (ar == null || !ar.isEnabled() || !ar.showButtons.get() || last == null) return;
         int x = screen.width / 2, y = screen.height - 28;
-        ButtonWidget cancel = ButtonWidget.builder(Text.literal("Cancel"), b -> {
+        Button cancel = Button.builder(Component.literal("Cancel"), b -> {
             cancelled = true;
             disconnectedAt = -1;
-        }).dimensions(x - 100, y, 98, 20).tooltip(Tooltip.of(Text.literal("Stay on this screen instead of reconnecting"))).build();
-        ButtonWidget now = ButtonWidget.builder(Text.literal("Reconnect Now"), b -> {
+        }).bounds(x - 100, y, 98, 20).tooltip(Tooltip.create(Component.literal("Stay on this screen instead of reconnecting"))).build();
+        Button now = Button.builder(Component.literal("Reconnect Now"), b -> {
             cancelled = false;
             force = true;
             disconnectedAt = 0;
-        }).dimensions(x + 2, y, 98, 20).build();
+        }).bounds(x + 2, y, 98, 20).build();
         var buttons = Screens.getButtons(screen);
         buttons.add(cancel);
         buttons.add(now);
@@ -339,25 +338,25 @@ public class AutoReconnect extends Module {
             boolean show = ar.isEnabled() && last != null;
             cancel.visible = now.visible = show;
             boolean blocked = skipReason != null || ar.gaveUp();
-            now.setMessage(Text.literal(blocked ? "Try anyway" : "Reconnect Now"));
+            now.setMessage(Component.literal(blocked ? "Try anyway" : "Reconnect Now"));
             now.active = !force;
-            cancel.setMessage(Text.literal(cancelled ? "Cancelled" : "Cancel"));
+            cancel.setMessage(Component.literal(cancelled ? "Cancelled" : "Cancel"));
             cancel.active = !cancelled && !blocked && !force;
         });
     }
 
     /** The countdown (or why there isn't one) drawn on the disconnect screen. */
-    public static void renderOverlay(DrawContext ctx, int width) {
+    public static void renderOverlay(GuiGraphics ctx, int width) {
         AutoReconnect ar = instance();
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
         if (ar == null || !ar.isEnabled() || last == null) return;
-        if (mc.currentScreen instanceof DisconnectedScreen) inspect(mc.currentScreen);
+        if (mc.screen instanceof DisconnectedScreen) inspect(mc.screen);
         int max = ar.maxAttempts.getInt();
         String s;
         int color = 0xFFAAAAAA;
         float bar = -1;
         if (force) {
-            s = "Reconnecting to " + last.address + "…";
+            s = "Reconnecting to " + last.ip + "…";
             color = ar.countdownColor.get();
         } else if (skipReason != null) {
             s = "Auto reconnect skipped: " + skipReason;
@@ -369,13 +368,13 @@ public class AutoReconnect extends Module {
             if (disconnectedAt < 0 || ar.countdownStyle.is("Hidden")) return;
             long wait = ar.waitMillis();
             long left = Math.max(0, wait - (System.currentTimeMillis() - disconnectedAt));
-            s = "Reconnecting to " + last.address + " in " + String.format(Locale.ROOT, "%.1f", left / 1000.0) + "s"
+            s = "Reconnecting to " + last.ip + " in " + String.format(Locale.ROOT, "%.1f", left / 1000.0) + "s"
                     + (attempts > 0 ? " (attempt " + (attempts + 1) + (max > 0 ? "/" + max : "") + ")" : "");
             color = ar.countdownColor.get();
             if (ar.countdownStyle.is("Text + Bar")) bar = wait <= 0 ? 0 : Math.min(1f, left / (float) wait);
         }
-        TextRenderer tr = mc.textRenderer;
-        ctx.drawTextWithShadow(tr, s, (width - tr.getWidth(s)) / 2, 12, color);
+        Font tr = mc.font;
+        ctx.drawString(tr, s, (width - tr.width(s)) / 2, 12, color);
         if (bar >= 0) {
             int x0 = width / 2 - 100;
             ctx.fill(x0, 24, x0 + 200, 26, 0x40FFFFFF);
@@ -394,30 +393,30 @@ public class AutoReconnect extends Module {
         if (bar < 0) return;
         String address = value.substring(bar + 1).strip();
         String name = value.substring(0, bar).strip();
-        if (address.isEmpty() || !ServerAddress.isValid(address)) return;
+        if (address.isEmpty() || !ServerAddress.isValidAddress(address)) return;
         if (name.isEmpty()) name = address;
-        MinecraftClient mc = EvadeClient.mc();
-        TextRenderer tr = mc.textRenderer;
+        Minecraft mc = EvadeClient.mc();
+        Font tr = mc.font;
         String prefix = "Rejoin ";
-        int room = TITLE_W - 8 - tr.getWidth(prefix);
-        String shown = tr.getWidth(name) <= room ? name : tr.trimToWidth(name, room - tr.getWidth("…")).strip() + "…";
+        int room = TITLE_W - 8 - tr.width(prefix);
+        String shown = tr.width(name) <= room ? name : tr.plainSubstrByWidth(name, room - tr.width("…")).strip() + "…";
         String serverName = name;
-        Screens.getButtons(screen).add(ButtonWidget.builder(Text.literal(prefix + shown), b -> rejoin(screen, mc, serverName, address))
-                .dimensions(TITLE_X, TITLE_Y, TITLE_W, 20)
-                .tooltip(Tooltip.of(Text.literal("Join " + serverName + " (" + address + ") again"))).build());
+        Screens.getButtons(screen).add(Button.builder(Component.literal(prefix + shown), b -> rejoin(screen, mc, serverName, address))
+                .bounds(TITLE_X, TITLE_Y, TITLE_W, 20)
+                .tooltip(Tooltip.create(Component.literal("Join " + serverName + " (" + address + ") again"))).build());
     }
 
     /** Connects to {@code address}, with its server list entry (and resource pack choice) when it has one. */
-    private static void rejoin(Screen parent, MinecraftClient mc, String name, String address) {
-        ServerInfo info = null;
+    private static void rejoin(Screen parent, Minecraft mc, String name, String address) {
+        ServerData info = null;
         try {
             ServerList list = new ServerList(mc);
-            list.loadFile();
+            list.load();
             info = list.get(address);
         } catch (RuntimeException e) {
             EvadeClient.LOG.warn("AutoReconnect couldn't read the server list", e);
         }
-        if (info == null) info = new ServerInfo(name, address, ServerInfo.ServerType.OTHER);
-        ConnectScreen.connect(parent, mc, ServerAddress.parse(address), info, false, null);
+        if (info == null) info = new ServerData(name, address, ServerData.Type.OTHER);
+        ConnectScreen.startConnecting(parent, mc, ServerAddress.parseString(address), info, false, null);
     }
 }

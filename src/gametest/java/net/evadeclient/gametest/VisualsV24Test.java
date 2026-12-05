@@ -20,13 +20,11 @@ import net.evadeclient.util.Theme;
 import net.evadeclient.util.ThemeStudio;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
-import net.minecraft.client.texture.NativeImage;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.passive.PigEntity;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.util.Hand;
-
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.animal.pig.Pig;
+import net.minecraft.world.item.ItemStack;
+import com.mojang.blaze3d.platform.NativeImage;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -72,26 +70,26 @@ public final class VisualsV24Test {
             iv.mainX.set(-0.1);
             iv.mainScale.set(130.0);
             iv.offY.set(-0.1);
-            float cooldown = c.player.getAttackCooldownProgress(0.5f);
-            float progress = c.player.getHandSwingProgress(0f);
+            float cooldown = c.player.getAttackStrengthScale(0.5f);
+            float progress = c.player.getAttackAnim(0f);
             // A 6-tick swing: vanilla is at 0.1, then 2 ticks (100 ms) later at 0.433. At 50% the visual swing lags.
             long t0 = 1_000_000_000L;
             float a = iv.visualSwing(0.1f, 6, t0);
             float b = iv.visualSwing(0.433f, 6, t0 + 100_000_000L);
             float end = iv.visualSwing(0f, 6, t0 + 700_000_000L);
-            return new float[]{a, b, end, cooldown, c.player.getAttackCooldownProgress(0.5f), progress, c.player.getHandSwingProgress(0f)};
+            return new float[]{a, b, end, cooldown, c.player.getAttackStrengthScale(0.5f), progress, c.player.getAttackAnim(0f)};
         });
         check(r[1] > r[0] && r[1] < 0.433f && r[2] == 0f,
                 "Item View: Swing Speed 50% plays the swing slower than the game's and then ends (" + r[0] + " -> " + r[1] + " vs 0.433, then " + r[2] + ")");
         check(r[4] >= r[3] && r[5] == r[6], "Item View: the attack cooldown and the game's swing are untouched by Swing Speed");
         boolean[] hide = ctx.computeOnClient(c -> {
             ItemView iv = EvadeClient.modules.get(ItemView.class);
-            ItemStack shield = c.player.getOffHandStack();
+            ItemStack shield = c.player.getOffhandItem();
             iv.shield.set("Hide When Idle");
-            boolean idle = iv.hides(c.player, Hand.OFF_HAND, shield);
+            boolean idle = iv.hides(c.player, InteractionHand.OFF_HAND, shield);
             iv.shield.set("Normal");
-            boolean normal = iv.hides(c.player, Hand.OFF_HAND, shield);
-            boolean sword = iv.hides(c.player, Hand.MAIN_HAND, c.player.getMainHandStack());
+            boolean normal = iv.hides(c.player, InteractionHand.OFF_HAND, shield);
+            boolean sword = iv.hides(c.player, InteractionHand.MAIN_HAND, c.player.getMainHandItem());
             return new boolean[]{idle, normal, sword};
         });
         check(hide[0] && !hide[1] && !hide[2], "Item View: Shield Hide When Idle hides only the idle shield");
@@ -117,23 +115,23 @@ public final class VisualsV24Test {
             o.oldHealthFlash.set(true);
             boolean idle = OldAnimations.swordBlocking(c.player);
             // Raise the shield on this client only (test setup; nothing is sent).
-            c.player.setCurrentHand(Hand.OFF_HAND);
+            c.player.startUsingItem(InteractionHand.OFF_HAND);
             return new boolean[]{idle, OldAnimations.swordBlocking(c.player)};
         });
         check(!block[0] && block[1], "1.7 Animations: Sword Block applies only while the off-hand shield is raised");
         ctx.waitTicks(2);
         ctx.takeScreenshot("v24-sword-block");
-        ctx.runOnClient(c -> c.player.clearActiveItem());
+        ctx.runOnClient(c -> c.player.stopUsingItem());
         // Hurt (red armour, hurt tilt, heart flash) and sneak with every option on: frames must draw without errors.
         sp.getServer().runCommand("item replace entity @a armor.chest with iron_chestplate");
         sp.getServer().runCommand("damage @a 1 minecraft:generic");
         ctx.waitTicks(1);
         ctx.takeScreenshot("v24-old-hurt");
-        ctx.runOnClient(c -> c.player.setSneaking(true));
+        ctx.runOnClient(c -> c.player.setShiftKeyDown(true));
         ctx.waitTicks(3);
         float[] eye = ctx.computeOnClient(c -> new float[]{
-                (float) (c.gameRenderer.getCamera().getCameraPos().y - c.player.getY()), c.player.getStandingEyeHeight()});
-        ctx.runOnClient(c -> c.player.setSneaking(false));
+                (float) (c.gameRenderer.getMainCamera().position().y - c.player.getY()), c.player.getEyeHeight()});
+        ctx.runOnClient(c -> c.player.setShiftKeyDown(false));
         check(eye[1] > 0, "1.7 Animations: sneak camera follows the eye height (" + eye[0] + " / " + eye[1] + ")");
         sp.getServer().runCommand("item replace entity @a weapon.mainhand with fishing_rod");
         ctx.waitTicks(2);
@@ -207,17 +205,17 @@ public final class VisualsV24Test {
             EvadeClient.modules.get(DamageNumbers.class).setEnabled(true);
             EvadeClient.modules.get(Crosshair.class).setEnabled(true);
             EvadeClient.modules.get(Crosshair.class).hitMarker.set(true);
-            c.player.setYaw(0);
-            c.player.setPitch(10);
+            c.player.setYRot(0);
+            c.player.setXRot(10);
         });
         sp.getServer().runCommand("execute as @p at @s run summon pig ~ ~ ~2 {NoAI:1b}");
         ctx.waitTicks(30);
         boolean attacked = ctx.computeOnClient(c -> {
             Entity pig = null;
-            for (Entity e : c.world.getEntities()) if (e instanceof PigEntity) pig = e;
+            for (Entity e : c.level.entitiesForRendering()) if (e instanceof Pig) pig = e;
             if (pig == null) return false;
-            c.interactionManager.attackEntity(c.player, pig);
-            c.player.swingHand(Hand.MAIN_HAND);
+            c.gameMode.attack(c.player, pig);
+            c.player.swing(InteractionHand.MAIN_HAND);
             return true;
         });
         check(attacked, "Damage Numbers: a pig to hit is in the world");
@@ -233,7 +231,7 @@ public final class VisualsV24Test {
         check((boolean) got[2], "Crosshair: the hit marker follows the confirmed hit");
         ctx.takeScreenshot("v24-damage-number");
         String marker = ctx.computeOnClient(c -> EvadeClient.modules.get(DamageNumbers.class)
-                .label(new HitConfirm.Hit(1, c.player.getEntityPos(), System.currentTimeMillis(), true, -1, false)));
+                .label(new HitConfirm.Hit(1, c.player.position(), System.currentTimeMillis(), true, -1, false)));
         check(marker.equals("×"), "Damage Numbers: a projectile hit gets a hit marker, not a number");
         sp.getServer().runCommand("kill @e[type=pig]");
         ctx.runOnClient(c -> {
@@ -248,8 +246,8 @@ public final class VisualsV24Test {
     private static void titleBackgrounds(ClientGameTestContext ctx) {
         Path img = TitleBackground.folder().resolve("zz-evade-test.png");
         try (NativeImage n = new NativeImage(64, 36, false)) {
-            for (int x = 0; x < 64; x++) for (int y = 0; y < 36; y++) n.setColorArgb(x, y, 0xFF000000 | (x * 4) << 16 | (y * 7) << 8 | 0x60);
-            n.writeTo(img);
+            for (int x = 0; x < 64; x++) for (int y = 0; y < 36; y++) n.setPixel(x, y, 0xFF000000 | (x * 4) << 16 | (y * 7) << 8 | 0x60);
+            n.writeToFile(img);
         } catch (Exception e) {
             throw new AssertionError("Couldn't write a test background", e);
         }
@@ -280,7 +278,7 @@ public final class VisualsV24Test {
             ctx.takeScreenshot("v24-title-" + mode.toLowerCase().replace(' ', '-'));
         }
         String loaded = ctx.computeOnClient(c -> TitleBackground.imageLoaded() + " " + TitleBackground.images()
-                + " " + c.currentScreen + " " + EvadeClient.modules.get(TitleScreenModule.class).backgroundMode());
+                + " " + c.screen + " " + EvadeClient.modules.get(TitleScreenModule.class).backgroundMode());
         check(loaded.startsWith("true"), "Title Screen: Custom Image loads a .png from config/evade/backgrounds (" + loaded + ")");
         ctx.runOnClient(c -> {
             c.setScreen(null);

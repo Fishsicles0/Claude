@@ -1,9 +1,9 @@
 package net.evadeclient.schematic;
 
-import net.minecraft.block.BlockState;
-import net.minecraft.util.BlockMirror;
-import net.minecraft.util.BlockRotation;
-import net.minecraft.util.math.BlockPos;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.Mirror;
+import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.state.BlockState;
 
 /**
  * Where and how a schematic sits in the world: its lowest corner ({@link #origin}), a quarter-turn count around the
@@ -27,7 +27,7 @@ public final class Placement {
     public Placement(Schematic schematic, String file, BlockPos origin) {
         this.schematic = schematic;
         this.file = file;
-        this.origin = origin.toImmutable();
+        this.origin = origin.immutable();
         rebuildPalette();
     }
 
@@ -39,11 +39,11 @@ public final class Placement {
 
     public void setOrigin(BlockPos p) {
         if (p.equals(origin)) return;
-        origin = p.toImmutable();
+        origin = p.immutable();
         revision++;
     }
 
-    public void move(int dx, int dy, int dz) { setOrigin(origin.add(dx, dy, dz)); }
+    public void move(int dx, int dy, int dz) { setOrigin(origin.offset(dx, dy, dz)); }
 
     public void setRotation(int quarterTurns) {
         int r = Math.floorMod(quarterTurns, 4);
@@ -68,12 +68,12 @@ public final class Placement {
     private void rebuildPalette() {
         BlockState[] src = schematic.palette;
         BlockState[] out = new BlockState[src.length];
-        BlockMirror bm = mirror == MIRROR_X ? BlockMirror.FRONT_BACK : mirror == MIRROR_Z ? BlockMirror.LEFT_RIGHT : BlockMirror.NONE;
-        BlockRotation br = switch (rotation) {
-            case 1 -> BlockRotation.CLOCKWISE_90;
-            case 2 -> BlockRotation.CLOCKWISE_180;
-            case 3 -> BlockRotation.COUNTERCLOCKWISE_90;
-            default -> BlockRotation.NONE;
+        Mirror bm = mirror == MIRROR_X ? Mirror.FRONT_BACK : mirror == MIRROR_Z ? Mirror.LEFT_RIGHT : Mirror.NONE;
+        Rotation br = switch (rotation) {
+            case 1 -> Rotation.CLOCKWISE_90;
+            case 2 -> Rotation.CLOCKWISE_180;
+            case 3 -> Rotation.COUNTERCLOCKWISE_90;
+            default -> Rotation.NONE;
         };
         for (int i = 1; i < src.length; i++) {
             BlockState s = src[i];

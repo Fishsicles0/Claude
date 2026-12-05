@@ -1,10 +1,10 @@
 package net.evadeclient.gui.kit;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import net.evadeclient.gui.Motion;
 import net.evadeclient.util.Theme;
 import net.evadeclient.util.Tokens;
 import net.evadeclient.util.UiFont.Role;
-import org.lwjgl.glfw.GLFW;
 
 import java.util.List;
 
@@ -43,7 +43,7 @@ public final class Dialog {
         int x = (sw - w) / 2, y = (sh - h) / 2;
         float f = Theme.fade;
         Theme.fade = f * e;
-        var m = k.ctx.getMatrices();
+        var m = k.ctx.pose();
         m.pushMatrix();
         try {
             if (Motion.decorative()) {
@@ -93,8 +93,8 @@ public final class Dialog {
         for (int i = 0; i < actions.size(); i++) {
             final int idx = i;
             k.onKey(id + "#a" + i, (key, mods) -> {
-                if (key == GLFW.GLFW_KEY_ESCAPE) { actions.getFirst().run().run(); return true; }
-                if (key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER) { actions.get(idx).run().run(); return true; }
+                if (key == InputConstants.KEY_ESCAPE) { actions.getFirst().run().run(); return true; }
+                if (key == InputConstants.KEY_RETURN || key == InputConstants.KEY_NUMPADENTER) { actions.get(idx).run().run(); return true; }
                 return false;
             });
         }

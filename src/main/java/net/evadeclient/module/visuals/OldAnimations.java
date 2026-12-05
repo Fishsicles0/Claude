@@ -48,10 +48,10 @@ public class OldAnimations extends Module {
      * 1.7 Sword Block applies right now: you're using a shield in your off hand with a sword in your main hand. The
      * shield is what blocks (vanilla); this only changes which hand is drawn blocking.
      */
-    public static boolean swordBlocking(net.minecraft.entity.player.PlayerEntity p) {
-        if (with(o -> o.swordBlock) == null || p == null || !p.isUsingItem() || p.getActiveHand() != net.minecraft.util.Hand.OFF_HAND) return false;
-        return p.getActiveItem().getItem() instanceof net.minecraft.item.ShieldItem
-                && p.getMainHandStack().isIn(net.minecraft.registry.tag.ItemTags.SWORDS);
+    public static boolean swordBlocking(net.minecraft.world.entity.player.Player p) {
+        if (with(o -> o.swordBlock) == null || p == null || !p.isUsingItem() || p.getUsedItemHand() != net.minecraft.world.InteractionHand.OFF_HAND) return false;
+        return p.getUseItem().getItem() instanceof net.minecraft.world.item.ShieldItem
+                && p.getMainHandItem().is(net.minecraft.tags.ItemTags.SWORDS);
     }
 
     public static OldAnimations active() {

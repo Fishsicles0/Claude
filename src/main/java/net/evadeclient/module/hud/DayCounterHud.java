@@ -1,14 +1,15 @@
 package net.evadeclient.module.hud;
 
+import net.evadeclient.util.WorldTime;
+
 import net.evadeclient.EvadeClient;
 import net.evadeclient.module.TextHudModule;
 import net.evadeclient.module.mods.TimeChanger;
 import net.evadeclient.setting.BooleanSetting;
 import net.evadeclient.setting.ModeSetting;
-import net.minecraft.network.packet.Packet;
-import net.minecraft.network.packet.s2c.play.WorldTimeUpdateS2CPacket;
-import net.minecraft.world.World;
-
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientboundSetTimePacket;
+import net.minecraft.world.level.Level;
 import java.lang.ref.WeakReference;
 import java.util.List;
 import java.util.Locale;
@@ -38,7 +39,7 @@ public class DayCounterHud extends TextHudModule {
     private long serverTimeOfDay;
     private boolean serverTicking;
     private long serverTimeAt;
-    private WeakReference<World> serverWorld = new WeakReference<>(null);
+    private WeakReference<Level> serverWorld = new WeakReference<>(null);
 
     public DayCounterHud() {
         super("Day Counter", "The world’s day number, and the in-game time if you like.", 4, 214);
@@ -47,20 +48,20 @@ public class DayCounterHud extends TextHudModule {
     /** Records the server's time; runs for every time update, whether the module is on or not. */
     @Override
     public void onServerPacket(Packet<?> packet) {
-        if (!(packet instanceof WorldTimeUpdateS2CPacket p)) return;
-        serverTimeOfDay = p.timeOfDay();
-        serverTicking = p.tickDayTime();
+        if (!(packet instanceof ClientboundSetTimePacket p)) return;
+        serverTimeOfDay = WorldTime.dayTime(p);
+        serverTicking = WorldTime.ticking(p);
         serverTimeAt = EvadeClient.ticks;
-        if (serverWorld.get() != mc.world) serverWorld = new WeakReference<>(mc.world);
+        if (serverWorld.get() != mc.level) serverWorld = new WeakReference<>(mc.level);
     }
 
     /** The server's time of day (counting days), run on to now, or {@link #UNKNOWN}. */
     private long timeOfDay() {
-        World w = mc.world;
+        Level w = mc.level;
         if (w == null) return UNKNOWN;
         if (serverWorld.get() != w) {
             TimeChanger tc = EvadeClient.modules == null ? null : EvadeClient.modules.get(TimeChanger.class);
-            return tc != null && tc.isEnabled() ? UNKNOWN : w.getTimeOfDay();
+            return tc != null && tc.isEnabled() ? UNKNOWN : WorldTime.dayTime(w);
         }
         long since = serverTicking ? Math.max(0, Math.min(MAX_EXTRAPOLATE, EvadeClient.ticks - serverTimeAt)) : 0;
         return serverTimeOfDay + since;
@@ -79,8 +80,8 @@ public class DayCounterHud extends TextHudModule {
             case "Day 12 of world" -> "Day " + day + " of world";
             default -> "Day " + day;
         };
-        World w = mc.world;
-        boolean fixed = w != null && w.getDimension().hasFixedTime();
+        Level w = mc.level;
+        boolean fixed = w != null && w.dimensionType().hasFixedTime();
         if (!showTime.get() || fixed) return List.of(dayText);
         String time = clock((int) Math.floorMod(tod, DAY));
         return sameLine.get() ? List.of(dayText + " · " + time) : List.of(dayText, time);

@@ -1,5 +1,6 @@
 package net.evadeclient.module.mods;
 
+import net.evadeclient.util.Keys;
 import net.evadeclient.EvadeClient;
 import net.evadeclient.module.Category;
 import net.evadeclient.module.TextHudModule;
@@ -9,12 +10,10 @@ import net.evadeclient.setting.BooleanSetting;
 import net.evadeclient.setting.KeySetting;
 import net.evadeclient.setting.ModeSetting;
 import net.evadeclient.setting.StringSetting;
-import net.minecraft.client.network.ClientPlayNetworkHandler;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.client.option.KeyBinding;
-import net.minecraft.client.util.InputUtil;
-import org.lwjgl.glfw.GLFW;
-
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.multiplayer.ClientPacketListener;
+import net.minecraft.client.player.LocalPlayer;
+import com.mojang.blaze3d.platform.InputConstants;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -37,7 +36,7 @@ public class ToggleSprint extends TextHudModule {
     // ---- Sprint
     private final ModeSetting sprintMode = add(new ModeSetting("Sprint Mode", "Toggle", "Toggle", "Hold", "Always")
             .describe("Toggle: tap to start or stop sprinting. Hold: sprint only while the key is held. Always: always sprint when you can."));
-    private final KeySetting toggleKey = add(new KeySetting("Toggle Key", GLFW.GLFW_KEY_UNKNOWN, true)
+    private final KeySetting toggleKey = add(new KeySetting("Toggle Key", Keys.NONE, true)
             .describe("A separate key that toggles sprint, leaving the game’s sprint key as a normal hold. None uses the sprint key itself."));
     private final ModeSetting sprintOnJoin = add(new ModeSetting("Sprint On Join", REMEMBER, REMEMBER, ON, OFF)
             .describe("Whether sprint starts toggled on when you join a world or server. Remember keeps it as you left it."));
@@ -86,7 +85,7 @@ public class ToggleSprint extends TextHudModule {
     /** Context for "Release Sneak When ...": what the player was doing at the last check. */
     private boolean wasRiding, wasFlying, wasInWater, contextPrimed;
     /** The connection the join state was last applied for (a new one is a new world or server). */
-    private ClientPlayNetworkHandler joinedHandler;
+    private ClientPacketListener joinedHandler;
     /** Client tick at which to save the remembered state (-1: nothing pending). Saving is batched, not per tap. */
     private long saveAt = -1;
 
@@ -104,21 +103,21 @@ public class ToggleSprint extends TextHudModule {
         if (mc.player == null || mc.options == null) return;
         applyJoinState();
         updateContext();
-        boolean screen = mc.currentScreen != null;
+        boolean screen = mc.screen != null;
         if (managesSprint() && sprintMode.is("Toggle")) {
             if (separateKey()) {
                 sprintTap.reset();
                 pollToggleKey();
             } else {
                 keyPrimed = false;
-                if (sprintTap.poll(mc.options.sprintKey, screen)) flipSprint();
+                if (sprintTap.poll(mc.options.keySprint, screen)) flipSprint();
             }
         } else {
             sprintTap.reset();
             keyPrimed = false;
         }
         if (managesSneak()) {
-            if (sneakTap.poll(mc.options.sneakKey, screen)) {
+            if (sneakTap.poll(mc.options.keyShift, screen)) {
                 sneaking = !sneaking;
                 remember();
             }
@@ -157,22 +156,22 @@ public class ToggleSprint extends TextHudModule {
 
     /** Whether this module toggles sprint (not while the game's own Sprint: Toggle option is on). */
     private boolean managesSprint() {
-        return !mc.options.getSprintToggled().getValue();
+        return !mc.options.toggleSprint().get();
     }
 
     /** Whether this module toggles sneak (Toggle Sneak on, and the game's own Sneak: Toggle option off). */
     private boolean managesSneak() {
-        return sneak.get() && !mc.options.getSneakToggled().getValue();
+        return sneak.get() && !mc.options.toggleCrouch().get();
     }
 
     /** Whether a separate Toggle Key is bound (otherwise the game's sprint key toggles). */
     private boolean separateKey() {
-        return toggleKey.get() != GLFW.GLFW_KEY_UNKNOWN;
+        return toggleKey.get() != Keys.NONE;
     }
 
     /** Pause In Menus: toggled states are let go while a screen is open, and apply again as soon as it closes. */
     private boolean pausedForMenu() {
-        return pauseInMenus.get() && mc.currentScreen != null;
+        return pauseInMenus.get() && mc.screen != null;
     }
 
     /** Sprint held for you this tick: toggled on (Toggle) or always (Always); never in Hold mode. */
@@ -187,13 +186,13 @@ public class ToggleSprint extends TextHudModule {
 
     /** Sprint is toggled on, by this module or by the game's own toggle option. */
     private boolean sprintToggled() {
-        if (!managesSprint()) return mc.options.sprintKey.isPressed();
+        if (!managesSprint()) return mc.options.keySprint.isDown();
         return sprintMode.is("Always") || (sprintMode.is("Toggle") && sprinting);
     }
 
     /** Sneak is toggled on, by this module or by the game's own toggle option. */
     private boolean sneakToggled() {
-        if (mc.options.getSneakToggled().getValue()) return mc.options.sneakKey.isPressed();
+        if (mc.options.toggleCrouch().get()) return mc.options.keyShift.isDown();
         return sneak.get() && sneaking;
     }
 
@@ -232,8 +231,8 @@ public class ToggleSprint extends TextHudModule {
      * Join / Sneak On Join say: as you left them, on, or off.
      */
     private void applyJoinState() {
-        ClientPlayNetworkHandler handler = mc.getNetworkHandler();
-        if (handler == null || mc.world == null || mc.player == null || handler == joinedHandler) return;
+        ClientPacketListener handler = mc.getConnection();
+        if (handler == null || mc.level == null || mc.player == null || handler == joinedHandler) return;
         joinedHandler = handler;
         sprinting = startState(sprintOnJoin, lastSprint.get());
         sneaking = startState(sneakOnJoin, lastSneak.get());
@@ -256,14 +255,14 @@ public class ToggleSprint extends TextHudModule {
      * start flying or gliding, or go into water. Only on that edge, so tapping sneak again toggles it back on.
      */
     private void updateContext() {
-        ClientPlayerEntity p = mc.player;
+        LocalPlayer p = mc.player;
         if (p == null) {
             contextPrimed = false;
             return;
         }
-        boolean riding = p.hasVehicle();
-        boolean flying = p.getAbilities().flying || p.isGliding();
-        boolean water = p.isTouchingWater();
+        boolean riding = p.isPassenger();
+        boolean flying = p.getAbilities().flying || p.isFallFlying();
+        boolean water = p.isInWater();
         if (contextPrimed && sneaking && managesSneak()
                 && ((releaseMounting.get() && riding && !wasRiding)
                 || (releaseFlying.get() && flying && !wasFlying)
@@ -281,7 +280,7 @@ public class ToggleSprint extends TextHudModule {
 
     /** Rising edge of the Toggle Key made in game: a key held while a screen closes is not a tap. */
     private void pollToggleKey() {
-        boolean screen = mc.currentScreen != null;
+        boolean screen = mc.screen != null;
         boolean down = physicallyDown(toggleKey.get());
         if (keyPrimed && !screen && !keyWasDown && down) flipSprint();
         keyWasDown = down;
@@ -290,11 +289,11 @@ public class ToggleSprint extends TextHudModule {
 
     /** The real state of a key or mouse button, whatever screen is open. */
     private static boolean physicallyDown(int code) {
-        if (code == GLFW.GLFW_KEY_UNKNOWN) return false;
+        if (code == Keys.NONE) return false;
         try {
             if (KeySetting.isMouse(code))
-                return GLFW.glfwGetMouseButton(mc.getWindow().getHandle(), KeySetting.mouseButton(code)) == GLFW.GLFW_PRESS;
-            return InputUtil.isKeyPressed(mc.getWindow(), code);
+                return Keys.mouseDown(KeySetting.mouseButton(code));
+            return Keys.keyDown(code);
         } catch (RuntimeException e) {
             return false;
         }
@@ -336,10 +335,10 @@ public class ToggleSprint extends TextHudModule {
         private boolean wasDown, screenWas, primed;
 
         /** @return true once for each new press since the last poll */
-        boolean poll(KeyBinding bind, boolean screen) {
+        boolean poll(KeyMapping bind, boolean screen) {
             int presses = 0;
-            while (bind.wasPressed()) presses++;
-            boolean down = bind.isPressed();
+            while (bind.consumeClick()) presses++;
+            boolean down = bind.isDown();
             boolean tap = primed && !screen && !screenWas && !wasDown && (down || presses > 0);
             wasDown = down;
             screenWas = screen;
@@ -391,11 +390,11 @@ public class ToggleSprint extends TextHudModule {
 
     private String statusText(boolean preview) {
         if (mc.options == null) return preview ? sprintToggledText.get() : null;
-        ClientPlayerEntity p = mc.player;
+        LocalPlayer p = mc.player;
         if (sneakToggled()) return sneakToggledText.get();
-        if (p != null && p.isSneaking()) return sneakHeldText.get();
+        if (p != null && p.isShiftKeyDown()) return sneakHeldText.get();
         if (sprintToggled()) return sprintToggledText.get();
-        if (mc.options.sprintKey.isPressed()) return sprintHeldText.get();
+        if (mc.options.keySprint.isDown()) return sprintHeldText.get();
         if (p != null && p.isSprinting()) return sprintVanillaText.get();
         if (showWhenIdle.get()) return idleText.get();
         // The editor's sample when nothing is active: the line you'll usually see.

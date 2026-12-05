@@ -317,7 +317,7 @@ final class LauncherTools {
             }
             g.setFont(v.inter.deriveFont(12f));
             g.setColor(DIM);
-            g.drawString(ellipsizeEnd(g, avail ? gr.sub() : "Not available for " + InstallerCore.MC_VERSION + " on Modrinth right now", iw - 80), ix, ry + 44);
+            g.drawString(ellipsizeEnd(g, avail ? gr.sub() : "Not available for " + InstallerCore.mc() + " on Modrinth right now", iw - 80), ix, ry + 44);
             g.setFont(v.inter.deriveFont(11f));
             g.setColor(FAINT);
             String credit = gr.credit() + "  ·  ";
@@ -353,7 +353,7 @@ final class LauncherTools {
         g.drawString(ellipsizeEnd(g, sub, iw), ix, y + 72);
         g.setFont(v.inter.deriveFont(11.5f));
         g.setColor(FAINT);
-        g.drawString(ellipsizeEnd(g, "Settings, keybinds, servers and packs come over; mods are fetched again from Modrinth for " + InstallerCore.MC_VERSION + ".", iw), ix, y + 92);
+        g.drawString(ellipsizeEnd(g, "Settings, keybinds, servers and packs come over; mods are fetched again from Modrinth for " + InstallerCore.mc() + ".", iw), ix, y + 92);
         Rectangle area = new Rectangle(x + 14, y + 108, w - 28, h - 108 - 88);
         if (importBusy != null || importTitle != null) {
             paintImportResult(g, ix, area.y + 10, iw);
@@ -504,7 +504,7 @@ final class LauncherTools {
         g.setFont(v.inter.deriveFont(12.5f));
         g.setColor(DIM);
         center(g, "Fabric mods (.jar), resource and shader packs (.zip), modpacks (.mrpack)", x, y + 116, w, 20);
-        center(g, "Each is checked for Minecraft " + InstallerCore.MC_VERSION + " first", x, y + 136, w, 20);
+        center(g, "Each is checked for Minecraft " + InstallerCore.mc() + " first", x, y + 136, w, 20);
         if (dropBusy != null) v.animating = true;
     }
 

@@ -8,19 +8,18 @@ import net.evadeclient.setting.BooleanSetting;
 import net.evadeclient.setting.ColorSetting;
 import net.evadeclient.setting.ModeSetting;
 import net.evadeclient.setting.NumberSetting;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.sound.PositionedSoundInstance;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.decoration.ArmorStandEntity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.network.packet.Packet;
-import net.minecraft.network.packet.s2c.play.EntityDamageS2CPacket;
-import net.minecraft.sound.SoundEvents;
-import net.minecraft.text.MutableText;
-import net.minecraft.text.Text;
-
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientboundDamageEventPacket;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.entity.player.Player;
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.List;
@@ -76,7 +75,7 @@ public class ComboHud extends TextHudModule {
     /** Count: Attacks. The swing waiting to be confirmed: target entity id, its hurt time when swung at, last tick to confirm. */
     private int pendingId = -1, pendingHurt;
     private long pendingUntil;
-    private WeakReference<ClientWorld> world = new WeakReference<>(null);
+    private WeakReference<ClientLevel> world = new WeakReference<>(null);
 
     public ComboHud() { super("Combo Counter", "Hits in a row without being hit.", 4, 136); }
 
@@ -87,7 +86,7 @@ public class ComboHud extends TextHudModule {
         lastTargetId = -1;
         lastCountTick = -1;
         pendingId = -1;
-        world = new WeakReference<>(mc.world);
+        world = new WeakReference<>(mc.level);
     }
 
     private long expireMs() { return Math.round(resetAfter.get() * 1000); }
@@ -115,7 +114,7 @@ public class ComboHud extends TextHudModule {
         int every = Math.max(1, highlightAt.getInt());
         if (milestoneSound.get() && combo % every == 0) {
             float pitch = Math.min(2f, 1f + 0.1f * (combo / every));
-            mc.getSoundManager().play(PositionedSoundInstance.ui(SoundEvents.BLOCK_NOTE_BLOCK_PLING, pitch));
+            mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_PLING, pitch));
         }
     }
 
@@ -131,7 +130,7 @@ public class ComboHud extends TextHudModule {
     /** Damage events, after vanilla applied them: hits you landed (Registered Hits), and hits you took. */
     @Override
     public void onServerPacket(Packet<?> packet) {
-        if (!(packet instanceof EntityDamageS2CPacket p) || !isEnabled() || mc.player == null || mc.world == null) return;
+        if (!(packet instanceof ClientboundDamageEventPacket p) || !isEnabled() || mc.player == null || mc.level == null) return;
         int self = mc.player.getId();
         if (p.entityId() == self) {
             if (hurtEnds(p.sourceCauseId(), self)) {
@@ -142,17 +141,17 @@ public class ComboHud extends TextHudModule {
         }
         if (!count.is("Registered Hits") || p.sourceCauseId() != self) return;
         if (!countProjectiles.get() && p.sourceDirectId() != self) return;
-        Entity target = mc.world.getEntityById(p.entityId());
-        if (target instanceof ArmorStandEntity) return;
-        if (playersOnly.get() && !(target instanceof PlayerEntity)) return;
+        Entity target = mc.level.getEntity(p.entityId());
+        if (target instanceof ArmorStand) return;
+        if (playersOnly.get() && !(target instanceof Player)) return;
         hit(p.entityId());
     }
 
     @Override
     public void onAttack(Entity target) {
         if (!count.is("Attacks")) return;
-        if (!(target instanceof LivingEntity living) || target instanceof ArmorStandEntity) return;
-        if (playersOnly.get() && !(target instanceof PlayerEntity)) return;
+        if (!(target instanceof LivingEntity living) || target instanceof ArmorStand) return;
+        if (playersOnly.get() && !(target instanceof Player)) return;
         pendingId = target.getId();
         pendingHurt = living.hurtTime;
         pendingUntil = EvadeClient.ticks + CONFIRM_TICKS;
@@ -160,17 +159,17 @@ public class ComboHud extends TextHudModule {
 
     @Override
     public void onTick() {
-        if (world.get() != mc.world) {
+        if (world.get() != mc.level) {
             // A new world or server: the combo and the session best start over.
-            world = new WeakReference<>(mc.world);
+            world = new WeakReference<>(mc.level);
             combo = 0;
             best = 0;
             lastTargetId = -1;
             pendingId = -1;
         }
         if (!count.is("Attacks")) pendingId = -1;
-        if (pendingId >= 0 && mc.world != null) {
-            Entity e = mc.world.getEntityById(pendingId);
+        if (pendingId >= 0 && mc.level != null) {
+            Entity e = mc.level.getEntity(pendingId);
             if (e instanceof LivingEntity living && living.hurtTime > pendingHurt) {
                 int id = pendingId;
                 pendingId = -1;
@@ -215,12 +214,12 @@ public class ComboHud extends TextHudModule {
 
     /** The plain lines, with the count in Highlight Color once it reaches Highlight At. */
     @Override
-    protected List<Text> styledLines(boolean preview) {
+    protected List<Component> styledLines(boolean preview) {
         List<String> raw = lines(preview);
-        List<Text> out = new ArrayList<>(raw.size());
+        List<Component> out = new ArrayList<>(raw.size());
         boolean hot = highlighted(preview);
         for (int i = 0; i < raw.size(); i++) {
-            MutableText t = Text.literal(raw.get(i));
+            MutableComponent t = Component.literal(raw.get(i));
             if (i == 0 && hot) t = t.withColor(highlightColor.get() & 0xFFFFFF);
             out.add(t);
         }
@@ -231,7 +230,7 @@ public class ComboHud extends TextHudModule {
 
     /** Draws the text, then the Timer Bar along the bottom edge (every frame, so it runs down smoothly). */
     @Override
-    public void render(DrawContext ctx, int left, int top, boolean preview) {
+    public void render(GuiGraphics ctx, int left, int top, boolean preview) {
         super.render(ctx, left, top, preview);
         if (!timerBar.get() || empty) return;
         float frac;

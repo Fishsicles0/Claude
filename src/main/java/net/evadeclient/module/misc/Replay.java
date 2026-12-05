@@ -1,5 +1,7 @@
 package net.evadeclient.module.misc;
 
+import net.evadeclient.util.GameUi;
+import net.evadeclient.util.Keys;
 import net.evadeclient.command.CommandManager;
 import net.evadeclient.module.Category;
 import net.evadeclient.module.Module;
@@ -8,8 +10,7 @@ import net.evadeclient.replay.ReplayPlayer;
 import net.evadeclient.replay.ReplayRecorder;
 import net.evadeclient.setting.BooleanSetting;
 import net.evadeclient.setting.KeySetting;
-import net.minecraft.client.gui.DrawContext;
-import org.lwjgl.glfw.GLFW;
+import net.minecraft.client.gui.GuiGraphics;
 
 import java.util.List;
 
@@ -24,9 +25,9 @@ public class Replay extends Module {
             .describe("Starts recording a 3D replay automatically every time you join a world or server."));
     private final BooleanSetting saveOnLeave = add(new BooleanSetting("Save When Leaving", true)
             .describe("If a replay is recording when you leave, it is saved instead of thrown away."));
-    private final KeySetting recordKey = add(new KeySetting("Start / Save Key", GLFW.GLFW_KEY_UNKNOWN)
+    private final KeySetting recordKey = add(new KeySetting("Start / Save Key", Keys.NONE)
             .describe("Press to start recording a replay, and again to save it. Unbound by default."));
-    private final KeySetting markerKey = add(new KeySetting("Marker Key", GLFW.GLFW_KEY_UNKNOWN)
+    private final KeySetting markerKey = add(new KeySetting("Marker Key", Keys.NONE)
             .describe("Press while recording to drop a marker you can jump to in the replay. Unbound by default."));
     private final BooleanSetting indicator = add(new BooleanSetting("Recording Indicator", true)
             .describe("Shows a small REC timer in the top-right corner while a replay is recording."));
@@ -50,10 +51,10 @@ public class Replay extends Module {
     @Override
     public void onTick() {
         if (ReplayPlayer.active()) return;
-        boolean r = recordKey.isDown() && mc.currentScreen == null;
+        boolean r = recordKey.isDown() && mc.screen == null;
         if (r && !recordWasDown) toggleRecording();
         recordWasDown = r;
-        boolean m = markerKey.isDown() && mc.currentScreen == null;
+        boolean m = markerKey.isDown() && mc.screen == null;
         if (m && !markerWasDown && ReplayRecorder.recording()) {
             ReplayRecorder.marker("Marker");
             net.evadeclient.util.Notifications.push("Replay", "Marker added", true);
@@ -74,16 +75,16 @@ public class Replay extends Module {
     }
 
     @Override
-    public void onHud(DrawContext ctx, float tickDelta) {
-        if (!indicator.get() || !ReplayRecorder.recording() || mc.options.hudHidden) return;
+    public void onHud(GuiGraphics ctx, float tickDelta) {
+        if (!indicator.get() || !ReplayRecorder.recording() || GameUi.hudHidden()) return;
         int secs = ReplayRecorder.recordedTicks() / 20;
         String text = (ReplayRecorder.paused() ? "PAUSED " : "REC ") + String.format("%d:%02d", secs / 60, secs % 60);
-        int w = mc.textRenderer.getWidth(text) + 18;
-        int x = ctx.getScaledWindowWidth() - w - 6, y = 6;
+        int w = mc.font.width(text) + 18;
+        int x = ctx.guiWidth() - w - 6, y = 6;
         ctx.fill(x, y, x + w, y + 14, 0xAA000000);
         boolean blink = ReplayRecorder.paused() || (System.currentTimeMillis() / 600) % 2 == 0;
         if (blink) ctx.fill(x + 5, y + 4, x + 11, y + 10, ReplayRecorder.paused() ? 0xFFFFC04D : 0xFFE5484D);
-        ctx.drawTextWithShadow(mc.textRenderer, text, x + 14, y + 3, 0xFFFFFFFF);
+        ctx.drawString(mc.font, text, x + 14, y + 3, 0xFFFFFFFF);
     }
 
     @Override public List<String> commandAliases() { return List.of("replay"); }

@@ -24,28 +24,27 @@ import net.evadeclient.util.Tokens;
 import net.evadeclient.util.UiFont.Role;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.SharedConstants;
-import net.minecraft.client.gui.Click;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.PlayerSkinDrawer;
-import net.minecraft.client.gui.screen.ConfirmLinkScreen;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.gui.screen.SplashOverlay;
-import net.minecraft.client.gui.screen.multiplayer.ConnectScreen;
-import net.minecraft.client.gui.screen.multiplayer.MultiplayerScreen;
-import net.minecraft.client.gui.screen.multiplayer.MultiplayerWarningScreen;
-import net.minecraft.client.gui.screen.option.AccessibilityOptionsScreen;
-import net.minecraft.client.gui.screen.option.CreditsAndAttributionScreen;
-import net.minecraft.client.gui.screen.option.LanguageOptionsScreen;
-import net.minecraft.client.gui.screen.option.OptionsScreen;
-import net.minecraft.client.gui.screen.world.SelectWorldScreen;
-import net.minecraft.client.gui.widget.ClickableWidget;
-import net.minecraft.client.input.KeyInput;
-import net.minecraft.client.network.ServerAddress;
-import net.minecraft.client.network.ServerInfo;
-import net.minecraft.client.option.ServerList;
-import net.minecraft.entity.player.SkinTextures;
-import net.minecraft.text.Text;
-
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.PlayerFaceRenderer;
+import net.minecraft.client.gui.screens.ConfirmLinkScreen;
+import net.minecraft.client.gui.screens.ConnectScreen;
+import net.minecraft.client.gui.screens.CreditsAndAttributionScreen;
+import net.minecraft.client.gui.screens.LoadingOverlay;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen;
+import net.minecraft.client.gui.screens.multiplayer.SafetyScreen;
+import net.minecraft.client.gui.screens.options.AccessibilityOptionsScreen;
+import net.minecraft.client.gui.screens.options.LanguageSelectScreen;
+import net.minecraft.client.gui.screens.options.OptionsScreen;
+import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.multiplayer.ServerData;
+import net.minecraft.client.multiplayer.ServerList;
+import net.minecraft.client.multiplayer.resolver.ServerAddress;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.PlayerSkin;
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -83,7 +82,7 @@ import java.util.function.Supplier;
  * installed, Mods opens its list through its public API.
  */
 public class EvadeTitleScreen extends Screen {
-    private static final Text COPYRIGHT = Text.translatable("title.credits");
+    private static final Component COPYRIGHT = Component.translatable("title.credits");
     /** The backdrop's motion state, kept across showings so the parallax doesn't jump. */
     private static final TitleScene SCENE = new TitleScene();
     /** Design size the zoom aims for (the layout works from about 320x200 up). */
@@ -111,7 +110,7 @@ public class EvadeTitleScreen extends Screen {
     private boolean begun, returning, refresh = true;
     /** The loading screen flew its logo into ours: our logo is simply there (no entrance of its own). */
     private boolean handed;
-    private Supplier<SkinTextures> skin;
+    private Supplier<PlayerSkin> skin;
 
     // ---- design units
     /** Design px to GUI px (a whole number, 1 unless the screen is much bigger than the design). */
@@ -146,25 +145,25 @@ public class EvadeTitleScreen extends Screen {
     private String greeting = "", playerName = "", accountNote = "";
 
     // ---- tooltip
-    private ClickableWidget tipFor, tipShown;
+    private AbstractWidget tipFor, tipShown;
     private double tipSince, tipGone;
     private float tipAlpha;
     /** A key was pressed on this showing: keyboard focus may show its tooltip (not a focus left over from before). */
     private boolean keyboardUsed;
 
     public EvadeTitleScreen() {
-        super(Text.translatable("narrator.screen.title"));
+        super(Component.translatable("narrator.screen.title"));
     }
 
     @Override public boolean shouldCloseOnEsc() { return false; }
-    @Override public boolean shouldPause() { return false; }
-    @Override public boolean canInterruptOtherScreen() { return true; }
+    @Override public boolean isPauseScreen() { return false; }
+    @Override public boolean canInterruptWithAnotherScreen() { return true; }
 
     /** Title Screen turned off while this menu is open (or was its parent): back to the vanilla one. */
     @Override
     public void tick() {
-        if (TitleScreenModule.active() == null && client != null) {
-            client.setScreen(new net.minecraft.client.gui.screen.TitleScreen());
+        if (TitleScreenModule.active() == null && minecraft != null) {
+            minecraft.setScreen(new net.minecraft.client.gui.screens.TitleScreen());
             return;
         }
         RecentServers.get().tick();
@@ -182,15 +181,15 @@ public class EvadeTitleScreen extends Screen {
 
     /** The whole-number zoom from GUI px to design px: how many times the design fits, divided by the GUI scale. */
     private int computeZoom() {
-        if (client == null) return 1;
-        var win = client.getWindow();
-        int gs = Math.max(1, win.getScaleFactor());
-        double fit = Math.min(win.getFramebufferWidth() / (double) DESIGN_W, win.getFramebufferHeight() / (double) DESIGN_H);
+        if (minecraft == null) return 1;
+        var win = minecraft.getWindow();
+        int gs = Math.max(1, win.getGuiScale());
+        double fit = Math.min(win.getWidth() / (double) DESIGN_W, win.getHeight() / (double) DESIGN_H);
         return Math.max(1, (int) Math.floor(Math.floor(fit) / gs));
     }
 
-    private Click scaled(Click c) {
-        return zoom == 1 ? c : new Click(c.x() / zoom, c.y() / zoom, c.buttonInfo());
+    private MouseButtonEvent scaled(MouseButtonEvent c) {
+        return zoom == 1 ? c : new MouseButtonEvent(c.x() / zoom, c.y() / zoom, c.buttonInfo());
     }
 
     // ------------------------------------------------------------------ building
@@ -218,10 +217,10 @@ public class EvadeTitleScreen extends Screen {
             recent.refresh(mod);
             refresh = false;
         }
-        recent.pingStale((mod == null || mod.serverStatus.get()) && client.isMultiplayerEnabled());
-        if (skin == null) skin = client.getSkinProvider().supplySkinTextures(client.getGameProfile(), false);
+        recent.pingStale((mod == null || mod.serverStatus.get()) && minecraft.allowsMultiplayer());
+        if (skin == null) skin = minecraft.getSkinManager().createLookup(minecraft.getGameProfile(), false);
 
-        Text mpDisabled = multiplayerDisabledText();
+        Component mpDisabled = multiplayerDisabledText();
         String[] last = mod != null && mod.lastServerButton.get() ? mod.lastServerEntry() : null;
         boolean mods = FabricLoader.getInstance().isModLoaded("modmenu");
 
@@ -234,13 +233,13 @@ public class EvadeTitleScreen extends Screen {
         int x = colX;
         float sy = 8f;
 
-        add(new TitleButton(x, y, colW, k.primH, Text.translatable("menu.singleplayer"), Style.PRIMARY, "profiles",
-                () -> client.setScreen(new SelectWorldScreen(this))).intro(intro, d, 0, sy).plane(P_STACK))
+        add(new TitleButton(x, y, colW, k.primH, Component.translatable("menu.singleplayer"), Style.PRIMARY, "profiles",
+                () -> minecraft.setScreen(new SelectWorldScreen(this))).intro(intro, d, 0, sy).plane(P_STACK))
                 .tip("Play your worlds, or create a new one");
         y += k.primH + k.gap; d += 30;
 
         // Multiplayer is a primary too, as in the 2.9 menu the owner asked to keep (two red actions, then the grid).
-        TitleButton mp = add(new TitleButton(x, y, colW, k.primH, Text.translatable("menu.multiplayer"), Style.PRIMARY, "users",
+        TitleButton mp = add(new TitleButton(x, y, colW, k.primH, Component.translatable("menu.multiplayer"), Style.PRIMARY, "users",
                 this::openMultiplayer).intro(intro, d, 0, sy).plane(P_STACK));
         if (mpDisabled != null) {
             mp.active = false;
@@ -254,7 +253,7 @@ public class EvadeTitleScreen extends Screen {
         if (last != null) {
             String name = last[0], address = last[1];
             RecentServers.Entry e = recent.entry(address);
-            TitleButton rejoin = add(new TitleButton(x, y, colW, k.rowH, Text.literal("Rejoin " + name), Style.SECONDARY, "reset",
+            TitleButton rejoin = add(new TitleButton(x, y, colW, k.rowH, Component.literal("Rejoin " + name), Style.SECONDARY, "reset",
                     () -> join(name, address)).prefix("Rejoin", name).intro(intro, d, 0, sy).plane(P_STACK));
             if (e != null) rejoin.favicon(e::favicon).trailing(e::shortStatus, e::dot);
             rejoin.tip("Join " + address + " again");
@@ -266,15 +265,15 @@ public class EvadeTitleScreen extends Screen {
         // The secondary actions in a two-column grid: Evade Menu, Evade Clips, (Mods), Options, Quit Game. With an odd
         // count the last one (Quit) spans the row.
         List<TitleButton> tiles = new ArrayList<>(5);
-        tiles.add(new TitleButton(0, y, 0, k.rowH, Text.literal("Evade Menu"), Style.SECONDARY, "evade",
-                () -> client.setScreen(EvadeMenu.open(null, this))).tip("Mods, HUD, profiles and settings of Evade"));
-        tiles.add(new TitleButton(0, y, 0, k.rowH, Text.literal("Evade Clips"), Style.SECONDARY, "clips", this::openClips)
+        tiles.add(new TitleButton(0, y, 0, k.rowH, Component.literal("Evade Menu"), Style.SECONDARY, "evade",
+                () -> minecraft.setScreen(EvadeMenu.open(null, this))).tip("Mods, HUD, profiles and settings of Evade"));
+        tiles.add(new TitleButton(0, y, 0, k.rowH, Component.literal("Evade Clips"), Style.SECONDARY, "clips", this::openClips)
                 .tip("Open Evade Clips, or your clips folder"));
-        if (mods) tiles.add(new TitleButton(0, y, 0, k.rowH, Text.literal("Mods"), Style.SECONDARY, "mods", this::openModMenu)
+        if (mods) tiles.add(new TitleButton(0, y, 0, k.rowH, Component.literal("Mods"), Style.SECONDARY, "mods", this::openModMenu)
                 .tip("Every mod installed, with its own settings"));
-        tiles.add(new TitleButton(0, y, 0, k.rowH, Text.literal(Text.translatable("menu.options").getString().replace("...", "…")), Style.SECONDARY, "settings",
-                () -> client.setScreen(new OptionsScreen(this, client.options))).tip("Minecraft’s video, sound and control settings"));
-        tiles.add(new TitleButton(0, y, 0, k.rowH, Text.translatable("menu.quit"), Style.SECONDARY, "power", () -> client.scheduleStop())
+        tiles.add(new TitleButton(0, y, 0, k.rowH, Component.literal(Component.translatable("menu.options").getString().replace("...", "…")), Style.SECONDARY, "settings",
+                () -> minecraft.setScreen(new OptionsScreen(this, minecraft.options))).tip("Minecraft’s video, sound and control settings"));
+        tiles.add(new TitleButton(0, y, 0, k.rowH, Component.translatable("menu.quit"), Style.SECONDARY, "power", () -> minecraft.stop())
                 .danger().tip("Close Minecraft"));
         int half = (colW - k.gap) / 2;
         // STRONG labels when every one fits its half (icon, gap and padding included), else LABEL: never cut a name.
@@ -304,16 +303,16 @@ public class EvadeTitleScreen extends Screen {
         int fl = tier == Tier.THREE ? leftX : wide ? margin : 8;
         int fr = wide ? rightX + cardsW : W - 8;
         int fx = fl;
-        add(new TitleButton(fx, fy, fb, fb, Text.translatable("options.language"), Style.ICON, "server",
-                () -> client.setScreen(new LanguageOptionsScreen(this, client.options, client.getLanguageManager())))
-                .intro(intro, 260, 0, 4).plane(P_CARDS)).tip(Text.translatable("options.language"));
+        add(new TitleButton(fx, fy, fb, fb, Component.translatable("options.language"), Style.ICON, "server",
+                () -> minecraft.setScreen(new LanguageSelectScreen(this, minecraft.options, minecraft.getLanguageManager())))
+                .intro(intro, 260, 0, 4).plane(P_CARDS)).tip(Component.translatable("options.language"));
         fx += fb + 6;
-        add(new TitleButton(fx, fy, fb, fb, Text.translatable("options.accessibility"), Style.ICON, "access",
-                () -> client.setScreen(new AccessibilityOptionsScreen(this, client.options)))
-                .intro(intro, 280, 0, 4).plane(P_CARDS)).tip(Text.translatable("options.accessibility"));
+        add(new TitleButton(fx, fy, fb, fb, Component.translatable("options.accessibility"), Style.ICON, "access",
+                () -> minecraft.setScreen(new AccessibilityOptionsScreen(this, minecraft.options)))
+                .intro(intro, 280, 0, 4).plane(P_CARDS)).tip(Component.translatable("options.accessibility"));
         fx += fb + 6;
         if (WardrobeTeaser.available() && teaserY < 0) {
-            add(new TitleButton(fx, fy, fb, fb, Text.literal("Wardrobe"), Style.ICON, "wardrobe", this::openWardrobe)
+            add(new TitleButton(fx, fy, fb, fb, Component.literal("Wardrobe"), Style.ICON, "wardrobe", this::openWardrobe)
                     .intro(intro, 300, 0, 4).plane(P_CARDS)).tip("Wardrobe: capes, wings, hats, pets and emotes");
             fx += fb + 6;
         }
@@ -322,8 +321,8 @@ public class EvadeTitleScreen extends Screen {
             String label = "What’s new " + WhatsNew.VERSION;
             int chipW = TitleArt.width(label, Role.LABEL) + 10 + 7 + CHIP_H + 4;
             if (fx + 6 + chipW + 12 < fr - cw) {
-                add(new TitleButton(fx + 6, footerCy - CHIP_H / 2, chipW, CHIP_H, Text.literal(label), Style.CHIP, "star",
-                        () -> ConfirmLinkScreen.open(this, WhatsNew.URL)).intro(intro, 320, 0, 4).plane(P_CARDS)).tip(WhatsNew.HEADLINE);
+                add(new TitleButton(fx + 6, footerCy - CHIP_H / 2, chipW, CHIP_H, Component.literal(label), Style.CHIP, "star",
+                        () -> ConfirmLinkScreen.confirmLinkNow(this, WhatsNew.URL)).intro(intro, 320, 0, 4).plane(P_CARDS)).tip(WhatsNew.HEADLINE);
                 fx += 6 + chipW;
             }
         }
@@ -331,11 +330,11 @@ public class EvadeTitleScreen extends Screen {
 
         // The required notice, clickable to the credits like vanilla's, in the menu's own type.
         add(new TitleButton(fr - cw, footerCy - 5, cw, 10, COPYRIGHT, Style.LINK, null,
-                () -> client.setScreen(new CreditsAndAttributionScreen(this))).intro(intro, 260, 0, 4).plane(P_CARDS))
+                () -> minecraft.setScreen(new CreditsAndAttributionScreen(this))).intro(intro, 260, 0, 4).plane(P_CARDS))
                 .tip("Credits and attribution");
 
         // The client's own version line is named as such ("Evade Client"), so it never reads as the launcher's.
-        versionText = "Minecraft " + SharedConstants.getGameVersion().name() + "  ·  " + EvadeClient.NAME + " Client " + EvadeClient.VERSION;
+        versionText = "Minecraft " + SharedConstants.getCurrentVersion().name() + "  ·  " + EvadeClient.NAME + " Client " + EvadeClient.VERSION;
         showVersion = (mod == null || mod.showVersion.get())
                 && versionX + TitleArt.width(versionText, Role.SMALL) + 10 < fr - cw;
     }
@@ -349,11 +348,11 @@ public class EvadeTitleScreen extends Screen {
      * (see {@link PanoramaYaw}). Re-read when the enabled resource packs change.
      */
     private void framePanorama() {
-        int packs = client.getResourcePackManager().getEnabledIds().hashCode();
+        int packs = minecraft.getResourcePackRepository().getSelectedIds().hashCode();
         if (packs != framedPacks) { framedPacks = packs; PanoramaYaw.reload(); }
-        var win = client.getWindow();
-        float k = zoom * (float) Math.max(1, win.getScaleFactor());
-        float fw = win.getFramebufferWidth(), fh = win.getFramebufferHeight();
+        var win = minecraft.getWindow();
+        float k = zoom * (float) Math.max(1, win.getGuiScale());
+        float fw = win.getWidth(), fh = win.getHeight();
         if (fw <= 0 || fh <= 0) return;
         int lw = TitleArt.lockupWidth(markSize);
         float bx1 = (logoX - 64) * k, by1 = (logoY - 32) * k, bx2 = (logoX + lw + 64) * k, by2 = (logoY + markSize + 32) * k; // the logo plus room around it
@@ -367,8 +366,8 @@ public class EvadeTitleScreen extends Screen {
         return n == 0 ? "" : n + " online";
     }
 
-    private <T extends ClickableWidget> T add(T w) {
-        return addDrawableChild(w);
+    private <T extends AbstractWidget> T add(T w) {
+        return addRenderableWidget(w);
     }
 
     /** Control sizes for this screen height (design px). */
@@ -518,8 +517,8 @@ public class EvadeTitleScreen extends Screen {
         // The account card's text.
         int hour = LocalTime.now().getHour();
         greeting = hour < 5 ? "Good night" : hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
-        playerName = TitleArt.ellipsize(client.getSession().getUsername(), cardsW - 70, Role.STRONG);
-        accountNote = client.getSession().getXuid().isPresent() ? "Microsoft account" : "Offline profile";
+        playerName = TitleArt.ellipsize(minecraft.getUser().getName(), cardsW - 70, Role.STRONG);
+        accountNote = minecraft.getUser().getXuid().isPresent() ? "Microsoft account" : "Offline profile";
         return k;
     }
 
@@ -597,8 +596,8 @@ public class EvadeTitleScreen extends Screen {
         }
         int hour = LocalTime.now().getHour();
         greeting = hour < 5 ? "Good night" : hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
-        playerName = TitleArt.ellipsize(client.getSession().getUsername(), cardsW - 70, Role.STRONG);
-        accountNote = client.getSession().getXuid().isPresent() ? "Microsoft account" : "Offline profile";
+        playerName = TitleArt.ellipsize(minecraft.getUser().getName(), cardsW - 70, Role.STRONG);
+        accountNote = minecraft.getUser().getXuid().isPresent() ? "Microsoft account" : "Offline profile";
         return k;
     }
 
@@ -679,7 +678,7 @@ public class EvadeTitleScreen extends Screen {
         return true;
     }
 
-    private void addCardWidgets(RecentServers recent, Text mpDisabled) {
+    private void addCardWidgets(RecentServers recent, Component mpDisabled) {
         int x = rightX, w = cardsW;
         double d = 140;
         if (accountY >= 0 && friends) {
@@ -691,7 +690,7 @@ public class EvadeTitleScreen extends Screen {
             int bh = compactTeaser ? 22 : 26;
             int bx = figX2 + 12, bw = x + w - 14 - bx;
             int by = compactTeaser ? teaserY + teaserH - 10 - bh : teaserY + teaserH - 14 - bh;
-            add(new TitleButton(bx, by, bw, bh, Text.literal("Wardrobe"), Style.SECONDARY, "wardrobe",
+            add(new TitleButton(bx, by, bw, bh, Component.literal("Wardrobe"), Style.SECONDARY, "wardrobe",
                     this::openWardrobe).centered(true).onCard().intro(intro, d + 30, 12, 0).plane(P_CARDS))
                     .tip("Capes, wings, hats, pets and emotes");
             d += 45;
@@ -703,9 +702,9 @@ public class EvadeTitleScreen extends Screen {
             all = "All"; // a narrow card: the header keeps its room
             lw = TitleArt.width(all, Role.SMALL) + 10;
         }
-        TitleButton allLink = add(new TitleButton(x + w - 14 - lw, serversY + 12, lw, 10, Text.literal(all), Style.LINK, "chevron_r",
+        TitleButton allLink = add(new TitleButton(x + w - 14 - lw, serversY + 12, lw, 10, Component.literal(all), Style.LINK, "chevron_r",
                 this::openMultiplayer).onCard().intro(intro, d, 12, 0).plane(P_CARDS));
-        allLink.tip(mpDisabled != null ? mpDisabled : Text.literal("Your full server list"));
+        allLink.tip(mpDisabled != null ? mpDisabled : Component.literal("Your full server list"));
         if (mpDisabled != null) allLink.active = false;
         List<RecentServers.Entry> entries = recent.entries();
         int ry = serversY + 34;
@@ -717,7 +716,7 @@ public class EvadeTitleScreen extends Screen {
                 row.active = false;
                 row.tip(mpDisabled.getString());
             } else {
-                row.tip("Join " + e.info.address);
+                row.tip("Join " + e.info.ip);
             }
             ry += 30;
             rd += 25;
@@ -725,7 +724,7 @@ public class EvadeTitleScreen extends Screen {
         if (entries.isEmpty()) {
             // The empty state: a ghost list (drawn with the card) and one action.
             int bh = 24;
-            TitleButton a = add(new TitleButton(x + 14, serversY + serversH - 12 - bh, w - 28, bh, Text.literal("Add a server"),
+            TitleButton a = add(new TitleButton(x + 14, serversY + serversH - 12 - bh, w - 28, bh, Component.literal("Add a server"),
                     Style.SECONDARY, "plus", this::openMultiplayer).centered(true).onCard().intro(intro, rd, 12, 0).plane(P_CARDS));
             a.tip("Open your server list to add one");
             if (mpDisabled != null) a.active = false;
@@ -734,8 +733,8 @@ public class EvadeTitleScreen extends Screen {
         if (newsY >= 0) {
             String more = "Read the changelog";
             int mw = TitleArt.width(more, Role.SMALL) + 12;
-            add(new TitleButton(leftX + 14, newsY + newsH - 22, mw, 10, Text.literal(more), Style.LINK, "external",
-                    () -> ConfirmLinkScreen.open(this, WhatsNew.URL)).onCard().intro(intro, d + 20, -12, 0).plane(P_CARDS))
+            add(new TitleButton(leftX + 14, newsY + newsH - 22, mw, 10, Component.literal(more), Style.LINK, "external",
+                    () -> ConfirmLinkScreen.confirmLinkNow(this, WhatsNew.URL)).onCard().intro(intro, d + 20, -12, 0).plane(P_CARDS))
                     .tip("Everything new in " + WhatsNew.VERSION + ", on evadeclient.com");
         }
     }
@@ -749,20 +748,20 @@ public class EvadeTitleScreen extends Screen {
      * Tall narrow windows (a phone-shaped window): the side cards collapse into chips under the stack, in two
      * centred rows: your profile (opens Friends), what's new (the changelog), the Wardrobe and your last server.
      */
-    private void addChips(RecentServers recent, Text mpDisabled, int y, double d) {
+    private void addChips(RecentServers recent, Component mpDisabled, int y, double d) {
         List<TitleButton> row = new ArrayList<>(4);
-        String name = TitleArt.ellipsize(client.getSession().getUsername(), 90, Role.LABEL);
-        row.add(new TitleButton(0, 0, 0, CHIP_H, Text.literal(name), Style.CHIP, "profiles", this::openFriends)
+        String name = TitleArt.ellipsize(minecraft.getUser().getName(), 90, Role.LABEL);
+        row.add(new TitleButton(0, 0, 0, CHIP_H, Component.literal(name), Style.CHIP, "profiles", this::openFriends)
                 .tip("Friends and your profile"));
-        row.add(new TitleButton(0, 0, 0, CHIP_H, Text.literal("What’s new " + WhatsNew.VERSION), Style.CHIP, "star",
-                () -> ConfirmLinkScreen.open(this, WhatsNew.URL)).tip(WhatsNew.HEADLINE));
-        if (WardrobeTeaser.available()) row.add(new TitleButton(0, 0, 0, CHIP_H, Text.literal("Wardrobe"), Style.CHIP, "wardrobe",
+        row.add(new TitleButton(0, 0, 0, CHIP_H, Component.literal("What’s new " + WhatsNew.VERSION), Style.CHIP, "star",
+                () -> ConfirmLinkScreen.confirmLinkNow(this, WhatsNew.URL)).tip(WhatsNew.HEADLINE));
+        if (WardrobeTeaser.available()) row.add(new TitleButton(0, 0, 0, CHIP_H, Component.literal("Wardrobe"), Style.CHIP, "wardrobe",
                 this::openWardrobe).tip("Capes, wings, hats, pets and emotes"));
         List<RecentServers.Entry> entries = recent.entries();
         if (!entries.isEmpty()) {
             RecentServers.Entry e = entries.get(0);
-            TitleButton s = new TitleButton(0, 0, 0, CHIP_H, Text.literal(TitleArt.ellipsize(e.name(), 90, Role.LABEL)), Style.CHIP, "server",
-                    () -> join(e)).tip("Join " + e.info.address);
+            TitleButton s = new TitleButton(0, 0, 0, CHIP_H, Component.literal(TitleArt.ellipsize(e.name(), 90, Role.LABEL)), Style.CHIP, "server",
+                    () -> join(e)).tip("Join " + e.info.ip);
             if (mpDisabled != null) s.active = false;
             row.add(s);
         }
@@ -814,9 +813,9 @@ public class EvadeTitleScreen extends Screen {
 
     /** A click while the entrance plays finishes it (and does nothing else); otherwise as usual. */
     @Override
-    public boolean mouseClicked(Click click, boolean doubled) {
+    public boolean mouseClicked(MouseButtonEvent click, boolean doubled) {
         if (intro.full() && intro.skip()) return true;
-        Click c = scaled(click);
+        MouseButtonEvent c = scaled(click);
         if (teaserY >= 0 && c.button() == 0 && c.x() >= figX1 && c.x() < figX2 && c.y() >= figY1 && c.y() < figY2) {
             openWardrobe();
             return true;
@@ -825,12 +824,12 @@ public class EvadeTitleScreen extends Screen {
     }
 
     @Override
-    public boolean mouseReleased(Click click) {
+    public boolean mouseReleased(MouseButtonEvent click) {
         return super.mouseReleased(scaled(click));
     }
 
     @Override
-    public boolean mouseDragged(Click click, double offsetX, double offsetY) {
+    public boolean mouseDragged(MouseButtonEvent click, double offsetX, double offsetY) {
         return super.mouseDragged(scaled(click), offsetX / zoom, offsetY / zoom);
     }
 
@@ -846,37 +845,37 @@ public class EvadeTitleScreen extends Screen {
 
     /** Escape, Space or Enter while the entrance plays finish it; any other key also does, and still works. */
     @Override
-    public boolean keyPressed(KeyInput input) {
+    public boolean keyPressed(KeyEvent input) {
         keyboardUsed = true;
-        if (intro.full() && intro.skip() && (input.isEscape() || input.isEnterOrSpace())) return true;
+        if (intro.full() && intro.skip() && (input.isEscape() || input.isSelection())) return true;
         return super.keyPressed(input);
     }
 
     // ------------------------------------------------------------------ actions
 
-    private Text multiplayerDisabledText() {
-        if (client.isMultiplayerEnabled()) return null;
-        if (client.isUsernameBanned()) return Text.translatable("title.multiplayer.disabled.banned.name");
-        var ban = client.getMultiplayerBanDetails();
+    private Component multiplayerDisabledText() {
+        if (minecraft.allowsMultiplayer()) return null;
+        if (minecraft.isNameBanned()) return Component.translatable("title.multiplayer.disabled.banned.name");
+        var ban = minecraft.multiplayerBan();
         if (ban != null) {
-            return ban.expires() != null ? Text.translatable("title.multiplayer.disabled.banned.temporary")
-                    : Text.translatable("title.multiplayer.disabled.banned.permanent");
+            return ban.expires() != null ? Component.translatable("title.multiplayer.disabled.banned.temporary")
+                    : Component.translatable("title.multiplayer.disabled.banned.permanent");
         }
-        return Text.translatable("title.multiplayer.disabled");
+        return Component.translatable("title.multiplayer.disabled");
     }
 
     private void openMultiplayer() {
-        client.setScreen(client.options.skipMultiplayerWarning ? new MultiplayerScreen(this) : new MultiplayerWarningScreen(this));
+        minecraft.setScreen(minecraft.options.skipMultiplayerWarning ? new JoinMultiplayerScreen(this) : new SafetyScreen(this));
     }
 
     private void openWardrobe() {
-        client.setScreen(new net.evadeclient.cosmetics.WardrobeScreen(this));
+        minecraft.setScreen(new net.evadeclient.cosmetics.WardrobeScreen(this));
     }
 
     /** The Evade menu on its Friends page; closing it comes back here. */
     private void openFriends() {
         EvadeMenu.openFriendsForTest(0); // jumps the menu's page (the hook is public; it isn't test-only in effect)
-        client.setScreen(EvadeMenu.open(null, this));
+        minecraft.setScreen(EvadeMenu.open(null, this));
     }
 
     private void openClips() {
@@ -891,7 +890,7 @@ public class EvadeTitleScreen extends Screen {
             Class<?> api = Class.forName("com.terraformersmc.modmenu.api.ModMenuApi");
             Object screen = api.getMethod("createModsScreen", Screen.class).invoke(null, this);
             if (screen instanceof Screen s) {
-                client.setScreen(s);
+                minecraft.setScreen(s);
                 return;
             }
         } catch (ReflectiveOperationException | LinkageError | RuntimeException e) {
@@ -901,7 +900,7 @@ public class EvadeTitleScreen extends Screen {
     }
 
     private void join(RecentServers.Entry e) {
-        join(e.name(), e.info.address);
+        join(e.name(), e.info.ip);
     }
 
     /**
@@ -909,28 +908,28 @@ public class EvadeTitleScreen extends Screen {
      * multiplayer warning has been accepted it shows that first, as the Multiplayer button does.
      */
     private void join(String name, String address) {
-        if (!client.isMultiplayerEnabled()) return;
-        if (!client.options.skipMultiplayerWarning) {
-            client.setScreen(new MultiplayerWarningScreen(this));
+        if (!minecraft.allowsMultiplayer()) return;
+        if (!minecraft.options.skipMultiplayerWarning) {
+            minecraft.setScreen(new SafetyScreen(this));
             return;
         }
-        ServerInfo info = null;
+        ServerData info = null;
         try {
-            ServerList list = new ServerList(client);
-            list.loadFile();
+            ServerList list = new ServerList(minecraft);
+            list.load();
             info = list.get(address);
         } catch (RuntimeException e) {
             EvadeClient.LOG.warn("Title Screen couldn’t read the server list", e);
         }
-        if (info == null) info = new ServerInfo(name, address, ServerInfo.ServerType.OTHER);
-        ConnectScreen.connect(new MultiplayerScreen(this), client, ServerAddress.parse(address), info, false, null);
+        if (info == null) info = new ServerData(name, address, ServerData.Type.OTHER);
+        ConnectScreen.startConnecting(new JoinMultiplayerScreen(this), minecraft, ServerAddress.parseString(address), info, false, null);
     }
 
     // ------------------------------------------------------------------ the loading screen's hand-over
 
     /** Whether Evade's loading screen is over this menu now (it may be flying its logo into ours). */
     private boolean underSplash() {
-        return client != null && client.getOverlay() instanceof SplashOverlay;
+        return minecraft != null && minecraft.getOverlay() instanceof LoadingOverlay;
     }
 
     /**
@@ -938,8 +937,8 @@ public class EvadeTitleScreen extends Screen {
      * design mark size in [4]. False before the first layout. The loading screen flies its logo here.
      */
     public boolean logoSlot(float[] out) {
-        if (client == null || markSize <= 0 || W <= 0) return false;
-        float k = zoom * (float) Math.max(1, client.getWindow().getScaleFactor());
+        if (minecraft == null || markSize <= 0 || W <= 0) return false;
+        float k = zoom * (float) Math.max(1, minecraft.getWindow().getGuiScale());
         out[0] = logoX * k;
         out[1] = logoY * k;
         out[2] = markSize * k;
@@ -951,7 +950,7 @@ public class EvadeTitleScreen extends Screen {
     // ------------------------------------------------------------------ drawing
 
     @Override
-    public void renderBackground(DrawContext ctx, int mouseX, int mouseY, float delta) {
+    public void renderBackground(GuiGraphics ctx, int mouseX, int mouseY, float delta) {
         long t0 = System.nanoTime();
         TitleScreenModule mod = TitleScreenModule.active();
         var cs = net.evadeclient.module.client.ClientSettings.class;
@@ -982,13 +981,13 @@ public class EvadeTitleScreen extends Screen {
         }
         if (panorama && mod != null && mod.blur.get() && !light) {
             try {
-                ctx.applyBlur();
+                ctx.blurBeforeThisStratum();
             } catch (IllegalStateException ignored) {
                 // Something already blurred this frame.
             }
         }
         float base = Theme.fade;
-        var m = ctx.getMatrices();
+        var m = ctx.pose();
         m.pushMatrix();
         try {
             Theme.fade = 1f;
@@ -1016,7 +1015,7 @@ public class EvadeTitleScreen extends Screen {
      * deeper toward the edges (the side columns sit in its shade). Light, Classic or without the shader: one flat
      * {@code n0 @ 0.55} veil, the cheapest possible pass (every pixel blended once, no gradient).
      */
-    private void veils(DrawContext ctx, boolean panorama, boolean light, boolean shader) {
+    private void veils(GuiGraphics ctx, boolean panorama, boolean light, boolean shader) {
         if (shader) {
             float c = panorama ? 0.30f : 0.10f, e = panorama ? 0.78f : 0.60f;
             TitleArt.stage(ctx, W, H, W / 2f, stageY(), Theme.alpha(Tokens.N0, c), Theme.alpha(Tokens.N0, e));
@@ -1029,7 +1028,7 @@ public class EvadeTitleScreen extends Screen {
      * Full only: the logo stage (a dithered dark pool right behind the logotype, so no block of the panorama ever
      * competes with the letters), a cool dark sky at the top and a deep floor under the footer.
      */
-    private void vignette(DrawContext ctx, boolean light, boolean shader) {
+    private void vignette(GuiGraphics ctx, boolean light, boolean shader) {
         // The logo stage (every mode): a dithered dark plate right behind the logotype, 0.75 x the logo's
         // width across and 1.8 x its letter height tall, so no block of the panorama competes with the letters.
         float lw = TitleArt.lockupWidth(markSize);
@@ -1055,7 +1054,7 @@ public class EvadeTitleScreen extends Screen {
      * The only light on the stage (Full): a warm red under-light rising from below the centre, the logo's slow
      * breathing halo and a faint rim of red along the floor of the centre stack, all additive and dithered.
      */
-    private void glows(DrawContext ctx, boolean motion, boolean shader) {
+    private void glows(GuiGraphics ctx, boolean motion, boolean shader) {
         double t = Intro.now() / 1000.0;
         float breathe = motion ? 0.5f + 0.5f * (float) Math.sin(t * Math.PI * 2 / 7.0) : 0.5f;
         float in = Math.max(intro.p(0, 900), handed ? 1f : 0f);
@@ -1071,18 +1070,18 @@ public class EvadeTitleScreen extends Screen {
     }
 
     @Override
-    public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
+    public void render(GuiGraphics ctx, int mouseX, int mouseY, float delta) {
         long t0 = System.nanoTime();
         TitleArt.zoom(zoom);
         boolean splash = underSplash();
         boolean flying = splash && EvadeSplash.flying();
-        if (!begun && (client.getOverlay() == null || EvadeSplash.handingOver())) {
+        if (!begun && (minecraft.getOverlay() == null || EvadeSplash.handingOver())) {
             intro.begin(Motion.level() != Motion.Level.OFF);
             begun = true;
             handed = flying || EvadeSplash.handingOver() && EvadeSplash.flies();
         }
         int mx = Math.floorDiv(mouseX, zoom), my = Math.floorDiv(mouseY, zoom);
-        var m = ctx.getMatrices();
+        var m = ctx.pose();
         m.pushMatrix();
         try {
             m.scale(zoom, zoom);
@@ -1115,13 +1114,13 @@ public class EvadeTitleScreen extends Screen {
      * It is placed clear of the target, the cards and the other controls, fades out in 90 ms when it goes, and is
      * dropped at once under the loading screen and when the screen is shown again.
      */
-    private void drawTooltip(DrawContext ctx, boolean splash) {
+    private void drawTooltip(GuiGraphics ctx, boolean splash) {
         double now = Intro.now();
         if (splash || !intro.done()) { tipFor = null; tipShown = null; return; }
-        ClickableWidget target = null;
-        boolean keyboard = keyboardUsed && client.getNavigationType().isKeyboard();
+        AbstractWidget target = null;
+        boolean keyboard = keyboardUsed && minecraft.getLastInputType().isKeyboard();
         for (var child : children()) {
-            if (!(child instanceof ClickableWidget w) || !(child instanceof TitleTip t) || t.tip() == null || !w.visible) continue;
+            if (!(child instanceof AbstractWidget w) || !(child instanceof TitleTip t) || t.tip() == null || !w.visible) continue;
             if (child instanceof TitleButton b && b.inlineTip()) continue;
             if (w.isHovered() || keyboard && w.isFocused()) { target = w; break; }
         }
@@ -1145,7 +1144,7 @@ public class EvadeTitleScreen extends Screen {
         }
     }
 
-    private void tooltipFor(DrawContext ctx, ClickableWidget w, float a) {
+    private void tooltipFor(GuiGraphics ctx, AbstractWidget w, float a) {
         List<int[]> avoid = new ArrayList<>(16);
         int heavy = 6;
         if (accountY >= 0) avoid.add(new int[]{x0(accountY), accountY, x0(accountY) + cardsW, accountY + accountH, heavy});
@@ -1155,7 +1154,7 @@ public class EvadeTitleScreen extends Screen {
         int lw = TitleArt.lockupWidth(markSize);
         avoid.add(new int[]{logoX, logoY, logoX + lw, logoY + markSize, heavy});
         for (var child : children()) {
-            if (child == w || !(child instanceof ClickableWidget o) || !o.visible) continue;
+            if (child == w || !(child instanceof AbstractWidget o) || !o.visible) continue;
             avoid.add(new int[]{o.getX(), o.getY(), o.getX() + o.getWidth(), o.getY() + o.getHeight(), 2});
         }
         TitleArt.tooltip(ctx, ((TitleTip) w).tip(), w.getX(), w.getY(), w.getX() + w.getWidth(), w.getY() + w.getHeight(), W, H, a, avoid);
@@ -1172,12 +1171,12 @@ public class EvadeTitleScreen extends Screen {
      * then a light sweeps once across. A replay (coming back) is a quick fade. Handed over by the
      * loading screen, it is simply there.
      */
-    private void drawLogo(DrawContext ctx) {
+    private void drawLogo(GuiGraphics ctx) {
         float in = handed ? 1f : intro.p(0, 520);
         if (in <= 0.001f) return;
         boolean moves = intro.moves() && !handed;
         float base = Theme.fade;
-        var m = ctx.getMatrices();
+        var m = ctx.pose();
         int lw = TitleArt.lockupWidth(markSize);
         int letter = TitleArt.wordLetter(markSize);
         int wx = TitleArt.wordX(logoX, markSize);
@@ -1218,7 +1217,7 @@ public class EvadeTitleScreen extends Screen {
      * A soft light sweeping once across the logo after it arrives: the logo drawn again in white through a narrow
      * scissor that moves left to right, in nested bands so its edges are soft.
      */
-    private void sweep(DrawContext ctx) {
+    private void sweep(GuiGraphics ctx) {
         if (!intro.full()) return;
         double t = intro.elapsed() - 760;
         if (t < 0 || t > 900) return;
@@ -1228,7 +1227,7 @@ public class EvadeTitleScreen extends Screen {
         int cx = logoX - band + Math.round((lw + 2 * band) * p);
         float fadeOut = 1f - Math.max(0f, (float) (t - 600) / 300f);
         float base = Theme.fade;
-        var m = ctx.getMatrices();
+        var m = ctx.pose();
         m.pushMatrix();
         try {
             m.translate(Theme.snap(ctx, TitleScene.planeX(P_LOGO)), Theme.snap(ctx, TitleScene.planeY(P_LOGO)));
@@ -1248,7 +1247,7 @@ public class EvadeTitleScreen extends Screen {
 
     // ------------------------------------------------------------------ side cards
 
-    private void drawCards(DrawContext ctx, int mx, int my) {
+    private void drawCards(GuiGraphics ctx, int mx, int my) {
         int x = rightX, l = leftX, w = cardsW;
         double d = 140;
         if (accountY >= 0) {
@@ -1287,7 +1286,7 @@ public class EvadeTitleScreen extends Screen {
     }
 
     /** What's new: the date and version badge in the header line, the headline, as many highlights as fit. */
-    private void drawNews(DrawContext ctx, int l, int y, int w) {
+    private void drawNews(GuiGraphics ctx, int l, int y, int w) {
         header(ctx, "What’s new", l + 14, y, l + w - 10);
         // The version as a small neutral chip (n250 with a faint rim; Classic: a vanilla slot). Neutral, so the two
         // red buttons stay the only red on the screen (CRITIQUE7).
@@ -1322,20 +1321,20 @@ public class EvadeTitleScreen extends Screen {
      * The empty "Continue playing": a server glyph and one line (CRITIQUE3: the old grey ghost rows read as a loading
      * skeleton sitting next to the empty-state text, so the card said "loading" and "empty" at once).
      */
-    private static void ghostRows(DrawContext ctx, int x, int y, int w, int maxY) {
+    private static void ghostRows(GuiGraphics ctx, int x, int y, int w, int maxY) {
         if (y + 16 > maxY) return;
         int c = TitleArt.classic() ? 0xFF555555 : Tokens.N600;
         net.evadeclient.util.Icons.draw(ctx, "server", x, y, 16, TitleArt.ink(c));
         TitleArt.textMid(ctx, "Servers you join show up here.", x + 24, y + 8, TitleArt.ink(Tokens.N700), Role.SMALL);
     }
 
-    private static void rect(DrawContext ctx, float x1, float y1, float x2, float y2, float r, int color) {
+    private static void rect(GuiGraphics ctx, float x1, float y1, float x2, float y2, float r, int color) {
         if (TitleArt.gpu()) UiShape.shape(x1, y1, x2, y2).radius(r).fill(color).draw(ctx);
         else Theme.round(ctx, Math.round(x1), Math.round(y1), Math.round(x2), Math.round(y2), color, Math.round(r));
     }
 
     /** A card's header from x1 to x2: tracked caps in n700 and a fading hairline under it. */
-    private static void header(DrawContext ctx, String title, int x1, int y, int x2) {
+    private static void header(GuiGraphics ctx, String title, int x1, int y, int x2) {
         TitleArt.caps(ctx, title, x1, y + 12, TitleArt.ink(net.evadeclient.render.ui.Glass.text(Tokens.N700)), Role.CAPS, 1.0f);
         if (TitleArt.classic()) Theme.fill(ctx, x1, y + 26, x2 - 4, y + 27, 0xFF8B8B8B);
         else if (TitleArt.gpu()) UiShape.shape(x1 - 4, y + 26, x2, y + 26 + 1f / Theme.deviceScale(ctx))
@@ -1349,11 +1348,11 @@ public class EvadeTitleScreen extends Screen {
      * wide ambient shadow (only the edges run the shader). Classic: vanilla's light chrome with a bevel. Returns
      * its intro progress.
      */
-    private float card(DrawContext ctx, int x, int y, int w, int h, double delay, int mx, int my) {
+    private float card(GuiGraphics ctx, int x, int y, int w, int h, double delay, int mx, int my) {
         float in = intro.p(delay, 380);
         if (in <= 0.001f) return 0f;
         float base = Theme.fade;
-        var m = ctx.getMatrices();
+        var m = ctx.pose();
         m.pushMatrix();
         try {
             Theme.fade = in;
@@ -1382,8 +1381,8 @@ public class EvadeTitleScreen extends Screen {
     }
 
     /** The side cards' parallax plane. */
-    private static void plane(DrawContext ctx) {
-        ctx.getMatrices().translate(Theme.snap(ctx, TitleScene.planeX(P_CARDS)), Theme.snap(ctx, TitleScene.planeY(P_CARDS)));
+    private static void plane(GuiGraphics ctx) {
+        ctx.pose().translate(Theme.snap(ctx, TitleScene.planeX(P_CARDS)), Theme.snap(ctx, TitleScene.planeY(P_CARDS)));
     }
 
     /** Cards slide in from their own side: the left rail from the left, the right rail from the right. */
@@ -1392,22 +1391,22 @@ public class EvadeTitleScreen extends Screen {
     }
 
     /** Starts drawing a card's contents at intro progress {@code in} (fade and slide); returns the fade to restore. */
-    private float beginCard(DrawContext ctx, int x, float in) {
+    private float beginCard(GuiGraphics ctx, int x, float in) {
         float base = Theme.fade;
-        ctx.getMatrices().pushMatrix();
+        ctx.pose().pushMatrix();
         Theme.fade = base * in;
         plane(ctx);
-        if (intro.moves()) ctx.getMatrices().translate(Theme.snap(ctx, slide(x) * (1f - in)), 0);
+        if (intro.moves()) ctx.pose().translate(Theme.snap(ctx, slide(x) * (1f - in)), 0);
         return base;
     }
 
-    private void endCard(DrawContext ctx, float base) {
+    private void endCard(GuiGraphics ctx, float base) {
         Theme.fade = base;
-        ctx.getMatrices().popMatrix();
+        ctx.pose().popMatrix();
     }
 
     /** The account card (80 px): your face, the greeting, your name and account; the friends strip along its foot. */
-    private void drawAccount(DrawContext ctx, int x, int y, int w, float in) {
+    private void drawAccount(GuiGraphics ctx, int x, int y, int w, float in) {
         float base = beginCard(ctx, x, in);
         try {
             int body = friends ? accountH - FRIENDS_H : accountH;
@@ -1418,7 +1417,7 @@ public class EvadeTitleScreen extends Screen {
                         .asShadow(2f, 1.5f, true).draw(ctx);
                 Theme.round(ctx, fx - 1, fy - 1, fx + fs + 1, fy + fs + 1, 0xFF0A0B0E, 5);
             }
-            if (skin != null) PlayerSkinDrawer.draw(ctx, skin.get(), fx, fy, fs, Theme.fa(0xFFFFFFFF));
+            if (skin != null) PlayerFaceRenderer.draw(ctx, skin.get(), fx, fy, fs, Theme.fa(0xFFFFFFFF));
             if (!TitleArt.classic()) Theme.hairline(ctx, fx - 1, fy - 1, fx + fs + 1, fy + fs + 1, 0x26FFFFFF, 5);
             int tx = fx + fs + 12;
             float mid = y + body / 2f;
@@ -1439,7 +1438,7 @@ public class EvadeTitleScreen extends Screen {
         }
     }
 
-    private static void dot(DrawContext ctx, float cx, float cy, float d, int color) {
+    private static void dot(GuiGraphics ctx, float cx, float cy, float d, int color) {
         if (TitleArt.gpu()) UiShape.shape(cx - d / 2, cy - d / 2, cx + d / 2, cy + d / 2).radius(d / 2).fill(color).draw(ctx);
         else Theme.disc(ctx, Math.round(cx - d / 2), Math.round(cy - d / 2), Math.round(d), color);
     }
@@ -1448,7 +1447,7 @@ public class EvadeTitleScreen extends Screen {
      * Your Look: you, filling 85% of the card's height, turning on a lit floor (the hero of the card), with the header,
      * a line about what you wear and the Wardrobe button beside you.
      */
-    private void drawTeaser(DrawContext ctx, int x, int y, int w, float in) {
+    private void drawTeaser(GuiGraphics ctx, int x, int y, int w, float in) {
         float base = beginCard(ctx, x, in);
         int tx = figX2 + 12;
         try {
@@ -1480,7 +1479,7 @@ public class EvadeTitleScreen extends Screen {
                 float px = TitleScene.planeX(P_CARDS), py = TitleScene.planeY(P_CARDS);
                 int k = zoom;
                 int ox = Math.round(px * k), oy = Math.round(py * k);
-                var m = ctx.getMatrices();
+                var m = ctx.pose();
                 m.pushMatrix();
                 m.scale(1f / k, 1f / k); // the figure's special element is placed in GUI px, not by the matrix
                 try {
@@ -1537,7 +1536,7 @@ public class EvadeTitleScreen extends Screen {
         if (serversY >= 0) out.put("card:servers", new int[]{rightX * z, serversY * z, (rightX + cardsW) * z, (serversY + serversH) * z});
         int i = 0;
         for (var child : children()) {
-            if (child instanceof ClickableWidget w) {
+            if (child instanceof AbstractWidget w) {
                 out.put("w" + (i++) + ":" + w.getMessage().getString(), new int[]{w.getX() * z, w.getY() * z,
                         (w.getX() + w.getWidth()) * z, (w.getY() + w.getHeight()) * z});
             }

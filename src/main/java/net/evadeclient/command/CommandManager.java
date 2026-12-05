@@ -1,5 +1,6 @@
 package net.evadeclient.command;
 
+import net.evadeclient.util.Keys;
 import net.evadeclient.EvadeClient;
 import net.evadeclient.gui.EvadeMenu;
 import net.evadeclient.module.Category;
@@ -13,11 +14,9 @@ import net.evadeclient.setting.NumberSetting;
 import net.evadeclient.setting.Setting;
 import net.evadeclient.setting.StatusSetting;
 import net.evadeclient.setting.StringSetting;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.util.InputUtil;
-import net.minecraft.text.Text;
-import org.lwjgl.glfw.GLFW;
-
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
+import com.mojang.blaze3d.platform.InputConstants;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -124,11 +123,11 @@ public class CommandManager {
     }
 
     private void resend(String message) {
-        var nh = MinecraftClient.getInstance().getNetworkHandler();
+        var nh = Minecraft.getInstance().getConnection();
         if (nh == null) return;
         resending = true;
         try {
-            nh.sendChatMessage(message);
+            nh.sendChat(message);
         } finally {
             resending = false;
         }
@@ -176,7 +175,7 @@ public class CommandManager {
                 else {
                     int secs = 30;
                     if (a.length > 1) try { secs = Integer.parseInt(a[1]); } catch (NumberFormatException ignored) {}
-                    if (net.evadeclient.util.Benchmark.start(secs)) print("§7Benchmarking for " + Math.max(5, Math.min(120, secs)) + " s" + (MinecraftClient.getInstance().isInSingleplayer() ? " (the camera turns one full circle)" : " (stand still; nothing is sent to the server)") + "...");
+                    if (net.evadeclient.util.Benchmark.start(secs)) print("§7Benchmarking for " + Math.max(5, Math.min(120, secs)) + " s" + (Minecraft.getInstance().isLocalServer() ? " (the camera turns one full circle)" : " (stand still; nothing is sent to the server)") + "...");
                     else print("§cJoin a world first (or a benchmark is already running).");
                 }
             }
@@ -190,8 +189,8 @@ public class CommandManager {
             case "load" -> { EvadeClient.config.load(); print("Config loaded."); }
             case "menu", "gui", "evade" -> {
                 // After the chat screen has closed, or it would close the menu straight away.
-                MinecraftClient mc = MinecraftClient.getInstance();
-                mc.send(() -> mc.setScreen(new EvadeMenu()));
+                Minecraft mc = Minecraft.getInstance();
+                mc.schedule(() -> mc.setScreen(new EvadeMenu()));
             }
             default -> {
                 Module owner = commandOwner(a[0]);
@@ -416,7 +415,7 @@ public class CommandManager {
         String raw = typed.trim().toLowerCase(Locale.ROOT);
         String flat = ModuleManager.normalize(raw);
         if (raw.isEmpty()) throw new CommandError("Name a key, or none.");
-        if (flat.equals("none") || flat.equals("unbind") || flat.equals("clear")) return GLFW.GLFW_KEY_UNKNOWN;
+        if (flat.equals("none") || flat.equals("unbind") || flat.equals("clear")) return Keys.NONE;
 
         int button = -1;
         if (flat.equals("middle") || flat.equals("mmb") || flat.equals("middlemouse") || flat.equals("mousemiddle")) button = 2;
@@ -430,10 +429,10 @@ public class CommandManager {
         if (alias == null) alias = KEY_ALIASES.get(flat);
         if (alias == null && flat.matches("(numpad|kp)\\d")) alias = "keypad." + flat.charAt(flat.length() - 1);
         String dotted = alias != null ? alias : String.join(".", raw.split("[\\s_\\-]+"));
-        InputUtil.Key key = InputUtil.fromTranslationKey("key.keyboard." + dotted);
-        if (key == InputUtil.UNKNOWN_KEY || key.getCategory() != InputUtil.Type.KEYSYM || !KeySetting.isValidKey(key.getCode()))
+        InputConstants.Key key = InputConstants.getKey("key.keyboard." + dotted);
+        if (key == InputConstants.UNKNOWN || key.getType() != Keys.KEYBOARD || !KeySetting.isValidKey(key.getValue()))
             throw new CommandError("Unknown key \"" + typed.trim() + "\".");
-        return key.getCode();
+        return key.getValue();
     }
 
     private static void warnConflicts(int code, Object self) {
@@ -518,8 +517,8 @@ public class CommandManager {
     }
 
     public static void print(String msg) {
-        MinecraftClient mc = MinecraftClient.getInstance();
-        if (mc.inGameHud == null) return;
-        mc.inGameHud.getChatHud().addMessage(Text.literal("§c§lEVADE §8» §r" + msg));
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.gui == null) return;
+        mc.gui.getChat().addMessage(Component.literal("§c§lEVADE §8» §r" + msg));
     }
 }

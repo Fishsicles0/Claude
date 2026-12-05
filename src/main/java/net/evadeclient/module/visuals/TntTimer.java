@@ -12,18 +12,17 @@ import net.evadeclient.setting.ModeSetting;
 import net.evadeclient.setting.NumberSetting;
 import net.evadeclient.util.Projection;
 import net.evadeclient.util.Theme;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.TntEntity;
-import net.minecraft.entity.vehicle.TntMinecartEntity;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.util.Mth;
 import net.minecraft.util.Util;
-import net.minecraft.util.hit.HitResult;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.RaycastContext;
-
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.item.PrimedTnt;
+import net.minecraft.world.entity.vehicle.minecart.MinecartTNT;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -80,7 +79,7 @@ public class TntTimer extends Module {
     /** The fuse each TNT had when first seen (at least {@link #DEFAULT_FUSE}), the bar's full length. */
     private final Int2IntOpenHashMap startFuse = new Int2IntOpenHashMap();
     private final IntOpenHashSet seen = new IntOpenHashSet();
-    private ClientWorld trackedWorld;
+    private ClientLevel trackedWorld;
     private int shown;
 
     public TntTimer() {
@@ -105,30 +104,30 @@ public class TntTimer extends Module {
 
     @Override
     public void onTick() {
-        if (mc.world == null || mc.player == null) return;
-        if (mc.world != trackedWorld) {
+        if (mc.level == null || mc.player == null) return;
+        if (mc.level != trackedWorld) {
             clear();
-            trackedWorld = mc.world;
+            trackedWorld = mc.level;
         }
-        Vec3d cam = mc.gameRenderer.getCamera().getCameraPos();
+        Vec3 cam = mc.gameRenderer.getMainCamera().position();
         double r2 = range.get() * range.get();
         double below = showBelow.get();
         candidates.clear();
         seen.clear();
-        for (Entity e : mc.world.getEntities()) {
+        for (Entity e : mc.level.entitiesForRendering()) {
             int fuse = fuseOf(e);
             if (fuse < 0 || e.isRemoved()) continue;
             int id = e.getId();
             seen.add(id);
             if (!startFuse.containsKey(id)) startFuse.put(id, Math.max(DEFAULT_FUSE, fuse));
-            if (e.squaredDistanceTo(mc.player) > r2) continue;
+            if (e.distanceToSqr(mc.player) > r2) continue;
             // One tick of slack: the HUD counts down between ticks, so it may dip under the threshold before the next.
             if (below > 0 && (fuse - 1) / 20.0 > below) continue;
             candidates.add(e);
         }
         startFuse.keySet().removeIf(id -> !seen.contains(id));
 
-        candidates.sort(Comparator.comparingDouble(e -> e.squaredDistanceTo(cam)));
+        candidates.sort(Comparator.comparingDouble(e -> e.distanceToSqr(cam)));
         tracked.clear();
         int max = maxTimers.getInt();
         for (Entity e : candidates) {
@@ -140,8 +139,8 @@ public class TntTimer extends Module {
 
     /** The fuse of primed TNT or a primed cart (when Minecarts is on), or -1 for anything else. */
     private int fuseOf(Entity e) {
-        if (e instanceof TntEntity tnt) return tnt.getFuse();
-        if (e instanceof TntMinecartEntity cart && minecarts.get() && cart.isPrimed()) return cart.getFuseTicks();
+        if (e instanceof PrimedTnt tnt) return tnt.getFuse();
+        if (e instanceof MinecartTNT cart && minecarts.get() && cart.isPrimed()) return cart.getFuse();
         return -1;
     }
 
@@ -149,22 +148,22 @@ public class TntTimer extends Module {
      * Whether nothing solid stands between the camera and the TNT's middle or its top. Uses the blocks' camera
      * shapes, so glass and panes (which you can see through) don't hide it.
      */
-    private boolean canSee(Vec3d cam, Entity e) {
-        Box b = e.getBoundingBox();
-        Vec3d mid = b.getCenter();
-        return clearLine(cam, mid) || clearLine(cam, new Vec3d(mid.x, b.maxY, mid.z));
+    private boolean canSee(Vec3 cam, Entity e) {
+        AABB b = e.getBoundingBox();
+        Vec3 mid = b.getCenter();
+        return clearLine(cam, mid) || clearLine(cam, new Vec3(mid.x, b.maxY, mid.z));
     }
 
-    private boolean clearLine(Vec3d from, Vec3d to) {
-        return mc.world.raycast(new RaycastContext(from, to, RaycastContext.ShapeType.VISUAL,
-                RaycastContext.FluidHandling.NONE, mc.player)).getType() == HitResult.Type.MISS;
+    private boolean clearLine(Vec3 from, Vec3 to) {
+        return mc.level.clip(new ClipContext(from, to, ClipContext.Block.VISUAL,
+                ClipContext.Fluid.NONE, mc.player)).getType() == HitResult.Type.MISS;
     }
 
     @Override
-    public void onHud(DrawContext ctx, float tickDelta) {
+    public void onHud(GuiGraphics ctx, float tickDelta) {
         shown = 0;
-        if (mc.world == null || mc.player == null || mc.world != trackedWorld || tracked.isEmpty()) return;
-        Vec3d cam = mc.gameRenderer.getCamera().getCameraPos();
+        if (mc.level == null || mc.player == null || mc.level != trackedWorld || tracked.isEmpty()) return;
+        Vec3 cam = mc.gameRenderer.getMainCamera().position();
         double below = showBelow.get();
         boolean ticksFmt = format.is("Ticks"), barOnly = format.is("Bar");
         boolean bar = barOnly || format.is("Seconds+Bar");
@@ -179,40 +178,40 @@ public class TntTimer extends Module {
             float secs = ticks / 20f;
             if (below > 0 && secs > below) continue;
 
-            Vec3d pos = e.getLerpedPos(tickDelta).add(0, e.getHeight() + heightOffset.get(), 0);
+            Vec3 pos = e.getPosition(tickDelta).add(0, e.getBbHeight() + heightOffset.get(), 0);
             double[] p = Projection.toScreen(pos);
             if (p == null) continue;
             float s = scale.getFloat();
-            if (distanceScaling.get()) s *= (float) MathHelper.clamp(12 / Math.max(0.001, pos.distanceTo(cam)), 0.4, 1.0);
+            if (distanceScaling.get()) s *= (float) Mth.clamp(12 / Math.max(0.001, pos.distanceTo(cam)), 0.4, 1.0);
 
-            boolean estimate = e instanceof TntMinecartEntity;
+            boolean estimate = e instanceof MinecartTNT;
             String text = barOnly ? null : (estimate ? "~" : "") + (ticksFmt
                     ? (int) Math.ceil(ticks) + "t"
                     : seconds(secs, decimals.getInt()));
             int color = color(secs);
 
-            ctx.getMatrices().pushMatrix();
-            ctx.getMatrices().translate((int) p[0], (int) p[1]); // whole pixels keep the text crisp at scale 1
-            ctx.getMatrices().scale(s, s);
+            ctx.pose().pushMatrix();
+            ctx.pose().translate((int) p[0], (int) p[1]); // whole pixels keep the text crisp at scale 1
+            ctx.pose().scale(s, s);
             if (text == null) {
                 // Bar alone: a slim gauge centred on the anchor.
                 int x = -BAR_ONLY_WIDTH / 2;
                 if (bgAlpha > 0) ctx.fill(x - 3, -3, x + BAR_ONLY_WIDTH + 3, 3, bgAlpha << 24);
                 drawBar(ctx, x, -1, BAR_ONLY_WIDTH, fraction(e, ticks), color);
             } else {
-                int w = mc.textRenderer.getWidth(text);
+                int w = mc.font.width(text);
                 int x = -w / 2, y = -4;
                 if (bgAlpha > 0) ctx.fill(x - 3, y - 2, x + w + 3, y + (bar ? 14 : 10), bgAlpha << 24);
-                ctx.drawText(mc.textRenderer, text, x, y, color, textShadow.get());
+                ctx.drawString(mc.font, text, x, y, color, textShadow.get());
                 if (bar) drawBar(ctx, x, y + 10, w, fraction(e, ticks), color);
             }
-            ctx.getMatrices().popMatrix();
+            ctx.pose().popMatrix();
             shown++;
         }
     }
 
     /** A 2 px tall gauge {@code width} wide, filled from the left to {@code frac}. */
-    private static void drawBar(DrawContext ctx, int x, int y, int width, float frac, int color) {
+    private static void drawBar(GuiGraphics ctx, int x, int y, int width, float frac, int color) {
         int filled = Math.round(width * frac);
         ctx.fill(x, y, x + width, y + 2, 0x40FFFFFF);
         if (filled > 0) ctx.fill(x, y, x + filled, y + 2, color);
@@ -221,13 +220,13 @@ public class TntTimer extends Module {
     /** How much of this TNT's fuse is left, 0 to 1. */
     private float fraction(Entity e, float ticks) {
         int start = Math.max(1, startFuse.getOrDefault(e.getId(), DEFAULT_FUSE));
-        return MathHelper.clamp(ticks / start, 0f, 1f);
+        return Mth.clamp(ticks / start, 0f, 1f);
     }
 
     /** The label colour for {@code secs} left, flashing white at 4 Hz in the last Flash Below seconds. */
     private int color(float secs) {
         double flash = flashBelow.get();
-        if (flash > 0 && secs <= flash && (Util.getMeasuringTimeMs() / 125) % 2 == 0) return 0xFFFFFFFF;
+        if (flash > 0 && secs <= flash && (Util.getMillis() / 125) % 2 == 0) return 0xFFFFFFFF;
         int safe = safeColor.get() | 0xFF000000, danger = dangerColor.get() | 0xFF000000;
         float at = dangerAt.getFloat();
         if (colorMode.is("Static")) return safe;

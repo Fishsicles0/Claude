@@ -57,7 +57,7 @@ public final class SocialTest {
         int[] got = ctx.computeOnClient(c -> {
             var p = c.player;
             PartyPing.receive(new PartyPing.Ping(UUID.randomUUID(), "Dex", p.getX() + 6, p.getY(), p.getZ(),
-                    c.world.getRegistryKey().getValue().toString(), "danger", System.currentTimeMillis()));
+                    c.level.dimension().identifier().toString(), "danger", System.currentTimeMillis()));
             PartyPing.receive(new PartyPing.Ping(UUID.randomUUID(), "Elsewhere", 0, 64, 0, "minecraft:the_end", "loot", System.currentTimeMillis()));
             return new int[]{PartyPing.active().size(), PartyPing.minimapDots().size()};
         });
@@ -67,7 +67,7 @@ public final class SocialTest {
 
         // 2. Send and receive in loopback: a ping at the crosshair goes out and comes back from "Loopback".
         ctx.runOnClient(c -> {
-            c.player.setPitch(55);
+            c.player.setXRot(55);
             EvadeClient.modules.get(PartyPing.class).pingAtCrosshair("location", true);
         });
         ctx.waitTicks(2);
@@ -76,7 +76,7 @@ public final class SocialTest {
 
         // 3. Pings fade out after 10 s.
         boolean expired = ctx.computeOnClient(c -> {
-            PartyPing.receive(new PartyPing.Ping(UUID.randomUUID(), "Old", 0, 0, 0, c.world.getRegistryKey().getValue().toString(), "location",
+            PartyPing.receive(new PartyPing.Ping(UUID.randomUUID(), "Old", 0, 0, 0, c.level.dimension().identifier().toString(), "location",
                     System.currentTimeMillis() - PartyPing.LIFE_MS - 1));
             return PartyPing.active().stream().noneMatch(p -> p.name().equals("Old"));
         });
@@ -88,7 +88,7 @@ public final class SocialTest {
             var pp = EvadeClient.modules.get(PartyPing.class);
             int before = pp.isEnabled() ? 1 : 0;
             PartyPing.receive(new PartyPing.Ping(UUID.randomUUID(), "Blocked", c.player.getX(), c.player.getY(), c.player.getZ(),
-                    c.world.getRegistryKey().getValue().toString(), "location", System.currentTimeMillis()));
+                    c.level.dimension().identifier().toString(), "location", System.currentTimeMillis()));
             int shown = (int) PartyPing.active().stream().filter(p -> p.name().equals("Blocked")).count();
             ServerRules.set(Set.of());
             return new int[]{before, shown, pp.isEnabled() ? 1 : 0};
@@ -97,12 +97,12 @@ public final class SocialTest {
 
         // 5. Server events: a state snapshot, a friend coming online, and a ping event, as the socket would deliver them.
         String st = ctx.computeOnClient(c -> {
-            UUID me = c.getSession().getUuidOrNull() != null ? c.getSession().getUuidOrNull() : new UUID(0, 2);
+            UUID me = c.getUser().getProfileId() != null ? c.getUser().getProfileId() : new UUID(0, 2);
             SocialClient.injectForTest(state(me));
             SocialClient.injectForTest("{\"type\":\"friend.status\",\"uuid\":\"33333333333333333333333333333333\",\"name\":\"Kaito\",\"online\":true,\"server\":\"mc.example.org\"}");
             SocialClient.injectForTest("{\"type\":\"ping\",\"from\":{\"uuid\":\"11111111111111111111111111111111\",\"name\":\"Dex\"},\"x\":"
                     + (c.player.getX() + 3) + ",\"y\":" + c.player.getY() + ",\"z\":" + c.player.getZ()
-                    + ",\"dimension\":\"" + c.world.getRegistryKey().getValue() + "\",\"kind\":\"loot\",\"at\":0}");
+                    + ",\"dimension\":\"" + c.level.dimension().identifier() + "\",\"kind\":\"loot\",\"at\":0}");
             var s = SocialClient.state();
             return s.friends().size() + "/" + s.onlineFriends() + "/" + s.incoming().size() + "/" + s.invites().size() + "/"
                     + (s.party() == null ? 0 : s.party().members().size()) + "/" + s.friends().get(0).name();
@@ -125,7 +125,7 @@ public final class SocialTest {
         try (TestSingleplayerContext sp = ctx.worldBuilder().create()) {
             sp.getClientWorld().waitForChunksRender();
             ctx.getInput().resizeWindow(1920, 1080);
-            ctx.runOnClient(c -> { c.options.getGuiScale().setValue(2); c.onResolutionChanged(); });
+            ctx.runOnClient(c -> { c.options.guiScale().set(2); c.resizeDisplay(); });
             ctx.runOnClient(c -> Friends.get().activate());
             run(ctx, sp);
             String[] tabs = {"friends", "requests", "party", "chat", "settings"};

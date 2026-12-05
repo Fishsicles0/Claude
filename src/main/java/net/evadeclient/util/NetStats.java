@@ -1,8 +1,8 @@
 package net.evadeclient.util;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.network.ClientConnection;
-import net.minecraft.network.packet.c2s.query.QueryPingC2SPacket;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.Connection;
+import net.minecraft.network.protocol.ping.ServerboundPingRequestPacket;
 import net.minecraft.util.Util;
 
 /**
@@ -17,7 +17,7 @@ public final class NetStats {
     /** Arrival of the newest packet on the play connection (System.nanoTime), or 0 before any. Set on the network thread. */
     private static volatile long lastReceivedNs;
     /** The connection {@link #lastReceivedNs} belongs to (identity only). */
-    private static volatile ClientConnection lastConnection;
+    private static volatile Connection lastConnection;
 
     /** Ping history, newest last: round trips in ms. Written on the network thread, read on the render thread. */
     public static final int PING_CAPACITY = 600;
@@ -30,14 +30,14 @@ public final class NetStats {
     // ------------------------------------------------------------------ receive time
 
     /** ClientConnectionWatchMixin: a packet arrived on {@code connection}. Network thread; cheap. */
-    public static void onReceive(ClientConnection connection) {
+    public static void onReceive(Connection connection) {
         lastConnection = connection;
         lastReceivedNs = System.nanoTime();
     }
 
     /** The play connection, or null outside a server/world. */
-    public static ClientConnection connection() {
-        var nh = MinecraftClient.getInstance().getNetworkHandler();
+    public static Connection connection() {
+        var nh = Minecraft.getInstance().getConnection();
         return nh == null ? null : nh.getConnection();
     }
 
@@ -46,7 +46,7 @@ public final class NetStats {
      * arrived on it yet, so a fresh join never reads as silent).
      */
     public static double silentSeconds() {
-        ClientConnection c = connection();
+        Connection c = connection();
         if (c == null || c != lastConnection || lastReceivedNs == 0) return 0;
         return Math.max(0, (System.nanoTime() - lastReceivedNs) / 1e9);
     }
@@ -61,14 +61,14 @@ public final class NetStats {
 
     /** Packets received per second on the play connection (vanilla's smoothed counter), or -1 when not connected. */
     public static float packetsIn() {
-        ClientConnection c = connection();
-        return c == null ? -1 : c.getAveragePacketsReceived();
+        Connection c = connection();
+        return c == null ? -1 : c.getAverageReceivedPackets();
     }
 
     /** Packets sent per second on the play connection (vanilla's smoothed counter), or -1 when not connected. */
     public static float packetsOut() {
-        ClientConnection c = connection();
-        return c == null ? -1 : c.getAveragePacketsSent();
+        Connection c = connection();
+        return c == null ? -1 : c.getAverageSentPackets();
     }
 
     // ------------------------------------------------------------------ ping
@@ -78,18 +78,18 @@ public final class NetStats {
      * The answer comes back through {@link #onPingResult}. Never in singleplayer, where there is no network.
      */
     public static void queryPing(long intervalMs) {
-        MinecraftClient mc = MinecraftClient.getInstance();
-        var nh = mc.getNetworkHandler();
-        if (nh == null || mc.isInSingleplayer()) return;
-        long now = Util.getMeasuringTimeMs();
+        Minecraft mc = Minecraft.getInstance();
+        var nh = mc.getConnection();
+        if (nh == null || mc.isLocalServer()) return;
+        long now = Util.getMillis();
         if (now - lastQueryMs < intervalMs) return;
         lastQueryMs = now;
-        nh.sendPacket(new QueryPingC2SPacket(now));
+        nh.send(new ServerboundPingRequestPacket(now));
     }
 
     /** PingResultMixin: a ping query came back (network thread). {@code startMs} is what the query carried. */
     public static void onPingResult(long startMs) {
-        long rtt = Util.getMeasuringTimeMs() - startMs;
+        long rtt = Util.getMillis() - startMs;
         if (rtt < 0 || rtt > 60_000) return;
         record((int) rtt);
     }

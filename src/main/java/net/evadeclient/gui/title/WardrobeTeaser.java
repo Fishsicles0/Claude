@@ -6,7 +6,7 @@ import net.evadeclient.cosmetics.Loadout;
 import net.evadeclient.cosmetics.Wardrobe;
 import net.evadeclient.module.misc.Cosmetics;
 import net.evadeclient.util.Theme;
-import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.GuiGraphics;
 
 /**
  * The main menu's Wardrobe card: you, turning slowly on a small 3D stand in what you have equipped, beside a line
@@ -53,14 +53,14 @@ public final class WardrobeTeaser {
      * elliptical contact shadow, a faint additive red pool and a thin ring catching the light), so the figure stands
      * on something instead of floating over a red smear.
      */
-    public static void floor(DrawContext ctx, int x1, int y1, int x2, int y2, float alpha) {
+    public static void floor(GuiGraphics ctx, int x1, int y1, int x2, int y2, float alpha) {
         if (alpha <= 0.01f || x2 - x1 < 8) return;
         float cx = (x1 + x2) / 2f, fy = y2 - 1.5f, rx = (x2 - x1) * 0.40f, ry = Math.max(3f, rx * 0.17f);
         if (!net.evadeclient.render.ui.UiShape.available()) {
             TitleArt.glow(ctx, Math.round(cx), Math.round(fy), Math.round(rx * 2.4f), Math.round(ry * 3), Theme.alpha(Theme.RED, 0.30f * alpha));
             return;
         }
-        var m = ctx.getMatrices();
+        var m = ctx.pose();
         m.pushMatrix();
         try {
             m.translate(cx, fy);
@@ -82,7 +82,7 @@ public final class WardrobeTeaser {
      * The turning figure in (x1, y1)-(x2, y2) (GUI px: the special element ignores the matrix). {@code turn} false holds
      * it at a three-quarter view (Reduce Motion).
      */
-    public static void figure(DrawContext ctx, net.minecraft.entity.player.SkinTextures skin, int x1, int y1, int x2, int y2,
+    public static void figure(GuiGraphics ctx, net.minecraft.world.entity.player.PlayerSkin skin, int x1, int y1, int x2, int y2,
                               boolean turn, float alpha) {
         if (alpha <= 0.01f || x2 - x1 < 8 || y2 - y1 < 16) return;
         if (!preloaded) {

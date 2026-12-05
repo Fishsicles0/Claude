@@ -88,7 +88,7 @@ final class Content {
     static String facets(Type t, String category, boolean clientOnly) {
         List<String> f = new ArrayList<>();
         f.add("[\"project_type:" + t.api + "\"]");
-        f.add("[\"versions:" + InstallerCore.MC_VERSION + "\"]");
+        f.add("[\"versions:" + InstallerCore.mc() + "\"]");
         switch (t) {
             case MOD, MODPACK -> f.add("[\"categories:fabric\"]");
             case SHADER -> f.add("[\"categories:iris\",\"categories:optifine\"]");
@@ -234,7 +234,7 @@ final class Content {
         Path dir = folder(gameDir, t, world);
         p.update(0.05, "Finding " + hit.title());
         ContentApi.Version v = ContentApi.newest(hit.projectId(), t.loaders);
-        if (v == null) throw new IOException(hit.title() + " has no " + t.one() + " for Minecraft " + InstallerCore.MC_VERSION);
+        if (v == null) throw new IOException(hit.title() + " has no " + t.one() + " for Minecraft " + InstallerCore.mc());
         String file = localName(v.filename());
         if (!InstallerCore.plainName(file) || !file.toLowerCase(Locale.ROOT).endsWith(".zip")) throw new IOException("Modrinth sent an unexpected file name: " + file);
         Files.createDirectories(dir);

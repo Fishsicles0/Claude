@@ -1,17 +1,17 @@
 package net.evadeclient.gametest;
 
+import net.evadeclient.util.GameUi;
 import net.evadeclient.EvadeClient;
 import net.evadeclient.gui.EvadeMenu;
 import net.evadeclient.module.Module;
 import net.evadeclient.setting.Setting;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
-import net.minecraft.registry.RegistryKey;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.Heightmap;
-import net.minecraft.world.biome.Biome;
-import net.minecraft.world.biome.BiomeKeys;
-
+import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.biome.Biomes;
+import net.minecraft.world.level.levelgen.Heightmap;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
@@ -25,15 +25,15 @@ import java.nio.file.StandardCopyOption;
  * ./gradlew runClientGameTest -q}. Shots are copied to {@code -Devade.sitescenes.dir} (default ../site-scenes).
  */
 final class SiteScenes {
-    private record Spot(String name, RegistryKey<Biome> biome, float yaw, float pitch, String time) {}
+    private record Spot(String name, ResourceKey<Biome> biome, float yaw, float pitch, String time) {}
 
     private static final Spot[] SPOTS = {
-            new Spot("cherry", BiomeKeys.CHERRY_GROVE, 135f, 18f, "1500"),
-            new Spot("taiga", BiomeKeys.TAIGA, 30f, 6f, "1000"),
-            new Spot("forest", BiomeKeys.BIRCH_FOREST, 60f, 16f, "2500"),
-            new Spot("meadow", BiomeKeys.MEADOW, 200f, 14f, "1200"),
-            new Spot("peaks", BiomeKeys.STONY_PEAKS, 300f, 14f, "11600"),
-            new Spot("savanna", BiomeKeys.SAVANNA, 250f, 12f, "11400"),
+            new Spot("cherry", Biomes.CHERRY_GROVE, 135f, 18f, "1500"),
+            new Spot("taiga", Biomes.TAIGA, 30f, 6f, "1000"),
+            new Spot("forest", Biomes.BIRCH_FOREST, 60f, 16f, "2500"),
+            new Spot("meadow", Biomes.MEADOW, 200f, 14f, "1200"),
+            new Spot("peaks", Biomes.STONY_PEAKS, 300f, 14f, "11600"),
+            new Spot("savanna", Biomes.SAVANNA, 250f, 12f, "11400"),
     };
 
     static void run(ClientGameTestContext ctx) {
@@ -41,15 +41,15 @@ final class SiteScenes {
         String only = System.getProperty("evade.sitescenes.only", "");
         try (TestSingleplayerContext sp = ctx.worldBuilder().setUseConsistentSettings(false).adjustSettings(c -> {
             c.setSeed("evadesite");
-            c.setCheatsEnabled(true);
+            c.setAllowCommands(true);
         }).create()) {
             Files.createDirectories(out);
             ctx.getInput().resizeWindow(1920, 1080);
             ctx.runOnClient(c -> {
-                c.options.getGuiScale().setValue(2);
-                c.options.getViewDistance().setValue(10);
-                c.options.getFov().setValue(80);
-                c.onResolutionChanged();
+                c.options.guiScale().set(2);
+                c.options.renderDistance().set(10);
+                c.options.fov().set(80);
+                c.resizeDisplay();
             });
             cmd(sp, "gamerule advance_time false");
             cmd(sp, "gamerule advance_weather false");
@@ -74,7 +74,7 @@ final class SiteScenes {
                 cmd(sp, "time set " + s.time());
                 cmd(sp, String.format(java.util.Locale.ROOT, "tp @p %d.5 %d %d.5 %.1f %.1f", p.getX(), p.getY(), p.getZ(), s.yaw(), s.pitch()));
                 sp.getServer().runOnServer(server -> {
-                    for (var pl : server.getPlayerManager().getPlayerList()) { pl.getAbilities().flying = true; pl.sendAbilitiesUpdate(); }
+                    for (var pl : server.getPlayerList().getPlayers()) { pl.getAbilities().flying = true; pl.onUpdateAbilities(); }
                 });
                 ctx.runOnClient(c -> c.player.getInventory().setSelectedSlot(5));
                 ctx.waitTicks(60);
@@ -82,10 +82,10 @@ final class SiteScenes {
                 ctx.waitTicks(300);
                 settle(sp);
                 ctx.runOnClient(c -> c.getToastManager().clear());
-                ctx.runOnClient(c -> c.options.hudHidden = true);
+                ctx.runOnClient(c -> GameUi.setHudHidden(true));
                 ctx.waitTicks(4);
                 shot(ctx, out, s.name() + "-clean");
-                ctx.runOnClient(c -> c.options.hudHidden = false);
+                ctx.runOnClient(c -> GameUi.setHudHidden(false));
                 ctx.waitTicks(4);
                 shot(ctx, out, s.name() + "-hud");
                 ctx.setScreen(EvadeMenu::new);
@@ -124,17 +124,17 @@ final class SiteScenes {
     }
 
     /** A view a few blocks above the ground in the biome nearest the world spawn. */
-    private static BlockPos find(TestSingleplayerContext sp, RegistryKey<Biome> biome) {
+    private static BlockPos find(TestSingleplayerContext sp, ResourceKey<Biome> biome) {
         return sp.getServer().computeOnServer(server -> {
-            var w = server.getOverworld();
-            var found = w.locateBiome(b -> b.matchesKey(biome), new BlockPos(0, 80, 0), 6000, 32, 64);
+            var w = server.overworld();
+            var found = w.findClosestBiome3d(b -> b.is(biome), new BlockPos(0, 80, 0), 6000, 32, 64);
             if (found == null) return null;
             BlockPos c = found.getFirst();
             w.getChunk(c.getX() >> 4, c.getZ() >> 4);
             int y = 0;
             for (int dx = -12; dx <= 12; dx += 4) for (int dz = -12; dz <= 12; dz += 4)
-                y = Math.max(y, w.getTopY(Heightmap.Type.MOTION_BLOCKING, c.getX() + dx, c.getZ() + dz));
-            boolean low = biome == BiomeKeys.TAIGA;
+                y = Math.max(y, w.getHeight(Heightmap.Types.MOTION_BLOCKING, c.getX() + dx, c.getZ() + dz));
+            boolean low = biome == Biomes.TAIGA;
             return new BlockPos(c.getX(), Math.max(y, w.getSeaLevel()) + (low ? 4 : 10), c.getZ());
         });
     }

@@ -1,10 +1,10 @@
 package net.evadeclient.gui.kit;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import net.evadeclient.gui.Motion;
 import net.evadeclient.util.Theme;
 import net.evadeclient.util.Tokens;
 import net.evadeclient.util.UiFont.Role;
-import org.lwjgl.glfw.GLFW;
 
 import java.util.List;
 import java.util.function.Consumer;
@@ -84,8 +84,8 @@ public final class Tabs {
         if ((st & Kit.FOCUSED) != 0) Paint.focusRing(k, x - 4, y, x + Math.min(maxW, total) + 4, y + H, Tokens.R_SM, Tokens.FOCUS_RING);
         k.hit(id, x, y, x, y, () -> {});
         k.onKey(id, (key, mods) -> {
-            if (key == GLFW.GLFW_KEY_LEFT) { onPick.accept(tabs.get(Math.max(0, sel - 1))); return true; }
-            if (key == GLFW.GLFW_KEY_RIGHT) { onPick.accept(tabs.get(Math.min(n - 1, sel + 1))); return true; }
+            if (key == InputConstants.KEY_LEFT) { onPick.accept(tabs.get(Math.max(0, sel - 1))); return true; }
+            if (key == InputConstants.KEY_RIGHT) { onPick.accept(tabs.get(Math.min(n - 1, sel + 1))); return true; }
             return false;
         });
         return total;

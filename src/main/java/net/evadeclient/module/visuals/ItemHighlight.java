@@ -6,8 +6,8 @@ import net.evadeclient.module.Module;
 import net.evadeclient.setting.ColorSetting;
 import net.evadeclient.setting.ItemListSetting;
 import net.evadeclient.setting.ModeSetting;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.item.ItemStack;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.world.item.ItemStack;
 
 /**
  * Tints the slots that hold items you choose, in any inventory or container you have open, so they stand out at a
@@ -40,7 +40,7 @@ public class ItemHighlight extends Module {
     }
 
     /** From ItemHighlightSlotMixin before a slot's item is drawn: the highlight behind it. */
-    public static void drawSlot(DrawContext ctx, ItemStack stack, int x, int y) {
+    public static void drawSlot(GuiGraphics ctx, ItemStack stack, int x, int y) {
         ItemHighlight h = active();
         if (h == null || !h.highlights(stack)) return;
         int c = h.color.get();

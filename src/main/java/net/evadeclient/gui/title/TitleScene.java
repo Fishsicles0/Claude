@@ -3,10 +3,10 @@ package net.evadeclient.gui.title;
 import net.evadeclient.gui.Motion;
 import net.evadeclient.mixin.RotatingCubeMapAccessor;
 import net.evadeclient.util.Theme;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.RenderPipelines;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.RotatingCubeMapRenderer;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.PanoramaRenderer;
+import net.minecraft.client.renderer.RenderPipelines;
 
 /**
  * The living part of the main menu's backdrop: the game's panorama drawn with a gentle mouse parallax (it keeps the
@@ -65,7 +65,7 @@ public final class TitleScene {
      * Advances the game's rotation like vanilla does when {@code rotate}. Falls back to the vanilla call if the
      * accessor isn't there (another mod replaced the renderer).
      */
-    public void panorama(DrawContext ctx, int w, int h, boolean rotate, boolean overlay) {
+    public void panorama(GuiGraphics ctx, int w, int h, boolean rotate, boolean overlay) {
         panorama(ctx, w, h, rotate, overlay, Float.NaN);
     }
 
@@ -73,30 +73,43 @@ public final class TitleScene {
     public static final float SWAY = 6f, SWAY_PERIOD = 48f;
 
     /**
-     * As {@link #panorama(DrawContext, int, int, boolean, boolean)}, but with the panorama art-directed: held at turn
+     * As {@link #panorama(GuiGraphics, int, int, boolean, boolean)}, but with the panorama art-directed: held at turn
      * {@code pinned} (see {@link PanoramaYaw}), swaying gently around it instead of spinning (NaN: spin as vanilla).
      */
-    public void panorama(DrawContext ctx, int w, int h, boolean rotate, boolean overlay, float pinned) {
-        MinecraftClient mc = MinecraftClient.getInstance();
-        RotatingCubeMapRenderer r = mc.gameRenderer.getRotatingPanoramaRenderer();
+    public void panorama(GuiGraphics ctx, int w, int h, boolean rotate, boolean overlay, float pinned) {
+        Minecraft mc = Minecraft.getInstance();
+        PanoramaRenderer r = mc.gameRenderer.getPanorama();
+        //#if MC26
+        //$$ if (!((Object) r instanceof RotatingCubeMapAccessor a)) {
+        //$$     r.extractRenderState(ctx, w, h);
+        //$$     return;
+        //$$ }
+        //#else
         if (!(r instanceof RotatingCubeMapAccessor a) || a.evade$cubeMap() == null) {
             r.render(ctx, w, h, rotate);
             return;
         }
+        //#endif
         float turn = a.evade$turn();
         if (!Float.isNaN(pinned)) {
             turn = pinned + (rotate ? SWAY * (float) Math.sin(Intro.now() / 1000.0 * Math.PI * 2 / SWAY_PERIOD) : 0f);
             if (turn < 0) turn += 360f;
             a.evade$setTurn(turn);
         } else if (rotate) {
-            float step = (float) (mc.getRenderTickCounter().getFixedDeltaTicks() * mc.options.getPanoramaSpeed().getValue());
+            float step = (float) (mc.getDeltaTracker().getRealtimeDeltaTicks() * mc.options.panoramaSpeed().get());
             turn += step * 0.1f;
             if (turn > 360f) turn -= 360f;
             a.evade$setTurn(turn);
         }
-        a.evade$cubeMap().draw(mc, 10f + my.x * PITCH_RANGE, -turn - mx.x * YAW_RANGE);
+        //#if MC26
+        //$$ // 26.x draws the cube map from the GUI state, which only carries the turn: no up-and-down parallax there.
+        //$$ mc.gameRenderer.gameRenderState().guiRenderState.panoramaRenderState =
+        //$$         new net.minecraft.client.renderer.state.gui.PanoramaRenderState(-turn - mx.x * YAW_RANGE);
+        //#else
+        a.evade$cubeMap().render(mc, 10f + my.x * PITCH_RANGE, -turn - mx.x * YAW_RANGE);
+        //#endif
         // The game's soft overlay; the light variant leaves it out (its own veil covers the same ground in one pass).
-        if (overlay) ctx.drawTexture(RenderPipelines.GUI_TEXTURED, RotatingCubeMapRenderer.OVERLAY_TEXTURE, 0, 0, 0f, 0f, w, h, 16, 128, 16, 128);
+        if (overlay) ctx.blit(RenderPipelines.GUI_TEXTURED, PanoramaRenderer.PANORAMA_OVERLAY, 0, 0, 0f, 0f, w, h, 16, 128, 16, 128);
     }
 
     /**
@@ -104,7 +117,7 @@ public final class TitleScene {
      * modulo its period. Near ones are bigger, faster, brighter and shift more with the parallax. They fade in at
      * the bottom and out near the top. {@code alpha} scales them all (the intro).
      */
-    public void embers(DrawContext ctx, int w, int h, float alpha, boolean motion, boolean light) {
+    public void embers(GuiGraphics ctx, int w, int h, float alpha, boolean motion, boolean light) {
         if (alpha <= 0.01f || w <= 0 || h <= 0) return;
         int count = light ? EMBERS_LIGHT : EMBERS;
         double t = motion ? Intro.now() / 1000.0 : 40.0;

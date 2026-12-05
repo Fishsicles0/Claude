@@ -1,15 +1,14 @@
 package net.evadeclient.setting;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.item.Item;
-import net.minecraft.item.Items;
-import net.minecraft.registry.Registries;
-import net.minecraft.util.Identifier;
-
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
 
 /**
  * A list of items (or a single item), saved as item ids separated by commas so it reads like the text settings it
@@ -33,7 +32,7 @@ public class ItemListSetting extends StringSetting {
         super(name, value, hint);
         this.single = single;
         maxLength(single ? 96 : 1024);
-        onClick(() -> net.evadeclient.gui.ItemPickerScreen.open(MinecraftClient.getInstance().currentScreen, this));
+        onClick(() -> net.evadeclient.gui.ItemPickerScreen.open(Minecraft.getInstance().screen, this));
     }
 
     public boolean isSingle() { return single; }
@@ -65,7 +64,7 @@ public class ItemListSetting extends StringSetting {
         List<String> ids = new ArrayList<>();
         for (Item i : items) {
             if (i == null || i == Items.AIR) continue;
-            ids.add(Registries.ITEM.getId(i).toString());
+            ids.add(BuiltInRegistries.ITEM.getKey(i).toString());
             if (single) break;
         }
         set(String.join(",", ids));
@@ -77,8 +76,8 @@ public class ItemListSetting extends StringSetting {
         String s = id.strip();
         if (s.isEmpty()) return null;
         Identifier key = Identifier.tryParse(s.contains(":") ? s : "minecraft:" + s);
-        if (key == null || !Registries.ITEM.containsId(key)) return null;
-        Item item = Registries.ITEM.get(key);
+        if (key == null || !BuiltInRegistries.ITEM.containsKey(key)) return null;
+        Item item = BuiltInRegistries.ITEM.getValue(key);
         return item == Items.AIR ? null : item;
     }
 }

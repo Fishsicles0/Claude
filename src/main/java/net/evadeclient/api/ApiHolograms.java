@@ -4,11 +4,10 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import net.evadeclient.util.Projection;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.font.TextRenderer;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.util.math.Vec3d;
-
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.world.phys.Vec3;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -20,7 +19,7 @@ import java.util.Map;
  * (never through walls). Section-sign colour codes work in the lines.
  */
 public final class ApiHolograms {
-    private record Hologram(String id, Vec3d pos, List<String> lines, String dim) {}
+    private record Hologram(String id, Vec3 pos, List<String> lines, String dim) {}
 
     static final int MAX = 64, MAX_LINES = 8;
     static final double RANGE = 48;
@@ -50,7 +49,7 @@ public final class ApiHolograms {
                     if (!text.isEmpty()) lines.add(text);
                 }
                 if (lines.isEmpty()) return false;
-                holograms.put(id, new Hologram(id, new Vec3d(ApiJson.num(o, "x", 0), ApiJson.num(o, "y", 0), ApiJson.num(o, "z", 0)),
+                holograms.put(id, new Hologram(id, new Vec3(ApiJson.num(o, "x", 0), ApiJson.num(o, "y", 0), ApiJson.num(o, "z", 0)),
                         List.copyOf(lines), ApiJson.dimension(o, "dimension")));
                 return true;
             }
@@ -74,41 +73,41 @@ public final class ApiHolograms {
     /** Once a tick: holograms within range whose spot the camera can see. */
     static void tick() {
         inView.clear();
-        MinecraftClient mc = MinecraftClient.getInstance();
-        if (holograms.isEmpty() || mc.world == null || mc.player == null) return;
-        String here = mc.world.getRegistryKey().getValue().toString();
-        Vec3d cam = mc.gameRenderer.getCamera().getCameraPos();
+        Minecraft mc = Minecraft.getInstance();
+        if (holograms.isEmpty() || mc.level == null || mc.player == null) return;
+        String here = mc.level.dimension().identifier().toString();
+        Vec3 cam = mc.gameRenderer.getMainCamera().position();
         for (Hologram h : holograms.values()) {
             if (h.dim != null && !h.dim.equals(here)) continue;
-            if (h.pos.squaredDistanceTo(cam) > RANGE * RANGE) continue;
+            if (h.pos.distanceToSqr(cam) > RANGE * RANGE) continue;
             // The anchor, or the top line (which sits a little higher), must be in plain sight.
-            Vec3d top = h.pos.add(0, 0.25 * (h.lines.size() - 1), 0);
+            Vec3 top = h.pos.add(0, 0.25 * (h.lines.size() - 1), 0);
             // Rays stop just short of the text, so a hologram touching a block face still shows.
             if (ApiTeams.clearLine(mc, cam, shortOf(cam, h.pos)) || ApiTeams.clearLine(mc, cam, shortOf(cam, top))) inView.add(h);
         }
-        inView.sort((a, b) -> Double.compare(b.pos.squaredDistanceTo(cam), a.pos.squaredDistanceTo(cam)));
+        inView.sort((a, b) -> Double.compare(b.pos.distanceToSqr(cam), a.pos.distanceToSqr(cam)));
     }
 
     /** {@code to}, moved 0.3 blocks back towards {@code from}. */
-    private static Vec3d shortOf(Vec3d from, Vec3d to) {
-        Vec3d d = to.subtract(from);
+    private static Vec3 shortOf(Vec3 from, Vec3 to) {
+        Vec3 d = to.subtract(from);
         double len = d.length();
-        return len <= 0.3 ? from : to.subtract(d.multiply(0.3 / len));
+        return len <= 0.3 ? from : to.subtract(d.scale(0.3 / len));
     }
 
     /** The lines over each hologram in view, shrinking with distance like name tags. */
-    static void render(DrawContext ctx) {
+    static void render(GuiGraphics ctx) {
         if (inView.isEmpty()) return;
-        MinecraftClient mc = MinecraftClient.getInstance();
-        TextRenderer tr = mc.textRenderer;
-        Vec3d cam = mc.gameRenderer.getCamera().getCameraPos();
+        Minecraft mc = Minecraft.getInstance();
+        Font tr = mc.font;
+        Vec3 cam = mc.gameRenderer.getMainCamera().position();
         for (Hologram h : inView) {
             double[] sp = Projection.toScreen(h.pos);
             if (sp == null) continue;
             double dist = Math.max(0.001, h.pos.distanceTo(cam));
             float s = (float) Math.max(0.35, Math.min(1.5, 8 / dist));
             int n = h.lines.size();
-            var m = ctx.getMatrices();
+            var m = ctx.pose();
             m.pushMatrix();
             try {
                 m.translate((float) sp[0], (float) sp[1]);
@@ -116,10 +115,10 @@ public final class ApiHolograms {
                 // The block of lines is centred on the anchor; the first line on top.
                 int y = -n * LINE_H / 2;
                 for (String line : h.lines) {
-                    int w = tr.getWidth(line);
+                    int w = tr.width(line);
                     if (w > 0) {
                         ctx.fill(-w / 2 - 2, y - 1, w / 2 + 2 + (w & 1), y + LINE_H - 1, 0x60000000);
-                        ctx.drawTextWithShadow(tr, line, -w / 2, y, 0xFFFFFFFF);
+                        ctx.drawString(tr, line, -w / 2, y, 0xFFFFFFFF);
                     }
                     y += LINE_H;
                 }

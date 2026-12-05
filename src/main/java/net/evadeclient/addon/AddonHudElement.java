@@ -7,16 +7,16 @@ import net.evadeclient.setting.KeySetting;
 import net.evadeclient.setting.ModeSetting;
 import net.evadeclient.setting.NumberSetting;
 import net.evadeclient.setting.StringSetting;
-import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.GuiGraphics;
 
 /**
  * A HUD widget added by another mod. It can be dragged, scaled, locked and stacked in the HUD editor, and gets
  * Evade's standard widget settings (Scale, Background, Background Style, Hide In Menus, Only In Combat, Smooth Font)
  * on top of its own.
  *
- * <p>Implement {@link #render(DrawContext, int, int, boolean)}: draw with the top-left corner at (left, top), in
+ * <p>Implement {@link #render(GuiGraphics, int, int, boolean)}: draw with the top-left corner at (left, top), in
  * unscaled HUD units, and call {@link #size} with what you drew. With {@code preview} true (the HUD editor) draw sample
- * content when there's nothing to show. {@link #background(DrawContext, int, int)} draws the widget's background box in
+ * content when there's nothing to show. {@link #background(GuiGraphics, int, int)} draws the widget's background box in
  * the player's chosen style. For plain lines of text, extend {@link AddonTextHud} instead.
  */
 public abstract class AddonHudElement extends HudElementModule {
@@ -43,12 +43,12 @@ public abstract class AddonHudElement extends HudElementModule {
     }
 
     /** Draws the background box in the player's chosen style, when Background is on. */
-    protected final void background(DrawContext ctx, int left, int top) {
+    protected final void background(GuiGraphics ctx, int left, int top) {
         if (background.get()) net.evadeclient.util.Theme.hudBox(ctx, left, top, width, height);
     }
 
     /** Text in the widget's font (the smooth font while Smooth Font is on). */
-    protected final net.minecraft.text.MutableText label(String s) { return styled(s).copy(); } // a copy: addons may restyle it
+    protected final net.minecraft.network.chat.MutableComponent label(String s) { return styled(s).copy(); } // a copy: addons may restyle it
 
     protected final BooleanSetting toggle(String name, boolean value, String description) { return add(AddonSettings.toggle(name, value, description)); }
     protected final NumberSetting slider(String name, double value, double min, double max, double step, String description) { return add(AddonSettings.slider(name, value, min, max, step, description)); }

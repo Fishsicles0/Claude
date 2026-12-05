@@ -2,6 +2,7 @@ package net.evadeclient.module.hud;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.mojang.blaze3d.platform.NativeImage;
 import net.evadeclient.EvadeClient;
 import net.evadeclient.module.TextHudModule;
 import net.evadeclient.setting.BooleanSetting;
@@ -9,20 +10,18 @@ import net.evadeclient.setting.ModeSetting;
 import net.evadeclient.util.Theme;
 import net.evadeclient.util.TpsEstimator;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
-import net.minecraft.client.gl.RenderPipelines;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.network.ServerInfo;
-import net.minecraft.client.resource.language.I18n;
-import net.minecraft.client.texture.NativeImage;
-import net.minecraft.client.texture.NativeImageBackedTexture;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.network.packet.Packet;
-import net.minecraft.text.MutableText;
-import net.minecraft.text.Text;
-import net.minecraft.util.Formatting;
-import net.minecraft.util.Identifier;
-
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.multiplayer.ServerData;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.client.resources.language.I18n;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -63,7 +62,7 @@ public class ServerHud extends TextHudModule {
     private static final String[] PREFIXES = {"play.", "mc.", "join.", "hub.", "www.", "eu.", "us.", "na."};
     private static final Pattern IPV4 = Pattern.compile("\\d{1,3}(\\.\\d{1,3}){3}");
     private static final int BRAND_MAX = 24;
-    private static final Identifier ICON_ID = Identifier.of("evade", "server_icon");
+    private static final Identifier ICON_ID = Identifier.fromNamespaceAndPath("evade", "server_icon");
 
     /** The server's ticks per second, estimated from its time updates (see {@link TpsEstimator}). */
     private final TpsEstimator tpsEstimate = new TpsEstimator(6);
@@ -100,13 +99,13 @@ public class ServerHud extends TextHudModule {
     /** What to show, in order; empty to hide the element. */
     private List<Part> parts(boolean preview) {
         List<Part> out = new ArrayList<>();
-        ServerInfo entry = mc.getCurrentServerEntry();
-        boolean connected = mc.getNetworkHandler() != null;
+        ServerData entry = mc.getCurrentServer();
+        boolean connected = mc.getConnection() != null;
         if (entry != null) {
             if (entry.isRealm()) out.add(new Part("Realms: " + clean(entry.name, "Realm")));
-            else if (entry.isLocal()) out.add(new Part("LAN World"));
+            else if (entry.isLan()) out.add(new Part("LAN World"));
             else addServer(out, entry);
-        } else if (mc.getServer() != null) {
+        } else if (mc.getSingleplayerServer() != null) {
             switch (singleplayer.get()) {
                 case "Hide" -> { return preview ? List.of(new Part(SAMPLE)) : out; }
                 case "Singleplayer" -> out.add(new Part("Singleplayer"));
@@ -121,14 +120,14 @@ public class ServerHud extends TextHudModule {
         return out;
     }
 
-    private void addServer(List<Part> out, ServerInfo entry) {
-        String address = trimAddress(entry.address);
+    private void addServer(List<Part> out, ServerData entry) {
+        String address = trimAddress(entry.ip);
         String name = serverName(entry);
         if (address.isEmpty()) address = name != null ? name : "Multiplayer";
         if (net.evadeclient.module.misc.StreamerMode.hidesServerAddress()) {
             // Streamer Mode: the list name only, unless that name is itself the address.
-            boolean nameIsAddress = name == null || entry.address == null || name.equalsIgnoreCase(address)
-                    || name.equalsIgnoreCase(entry.address.strip());
+            boolean nameIsAddress = name == null || entry.ip == null || name.equalsIgnoreCase(address)
+                    || name.equalsIgnoreCase(entry.ip.strip());
             out.add(new Part(nameIsAddress ? "Multiplayer" : name));
             return;
         }
@@ -142,18 +141,18 @@ public class ServerHud extends TextHudModule {
         }
     }
 
-    private void addExtras(List<Part> out, ServerInfo entry) {
-        var handler = mc.getNetworkHandler();
+    private void addExtras(List<Part> out, ServerData entry) {
+        var handler = mc.getConnection();
         if (handler == null) return;
         if (playerCount.get()) {
-            String count = String.valueOf(handler.getListedPlayerListEntries().size());
+            String count = String.valueOf(handler.getListedOnlinePlayers().size());
             if (entry != null && entry.players != null && entry.players.max() > 0) count += "/" + entry.players.max();
             out.add(new Part(count + " online"));
         }
         if (serverBrand.get()) {
-            String brand = handler.getBrand();
+            String brand = handler.serverBrand();
             if (brand != null) {
-                brand = Formatting.strip(brand).strip();
+                brand = ChatFormatting.stripFormatting(brand).strip();
                 if (brand.length() > BRAND_MAX) brand = brand.substring(0, BRAND_MAX - 3).stripTrailing() + "...";
                 if (!brand.isEmpty()) out.add(new Part(brand));
             }
@@ -164,24 +163,24 @@ public class ServerHud extends TextHudModule {
     }
 
     /** The server-list name, or null when it's blank or still the default "Minecraft Server". */
-    private static String serverName(ServerInfo entry) {
+    private static String serverName(ServerData entry) {
         String n = clean(entry.name, "");
-        if (n.isEmpty() || n.equals("Minecraft Server") || n.equals(I18n.translate("selectServer.defaultName"))) return null;
+        if (n.isEmpty() || n.equals("Minecraft Server") || n.equals(I18n.get("selectServer.defaultName"))) return null;
         return n;
     }
 
     private static String clean(String s, String fallback) {
         if (s == null) return fallback;
-        String c = Formatting.strip(s);
+        String c = ChatFormatting.stripFormatting(s);
         c = c == null ? "" : c.strip();
         return c.isEmpty() ? fallback : c;
     }
 
     private static String worldName() {
-        var server = mc.getServer();
+        var server = mc.getSingleplayerServer();
         if (server == null) return "Singleplayer";
         try {
-            String name = server.getSaveProperties().getLevelName();
+            String name = server.getWorldData().getLevelName();
             return name == null || name.isBlank() ? "Singleplayer" : name.strip();
         } catch (RuntimeException e) {
             return "Singleplayer";
@@ -252,9 +251,9 @@ public class ServerHud extends TextHudModule {
     }
 
     private Part tpsPart() {
-        var world = mc.world;
-        float rate = world == null ? 20f : world.getTickManager().getTickRate();
-        boolean frozen = world != null && world.getTickManager().isFrozen();
+        var world = mc.level;
+        float rate = world == null ? 20f : world.tickRateManager().tickrate();
+        boolean frozen = world != null && world.tickRateManager().isFrozen();
         float tps = tps();
         String text = (Float.isNaN(tps) ? "--" : String.format(Locale.ROOT, "%.1f", tps)) + " TPS" + (frozen ? " (frozen)" : "");
         int color = 0;
@@ -285,13 +284,13 @@ public class ServerHud extends TextHudModule {
     }
 
     @Override
-    protected List<Text> styledLines(boolean preview) {
+    protected List<Component> styledLines(boolean preview) {
         List<Part> parts = parts(preview);
-        List<Text> out = new ArrayList<>(parts.size());
+        List<Component> out = new ArrayList<>(parts.size());
         if (layout.is("Inline") && !parts.isEmpty()) {
-            MutableText line = Text.empty();
+            MutableComponent line = Component.empty();
             for (int i = 0; i < parts.size(); i++) {
-                if (i > 0) line.append(Text.literal(" | "));
+                if (i > 0) line.append(Component.literal(" | "));
                 line.append(text(parts.get(i)));
             }
             out.add(line);
@@ -302,8 +301,8 @@ public class ServerHud extends TextHudModule {
         return out;
     }
 
-    private static Text text(Part p) {
-        MutableText t = Text.literal(p.text());
+    private static Component text(Part p) {
+        MutableComponent t = Component.literal(p.text());
         return p.color() != 0 ? t.withColor(p.color() & 0xFFFFFF) : t;
     }
 
@@ -324,20 +323,20 @@ public class ServerHud extends TextHudModule {
     protected int minHeight() { return serverIcon.get() && lineCount > 0 ? iconPx() + 4 : 0; }
 
     @Override
-    protected void drawLeading(DrawContext ctx, int x, int y, int h) {
+    protected void drawLeading(GuiGraphics ctx, int x, int y, int h) {
         if (!serverIcon.get()) return;
         int s = iconPx();
         int iy = y + Math.max(0, (h - s) / 2);
         if (favicon()) {
-            ctx.drawTexture(RenderPipelines.GUI_TEXTURED, ICON_ID, x, iy, 0, 0, s, s, s, s);
+            ctx.blit(RenderPipelines.GUI_TEXTURED, ICON_ID, x, iy, 0, 0, s, s, s, s);
         } else {
             if (grass == null) grass = new ItemStack(Items.GRASS_BLOCK);
-            var m = ctx.getMatrices();
+            var m = ctx.pose();
             m.pushMatrix();
             try {
                 m.translate(x, iy);
                 m.scale(s / 16f, s / 16f);
-                ctx.drawItem(grass, 0, 0);
+                ctx.renderItem(grass, 0, 0);
             } finally {
                 m.popMatrix();
             }
@@ -346,8 +345,8 @@ public class ServerHud extends TextHudModule {
 
     /** Uploads the current server's favicon when it changed; whether one is ready to draw. Render thread only. */
     private boolean favicon() {
-        ServerInfo entry = mc.getCurrentServerEntry();
-        byte[] bytes = entry == null || entry.isRealm() ? null : entry.getFavicon();
+        ServerData entry = mc.getCurrentServer();
+        byte[] bytes = entry == null || entry.isRealm() ? null : entry.getIconBytes();
         if (bytes != iconBytes) {
             if (!Arrays.equals(bytes, iconBytes)) uploadIcon(bytes);
             iconBytes = bytes;
@@ -358,19 +357,19 @@ public class ServerHud extends TextHudModule {
     private void uploadIcon(byte[] bytes) {
         var textures = mc.getTextureManager();
         if (bytes == null) {
-            if (iconUploaded) textures.destroyTexture(ICON_ID);
+            if (iconUploaded) textures.release(ICON_ID);
             iconUploaded = false;
             return;
         }
         NativeImage image = null;
         try {
             image = NativeImage.read(bytes);
-            NativeImageBackedTexture texture = new NativeImageBackedTexture(() -> "Evade server icon", image);
+            DynamicTexture texture = new DynamicTexture(() -> "Evade server icon", image);
             image = null; // owned by the texture now
-            textures.registerTexture(ICON_ID, texture); // closes the one it replaces
+            textures.register(ICON_ID, texture); // closes the one it replaces
             iconUploaded = true;
         } catch (IOException | RuntimeException e) {
-            if (iconUploaded) textures.destroyTexture(ICON_ID);
+            if (iconUploaded) textures.release(ICON_ID);
             iconUploaded = false;
             EvadeClient.LOG.debug("Server Address couldn't read the server icon", e);
         } finally {

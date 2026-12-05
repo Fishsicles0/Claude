@@ -4,20 +4,19 @@ import net.evadeclient.EvadeClient;
 import net.evadeclient.command.CommandManager;
 import net.evadeclient.gui.BenchmarkResultScreen;
 import net.evadeclient.module.mods.Performance;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.screen.TitleScreen;
-import net.minecraft.resource.DataConfiguration;
-import net.minecraft.resource.featuretoggle.FeatureFlags;
-import net.minecraft.server.integrated.IntegratedServer;
-import net.minecraft.text.Text;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.server.IntegratedServer;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.Difficulty;
-import net.minecraft.world.GameMode;
-import net.minecraft.world.Heightmap;
-import net.minecraft.world.gen.GeneratorOptions;
-import net.minecraft.world.gen.WorldPresets;
-import net.minecraft.world.level.LevelInfo;
-import net.minecraft.world.rule.GameRules;
-
+import net.minecraft.world.flag.FeatureFlags;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.LevelSettings;
+import net.minecraft.world.level.WorldDataConfiguration;
+import net.minecraft.world.level.gamerules.GameRules;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.WorldOptions;
+import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 import java.util.Locale;
@@ -103,7 +102,7 @@ public final class BenchmarkScene {
 
     /** {@code .bench scene [seconds] [confirm]}. In a world it asks for "confirm" first, since the world is left. */
     public static void command(String[] a) {
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
         int secs = DEFAULT_SECONDS;
         boolean confirm = false;
         for (int i = 2; i < a.length; i++) {
@@ -111,8 +110,8 @@ public final class BenchmarkScene {
             else try { secs = Integer.parseInt(a[i]); } catch (NumberFormatException ignored) {}
         }
         if (running()) { CommandManager.print("§cThe benchmark scene is already running (.bench stop to end it)."); return; }
-        if (mc.world != null && !confirm) {
-            CommandManager.print("§7The benchmark scene runs in a new temporary world, so this " + (mc.isInSingleplayer() ? "world is saved and closed" : "leaves the server") + ".");
+        if (mc.level != null && !confirm) {
+            CommandManager.print("§7The benchmark scene runs in a new temporary world, so this " + (mc.isLocalServer() ? "world is saved and closed" : "leaves the server") + ".");
             CommandManager.print("§7Type §d.bench scene confirm§7 to go ahead.");
             return;
         }
@@ -121,9 +120,9 @@ public final class BenchmarkScene {
 
     /** Leaves the current world (if any), makes the scene's world and runs it for {@code secs} seconds. */
     public static boolean start(int secs) {
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
         if (running() || Benchmark.running()) return false;
-        if (mc.world != null && mc.currentScreen != null && !(mc.currentScreen instanceof net.minecraft.client.gui.screen.ChatScreen)) {
+        if (mc.level != null && mc.screen != null && !(mc.screen instanceof net.minecraft.client.gui.screens.ChatScreen)) {
             Notifications.push("Benchmark scene", "Leave your world first, then run it from the menu, or type .bench scene confirm", false);
             return false;
         }
@@ -131,19 +130,24 @@ public final class BenchmarkScene {
         ownWorld = true;
         phase = Phase.LOADING;
         ticks = 0;
-        if (mc.world != null) mc.disconnect(Text.literal("Starting the Evade benchmark scene"));
-        mc.send(BenchmarkScene::createWorld);
+        if (mc.level != null) mc.disconnectFromWorld(Component.literal("Starting the Evade benchmark scene"));
+        mc.schedule(BenchmarkScene::createWorld);
         return true;
     }
 
     private static void createWorld() {
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
         try {
-            worldDir = net.minecraft.util.path.PathUtil.getNextUniqueName(mc.getLevelStorage().getSavesDirectory(), WORLD_NAME, "");
-            LevelInfo info = new LevelInfo(WORLD_NAME, GameMode.SPECTATOR, false, Difficulty.PEACEFUL, true,
-                    new GameRules(FeatureFlags.DEFAULT_ENABLED_FEATURES), DataConfiguration.SAFE_MODE);
-            mc.createIntegratedServerLoader().createAndStart(worldDir, info, new GeneratorOptions(SEED, true, false),
-                    WorldPresets::createDemoOptions, new TitleScreen());
+            worldDir = net.minecraft.util.FileUtil.findAvailableName(mc.getLevelSource().getBaseDir(), WORLD_NAME, "");
+            //#if MC26
+            //$$ LevelSettings info = new LevelSettings(WORLD_NAME, GameType.SPECTATOR,
+            //$$         new LevelSettings.DifficultySettings(Difficulty.PEACEFUL, false, false), true, WorldDataConfiguration.DEFAULT);
+            //#else
+            LevelSettings info = new LevelSettings(WORLD_NAME, GameType.SPECTATOR, false, Difficulty.PEACEFUL, true,
+                    new GameRules(FeatureFlags.DEFAULT_FLAGS), WorldDataConfiguration.DEFAULT);
+            //#endif
+            mc.createWorldOpenFlows().createFreshLevel(worldDir, info, new WorldOptions(SEED, true, false),
+                    WorldPresets::createNormalWorldDimensions, new TitleScreen());
         } catch (Exception e) {
             EvadeClient.LOG.error("Benchmark scene: couldn't create the world", e);
             fail("Couldn't create the benchmark world");
@@ -152,8 +156,8 @@ public final class BenchmarkScene {
 
     /** Runs only the flight, where you are now (tests; a world you're in with nothing open). */
     public static boolean flyHere(int secs) {
-        MinecraftClient mc = MinecraftClient.getInstance();
-        if (running() || Benchmark.running() || mc.player == null || mc.world == null) return false;
+        Minecraft mc = Minecraft.getInstance();
+        if (running() || Benchmark.running() || mc.player == null || mc.level == null) return false;
         seconds = Math.max(3, Math.min(120, secs));
         ownWorld = false;
         worldDir = null;
@@ -181,17 +185,17 @@ public final class BenchmarkScene {
     // ------------------------------------------------------------------ every client tick and frame
 
     /** From the client tick (registered once). */
-    public static void tick(MinecraftClient mc) {
+    public static void tick(Minecraft mc) {
         switch (phase) {
             case LOADING -> {
                 if (++ticks > 20 * 120) { fail("The world took too long to load"); return; }
-                if (mc.player == null || mc.world == null || mc.currentScreen != null || mc.getServer() == null) return;
+                if (mc.player == null || mc.level == null || mc.screen != null || mc.getSingleplayerServer() == null) return;
                 beginWarmup(mc, WARMUP_TICKS);
             }
             case WARMUP -> {
-                if (mc.player == null || mc.world == null) { fail("Stopped: the world closed"); return; }
+                if (mc.player == null || mc.level == null) { fail("Stopped: the world closed"); return; }
                 pose(mc, 0);
-                if (ownWorld) holdNoonAndClear(mc.getServer());
+                if (ownWorld) holdNoonAndClear(mc.getSingleplayerServer());
                 if (--ticks > 0) return;
                 Benchmark.setQuiet(true);
                 before = Benchmark.last();
@@ -200,9 +204,9 @@ public final class BenchmarkScene {
                 phase = Phase.FLYING;
             }
             case FLYING -> {
-                if (ownWorld) holdNoonAndClear(mc.getServer());
+                if (ownWorld) holdNoonAndClear(mc.getSingleplayerServer());
                 if (Benchmark.running()) {
-                    if (mc.currentScreen != null && !(mc.currentScreen instanceof net.minecraft.client.gui.screen.ChatScreen)) {
+                    if (mc.screen != null && !(mc.screen instanceof net.minecraft.client.gui.screens.ChatScreen)) {
                         cancel();
                         Notifications.push("Benchmark scene", "Stopped: a menu opened during the flight", false);
                     }
@@ -217,15 +221,15 @@ public final class BenchmarkScene {
     /** From {@link Benchmark}'s frame hook while the flight is measured: the camera follows the path. */
     static void onFrame(long elapsedNanos, long durationNanos) {
         if (phase != Phase.FLYING) return;
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
         if (mc.player != null) pose(mc, Math.min(1.0, elapsedNanos / (double) durationNanos));
     }
 
-    private static void beginWarmup(MinecraftClient mc, int warmupTicks) {
+    private static void beginWarmup(Minecraft mc, int warmupTicks) {
         cx = Math.floor(mc.player.getX()) + 0.5;
         cz = Math.floor(mc.player.getZ()) + 0.5;
-        int ground = mc.world.getTopY(Heightmap.Type.MOTION_BLOCKING, (int) Math.floor(cx), (int) Math.floor(cz));
-        cy = Math.max(ground, mc.world.getSeaLevel()) + HEIGHT;
+        int ground = mc.level.getHeight(Heightmap.Types.MOTION_BLOCKING, (int) Math.floor(cx), (int) Math.floor(cz));
+        cy = Math.max(ground, mc.level.getSeaLevel()) + HEIGHT;
         ticks = warmupTicks;
         phase = Phase.WARMUP;
         pose(mc, 0);
@@ -235,31 +239,38 @@ public final class BenchmarkScene {
      * The camera at fraction {@code t} (0..1) of the flight: one circle of {@link #RADIUS} blocks around the start,
      * rising and falling {@link #BOB} blocks twice per lap, looking along the path and a little down.
      */
-    static void pose(MinecraftClient mc, double t) {
+    static void pose(Minecraft mc, double t) {
         double a = 2 * Math.PI * t;
         double x = cx + RADIUS * Math.cos(a) - RADIUS, z = cz + RADIUS * Math.sin(a), y = cy + BOB * Math.sin(2 * a);
         // Direction of travel (-sin a, cos a); Minecraft's yaw 0 looks along +Z, 90 along -X.
         float yaw = (float) Math.toDegrees(Math.atan2(Math.sin(a), Math.cos(a)));
         float pitch = (float) (12 + 6 * Math.cos(2 * a));
         var p = mc.player;
-        p.setVelocity(0, 0, 0);
+        p.setDeltaMovement(0, 0, 0);
         p.getAbilities().flying = true;
-        p.refreshPositionAndAngles(x, y, z, yaw, pitch);
-        p.setHeadYaw(yaw);
-        p.setBodyYaw(yaw);
+        p.snapTo(x, y, z, yaw, pitch);
+        p.setYHeadRot(yaw);
+        p.setYBodyRot(yaw);
     }
 
     private static void holdNoonAndClear(IntegratedServer server) {
         if (server == null) return;
         server.execute(() -> {
-            var w = server.getOverworld();
+            var w = server.overworld();
             if (w == null) return;
-            if (w.getTimeOfDay() % 24000 != 6000) w.setTimeOfDay(6000);
-            if (w.isRaining() || w.isThundering()) w.setWeather(1_000_000, 0, false, false);
+            //#if MC26
+            //$$ w.dimensionType().defaultClock().ifPresent(clock -> {
+            //$$     if (w.getDefaultClockTime() % 24000 != 6000) server.clockManager().setTotalTicks(clock, 6000);
+            //$$ });
+            //$$ if (w.isRaining() || w.isThundering()) server.setWeatherParameters(1_000_000, 0, false, false);
+            //#else
+            if (w.getDayTime() % 24000 != 6000) w.setDayTime(6000);
+            if (w.isRaining() || w.isThundering()) w.setWeatherParameters(1_000_000, 0, false, false);
+            //#endif
         });
     }
 
-    private static void finish(MinecraftClient mc) {
+    private static void finish(Minecraft mc) {
         Benchmark.setQuiet(false);
         Benchmark.Result r = Benchmark.last();
         boolean own = ownWorld;
@@ -274,25 +285,25 @@ public final class BenchmarkScene {
                 : p.renderScale.getInt() + "% " + Upscaler.Mode.of(p.upscale.get()).label;
         var fb = mc.getWindow();
         last = new Result(r.avgFps(), r.low1(), r.low01(), r.frames(), r.seconds(), GpuInfo.shortName(), GpuInfo.cpuName(),
-                p == null ? "Performance off" : p.fpsMode.get(), fb.getFramebufferWidth() + "x" + fb.getFramebufferHeight(),
-                mc.options.getViewDistance().getValue(), scale, EvadeClient.VERSION);
+                p == null ? "Performance off" : p.fpsMode.get(), fb.getWidth() + "x" + fb.getHeight(),
+                mc.options.renderDistance().get(), scale, EvadeClient.VERSION);
         status = String.format(Locale.ROOT, "%.0f FPS average, %.0f 1%% low (click to run again)", last.avgFps(), last.low1());
         EvadeClient.LOG.info("Benchmark scene: {}", last);
         if (own) {
             leaveAndDelete();
-            mc.setScreen(new BenchmarkResultScreen(mc.currentScreen, last));
+            mc.setScreen(new BenchmarkResultScreen(mc.screen, last));
         }
     }
 
     /** Closes the scene's world and deletes it. */
     private static void leaveAndDelete() {
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
         String dir = worldDir;
         worldDir = null;
-        if (mc.world != null) mc.disconnect(Text.literal("Benchmark finished"));
+        if (mc.level != null) mc.disconnectFromWorld(Component.literal("Benchmark finished"));
         if (dir == null) return;
-        try (var session = mc.getLevelStorage().createSessionWithoutSymlinkCheck(dir)) {
-            session.deleteSessionLock();
+        try (var session = mc.getLevelSource().createAccess(dir)) {
+            session.deleteLevel();
         } catch (Exception e) {
             EvadeClient.LOG.warn("Benchmark scene: couldn't delete the world {}", dir, e);
         }

@@ -1,4 +1,8 @@
 #version 330
+//#if MC26
+//$$ #extension GL_ARB_separate_shader_objects : require
+//#else
+//#endif
 
 // Evade Upscale: Evade's own edge-aware spatial upscaler for Render Scale, written for Evade.
 //
@@ -15,9 +19,17 @@
 
 uniform sampler2D InSampler;
 
+//#if MC26
+//$$ layout(location = 0) in vec2 texCoord;
+//#else
 in vec2 texCoord;
+//#endif
 
+//#if MC26
+//$$ layout(location = 0) out vec4 fragColor;
+//#else
 out vec4 fragColor;
+//#endif
 
 #ifndef SHARPEN_PCT
 #define SHARPEN_PCT 0

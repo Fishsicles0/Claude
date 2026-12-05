@@ -3,7 +3,7 @@ package net.evadeclient.module.mods;
 import net.evadeclient.module.Category;
 import net.evadeclient.module.Module;
 import net.evadeclient.setting.NumberSetting;
-import net.minecraft.util.Identifier;
+import net.minecraft.resources.Identifier;
 
 /**
  * Per-sound volume: turn down (or off) rain, thunder, explosions, fireworks, villagers, anvils, armour equipping and

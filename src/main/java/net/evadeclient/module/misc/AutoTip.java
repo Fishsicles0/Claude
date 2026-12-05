@@ -9,11 +9,10 @@ import net.evadeclient.setting.ModeSetting;
 import net.evadeclient.setting.NumberSetting;
 import net.evadeclient.setting.StringSetting;
 import net.evadeclient.util.Notifications;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.ServerInfo;
-import net.minecraft.text.Text;
-import net.minecraft.util.Formatting;
-
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ServerData;
+import net.minecraft.network.chat.Component;
 import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -80,10 +79,10 @@ public class AutoTip extends Module {
 
     @Override
     public void onTick() {
-        if (mc.player == null || mc.getNetworkHandler() == null) return;
+        if (mc.player == null || mc.getConnection() == null) return;
         // Never in singleplayer, and only where Server Filter allows.
-        if (mc.isInSingleplayer() || !allowedOn(mc.getCurrentServerEntry())) return;
-        Object conn = mc.getNetworkHandler().getConnection();
+        if (mc.isLocalServer() || !allowedOn(mc.getCurrentServer())) return;
+        Object conn = mc.getConnection().getConnection();
         if (conn != connection) { connection = conn; lastSent = 0; } // a connection onJoin didn't see
         long now = System.currentTimeMillis();
         if (lastSent == 0) { lastSent = now; return; } // start the timer: the first tip waits a whole interval
@@ -92,22 +91,22 @@ public class AutoTip extends Module {
         sentAt = now;
         summarized = false;
         sessionTips++;
-        mc.player.networkHandler.sendChatCommand(COMMAND);
+        mc.player.connection.sendCommand(COMMAND);
     }
 
     private long interval() { return (long) (minutes.get() * 60_000); }
 
     /** From the JOIN listener: start the timer for a new connection (Join Delay with Tip On Join, else a full interval). */
-    public static void onJoin(ServerInfo entry) {
+    public static void onJoin(ServerData entry) {
         AutoTip t = instance();
         if (t == null) return;
-        MinecraftClient mc = EvadeClient.mc();
-        Object conn = mc.getNetworkHandler() == null ? null : mc.getNetworkHandler().getConnection();
+        Minecraft mc = EvadeClient.mc();
+        Object conn = mc.getConnection() == null ? null : mc.getConnection().getConnection();
         // A server switch behind a proxy joins again on the same connection: keep the timer running.
         if (conn != null && conn == t.connection) return;
         t.connection = conn;
         long now = System.currentTimeMillis();
-        boolean here = !mc.isInSingleplayer() && t.allowedOn(entry);
+        boolean here = !mc.isLocalServer() && t.allowedOn(entry);
         t.lastSent = here && t.tipOnJoin.get() ? now - t.interval() + (long) (t.joinDelay.get() * 1000) : now;
     }
 
@@ -123,11 +122,11 @@ public class AutoTip extends Module {
      * From ALLOW_GAME: false (hide it) for the server's reply to a tip we sent in the last 5 s, while Hide Responses
      * is on. The first reply to each tip also shows the summary.
      */
-    public static boolean allow(Text message, boolean overlay) {
+    public static boolean allow(Component message, boolean overlay) {
         if (overlay || message == null) return true;
         AutoTip t = instance();
         if (t == null || !t.isEnabled() || t.sentAt == 0 || System.currentTimeMillis() - t.sentAt >= REPLY_WINDOW_MS) return true;
-        Matcher m = REPLY.matcher(Formatting.strip(message.getString()).strip());
+        Matcher m = REPLY.matcher(ChatFormatting.stripFormatting(message.getString()).strip());
         if (!m.matches()) return true;
         boolean hide = t.hideResponses.get();
         if (!t.summarized) {
@@ -165,9 +164,9 @@ public class AutoTip extends Module {
     }
 
     /** Whether tipping may run on {@code server}: a real server (not Realms) whose address matches Server Filter. */
-    private boolean allowedOn(ServerInfo server) {
-        if (server == null || server.address == null || server.isRealm()) return false;
-        String address = server.address.strip().toLowerCase(Locale.ROOT);
+    private boolean allowedOn(ServerData server) {
+        if (server == null || server.ip == null || server.isRealm()) return false;
+        String address = server.ip.strip().toLowerCase(Locale.ROOT);
         String filter = serverFilter.get() == null ? "" : serverFilter.get();
         for (String part : filter.split("\\|")) {
             String s = part.strip().toLowerCase(Locale.ROOT);
@@ -180,9 +179,9 @@ public class AutoTip extends Module {
     public int sessionTips() { return sessionTips; }
 
     /** Whether {@code server} is Hypixel: hypixel.net or any subdomain of it, with or without a port. */
-    public static boolean onHypixel(ServerInfo server) {
-        if (server == null || server.address == null || server.isRealm()) return false;
-        return isHypixel(server.address);
+    public static boolean onHypixel(ServerData server) {
+        if (server == null || server.ip == null || server.isRealm()) return false;
+        return isHypixel(server.ip);
     }
 
     /** Whether a typed server address points at Hypixel ("mc.hypixel.net:25565", "Hypixel.net."). */

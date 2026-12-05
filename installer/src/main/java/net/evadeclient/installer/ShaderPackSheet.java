@@ -128,7 +128,7 @@ final class ShaderPackSheet {
             }
             g.setFont(v.inter.deriveFont(12f));
             g.setColor(avail ? DIM : FAINT);
-            g.drawString(ellipsizeEnd(g, avail ? p.sub() : "Not available for " + InstallerCore.MC_VERSION + (p.ours() ? "" : " on Modrinth") + " right now", iw - 150), tx, ry + 47 - d - d / 2);
+            g.drawString(ellipsizeEnd(g, avail ? p.sub() : "Not available for " + InstallerCore.mc() + (p.ours() ? "" : " on Modrinth") + " right now", iw - 150), tx, ry + 47 - d - d / 2);
             g.setFont(v.inter.deriveFont(11f));
             g.setColor(FAINT);
             String perf = p.perf();
@@ -176,8 +176,8 @@ final class ShaderPackSheet {
                 {"Looks", p.sub()},
                 {"Runs on", p.perf()},
                 {"Licence", p.licence()},
-                {"Version", f != null ? (p.ours() && !f.version().startsWith("v") ? "v" : "") + f.version() + " for Minecraft " + InstallerCore.MC_VERSION + " (Iris)"
-                        : v.release == null ? "The newest for Minecraft " + InstallerCore.MC_VERSION + " (Iris)" : "Not available right now"},
+                {"Version", f != null ? (p.ours() && !f.version().startsWith("v") ? "v" : "") + f.version() + " for Minecraft " + InstallerCore.mc() + " (Iris)"
+                        : v.release == null ? "The newest for Minecraft " + InstallerCore.mc() + " (Iris)" : "Not available right now"},
         };
         for (String[] r : rows) {
             g.setFont(v.interBold.deriveFont(11f));

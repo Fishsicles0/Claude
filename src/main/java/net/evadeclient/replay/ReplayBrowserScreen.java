@@ -1,5 +1,6 @@
 package net.evadeclient.replay;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import net.evadeclient.gui.EvadePanelScreen;
 import net.evadeclient.gui.Motion;
 import net.evadeclient.gui.kit.Button;
@@ -11,14 +12,11 @@ import net.evadeclient.util.Theme;
 import net.evadeclient.util.Tokens;
 import net.evadeclient.util.UiFont;
 import net.evadeclient.util.UiFont.Role;
-import org.lwjgl.glfw.GLFW;
 import java.util.Locale;
-
-import net.minecraft.client.gui.Click;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.screen.ConfirmScreen;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.text.Text;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.ConfirmScreen;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
 import net.minecraft.util.Util;
 
 import java.nio.file.Files;
@@ -69,7 +67,7 @@ public final class ReplayBrowserScreen extends EvadePanelScreen {
     private boolean has() { return selected >= 0 && selected < files.size(); }
 
     @Override
-    protected void renderHeaderRight(DrawContext ctx, int right, int y, int mx, int my) {
+    protected void renderHeaderRight(GuiGraphics ctx, int right, int y, int mx, int my) {
         // Render queue: run or stop it, clear it, and whether new renders get a share link.
         int n = RenderQueue.jobs().size();
         int x = right;
@@ -127,32 +125,32 @@ public final class ReplayBrowserScreen extends EvadePanelScreen {
         } catch (Exception e) {
             net.evadeclient.util.Notifications.push("Replay", "Couldn't rename: " + e.getMessage(), false);
         }
-        clearAndInit();
+        rebuildWidgets();
     }
 
     private void confirmDelete() {
         if (!has()) return;
         Path f = files.get(selected);
-        client.setScreen(new ConfirmScreen(yes -> {
+        minecraft.setScreen(new ConfirmScreen(yes -> {
             if (yes) try { Files.deleteIfExists(f); Files.deleteIfExists(ReplayPlayer.projectFile(f)); } catch (Exception ignored) {}
-            client.setScreen(this);
-        }, Text.literal("Delete this replay?"), Text.literal(metas.get(selected).name)));
+            minecraft.setScreen(this);
+        }, Component.literal("Delete this replay?"), Component.literal(metas.get(selected).name)));
     }
 
     @Override
-    public boolean keyPressed(net.minecraft.client.input.KeyInput input) {
+    public boolean keyPressed(net.minecraft.client.input.KeyEvent input) {
         int key = input.key();
         if (renaming) {
-            if (key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER) { finishRename(); return true; }
-            if (key == GLFW.GLFW_KEY_ESCAPE) { renaming = false; kit.focus(null, false); return true; }
-        } else if ((key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER) && has() && kit.focused() == null) { watch(); return true; }
+            if (key == InputConstants.KEY_RETURN || key == InputConstants.KEY_NUMPADENTER) { finishRename(); return true; }
+            if (key == InputConstants.KEY_ESCAPE) { renaming = false; kit.focus(null, false); return true; }
+        } else if ((key == InputConstants.KEY_RETURN || key == InputConstants.KEY_NUMPADENTER) && has() && kit.focused() == null) { watch(); return true; }
         return super.keyPressed(input);
     }
 
     @Override
-    protected int renderContent(DrawContext ctx, int top, int mx, int my) {
+    protected int renderContent(GuiGraphics ctx, int top, int mx, int my) {
         if (files.isEmpty()) {
-            boolean inWorld = client != null && client.world != null && !ReplayRecorder.active();
+            boolean inWorld = minecraft != null && minecraft.level != null && !ReplayRecorder.active();
             int h = EmptyState.draw(kit, "empty", cx + cw / 2, top + 20, "hub:film", "No replays yet",
                     inWorld ? "Record this world now, or press Esc in game, Start recording, then Save replay."
                             : "In a world, press Esc, Start recording, then Save replay.", null, null);
@@ -160,7 +158,7 @@ public final class ReplayBrowserScreen extends EvadePanelScreen {
                 int bw = Button.width(kit, "Start recording", Button.Size.MD, null, false);
                 drawButton("rec", "Start recording", null, cx + (cw - bw) / 2, top + 20 + h + 10, bw, Button.Size.MD, PRIMARY, true, b -> {
                     ReplayRecorder.start();
-                    close();
+                    onClose();
                 });
                 h += 10 + Button.Size.MD.h;
             }
@@ -187,8 +185,8 @@ public final class ReplayBrowserScreen extends EvadePanelScreen {
                             : String.format(Locale.ROOT, "%.1f MB", m.sizeBytes / 1e6)) + (m.markers.isEmpty() ? "" : "  ·  " + m.markers.size() + " markers");
                     kit.textCentredY(ellipsize(info, Role.SMALL, cw - 200), cx + 42, mid + 7, Tokens.N700, Role.SMALL);
                     String dur = Replays.time(m.keptTicks() / 20.0);
-                    int dw = UiFont.tabularWidth(textRenderer, dur, Role.STRONG, smooth);
-                    UiFont.drawTabular(ctx, textRenderer, dur, cx + cw - 12 - dw, Math.round(UiFont.centredY(Role.STRONG, mid, smooth)), Tokens.N900, Role.STRONG, smooth);
+                    int dw = UiFont.tabularWidth(font, dur, Role.STRONG, smooth);
+                    UiFont.drawTabular(ctx, font, dur, cx + cw - 12 - dw, Math.round(UiFont.centredY(Role.STRONG, mid, smooth)), Tokens.N900, Role.STRONG, smooth);
                     int idx = i;
                     contentHit("r:" + key, cx, yy, cx + cw, y2, b -> {
                         long now = System.currentTimeMillis();
@@ -211,12 +209,12 @@ public final class ReplayBrowserScreen extends EvadePanelScreen {
     @Override protected int footerHeight() { return FOOT_H; }
 
     @Override
-    protected void renderFooter(DrawContext ctx, int x1, int y, int x2, int mx, int my) {
+    protected void renderFooter(GuiGraphics ctx, int x1, int y, int x2, int mx, int my) {
         int by = y + (FOOT_H - Button.Size.MD.h) / 2;
         int fw = Button.width(kit, "Open folder", Button.Size.MD, "folder", false);
         drawButton("folder", "Open folder", "folder", x1 - 6, by, fw, Button.Size.MD, GHOST, true, b -> {
             try { Files.createDirectories(ReplayFile.dir()); } catch (Exception ignored) {}
-            Util.getOperatingSystem().open(ReplayFile.dir().toFile());
+            Util.getPlatform().openPath(ReplayFile.dir());
         });
         if (renaming && has()) {
             int sw = Button.width(kit, "Save name", Button.Size.MD, null, false);

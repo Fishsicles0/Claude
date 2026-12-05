@@ -1,11 +1,11 @@
 package net.evadeclient.mixin;
 
 import net.evadeclient.util.Notifications;
-import net.minecraft.client.font.TextRenderer;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.toast.SystemToast;
-import net.minecraft.text.OrderedText;
-import net.minecraft.text.Text;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.toasts.SystemToast;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -22,9 +22,13 @@ import java.util.List;
  */
 @Mixin(SystemToast.class)
 public abstract class SystemToastMixin implements Notifications.SystemToastRoute {
-    @Shadow private Text title;
-    @Shadow private List<OrderedText> lines;
-    @Shadow public abstract void hide();
+    //#if MC26
+    //$$ @Shadow private List<FormattedCharSequence> titleLines;
+    //#else
+    @Shadow private Component title;
+    //#endif
+    @Shadow private List<FormattedCharSequence> messageLines;
+    @Shadow public abstract void forceHide();
 
     @Unique private boolean evade$routed;
 
@@ -33,16 +37,25 @@ public abstract class SystemToastMixin implements Notifications.SystemToastRoute
         if (evade$routed) return;
         evade$routed = true;
         StringBuilder body = new StringBuilder();
-        if (lines != null) for (OrderedText line : lines) {
+        if (messageLines != null) for (FormattedCharSequence line : messageLines) {
             if (!body.isEmpty()) body.append(' ');
             line.accept((index, style, codePoint) -> { body.appendCodePoint(codePoint); return true; });
         }
+        //#if MC26
+        //$$ StringBuilder head = new StringBuilder();
+        //$$ if (titleLines != null) for (FormattedCharSequence line : titleLines) {
+        //$$     if (!head.isEmpty()) head.append(' ');
+        //$$     line.accept((index, style, codePoint) -> { head.appendCodePoint(codePoint); return true; });
+        //$$ }
+        //$$ Notifications.push(head.toString(), body.toString(), Notifications.Level.INFO, 5000);
+        //#else
         Notifications.push(title == null ? "" : title.getString(), body.toString(), Notifications.Level.INFO, 5000);
-        hide();
+        //#endif
+        forceHide();
     }
 
-    @Inject(method = "draw", at = @At("HEAD"), cancellable = true)
-    private void evade$hideRouted(DrawContext context, TextRenderer textRenderer, long startTime, CallbackInfo ci) {
+    @Inject(method = "render", at = @At("HEAD"), cancellable = true)
+    private void evade$hideRouted(GuiGraphics context, Font textRenderer, long startTime, CallbackInfo ci) {
         if (evade$routed) ci.cancel();
     }
 }

@@ -128,6 +128,15 @@ final class Screenshots {
         v.play = LauncherView.Play.IDLE;
         v.settings.selected = "default";
 
+        // ---- versions
+        v.page = LauncherView.Page.VERSIONS;
+        save(v, out, "10v-versions");
+        v.versions.focus = GameVersions.LATEST.id();
+        v.hovered = "ver:" + GameVersions.LATEST.id();
+        save(v, out, "10w-versions-latest");
+        v.hovered = null;
+        v.versions.focus = null;
+
         // ---- instances
         v.page = LauncherView.Page.INSTANCES;
         v.focusedId = "pvp";

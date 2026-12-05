@@ -138,7 +138,7 @@ final class ContentAddons {
         String line;
         Color c;
         if (st != null && !"installing".equals(st) && !"installed".equals(st)) { line = st; c = LauncherTheme.DANGER; }
-        else if (s == null) { line = page.offline ? "Fabric " + InstallerCore.MC_VERSION + " build on Modrinth" : "Checking Modrinth…"; c = FAINT; }
+        else if (s == null) { line = page.offline ? "Fabric " + InstallerCore.mc() + " build on Modrinth" : "Checking Modrinth…"; c = FAINT; }
         else { line = s.line(); c = s.installable() ? OK : AMBER; }
         g.setColor(c);
         g.drawString(ellipsizeEnd(g, line, w - 270), x + 78, ry + 66);

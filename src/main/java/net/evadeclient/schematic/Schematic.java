@@ -1,6 +1,6 @@
 package net.evadeclient.schematic;
 
-import net.minecraft.block.BlockState;
+import net.minecraft.world.level.block.state.BlockState;
 
 /**
  * A loaded schematic: a box of {@code sizeX * sizeY * sizeZ} positions, each holding an index into {@link #palette}.

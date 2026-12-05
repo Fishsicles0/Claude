@@ -2,13 +2,12 @@ package net.evadeclient.cosmetics;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.mojang.blaze3d.platform.NativeImage;
 import net.evadeclient.EvadeClient;
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.texture.NativeImage;
-import net.minecraft.client.texture.NativeImageBackedTexture;
-import net.minecraft.util.Identifier;
-
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.resources.Identifier;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.URI;
@@ -122,7 +121,7 @@ public final class CosmeticAssets {
             }
         } else {
             CompletableFuture.supplyAsync(() -> fetchAll(item)).whenComplete((files, err) ->
-                    MinecraftClient.getInstance().execute(() -> {
+                    Minecraft.getInstance().execute(() -> {
                         if (err != null) { fail(item, err.getCause() != null ? err.getCause() : err); return; }
                         try { install(item, files); } catch (Exception e) { fail(item, e); }
                     }));
@@ -152,14 +151,14 @@ public final class CosmeticAssets {
         }
         CosmeticModel model = null;
         if (files.containsKey("model.json") && files.containsKey("texture.png")) {
-            Identifier tex = Identifier.of("evade", "cosmetics/" + item.id);
+            Identifier tex = Identifier.fromNamespaceAndPath("evade", "cosmetics/" + item.id);
             JsonObject mo = JsonParser.parseString(new String(files.get("model.json"), StandardCharsets.UTF_8)).getAsJsonObject();
             model = new CosmeticModel(item.id, mo, tex);
             model.bake();
             float aspect = model.texH / (float) model.texW;
             model.tex = new AnimatedTexture(tex, files.get("texture.png"), item.animation, aspect, "Evade cosmetic " + item.id);
             if (files.containsKey("emissive.png")) {
-                Identifier glow = Identifier.of("evade", "cosmetics/" + item.id + "/emissive");
+                Identifier glow = Identifier.fromNamespaceAndPath("evade", "cosmetics/" + item.id + "/emissive");
                 model.glow = new AnimatedTexture(glow, files.get("emissive.png"), item.animation, aspect, "Evade cosmetic glow " + item.id);
                 if (model.glow.frameW != model.tex.frameW || model.glow.frameH != model.tex.frameH)
                     throw new IOException("emissive.png must be the same size as texture.png");
@@ -168,7 +167,7 @@ public final class CosmeticAssets {
         Identifier thumb = null;
         int thumbFrames = 1;
         if (files.containsKey("thumb.png")) {
-            thumb = Identifier.of("evade", "cosmetics/" + item.id + "/thumb");
+            thumb = Identifier.fromNamespaceAndPath("evade", "cosmetics/" + item.id + "/thumb");
             int[] wh = register(thumb, files.get("thumb.png"), "Evade cosmetic thumbnail " + item.id);
             // an animated item's thumbnail may be a strip of the same number of square frames
             if (item.animation != null && item.animation.frames() > 1 && wh[1] == wh[0] * item.animation.frames()) thumbFrames = item.animation.frames();
@@ -180,7 +179,7 @@ public final class CosmeticAssets {
         NativeImage img = NativeImage.read(png);
         if (img.getWidth() > 2048 || img.getHeight() > 4096) { img.close(); throw new IOException("texture too large"); }
         int[] wh = {img.getWidth(), img.getHeight()};
-        MinecraftClient.getInstance().getTextureManager().registerTexture(id, new NativeImageBackedTexture(() -> name, img));
+        Minecraft.getInstance().getTextureManager().register(id, new DynamicTexture(() -> name, img));
         return wh;
     }
 

@@ -10,10 +10,9 @@ import net.evadeclient.module.client.ClientSettings;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.gui.screen.TitleScreen;
-
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.TitleScreen;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -297,12 +296,12 @@ public final class SafeStart {
     }
 
     /** On the first title screen, the Safe Start screen opens while modules from a safe start are still waiting. */
-    private static void tick(MinecraftClient mc) {
+    private static void tick(Minecraft mc) {
         // Started straight into a world (quick play) without a title screen: that start worked too.
-        if (!reachedTitle && mc.world != null && mc.getOverlay() == null) onTitle();
-        if (screenShown || !reachedTitle || !isTitle(mc.currentScreen)) return;
+        if (!reachedTitle && mc.level != null && mc.getOverlay() == null) onTitle();
+        if (screenShown || !reachedTitle || !isTitle(mc.screen)) return;
         screenShown = true;
-        if (state() != null && !waitingModules().isEmpty()) mc.setScreen(new net.evadeclient.gui.SafeStartScreen(mc.currentScreen));
+        if (state() != null && !waitingModules().isEmpty()) mc.setScreen(new net.evadeclient.gui.SafeStartScreen(mc.screen));
         else finish();
     }
 

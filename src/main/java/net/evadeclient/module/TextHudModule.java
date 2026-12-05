@@ -5,10 +5,9 @@ import net.evadeclient.setting.ColorSetting;
 import net.evadeclient.setting.ModeSetting;
 import net.evadeclient.util.Theme;
 import net.evadeclient.util.UiFont;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.text.MutableText;
-import net.minecraft.text.Text;
-
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import java.util.List;
 
 /**
@@ -50,7 +49,7 @@ public abstract class TextHudModule extends HudElementModule {
     // ---- optional hooks ------------------------------------------------------------------------------
 
     /** Styled lines shown instead of {@link #lines} when non-null (rebuilt once per tick); children's colours win over Text Color. */
-    protected List<Text> styledLines(boolean preview) { return null; }
+    protected List<Component> styledLines(boolean preview) { return null; }
 
     /** Colour of line {@code index} this frame ({@code base} is Text Color); called every frame, Chroma still wins. */
     protected int lineColor(int index, int base) { return base; }
@@ -62,13 +61,13 @@ public abstract class TextHudModule extends HudElementModule {
     protected int minWidth() { return 0; }
 
     /** Draws under the text every frame, after the background: element left, top of the extra area, element width. */
-    protected void drawExtra(DrawContext ctx, int left, int y, int width) {}
+    protected void drawExtra(GuiGraphics ctx, int left, int y, int width) {}
 
     /** Width in pixels reserved left of the text for {@link #drawLeading} (e.g. an item icon). */
     protected int leadingWidth() { return 0; }
 
     /** Draws the leading area every frame, after the background: its top-left corner and available height. */
-    protected void drawLeading(DrawContext ctx, int x, int y, int h) {}
+    protected void drawLeading(GuiGraphics ctx, int x, int y, int h) {}
 
     /** Minimum element height in pixels (e.g. room for an item icon); the text is centred vertically in it. */
     protected int minHeight() { return 0; }
@@ -89,7 +88,7 @@ public abstract class TextHudModule extends HudElementModule {
     // The text is read once per client tick (20/s) and the styled lines and their widths are rebuilt only when it
     // changed (most widgets show the same text for many ticks), or at once when the smooth font's raster changes (GUI
     // scale, HUD scale or element scale), since glyph advances differ per raster. Nothing is allocated otherwise.
-    private List<Text> cachedLines;
+    private List<Component> cachedLines;
     private int[] cachedWidths;
     private int cachedLead;
     private long cachedTick = -1;
@@ -99,7 +98,7 @@ public abstract class TextHudModule extends HudElementModule {
     private List<?> cachedSource;
     private int cachedSettings;
     /** This tick's text: styled lines, or plain ones when the widget has none (read at most once a tick). */
-    private List<Text> tickStyled;
+    private List<Component> tickStyled;
     private List<String> tickRaw;
     private long tickAt = -1;
     /** Test hook: rebuild text every frame like before (to measure what the per-tick cache saves). */
@@ -123,12 +122,12 @@ public abstract class TextHudModule extends HudElementModule {
     }
 
     @Override
-    public void render(DrawContext ctx, int left, int top, boolean preview) {
+    public void render(GuiGraphics ctx, int left, int top, boolean preview) {
         long tick = net.evadeclient.EvadeClient.ticks;
         int fontKey = smoothFont.get() ? smoothRaster(ctx) : 0;
         if (preview) {
-            List<Text> styled = styledLines(true);
-            List<Text> lines = build(styled, styled == null ? lines(true) : null, fontKey);
+            List<Component> styled = styledLines(true);
+            List<Component> lines = build(styled, styled == null ? lines(true) : null, fontKey);
             int[] widths = widths(lines);
             int lead = measure(lines, widths);
             draw(ctx, left, top, lines, widths, lead);
@@ -153,19 +152,19 @@ public abstract class TextHudModule extends HudElementModule {
     }
 
     /** The lines as drawn: Brackets, Label/Value Colors and the smooth font applied to {@code styled} or {@code raw}. */
-    private List<Text> build(List<Text> styled, List<String> raw, int fontKey) {
+    private List<Component> build(List<Component> styled, List<String> raw, int fontKey) {
         boolean smooth = fontKey > 0, br = brackets.get();
-        net.minecraft.text.Style font = smooth ? UiFont.style(UiFont.Role.BODY, fontKey) : null;
-        List<Text> lines;
+        net.minecraft.network.chat.Style font = smooth ? UiFont.style(UiFont.Role.BODY, fontKey) : null;
+        List<Component> lines;
         if (styled != null) {
             lines = new java.util.ArrayList<>(styled.size());
-            for (Text s : styled) {
+            for (Component s : styled) {
                 // Children that only set a colour inherit the parent's font.
-                MutableText t = Text.empty();
+                MutableComponent t = Component.empty();
                 if (smooth) t.setStyle(font);
-                if (br) t.append(Text.literal("["));
+                if (br) t.append(Component.literal("["));
                 t.append(s);
-                if (br) t.append(Text.literal("]"));
+                if (br) t.append(Component.literal("]"));
                 lines.add(t);
             }
         } else {
@@ -175,14 +174,14 @@ public abstract class TextHudModule extends HudElementModule {
             int vc = valueColor.get() & 0xFFFFFF;
             for (String r : raw) {
                 int at = split ? labelEnd(r) : -1;
-                MutableText t;
+                MutableComponent t;
                 if (at > 0) {
                     // "Label: " in the line's colour, the value in Value Color.
-                    t = Text.literal(br ? "[" + r.substring(0, at) : r.substring(0, at));
-                    t.append(Text.literal(r.substring(at)).withColor(vc));
-                    if (br) t.append(Text.literal("]"));
+                    t = Component.literal(br ? "[" + r.substring(0, at) : r.substring(0, at));
+                    t.append(Component.literal(r.substring(at)).withColor(vc));
+                    if (br) t.append(Component.literal("]"));
                 } else {
-                    t = Text.literal(br ? "[" + r + "]" : r);
+                    t = Component.literal(br ? "[" + r + "]" : r);
                 }
                 if (smooth) t.setStyle(font);
                 lines.add(t);
@@ -191,15 +190,15 @@ public abstract class TextHudModule extends HudElementModule {
         return lines;
     }
 
-    private int[] widths(List<Text> lines) {
-        var tr = mc.textRenderer;
+    private int[] widths(List<Component> lines) {
+        var tr = mc.font;
         int[] widths = new int[lines.size()];
-        for (int i = 0; i < lines.size(); i++) widths[i] = tr.getWidth(lines.get(i));
+        for (int i = 0; i < lines.size(); i++) widths[i] = tr.width(lines.get(i));
         return widths;
     }
 
     /** Sets {@link #width} and {@link #height} for these lines (the hooks may change per tick); returns the leading width. */
-    private int measure(List<Text> lines, int[] widths) {
+    private int measure(List<Component> lines, int[] widths) {
         int w = 0;
         for (int v : widths) w = Math.max(w, v);
         int lead = lines.isEmpty() ? 0 : Math.max(0, leadingWidth());
@@ -221,9 +220,9 @@ public abstract class TextHudModule extends HudElementModule {
         return at + 2;
     }
 
-    private void draw(DrawContext ctx, int left, int top, List<Text> lines, int[] widths, int lead) {
+    private void draw(GuiGraphics ctx, int left, int top, List<Component> lines, int[] widths, int lead) {
         if (lines.isEmpty()) { empty = true; return; }
-        var tr = mc.textRenderer;
+        var tr = mc.font;
         if (background.get()) Theme.hudBox(ctx, left, top, width, height);
         drawLeading(ctx, left + 3, top + 2, height - 4);
         int extra = Math.max(0, extraHeight());
@@ -242,15 +241,15 @@ public abstract class TextHudModule extends HudElementModule {
                     : align > 0 ? left + width - 4 - widths[i]
                     : left + lead + (width - lead - widths[i]) / 2;
             if (soft && !rainbow) {
-                var mm = ctx.getMatrices();
+                var mm = ctx.pose();
                 mm.pushMatrix();
                 mm.translate(px, px);
-                ctx.drawText(tr, Text.literal(lines.get(i).getString()).setStyle(lines.get(i).getStyle().withColor((net.minecraft.text.TextColor) null)), x, y,
+                ctx.drawString(tr, Component.literal(lines.get(i).getString()).setStyle(lines.get(i).getStyle().withColor((net.minecraft.network.chat.TextColor) null)), x, y,
                         Theme.alpha(0xFF000000, 0.35f * ((lineColor(i, c) >>> 24) / 255f)), false);
                 mm.popMatrix();
             }
             if (rainbow) drawChroma(ctx, tr, lines.get(i), x, y, sh);
-            else ctx.drawText(tr, lines.get(i), x, y, lineColor(i, c), sh);
+            else ctx.drawString(tr, lines.get(i), x, y, lineColor(i, c), sh);
             y += 10;
         }
         drawExtra(ctx, left, y, width);
@@ -261,27 +260,27 @@ public abstract class TextHudModule extends HudElementModule {
      * advance by their exact (fractional) widths, so Smooth Font chroma text keeps the spacing and width of the
      * plain line it stands in for instead of spreading by up to a pixel per letter.
      */
-    protected void drawChroma(DrawContext ctx, net.minecraft.client.font.TextRenderer tr, Text line, int x, int y, boolean sh) {
+    protected void drawChroma(GuiGraphics ctx, net.minecraft.client.gui.Font tr, Component line, int x, int y, boolean sh) {
         String str = line.getString();
         var style = line.getStyle();
-        var handler = tr.getTextHandler();
-        var m = ctx.getMatrices();
+        var handler = tr.getSplitter();
+        var m = ctx.pose();
         double t = (System.currentTimeMillis() % 4000L) / 4000.0;
         float pen = 0;
         for (int i = 0, n = 0; i < str.length(); n++) {
             int cp = str.codePointAt(i);
             i += Character.charCount(cp);
-            var ch = Text.literal(new String(Character.toChars(cp))).setStyle(style);
+            var ch = Component.literal(new String(Character.toChars(cp))).setStyle(style);
             float hue = (float) ((t - (x + pen + n * 6) / 400.0) % 1.0 + 1.0) % 1.0f;
             int rgb = java.awt.Color.HSBtoRGB(hue, 0.65f, 1f);
             m.pushMatrix();
             try {
                 m.translate(pen, 0);
-                ctx.drawText(tr, ch, x, y, 0xFF000000 | rgb, sh);
+                ctx.drawString(tr, ch, x, y, 0xFF000000 | rgb, sh);
             } finally {
                 m.popMatrix();
             }
-            pen += handler.getWidth(ch);
+            pen += handler.stringWidth(ch);
         }
     }
 }

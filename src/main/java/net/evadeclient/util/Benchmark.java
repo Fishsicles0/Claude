@@ -4,8 +4,7 @@ import net.evadeclient.EvadeClient;
 import net.evadeclient.command.CommandManager;
 import net.evadeclient.module.mods.Performance;
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.client.MinecraftClient;
-
+import net.minecraft.client.Minecraft;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
@@ -39,19 +38,19 @@ public final class Benchmark {
 
     /** Starts a run of {@code seconds}. False if one is already running or there's no world. */
     public static boolean start(int seconds) {
-        return start(seconds, MinecraftClient.getInstance().isInSingleplayer());
+        return start(seconds, Minecraft.getInstance().isLocalServer());
     }
 
     /** Like {@link #start(int)}; {@code turn} turns the camera one full circle (singleplayer only). */
     public static boolean start(int seconds, boolean turn) {
-        MinecraftClient mc = MinecraftClient.getInstance();
-        if (running() || mc.player == null || mc.world == null) return false;
+        Minecraft mc = Minecraft.getInstance();
+        if (running() || mc.player == null || mc.level == null) return false;
         frames = new float[MAX_FRAMES];
         count = 0;
         durationNanos = Math.max(5, Math.min(120, seconds)) * 1_000_000_000L;
         startNanos = System.nanoTime();
-        spin = turn && mc.isInSingleplayer();
-        startYaw = mc.player.getYaw();
+        spin = turn && mc.isLocalServer();
+        startYaw = mc.player.getYRot();
         return true;
     }
 
@@ -63,11 +62,11 @@ public final class Benchmark {
     /** From {@link FrameStats#frameEnd}: one frame of {@code ms}. */
     static void onFrame(float ms) {
         if (frames == null) return;
-        MinecraftClient mc = MinecraftClient.getInstance();
-        if (mc.player == null || mc.world == null) { cancel(); CommandManager.print("§cBenchmark stopped: you left the world."); return; }
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || mc.level == null) { cancel(); CommandManager.print("§cBenchmark stopped: you left the world."); return; }
         long elapsed = System.nanoTime() - startNanos;
         if (count < MAX_FRAMES) frames[count++] = ms;
-        if (spin) mc.player.setYaw(startYaw + 360f * (float) Math.min(1.0, elapsed / (double) durationNanos));
+        if (spin) mc.player.setYRot(startYaw + 360f * (float) Math.min(1.0, elapsed / (double) durationNanos));
         BenchmarkScene.onFrame(elapsed, durationNanos);
         if (elapsed >= durationNanos) finish(elapsed / 1e9);
     }
@@ -100,13 +99,13 @@ public final class Benchmark {
     }
 
     private static String setup() {
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
         Performance p = Performance.active();
         String mode = p == null ? "Performance off" : p.fpsMode.get();
         String gpu = "";
         try { gpu = com.mojang.blaze3d.systems.RenderSystem.getDevice().getRenderer(); } catch (Throwable ignored) {}
-        return String.format(Locale.ROOT, "%s, render distance %d, %s%s", mode, mc.options.getViewDistance().getValue(),
-                mc.options.getEnableVsync().getValue() ? "VSync on" : "VSync off",
+        return String.format(Locale.ROOT, "%s, render distance %d, %s%s", mode, mc.options.renderDistance().get(),
+                mc.options.enableVsync().get() ? "VSync on" : "VSync off",
                 gpu == null || gpu.isBlank() ? "" : ", " + gpu);
     }
 

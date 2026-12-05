@@ -14,18 +14,17 @@ import net.evadeclient.setting.NumberSetting;
 import net.evadeclient.setting.Setting;
 import net.evadeclient.util.Theme;
 import net.evadeclient.util.UiFont;
-import net.minecraft.client.font.TextRenderer;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.scoreboard.ScoreboardDisplaySlot;
-import net.minecraft.scoreboard.ScoreboardEntry;
-import net.minecraft.scoreboard.ScoreboardObjective;
-import net.minecraft.scoreboard.Team;
-import net.minecraft.scoreboard.number.NumberFormat;
-import net.minecraft.scoreboard.number.StyledNumberFormat;
-import net.minecraft.text.Style;
-import net.minecraft.text.Text;
-import net.minecraft.util.Formatting;
-
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Style;
+import net.minecraft.network.chat.numbers.NumberFormat;
+import net.minecraft.network.chat.numbers.StyledFormat;
+import net.minecraft.world.scores.DisplaySlot;
+import net.minecraft.world.scores.Objective;
+import net.minecraft.world.scores.PlayerScoreEntry;
+import net.minecraft.world.scores.PlayerTeam;
 import java.util.Comparator;
 import java.util.List;
 import java.util.function.Function;
@@ -54,8 +53,8 @@ public class Scoreboard extends HudElementModule {
     private static final int PAD_X = 4, PAD_Y = 3;
 
     /** Vanilla's sidebar order: highest score first, then by name. */
-    private static final Comparator<ScoreboardEntry> ORDER = Comparator.comparing(ScoreboardEntry::value).reversed()
-            .thenComparing(ScoreboardEntry::owner, String.CASE_INSENSITIVE_ORDER);
+    private static final Comparator<PlayerScoreEntry> ORDER = Comparator.comparing(PlayerScoreEntry::value).reversed()
+            .thenComparing(PlayerScoreEntry::owner, String.CASE_INSENSITIVE_ORDER);
     /** A line that is only a server address ("play.example.net", "mc.example.co.uk"); the last label has a letter. */
     private static final Pattern SERVER_ADDRESS =
             Pattern.compile("(?i)^\\s*(www\\.|play\\.|mc\\.)?[a-z0-9-]+(\\.[a-z0-9-]+)*\\.[a-z][a-z0-9-]*\\s*$");
@@ -83,13 +82,13 @@ public class Scoreboard extends HudElementModule {
             .describe("Don’t draw the sidebar at all."));
 
     /** One sidebar line: the name (team prefix and suffix included) and its score, or none. */
-    private record Row(Text name, Text score, int scoreWidth) {}
+    private record Row(Component name, Component score, int scoreWidth) {}
 
     /**
      * A sidebar laid out for drawing, in GUI pixels before Scale: its size, where the title, the names and the scores
      * go, and how far below the middle of the screen vanilla would put its bottom edge ({@code below}).
      */
-    private record Layout(Text title, int titleX, int titleY, Row[] rows, int rowsTop, int rowStep, int rowOffset,
+    private record Layout(Component title, int titleX, int titleY, Row[] rows, int rowsTop, int rowStep, int rowOffset,
                           int nameX, int scoreRight, int bodyTop, int dividerY, boolean vanilla, int w, int h, int below,
                           boolean numbersShown) {}
 
@@ -106,20 +105,20 @@ public class Scoreboard extends HudElementModule {
     private int lastLines;
     private boolean lastNumbers;
     /** Recolor Numbers' format, rebuilt when Number Color changes. */
-    private StyledNumberFormat recolorFormat;
+    private StyledFormat recolorFormat;
     private int recolorRgb = -1;
 
-    private static final Text SAMPLE_TITLE = Text.literal("Your Server").formatted(Formatting.YELLOW, Formatting.BOLD);
+    private static final Component SAMPLE_TITLE = Component.literal("Your Server").withStyle(ChatFormatting.YELLOW, ChatFormatting.BOLD);
     /** The HUD editor's sample, scored 5 to 1 like a server's sidebar (so Auto hides its numbers). */
-    private static final List<ScoreboardEntry> SAMPLE = List.of(
-            sample(5, Text.literal("Players: ").append(Text.literal("12").formatted(Formatting.GREEN))),
-            sample(4, Text.literal("Mode: ").append(Text.literal("Survival").formatted(Formatting.GREEN))),
-            sample(3, Text.literal("")),
-            sample(2, Text.literal("Coins: ").append(Text.literal("340").formatted(Formatting.GOLD))),
-            sample(1, Text.literal("evadeclient.com").formatted(Formatting.YELLOW)));
+    private static final List<PlayerScoreEntry> SAMPLE = List.of(
+            sample(5, Component.literal("Players: ").append(Component.literal("12").withStyle(ChatFormatting.GREEN))),
+            sample(4, Component.literal("Mode: ").append(Component.literal("Survival").withStyle(ChatFormatting.GREEN))),
+            sample(3, Component.literal("")),
+            sample(2, Component.literal("Coins: ").append(Component.literal("340").withStyle(ChatFormatting.GOLD))),
+            sample(1, Component.literal("evadeclient.com").withStyle(ChatFormatting.YELLOW)));
 
-    private static ScoreboardEntry sample(int value, Text display) {
-        return new ScoreboardEntry("evade.sample." + value, value, display, null);
+    private static PlayerScoreEntry sample(int value, Component display) {
+        return new PlayerScoreEntry("evade.sample." + value, value, display, null);
     }
 
     public Scoreboard() {
@@ -162,8 +161,8 @@ public class Scoreboard extends HudElementModule {
      * Draws the sidebar for {@code objective} at this element's spot, in place of vanilla's. Hide Scoreboard, Hide In
      * Menus and Only In Combat apply; in the HUD editor the editor draws it (with drag handles) instead.
      */
-    public void drawSidebar(DrawContext ctx, ScoreboardObjective objective) {
-        if (hide.get() || mc.currentScreen instanceof HudEditorScreen || !shouldShow()) return;
+    public void drawSidebar(GuiGraphics ctx, Objective objective) {
+        if (hide.get() || mc.screen instanceof HudEditorScreen || !shouldShow()) return;
         Layout l = layout(objective);
         if (l == null) return; // no title and no lines: nothing to draw
         applySize(l);
@@ -171,8 +170,8 @@ public class Scoreboard extends HudElementModule {
         lastLines = l.rows().length;
         lastNumbers = l.numbersShown();
         float k = Hud.scale();
-        int sw = Math.round(ctx.getScaledWindowWidth() / k), sh = Math.round(ctx.getScaledWindowHeight() / k);
-        var m = ctx.getMatrices();
+        int sw = Math.round(ctx.guiWidth() / k), sh = Math.round(ctx.guiHeight() / k);
+        var m = ctx.pose();
         m.pushMatrix();
         m.scale(k, k); // HUD units, like Evade's other elements (positions are saved in them)
         drawing = l;
@@ -198,7 +197,7 @@ public class Scoreboard extends HudElementModule {
     // ------------------------------------------------------------------ the HUD element
 
     @Override
-    public void render(DrawContext ctx, int left, int top, boolean preview) {
+    public void render(GuiGraphics ctx, int left, int top, boolean preview) {
         Layout l;
         if (preview) {
             l = previewLayout();
@@ -211,7 +210,7 @@ public class Scoreboard extends HudElementModule {
             return;
         }
         float k = Hud.scale();
-        var m = ctx.getMatrices();
+        var m = ctx.pose();
         m.pushMatrix();
         m.translate(left, top);
         m.scale(1f / k, 1f / k); // drawn in GUI pixels, the same size as vanilla's
@@ -224,21 +223,21 @@ public class Scoreboard extends HudElementModule {
 
     @Override
     public int resolveX(int screenW) {
-        if (mc.currentScreen instanceof HudEditorScreen) applySize(previewLayout());
+        if (mc.screen instanceof HudEditorScreen) applySize(previewLayout());
         if (!atDefaultSpot()) return super.resolveX(screenW);
         var win = mc.getWindow();
         if (win == null) return super.resolveX(screenW);
-        return clampX(Math.round(vanillaLeft(win.getScaledWidth()) / Hud.scale()), screenW);
+        return clampX(Math.round(vanillaLeft(win.getGuiScaledWidth()) / Hud.scale()), screenW);
     }
 
     @Override
     public int resolveY(int screenH) {
-        if (mc.currentScreen instanceof HudEditorScreen) applySize(previewLayout());
+        if (mc.screen instanceof HudEditorScreen) applySize(previewLayout());
         // Checked on y alone (not atDefaultSpot), so a hand-edited x with vanilla's y still works.
         if (y != VANILLA_SPOT) return super.resolveY(screenH);
         var win = mc.getWindow();
         if (win == null) return super.resolveY(screenH);
-        return clampY(Math.round(vanillaTop(win.getScaledHeight()) / Hud.scale()), screenH);
+        return clampY(Math.round(vanillaTop(win.getGuiScaledHeight()) / Hud.scale()), screenH);
     }
 
     /** Left edge (GUI pixels) at vanilla's spot: 1 pixel from the right edge, scaled around it, kept on screen. */
@@ -267,80 +266,84 @@ public class Scoreboard extends HudElementModule {
     private Layout previewLayout() {
         long now = System.nanoTime();
         if (preview != null && now - previewAt < PREVIEW_NS) return preview;
-        ScoreboardObjective obj = currentObjective();
+        Objective obj = currentObjective();
         Layout l = obj == null ? null : layout(obj);
-        if (l == null) l = layout(SAMPLE_TITLE, SAMPLE, defaultFormat(), ScoreboardEntry::name);
+        if (l == null) l = layout(SAMPLE_TITLE, SAMPLE, defaultFormat(), PlayerScoreEntry::ownerName);
         preview = l;
         previewAt = now;
         return l;
     }
 
     /** The objective vanilla would show in the sidebar: the player's team colour slot first, then the sidebar slot. */
-    private ScoreboardObjective currentObjective() {
-        if (mc.world == null || mc.player == null) return null;
-        net.minecraft.scoreboard.Scoreboard board = mc.world.getScoreboard();
-        Team team = board.getScoreHolderTeam(mc.player.getNameForScoreboard());
+    private Objective currentObjective() {
+        if (mc.level == null || mc.player == null) return null;
+        net.minecraft.world.scores.Scoreboard board = mc.level.getScoreboard();
+        PlayerTeam team = board.getPlayersTeam(mc.player.getScoreboardName());
         if (team != null) {
-            ScoreboardDisplaySlot slot = ScoreboardDisplaySlot.fromFormatting(team.getColor());
-            ScoreboardObjective byTeam = slot == null ? null : board.getObjectiveForSlot(slot);
+            //#if MC26
+            //$$ DisplaySlot slot = team.getColor().map(c -> c.displaySlot()).orElse(null);
+            //#else
+            DisplaySlot slot = DisplaySlot.teamColorToSlot(team.getColor());
+            //#endif
+            Objective byTeam = slot == null ? null : board.getDisplayObjective(slot);
             if (byTeam != null) return byTeam;
         }
-        return board.getObjectiveForSlot(ScoreboardDisplaySlot.SIDEBAR);
+        return board.getDisplayObjective(DisplaySlot.SIDEBAR);
     }
 
     // ------------------------------------------------------------------ layout and drawing
 
     /** {@code objective}'s sidebar laid out with this module's settings; null when it would draw nothing. */
-    private Layout layout(ScoreboardObjective objective) {
-        net.minecraft.scoreboard.Scoreboard board = objective.getScoreboard();
-        List<ScoreboardEntry> sorted = board.getScoreboardEntries(objective).stream()
-                .filter(e -> !e.hidden())
+    private Layout layout(Objective objective) {
+        net.minecraft.world.scores.Scoreboard board = objective.getScoreboard();
+        List<PlayerScoreEntry> sorted = board.listPlayerScores(objective).stream()
+                .filter(e -> !e.isHidden())
                 .sorted(ORDER)
                 .limit(VANILLA_MAX_LINES)
                 .toList();
-        return layout(objective.getDisplayName(), sorted, objective.getNumberFormatOr(defaultFormat()),
-                e -> Team.decorateName(board.getScoreHolderTeam(e.owner()), e.name()));
+        return layout(objective.getDisplayName(), sorted, objective.numberFormatOrDefault(defaultFormat()),
+                e -> PlayerTeam.formatNameForTeam(board.getPlayersTeam(e.owner()), e.ownerName()));
     }
 
     /**
      * Lays out a sidebar: {@code sorted} are the lines vanilla would show (at most 15, highest first), {@code format}
      * the objective's number format (a score's own format still wins). Null when there is no title and no line.
      */
-    private Layout layout(Text title, List<ScoreboardEntry> sorted, NumberFormat format, Function<ScoreboardEntry, Text> nameOf) {
-        TextRenderer tr = mc.textRenderer;
+    private Layout layout(Component title, List<PlayerScoreEntry> sorted, NumberFormat format, Function<PlayerScoreEntry, Component> nameOf) {
+        Font tr = mc.font;
         if (tr == null) return null;
         boolean vanilla = vanillaLook.get();
         Style font = vanilla || !smoothFont.get() ? null : sidebarFont();
 
         int n = sorted.size();
-        Text[] names = new Text[n];
+        Component[] names = new Component[n];
         for (int i = 0; i < n; i++) names[i] = nameOf.apply(sorted.get(i));
         // Numbers are judged on everything vanilla would show, the address line included.
         boolean nums = numbersShown(sorted);
         if (hideServerIp.get() && n > 0 && isServerAddress(names[n - 1])) n--;
         int count = Math.min(n, maxLines.getInt());
 
-        int colon = tr.getWidth(inFont(Text.literal(": "), font));
+        int colon = tr.width(inFont(Component.literal(": "), font));
         int content = 0;
         Row[] rows = new Row[count];
         for (int i = 0; i < count; i++) {
-            ScoreboardEntry e = sorted.get(i);
-            Text name = inFont(names[i], font);
-            Text score = null;
+            PlayerScoreEntry e = sorted.get(i);
+            Component name = inFont(names[i], font);
+            Component score = null;
             int sw = 0;
             NumberFormat own = e.numberFormatOverride();
             // A hidden number is a styled one (vanilla's red, a recolour, a server's styled numbers). Fixed text a
             // server puts in the score column is content and stays; a blank format draws nothing either way.
-            if (nums || !((own != null ? own : format) instanceof StyledNumberFormat)) {
-                score = inFont(e.formatted(format), font);
-                sw = tr.getWidth(score);
+            if (nums || !((own != null ? own : format) instanceof StyledFormat)) {
+                score = inFont(e.formatValue(format), font);
+                sw = tr.width(score);
             }
             rows[i] = new Row(name, score, sw);
-            content = Math.max(content, tr.getWidth(name) + (sw > 0 ? colon + sw : 0));
+            content = Math.max(content, tr.width(name) + (sw > 0 ? colon + sw : 0));
         }
-        Text shownTitle = showTitle.get() ? inFont(title, font) : null;
+        Component shownTitle = showTitle.get() ? inFont(title, font) : null;
         if (shownTitle == null && count == 0) return null;
-        int titleW = shownTitle == null ? 0 : tr.getWidth(shownTitle);
+        int titleW = shownTitle == null ? 0 : tr.width(shownTitle);
         content = Math.max(content, titleW);
 
         int step = lineHeight.getInt();
@@ -366,12 +369,12 @@ public class Scoreboard extends HudElementModule {
     }
 
     /** The sidebar at (0, 0), in GUI pixels. */
-    private void draw(DrawContext ctx, Layout l) {
-        TextRenderer tr = mc.textRenderer;
+    private void draw(GuiGraphics ctx, Layout l) {
+        Font tr = mc.font;
         if (background.get()) {
             if (l.vanilla()) {
-                if (l.title() != null) ctx.fill(0, 0, l.w(), 9, backgroundColor(mc.options.getTextBackgroundColor(0.4f)));
-                ctx.fill(0, l.bodyTop(), l.w(), l.h(), backgroundColor(mc.options.getTextBackgroundColor(0.3f)));
+                if (l.title() != null) ctx.fill(0, 0, l.w(), 9, backgroundColor(mc.options.getBackgroundColor(0.4f)));
+                ctx.fill(0, l.bodyTop(), l.w(), l.h(), backgroundColor(mc.options.getBackgroundColor(0.3f)));
             } else {
                 Theme.hudBox(ctx, 0, 0, l.w(), l.h());
             }
@@ -379,12 +382,12 @@ public class Scoreboard extends HudElementModule {
         if (l.dividerY() >= 0)
             ctx.fill(PAD_X - 1, l.dividerY(), l.w() - PAD_X + 1, l.dividerY() + 1, Theme.alpha(0x22FFFFFF, Theme.hudOpacity));
         boolean shadow = textShadow.get();
-        if (l.title() != null) ctx.drawText(tr, l.title(), l.titleX(), l.titleY(), -1, shadow);
+        if (l.title() != null) ctx.drawString(tr, l.title(), l.titleX(), l.titleY(), -1, shadow);
         Row[] rows = l.rows();
         for (int i = 0; i < rows.length; i++) {
             int y = l.rowsTop() + i * l.rowStep() + l.rowOffset();
-            ctx.drawText(tr, rows[i].name(), l.nameX(), y, -1, shadow);
-            if (rows[i].scoreWidth() > 0) ctx.drawText(tr, rows[i].score(), l.scoreRight() - rows[i].scoreWidth(), y, -1, shadow);
+            ctx.drawString(tr, rows[i].name(), l.nameX(), y, -1, shadow);
+            if (rows[i].scoreWidth() > 0) ctx.drawString(tr, rows[i].score(), l.scoreRight() - rows[i].scoreWidth(), y, -1, shadow);
         }
     }
 
@@ -392,7 +395,7 @@ public class Scoreboard extends HudElementModule {
      * Whether score numbers are drawn for {@code sorted} (highest first): Shown always, Hidden never, Auto unless
      * they only count the lines down by one (15, 14, 13...), which is how servers order their sidebar text.
      */
-    private boolean numbersShown(List<ScoreboardEntry> sorted) {
+    private boolean numbersShown(List<PlayerScoreEntry> sorted) {
         if (numbers.is("Shown")) return true;
         if (numbers.is("Hidden")) return false;
         if (sorted.size() < 2) return true; // one score says nothing about order: it is a real number
@@ -403,18 +406,18 @@ public class Scoreboard extends HudElementModule {
 
     /** The format for scores the objective doesn't format itself: vanilla's red, or Number Color. */
     private NumberFormat defaultFormat() {
-        if (!recolorNumbers.get()) return StyledNumberFormat.RED;
+        if (!recolorNumbers.get()) return StyledFormat.SIDEBAR_DEFAULT;
         int rgb = numberColor.get() & 0xFFFFFF;
         if (recolorFormat == null || rgb != recolorRgb) {
-            recolorFormat = new StyledNumberFormat(Style.EMPTY.withColor(rgb));
+            recolorFormat = new StyledFormat(Style.EMPTY.withColor(rgb));
             recolorRgb = rgb;
         }
         return recolorFormat;
     }
 
     /** Whether a sidebar line is only a server address (colour codes and spaces ignored). */
-    private static boolean isServerAddress(Text line) {
-        String s = Formatting.strip(line.getString());
+    private static boolean isServerAddress(Component line) {
+        String s = ChatFormatting.stripFormatting(line.getString());
         return s != null && SERVER_ADDRESS.matcher(s).matches();
     }
 
@@ -432,13 +435,13 @@ public class Scoreboard extends HudElementModule {
      */
     private Style sidebarFont() {
         var win = mc.getWindow();
-        double gs = win == null ? 1 : Math.max(1, win.getScaleFactor());
+        double gs = win == null ? 1 : Math.max(1, win.getGuiScale());
         int g = (int) Math.round(gs * scale.getFloat());
         return UiFont.style(UiFont.Role.BODY, Math.max(UiFont.MIN_G, Math.min(UiFont.MAX_G, g)));
     }
 
     /** {@code t} in {@code font} (children that only set a colour inherit it), or as is for the pixel font. */
-    private static Text inFont(Text t, Style font) {
-        return font == null ? t : Text.empty().setStyle(font).append(t);
+    private static Component inFont(Component t, Style font) {
+        return font == null ? t : Component.empty().setStyle(font).append(t);
     }
 }

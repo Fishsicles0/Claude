@@ -4,14 +4,13 @@ import com.google.gson.JsonObject;
 import net.evadeclient.command.CommandManager;
 import net.evadeclient.module.misc.Friends;
 import net.evadeclient.util.Notifications;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.text.ClickEvent;
-import net.minecraft.text.HoverEvent;
-import net.minecraft.text.MutableText;
-import net.minecraft.text.Style;
-import net.minecraft.text.Text;
-import net.minecraft.util.Formatting;
-
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.ClickEvent;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.HoverEvent;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.chat.Style;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
@@ -159,7 +158,7 @@ public final class SocialChat {
         if (u == null || text.isEmpty()) return;
         String name = MojangNames.shown(u, SocialState.str(from, "name"));
         long at = SocialState.lng(o, "at");
-        MinecraftClient.getInstance().execute(() -> deliver(party, u, name.isEmpty() ? "Someone" : name, text, at > 0 ? at : System.currentTimeMillis()));
+        Minecraft.getInstance().execute(() -> deliver(party, u, name.isEmpty() ? "Someone" : name, text, at > 0 ? at : System.currentTimeMillis()));
     }
 
     /** Render thread: files the message, then the toast and the chat line (each optional). Public for the tests. */
@@ -174,51 +173,51 @@ public final class SocialChat {
         if (!party) synchronized (SocialChat.class) { lastFrom = from; }
         Friends f = Friends.get();
         boolean toast = f == null || f.messageToasts.get(), chat = f == null || f.messagesInChat.get();
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
         // Streamer Mode: the toast says a message came, not what it says.
         String preview = net.evadeclient.module.misc.StreamerMode.hidesMessagePreviews() ? "New message (hidden: Streamer Mode)" : text;
         if (toast && !reading) Notifications.push(party ? "Party · " + name : name, preview, Notifications.Level.SUCCESS, 5000);
-        if (chat && mc.inGameHud != null && mc.world != null) mc.inGameHud.getChatHud().addMessage(chatLine(party, name, text));
+        if (chat && mc.gui != null && mc.level != null) mc.gui.getChat().addMessage(chatLine(party, name, text));
     }
 
     /**
      * "[Evade] Party > Steve: hi" / "[Evade] Steve > you: hi", with a click that starts a reply in the chat box. In
      * Streamer Mode the text is replaced by "(hidden)" and shown only when you hover over it.
      */
-    public static Text chatLine(boolean party, String name, String text) {
+    public static Component chatLine(boolean party, String name, String text) {
         if (net.evadeclient.module.misc.StreamerMode.hidesMessagePreviews()) return hiddenLine(party, name, text);
         String reply = party ? ".pc " : ".msg " + name + " ";
         Style click = Style.EMPTY.withClickEvent(new ClickEvent.SuggestCommand(reply))
-                .withHoverEvent(new HoverEvent.ShowText(Text.literal(party ? "Click to reply to your party" : "Click to reply to " + name)));
-        MutableText out = Text.literal("[Evade] ").formatted(Formatting.DARK_GRAY).setStyle(click.withColor(Formatting.DARK_GRAY));
-        out.append(Text.literal(party ? "Party > " + name : name + " > you").setStyle(click.withColor(party ? Formatting.BLUE : Formatting.LIGHT_PURPLE)));
-        out.append(Text.literal(": ").setStyle(click.withColor(Formatting.GRAY)));
-        out.append(Text.literal(text).setStyle(click.withColor(Formatting.WHITE)));
+                .withHoverEvent(new HoverEvent.ShowText(Component.literal(party ? "Click to reply to your party" : "Click to reply to " + name)));
+        MutableComponent out = Component.literal("[Evade] ").withStyle(ChatFormatting.DARK_GRAY).setStyle(click.withColor(ChatFormatting.DARK_GRAY));
+        out.append(Component.literal(party ? "Party > " + name : name + " > you").setStyle(click.withColor(party ? ChatFormatting.BLUE : ChatFormatting.LIGHT_PURPLE)));
+        out.append(Component.literal(": ").setStyle(click.withColor(ChatFormatting.GRAY)));
+        out.append(Component.literal(text).setStyle(click.withColor(ChatFormatting.WHITE)));
         return out;
     }
 
     /** {@link #chatLine} with the text kept off screen: hover "(message hidden)" to read it, click to reply. */
-    private static Text hiddenLine(boolean party, String name, String text) {
+    private static Component hiddenLine(boolean party, String name, String text) {
         String reply = party ? ".pc " : ".msg " + name + " ";
         Style click = Style.EMPTY.withClickEvent(new ClickEvent.SuggestCommand(reply));
-        MutableText out = Text.literal("[Evade] ").setStyle(click.withColor(Formatting.DARK_GRAY));
-        out.append(Text.literal(party ? "Party > " + name : name + " > you").setStyle(click.withColor(party ? Formatting.BLUE : Formatting.LIGHT_PURPLE)));
-        out.append(Text.literal(": ").setStyle(click.withColor(Formatting.GRAY)));
-        out.append(Text.literal("(message hidden: hover to read)").setStyle(click.withColor(Formatting.DARK_GRAY).withItalic(true)
-                .withHoverEvent(new HoverEvent.ShowText(Text.literal(text)))));
+        MutableComponent out = Component.literal("[Evade] ").setStyle(click.withColor(ChatFormatting.DARK_GRAY));
+        out.append(Component.literal(party ? "Party > " + name : name + " > you").setStyle(click.withColor(party ? ChatFormatting.BLUE : ChatFormatting.LIGHT_PURPLE)));
+        out.append(Component.literal(": ").setStyle(click.withColor(ChatFormatting.GRAY)));
+        out.append(Component.literal("(message hidden: hover to read)").setStyle(click.withColor(ChatFormatting.DARK_GRAY).withItalic(true)
+                .withHoverEvent(new HoverEvent.ShowText(Component.literal(text)))));
         return out;
     }
 
     /** Prints a sent message in chat (from {@code .msg} and {@code .pc}), so a conversation reads both ways there. */
     public static void echo(UUID to, String toName, String text) {
-        MinecraftClient mc = MinecraftClient.getInstance();
-        if (mc.inGameHud == null) return;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.gui == null) return;
         boolean party = PARTY.equals(to);
-        MutableText out = Text.literal("[Evade] ").formatted(Formatting.DARK_GRAY);
-        out.append(Text.literal(party ? "Party > You" : "You > " + toName).formatted(party ? Formatting.BLUE : Formatting.LIGHT_PURPLE));
-        out.append(Text.literal(": ").formatted(Formatting.GRAY));
-        out.append(Text.literal(clean(text)).formatted(Formatting.GRAY));
-        mc.inGameHud.getChatHud().addMessage(out);
+        MutableComponent out = Component.literal("[Evade] ").withStyle(ChatFormatting.DARK_GRAY);
+        out.append(Component.literal(party ? "Party > You" : "You > " + toName).withStyle(party ? ChatFormatting.BLUE : ChatFormatting.LIGHT_PURPLE));
+        out.append(Component.literal(": ").withStyle(ChatFormatting.GRAY));
+        out.append(Component.literal(clean(text)).withStyle(ChatFormatting.GRAY));
+        mc.gui.getChat().addMessage(out);
     }
 
     /** For commands: prints a failed send in red. */

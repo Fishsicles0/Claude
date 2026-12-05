@@ -1,5 +1,6 @@
 package net.evadeclient.gui;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import net.evadeclient.EvadeClient;
 import net.evadeclient.module.client.ClientSettings;
 import net.evadeclient.util.HypixelApi;
@@ -10,12 +11,10 @@ import net.evadeclient.gui.kit.SearchField;
 import net.evadeclient.util.Tokens;
 import net.evadeclient.util.UiFont;
 import net.evadeclient.util.UiFont.Role;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.screen.ConfirmLinkScreen;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.input.KeyInput;
-import net.minecraft.text.Text;
-import org.lwjgl.glfw.GLFW;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.ConfirmLinkScreen;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.KeyEvent;
 
 import java.util.function.Consumer;
 
@@ -47,9 +46,9 @@ public final class HypixelKeyScreen extends EvadeDialog {
     protected void init() {
         frame();
         if (!seeded) { seeded = true; SearchField.set(kit, FIELD, initial); }
-        action("Get a key", Button.Variant.GHOST, () -> ConfirmLinkScreen.open(this, DEV_SITE)).left();
+        action("Get a key", Button.Variant.GHOST, () -> ConfirmLinkScreen.confirmLinkNow(this, DEV_SITE)).left();
         action("Clear", Button.Variant.GHOST, () -> SearchField.set(kit, FIELD, ""));
-        action("Cancel", Button.Variant.SECONDARY, this::close);
+        action("Cancel", Button.Variant.SECONDARY, this::onClose);
         action("Save", Button.Variant.PRIMARY, this::save);
         kit.focus(FIELD, false);
     }
@@ -62,12 +61,12 @@ public final class HypixelKeyScreen extends EvadeDialog {
         }
         onSave.accept(key);
         Notifications.push("Hypixel API Key", key.isEmpty() ? "Key removed" : "Key saved", true);
-        close();
+        onClose();
     }
 
     @Override
-    public boolean keyPressed(KeyInput input) {
-        if (input.key() == GLFW.GLFW_KEY_ENTER || input.key() == GLFW.GLFW_KEY_KP_ENTER) {
+    public boolean keyPressed(KeyEvent input) {
+        if (input.key() == InputConstants.KEY_RETURN || input.key() == InputConstants.KEY_NUMPADENTER) {
             save();
             return true;
         }
@@ -75,7 +74,7 @@ public final class HypixelKeyScreen extends EvadeDialog {
     }
 
     @Override
-    protected void renderBody(DrawContext ctx, int mx, int my) {
+    protected void renderBody(GuiGraphics ctx, int mx, int my) {
         int y = para("A personal key from developer.hypixel.net (free, sign in with your account). Kept in your Evade config only, sent only to api.hypixel.net.",
                 bx, by, bw, Tokens.N800, Role.BODY);
         y += 10;
@@ -85,7 +84,7 @@ public final class HypixelKeyScreen extends EvadeDialog {
         field(FIELD, bx, y, bw - sw - Tokens.S2, "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx", !reveal, 64);
         Button.icon(kit, "reveal", bx + bw - sw, y - 2, sw, "visuals", reveal ? "Hide the key" : "Show the key", true, () -> reveal = !reveal);
         if (!reveal) { // a slash through the eye: hidden
-            var m = ctx.getMatrices();
+            var m = ctx.pose();
             m.pushMatrix();
             m.translate(bx + bw - sw / 2f, y + 12);
             m.rotate((float) Math.toRadians(45));

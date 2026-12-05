@@ -1,5 +1,6 @@
 package net.evadeclient.gui;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import net.evadeclient.EvadeClient;
 import net.evadeclient.module.client.ClientSettings;
 import net.evadeclient.setting.ItemListSetting;
@@ -12,18 +13,14 @@ import net.evadeclient.util.Theme;
 import net.evadeclient.util.Tokens;
 import net.evadeclient.util.UiFont;
 import net.evadeclient.util.UiFont.Role;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.Click;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.input.KeyInput;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.registry.Registries;
-import net.minecraft.text.Text;
-import net.minecraft.util.Formatting;
-import org.lwjgl.glfw.GLFW;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -60,17 +57,17 @@ public final class ItemPickerScreen extends EvadeDialog {
 
     /** Opens the picker for {@code setting} over {@code parent} (back to it when done). */
     public static void open(Screen parent, ItemListSetting setting) {
-        MinecraftClient.getInstance().setScreen(new ItemPickerScreen(parent, setting));
+        Minecraft.getInstance().setScreen(new ItemPickerScreen(parent, setting));
     }
 
     private static List<Entry> catalog() {
         if (catalog == null) {
             List<Entry> out = new ArrayList<>();
-            for (Item item : Registries.ITEM) {
+            for (Item item : BuiltInRegistries.ITEM) {
                 if (item == Items.AIR) continue;
                 ItemStack stack = new ItemStack(item);
-                String name = stack.getName().getString().toLowerCase(Locale.ROOT);
-                out.add(new Entry(item, stack, name + " " + Registries.ITEM.getId(item)));
+                String name = stack.getHoverName().getString().toLowerCase(Locale.ROOT);
+                out.add(new Entry(item, stack, name + " " + BuiltInRegistries.ITEM.getKey(item)));
             }
             catalog = List.copyOf(out);
         }
@@ -88,7 +85,7 @@ public final class ItemPickerScreen extends EvadeDialog {
     protected void init() {
         frame();
         if (!setting.isSingle()) action("Clear", Button.Variant.GHOST, chosen::clear).left();
-        action("Cancel", Button.Variant.SECONDARY, this::close);
+        action("Cancel", Button.Variant.SECONDARY, this::onClose);
         if (!setting.isSingle()) action("Save", Button.Variant.PRIMARY, this::save);
         kit.focus(SEARCH, false);
     }
@@ -115,7 +112,7 @@ public final class ItemPickerScreen extends EvadeDialog {
     private void save() {
         setting.setItems(new ArrayList<>(chosen));
         if (EvadeClient.config != null) EvadeClient.config.save();
-        close();
+        onClose();
     }
 
     private void toggle(Item item) {
@@ -136,8 +133,8 @@ public final class ItemPickerScreen extends EvadeDialog {
     }
 
     @Override
-    public boolean keyPressed(KeyInput input) {
-        if ((input.key() == GLFW.GLFW_KEY_ENTER || input.key() == GLFW.GLFW_KEY_KP_ENTER) && !setting.isSingle()) {
+    public boolean keyPressed(KeyEvent input) {
+        if ((input.key() == InputConstants.KEY_RETURN || input.key() == InputConstants.KEY_NUMPADENTER) && !setting.isSingle()) {
             save();
             return true;
         }
@@ -145,7 +142,7 @@ public final class ItemPickerScreen extends EvadeDialog {
     }
 
     @Override
-    protected void renderBody(DrawContext ctx, int mx, int my) {
+    protected void renderBody(GuiGraphics ctx, int mx, int my) {
         String sub = setting.isSingle() ? "Click an item to choose it" : chosen.size() + " chosen · click to add or remove";
         kit.textCentredY(sub, bx + bw - kit.width(sub, Role.SMALL), by + SearchField.H / 2f, Tokens.N700, Role.SMALL);
         int y = by;
@@ -161,12 +158,12 @@ public final class ItemPickerScreen extends EvadeDialog {
         for (Item item : new ArrayList<>(chosen)) {
             if (i >= max) break;
             int x = bx + 4 + i * CELL, cy0 = y + 4;
-            String id = "ch:" + Registries.ITEM.getId(item);
+            String id = "ch:" + BuiltInRegistries.ITEM.getKey(item);
             boolean hot = kit.hovered(id);
             Paint.rect(ctx, x + 1, cy0, x + CELL - 1, cy0 + CELL, Tokens.R_XS, hot ? Theme.alpha(Tokens.DANGER, 0.22f) : Tokens.N250);
-            ctx.drawItem(new ItemStack(item), x + 3, cy0 + 3);
+            ctx.renderItem(new ItemStack(item), x + 3, cy0 + 3);
             kit.hit(id, x, cy0, x + CELL, cy0 + CELL, () -> chosen.remove(item));
-            kit.tooltip(id, new ItemStack(item).getName().getString(), "Click to remove", x, cy0, x + CELL, cy0 + CELL);
+            kit.tooltip(id, new ItemStack(item).getHoverName().getString(), "Click to remove", x, cy0, x + CELL, cy0 + CELL);
             i++;
         }
         if (chosen.size() > max) kit.textCentredY("+" + (chosen.size() - max), bx + bw - 24, y + trayH / 2f, Tokens.N700, Role.SMALL);
@@ -195,9 +192,9 @@ public final class ItemPickerScreen extends EvadeDialog {
                     Paint.rect(ctx, x + 1, yy + 1, x + CELL - 1, yy + CELL - 1, Tokens.R_XS, Tokens.ACCENT_SURFACE);
                     Paint.ring(ctx, x + 1, yy + 1, x + CELL - 1, yy + CELL - 1, Tokens.R_XS, Theme.alpha(Tokens.A500, 0.8f), 1);
                 } else if (hot) Paint.rect(ctx, x + 1, yy + 1, x + CELL - 1, yy + CELL - 1, Tokens.R_XS, Tokens.N300);
-                ctx.drawItem(e.stack(), x + 3, yy + 3);
+                ctx.renderItem(e.stack(), x + 3, yy + 3);
                 kit.hit(id, x, yy, x + CELL, yy + CELL, () -> toggle(e.item()));
-                kit.tooltip(id, e.stack().getName().getString(), Registries.ITEM.getId(e.item()).toString(), x, yy, x + CELL, yy + CELL);
+                kit.tooltip(id, e.stack().getHoverName().getString(), BuiltInRegistries.ITEM.getKey(e.item()).toString(), x, yy, x + CELL, yy + CELL);
             }
         }
         int ms = maxScroll();

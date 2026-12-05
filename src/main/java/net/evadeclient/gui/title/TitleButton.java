@@ -5,15 +5,15 @@ import net.evadeclient.render.ui.UiShape;
 import net.evadeclient.util.Theme;
 import net.evadeclient.util.Tokens;
 import net.evadeclient.util.UiFont.Role;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.RenderPipelines;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.screen.narration.NarrationMessageBuilder;
-import net.minecraft.client.gui.screen.narration.NarrationPart;
-import net.minecraft.client.gui.widget.PressableWidget;
-import net.minecraft.client.input.AbstractInput;
-import net.minecraft.text.Text;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.AbstractButton;
+import net.minecraft.client.gui.narration.NarratedElementType;
+import net.minecraft.client.gui.narration.NarrationElementOutput;
+import net.minecraft.client.input.InputWithModifiers;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import org.joml.Matrix3x2f;
 
 import java.util.function.Supplier;
@@ -34,7 +34,7 @@ import java.util.function.Supplier;
  * half a device pixel for 90 ms, and keyboard focus draws the kit's red focus ring. Its tooltip text ({@link #tip})
  * is drawn by the screen above the button and read by narration as a hint.
  */
-public class TitleButton extends PressableWidget implements TitleTip {
+public class TitleButton extends AbstractButton implements TitleTip {
     public enum Style { PRIMARY, SECONDARY, TILE, GHOST, ICON, LINK, CHIP }
 
     private static final int PRESS_MS = Motion.DUR_FAST + 40;
@@ -68,7 +68,7 @@ public class TitleButton extends PressableWidget implements TitleTip {
     private String shown;
     private int shownFor = -1;
 
-    public TitleButton(int x, int y, int w, int h, Text message, Style style, String icon, Runnable action) {
+    public TitleButton(int x, int y, int w, int h, Component message, Style style, String icon, Runnable action) {
         super(x, y, w, h, message);
         this.style = style;
         this.icon = icon;
@@ -113,7 +113,7 @@ public class TitleButton extends PressableWidget implements TitleTip {
     /** The tooltip (drawn by the screen above the button; narrated as a hint). */
     public TitleButton tip(String t) { this.tip = t; return this; }
 
-    public TitleButton tip(Text t) { this.tip = t == null ? null : t.getString(); return this; }
+    public TitleButton tip(Component t) { this.tip = t == null ? null : t.getString(); return this; }
 
     @Override public String tip() { return tip; }
 
@@ -136,15 +136,15 @@ public class TitleButton extends PressableWidget implements TitleTip {
     public Style style() { return style; }
 
     @Override
-    public void onPress(AbstractInput input) {
+    public void onPress(InputWithModifiers input) {
         pressAt = Intro.now();
         action.run();
     }
 
     @Override
-    protected void appendClickableNarrations(NarrationMessageBuilder builder) {
-        appendDefaultNarrations(builder);
-        if (tip != null) builder.put(NarrationPart.HINT, Text.literal(tip));
+    protected void updateWidgetNarration(NarrationElementOutput builder) {
+        defaultButtonNarrationText(builder);
+        if (tip != null) builder.add(NarratedElementType.HINT, Component.literal(tip));
     }
 
     private float radius() {
@@ -159,7 +159,7 @@ public class TitleButton extends PressableWidget implements TitleTip {
     }
 
     @Override
-    protected void drawIcon(DrawContext ctx, int mouseX, int mouseY, float delta) {
+    protected void renderContents(GuiGraphics ctx, int mouseX, int mouseY, float delta) {
         long nowNs = System.nanoTime();
         float dt = Math.min(0.1f, (nowNs - lastFrame) / 1e9f);
         lastFrame = nowNs;
@@ -167,15 +167,15 @@ public class TitleButton extends PressableWidget implements TitleTip {
         if (in <= 0.001f) return;
         boolean moves = intro == null || intro.moves();
 
-        MinecraftClient mc = MinecraftClient.getInstance();
-        boolean keyboardFocus = isFocused() && mc.getNavigationType().isKeyboard();
+        Minecraft mc = Minecraft.getInstance();
+        boolean keyboardFocus = isFocused() && mc.getLastInputType().isKeyboard();
         boolean hot = active && (isHovered() || keyboardFocus);
         float h = Math.max(0f, Math.min(1f, Motion.spring(hover, hot ? 1f : 0f, Motion.SNAPPY, dt)));
         double since = Intro.now() - pressAt;
         boolean press = active && since >= 0 && since < PRESS_MS;
 
         float base = Theme.fade;
-        var m = ctx.getMatrices();
+        var m = ctx.pose();
         m.pushMatrix();
         try {
             Theme.fade = base * in * this.alpha;
@@ -206,7 +206,7 @@ public class TitleButton extends PressableWidget implements TitleTip {
     private static boolean gpu() { return UiShape.available(); }
 
     /** The kit focus ring: 2 device px of red400, 2 device px outside, with a soft glow. */
-    static void focusRing(DrawContext ctx, float x1, float y1, float x2, float y2, float r, boolean danger) {
+    static void focusRing(GuiGraphics ctx, float x1, float y1, float x2, float y2, float r, boolean danger) {
         int color = danger ? Tokens.DANGER : Tokens.FOCUS_RING;
         float k = Theme.deviceScale(ctx);
         float o = 4f / k;
@@ -218,7 +218,7 @@ public class TitleButton extends PressableWidget implements TitleTip {
         Theme.stroke(ctx, Math.round(x1 - 2), Math.round(y1 - 2), Math.round(x2 + 2), Math.round(y2 + 2), color, Math.round(r + 2));
     }
 
-    private void drawPrimary(DrawContext ctx, float x1, float y1, float x2, float y2, float h, boolean press, int mouseX) {
+    private void drawPrimary(GuiGraphics ctx, float x1, float y1, float x2, float y2, float h, boolean press, int mouseX) {
         float r = radius();
         if (!active) {
             paintRect(ctx, x1, y1, x2, y2, r, Tokens.N400);
@@ -265,7 +265,7 @@ public class TitleButton extends PressableWidget implements TitleTip {
     /** Draw this (secondary) button as Evade Glass over the scene. Only for buttons on the backdrop, never on a card. */
     public TitleButton glass() { glass = true; return this; }
 
-    private void drawSecondary(DrawContext ctx, float x1, float y1, float x2, float y2, float h, boolean press, int mouseX) {
+    private void drawSecondary(GuiGraphics ctx, float x1, float y1, float x2, float y2, float h, boolean press, int mouseX) {
         float r = radius();
         if (!active) {
             paintRect(ctx, x1, y1, x2, y2, r, Theme.alpha(Tokens.N150, 0.70f));
@@ -303,7 +303,7 @@ public class TitleButton extends PressableWidget implements TitleTip {
     }
 
     /** Classic: vanilla's bevelled stone button (the primary keeps the Evade red, bevelled the same way). */
-    private void drawClassic(float x1, float y1, float x2, float y2, float h, boolean press, DrawContext ctx) {
+    private void drawClassic(float x1, float y1, float x2, float y2, float h, boolean press, GuiGraphics ctx) {
         if (!active) { TitleArt.bevel(ctx, x1, y1, x2, y2, 0xFF2C2C2C, 0xFF3C3C3C, 0xFF202020, true, false); return; }
         if (style == Style.GHOST && h <= 0.01f && !press) return; // Quit: vanilla-grey text until hovered
         int fill, light, dark;
@@ -316,7 +316,7 @@ public class TitleButton extends PressableWidget implements TitleTip {
         if (h > 0.5f) Theme.hairline(ctx, Math.round(x1), Math.round(y1), Math.round(x2), Math.round(y2), 0xFFFFFFFF, 0);
     }
 
-    private void drawGhost(DrawContext ctx, float x1, float y1, float x2, float y2, float h, boolean press) {
+    private void drawGhost(GuiGraphics ctx, float x1, float y1, float x2, float y2, float h, boolean press) {
         if (style == Style.ICON && active) {
             // Footer icons sit on a quiet plate (a visible 28 px target), brighter on hover.
             paintRect(ctx, x1, y1, x2, y2, radius(), press ? Tokens.N200 : Theme.lerpColor(Theme.alpha(Tokens.N250, 0.55f), Theme.alpha(Tokens.N300, 0.85f), h));
@@ -328,15 +328,15 @@ public class TitleButton extends PressableWidget implements TitleTip {
         paintRect(ctx, x1, y1, x2, y2, radius(), fill);
     }
 
-    private static void paintRect(DrawContext ctx, float x1, float y1, float x2, float y2, float r, int color) {
+    private static void paintRect(GuiGraphics ctx, float x1, float y1, float x2, float y2, float r, int color) {
         if (gpu()) UiShape.shape(x1, y1, x2, y2).radius(r).fill(color).draw(ctx);
         else Theme.round(ctx, Math.round(x1), Math.round(y1), Math.round(x2), Math.round(y2), color, Math.round(r));
     }
 
     /** A bar from (x1, y1) to (x2, y2) leaning 12 degrees forward (the Evade slant). */
-    public static void slant(DrawContext ctx, float x1, float y1, float x2, float y2, int color) {
+    public static void slant(GuiGraphics ctx, float x1, float y1, float x2, float y2, int color) {
         if (!gpu()) { Theme.fill(ctx, Math.round(x1), Math.round(y1), Math.round(x2), Math.round(y2), color); return; }
-        var m = ctx.getMatrices();
+        var m = ctx.pose();
         m.pushMatrix();
         try {
             float cy = (y1 + y2) / 2f, t = (float) Math.tan(Math.toRadians(Tokens.SLANT_DEG));
@@ -370,7 +370,7 @@ public class TitleButton extends PressableWidget implements TitleTip {
         };
     }
 
-    private void drawContent(DrawContext ctx, int x1, int y1, int x2, int y2, float h) {
+    private void drawContent(GuiGraphics ctx, int x1, int y1, int x2, int y2, float h) {
         boolean primary = style == Style.PRIMARY;
         int textColor, iconColor;
         if (TitleArt.classic() && active && !primary && !(style == Style.LINK && onCard)) {
@@ -428,7 +428,7 @@ public class TitleButton extends PressableWidget implements TitleTip {
             Identifier fav = favicon == null ? null : favicon.get();
             if (fav != null) {
                 int fs = is + 2;
-                ctx.drawTexture(RenderPipelines.GUI_TEXTURED, fav, x - 1, Math.round(cy - fs / 2f), 0, 0, fs, fs, 64, 64, 64, 64,
+                ctx.blit(RenderPipelines.GUI_TEXTURED, fav, x - 1, Math.round(cy - fs / 2f), 0, 0, fs, fs, 64, 64, 64, 64,
                         Theme.fa(active ? 0xFFFFFFFF : 0x80FFFFFF));
             } else if (icon != null) {
                 TitleArt.icon(ctx, icon, x, Math.round(cy - is / 2f), is, iconColor);
@@ -477,7 +477,7 @@ public class TitleButton extends PressableWidget implements TitleTip {
                 Theme.fade = base * a;
                 int cs = 8;
                 float ax = x2 - pad - cs + (1f - h) * -3f;
-                var m = ctx.getMatrices();
+                var m = ctx.pose();
                 m.pushMatrix();
                 try {
                     m.translate(Theme.snap(ctx, ax + cs / 2f), Theme.snap(ctx, cy));
@@ -511,7 +511,7 @@ public class TitleButton extends PressableWidget implements TitleTip {
     }
 
     /** A small status dot centred on (cx, cy). */
-    static void dot(DrawContext ctx, float cx, float cy, float d, int color) {
+    static void dot(GuiGraphics ctx, float cx, float cy, float d, int color) {
         if (gpu()) UiShape.shape(cx - d / 2, cy - d / 2, cx + d / 2, cy + d / 2).radius(d / 2).fill(color).draw(ctx);
         else Theme.disc(ctx, Math.round(cx - d / 2), Math.round(cy - d / 2), Math.round(d), color);
     }

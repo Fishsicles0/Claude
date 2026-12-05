@@ -1,5 +1,6 @@
 package net.evadeclient.module.visuals;
 
+import net.evadeclient.util.Keys;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
@@ -23,17 +24,16 @@ import net.evadeclient.util.Label;
 import net.evadeclient.util.Notifications;
 import net.evadeclient.util.Projection;
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.screen.ChatScreen;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.util.WorldSavePath;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.GlobalPos;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.Vec3d;
-import org.lwjgl.glfw.GLFW;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.ChatScreen;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
+import net.minecraft.util.Mth;
+import net.minecraft.world.level.storage.LevelResource;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 import java.io.IOException;
 import java.lang.reflect.Type;
@@ -156,7 +156,7 @@ public class Waypoints extends Module {
     /** Opens the Waypoint Manager (a read-only row: never saved). */
     private final net.evadeclient.setting.StatusSetting manager = add((net.evadeclient.setting.StatusSetting)
             new net.evadeclient.setting.StatusSetting("Waypoint Manager", Waypoints::managerLabel, "click: open")
-                    .onClick(() -> mc.setScreen(new net.evadeclient.gui.WaypointManagerScreen(mc.currentScreen)))
+                    .onClick(() -> mc.setScreen(new net.evadeclient.gui.WaypointManagerScreen(mc.screen)))
                     .describe("Search, edit, sort, share and delete your waypoints (also .wp gui)."));
     // -- deaths
     private final BooleanSetting deaths = add(new BooleanSetting("Death Points", true)
@@ -176,7 +176,7 @@ public class Waypoints extends Module {
             .describe("Colour of death points."));
     private final BooleanSetting randomColors = add(new BooleanSetting("Random Colors", false)
             .describe("Give each new point its own colour, different from the points you already have."));
-    private final KeySetting quickAddKey = add(new KeySetting("Quick Add Key", GLFW.GLFW_KEY_UNKNOWN)
+    private final KeySetting quickAddKey = add(new KeySetting("Quick Add Key", Keys.NONE)
             .describe("Save a point where you stand (Waypoint 1, Waypoint 2, ...)."));
     // -- labels
     private final ModeSetting label = add(new ModeSetting("Label", "Name+Distance", "Name+Distance", "Name", "Distance")
@@ -229,7 +229,7 @@ public class Waypoints extends Module {
     private boolean refusedNoticeShown, saveErrorShown;
     private final List<String> pendingWarnings = new ArrayList<>();
 
-    private ClientWorld keyWorld;
+    private ClientLevel keyWorld;
     private String key;
     private String trimmedKey;
     private int trimmedKeep = -1;
@@ -242,7 +242,7 @@ public class Waypoints extends Module {
 
     // Death tracking: the connection and player entity seen last tick, and the server's last death position.
     private Object deathSession;
-    private ClientPlayerEntity deathPlayer;
+    private LocalPlayer deathPlayer;
     private GlobalPos lastDeathPos;
     private boolean wasDead;
     /** Where you died, until you respawn and the Death Message is printed. */
@@ -254,7 +254,7 @@ public class Waypoints extends Module {
 
     private List<Shown> shown = List.of();
     private long shownTick = Long.MIN_VALUE;
-    private ClientWorld shownWorld;
+    private ClientLevel shownWorld;
     private boolean shownDirty = true;
     /** {@link ApiWaypoints#version()} the shown list was built with. */
     private int shownServerVersion = -1;
@@ -383,7 +383,7 @@ public class Waypoints extends Module {
 
     /** Chat warnings from loading and saving, shown once there is a chat to show them in. */
     private void flushWarnings() {
-        if (pendingWarnings.isEmpty() || mc.inGameHud == null || mc.player == null) return;
+        if (pendingWarnings.isEmpty() || mc.gui == null || mc.player == null) return;
         for (String w : pendingWarnings) CommandManager.print(w);
         pendingWarnings.clear();
     }
@@ -395,8 +395,8 @@ public class Waypoints extends Module {
      * worlds share ("New World"). Cached per world; the target is dropped when the key changes.
      */
     private String worldKey() {
-        if (key == null || mc.world != keyWorld) {
-            keyWorld = mc.world;
+        if (key == null || mc.level != keyWorld) {
+            keyWorld = mc.level;
             String k = computeKey();
             if (!k.equals(key)) {
                 target = null;
@@ -409,13 +409,13 @@ public class Waypoints extends Module {
     }
 
     private String computeKey() {
-        var server = mc.getServer();
-        if (mc.isInSingleplayer() && server != null) {
-            String levelName = server.getSaveProperties().getLevelName();
+        var server = mc.getSingleplayerServer();
+        if (mc.isLocalServer() && server != null) {
+            String levelName = server.getWorldData().getLevelName();
             try {
                 // The icon path is read the way vanilla's own client code reads it; ROOT is the fallback.
-                Path root = server.getIconFile().map(Path::getParent)
-                        .orElseGet(() -> server.getSavePath(WorldSavePath.ROOT))
+                Path root = server.getWorldScreenshotFile().map(Path::getParent)
+                        .orElseGet(() -> server.getWorldPath(LevelResource.ROOT))
                         .toAbsolutePath().normalize();
                 Path folder = root.getFileName();
                 if (folder != null) {
@@ -428,8 +428,8 @@ public class Waypoints extends Module {
             }
             return "singleplayer:" + levelName;
         }
-        var info = mc.getCurrentServerEntry();
-        return info == null ? "unknown" : info.address;
+        var info = mc.getCurrentServer();
+        return info == null ? "unknown" : info.ip;
     }
 
     /**
@@ -453,7 +453,7 @@ public class Waypoints extends Module {
         save();
     }
 
-    private String dim() { return mc.world.getRegistryKey().getValue().toString(); }
+    private String dim() { return mc.level.dimension().identifier().toString(); }
 
     /** The dimension whose points can be converted to {@code dim} (Overworld and Nether only), or null. */
     private static String paired(String dim) {
@@ -475,7 +475,7 @@ public class Waypoints extends Module {
 
     /** Coordinates are kept out of labels, lists and shares where the server hides them, and in Streamer Mode. */
     public boolean coordsHidden() {
-        return (mc.player != null && mc.player.hasReducedDebugInfo()) || net.evadeclient.module.misc.StreamerMode.hidesCoordinates();
+        return (mc.player != null && mc.player.isReducedDebugInfo()) || net.evadeclient.module.misc.StreamerMode.hidesCoordinates();
     }
 
     /**
@@ -486,14 +486,14 @@ public class Waypoints extends Module {
         if (p.dim().equals(here)) return new int[]{p.x(), p.y(), p.z(), 0};
         if (!otherDimension.get() || !p.dim().equals(paired(here))) return null;
         // This dimension's real scale (a datapack can change it); the other one is assumed vanilla.
-        double hereScale = mc.world.getDimension().coordinateScale();
+        double hereScale = mc.level.dimensionType().coordinateScale();
         double factor = (NETHER.equals(p.dim()) ? NETHER_SCALE : 1.0) / (hereScale > 0 ? hereScale : 1.0);
-        int bottom = mc.world.getBottomY();
-        int ceiling = bottom + mc.world.getDimension().logicalHeight() - 1;
-        int x = MathHelper.floor(p.x() * factor), z = MathHelper.floor(p.z() * factor);
+        int bottom = mc.level.getMinY();
+        int ceiling = bottom + mc.level.dimensionType().logicalHeight() - 1;
+        int x = Mth.floor(p.x() * factor), z = Mth.floor(p.z() * factor);
         int y = NETHER.equals(here)
-                ? MathHelper.clamp(p.y(), bottom + 1, Math.max(bottom + 1, Math.min(126, ceiling - 1))) // under the roof
-                : MathHelper.clamp(p.y(), bottom, ceiling);
+                ? Mth.clamp(p.y(), bottom + 1, Math.max(bottom + 1, Math.min(126, ceiling - 1))) // under the roof
+                : Mth.clamp(p.y(), bottom, ceiling);
         return new int[]{x, y, z, 1};
     }
 
@@ -501,7 +501,7 @@ public class Waypoints extends Module {
 
     /** This world's points in the current dimension, hidden ones left out. */
     public List<Point> here() {
-        if (mc.world == null) return List.of();
+        if (mc.level == null) return List.of();
         return inDim(dim(), false);
     }
 
@@ -540,17 +540,17 @@ public class Waypoints extends Module {
      * Rebuilt at most once a tick or after a change; the Direction HUD reads the same list.
      */
     public List<Shown> visible() {
-        if (mc.player == null || mc.world == null) return List.of();
+        if (mc.player == null || mc.level == null) return List.of();
         long tick = EvadeClient.ticks;
-        if (!shownDirty && tick == shownTick && shownWorld == mc.world && shownServerVersion == ApiWaypoints.version()) return shown;
+        if (!shownDirty && tick == shownTick && shownWorld == mc.level && shownServerVersion == ApiWaypoints.version()) return shown;
         shownDirty = false;
         shownServerVersion = ApiWaypoints.version();
         shownTick = tick;
-        shownWorld = mc.world;
+        shownWorld = mc.level;
 
         String here = dim();
         double max = maxDistance.get(), min = hideWithin.get();
-        Vec3d me = mc.player.getEntityPos();
+        Vec3 me = mc.player.position();
         List<Shown> out = new ArrayList<>();
         load();
         for (Point p : all.getOrDefault(worldKey(), List.of())) {
@@ -632,7 +632,7 @@ public class Waypoints extends Module {
      * {@code change} returns, and saves. False when there is no such point or no world.
      */
     public boolean update(String name, UnaryOperator<Point> change) {
-        if (mc.world == null || name == null) return false;
+        if (mc.level == null || name == null) return false;
         Point p = findOrNull(name);
         if (p == null) return false;
         Point updated = change.apply(p);
@@ -666,17 +666,17 @@ public class Waypoints extends Module {
      * player of a connection only notes the server's spot: that death is from before, and was saved back then.
      */
     private void trackDeaths() {
-        ClientPlayerEntity player = mc.player;
-        var session = mc.getNetworkHandler();
+        LocalPlayer player = mc.player;
+        var session = mc.getConnection();
         if (session != deathSession) {
             deathSession = session;
             deathPlayer = null;
             pendingDeath = 0;
             deathToReport = null;
         }
-        boolean dead = player.isDead() || player.getHealth() <= 0;
+        boolean dead = player.isDeadOrDying() || player.getHealth() <= 0;
         if (player != deathPlayer) {
-            GlobalPos server = player.getLastDeathPos().orElse(null);
+            GlobalPos server = player.getLastDeathLocation().orElse(null);
             if (deathPlayer == null) {
                 lastDeathPos = server;
                 wasDead = dead; // already dead on joining: that death was saved before you left
@@ -691,8 +691,8 @@ public class Waypoints extends Module {
             deathPlayer = player;
         }
         if (dead && !wasDead) {
-            BlockPos pos = player.getBlockPos();
-            deathToReport = GlobalPos.create(mc.world.getRegistryKey(), pos);
+            BlockPos pos = player.blockPosition();
+            deathToReport = GlobalPos.of(mc.level.dimension(), pos);
             if (deaths.get()) {
                 pendingDeath = addDeath(dim(), pos).created();
                 pendingDeathKey = worldKey();
@@ -703,7 +703,7 @@ public class Waypoints extends Module {
 
     /** The server's death spot: moves the death saved as you died there, or saves it if none was. */
     private void placeDeath(GlobalPos at) {
-        String d = at.dimension().getValue().toString();
+        String d = at.dimension().identifier().toString();
         BlockPos pos = at.pos();
         if (pendingDeath != 0 && worldKey().equals(pendingDeathKey)) {
             List<Point> list = list();
@@ -730,7 +730,7 @@ public class Waypoints extends Module {
         pendingDeath = 0;
         if (at == null || !deathMessage.get()) return;
         String where = coordsHidden() ? "" : " at §d" + at.pos().getX() + ", " + at.pos().getY() + ", " + at.pos().getZ()
-                + " §8(" + dimName(at.dimension().getValue().toString()) + ")§7";
+                + " §8(" + dimName(at.dimension().identifier().toString()) + ")§7";
         CommandManager.print("§7You died" + where + "." + (saved ? " §d.wp target death§7 to head back." : ""));
     }
 
@@ -809,7 +809,7 @@ public class Waypoints extends Module {
         if (list == null || list.isEmpty()) return;
         String d = dim();
         double arrive = arrivalDistance.get(), arm = Math.max(8, arrive + 5);
-        Vec3d me = mc.player.getEntityPos();
+        Vec3 me = mc.player.position();
         List<String> reached = new ArrayList<>();
         for (Iterator<Point> it = list.iterator(); it.hasNext(); ) {
             Point p = it.next();
@@ -834,14 +834,14 @@ public class Waypoints extends Module {
 
     private static String managerLabel() {
         Waypoints w = instance;
-        if (w == null || mc.world == null) return "Open";
+        if (w == null || mc.level == null) return "Open";
         int n = w.allInWorld().size();
         return n + " point" + (n == 1 ? "" : "s") + " here";
     }
 
     /** Every saved point of this world or server, all dimensions, in saved order (a copy). Empty outside a world. */
     public List<Point> allInWorld() {
-        if (mc.world == null) return List.of();
+        if (mc.level == null) return List.of();
         return List.copyOf(list());
     }
 
@@ -849,21 +849,21 @@ public class Waypoints extends Module {
     public String worldId() { return worldKey(); }
 
     /** The current dimension's id, or "" outside a world. */
-    public String currentDim() { return mc.world == null ? "" : dim(); }
+    public String currentDim() { return mc.level == null ? "" : dim(); }
 
     /** Distance in blocks from you to {@code p} (to its matching spot for the paired dimension), or -1 when it can't be reached from here. */
     public double distanceTo(Point p) {
-        if (mc.player == null || mc.world == null) return -1;
+        if (mc.player == null || mc.level == null) return -1;
         int[] at = spotHere(p, dim());
         if (at == null) return -1;
-        Vec3d me = mc.player.getEntityPos();
+        Vec3 me = mc.player.position();
         double dx = at[0] + 0.5 - me.x, dy = at[1] - me.y, dz = at[2] + 0.5 - me.z;
         return Math.sqrt(dx * dx + dy * dy + dz * dz);
     }
 
     /** Replace {@code old} (the same instance from {@link #allInWorld}) with {@code updated}, and save. False if it's gone. */
     public boolean replacePoint(Point old, Point updated) {
-        if (mc.world == null || old == null || updated == null) return false;
+        if (mc.level == null || old == null || updated == null) return false;
         List<Point> list = list();
         for (int i = 0; i < list.size(); i++) {
             if (!list.get(i).equals(old)) continue;
@@ -876,7 +876,7 @@ public class Waypoints extends Module {
 
     /** Delete {@code p}; returns where it was (for {@link #restorePoint}), or -1 if it wasn't there. */
     public int deletePoint(Point p) {
-        if (mc.world == null || p == null) return -1;
+        if (mc.level == null || p == null) return -1;
         List<Point> list = list();
         int i = list.indexOf(p);
         if (i < 0) return -1;
@@ -889,7 +889,7 @@ public class Waypoints extends Module {
 
     /** Put a deleted point back at {@code index} (undo). */
     public void restorePoint(Point p, int index) {
-        if (mc.world == null || p == null) return;
+        if (mc.level == null || p == null) return;
         List<Point> list = list();
         list.add(Math.max(0, Math.min(index, list.size())), p);
         shownDirty = true;
@@ -916,7 +916,7 @@ public class Waypoints extends Module {
 
     /** Save a new point in {@code dim} (null: this dimension). Returns it, or null outside a world. */
     public Point addAt(String name, String dim, BlockPos pos) {
-        if (mc.world == null) return null;
+        if (mc.level == null) return null;
         String d = dim == null ? dim() : dim;
         List<Point> list = list();
         int color = randomColors.get() ? randomColor(list) : 0;
@@ -939,7 +939,7 @@ public class Waypoints extends Module {
     public void command(String[] a) {
         load();
         flushWarnings();
-        if (mc.player == null || mc.world == null) throw new CommandError("Join a world first.");
+        if (mc.player == null || mc.level == null) throw new CommandError("Join a world first.");
         String sub = a.length > 1 ? a[1].toLowerCase(Locale.ROOT) : "list";
         List<String> t = tokens(a, 2);
         switch (sub) {
@@ -991,7 +991,7 @@ public class Waypoints extends Module {
                         ? "Streamer Mode is on: waypoint coordinates stay off chat." : "This server hides coordinates.");
                 // Typed into chat for you to send (or not); after the chat this was typed in has closed.
                 String text = shareText(p);
-                mc.send(() -> mc.setScreen(new ChatScreen(text, false)));
+                mc.schedule(() -> mc.setScreen(new ChatScreen(text, false)));
             }
             case "target", "goto", "go" -> commandTarget(t);
             case "clear" -> {
@@ -1010,11 +1010,11 @@ public class Waypoints extends Module {
                     CommandManager.print("Started a new waypoints file." + (corruptCopy == null ? ""
                             : " The unreadable one is kept as §d" + corruptCopy.getFileName() + "§7."));
                 } else {
-                    CommandManager.print("Waypoints cleared for this " + (mc.isInSingleplayer() ? "world." : "server."));
+                    CommandManager.print("Waypoints cleared for this " + (mc.isLocalServer() ? "world." : "server."));
                 }
             }
             case "list" -> commandList();
-            case "gui", "manager", "menu", "edit" -> mc.send(() -> mc.setScreen(new net.evadeclient.gui.WaypointManagerScreen(null)));
+            case "gui", "manager", "menu", "edit" -> mc.schedule(() -> mc.setScreen(new net.evadeclient.gui.WaypointManagerScreen(null)));
             default -> throw new CommandError("Unknown: .wp " + a[1]
                     + ". Try add, del, list, near, color, hide, show, rename, share, target, clear or gui.");
         }
@@ -1022,7 +1022,7 @@ public class Waypoints extends Module {
 
     /** {@code .wp add [name] [x y z]}: coordinates may be relative to you ({@code ~}, {@code ~5}, {@code ~-3}). */
     private void commandAdd(List<String> t) {
-        BlockPos me = mc.player.getBlockPos();
+        BlockPos me = mc.player.blockPosition();
         BlockPos pos = me;
         if (t.size() >= 3) {
             BlockPos at = coords(t.subList(t.size() - 3, t.size()), me);
@@ -1079,10 +1079,10 @@ public class Waypoints extends Module {
             } catch (NumberFormatException e) {
                 throw new CommandError("Usage: .wp near [count]");
             }
-            n = MathHelper.clamp(n, 1, NEAR_MAX);
+            n = Mth.clamp(n, 1, NEAR_MAX);
         }
         String here = dim();
-        Vec3d me = mc.player.getEntityPos();
+        Vec3 me = mc.player.position();
         record Near(Point p, int[] at, double dist) {}
         List<Near> near = new ArrayList<>();
         for (Point p : list()) {
@@ -1128,7 +1128,7 @@ public class Waypoints extends Module {
         }
         target = p;
         shownDirty = true;
-        Vec3d me = mc.player.getEntityPos();
+        Vec3 me = mc.player.position();
         double dx = at[0] + 0.5 - me.x, dy = at[1] - me.y, dz = at[2] + 0.5 - me.z;
         long dist = Math.round(Math.sqrt(dx * dx + dy * dy + dz * dz));
         CommandManager.print("Target: §d" + p.name() + tags(p, at[3] == 1) + "§7, " + dist + "m " + direction(dx, dz)
@@ -1147,14 +1147,14 @@ public class Waypoints extends Module {
             return;
         }
         boolean hideCoords = coordsHidden();
-        Vec3d me = mc.player.getEntityPos();
+        Vec3 me = mc.player.position();
         for (Point p : pts) printListed(p, spotHere(p, here), me, hideCoords);
         if (converted.isEmpty()) return;
         CommandManager.print("§8From the " + dimName(other) + ", at the matching spot here:");
         for (Point p : converted) printListed(p, spotHere(p, here), me, hideCoords);
     }
 
-    private void printListed(Point p, int[] at, Vec3d me, boolean hideCoords) {
+    private void printListed(Point p, int[] at, Vec3 me, boolean hideCoords) {
         if (at == null) return;
         double dx = at[0] + 0.5 - me.x, dy = at[1] - me.y, dz = at[2] + 0.5 - me.z;
         long dist = Math.round(Math.sqrt(dx * dx + dy * dy + dz * dz));
@@ -1334,7 +1334,7 @@ public class Waypoints extends Module {
 
     @Override
     public void onTick() {
-        if (mc.player == null || mc.world == null) return;
+        if (mc.player == null || mc.level == null) return;
         load();
         flushWarnings();
         String k = worldKey();
@@ -1348,12 +1348,12 @@ public class Waypoints extends Module {
             if (list != null && renumberDeaths(list)) save();
         }
         expireDeaths();
-        boolean dead = mc.player.isDead() || mc.player.getHealth() <= 0;
+        boolean dead = mc.player.isDeadOrDying() || mc.player.getHealth() <= 0;
         if (!dead && clearDeathOnArrival.get()) clearReachedDeaths();
 
         boolean quick = quickAddKey.isDown();
         if (quick && !quickAddWasDown) {
-            Point p = addPoint(nextName(), mc.player.getBlockPos());
+            Point p = addPoint(nextName(), mc.player.blockPosition());
             Notifications.push("Waypoint", p.name() + " saved", true);
         }
         quickAddWasDown = quick;
@@ -1363,7 +1363,7 @@ public class Waypoints extends Module {
 
     /** Within Arrival Distance of the target: a notice, and the target clears (across dimensions, by X and Z). */
     private void checkArrival() {
-        Vec3d me = mc.player.getEntityPos();
+        Vec3 me = mc.player.position();
         double r = arrivalDistance.get();
         for (Shown s : visible()) {
             if (!s.target()) continue;
@@ -1380,38 +1380,38 @@ public class Waypoints extends Module {
     @Override
     public void onRender(RenderContext ctx) {
         List<Shown> list = visible();
-        if (list.isEmpty() || mc.world == null) return;
+        if (list.isEmpty() || mc.level == null) return;
         boolean outline = outlineBox.get(), beam = beams.get(), pillar = beamStyle.is("Pillar");
         float width = lineWidth.getFloat();
         int fill = Math.round(fillOpacity.getFloat() * 2.55f);
         int height = beamHeight.getInt();
-        int buildTop = mc.world.getTopYInclusive() + 1;
+        int buildTop = mc.level.getMaxY() + 1;
         for (Shown s : list) {
             int c = s.converted() ? ColorUtil.withAlpha(s.color(), CONVERTED_ALPHA) : s.color();
             double x = s.x(), y = s.y(), z = s.z();
             if (fill > 0) {
                 int a = s.converted() ? fill * CONVERTED_ALPHA / 255 : fill;
-                ctx.boxFilled(new Box(x, y, z, x + 1, y + 1, z + 1), ColorUtil.withAlpha(c, a));
+                ctx.boxFilled(new AABB(x, y, z, x + 1, y + 1, z + 1), ColorUtil.withAlpha(c, a));
             }
             if (outline) ctx.boxOutline(x, y, z, x + 1, y + 1, z + 1, c, width);
             int own = s.server() ? Point.BEAM_DEFAULT : s.point().beam();
             if (own == Point.BEAM_OFF || (own == Point.BEAM_DEFAULT && !beam) || s.converted() || !s.beam()) continue;
             double top = height == 0 ? buildTop : y + 1 + height;
             if (top <= y + 1) continue;
-            if (pillar) ctx.boxFilled(new Box(x + .375, y + 1, z + .375, x + .625, top, z + .625), ColorUtil.withAlpha(c, 0x60));
+            if (pillar) ctx.boxFilled(new AABB(x + .375, y + 1, z + .375, x + .625, top, z + .625), ColorUtil.withAlpha(c, 0x60));
             else ctx.line(x + .5, y + 1, z + .5, x + .5, top, z + .5, ColorUtil.withAlpha(c, 0x90), width);
         }
     }
 
     @Override
-    public void onHud(DrawContext ctx, float td) {
-        if (mc.player == null || mc.world == null) return;
+    public void onHud(GuiGraphics ctx, float td) {
+        if (mc.player == null || mc.level == null) return;
         List<Shown> list = visible();
         if (list.isEmpty()) return;
-        var camera = mc.gameRenderer.getCamera();
-        Vec3d cam = camera.getCameraPos();
-        Vec3d look = Vec3d.fromPolar(camera.getPitch(), camera.getYaw());
-        int sw = ctx.getScaledWindowWidth(), sh = ctx.getScaledWindowHeight();
+        var camera = mc.gameRenderer.getMainCamera();
+        Vec3 cam = camera.position();
+        Vec3 look = Vec3.directionFromRotation(camera.xRot(), camera.yRot());
+        int sw = ctx.guiWidth(), sh = ctx.guiHeight();
         boolean allDetails = !detailsOnLook.get();
         double cosLook = Math.cos(Math.toRadians(lookAngle.get()));
         String arrows = offScreenArrows.get();
@@ -1419,7 +1419,7 @@ public class Waypoints extends Module {
         int myY = mc.player.getBlockY();
         for (Shown s : list) {
             double ax = s.x() + 0.5, ay = s.y() + 1.5, az = s.z() + 0.5;
-            double[] sp = Projection.toScreen(new Vec3d(ax, ay, az));
+            double[] sp = Projection.toScreen(new Vec3(ax, ay, az));
             boolean onScreen = sp != null && sp[0] >= 0 && sp[0] <= sw && sp[1] >= 0 && sp[1] <= sh;
             int color = s.converted() ? ColorUtil.withAlpha(s.color(), CONVERTED_ALPHA) : s.color();
             if (onScreen) {
@@ -1432,13 +1432,13 @@ public class Waypoints extends Module {
                             (int) (sp[1] - 8 * scale) - 9 * px - 2, px, color);
                 }
             } else if (arrows.equals("All") || (arrows.equals("Target") && s.target())) {
-                drawArrow(ctx, s, cam, camera.getYaw(), sw, sh, color);
+                drawArrow(ctx, s, cam, camera.yRot(), sw, sh, color);
             }
         }
     }
 
     /** Whether the view direction is within Look Angle of the point (cosine compared, so no acos per point). */
-    private static boolean lookingAt(Vec3d look, Vec3d cam, double x, double y, double z, double cosLimit) {
+    private static boolean lookingAt(Vec3 look, Vec3 cam, double x, double y, double z, double cosLimit) {
         double dx = x - cam.x, dy = y - cam.y, dz = z - cam.z;
         double len = Math.sqrt(dx * dx + dy * dy + dz * dz);
         if (len < 1e-6) return true;
@@ -1488,13 +1488,13 @@ public class Waypoints extends Module {
      * An arrow on a circle around the crosshair pointing the way to an off-screen point (straight up is straight
      * ahead), with its distance under it.
      */
-    private void drawArrow(DrawContext ctx, Shown s, Vec3d cam, float camYaw, int sw, int sh, int color) {
+    private void drawArrow(GuiGraphics ctx, Shown s, Vec3 cam, float camYaw, int sw, int sh, int color) {
         double dx = s.x() + 0.5 - cam.x, dz = s.z() + 0.5 - cam.z;
         float bearing = (float) Math.toDegrees(Math.atan2(-dx, dz));
-        double rel = Math.toRadians(MathHelper.wrapDegrees(bearing - camYaw));
+        double rel = Math.toRadians(Mth.wrapDegrees(bearing - camYaw));
         float r = Math.max(10, Math.min(arrowRadius.getFloat(), Math.min(sw, sh) / 2f - 16));
         float ax = sw / 2f + (float) Math.sin(rel) * r, ay = sh / 2f - (float) Math.cos(rel) * r;
-        var m = ctx.getMatrices();
+        var m = ctx.pose();
         m.pushMatrix();
         try {
             m.translate(ax, ay);
@@ -1509,8 +1509,8 @@ public class Waypoints extends Module {
         } finally {
             m.popMatrix();
         }
-        var tr = mc.textRenderer;
+        var tr = mc.font;
         String d = Math.round(s.distance()) + "m";
-        ctx.drawTextWithShadow(tr, d, Math.round(ax - tr.getWidth(d) / 2f), Math.round(ay + 6), 0xFFFFFFFF);
+        ctx.drawString(tr, d, Math.round(ax - tr.width(d) / 2f), Math.round(ay + 6), 0xFFFFFFFF);
     }
 }

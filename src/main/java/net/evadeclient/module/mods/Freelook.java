@@ -1,7 +1,9 @@
 package net.evadeclient.module.mods;
 
+import net.evadeclient.util.Keys;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.mojang.blaze3d.platform.InputConstants;
 import net.evadeclient.gui.EvadeMenu;
 import net.evadeclient.module.Category;
 import net.evadeclient.module.Module;
@@ -11,12 +13,10 @@ import net.evadeclient.setting.ModeSetting;
 import net.evadeclient.setting.NumberSetting;
 import net.evadeclient.setting.StringSetting;
 import net.evadeclient.util.Notifications;
-import net.minecraft.client.network.ServerAddress;
-import net.minecraft.client.network.ServerInfo;
-import net.minecraft.client.option.Perspective;
-import net.minecraft.client.util.InputUtil;
-import net.minecraft.util.math.MathHelper;
-import org.lwjgl.glfw.GLFW;
+import net.minecraft.client.CameraType;
+import net.minecraft.client.multiplayer.ServerData;
+import net.minecraft.client.multiplayer.resolver.ServerAddress;
+import net.minecraft.util.Mth;
 
 import java.util.List;
 import java.util.Locale;
@@ -34,7 +34,7 @@ public class Freelook extends Module {
     /** Servers whose rules forbid freelook (each domain also covers its subdomains). Always applied. */
     private static final List<String> FORBIDDEN = List.of("hypixel.net", "playhive.com");
 
-    private final KeySetting key = add(new KeySetting("Freelook Key", GLFW.GLFW_KEY_LEFT_ALT, true)
+    private final KeySetting key = add(new KeySetting("Freelook Key", InputConstants.KEY_LALT, true)
             .describe("The key that lets you look around your character without turning it."));
     private final ModeSetting mode = add(new ModeSetting("Mode", "Hold", "Hold", "Toggle")
             .describe("Hold the key to look around, or tap it to start and tap again to stop."));
@@ -69,7 +69,7 @@ public class Freelook extends Module {
     private float startYaw, startPitch;
     /** The camera's rotation: free while active, the animated angles while returning. */
     private float yaw, pitch;
-    private Perspective savedPerspective, appliedPerspective;
+    private CameraType savedPerspective, appliedPerspective;
     /** Whether we changed the view for this freelook (only then is the old view put back). */
     private boolean switchedPerspective;
 
@@ -85,13 +85,13 @@ public class Freelook extends Module {
 
     @Override
     public void onTick() {
-        if (mc.player == null || mc.world == null) {
+        if (mc.player == null || mc.level == null) {
             endNow();
             toggled = false;
             keyWasDown = false;
             return;
         }
-        boolean noScreen = mc.currentScreen == null;
+        boolean noScreen = mc.screen == null;
         boolean down = physicallyDown();
         // Presses only count in game: typing in chat or a key used inside a menu never starts freelook.
         boolean pressed = down && !keyWasDown && noScreen;
@@ -135,11 +135,11 @@ public class Freelook extends Module {
     /** Whether the freelook key is physically held, menus open or not. */
     private boolean physicallyDown() {
         int code = key.get();
-        if (code == GLFW.GLFW_KEY_UNKNOWN || mc.getWindow() == null) return false;
+        if (code == Keys.NONE || mc.getWindow() == null) return false;
         if (KeySetting.isMouse(code)) {
-            return GLFW.glfwGetMouseButton(mc.getWindow().getHandle(), KeySetting.mouseButton(code)) == GLFW.GLFW_PRESS;
+            return Keys.mouseDown(KeySetting.mouseButton(code));
         }
-        return InputUtil.isKeyPressed(mc.getWindow(), code);
+        return Keys.keyDown(code);
     }
 
     private void start() {
@@ -149,13 +149,13 @@ public class Freelook extends Module {
             returning = false;
             return;
         }
-        yaw = mc.player.getYaw();
-        pitch = mc.player.getPitch();
-        savedPerspective = mc.options.getPerspective();
+        yaw = mc.player.getYRot();
+        pitch = mc.player.getXRot();
+        savedPerspective = mc.options.getCameraType();
         switchedPerspective = false;
-        Perspective want = wantedPerspective();
+        CameraType want = wantedPerspective();
         if (want != null && want != savedPerspective) {
-            mc.options.setPerspective(want);
+            mc.options.setCameraType(want);
             appliedPerspective = want;
             switchedPerspective = true;
         }
@@ -184,17 +184,17 @@ public class Freelook extends Module {
         returning = false;
         // Only undo our own switch: if the player changed the view themselves meanwhile, leave theirs.
         if (switchedPerspective && savedPerspective != null && mc.options != null
-                && mc.options.getPerspective() == appliedPerspective) {
-            mc.options.setPerspective(savedPerspective);
+                && mc.options.getCameraType() == appliedPerspective) {
+            mc.options.setCameraType(savedPerspective);
         }
         switchedPerspective = false;
     }
 
-    private Perspective wantedPerspective() {
+    private CameraType wantedPerspective() {
         return switch (perspective.get()) {
-            case "First Person" -> Perspective.FIRST_PERSON;
-            case "Third Person Back" -> Perspective.THIRD_PERSON_BACK;
-            case "Third Person Front" -> Perspective.THIRD_PERSON_FRONT;
+            case "First Person" -> CameraType.FIRST_PERSON;
+            case "Third Person Back" -> CameraType.THIRD_PERSON_BACK;
+            case "Third Person Front" -> CameraType.THIRD_PERSON_FRONT;
             default -> null; // Keep Current
         };
     }
@@ -223,11 +223,11 @@ public class Freelook extends Module {
     public void look(double dx, double dy) {
         double s = 0.15 * sensitivity.get();
         yaw += (float) (dx * s) * (invertYaw.get() ? -1 : 1);
-        pitch = MathHelper.clamp(pitch + (float) (dy * s) * (invert.get() ? -1 : 1), -90f, 90f);
+        pitch = Mth.clamp(pitch + (float) (dy * s) * (invert.get() ? -1 : 1), -90f, 90f);
         float limit = yawLimit.getFloat();
         if (limit < 180 && mc.player != null) {
-            float playerYaw = mc.player.getYaw();
-            yaw = playerYaw + MathHelper.clamp(MathHelper.wrapDegrees(yaw - playerYaw), -limit, limit);
+            float playerYaw = mc.player.getYRot();
+            yaw = playerYaw + Mth.clamp(Mth.wrapDegrees(yaw - playerYaw), -limit, limit);
         }
     }
 
@@ -245,8 +245,8 @@ public class Freelook extends Module {
             return;
         }
         float e = ease(t);
-        yaw = startYaw + MathHelper.wrapDegrees(targetYaw - startYaw) * e;
-        pitch = MathHelper.lerp(e, startPitch, targetPitch);
+        yaw = startYaw + Mth.wrapDegrees(targetYaw - startYaw) * e;
+        pitch = Mth.lerp(e, startPitch, targetPitch);
     }
 
     /**
@@ -257,7 +257,7 @@ public class Freelook extends Module {
         float pct = cameraDistance.getFloat() / 100f;
         if (pct >= 1) return 1f;
         if (capturing()) return pct;
-        if (returning()) return MathHelper.lerp(ease(Math.min(1f, returnProgress())), pct, 1f);
+        if (returning()) return Mth.lerp(ease(Math.min(1f, returnProgress())), pct, 1f);
         return 1f;
     }
 
@@ -271,7 +271,7 @@ public class Freelook extends Module {
 
     /** Smoothstep: eases in and out. */
     private static float ease(float t) {
-        t = MathHelper.clamp(t, 0f, 1f);
+        t = Mth.clamp(t, 0f, 1f);
         return t * t * (3 - 2 * t);
     }
 
@@ -297,8 +297,8 @@ public class Freelook extends Module {
 
     /** Whether the server we're playing on forbids freelook (built-in list plus Blocked Servers). */
     public boolean blockedOnServer() {
-        ServerInfo info = mc.getCurrentServerEntry();
-        String address = info == null || mc.isInSingleplayer() ? null : info.address;
+        ServerData info = mc.getCurrentServer();
+        String address = info == null || mc.isLocalServer() ? null : info.ip;
         String extra = blockedServers.get();
         if (!java.util.Objects.equals(address, checkedAddress) || !java.util.Objects.equals(extra, checkedExtra)) {
             checkedAddress = address;
@@ -338,7 +338,7 @@ public class Freelook extends Module {
         if (raw.isEmpty()) return "";
         String host;
         try {
-            host = ServerAddress.parse(raw).getAddress();
+            host = ServerAddress.parseString(raw).getHost();
             if (host.equals("server.invalid") && !raw.toLowerCase(Locale.ROOT).startsWith("server.invalid")) host = stripPort(raw);
         } catch (RuntimeException e) {
             host = stripPort(raw);

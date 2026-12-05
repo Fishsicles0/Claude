@@ -7,14 +7,12 @@ import net.evadeclient.replay.ReplayRecorder;
 import net.evadeclient.replay.ReplayRender;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
-import net.minecraft.block.Blocks;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.screen.TitleScreen;
-import net.minecraft.client.network.OtherClientPlayerEntity;
-import net.minecraft.entity.EntityType;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.GameMode;
-
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.player.RemotePlayer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
@@ -86,19 +84,19 @@ final class ReplayTest {
             var p = ReplayPlayer.current();
             p.setSpeed(speed);
             p.setPlaying(true);
-            c.player.setYaw(0);
-            c.player.setPitch(0);
+            c.player.setYRot(0);
+            c.player.setXRot(0);
         });
         ctx.waitTicks(2);
         // get up to speed first, then measure
-        ctx.runOnClient(c -> c.options.forwardKey.setPressed(true));
+        ctx.runOnClient(c -> c.options.keyUp.setDown(true));
         ctx.waitTicks(Math.max(1, ticks / 3));
-        net.minecraft.util.math.Vec3d from = ctx.computeOnClient(c -> c.player.getEyePos());
+        net.minecraft.world.phys.Vec3 from = ctx.computeOnClient(c -> c.player.getEyePosition());
         long t0 = System.nanoTime();
         ctx.waitTicks(ticks);
-        net.minecraft.util.math.Vec3d to = ctx.computeOnClient(c -> c.player.getEyePos());
+        net.minecraft.world.phys.Vec3 to = ctx.computeOnClient(c -> c.player.getEyePosition());
         double secs = (System.nanoTime() - t0) / 1e9;
-        ctx.runOnClient(c -> { c.options.forwardKey.setPressed(false); var p = ReplayPlayer.current(); p.setSpeed(1); p.setPlaying(false); });
+        ctx.runOnClient(c -> { c.options.keyUp.setDown(false); var p = ReplayPlayer.current(); p.setSpeed(1); p.setPlaying(false); });
         ctx.waitTicks(10);
         return to.distanceTo(from) / secs;
     }
@@ -128,7 +126,7 @@ final class ReplayTest {
             boolean started = ctx.computeOnClient(c -> ReplayRecorder.start());
             check(started && ctx.computeOnClient(c -> ReplayRecorder.recording()), "start recording mid-session");
             ctx.waitTicks(10);
-            ctx.runOnClient(c -> c.player.swingHand(net.minecraft.util.Hand.MAIN_HAND));
+            ctx.runOnClient(c -> c.player.swing(net.minecraft.world.InteractionHand.MAIN_HAND));
             ctx.runOnClient(c -> ReplayRecorder.marker("Gold block"));
             ctx.waitTicks(10);
             // move, then build a second block: the replay should show the player moving between the two
@@ -144,7 +142,7 @@ final class ReplayTest {
             // own Opus (the plugin is loaded by the real mod), 20 ms frames arriving 2-3 per tick as they do live
             check(ctx.computeOnClient(c -> net.evadeclient.replay.ReplayVoice.available()), "Simple Voice Chat plugin loaded: voice can be recorded");
             voiceAt = ctx.computeOnClient(c -> ReplayRecorder.recordedTicks());
-            java.util.UUID me = ctx.computeOnClient(c -> c.player.getUuid());
+            java.util.UUID me = ctx.computeOnClient(c -> c.player.getUUID());
             int[] sent = {0};
             for (int t = 0; t < 10; t++) {
                 int n = t % 2 == 0 ? 3 : 2;
@@ -176,49 +174,49 @@ final class ReplayTest {
         ctx.runOnClient(c -> {
             try { ReplayPlayer.open(saved, new TitleScreen()); } catch (Exception e) { throw new RuntimeException(e); }
         });
-        ctx.waitFor(c -> ReplayPlayer.active() && c.world != null && !ReplayPlayer.current().seeking() && c.currentScreen == null, 20 * 60);
+        ctx.waitFor(c -> ReplayPlayer.active() && c.level != null && !ReplayPlayer.current().seeking() && c.screen == null, 20 * 60);
         ctx.waitTicks(20);
         System.out.println("[gametest] replay: " + ctx.computeOnClient(c -> ReplayPlayer.current().stats() + ", tick " + ReplayPlayer.current().tick()
-                + ", camera at " + c.player.getBlockPos().toShortString() + ", chunks " + c.world.getChunkManager().getLoadedChunkCount() + ", block at a: " + c.world.getBlockState(a)));
-        check(ctx.computeOnClient(c -> c.world.getBlockState(a).isOf(Blocks.GOLD_BLOCK)), "replay rebuilds the world as it was when recording started (gold block built before)");
-        check(ctx.computeOnClient(c -> !c.world.getBlockState(b).isOf(Blocks.DIAMOND_BLOCK)), "…and the diamond block placed later isn't yet");
-        int zombies = ctx.computeOnClient(c -> c.world.getEntitiesByType(EntityType.ZOMBIE, c.player.getBoundingBox().expand(64), e -> true).size());
+                + ", camera at " + c.player.blockPosition().toShortString() + ", chunks " + c.level.getChunkSource().getLoadedChunksCount() + ", block at a: " + c.level.getBlockState(a)));
+        check(ctx.computeOnClient(c -> c.level.getBlockState(a).is(Blocks.GOLD_BLOCK)), "replay rebuilds the world as it was when recording started (gold block built before)");
+        check(ctx.computeOnClient(c -> !c.level.getBlockState(b).is(Blocks.DIAMOND_BLOCK)), "…and the diamond block placed later isn't yet");
+        int zombies = ctx.computeOnClient(c -> c.level.getEntities(EntityType.ZOMBIE, c.player.getBoundingBox().inflate(64), e -> true).size());
         check(zombies == 1, "the zombie is back (" + zombies + ")");
         String selfInfo = ctx.computeOnClient(c -> {
-            OtherClientPlayerEntity self = ReplayPlayer.current().self();
-            return self == null ? "missing" : self.getName().getString() + " at " + self.getBlockPos().toShortString();
+            RemotePlayer self = ReplayPlayer.current().self();
+            return self == null ? "missing" : self.getName().getString() + " at " + self.blockPosition().toShortString();
         });
-        check(!selfInfo.equals("missing") && ctx.computeOnClient(c -> ReplayPlayer.current().self().squaredDistanceTo(0.5, -60, 0.5) < 4),
+        check(!selfInfo.equals("missing") && ctx.computeOnClient(c -> ReplayPlayer.current().self().distanceToSqr(0.5, -60, 0.5) < 4),
                 "the recorded player is shown where they stood (" + selfInfo + ")");
-        check(ctx.computeOnClient(c -> c.interactionManager.getCurrentGameMode() == GameMode.SPECTATOR && c.player.getId() == ReplayPlayer.CAMERA_ID),
+        check(ctx.computeOnClient(c -> c.gameMode.getPlayerMode() == GameType.SPECTATOR && c.player.getId() == ReplayPlayer.CAMERA_ID),
                 "you watch as a separate spectator camera");
         ctx.takeScreenshot("evade-replay-start");
 
         // play it: the player moves and the diamond block appears
         ctx.runOnClient(c -> ReplayPlayer.current().setPlaying(true));
-        ctx.waitFor(c -> c.world != null && c.world.getBlockState(b).isOf(Blocks.DIAMOND_BLOCK), 20 * 20);
+        ctx.waitFor(c -> c.level != null && c.level.getBlockState(b).is(Blocks.DIAMOND_BLOCK), 20 * 20);
         check(true, "playing: the diamond block appears when it was placed");
-        boolean moved = ctx.computeOnClient(c -> ReplayPlayer.current().self() != null && ReplayPlayer.current().self().squaredDistanceTo(6.5, -60, -3.5) < 6);
+        boolean moved = ctx.computeOnClient(c -> ReplayPlayer.current().self() != null && ReplayPlayer.current().self().distanceToSqr(6.5, -60, -3.5) < 6);
         check(moved, "playing: the recorded player moved to where they teleported");
         ctx.runOnClient(c -> ReplayPlayer.current().setPlaying(false));
 
         // seek back to the start (reloads and fast-forwards), then forward again
         ctx.runOnClient(c -> ReplayPlayer.current().seek(ReplayPlayer.current().startTick()));
-        ctx.waitFor(c -> ReplayPlayer.active() && c.world != null && !ReplayPlayer.current().seeking() && c.currentScreen == null, 20 * 60);
+        ctx.waitFor(c -> ReplayPlayer.active() && c.level != null && !ReplayPlayer.current().seeking() && c.screen == null, 20 * 60);
         ctx.waitTicks(5);
-        check(ctx.computeOnClient(c -> c.world.getBlockState(a).isOf(Blocks.GOLD_BLOCK) && !c.world.getBlockState(b).isOf(Blocks.DIAMOND_BLOCK)),
+        check(ctx.computeOnClient(c -> c.level.getBlockState(a).is(Blocks.GOLD_BLOCK) && !c.level.getBlockState(b).is(Blocks.DIAMOND_BLOCK)),
                 "seeking back rebuilds the earlier moment");
         int endTick = ctx.computeOnClient(c -> ReplayPlayer.current().endTick());
         ctx.runOnClient(c -> ReplayPlayer.current().seek(endTick - 5));
         ctx.waitFor(c -> ReplayPlayer.active() && !ReplayPlayer.current().seeking(), 20 * 60);
         ctx.waitTicks(5);
-        check(ctx.computeOnClient(c -> c.world.getBlockState(b).isOf(Blocks.DIAMOND_BLOCK)), "seeking forward fast-forwards to the end");
+        check(ctx.computeOnClient(c -> c.level.getBlockState(b).is(Blocks.DIAMOND_BLOCK)), "seeking forward fast-forwards to the end");
 
         // green screen
         ctx.runOnClient(c -> {
             var p = ReplayPlayer.current();
             p.project.scene.greenScreen = true;
-            c.player.refreshPositionAndAngles(0.5, -50, 0.5, 0, -60);
+            c.player.snapTo(0.5, -50, 0.5, 0, -60);
         });
         ctx.waitTicks(5);
         Path shot = ctx.takeScreenshot("evade-replay-greenscreen");
@@ -323,7 +321,7 @@ final class ReplayTest {
 
         // the free camera flies at normal speed even when the replay runs at a quarter
         ctx.runOnClient(c -> { var p = ReplayPlayer.current(); p.seek(p.startTick()); });
-        ctx.waitFor(c -> !ReplayPlayer.current().seeking() && c.currentScreen == null, 20 * 60);
+        ctx.waitFor(c -> !ReplayPlayer.current().seeking() && c.screen == null, 20 * 60);
         ctx.runOnClient(c -> ReplayPlayer.current().project.previewPath = false); // flying freely, not along the camera path
         double normal = flySpeed(ctx, 1, 24), quarter = flySpeed(ctx, 0.25, 6);
         check(quarter > 0.7 * normal && quarter < 1.4 * normal, String.format(java.util.Locale.ROOT,
@@ -331,7 +329,7 @@ final class ReplayTest {
 
         // player POV: watch through the recorded player's eyes (V), render from there, then back to the free camera
         ctx.runOnClient(c -> { var p = ReplayPlayer.current(); p.seek(p.startTick() + 40); });
-        ctx.waitFor(c -> !ReplayPlayer.current().seeking() && c.currentScreen == null, 20 * 60);
+        ctx.waitFor(c -> !ReplayPlayer.current().seeking() && c.screen == null, 20 * 60);
         String view = ctx.computeOnClient(c -> net.evadeclient.replay.ReplayOverrides.cyclePov(ReplayPlayer.current()));
         ctx.runOnClient(c -> ReplayPlayer.current().setPlaying(true));
         ctx.waitTicks(10);
@@ -340,9 +338,9 @@ final class ReplayTest {
         String pov = ctx.computeOnClient(c -> {
             var p = ReplayPlayer.current();
             var self = p.self();
-            var cam = c.gameRenderer.getCamera();
-            double off = cam.getCameraPos().distanceTo(self.getEyePos());
-            float turn = Math.abs(net.minecraft.util.math.MathHelper.wrapDegrees(cam.getYaw() - self.getYaw()));
+            var cam = c.gameRenderer.getMainCamera();
+            double off = cam.position().distanceTo(self.getEyePosition());
+            float turn = Math.abs(net.minecraft.util.Mth.wrapDegrees(cam.yRot() - self.getYRot()));
             return (c.getCameraEntity() == self) + "," + off + "," + turn;
         });
         ctx.takeScreenshot("evade-replay-pov");
@@ -351,7 +349,7 @@ final class ReplayTest {
                 String.format(java.util.Locale.ROOT, "player POV: \"%s\" puts the camera at their eyes (%.2f blocks off) facing their way (%.1f° off)",
                         view, Double.parseDouble(pv[1]), Double.parseDouble(pv[2])));
         String hands = ctx.computeOnClient(c -> (net.evadeclient.replay.ReplayOverrides.povPlayer() != null) + ","
-                + net.minecraft.registry.Registries.ITEM.getId(c.player.getMainHandStack().getItem()));
+                + net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(c.player.getMainHandItem().getItem()));
         check(hands.equals("true,minecraft:diamond_sword"), "player POV shows their first-person hand holding what they held (" + hands + ")");
         ctx.runOnClient(c -> {
             var p = ReplayPlayer.current();
@@ -365,20 +363,20 @@ final class ReplayTest {
         String back = ctx.computeOnClient(c -> net.evadeclient.replay.ReplayOverrides.cyclePov(ReplayPlayer.current()));
         ctx.waitTicks(2);
         check(back.equals("Free camera") && ctx.computeOnClient(c -> c.getCameraEntity() == c.player), "V again goes back to the free camera");
-        check(ctx.computeOnClient(c -> c.player.getMainHandStack().isEmpty()), "leaving POV puts the camera's hands away again");
+        check(ctx.computeOnClient(c -> c.player.getMainHandItem().isEmpty()), "leaving POV puts the camera's hands away again");
 
         // track entity: the camera rides along with the recorded player at a fixed offset, also through their teleport
         ctx.runOnClient(c -> { var p = ReplayPlayer.current(); p.project.previewPath = false; p.seek(p.startTick() + 5); });
-        ctx.waitFor(c -> !ReplayPlayer.current().seeking() && c.currentScreen == null, 20 * 60);
+        ctx.waitFor(c -> !ReplayPlayer.current().seeking() && c.screen == null, 20 * 60);
         ctx.runOnClient(c -> {
             var p = ReplayPlayer.current();
-            c.player.refreshPositionAndAngles(p.self().getX() + 3, p.self().getY() + 2, p.self().getZ() - 3, 0, 20);
+            c.player.snapTo(p.self().getX() + 3, p.self().getY() + 2, p.self().getZ() - 3, 0, 20);
             net.evadeclient.replay.ReplayOverrides.follow(p.project, p.self());
         });
         ctx.waitTicks(3);
-        java.util.function.Function<net.minecraft.client.MinecraftClient, double[]> offset = c -> {
+        java.util.function.Function<net.minecraft.client.Minecraft, double[]> offset = c -> {
             var self = ReplayPlayer.current().self();
-            var eye = c.player.getEyePos();
+            var eye = c.player.getEyePosition();
             return new double[]{eye.x - self.getX(), eye.y - self.getY(), eye.z - self.getZ(), self.getX(), self.getZ()};
         };
         double[] o1 = ctx.computeOnClient(offset::apply);
@@ -401,9 +399,9 @@ final class ReplayTest {
             p.project.scene.timeKeys.add(new ReplayProject.TimeKey(p.startTick() + 60, 13000));
             p.seek(p.startTick() + 30);
         });
-        ctx.waitFor(c -> !ReplayPlayer.current().seeking() && c.currentScreen == null, 20 * 60);
+        ctx.waitFor(c -> !ReplayPlayer.current().seeking() && c.screen == null, 20 * 60);
         ctx.waitTicks(3);
-        long midday = ctx.computeOnClient(c -> c.world.getTimeOfDay() % 24000);
+        long midday = ctx.computeOnClient(c -> c.level.getDayTime() % 24000);
         ctx.runOnClient(c -> ReplayPlayer.current().project.scene.timeKeys.clear());
         check(Math.abs(midday - 7000) < 400, "time-of-day keyframes: halfway from morning to night the sky shows " + midday + " (7000 expected)");
 
@@ -436,7 +434,7 @@ final class ReplayTest {
 
         // the editor's three tabs
         ctx.runOnClient(c -> { ReplayPlayer.current().seek(ReplayPlayer.current().startTick() + 40); });
-        ctx.waitFor(c -> !ReplayPlayer.current().seeking() && c.currentScreen == null, 20 * 60);
+        ctx.waitFor(c -> !ReplayPlayer.current().seeking() && c.screen == null, 20 * 60);
         for (String tab : new String[]{"Camera", "Scene", "Render"}) {
             ctx.runOnClient(c -> { net.evadeclient.replay.ReplayEditorScreen.showTab(tab); c.setScreen(new net.evadeclient.replay.ReplayEditorScreen()); });
             ctx.waitTicks(5);
@@ -446,7 +444,7 @@ final class ReplayTest {
 
         // leave
         ctx.runOnClient(c -> ReplayPlayer.current().close());
-        ctx.waitFor(c -> c.world == null && !ReplayPlayer.active(), 20 * 30);
+        ctx.waitFor(c -> c.level == null && !ReplayPlayer.active(), 20 * 30);
         check(true, "leaving the replay returns to the menu");
         ctx.runOnClient(c -> c.setScreen(new net.evadeclient.replay.ReplayBrowserScreen(new TitleScreen())));
         ctx.waitTicks(5);
@@ -475,17 +473,17 @@ final class ReplayTest {
         Path saved = ReplayRecorder.lastSaved;
         check(saved != before && Files.exists(saved), "multiplayer: leaving the server saved the replay (" + (saved == null ? "-" : saved.getFileName()) + ")");
         ctx.runOnClient(c -> { try { ReplayPlayer.open(saved, new TitleScreen()); } catch (Exception e) { throw new RuntimeException(e); } });
-        ctx.waitFor(c -> ReplayPlayer.active() && c.world != null && !ReplayPlayer.current().seeking() && c.currentScreen == null, 20 * 60);
+        ctx.waitFor(c -> ReplayPlayer.active() && c.level != null && !ReplayPlayer.current().seeking() && c.screen == null, 20 * 60);
         ctx.waitTicks(10);
-        boolean emerald = ctx.computeOnClient(c -> c.world.getBlockState(new BlockPos(2, -60, 2)).isOf(Blocks.EMERALD_BLOCK));
-        int skeletons = ctx.computeOnClient(c -> c.world.getEntitiesByType(EntityType.SKELETON, c.player.getBoundingBox().expand(64), e -> true).size());
+        boolean emerald = ctx.computeOnClient(c -> c.level.getBlockState(new BlockPos(2, -60, 2)).is(Blocks.EMERALD_BLOCK));
+        int skeletons = ctx.computeOnClient(c -> c.level.getEntities(EntityType.SKELETON, c.player.getBoundingBox().inflate(64), e -> true).size());
         check(emerald && skeletons == 1 && ctx.computeOnClient(c -> ReplayPlayer.current().self() != null),
                 "multiplayer replay: world, mob and player are back (" + ctx.computeOnClient(c -> ReplayPlayer.current().stats()) + ")");
         ctx.runOnClient(c -> ReplayPlayer.current().setPlaying(true));
-        ctx.waitFor(c -> c.world != null && c.world.getBlockState(new BlockPos(-2, -60, 2)).isOf(Blocks.LAPIS_BLOCK), 20 * 20);
+        ctx.waitFor(c -> c.level != null && c.level.getBlockState(new BlockPos(-2, -60, 2)).is(Blocks.LAPIS_BLOCK), 20 * 20);
         check(true, "multiplayer replay plays: the block placed while recording appears");
         ctx.runOnClient(c -> ReplayPlayer.current().close());
-        ctx.waitFor(c -> c.world == null && !ReplayPlayer.active(), 20 * 30);
+        ctx.waitFor(c -> c.level == null && !ReplayPlayer.active(), 20 * 30);
     }
 
     private static double greenShare(Path png) {

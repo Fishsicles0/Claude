@@ -1,5 +1,7 @@
 package net.evadeclient.gametest;
 
+import net.evadeclient.util.Keys;
+import com.mojang.blaze3d.platform.InputConstants;
 import net.evadeclient.EvadeClient;
 import net.evadeclient.command.ChatCompletion;
 import net.evadeclient.config.MenuState;
@@ -23,11 +25,10 @@ import net.evadeclient.util.ChatCoordinates;
 import net.evadeclient.util.Keybinds;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
-import net.minecraft.client.gui.screen.ChatScreen;
-import net.minecraft.client.gui.widget.TextFieldWidget;
-import net.minecraft.text.Text;
-import net.minecraft.util.math.BlockPos;
-import org.lwjgl.glfw.GLFW;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.screens.ChatScreen;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 
 import java.nio.file.Files;
 import java.util.HashMap;
@@ -105,22 +106,22 @@ public final class MenuUpgradesTest {
         ctx.setScreen(() -> new ChatScreen(".toggle Zo", false));
         ctx.waitTicks(3);
         ctx.takeScreenshot("evade-chat-completion");
-        ctx.getInput().pressKey(GLFW.GLFW_KEY_TAB);
+        ctx.getInput().pressKey(InputConstants.KEY_TAB);
         ctx.waitTicks(2);
-        String after = ctx.computeOnClient(c -> field(c.currentScreen).getText());
-        ctx.getInput().pressKey(GLFW.GLFW_KEY_TAB);
+        String after = ctx.computeOnClient(c -> field(c.screen).getValue());
+        ctx.getInput().pressKey(InputConstants.KEY_TAB);
         ctx.waitTicks(2);
-        String cycled = ctx.computeOnClient(c -> field(c.currentScreen).getText());
+        String cycled = ctx.computeOnClient(c -> field(c.screen).getValue());
         ctx.setScreen(() -> null);
         check(after.equals(".toggle Zoom") && cycled.startsWith(".toggle ") && !cycled.equals(".toggle Zo"),
                 "Tab in chat completes a dot command and cycles (" + after + " -> " + cycled + ")");
     }
 
-    private static TextFieldWidget field(Object screen) {
+    private static EditBox field(Object screen) {
         try {
-            var f = ChatScreen.class.getDeclaredField("chatField");
+            var f = ChatScreen.class.getDeclaredField("input");
             f.setAccessible(true);
-            return (TextFieldWidget) f.get(screen);
+            return (EditBox) f.get(screen);
         } catch (ReflectiveOperationException e) {
             throw new AssertionError("chatField unreadable: " + e);
         }
@@ -140,7 +141,7 @@ public final class MenuUpgradesTest {
             max.set(max.getMax());
             // Per-mod code: copy, change, paste back.
             EvadeClient.commands.handleChat(".share zoom");
-            String code = c.keyboard.getClipboard();
+            String code = c.keyboardHandler.getClipboard();
             if (code == null || !code.startsWith(ModShare.PREFIX)) p.append(".share clipboard ").append(code).append("; ");
             EvadeClient.commands.handleChat(".reset zoom");
             if (max.get() != def) p.append(".reset all; ");
@@ -166,7 +167,7 @@ public final class MenuUpgradesTest {
     // ---- Toggle / Hold binds, modifiers, conflicts ---------------------------
 
     private static void binds(ClientGameTestContext ctx) {
-        int hold = GLFW.GLFW_KEY_KP_8, combo = GLFW.GLFW_KEY_KP_9;
+        int hold = InputConstants.KEY_NUMPAD8, combo = InputConstants.KEY_NUMPAD9;
         ctx.runOnClient(c -> {
             var nhc = EvadeClient.modules.get(NoHurtCam.class);
             nhc.setEnabled(false);
@@ -189,9 +190,9 @@ public final class MenuUpgradesTest {
         ctx.waitTicks(3);
         boolean plain = ctx.computeOnClient(c -> EvadeClient.modules.get(TimeChanger.class).isEnabled());
         // Right Ctrl: Left Ctrl is the game's sprint key, which Toggle Sprint would toggle.
-        ctx.getInput().holdKey(GLFW.GLFW_KEY_RIGHT_CONTROL);
+        ctx.getInput().holdKey(InputConstants.KEY_RCONTROL);
         ctx.getInput().pressKey(combo);
-        ctx.getInput().releaseKey(GLFW.GLFW_KEY_RIGHT_CONTROL);
+        ctx.getInput().releaseKey(InputConstants.KEY_RCONTROL);
         ctx.waitTicks(3);
         boolean withCtrl = ctx.computeOnClient(c -> EvadeClient.modules.get(TimeChanger.class).isEnabled());
         check(!plain && withCtrl, "Ctrl + key bind: the key alone does nothing, Ctrl + key toggles (" + plain + ", " + withCtrl + ")");
@@ -204,7 +205,7 @@ public final class MenuUpgradesTest {
             if (!Keybinds.conflictNames(combo, 0, nhc).isEmpty()) p.append("plain vs Ctrl combo flagged; ");
             nhc.setBindMods(Keybinds.CTRL);
             if (!Keybinds.conflictNames(combo, Keybinds.CTRL, nhc).contains(tc.getName())) p.append("same combo not flagged; ");
-            int forward = Keybinds.gameCode(c.options.forwardKey);
+            int forward = Keybinds.gameCode(c.options.keyUp);
             if (Keybinds.conflictNames(forward, 0, nhc).isEmpty()) p.append("vanilla Forward clash not flagged; ");
             // Saved with the config.
             nhc.setHoldBind(true);
@@ -216,7 +217,7 @@ public final class MenuUpgradesTest {
                 p.append(e).append("; ");
             }
             for (Module m : List.<Module>of(nhc, tc)) {
-                m.setKey(GLFW.GLFW_KEY_UNKNOWN);
+                m.setKey(Keys.NONE);
                 m.setBindMods(0);
                 m.setHoldBind(false);
                 m.setEnabled(false);
@@ -237,10 +238,10 @@ public final class MenuUpgradesTest {
         ctx.waitTicks(8);
         ctx.runOnClient(c -> c.getToastManager().clear());
         ctx.takeScreenshot("evade-keybinds");
-        boolean open = ctx.computeOnClient(c -> c.currentScreen instanceof KeybindsScreen);
-        ctx.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+        boolean open = ctx.computeOnClient(c -> c.screen instanceof KeybindsScreen);
+        ctx.getInput().pressKey(InputConstants.KEY_ESCAPE);
         ctx.waitTicks(3);
-        boolean back = ctx.computeOnClient(c -> c.currentScreen instanceof EvadeMenu);
+        boolean back = ctx.computeOnClient(c -> c.screen instanceof EvadeMenu);
         check(open && back, "The Keybinds page opens from the menu and Escape returns to it (" + open + ", " + back + ")");
 
         // Pin Zoom: the Pinned page lists just it.
@@ -291,9 +292,9 @@ public final class MenuUpgradesTest {
         String r = ctx.computeOnClient(c -> {
             StringBuilder p = new StringBuilder();
             Waypoints w = EvadeClient.modules.get(Waypoints.class);
-            BlockPos me = c.player.getBlockPos();
-            var near = w.addAt(w.freeName("Manager Test"), null, me.add(4, 0, 0));
-            var far = w.addAt(w.freeName("Far Test"), null, me.add(200, 0, 0));
+            BlockPos me = c.player.blockPosition();
+            var near = w.addAt(w.freeName("Manager Test"), null, me.offset(4, 0, 0));
+            var far = w.addAt(w.freeName("Far Test"), null, me.offset(200, 0, 0));
             if (near == null || far == null) return "couldn't add";
             w.replacePoint(near, near.withIcon("Home").withBeam(Waypoints.Point.BEAM_OFF));
             w.replacePoint(far, far.withRange(64));
@@ -318,7 +319,7 @@ public final class MenuUpgradesTest {
         ctx.setScreen(() -> null);
         ctx.runOnClient(c -> EvadeClient.commands.handleChat(".wp gui"));
         ctx.waitTicks(3);
-        boolean gui = ctx.computeOnClient(c -> c.currentScreen instanceof WaypointManagerScreen);
+        boolean gui = ctx.computeOnClient(c -> c.screen instanceof WaypointManagerScreen);
         ctx.setScreen(() -> null);
         check(gui, ".wp gui opens the Waypoint Manager");
         ctx.runOnClient(c -> {
@@ -330,15 +331,15 @@ public final class MenuUpgradesTest {
     // ---- Clickable chat coordinates ----------------------------------------------
 
     private static void chatCoordinates(ClientGameTestContext ctx) {
-        ctx.runOnClient(c -> c.inGameHud.getChatHud().addMessage(Text.literal("Meet me at 120 64 -300 by the lake")));
+        ctx.runOnClient(c -> c.gui.getChat().addMessage(Component.literal("Meet me at 120 64 -300 by the lake")));
         ctx.setScreen(() -> new ChatScreen("", false));
         ctx.waitTicks(3);
         String r = ctx.computeOnClient(c -> {
-            int h = c.getWindow().getScaledHeight();
+            int h = c.getWindow().getGuiScaledHeight();
             ChatCoordinates.Hit hit = null;
             int hx = 0, hy = 0;
             for (int y = h - 60; y < h - 10 && hit == null; y += 2)
-                for (int x = 2; x < 330 && hit == null; x += 2) { hit = ChatCoordinates.at(c, c.textRenderer, x, y); hx = x; hy = y; }
+                for (int x = 2; x < 330 && hit == null; x += 2) { hit = ChatCoordinates.at(c, c.font, x, y); hx = x; hy = y; }
             if (hit == null) return "no clickable coordinates found";
             if (hit.x() != 120 || hit.y() != 64 || hit.z() != -300) return "wrong values " + hit;
             int before = EvadeClient.modules.get(Waypoints.class).allInWorld().size();
@@ -389,7 +390,7 @@ public final class MenuUpgradesTest {
         ctx.runOnClient(c -> c.getToastManager().clear());
         ctx.takeScreenshot("evade-setup-styles");
         String r = ctx.computeOnClient(c -> {
-            if (!(c.currentScreen instanceof SetupWizardScreen w)) return "not open";
+            if (!(c.screen instanceof SetupWizardScreen w)) return "not open";
             w.chooseForTest("Minimal");
             w.nextForTest();
             StringBuilder p = new StringBuilder();
@@ -402,7 +403,7 @@ public final class MenuUpgradesTest {
         });
         ctx.waitTicks(4);
         ctx.takeScreenshot("evade-setup-tune");
-        ctx.runOnClient(c -> { if (c.currentScreen instanceof SetupWizardScreen w) w.nextForTest(); });
+        ctx.runOnClient(c -> { if (c.screen instanceof SetupWizardScreen w) w.nextForTest(); });
         ctx.waitTicks(4);
         ctx.takeScreenshot("evade-setup-tips");
         ctx.setScreen(() -> null);

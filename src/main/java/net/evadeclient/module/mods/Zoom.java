@@ -1,5 +1,7 @@
 package net.evadeclient.module.mods;
 
+import net.evadeclient.util.GameUi;
+import com.mojang.blaze3d.platform.InputConstants;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import net.evadeclient.EvadeClient;
@@ -14,12 +16,11 @@ import net.evadeclient.setting.ModeSetting;
 import net.evadeclient.setting.NumberSetting;
 import net.evadeclient.util.Theme;
 import net.evadeclient.util.UiFont;
-import net.minecraft.client.gl.RenderPipelines;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.math.ColorHelper;
-import net.minecraft.util.math.MathHelper;
-import org.lwjgl.glfw.GLFW;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.ARGB;
+import net.minecraft.util.Mth;
 
 import java.util.Locale;
 
@@ -29,7 +30,7 @@ import java.util.Locale;
  * or spyglass overlay. Only the world zooms unless FOV Changer says the hand should too.
  */
 public class Zoom extends Module {
-    private static final Identifier VIGNETTE = Identifier.ofVanilla("textures/misc/vignette.png");
+    private static final Identifier VIGNETTE = Identifier.withDefaultNamespace("textures/misc/vignette.png");
     /** Smooth: easing rate per second at Animation Speed 1 (most of the way in about 0.2 s). */
     private static final double SMOOTH_RATE = 14;
     /** Linear: natural-log zoom units per second at Animation Speed 1 (a 4x zoom takes about 0.23 s). */
@@ -41,7 +42,7 @@ public class Zoom extends Module {
     /** The zoom never goes further than this either way (ln of 1000x in, 4x out), whatever a setting or bug says. */
     private static final double LOG_MIN = -Math.log(1000), LOG_MAX = Math.log(4);
 
-    private final KeySetting key = add(new KeySetting("Zoom Key", GLFW.GLFW_KEY_Z, true)
+    private final KeySetting key = add(new KeySetting("Zoom Key", InputConstants.KEY_Z, true)
             .describe("The key that zooms the camera in. Z by default (C is the game’s Save Hotbar key)."));
     private final ModeSetting mode = add(new ModeSetting("Mode", "Hold", "Hold", "Toggle")
             .describe("Hold the key to zoom, or tap it to zoom in and tap again to zoom out."));
@@ -130,9 +131,9 @@ public class Zoom extends Module {
         syncLevels();
 
         boolean down = key.isDown(); // false while a screen is open
-        boolean screen = mc.currentScreen != null;
+        boolean screen = mc.screen != null;
         if (mode.is("Toggle")) {
-            if (screen || mc.world == null) toggled = false;
+            if (screen || mc.level == null) toggled = false;
             else if (down && !keyWasDown) toggled = !toggled;
         } else {
             toggled = false;
@@ -195,7 +196,7 @@ public class Zoom extends Module {
                 backT = Math.min(1, backT + dt * speed / BACK_TIME);
                 double e = easeOutBack(backT);
                 logCurrent = backFrom + (target - backFrom) * e;
-                amount = MathHelper.clamp(backFromAmount + (targetAmount - backFromAmount) * e, 0, 1);
+                amount = Mth.clamp(backFromAmount + (targetAmount - backFromAmount) * e, 0, 1);
                 if (backT >= 1) {
                     logCurrent = target;
                     amount = targetAmount;
@@ -209,8 +210,8 @@ public class Zoom extends Module {
         }
         if (!Double.isFinite(logCurrent)) logCurrent = target;
         if (!Double.isFinite(amount)) amount = targetAmount;
-        logCurrent = MathHelper.clamp(logCurrent, LOG_MIN, LOG_MAX);
-        amount = MathHelper.clamp(amount, 0, 1);
+        logCurrent = Mth.clamp(logCurrent, LOG_MIN, LOG_MAX);
+        amount = Mth.clamp(amount, 0, 1);
         // Snap the last sliver so "not zoomed" is exactly 1 (sensitivity and the FOV are then untouched). Ease Out
         // Back passes through 1 on its way out, so it only snaps once its animation is over.
         if (!z && Math.abs(logCurrent) < 1e-4 && (!animation.is("Ease Out Back") || backT >= 1)) {
@@ -235,7 +236,7 @@ public class Zoom extends Module {
     /** The zoom level a zoom goes to right now: Zoom Level with scrolling (or the remembered level), within limits. */
     private double effectiveLevel() {
         double start = rememberScroll.get() && lastLevel.get() >= 1 ? lastLevel.get() : level.get() * scrollMult;
-        double l = MathHelper.clamp(start, 1, maxZoom.get());
+        double l = Mth.clamp(start, 1, maxZoom.get());
         return Double.isFinite(l) ? l : 1;
     }
 
@@ -263,13 +264,13 @@ public class Zoom extends Module {
      */
     public double sensitivity() {
         if (!isEnabled()) return 1;
-        double a = MathHelper.clamp(amount, 0, 1);
+        double a = Mth.clamp(amount, 0, 1);
         return switch (sensitivityMode.get()) {
             case "Vanilla" -> 1;
             case "Fixed" -> 1 + (fixedSensitivity.get() / 100.0 - 1) * a;
             default -> {
                 double s = 1 - (1 - Math.min(1, current * 1.2)) * sensitivityStrength.get() / 100.0;
-                s = MathHelper.clamp(s, 0.02, 1);
+                s = Mth.clamp(s, 0.02, 1);
                 double extra = zoomSensitivity.get() / 100.0;
                 yield s * (1 + (extra - 1) * a);
             }
@@ -278,11 +279,11 @@ public class Zoom extends Module {
 
     /** @return true if the scroll was used for zoom. */
     public boolean onScroll(double amount) {
-        if (mc.currentScreen != null || !zooming() || !scroll.get()) return false;
-        double steps = mc.options.getDiscreteMouseScroll().getValue() ? Math.signum(amount) : amount;
-        steps = MathHelper.clamp(steps, -10, 10);
+        if (mc.screen != null || !zooming() || !scroll.get()) return false;
+        double steps = mc.options.discreteMouseScroll().get() ? Math.signum(amount) : amount;
+        steps = Mth.clamp(steps, -10, 10);
         double from = effectiveLevel();
-        double to = MathHelper.clamp(from * Math.pow(1 + scrollStep.get() / 100.0, steps), 1, maxZoom.get());
+        double to = Mth.clamp(from * Math.pow(1 + scrollStep.get() / 100.0, steps), 1, maxZoom.get());
         if (!Double.isFinite(to)) return true;
         if (rememberScroll.get()) lastLevel.set(to);
         else scrollMult = to / level.get();
@@ -298,24 +299,24 @@ public class Zoom extends Module {
      * The Overlay, drawn under the HUD. GameRendererMixin calls it on every frame with an in-game HUD, even with the
      * HUD hidden (F1 or Hide HUD), enabled or not.
      */
-    public void renderOverlay(DrawContext ctx, float deltaTicks) {
+    public void renderOverlay(GuiGraphics ctx, float deltaTicks) {
         boolean spyglass = isEnabled() && overlay.is("Spyglass") && zooming() && mc.player != null
-                && mc.options.getPerspective().isFirstPerson();
+                && mc.options.getCameraType().isFirstPerson();
         if (!spyglass) spyglassScale = 0.5f;
         if (!isEnabled() || mc.player == null) return;
         if (overlay.is("Vignette")) {
-            float strength = (float) MathHelper.clamp(1 - current, 0, 1);
+            float strength = (float) Mth.clamp(1 - current, 0, 1);
             if (strength < 0.004f) return;
-            int w = ctx.getScaledWindowWidth(), h = ctx.getScaledWindowHeight();
+            int w = ctx.guiWidth(), h = ctx.guiHeight();
             // The vignette pipeline darkens by the colour, as vanilla's own vignette does.
-            ctx.drawTexture(RenderPipelines.VIGNETTE, VIGNETTE, 0, 0, 0f, 0f, w, h, w, h,
-                    ColorHelper.fromFloats(1f, strength, strength, strength));
+            ctx.blit(RenderPipelines.VIGNETTE, VIGNETTE, 0, 0, 0f, 0f, w, h, w, h,
+                    ARGB.colorFromFloat(1f, strength, strength, strength));
         } else if (spyglass) {
             float d = Float.isFinite(deltaTicks) ? Math.max(0f, deltaTicks) : 1f;
-            spyglassScale = MathHelper.lerp(Math.min(1f, 0.5f * d), spyglassScale, 1.125f);
+            spyglassScale = Mth.lerp(Math.min(1f, 0.5f * d), spyglassScale, 1.125f);
             // Vanilla already draws the scope while you really look through a spyglass with the HUD shown.
-            if (mc.player.isUsingSpyglass() && !mc.options.hudHidden) return;
-            ((InGameHudInvoker) mc.inGameHud).evade$renderSpyglassOverlay(ctx, spyglassScale);
+            if (mc.player.isScoping() && !GameUi.hudHidden()) return;
+            ((InGameHudInvoker) mc.gui).evade$renderSpyglassOverlay(ctx, spyglassScale);
         }
     }
 
@@ -323,19 +324,19 @@ public class Zoom extends Module {
      * The Zoom Level Indicator, drawn over the HUD at the bottom centre (above the hotbar when the HUD shows). Called
      * like {@link #renderOverlay}.
      */
-    public void renderIndicator(DrawContext ctx) {
+    public void renderIndicator(GuiGraphics ctx) {
         if (!isEnabled() || !indicator.get() || !zooming()) return;
         double elapsed = EvadeMenu.clock.getAsDouble() - lastScrollMs;
         if (!(elapsed >= 0 && elapsed < INDICATOR_MS)) return;
-        float alpha = (float) MathHelper.clamp((INDICATOR_MS - elapsed) / INDICATOR_FADE_MS, 0, 1);
+        float alpha = (float) Mth.clamp((INDICATOR_MS - elapsed) / INDICATOR_FADE_MS, 0, 1);
         String text = String.format(Locale.ROOT, "%.1fx", indicatorLevel);
-        var tr = mc.textRenderer;
+        var tr = mc.font;
         boolean smooth = smoothFont();
         int tw = UiFont.width(tr, text, UiFont.Role.STRONG, smooth);
         int w = tw + 12, h = 14;
-        int x = (ctx.getScaledWindowWidth() - w) / 2;
+        int x = (ctx.guiWidth() - w) / 2;
         // Clear of the hotbar, status bars, held item name and action bar; near the bottom edge with the HUD hidden.
-        int y = ctx.getScaledWindowHeight() - h - (mc.options.hudHidden ? 12 : 74);
+        int y = ctx.guiHeight() - h - (GameUi.hudHidden() ? 12 : 74);
         float was = Theme.fade;
         Theme.fade = was * alpha;
         try {
@@ -381,8 +382,8 @@ public class Zoom extends Module {
     private void setCinematic(boolean want) {
         if (want == cinematicApplied || mc.options == null) return;
         if (want) {
-            savedSmooth = mc.options.smoothCameraEnabled;
-            mc.options.smoothCameraEnabled = true;
+            savedSmooth = mc.options.smoothCamera;
+            mc.options.smoothCamera = true;
             cinematicApplied = true;
         } else {
             restoreCinematic();
@@ -393,14 +394,14 @@ public class Zoom extends Module {
     private void restoreCinematic() {
         if (!cinematicApplied) return;
         cinematicApplied = false;
-        if (mc.options != null && mc.options.smoothCameraEnabled) mc.options.smoothCameraEnabled = savedSmooth;
+        if (mc.options != null && mc.options.smoothCamera) mc.options.smoothCamera = savedSmooth;
     }
 
     private void setHudHidden(boolean want) {
         if (want == hudApplied || mc.options == null) return;
         if (want) {
-            savedHud = mc.options.hudHidden;
-            mc.options.hudHidden = true;
+            savedHud = GameUi.hudHidden();
+            GameUi.setHudHidden(true);
             hudApplied = true;
         } else {
             restoreHud();
@@ -411,7 +412,7 @@ public class Zoom extends Module {
     private void restoreHud() {
         if (!hudApplied) return;
         hudApplied = false;
-        if (mc.options != null && mc.options.hudHidden) mc.options.hudHidden = savedHud;
+        if (GameUi.hudHidden()) GameUi.setHudHidden(savedHud);
     }
 
     /**

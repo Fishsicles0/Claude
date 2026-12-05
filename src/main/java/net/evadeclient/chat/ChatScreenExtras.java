@@ -3,11 +3,10 @@ package net.evadeclient.chat;
 import net.evadeclient.module.misc.ChatEmoji;
 import net.evadeclient.module.misc.ChatTabs;
 import net.evadeclient.util.Theme;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.font.TextRenderer;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.widget.TextFieldWidget;
-
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.EditBox;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -36,7 +35,7 @@ public final class ChatScreenExtras {
 
     // ------------------------------------------------------------------ chat tabs bar
 
-    private static List<Chip> chips(TextRenderer tr, int height) {
+    private static List<Chip> chips(Font tr, int height) {
         ChatTabs tabs = ChatTabs.active();
         if (tabs == null) return List.of();
         List<ChatTabs.Tab> list = tabs.tabs();
@@ -46,7 +45,7 @@ public final class ChatScreenExtras {
         for (int i = -1; i < list.size(); i++) {
             String label = i < 0 ? "All" : list.get(i).name();
             int unread = i < 0 ? 0 : tabs.unread(i);
-            int w = tr.getWidth(label) + 8 + (unread > 0 ? tr.getWidth(" " + count(unread)) : 0);
+            int w = tr.width(label) + 8 + (unread > 0 ? tr.width(" " + count(unread)) : 0);
             out.add(new Chip(x, y1, x + w, y2, i, label, unread));
             x += w + 2;
         }
@@ -56,7 +55,7 @@ public final class ChatScreenExtras {
     private static String count(int n) { return n > 99 ? "99+" : String.valueOf(n); }
 
     /** Draws the tab bar above the chat box (before the command suggestions, which stay on top). */
-    public static void renderTabs(DrawContext ctx, TextRenderer tr, int height, int mx, int my) {
+    public static void renderTabs(GuiGraphics ctx, Font tr, int height, int mx, int my) {
         ChatTabs tabs = ChatTabs.active();
         if (tabs == null) return;
         for (Chip c : chips(tr, height)) {
@@ -65,9 +64,9 @@ public final class ChatScreenExtras {
             int fill = on ? Theme.RED : hover ? 0xC0303038 : 0x90000000;
             ctx.fill(c.x1(), c.y1(), c.x2(), c.y2(), fill);
             int tx = c.x1() + 4;
-            ctx.drawText(tr, c.label(), tx, c.y1() + 2, on ? 0xFFFFFFFF : hover ? 0xFFF0F0F0 : 0xFFB8B8C0, false);
+            ctx.drawString(tr, c.label(), tx, c.y1() + 2, on ? 0xFFFFFFFF : hover ? 0xFFF0F0F0 : 0xFFB8B8C0, false);
             if (c.unread() > 0) {
-                ctx.drawText(tr, " " + count(c.unread()), tx + tr.getWidth(c.label()), c.y1() + 2, on ? 0xFFFFE08A : 0xFFFFD21F, false);
+                ctx.drawString(tr, " " + count(c.unread()), tx + tr.width(c.label()), c.y1() + 2, on ? 0xFFFFE08A : 0xFFFFD21F, false);
             }
         }
     }
@@ -96,7 +95,7 @@ public final class ChatScreenExtras {
     }
 
     /** Draws the emoji button and, when open, the grid with the hovered emoji's code in its header. */
-    public static void renderEmoji(DrawContext ctx, TextRenderer tr, int width, int height, int mx, int my) {
+    public static void renderEmoji(GuiGraphics ctx, Font tr, int width, int height, int mx, int my) {
         if (!pickerShown()) {
             pickerOpen = false;
             return;
@@ -104,7 +103,7 @@ public final class ChatScreenExtras {
         int[] b = button(width, height);
         boolean hb = mx >= b[0] && mx < b[2] && my >= b[1] && my < b[3];
         ctx.fill(b[0], b[1], b[2], b[3], pickerOpen ? Theme.RED : hb ? 0xC0303038 : 0x60000000);
-        ctx.drawText(tr, BUTTON, b[0] + (b[2] - b[0] - tr.getWidth(BUTTON)) / 2 + 1, b[1] + 2, 0xFFFFFFFF, false);
+        ctx.drawString(tr, BUTTON, b[0] + (b[2] - b[0] - tr.width(BUTTON)) / 2 + 1, b[1] + 2, 0xFFFFFFFF, false);
         if (!pickerOpen) return;
 
         ChatEmoji e = ChatEmoji.active();
@@ -125,10 +124,10 @@ public final class ChatScreenExtras {
             y += CELL;
         }
         String head = hovered == null ? (recents.isEmpty() ? "Emoji" : "Recent, then all emoji") : ":" + Emoji.codeOf(hovered) + ":";
-        ctx.drawText(tr, head, p[0] + PAD, p[1] + PAD, hovered == null ? 0xFF9B9BA6 : 0xFFFFFFFF, false);
+        ctx.drawString(tr, head, p[0] + PAD, p[1] + PAD, hovered == null ? 0xFF9B9BA6 : 0xFFFFFFFF, false);
     }
 
-    private static String drawRow(DrawContext ctx, TextRenderer tr, List<String> row, int x, int y, int mx, int my, String hovered) {
+    private static String drawRow(GuiGraphics ctx, Font tr, List<String> row, int x, int y, int mx, int my, String hovered) {
         for (int i = 0; i < row.size(); i++) {
             int cx = x + i * CELL;
             boolean h = mx >= cx && mx < cx + CELL && my >= y && my < y + CELL;
@@ -137,7 +136,7 @@ public final class ChatScreenExtras {
                 hovered = row.get(i);
             }
             String s = row.get(i);
-            ctx.drawText(tr, s, cx + (CELL - tr.getWidth(s)) / 2, y + 2, 0xFFFFFFFF, false);
+            ctx.drawString(tr, s, cx + (CELL - tr.width(s)) / 2, y + 2, 0xFFFFFFFF, false);
         }
         return hovered;
     }
@@ -167,7 +166,7 @@ public final class ChatScreenExtras {
      * A left click in the chat screen: true when Evade's tabs, emoji button or grid took it. A picked emoji is
      * written into {@code field} at the cursor.
      */
-    public static boolean click(TextRenderer tr, TextFieldWidget field, int width, int height, double mx, double my) {
+    public static boolean click(Font tr, EditBox field, int width, int height, double mx, double my) {
         if (pickerShown()) {
             int[] b = button(width, height);
             if (mx >= b[0] && mx < b[2] && my >= b[1] && my < b[3]) {
@@ -179,8 +178,8 @@ public final class ChatScreenExtras {
                 int[] p = panel(width, height, e.recents().isEmpty() ? 0 : 1);
                 if (mx >= p[0] && mx < p[2] && my >= p[1] && my < p[3]) {
                     String picked = emojiAt(width, height, mx, my);
-                    if (picked != null && field != null && field.getText().length() + picked.length() <= 256) {
-                        field.write(picked);
+                    if (picked != null && field != null && field.getValue().length() + picked.length() <= 256) {
+                        field.insertText(picked);
                         e.used(picked);
                     }
                     return true;
@@ -193,8 +192,8 @@ public final class ChatScreenExtras {
             for (Chip c : chips(tr, height)) {
                 if (c.has(mx, my)) {
                     tabs.select(c.tab());
-                    MinecraftClient.getInstance().getSoundManager().play(
-                            net.minecraft.client.sound.PositionedSoundInstance.ui(net.minecraft.sound.SoundEvents.UI_BUTTON_CLICK, 1.0f));
+                    Minecraft.getInstance().getSoundManager().play(
+                            net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK, 1.0f));
                     return true;
                 }
             }

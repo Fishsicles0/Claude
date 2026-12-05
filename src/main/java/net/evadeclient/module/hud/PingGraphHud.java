@@ -8,10 +8,9 @@ import net.evadeclient.setting.ModeSetting;
 import net.evadeclient.setting.NumberSetting;
 import net.evadeclient.util.NetStats;
 import net.evadeclient.util.Theme;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.network.ClientConnection;
-import net.minecraft.text.Text;
-
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.Connection;
+import net.minecraft.network.chat.Component;
 import java.lang.ref.WeakReference;
 
 /**
@@ -54,7 +53,7 @@ public class PingGraphHud extends HudElementModule {
     private int count, head;
     private int seenSerial = -1;
     private long lastTabSample;
-    private WeakReference<ClientConnection> connection = new WeakReference<>(null);
+    private WeakReference<Connection> connection = new WeakReference<>(null);
     private String headerString = "";
     private long headerTick = Long.MIN_VALUE;
     /** The ping that fills the graph height, eased in Auto. */
@@ -72,14 +71,14 @@ public class PingGraphHud extends HudElementModule {
 
     @Override
     public void onTick() {
-        ClientConnection c = NetStats.connection();
+        Connection c = NetStats.connection();
         if (c != connection.get()) {
             connection = new WeakReference<>(c);
             count = head = 0;
             NetStats.clearPings();
             seenSerial = NetStats.pingSerial();
         }
-        if (c == null || mc.isInSingleplayer()) return;
+        if (c == null || mc.isLocalServer()) return;
         if (source.is("Live")) {
             NetStats.queryPing(1000);
             int serial = NetStats.pingSerial();
@@ -91,7 +90,7 @@ public class PingGraphHud extends HudElementModule {
             long now = System.currentTimeMillis();
             if (now - lastTabSample < 1000) return;
             lastTabSample = now;
-            var entry = mc.getNetworkHandler() == null || mc.player == null ? null : mc.getNetworkHandler().getPlayerListEntry(mc.player.getUuid());
+            var entry = mc.getConnection() == null || mc.player == null ? null : mc.getConnection().getPlayerInfo(mc.player.getUUID());
             if (entry != null) push(entry.getLatency());
         }
     }
@@ -119,14 +118,14 @@ public class PingGraphHud extends HudElementModule {
     }
 
     @Override
-    public void render(DrawContext ctx, int left, int top, boolean preview) {
-        var tr = mc.textRenderer;
+    public void render(GuiGraphics ctx, int left, int top, boolean preview) {
+        var tr = mc.font;
         int n = samples.getInt(), bw = barWidth.getInt(), h = graphHeight.getInt();
         boolean demo = count == 0 && preview;
         int shown = demo ? n : Math.min(n, count);
         if (shown == 0 && !preview) {
             // Nothing measured yet (or singleplayer): keep the frame so it can still be placed, but say so.
-            headerString = mc.isInSingleplayer() ? "Ping: local" : "Ping: waiting…";
+            headerString = mc.isLocalServer() ? "Ping: local" : "Ping: waiting…";
         } else if (EvadeClient.ticks != headerTick) {
             headerTick = EvadeClient.ticks;
             long sum = 0;
@@ -149,13 +148,13 @@ public class PingGraphHud extends HudElementModule {
             scaleMs = range.is("Auto") ? scaleMs + (target - scaleMs) * (target > scaleMs ? 0.4f : 0.08f) : target;
         }
         boolean head = header.get();
-        Text headerText = styled(headerString);
+        Component headerText = styled(headerString);
         int gw = n * bw;
-        int hw = head ? tr.getWidth(headerText) : 0;
+        int hw = head ? tr.width(headerText) : 0;
         width = Math.max(gw, hw) + 8;
         height = h + (head ? 18 : 8);
         if (background.get()) Theme.hudBox(ctx, left, top, width, height);
-        if (head) ctx.drawText(tr, headerText, left + 4, top + 3, headerColor.get(), true);
+        if (head) ctx.drawString(tr, headerText, left + 4, top + 3, headerColor.get(), true);
         int gx = left + 4 + (width - 8 - gw), gy = top + (head ? 14 : 4);
         int base = gy + h;
         ctx.fill(gx, base, gx + gw, base + 1, 0x30FFFFFF);

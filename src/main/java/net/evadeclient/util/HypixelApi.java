@@ -176,7 +176,7 @@ public final class HypixelApi {
     }
 
     private static void requeue(UUID id) {
-        net.minecraft.client.MinecraftClient.getInstance().execute(() -> {
+        net.minecraft.client.Minecraft.getInstance().execute(() -> {
             if (QUEUE.size() < QUEUE_MAX) QUEUE.add(id);
         });
     }

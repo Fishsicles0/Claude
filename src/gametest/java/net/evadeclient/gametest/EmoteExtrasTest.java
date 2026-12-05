@@ -11,9 +11,9 @@ import net.evadeclient.cosmetics.Wardrobe;
 import net.evadeclient.module.misc.Cosmetics;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
-import net.minecraft.client.render.entity.model.EntityModelLayers;
-import net.minecraft.client.render.entity.model.PlayerEntityModel;
-import net.minecraft.client.render.entity.state.PlayerEntityRenderState;
+import net.minecraft.client.model.geom.ModelLayers;
+import net.minecraft.client.model.player.PlayerModel;
+import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 
 /**
  * The newer emote features: "root" / "offset" keyframes turn and lift the whole model (and vanilla's reset puts it back
@@ -40,18 +40,18 @@ public final class EmoteExtrasTest {
 
         // whole-model turn and lift, on a fresh player model posed like the game poses yours
         String pose = ctx.computeOnClient(c -> {
-            PlayerEntityModel model = new PlayerEntityModel(c.getLoadedEntityModels().getModelPart(EntityModelLayers.PLAYER), false);
+            PlayerModel model = new PlayerModel(c.getEntityModels().bakeLayer(ModelLayers.PLAYER), false);
             StringBuilder b = new StringBuilder();
             for (String[] want : new String[][]{{"levitate", "1.2"}, {"breakdance", "1.7"}}) {
                 CosmeticItem it = CosmeticsCatalog.get(want[0]);
                 if (it == null || it.emote() == null) { b.append(want[0]).append("=missing "); continue; }
-                model.setAngles(new PlayerEntityRenderState());
+                model.setupAnim(new AvatarRenderState());
                 Emotes.apply(model, new Emotes.Playing(it, it.emote(), Emotes.clock() - Double.parseDouble(want[1])));
-                var r = model.getRootPart();
-                b.append(want[0]).append(String.format(" y=%.1f roll=%.0f ", r.originY, Math.toDegrees(r.roll)));
+                var r = model.root();
+                b.append(want[0]).append(String.format(" y=%.1f roll=%.0f ", r.y, Math.toDegrees(r.zRot)));
             }
-            model.setAngles(new PlayerEntityRenderState());
-            b.append(String.format("reset y=%.1f roll=%.0f", model.getRootPart().originY, Math.toDegrees(model.getRootPart().roll)));
+            model.setupAnim(new AvatarRenderState());
+            b.append(String.format("reset y=%.1f roll=%.0f", model.root().y, Math.toDegrees(model.root().zRot)));
             return b.toString();
         });
         var nums = java.util.regex.Pattern.compile("levitate y=(-?[\\d.]+) roll=(-?\\d+) breakdance y=(-?[\\d.]+) roll=(-?\\d+) reset y=(-?[\\d.]+) roll=(-?\\d+)").matcher(pose);

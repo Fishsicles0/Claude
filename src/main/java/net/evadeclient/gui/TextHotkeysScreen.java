@@ -1,5 +1,7 @@
 package net.evadeclient.gui;
 
+import net.evadeclient.util.Keys;
+import com.mojang.blaze3d.platform.InputConstants;
 import net.evadeclient.module.client.ClientSettings;
 import net.evadeclient.module.misc.TextHotkeys;
 import net.evadeclient.module.misc.TextHotkeys.Hotkey;
@@ -16,13 +18,12 @@ import net.evadeclient.util.Theme;
 import net.evadeclient.util.Tokens;
 import net.evadeclient.util.UiFont;
 import net.evadeclient.util.UiFont.Role;
-import net.minecraft.client.gui.Click;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.screen.ChatScreen;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.input.CharInput;
-import net.minecraft.client.input.KeyInput;
-import org.lwjgl.glfw.GLFW;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.ChatScreen;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.CharacterEvent;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
 
 import java.util.List;
 
@@ -77,7 +78,7 @@ public final class TextHotkeysScreen extends EvadePanelScreen {
     }
 
     @Override
-    protected void renderHeaderRight(DrawContext ctx, int right, int y, int mx, int my) {
+    protected void renderHeaderRight(GuiGraphics ctx, int right, int y, int mx, int my) {
         boolean full = list().size() >= TextHotkeys.MAX_HOTKEYS;
         String nl = full ? "List full" : "New hotkey";
         int nw = Button.width(kit, nl, Button.Size.SM, full ? null : "plus", false);
@@ -156,16 +157,16 @@ public final class TextHotkeysScreen extends EvadePanelScreen {
     private void test(Hotkey h) {
         TextHotkeys t = mod();
         if (t == null) return;
-        if (client == null || client.player == null) { Notifications.push("Text Hotkeys", "Join a world to try it in chat", false); return; }
+        if (minecraft == null || minecraft.player == null) { Notifications.push("Text Hotkeys", "Join a world to try it in chat", false); return; }
         if (h.text.isBlank()) { Notifications.push("Text Hotkeys", "Type some text first", false); return; }
         // In the chat box, for you to read and send (or not) yourself.
-        client.setScreen(new ChatScreen(t.expand(h.text.strip()), false));
+        minecraft.setScreen(new ChatScreen(t.expand(h.text.strip()), false));
     }
 
     // ------------------------------------------------------------------ drawing
 
     @Override
-    protected int renderContent(DrawContext ctx, int top, int mx, int my) {
+    protected int renderContent(GuiGraphics ctx, int top, int mx, int my) {
         TextHotkeys t = mod();
         if (t == null) return 0;
         int y = top;
@@ -195,7 +196,7 @@ public final class TextHotkeysScreen extends EvadePanelScreen {
         return y - top + 6;
     }
 
-    private void renderPresets(DrawContext ctx, int y, int mx, int my) {
+    private void renderPresets(GuiGraphics ctx, int y, int mx, int my) {
         Paint.surface(ctx, cx, y, cx + cw, y + PRESET_H - 4, Tokens.R_MD, Tokens.SUNKEN.withFill(Tokens.N150), 0, Float.NaN);
         PanelGlyphs.draw(ctx, "sparkle", cx + 10, y + (PRESET_H - 4) / 2f - 6, 12, Tokens.N600);
         kit.textCentredY("Start from", cx + 28, y + (PRESET_H - 4) / 2f, Tokens.N700, Role.LABEL);
@@ -219,7 +220,7 @@ public final class TextHotkeysScreen extends EvadePanelScreen {
 
     private static String id(Hotkey h) { return Integer.toHexString(System.identityHashCode(h)); }
 
-    private void renderRow(DrawContext ctx, TextHotkeys t, Hotkey h, int index, int count, int y, int mx, int my) {
+    private void renderRow(GuiGraphics ctx, TextHotkeys t, Hotkey h, int index, int count, int y, int mx, int my) {
         boolean open = h == editing;
         int y2 = y + ROW_H - 3;
         boolean hv = mouseIn(mx, my, cx, y, cx + cw, y2);
@@ -271,7 +272,7 @@ public final class TextHotkeysScreen extends EvadePanelScreen {
     }
 
     /** The key chip ending at {@code right} (top at y); returns its left edge. Click to set, right-click to clear. */
-    private int renderKeyBox(DrawContext ctx, Hotkey h, boolean conflict, int right, int y, int mx, int my) {
+    private int renderKeyBox(GuiGraphics ctx, Hotkey h, boolean conflict, int right, int y, int mx, int my) {
         boolean l = h == listening;
         KeyChip.Mode mode = l ? KeyChip.Mode.LISTENING : conflict ? KeyChip.Mode.CONFLICT : h.bound() ? KeyChip.Mode.BOUND : KeyChip.Mode.NONE;
         String label = KeyChip.label(h.keyText());
@@ -291,7 +292,7 @@ public final class TextHotkeysScreen extends EvadePanelScreen {
         return x1;
     }
 
-    private void renderEditor(DrawContext ctx, TextHotkeys t, Hotkey h, int y, int mx, int my) {
+    private void renderEditor(GuiGraphics ctx, TextHotkeys t, Hotkey h, int y, int mx, int my) {
         Paint.surface(ctx, cx + 12, y - 1, cx + cw, y + EDIT_H - 6, Tokens.R_MD, Tokens.SUNKEN.withFill(Tokens.N150), 0, Float.NaN);
         Paint.pill(ctx, cx + 4, y + 6, cx + 6, y + EDIT_H - 13, Theme.alpha(Tokens.A500, 0.5f));
         int lx = cx + 26, vx = cx + 100, fx2 = cx + cw - 12;
@@ -301,10 +302,10 @@ public final class TextHotkeysScreen extends EvadePanelScreen {
         label("Text", lx, row + 11);
         int len = h.text.codePointCount(0, h.text.length());
         String count = len + " / " + TextHotkeys.MAX_CHARS;
-        int countW = UiFont.tabularWidth(textRenderer, count, Role.SMALL, smooth);
+        int countW = UiFont.tabularWidth(font, count, Role.SMALL, smooth);
         int countColor = len >= TextHotkeys.MAX_CHARS ? Tokens.DANGER : len >= TextHotkeys.MAX_CHARS - 20 ? Tokens.WARN : Tokens.N700;
         field(ctx, Field.TEXT, h.text, "a chat message, or a command starting with /", vx, row, fx2 - countW - 10, mx, my);
-        UiFont.drawTabular(ctx, textRenderer, count, fx2 - countW, Math.round(UiFont.centredY(Role.SMALL, row + 11, smooth)), countColor, Role.SMALL, smooth);
+        UiFont.drawTabular(ctx, font, count, fx2 - countW, Math.round(UiFont.centredY(Role.SMALL, row + 11, smooth)), countColor, Role.SMALL, smooth);
         row += 26;
         String note = "Starts with / for a command.  {server} and {time} are filled in when sent.";
         boolean warnNote = h.text.contains(TextHotkeys.NAME_SLOT);
@@ -347,7 +348,7 @@ public final class TextHotkeysScreen extends EvadePanelScreen {
 
     /** A one-line text box in the kit's input style (sunken, accent ring and caret when focused). Typing changes the
      *  hotkey right away. */
-    private void field(DrawContext ctx, Field f, String value, String placeholder, int x1, int y, int x2, int mx, int my) {
+    private void field(GuiGraphics ctx, Field f, String value, String placeholder, int x1, int y, int x2, int mx, int my) {
         boolean focused = focus == f;
         String id = "field:" + f;
         boolean hv = mouseIn(mx, my, x1, y, x2, y + 22);
@@ -383,7 +384,7 @@ public final class TextHotkeysScreen extends EvadePanelScreen {
     @Override protected int footerHeight() { return 30; }
 
     @Override
-    protected void renderFooter(DrawContext ctx, int x1, int y, int x2, int mx, int my) {
+    protected void renderFooter(GuiGraphics ctx, int x1, int y, int x2, int mx, int my) {
         String hint = listening != null ? "Press a key · hold Ctrl, Shift or Alt with it for a combo · Esc cancels · Delete clears"
                 : "Each press sends its text once · nothing sends while a menu or chat is open · .hotkeys opens this";
         Icons.draw(ctx, listening != null ? "keyboard" : "info", x1, y + 9, 12, listening != null ? Tokens.A400 : Tokens.N600);
@@ -391,7 +392,7 @@ public final class TextHotkeysScreen extends EvadePanelScreen {
     }
 
     @Override
-    protected void renderOverlay(DrawContext ctx, int mx, int my) {
+    protected void renderOverlay(GuiGraphics ctx, int mx, int my) {
         long now = System.currentTimeMillis();
         if (undoKey != null && now - undoAt < UNDO_MS) {
             String msg = "Deleted " + undoKey.title();
@@ -466,31 +467,31 @@ public final class TextHotkeysScreen extends EvadePanelScreen {
         cursor = Math.min(c + s.length(), fieldValue(focus).length());
     }
 
-    private boolean fieldKey(KeyInput input) {
+    private boolean fieldKey(KeyEvent input) {
         int key = input.key();
-        boolean ctrl = (input.modifiers() & GLFW.GLFW_MOD_CONTROL) != 0;
+        boolean ctrl = (input.modifiers() & InputConstants.MOD_CONTROL) != 0;
         String v = fieldValue(focus);
         int c = Math.min(cursor, v.length());
         switch (key) {
-            case GLFW.GLFW_KEY_ESCAPE, GLFW.GLFW_KEY_ENTER, GLFW.GLFW_KEY_KP_ENTER -> focus = Field.NONE;
-            case GLFW.GLFW_KEY_TAB -> focusField(switch (focus) { case TEXT -> Field.LABEL; case LABEL -> Field.SERVERS; default -> Field.TEXT; });
-            case GLFW.GLFW_KEY_BACKSPACE -> {
+            case InputConstants.KEY_ESCAPE, InputConstants.KEY_RETURN, InputConstants.KEY_NUMPADENTER -> focus = Field.NONE;
+            case InputConstants.KEY_TAB -> focusField(switch (focus) { case TEXT -> Field.LABEL; case LABEL -> Field.SERVERS; default -> Field.TEXT; });
+            case InputConstants.KEY_BACKSPACE -> {
                 if (c == 0) break;
                 int from = ctrl ? wordStart(v, c) : v.offsetByCodePoints(c, -1);
                 setField(focus, v.substring(0, from) + v.substring(c));
                 cursor = from;
             }
-            case GLFW.GLFW_KEY_DELETE -> {
+            case InputConstants.KEY_DELETE -> {
                 if (c >= v.length()) break;
                 setField(focus, v.substring(0, c) + v.substring(v.offsetByCodePoints(c, 1)));
                 cursor = c;
             }
-            case GLFW.GLFW_KEY_LEFT -> cursor = c == 0 ? 0 : ctrl ? wordStart(v, c) : v.offsetByCodePoints(c, -1);
-            case GLFW.GLFW_KEY_RIGHT -> cursor = c >= v.length() ? v.length() : v.offsetByCodePoints(c, 1);
-            case GLFW.GLFW_KEY_HOME -> cursor = 0;
-            case GLFW.GLFW_KEY_END -> cursor = v.length();
-            case GLFW.GLFW_KEY_V -> { if (ctrl && client != null) insert(client.keyboard.getClipboard()); }
-            case GLFW.GLFW_KEY_C -> { if (ctrl && client != null) client.keyboard.setClipboard(v); }
+            case InputConstants.KEY_LEFT -> cursor = c == 0 ? 0 : ctrl ? wordStart(v, c) : v.offsetByCodePoints(c, -1);
+            case InputConstants.KEY_RIGHT -> cursor = c >= v.length() ? v.length() : v.offsetByCodePoints(c, 1);
+            case InputConstants.KEY_HOME -> cursor = 0;
+            case InputConstants.KEY_END -> cursor = v.length();
+            case InputConstants.KEY_V -> { if (ctrl && minecraft != null) insert(minecraft.keyboardHandler.getClipboard()); }
+            case InputConstants.KEY_C -> { if (ctrl && minecraft != null) minecraft.keyboardHandler.setClipboard(v); }
             default -> {}
         }
         return true;
@@ -508,12 +509,12 @@ public final class TextHotkeysScreen extends EvadePanelScreen {
     private void clickKey(Hotkey h, int button) {
         if (listening == h) {
             // A click while waiting: middle/side buttons bind, anything else cancels.
-            if (button >= GLFW.GLFW_MOUSE_BUTTON_MIDDLE) bind(h, KeySetting.mouseCode(button), 0);
+            if (button >= InputConstants.MOUSE_BUTTON_MIDDLE) bind(h, KeySetting.mouseCode(button), 0);
             else listening = null;
             return;
         }
-        if (button == GLFW.GLFW_MOUSE_BUTTON_RIGHT) { bind(h, GLFW.GLFW_KEY_UNKNOWN, 0); return; }
-        if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
+        if (button == InputConstants.MOUSE_BUTTON_RIGHT) { bind(h, Keys.NONE, 0); return; }
+        if (button == InputConstants.MOUSE_BUTTON_LEFT) {
             focus = Field.NONE;
             listening = h;
             pendingModifier = -1;
@@ -525,17 +526,17 @@ public final class TextHotkeysScreen extends EvadePanelScreen {
         pendingModifier = -1;
         TextHotkeys t = mod();
         if (t == null) return;
-        if (code != GLFW.GLFW_KEY_UNKNOWN && !TextHotkeys.validKey(code)) {
+        if (code != Keys.NONE && !TextHotkeys.validKey(code)) {
             Notifications.push("Text Hotkeys", "Can’t use that key", false);
             return;
         }
         ClientSettings cs = settings();
-        if (cs != null && code != GLFW.GLFW_KEY_UNKNOWN && code == cs.menuKey.get() && mods == 0) {
+        if (cs != null && code != Keys.NONE && code == cs.menuKey.get() && mods == 0) {
             Notifications.push("Text Hotkeys", "That’s the Menu Key", false);
             return;
         }
         h.key = code;
-        h.mods = code == GLFW.GLFW_KEY_UNKNOWN ? 0 : mods & Keybinds.ALL_MODS;
+        h.mods = code == Keys.NONE ? 0 : mods & Keybinds.ALL_MODS;
         t.save();
         List<String> clash = t.conflicts(h);
         if (!clash.isEmpty()) Notifications.push(h.title(), "Shares " + h.keyText() + " with " + String.join(", ", clash), false);
@@ -544,20 +545,20 @@ public final class TextHotkeysScreen extends EvadePanelScreen {
     // ------------------------------------------------------------------ input
 
     @Override
-    public boolean keyPressed(KeyInput input) {
+    public boolean keyPressed(KeyEvent input) {
         int key = input.key();
         if (listening != null) {
-            if (key == GLFW.GLFW_KEY_ESCAPE) { listening = null; pendingModifier = -1; return true; }
-            if (key == GLFW.GLFW_KEY_DELETE || key == GLFW.GLFW_KEY_BACKSPACE) { bind(listening, GLFW.GLFW_KEY_UNKNOWN, 0); return true; }
+            if (key == InputConstants.KEY_ESCAPE) { listening = null; pendingModifier = -1; return true; }
+            if (key == InputConstants.KEY_DELETE || key == InputConstants.KEY_BACKSPACE) { bind(listening, Keys.NONE, 0); return true; }
             if (Keybinds.modifierOf(key) != 0) {
                 // Wait: either another key follows (a combo) or this modifier is released alone (bind to it).
                 pendingModifier = key;
                 return true;
             }
             int m = input.modifiers(), mods = 0;
-            if ((m & GLFW.GLFW_MOD_CONTROL) != 0) mods |= Keybinds.CTRL;
-            if ((m & GLFW.GLFW_MOD_SHIFT) != 0) mods |= Keybinds.SHIFT;
-            if ((m & GLFW.GLFW_MOD_ALT) != 0) mods |= Keybinds.ALT;
+            if ((m & InputConstants.MOD_CONTROL) != 0) mods |= Keybinds.CTRL;
+            if ((m & InputConstants.MOD_SHIFT) != 0) mods |= Keybinds.SHIFT;
+            if ((m & InputConstants.MOD_ALT) != 0) mods |= Keybinds.ALT;
             // Also whatever modifier is held right now (some input paths don't report the flags with the key).
             mods |= Keybinds.heldMods();
             if (pendingModifier >= 0) mods |= Keybinds.modifierOf(pendingModifier);
@@ -565,17 +566,17 @@ public final class TextHotkeysScreen extends EvadePanelScreen {
             return true;
         }
         if (focus != Field.NONE && editing != null) return fieldKey(input);
-        if (key == GLFW.GLFW_KEY_Z && (input.modifiers() & GLFW.GLFW_MOD_CONTROL) != 0 && undoKey != null) { undo(); return true; }
-        if (key == GLFW.GLFW_KEY_ESCAPE) {
+        if (key == InputConstants.KEY_Z && (input.modifiers() & InputConstants.MOD_CONTROL) != 0 && undoKey != null) { undo(); return true; }
+        if (key == InputConstants.KEY_ESCAPE) {
             if (editing != null) { closeEditor(); return true; }
-            close();
+            onClose();
             return true;
         }
         return super.keyPressed(input);
     }
 
     @Override
-    public boolean keyReleased(KeyInput input) {
+    public boolean keyReleased(KeyEvent input) {
         if (listening != null && pendingModifier >= 0 && input.key() == pendingModifier) {
             bind(listening, pendingModifier, 0);
             return true;
@@ -584,20 +585,20 @@ public final class TextHotkeysScreen extends EvadePanelScreen {
     }
 
     @Override
-    public boolean charTyped(CharInput input) {
+    public boolean charTyped(CharacterEvent input) {
         if (listening != null) return true;
         if (focus != Field.NONE && editing != null) {
-            if (input.isValidChar()) insert(input.asString());
+            if (input.isAllowedChatCharacter()) insert(input.codepointAsString());
             return true;
         }
         return super.charTyped(input);
     }
 
     @Override
-    public boolean mouseClicked(Click click, boolean doubled) {
+    public boolean mouseClicked(MouseButtonEvent click, boolean doubled) {
         Hotkey before = listening;
         // Middle and side buttons bind while waiting for a key, wherever the mouse is.
-        if (before != null && click.button() >= GLFW.GLFW_MOUSE_BUTTON_MIDDLE) { bind(before, KeySetting.mouseCode(click.button()), 0); return true; }
+        if (before != null && click.button() >= InputConstants.MOUSE_BUTTON_MIDDLE) { bind(before, KeySetting.mouseCode(click.button()), 0); return true; }
         focus = Field.NONE; // a click on a text box focuses it again
         boolean handled = super.mouseClicked(click, doubled);
         if (before != null && listening == before) listening = null;

@@ -1,8 +1,7 @@
 package net.evadeclient.module.misc;
 
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.client.texture.NativeImage;
-
+import com.mojang.blaze3d.platform.NativeImage;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.DirectoryStream;
@@ -187,7 +186,7 @@ public final class PackFeatures {
             if (w <= 0 || h <= 0 || (long) w * h > 4096L * 4096L) return false;
             long clear = 0, total = (long) w * h;
             for (int y = 0; y < h; y++) {
-                for (int x = 0; x < w; x++) if (((img.getColorArgb(x, y) >>> 24) & 0xFF) < 26) clear++;
+                for (int x = 0; x < w; x++) if (((img.getPixel(x, y) >>> 24) & 0xFF) < 26) clear++;
             }
             return clear >= total * CLEAR_SHARE;
         } catch (IOException | RuntimeException e) {

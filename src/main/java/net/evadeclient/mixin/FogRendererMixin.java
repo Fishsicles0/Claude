@@ -4,12 +4,12 @@ import com.llamalad7.mixinextras.sugar.Local;
 import net.evadeclient.module.visuals.ClearWater;
 import net.evadeclient.module.visuals.NoFog;
 import net.evadeclient.util.Guard;
-import net.minecraft.block.enums.CameraSubmersionType;
-import net.minecraft.client.render.Camera;
-import net.minecraft.client.render.RenderTickCounter;
-import net.minecraft.client.render.fog.FogData;
-import net.minecraft.client.render.fog.FogRenderer;
-import net.minecraft.client.world.ClientWorld;
+import net.minecraft.client.Camera;
+import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.fog.FogData;
+import net.minecraft.client.renderer.fog.FogRenderer;
+import net.minecraft.world.level.material.FogType;
 import org.joml.Vector4f;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -35,18 +35,18 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  */
 @Mixin(value = FogRenderer.class, priority = 1500)
 public abstract class FogRendererMixin {
-    @Inject(method = "applyFog(Lnet/minecraft/client/render/Camera;ILnet/minecraft/client/render/RenderTickCounter;FLnet/minecraft/client/world/ClientWorld;)Lorg/joml/Vector4f;",
+    @Inject(method = "setupFog(Lnet/minecraft/client/Camera;ILnet/minecraft/client/DeltaTracker;FLnet/minecraft/client/multiplayer/ClientLevel;)Lorg/joml/Vector4f;",
             at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/systems/RenderSystem;getDevice()Lcom/mojang/blaze3d/systems/GpuDevice;"))
-    private void evade$clearFog(Camera camera, int viewDistance, RenderTickCounter tickCounter, float skyDarkness, ClientWorld world,
-                                CallbackInfoReturnable<Vector4f> cir, @Local FogData data, @Local CameraSubmersionType submersion) {
+    private void evade$clearFog(Camera camera, int viewDistance, DeltaTracker tickCounter, float skyDarkness, ClientLevel world,
+                                CallbackInfoReturnable<Vector4f> cir, @Local FogData data, @Local FogType submersion) {
         Guard.run(NoFog.class, "fog", () -> {
             // NoFog decides for itself whether this frame's fog may change (open air only, never under Blindness or
             // Darkness, per dimension). `submersion` is vanilla's own pick for this frame (open air reads ATMOSPHERIC).
             if (!NoFog.apply(data, camera, world, viewDistance)
-                    && submersion == CameraSubmersionType.WATER
+                    && submersion == FogType.WATER
                     && ClearWater.active() != null
                     // Blindness and Darkness win over water in vanilla's modifier order; keep their fog.
-                    && !NoFog.effectFog(camera.getFocusedEntity())) {
+                    && !NoFog.effectFog(camera.entity())) {
                 data.environmentalStart = 1e6f;
                 data.environmentalEnd = 2e6f;
             }

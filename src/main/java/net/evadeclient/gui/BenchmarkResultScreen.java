@@ -9,9 +9,8 @@ import net.evadeclient.util.Theme;
 import net.evadeclient.util.Tokens;
 import net.evadeclient.util.UiFont;
 import net.evadeclient.util.UiFont.Role;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.screen.Screen;
-
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
 import java.util.Locale;
 
 /**
@@ -38,18 +37,18 @@ public final class BenchmarkResultScreen extends EvadeDialog {
     protected void init() {
         frame();
         action("Run again", Button.Variant.GHOST, () -> {
-            close();
+            onClose();
             BenchmarkScene.start(BenchmarkScene.DEFAULT_SECONDS);
         }).icon("reset").left();
         action("Copy code", Button.Variant.SECONDARY, () -> {
-            if (client != null) client.keyboard.setClipboard(r.shareCode());
+            if (minecraft != null) minecraft.keyboardHandler.setClipboard(r.shareCode());
             Notifications.push("Benchmark", "Share code copied", true);
         });
-        action("Done", Button.Variant.SECONDARY, this::close);
+        action("Done", Button.Variant.SECONDARY, this::onClose);
     }
 
     @Override
-    protected void renderBody(DrawContext ctx, int mx, int my) {
+    protected void renderBody(GuiGraphics ctx, int mx, int my) {
         int x = bx, y = by - 4;
         kit.text(String.format(Locale.ROOT, "%.0f s camera flight · %d frames", r.seconds(), r.frames()), x, y, Tokens.N700, Role.SMALL);
         // Verdict, top-right of the body: icon plus word, from the 1% low (what you feel).
@@ -83,12 +82,12 @@ public final class BenchmarkResultScreen extends EvadeDialog {
         reach(cy0 + 18);
     }
 
-    private void stat(DrawContext ctx, int x, int y, int w, double value, String label, boolean hero) {
+    private void stat(GuiGraphics ctx, int x, int y, int w, double value, String label, boolean hero) {
         String v = String.format(Locale.ROOT, "%.0f", value);
         Role role = hero ? Role.DISPLAY : Role.HEADLINE;
-        int vw = UiFont.tabularWidth(textRenderer, v, role, smooth);
+        int vw = UiFont.tabularWidth(font, v, role, smooth);
         int top = y + (hero ? 8 : 14);
-        UiFont.drawTabular(ctx, textRenderer, v, x + (w - vw) / 2, top, hero ? Tokens.N950 : Tokens.N900, role, smooth);
+        UiFont.drawTabular(ctx, font, v, x + (w - vw) / 2, top, hero ? Tokens.N950 : Tokens.N900, role, smooth);
         kit.text(label, x + (w - kit.width(label, Role.SMALL)) / 2, y + 46, Tokens.N700, Role.SMALL);
     }
 

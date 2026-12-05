@@ -5,16 +5,15 @@ import net.evadeclient.render.ui.UiShape;
 import net.evadeclient.util.Theme;
 import net.evadeclient.util.Tokens;
 import net.evadeclient.util.UiFont.Role;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.RenderPipelines;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.screen.narration.NarrationMessageBuilder;
-import net.minecraft.client.gui.screen.narration.NarrationPart;
-import net.minecraft.client.gui.widget.PressableWidget;
-import net.minecraft.client.input.AbstractInput;
-import net.minecraft.text.Text;
-import net.minecraft.util.Identifier;
-
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.AbstractButton;
+import net.minecraft.client.gui.narration.NarratedElementType;
+import net.minecraft.client.gui.narration.NarrationElementOutput;
+import net.minecraft.client.input.InputWithModifiers;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import java.util.function.Consumer;
 
 /**
@@ -22,8 +21,8 @@ import java.util.function.Consumer;
  * a Join chip that slides in on hover or focus. Clicking (or Enter) joins it. Narration reads "Join {name}" and the
  * status.
  */
-public class ServerRow extends PressableWidget implements TitleTip {
-    private static final Identifier UNKNOWN = Identifier.ofVanilla("textures/misc/unknown_server.png");
+public class ServerRow extends AbstractButton implements TitleTip {
+    private static final Identifier UNKNOWN = Identifier.withDefaultNamespace("textures/misc/unknown_server.png");
 
     private final RecentServers.Entry entry;
     private final Consumer<RecentServers.Entry> join;
@@ -46,7 +45,7 @@ public class ServerRow extends PressableWidget implements TitleTip {
 
     public ServerRow(int x, int y, int w, int h, RecentServers.Entry entry, Consumer<RecentServers.Entry> join,
                      Intro intro, double delayMs) {
-        super(x, y, w, h, Text.literal("Join " + entry.name()));
+        super(x, y, w, h, Component.literal("Join " + entry.name()));
         this.entry = entry;
         this.join = join;
         this.intro = intro;
@@ -54,29 +53,29 @@ public class ServerRow extends PressableWidget implements TitleTip {
     }
 
     @Override
-    public void onPress(AbstractInput input) {
+    public void onPress(InputWithModifiers input) {
         join.accept(entry);
     }
 
     @Override
-    protected void appendClickableNarrations(NarrationMessageBuilder builder) {
-        appendDefaultNarrations(builder);
-        builder.put(NarrationPart.HINT, Text.literal(entry.status()));
+    protected void updateWidgetNarration(NarrationElementOutput builder) {
+        defaultButtonNarrationText(builder);
+        builder.add(NarratedElementType.HINT, Component.literal(entry.status()));
     }
 
     @Override
-    protected void drawIcon(DrawContext ctx, int mouseX, int mouseY, float delta) {
+    protected void renderContents(GuiGraphics ctx, int mouseX, int mouseY, float delta) {
         long nowNs = System.nanoTime();
         float dt = Math.min(0.1f, (nowNs - lastFrame) / 1e9f);
         lastFrame = nowNs;
         float in = intro.p(delayMs, 380);
         if (in <= 0.001f) return;
-        boolean keyboardFocus = isFocused() && MinecraftClient.getInstance().getNavigationType().isKeyboard();
+        boolean keyboardFocus = isFocused() && Minecraft.getInstance().getLastInputType().isKeyboard();
         boolean hot = active && (isHovered() || keyboardFocus);
         float h = Math.max(0f, Math.min(1f, Motion.spring(hover, hot ? 1f : 0f, Motion.SNAPPY, dt)));
 
         float base = Theme.fade;
-        var m = ctx.getMatrices();
+        var m = ctx.pose();
         m.pushMatrix();
         try {
             Theme.fade = base * in * this.alpha;
@@ -96,7 +95,7 @@ public class ServerRow extends PressableWidget implements TitleTip {
             int fx = x1 + 8, fy = y1 + (getHeight() - fs) / 2;
             Identifier fav = entry.favicon();
             Theme.round(ctx, fx - 1, fy - 1, fx + fs + 1, fy + fs + 1, 0xFF0A0A0D, 3);
-            ctx.drawTexture(RenderPipelines.GUI_TEXTURED, fav != null ? fav : UNKNOWN, fx, fy, 0, 0, fs, fs, 64, 64, 64, 64,
+            ctx.blit(RenderPipelines.GUI_TEXTURED, fav != null ? fav : UNKNOWN, fx, fy, 0, 0, fs, fs, 64, 64, 64, 64,
                     Theme.fa(active ? 0xFFFFFFFF : 0x80FFFFFF));
             Theme.hairline(ctx, fx - 1, fy - 1, fx + fs + 1, fy + fs + 1, 0x1FFFFFFF, 3);
 

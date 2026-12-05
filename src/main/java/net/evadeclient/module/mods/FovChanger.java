@@ -1,5 +1,6 @@
 package net.evadeclient.module.mods;
 
+import net.evadeclient.util.Keys;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import net.evadeclient.EvadeClient;
@@ -10,11 +11,10 @@ import net.evadeclient.setting.BooleanSetting;
 import net.evadeclient.setting.KeySetting;
 import net.evadeclient.setting.ModeSetting;
 import net.evadeclient.setting.NumberSetting;
-import net.minecraft.client.network.AbstractClientPlayerEntity;
-import net.minecraft.entity.attribute.EntityAttributes;
-import net.minecraft.item.Items;
-import net.minecraft.util.math.MathHelper;
-import org.lwjgl.glfw.GLFW;
+import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.item.Items;
 
 /**
  * Your field of view, your way. Lock mode keeps speed effects, sprinting and flying from changing it; Custom Effects
@@ -46,7 +46,7 @@ public class FovChanger extends Module {
             .describe("The FOV your hand and held item are drawn with (70 = vanilla). Higher draws them smaller."));
     public final BooleanSetting handIgnoresZoom = add(new BooleanSetting("Hand FOV Ignores Zoom", true)
             .describe("Keep your hand its normal size while you zoom."));
-    public final KeySetting altKey = add(new KeySetting("Alt FOV Key", GLFW.GLFW_KEY_UNKNOWN, true)
+    public final KeySetting altKey = add(new KeySetting("Alt FOV Key", Keys.NONE, true)
             .describe("Switches to the Alt FOV below."));
     public final ModeSetting altMode = add(new ModeSetting("Alt FOV Mode", "Hold", "Hold", "Toggle")
             .describe("Hold the key for the Alt FOV, or tap it to switch and tap again to switch back."));
@@ -100,12 +100,12 @@ public class FovChanger extends Module {
             altToggled = false;
         }
         // A key still held when a screen closes is not a new press.
-        altWasDown = down || mc.currentScreen != null;
+        altWasDown = down || mc.screen != null;
         boolean alt = altMode.is("Toggle") ? altToggled : down;
 
-        double target = alt ? altFov.get() : useGameFov.get() ? mc.options.getFov().getValue() : fov.get();
-        if (!mc.options.getPerspective().isFirstPerson()) target += thirdPersonOffset.get();
-        target = MathHelper.clamp(target, 1, 179);
+        double target = alt ? altFov.get() : useGameFov.get() ? mc.options.fov().get() : fov.get();
+        if (!mc.options.getCameraType().isFirstPerson()) target += thirdPersonOffset.get();
+        target = Mth.clamp(target, 1, 179);
 
         if (!smoothSwitch.get() || !Double.isFinite(currentBase)) {
             currentBase = target;
@@ -127,28 +127,28 @@ public class FovChanger extends Module {
      * The FOV effect multiplier the game eases towards each tick, worked out like vanilla's
      * {@code AbstractClientPlayerEntity.getFovMultiplier} with each effect weighted by the settings.
      */
-    public float multiplier(AbstractClientPlayerEntity p, boolean firstPerson, float effectScale) {
+    public float multiplier(AbstractClientPlayer p, boolean firstPerson, float effectScale) {
         boolean custom = mode.is("Custom Effects");
         float speedShare = custom ? (float) (speedEffect.get() / 100.0) : 0f;
         float m = 1f;
         if (custom && flyingEffect.get() && p.getAbilities().flying) m *= 1.1f;
-        float walk = p.getAbilities().getWalkSpeed();
+        float walk = p.getAbilities().getWalkingSpeed();
         if (speedShare > 0f && walk != 0f) {
-            float ratio = (float) p.getAttributeValue(EntityAttributes.MOVEMENT_SPEED) / walk;
+            float ratio = (float) p.getAttributeValue(Attributes.MOVEMENT_SPEED) / walk;
             m *= 1f + ((ratio + 1f) / 2f - 1f) * speedShare;
         }
         if (p.isUsingItem()) {
-            if (p.getActiveItem().isOf(Items.BOW)) {
+            if (p.getUseItem().is(Items.BOW)) {
                 if (keepBowZoom.get()) {
-                    float draw = Math.min(p.getItemUseTime() / 20f, 1f);
-                    m *= 1f - MathHelper.square(draw) * 0.15f;
+                    float draw = Math.min(p.getTicksUsingItem() / 20f, 1f);
+                    m *= 1f - Mth.square(draw) * 0.15f;
                 }
-            } else if (firstPerson && p.isUsingSpyglass() && spyglassZoom.get()) {
+            } else if (firstPerson && p.isScoping() && spyglassZoom.get()) {
                 return 0.1f; // vanilla's spyglass ignores FOV Effects too
             }
         }
         if (!Float.isFinite(m)) m = 1f;
-        return MathHelper.lerp(effectScale, 1f, m);
+        return Mth.lerp(effectScale, 1f, m);
     }
 
     /** How far the FOV effect eases towards its target each tick ({@code vanilla} is 0.5). */

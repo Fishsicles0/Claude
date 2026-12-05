@@ -7,12 +7,12 @@ import net.evadeclient.EvadeClient;
 import net.evadeclient.gui.EvadeMenu;
 import net.evadeclient.module.mods.Freelook;
 import net.evadeclient.module.visuals.CameraClip;
-import net.minecraft.client.render.Camera;
-import net.minecraft.entity.Entity;
-import net.minecraft.util.hit.HitResult;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.RaycastContext;
-import net.minecraft.world.World;
+import net.minecraft.client.Camera;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import org.spongepowered.asm.mixin.Final;
@@ -36,12 +36,12 @@ public abstract class CameraMixin {
     /** Frames further apart than this (seconds) restart the smoothing instead of easing across the gap. */
     @Unique private static final double EVADE$STALE = 0.25;
 
-    @Shadow private Vec3d pos;
-    @Shadow private World area;
-    @Shadow private Entity focusedEntity;
+    @Shadow private Vec3 position;
+    @Shadow private Level level;
+    @Shadow private Entity entity;
     @Shadow @Final private Quaternionf rotation;
 
-    @Shadow protected abstract void setPos(Vec3d pos);
+    @Shadow protected abstract void setPosition(Vec3 pos);
 
     /** Whether this frame's {@code update} is the front view (the shoulder offset is for the back view only). */
     @Unique private boolean evade$inverseView;
@@ -52,8 +52,8 @@ public abstract class CameraMixin {
     /** When the camera was last placed in third person ({@link EvadeMenu#clock} ms). */
     @Unique private double evade$lastFrame = Double.NaN;
 
-    @Inject(method = "update", at = @At("HEAD"))
-    private void evade$frame(World area, Entity focused, boolean thirdPerson, boolean inverseView, float tickProgress, CallbackInfo ci) {
+    @Inject(method = "setup", at = @At("HEAD"))
+    private void evade$frame(Level area, Entity focused, boolean thirdPerson, boolean inverseView, float tickProgress, CallbackInfo ci) {
         evade$inverseView = inverseView;
     }
 
@@ -63,9 +63,9 @@ public abstract class CameraMixin {
      * (minecart and normal path) are wrapped; the front-view flip that follows still works on top of them, and the
      * sleeping view stays vanilla.
      */
-    @WrapOperation(method = "update", require = 2, at = {
-            @At(value = "INVOKE", target = "Lnet/minecraft/client/render/Camera;setRotation(FF)V", ordinal = 0),
-            @At(value = "INVOKE", target = "Lnet/minecraft/client/render/Camera;setRotation(FF)V", ordinal = 1)})
+    @WrapOperation(method = "setup", require = 2, at = {
+            @At(value = "INVOKE", target = "Lnet/minecraft/client/Camera;setRotation(FF)V", ordinal = 0),
+            @At(value = "INVOKE", target = "Lnet/minecraft/client/Camera;setRotation(FF)V", ordinal = 1)})
     private void evade$freelook(Camera camera, float yaw, float pitch, Operation<Void> original) {
         Freelook fl = evade$freelookModule();
         if (fl != null) {
@@ -90,7 +90,7 @@ public abstract class CameraMixin {
      * mount) both ways and eases back out after a wall, but snaps in at once when a wall gets in the way, so the
      * camera is never further back than vanilla's raycasts allow.
      */
-    @WrapMethod(method = "clipToSpace")
+    @WrapMethod(method = "getMaxZoom")
     private float evade$distance(float desired, Operation<Float> original) {
         Freelook fl = evade$freelookModule();
         float factor = fl == null ? 1f : Math.min(1f, fl.distanceFactor());
@@ -154,30 +154,30 @@ public abstract class CameraMixin {
             evade$reach = 1f;
             return;
         }
-        if (area == null) return;
+        if (level == null) return;
 
         // Camera-local right/up, exactly as Camera.moveBy turns them (x = right, y = up).
         Vector3f off = new Vector3f(evade$sway, evade$heave, 0f).rotate(rotation);
         double len = Math.sqrt((double) off.x * off.x + (double) off.y * off.y + (double) off.z * off.z);
         if (len < 1e-4 || !Double.isFinite(len)) return;
-        Vec3d dir = new Vec3d(off.x / len, off.y / len, off.z / len);
+        Vec3 dir = new Vec3(off.x / len, off.y / len, off.z / len);
 
         // Like vanilla's clipToSpace: one ray per corner of a 0.2 box around the eyes, keep the shortest.
         double free = len + EVADE$PIVOT_MARGIN;
         for (int i = 0; i < 8; i++) {
             double cx = ((i & 1) * 2 - 1) * 0.1, cy = ((i >> 1 & 1) * 2 - 1) * 0.1, cz = ((i >> 2 & 1) * 2 - 1) * 0.1;
-            Vec3d start = pos.add(cx, cy, cz);
-            Vec3d end = start.add(dir.multiply(len + EVADE$PIVOT_MARGIN));
-            HitResult hit = area.raycast(new RaycastContext(start, end, RaycastContext.ShapeType.VISUAL,
-                    RaycastContext.FluidHandling.NONE, focusedEntity));
-            if (hit.getType() != HitResult.Type.MISS) free = Math.min(free, hit.getPos().subtract(start).dotProduct(dir));
+            Vec3 start = position.add(cx, cy, cz);
+            Vec3 end = start.add(dir.scale(len + EVADE$PIVOT_MARGIN));
+            HitResult hit = level.clip(new ClipContext(start, end, ClipContext.Block.VISUAL,
+                    ClipContext.Fluid.NONE, entity));
+            if (hit.getType() != HitResult.Type.MISS) free = Math.min(free, hit.getLocation().subtract(start).dot(dir));
         }
         float fits = (float) Math.max(0, Math.min(1, (free - EVADE$PIVOT_MARGIN) / len));
         // Snap in at once when a block gets in the way, ease back out like the distance does.
         float reach = evade$reach < 0 ? fits : Math.min(fits, evade$reach + (fits - evade$reach) * ease);
         evade$reach = reach;
         if (reach <= 0) return;
-        setPos(pos.add(dir.multiply(len * reach)));
+        setPosition(position.add(dir.scale(len * reach)));
     }
 
     @Unique

@@ -106,7 +106,7 @@ final class InstanceZip {
         JsonObject o = new JsonObject();
         o.addProperty("format", 1);
         o.addProperty("name", i.name);
-        o.addProperty("minecraft", InstallerCore.MC_VERSION);
+        o.addProperty("minecraft", i.mc);
         if (i.installed != null) o.addProperty("evade", i.installed.evadeVersion());
         o.addProperty("memoryGb", i.memoryGb);
         o.addProperty("perf", i.perf);
@@ -156,8 +156,8 @@ final class InstanceZip {
                 throw new IOException("The instance details in this zip can't be read.");
             }
             String mc = InstallerCore.str(m, "minecraft");
-            if (mc != null && !mc.equals(InstallerCore.MC_VERSION))
-                throw new IOException("This instance was made for Minecraft " + mc + "; Evade runs on " + InstallerCore.MC_VERSION + ".");
+            if (mc != null && !GameVersions.supported(mc))
+                throw new IOException("This instance was made for Minecraft " + mc + ", which Evade doesn't run on.");
 
             Path mcDir = s.minecraftDir();
             String wanted = InstallerCore.str(m, "name");
@@ -194,6 +194,7 @@ final class InstanceZip {
                     if (p != null) p.update(k / (double) entries.size(), rel);
                 }
                 Launcher.Instance i = new Launcher.Instance(id, root.resolve(id), name);
+                i.mc = GameVersions.orDefault(InstallerCore.str(m, "minecraft")).id();
                 i.memoryGb = InstallerCore.clampMemory(num(m, "memoryGb", s.defaultMemoryGb));
                 i.perf = bool(m, "perf", true);
                 i.shaders = bool(m, "shaders", false);

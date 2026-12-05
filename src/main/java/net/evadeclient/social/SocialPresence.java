@@ -1,11 +1,11 @@
 package net.evadeclient.social;
 
+import net.evadeclient.util.Swing;
 import com.google.gson.JsonObject;
 import net.evadeclient.module.misc.Friends;
 import net.evadeclient.module.misc.StreamerMode;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.minecraft.client.MinecraftClient;
-
+import net.minecraft.client.Minecraft;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
@@ -60,48 +60,48 @@ public final class SocialPresence {
         ClientTickEvents.END_CLIENT_TICK.register(SocialPresence::tick);
     }
 
-    private static void tick(MinecraftClient mc) {
+    private static void tick(Minecraft mc) {
         long now = System.currentTimeMillis();
         boolean moved = false;
-        if (mc.mouse != null) {
-            double mx = mc.mouse.getX(), my = mc.mouse.getY();
+        if (mc.mouseHandler != null) {
+            double mx = mc.mouseHandler.xpos(), my = mc.mouseHandler.ypos();
             if (mx != lastMouseX || my != lastMouseY) moved = !Double.isNaN(lastMouseX);
             lastMouseX = mx;
             lastMouseY = my;
         }
         if (mc.player != null) {
-            float yaw = mc.player.getYaw(), pitch = mc.player.getPitch();
+            float yaw = mc.player.getYRot(), pitch = mc.player.getXRot();
             double x = mc.player.getX(), z = mc.player.getZ();
             if (yaw != lastYaw || pitch != lastPitch || Math.abs(x - lastX) > 0.01 || Math.abs(z - lastZ) > 0.01) moved = true;
             lastYaw = yaw;
             lastPitch = pitch;
             lastX = x;
             lastZ = z;
-            if (mc.player.handSwinging) moved = true;
+            if (Swing.active(mc.player)) moved = true;
         }
-        if (mc.currentScreen != lastScreen) { lastScreen = mc.currentScreen; moved = true; }
-        if (mc.options != null && (mc.options.forwardKey.isPressed() || mc.options.backKey.isPressed() || mc.options.leftKey.isPressed()
-                || mc.options.rightKey.isPressed() || mc.options.jumpKey.isPressed() || mc.options.attackKey.isPressed()
-                || mc.options.useKey.isPressed() || mc.options.sneakKey.isPressed())) moved = true;
+        if (mc.screen != lastScreen) { lastScreen = mc.screen; moved = true; }
+        if (mc.options != null && (mc.options.keyUp.isDown() || mc.options.keyDown.isDown() || mc.options.keyLeft.isDown()
+                || mc.options.keyRight.isDown() || mc.options.keyJump.isDown() || mc.options.keyAttack.isDown()
+                || mc.options.keyUse.isDown() || mc.options.keyShift.isDown())) moved = true;
         if (moved) lastInput = now;
         String key = place(mc);
         if (!key.equals(placeKey)) { placeKey = key; placeSince = now; }
     }
 
     /** "menus", "sp" or the server address: a change starts the "since" clock again. */
-    private static String place(MinecraftClient mc) {
-        if (mc.world == null) return "menus";
-        if (mc.isInSingleplayer()) return "sp";
+    private static String place(Minecraft mc) {
+        if (mc.level == null) return "menus";
+        if (mc.isLocalServer()) return "sp";
         String s = SocialClient.currentServer(mc);
         return s == null ? "mp" : "mp:" + s;
     }
 
     /** What you're doing now. Render thread. */
-    public static Activity current(MinecraftClient mc) {
+    public static Activity current(Minecraft mc) {
         if (forced != null) return forced;
         if (System.currentTimeMillis() - lastInput >= AFK_MS) return Activity.AFK;
-        if (mc.world == null) return Activity.MENUS;
-        return mc.isInSingleplayer() ? Activity.SINGLEPLAYER : Activity.SERVER;
+        if (mc.level == null) return Activity.MENUS;
+        return mc.isLocalServer() ? Activity.SINGLEPLAYER : Activity.SERVER;
     }
 
     /** When you started on the current world, server or menus (AFK doesn't reset it). */
@@ -117,7 +117,7 @@ public final class SocialPresence {
     }
 
     /** Adds "activity" and "since" (or activity: null when not sharing) to a presence body. Render thread. */
-    static void addTo(JsonObject body, MinecraftClient mc) {
+    static void addTo(JsonObject body, Minecraft mc) {
         if (!sharing()) {
             body.add("activity", com.google.gson.JsonNull.INSTANCE);
             return;
@@ -127,7 +127,7 @@ public final class SocialPresence {
     }
 
     /** A short key for "did it change": the activity, or "off". */
-    static String key(MinecraftClient mc) {
+    static String key(Minecraft mc) {
         return sharing() ? current(mc).wire + "@" + since() : "off";
     }
 

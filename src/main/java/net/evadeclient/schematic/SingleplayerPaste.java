@@ -2,19 +2,18 @@ package net.evadeclient.schematic;
 
 import net.evadeclient.EvadeClient;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
-import net.minecraft.block.Block;
-import net.minecraft.block.BlockState;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.command.permission.Permission;
-import net.minecraft.command.permission.PermissionLevel;
-import net.minecraft.registry.RegistryKey;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.server.IntegratedServer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.integrated.IntegratedServer;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.World;
-
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.permissions.Permission;
+import net.minecraft.server.permissions.PermissionLevel;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
 import java.util.ArrayDeque;
 import java.util.UUID;
 import java.util.function.Consumer;
@@ -33,7 +32,7 @@ public final class SingleplayerPaste {
     /** Most blocks a paste may change (and undo remembers). */
     public static final int MAX_BLOCKS = 2_000_000;
 
-    private record Job(RegistryKey<World> dim, long[] pos, BlockState[] states, boolean undo, Consumer<String> done) {}
+    private record Job(ResourceKey<Level> dim, long[] pos, BlockState[] states, boolean undo, Consumer<String> done) {}
 
     private static boolean registered;
     /** Server thread only. */
@@ -42,7 +41,7 @@ public final class SingleplayerPaste {
     private static int runningAt;
     private static long[] undoPos;
     private static BlockState[] undoStates;
-    private static RegistryKey<World> undoDim;
+    private static ResourceKey<Level> undoDim;
     private static long[] collectPos;
     private static BlockState[] collectStates;
     private static int collectCount;
@@ -51,10 +50,10 @@ public final class SingleplayerPaste {
 
     /** Why pasting isn't possible right now, or null when it is (the operator check happens on the server). */
     public static String unavailableReason() {
-        MinecraftClient mc = MinecraftClient.getInstance();
-        if (mc.world == null || mc.player == null) return "Join a world first.";
-        IntegratedServer server = mc.getServer();
-        if (!mc.isIntegratedServerRunning() || server == null) return "Paste works only in your own singleplayer or LAN world, never on a server.";
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null || mc.player == null) return "Join a world first.";
+        IntegratedServer server = mc.getSingleplayerServer();
+        if (!mc.hasSingleplayerServer() || server == null) return "Paste works only in your own singleplayer or LAN world, never on a server.";
         return null;
     }
 
@@ -65,7 +64,7 @@ public final class SingleplayerPaste {
     public static boolean paste(Placement p, boolean includeAir, Consumer<String> done) {
         String why = unavailableReason();
         if (why != null) { done.accept(why); return false; }
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
         Schematic s = p.schematic;
         BlockState[] pal = p.placedPalette();
         long n = 0;
@@ -84,7 +83,7 @@ public final class SingleplayerPaste {
             pos[k] = BlockPos.asLong(o.getX() + xz[0], o.getY() + ly, o.getZ() + xz[1]);
             states[k++] = pal[b];
         }
-        submit(mc, new Job(mc.world.getRegistryKey(), pos, states, false, done));
+        submit(mc, new Job(mc.level.dimension(), pos, states, false, done));
         return true;
     }
 
@@ -92,18 +91,18 @@ public final class SingleplayerPaste {
     public static void undo(Consumer<String> done) {
         String why = unavailableReason();
         if (why != null) { done.accept(why); return; }
-        MinecraftClient mc = MinecraftClient.getInstance();
-        submit(mc, new Job(mc.world.getRegistryKey(), null, null, true, done));
+        Minecraft mc = Minecraft.getInstance();
+        submit(mc, new Job(mc.level.dimension(), null, null, true, done));
     }
 
-    private static void submit(MinecraftClient mc, Job job) {
-        MinecraftServer server = mc.getServer();
-        UUID me = mc.player.getUuid();
+    private static void submit(Minecraft mc, Job job) {
+        MinecraftServer server = mc.getSingleplayerServer();
+        UUID me = mc.player.getUUID();
         Consumer<String> reply = msg -> mc.execute(() -> job.done().accept(msg));
         server.execute(() -> {
             ensureRegistered();
-            ServerPlayerEntity player = server.getPlayerManager().getPlayer(me);
-            if (player == null || !player.getPermissions().hasPermission(new Permission.Level(PermissionLevel.GAMEMASTERS))) {
+            ServerPlayer player = server.getPlayerList().getPlayer(me);
+            if (player == null || !player.permissions().hasPermission(new Permission.HasCommandLevel(PermissionLevel.GAMEMASTERS))) {
                 reply.accept("Paste needs cheats on in this world (the same rights /setblock needs).");
                 return;
             }
@@ -146,18 +145,18 @@ public final class SingleplayerPaste {
             runningAt = 0;
         }
         Job job = running;
-        ServerWorld world = server.getWorld(job.dim());
+        ServerLevel world = server.getLevel(job.dim());
         if (world == null) {
             running = null;
             job.done().accept("That world isn't loaded any more.");
             return;
         }
-        BlockPos.Mutable m = new BlockPos.Mutable();
+        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
         int end = Math.min(job.pos().length, runningAt + PER_TICK), changed = 0;
         try {
             for (int i = runningAt; i < end; i++) {
                 m.set(job.pos()[i]);
-                if (!world.isInBuildLimit(m)) continue;
+                if (!world.isInWorldBounds(m)) continue;
                 BlockState before = world.getBlockState(m);
                 BlockState after = job.states()[i];
                 if (before == after) continue;
@@ -165,7 +164,7 @@ public final class SingleplayerPaste {
                     collectPos[collectCount] = job.pos()[i];
                     collectStates[collectCount++] = before;
                 }
-                world.setBlockState(m, after, Block.NOTIFY_LISTENERS | Block.FORCE_STATE_AND_SKIP_CALLBACKS_AND_DROPS);
+                world.setBlock(m, after, Block.UPDATE_CLIENTS | Block.UPDATE_SKIP_ALL_SIDEEFFECTS);
                 changed++;
             }
         } catch (RuntimeException e) {

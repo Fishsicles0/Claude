@@ -128,7 +128,7 @@ final class ContentVersions {
         g.setFont(v.inter.deriveFont(12f));
         g.setColor(FAINT);
         String cur = k != null && k.current() != null ? k.current().number() : null;
-        g.drawString(ellipsizeEnd(g, "For Minecraft " + InstallerCore.MC_VERSION + (cur != null ? "  ·  installed: " + cur : "")
+        g.drawString(ellipsizeEnd(g, "For Minecraft " + InstallerCore.mc() + (cur != null ? "  ·  installed: " + cur : "")
                 + (pinned(k) ? "  ·  pinned" : ""), iw - 60), ix, y + 70);
         Rectangle area = new Rectangle(x + 12, y + 90, w - 24, h - 90 - 76);
         if (list == null) {
@@ -154,7 +154,7 @@ final class ContentVersions {
             if (list.isEmpty()) {
                 g.setFont(v.inter.deriveFont(12.5f));
                 g.setColor(DIM);
-                g.drawString("No versions for " + InstallerCore.MC_VERSION + " on Modrinth.", ix, area.y + 30);
+                g.drawString("No versions for " + InstallerCore.mc() + " on Modrinth.", ix, area.y + 30);
             }
         }
         int by = y + h - 60;

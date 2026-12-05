@@ -11,13 +11,13 @@ import net.evadeclient.util.Notifications;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
-import net.minecraft.text.ClickEvent;
-import net.minecraft.text.HoverEvent;
-import net.minecraft.text.MutableText;
-import net.minecraft.text.Style;
-import net.minecraft.text.Text;
-import net.minecraft.text.TranslatableTextContent;
-import net.minecraft.util.Formatting;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.ClickEvent;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.HoverEvent;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.chat.Style;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.util.Util;
 
 import javax.imageio.ImageIO;
@@ -95,7 +95,7 @@ public class ScreenshotTools extends Module {
     /** {@code .shots}: works with the module off too (it only opens the gallery). */
     @Override
     public void command(String[] args) {
-        mc.send(() -> net.evadeclient.gui.ScreenshotGalleryScreen.open(null)); // once chat has closed
+        mc.schedule(() -> net.evadeclient.gui.ScreenshotGalleryScreen.open(null)); // once chat has closed
     }
 
     private static ScreenshotTools active() {
@@ -110,11 +110,11 @@ public class ScreenshotTools extends Module {
      * From the screenshot mixin: wraps the receiver of vanilla's screenshot message so the success message gets the
      * buttons. Unchanged while the module is off.
      */
-    public static Consumer<Text> wrap(Consumer<Text> receiver) {
+    public static Consumer<Component> wrap(Consumer<Component> receiver) {
         ScreenshotTools st = active();
         if (st == null || receiver == null) return receiver;
         return text -> {
-            Text out = text;
+            Component out = text;
             try {
                 out = st.decorate(text);
             } catch (RuntimeException e) {
@@ -125,33 +125,33 @@ public class ScreenshotTools extends Module {
     }
 
     /** The success message with the buttons after it; any other message unchanged. Runs on the IO worker. */
-    Text decorate(Text text) {
+    Component decorate(Component text) {
         File file = savedFile(text);
         if (file == null) return text;
         if (autoCopy.get()) copy(file);
         String name = file.getName();
         if (!FILE_NAME.matcher(name).matches()) return text; // a name the command wouldn't accept: no buttons
-        MutableText out = text.copy();
-        if (copyButton.get()) out.append(" ").append(button("Copy", Formatting.AQUA, "copy", name, "Copy the image to the clipboard"));
-        if (folderButton.get()) out.append(" ").append(button("Folder", Formatting.YELLOW, "folder", name, "Open the screenshots folder"));
-        if (deleteButton.get()) out.append(" ").append(button("Delete", Formatting.RED, "delete", name, "Delete this screenshot (click twice)"));
+        MutableComponent out = text.copy();
+        if (copyButton.get()) out.append(" ").append(button("Copy", ChatFormatting.AQUA, "copy", name, "Copy the image to the clipboard"));
+        if (folderButton.get()) out.append(" ").append(button("Folder", ChatFormatting.YELLOW, "folder", name, "Open the screenshots folder"));
+        if (deleteButton.get()) out.append(" ").append(button("Delete", ChatFormatting.RED, "delete", name, "Delete this screenshot (click twice)"));
         return out;
     }
 
     /** The file named in a "Saved screenshot as ..." message (its click-to-open link), or null for anything else. */
-    public static File savedFile(Text text) {
-        if (text == null || !(text.getContent() instanceof TranslatableTextContent t) || !"screenshot.success".equals(t.getKey())) return null;
+    public static File savedFile(Component text) {
+        if (text == null || !(text.getContents() instanceof TranslatableContents t) || !"screenshot.success".equals(t.getKey())) return null;
         for (Object arg : t.getArgs()) {
-            if (arg instanceof Text a && a.getStyle().getClickEvent() instanceof ClickEvent.OpenFile open) return open.file();
+            if (arg instanceof Component a && a.getStyle().getClickEvent() instanceof ClickEvent.OpenFile open) return open.file();
         }
         return null;
     }
 
-    private static Text button(String label, Formatting color, String action, String file, String hint) {
+    private static Component button(String label, ChatFormatting color, String action, String file, String hint) {
         Style style = Style.EMPTY.withColor(color)
                 .withClickEvent(new ClickEvent.RunCommand("/" + COMMAND + " " + action + " " + file))
-                .withHoverEvent(new HoverEvent.ShowText(Text.literal(hint)));
-        return Text.literal("[" + label + "]").setStyle(style);
+                .withHoverEvent(new HoverEvent.ShowText(Component.literal(hint)));
+        return Component.literal("[" + label + "]").setStyle(style);
     }
 
     // ------------------------------------------------------------------ the command
@@ -176,7 +176,7 @@ public class ScreenshotTools extends Module {
 
     /** The screenshots folder the game saves into. */
     public static Path folder() {
-        return new File(EvadeClient.mc().runDirectory, "screenshots").toPath().toAbsolutePath().normalize();
+        return new File(EvadeClient.mc().gameDirectory, "screenshots").toPath().toAbsolutePath().normalize();
     }
 
     /** {@code fileName} inside the screenshots folder, or null unless it is a bare PNG file name that stays inside it. */
@@ -199,7 +199,7 @@ public class ScreenshotTools extends Module {
             return;
         }
         pendingDelete = null;
-        Util.getIoWorkerExecutor().execute(() -> {
+        Util.ioPool().execute(() -> {
             String result;
             try {
                 result = Files.deleteIfExists(file.toPath()) ? "§7Deleted §f" + name : "§7" + name + " was already gone.";
@@ -214,21 +214,21 @@ public class ScreenshotTools extends Module {
     /** Opens the screenshots folder, with the file selected where the system's file manager can do that. */
     public static void openFolder(File file) {
         Path dir = folder();
-        Util.getIoWorkerExecutor().execute(() -> {
+        Util.ioPool().execute(() -> {
             try {
                 Files.createDirectories(dir);
                 String path = file.getAbsolutePath();
                 boolean exists = file.isFile();
-                switch (Util.getOperatingSystem()) {
+                switch (Util.getPlatform()) {
                     case WINDOWS -> {
                         if (exists) new ProcessBuilder("explorer.exe", "/select,", path).start();
-                        else Util.getOperatingSystem().open(dir.toFile());
+                        else Util.getPlatform().openPath(dir);
                     }
                     case OSX -> {
                         if (exists) new ProcessBuilder("open", "-R", path).start();
-                        else Util.getOperatingSystem().open(dir.toFile());
+                        else Util.getPlatform().openPath(dir);
                     }
-                    default -> Util.getOperatingSystem().open(dir.toFile());
+                    default -> Util.getPlatform().openPath(dir);
                 }
             } catch (IOException | RuntimeException e) {
                 EvadeClient.mc().execute(() -> CommandManager.print("§7Couldn't open the screenshots folder: " + e.getMessage()));
@@ -240,7 +240,7 @@ public class ScreenshotTools extends Module {
 
     /** Copies the image to the system clipboard on the IO worker, then says how it went. */
     public static void copy(File file) {
-        Util.getIoWorkerExecutor().execute(() -> {
+        Util.ioPool().execute(() -> {
             String error = copyImage(file);
             EvadeClient.mc().execute(() -> {
                 if (error == null) Notifications.push("Screenshot", "Copied to the clipboard", true);
@@ -252,9 +252,9 @@ public class ScreenshotTools extends Module {
     /** Puts the PNG on the system clipboard as an image. Null on success, else what went wrong. Blocking. */
     static String copyImage(File file) {
         if (!file.isFile()) return file.getName() + " no longer exists";
-        Util.OperatingSystem os = Util.getOperatingSystem();
+        Util.OS os = Util.getPlatform();
         // The game runs with AWT headless, so this is normally skipped for the system tools below.
-        if (!GraphicsEnvironment.isHeadless() && os != Util.OperatingSystem.OSX) {
+        if (!GraphicsEnvironment.isHeadless() && os != Util.OS.OSX) {
             try {
                 BufferedImage img = ImageIO.read(file);
                 if (img != null) {

@@ -1,13 +1,12 @@
 package net.evadeclient.api;
 
 import com.google.gson.JsonObject;
-import net.minecraft.client.MinecraftClient;
-
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
+import net.minecraft.client.Minecraft;
 
 /**
  * Server entries on player cards ({@code interaction.add / remove / clear}): a label and one of the server's own
@@ -58,11 +57,11 @@ public final class ApiInteractions {
 
     /** Runs {@code e} for {@code player} (one command, sent like a typed one). Render thread. Returns whether it was sent. */
     public static boolean run(Entry e, String player) {
-        MinecraftClient mc = MinecraftClient.getInstance();
-        if (player == null || !NAME.matcher(player).matches() || mc.getNetworkHandler() == null) return false;
+        Minecraft mc = Minecraft.getInstance();
+        if (player == null || !NAME.matcher(player).matches() || mc.getConnection() == null) return false;
         String cmd = e.commandFor(player);
         if (cmd.length() > 256) return false;
-        mc.getNetworkHandler().sendChatCommand(cmd);
+        mc.getConnection().sendCommand(cmd);
         return true;
     }
 

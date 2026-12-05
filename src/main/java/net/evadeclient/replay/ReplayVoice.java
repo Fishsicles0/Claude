@@ -3,10 +3,10 @@ package net.evadeclient.replay;
 import net.evadeclient.EvadeClient;
 import net.evadeclient.mixin.SoundManagerAccessor;
 import net.evadeclient.mixin.SoundSystemAccessor;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.sound.SoundExecutor;
-import net.minecraft.entity.Entity;
-import net.minecraft.sound.SoundCategory;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.sounds.SoundEngineExecutor;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.Entity;
 import org.lwjgl.openal.AL10;
 import org.lwjgl.openal.ALC10;
 
@@ -30,7 +30,7 @@ import java.util.UUID;
  * still play, just without voices.
  */
 public final class ReplayVoice {
-    private static final MinecraftClient mc = MinecraftClient.getInstance();
+    private static final Minecraft mc = Minecraft.getInstance();
     public static final int RATE = 48_000;
     static final byte ENTITY = 0, LOCATION = 1, STATIC = 2;
 
@@ -126,7 +126,7 @@ public final class ReplayVoice {
     private static final Map<String, Speaker> speakers = new HashMap<>();
     private static int decodeFailures;
 
-    private static SoundExecutor executor() {
+    private static SoundEngineExecutor executor() {
         var sys = (SoundSystemAccessor) ((SoundManagerAccessor) mc.getSoundManager()).evade$soundSystem();
         return sys.evade$started() ? sys.evade$taskQueue() : null;
     }
@@ -153,10 +153,10 @@ public final class ReplayVoice {
             s.idleTicks = 0;
             framesPlayed++;
             lastSpeaker = String.format(java.util.Locale.ROOT, "%s at %.1f, %.1f, %.1f, range %.0f, volume %.2f, heard from %s", type == ENTITY ? "player" : type == LOCATION ? "place" : "group", s.x, s.y, s.z, s.distance, volume,
-                    mc.gameRenderer == null ? "?" : mc.gameRenderer.getCamera().getCameraPos().toString());
+                    mc.gameRenderer == null ? "?" : mc.gameRenderer.getMainCamera().position().toString());
             ByteBuffer buf = org.lwjgl.BufferUtils.createByteBuffer(pcm.length * 2);
             buf.asShortBuffer().put(pcm);
-            SoundExecutor exec = executor();
+            SoundEngineExecutor exec = executor();
             if (exec != null) exec.execute(() -> queue(s, buf));
         } catch (Exception e) {
             if (decodeFailures++ < 5) EvadeClient.LOG.warn("Replay: couldn't play a voice frame: {}", e.toString());
@@ -164,9 +164,9 @@ public final class ReplayVoice {
     }
 
     private static void locate(Speaker s) {
-        if (mc.world == null) return;
-        for (Entity e : mc.world.getEntities()) {
-            if (e.getUuid().equals(s.id)) {
+        if (mc.level == null) return;
+        for (Entity e : mc.level.entitiesForRendering()) {
+            if (e.getUUID().equals(s.id)) {
                 s.x = e.getX();
                 s.y = e.getEyeY();
                 s.z = e.getZ();
@@ -275,9 +275,9 @@ public final class ReplayVoice {
     /** Every client tick while a replay is open: follow the speakers, apply speed and pause, drop the silent. */
     static void tick(boolean replayPaused) {
         paused = replayPaused;
-        volume = mc.options.getSoundVolume(SoundCategory.MASTER);
+        volume = mc.options.getFinalSoundSourceVolume(SoundSource.MASTER);
         if (speakers.isEmpty()) return;
-        SoundExecutor exec = executor();
+        SoundEngineExecutor exec = executor();
         for (Iterator<Speaker> it = speakers.values().iterator(); it.hasNext(); ) {
             Speaker s = it.next();
             if (s.type == ENTITY) locate(s);
@@ -292,7 +292,7 @@ public final class ReplayVoice {
         Codec c = codec;
         if (c != null) c.resetDecoders();
         if (speakers.isEmpty()) return;
-        SoundExecutor exec = executor();
+        SoundEngineExecutor exec = executor();
         for (Speaker s : speakers.values()) if (exec != null) exec.execute(() -> delete(s));
         speakers.clear();
     }

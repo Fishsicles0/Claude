@@ -1,5 +1,7 @@
 package net.evadeclient.util;
 
+import com.mojang.blaze3d.pipeline.RenderTarget;
+import com.mojang.blaze3d.pipeline.TextureTarget;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.textures.FilterMode;
 import net.evadeclient.EvadeClient;
@@ -13,16 +15,14 @@ import net.evadeclient.module.hud.FrameTimeHud;
 import net.evadeclient.module.hud.KeystrokesHud;
 import net.evadeclient.module.hud.MinimapHud;
 import net.evadeclient.module.hud.PaperDollHud;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.Framebuffer;
-import net.minecraft.client.gl.RenderPipelines;
-import net.minecraft.client.gl.SimpleFramebuffer;
-import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.render.GuiRenderer;
+import net.minecraft.client.gui.render.TextureSetup;
+import net.minecraft.client.gui.render.state.BlitRenderState;
 import net.minecraft.client.gui.render.state.GuiRenderState;
-import net.minecraft.client.gui.render.state.TexturedQuadGuiElementRenderState;
-import net.minecraft.client.render.fog.FogRenderer;
-import net.minecraft.client.texture.TextureSetup;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.fog.FogRenderer;
 import org.joml.Matrix3x2f;
 
 import java.util.IdentityHashMap;
@@ -64,6 +64,12 @@ public final class HudCache {
     public static boolean forceOff;
     /** Something failed: drawn live for the rest of the session. */
     private static boolean broken;
+    /** Whether this Minecraft version has the second GUI renderer the cache draws with (not yet on 26.x). */
+    //#if MC26
+    //$$ private static final boolean SUPPORTED = false;
+    //#else
+    private static final boolean SUPPORTED = true;
+    //#endif
 
     /** Follows HUD Refresh ("Auto", "Every Frame", "60 Hz", "30 Hz"); every client tick. */
     public static void configure(String refresh) {
@@ -82,11 +88,11 @@ public final class HudCache {
 
     /** Whether the cache is used on this frame (Auto checks the frame rate). */
     public static boolean active() {
-        if (periodNanos <= 0 || forceOff || broken) return false;
-        MinecraftClient mc = MinecraftClient.getInstance();
+        if (periodNanos <= 0 || forceOff || broken || !SUPPORTED) return false;
+        Minecraft mc = Minecraft.getInstance();
         if (mc.getOverlay() != null) return false; // a resource reload replaces textures and fonts
-        if (mc.currentScreen != null && !(mc.currentScreen instanceof net.minecraft.client.gui.screen.ChatScreen)) return false;
-        return !auto || mc.getCurrentFps() > AUTO_MIN_FPS;
+        if (mc.screen != null && !(mc.screen instanceof net.minecraft.client.gui.screens.ChatScreen)) return false;
+        return !auto || mc.getFps() > AUTO_MIN_FPS;
     }
 
     /** Widgets that move every frame: always drawn live. */
@@ -102,17 +108,17 @@ public final class HudCache {
 
     // ------------------------------------------------------------------ the texture
 
-    private static SimpleFramebuffer fb;
+    private static TextureTarget fb;
     private static GuiRenderer renderer;
     private static GuiRenderState state;
     /** While set, the game's getFramebuffer() returns the HUD texture (the second GUI renderer draws into it). */
-    private static Framebuffer redirect;
+    private static RenderTarget redirect;
     private static long lastSignature, drawnAt;
     private static long hits, redraws, live;
     private static int lastWidgets;
 
     /** {@code MinecraftClient.getFramebuffer()} while the cached HUD is rendered (see {@link RenderScale#redirect}). */
-    static Framebuffer redirect() { return redirect; }
+    static RenderTarget redirect() { return redirect; }
 
     private static final Map<HudElementModule, Long> elementSigs = new IdentityHashMap<>();
     private static String lastChanged = "";
@@ -135,19 +141,19 @@ public final class HudCache {
      * then shown as one quad. {@code draw} renders one widget into a context (with the HUD's scale already applied).
      * Falls back to drawing them live when the cache can't be used.
      */
-    public static void draw(DrawContext ctx, List<HudElementModule> widgets, int sw, int sh, float k,
-                            java.util.function.BiConsumer<DrawContext, HudElementModule> draw) {
-        MinecraftClient mc = MinecraftClient.getInstance();
+    public static void draw(GuiGraphics ctx, List<HudElementModule> widgets, int sw, int sh, float k,
+                            java.util.function.BiConsumer<GuiGraphics, HudElementModule> draw) {
+        Minecraft mc = Minecraft.getInstance();
         if (widgets.isEmpty()) return;
         if (!active() || !(ctx instanceof DrawContextStateAccessor acc)) {
             for (HudElementModule el : widgets) { live++; draw.accept(ctx, el); }
             return;
         }
         var win = mc.getWindow();
-        int fw = win.getFramebufferWidth(), fh = win.getFramebufferHeight();
+        int fw = win.getWidth(), fh = win.getHeight();
         long sig = 17;
         sig = sig * 31 + fw; sig = sig * 31 + fh; sig = sig * 31 + sw; sig = sig * 31 + sh;
-        sig = sig * 31 + Float.floatToIntBits(k); sig = sig * 31 + win.getScaleFactor();
+        sig = sig * 31 + Float.floatToIntBits(k); sig = sig * 31 + win.getGuiScale();
         for (HudElementModule el : widgets) {
             long e = System.identityHashCode(el);
             e = e * 31 + el.resolveX(sw); e = e * 31 + el.resolveY(sh);
@@ -170,11 +176,11 @@ public final class HudCache {
             }
             lastWidgets = widgets.size();
             // The texture covers the window: GUI coordinates 0..fw/scale, which can be a fraction past the last whole one.
-            double gs = win.getScaleFactor();
-            int gw = ctx.getScaledWindowWidth(), gh = ctx.getScaledWindowHeight();
+            double gs = win.getGuiScale();
+            int gw = ctx.guiWidth(), gh = ctx.guiHeight();
             float u2 = (float) Math.min(1.0, gw * gs / fw), v2 = (float) Math.min(1.0, gh * gs / fh);
-            acc.evade$state().addSimpleElement(new TexturedQuadGuiElementRenderState(RenderPipelines.GUI_TEXTURED_PREMULTIPLIED_ALPHA,
-                    TextureSetup.of(fb.getColorAttachmentView(), RenderSystem.getSamplerCache().get(FilterMode.NEAREST)),
+            acc.evade$state().submitGuiElement(new BlitRenderState(RenderPipelines.GUI_TEXTURED_PREMULTIPLIED_ALPHA,
+                    TextureSetup.singleTexture(fb.getColorTextureView(), RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST)),
                     new Matrix3x2f(), 0, 0, gw, gh, 0f, u2, 1f, 1f - v2, 0xFFFFFFFF, null));
         } catch (RuntimeException e) {
             broken = true;
@@ -185,41 +191,45 @@ public final class HudCache {
         }
     }
 
-    private static void redraw(MinecraftClient mc, List<HudElementModule> widgets, int fw, int fh, float k,
-                               java.util.function.BiConsumer<DrawContext, HudElementModule> draw) {
-        if (fb == null) fb = new SimpleFramebuffer("Evade HUD cache", fw, fh, true);
-        else if (fb.textureWidth != fw || fb.textureHeight != fh) fb.resize(fw, fh);
+    private static void redraw(Minecraft mc, List<HudElementModule> widgets, int fw, int fh, float k,
+                               java.util.function.BiConsumer<GuiGraphics, HudElementModule> draw) {
+        //#if MC26
+        //$$ throw new UnsupportedOperationException("HUD cache isn't on 26.x yet");
+        //#else
+        if (fb == null) fb = new TextureTarget("Evade HUD cache", fw, fh, true);
+        else if (fb.width != fw || fb.height != fh) fb.resize(fw, fh);
         if (renderer == null) {
             state = new GuiRenderState();
             // Special elements (3D models in the GUI) have no renderer here: widgets that draw them are kept live.
-            renderer = new GuiRenderer(state, mc.getBufferBuilders().getEntityVertexConsumers(),
-                    mc.gameRenderer.getEntityRenderCommandQueue(), mc.gameRenderer.getEntityRenderDispatcher(), List.of());
+            renderer = new GuiRenderer(state, mc.renderBuffers().bufferSource(),
+                    mc.gameRenderer.getSubmitNodeStorage(), mc.gameRenderer.getFeatureRenderDispatcher(), List.of());
         }
-        DrawContext hctx = new DrawContext(mc, state, -1, -1);
-        hctx.getMatrices().pushMatrix();
-        hctx.getMatrices().scale(k, k);
+        GuiGraphics hctx = new GuiGraphics(mc, state, -1, -1);
+        hctx.pose().pushMatrix();
+        hctx.pose().scale(k, k);
         try {
             for (HudElementModule el : widgets) draw.accept(hctx, el);
         } finally {
-            hctx.getMatrices().popMatrix();
+            hctx.pose().popMatrix();
         }
         var encoder = RenderSystem.getDevice().createCommandEncoder();
-        encoder.clearColorAndDepthTextures(fb.getColorAttachment(), 0, fb.getDepthAttachment(), 1.0);
+        encoder.clearColorAndDepthTextures(fb.getColorTexture(), 0, fb.getDepthTexture(), 1.0);
         FogRenderer fog = ((GameRendererFogAccessor) mc.gameRenderer).evade$fogRenderer();
         redirect = fb;
         try {
-            renderer.render(fog.getFogBuffer(FogRenderer.FogType.NONE));
-            renderer.incrementFrame();
+            renderer.render(fog.getBuffer(FogRenderer.FogMode.NONE));
+            renderer.incrementFrameNumber();
         } finally {
             redirect = null;
         }
+        //#endif
     }
 
     /** Frees the texture and the second GUI renderer (HUD Refresh set to Every Frame, or a failure). */
     public static void release() {
         lastSignature = 0;
         elementSigs.clear();
-        if (fb != null) { fb.delete(); fb = null; }
+        if (fb != null) { fb.destroyBuffers(); fb = null; }
         if (renderer != null) {
             try { renderer.close(); } catch (RuntimeException ignored) {}
             renderer = null;
@@ -247,8 +257,9 @@ public final class HudCache {
     /** "Redrawn 31 times a second, reused 270 times" for Performance, refreshed once a second. */
     public static String status() {
         if (periodNanos <= 0) return "Off: every widget is drawn every frame";
+        if (!SUPPORTED) return "Not on this Minecraft version yet: drawing every frame";
         if (broken) return "Unavailable: drawing every frame";
-        if (auto && MinecraftClient.getInstance().getCurrentFps() <= AUTO_MIN_FPS) return "Waiting: the game runs under " + (int) AUTO_MIN_FPS + " FPS";
+        if (auto && Minecraft.getInstance().getFps() <= AUTO_MIN_FPS) return "Waiting: the game runs under " + (int) AUTO_MIN_FPS + " FPS";
         long now = System.currentTimeMillis();
         if (now - statusAt >= 1000) {
             long h = hits - statusHits, r = redraws - statusRedraws;

@@ -1,13 +1,13 @@
 package net.evadeclient.gui;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import net.evadeclient.api.ApiPrompts;
 import net.evadeclient.gui.kit.Button;
 import net.evadeclient.gui.kit.SearchField;
 import net.evadeclient.util.Tokens;
 import net.evadeclient.util.UiFont.Role;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.input.KeyInput;
-import org.lwjgl.glfw.GLFW;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.input.KeyEvent;
 
 /**
  * A server's prompt (Evade Server API): a text box ({@code prompt.input}) or "this server wants to send you to ..."
@@ -50,13 +50,13 @@ public final class ServerPromptScreen extends EvadeDialog {
     private void answer(String value, boolean yes) {
         if (answered) return;
         answered = true;
-        if (client != null) client.setScreen(null);
+        if (minecraft != null) minecraft.setScreen(null);
         ApiPrompts.answered(prompt, prompt.transfer() ? null : (yes ? value : null), yes);
     }
 
     @Override
-    public boolean keyPressed(KeyInput input) {
-        if (!prompt.transfer() && (input.key() == GLFW.GLFW_KEY_ENTER || input.key() == GLFW.GLFW_KEY_KP_ENTER)) {
+    public boolean keyPressed(KeyEvent input) {
+        if (!prompt.transfer() && (input.key() == InputConstants.KEY_RETURN || input.key() == InputConstants.KEY_NUMPADENTER)) {
             answer(SearchField.text(kit, FIELD), true);
             return true;
         }
@@ -64,7 +64,7 @@ public final class ServerPromptScreen extends EvadeDialog {
     }
 
     @Override
-    public void close() { answer(null, false); }
+    public void onClose() { answer(null, false); }
 
     @Override
     public void removed() {
@@ -76,7 +76,7 @@ public final class ServerPromptScreen extends EvadeDialog {
     }
 
     @Override
-    protected void renderBody(DrawContext ctx, int mx, int my) {
+    protected void renderBody(GuiGraphics ctx, int mx, int my) {
         int y = by;
         if (prompt.transfer()) {
             y = para("This server wants to send you to " + prompt.address() + ".", bx, y, bw, Tokens.N950, Role.BODY);

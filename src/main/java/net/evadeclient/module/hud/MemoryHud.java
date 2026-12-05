@@ -7,7 +7,7 @@ import net.evadeclient.setting.ModeSetting;
 import net.evadeclient.setting.NumberSetting;
 import net.evadeclient.util.Notifications;
 import net.evadeclient.util.Theme;
-import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.util.Util;
 
 import java.lang.management.GarbageCollectorMXBean;
@@ -117,7 +117,7 @@ public class MemoryHud extends TextHudModule {
             if (gcCount >= 0 || rateStarted) resetTracking();
             return;
         }
-        long now = Util.getMeasuringTimeMs();
+        long now = Util.getMillis();
         long pauses = 0, pauseMillis = 0, all = 0;
         for (GarbageCollectorMXBean gc : COLLECTORS) {
             long count = Math.max(0, gc.getCollectionCount());
@@ -177,7 +177,7 @@ public class MemoryHud extends TextHudModule {
 
     @Override
     protected List<String> lines(boolean preview) {
-        long now = Util.getMeasuringTimeMs();
+        long now = Util.getMillis();
         long period = Math.round(refresh.get() * 1000);
         int key = settingsKey();
         if (shown == null || now >= nextRefresh || nextRefresh - now > period || key != shownKey) {
@@ -252,7 +252,7 @@ public class MemoryHud extends TextHudModule {
     protected int lineColor(int index, int base) {
         int c = index == 0 ? usageColor(base) : base;
         if (flashOnGc.get()) {
-            long left = FLASH_MS - (Util.getMeasuringTimeMs() - flashStart);
+            long left = FLASH_MS - (Util.getMillis() - flashStart);
             if (left > 0) c = Theme.lerpColor(c, flashColor(c), left / (float) FLASH_MS);
         }
         return c;
@@ -270,7 +270,7 @@ public class MemoryHud extends TextHudModule {
 
     /** The usage bar: used memory in the usage colour over a fainter segment for what Java has reserved. */
     @Override
-    protected void drawExtra(DrawContext ctx, int left, int y, int width) {
+    protected void drawExtra(GuiGraphics ctx, int left, int y, int width) {
         if (!usageBar.get()) return;
         int x1 = left + 4, x2 = left + width - 4, span = x2 - x1;
         if (span <= 0) return;

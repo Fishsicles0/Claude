@@ -8,15 +8,14 @@ import net.evadeclient.setting.ModeSetting;
 import net.evadeclient.setting.NumberSetting;
 import net.evadeclient.util.HitConfirm;
 import net.evadeclient.util.Projection;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.attribute.EntityAttributes;
-import net.minecraft.entity.effect.StatusEffects;
-import net.minecraft.network.packet.Packet;
-import net.minecraft.network.packet.s2c.play.EntityDamageS2CPacket;
-import net.minecraft.util.math.Vec3d;
-
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientboundDamageEventPacket;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.phys.Vec3;
 import java.util.Locale;
 
 /**
@@ -47,31 +46,31 @@ public class DamageNumbers extends Module {
     }
 
     /** The damage your swing at {@code target} deals before its defences, as your client works it out. */
-    public static float swingDamage(net.minecraft.entity.player.PlayerEntity p, Entity target) {
-        float base = (float) p.getAttributeValue(EntityAttributes.ATTACK_DAMAGE);
-        float c = p.getAttackCooldownProgress(0.5f);
+    public static float swingDamage(net.minecraft.world.entity.player.Player p, Entity target) {
+        float base = (float) p.getAttributeValue(Attributes.ATTACK_DAMAGE);
+        float c = p.getAttackStrengthScale(0.5f);
         base *= 0.2f + c * c * 0.8f;
         if (critical(p, target, c)) base *= 1.5f;
         return base;
     }
 
     /** Vanilla's critical hit rule, from your own state only. */
-    public static boolean critical(net.minecraft.entity.player.PlayerEntity p, Entity target, float cooldown) {
-        return cooldown > 0.9f && p.fallDistance > 0 && !p.isOnGround() && !p.isClimbing() && !p.isTouchingWater()
-                && !p.hasStatusEffect(StatusEffects.BLINDNESS) && !p.hasVehicle() && target instanceof LivingEntity && !p.isSprinting();
+    public static boolean critical(net.minecraft.world.entity.player.Player p, Entity target, float cooldown) {
+        return cooldown > 0.9f && p.fallDistance > 0 && !p.onGround() && !p.onClimbable() && !p.isInWater()
+                && !p.hasEffect(MobEffects.BLINDNESS) && !p.isPassenger() && target instanceof LivingEntity && !p.isSprinting();
     }
 
     @Override
     public void onAttack(Entity target) {
         if (mc.player == null) return;
-        float c = mc.player.getAttackCooldownProgress(0.5f);
+        float c = mc.player.getAttackStrengthScale(0.5f);
         HitConfirm.swing(target, swingDamage(mc.player, target), critical(mc.player, target, c));
     }
 
     /** Every module hears this, enabled or not: confirmed hits also drive Crosshair's hit marker. */
     @Override
     public void onServerPacket(Packet<?> packet) {
-        if (packet instanceof EntityDamageS2CPacket p) HitConfirm.onDamage(p);
+        if (packet instanceof ClientboundDamageEventPacket p) HitConfirm.onDamage(p);
     }
 
     /** What is drawn for a hit: the number, or the marker. */
@@ -82,13 +81,13 @@ public class DamageNumbers extends Module {
     }
 
     @Override
-    public void onHud(DrawContext ctx, float tickDelta) {
+    public void onHud(GuiGraphics ctx, float tickDelta) {
         long life = Math.round(duration.get() * 1000);
-        var tr = mc.textRenderer;
-        Vec3d cam = mc.gameRenderer.getCamera().getCameraPos();
+        var tr = mc.font;
+        Vec3 cam = mc.gameRenderer.getMainCamera().position();
         for (HitConfirm.Hit h : HitConfirm.recent(life)) {
             float t = (System.currentTimeMillis() - h.at()) / (float) life;
-            Vec3d pos = h.pos().add(0, 0.25 + t * 0.6, 0);
+            Vec3 pos = h.pos().add(0, 0.25 + t * 0.6, 0);
             double[] p = Projection.toScreen(pos);
             if (p == null) continue;
             float s = size.getFloat();
@@ -99,11 +98,11 @@ public class DamageNumbers extends Module {
             int a = Math.round((base >>> 24) * alpha);
             if (a < 8) continue;
             int argb = a << 24 | (base & 0xFFFFFF);
-            ctx.getMatrices().pushMatrix();
-            ctx.getMatrices().translate((float) p[0], (float) p[1]);
-            ctx.getMatrices().scale(s, s);
-            ctx.drawText(tr, text, -tr.getWidth(text) / 2, -4, argb, shadow.get());
-            ctx.getMatrices().popMatrix();
+            ctx.pose().pushMatrix();
+            ctx.pose().translate((float) p[0], (float) p[1]);
+            ctx.pose().scale(s, s);
+            ctx.drawString(tr, text, -tr.width(text) / 2, -4, argb, shadow.get());
+            ctx.pose().popMatrix();
         }
     }
 }

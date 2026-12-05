@@ -1,5 +1,6 @@
 package net.evadeclient.module.misc;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import net.evadeclient.EvadeClient;
 import net.evadeclient.command.CommandManager;
 import net.evadeclient.command.CommandManager.CommandError;
@@ -14,19 +15,18 @@ import net.evadeclient.util.ColorUtil;
 import net.evadeclient.util.Notifications;
 import net.evadeclient.util.Projection;
 import net.evadeclient.util.ServerRules;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.sound.PositionedSoundInstance;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.projectile.ProjectileUtil;
-import net.minecraft.sound.SoundEvents;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.hit.EntityHitResult;
-import net.minecraft.util.hit.HitResult;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.RaycastContext;
-import org.lwjgl.glfw.GLFW;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.projectile.ProjectileUtil;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -58,7 +58,7 @@ public class PartyPing extends Module {
     public static final int COLOR_LOCATION = 0xFF5AC8FA, COLOR_DANGER = 0xFFFF4D5E, COLOR_LOOT = 0xFFFFC233;
     private static final UUID SELF = new UUID(0, 0);
 
-    public final KeySetting pingKey = add(new KeySetting("Ping Key", GLFW.GLFW_KEY_R, true)
+    public final KeySetting pingKey = add(new KeySetting("Ping Key", InputConstants.KEY_R, true)
             .describe("Pings where you look (R by default; side mouse buttons work too). Hold Sneak for a danger ping. Only while you’re in a party."));
     public final BooleanSetting keepPickBlock = add(new BooleanSetting("Keep Pick Block In Creative", true)
             .describe("When the Ping Key is the middle mouse button: in creative, looking at a block within reach, it picks the block as usual instead of pinging."));
@@ -97,14 +97,14 @@ public class PartyPing extends Module {
      */
     public static void receive(Ping p) {
         PartyPing m = get();
-        if (m == null || !m.isEnabled() || ServerRules.isDisabled(m) || mc.player == null || mc.world == null) return;
+        if (m == null || !m.isEnabled() || ServerRules.isDisabled(m) || mc.player == null || mc.level == null) return;
         if (!SocialClient.isLoopback() && SocialClient.currentServer(mc) == null) return;
         m.show(p);
-        if (m.sound.get()) mc.getSoundManager().play(PositionedSoundInstance.ui(SoundEvents.BLOCK_NOTE_BLOCK_BELL, "danger".equals(p.kind()) ? 0.8f : 1.6f));
+        if (m.sound.get()) mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_BELL, "danger".equals(p.kind()) ? 0.8f : 1.6f));
         if (m.toasts.get()) {
-            String where = mc.player.hasReducedDebugInfo() || StreamerMode.hidesCoordinates()
-                    ? Math.round(Math.sqrt(mc.player.squaredDistanceTo(p.x(), p.y(), p.z()))) + "m away"
-                    : MathHelper.floor(p.x()) + ", " + MathHelper.floor(p.y()) + ", " + MathHelper.floor(p.z());
+            String where = mc.player.isReducedDebugInfo() || StreamerMode.hidesCoordinates()
+                    ? Math.round(Math.sqrt(mc.player.distanceToSqr(p.x(), p.y(), p.z()))) + "m away"
+                    : Mth.floor(p.x()) + ", " + Mth.floor(p.y()) + ", " + Mth.floor(p.z());
             String dim = p.dimension().equals(dimension()) ? "" : " (" + dimensionName(p.dimension()) + ")";
             String verb = switch (p.kind()) { case "danger" -> " warned at "; case "loot" -> " found loot at "; default -> " pinged "; };
             Notifications.push("Party Ping", p.name() + verb + where + dim, "danger".equals(p.kind()) ? Notifications.Level.WARN : Notifications.Level.SUCCESS, 4000);
@@ -141,7 +141,7 @@ public class PartyPing extends Module {
     /** Pings in your dimension for the Minimap, or none when Party Ping or Show On Minimap is off. Render thread. */
     public static List<MapDot> minimapDots() {
         PartyPing m = get();
-        if (m == null || !m.isEnabled() || !m.minimap.get() || active.isEmpty() || mc.world == null) return List.of();
+        if (m == null || !m.isEnabled() || !m.minimap.get() || active.isEmpty() || mc.level == null) return List.of();
         prune();
         long now = System.currentTimeMillis();
         String dim = dimension();
@@ -159,18 +159,18 @@ public class PartyPing extends Module {
         keyWasDown = down;
         if (!pressed || mc.player == null || !SocialClient.state().inParty() && !SocialClient.isLoopback()) return;
         // Pick block keeps the middle button in creative while it would pick something within reach.
-        if (keepPickBlock.get() && mc.player.isCreative() && pingKey.get() == KeySetting.mouseCode(GLFW.GLFW_MOUSE_BUTTON_MIDDLE)
-                && mc.crosshairTarget != null && mc.crosshairTarget.getType() != HitResult.Type.MISS) return;
-        pingAtCrosshair(mc.player.isSneaking() ? "danger" : "location", false);
+        if (keepPickBlock.get() && mc.player.isCreative() && pingKey.get() == KeySetting.mouseCode(InputConstants.MOUSE_BUTTON_MIDDLE)
+                && mc.hitResult != null && mc.hitResult.getType() != HitResult.Type.MISS) return;
+        pingAtCrosshair(mc.player.isShiftKeyDown() ? "danger" : "location", false);
     }
 
     /** Raycasts where you look (blocks, then any mob or player in front of that) and sends a ping there. */
     public void pingAtCrosshair(String kind, boolean fromCommand) {
-        if (mc.player == null || mc.world == null) return;
+        if (mc.player == null || mc.level == null) return;
         if (ServerRules.isDisabled(this)) { say(fromCommand, "Party Ping is disabled by this server"); return; }
         long now = System.currentTimeMillis();
         if (now - lastSent < 1500) { say(fromCommand, "Wait a moment between pings"); return; }
-        Vec3d hit = lookTarget(mc.getRenderTickCounter().getTickProgress(true));
+        Vec3 hit = lookTarget(mc.getDeltaTracker().getGameTimeDeltaPartialTick(true));
         if (hit == null) { say(fromCommand, "Nothing to ping there (256 blocks at most)"); return; }
         lastSent = now;
         String dim = dimension();
@@ -190,28 +190,28 @@ public class PartyPing extends Module {
     }
 
     /** Where the crosshair points within 256 blocks: the block face hit (as its block), or an entity's feet. */
-    public static Vec3d lookTarget(float td) {
+    public static Vec3 lookTarget(float td) {
         Entity cam = mc.getCameraEntity();
-        if (cam == null || mc.world == null) return null;
-        Vec3d start = cam.getCameraPosVec(td), dir = cam.getRotationVec(td), end = start.add(dir.multiply(RANGE));
-        BlockHitResult bh = mc.world.raycast(new RaycastContext(start, end, RaycastContext.ShapeType.OUTLINE,
-                RaycastContext.FluidHandling.NONE, cam));
+        if (cam == null || mc.level == null) return null;
+        Vec3 start = cam.getEyePosition(td), dir = cam.getViewVector(td), end = start.add(dir.scale(RANGE));
+        BlockHitResult bh = mc.level.clip(new ClipContext(start, end, ClipContext.Block.OUTLINE,
+                ClipContext.Fluid.NONE, cam));
         boolean block = bh != null && bh.getType() == HitResult.Type.BLOCK;
-        double maxSq = block ? bh.getPos().squaredDistanceTo(start) : RANGE * RANGE;
-        Box area = cam.getBoundingBox().stretch(dir.multiply(RANGE)).expand(1);
-        EntityHitResult eh = ProjectileUtil.raycast(cam, start, block ? bh.getPos() : end, area,
-                e -> !e.isSpectator() && e.canHit() && e != mc.player, maxSq);
+        double maxSq = block ? bh.getLocation().distanceToSqr(start) : RANGE * RANGE;
+        AABB area = cam.getBoundingBox().expandTowards(dir.scale(RANGE)).inflate(1);
+        EntityHitResult eh = ProjectileUtil.getEntityHitResult(cam, start, block ? bh.getLocation() : end, area,
+                e -> !e.isSpectator() && e.isPickable() && e != mc.player, maxSq);
         if (eh != null) {
             Entity e = eh.getEntity();
-            return new Vec3d(e.getX(), e.getY(), e.getZ());
+            return new Vec3(e.getX(), e.getY(), e.getZ());
         }
         if (!block) return null;
         var pos = bh.getBlockPos();
-        return new Vec3d(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
+        return new Vec3(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
     }
 
     private static String dimension() {
-        return mc.world == null ? "" : mc.world.getRegistryKey().getValue().toString();
+        return mc.level == null ? "" : mc.level.dimension().identifier().toString();
     }
 
     private static String dimensionName(String dim) {
@@ -232,57 +232,57 @@ public class PartyPing extends Module {
         prune();
         long now = System.currentTimeMillis();
         String dim = dimension();
-        int top = mc.world.getTopYInclusive() + 1;
+        int top = mc.level.getMaxY() + 1;
         for (Ping p : active) {
             if (!p.dimension().equals(dim)) continue;
             float a = alpha(p, now);
             int c = color(p.kind());
             double x = Math.floor(p.x()), y = Math.floor(p.y()), z = Math.floor(p.z());
             ctx.boxOutline(x, y, z, x + 1, y + 1, z + 1, ColorUtil.withAlpha(c, Math.round(255 * a)), 2f);
-            ctx.boxFilled(new Box(x, y, z, x + 1, y + 1, z + 1), ColorUtil.withAlpha(c, Math.round(0x30 * a)));
+            ctx.boxFilled(new AABB(x, y, z, x + 1, y + 1, z + 1), ColorUtil.withAlpha(c, Math.round(0x30 * a)));
             if (beams.get() && top > y + 1)
-                ctx.boxFilled(new Box(x + .4, y + 1, z + .4, x + .6, top, z + .6), ColorUtil.withAlpha(c, Math.round(0x70 * a)));
+                ctx.boxFilled(new AABB(x + .4, y + 1, z + .4, x + .6, top, z + .6), ColorUtil.withAlpha(c, Math.round(0x70 * a)));
         }
     }
 
     @Override
-    public void onHud(DrawContext ctx, float td) {
+    public void onHud(GuiGraphics ctx, float td) {
         if (active.isEmpty() || mc.player == null) return;
         long now = System.currentTimeMillis();
         String dim = dimension();
-        int sw = ctx.getScaledWindowWidth(), sh = ctx.getScaledWindowHeight();
-        boolean hideCoords = mc.player.hasReducedDebugInfo();
-        Vec3d me = mc.player.getEntityPos();
+        int sw = ctx.guiWidth(), sh = ctx.guiHeight();
+        boolean hideCoords = mc.player.isReducedDebugInfo();
+        Vec3 me = mc.player.position();
         float scale = labelScale.getFloat();
         for (Ping p : active) {
             if (!p.dimension().equals(dim)) continue;
             float a = alpha(p, now);
             if (a <= 0.02f) continue;
-            double[] sp = Projection.toScreen(new Vec3d(Math.floor(p.x()) + 0.5, Math.floor(p.y()) + 1.6, Math.floor(p.z()) + 0.5));
+            double[] sp = Projection.toScreen(new Vec3(Math.floor(p.x()) + 0.5, Math.floor(p.y()) + 1.6, Math.floor(p.z()) + 0.5));
             if (sp == null || sp[0] < -50 || sp[0] > sw + 50 || sp[1] < -20 || sp[1] > sh + 20) continue;
-            long dist = Math.round(me.distanceTo(new Vec3d(p.x(), p.y(), p.z())));
+            long dist = Math.round(me.distanceTo(new Vec3(p.x(), p.y(), p.z())));
             String line1 = p.name() + " §7" + dist + "m";
-            String line2 = hideCoords ? null : MathHelper.floor(p.x()) + ", " + MathHelper.floor(p.y()) + ", " + MathHelper.floor(p.z());
+            String line2 = hideCoords ? null : Mth.floor(p.x()) + ", " + Mth.floor(p.y()) + ", " + Mth.floor(p.z());
             label(ctx, sp[0], sp[1], line1, line2, color(p.kind()), a, scale);
         }
     }
 
     /** A dark two-line label like the Waypoints one, centred on (sx, sy), faded by {@code a}. */
-    private void label(DrawContext ctx, double sx, double sy, String line1, String line2, int color, float a, float scale) {
-        var tr = mc.textRenderer;
-        var m = ctx.getMatrices();
+    private void label(GuiGraphics ctx, double sx, double sy, String line1, String line2, int color, float a, float scale) {
+        var tr = mc.font;
+        var m = ctx.pose();
         m.pushMatrix();
         try {
             m.translate((float) sx, (float) sy);
             if (Math.abs(scale - 1f) > 0.001f) m.scale(scale, scale);
-            int w1 = tr.getWidth(line1), w2 = line2 == null ? 0 : tr.getWidth(line2);
+            int w1 = tr.width(line1), w2 = line2 == null ? 0 : tr.width(line2);
             int w = Math.max(w1, w2), h = line2 == null ? 10 : 20;
             int x = -w / 2, y = -h;
             int alpha8 = Math.max(4, Math.round(255 * a));
             ctx.fill(x - 3, y - 2, x + w + 3, y + h, ColorUtil.withAlpha(0xFF000000, Math.round(0xA0 * a)));
             ctx.fill(x - 3, y + h, x + w + 3, y + h + 1, ColorUtil.withAlpha(color, alpha8));
-            ctx.drawTextWithShadow(tr, line1, -w1 / 2, y, ColorUtil.withAlpha(0xFFFFFFFF, alpha8));
-            if (line2 != null) ctx.drawTextWithShadow(tr, "§8" + line2, -w2 / 2, y + 10, ColorUtil.withAlpha(0xFFFFFFFF, alpha8));
+            ctx.drawString(tr, line1, -w1 / 2, y, ColorUtil.withAlpha(0xFFFFFFFF, alpha8));
+            if (line2 != null) ctx.drawString(tr, "§8" + line2, -w2 / 2, y + 10, ColorUtil.withAlpha(0xFFFFFFFF, alpha8));
         } finally {
             m.popMatrix();
         }

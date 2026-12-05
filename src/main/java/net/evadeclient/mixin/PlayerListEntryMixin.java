@@ -2,8 +2,8 @@ package net.evadeclient.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import net.evadeclient.module.visuals.NickHider;
-import net.minecraft.client.network.PlayerListEntry;
-import net.minecraft.entity.player.SkinTextures;
+import net.minecraft.client.multiplayer.PlayerInfo;
+import net.minecraft.world.entity.player.PlayerSkin;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
@@ -13,11 +13,11 @@ import org.spongepowered.asm.mixin.injection.At;
  * player's skin from their list entry, so swapping it here covers every place a skin is drawn. Your screen only:
  * nothing about skins is ever sent to the server.
  */
-@Mixin(PlayerListEntry.class)
+@Mixin(PlayerInfo.class)
 public abstract class PlayerListEntryMixin {
-    @ModifyReturnValue(method = "getSkinTextures", at = @At("RETURN"))
-    private SkinTextures evade$nickSkin(SkinTextures original) {
+    @ModifyReturnValue(method = "getSkin", at = @At("RETURN"))
+    private PlayerSkin evade$nickSkin(PlayerSkin original) {
         if (NickHider.active() == null) return original;
-        return NickHider.skin(((PlayerListEntry) (Object) this).getProfile().id(), original);
+        return NickHider.skin(((PlayerInfo) (Object) this).getProfile().id(), original);
     }
 }

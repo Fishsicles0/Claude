@@ -76,7 +76,7 @@ final class CrashHelper {
         // ---- the wrong Java
         if (lower.contains("unsupportedclassversionerror") || lower.contains("compiled by a more recent version of the java runtime")
                 || Pattern.compile("requires (?:java|any version of java) ?\\d|minecraft \\S+ requires java").matcher(lower).find()) {
-            return new Diagnosis("The wrong Java started the game", "Minecraft " + InstallerCore.MC_VERSION + " needs Java 21. A Java override for this "
+            return new Diagnosis("The wrong Java started the game", "Minecraft " + InstallerCore.mc() + " needs Java " + GameVersions.orDefault(InstallerCore.mc()).java() + ". A Java override for this "
                     + "instance (or in Settings) points at an older one.", firstLine(t, "UnsupportedClassVersionError", "requires"),
                     Fix.CLEAR_JAVA, null, null, report, at);
         }

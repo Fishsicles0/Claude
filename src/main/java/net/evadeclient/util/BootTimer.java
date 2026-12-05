@@ -6,8 +6,7 @@ import com.google.gson.JsonParser;
 import net.evadeclient.EvadeClient;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.client.gui.screen.TitleScreen;
-
+import net.minecraft.client.gui.screens.TitleScreen;
 import java.lang.management.ManagementFactory;
 import java.nio.file.Files;
 import java.nio.file.Path;

@@ -4,11 +4,10 @@ import net.evadeclient.module.Category;
 import net.evadeclient.module.Module;
 import net.evadeclient.util.Icons;
 import net.evadeclient.util.Theme;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.RenderPipelines;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.util.Identifier;
-
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.resources.Identifier;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -161,7 +160,7 @@ public final class ModuleIcons {
     private static final Map<String, Boolean> PRESENT = new HashMap<>();
 
     /** Draw icon {@code name} (a hub glyph or a nav icon) at {@code size} GUI px, tinted. */
-    public static void draw(DrawContext ctx, String name, int x, int y, int size, int color) {
+    public static void draw(GuiGraphics ctx, String name, int x, int y, int size, int color) {
         if (!name.startsWith("hub:")) { Icons.draw(ctx, name, x, y, size, color); return; }
         int c = Theme.fa(color);
         if (size <= 0 || c >>> 24 == 0) return;
@@ -170,20 +169,20 @@ public final class ModuleIcons {
         int src = px <= 24 ? 24 : px <= 48 ? 48 : px <= 96 ? 96 : 192;
         Identifier id = id(n, src);
         if (src != 24 && !present(n + "_" + src, id)) { src = 24; id = id(n, 24); }
-        ctx.drawTexture(RenderPipelines.GUI_TEXTURED, id, x, y, 0, 0, size, size, src, src, src, src, c);
+        ctx.blit(RenderPipelines.GUI_TEXTURED, id, x, y, 0, 0, size, size, src, src, src, src, c);
     }
 
     /** Draw the icon of {@code mod}. */
-    public static void draw(DrawContext ctx, Module mod, int x, int y, int size, int color) { draw(ctx, of(mod), x, y, size, color); }
+    public static void draw(GuiGraphics ctx, Module mod, int x, int y, int size, int color) { draw(ctx, of(mod), x, y, size, color); }
 
     private static Identifier id(String n, int src) {
         String key = src == 24 ? n : n + "_" + src;
-        return IDS.computeIfAbsent(key, k -> Identifier.of("evade", "textures/gui/hub/" + k + ".png"));
+        return IDS.computeIfAbsent(key, k -> Identifier.fromNamespaceAndPath("evade", "textures/gui/hub/" + k + ".png"));
     }
 
     private static boolean present(String key, Identifier id) {
         return PRESENT.computeIfAbsent(key, k -> {
-            MinecraftClient mc = MinecraftClient.getInstance();
+            Minecraft mc = Minecraft.getInstance();
             return mc == null || mc.getResourceManager() == null || mc.getResourceManager().getResource(id).isPresent();
         });
     }

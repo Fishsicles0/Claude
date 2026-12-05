@@ -1,5 +1,6 @@
 package net.evadeclient.gui;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import net.evadeclient.EvadeClient;
 import net.evadeclient.module.client.ClientSettings;
 import net.evadeclient.module.mods.Crosshair;
@@ -9,12 +10,11 @@ import net.evadeclient.util.Theme;
 import net.evadeclient.util.Tokens;
 import net.evadeclient.util.UiFont;
 import net.evadeclient.util.UiFont.Role;
-import net.minecraft.client.gui.Click;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.input.KeyInput;
-import net.minecraft.text.Text;
-import org.lwjgl.glfw.GLFW;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.network.chat.Component;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -66,7 +66,7 @@ public class CrosshairEditorScreen extends Screen {
     }
 
     public CrosshairEditorScreen(Screen parent, Crosshair crosshair) {
-        super(Text.literal("Crosshair editor"));
+        super(Component.literal("Crosshair editor"));
         this.parent = parent;
         this.crosshair = crosshair;
         this.work = crosshair.pattern.pattern().copy();
@@ -157,7 +157,7 @@ public class CrosshairEditorScreen extends Screen {
     // ------------------------------------------------------------------ rendering
 
     @Override
-    public void renderBackground(DrawContext ctx, int mouseX, int mouseY, float delta) {
+    public void renderBackground(GuiGraphics ctx, int mouseX, int mouseY, float delta) {
         ClientSettings s = settings();
         if (s != null && s.blur.get()) super.renderBackground(ctx, mouseX, mouseY, delta);
         net.evadeclient.gui.kit.Paint.scrim(ctx, width, height, fade());
@@ -170,7 +170,7 @@ public class CrosshairEditorScreen extends Screen {
     }
 
     @Override
-    public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
+    public void render(GuiGraphics ctx, int mouseX, int mouseY, float delta) {
         super.render(ctx, mouseX, mouseY, delta);
         boolean sm = smooth();
         kit.begin(ctx, mouseX, mouseY);
@@ -185,7 +185,7 @@ public class CrosshairEditorScreen extends Screen {
             net.evadeclient.util.Icons.draw(ctx, "controls", wx + PAD + 8, Math.round(tcy - 8), 16, Tokens.N900);
             kit.textCentredY("Crosshair editor", wx + PAD + 44, tcy, Tokens.N950, Role.HEADLINE);
             int closeX = wx + ww - PAD + 4 - 24;
-            net.evadeclient.gui.kit.Button.icon(kit, "close", closeX, Math.round(tcy - 12), 24, "close", "Close (Esc)", true, this::close);
+            net.evadeclient.gui.kit.Button.icon(kit, "close", closeX, Math.round(tcy - 12), 24, "close", "Close (Esc)", true, this::onClose);
             int n = work.count();
             boolean off = !crosshair.isEnabled();
             String status = off ? "Crosshair is off" : n + (n == 1 ? " pixel" : " pixels");
@@ -202,7 +202,7 @@ public class CrosshairEditorScreen extends Screen {
         }
     }
 
-    private void renderGrid(DrawContext ctx, int mx, int my) {
+    private void renderGrid(GuiGraphics ctx, int mx, int my) {
         // Cells leave a 1 px line on their right and bottom (from 6 px up), so the frame is one pixel short there.
         int line = cell >= 6 ? 1 : 0, end = cell * N - line;
         net.evadeclient.gui.kit.Paint.surface(ctx, gx - 4, gy - 4, gx + end + 4, gy + end + 4, Tokens.R_SM, Tokens.SUNKEN.withFill(Tokens.N50), 0, Float.NaN);
@@ -239,7 +239,7 @@ public class CrosshairEditorScreen extends Screen {
         return Theme.relLum(c) < 0.06f ? 0xFFB8B8C0 : c;
     }
 
-    private void renderColumn(DrawContext ctx, int mx, int my, boolean sm) {
+    private void renderColumn(GuiGraphics ctx, int mx, int my, boolean sm) {
         // preview, at actual size on a light and a dark backdrop
         caps(ctx, "Preview", colX, colY + 2, sm);
         int py = previewY(), half = (COL_W - GAP) / 2;
@@ -258,7 +258,7 @@ public class CrosshairEditorScreen extends Screen {
         caps(ctx, "Presets", colX, sy - HEADER + 2, sm);
         if (hover >= 0) {
             String name = CrosshairPattern.PRESETS.get(hover).name();
-            UiFont.draw(ctx, textRenderer, name, colX + COL_W - UiFont.width(textRenderer, name, Role.SMALL, sm), sy - HEADER + 2, Tokens.N800, Role.SMALL, sm);
+            UiFont.draw(ctx, font, name, colX + COL_W - UiFont.width(font, name, Role.SMALL, sm), sy - HEADER + 2, Tokens.N800, Role.SMALL, sm);
         }
         for (int i = 0; i < CrosshairPattern.PRESETS.size(); i++) {
             int x = colX + (i % 4) * (tb + GAP), y = sy + (i / 4) * (tb + GAP);
@@ -286,7 +286,7 @@ public class CrosshairEditorScreen extends Screen {
         }
     }
 
-    private void renderFooter(DrawContext ctx, int mx, int my, boolean sm) {
+    private void renderFooter(GuiGraphics ctx, int mx, int my, boolean sm) {
         int fy = footTop();
         net.evadeclient.gui.kit.Paint.fadeLine(ctx, wx + 10, fy, wx + ww - 10, Theme.alpha(0xFFFFFFFF, 0.06f));
         int left = wx + PAD, limit = Integer.MAX_VALUE;
@@ -300,20 +300,20 @@ public class CrosshairEditorScreen extends Screen {
         }
         // Controls, when they fit beside the buttons.
         for (String hint : new String[]{"Left-click draws, right-click erases  •  Ctrl+Z undo", "Left draws, right erases"}) {
-            if (left + UiFont.width(textRenderer, hint, Role.SMALL, sm) <= limit - 8) {
+            if (left + UiFont.width(font, hint, Role.SMALL, sm) <= limit - 8) {
                 kit.textCentredY(hint, left, fy + FOOT_H / 2f + 1, Tokens.N700, Role.SMALL);
                 break;
             }
         }
     }
 
-    private void caps(DrawContext ctx, String s, int x, int y, boolean sm) {
-        UiFont.caps(ctx, textRenderer, s, x, y, Tokens.N700, Role.CAPS, 0.9f, sm);
+    private void caps(GuiGraphics ctx, String s, int x, int y, boolean sm) {
+        UiFont.caps(ctx, font, s, x, y, Tokens.N700, Role.CAPS, 0.9f, sm);
     }
 
     /** A kit secondary button; {@code on} is a switched-on toggle (accent surface and edge), a disabled one dims.
      *  Clicks are handled by {@link #mouseClicked} from the same rectangles. */
-    private void button(DrawContext ctx, Button b, String label, boolean on, boolean enabled, int mx, int my, boolean sm) {
+    private void button(GuiGraphics ctx, Button b, String label, boolean on, boolean enabled, int mx, int my, boolean sm) {
         int w = b.x2() - b.x1();
         if (on) {
             float hv = kit.anim(b.id() + "#h", b.contains(mx, my) ? 1f : 0f);
@@ -331,7 +331,7 @@ public class CrosshairEditorScreen extends Screen {
     }
 
     /** The primary button (Done). */
-    private void primary(DrawContext ctx, Button b, String label, int mx, int my, boolean sm) {
+    private void primary(GuiGraphics ctx, Button b, String label, int mx, int my, boolean sm) {
         net.evadeclient.gui.kit.Button.draw(kit, b.id(), b.x1(), b.y1(), b.x2() - b.x1(), net.evadeclient.gui.kit.Button.Size.MD,
                 net.evadeclient.gui.kit.Button.Variant.SECONDARY, label, null, true, () -> {});
     }
@@ -348,7 +348,7 @@ public class CrosshairEditorScreen extends Screen {
     // ------------------------------------------------------------------ input
 
     @Override
-    public boolean mouseClicked(Click click, boolean doubled) {
+    public boolean mouseClicked(MouseButtonEvent click, boolean doubled) {
         double mx = click.x(), my = click.y();
         int button = click.button();
         int[] c = cellAt(mx, my);
@@ -376,7 +376,7 @@ public class CrosshairEditorScreen extends Screen {
                 case "undo" -> undo();
                 case "copy" -> copyCode();
                 case "paste" -> pasteCode();
-                case "done", "close" -> close();
+                case "done", "close" -> onClose();
                 default -> { }
             }
             return true;
@@ -385,7 +385,7 @@ public class CrosshairEditorScreen extends Screen {
     }
 
     @Override
-    public boolean mouseDragged(Click click, double dx, double dy) {
+    public boolean mouseDragged(MouseButtonEvent click, double dx, double dy) {
         if (strokeButton < 0) return super.mouseDragged(click, dx, dy);
         int x = (int) Math.floor((click.x() - gx) / cell), y = (int) Math.floor((click.y() - gy) / cell);
         // Every cell on the way from the last one, so a quick drag leaves no gaps (cells off the grid are skipped).
@@ -404,7 +404,7 @@ public class CrosshairEditorScreen extends Screen {
     }
 
     @Override
-    public boolean mouseReleased(Click click) {
+    public boolean mouseReleased(MouseButtonEvent click) {
         if (strokeButton >= 0 && click.button() == strokeButton) {
             strokeButton = -1;
             if (strokeBefore != null && !strokeBefore.equals(work.encode())) remember(strokeBefore);
@@ -415,20 +415,20 @@ public class CrosshairEditorScreen extends Screen {
     }
 
     @Override
-    public boolean keyPressed(KeyInput input) {
+    public boolean keyPressed(KeyEvent input) {
         int key = input.key();
-        if (key == GLFW.GLFW_KEY_ESCAPE || key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER) { close(); return true; }
+        if (key == InputConstants.KEY_ESCAPE || key == InputConstants.KEY_RETURN || key == InputConstants.KEY_NUMPADENTER) { onClose(); return true; }
         if (input.isCopy()) { copyCode(); return true; }
         if (input.isPaste()) { pasteCode(); return true; }
-        if (input.hasCtrlOrCmd()) {
-            if (key == GLFW.GLFW_KEY_Z) { if (input.hasShift()) redo(); else undo(); return true; }
-            if (key == GLFW.GLFW_KEY_Y) { redo(); return true; }
+        if (input.hasControlDownWithQuirk()) {
+            if (key == InputConstants.KEY_Z) { if (input.hasShiftDown()) redo(); else undo(); return true; }
+            if (key == InputConstants.KEY_Y) { redo(); return true; }
         }
         if (strokeButton < 0) {
             switch (key) {
-                case GLFW.GLFW_KEY_M -> { mirror = !mirror; return true; }
-                case GLFW.GLFW_KEY_I -> { change(work::invert); return true; }
-                case GLFW.GLFW_KEY_DELETE, GLFW.GLFW_KEY_BACKSPACE -> { change(work::clear); return true; }
+                case InputConstants.KEY_M -> { mirror = !mirror; return true; }
+                case InputConstants.KEY_I -> { change(work::invert); return true; }
+                case InputConstants.KEY_DELETE, InputConstants.KEY_BACKSPACE -> { change(work::clear); return true; }
                 default -> { }
             }
         }
@@ -501,14 +501,14 @@ public class CrosshairEditorScreen extends Screen {
     }
 
     private void copyCode() {
-        if (client == null) return;
-        client.keyboard.setClipboard(work.shareCode());
+        if (minecraft == null) return;
+        minecraft.keyboardHandler.setClipboard(work.shareCode());
         Notifications.push("Crosshair", "Code copied", true);
     }
 
     private void pasteCode() {
-        if (client == null) return;
-        CrosshairPattern p = CrosshairPattern.parse(client.keyboard.getClipboard());
+        if (minecraft == null) return;
+        CrosshairPattern p = CrosshairPattern.parse(minecraft.keyboardHandler.getClipboard());
         if (p == null) {
             Notifications.push("Nothing to paste", "Copy a crosshair code (" + CrosshairPattern.PREFIX + "...) first", false);
             return;
@@ -518,14 +518,14 @@ public class CrosshairEditorScreen extends Screen {
     }
 
     @Override
-    public void close() {
+    public void onClose() {
         if (strokeBefore != null && !strokeBefore.equals(work.encode())) remember(strokeBefore);
         strokeButton = -1;
         strokeBefore = null;
         if (EvadeClient.config != null) EvadeClient.config.save();
-        if (client != null) client.setScreen(parent);
+        if (minecraft != null) minecraft.setScreen(parent);
     }
 
     @Override
-    public boolean shouldPause() { return false; }
+    public boolean isPauseScreen() { return false; }
 }

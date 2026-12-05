@@ -5,10 +5,10 @@ import net.evadeclient.module.Module;
 import net.evadeclient.setting.BooleanSetting;
 import net.evadeclient.setting.NumberSetting;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.screen.ChatScreen;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.gui.screen.ingame.HandledScreen;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.ChatScreen;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.util.Util;
 
 import java.lang.ref.WeakReference;
@@ -40,7 +40,7 @@ public class MenuBlur extends Module {
     private long openedAt;
     private long lastShownAt = Long.MIN_VALUE / 2;
     /** The frame's DrawContext that was last blurred, so one frame never asks for the blur twice. */
-    private WeakReference<DrawContext> lastBlurred = new WeakReference<>(null);
+    private WeakReference<GuiGraphics> lastBlurred = new WeakReference<>(null);
 
     public MenuBlur() {
         super("Menu Blur", "Blurs the background behind menus, with its own strength.", Category.VISUALS);
@@ -60,7 +60,7 @@ public class MenuBlur extends Module {
     private void onScreenInit(Screen screen) {
         if (screen == lastScreen.get()) return;
         lastScreen = new WeakReference<>(screen);
-        long now = Util.getMeasuringTimeMs();
+        long now = Util.getMillis();
         // Going from one menu to the next (Options -> Video Settings) keeps the blur instead of fading in again.
         if (now - lastShownAt > CONTINUE_MS) openedAt = now;
     }
@@ -68,7 +68,7 @@ public class MenuBlur extends Module {
     private float fade() {
         float ms = fadeIn.getFloat();
         if (ms <= 0) return 1f;
-        float p = Math.min(1f, Math.max(0f, (Util.getMeasuringTimeMs() - openedAt) / ms));
+        float p = Math.min(1f, Math.max(0f, (Util.getMillis() - openedAt) / ms));
         float inv = 1f - p;
         return 1f - inv * inv * inv;
     }
@@ -81,10 +81,10 @@ public class MenuBlur extends Module {
 
     private boolean wants(Screen s) {
         if (s instanceof ChatScreen) return false; // chat (and the sleeping chat) stays clear
-        if (s instanceof HandledScreen<?>) return false; // inventories: Inventory Blur's job
+        if (s instanceof AbstractContainerScreen<?>) return false; // inventories: Inventory Blur's job
         if (s.getClass().getName().startsWith("net.evadeclient.gui.")) return false; // Evade's menus keep their look
         if (InventoryBlur.appliesTo(s)) return false;
-        return mc.world != null ? inWorld.get() : titleMenus.get();
+        return mc.level != null ? inWorld.get() : titleMenus.get();
     }
 
     /**
@@ -93,8 +93,8 @@ public class MenuBlur extends Module {
      */
     public static int blurRadius(int vanilla) {
         MenuBlur b = active();
-        if (b == null || !appliesTo(mc.currentScreen)) return vanilla;
-        b.lastShownAt = Util.getMeasuringTimeMs();
+        if (b == null || !appliesTo(mc.screen)) return vanilla;
+        b.lastShownAt = Util.getMillis();
         return Math.max(1, Math.round(b.strength.getFloat() * b.fade()));
     }
 
@@ -102,14 +102,14 @@ public class MenuBlur extends Module {
      * MenuBlurScreenMixin, HEAD of Screen.applyBlur: blurs behind {@code screen} even when the game's Menu Background
      * Blur is 0. Returns whether it handled the blur (vanilla's check is then skipped).
      */
-    public static boolean applyBlur(Screen screen, DrawContext ctx) {
+    public static boolean applyBlur(Screen screen, GuiGraphics ctx) {
         MenuBlur b = active();
         if (b == null || !appliesTo(screen)) return false;
-        b.lastShownAt = Util.getMeasuringTimeMs();
+        b.lastShownAt = Util.getMillis();
         if (b.lastBlurred.get() == ctx) return true;
         b.lastBlurred = new WeakReference<>(ctx);
         try {
-            ctx.applyBlur();
+            ctx.blurBeforeThisStratum();
         } catch (IllegalStateException ignored) {
             // Something already blurred this frame.
         }

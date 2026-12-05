@@ -6,10 +6,9 @@ import net.evadeclient.setting.ColorSetting;
 import net.evadeclient.setting.ModeSetting;
 import net.evadeclient.setting.NumberSetting;
 import net.evadeclient.util.Theme;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.entity.Entity;
-
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.world.entity.Entity;
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.List;
@@ -83,7 +82,7 @@ public class SpeedHud extends TextHudModule {
     private int stillTicks;
     /** What moved last tick (you or your vehicle), the world, and the Measure the samples were taken with. */
     private Entity lastMover;
-    private WeakReference<ClientWorld> lastWorld = new WeakReference<>(null);
+    private WeakReference<ClientLevel> lastWorld = new WeakReference<>(null);
     private String lastMeasure = "";
     private boolean drawingPreview;
 
@@ -103,16 +102,16 @@ public class SpeedHud extends TextHudModule {
         graphScale = MIN_SCALE;
         stillTicks = 0;
         lastMover = null; // the first tick after a clear only notes what moves
-        lastWorld = new WeakReference<>(mc.world);
+        lastWorld = new WeakReference<>(mc.level);
         lastMeasure = measure.get();
     }
 
     @Override
     public void onTick() {
         var p = mc.player;
-        if (p == null || mc.world == null) return;
+        if (p == null || mc.level == null) return;
         // A new world, or samples taken along another axis: start over.
-        if (lastWorld.get() != mc.world || !measure.is(lastMeasure)) clear();
+        if (lastWorld.get() != mc.level || !measure.is(lastMeasure)) clear();
         // The singleplayer pause menu stops the world: nothing moved, and no time passed for the graph.
         if (mc.isPaused()) return;
 
@@ -123,7 +122,7 @@ public class SpeedHud extends TextHudModule {
             record();
             return;
         }
-        double dx = e.getX() - e.lastX, dy = e.getY() - e.lastY, dz = e.getZ() - e.lastZ;
+        double dx = e.getX() - e.xo, dy = e.getY() - e.yo, dz = e.getZ() - e.zo;
         double sq = dx * dx + dy * dy + dz * dz;
         stillTicks = sq < STILL_SQ ? stillTicks + 1 : 0;
         if (!(ignoreTeleports.get() && sq > MAX_STEP_SQ)) {
@@ -204,7 +203,7 @@ public class SpeedHud extends TextHudModule {
     }
 
     @Override
-    public void render(DrawContext ctx, int left, int top, boolean preview) {
+    public void render(GuiGraphics ctx, int left, int top, boolean preview) {
         drawingPreview = preview;
         super.render(ctx, left, top, preview);
     }
@@ -234,7 +233,7 @@ public class SpeedHud extends TextHudModule {
      * middle line and falling below it. Reads the history only.
      */
     @Override
-    protected void drawExtra(DrawContext ctx, int left, int y, int width) {
+    protected void drawExtra(GuiGraphics ctx, int left, int y, int width) {
         if (!graph.get()) return;
         int n = graphTicks();
         int x1 = left + 4, x2 = left + width - 4, span = x2 - x1;

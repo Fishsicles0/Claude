@@ -4,20 +4,18 @@ import net.evadeclient.EvadeClient;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptions;
-import net.minecraft.block.Blocks;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityType;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.decoration.EndCrystalEntity;
-import net.minecraft.util.Hand;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.Heightmap;
-
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.boss.enderdragon.EndCrystal;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Comparator;
@@ -45,7 +43,7 @@ final class Footage {
     static void film(ClientGameTestContext ctx) {
         try (TestSingleplayerContext sp = ctx.worldBuilder().setUseConsistentSettings(false).adjustSettings(c -> {
             c.setSeed("evadeclips");
-            c.setCheatsEnabled(true);
+            c.setAllowCommands(true);
             c.setGenerateStructures(false);
         }).create()) {
             new Footage(ctx, sp).run();
@@ -63,29 +61,29 @@ final class Footage {
     /** A flat, open spot in the plains nearest (x, z): no trees overhead, no water, no terrain edits needed. */
     private BlockPos spot(int x0, int z0) {
         BlockPos p = sp.getServer().computeOnServer(server -> {
-            var w = server.getOverworld();
-            var found = w.locateBiome(b -> b.matchesKey(net.minecraft.world.biome.BiomeKeys.PLAINS)
-                    || b.matchesKey(net.minecraft.world.biome.BiomeKeys.SUNFLOWER_PLAINS)
-                    || b.matchesKey(net.minecraft.world.biome.BiomeKeys.MEADOW), new BlockPos(x0, 80, z0), 3000, 32, 64);
+            var w = server.overworld();
+            var found = w.findClosestBiome3d(b -> b.is(net.minecraft.world.level.biome.Biomes.PLAINS)
+                    || b.is(net.minecraft.world.level.biome.Biomes.SUNFLOWER_PLAINS)
+                    || b.is(net.minecraft.world.level.biome.Biomes.MEADOW), new BlockPos(x0, 80, z0), 3000, 32, 64);
             BlockPos c = found != null ? found.getFirst() : new BlockPos(x0, 80, z0);
             BlockPos best = null;
             int bestScore = Integer.MAX_VALUE;
             for (int dx0 = -64; dx0 <= 64; dx0 += 8) for (int dz0 = -64; dz0 <= 64; dz0 += 8) {
                 int x = c.getX() + dx0, z = c.getZ() + dz0;
-                int y = w.getTopY(Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, x, z);
+                int y = w.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
                 int lo = y, hi = y;
                 boolean bad = false;
                 for (int dx = -12; dx <= 12 && !bad; dx += 3) for (int dz = -12; dz <= 12 && !bad; dz += 3) {
-                    int yy = w.getTopY(Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, x + dx, z + dz);
+                    int yy = w.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x + dx, z + dz);
                     BlockPos g = new BlockPos(x + dx, yy - 1, z + dz);
-                    bad = !w.getBlockState(g).isOf(Blocks.GRASS_BLOCK) || !w.getFluidState(g).isEmpty()
-                            || w.getTopY(Heightmap.Type.MOTION_BLOCKING, x + dx, z + dz) != yy; // leaves overhead
+                    bad = !w.getBlockState(g).is(Blocks.GRASS_BLOCK) || !w.getFluidState(g).isEmpty()
+                            || w.getHeight(Heightmap.Types.MOTION_BLOCKING, x + dx, z + dz) != yy; // leaves overhead
                     lo = Math.min(lo, yy); hi = Math.max(hi, yy);
                 }
                 if (!bad && hi - lo < bestScore) { bestScore = hi - lo; best = new BlockPos(x, y, z); }
             }
             System.out.println("[footage] spot near " + x0 + "," + z0 + ": " + best + " (height range " + bestScore + ")");
-            return best != null ? best : c.withY(w.getTopY(Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, c.getX(), c.getZ()));
+            return best != null ? best : c.atY(w.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, c.getX(), c.getZ()));
         });
         // short grass and flowers stay; only clear the few blocks where the action is
         return p;
@@ -113,15 +111,15 @@ final class Footage {
         cmd("effect give @p regeneration infinite 2 true");
         cmd("effect give @p saturation infinite 0 true");
         sp.getServer().runOnServer(server -> {
-            for (var pl : server.getPlayerManager().getPlayerList()) {
+            for (var pl : server.getPlayerList().getPlayers()) {
                 pl.setHealth(pl.getMaxHealth());
-                pl.getHungerManager().setFoodLevel(20);
+                pl.getFoodData().setFoodLevel(20);
             }
         });
         ctx.runOnClient(c -> { c.player.getInventory().setSelectedSlot(0); release(c); });
         ctx.waitTicks(5);
         ctx.waitTicks(140); // let the terrain around the new spot finish building
-        ctx.runOnClient(c -> c.inGameHud.getChatHud().clear(false));
+        ctx.runOnClient(c -> c.gui.getChat().clearMessages(false));
     }
 
     /** A player-shaped opponent. */
@@ -144,52 +142,52 @@ final class Footage {
         else if (foesHit) cmd("execute as @e[tag=foe] at @s if entity @p[distance=..2.2] facing entity @p feet run tp @s ^ ^ ^-0.08");
     }
 
-    private static void release(MinecraftClient c) {
-        c.options.forwardKey.setPressed(false);
-        c.options.backKey.setPressed(false);
-        c.options.leftKey.setPressed(false);
-        c.options.rightKey.setPressed(false);
-        c.options.jumpKey.setPressed(false);
-        c.options.sprintKey.setPressed(false);
+    private static void release(Minecraft c) {
+        c.options.keyUp.setDown(false);
+        c.options.keyDown.setDown(false);
+        c.options.keyLeft.setDown(false);
+        c.options.keyRight.setDown(false);
+        c.options.keyJump.setDown(false);
+        c.options.keySprint.setDown(false);
     }
 
-    private static List<LivingEntity> foes(MinecraftClient c) {
-        return c.world.getEntitiesByClass(LivingEntity.class, c.player.getBoundingBox().expand(40),
+    private static List<LivingEntity> foes(Minecraft c) {
+        return c.level.getEntitiesOfClass(LivingEntity.class, c.player.getBoundingBox().inflate(40),
                 e -> e.getType() == EntityType.MANNEQUIN && e.isAlive() && e.getHealth() > 0);
     }
 
     /** Turns the camera towards a point, at most {@code step} degrees per tick (like a mouse flick). */
-    private static float aim(MinecraftClient c, Vec3d at, float step) {
-        Vec3d eye = c.player.getEyePos();
-        Vec3d d = at.subtract(eye);
-        float yaw = (float) (MathHelper.atan2(d.z, d.x) * 180 / Math.PI) - 90f;
-        float pitch = (float) -(MathHelper.atan2(d.y, Math.sqrt(d.x * d.x + d.z * d.z)) * 180 / Math.PI);
-        float dy = MathHelper.wrapDegrees(yaw - c.player.getYaw());
-        float dp = pitch - c.player.getPitch();
-        c.player.setYaw(c.player.getYaw() + MathHelper.clamp(dy * 0.45f, -step, step));
-        c.player.setPitch(c.player.getPitch() + MathHelper.clamp(dp * 0.45f, -step, step));
+    private static float aim(Minecraft c, Vec3 at, float step) {
+        Vec3 eye = c.player.getEyePosition();
+        Vec3 d = at.subtract(eye);
+        float yaw = (float) (Mth.atan2(d.z, d.x) * 180 / Math.PI) - 90f;
+        float pitch = (float) -(Mth.atan2(d.y, Math.sqrt(d.x * d.x + d.z * d.z)) * 180 / Math.PI);
+        float dy = Mth.wrapDegrees(yaw - c.player.getYRot());
+        float dp = pitch - c.player.getXRot();
+        c.player.setYRot(c.player.getYRot() + Mth.clamp(dy * 0.45f, -step, step));
+        c.player.setXRot(c.player.getXRot() + Mth.clamp(dp * 0.45f, -step, step));
         return Math.abs(dy);
     }
 
     /** One tick of fighting the nearest opponent: chase, strafe, jump for crits and swing when the sword is charged. */
-    private void fight(MinecraftClient c, int t) {
+    private void fight(Minecraft c, int t) {
         var all = foes(c);
         if (all.isEmpty()) { release(c); return; }
-        LivingEntity f = all.stream().min(Comparator.comparingDouble(e -> e.squaredDistanceTo(c.player))).get();
-        double dist = Math.sqrt(f.squaredDistanceTo(c.player));
-        float off = aim(c, f.getEyePos().add(0, -0.15, 0), 20f);
+        LivingEntity f = all.stream().min(Comparator.comparingDouble(e -> e.distanceToSqr(c.player))).get();
+        double dist = Math.sqrt(f.distanceToSqr(c.player));
+        float off = aim(c, f.getEyePosition().add(0, -0.15, 0), 20f);
         boolean far = dist > 3.6;
-        c.options.forwardKey.setPressed(dist > 3.0);
-        c.options.backKey.setPressed(dist < 2.3);
-        c.options.sprintKey.setPressed(far);
+        c.options.keyUp.setDown(dist > 3.0);
+        c.options.keyDown.setDown(dist < 2.3);
+        c.options.keySprint.setDown(far);
         boolean close = dist < 4.5;
-        c.options.leftKey.setPressed(close && (t / 14) % 2 == 0);
-        c.options.rightKey.setPressed(close && (t / 14) % 2 == 1);
-        float cd = c.player.getAttackCooldownProgress(0);
-        c.options.jumpKey.setPressed(close && cd > 0.55f && cd < 0.8f && c.player.isOnGround());
-        if (dist < 3.6 && off < 20 && cd >= 0.95f && !c.player.isOnGround() && c.player.getVelocity().y < 0 || dist < 3.4 && off < 20 && cd >= 1f && t % 4 == 0) {
-            c.interactionManager.attackEntity(c.player, f);
-            c.player.swingHand(Hand.MAIN_HAND);
+        c.options.keyLeft.setDown(close && (t / 14) % 2 == 0);
+        c.options.keyRight.setDown(close && (t / 14) % 2 == 1);
+        float cd = c.player.getAttackStrengthScale(0);
+        c.options.keyJump.setDown(close && cd > 0.55f && cd < 0.8f && c.player.onGround());
+        if (dist < 3.6 && off < 20 && cd >= 0.95f && !c.player.onGround() && c.player.getDeltaMovement().y < 0 || dist < 3.4 && off < 20 && cd >= 1f && t % 4 == 0) {
+            c.gameMode.attack(c.player, f);
+            c.player.swing(InteractionHand.MAIN_HAND);
         }
     }
 
@@ -245,14 +243,14 @@ final class Footage {
                 var m = EvadeClient.modules.get(n);
                 if (m != null && m.isEnabled()) m.setEnabled(false);
             }
-            c.options.getFov().setValue(90);
-            c.options.getViewDistance().setValue(8);
-            c.options.getBobView().setValue(true);
+            c.options.fov().set(90);
+            c.options.renderDistance().set(8);
+            c.options.bobView().set(true);
         });
         // Film at the window's real size, so the HUD and crosshair are laid out for 1280x720.
         ctx.getInput().resizeWindow(W, H);
         ctx.waitTicks(20);
-        System.out.println("[footage] window " + ctx.computeOnClient(c -> c.getWindow().getFramebufferWidth() + "x" + c.getWindow().getFramebufferHeight()));
+        System.out.println("[footage] window " + ctx.computeOnClient(c -> c.getWindow().getWidth() + "x" + c.getWindow().getHeight()));
         String only = System.getProperty("evade.footage.only", "");
 
         if (only.isEmpty() || only.contains("clutch")) clutch();
@@ -290,23 +288,23 @@ final class Footage {
             ctx.runOnClient(c -> {
                 var foes = foes(c);
                 // walk back to your spot after the blast pushes you
-                c.options.forwardKey.setPressed(c.player.getZ() < homeZ - 0.4 && cycle > 24);
-                Vec3d look = cycle < 20 ? Vec3d.ofCenter(pad).add(0, 0.5, 0) : foes.isEmpty() ? Vec3d.ofCenter(pad).add(0, 1, 0) : foes.get(0).getEyePos();
+                c.options.keyUp.setDown(c.player.getZ() < homeZ - 0.4 && cycle > 24);
+                Vec3 look = cycle < 20 ? Vec3.atCenterOf(pad).add(0, 0.5, 0) : foes.isEmpty() ? Vec3.atCenterOf(pad).add(0, 1, 0) : foes.get(0).getEyePosition();
                 aim(c, look, 18f);
                 if (cycle == 12) c.player.getInventory().setSelectedSlot(2);
                 else if (cycle == 18) {
-                    c.interactionManager.interactBlock(c.player, Hand.MAIN_HAND, new BlockHitResult(Vec3d.ofCenter(pad).add(0, 0.5, 0), Direction.UP, pad, false));
-                    c.player.swingHand(Hand.MAIN_HAND);
+                    c.gameMode.useItemOn(c.player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(pad).add(0, 0.5, 0), Direction.UP, pad, false));
+                    c.player.swing(InteractionHand.MAIN_HAND);
                 } else if (cycle == 19) c.player.getInventory().setSelectedSlot(0);
                 else if (cycle >= 20 && cycle <= 30 && cycle % 2 == 0) {
-                    var crystals = c.world.getEntitiesByClass(EndCrystalEntity.class, c.player.getBoundingBox().expand(8), e -> true);
+                    var crystals = c.level.getEntitiesOfClass(EndCrystal.class, c.player.getBoundingBox().inflate(8), e -> true);
                     if (!crystals.isEmpty()) {
-                        c.interactionManager.attackEntity(c.player, crystals.get(0));
-                        c.player.swingHand(Hand.MAIN_HAND);
+                        c.gameMode.attack(c.player, crystals.get(0));
+                        c.player.swing(InteractionHand.MAIN_HAND);
                     }
-                } else if (cycle > 32 && !foes.isEmpty() && foes.get(0).squaredDistanceTo(c.player) < 13 && c.player.getAttackCooldownProgress(0) >= 1f) {
-                    c.interactionManager.attackEntity(c.player, foes.get(0));
-                    c.player.swingHand(Hand.MAIN_HAND);
+                } else if (cycle > 32 && !foes.isEmpty() && foes.get(0).distanceToSqr(c.player) < 13 && c.player.getAttackStrengthScale(0) >= 1f) {
+                    c.gameMode.attack(c.player, foes.get(0));
+                    c.player.swing(InteractionHand.MAIN_HAND);
                 }
             });
         });
@@ -315,7 +313,7 @@ final class Footage {
     /** A bridge fight high above the ground: they come at you across the bridge and get knocked off. */
     private void bridge() throws Exception {
         BlockPos g = spot(-400, 200);
-        BlockPos p = g.up(34);
+        BlockPos p = g.above(34);
         cmd(String.format("fill %d %d %d %d %d %d white_wool", p.getX(), p.getY() - 1, p.getZ() - 4, p.getX(), p.getY() - 1, p.getZ() + 26));
         cmd(String.format("fill %d %d %d %d %d %d red_wool", p.getX() - 2, p.getY() - 1, p.getZ() + 27, p.getX() + 2, p.getY() - 1, p.getZ() + 31));
         cmd(String.format("fill %d %d %d %d %d %d blue_wool", p.getX() - 2, p.getY() - 1, p.getZ() - 9, p.getX() + 2, p.getY() - 1, p.getZ() - 5));
@@ -329,22 +327,22 @@ final class Footage {
                 var foes = foes(c);
                 if (foes.isEmpty() || foes.get(0).getY() < c.player.getY() - 3) {
                     release(c);
-                    if (!foes.isEmpty()) aim(c, foes.get(0).getEyePos(), 6f); // watch them fall
+                    if (!foes.isEmpty()) aim(c, foes.get(0).getEyePosition(), 6f); // watch them fall
                     return;
                 }
                 LivingEntity f = foes.get(0);
-                double dist = Math.sqrt(f.squaredDistanceTo(c.player));
+                double dist = Math.sqrt(f.distanceToSqr(c.player));
                 // stay on the bridge: walk straight, aim slightly to the side so hits knock them off it
                 boolean walk = dist > 3.3;
-                aim(c, f.getEyePos().add(walk ? 0 : 1.6, -0.3, 0), 14f);
-                c.options.forwardKey.setPressed(walk);
-                c.options.sprintKey.setPressed(dist > 5);
-                c.player.setPosition(p.getX() + 0.5, c.player.getY(), c.player.getZ()); // stay on the 1-wide bridge
-                c.player.setVelocity(0, c.player.getVelocity().y, c.player.getVelocity().z);
-                float cd = c.player.getAttackCooldownProgress(0);
+                aim(c, f.getEyePosition().add(walk ? 0 : 1.6, -0.3, 0), 14f);
+                c.options.keyUp.setDown(walk);
+                c.options.keySprint.setDown(dist > 5);
+                c.player.setPos(p.getX() + 0.5, c.player.getY(), c.player.getZ()); // stay on the 1-wide bridge
+                c.player.setDeltaMovement(0, c.player.getDeltaMovement().y, c.player.getDeltaMovement().z);
+                float cd = c.player.getAttackStrengthScale(0);
                 if (!walk && cd >= 1f) {
-                    c.interactionManager.attackEntity(c.player, f);
-                    c.player.swingHand(Hand.MAIN_HAND);
+                    c.gameMode.attack(c.player, f);
+                    c.player.swing(InteractionHand.MAIN_HAND);
                 }
             });
         });
@@ -356,7 +354,7 @@ final class Footage {
         BlockPos p = spot(0, -400);
         // throw towards the most open direction (no trees or hills for 30 blocks)
         float away = sp.getServer().computeOnServer(server -> {
-            var w = server.getOverworld();
+            var w = server.overworld();
             float best = 0;
             int bestScore = Integer.MIN_VALUE;
             for (int deg = 0; deg < 360; deg += 15) {
@@ -364,7 +362,7 @@ final class Footage {
                 int score = 0;
                 for (int d = 4; d <= 32; d += 2) {
                     int x = p.getX() + (int) Math.round(-Math.sin(r) * d), z = p.getZ() + (int) Math.round(Math.cos(r) * d);
-                    int top = w.getTopY(Heightmap.Type.MOTION_BLOCKING, x, z);
+                    int top = w.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
                     score -= Math.max(0, top - p.getY()) * 3 + Math.abs(top - p.getY());
                 }
                 if (score > bestScore) { bestScore = score; best = deg; }
@@ -384,20 +382,20 @@ final class Footage {
                 if (t < 30) { fight(c, t); return; }
                 release(c);
                 if (t < 48) { // spin round to the open side and aim up a little
-                    c.player.setYaw(c.player.getYaw() + MathHelper.clamp(MathHelper.wrapDegrees(away - c.player.getYaw()) * 0.35f, -16f, 16f));
-                    c.player.setPitch(MathHelper.lerp(0.3f, c.player.getPitch(), -14f));
+                    c.player.setYRot(c.player.getYRot() + Mth.clamp(Mth.wrapDegrees(away - c.player.getYRot()) * 0.35f, -16f, 16f));
+                    c.player.setXRot(Mth.lerp(0.3f, c.player.getXRot(), -14f));
                     if (t == 40) c.player.getInventory().setSelectedSlot(1);
                 } else if (t == 48) {
-                    c.interactionManager.interactItem(c.player, Hand.MAIN_HAND);
-                    c.player.swingHand(Hand.MAIN_HAND);
+                    c.gameMode.useItem(c.player, InteractionHand.MAIN_HAND);
+                    c.player.swing(InteractionHand.MAIN_HAND);
                 } else if (t < 90) {
-                    var pearls = c.world.getEntitiesByClass(net.minecraft.entity.projectile.thrown.EnderPearlEntity.class, c.player.getBoundingBox().expand(64), e -> true);
-                    if (!pearls.isEmpty()) aim(c, pearls.get(0).getEntityPos(), 6f);
-                    else c.player.setPitch(MathHelper.lerp(0.2f, c.player.getPitch(), 5f));
+                    var pearls = c.level.getEntitiesOfClass(net.minecraft.world.entity.projectile.throwableitemprojectile.ThrownEnderpearl.class, c.player.getBoundingBox().inflate(64), e -> true);
+                    if (!pearls.isEmpty()) aim(c, pearls.get(0).position(), 6f);
+                    else c.player.setXRot(Mth.lerp(0.2f, c.player.getXRot(), 5f));
                     if (t == 70) c.player.getInventory().setSelectedSlot(0);
                 } else {
                     var foes = foes(c);
-                    if (!foes.isEmpty()) aim(c, foes.get(1 % foes.size()).getEyePos(), 9f);
+                    if (!foes.isEmpty()) aim(c, foes.get(1 % foes.size()).getEyePosition(), 9f);
                 }
             });
         });

@@ -2,8 +2,7 @@ package net.evadeclient.util;
 
 import net.evadeclient.command.CommandManager;
 import net.evadeclient.module.mods.Performance;
-import net.minecraft.client.MinecraftClient;
-
+import net.minecraft.client.Minecraft;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -55,9 +54,9 @@ public final class BenchmarkAll {
      * Performance is off, or a benchmark is already running.
      */
     public static boolean start(int perMode) {
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
         Performance p = Performance.active();
-        if (mc.player == null || mc.world == null) { CommandManager.print("§cJoin a world first."); return false; }
+        if (mc.player == null || mc.level == null) { CommandManager.print("§cJoin a world first."); return false; }
         if (p == null) { CommandManager.print("§cTurn Performance on first: FPS Modes are part of it."); return false; }
         if (running() || Benchmark.running()) { CommandManager.print("§cA benchmark is already running."); return false; }
         seconds = Math.max(5, Math.min(60, perMode));
@@ -65,9 +64,9 @@ public final class BenchmarkAll {
         results.clear();
         index = 0;
         begin(p);
-        if (mc.currentScreen != null) mc.setScreen(null);
+        if (mc.screen != null) mc.setScreen(null);
         CommandManager.print("§7Benchmarking every FPS Mode, " + seconds + " s each (about " + estimateSeconds(seconds) + " s)."
-                + (mc.isInSingleplayer() ? " The camera turns while it measures." : " Stand still; nothing is sent to the server."));
+                + (mc.isLocalServer() ? " The camera turns while it measures." : " Stand still; nothing is sent to the server."));
         return true;
     }
 
@@ -89,9 +88,9 @@ public final class BenchmarkAll {
     /** Every client tick while Performance is on. */
     public static void tick() {
         if (!running()) return;
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
         Performance p = Performance.active();
-        if (p == null || mc.world == null || mc.player == null) { cancel(); return; }
+        if (p == null || mc.level == null || mc.player == null) { cancel(); return; }
         switch (phase) {
             case SETTLE -> {
                 if (--wait > 0) return;

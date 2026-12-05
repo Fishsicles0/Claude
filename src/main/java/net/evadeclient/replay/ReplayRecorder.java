@@ -1,25 +1,25 @@
 package net.evadeclient.replay;
 
+import net.evadeclient.util.Swing;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import net.evadeclient.EvadeClient;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.ClientConfigurationNetworkHandler;
-import net.minecraft.client.network.ClientPlayNetworkHandler;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.item.ItemStack;
-import net.minecraft.network.ClientConnection;
-import net.minecraft.network.RegistryByteBuf;
-import net.minecraft.network.listener.ClientPlayPacketListener;
-import net.minecraft.network.packet.Packet;
-import net.minecraft.network.packet.s2c.play.BundleS2CPacket;
-import net.minecraft.network.state.ConfigurationStates;
-import net.minecraft.network.state.NetworkState;
-import net.minecraft.network.state.PlayStateFactories;
-import net.minecraft.registry.DynamicRegistryManager;
-import net.minecraft.util.Hand;
-
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientConfigurationPacketListenerImpl;
+import net.minecraft.client.multiplayer.ClientPacketListener;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.network.Connection;
+import net.minecraft.network.ProtocolInfo;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.configuration.ConfigurationProtocols;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.protocol.game.ClientboundBundlePacket;
+import net.minecraft.network.protocol.game.GameProtocols;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.ItemStack;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -37,14 +37,14 @@ import java.util.List;
  * recording" marks where the saved replay begins and "Save" writes it, so you can start recording mid-match.
  */
 public final class ReplayRecorder {
-    private static final MinecraftClient mc = MinecraftClient.getInstance();
+    private static final Minecraft mc = Minecraft.getInstance();
     private static volatile Session session;
 
     private ReplayRecorder() {}
 
     /** One connection's capture. */
     static final class Session {
-        final ClientConnection connection;
+        final Connection connection;
         final ReplayFile.StreamWriter writer;
         final long started = System.currentTimeMillis();
         volatile int tick;
@@ -54,14 +54,14 @@ public final class ReplayRecorder {
         final List<int[]> pauses = new ArrayList<>();
         final List<ReplayFile.Marker> markers = new ArrayList<>();
         // encoder for play packets, rebuilt when the registries change (joining, reconfiguring)
-        DynamicRegistryManager boundTo;
-        NetworkState<ClientPlayPacketListener> playState;
+        RegistryAccess boundTo;
+        ProtocolInfo<ClientGamePacketListener> playState;
         // last written self state, to only write equipment changes
         final ItemStack[] lastEquip = new ItemStack[6];
         boolean lastSwinging;
         boolean failed;
 
-        Session(ClientConnection connection, Path tmp) throws IOException {
+        Session(Connection connection, Path tmp) throws IOException {
             this.connection = connection;
             this.writer = new ReplayFile.StreamWriter(tmp);
         }
@@ -88,11 +88,11 @@ public final class ReplayRecorder {
     // ------------------------------------------------------------------ packets (network thread)
 
     /** From the connection mixin, before a received packet is handled. */
-    public static void onPacket(ClientConnection connection, Packet<?> packet) {
+    public static void onPacket(Connection connection, Packet<?> packet) {
         if (ReplayPlayer.isReplayConnection(connection)) return;
         var listener = connection.getPacketListener();
-        boolean config = listener instanceof ClientConfigurationNetworkHandler;
-        boolean play = listener instanceof ClientPlayNetworkHandler;
+        boolean config = listener instanceof ClientConfigurationPacketListenerImpl;
+        boolean play = listener instanceof ClientPacketListener;
         if (!config && !play) return;
         Session s = session;
         if (s == null || s.connection != connection) {
@@ -107,10 +107,10 @@ public final class ReplayRecorder {
             if (config) {
                 write(s, ReplayFile.CONFIG, encodeConfig(packet));
             } else {
-                ClientPlayNetworkHandler h = (ClientPlayNetworkHandler) listener;
-                NetworkState<ClientPlayPacketListener> state = playState(s, h.getRegistryManager());
-                if (packet instanceof BundleS2CPacket bundle) {
-                    for (Packet<? super ClientPlayPacketListener> p : bundle.getPackets()) write(s, ReplayFile.PLAY, encode(state, p));
+                ClientPacketListener h = (ClientPacketListener) listener;
+                ProtocolInfo<ClientGamePacketListener> state = playState(s, h.registryAccess());
+                if (packet instanceof ClientboundBundlePacket bundle) {
+                    for (Packet<? super ClientGamePacketListener> p : bundle.subPackets()) write(s, ReplayFile.PLAY, encode(state, p));
                 } else write(s, ReplayFile.PLAY, encode(state, packet));
             }
         } catch (Throwable t) {
@@ -119,7 +119,7 @@ public final class ReplayRecorder {
         }
     }
 
-    private static synchronized Session begin(ClientConnection connection) {
+    private static synchronized Session begin(Connection connection) {
         Session old = session;
         if (old != null && old.connection == connection) return old;
         if (old != null) end(false);
@@ -136,9 +136,9 @@ public final class ReplayRecorder {
         }
     }
 
-    private static NetworkState<ClientPlayPacketListener> playState(Session s, DynamicRegistryManager registries) {
+    private static ProtocolInfo<ClientGamePacketListener> playState(Session s, RegistryAccess registries) {
         if (s.boundTo != registries || s.playState == null) {
-            s.playState = PlayStateFactories.S2C.bind(RegistryByteBuf.makeFactory(registries));
+            s.playState = GameProtocols.CLIENTBOUND_TEMPLATE.bind(RegistryFriendlyByteBuf.decorator(registries));
             s.boundTo = registries;
         }
         return s.playState;
@@ -148,16 +148,16 @@ public final class ReplayRecorder {
     private static byte[] encodeConfig(Packet<?> packet) {
         ByteBuf buf = Unpooled.buffer();
         try {
-            ((NetworkState) ConfigurationStates.S2C).codec().encode(buf, packet);
+            ((ProtocolInfo) ConfigurationProtocols.CLIENTBOUND).codec().encode(buf, packet);
             return bytes(buf);
         } finally { buf.release(); }
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
-    static byte[] encode(NetworkState<ClientPlayPacketListener> state, Packet<?> packet) {
+    static byte[] encode(ProtocolInfo<ClientGamePacketListener> state, Packet<?> packet) {
         ByteBuf buf = Unpooled.buffer();
         try {
-            ((NetworkState) state).codec().encode(buf, packet);
+            ((ProtocolInfo) state).codec().encode(buf, packet);
             return bytes(buf);
         } finally { buf.release(); }
     }
@@ -187,7 +187,7 @@ public final class ReplayRecorder {
     /** The local player's UUID while a live session is being captured (for recording your own voice). */
     static java.util.UUID livePlayer() {
         Session s = session;
-        return s == null || s.failed || mc.player == null || ReplayPlayer.active() ? null : mc.player.getUuid();
+        return s == null || s.failed || mc.player == null || ReplayPlayer.active() ? null : mc.player.getUUID();
     }
 
     // ------------------------------------------------------------------ the local player (client thread)
@@ -196,52 +196,52 @@ public final class ReplayRecorder {
     public static void tick() {
         Session s = session;
         if (s == null) return;
-        ClientPlayerEntity p = mc.player;
-        if (p != null && p.networkHandler != null && p.networkHandler.getConnection() == s.connection && !s.failed) {
+        LocalPlayer p = mc.player;
+        if (p != null && p.connection != null && p.connection.getConnection() == s.connection && !s.failed) {
             writeSelf(s, p);
         }
         s.tick++;
     }
 
-    private static void writeSelf(Session s, ClientPlayerEntity p) {
-        DynamicRegistryManager reg = p.networkHandler.getRegistryManager();
-        RegistryByteBuf buf = new RegistryByteBuf(Unpooled.buffer(64), reg);
+    private static void writeSelf(Session s, LocalPlayer p) {
+        RegistryAccess reg = p.connection.registryAccess();
+        RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(64), reg);
         try {
             buf.writeVarInt(p.getId());
             buf.writeDouble(p.getX());
             buf.writeDouble(p.getY());
             buf.writeDouble(p.getZ());
-            buf.writeFloat(p.getYaw());
-            buf.writeFloat(p.getPitch());
-            buf.writeFloat(p.getHeadYaw());
-            buf.writeFloat(p.getBodyYaw());
+            buf.writeFloat(p.getYRot());
+            buf.writeFloat(p.getXRot());
+            buf.writeFloat(p.getYHeadRot());
+            buf.writeFloat(p.getVisualRotationYInDegrees());
             buf.writeVarInt(p.getPose().ordinal());
-            int flags = (p.isSneaking() ? 1 : 0) | (p.isSprinting() ? 2 : 0) | (p.isOnGround() ? 4 : 0) | (p.isUsingItem() ? 8 : 0)
-                    | (p.getActiveHand() == Hand.OFF_HAND ? 16 : 0) | (p.isGliding() ? 32 : 0) | (p.isSwimming() ? 64 : 0);
+            int flags = (p.isShiftKeyDown() ? 1 : 0) | (p.isSprinting() ? 2 : 0) | (p.onGround() ? 4 : 0) | (p.isUsingItem() ? 8 : 0)
+                    | (p.getUsedItemHand() == InteractionHand.OFF_HAND ? 16 : 0) | (p.isFallFlying() ? 32 : 0) | (p.isSwimming() ? 64 : 0);
             buf.writeVarInt(flags);
             write(s, ReplayFile.SELF, bytes(buf));
         } finally { buf.release(); }
         // swings start the arm animation on the recorded player
-        if (p.handSwinging && !s.lastSwinging && p.handSwingTicks <= 1) {
-            RegistryByteBuf sb = new RegistryByteBuf(Unpooled.buffer(4), reg);
+        if (Swing.active(p) && !s.lastSwinging && Swing.ticks(p) <= 1) {
+            RegistryFriendlyByteBuf sb = new RegistryFriendlyByteBuf(Unpooled.buffer(4), reg);
             try {
                 sb.writeVarInt(p.getId());
-                sb.writeBoolean(p.preferredHand == Hand.OFF_HAND);
+                sb.writeBoolean(Swing.offHand(p));
                 write(s, ReplayFile.SWING, bytes(sb));
             } finally { sb.release(); }
         }
-        s.lastSwinging = p.handSwinging;
+        s.lastSwinging = Swing.active(p);
         // equipment, only when it changes
         EquipmentSlot[] slots = {EquipmentSlot.MAINHAND, EquipmentSlot.OFFHAND, EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
         for (int i = 0; i < slots.length; i++) {
-            ItemStack now = p.getEquippedStack(slots[i]);
-            if (s.lastEquip[i] != null && ItemStack.areEqual(s.lastEquip[i], now)) continue;
+            ItemStack now = p.getItemBySlot(slots[i]);
+            if (s.lastEquip[i] != null && ItemStack.matches(s.lastEquip[i], now)) continue;
             s.lastEquip[i] = now.copy();
-            RegistryByteBuf eb = new RegistryByteBuf(Unpooled.buffer(32), reg);
+            RegistryFriendlyByteBuf eb = new RegistryFriendlyByteBuf(Unpooled.buffer(32), reg);
             try {
                 eb.writeVarInt(p.getId());
                 eb.writeVarInt(i);
-                ItemStack.OPTIONAL_PACKET_CODEC.encode(eb, now);
+                ItemStack.OPTIONAL_STREAM_CODEC.encode(eb, now);
                 write(s, ReplayFile.EQUIP, bytes(eb));
             } catch (Exception e) {
                 // an item the client can't re-encode: skip it
@@ -284,11 +284,11 @@ public final class ReplayRecorder {
         s.recording = false;
         if (s.pausedSince >= 0) { s.pauses.add(new int[]{s.pausedSince, s.tick}); s.pausedSince = -1; }
         ReplayFile.Meta meta = new ReplayFile.Meta();
-        meta.minecraft = net.minecraft.SharedConstants.getGameVersion().name();
+        meta.minecraft = net.minecraft.SharedConstants.getCurrentVersion().name();
         meta.evade = EvadeClient.VERSION;
-        var entry = mc.getCurrentServerEntry();
-        meta.server = entry != null ? entry.address : "";
-        meta.world = mc.isInSingleplayer() && mc.getServer() != null ? mc.getServer().getSaveProperties().getLevelName() : "";
+        var entry = mc.getCurrentServer();
+        meta.server = entry != null ? entry.ip : "";
+        meta.world = mc.isLocalServer() && mc.getSingleplayerServer() != null ? mc.getSingleplayerServer().getWorldData().getLevelName() : "";
         String where = !meta.server.isBlank() ? meta.server : !meta.world.isBlank() ? meta.world : "Replay";
         meta.name = where + " " + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH.mm"));
         meta.recordedAt = System.currentTimeMillis();
@@ -299,7 +299,7 @@ public final class ReplayRecorder {
         meta.pauses.addAll(s.pauses);
         if (mc.player != null) {
             meta.playerName = mc.player.getGameProfile().name();
-            meta.playerUuid = mc.player.getUuidAsString();
+            meta.playerUuid = mc.player.getStringUUID();
         }
         Path target = uniqueFile(meta.name);
         try { s.writer.sync(); } catch (IOException e) { return null; }

@@ -1,26 +1,21 @@
 package net.evadeclient.render.ui;
 
 import com.mojang.blaze3d.pipeline.RenderPipeline;
-import com.mojang.blaze3d.platform.DepthTestFunction;
+import com.mojang.blaze3d.pipeline.RenderTarget;
+import com.mojang.blaze3d.pipeline.TextureTarget;
+import net.evadeclient.render.ScreenPass;
 import com.mojang.blaze3d.systems.GpuDevice;
-import com.mojang.blaze3d.systems.RenderPass;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.textures.FilterMode;
 import com.mojang.blaze3d.textures.GpuTextureView;
-import com.mojang.blaze3d.vertex.VertexFormat;
 import net.evadeclient.EvadeClient;
 import net.evadeclient.gui.Motion;
 import net.evadeclient.util.GpuInfo;
 import net.evadeclient.util.Theme;
 import net.evadeclient.util.Tokens;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.Framebuffer;
-import net.minecraft.client.gl.SimpleFramebuffer;
-import net.minecraft.client.render.VertexFormats;
-import net.minecraft.client.texture.TextureSetup;
-import net.minecraft.util.Identifier;
-
-import java.util.OptionalInt;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.render.TextureSetup;
+import net.minecraft.resources.Identifier;
 
 /**
  * Evade Glass: the backdrop source and the material's settings.
@@ -250,15 +245,10 @@ public final class Glass {
     // ------------------------------------------------------------------ backdrop
 
     private static RenderPipeline kawase(boolean up) {
-        return RenderPipeline.builder()
-                .withLocation(Identifier.of("evade", up ? "pipeline/glass_kawase_up" : "pipeline/glass_kawase_down"))
-                .withVertexShader("core/screenquad")
-                .withFragmentShader(Identifier.of("evade", "core/glass_kawase"))
+        return ScreenPass.builder()
+                .withLocation(Identifier.fromNamespaceAndPath("evade", up ? "pipeline/glass_kawase_up" : "pipeline/glass_kawase_down"))
+                .withFragmentShader(Identifier.fromNamespaceAndPath("evade", "core/glass_kawase"))
                 .withShaderDefine(up ? "UP" : "DOWN")
-                .withSampler("InSampler")
-                .withDepthWrite(false)
-                .withDepthTestFunction(DepthTestFunction.NO_DEPTH_TEST)
-                .withVertexFormat(VertexFormats.EMPTY, VertexFormat.DrawMode.TRIANGLES)
                 .build();
     }
 
@@ -266,7 +256,7 @@ public final class Glass {
 
     /** One slot's chain: half (light blur, refracted by the lip), quarter (the frost), eighth and sixteenth. */
     private static final class Chain {
-        SimpleFramebuffer half, quarter, eighth, sixteenth;
+        TextureTarget half, quarter, eighth, sixteenth;
         int w, h;
         TextureSetup setup;
 
@@ -278,20 +268,20 @@ public final class Glass {
             quarter = fb(quarter, "quarter", fw / 4, fh / 4);
             eighth = fb(eighth, "eighth", fw / 8, fh / 8);
             sixteenth = fb(sixteenth, "sixteenth", fw / 16, fh / 16);
-            var lin = RenderSystem.getSamplerCache().get(FilterMode.LINEAR);
-            setup = TextureSetup.of(quarter.getColorAttachmentView(), lin, half.getColorAttachmentView(), lin);
+            var lin = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR);
+            setup = TextureSetup.doubleTexture(quarter.getColorTextureView(), lin, half.getColorTextureView(), lin);
             return true;
         }
 
-        private static SimpleFramebuffer fb(SimpleFramebuffer old, String name, int w, int h) {
+        private static TextureTarget fb(TextureTarget old, String name, int w, int h) {
             w = Math.max(1, w); h = Math.max(1, h);
-            if (old == null) return new SimpleFramebuffer("Evade Glass " + name, w, h, false);
+            if (old == null) return ScreenPass.target("Evade Glass " + name, w, h, false);
             old.resize(w, h);
             return old;
         }
 
         void delete() {
-            for (SimpleFramebuffer f : new SimpleFramebuffer[]{half, quarter, eighth, sixteenth}) if (f != null) f.delete();
+            for (TextureTarget f : new TextureTarget[]{half, quarter, eighth, sixteenth}) if (f != null) f.destroyBuffers();
             half = quarter = eighth = sixteenth = null;
             setup = null;
         }
@@ -307,10 +297,10 @@ public final class Glass {
     static TextureSetup textures(int slot) {
         if (broken) return null;
         try {
-            Framebuffer main = MinecraftClient.getInstance().getFramebuffer();
+            RenderTarget main = Minecraft.getInstance().getMainRenderTarget();
             Chain c = chains[slot];
             if (c == null) c = chains[slot] = new Chain();
-            return c.ensure(main.textureWidth, main.textureHeight) ? c.setup : null;
+            return c.ensure(main.width, main.height) ? c.setup : null;
         } catch (RuntimeException e) {
             fail("couldn't create the backdrop textures", e);
             return null;
@@ -330,19 +320,19 @@ public final class Glass {
     }
 
     /** Fills slot {@code slot}'s backdrop from {@code main} as it is now. No render pass may be open. */
-    public static void capture(int slot, Framebuffer main) {
+    public static void capture(int slot, RenderTarget main) {
         captured[slot] = true;
         Chain c = chains[slot];
-        GpuTextureView src = main.getColorAttachmentView();
+        GpuTextureView src = main.getColorTextureView();
         if (c == null || c.half == null || src == null || broken) return;
         try {
             GpuDevice device = RenderSystem.getDevice();
             pass(device, DOWN, src, c.half);
-            pass(device, DOWN, c.half.getColorAttachmentView(), c.quarter);
-            pass(device, DOWN, c.quarter.getColorAttachmentView(), c.eighth);
-            pass(device, DOWN, c.eighth.getColorAttachmentView(), c.sixteenth);
-            pass(device, UP, c.sixteenth.getColorAttachmentView(), c.eighth);
-            pass(device, UP, c.eighth.getColorAttachmentView(), c.quarter);
+            pass(device, DOWN, c.half.getColorTextureView(), c.quarter);
+            pass(device, DOWN, c.quarter.getColorTextureView(), c.eighth);
+            pass(device, DOWN, c.eighth.getColorTextureView(), c.sixteenth);
+            pass(device, UP, c.sixteenth.getColorTextureView(), c.eighth);
+            pass(device, UP, c.eighth.getColorTextureView(), c.quarter);
             captures++;
             capCur++;
         } catch (RuntimeException e) {
@@ -350,20 +340,15 @@ public final class Glass {
         }
     }
 
-    private static void pass(GpuDevice device, RenderPipeline pipeline, GpuTextureView src, Framebuffer dst) {
-        try (RenderPass pass = device.createCommandEncoder().createRenderPass(() -> "Evade Glass backdrop", dst.getColorAttachmentView(), OptionalInt.empty())) {
-            pass.setPipeline(pipeline);
-            RenderSystem.bindDefaultUniforms(pass);
-            pass.bindTexture("InSampler", src, RenderSystem.getSamplerCache().get(FilterMode.LINEAR));
-            pass.draw(0, 3);
-        }
+    private static void pass(GpuDevice device, RenderPipeline pipeline, GpuTextureView src, RenderTarget dst) {
+        ScreenPass.draw(() -> "Evade Glass backdrop", pipeline, src, RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR),
+                dst.getColorTextureView());
     }
 
     /** Whether the backdrop pipelines compiled. */
     public static boolean backdropCompiled() {
         try {
-            var d = RenderSystem.getDevice();
-            return d.precompilePipeline(DOWN).isValid() && d.precompilePipeline(UP).isValid();
+            return ScreenPass.compiled(DOWN) && ScreenPass.compiled(UP);
         } catch (Throwable t) {
             return false;
         }

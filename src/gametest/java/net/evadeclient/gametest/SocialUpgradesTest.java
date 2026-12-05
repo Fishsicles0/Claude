@@ -14,10 +14,9 @@ import net.evadeclient.social.SocialJoin;
 import net.evadeclient.social.SocialState;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
-import net.minecraft.client.network.PlayerListEntry;
-import net.minecraft.text.Style;
-import net.minecraft.text.Text;
-
+import net.minecraft.client.multiplayer.PlayerInfo;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Style;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -46,7 +45,7 @@ public final class SocialUpgradesTest {
             Friends.get().activate();
             SocialClient.setLoopback(true);
             SocialChat.clear();
-            UUID me = c.getSession().getUuidOrNull() != null ? c.getSession().getUuidOrNull() : new UUID(0, 2);
+            UUID me = c.getUser().getProfileId() != null ? c.getUser().getProfileId() : new UUID(0, 2);
             SocialClient.injectForTest(SocialTest.state(me));
         });
 
@@ -98,36 +97,36 @@ public final class SocialUpgradesTest {
             boolean chatHasJoin = SocialJoin.lastOfferLineForTest().contains("[Join]")
                     && SocialJoin.lastOfferLineForTest().contains("play.example.net");
             return SocialJoin.offersForTest() + "|" + (summon == null ? "none" : summon.who() + "@" + summon.address()) + "|" + chatHasJoin
-                    + "|" + (c.world != null);
+                    + "|" + (c.level != null);
         });
         int before = Integer.parseInt(join.split("\\|")[0]);
         check(join.endsWith("|truefalsefalsefalse") && join2.startsWith((before + 2) + "|Dex@play.example.net|true|true"),
                 "Join: friend-online and party-summon offers in chat, valid addresses only, nothing connects (" + join + " / " + join2 + ")");
-        ctx.runOnClient(c -> c.getNetworkHandler().sendChatCommand(SocialJoin.COMMAND + " join 0000000000000000")); // not ours: ignored
+        ctx.runOnClient(c -> c.getConnection().sendCommand(SocialJoin.COMMAND + " join 0000000000000000")); // not ours: ignored
         ctx.waitTicks(1);
-        check(ctx.computeOnClient(c -> c.world != null && !(c.currentScreen instanceof net.minecraft.client.gui.screen.ConfirmScreen)),
+        check(ctx.computeOnClient(c -> c.level != null && !(c.screen instanceof net.minecraft.client.gui.screens.ConfirmScreen)),
                 "Join: a made-up offer code opens nothing");
 
         // 4. Friend Colours: a friend's name in chat and in the tab list takes the colour; the rest keeps its style.
         String colours = ctx.computeOnClient(c -> {
             Friends f = Friends.get();
             int rgb = f.friendColor.get() & 0xFFFFFF;
-            Text line = FriendColors.chat(Text.literal("<Dex> hi Mira"));
+            Component line = FriendColors.chat(Component.literal("<Dex> hi Mira"));
             List<String> coloured = new ArrayList<>();
             line.visit((style, s) -> {
-                if (style.getColor() != null && style.getColor().getRgb() == rgb) coloured.add(s);
+                if (style.getColor() != null && style.getColor().getValue() == rgb) coloured.add(s);
                 return Optional.empty();
             }, Style.EMPTY);
-            PlayerListEntry dex = new PlayerListEntry(new GameProfile(DEX, "Dex"), false);
-            Text tab = FriendColors.tab(dex, Text.literal("[VIP] Dex"));
+            PlayerInfo dex = new PlayerInfo(new GameProfile(DEX, "Dex"), false);
+            Component tab = FriendColors.tab(dex, Component.literal("[VIP] Dex"));
             List<String> tabColoured = new ArrayList<>();
             tab.visit((style, s) -> {
-                if (style.getColor() != null && style.getColor().getRgb() == rgb) tabColoured.add(s);
+                if (style.getColor() != null && style.getColor().getValue() == rgb) tabColoured.add(s);
                 return Optional.empty();
             }, Style.EMPTY);
             f.friendColors.set(false);
-            boolean offSame = FriendColors.chat(Text.literal("<Dex> hi")).getString().equals("<Dex> hi")
-                    && FriendColors.chat(Text.literal("<Dex> hi")).getSiblings().isEmpty();
+            boolean offSame = FriendColors.chat(Component.literal("<Dex> hi")).getString().equals("<Dex> hi")
+                    && FriendColors.chat(Component.literal("<Dex> hi")).getSiblings().isEmpty();
             f.friendColors.set(true);
             f.highlightedPlayers.set("Notch, jeb_");
             boolean highlighted = FriendColors.isFriend(null, "notch") && !FriendColors.isFriend(null, "Dinnerbone");
@@ -145,15 +144,15 @@ public final class SocialUpgradesTest {
             t.friendsFirst.set(true);
             t.hideNpcs.set(true);
             t.playerCount.set(true);
-            UUID me = c.player.getUuid();
-            List<PlayerListEntry> list = List.of(
-                    new PlayerListEntry(new GameProfile(UUID.fromString("4a1b2c3d-0000-4000-8000-000000000001"), "Alex"), false),
-                    new PlayerListEntry(new GameProfile(UUID.fromString("4a1b2c3d-0000-2000-8000-000000000002"), "abcdefghij"), false),
-                    new PlayerListEntry(new GameProfile(UUID.fromString("4a1b2c3d-0000-4000-8000-000000000003"), "§8[NPC]"), false),
-                    new PlayerListEntry(new GameProfile(DEX, "Dex"), false),
-                    new PlayerListEntry(new GameProfile(me, c.player.getGameProfile().name()), false));
+            UUID me = c.player.getUUID();
+            List<PlayerInfo> list = List.of(
+                    new PlayerInfo(new GameProfile(UUID.fromString("4a1b2c3d-0000-4000-8000-000000000001"), "Alex"), false),
+                    new PlayerInfo(new GameProfile(UUID.fromString("4a1b2c3d-0000-2000-8000-000000000002"), "abcdefghij"), false),
+                    new PlayerInfo(new GameProfile(UUID.fromString("4a1b2c3d-0000-4000-8000-000000000003"), "§8[NPC]"), false),
+                    new PlayerInfo(new GameProfile(DEX, "Dex"), false),
+                    new PlayerInfo(new GameProfile(me, c.player.getGameProfile().name()), false));
             List<String> names = TabTweaks.arrange(list).stream().map(e -> e.getProfile().name()).toList();
-            String header = TabTweaks.header(Text.literal("Welcome")).getString();
+            String header = TabTweaks.header(Component.literal("Welcome")).getString();
             t.scale.set(0.75);
             float k = TabTweaks.listScale();
             t.scale.reset();
@@ -194,7 +193,7 @@ public final class SocialUpgradesTest {
 
         // 7. Hypixel Stats' chat stat never changes chat off Hypixel.
         boolean hs = ctx.computeOnClient(c -> {
-            Text t = Text.literal("[VIP] Dex: gg");
+            Component t = Component.literal("[VIP] Dex: gg");
             return HypixelStats.chatDecorate(t) == t;
         });
         check(hs, "Hypixel Stats: Show In Chat leaves chat alone off Hypixel");

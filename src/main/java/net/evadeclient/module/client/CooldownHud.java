@@ -15,26 +15,26 @@ import net.evadeclient.util.ColorUtil;
 import net.evadeclient.util.Cooldowns;
 import net.evadeclient.util.Targets;
 import net.evadeclient.util.Theme;
-import net.minecraft.client.gl.RenderPipelines;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.hud.InGameHud;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.client.resource.language.I18n;
-import net.minecraft.client.sound.PositionedSoundInstance;
-import net.minecraft.entity.effect.StatusEffect;
-import net.minecraft.entity.effect.StatusEffectInstance;
-import net.minecraft.entity.effect.StatusEffects;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.registry.Registries;
-import net.minecraft.registry.entry.RegistryEntry;
-import net.minecraft.sound.SoundEvent;
-import net.minecraft.sound.SoundEvents;
-import net.minecraft.text.Text;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.math.MathHelper;
+import net.minecraft.client.gui.Gui;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.resources.language.I18n;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.core.Holder;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.Mth;
+import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -57,7 +57,7 @@ import java.util.Set;
 public class CooldownHud extends HudElementModule {
     private static final int DEFAULT_Y = 44;
     private static final int READY_COLOR = 0xFF55FF55, EXPIRING_COLOR = 0xFFFF5555;
-    private static final Identifier ENDER_PEARL = Identifier.ofVanilla("ender_pearl"), WIND_CHARGE = Identifier.ofVanilla("wind_charge");
+    private static final Identifier ENDER_PEARL = Identifier.withDefaultNamespace("ender_pearl"), WIND_CHARGE = Identifier.withDefaultNamespace("wind_charge");
 
     /** The registered instance, for the hotbar hook (one per client). */
     private static CooldownHud instance;
@@ -101,43 +101,43 @@ public class CooldownHud extends HudElementModule {
      * One line of the widget. {@code sprite} is an effect drawn with its effect icon (else {@code icon} is drawn);
      * {@code rank} orders the Fixed sort; {@code expiring} rows blink red.
      */
-    private record Row(ItemStack icon, @Nullable RegistryEntry<StatusEffect> sprite, String name, int remaining,
+    private record Row(ItemStack icon, @Nullable Holder<MobEffect> sprite, String name, int remaining,
                        int total, int color, int rank, boolean expiring) {
         boolean ready() { return remaining == 0; }
     }
 
-    private record EffectTimer(RegistryEntry<StatusEffect> effect, Item icon, String name, int color) {}
+    private record EffectTimer(Holder<MobEffect> effect, Item icon, String name, int color) {}
 
     /** The PvP set, drawn with item icons and short names. */
     private static final List<EffectTimer> EFFECTS = List.of(
-            new EffectTimer(StatusEffects.ABSORPTION, Items.GOLDEN_APPLE, "Gapple", 0xFFFFC000),
-            new EffectTimer(StatusEffects.REGENERATION, Items.GHAST_TEAR, "Regen", 0xFFFF6FA8),
-            new EffectTimer(StatusEffects.STRENGTH, Items.BLAZE_POWDER, "Strength", 0xFFFF5040),
-            new EffectTimer(StatusEffects.SPEED, Items.SUGAR, "Speed", 0xFF7FD4FF),
-            new EffectTimer(StatusEffects.FIRE_RESISTANCE, Items.MAGMA_CREAM, "Fire Res", 0xFFFF9A3C),
-            new EffectTimer(StatusEffects.RESISTANCE, Items.SHIELD, "Resist", 0xFFB0B0C0));
+            new EffectTimer(MobEffects.ABSORPTION, Items.GOLDEN_APPLE, "Gapple", 0xFFFFC000),
+            new EffectTimer(MobEffects.REGENERATION, Items.GHAST_TEAR, "Regen", 0xFFFF6FA8),
+            new EffectTimer(MobEffects.STRENGTH, Items.BLAZE_POWDER, "Strength", 0xFFFF5040),
+            new EffectTimer(MobEffects.SPEED, Items.SUGAR, "Speed", 0xFF7FD4FF),
+            new EffectTimer(MobEffects.FIRE_RESISTANCE, Items.MAGMA_CREAM, "Fire Res", 0xFFFF9A3C),
+            new EffectTimer(MobEffects.RESISTANCE, Items.SHIELD, "Resist", 0xFFB0B0C0));
 
     /** Bar colours of well-known cooldowns for Bar Color: Per Type (others use the accent). */
     private static final Map<Identifier, Integer> TYPE_COLORS = Map.of(
             ENDER_PEARL, 0xFF2FD3A0,
             WIND_CHARGE, 0xFFB8D4FF,
-            Identifier.ofVanilla("chorus_fruit"), 0xFFB57EDC,
-            Identifier.ofVanilla("shield"), 0xFFB0B0C0,
-            Identifier.ofVanilla("goat_horn"), 0xFFD9B26B,
-            Identifier.ofVanilla("golden_apple"), 0xFFFFC000,
-            Identifier.ofVanilla("enchanted_golden_apple"), 0xFFFF8AF0,
-            Identifier.ofVanilla("totem_of_undying"), 0xFFF2D45C);
+            Identifier.withDefaultNamespace("chorus_fruit"), 0xFFB57EDC,
+            Identifier.withDefaultNamespace("shield"), 0xFFB0B0C0,
+            Identifier.withDefaultNamespace("goat_horn"), 0xFFD9B26B,
+            Identifier.withDefaultNamespace("golden_apple"), 0xFFFFC000,
+            Identifier.withDefaultNamespace("enchanted_golden_apple"), 0xFFFF8AF0,
+            Identifier.withDefaultNamespace("totem_of_undying"), 0xFFF2D45C);
 
     /** Recently finished cooldowns -> time they finished, for the READY flash. */
     private final Map<Identifier, Long> justReady = new HashMap<>();
     /** Each cooldown active last tick and its full length in ticks, to spot the ones that just finished. */
     private Map<Identifier, Integer> lastTotals = Map.of();
     /** The player the state here belongs to; a new one (respawn, dimension change, new server) starts clean. */
-    private ClientPlayerEntity lastPlayer;
+    private LocalPlayer lastPlayer;
     private final Map<Identifier, ItemStack> iconCache = new LinkedHashMap<>();
     /** Each effect's longest duration since it was (re)applied, so its bar runs from full to empty. */
-    private final Map<RegistryEntry<StatusEffect>, Integer> maxSeen = new HashMap<>();
-    private final Map<RegistryEntry<StatusEffect>, Integer> effectLast = new HashMap<>();
+    private final Map<Holder<MobEffect>, Integer> maxSeen = new HashMap<>();
+    private final Map<Holder<MobEffect>, Integer> effectLast = new HashMap<>();
 
     public CooldownHud() {
         super("Cooldowns", "Timers for pearls, wind charges, spears, gapples and more.", CENTER, DEFAULT_Y);
@@ -185,7 +185,7 @@ public class CooldownHud extends HudElementModule {
 
     @Override
     public void onTick() {
-        ClientPlayerEntity p = mc.player;
+        LocalPlayer p = mc.player;
         if (p == null) return;
         Map<Identifier, Cooldowns.Cooldown> active = Cooldowns.activeCached();
         if (p != lastPlayer) {
@@ -223,12 +223,12 @@ public class CooldownHud extends HudElementModule {
     }
 
     /** Whether Alert For covers the cooldown {@code id}. */
-    private boolean alertsFor(ClientPlayerEntity p, Identifier id) {
+    private boolean alertsFor(LocalPlayer p, Identifier id) {
         return switch (alertFor.get()) {
             case "Held Item" -> {
-                var mgr = p.getItemCooldownManager();
-                ItemStack main = p.getMainHandStack(), off = p.getOffHandStack();
-                yield (!main.isEmpty() && id.equals(mgr.getGroup(main))) || (!off.isEmpty() && id.equals(mgr.getGroup(off)));
+                var mgr = p.getCooldowns();
+                ItemStack main = p.getMainHandItem(), off = p.getOffhandItem();
+                yield (!main.isEmpty() && id.equals(mgr.getCooldownGroup(main))) || (!off.isEmpty() && id.equals(mgr.getCooldownGroup(off)));
             }
             case "Pearls & Wind Charges" -> id.equals(ENDER_PEARL) || id.equals(WIND_CHARGE);
             default -> true;
@@ -242,20 +242,20 @@ public class CooldownHud extends HudElementModule {
         float pitch;
         switch (readySound.get()) {
             case "Off" -> { return; }
-            case "Bell" -> { event = SoundEvents.BLOCK_NOTE_BLOCK_BELL.value(); pitch = 1.2f; }
-            case "Orb" -> { event = SoundEvents.ENTITY_EXPERIENCE_ORB_PICKUP; pitch = 1.3f; }
+            case "Bell" -> { event = SoundEvents.NOTE_BLOCK_BELL.value(); pitch = 1.2f; }
+            case "Orb" -> { event = SoundEvents.EXPERIENCE_ORB_PICKUP; pitch = 1.3f; }
             case "Click" -> { event = SoundEvents.UI_BUTTON_CLICK.value(); pitch = 1.4f; }
-            default -> { event = SoundEvents.BLOCK_NOTE_BLOCK_PLING.value(); pitch = 2f; }
+            default -> { event = SoundEvents.NOTE_BLOCK_PLING.value(); pitch = 2f; }
         }
-        mc.getSoundManager().play(PositionedSoundInstance.ui(event, pitch, volume));
+        mc.getSoundManager().play(SimpleSoundInstance.forUI(event, pitch, volume));
     }
 
     /** Remembers each timed effect's longest duration since it was applied (re-applying or extending resets it). */
-    private void trackEffects(ClientPlayerEntity p) {
-        Set<RegistryEntry<StatusEffect>> seen = new HashSet<>();
-        for (StatusEffectInstance inst : p.getStatusEffects()) {
-            if (inst.isInfinite()) continue;
-            RegistryEntry<StatusEffect> type = inst.getEffectType();
+    private void trackEffects(LocalPlayer p) {
+        Set<Holder<MobEffect>> seen = new HashSet<>();
+        for (MobEffectInstance inst : p.getActiveEffects()) {
+            if (inst.isInfiniteDuration()) continue;
+            Holder<MobEffect> type = inst.getEffect();
             seen.add(type);
             int d = inst.getDuration();
             Integer last = effectLast.get(type);
@@ -274,7 +274,7 @@ public class CooldownHud extends HudElementModule {
 
     // ---- rows -----------------------------------------------------------------------------------------------
 
-    private List<Row> rows(ClientPlayerEntity p, boolean preview) {
+    private List<Row> rows(LocalPlayer p, boolean preview) {
         List<Row> rows = new ArrayList<>();
         Map<Identifier, Cooldowns.Cooldown> active = Cooldowns.activeCached();
         List<Identifier> order = new ArrayList<>(active.keySet());
@@ -282,7 +282,7 @@ public class CooldownHud extends HudElementModule {
         for (int i = 0; i < order.size(); i++) {
             Cooldowns.Cooldown cd = active.get(order.get(i));
             ItemStack icon = iconFor(cd.group());
-            rows.add(new Row(icon, null, icon.getName().getString(), cd.remaining(), cd.total(),
+            rows.add(new Row(icon, null, icon.getHoverName().getString(), cd.remaining(), cd.total(),
                     TYPE_COLORS.getOrDefault(cd.group(), Theme.RED), i, false));
         }
         // Cooldowns the server added through the Evade Server API, after the item cooldowns.
@@ -299,15 +299,15 @@ public class CooldownHud extends HudElementModule {
             ready.sort(Comparator.comparing(Identifier::toString));
             for (int i = 0; i < ready.size(); i++) {
                 ItemStack icon = iconFor(ready.get(i));
-                rows.add(new Row(icon, null, icon.getName().getString(), 0, 1, READY_COLOR, i, false));
+                rows.add(new Row(icon, null, icon.getHoverName().getString(), 0, 1, READY_COLOR, i, false));
             }
         }
 
         if (weapon.get()) {
-            ItemStack held = p.getMainHandStack();
-            float progress = p.getAttackCooldownProgress(0f);
+            ItemStack held = p.getMainHandItem();
+            float progress = p.getAttackStrengthScale(0f);
             if (Targets.isWeapon(held) && progress < 1f) {
-                float perTick = p.getAttackCooldownProgressPerTick();
+                float perTick = p.getCurrentItemAttackStrengthDelay();
                 int total = Math.max(1, Math.round(perTick));
                 int remaining = Math.max(1, Math.round((1f - progress) * perTick));
                 rows.add(new Row(held, null, "Charge", remaining, total, 0xFFFFFFFF, 10_000, false));
@@ -331,41 +331,41 @@ public class CooldownHud extends HudElementModule {
     }
 
     /** The PvP set first (item icons, short names), then, unless Effect Timers is PvP Set, the other effects. */
-    private void addEffects(ClientPlayerEntity p, List<Row> rows) {
+    private void addEffects(LocalPlayer p, List<Row> rows) {
         int warnTicks = expiringWarning.getInt() * 20;
-        Set<RegistryEntry<StatusEffect>> pvp = new HashSet<>();
+        Set<Holder<MobEffect>> pvp = new HashSet<>();
         for (int i = 0; i < EFFECTS.size(); i++) {
             EffectTimer et = EFFECTS.get(i);
             pvp.add(et.effect);
-            StatusEffectInstance inst = p.getStatusEffect(et.effect);
-            if (inst == null || inst.isInfinite()) continue;
+            MobEffectInstance inst = p.getEffect(et.effect);
+            if (inst == null || inst.isInfiniteDuration()) continue;
             rows.add(effectRow(inst, new ItemStack(et.icon), null, et.name, et.color, 20_000 + i, warnTicks));
         }
         String mode = effects.get();
         if (mode.equals("PvP Set")) return;
-        for (StatusEffectInstance inst : p.getStatusEffects()) {
-            RegistryEntry<StatusEffect> type = inst.getEffectType();
-            if (pvp.contains(type) || inst.isInfinite() || !inst.shouldShowIcon()) continue;
+        for (MobEffectInstance inst : p.getActiveEffects()) {
+            Holder<MobEffect> type = inst.getEffect();
+            if (pvp.contains(type) || inst.isInfiniteDuration() || !inst.showIcon()) continue;
             if (mode.equals("All Beneficial") && !type.value().isBeneficial()) continue;
-            String name = I18n.translate(inst.getTranslationKey());
+            String name = I18n.get(inst.getDescriptionId());
             int color = 0xFF000000 | type.value().getColor();
-            rows.add(effectRow(inst, ItemStack.EMPTY, type, name, color, 30_000 + Registries.STATUS_EFFECT.getRawId(type.value()), warnTicks));
+            rows.add(effectRow(inst, ItemStack.EMPTY, type, name, color, 30_000 + BuiltInRegistries.MOB_EFFECT.getId(type.value()), warnTicks));
         }
     }
 
-    private Row effectRow(StatusEffectInstance inst, ItemStack icon, @Nullable RegistryEntry<StatusEffect> sprite, String name,
+    private Row effectRow(MobEffectInstance inst, ItemStack icon, @Nullable Holder<MobEffect> sprite, String name,
                           int color, int rank, int warnTicks) {
         int d = inst.getDuration();
-        int total = Math.max(1, Math.max(d, maxSeen.getOrDefault(inst.getEffectType(), d)));
+        int total = Math.max(1, Math.max(d, maxSeen.getOrDefault(inst.getEffect(), d)));
         return new Row(icon, sprite, withLevel(name, inst), d, total, color, rank, warnTicks > 0 && d <= warnTicks);
     }
 
     /** "Strength II" with Show Amplifier (Roman numerals as vanilla writes them, plain numbers past X). */
-    private String withLevel(String name, StatusEffectInstance inst) {
+    private String withLevel(String name, MobEffectInstance inst) {
         int amp = inst.getAmplifier();
         if (!showAmplifier.get() || amp <= 0) return name;
         String key = "enchantment.level." + (amp + 1);
-        return name + " " + (amp <= 9 && I18n.hasTranslation(key) ? I18n.translate(key) : String.valueOf(amp + 1));
+        return name + " " + (amp <= 9 ? I18n.get(key) : String.valueOf(amp + 1));
     }
 
     /** Test hook: each row the widget would show right now as "name: time", in order. */
@@ -380,14 +380,14 @@ public class CooldownHud extends HudElementModule {
     // ---- rendering -------------------------------------------------------------------------------------------
 
     @Override
-    public void render(DrawContext ctx, int left, int top, boolean preview) {
+    public void render(GuiGraphics ctx, int left, int top, boolean preview) {
         var p = mc.player;
         if (p == null) { empty = true; return; }
         List<Row> rows = rows(p, preview);
         if (rows.isEmpty()) { empty = true; return; }
 
         boolean smooth = smoothFont.get();
-        float partial = mc.getRenderTickCounter().getTickProgress(true);
+        float partial = mc.getDeltaTracker().getGameTimeDeltaPartialTick(true);
         boolean blinkOff = (System.currentTimeMillis() / 250) % 2 == 0;
         switch (style.get()) {
             case "Compact" -> renderCompact(ctx, left, top, rows, smooth, partial, blinkOff);
@@ -396,8 +396,8 @@ public class CooldownHud extends HudElementModule {
         }
     }
 
-    private void renderRows(DrawContext ctx, int left, int top, List<Row> rows, boolean smooth, float partial, boolean blinkOff) {
-        var tr = mc.textRenderer;
+    private void renderRows(GuiGraphics ctx, int left, int top, List<Row> rows, boolean smooth, float partial, boolean blinkOff) {
+        var tr = mc.font;
         width = rowWidth.getInt();
         height = rows.size() * 20 + 3;
         if (background.get()) HudDraw.panel(ctx, left, top, width, height);
@@ -405,19 +405,19 @@ public class CooldownHud extends HudElementModule {
         for (Row r : rows) {
             boolean dim = r.expiring && blinkOff;
             if (!dim) drawIcon(ctx, r, left + 3, y);
-            Text label = HudDraw.styled(label(r), smooth);
-            int lw = tr.getWidth(label);
-            Text name = HudDraw.styled(HudDraw.trim(r.name, width - 30 - lw, smooth), smooth);
-            ctx.drawTextWithShadow(tr, name, left + 22, y + 1, r.ready() ? ColorUtil.TEXT : textColor(r, ColorUtil.TEXT, dim));
-            ctx.drawTextWithShadow(tr, label, left + width - 4 - lw, y + 1, textColor(r, ColorUtil.TEXT, dim));
+            Component label = HudDraw.styled(label(r), smooth);
+            int lw = tr.width(label);
+            Component name = HudDraw.styled(HudDraw.trim(r.name, width - 30 - lw, smooth), smooth);
+            ctx.drawString(tr, name, left + 22, y + 1, r.ready() ? ColorUtil.TEXT : textColor(r, ColorUtil.TEXT, dim));
+            ctx.drawString(tr, label, left + width - 4 - lw, y + 1, textColor(r, ColorUtil.TEXT, dim));
             if (!r.ready()) HudDraw.bar(ctx, left + 22, y + 12, width - 26, 3, fraction(r, partial), barColor(r, partial));
             y += 20;
         }
     }
 
     /** Icon, time and bar, no name; as wide as the longest time. */
-    private void renderCompact(DrawContext ctx, int left, int top, List<Row> rows, boolean smooth, float partial, boolean blinkOff) {
-        var tr = mc.textRenderer;
+    private void renderCompact(GuiGraphics ctx, int left, int top, List<Row> rows, boolean smooth, float partial, boolean blinkOff) {
+        var tr = mc.font;
         int textW = 0;
         for (Row r : rows) textW = Math.max(textW, HudDraw.width(stable(label(r)), smooth));
         width = 22 + Math.max(textW, 20) + 4;
@@ -427,16 +427,16 @@ public class CooldownHud extends HudElementModule {
         for (Row r : rows) {
             boolean dim = r.expiring && blinkOff;
             if (!dim) drawIcon(ctx, r, left + 3, y);
-            Text label = HudDraw.styled(label(r), smooth);
-            int lw = tr.getWidth(label);
-            ctx.drawTextWithShadow(tr, label, left + width - 4 - lw, y + 2, textColor(r, ColorUtil.TEXT, dim));
+            Component label = HudDraw.styled(label(r), smooth);
+            int lw = tr.width(label);
+            ctx.drawString(tr, label, left + width - 4 - lw, y + 2, textColor(r, ColorUtil.TEXT, dim));
             if (!r.ready()) HudDraw.bar(ctx, left + 22, y + 12, width - 26, 3, fraction(r, partial), barColor(r, partial));
             y += 18;
         }
     }
 
     /** A strip of icons with vanilla's white cooldown sweep and the time under each. */
-    private void renderIcons(DrawContext ctx, int left, int top, List<Row> rows, boolean smooth, float partial, boolean blinkOff) {
+    private void renderIcons(GuiGraphics ctx, int left, int top, List<Row> rows, boolean smooth, float partial, boolean blinkOff) {
         width = rows.size() * 18 + 4;
         height = 30;
         if (background.get()) HudDraw.panel(ctx, left, top, width, height);
@@ -448,8 +448,8 @@ public class CooldownHud extends HudElementModule {
             if (!r.ready()) {
                 // Same sweep as vanilla's hotbar: a translucent white block shrinking towards the bottom.
                 float f = fraction(r, partial);
-                int y0 = y + MathHelper.floor(16f * (1f - f));
-                int y1 = y0 + MathHelper.ceil(16f * f);
+                int y0 = y + Mth.floor(16f * (1f - f));
+                int y1 = y0 + Mth.ceil(16f * f);
                 if (y1 > y0) ctx.fill(x, y0, x + 16, y1, 0x7FFFFFFF);
             }
             int color = textColor(r, ColorUtil.TEXT, dim);
@@ -457,9 +457,9 @@ public class CooldownHud extends HudElementModule {
         }
     }
 
-    private void drawIcon(DrawContext ctx, Row r, int x, int y) {
-        if (r.sprite != null) ctx.drawGuiTexture(RenderPipelines.GUI_TEXTURED, InGameHud.getEffectTexture(r.sprite), x - 1, y - 1, 18, 18);
-        else ctx.drawItem(r.icon, x, y);
+    private void drawIcon(GuiGraphics ctx, Row r, int x, int y) {
+        if (r.sprite != null) ctx.blitSprite(RenderPipelines.GUI_TEXTURED, Gui.getMobEffectSprite(r.sprite), x - 1, y - 1, 18, 18);
+        else ctx.renderItem(r.icon, x, y);
     }
 
     private String label(Row r) {
@@ -478,7 +478,7 @@ public class CooldownHud extends HudElementModule {
 
     /** Share of the timer left, smoothed between ticks. */
     private static float fraction(Row r, float partial) {
-        return MathHelper.clamp((r.remaining - partial) / (float) r.total, 0f, 1f);
+        return Mth.clamp((r.remaining - partial) / (float) r.total, 0f, 1f);
     }
 
     private int barColor(Row r, float partial) {
@@ -493,16 +493,16 @@ public class CooldownHud extends HudElementModule {
     private ItemStack iconFor(Identifier group) {
         ItemStack cached = iconCache.get(group);
         if (cached != null) return cached;
-        var mgr = mc.player.getItemCooldownManager();
+        var mgr = mc.player.getCooldowns();
         for (int i = 0; i < 41; i++) {
-            ItemStack s = mc.player.getInventory().getStack(i);
-            if (!s.isEmpty() && group.equals(mgr.getGroup(s))) {
+            ItemStack s = mc.player.getInventory().getItem(i);
+            if (!s.isEmpty() && group.equals(mgr.getCooldownGroup(s))) {
                 ItemStack icon = s.copyWithCount(1);
                 iconCache.put(group, icon);
                 return icon;
             }
         }
-        ItemStack icon = Registries.ITEM.containsId(group) ? new ItemStack(Registries.ITEM.get(group)) : new ItemStack(Items.CLOCK);
+        ItemStack icon = BuiltInRegistries.ITEM.containsKey(group) ? new ItemStack(BuiltInRegistries.ITEM.getValue(group)) : new ItemStack(Items.CLOCK);
         iconCache.put(group, icon);
         return icon;
     }
@@ -513,19 +513,19 @@ public class CooldownHud extends HudElementModule {
      * Hotbar Timer: the time left (in Time Format) written small across a hotbar or off-hand item that is on
      * cooldown. Called by {@code CooldownHotbarMixin} after vanilla has drawn the slot.
      */
-    public static void drawHotbarTimer(DrawContext ctx, PlayerEntity player, ItemStack stack, int x, int y) {
+    public static void drawHotbarTimer(GuiGraphics ctx, Player player, ItemStack stack, int x, int y) {
         CooldownHud m = instance;
         if (m == null || stack.isEmpty() || !m.isEnabled() || !m.hotbarTimer.get()) return;
         if (player == null || player != mc.player) return; // spectating someone: their cooldowns aren't known
-        Cooldowns.Cooldown cd = Cooldowns.activeCached().get(player.getItemCooldownManager().getGroup(stack));
+        Cooldowns.Cooldown cd = Cooldowns.activeCached().get(player.getCooldowns().getCooldownGroup(stack));
         if (cd == null) return;
         String text = HudDraw.time(cd.remaining(), m.timeFormat.get());
-        var tr = mc.textRenderer;
-        int w = tr.getWidth(text);
-        ctx.getMatrices().pushMatrix();
-        ctx.getMatrices().translate(x + 8 - w * 0.375f, y + 5);
-        ctx.getMatrices().scale(0.75f, 0.75f);
-        ctx.drawTextWithShadow(tr, text, 0, 0, m.hotbarTimerColor.get());
-        ctx.getMatrices().popMatrix();
+        var tr = mc.font;
+        int w = tr.width(text);
+        ctx.pose().pushMatrix();
+        ctx.pose().translate(x + 8 - w * 0.375f, y + 5);
+        ctx.pose().scale(0.75f, 0.75f);
+        ctx.drawString(tr, text, 0, 0, m.hotbarTimerColor.get());
+        ctx.pose().popMatrix();
     }
 }

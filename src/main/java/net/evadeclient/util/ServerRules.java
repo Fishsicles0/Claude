@@ -9,11 +9,10 @@ import net.evadeclient.module.Module;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
-import net.minecraft.network.PacketByteBuf;
-import net.minecraft.network.codec.PacketCodec;
-import net.minecraft.network.packet.CustomPayload;
-import net.minecraft.util.Identifier;
-
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.Identifier;
 import java.nio.charset.StandardCharsets;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
@@ -27,15 +26,15 @@ import java.util.Set;
  * they were when you leave. Sending the message again replaces the list; an empty list allows everything.
  */
 public final class ServerRules {
-    public static final Identifier CHANNEL = Identifier.of("evade", "rules");
+    public static final Identifier CHANNEL = Identifier.fromNamespaceAndPath("evade", "rules");
 
     /** The raw plugin-message body: plain bytes, no length prefix, so any server plugin can send it. */
-    public record RulesPayload(byte[] body) implements CustomPayload {
-        public static final Id<RulesPayload> ID = new Id<>(CHANNEL);
-        public static final PacketCodec<PacketByteBuf, RulesPayload> CODEC = PacketCodec.of(
+    public record RulesPayload(byte[] body) implements CustomPacketPayload {
+        public static final Type<RulesPayload> ID = new Type<>(CHANNEL);
+        public static final StreamCodec<FriendlyByteBuf, RulesPayload> CODEC = StreamCodec.ofMember(
                 (p, buf) -> buf.writeBytes(p.body()),
                 buf -> { byte[] b = new byte[Math.min(buf.readableBytes(), 65536)]; buf.readBytes(b); buf.skipBytes(buf.readableBytes()); return new RulesPayload(b); });
-        @Override public Id<? extends CustomPayload> getId() { return ID; }
+        @Override public Type<? extends CustomPacketPayload> type() { return ID; }
     }
 
     /** Lower-case names the server has disabled. */

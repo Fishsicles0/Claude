@@ -1,5 +1,6 @@
 package net.evadeclient.gui;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import net.evadeclient.EvadeClient;
 import net.evadeclient.config.MenuState;
 import net.evadeclient.gui.kit.Button;
@@ -13,10 +14,9 @@ import net.evadeclient.util.Theme;
 import net.evadeclient.util.Tokens;
 import net.evadeclient.util.UiFont;
 import net.evadeclient.util.UiFont.Role;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.input.KeyInput;
-import org.lwjgl.glfw.GLFW;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.KeyEvent;
 
 import java.util.List;
 
@@ -73,15 +73,15 @@ public final class SetupWizardScreen extends EvadePanelScreen {
     @Override protected boolean shrinkToContent() { return false; }
 
     @Override
-    public void close() {
+    public void onClose() {
         MenuState.setSetupDone(true);
-        super.close();
+        super.onClose();
     }
 
     // ------------------------------------------------------------------ chrome: stepper and footer
 
     @Override
-    protected void renderHeaderRight(DrawContext ctx, int right, int y, int mx, int my) {
+    protected void renderHeaderRight(GuiGraphics ctx, int right, int y, int mx, int my) {
         // ●━━━━○────○ with labels under: the fill glides to the current step and leans with the Evade slant.
         int avail = right - (wx + Surface.PAD + (parent != null ? 34 : 0)) - 24;
         if (avail < 220) {
@@ -127,9 +127,9 @@ public final class SetupWizardScreen extends EvadePanelScreen {
     @Override protected int footerHeight() { return FOOT_H; }
 
     @Override
-    protected void renderFooter(DrawContext ctx, int x1, int y, int x2, int mx, int my) {
+    protected void renderFooter(GuiGraphics ctx, int x1, int y, int x2, int mx, int my) {
         int by = y + (FOOT_H - Button.Size.LG.h) / 2;
-        drawButton("skip", "Skip setup", null, x1 - 6, by, 0, Button.Size.LG, GHOST, true, b -> close());
+        drawButton("skip", "Skip setup", null, x1 - 6, by, 0, Button.Size.LG, GHOST, true, b -> onClose());
         boolean keep = step == 0 && chosen == null;
         String nextLabel = step == STEPS.length - 1 ? "Finish" : keep ? "Keep current mods" : "Continue";
         int nw = Button.width(kit, nextLabel, Button.Size.LG, null, true) + 8;
@@ -144,7 +144,7 @@ public final class SetupWizardScreen extends EvadePanelScreen {
 
     private void next() {
         if (step == 0 && chosen != null) FirstRun.apply(chosen);
-        if (step >= STEPS.length - 1) { close(); return; }
+        if (step >= STEPS.length - 1) { onClose(); return; }
         go(step + 1);
     }
 
@@ -161,14 +161,14 @@ public final class SetupWizardScreen extends EvadePanelScreen {
     // ------------------------------------------------------------------ content
 
     @Override
-    protected int renderContent(DrawContext ctx, int top, int mx, int my) {
+    protected int renderContent(GuiGraphics ctx, int top, int mx, int my) {
         changesBox = null;
         // Shared axis: the new step slides in from the side it comes from and fades up.
         float t = Motion.clamp01((System.currentTimeMillis() - stepAt) / (float) Math.max(1, Motion.duration(Motion.DUR_BASE)));
         float e = stepAt == 0 || Motion.level() == Motion.Level.OFF ? 1f : Motion.standard(t);
         float f = Theme.fade;
         Theme.fade = f * e;
-        var m = ctx.getMatrices();
+        var m = ctx.pose();
         m.pushMatrix();
         try {
             if (Motion.decorative() && e < 1f) m.translate(Theme.snap(ctx, (1 - e) * 24 * stepDir), 0);
@@ -188,7 +188,7 @@ public final class SetupWizardScreen extends EvadePanelScreen {
         // The eyebrow (window title and step), then one headline: DISPLAY on a tall window, HEADLINE on a short one.
         // The stepper (or its compact chip) already says which step this is (CRITIQUE6: the step was shown twice).
         String eyebrow = "WELCOME TO EVADE";
-        UiFont.caps(kit.ctx, textRenderer, eyebrow, cx, y, Tokens.N700, Role.CAPS, 0.9f, smooth);
+        UiFont.caps(kit.ctx, font, eyebrow, cx, y, Tokens.N700, Role.CAPS, 0.9f, smooth);
         boolean big = wh * 0.052f >= 23;
         Role r = big ? Role.DISPLAY : Role.HEADLINE;
         kit.text(q, cx, y + 14, Tokens.N950, r);
@@ -207,7 +207,7 @@ public final class SetupWizardScreen extends EvadePanelScreen {
         };
     }
 
-    private int renderStyles(DrawContext ctx, int top, int mx, int my) {
+    private int renderStyles(GuiGraphics ctx, int top, int mx, int my) {
         int y = hero("How do you play?", "Pick one to switch on a set of mods. You can change anything later.", top);
         int n = FirstRun.STYLES.size();
         boolean narrow = cw < 640 || compactLayout();
@@ -279,7 +279,7 @@ public final class SetupWizardScreen extends EvadePanelScreen {
         return y - top + 20;
     }
 
-    private int renderTune(DrawContext ctx, int top, int mx, int my) {
+    private int renderTune(GuiGraphics ctx, int top, int mx, int my) {
         Performance p = EvadeClient.modules.get(Performance.class);
         String mode = p == null ? "" : p.isEnabled() ? p.fpsMode.get() : "";
         int y = hero("How should it run?", "Pick an FPS mode, or let Evade measure this PC and pick for you.", top);
@@ -324,7 +324,7 @@ public final class SetupWizardScreen extends EvadePanelScreen {
         drawButton("tune", tuning ? "Measuring…" : "Tune for my PC", null, Math.round(rcx - bw / 2f), y + 72, bw, Button.Size.MD, SECONDARY, !tuning, b -> {
             tuneStatus = FirstRun.startTune();
             // In a world, let the run see the game: close the setup.
-            if (client != null && client.world != null && FirstRun.tuning()) close();
+            if (minecraft != null && minecraft.level != null && FirstRun.tuning()) onClose();
         });
         String status = tuneStatus != null ? tuneStatus : pick != null ? "Last tune picked " + pick + "." : MenuState.tunePending()
                 ? "Waiting for your next world." : "10 seconds · nothing is sent anywhere";
@@ -371,14 +371,14 @@ public final class SetupWizardScreen extends EvadePanelScreen {
     }
 
     /** A small speedometer: a track arc, the filled part to the needle and the needle (0 = left, 1 = right). */
-    private void gauge(DrawContext ctx, float gx, float gy, float r, float v, boolean on) {
+    private void gauge(GuiGraphics ctx, float gx, float gy, float r, float v, boolean on) {
         if (!Paint.gpu()) { Icons.draw(ctx, "controls", Math.round(gx - 10), Math.round(gy - 10), 20, on ? Tokens.A400 : Tokens.N700); return; }
         float th = 3;
         UiShape.arc(ctx, gx, gy, r, th, 240, 240, Tokens.N250);
         UiShape.arc(ctx, gx, gy, r, th, 240, 240 * v, on ? Tokens.N950 : Tokens.N600);
         double ang = Math.toRadians(240 + 240 * v - 90);
         float nx = gx + (float) Math.cos(ang) * (r - 7), ny = gy + (float) Math.sin(ang) * (r - 7);
-        var m = ctx.getMatrices();
+        var m = ctx.pose();
         m.pushMatrix();
         try {
             m.translate(gx, gy);
@@ -399,7 +399,7 @@ public final class SetupWizardScreen extends EvadePanelScreen {
      * What Performance changed in the player's own video settings, so nothing changes silently, with a button that
      * hands them all back (culling and the idle frame caps stay: they change no settings). Returns the height used.
      */
-    private int renderChanges(DrawContext ctx, int top, int mx, int my, Performance p) {
+    private int renderChanges(GuiGraphics ctx, int top, int mx, int my, Performance p) {
         if (p == null || !p.isEnabled()) return 0;
         List<String> changes = p.videoChangesSummary();
         int y = top;
@@ -469,7 +469,7 @@ public final class SetupWizardScreen extends EvadePanelScreen {
         return p == null ? List.of() : p.videoChangesSummary();
     }
 
-    private int renderTips(DrawContext ctx, int top) {
+    private int renderTips(GuiGraphics ctx, int top) {
         int y = hero("You’re set.", "A few things worth knowing before you play.", top);
         int cols = cw >= 600 ? 3 : 2, gap = 10;
         int cardW = (cw - gap * (cols - 1)) / cols, cardH = 92;
@@ -485,7 +485,7 @@ public final class SetupWizardScreen extends EvadePanelScreen {
                 Icons.draw(ctx, tip[0], x + 19, yy + 19, 14, Tokens.N900);
                 // Step number, tabular, faint, top-right: the order to read them in.
                 String n = (i < 9 ? "0" : "") + (i + 1);
-                UiFont.drawTabular(ctx, textRenderer, n, x + cardW - 12 - UiFont.tabularWidth(textRenderer, n, Role.SMALL, smooth), yy + 12, Tokens.N600, Role.SMALL, smooth);
+                UiFont.drawTabular(ctx, font, n, x + cardW - 12 - UiFont.tabularWidth(font, n, Role.SMALL, smooth), yy + 12, Tokens.N600, Role.SMALL, smooth);
                 kit.textCentredY(tip[1], x + 50, yy + 26, Tokens.N950, Role.STRONG);
                 List<String> lines = kit.wrap(tip[2], Role.SMALL, cardW - 24, 3);
                 for (int l = 0; l < lines.size(); l++) kit.text(lines.get(l), x + 12, yy + 50 + l * 11, Tokens.N700, Role.SMALL);
@@ -498,8 +498,8 @@ public final class SetupWizardScreen extends EvadePanelScreen {
     }
 
     @Override
-    public boolean keyPressed(KeyInput input) {
-        if (input.key() == GLFW.GLFW_KEY_ENTER || input.key() == GLFW.GLFW_KEY_KP_ENTER) {
+    public boolean keyPressed(KeyEvent input) {
+        if (input.key() == InputConstants.KEY_RETURN || input.key() == InputConstants.KEY_NUMPADENTER) {
             String f = kit.focused();
             if (f == null || !(f.equals("skip") || f.equals("prev") || f.equals("tune") || f.equals("keepvideo"))) { next(); return true; }
         }

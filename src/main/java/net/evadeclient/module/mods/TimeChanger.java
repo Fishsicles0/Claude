@@ -1,17 +1,18 @@
 package net.evadeclient.module.mods;
 
+import net.evadeclient.util.WorldTime;
+
 import net.evadeclient.EvadeClient;
 import net.evadeclient.module.Category;
 import net.evadeclient.module.Module;
 import net.evadeclient.setting.BooleanSetting;
 import net.evadeclient.setting.ModeSetting;
 import net.evadeclient.setting.NumberSetting;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.network.packet.Packet;
-import net.minecraft.network.packet.s2c.play.WorldTimeUpdateS2CPacket;
-import net.minecraft.world.MoonPhase;
-import net.minecraft.world.World;
-
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientboundSetTimePacket;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.MoonPhase;
 import java.lang.ref.WeakReference;
 import java.math.BigDecimal;
 import java.time.LocalTime;
@@ -72,11 +73,11 @@ public class TimeChanger extends Module {
     /** The world's game time when that update arrived; it counts on with the world's own ticks (not while paused). */
     private long serverGameTime;
     private boolean serverTicking;
-    private WeakReference<World> serverWorld = new WeakReference<>(null);
+    private WeakReference<Level> serverWorld = new WeakReference<>(null);
 
     // ---- what is shown ---------------------------------------------------------------------------------------------
     /** The world the state below belongs to; another world starts fresh. */
-    private WeakReference<World> shownWorld = new WeakReference<>(null);
+    private WeakReference<Level> shownWorld = new WeakReference<>(null);
     /** The time of day last shown (0..24000), or NaN before the first. */
     private double shown = Double.NaN;
     /** Shown minus target while a transition plays (ticks, -12000..12000); eased to 0. */
@@ -95,17 +96,17 @@ public class TimeChanger extends Module {
     /** Records the server's time; runs for every time update, before {@link #apply} re-applies ours. */
     @Override
     public void onServerPacket(Packet<?> packet) {
-        if (!(packet instanceof WorldTimeUpdateS2CPacket p) || mc.world == null) return;
-        serverTimeOfDay = p.timeOfDay();
-        serverTicking = p.tickDayTime();
-        serverGameTime = p.time(); // vanilla has just set the world's game time to this
-        if (serverWorld.get() != mc.world) serverWorld = new WeakReference<>(mc.world);
+        if (!(packet instanceof ClientboundSetTimePacket p) || mc.level == null) return;
+        serverTimeOfDay = WorldTime.dayTime(p);
+        serverTicking = WorldTime.ticking(p);
+        serverGameTime = p.gameTime(); // vanilla has just set the world's game time to this
+        if (serverWorld.get() != mc.level) serverWorld = new WeakReference<>(mc.level);
     }
 
     /** The server's time of day (counting days) as last sent, run on to now, or {@link #UNKNOWN} for this world. */
-    private long serverNow(World w) {
+    private long serverNow(Level w) {
         if (w == null || serverWorld.get() != w) return UNKNOWN;
-        long since = serverTicking ? Math.max(0, Math.min(MAX_EXTRAPOLATE, w.getTime() - serverGameTime)) : 0;
+        long since = serverTicking ? Math.max(0, Math.min(MAX_EXTRAPOLATE, w.getGameTime() - serverGameTime)) : 0;
         return serverTimeOfDay + since;
     }
 
@@ -113,10 +114,10 @@ public class TimeChanger extends Module {
 
     @Override
     protected void onEnable() {
-        ClientWorld w = mc.world;
+        ClientLevel w = mc.level;
         // Start from the time the world shows right now (the server's), so the transition begins where you are.
         shownWorld = new WeakReference<>(w);
-        shown = w == null ? Double.NaN : wrap(w.getTimeOfDay());
+        shown = w == null ? Double.NaN : wrap(WorldTime.dayTime(w));
         fade = 0;
         lastKey = null;
         speedSeed = null;
@@ -125,10 +126,10 @@ public class TimeChanger extends Module {
 
     @Override
     protected void onDisable() {
-        ClientWorld w = mc.world;
+        ClientLevel w = mc.level;
         if (w != null) {
             long real = serverNow(w);
-            if (real != UNKNOWN) w.getLevelProperties().setTimeOfDay(real);
+            if (real != UNKNOWN) WorldTime.setDayTime(w, real);
             // Otherwise no update has arrived for this world yet; the first one sets the real time anyway.
         }
         shown = Double.NaN;
@@ -140,10 +141,10 @@ public class TimeChanger extends Module {
 
     @Override
     public void onTick() {
-        ClientWorld w = mc.world;
+        ClientLevel w = mc.level;
         if (w == null) return;
         // Custom Speed runs on the world's own ticks, so it holds still while the game is paused.
-        long gameTime = w.getTime();
+        long gameTime = w.getGameTime();
         long dt = gameTime - speedGameTime;
         if (flow.is("Custom Speed") && !Double.isNaN(speedTime) && dt > 0 && dt <= 100) {
             speedTime = wrap(speedTime + daySpeed.get() * dt);
@@ -162,7 +163,7 @@ public class TimeChanger extends Module {
      * (ClientPlayNetworkHandlerMixin), so the server's time never shows for a frame.
      */
     public void apply() {
-        ClientWorld w = mc.world;
+        ClientLevel w = mc.level;
         if (w == null) return;
         if (shownWorld.get() != w) {
             // A new world or dimension: show its target at once, no transition from the last one.
@@ -176,7 +177,7 @@ public class TimeChanger extends Module {
             if (!seed.equals(speedSeed) || Double.isNaN(speedTime)) {
                 speedSeed = seed;
                 speedTime = presetTicks();
-                speedGameTime = w.getTime();
+                speedGameTime = w.getGameTime();
             }
         } else {
             speedSeed = null; // coming back to Custom Speed starts again from the preset
@@ -196,13 +197,13 @@ public class TimeChanger extends Module {
         shown = wrap(value);
         // Keep the server's day number (so the moon keeps the server's phase) and show the chosen time of that day.
         long time = flow.is("Server + Offset") ? (long) Math.floor(value) : dayStart(w) + (long) Math.floor(shown);
-        w.getLevelProperties().setTimeOfDay(time);
+        WorldTime.setDayTime(w, time);
     }
 
     // ------------------------------------------------------------------ targets
 
     /** The time of day the settings ask for right now, or NaN when it can't be known yet. Not wrapped. */
-    private double target(World w) {
+    private double target(Level w) {
         return switch (flow.get()) {
             case "Server + Offset" -> {
                 long real = serverNow(w);
@@ -239,9 +240,9 @@ public class TimeChanger extends Module {
     }
 
     /** The first tick of the day the server is on (or the world shows, before the server's time is known). */
-    private long dayStart(World w) {
+    private long dayStart(Level w) {
         long real = serverNow(w);
-        long t = real == UNKNOWN ? w.getTimeOfDay() : real;
+        long t = real == UNKNOWN ? WorldTime.dayTime(w) : real;
         return Math.floorDiv(t, DAY) * DAY;
     }
 

@@ -1,15 +1,15 @@
 package net.evadeclient.mixin;
 
-import net.minecraft.client.render.item.HeldItemRenderer;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.Arm;
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.renderer.ItemInHandRenderer;
+import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Invoker;
 
-@Mixin(HeldItemRenderer.class)
+@Mixin(ItemInHandRenderer.class)
 public interface HeldItemRendererInvoker {
-    @Invoker("applyEatOrDrinkTransformation")
-    void evade$applyEatOrDrink(MatrixStack matrices, float tickDelta, Arm arm, ItemStack stack, PlayerEntity player);
+    @Invoker("applyEatTransform")
+    void evade$applyEatOrDrink(PoseStack matrices, float tickDelta, HumanoidArm arm, ItemStack stack, Player player);
 }

@@ -13,12 +13,11 @@ import net.evadeclient.setting.NumberSetting;
 import net.evadeclient.setting.StringSetting;
 import net.evadeclient.util.Theme;
 import net.evadeclient.util.UiFont;
-import net.minecraft.client.font.TextRenderer;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.text.MutableText;
-import net.minecraft.text.Style;
-import net.minecraft.text.Text;
-
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.chat.Style;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumMap;
@@ -112,7 +111,7 @@ public class ModuleListHud extends HudElementModule {
     /** One line of the list: its label (kept while the mod animates out) and where it is in its animation. */
     private static final class Row {
         final Module module;
-        Text name, suffix;
+        Component name, suffix;
         int nameW, textW, category;
         String sortName = "";
         /** In the list once animations finish (the mod is on and listed). */
@@ -149,8 +148,8 @@ public class ModuleListHud extends HudElementModule {
     }
 
     @Override
-    public void render(DrawContext ctx, int left, int top, boolean preview) {
-        TextRenderer tr = mc.textRenderer;
+    public void render(GuiGraphics ctx, int left, int top, boolean preview) {
+        Font tr = mc.font;
         long now = System.nanoTime();
         boolean stale = lastNanos == 0 || now - lastNanos > STALE_NANOS;
         float dt = stale ? 0f : Math.min(0.1f, (now - lastNanos) / 1_000_000_000f);
@@ -256,7 +255,7 @@ public class ModuleListHud extends HudElementModule {
                         // A 2 px tick leaning with the Evade slant, in the outer bar's place: neutral (white at 30%), so
                         // a long list isn't a column of red marks; the watermark above carries the one red.
                         int tickX = right ? x1 - 6 : x0 + 4;
-                        var mm = ctx.getMatrices();
+                        var mm = ctx.pose();
                         mm.pushMatrix();
                         mm.translate(tickX, y0 + rowH / 2f);
                         mm.mul(new org.joml.Matrix3x2f(1, 0, -0.2126f, 1, 0, 0));
@@ -270,17 +269,17 @@ public class ModuleListHud extends HudElementModule {
                 }
                 int tx = right ? x0 + innerPad : x0 + edgePad, ty = y0 + textOff;
                 if (obsidian && shadow) { // soft shadow: one device pixel, 35%
-                    var mm = ctx.getMatrices();
+                    var mm = ctx.pose();
                     mm.pushMatrix();
                     mm.translate(px, px);
                     int sc = Theme.alpha(0xFF000000, 0.35f * a);
-                    ctx.drawText(mc.textRenderer, r.name, tx, ty, sc, false);
-                    if (r.suffix != null) ctx.drawText(mc.textRenderer, r.suffix, tx + r.nameW, ty, sc, false);
+                    ctx.drawString(mc.font, r.name, tx, ty, sc, false);
+                    if (r.suffix != null) ctx.drawString(mc.font, r.suffix, tx + r.nameW, ty, sc, false);
                     mm.popMatrix();
                 }
                 boolean hard = shadow && !obsidian;
-                ctx.drawText(mc.textRenderer, r.name, tx, ty, color, hard);
-                if (r.suffix != null) ctx.drawText(mc.textRenderer, r.suffix, tx + r.nameW, ty, Theme.alpha(suffixC, a), hard);
+                ctx.drawString(mc.font, r.name, tx, ty, color, hard);
+                if (r.suffix != null) ctx.drawString(mc.font, r.suffix, tx + r.nameW, ty, Theme.alpha(suffixC, a), hard);
             } finally {
                 if (clip) ctx.disableScissor();
             }
@@ -296,19 +295,19 @@ public class ModuleListHud extends HudElementModule {
     }
 
     @Override
-    public void renderScaled(DrawContext ctx, int screenW, int screenH, boolean preview) {
+    public void renderScaled(GuiGraphics ctx, int screenW, int screenH, boolean preview) {
         int dy = 0;
         if (!preview) {
             WatermarkHud wm = stackedUnder();
             dy = wm != null ? wm.toastOffset(screenW, screenH) : dodge.update(this, screenW, screenH);
         }
         if (dy == 0) { super.renderScaled(ctx, screenW, screenH, preview); return; }
-        ctx.getMatrices().pushMatrix();
-        ctx.getMatrices().translate(0, dy);
+        ctx.pose().pushMatrix();
+        ctx.pose().translate(0, dy);
         try {
             super.renderScaled(ctx, screenW, screenH, preview);
         } finally {
-            ctx.getMatrices().popMatrix();
+            ctx.pose().popMatrix();
         }
     }
 
@@ -353,7 +352,7 @@ public class ModuleListHud extends HudElementModule {
         for (Module m : EvadeClient.modules.all()) {
             if (!listed(m)) continue;
             Row r = new Row(m);
-            label(r, mc.textRenderer, null, m.getName(), m.getSuffix());
+            label(r, mc.font, null, m.getName(), m.getSuffix());
             r.category = m.getCategory().ordinal();
             out.add(r);
         }
@@ -369,7 +368,7 @@ public class ModuleListHud extends HudElementModule {
      * Rebuilds labels, filters and the sort order. A mod that turns on starts hidden when {@code animate} (and
      * opens over the next frames); one that turns off keeps its label until it has animated out.
      */
-    private void rebuild(TextRenderer tr, int font, boolean animate) {
+    private void rebuild(Font tr, int font, boolean animate) {
         builtTick = EvadeClient.ticks;
         builtFont = font;
         Style style = font > 0 ? UiFont.style(UiFont.Role.BODY, font) : null;
@@ -403,7 +402,7 @@ public class ModuleListHud extends HudElementModule {
     }
 
     /** Sample lines for the HUD editor while no mod is listed, built with the current settings. */
-    private void buildSample(TextRenderer tr, int font) {
+    private void buildSample(Font tr, int font) {
         sampleTick = builtTick;
         Style style = font > 0 ? UiFont.style(UiFont.Role.BODY, font) : null;
         List<Row> s = new ArrayList<>(SAMPLE.length);
@@ -425,18 +424,18 @@ public class ModuleListHud extends HudElementModule {
         return w;
     }
 
-    private void label(Row r, TextRenderer tr, Style style, String name, String suffix) {
+    private void label(Row r, Font tr, Style style, String name, String suffix) {
         String shownName = applyCase(name);
         r.name = styled(shownName, style);
-        r.nameW = tr.getWidth(r.name);
+        r.nameW = tr.width(r.name);
         String sfx = suffixText(suffix);
         r.suffix = sfx == null ? null : styled(sfx, style);
-        r.textW = r.nameW + (r.suffix == null ? 0 : tr.getWidth(r.suffix));
+        r.textW = r.nameW + (r.suffix == null ? 0 : tr.width(r.suffix));
         r.sortName = shownName.toLowerCase(Locale.ROOT);
     }
 
-    private static MutableText styled(String s, Style style) {
-        MutableText t = Text.literal(s);
+    private static MutableComponent styled(String s, Style style) {
+        MutableComponent t = Component.literal(s);
         return style == null ? t : t.setStyle(style);
     }
 
@@ -558,7 +557,7 @@ public class ModuleListHud extends HudElementModule {
     // ---- drawing helpers -------------------------------------------------------------------------------
 
     /** The 1 px outline pieces of one line: its edge-side bar and its inner side. Connectors are drawn after. */
-    private static void rowOutline(DrawContext ctx, int x0, int x1, int y0, int rowH, int color) {
+    private static void rowOutline(GuiGraphics ctx, int x0, int x1, int y0, int rowH, int color) {
         Theme.fill(ctx, x1 - 1, y0, x1, y0 + rowH, color);
         Theme.fill(ctx, x0, y0, x0 + 1, y0 + rowH, color);
     }
@@ -567,7 +566,7 @@ public class ModuleListHud extends HudElementModule {
      * Joins the lines' inner sides into one staircase outline: a 1 px step between neighbouring lines, drawn on
      * the wider line's side, and a closing line across the line farthest from the anchored edge.
      */
-    private void outlineConnectors(DrawContext ctx, boolean right, boolean upward, int rowH) {
+    private void outlineConnectors(GuiGraphics ctx, boolean right, boolean upward, int rowH) {
         for (int i = 0; i + 1 < boxCount; i++) {
             // Boxes were recorded from the anchor outward; for upward lists that is bottom to top.
             int a = upward ? i + 1 : i, b = upward ? i : i + 1; // a above b

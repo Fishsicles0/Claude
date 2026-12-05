@@ -4,46 +4,69 @@ import com.mojang.authlib.GameProfile;
 import io.netty.buffer.Unpooled;
 import io.netty.channel.embedded.EmbeddedChannel;
 import net.evadeclient.EvadeClient;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.gui.screen.TitleScreen;
-import net.minecraft.client.network.ClientConfigurationNetworkHandler;
-import net.minecraft.client.network.ClientConnectionState;
-import net.minecraft.client.network.ClientDynamicRegistryType;
-import net.minecraft.client.network.ClientPlayNetworkHandler;
-import net.minecraft.client.network.OtherClientPlayerEntity;
-import net.minecraft.client.world.ClientChunkLoadProgress;
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.item.ItemStack;
-import net.minecraft.network.ClientConnection;
-import net.minecraft.network.NetworkSide;
-import net.minecraft.network.PacketByteBuf;
-import net.minecraft.network.RegistryByteBuf;
-import net.minecraft.network.listener.ClientConfigurationPacketListener;
-import net.minecraft.network.listener.ClientPlayPacketListener;
-import net.minecraft.network.listener.PacketListener;
-import net.minecraft.network.packet.Packet;
-import net.minecraft.network.packet.s2c.common.CommonPingS2CPacket;
-import net.minecraft.network.packet.s2c.common.CookieRequestS2CPacket;
-import net.minecraft.network.packet.s2c.common.DisconnectS2CPacket;
-import net.minecraft.network.packet.s2c.common.KeepAliveS2CPacket;
-import net.minecraft.network.packet.s2c.common.ResourcePackRemoveS2CPacket;
-import net.minecraft.network.packet.s2c.common.ResourcePackSendS2CPacket;
-import net.minecraft.network.packet.s2c.common.ServerTransferS2CPacket;
-import net.minecraft.network.packet.s2c.common.ShowDialogS2CPacket;
-import net.minecraft.network.packet.s2c.common.StoreCookieS2CPacket;
-import net.minecraft.network.packet.s2c.config.CodeOfConductS2CPacket;
-import net.minecraft.network.packet.s2c.play.*;
-import net.minecraft.network.state.ConfigurationStates;
-import net.minecraft.network.state.NetworkState;
-import net.minecraft.network.state.PlayStateFactories;
-import net.minecraft.registry.DynamicRegistryManager;
-import net.minecraft.resource.featuretoggle.FeatureFlags;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.multiplayer.ClientConfigurationPacketListenerImpl;
+import net.minecraft.client.multiplayer.ClientPacketListener;
+import net.minecraft.client.multiplayer.ClientRegistryLayer;
+import net.minecraft.client.multiplayer.CommonListenerCookie;
+import net.minecraft.client.multiplayer.LevelLoadTracker;
+import net.minecraft.client.player.RemotePlayer;
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.network.Connection;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.PacketListener;
+import net.minecraft.network.ProtocolInfo;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.protocol.game.*;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.network.protocol.common.ClientboundDisconnectPacket;
+import net.minecraft.network.protocol.common.ClientboundKeepAlivePacket;
+import net.minecraft.network.protocol.common.ClientboundPingPacket;
+import net.minecraft.network.protocol.common.ClientboundResourcePackPopPacket;
+import net.minecraft.network.protocol.common.ClientboundResourcePackPushPacket;
+import net.minecraft.network.protocol.common.ClientboundShowDialogPacket;
+import net.minecraft.network.protocol.common.ClientboundStoreCookiePacket;
+import net.minecraft.network.protocol.common.ClientboundTransferPacket;
+import net.minecraft.network.protocol.configuration.ClientConfigurationPacketListener;
+import net.minecraft.network.protocol.configuration.ClientboundCodeOfConductPacket;
+import net.minecraft.network.protocol.configuration.ConfigurationProtocols;
+import net.minecraft.network.protocol.cookie.ClientboundCookieRequestPacket;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.protocol.game.ClientboundContainerClosePacket;
+import net.minecraft.network.protocol.game.ClientboundContainerSetContentPacket;
+import net.minecraft.network.protocol.game.ClientboundContainerSetDataPacket;
+import net.minecraft.network.protocol.game.ClientboundContainerSetSlotPacket;
+import net.minecraft.network.protocol.game.ClientboundCooldownPacket;
+import net.minecraft.network.protocol.game.ClientboundGameEventPacket;
+import net.minecraft.network.protocol.game.ClientboundLoginPacket;
+import net.minecraft.network.protocol.game.ClientboundMountScreenOpenPacket;
+import net.minecraft.network.protocol.game.ClientboundOpenBookPacket;
+import net.minecraft.network.protocol.game.ClientboundOpenScreenPacket;
+import net.minecraft.network.protocol.game.ClientboundOpenSignEditorPacket;
+import net.minecraft.network.protocol.game.ClientboundPlayerAbilitiesPacket;
+import net.minecraft.network.protocol.game.ClientboundPlayerCombatKillPacket;
+import net.minecraft.network.protocol.game.ClientboundPlayerLookAtPacket;
+import net.minecraft.network.protocol.game.ClientboundPlayerPositionPacket;
+import net.minecraft.network.protocol.game.ClientboundRespawnPacket;
+import net.minecraft.network.protocol.game.ClientboundSetCameraPacket;
+import net.minecraft.network.protocol.game.ClientboundSetCursorItemPacket;
+import net.minecraft.network.protocol.game.ClientboundSetExperiencePacket;
+import net.minecraft.network.protocol.game.ClientboundSetHealthPacket;
+import net.minecraft.network.protocol.game.ClientboundSetHeldSlotPacket;
+import net.minecraft.network.protocol.game.ClientboundSetPlayerInventoryPacket;
+import net.minecraft.network.protocol.game.ClientboundTickingStatePacket;
+import net.minecraft.network.protocol.game.ClientboundTickingStepPacket;
+import net.minecraft.network.protocol.game.GameProtocols;
 import net.minecraft.server.ServerLinks;
-import net.minecraft.util.Hand;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.GameMode;
-
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.flag.FeatureFlags;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.phys.Vec3;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.HashMap;
@@ -59,7 +82,7 @@ import java.util.UUID;
  * Seeking forward fast-forwards; seeking back reloads and fast-forwards from the start.
  */
 public final class ReplayPlayer {
-    private static final MinecraftClient mc = MinecraftClient.getInstance();
+    private static final Minecraft mc = Minecraft.getInstance();
     /** The camera's entity id: never one a server hands out. */
     public static final int CAMERA_ID = -1_700_000_000;
     private static final UUID CAMERA_UUID = UUID.fromString("e0ade000-0000-4000-8000-00000000ca3e");
@@ -68,7 +91,7 @@ public final class ReplayPlayer {
     public final Path file;
     public final ReplayFile.Meta meta;
     public final ReplayProject project;
-    private ClientConnection connection;
+    private Connection connection;
     private EmbeddedChannel channel;
     private ReplayFile.Reader reader;
     private ReplayFile.Record next;
@@ -79,9 +102,9 @@ public final class ReplayPlayer {
     private int seekTarget = -1;
     private boolean restartPending;
     private boolean viewerTookOver;
-    private DynamicRegistryManager boundTo;
-    private NetworkState<ClientPlayPacketListener> playState;
-    private OtherClientPlayerEntity self;
+    private RegistryAccess boundTo;
+    private ProtocolInfo<ClientGamePacketListener> playState;
+    private RemotePlayer self;
     private final Screen exitScreen;
     /** Tick → seconds shown to the viewer (paused stretches don't count). */
     private boolean closing;
@@ -105,13 +128,13 @@ public final class ReplayPlayer {
         catch (IOException e) { EvadeClient.LOG.warn("Replay: couldn't save the project: {}", e.toString()); }
     }
     public static boolean active() { return current != null; }
-    public static boolean isReplayConnection(ClientConnection c) { ReplayPlayer p = current; return p != null && p.connection == c; }
+    public static boolean isReplayConnection(Connection c) { ReplayPlayer p = current; return p != null && p.connection == c; }
 
     /** Opens a replay: leaves any world, then loads the recording up to where it starts. */
     public static void open(Path file, Screen exitScreen) throws IOException {
         ReplayFile.Meta meta = ReplayFile.readMeta(file);
         if (current != null) current.close();
-        if (mc.world != null) mc.disconnectWithProgressScreen();
+        if (mc.level != null) mc.disconnectWithProgressScreen();
         ReplayPlayer p = new ReplayPlayer(file, meta, exitScreen);
         current = p;
         p.connect();
@@ -120,15 +143,19 @@ public final class ReplayPlayer {
     }
 
     private void connect() throws IOException {
-        connection = new ClientConnection(NetworkSide.CLIENTBOUND);
+        connection = new Connection(PacketFlow.CLIENTBOUND);
         channel = new EmbeddedChannel(connection);
         GameProfile camera = new GameProfile(CAMERA_UUID, "Camera");
-        ClientConnectionState state = new ClientConnectionState(new ClientChunkLoadProgress(), camera,
-                mc.getTelemetryManager().createWorldSession(false, null, null),
-                ClientDynamicRegistryType.createCombinedDynamicRegistries().getCombinedRegistryManager(),
-                FeatureFlags.DEFAULT_ENABLED_FEATURES, null, null, exitScreen, new HashMap<>(), null, Map.of(), ServerLinks.EMPTY,
+        CommonListenerCookie state = new CommonListenerCookie(new LevelLoadTracker(), camera,
+                mc.getTelemetryManager().createWorldSessionManager(false, null, null
+                        //#if MC26
+                        //$$ , java.util.UUID.randomUUID()
+                        //#endif
+                        ),
+                ClientRegistryLayer.createRegistryAccess().compositeAccess(),
+                FeatureFlags.DEFAULT_FLAGS, null, null, exitScreen, new HashMap<>(), null, Map.of(), ServerLinks.EMPTY,
                 new HashMap<>(), false);
-        connection.transitionInbound(ConfigurationStates.S2C, new ClientConfigurationNetworkHandler(mc, connection, state));
+        connection.setupInboundProtocol(ConfigurationProtocols.CLIENTBOUND, new ClientConfigurationPacketListenerImpl(mc, connection, state));
         reader = new ReplayFile.Reader(file);
         next = reader.next();
         tick = 0;
@@ -154,19 +181,19 @@ public final class ReplayPlayer {
         if (channel != null) channel.releaseOutbound(); // what the game "sends" goes nowhere
         if (restartPending) {
             restartPending = false;
-            if (mc.world != null) mc.disconnect(new ReplayLoadingScreen(this), false);
+            if (mc.level != null) mc.disconnect(new ReplayLoadingScreen(this), false);
             connect();
             mc.setScreen(new ReplayLoadingScreen(this));
         }
         PacketListener listener = connection.getPacketListener();
         // before the world exists, nothing else ticks the stand-in connection
-        if (!(listener instanceof ClientPlayNetworkHandler) || mc.world == null) connection.tick();
+        if (!(listener instanceof ClientPacketListener) || mc.level == null) connection.tick();
         if (seekTarget >= 0) {
             fastForward();
             return;
         }
-        if (mc.world == null) return;
-        var tm = mc.world.getTickManager();
+        if (mc.level == null) return;
+        var tm = mc.level.tickRateManager();
         tm.setTickRate((float) (20 * speed));
         tm.setFrozen(!playing);
         if (!playing) return;
@@ -188,7 +215,7 @@ public final class ReplayPlayer {
         }
         if (tick >= seekTarget || next == null) {
             seekTarget = -1;
-            if (mc.currentScreen instanceof ReplayLoadingScreen) mc.setScreen(null);
+            if (mc.screen instanceof ReplayLoadingScreen) mc.setScreen(null);
             placeCameraNearSelf();
             viewerTookOver = true;
         }
@@ -212,16 +239,16 @@ public final class ReplayPlayer {
         switch (r.kind()) {
             case ReplayFile.CONFIG -> {
                 if (!(listener instanceof ClientConfigurationPacketListener)) return;
-                Packet<?> packet = (Packet<?>) ((NetworkState) ConfigurationStates.S2C).codec().decode(new PacketByteBuf(Unpooled.wrappedBuffer(r.data())));
+                Packet<?> packet = (Packet<?>) ((ProtocolInfo) ConfigurationProtocols.CLIENTBOUND).codec().decode(new FriendlyByteBuf(Unpooled.wrappedBuffer(r.data())));
                 if (skipConfig(packet)) return;
-                ((Packet) packet).apply(listener);
+                ((Packet) packet).handle(listener);
             }
             case ReplayFile.PLAY -> {
-                if (!(listener instanceof ClientPlayNetworkHandler h)) return;
-                Packet<?> packet = (Packet<?>) ((NetworkState) playState(h)).codec().decode(Unpooled.wrappedBuffer(r.data()));
+                if (!(listener instanceof ClientPacketListener h)) return;
+                Packet<?> packet = (Packet<?>) ((ProtocolInfo) playState(h)).codec().decode(Unpooled.wrappedBuffer(r.data()));
                 packet = rewrite(packet);
                 if (packet == null) return;
-                ((Packet) packet).apply(h);
+                ((Packet) packet).handle(h);
                 after(packet);
             }
             case ReplayFile.SELF -> self(r.data());
@@ -233,51 +260,55 @@ public final class ReplayPlayer {
         }
     }
 
-    private NetworkState<ClientPlayPacketListener> playState(ClientPlayNetworkHandler h) {
-        DynamicRegistryManager reg = h.getRegistryManager();
+    private ProtocolInfo<ClientGamePacketListener> playState(ClientPacketListener h) {
+        RegistryAccess reg = h.registryAccess();
         if (boundTo != reg || playState == null) {
-            playState = PlayStateFactories.S2C.bind(RegistryByteBuf.makeFactory(reg));
+            playState = GameProtocols.CLIENTBOUND_TEMPLATE.bind(RegistryFriendlyByteBuf.decorator(reg));
             boundTo = reg;
         }
         return playState;
     }
 
     private static boolean skipConfig(Packet<?> p) {
-        return p instanceof KeepAliveS2CPacket || p instanceof CommonPingS2CPacket || p instanceof DisconnectS2CPacket
-                || p instanceof ResourcePackSendS2CPacket || p instanceof ResourcePackRemoveS2CPacket || p instanceof StoreCookieS2CPacket
-                || p instanceof CookieRequestS2CPacket || p instanceof ServerTransferS2CPacket || p instanceof ShowDialogS2CPacket
-                || p instanceof CodeOfConductS2CPacket;
+        return p instanceof ClientboundKeepAlivePacket || p instanceof ClientboundPingPacket || p instanceof ClientboundDisconnectPacket
+                || p instanceof ClientboundResourcePackPushPacket || p instanceof ClientboundResourcePackPopPacket || p instanceof ClientboundStoreCookiePacket
+                || p instanceof ClientboundCookieRequestPacket || p instanceof ClientboundTransferPacket || p instanceof ClientboundShowDialogPacket
+                || p instanceof ClientboundCodeOfConductPacket;
     }
 
     /** Drops what only made sense for the live player (screens, inventory, teleports, death screen...), adapts the rest. */
     private Packet<?> rewrite(Packet<?> p) {
         if (skipConfig(p)) return null;
-        if (p instanceof GameJoinS2CPacket j) {
-            return new GameJoinS2CPacket(CAMERA_ID, j.hardcore(), j.dimensionIds(), j.maxPlayers(), j.viewDistance(), j.simulationDistance(),
-                    j.reducedDebugInfo(), false, j.doLimitedCrafting(), j.commonPlayerSpawnInfo(), false);
+        if (p instanceof ClientboundLoginPacket j) {
+            return new ClientboundLoginPacket(CAMERA_ID, j.hardcore(), j.levels(), j.maxPlayers(), j.chunkRadius(), j.simulationDistance(),
+                    j.reducedDebugInfo(), false, j.doLimitedCrafting(), j.commonPlayerSpawnInfo(), false
+                    //#if MC26
+                    //$$ , j.enforcesSecureChat()
+                    //#endif
+                    );
         }
-        if (p instanceof PlayerPositionLookS2CPacket) return viewerTookOver ? null : p; // only to find the world at the start
-        if (p instanceof GameStateChangeS2CPacket g) {
-            var reason = g.getReason();
-            if (reason == GameStateChangeS2CPacket.GAME_MODE_CHANGED || reason == GameStateChangeS2CPacket.GAME_WON
-                    || reason == GameStateChangeS2CPacket.DEMO_MESSAGE_SHOWN) return null;
+        if (p instanceof ClientboundPlayerPositionPacket) return viewerTookOver ? null : p; // only to find the world at the start
+        if (p instanceof ClientboundGameEventPacket g) {
+            var reason = g.getEvent();
+            if (reason == ClientboundGameEventPacket.CHANGE_GAME_MODE || reason == ClientboundGameEventPacket.WIN_GAME
+                    || reason == ClientboundGameEventPacket.DEMO_EVENT) return null;
             return p;
         }
-        if (p instanceof HealthUpdateS2CPacket || p instanceof ExperienceBarUpdateS2CPacket || p instanceof UpdateSelectedSlotS2CPacket
-                || p instanceof PlayerAbilitiesS2CPacket || p instanceof LookAtS2CPacket || p instanceof SetCameraEntityS2CPacket
-                || p instanceof DeathMessageS2CPacket || p instanceof OpenScreenS2CPacket || p instanceof OpenMountScreenS2CPacket
-                || p instanceof OpenWrittenBookS2CPacket || p instanceof SignEditorOpenS2CPacket || p instanceof InventoryS2CPacket
-                || p instanceof ScreenHandlerSlotUpdateS2CPacket || p instanceof SetPlayerInventoryS2CPacket || p instanceof SetCursorItemS2CPacket
-                || p instanceof UpdateTickRateS2CPacket || p instanceof TickStepS2CPacket || p instanceof CloseScreenS2CPacket
-                || p instanceof CooldownUpdateS2CPacket || p instanceof ScreenHandlerPropertyUpdateS2CPacket) return null;
+        if (p instanceof ClientboundSetHealthPacket || p instanceof ClientboundSetExperiencePacket || p instanceof ClientboundSetHeldSlotPacket
+                || p instanceof ClientboundPlayerAbilitiesPacket || p instanceof ClientboundPlayerLookAtPacket || p instanceof ClientboundSetCameraPacket
+                || p instanceof ClientboundPlayerCombatKillPacket || p instanceof ClientboundOpenScreenPacket || p instanceof ClientboundMountScreenOpenPacket
+                || p instanceof ClientboundOpenBookPacket || p instanceof ClientboundOpenSignEditorPacket || p instanceof ClientboundContainerSetContentPacket
+                || p instanceof ClientboundContainerSetSlotPacket || p instanceof ClientboundSetPlayerInventoryPacket || p instanceof ClientboundSetCursorItemPacket
+                || p instanceof ClientboundTickingStatePacket || p instanceof ClientboundTickingStepPacket || p instanceof ClientboundContainerClosePacket
+                || p instanceof ClientboundCooldownPacket || p instanceof ClientboundContainerSetDataPacket) return null;
         return p;
     }
 
     /** After joining or respawning, the camera is a spectator that flies through walls. */
     private void after(Packet<?> p) {
-        if (p instanceof GameJoinS2CPacket || p instanceof PlayerRespawnS2CPacket) {
-            if (mc.interactionManager != null) mc.interactionManager.setGameMode(GameMode.SPECTATOR);
-            if (mc.player != null) { mc.player.getAbilities().flying = true; mc.player.setShowsDeathScreen(false); }
+        if (p instanceof ClientboundLoginPacket || p instanceof ClientboundRespawnPacket) {
+            if (mc.gameMode != null) mc.gameMode.setLocalMode(GameType.SPECTATOR);
+            if (mc.player != null) { mc.player.getAbilities().flying = true; mc.player.setShowDeathScreen(false); }
             self = null;
         }
     }
@@ -290,68 +321,68 @@ public final class ReplayPlayer {
         return new GameProfile(id, meta.playerName.isBlank() ? "Player" : meta.playerName);
     }
 
-    private OtherClientPlayerEntity ensureSelf(int id, double x, double y, double z, float yaw, float pitch) {
-        if (mc.world == null) return null;
-        if (self != null && !self.isRemoved() && self.getId() == id && self.getEntityWorld() == mc.world) return self;
+    private RemotePlayer ensureSelf(int id, double x, double y, double z, float yaw, float pitch) {
+        if (mc.level == null) return null;
+        if (self != null && !self.isRemoved() && self.getId() == id && self.level() == mc.level) return self;
         if (self != null && !self.isRemoved()) self.discard();
-        OtherClientPlayerEntity e = new OtherClientPlayerEntity(mc.world, selfProfile());
+        RemotePlayer e = new RemotePlayer(mc.level, selfProfile());
         e.setId(id);
-        e.refreshPositionAndAngles(x, y, z, yaw, pitch);
-        e.lastX = x; e.lastY = y; e.lastZ = z;
-        mc.world.addEntity(e);
+        e.snapTo(x, y, z, yaw, pitch);
+        e.xo = x; e.yo = y; e.zo = z;
+        mc.level.addEntity(e);
         self = e;
         return e;
     }
 
-    public OtherClientPlayerEntity self() { return self; }
+    public RemotePlayer self() { return self; }
 
     private void self(byte[] data) {
-        ClientPlayNetworkHandler h = mc.getNetworkHandler();
+        ClientPacketListener h = mc.getConnection();
         if (h == null) return;
-        var buf = new PacketByteBuf(Unpooled.wrappedBuffer(data));
+        var buf = new FriendlyByteBuf(Unpooled.wrappedBuffer(data));
         int id = buf.readVarInt();
         double x = buf.readDouble(), y = buf.readDouble(), z = buf.readDouble();
         float yaw = buf.readFloat(), pitch = buf.readFloat(), headYaw = buf.readFloat();
         buf.readFloat(); // body yaw follows from movement
         buf.readVarInt(); // pose comes with the entity data the server sent
         int flags = buf.readVarInt();
-        OtherClientPlayerEntity e = ensureSelf(id, x, y, z, yaw, pitch);
+        RemotePlayer e = ensureSelf(id, x, y, z, yaw, pitch);
         if (e == null) return;
-        e.updateTrackedPositionAndAngles(new Vec3d(x, y, z), yaw, pitch);
-        e.updateTrackedHeadRotation(headYaw, 3);
-        e.setSneaking((flags & 1) != 0);
+        e.moveOrInterpolateTo(new Vec3(x, y, z), yaw, pitch);
+        e.lerpHeadTo(headYaw, 3);
+        e.setShiftKeyDown((flags & 1) != 0);
         e.setSprinting((flags & 2) != 0);
         e.setOnGround((flags & 4) != 0);
     }
 
     private void swing(byte[] data) {
-        var buf = new PacketByteBuf(Unpooled.wrappedBuffer(data));
+        var buf = new FriendlyByteBuf(Unpooled.wrappedBuffer(data));
         int id = buf.readVarInt();
         boolean off = buf.readBoolean();
-        if (self != null && self.getId() == id) self.swingHand(off ? Hand.OFF_HAND : Hand.MAIN_HAND);
+        if (self != null && self.getId() == id) net.evadeclient.util.Swing.start(self, off ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND);
     }
 
     private void equip(byte[] data) {
-        ClientPlayNetworkHandler h = mc.getNetworkHandler();
+        ClientPacketListener h = mc.getConnection();
         if (h == null) return;
-        var buf = new RegistryByteBuf(Unpooled.wrappedBuffer(data), h.getRegistryManager());
+        var buf = new RegistryFriendlyByteBuf(Unpooled.wrappedBuffer(data), h.registryAccess());
         int id = buf.readVarInt();
         int slot = buf.readVarInt();
-        ItemStack stack = ItemStack.OPTIONAL_PACKET_CODEC.decode(buf);
+        ItemStack stack = ItemStack.OPTIONAL_STREAM_CODEC.decode(buf);
         EquipmentSlot[] slots = {EquipmentSlot.MAINHAND, EquipmentSlot.OFFHAND, EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
-        if (self != null && self.getId() == id && slot >= 0 && slot < slots.length) self.equipStack(slots[slot], stack);
+        if (self != null && self.getId() == id && slot >= 0 && slot < slots.length) self.setItemSlot(slots[slot], stack);
     }
 
     /** After loading or seeking: the camera just behind the recorded player, looking at them. */
     private void placeCameraNearSelf() {
         if (mc.player == null) return;
         if (self != null && !self.isRemoved()) {
-            Vec3d look = Vec3d.fromPolar(0, self.getYaw());
-            Vec3d at = self.getEntityPos().subtract(look.multiply(3)).add(0, 1.4, 0);
-            mc.player.refreshPositionAndAngles(at.x, at.y, at.z, self.getYaw(), 15);
-            mc.player.lastX = at.x; mc.player.lastY = at.y; mc.player.lastZ = at.z;
+            Vec3 look = Vec3.directionFromRotation(0, self.getYRot());
+            Vec3 at = self.position().subtract(look.scale(3)).add(0, 1.4, 0);
+            mc.player.snapTo(at.x, at.y, at.z, self.getYRot(), 15);
+            mc.player.xo = at.x; mc.player.yo = at.y; mc.player.zo = at.z;
         }
-        if (mc.interactionManager != null) mc.interactionManager.setGameMode(GameMode.SPECTATOR);
+        if (mc.gameMode != null) mc.gameMode.setLocalMode(GameType.SPECTATOR);
         mc.player.getAbilities().flying = true;
     }
 
@@ -397,7 +428,7 @@ public final class ReplayPlayer {
         closing = true;
         current = null;
         try { if (reader != null) reader.close(); } catch (IOException ignored) {}
-        if (mc.world != null && mc.getNetworkHandler() != null && mc.getNetworkHandler().getConnection() == connection) {
+        if (mc.level != null && mc.getConnection() != null && mc.getConnection().getConnection() == connection) {
             mc.disconnect(exitScreen != null ? exitScreen : new TitleScreen(), false);
         }
         if (channel != null) channel.close();
@@ -406,7 +437,7 @@ public final class ReplayPlayer {
     }
 
     /** The game left the world itself (pause menu "Disconnect"). */
-    public static void onDisconnect(ClientConnection c) {
+    public static void onDisconnect(Connection c) {
         ReplayPlayer p = current;
         if (p != null && p.connection == c && !p.restartPending && !p.closing) {
             p.closing = true;

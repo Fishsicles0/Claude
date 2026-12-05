@@ -1,5 +1,6 @@
 package net.evadeclient.gui;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import net.evadeclient.EvadeClient;
 import net.evadeclient.gui.kit.Paint;
 import net.evadeclient.render.ui.UiShape;
@@ -11,11 +12,10 @@ import net.evadeclient.util.Theme;
 import net.evadeclient.util.Tokens;
 import net.evadeclient.util.UiFont;
 import net.evadeclient.util.UiFont.Role;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.input.CharInput;
-import net.minecraft.client.input.KeyInput;
-import org.lwjgl.glfw.GLFW;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.input.CharacterEvent;
+import net.minecraft.client.input.KeyEvent;
 
 import java.awt.Color;
 import java.util.List;
@@ -220,26 +220,26 @@ public final class ColorPicker {
         return (cs == null || cs.smoothFont.get()) && !Theme.square;
     }
 
-    private static void text(DrawContext ctx, String s, int x, float cy, int color, Role role) {
-        UiFont.draw(ctx, MinecraftClient.getInstance().textRenderer, s, x, Math.round(UiFont.centredY(role, cy, smooth())), color, role, smooth());
+    private static void text(GuiGraphics ctx, String s, int x, float cy, int color, Role role) {
+        UiFont.draw(ctx, Minecraft.getInstance().font, s, x, Math.round(UiFont.centredY(role, cy, smooth())), color, role, smooth());
     }
 
     private static int width(String s, Role role) {
-        return UiFont.width(MinecraftClient.getInstance().textRenderer, s, role, smooth());
+        return UiFont.width(Minecraft.getInstance().font, s, role, smooth());
     }
 
-    public void render(DrawContext ctx, int mouseX, int mouseY, int screenW, int screenH) {
+    public void render(GuiGraphics ctx, int mouseX, int mouseY, int screenW, int screenH) {
         if (target == null) return;
         Tokens.refresh();
         layout(screenW, screenH);
-        ctx.createNewRootLayer();
+        ctx.nextStratum();
         float a0 = Motion.clamp01((System.currentTimeMillis() - openedAt) / (float) Math.max(1, Motion.duration(Motion.DUR_QUICK)));
         if (Motion.level() == Motion.Level.OFF) a0 = 1f;
         // A soft dim behind the popover keeps the eye on it.
         Paint.rect(ctx, 0, 0, screenW, screenH, 0, Theme.alpha(Tokens.N0, 0.5f * a0)); // the e0 scrim, so the rows under it recede
         float a = Motion.standard(Motion.clamp01((System.currentTimeMillis() - openedAt) / (float) Math.max(1, Motion.duration(Motion.DUR_QUICK))));
         if (Motion.level() == Motion.Level.OFF) a = 1f;
-        var m = ctx.getMatrices();
+        var m = ctx.pose();
         float base = Theme.fade;
         m.pushMatrix();
         try {
@@ -253,7 +253,7 @@ public final class ColorPicker {
         }
     }
 
-    private void draw(DrawContext ctx, double mx, double my) {
+    private void draw(GuiGraphics ctx, double mx, double my) {
         int ph = height();
         // Opaque (CRITIQUE3: at e4 0.96 the controls under it ghosted through the header).
         Paint.surface(ctx, 0, 0, PW, ph, Tokens.R_MD, Tokens.E4.withFill(Tokens.N300), 0, Float.NaN);
@@ -343,7 +343,7 @@ public final class ColorPicker {
         Paint.surface(ctx, hx1, ry, hx1 + hexW, ry + ROW_H, Tokens.R_SM, Tokens.SUNKEN.withFill(hh ? Tokens.N200 : Tokens.N150), 0, Float.NaN);
         if (hexFocused) Paint.ring(ctx, hx1, ry, hx1 + hexW, ry + ROW_H, Tokens.R_SM, Tokens.FOCUS_RING, 1);
         boolean caret = hexFocused && (System.currentTimeMillis() / 530) % 2 == 0;
-        var tr = MinecraftClient.getInstance().textRenderer;
+        var tr = Minecraft.getInstance().font;
         int ty = Math.round(UiFont.centredY(Role.BODY, rc, smooth()));
         UiFont.draw(ctx, tr, "#", hx1 + 9, ty, Tokens.N600, Role.BODY, smooth());
         UiFont.drawTabular(ctx, tr, hex, hx1 + 9 + width("#", Role.BODY) + 2, ty, parseHex(hex) == null ? Tokens.WARN : Tokens.N950, Role.BODY, smooth());
@@ -380,7 +380,7 @@ public final class ColorPicker {
         }
     }
 
-    private void swatch(DrawContext ctx, float x, int y, int argb, double mx, double my) {
+    private void swatch(GuiGraphics ctx, float x, int y, int argb, double mx, double my) {
         boolean h = in(mx, my, x - 1, y - 1, x + SW + 1, y + SW + 1);
         float g = h ? 1f : 0f;
         if ((argb >>> 24) != 0xFF) checker(ctx, Math.round(x), y, Math.round(x) + SW, y + SW);
@@ -390,7 +390,7 @@ public final class ColorPicker {
     }
 
     /** A 14 px ring handle centred on (x, y): 2 device px white over a 1 px dark outline, filled with {@code fill}. */
-    private static void handle(DrawContext ctx, float x, float y, int fill) {
+    private static void handle(GuiGraphics ctx, float x, float y, int fill) {
         float r = 7;
         if (Paint.gpu()) UiShape.shape(x - r, y - r, x + r, y + r).radius(r).fill(Theme.alpha(0xFF000000, 0.45f)).asShadow(1.2f, 0.8f, false).draw(ctx);
         Paint.circle(ctx, x, y, 2 * r, fill);
@@ -398,7 +398,7 @@ public final class ColorPicker {
         Paint.ring(ctx, x - r + 0.5f, y - r + 0.5f, x + r - 0.5f, y + r - 0.5f, r - 0.5f, 0xFFFFFFFF, 2);
     }
 
-    private static void checker(DrawContext ctx, int x1, int y1, int x2, int y2) {
+    private static void checker(GuiGraphics ctx, int x1, int y1, int x2, int y2) {
         int c = 4;
         for (int y = y1; y < y2; y += c)
             for (int x = x1; x < x2; x += c)
@@ -471,22 +471,22 @@ public final class ColorPicker {
         apply();
     }
 
-    public boolean keyPressed(KeyInput input) {
+    public boolean keyPressed(KeyEvent input) {
         if (target == null) return false;
         int key = input.key();
         if (hexFocused) {
             switch (key) {
-                case GLFW.GLFW_KEY_ESCAPE -> { hexFocused = false; hex = hexOf(target.get()); }
-                case GLFW.GLFW_KEY_ENTER, GLFW.GLFW_KEY_KP_ENTER -> {
+                case InputConstants.KEY_ESCAPE -> { hexFocused = false; hex = hexOf(target.get()); }
+                case InputConstants.KEY_RETURN, InputConstants.KEY_NUMPADENTER -> {
                     Integer c = parseHex(hex);
                     if (c != null) set(c);
                     hexFocused = false;
                     hex = hexOf(target.get());
                 }
-                case GLFW.GLFW_KEY_BACKSPACE -> { if (!hex.isEmpty()) hex = hex.substring(0, hex.length() - 1); }
+                case InputConstants.KEY_BACKSPACE -> { if (!hex.isEmpty()) hex = hex.substring(0, hex.length() - 1); }
                 default -> {
                     if (input.isPaste()) {
-                        String clip = MinecraftClient.getInstance().keyboard.getClipboard();
+                        String clip = Minecraft.getInstance().keyboardHandler.getClipboard();
                         Integer c = clip == null ? null : parseHex(clip);
                         if (c != null) { set(c); hex = hexOf(c); }
                     }
@@ -494,30 +494,30 @@ public final class ColorPicker {
             }
             return true;
         }
-        if (key == GLFW.GLFW_KEY_ESCAPE || key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER) { close(); return true; }
-        if (input.isCopy()) { MinecraftClient.getInstance().keyboard.setClipboard("#" + hexOf(target.get())); return true; }
+        if (key == InputConstants.KEY_ESCAPE || key == InputConstants.KEY_RETURN || key == InputConstants.KEY_NUMPADENTER) { close(); return true; }
+        if (input.isCopy()) { Minecraft.getInstance().keyboardHandler.setClipboard("#" + hexOf(target.get())); return true; }
         if (input.isPaste()) {
-            String clip = MinecraftClient.getInstance().keyboard.getClipboard();
+            String clip = Minecraft.getInstance().keyboardHandler.getClipboard();
             Integer c = clip == null ? null : parseHex(clip);
             if (c != null) set(c);
             return true;
         }
         // Arrow keys nudge the colour: left / right the hue, up / down the brightness.
-        float step = input.hasShift() ? 0.05f : 0.01f;
+        float step = input.hasShiftDown() ? 0.05f : 0.01f;
         switch (key) {
-            case GLFW.GLFW_KEY_LEFT -> { hue = (hue - step + 1f) % 1f; apply(); }
-            case GLFW.GLFW_KEY_RIGHT -> { hue = (hue + step) % 1f; apply(); }
-            case GLFW.GLFW_KEY_UP -> { val = Math.min(1f, val + step); apply(); }
-            case GLFW.GLFW_KEY_DOWN -> { val = Math.max(0f, val - step); apply(); }
+            case InputConstants.KEY_LEFT -> { hue = (hue - step + 1f) % 1f; apply(); }
+            case InputConstants.KEY_RIGHT -> { hue = (hue + step) % 1f; apply(); }
+            case InputConstants.KEY_UP -> { val = Math.min(1f, val + step); apply(); }
+            case InputConstants.KEY_DOWN -> { val = Math.max(0f, val - step); apply(); }
             default -> { }
         }
         return true;
     }
 
-    public boolean charTyped(CharInput input) {
+    public boolean charTyped(CharacterEvent input) {
         if (target == null) return false;
         if (!hexFocused) return true;
-        String s = input.asString();
+        String s = input.codepointAsString();
         for (int i = 0; i < s.length(); i++) {
             char ch = s.charAt(i);
             if (Character.digit(ch, 16) >= 0 && hex.length() < 8) hex += Character.toUpperCase(ch);

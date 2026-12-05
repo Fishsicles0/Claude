@@ -1,0 +1,58 @@
+package net.evadeclient.installer;
+
+import java.util.List;
+
+/**
+ * The Minecraft versions Evade is built for. Each has its own build of Evade (listed in version.json), its own set of
+ * performance mods from Modrinth (each mod's build for that version), and its own Fabric profile in the Minecraft
+ * Launcher ("evade-client-&lt;version&gt;"). An instance is made for one version and stays on it: playing another
+ * version means another instance, so mods made for one version never end up in a game of the other. The Versions
+ * page lists these and opens (or makes) the instance for the one you pick.
+ */
+final class GameVersions {
+    private GameVersions() {}
+
+    /**
+     * @param id      Minecraft's version name
+     * @param family  the short name on the Versions page ("26.x")
+     * @param tag     the chip on its tile
+     * @param blurb   one line under the tile
+     * @param about   the details panel's description
+     * @param java    the Java version this Minecraft needs (the Minecraft Launcher brings it)
+     * @param since   when this Minecraft came out, for the details panel
+     */
+    record Version(String id, String family, String tag, String blurb, String about, int java, String since) {
+        String versionId() { return "evade-client-" + id; }
+        String label() { return "Minecraft " + id; }
+    }
+
+    static final Version LATEST = new Version("26.3", "26.x", "NEWEST",
+            "The newest Minecraft, with all of Evade",
+            "Evade on the newest Minecraft: every module, the HUD editor, cosmetics, Clips and replays, with the performance mods built for 26.3.",
+            25, "Dec 2026");
+    static final Version CLASSIC = new Version(InstallerCore.MC_VERSION, "1.21", "STABLE",
+            "The version Evade has run on longest",
+            "Evade on Minecraft 1.21.11, the version most of its players are on: every module, the HUD editor, cosmetics, Clips and replays.",
+            21, "Dec 2025");
+
+    /** Every version, newest first. */
+    static final List<Version> ALL = List.of(LATEST, CLASSIC);
+
+    /** What a new instance (and every instance made before versions existed) is on. */
+    static final Version DEFAULT = CLASSIC;
+
+    /** The version named {@code id}, or null when Evade isn't built for it. */
+    static Version of(String id) {
+        if (id == null) return null;
+        for (Version v : ALL) if (v.id().equals(id)) return v;
+        return null;
+    }
+
+    /** The version named {@code id}, or the default when it's unknown or missing. */
+    static Version orDefault(String id) {
+        Version v = of(id);
+        return v != null ? v : DEFAULT;
+    }
+
+    static boolean supported(String id) { return of(id) != null; }
+}

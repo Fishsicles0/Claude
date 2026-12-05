@@ -89,8 +89,9 @@ final class Mrpack {
         String problem = null;
         if (!"minecraft".equals(InstallerCore.str(idx, "game"))) problem = "This modpack isn't for Minecraft: Java Edition.";
         else if (idx.has("formatVersion") && idx.get("formatVersion").getAsInt() != 1) problem = "This modpack uses a newer .mrpack format than Evade understands.";
-        else if (!InstallerCore.MC_VERSION.equals(mc))
-            problem = "This modpack is for Minecraft " + (mc == null ? "an unknown version" : mc) + ". Evade Client runs on " + InstallerCore.MC_VERSION + " only, so it can't be imported.";
+        else if (!GameVersions.supported(mc))
+            problem = "This modpack is for Minecraft " + (mc == null ? "an unknown version" : mc) + ". Evade Client runs on "
+                    + GameVersions.ALL.stream().map(GameVersions.Version::id).collect(java.util.stream.Collectors.joining(" and ")) + " only, so it can't be imported.";
         else if (!"fabric-loader".equals(loader))
             problem = "This modpack uses " + (loader == null ? "no mod loader" : loaderName(loader)) + ". Evade Client runs on Fabric, so it can't be imported.";
         return new Info(name == null || name.isBlank() ? "Modpack" : name.strip(), version, summary, mc, loader, loaderVersion, files, problem);
@@ -162,7 +163,7 @@ final class Mrpack {
             Map<String, ContentApi.Project> projects = new LinkedHashMap<>();
             try { projects = ContentApi.projects(ids); } catch (IOException e) { /* titles and managed checks fall back to file names */ }
 
-            Launcher.Instance inst = Launcher.create(s, all, info.name(), null, memoryGb, false, false, false);
+            Launcher.Instance inst = Launcher.create(s, all, info.name(), null, memoryGb, false, false, false, info.minecraft());
             Path root = inst.dir.toAbsolutePath().normalize();
             boolean ok = false;
             try {
@@ -382,7 +383,7 @@ final class Mrpack {
         idx.addProperty("summary", "Exported from the Evade Launcher");
         idx.add("files", files);
         JsonObject deps = new JsonObject();
-        deps.addProperty("minecraft", InstallerCore.MC_VERSION);
+        deps.addProperty("minecraft", InstallerCore.mc());
         InstallerCore.Installed in = InstallerCore.readInstalled(game);
         deps.addProperty("fabric-loader", in != null && in.loaderVersion() != null ? in.loaderVersion() : "0.18.6");
         idx.add("dependencies", deps);
@@ -520,10 +521,10 @@ final class Mrpack {
         return out;
     }
 
-    /** Makes a new instance from a share code: each project's newest version for 1.21.11, mods with what they require. */
+    /** Makes a new instance from a share code: each project's newest version for the Minecraft shown, mods with what they require. */
     static Result fromCode(InstallerCore core, Launcher.Settings s, List<Launcher.Instance> all, Share share, int memoryGb, InstallerCore.Progress p) throws IOException {
         List<String> notes = new ArrayList<>();
-        Launcher.Instance inst = Launcher.create(s, all, share.name(), null, memoryGb, share.perf(), share.shaderOption(), share.voice());
+        Launcher.Instance inst = Launcher.create(s, all, share.name(), null, memoryGb, share.perf(), share.shaderOption(), share.voice(), InstallerCore.mc());
         if ((share.optional() != null && !share.optional().isEmpty()) || !ShaderPacks.isDefault(share.shaderPacks())) {
             inst.optional = OptionalMods.clean(share.optional());
             inst.shaderPacks = ShaderPacks.clean(share.shaderPacks());

@@ -18,11 +18,10 @@ import net.evadeclient.util.Icons;
 import net.evadeclient.util.Theme;
 import net.evadeclient.util.Tokens;
 import net.evadeclient.util.UiFont.Role;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.PlayerSkinDrawer;
-import net.minecraft.client.gui.screen.Screen;
-
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.PlayerFaceRenderer;
+import net.minecraft.client.gui.screens.Screen;
 import java.util.List;
 import java.util.Locale;
 
@@ -44,14 +43,14 @@ public final class PlayerCardScreen extends EvadeDialog {
 
     /** Opens the list of tab-list players. Render thread. */
     public static void openList(Screen parent) {
-        MinecraftClient.getInstance().setScreen(new PlayerCardScreen(parent, null));
+        Minecraft.getInstance().setScreen(new PlayerCardScreen(parent, null));
     }
 
     /** Opens {@code name}'s card if they're in the tab list. Render thread. */
     public static boolean openFor(String name, Screen parent) {
         PlayerCards.Player p = PlayerCards.find(name);
         if (p == null) return false;
-        MinecraftClient.getInstance().setScreen(new PlayerCardScreen(parent, p));
+        Minecraft.getInstance().setScreen(new PlayerCardScreen(parent, p));
         return true;
     }
 
@@ -95,7 +94,7 @@ public final class PlayerCardScreen extends EvadeDialog {
         frame();
         cardActions.clear();
         if (player == null) {
-            action("Done", Button.Variant.SECONDARY, this::close);
+            action("Done", Button.Variant.SECONDARY, this::onClose);
             kit.focus(SEARCH, false);
         } else initCard();
     }
@@ -125,38 +124,38 @@ public final class PlayerCardScreen extends EvadeDialog {
             }));
         }
         cardActions.add(new CardAction("Copy name", "copy", () -> {
-            if (client != null) client.keyboard.setClipboard(name);
+            if (minecraft != null) minecraft.keyboardHandler.setClipboard(name);
             Notifications.push("Player card", "Copied " + name, true);
         }));
         boolean hidden = PlayerCards.isHidden(u);
         cardActions.add(new CardAction(hidden ? "Show this player" : "Hide this player", hidden ? "visuals" : "eye_off", () -> {
             if (hidden) PlayerCards.show(u); else PlayerCards.hide(u);
             Notifications.push("Player card", hidden ? name + " is shown again" : name + " is hidden on your screen until you close the game", true);
-            clearAndInit();
+            rebuildWidgets();
         }));
         if (VoiceChat.installed()) cardActions.add(new CardAction("Voice volume…", "settings", () -> {
-            close();
+            onClose();
             Notifications.push("Voice chat", "Adjust volumes: set " + name + " to 0 to mute them", false);
             VoiceChat.openMenu();
         }));
         for (ApiInteractions.Entry e : ApiInteractions.entries()) cardActions.add(new CardAction(e.label(), "server", () -> {
-            if (ApiInteractions.run(e, name)) close();
+            if (ApiInteractions.run(e, name)) onClose();
         }));
-        action("All players", Button.Variant.GHOST, () -> { player = null; clearAndInit(); }).icon("chevron_l");
-        action("Done", Button.Variant.SECONDARY, this::close);
+        action("All players", Button.Variant.GHOST, () -> { player = null; rebuildWidgets(); }).icon("chevron_l");
+        action("Done", Button.Variant.SECONDARY, this::onClose);
     }
 
     /** The player's face (from the tab list's skin), 8x8 plus the hat layer, in a rounded tile. */
-    private void head(DrawContext ctx, java.util.UUID u, int x, int y, int size) {
+    private void head(GuiGraphics ctx, java.util.UUID u, int x, int y, int size) {
         Paint.rect(ctx, x - 1, y - 1, x + size + 1, y + size + 1, Tokens.R_XS + 1, Tokens.N250);
-        var nh = client == null ? null : client.getNetworkHandler();
-        var e = nh == null ? null : nh.getPlayerListEntry(u);
-        if (e != null) PlayerSkinDrawer.draw(ctx, e.getSkinTextures(), x, y, size, Theme.fa(0xFFFFFFFF));
+        var nh = minecraft == null ? null : minecraft.getConnection();
+        var e = nh == null ? null : nh.getPlayerInfo(u);
+        if (e != null) PlayerFaceRenderer.draw(ctx, e.getSkin(), x, y, size, Theme.fa(0xFFFFFFFF));
         else Icons.draw(ctx, "profiles", x + size / 6, y + size / 6, size * 2 / 3, Tokens.N700);
     }
 
     @Override
-    protected void renderBody(DrawContext ctx, int mx, int my) {
+    protected void renderBody(GuiGraphics ctx, int mx, int my) {
         if (player == null) { renderList(ctx, mx, my); return; }
         SocialState s = SocialClient.state();
         java.util.UUID u = player.uuid();
@@ -188,7 +187,7 @@ public final class PlayerCardScreen extends EvadeDialog {
         else if (!ApiInteractions.entries().isEmpty()) note("server", Tokens.N600, "Server entries run the server’s own command.", y);
     }
 
-    private void renderList(DrawContext ctx, int mx, int my) {
+    private void renderList(GuiGraphics ctx, int mx, int my) {
         int y = by;
         String before = SearchField.text(kit, SEARCH);
         // Full width in this narrow window: a field stopping short of the edge read as a mistake.
@@ -221,7 +220,7 @@ public final class PlayerCardScreen extends EvadeDialog {
             kit.textCentredY(kit.ellipsize(p.name(), Role.STRONG, cwid - 40), x + 28, yy + 13, hidden ? Tokens.N600 : Tokens.N950, Role.STRONG);
             if (friend) Paint.circle(ctx, x + cwid - 10, yy + 13, 6, Tokens.OK);
             if ((st & Kit.FOCUSED) != 0) Paint.focusRing(kit, x, yy, x + cwid, yy + 26, Tokens.R_SM, Tokens.FOCUS_RING);
-            kit.hit(id, x, yy, x + cwid, yy + 26, () -> { player = p; clearAndInit(); });
+            kit.hit(id, x, yy, x + cwid, yy + 26, () -> { player = p; rebuildWidgets(); });
             if (friend || hidden) kit.tooltip(id, friend ? "Evade friend" : "Hidden on your screen", null, x, yy, x + cwid, yy + 26);
         }
         // Footer line: the count and the pager.

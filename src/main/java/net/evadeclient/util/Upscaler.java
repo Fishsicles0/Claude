@@ -1,14 +1,12 @@
 package net.evadeclient.util;
 
 import com.mojang.blaze3d.pipeline.RenderPipeline;
-import com.mojang.blaze3d.platform.DepthTestFunction;
+import net.evadeclient.render.ScreenPass;
 import com.mojang.blaze3d.systems.GpuDevice;
 import com.mojang.blaze3d.textures.FilterMode;
-import com.mojang.blaze3d.vertex.VertexFormat;
 import net.evadeclient.EvadeClient;
-import net.minecraft.client.gl.RenderPipelines;
-import net.minecraft.client.render.VertexFormats;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.resources.Identifier;
 
 /**
  * How Render Scale brings the smaller world image up to the window. Picks the pipeline and the sampler filter for
@@ -46,28 +44,18 @@ public final class Upscaler {
     static final int EVADE_SHARPEN_PCT = 55;
 
     private static RenderPipeline evade(boolean sharpen) {
-        return RenderPipeline.builder()
-                .withLocation(Identifier.of("evade", sharpen ? "pipeline/evade_upscale_sharp" : "pipeline/evade_upscale"))
-                .withVertexShader("core/screenquad")
-                .withFragmentShader(Identifier.of("evade", "core/evade_upscale"))
+        return ScreenPass.builder()
+                .withLocation(Identifier.fromNamespaceAndPath("evade", sharpen ? "pipeline/evade_upscale_sharp" : "pipeline/evade_upscale"))
+                .withFragmentShader(Identifier.fromNamespaceAndPath("evade", "core/evade_upscale"))
                 .withShaderDefine("SHARPEN_PCT", sharpen ? EVADE_SHARPEN_PCT : 0)
-                .withSampler("InSampler")
-                .withDepthWrite(false)
-                .withDepthTestFunction(DepthTestFunction.NO_DEPTH_TEST)
-                .withVertexFormat(VertexFormats.EMPTY, VertexFormat.DrawMode.TRIANGLES)
                 .build();
     }
 
     private static final RenderPipeline EVADE_SHARP = evade(true), EVADE_SOFT = evade(false);
     /** Light contrast-adaptive sharpen over a bilinear upscale (Smooth + Sharpen). */
-    private static final RenderPipeline SMOOTH_SHARPEN = RenderPipeline.builder()
-            .withLocation(Identifier.of("evade", "pipeline/render_scale_sharpen"))
-            .withVertexShader("core/screenquad")
-            .withFragmentShader(Identifier.of("evade", "core/render_scale_sharpen"))
-            .withSampler("InSampler")
-            .withDepthWrite(false)
-            .withDepthTestFunction(DepthTestFunction.NO_DEPTH_TEST)
-            .withVertexFormat(VertexFormats.EMPTY, VertexFormat.DrawMode.TRIANGLES)
+    private static final RenderPipeline SMOOTH_SHARPEN = ScreenPass.builder()
+            .withLocation(Identifier.fromNamespaceAndPath("evade", "pipeline/render_scale_sharpen"))
+            .withFragmentShader(Identifier.fromNamespaceAndPath("evade", "core/render_scale_sharpen"))
             .build();
     /** A plain full-screen copy (vanilla's own blit pipeline: no blending, writes colour and alpha). */
     private static final RenderPipeline PLAIN = RenderPipelines.TRACY_BLIT;
@@ -81,12 +69,12 @@ public final class Upscaler {
         if (mode == Mode.EVADE && !evadeBroken) {
             RenderPipeline p = sharpen ? EVADE_SHARP : EVADE_SOFT;
             // Cached after the first frame (one map lookup); invalid only if the shader failed to compile.
-            if (device.precompilePipeline(p).isValid()) { lastUsed = "evade"; return p; }
+            if (ScreenPass.compiled(p)) { lastUsed = "evade"; return p; }
             evadeBroken = true;
             EvadeClient.LOG.warn("Render Scale: the Evade upscale shader didn't compile, using the smooth upscale");
         }
         if (mode != Mode.SHARP && sharpen && !sharpenBroken) {
-            if (device.precompilePipeline(SMOOTH_SHARPEN).isValid()) { lastUsed = "sharpen"; return SMOOTH_SHARPEN; }
+            if (ScreenPass.compiled(SMOOTH_SHARPEN)) { lastUsed = "sharpen"; return SMOOTH_SHARPEN; }
             sharpenBroken = true;
             EvadeClient.LOG.warn("Render Scale: the sharpen shader didn't compile, scaling without it");
         }

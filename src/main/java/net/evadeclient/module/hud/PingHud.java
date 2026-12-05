@@ -22,9 +22,9 @@ public class PingHud extends TextHudModule {
     @Override
     protected List<String> lines(boolean preview) {
         shown = -1;
-        if (mc.isInSingleplayer()) return new ArrayList<>(List.of("Local"));
-        var nh = mc.getNetworkHandler();
-        var entry = nh == null || mc.player == null ? null : nh.getPlayerListEntry(mc.player.getUuid());
+        if (mc.isLocalServer()) return new ArrayList<>(List.of("Local"));
+        var nh = mc.getConnection();
+        var entry = nh == null || mc.player == null ? null : nh.getPlayerInfo(mc.player.getUUID());
         if (entry == null) return new ArrayList<>(List.of("? ms"));
         shown = entry.getLatency();
         return new ArrayList<>(List.of(shown + " ms"));

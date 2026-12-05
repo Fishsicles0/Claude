@@ -3,14 +3,14 @@ package net.evadeclient.hud;
 import net.evadeclient.module.HudElementModule;
 import net.evadeclient.util.ColorUtil;
 import net.evadeclient.util.Theme;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.item.ItemStack;
-import net.minecraft.text.MutableText;
-import net.minecraft.text.Style;
-import net.minecraft.text.Text;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.chat.Style;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Locale;
@@ -24,7 +24,7 @@ public final class HudDraw {
     // ---- panels ----------------------------------------------------------------------------------------
 
     /** A widget's background panel in its Background Style ({@link Theme#hudStyle}), with the Evade accent edge. */
-    public static void panel(DrawContext ctx, int x, int y, int w, int h) {
+    public static void panel(GuiGraphics ctx, int x, int y, int w, int h) {
         panel(ctx, x, y, w, h, true);
     }
 
@@ -33,7 +33,7 @@ public final class HudDraw {
      * ({@link Theme#hudOpacity}): a soft drop shadow, then the body (see {@link #panelBody}). {@code accentEdge}
      * gives the Evade style its accent top edge; sub-panels inside a widget (Keystrokes' keys) leave it off.
      */
-    public static void panel(DrawContext ctx, int x, int y, int w, int h, boolean accentEdge) {
+    public static void panel(GuiGraphics ctx, int x, int y, int w, int h, boolean accentEdge) {
         panelShadow(ctx, x, y, w, h);
         panelBody(ctx, x, y, w, h, accentEdge);
     }
@@ -43,7 +43,7 @@ public final class HudDraw {
      * body. Outline has none; it is a knockout shadow, so it never darkens the translucent body above it, and the
      * Classic theme (square corners) skips it.
      */
-    public static void panelShadow(DrawContext ctx, int x, int y, int w, int h) {
+    public static void panelShadow(GuiGraphics ctx, int x, int y, int w, int h) {
         if (w <= 0 || h <= 0 || "Outline".equals(Theme.hudStyle)) return;
         // Obsidian plates float on a lighter shadow than the classic Evade panel.
         float a = "Obsidian".equals(Theme.hudStyle) ? 0.28f : 0.5f;
@@ -60,7 +60,7 @@ public final class HudDraw {
      *   <li>Outline: a 1 px accent border only.</li>
      * </ul>
      */
-    public static void panelBody(DrawContext ctx, int x, int y, int w, int h, boolean accentEdge) {
+    public static void panelBody(GuiGraphics ctx, int x, int y, int w, int h, boolean accentEdge) {
         if (w <= 0 || h <= 0) return;
         float o = Theme.hudOpacity;
         int x2 = x + w, y2 = y + h, r = Theme.R_HUD;
@@ -85,9 +85,9 @@ public final class HudDraw {
     }
 
     /** The Obsidian plate's specular top rim: one device pixel of white at 6%, between the rounded corners. */
-    public static void obsidianRim(DrawContext ctx, int x1, int y, int x2, float opacity) {
+    public static void obsidianRim(GuiGraphics ctx, int x1, int y, int x2, float opacity) {
         if (x2 <= x1) return;
-        var m = ctx.getMatrices();
+        var m = ctx.pose();
         float k = Math.max(1f, Theme.deviceScale(ctx));
         m.pushMatrix();
         m.translate(0, y);
@@ -102,8 +102,8 @@ public final class HudDraw {
      * {@code s} in the smooth HUD font when {@code smooth} (rasterised for the scale the current widget is drawn at,
      * see {@link HudElementModule#smoothStyle}), else plain (the pixel font).
      */
-    public static MutableText styled(String s, boolean smooth) {
-        MutableText t = Text.literal(s);
+    public static MutableComponent styled(String s, boolean smooth) {
+        MutableComponent t = Component.literal(s);
         return smooth ? t.setStyle(HudElementModule.smoothStyle()) : t;
     }
 
@@ -111,43 +111,43 @@ public final class HudDraw {
      * Shadowed HUD text: smooth (Evade font) text gets the spec's soft shadow, 1 device px at 35% of its alpha, since
      * a full offset shadow on Inter reads as a dark double image; the pixel font keeps the vanilla offset shadow.
      */
-    public static void shadowed(DrawContext ctx, net.minecraft.client.font.TextRenderer tr, Text t, int x, int y, int color) {
-        boolean smooth = !java.util.Objects.equals(t.getStyle().getFont(), net.minecraft.text.Style.EMPTY.getFont());
-        if (!smooth) { ctx.drawTextWithShadow(tr, t, x, y, color); return; }
+    public static void shadowed(GuiGraphics ctx, net.minecraft.client.gui.Font tr, Component t, int x, int y, int color) {
+        boolean smooth = !java.util.Objects.equals(t.getStyle().getFont(), net.minecraft.network.chat.Style.EMPTY.getFont());
+        if (!smooth) { ctx.drawString(tr, t, x, y, color); return; }
         float px = 1f / Math.max(1f, Theme.deviceScale(ctx));
-        var m = ctx.getMatrices();
+        var m = ctx.pose();
         m.pushMatrix();
         m.translate(px, px);
-        ctx.drawText(tr, t.copy().setStyle(t.getStyle().withColor((net.minecraft.text.TextColor) null)), x, y,
+        ctx.drawString(tr, t.copy().setStyle(t.getStyle().withColor((net.minecraft.network.chat.TextColor) null)), x, y,
                 Theme.alpha(0xFF000000, 0.35f * ((color >>> 24) / 255f)), false);
         m.popMatrix();
-        ctx.drawText(tr, t, x, y, color, false);
+        ctx.drawString(tr, t, x, y, color, false);
     }
 
     /** Width of {@code s} in the font {@link #styled} picks. */
     public static int width(String s, boolean smooth) {
-        var tr = MinecraftClient.getInstance().textRenderer;
-        return smooth ? tr.getWidth(styled(s, true)) : tr.getWidth(s);
+        var tr = Minecraft.getInstance().font;
+        return smooth ? tr.width(styled(s, true)) : tr.width(s);
     }
 
     /** {@code s} cut to at most {@code maxWidth} pixels in the font {@link #styled} picks. */
     public static String trim(String s, int maxWidth, boolean smooth) {
-        var tr = MinecraftClient.getInstance().textRenderer;
-        return tr.getTextHandler().trimToWidth(s, Math.max(0, maxWidth), smooth ? HudElementModule.smoothStyle() : Style.EMPTY);
+        var tr = Minecraft.getInstance().font;
+        return tr.getSplitter().plainHeadByWidth(s, Math.max(0, maxWidth), smooth ? HudElementModule.smoothStyle() : Style.EMPTY);
     }
 
     // ---- items ------------------------------------------------------------------------------------------
 
     /** Item icon with vanilla durability bar and count, plus a durability % label underneath. */
-    public static void itemWithDurability(DrawContext ctx, ItemStack stack, int x, int y, boolean percent) {
+    public static void itemWithDurability(GuiGraphics ctx, ItemStack stack, int x, int y, boolean percent) {
         itemWithDurability(ctx, stack, x, y, percent, false);
     }
 
     /** Item icon with vanilla durability bar and count, plus a durability % label underneath in the widget's font. */
-    public static void itemWithDurability(DrawContext ctx, ItemStack stack, int x, int y, boolean percent, boolean smooth) {
+    public static void itemWithDurability(GuiGraphics ctx, ItemStack stack, int x, int y, boolean percent, boolean smooth) {
         String label = null;
         Integer color = null;
-        if (percent && stack.isDamageable() && stack.getMaxDamage() > 0) {
+        if (percent && stack.isDamageableItem() && stack.getMaxDamage() > 0) {
             float frac = durability(stack);
             label = String.valueOf(Math.round(frac * 100));
             color = ColorUtil.healthColor(frac);
@@ -164,41 +164,41 @@ public final class HudDraw {
      * @param countText replaces vanilla's stack count in the corner (e.g. a total across the inventory); null keeps
      *                  vanilla's (nothing for a single item). Legacy formatting codes work ("§c0" is a red 0).
      */
-    public static void itemWithDurability(DrawContext ctx, ItemStack stack, int x, int y, @Nullable String label,
+    public static void itemWithDurability(GuiGraphics ctx, ItemStack stack, int x, int y, @Nullable String label,
                                           @Nullable Integer color, @Nullable String countText, boolean smooth) {
-        var tr = MinecraftClient.getInstance().textRenderer;
-        ctx.drawItem(stack, x, y);
-        ctx.drawStackOverlay(tr, stack, x, y, countText);
+        var tr = Minecraft.getInstance().font;
+        ctx.renderItem(stack, x, y);
+        ctx.renderItemDecorations(tr, stack, x, y, countText);
         if (label != null && color != null) smallText(ctx, styled(label, smooth), x + 8, y + 17, color, 0);
     }
 
     /** Fraction of durability left, 1 for items that can't be damaged. */
     public static float durability(ItemStack stack) {
-        if (!stack.isDamageable() || stack.getMaxDamage() <= 0) return 1f;
-        return Math.max(0f, 1f - stack.getDamage() / (float) stack.getMaxDamage());
+        if (!stack.isDamageableItem() || stack.getMaxDamage() <= 0) return 1f;
+        return Math.max(0f, 1f - stack.getDamageValue() / (float) stack.getMaxDamage());
     }
 
     /**
      * {@code text} at 3/4 size, centred on {@code centerX} with its top at {@code y}. With {@code maxWidth > 0} it
      * shrinks further when needed so it is never wider than that.
      */
-    public static void smallText(DrawContext ctx, Text text, float centerX, float y, int color, float maxWidth) {
-        var tr = MinecraftClient.getInstance().textRenderer;
-        int w = tr.getWidth(text);
+    public static void smallText(GuiGraphics ctx, Component text, float centerX, float y, int color, float maxWidth) {
+        var tr = Minecraft.getInstance().font;
+        int w = tr.width(text);
         float s = 0.75f;
         if (maxWidth > 0 && w * s > maxWidth) s = maxWidth / Math.max(1, w);
-        ctx.getMatrices().pushMatrix();
-        ctx.getMatrices().translate(centerX - w * s / 2f, y);
-        ctx.getMatrices().scale(s, s);
-        ctx.drawTextWithShadow(tr, text, 0, 0, color);
-        ctx.getMatrices().popMatrix();
+        ctx.pose().pushMatrix();
+        ctx.pose().translate(centerX - w * s / 2f, y);
+        ctx.pose().scale(s, s);
+        ctx.drawString(tr, text, 0, 0, color);
+        ctx.pose().popMatrix();
     }
 
     /** Draws the four armour pieces in a row (helmet first). Returns the width used. */
-    public static int armorRow(DrawContext ctx, LivingEntity e, int x, int y, boolean percent) {
+    public static int armorRow(GuiGraphics ctx, LivingEntity e, int x, int y, boolean percent) {
         int dx = 0;
         for (EquipmentSlot slot : ARMOR_TOP_DOWN) {
-            ItemStack s = e.getEquippedStack(slot);
+            ItemStack s = e.getItemBySlot(slot);
             if (!s.isEmpty()) itemWithDurability(ctx, s, x + dx, y, percent);
             else Theme.round(ctx, x + dx + 3, y + 3, x + dx + 13, y + 13, 0x30FFFFFF, Theme.R_XS);
             dx += 18;
@@ -211,7 +211,7 @@ public final class HudDraw {
      * on top, both with fully rounded ends. A fill shorter than the bar is tall gets a smaller radius (a plain sliver
      * at 1 px), so it never pokes outside the track.
      */
-    public static void bar(DrawContext ctx, int x, int y, int w, int h, float frac, int color) {
+    public static void bar(GuiGraphics ctx, int x, int y, int w, int h, float frac, int color) {
         if (w <= 0 || h <= 0) return;
         Theme.pill(ctx, x, y, x + w, y + h, 0x80000000);
         float f = Float.isNaN(frac) ? 0f : Math.max(0f, Math.min(1f, frac));
@@ -257,14 +257,14 @@ public final class HudDraw {
 
     /** Width of the screen in HUD units (what {@link Hud} lays elements out in). */
     public static int screenWidth() {
-        var mc = MinecraftClient.getInstance();
-        return mc.getWindow() == null ? 0 : Math.round(mc.getWindow().getScaledWidth() / Hud.scale());
+        var mc = Minecraft.getInstance();
+        return mc.getWindow() == null ? 0 : Math.round(mc.getWindow().getGuiScaledWidth() / Hud.scale());
     }
 
     /** Height of the screen in HUD units. */
     public static int screenHeight() {
-        var mc = MinecraftClient.getInstance();
-        return mc.getWindow() == null ? 0 : Math.round(mc.getWindow().getScaledHeight() / Hud.scale());
+        var mc = Minecraft.getInstance();
+        return mc.getWindow() == null ? 0 : Math.round(mc.getWindow().getGuiScaledHeight() / Hud.scale());
     }
 
     /**
@@ -273,14 +273,14 @@ public final class HudDraw {
      * vanilla's own limit of a third of the screen. Top-centre widgets at their default spots sit below this.
      */
     public static int bossBarBottom() {
-        var mc = MinecraftClient.getInstance();
-        if (mc.inGameHud == null || mc.getWindow() == null) return 0;
-        if (!(mc.inGameHud.getBossBarHud() instanceof net.evadeclient.mixin.BossBarHudAccessor bars)) return 0;
+        var mc = Minecraft.getInstance();
+        if (mc.gui == null || mc.getWindow() == null) return 0;
+        if (!(mc.gui.getBossOverlay() instanceof net.evadeclient.mixin.BossBarHudAccessor bars)) return 0;
         int n = bars.evade$getBossBars().size();
         if (n == 0) return 0;
         // The Boss Bar mod's own walk: vanilla's layout and third-of-the-screen limit, plus Scale, Y Offset,
         // Max Bars and Mode (0 when hidden).
-        int bottomGui = net.evadeclient.module.visuals.BossBar.bottomGui(n, mc.getWindow().getScaledHeight());
+        int bottomGui = net.evadeclient.module.visuals.BossBar.bottomGui(n, mc.getWindow().getGuiScaledHeight());
         return bottomGui == 0 ? 0 : (int) Math.ceil(bottomGui / Hud.scale());
     }
 }

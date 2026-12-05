@@ -1,5 +1,6 @@
 package net.evadeclient.gui.kit;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import net.evadeclient.EvadeClient;
 import net.evadeclient.gui.Motion;
 import net.evadeclient.module.client.ClientSettings;
@@ -7,10 +8,9 @@ import net.evadeclient.util.Theme;
 import net.evadeclient.util.Tokens;
 import net.evadeclient.util.UiFont;
 import net.evadeclient.util.UiFont.Role;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.font.TextRenderer;
-import net.minecraft.client.gui.DrawContext;
-import org.lwjgl.glfw.GLFW;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -77,8 +77,8 @@ public final class Kit {
     private int tx1, ty1, tx2, ty2;
     private long tipSince;
 
-    public DrawContext ctx;
-    public TextRenderer tr;
+    public GuiGraphics ctx;
+    public Font tr;
     public int mx, my;
     /** Seconds since the last frame (at most 0.1). */
     public float dt;
@@ -92,10 +92,10 @@ public final class Kit {
     // ------------------------------------------------------------------ frame
 
     /** Start a frame: refresh the tokens, pick the hovered hit from the last frame, clear this frame's registry. */
-    public void begin(DrawContext ctx, int mx, int my) {
+    public void begin(GuiGraphics ctx, int mx, int my) {
         Tokens.refresh();
         this.ctx = ctx;
-        this.tr = MinecraftClient.getInstance().textRenderer;
+        this.tr = Minecraft.getInstance().font;
         this.mx = mx;
         this.my = my;
         Paint.keyLight(true, mx, my); // the cursor key light on e1-e3 surfaces drawn this frame
@@ -358,7 +358,7 @@ public final class Kit {
         Hit h = topHitObj(x, y);
         if (h == null) return false;
         KeyAction k = keys.get(h.id() + "#wheel");
-        return k != null && k.key(amount > 0 ? GLFW.GLFW_KEY_UP : GLFW.GLFW_KEY_DOWN, 0);
+        return k != null && k.key(amount > 0 ? InputConstants.KEY_UP : InputConstants.KEY_DOWN, 0);
     }
 
     /** Keys: Tab / Shift+Tab move focus, Escape closes a popover, Enter / Space press the focused control, anything
@@ -368,7 +368,7 @@ public final class Kit {
             KeyAction k = keys.get(focused);
             if (k != null && k.key(key, modifiers)) return true;
         }
-        if (key == GLFW.GLFW_KEY_TAB) {
+        if (key == InputConstants.KEY_TAB) {
             // Focus is trapped above the last modal scrim (a dialog's own buttons).
             List<Hit> all = done(), order = new ArrayList<>();
             int from = 0;
@@ -377,13 +377,13 @@ public final class Kit {
             if (order.isEmpty()) return false;
             int i = -1;
             for (int j = 0; j < order.size(); j++) if (order.get(j).id().equals(focused)) i = j;
-            boolean back = (modifiers & GLFW.GLFW_MOD_SHIFT) != 0;
+            boolean back = (modifiers & InputConstants.MOD_SHIFT) != 0;
             int n = order.size();
             focus(order.get(((back ? i - 1 : i + 1) % n + n) % n).id(), true);
             return true;
         }
-        if (key == GLFW.GLFW_KEY_ESCAPE && openPopup != null) { openPopup = null; return true; }
-        if ((key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER || key == GLFW.GLFW_KEY_SPACE) && focused != null) {
+        if (key == InputConstants.KEY_ESCAPE && openPopup != null) { openPopup = null; return true; }
+        if ((key == InputConstants.KEY_RETURN || key == InputConstants.KEY_NUMPADENTER || key == InputConstants.KEY_SPACE) && focused != null) {
             for (Hit h : done()) if (h.id().equals(focused) && h.action() != null) {
                 h.action().click(0, (h.x1() + h.x2()) / 2.0, (h.y1() + h.y2()) / 2.0);
                 focusVisible = true;
@@ -438,7 +438,7 @@ public final class Kit {
         float y = UiFont.centredY(r, centreY, smooth);
         int iy = (int) Math.floor(y);
         if (y == iy) { UiFont.draw(ctx, tr, s, x, iy, color, r, smooth); return; }
-        var m = ctx.getMatrices();
+        var m = ctx.pose();
         m.pushMatrix();
         try { m.translate(0, y - iy); UiFont.draw(ctx, tr, s, x, iy, color, r, smooth); } finally { m.popMatrix(); }
     }
@@ -518,11 +518,11 @@ public final class Kit {
     }
 
     /** The scaled screen size. */
-    public int screenW() { return boundsW > 0 ? boundsW : ctx.getScaledWindowWidth(); }
+    public int screenW() { return boundsW > 0 ? boundsW : ctx.guiWidth(); }
 
     /** A screen drawn in design units (scaled) sets its own width and height here, in the units it passes to the
      *  kit, so popovers and tooltips flip and clamp against the real edges; 0 = the scaled window. */
     public int boundsW, boundsH;
 
-    public int screenH() { return boundsH > 0 ? boundsH : ctx.getScaledWindowHeight(); }
+    public int screenH() { return boundsH > 0 ? boundsH : ctx.guiHeight(); }
 }

@@ -15,10 +15,9 @@ import net.evadeclient.util.Theme;
 import net.evadeclient.util.Tokens;
 import net.evadeclient.util.UiFont;
 import net.evadeclient.util.UiFont.Role;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.text.Text;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.util.Util;
 
 import java.util.ArrayList;
@@ -53,23 +52,23 @@ public final class PackFeaturesScreen extends EvadePanelScreen {
     protected void init() {
         super.init();
         if (reports == null) {
-            var dir = MinecraftClient.getInstance().getResourcePackDir();
-            CompletableFuture.supplyAsync(() -> PackFeatures.scanAll(dir), Util.getIoWorkerExecutor())
-                    .thenAccept(r -> MinecraftClient.getInstance().execute(() -> { reports = r; restartEntrance(); }));
+            var dir = Minecraft.getInstance().getResourcePackDirectory();
+            CompletableFuture.supplyAsync(() -> PackFeatures.scanAll(dir), Util.ioPool())
+                    .thenAccept(r -> Minecraft.getInstance().execute(() -> { reports = r; restartEntrance(); }));
         }
     }
 
     @Override protected int footerHeight() { return FOOT_H; }
 
     @Override
-    protected void renderFooter(DrawContext ctx, int x1, int y, int x2, int mx, int my) {
+    protected void renderFooter(GuiGraphics ctx, int x1, int y, int x2, int mx, int my) {
         int fw = Button.width(kit, "Open pack folder", Button.Size.MD, "folder", false);
         drawButton("folder", "Open pack folder", "folder", x2 - fw, y + (FOOT_H - Button.Size.MD.h) / 2, fw, Button.Size.MD, SECONDARY, true,
-                b -> Util.getOperatingSystem().open(MinecraftClient.getInstance().getResourcePackDir()));
+                b -> Util.getPlatform().openPath(Minecraft.getInstance().getResourcePackDirectory()));
     }
 
     @Override
-    protected int renderContent(DrawContext ctx, int top, int mx, int my) {
+    protected int renderContent(GuiGraphics ctx, int top, int mx, int my) {
         if (reports == null) {
             Progress.circle(kit, cx + cw / 2f, top + 50, 14, Float.NaN);
             String m = "Reading your packs";
@@ -131,7 +130,7 @@ public final class PackFeaturesScreen extends EvadePanelScreen {
         return y - top + 8;
     }
 
-    private void line(DrawContext ctx, String icon, int color, String text, int y) {
+    private void line(GuiGraphics ctx, String icon, int color, String text, int y) {
         Icons.draw(ctx, icon, cx + 14, y + 1, 10, color);
         kit.text(ellipsize(text, Role.LABEL, cw - 44), cx + 30, y, Tokens.N900, Role.LABEL);
     }

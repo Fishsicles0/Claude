@@ -2,9 +2,9 @@ package net.evadeclient.mixin;
 
 import net.evadeclient.module.mods.ToggleSprint;
 import net.evadeclient.util.Guard;
-import net.minecraft.client.input.Input;
-import net.minecraft.client.input.KeyboardInput;
-import net.minecraft.util.PlayerInput;
+import net.minecraft.client.player.ClientInput;
+import net.minecraft.client.player.KeyboardInput;
+import net.minecraft.world.entity.player.Input;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -17,14 +17,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * Movement (forward, strafe, jump) is untouched.
  */
 @Mixin(KeyboardInput.class)
-public abstract class ToggleSprintInputMixin extends Input {
+public abstract class ToggleSprintInputMixin extends ClientInput {
     @Inject(method = "tick", at = @At("TAIL"))
     private void evade$toggleSprint(CallbackInfo ci) {
         Guard.run(ToggleSprint.class, "input", () -> {
-            PlayerInput in = this.playerInput;
-            boolean sneak = ToggleSprint.sneakInput(in.sneak()), sprint = ToggleSprint.sprintInput(in.sprint());
-            if (sneak == in.sneak() && sprint == in.sprint()) return;
-            this.playerInput = new PlayerInput(in.forward(), in.backward(), in.left(), in.right(), in.jump(), sneak, sprint);
+            Input in = this.keyPresses;
+            boolean sneak = ToggleSprint.sneakInput(in.shift()), sprint = ToggleSprint.sprintInput(in.sprint());
+            if (sneak == in.shift() && sprint == in.sprint()) return;
+            this.keyPresses = new Input(in.forward(), in.backward(), in.left(), in.right(), in.jump(), sneak, sprint);
         });
     }
 }

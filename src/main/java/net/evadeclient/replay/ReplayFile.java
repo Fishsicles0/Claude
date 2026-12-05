@@ -2,8 +2,6 @@ package net.evadeclient.replay;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
-import net.minecraft.client.MinecraftClient;
-
 import java.io.BufferedInputStream;
 import java.io.BufferedOutputStream;
 import java.io.DataInputStream;
@@ -24,6 +22,7 @@ import java.util.zip.InflaterInputStream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 import java.util.zip.ZipOutputStream;
+import net.minecraft.client.Minecraft;
 
 /**
  * The replay file format ({@code .evadereplay}): a zip with
@@ -55,7 +54,7 @@ public final class ReplayFile {
 
     static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 
-    public static Path dir() { return MinecraftClient.getInstance().runDirectory.toPath().resolve("evade").resolve("replays"); }
+    public static Path dir() { return Minecraft.getInstance().gameDirectory.toPath().resolve("evade").resolve("replays"); }
 
     /** What a replay is, shown in the browser and used to play it back. */
     public static final class Meta {

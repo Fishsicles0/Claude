@@ -11,8 +11,7 @@ import net.evadeclient.util.Theme;
 import net.evadeclient.util.Tokens;
 import net.evadeclient.util.UiFont;
 import net.evadeclient.util.UiFont.Role;
-import net.minecraft.client.MinecraftClient;
-
+import net.minecraft.client.Minecraft;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -232,10 +231,10 @@ public final class MenuSidebar {
         } else if (hov > 0.01f) {
             Paint.rect(k.ctx, x, y, x + w, y + h, Tokens.R_SM, Theme.alpha(Tokens.N250, 0.7f * hov));
         }
-        MinecraftClient mc = MinecraftClient.getInstance();
-        var session = mc.getSession();
-        String user = session == null || session.getUsername() == null || session.getUsername().isEmpty() ? "Player" : session.getUsername();
-        java.util.UUID uuid = session == null ? null : session.getUuidOrNull();
+        Minecraft mc = Minecraft.getInstance();
+        var session = mc.getUser();
+        String user = session == null || session.getName() == null || session.getName().isEmpty() ? "Player" : session.getName();
+        java.util.UUID uuid = session == null ? null : session.getProfileId();
         boolean on = FriendsPage.friendsOn();
         var s = SocialClient.state();
         int waiting = on ? s.incoming().size() + s.invites().size() + SocialChat.totalUnread() : 0;

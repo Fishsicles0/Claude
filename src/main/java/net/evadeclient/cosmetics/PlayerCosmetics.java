@@ -1,14 +1,13 @@
 package net.evadeclient.cosmetics;
 
 import com.google.gson.JsonObject;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.entity.player.PlayerEntity;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.entity.player.Player;
 
 /**
  * What other Evade players near you wear. Looked up in batches of up to 64 only for players already rendered near you
@@ -47,17 +46,17 @@ public final class PlayerCosmetics {
     public static int requests() { return requests; }
 
     /** Every second while the module is on: asks about nearby players we have no fresh answer for. */
-    public static void tick(MinecraftClient mc, double range) {
-        if (inFlight || mc.world == null || mc.player == null || mc.getNetworkHandler() == null) return;
+    public static void tick(Minecraft mc, double range) {
+        if (inFlight || mc.level == null || mc.player == null || mc.getConnection() == null) return;
         long now = System.currentTimeMillis();
         if (now < nextTry) return;
         CACHE.values().removeIf(e -> now - e.at > EMPTY_CACHE_MS * 2);
         List<UUID> want = new ArrayList<>();
         double r2 = range * range;
-        for (PlayerEntity p : mc.world.getPlayers()) {
+        for (Player p : mc.level.players()) {
             if (p == mc.player) continue;
-            UUID u = p.getUuid();
-            if (p.squaredDistanceTo(mc.player) > r2 || mc.getNetworkHandler().getPlayerListEntry(u) == null) continue;
+            UUID u = p.getUUID();
+            if (p.distanceToSqr(mc.player) > r2 || mc.getConnection().getPlayerInfo(u) == null) continue;
             Entry e = CACHE.get(u);
             if (e != null && now - e.at < ttl(e.loadout)) continue;
             want.add(u);

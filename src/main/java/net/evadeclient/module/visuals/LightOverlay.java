@@ -1,5 +1,6 @@
 package net.evadeclient.module.visuals;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import net.evadeclient.module.Category;
 import net.evadeclient.module.Module;
 import net.evadeclient.render.RenderContext;
@@ -7,13 +8,12 @@ import net.evadeclient.setting.BooleanSetting;
 import net.evadeclient.setting.ColorSetting;
 import net.evadeclient.setting.ModeSetting;
 import net.evadeclient.setting.NumberSetting;
-import net.minecraft.block.BlockState;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.entity.EntityType;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.LightType;
-import net.minecraft.world.SpawnHelper;
-import org.lwjgl.glfw.GLFW;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.level.LightLayer;
+import net.minecraft.world.level.NaturalSpawner;
+import net.minecraft.world.level.block.state.BlockState;
 
 /**
  * Marks the tops of blocks near you where monsters could spawn: no block light on the space above (or no more than
@@ -51,7 +51,7 @@ public class LightOverlay extends Module {
 
     public LightOverlay() {
         super("Light Overlay", "Marks spots near you where monsters can spawn, by light level. Toggle with F7.",
-                Category.VISUALS, GLFW.GLFW_KEY_F7);
+                Category.VISUALS, InputConstants.KEY_F7);
     }
 
     @Override
@@ -74,18 +74,18 @@ public class LightOverlay extends Module {
     /** Finds every spawnable top face within Range of you. */
     public void scan() {
         count = 0;
-        ClientWorld world = mc.world;
+        ClientLevel world = mc.level;
         if (world == null || mc.player == null) return;
         int r = range.getInt(), maxLight = spawnLight.getInt();
         boolean safe = showSafe.get();
-        BlockPos center = mc.player.getBlockPos();
-        int bottom = world.getBottomY(), top = world.getTopYInclusive();
+        BlockPos center = mc.player.blockPosition();
+        int bottom = world.getMinY(), top = world.getMaxY();
         int[] out = marks.length >= MAX_MARKS * 4 ? marks : new int[MAX_MARKS * 4];
-        BlockPos.Mutable floor = new BlockPos.Mutable(), above = new BlockPos.Mutable();
+        BlockPos.MutableBlockPos floor = new BlockPos.MutableBlockPos(), above = new BlockPos.MutableBlockPos();
         int danger = dangerColor.get(), night = nightColor.get(), ok = safeColor.get();
         int rr = r * r;
         boolean tall = headroom.is("Tall Mobs");
-        BlockPos.Mutable head = new BlockPos.Mutable();
+        BlockPos.MutableBlockPos head = new BlockPos.MutableBlockPos();
         for (int dx = -r; dx <= r; dx++) {
             for (int dz = -r; dz <= r; dz++) {
                 if (dx * dx + dz * dz > rr) continue;
@@ -94,23 +94,23 @@ public class LightOverlay extends Module {
                     if (y < bottom || y + 1 > top) continue;
                     floor.set(center.getX() + dx, y, center.getZ() + dz);
                     above.set(floor.getX(), y + 1, floor.getZ());
-                    if (!world.isChunkLoaded(floor.getX() >> 4, floor.getZ() >> 4)) continue;
+                    if (!world.hasChunk(floor.getX() >> 4, floor.getZ() >> 4)) continue;
                     BlockState ground = world.getBlockState(floor);
-                    if (ground.isAir() || !ground.allowsSpawning(world, floor, EntityType.ZOMBIE)) continue;
+                    if (ground.isAir() || !ground.isValidSpawn(world, floor, EntityType.ZOMBIE)) continue;
                     BlockState space = world.getBlockState(above);
-                    if (!SpawnHelper.isClearForSpawn(world, above, space, space.getFluidState(), EntityType.ZOMBIE)) continue;
+                    if (!NaturalSpawner.isValidEmptySpawnBlock(world, above, space, space.getFluidState(), EntityType.ZOMBIE)) continue;
                     if (tall) {
                         head.set(floor.getX(), y + 2, floor.getZ());
                         BlockState headSpace = world.getBlockState(head);
-                        if (y + 2 > top || !SpawnHelper.isClearForSpawn(world, head, headSpace, headSpace.getFluidState(), EntityType.ZOMBIE)) continue;
+                        if (y + 2 > top || !NaturalSpawner.isValidEmptySpawnBlock(world, head, headSpace, headSpace.getFluidState(), EntityType.ZOMBIE)) continue;
                     }
-                    int block = world.getLightLevel(LightType.BLOCK, above);
+                    int block = world.getBrightness(LightLayer.BLOCK, above);
                     int color;
                     if (block > maxLight) {
                         if (!safe) continue;
                         color = ok;
                     } else {
-                        color = world.getLightLevel(LightType.SKY, above) > 7 ? night : danger;
+                        color = world.getBrightness(LightLayer.SKY, above) > 7 ? night : danger;
                     }
                     if (count >= MAX_MARKS) break;
                     int i = count++ * 4;

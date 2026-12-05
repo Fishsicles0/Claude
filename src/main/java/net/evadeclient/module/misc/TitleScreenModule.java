@@ -6,11 +6,11 @@ import net.evadeclient.module.Module;
 import net.evadeclient.setting.BooleanSetting;
 import net.evadeclient.setting.StringSetting;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.gui.screen.TitleScreen;
-import net.minecraft.client.network.ServerAddress;
-import net.minecraft.client.network.ServerInfo;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.multiplayer.ServerData;
+import net.minecraft.client.multiplayer.resolver.ServerAddress;
 
 /**
  * An Evade-styled main menu in place of the vanilla title screen: the Evade logo over a slowly turning panorama with
@@ -39,7 +39,7 @@ public class TitleScreenModule extends Module {
             .describe("The picture for Custom Image: a .png in config/evade/backgrounds. Click to switch to the next one."));
     public final net.evadeclient.setting.StatusSetting openFolder = add(new net.evadeclient.setting.StatusSetting("Backgrounds Folder",
             () -> "config/evade/backgrounds", "click: open folder").onClick(() ->
-            net.minecraft.util.Util.getOperatingSystem().open(net.evadeclient.gui.title.TitleBackground.folder()))
+            net.minecraft.util.Util.getPlatform().openPath(net.evadeclient.gui.title.TitleBackground.folder()))
             .describe("Opens the folder Custom Image reads .png pictures from."));
     public final BooleanSetting blur = add(new BooleanSetting("Blur Panorama", false)
             .describe("Softens the panorama with the game’s menu blur (its strength is Menu Background Blur in Accessibility)."));
@@ -94,13 +94,13 @@ public class TitleScreenModule extends Module {
         net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AFTER_INIT.register((client, screen, w, h) -> {
             if (screen.getClass() != TitleScreen.class || active() != null || client.isDemo()) return;
             net.fabricmc.fabric.api.client.screen.v1.Screens.getButtons(screen).add(
-                    net.minecraft.client.gui.widget.ButtonWidget.builder(net.minecraft.text.Text.literal("Evade Menu"), b -> {
+                    net.minecraft.client.gui.components.Button.builder(net.minecraft.network.chat.Component.literal("Evade Menu"), b -> {
                                 setEnabled(true);
                                 if (EvadeClient.config != null) EvadeClient.config.save();
                                 client.setScreen(new net.evadeclient.gui.EvadeTitleScreen());
                             })
-                            .dimensions(80, 6, 90, 20)
-                            .tooltip(net.minecraft.client.gui.tooltip.Tooltip.of(net.minecraft.text.Text.literal(
+                            .bounds(80, 6, 90, 20)
+                            .tooltip(net.minecraft.client.gui.components.Tooltip.create(net.minecraft.network.chat.Component.literal(
                                     "Switch back to Evade's main menu (Title Screen in the Evade menu)")))
                             .build());
         });
@@ -207,17 +207,17 @@ public class TitleScreenModule extends Module {
         applyPending();
         if (screen == null || screen.getClass() != TitleScreen.class) return screen;
         if (active() == null) return screen;
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
         if (mc.isDemo()) return screen;
         return new net.evadeclient.gui.EvadeTitleScreen();
     }
 
     /** Remembers the multiplayer server just joined (its server list name and address). */
-    private void remember(MinecraftClient client) {
-        if (client.isInSingleplayer()) return;
-        ServerInfo entry = client.getCurrentServerEntry();
-        if (entry == null || entry.isRealm() || entry.address == null || entry.address.isBlank()) return;
-        String address = entry.address.strip();
+    private void remember(Minecraft client) {
+        if (client.isLocalServer()) return;
+        ServerData entry = client.getCurrentServer();
+        if (entry == null || entry.isRealm() || entry.ip == null || entry.ip.isBlank()) return;
+        String address = entry.ip.strip();
         String name = entry.name == null || entry.name.isBlank() ? address : entry.name.strip();
         String value = name.replace("|", " ").replace(SEP, " ") + "|" + address;
         StringBuilder recent = new StringBuilder(value);
@@ -261,7 +261,7 @@ public class TitleScreenModule extends Module {
         int bar = value == null ? -1 : value.lastIndexOf('|');
         if (bar < 0) return null;
         String name = value.substring(0, bar).strip(), address = value.substring(bar + 1).strip();
-        if (address.isEmpty() || !ServerAddress.isValid(address)) return null;
+        if (address.isEmpty() || !ServerAddress.isValidAddress(address)) return null;
         return new String[]{name.isEmpty() ? address : name, address};
     }
 }

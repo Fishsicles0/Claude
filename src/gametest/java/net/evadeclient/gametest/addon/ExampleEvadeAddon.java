@@ -1,5 +1,6 @@
 package net.evadeclient.gametest.addon;
 
+import net.evadeclient.util.Keys;
 import net.evadeclient.addon.AddonCategory;
 import net.evadeclient.addon.AddonHudElement;
 import net.evadeclient.addon.AddonModule;
@@ -12,8 +13,7 @@ import net.evadeclient.setting.KeySetting;
 import net.evadeclient.setting.ModeSetting;
 import net.evadeclient.setting.NumberSetting;
 import net.evadeclient.setting.StringSetting;
-import net.minecraft.client.gui.DrawContext;
-import org.lwjgl.glfw.GLFW;
+import net.minecraft.client.gui.GuiGraphics;
 
 import java.util.List;
 
@@ -43,7 +43,7 @@ public final class ExampleEvadeAddon implements EvadeAddon {
         public final NumberSetting times = slider("Times", 1, 1, 5, 1, "How many times to say it.");
         public final ModeSetting style = mode("Style", "Friendly", "How it sounds.", "Friendly", "Formal");
         public final ColorSetting tint = color("Tint", 0xFF3BE37A, "Colour of the greeting.");
-        public final KeySetting greetKey = key("Greet Key", GLFW.GLFW_KEY_UNKNOWN, "Hold to greet.");
+        public final KeySetting greetKey = key("Greet Key", Keys.NONE, "Hold to greet.");
         public final StringSetting greeting = text("Greeting", "Hello", 32, "What it says.");
         public int ticks;
 
@@ -71,7 +71,7 @@ public final class ExampleEvadeAddon implements EvadeAddon {
         public BarWidget() { super("Example Bar", "An example addon widget that draws a bar.", 4, 140); }
 
         @Override
-        public void render(DrawContext ctx, int left, int top, boolean preview) {
+        public void render(GuiGraphics ctx, int left, int top, boolean preview) {
             size(60, 10);
             background(ctx, left, top);
             int fill = 4 + (int) ((System.currentTimeMillis() / 50) % 52);

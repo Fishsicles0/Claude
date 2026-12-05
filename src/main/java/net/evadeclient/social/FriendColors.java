@@ -1,12 +1,11 @@
 package net.evadeclient.social;
 
 import net.evadeclient.module.misc.Friends;
-import net.minecraft.client.network.PlayerListEntry;
-import net.minecraft.text.MutableText;
-import net.minecraft.text.Style;
-import net.minecraft.text.Text;
-import net.minecraft.text.TextVisitFactory;
-
+import net.minecraft.client.multiplayer.PlayerInfo;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.chat.Style;
+import net.minecraft.util.StringDecomposer;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -85,7 +84,7 @@ public final class FriendColors {
     }
 
     /** A chat line with every friend's name recoloured, or {@code message} itself when nothing matches or it's off. */
-    public static Text chat(Text message) {
+    public static Component chat(Component message) {
         Friends f = on();
         if (f == null || message == null) return message;
         Pattern p = names(f);
@@ -94,7 +93,7 @@ public final class FriendColors {
     }
 
     /** A tab-list name in the friend colour (only the player's own name inside it, so ranks keep theirs). */
-    public static Text tab(PlayerListEntry entry, Text name) {
+    public static Component tab(PlayerInfo entry, Component name) {
         Friends f = on();
         if (f == null || entry == null || name == null) return name;
         String n = entry.getProfile().name();
@@ -107,10 +106,10 @@ public final class FriendColors {
      * {@code text} with each match of {@code p} in {@code rgb}. Legacy § codes are resolved into styles first, so the
      * rest keeps its colours; click and hover events stay where they were.
      */
-    static Text recolour(Text text, Pattern p, int rgb) {
+    static Component recolour(Component text, Pattern p, int rgb) {
         StringBuilder flat = new StringBuilder();
         List<Style> styles = new ArrayList<>();
-        TextVisitFactory.visitFormatted(text, Style.EMPTY, (index, style, codePoint) -> {
+        StringDecomposer.iterateFormatted(text, Style.EMPTY, (index, style, codePoint) -> {
             int before = flat.length();
             flat.appendCodePoint(codePoint);
             for (int k = before; k < flat.length(); k++) styles.add(style);
@@ -125,11 +124,11 @@ public final class FriendColors {
             any = true;
         }
         if (!any) return text;
-        MutableText out = Text.empty();
+        MutableComponent out = Component.empty();
         for (int i = 0; i < s.length(); ) {
             int j = i + 1;
             while (j < s.length() && hit[j] == hit[i] && styles.get(j).equals(styles.get(i))) j++;
-            out.append(Text.literal(s.substring(i, j)).setStyle(hit[i] ? styles.get(i).withColor(rgb) : styles.get(i)));
+            out.append(Component.literal(s.substring(i, j)).setStyle(hit[i] ? styles.get(i).withColor(rgb) : styles.get(i)));
             i = j;
         }
         return out;

@@ -11,12 +11,10 @@ import net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
+import net.minecraft.client.Minecraft;
+import net.minecraft.resources.Identifier;
 import net.evadeclient.render.RenderContext;
 import net.evadeclient.util.Notifications;
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.util.Identifier;
-import net.minecraft.client.MinecraftClient;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -32,8 +30,8 @@ public class EvadeClient implements ClientModInitializer {
     public static long ticks;
     public static net.evadeclient.config.ProfileManager profiles;
 
-    public static MinecraftClient mc() {
-        return MinecraftClient.getInstance();
+    public static Minecraft mc() {
+        return Minecraft.getInstance();
     }
 
     @Override
@@ -54,13 +52,13 @@ public class EvadeClient implements ClientModInitializer {
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> { ticks++; modules.onTick(); });
         // Evade's widgets sit just under chat, so chat, the tab list and subtitles stay readable on top of them.
-        HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, Identifier.of("evade", "hud"), (ctx, tickCounter) -> Hud.render(ctx));
+        HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, Identifier.fromNamespaceAndPath("evade", "hud"), (ctx, tickCounter) -> Hud.render(ctx));
         // Toasts go over everything in game; while a screen is open they are drawn over the screen instead (below).
-        HudElementRegistry.addLast(Identifier.of("evade", "notifications"), (ctx, tickCounter) -> {
-            if (mc().currentScreen == null) Notifications.render(ctx);
+        HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("evade", "notifications"), (ctx, tickCounter) -> {
+            if (mc().screen == null) Notifications.render(ctx);
         });
         // The low-health vignette goes under the hotbar and hearts, and doesn't vanish with F3.
-        HudElementRegistry.attachElementBefore(VanillaHudElements.HOTBAR, Identifier.of("evade", "damage_tint"), (ctx, tickCounter) -> {
+        HudElementRegistry.attachElementBefore(VanillaHudElements.HOTBAR, Identifier.fromNamespaceAndPath("evade", "damage_tint"), (ctx, tickCounter) -> {
             var dt = modules.get(net.evadeclient.module.visuals.DamageTint.class);
             if (dt == null || !dt.isEnabled()) return;
             try { dt.draw(ctx); } catch (Exception e) { ModuleManager.crashed(dt, e, "HUD"); }
@@ -82,11 +80,11 @@ public class EvadeClient implements ClientModInitializer {
             var ph = modules.get(net.evadeclient.module.hud.PotionHud.class);
             if (ph == null || !ph.hidesVanilla()) vanilla.render(ctx, tc);
         });
-        WorldRenderEvents.BEFORE_BLOCK_OUTLINE.register((ctx, state) -> {
+        net.evadeclient.render.WorldHooks.onBlockOutline((ctx, state) -> {
             var bo = modules.get(net.evadeclient.module.mods.BlockOutline.class);
             return bo == null || !bo.isEnabled() || bo.draw(ctx, state);
         });
-        WorldRenderEvents.END_MAIN.register(EvadeClient::onWorldRender);
+        net.evadeclient.render.WorldHooks.onWorld(modules::onRender);
         ClientSendMessageEvents.ALLOW_CHAT.register(commands::handleChat);
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> config.save());
         // Servers can switch off Evade mods for their players (evade:rules).
@@ -97,11 +95,11 @@ public class EvadeClient implements ClientModInitializer {
         net.evadeclient.mods.ModBrowser.startup();
         // Profiles linked to a server switch in automatically when you join it.
         net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> client.execute(() -> {
-            var entry = client.getCurrentServerEntry();
+            var entry = client.getCurrentServer();
             // AutoTip starts its timer for every connection (it checks the server itself).
             net.evadeclient.module.misc.AutoTip.onJoin(entry);
-            if (entry == null || client.isInSingleplayer()) return;
-            String switched = profiles.onJoinServer(entry.address);
+            if (entry == null || client.isLocalServer()) return;
+            String switched = profiles.onJoinServer(entry.ip);
             if (switched != null) Notifications.push("Profile", "Switched to " + switched + " for this server", true);
         }));
         // A real disconnect (not a server switch behind a proxy) ends AutoTip's session count. May come off-thread.
@@ -116,12 +114,12 @@ public class EvadeClient implements ClientModInitializer {
         net.evadeclient.util.LauncherBridge.register();
         // Fabric gives a screen fresh per-screen events on every init and resize, so these are added each time.
         ScreenEvents.AFTER_INIT.register((client, screen, w, h) -> {
-            if (screen instanceof net.minecraft.client.gui.screen.DisconnectedScreen) {
+            if (screen instanceof net.minecraft.client.gui.screens.DisconnectedScreen) {
                 ScreenEvents.afterRender(screen).register((s, ctx, mx, my, delta) ->
                         net.evadeclient.module.misc.AutoReconnect.renderOverlay(ctx, s.width));
                 net.evadeclient.module.misc.AutoReconnect.addButtons(screen);
             }
-            if (screen instanceof net.minecraft.client.gui.screen.TitleScreen)
+            if (screen instanceof net.minecraft.client.gui.screens.TitleScreen)
                 net.evadeclient.module.misc.AutoReconnect.addTitleButton(screen);
             // Menu feedback ("Code copied", "Profile imported") shows over the menu and its blur.
             ScreenEvents.afterRender(screen).register((s, ctx, mx, my, delta) -> Notifications.render(ctx));
@@ -145,21 +143,5 @@ public class EvadeClient implements ClientModInitializer {
 
         net.evadeclient.util.BootTimer.initEnd();
         LOG.info("{} {} loaded with {} modules", NAME, VERSION, modules.all().size());
-    }
-
-    private static long lastFrame = System.nanoTime();
-
-    private static void onWorldRender(net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext context) {
-        long now = System.nanoTime();
-        float frameTime = Math.min(0.1f, (now - lastFrame) / 1_000_000_000f);
-        lastFrame = now;
-        MinecraftClient mc = mc();
-        float tickDelta = mc.getRenderTickCounter().getTickProgress(true);
-        VertexConsumerProvider consumers = context.consumers();
-        modules.onRender(new RenderContext(context.matrices(), consumers, tickDelta, frameTime));
-        if (consumers instanceof VertexConsumerProvider.Immediate immediate) {
-            immediate.draw(net.evadeclient.render.EvadeRenderLayers.QUADS);
-            immediate.draw(net.evadeclient.render.EvadeRenderLayers.LINES);
-        }
     }
 }

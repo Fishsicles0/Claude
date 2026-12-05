@@ -1,15 +1,15 @@
 package net.evadeclient.util;
 
-import net.minecraft.client.font.TextRenderer;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.text.MutableText;
-import net.minecraft.text.Style;
-import net.minecraft.text.StyleSpriteSource;
-import net.minecraft.text.Text;
-import net.minecraft.util.Identifier;
 import org.joml.Matrix3x2fStack;
 
 import java.util.Locale;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.FontDescription;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.chat.Style;
+import net.minecraft.resources.Identifier;
 
 /**
  * Evade's UI typography: a fixed set of text {@link Role roles}, each drawn either in Inter (Smooth Font) or in
@@ -95,7 +95,7 @@ public final class UiFont {
      * a slightly magnified one keeps every stem. Inside a scaled group (a design-unit screen, the HUD scale, the kit
      * gallery's fit) this is floor(device scale), at least 1.
      */
-    public static int drawG(DrawContext ctx) {
+    public static int drawG(GuiGraphics ctx) {
         float k = Theme.deviceScale(ctx);
         int floor = Math.max(1, (int) Math.floor(k + 0.02f));
         return clampG(Math.min(g(), floor));
@@ -144,7 +144,7 @@ public final class UiFont {
         Style[] row = STYLES[r.ordinal()];
         Style s = row[k];
         if (s == null) {
-            s = Style.EMPTY.withFont(new StyleSpriteSource.Font(Identifier.of("evade", "ui_" + r.key + "_" + k)));
+            s = Style.EMPTY.withFont(new FontDescription.Resource(Identifier.fromNamespaceAndPath("evade", "ui_" + r.key + "_" + k)));
             row[k] = s;
         }
         return s;
@@ -158,8 +158,8 @@ public final class UiFont {
     }
 
     /** {@code s} as a Text in {@code r}'s Inter font for the current GUI scale, or plain (vanilla font) when not smooth. */
-    public static MutableText text(String s, Role r, boolean smooth) {
-        MutableText t = Text.literal(s);
+    public static MutableComponent text(String s, Role r, boolean smooth) {
+        MutableComponent t = Component.literal(s);
         return smooth ? t.setStyle(style(r, g())) : t;
     }
 
@@ -167,41 +167,41 @@ public final class UiFont {
      * Draw {@code s} in role {@code r} with its top-left at (x, y), without a shadow. Smooth: Inter at native size.
      * Otherwise: the vanilla font scaled by {@link Role#scale} about (x, y).
      */
-    public static void draw(DrawContext ctx, TextRenderer tr, String s, int x, int y, int color, Role r, boolean smooth) {
+    public static void draw(GuiGraphics ctx, Font tr, String s, int x, int y, int color, Role r, boolean smooth) {
         if (s == null || s.isEmpty()) return;
         int c = Theme.fa(color);
         if (c >>> 24 == 0) return;
         smooth &= !Theme.square; // the Classic theme is the pixel font throughout
         if (smooth) {
-            Matrix3x2fStack m = ctx.getMatrices();
+            Matrix3x2fStack m = ctx.pose();
             Style st = style(r, drawG(ctx));
             // Snap the text's origin to a whole device pixel after the transform (a half-pixel origin smears 1 px stems).
             m.transformPosition(x, y, SNAP);
             int gs = Theme.gs();
             float dx = (Math.round(SNAP.x * gs) - SNAP.x * gs) / gs, dy = (Math.round(SNAP.y * gs) - SNAP.y * gs) / gs;
             if (Math.abs(dx) < 1e-3f && Math.abs(dy) < 1e-3f) {
-                ctx.drawText(tr, Text.literal(s).setStyle(st), x, y, c, false);
+                ctx.drawString(tr, Component.literal(s).setStyle(st), x, y, c, false);
                 return;
             }
             m.pushMatrix();
             try {
                 m.translateLocal(dx, dy);
-                ctx.drawText(tr, Text.literal(s).setStyle(st), x, y, c, false);
+                ctx.drawString(tr, Component.literal(s).setStyle(st), x, y, c, false);
             } finally {
                 m.popMatrix();
             }
             return;
         }
         if (r.scale == 1f) {
-            ctx.drawText(tr, Text.literal(s), x, y, c, false);
+            ctx.drawString(tr, Component.literal(s), x, y, c, false);
             return;
         }
-        Matrix3x2fStack m = ctx.getMatrices();
+        Matrix3x2fStack m = ctx.pose();
         m.pushMatrix();
         try {
             m.translate(x, y);
             m.scale(r.scale, r.scale);
-            ctx.drawText(tr, Text.literal(s), 0, 0, c, false);
+            ctx.drawString(tr, Component.literal(s), 0, 0, c, false);
         } finally {
             m.popMatrix();
         }
@@ -209,9 +209,9 @@ public final class UiFont {
 
     /** The width of smooth {@code s} rasterised at atlas scale {@code g} (what {@link #draw} uses inside a scaled
      *  group: {@link #drawG}), in GUI pixels. */
-    public static float widthAt(TextRenderer tr, String s, Role r, int g) {
+    public static float widthAt(Font tr, String s, Role r, int g) {
         if (s == null || s.isEmpty()) return 0;
-        return tr.getTextHandler().getWidth(Text.literal(s).setStyle(style(r, g)));
+        return tr.getSplitter().stringWidth(Component.literal(s).setStyle(style(r, g)));
     }
 
     /** The width {@link #draw} takes for {@code s}, in GUI pixels (the vanilla width is rounded after scaling). */
@@ -220,19 +220,19 @@ public final class UiFont {
      * text is rasterised at {@link #drawG}, whose whole-pixel advances can be wider than the GUI-scale font's, so
      * wrapping and ellipsizing must measure with the same font (CRITIQUE5: dialog text ran past its frame).
      */
-    public static int width(DrawContext ctx, TextRenderer tr, String s, Role r, boolean smooth) {
+    public static int width(GuiGraphics ctx, Font tr, String s, Role r, boolean smooth) {
         if (s == null || s.isEmpty()) return 0;
         // The wider of the two fonts' widths: whichever one a later frame draws with (a transient scale can change
         // drawG between measuring and drawing), the text never runs past the space it was measured into.
         if (ctx != null && smooth && !Theme.square)
-            return Math.max(tr.getWidth(Text.literal(s).setStyle(style(r, drawG(ctx)))), width(tr, s, r, true));
+            return Math.max(tr.width(Component.literal(s).setStyle(style(r, drawG(ctx)))), width(tr, s, r, true));
         return width(tr, s, r, smooth);
     }
 
-    public static int width(TextRenderer tr, String s, Role r, boolean smooth) {
+    public static int width(Font tr, String s, Role r, boolean smooth) {
         if (s == null || s.isEmpty()) return 0;
-        if (smooth && !Theme.square) return tr.getWidth(text(s, r, true));
-        return r.scale == 1f ? tr.getWidth(s) : Math.round(tr.getWidth(s) * r.scale);
+        if (smooth && !Theme.square) return tr.width(text(s, r, true));
+        return r.scale == 1f ? tr.width(s) : Math.round(tr.width(s) * r.scale);
     }
 
     /**
@@ -240,7 +240,7 @@ public final class UiFont {
      * Smooth: each letter is placed on its own, at its true advance plus the tracking, snapped to a device pixel.
      * Otherwise: the letters joined by spaces in the scaled vanilla font, as the menu always spaced its headers.
      */
-    public static void caps(DrawContext ctx, TextRenderer tr, String s, int x, int y, int color, Role r,
+    public static void caps(GuiGraphics ctx, Font tr, String s, int x, int y, int color, Role r,
                             float tracking, boolean smooth) {
         if (s == null || s.isEmpty()) return;
         String up = s.toUpperCase(Locale.ROOT);
@@ -252,12 +252,12 @@ public final class UiFont {
         int c = Theme.fa(color);
         if (c >>> 24 == 0) return;
         Style st = style(r, drawG(ctx));
-        Matrix3x2fStack m = ctx.getMatrices();
+        Matrix3x2fStack m = ctx.pose();
         float pen = 0;
         for (int i = 0; i < up.length(); ) {
             int cp = up.codePointAt(i);
             i += Character.charCount(cp);
-            Text ch = Text.literal(new String(Character.toChars(cp))).setStyle(st);
+            Component ch = Component.literal(new String(Character.toChars(cp))).setStyle(st);
             if (!Character.isWhitespace(cp)) {
                 // Each glyph's origin lands on a whole device pixel after the full transform (tracking makes the pen
                 // fractional; a half-pixel origin breaks 1 px stems: "PINNEC", "VISLALS").
@@ -267,17 +267,17 @@ public final class UiFont {
                     m.transformPosition(0, 0, SNAP);
                     int gs = Theme.gs();
                     m.translateLocal((Math.round(SNAP.x * gs) - SNAP.x * gs) / gs, (Math.round(SNAP.y * gs) - SNAP.y * gs) / gs);
-                    ctx.drawText(tr, ch, 0, 0, c, false);
+                    ctx.drawString(tr, ch, 0, 0, c, false);
                 } finally {
                     m.popMatrix();
                 }
             }
-            pen += tr.getTextHandler().getWidth(ch) + tracking;
+            pen += tr.getSplitter().stringWidth(ch) + tracking;
         }
     }
 
     /** The width {@link #caps} takes for {@code s}, in GUI pixels (no tracking after the last letter). */
-    public static int capsWidth(TextRenderer tr, String s, Role r, float tracking, boolean smooth) {
+    public static int capsWidth(Font tr, String s, Role r, float tracking, boolean smooth) {
         if (s == null || s.isEmpty()) return 0;
         String up = s.toUpperCase(Locale.ROOT);
         smooth &= !Theme.square;
@@ -288,7 +288,7 @@ public final class UiFont {
         for (int i = 0; i < up.length(); ) {
             int cp = up.codePointAt(i);
             i += Character.charCount(cp);
-            pen += tr.getTextHandler().getWidth(Text.literal(new String(Character.toChars(cp))).setStyle(st));
+            pen += tr.getSplitter().stringWidth(Component.literal(new String(Character.toChars(cp))).setStyle(st));
             n++;
         }
         return Math.round(pen + tracking * Math.max(0, n - 1));
@@ -307,13 +307,13 @@ public final class UiFont {
      * changing number (FPS, counters, coordinates, timers, table columns) never jitters. Other characters keep their
      * own advance. Returns the width drawn.
      */
-    public static int drawTabular(DrawContext ctx, TextRenderer tr, String s, int x, int y, int color, Role r, boolean smooth) {
+    public static int drawTabular(GuiGraphics ctx, Font tr, String s, int x, int y, int color, Role r, boolean smooth) {
         if (s == null || s.isEmpty()) return 0;
         int c = Theme.fa(color);
         float cell = digitCell(tr, r, smooth);
         float pen = 0;
         int start = 0;
-        Matrix3x2fStack m = ctx.getMatrices();
+        Matrix3x2fStack m = ctx.pose();
         for (int i = 0; i <= s.length(); i++) {
             boolean digit = i < s.length() && Character.isDigit(s.charAt(i));
             if (i == s.length() || digit) {
@@ -335,7 +335,7 @@ public final class UiFont {
     }
 
     /** The width {@link #drawTabular} takes for {@code s}. */
-    public static int tabularWidth(TextRenderer tr, String s, Role r, boolean smooth) {
+    public static int tabularWidth(Font tr, String s, Role r, boolean smooth) {
         if (s == null || s.isEmpty()) return 0;
         float cell = digitCell(tr, r, smooth), pen = 0;
         int start = 0;
@@ -350,13 +350,13 @@ public final class UiFont {
         return Math.round(pen);
     }
 
-    private static float digitCell(TextRenderer tr, Role r, boolean smooth) {
+    private static float digitCell(Font tr, Role r, boolean smooth) {
         float w = 0;
         for (char ch = '0'; ch <= '9'; ch++) w = Math.max(w, width(tr, String.valueOf(ch), r, smooth));
         return w;
     }
 
-    private static void drawAt(DrawContext ctx, TextRenderer tr, String s, float x, int y, int color, Role r, boolean smooth,
+    private static void drawAt(GuiGraphics ctx, Font tr, String s, float x, int y, int color, Role r, boolean smooth,
                                Matrix3x2fStack m) {
         float sx = Theme.snap(x);
         int ix = (int) Math.floor(sx);

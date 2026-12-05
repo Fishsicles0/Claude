@@ -151,7 +151,7 @@ final class ContentApi {
         body.add("hashes", array(sha1));
         body.addProperty("algorithm", "sha1");
         if (!loaders.isEmpty()) body.add("loaders", array(loaders));
-        body.add("game_versions", array(List.of(InstallerCore.MC_VERSION)));
+        body.add("game_versions", array(List.of(InstallerCore.mc())));
         JsonElement e = post(API + "/version_files/update", body);
         if (e.isJsonObject()) for (var en : e.getAsJsonObject().entrySet()) out.put(en.getKey(), version(en.getValue().getAsJsonObject()));
         return out;
@@ -159,7 +159,7 @@ final class ContentApi {
 
     /** The newest version of a project for {@code loaders} on this Minecraft version (releases first), or null. */
     static Version newest(String projectId, List<String> loaders) throws IOException {
-        String url = API + "/project/" + enc(projectId) + "/version?game_versions=" + enc("[\"" + InstallerCore.MC_VERSION + "\"]")
+        String url = API + "/project/" + enc(projectId) + "/version?game_versions=" + enc("[\"" + InstallerCore.mc() + "\"]")
                 + (loaders.isEmpty() ? "" : "&loaders=" + enc(array(loaders).toString()));
         JsonArray all = get(url).getAsJsonArray();
         Version pick = null;
@@ -174,7 +174,7 @@ final class ContentApi {
 
     /** Every version of a project for {@code loaders} on this Minecraft version, newest first (the version list). */
     static List<Version> versions(String projectId, List<String> loaders) throws IOException {
-        String url = API + "/project/" + enc(projectId) + "/version?game_versions=" + enc("[\"" + InstallerCore.MC_VERSION + "\"]")
+        String url = API + "/project/" + enc(projectId) + "/version?game_versions=" + enc("[\"" + InstallerCore.mc() + "\"]")
                 + (loaders.isEmpty() ? "" : "&loaders=" + enc(array(loaders).toString()));
         List<Version> out = new java.util.ArrayList<>();
         for (JsonElement e : get(url).getAsJsonArray()) {

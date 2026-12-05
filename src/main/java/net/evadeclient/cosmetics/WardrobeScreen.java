@@ -1,5 +1,6 @@
 package net.evadeclient.cosmetics;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import net.evadeclient.gui.ColorPicker;
 import net.evadeclient.gui.Motion;
 import net.evadeclient.gui.kit.Badge;
@@ -18,17 +19,16 @@ import net.evadeclient.util.Theme;
 import net.evadeclient.util.Tokens;
 import net.evadeclient.util.UiFont;
 import net.evadeclient.util.UiFont.Role;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.RenderPipelines;
-import net.minecraft.client.gui.Click;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.screen.ConfirmLinkScreen;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.input.CharInput;
-import net.minecraft.client.input.KeyInput;
-import net.minecraft.text.Text;
-import net.minecraft.util.Identifier;
-import org.lwjgl.glfw.GLFW;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.ConfirmLinkScreen;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.CharacterEvent;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -65,14 +65,14 @@ public final class WardrobeScreen extends Screen {
     private double swapAt = -1;
 
     public WardrobeScreen(Screen parent) {
-        super(Text.literal("Wardrobe"));
+        super(Component.literal("Wardrobe"));
         this.parent = parent;
     }
 
     /** Opens over whatever is showing (the Evade menu comes back after). */
     public static void openFromCurrent() {
-        MinecraftClient mc = MinecraftClient.getInstance();
-        mc.setScreen(new WardrobeScreen(mc.currentScreen));
+        Minecraft mc = Minecraft.getInstance();
+        mc.setScreen(new WardrobeScreen(mc.screen));
     }
 
     @Override
@@ -82,7 +82,7 @@ public final class WardrobeScreen extends Screen {
         if (CosmeticsCatalog.remoteVersion() == null) CosmeticsEngine.refreshCatalog();
     }
 
-    @Override public boolean shouldPause() { return false; }
+    @Override public boolean isPauseScreen() { return false; }
 
     private String subtitle() {
         Cosmetics m = Cosmetics.get();
@@ -93,30 +93,30 @@ public final class WardrobeScreen extends Screen {
     // ------------------------------------------------------------------ render
 
     @Override
-    public void renderBackground(DrawContext ctx, int mouseX, int mouseY, float delta) {
+    public void renderBackground(GuiGraphics ctx, int mouseX, int mouseY, float delta) {
         Tokens.refresh();
         super.renderBackground(ctx, mouseX, mouseY, delta);
         Paint.scrim(ctx, width, height, 1f);
     }
 
     private void updateScale() {
-        if (client == null) return;
-        var win = client.getWindow();
-        double gs = Math.max(1, win.getScaleFactor());
-        double fit = Math.min(win.getFramebufferWidth() / (double) DESIGN_W, win.getFramebufferHeight() / (double) DESIGN_H);
+        if (minecraft == null) return;
+        var win = minecraft.getWindow();
+        double gs = Math.max(1, win.getGuiScale());
+        double fit = Math.min(win.getWidth() / (double) DESIGN_W, win.getHeight() / (double) DESIGN_H);
         double k = fit >= 1 ? Math.min(gs, Math.floor(fit)) : fit;
         vs = (float) (k / gs);
         menuPx = k;
     }
 
     @Override
-    public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
+    public void render(GuiGraphics ctx, int mouseX, int mouseY, float delta) {
         super.render(ctx, mouseX, mouseY, delta);
         updateScale();
         int realW = width, realH = height;
         width = Math.round(realW / vs);
         height = Math.round(realH / vs);
-        var m = ctx.getMatrices();
+        var m = ctx.pose();
         m.pushMatrix();
         m.scale(vs, vs);
         UiFont.designG = Math.max(UiFont.MIN_G, Math.min(UiFont.MAX_G, (int) Math.ceil(menuPx - 0.01)));
@@ -149,7 +149,7 @@ public final class WardrobeScreen extends Screen {
 
     }
 
-    private void draw(DrawContext ctx) {
+    private void draw(GuiGraphics ctx) {
         long now = System.nanoTime();
         float dt = Math.min(0.1f, (now - lastNanos) / 1e9f);
         lastNanos = now;
@@ -161,7 +161,7 @@ public final class WardrobeScreen extends Screen {
         // Toasts start below the header (never on Link the shop / Shop / ×).
         net.evadeclient.util.Notifications.screenTopInset = Math.round((wy + Surface.HEADER_H + 8) * vs);
         net.evadeclient.util.Notifications.screenRightInset = Math.round((wx + ww) * vs);
-        int right = Surface.header(kit, "wd", wx, wy, wx + ww, "wardrobe", "Wardrobe", subtitle(), parent != null ? this::close : null, this::close);
+        int right = Surface.header(kit, "wd", wx, wy, wx + ww, "wardrobe", "Wardrobe", subtitle(), parent != null ? this::onClose : null, this::onClose);
         // Header actions: the shop link code and the shop (secondary: the view's one primary is in the detail bar).
         // Both buttons: the same size, each with its glyph, both Secondary (one button dialect in the header).
         int sw = Button.width(kit, "Shop", Button.Size.MD, "wardrobe", false);
@@ -181,7 +181,7 @@ public final class WardrobeScreen extends Screen {
     }
 
     /** The stage: an r.xl plate, a lit floor in the worn item's rarity, the turning model and its shadow. */
-    private void stage(DrawContext ctx, int x1, int y1, int x2, int y2, float time) {
+    private void stage(GuiGraphics ctx, int x1, int y1, int x2, int y2, float time) {
         sx1 = x1; sy1 = y1; sx2 = x2; sy2 = y2;
         { // a solid stage, as in 2.9 (Evade Glass only on the showpieces)
             Paint.surface(ctx, x1, y1, x2, y2, Tokens.R_XL, Tokens.E2.noAmbient(), 0, kit.mx - x1);
@@ -195,7 +195,7 @@ public final class WardrobeScreen extends Screen {
         float fw = (x2 - x1) * 0.42f;
         // The ring keeps 12 clear of the stage's bottom edge on a wide stage too (CRITIQUE6: they met).
         float cx = (x1 + x2) / 2f, fy = Math.min(y2 - 34, y2 - 12 - fw * 0.26f);
-        var m = ctx.getMatrices();
+        var m = ctx.pose();
         m.pushMatrix();
         try {
             m.translate(cx, fy);
@@ -324,7 +324,7 @@ public final class WardrobeScreen extends Screen {
     }
 
     /** Slot tabs and the item grid (scrolls; no paging). */
-    private void grid(DrawContext ctx, int x, int y, int w, int bottom) {
+    private void grid(GuiGraphics ctx, int x, int y, int w, int bottom) {
         slotTabs(x, y, w);
         int top = y + Tabs.H + 10;
         gx1 = x; gy1 = top; gx2 = x + w; gy2 = bottom;
@@ -370,7 +370,7 @@ public final class WardrobeScreen extends Screen {
 
     private final java.util.Map<CosmeticItem, Emotes.Playing> cardEmotes = new java.util.HashMap<>();
 
-    private void card(DrawContext ctx, CosmeticItem it, int x, int y, int w, int h) {
+    private void card(GuiGraphics ctx, CosmeticItem it, int x, int y, int w, int h) {
         boolean owned = Wardrobe.owns(it.id);
         Loadout.Worn worn = Wardrobe.equipped().get(it.slot);
         boolean wearing = worn != null && worn.id().equals(it.id) && owned;
@@ -392,7 +392,7 @@ public final class WardrobeScreen extends Screen {
             int rc = it.rarity.color;
             float tcx = x + w / 2f, mh = h - 44;
             float fy = y + 6 + mh * 0.93f;
-            var m = ctx.getMatrices();
+            var m = ctx.pose();
             m.pushMatrix();
             try {
                 m.translate(tcx, fy);
@@ -403,14 +403,14 @@ public final class WardrobeScreen extends Screen {
                 m.popMatrix();
             }
             float[] cam = camera(it.slot);
-            if (cam != null && client != null && (client.player != null || it.slot != Slot.EMOTE)) {
+            if (cam != null && minecraft != null && (minecraft.player != null || it.slot != Slot.EMOTE)) {
                 // Live: your own skin wearing this one item, framed for its slot.
                 Loadout l = Loadout.EMPTY.with(it.slot, new Loadout.Worn(it.id, worn != null && worn.id().equals(it.id) ? worn.color() : it.defaultColor));
                 Emotes.Playing em = it.slot == Slot.EMOTE ? cardEmotes.computeIfAbsent(it, e -> Emotes.preview(e, Emotes.clock())) : null;
                 int pad = 6;
                 float t = (System.nanoTime() - opened) / 1e9f;
                 float yaw = cam[2] + (Motion.decorative() ? 10 * hov * (float) Math.sin(t * 1.2) : 0);
-                net.minecraft.client.gui.ScreenRect clip = new net.minecraft.client.gui.ScreenRect(Math.round(gx1 * vs), Math.round(gy1 * vs),
+                net.minecraft.client.gui.navigation.ScreenRectangle clip = new net.minecraft.client.gui.navigation.ScreenRectangle(Math.round(gx1 * vs), Math.round(gy1 * vs),
                         Math.round((gx2 - gx1) * vs), Math.round((gy2 - gy1) * vs));
                 float scrollFrac = (float) (scroll.pos - scroll.px());
                 WardrobePreview.draw(ctx, l, em, yaw, -4, t, Math.round((x + pad) * vs), Math.round((y + pad - scrollFrac) * vs),
@@ -423,10 +423,10 @@ public final class WardrobeScreen extends Screen {
                     float[] fr = CosmeticAssets.thumbFrame(it);
                     int frames = fr == null ? 1 : (int) fr[3], fa = fr == null ? 0 : (int) fr[0];
                     int sz = Math.round(ts * (1f + 0.04f * hov)), tx = Math.round(tcx - sz / 2f), ty = y + 8 - Math.round(2 * hov);
-                    ctx.drawTexture(RenderPipelines.GUI_TEXTURED, thumb, tx, ty, 0, fa * 128, sz, sz, 128, 128, 128, 128 * frames, color);
+                    ctx.blit(RenderPipelines.GUI_TEXTURED, thumb, tx, ty, 0, fa * 128, sz, sz, 128, 128, 128, 128 * frames, color);
                     if (fr != null && fr[2] > 0.02f && fr[1] != fr[0]) {
                         int a2 = Math.round(((color >>> 24) & 255) * fr[2]);
-                        ctx.drawTexture(RenderPipelines.GUI_TEXTURED, thumb, tx, ty, 0, (int) fr[1] * 128, sz, sz, 128, 128, 128, 128 * frames, a2 << 24 | (color & 0xFFFFFF));
+                        ctx.blit(RenderPipelines.GUI_TEXTURED, thumb, tx, ty, 0, (int) fr[1] * 128, sz, sz, 128, 128, 128, 128 * frames, a2 << 24 | (color & 0xFFFFFF));
                     }
                 }
             }
@@ -436,7 +436,7 @@ public final class WardrobeScreen extends Screen {
             String name = kit.ellipsize(it.name, Role.STRONG, x + w - 8 - nx - (gem ? 13 : 0));
             kit.textCentredY(name, nx, y + h - 28, Tokens.N950, Role.STRONG);
             if (gem) {
-                var mm = ctx.getMatrices();
+                var mm = ctx.pose();
                 mm.pushMatrix();
                 mm.translate(nx + kit.width(name, Role.STRONG) + 8, y + h - 28);
                 mm.rotate((float) Math.toRadians(45));
@@ -481,7 +481,7 @@ public final class WardrobeScreen extends Screen {
             boolean owned = Wardrobe.owns(it.id);
             boolean wearing = worn != null && worn.id().equals(it.id) && owned;
             if (it.slot == Slot.EMOTE) {
-                if (owned) { action = "Play " + it.name; act = () -> { close(); Emotes.play(it); }; }
+                if (owned) { action = "Play " + it.name; act = () -> { onClose(); Emotes.play(it); }; }
                 else { action = "Get it in the shop"; act = this::openShop; }
             } else if (!owned) { action = "Get it in the shop"; act = this::openShop; }
             else {
@@ -599,16 +599,16 @@ public final class WardrobeScreen extends Screen {
     }
 
     private void openShop() {
-        if (client != null) ConfirmLinkScreen.open(this, SHOP_URL);
+        if (minecraft != null) ConfirmLinkScreen.confirmLinkNow(this, SHOP_URL);
     }
 
     private void link() {
         linkText = "Getting a code…";
-        CosmeticsApi.linkCode().whenComplete((r, err) -> MinecraftClient.getInstance().execute(() -> {
+        CosmeticsApi.linkCode().whenComplete((r, err) -> Minecraft.getInstance().execute(() -> {
             if (err != null || r == null || !r.has("code")) { linkText = "Couldn't get a code: " + (err == null ? "no code" : CosmeticsApi.reason(err)); return; }
             String code = r.get("code").getAsString();
             long mins = r.has("expiresAt") ? Math.max(1, (r.get("expiresAt").getAsLong() - System.currentTimeMillis()) / 60_000) : 10;
-            if (client != null) client.keyboard.setClipboard(code);
+            if (minecraft != null) minecraft.keyboardHandler.setClipboard(code);
             linkText = "Link code " + code + " (copied) · enter it on evadeclient.com/shop within " + mins + " min";
         }));
     }
@@ -634,14 +634,14 @@ public final class WardrobeScreen extends Screen {
     }
 
     @Override
-    public void close() {
-        if (client != null) client.setScreen(parent);
+    public void onClose() {
+        if (minecraft != null) minecraft.setScreen(parent);
     }
 
     // ------------------------------------------------------------------ input
 
     @Override
-    public boolean mouseClicked(Click click, boolean doubled) {
+    public boolean mouseClicked(MouseButtonEvent click, boolean doubled) {
         if (picker.isOpen()) {
             if (picker.mouseClicked(click.x() / vs, click.y() / vs, click.button())) {
                 if (!picker.isOpen() && colorTarget != null && colorSlot != null) { applyColour(colorSlot, colorTarget.get()); colorTarget = null; }
@@ -660,7 +660,7 @@ public final class WardrobeScreen extends Screen {
     }
 
     @Override
-    public boolean mouseDragged(Click click, double dx, double dy) {
+    public boolean mouseDragged(MouseButtonEvent click, double dx, double dy) {
         if (picker.isOpen()) return picker.mouseDragged(click.x() / vs, click.y() / vs);
         if (dragging) {
             yawDrag += (float) dx / vs * 2.5f;
@@ -671,7 +671,7 @@ public final class WardrobeScreen extends Screen {
     }
 
     @Override
-    public boolean mouseReleased(Click click) {
+    public boolean mouseReleased(MouseButtonEvent click) {
         dragging = false;
         picker.mouseReleased();
         kit.mouseReleased(click.x() / vs, click.y() / vs, click.button());
@@ -686,25 +686,25 @@ public final class WardrobeScreen extends Screen {
     }
 
     @Override
-    public boolean keyPressed(KeyInput input) {
+    public boolean keyPressed(KeyEvent input) {
         if (picker.isOpen()) {
-            if (input.key() == GLFW.GLFW_KEY_ESCAPE) { picker.cancel(); colorTarget = null; return true; }
+            if (input.key() == InputConstants.KEY_ESCAPE) { picker.cancel(); colorTarget = null; return true; }
             boolean was = picker.isOpen();
             boolean r = picker.keyPressed(input);
             if (was && !picker.isOpen() && colorTarget != null && colorSlot != null) { applyColour(colorSlot, colorTarget.get()); colorTarget = null; }
             return r;
         }
         if (kit.keyPressed(input.key(), input.modifiers())) return true;
-        if (input.key() == GLFW.GLFW_KEY_ESCAPE) {
+        if (input.key() == InputConstants.KEY_ESCAPE) {
             if (previewing() != null || previewEmote != null && slot == Slot.EMOTE) { trying = null; focus = null; previewEmote = null; return true; }
-            close();
+            onClose();
             return true;
         }
         return super.keyPressed(input);
     }
 
     @Override
-    public boolean charTyped(CharInput input) {
+    public boolean charTyped(CharacterEvent input) {
         if (picker.isOpen() && picker.charTyped(input)) return true;
         return super.charTyped(input);
     }

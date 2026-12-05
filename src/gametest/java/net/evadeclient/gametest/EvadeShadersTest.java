@@ -1,13 +1,12 @@
 package net.evadeclient.gametest;
 
+import net.evadeclient.util.GameUi;
 import net.evadeclient.EvadeClient;
 import net.evadeclient.util.ShaderSwitch;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
-import net.minecraft.block.Blocks;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.Heightmap;
-
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.levelgen.Heightmap;
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
@@ -173,7 +172,7 @@ final class EvadeShadersTest {
         if (src == null) throw new AssertionError("FAILED: shaders/evade-shaders not found from " + System.getProperty("user.dir"));
         try (TestSingleplayerContext sp = ctx.worldBuilder().setUseConsistentSettings(false).adjustSettings(c -> {
             c.setSeed("evadeshaders");
-            c.setCheatsEnabled(true);
+            c.setAllowCommands(true);
             c.setGenerateStructures(false);
         }).create()) {
             Files.createDirectories(out);
@@ -184,7 +183,7 @@ final class EvadeShadersTest {
         }
         // The test framework expects the game's own title screen at the end (as the main suite does).
         ctx.runOnClient(c -> EvadeClient.modules.get(net.evadeclient.module.misc.TitleScreenModule.class).setEnabled(false));
-        ctx.setScreen(() -> new net.minecraft.client.gui.screen.TitleScreen());
+        ctx.setScreen(() -> new net.minecraft.client.gui.screens.TitleScreen());
     }
 
     private static final class Filming {
@@ -205,12 +204,12 @@ final class EvadeShadersTest {
         /** A flat grassy plains spot (same idea as Footage.spot, simpler). */
         BlockPos spot() {
             return sp.getServer().computeOnServer(server -> {
-                var w = server.getOverworld();
-                var found = w.locateBiome(b -> b.matchesKey(net.minecraft.world.biome.BiomeKeys.PLAINS),
+                var w = server.overworld();
+                var found = w.findClosestBiome3d(b -> b.is(net.minecraft.world.level.biome.Biomes.PLAINS),
                         new BlockPos(0, 80, 0), 3000, 32, 64);
                 BlockPos c = found != null ? found.getFirst() : new BlockPos(0, 80, 0);
                 for (int dx = -3; dx <= 1; dx++) for (int dz = -2; dz <= 2; dz++) w.getChunk((c.getX() >> 4) + dx, (c.getZ() >> 4) + dz); // generate
-                int y = w.getTopY(Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, c.getX(), c.getZ());
+                int y = w.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, c.getX(), c.getZ());
                 return new BlockPos(c.getX(), y, c.getZ());
             });
         }
@@ -353,8 +352,8 @@ final class EvadeShadersTest {
 
         void run() throws IOException {
             ctx.runOnClient(c -> {
-                c.options.hudHidden = true;
-                c.options.getViewDistance().setValue(6);
+                GameUi.setHudHidden(true);
+                c.options.renderDistance().set(6);
             });
             List<Scene> scenes = build();
             String only = System.getProperty("evade.shadershots.only", "");
@@ -394,7 +393,7 @@ final class EvadeShadersTest {
                         || s.name().equals("water")).toList(), true);
             }
             apply(ctx, null, null);
-            ctx.runOnClient(c -> c.options.hudHidden = false);
+            ctx.runOnClient(c -> GameUi.setHudHidden(false));
             Files.write(out.resolve("timings.txt"), timings);
         }
     }

@@ -1,6 +1,6 @@
 package net.evadeclient.util;
 
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 
 /** "In combat" for HUD visibility rules: you hit something or took damage in the last few seconds. */
 public final class Combat {
@@ -12,7 +12,7 @@ public final class Combat {
     public static void hit() { last = System.currentTimeMillis(); }
 
     /** Called every client tick: taking damage counts as combat too. */
-    public static void tick(MinecraftClient mc) {
+    public static void tick(Minecraft mc) {
         if (mc.player != null && mc.player.hurtTime > 0) hit();
     }
 

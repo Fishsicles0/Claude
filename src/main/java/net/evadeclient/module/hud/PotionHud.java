@@ -8,15 +8,14 @@ import net.evadeclient.setting.BooleanSetting;
 import net.evadeclient.setting.ModeSetting;
 import net.evadeclient.setting.NumberSetting;
 import net.evadeclient.util.Theme;
-import net.minecraft.client.gl.RenderPipelines;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.hud.InGameHud;
-import net.minecraft.client.resource.language.I18n;
-import net.minecraft.entity.effect.StatusEffectCategory;
-import net.minecraft.entity.effect.StatusEffectInstance;
-import net.minecraft.entity.effect.StatusEffects;
-import net.minecraft.util.StringHelper;
-
+import net.minecraft.client.gui.Gui;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.resources.language.I18n;
+import net.minecraft.util.StringUtil;
+import net.minecraft.world.effect.MobEffectCategory;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -60,7 +59,7 @@ public class PotionHud extends HudElementModule {
             .describe("Show at most this many effects (the first ones in the sort order). 0 shows them all."));
     private static final RenderPipeline GUI = RenderPipelines.GUI_TEXTURED;
 
-    private record Row(StatusEffectInstance effect, String name, String time, int nameW, int timeW) {}
+    private record Row(MobEffectInstance effect, String name, String time, int nameW, int timeW) {}
 
     /** The rows shown this tick, sorted (rebuilt once per tick, not every frame). */
     private List<Row> rows = List.of();
@@ -77,7 +76,7 @@ public class PotionHud extends HudElementModule {
      */
     public boolean hidesVanilla() {
         if (!isEnabled() || !hideVanilla.get() || !shouldShow()) return false;
-        if (mc.debugHudEntryList != null && mc.debugHudEntryList.isF3Enabled()) return false;
+        if (mc.debugEntries != null && mc.debugEntries.isOverlayVisible()) return false;
         return onScreen();
     }
 
@@ -110,58 +109,58 @@ public class PotionHud extends HudElementModule {
     }
 
     /** The name with its level as chosen (level I is left out, as vanilla does). */
-    private String name(StatusEffectInstance e) {
-        String name = showName.get() ? I18n.translate(e.getTranslationKey()) : "";
+    private String name(MobEffectInstance e) {
+        String name = showName.get() ? I18n.get(e.getDescriptionId()) : "";
         int level = e.getAmplifier() + 1;
         if (!showLevel.get() || level <= 1) return name;
         String lv = levelStyle.is("Number") ? String.valueOf(level) : roman(level);
         return name.isEmpty() ? lv : name + " " + lv;
     }
 
-    private Comparator<StatusEffectInstance> order() {
+    private Comparator<MobEffectInstance> order() {
         // Permanent effects count as the longest.
-        Comparator<StatusEffectInstance> longest = (a, b) -> {
-            if (a.isInfinite() != b.isInfinite()) return a.isInfinite() ? -1 : 1;
+        Comparator<MobEffectInstance> longest = (a, b) -> {
+            if (a.isInfiniteDuration() != b.isInfiniteDuration()) return a.isInfiniteDuration() ? -1 : 1;
             return Integer.compare(b.getDuration(), a.getDuration());
         };
         return switch (sort.get()) {
             case "Shortest First" -> longest.reversed();
-            case "Name" -> Comparator.comparing((StatusEffectInstance e) -> I18n.translate(e.getTranslationKey()))
+            case "Name" -> Comparator.comparing((MobEffectInstance e) -> I18n.get(e.getDescriptionId()))
                     .thenComparing(longest);
-            case "Helpful First" -> Comparator.comparingInt((StatusEffectInstance e) -> rank(e.getEffectType().value().getCategory()))
+            case "Helpful First" -> Comparator.comparingInt((MobEffectInstance e) -> rank(e.getEffect().value().getCategory()))
                     .thenComparing(longest);
             default -> longest;
         };
     }
 
-    private static int rank(StatusEffectCategory c) {
-        return c == StatusEffectCategory.BENEFICIAL ? 0 : c == StatusEffectCategory.NEUTRAL ? 1 : 2;
+    private static int rank(MobEffectCategory c) {
+        return c == MobEffectCategory.BENEFICIAL ? 0 : c == MobEffectCategory.NEUTRAL ? 1 : 2;
     }
 
     private List<Row> rows(boolean preview) {
         long tick = EvadeClient.ticks;
         if (!preview && tick == rowsTick) return rows;
-        List<StatusEffectInstance> effects = new ArrayList<>();
-        for (StatusEffectInstance e : mc.player.getStatusEffects()) {
-            if (!e.shouldShowIcon()) continue;
-            if (hideInfinite.get() && e.isInfinite()) continue;
+        List<MobEffectInstance> effects = new ArrayList<>();
+        for (MobEffectInstance e : mc.player.getActiveEffects()) {
+            if (!e.showIcon()) continue;
+            if (hideInfinite.get() && e.isInfiniteDuration()) continue;
             if (hideAmbient.get() && e.isAmbient()) continue;
             effects.add(e);
         }
         if (effects.isEmpty() && preview) {
-            effects.add(new StatusEffectInstance(StatusEffects.SPEED, 20 * 95, 1));
-            effects.add(new StatusEffectInstance(StatusEffects.STRENGTH, 20 * 30, 1));
-            effects.add(new StatusEffectInstance(StatusEffects.POISON, 20 * 6, 0));
+            effects.add(new MobEffectInstance(MobEffects.SPEED, 20 * 95, 1));
+            effects.add(new MobEffectInstance(MobEffects.STRENGTH, 20 * 30, 1));
+            effects.add(new MobEffectInstance(MobEffects.POISON, 20 * 6, 0));
         }
         effects.sort(order());
         int max = maxShown.getInt();
         if (max > 0 && effects.size() > max) effects = new ArrayList<>(effects.subList(0, max));
-        float tickRate = mc.world == null ? 20f : mc.world.getTickManager().getTickRate();
+        float tickRate = mc.level == null ? 20f : mc.level.tickRateManager().tickrate();
         boolean smooth = smoothFont.get();
         List<Row> out = new ArrayList<>(effects.size());
-        for (StatusEffectInstance e : effects) {
+        for (MobEffectInstance e : effects) {
             String n = name(e);
-            String t = !showDuration.get() ? "" : e.isInfinite() ? "**:**" : StringHelper.formatTicks(e.getDuration(), tickRate);
+            String t = !showDuration.get() ? "" : e.isInfiniteDuration() ? "**:**" : StringUtil.formatTickDuration(e.getDuration(), tickRate);
             out.add(new Row(e, n, t, n.isEmpty() ? 0 : HudDraw.width(n, smooth), t.isEmpty() ? 0 : HudDraw.width(t, smooth)));
         }
         if (preview) return out;
@@ -171,12 +170,12 @@ public class PotionHud extends HudElementModule {
     }
 
     /** Whether an effect is about to run out (for Blink When Expiring). */
-    private boolean expiring(StatusEffectInstance e) {
-        return blink.get() && !e.isInfinite() && e.getDuration() < blinkBelow.getInt() * 20;
+    private boolean expiring(MobEffectInstance e) {
+        return blink.get() && !e.isInfiniteDuration() && e.getDuration() < blinkBelow.getInt() * 20;
     }
 
-    private int nameColor(StatusEffectInstance e) {
-        var type = e.getEffectType().value();
+    private int nameColor(MobEffectInstance e) {
+        var type = e.getEffect().value();
         return switch (colorBy.get()) {
             case "Effect" -> Theme.lerpColor(0xFF000000 | type.getColor(), 0xFFFFFFFF, 0.25f); // lifted a little, so dark ones read
             case "Helpful/Harmful" -> switch (type.getCategory()) {
@@ -205,7 +204,7 @@ public class PotionHud extends HudElementModule {
     }
 
     @Override
-    public void render(DrawContext ctx, int left, int top, boolean preview) {
+    public void render(GuiGraphics ctx, int left, int top, boolean preview) {
         List<Row> list = rows(preview);
         if (list.isEmpty()) {
             width = 110;
@@ -235,15 +234,15 @@ public class PotionHud extends HudElementModule {
     /** Whether the list is drawn on the right half: right-anchored and not moved across by the small-window layout. */
     private boolean onRight() {
         if (this.x >= 0) return false;
-        var win = net.minecraft.client.MinecraftClient.getInstance().getWindow();
-        return win == null || layoutDx > -win.getScaledWidth() / 2;
+        var win = net.minecraft.client.Minecraft.getInstance().getWindow();
+        return win == null || layoutDx > -win.getGuiScaledWidth() / 2;
     }
 
     /** {@code mirror}: a right-anchored list puts the icon on the right and right-aligns its text. */
-    private void drawTile(DrawContext ctx, Row r, int x, int y, int w, int h, boolean preview, boolean mirror) {
-        var tr = mc.textRenderer;
+    private void drawTile(GuiGraphics ctx, Row r, int x, int y, int w, int h, boolean preview, boolean mirror) {
+        var tr = mc.font;
         boolean smooth = smoothFont.get();
-        StatusEffectInstance e = r.effect;
+        MobEffectInstance e = r.effect;
         boolean expiring = expiring(e);
         // The editor preview never blinks (an icon that is missing in a still reads as broken).
         boolean blinkOff = !preview && expiring && (System.currentTimeMillis() / 250) % 2 == 0;
@@ -252,7 +251,7 @@ public class PotionHud extends HudElementModule {
         if (compact.get()) {
             int cx = x + 3;
             if (icon) {
-                if (!blinkOff) ctx.drawGuiTexture(GUI, InGameHud.getEffectTexture(e.getEffectType()), cx, y + 1, 9, 9);
+                if (!blinkOff) ctx.blitSprite(GUI, Gui.getMobEffectSprite(e.getEffect()), cx, y + 1, 9, 9);
                 cx += 11;
             }
             if (r.nameW > 0) {
@@ -264,7 +263,7 @@ public class PotionHud extends HudElementModule {
         }
         int tx = x + (icon ? 25 : 4);
         int ix = mirror ? x + w - 22 : x + 4; // the same 4-unit inset as the text on the other side
-        if (icon && !blinkOff) ctx.drawGuiTexture(GUI, InGameHud.getEffectTexture(e.getEffectType()), ix, y + (h - 18) / 2, 18, 18);
+        if (icon && !blinkOff) ctx.blitSprite(GUI, Gui.getMobEffectSprite(e.getEffect()), ix, y + (h - 18) / 2, 18, 18);
         int maxW = Math.max(0, w - (icon ? 25 : 4) - 2);
         int edge = x + w - (icon ? 25 : 4); // the right edge of mirrored text
         if (r.nameW > 0 && r.timeW > 0) {
@@ -278,10 +277,10 @@ public class PotionHud extends HudElementModule {
         }
     }
 
-    private static void line(DrawContext ctx, net.minecraft.client.font.TextRenderer tr, String text, boolean smooth, boolean mirror,
+    private static void line(GuiGraphics ctx, net.minecraft.client.gui.Font tr, String text, boolean smooth, boolean mirror,
                              int left, int right, int y, int color) {
         var t = HudDraw.styled(text, smooth);
-        net.evadeclient.hud.HudDraw.shadowed(ctx, tr, t, mirror ? right - tr.getWidth(t) : left, y, color);
+        net.evadeclient.hud.HudDraw.shadowed(ctx, tr, t, mirror ? right - tr.width(t) : left, y, color);
     }
 
     /** Test hook: the lines this widget would show right now, as "name|time", in order. */

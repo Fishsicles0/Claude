@@ -4,7 +4,7 @@ import net.evadeclient.EvadeClient;
 import net.evadeclient.hud.Hud;
 import net.evadeclient.module.HudElementModule;
 import net.evadeclient.module.ModuleManager;
-import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.GuiGraphics;
 
 /**
  * A HUD element that moves and scales text vanilla draws itself (titles, the action bar, sound subtitles). Off by
@@ -38,7 +38,7 @@ public abstract class VanillaTextHud extends HudElementModule {
     protected abstract float vanillaY(int sw, int sh, int w, int h);
 
     /** Draws the HUD editor's sample at GUI size with the box's top-left at (0, 0). */
-    protected abstract void drawSample(DrawContext ctx, int w, int h);
+    protected abstract void drawSample(GuiGraphics ctx, int w, int h);
 
     /** Sets {@link #width}/{@link #height} (HUD units) from a GUI-pixel size. */
     private void size(int[] gui) {
@@ -48,7 +48,7 @@ public abstract class VanillaTextHud extends HudElementModule {
     }
 
     @Override
-    public void render(DrawContext ctx, int left, int top, boolean preview) {
+    public void render(GuiGraphics ctx, int left, int top, boolean preview) {
         int[] live = guiSize(false);
         if (live != null) {
             size(live); // vanilla draws it there (begin), nothing to draw here
@@ -63,7 +63,7 @@ public abstract class VanillaTextHud extends HudElementModule {
         int[] s = guiSize(true);
         size(s);
         float k = Hud.scale();
-        var m = ctx.getMatrices();
+        var m = ctx.pose();
         m.pushMatrix();
         try {
             m.translate(left, top);
@@ -79,7 +79,7 @@ public abstract class VanillaTextHud extends HudElementModule {
      * moves it onto the element (the caller pops it after vanilla drew), -1 means hide it (Hide In Menus, Only In
      * Combat). Render thread.
      */
-    public static int begin(Class<? extends VanillaTextHud> type, DrawContext ctx) {
+    public static int begin(Class<? extends VanillaTextHud> type, GuiGraphics ctx) {
         if (EvadeClient.modules == null) return 0;
         VanillaTextHud el = EvadeClient.modules.get(type);
         if (el == null || !el.isEnabled()) return 0;
@@ -89,12 +89,12 @@ public abstract class VanillaTextHud extends HudElementModule {
             if (gui == null) return 0;
             el.size(gui);
             float k = Hud.scale();
-            int sw = ctx.getScaledWindowWidth(), sh = ctx.getScaledWindowHeight();
+            int sw = ctx.guiWidth(), sh = ctx.guiHeight();
             int hudW = Math.round(sw / k), hudH = Math.round(sh / k);
             float s = el.scale.getFloat();
             float left = el.resolveX(hudW) * k, top = el.resolveY(hudH) * k;
             float vx = el.vanillaX(sw, sh, gui[0], gui[1]), vy = el.vanillaY(sw, sh, gui[0], gui[1]);
-            var m = ctx.getMatrices();
+            var m = ctx.pose();
             m.pushMatrix();
             m.translate(left, top);
             m.scale(s, s);

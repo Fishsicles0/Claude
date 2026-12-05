@@ -1,17 +1,17 @@
 package net.evadeclient.module.visuals;
 
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 import net.evadeclient.EvadeClient;
 import net.evadeclient.module.Category;
 import net.evadeclient.module.Module;
 import net.evadeclient.setting.BooleanSetting;
 import net.evadeclient.setting.ModeSetting;
 import net.evadeclient.setting.NumberSetting;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.ShieldItem;
-import net.minecraft.util.Hand;
-import net.minecraft.util.math.RotationAxis;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ShieldItem;
 
 /**
  * How your held items look in first person: position, rotation and size per hand, how fast the swing animation
@@ -71,32 +71,32 @@ public class ItemView extends Module {
     // ------------------------------------------------------------------ hooks (HeldItemRendererMixin)
 
     /** Right after vanilla's push for this hand: the per-hand offset, in view space (x is mirrored for the left arm). */
-    public void applyOffset(MatrixStack m, Hand hand, boolean rightArm) {
-        boolean main = hand == Hand.MAIN_HAND;
+    public void applyOffset(PoseStack m, InteractionHand hand, boolean rightArm) {
+        boolean main = hand == InteractionHand.MAIN_HAND;
         float x = (main ? mainX : offX).getFloat(), y = (main ? mainY : offY).getFloat(), z = (main ? mainZ : offZ).getFloat();
         if (x == 0 && y == 0 && z == 0) return;
         m.translate(rightArm ? x : -x, y, z);
     }
 
     /** Right before the item is drawn: rotation and size around the item itself (mirrored for the left arm). */
-    public void applyItemTransform(MatrixStack m, Hand hand, boolean rightArm) {
-        boolean main = hand == Hand.MAIN_HAND;
+    public void applyItemTransform(PoseStack m, InteractionHand hand, boolean rightArm) {
+        boolean main = hand == InteractionHand.MAIN_HAND;
         float pitch = (main ? mainPitch : offPitch).getFloat();
         float yaw = (main ? mainYaw : offYaw).getFloat();
         float roll = (main ? mainRoll : offRoll).getFloat();
         float side = rightArm ? 1 : -1;
-        if (yaw != 0) m.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(side * yaw));
-        if (pitch != 0) m.multiply(RotationAxis.POSITIVE_X.rotationDegrees(pitch));
-        if (roll != 0) m.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(side * roll));
+        if (yaw != 0) m.mulPose(Axis.YP.rotationDegrees(side * yaw));
+        if (pitch != 0) m.mulPose(Axis.XP.rotationDegrees(pitch));
+        if (roll != 0) m.mulPose(Axis.ZP.rotationDegrees(side * roll));
         float k = (main ? mainScale : offScale).getFloat() / 100f;
         if (Math.abs(k - 1) > 0.001f) m.scale(k, k, k);
     }
 
     /** Whether this hand's item is skipped in first person (Shield: Hide / Hide When Idle). */
-    public boolean hides(ClientPlayerEntity player, Hand hand, ItemStack item) {
+    public boolean hides(LocalPlayer player, InteractionHand hand, ItemStack item) {
         if (shield.is("Normal") || !(item.getItem() instanceof ShieldItem)) return false;
         if (shield.is("Hide")) return true;
-        return !(player.isUsingItem() && player.getActiveHand() == hand);
+        return !(player.isUsingItem() && player.getUsedItemHand() == hand);
     }
 
     // ------------------------------------------------------------------ visual swing

@@ -1,7 +1,7 @@
 package net.evadeclient.mixin;
 
 import net.evadeclient.module.visuals.InventoryBlur;
-import net.minecraft.client.render.GameRenderer;
+import net.minecraft.client.renderer.GameRenderer;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
@@ -14,9 +14,9 @@ import org.spongepowered.asm.mixin.injection.ModifyArg;
  */
 @Mixin(GameRenderer.class)
 public abstract class GameRendererBlurMixin {
-    @ModifyArg(method = "render(Lnet/minecraft/client/render/RenderTickCounter;Z)V",
+    @ModifyArg(method = "render(Lnet/minecraft/client/DeltaTracker;Z)V",
             at = @At(value = "INVOKE",
-                    target = "Lnet/minecraft/client/gl/GlobalSettings;set(IIDJLnet/minecraft/client/render/RenderTickCounter;ILnet/minecraft/client/render/Camera;Z)V"),
+                    target = "Lnet/minecraft/client/renderer/GlobalSettingsUniform;update(IIDJLnet/minecraft/client/DeltaTracker;ILnet/minecraft/client/Camera;Z)V"),
             index = 5)
     private int evade$inventoryBlurRadius(int vanilla) {
         return net.evadeclient.module.visuals.MenuBlur.blurRadius(InventoryBlur.blurRadius(vanilla));

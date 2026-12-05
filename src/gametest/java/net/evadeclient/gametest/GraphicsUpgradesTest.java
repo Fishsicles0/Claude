@@ -1,6 +1,7 @@
 package net.evadeclient.gametest;
 
 import com.google.gson.JsonElement;
+import com.mojang.blaze3d.platform.NativeImage;
 import net.evadeclient.EvadeClient;
 import net.evadeclient.gui.ModBrowserScreen;
 import net.evadeclient.gui.PackFeaturesScreen;
@@ -22,14 +23,13 @@ import net.evadeclient.util.ShaderSwitch;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.fabricmc.fabric.api.client.screen.v1.Screens;
-import net.minecraft.client.gui.screen.ingame.InventoryScreen;
-import net.minecraft.client.gui.screen.pack.PackScreen;
-import net.minecraft.client.option.TextureFilteringMode;
-import net.minecraft.client.texture.NativeImage;
-import net.minecraft.component.type.MapIdComponent;
-import net.minecraft.item.map.MapState;
-import net.minecraft.text.Text;
-import net.minecraft.world.World;
+import net.minecraft.client.TextureFilteringMethod;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.gui.screens.packs.PackSelectionScreen;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.saveddata.maps.MapId;
+import net.minecraft.world.level.saveddata.maps.MapItemSavedData;
 import org.lwjgl.glfw.GLFW;
 
 import java.nio.file.Files;
@@ -82,44 +82,44 @@ public final class GraphicsUpgradesTest {
         Performance perf = ctx.computeOnClient(c -> EvadeClient.modules.get(Performance.class));
         boolean wasOn = ctx.computeOnClient(c -> perf.isEnabled());
         Map<String, JsonElement> saved = ctx.computeOnClient(c -> snapshot(perf));
-        Object[] before = ctx.computeOnClient(c -> new Object[]{c.options.getTextureFiltering().getValue(), c.options.getVignette().getValue(),
-                c.options.getWeatherRadius().getValue(), c.options.getCloudRenderDistance().getValue(), c.options.getImprovedTransparency().getValue()});
+        Object[] before = ctx.computeOnClient(c -> new Object[]{c.options.textureFiltering().get(), c.options.vignette().get(),
+                c.options.weatherRadius().get(), c.options.cloudRange().get(), c.options.improvedTransparency().get()});
         ctx.runOnClient(c -> perf.setEnabled(false)); // hand every option back before setting the test's own values
         ctx.waitTicks(1);
         ctx.runOnClient(c -> {
-            c.options.getTextureFiltering().setValue(TextureFilteringMode.NONE);
-            c.options.getVignette().setValue(true);
-            c.options.getWeatherRadius().setValue(10);
-            c.options.getCloudRenderDistance().setValue(64);
+            c.options.textureFiltering().set(TextureFilteringMethod.NONE);
+            c.options.vignette().set(true);
+            c.options.weatherRadius().set(10);
+            c.options.cloudRange().set(64);
             perf.setEnabled(true);
             perf.fpsMode.set("Max FPS");
         });
         ctx.waitTicks(5);
-        Object[] max = ctx.computeOnClient(c -> new Object[]{c.options.getTextureFiltering().getValue(), c.options.getVignette().getValue(),
-                c.options.getWeatherRadius().getValue(), c.options.getCloudRenderDistance().getValue(), c.options.getImprovedTransparency().getValue(),
+        Object[] max = ctx.computeOnClient(c -> new Object[]{c.options.textureFiltering().get(), c.options.vignette().get(),
+                c.options.weatherRadius().get(), c.options.cloudRange().get(), c.options.improvedTransparency().get(),
                 perf.sharperTextures.get()});
-        check(max[0] == TextureFilteringMode.NONE && max[1].equals(false) && max[2].equals(3) && (int) max[3] <= 8 && max[4].equals(false)
+        check(max[0] == TextureFilteringMethod.NONE && max[1].equals(false) && max[2].equals(3) && (int) max[3] <= 8 && max[4].equals(false)
                         && max[5].equals(false),
                 "Max FPS sets the newer video options (filtering none, no vignette, weather radius 3, clouds <= 8, no improved transparency): "
                         + java.util.Arrays.toString(max));
 
         ctx.runOnClient(c -> perf.fpsMode.set("Quality"));
         ctx.waitTicks(5);
-        Object[] q = ctx.computeOnClient(c -> new Object[]{c.options.getTextureFiltering().getValue(), c.options.getVignette().getValue(),
-                c.options.getWeatherRadius().getValue(), c.options.getCloudRenderDistance().getValue(), c.options.getImprovedTransparency().getValue()});
-        check(q[0] == TextureFilteringMode.ANISOTROPIC && q[1].equals(true) && q[2].equals(10) && q[3].equals(64) && q[4].equals(before[4]),
+        Object[] q = ctx.computeOnClient(c -> new Object[]{c.options.textureFiltering().get(), c.options.vignette().get(),
+                c.options.weatherRadius().get(), c.options.cloudRange().get(), c.options.improvedTransparency().get()});
+        check(q[0] == TextureFilteringMethod.ANISOTROPIC && q[1].equals(true) && q[2].equals(10) && q[3].equals(64) && q[4].equals(before[4]),
                 "Quality turns on anisotropic filtering and hands every other option back (" + java.util.Arrays.toString(q) + ")");
 
         ctx.runOnClient(c -> perf.setEnabled(false));
         ctx.waitTicks(2);
-        Object filtering = ctx.computeOnClient(c -> c.options.getTextureFiltering().getValue());
-        check(filtering == TextureFilteringMode.NONE, "Turning Performance off puts texture filtering back");
+        Object filtering = ctx.computeOnClient(c -> c.options.textureFiltering().get());
+        check(filtering == TextureFilteringMethod.NONE, "Turning Performance off puts texture filtering back");
 
         ctx.runOnClient(c -> {
-            c.options.getTextureFiltering().setValue((TextureFilteringMode) before[0]);
-            c.options.getVignette().setValue((Boolean) before[1]);
-            c.options.getWeatherRadius().setValue((Integer) before[2]);
-            c.options.getCloudRenderDistance().setValue((Integer) before[3]);
+            c.options.textureFiltering().set((TextureFilteringMethod) before[0]);
+            c.options.vignette().set((Boolean) before[1]);
+            c.options.weatherRadius().set((Integer) before[2]);
+            c.options.cloudRange().set((Integer) before[3]);
             restore(perf, saved);
             perf.setEnabled(wasOn);
         });
@@ -158,15 +158,15 @@ public final class GraphicsUpgradesTest {
     private static void testBorderless(ClientGameTestContext ctx) {
         Performance perf = ctx.computeOnClient(c -> EvadeClient.modules.get(Performance.class));
         boolean wasOn = ctx.computeOnClient(c -> perf.isEnabled());
-        int[] size = ctx.computeOnClient(c -> new int[]{c.getWindow().getWidth(), c.getWindow().getHeight()});
+        int[] size = ctx.computeOnClient(c -> new int[]{c.getWindow().getScreenWidth(), c.getWindow().getScreenHeight()});
         ctx.runOnClient(c -> { perf.setEnabled(true); perf.borderless.set(true); });
         ctx.waitTicks(5);
-        int[] on = ctx.computeOnClient(c -> new int[]{GLFW.glfwGetWindowAttrib(c.getWindow().getHandle(), GLFW.GLFW_DECORATED), Borderless.applied() ? 1 : 0});
+        int[] on = ctx.computeOnClient(c -> new int[]{GLFW.glfwGetWindowAttrib(c.getWindow().handle(), GLFW.GLFW_DECORATED), Borderless.applied() ? 1 : 0});
         ctx.takeScreenshot("evade-borderless");
         ctx.runOnClient(c -> perf.borderless.set(false));
         ctx.waitTicks(5);
-        int[] off = ctx.computeOnClient(c -> new int[]{GLFW.glfwGetWindowAttrib(c.getWindow().getHandle(), GLFW.GLFW_DECORATED), Borderless.applied() ? 1 : 0,
-                c.getWindow().getWidth(), c.getWindow().getHeight()});
+        int[] off = ctx.computeOnClient(c -> new int[]{GLFW.glfwGetWindowAttrib(c.getWindow().handle(), GLFW.GLFW_DECORATED), Borderless.applied() ? 1 : 0,
+                c.getWindow().getScreenWidth(), c.getWindow().getScreenHeight()});
         ctx.runOnClient(c -> perf.setEnabled(wasOn));
         check(on[0] == GLFW.GLFW_FALSE && on[1] == 1, "Borderless Fullscreen takes the window's frame off");
         check(off[0] == GLFW.GLFW_TRUE && off[1] == 0, "Turning Borderless Fullscreen off gives the frame back");
@@ -191,7 +191,7 @@ public final class GraphicsUpgradesTest {
             ctx.runOnClient(c -> c.setScreen(new ShaderPackScreen(null)));
             ctx.waitTicks(5);
             ctx.takeScreenshot("evade-shader-picker");
-            int listed = ctx.computeOnClient(c -> c.currentScreen instanceof ShaderPackScreen s ? s.packsForTest().size() : -1);
+            int listed = ctx.computeOnClient(c -> c.screen instanceof ShaderPackScreen s ? s.packsForTest().size() : -1);
             check(listed == packs.size(), "The Shader Pack picker opens with " + listed + " packs");
             boolean iris = ctx.computeOnClient(c -> ShaderSwitch.irisLoaded());
             if (iris) {
@@ -217,9 +217,9 @@ public final class GraphicsUpgradesTest {
 
     private static byte[] png(int alpha) throws java.io.IOException {
         try (NativeImage img = new NativeImage(16, 16, false)) {
-            for (int y = 0; y < 16; y++) for (int x = 0; x < 16; x++) img.setColorArgb(x, y, (alpha << 24) | 0x777777);
+            for (int y = 0; y < 16; y++) for (int x = 0; x < 16; x++) img.setPixel(x, y, (alpha << 24) | 0x777777);
             Path tmp = Files.createTempFile("evade-pack", ".png");
-            img.writeTo(tmp);
+            img.writeToFile(tmp);
             byte[] b = Files.readAllBytes(tmp);
             Files.deleteIfExists(tmp);
             return b;
@@ -237,7 +237,7 @@ public final class GraphicsUpgradesTest {
                 PackFeatures.Feature.ENTITY_MODELS, PackFeatures.Feature.SKY, PackFeatures.Feature.EMISSIVE)) && f.size() == 6,
                 "Pack Features recognises the OptiFine and MCPatcher folders (" + f + ")");
 
-        Path dir = ctx.computeOnClient(c -> c.getResourcePackDir());
+        Path dir = ctx.computeOnClient(c -> c.getResourcePackDirectory());
         Path pack = dir.resolve("Evade Test XRay.zip"), plain = dir.resolve("Evade Test Plain.zip");
         try {
             Files.createDirectories(dir);
@@ -261,20 +261,20 @@ public final class GraphicsUpgradesTest {
             check(x.missing().contains(PackFeatures.Feature.CONNECTED) != continuity, "Missing mods are reported by whether they're loaded");
 
             ctx.runOnClient(c -> c.setScreen(new PackFeaturesScreen(null)));
-            for (int i = 0; i < 40 && ctx.computeOnClient(c -> c.currentScreen instanceof PackFeaturesScreen s && s.reportsForTest() == null); i++) ctx.waitTicks(2);
+            for (int i = 0; i < 40 && ctx.computeOnClient(c -> c.screen instanceof PackFeaturesScreen s && s.reportsForTest() == null); i++) ctx.waitTicks(2);
             ctx.waitTicks(2);
             ctx.takeScreenshot("evade-pack-features");
-            int reports = ctx.computeOnClient(c -> c.currentScreen instanceof PackFeaturesScreen s && s.reportsForTest() != null ? s.reportsForTest().size() : -1);
+            int reports = ctx.computeOnClient(c -> c.screen instanceof PackFeaturesScreen s && s.reportsForTest() != null ? s.reportsForTest().size() : -1);
             check(reports >= 2, "The pack features list shows every pack (" + reports + ")");
 
             // The resource pack screen gets the "?" button next to the star.
             ctx.runOnClient(c -> EvadeClient.modules.get(net.evadeclient.module.misc.PackOrganizer.class).setEnabled(true));
-            ctx.runOnClient(c -> c.setScreen(new PackScreen(c.getResourcePackManager(), m -> { }, c.getResourcePackDir(), Text.literal("Resource Packs"))));
+            ctx.runOnClient(c -> c.setScreen(new PackSelectionScreen(c.getResourcePackRepository(), m -> { }, c.getResourcePackDirectory(), Component.literal("Resource Packs"))));
             ctx.waitTicks(5);
             ctx.takeScreenshot("evade-pack-screen-buttons");
             boolean button = ctx.computeOnClient(c -> {
-                if (c.currentScreen == null) return false;
-                for (var w : Screens.getButtons(c.currentScreen)) if (w.getMessage().getString().equals("?")) return true;
+                if (c.screen == null) return false;
+                for (var w : Screens.getButtons(c.screen)) if (w.getMessage().getString().equals("?")) return true;
                 return false;
             });
             check(button, "The resource pack screen has the pack features button");
@@ -339,7 +339,7 @@ public final class GraphicsUpgradesTest {
             int count = -1;
             for (int i = 0; i < 75 && count < 0; i++) {
                 ctx.waitTicks(4);
-                count = ctx.computeOnClient(c -> c.currentScreen instanceof ModBrowserScreen s ? s.resultCountForTest() : -2);
+                count = ctx.computeOnClient(c -> c.screen instanceof ModBrowserScreen s ? s.resultCountForTest() : -2);
             }
             ctx.waitTicks(10);
             ctx.runOnClient(c -> c.getToastManager().clear());
@@ -364,15 +364,15 @@ public final class GraphicsUpgradesTest {
         server.runCommand("item replace entity @a hotbar.3 with minecraft:filled_map[minecraft:map_id=4242]");
         ctx.waitTicks(10);
         ctx.runOnClient(c -> {
-            MapState state = MapState.of((byte) 0, true, World.OVERWORLD);
+            MapItemSavedData state = MapItemSavedData.createForClient((byte) 0, true, Level.OVERWORLD);
             for (int x = 0; x < 128; x++) for (int z = 0; z < 128; z++) state.colors[x + z * 128] = (byte) (((x / 16 + z / 16) % 2 == 0 ? 4 : 30) * 4 + 2);
-            c.world.putClientsideMapState(new MapIdComponent(4242), state);
+            c.level.overrideMapData(new MapId(4242), state);
             EvadeClient.modules.get(BetterTooltips.class).setEnabled(true);
         });
         String[] kinds = ctx.computeOnClient(c -> {
             String[] out = new String[4];
             for (int i = 0; i < 4; i++) {
-                var data = BetterTooltips.tooltipData(c.player.getInventory().getStack(i));
+                var data = BetterTooltips.tooltipData(c.player.getInventory().getItem(i));
                 out[i] = data == null ? "none" : data.getClass().getSimpleName();
             }
             return out;
@@ -389,8 +389,8 @@ public final class GraphicsUpgradesTest {
         for (int i = 0; i < 4; i++) {
             int slot = i;
             double[] pos = ctx.computeOnClient(c -> {
-                double scale = c.getWindow().getScaleFactor();
-                int x0 = (c.getWindow().getScaledWidth() - 176) / 2, y0 = (c.getWindow().getScaledHeight() - 166) / 2;
+                double scale = c.getWindow().getGuiScale();
+                int x0 = (c.getWindow().getGuiScaledWidth() - 176) / 2, y0 = (c.getWindow().getGuiScaledHeight() - 166) / 2;
                 return new double[]{(x0 + 8 + slot * 18 + 8) * scale, (y0 + 142 + 8) * scale};
             });
             ctx.getInput().setCursorPos(pos[0], pos[1]);

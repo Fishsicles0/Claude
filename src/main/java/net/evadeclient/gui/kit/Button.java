@@ -113,7 +113,7 @@ public final class Button {
         int lw = k.width(label, size.role);
         int group = iw + lw + cw;
         int gx = Math.round(x1 + (w - group) / 2f);
-        var m = k.ctx.getMatrices();
+        var m = k.ctx.pose();
         m.pushMatrix();
         try {
             if (dy != 0) m.translate(0, dy);
@@ -125,7 +125,7 @@ public final class Button {
             k.textCentredY(label, gx + iw, cy, text, size.role);
             if (chevron) { // the forward chevron, leaning with the Evade slant
                 int cs = 8;
-                var mm = k.ctx.getMatrices();
+                var mm = k.ctx.pose();
                 mm.pushMatrix();
                 mm.translate(gx + iw + lw + Tokens.S2 + 3, cy);
                 mm.mul(new org.joml.Matrix3x2f(1, 0, -(float) Math.tan(Math.toRadians(Tokens.SLANT_DEG)), 1, 0, 0));
@@ -162,7 +162,7 @@ public final class Button {
      * {@code mixin/ButtonWidgetKitMixin}. {@code label} null keeps vanilla's own label (only the background is
      * drawn). Kept free of a {@link Kit} so it works inside vanilla widgets.
      */
-    public static void vanilla(net.minecraft.client.gui.DrawContext ctx, int x, int y, int w, int h, String label, boolean active,
+    public static void vanilla(net.minecraft.client.gui.GuiGraphics ctx, int x, int y, int w, int h, String label, boolean active,
                                boolean hot, float alpha) {
         Tokens.refresh();
         float f = Theme.fade;
@@ -172,20 +172,20 @@ public final class Button {
             Paint.surface(ctx, x, y, x + w, y + h, Tokens.R_SM, Tokens.E3.noAmbient().withFill(fill), active && hot ? 1f : 0f, Float.NaN);
             if (active && hot && h >= 12) Paint.ring(ctx, x, y, x + w, y + h, Tokens.R_SM, Theme.alpha(Tokens.A400, 0.55f), 1);
             if (label == null) return;
-            var mc = net.minecraft.client.MinecraftClient.getInstance();
+            var mc = net.minecraft.client.Minecraft.getInstance();
             var cs = net.evadeclient.EvadeClient.modules == null ? null
                     : net.evadeclient.EvadeClient.modules.get(net.evadeclient.module.client.ClientSettings.class);
             boolean smooth = cs == null || cs.smoothFont.get();
             String s = label;
             int max = w - 8;
-            if (net.evadeclient.util.UiFont.width(mc.textRenderer, s, Role.STRONG, smooth) > max) {
-                while (s.length() > 1 && net.evadeclient.util.UiFont.width(mc.textRenderer, s + "\u2026", Role.STRONG, smooth) > max)
+            if (net.evadeclient.util.UiFont.width(mc.font, s, Role.STRONG, smooth) > max) {
+                while (s.length() > 1 && net.evadeclient.util.UiFont.width(mc.font, s + "\u2026", Role.STRONG, smooth) > max)
                     s = s.substring(0, s.length() - 1);
                 s = s.stripTrailing() + "\u2026";
             }
-            int tw = net.evadeclient.util.UiFont.width(mc.textRenderer, s, Role.STRONG, smooth);
+            int tw = net.evadeclient.util.UiFont.width(mc.font, s, Role.STRONG, smooth);
             float ty = net.evadeclient.util.UiFont.centredY(Role.STRONG, y + h / 2f, smooth);
-            net.evadeclient.util.UiFont.draw(ctx, mc.textRenderer, s, x + (w - tw) / 2, Math.round(ty),
+            net.evadeclient.util.UiFont.draw(ctx, mc.font, s, x + (w - tw) / 2, Math.round(ty),
                     active ? Tokens.N950 : Tokens.N600, Role.STRONG, smooth);
         } finally {
             Theme.fade = f;
@@ -195,7 +195,7 @@ public final class Button {
     /** Whether the screen showing now is one of Evade's own (vanilla widgets on it get the kit look). */
     public static boolean evadeScreen() {
         if (Theme.square) return false;
-        var s = net.minecraft.client.MinecraftClient.getInstance().currentScreen;
+        var s = net.minecraft.client.Minecraft.getInstance().screen;
         return s != null && s.getClass().getName().startsWith("net.evadeclient.");
     }
 }

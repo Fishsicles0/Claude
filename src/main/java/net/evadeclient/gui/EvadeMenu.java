@@ -1,5 +1,7 @@
 package net.evadeclient.gui;
 
+import net.evadeclient.util.Keys;
+import com.mojang.blaze3d.platform.InputConstants;
 import net.evadeclient.EvadeClient;
 import net.evadeclient.gui.kit.Button;
 import net.evadeclient.gui.kit.Kit;
@@ -24,14 +26,13 @@ import net.evadeclient.util.Theme;
 import net.evadeclient.util.Tokens;
 import net.evadeclient.util.UiFont;
 import net.evadeclient.util.UiFont.Role;
-import net.minecraft.client.gui.Click;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.input.CharInput;
-import net.minecraft.client.input.KeyInput;
-import net.minecraft.text.Text;
-import net.minecraft.util.StringHelper;
-import org.lwjgl.glfw.GLFW;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.CharacterEvent;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.StringUtil;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -109,7 +110,7 @@ public class EvadeMenu extends Screen implements MenuHost {
     private static final double OPEN_FADE_MS = Motion.DUR_QUICK, OPEN_MOVE_MS = Motion.DUR_SLOW, CLOSE_MS = 120;
 
     public EvadeMenu() {
-        super(Text.literal("Evade"));
+        super(Component.literal("Evade"));
         selected = null; // opening the menu always starts on the list, not wherever it was last
     }
 
@@ -141,8 +142,8 @@ public class EvadeMenu extends Screen implements MenuHost {
 
     /** Each time the menu is put on screen: the intro starts here (a resize runs init again, not this). */
     @Override
-    public void onDisplayed() {
-        super.onDisplayed();
+    public void added() {
+        super.added();
         openedAt = clock.getAsDouble();
         lastFrame = openedAt;
         closingAt = -1;
@@ -253,7 +254,7 @@ public class EvadeMenu extends Screen implements MenuHost {
     // ------------------------------------------------------------------ rendering
 
     @Override
-    public void renderBackground(DrawContext ctx, int mouseX, int mouseY, float delta) {
+    public void renderBackground(GuiGraphics ctx, int mouseX, int mouseY, float delta) {
         settings().applyTheme();
         Tokens.refresh();
         if (settings().blur.get()) super.renderBackground(ctx, mouseX, mouseY, delta);
@@ -295,10 +296,10 @@ public class EvadeMenu extends Screen implements MenuHost {
     private double menuPx = 2;
 
     private void updateScale() {
-        if (client == null) { vs = 1f; return; }
-        var win = client.getWindow();
-        double gs = Math.max(1, win.getScaleFactor());
-        double fw = win.getFramebufferWidth(), fh = win.getFramebufferHeight();
+        if (minecraft == null) { vs = 1f; return; }
+        var win = minecraft.getWindow();
+        double gs = Math.max(1, win.getGuiScale());
+        double fw = win.getWidth(), fh = win.getHeight();
         double fit = Math.min(fw / DESIGN_W, fh / DESIGN_H);
         // The full layout down to 1.25 dpx/dp (1280x720 and 1366x768 keep the sidebar and descriptions); only
         // smaller windows switch to the compact rail.
@@ -315,13 +316,13 @@ public class EvadeMenu extends Screen implements MenuHost {
     }
 
     @Override
-    public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
+    public void render(GuiGraphics ctx, int mouseX, int mouseY, float delta) {
         super.render(ctx, mouseX, mouseY, delta);
         updateScale();
         int realW = width, realH = height;
         width = Math.round(realW / vs);
         height = Math.round(realH / vs);
-        var mm = ctx.getMatrices();
+        var mm = ctx.pose();
         mm.pushMatrix();
         mm.scale(vs, vs);
         UiFont.designG = Math.max(UiFont.MIN_G, Math.min(UiFont.MAX_G, (int) Math.ceil(menuPx - 0.01)));
@@ -339,7 +340,7 @@ public class EvadeMenu extends Screen implements MenuHost {
         }
     }
 
-    private void renderMenu(DrawContext ctx, int mouseX, int mouseY) {
+    private void renderMenu(GuiGraphics ctx, int mouseX, int mouseY) {
         double now = clock.getAsDouble();
         float dt = (float) Math.max(0, Math.min(0.1, (now - lastFrame) / 1000));
         lastFrame = now;
@@ -355,7 +356,7 @@ public class EvadeMenu extends Screen implements MenuHost {
         Notifications.screenRightInset = Math.round((wx + ww) * vs); // and inside the window's right edge
 
         WindowState ws = windowState(now);
-        var m = ctx.getMatrices();
+        var m = ctx.pose();
         float base = Theme.fade;
         kit.boundsW = width;
         kit.boundsH = height;
@@ -396,7 +397,7 @@ public class EvadeMenu extends Screen implements MenuHost {
                     Theme.fade = pageBase;
                 }
             }
-            Button.icon(kit, "close", closeX(), top() + 4, 24, "close", "Close", true, this::close);
+            Button.icon(kit, "close", closeX(), top() + 4, 24, "close", "Close", true, this::onClose);
             kit.end();
         } finally {
             Theme.fade = base;
@@ -409,7 +410,7 @@ public class EvadeMenu extends Screen implements MenuHost {
      * The window: e1 glass with its ambient and contact shadows, a specular rim that follows the cursor, a faint
      * accent light leaking from below, the darker sidebar plate and the hairline between them.
      */
-    private void drawWindow(DrawContext ctx, int mouseX, int mouseY) {
+    private void drawWindow(GuiGraphics ctx, int mouseX, int mouseY) {
         int x2 = wx + ww, y2 = wy + wh;
         // Light leaking from under the window (additive, kept low): the only red in the frame.
         if (Paint.gpu() && Tokens.glows() && level() != Motion.Level.OFF)
@@ -457,7 +458,7 @@ public class EvadeMenu extends Screen implements MenuHost {
     private double dy(double y) { return y / vs; }
 
     @Override
-    public boolean mouseClicked(Click click, boolean doubled) {
+    public boolean mouseClicked(MouseButtonEvent click, boolean doubled) {
         if (closing()) return true;
         if (picker.isOpen()) return picker.mouseClicked(dx(click.x()), dy(click.y()), click.button());
         if (menuKeyDown) menuKeyUsed = true;
@@ -470,14 +471,14 @@ public class EvadeMenu extends Screen implements MenuHost {
     }
 
     @Override
-    public boolean mouseReleased(Click click) {
+    public boolean mouseReleased(MouseButtonEvent click) {
         picker.mouseReleased();
         kit.mouseReleased(dx(click.x()), dy(click.y()), click.button());
         return true;
     }
 
     @Override
-    public boolean mouseDragged(Click click, double ddx, double ddy) {
+    public boolean mouseDragged(MouseButtonEvent click, double ddx, double ddy) {
         if (closing()) return true;
         if (picker.isOpen()) return picker.mouseDragged(dx(click.x()), dy(click.y()));
         kit.mouseDragged(dx(click.x()), dy(click.y()), click.button());
@@ -493,7 +494,7 @@ public class EvadeMenu extends Screen implements MenuHost {
         if (amount == 0) return true;
         if (mx >= wx && mx < wx + sbw()) { sidebar.wheel(amount); return true; }
         if (selected != null || page == MenuPage.SETTINGS) {
-            if (settingsPage.wheel(amount, client != null && client.isShiftPressed())) return true;
+            if (settingsPage.wheel(amount, minecraft != null && minecraft.hasShiftDown())) return true;
         }
         if (kit.mouseScrolled(mx, my, amount)) return true;
         scroll.wheel(v);
@@ -510,7 +511,7 @@ public class EvadeMenu extends Screen implements MenuHost {
     private boolean onListPage() { return selected == null && page.isList(); }
 
     @Override
-    public boolean keyPressed(KeyInput input) {
+    public boolean keyPressed(KeyEvent input) {
         if (closing()) return true;
         if (picker.isOpen()) return picker.keyPressed(input);
         keyboard = true;
@@ -518,7 +519,7 @@ public class EvadeMenu extends Screen implements MenuHost {
         if (settingsPage.keyPressed(input)) return true;
         int menuKey = settings().menuKey.get();
         if (menuKeyDown && key != menuKey) menuKeyUsed = true;
-        if (key == GLFW.GLFW_KEY_F && (input.modifiers() & (GLFW.GLFW_MOD_CONTROL | GLFW.GLFW_MOD_SUPER)) != 0) {
+        if (key == InputConstants.KEY_F && (input.modifiers() & (InputConstants.MOD_CONTROL | InputConstants.MOD_SUPER)) != 0) {
             // Ctrl+F (Cmd+F): jump to the search box from anywhere in the menu.
             returnTo = null;
             if (selected != null) back();
@@ -526,7 +527,7 @@ public class EvadeMenu extends Screen implements MenuHost {
             kit.focus(SEARCH, false);
             return true;
         }
-        if (key == GLFW.GLFW_KEY_ESCAPE) {
+        if (key == InputConstants.KEY_ESCAPE) {
             if (kit.popup() != null) return kit.keyPressed(key, input.modifiers());
             String t = typingIn();
             if (t != null) {
@@ -540,10 +541,10 @@ public class EvadeMenu extends Screen implements MenuHost {
             }
             if (selected != null) { leaveModulePage(); return true; }
             if (onListPage() && !search().isEmpty()) { SearchField.set(kit, SEARCH, ""); scroll.reset(); return true; }
-            close();
+            onClose();
             return true;
         }
-        boolean enter = key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER;
+        boolean enter = key == InputConstants.KEY_RETURN || key == InputConstants.KEY_NUMPADENTER;
         String typing = typingIn();
         if (enter && typing != null) {
             switch (typing) {
@@ -558,7 +559,7 @@ public class EvadeMenu extends Screen implements MenuHost {
             return true;
         }
         if (input.isPaste() && typing == null && !(selected != null || page == MenuPage.SETTINGS)) {
-            String clip = client != null ? clean(client.keyboard.getClipboard()) : "";
+            String clip = minecraft != null ? clean(minecraft.keyboardHandler.getClipboard()) : "";
             String target = fieldFor();
             if (target != null) {
                 kit.focus(target, false);
@@ -575,10 +576,10 @@ public class EvadeMenu extends Screen implements MenuHost {
         }
         if (onListPage() && modsPage.keyNav(key)) return true;
         double to = switch (key) {
-            case GLFW.GLFW_KEY_PAGE_UP -> scroll.target - ch();
-            case GLFW.GLFW_KEY_PAGE_DOWN -> scroll.target + ch();
-            case GLFW.GLFW_KEY_HOME -> 0;
-            case GLFW.GLFW_KEY_END -> scroll.max();
+            case InputConstants.KEY_PAGEUP -> scroll.target - ch();
+            case InputConstants.KEY_PAGEDOWN -> scroll.target + ch();
+            case InputConstants.KEY_HOME -> 0;
+            case InputConstants.KEY_END -> scroll.max();
             default -> Double.NaN;
         };
         if (!Double.isNaN(to)) { scroll.to(to); return true; }
@@ -591,7 +592,7 @@ public class EvadeMenu extends Screen implements MenuHost {
                 }
                 return true;
             }
-            if (!typingNow && page != MenuPage.PROFILES && page != MenuPage.FRIENDS) { close(); return true; }
+            if (!typingNow && page != MenuPage.PROFILES && page != MenuPage.FRIENDS) { onClose(); return true; }
         }
         return super.keyPressed(input);
     }
@@ -619,23 +620,23 @@ public class EvadeMenu extends Screen implements MenuHost {
     }
 
     @Override
-    public boolean keyReleased(KeyInput input) {
+    public boolean keyReleased(KeyEvent input) {
         if (closing()) return true;
         if (menuKeyDown && input.key() == settings().menuKey.get()) {
             menuKeyDown = false;
-            if (!menuKeyUsed && !settingsPage.busy()) close();
+            if (!menuKeyUsed && !settingsPage.busy()) onClose();
             return true;
         }
         return super.keyReleased(input);
     }
 
     @Override
-    public boolean charTyped(CharInput input) {
+    public boolean charTyped(CharacterEvent input) {
         if (closing()) return true;
         if (picker.isOpen()) return picker.charTyped(input);
         if (menuKeyDown) menuKeyUsed = true;
         if (settingsPage.charTyped(input)) return true;
-        if (!input.isValidChar()) return false;
+        if (!input.isAllowedChatCharacter()) return false;
         String typing = typingIn();
         if (typing == null) {
             typing = fieldFor();
@@ -650,7 +651,7 @@ public class EvadeMenu extends Screen implements MenuHost {
     }
 
     private static boolean isModifier(int key) {
-        return key >= GLFW.GLFW_KEY_LEFT_SHIFT && key <= GLFW.GLFW_KEY_RIGHT_SUPER;
+        return Keys.isModifier(key);
     }
 
     /** Clipboard text as one line of valid characters. */
@@ -659,7 +660,7 @@ public class EvadeMenu extends Screen implements MenuHost {
         StringBuilder b = new StringBuilder();
         s.codePoints().forEach(cp -> {
             if (cp == '\n' || cp == '\r' || cp == '\t') b.append(' ');
-            else if (StringHelper.isValidChar(cp)) b.appendCodePoint(cp);
+            else if (StringUtil.isAllowedChatCharacter(cp)) b.appendCodePoint(cp);
         });
         return b.toString().replaceAll(" {2,}", " ").strip();
     }
@@ -702,12 +703,12 @@ public class EvadeMenu extends Screen implements MenuHost {
 
     @Override
     public void leaveModulePage() {
-        if (returnTo != null && client != null) {
+        if (returnTo != null && minecraft != null) {
             settingsPage.leave();
             EvadeClient.config.save();
             Screen to = returnTo;
             returnTo = null;
-            client.setScreen(to);
+            minecraft.setScreen(to);
             return;
         }
         back();
@@ -716,12 +717,12 @@ public class EvadeMenu extends Screen implements MenuHost {
     /** Open the HUD editor over the menu (it comes back here). */
     public void editHud() {
         returnTo = null;
-        if (client != null) client.setScreen(new HudEditorScreen(this));
+        if (minecraft != null) minecraft.setScreen(new HudEditorScreen(this));
     }
 
     /** Escape, the Menu Key or the close button: the window fades out first (unless Animations is Off). */
     @Override
-    public void close() {
+    public void onClose() {
         if (level() != Motion.Level.OFF && closingAt < 0 && !finishing) {
             settingsPage.leave();
             double now = clock.getAsDouble();
@@ -735,7 +736,7 @@ public class EvadeMenu extends Screen implements MenuHost {
     private void queueFinishClose() {
         finishing = true;
         double at = closingAt;
-        if (client != null) client.send(() -> { if (closingAt == at) finishClose(); });
+        if (minecraft != null) minecraft.schedule(() -> { if (closingAt == at) finishClose(); });
         else finishClose();
     }
 
@@ -745,14 +746,14 @@ public class EvadeMenu extends Screen implements MenuHost {
         closingAt = -1;
         settingsPage.leave();
         EvadeClient.config.save();
-        if (client == null || client.currentScreen != this) return;
+        if (minecraft == null || minecraft.screen != this) return;
         if (returnTo != null) {
             Screen to = returnTo;
             returnTo = null;
-            client.setScreen(to);
+            minecraft.setScreen(to);
             return;
         }
-        super.close();
+        super.onClose();
     }
 
     @Override
@@ -775,7 +776,7 @@ public class EvadeMenu extends Screen implements MenuHost {
     }
 
     @Override
-    public boolean shouldPause() { return false; }
+    public boolean isPauseScreen() { return false; }
 
     /** Test hook: the design-px centre of a kit control drawn last frame (e.g. "nav:HUD"), in window (GUI) px, or null. */
     public double[] controlCentreForTest(String id) {

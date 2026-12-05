@@ -1,5 +1,6 @@
 package net.evadeclient.gametest;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import net.evadeclient.EvadeClient;
 import net.evadeclient.chat.ChatLines;
 import net.evadeclient.chat.Emoji;
@@ -17,20 +18,18 @@ import net.evadeclient.setting.ItemListSetting;
 import net.evadeclient.setting.Setting;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
-import net.minecraft.client.gui.hud.ChatHudLine;
-import net.minecraft.client.gui.screen.ChatScreen;
-import net.minecraft.client.gui.screen.ingame.InventoryScreen;
-import net.minecraft.client.gui.widget.TextFieldWidget;
-import net.minecraft.client.input.KeyInput;
-import net.minecraft.client.texture.NativeImage;
-import net.minecraft.command.argument.EntityAnchorArgumentType;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.passive.PigEntity;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.text.Text;
-import org.lwjgl.glfw.GLFW;
-
+import net.minecraft.client.GuiMessage;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.screens.ChatScreen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.commands.arguments.EntityAnchorArgument;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.animal.pig.Pig;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import com.mojang.blaze3d.platform.NativeImage;
 import java.util.List;
 
 /**
@@ -80,9 +79,9 @@ public final class FeaturesV25Test {
             ChatHeads h = EvadeClient.modules.get(ChatHeads.class);
             h.setEnabled(true);
             String me = c.player.getGameProfile().name();
-            c.inGameHud.getChatHud().addMessage(Text.literal("<" + me + "> hello from my own face"));
+            c.gui.getChat().addMessage(Component.literal("<" + me + "> hello from my own face"));
             boolean mine = ChatLines.lastHeadedForTest();
-            c.inGameHud.getChatHud().addMessage(Text.literal("[Server] Restart in 5 minutes"));
+            c.gui.getChat().addMessage(Component.literal("[Server] Restart in 5 minutes"));
             boolean server = ChatLines.lastHeadedForTest();
             BetterChat bc = BetterChat.active();
             String last = bc == null ? null : bc.lastLineText();
@@ -95,8 +94,8 @@ public final class FeaturesV25Test {
             BetterChat bc = BetterChat.active();
             if (bc == null) return true;
             String me = c.player.getGameProfile().name();
-            c.inGameHud.getChatHud().addMessage(Text.literal("<" + me + "> stack me"));
-            c.inGameHud.getChatHud().addMessage(Text.literal("<" + me + "> stack me"));
+            c.gui.getChat().addMessage(Component.literal("<" + me + "> stack me"));
+            c.gui.getChat().addMessage(Component.literal("<" + me + "> stack me"));
             return bc.stackCount() == 2 && ChatLines.lastHeadedForTest();
         });
         check(stacked, "Chat Heads: BetterChat still stacks a repeated line, and the stacked line keeps its face");
@@ -115,9 +114,9 @@ public final class FeaturesV25Test {
             List<String> tabs = t.tabNamesForTest();
             int friends = tabs.indexOf("Friends"), trade = tabs.indexOf("Trade");
             // Lines as chat stores them (recorded the way the chat mixin does).
-            ChatHudLine friendLine = new ChatHudLine(0, ChatLines.onAdd(Text.literal("[Evade] Dex > you: hi")), null, null);
-            ChatHudLine tradeLine = new ChatHudLine(0, ChatLines.onAdd(Text.literal("anyone want to TRADE diamonds")), null, null);
-            ChatHudLine other = new ChatHudLine(0, ChatLines.onAdd(Text.literal("the weather is nice")), null, null);
+            GuiMessage friendLine = new GuiMessage(0, ChatLines.onAdd(Component.literal("[Evade] Dex > you: hi")), null, null);
+            GuiMessage tradeLine = new GuiMessage(0, ChatLines.onAdd(Component.literal("anyone want to TRADE diamonds")), null, null);
+            GuiMessage other = new GuiMessage(0, ChatLines.onAdd(Component.literal("the weather is nice")), null, null);
             int unreadFriends = t.unread(friends), unreadTrade = t.unread(trade);
             boolean allShows = ChatTabs.shows(friendLine) && ChatTabs.shows(tradeLine) && ChatTabs.shows(other);
             t.select(friends);
@@ -126,9 +125,9 @@ public final class FeaturesV25Test {
             t.select(trade);
             boolean tradeTab = ChatTabs.shows(tradeLine) && !ChatTabs.shows(friendLine);
             // Real chat while a tab is selected: a stacked repeat must not break the filtered view.
-            c.inGameHud.getChatHud().addMessage(Text.literal("trade: 3 diamonds for an elytra"));
-            c.inGameHud.getChatHud().addMessage(Text.literal("trade: 3 diamonds for an elytra"));
-            c.inGameHud.getChatHud().addMessage(Text.literal("not for this tab"));
+            c.gui.getChat().addMessage(Component.literal("trade: 3 diamonds for an elytra"));
+            c.gui.getChat().addMessage(Component.literal("trade: 3 diamonds for an elytra"));
+            c.gui.getChat().addMessage(Component.literal("not for this tab"));
             return new Object[]{tabs.toString(), friends >= 0 && trade >= 0, unreadFriends, unreadTrade, allShows, friendsTab, afterRead, tradeTab};
         });
         check((boolean) r[1], "Chat Tabs: Evade Friends and a custom regex tab are listed, Hypixel tabs only on Hypixel (" + r[0] + ")");
@@ -150,9 +149,9 @@ public final class FeaturesV25Test {
 
     private static String field(ChatScreen s) {
         try {
-            java.lang.reflect.Field f = ChatScreen.class.getDeclaredField("chatField");
+            java.lang.reflect.Field f = ChatScreen.class.getDeclaredField("input");
             f.setAccessible(true);
-            return ((TextFieldWidget) f.get(s)).getText();
+            return ((EditBox) f.get(s)).getValue();
         } catch (ReflectiveOperationException e) {
             throw new AssertionError(e);
         }
@@ -188,20 +187,20 @@ public final class FeaturesV25Test {
         ctx.waitTicks(2);
         ctx.takeScreenshot("v25-emoji-box");
         Object[] kept = ctx.computeOnClient(c -> {
-            ChatScreen screen = (ChatScreen) c.currentScreen;
-            screen.keyPressed(new KeyInput(GLFW.GLFW_KEY_ENTER, 0, 0));
-            boolean open = c.currentScreen == screen;
+            ChatScreen screen = (ChatScreen) c.screen;
+            screen.keyPressed(new KeyEvent(InputConstants.KEY_RETURN, 0, 0));
+            boolean open = c.screen == screen;
             String after = field(screen);
-            String sent = c.inGameHud.getChatHud().getMessageHistory().peekLast();
-            screen.keyPressed(new KeyInput(GLFW.GLFW_KEY_ENTER, 0, 0)); // Enter on an empty box closes it
-            return new Object[]{open, after, sent, c.currentScreen == null};
+            String sent = c.gui.getChat().getRecentChat().peekLast();
+            screen.keyPressed(new KeyEvent(InputConstants.KEY_RETURN, 0, 0)); // Enter on an empty box closes it
+            return new Object[]{open, after, sent, c.screen == null};
         });
         check((boolean) kept[0] && "".equals(kept[1]) && "gg 🔥".equals(kept[2]),
                 "Smooth Chat: Keep Open After Sending sends exactly the typed text and leaves an empty box open (" + kept[2] + ")");
         check((boolean) kept[3], "Smooth Chat: Enter on an empty box still closes chat");
 
         float[] slide = ctx.computeOnClient(c -> {
-            c.inGameHud.getChatHud().addMessage(Text.literal("slide in please"));
+            c.gui.getChat().addMessage(Component.literal("slide in please"));
             float now = EvadeClient.modules.get(SmoothChat.class).offsetForTest();
             return new float[]{now, SmoothChat.backgroundOpacity(0.5f), SmoothChat.inputColor(0x80000000) >>> 24};
         });
@@ -217,10 +216,10 @@ public final class FeaturesV25Test {
         });
         ctx.waitTicks(2);
         boolean opened = ctx.computeOnClient(c -> {
-            int w = c.getWindow().getScaledWidth(), h = c.getWindow().getScaledHeight();
+            int w = c.getWindow().getGuiScaledWidth(), h = c.getWindow().getGuiScaledHeight();
             // Click the emoji button at the right end of the chat box.
-            return c.currentScreen.mouseClicked(new net.minecraft.client.gui.Click(w - 8, h - 8,
-                    new net.minecraft.client.input.MouseInput(0, 0)), false) && net.evadeclient.chat.ChatScreenExtras.pickerOpen();
+            return c.screen.mouseClicked(new net.minecraft.client.input.MouseButtonEvent(w - 8, h - 8,
+                    new net.minecraft.client.input.MouseButtonInfo(0, 0)), false) && net.evadeclient.chat.ChatScreenExtras.pickerOpen();
         });
         check(opened, "Emoji: the button at the end of the chat box opens the emoji grid");
         ctx.waitTicks(2);
@@ -254,10 +253,10 @@ public final class FeaturesV25Test {
         sp.getClientWorld().waitForChunksRender();
 
         List<String> bare = ctx.computeOnClient(c -> {
-            c.player.setPitch(90f);
+            c.player.setXRot(90f);
             LookInfoHud li = EvadeClient.modules.get(LookInfoHud.class);
             li.setEnabled(true);
-            c.gameRenderer.updateCrosshairTarget(1f);
+            c.gameRenderer.pick(1f);
             return li.textForTest();
         });
         check(bare.contains("Stone") && bare.contains("minecraft") && bare.stream().anyMatch(s -> s.startsWith("✘ Needs a pickaxe"))
@@ -266,7 +265,7 @@ public final class FeaturesV25Test {
         server.runCommand("item replace entity @a weapon.mainhand with diamond_pickaxe");
         ctx.waitTicks(5);
         List<String> pick = ctx.computeOnClient(c -> {
-            c.gameRenderer.updateCrosshairTarget(1f);
+            c.gameRenderer.pick(1f);
             return EvadeClient.modules.get(LookInfoHud.class).textForTest();
         });
         check(pick.contains("✔ Right tool") && pick.stream().anyMatch(s -> s.startsWith("Breaks in 0.")),
@@ -276,10 +275,10 @@ public final class FeaturesV25Test {
         ctx.waitTicks(10);
         List<String> mob = ctx.computeOnClient(c -> {
             Entity pig = null;
-            for (Entity e : c.world.getEntities()) if (e instanceof PigEntity) pig = e;
+            for (Entity e : c.level.entitiesForRendering()) if (e instanceof Pig) pig = e;
             if (pig == null) return List.of("no pig");
-            c.player.lookAt(EntityAnchorArgumentType.EntityAnchor.EYES, pig.getBoundingBox().getCenter());
-            c.gameRenderer.updateCrosshairTarget(1f);
+            c.player.lookAt(EntityAnchorArgument.Anchor.EYES, pig.getBoundingBox().getCenter());
+            c.gameRenderer.pick(1f);
             return EvadeClient.modules.get(LookInfoHud.class).textForTest();
         });
         check(mob.contains("Bacon") && mob.contains("minecraft:pig") && mob.stream().noneMatch(s -> s.contains("♥") || s.matches(".*\\d+/\\d+.*")),
@@ -297,7 +296,7 @@ public final class FeaturesV25Test {
         check(marks[0] > 0 && marks[1] == 0xFFFF4D5E, "Light Overlay: dark floor inside the room is marked spawnable in red (" + marks[0] + " marks)");
         check(marks[2] == 0, "Light Overlay: glass, where nothing spawns, is not marked");
         check(marks[3] == 0xFFFFD21F, "Light Overlay: the roof, under open sky, is marked night-only in yellow");
-        check(marks[4] == GLFW.GLFW_KEY_F7, "Light Overlay: toggles with F7 by default");
+        check(marks[4] == InputConstants.KEY_F7, "Light Overlay: toggles with F7 by default");
         server.runCommand("setblock 298 -61 298 torch");
         ctx.waitTicks(10);
         int lit = ctx.computeOnClient(c -> {
@@ -306,7 +305,7 @@ public final class FeaturesV25Test {
             return lo.markColorAt(299, -61, 299);
         });
         check(lit == 0, "Light Overlay: a torch's light clears the marks around it");
-        ctx.runOnClient(c -> c.player.setPitch(40f));
+        ctx.runOnClient(c -> c.player.setXRot(40f));
         ctx.waitTicks(3);
         ctx.takeScreenshot("v25-light-overlay");
         ctx.runOnClient(c -> {
@@ -371,8 +370,8 @@ public final class FeaturesV25Test {
             try (NativeImage img = new NativeImage(16, 16, false)) {
                 img.fillRect(0, 0, 16, 16, 0xFFFFFFFF);
                 PackTweaks.clearInside(img);
-                return new boolean[]{img.getColorArgb(0, 0) == 0xFFFFFFFF, img.getColorArgb(15, 7) == 0xFFFFFFFF,
-                        (img.getColorArgb(7, 7) >>> 24) == 0, (img.getColorArgb(1, 1) >>> 24) == 0};
+                return new boolean[]{img.getPixel(0, 0) == 0xFFFFFFFF, img.getPixel(15, 7) == 0xFFFFFFFF,
+                        (img.getPixel(7, 7) >>> 24) == 0, (img.getPixel(1, 1) >>> 24) == 0};
             }
         });
         check(glass[0] && glass[1] && glass[2] && glass[3], "Pack Tweaks Clear Glass: the frame stays, everything inside it turns clear");

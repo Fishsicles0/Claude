@@ -1,5 +1,8 @@
 package net.evadeclient.module.hud;
 
+import net.evadeclient.util.Chunks;
+
+import net.evadeclient.util.Keys;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import net.evadeclient.command.CommandManager;
@@ -10,20 +13,19 @@ import net.evadeclient.setting.KeySetting;
 import net.evadeclient.setting.ModeSetting;
 import net.evadeclient.setting.NumberSetting;
 import net.evadeclient.util.Notifications;
-import net.minecraft.client.gui.screen.ChatScreen;
-import net.minecraft.text.MutableText;
-import net.minecraft.text.Text;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.Language;
+import net.minecraft.client.gui.screens.ChatScreen;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.locale.Language;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.Mth;
 import net.minecraft.util.Util;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.hit.HitResult;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.ChunkPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.world.World;
-import org.lwjgl.glfw.GLFW;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -71,9 +73,9 @@ public class CoordsHud extends TextHudModule {
             .describe("The chunk you’re in, your block within it, or the region file it’s saved in."));
     private final BooleanSetting targetedBlock = add(new BooleanSetting("Targeted Block", false)
             .describe("The position of the block under your crosshair, as F3 shows it."));
-    private final KeySetting copyKey = add(new KeySetting("Copy Key", GLFW.GLFW_KEY_UNKNOWN)
+    private final KeySetting copyKey = add(new KeySetting("Copy Key", Keys.NONE)
             .describe("Copies your block position to the clipboard."));
-    private final KeySetting shareKey = add(new KeySetting("Share Key", GLFW.GLFW_KEY_UNKNOWN)
+    private final KeySetting shareKey = add(new KeySetting("Share Key", Keys.NONE)
             .describe("Opens chat with your position typed in. Nothing is sent until you press Enter."));
     private final ModeSetting copyFormat = add(new ModeSetting("Copy Format", "12 64 -3", "12 64 -3", "12, 64, -3", "X 12 Y 64 Z -3")
             .describe("How Copy Key and .coords copy write your position."));
@@ -90,57 +92,57 @@ public class CoordsHud extends TextHudModule {
     /** Plain text of {@link #styledLines} (what tests and anything colour-blind read). */
     @Override
     protected List<String> lines(boolean preview) {
-        List<Text> styled = build(preview);
+        List<Component> styled = build(preview);
         List<String> out = new ArrayList<>(styled.size());
-        for (Text t : styled) out.add(t.getString());
+        for (Component t : styled) out.add(t.getString());
         return out;
     }
 
     @Override
-    protected List<Text> styledLines(boolean preview) { return build(preview); }
+    protected List<Component> styledLines(boolean preview) { return build(preview); }
 
-    private List<Text> build(boolean preview) {
+    private List<Component> build(boolean preview) {
         var p = mc.player;
-        if (p == null || mc.world == null) return preview ? sample() : new ArrayList<>();
+        if (p == null || mc.level == null) return preview ? sample() : new ArrayList<>();
         // The server's flag, not the player's own Reduced Debug Info option: only a server can hide coordinates.
-        if (p.hasReducedDebugInfo()) {
+        if (p.isReducedDebugInfo()) {
             if (preview) return sample();
-            List<Text> out = new ArrayList<>(1);
+            List<Component> out = new ArrayList<>(1);
             out.add(extra("Coords hidden by server"));
             return out;
         }
         if (net.evadeclient.module.misc.StreamerMode.hidesCoordinates()) {
             if (preview) return sample();
-            List<Text> out = new ArrayList<>(1);
+            List<Component> out = new ArrayList<>(1);
             out.add(extra("Coords hidden (Streamer Mode)"));
             return out;
         }
-        List<Text> out = new ArrayList<>(8);
+        List<Component> out = new ArrayList<>(8);
         position(out, p.getX(), p.getY(), p.getZ());
         if (nether.get()) {
-            var key = mc.world.getRegistryKey();
-            if (key == World.OVERWORLD || key == World.NETHER) {
-                boolean inNether = key == World.NETHER;
+            var key = mc.level.dimension();
+            if (key == Level.OVERWORLD || key == Level.NETHER) {
+                boolean inNether = key == Level.NETHER;
                 double f = inNether ? 8 : 1 / 8.0;
-                out.add(extra((inNether ? "Overworld " : "Nether ") + MathHelper.floor(p.getX() * f) + ", " + MathHelper.floor(p.getZ() * f)));
+                out.add(extra((inNether ? "Overworld " : "Nether ") + Mth.floor(p.getX() * f) + ", " + Mth.floor(p.getZ() * f)));
             }
         }
-        String dir = directionLine(p.getYaw(), p.getPitch(), p.getHorizontalFacing());
+        String dir = directionLine(p.getYRot(), p.getXRot(), p.getDirection());
         if (dir != null) out.add(extra(dir));
-        BlockPos pos = p.getBlockPos();
+        BlockPos pos = p.blockPosition();
         String chunk = chunkLine(pos);
         if (chunk != null) out.add(extra(chunk));
-        if (targetedBlock.get() && mc.crosshairTarget instanceof BlockHitResult bh && bh.getType() == HitResult.Type.BLOCK) {
+        if (targetedBlock.get() && mc.hitResult instanceof BlockHitResult bh && bh.getType() == HitResult.Type.BLOCK) {
             BlockPos t = bh.getBlockPos();
             out.add(extra("Looking at " + t.getX() + ", " + t.getY() + ", " + t.getZ()));
         }
-        if (biome.get()) mc.world.getBiome(pos).getKey().ifPresent(k -> out.add(extra(biomeName(k.getValue()))));
+        if (biome.get()) mc.level.getBiome(pos).unwrapKey().ifPresent(k -> out.add(extra(biomeName(k.identifier()))));
         return out;
     }
 
     /** What the HUD editor shows where there's no position to show. */
-    private List<Text> sample() {
-        List<Text> out = new ArrayList<>(4);
+    private List<Component> sample() {
+        List<Component> out = new ArrayList<>(4);
         position(out, 123.5, 64, -45.25);
         String dir = directionLine(180f, 0f, Direction.NORTH);
         if (dir != null) out.add(extra(dir));
@@ -148,14 +150,14 @@ public class CoordsHud extends TextHudModule {
     }
 
     /** The X, Y and Z parts on one line (Horizontal) or a line each (Vertical). */
-    private void position(List<Text> out, double x, double y, double z) {
-        MutableText[] parts = {axis("X", x, AXIS_X), axis("Y", y, AXIS_Y), axis("Z", z, AXIS_Z)};
+    private void position(List<Component> out, double x, double y, double z) {
+        MutableComponent[] parts = {axis("X", x, AXIS_X), axis("Y", y, AXIS_Y), axis("Z", z, AXIS_Z)};
         if (layout.is("Vertical")) {
-            for (MutableText part : parts) out.add(part);
+            for (MutableComponent part : parts) out.add(part);
             return;
         }
         String sep = axisLabels.is(LABELS_NONE) ? ", " : "  ";
-        MutableText line = Text.empty();
+        MutableComponent line = Component.empty();
         for (int i = 0; i < parts.length; i++) {
             if (i > 0) line.append(sep);
             line.append(parts[i]);
@@ -164,28 +166,28 @@ public class CoordsHud extends TextHudModule {
     }
 
     /** One coordinate: its label in Label Color (or its axis colour) and the number in Text Color. */
-    private MutableText axis(String name, double v, int axisColor) {
-        MutableText t = Text.empty();
+    private MutableComponent axis(String name, double v, int axisColor) {
+        MutableComponent t = Component.empty();
         if (!axisLabels.is(LABELS_NONE)) {
             String label = axisLabels.is(LABELS_COLON) ? name + ": " : name + " ";
-            t.append(Text.literal(label).withColor(axisColors.get() ? axisColor : labelColor.get() & 0xFFFFFF));
+            t.append(Component.literal(label).withColor(axisColors.get() ? axisColor : labelColor.get() & 0xFFFFFF));
         }
         // No colour of its own, so it takes Text Color (and Chroma) from the line.
-        return t.append(Text.literal(fmt(v)));
+        return t.append(Component.literal(fmt(v)));
     }
 
     private String fmt(double v) {
         int d = decimals.getInt();
-        return d <= 0 ? String.valueOf(MathHelper.floor(v)) : String.format(Locale.ROOT, "%." + d + "f", v);
+        return d <= 0 ? String.valueOf(Mth.floor(v)) : String.format(Locale.ROOT, "%." + d + "f", v);
     }
 
-    private MutableText extra(String s) { return Text.literal(s).withColor(extraLineColor.get() & 0xFFFFFF); }
+    private MutableComponent extra(String s) { return Component.literal(s).withColor(extraLineColor.get() & 0xFFFFFF); }
 
     /** "North (-Z)", "NE (+X -Z)  -135.0 / 12.5" and so on; null when neither Direction nor Show Angles is on. */
     private String directionLine(float yaw, float pitch, Direction facing) {
         boolean dir = direction.get();
         String angles = showAngles.get()
-                ? String.format(Locale.ROOT, "%.1f / %.1f", MathHelper.wrapDegrees(yaw), MathHelper.wrapDegrees(pitch))
+                ? String.format(Locale.ROOT, "%.1f / %.1f", Mth.wrapDegrees(yaw), Mth.wrapDegrees(pitch))
                 : null;
         if (!dir) return angles;
         int idx;
@@ -198,7 +200,7 @@ public class CoordsHud extends TextHudModule {
                 default -> 6;
             };
         } else {
-            idx = Math.floorMod(Math.round(MathHelper.wrapDegrees(yaw) / 45f), 8);
+            idx = Math.floorMod(Math.round(Mth.wrapDegrees(yaw) / 45f), 8);
         }
         boolean shortName = f.equals("N") || f.equals("NE");
         StringBuilder sb = new StringBuilder(shortName ? DIRS_SHORT[idx] : DIRS[idx]);
@@ -209,20 +211,20 @@ public class CoordsHud extends TextHudModule {
     }
 
     private String chunkLine(BlockPos pos) {
-        ChunkPos cp = new ChunkPos(pos);
+        ChunkPos cp = Chunks.of(pos);
         return switch (chunkInfo.get()) {
-            case "Chunk" -> "Chunk " + cp.x + ", " + cp.z;
-            case "Chunk + Block" -> "Chunk " + cp.x + ", " + cp.z + " [" + (pos.getX() & 15) + ", " + (pos.getZ() & 15) + "]";
-            case "Region" -> "r." + cp.getRegionX() + "." + cp.getRegionZ() + " [" + cp.getRegionRelativeX() + ", " + cp.getRegionRelativeZ() + "]";
+            case "Chunk" -> "Chunk " + Chunks.x(cp) + ", " + Chunks.z(cp);
+            case "Chunk + Block" -> "Chunk " + Chunks.x(cp) + ", " + Chunks.z(cp) + " [" + (pos.getX() & 15) + ", " + (pos.getZ() & 15) + "]";
+            case "Region" -> "r." + cp.getRegionX() + "." + cp.getRegionZ() + " [" + cp.getRegionLocalX() + ", " + cp.getRegionLocalZ() + "]";
             default -> null;
         };
     }
 
     /** The biome's name in your language, or its id tidied up ("cherry_grove" to "Cherry Grove") for modded ones. */
     private static String biomeName(Identifier id) {
-        String key = Util.createTranslationKey("biome", id);
+        String key = Util.makeDescriptionId("biome", id);
         Language lang = Language.getInstance();
-        return lang.hasTranslation(key) ? lang.get(key) : pretty(id.getPath());
+        return lang.has(key) ? lang.getOrDefault(key) : pretty(id.getPath());
     }
 
     // ---- copy and share ----------------------------------------------------------------------------------
@@ -241,12 +243,12 @@ public class CoordsHud extends TextHudModule {
         if (copy && !copyWasDown) {
             String problem = unavailable();
             if (problem != null) Notifications.push("Coordinates", problem, false);
-            else copy(mc.player.getBlockPos(), false);
+            else copy(mc.player.blockPosition(), false);
         }
         if (share && !shareWasDown) {
             String problem = unavailable();
             if (problem != null) Notifications.push("Coordinates", problem, false);
-            else mc.setScreen(new ChatScreen(shareText(mc.player.getBlockPos()), false));
+            else mc.setScreen(new ChatScreen(shareText(mc.player.blockPosition()), false));
         }
         copyWasDown = copy;
         shareWasDown = share;
@@ -254,8 +256,8 @@ public class CoordsHud extends TextHudModule {
 
     /** Why there's no position to copy or share right now, or null when there is. */
     private static String unavailable() {
-        if (mc.player == null || mc.world == null) return "Join a world first";
-        if (mc.player.hasReducedDebugInfo()) return "This server hides coordinates";
+        if (mc.player == null || mc.level == null) return "Join a world first";
+        if (mc.player.isReducedDebugInfo()) return "This server hides coordinates";
         if (net.evadeclient.module.misc.StreamerMode.hidesCoordinates()) return "Streamer Mode is hiding your coordinates";
         return null;
     }
@@ -266,7 +268,7 @@ public class CoordsHud extends TextHudModule {
             case "X 12 Y 64 Z -3" -> "X " + pos.getX() + " Y " + pos.getY() + " Z " + pos.getZ();
             default -> pos.getX() + " " + pos.getY() + " " + pos.getZ();
         };
-        mc.keyboard.setClipboard(text);
+        mc.keyboardHandler.setClipboard(text);
         if (fromChat) CommandManager.print("§7Copied §f" + text);
         else Notifications.push("Coordinates", "Copied " + text, true);
     }
@@ -277,11 +279,11 @@ public class CoordsHud extends TextHudModule {
     }
 
     private static String dimensionName() {
-        var key = mc.world.getRegistryKey();
-        if (key == World.OVERWORLD) return "Overworld";
-        if (key == World.NETHER) return "Nether";
-        if (key == World.END) return "End";
-        return pretty(key.getValue().getPath());
+        var key = mc.level.dimension();
+        if (key == Level.OVERWORLD) return "Overworld";
+        if (key == Level.NETHER) return "Nether";
+        if (key == Level.END) return "End";
+        return pretty(key.identifier().getPath());
     }
 
     @Override public List<String> commandAliases() { return List.of("coords"); }
@@ -297,13 +299,13 @@ public class CoordsHud extends TextHudModule {
         }
         String problem = unavailable();
         if (problem != null) throw new CommandManager.CommandError(problem + ".");
-        BlockPos pos = mc.player.getBlockPos();
+        BlockPos pos = mc.player.blockPosition();
         switch (sub) {
             case "copy" -> copy(pos, true);
             // After the chat screen this was typed in has closed, or it would close the new one straight away.
             case "share" -> {
                 String text = shareText(pos);
-                mc.send(() -> mc.setScreen(new ChatScreen(text, false)));
+                mc.schedule(() -> mc.setScreen(new ChatScreen(text, false)));
             }
             default -> CommandManager.print("§7" + shareText(pos) + " §8- §d.coords copy§7 or §d.coords share");
         }

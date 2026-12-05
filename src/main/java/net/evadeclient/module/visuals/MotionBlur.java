@@ -1,5 +1,9 @@
 package net.evadeclient.module.visuals;
 
+import com.mojang.blaze3d.framegraph.FrameGraphBuilder;
+import com.mojang.blaze3d.pipeline.RenderTarget;
+import com.mojang.blaze3d.platform.NativeImage;
+import com.mojang.blaze3d.resource.GraphicsResourceAllocator;
 import net.evadeclient.EvadeClient;
 import net.evadeclient.module.Category;
 import net.evadeclient.module.Module;
@@ -7,14 +11,10 @@ import net.evadeclient.module.mods.Performance;
 import net.evadeclient.setting.BooleanSetting;
 import net.evadeclient.setting.NumberSetting;
 import net.evadeclient.util.Notifications;
-import net.minecraft.client.gl.Framebuffer;
-import net.minecraft.client.gl.PostEffectProcessor;
-import net.minecraft.client.render.DefaultFramebufferSet;
-import net.minecraft.client.render.FrameGraphBuilder;
-import net.minecraft.client.texture.NativeImage;
-import net.minecraft.client.texture.NativeImageBackedTexture;
-import net.minecraft.client.util.memory.ObjectAllocator;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.renderer.LevelTargetBundle;
+import net.minecraft.client.renderer.PostChain;
+import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.resources.Identifier;
 
 /**
  * Cosmetic motion blur: each frame is blended with the previous blended frame, on your screen only. Runs after the
@@ -26,9 +26,9 @@ import net.minecraft.util.Identifier;
  * when the effect loads.
  */
 public class MotionBlur extends Module {
-    private static final Identifier EFFECT = Identifier.of("evade", "motion_blur");
+    private static final Identifier EFFECT = Identifier.fromNamespaceAndPath("evade", "motion_blur");
     /** Where the effect's "Control" sampler ({@code "location": "evade:motion_blur_control"}) reads from. */
-    private static final Identifier CONTROL = Identifier.of("evade", "textures/effect/motion_blur_control.png");
+    private static final Identifier CONTROL = Identifier.fromNamespaceAndPath("evade", "textures/effect/motion_blur_control.png");
 
     private static MotionBlur instance;
 
@@ -39,11 +39,11 @@ public class MotionBlur extends Module {
     public final NumberSetting sensitivity = add(new NumberSetting("Motion Sensitivity", 1.0, 0.25, 3.0, 0.25)
             .describe("With Only While Moving: how little turning or speed it takes to reach full blur. Higher reacts to smaller movements."));
 
-    private NativeImageBackedTexture control;
+    private DynamicTexture control;
     private int controlValue = -1;
     private boolean ranLastFrame, failed, warned;
     private int lastWidth, lastHeight;
-    private PostEffectProcessor lastEffect;
+    private PostChain lastEffect;
     /** Only While Moving: the camera at the last frame, and the smoothed 0..1 share of the blur in use. */
     private float lastYaw, lastPitch, motion;
     private double lastX, lastY, lastZ;
@@ -76,7 +76,7 @@ public class MotionBlur extends Module {
      * Called by GameRendererMixin once per frame after the world (and vanilla's own post effects) were drawn and
      * before the HUD, with the game renderer's frame-graph allocator; {@code null} on frames without a world.
      */
-    public static void afterWorld(ObjectAllocator allocator) {
+    public static void afterWorld(GraphicsResourceAllocator allocator) {
         MotionBlur m = instance;
         if (m == null) return;
         if (allocator == null || !m.isEnabled() || m.failed || !m.shouldRun()) {
@@ -87,33 +87,33 @@ public class MotionBlur extends Module {
     }
 
     private boolean shouldRun() {
-        if (mc.world == null || mc.currentScreen != null) return false;
-        if (mc.options.getDistortionEffectScale().getValue() <= 0) return false;
+        if (mc.level == null || mc.screen != null) return false;
+        if (mc.options.screenEffectScale().get() <= 0) return false;
         Performance p = Performance.active();
         return p == null || !p.lowEnd.get();
     }
 
-    private void apply(ObjectAllocator allocator) {
+    private void apply(GraphicsResourceAllocator allocator) {
         try {
             if (!ensureControl()) return;
-            PostEffectProcessor effect = mc.getShaderLoader().loadPostEffect(EFFECT, DefaultFramebufferSet.MAIN_ONLY);
+            PostChain effect = mc.getShaderManager().getPostChain(EFFECT, LevelTargetBundle.MAIN_TARGETS);
             if (effect == null) {
                 ranLastFrame = false;
                 return;
             }
-            Framebuffer fb = mc.getFramebuffer();
+            RenderTarget fb = mc.getMainRenderTarget();
             // Start fresh (keep nothing of the old frame) after a pause, a resize or a resource reload.
-            boolean seed = !ranLastFrame || effect != lastEffect || fb.textureWidth != lastWidth || fb.textureHeight != lastHeight;
+            boolean seed = !ranLastFrame || effect != lastEffect || fb.width != lastWidth || fb.height != lastHeight;
             int value = (int) Math.round(strength.get() * motionFactor() * 255);
             setControl(seed ? 0 : value);
             FrameGraphBuilder graph = new FrameGraphBuilder();
-            var targets = PostEffectProcessor.FramebufferSet.singleton(PostEffectProcessor.MAIN, graph.createObjectNode("main", fb));
-            effect.render(graph, fb.textureWidth, fb.textureHeight, targets);
-            graph.run(allocator);
+            var targets = PostChain.TargetBundle.of(PostChain.MAIN_TARGET_ID, graph.importExternal("main", fb));
+            effect.addToFrame(graph, fb.width, fb.height, targets);
+            graph.execute(allocator);
             ranLastFrame = true;
             lastEffect = effect;
-            lastWidth = fb.textureWidth;
-            lastHeight = fb.textureHeight;
+            lastWidth = fb.width;
+            lastHeight = fb.height;
         } catch (RuntimeException e) {
             // Never take the game down for a cosmetic: stay off until the module is switched on again.
             failed = true;
@@ -127,16 +127,16 @@ public class MotionBlur extends Module {
      * 20 blocks a second, divided by Motion Sensitivity), smoothed so the blur eases in and out instead of popping.
      */
     private float motionFactor() {
-        var cam = mc.gameRenderer.getCamera();
-        float yaw = cam.getYaw(), pitch = cam.getPitch();
-        var pos = cam.getCameraPos();
+        var cam = mc.gameRenderer.getMainCamera();
+        float yaw = cam.yRot(), pitch = cam.xRot();
+        var pos = cam.position();
         long now = System.nanoTime();
         double dt = lastFrameNs == 0 ? 0 : Math.min(0.25, (now - lastFrameNs) / 1e9);
         float target = 1f;
         if (onlyWhileMoving.get()) {
             target = 0f;
             if (dt > 0) {
-                double turn = Math.abs(net.minecraft.util.math.MathHelper.wrapDegrees(yaw - lastYaw)) + Math.abs(pitch - lastPitch);
+                double turn = Math.abs(net.minecraft.util.Mth.wrapDegrees(yaw - lastYaw)) + Math.abs(pitch - lastPitch);
                 double travel = Math.sqrt(sq(pos.x - lastX) + sq(pos.y - lastY) + sq(pos.z - lastZ));
                 double speed = Math.max(turn / dt / 180.0, travel / dt / 20.0) * sensitivity.get();
                 target = (float) Math.min(1.0, speed);
@@ -165,9 +165,9 @@ public class MotionBlur extends Module {
     private boolean ensureControl() {
         if (control != null) return true;
         NativeImage image = new NativeImage(1, 1, false);
-        image.setColorArgb(0, 0, 0xFF000000);
-        control = new NativeImageBackedTexture(() -> "Evade motion blur control", image);
-        mc.getTextureManager().registerTexture(CONTROL, control);
+        image.setPixel(0, 0, 0xFF000000);
+        control = new DynamicTexture(() -> "Evade motion blur control", image);
+        mc.getTextureManager().register(CONTROL, control);
         controlValue = 0;
         return true;
     }
@@ -175,9 +175,9 @@ public class MotionBlur extends Module {
     /** Red channel = share of the previous frame to keep, 0..255. Uploaded only when it changes. */
     private void setControl(int value) {
         if (value == controlValue) return;
-        NativeImage image = control.getImage();
+        NativeImage image = control.getPixels();
         if (image == null) return;
-        image.setColorArgb(0, 0, 0xFF000000 | (Math.max(0, Math.min(255, value)) << 16));
+        image.setPixel(0, 0, 0xFF000000 | (Math.max(0, Math.min(255, value)) << 16));
         control.upload();
         controlValue = value;
     }

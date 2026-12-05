@@ -11,8 +11,7 @@ import net.evadeclient.util.ClickTracker;
 import net.evadeclient.util.ServerRules;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
-import net.minecraft.client.gui.screen.ingame.InventoryScreen;
-
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -150,8 +149,8 @@ public final class AutoClickerTest {
             ((ModeSetting) setting(a, "Activation")).set("Hold Mouse");
             ((BooleanSetting) setting(a, "Right Click")).set(true);
             ((NumberSetting) setting(a, "Left CPS")).set(8.0);
-            c.options.attackKey.setPressed(true);
-            c.options.useKey.setPressed(true);
+            c.options.keyAttack.setDown(true);
+            c.options.keyUse.setDown(true);
             a.resetCountsForTest();
             ClickTracker.clear();
         });
@@ -171,8 +170,8 @@ public final class AutoClickerTest {
         int blocksOnly = ctx.computeOnClient(c -> EvadeClient.modules.get(AutoClicker.class).rightMadeForTest());
         check(blocksOnly == 0, "Auto Clicker: Blocks Only doesn't right click with an empty hand (" + blocksOnly + ")");
         ctx.runOnClient(c -> {
-            c.options.attackKey.setPressed(false);
-            c.options.useKey.setPressed(false);
+            c.options.keyAttack.setDown(false);
+            c.options.keyUse.setDown(false);
             EvadeClient.modules.get(AutoClicker.class).resetCountsForTest();
         });
         ctx.waitTicks(10);
@@ -226,7 +225,7 @@ public final class AutoClickerTest {
     private static void resetCounts(ClientGameTestContext ctx) {
         ctx.runOnClient(c -> {
             EvadeClient.modules.get(AutoClicker.class).resetCountsForTest();
-            countsFrom = net.minecraft.util.Util.getMeasuringTimeMs();
+            countsFrom = net.minecraft.util.Util.getMillis();
         });
     }
 
@@ -234,7 +233,7 @@ public final class AutoClickerTest {
     private static int[] made(ClientGameTestContext ctx) {
         return ctx.computeOnClient(c -> {
             AutoClicker a = EvadeClient.modules.get(AutoClicker.class);
-            double secs = Math.max(0.05, (net.minecraft.util.Util.getMeasuringTimeMs() - countsFrom) / 1000.0);
+            double secs = Math.max(0.05, (net.minecraft.util.Util.getMillis() - countsFrom) / 1000.0);
             return new int[]{a.leftMadeForTest(), (int) Math.round(10 * a.leftMadeForTest() / secs), Math.round(ClickTracker.cps(true, 1000))};
         });
     }
@@ -242,9 +241,9 @@ public final class AutoClickerTest {
     /** Points the crosshair at the middle of the test pig. */
     private static void aimAtPig(ClientGameTestContext ctx) {
         ctx.runOnClient(c -> {
-            for (var e : c.world.getEntities()) {
-                if (e instanceof net.minecraft.entity.passive.PigEntity pig) {
-                    c.player.lookAt(net.minecraft.command.argument.EntityAnchorArgumentType.EntityAnchor.EYES, pig.getBoundingBox().getCenter());
+            for (var e : c.level.entitiesForRendering()) {
+                if (e instanceof net.minecraft.world.entity.animal.pig.Pig pig) {
+                    c.player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, pig.getBoundingBox().getCenter());
                     return;
                 }
             }
@@ -268,7 +267,7 @@ public final class AutoClickerTest {
         server.runCommand("summon pig 200.5 -60 202.5 {NoAI:1b,Invulnerable:1b,Silent:1b,Rotation:[180f,0f]}");
         ctx.waitTicks(20);
         aimAtPig(ctx);
-        boolean onPig = ctx.computeOnClient(c -> c.crosshairTarget != null && c.crosshairTarget.getType() == net.minecraft.util.hit.HitResult.Type.ENTITY);
+        boolean onPig = ctx.computeOnClient(c -> c.hitResult != null && c.hitResult.getType() == net.minecraft.world.phys.HitResult.Type.ENTITY);
         check(onPig, "Auto Clicker PvP: the test aims at a pig");
         startToggle(ctx);
         ctx.waitTicks(40);
@@ -283,7 +282,7 @@ public final class AutoClickerTest {
             AutoClicker a = EvadeClient.modules.get(AutoClicker.class);
             a.setToggledForTest(false);
             ((ModeSetting) setting(a, "Activation")).set("Hold Mouse");
-            c.options.attackKey.setPressed(true);
+            c.options.keyAttack.setDown(true);
         });
         server.runCommand("tp @a 200 -60 200 0 -90");
         ctx.waitTicks(5);
@@ -291,7 +290,7 @@ public final class AutoClickerTest {
         resetCounts(ctx);
         ctx.waitTicks(40);
         int[] air = made(ctx);
-        int lock = ctx.computeOnClient(c -> c.attackCooldown);
+        int lock = ctx.computeOnClient(c -> c.missTime);
         check(air[1] >= 100 && air[1] <= 125 && lock == 0,
                 "Auto Clicker PvP: holding left and swinging at air keeps the full rate, no miss lockout (" + air[1] / 10.0 + " CPS, lockout " + lock + ")");
 
@@ -303,7 +302,7 @@ public final class AutoClickerTest {
         ctx.waitTicks(20);
         int[] back = made(ctx);
         ctx.runOnClient(c -> {
-            c.options.attackKey.setPressed(false);
+            c.options.keyAttack.setDown(false);
             EvadeClient.modules.get(AutoClicker.class).setToggledForTest(true);
             ((ModeSetting) setting(EvadeClient.modules.get(AutoClicker.class), "Activation")).set("Toggle Key");
         });
@@ -322,7 +321,7 @@ public final class AutoClickerTest {
         resetCounts(ctx);
         for (int i = 0; i < 20; i++) {
             float yaw = i * 18f;
-            ctx.runOnClient(c -> { c.player.setYaw(yaw); c.player.setPitch(60f); });
+            ctx.runOnClient(c -> { c.player.setYRot(yaw); c.player.setXRot(60f); });
             ctx.waitTick();
         }
         int[] sweep = made(ctx);
@@ -370,7 +369,7 @@ public final class AutoClickerTest {
         // aimAtPig), so every "clicks on a target" check below runs while still pointed here, and only the negative
         // "never clicks at air" checks look away, which needs no re-aim.
         aimAtPig(ctx);
-        boolean onPig = ctx.computeOnClient(c -> c.crosshairTarget != null && c.crosshairTarget.getType() == net.minecraft.util.hit.HitResult.Type.ENTITY);
+        boolean onPig = ctx.computeOnClient(c -> c.hitResult != null && c.hitResult.getType() == net.minecraft.world.phys.HitResult.Type.ENTITY);
         check(onPig, "Auto Clicker: the combat test aims at a pig");
 
         // Half-step CPS stores exactly (not snapped to a whole number).
@@ -412,7 +411,7 @@ public final class AutoClickerTest {
             ((NumberSetting) setting(a, "Left CPS")).set(10.0);
         });
         aimAtPig(ctx);
-        boolean onPig2 = ctx.computeOnClient(c -> c.crosshairTarget != null && c.crosshairTarget.getType() == net.minecraft.util.hit.HitResult.Type.ENTITY);
+        boolean onPig2 = ctx.computeOnClient(c -> c.hitResult != null && c.hitResult.getType() == net.minecraft.world.phys.HitResult.Type.ENTITY);
         check(onPig2, "Auto Clicker: Only On Target test aims at the fresh pig");
         resetCounts(ctx);
         ctx.waitTicks(20);

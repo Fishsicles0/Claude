@@ -1,17 +1,17 @@
 package net.evadeclient.gui.kit;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import net.evadeclient.render.ui.UiShape;
 import net.evadeclient.util.Notifications;
 import net.evadeclient.util.Tokens;
 import net.evadeclient.util.UiFont;
 import net.evadeclient.util.UiFont.Role;
-import net.minecraft.client.gui.Click;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.input.CharInput;
-import net.minecraft.client.input.KeyInput;
-import net.minecraft.text.Text;
-
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.CharacterEvent;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.network.chat.Component;
 import java.util.List;
 
 /**
@@ -43,26 +43,26 @@ public final class KitGalleryScreen extends Screen {
     private long dialogAt;
 
     public KitGalleryScreen(Screen parent) {
-        super(Text.literal("Evade kit gallery"));
+        super(Component.literal("Evade kit gallery"));
         this.parent = parent;
     }
 
-    @Override public boolean shouldPause() { return false; }
+    @Override public boolean isPauseScreen() { return false; }
 
-    @Override public void close() { if (client != null) client.setScreen(parent); }
+    @Override public void onClose() { if (minecraft != null) minecraft.setScreen(parent); }
 
     /** Show or hide the dialog demo. */
     public void dialog(boolean open) { dialog = open; dialogAt = System.currentTimeMillis(); }
 
     @Override
-    public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
+    public void render(GuiGraphics ctx, int mouseX, int mouseY, float delta) {
         long before = UiShape.submitted;
         drawn.clear();
         scale = Math.min(width / (float) DW, height / (float) DH);
         ox = (width - DW * scale) / 2f;
         oy = (height - DH * scale) / 2f;
         Paint.scrim(ctx, width, height, 1f);
-        var m = ctx.getMatrices();
+        var m = ctx.pose();
         m.pushMatrix();
         m.translate(ox, oy);
         m.scale(scale, scale);
@@ -86,7 +86,7 @@ public final class KitGalleryScreen extends Screen {
     }
 
     @Override
-    public void renderBackground(DrawContext ctx, int mouseX, int mouseY, float delta) {
+    public void renderBackground(GuiGraphics ctx, int mouseX, int mouseY, float delta) {
         // A plain dark backdrop: the page draws its own scrim.
         ctx.fill(0, 0, width, height, 0xFF000000 | (Tokens.N0 & 0xFFFFFF));
     }
@@ -100,7 +100,7 @@ public final class KitGalleryScreen extends Screen {
         Kit k = kit;
         Surface.window(k, 8, 8, DW - 8, DH - 8);
         Surface.header(k, "gal", 8, 8, DW - 8, "Kit gallery", "Every component in every state  ·  " + (Paint.gpu() ? "shader shapes" : "texture fallback"),
-                null, this::close);
+                null, this::onClose);
         drawn.add("window");
 
         // ---------------------------------------------------------------- column 1: buttons, toggles, sliders
@@ -340,17 +340,17 @@ public final class KitGalleryScreen extends Screen {
     private double dy(double y) { return (y - oy) / scale; }
 
     @Override
-    public boolean mouseClicked(Click click, boolean doubled) {
+    public boolean mouseClicked(MouseButtonEvent click, boolean doubled) {
         return kit.mouseClicked(dx(click.x()), dy(click.y()), click.button()) || super.mouseClicked(click, doubled);
     }
 
     @Override
-    public boolean mouseReleased(Click click) {
+    public boolean mouseReleased(MouseButtonEvent click) {
         return kit.mouseReleased(dx(click.x()), dy(click.y()), click.button()) || super.mouseReleased(click);
     }
 
     @Override
-    public boolean mouseDragged(Click click, double offsetX, double offsetY) {
+    public boolean mouseDragged(MouseButtonEvent click, double offsetX, double offsetY) {
         return kit.mouseDragged(dx(click.x()), dy(click.y()), click.button()) || super.mouseDragged(click, offsetX, offsetY);
     }
 
@@ -360,13 +360,13 @@ public final class KitGalleryScreen extends Screen {
     }
 
     @Override
-    public boolean keyPressed(KeyInput input) {
-        if (input.key() == org.lwjgl.glfw.GLFW.GLFW_KEY_D && kit.focused() == null) { dialog(!dialog); return true; }
+    public boolean keyPressed(KeyEvent input) {
+        if (input.key() == com.mojang.blaze3d.platform.InputConstants.KEY_D && kit.focused() == null) { dialog(!dialog); return true; }
         return kit.keyPressed(input.key(), input.modifiers()) || super.keyPressed(input);
     }
 
     @Override
-    public boolean charTyped(CharInput input) {
+    public boolean charTyped(CharacterEvent input) {
         return kit.charTyped(input.codepoint()) || super.charTyped(input);
     }
 

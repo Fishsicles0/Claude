@@ -1,5 +1,7 @@
 package net.evadeclient.map;
 
+import net.evadeclient.util.Chunks;
+
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
@@ -12,15 +14,14 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientChunkEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.world.ClientChunkManager;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.ChunkPos;
-import net.minecraft.world.Heightmap;
-import net.minecraft.world.chunk.ChunkStatus;
-import net.minecraft.world.chunk.WorldChunk;
-
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientChunkCache;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.level.levelgen.Heightmap;
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
@@ -58,7 +59,7 @@ import java.util.zip.GZIPOutputStream;
  * r.<x>.<z>.evmap}, gzip-compressed, only explored chunks stored.
  */
 public final class MapStore {
-    private static final MinecraftClient mc = MinecraftClient.getInstance();
+    private static final Minecraft mc = Minecraft.getInstance();
     private static final int FILE_MAGIC = 0x45564D31; // "EVM1"
     private static final long BUDGET_NANOS = 1_000_000L;
     private static final int MAX_CHUNKS_PER_TICK = 48;
@@ -68,7 +69,7 @@ public final class MapStore {
     private static ExecutorService worker;
 
     // ---- the current world (main thread)
-    private static ClientWorld world;
+    private static ClientLevel world;
     private static String worldId = "", dimId = "";
     private static Path dir;
     /** Whether this world is mapped at all (false under a ceiling, or while the server blocks it). */
@@ -140,12 +141,12 @@ public final class MapStore {
         lastTick = EvadeClient.ticks;
         register();
         tick++;
-        if (!wanted() || mc.world == null || mc.player == null) {
+        if (!wanted() || mc.level == null || mc.player == null) {
             // Blocked by the server: drop what this visit mapped instead of saving it.
             if (world != null) leave(false, !blocked());
             return;
         }
-        if (mc.world != world) enter(mc.world);
+        if (mc.level != world) enter(mc.level);
         persist = mapping && WorldMap.saveToDisk() && exploredAllowed();
         long start = System.nanoTime();
         drainResults();
@@ -157,27 +158,27 @@ public final class MapStore {
     }
 
     /** A new world or dimension: save the old one, then start on this one with every chunk already loaded queued. */
-    private static void enter(ClientWorld w) {
+    private static void enter(ClientLevel w) {
         leave(false);
         world = w;
         generation++;
         Waypoints wp = EvadeClient.modules.get(Waypoints.class);
-        worldId = wp != null ? wp.worldId() : (mc.getCurrentServerEntry() != null ? mc.getCurrentServerEntry().address : "unknown");
-        dimId = w.getRegistryKey().getValue().toString();
-        mapping = !w.getDimension().hasCeiling();
+        worldId = wp != null ? wp.worldId() : (mc.getCurrentServer() != null ? mc.getCurrentServer().ip : "unknown");
+        dimId = w.dimension().identifier().toString();
+        mapping = !w.dimensionType().hasCeiling();
         persist = mapping && WorldMap.saveToDisk() && exploredAllowed();
         dir = FabricLoader.getInstance().getConfigDir().resolve("evade").resolve("maps").resolve(folder(worldId)).resolve(folder(dimId));
         listDisk();
         if (!mapping) return;
         // Everything already loaded, nearest first.
-        ClientChunkManager cm = w.getChunkManager();
+        ClientChunkCache cm = w.getChunkSource();
         int pcx = mc.player.getBlockX() >> 4, pcz = mc.player.getBlockZ() >> 4;
-        int r = mc.options.getClampedViewDistance() + 3;
+        int r = mc.options.getEffectiveRenderDistance() + 3;
         for (int d = 0; d <= r; d++) {
             for (int dx = -d; dx <= d; dx++) {
                 for (int dz = -d; dz <= d; dz++) {
                     if (Math.max(Math.abs(dx), Math.abs(dz)) != d) continue;
-                    if (cm.getChunk(pcx + dx, pcz + dz, ChunkStatus.FULL, false) != null) pending.add(ChunkPos.toLong(pcx + dx, pcz + dz));
+                    if (cm.getChunk(pcx + dx, pcz + dz, ChunkStatus.FULL, false) != null) pending.add(ChunkPos.asLong(pcx + dx, pcz + dz));
                 }
             }
         }
@@ -213,32 +214,32 @@ public final class MapStore {
 
     // ================================================================== what changed
 
-    private static void onChunkLoad(ClientWorld w, ChunkPos p) {
+    private static void onChunkLoad(ClientLevel w, ChunkPos p) {
         if (w != world || !mapping) return;
         pending.add(p.toLong());
         // Its first row shades against this chunk: re-map the one to the south if we have it.
-        if (w.getChunkManager().getChunk(p.x, p.z + 1, ChunkStatus.FULL, false) != null) pending.add(ChunkPos.toLong(p.x, p.z + 1));
+        if (w.getChunkSource().getChunk(Chunks.x(p), Chunks.z(p) + 1, ChunkStatus.FULL, false) != null) pending.add(ChunkPos.asLong(Chunks.x(p), Chunks.z(p) + 1));
     }
 
     /** From {@code MapBlockChangeMixin}: a block changed. Only changes near the surface can change the map. */
-    public static void onBlockChanged(ClientWorld w, BlockPos pos) {
+    public static void onBlockChanged(ClientLevel w, BlockPos pos) {
         if (w != world || !mapping) return;
         int x = pos.getX(), z = pos.getZ();
-        WorldChunk c = w.getChunkManager().getChunk(x >> 4, z >> 4, ChunkStatus.FULL, false);
+        LevelChunk c = w.getChunkSource().getChunk(x >> 4, z >> 4, ChunkStatus.FULL, false);
         if (c == null) return;
         // Water depth is counted up to 31 blocks down; anything deeper never shows.
-        if (pos.getY() < c.sampleHeightmap(Heightmap.Type.WORLD_SURFACE, x & 15, z & 15) - 32) return;
-        pending.add(ChunkPos.toLong(x >> 4, z >> 4));
-        if ((z & 15) == 15) pending.add(ChunkPos.toLong(x >> 4, (z >> 4) + 1));
+        if (pos.getY() < c.getHeight(Heightmap.Types.WORLD_SURFACE, x & 15, z & 15) - 32) return;
+        pending.add(ChunkPos.asLong(x >> 4, z >> 4));
+        if ((z & 15) == 15) pending.add(ChunkPos.asLong(x >> 4, (z >> 4) + 1));
     }
 
     private static void sampleQueued(long start) {
-        ClientChunkManager cm = world.getChunkManager();
+        ClientChunkCache cm = world.getChunkSource();
         int n = 0, gen = generation;
         while (!pending.isEmpty() && n < MAX_CHUNKS_PER_TICK && System.nanoTime() - start < BUDGET_NANOS) {
             long key = pending.removeFirstLong();
-            int cx = ChunkPos.getPackedX(key), cz = ChunkPos.getPackedZ(key);
-            WorldChunk chunk = cm.getChunk(cx, cz, ChunkStatus.FULL, false);
+            int cx = ChunkPos.getX(key), cz = ChunkPos.getZ(key);
+            LevelChunk chunk = cm.getChunk(cx, cz, ChunkStatus.FULL, false);
             if (chunk == null) continue; // unloaded meanwhile: keep what we had
             ChunkSampler.Snapshot s = ChunkSampler.sample(world, cm, chunk, cx, cz);
             n++;
@@ -267,7 +268,7 @@ public final class MapStore {
 
     // ================================================================== regions
 
-    private static long regionKey(int rx, int rz) { return ChunkPos.toLong(rx, rz); }
+    private static long regionKey(int rx, int rz) { return ChunkPos.asLong(rx, rz); }
 
     /**
      * The region at (rx, rz): in memory, or (with {@code create}, or when it exists on disk) made now and filled
@@ -420,7 +421,7 @@ public final class MapStore {
     // ================================================================== reading (views)
 
     /** Whether the current world is mapped (false outside a world, under a ceiling or while blocked). */
-    public static boolean mapping() { return world != null && mapping && world == mc.world; }
+    public static boolean mapping() { return world != null && mapping && world == mc.level; }
 
     /** The dimension being mapped ("minecraft:overworld"), or "". */
     public static String dimension() { return world == null ? "" : dimId; }
@@ -488,7 +489,7 @@ public final class MapStore {
         onDisk.clear();
         if (d != null) worker.execute(() -> {
             for (long k : files) {
-                try { Files.deleteIfExists(file(d, ChunkPos.getPackedX(k), ChunkPos.getPackedZ(k))); } catch (IOException ignored) { }
+                try { Files.deleteIfExists(file(d, ChunkPos.getX(k), ChunkPos.getZ(k))); } catch (IOException ignored) { }
             }
         });
         return n;

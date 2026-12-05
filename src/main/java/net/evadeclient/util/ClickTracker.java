@@ -1,8 +1,8 @@
 package net.evadeclient.util;
 
-import net.minecraft.client.MinecraftClient;
+import com.mojang.blaze3d.platform.InputConstants;
+import net.minecraft.client.Minecraft;
 import net.minecraft.util.Util;
-import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayDeque;
 import java.util.Deque;
@@ -12,7 +12,7 @@ import java.util.Iterator;
  * Counts real mouse clicks per second for the CPS counter and Keystrokes. Every press GLFW reports is counted (fed
  * from MouseMixin's button hook), so clicks shorter than a frame are never missed. Only clicks made in game count:
  * presses while a menu or the loading overlay is open are ignored. Times are on the game's monotonic clock
- * ({@link Util#getMeasuringTimeMs()}), so changing the system clock never adds or drops clicks.
+ * ({@link Util#getMillis()}), so changing the system clock never adds or drops clicks.
  */
 public final class ClickTracker {
     /** Presses are kept this long: the longest CPS sample window. */
@@ -27,21 +27,21 @@ public final class ClickTracker {
 
     /** A mouse button event straight from GLFW ({@code action} is GLFW_PRESS or GLFW_RELEASE). Client thread. */
     public static void onButton(int button, int action) {
-        if (button != GLFW.GLFW_MOUSE_BUTTON_LEFT && button != GLFW.GLFW_MOUSE_BUTTON_RIGHT) return;
-        boolean isLeft = button == GLFW.GLFW_MOUSE_BUTTON_LEFT;
-        if (action == GLFW.GLFW_RELEASE) {
+        if (button != InputConstants.MOUSE_BUTTON_LEFT && button != InputConstants.MOUSE_BUTTON_RIGHT) return;
+        boolean isLeft = button == InputConstants.MOUSE_BUTTON_LEFT;
+        if (action == InputConstants.RELEASE) {
             if (isLeft) leftDown = false; else rightDown = false;
             return;
         }
-        if (action != GLFW.GLFW_PRESS) return;
-        MinecraftClient mc = MinecraftClient.getInstance();
-        if (mc.currentScreen != null || mc.getOverlay() != null) return;
+        if (action != InputConstants.PRESS) return;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.screen != null || mc.getOverlay() != null) return;
         press(isLeft);
     }
 
     /** Counts one press of the left or right button now (the in-game checks are the caller's). */
     public static void press(boolean isLeft) {
-        long now = Util.getMeasuringTimeMs();
+        long now = Util.getMillis();
         prune(now);
         if (isLeft) {
             left.addLast(now);
@@ -55,11 +55,11 @@ public final class ClickTracker {
 
     /** Once per frame (from the HUD): drop clicks older than the longest window; nothing is held while a menu is open. */
     public static void update() {
-        if (MinecraftClient.getInstance().currentScreen != null) {
+        if (Minecraft.getInstance().screen != null) {
             leftDown = false;
             rightDown = false;
         }
-        prune(Util.getMeasuringTimeMs());
+        prune(Util.getMillis());
     }
 
     private static void prune(long now) {
@@ -78,10 +78,10 @@ public final class ClickTracker {
     }
 
     /** Left clicks in the last second (Keystrokes' CPS). */
-    public static int leftCps() { return count(left, Util.getMeasuringTimeMs(), SECOND_MS); }
+    public static int leftCps() { return count(left, Util.getMillis(), SECOND_MS); }
 
     /** Right clicks in the last second (Keystrokes' CPS). */
-    public static int rightCps() { return count(right, Util.getMeasuringTimeMs(), SECOND_MS); }
+    public static int rightCps() { return count(right, Util.getMillis(), SECOND_MS); }
 
     /**
      * Clicks per second of one button averaged over the last {@code windowMs} (at most 3000): the presses in that
@@ -90,15 +90,15 @@ public final class ClickTracker {
     public static float cps(boolean isLeft, double windowMs) {
         if (!(windowMs > 0)) return 0f;
         double window = Math.min(windowMs, KEEP_MS);
-        return (float) (count(isLeft ? left : right, Util.getMeasuringTimeMs(), window) / (window / 1000.0));
+        return (float) (count(isLeft ? left : right, Util.getMillis(), window) / (window / 1000.0));
     }
 
-    /** When the last press counted ({@link Util#getMeasuringTimeMs()} ms), or {@link Long#MIN_VALUE} if none yet. */
+    /** When the last press counted ({@link Util#getMillis()} ms), or {@link Long#MIN_VALUE} if none yet. */
     public static long lastPress() { return lastPress; }
 
     /** Milliseconds since the last counted press, or {@link Long#MAX_VALUE} if there has been none. */
     public static long msSinceLastPress() {
-        return lastPress == Long.MIN_VALUE ? Long.MAX_VALUE : Math.max(0, Util.getMeasuringTimeMs() - lastPress);
+        return lastPress == Long.MIN_VALUE ? Long.MAX_VALUE : Math.max(0, Util.getMillis() - lastPress);
     }
 
     public static boolean leftDown() { return leftDown; }

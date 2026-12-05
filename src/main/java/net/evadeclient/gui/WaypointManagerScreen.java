@@ -1,5 +1,6 @@
 package net.evadeclient.gui;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import net.evadeclient.EvadeClient;
 import net.evadeclient.module.misc.StreamerMode;
 import net.evadeclient.module.visuals.Waypoints;
@@ -19,12 +20,11 @@ import net.evadeclient.util.Tokens;
 import net.evadeclient.util.UiFont;
 import net.evadeclient.util.UiFont.Role;
 import net.evadeclient.util.WaypointIcons;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.screen.ChatScreen;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.input.KeyInput;
-import org.lwjgl.glfw.GLFW;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.ChatScreen;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.KeyEvent;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -80,27 +80,27 @@ public final class WaypointManagerScreen extends EvadePanelScreen {
     @Override
     protected String subtitle() {
         Waypoints w = wp();
-        if (w == null || client == null || client.world == null) return "Join a world to see its waypoints";
+        if (w == null || minecraft == null || minecraft.level == null) return "Join a world to see its waypoints";
         int n = w.allInWorld().size();
-        String where = client.isInSingleplayer() ? "this world" : StreamerMode.hidesServerAddress() ? "this server" : serverName();
+        String where = minecraft.isLocalServer() ? "this world" : StreamerMode.hidesServerAddress() ? "this server" : serverName();
         return n + " point" + (n == 1 ? "" : "s") + " in " + where + (w.coordsHidden() ? " · coordinates hidden" : "");
     }
 
     private String serverName() {
-        var e = client.getCurrentServerEntry();
-        return e == null ? "this server" : e.name == null || e.name.isBlank() ? e.address : e.name;
+        var e = minecraft.getCurrentServer();
+        return e == null ? "this server" : e.name == null || e.name.isBlank() ? e.ip : e.name;
     }
 
     @Override
-    protected void renderHeaderRight(DrawContext ctx, int right, int y, int mx, int my) {
-        boolean can = client != null && client.player != null;
+    protected void renderHeaderRight(GuiGraphics ctx, int right, int y, int mx, int my) {
+        boolean can = minecraft != null && minecraft.player != null;
         int w = Button.width(kit, "Add here", Button.Size.SM, "plus", false);
         drawButton("add", "Add here", "plus", right - w, y, w, Button.Size.SM, GHOST, can, b -> addHere());
         headerReach(right - w);
     }
 
     @Override
-    protected void renderToolbar(DrawContext ctx, int x, int y, int right, int mx, int my) {
+    protected void renderToolbar(GuiGraphics ctx, int x, int y, int right, int mx, int my) {
         int dw = 132;
         String lbl = "Sort";
         int lw = width(lbl, Role.LABEL);
@@ -112,8 +112,8 @@ public final class WaypointManagerScreen extends EvadePanelScreen {
 
     private void addHere() {
         Waypoints w = wp();
-        if (w == null || client.player == null) return;
-        Point p = w.addAt(w.freeName("Waypoint"), null, client.player.getBlockPos());
+        if (w == null || minecraft.player == null) return;
+        Point p = w.addAt(w.freeName("Waypoint"), null, minecraft.player.blockPosition());
         if (p != null) {
             openEditor(p);
             Notifications.push("Waypoint", "Saved " + p.name(), true);
@@ -140,9 +140,9 @@ public final class WaypointManagerScreen extends EvadePanelScreen {
     }
 
     @Override
-    protected int renderContent(DrawContext ctx, int top, int mx, int my) {
+    protected int renderContent(GuiGraphics ctx, int top, int mx, int my) {
         Waypoints w = wp();
-        if (w == null || client.world == null) {
+        if (w == null || minecraft.level == null) {
             return EmptyState.draw(kit, "empty", cx + cw / 2, top + 30, "waypoint", "No world", "Join a world to manage its waypoints.", null, null) + 50;
         }
         List<Point> list = points();
@@ -170,7 +170,7 @@ public final class WaypointManagerScreen extends EvadePanelScreen {
         return y - top + 6;
     }
 
-    private void renderRow(DrawContext ctx, Waypoints w, Point p, int y, int mx, int my, boolean hideCoords) {
+    private void renderRow(GuiGraphics ctx, Waypoints w, Point p, int y, int mx, int my, boolean hideCoords) {
         boolean open = p.equals(editing);
         int y2 = y + ROW_H - 3;
         boolean hv = mouseIn(mx, my, cx, y, cx + cw, y2);
@@ -226,15 +226,15 @@ public final class WaypointManagerScreen extends EvadePanelScreen {
             kit.textCentredY(dist, right - width(dist, Role.SMALL), mid, Tokens.N600, Role.SMALL);
         } else {
             String num = String.valueOf(Math.round(d));
-            int uw = width("m", Role.SMALL), nw = UiFont.tabularWidth(textRenderer, num, Role.STRONG, smooth);
+            int uw = width("m", Role.SMALL), nw = UiFont.tabularWidth(font, num, Role.STRONG, smooth);
             kit.textCentredY("m", right - uw, mid + 1, Tokens.N600, Role.SMALL);
-            UiFont.drawTabular(ctx, textRenderer, num, right - uw - 3 - nw, Math.round(UiFont.centredY(Role.STRONG, mid, smooth)), Tokens.N900, Role.STRONG, smooth);
+            UiFont.drawTabular(ctx, font, num, right - uw - 3 - nw, Math.round(UiFont.centredY(Role.STRONG, mid, smooth)), Tokens.N900, Role.STRONG, smooth);
         }
     }
 
     private static String key(Point p) { return p.name() + "@" + p.dim(); }
 
-    private void renderEditor(DrawContext ctx, Waypoints w, Point p, int y, int mx, int my) {
+    private void renderEditor(GuiGraphics ctx, Waypoints w, Point p, int y, int mx, int my) {
         Paint.surface(ctx, cx + 12, y - 1, cx + cw, y + EDIT_H - 6, Tokens.R_MD, Tokens.SUNKEN.withFill(Tokens.N150), 0, Float.NaN);
         Paint.pill(ctx, cx + 4, y + 6, cx + 6, y + EDIT_H - 13, Theme.alpha(Tokens.A500, 0.5f));
         int lx = cx + 26, vx = cx + 104;
@@ -396,13 +396,13 @@ public final class WaypointManagerScreen extends EvadePanelScreen {
                     : "This server hides coordinates", false);
             return;
         }
-        MinecraftClient.getInstance().setScreen(new ChatScreen(Waypoints.shareText(p), false));
+        Minecraft.getInstance().setScreen(new ChatScreen(Waypoints.shareText(p), false));
     }
 
     @Override protected int footerHeight() { return 30; }
 
     @Override
-    protected void renderFooter(DrawContext ctx, int x1, int y, int x2, int mx, int my) {
+    protected void renderFooter(GuiGraphics ctx, int x1, int y, int x2, int mx, int my) {
         Icons.draw(ctx, "info", x1, y + 9, 12, Tokens.N600);
         kit.textCentredY("Click a point to edit it · Share types its coordinates into chat for you to send", x1 + 18, y + 15, Tokens.N700, Role.SMALL);
     }
@@ -412,7 +412,7 @@ public final class WaypointManagerScreen extends EvadePanelScreen {
     private int menuX, menuY;
 
     /** The ⋯ menu: Hide or Show, Share, then Delete in the danger colour. */
-    private void drawRowMenu(DrawContext ctx) {
+    private void drawRowMenu(GuiGraphics ctx) {
         Waypoints w = wp();
         Point p = menuFor;
         if (w == null || p == null || !w.allInWorld().contains(p)) { menuFor = null; return; }
@@ -447,7 +447,7 @@ public final class WaypointManagerScreen extends EvadePanelScreen {
     }
 
     @Override
-    protected void renderOverlay(DrawContext ctx, int mx, int my) {
+    protected void renderOverlay(GuiGraphics ctx, int mx, int my) {
         if (menuFor != null) drawRowMenu(ctx);
         long now = System.currentTimeMillis();
         if (undoPoint != null && now - undoAt < UNDO_MS) {
@@ -483,12 +483,12 @@ public final class WaypointManagerScreen extends EvadePanelScreen {
     }
 
     @Override
-    public boolean keyPressed(KeyInput input) {
+    public boolean keyPressed(KeyEvent input) {
         int key = input.key();
         if (kit.isFocused(NAME)) {
             switch (key) {
-                case GLFW.GLFW_KEY_ENTER, GLFW.GLFW_KEY_KP_ENTER -> { commitName(); return true; }
-                case GLFW.GLFW_KEY_ESCAPE -> {
+                case InputConstants.KEY_RETURN, InputConstants.KEY_NUMPADENTER -> { commitName(); return true; }
+                case InputConstants.KEY_ESCAPE -> {
                     kit.focus(null, false);
                     nameFocused = false;
                     nameBuffer = editing == null ? null : editing.name();
@@ -498,10 +498,10 @@ public final class WaypointManagerScreen extends EvadePanelScreen {
                 default -> { return super.keyPressed(input); }
             }
         }
-        if (key == GLFW.GLFW_KEY_Z && (input.modifiers() & GLFW.GLFW_MOD_CONTROL) != 0 && undoPoint != null) { undo(); return true; }
-        if (key == GLFW.GLFW_KEY_ESCAPE && !searchFocused() && kit.popup() == null) {
+        if (key == InputConstants.KEY_Z && (input.modifiers() & InputConstants.MOD_CONTROL) != 0 && undoPoint != null) { undo(); return true; }
+        if (key == InputConstants.KEY_ESCAPE && !searchFocused() && kit.popup() == null) {
             if (editing != null) { closeEditor(); return true; }
-            close();
+            onClose();
             return true;
         }
         return super.keyPressed(input);
@@ -509,7 +509,7 @@ public final class WaypointManagerScreen extends EvadePanelScreen {
 
 
     @Override
-    public boolean mouseClicked(net.minecraft.client.gui.Click click, boolean doubled) {
+    public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent click, boolean doubled) {
         // A click outside the name field applies what was typed first.
         double cx0 = dx(click.x()), cy0 = dy(click.y());
         boolean inName = cx0 >= nameRect[0] && cx0 < nameRect[2] && cy0 >= nameRect[1] && cy0 < nameRect[3];

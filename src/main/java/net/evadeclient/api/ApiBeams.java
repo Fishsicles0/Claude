@@ -3,8 +3,7 @@ package net.evadeclient.api;
 import com.google.gson.JsonObject;
 import net.evadeclient.render.RenderContext;
 import net.evadeclient.util.ColorUtil;
-import net.minecraft.client.MinecraftClient;
-
+import net.minecraft.client.Minecraft;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -54,10 +53,10 @@ public final class ApiBeams {
 
     static void render(RenderContext ctx) {
         if (beams.isEmpty()) return;
-        MinecraftClient mc = MinecraftClient.getInstance();
-        if (mc.world == null) return;
-        String here = mc.world.getRegistryKey().getValue().toString();
-        double buildTop = mc.world.getTopYInclusive() + 1;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null) return;
+        String here = mc.level.dimension().identifier().toString();
+        double buildTop = mc.level.getMaxY() + 1;
         var cam = ctx.cameraPos();
         for (Beam b : beams.values()) {
             if (b.dim != null && !b.dim.equals(here)) continue;

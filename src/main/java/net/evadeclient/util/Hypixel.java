@@ -1,14 +1,13 @@
 package net.evadeclient.util;
 
 import net.evadeclient.module.misc.AutoTip;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.scoreboard.Scoreboard;
-import net.minecraft.scoreboard.ScoreboardDisplaySlot;
-import net.minecraft.scoreboard.ScoreboardEntry;
-import net.minecraft.scoreboard.ScoreboardObjective;
-import net.minecraft.scoreboard.Team;
-import net.minecraft.util.Formatting;
-
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.scores.DisplaySlot;
+import net.minecraft.world.scores.Objective;
+import net.minecraft.world.scores.PlayerScoreEntry;
+import net.minecraft.world.scores.PlayerTeam;
+import net.minecraft.world.scores.Scoreboard;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -23,36 +22,36 @@ public final class Hypixel {
 
     /** Whether the client is connected to Hypixel (a multiplayer server whose address is hypixel.net or a subdomain). */
     public static boolean connected() {
-        MinecraftClient mc = MinecraftClient.getInstance();
-        if (mc.player == null || mc.getNetworkHandler() == null || mc.isInSingleplayer()) return false;
-        return AutoTip.onHypixel(mc.getCurrentServerEntry());
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || mc.getConnection() == null || mc.isLocalServer()) return false;
+        return AutoTip.onHypixel(mc.getCurrentServer());
     }
 
-    private static ScoreboardObjective sidebar() {
-        MinecraftClient mc = MinecraftClient.getInstance();
-        if (mc.world == null) return null;
-        return mc.world.getScoreboard().getObjectiveForSlot(ScoreboardDisplaySlot.SIDEBAR);
+    private static Objective sidebar() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null) return null;
+        return mc.level.getScoreboard().getDisplayObjective(DisplaySlot.SIDEBAR);
     }
 
     /** The sidebar's title without formatting (e.g. "BED WARS"), or "" when there is no sidebar. */
     public static String sidebarTitle() {
-        ScoreboardObjective o = sidebar();
+        Objective o = sidebar();
         return o == null ? "" : strip(o.getDisplayName().getString());
     }
 
     /** The sidebar's lines top to bottom without formatting (team prefixes and suffixes included); empty when none. */
     public static List<String> sidebarLines() {
-        ScoreboardObjective o = sidebar();
+        Objective o = sidebar();
         if (o == null) return List.of();
         Scoreboard board = o.getScoreboard();
-        List<ScoreboardEntry> entries = new ArrayList<>(board.getScoreboardEntries(o));
-        entries.removeIf(ScoreboardEntry::hidden);
-        entries.sort(Comparator.comparingInt(ScoreboardEntry::value).reversed()
-                .thenComparing(ScoreboardEntry::owner, String.CASE_INSENSITIVE_ORDER));
+        List<PlayerScoreEntry> entries = new ArrayList<>(board.listPlayerScores(o));
+        entries.removeIf(PlayerScoreEntry::isHidden);
+        entries.sort(Comparator.comparingInt(PlayerScoreEntry::value).reversed()
+                .thenComparing(PlayerScoreEntry::owner, String.CASE_INSENSITIVE_ORDER));
         List<String> out = new ArrayList<>(Math.min(15, entries.size()));
         for (int i = 0; i < entries.size() && i < 15; i++) {
-            ScoreboardEntry e = entries.get(i);
-            out.add(strip(Team.decorateName(board.getScoreHolderTeam(e.owner()), e.name()).getString()));
+            PlayerScoreEntry e = entries.get(i);
+            out.add(strip(PlayerTeam.formatNameForTeam(board.getPlayersTeam(e.owner()), e.ownerName()).getString()));
         }
         return out;
     }
@@ -60,7 +59,7 @@ public final class Hypixel {
     /** {@code s} without § formatting codes and surrounding whitespace (null becomes ""). */
     public static String strip(String s) {
         if (s == null) return "";
-        String plain = Formatting.strip(s);
+        String plain = ChatFormatting.stripFormatting(s);
         return plain == null ? "" : plain.strip();
     }
 }

@@ -1,17 +1,16 @@
 package net.evadeclient.schematic;
 
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.MapColor;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.state.property.Property;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.shape.VoxelShape;
-import net.minecraft.world.EmptyBlockView;
-
 import java.util.Arrays;
 import java.util.Set;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.EmptyBlockGetter;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.Property;
+import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
  * Compares a placement with the blocks the client already has, a slice at a time, and builds the ghost mesh.
@@ -69,7 +68,7 @@ public final class SchematicVerifier {
     private boolean running;
     private Result last;
     private int passes;
-    private final BlockPos.Mutable pos = new BlockPos.Mutable();
+    private final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
     private final int[] xz = new int[2];
     /** Shape box (6 floats, or null for a full cube) and ghost colour per placed palette index. */
     private float[][] shapes;
@@ -111,7 +110,7 @@ public final class SchematicVerifier {
     }
 
     /** Looks at up to {@code budget} more positions; returns true when the pass finished on this call. */
-    public boolean step(ClientWorld world, int budget) {
+    public boolean step(ClientLevel world, int budget) {
         if (!running || placement == null || world == null) return false;
         Placement p = placement;
         Schematic s = p.schematic;
@@ -124,7 +123,7 @@ public final class SchematicVerifier {
         int range2 = o.range() * o.range();
         int lastCx = Integer.MIN_VALUE, lastCz = Integer.MIN_VALUE;
         boolean loaded = false;
-        int bottom = world.getBottomY(), top = world.getTopYInclusive();
+        int bottom = world.getMinY(), top = world.getMaxY();
         for (long i = cursor; i < end; i++) {
             int idx = (int) i;
             int pi = s.blocks[idx];
@@ -174,13 +173,13 @@ public final class SchematicVerifier {
      * Whether the client really has chunk {@code (cx, cz)}: the client hands out an empty placeholder chunk for
      * anything it doesn't have, which the world's own check counts as loaded.
      */
-    public static boolean chunkLoaded(ClientWorld world, int cx, int cz) {
-        var c = world.getChunkManager().getChunk(cx, cz, net.minecraft.world.chunk.ChunkStatus.FULL, false);
-        return c != null && !(c instanceof net.minecraft.world.chunk.EmptyChunk);
+    public static boolean chunkLoaded(ClientLevel world, int cx, int cz) {
+        var c = world.getChunkSource().getChunk(cx, cz, net.minecraft.world.level.chunk.status.ChunkStatus.FULL, false);
+        return c != null && !(c instanceof net.minecraft.world.level.chunk.EmptyLevelChunk);
     }
 
     /** Runs a whole pass at once (for small schematics and tests). */
-    public Result runNow(Placement p, Options o, ClientWorld world, double px, double py, double pz) {
+    public Result runNow(Placement p, Options o, ClientLevel world, double px, double py, double pz) {
         start(p, o, px, py, pz);
         while (running) step(world, Integer.MAX_VALUE);
         return last;
@@ -199,12 +198,12 @@ public final class SchematicVerifier {
     /** How the world's block {@code have} compares with the wanted {@code want}. */
     public static int compare(BlockState want, BlockState have) {
         if (want == have) return want.isAir() ? NONE : CORRECT;
-        if (want.isAir()) return have.isAir() || have.isReplaceable() ? NONE : EXTRA;
-        if (have.isAir() || (have.isReplaceable() && have.getBlock() != want.getBlock())) return MISSING;
+        if (want.isAir()) return have.isAir() || have.canBeReplaced() ? NONE : EXTRA;
+        if (have.isAir() || (have.canBeReplaced() && have.getBlock() != want.getBlock())) return MISSING;
         if (have.getBlock() != want.getBlock()) return WRONG;
         for (Property<?> prop : want.getProperties()) {
             if (IGNORED_PROPERTIES.contains(prop.getName())) continue;
-            if (!want.get(prop).equals(have.get(prop))) return WRONG_STATE;
+            if (!want.getValue(prop).equals(have.getValue(prop))) return WRONG_STATE;
         }
         return CORRECT;
     }
@@ -222,12 +221,12 @@ public final class SchematicVerifier {
             float[] box = null;
             boolean isFull = true;
             try {
-                VoxelShape shape = s.getOutlineShape(EmptyBlockView.INSTANCE, BlockPos.ORIGIN);
+                VoxelShape shape = s.getShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO);
                 if (shape.isEmpty()) {
                     box = new float[]{0.3f, 0.3f, 0.3f, 0.7f, 0.7f, 0.7f};
                     isFull = false;
                 } else {
-                    Box b = shape.getBoundingBox();
+                    AABB b = shape.bounds();
                     isFull = b.minX <= 0 && b.minY <= 0 && b.minZ <= 0 && b.maxX >= 1 && b.maxY >= 1 && b.maxZ >= 1;
                     if (!isFull) box = new float[]{(float) b.minX, (float) b.minY, (float) b.minZ, (float) b.maxX, (float) b.maxY, (float) b.maxZ};
                 }
@@ -239,8 +238,8 @@ public final class SchematicVerifier {
             full[i] = isFull;
             int c;
             try {
-                MapColor mc = s.getMapColor(EmptyBlockView.INSTANCE, BlockPos.ORIGIN);
-                c = mc == null || mc == MapColor.CLEAR || mc.color == 0 ? 0xC8D2DC : mc.color;
+                MapColor mc = s.getMapColor(EmptyBlockGetter.INSTANCE, BlockPos.ZERO);
+                c = mc == null || mc == MapColor.NONE || mc.col == 0 ? 0xC8D2DC : mc.col;
             } catch (RuntimeException e) {
                 c = 0xB8B8C0;
             }

@@ -1,5 +1,6 @@
 package net.evadeclient.module.misc;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import net.evadeclient.EvadeClient;
 import net.evadeclient.command.CommandManager;
 import net.evadeclient.cosmetics.CosmeticFx;
@@ -15,9 +16,8 @@ import net.evadeclient.setting.BooleanSetting;
 import net.evadeclient.setting.KeySetting;
 import net.evadeclient.setting.NumberSetting;
 import net.evadeclient.setting.StatusSetting;
-import net.minecraft.entity.Entity;
-import net.minecraft.network.packet.Packet;
-import org.lwjgl.glfw.GLFW;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.world.entity.Entity;
 
 import java.util.List;
 
@@ -37,7 +37,7 @@ public class Cosmetics extends Module {
             .describe("How many particles auras, trails and effects make, in %. 0 turns cosmetic particles off."));
     public final NumberSetting distance = add(new NumberSetting("Render Distance", 32, 8, 64, 4)
             .describe("How far away, in blocks, other players' cosmetics are still drawn."));
-    public final KeySetting emoteKey = add(new KeySetting("Emote Wheel Key", GLFW.GLFW_KEY_Y)
+    public final KeySetting emoteKey = add(new KeySetting("Emote Wheel Key", InputConstants.KEY_Y)
             .describe("Opens the emote wheel. Moving, attacking or taking damage ends an emote."));
     public final StatusSetting account = add(new StatusSetting("Account", Wardrobe::status, "auto")
             .describe("Whether you are signed in to Evade cosmetics, which other Evade players need to see what you wear."));
@@ -61,7 +61,7 @@ public class Cosmetics extends Module {
         Emotes.tick(mc);
         CosmeticFx.tick(mc, this);
         boolean down = emoteKey.isDown();
-        if (down && !emoteKeyWasDown && mc.currentScreen == null) EmoteWheelScreen.open();
+        if (down && !emoteKeyWasDown && mc.screen == null) EmoteWheelScreen.open();
         emoteKeyWasDown = down;
     }
 
@@ -99,9 +99,9 @@ public class Cosmetics extends Module {
     @Override
     public void command(String[] args) {
         switch (args[0].toLowerCase(java.util.Locale.ROOT)) {
-            case "wardrobe" -> mc.send(WardrobeScreen::openFromCurrent);
+            case "wardrobe" -> mc.schedule(WardrobeScreen::openFromCurrent);
             case "emote" -> {
-                if (args.length < 2) { mc.send(EmoteWheelScreen::open); return; }
+                if (args.length < 2) { mc.schedule(EmoteWheelScreen::open); return; }
                 String q = String.join(" ", java.util.Arrays.copyOfRange(args, 1, args.length));
                 var item = CosmeticsEngine.findEmote(q);
                 if (item == null) throw new CommandManager.CommandError("No emote called \"" + q + "\" in your wardrobe");

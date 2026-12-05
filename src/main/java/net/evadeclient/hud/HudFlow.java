@@ -66,8 +66,8 @@ public final class HudFlow {
             HudElementModule el = SHOWN.get(i);
             rx[i] = el.resolveX(sw); ry[i] = el.resolveY(sh); rw[i] = el.scaledWidth(); rh[i] = el.scaledHeight();
         }
-        var win = net.minecraft.client.MinecraftClient.getInstance().getWindow();
-        boolean narrow = win != null && win.getFramebufferWidth() < 1920;
+        var win = net.minecraft.client.Minecraft.getInstance().getWindow();
+        boolean narrow = win != null && win.getWidth() < 1920;
         // Push-apart runs at every size: it only ever moves a widget that overlaps another, so a clean layout is
         // untouched, and nothing overprints at 1080p either. The sideways fallback stays a small-window rule.
 

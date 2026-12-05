@@ -20,15 +20,17 @@ dependencies {
     // Pure-Java H.264/MP4 encoder for Clips, bundled inside the mod jar.
     include(implementation("org.jcodec:jcodec:0.2.5"))
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
-    mappings "net.fabricmc:yarn:${project.yarn_mappings}:v2"
+    mappings loom.officialMojangMappings()
     modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
     modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
-    compileOnly sourceSets.svcstub.output
+    compileOnly sourceSets.svcstub.output.classesDirs
 }
 
+// fabric.mod.json is shared with the Minecraft 26.x build (versions/26.3), which fills in its own values.
+def modJson = ["version": project.version, "minecraft_dep": "~1.21.11", "java_version": "21", "fabric_api_min": "0.141.0"]
 processResources {
-    inputs.property "version", project.version
-    filesMatching("fabric.mod.json") { expand "version": project.version }
+    inputs.properties modJson
+    filesMatching("fabric.mod.json") { expand modJson }
 }
 
 tasks.withType(JavaCompile).configureEach { it.options.release = 21 }

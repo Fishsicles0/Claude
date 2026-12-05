@@ -8,13 +8,13 @@ import net.evadeclient.module.Module;
 import net.evadeclient.setting.BooleanSetting;
 import net.evadeclient.setting.ModeSetting;
 import net.evadeclient.setting.NumberSetting;
-import net.minecraft.client.render.Camera;
-import net.minecraft.entity.effect.StatusEffects;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.world.LightType;
-import net.minecraft.world.World;
+import net.minecraft.client.Camera;
+import net.minecraft.core.BlockPos;
+import net.minecraft.util.Mth;
 import net.minecraft.world.attribute.EnvironmentAttributes;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LightLayer;
 
 /**
  * Brightens caves and night. Visual only; sends nothing to the server and writes nothing to the game's options.
@@ -109,15 +109,15 @@ public class Fullbright extends Module {
      * light. The light counted is the brighter of the block light and the sky light as it looks right now (sky light
      * times vanilla's sky factor, which drops at night and in storms).
      */
-    private float adaptiveFactor(World world, Camera camera) {
-        BlockPos p = BlockPos.ofFloored(camera.getCameraPos());
-        float sky = world.getLightLevel(LightType.SKY, p)
-                * camera.getEnvironmentAttributeInterpolator().get(EnvironmentAttributes.SKY_LIGHT_FACTOR_VISUAL, 1f);
-        float light = Math.max(world.getLightLevel(LightType.BLOCK, p), sky);
+    private float adaptiveFactor(Level world, Camera camera) {
+        BlockPos p = BlockPos.containing(camera.position());
+        float sky = world.getBrightness(LightLayer.SKY, p)
+                * camera.attributeProbe().getValue(EnvironmentAttributes.SKY_LIGHT_FACTOR, 1f);
+        float light = Math.max(world.getBrightness(LightLayer.BLOCK, p), sky);
         float full = threshold.getFloat();
         if (light <= full) return 1f;
         if (full >= 15f) return 0f;
-        return MathHelper.clamp((15f - light) / (15f - full), 0f, 1f);
+        return Mth.clamp((15f - light) / (15f - full), 0f, 1f);
     }
 
     /**
@@ -128,7 +128,7 @@ public class Fullbright extends Module {
     public static boolean frame(float tickProgress) {
         long now = System.nanoTime();
         Fullbright fb = instance();
-        World world = mc.world;
+        Level world = mc.level;
         if (fb == null || world == null || mc.player == null || mc.gameRenderer == null) {
             // No world: nothing to fade. The next world starts dark and fades in.
             level = target = 0f;
@@ -139,8 +139,8 @@ public class Fullbright extends Module {
         // Where to go: off is 0; on is Strength, scaled down by Adaptive where it's already bright.
         float t = 0f;
         if (fb.isEnabled()) {
-            t = MathHelper.clamp(fb.strength.getFloat() / 100f, 0f, 1f);
-            if (fb.adaptive.get()) t *= fb.adaptiveFactor(world, mc.gameRenderer.getCamera());
+            t = Mth.clamp(fb.strength.getFloat() / 100f, 0f, 1f);
+            if (fb.adaptive.get()) t *= fb.adaptiveFactor(world, mc.gameRenderer.getMainCamera());
         }
         target = t;
 
@@ -158,10 +158,10 @@ public class Fullbright extends Module {
         // The Darkness effect pulls Fullbright back to vanilla as it fades in, as it does with the Brightness option.
         float darkness = 0f;
         if (mc.options != null) {
-            darkness = mc.player.getEffectFadeFactor(StatusEffects.DARKNESS, tickProgress)
-                    * mc.options.getDarknessEffectScale().getValue().floatValue();
+            darkness = mc.player.getEffectBlendFactor(MobEffects.DARKNESS, tickProgress)
+                    * mc.options.darknessEffectScale().get().floatValue();
         }
-        darkness = MathHelper.clamp(darkness, 0f, 1f);
+        darkness = Mth.clamp(darkness, 0f, 1f);
         frameLevel = level * (1f - darkness);
         int m = fb.modeIndex();
         // Full Light raises the ambient light, and vanilla's shader skips the Darkness pulse whenever the ambient

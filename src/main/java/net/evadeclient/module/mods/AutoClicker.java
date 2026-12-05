@@ -1,5 +1,6 @@
 package net.evadeclient.module.mods;
 
+import net.evadeclient.util.Keys;
 import net.evadeclient.EvadeClient;
 import net.evadeclient.mixin.KeyBindingAccessor;
 import net.evadeclient.module.Category;
@@ -11,20 +12,18 @@ import net.evadeclient.setting.ModeSetting;
 import net.evadeclient.setting.NumberSetting;
 import net.evadeclient.util.ClickTracker;
 import net.evadeclient.util.Notifications;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.client.option.KeyBinding;
-import net.minecraft.client.util.InputUtil;
-import net.minecraft.item.BlockItem;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.registry.Registries;
-import net.minecraft.registry.tag.ItemTags;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.util.Util;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.hit.HitResult;
-import net.minecraft.util.math.BlockPos;
-import org.lwjgl.glfw.GLFW;
-
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import com.mojang.blaze3d.platform.InputConstants;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
@@ -97,7 +96,7 @@ public class AutoClicker extends TextHudModule {
     // ---- Activation
     private final ModeSetting activation = add(new ModeSetting("Activation", HOLD_MOUSE, HOLD_MOUSE, TOGGLE_KEY, HOLD_KEY).group("Activation")
             .describe("Hold Mouse: clicks while you hold left, right or both. Toggle Key: tap the Clicker Key to start or stop. Hold Key: clicks while you hold the Clicker Key."));
-    private final KeySetting clickerKey = add(new KeySetting("Clicker Key", GLFW.GLFW_KEY_UNKNOWN, true).group("Activation")
+    private final KeySetting clickerKey = add(new KeySetting("Clicker Key", Keys.NONE, true).group("Activation")
             .describe("The key (or side mouse button) for Toggle Key and Hold Key. It clicks every button that is switched on above."));
     private final BooleanSetting announce = add(new BooleanSetting("Show Toggle Message", true).group("Activation")
             .describe("Show a message when the Toggle Key starts or stops clicking."));
@@ -181,9 +180,9 @@ public class AutoClicker extends TextHudModule {
     }
 
     private void tickInput() {
-        ClientPlayerEntity p = mc.player;
+        LocalPlayer p = mc.player;
         if (activation.is(TOGGLE_KEY)) pollToggleKey();
-        if (p == null || mc.interactionManager == null || !canClickNow() || p.isSpectator() || !p.isAlive()) {
+        if (p == null || mc.gameMode == null || !canClickNow() || p.isSpectator() || !p.isAlive()) {
             // Paused: a click is never saved up to fire later, and a held button starts over when the pause ends.
             leftPacer.reset();
             rightPacer.reset();
@@ -193,8 +192,8 @@ public class AutoClicker extends TextHudModule {
             rightClicking = false;
             return;
         }
-        long now = Util.getMeasuringTimeNano();
-        boolean leftHeld = mc.options.attackKey.isPressed(), rightHeld = mc.options.useKey.isPressed();
+        long now = Util.getNanos();
+        boolean leftHeld = mc.options.keyAttack.isDown(), rightHeld = mc.options.keyUse.isDown();
         boolean leftActive, rightActive;
         if (activation.is(HOLD_MOUSE)) {
             leftActive = leftHeld;
@@ -221,16 +220,16 @@ public class AutoClicker extends TextHudModule {
             } else if (leftMode.is(COOLDOWN)) {
                 // Cooldown mode: only swing once your own attack has charged to the set percent (read off the player,
                 // never sent or faked), and still within the pacer and the 12 cap.
-                if (charged(p) && leftPacer.due(now, leftCps.get()) && underCap(true)) click(mc.options.attackKey, true);
+                if (charged(p) && leftPacer.due(now, leftCps.get()) && underCap(true)) click(mc.options.keyAttack, true);
             } else if (leftPacer.due(now, leftCps.get()) && underCap(true)) {
-                click(mc.options.attackKey, true);
+                click(mc.options.keyAttack, true);
             }
         } else {
             leftPacer.reset();
         }
         if (rightClicking) {
             if (p.isUsingItem()) rightPacer.ready();
-            else if (rightPacer.due(now, rightCps.get()) && underCap(false)) click(mc.options.useKey, false);
+            else if (rightPacer.due(now, rightCps.get()) && underCap(false)) click(mc.options.keyUse, false);
         } else {
             rightPacer.reset();
         }
@@ -238,32 +237,32 @@ public class AutoClicker extends TextHudModule {
 
     /** In game, with the cursor captured: no menu, chat or loading overlay, and the window in front. */
     private boolean canClickNow() {
-        if (mc.currentScreen != null || mc.getOverlay() != null) return false;
-        return ignoreFocusForTest || (mc.isWindowFocused() && mc.mouse.isCursorLocked());
+        if (mc.screen != null || mc.getOverlay() != null) return false;
+        return ignoreFocusForTest || (mc.isWindowActive() && mc.mouseHandler.isMouseGrabbed());
     }
 
     /** Whether an attack press right now would do nothing: vanilla's miss lockout, or an item in use. */
-    private static boolean attackLocked(ClientPlayerEntity p) {
-        return mc.attackCooldown > 0 || p.isUsingItem();
+    private static boolean attackLocked(LocalPlayer p) {
+        return mc.missTime > 0 || p.isUsingItem();
     }
 
     /** Cooldown mode: your own attack is charged to at least the set percent (vanilla's value, read-only). */
-    private boolean charged(ClientPlayerEntity p) {
-        return p.getAttackCooldownProgress(0.5f) >= charge.get() / 100.0;
+    private boolean charged(LocalPlayer p) {
+        return p.getAttackStrengthScale(0.5f) >= charge.get() / 100.0;
     }
 
     /** Aiming at a mob or player. */
     private static boolean onEntity() {
-        return mc.crosshairTarget != null && mc.crosshairTarget.getType() == HitResult.Type.ENTITY;
+        return mc.hitResult != null && mc.hitResult.getType() == HitResult.Type.ENTITY;
     }
 
     /** Pause On Blocks: counts the ticks the crosshair has stayed on the same block. */
     private void updateAim() {
-        if (mc.crosshairTarget instanceof BlockHitResult b && b.getType() == HitResult.Type.BLOCK) {
+        if (mc.hitResult instanceof BlockHitResult b && b.getType() == HitResult.Type.BLOCK) {
             BlockPos pos = b.getBlockPos();
             if (pos.equals(aimedBlock)) aimedTicks++;
             else {
-                aimedBlock = pos.toImmutable();
+                aimedBlock = pos.immutable();
                 aimedTicks = 1;
             }
         } else {
@@ -273,36 +272,36 @@ public class AutoClicker extends TextHudModule {
     }
 
     /** Mining: a mining tool on any block at once, anything else after {@link #MINING_TICKS} ticks on one block. */
-    private boolean mining(ClientPlayerEntity p) {
+    private boolean mining(LocalPlayer p) {
         if (aimedTicks <= 0) return false;
-        return isMiningTool(p.getMainHandStack()) || aimedTicks >= MINING_TICKS;
+        return isMiningTool(p.getMainHandItem()) || aimedTicks >= MINING_TICKS;
     }
 
-    private boolean leftAllowed(ClientPlayerEntity p) {
+    private boolean leftAllowed(LocalPlayer p) {
         if (pauseOnBlocks.get() && mining(p)) return false;
-        if (weaponsOnly.get() && !isWeapon(p.getMainHandStack())) return false;
+        if (weaponsOnly.get() && !isWeapon(p.getMainHandItem())) return false;
         // Cooldown mode (and Only On Target) never swing at air or blocks: in 1.21 a swing at air resets your charge.
         // Not clicking there also hands the attack button back to vanilla, so holding left on a block still mines.
         if ((leftMode.is(COOLDOWN) || targetOnly.get()) && !onEntity()) return false;
         return true;
     }
 
-    private boolean rightAllowed(ClientPlayerEntity p) {
+    private boolean rightAllowed(LocalPlayer p) {
         if (!blocksOnly.get()) return true;
-        return p.getMainHandStack().getItem() instanceof BlockItem || p.getOffHandStack().getItem() instanceof BlockItem;
+        return p.getMainHandItem().getItem() instanceof BlockItem || p.getOffhandItem().getItem() instanceof BlockItem;
     }
 
     private static boolean isWeapon(ItemStack s) {
-        return s.isIn(ItemTags.SWORDS) || s.isIn(ItemTags.AXES) || s.isOf(Items.MACE) || s.isOf(Items.TRIDENT) || isSpear(s);
+        return s.is(ItemTags.SWORDS) || s.is(ItemTags.AXES) || s.is(Items.MACE) || s.is(Items.TRIDENT) || isSpear(s);
     }
 
     /** Spears, matched by id so this compiles whether or not a spear item or tag exists in these mappings. */
     private static boolean isSpear(ItemStack s) {
-        return !s.isEmpty() && Registries.ITEM.getId(s.getItem()).getPath().endsWith("_spear");
+        return !s.isEmpty() && BuiltInRegistries.ITEM.getKey(s.getItem()).getPath().endsWith("_spear");
     }
 
     private static boolean isMiningTool(ItemStack s) {
-        return s.isIn(ItemTags.PICKAXES) || s.isIn(ItemTags.SHOVELS) || s.isIn(ItemTags.HOES) || s.isOf(Items.SHEARS);
+        return s.is(ItemTags.PICKAXES) || s.is(ItemTags.SHOVELS) || s.is(ItemTags.HOES) || s.is(Items.SHEARS);
     }
 
     /**
@@ -314,7 +313,7 @@ public class AutoClicker extends TextHudModule {
     }
 
     /** One press of {@code bind}, exactly as a real click: vanilla handles it later in the same input pass. */
-    private void click(KeyBinding bind, boolean isLeft) {
+    private void click(KeyMapping bind, boolean isLeft) {
         KeyBindingAccessor acc = (KeyBindingAccessor) bind;
         acc.evade$setTimesPressed(acc.evade$getTimesPressed() + 1);
         // Counted like a real click, so the CPS counter shows the true rate and the cap sees it.
@@ -326,7 +325,7 @@ public class AutoClicker extends TextHudModule {
 
     /** Rising edge of the Clicker Key made in game flips Toggle Key clicking on or off. */
     private void pollToggleKey() {
-        boolean inGame = mc.currentScreen == null;
+        boolean inGame = mc.screen == null;
         boolean down = physicallyDown(clickerKey.get());
         if (keyPrimed && inGame && !keyWasDown && down) {
             toggledOn = !toggledOn;
@@ -342,11 +341,11 @@ public class AutoClicker extends TextHudModule {
 
     /** The real state of a key or mouse button, whatever screen is open. */
     private static boolean physicallyDown(int code) {
-        if (code == GLFW.GLFW_KEY_UNKNOWN) return false;
+        if (code == Keys.NONE) return false;
         try {
             if (KeySetting.isMouse(code))
-                return GLFW.glfwGetMouseButton(mc.getWindow().getHandle(), KeySetting.mouseButton(code)) == GLFW.GLFW_PRESS;
-            return InputUtil.isKeyPressed(mc.getWindow(), code);
+                return Keys.mouseDown(KeySetting.mouseButton(code));
+            return Keys.keyDown(code);
         } catch (RuntimeException e) {
             return false;
         }
@@ -373,7 +372,7 @@ public class AutoClicker extends TextHudModule {
             String l = leftClicking ? live(true) : null, r = rightClicking ? live(false) : null;
             String line = l != null && r != null ? "Auto Clicker: L " + l + " · R " + r + " CPS" : "Auto Clicker: " + (l != null ? l : r) + " CPS";
             if (leftClicking && leftMode.is(COOLDOWN) && mc.player != null)
-                line += " · " + Math.round(mc.player.getAttackCooldownProgress(0.5f) * 100) + "%";
+                line += " · " + Math.round(mc.player.getAttackStrengthScale(0.5f) * 100) + "%";
             out.add(line);
         } else if (status.is("While Ready") && activation.is(TOGGLE_KEY) && toggledOn) {
             out.add("Auto Clicker: Ready");

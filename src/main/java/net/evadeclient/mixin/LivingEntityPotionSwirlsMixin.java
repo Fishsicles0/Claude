@@ -3,9 +3,9 @@ package net.evadeclient.mixin;
 import com.llamalad7.mixinextras.injector.WrapWithCondition;
 import net.evadeclient.module.visuals.Particles;
 import net.evadeclient.util.Guard;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.particle.ParticleEffect;
-import net.minecraft.world.World;
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.Level;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
@@ -17,9 +17,9 @@ import org.spongepowered.asm.mixin.injection.At;
  */
 @Mixin(LivingEntity.class)
 public abstract class LivingEntityPotionSwirlsMixin {
-    @WrapWithCondition(method = "tickStatusEffects", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/world/World;addParticleClient(Lnet/minecraft/particle/ParticleEffect;DDDDDD)V"))
-    private boolean evade$allPotionSwirls(World world, ParticleEffect effect, double x, double y, double z,
+    @WrapWithCondition(method = "tickEffects", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/world/level/Level;addParticle(Lnet/minecraft/core/particles/ParticleOptions;DDDDDD)V"))
+    private boolean evade$allPotionSwirls(Level world, ParticleOptions effect, double x, double y, double z,
                                           double vx, double vy, double vz) {
         return Guard.test(Particles.class, "potion swirls", () -> !Particles.hidesAllPotionSwirls(), true);
     }

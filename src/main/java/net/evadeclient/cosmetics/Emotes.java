@@ -1,13 +1,14 @@
 package net.evadeclient.cosmetics;
 
+import net.evadeclient.util.Swing;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import net.evadeclient.util.Notifications;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.model.ModelPart;
-import net.minecraft.client.option.Perspective;
-import net.minecraft.client.render.entity.model.PlayerEntityModel;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.client.CameraType;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.model.player.PlayerModel;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
@@ -81,8 +82,8 @@ public final class Emotes {
     private static Playing current;
     /** Why the last emote ended early (tests). */
     public static String lastStop = "";
-    private static Vec3d startPos;
-    private static Perspective savedPerspective;
+    private static Vec3 startPos;
+    private static CameraType savedPerspective;
     private static boolean switchedCamera;
     /** Test hook: no camera switch. */
     public static boolean moveCamera = true;
@@ -95,7 +96,7 @@ public final class Emotes {
 
     /** Starts an owned emote. Render thread. */
     public static boolean play(CosmeticItem item) {
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
         if (item == null || item.slot != Slot.EMOTE || mc.player == null) return false;
         if (!Wardrobe.owns(item.id)) { Notifications.push("Emotes", "You don't own " + item.name + " yet", false); return false; }
         CosmeticAssets.request(item);
@@ -104,10 +105,10 @@ public final class Emotes {
         stop();
         lastStop = "";
         current = new Playing(item, item.emote(), clock());
-        startPos = mc.player.getEntityPos();
-        if (moveCamera && mc.options.getPerspective() == Perspective.FIRST_PERSON) {
-            savedPerspective = mc.options.getPerspective();
-            mc.options.setPerspective(Perspective.THIRD_PERSON_FRONT);
+        startPos = mc.player.position();
+        if (moveCamera && mc.options.getCameraType() == CameraType.FIRST_PERSON) {
+            savedPerspective = mc.options.getCameraType();
+            mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
             switchedCamera = true;
         }
         return true;
@@ -117,23 +118,23 @@ public final class Emotes {
     public static void stop() {
         if (current == null) return;
         current = null;
-        MinecraftClient mc = MinecraftClient.getInstance();
-        if (switchedCamera && savedPerspective != null && mc.options != null) mc.options.setPerspective(savedPerspective);
+        Minecraft mc = Minecraft.getInstance();
+        if (switchedCamera && savedPerspective != null && mc.options != null) mc.options.setCameraType(savedPerspective);
         switchedCamera = false;
         savedPerspective = null;
     }
 
     /** Every tick: stop on movement, input, damage, or at the end of a one-shot emote. */
-    public static void tick(MinecraftClient mc) {
+    public static void tick(Minecraft mc) {
         if (current == null) return;
         var p = mc.player;
         if (p == null || !CosmeticsEngine.allowed()) { stop(); return; }
         if (current.time(clock()) < 0) { stop(); return; }
-        var in = p.input == null ? null : p.input.playerInput;
-        boolean input = in != null && (in.forward() || in.backward() || in.left() || in.right() || in.jump() || in.sneak());
-        boolean moved = startPos != null && p.getEntityPos().squaredDistanceTo(startPos) > 0.15 * 0.15;
+        var in = p.input == null ? null : p.input.keyPresses;
+        boolean input = in != null && (in.forward() || in.backward() || in.left() || in.right() || in.jump() || in.shift());
+        boolean moved = startPos != null && p.position().distanceToSqr(startPos) > 0.15 * 0.15;
         String why = input ? "input" : moved ? "moved" : p.hurtTime > 0 ? "damage" : p.isUsingItem() ? "using an item"
-                : p.handSwinging ? "swing" : p.isDead() ? "dead" : null;
+                : Swing.active(p) ? "swing" : p.isDeadOrDying() ? "dead" : null;
         if (why != null) { lastStop = why; stop(); return; }
         EmoteFx.tick(mc, current);
     }
@@ -144,7 +145,7 @@ public final class Emotes {
     private static final float[] TMP = new float[3];
 
     /** Poses the model for {@code playing} at the current time (after vanilla's angles). Any thread that renders. */
-    public static void apply(PlayerEntityModel model, Playing playing) {
+    public static void apply(PlayerModel model, Playing playing) {
         if (playing == null) return;
         float t = playing.time(clock());
         if (t < 0) return;
@@ -157,7 +158,7 @@ public final class Emotes {
         pose(model.rightLeg, playing.anim(), "rightLeg", t, w);
         pose(model.leftLeg, playing.anim(), "leftLeg", t, w);
         // the second skin layer (hat, jacket, sleeves, pants) are child parts, so they follow
-        root(model.getRootPart(), playing.anim(), t, w);
+        root(model.root(), playing.anim(), t, w);
     }
 
     private static final float HIP = 12f;
@@ -173,20 +174,20 @@ public final class Emotes {
         if (r == null && o == null) return;
         float pitch = r == null ? 0 : r[0] * DEG * w, yaw = r == null ? 0 : r[1] * DEG * w, roll = r == null ? 0 : r[2] * DEG * w;
         Vector3f c = new Quaternionf().rotationZYX(roll, yaw, pitch).transform(new Vector3f(0, HIP, 0));
-        root.originX = (o == null ? 0 : o[0] * w) - c.x;
-        root.originY = HIP + (o == null ? 0 : o[1] * w) - c.y;
-        root.originZ = (o == null ? 0 : o[2] * w) - c.z;
-        root.pitch = pitch;
-        root.yaw = yaw;
-        root.roll = roll;
+        root.x = (o == null ? 0 : o[0] * w) - c.x;
+        root.y = HIP + (o == null ? 0 : o[1] * w) - c.y;
+        root.z = (o == null ? 0 : o[2] * w) - c.z;
+        root.xRot = pitch;
+        root.yRot = yaw;
+        root.zRot = roll;
     }
 
     private static void pose(ModelPart part, Animation anim, String name, float t, float w) {
         float[] a = anim.sample(name, t, TMP);
         if (a == null) return;
-        part.pitch += (a[0] * DEG - part.pitch) * w;
-        part.yaw += (a[1] * DEG - part.yaw) * w;
-        part.roll += (a[2] * DEG - part.roll) * w;
+        part.xRot += (a[0] * DEG - part.xRot) * w;
+        part.yRot += (a[1] * DEG - part.yRot) * w;
+        part.zRot += (a[2] * DEG - part.zRot) * w;
     }
 
     /** The emote to show on a preview model (the Wardrobe), looping from {@code since}. */

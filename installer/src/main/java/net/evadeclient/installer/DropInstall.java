@@ -76,8 +76,8 @@ final class DropInstall {
         if ("server".equals(env)) return Verdict.no(title, "It's a server-only mod");
         if (o.has("depends") && o.get("depends").isJsonObject() && o.getAsJsonObject("depends").has("minecraft")) {
             JsonElement mc = o.getAsJsonObject("depends").get("minecraft");
-            if (!VersionCheck.allows(mc, InstallerCore.MC_VERSION))
-                return Verdict.no(title, "It's made for Minecraft " + VersionCheck.describe(mc) + ", not " + InstallerCore.MC_VERSION);
+            if (!VersionCheck.allows(mc, InstallerCore.mc()))
+                return Verdict.no(title, "It's made for Minecraft " + VersionCheck.describe(mc) + ", not " + InstallerCore.mc());
         }
         String id = InstallerCore.str(o, "id");
         if ("evade".equals(id) || "evadeclient".equals(id) || "fabric-api".equals(id) || "fabric".equals(id))

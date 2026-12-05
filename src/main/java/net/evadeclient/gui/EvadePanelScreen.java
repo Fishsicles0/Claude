@@ -1,5 +1,6 @@
 package net.evadeclient.gui;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import net.evadeclient.EvadeClient;
 import net.evadeclient.gui.kit.Button;
 import net.evadeclient.gui.kit.Kit;
@@ -14,13 +15,12 @@ import net.evadeclient.util.Theme;
 import net.evadeclient.util.Tokens;
 import net.evadeclient.util.UiFont;
 import net.evadeclient.util.UiFont.Role;
-import net.minecraft.client.gui.Click;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.input.CharInput;
-import net.minecraft.client.input.KeyInput;
-import net.minecraft.text.Text;
-import org.lwjgl.glfw.GLFW;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.CharacterEvent;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.network.chat.Component;
 
 import java.util.function.IntConsumer;
 
@@ -66,7 +66,7 @@ public abstract class EvadePanelScreen extends Screen {
     protected static final int SECONDARY = 0, PRIMARY = 1, DANGER = 2, GHOST = 3, SELECTED = 4, GHOST_DANGER = 5;
 
     protected EvadePanelScreen(String title, Screen parent) {
-        super(Text.literal(title));
+        super(Component.literal(title));
         this.parent = parent;
     }
 
@@ -82,9 +82,9 @@ public abstract class EvadePanelScreen extends Screen {
         if (openedAt == 0) { openedAt = System.currentTimeMillis(); listAt = openedAt; }
     }
 
-    @Override public boolean shouldPause() { return false; }
+    @Override public boolean isPauseScreen() { return false; }
 
-    @Override public void close() { if (client != null) client.setScreen(parent); }
+    @Override public void onClose() { if (minecraft != null) minecraft.setScreen(parent); }
 
     // ------------------------------------------------------------------ to implement
 
@@ -104,27 +104,27 @@ public abstract class EvadePanelScreen extends Screen {
     protected String searchHint() { return "Search"; }
 
     /** Draw the header's right side (buttons, chips) ending at {@code right}; {@code y} is the top of a 20 px row. */
-    protected void renderHeaderRight(DrawContext ctx, int right, int y, int mx, int my) {}
+    protected void renderHeaderRight(GuiGraphics ctx, int right, int y, int mx, int my) {}
 
     /** Draw toolbar controls right of the search field, from {@code x} to {@code right}, in a 24 px row at {@code y}. */
-    protected void renderToolbar(DrawContext ctx, int x, int y, int right, int mx, int my) {}
+    protected void renderToolbar(GuiGraphics ctx, int x, int y, int right, int mx, int my) {}
 
     /** Draw the scrolling content starting at {@code top} (already offset by the scroll); return its total height. */
-    protected abstract int renderContent(DrawContext ctx, int top, int mx, int my);
+    protected abstract int renderContent(GuiGraphics ctx, int top, int mx, int my);
 
     /** Height of the footer bar under the content (0: none). */
     protected int footerHeight() { return 0; }
 
     /** Draw the footer bar's content between x1 and x2, {@code y} being the top of the bar. */
-    protected void renderFooter(DrawContext ctx, int x1, int y, int x2, int mx, int my) {}
+    protected void renderFooter(GuiGraphics ctx, int x1, int y, int x2, int mx, int my) {}
 
     /** Draw anything over the content (a toast-like bar, a popup). */
-    protected void renderOverlay(DrawContext ctx, int mx, int my) {}
+    protected void renderOverlay(GuiGraphics ctx, int mx, int my) {}
 
     // ------------------------------------------------------------------ frame
 
     @Override
-    public void renderBackground(DrawContext ctx, int mouseX, int mouseY, float delta) {
+    public void renderBackground(GuiGraphics ctx, int mouseX, int mouseY, float delta) {
         ClientSettings s = settings();
         if (s != null) s.applyTheme();
         if (s == null || s.blur.get()) super.renderBackground(ctx, mouseX, mouseY, delta);
@@ -157,19 +157,19 @@ public abstract class EvadePanelScreen extends Screen {
     protected double dx(double guiX) { return guiX / vs; }
     protected double dy(double guiY) { return guiY / vs; }
 
-    private Click design(Click c) { return vs == 1f ? c : new Click(c.x() / vs, c.y() / vs, c.buttonInfo()); }
+    private MouseButtonEvent design(MouseButtonEvent c) { return vs == 1f ? c : new MouseButtonEvent(c.x() / vs, c.y() / vs, c.buttonInfo()); }
 
     @Override
-    public void render(DrawContext ctx, int mx, int my, float delta) {
+    public void render(GuiGraphics ctx, int mx, int my, float delta) {
         // Laid out in design px at a whole number of device px each (the menu's fit): on small windows 1 device px
         // per design px with the compact layout, instead of 2 overflowing the window.
-        PanelFit fit = PanelFit.of(client);
+        PanelFit fit = PanelFit.of(minecraft);
         vs = (float) fit.vs();
         compact = fit.compact();
         int realW = width, realH = height;
         width = Math.round(realW / vs);
         height = Math.round(realH / vs);
-        var mm = ctx.getMatrices();
+        var mm = ctx.pose();
         mm.pushMatrix();
         mm.scale(vs, vs);
         UiFont.designG = fit.fontG();
@@ -186,7 +186,7 @@ public abstract class EvadePanelScreen extends Screen {
         }
     }
 
-    private void renderPanel(DrawContext ctx, int mx, int my, float delta) {
+    private void renderPanel(GuiGraphics ctx, int mx, int my, float delta) {
         super.render(ctx, mx, my, delta);
         anims = Motion.level() != Motion.Level.OFF;
         kit.begin(ctx, mx, my);
@@ -214,7 +214,7 @@ public abstract class EvadePanelScreen extends Screen {
         float base = Theme.fade;
         float a = openFade(), rise = openRise();
         Theme.fade = base * a;
-        var m = ctx.getMatrices();
+        var m = ctx.pose();
         m.pushMatrix();
         try {
             if (rise < 1f) {
@@ -260,7 +260,7 @@ public abstract class EvadePanelScreen extends Screen {
     }
 
     /** The glass window, its shadows and the faint accent light along its bottom edge. */
-    private void drawWindow(DrawContext ctx) {
+    private void drawWindow(GuiGraphics ctx) {
         if (Paint.gpu() && Tokens.glows() && kit.glow())
             UiShape.glow(ctx, wx + ww * 0.2f, wy + wh - 6, wx + ww * 0.8f, wy + wh, 6, 22, Theme.alpha(Tokens.A600, 0.10f));
         Surface.window(kit, wx, wy, wx + ww, wy + wh);
@@ -269,11 +269,11 @@ public abstract class EvadePanelScreen extends Screen {
     /** Whether the header shows the window title (the setup wizard puts its own eyebrow in the content). */
     protected boolean showTitle() { return true; }
 
-    private void drawHeader(DrawContext ctx, int mx, int my) {
+    private void drawHeader(GuiGraphics ctx, int mx, int my) {
         int hx = wx + Surface.PAD - 4, mid = wy + HEAD_H / 2;
         int tx = wx + Surface.PAD;
         if (parent != null) {
-            Button.icon(kit, "panel#back", hx, mid - 12, 24, "chevron_l", "Back", true, this::close);
+            Button.icon(kit, "panel#back", hx, mid - 12, 24, "chevron_l", "Back", true, this::onClose);
             tx = hx + 24 + Tokens.S3;
         }
         String icon = headerIcon();
@@ -284,7 +284,7 @@ public abstract class EvadePanelScreen extends Screen {
         }
         // The close x is always there (one chrome dialect for every window and dialog).
         int right = wx + ww - Surface.PAD + 4 - 24;
-        Button.icon(kit, "panel#close", right, mid - 12, 24, "close", "Close (Esc)", true, this::close);
+        Button.icon(kit, "panel#close", right, mid - 12, 24, "close", "Close (Esc)", true, this::onClose);
         right -= Tokens.S4;
         String sub = subtitle();
         String t = title.getString();
@@ -312,7 +312,7 @@ public abstract class EvadePanelScreen extends Screen {
     /** Header actions drawn by hand report how far left they reach (so the subtitle stops before them). */
     protected void headerReach(int x) { headerRightX = Math.min(headerRightX, x); }
 
-    private void drawToolbar(DrawContext ctx, int mx, int my) {
+    private void drawToolbar(GuiGraphics ctx, int mx, int my) {
         int y = wy + HEAD_H + 10;
         int w = Math.min(SearchField.MAX_W, Math.max(160, cw * 11 / 20));
         search = SearchField.draw(kit, "search", cx, y, w, searchHint(), "Ctrl F", true);
@@ -355,11 +355,11 @@ public abstract class EvadePanelScreen extends Screen {
     /** Replay the row entrance (a new page of content). */
     protected void restartEntrance() { listAt = System.currentTimeMillis(); }
 
-    protected void text(DrawContext ctx, String s, int x, int y, int color, Role r) {
-        UiFont.draw(ctx, textRenderer, s, x, y, color, r, smooth);
+    protected void text(GuiGraphics ctx, String s, int x, int y, int color, Role r) {
+        UiFont.draw(ctx, font, s, x, y, color, r, smooth);
     }
 
-    protected int width(String s, Role r) { return UiFont.width(textRenderer, s, kit.role(r), smooth); }
+    protected int width(String s, Role r) { return UiFont.width(font, s, kit.role(r), smooth); }
 
     protected String ellipsize(String s, Role r, int max) {
         if (max <= 0) return "";
@@ -381,7 +381,7 @@ public abstract class EvadePanelScreen extends Screen {
      * {@link #DANGER}, {@link #GHOST} or {@link #SELECTED} (a secondary that is switched on). {@code action} gets the
      * mouse button (0 left, 1 right).
      */
-    protected int button(DrawContext ctx, String id, String label, int right, int y, int mx, int my, int style, IntConsumer action) {
+    protected int button(GuiGraphics ctx, String id, String label, int right, int y, int mx, int my, int style, IntConsumer action) {
         return button(id, label, null, right, y - 2, style, action);
     }
 
@@ -536,21 +536,21 @@ public abstract class EvadePanelScreen extends Screen {
     // ------------------------------------------------------------------ input
 
     @Override
-    public boolean mouseClicked(Click click, boolean doubled) {
-        Click d = design(click);
+    public boolean mouseClicked(MouseButtonEvent click, boolean doubled) {
+        MouseButtonEvent d = design(click);
         if (kit.mouseClicked(d.x(), d.y(), d.button())) return true;
         return super.mouseClicked(d, doubled);
     }
 
     @Override
-    public boolean mouseReleased(Click click) {
-        Click d = design(click);
+    public boolean mouseReleased(MouseButtonEvent click) {
+        MouseButtonEvent d = design(click);
         return kit.mouseReleased(d.x(), d.y(), d.button()) || super.mouseReleased(d);
     }
 
     @Override
-    public boolean mouseDragged(Click click, double dx, double dy) {
-        Click d = design(click);
+    public boolean mouseDragged(MouseButtonEvent click, double dx, double dy) {
+        MouseButtonEvent d = design(click);
         return kit.mouseDragged(d.x(), d.y(), d.button()) || super.mouseDragged(d, dx / vs, dy / vs);
     }
 
@@ -562,30 +562,30 @@ public abstract class EvadePanelScreen extends Screen {
     }
 
     @Override
-    public boolean keyPressed(KeyInput input) {
+    public boolean keyPressed(KeyEvent input) {
         int key = input.key();
-        boolean ctrl = (input.modifiers() & (GLFW.GLFW_MOD_CONTROL | GLFW.GLFW_MOD_SUPER)) != 0;
-        if (key == GLFW.GLFW_KEY_F && ctrl && hasSearch()) { kit.focus("search", true); return true; }
+        boolean ctrl = (input.modifiers() & (InputConstants.MOD_CONTROL | InputConstants.MOD_SUPER)) != 0;
+        if (key == InputConstants.KEY_F && ctrl && hasSearch()) { kit.focus("search", true); return true; }
         if (kit.keyPressed(key, input.modifiers())) return true;
         if (searchFocused()) {
-            if (key == GLFW.GLFW_KEY_ESCAPE || key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER) {
+            if (key == InputConstants.KEY_ESCAPE || key == InputConstants.KEY_RETURN || key == InputConstants.KEY_NUMPADENTER) {
                 kit.focus(null, false);
                 return true;
             }
         }
-        if (key == GLFW.GLFW_KEY_PAGE_DOWN || key == GLFW.GLFW_KEY_PAGE_UP) {
-            scrollTarget = Math.max(0, Math.min(maxScroll(), scrollTarget + (key == GLFW.GLFW_KEY_PAGE_DOWN ? ch - 30 : -(ch - 30))));
+        if (key == InputConstants.KEY_PAGEDOWN || key == InputConstants.KEY_PAGEUP) {
+            scrollTarget = Math.max(0, Math.min(maxScroll(), scrollTarget + (key == InputConstants.KEY_PAGEDOWN ? ch - 30 : -(ch - 30))));
             return true;
         }
         return super.keyPressed(input);
     }
 
     @Override
-    public boolean charTyped(CharInput input) {
+    public boolean charTyped(CharacterEvent input) {
         if (kit.charTyped(input.codepoint())) return true;
         // Typing anywhere starts a search.
-        if (hasSearch() && input.isValidChar()) {
-            String s = input.asString();
+        if (hasSearch() && input.isAllowedChatCharacter()) {
+            String s = input.codepointAsString();
             if (!s.isBlank()) {
                 kit.focus("search", false);
                 return kit.charTyped(input.codepoint());

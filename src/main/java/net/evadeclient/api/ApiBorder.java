@@ -3,8 +3,8 @@ package net.evadeclient.api;
 import com.google.gson.JsonObject;
 import net.evadeclient.render.RenderContext;
 import net.evadeclient.util.ColorUtil;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * A custom border a server draws ({@code border.set / clear}): a rectangle from (minX, minZ) to (maxX, maxZ), shown
@@ -55,11 +55,11 @@ public final class ApiBorder {
 
     static void render(RenderContext ctx) {
         if (!active) return;
-        MinecraftClient mc = MinecraftClient.getInstance();
-        if (mc.world == null) return;
-        Vec3d cam = ctx.cameraPos();
-        double y1 = Math.max(mc.world.getBottomY(), cam.y - HALF_HEIGHT);
-        double y2 = Math.min(mc.world.getTopYInclusive() + 1, cam.y + HALF_HEIGHT);
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null) return;
+        Vec3 cam = ctx.cameraPos();
+        double y1 = Math.max(mc.level.getMinY(), cam.y - HALF_HEIGHT);
+        double y2 = Math.min(mc.level.getMaxY() + 1, cam.y + HALF_HEIGHT);
         if (y2 <= y1) return;
         // West and east walls run along Z, north and south along X.
         wall(ctx, true, minX, cam.x, cam.z, minZ, maxZ, y1, y2);

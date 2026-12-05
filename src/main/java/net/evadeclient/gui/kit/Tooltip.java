@@ -4,10 +4,9 @@ import net.evadeclient.util.Theme;
 import net.evadeclient.util.Tokens;
 import net.evadeclient.util.UiFont;
 import net.evadeclient.util.UiFont.Role;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.font.TextRenderer;
-import net.minecraft.client.gui.DrawContext;
-
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -35,7 +34,7 @@ public final class Tooltip {
      *  {@link Kit} around its tooltip. */
     static int boundsW, boundsH;
 
-    public static void draw(DrawContext ctx, TextRenderer tr, boolean smooth, String text, String sub, int x1, int y1,
+    public static void draw(GuiGraphics ctx, Font tr, boolean smooth, String text, String sub, int x1, int y1,
                             int x2, int y2, float a) {
         List<String> lines = wrap(tr, smooth, text, Role.BODY, MAX_W - 2 * PAD_X);
         List<String> subLines = sub == null || sub.isEmpty() ? List.of() : wrap(tr, smooth, sub, Role.SMALL, MAX_W - 2 * PAD_X);
@@ -45,14 +44,14 @@ public final class Tooltip {
         w += 2 * PAD_X;
         int lh = 11, slh = 10;
         int h = 2 * PAD_Y + lines.size() * lh + (subLines.isEmpty() ? 0 : 3 + subLines.size() * slh) - 2;
-        int sw = boundsW > 0 ? boundsW : ctx.getScaledWindowWidth(), sh = boundsH > 0 ? boundsH : ctx.getScaledWindowHeight();
+        int sw = boundsW > 0 ? boundsW : ctx.guiWidth(), sh = boundsH > 0 ? boundsH : ctx.guiHeight();
         int x = Math.max(4, Math.min(sw - w - 4, (x1 + x2) / 2 - w / 2));
         int y = y1 - h - 6;
         boolean below = y < 4;
         if (below) y = Math.min(sh - h - 4, y2 + 6);
         float f = Theme.fade;
         Theme.fade = f * Math.max(0, Math.min(1, a));
-        var m = ctx.getMatrices();
+        var m = ctx.pose();
         m.pushMatrix();
         try {
             m.translate(0, Theme.snap(ctx, (1 - a) * (below ? 4 : -4)));
@@ -74,13 +73,13 @@ public final class Tooltip {
     }
 
     /** Draw for a mouse position only (vanilla tooltips): the target is a small box around the cursor. */
-    public static void drawAtMouse(DrawContext ctx, List<String> lines, int mx, int my) {
+    public static void drawAtMouse(GuiGraphics ctx, List<String> lines, int mx, int my) {
         drawFor(ctx, lines, mx - 6, my - 6, mx + 6, my + 14);
     }
 
     /** Draw vanilla tooltip lines for the target (x1, y1)-(x2, y2): the first line is the text, the rest the second
      *  paragraph. */
-    public static void drawFor(DrawContext ctx, List<String> lines, int x1, int y1, int x2, int y2) {
+    public static void drawFor(GuiGraphics ctx, List<String> lines, int x1, int y1, int x2, int y2) {
         if (lines.isEmpty()) return;
         Tokens.refresh();
         var cs = net.evadeclient.EvadeClient.modules == null ? null
@@ -89,10 +88,10 @@ public final class Tooltip {
         // Vanilla has already wrapped one sentence into several lines: join them and re-wrap in the smooth font.
         String first = String.join(" ", lines).replaceAll("\\s+", " ").strip();
         String rest = null;
-        draw(ctx, MinecraftClient.getInstance().textRenderer, smooth, first, rest, x1, y1, x2, y2, 1f);
+        draw(ctx, Minecraft.getInstance().font, smooth, first, rest, x1, y1, x2, y2, 1f);
     }
 
-    private static List<String> wrap(TextRenderer tr, boolean smooth, String s, Role r, int max) {
+    private static List<String> wrap(Font tr, boolean smooth, String s, Role r, int max) {
         List<String> out = new ArrayList<>();
         for (String para : s.split("\n")) {
             StringBuilder line = new StringBuilder();

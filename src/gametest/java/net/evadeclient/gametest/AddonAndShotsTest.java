@@ -2,6 +2,7 @@ package net.evadeclient.gametest;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.mojang.blaze3d.platform.NativeImage;
 import net.evadeclient.EvadeClient;
 import net.evadeclient.addon.AddonModule;
 import net.evadeclient.addon.EvadeAddons;
@@ -19,8 +20,6 @@ import net.evadeclient.util.Screenshots;
 import net.evadeclient.util.ServerRules;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
-import net.minecraft.client.texture.NativeImage;
-
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -157,7 +156,7 @@ public final class AddonAndShotsTest {
         ctx.setScreen(() -> new HudEditorScreen(null));
         ctx.waitTicks(2);
         String ed = ctx.computeOnClient(c -> {
-            var s = (HudEditorScreen) c.currentScreen;
+            var s = (HudEditorScreen) c.screen;
             HudElementModule fps = EvadeClient.modules.get(FpsHud.class), ping = EvadeClient.modules.get(PingHud.class);
             fps.setEnabled(true);
             ping.setEnabled(true);
@@ -224,19 +223,19 @@ public final class AddonAndShotsTest {
 
             // the screen: lists, loads thumbnails and the full view, deletes with undo
             ctx.setScreen(() -> new ScreenshotGalleryScreen(null));
-            ctx.waitFor(c -> c.currentScreen instanceof ScreenshotGalleryScreen s && s.loadedForTest(), 200);
+            ctx.waitFor(c -> c.screen instanceof ScreenshotGalleryScreen s && s.loadedForTest(), 200);
             Path fb = b;
-            ctx.waitFor(c -> ((ScreenshotGalleryScreen) c.currentScreen).thumbReadyForTest(fb.getFileName().toString()), 200);
+            ctx.waitFor(c -> ((ScreenshotGalleryScreen) c.screen).thumbReadyForTest(fb.getFileName().toString()), 200);
             check(true, "Screenshot gallery: opens, lists the folder and loads thumbnails in the background");
-            int idx = ctx.computeOnClient(c -> indexOf(((ScreenshotGalleryScreen) c.currentScreen).shotsForTest(), fb));
-            ctx.runOnClient(c -> ((ScreenshotGalleryScreen) c.currentScreen).openViewForTest(idx));
-            ctx.waitFor(c -> ((ScreenshotGalleryScreen) c.currentScreen).fullReadyForTest(), 200);
+            int idx = ctx.computeOnClient(c -> indexOf(((ScreenshotGalleryScreen) c.screen).shotsForTest(), fb));
+            ctx.runOnClient(c -> ((ScreenshotGalleryScreen) c.screen).openViewForTest(idx));
+            ctx.waitFor(c -> ((ScreenshotGalleryScreen) c.screen).fullReadyForTest(), 200);
             check(true, "Screenshot gallery: the full view loads the image");
             ctx.takeScreenshot("evade-screenshot-gallery");
-            ctx.runOnClient(c -> ((ScreenshotGalleryScreen) c.currentScreen).deleteCurrentForTest());
-            ctx.waitFor(c -> ((ScreenshotGalleryScreen) c.currentScreen).hasUndoForTest(), 100);
+            ctx.runOnClient(c -> ((ScreenshotGalleryScreen) c.screen).deleteCurrentForTest());
+            ctx.waitFor(c -> ((ScreenshotGalleryScreen) c.screen).hasUndoForTest(), 100);
             check(!Files.exists(b), "Screenshot gallery: Delete moves the screenshot to the trash");
-            ctx.runOnClient(c -> ((ScreenshotGalleryScreen) c.currentScreen).undo());
+            ctx.runOnClient(c -> ((ScreenshotGalleryScreen) c.screen).undo());
             ctx.waitFor(c -> Files.exists(fb), 100);
             check(Files.exists(b), "Screenshot gallery: Undo brings it back");
             ctx.waitTicks(5);
@@ -261,8 +260,8 @@ public final class AddonAndShotsTest {
 
     private static void writePng(Path p, int argb) throws Exception {
         try (NativeImage img = new NativeImage(320, 180, false)) {
-            for (int y = 0; y < 180; y++) for (int x = 0; x < 320; x++) img.setColorArgb(x, y, (x / 40 + y / 45) % 2 == 0 ? argb : 0xFF101014);
-            img.writeTo(p);
+            for (int y = 0; y < 180; y++) for (int x = 0; x < 320; x++) img.setPixel(x, y, (x / 40 + y / 45) % 2 == 0 ? argb : 0xFF101014);
+            img.writeToFile(p);
         }
     }
 }

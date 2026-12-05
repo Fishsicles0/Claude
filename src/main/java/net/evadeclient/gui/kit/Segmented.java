@@ -1,10 +1,10 @@
 package net.evadeclient.gui.kit;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import net.evadeclient.gui.Motion;
 import net.evadeclient.util.Theme;
 import net.evadeclient.util.Tokens;
 import net.evadeclient.util.UiFont.Role;
-import org.lwjgl.glfw.GLFW;
 
 import java.util.List;
 import java.util.function.Consumer;
@@ -77,8 +77,8 @@ public final class Segmented {
             k.hit(id, x, y, x, y, () -> {});
             int sel = Math.max(0, options.indexOf(selected)), n = options.size();
             k.onKey(id, (key, mods) -> {
-                if (key == GLFW.GLFW_KEY_LEFT) { onPick.accept(options.get(Math.max(0, sel - 1))); return true; }
-                if (key == GLFW.GLFW_KEY_RIGHT) { onPick.accept(options.get(Math.min(n - 1, sel + 1))); return true; }
+                if (key == InputConstants.KEY_LEFT) { onPick.accept(options.get(Math.max(0, sel - 1))); return true; }
+                if (key == InputConstants.KEY_RIGHT) { onPick.accept(options.get(Math.min(n - 1, sel + 1))); return true; }
                 return false;
             });
         }

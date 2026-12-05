@@ -11,3 +11,4 @@ libs/test-mods/
 .wrangler/
 __pycache__/
 libJNativeHook-*
+versions/*/libs/test-mods/

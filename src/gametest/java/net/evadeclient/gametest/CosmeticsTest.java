@@ -1,5 +1,6 @@
 package net.evadeclient.gametest;
 
+import net.evadeclient.util.GameUi;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.authlib.GameProfile;
@@ -25,10 +26,9 @@ import net.evadeclient.util.FrameStats;
 import net.evadeclient.util.ServerRules;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
-import net.minecraft.client.network.OtherClientPlayerEntity;
-import net.minecraft.client.option.Perspective;
-import net.minecraft.client.gui.screen.TitleScreen;
-
+import net.minecraft.client.CameraType;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.player.RemotePlayer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -137,18 +137,18 @@ public final class CosmeticsTest {
 
         // ---- a second player next to you
         ctx.runOnClient(c -> {
-            OtherClientPlayerEntity bot = new OtherClientPlayerEntity(c.world, new GameProfile(BOT, "CosmeticBot"));
+            RemotePlayer bot = new RemotePlayer(c.level, new GameProfile(BOT, "CosmeticBot"));
             bot.setId(BOT_ID);
             double x = c.player.getX() + 1.6, y = c.player.getY(), z = c.player.getZ() + 0.4;
-            bot.refreshPositionAndAngles(x, y, z, 160f, 0f);
-            bot.lastX = x; bot.lastY = y; bot.lastZ = z;
-            bot.setBodyYaw(160f);
-            bot.setHeadYaw(160f);
-            c.world.addEntity(bot);
-            c.player.setYaw(0f);
-            c.player.setPitch(0f);
-            c.options.setPerspective(Perspective.THIRD_PERSON_BACK);
-            c.options.hudHidden = true;
+            bot.snapTo(x, y, z, 160f, 0f);
+            bot.xo = x; bot.yo = y; bot.zo = z;
+            bot.setYBodyRot(160f);
+            bot.setYHeadRot(160f);
+            c.level.addEntity(bot);
+            c.player.setYRot(0f);
+            c.player.setXRot(0f);
+            c.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+            GameUi.setHudHidden(true);
         });
         ctx.waitTicks(5);
 
@@ -161,23 +161,23 @@ public final class CosmeticsTest {
                 check(Wardrobe.equip(slot, id, -1), "Cosmetics: equip " + id);
                 PlayerCosmetics.putForTest(BOT, Wardrobe.equipped());
                 boolean front = slot == Slot.HAT || slot == Slot.MASK || slot == Slot.PET || slot == Slot.AURA || slot == Slot.EMOTE;
-                c.options.setPerspective(slot == Slot.ITEM_SKIN ? Perspective.FIRST_PERSON : front ? Perspective.THIRD_PERSON_FRONT : Perspective.THIRD_PERSON_BACK);
+                c.options.setCameraType(slot == Slot.ITEM_SKIN ? CameraType.FIRST_PERSON : front ? CameraType.THIRD_PERSON_FRONT : CameraType.THIRD_PERSON_BACK);
                 CosmeticsPerf.takeDrawn();
                 CosmeticFx.takeSpawned();
                 // earlier tests may leave you sneaking (toggle sneak) or "in combat"; auras pause then, by design
-                c.options.sneakKey.setPressed(false);
-                if (c.player != null) c.player.setSneaking(false);
+                c.options.keyShift.setDown(false);
+                if (c.player != null) c.player.setShiftKeyDown(false);
                 net.evadeclient.util.Combat.reset();
             });
             if (slot == Slot.AURA || slot == Slot.TRAIL) server.runCommand("effect clear @a");
             if (slot == Slot.ITEM_SKIN) {
                 server.runCommand("tp @a 0 -60 0 0 0");
                 server.runCommand("item replace entity @a weapon.mainhand with minecraft:diamond_sword");
-                ctx.runOnClient(c -> c.options.hudHidden = false);   // F1 hides your hand and item
+                ctx.runOnClient(c -> GameUi.setHudHidden(false));   // F1 hides your hand and item
             }
             if (slot == Slot.EMOTE) ctx.runOnClient(c -> check(Emotes.play(CosmeticsCatalog.get(id)), "Cosmetics: emote " + id + " plays"));
             if (slot == Slot.TRAIL) for (int i = 0; i < 8; i++) { server.runCommand("execute as @a at @s run tp @s ~0.3 ~ ~"); ctx.waitTicks(1); }
-            if (slot == Slot.KILL_EFFECT) ctx.runOnClient(c -> check(CosmeticFx.kill(c.player.getEntityPos().add(1.5, 0, 2)), "Cosmetics: kill effect plays"));
+            if (slot == Slot.KILL_EFFECT) ctx.runOnClient(c -> check(CosmeticFx.kill(c.player.position().add(1.5, 0, 2)), "Cosmetics: kill effect plays"));
             if (slot == Slot.WIN_EFFECT) ctx.runOnClient(c -> { CosmeticFx.resetWinCooldownForTest(); CosmeticFx.onMessage("You won the game!"); });
             ctx.waitTicks(slot == Slot.WIN_EFFECT ? 25 : slot == Slot.ITEM_SKIN ? 40 : slot == Slot.AURA ? 30 : 8);
             long drawn = ctx.computeOnClient(c -> CosmeticsPerf.takeDrawn());
@@ -187,14 +187,14 @@ public final class CosmeticsTest {
                 case ITEM -> check(drawn > 0, "Cosmetics: " + id + " replaces your sword in first person (" + drawn + " draws)");
                 case PARTICLES, EFFECT -> check(spawned > 0, "Cosmetics: " + id + " spawns particles (" + spawned + ")");
             }
-            if (slot == Slot.AURA) check(spawned > 0, "Cosmetics: aura " + id + " spawns a few motes (" + spawned + ")" + (spawned > 0 ? "" : ctx.computeOnClient(c -> " sneaking=" + c.player.isSneaking() + " invisible=" + c.player.isInvisible() + " combat=" + net.evadeclient.util.Combat.active() + " showMine=" + EvadeClient.modules.get(net.evadeclient.module.misc.Cosmetics.class).showMine.get() + " enabled=" + EvadeClient.modules.get(net.evadeclient.module.misc.Cosmetics.class).isEnabled() + " worn=" + Wardrobe.renderLoadout().get(Slot.AURA) + " equipped=" + Wardrobe.equipped().get(Slot.AURA) + " owns=" + Wardrobe.owns(id) + " item=" + (CosmeticsCatalog.get(id) == null ? "null" : CosmeticsCatalog.get(id).bundled + "/" + (CosmeticsCatalog.get(id).fx() != null)) + " spawnedTotal=" + net.evadeclient.cosmetics.CosmeticFx.takeSpawned())));
+            if (slot == Slot.AURA) check(spawned > 0, "Cosmetics: aura " + id + " spawns a few motes (" + spawned + ")" + (spawned > 0 ? "" : ctx.computeOnClient(c -> " sneaking=" + c.player.isShiftKeyDown() + " invisible=" + c.player.isInvisible() + " combat=" + net.evadeclient.util.Combat.active() + " showMine=" + EvadeClient.modules.get(net.evadeclient.module.misc.Cosmetics.class).showMine.get() + " enabled=" + EvadeClient.modules.get(net.evadeclient.module.misc.Cosmetics.class).isEnabled() + " worn=" + Wardrobe.renderLoadout().get(Slot.AURA) + " equipped=" + Wardrobe.equipped().get(Slot.AURA) + " owns=" + Wardrobe.owns(id) + " item=" + (CosmeticsCatalog.get(id) == null ? "null" : CosmeticsCatalog.get(id).bundled + "/" + (CosmeticsCatalog.get(id).fx() != null)) + " spawnedTotal=" + net.evadeclient.cosmetics.CosmeticFx.takeSpawned())));
             ctx.takeScreenshot("cosmetic-" + id);
             if (slot == Slot.EMOTE) ctx.runOnClient(c -> Emotes.stop());
             if (slot == Slot.ITEM_SKIN) {
-                ctx.runOnClient(c -> c.options.setPerspective(Perspective.THIRD_PERSON_FRONT));
+                ctx.runOnClient(c -> c.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
                 ctx.waitTicks(3);
                 ctx.takeScreenshot("cosmetic-" + id + "-third-person");
-                server.runCommand("clear @a"); ctx.runOnClient(c -> c.options.hudHidden = true); }
+                server.runCommand("clear @a"); ctx.runOnClient(c -> GameUi.setHudHidden(true)); }
             if (slot == Slot.TRAIL) server.runCommand("tp @a 0 -60 0 0 0");
         }
         int wins = ctx.computeOnClient(c -> CosmeticFx.winEffects);
@@ -209,7 +209,7 @@ public final class CosmeticsTest {
             Wardrobe.equip(Slot.PET, "soul_wisp", -1);
             Wardrobe.equip(Slot.BACK, "lantern_pack", -1);
             PlayerCosmetics.putForTest(BOT, Wardrobe.equipped().with(Slot.WINGS, new Loadout.Worn("aurora_wings", -1)).with(Slot.CAPE, null));
-            c.options.setPerspective(Perspective.THIRD_PERSON_FRONT);
+            c.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
         });
         ctx.waitTicks(5);
         ctx.takeScreenshot("cosmetic-full-outfits");
@@ -225,15 +225,15 @@ public final class CosmeticsTest {
         long combat = drawnOver(ctx);
         ctx.runOnClient(c -> { Combat.reset(); Cosmetics.get().hideInCombat.set(false); });
         check(combat == 0, "Cosmetics: Hide In Combat hides everything during a fight");
-        ctx.runOnClient(c -> { Cosmetics.get().showMine.set(false); c.world.getEntityById(BOT_ID).setInvisible(true); });
+        ctx.runOnClient(c -> { Cosmetics.get().showMine.set(false); c.level.getEntity(BOT_ID).setInvisible(true); });
         long invisible = drawnOver(ctx);
-        ctx.runOnClient(c -> { Cosmetics.get().showMine.set(true); c.world.getEntityById(BOT_ID).setInvisible(false); });
+        ctx.runOnClient(c -> { Cosmetics.get().showMine.set(true); c.level.getEntity(BOT_ID).setInvisible(false); });
         check(invisible == 0, "Cosmetics: nothing is drawn on an invisible player");
         server.runCommand("item replace entity @a armor.head with minecraft:iron_helmet");
         ctx.waitTicks(3);
         boolean hatHidden = ctx.computeOnClient(c -> {
-            var st = c.getEntityRenderDispatcher().getRenderer(c.player).getAndUpdateRenderState(c.player, 1f);
-            var d = CosmeticsEngine.data((net.minecraft.client.render.entity.state.PlayerEntityRenderState) st);
+            var st = c.getEntityRenderDispatcher().getRenderer(c.player).createRenderState(c.player, 1f);
+            var d = CosmeticsEngine.data((net.minecraft.client.renderer.entity.state.AvatarRenderState) st);
             return d != null && !d.shows(Slot.HAT) && d.shows(Slot.CAPE);
         });
         server.runCommand("clear @a");
@@ -275,17 +275,17 @@ public final class CosmeticsTest {
                 + playing + ", " + still + " " + early + ", " + stopped + " " + moveStop + ")");
         boolean attackStops = ctx.computeOnClient(c -> { Emotes.play(CosmeticsCatalog.get("drum_solo")); Emotes.onAttack(); return Emotes.current() == null; });
         check(attackStops, "Cosmetics: attacking ends an emote");
-        int wheel = ctx.computeOnClient(c -> { EmoteWheelScreen.open(); int n = c.currentScreen instanceof EmoteWheelScreen w ? w.emotes().size() : -1; return n; });
+        int wheel = ctx.computeOnClient(c -> { EmoteWheelScreen.open(); int n = c.screen instanceof EmoteWheelScreen w ? w.emotes().size() : -1; return n; });
         ctx.takeScreenshot("cosmetic-emote-wheel");
         ctx.runOnClient(c -> c.setScreen(null));
         int ownedEmotes = ctx.computeOnClient(c -> (int) CosmeticsCatalog.forSlot(Slot.EMOTE).stream().filter(i -> Wardrobe.owns(i.id)).count());
         check(wheel == Math.min(8, ownedEmotes) && wheel >= 2, "Cosmetics: the emote wheel lists your emotes (" + wheel + " of " + ownedEmotes + ")");
 
         // ---- Wardrobe: opens, equips, colours, saves and wears an outfit, try-on for locked items
-        ctx.runOnClient(c -> { c.options.hudHidden = false; WardrobeScreen.openFromCurrent(); });
+        ctx.runOnClient(c -> { GameUi.setHudHidden(false); WardrobeScreen.openFromCurrent(); });
         ctx.waitTicks(5);
         String wardrobe = ctx.computeOnClient(c -> {
-            if (!(c.currentScreen instanceof WardrobeScreen w)) return "not open";
+            if (!(c.screen instanceof WardrobeScreen w)) return "not open";
             w.selectSlot(Slot.CAPE);
             w.clickItem(CosmeticsCatalog.get("chevron_standard"));
             w.applyColour(Slot.CAPE, 0x3BE37A);
@@ -305,20 +305,20 @@ public final class CosmeticsTest {
         ctx.takeScreenshot("cosmetic-wardrobe");
         // Tall hat + pet: nothing may be cut off at the top of the preview (checked on this screenshot).
         ctx.runOnClient(c -> {
-            WardrobeScreen w = (WardrobeScreen) c.currentScreen;
+            WardrobeScreen w = (WardrobeScreen) c.screen;
             w.selectSlot(Slot.HAT); w.clickItem(CosmeticsCatalog.get("witch_hat"));
             w.selectSlot(Slot.PET); w.clickItem(CosmeticsCatalog.get("baby_dragon"));
         });
         ctx.waitTicks(5);
         ctx.takeScreenshot("cosmetic-wardrobe-tall");
         ctx.runOnClient(c -> {
-            WardrobeScreen w = (WardrobeScreen) c.currentScreen;
+            WardrobeScreen w = (WardrobeScreen) c.screen;
             w.selectSlot(Slot.PET); w.clickItem(CosmeticsCatalog.get("baby_dragon"));
             w.selectSlot(Slot.HAT); w.clickItem(CosmeticsCatalog.get("comet_cap"));
         });
         ctx.waitTicks(2);
         String locked = ctx.computeOnClient(c -> {
-            WardrobeScreen w = (WardrobeScreen) c.currentScreen;
+            WardrobeScreen w = (WardrobeScreen) c.screen;
             Wardrobe.setTestMode(false);
             w.selectSlot(Slot.WINGS);
             w.clickItem(CosmeticsCatalog.get("aurora_wings"));
@@ -336,7 +336,7 @@ public final class CosmeticsTest {
             Cosmetics.get().command(new String[]{"wardrobe"});
         });
         ctx.waitTicks(3);
-        check(ctx.computeOnClient(c -> c.currentScreen instanceof WardrobeScreen), "Wardrobe: .wardrobe opens it");
+        check(ctx.computeOnClient(c -> c.screen instanceof WardrobeScreen), "Wardrobe: .wardrobe opens it");
 
         // ---- clean up
         ctx.runOnClient(c -> {
@@ -347,13 +347,13 @@ public final class CosmeticsTest {
             Emotes.moveCamera = true;
             CosmeticsApi.transport = CosmeticsApi.NETWORK;
             PlayerCosmetics.clear();
-            var bot = c.world.getEntityById(BOT_ID);
+            var bot = c.level.getEntity(BOT_ID);
             if (bot != null) bot.discard();
-            c.options.setPerspective(Perspective.FIRST_PERSON);
-            c.options.hudHidden = false;
+            c.options.setCameraType(CameraType.FIRST_PERSON);
+            GameUi.setHudHidden(false);
         });
         ctx.waitTicks(2);
-        check(ctx.computeOnClient(c -> !(c.currentScreen instanceof TitleScreen)), "Cosmetics: test cleaned up in game");
+        check(ctx.computeOnClient(c -> !(c.screen instanceof TitleScreen)), "Cosmetics: test cleaned up in game");
     }
 
     // ================================================================== engine v2 (animated / special items)
@@ -450,8 +450,8 @@ public final class CosmeticsTest {
             Wardrobe.resetForTest();
             if (!Cosmetics.get().isEnabled()) Cosmetics.get().setEnabled(true);
             PlayerCosmetics.putForTest(BOT, Loadout.EMPTY.with(Slot.CAPE, new Loadout.Worn(V2_CAPE, -1)).with(Slot.AURA, new Loadout.Worn(V2_AURA, -1)));
-            c.player.setYaw(0f);
-            c.options.setPerspective(Perspective.THIRD_PERSON_BACK);
+            c.player.setYRot(0f);
+            c.options.setCameraType(CameraType.THIRD_PERSON_BACK);
             CosmeticsPerf.takeDrawn();
             CosmeticFx.takeSpawned();
         });
@@ -466,7 +466,7 @@ public final class CosmeticsTest {
         long glow = ctx.computeOnClient(c -> CosmeticsPerf.glowParts) - glow0;
         int soft = ctx.computeOnClient(c -> net.evadeclient.cosmetics.SoftParticle.spawnedTotal) - soft0;
         int ups = ctx.computeOnClient(c -> CosmeticAssets.model(CosmeticsCatalog.get(V2_CAPE)).texture().uploads) - up0;
-        String why = ctx.computeOnClient(c -> "bot " + (c.world.getEntityById(BOT_ID) != null) + ", data " + (CosmeticsEngine.dataFor(BOT) != null)
+        String why = ctx.computeOnClient(c -> "bot " + (c.level.getEntity(BOT_ID) != null) + ", data " + (CosmeticsEngine.dataFor(BOT) != null)
                 + ", worn " + PlayerCosmetics.get(BOT) + ", on " + Cosmetics.get().isEnabled());
         check(drawn > 0 && glow > 0, "Cosmetics v2: the animated cape and its emissive layer are drawn in game (" + drawn + " draws, " + glow + " glow parts; " + why + ")");
         check(ups > 0 && ups <= 23 * 4, "Cosmetics v2: the frame advances in game, a bounded number of uploads (" + ups + " in ~23 ticks)");
@@ -479,10 +479,10 @@ public final class CosmeticsTest {
         float maxSwing = 0;
         for (int i = 0; i < 12; i++) {
             ctx.runOnClient(c -> {
-                var bot = c.world.getEntityById(BOT_ID);
+                var bot = c.level.getEntity(BOT_ID);
                 // walk forward along the way it faces
-                double yaw = Math.toRadians(bot.getYaw());
-                bot.setPosition(bot.getX() - Math.sin(yaw) * 0.28, bot.getY(), bot.getZ() + Math.cos(yaw) * 0.28);
+                double yaw = Math.toRadians(bot.getYRot());
+                bot.setPos(bot.getX() - Math.sin(yaw) * 0.28, bot.getY(), bot.getZ() + Math.cos(yaw) * 0.28);
             });
             ctx.waitTicks(1);
             float sw = ctx.computeOnClient(c -> CosmeticsEngine.dataFor(BOT).capeSwing);
@@ -499,14 +499,14 @@ public final class CosmeticsTest {
         ctx.waitTicks(20);
         float idleRate = ctx.computeOnClient(c -> CosmeticsEngine.dataFor(BOT).wingRate);
         ctx.takeScreenshot("cosmetic-v2-wings-idle");
-        ctx.runOnClient(c -> c.world.getEntityById(BOT_ID).setSprinting(true));
+        ctx.runOnClient(c -> c.level.getEntity(BOT_ID).setSprinting(true));
         ctx.waitTicks(25);
         float sprintRate = ctx.computeOnClient(c -> CosmeticsEngine.dataFor(BOT).wingRate);
-        ctx.runOnClient(c -> { var b = c.world.getEntityById(BOT_ID); b.setSprinting(false); b.setSneaking(true); b.setPose(net.minecraft.entity.EntityPose.CROUCHING); });
+        ctx.runOnClient(c -> { var b = c.level.getEntity(BOT_ID); b.setSprinting(false); b.setShiftKeyDown(true); b.setPose(net.minecraft.world.entity.Pose.CROUCHING); });
         ctx.waitTicks(15);
         float fold = ctx.computeOnClient(c -> CosmeticsEngine.dataFor(BOT).fold);
         ctx.takeScreenshot("cosmetic-v2-wings-folded");
-        ctx.runOnClient(c -> { var b = c.world.getEntityById(BOT_ID); b.setSneaking(false); b.setPose(net.minecraft.entity.EntityPose.STANDING); });
+        ctx.runOnClient(c -> { var b = c.level.getEntity(BOT_ID); b.setShiftKeyDown(false); b.setPose(net.minecraft.world.entity.Pose.STANDING); });
         check(sprintRate > idleRate * 1.4f, "Cosmetics v2: wings beat faster when sprinting (" + String.format("%.2f", idleRate) + " -> " + String.format("%.2f", sprintRate) + ")");
         check(fold > 0.9f, "Cosmetics v2: wings fold while sneaking (fold " + String.format("%.2f", fold) + ")");
 
@@ -541,15 +541,15 @@ public final class CosmeticsTest {
     /** A strip of {@code frames} w x h frames, each a different hue (the glow version: thin bright lines on black). */
     private static byte[] v2Strip(int w, int h, int frames, boolean glow) throws java.io.IOException {
         int[] hues = {0xFFE0303A, 0xFFF0A020, 0xFF30C0E0, 0xFF9050F0};
-        try (var img = new net.minecraft.client.texture.NativeImage(w, h * frames, false)) {
+        try (var img = new com.mojang.blaze3d.platform.NativeImage(w, h * frames, false)) {
             for (int f = 0; f < frames; f++) for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) {
                 int c;
                 if (glow) c = (y + f * 3) % 8 == 0 && x % 4 != 0 ? 0xFFFFFFFF & (hues[f % 4] | 0xFF000000) : 0xFF000000;
                 else c = ((x / 4 + y / 4) % 2 == 0) ? hues[f % 4] : (hues[f % 4] & 0xFF7F7F7F) | 0xFF000000;
-                img.setColorArgb(x, y + f * h, c);
+                img.setPixel(x, y + f * h, c);
             }
             Path tmp = Files.createTempFile("evade-v2", ".png");
-            img.writeTo(tmp);
+            img.writeToFile(tmp);
             byte[] b = Files.readAllBytes(tmp);
             Files.deleteIfExists(tmp);
             return b;

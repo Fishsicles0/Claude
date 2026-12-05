@@ -19,62 +19,61 @@ import net.evadeclient.setting.ModeSetting;
 import net.evadeclient.setting.NumberSetting;
 import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
 import net.fabricmc.fabric.api.client.rendering.v1.TooltipComponentCallback;
-import net.minecraft.block.AbstractFurnaceBlock;
-import net.minecraft.block.BarrelBlock;
-import net.minecraft.block.Block;
-import net.minecraft.block.BrewingStandBlock;
-import net.minecraft.block.ChestBlock;
-import net.minecraft.block.CrafterBlock;
-import net.minecraft.block.DecoratedPotBlock;
-import net.minecraft.block.DispenserBlock;
-import net.minecraft.block.HopperBlock;
-import net.minecraft.block.ShulkerBoxBlock;
-import net.minecraft.client.gui.screen.ingame.GenericContainerScreen;
-import net.minecraft.client.network.ServerInfo;
-import net.minecraft.client.gui.tooltip.TooltipComponent;
-import net.minecraft.component.DataComponentTypes;
-import net.minecraft.component.type.ConsumableComponent;
-import net.minecraft.block.entity.BannerPattern;
-import net.minecraft.component.type.BannerPatternsComponent;
-import net.minecraft.component.type.ContainerComponent;
-import net.minecraft.component.type.MapIdComponent;
-import net.minecraft.component.type.WritableBookContentComponent;
-import net.minecraft.component.type.WrittenBookContentComponent;
-import net.minecraft.item.BannerItem;
-import net.minecraft.registry.RegistryKeys;
-import net.minecraft.registry.tag.TagKey;
-import net.minecraft.component.type.FoodComponent;
-import net.minecraft.component.type.PotionContentsComponent;
-import net.minecraft.component.type.TooltipDisplayComponent;
-import net.minecraft.enchantment.Enchantment;
-import net.minecraft.enchantment.Enchantments;
-import net.minecraft.entity.effect.StatusEffect;
-import net.minecraft.entity.effect.StatusEffectInstance;
-import net.minecraft.entity.effect.StatusEffectUtil;
-import net.minecraft.item.BlockItem;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.item.consume.ApplyEffectsConsumeEffect;
-import net.minecraft.item.consume.ClearAllEffectsConsumeEffect;
-import net.minecraft.item.consume.ConsumeEffect;
-import net.minecraft.item.consume.RemoveEffectsConsumeEffect;
-import net.minecraft.item.consume.TeleportRandomlyConsumeEffect;
-import net.minecraft.item.tooltip.TooltipData;
-import net.minecraft.item.tooltip.TooltipType;
-import net.minecraft.registry.Registries;
-import net.minecraft.registry.entry.RegistryEntry;
-import net.minecraft.registry.tag.ItemTags;
-import net.minecraft.screen.GenericContainerScreenHandler;
-import net.minecraft.server.integrated.IntegratedServer;
-import net.minecraft.text.MutableText;
-import net.minecraft.text.Text;
-import net.minecraft.text.TranslatableTextContent;
-import net.minecraft.util.DyeColor;
-import net.minecraft.util.Formatting;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.gui.screens.inventory.ContainerScreen;
+import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
+import net.minecraft.client.multiplayer.ServerData;
+import net.minecraft.client.server.IntegratedServer;
+import net.minecraft.core.Holder;
+import net.minecraft.core.NonNullList;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.tags.TagKey;
 import net.minecraft.util.Util;
-import net.minecraft.util.collection.DefaultedList;
-
+import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffectUtil;
+import net.minecraft.world.food.FoodProperties;
+import net.minecraft.world.inventory.ChestMenu;
+import net.minecraft.world.inventory.tooltip.TooltipComponent;
+import net.minecraft.world.item.BannerItem;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.alchemy.PotionContents;
+import net.minecraft.world.item.component.Consumable;
+import net.minecraft.world.item.component.ItemContainerContents;
+import net.minecraft.world.item.component.TooltipDisplay;
+import net.minecraft.world.item.component.WritableBookContent;
+import net.minecraft.world.item.component.WrittenBookContent;
+import net.minecraft.world.item.consume_effects.ApplyStatusEffectsConsumeEffect;
+import net.minecraft.world.item.consume_effects.ClearAllStatusEffectsConsumeEffect;
+import net.minecraft.world.item.consume_effects.ConsumeEffect;
+import net.minecraft.world.item.consume_effects.RemoveStatusEffectsConsumeEffect;
+import net.minecraft.world.item.consume_effects.TeleportRandomlyConsumeEffect;
+import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.level.block.AbstractFurnaceBlock;
+import net.minecraft.world.level.block.BarrelBlock;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.BrewingStandBlock;
+import net.minecraft.world.level.block.ChestBlock;
+import net.minecraft.world.level.block.CrafterBlock;
+import net.minecraft.world.level.block.DecoratedPotBlock;
+import net.minecraft.world.level.block.DispenserBlock;
+import net.minecraft.world.level.block.HopperBlock;
+import net.minecraft.world.level.block.ShulkerBoxBlock;
+import net.minecraft.world.level.block.entity.BannerPattern;
+import net.minecraft.world.level.block.entity.BannerPatternLayers;
+import net.minecraft.world.level.saveddata.maps.MapId;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -171,7 +170,7 @@ public class BetterTooltips extends Module {
     private final Map<String, EnderSnapshot> enderChests = new HashMap<>();
 
     /** One-entry cache for the hovered container's preview (built every frame otherwise). */
-    private ContainerComponent cachedComponent;
+    private ItemContainerContents cachedComponent;
     private Item cachedItem;
     private String cachedKey;
     private ContainerPreviewData cachedData;
@@ -209,7 +208,7 @@ public class BetterTooltips extends Module {
         TooltipComponentCallback.EVENT.register(BetterTooltips::component);
     }
 
-    private static TooltipComponent component(TooltipData data) {
+    private static ClientTooltipComponent component(TooltipComponent data) {
         if (data instanceof ContainerPreviewData d) return new ContainerPreviewComponent(d);
         if (data instanceof FoodPreviewData f) return new FoodPreviewComponent(f);
         if (data instanceof MapPreviewData m) return new MapPreviewComponent(m);
@@ -250,23 +249,23 @@ public class BetterTooltips extends Module {
     /** Remembers your ender chest while its screen is open (contents can change while you look). */
     @Override
     public void onTick() {
-        if (!enderChestPreview.get() || !(mc.currentScreen instanceof GenericContainerScreen screen)) return;
-        if (!(screen.getTitle().getContent() instanceof TranslatableTextContent t) || !ENDER_CHEST_TITLE_KEY.equals(t.getKey())) return;
+        if (!enderChestPreview.get() || !(mc.screen instanceof ContainerScreen screen)) return;
+        if (!(screen.getTitle().getContents() instanceof TranslatableContents t) || !ENDER_CHEST_TITLE_KEY.equals(t.getKey())) return;
         String key = worldKey();
         if (key == null) return;
-        GenericContainerScreenHandler handler = screen.getScreenHandler();
-        int size = Math.min(handler.getRows() * 9, handler.getInventory().size());
+        ChestMenu handler = screen.getMenu();
+        int size = Math.min(handler.getRowCount() * 9, handler.getContainer().getContainerSize());
         List<ItemStack> copy = new ArrayList<>(size);
-        for (int i = 0; i < size; i++) copy.add(handler.getSlot(i).getStack().copy());
-        enderChests.put(key, new EnderSnapshot(List.copyOf(copy), Util.getMeasuringTimeMs()));
+        for (int i = 0; i < size; i++) copy.add(handler.getSlot(i).getItem().copy());
+        enderChests.put(key, new EnderSnapshot(List.copyOf(copy), Util.getMillis()));
     }
 
     /** The server you're on, or the singleplayer world; null when neither is known. */
     private static String worldKey() {
-        ServerInfo entry = mc.getCurrentServerEntry();
-        if (entry != null && entry.address != null) return "server:" + entry.address.toLowerCase(Locale.ROOT);
-        IntegratedServer server = mc.getServer();
-        if (server != null) return "world:" + server.getSaveProperties().getLevelName();
+        ServerData entry = mc.getCurrentServer();
+        if (entry != null && entry.ip != null) return "server:" + entry.ip.toLowerCase(Locale.ROOT);
+        IntegratedServer server = mc.getSingleplayerServer();
+        if (server != null) return "world:" + server.getWorldData().getLevelName();
         return null;
     }
 
@@ -276,7 +275,7 @@ public class BetterTooltips extends Module {
     }
 
     private static String ago(long seenAt) {
-        long s = Math.max(0, (Util.getMeasuringTimeMs() - seenAt) / 1000);
+        long s = Math.max(0, (Util.getMillis() - seenAt) / 1000);
         if (s < 60) return "just now";
         if (s < 3600) return (s / 60) + "m ago";
         if (s < 86400) return (s / 3600) + "h ago";
@@ -289,9 +288,9 @@ public class BetterTooltips extends Module {
      * The graphical part of a tooltip (ItemTooltipDataMixin, HEAD of Item.getTooltipData): a container's grid or
      * compact row, else the remembered ender chest, else food shanks. Null leaves the item's own (usually none).
      */
-    public static TooltipData tooltipData(ItemStack stack) {
+    public static TooltipComponent tooltipData(ItemStack stack) {
         BetterTooltips bt = active();
-        if (bt == null || stack.isEmpty() || !mc.isOnThread()) return null;
+        if (bt == null || stack.isEmpty() || !mc.isSameThread()) return null;
         try {
             return bt.data(stack);
         } catch (RuntimeException e) {
@@ -300,13 +299,13 @@ public class BetterTooltips extends Module {
         }
     }
 
-    private TooltipData data(ItemStack stack) {
-        TooltipDisplayComponent display = stack.getOrDefault(DataComponentTypes.TOOLTIP_DISPLAY, TooltipDisplayComponent.DEFAULT);
+    private TooltipComponent data(ItemStack stack) {
+        TooltipDisplay display = stack.getOrDefault(DataComponents.TOOLTIP_DISPLAY, TooltipDisplay.DEFAULT);
         if (display.hideTooltip()) return null;
-        boolean shift = mc.isShiftPressed();
+        boolean shift = mc.hasShiftDown();
 
-        ContainerComponent c = stack.get(DataComponentTypes.CONTAINER);
-        if (c != null && display.shouldDisplay(DataComponentTypes.CONTAINER)) {
+        ItemContainerContents c = stack.get(DataComponents.CONTAINER);
+        if (c != null && display.shows(DataComponents.CONTAINER)) {
             View v = view(false, shift);
             if (v == View.GRID || v == View.COMPACT) {
                 ContainerPreviewData d = containerData(stack, c, v);
@@ -314,22 +313,22 @@ public class BetterTooltips extends Module {
             }
         }
 
-        if (enderChestPreview.get() && stack.isOf(Items.ENDER_CHEST)) {
+        if (enderChestPreview.get() && stack.is(Items.ENDER_CHEST)) {
             View v = view(true, shift);
             EnderSnapshot snap = enderSnapshot();
             if (snap != null && !snap.isEmpty() && (v == View.GRID || v == View.COMPACT)) {
-                Text header = Text.literal("Last seen " + ago(snap.seenAt()));
+                Component header = Component.literal("Last seen " + ago(snap.seenAt()));
                 return v == View.GRID
                         ? new ContainerPreviewData(snap.stacks(), null, 9, 0, header, true)
                         : compactData(snap.stacks(), header, 0);
             }
         }
 
-        TooltipData preview = preview(stack, display);
+        TooltipComponent preview = preview(stack, display);
         if (preview != null) return preview;
 
         if (foodIcons(stack, display) && (!detailsNeedShift.get() || shift)) {
-            FoodComponent f = stack.get(DataComponentTypes.FOOD);
+            FoodProperties f = stack.get(DataComponents.FOOD);
             return new FoodPreviewData(f.nutrition(), f.saturation(), showSaturation.get());
         }
         return null;
@@ -339,28 +338,34 @@ public class BetterTooltips extends Module {
      * Map, book and banner previews, or null. Only from what the item itself carries (and map data the game already
      * has): nothing is asked of the server. A server's tooltip_display hiding a component hides its preview too.
      */
-    private TooltipData preview(ItemStack stack, TooltipDisplayComponent display) {
-        if (mapPreview.get() && stack.isOf(Items.FILLED_MAP) && mc.world != null) {
-            MapIdComponent id = stack.get(DataComponentTypes.MAP_ID);
-            if (id != null && mc.world.getMapState(id) != null) return new MapPreviewData(id, mapSize.getInt());
+    private TooltipComponent preview(ItemStack stack, TooltipDisplay display) {
+        if (mapPreview.get() && stack.is(Items.FILLED_MAP) && mc.level != null) {
+            MapId id = stack.get(DataComponents.MAP_ID);
+            if (id != null && mc.level.getMapData(id) != null) return new MapPreviewData(id, mapSize.getInt());
         }
         if (bookPreview.get()) {
-            WrittenBookContentComponent written = stack.get(DataComponentTypes.WRITTEN_BOOK_CONTENT);
-            if (written != null && !written.pages().isEmpty() && display.shouldDisplay(DataComponentTypes.WRITTEN_BOOK_CONTENT))
-                return new BookPreviewData(written.pages().get(0).get(mc.shouldFilterText()), written.pages().size());
-            WritableBookContentComponent writable = stack.get(DataComponentTypes.WRITABLE_BOOK_CONTENT);
-            if (writable != null && !writable.pages().isEmpty() && display.shouldDisplay(DataComponentTypes.WRITABLE_BOOK_CONTENT))
-                return new BookPreviewData(Text.literal(writable.pages().get(0).get(mc.shouldFilterText())), writable.pages().size());
+            WrittenBookContent written = stack.get(DataComponents.WRITTEN_BOOK_CONTENT);
+            if (written != null && !written.pages().isEmpty() && display.shows(DataComponents.WRITTEN_BOOK_CONTENT))
+                return new BookPreviewData(written.pages().get(0).get(mc.isTextFilteringEnabled()), written.pages().size());
+            WritableBookContent writable = stack.get(DataComponents.WRITABLE_BOOK_CONTENT);
+            if (writable != null && !writable.pages().isEmpty() && display.shows(DataComponents.WRITABLE_BOOK_CONTENT))
+                return new BookPreviewData(Component.literal(writable.pages().get(0).get(mc.isTextFilteringEnabled())), writable.pages().size());
         }
         if (bannerPreview.get()) {
-            if (stack.getItem() instanceof BannerItem banner && display.shouldDisplay(DataComponentTypes.BANNER_PATTERNS)) {
-                BannerPatternsComponent patterns = stack.getOrDefault(DataComponentTypes.BANNER_PATTERNS, BannerPatternsComponent.DEFAULT);
+            if (stack.getItem() instanceof BannerItem banner && display.shows(DataComponents.BANNER_PATTERNS)) {
+                BannerPatternLayers patterns = stack.getOrDefault(DataComponents.BANNER_PATTERNS, BannerPatternLayers.EMPTY);
                 if (!patterns.layers().isEmpty()) return new BannerPreviewData(banner.getColor(), patterns);
             }
-            TagKey<BannerPattern> provides = stack.get(DataComponentTypes.PROVIDES_BANNER_PATTERNS);
-            if (provides != null && mc.world != null) {
-                for (RegistryEntry<BannerPattern> p : mc.world.getRegistryManager().getOrThrow(RegistryKeys.BANNER_PATTERN).iterateEntries(provides)) {
-                    return new BannerPreviewData(DyeColor.WHITE, new BannerPatternsComponent.Builder().add(p, DyeColor.BLACK).build());
+            //#if MC26
+            //$$ var provides = stack.get(DataComponents.PROVIDES_BANNER_PATTERNS);
+            //$$ if (provides != null && mc.level != null) {
+            //$$     for (Holder<BannerPattern> p : provides) {
+            //#else
+            TagKey<BannerPattern> provides = stack.get(DataComponents.PROVIDES_BANNER_PATTERNS);
+            if (provides != null && mc.level != null) {
+                for (Holder<BannerPattern> p : mc.level.registryAccess().lookupOrThrow(Registries.BANNER_PATTERN).getTagOrEmpty(provides)) {
+            //#endif
+                    return new BannerPreviewData(DyeColor.WHITE, new BannerPatternLayers.Builder().add(p, DyeColor.BLACK).build());
                 }
             }
         }
@@ -385,7 +390,7 @@ public class BetterTooltips extends Module {
         return holdShiftToExpand.get() && !shift;
     }
 
-    private ContainerPreviewData containerData(ItemStack stack, ContainerComponent c, View v) {
+    private ContainerPreviewData containerData(ItemStack stack, ItemContainerContents c, View v) {
         String key = v + "|" + tintByBox.get() + "|" + listSort.get();
         if (c == cachedComponent && stack.getItem() == cachedItem && key.equals(cachedKey)) return cachedData;
 
@@ -405,7 +410,7 @@ public class BetterTooltips extends Module {
     }
 
     /** One icon per item kind with its total, nine to a row, in List Sort order. */
-    private ContainerPreviewData compactData(List<ItemStack> slots, Text header, int tint) {
+    private ContainerPreviewData compactData(List<ItemStack> slots, Component header, int tint) {
         List<Kind> kinds = kinds(slots);
         List<ItemStack> icons = new ArrayList<>(kinds.size());
         List<String> counts = new ArrayList<>(kinds.size());
@@ -428,8 +433,12 @@ public class BetterTooltips extends Module {
      * How many slots the item's block has and how they're laid out, so a half-empty box still shows all 27 slots.
      * Unknown containers get rows of nine. Never fewer slots than the item actually holds (commands can overfill).
      */
-    private Shape shape(ItemStack stack, ContainerComponent c) {
+    private Shape shape(ItemStack stack, ItemContainerContents c) {
+        //#if MC26
+        //$$ int size = c.size();
+        //#else
         int size = (int) c.stream().count();
+        //#endif
         Block block = stack.getItem() instanceof BlockItem bi ? bi.getBlock() : null;
         int capacity, columns, tint = 0;
         if (block instanceof ShulkerBoxBlock box) {
@@ -437,7 +446,7 @@ public class BetterTooltips extends Module {
             columns = 9;
             if (tintByBox.get()) {
                 DyeColor dye = box.getColor();
-                tint = dye == null ? UNDYED_SHULKER : dye.getEntityColor();
+                tint = dye == null ? UNDYED_SHULKER : dye.getTextureDiffuseColor();
             }
         } else if (block instanceof ChestBlock || block instanceof BarrelBlock) {
             capacity = 27;
@@ -466,14 +475,14 @@ public class BetterTooltips extends Module {
         return (n + step - 1) / step * step;
     }
 
-    private static List<ItemStack> slots(ContainerComponent c, Shape shape) {
-        DefaultedList<ItemStack> slots = DefaultedList.ofSize(shape.capacity(), ItemStack.EMPTY);
-        c.copyTo(slots);
+    private static List<ItemStack> slots(ItemContainerContents c, Shape shape) {
+        NonNullList<ItemStack> slots = NonNullList.withSize(shape.capacity(), ItemStack.EMPTY);
+        c.copyInto(slots);
         return slots;
     }
 
-    private static boolean hasContents(ContainerComponent c) {
-        return c.iterateNonEmpty().iterator().hasNext();
+    private static boolean hasContents(ItemContainerContents c) {
+        return c.nonEmptyItems().iterator().hasNext();
     }
 
     /** Every non-empty stack totalled per identical item (same item and components), in List Sort order. */
@@ -485,7 +494,7 @@ public class BetterTooltips extends Module {
             ItemStack s = slots.get(slot);
             if (s.isEmpty()) continue;
             int i = 0;
-            while (i < samples.size() && !ItemStack.areItemsAndComponentsEqual(samples.get(i), s)) i++;
+            while (i < samples.size() && !ItemStack.isSameItemSameComponents(samples.get(i), s)) i++;
             if (i == samples.size()) {
                 samples.add(s);
                 totals.add(new int[]{0});
@@ -497,7 +506,7 @@ public class BetterTooltips extends Module {
         for (int i = 0; i < samples.size(); i++) kinds.add(new Kind(samples.get(i), totals.get(i)[0], first.get(i)));
         // Stable sorts: ties keep slot order.
         switch (listSort.get()) {
-            case "Name" -> kinds.sort(Comparator.comparing(k -> k.sample().getName().getString().toLowerCase(Locale.ROOT)));
+            case "Name" -> kinds.sort(Comparator.comparing(k -> k.sample().getHoverName().getString().toLowerCase(Locale.ROOT)));
             case "Slot Order" -> { /* already in slot order */ }
             default -> kinds.sort((a, b) -> Integer.compare(b.total(), a.total()));
         }
@@ -506,33 +515,33 @@ public class BetterTooltips extends Module {
 
     // ================================================================ text lines
 
-    private void lines(ItemStack stack, Item.TooltipContext context, TooltipType type, List<Text> lines) {
+    private void lines(ItemStack stack, Item.TooltipContext context, TooltipFlag type, List<Component> lines) {
         if (lines.isEmpty()) return;
-        TooltipDisplayComponent display = stack.getOrDefault(DataComponentTypes.TOOLTIP_DISPLAY, TooltipDisplayComponent.DEFAULT);
-        boolean shift = mc.isShiftPressed();
+        TooltipDisplay display = stack.getOrDefault(DataComponents.TOOLTIP_DISPLAY, TooltipDisplay.DEFAULT);
+        boolean shift = mc.hasShiftDown();
 
         // Container contents in the List view sit right under the name, where the grid would be.
-        List<Text> preview = new ArrayList<>();
+        List<Component> preview = new ArrayList<>();
         boolean previewCollapsed = false;
-        ContainerComponent c = stack.get(DataComponentTypes.CONTAINER);
-        if (c != null && display.shouldDisplay(DataComponentTypes.CONTAINER) && hasContents(c)) {
+        ItemContainerContents c = stack.get(DataComponents.CONTAINER);
+        if (c != null && display.shows(DataComponents.CONTAINER) && hasContents(c)) {
             View v = view(false, shift);
             if (v == View.LIST) {
                 Shape shape = shape(stack, c);
                 listLines("Contents", slots(c, shape), shape.capacity(), preview);
             }
             previewCollapsed = v != View.OFF && collapsed(shift);
-        } else if (enderChestPreview.get() && stack.isOf(Items.ENDER_CHEST)) {
+        } else if (enderChestPreview.get() && stack.is(Items.ENDER_CHEST)) {
             EnderSnapshot snap = enderSnapshot();
             if (snap != null && snap.isEmpty()) {
-                preview.add(Text.literal("Empty when last seen " + ago(snap.seenAt())).formatted(Formatting.GRAY));
+                preview.add(Component.literal("Empty when last seen " + ago(snap.seenAt())).withStyle(ChatFormatting.GRAY));
             } else if (snap != null) {
                 if (view(true, shift) == View.LIST) listLines("Last seen " + ago(snap.seenAt()), snap.stacks(), snap.stacks().size(), preview);
                 previewCollapsed = collapsed(shift);
             }
         }
 
-        List<Text> details = new ArrayList<>();
+        List<Component> details = new ArrayList<>();
         durabilityLine(stack, display, type, details);
         foodLine(stack, display, details);
         effectLines(stack, display, context, details);
@@ -556,36 +565,36 @@ public class BetterTooltips extends Module {
         if (!preview.isEmpty()) lines.addAll(Math.min(1, lines.size()), preview);
     }
 
-    private static Text hint(String text) {
-        return Text.literal(text).formatted(Formatting.DARK_GRAY);
+    private static Component hint(String text) {
+        return Component.literal(text).withStyle(ChatFormatting.DARK_GRAY);
     }
 
     /** "Contents (5/27 slots):" then "  96x Stone" per item kind, up to Max List Lines, then "  +3 more". */
-    private void listLines(String title, List<ItemStack> slots, int capacity, List<Text> out) {
+    private void listLines(String title, List<ItemStack> slots, int capacity, List<Component> out) {
         int used = 0;
         for (ItemStack s : slots) if (!s.isEmpty()) used++;
-        out.add(Text.literal(title + " (" + used + "/" + capacity + " slots):").formatted(Formatting.GRAY));
+        out.add(Component.literal(title + " (" + used + "/" + capacity + " slots):").withStyle(ChatFormatting.GRAY));
         List<Kind> kinds = kinds(slots);
         int shown = Math.min(kinds.size(), maxListLines.getInt());
         for (int k = 0; k < shown; k++) {
             Kind kind = kinds.get(k);
-            out.add(Text.literal("  " + kind.total() + "x ").formatted(Formatting.GRAY)
-                    .append(kind.sample().getName().copy().formatted(Formatting.WHITE)));
+            out.add(Component.literal("  " + kind.total() + "x ").withStyle(ChatFormatting.GRAY)
+                    .append(kind.sample().getHoverName().copy().withStyle(ChatFormatting.WHITE)));
         }
         if (kinds.size() > shown)
-            out.add(Text.literal("  +" + (kinds.size() - shown) + " more").formatted(Formatting.GRAY, Formatting.ITALIC));
+            out.add(Component.literal("  +" + (kinds.size() - shown) + " more").withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
     }
 
-    private void durabilityLine(ItemStack stack, TooltipDisplayComponent display, TooltipType type, List<Text> out) {
-        if (!durability.get() || !stack.isDamageable() || !display.shouldDisplay(DataComponentTypes.DAMAGE)) return;
+    private void durabilityLine(ItemStack stack, TooltipDisplay display, TooltipFlag type, List<Component> out) {
+        if (!durability.get() || !stack.isDamageableItem() || !display.shows(DataComponents.DAMAGE)) return;
         // Advanced tooltips (F3+H) already show vanilla's own line for a damaged item.
         if (type.isAdvanced() && stack.isDamaged()) return;
         if (onlyWhenDamaged.get() && !stack.isDamaged()) return;
-        int max = stack.getMaxDamage(), left = Math.max(0, max - stack.getDamage());
+        int max = stack.getMaxDamage(), left = Math.max(0, max - stack.getDamageValue());
         if (max <= 0) return;
         double pct = left * 100.0 / max;
         boolean low = lowWarning.get() > 0 && pct < lowWarning.get();
-        Formatting col = low || pct <= 20 ? Formatting.RED : pct <= 50 ? Formatting.YELLOW : Formatting.GREEN;
+        ChatFormatting col = low || pct <= 20 ? ChatFormatting.RED : pct <= 50 ? ChatFormatting.YELLOW : ChatFormatting.GREEN;
         int shownPct = left == max ? 100 : Math.max(left > 0 ? 1 : 0, Math.min(99, (int) Math.round(pct)));
         String value = switch (durabilityFormat.get()) {
             case "Percent" -> shownPct + "%";
@@ -593,12 +602,12 @@ public class BetterTooltips extends Module {
             case "Both" -> left + "/" + max + " (" + shownPct + "%)";
             default -> left + "/" + max;
         };
-        MutableText v = Text.literal(value).formatted(col);
-        if (low) v.formatted(Formatting.BOLD);
-        MutableText line = Text.literal("Durability: ").formatted(Formatting.GRAY).append(v);
+        MutableComponent v = Component.literal(value).withStyle(col);
+        if (low) v.withStyle(ChatFormatting.BOLD);
+        MutableComponent line = Component.literal("Durability: ").withStyle(ChatFormatting.GRAY).append(v);
         long estimate = unbreakingEstimate.get() ? estimatedUses(stack, left) : -1;
-        if (estimate >= 0) line.append(Text.literal(" (~" + String.format(Locale.ROOT, "%,d", estimate) + " uses)").formatted(Formatting.DARK_GRAY));
-        if (low) line.append(Text.literal("  Low durability").formatted(Formatting.RED));
+        if (estimate >= 0) line.append(Component.literal(" (~" + String.format(Locale.ROOT, "%,d", estimate) + " uses)").withStyle(ChatFormatting.DARK_GRAY));
+        if (low) line.append(Component.literal("  Low durability").withStyle(ChatFormatting.RED));
         out.add(line);
     }
 
@@ -608,14 +617,14 @@ public class BetterTooltips extends Module {
      * Unbreaking.
      */
     private static long estimatedUses(ItemStack stack, int left) {
-        if (mc.world == null || left <= 0) return -1;
+        if (mc.level == null || left <= 0) return -1;
         int level = 0;
-        for (var e : stack.getEnchantments().getEnchantmentEntries()) {
-            RegistryEntry<Enchantment> ench = e.getKey();
-            if (ench.matchesKey(Enchantments.UNBREAKING)) level = Math.max(level, e.getIntValue());
+        for (var e : stack.getEnchantments().entrySet()) {
+            Holder<Enchantment> ench = e.getKey();
+            if (ench.is(Enchantments.UNBREAKING)) level = Math.max(level, e.getIntValue());
         }
         if (level <= 0) return -1;
-        double wearChance = stack.isIn(ItemTags.ARMOR_ENCHANTABLE) ? 0.6 + 0.4 / (level + 1) : 1.0 / (level + 1);
+        double wearChance = stack.is(ItemTags.ARMOR_ENCHANTABLE) ? 0.6 + 0.4 / (level + 1) : 1.0 / (level + 1);
         long uses = Math.round(left / wearChance);
         if (uses >= 1000) return Math.round(uses / 100.0) * 100;
         if (uses >= 100) return Math.round(uses / 10.0) * 10;
@@ -623,75 +632,80 @@ public class BetterTooltips extends Module {
     }
 
     /** Whether this food gets the hunger-bar shanks (Food Display: Icons). */
-    private boolean foodIcons(ItemStack stack, TooltipDisplayComponent display) {
-        if (!foodDisplay.is("Icons") || !display.shouldDisplay(DataComponentTypes.FOOD)) return false;
-        FoodComponent f = stack.get(DataComponentTypes.FOOD);
+    private boolean foodIcons(ItemStack stack, TooltipDisplay display) {
+        if (!foodDisplay.is("Icons") || !display.shows(DataComponents.FOOD)) return false;
+        FoodProperties f = stack.get(DataComponents.FOOD);
         return f != null && (f.nutrition() > 0 || (showSaturation.get() && f.saturation() > 0));
     }
 
-    private void foodLine(ItemStack stack, TooltipDisplayComponent display, List<Text> out) {
-        if (!foodDisplay.is("Text") || !display.shouldDisplay(DataComponentTypes.FOOD)) return;
-        FoodComponent f = stack.get(DataComponentTypes.FOOD);
+    private void foodLine(ItemStack stack, TooltipDisplay display, List<Component> out) {
+        if (!foodDisplay.is("Text") || !display.shows(DataComponents.FOOD)) return;
+        FoodProperties f = stack.get(DataComponents.FOOD);
         if (f == null || (f.nutrition() <= 0 && f.saturation() <= 0)) return;
         String s = "Food: " + f.nutrition();
         if (showSaturation.get()) s += "  Saturation: " + String.format(Locale.ROOT, "%.1f", f.saturation());
-        out.add(Text.literal(s).formatted(Formatting.GRAY));
+        out.add(Component.literal(s).withStyle(ChatFormatting.GRAY));
     }
 
     /**
      * What eating or drinking the item does, in the same style as potion effects. Suspicious stews are left alone:
      * the game keeps their effect secret outside creative mode, where it already lists it.
      */
-    private void effectLines(ItemStack stack, TooltipDisplayComponent display, Item.TooltipContext context, List<Text> out) {
+    private void effectLines(ItemStack stack, TooltipDisplay display, Item.TooltipContext context, List<Component> out) {
         if (!showEffects.get()) return;
-        ConsumableComponent consumable = stack.get(DataComponentTypes.CONSUMABLE);
-        if (consumable == null || !display.shouldDisplay(DataComponentTypes.CONSUMABLE)) return;
-        float tickRate = context.getUpdateTickRate();
+        Consumable consumable = stack.get(DataComponents.CONSUMABLE);
+        if (consumable == null || !display.shows(DataComponents.CONSUMABLE)) return;
+        float tickRate = context.tickRate();
         for (ConsumeEffect effect : consumable.onConsumeEffects()) {
             switch (effect) {
-                case ApplyEffectsConsumeEffect apply -> {
-                    for (StatusEffectInstance e : apply.effects()) {
-                        MutableText t = PotionContentsComponent.getEffectText(e.getEffectType(), e.getAmplifier());
-                        if (!e.isDurationBelow(20))
-                            t = Text.translatable("potion.withDuration", t, StatusEffectUtil.getDurationText(e, 1f, tickRate));
+                case ApplyStatusEffectsConsumeEffect apply -> {
+                    for (MobEffectInstance e : apply.effects()) {
+                        MutableComponent t = PotionContents.getPotionDescription(e.getEffect(), e.getAmplifier());
+                        if (!e.endsWithin(20))
+                            t = Component.translatable("potion.withDuration", t, MobEffectUtil.formatDuration(e, 1f, tickRate));
                         if (apply.probability() < 1f)
-                            t.append(Text.literal(" (" + Math.round(apply.probability() * 100) + "%)"));
-                        out.add(t.formatted(e.getEffectType().value().getCategory().getFormatting()));
+                            t.append(Component.literal(" (" + Math.round(apply.probability() * 100) + "%)"));
+                        out.add(t.withStyle(e.getEffect().value().getCategory().getTooltipFormatting()));
                     }
                 }
-                case RemoveEffectsConsumeEffect remove -> {
-                    MutableText t = Text.literal("Removes ");
+                case RemoveStatusEffectsConsumeEffect remove -> {
+                    MutableComponent t = Component.literal("Removes ");
                     boolean firstName = true;
-                    for (RegistryEntry<StatusEffect> e : remove.effects()) {
+                    for (Holder<MobEffect> e : remove.effects()) {
                         if (!firstName) t.append(", ");
-                        t.append(Text.translatable(e.value().getTranslationKey()));
+                        t.append(Component.translatable(e.value().getDescriptionId()));
                         firstName = false;
                     }
-                    if (!firstName) out.add(t.formatted(Formatting.BLUE));
+                    if (!firstName) out.add(t.withStyle(ChatFormatting.BLUE));
                 }
-                case ClearAllEffectsConsumeEffect ignored -> out.add(Text.literal("Clears all effects").formatted(Formatting.BLUE));
-                case TeleportRandomlyConsumeEffect ignored -> out.add(Text.literal("Teleports you nearby").formatted(Formatting.BLUE));
+                case ClearAllStatusEffectsConsumeEffect ignored -> out.add(Component.literal("Clears all effects").withStyle(ChatFormatting.BLUE));
+                case TeleportRandomlyConsumeEffect ignored -> out.add(Component.literal("Teleports you nearby").withStyle(ChatFormatting.BLUE));
                 default -> { }
             }
         }
     }
 
-    private void anvilLine(ItemStack stack, TooltipDisplayComponent display, List<Text> out) {
-        if (!anvilCost.get() || !display.shouldDisplay(DataComponentTypes.REPAIR_COST)) return;
-        int cost = stack.getOrDefault(DataComponentTypes.REPAIR_COST, 0);
+    private void anvilLine(ItemStack stack, TooltipDisplay display, List<Component> out) {
+        if (!anvilCost.get() || !display.shows(DataComponents.REPAIR_COST)) return;
+        int cost = stack.getOrDefault(DataComponents.REPAIR_COST, 0);
         if (cost <= 0) return;
-        out.add(Text.literal("Prior work: ").formatted(Formatting.GRAY)
-                .append(Text.literal("+" + cost + (cost == 1 ? " level" : " levels"))
-                        .formatted(cost >= TOO_EXPENSIVE ? Formatting.RED : Formatting.GRAY)));
+        out.add(Component.literal("Prior work: ").withStyle(ChatFormatting.GRAY)
+                .append(Component.literal("+" + cost + (cost == 1 ? " level" : " levels"))
+                        .withStyle(cost >= TOO_EXPENSIVE ? ChatFormatting.RED : ChatFormatting.GRAY)));
     }
 
-    private void fuelLine(ItemStack stack, List<Text> out) {
-        if (!fuelTime.get() || mc.world == null) return;
-        int ticks = mc.world.getFuelRegistry().getFuelTicks(stack);
+    private void fuelLine(ItemStack stack, List<Component> out) {
+        if (!fuelTime.get() || mc.level == null) return;
+        //#if MC26
+        //$$ var fuel = stack.get(DataComponents.COOKING_FUEL);
+        //$$ int ticks = fuel != null && fuel.burnTime() instanceof net.minecraft.world.level.storage.loot.providers.number.ints.ResolvableInt.Constant k ? k.value() : 0;
+        //#else
+        int ticks = mc.level.fuelValues().burnDuration(stack);
+        //#endif
         if (ticks <= 0) return;
         String items = oneDecimal(ticks / (float) TICKS_PER_SMELT);
-        out.add(Text.literal("Smelts " + items + (items.equals("1") ? " item" : " items") + " (" + burnTime(ticks / 20) + ")")
-                .formatted(Formatting.GRAY));
+        out.add(Component.literal("Smelts " + items + (items.equals("1") ? " item" : " items") + " (" + burnTime(ticks / 20) + ")")
+                .withStyle(ChatFormatting.GRAY));
     }
 
     /** 5s, 80s, 16m 40s. */
@@ -711,8 +725,8 @@ public class BetterTooltips extends Module {
      * Where vanilla's advanced (F3+H) section starts: its durability line, else the dark-gray item id. Our lines go
      * above it so the id stays last, as in vanilla. -1 when the tooltip isn't advanced.
      */
-    private static int advancedSectionStart(ItemStack stack, List<Text> lines) {
-        String id = Registries.ITEM.getId(stack.getItem()).toString();
+    private static int advancedSectionStart(ItemStack stack, List<Component> lines) {
+        String id = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
         for (int i = lines.size() - 1; i > 0; i--) {
             if (!id.equals(lines.get(i).getString())) continue;
             return isVanillaDurability(lines.get(i - 1)) ? i - 1 : i;
@@ -720,7 +734,7 @@ public class BetterTooltips extends Module {
         return -1;
     }
 
-    private static boolean isVanillaDurability(Text line) {
-        return line.getContent() instanceof TranslatableTextContent t && VANILLA_DURABILITY_KEY.equals(t.getKey());
+    private static boolean isVanillaDurability(Component line) {
+        return line.getContents() instanceof TranslatableContents t && VANILLA_DURABILITY_KEY.equals(t.getKey());
     }
 }

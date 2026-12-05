@@ -1,20 +1,20 @@
 package net.evadeclient.map;
 
-import net.minecraft.block.Block;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.Blocks;
-import net.minecraft.block.MapColor;
-import net.minecraft.client.world.ClientChunkManager;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.fluid.FluidState;
-import net.minecraft.registry.entry.RegistryEntry;
-import net.minecraft.registry.tag.FluidTags;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.Heightmap;
-import net.minecraft.world.biome.Biome;
-import net.minecraft.world.biome.FoliageColors;
-import net.minecraft.world.chunk.ChunkStatus;
-import net.minecraft.world.chunk.WorldChunk;
+import net.minecraft.client.multiplayer.ClientChunkCache;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
+import net.minecraft.tags.FluidTags;
+import net.minecraft.world.level.FoliageColor;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.level.material.MapColor;
 
 /**
  * Turns one loaded chunk into 256 map columns, in two steps.
@@ -47,67 +47,67 @@ final class ChunkSampler {
         final byte[] depth = new byte[256];
         final int[] north = new int[16];
         @SuppressWarnings("unchecked")
-        final RegistryEntry<Biome>[] biome = new RegistryEntry[256];
+        final Holder<Biome>[] biome = new Holder[256];
 
         Snapshot(int cx, int cz) { this.cx = cx; this.cz = cz; }
     }
 
-    private static final BlockPos.Mutable POS = new BlockPos.Mutable();
+    private static final BlockPos.MutableBlockPos POS = new BlockPos.MutableBlockPos();
 
     /** Main thread: reads the surface of {@code chunk}. */
-    static Snapshot sample(ClientWorld world, ClientChunkManager cm, WorldChunk chunk, int cx, int cz) {
+    static Snapshot sample(ClientLevel world, ClientChunkCache cm, LevelChunk chunk, int cx, int cz) {
         Snapshot s = new Snapshot(cx, cz);
-        int bottom = world.getBottomY();
+        int bottom = world.getMinY();
         int x0 = cx << 4, z0 = cz << 4;
-        BlockPos.Mutable pos = POS;
-        WorldChunk north = cm.getChunk(cx, cz - 1, ChunkStatus.FULL, false);
+        BlockPos.MutableBlockPos pos = POS;
+        LevelChunk north = cm.getChunk(cx, cz - 1, ChunkStatus.FULL, false);
         for (int lx = 0; lx < 16; lx++) s.north[lx] = north != null ? surface(world, north, x0 + lx, (cz << 4) - 1, lx, 15, bottom) : NO_HEIGHT;
         for (int lz = 0; lz < 16; lz++) {
             for (int lx = 0; lx < 16; lx++) {
                 int i = lz * 16 + lx;
                 int x = x0 + lx, z = z0 + lz;
-                int y = chunk.sampleHeightmap(Heightmap.Type.WORLD_SURFACE, lx, lz);
+                int y = chunk.getHeight(Heightmap.Types.WORLD_SURFACE, lx, lz);
                 if (y < bottom) { s.kind[i] = K_VOID; s.height[i] = NO_HEIGHT; continue; }
                 pos.set(x, y, z);
                 BlockState state = chunk.getBlockState(pos);
                 MapColor color = state.getMapColor(world, pos);
                 // See-through blocks (glass, barriers) show what's under them, as on a vanilla map.
-                for (int steps = 0; color == MapColor.CLEAR && y > bottom && steps < 16; steps++) {
+                for (int steps = 0; color == MapColor.NONE && y > bottom && steps < 16; steps++) {
                     pos.setY(--y);
                     state = chunk.getBlockState(pos);
                     color = state.getMapColor(world, pos);
                 }
                 s.height[i] = y;
                 FluidState fluid = state.getFluidState();
-                if (!fluid.isEmpty() && fluid.isIn(FluidTags.WATER)) {
+                if (!fluid.isEmpty() && fluid.is(FluidTags.WATER)) {
                     int depth = 1;
                     while (depth < 31 && y - depth > bottom) {
                         pos.setY(y - depth);
-                        if (!chunk.getBlockState(pos).getFluidState().isIn(FluidTags.WATER)) break;
+                        if (!chunk.getBlockState(pos).getFluidState().is(FluidTags.WATER)) break;
                         depth++;
                     }
                     s.kind[i] = K_WATER;
                     s.depth[i] = (byte) depth;
-                    s.biome[i] = chunk.getBiomeForNoiseGen(x >> 2, y >> 2, z >> 2);
+                    s.biome[i] = chunk.getNoiseBiome(x >> 2, y >> 2, z >> 2);
                     continue;
                 }
-                if (color == MapColor.CLEAR) { s.kind[i] = K_VOID; continue; }
+                if (color == MapColor.NONE) { s.kind[i] = K_VOID; continue; }
                 byte kind = tintKind(state.getBlock());
                 s.kind[i] = kind;
-                s.rgb[i] = color.color;
-                if (kind == K_GRASS || kind == K_FOLIAGE) s.biome[i] = chunk.getBiomeForNoiseGen(x >> 2, y >> 2, z >> 2);
+                s.rgb[i] = color.col;
+                if (kind == K_GRASS || kind == K_FOLIAGE) s.biome[i] = chunk.getNoiseBiome(x >> 2, y >> 2, z >> 2);
             }
         }
         return s;
     }
 
     /** Height of the surface the way {@link #sample} finds it (for the row north of a chunk). */
-    private static int surface(ClientWorld world, WorldChunk c, int x, int z, int lx, int lz, int bottom) {
-        int y = c.sampleHeightmap(Heightmap.Type.WORLD_SURFACE, lx, lz);
+    private static int surface(ClientLevel world, LevelChunk c, int x, int z, int lx, int lz, int bottom) {
+        int y = c.getHeight(Heightmap.Types.WORLD_SURFACE, lx, lz);
         if (y < bottom) return NO_HEIGHT;
-        BlockPos.Mutable pos = POS;
+        BlockPos.MutableBlockPos pos = POS;
         pos.set(x, y, z);
-        for (int steps = 0; y > bottom && steps < 16 && c.getBlockState(pos).getMapColor(world, pos) == MapColor.CLEAR; steps++) pos.setY(--y);
+        for (int steps = 0; y > bottom && steps < 16 && c.getBlockState(pos).getMapColor(world, pos) == MapColor.NONE; steps++) pos.setY(--y);
         return y;
     }
 
@@ -135,10 +135,10 @@ final class ChunkSampler {
                     continue;
                 }
                 case K_GRASS -> rgb = scale(grass(s.biome[i], x0 + (i & 15), z0 + (i >> 4)), 0.86f);
-                case K_FOLIAGE -> rgb = scale(s.biome[i] == null ? FoliageColors.DEFAULT : s.biome[i].value().getFoliageColor(), 0.78f);
-                case K_SPRUCE -> rgb = scale(FoliageColors.SPRUCE, 0.78f);
-                case K_BIRCH -> rgb = scale(FoliageColors.BIRCH, 0.78f);
-                case K_MANGROVE -> rgb = scale(FoliageColors.MANGROVE, 0.78f);
+                case K_FOLIAGE -> rgb = scale(s.biome[i] == null ? FoliageColor.FOLIAGE_DEFAULT : s.biome[i].value().getFoliageColor(), 0.78f);
+                case K_SPRUCE -> rgb = scale(FoliageColor.FOLIAGE_EVERGREEN, 0.78f);
+                case K_BIRCH -> rgb = scale(FoliageColor.FOLIAGE_BIRCH, 0.78f);
+                case K_MANGROVE -> rgb = scale(FoliageColor.FOLIAGE_MANGROVE, 0.78f);
                 default -> rgb = s.rgb[i];
             }
             int y = s.height[i];
@@ -150,11 +150,11 @@ final class ChunkSampler {
         return out;
     }
 
-    private static int grass(RegistryEntry<Biome> b, int x, int z) {
-        return b == null ? 0x91BD59 : b.value().getGrassColorAt(x, z);
+    private static int grass(Holder<Biome> b, int x, int z) {
+        return b == null ? 0x91BD59 : b.value().getGrassColor(x, z);
     }
 
-    private static int biomeWater(RegistryEntry<Biome> b) {
+    private static int biomeWater(Holder<Biome> b) {
         return b == null ? 0x3F76E4 : b.value().getWaterColor();
     }
 

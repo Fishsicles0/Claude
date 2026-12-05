@@ -1,18 +1,20 @@
 package net.evadeclient.replay;
 
+import net.evadeclient.util.GameUi;
+import net.evadeclient.util.Keys;
+import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.Screens;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.screen.GameMenuScreen;
-import net.minecraft.client.gui.screen.TitleScreen;
-import net.minecraft.client.gui.widget.ButtonWidget;
-import net.minecraft.text.Text;
-import net.minecraft.util.Identifier;
-import org.lwjgl.glfw.GLFW;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.PauseScreen;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 
 import java.util.Locale;
 
@@ -22,8 +24,8 @@ import net.evadeclient.util.UiFont.Role;
 
 /** Wires replays into the game: clocks, keys, the playback bar, and the buttons in the menus. */
 public final class Replays {
-    private static final MinecraftClient mc = MinecraftClient.getInstance();
-    private static final boolean[] down = new boolean[GLFW.GLFW_KEY_LAST + 1];
+    private static final Minecraft mc = Minecraft.getInstance();
+    private static final boolean[] down = new boolean[Keys.LAST + 1];
 
     private Replays() {}
 
@@ -32,9 +34,9 @@ public final class Replays {
         ClientTickEvents.START_CLIENT_TICK.register(c -> {
             ReplayPlayer.clientTick();
             // P and E are the replay's play and editor keys: keep Social Interactions and the inventory from opening too
-            if (ReplayPlayer.active() && c.currentScreen == null) {
-                while (c.options.socialInteractionsKey.wasPressed()) {}
-                while (c.options.inventoryKey.wasPressed()) {}
+            if (ReplayPlayer.active() && c.screen == null) {
+                while (c.options.keySocialInteractions.consumeClick()) {}
+                while (c.options.keyInventory.consumeClick()) {}
             }
         });
         ClientTickEvents.END_CLIENT_TICK.register(c -> {
@@ -54,50 +56,50 @@ public final class Replays {
                 ReplayRecorder.end(r != null && r.saveOnLeave());
             }
         });
-        HudElementRegistry.addLast(Identifier.of("evade", "replay_bar"), (ctx, tc) -> drawBar(ctx));
+        HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("evade", "replay_bar"), (ctx, tc) -> drawBar(ctx));
         ScreenEvents.AFTER_INIT.register((client, screen, w, h) -> {
             if (screen instanceof TitleScreen) {
-                Screens.getButtons(screen).add(ButtonWidget.builder(Text.literal("Replays"), b -> client.setScreen(new ReplayBrowserScreen(screen)))
-                        .dimensions(6, 6, 70, 20).tooltip(net.minecraft.client.gui.tooltip.Tooltip.of(Text.literal("Watch your 3D replays, make camera paths and render video"))).build());
+                Screens.getButtons(screen).add(Button.builder(Component.literal("Replays"), b -> client.setScreen(new ReplayBrowserScreen(screen)))
+                        .bounds(6, 6, 70, 20).tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("Watch your 3D replays, make camera paths and render video"))).build());
             }
-            if (screen instanceof GameMenuScreen) addPauseButtons(screen, w);
+            if (screen instanceof PauseScreen) addPauseButtons(screen, w);
         });
     }
 
     // ------------------------------------------------------------------ pause menu
 
-    private static void addPauseButtons(net.minecraft.client.gui.screen.Screen screen, int w) {
+    private static void addPauseButtons(net.minecraft.client.gui.screens.Screen screen, int w) {
         var buttons = Screens.getButtons(screen);
         if (ReplayPlayer.active()) {
-            buttons.add(ButtonWidget.builder(Text.literal("Replay editor"), b -> mc.setScreen(new ReplayEditorScreen()))
-                    .dimensions(6, 6, 100, 20).build());
+            buttons.add(Button.builder(Component.literal("Replay editor"), b -> mc.setScreen(new ReplayEditorScreen()))
+                    .bounds(6, 6, 100, 20).build());
             return;
         }
         if (!ReplayRecorder.active()) return;
         boolean rec = ReplayRecorder.recording();
-        buttons.add(ButtonWidget.builder(Text.literal(rec ? "■ Save replay" : "● Start recording"), b -> {
+        buttons.add(Button.builder(Component.literal(rec ? "■ Save replay" : "● Start recording"), b -> {
             net.evadeclient.module.misc.Replay.toggleRecording();
             mc.setScreen(null);
-        }).dimensions(6, 6, 110, 20).tooltip(net.minecraft.client.gui.tooltip.Tooltip.of(Text.literal(rec
+        }).bounds(6, 6, 110, 20).tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(rec
                 ? "Save what you've recorded as a 3D replay (Title screen → Replays to watch it)"
                 : "Record the world in 3D from now on, to fly through it and render video later"))).build());
         if (rec) {
-            buttons.add(ButtonWidget.builder(Text.literal(ReplayRecorder.paused() ? "Resume" : "Pause"), b -> {
+            buttons.add(Button.builder(Component.literal(ReplayRecorder.paused() ? "Resume" : "Pause"), b -> {
                 ReplayRecorder.togglePause();
                 mc.setScreen(null);
-            }).dimensions(120, 6, 60, 20).build());
-            buttons.add(ButtonWidget.builder(Text.literal("Marker"), b -> {
+            }).bounds(120, 6, 60, 20).build());
+            buttons.add(Button.builder(Component.literal("Marker"), b -> {
                 ReplayRecorder.marker("Marker");
                 net.evadeclient.util.Notifications.push("Replay", "Marker added", true);
                 mc.setScreen(null);
-            }).dimensions(184, 6, 60, 20).build());
+            }).bounds(184, 6, 60, 20).build());
         }
     }
 
     // ------------------------------------------------------------------ keys while watching
 
     private static boolean pressed(int key) {
-        boolean now = GLFW.glfwGetKey(mc.getWindow().getHandle(), key) == GLFW.GLFW_PRESS;
+        boolean now = Keys.keyDown(key);
         boolean edge = now && !down[key];
         down[key] = now;
         return edge;
@@ -105,23 +107,23 @@ public final class Replays {
 
     private static void keys() {
         ReplayPlayer p = ReplayPlayer.current();
-        if (p == null || mc.currentScreen != null || ReplayRender.rendering()) {
+        if (p == null || mc.screen != null || ReplayRender.rendering()) {
             // keep edge state in sync so a key held while a screen closes doesn't fire
-            for (int k : new int[]{GLFW.GLFW_KEY_P, GLFW.GLFW_KEY_LEFT, GLFW.GLFW_KEY_RIGHT, GLFW.GLFW_KEY_UP, GLFW.GLFW_KEY_DOWN, GLFW.GLFW_KEY_K, GLFW.GLFW_KEY_E, GLFW.GLFW_KEY_V})
-                down[k] = GLFW.glfwGetKey(mc.getWindow().getHandle(), k) == GLFW.GLFW_PRESS;
+            for (int k : new int[]{InputConstants.KEY_P, InputConstants.KEY_LEFT, InputConstants.KEY_RIGHT, InputConstants.KEY_UP, InputConstants.KEY_DOWN, InputConstants.KEY_K, InputConstants.KEY_E, InputConstants.KEY_V})
+                down[k] = Keys.keyDown(k);
             return;
         }
-        if (pressed(GLFW.GLFW_KEY_P)) p.togglePlay();
-        if (pressed(GLFW.GLFW_KEY_LEFT)) p.seek(p.tick() - 100);
-        if (pressed(GLFW.GLFW_KEY_RIGHT)) p.seek(p.tick() + 100);
-        if (pressed(GLFW.GLFW_KEY_UP)) p.setSpeed(p.speed() * 2);
-        if (pressed(GLFW.GLFW_KEY_DOWN)) p.setSpeed(p.speed() / 2);
-        if (pressed(GLFW.GLFW_KEY_K)) {
+        if (pressed(InputConstants.KEY_P)) p.togglePlay();
+        if (pressed(InputConstants.KEY_LEFT)) p.seek(p.tick() - 100);
+        if (pressed(InputConstants.KEY_RIGHT)) p.seek(p.tick() + 100);
+        if (pressed(InputConstants.KEY_UP)) p.setSpeed(p.speed() * 2);
+        if (pressed(InputConstants.KEY_DOWN)) p.setSpeed(p.speed() / 2);
+        if (pressed(InputConstants.KEY_K)) {
             ReplayEditorScreen.addKeyframe(p);
             net.evadeclient.util.Notifications.push("Camera", p.project.camera.size() + " keyframes", true);
         }
-        if (pressed(GLFW.GLFW_KEY_E)) mc.setScreen(new ReplayEditorScreen());
-        if (pressed(GLFW.GLFW_KEY_V)) net.evadeclient.util.Notifications.push("View", ReplayOverrides.cyclePov(p), true);
+        if (pressed(InputConstants.KEY_E)) mc.setScreen(new ReplayEditorScreen());
+        if (pressed(InputConstants.KEY_V)) net.evadeclient.util.Notifications.push("View", ReplayOverrides.cyclePov(p), true);
     }
 
     // ------------------------------------------------------------------ the playback bar
@@ -141,7 +143,7 @@ public final class Replays {
     /** Whether the playback dock is on screen. */
     static boolean barVisible() {
         ReplayPlayer p = ReplayPlayer.current();
-        return p != null && !ReplayRender.rendering() && !(mc.currentScreen instanceof ReplayEditorScreen) && !mc.options.hudHidden;
+        return p != null && !ReplayRender.rendering() && !(mc.screen instanceof ReplayEditorScreen) && !GameUi.hudHidden();
     }
 
     /** How far (GUI px) chat moves up while the playback dock is shown: the dock's height plus 8, so nothing prints over it. */
@@ -161,15 +163,15 @@ public final class Replays {
      * in tabular figures and the speed; the keys as keycaps on the right (the ones that don't fit drop from the end,
      * labels first). Bottom: the timeline with markers (warn) and camera keyframes (info) and a white playhead.
      */
-    private static void drawBar(DrawContext ctx) {
+    private static void drawBar(GuiGraphics ctx) {
         barShown = false;
         ReplayPlayer p = ReplayPlayer.current();
         if (!barVisible()) return;
         barShown = true;
         var fit = net.evadeclient.gui.PanelFit.of(mc);
         float vs = barVs = (float) fit.vs();
-        int W = Math.round(ctx.getScaledWindowWidth() / vs), H = Math.round(ctx.getScaledWindowHeight() / vs);
-        var m = ctx.getMatrices();
+        int W = Math.round(ctx.guiWidth() / vs), H = Math.round(ctx.guiHeight() / vs);
+        var m = ctx.pose();
         m.pushMatrix();
         m.scale(vs, vs);
         net.evadeclient.util.UiFont.designG = fit.fontG();
@@ -193,10 +195,10 @@ public final class Replays {
                 x += 22;
                 String now = time(p.seconds(p.tick())), total = " / " + time(p.seconds(p.endTick()));
                 int ty = Math.round(net.evadeclient.util.UiFont.centredY(Role.STRONG, cy, k.smooth));
-                net.evadeclient.util.UiFont.drawTabular(ctx, mc.textRenderer, now, x, ty, Tokens.N950, Role.STRONG, k.smooth);
-                x += net.evadeclient.util.UiFont.tabularWidth(mc.textRenderer, now, Role.STRONG, k.smooth);
-                net.evadeclient.util.UiFont.drawTabular(ctx, mc.textRenderer, total, x, ty, Tokens.N700, Role.STRONG, k.smooth);
-                x += net.evadeclient.util.UiFont.tabularWidth(mc.textRenderer, total, Role.STRONG, k.smooth);
+                net.evadeclient.util.UiFont.drawTabular(ctx, mc.font, now, x, ty, Tokens.N950, Role.STRONG, k.smooth);
+                x += net.evadeclient.util.UiFont.tabularWidth(mc.font, now, Role.STRONG, k.smooth);
+                net.evadeclient.util.UiFont.drawTabular(ctx, mc.font, total, x, ty, Tokens.N700, Role.STRONG, k.smooth);
+                x += net.evadeclient.util.UiFont.tabularWidth(mc.font, total, Role.STRONG, k.smooth);
                 if (Math.abs(p.speed() - 1) > 1e-3) {
                     x += 8;
                     x += net.evadeclient.gui.kit.Badge.draw(k, x, cy - net.evadeclient.gui.kit.Badge.H / 2, trim(p.speed()) + "×", net.evadeclient.gui.kit.Badge.Tone.NEUTRAL);
