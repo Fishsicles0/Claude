@@ -17,7 +17,7 @@ EVC_CYCLE = 10
 EVC_PAL = ["#000000", "#040102", "#060203", "#0a0304", "#0d0405", "#110506", "#150608", "#1a0709", "#1e080b",
            "#240909", "#2a0a0e", "#320b10", "#3a0c12", "#440d14", "#4e0e16", "#5a0f18", "#661019", "#73111b",
            "#80121d", "#9c1420", "#b81725", "#d01b2b", "#e11d2e", "#f2343f", "#ff5b69", "#ff8a8f", "#ffb8b8",
-           "#ffe2e0", "#ffffff", "#ff7a3a", "#ffb46a", "#d8cfcf", "#a89a9c", "#6e5e60", "#3e3234", "#241c1e"]
+           "#ffe2e0", "#ffffff", "#ff7a3a", "#ffb46a", "#d8cfcf"]
 EVC_EM = ["#e11d2e", "#ff5b69", "#ff8a8f", "#ffe2e0", "#ffffff", "#ff7a3a", "#b81725"]
 
 EVC_FONT = ROOT / "installer/src/main/resources/evade/chakra-bolditalic.ttf"
@@ -341,9 +341,15 @@ def evade_redline_outer(cv):
     fl = pnoise(D, cv.w // 2, 6, 909, 4, 0.5, aspect=0.35)
     fl = np.tile(np.concatenate([fl, fl], 1), (cv.h // D + 1, 1))[:cv.h, :cv.w]
     fl = np.roll(fl, int(round(-t * D)) % cv.h, 0)
-    hgt_f = np.clip((Y - 372 * S) / (110 * S), 0, 1)
+    hgt_f = np.clip((Y - 410 * S) / (90 * S), 0, 1)
+    _ww, _wy = int(252 * S), int(392 * S)
+    _wm = evc_wordmark(cv, int(cx - _ww / 2), _wy, _ww)
+    _rows = _wm.sum(1).nonzero()[0]
+    _tag = evc_text(cv, "CLIENT", cx, _wy + (_rows.max() - _rows.min() + 1) + 13 * S, 12 * S, spacing=7 * S)
+    keep_out = np.clip(evc_blur(np.clip(_wm + _tag, 0, 1), 7 * S) * 4, 0, 1)
     heat = np.clip(hgt_f * 1.5 + (fl - 0.5) * 1.8 - 0.55, 0, 1) * np.clip(hgt_f * 5, 0, 1)
-    fcol = palette(levels(heat, 6, 0.15), ["#1e080b", "#4e0e16", "#80121d", "#b81725", "#e11d2e", "#ff5b69"])
+    fcol = palette(levels(heat, 7, 0.04), ["#1e080b", "#3a0c12", "#661019", "#9c1420", "#d01b2b", "#f2343f", "#ff5b69"])
+    heat = heat * (1 - keep_out)
     fa_ = (heat > 0.04).astype(np.float32)
     rgb[:] = rgb * (1 - fa_[..., None]) + fcol[..., :3] * fa_[..., None]
     emit(np.clip(heat * 1.8 - 0.7, 0, 1), "#e11d2e")
