@@ -20,12 +20,15 @@
     "#14090a"
    ],
    "hero": [
+    "magma_titan",
     "blaze_wings",
     "flame_crown",
     "ember_fox",
     "inferno_ring"
    ],
    "items": [
+    "magma_titan",
+    "dragon_knight",
     "blaze_wings",
     "infernal_wings",
     "ashen_feathers",
@@ -60,12 +63,14 @@
     "#08121c"
    ],
    "hero": [
+    "frost_warden",
     "glacier_wings",
     "frost_crown",
     "frost_star",
     "frost_steps"
    ],
    "items": [
+    "frost_warden",
     "glacier_wings",
     "borealis_wings",
     "frostfall_cloak",
@@ -98,12 +103,14 @@
     "#0d0814"
    ],
    "hero": [
+    "neon_runner",
     "mecha_wings",
     "rgb_cat_headset",
     "circuit_pulse_cape",
     "neon_keytar"
    ],
    "items": [
+    "neon_runner",
     "mecha_wings",
     "circuit_wings",
     "hologram_wings",
@@ -144,12 +151,14 @@
     "#0a0918"
    ],
    "hero": [
+    "star_knight",
     "void_wings",
     "orbit_halo",
     "galaxy_swirl",
     "pocket_comet"
    ],
    "items": [
+    "star_knight",
     "void_wings",
     "nebula_wings",
     "galaxy_flow_cape",
@@ -194,12 +203,14 @@
     "#170a12"
    ],
    "hero": [
+    "blossom_samurai",
     "origami_sakura_wings",
     "kitsune_mask",
     "blossom_circle",
     "sakura_blade"
    ],
    "items": [
+    "blossom_samurai",
     "origami_sakura_wings",
     "fae_wings",
     "sakura_storm_cape",
@@ -229,12 +240,14 @@
     "#04141a"
    ],
    "hero": [
+    "abyss_diver",
     "tidal_wings",
     "moon_jelly",
     "ripple_pool",
     "tidecaller"
    ],
    "items": [
+    "abyss_diver",
     "tidal_wings",
     "deep_sea_cape",
     "waterfall_cape",
@@ -262,12 +275,14 @@
     "#0a0c14"
    ],
    "hero": [
+    "tempest_lord",
     "thunderbird_wings",
     "personal_raincloud",
     "storm_ring_aura",
     "storm_blade"
    ],
    "items": [
+    "tempest_lord",
     "thunderbird_wings",
     "stormcaller_wings",
     "thunderstorm_cape",
@@ -291,12 +306,14 @@
     "#120d04"
    ],
    "hero": [
+    "sun_paladin",
     "radiant_wings",
     "sovereign_crown",
     "golden_helix",
     "holy_avenger"
    ],
    "items": [
+    "sun_paladin",
     "radiant_wings",
     "seraph_wings",
     "rose_gold_wings",
@@ -328,12 +345,14 @@
     "#0a1205"
    ],
    "hero": [
+    "biohazard",
     "venom_wings",
     "toxic_puddle",
     "toxic_trail",
     "venom_blade"
    ],
    "items": [
+    "biohazard",
     "venom_wings",
     "toxic_spill_cape",
     "glowshroom_cap",
@@ -381,42 +400,67 @@
    "id": "inferno_set",
    "name": "Inferno Bundle",
    "collection": "inferno",
-   "description": "Burning wings, a crown of fire, an ember fox and a flame ring.",
+   "description": "Magma Titan armour, burning wings, an ember fox and a flame ring.",
    "items": [
+    "magma_titan",
     "blaze_wings",
-    "flame_crown",
     "ember_fox",
     "inferno_ring",
     "inferno_trail",
     "ember_nova",
     "solar_pillar",
     "molten_blade"
-   ]
+   ],
+   "art": {
+    "hero.jpg": "8774dddd3cbc",
+    "card.jpg": "5145c8a9c7f5"
+   }
+  },
+  {
+   "id": "dragon_set",
+   "name": "Dragon Knight Bundle",
+   "collection": "inferno",
+   "description": "Dragon Knight armour, infernal wings and a blade with a dragon's bite.",
+   "items": [
+    "dragon_knight",
+    "infernal_wings",
+    "ember_sprite",
+    "ember_trail",
+    "supernova",
+    "emberfang_saber"
+   ],
+   "art": {
+    "hero.jpg": "8e1a7e570a58",
+    "card.jpg": "7eca0fd2316b"
+   }
   },
   {
    "id": "frost_set",
    "name": "Frost Bundle",
    "collection": "frost",
-   "description": "Ice wings, a crown of frost, a star aura and frozen footsteps.",
+   "description": "Frost Warden armour, ice wings, a star aura and frozen footsteps.",
    "items": [
+    "frost_warden",
     "glacier_wings",
-    "frost_crown",
     "frost_star",
     "frost_steps",
     "frost_pillar",
     "frost_aurora",
     "frostbite_edge"
-   ]
+   ],
+   "art": {
+    "hero.jpg": "a1b73431baf0",
+    "card.jpg": "5c4969f44101"
+   }
   },
   {
    "id": "neon_set",
    "name": "Neon Bundle",
    "collection": "neon",
-   "description": "Mecha wings, an RGB headset, a keytar and plasma everything.",
+   "description": "Neon Runner armour, mecha wings, a keytar and plasma everything.",
    "items": [
+    "neon_runner",
     "mecha_wings",
-    "rgb_cat_headset",
-    "cyber_goggles",
     "neon_keytar",
     "scout_drone",
     "plasma_ring",
@@ -424,98 +468,127 @@
     "pixel_pop",
     "neon_fireworks",
     "cyber_katana"
-   ]
+   ],
+   "art": {
+    "hero.jpg": "6ca81fdea4fc",
+    "card.jpg": "c17d73d6eff8"
+   }
   },
   {
    "id": "cosmic_set",
    "name": "Cosmic Bundle",
    "collection": "cosmic",
-   "description": "Void wings, an orbiting halo, a galaxy aura and a comet that follows you.",
+   "description": "Star Knight armour, void wings, a galaxy aura and a comet that follows you.",
    "items": [
+    "star_knight",
     "void_wings",
-    "orbit_halo",
     "pocket_comet",
     "galaxy_swirl",
     "starfall_trail",
     "black_hole",
     "galaxy_orbit",
     "galaxy_blade"
-   ]
+   ],
+   "art": {
+    "hero.jpg": "2a7d31ec40ae",
+    "card.jpg": "c8337ee45799"
+   }
   },
   {
    "id": "sakura_set",
    "name": "Sakura Bundle",
    "collection": "sakura",
-   "description": "Paper sakura wings, a kitsune mask and petals wherever you go.",
+   "description": "Blossom Samurai armour, paper sakura wings and petals wherever you go.",
    "items": [
+    "blossom_samurai",
     "origami_sakura_wings",
-    "kitsune_mask",
     "spirit_lantern",
     "blossom_circle",
     "sakura_ribbon",
     "rose_burst",
     "sakura_aurora",
     "sakura_blade"
-   ]
+   ],
+   "art": {
+    "hero.jpg": "c15d0bdf08bb",
+    "card.jpg": "fb68c02e3e95"
+   }
   },
   {
    "id": "ocean_set",
    "name": "Deep Sea Bundle",
    "collection": "ocean",
-   "description": "Tidal wings, an aquarium on your back and a glowing jellyfish.",
+   "description": "Abyss Diver armour, tidal wings, an aquarium on your back and a glowing jellyfish.",
    "items": [
+    "abyss_diver",
     "tidal_wings",
     "aquarium_pack",
     "moon_jelly",
     "ripple_pool",
     "ripple_rings",
     "tidecaller"
-   ]
+   ],
+   "art": {
+    "hero.jpg": "d10a0985756d",
+    "card.jpg": "077dfdb91422"
+   }
   },
   {
    "id": "storm_set",
    "name": "Storm Bundle",
    "collection": "storm",
-   "description": "Thunderbird wings, your own raincloud and a lightning strike on every kill.",
+   "description": "Tempest Lord armour, thunderbird wings and a lightning strike on every kill.",
    "items": [
+    "tempest_lord",
     "thunderbird_wings",
-    "personal_raincloud",
     "storm_ring_aura",
     "lightning_trail",
     "thunderstrike",
     "storm_blade"
-   ]
+   ],
+   "art": {
+    "hero.jpg": "ee5e112272b4",
+    "card.jpg": "dae96eec9d81"
+   }
   },
   {
    "id": "royal_set",
    "name": "Royal Gold Bundle",
    "collection": "royal",
-   "description": "Radiant wings, a sovereign crown and golden rings for every win.",
+   "description": "Sun Paladin armour, radiant wings and golden rings for every win.",
    "items": [
+    "sun_paladin",
     "radiant_wings",
-    "sovereign_crown",
     "sun_disc",
     "lucky_cat",
     "golden_helix",
     "golden_ring",
     "royal_rings",
     "holy_avenger"
-   ]
+   ],
+   "art": {
+    "hero.jpg": "5359b9f21fd9",
+    "card.jpg": "168e2e01ce5e"
+   }
   },
   {
    "id": "toxic_set",
    "name": "Toxic Bundle",
    "collection": "toxic",
-   "description": "Venom wings, a glowing mushroom cap and acid on every kill.",
+   "description": "Biohazard armour, venom wings and acid on every kill.",
    "items": [
+    "biohazard",
     "venom_wings",
-    "glowshroom_cap",
     "swamp_frog",
     "toxic_puddle",
     "toxic_trail",
     "acid_rain",
     "venom_blade"
-   ]
+   ],
+   "art": {
+    "hero.jpg": "cb1ace454436",
+    "card.jpg": "2f62093a00ed"
+   }
   },
   {
    "id": "sweetheart_set",
@@ -530,10 +603,21 @@
     "heartbreaker",
     "candy_meteors",
     "heartbeat_blade"
-   ]
+   ],
+   "art": {
+    "hero.jpg": "eddce914635e",
+    "card.jpg": "546ab97e0fbf"
+   }
   }
  ],
  "categories": [
+  {
+   "slot": "OUTFIT",
+   "name": "Outfits",
+   "description": "Full armour sets from helm to boots",
+   "icon": "magma_titan",
+   "count": 10
+  },
   {
    "slot": "WINGS",
    "name": "Wings",
@@ -620,6 +704,16 @@
   }
  ],
  "newest": [
+  "dragon_knight",
+  "biohazard",
+  "sun_paladin",
+  "tempest_lord",
+  "abyss_diver",
+  "blossom_samurai",
+  "star_knight",
+  "neon_runner",
+  "frost_warden",
+  "magma_titan",
   "moonwalk",
   "raise_the_roof",
   "peace_sign",
@@ -633,16 +727,6 @@
   "royal_rings",
   "neon_fireworks",
   "cosmic_vortex",
-  "golden_ring",
-  "acid_rain",
-  "frost_pillar",
-  "rose_burst",
-  "pixel_pop",
-  "ripple_rings",
-  "heart_steps",
-  "ice_comet",
-  "neon_zigzag",
-  "golden_helix",
-  "aurora_ribbon"
+  "golden_ring"
  ]
 }

@@ -1,0 +1,15 @@
+{
+ "id": "tempest_lord",
+ "name": "Tempest Lord",
+ "slot": "OUTFIT",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "Storm-grey armour with gold trim that crackles with lightning, winged fins on the helm and sparks spinning round you.",
+ "animation": {
+  "frames": 8,
+  "frametime": 2.4,
+  "interpolate": false
+ }
+}

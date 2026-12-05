@@ -1,0 +1,15 @@
+{
+ "id": "blossom_samurai",
+ "name": "Blossom Samurai",
+ "slot": "OUTFIT",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "Pink lacquered samurai armour with black lacing, a wide helm with a glowing crescent and petals of light turning round you.",
+ "animation": {
+  "frames": 8,
+  "frametime": 2.4,
+  "interpolate": false
+ }
+}

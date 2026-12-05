@@ -5665,7 +5665,8 @@ MANNEQUIN = {  # part: (pivot, cube origin, size) in entity model space (y down)
     "rightLeg": ((-1.9, 12, 0), (-3.9, 12, -2), (4, 12, 4)),
     "leftLeg": ((1.9, 12, 0), (-0.1, 12, -2), (4, 12, 4)),
 }
-ATTACH = {"body": "body", "head": "head", "root": None, "item": None, "right_arm": "rightArm", "left_arm": "leftArm"}
+ATTACH = {"body": "body", "head": "head", "root": None, "item": None, "right_arm": "rightArm", "left_arm": "leftArm",
+          "right_leg": "rightLeg", "left_leg": "leftLeg"}
 
 
 def rot_matrix(pitch, yaw, roll):

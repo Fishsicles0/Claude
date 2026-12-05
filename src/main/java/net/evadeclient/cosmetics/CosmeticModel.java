@@ -27,9 +27,9 @@ import java.util.Set;
 public final class CosmeticModel {
     public static final String FORMAT = "evade-cosmetic-model/1";
     /** The most bones and cubes a model may have (a downloaded model can't make the game build millions of quads). */
-    static final int MAX_BONES = 32, MAX_CUBES = 256;
+    static final int MAX_BONES = 64, MAX_CUBES = 768;
 
-    public enum Attach { ROOT, BODY, HEAD, RIGHT_ARM, LEFT_ARM, ITEM }
+    public enum Attach { ROOT, BODY, HEAD, RIGHT_ARM, LEFT_ARM, RIGHT_LEG, LEFT_LEG, ITEM }
 
     /**
      * A bone's animation (see README): type and its numbers. {@code phase} shifts it by a fraction of a cycle,
@@ -71,6 +71,8 @@ public final class CosmeticModel {
                 case "head" -> Attach.HEAD;
                 case "right_arm" -> Attach.RIGHT_ARM;
                 case "left_arm" -> Attach.LEFT_ARM;
+                case "right_leg" -> Attach.RIGHT_LEG;
+                case "left_leg" -> Attach.LEFT_LEG;
                 case "item" -> Attach.ITEM;
                 default -> Attach.BODY;
             };

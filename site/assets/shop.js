@@ -19,7 +19,7 @@ const CATALOG_URLS = ["/api/cosmetics/catalog", ...(LOCAL ? ["/cosmetics/catalog
 const params = new URLSearchParams(location.search);
 
 const CATS = [
-  ["capes", "Capes"], ["wings", "Wings"], ["hats", "Hats"], ["masks", "Masks"], ["back", "Back"], ["auras", "Auras"],
+  ["outfits", "Outfits"], ["capes", "Capes"], ["wings", "Wings"], ["hats", "Hats"], ["masks", "Masks"], ["back", "Back"], ["auras", "Auras"],
   ["trails", "Trails"], ["pets", "Pets"], ["emotes", "Emotes"], ["killfx", "Kill effects"], ["winfx", "Win effects"],
   ["skins", "Item skins"],
   ["partner", "Partner servers"],
@@ -27,7 +27,7 @@ const CATS = [
 const CAT_LABEL = Object.fromEntries(CATS);
 // Catalogue slot (or category) -> shop category.
 const SLOT_CAT = {
-  CAPE: "capes", CAPES: "capes", WINGS: "wings", WING: "wings", HAT: "hats", HATS: "hats", HEAD: "hats", MASK: "masks",
+  OUTFIT: "outfits", OUTFITS: "outfits", CAPE: "capes", CAPES: "capes", WINGS: "wings", WING: "wings", HAT: "hats", HATS: "hats", HEAD: "hats", MASK: "masks",
   MASKS: "masks", FACE: "masks", BACK: "back", BACKPACK: "back", AURA: "auras", AURAS: "auras", TRAIL: "trails",
   TRAILS: "trails", PET: "pets", PETS: "pets", EMOTE: "emotes", EMOTES: "emotes", KILL_EFFECT: "killfx", KILLFX: "killfx",
   KILL_EFFECTS: "killfx", WIN_EFFECT: "winfx", WIN_EFFECTS: "winfx", WINFX: "winfx", ITEM_SKIN: "skins", ITEM_SKINS: "skins", SKIN: "skins", PARTNER: "partner",
@@ -42,7 +42,7 @@ const HEAD_VIEW = new Set(["hats", "masks"]);
 
 // Small line icons, used when an item has no picture and 3D isn't available.
 const GLYPH = {
-  capes: "M7 3h10l2 18-7-3-7 3z", wings: "M12 7C9 3 4 3 2 5c2 1 3 3 3 5-1 3 1 6 7 9 6-3 8-6 7-9 0-2 1-4 3-5-2-2-7-2-10 2z",
+  outfits: "M8 3h8l1 4 3 2-2 5-2-1v8H8v-8l-2 1-2-5 3-2z", capes: "M7 3h10l2 18-7-3-7 3z", wings: "M12 7C9 3 4 3 2 5c2 1 3 3 3 5-1 3 1 6 7 9 6-3 8-6 7-9 0-2 1-4 3-5-2-2-7-2-10 2z",
   hats: "M4 17h16M7 17V8a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v9M7 13h10", masks: "M3 8c3-2 15-2 18 0 0 6-3 9-6 9-1.5 0-2-2-3-2s-1.5 2-3 2c-3 0-6-3-6-9zM8 11h2M14 11h2",
   back: "M8 7V5a4 4 0 0 1 8 0v2M6 7h12v13H6zM9 12h6", auras: "M12 2v4M12 18v4M2 12h4M18 12h4M5 5l3 3M16 16l3 3M5 19l3-3M16 8l3-3",
   trails: "M3 20c4-1 6-4 8-8s5-7 10-8M6 14h.01M10 18h.01M14 9h.01", pets: "M7 14c-2 0-3 2-3 4s2 3 4 2l4-1 4 1c2 1 4 0 4-2s-1-4-3-4M8 9a1.5 2 0 1 0 0 .1M16 9a1.5 2 0 1 0 0 .1M12 7a1.5 2 0 1 0 0 .1",
@@ -284,6 +284,7 @@ const getJson = url => {
 const ATTACH = { // skinview3d part, and where the Minecraft pivot sits inside that part's group
   head: ["head", [0, 0, 0]], body: ["body", [0, 6, 0]], right_arm: ["rightArm", [0, 0, 0]], left_arm: ["leftArm", [0, 0, 0]],
   rightArm: ["rightArm", [0, 0, 0]], leftArm: ["leftArm", [0, 0, 0]], root: [null, [0, 8, 0]],
+  right_leg: ["rightLeg", [0, 0, 0]], left_leg: ["leftLeg", [0, 0, 0]],
 };
 
 // One cuboid with Minecraft's box UVs (the same quads and corner UVs as ModelPart.Cuboid).
@@ -937,7 +938,7 @@ async function dress(viewer, it) {
 // space above the pose buttons, on a phone or a desktop, whatever its size.
 const ALL_PARTS = ["head", "body", "rightArm", "leftArm", "rightLeg", "leftLeg"];
 const VIEWS = {
-  capes: { turn: .34, parts: ["head", "body"], margin: 1.2 }, wings: { turn: .4, parts: ["head", "body"], margin: 1.28 },
+  outfits: { turn: .5, parts: ALL_PARTS, margin: 1.12 }, capes: { turn: .34, parts: ["head", "body"], margin: 1.2 }, wings: { turn: .4, parts: ["head", "body"], margin: 1.28 },
   back: { turn: .6, parts: ["head", "body"], margin: 1.16 }, trails: { turn: 1.25, parts: ALL_PARTS, margin: 1.06 },
   hats: { turn: .5, parts: ["head"], margin: 1.26 }, masks: { turn: .5, parts: ["head"], margin: 1.22 },
   auras: { turn: .5, tilt: .62, parts: ["body", "rightLeg", "leftLeg"], margin: 1.08 }, pets: { turn: -.7, parts: [], margin: 1.75 },

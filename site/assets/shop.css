@@ -357,7 +357,7 @@ html.modal-open { overflow: hidden; }
 .sf-head h2 { font-size: 22px; margin: 0; display: flex; align-items: center; gap: 10px; }
 .sf-head p { margin: 0; color: var(--muted); font-size: 14px; }
 .sf-free { font: 700 11px var(--body); letter-spacing: .06em; text-transform: uppercase; padding: 3px 8px; border-radius: 999px; color: #04140a; background: var(--ok); }
-.sf-cats { display: grid; grid-template-columns: repeat(12, 1fr); gap: 8px; }
+.sf-cats { display: grid; grid-template-columns: repeat(13, 1fr); gap: 8px; }
 .sf-cat { position: relative; border: 1px solid var(--stroke); background: linear-gradient(#121318, #0b0c0f); border-radius: 14px; padding: 76px 4px 10px;
   color: var(--text); cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px; transition: transform .2s, border-color .2s; }
 .sf-cat:hover { transform: translateY(-3px); border-color: rgba(255, 255, 255, .2); }
@@ -400,15 +400,26 @@ html.modal-open { overflow: hidden; }
 .shop-ids-clear[hidden] { display: none; }
 
 @media (max-width: 900px) {
-  .sf-cats { grid-template-columns: repeat(6, 1fr); }
+  .sf-cats { grid-template-columns: repeat(7, 1fr); }
   .sf-sheet { grid-template-columns: 1fr; }
   .sf-dialog-stage { min-height: 300px; }
 }
 @media (max-width: 640px) {
-  .sf-banner { height: 460px; }
+  .sf-banner { height: 520px; }
   .sf-heroes .sf-art { width: 34vw; } .sf-heroes .h0 { left: 2%; top: 14%; } .sf-heroes .h1 { left: 30%; top: 4%; width: 40vw; }
   .sf-heroes .h2 { left: 62%; top: 16%; } .sf-heroes .h3 { display: none; }
-  .sf-copy { width: 100%; top: auto; height: 62%; background: linear-gradient(transparent, rgba(5, 5, 6, .92) 45%); }
+  .sf-copy { width: 100%; top: auto; height: 50%; background: linear-gradient(transparent, rgba(5, 5, 6, .92) 30%); }
   .sf-cats { grid-template-columns: repeat(4, 1fr); }
   .sf-row { grid-auto-columns: 78%; }
 }
+
+/* bundle key art: the player wearing the whole set (scripts/build-bundle-art.py) */
+.sf-key { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 62% 40%; z-index: 0;
+  transition: transform .5s ease; }
+.sf-bundle:hover .sf-key, .sf-col:hover .sf-key { transform: scale(1.04); }
+.sf-key-banner { left: auto; width: 78%; object-position: 70% 40%;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 34%); mask-image: linear-gradient(90deg, transparent 0, #000 34%); }
+.sf-slide.on .sf-key-banner { animation: sf-push 14s ease-out both; }
+@keyframes sf-push { from { transform: scale(1.0); } to { transform: scale(1.05); } }
+@media (prefers-reduced-motion: reduce) { .sf-slide.on .sf-key-banner { animation: none; } }
+@media (max-width: 640px) { .sf-key-banner { width: 100%; height: 62%; object-position: 64% 35%; -webkit-mask-image: linear-gradient(180deg, #000 70%, transparent 100%); mask-image: linear-gradient(180deg, #000 70%, transparent 100%); } }

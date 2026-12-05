@@ -9,6 +9,7 @@ import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
+import java.awt.RenderingHints;
 import java.awt.Shape;
 import java.awt.geom.Ellipse2D;
 import java.awt.image.BufferedImage;
@@ -64,7 +65,7 @@ final class CosmeticsPage {
             "categories", "Categories", "wearing", "Wearing"};
     private static final Map<String, Color[]> SLOT_TINT = new HashMap<>();
     static {
-        String[][] t = {{"WINGS", "#5cc8ff"}, {"CAPE", "#ff5a6e"}, {"HAT", "#ffc23d"}, {"MASK", "#ff3df2"}, {"BACK", "#ff9a3d"},
+        String[][] t = {{"OUTFIT", "#ff7a3a"}, {"WINGS", "#5cc8ff"}, {"CAPE", "#ff5a6e"}, {"HAT", "#ffc23d"}, {"MASK", "#ff3df2"}, {"BACK", "#ff9a3d"},
                 {"PET", "#7dff8a"}, {"AURA", "#9b7bff"}, {"TRAIL", "#2fd3c9"}, {"EMOTE", "#ff8fc2"}, {"KILL_EFFECT", "#ff4d4d"},
                 {"WIN_EFFECT", "#ffd84a"}, {"ITEM_SKIN", "#8fb8ff"}};
         for (String[] s : t) {
@@ -333,10 +334,26 @@ final class CosmeticsPage {
         if (c == null) return;
         Graphics2D b = (Graphics2D) g.create();
         b.setComposite(java.awt.AlphaComposite.SrcOver.derive(Math.max(0f, Math.min(1f, alpha))));
-        backdrop(b, x, y, w, h, Obsidian.R_LG, c.accent(), c.top(), c.bottom(), .62, .58);
-        // hero items, big, with their animation playing
+        BufferedImage key = store.collectionArt(c, true);
+        if (key != null) {
+            // the bundle's key art: the player wearing the whole set on its stage, kept to the right of the text
+            // the banner is far wider than the art: the art at full height on the right (the player at about two
+            // thirds across), fading into the collection's own backdrop on the left
+            backdrop(b, x, y, w, h, Obsidian.R_LG, c.accent(), c.top(), c.bottom(), .62, .58);
+            BufferedImage faded = fadedLeft(key);
+            double k = h * 1.12 / key.getHeight(), dw = key.getWidth() * k, dh = key.getHeight() * k;
+            double ix = x + w - dw, iy = y + (h - dh) * .45;
+            Graphics2D q = (Graphics2D) b.create();
+            q.clip(Obsidian.rr(x, y, w, h, Obsidian.R_LG));
+            q.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+            q.drawImage(faded, (int) ix, (int) iy, (int) dw, (int) dh, null);
+            q.dispose();
+            b.setColor(Obsidian.white(.08f));
+            b.draw(Obsidian.rr(x + .5, y + .5, w - 1, h - 1, Obsidian.R_LG));
+        } else backdrop(b, x, y, w, h, Obsidian.R_LG, c.accent(), c.top(), c.bottom(), .62, .58);
+        // without key art: the hero items, big, with their animation playing
         int[][] spots = {{44, 58, 172}, {62, 46, 196}, {80, 60, 160}, {93, 48, 150}};
-        for (int i = 0; i < c.hero().size() && i < spots.length; i++) {
+        for (int i = 0; key == null && i < c.hero().size() && i < spots.length; i++) {
             int[] s = spots[i];
             float bob = live && motion() && clock == null ? (float) Math.sin(now() / 700.0 + i * 1.7) * 4f : 0f;
             art(b, c.hero().get(i), x + w * s[0] / 100, (int) (y + h * s[1] / 100 + bob), s[2], live, 0f);
@@ -380,10 +397,18 @@ final class CosmeticsPage {
         float t = v.anim(id, id.equals(v.hovered) || ("cos-equip-bundle:" + b.id()).equals(v.hovered));
         Color acc = c != null ? c.accent() : RED_HI;
         double lift = -3 * t;
-        backdrop(g, x, (int) (y + lift), w, ah, Obsidian.R_MD + 2, acc, c != null ? c.top() : new Color(0x1B1D24), c != null ? c.bottom() : new Color(0x0C0D11), .5, .62);
+        BufferedImage key = store.bundleArt(b, false);
+        if (key != null) {
+            cover(g, key, x, (int) (y + lift), w, ah, Obsidian.R_MD + 2, .5, .5, 1.0 + .05 * t);
+            // the set's colour along the bottom edge, and a brighter rim on hover
+            g.setPaint(Obsidian.linear(0, y + lift + ah * .6, 0, y + lift + ah, Obsidian.alpha(acc, 0f), Obsidian.alpha(acc, .22f)));
+            g.fill(Obsidian.rr(x, y + lift, w, ah, Obsidian.R_MD + 2));
+            g.setColor(Obsidian.alpha(acc, .25f + .5f * t));
+            g.draw(Obsidian.rr(x + .5, y + lift + .5, w - 1, ah - 1, Obsidian.R_MD + 2));
+        } else backdrop(g, x, (int) (y + lift), w, ah, Obsidian.R_MD + 2, acc, c != null ? c.top() : new Color(0x1B1D24), c != null ? c.bottom() : new Color(0x0C0D11), .5, .62);
         List<String> ids = b.items();
         int[][] spots = {{24, 56, 92}, {50, 44, 104}, {76, 56, 88}, {64, 80, 64}};
-        for (int i = Math.min(ids.size(), spots.length) - 1; i >= 0; i--) {
+        for (int i = key != null ? -1 : Math.min(ids.size(), spots.length) - 1; i >= 0; i--) {
             int[] s = spots[i];
             art(g, ids.get(i), x + w * s[0] / 100, (int) (y + lift + ah * s[1] / 100), s[2] * w / 240, t > .5f, 0f);
         }
@@ -589,18 +614,25 @@ final class CosmeticsPage {
         y = crumbs(g, x, y, b.name());
         CosmeticsStore.Collection c = store.collection(b.collection());
         int pw = (int) (w * .56), ph = Math.max(420, viewH - 60);
-        backdrop(g, x, y, pw, ph, Obsidian.R_LG, c != null ? c.accent() : RED_HI, c != null ? c.top() : new Color(0x1B1D24),
+        BufferedImage key = store.bundleArt(b, true);
+        if (key != null) {
+            cover(g, key, x, y, pw, ph, Obsidian.R_LG, .62, .5, 1.0);
+            g.setColor(Obsidian.white(.08f));
+            g.draw(Obsidian.rr(x + .5, y + .5, pw - 1, ph - 1, Obsidian.R_LG));
+            g.setPaint(Obsidian.linear(0, y + ph - 70, 0, y + ph, new Color(0, 0, 0, 0), new Color(0, 0, 0, 150)));
+            g.fill(Obsidian.rr(x, y + ph - 70, pw, 70, Obsidian.R_LG));
+        } else backdrop(g, x, y, pw, ph, Obsidian.R_LG, c != null ? c.accent() : RED_HI, c != null ? c.top() : new Color(0x1B1D24),
                 c != null ? c.bottom() : new Color(0x0C0D11), .5, .5);
-        // the pieces laid out over the stage, the wings big in the middle
+        // without key art: the pieces laid out over the stage, the wings big in the middle
         List<String> ids = b.items();
-        int n = ids.size();
+        int n = ids.size(), drawn = key != null ? 0 : n;
         int[][] spots = {{50, 40, 230}, {20, 22, 120}, {80, 22, 120}, {18, 62, 120}, {82, 62, 120}, {34, 84, 100}, {66, 84, 100},
                 {50, 86, 90}, {8, 42, 80}, {92, 42, 80}};
-        for (int i = Math.min(n, spots.length) - 1; i >= 0; i--)
+        for (int i = Math.min(drawn, spots.length) - 1; i >= 0; i--)
             art(g, ids.get(i), x + pw * spots[i][0] / 100, y + ph * spots[i][1] / 100, spots[i][2] * pw / 560, true, 0f);
         g.setFont(v.inter.deriveFont(11.5f));
         g.setColor(new Color(255, 255, 255, 170));
-        g.drawString("Every piece animates in game, exactly as shown", x + 18, y + ph - 18);
+        g.drawString(key != null ? "The whole set, worn together. Every piece animates in game." : "Every piece animates in game, exactly as shown", x + 18, y + ph - 18);
         // right: title, chips, text, the pieces with ticks, Equip
         int rx = x + pw + 24, rw = w - pw - 24, ry = y + 4;
         g.setFont(v.display(28f));
@@ -744,6 +776,38 @@ final class CosmeticsPage {
     }
 
     /** A lit stage: the two backdrop colours, the accent glowing behind the item, a soft vignette and a fine rim. */
+    private final Map<BufferedImage, BufferedImage> faded = new java.util.WeakHashMap<>();
+
+    /** The key art with its left 40% fading out, so it melts into the banner's own backdrop. */
+    private BufferedImage fadedLeft(BufferedImage im) {
+        return faded.computeIfAbsent(im, src -> {
+            int w = src.getWidth(), h = src.getHeight(), fw = (int) (w * .4);
+            BufferedImage out = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
+            Graphics2D q = out.createGraphics();
+            q.drawImage(src, 0, 0, null);
+            q.setComposite(java.awt.AlphaComposite.DstIn);
+            q.setPaint(new java.awt.GradientPaint(0, 0, new Color(0, 0, 0, 0), fw, 0, Color.BLACK));
+            q.fillRect(0, 0, fw, h);
+            q.dispose();
+            return out;
+        });
+    }
+
+    /**
+     * Draws {@code im} to fill the rounded box (cropping what doesn't fit), keeping the point (fx, fy) of the picture
+     * (fractions of its size) as near the box's centre as the crop allows; {@code zoom} above 1 pushes in.
+     */
+    private static void cover(Graphics2D g, BufferedImage im, double x, double y, double w, double h, int r, double fx, double fy, double zoom) {
+        double k = Math.max(w / im.getWidth(), h / im.getHeight()) * zoom;
+        double dw = im.getWidth() * k, dh = im.getHeight() * k;
+        double ox = Math.max(w - dw, Math.min(0, w / 2 - fx * dw)), oy = Math.max(h - dh, Math.min(0, h / 2 - fy * dh));
+        Graphics2D q = (Graphics2D) g.create();
+        q.clip(Obsidian.rr(x, y, w, h, r));
+        q.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+        q.drawImage(im, (int) Math.round(x + ox), (int) Math.round(y + oy), (int) Math.round(dw), (int) Math.round(dh), null);
+        q.dispose();
+    }
+
     private void backdrop(Graphics2D g, int x, int y, int w, int h, int r, Color accent, Color top, Color bottom, double gx, double gy) {
         Shape box = Obsidian.rr(x, y, w, h, r);
         Obsidian.shadow(g, x, y, w, h, r, 4, 10, .45f);

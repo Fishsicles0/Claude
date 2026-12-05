@@ -1,0 +1,15 @@
+{
+ "id": "magma_titan",
+ "name": "Magma Titan",
+ "slot": "OUTFIT",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "Armour of cooled obsidian split by rivers of lava that flow while you move, curling horns on the helm, molten spikes on the shoulders and embers circling you.",
+ "animation": {
+  "frames": 8,
+  "frametime": 2.4,
+  "interpolate": false
+ }
+}

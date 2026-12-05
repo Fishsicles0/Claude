@@ -151,6 +151,7 @@ public final class CosmeticsEngine {
         net.minecraft.component.type.EquippableComponent eq = s.equippedChestStack.get(DataComponentTypes.EQUIPPABLE);
         d.chestArmour = eq != null && eq.slot() == net.minecraft.entity.EquipmentSlot.CHEST && eq.assetId().isPresent()
                 && !s.equippedChestStack.contains(DataComponentTypes.GLIDER);
+        if (d.chestArmour) d.hide(Slot.OUTFIT);        // a full-body set never fights real armour
         Loadout.Worn capeWorn = l.get(Slot.CAPE) != null ? l.get(Slot.CAPE) : l.get(Slot.BACK);
         CosmeticMotion.update(d, p, s, capeWorn == null ? null : CosmeticsCatalog.get(capeWorn.id()));
         return d;

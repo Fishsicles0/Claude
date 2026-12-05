@@ -60,7 +60,10 @@ final class CosmeticsStore {
     record Collection(String id, String name, String tagline, Color accent, Color top, Color bottom, List<String> hero,
                       List<String> items) {}
 
-    record Bundle(String id, String name, String collection, String description, List<String> items) {}
+    /** {@code art}: the bundle's key art (hero.jpg, card.jpg) by file name -> first 12 hex of its SHA-256, or empty. */
+    record Bundle(String id, String name, String collection, String description, List<String> items, Map<String, String> art) {
+        boolean hasArt() { return art.containsKey("hero.jpg") && art.containsKey("card.jpg"); }
+    }
 
     record Category(String slot, String name, String description, String icon, int count) {}
 
@@ -151,7 +154,14 @@ final class CosmeticsStore {
         }
         for (JsonElement e : arr(store, "bundles")) {
             JsonObject o = e.getAsJsonObject();
-            s.bundles.add(new Bundle(str(o, "id"), str(o, "name"), str(o, "collection"), str(o, "description"), ids(s, o, "items")));
+            Map<String, String> art = new HashMap<>();
+            if (o.has("art") && o.get("art").isJsonObject())
+                for (var a : o.getAsJsonObject("art").entrySet())
+                    if ((a.getKey().equals("hero.jpg") || a.getKey().equals("card.jpg")) && a.getValue().isJsonPrimitive() && a.getValue().getAsString().matches("[0-9a-fA-F]{12}"))
+                        art.put(a.getKey(), a.getValue().getAsString().toLowerCase(Locale.ROOT));
+            String bid = str(o, "id");
+            if (bid == null || !bid.matches("[a-z0-9_]{1,64}")) continue;
+            s.bundles.add(new Bundle(bid, str(o, "name"), str(o, "collection"), str(o, "description"), ids(s, o, "items"), art));
         }
         for (JsonElement e : arr(store, "categories")) {
             JsonObject o = e.getAsJsonObject();
@@ -281,6 +291,56 @@ final class CosmeticsStore {
                 javax.swing.SwingUtilities.invokeLater(onArt);
             }
         });
+    }
+
+    private final Map<String, BufferedImage> keyArt = new ConcurrentHashMap<>();
+
+    /**
+     * A bundle's key art ({@code hero} 1600 x 900 or {@code card} 800 x 450), or null until it has loaded (or when the
+     * bundle has none). Kept full size: there are only ten bundles.
+     */
+    BufferedImage bundleArt(Bundle b, boolean hero) {
+        if (b == null || !b.hasArt()) return null;
+        String file = hero ? "hero.jpg" : "card.jpg", key = b.id() + "/" + file;
+        BufferedImage im = keyArt.get(key);
+        if (im != null || failed.contains(key) || !pending.add(key)) return im;
+        pool.execute(() -> {
+            try {
+                BufferedImage read = ImageIO.read(new ByteArrayInputStream(artBytes(b.id(), file, b.art().get(file))));
+                if (read == null) throw new IOException("not a picture");
+                BufferedImage rgb = new BufferedImage(read.getWidth(), read.getHeight(), BufferedImage.TYPE_INT_RGB);
+                Graphics2D g = rgb.createGraphics();
+                g.drawImage(read, 0, 0, null);
+                g.dispose();
+                keyArt.put(key, rgb);
+            } catch (Exception e) {
+                failed.add(key);
+            } finally {
+                pending.remove(key);
+                javax.swing.SwingUtilities.invokeLater(onArt);
+            }
+        });
+        return null;
+    }
+
+    /** The collection's featured picture: the key art of its bundle, when it has one. */
+    BufferedImage collectionArt(Collection c, boolean hero) {
+        for (Bundle b : bundles) if (b.collection().equals(c.id())) return bundleArt(b, hero);
+        return null;
+    }
+
+    /** _store/<bundle>/<file> from the disk cache, else downloaded and checked against store.json's hash prefix. */
+    private static byte[] artBytes(String bundle, String file, String sha12) throws IOException {
+        if (LOCAL != null) return Files.readAllBytes(Paths.get(LOCAL, "_store", bundle, file));
+        Path f = cacheDir().resolve("store").resolve(bundle + "-" + sha12 + "-" + file);
+        if (Files.isRegularFile(f)) return Files.readAllBytes(f);
+        byte[] b = get(InstallerCore.SITE + "/cosmetics/_store/" + bundle + "/" + file + "?v=" + sha12);
+        if (!sha256(b).startsWith(sha12)) throw new IOException("checksum mismatch for " + bundle + "/" + file);
+        Files.createDirectories(f.getParent());
+        Path tmp = f.resolveSibling(f.getFileName() + ".part");
+        Files.write(tmp, b);
+        Files.move(tmp, f, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        return b;
     }
 
     private static BufferedImage scaled(BufferedImage src) {

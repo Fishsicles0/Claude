@@ -8,7 +8,7 @@ const root = document.getElementById("storeFront");
 if (!root) return;
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-const CAT_OF = { WINGS: "wings", CAPE: "capes", HAT: "hats", MASK: "masks", BACK: "back", PET: "pets", AURA: "auras", TRAIL: "trails",
+const CAT_OF = { OUTFIT: "outfits", WINGS: "wings", CAPE: "capes", HAT: "hats", MASK: "masks", BACK: "back", PET: "pets", AURA: "auras", TRAIL: "trails",
   EMOTE: "emotes", KILL_EFFECT: "killfx", WIN_EFFECT: "winfx", ITEM_SKIN: "skins" };
 
 let byId = new Map();
@@ -33,6 +33,10 @@ function wireArt(scope) {
     if (img.complete && img.naturalWidth) done(); else img.addEventListener("load", done, { once: true });
   });
 }
+// A bundle's key art (scripts/build-bundle-art.py): the player wearing the whole set on its stage.
+const keyArt = (b, file, cls = "") => b && b.art && b.art[file]
+  ? `<img class="sf-key ${cls}" alt="" decoding="async" ${cls.includes("eager") ? "" : 'loading="lazy"'} src="/cosmetics/_store/${encodeURIComponent(b.id)}/${file}?v=${esc(b.art[file])}">`
+  : "";
 const stage = (c, inner, cls = "") => `<div class="sf-stage ${cls}" style="--acc:${esc(c.accent)};--top:${esc(c.backdrop[0])};--bot:${esc(c.backdrop[1])}">${inner}</div>`;
 
 function render(store) {
@@ -42,7 +46,7 @@ function render(store) {
   const slides = feat.map((c, i) => {
     const set = setOf(c.id);
     return `<article class="sf-slide${i === 0 ? " on" : ""}" data-i="${i}" aria-hidden="${i !== 0}">
-      ${stage(c, `<div class="sf-heroes">${c.hero.map((h, k) => art(h, "h" + k)).join("")}</div>`, "sf-banner-stage")}
+      ${stage(c, keyArt(set, "hero.jpg", "sf-key-banner" + (i === 0 ? " eager" : "")) || `<div class="sf-heroes">${c.hero.map((h, k) => art(h, "h" + k)).join("")}</div>`, "sf-banner-stage")}
       <div class="sf-copy">
         <div class="sf-eyebrow" style="color:${esc(c.accent)}">Collection · ${c.items.length} items</div>
         <h2>${esc(c.name)}</h2>
@@ -59,11 +63,11 @@ function render(store) {
   const bundle = b => {
     const c = cols.get(b.collection) || { accent: "#e11d2e", backdrop: ["#1b1d24", "#0c0d11"] };
     return `<button class="sf-bundle" type="button" data-bundle="${esc(b.id)}">
-      ${stage(c, `<span class="sf-tag">Animated</span><div class="sf-group">${b.items.slice(0, 4).map((id, k) => art(id, "g" + k)).join("")}</div>`)}
+      ${stage(c, `<span class="sf-tag">Animated</span>` + (keyArt(b, "card.jpg") || `<div class="sf-group">${b.items.slice(0, 4).map((id, k) => art(id, "g" + k)).join("")}</div>`))}
       <span class="sf-name"><b>${esc(b.name)}</b><small>${b.items.length} items · free</small></span></button>`;
   };
   const collection = c => `<button class="sf-col" type="button" data-col="${esc(c.id)}">
-      ${stage(c, `<div class="sf-group">${c.hero.slice(0, 3).map((id, k) => art(id, "g" + k)).join("")}</div>`)}
+      ${stage(c, keyArt(setOf(c.id), "card.jpg") || `<div class="sf-group">${c.hero.slice(0, 3).map((id, k) => art(id, "g" + k)).join("")}</div>`)}
       <span class="sf-name"><b>${esc(c.name)}</b><small>${c.items.length} items</small></span></button>`;
   root.innerHTML = `
     <div class="sf-banner" role="region" aria-roledescription="carousel" aria-label="Featured collections">
@@ -127,7 +131,7 @@ function openBundle(store, cols, id) {
   }
   dlg.innerHTML = `<div class="sf-sheet">
     <button class="sf-x" type="button" data-close aria-label="Close">×</button>
-    ${stage(c, `<div class="sf-pieces">${b.items.map((x, k) => art(x, "p" + k)).join("")}</div>`, "sf-dialog-stage")}
+    ${stage(c, keyArt(b, "hero.jpg", "eager") || `<div class="sf-pieces">${b.items.map((x, k) => art(x, "p" + k)).join("")}</div>`, "sf-dialog-stage")}
     <div class="sf-info">
       <div class="sf-eyebrow" style="color:${esc(c.accent)}">${esc(c.name)} Collection · Bundle</div>
       <h2>${esc(b.name)}</h2>

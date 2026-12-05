@@ -1,0 +1,15 @@
+{
+ "id": "neon_runner",
+ "name": "Neon Runner",
+ "slot": "OUTFIT",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "Black street armour traced with circuits, pulses of pink and cyan racing through it, a light-strip visor and an antenna that blinks.",
+ "animation": {
+  "frames": 8,
+  "frametime": 2.4,
+  "interpolate": false
+ }
+}

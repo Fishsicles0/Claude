@@ -29,7 +29,7 @@ Served at `https://evadeclient.com/cosmetics/<id>/<file>`; that folder is the it
 }]}
 ```
 
-* `id`: `[a-z0-9][a-z0-9_-]{0,47}`. `slot`: one of `CAPE WINGS HAT MASK BACK AURA TRAIL PET EMOTE KILL_EFFECT WIN_EFFECT
+* `id`: `[a-z0-9][a-z0-9_-]{0,47}`. `slot`: one of `OUTFIT` (client 3.3+: a full-body set over the skin, hidden under chest armour) `CAPE WINGS HAT MASK BACK AURA TRAIL PET EMOTE KILL_EFFECT WIN_EFFECT
   ITEM_SKIN` (there is no nametag slot, on purpose). The shop lists KILL_EFFECT under "Kill effects" and WIN_EFFECT
   under "Win effects".
 * `rarity`, one of three tiers:
@@ -63,7 +63,7 @@ Blockbench-style cuboids, Minecraft entity units (1 unit = 1 skin pixel = 1/16 b
 * `space`: `entity` (y points **down**, the player's front is -z, the back +z, as in Minecraft's entity models) or `item`
   (y up, 0..16, like an item model; item skins only).
 * `attach`: the player part the bone follows: `body` (origin at the neck), `head` (origin at the neck, head spans y
-  -8..0), `right_arm`, `left_arm`, `root` (model origin; the feet are at y = 24) or `item`.
+  -8..0), `right_arm`, `left_arm`, `right_leg`, `left_leg` (client 3.3+, origin at the hip), `root` (model origin; the feet are at y = 24) or `item`.
 * Cube `origin` and `size` are in the attach part's space (not relative to the pivot); sizes are whole numbers.
   `inflate` grows a cube on every side; `mirror` mirrors its UVs (used for left-hand copies).
 * `uv` is Minecraft's box UV: the cube's net starts at `uv` and is `2 * (w + d)` wide and `d + h` tall:
@@ -83,7 +83,7 @@ Blockbench-style cuboids, Minecraft entity units (1 unit = 1 skin pixel = 1/16 b
   that stands up from its pivot, such as a pom-pom). Older clients ignore them (the part moves with its parent).
 * `display` (item skins): Minecraft item-model display transforms for the right hand; the left hand mirrors them.
 
-Limits the client enforces: 32 bones, 256 cubes, coordinates within ±64, UV space (`texture`) up to 256 x 256, one
+Limits the client enforces: 32 bones, 256 cubes (client 3.3+: 64 bones, 768 cubes), coordinates within ±64, UV space (`texture`) up to 256 x 256, one
 frame up to 1024 px a side, a whole PNG up to 4096 px tall, files up to 2 MB.
 
 ### Format v2 additions (client 2.7+; everything optional, v1 files work unchanged)
