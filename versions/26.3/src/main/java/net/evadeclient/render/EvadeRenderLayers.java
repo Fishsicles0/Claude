@@ -54,13 +54,13 @@ public final class EvadeRenderLayers {
             .build();
 
     public static final RenderType LINES = RenderType.create("evade_overlay_lines",
-            RenderSetup.builder(LINES_PIPELINE).sortOnUpload().createRenderSetup());
+            RenderSetup.builder(LINES_PIPELINE).createRenderSetup());
 
     public static final RenderType QUADS = RenderType.create("evade_overlay_quads",
             RenderSetup.builder(QUADS_PIPELINE).sortOnUpload().createRenderSetup());
 
     public static final RenderType LINES_DEPTH = RenderType.create("evade_overlay_lines_depth",
-            RenderSetup.builder(LINES_DEPTH_PIPELINE).sortOnUpload().createRenderSetup());
+            RenderSetup.builder(LINES_DEPTH_PIPELINE).createRenderSetup());
 
     /** Nudged a hair towards the camera (like vanilla's debug boxes) so a fill flush with a block face never flickers. */
     public static final RenderType QUADS_DEPTH = RenderType.create("evade_overlay_quads_depth",

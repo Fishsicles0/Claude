@@ -39,6 +39,11 @@ public final class Keys {
         return key >= GLFW.GLFW_KEY_LEFT_SHIFT && key <= GLFW.GLFW_KEY_RIGHT_SUPER;
     }
 
+    /** A key that types a character (the character itself arrives separately, as charTyped). */
+    public static boolean isPrintable(int key) {
+        return key >= GLFW.GLFW_KEY_SPACE && key <= GLFW.GLFW_KEY_WORLD_2;
+    }
+
     /** A stored (GLFW) code as this version's code. */
     public static int fromStored(int code) { return code; }
 

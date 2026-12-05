@@ -37,6 +37,12 @@ public final class Keys {
         return key >= InputConstants.KEY_LCONTROL && key <= InputConstants.KEY_RGUI;
     }
 
+    /** A key that types a character: letters, digits, space and punctuation, and the keypad's digits and signs. */
+    public static boolean isPrintable(int key) {
+        return key >= InputConstants.KEY_A && key <= InputConstants.KEY_SLASH && (key < InputConstants.KEY_RETURN || key > InputConstants.KEY_TAB)
+                || key >= 84 && key <= 99 && key != InputConstants.KEY_NUMPADENTER;
+    }
+
     // GLFW key code -> SDL scancode, for every key both know. Mouse codes (MOUSE_BASE - button) convert their button.
     private static final int[] GLFW_SDL = {
             32, 44, 39, 52, 44, 54, 45, 45, 46, 55, 47, 56, 48, 39, 59, 51, 61, 46, 91, 47, 92, 49, 93, 48, 96, 53,

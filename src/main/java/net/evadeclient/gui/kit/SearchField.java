@@ -129,7 +129,7 @@ public final class SearchField {
                 }
             }
             case InputConstants.KEY_RETURN, InputConstants.KEY_NUMPADENTER, InputConstants.KEY_TAB -> { return false; }
-            default -> { return key >= 32 && key < 256 && !ctrl; } // printable keys arrive as charTyped
+            default -> { return net.evadeclient.util.Keys.isPrintable(key) && !ctrl; } // printable keys arrive as charTyped
         }
         return true;
     }
