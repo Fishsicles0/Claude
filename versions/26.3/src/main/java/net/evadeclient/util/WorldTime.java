@@ -53,6 +53,12 @@ public final class WorldTime {
         return s == null ? -1 : s.totalTicks();
     }
 
+    /** Whether a time update carries this world's clock (most only carry the game time). */
+    public static boolean hasDayTime(ClientboundSetTimePacket p) { return state(p) != null; }
+
+    /** The server sends a clock only when it joins or changes, so the client runs on it for as long as it takes. */
+    public static long maxRunOn(long usual) { return Long.MAX_VALUE; }
+
     /** Whether the server's clock is running (false with the daylight cycle off). */
     public static boolean ticking(ClientboundSetTimePacket p) {
         ClockNetworkState s = state(p);

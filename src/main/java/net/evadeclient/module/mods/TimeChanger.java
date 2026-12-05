@@ -40,8 +40,6 @@ public class TimeChanger extends Module {
     private static final long[] PRESET_TICKS = {23000, 1000, 6000, 9000, 12500, 13200, 14500, 18000, -1};
     private static final String[] MOON = {"Server", "Full", "Waning Gibbous", "Third Quarter", "Waning Crescent", "New",
             "Waxing Crescent", "First Quarter", "Waxing Gibbous"};
-    /** Server time this many world ticks old is no longer run on (a server that stopped sending it). */
-    private static final long MAX_EXTRAPOLATE = 1200;
     private static final long UNKNOWN = Long.MIN_VALUE;
     /** Transition easing at Transition Speed 1: share of the remaining distance per tick, and the least step. */
     private static final double EASE_RATE = 0.12, EASE_MIN = 20;
@@ -96,7 +94,7 @@ public class TimeChanger extends Module {
     /** Records the server's time; runs for every time update, before {@link #apply} re-applies ours. */
     @Override
     public void onServerPacket(Packet<?> packet) {
-        if (!(packet instanceof ClientboundSetTimePacket p) || mc.level == null) return;
+        if (!(packet instanceof ClientboundSetTimePacket p) || mc.level == null || !WorldTime.hasDayTime(p)) return;
         serverTimeOfDay = WorldTime.dayTime(p);
         serverTicking = WorldTime.ticking(p);
         serverGameTime = p.gameTime(); // vanilla has just set the world's game time to this
@@ -106,7 +104,7 @@ public class TimeChanger extends Module {
     /** The server's time of day (counting days) as last sent, run on to now, or {@link #UNKNOWN} for this world. */
     private long serverNow(Level w) {
         if (w == null || serverWorld.get() != w) return UNKNOWN;
-        long since = serverTicking ? Math.max(0, Math.min(MAX_EXTRAPOLATE, w.getGameTime() - serverGameTime)) : 0;
+        long since = serverTicking ? Math.max(0, Math.min(WorldTime.maxRunOn(1200), w.getGameTime() - serverGameTime)) : 0;
         return serverTimeOfDay + since;
     }
 

@@ -48,7 +48,7 @@ public class DayCounterHud extends TextHudModule {
     /** Records the server's time; runs for every time update, whether the module is on or not. */
     @Override
     public void onServerPacket(Packet<?> packet) {
-        if (!(packet instanceof ClientboundSetTimePacket p)) return;
+        if (!(packet instanceof ClientboundSetTimePacket p) || !WorldTime.hasDayTime(p)) return;
         serverTimeOfDay = WorldTime.dayTime(p);
         serverTicking = WorldTime.ticking(p);
         serverTimeAt = EvadeClient.ticks;
@@ -63,7 +63,7 @@ public class DayCounterHud extends TextHudModule {
             TimeChanger tc = EvadeClient.modules == null ? null : EvadeClient.modules.get(TimeChanger.class);
             return tc != null && tc.isEnabled() ? UNKNOWN : WorldTime.dayTime(w);
         }
-        long since = serverTicking ? Math.max(0, Math.min(MAX_EXTRAPOLATE, EvadeClient.ticks - serverTimeAt)) : 0;
+        long since = serverTicking ? Math.max(0, Math.min(WorldTime.maxRunOn(MAX_EXTRAPOLATE), EvadeClient.ticks - serverTimeAt)) : 0;
         return serverTimeOfDay + since;
     }
 

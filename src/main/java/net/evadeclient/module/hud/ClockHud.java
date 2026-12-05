@@ -150,7 +150,7 @@ public class ClockHud extends TextHudModule {
 
     @Override
     public void onServerPacket(Packet<?> packet) {
-        if (!(packet instanceof ClientboundSetTimePacket p)) return;
+        if (!(packet instanceof ClientboundSetTimePacket p) || !WorldTime.hasDayTime(p)) return;
         serverTimeOfDay = WorldTime.dayTime(p);
         serverTicking = WorldTime.ticking(p);
         serverTimeAt = EvadeClient.ticks;
@@ -169,7 +169,7 @@ public class ClockHud extends TextHudModule {
             // Time Changer has already replaced it.
             return timeChangerOn() ? UNKNOWN : WorldTime.dayTime(w);
         }
-        long since = serverTicking ? Math.max(0, Math.min(MAX_EXTRAPOLATE, EvadeClient.ticks - serverTimeAt)) : 0;
+        long since = serverTicking ? Math.max(0, Math.min(WorldTime.maxRunOn(MAX_EXTRAPOLATE), EvadeClient.ticks - serverTimeAt)) : 0;
         return serverTimeOfDay + since;
     }
 
