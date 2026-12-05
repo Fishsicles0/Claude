@@ -95,8 +95,10 @@ def add_item(scene, mats, iid, slot, frame=3, tint=None):
             continue
         rx, ry, rz = b.get("rotation", [0, 0, 0])
         t = anim.get("type")
-        if t in ("wing", "wing_tip"):
+        if t == "wing":
             ry += anim.get("side", 1) * (anim.get("base", 0) - 18)   # spread wider than at rest
+        elif t == "wing_tip":
+            ry += anim.get("side", 1) * anim.get("base", 0)
         pv = b.get("pivot", [0, 0, 0])
         if b.get("parent"):
             parent = placed[b["parent"]]

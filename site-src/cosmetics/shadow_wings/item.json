@@ -8,8 +8,8 @@
  "partner": null,
  "description": "Smoky black feathers trailing violet wisps that curl off them and drift away as you move.",
  "animation": {
-  "frames": 16,
-  "frametime": 1.8,
+  "frames": 8,
+  "frametime": 3.6,
   "interpolate": true
  }
 }

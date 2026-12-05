@@ -267,14 +267,18 @@ def _horn(th, side, name, segs, base, step, rot0, bend, size0=2):
 
 
 def horns(th):
-    """Two thick horns from the sides of the helm, sweeping out, back and up, tapering to glowing tips."""
-    path = [(5.0, -6.5, 0.0, 3), (6.8, -7.5, 1.0, 3), (8.2, -9.0, 2.4, 2), (8.8, -10.8, 3.8, 2), (8.6, -12.6, 5.2, 2),
-            (7.8, -14.0, 6.6, 1), (6.8, -15.0, 7.6, 1)]
-    cubes = [Cube((x - s / 2, y - s / 2, z - s / 2), (s, s, s), armour_plate(th, 960 + i, trim=False, rivets=False))
-             for i, (x, y, z, s) in enumerate(path)]
-    tip = [Cube((6.3 - 0.5, -16.0, 8.1), (1, 1, 1), energy_face(th, 970, "gem"))]
+    """Two heavy demon horns: rising from the brow, sweeping back low over the helm and hooking up at white-hot points.
+    Overlapping segments (no gaps between them) taper 3 > 2 > 1; the last two burn."""
+    path = [(3.6, -8.4, -2.0, 3), (4.5, -9.8, -1.6, 3), (5.4, -11.0, -0.9, 3), (6.2, -11.9, 0.2, 3),
+            (6.8, -12.5, 1.5, 2), (7.2, -12.8, 2.9, 2), (7.4, -12.8, 4.3, 2), (7.5, -12.5, 5.7, 2),
+            (7.5, -12.6, 7.0, 1), (7.4, -13.2, 8.0, 1), (7.2, -14.0, 8.7, 1)]
+    cubes, hot = [], []
+    for i, (x, y, z, sz) in enumerate(path):
+        c = Cube((x - sz / 2, y - sz / 2, z - sz / 2), (sz, sz, sz),
+                 energy_face(th, 970 + i, "gem") if i >= len(path) - 2 else armour_plate(th, 960 + i, trim=False, rivets=False))
+        (hot if i >= len(path) - 2 else cubes).append(c)
     r = Bone("horn_r", "head", cubes=cubes)
-    rt = Bone("horn_tip_r", "head", cubes=tip, emissive=True)
+    rt = Bone("horn_tip_r", "head", cubes=hot, emissive=True)
     return [r, _left(r, "horn_l", "head"), rt, _left(rt, "horn_tip_l", "head")]
 
 

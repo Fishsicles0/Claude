@@ -5976,6 +5976,8 @@ def thumb_model(it, tex_arr, em_arr, tw, th, phase=None, size=THUMB):
         anim = b.anim or {}
         if anim.get("type") == "wing":
             ry += anim["side"] * (anim["base"] + view.get("wing_open", 0))
+        elif anim.get("type") == "wing_tip":
+            ry += anim["side"] * anim.get("base", 0)
         M = base @ translate(b.pivot) @ rotate(rx, ry, rz) @ translate([-v for v in b.pivot])
         if anim.get("type") == "cape":
             M = base @ translate(b.pivot) @ rotate(10, 0, 0) @ rotate(0, 180, 0) @ translate([-v for v in b.pivot])

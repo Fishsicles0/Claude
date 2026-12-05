@@ -8,8 +8,8 @@
  "partner": null,
  "description": "Wings that hold the northern lights: green curtains ripple across the feathers, violet at the tips.",
  "animation": {
-  "frames": 16,
-  "frametime": 1.8,
+  "frames": 8,
+  "frametime": 3.6,
   "interpolate": true
  }
 }

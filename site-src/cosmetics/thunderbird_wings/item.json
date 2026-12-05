@@ -8,8 +8,8 @@
  "partner": null,
  "description": "Storm-blue wings that crackle: lightning forks out along the feathers, striking somewhere new every moment.",
  "animation": {
-  "frames": 16,
-  "frametime": 1.2,
+  "frames": 8,
+  "frametime": 2.4,
   "interpolate": true
  }
 }

@@ -3823,11 +3823,11 @@
    "description": "Wings of living fire: flames lick out along every feather from your shoulders to the white-hot tips.",
    "assets": {
     "files": {
-     "item.json": "77ed3025f34910efc1d2f123544df73e91bac9402f35730de19699a06a7461ef",
-     "model.json": "73edd11c20a513da98a47b3860cbe3a905fc5be5f838f331f34a4d168217ccb9",
-     "texture.png": "1cc57b686bcfbeb3d27f1b1310d9d0ba670c437161f2c391af219b2591cd72ed",
-     "emissive.png": "852881b38d49197cc6ee22c88ca66e2e9c4925d2d50eb7d8c2e05c4b28d4dfaa",
-     "thumb.png": "614fbb94bb4c6c66e975ba0a33b10ee40ec9216feb7db84144c5d241db9c7565"
+     "item.json": "c2a7d89e066652cb42b0ed2b5082fcc6ec31e8438b9578c9e999d0a2559d7f14",
+     "model.json": "fc3b2b2c515788d24637185a8c8dea9dd62ac8887bc11759af4d5e13bcad830d",
+     "texture.png": "0a2aa58f9c08d9ab170435b87d9357383324a6e002f5cb82ac983b60b21310bd",
+     "emissive.png": "15a16370425b8249ad0964f42c2ef957680faa746277cb4a9381995b859bb4b9",
+     "thumb.png": "184e1e151a7232ad11f7d92cac4f7a38cba810c49a1e51a4a75d732bf1052be1"
     }
    }
   },
@@ -3844,11 +3844,11 @@
    "description": "Crystal-shard wings that split light into a rainbow, the colours sliding across them without end.",
    "assets": {
     "files": {
-     "item.json": "c0382538f1a984963654113b3f4f1baf3cf6f92d819d38fd85e5876afb1fd950",
-     "model.json": "73edd11c20a513da98a47b3860cbe3a905fc5be5f838f331f34a4d168217ccb9",
-     "texture.png": "1ada028d5a6ceb5fa6e2d31d8a822e91c43b371c825c77c8f1deadc032b683b1",
-     "emissive.png": "78188c8292bf6e832e51652735a7c4ad6639afe91387501b5be377fc57a89ca5",
-     "thumb.png": "f6a0bd865f360121c3a196ed01fd45c111ebab9b6e4ac26710263a3dc5ed2c43"
+     "item.json": "a68cacb0506c77dceef5b94501ae86b69258702900165b05d00b81f232a42eca",
+     "model.json": "c32215dbc8bd8ad441bc432aa88198f71da5712b2263237bda438db3177544b6",
+     "texture.png": "05be20061bbd8e6310a8c5ea828fe9f07fb4a407048f9e598ac1edafdc0fb0d2",
+     "emissive.png": "0beea10dbf9516ded90dec8357441a555064195a80952d5c6732be97cf5cca79",
+     "thumb.png": "22bf333f806653d65334f555b07b7f9b049a9dfbb7db280491ea1ca7dbe4f0dc"
     }
    }
   },
@@ -3865,11 +3865,11 @@
    "description": "Black-violet wings that are windows into deep space: stars drift through the feathers past a glowing nebula.",
    "assets": {
     "files": {
-     "item.json": "cd6c9dd323819636b24933066fb56107c0aa9789b9952ee05e4d0e3590c48899",
-     "model.json": "73edd11c20a513da98a47b3860cbe3a905fc5be5f838f331f34a4d168217ccb9",
-     "texture.png": "ce779fb4051a5ea718c964cfbf1b5d20894b6b85546cb46bf68f034c8aa87761",
-     "emissive.png": "b77408941fb3df76855c8de062fd969eb7e5190d54203b769ee9207600bf96e3",
-     "thumb.png": "814f01667cf286acb125cb9fa582a6a8d36190111375dc1dd46570dc36faa9f9"
+     "item.json": "88ac2ef714eedb47a0a5b1cf4d8b7a2697a13193b576e452b2d19f757eb5d7ad",
+     "model.json": "fc3b2b2c515788d24637185a8c8dea9dd62ac8887bc11759af4d5e13bcad830d",
+     "texture.png": "69017fb11ea7a4efaa96812f7def3bc93d81694c8e85d7c7b830f703dc2c4cd2",
+     "emissive.png": "7c662088dd804f4f34d1fc05e0d9642d53bbe390b57bf85aeae2cf41fe468172",
+     "thumb.png": "4924ae40c6ffb4110e1b3a723f46791ce89a9246972bf73694750466fb7d841f"
     }
    }
   },
@@ -3886,11 +3886,11 @@
    "description": "White and gold feathers lit by waves of light that run from your shoulders out to the tips, again and again.",
    "assets": {
     "files": {
-     "item.json": "ba6a6c9b6349c881e425e7f5090ff4ec37b8d2e59d43744edac5ece1ca423a2c",
-     "model.json": "73edd11c20a513da98a47b3860cbe3a905fc5be5f838f331f34a4d168217ccb9",
-     "texture.png": "93f5bcf287fa1e9a12c9e6744ddc0764ce061afe8adaa5059a0aa13c67f1c44f",
-     "emissive.png": "3dd51afcab05a10c8cdd7be17cfa62f28372bce4382d7cd27f86c33bca52c7b4",
-     "thumb.png": "56950b1737b8a854a95bf8c975a99bc5d1851c322c44370a5ebf5791ae5d3403"
+     "item.json": "a7a8aa3d560edca9b99a1b08304499500ba0ef18eae0bb3e4a22ad4c0cb46326",
+     "model.json": "fc3b2b2c515788d24637185a8c8dea9dd62ac8887bc11759af4d5e13bcad830d",
+     "texture.png": "74dc2c1497655ae612524b87597910602b0ba53ee899e4b6484ad6f405e12e80",
+     "emissive.png": "d65c6be9aa650cbf48d37890966f027c806208e1b0d47f0db80ff20b7e97f706",
+     "thumb.png": "0758c918d5f28a229fd7b779e52824d96ba7c0766baba6b854dab7d247e1d141"
     }
    }
   },
@@ -3907,11 +3907,11 @@
    "description": "Wings that hold the northern lights: green curtains ripple across the feathers, violet at the tips.",
    "assets": {
     "files": {
-     "item.json": "0191f365d31f9d3e69862f8862272d63eab0b8e8643d54a55e8f58fd54cc2338",
-     "model.json": "73edd11c20a513da98a47b3860cbe3a905fc5be5f838f331f34a4d168217ccb9",
-     "texture.png": "46c6b71562054b3ae8f9254fe616466fb206cee98fd41e332acc27c86893d9f9",
-     "emissive.png": "1f9d75ad44919c0b76f96ba84c740a23a40f9a68836b5672f553ed22bd96af41",
-     "thumb.png": "4a5645bb4c35b320c192efcd16f4407cc47dd85fd77dabe01ba46c475c11a638"
+     "item.json": "47b80cd7cadff8ca8491a39f9987b94e239a8f88a646cc17a9164e21c75e050c",
+     "model.json": "74ef07f55bb8da49e64e5ae6701b86b01634ef71bafeee2efc10e40ea9a49f15",
+     "texture.png": "a37242c3e1594218f4e39a757675864d27e609d1d97ad1bd241fa72d17ac4b80",
+     "emissive.png": "34f90a303afe09e6e29da554e7b61559b831af2d3103dc5ce5749a51d1d0277f",
+     "thumb.png": "8d578c88e8c84d0e8f82dc2d9b1d7112520209bc2dbe5d178751b95722b5eff6"
     }
    }
   },
@@ -3928,11 +3928,11 @@
    "description": "Smoky black feathers trailing violet wisps that curl off them and drift away as you move.",
    "assets": {
     "files": {
-     "item.json": "aa224ac7e4d266222ed1b01c724f9e34a49cf84a093e67999a62a8e29719356b",
-     "model.json": "73edd11c20a513da98a47b3860cbe3a905fc5be5f838f331f34a4d168217ccb9",
-     "texture.png": "da06b8e17a5642239730afced7f35a6c579692c6cc4cdd7eed639702655d6def",
-     "emissive.png": "59ac42f8fbab323acdbc8f17311b9c461971731695f6e99a6eb8a58ec0e1d961",
-     "thumb.png": "ad40cd49f9137bd49091799b3dc6ea6d8ae2090a628530ecb14b2767daaacbe0"
+     "item.json": "a6730f3d4a21e9766cff0e3124599ae4db1188c9065429b11fe1cc464e14cab5",
+     "model.json": "fc3b2b2c515788d24637185a8c8dea9dd62ac8887bc11759af4d5e13bcad830d",
+     "texture.png": "bf5f10655df253487b735c455e7b0cf1360e618fd6724f1112e03bf4c0cdbd74",
+     "emissive.png": "ad93b6769d264d0ee3061149e0c5b3ab603ac684a09fea2c26be74087b5b3aa0",
+     "thumb.png": "01d65031881e52694a2dd61107568e818c7917d7863db7396d00d7f223691527"
     }
    }
   },
@@ -3949,11 +3949,11 @@
    "description": "See-through cyan wings drawn in light by a projector, scanlines rolling down them and the edges flickering.",
    "assets": {
     "files": {
-     "item.json": "ecc898c9801fe04edf65404b4bbf8de69e8e5adc5c2c1724a639ecef424c7daf",
-     "model.json": "73edd11c20a513da98a47b3860cbe3a905fc5be5f838f331f34a4d168217ccb9",
-     "texture.png": "c7b9fee71b4cd24349327f0c21bce5d5b2beee7ada9ce2d7f9ac20244d0584c9",
-     "emissive.png": "4653fbfb4f8be875facf05a6ba780a89efe4a1deb1628b8a6cb0fbd35a27ac34",
-     "thumb.png": "e7a6cf61d6e8b40a99196a5c7109ede4a6f94d84eea56cce120afc6450ca1c1d"
+     "item.json": "3feadbbbcf09770bcf9064caec21b50ef7ec72a1364872f00f2bddc5044ef85c",
+     "model.json": "74ef07f55bb8da49e64e5ae6701b86b01634ef71bafeee2efc10e40ea9a49f15",
+     "texture.png": "a5b7505e02d57c1ee4489239a385d8b7ca46fb3e42c64a4cb7565f9ddc369534",
+     "emissive.png": "ae4078b20cdbfe93dc229950b83a757c8cbbb5d156b2b467921543fbd851ebe2",
+     "thumb.png": "a8f34895206ba15553a2e3b4282d86f937e03db5609f1d1aa985c72698de7d36"
     }
    }
   },
@@ -3970,11 +3970,11 @@
    "description": "Feathers of seawater, deep blue at your shoulders, with waves of white foam rolling out to the tips.",
    "assets": {
     "files": {
-     "item.json": "390ca46e384d0d5526607a089e8c9f21281f16dabf2e0f7cb122ab3a58eb0f1e",
-     "model.json": "73edd11c20a513da98a47b3860cbe3a905fc5be5f838f331f34a4d168217ccb9",
-     "texture.png": "ae7cdd582aa67a19e42acd80c38d2f348c70d3e91e053d0108142d127872cf75",
-     "emissive.png": "b95f70fdbfa348c653b2471f3a6b3d55d27661982125dd107029d2d755823139",
-     "thumb.png": "a8ef163affa60850032d902f6ec29b9a681e0af8e02280280e321c6ff0184f48"
+     "item.json": "5b8bc325b418a3b114412c5cbd66d63305ee7c0bbccbb615945f14ece470c7e6",
+     "model.json": "fc3b2b2c515788d24637185a8c8dea9dd62ac8887bc11759af4d5e13bcad830d",
+     "texture.png": "1c75f4cbb0f9cf4cf320dab1d968fc83b173274e38cbb7cfd4f3b77466c5517e",
+     "emissive.png": "344bfdbc9842bf6de414f4abd02943bfb546e12203196d26cd0d62797b2c16d6",
+     "thumb.png": "46f0373fff43d8d4f7d18ccb4aabe6bf4806a36da82d1b1920c9c8edb729c38a"
     }
    }
   },
@@ -3991,11 +3991,11 @@
    "description": "Storm-blue wings that crackle: lightning forks out along the feathers, striking somewhere new every moment.",
    "assets": {
     "files": {
-     "item.json": "5783bccdb7475b65639aab5e2ffb4a89b5bc3f368a37b129cdd3424f294a7ffa",
-     "model.json": "73edd11c20a513da98a47b3860cbe3a905fc5be5f838f331f34a4d168217ccb9",
-     "texture.png": "1a1d3d2a03e408e3910ccd95f9aeedc5b8dd105ae075c5b175a9ac14cea79ec9",
-     "emissive.png": "bd9c3c3e5a4e46cd4d2d4c388682459b9fd6577a97774c061d3c2e9dc92780f8",
-     "thumb.png": "31b559f4fde6429e52e086334fc2bf33847123dc936feb41976cc0954fd9adb5"
+     "item.json": "43c9e85612380aa971b898e2dcf4b46b2f882c1231a870a0115fce10107a5656",
+     "model.json": "fc3b2b2c515788d24637185a8c8dea9dd62ac8887bc11759af4d5e13bcad830d",
+     "texture.png": "87e458c7d4c62560a1ba3f2b48ab32de7de3761dbe31a0329396f5115c0e1e35",
+     "emissive.png": "17ef34854388d291d387c1b961c3890c42b5f928d3f9edbd8afabc528b11b801",
+     "thumb.png": "8d1fe01a7a5b29da24dd894477476fd69f736b6a0971def2b9c1f25f92ca07ea"
     }
    }
   },
@@ -4012,11 +4012,11 @@
    "description": "Translucent emerald wings dusted with sparkles that twinkle on and off all over them.",
    "assets": {
     "files": {
-     "item.json": "7d06dcb10118ed6a6b6cbc7c9f48119089060ffb3ef48bec805986d21ff8c63e",
-     "model.json": "73edd11c20a513da98a47b3860cbe3a905fc5be5f838f331f34a4d168217ccb9",
-     "texture.png": "4d3a32f1690ea5f6ed1a52d1ec093fc5373be2087b577c937c75d87ca19c2d25",
-     "emissive.png": "be5754c5f303323c9ea59cc169fed5d5e86b4b00c5397ca804dbc1575f5781e0",
-     "thumb.png": "c47e0f37b322584e98b526bff08e8fd6511848ea761fb69c22f71d918c584cc4"
+     "item.json": "60ef683ee4934d6d7f241d96c6c370a8d4373358b6b69e430b0d4c2e325b5465",
+     "model.json": "72f573a65ec2b5ca252e137f852701cbfb8664a2fe233d9557509834d36856dd",
+     "texture.png": "929e9dd9a9d11a1fa6151cbee6f31e7f4ebb0cb97813a30bb2fc430170809c05",
+     "emissive.png": "1a033370a95b83f1de260b9fd2ba4000ffa679b14f8b2a9277ba16239dacad4b",
+     "thumb.png": "6ad99a333f0712472ce76a5294e902a3b455983aa6cfeb5fbfe66952d61d59f0"
     }
    }
   },
@@ -4033,11 +4033,11 @@
    "description": "Armoured steel blade-wings, a thruster vent at every tip roaring blue in a rolling sequence.",
    "assets": {
     "files": {
-     "item.json": "f481198858ad2666fcf0a176e497910ecc3f966a836a4f119136566a44074c1b",
-     "model.json": "89e77e74798c3cf02b95a5a0c0477a8ec90c1b6597ca9d5965fd78fd631cc209",
-     "texture.png": "6a2a69e174c7eaefe5a4c01c1f2b57d0797b0a8387c44e6dab6ee5fbac2923df",
-     "emissive.png": "223675f41e9d4f6706dc82e1d1d329827fa3c483b6720000919494507b145851",
-     "thumb.png": "9bf30171f92ba1840e5c2e33f9f5ef3a187a4ab58e514cb389d37fae72a9def8"
+     "item.json": "f16e848742187927c74f716b2c6dc786bcc4237e0112d9a985402021a898025b",
+     "model.json": "c963b648295097ae1c2fcc5c2c6cc6bc446179ee9e7c58a3864b1fdd991fc54a",
+     "texture.png": "9b53e98d170307744eb004e2e5a4f7a1659f6c34f09559c6dec7de64941d1008",
+     "emissive.png": "8577f130a7b6874079f1b75f9015aaa662f4f7824e41e15ab494dea9a16d6b26",
+     "thumb.png": "6af3ac32047f9f44fd7aed9f1b3334e4444dd46752d6c111f5775998b0b71162"
     }
    }
   },
@@ -4054,11 +4054,11 @@
    "description": "Sugar-twist wings: pink and white stripes swirl round every feather, with sprinkles on top.",
    "assets": {
     "files": {
-     "item.json": "d54c51430637150a57f7aa1c67accbb22e94040664997ce81027033e4bccbeab",
-     "model.json": "73edd11c20a513da98a47b3860cbe3a905fc5be5f838f331f34a4d168217ccb9",
-     "texture.png": "2f6c06961dce1000c1017af7cd79061f07336a3acc17847e8293bd7bea7e7d56",
-     "emissive.png": "7e1188e4bd8b9aea59a7d7002f3c44910cd7859124431ccb90fdf80062f8a9fb",
-     "thumb.png": "06cde206ffd6a8e025c61bcf91d1bad56f94bb8d726497226a9a810535fcafb8"
+     "item.json": "38491036f94e6858f8de9a71243c4c74472ed4d08ae990362cd0a81ae30aab70",
+     "model.json": "74ef07f55bb8da49e64e5ae6701b86b01634ef71bafeee2efc10e40ea9a49f15",
+     "texture.png": "2be9a928f0df201b5561afca88c56d68dbef86271f9f6f0b580aaf9f4c3c78c0",
+     "emissive.png": "ba9df93ee814f55e4ba0a96e51a144899aefe5e932526053f3df1f54f909b9cf",
+     "thumb.png": "00fc4cc36f3de156b59a4091cd37f07a6a9241584dfde855a2eede5a0428721e"
     }
    }
   },
@@ -7462,10 +7462,10 @@
    "assets": {
     "files": {
      "item.json": "69d7780395cf103a59f84307c5b85b773f384329ef5532f478ea1ce87ef62e5c",
-     "model.json": "93420b0bc3dce5b8bdd35c5754b07bfce7c7b5a9a67be14b2d5e68db5ad5d133",
-     "texture.png": "97d0279b7e946dba50c662d28372beba9757579babd7bdd7e53c56d5732607d2",
-     "emissive.png": "2c5aac6142383c246a6b9f88c7757bef9c2e1436e75bf500186565e5bb5b574d",
-     "thumb.png": "4bc435fc56b962404e31bca368b32fffebcd1fdf6458acfd91962d3b9743d6a8"
+     "model.json": "75c9e8b55d7569f06838f698fe3bda03d27f6edceca9c385c857ede4934e3659",
+     "texture.png": "1fb20f077467bf1cbcbc3c4e73afd9b3604002a06504abd1bfe82c5a1ef68270",
+     "emissive.png": "a63cbfe6a9de2a90afa794c3fcb2388dd3708236ea38cbf9648c18a5231759a9",
+     "thumb.png": "2bd90781611158752eafb23eb2e2528e2d35b2f436d382c652e8347fe57dc365"
     }
    }
   },
@@ -7651,10 +7651,10 @@
    "assets": {
     "files": {
      "item.json": "2a7a9a4315226fbd170be22acb5eae7e867fc19c1acabfa60dbd6f294ddaa1e4",
-     "model.json": "1cc34bbbd052e715961357f20639bad02a6ddcff13db27060642e7c556c75f22",
-     "texture.png": "df70c363741e8c4fe624631abc80a0ac53568243b8914a42fbdd61f21c89c5ba",
-     "emissive.png": "9412cbc9844e9e403bc4a5df97504ee25380b15aab902da720dd48dbd1b6847f",
-     "thumb.png": "b6414b6ae6af895ca4c294e01165a90508ffa2573f2846e0632174324fff1b73"
+     "model.json": "ccd5e5b16fcff1af8828c53d7eae0a4d41642245aa3c78ad0a5294425054a1b6",
+     "texture.png": "ea7e0b19d197bc6d6039dd36159cac59c2e3f29e954fe60ef3f738bd390198bb",
+     "emissive.png": "c48f7256414525ba62e98149f70ba3e633fbb56b0a58156b6513af34f0cc5e39",
+     "thumb.png": "f10b30c58c1fda69abb31eb7bdd0a86b51ae898279db76b86f2176beecfa53b4"
     }
    }
   }
