@@ -26,6 +26,7 @@ public final class EvadeRenderLayers {
 
     private static final RenderPipeline LINES_PIPELINE = RenderPipeline.builder(RenderPipelines.LINES_SNIPPET)
             .withLocation(Identifier.fromNamespaceAndPath("evade", "pipeline/overlay_lines"))
+            .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
             .withDepthStencilState(Optional.empty())
             .build();
 
@@ -40,6 +41,7 @@ public final class EvadeRenderLayers {
 
     private static final RenderPipeline LINES_DEPTH_PIPELINE = RenderPipeline.builder(RenderPipelines.LINES_SNIPPET)
             .withLocation(Identifier.fromNamespaceAndPath("evade", "pipeline/overlay_lines_depth"))
+            .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
             .withDepthStencilState(TEST_NO_WRITE)
             .build();
 
