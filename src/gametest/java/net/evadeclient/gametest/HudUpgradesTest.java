@@ -576,6 +576,13 @@ public final class HudUpgradesTest {
         float[][] tr = ctx.computeOnClient(c -> new float[][]{EvadeClient.modules.get(TitlesHud.class).lastTransform,
                 EvadeClient.modules.get(ActionBarHud.class).lastTransform, {net.evadeclient.hud.Hud.scale()}});
         check(tr[0] != null && tr[1] != null, "Titles and Action Bar: vanilla's text is drawn at the element when on");
+        if (tr[0] == null || tr[1] == null) {
+            ctx.runOnClient(c -> {
+                EvadeClient.modules.get(TitlesHud.class).setEnabled(false);
+                EvadeClient.modules.get(ActionBarHud.class).setEnabled(false);
+            });
+            return;
+        }
         // The title box's top-left (vanilla's sh/2 - 48 line) lands on the element's top-left: 10 HUD units in.
         float k = tr[2][0];
         int sh = ctx.computeOnClient(c -> c.getWindow().getGuiScaledHeight());

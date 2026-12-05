@@ -153,3 +153,6 @@ re: ModelFeatureRenderer\.CrumblingOverlay crumbling, CallbackInfoReturnable<S> 
 re: evade\$loopback\(String specifier, CallbackInfoReturnable<Long> cir\) => evade\$loopback(String specifier, String systemDefault, CallbackInfoReturnable<Long> cir)
 # Hud mixin interfaces: the HUD lives in mc.gui.hud on 26.x
 re: \(\(InGameHudInvoker\) mc\.gui\) => ((InGameHudInvoker) mc.gui.hud)
+re: \bgui instanceof InGameHudTextAccessor => gui.hud instanceof InGameHudTextAccessor
+# Fabric client gametest 6.x numbers the screenshot lambda differently
+re: "lambda\$takeScreenshot\$7" => "lambda\$takeScreenshot\$0"
