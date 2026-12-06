@@ -280,7 +280,7 @@ public final class MenuSearch {
      * unbound.
      */
     private static String boundKey(Module mod) {
-        if (mod.getKey() == org.lwjgl.glfw.GLFW.GLFW_KEY_UNKNOWN) return "";
+        if (mod.getKey() == net.evadeclient.util.Keys.NONE) return "";
         return " | key " + norm(net.evadeclient.util.Keybinds.comboName(mod.getKey(), mod.getBindMods()));
     }
 

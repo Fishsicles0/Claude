@@ -14,6 +14,12 @@ public final class WhatsNew {
     public record Release(String version, String date, String headline, List<String> points) {}
 
     public static final List<Release> RELEASES = List.of(
+            new Release("v3.5.0", "6 Dec 2026", "Evade 3.5: the Evade Redline set, skins on every tool and cleaner notifications.", List.of(
+                    "New Evade Redline set: armour, wings, cap, mask, aura, blade and red lightning effects, all free",
+                    "Item skins now cover pickaxes, axes, shovels, hoes, maces and spears, not just swords",
+                    "Wings are a quarter smaller, and the Wardrobe has a Take off all button",
+                    "Search finds settings, keys and typos; the Keybinds screen has a keyboard map",
+                    "Notifications slide in cleanly, wrap long text, and cosmetics hide in combat by default")),
             new Release("v3.4.0", "6 Dec 2026", "Evade 3.4: play Minecraft 26.3, the newest version.", List.of(
                     "Evade now runs on Minecraft 26.3 as well as 1.21.11, with every module, cosmetics, Clips and replays",
                     "The launcher has a new Versions page: pick a Minecraft version and it opens (or makes) an instance for it",
