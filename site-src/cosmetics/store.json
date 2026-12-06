@@ -2,6 +2,7 @@
  "version": 1,
  "catalog": "3.2-1",
  "featured": [
+  "evade",
   "inferno",
   "cosmic",
   "neon",
@@ -10,6 +11,32 @@
   "storm"
  ],
  "collections": [
+  {
+   "id": "evade",
+   "name": "Evade Redline",
+   "tagline": "The house set: gloss black, red light and the Evade mark on every piece.",
+   "accent": "#e11d2e",
+   "backdrop": [
+    "#2a0a0e",
+    "#0b0b0d"
+   ],
+   "hero": [
+    "evade_redline_armour",
+    "evade_redline_wings",
+    "evade_redline_cloak",
+    "evade_redline_aura",
+    "evade_redline_cap"
+   ],
+   "items": [
+    "evade_redline_armour",
+    "evade_redline_wings",
+    "evade_redline_cloak",
+    "evade_redline_cap",
+    "evade_redline_mask",
+    "evade_redline_aura",
+    "evade_redline_blade"
+   ]
+  },
   {
    "id": "inferno",
    "name": "Inferno",
@@ -397,6 +424,25 @@
  ],
  "bundles": [
   {
+   "id": "evade_set",
+   "name": "Evade Redline Bundle",
+   "collection": "evade",
+   "description": "The whole house set: armour, wings, the Redline Cloak, a cap, a mask, an aura and a blade for every tool.",
+   "items": [
+    "evade_redline_armour",
+    "evade_redline_wings",
+    "evade_redline_cloak",
+    "evade_redline_cap",
+    "evade_redline_mask",
+    "evade_redline_aura",
+    "evade_redline_blade"
+   ],
+   "art": {
+    "hero.jpg": "54cf04c7bd4d",
+    "card.jpg": "5fce688194b7"
+   }
+  },
+  {
    "id": "inferno_set",
    "name": "Inferno Bundle",
    "collection": "inferno",
@@ -412,8 +458,8 @@
     "molten_blade"
    ],
    "art": {
-    "hero.jpg": "b226e5c2bee6",
-    "card.jpg": "09dfcbbd1cb3"
+    "hero.jpg": "7f0295901055",
+    "card.jpg": "8122018b5009"
    }
   },
   {
@@ -430,8 +476,8 @@
     "emberfang_saber"
    ],
    "art": {
-    "hero.jpg": "74b1d1275bee",
-    "card.jpg": "0d66f5ce20c4"
+    "hero.jpg": "0398a6b278b4",
+    "card.jpg": "15d38309a379"
    }
   },
   {
@@ -449,8 +495,8 @@
     "frostbite_edge"
    ],
    "art": {
-    "hero.jpg": "c3099fa2dd85",
-    "card.jpg": "eaa5c7125da9"
+    "hero.jpg": "095292522d62",
+    "card.jpg": "08e8dad14fa9"
    }
   },
   {
@@ -470,8 +516,8 @@
     "cyber_katana"
    ],
    "art": {
-    "hero.jpg": "f3cda04f9fac",
-    "card.jpg": "08682a2c14da"
+    "hero.jpg": "6832d2f63c72",
+    "card.jpg": "09c9d13aecee"
    }
   },
   {
@@ -490,8 +536,8 @@
     "galaxy_blade"
    ],
    "art": {
-    "hero.jpg": "04251c74172e",
-    "card.jpg": "fe71635495cf"
+    "hero.jpg": "c5ba74036386",
+    "card.jpg": "2a617b148ea0"
    }
   },
   {
@@ -510,8 +556,8 @@
     "sakura_blade"
    ],
    "art": {
-    "hero.jpg": "a5d7656c7b81",
-    "card.jpg": "d36bb5507794"
+    "hero.jpg": "2bf440ef22fc",
+    "card.jpg": "4198190065e5"
    }
   },
   {
@@ -529,8 +575,8 @@
     "tidecaller"
    ],
    "art": {
-    "hero.jpg": "450b96608562",
-    "card.jpg": "0b214509709e"
+    "hero.jpg": "4483cad7838a",
+    "card.jpg": "1818bd8a6747"
    }
   },
   {
@@ -547,8 +593,8 @@
     "storm_blade"
    ],
    "art": {
-    "hero.jpg": "6164f30e6535",
-    "card.jpg": "ead84dc34f0d"
+    "hero.jpg": "857020659cf6",
+    "card.jpg": "4b4711f300a6"
    }
   },
   {
@@ -567,8 +613,8 @@
     "holy_avenger"
    ],
    "art": {
-    "hero.jpg": "2840531f45c8",
-    "card.jpg": "120ca6be7aa3"
+    "hero.jpg": "7c667b33a99c",
+    "card.jpg": "4fb3457a4b21"
    }
   },
   {
@@ -586,8 +632,8 @@
     "venom_blade"
    ],
    "art": {
-    "hero.jpg": "225ffd39f9e7",
-    "card.jpg": "861e77baeb23"
+    "hero.jpg": "1ef64b806204",
+    "card.jpg": "398907bc5467"
    }
   },
   {
@@ -605,8 +651,8 @@
     "heartbeat_blade"
    ],
    "art": {
-    "hero.jpg": "c0eb1559b812",
-    "card.jpg": "e8d113564646"
+    "hero.jpg": "b1f6b8ac0f9a",
+    "card.jpg": "15fcc3796fa9"
    }
   }
  ],
@@ -616,14 +662,14 @@
    "name": "Outfits",
    "description": "Full armour sets from helm to boots",
    "icon": "magma_titan",
-   "count": 10
+   "count": 11
   },
   {
    "slot": "WINGS",
    "name": "Wings",
    "description": "Animated wings that flap as you move",
    "icon": "seraph_wings",
-   "count": 30
+   "count": 31
   },
   {
    "slot": "CAPE",
@@ -637,14 +683,14 @@
    "name": "Headwear",
    "description": "Crowns, halos, hats and headsets",
    "icon": "flame_crown",
-   "count": 32
+   "count": 33
   },
   {
    "slot": "MASK",
    "name": "Masks",
    "description": "Visors, shades and masks",
    "icon": "neon_shades",
-   "count": 15
+   "count": 16
   },
   {
    "slot": "BACK",
@@ -665,7 +711,7 @@
    "name": "Auras",
    "description": "Effects that circle your character",
    "icon": "galaxy_swirl",
-   "count": 20
+   "count": 21
   },
   {
    "slot": "TRAIL",
@@ -698,12 +744,18 @@
   {
    "slot": "ITEM_SKIN",
    "name": "Item skins",
-   "description": "New looks for your sword",
+   "description": "New looks for your sword and tools",
    "icon": "galaxy_blade",
-   "count": 22
+   "count": 23
   }
  ],
  "newest": [
+  "evade_redline_blade",
+  "evade_redline_aura",
+  "evade_redline_mask",
+  "evade_redline_cap",
+  "evade_redline_wings",
+  "evade_redline_armour",
   "dragon_knight",
   "biohazard",
   "sun_paladin",
@@ -721,12 +773,6 @@
   "conductor",
   "jump_for_joy",
   "candy_meteors",
-  "solar_pillar",
-  "galaxy_orbit",
-  "sakura_aurora",
-  "royal_rings",
-  "neon_fireworks",
-  "cosmic_vortex",
-  "golden_ring"
+  "solar_pillar"
  ]
 }

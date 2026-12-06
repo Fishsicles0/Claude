@@ -169,12 +169,25 @@ public final class WardrobeScreen extends Screen {
         // Both buttons: the same size, each with its glyph, both Secondary (one button dialect in the header).
         int sw = Button.width(kit, "Shop", Button.Size.MD, "wardrobe", false);
         Button.draw(kit, "shop", right - sw, wy + 8, sw, Button.Size.MD, Button.Variant.SECONDARY, "Shop", "wardrobe", true, this::openShop);
+        int hx = right - sw;
         // Every cosmetic free (3.2): nothing to buy, so no link code. It comes back if any item is ever priced.
         if (!allFree()) {
             int lw = Button.width(kit, "Link the shop", Button.Size.MD, "hub:link", false);
-            Button.draw(kit, "link", right - sw - 6 - lw, wy + 8, lw, Button.Size.MD, Button.Variant.SECONDARY, "Link the shop", "hub:link", true, this::link);
-            kit.tooltip("link", "Link this account to the shop", "Gets a code to enter on evadeclient.com/shop", right - sw - 6 - lw, wy + 8, right - sw - 6, wy + 32);
+            hx -= 6 + lw;
+            Button.draw(kit, "link", hx, wy + 8, lw, Button.Size.MD, Button.Variant.SECONDARY, "Link the shop", "hub:link", true, this::link);
+            kit.tooltip("link", "Link this account to the shop", "Gets a code to enter on evadeclient.com/shop", hx, wy + 8, hx + lw, wy + 32);
         }
+        // Take off all: every cosmetic off in one press; right after, the same button puts them all back.
+        boolean back = Wardrobe.takenOff() != null;
+        String offLabel = back ? "Put all back" : "Take off all";
+        String offIcon = back ? "reset" : "hub:eye_off";
+        int ow = Button.width(kit, offLabel, Button.Size.MD, offIcon, false);
+        hx -= 6 + ow;
+        Button.draw(kit, "offall", hx, wy + 8, ow, Button.Size.MD, Button.Variant.SECONDARY, offLabel, offIcon,
+                back || !Wardrobe.equipped().isEmpty(), this::takeOffAll);
+        kit.tooltip("offall", back ? "Wear everything again" : "Take off every cosmetic",
+                back ? "Puts back what you just took off" : "Your outfits are kept: press again to put it all back",
+                hx, wy + 8, hx + ow, wy + 32);
 
         int pad = 16, top = wy + Surface.HEADER_H + 12, bottom = wy + wh - pad;
         int stageW = Math.min(250, Math.max(180, ww * 30 / 100));
@@ -618,6 +631,19 @@ public final class WardrobeScreen extends Screen {
 
     private void openShop() {
         if (client != null) ConfirmLinkScreen.open(this, SHOP_URL);
+    }
+
+    /** The header's Take off all / Put all back button. */
+    public void takeOffAll() {
+        trying = null;
+        focus = null;
+        previewEmote = null;
+        if (Wardrobe.putBack()) {
+            net.evadeclient.util.Notifications.push("Wardrobe", "Put your cosmetics back on", true);
+            return;
+        }
+        int n = Wardrobe.takeOffAll();
+        if (n > 0) net.evadeclient.util.Notifications.push("Wardrobe", "Took off " + n + (n == 1 ? " cosmetic" : " cosmetics"), true);
     }
 
     private void link() {

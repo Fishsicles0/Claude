@@ -1797,20 +1797,20 @@
    "partner": null,
    "colourable": false,
    "defaultColor": null,
-   "description": "Your sword, re-forged in faceted dark glass with a glowing violet core and a silver guard. Shows on swords you hold, on your screen.",
+   "description": "Your sword, re-forged in faceted dark glass with a glowing violet core and a silver guard. Shows on swords and tools you hold, on your screen.",
    "assets": {
     "files": {
-     "item.json": "d7e75a194308770519ccef5e09c5fa773f1f6415d844e88c90f5625fc71ab07b",
-     "model.json": "684dbff39416378f27da071047235bd0c3442d665a14c4ca25650a5f66bfddda",
-     "texture.png": "d5169d556149c9cc3bfe8c11b9228bfe12f1eacb7e11eda0b7b7c7bb3c72b5af",
-     "emissive.png": "e76d985783e7c00eb73755041186abfd04f355216d6ae54a9703625958bc3d3e",
-     "thumb.png": "fbcf0849e2289f88a5146865fc68f59ff9a2eafb89c21404f236ce8df6ae846c"
+     "item.json": "b95a7a06ed2b1576f719c6f55684600b7a5493ff998e9d03c0212d5a3bc764a0",
+     "model.json": "26b2b77c79efbc3ecdfe08a3b90fa9b735efeb48eb92c7e98615f6fb077478c9",
+     "texture.png": "833a145bf7c01b56f4222c7976bcdc2e5f3a1fbe423d72fb080ab4752f79b6d2",
+     "emissive.png": "6bdc0e1220cd119a091f95daabd6cbddc36622b30ae7d2258ab3e87444675007",
+     "thumb.png": "dde9c14a56c75ed7c8695e467c08041d1f3f17777012836a1074d143d1fd21a3"
     }
    },
    "thumbHd": {
     "file": "thumb-hd.png",
     "size": 512,
-    "sha256": "b63d8ea2852646185fa5248810fffa4d4cdeeef25de24f86fbc851cef869c308"
+    "sha256": "8a27d74c11341a35990f54a7c77a2bfadbdd07259e6b72fadd67cd4ff8f6e0dc"
    }
   },
   {
@@ -1823,20 +1823,20 @@
    "partner": null,
    "colourable": false,
    "defaultColor": null,
-   "description": "Your sword as a broad, notched saber whose edges glow like a forge, with a black iron guard and a ruby. Shows on swords you hold, on your screen.",
+   "description": "Your sword as a broad, notched saber whose edges glow like a forge, with a black iron guard and a ruby. Shows on swords and tools you hold, on your screen.",
    "assets": {
     "files": {
-     "item.json": "b59d6bfbe3fde74acd5b1c1e677fe4a915388700109977dc2e5dcbd3950b5850",
-     "model.json": "27862c35e466d640c20410d3da28446e9bec2e0862e96fab4367b007c5dc77de",
-     "texture.png": "b2dd2892377dc860ae6653286f7d7fcfe9eda82903dd122b851bc39eed9a3ee5",
-     "emissive.png": "28074d491f36d6fea8512749496fe58dcc03ccc84f470da22642968a06ddfbd7",
-     "thumb.png": "5ddb3e4f5ed4bafed951d1bbe42f52d47ef7bf12ef3b717ec4b855a4c8a2eef1"
+     "item.json": "a60a6e4bb5bc0ac6cb015919a1e796612ac27b9ce85ec98255ea51db1cb04f55",
+     "model.json": "fa9509dde31ed3ca7950c660bfeeac1cd569ffab808bfbddb6fc79301ff73cf6",
+     "texture.png": "d18d72333ad02afe2c70e496bd49c688c183be7b4ff77d1a360d2f1bc9aef663",
+     "emissive.png": "107a6aa55a4db374afe634abb934247e9aee382db1d34cb44e60157e6e58d440",
+     "thumb.png": "4e8d49b27792b15c4e1dd5540892896157f373331b515523d5c60addf18edb9c"
     }
    },
    "thumbHd": {
     "file": "thumb-hd.png",
     "size": 512,
-    "sha256": "f902fcd4df984027fb182e03cf5fde4b58a0d5a50ff5b626396fc9f5f24b284b"
+    "sha256": "5987acdb1aaeae639da63453f878598aa4e417960194fe03ba402fd91c1d68a6"
    }
   },
   {
@@ -1849,20 +1849,20 @@
    "partner": null,
    "colourable": false,
    "defaultColor": null,
-   "description": "Your sword carved from clear blue ice, frosted along the edges, with crystal shards on the guard. Shows on swords you hold, on your screen.",
+   "description": "Your sword carved from clear blue ice, frosted along the edges, with crystal shards on the guard. Shows on swords and tools you hold, on your screen.",
    "assets": {
     "files": {
-     "item.json": "2c43a6c0c80763e48d193bc83c4eb305e59387bdd0f1049fe4adbaa1bfb57105",
-     "model.json": "684dbff39416378f27da071047235bd0c3442d665a14c4ca25650a5f66bfddda",
-     "texture.png": "73ee825491f085de49f7fb4d1c407365581090266be96e6424d54a76d6e378f5",
-     "emissive.png": "79c74e5abbb9f7e8405b54249eb4d9b847e0fa3e0bd2c173c75fcbc391cc294f",
-     "thumb.png": "1fc7087d026b51bae7b3865da8d642a154da5d456aeb3451ea49e09f9e1eb77d"
+     "item.json": "a79a87f099d1c3a51a6f78b13463b6348eba9359ae455480964c454f5a7ef92c",
+     "model.json": "d1f4171e289f6051ccd6692f736f3c18d7dda546d0b70ca49670e9baaec9acb1",
+     "texture.png": "7fa66e83dd2174f28fff6fb11b27a2a399c712e8896502329b21ae70a1a0136c",
+     "emissive.png": "69ef92f8be8a89cf456dd7a23cf93c865772698038ac7847a389078a74439413",
+     "thumb.png": "fbcb3a7b9e377aa598412fbe56eba96e80d1cc6338e01f0ccf6a61a79ebb0fd3"
     }
    },
    "thumbHd": {
     "file": "thumb-hd.png",
     "size": 512,
-    "sha256": "3c287cb8d3ed3f4e409481b9a6ae8af512231a0b1a7dd17861a6bf0d09f718c5"
+    "sha256": "18bbb16004a1330a940e7b9a904f2666c636bbeee4da4b9aea34222a065ec034"
    }
   },
   {
@@ -2259,20 +2259,20 @@
    "partner": null,
    "colourable": false,
    "defaultColor": null,
-   "description": "Your sword as a striped peppermint candy cane with a gold guard. Shows on swords you hold, on your screen.",
+   "description": "Your sword as a striped peppermint candy cane with a gold guard. Shows on swords and tools you hold, on your screen.",
    "assets": {
     "files": {
-     "item.json": "1926b8c07d71adb94f376fbde9555440c061b74db9772e16b93b327ee2fc7bbc",
-     "model.json": "684dbff39416378f27da071047235bd0c3442d665a14c4ca25650a5f66bfddda",
-     "texture.png": "3afefaafa72b46c507df74d6a2066962b1cd7a9451f92c7f440ba9361d6cf348",
-     "emissive.png": "3fe9cd19c421f37672bf333d7d898eaec5a9b3e0e0d2458aca16489fbcea26f6",
-     "thumb.png": "44778b722765bdb7c59333cc296fb5df2b1e596dce060bcfcd6e16a3ee3b9bb8"
+     "item.json": "672dd852db2d4d2ab4510743fe9c5c6ca7e3b227bd8d5d6dd2ad3127b8240fde",
+     "model.json": "d1f4171e289f6051ccd6692f736f3c18d7dda546d0b70ca49670e9baaec9acb1",
+     "texture.png": "77865e541a61de819c70c7967a3fa790aacbb3080615dbbfd6ecb7515d6fe6bd",
+     "emissive.png": "e5329c46126d19b68c46b23dd602d81f1a683dca2ee3fdae31a237e08c381643",
+     "thumb.png": "114eb85f3682ccf7c70404f7a02fa186bf7eb0c5ff8d8db37cb70a3417614c7c"
     }
    },
    "thumbHd": {
     "file": "thumb-hd.png",
     "size": 512,
-    "sha256": "db1fd7c6ed561b3a7be16e6c2bce8811200b6631c346c515512223071abed45e"
+    "sha256": "a3fec466ce07d0b69483d3d5f2d2e326efa44ba8a93be6c1261fea88ed92d095"
    }
   },
   {
@@ -2285,20 +2285,20 @@
    "partner": null,
    "colourable": false,
    "defaultColor": null,
-   "description": "Your sword grown from green glass, wrapped in a living vine with leaves. Shows on swords you hold, on your screen.",
+   "description": "Your sword grown from green glass, wrapped in a living vine with leaves. Shows on swords and tools you hold, on your screen.",
    "assets": {
     "files": {
-     "item.json": "ba292e600ac6d5cd7df575c3d4f45c3b6e255e7d65e9fab41f8ee62166c691c5",
-     "model.json": "684dbff39416378f27da071047235bd0c3442d665a14c4ca25650a5f66bfddda",
-     "texture.png": "0683fe309022137392142d1e12c415873bd8470bb1c8190e0d693e58581cc92c",
-     "emissive.png": "b7ebc2b2bccfaee1bd0a5325803ba769f796116316b55032fde7a18ff00683d0",
-     "thumb.png": "2f868139a029bc6e7cdcf8c22021bb5d3b29d62ee308400e3bf4d093e98f12c7"
+     "item.json": "27794228baf4b69088b181efd6f1c446fca8574b95b027588fad67edb6230d39",
+     "model.json": "0095fdb9d645aea9a49a916f6c7f1855cf2e88546eeb5090dc3363a2c1112010",
+     "texture.png": "e9576ee447580733dc87279dbeb7289397a89ba31d7f3f8a8d8e57e693da8474",
+     "emissive.png": "9aac148833d38bb2e3950867d4e340421686e0f3ce05253c2a1d1e3393582fa7",
+     "thumb.png": "d1b564aa90089ac810f01018cd88f4e3c5ce039449dfb0426bb29c99bee62dff"
     }
    },
    "thumbHd": {
     "file": "thumb-hd.png",
     "size": 512,
-    "sha256": "2c7f151887fb9b7d4c9a2d4d7b6526c5b6a483836ccad9c7f0168a609744ef6d"
+    "sha256": "1da81c17d04572be83945d302b392b1ff9d14b6a0ba3ec36c1fbbfe4de7e019a"
    }
   },
   {
@@ -2311,14 +2311,14 @@
    "partner": null,
    "colourable": false,
    "defaultColor": null,
-   "description": "Your sword as a humming violet energy blade with light pulsing up the edge. Shows on swords you hold, on your screen.",
+   "description": "Your sword as a humming violet energy blade with light pulsing up the edge. Shows on swords and tools you hold, on your screen.",
    "assets": {
     "files": {
-     "item.json": "7d763826406fa8efa7f2eaf8105cf21659aee52c3fbe5290a868fa4f8518c658",
-     "model.json": "684dbff39416378f27da071047235bd0c3442d665a14c4ca25650a5f66bfddda",
-     "texture.png": "4555236803d44572695a113f140e550febd98a0cc2eb7f5458d9d2016d216398",
-     "emissive.png": "6578f13ed929d67bfff764d56a174262a16e7e607fb23c893aa38488c1c02955",
-     "thumb.png": "2cc3642abd93a9cc98ec808776e21fa5f4657c62bc8e82b1526c6a7331c102b5"
+     "item.json": "0a51cac72aa72c128ce76287662cbebb5e8c39e1895bf65e605780ca816f90ec",
+     "model.json": "c5abcbbe2bbc4193164f0e4a50cf6293452c0a26d223a9abe0070517d65eb88e",
+     "texture.png": "28ab814805133c73a07863fd89ab83f62fd45eb5e535923cb61ce3638078019e",
+     "emissive.png": "948ee15a2337a6cf282a19da497197c4d31131181ab979e3b55764c0d8444ba5",
+     "thumb.png": "82db4ae8101eca96f47079c113026677f7b230ef7fda2177b6b96ef551420c07"
     }
    }
   },

@@ -1797,20 +1797,20 @@
    "partner": null,
    "colourable": false,
    "defaultColor": null,
-   "description": "Your sword, re-forged in faceted dark glass with a glowing violet core and a silver guard. Shows on swords you hold, on your screen.",
+   "description": "Your sword, re-forged in faceted dark glass with a glowing violet core and a silver guard. Shows on swords and tools you hold, on your screen.",
    "assets": {
     "files": {
-     "item.json": "d7e75a194308770519ccef5e09c5fa773f1f6415d844e88c90f5625fc71ab07b",
-     "model.json": "684dbff39416378f27da071047235bd0c3442d665a14c4ca25650a5f66bfddda",
-     "texture.png": "d5169d556149c9cc3bfe8c11b9228bfe12f1eacb7e11eda0b7b7c7bb3c72b5af",
-     "emissive.png": "e76d985783e7c00eb73755041186abfd04f355216d6ae54a9703625958bc3d3e",
-     "thumb.png": "fbcf0849e2289f88a5146865fc68f59ff9a2eafb89c21404f236ce8df6ae846c"
+     "item.json": "b95a7a06ed2b1576f719c6f55684600b7a5493ff998e9d03c0212d5a3bc764a0",
+     "model.json": "26b2b77c79efbc3ecdfe08a3b90fa9b735efeb48eb92c7e98615f6fb077478c9",
+     "texture.png": "833a145bf7c01b56f4222c7976bcdc2e5f3a1fbe423d72fb080ab4752f79b6d2",
+     "emissive.png": "6bdc0e1220cd119a091f95daabd6cbddc36622b30ae7d2258ab3e87444675007",
+     "thumb.png": "dde9c14a56c75ed7c8695e467c08041d1f3f17777012836a1074d143d1fd21a3"
     }
    },
    "thumbHd": {
     "file": "thumb-hd.png",
     "size": 512,
-    "sha256": "b63d8ea2852646185fa5248810fffa4d4cdeeef25de24f86fbc851cef869c308"
+    "sha256": "8a27d74c11341a35990f54a7c77a2bfadbdd07259e6b72fadd67cd4ff8f6e0dc"
    }
   },
   {
@@ -1823,20 +1823,20 @@
    "partner": null,
    "colourable": false,
    "defaultColor": null,
-   "description": "Your sword as a broad, notched saber whose edges glow like a forge, with a black iron guard and a ruby. Shows on swords you hold, on your screen.",
+   "description": "Your sword as a broad, notched saber whose edges glow like a forge, with a black iron guard and a ruby. Shows on swords and tools you hold, on your screen.",
    "assets": {
     "files": {
-     "item.json": "b59d6bfbe3fde74acd5b1c1e677fe4a915388700109977dc2e5dcbd3950b5850",
-     "model.json": "27862c35e466d640c20410d3da28446e9bec2e0862e96fab4367b007c5dc77de",
-     "texture.png": "b2dd2892377dc860ae6653286f7d7fcfe9eda82903dd122b851bc39eed9a3ee5",
-     "emissive.png": "28074d491f36d6fea8512749496fe58dcc03ccc84f470da22642968a06ddfbd7",
-     "thumb.png": "5ddb3e4f5ed4bafed951d1bbe42f52d47ef7bf12ef3b717ec4b855a4c8a2eef1"
+     "item.json": "a60a6e4bb5bc0ac6cb015919a1e796612ac27b9ce85ec98255ea51db1cb04f55",
+     "model.json": "fa9509dde31ed3ca7950c660bfeeac1cd569ffab808bfbddb6fc79301ff73cf6",
+     "texture.png": "d18d72333ad02afe2c70e496bd49c688c183be7b4ff77d1a360d2f1bc9aef663",
+     "emissive.png": "107a6aa55a4db374afe634abb934247e9aee382db1d34cb44e60157e6e58d440",
+     "thumb.png": "4e8d49b27792b15c4e1dd5540892896157f373331b515523d5c60addf18edb9c"
     }
    },
    "thumbHd": {
     "file": "thumb-hd.png",
     "size": 512,
-    "sha256": "f902fcd4df984027fb182e03cf5fde4b58a0d5a50ff5b626396fc9f5f24b284b"
+    "sha256": "5987acdb1aaeae639da63453f878598aa4e417960194fe03ba402fd91c1d68a6"
    }
   },
   {
@@ -1849,20 +1849,20 @@
    "partner": null,
    "colourable": false,
    "defaultColor": null,
-   "description": "Your sword carved from clear blue ice, frosted along the edges, with crystal shards on the guard. Shows on swords you hold, on your screen.",
+   "description": "Your sword carved from clear blue ice, frosted along the edges, with crystal shards on the guard. Shows on swords and tools you hold, on your screen.",
    "assets": {
     "files": {
-     "item.json": "2c43a6c0c80763e48d193bc83c4eb305e59387bdd0f1049fe4adbaa1bfb57105",
-     "model.json": "684dbff39416378f27da071047235bd0c3442d665a14c4ca25650a5f66bfddda",
-     "texture.png": "73ee825491f085de49f7fb4d1c407365581090266be96e6424d54a76d6e378f5",
-     "emissive.png": "79c74e5abbb9f7e8405b54249eb4d9b847e0fa3e0bd2c173c75fcbc391cc294f",
-     "thumb.png": "1fc7087d026b51bae7b3865da8d642a154da5d456aeb3451ea49e09f9e1eb77d"
+     "item.json": "a79a87f099d1c3a51a6f78b13463b6348eba9359ae455480964c454f5a7ef92c",
+     "model.json": "d1f4171e289f6051ccd6692f736f3c18d7dda546d0b70ca49670e9baaec9acb1",
+     "texture.png": "7fa66e83dd2174f28fff6fb11b27a2a399c712e8896502329b21ae70a1a0136c",
+     "emissive.png": "69ef92f8be8a89cf456dd7a23cf93c865772698038ac7847a389078a74439413",
+     "thumb.png": "fbcb3a7b9e377aa598412fbe56eba96e80d1cc6338e01f0ccf6a61a79ebb0fd3"
     }
    },
    "thumbHd": {
     "file": "thumb-hd.png",
     "size": 512,
-    "sha256": "3c287cb8d3ed3f4e409481b9a6ae8af512231a0b1a7dd17861a6bf0d09f718c5"
+    "sha256": "18bbb16004a1330a940e7b9a904f2666c636bbeee4da4b9aea34222a065ec034"
    }
   },
   {
@@ -2259,20 +2259,20 @@
    "partner": null,
    "colourable": false,
    "defaultColor": null,
-   "description": "Your sword as a striped peppermint candy cane with a gold guard. Shows on swords you hold, on your screen.",
+   "description": "Your sword as a striped peppermint candy cane with a gold guard. Shows on swords and tools you hold, on your screen.",
    "assets": {
     "files": {
-     "item.json": "1926b8c07d71adb94f376fbde9555440c061b74db9772e16b93b327ee2fc7bbc",
-     "model.json": "684dbff39416378f27da071047235bd0c3442d665a14c4ca25650a5f66bfddda",
-     "texture.png": "3afefaafa72b46c507df74d6a2066962b1cd7a9451f92c7f440ba9361d6cf348",
-     "emissive.png": "3fe9cd19c421f37672bf333d7d898eaec5a9b3e0e0d2458aca16489fbcea26f6",
-     "thumb.png": "44778b722765bdb7c59333cc296fb5df2b1e596dce060bcfcd6e16a3ee3b9bb8"
+     "item.json": "672dd852db2d4d2ab4510743fe9c5c6ca7e3b227bd8d5d6dd2ad3127b8240fde",
+     "model.json": "d1f4171e289f6051ccd6692f736f3c18d7dda546d0b70ca49670e9baaec9acb1",
+     "texture.png": "77865e541a61de819c70c7967a3fa790aacbb3080615dbbfd6ecb7515d6fe6bd",
+     "emissive.png": "e5329c46126d19b68c46b23dd602d81f1a683dca2ee3fdae31a237e08c381643",
+     "thumb.png": "114eb85f3682ccf7c70404f7a02fa186bf7eb0c5ff8d8db37cb70a3417614c7c"
     }
    },
    "thumbHd": {
     "file": "thumb-hd.png",
     "size": 512,
-    "sha256": "db1fd7c6ed561b3a7be16e6c2bce8811200b6631c346c515512223071abed45e"
+    "sha256": "a3fec466ce07d0b69483d3d5f2d2e326efa44ba8a93be6c1261fea88ed92d095"
    }
   },
   {
@@ -2285,20 +2285,20 @@
    "partner": null,
    "colourable": false,
    "defaultColor": null,
-   "description": "Your sword grown from green glass, wrapped in a living vine with leaves. Shows on swords you hold, on your screen.",
+   "description": "Your sword grown from green glass, wrapped in a living vine with leaves. Shows on swords and tools you hold, on your screen.",
    "assets": {
     "files": {
-     "item.json": "ba292e600ac6d5cd7df575c3d4f45c3b6e255e7d65e9fab41f8ee62166c691c5",
-     "model.json": "684dbff39416378f27da071047235bd0c3442d665a14c4ca25650a5f66bfddda",
-     "texture.png": "0683fe309022137392142d1e12c415873bd8470bb1c8190e0d693e58581cc92c",
-     "emissive.png": "b7ebc2b2bccfaee1bd0a5325803ba769f796116316b55032fde7a18ff00683d0",
-     "thumb.png": "2f868139a029bc6e7cdcf8c22021bb5d3b29d62ee308400e3bf4d093e98f12c7"
+     "item.json": "27794228baf4b69088b181efd6f1c446fca8574b95b027588fad67edb6230d39",
+     "model.json": "0095fdb9d645aea9a49a916f6c7f1855cf2e88546eeb5090dc3363a2c1112010",
+     "texture.png": "e9576ee447580733dc87279dbeb7289397a89ba31d7f3f8a8d8e57e693da8474",
+     "emissive.png": "9aac148833d38bb2e3950867d4e340421686e0f3ce05253c2a1d1e3393582fa7",
+     "thumb.png": "d1b564aa90089ac810f01018cd88f4e3c5ce039449dfb0426bb29c99bee62dff"
     }
    },
    "thumbHd": {
     "file": "thumb-hd.png",
     "size": 512,
-    "sha256": "2c7f151887fb9b7d4c9a2d4d7b6526c5b6a483836ccad9c7f0168a609744ef6d"
+    "sha256": "1da81c17d04572be83945d302b392b1ff9d14b6a0ba3ec36c1fbbfe4de7e019a"
    }
   },
   {
@@ -2311,14 +2311,14 @@
    "partner": null,
    "colourable": false,
    "defaultColor": null,
-   "description": "Your sword as a humming violet energy blade with light pulsing up the edge. Shows on swords you hold, on your screen.",
+   "description": "Your sword as a humming violet energy blade with light pulsing up the edge. Shows on swords and tools you hold, on your screen.",
    "assets": {
     "files": {
-     "item.json": "7d763826406fa8efa7f2eaf8105cf21659aee52c3fbe5290a868fa4f8518c658",
-     "model.json": "684dbff39416378f27da071047235bd0c3442d665a14c4ca25650a5f66bfddda",
-     "texture.png": "4555236803d44572695a113f140e550febd98a0cc2eb7f5458d9d2016d216398",
-     "emissive.png": "6578f13ed929d67bfff764d56a174262a16e7e607fb23c893aa38488c1c02955",
-     "thumb.png": "2cc3642abd93a9cc98ec808776e21fa5f4657c62bc8e82b1526c6a7331c102b5"
+     "item.json": "0a51cac72aa72c128ce76287662cbebb5e8c39e1895bf65e605780ca816f90ec",
+     "model.json": "c5abcbbe2bbc4193164f0e4a50cf6293452c0a26d223a9abe0070517d65eb88e",
+     "texture.png": "28ab814805133c73a07863fd89ab83f62fd45eb5e535923cb61ce3638078019e",
+     "emissive.png": "948ee15a2337a6cf282a19da497197c4d31131181ab979e3b55764c0d8444ba5",
+     "thumb.png": "82db4ae8101eca96f47079c113026677f7b230ef7fda2177b6b96ef551420c07"
     }
    }
   },
@@ -4790,10 +4790,10 @@
    "assets": {
     "files": {
      "item.json": "2dc2ab9c6d6980f696e0d46a164404e60bdc5f5e6758d2aac1f9a85c0ef11b27",
-     "model.json": "684dbff39416378f27da071047235bd0c3442d665a14c4ca25650a5f66bfddda",
-     "texture.png": "115d9fdc95252766f36b025cee6dcbe61e30cc645c527c1661b6eccf9df73db1",
-     "emissive.png": "971265f870b8834a8b7ad8a189e26099f935b9a887fd8732e73ea90cb7ec1090",
-     "thumb.png": "3c771c4f782d84b77e6bd9a7c592d438faa910156f2a4f11b17ec567adb69456"
+     "model.json": "aa63fe22b1816257d67e79422ddb8fb3c208e116bb502bb5ddf8ec6b5f501365",
+     "texture.png": "496f233e009037dda04e89d11201b6b7aff1478be58fa5d7d57064bf493ec5a5",
+     "emissive.png": "d88fd4ee264a5f49b3602f84bd90c3052ee59183e93766c545fae0f3645a074c",
+     "thumb.png": "b7cf689490837568d34a4e9699f5369bcf1d67f85357bd015a9df07aee338f8e"
     }
    }
   },
@@ -4811,10 +4811,10 @@
    "assets": {
     "files": {
      "item.json": "afb8e80e48158d0c0299887c7811674f28590bcdcc21f5ccdaefe61955fbd033",
-     "model.json": "684dbff39416378f27da071047235bd0c3442d665a14c4ca25650a5f66bfddda",
-     "texture.png": "5d218f5c027f1f63f2ca285bc7d92c19649d478623b3d31f6c1d59afdd09d7d1",
-     "emissive.png": "f2c782d92c92d476e16c037874a125fbcf00270d2f427da20a58525fa8f0dbf9",
-     "thumb.png": "35cbb8e0feea3cf3f1a0cce04d7483751109d69e51c20ceea44f645168095495"
+     "model.json": "aa63fe22b1816257d67e79422ddb8fb3c208e116bb502bb5ddf8ec6b5f501365",
+     "texture.png": "77f95990f0ffdf07744a274add4e46d477515717b14d460a3a6b4089a793487e",
+     "emissive.png": "0bea78d346a7a4e9699644be8a3dc920d148bc786079f02b3926d9af41a4de14",
+     "thumb.png": "54bd5a625bde53e52bb72ba58f822258588d14a9595964c88d6f12510b731054"
     }
    }
   },
@@ -4832,10 +4832,10 @@
    "assets": {
     "files": {
      "item.json": "c62eaafc8a36449222ef9eaa6b33e81037496c4514cbc08a43f4a18a8b5ee957",
-     "model.json": "684dbff39416378f27da071047235bd0c3442d665a14c4ca25650a5f66bfddda",
-     "texture.png": "e81a63c27cc1203c03fcd53a9b1e819dbc5291c72f342c30a746f0f12a22d250",
-     "emissive.png": "20a9d5e76e640e54f65cf4b012c1a9f174bea20ba27da9257bc1cc48cb11e9f1",
-     "thumb.png": "edafe59851ed294eb7becbf4979c2effac7388e88447855b8ce8fb2707f85ebb"
+     "model.json": "aa63fe22b1816257d67e79422ddb8fb3c208e116bb502bb5ddf8ec6b5f501365",
+     "texture.png": "ad7071646ab7b637c004bfb149a4d88e3b9ed3b9fedf32e357135d22102b7494",
+     "emissive.png": "4c9657f2197911a46376b5d470bd32b8283909a89e02bf5e31c5535d49ffe466",
+     "thumb.png": "a7ae7268225f23aa00a3d91bb6836cde83ad7ee05886907d1189eb9f880abcb3"
     }
    }
   },
@@ -4853,10 +4853,10 @@
    "assets": {
     "files": {
      "item.json": "789b08c472d16b3450a461140564386a38b2cdc5ba7dcc3fe576e7fa2eb2c956",
-     "model.json": "684dbff39416378f27da071047235bd0c3442d665a14c4ca25650a5f66bfddda",
-     "texture.png": "6b4cb7e5520b0c6e6f431a0017af04348e9800f8bf8fccec7991dd4e3b8ac705",
-     "emissive.png": "b16cba40b4b2cdcb8dc6122a19a81f2aca1b33abec2344cdabc8c2b6201aa606",
-     "thumb.png": "b693972ac8f0438e18fe437832dd66b65b8f90bfc298d3fc0a95051426e473d1"
+     "model.json": "aa63fe22b1816257d67e79422ddb8fb3c208e116bb502bb5ddf8ec6b5f501365",
+     "texture.png": "adac6d18c9a11ca52f7ddb25cdcf231a11c2f936542600f319185a13a73e205a",
+     "emissive.png": "3cca8c1af487cdb8da680d5d9cbfecace4c6ad1055947698dad19649f5113a51",
+     "thumb.png": "5f237980fa8031678aafaeb1266ebce969226d61ef7e2210c089ec6869ad3bd4"
     }
    }
   },
@@ -4874,10 +4874,10 @@
    "assets": {
     "files": {
      "item.json": "225c9aba1ab0a90891b4e675825e1c7bce583efd475d840669478d3f02829482",
-     "model.json": "684dbff39416378f27da071047235bd0c3442d665a14c4ca25650a5f66bfddda",
-     "texture.png": "e080d6aa50ed8471d52f518c59008af90b10da24ced50ca76924b802d4fe374f",
-     "emissive.png": "e25486dd7dcdeecb927db76778db9af68954a6c7af5444515d93d14e0b71d121",
-     "thumb.png": "fdd3e6750f1b188a18a338acc5755c045c35224f048b38b41ecf48e1309c78a0"
+     "model.json": "aa63fe22b1816257d67e79422ddb8fb3c208e116bb502bb5ddf8ec6b5f501365",
+     "texture.png": "9cc5906cb3e3d8e479e9a55a20e5047d15f513bdaae25120026b205a263427d0",
+     "emissive.png": "9a947cfd8bb655d9c31f71131b76804f5d80783b8409c505a42f66ba79595d7f",
+     "thumb.png": "7e108941b56372b29b0da3f2f288b1616dfc6bd23239c7d0f9103d0a3452036d"
     }
    }
   },
@@ -4895,10 +4895,10 @@
    "assets": {
     "files": {
      "item.json": "b176ae2d3660393f78ba31603a375fe6d77e461f6f58d5e4b1e26be6d4a49440",
-     "model.json": "684dbff39416378f27da071047235bd0c3442d665a14c4ca25650a5f66bfddda",
-     "texture.png": "bd6709ef0b3d86608796cb208f490eb7800188a5dd01a557e21c6ad39924b6f2",
-     "emissive.png": "bc892d1750b520c8bb17ae2cef94741b91a8c85f550bc0ddf0f6896fee922c0e",
-     "thumb.png": "6eeacb0660290449520adb9d75cafc1795261d787a0120c5a5cd17c4bf2c06d0"
+     "model.json": "aa63fe22b1816257d67e79422ddb8fb3c208e116bb502bb5ddf8ec6b5f501365",
+     "texture.png": "e9b0bc1b872405c58bdc2b7fabf632e1caa4847114c35583c9311ffe6395b5a3",
+     "emissive.png": "41677be22580cd4b6a2c04fe5c10c828bf05d0e0f39deb5f08432fc6bc7095b8",
+     "thumb.png": "563b3a1f48b5c47755a977c10294e31fdab1149c8d59ab5e6a3885e1275bbe9b"
     }
    }
   },
@@ -4916,10 +4916,10 @@
    "assets": {
     "files": {
      "item.json": "0730ea7e5930e6f7a36f465780e5f24597113db6a2d070781919e803c172b2f8",
-     "model.json": "684dbff39416378f27da071047235bd0c3442d665a14c4ca25650a5f66bfddda",
-     "texture.png": "f109db4e1644b6520e7b93370159b8ebe24a6be8bd11c3edb14db28e7dcaf3b9",
-     "emissive.png": "9086b748d7fa05530e5e82f5656ec5bd1d1bbd36d4337fc24efe51cb3191c9fc",
-     "thumb.png": "19f35baa8d76b6518ae8878b7abad2435e825fcdba7fca6c950752d99ad6597d"
+     "model.json": "aa63fe22b1816257d67e79422ddb8fb3c208e116bb502bb5ddf8ec6b5f501365",
+     "texture.png": "b3e5e2829e1d93a7cec3d49dbd95d13942a386a373dea70f06b8ae6fb08fd5f7",
+     "emissive.png": "c05ed51b8a16f6a3fb5657fa3067c2941ea4b79ab3fd24a79766b6d4c9a22489",
+     "thumb.png": "e0707628fdf2fae48e34409a16623e54187788b26eeea1f122ac3bcf63de9719"
     }
    }
   },
@@ -4937,10 +4937,10 @@
    "assets": {
     "files": {
      "item.json": "eb56ac92b9571d3785d506d95e62673f5deb2c4e27c01f6aed4685624e7cf9c8",
-     "model.json": "684dbff39416378f27da071047235bd0c3442d665a14c4ca25650a5f66bfddda",
-     "texture.png": "582eab92c69e5b5eb113f1b8a6dcbbe03311d924ccd5125fdb7a3bf429831a40",
-     "emissive.png": "4799ff84eb11c26341dbdd678afeeffb321ab4a6f3cb494c2394c450d682b842",
-     "thumb.png": "945c775ce914d17d645b95ff8d9f244f04d7c8ce7690a14b5759612c5ea22120"
+     "model.json": "aa63fe22b1816257d67e79422ddb8fb3c208e116bb502bb5ddf8ec6b5f501365",
+     "texture.png": "0ecb84941681d3033514ef89d26a587edc33b64977ef06346fbf358e7896a6aa",
+     "emissive.png": "be08dbc78bbe063538ecedad853b3048faa47ce3964f0292811a4f8a31220b87",
+     "thumb.png": "69cc2ef7cc22386f3bab9679fa48cd1cd9b03203143892ed21fc578f1fc8a382"
     }
    }
   },
@@ -4958,10 +4958,10 @@
    "assets": {
     "files": {
      "item.json": "bbb7e04eea6c6c8e4688002af54227384495cf101c105e876f285d08d4e04029",
-     "model.json": "684dbff39416378f27da071047235bd0c3442d665a14c4ca25650a5f66bfddda",
-     "texture.png": "e2f08aa0a8580c9ae311fe5dcdd07746954497a6c756afcec9d1fa322b86f780",
-     "emissive.png": "8a3b94ec6d2d55bdcfae100edf2d1a1adaafa0f061105915bfe400464585f591",
-     "thumb.png": "c4ed025510cc9db738c7c4efded2e6e3a2f63244d5ef60a4d3890a67fafe93c5"
+     "model.json": "aa63fe22b1816257d67e79422ddb8fb3c208e116bb502bb5ddf8ec6b5f501365",
+     "texture.png": "1cb46a12a45ff25acc3718dbf8e845f9f6f048bf4d13bdb7724832eecf7b2cf4",
+     "emissive.png": "60220f8972c6a82aa0438dc4c43eaccca3dfbd7b11f1a628b6169299a55477f2",
+     "thumb.png": "1eb6672f382680c92705bac561f46aa6e2f4def20710d08bf7927fb26e7020d0"
     }
    }
   },
@@ -4979,10 +4979,10 @@
    "assets": {
     "files": {
      "item.json": "817d5408c7b00b0595bffaa1135f732cda40038d35e90fa4a259e969666a9d00",
-     "model.json": "684dbff39416378f27da071047235bd0c3442d665a14c4ca25650a5f66bfddda",
-     "texture.png": "9c32497eb06e8889eb9778e90bee4cf6e19b63507fd203339f41abdfcecf64de",
-     "emissive.png": "e52515a892f8c707402c96b1e85b0effff7bcad91a1b3a84c93e2006257ca891",
-     "thumb.png": "7a7c5cf0fb6a8209f5517190c6eaee576b9dafc82af14b922f165d6d29915edb"
+     "model.json": "aa63fe22b1816257d67e79422ddb8fb3c208e116bb502bb5ddf8ec6b5f501365",
+     "texture.png": "8074d0210a685b5ef887e4bfee7d733a40334c4fa4f68dd749f50835ca3524e7",
+     "emissive.png": "a1e212621fdaffe28ba140b68831ee416dbb9b2aec4864e76275ea12c18bd08c",
+     "thumb.png": "11be3aa18eb952539c31c8d50dd9766ebf0bc31e86efcdad30b2a4e3e57e8599"
     }
    }
   },
@@ -6763,10 +6763,10 @@
    "assets": {
     "files": {
      "item.json": "206e805f44843da71e96b87ceb9f9d8e6f8252af9c0dd618c85a3c80810d8506",
-     "model.json": "684dbff39416378f27da071047235bd0c3442d665a14c4ca25650a5f66bfddda",
-     "texture.png": "239456aa835da2bef7cd7bf19df179d7e9017b8b2a8013173735a84314a36dc8",
-     "emissive.png": "7eecde229fd30dabd86e3a1b028485418cf387acf2b30f942a40925ada1d5a41",
-     "thumb.png": "70f50aea51f6e4a9b73d6e74a047496e094764b89720f17a190ed3353e23c98c"
+     "model.json": "aa63fe22b1816257d67e79422ddb8fb3c208e116bb502bb5ddf8ec6b5f501365",
+     "texture.png": "4753f6f5c38ab426a87614ac9b261bc2485c937968daa523afdeef79cb89924c",
+     "emissive.png": "97f941e0c8fb7860a3d4292cfeb5dcc59e41712f42d09714a011558ae5addc5c",
+     "thumb.png": "f85d538765dcd69904ab6bb48c362967697ee2b5c2846a8bc720c76d05639650"
     }
    }
   },
@@ -6784,10 +6784,10 @@
    "assets": {
     "files": {
      "item.json": "1f9bcbb781b7d9d1cc930e4436328e18dfa4b67cbbbcd8fbbbe52db61dd1eb73",
-     "model.json": "684dbff39416378f27da071047235bd0c3442d665a14c4ca25650a5f66bfddda",
-     "texture.png": "14851021f8d67fa698235b88f4d42f15e3b5a9efd542132a266bc4acdcbea752",
-     "emissive.png": "2e0002e883a5d733c1d704b0390a8df2e6f9a053749c30837bfab2263ba72325",
-     "thumb.png": "97bbc1a1511bf3065930cf4bef5b623efa65236ed692e13b1173956270bc5d97"
+     "model.json": "aa63fe22b1816257d67e79422ddb8fb3c208e116bb502bb5ddf8ec6b5f501365",
+     "texture.png": "9da6ae595cd7e744151d9123e599f8d4af628f64d2f68a7818665b22030b4fdc",
+     "emissive.png": "e855a14e887e84022081fef040630d7a478bc99ffba78dd8ef302dfd22f1948d",
+     "thumb.png": "dba01685f6a1127d574bbf5bd3dc310b94faf02f32d80d38b2fc3f9358386d4f"
     }
    }
   },
@@ -6805,10 +6805,10 @@
    "assets": {
     "files": {
      "item.json": "0550ab17492ad7c8d43d43405e281a31de04f0bcffa8cda2f0e23d6c030748d5",
-     "model.json": "684dbff39416378f27da071047235bd0c3442d665a14c4ca25650a5f66bfddda",
-     "texture.png": "fa2e53d4e020c141540775e0d09d284b09cc2cbcbdc0043c2a6c6fc269e7ce88",
-     "emissive.png": "499bb2bcbdef0600d19bf22f8dfe568574a6fee061bc01cf8a0643c50510639f",
-     "thumb.png": "e6b1e1577212d6de22d5265cc476aa834ffe73ad6587ee8f6c41d7d512bf225d"
+     "model.json": "aa63fe22b1816257d67e79422ddb8fb3c208e116bb502bb5ddf8ec6b5f501365",
+     "texture.png": "2fceb2aafceb1c605ea039edf91d11933b827664d54217bd17e06ee1432b575d",
+     "emissive.png": "7740056d74425240aa90ad1f2142702cebc86a6f9a4267d2d7cd020dd5204a2c",
+     "thumb.png": "6c60ef3cb6358408bf7b80be5d32dc8ccba10c387bcebbd0598596a55dc850ee"
     }
    }
   },
@@ -6826,10 +6826,10 @@
    "assets": {
     "files": {
      "item.json": "d73e37ca186d4981c336a4c2fef7c2fafb4104dc8e33fb8a810a337d763c7f96",
-     "model.json": "684dbff39416378f27da071047235bd0c3442d665a14c4ca25650a5f66bfddda",
-     "texture.png": "7dc40dfdbf2c464552e3573bc4c1bc6166beaa8fda01f22ac06453023f0e6bdd",
-     "emissive.png": "b1f8f8a1c3fd8325589ca81ff6cab7c04a6792f0443d672e427cbfc529737f7e",
-     "thumb.png": "517b8af7c89988bc7c31e806d24362c7431d627c4f05dcd67bbe4b3397820a48"
+     "model.json": "aa63fe22b1816257d67e79422ddb8fb3c208e116bb502bb5ddf8ec6b5f501365",
+     "texture.png": "51d061a465325e93724d571ea747cc8f230be72499178e842a5d46d930915df6",
+     "emissive.png": "26ee7e68642b0a12720d78568045499b4c437f74b4f6960ce03fe70a16e8af30",
+     "thumb.png": "a7c20af49a1603e503b5b7c1a2111b9c957d76fac0e8d8f289132bcf74c2c58f"
     }
    }
   },
@@ -6847,10 +6847,10 @@
    "assets": {
     "files": {
      "item.json": "18afb7fbd5837567bc8c24dd4db059a32ff896647dff40849b3f280dd64234aa",
-     "model.json": "684dbff39416378f27da071047235bd0c3442d665a14c4ca25650a5f66bfddda",
-     "texture.png": "4be466db04092606da36d6eee839b5877375f3c6b9962033b4fe34e5c6b5eb32",
-     "emissive.png": "a1416a1db7f98a75523950bc6712f57c8c72dd58f3b6a4dc61fd6b3f20df2774",
-     "thumb.png": "36c609bb53506b45db625c46a44fd8f8603c31c10253a769dcfbbcf1232ff4e8"
+     "model.json": "aa63fe22b1816257d67e79422ddb8fb3c208e116bb502bb5ddf8ec6b5f501365",
+     "texture.png": "a6efb37b8bd0791364813bdd1e39cb993dc57e86dec5514ad7e4fbb6e4a9add6",
+     "emissive.png": "bf0c30ae6cbec9ab846220cf79372d41b8f521aa54361b637c8e1a5cc91da29b",
+     "thumb.png": "39e70abe7f9b977db069efa1c3788fbdd5e5971af7942f1afe9fe48c21643d31"
     }
    }
   },
@@ -6868,10 +6868,10 @@
    "assets": {
     "files": {
      "item.json": "397782f12dce312950d89073fd007042ea7e7651202e5c0f5d9d4c693d000d3b",
-     "model.json": "684dbff39416378f27da071047235bd0c3442d665a14c4ca25650a5f66bfddda",
-     "texture.png": "41b0d5b2da9a4b6c1b5011411b9962fd438c41a14f22a8904219f35b385bc2e6",
-     "emissive.png": "4775ebf6fc680863956511289c43a173ffe4d98229cd81539ee00940a8025e8f",
-     "thumb.png": "2c195b637d0e37e787c42bca25963d1765b6148344ac1571077ea8d98212999b"
+     "model.json": "aa63fe22b1816257d67e79422ddb8fb3c208e116bb502bb5ddf8ec6b5f501365",
+     "texture.png": "d08197074d79572d3768cc4124c640c33f1d164d6a3dbc45badaf1433b4904be",
+     "emissive.png": "783751a31e32390dfe390f02a4577c4ec7e2462dbb4735ddc0df39569193e9e8",
+     "thumb.png": "20595e602ff4b0ec407166693188ae69600578ee3a644d0cf062ef63d99a4db4"
     }
    }
   },
@@ -7676,6 +7676,132 @@
      "texture.png": "ea7e0b19d197bc6d6039dd36159cac59c2e3f29e954fe60ef3f738bd390198bb",
      "emissive.png": "c48f7256414525ba62e98149f70ba3e633fbb56b0a58156b6513af34f0cc5e39",
      "thumb.png": "f10b30c58c1fda69abb31eb7bdd0a86b51ae898279db76b86f2176beecfa53b4"
+    }
+   }
+  },
+  {
+   "id": "evade_redline_armour",
+   "name": "Evade Redline Armour",
+   "slot": "OUTFIT",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "The house armour to match the Redline Cloak: gloss black plate traced with red seams, streaks of light racing along them, a swept blade crest on the helm and the Evade mark glowing on your chest.",
+   "assets": {
+    "files": {
+     "item.json": "c9ae4b808623ea689e2bbe499a0e00450a3d8d287f18b1edf8e0b29895731eaa",
+     "model.json": "5f757b8cd4e597fe79f1cc05cb9655847fe394720cb18a54e56f447694d70a23",
+     "texture.png": "f0742d55dbf00a0ff3decb63046bafa57c7cd9124dc25b58e36171414bf09155",
+     "emissive.png": "aadb9e2a168f44deb0f6bf27904036c600318023afbc97017843dbfa0fc36aba",
+     "thumb.png": "bada6dacebd3a6e1485f08178130da20f6aac228b5d7873cc5f8531fc0efe66c"
+    }
+   }
+  },
+  {
+   "id": "evade_redline_wings",
+   "name": "Evade Redline Wings",
+   "slot": "WINGS",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "Black blade-wings edged in red, streaks of light racing out along every blade to the glowing tips, with black chains and red gems swinging from them.",
+   "assets": {
+    "files": {
+     "item.json": "3afde6ea797701fe136a7e05c2a1e20be69490ef3e7c5344e75ab33b48cc19ce",
+     "model.json": "7f97f5689850b73c52a7277197f2bf22d0e4d8f58e0e5481fe5c26d0bd115889",
+     "texture.png": "72cd468028e1c6821d4738e711e74b42b2d6b4c94599a9e051fa1432376afb24",
+     "emissive.png": "aa4d64bfda02f25b8133cf5fea60dfe9d1df73a51eedaa4af0aed23e15e148c5",
+     "thumb.png": "8917b51f0f114e89c2c2cee20a7a532b2cf8ea5fc5c654583b169e58038968b1"
+    }
+   }
+  },
+  {
+   "id": "evade_redline_cap",
+   "name": "Evade Redline Cap",
+   "slot": "HAT",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "A black twill cap with the Evade mark on the front, a light sweeping across it, and a red light strip pulsing round the brim.",
+   "assets": {
+    "files": {
+     "item.json": "61c62c714b304bd6e2e415d9b210f4932c20028e809e5889d6480a2a756217a9",
+     "model.json": "07cc6f036c62daa3a8645055ff7cedb6868c71ac2282cb8018b40b9356dd855e",
+     "texture.png": "b941db1f4b31c49696c4a52123eb3b13fb1f98d9f2a198392e9017352ed233b2",
+     "emissive.png": "bb8e6bdfc5b15351820ffd957e5c6f961f6b62cfb5d3b34cbd4c45417bd343db",
+     "thumb.png": "a1f9fdd56eaa4c81d555b91047dc8fb5dbed109c52079a68c65dc14aebe29d60"
+    }
+   }
+  },
+  {
+   "id": "evade_redline_mask",
+   "name": "Evade Redline Mask",
+   "slot": "MASK",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "A black carbon half-mask with red vents that glow as you breathe, streaks racing over it and the Evade mark on the chin.",
+   "assets": {
+    "files": {
+     "item.json": "8f6b8e3121bed79e0c277894a774462d8c0ab092bfabe20c97bc08d95516e674",
+     "model.json": "3d9db647499c84bccbea3605380b0abc02a7bf56089d7d587e70f048d32bf1d2",
+     "texture.png": "e2f253b6cfae4cc9a3ed94a8631546e1d463f88e7a2220d12bab892a77f966bf",
+     "emissive.png": "28407d6f9efd196dae097924f5264649ca03c7966c833d0bc238839cc6cc5388",
+     "thumb.png": "5c01463244766198ce5f9c8bdd1b68ee3a0c3796eadcc341a80b2ec8eb9cc6bf"
+    }
+   }
+  },
+  {
+   "id": "evade_redline_aura",
+   "name": "Evade Redline Aura",
+   "slot": "AURA",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "A red ring of light turning at your feet, streaks racing round it, four Evade marks beating inside it and red sparks rising round you.",
+   "assets": {
+    "files": {
+     "item.json": "1dc00eed34a35cdc6a51c0247d463d70984389efae3c8141c04c4cf0632c7052",
+     "model.json": "501045355bc37dd118600439443f8c88c8f73b8a44d5e1f0dc1373496616f0ec",
+     "texture.png": "1f560d32f99083aba0855d3518d45996161afd2a3bf1d115f74b8535ecd04b0a",
+     "emissive.png": "d40869a958e09018fd303a741cf686fa2733320ebc48978983dd2149cef81b23",
+     "thumb.png": "ac0d30547b8d054b7c4ceb524365a5f48df8bd73ab5a23d60a33831ca67eda73"
+    }
+   }
+  },
+  {
+   "id": "evade_redline_blade",
+   "name": "Evade Redline Blade",
+   "slot": "ITEM_SKIN",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "A gloss black blade with red edges and a red core, streaks of light racing up it to the tip. Comes on your pickaxe, axe, shovel, hoe, mace and spear too.",
+   "assets": {
+    "files": {
+     "item.json": "3f1f32e94b7691ceea65d8b6e32ab750e9ffed6c2a109d564724ea1d656d6167",
+     "model.json": "aa63fe22b1816257d67e79422ddb8fb3c208e116bb502bb5ddf8ec6b5f501365",
+     "texture.png": "c66f5c8a3b13b02e0c6a3b13db5db0a21435868059e6e739d0bb6017d3a7ba5e",
+     "emissive.png": "29d6cd735ff84d07d955bd5c6324c717a7d97aa46ab1f486c8dbf50f5d451021",
+     "thumb.png": "be1d630378b02a674ec229611c38641f7fbf308c33698d5d4d2269fd4dac54ab"
     }
    }
   }

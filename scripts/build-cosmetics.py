@@ -206,7 +206,10 @@ def pack(bones, max_h=None):
     maxw = max(c.uv_size()[0] for c in cubes)
     area = sum(c.uv_size()[0] * c.uv_size()[1] for c in cubes)
     best = None
-    for width in range(maxw, max(maxw, int(area ** 0.5 * 2.2)) + 1):
+    widest = max(maxw, int(area ** 0.5 * 2.2))
+    if max_h:
+        widest = max(widest, int(area / max_h * 1.6) + maxw)     # wide enough to fit under an animated strip's height
+    for width in range(maxw, widest + 1):
         x = y = shelf = 0
         placed = []
         for c in order:
@@ -545,7 +548,7 @@ RARITIES = ("REGULAR", "SPECIAL", "PARTNER")
 
 def item(id, name, slot, rarity, price, desc, bones=None, colourable=False, default_color=None, fx=None,
          emote=None, view=None, item_space=False, display=None, thumb=None, partner=None, animation=None,
-         scale_cap=MAX_SCALE, physics=None, layout=None):
+         scale_cap=MAX_SCALE, physics=None, layout=None, tools=None):
     if rarity not in RARITIES:
         raise SystemExit(f"{id}: rarity must be one of {RARITIES}")
     if price is None and rarity == "REGULAR":
@@ -554,10 +557,19 @@ def item(id, name, slot, rarity, price, desc, bones=None, colourable=False, defa
         raise SystemExit(f"{id}: animated textures make an item special")
     if any(i["id"] == id for i in ITEMS):
         raise SystemExit(f"{id}: duplicate id")
+    if slot == "ITEM_SKIN" and tools is None and bones and hasattr(bones[0], "tool_paints"):
+        tools = tool_set(bones[0].tool_paints)      # every sword skin comes on every tool too
+    if slot == "ITEM_SKIN" and tools:
+        desc = desc.replace("Shows on swords you hold", "Shows on swords and tools you hold")
     ITEMS.append(dict(id=id, name=name, slot=slot, rarity=rarity, price=price, desc=desc, bones=bones or [],
                       colourable=colourable, default_color=default_color, fx=fx, emote=emote, view=view or {},
                       item_space=item_space, display=display, thumb=thumb, partner=partner, animation=animation,
-                      scale_cap=scale_cap, physics=physics, layout=layout))
+                      scale_cap=scale_cap, physics=physics, layout=layout, tools=tools or {}))
+
+
+def all_bones(it):
+    """The item's bones and every tool variant's (one texture serves them all)."""
+    return list(it["bones"]) + [b for v in it.get("tools", {}).values() for b in v["bones"]]
 
 
 # ---------------------------------------------------------------------------------------------- shared art helpers
@@ -5498,13 +5510,79 @@ ITEM_VIEW = {"yaw": 0, "pitch": 0, "focus": "item", "margin": 1.04}
 
 def sword(blade_paint, tip_paint, guard_paint, grip_paint, pommel_paint, gem_p, blade_w=2, extra=()):
     bx = 8 - blade_w / 2
-    return [Bone("blade", "item", (8, 8, 8), (0, 0, -45), [
+    bones = [Bone("blade", "item", (8, 8, 8), (0, 0, -45), [
         Cube((7, -1, 7), (2, 2, 2), pommel_paint),
         Cube((7.5, 1, 7.5), (1, 4, 1), grip_paint, inflate=0.1),
         Cube((4.5, 5, 7), (7, 1, 2), guard_paint),
         Cube((7.25, 4.75, 6.6), (1, 1, 0), gem_p),
         Cube((bx, 6, 7.5), (blade_w, 11, 1), blade_paint),
         Cube((7.5, 17, 7.5), (1, 1, 1), tip_paint)] + list(extra))]
+    bones[0].tool_paints = dict(blade=blade_paint, tip=tip_paint, guard=guard_paint, grip=grip_paint, pommel=pommel_paint,
+                                gem=gem_p)
+    return bones
+
+
+# Item skins on every tool (client 3.3.2+): the same materials re-forged as a pickaxe, axe, shovel, hoe, mace and spear,
+# shipped in model.json "tools" (one bone list and display per kind) next to the sword's "bones", so older clients still
+# read just the sword. Each is drawn upright (handle at the bottom, head at the top) and turned like the sword, so it sits
+# in the hand where the vanilla tool does; the spear uses the vanilla spear's own hand transforms.
+SPEAR_DISPLAY = {"thirdperson_righthand": {"rotation": [5, 270, -40], "translation": [0, 2, 2], "scale": [1.7, 1.7, 0.85]},
+                 "firstperson_righthand": {"rotation": [-20, 90, -35], "translation": [3.13, 2.0, 0.13], "scale": [1.36, 1.36, 0.68]}}
+TOOL_KINDS = ("pickaxe", "axe", "shovel", "hoe", "mace", "spear")
+
+
+def tool_bones(kind, p):
+    """One tool in an item skin's materials (p: sword()'s paints): handle in the grip, collar in the guard, head in the
+    blade with the tip's paint on its edges and points, the gem set in the collar."""
+    B, T, G, H, P, J = p["blade"], p["tip"], p["guard"], p["grip"], p["pommel"], p["gem"]
+    pommel = Cube((7, -1, 7), (2, 2, 2), P)
+
+    def grip(top, bottom=1):
+        # in 4-long pieces like the sword's grip (one texture rect serves them all, so the skins' textures stay small)
+        out, y = [], bottom
+        while y < top:
+            n = min(4, top - y)
+            out.append(Cube((7.5, y, 7.5), (1, n, 1), H, inflate=0.1))
+            y += n
+        return out
+
+    def collar(y, h):
+        return [Cube((6.5, y, 7), (3, h, 2), G), Cube((7.5, y + (h - 1) / 2, 6.6), (1, 1, 0), J)]
+    if kind == "pickaxe":
+        cubes = [pommel] + grip(12) + collar(11, 3) + [
+            Cube((2, 12, 7.5), (12, 2, 1), B), Cube((5, 14, 7.5), (6, 1, 1), B),
+            Cube((1, 10, 7.5), (2, 2, 1), T), Cube((13, 10, 7.5), (2, 2, 1), T)]
+    elif kind == "axe":
+        cubes = [pommel] + grip(15) + collar(11, 4) + [
+            Cube((2, 10, 7.5), (5, 6, 1), B), Cube((1, 9, 7.5), (1, 8, 1), T),
+            Cube((9, 12, 7.5), (3, 2, 1), B), Cube((7, 15, 7), (2, 1, 2), G)]
+    elif kind == "shovel":
+        cubes = [pommel] + grip(11) + collar(10, 2) + [
+            Cube((5.5, 12, 7.5), (5, 5, 1), B), Cube((6.5, 17, 7.5), (3, 1, 1), T)]
+    elif kind == "hoe":
+        cubes = [pommel] + grip(15) + collar(12, 3) + [
+            Cube((3, 14, 7.5), (5, 2, 1), B), Cube((2, 11, 7.5), (2, 5, 1), B), Cube((2, 10, 7.5), (2, 1, 1), T),
+            Cube((9, 14, 7.5), (2, 1, 1), G)]
+    elif kind == "mace":
+        cubes = [pommel] + grip(9) + collar(8, 2) + [
+            Cube((5.5, 10, 6.5), (5, 5, 3), B),
+            Cube((4.5, 11.5, 7.5), (1, 2, 1), T), Cube((10.5, 11.5, 7.5), (1, 2, 1), T), Cube((7.5, 15, 7.5), (1, 1, 1), T),
+            Cube((7.5, 11.5, 5.5), (1, 2, 1), T), Cube((7.5, 11.5, 9.5), (1, 2, 1), T)]
+    elif kind == "spear":
+        # longer than the others, like the vanilla spear's 32 px in-hand sprite: butt to tip across the whole square
+        cubes = [Cube((7, -4, 7), (2, 1, 2), P)] + grip(13, -3) + [
+                 Cube((7, 12, 7), (2, 2, 2), G), Cube((7.5, 12.5, 6.6), (1, 1, 0), J),
+                 Cube((6, 14, 7.5), (4, 3, 1), B), Cube((6.5, 17, 7.5), (3, 1, 1), B), Cube((7, 18, 7.5), (2, 1, 1), B),
+                 Cube((7.5, 19, 7.5), (1, 1, 1), T)]
+        return [Bone("blade", "item", (8, 8, 8), (0, 0, 45), cubes)]
+    else:
+        raise SystemExit(f"unknown tool {kind}")
+    return [Bone("blade", "item", (8, 8, 8), (0, 0, -45), cubes)]
+
+
+def tool_set(paints):
+    return {k: {"bones": tool_bones(k, paints),
+                "display": {"spear": SPEAR_DISPLAY}.get(k, SWORD_DISPLAY)} for k in TOOL_KINDS}
 
 
 item("nightglass_blade", "Nightglass Blade", "ITEM_SKIN", "REGULAR", 250,
@@ -5601,8 +5679,18 @@ def shipped_bones(it):
 
 
 def model_json(it, tw, th, scale):
+    m = {"format": FORMAT, "space": "item" if it["item_space"] else "entity", "texture": [tw, th],
+         "textureScale": scale, "bones": bones_json(shipped_bones(it))}
+    if it["display"]:
+        m["display"] = it["display"]
+    if it.get("tools"):
+        m["tools"] = {k: {"bones": bones_json(v["bones"]), "display": v["display"]} for k, v in it["tools"].items()}
+    return m
+
+
+def bones_json(src):
     bones = []
-    for b in shipped_bones(it):
+    for b in src:
         cubes = []
         for c in b.cubes:
             cd = {"origin": c.origin, "size": c.size, "uv": c.uv}
@@ -5627,11 +5715,7 @@ def model_json(it, tw, th, scale):
         if b.alpha != 1.0:
             bd["alpha"] = b.alpha
         bones.append(bd)
-    m = {"format": FORMAT, "space": "item" if it["item_space"] else "entity", "texture": [tw, th],
-         "textureScale": scale, "bones": bones}
-    if it["display"]:
-        m["display"] = it["display"]
-    return m
+    return bones
 
 
 def item_json(it):
@@ -6373,7 +6457,7 @@ def build(it):
     crisp = it["rarity"] == "REGULAR" and it["slot"] not in CRISP_EXEMPT
     if it["bones"]:
         anim = it["animation"]
-        tw, th = it["layout"] or pack(it["bones"], MAX_STRIP_PX // (anim.get("scale", 8) * anim["frames"]) if anim else None)
+        tw, th = it["layout"] or pack(all_bones(it), MAX_STRIP_PX // (anim.get("scale", 8) * anim["frames"]) if anim else None)
         frames = anim["frames"] if anim else 1
         if anim:
             # special items: at least the regular items' 8 texels per unit (capes 16, laid out by hand to fit)
@@ -6388,7 +6472,7 @@ def build(it):
         try:
             for f in range(frames):
                 PHASE[0] = f / frames
-                tex, em = paint_model(it["bones"], tw, th, it["item_space"], scale)
+                tex, em = paint_model(all_bones(it), tw, th, it["item_space"], scale)
                 texs.append(tex)
                 ems.append(em)
         finally:
@@ -6459,6 +6543,10 @@ def check_limits(it, files):
     problems = []
     if len(bones) > 32 or len(cubes) > 256:
         problems.append(f"{len(bones)} bones / {len(cubes)} cubes")
+    every = all_bones(it)
+    if len(every) > 64 or sum(len(b.cubes) for b in every) > 768:
+        problems.append(f"{len(every)} bones with its tools (the client takes 64 / 768 cubes)")
+    cubes = [c for b in every for c in b.cubes]
     for c in cubes:
         for v in c.origin + [o + s for o, s in zip(c.origin, c.size)]:
             if abs(v) > 64:

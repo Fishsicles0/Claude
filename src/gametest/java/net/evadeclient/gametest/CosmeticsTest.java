@@ -195,11 +195,64 @@ public final class CosmeticsTest {
                 ctx.runOnClient(c -> c.options.setPerspective(Perspective.THIRD_PERSON_FRONT));
                 ctx.waitTicks(3);
                 ctx.takeScreenshot("cosmetic-" + id + "-third-person");
+                // every item skin comes on every tool too (3.3.2): each tool kind gets its own form, in hand
+                ctx.runOnClient(c -> {
+                    var cm = net.evadeclient.cosmetics.CosmeticAssets.model(CosmeticsCatalog.get(id));
+                    check(cm != null && cm.tools.keySet().equals(net.evadeclient.cosmetics.CosmeticModel.TOOL_KINDS),
+                            "Cosmetics: item skin " + id + " has a form for every tool (" + (cm == null ? "not loaded" : cm.tools.keySet()) + ")");
+                    c.options.setPerspective(Perspective.FIRST_PERSON);
+                });
+                boolean shots = id.equals("evade_redline_blade");
+                for (String[] tool : new String[][]{{"netherite_pickaxe", "pickaxe"}, {"diamond_axe", "axe"}, {"iron_shovel", "shovel"},
+                        {"golden_hoe", "hoe"}, {"mace", "mace"}, {"iron_spear", "spear"}}) {
+                    server.runCommand("item replace entity @a weapon.mainhand with minecraft:" + tool[0]);
+                    ctx.waitTicks(4);
+                    ctx.runOnClient(c -> CosmeticsPerf.takeDrawn());
+                    ctx.waitTicks(3);
+                    long toolDrawn = ctx.computeOnClient(c -> CosmeticsPerf.takeDrawn());
+                    boolean kind = ctx.computeOnClient(c -> tool[1].equals(net.evadeclient.cosmetics.CosmeticsEngine.toolKind(c.player.getMainHandStack())));
+                    check(kind, "Cosmetics: " + tool[0] + " counts as a " + tool[1] + " for item skins");
+                    check(toolDrawn > 0, "Cosmetics: " + id + " replaces your " + tool[0] + " in first person (" + toolDrawn + " draws)");
+                    if (shots) {
+                        ctx.waitTicks(25);   // the hand's swap animation has settled
+                        ctx.takeScreenshot("cosmetic-" + id + "-" + tool[1]);
+                    }
+                }
+                if (shots) {
+                    ctx.runOnClient(c -> c.options.setPerspective(Perspective.THIRD_PERSON_FRONT));
+                    ctx.waitTicks(3);
+                    ctx.takeScreenshot("cosmetic-" + id + "-spear-third-person");
+                }
+                // anything that isn't a sword or a tool keeps its own look
+                server.runCommand("item replace entity @a weapon.mainhand with minecraft:stick");
+                ctx.waitTicks(4);
+                ctx.runOnClient(c -> check(net.evadeclient.cosmetics.CosmeticsEngine.itemSkinFor(c.player, c.player.getMainHandStack()) == null,
+                        "Cosmetics: item skins leave a stick alone"));
                 server.runCommand("clear @a"); ctx.runOnClient(c -> c.options.hudHidden = true); }
             if (slot == Slot.TRAIL) server.runCommand("tp @a 0 -60 0 0 0");
         }
         int wins = ctx.computeOnClient(c -> CosmeticFx.winEffects);
         check(wins >= 1, "Cosmetics: a \"You won the game!\" line plays your win effect");
+
+        // ---- Take off all: one press takes every cosmetic off, the next puts them all back
+        ctx.runOnClient(c -> {
+            Wardrobe.resetForTest();
+            Wardrobe.equip(Slot.OUTFIT, "evade_redline_armour", -1);
+            Wardrobe.equip(Slot.WINGS, "evade_redline_wings", -1);
+            Wardrobe.equip(Slot.HAT, "evade_redline_cap", -1);
+            Wardrobe.equip(Slot.MASK, "evade_redline_mask", -1);
+            Wardrobe.equip(Slot.AURA, "evade_redline_aura", -1);
+            Wardrobe.equip(Slot.ITEM_SKIN, "evade_redline_blade", -1);
+            Wardrobe.equip(Slot.CAPE, "evade_redline_cloak", -1);
+            Loadout before = Wardrobe.equipped();
+            check(before.all().size() == 7, "Cosmetics: the whole Evade Redline set can be worn at once (" + before.all().size() + ")");
+            check(Wardrobe.takeOffAll() == 7 && Wardrobe.equipped().isEmpty(), "Cosmetics: Take off all takes every cosmetic off");
+            check(Wardrobe.takenOff() != null && Wardrobe.putBack() && Wardrobe.equipped().equals(before),
+                    "Cosmetics: pressing it again puts everything back");
+            check(Wardrobe.takeOffAll() == 7 && Wardrobe.equip(Slot.HAT, "evade_redline_cap", -1) && Wardrobe.takenOff() == null,
+                    "Cosmetics: once you put something on, it's Take off all again");
+            Wardrobe.resetForTest();
+        });
 
         // ---- everything at once on both players, then the hide rules
         ctx.runOnClient(c -> {

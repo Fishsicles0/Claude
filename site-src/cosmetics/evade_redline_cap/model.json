@@ -1,0 +1,76 @@
+{
+ "format": "evade-cosmetic-model/1",
+ "space": "entity",
+ "texture": [
+  36,
+  20
+ ],
+ "textureScale": 8,
+ "bones": [
+  {
+   "name": "cap",
+   "attach": "head",
+   "pivot": [
+    0,
+    -8,
+    0
+   ],
+   "rotation": [
+    -4,
+    0,
+    0
+   ],
+   "cubes": [
+    {
+     "origin": [
+      -4.5,
+      -9.5,
+      -4.5
+     ],
+     "size": [
+      9,
+      4,
+      9
+     ],
+     "uv": [
+      0,
+      0
+     ],
+     "inflate": 0.1
+    },
+    {
+     "origin": [
+      -4.5,
+      -6.0,
+      -9.0
+     ],
+     "size": [
+      9,
+      1,
+      5
+     ],
+     "uv": [
+      0,
+      13
+     ]
+    },
+    {
+     "origin": [
+      -0.5,
+      -10.5,
+      -0.5
+     ],
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "uv": [
+      28,
+      13
+     ]
+    }
+   ]
+  }
+ ]
+}

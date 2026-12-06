@@ -1,0 +1,15 @@
+{
+ "id": "evade_redline_armour",
+ "name": "Evade Redline Armour",
+ "slot": "OUTFIT",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "The house armour to match the Redline Cloak: gloss black plate traced with red seams, streaks of light racing along them, a swept blade crest on the helm and the Evade mark glowing on your chest.",
+ "animation": {
+  "frames": 8,
+  "frametime": 2.4,
+  "interpolate": true
+ }
+}

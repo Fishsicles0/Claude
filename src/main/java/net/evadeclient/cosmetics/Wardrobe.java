@@ -105,6 +105,30 @@ public final class Wardrobe {
         save();
     }
 
+    /** What "Take off all" last took off, so one more press can put it back; null when there is nothing to put back. */
+    private static Loadout takenOff;
+
+    /** Takes off every cosmetic you wear in one go (remembered for {@link #putBack}). Returns how many came off. */
+    public static int takeOffAll() {
+        Loadout was = equipped;
+        if (was.isEmpty()) return 0;
+        wear(Loadout.EMPTY);
+        takenOff = was;
+        return was.all().size();
+    }
+
+    /** What {@link #takeOffAll} took off, while you still wear nothing (else null). */
+    public static Loadout takenOff() { return equipped.isEmpty() ? takenOff : null; }
+
+    /** Wears again what {@link #takeOffAll} took off, if you haven't put anything on since. */
+    public static boolean putBack() {
+        Loadout l = takenOff();
+        if (l == null) return false;
+        wear(l);
+        takenOff = null;
+        return true;
+    }
+
     public static void saveOutfit(int i, String name) {
         if (i < 0 || i >= OUTFITS) return;
         outfits[i] = new Outfit(name == null || name.isBlank() ? "Outfit " + (i + 1) : name, equipped);
@@ -291,6 +315,7 @@ public final class Wardrobe {
     /** Test hook: start from nothing worn and no outfits (file included). */
     public static void resetForTest() {
         equipped = Loadout.EMPTY;
+        takenOff = null;
         java.util.Arrays.fill(outfits, null);
         save();
     }
