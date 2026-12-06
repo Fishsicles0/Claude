@@ -864,7 +864,7 @@ public class EvadeClientGameTest implements FabricClientGameTest {
 
     // ---- HUD readouts -----------------------------------------------------------------------------------
 
-    /** The Lunar-style HUD/info readouts: Item Counter, Saturation, Stopwatch, Server Address, Pack Display, Combo. */
+    /** The HUD/info readouts: Item Counter, Saturation, Stopwatch, Server Address, Pack Display, Combo. */
     private void testQolHud(ClientGameTestContext ctx, TestSingleplayerContext sp) {
         var server = sp.getServer();
         server.runCommand("kill @e[type=!player]");

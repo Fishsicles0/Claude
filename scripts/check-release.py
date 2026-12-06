@@ -105,6 +105,11 @@ def check_versions(m):
     for mc, b in (m.get("versions") or {}).items():
         if not isinstance(b, dict) or b.get("version") != v:
             problems.append(f"versions.{mc}: Evade {(b or {}).get('version')!r}, but the main build is {v!r}. Rebuild with scripts/build-site.sh (JDK25 set)")
+    # The launcher's Versions page offers every Minecraft version in GameVersions.java: each needs its build here.
+    gv = open(os.path.join(ROOT, "installer/src/main/java/net/evadeclient/installer/GameVersions.java"), encoding="utf-8").read()
+    for mc in re.findall(r'new Version\("([0-9.]+)"', gv):
+        if mc != m.get("minecraft") and mc not in (m.get("versions") or {}):
+            problems.append(f"versions.{mc}: missing from version.json, but the launcher offers Minecraft {mc}. Rebuild with scripts/build-site.sh (JDK25 set)")
     latest = os.path.join(SITE, m.get("file") or "downloads/evade-client-latest.jar")
     numbered = os.path.join(SITE, "downloads", f"evade-client-{v}.jar")
     if os.path.isfile(numbered) and os.path.isfile(latest) and sha256(numbered) != sha256(latest):

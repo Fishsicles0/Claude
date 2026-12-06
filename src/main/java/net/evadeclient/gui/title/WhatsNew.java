@@ -14,6 +14,11 @@ public final class WhatsNew {
     public record Release(String version, String date, String headline, List<String> points) {}
 
     public static final List<Release> RELEASES = List.of(
+            new Release("v3.4.0", "6 Dec 2026", "Evade 3.4: play Minecraft 26.3, the newest version.", List.of(
+                    "Evade now runs on Minecraft 26.3 as well as 1.21.11, with every module, cosmetics, Clips and replays",
+                    "The launcher has a new Versions page: pick a Minecraft version and it opens (or makes) an instance for it",
+                    "Each version gets the performance mods built for it, so mods never cross between versions",
+                    "Your 1.21.11 instances stay exactly as they are")),
             new Release("v3.3.1", "6 Dec 2026", "Smoother frame rate with cosmetics, and outfits over armour.", List.of(
                     "Animated cosmetics cost far less frame rate: frames now blend in one quick pass",
                     "Outfits show while you wear armour (Cosmetics setting: Outfits Over Armour)",

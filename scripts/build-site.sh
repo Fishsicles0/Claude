@@ -10,6 +10,9 @@ JAR="build/libs/evade-client-${VERSION}.jar"
 EXE="installer/build/launch4j/Evade-Installer.exe"
 IJAR="installer/build/libs/EvadeInstaller.jar"
 mkdir -p site/downloads
+# Old versioned jars go (never the 26.3 build, which the same pattern matches).
+for f in site/downloads/evade-client-[0-9]*.jar; do case "$f" in *-26.3-latest.jar) ;; *) rm -f "$f" ;; esac; done
+rm -f site/downloads/Evade-Texture-Pack.zip
 # Evade for Minecraft 26.3: its own Gradle build (versions/26.3) made from the same sources, which needs Java 25.
 # Set JDK25 to a Java 25 home; without one the site keeps the 26.3 build it already has.
 JDK25="${JDK25:-}"
@@ -20,7 +23,6 @@ if [ -n "$JDK25" ]; then
 else
   echo "JDK25 not set: keeping site/downloads/evade-client-26.3-latest.jar as it is"
 fi
-rm -f site/downloads/evade-client-[0-9]*.jar site/downloads/Evade-Texture-Pack.zip
 cp "$JAR" site/downloads/evade-client-latest.jar
 cp "$JAR" "site/downloads/evade-client-${VERSION}.jar"
 cp "$EXE" site/downloads/Evade-Installer.exe

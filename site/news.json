@@ -1,6 +1,21 @@
 {
- "version": "3.3.1",
+ "version": "3.4.0",
  "entries": [
+  {
+   "id": "v3.4.0",
+   "title": "v3.4.0",
+   "date": "2026-12-06",
+   "dateText": "6 Dec 2026",
+   "summary": "Evade runs on Minecraft 26.3, the newest version, and the launcher lets you pick which Minecraft to play.",
+   "items": [
+    "Minecraft 26.3: Evade now has a build for Minecraft 26.3 as well as 1.21.11. Every module, the HUD editor, cosmetics, Clips and 3D Replay work on both, and each passes the same automated in-game tests.",
+    "Versions page: the launcher has a new Versions page. Pick a Minecraft version and it opens your instance for it, or makes one. An instance stays on its version, so mods made for one version never end up in a game of the other.",
+    "Mods per version: each version gets the performance mods built for it (Sodium, Iris and the rest), checked to work together.",
+    "Nothing to redo: your existing instances stay on 1.21.11 with their settings, worlds and cosmetics. Minecraft 26.3 needs Java 25, which the Minecraft Launcher brings.",
+    "Launcher 2.11.0 with the Versions page. It updates itself."
+   ],
+   "url": "https://evadeclient.com/changelog#v3.4.0"
+  },
   {
    "id": "v3.3.1",
    "title": "v3.3.1",
@@ -72,22 +87,6 @@
     "Emote wheel: the number chips are solid with a faint rim, so they read over bright ground."
    ],
    "url": "https://evadeclient.com/changelog#v3.1.8"
-  },
-  {
-   "id": "v3.1.7",
-   "title": "v3.1.7",
-   "date": "2026-12-03",
-   "dateText": "3 Dec 2026",
-   "summary": "Settings fixes: what you pick stays picked, and new installs have no key clashes.",
-   "items": [
-    "Settings that changed after a restart: Auto GG's \"gg\" no longer turns into \"GG\", and the Clock's \"am/pm\" no longer turns into \"AM/PM\".",
-    "Scrolling settings pages: the mouse wheel scrolls the list and leaves the sliders alone. To nudge a slider with the wheel, rest the pointer on it first.",
-    "Server limits: when a server caps a setting, scrolling past the cap no longer overwrites your own value. It comes back when you leave.",
-    "Reset: a mod's Reset button keeps its HUD position, and an Undo button shows for 10 seconds.",
-    "New installs: Zoom is on Z (C is Minecraft's Save Hotbar key) and Party Ping is on R (middle-click stays pick block). If you already have Evade, your keys stay as they are.",
-    "Website: the Clips page lists the current checksums, the Windows download says it uses Java 21, and the privacy page names Cloudflare Web Analytics."
-   ],
-   "url": "https://evadeclient.com/changelog#v3.1.7"
   }
  ]
 }
