@@ -120,6 +120,18 @@ public final class AnimatedTexture {
     }
 
     public boolean animated() { return spec != null; }
+    /** Blends between its frames (so a few frames still move smoothly). */
+    public boolean blends() { return spec != null && spec.interpolate(); }
+    /** Plays its frames in a hand-timed order (item.json animation "order"). */
+    public boolean ordered() {
+        if (spec == null) return false;
+        if (spec.order().size() != spec.frames()) return true;
+        for (int i = 0; i < spec.frames(); i++) {
+            Step st = spec.order().get(i);
+            if (st.frame() != i || st.ticks() != spec.frametime()) return true;
+        }
+        return false;
+    }
 
     /** Tests: a frame-sized picture shown in place of the art (null = the art again), and the art it covers. */
     private int[] override, saved;

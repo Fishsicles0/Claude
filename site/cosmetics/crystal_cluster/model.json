@@ -1,0 +1,173 @@
+{
+ "format": "evade-cosmetic-model/1",
+ "space": "entity",
+ "texture": [
+  16,
+  18
+ ],
+ "textureScale": 8,
+ "bones": [
+  {
+   "name": "crystal0",
+   "attach": "body",
+   "pivot": [
+    -3,
+    3.5,
+    5
+   ],
+   "rotation": [
+    0,
+    0,
+    -12
+   ],
+   "cubes": [
+    {
+     "origin": [
+      -4.0,
+      1.0,
+      4.0
+     ],
+     "size": [
+      2,
+      5,
+      2
+     ],
+     "uv": [
+      8,
+      0
+     ]
+    },
+    {
+     "origin": [
+      -3.5,
+      0.0,
+      4.5
+     ],
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "uv": [
+      8,
+      9
+     ]
+    }
+   ],
+   "anim": {
+    "type": "bob",
+    "amp": 0.8,
+    "speed": 0.4,
+    "phase": 0.0
+   }
+  },
+  {
+   "name": "crystal1",
+   "attach": "body",
+   "pivot": [
+    0,
+    1.5,
+    5
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "cubes": [
+    {
+     "origin": [
+      -1.0,
+      -2.0,
+      4.0
+     ],
+     "size": [
+      2,
+      7,
+      2
+     ],
+     "uv": [
+      0,
+      0
+     ]
+    },
+    {
+     "origin": [
+      -0.5,
+      -3.0,
+      4.5
+     ],
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "uv": [
+      12,
+      9
+     ]
+    }
+   ],
+   "anim": {
+    "type": "bob",
+    "amp": 0.8,
+    "speed": 0.5,
+    "phase": 0.33
+   }
+  },
+  {
+   "name": "crystal2",
+   "attach": "body",
+   "pivot": [
+    3,
+    3.5,
+    5
+   ],
+   "rotation": [
+    0,
+    0,
+    12
+   ],
+   "cubes": [
+    {
+     "origin": [
+      2.0,
+      1.0,
+      4.0
+     ],
+     "size": [
+      2,
+      5,
+      2
+     ],
+     "uv": [
+      0,
+      9
+     ]
+    },
+    {
+     "origin": [
+      2.5,
+      0.0,
+      4.5
+     ],
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "uv": [
+      0,
+      16
+     ]
+    }
+   ],
+   "anim": {
+    "type": "bob",
+    "amp": 0.8,
+    "speed": 0.6000000000000001,
+    "phase": 0.66
+   }
+  }
+ ]
+}

@@ -175,6 +175,7 @@ public final class Wardrobe {
             Loadout server = Loadout.fromJson(r.get("equipped"));
             if (!testMode) equipped = server;
         }
+        applyLauncherQueue(true);
         status = o.isEmpty() ? "Signed in: nothing owned yet" : "Signed in: " + o.size() + (o.size() == 1 ? " item" : " items") + " owned";
         save();
     }
@@ -204,6 +205,62 @@ public final class Wardrobe {
             }
         } catch (Exception e) {
             EvadeClient.LOG.warn("Wardrobe: couldn't read wardrobe.json ({}), starting fresh", e.toString());
+        }
+        // a look picked in the Evade Launcher shows at once; it is saved to evadeclient.com once you're signed in
+        applyLauncherQueue(false);
+    }
+
+    // ------------------------------------------------------------------ the launcher's Cosmetics page
+
+    /** Older than this, a look the launcher queued is dropped instead of worn. */
+    private static final long QUEUE_MAX_AGE_MS = 30L * 24 * 3600 * 1000;
+
+    static Path queueFile() {
+        return FabricLoader.getInstance().getConfigDir().resolve("evade").resolve("wardrobe-queue.json");
+    }
+
+    /**
+     * Wears what the Evade Launcher's Cosmetics page queued in config/evade/wardrobe-queue.json:
+     * {@code {"at": <ms>, "wear": {SLOT: {id, color?}}, "clear": [SLOT]}}. Before sign-in ({@code commit} false) it
+     * only changes what you see on this PC; after a GET /me ({@code commit} true) each slot is saved like a Wardrobe
+     * click and the file is removed once every item in it was known. An item the catalogue doesn't know yet (a
+     * site-hosted one still downloading) keeps the file for the next /me.
+     */
+    static void applyLauncherQueue(boolean commit) {
+        Path f = queueFile();
+        if (!Files.isRegularFile(f)) return;
+        try {
+            JsonObject q = JsonParser.parseString(Files.readString(f, StandardCharsets.UTF_8)).getAsJsonObject();
+            long at = q.has("at") ? q.get("at").getAsLong() : 0;
+            if (System.currentTimeMillis() - at > QUEUE_MAX_AGE_MS) { Files.deleteIfExists(f); return; }
+            Loadout wear = Loadout.fromJson(q.get("wear"));
+            boolean all = true;
+            Loadout next = equipped;
+            for (var e : wear.all().entrySet()) {
+                CosmeticItem it = CosmeticsCatalog.get(e.getValue().id());
+                if (it == null) { all = false; continue; }
+                if (it.slot != e.getKey() || !owns(it.id)) continue;
+                next = next.with(e.getKey(), new Loadout.Worn(it.id, it.colourable ? e.getValue().color() : -1));
+            }
+            if (q.has("clear") && q.get("clear").isJsonArray()) {
+                for (JsonElement c : q.getAsJsonArray("clear")) {
+                    Slot s = c.isJsonPrimitive() ? Slot.parse(c.getAsString()) : null;
+                    if (s != null) next = next.with(s, null);
+                }
+            }
+            if (!commit) { equipped = next; return; }
+            Loadout now = equipped;
+            for (Slot s : Slot.values()) {
+                Loadout.Worn w = next.get(s), was = now.get(s);
+                if (w == null ? was == null : w.equals(was)) continue;
+                equipped = equipped.with(s, w);
+                sync(s, w == null ? null : w.id(), w == null ? -1 : w.color());
+            }
+            save();
+            if (all) Files.deleteIfExists(f);
+        } catch (Exception e) {
+            EvadeClient.LOG.warn("Wardrobe: couldn't read the launcher's wardrobe-queue.json ({}), ignoring it", e.toString());
+            try { Files.deleteIfExists(f); } catch (Exception ignored) { }
         }
     }
 

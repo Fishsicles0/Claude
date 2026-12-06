@@ -1,6 +1,21 @@
 {
- "version": "3.2.1",
+ "version": "3.3.0",
  "entries": [
+  {
+   "id": "v3.3.0",
+   "title": "v3.3.0",
+   "date": "2026-12-05",
+   "dateText": "5 Dec 2026",
+   "summary": "Full armour sets, bigger wings that bend as they beat, smoother animation everywhere, and a cosmetics store in the launcher and on the website.",
+   "items": [
+    "Outfits: a new cosmetic type. Ten full armour sets cover you from helm to boots, each animated: Magma Titan, Frost Warden, Neon Runner, Star Knight, Blossom Samurai, Abyss Diver, Tempest Lord, Sun Paladin, Biohazard and Dragon Knight. An outfit hides itself while you wear real chestplate armour.",
+    "Bigger wings: 18 animated wings are a third larger, the outer half bends a moment behind each beat, and many carry draped chains with charms that swing as you move.",
+    "Smooth animation: every animated cosmetic blends from frame to frame in game, so nothing steps or flickers.",
+    "Cosmetics store: the launcher has a new Cosmetics page and the website a new store front, with a featured banner, themed collections, eleven bundles that dress you head to toe, and every category. Everything is still free.",
+    "More cosmetics: 55 more animated items and the Evade Redline Cloak, a red and black animated poster cloak."
+   ],
+   "url": "https://evadeclient.com/changelog#v3.3.0"
+  },
   {
    "id": "v3.2.1",
    "title": "v3.2.1",
@@ -75,22 +90,6 @@
     "Half-step CPS: the Left and Right sliders take half values like 11.5, and the 12 CPS hard cap is unchanged."
    ],
    "url": "https://evadeclient.com/changelog#v3.1.6"
-  },
-  {
-   "id": "v3.1.5",
-   "title": "v3.1.5",
-   "date": "2026-12-03",
-   "dateText": "3 Dec 2026",
-   "summary": "The Auto Clicker is back, capped at 12 clicks per second and tuned for PvP.",
-   "items": [
-    "Auto Clicker: hold left, right or both mouse buttons and it keeps clicking. Or set a Clicker Key and use Toggle Key (tap to start and stop) or Hold Key. Left and right each have a CPS slider from 1 to 12.",
-    "12 CPS, never more: settings, config files and lag can't raise it, and your own clicks count toward it.",
-    "Better for PvP: auto clicks act like clicks by hand, with the button let go between them, so a swing that misses while you turn to the next player no longer stalls it for half a second. Clicks the game would ignore (while you eat or block) are never wasted.",
-    "Pause On Blocks: only pauses once you keep aiming at the same block to mine it. Moving your aim across the ground keeps it clicking.",
-    "Clicks only when it should: never in menus or chat, or with the game in the background. Weapons Only and Blocks Only limit it to fighting or building, and a status line shows your live CPS.",
-    "For server owners: it's an ordinary Evade mod, so a server can switch it off or lower its CPS with Evade server rules."
-   ],
-   "url": "https://evadeclient.com/changelog#v3.1.5"
   }
  ]
 }

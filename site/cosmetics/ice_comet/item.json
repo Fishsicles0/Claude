@@ -1,0 +1,26 @@
+{
+ "id": "ice_comet",
+ "name": "Ice Comet",
+ "slot": "TRAIL",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "A comet of ice streaks along at your heels, its tail glittering pale blue.",
+ "fx": {
+  "type": "trail",
+  "particle": "soft",
+  "size": 0.85,
+  "life": 1.1,
+  "fade": 0.3,
+  "sizeEnd": 0.25,
+  "gravity": 0.15,
+  "pattern": "comet",
+  "colors": [
+   "#FFFFFF",
+   "#C8F0FF",
+   "#7AC8FF"
+  ],
+  "rate": 16
+ }
+}

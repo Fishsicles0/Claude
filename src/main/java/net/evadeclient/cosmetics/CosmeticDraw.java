@@ -25,7 +25,7 @@ public final class CosmeticDraw {
     private static final float DEG = (float) (Math.PI / 180.0);
     private static final float TAU = (float) (Math.PI * 2);
     /** Slots drawn on the body, in order (aura first, under everything else). */
-    private static final Slot[] BODY_SLOTS = {Slot.AURA, Slot.CAPE, Slot.BACK, Slot.WINGS, Slot.HAT, Slot.MASK, Slot.PET};
+    private static final Slot[] BODY_SLOTS = {Slot.AURA, Slot.OUTFIT, Slot.CAPE, Slot.BACK, Slot.WINGS, Slot.HAT, Slot.MASK, Slot.PET};
 
     /** Where parts go: the world's command queue, or straight into buffers (GUI preview). */
     public interface Sink {
@@ -128,6 +128,8 @@ public final class CosmeticDraw {
             case HEAD -> model.head.translateAndRotate(m);
             case RIGHT_ARM -> model.rightArm.translateAndRotate(m);
             case LEFT_ARM -> model.leftArm.translateAndRotate(m);
+            case RIGHT_LEG -> model.rightLeg.translateAndRotate(m);
+            case LEFT_LEG -> model.leftLeg.translateAndRotate(m);
             default -> model.body.translateAndRotate(m);
         }
     }

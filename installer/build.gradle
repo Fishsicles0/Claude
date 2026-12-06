@@ -8,7 +8,7 @@ plugins {
 // User-Agents, About, What's new and the self-update's "never older" check), and scripts/build-site.sh reads it from here
 // for version.json and the download page. The files keep their old installer names (Evade-Installer.exe,
 // EvadeInstaller.jar) so existing downloads and self-update keep working.
-version = '2.9.4'
+version = '2.10.0'
 
 tasks.named('processResources') {
     inputs.property 'version', project.version
@@ -73,6 +73,7 @@ tasks.register('screenshots', JavaExec) {
     systemProperty 'java.awt.headless', 'true'
     if (project.hasProperty('only')) systemProperty 'evade.shots.only', project.property('only')
     if (project.hasProperty('shotScale')) systemProperty 'evade.shots.scale', project.property('shotScale')
+    if (project.hasProperty('cosmeticsDir')) systemProperty 'evade.cosmeticsDir', project.property('cosmeticsDir')
 }
 
 // Windows .exe wrapper around the jar. It looks for Java in the places the Minecraft Launcher installs

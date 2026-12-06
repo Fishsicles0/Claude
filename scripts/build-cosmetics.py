@@ -790,7 +790,7 @@ def hd_trim(cv, top, bottom, color, light, stitch=None):
         cv.arr[top // 2, m, :3] = hexc(stitch)[:3]
 
 
-def lining_binding(cv, bind, thread, unit=1.0, light=None):
+def lining_binding(cv, bind, thread, unit=1.0, light=None, stitch=True):
     """The bound edge of a cape's lining, `unit` model units wide all round: piping rounded by its light (a dark
     outline at both sides, a lit crown), with a running stitch along its middle. The cape's thin edges sample this
     band 1:1 (see CAPE_EDGES), so it also reads as the rolled hem seen edge-on."""
@@ -811,7 +811,7 @@ def lining_binding(cv, bind, thread, unit=1.0, light=None):
     cv.arr[band] = rgb[band]
     # a running stitch down the middle of the band, following it round the corners
     along = np.where(np.minimum(x, cv.w - 1 - x) < np.minimum(y, cv.h - 1 - y), y, x)
-    st = band & (np.abs(d - (w - 1) / 2) < max(0.75, cv.s / 16)) & ((along % (cv.s * 0.5)) < cv.s * 0.28)
+    st = band & (np.abs(d - (w - 1) / 2) < max(0.75, cv.s / 16)) & ((along % (cv.s * 0.5)) < cv.s * 0.28) & stitch
     cv.arr[st, :3] = (hexc(thread) if isinstance(thread, str) else np.asarray(thread, np.float32))[:3]
     cv.arr[band, 3] = 1
     cv.em[band] = 0
@@ -841,7 +841,7 @@ def lining_label(cv, cx, cy, thread, ground="#efe6d2"):
     cv.arr[y0 - 1:y0 + h + 1, x0 - 1:x0 + w + 1, 3] = 1
 
 
-def lining_hd(color_top, color_bottom, quilt):
+def lining_hd(color_top, color_bottom, quilt, edge_stitch=True):
     """Every cape's lining: padded satin quilted in diamonds (each pad lit at its crown and shaded into its seams, the
     seams sewn with a running stitch), a soft diagonal sheen across the satin, a bound edge all round (lining_binding,
     which the cape's thin edges sample too) and a woven maker's label under the collar. Crisp bands, no noise (it
@@ -878,7 +878,10 @@ def lining_hd(color_top, color_bottom, quilt):
         rgb[knot, :3] = mix(q, np.ones(4, np.float32), 0.25)[:3]
         cv.arr[:] = rgb
         cv.arr[..., 3] = 1
-        lining_binding(cv, mix(bot, q, 0.45), mix(q, np.ones(4, np.float32), 0.3), light=mix(q, np.ones(4, np.float32), 0.35))
+        # edge_stitch=False: plain piping, no running stitch. The cape's thin edges sample this band, and seen edge-on
+        # from above (the website's previews) a stitch reads as a broken dotted line along the shoulders
+        lining_binding(cv, mix(bot, q, 0.45), mix(q, np.ones(4, np.float32), 0.3), light=mix(q, np.ones(4, np.float32), 0.35),
+                       stitch=edge_stitch)
         lining_label(cv, W / 2, 2.15, q)
     return p
 
@@ -5642,8 +5645,10 @@ def item_json(it):
         j["physics"] = it["physics"]
     if it["animation"]:
         a = it["animation"]
+        # every animation blends between its frames in game (about 60 updates a second, so nothing steps or
+        # stutters); only a hand-timed frame order (a lightning strike that must snap) keeps its own setting
         j["animation"] = {"frames": a["frames"], "frametime": a.get("frametime", 2),
-                          "interpolate": a.get("interpolate", True)}
+                          "interpolate": a.get("interpolate", False) if a.get("order") else True}
         if a.get("order"):
             j["animation"]["order"] = a["order"]
     return j
@@ -5662,7 +5667,8 @@ MANNEQUIN = {  # part: (pivot, cube origin, size) in entity model space (y down)
     "rightLeg": ((-1.9, 12, 0), (-3.9, 12, -2), (4, 12, 4)),
     "leftLeg": ((1.9, 12, 0), (-0.1, 12, -2), (4, 12, 4)),
 }
-ATTACH = {"body": "body", "head": "head", "root": None, "item": None, "right_arm": "rightArm", "left_arm": "leftArm"}
+ATTACH = {"body": "body", "head": "head", "root": None, "item": None, "right_arm": "rightArm", "left_arm": "leftArm",
+          "right_leg": "rightLeg", "left_leg": "leftLeg"}
 
 
 def rot_matrix(pitch, yaw, roll):
@@ -5970,6 +5976,8 @@ def thumb_model(it, tex_arr, em_arr, tw, th, phase=None, size=THUMB):
         anim = b.anim or {}
         if anim.get("type") == "wing":
             ry += anim["side"] * (anim["base"] + view.get("wing_open", 0))
+        elif anim.get("type") == "wing_tip":
+            ry += anim["side"] * anim.get("base", 0)
         M = base @ translate(b.pivot) @ rotate(rx, ry, rz) @ translate([-v for v in b.pivot])
         if anim.get("type") == "cape":
             M = base @ translate(b.pivot) @ rotate(10, 0, 0) @ rotate(0, 180, 0) @ translate([-v for v in b.pivot])

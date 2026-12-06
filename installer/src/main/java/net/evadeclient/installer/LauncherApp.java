@@ -322,6 +322,7 @@ final class LauncherApp implements LauncherView.Actions {
                 };
                 view.content.click(id);
             }
+            case COSMETICS -> { view.cosmetics.load(); view.toast("Cosmetics reloaded"); }
             case GAME -> { reloadInstances(); view.toast("Game info reloaded"); }
             default -> { }
         }

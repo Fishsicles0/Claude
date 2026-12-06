@@ -1,0 +1,15 @@
+{
+ "id": "frost_warden",
+ "name": "Frost Warden",
+ "slot": "OUTFIT",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "Glacier plate with frost spreading across it, a crown of ice crystals, crystal shoulders and ice shards turning round you.",
+ "animation": {
+  "frames": 8,
+  "frametime": 2.4,
+  "interpolate": true
+ }
+}

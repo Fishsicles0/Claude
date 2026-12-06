@@ -1,0 +1,15 @@
+{
+ "id": "circuit_wings",
+ "name": "Circuit Wings",
+ "slot": "WINGS",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "Black blade wings etched with circuitry, pulses of green light racing along the traces to the tips.",
+ "animation": {
+  "frames": 8,
+  "frametime": 3.6,
+  "interpolate": true
+ }
+}

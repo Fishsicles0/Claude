@@ -270,11 +270,13 @@ def stained_outer(cv):
                  ("#7a1ab0", "#b04aff")]
     k = pid % 5
     # the sweep: a band of sunlight crossing diagonally once per loop
-    sweep = np.exp(-(((u * 0.6 + v * 0.4) - (ph * 1.6 - 0.3)) / 0.09) ** 2)
+    sweep = np.exp(-(((u * 0.6 + v * 0.4) - (ph * 1.3 - 0.15)) / 0.11) ** 2)
     inside = r < R
     dark = palette(k, [c[0] for c in pane_cols])
     light = palette(k, [c[1] for c in pane_cols])
-    lit = sweep > 0.4
+    # between sweeps single panes catch the light and glint in turn, so the window never stands still
+    glint = np.cos(ph * math.tau * 2 + pid * 1.7) > 0.86
+    lit = (sweep > 0.4) | glint
     cv.arr[inside & ~lit, :3] = dark[inside & ~lit, :3]
     cv.arr[inside & lit, :3] = light[inside & lit, :3]
     frac = np.clip(r / R, 0, 0.999) * 4
@@ -284,7 +286,7 @@ def stained_outer(cv):
     put(cv, (r >= R) & (r < R + 5), "#2a2430")
     put(cv, (r >= R + 1) & (r < R + 2), "#8a8090")
     put(cv, disc(cv, cx, cy, 6), "#ffd25a", 0.9)
-    w3_glow(cv, np.where(inside & ~lead, 0.25 + 0.75 * sweep, 0))
+    w3_glow(cv, np.where(inside & ~lead, 0.25 + 0.75 * np.maximum(sweep, glint * 0.6), 0))
 
 
 w3_cape("rose_window_cape", "Rose Window Cape",

@@ -1,0 +1,15 @@
+{
+ "id": "pixel_shades",
+ "name": "Pixel Shades",
+ "slot": "MASK",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "Huge black pixel sunglasses for when you have to deal with it, a white shine sliding across the lenses.",
+ "animation": {
+  "frames": 16,
+  "frametime": 1.5,
+  "interpolate": true
+ }
+}

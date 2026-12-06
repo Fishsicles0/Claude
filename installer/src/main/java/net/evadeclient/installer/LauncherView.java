@@ -63,7 +63,7 @@ public final class LauncherView extends JPanel {
     /** The sidebar's width as drawn this frame (it slides between the two), and the content area right of it. */
     int SIDE = SIDE_OPEN, CX = SIDE_OPEN + 26, CW = W - CX - 26;
 
-    enum Page { HOME, INSTANCES, VERSIONS, MODS, CLIPS, GAME, SETTINGS }
+    enum Page { HOME, INSTANCES, VERSIONS, MODS, COSMETICS, CLIPS, GAME, SETTINGS }
 
     /** Something the launcher told the player (the bell lists them). */
     record Notice(String title, String body, long at, boolean error) {}
@@ -137,6 +137,8 @@ public final class LauncherView extends JPanel {
     Page page = Page.HOME;
     /** The Mods page (installed content, Modrinth browser, worlds, modpacks); see {@link ContentPage}. */
     ContentPage content;
+    /** The Cosmetics page (store front, bundles, collections, equip); see {@link CosmeticsPage}. */
+    CosmeticsPage cosmetics;
     Launcher.Settings settings = new Launcher.Settings();
     List<Launcher.Instance> instances = new ArrayList<>();
     /** The instance shown on the Instances page. */
@@ -335,6 +337,7 @@ public final class LauncherView extends JPanel {
         loader.setDaemon(true);
         loader.start();
         content = new ContentPage(this);
+        cosmetics = new CosmeticsPage(this);
         searchField.addActionListener(e -> actions.search(searchField.getText(), false));
         Timer debounce = new Timer(450, e -> {
             if (!searchField.getText().strip().equals(lastQuery.strip())) actions.search(searchField.getText(), false);
@@ -465,6 +468,7 @@ public final class LauncherView extends JPanel {
         popup = null;
         overlay = null;
         if (p == Page.MODS && selected() != null) actions.showMods(selected());
+        if (p == Page.COSMETICS) cosmetics.shown();
         actions.pageShown(p);
         repaint();
     }
@@ -542,6 +546,7 @@ public final class LauncherView extends JPanel {
         if (tools.click(id)) { repaint(); return; }
         if (content.click(id)) { repaint(); return; }
         if (versions.click(id)) { repaint(); return; }
+        if (cosmetics.click(id)) { repaint(); return; }
         switch (id) {
             case "close" -> { if (play != Play.UPDATING) actions.close(); }
             case "min" -> { if (w instanceof java.awt.Frame f) f.setState(java.awt.Frame.ICONIFIED); }
@@ -549,6 +554,7 @@ public final class LauncherView extends JPanel {
             case "nav-instances" -> showPage(Page.INSTANCES);
             case "nav-versions" -> { versions.focus = null; showPage(Page.VERSIONS); }
             case "nav-mods" -> showPage(Page.MODS);
+            case "nav-cosmetics" -> showPage(Page.COSMETICS);
             case "nav-clips" -> showPage(Page.CLIPS);
             case "nav-game" -> showPage(Page.GAME);
             case "nav-collapse" -> { settings.sidebarCollapsed = !settings.sidebarCollapsed; actions.sidebarToggled(); }
@@ -902,6 +908,7 @@ public final class LauncherView extends JPanel {
             case INSTANCES -> paintInstances(g);
             case VERSIONS -> versions.paint(g);
             case MODS -> search = content.paint(g);
+            case COSMETICS -> cosmetics.paint(g);
             case CLIPS -> clipsBox = clipsBoxShown = paintClips(g);
             case GAME -> game.paintPage(g);
             case SETTINGS -> java = paintSettings(g);
@@ -967,6 +974,7 @@ public final class LauncherView extends JPanel {
         place(modalField2, modalBox == null || !modal.kind().equals("server") ? null
                 : new Rectangle(modalBox.x, modalBox.y + 78, modalBox.width, modalBox.height), pop);
         content.placeFields(modal != null || overlay != null || takeover, pop);
+        cosmetics.placeFields(modal != null || overlay != null || takeover, pop);
         if (clipsHost != null) {
             boolean show = clipsBox != null && modal == null && popup == null && overlay == null;
             Rectangle cb = toScreen(clipsBox);
@@ -1070,8 +1078,8 @@ public final class LauncherView extends JPanel {
     private void paintRail(Graphics2D g) {
         g.drawImage(mark, (RAIL - 40) / 2, 26, 40, 40, null);
         String[][] nav = {{"nav-home", "Home", "home"}, {"nav-instances", "Instances", "instances"}, {"nav-versions", "Versions", "layers"},
-                {"nav-mods", "Mods", "puzzle"}, {"nav-clips", "Clips", "clip"}, {"nav-game", "Game", "pulse"}};
-        Page[] pages = {Page.HOME, Page.INSTANCES, Page.VERSIONS, Page.MODS, Page.CLIPS, Page.GAME};
+                {"nav-mods", "Mods", "puzzle"}, {"nav-cosmetics", "Cosmetics", "sparkles"}, {"nav-clips", "Clips", "clip"}, {"nav-game", "Game", "pulse"}};
+        Page[] pages = {Page.HOME, Page.INSTANCES, Page.VERSIONS, Page.MODS, Page.COSMETICS, Page.CLIPS, Page.GAME};
         // one selection for the whole rail that glides (and stretches) between items
         int sel = -1;
         for (int i = 0; i <= nav.length; i++) if (page == (i == nav.length ? Page.SETTINGS : pages[i])) sel = i;
@@ -4052,6 +4060,12 @@ public final class LauncherView extends JPanel {
                 Path2D h = new Path2D.Double();
                 h.moveTo(2.5, -7.5); h.lineTo(7.5, -7.5); h.lineTo(7.5, -2.5);
                 q.draw(h);
+            }
+            case "arrow-left" -> {
+                q.draw(new Line2D.Double(-7.5, 0, 7.5, 0));
+                Path2D p = new Path2D.Double();
+                p.moveTo(-2, -5.5); p.lineTo(-7.5, 0); p.lineTo(-2, 5.5);
+                q.draw(p);
             }
             case "arrow-right" -> {
                 q.draw(new Line2D.Double(-7.5, 0, 7.5, 0));

@@ -1,0 +1,26 @@
+{
+ "id": "candy_meteors",
+ "name": "Candy Meteors",
+ "slot": "WIN_EFFECT",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "Pink, mint and lemon meteors streak down all round you and pop where they land.",
+ "fx": {
+  "particle": "soft",
+  "size": 0.8,
+  "life": 1.4,
+  "fade": 0.25,
+  "sizeEnd": 0.25,
+  "gravity": 0.0,
+  "type": "meteor",
+  "colors": [
+   "#FFFFFF",
+   "#FF8AC0",
+   "#8AFFD0",
+   "#FFF08A"
+  ],
+  "count": 40
+ }
+}

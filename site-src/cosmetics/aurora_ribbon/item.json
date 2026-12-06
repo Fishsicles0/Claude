@@ -1,0 +1,28 @@
+{
+ "id": "aurora_ribbon",
+ "name": "Aurora Ribbon",
+ "slot": "TRAIL",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "A ribbon of northern lights streams behind you, green fading through teal to violet.",
+ "fx": {
+  "type": "trail",
+  "particle": "soft",
+  "size": 0.7,
+  "life": 1.6,
+  "fade": 0.3,
+  "sizeEnd": 0.25,
+  "gravity": 0.0,
+  "pattern": "ribbon",
+  "colors": [
+   "#9AFF8A",
+   "#3AD8A8",
+   "#3A8AD8",
+   "#B07AFF"
+  ],
+  "each": true,
+  "rate": 14
+ }
+}

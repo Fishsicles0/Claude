@@ -1,0 +1,125 @@
+{
+ "format": "evade-cosmetic-model/1",
+ "space": "entity",
+ "texture": [
+  12,
+  8
+ ],
+ "textureScale": 8,
+ "bones": [
+  {
+   "name": "sprout",
+   "attach": "head",
+   "pivot": [
+    0,
+    -8,
+    0
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "cubes": [
+    {
+     "origin": [
+      -0.5,
+      -12.0,
+      -0.5
+     ],
+     "size": [
+      1,
+      4,
+      1
+     ],
+     "uv": [
+      0,
+      0
+     ]
+    }
+   ],
+   "anim": {
+    "type": "sway",
+    "amp": 5,
+    "speed": 0.5
+   }
+  },
+  {
+   "name": "leaf_r",
+   "attach": "head",
+   "pivot": [
+    0.5,
+    -12,
+    0
+   ],
+   "rotation": [
+    0,
+    0,
+    -18
+   ],
+   "cubes": [
+    {
+     "origin": [
+      0.5,
+      -12.5,
+      -1.0
+     ],
+     "size": [
+      4,
+      1,
+      2
+     ],
+     "uv": [
+      0,
+      5
+     ]
+    }
+   ],
+   "parent": "sprout",
+   "anim": {
+    "type": "sway",
+    "amp": 9,
+    "speed": 0.7
+   }
+  },
+  {
+   "name": "leaf_l",
+   "attach": "head",
+   "pivot": [
+    -0.5,
+    -11,
+    0
+   ],
+   "rotation": [
+    0,
+    0,
+    18
+   ],
+   "cubes": [
+    {
+     "origin": [
+      -4.5,
+      -11.5,
+      -1.0
+     ],
+     "size": [
+      4,
+      1,
+      2
+     ],
+     "uv": [
+      0,
+      5
+     ]
+    }
+   ],
+   "parent": "sprout",
+   "anim": {
+    "type": "sway",
+    "amp": 9,
+    "speed": 0.7,
+    "phase": 0.5
+   }
+  }
+ ]
+}

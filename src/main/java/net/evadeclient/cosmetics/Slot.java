@@ -7,6 +7,8 @@ import java.util.Locale;
  * effect slots play only for things you did yourself. There is deliberately no nametag slot.
  */
 public enum Slot {
+    /** A full-body set: helmet, chest, arm and leg pieces worn over the skin (drawn under the other model slots). */
+    OUTFIT("Outfit", Kind.MODEL),
     CAPE("Cape", Kind.MODEL),
     WINGS("Wings", Kind.MODEL),
     HAT("Hat", Kind.MODEL),

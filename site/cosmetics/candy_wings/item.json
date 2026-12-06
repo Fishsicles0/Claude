@@ -8,8 +8,8 @@
  "partner": null,
  "description": "Sugar-twist wings: pink and white stripes swirl round every feather, with sprinkles on top.",
  "animation": {
-  "frames": 16,
-  "frametime": 1.8,
-  "interpolate": false
+  "frames": 8,
+  "frametime": 3.6,
+  "interpolate": true
  }
 }

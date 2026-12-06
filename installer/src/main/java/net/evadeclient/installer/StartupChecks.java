@@ -18,6 +18,8 @@ final class StartupChecks {
 
     /** What's new in this launcher version (newest first; shown once after an update). */
     static final String[][] WHATS_NEW = {
+            {"Cosmetics store", "Browse bundles, collections and every category on the new Cosmetics page, all free."},
+            {"Smooth previews", "Animated cosmetics blend from frame to frame in the launcher too."},
             {"Loading screens", "Start-up, updates and launching show animated screens with stages, speed and time left."},
             {"Finds your Java", "The launcher also finds Java on your PATH, and says plainly what to install if there is none."},
             {"Smoother clips", "Evade Clips records every real frame, without a hitch each second, in truer colours."},

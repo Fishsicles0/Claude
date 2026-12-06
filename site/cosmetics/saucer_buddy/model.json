@@ -1,0 +1,80 @@
+{
+ "format": "evade-cosmetic-model/1",
+ "space": "entity",
+ "texture": [
+  16,
+  8
+ ],
+ "textureScale": 8,
+ "bones": [
+  {
+   "name": "saucer",
+   "attach": "root",
+   "pivot": [
+    10.75,
+    -5.0,
+    0.75
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "cubes": [
+    {
+     "origin": [
+      8.75,
+      -6.0,
+      -1.75
+     ],
+     "size": [
+      4,
+      1,
+      4
+     ],
+     "uv": [
+      0,
+      0
+     ]
+    },
+    {
+     "origin": [
+      9.75,
+      -7.0,
+      -0.75
+     ],
+     "size": [
+      2,
+      1,
+      2
+     ],
+     "uv": [
+      0,
+      5
+     ]
+    },
+    {
+     "origin": [
+      10.25,
+      -5.0,
+      -0.25
+     ],
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "uv": [
+      8,
+      5
+     ]
+    }
+   ],
+   "anim": {
+    "type": "pet",
+    "amp": 0.9,
+    "speed": 1.0
+   }
+  }
+ ]
+}

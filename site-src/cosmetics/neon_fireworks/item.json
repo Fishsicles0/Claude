@@ -1,0 +1,26 @@
+{
+ "id": "neon_fireworks",
+ "name": "Neon Fireworks",
+ "slot": "WIN_EFFECT",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "Hot pink, cyan and lime fireworks burst one after another all round you.",
+ "fx": {
+  "particle": "soft",
+  "size": 0.8,
+  "life": 1.4,
+  "fade": 0.25,
+  "sizeEnd": 0.25,
+  "gravity": 0.3,
+  "type": "fireworks",
+  "colors": [
+   "#FF3AD8",
+   "#3AF0FF",
+   "#B0FF3A",
+   "#FFFFFF"
+  ],
+  "count": 64
+ }
+}

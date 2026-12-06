@@ -1,0 +1,28 @@
+{
+ "id": "pixel_pop",
+ "name": "Pixel Pop",
+ "slot": "KILL_EFFECT",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "Your opponent pops into a sphere of bright arcade-coloured pixels.",
+ "fx": {
+  "particle": "soft",
+  "size": 0.8,
+  "life": 1.2,
+  "fade": 0.25,
+  "sizeEnd": 0.25,
+  "gravity": 0.0,
+  "type": "nova",
+  "colors": [
+   "#FF3A4A",
+   "#FFD23A",
+   "#3AD86A",
+   "#3AA8FF",
+   "#FF7AE0"
+  ],
+  "count": 80,
+  "each": true
+ }
+}

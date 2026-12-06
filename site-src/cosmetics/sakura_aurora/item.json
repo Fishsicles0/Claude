@@ -1,0 +1,25 @@
+{
+ "id": "sakura_aurora",
+ "name": "Sakura Aurora",
+ "slot": "WIN_EFFECT",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "A curtain of cherry-blossom pink light ripples in a ring around you.",
+ "fx": {
+  "particle": "soft",
+  "size": 1.0,
+  "life": 1.8,
+  "fade": 0.25,
+  "sizeEnd": 0.25,
+  "gravity": 0.0,
+  "type": "aurora",
+  "colors": [
+   "#FFFFFF",
+   "#FFC0D8",
+   "#FF7AA8"
+  ],
+  "count": 40
+ }
+}

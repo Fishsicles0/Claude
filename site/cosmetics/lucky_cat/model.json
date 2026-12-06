@@ -1,0 +1,153 @@
+{
+ "format": "evade-cosmetic-model/1",
+ "space": "entity",
+ "texture": [
+  10,
+  8
+ ],
+ "textureScale": 8,
+ "bones": [
+  {
+   "name": "lucky",
+   "attach": "root",
+   "pivot": [
+    10.75,
+    -5.0,
+    0.75
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "cubes": [
+    {
+     "origin": [
+      9.25,
+      -7.0,
+      -0.75
+     ],
+     "size": [
+      3,
+      3,
+      2
+     ],
+     "uv": [
+      0,
+      0
+     ]
+    }
+   ],
+   "anim": {
+    "type": "pet",
+    "amp": 0.8,
+    "speed": 0.9
+   }
+  },
+  {
+   "name": "paw",
+   "attach": "root",
+   "pivot": [
+    9.25,
+    -6.0,
+    0.25
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "cubes": [
+    {
+     "origin": [
+      8.25,
+      -6.5,
+      -0.25
+     ],
+     "size": [
+      1,
+      2,
+      1
+     ],
+     "uv": [
+      0,
+      5
+     ]
+    }
+   ],
+   "parent": "lucky",
+   "anim": {
+    "type": "sway",
+    "amp": 25,
+    "speed": 1.4
+   }
+  },
+  {
+   "name": "ear_r",
+   "attach": "root",
+   "pivot": [
+    9.75,
+    -7.0,
+    0.25
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "cubes": [
+    {
+     "origin": [
+      9.25,
+      -8.0,
+      -0.25
+     ],
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "uv": [
+      4,
+      5
+     ]
+    }
+   ],
+   "parent": "lucky"
+  },
+  {
+   "name": "ear_l",
+   "attach": "root",
+   "pivot": [
+    11.75,
+    -7.0,
+    0.25
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "cubes": [
+    {
+     "origin": [
+      11.25,
+      -8.0,
+      -0.25
+     ],
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "uv": [
+      4,
+      5
+     ],
+     "mirror": true
+    }
+   ],
+   "parent": "lucky"
+  }
+ ]
+}

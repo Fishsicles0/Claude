@@ -8,8 +8,8 @@
  "partner": null,
  "description": "Crystal-shard wings that split light into a rainbow, the colours sliding across them without end.",
  "animation": {
-  "frames": 16,
-  "frametime": 1.8,
-  "interpolate": false
+  "frames": 8,
+  "frametime": 3.6,
+  "interpolate": true
  }
 }

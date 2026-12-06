@@ -1,0 +1,15 @@
+{
+ "id": "biohazard",
+ "name": "Biohazard",
+ "slot": "OUTFIT",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "Hazmat armour with a gas mask, glowing tanks on your back, warning stripes and toxic slime dripping down the plates.",
+ "animation": {
+  "frames": 8,
+  "frametime": 2.4,
+  "interpolate": true
+ }
+}

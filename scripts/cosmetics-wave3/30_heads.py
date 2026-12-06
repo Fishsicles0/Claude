@@ -138,8 +138,19 @@ def wizard_hat():
     brim = [Cube((-6.5, -8.5, -6.5), (13, 1, 13), f)]
     body = [Cube((-4.5, -11.5, -4.5), (9, 3, 9), f), Cube((-3.5, -14.5, -3.5), (7, 3, 7), f),
             Cube((-4.6, -10, -4.6), (9.2, 1, 9.2), band)]
-    moon = Cube((1.5, -13.5, -3.6), (2, 2, 0), w3_anim_box(
-        lambda cv, fc, ph: (cv.arr.__setitem__(slice(None), hexc("#fff4b0")), np.full((cv.h, cv.w), 0.8))[1]))
+    def moon_fn(cv, fc, ph):
+        y, x = cv.grid()
+        cx, cy, R = (cv.w - 1) / 2, (cv.h - 1) / 2, cv.w / 2
+        disc = (x - cx) ** 2 + (y - cy) ** 2 <= R * R
+        bite = (x - cx - R * 0.55) ** 2 + (y - cy + R * 0.25) ** 2 <= (R * 0.78) ** 2
+        moon = disc & ~bite if fc in ("north", "south") else np.ones((cv.h, cv.w), bool)
+        glow = 0.65 + 0.35 * math.cos(ph * math.tau)
+        cv.arr[:] = mix(hexc("#e8c860"), hexc("#fffbe0"), glow)
+        if fc not in ("north", "south"):        # the rim: shaded gold, darker one side
+            cv.arr[:] = bands(np.clip(0.2 + cv.xx() * 0.6 + cv.yy() * 0.2, 0, 0.999), ["#fff4b0", "#e8c860", "#b8902a"], 0.3)
+        cv.arr[..., 3] = moon
+        return moon * glow
+    moon = Cube((1.5, -13.5, -4.1), (2, 2, 1), w3_anim_box(moon_fn))
     tip = [Cube((-2.5, -17.5, -2.5), (5, 3, 5), f), Cube((-1.5, -20, -1), (3, 2.5, 3), f), Cube((-1, -21.5, 0.5), (2, 1.5, 2), f),
            Cube((-0.5, -22.5, 2), (1, 1, 2), f)]
     return [Bone("wizard", "head", cubes=brim + body + [moon]),
@@ -300,15 +311,21 @@ def shroom_fn(cv, face, ph):
         gill = (x % 3) == 0
         cv.arr[gill, :3] = hexc("#0a2a40")[:3]
         spots &= False
-    pulse = 0.5 + 0.5 * np.cos(ph * math.tau + (x + y) * 0.05)
-    cv.arr[spots, :3] = hexc("#d8fff8")[:3]
-    return spots * (0.4 + 0.6 * pulse)
+    cell = (x // (s * 1.5)) * 7 + (y // (s * 1.5)) * 13
+    pulse = 0.5 + 0.5 * np.cos(ph * math.tau * 2 + cell * 2.1)
+    lo, hi = hexc("#5ab8c8"), hexc("#f0fffc")
+    col = mix(lo[None, None, :], hi[None, None, :], pulse[..., None])
+    cv.arr[spots, :3] = col[spots, :3]
+    # a soft halo of light round each spot, breathing with it
+    halo = ~spots & nshift(spots, 1, 0) | ~spots & nshift(spots, -1, 0) | ~spots & nshift(spots, 0, 1) | ~spots & nshift(spots, 0, -1)
+    cv.arr[halo, :3] = mix(cv.arr[halo], hexc("#7af0e8")[None, :], (0.25 + 0.5 * pulse[halo])[:, None])[:, :3]
+    return spots * (0.4 + 0.6 * pulse) + halo * 0.35 * pulse
 
 
 def glowshroom():
     cap = w3_anim_box(shroom_fn, "#062030")
-    return [Bone("shroom", "head", cubes=[Cube((-6, -10, -6), (12, 2, 12), cap), Cube((-4.5, -12, -4.5), (9, 2, 9), cap),
-                                          Cube((-2.5, -13, -2.5), (5, 1, 5), cap)])]
+    return [Bone("shroom", "head", cubes=[Cube((-6, -10, -6), (12, 2, 12), cap), Cube((-5, -12, -5), (10, 2, 10), cap),
+                                          Cube((-3.5, -13, -3.5), (7, 1, 7), cap), Cube((-2, -14, -2), (4, 1, 4), cap)])]
 
 
 w3_head_item("glowshroom_cap", "Glowshroom Cap", "HAT",
@@ -320,14 +337,18 @@ w3_head_item("glowshroom_cap", "Glowshroom Cap", "HAT",
 
 def headband_fn(cv, face, ph):
     t, u = cv.yy(), cv.xx()
-    cv.arr[:] = bands(np.clip(0.2 + t * 0.6, 0, 0.999), ["#ff5a5a", "#d02a2a", "#8a1414"], 0.3)
+    y, x = cv.grid()
+    weave = (((x // 2) + (y // 2)) % 2) * 0.08
     k = {"north": 0, "east": 1, "south": 2, "west": 3}.get(face, -1)
+    pos0 = ((k if k >= 0 else 0) + u) / 4
+    sheen = np.exp(-((((pos0 - ph * 2) + 0.5) % 1 - 0.5) ** 2) / 0.006) * 0.35
+    cv.arr[:] = bands(np.clip(0.2 + t * 0.6 + weave - sheen, 0, 0.999), ["#ff8a7a", "#ff5a5a", "#d02a2a", "#8a1414"], 0.3)
     if k >= 0:
         y, x = cv.grid()
         pos = (k + u) / 4
         lit = np.exp(-(((pos - ph) + 0.5) % 1 - 0.5) ** 2 / 0.004)
-        rune = (np.abs(u * 8 % 1 - 0.5) < 0.18) & (np.abs(t - 0.5) < 0.3)
-        col = mix(hexc("#ffd23a")[None, None, :], hexc("#fff8d0")[None, None, :], np.clip(lit, 0, 1)[..., None])
+        rune = (np.abs(u * 8 % 1 - 0.5) < 0.22) & (np.abs(t - 0.5) < 0.34)
+        col = mix(hexc("#8a5a10")[None, None, :], hexc("#fff8d0")[None, None, :], np.clip(lit * 1.3, 0, 1)[..., None])
         cv.arr[rune, :3] = col[rune, :3]
         return rune * (0.2 + 0.8 * lit)
     return None
@@ -361,8 +382,21 @@ def neon_band_fn(cv, face, ph):
     return on * 1.0
 
 
+def neon_felt_fn(cv, face, ph):
+    t, u = cv.yy(), cv.xx()
+    nap = hash_noise(cv.h, cv.w, 671 + len(face)) * 0.12
+    sheen = np.exp(-((u - 0.3) ** 2) / 0.02) * 0.25 if face in ("north", "south", "east", "west") else 0
+    k = {"top": 0.15, "bottom": 0.9}.get(face, 0.25 + t * 0.5)
+    cv.arr[:] = bands(np.clip(k - sheen + nap, 0, 0.999), ["#4a4a5c", "#2c2c38", "#1a1a24", "#0c0c12"], 0.3)
+    y, x = cv.grid()
+    edge = (y == 0) | (x == 0) | (y == cv.h - 1) | (x == cv.w - 1)
+    glow = 0.5 + 0.5 * math.cos(ph * math.tau * 2)
+    cv.arr[edge, :3] = mix(hexc("#5a1a5a"), hexc("#ff6ae0"), glow)[:3]
+    return edge * (0.3 + 0.7 * glow)
+
+
 def neon_top_hat():
-    felt = w3_box(["#3a3a48", "#24242e", "#14141c", "#0a0a10"], "#050508")
+    felt = w3_anim_box(neon_felt_fn)
     band = w3_anim_box(neon_band_fn, "#050508")
     return [Bone("tophat", "head", (0, -8, 0), (0, 0, -6), cubes=[
         Cube((-5, -9, -5), (10, 1, 10), felt), Cube((-3.5, -16, -3.5), (7, 7, 7), felt),
@@ -401,14 +435,29 @@ def led_fn(cv, face, ph):
     on = bm[np.clip(gy, 0, 7), np.clip(gx, 0, 15)]
     cell = ((x * 16 % cv.w) / cv.w * 16 > 0.15) & ((y * 8 % cv.h) / cv.h * 8 > 0.15)
     col = "#ff4a8a" if f in (6, 7, 8, 9) else "#3af0ff"
+    roll = np.abs(((y / cv.h - ph * 2) % 1) - 0.5) < 0.12
     cv.arr[on & cell, :3] = hexc(col)[:3]
     cv.arr[~on & cell, :3] = hexc("#14141e")[:3]
-    return (on & cell) * 1.0
+    cv.arr[~on & cell & roll, :3] = hexc("#24425a")[:3]
+    cv.arr[on & cell & roll, :3] = hexc("#ffffff")[:3]
+    return (on & cell) * 1.0 + (~on & cell & roll) * 0.3
+
+
+def strap_fn(cv, face, ph):
+    """Black webbing: a twill weave, a stitched seam along each edge and (behind) a buckle."""
+    y, x = cv.grid()
+    cv.arr[:] = hexc("#24242e")
+    cv.arr[((x + y) % 4) < 2, :3] = hexc("#2e2e3a")[:3]
+    cv.arr[((x % 4) == 0) & ((y == 1) | (y == cv.h - 2)), :3] = hexc("#6a6a7c")[:3]
+    if face == "south":
+        buckle = (np.abs(cv.xx() - 0.5) < 0.08)
+        cv.arr[buckle, :3] = hexc("#a8acb8")[:3]
+    return None
 
 
 def led_mask():
     p = w3_anim_box(led_fn, "#2a2a34")
-    strap = w3_box(["#3a3a48", "#24242e", "#14141c"], "#050508")
+    strap = w3_anim_box(strap_fn, "#050508")
     return [Bone("led", "head", cubes=[Cube((-4, -7, -4.8), (8, 4, 0.8), p), Cube((-4.3, -6, -4.3), (8.6, 1, 8.6), strap, inflate=0.1)])]
 
 
@@ -426,6 +475,14 @@ MARQ = {"G": ["0110", "1000", "1011", "1001", "0110"], "!": ["1", "1", "1", "0",
 def marquee_fn(cv, face, ph):
     cv.arr[:] = hexc("#0a0a10")
     if face != "north":
+        y, x = cv.grid()
+        cv.arr[:] = hexc("#2a1a2e")
+        cv.arr[((x + y) % 3) == 0, :3] = hexc("#3a2440")[:3]
+        rim = (y <= 1) | (y >= cv.h - 2) | (x <= 1) | (x >= cv.w - 2)
+        cv.arr[rim, :3] = hexc("#ff3a8a")[:3]
+        if face == "south":
+            bridge = np.abs(cv.xx() - 0.5) < 0.04
+            cv.arr[bridge, :3] = hexc("#ff3a8a")[:3]
         return None
     text = "GG H S GG! "
     cols = []
@@ -449,8 +506,9 @@ def marquee_fn(cv, face, ph):
 def marquee_shades():
     lens = w3_anim_box(marquee_fn, "#ff3a8a")
     frame = w3_box(["#ff8ac0", "#ff3a8a", "#a01a5a"], "#4a0828")
-    return [Bone("shades", "head", cubes=[Cube((-4.5, -6, -4.6), (9, 2.5, 0.6), lens), Cube((-4.5, -5.5, -4.5), (0.5, 0.8, 8), frame),
-                                          Cube((4, -5.5, -4.5), (0.5, 0.8, 8), frame)])]
+    # whole-number sizes (box UV): the lens a plate 1 deep in front of the eyes, the temples 1 x 1 along each side
+    return [Bone("shades", "head", cubes=[Cube((-4.5, -6.5, -5.2), (9, 3, 1), lens), Cube((-4.6, -5.5, -4.4), (1, 1, 8), frame),
+                                          Cube((3.6, -5.5, -4.4), (1, 1, 8), frame)])]
 
 
 w3_head_item("marquee_shades", "Marquee Shades", "MASK",
@@ -473,9 +531,11 @@ def oni_fn(cv, face, ph):
     cv.arr[brow, :3] = hexc("#1a0404")[:3]
     cv.arr[mouth, :3] = hexc("#1a0404")[:3]
     cv.arr[fang, :3] = hexc("#fff4e0")[:3]
-    burn = 0.55 + 0.45 * math.cos(ph * math.tau * 2)
-    cv.arr[eye, :3] = mix(hexc("#ff8a1a"), hexc("#fff4b0"), burn)[:3]
-    return eye * burn
+    burn = 0.5 + 0.5 * math.cos(ph * math.tau * 2)
+    cv.arr[eye, :3] = mix(hexc("#b8200a"), hexc("#fff4b0"), burn)[:3]
+    ring = ~eye & ~brow & (nshift(eye, 1, 0) | nshift(eye, -1, 0) | nshift(eye, 0, 1) | nshift(eye, 0, -1))
+    cv.arr[ring, :3] = mix(cv.arr[ring], hexc("#ff8a1a")[None, :], 0.15 + 0.6 * burn)[:, :3]
+    return eye * (0.35 + 0.65 * burn) + ring * 0.4 * burn
 
 
 def oni_mask():
@@ -495,12 +555,13 @@ w3_head_item("oni_mask", "Oni Mask", "MASK",
 
 def jack_fn(cv, face, ph):
     t, u = cv.yy(), cv.xx()
+    f = int(round(ph * 16))
+    flick = [0.55, 0.8, 1.0, 0.7, 0.9, 0.45, 0.85, 1.0, 0.6, 0.95, 0.75, 0.5, 0.9, 1.0, 0.65, 0.8][f % 16]
     rib = np.abs(((u * 4) % 1) - 0.5) > 0.42
-    cv.arr[:] = bands(np.clip(0.15 + t * 0.55 + rib * 0.2 + (face == "top") * -0.1, 0, 0.999), ["#ffb04a", "#ff8a1a", "#d0600a", "#8a3a08"], 0.3)
+    lit = (flick - 0.75) * 0.22 * np.exp(-((t - 0.55) ** 2) / 0.08)       # candlelight through the rind, middle out
+    cv.arr[:] = bands(np.clip(0.15 + t * 0.55 + rib * 0.2 + (face == "top") * -0.1 - lit, 0, 0.999), ["#ffc86a", "#ffb04a", "#ff8a1a", "#d0600a", "#8a3a08"], 0.3)
     if face != "north":
         return None
-    f = int(round(ph * 16))
-    flick = 0.65 + 0.35 * abs(math.sin(f * 1.7))
     eyes = pmask(cv, lambda d: [d.polygon([(cv.w * a, cv.h * 0.42), (cv.w * (a + 0.12), cv.h * 0.2), (cv.w * (a + 0.24), cv.h * 0.42)], fill=255)
                                 for a in (0.12, 0.64)])
     nose = pmask(cv, lambda d: d.polygon([(cv.w * 0.45, cv.h * 0.56), (cv.w * 0.5, cv.h * 0.46), (cv.w * 0.55, cv.h * 0.56)], fill=255))
@@ -508,8 +569,12 @@ def jack_fn(cv, face, ph):
                                            (cv.w * 0.5, cv.h * 0.74), (cv.w * 0.62, cv.h * 0.66), (cv.w * 0.7, cv.h * 0.72),
                                            (cv.w * 0.85, cv.h * 0.64), (cv.w * 0.7, cv.h * 0.88), (cv.w * 0.3, cv.h * 0.88)], fill=255))
     cut = eyes | nose | mouth
-    cv.arr[cut, :3] = mix(hexc("#ffd23a"), hexc("#fff4b0"), flick)[:3]
-    return cut * flick
+    cv.arr[cut, :3] = mix(hexc("#ff7a0a"), hexc("#fffbe0"), flick)[:3]
+    # candlelight on the rind round the cuts, brighter as the flame flares
+    rim = ~cut & (nshift(cut, 1, 0) | nshift(cut, -1, 0) | nshift(cut, 0, 1) | nshift(cut, 0, -1)
+                  | nshift(cut, 2, 0) | nshift(cut, -2, 0) | nshift(cut, 0, 2) | nshift(cut, 0, -2))
+    cv.arr[rim, :3] = mix(cv.arr[rim], hexc("#ffc23a")[None, :], 0.2 + 0.45 * flick)[:, :3]
+    return cut * flick + rim * 0.3 * flick
 
 
 def jack_lantern():
@@ -527,9 +592,19 @@ w3_head_item("jack_o_lantern", "Jack-o'-Lantern", "MASK",
 
 def scanner_fn(cv, face, ph):
     cv.arr[:] = bands(np.clip(cv.yy() * 0.6 + 0.2, 0, 0.999), ["#3a3a48", "#1a1a24", "#0a0a10"], 0.3)
+    y, x = cv.grid()
+    if face in ("top", "bottom"):
+        fin = (x % 3) == 0
+        cv.arr[fin, :3] = hexc("#4a4a5c")[:3]
+        seam = (x % max(4, cv.w // 4)) == 0
+        cv.arr[seam, :3] = hexc("#0a0a10")[:3]
+        vent = (np.abs(cv.yy() - 0.5) < 0.2) & ((x % 3) == 1) & (cv.xx() > 0.3) & (cv.xx() < 0.7)
+        cv.arr[vent, :3] = hexc("#5a5a6c")[:3]
     k = {"west": 0, "north": 1, "east": 2}.get(face, -1)
     if k < 0:
         return None
+    track = np.abs(cv.yy() - 0.5) < 0.12
+    cv.arr[track, :3] = hexc("#2a0a0e")[:3]
     u = cv.xx()
     pos = (k + u) / 3
     sweep = 0.5 - 0.5 * math.cos(ph * math.tau)
@@ -542,7 +617,7 @@ def scanner_fn(cv, face, ph):
 
 def scanner_visor():
     v = w3_anim_box(scanner_fn, "#050508")
-    return [Bone("visor", "head", cubes=[Cube((-4.5, -6.5, -4.6), (9, 2, 4), v, inflate=0.1), Cube((-4.5, -6.3, -0.6), (9, 1.4, 5), w3_box(["#3a3a48", "#24242e", "#14141c"], "#050508"))])]
+    return [Bone("visor", "head", cubes=[Cube((-4.5, -6.5, -4.6), (9, 2, 4), v, inflate=0.1), Cube((-4.5, -6.3, -0.6), (9, 1.4, 5), w3_anim_box(strap_fn, "#050508"))])]
 
 
 w3_head_item("scanner_visor", "Scanner Visor", "MASK",

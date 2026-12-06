@@ -1,0 +1,15 @@
+{
+ "id": "antenna_boppers",
+ "name": "Antenna Boppers",
+ "slot": "HAT",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "A pink headband with two springy antennae, glowing gold and cyan balls bouncing and pulsing on top.",
+ "animation": {
+  "frames": 16,
+  "frametime": 1.5,
+  "interpolate": true
+ }
+}

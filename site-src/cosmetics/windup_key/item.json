@@ -1,0 +1,15 @@
+{
+ "id": "windup_key",
+ "name": "Wind-Up Key",
+ "slot": "BACK",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "A big brass wind-up key in your back, turning round and round like a clockwork toy.",
+ "animation": {
+  "frames": 16,
+  "frametime": 1.5,
+  "interpolate": true
+ }
+}

@@ -1,0 +1,15 @@
+{
+ "id": "dragon_knight",
+ "name": "Dragon Knight",
+ "slot": "OUTFIT",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "Crimson dragon-scale armour with a dragon's snout and horns on the helm, ridged spines down your back and embers glowing between the scales.",
+ "animation": {
+  "frames": 8,
+  "frametime": 2.4,
+  "interpolate": true
+ }
+}

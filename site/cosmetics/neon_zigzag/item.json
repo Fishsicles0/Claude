@@ -1,0 +1,26 @@
+{
+ "id": "neon_zigzag",
+ "name": "Neon Zigzag",
+ "slot": "TRAIL",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "A pink and cyan neon zigzag crackles along the ground behind you.",
+ "fx": {
+  "type": "trail",
+  "particle": "soft",
+  "size": 0.55,
+  "life": 0.8,
+  "fade": 0.3,
+  "sizeEnd": 0.25,
+  "gravity": 0.0,
+  "pattern": "zigzag",
+  "colors": [
+   "#FF3AD8",
+   "#3AF0FF",
+   "#FFFFFF"
+  ],
+  "rate": 14
+ }
+}

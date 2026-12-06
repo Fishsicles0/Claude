@@ -1,0 +1,15 @@
+{
+ "id": "abyss_diver",
+ "name": "Abyss Diver",
+ "slot": "OUTFIT",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "Deep-sea plate in shimmering scales with glowing coral on the helm and little lights drifting round you like plankton.",
+ "animation": {
+  "frames": 8,
+  "frametime": 2.4,
+  "interpolate": true
+ }
+}

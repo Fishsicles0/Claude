@@ -41,7 +41,7 @@
    "description": "Living flames climb and flicker up from the hem, throwing off embers that rise and glow in the dark.",
    "assets": {
     "files": {
-     "item.json": "55b30538a79513cccbe3bdc0fdd648d0a7058d1635bbc3efd542d2e2843d7424",
+     "item.json": "304006bbca05a4b23a771801ca70fc427d8e5fc5726cd6305001b43f53543e97",
      "model.json": "db2d559183f55965a51dc2b74a4655d2c625cb6c8e5526718096a33cde6c6f99",
      "texture.png": "013fe6aee711d90bb65b4effa92f49830955f1af35e3c831a322d5d2aa0455cc",
      "emissive.png": "4e3104fff0ddf57378bd15fec62c3aade247f2e9bc4a8e21780e0395b1276649",
@@ -456,7 +456,7 @@
    "description": "Energy wings with waves of light pulsing out from your shoulders to the tips, over and over.",
    "assets": {
     "files": {
-     "item.json": "7ba26bb0e183ba5e88f89fc4d4336f56e10604ef5a99cd543fe03c3df876b3ea",
+     "item.json": "6f5a55824392b8efb1d745bc975576a4408b1bf92fc6826cac1cdea2ba8973c4",
      "model.json": "73edd11c20a513da98a47b3860cbe3a905fc5be5f838f331f34a4d168217ccb9",
      "texture.png": "ca37143c83c047760455a6d8189d84b499df8b4c62fb8b67dfc45d4f126cb16f",
      "emissive.png": "f60471d7442b1651873675ac3ebbb51bd40338e22a553aac16256c95e14237cb",
@@ -580,7 +580,7 @@
    "description": "Storm-cloud wings that crackle with lightning: bolts flash across the membrane while the veins flicker.",
    "assets": {
     "files": {
-     "item.json": "09c701672e180c002b64b19bfa7c8dce0a0a52bd1e283218d270b1fece8ac80b",
+     "item.json": "862c8b29ae28f25c3d30ac23d3f28fc105439fbbc4f005b6dbbdecb6d031a3c1",
      "model.json": "faac4b2bf2c5c17f2c4a148d32919ed2fd73e91bac8c908c383837dc27d4a46a",
      "texture.png": "5238ed0060f17bb816878d63a8ef5375629dea0836ac79373a7c9751a49db8be",
      "emissive.png": "ecdedfa7233227adcb8ed3fb4b9f29b9719edf0ea63bcfcb18729580c8ad2c85",
@@ -1955,7 +1955,7 @@
    "description": "Columns of glowing green code stream down the cape and never stop.",
    "assets": {
     "files": {
-     "item.json": "f49fda042cefdb11b49cabf1f5697498ab623499edfcc1ea0becb90d463ca4ad",
+     "item.json": "4aa918c6f4f57d5f2210b98d18a2d2deb2c7883fbd6443fdbc38550d1fc6df6b",
      "model.json": "bddff3463d77dd7838167cd40a59378ee9cff83a67c9c0e3214e2d6d5461676d",
      "texture.png": "4c4a9b0a68b2bda6cb013ff8d3946043ae519915f8652d395f2776d688bab8f8",
      "emissive.png": "88a47b4b21b8bb84f99d2c7da49bfd9522a8781e78d79e639b85668d62e08bad",
@@ -1976,7 +1976,7 @@
    "description": "Stars stream past from a violet core, like jumping to lightspeed.",
    "assets": {
     "files": {
-     "item.json": "7011a810503dd7af33d4ef207da870e48fbd4e0a6e1a9d25002797f511d0e1e1",
+     "item.json": "550c97afd202519811c2da1c46a8a6235cb7aea2f1e93ee09878829cb328b285",
      "model.json": "bddff3463d77dd7838167cd40a59378ee9cff83a67c9c0e3214e2d6d5461676d",
      "texture.png": "4785f959baa92abbe737e49f7039cd5befb4a844827d3dec93023fb657e51677",
      "emissive.png": "f9c901a219fcb35c3c022ea99f43c185a90a8e1aeb32fcc89590a40d774ec4ea",
@@ -1997,7 +1997,7 @@
    "description": "A neon equalizer that bounces to a beat on your back.",
    "assets": {
     "files": {
-     "item.json": "2b0df187507eaaea73a28aadb3aba20a717541aecc5dd1dbdc0910f16384f29b",
+     "item.json": "78802c16762b907eb16696025485fce02fce87acdab970bcb253b53d6a3aa75f",
      "model.json": "bddff3463d77dd7838167cd40a59378ee9cff83a67c9c0e3214e2d6d5461676d",
      "texture.png": "d599322afbad16c3362eaad94c3411eb5238872f43713e1bfd5fd46656d5f1b5",
      "emissive.png": "c207e85475c179f21acb276f024dc1eb6b1a08a064758ee14b84e555db36cf05",
@@ -2119,7 +2119,7 @@
    "description": "Your own little storm cloud: it rains on you nonstop, with the odd flash of lightning.",
    "assets": {
     "files": {
-     "item.json": "e65d7123e9fe692e25a0bf282b151bb25e59c03f226aadde187a508b4cd640ba",
+     "item.json": "f3e5b8daed31f6a288c7e34fec9430e395bdce0176bf6cadcb7a63deac332e99",
      "model.json": "15f2d1e483659ac888d785efcfef8aee5518b18e22ba358b88f8870989a40c37",
      "texture.png": "e5dd83985280328135826087f28887cd5797a5b94a7048fe37733f384d1527c1",
      "emissive.png": "56da55dc0d212025c9cffae818ee7f06938aa9bdcaa0526b2565d301bf517bce",
@@ -2314,7 +2314,7 @@
    "description": "Your sword as a humming violet energy blade with light pulsing up the edge. Shows on swords you hold, on your screen.",
    "assets": {
     "files": {
-     "item.json": "723433b21d09647c0e9637198463ff13804869b265c73d190155b5efcb8e7acd",
+     "item.json": "7d763826406fa8efa7f2eaf8105cf21659aee52c3fbe5290a868fa4f8518c658",
      "model.json": "684dbff39416378f27da071047235bd0c3442d665a14c4ca25650a5f66bfddda",
      "texture.png": "4555236803d44572695a113f140e550febd98a0cc2eb7f5458d9d2016d216398",
      "emissive.png": "6578f13ed929d67bfff764d56a174262a16e7e607fb23c893aa38488c1c02955",
@@ -2749,7 +2749,7 @@
    "description": "Two neon koi, one pink and one cyan, chase each other round dark water while the signal glitches and tears.",
    "assets": {
     "files": {
-     "item.json": "0a98e1497c1826b66d7421ecc4d7aa087f8564209da453076b928ac150447439",
+     "item.json": "e7aedc4169c608154b1e9d62b31e0dab53ea25666f685d59ed018932020801b4",
      "model.json": "bddff3463d77dd7838167cd40a59378ee9cff83a67c9c0e3214e2d6d5461676d",
      "texture.png": "1dc0ac52f461b1556df0076c95c805661621c4dfa782246ecf8ff934517818da",
      "emissive.png": "6aba6a9f95476c3860e9443e32e4209575ff32fe654c91380760279f4e065fb4",
@@ -2770,7 +2770,7 @@
    "description": "A great glowing eye in a swirling violet void. It looks one way, then the other, and every so often it blinks.",
    "assets": {
     "files": {
-     "item.json": "69355c806627f82ef0c24c2bd3cc86b0efb704f452dfd50981cb7ac34b60113a",
+     "item.json": "7d27e459165388f04b4f360183278d6cad8d674c05b8bafefe6a44b203ddf41b",
      "model.json": "bddff3463d77dd7838167cd40a59378ee9cff83a67c9c0e3214e2d6d5461676d",
      "texture.png": "87ddc16240d0cebb1fdda40b9b8b9f32e508ed0c28d11bad3a3943e0d17b013d",
      "emissive.png": "a4a4dae9055df0aadb42ad236f832022cd97b16497f717888d98d5b96198fd17",
@@ -2842,7 +2842,7 @@
    "description": "A ring of crackling cyan lightning circles your waist and strikes again and again over a scorched ring at your feet.",
    "assets": {
     "files": {
-     "item.json": "02e63247aa8b726319033ad6e5060a9d916809e2cc11ac30f0df06c3cf7e5db0",
+     "item.json": "69ca9627a64bb14108f0d91c9d6c4c51b323fb03f9071bcd07e82334df5d91b6",
      "model.json": "e07274c8ccb87583f9305922120ed06d669ba2d9e928616dd2a0dacc13cca594",
      "texture.png": "0a4fbab331364112b0fd0f42f6b2c50c1ab3f00e55927ff993327934426e4f9d",
      "emissive.png": "e6ef30536498fdd36a2bec4d43df8eb6484fdf823248518f9a623e4c15b2a43c",

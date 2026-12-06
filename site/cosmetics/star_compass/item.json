@@ -1,0 +1,29 @@
+{
+ "id": "star_compass",
+ "name": "Star Compass",
+ "slot": "AURA",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "A golden compass rose at your feet, its red needle swinging round and settling as you move.",
+ "fx": {
+  "type": "aura",
+  "pattern": "halo",
+  "particle": "soft",
+  "colors": [
+   "#FFF4C0",
+   "#FFD84A"
+  ],
+  "rate": 3,
+  "size": 0.35,
+  "life": 0.8,
+  "sizeEnd": 0.2,
+  "gravity": 0.0
+ },
+ "animation": {
+  "frames": 16,
+  "frametime": 2,
+  "interpolate": true
+ }
+}

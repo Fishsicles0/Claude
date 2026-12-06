@@ -1,0 +1,15 @@
+{
+ "id": "sun_paladin",
+ "name": "Sun Paladin",
+ "slot": "OUTFIT",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "White and gold paladin plate with gold filigree catching the light, a plume of light on the helm and a sun halo behind it.",
+ "animation": {
+  "frames": 8,
+  "frametime": 2.4,
+  "interpolate": true
+ }
+}

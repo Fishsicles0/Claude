@@ -1,0 +1,15 @@
+{
+ "id": "heartbeat_blade",
+ "name": "Heartbeat Blade",
+ "slot": "ITEM_SKIN",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "A dark blade with a red heartbeat line racing up it from hilt to tip.",
+ "animation": {
+  "frames": 16,
+  "frametime": 1.5,
+  "interpolate": true
+ }
+}

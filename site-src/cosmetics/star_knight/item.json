@@ -1,0 +1,15 @@
+{
+ "id": "star_knight",
+ "name": "Star Knight",
+ "slot": "OUTFIT",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "Night-sky plate with gas clouds drifting across it and stars blinking on, a halo of starlight behind the helm.",
+ "animation": {
+  "frames": 8,
+  "frametime": 2.4,
+  "interpolate": true
+ }
+}

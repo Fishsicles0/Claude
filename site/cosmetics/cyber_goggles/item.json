@@ -1,0 +1,15 @@
+{
+ "id": "cyber_goggles",
+ "name": "Cyber Goggles",
+ "slot": "MASK",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "Round tech goggles with a HUD ring turning in each lens and a cyan scanline rolling down them.",
+ "animation": {
+  "frames": 16,
+  "frametime": 1.5,
+  "interpolate": true
+ }
+}

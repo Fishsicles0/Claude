@@ -1,0 +1,86 @@
+{
+ "format": "evade-cosmetic-model/1",
+ "space": "entity",
+ "texture": [
+  20,
+  14
+ ],
+ "textureScale": 8,
+ "bones": [
+  {
+   "name": "disco",
+   "attach": "head",
+   "pivot": [
+    0,
+    -14,
+    0
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "cubes": [
+    {
+     "origin": [
+      -0.5,
+      -20.0,
+      -0.5
+     ],
+     "size": [
+      1,
+      3,
+      1
+     ],
+     "uv": [
+      0,
+      10
+     ]
+    }
+   ],
+   "anim": {
+    "type": "bob",
+    "amp": 0.5,
+    "speed": 0.5
+   }
+  },
+  {
+   "name": "disco_ball",
+   "attach": "head",
+   "pivot": [
+    0,
+    -14,
+    0
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "cubes": [
+    {
+     "origin": [
+      -2.5,
+      -17.0,
+      -2.5
+     ],
+     "size": [
+      5,
+      5,
+      5
+     ],
+     "uv": [
+      0,
+      0
+     ],
+     "inflate": 0.2
+    }
+   ],
+   "parent": "disco",
+   "anim": {
+    "type": "spin",
+    "speed": 45
+   }
+  }
+ ]
+}

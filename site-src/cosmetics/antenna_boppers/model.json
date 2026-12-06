@@ -1,0 +1,183 @@
+{
+ "format": "evade-cosmetic-model/1",
+ "space": "entity",
+ "texture": [
+  22,
+  14
+ ],
+ "textureScale": 8,
+ "bones": [
+  {
+   "name": "boppers",
+   "attach": "head",
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "cubes": [
+    {
+     "origin": [
+      -4.5,
+      -8.6,
+      -1.0
+     ],
+     "size": [
+      9,
+      1,
+      2
+     ],
+     "uv": [
+      0,
+      10
+     ]
+    },
+    {
+     "origin": [
+      -4.6,
+      -8.0,
+      -1.0
+     ],
+     "size": [
+      1,
+      3,
+      2
+     ],
+     "uv": [
+      4,
+      0
+     ]
+    },
+    {
+     "origin": [
+      3.6,
+      -8.0,
+      -1.0
+     ],
+     "size": [
+      1,
+      3,
+      2
+     ],
+     "uv": [
+      4,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "bop_l",
+   "attach": "head",
+   "pivot": [
+    -2.5,
+    -8.5,
+    0
+   ],
+   "rotation": [
+    0,
+    0,
+    -14
+   ],
+   "cubes": [
+    {
+     "origin": [
+      -3.0,
+      -13.5,
+      -0.5
+     ],
+     "size": [
+      1,
+      5,
+      1
+     ],
+     "uv": [
+      0,
+      0
+     ]
+    },
+    {
+     "origin": [
+      -3.5,
+      -15.5,
+      -1.0
+     ],
+     "size": [
+      2,
+      2,
+      2
+     ],
+     "uv": [
+      10,
+      0
+     ]
+    }
+   ],
+   "parent": "boppers",
+   "anim": {
+    "type": "dangle",
+    "amp": -1.3,
+    "phase": 0.0
+   }
+  },
+  {
+   "name": "bop_r",
+   "attach": "head",
+   "pivot": [
+    2.5,
+    -8.5,
+    0
+   ],
+   "rotation": [
+    0,
+    0,
+    14
+   ],
+   "cubes": [
+    {
+     "origin": [
+      2.0,
+      -13.5,
+      -0.5
+     ],
+     "size": [
+      1,
+      5,
+      1
+     ],
+     "uv": [
+      0,
+      0
+     ]
+    },
+    {
+     "origin": [
+      1.5,
+      -15.5,
+      -1.0
+     ],
+     "size": [
+      2,
+      2,
+      2
+     ],
+     "uv": [
+      0,
+      6
+     ]
+    }
+   ],
+   "parent": "boppers",
+   "anim": {
+    "type": "dangle",
+    "amp": -1.3,
+    "phase": 0.3
+   }
+  }
+ ]
+}
