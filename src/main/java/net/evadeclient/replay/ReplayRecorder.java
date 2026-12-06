@@ -60,6 +60,8 @@ public final class ReplayRecorder {
         final ItemStack[] lastEquip = new ItemStack[6];
         boolean lastSwinging;
         boolean failed;
+        /** Uncompressed bytes captured so far (any thread). */
+        final java.util.concurrent.atomic.AtomicLong bytes = new java.util.concurrent.atomic.AtomicLong();
 
         Session(Connection connection, Path tmp) throws IOException {
             this.connection = connection;
@@ -168,7 +170,24 @@ public final class ReplayRecorder {
         return b;
     }
 
+    /**
+     * While you haven't pressed Start recording, the background capture stops past this many uncompressed bytes
+     * instead of filling the disk. Recording that you started is never cut.
+     */
+    static final long CAPTURE_CAP_BYTES = 4L << 30;
+
     private static void write(Session s, byte kind, byte[] data) {
+        if (!s.recording && s.bytes.addAndGet(data.length) > CAPTURE_CAP_BYTES) {
+            if (s.failed) return;
+            s.failed = true;
+            EvadeClient.LOG.info("Replay: background capture passed {} GB without a recording; stopped until you rejoin", CAPTURE_CAP_BYTES >> 30);
+            // close and delete off this thread (this is often the network thread)
+            java.util.concurrent.CompletableFuture.runAsync(() -> {
+                try { s.writer.close(); } catch (IOException ignored) {}
+                try { Files.deleteIfExists(s.writer.file()); } catch (IOException ignored) {}
+            });
+            return;
+        }
         try {
             s.writer.write(kind, s.tick, data);
         } catch (IOException e) {

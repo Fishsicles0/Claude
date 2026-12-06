@@ -31,7 +31,7 @@ public class Cosmetics extends Module {
             .describe("Show your own cosmetics in third person, in your inventory and in the Wardrobe."));
     public final BooleanSetting showOthers = add(new BooleanSetting("Show Others' Cosmetics", true)
             .describe("Show the cosmetics other Evade players near you are wearing."));
-    public final BooleanSetting hideInCombat = add(new BooleanSetting("Hide In Combat", false)
+    public final BooleanSetting hideInCombat = add(new BooleanSetting("Hide In Combat", true)
             .describe("Hide every cosmetic for a few seconds after you hit something or take damage."));
     public final BooleanSetting outfitsOverArmour = add(new BooleanSetting("Outfits Over Armour", true)
             .describe("Show full-body outfits while wearing armour (the armour is drawn under the outfit, so it isn't seen)."));

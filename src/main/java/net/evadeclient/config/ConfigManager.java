@@ -36,7 +36,7 @@ public class ConfigManager {
      */
     public static final String FORMAT_KEY = "_format";
     /** The layout version this build writes. */
-    public static final int FORMAT = 2;
+    public static final int FORMAT = 3;
     /** HUD positions further than this from an edge are treated as broken and put back at the default spot. */
     static final int MAX_COORD = 10_000;
 
@@ -317,6 +317,15 @@ public class ConfigManager {
                 JsonObject e = object(root, compass.getName());
                 if (e != null && e.has("x") && coord(e.get("x"), Integer.MIN_VALUE) == 0) e.addProperty("x", HudElementModule.CENTER);
             }
+        }
+        if (format < 3) {
+            // 3.3.2: cosmetics hide during a fight for everyone (an outfit could cover a player's real armour, so you
+            // couldn't see what they had on). Configs saved before then still hold the old default, off: switch it on
+            // once. Turning it off again afterwards sticks.
+            var cos = EvadeClient.modules.get(net.evadeclient.module.misc.Cosmetics.class);
+            JsonObject c = cos == null ? null : object(root, cos.getName());
+            JsonObject cs = c == null ? null : object(c, "settings");
+            if (cs != null) cs.addProperty("Hide In Combat", true);
         }
         if (format < FORMAT) root.addProperty(FORMAT_KEY, FORMAT);
     }

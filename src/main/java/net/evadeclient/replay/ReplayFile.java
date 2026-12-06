@@ -87,36 +87,97 @@ public final class ReplayFile {
 
     // ------------------------------------------------------------------ writing (while recording)
 
-    /** The live record stream of a session, written to a temporary file as it happens. */
+    /**
+     * The live record stream of a session, written to a temporary file as it happens. Compressing and writing happen
+     * on one background thread of its own: {@link #write} is called from the network thread for every packet the
+     * server sends, and a slow disk (or a virus scanner holding the file) must never hold that thread up, or every
+     * packet behind it waits too (rubber-banding, late hits). Records keep the order {@link #write} was called in.
+     */
     public static final class StreamWriter implements AutoCloseable {
+        /** Records waiting to be written. Past this the disk can't keep up: the capture stops rather than eat memory. */
+        static final long MAX_QUEUED_BYTES = 64L << 20;
         private final Path file;
         private final DeflaterOutputStream deflate;
         private final DataOutputStream out;
-        private long records;
+        private final java.util.concurrent.ExecutorService io;
+        private final java.util.concurrent.atomic.AtomicLong queued = new java.util.concurrent.atomic.AtomicLong();
+        private volatile IOException failure;
+        private volatile long records;
 
         public StreamWriter(Path file) throws IOException {
             this.file = file;
             Files.createDirectories(file.getParent());
             this.deflate = new DeflaterOutputStream(new BufferedOutputStream(Files.newOutputStream(file), 1 << 16), new Deflater(5), 1 << 16, true);
             this.out = new DataOutputStream(deflate);
+            this.io = java.util.concurrent.Executors.newSingleThreadExecutor(r -> {
+                Thread t = new Thread(r, "Evade Replay writer");
+                t.setDaemon(true);
+                return t;
+            });
         }
 
-        public synchronized void write(byte kind, int tick, byte[] data) throws IOException {
-            out.writeByte(kind);
-            writeVarInt(out, tick);
-            writeVarInt(out, data.length);
-            out.write(data);
-            records++;
+        /** Queues one record (any thread; never blocks on the disk). Throws once writing has failed or fallen behind. */
+        public void write(byte kind, int tick, byte[] data) throws IOException {
+            IOException f = failure;
+            if (f != null) throw f;
+            if (queued.addAndGet(data.length) > MAX_QUEUED_BYTES) {
+                queued.addAndGet(-data.length);
+                throw failure = new IOException("the disk can't keep up with the recording");
+            }
+            try {
+                io.execute(() -> {
+                    try {
+                        if (failure != null) return;
+                        out.writeByte(kind);
+                        writeVarInt(out, tick);
+                        writeVarInt(out, data.length);
+                        out.write(data);
+                        records++;
+                    } catch (IOException e) {
+                        failure = e;
+                    } finally {
+                        queued.addAndGet(-data.length);
+                    }
+                });
+            } catch (java.util.concurrent.RejectedExecutionException e) {
+                queued.addAndGet(-data.length);
+                throw new IOException("the recording has ended", e);
+            }
         }
 
         public long records() { return records; }
 
-        /** Pushes everything written so far to disk (readable up to here), keeping the stream open. */
-        public synchronized void sync() throws IOException { out.flush(); deflate.flush(); }
+        /** Writes out everything queued so far (readable up to here), keeping the stream open. Waits for the disk. */
+        public void sync() throws IOException {
+            await(() -> { out.flush(); deflate.flush(); });
+        }
 
         public Path file() { return file; }
 
-        @Override public synchronized void close() throws IOException { out.close(); }
+        @Override public void close() throws IOException {
+            try {
+                await(out::close);
+            } finally {
+                io.shutdown();
+            }
+        }
+
+        private interface IoStep { void run() throws IOException; }
+
+        private void await(IoStep step) throws IOException {
+            try {
+                io.submit(() -> { step.run(); return null; }).get();
+            } catch (java.util.concurrent.ExecutionException e) {
+                throw e.getCause() instanceof IOException io ? io : new IOException(e.getCause());
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                throw new IOException("interrupted", e);
+            } catch (java.util.concurrent.RejectedExecutionException e) {
+                throw new IOException("the recording has ended", e);
+            }
+            IOException f = failure;
+            if (f != null) throw f;
+        }
     }
 
     /** Writes a finished replay: meta plus a copy of the stream so far (the session may carry on recording). */
