@@ -147,6 +147,9 @@ public final class CosmeticModel {
     public final int texW, texH;
     public final List<Bone> bones = new ArrayList<>();
     public final Display thirdPerson, firstPerson;
+    /** model.json "scale" (wings): the whole model drawn this much smaller or larger about {@link #scaleOrigin}. */
+    public final float scale;
+    public final float[] scaleOrigin;
     /** The texture, registered with the game's texture manager once loaded (see CosmeticAssets). */
     public final Identifier texture;
     /** The texture's frames (null until registered), and the optional full-bright glow layer (emissive.png). */
@@ -163,6 +166,9 @@ public final class CosmeticModel {
         texW = (int) tex[0];
         texH = (int) tex[1];
         if (texW <= 0 || texH <= 0 || texW > 256 || texH > 256) throw new IllegalArgumentException("bad texture size");
+        scale = clamp(num(o, "scale", 1f), 0.25f, 2f);
+        scaleOrigin = o.has("scaleOrigin") ? vec(o.get("scaleOrigin")) : new float[3];
+        for (float v : scaleOrigin) if (!Float.isFinite(v) || Math.abs(v) > 64) throw new IllegalArgumentException("scaleOrigin out of range");
         int[] count = {0, 0};
         readBones(o.getAsJsonArray("bones"), bones, drawOrder, count);
         JsonObject d = o.has("display") ? o.getAsJsonObject("display") : null;

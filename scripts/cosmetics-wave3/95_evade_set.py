@@ -298,3 +298,18 @@ w3_sword("evade_redline_blade", "Evade Redline Blade",
          "A gloss black blade with red edges and a red core, streaks of light racing up it to the tip. Comes on your "
          "pickaxe, axe, shovel, hoe, mace and spear too.",
          evs_blade_style, ["#3a3a42", "#1a1a1f", "#09090b"], ["#9c1420", "#4e0e16", "#1a0709"], "#ff5b69", frametime=1.5)
+
+
+# ======================================== effects: a red streak behind you, the cloak's red lightning, rings of red light
+
+w3_trail("evade_redline_trail", "Evade Redline Trail",
+         "A streak of red light races out behind you, white-hot at your feet and burning down to deep red, like the "
+         "motion lines on the Evade mark.",
+         dict(SOFT, pattern="comet", colors=["#FFE2E0", "#FF5B69", "#E11D2E", "#9C1420"], rate=16, life=0.9, size=0.75),
+         "t_comet")
+w3_kill("evade_redline_strike", "Evade Redline Strike",
+        "The Redline Cloak's red lightning strikes twice where they fell, scattering red sparks.",
+        dict(KF, type="lightning", colors=["#FFE2E0", "#FF5B69", "#E11D2E"], count=34, size=0.6, life=0.7), "k_lightning")
+w3_win("evade_redline_rise", "Evade Redline Rise",
+       "Rings of red light climb from your feet into the sky one after another, white-hot at the top.",
+       dict(WF, type="rings", colors=["#FFE2E0", "#FF5B69", "#E11D2E", "#9C1420"], count=44, life=1.6, gravity=-0.2), "w_rings")

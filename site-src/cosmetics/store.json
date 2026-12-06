@@ -34,7 +34,10 @@
     "evade_redline_cap",
     "evade_redline_mask",
     "evade_redline_aura",
-    "evade_redline_blade"
+    "evade_redline_blade",
+    "evade_redline_trail",
+    "evade_redline_strike",
+    "evade_redline_rise"
    ]
   },
   {
@@ -427,7 +430,7 @@
    "id": "evade_set",
    "name": "Evade Redline Bundle",
    "collection": "evade",
-   "description": "The whole house set: armour, wings, the Redline Cloak, a cap, a mask, an aura and a blade for every tool.",
+   "description": "The whole house set: armour, wings, the Redline Cloak, a cap, a mask, an aura, a blade for every tool and red effects.",
    "items": [
     "evade_redline_armour",
     "evade_redline_wings",
@@ -435,11 +438,14 @@
     "evade_redline_cap",
     "evade_redline_mask",
     "evade_redline_aura",
-    "evade_redline_blade"
+    "evade_redline_blade",
+    "evade_redline_trail",
+    "evade_redline_strike",
+    "evade_redline_rise"
    ],
    "art": {
-    "hero.jpg": "54cf04c7bd4d",
-    "card.jpg": "5fce688194b7"
+    "hero.jpg": "831ecb8bcc49",
+    "card.jpg": "fe85a20f8a88"
    }
   },
   {
@@ -458,8 +464,8 @@
     "molten_blade"
    ],
    "art": {
-    "hero.jpg": "7f0295901055",
-    "card.jpg": "8122018b5009"
+    "hero.jpg": "80deabc14d1e",
+    "card.jpg": "97cb76a18a37"
    }
   },
   {
@@ -476,8 +482,8 @@
     "emberfang_saber"
    ],
    "art": {
-    "hero.jpg": "0398a6b278b4",
-    "card.jpg": "15d38309a379"
+    "hero.jpg": "49d55a5e8d8f",
+    "card.jpg": "8020a02471c3"
    }
   },
   {
@@ -495,8 +501,8 @@
     "frostbite_edge"
    ],
    "art": {
-    "hero.jpg": "095292522d62",
-    "card.jpg": "08e8dad14fa9"
+    "hero.jpg": "05dc25e3bd97",
+    "card.jpg": "5d4dc442e81d"
    }
   },
   {
@@ -516,8 +522,8 @@
     "cyber_katana"
    ],
    "art": {
-    "hero.jpg": "6832d2f63c72",
-    "card.jpg": "09c9d13aecee"
+    "hero.jpg": "62acb66c4081",
+    "card.jpg": "59068b93da0c"
    }
   },
   {
@@ -536,8 +542,8 @@
     "galaxy_blade"
    ],
    "art": {
-    "hero.jpg": "c5ba74036386",
-    "card.jpg": "2a617b148ea0"
+    "hero.jpg": "758c6ffbd722",
+    "card.jpg": "ba1784bc2687"
    }
   },
   {
@@ -556,8 +562,8 @@
     "sakura_blade"
    ],
    "art": {
-    "hero.jpg": "2bf440ef22fc",
-    "card.jpg": "4198190065e5"
+    "hero.jpg": "cc912dee7e71",
+    "card.jpg": "c8ebe92e7038"
    }
   },
   {
@@ -575,8 +581,8 @@
     "tidecaller"
    ],
    "art": {
-    "hero.jpg": "4483cad7838a",
-    "card.jpg": "1818bd8a6747"
+    "hero.jpg": "f82ad229614e",
+    "card.jpg": "758bc6b9a40f"
    }
   },
   {
@@ -593,8 +599,8 @@
     "storm_blade"
    ],
    "art": {
-    "hero.jpg": "857020659cf6",
-    "card.jpg": "4b4711f300a6"
+    "hero.jpg": "f386cf0f4204",
+    "card.jpg": "050b606df828"
    }
   },
   {
@@ -613,8 +619,8 @@
     "holy_avenger"
    ],
    "art": {
-    "hero.jpg": "7c667b33a99c",
-    "card.jpg": "4fb3457a4b21"
+    "hero.jpg": "e3fbd692f101",
+    "card.jpg": "0aa911fda205"
    }
   },
   {
@@ -632,8 +638,8 @@
     "venom_blade"
    ],
    "art": {
-    "hero.jpg": "1ef64b806204",
-    "card.jpg": "398907bc5467"
+    "hero.jpg": "77c35ae642ad",
+    "card.jpg": "6c6fc9e107e6"
    }
   },
   {
@@ -651,8 +657,8 @@
     "heartbeat_blade"
    ],
    "art": {
-    "hero.jpg": "b1f6b8ac0f9a",
-    "card.jpg": "15fcc3796fa9"
+    "hero.jpg": "6ab3a0fdbd32",
+    "card.jpg": "54d86b0ab80a"
    }
   }
  ],
@@ -718,7 +724,7 @@
    "name": "Trails",
    "description": "What you leave behind as you run",
    "icon": "starfall_trail",
-   "count": 22
+   "count": 23
   },
   {
    "slot": "EMOTE",
@@ -732,14 +738,14 @@
    "name": "Kill effects",
    "description": "A burst when you take someone out",
    "icon": "star_strike",
-   "count": 22
+   "count": 23
   },
   {
    "slot": "WIN_EFFECT",
    "name": "Win effects",
    "description": "A show when you win the game",
    "icon": "champion_crown",
-   "count": 22
+   "count": 23
   },
   {
    "slot": "ITEM_SKIN",
@@ -750,6 +756,9 @@
   }
  ],
  "newest": [
+  "evade_redline_rise",
+  "evade_redline_strike",
+  "evade_redline_trail",
   "evade_redline_blade",
   "evade_redline_aura",
   "evade_redline_mask",
@@ -770,9 +779,6 @@
   "raise_the_roof",
   "peace_sign",
   "big_stretch",
-  "conductor",
-  "jump_for_joy",
-  "candy_meteors",
-  "solar_pillar"
+  "conductor"
  ]
 }

@@ -80,6 +80,12 @@ public final class CosmeticDraw {
             while (root.parent != null) root = root.parent;
             attach(model, root.attach, m);
             if (outward && root.attach == CosmeticModel.Attach.BODY) m.translate(0f, -0.053125f, 0.06875f);
+            if (cm.scale != 1f) {
+                float[] o = cm.scaleOrigin;
+                m.translate(o[0] / 16f, o[1] / 16f, o[2] / 16f);
+                m.scale(cm.scale, cm.scale, cm.scale);
+                m.translate(-o[0] / 16f, -o[1] / 16f, -o[2] / 16f);
+            }
             chain(b, s, d, m);
             int color = a << 24 | (b.tint && rgb >= 0 ? rgb : 0xFFFFFF);
             boolean translucent = b.translucent() || a < 255 || cm.tex.partialAlpha;

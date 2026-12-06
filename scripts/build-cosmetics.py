@@ -5678,11 +5678,27 @@ def shipped_bones(it):
     return bones
 
 
+# Every wing is drawn at this size (model.json "scale", client 3.3.2+), shrunk about the middle of the shoulder blades:
+# John found them too big next to the player (2026-12-06). Older clients ignore it and draw them full size.
+WING_SCALE = 0.75
+WING_SCALE_ORIGIN = (0.0, 2.0, 2.5)
+
+
+def model_scale_matrix(it):
+    """The model.json "scale" about its origin, for the root bones (identity for anything but wings)."""
+    if it["slot"] != "WINGS":
+        return np.eye(4)
+    k = WING_SCALE
+    return translate(WING_SCALE_ORIGIN) @ np.diag([k, k, k, 1.0]) @ translate([-v for v in WING_SCALE_ORIGIN])
+
+
 def model_json(it, tw, th, scale):
     m = {"format": FORMAT, "space": "item" if it["item_space"] else "entity", "texture": [tw, th],
          "textureScale": scale, "bones": bones_json(shipped_bones(it))}
     if it["display"]:
         m["display"] = it["display"]
+    if it["slot"] == "WINGS":
+        m["scale"], m["scaleOrigin"] = WING_SCALE, list(WING_SCALE_ORIGIN)
     if it.get("tools"):
         m["tools"] = {k: {"bones": bones_json(v["bones"]), "display": v["display"]} for k, v in it["tools"].items()}
     return m
@@ -6054,8 +6070,9 @@ def thumb_model(it, tex_arr, em_arr, tw, th, phase=None, size=THUMB):
     parts = {"head": {"head"}}.get(focus)
     mats = add_mannequin(scene, parts=parts, shadow=focus not in ("head",)) if focus not in ("item", "pet") else {}
     placed = {}
+    shrink = model_scale_matrix(it)
     for b in it["bones"]:
-        base = placed[b.parent] if b.parent else mats.get(ATTACH.get(b.attach), np.eye(4))
+        base = placed[b.parent] if b.parent else mats.get(ATTACH.get(b.attach), np.eye(4)) @ shrink
         rx, ry, rz = b.rotation
         anim = b.anim or {}
         if anim.get("type") == "wing":
