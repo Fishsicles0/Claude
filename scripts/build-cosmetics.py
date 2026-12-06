@@ -5535,43 +5535,46 @@ def tool_bones(kind, p):
     """One tool in an item skin's materials (p: sword()'s paints): handle in the grip, collar in the guard, head in the
     blade with the tip's paint on its edges and points, the gem set in the collar."""
     B, T, G, H, P, J = p["blade"], p["tip"], p["guard"], p["grip"], p["pommel"], p["gem"]
-    pommel = Cube((7, -1, 7), (2, 2, 2), P)
+    # Flat like the vanilla tools (one pixel deep, everything in the z = 7.5 .. 8.5 slab): 3.5.0's forms had 2-deep
+    # collars and a 3-deep mace head that showed big dark side faces right in front of the camera in first person.
+    pommel = Cube((7, -1, 7.5), (2, 2, 1), P)
 
     def grip(top, bottom=1):
         # in 4-long pieces like the sword's grip (one texture rect serves them all, so the skins' textures stay small)
         out, y = [], bottom
         while y < top:
             n = min(4, top - y)
-            out.append(Cube((7.5, y, 7.5), (1, n, 1), H, inflate=0.1))
+            out.append(Cube((7.5, y, 7.5), (1, n, 1), H))
             y += n
         return out
 
     def collar(y, h):
-        return [Cube((6.5, y, 7), (3, h, 2), G), Cube((7.5, y + (h - 1) / 2, 6.6), (1, 1, 0), J)]
+        return [Cube((7, y, 7.5), (2, h, 1), G), Cube((7.5, y + (h - 1) / 2, 7.45), (1, 1, 0), J)]
     if kind == "pickaxe":
-        cubes = [pommel] + grip(12) + collar(11, 3) + [
-            Cube((2, 12, 7.5), (12, 2, 1), B), Cube((5, 14, 7.5), (6, 1, 1), B),
-            Cube((1, 10, 7.5), (2, 2, 1), T), Cube((13, 10, 7.5), (2, 2, 1), T)]
+        # a curved pick: a bar over the collar, its arms bending down to the points
+        cubes = [pommel] + grip(12) + collar(11, 2) + [
+            Cube((4, 13, 7.5), (8, 1, 1), B), Cube((5, 12, 7.5), (6, 1, 1), B),
+            Cube((2, 12, 7.5), (2, 1, 1), B), Cube((12, 12, 7.5), (2, 1, 1), B),
+            Cube((1, 10, 7.5), (1, 2, 1), T), Cube((14, 10, 7.5), (1, 2, 1), T)]
     elif kind == "axe":
-        cubes = [pommel] + grip(15) + collar(11, 4) + [
-            Cube((2, 10, 7.5), (5, 6, 1), B), Cube((1, 9, 7.5), (1, 8, 1), T),
-            Cube((9, 12, 7.5), (3, 2, 1), B), Cube((7, 15, 7), (2, 1, 2), G)]
+        cubes = [pommel] + grip(15) + collar(11, 3) + [
+            Cube((4, 11, 7.5), (3, 4, 1), B), Cube((3, 10, 7.5), (1, 6, 1), B), Cube((2, 10, 7.5), (1, 6, 1), T),
+            Cube((9, 12, 7.5), (2, 2, 1), B)]
     elif kind == "shovel":
         cubes = [pommel] + grip(11) + collar(10, 2) + [
-            Cube((5.5, 12, 7.5), (5, 5, 1), B), Cube((6.5, 17, 7.5), (3, 1, 1), T)]
+            Cube((6, 12, 7.5), (4, 4, 1), B), Cube((7, 16, 7.5), (2, 1, 1), T)]
     elif kind == "hoe":
-        cubes = [pommel] + grip(15) + collar(12, 3) + [
-            Cube((3, 14, 7.5), (5, 2, 1), B), Cube((2, 11, 7.5), (2, 5, 1), B), Cube((2, 10, 7.5), (2, 1, 1), T),
-            Cube((9, 14, 7.5), (2, 1, 1), G)]
+        cubes = [pommel] + grip(15) + collar(12, 2) + [
+            Cube((4, 14, 7.5), (3, 1, 1), B), Cube((3, 12, 7.5), (2, 3, 1), B), Cube((3, 11, 7.5), (2, 1, 1), T),
+            Cube((9, 14, 7.5), (1, 1, 1), G)]
     elif kind == "mace":
         cubes = [pommel] + grip(9) + collar(8, 2) + [
-            Cube((5.5, 10, 6.5), (5, 5, 3), B),
-            Cube((4.5, 11.5, 7.5), (1, 2, 1), T), Cube((10.5, 11.5, 7.5), (1, 2, 1), T), Cube((7.5, 15, 7.5), (1, 1, 1), T),
-            Cube((7.5, 11.5, 5.5), (1, 2, 1), T), Cube((7.5, 11.5, 9.5), (1, 2, 1), T)]
+            Cube((5, 10, 7.5), (6, 5, 1), B),
+            Cube((4, 11, 7.5), (1, 2, 1), T), Cube((11, 11, 7.5), (1, 2, 1), T), Cube((7.5, 15, 7.5), (1, 1, 1), T)]
     elif kind == "spear":
         # longer than the others, like the vanilla spear's 32 px in-hand sprite: butt to tip across the whole square
-        cubes = [Cube((7, -4, 7), (2, 1, 2), P)] + grip(13, -3) + [
-                 Cube((7, 12, 7), (2, 2, 2), G), Cube((7.5, 12.5, 6.6), (1, 1, 0), J),
+        cubes = [Cube((7, -4, 7.5), (2, 1, 1), P)] + grip(13, -3) + [
+                 Cube((7, 12, 7.5), (2, 2, 1), G), Cube((7.5, 12.5, 7.45), (1, 1, 0), J),
                  Cube((6, 14, 7.5), (4, 3, 1), B), Cube((6.5, 17, 7.5), (3, 1, 1), B), Cube((7, 18, 7.5), (2, 1, 1), B),
                  Cube((7.5, 19, 7.5), (1, 1, 1), T)]
         return [Bone("blade", "item", (8, 8, 8), (0, 0, 45), cubes)]

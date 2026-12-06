@@ -216,6 +216,11 @@ public final class CosmeticsTest {
                     if (shots) {
                         ctx.waitTicks(25);   // the hand's swap animation has settled
                         ctx.takeScreenshot("cosmetic-" + id + "-" + tool[1]);
+                        // the vanilla tool in the same spot, to compare size and depth against
+                        ctx.runOnClient(c -> Wardrobe.equip(Slot.ITEM_SKIN, null, -1));
+                        ctx.waitTicks(2);
+                        ctx.takeScreenshot("cosmetic-vanilla-" + tool[1]);
+                        ctx.runOnClient(c -> Wardrobe.equip(Slot.ITEM_SKIN, id, -1));
                     }
                 }
                 if (shots) {
