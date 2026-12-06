@@ -320,9 +320,13 @@ html.modal-open { overflow: hidden; }
 .sf-stage::after { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 2;
   background: radial-gradient(50% 14% at 50% 94%, rgba(255, 255, 255, .07), transparent), linear-gradient(transparent 55%, rgba(0, 0, 0, .35)); }
 .sf-art { position: absolute; display: block; aspect-ratio: 1; overflow: hidden; z-index: 1; filter: drop-shadow(0 14px 16px rgba(0, 0, 0, .5)); }
-.sf-art img { display: block; width: 100%; height: 100%; object-fit: contain; opacity: 0; transition: opacity .35s; }
+/* the frames show through a window of their own: Safari doesn't clip a moving child of an element with a filter, so
+   the clip (overflow + clip-path) sits on .sf-win, inside the drop shadow; the image is sized by width only (a strip is
+   n squares tall), never by a percentage height */
+.sf-win { position: absolute; inset: 0; display: block; overflow: hidden; clip-path: inset(0); }
+.sf-art img { position: absolute; top: 0; left: 0; display: block; width: 100%; height: auto; opacity: 0; transition: opacity .35s; }
 .sf-art img.ok { opacity: 1; }
-.sf-art.strip img { height: calc(var(--n) * 100%); object-fit: fill; animation: evade-strip var(--dur, 1.3s) steps(var(--n)) infinite; }
+.sf-art.strip img { animation: evade-strip var(--dur, 1.3s) steps(var(--n)) infinite; }
 @media (prefers-reduced-motion: reduce) { .sf-art.strip img { animation: none; } }
 
 .sf-banner { position: relative; height: clamp(300px, 40vw, 440px); border-radius: 22px; overflow: hidden; }

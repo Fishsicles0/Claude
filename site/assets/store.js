@@ -18,13 +18,13 @@ const thumb = id => {
   return "/cosmetics/" + encodeURIComponent(id) + "/thumb.png" + (sha ? "?v=" + sha.slice(0, 12) : "");
 };
 // One item picture: a still image, or its frames played in a square window once the strip has loaded.
-const art = (id, cls = "") => `<span class="sf-art ${cls}" data-art="${esc(id)}"><img alt="" loading="lazy" decoding="async" src="${thumb(id)}"></span>`;
+const art = (id, cls = "") => `<span class="sf-art ${cls}" data-art="${esc(id)}"><span class="sf-win"><img alt="" loading="lazy" decoding="async" src="${thumb(id)}"></span></span>`;
 function wireArt(scope) {
   scope.querySelectorAll(".sf-art img").forEach(img => {
     const done = () => {
       const n = Math.round(img.naturalHeight / img.naturalWidth);
       if (n >= 2 && img.naturalHeight === n * img.naturalWidth) {
-        img.parentElement.classList.add("strip");
+        img.closest(".sf-art").classList.add("strip");
         img.style.setProperty("--n", n);
         img.style.setProperty("--dur", (n / 12).toFixed(2) + "s");
       }
