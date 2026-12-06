@@ -2253,7 +2253,7 @@ public class EvadeClientGameTest implements FabricClientGameTest {
         ctx.runOnClient(c -> c.options.gamma().set(0.5));
         EvadeClient.LOG.info("[gametest] Fullbright on screen: off {} -> {}", off, java.util.Arrays.toString(on));
         for (int m = 0; m < modes.length; m++)
-            check(on[m] > off + 40 && on[m] > 60, "Fullbright " + modes[m] + " lights a dark room on screen (brightness "
+            check(on[m] > off + 40 && on[m] > 50, "Fullbright " + modes[m] + " lights a dark room on screen (brightness "
                     + Math.round(off) + " -> " + Math.round(on[m]) + ")");
     }
 

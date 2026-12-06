@@ -341,6 +341,10 @@ public final class PerfV25Test {
     // ------------------------------------------------------------------ 5: HUD cache
 
     private static void hudCache(ClientGameTestContext ctx) {
+        if (!HudCache.SUPPORTED) {
+            check(!ctx.computeOnClient(c -> HudCache.active()), "HUD cache: off on this Minecraft version (draws live)");
+            return;
+        }
         List<String> turnedOn = ctx.computeOnClient(c -> {
             List<String> on = new ArrayList<>();
             for (HudElementModule el : EvadeClient.modules.hudElements()) {

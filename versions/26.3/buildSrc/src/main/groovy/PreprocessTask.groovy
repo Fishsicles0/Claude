@@ -71,6 +71,7 @@ abstract class PreprocessTask extends DefaultTask {
         }
         if (state != 0) throw new GradleException("$rel: #if MC26 not closed")
         def s = out.toString()
-        return s.endsWith('\n') && !text.endsWith('\n') ? s.substring(0, s.length() - 1) : s
+        // every line, the last one too, got a '\n' above; the text's own line ends are the ones between lines
+        return s.substring(0, s.length() - 1)
     }
 }

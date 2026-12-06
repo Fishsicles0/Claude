@@ -66,9 +66,9 @@ public final class HudCache {
     private static boolean broken;
     /** Whether this Minecraft version has the second GUI renderer the cache draws with (not yet on 26.x). */
     //#if MC26
-    //$$ private static final boolean SUPPORTED = false;
+    //$$ public static final boolean SUPPORTED = false;
     //#else
-    private static final boolean SUPPORTED = true;
+    public static final boolean SUPPORTED = true;
     //#endif
 
     /** Follows HUD Refresh ("Auto", "Every Frame", "60 Hz", "30 Hz"); every client tick. */
