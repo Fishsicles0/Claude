@@ -599,13 +599,17 @@ public class HudEditorScreen extends Screen {
         return out;
     }
 
+    /** Dock labels: LABEL, one step up where GUI scale 1 would make it too small to read (the legibility floor). */
+    private static Role dockRole() { return UiFont.floorRole(Role.LABEL, Theme.gs()); }
+
     /** On a narrow screen the dock drops its labels (icons with tooltips). */
     private boolean compactDock() { return this.width < 640; }
 
     private int itemWidth(DockItem d) {
         if (d == null) return 9;
         if (d.label() != null && compactDock()) return BTN;
-        if (d.label() != null) return net.evadeclient.gui.kit.Button.width(kit, d.label(), net.evadeclient.gui.kit.Button.Size.SM, null, false) + 14;
+        if (d.label() != null) return Math.max(net.evadeclient.gui.kit.Button.width(kit, d.label(), net.evadeclient.gui.kit.Button.Size.SM, null, false) + 14,
+                25 + kit.width(d.label(), dockRole()) + 10);
         return BTN;
     }
 
@@ -696,7 +700,7 @@ public class HudEditorScreen extends Screen {
         else if (hov > 0.01f) net.evadeclient.gui.kit.Paint.rect(ctx, x, y, x + w, y + h, Tokens.R_SM, Theme.alpha(Tokens.N250, 0.8f * hov));
         int col = d.on() ? Tokens.N950 : Theme.lerpColor(Tokens.N800, Tokens.N950, hov);
         PanelGlyphs.draw(ctx, d.glyph(), x + 8, y + h / 2f - 6, 12, d.on() ? Tokens.A400 : col);
-        kit.textCentredY(d.label(), x + 25, y + h / 2f, col, Role.LABEL);
+        kit.textCentredY(d.label(), x + 25, y + h / 2f, col, dockRole());
         if ((st & net.evadeclient.gui.kit.Kit.FOCUSED) != 0)
             net.evadeclient.gui.kit.Paint.focusRing(kit, x, y, x + w, y + h, Tokens.R_SM, Tokens.FOCUS_RING);
         kit.hit(id, x, y, x + w, y + h, d.run());

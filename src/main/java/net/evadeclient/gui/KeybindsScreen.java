@@ -66,9 +66,16 @@ public final class KeybindsScreen extends EvadePanelScreen {
 
     @Override
     protected String subtitle() {
-        int n = conflictCount();
-        return n == 0 ? "Click a key to change it · right-click clears · no conflicts"
-                : "Click a key to change it · right-click clears · " + n + " binding" + (n == 1 ? "" : "s") + " share a key";
+        List<Binding> b = bindings();
+        int n = 0, own = 0;
+        for (Binding x : b) if (!Keybinds.conflicts(x, b).isEmpty()) { n++; if (!x.game()) own++; }
+        String head = "Click a key to change it · right-click clears · ";
+        if (n == 0) return head + "no conflicts";
+        // Lead with what Evade's own keys clash with: clashes between other mods' controls are real but aren't
+        // Evade's doing, and a big number there shouldn't read as "Evade is broken".
+        if (own == 0) return head + "Evade’s keys are clear · " + n + " other control" + (n == 1 ? "" : "s") + " share a key";
+        return head + own + " Evade key" + (own == 1 ? "" : "s") + " share" + (own == 1 ? "s" : "") + " a key"
+                + (n > own ? " · " + (n - own) + " other" + (n - own == 1 ? "" : "s") : "");
     }
 
     /** Bindings, refreshed a few times a second (another mod can change keys while this is open). */
