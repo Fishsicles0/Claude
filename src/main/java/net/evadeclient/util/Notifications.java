@@ -165,7 +165,7 @@ public final class Notifications {
             float[] r = CHIPS.get(i);
             if (x >= r[0] && x < r[2] && y >= r[1] && y < r[3]) {
                 Toast t = CHIP_TOASTS.get(i);
-                synchronized (toasts) { toasts.remove(t); }
+                synchronized (toasts) { if (!toasts.remove(t)) continue; } // gone since it was drawn: not a hit
                 CHIP_ACTIONS.get(i).run();
                 return true;
             }
@@ -174,7 +174,7 @@ public final class Notifications {
             float[] r = CARDS.get(i);
             if (x >= r[0] && x < r[2] && y >= r[1] && y < r[3]) {
                 Toast t = CARD_TOASTS.get(i);
-                synchronized (toasts) { toasts.remove(t); }
+                synchronized (toasts) { if (!toasts.remove(t)) continue; } // gone since it was drawn: not a hit
                 return true;
             }
         }
@@ -215,6 +215,15 @@ public final class Notifications {
         synchronized (toasts) { toasts.clear(); }
     }
 
+    /** No toast drawn this frame (render thread): last frame's card and chip areas must not catch clicks any more. */
+    private static void forgetHits() {
+        CARDS.clear();
+        CARD_TOASTS.clear();
+        CHIPS.clear();
+        CHIP_ACTIONS.clear();
+        CHIP_TOASTS.clear();
+    }
+
     /** Draws the live toasts in HUD units (see {@link net.evadeclient.hud.Hud#scale()}). */
     public static void render(GuiGraphics ctx) {
         long now = now();
@@ -223,13 +232,13 @@ public final class Notifications {
         List<Toast> live;
         synchronized (toasts) {
             toasts.removeIf(t -> t.age(now) > t.life);
-            if (toasts.isEmpty()) return;
+            if (toasts.isEmpty()) { forgetHits(); return; }
             live = new ArrayList<>(toasts);
         }
         // The built-in clip recorder films the finished frame: keep toasts out of it unless the player opted in
         // ("Show Overlays In Clips"). Clips shows its own state in the window title meanwhile. Toasts still expire
         // on time above, so none pops up stale once recording stops.
-        if (net.evadeclient.module.misc.Clips.hideOverlays()) return;
+        if (net.evadeclient.module.misc.Clips.hideOverlays()) { forgetHits(); return; }
         Minecraft mc = Minecraft.getInstance();
         Font tr = mc.font;
         Tokens.refresh();
