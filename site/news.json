@@ -1,6 +1,19 @@
 {
- "version": "3.3.0",
+ "version": "3.3.1",
  "entries": [
+  {
+   "id": "v3.3.1",
+   "title": "v3.3.1",
+   "date": "2026-12-06",
+   "dateText": "6 Dec 2026",
+   "summary": "A much smaller frame-rate cost for animated cosmetics, outfits you can wear over armour, and a better Lava Lamp Cape.",
+   "items": [
+    "Frame rate: animated cosmetics blended their frames one pixel call at a time, up to 60 times a second for each item, which could cost a lot of frame rate with several on screen. They now blend in one quick pass about 30 times a second, and still look smooth.",
+    "Outfits over armour: full-body outfits now show while you wear armour; the armour is drawn under them. Turn Outfits Over Armour off in the Cosmetics settings to see real armour instead.",
+    "Lava Lamp Cape: redrawn as a round chrome rocket lamp with shaded glass and glowing wax that swells, rises and sinks, without the grainy dots."
+   ],
+   "url": "https://evadeclient.com/changelog#v3.3.1"
+  },
   {
    "id": "v3.3.0",
    "title": "v3.3.0",
@@ -75,21 +88,6 @@
     "Website: the Clips page lists the current checksums, the Windows download says it uses Java 21, and the privacy page names Cloudflare Web Analytics."
    ],
    "url": "https://evadeclient.com/changelog#v3.1.7"
-  },
-  {
-   "id": "v3.1.6",
-   "title": "v3.1.6",
-   "date": "2026-12-03",
-   "dateText": "3 Dec 2026",
-   "summary": "Auto Clicker upgrades: charge-aware hits, target-only clicking and finer control, still capped at 12 CPS.",
-   "items": [
-    "Cooldown mode: a new Left Mode that swings only once your own attack has fully charged (read from your attack cooldown, never faked), so each hit lands at full strength instead of spamming part-charged swings. A charge percent sets how full it must be.",
-    "Only On Target: clicks just when your crosshair is on a mob or player, so it holds while you line a shot up and never swings at thin air.",
-    "Instant Pause On Blocks for tools: a pickaxe, shovel, hoe or shears pauses the moment you aim at a block, not after a short hold, so mining never turns into an auto-swing.",
-    "Spears count as a weapon: Weapons Only now allows spears alongside swords, axes and tridents.",
-    "Half-step CPS: the Left and Right sliders take half values like 11.5, and the 12 CPS hard cap is unchanged."
-   ],
-   "url": "https://evadeclient.com/changelog#v3.1.6"
   }
  ]
 }

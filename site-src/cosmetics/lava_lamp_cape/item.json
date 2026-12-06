@@ -6,7 +6,7 @@
  "colourable": false,
  "defaultColor": null,
  "partner": null,
- "description": "A retro chrome lava lamp: warm wax blobs rise, stretch, merge and sink in glowing liquid.",
+ "description": "A chrome rocket lava lamp glowing in a dark room: wax blobs swell, rise, stretch and sink through warm liquid.",
  "physics": {
   "stiffness": 0.5,
   "lift": 1.0,

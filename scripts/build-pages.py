@@ -16,6 +16,7 @@ import functools
 import hashlib
 import html
 import json
+import random
 import pathlib
 import re
 import shutil
@@ -81,7 +82,6 @@ LAYOUT = """<!doctype html>
     </div>
     <div class="nav-right">
       <a href="/changelog" class="nav-ver" title="What's new in v{version}">v{version}</a>
-      <a href="https://clips.evadeclient.com" class="btn btn-ghost btn-sm nav-clips">Evade Clips &#8599;</a>
       <a href="/download" class="btn btn-red btn-sm">Download</a>
       <button class="burger" id="burger" aria-label="Open menu" aria-expanded="false" aria-controls="mobileMenu"><span></span></button>
     </div>
@@ -89,7 +89,6 @@ LAYOUT = """<!doctype html>
   <div class="mobile-menu" id="mobileMenu">
 {mobile_links}
     <div class="mm-more">
-      <a href="https://clips.evadeclient.com">Evade Clips <span aria-hidden="true">&#8599;</span></a>
       <a href="/discord">Discord</a>
     </div>
     <a href="/download" class="btn btn-red btn-lg mm-dl">Download Evade</a>
@@ -898,6 +897,25 @@ def cos_count(catalog: pathlib.Path, slot: str) -> int:
         return 0
 
 
+def cos_strip(catalog: pathlib.Path, per_row: int = 16) -> str:
+    """Two endless rows of lit cosmetic renders for the home page (each row twice, so the scroll loops seamlessly)."""
+    try:
+        items = json.loads(catalog.read_text())["items"]
+    except (OSError, ValueError, KeyError):
+        return ""
+    hd = [i for i in items if i.get("thumbHd") and (catalog.parent / i["id"] / "thumb-hd.png").exists()
+          and str(i.get("slot", "")).upper() in ("WINGS", "HAT", "AURA", "PET", "CAPE", "MASK", "BACK", "KILL_EFFECT", "WIN_EFFECT")]
+    rnd = random.Random(7)  # same picks every build, so the page only changes when the catalogue does
+    rnd.shuffle(hd)
+    rows = []
+    for k in range(2):
+        pick = hd[k * per_row:(k + 1) * per_row]
+        imgs = "".join(f'<img src="/cosmetics/{html.escape(i["id"])}/thumb-hd.png?v={html.escape(i["thumbHd"]["sha256"][:12])}" '
+                       f'alt="" width="512" height="512" loading="lazy" decoding="async">' for i in pick)
+        rows.append(f'<div class="mq-row{" r2" if k else ""}">{imgs}{imgs}</div>')
+    return "".join(rows)
+
+
 def cos_row(catalog: pathlib.Path) -> str:
     try:
         items = json.loads(catalog.read_text())["items"]
@@ -977,6 +995,8 @@ def main() -> None:
         shutil.copytree(cosmetics, OUT / "cosmetics", dirs_exist_ok=True,
                         ignore=shutil.ignore_patterns("README*", "*.md", ".*"))
     tokens |= {"{{SHOP_GRID}}": shop_grid(cosmetics / "catalog.json"), "{{COS_ROW}}": cos_row(cosmetics / "catalog.json"),
+               "{{COS_STRIP}}": cos_strip(cosmetics / "catalog.json"),
+               "{{COS_TOTAL}}": str(len(json.loads((cosmetics / "catalog.json").read_text())["items"])),
                "{{EMOTES}}": str(cos_count(cosmetics / "catalog.json", "EMOTE"))}
     # One card per HUD element, for the Showcase page's HUD gallery (links to each element's detail view).
     hud_cards = "".join(

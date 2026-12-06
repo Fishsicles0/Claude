@@ -212,41 +212,100 @@ w3_cape("rainbow_wave_cape", "Rainbow Wave Cape",
         rainbow_outer, RBW_PAL, ("#1a1020", "#7a5aff", "#ffffff"), ("#3aa8ff", "#7a5aff", "#ffd83a"), phys=(0.38, 1.25, 1.2))
 
 
-# ---- Lava Lamp: warm wax blobs rise, stretch, merge and sink in glowing orange liquid inside a chrome lamp
+# ---- Lava Lamp: a chrome rocket lamp glowing in a dark room; wax blobs heat at the bottom, swell, rise, stretch,
+# split and sink again through glowing liquid. Drawn round (the glass, liquid, wax and chrome are all shaded as
+# cylinders and spheres), with a reflection streak down the glass and the lamp's light spilling round it.
 
-LL_PAL = ["#1a0a2a", "#3a1050", "#6a1a70", "#a82a70", "#ff4a3a", "#ff8a2a", "#ffc23a", "#fff0a0", "#606878", "#a8b0c0",
-          "#e8eef8", "#2a2e38"]
+LL_BG = ["#0c0618", "#140a26", "#1e0e36", "#2c1248", "#3e1858"]
+LL_LIQ = ["#3a0a3a", "#5a0e4a", "#7e1656", "#a4225e", "#c8346a", "#e04e6e"]
+LL_WAX = ["#9a1a12", "#d0300e", "#f05a10", "#ff8a1a", "#ffb83a", "#ffe07a", "#fff6c8"]
+LL_CHROME = ["#1a1c24", "#3a3e4c", "#626878", "#8e95a6", "#c0c8d6", "#eef2f8"]
+LL_PAL = LL_BG + LL_LIQ + LL_WAX + LL_CHROME + ["#ffffff"]
+
+
+def ll_bands(v, cols):
+    return palette(levels(np.clip(v, 0, 1), len(cols), 0.18), cols)
 
 
 def lava_lamp_outer(cv):
     y, x, u, v = w3_grid(cv)
-    T = math.tau * cv.phase
-    glass = (np.abs(u - 0.5) < 0.38 - np.abs(v - 0.5) * 0.12) & (v > 0.12) & (v < 0.86)
-    w3_fill(cv, palette(levels(np.clip(0.6 - np.abs(u - 0.5), 0, 1), 3, 0.4), LL_PAL[:3]))
+    ph = cv.phase
+    T = math.tau * ph
+    top = cape_top(cv) / cv.h
+    # the room: dark violet, lit warm from the lamp
+    cx = 0.5
+    glow_r = np.sqrt(((u - cx) / 0.62) ** 2 + ((v - 0.58) / 0.75) ** 2)
+    w3_fill(cv, ll_bands(np.clip(1 - glow_r, 0, 1) * 1.05, LL_BG))
+    # the lamp's outline in (u, v): cap, glass (narrow top, wide bottom), base (flaring)
+    g0, g1 = top + 0.13, 0.78
+    cap = (v >= top + 0.04) & (v < g0)
+    base = (v >= g1) & (v < 0.975)
+    glass = (v >= g0) & (v < g1)
+    def half(vv):
+        t = np.clip((vv - g0) / (g1 - g0), 0, 1)
+        return 0.17 + 0.17 * t ** 0.9
+    hw_cap = 0.08 + 0.09 * np.clip((v - top - 0.04) / (g0 - top - 0.04), 0, 1)
+    hw_base = 0.34 - 0.06 * np.clip((v - g1) / 0.05, 0, 1) + 0.12 * np.clip((v - g1 - 0.05) / 0.145, 0, 1)
+    hw = np.where(glass, half(v), np.where(cap, hw_cap, hw_base))
+    xn = (u - cx) / np.maximum(hw, 1e-3)              # -1..1 across the lamp
+    inside = (np.abs(xn) <= 1) & (cap | glass | base)
+    round_ = np.sqrt(np.clip(1 - xn ** 2, 0, 1))         # cylinder normal facing us
+    # liquid: darker at the curved edges, hotter (brighter) toward the bulb at the bottom
+    gv = np.clip((v - g0) / (g1 - g0), 0, 1)
+    liq = round_ * 0.7 + gv * 0.25 + 0.05 * np.sin(T + v * 9)
+    lq = glass & inside
+    cv.arr[lq, :3] = ll_bands(liq, LL_LIQ)[lq, :3]
+    # wax: metaballs, each on its own slow loop (whole cycles per loop, so it repeats seamlessly)
+    rng = np.random.default_rng(482)
     field = np.zeros(x.shape, np.float32)
-    rng = np.random.default_rng(481)
-    for i in range(7):
-        bx = 0.5 + (rng.random() - 0.5) * 0.4 + 0.05 * math.sin(T + i)
-        by = 0.5 - 0.32 * math.sin(T + i * math.tau / 7)
-        br = 0.042 + rng.random() * 0.028
-        field += br ** 2 / np.maximum((u - bx) ** 2 + ((v - by) * 0.62) ** 2, 1e-4)
-    wax = (field > 1.0) & glass
-    liquid = palette(levels(np.clip(1 - np.abs(v - 0.5) * 1.4, 0, 1), 3, 0.4), ["#6a1a70", "#a82a70", "#c03a5a"])
-    cv.arr[glass, :3] = liquid[glass, :3]
-    k = np.clip((field - 1.0) * 0.8, 0, 1)
-    col = palette(levels(k, 4, 0.3), ["#ff4a3a", "#ff8a2a", "#ffc23a", "#fff0a0"])
-    cv.arr[wax, :3] = col[wax, :3]
-    put(cv, glass & grow(~glass, 2) & (u < 0.5), "#e8eef8", 0.2)
-    cap = (np.abs(u - 0.5) < 0.24) & (v <= 0.12) & (v > 0.04)
-    base = (np.abs(u - 0.5) < 0.42 - (v - 0.86) * 0.6) & (v >= 0.86) & (v < 0.97)
-    for m in (cap, base):
-        sprite(cv, m, "#a8b0c0", line="#2a2e38", hi="#e8eef8", lo="#606878")
-    w3_glow(cv, np.where(wax, 0.5 + k * 0.5, np.where(glass, 0.25, 0)))
+    for i in range(9):
+        k = 1 if i % 3 else 2
+        off = rng.random()
+        t = (ph * k + off) % 1.0
+        rise = 0.5 - 0.5 * math.cos(math.tau * t)       # 0 at the bottom .. 1 at the top
+        by = g1 - 0.06 - rise * (g1 - g0 - 0.12)
+        speed = abs(math.sin(math.tau * t))
+        bx = cx + (rng.random() - 0.5) * 0.2 + 0.025 * math.sin(T * k + i)
+        r = 0.022 + rng.random() * 0.02
+        sx, sy = 1.0 - 0.2 * speed, 1.0 + 0.45 * speed   # stretched tall while moving
+        field += r * r / np.maximum(((u - bx) / sx) ** 2 + ((v - by) / sy * 0.62) ** 2, 1e-5)
+    # a pool of wax always sitting on the warm bottom of the glass
+    field += 0.0009 / np.maximum((v - g1) ** 2 * 4 + (u - cx) ** 2 * 0.25, 1e-5) * (v > g0)
+    wax = (field > 1.0) & lq
+    # shade the wax as soft spheres: bright core, darker rim; lit from the upper left
+    lit = np.clip((field - 1.0) * 0.55, 0, 1)
+    fu = np.roll(field, 2, 0)
+    fl = np.roll(field, 2, 1)
+    light = np.clip(0.5 + (field - fu) * 0.25 + (field - fl) * 0.12, 0, 1)
+    wv = np.clip(lit * 0.65 + light * 0.35 + round_ * 0.15 - 0.05, 0, 1)
+    cv.arr[wax, :3] = ll_bands(wv, LL_WAX)[wax, :3]
+    rim = wax & grow(~wax, 1)
+    put(cv, rim, "#9a1a12")
+    # glass: a bright streak down the left, a thin one on the right, rim lines
+    streak = lq & (xn > -0.72) & (xn < -0.5)
+    cv.arr[streak, :3] = np.clip(cv.arr[streak, :3] * 0.7 + 0.3, 0, 1)
+    put(cv, lq & (xn > 0.62) & (xn < 0.7), "#e04e6e")
+    edge = lq & (np.abs(xn) > 0.9)
+    cv.arr[edge, :3] *= 0.7
+    # chrome cap and base: cylinders with sharp reflections and ridge lines
+    for m in (cap & inside, base & inside):
+        refl = np.clip(0.55 + 0.45 * np.sin(xn * 2.6 + 0.9), 0, 1) * (0.45 + 0.55 * round_)
+        cv.arr[m, :3] = ll_bands(refl, LL_CHROME)[m, :3]
+    ridge = (base & inside) & (np.abs(v - (g1 + 0.05)) < 0.006)
+    put(cv, ridge, "#1a1c24")
+    ring = inside & ((np.abs(v - g0) < 0.006) | (np.abs(v - g1) < 0.006))
+    put(cv, ring, "#eef2f8")
+    outline = grow(inside, 1) & ~inside
+    put(cv, outline, "#0c0618")
+    # light: wax glows hot, liquid softly, the chrome catches it
+    halo = np.clip(1 - glow_r * 1.4, 0, 1) * 0.25 * (~inside)
+    w3_glow(cv, np.where(wax, 0.55 + 0.45 * wv, np.where(lq, 0.3 + 0.3 * liq, halo)))
 
 
 w3_cape("lava_lamp_cape", "Lava Lamp Cape",
-        "A retro chrome lava lamp: warm wax blobs rise, stretch, merge and sink in glowing liquid.",
-        lava_lamp_outer, LL_PAL, ("#2a2e38", "#a8b0c0", "#ffc23a"), ("#3a1050", "#1a0a2a", "#ff8a2a"), phys=(0.5, 1.0, 1.0))
+        "A chrome rocket lava lamp glowing in a dark room: wax blobs swell, rise, stretch and sink through warm liquid.",
+        lava_lamp_outer, LL_PAL, ("#1a1c24", "#8e95a6", "#ffb83a"), ("#2c1248", "#0c0618", "#ff8a1a"), phys=(0.5, 1.0, 1.0),
+        edge=0.06)
 
 
 # ---- Rose Window: a cathedral's stained glass rose window; sunlight sweeps across it, lighting each pane in turn

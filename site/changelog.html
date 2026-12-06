@@ -27,7 +27,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Sora:wght@600;700;800&family=Chakra+Petch:ital,wght@1,700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/site.css?v=2909537fcc">
+<link rel="stylesheet" href="/assets/site.css?v=30544f427c">
 <script>document.documentElement.classList.add("js")</script>
 </head>
 <body data-page="changelog">
@@ -49,8 +49,7 @@
       <a href="/shop">Cosmetics</a>
     </div>
     <div class="nav-right">
-      <a href="/changelog" class="nav-ver" title="What's new in v3.3.0">v3.3.0</a>
-      <a href="https://clips.evadeclient.com" class="btn btn-ghost btn-sm nav-clips">Evade Clips &#8599;</a>
+      <a href="/changelog" class="nav-ver" title="What's new in v3.3.1">v3.3.1</a>
       <a href="/download" class="btn btn-red btn-sm">Download</a>
       <button class="burger" id="burger" aria-label="Open menu" aria-expanded="false" aria-controls="mobileMenu"><span></span></button>
     </div>
@@ -66,7 +65,6 @@
     <a href="/faq">FAQ</a>
     <a href="/shop">Cosmetics</a>
     <div class="mm-more">
-      <a href="https://clips.evadeclient.com">Evade Clips <span aria-hidden="true">&#8599;</span></a>
       <a href="/discord">Discord</a>
     </div>
     <a href="/download" class="btn btn-red btn-lg mm-dl">Download Evade</a>
@@ -82,8 +80,18 @@
 
 <section class="wrap page-body">
   <div class="log">
+    <article class="card rel rv" id="v3.3.1" data-pill="Smoother">
+      <div class="rel-head"><h2>v3.3.1</h2><span class="pill-sm">Latest</span><time datetime="2026-12-06">6 Dec 2026</time></div>
+      <p class="rel-sum">A much smaller frame-rate cost for animated cosmetics, outfits you can wear over armour, and a better Lava Lamp Cape.</p>
+      <ul>
+        <li><b>Frame rate:</b> animated cosmetics blended their frames one pixel call at a time, up to 60 times a second for each item, which could cost a lot of frame rate with several on screen. They now blend in one quick pass about 30 times a second, and still look smooth.</li>
+        <li><b>Outfits over armour:</b> full-body outfits now show while you wear armour; the armour is drawn under them. Turn <b>Outfits Over Armour</b> off in the Cosmetics settings to see real armour instead.</li>
+        <li><b>Lava Lamp Cape:</b> redrawn as a round chrome rocket lamp with shaded glass and glowing wax that swells, rises and sinks, without the grainy dots.</li>
+      </ul>
+    </article>
+
     <article class="card rel rv" id="v3.3.0" data-pill="Armour sets">
-      <div class="rel-head"><h2>v3.3.0</h2><span class="pill-sm">Latest</span><time datetime="2026-12-05">5 Dec 2026</time></div>
+      <div class="rel-head"><h2>v3.3.0</h2><time datetime="2026-12-05">5 Dec 2026</time></div>
       <p class="rel-sum">Full armour sets, bigger wings that bend as they beat, smoother animation everywhere, and a cosmetics store in the launcher and on the website.</p>
       <ul>
         <li><b>Outfits:</b> a new cosmetic type. Ten full armour sets cover you from helm to boots, each animated: Magma Titan, Frost Warden, Neon Runner, Star Knight, Blossom Samurai, Abyss Diver, Tempest Lord, Sun Paladin, Biohazard and Dragon Knight. An outfit hides itself while you wear real chestplate armour.</li>
@@ -511,10 +519,10 @@
       <div><h5>Help</h5><a href="/faq">FAQ</a><a href="/faq#update">Updating</a><a href="/servers">Servers</a><a href="/discord">Discord</a><a href="mailto:privacy@evadeclient.com">Contact</a></div>
     </div>
   </div>
-  <div class="wrap foot-bottom"><span>&copy; 2026 Evade Client &middot; Made and run by the Evade Team &middot; <a href="mailto:privacy@evadeclient.com">privacy@evadeclient.com</a> &middot; <a href="/privacy">Privacy</a></span><span>v3.3.0 &middot; Minecraft 1.21.11 &middot; Fabric</span></div>
+  <div class="wrap foot-bottom"><span>&copy; 2026 Evade Client &middot; Made and run by the Evade Team &middot; <a href="mailto:privacy@evadeclient.com">privacy@evadeclient.com</a> &middot; <a href="/privacy">Privacy</a></span><span>v3.3.1 &middot; Minecraft 1.21.11 &middot; Fabric</span></div>
 </footer>
 
 <div class="toast" id="toast" role="status" aria-live="polite"><span id="toastText">Download started. Open it and click <b>Install</b>.</span></div>
-<script src="/assets/site.js?v=cc14e05e6d" defer onerror="document.documentElement.classList.remove('js')"></script>
+<script src="/assets/site.js?v=674afa96c1" defer onerror="document.documentElement.classList.remove('js')"></script>
 </body>
 </html>
