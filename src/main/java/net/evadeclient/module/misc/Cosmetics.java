@@ -33,6 +33,8 @@ public class Cosmetics extends Module {
             .describe("Show the cosmetics other Evade players near you are wearing."));
     public final BooleanSetting hideInCombat = add(new BooleanSetting("Hide In Combat", false)
             .describe("Hide every cosmetic for a few seconds after you hit something or take damage."));
+    public final BooleanSetting outfitsOverArmour = add(new BooleanSetting("Outfits Over Armour", true)
+            .describe("Show full-body outfits while wearing armour (the armour is drawn under the outfit, so it isn't seen)."));
     public final NumberSetting particles = add(new NumberSetting("Particle Amount", 100, 0, 100, 10)
             .describe("How many particles auras, trails and effects make, in %. 0 turns cosmetic particles off."));
     public final NumberSetting distance = add(new NumberSetting("Render Distance", 32, 8, 64, 4)

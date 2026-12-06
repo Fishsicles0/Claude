@@ -153,10 +153,28 @@ public final class CosmeticsEngine {
         net.minecraft.world.item.equipment.Equippable eq = s.chestEquipment.get(DataComponents.EQUIPPABLE);
         d.chestArmour = eq != null && eq.slot() == net.minecraft.world.entity.EquipmentSlot.CHEST && eq.assetId().isPresent()
                 && !s.chestEquipment.has(DataComponents.GLIDER);
-        if (d.chestArmour) d.hide(Slot.OUTFIT);        // a full-body set never fights real armour
+        if (d.shows(Slot.OUTFIT) && l.get(Slot.OUTFIT) != null) {
+            if (module.outfitsOverArmour.get()) {
+                // the outfit is the armour you see: real armour pieces would poke through it, so they are left out of
+                // this frame's picture (elytra, heads and pumpkins stay). Back items then sit as on a bare chest.
+                s.headEquipment = armourOrKeep(s.headEquipment);
+                s.chestEquipment = armourOrKeep(s.chestEquipment);
+                s.legsEquipment = armourOrKeep(s.legsEquipment);
+                s.feetEquipment = armourOrKeep(s.feetEquipment);
+                d.chestArmour = false;
+                d.hide(Slot.HAT).hide(Slot.MASK);          // the outfit has its own helm
+            } else if (d.chestArmour) d.hide(Slot.OUTFIT);
+        }
         Loadout.Worn capeWorn = l.get(Slot.CAPE) != null ? l.get(Slot.CAPE) : l.get(Slot.BACK);
         CosmeticMotion.update(d, p, s, capeWorn == null ? null : CosmeticsCatalog.get(capeWorn.id()));
         return d;
+    }
+
+    /** Empty for a worn armour piece (it has an equipment model), the stack itself for anything else. */
+    private static net.minecraft.world.item.ItemStack armourOrKeep(net.minecraft.world.item.ItemStack st) {
+        if (st == null || st.isEmpty() || st.has(DataComponents.GLIDER)) return st;
+        net.minecraft.world.item.equipment.Equippable e = st.get(DataComponents.EQUIPPABLE);
+        return e != null && e.assetId().isPresent() ? net.minecraft.world.item.ItemStack.EMPTY : st;
     }
 
     /** The latest per-frame data for a player (tests: motion state), or null. */

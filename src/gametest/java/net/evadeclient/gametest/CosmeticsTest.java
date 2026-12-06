@@ -707,6 +707,25 @@ public final class CosmeticsTest {
             return n + "/" + special + " " + b;
         });
         check(hd.endsWith(" ") && hd.split(" ", 2)[1].isEmpty(), "Cosmetics: website-hosted items are free and animated at high resolution (" + hd + ")");
+        // blending between frames runs often for every animated item on screen: it must stay well under a millisecond
+        String blendCost = ctx.computeOnClient(c -> {
+            StringBuilder b = new StringBuilder();
+            for (String id : new String[]{"blaze_wings", "magma_titan", "evade_redline_cloak"}) {
+                CosmeticItem i = CosmeticsCatalog.get(id);
+                var m = i == null ? null : CosmeticAssets.model(i);
+                if (m == null || m.texture() == null) { b.append(id).append("=missing "); continue; }
+                var t = m.texture();
+                int u0 = t.uploads;
+                long t0 = System.nanoTime();
+                for (int k = 0; k < 200; k++) t.update(k * 0.37);
+                double us = (System.nanoTime() - t0) / 1000.0 / Math.max(1, t.uploads - u0);
+                b.append(id).append('=').append(String.format("%.0f", us)).append("us ");
+                if (us > 1500) b.append("SLOW ");
+            }
+            return b.toString();
+        });
+        EvadeClient.LOG.info("[gametest] Cosmetics blend cost per texture update: {}", blendCost);
+        check(!blendCost.contains("SLOW") && !blendCost.contains("missing"), "Cosmetics: animated textures update cheaply (" + blendCost + ")");
     }
 
     private static byte[] readBundled(String id, String file) throws java.io.IOException {

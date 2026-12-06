@@ -14,6 +14,10 @@ public final class WhatsNew {
     public record Release(String version, String date, String headline, List<String> points) {}
 
     public static final List<Release> RELEASES = List.of(
+            new Release("v3.3.1", "6 Dec 2026", "Smoother frame rate with cosmetics, and outfits over armour.", List.of(
+                    "Animated cosmetics cost far less frame rate: frames now blend in one quick pass",
+                    "Outfits show while you wear armour (Cosmetics setting: Outfits Over Armour)",
+                    "The Lava Lamp Cape is redrawn as a shaded chrome lamp with glowing wax")),
             new Release("v3.3.0", "5 Dec 2026", "Evade 3.3: full armour sets, bigger wings and a cosmetics store.", List.of(
                     "New Outfits: ten full armour sets from helm to boots, each animated and glowing",
                     "Wings are bigger and bend as they beat, many with swinging chains and charms",
