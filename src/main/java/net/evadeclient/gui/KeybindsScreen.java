@@ -40,8 +40,10 @@ public final class KeybindsScreen extends EvadePanelScreen {
     /** The binding waiting for a key, and a modifier pressed on its own (bound if released with nothing else). */
     private Binding listening;
     private int pendingModifier = -1;
-    /** 0 bound and clashing (the default: what matters), 1 every key, 2 clashes only. */
+    /** 0 bound and clashing (the default: what matters), 1 every key, 2 clashes only, 3 the keyboard map. */
     private int filter;
+    /** On the keyboard map: the key picked to list what it does ({@link Keys#NONE}: list the clashes). */
+    private int pickedKey = Keys.NONE;
     private int nameCol = 160;
     private List<Binding> all = List.of();
     private long allAt;
@@ -88,7 +90,7 @@ public final class KeybindsScreen extends EvadePanelScreen {
     @Override
     protected void renderToolbar(GuiGraphics ctx, int x, int y, int right, int mx, int my) {
         int n = conflictCount();
-        List<String> opts = List.of("Bound", "All  " + bindings().size(), n == 0 ? "Conflicts" : "Conflicts  " + n);
+        List<String> opts = List.of("Bound", "All  " + bindings().size(), n == 0 ? "Conflicts" : "Conflicts  " + n, "Keyboard");
         int w = Segmented.width(kit, opts);
         Segmented.draw(kit, "filter", right - w, y + 1, opts, opts.get(filter), true, o -> {
             int f = opts.indexOf(o);
@@ -106,6 +108,7 @@ public final class KeybindsScreen extends EvadePanelScreen {
         for (Binding b : list) {
             boolean clash = !Keybinds.conflicts(b, list).isEmpty();
             if (filter == 2 && !clash) continue;
+            if (filter == 3 && (pickedKey == Keys.NONE ? !clash : !b.bound() || b.code() != pickedKey)) continue;
             if (filter == 0 && !clash && !b.bound()) continue;
             if (!q.isEmpty() && !(b.name().toLowerCase(Locale.ROOT).contains(q) || b.keyText().toLowerCase(Locale.ROOT).contains(q)
                     || b.group().toLowerCase(Locale.ROOT).contains(q))) continue;
@@ -148,7 +151,14 @@ public final class KeybindsScreen extends EvadePanelScreen {
         List<Object> rows = rows();
         List<Binding> list = bindings();
         int y = top;
-        if (rows.isEmpty()) {
+        if (filter == 3) {
+            y = renderKeyboard(ctx, list, y, mx, my);
+            if (rows.isEmpty()) {
+                String none = pickedKey == Keys.NONE ? "No key does two things." : Keybinds.comboName(pickedKey, 0) + " is free.";
+                kit.textCentredY(none, cx + 2, y + 10, Tokens.N700, Role.SMALL);
+                return y - top + 26;
+            }
+        } else if (rows.isEmpty()) {
             boolean blank = search.isBlank();
             if (blank && filter == 0) {
                 int h = EmptyState.draw(kit, "empty", cx + cw / 2, top + 24, "keyboard", "No keys bound yet",
@@ -189,6 +199,135 @@ public final class KeybindsScreen extends EvadePanelScreen {
             y += ROW_H;
         }
         return y - top + 6;
+    }
+
+    // ------------------------------------------------------------------ keyboard map
+
+    /** One key on the map: what it says, its key code (as Evade stores codes) and its width in key units. */
+    private record Cap(String label, int code, float w) {}
+    private static final int GAP_CODE = Integer.MIN_VALUE;
+    private static Cap k(String l, int code) { return new Cap(l, code, 1); }
+    private static Cap k(String l, int code, float w) { return new Cap(l, code, w); }
+    private static Cap gap(float w) { return new Cap("", GAP_CODE, w); }
+
+    /** A plain US layout (GLFW codes name keys by position, so this is right for any layout's positions). */
+    private static final Cap[][] LAYOUT = {
+            { k("Esc", 256), gap(.5f), k("F1", 290), k("F2", 291), k("F3", 292), k("F4", 293), gap(.5f),
+              k("F5", 294), k("F6", 295), k("F7", 296), k("F8", 297), gap(.5f),
+              k("F9", 298), k("F10", 299), k("F11", 300), k("F12", 301) },
+            { k("`", 96), k("1", 49), k("2", 50), k("3", 51), k("4", 52), k("5", 53), k("6", 54), k("7", 55), k("8", 56),
+              k("9", 57), k("0", 48), k("-", 45), k("=", 61), k("Bksp", 259, 2) },
+            { k("Tab", 258, 1.5f), k("Q", 81), k("W", 87), k("E", 69), k("R", 82), k("T", 84), k("Y", 89), k("U", 85),
+              k("I", 73), k("O", 79), k("P", 80), k("[", 91), k("]", 93), k("\\", 92, 1.5f) },
+            { k("Caps", 280, 1.75f), k("A", 65), k("S", 83), k("D", 68), k("F", 70), k("G", 71), k("H", 72), k("J", 74),
+              k("K", 75), k("L", 76), k(";", 59), k("'", 39), k("Enter", 257, 2.25f) },
+            { k("Shift", 340, 2.25f), k("Z", 90), k("X", 88), k("C", 67), k("V", 86), k("B", 66), k("N", 78), k("M", 77),
+              k(",", 44), k(".", 46), k("/", 47), k("Shift", 344, 2.75f) },
+            { k("Ctrl", 341, 1.25f), k("Alt", 342, 1.25f), k("Space", 32, 6.25f), k("Alt", 346, 1.25f), k("Ctrl", 345, 1.25f), gap(.5f),
+              k("LMB", KeySetting.mouseCode(0), .65f), k("RMB", KeySetting.mouseCode(1), .65f), k("MMB", KeySetting.mouseCode(2), .65f),
+              k("M4", KeySetting.mouseCode(3), .65f), k("M5", KeySetting.mouseCode(4), .65f) },
+    };
+    private static final java.util.Set<Integer> ON_MAP = new java.util.HashSet<>();
+    static { for (Cap[] row : LAYOUT) for (Cap c : row) if (c.code != GAP_CODE) ON_MAP.add(c.code); }
+
+    /**
+     * The keyboard map: every key shaded by what it does (free, in use, shared), with the number of bindings on a
+     * shared key so the warning doesn't rest on colour alone. Bound keys that aren't on the map (arrows, numpad and
+     * so on) follow as chips. Click a key to list what it does below; click it again to go back to the clashes.
+     */
+    private int renderKeyboard(GuiGraphics ctx, List<Binding> list, int top, int mx, int my) {
+        java.util.Map<Integer, List<Binding>> on = new java.util.HashMap<>();
+        java.util.Set<Integer> shared = new java.util.HashSet<>();
+        for (Binding b : list) {
+            if (!b.bound()) continue;
+            on.computeIfAbsent(b.code(), c -> new ArrayList<>()).add(b);
+            if (!Keybinds.conflicts(b, list).isEmpty()) shared.add(b.code());
+        }
+        int gapPx = 3;
+        float u = (cw - 2) / 15f;
+        int keyH = Math.max(18, Math.min(28, Math.round(u * 0.78f)));
+        int y = top;
+        for (Cap[] row : LAYOUT) {
+            float x = cx;
+            for (Cap c : row) {
+                float w = c.w * u;
+                if (c.code != GAP_CODE) drawCap(ctx, c.label, c.code, on.get(c.code), shared.contains(c.code), Math.round(x),
+                        y, Math.round(x + w) - gapPx, y + keyH, mx, my);
+                x += w;
+            }
+            y += keyH + gapPx;
+        }
+        // Bound keys the map has no place for.
+        List<Integer> other = new ArrayList<>();
+        for (Integer code : on.keySet()) if (!ON_MAP.contains(code)) other.add(code);
+        other.sort(Integer::compare);
+        if (!other.isEmpty()) {
+            y += Tokens.S2;
+            int x = cx;
+            for (int code : other) {
+                String label = KeyChip.label(Keybinds.comboName(code, 0));
+                int w = Math.max(Math.round(u), width(label, Role.TINY) + 14);
+                if (x + w > cx + cw) { x = cx; y += keyH + gapPx; }
+                drawCap(ctx, label, code, on.get(code), shared.contains(code), x, y, x + w, y + keyH, mx, my);
+                x += w + gapPx;
+            }
+            y += keyH + gapPx;
+        }
+        // Legend: shape and number say it as well as colour.
+        y += Tokens.S2;
+        int lx = cx;
+        lx = legend(ctx, lx, y, Tokens.N100, Tokens.N250, "Free");
+        lx = legend(ctx, lx, y, Tokens.N250, 0, "In use");
+        lx = legend(ctx, lx, y, Theme.alpha(Tokens.WARN, 0.25f), Tokens.WARN, "2  Shared (how many)");
+        String help = pickedKey == Keys.NONE ? "Click a key to see what it does" : "Showing " + Keybinds.comboName(pickedKey, 0) + " · click it again for clashes";
+        kit.textCentredY(ellipsize(help, Role.SMALL, cx + cw - lx - 8), Math.max(lx + 8, cx + cw - width(help, Role.SMALL)), y + 7, Tokens.N600, Role.SMALL);
+        return y + 14 + Tokens.S4;
+    }
+
+    private int legend(GuiGraphics ctx, int x, int y, int fill, int ring, String label) {
+        Paint.rect(ctx, x, y + 1, x + 12, y + 13, Tokens.R_XS, fill);
+        if (ring != 0) Paint.ring(ctx, x, y + 1, x + 12, y + 13, Tokens.R_XS, ring, 1);
+        kit.textCentredY(label, x + 17, y + 7, Tokens.N700, Role.SMALL);
+        return x + 17 + width(label, Role.SMALL) + Tokens.S4;
+    }
+
+    private void drawCap(GuiGraphics ctx, String label, int code, List<Binding> on, boolean shared, int x1, int y1, int x2, int y2, int mx, int my) {
+        int n = on == null ? 0 : on.size();
+        String id = "cap:" + code;
+        boolean hv = mouseIn(mx, my, x1, y1, x2, y2);
+        float h = hover(id, hv);
+        boolean picked = pickedKey == code;
+        int fill = shared ? Theme.alpha(Tokens.WARN, 0.22f + 0.1f * h) : n > 0 ? Tokens.N250 : Tokens.N100;
+        if (!shared && h > 0) fill = Theme.lerpColor(fill, Tokens.N300, h * 0.6f);
+        Paint.rect(ctx, x1, y1, x2, y2, Tokens.R_XS, fill);
+        if (shared) Paint.ring(ctx, x1, y1, x2, y2, Tokens.R_XS, Tokens.WARN, 1);
+        else if (n == 0) Paint.ring(ctx, x1, y1, x2, y2, Tokens.R_XS, Tokens.N250, 1);
+        if (picked) Paint.ring(ctx, x1 - 1, y1 - 1, x2 + 1, y2 + 1, Tokens.R_XS + 1, Tokens.A400, 2);
+        int col = n == 0 ? Tokens.N600 : Tokens.N950;
+        String shown = ellipsize(label, Role.TINY, x2 - x1 - 4);
+        kit.textCentredY(shown, x1 + (x2 - x1 - width(shown, Role.TINY)) / 2, (y1 + y2) / 2f, col, Role.TINY);
+        if (shared && n > 1 && x2 - x1 >= 22) {
+            String c = String.valueOf(n);
+            kit.textCentredY(c, x2 - 3 - width(c, Role.TINY), y1 + 6, Tokens.WARN, Role.TINY);
+        }
+        List<String> names = new ArrayList<>();
+        if (on != null) for (Binding b : on) names.add(b.name() + (b.mods() != 0 ? " (" + b.keyText() + ")" : ""));
+        String tip = names.isEmpty() ? label + ": free"
+                : names.size() <= 4 ? String.join(", ", names) : String.join(", ", names.subList(0, 3)) + " and " + (names.size() - 3) + " more";
+        kit.tooltip(id, tip, n == 0 ? null : shared ? "Shared: these can fire together. Click to list them." : "Click to list it below.", x1, y1, x2, y2);
+        contentHit(id, x1, y1, x2, y2, btn -> {
+            pickedKey = picked || n == 0 ? Keys.NONE : code;
+            scrollTarget = 0;
+        });
+    }
+
+    /** Test hook: what the keyboard map would list for {@code code}. */
+    public int pickKeyForTest(int code) {
+        filter = 3;
+        pickedKey = code;
+        int n = 0;
+        for (Object o : rows()) if (o instanceof Binding) n++;
+        return n;
     }
 
     private void renderRow(GuiGraphics ctx, Binding b, List<Binding> list, int y, int mx, int my) {

@@ -499,7 +499,7 @@ public final class ModsPage {
         if ((s & Kit.FOCUSED) != 0) Paint.focusRing(k, x, y, x + w, y + h, Tokens.R_MD, Tokens.FOCUS_RING);
         // Click (or right-click) goes to it; middle-click puts a changed setting back to Evade's default, as on its page.
         k.hit(id, x, y, x + w, y + h, (b, mx, my) -> {
-            if (b == GLFW.GLFW_MOUSE_BUTTON_MIDDLE && MenuSearch.changed(st)) { st.reset(); EvadeClient.config.save(); }
+            if (b == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_MIDDLE && MenuSearch.changed(st)) { st.reset(); EvadeClient.config.save(); }
             else if (b == 0 || b == 1) host.openSetting(mod, st);
         }, true);
         rects.put(id, new int[]{x, y, x + w, y + h});

@@ -176,10 +176,10 @@ public final class MenuV3Test {
             ctx.setScreen(EvadeMenu::new);
             ctx.waitTicks(6);
             java.util.function.Function<String, String> searchFor = q -> {
-                ctx.runOnClient(c -> net.evadeclient.gui.kit.SearchField.set(((EvadeMenu) c.currentScreen).kit(), EvadeMenu.SEARCH, q));
+                ctx.runOnClient(c -> net.evadeclient.gui.kit.SearchField.set(((EvadeMenu) c.screen).kit(), EvadeMenu.SEARCH, q));
                 ctx.waitTicks(3);
                 return ctx.computeOnClient(c -> {
-                    EvadeMenu m = (EvadeMenu) c.currentScreen;
+                    EvadeMenu m = (EvadeMenu) c.screen;
                     List<String> names = new java.util.ArrayList<>();
                     for (Module mod : m.visibleModules()) names.add(mod.getName());
                     return String.join(",", names) + " | " + String.join(",", m.settingHitsForTest());
@@ -214,13 +214,13 @@ public final class MenuV3Test {
             check(sens.contains("Zoom/Scroll Step %"), "Search: settings are results of their own (" + sens + ")");
             // A Client Settings result opens Settings on that row, lit up (the glow is checked in the screenshot).
             String uiScale = searchFor.apply("ui scale");
-            double[] at = ctx.computeOnClient(c -> ((EvadeMenu) c.currentScreen).controlCentreForTest("sr:Client Settings/UI Scale"));
+            double[] at = ctx.computeOnClient(c -> ((EvadeMenu) c.screen).controlCentreForTest("sr:Client Settings/UI Scale"));
             check(at != null && uiScale.contains("Client Settings/UI Scale"), "Search: UI scale is listed as a setting (" + uiScale + ")");
             ctx.getInput().setCursorPos(at[0] * 2, at[1] * 2);
-            ctx.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+            ctx.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
             ctx.waitTicks(8);
-            String revealed = ctx.computeOnClient(c -> c.currentScreen instanceof EvadeMenu m && m.revealedForTest() != null
-                    ? EvadeMenu.pageForTest() + "/" + m.revealedForTest().getName() : String.valueOf(c.currentScreen));
+            String revealed = ctx.computeOnClient(c -> c.screen instanceof EvadeMenu m && m.revealedForTest() != null
+                    ? EvadeMenu.pageForTest() + "/" + m.revealedForTest().getName() : String.valueOf(c.screen));
             shot(ctx, "search-reveal");
             check("SETTINGS/UI Scale".equals(revealed), "Search: a setting result opens its page with the row lit (" + revealed + ")");
             // A mod setting result opens the mod's page on it.
@@ -228,17 +228,17 @@ public final class MenuV3Test {
             ctx.setScreen(EvadeMenu::new);
             ctx.waitTicks(6);
             searchFor.apply("scroll step");
-            double[] at2 = ctx.computeOnClient(c -> ((EvadeMenu) c.currentScreen).controlCentreForTest("sr:Zoom/Scroll Step %"));
+            double[] at2 = ctx.computeOnClient(c -> ((EvadeMenu) c.screen).controlCentreForTest("sr:Zoom/Scroll Step %"));
             ctx.getInput().setCursorPos(at2[0] * 2, at2[1] * 2);
-            ctx.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+            ctx.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
             ctx.waitTicks(8);
-            String revealed2 = ctx.computeOnClient(c -> c.currentScreen instanceof EvadeMenu m && m.revealedForTest() != null
-                    ? m.selected().getName() + "/" + m.revealedForTest().getName() : String.valueOf(c.currentScreen));
+            String revealed2 = ctx.computeOnClient(c -> c.screen instanceof EvadeMenu m && m.revealedForTest() != null
+                    ? m.selected().getName() + "/" + m.revealedForTest().getName() : String.valueOf(c.screen));
             shot(ctx, "search-reveal-zoom");
             check("Zoom/Scroll Step %".equals(revealed2), "Search: a mod's setting result opens that mod on the setting (" + revealed2 + ")");
-            ctx.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+            ctx.getInput().pressKey(InputConstants.KEY_ESCAPE);
             ctx.waitTicks(4);
-            ctx.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+            ctx.getInput().pressKey(InputConstants.KEY_ESCAPE);
             ctx.waitTicks(2);
             // Colour Vision swaps the status colours, and Default puts them back.
             int[] cv = ctx.computeOnClient(c -> {
@@ -251,6 +251,9 @@ public final class MenuV3Test {
             });
             check(cv[0] == 0xFF56B4E9 && cv[1] == 0xFFFF8A3D && cv[2] == 0xFF34D399,
                     "Colour Vision: red-green safe status colours, and back (" + Integer.toHexString(cv[0]) + ", " + Integer.toHexString(cv[1]) + ", " + Integer.toHexString(cv[2]) + ")");
+            // Keybinds keyboard map: R lists Party ping (its default) and anything else on R.
+            int onR = ctx.computeOnClient(c -> new net.evadeclient.gui.KeybindsScreen(null).pickKeyForTest(InputConstants.KEY_R));
+            check(onR >= 1, "Keybinds map: picking R lists what's on it (" + onR + ")");
 
             // 5. Toasts sit below the window's close button.
             ctx.runOnClient(c -> {

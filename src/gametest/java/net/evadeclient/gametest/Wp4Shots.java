@@ -146,6 +146,7 @@ final class Wp4Shots {
 
     private static void some(ClientGameTestContext ctx, String sfx) {
         shot(ctx, "keybinds" + sfx, c -> new KeybindsScreen(null));
+        shot(ctx, "keybinds-map" + sfx, c -> { var k = new KeybindsScreen(null); k.pickKeyForTest(82); return k; });
         shot(ctx, "setup-styles" + sfx, c -> new SetupWizardScreen(null));
         shot(ctx, "schematics" + sfx, c -> new SchematicBrowserScreen(null));
         shot(ctx, "materials" + sfx, c -> new MaterialListScreen(null));
