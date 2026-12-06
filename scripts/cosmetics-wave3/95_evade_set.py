@@ -217,7 +217,7 @@ def evs_mask():
     return [Bone("mask", "head", cubes=[
         Cube((-4.5, -3.5, -5.1), (9, 4, 1), plate),
         Cube((-4.7, -3.0, -4.6), (1, 3, 3), side), Cube((3.7, -3.0, -4.6), (1, 3, 3), side),
-        Cube((-4.3, -3.0, -4.3), (9, 1, 9), strap, inflate=0.1)])]
+        Cube((-4.5, -3.0, -4.5), (9, 1, 9), strap, inflate=0.1)])]
 
 
 w3_head_item("evade_redline_mask", "Evade Redline Mask", "MASK",

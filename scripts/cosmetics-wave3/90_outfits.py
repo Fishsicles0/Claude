@@ -220,11 +220,15 @@ def outfit_bones(key, crest=None, shoulder=None, orbit=None, back=None):
         _o((-4.0, 9.5, -2.8), (3, 3, 1), P(914, rivets=False)),
         _o((1.0, 9.5, -2.8), (3, 3, 1), P(915, rivets=False)),
         _o((-4.0, 9.5, 1.8), (8, 3, 1), P(916, rivets=False)),
+        # fauld and hip plates close the gaps between the tassets, where the bare skin showed through
+        _o((-1.0, 9.5, -2.8), (2, 3, 1), P(927, trim=False, rivets=False)),
+        _o((-4.5, 9.5, -1.8), (1, 3, 4), P(928, trim=False, rivets=False)),
+        _o((3.5, 9.5, -1.8), (1, 3, 4), P(929, trim=False, rivets=False)),
     ])
     arm = Bone("arm_r", "right_arm", cubes=[
         _o((-4.0, -3.0, -3.0), (6, 4, 6), P(921, panels=0)),
         _o((-4.5, -0.5, -3.3), (5, 2, 7), P(922, rivets=False)),
-        _o((-3.3, 1.0, -2.3), (4, 4, 4), P(926, trim=False, panels=1, rivets=False)),
+        _o((-3.5, 1.0, -2.5), (5, 4, 5), P(926, trim=False, panels=1, rivets=False)),
         _o((-3.5, 5.0, -2.5), (5, 5, 5), P(923, panels=1)),
         _o((-3.6, 6.5, -2.7), (1, 2, 1), energy_face(th, 924, "gem")),
         _o((-4.0, 3.5, -1.5), (1, 2, 3), P(925, trim=False, rivets=False)),
@@ -233,8 +237,9 @@ def outfit_bones(key, crest=None, shoulder=None, orbit=None, back=None):
         _o((-2.5, 0.0, -2.6), (5, 5, 5), P(931, panels=1)),
         _o((-2.0, 4.4, -3.4), (4, 2, 1), P(932, rivets=False)),
         _o((-1.0, 3.6, -3.9), (2, 1, 1), energy_face(th, 935, "gem")),
+        _o((-2.5, 5.0, -2.6), (5, 1, 5), P(936, trim=False, rivets=False)),
         _o((-2.5, 6.0, -2.6), (5, 5, 5), P(933, panels=1)),
-        _o((-2.5, 10.5, -3.6), (5, 2, 6), P(934, rivets=False)),
+        _o((-2.5, 10.5, -3.6), (5, 2, 6), P(934, rivets=False), 0.1),
     ])
     bones = [helm, chest, arm, _left(arm, "arm_l", "left_arm"), leg, _left(leg, "leg_l", "left_leg")]
     for extra in (crest, shoulder, back):

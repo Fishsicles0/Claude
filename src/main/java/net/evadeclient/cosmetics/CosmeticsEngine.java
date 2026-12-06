@@ -154,6 +154,11 @@ public final class CosmeticsEngine {
         net.minecraft.world.item.equipment.Equippable eq = s.chestEquipment.get(DataComponents.EQUIPPABLE);
         d.chestArmour = eq != null && eq.slot() == net.minecraft.world.entity.EquipmentSlot.CHEST && eq.assetId().isPresent()
                 && !s.chestEquipment.has(DataComponents.GLIDER);
+        if (d.shows(Slot.OUTFIT) && l.get(Slot.OUTFIT) != null && (module.outfitsOverArmour.get() || !d.chestArmour)) {
+            // the skin's outer layer (hat, jacket, sleeves, pants) sits half a pixel out, right where the armour
+            // plates are: it flickered through them and filled the gaps, so a worn outfit leaves it off.
+            s.showHat = s.showJacket = s.showLeftSleeve = s.showRightSleeve = s.showLeftPants = s.showRightPants = false;
+        }
         if (d.shows(Slot.OUTFIT) && l.get(Slot.OUTFIT) != null) {
             if (module.outfitsOverArmour.get()) {
                 // the outfit is the armour you see: real armour pieces would poke through it, so they are left out of

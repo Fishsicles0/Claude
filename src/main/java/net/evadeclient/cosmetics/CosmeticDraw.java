@@ -53,6 +53,9 @@ public final class CosmeticDraw {
     }
     //#endif
 
+    /** Head wear scale about the head's centre: 4.5 px planes land at 4.68, clear of the skin's hat layer. */
+    private static final float HEAD_WEAR = 1.04f;
+
     private CosmeticDraw() {}
 
     /** Everything {@code d} shows on {@code model} (posed for this frame). */
@@ -76,6 +79,7 @@ public final class CosmeticDraw {
         // body armour: back pieces sit out over the chestplate the way vanilla moves its cape (no z-fighting)
         boolean outward = d.chestArmour && (slot == Slot.CAPE || slot == Slot.BACK || slot == Slot.WINGS);
         Identifier glow = cm.glow == null ? null : cm.glow.id;
+        boolean headWear = slot == Slot.HAT || slot == Slot.MASK;
         if (slot == Slot.PET) {
             // the pet rides beside your head: it turns with your head and drops with your shoulders when you sneak
             d.petHeadYaw = model.head.yRot;
@@ -95,6 +99,13 @@ public final class CosmeticDraw {
                 m.translate(o[0] / 16f, o[1] / 16f, o[2] / 16f);
                 m.scale(cm.scale, cm.scale, cm.scale);
                 m.translate(-o[0] / 16f, -o[1] / 16f, -o[2] / 16f);
+            }
+            if (headWear && root.attach == CosmeticModel.Attach.HEAD) {
+                // the skin's hat layer sits half a pixel out from the head, the same plane many hats and masks are
+                // built on, so the skin flickered through them: head wear sits a hair further out
+                m.translate(0f, -0.25f, 0f);
+                m.scale(HEAD_WEAR, HEAD_WEAR, HEAD_WEAR);
+                m.translate(0f, 0.25f, 0f);
             }
             chain(b, s, d, m);
             int color = a << 24 | (b.tint && rgb >= 0 ? rgb : 0xFFFFFF);

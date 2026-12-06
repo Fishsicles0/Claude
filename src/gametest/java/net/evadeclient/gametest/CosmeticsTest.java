@@ -254,6 +254,29 @@ public final class CosmeticsTest {
             Wardrobe.resetForTest();
         });
 
+        // ---- the Redline set worn together, front and back: no skin may show through the plates (John's 3.5 video)
+        ctx.runOnClient(c -> {
+            Wardrobe.resetForTest();
+            Wardrobe.equip(Slot.OUTFIT, "evade_redline_armour", -1);
+            Wardrobe.equip(Slot.WINGS, "evade_redline_wings", -1);
+            Wardrobe.equip(Slot.MASK, "evade_redline_mask", -1);
+            PlayerCosmetics.putForTest(BOT, Wardrobe.equipped());
+            c.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+        });
+        ctx.waitTicks(5);
+        ctx.takeScreenshot("cosmetic-redline-set-front");
+        ctx.runOnClient(c -> c.options.setCameraType(CameraType.THIRD_PERSON_BACK));
+        ctx.waitTicks(5);
+        ctx.takeScreenshot("cosmetic-redline-set-back");
+        ctx.runOnClient(c -> {
+            Wardrobe.resetForTest();
+            Wardrobe.equip(Slot.HAT, "evade_redline_cap", -1);
+            Wardrobe.equip(Slot.MASK, "evade_redline_mask", -1);
+            c.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+        });
+        ctx.waitTicks(5);
+        ctx.takeScreenshot("cosmetic-redline-cap-mask");
+
         // ---- everything at once on both players, then the hide rules
         ctx.runOnClient(c -> {
             Wardrobe.resetForTest();
