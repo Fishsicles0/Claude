@@ -28,7 +28,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Sora:wght@600;700;800&family=Chakra+Petch:ital,wght@1,700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/site.css?v=2909537fcc">
+<link rel="stylesheet" href="/assets/site.css?v=30544f427c">
 <script>document.documentElement.classList.add("js")</script>
 </head>
 <body data-page="home">
@@ -51,7 +51,6 @@
     </div>
     <div class="nav-right">
       <a href="/changelog" class="nav-ver" title="What's new in v3.3.1">v3.3.1</a>
-      <a href="https://clips.evadeclient.com" class="btn btn-ghost btn-sm nav-clips">Evade Clips &#8599;</a>
       <a href="/download" class="btn btn-red btn-sm">Download</a>
       <button class="burger" id="burger" aria-label="Open menu" aria-expanded="false" aria-controls="mobileMenu"><span></span></button>
     </div>
@@ -67,7 +66,6 @@
     <a href="/faq">FAQ</a>
     <a href="/shop">Cosmetics</a>
     <div class="mm-more">
-      <a href="https://clips.evadeclient.com">Evade Clips <span aria-hidden="true">&#8599;</span></a>
       <a href="/discord">Discord</a>
     </div>
     <a href="/download" class="btn btn-red btn-lg mm-dl">Download Evade</a>
@@ -75,285 +73,51 @@
 </nav>
 
 <main id="main">
-<header class="hero">
-  <div class="wrap hero-grid">
-    <div>
-      <a class="pill rv" href="/changelog#v3.3.0"><b>New in v3.3</b> Armour sets <span class="arrow">&rarr;</span></a>
-      <h1 class="rv d1">Your game,<br><span class="red">dialed in.</span></h1>
-      <p class="lead rv d2">Evade is a free, server-safe client for Minecraft 1.21.11: 114 quality-of-life mods, a World Map, instant clips and 3D Replay, friends and party chat, more FPS on laptops, and a launcher that sorts out mods, worlds and crashes for you. No cheats. Opens with <span class="kbd">Right Shift</span>.</p>
-      <div class="cta rv d3">
+<header class="hx" id="hx" style="--glow:225,29,46">
+  <div class="hx-bg" aria-hidden="true"></div>
+  <div class="wrap hx-grid">
+    <div class="hx-txt">
+      <a class="pill" href="/changelog#v3.3.0"><b>New in v3.3</b> Armour sets <span class="arrow">&rarr;</span></a>
+      <h1>Your game,<br><span class="red">dialed in.</span></h1>
+      <p class="lead">The free Minecraft client with <b>114 mods</b>, instant clips and <b>338 cosmetics, all free</b>. No cheats.</p>
+      <div class="cta">
         <a class="btn btn-red btn-lg js-primary" href="/downloads/Evade-Installer.exe?v=00fc5e1f7a" download>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 5-5m-5 5-5-5M4 21h16"/></svg>
           <span class="js-primary-label">Download for Windows</span>
         </a>
-        <a class="btn btn-ghost btn-lg" href="/features">Browse all 114 mods</a>
       </div>
-      <p class="cta-meta rv d3"><span class="js-primary-meta">One-click installer &middot; Windows 10/11</span><span class="js-meta-more"> &middot; <a href="/download" class="link-inline">macOS, Linux &amp; mod jar</a></span></p>
-      <div class="trust rv d3">
-        <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg>Free, no account</span>
-        <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg>SHA-256 for every file</span>
-        <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg>Leaves your normal Minecraft alone</span>
-        <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg><a href="/privacy">No ads, no cookies, no tracking</a></span>
-      </div>
+      <p class="cta-meta"><span class="js-primary-meta">Free &middot; Windows, macOS &amp; Linux &middot; Minecraft 1.21.11</span><span class="js-meta-more"> &middot; <a href="/download" class="link-inline">All downloads</a></span></p>
     </div>
-    <div class="stage rv d2">
-      <div class="stage-frame">
-        <div class="stage-bar" role="tablist" aria-label="Evade in action">
-          <button class="stage-dot on" role="tab" aria-selected="true" aria-label="The menu" data-label="The menu" data-src="/assets/menu-clip.mp4" data-poster="/assets/menu-clip.webp"></button>
-          <button class="stage-dot" role="tab" aria-selected="false" aria-label="HUD editor" data-label="HUD editor" data-src="/assets/hud-clip.mp4" data-poster="/assets/hud-clip.webp"></button>
-          <button class="stage-dot" role="tab" aria-selected="false" aria-label="Zoom and Freelook" data-label="Zoom &amp; Freelook" data-src="/assets/play-clip.mp4" data-poster="/assets/play-clip.webp"></button>
-          <span class="stage-label" id="stageLabel">The menu</span>
-          <span class="stage-hint"><span class="kbd">Right Shift</span> opens the menu</span>
-        </div>
-        <div class="stage-screen">
-          <video id="stageVid" src="/assets/menu-clip.mp4" poster="/assets/menu-clip.webp" muted playsinline preload="metadata" width="1280" height="720" aria-label="Recording of Evade in game"></video>
-          <i class="stage-progress" id="stageProgress"></i>
-        </div>
-      </div>
-      <img class="float float-a" src="/assets/crop-keys.webp" alt="" width="438" height="534" loading="lazy">
-    </div>
-  </div>
-  <div class="wrap">
-    <div class="spec rv">
-      <div><b>114</b><span>mods in v3.3.1</span></div>
-      <div><b>1632</b><span>settings to tune</span></div>
-      <div><b>5</b><span>categories</span></div>
-      <div><b><em>1.21.11</em></b><span>Minecraft, Fabric</span></div>
-      <div><b>$0</b><span>free, no key</span></div>
+    <div class="hx-show">
+      <i class="hx-ring" aria-hidden="true"></i>
+      <video id="hxVid" autoplay muted loop playsinline preload="auto" poster="/assets/hero-kit.webp" width="720" height="720" aria-label="An Evade player in three free cosmetic sets: Inferno, Frost and Void">
+        <source src="/assets/hero-kit.webm" type="video/webm"><source src="/assets/hero-kit.mp4" type="video/mp4">
+      </video>
+      <div class="hx-fl hx-keys" aria-hidden="true"><img src="/assets/crop-keys.webp" alt="" width="438" height="534"></div>
+      <div class="hx-fl hx-fps" aria-hidden="true"><b>+33%</b><span>FPS in our test</span></div>
+      <div class="hx-fl hx-clip" aria-hidden="true"><i></i>Clip saved</div>
+      <div class="hx-set" aria-hidden="true"><i></i><span id="hxSet">Inferno set</span> &middot; <em>Free</em></div>
     </div>
   </div>
 </header>
 
-<section class="wrap" id="inside">
-  <div class="sec-head rv">
-    <div class="eyebrow">What's inside</div>
-    <h2>Five kits. One menu.</h2>
-    <p>Every mod has its own settings, keybind and on/off switch. Type anywhere in the menu to search.</p>
-  </div>
-  <div class="bento">
-    <a class="card tile big rv" href="/features#hud">
-      <div class="num"><em>41</em></div>
-      <h3>HUD</h3>
-      <p>Everything you want on screen: Cooldowns, Armour HUD, Keystrokes, FPS/CPS/Ping, Coordinates, Stopwatch and more. Drag, snap and resize each one in the HUD editor.</p>
-      <div class="chips"><span>Cooldowns</span><span>Armour HUD</span><span>Keystrokes</span><span>FPS</span><span>CPS</span><span>Coordinates</span><span>Stopwatch</span></div>
-      <img class="tile-shot" src="/assets/crop-cooldowns.webp" alt="" width="536" height="196" loading="lazy">
-      <span class="go">See HUD elements</span>
-    </a>
-    <a class="card tile rv d1" href="/features#mods">
-      <div class="num">16</div><h3>Controls</h3>
-      <div class="chips"><span>Zoom</span><span>Freelook</span><span>ToggleSprint</span></div>
-    </a>
-    <a class="card tile rv d2" href="/features#visuals">
-      <div class="num">32</div><h3>Visuals</h3>
-      <div class="chips"><span>World Map</span><span>Waypoints</span><span>Item View</span><span>BetterTooltips</span></div>
-    </a>
-    <a class="card tile rv d1" href="/features#server">
-      <div class="num">5</div><h3>Server-facing</h3>
-      <div class="chips"><span>AutoReconnect</span><span>AutoGG</span></div>
-    </a>
-    <a class="card tile rv d2" href="/features#misc">
-      <div class="num">20</div><h3>Misc</h3>
-      <div class="chips"><span>Replay</span><span>Clips</span><span>Friends</span><span>Streamer Mode</span></div>
-    </a>
+<section class="wrap hx-sec">
+  <h2 class="rv">Everything in one client.</h2>
+  <div class="paths">
+    <a class="path rv" href="/features"><img src="/assets/scene-mods.webp" alt="" width="1120" height="800" loading="lazy"><small>114 mods</small><h3>Mods &amp; HUD</h3><p>One menu, a switch for each mod.</p></a>
+    <a class="path rv d1" href="/clips"><img src="/assets/tile-clips.webp" alt="" width="600" height="750" loading="lazy"><small>Evade Clips</small><h3>Clip it</h3><p>Save the last 30 seconds with one key.</p></a>
+    <a class="path rv d2" href="/shop"><img src="/assets/tile-cosmetics.webp" alt="" width="600" height="750" loading="lazy"><small>All free</small><h3>Cosmetics</h3><p>Wings, capes, auras, pets and emotes.</p></a>
+    <a class="path rv d3" href="/download"><img src="/assets/launcher-home.webp" alt="" width="1600" height="976" loading="lazy"><small>Launcher</small><h3>Just press Play</h3><p>Mods, worlds and crash fixes handled.</p></a>
   </div>
 </section>
 
-<section class="wrap" id="tour">
-  <div class="sec-head rv">
-    <div class="eyebrow">A closer look</div>
-    <h2>Real Minecraft. Real Evade.</h2>
-    <p>Every picture here is a screenshot of v3.3.1 in a normal Minecraft world, taken by our in-game test suite.</p>
-  </div>
-  <div class="feat">
-    <div class="feat-txt rv">
-      <span class="tag">Menu</span>
-      <h3>Every mod, one switch.</h3>
-      <p>Each group shows how many of its mods are on, so you can read your setup at a glance. Start typing anywhere to search.</p>
-      <ul class="ticks"><li>114 mods in 5 groups, each with its own switch</li><li>Search by mod or by setting: 1632 settings in all</li><li>List, Cards or Compact view, in four themes</li></ul>
-      <a class="link-go" href="/features">Browse all 114 mods <span aria-hidden="true">&rarr;</span></a>
-    </div>
-    <div class="feat-art feat-mods rv d1">
-      <img class="feat-scene" src="/assets/scene-mods.webp" alt="" width="1120" height="800" loading="lazy">
-      <img class="feat-panel" src="/assets/panel-mods.webp" alt="The Evade menu in Cards view over a birch forest: the Visuals group with No Fog, No Render, Better Tooltips, Camera Distance, Motion Blur and Waypoints" width="880" height="444" loading="lazy">
-    </div>
-  </div>
-  <div class="feat flip">
-    <div class="feat-txt rv">
-      <span class="tag">HUD</span>
-      <h3>Your HUD, where you want it.</h3>
-      <p>41 HUD elements, from cooldowns to keystrokes. Drag them, snap them and resize them in the HUD editor.</p>
-      <ul class="ticks"><li>Compass, armour, item counts and keystrokes with CPS</li><li>A mod list that shows what&rsquo;s on</li><li>Layouts you can save and swap</li></ul>
-      <a class="link-go" href="/showcase">See the HUD elements <span aria-hidden="true">&rarr;</span></a>
-    </div>
-    <div class="feat-art feat-hud rv d1">
-      <img class="feat-scene" src="/assets/scene-hud.webp" alt="Evade's HUD in a mountain meadow: compass, mod list, keystrokes with CPS, armour and item counts" width="1120" height="800" loading="lazy">
-    </div>
-  </div>
-  <div class="feat">
-    <div class="feat-txt rv">
-      <span class="tag">Emotes</span>
-      <h3>Say it without typing.</h3>
-      <p>Hold <span class="kbd">Y</span>, point at an emote and let go. Other Evade players see it too.</p>
-      <ul class="ticks"><li>Up to eight emotes on your wheel</li><li>39 emotes to pick from in the Wardrobe</li><li>Never a gameplay advantage</li></ul>
-      <a class="link-go" href="/shop#cat=emotes">See the emotes <span aria-hidden="true">&rarr;</span></a>
-    </div>
-    <div class="feat-art feat-emotes rv d1">
-      <img class="feat-scene" src="/assets/scene-emotes.webp" alt="" width="1120" height="800" loading="lazy">
-      <img class="feat-panel" src="/assets/panel-emotes.webp" alt="The emote wheel open by a taiga lake: eight emotes around the centre, with Drum Solo picked" width="880" height="860" loading="lazy">
-    </div>
-  </div>
-  <div class="shots shots-3">
-    <a class="card shot-card w2 rv" href="/showcase">
-      <div class="img"><img src="/assets/gui-styles.webp" alt="The three Evade GUI styles stacked: List, Cards and Compact" width="1920" height="1080" loading="lazy"></div>
-      <div class="txt"><span class="tag">Menu styles</span><h3>Three styles, four themes</h3><p>List, Cards or Compact, with your accent colour.</p></div>
-    </a>
-    <a class="card shot-card w2 rv d1" href="/showcase">
-      <div class="img"><img class="zoom-hud" src="/assets/hud.webp" alt="The in-game HUD" width="1920" height="1080" loading="lazy"></div>
-      <div class="txt"><span class="tag">HUD</span><h3>Everything at a glance</h3><p>Cooldowns, armour and keystrokes.</p></div>
-    </a>
-    <a class="card shot-card w2 rv d2" href="/showcase">
-      <div class="img"><img class="zoom-editor" src="/assets/hud-editor.webp" alt="The HUD editor with its hint bar, Undo, Layouts and Add Widget" width="1920" height="1080" loading="lazy"></div>
-      <div class="txt"><span class="tag">HUD editor</span><h3>Put it where you want</h3><p>Drag, snap and resize every element.</p></div>
-    </a>
-  </div>
-</section>
-
-<section class="wrap" id="fps">
-  <div class="fps-card card rv">
-    <div class="fps-txt">
-      <div class="eyebrow">Performance</div>
-      <h2>More frames where it counts.</h2>
-      <p>In our busy test scene, full of mobs, particles and block entities, the full Evade setup lifts the frame rate by about a third.</p>
-      <ul class="ticks">
-        <li>Sodium, Lithium and 9 more FPS mods, set up for you</li>
-        <li>Evade&rsquo;s Performance mod skips far mobs and decorative particles</li>
-        <li>Type <span class="kbd">.bench</span> in game to measure your own PC</li>
-      </ul>
-    </div>
-    <div class="fps-chart" role="img" aria-label="Busy test scene: without Evade 21 to 25 FPS; with Evade's full setup 32 to 34 FPS.">
-      <div class="fps-head"><b>32&ndash;34</b><span>FPS with Evade<br>in our busy test scene</span></div>
-      <div class="fps-bar"><span class="fps-name">Without Evade</span><span class="fps-track"><i style="--lo:21;--hi:25"></i></span><span class="fps-val">21&ndash;25</span></div>
-      <div class="fps-bar on"><span class="fps-name">Evade, full setup</span><span class="fps-track"><i style="--lo:32;--hi:34"></i></span><span class="fps-val">32&ndash;34</span></div>
-      <p class="fps-note">Measured by us, on the same PC, in the same scene. Your numbers will vary with your PC and world.</p>
-    </div>
-  </div>
-</section>
-
-<section class="wrap" id="more">
-  <div class="sec-head rv">
-    <div class="eyebrow">More than a HUD</div>
-    <h2>The whole setup, in one client.</h2>
-    <p>Mods are only the start. Evade also records, maps, connects you with friends and keeps your game running.</p>
-  </div>
-  <div class="shots">
-    <a class="card shot-card w3 rv" href="/docs#replay">
-      <div class="img"><img src="/assets/tile-replay.webp" alt="The Evade Replay editor: a camera path on the timeline over a recorded world" width="1280" height="720" loading="lazy"></div>
-      <div class="txt"><span class="tag">Replay</span><h3>Fly through your match afterwards</h3><p>Record the world in 3D, then make camera paths, slow motion and orbits, and render them to video with the game's sound.</p></div>
-    </a>
-    <a class="card shot-card w3 rv d1" href="/docs#waypoints">
-      <div class="img"><img src="/assets/tile-world-map.webp" alt="The Evade World Map showing explored ground and the player's arrow" width="854" height="480" loading="lazy"></div>
-      <div class="txt"><span class="tag">World Map</span><h3>A map of where you've been</h3><p>Press <span class="kbd">J</span> for the ground you've explored, saved per server, with waypoints you can add, edit and target. Nothing you haven't seen.</p></div>
-    </a>
-  </div>
-  <div class="bento" style="margin-top:14px">
-    <a class="card tile wide rv" href="/docs#friends">
-      <h3>Friends &amp; party chat</h3>
-      <p>Add friends by Minecraft name, message them and your party, see who's online where, Join with one click (you always confirm), and ping spots for your party.</p>
-      <div class="chips"><span>Messages</span><span>Parties</span><span>Party Ping</span></div>
-    </a>
-    <a class="card tile wide rv d1" href="/docs#performance">
-      <h3>More FPS on laptops</h3>
-      <p>Render Scale keeps the HUD sharp while the world draws lighter, FPS Modes set everything in one click, and the launcher adds Sodium and friends from Modrinth. Measure it yourself with the built-in benchmark.</p>
-      <div class="chips"><span>Render Scale</span><span>FPS Modes</span><span>.bench</span></div>
-    </a>
-    <a class="card tile wide rv" href="/docs#launcher">
-      <h3>A launcher that does the chores</h3>
-      <p>Instances and templates, mods, packs, shaders and modpacks from Modrinth with Update all, pins and undo, world backups, live logs, and crash help with one-click fixes.</p>
-      <div class="chips"><span>Crash help</span><span>Modrinth</span><span>Worlds</span><span>Drag &amp; drop</span></div>
-    </a>
-    <a class="card tile wide rv d1" href="/docs#safe-start">
-      <h3>Never locked out</h3>
-      <p>If a setting or a mod clash stops the game from starting, Safe Start brings it up with Evade's mods off and shows which one to look at. An error in one mod turns off only that mod.</p>
-      <div class="chips"><span>Safe Start</span><span>Safe mode</span></div>
-    </a>
-  </div>
-</section>
-
-<section class="wrap" id="clips">
-  <div class="sec-head rv">
-    <div class="eyebrow">Evade Clips</div>
-    <h2>Clip it. Edit it. Share it.</h2>
-    <p>Evade Clips comes with the client and works with it. It keeps instant replay running while you play Minecraft with Evade Client, saves kills, pops, wins and advancements by itself, and edits and shares clips with links that play in Discord.</p>
-  </div>
-  <div class="shots">
-    <a class="card shot-card w3 rv" href="/clips">
-      <div class="img"><img src="/assets/clips-library.webp" alt="The Evade Clips library" width="1440" height="900" loading="lazy"></div>
-      <div class="txt"><span class="tag">Evade Clips</span><h3>Every play, saved</h3><p>Instant replay, auto-clips, voice commands and full recordings, encoded on your graphics card.</p></div>
-    </a>
-    <a class="card shot-card w3 rv d1" href="/clips">
-      <div class="img"><img src="/assets/clips-editor.webp" alt="The Evade Clips editor" width="1440" height="900" loading="lazy"></div>
-      <div class="txt"><span class="tag">Editor</span><h3>Edit and share in one place</h3><p>Slow-mo, captions, facecam, vertical for Shorts, and share links with no watermark.</p></div>
-    </a>
-  </div>
-  <div class="cta-row rv">
-    <a class="btn btn-red" href="/clips">Explore Evade Clips <span aria-hidden="true">&rarr;</span></a>
-  </div>
-</section>
-
-<section class="wrap" id="cosmetics">
-  <div class="sec-head rv">
-    <div class="eyebrow">Cosmetics</div>
-    <h2>Wear something <span class="red">yours</span>.</h2>
-    <p>Capes, wings, hats, pets, emotes and effects, seen by other Evade players and never a gameplay advantage. Every cosmetic is free for everyone: pick anything in the in-game Wardrobe. Preview them all in 3D on the cosmetics page.</p>
-  </div>
-  <div class="cos-row"><a class="card cos-cat rv" href="/shop#cat=capes" style="--glow:#7b5cff"><span class="cos-cat-img"><img src="/cosmetics/starlit_veil/thumb-hd.png?v=16cb2e102538" alt="Starlit Veil" width="512" height="512" loading="lazy" decoding="async"></span><span class="cos-cat-txt"><b>Capes</b><small>64 items &middot; <em class="free">All free</em></small></span></a><a class="card cos-cat rv" href="/shop#cat=wings" style="--glow:#4fd2ff"><span class="cos-cat-img"><img src="/cosmetics/aurora_wings/thumb-hd.png?v=5076a9ab7fbc" alt="Aurora Wings" width="512" height="512" loading="lazy" decoding="async"></span><span class="cos-cat-txt"><b>Wings</b><small>30 items &middot; <em class="free">All free</em></small></span></a><a class="card cos-cat rv" href="/shop#cat=pets" style="--glow:#ff8a3d"><span class="cos-cat-img"><img src="/cosmetics/ember_fox/thumb-hd.png?v=2d403c6f2576" alt="Ember Fox" width="512" height="512" loading="lazy" decoding="async"></span><span class="cos-cat-txt"><b>Pets</b><small>21 items &middot; <em class="free">All free</em></small></span></a><a class="card cos-cat rv" href="/shop#cat=emotes" style="--glow:#c06bff"><span class="cos-cat-img"><img src="/cosmetics/disco/thumb-hd.png?v=2cffbbeb24e3" alt="Disco" width="512" height="512" loading="lazy" decoding="async"></span><span class="cos-cat-txt"><b>Emotes</b><small>39 items &middot; <em class="free">All free</em></small></span></a><a class="card cos-cat rv" href="/shop#cat=hats" style="--glow:#ffc23d"><span class="cos-cat-img"><img src="/cosmetics/regal_crown/thumb-hd.png?v=d32e73317a8a" alt="Regal Crown" width="512" height="512" loading="lazy" decoding="async"></span><span class="cos-cat-txt"><b>Hats</b><small>32 items &middot; <em class="free">All free</em></small></span></a><a class="card cos-cat rv" href="/shop#cat=back" style="--glow:#ff3b4c"><span class="cos-cat-img"><img src="/cosmetics/rocket_jetpack/thumb-hd.png?v=81c8d9e2e264" alt="Rocket Jetpack" width="512" height="512" loading="lazy" decoding="async"></span><span class="cos-cat-txt"><b>Back items</b><small>19 items &middot; <em class="free">All free</em></small></span></a></div>
-  <div class="cta-row rv">
-    <a class="btn btn-red" href="/shop">Browse the shop <span aria-hidden="true">&rarr;</span></a>
-  </div>
-</section>
-
-<section class="wrap" id="compare">
-  <div class="sec-head rv">
-    <div class="eyebrow">Why Evade</div>
-    <h2>Everything you need. Free to play.</h2>
-    <p>How Evade compares with a typical Minecraft client.</p>
-  </div>
-  <a class="cmp-banner rv" href="/changelog#v3.3.0"><b>New in v3.3</b><span>Armour sets</span><em aria-hidden="true">&rarr;</em></a>
-  <div class="cmp rv" role="table" aria-label="Evade compared with a typical Minecraft client">
-    <div class="cmp-row cmp-head" role="row"><span role="columnheader"></span><span role="columnheader">Evade</span><span role="columnheader">Typical client</span></div>
-    <div class="cmp-row" role="row"><span role="rowheader"><b>Every mod free</b><small>No mod, feature or cosmetic behind a paywall.</small></span><span role="cell"><span class="yes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg>Yes</span></span><span role="cell"><span class="mid"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg>Varies</span></span></div>
-    <div class="cmp-row" role="row"><span role="rowheader"><b>No account to download</b><small>Download and play with your normal Minecraft account.</small></span><span role="cell"><span class="yes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg>Yes</span></span><span role="cell"><span class="no"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg>Often needed</span></span></div>
-    <div class="cmp-row" role="row"><span role="rowheader"><b>Instant replay &amp; clip editor</b><small>Built in, with watermark-free share links.</small></span><span role="cell"><span class="yes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg>Built in</span></span><span role="cell"><span class="no"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg>Rarely</span></span></div>
-    <div class="cmp-row" role="row"><span role="rowheader"><b>3D Replay</b><small>Camera paths, slow motion and orbits, rendered with sound.</small></span><span role="cell"><span class="yes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg>Built in</span></span><span role="cell"><span class="no"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg>Rarely</span></span></div>
-    <div class="cmp-row" role="row"><span role="rowheader"><b>Crash help &amp; Safe Start</b><small>Names the cause with a one-click fix and gets you back in.</small></span><span role="cell"><span class="yes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg>Yes</span></span><span role="cell"><span class="no"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg>Rarely</span></span></div>
-    <div class="cmp-row" role="row"><span role="rowheader"><b>SHA-256 for every file</b><small>Check any download against the published checksum.</small></span><span role="cell"><span class="yes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg>Yes</span></span><span role="cell"><span class="no"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg>Rarely</span></span></div>
-    <div class="cmp-row" role="row"><span role="rowheader"><b>Servers can switch mods off</b><small>Any Evade mod, per server, through the Evade Server API.</small></span><span role="cell"><span class="yes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg>Yes</span></span><span role="cell"><span class="no"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg>Rarely</span></span></div>
-    <div class="cmp-row" role="row"><span role="rowheader"><b>FPS mods &amp; benchmark</b><small>Sodium and 10 more from Modrinth, FPS Modes and .bench.</small></span><span role="cell"><span class="yes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg>Yes</span></span><span role="cell"><span class="mid"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg>Varies</span></span></div>
-  </div>
-  <p class="note rv">"Typical client" is our summary of what popular Minecraft clients offered when we last checked; it varies from client to client and changes over time.</p>
-</section>
-
-<section class="wrap" id="install">
-  <div class="sec-head rv">
-    <div class="eyebrow">Install</div>
-    <h2>Two minutes to set up.</h2>
-    <p>The Evade Launcher does the work and keeps your normal Minecraft untouched.</p>
-  </div>
-  <a class="card launcher-card rv" href="/download">
-    <img src="/assets/launcher-home.webp" alt="The Evade Launcher's Home page: the Play button, the active instance and the latest news" width="1600" height="976" loading="lazy">
-    <span class="launcher-cap"><b>The Evade Launcher</b> Instances and templates, Modrinth mods, world backups and crash help. <em>See the launcher &rarr;</em></span>
-  </a>
-  <div class="steps">
-    <div class="card step rv"><h4>Download</h4><p>The <b>.exe</b> on Windows, the <b>.jar</b> on macOS and Linux.</p></div>
-    <div class="card step rv d1"><h4>Open the launcher</h4><p>It sets up Fabric, Fabric API and Evade in their own folder.</p></div>
-    <div class="card step rv d2"><h4>Press Play</h4><p>The Minecraft Launcher opens with <b>Evade Client</b> already picked. Sign in there as usual.</p></div>
-    <div class="card step rv d3"><h4>Play</h4><p>Press <span class="kbd">Right Shift</span> in game to open the menu.</p></div>
-  </div>
-  <p class="note rv">Every mod is quality-of-life and server-safe &mdash; no combat or movement cheats &mdash; so Evade is welcome on most servers. <a href="/faq#safe">More on that</a></p>
+<section class="hx-sec">
+  <div class="wrap hx-head rv"><h2>338 cosmetics.<br><span class="red">All free.</span></h2><a class="btn btn-ghost" href="/shop">See them all <span aria-hidden="true">&rarr;</span></a></div>
+  <div class="mq" aria-hidden="true"><div class="mq-row"><img src="/cosmetics/honey_bee/thumb-hd.png?v=feb5ca1b9d13" alt="" width="512" height="512" loading="lazy" decoding="async"><img src="/cosmetics/golden_ring/thumb-hd.png?v=f9a4b05bc992" alt="" width="512" height="512" loading="lazy" decoding="async"><img src="/cosmetics/lantern_pack/thumb-hd.png?v=c21ecf3d3c45" alt="" width="512" height="512" loading="lazy" decoding="async"><img src="/cosmetics/ascension/thumb-hd.png?v=2d07550c7f0b" alt="" width="512" height="512" loading="lazy" decoding="async"><img src="/cosmetics/chevron_standard/thumb-hd.png?v=11f9f9e92e44" alt="" width="512" height="512" loading="lazy" decoding="async"><img src="/cosmetics/soul_release/thumb-hd.png?v=c9b31c84756a" alt="" width="512" height="512" loading="lazy" decoding="async"><img src="/cosmetics/raider_helm/thumb-hd.png?v=a761f9b1b7b7" alt="" width="512" height="512" loading="lazy" decoding="async"><img src="/cosmetics/snow_peak_cape/thumb-hd.png?v=54db6e6cf8c2" alt="" width="512" height="512" loading="lazy" decoding="async"><img src="/cosmetics/candy_meteors/thumb-hd.png?v=115fd26325cb" alt="" width="512" height="512" loading="lazy" decoding="async"><img src="/cosmetics/ember_mantle/thumb-hd.png?v=342e9e959cb7" alt="" width="512" height="512" loading="lazy" decoding="async"><img src="/cosmetics/tidal_weave/thumb-hd.png?v=ebdc71df7ac8" alt="" width="512" height="512" loading="lazy" decoding="async"><img src="/cosmetics/pixel_camo_cape/thumb-hd.png?v=ce483e3d4b72" alt="" width="512" height="512" loading="lazy" decoding="async"><img src="/cosmetics/dusk_moth_wings/thumb-hd.png?v=6d5239b8119b" alt="" width="512" height="512" loading="lazy" decoding="async"><img src="/cosmetics/black_hole/thumb-hd.png?v=08e638a19b9e" alt="" width="512" height="512" loading="lazy" decoding="async"><img src="/cosmetics/frost_sigil/thumb-hd.png?v=5df49ed45003" alt="" width="512" height="512" loading="lazy" decoding="async"><img src="/cosmetics/wyrmspan_wings/thumb-hd.png?v=db9470510655" alt="" width="512" height="512" loading="lazy" decoding="async"><img src="/cosmetics/honey_bee/thumb-hd.png?v=feb5ca1b9d13" alt="" width="512" height="512" loading="lazy" decoding="async"><img src="/cosmetics/golden_ring/thumb-hd.png?v=f9a4b05bc992" alt="" width="512" height="512" loading="lazy" decoding="async"><img src="/cosmetics/lantern_pack/thumb-hd.png?v=c21ecf3d3c45" alt="" width="512" height="512" loading="lazy" decoding="async"><img src="/cosmetics/ascension/thumb-hd.png?v=2d07550c7f0b" alt="" width="512" height="512" loading="lazy" decoding="async"><img src="/cosmetics/chevron_standard/thumb-hd.png?v=11f9f9e92e44" alt="" width="512" height="512" loading="lazy" decoding="async"><img src="/cosmetics/soul_release/thumb-hd.png?v=c9b31c84756a" alt="" width="512" height="512" loading="lazy" decoding="async"><img src="/cosmetics/raider_helm/thumb-hd.png?v=a761f9b1b7b7" alt="" width="512" height="512" loading="lazy" decoding="async"><img src="/cosmetics/snow_peak_cape/thumb-hd.png?v=54db6e6cf8c2" alt="" width="512" height="512" loading="lazy" decoding="async"><img src="/cosmetics/candy_meteors/thumb-hd.png?v=115fd26325cb" alt="" width="512" height="512" loading="lazy" decoding="async"><img src="/cosmetics/ember_mantle/thumb-hd.png?v=342e9e959cb7" alt="" width="512" height="512" loading="lazy" decoding="async"><img src="/cosmetics/tidal_weave/thumb-hd.png?v=ebdc71df7ac8" alt="" width="512" height="512" loading="lazy" decoding="async"><img src="/cosmetics/pixel_camo_cape/thumb-hd.png?v=ce483e3d4b72" alt="" width="512" height="512" loading="lazy" decoding="async"><img src="/cosmetics/dusk_moth_wings/thumb-hd.png?v=6d5239b8119b" alt="" width="512" height="512" loading="lazy" decoding="async"><img src="/cosmetics/black_hole/thumb-hd.png?v=08e638a19b9e" alt="" width="512" height="512" loading="lazy" decoding="async"><img src="/cosmetics/frost_sigil/thumb-hd.png?v=5df49ed45003" alt="" width="512" height="512" loading="lazy" decoding="async"><img src="/cosmetics/wyrmspan_wings/thumb-hd.png?v=db9470510655" alt="" width="512" height="512" loading="lazy" decoding="async"></div><div class="mq-row r2"><img src="/cosmetics/ginger_cat/thumb-hd.png?v=0eb878eab4ba" alt="" width="512" height="512" loading="lazy" decoding="async"><img src="/cosmetics/ashen_feathers/thumb-hd.png?v=057b6a38c72a" alt="" width="512" height="512" loading="lazy" decoding="async"><img src="/cosmetics/party_cone/thumb-hd.png?v=be3ffe882017" alt="" width="512" height="512" loading="lazy" decoding="async"><img src="/cosmetics/dragon_rings/thumb-hd.png?v=4882e08ad7ed" alt="" width="512" height="512" loading="lazy" decoding="async"><img src="/cosmetics/samurai_cloak/thumb-hd.png?v=0263e75ec0d5" alt="" width="512" height="512" loading="lazy" decoding="async"><img src="/cosmetics/shadow_samurai_helm/thumb-hd.png?v=de86479d3783" alt="" width="512" height="512" loading="lazy" decoding="async"><img src="/cosmetics/circuit_crown/thumb-hd.png?v=ea71912e5ce5" alt="" width="512" height="512" loading="lazy" decoding="async"><img src="/cosmetics/frost_aurora/thumb-hd.png?v=ad718937cea9" alt="" width="512" height="512" loading="lazy" decoding="async"><img src="/cosmetics/baby_dragon/thumb-hd.png?v=2655492c204f" alt="" width="512" height="512" loading="lazy" decoding="async"><img src="/cosmetics/void_rift/thumb-hd.png?v=4e600730bfcc" alt="" width="512" height="512" loading="lazy" decoding="async"><img src="/cosmetics/panda_cub/thumb-hd.png?v=23c7048832f6" alt="" width="512" height="512" loading="lazy" decoding="async"><img src="/cosmetics/northern_lights/thumb-hd.png?v=253ab6a73c62" alt="" width="512" height="512" loading="lazy" decoding="async"><img src="/cosmetics/frost_pillar/thumb-hd.png?v=0a1aa71cccf4" alt="" width="512" height="512" loading="lazy" decoding="async"><img src="/cosmetics/runeblade_sheath/thumb-hd.png?v=2c3867f4bc53" alt="" width="512" height="512" loading="lazy" decoding="async"><img src="/cosmetics/meteor_shower_win/thumb-hd.png?v=b09f4a4ec790" alt="" width="512" height="512" loading="lazy" decoding="async"><img src="/cosmetics/starlit_veil/thumb-hd.png?v=16cb2e102538" alt="" width="512" height="512" loading="lazy" decoding="async"><img src="/cosmetics/ginger_cat/thumb-hd.png?v=0eb878eab4ba" alt="" width="512" height="512" loading="lazy" decoding="async"><img src="/cosmetics/ashen_feathers/thumb-hd.png?v=057b6a38c72a" alt="" width="512" height="512" loading="lazy" decoding="async"><img src="/cosmetics/party_cone/thumb-hd.png?v=be3ffe882017" alt="" width="512" height="512" loading="lazy" decoding="async"><img src="/cosmetics/dragon_rings/thumb-hd.png?v=4882e08ad7ed" alt="" width="512" height="512" loading="lazy" decoding="async"><img src="/cosmetics/samurai_cloak/thumb-hd.png?v=0263e75ec0d5" alt="" width="512" height="512" loading="lazy" decoding="async"><img src="/cosmetics/shadow_samurai_helm/thumb-hd.png?v=de86479d3783" alt="" width="512" height="512" loading="lazy" decoding="async"><img src="/cosmetics/circuit_crown/thumb-hd.png?v=ea71912e5ce5" alt="" width="512" height="512" loading="lazy" decoding="async"><img src="/cosmetics/frost_aurora/thumb-hd.png?v=ad718937cea9" alt="" width="512" height="512" loading="lazy" decoding="async"><img src="/cosmetics/baby_dragon/thumb-hd.png?v=2655492c204f" alt="" width="512" height="512" loading="lazy" decoding="async"><img src="/cosmetics/void_rift/thumb-hd.png?v=4e600730bfcc" alt="" width="512" height="512" loading="lazy" decoding="async"><img src="/cosmetics/panda_cub/thumb-hd.png?v=23c7048832f6" alt="" width="512" height="512" loading="lazy" decoding="async"><img src="/cosmetics/northern_lights/thumb-hd.png?v=253ab6a73c62" alt="" width="512" height="512" loading="lazy" decoding="async"><img src="/cosmetics/frost_pillar/thumb-hd.png?v=0a1aa71cccf4" alt="" width="512" height="512" loading="lazy" decoding="async"><img src="/cosmetics/runeblade_sheath/thumb-hd.png?v=2c3867f4bc53" alt="" width="512" height="512" loading="lazy" decoding="async"><img src="/cosmetics/meteor_shower_win/thumb-hd.png?v=b09f4a4ec790" alt="" width="512" height="512" loading="lazy" decoding="async"><img src="/cosmetics/starlit_veil/thumb-hd.png?v=16cb2e102538" alt="" width="512" height="512" loading="lazy" decoding="async"></div></div>
 </section>
 
 <div class="wrap">
-  <div class="band rv">
+  <div class="band rv hx-band">
     <h2>Ready to <span class="red">evade</span>?</h2>
     <p>Free. Open the launcher, press Play.</p>
     <div class="cta">
@@ -384,6 +148,6 @@
 </footer>
 
 <div class="toast" id="toast" role="status" aria-live="polite"><span id="toastText">Download started. Open it and click <b>Install</b>.</span></div>
-<script src="/assets/site.js?v=cc14e05e6d" defer onerror="document.documentElement.classList.remove('js')"></script>
+<script src="/assets/site.js?v=674afa96c1" defer onerror="document.documentElement.classList.remove('js')"></script>
 </body>
 </html>

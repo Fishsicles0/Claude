@@ -360,4 +360,26 @@ all("a[download]").forEach(a => a.addEventListener("click", () => {
     : /Clips/.test(href) ? "Download started. Open it to start <b>Evade Clips</b>."
     : "Download started. Open it and click <b>Install</b>.");
 }));
+
+// ---------- home hero: the set name and glow follow the 3D video (Inferno, Frost, Void)
+const hxVid = one("#hxVid");
+if (hxVid) {
+  const hx = one("#hx"), name = one("#hxSet");
+  const SETS = [[0, "Inferno set", "225,29,46"], [2.25, "Frost set", "56,189,248"], [4.75, "Void set", "168,85,247"], [7.25, "Inferno set", "225,29,46"]];
+  let last = "", raf = 0;
+  const sync = () => {
+    const t = hxVid.currentTime || 0;
+    let s = SETS[0];
+    for (const x of SETS) if (t >= x[0]) s = x;
+    if (s[1] + s[2] !== last) { last = s[1] + s[2]; name.textContent = s[1]; hx.style.setProperty("--glow", s[2]); }
+    raf = requestAnimationFrame(sync);
+  };
+  hxVid.addEventListener("play", () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(sync); });
+  hxVid.addEventListener("pause", () => cancelAnimationFrame(raf));
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) { hxVid.removeAttribute("autoplay"); hxVid.pause(); }
+  else {
+    hxVid.play().catch(() => {});
+    new IntersectionObserver(([e]) => { if (e.isIntersecting) hxVid.play().catch(() => {}); else hxVid.pause(); }).observe(hxVid);
+  }
+}
 })();
