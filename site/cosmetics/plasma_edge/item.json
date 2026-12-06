@@ -6,7 +6,7 @@
  "colourable": false,
  "defaultColor": null,
  "partner": null,
- "description": "Your sword as a humming violet energy blade with light pulsing up the edge. Shows on swords you hold, on your screen.",
+ "description": "Your sword as a humming violet energy blade with light pulsing up the edge. Shows on swords and tools you hold, on your screen.",
  "animation": {
   "frames": 24,
   "frametime": 1.5,

@@ -1,6 +1,25 @@
 {
- "version": "3.4.0",
+ "version": "3.5.0",
  "entries": [
+  {
+   "id": "v3.5.0",
+   "title": "v3.5.0",
+   "date": "2026-12-06",
+   "dateText": "6 Dec 2026",
+   "summary": "The Evade Redline set, item skins on every tool, smarter search and cleaner notifications.",
+   "items": [
+    "Evade Redline set: a red and black armour outfit, wings, cap, mask, aura and blade to match the Redline Cloak, plus a red trail, a lightning kill effect and a rising win effect. All free, and bundled in the store.",
+    "Skins on every tool: every item skin now has a form for pickaxes, axes, shovels, hoes, maces and spears, not just swords.",
+    "Smaller wings: every pair of wings is drawn at three quarters of its old size, in game, in the Wardrobe and on the website.",
+    "Take off all: one button in the Wardrobe takes every cosmetic off, and the same button puts them all back.",
+    "Search: menu search ranks results, finds individual settings and keys, forgives typos and highlights what matched. Type @changed to list every setting you have changed.",
+    "Keybinds: a new Keyboard view shows which keys are free, in use or shared, counts Evade's own clashes apart from other mods', and suggests easy free keys while you pick one.",
+    "Notifications: they slide in solidly from the right, use the right colours, wrap long messages, and keybind toasts update in place instead of stacking.",
+    "Combat and Replay: cosmetics hide in combat by default, and Replay saves off the network thread with a size cap, so recording no longer causes lag.",
+    "Colour Vision setting in Client Settings, and the launcher's update screen has a Cancel button. Launcher 2.12.0 updates itself."
+   ],
+   "url": "https://evadeclient.com/changelog#v3.5.0"
+  },
   {
    "id": "v3.4.0",
    "title": "v3.4.0",
@@ -74,19 +93,6 @@
     "Wardrobe: the grid scrolls a whole row at a time, so no card is left cut in half."
    ],
    "url": "https://evadeclient.com/changelog#v3.2.0"
-  },
-  {
-   "id": "v3.1.8",
-   "title": "v3.1.8",
-   "date": "2026-12-03",
-   "dateText": "3 Dec 2026",
-   "summary": "Small polish for the Wardrobe, HUD editor and emote wheel.",
-   "items": [
-    "Wardrobe: the header has an icon tile, like every other screen.",
-    "HUD editor: in Add widget, the row the preview is showing has a red edge.",
-    "Emote wheel: the number chips are solid with a faint rim, so they read over bright ground."
-   ],
-   "url": "https://evadeclient.com/changelog#v3.1.8"
   }
  ]
 }

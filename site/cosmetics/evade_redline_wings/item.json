@@ -1,0 +1,15 @@
+{
+ "id": "evade_redline_wings",
+ "name": "Evade Redline Wings",
+ "slot": "WINGS",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "Black blade-wings edged in red, streaks of light racing out along every blade to the glowing tips, with black chains and red gems swinging from them.",
+ "animation": {
+  "frames": 8,
+  "frametime": 3.6,
+  "interpolate": true
+ }
+}

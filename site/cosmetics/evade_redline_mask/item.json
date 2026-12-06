@@ -1,0 +1,15 @@
+{
+ "id": "evade_redline_mask",
+ "name": "Evade Redline Mask",
+ "slot": "MASK",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "A black carbon half-mask with red vents that glow as you breathe, streaks racing over it and the Evade mark on the chin.",
+ "animation": {
+  "frames": 16,
+  "frametime": 1.5,
+  "interpolate": true
+ }
+}

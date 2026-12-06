@@ -1,0 +1,27 @@
+{
+ "id": "evade_redline_trail",
+ "name": "Evade Redline Trail",
+ "slot": "TRAIL",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "A streak of red light races out behind you, white-hot at your feet and burning down to deep red, like the motion lines on the Evade mark.",
+ "fx": {
+  "type": "trail",
+  "particle": "soft",
+  "size": 0.75,
+  "life": 0.9,
+  "fade": 0.3,
+  "sizeEnd": 0.25,
+  "gravity": 0.0,
+  "pattern": "comet",
+  "colors": [
+   "#FFE2E0",
+   "#FF5B69",
+   "#E11D2E",
+   "#9C1420"
+  ],
+  "rate": 16
+ }
+}
