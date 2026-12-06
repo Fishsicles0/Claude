@@ -14,6 +14,10 @@ public final class WhatsNew {
     public record Release(String version, String date, String headline, List<String> points) {}
 
     public static final List<Release> RELEASES = List.of(
+            new Release("v3.5.1", "6 Dec 2026", "Cosmetics fit properly: no skin showing through, and flat tool skins.", List.of(
+                    "Your skin no longer shows through outfits: the armour closes its gaps and your skin's outer layer stays under it",
+                    "Hats and masks sit just clear of your skin, so they no longer flicker",
+                    "Item skins on pickaxes, axes, shovels, hoes, maces and spears are flat like the vanilla tools")),
             new Release("v3.5.0", "6 Dec 2026", "Evade 3.5: the Evade Redline set, skins on every tool and cleaner notifications.", List.of(
                     "New Evade Redline set: armour, wings, cap, mask, aura, blade and red lightning effects, all free",
                     "Item skins now cover pickaxes, axes, shovels, hoes, maces and spears, not just swords",
