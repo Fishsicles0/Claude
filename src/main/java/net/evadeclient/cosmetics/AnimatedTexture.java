@@ -66,7 +66,8 @@ public final class AnimatedTexture {
     public final Identifier id;
     public final int frameW, frameH, frames;
     private final Spec spec;
-    private final NativeImage strip;            // null for a still texture (the GPU copy is all there is)
+    private final int[] strip;                  // the frames as raw pixels (null for a still texture: the GPU copy is all there is)
+    private int[] blend;                         // scratch for a blended frame
     private final NativeImageBackedTexture tex;
     private int shownKey = -1;
     private long lastFrameNo = -1;
@@ -92,8 +93,9 @@ public final class AnimatedTexture {
             if (spec != null && n > 1 && aspect > 0 && Math.abs(fh - w * aspect) > 0.51f)
                 throw new IOException("frame is " + w + "x" + fh + ", the model's UV space wants " + w + "x" + Math.round(w * aspect));
             boolean partial = false;
-            for (int y = 0; y < h && !partial; y++) for (int x = 0; x < w; x++) {
-                int al = img.getColorArgb(x, y) >>> 24;
+            int[] raw = img.copyPixelsAbgr();             // one bulk read; alpha is the top byte in either order
+            for (int c : raw) {
+                int al = c >>> 24;
                 if (al > 12 && al < 243) { partial = true; break; }
             }
             this.partialAlpha = partial;
@@ -108,7 +110,8 @@ public final class AnimatedTexture {
                 tex = new NativeImageBackedTexture(() -> name, img);
                 uploads = 1;
             } else {
-                strip = img;
+                strip = raw;
+                img.close();
                 tex = new NativeImageBackedTexture(() -> name, w, fh, false);
                 copyFrame(0, 0, 0);
             }
@@ -192,8 +195,8 @@ public final class AnimatedTexture {
         Step cur = order.get(i), next = order.get((i + 1) % order.size());
         int a = cur.frame(), b = next.frame(), step = 0, steps = 1;
         if (spec.interpolate() && a != b) {
-            // a few blend steps per frame: about 60 changes a second at most, smooth to the eye, cheap to upload
-            steps = Math.max(2, Math.min(16, Math.round(cur.ticks() * 3)));
+            // a few blend steps per frame: about 30 changes a second, smooth to the eye, cheap to upload
+            steps = Math.max(2, Math.min(12, Math.round(cur.ticks() * 1.5f)));
             step = (int) Math.min(steps - 1, Math.floor(t / cur.ticks() * steps));
         }
         int key = (a * MAX_FRAMES + b) * 16 + step;
@@ -203,23 +206,30 @@ public final class AnimatedTexture {
         copyFrame(a, b, step / (float) steps);
     }
 
-    /** Fills the frame texture with frame {@code a} blended toward {@code b} by {@code f}, and uploads it once. */
+    /**
+     * Fills the frame texture with frame {@code a} blended toward {@code b} by {@code f}, and uploads it once. Works on
+     * plain int arrays and writes the frame into the texture's memory in one bulk copy (per-pixel get/set calls were
+     * slow enough to cost real frame rate with many animated items on screen).
+     */
     private void copyFrame(int a, int b, float f) {
         NativeImage dst = tex.getImage();
         if (dst == null || strip == null) return;
-        int ya = a * frameH, yb = b * frameH;
+        int n = frameW * frameH, oa = a * n, ob = b * n;
+        java.nio.IntBuffer out = org.lwjgl.system.MemoryUtil.memIntBuffer(dst.imageId(), n);
         if (f <= 0f || a == b) {
-            strip.copyRect(dst, 0, ya, 0, 0, frameW, frameH, false, false);
+            out.put(strip, oa, n);
         } else {
+            if (blend == null) blend = new int[n];
             int wb = Math.round(f * 256), wa = 256 - wb;
-            for (int y = 0; y < frameH; y++) for (int x = 0; x < frameW; x++) {
-                int ca = strip.getColorArgb(x, ya + y), cb = strip.getColorArgb(x, yb + y);
-                int r = ((ca >>> 24) * wa + (cb >>> 24) * wb) >> 8;
-                int g = (((ca >> 16) & 255) * wa + ((cb >> 16) & 255) * wb) >> 8;
-                int bl = (((ca >> 8) & 255) * wa + ((cb >> 8) & 255) * wb) >> 8;
-                int al = ((ca & 255) * wa + (cb & 255) * wb) >> 8;
-                dst.setColorArgb(x, y, r << 24 | g << 16 | bl << 8 | al);
+            int[] px = strip, bl = blend;
+            for (int i = 0; i < n; i++) {
+                int ca = px[oa + i], cb = px[ob + i];
+                if (ca == cb) { bl[i] = ca; continue; }
+                int rb = (((ca & 0x00ff00ff) * wa + (cb & 0x00ff00ff) * wb) >>> 8) & 0x00ff00ff;
+                int ag = (((ca >>> 8) & 0x00ff00ff) * wa + ((cb >>> 8) & 0x00ff00ff) * wb) & 0xff00ff00;
+                bl[i] = rb | ag;
             }
+            out.put(bl, 0, n);
         }
         tex.upload();
         uploads++;

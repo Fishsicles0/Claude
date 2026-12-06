@@ -151,10 +151,28 @@ public final class CosmeticsEngine {
         net.minecraft.component.type.EquippableComponent eq = s.equippedChestStack.get(DataComponentTypes.EQUIPPABLE);
         d.chestArmour = eq != null && eq.slot() == net.minecraft.entity.EquipmentSlot.CHEST && eq.assetId().isPresent()
                 && !s.equippedChestStack.contains(DataComponentTypes.GLIDER);
-        if (d.chestArmour) d.hide(Slot.OUTFIT);        // a full-body set never fights real armour
+        if (d.shows(Slot.OUTFIT) && l.get(Slot.OUTFIT) != null) {
+            if (module.outfitsOverArmour.get()) {
+                // the outfit is the armour you see: real armour pieces would poke through it, so they are left out of
+                // this frame's picture (elytra, heads and pumpkins stay). Back items then sit as on a bare chest.
+                s.equippedHeadStack = armourOrKeep(s.equippedHeadStack);
+                s.equippedChestStack = armourOrKeep(s.equippedChestStack);
+                s.equippedLegsStack = armourOrKeep(s.equippedLegsStack);
+                s.equippedFeetStack = armourOrKeep(s.equippedFeetStack);
+                d.chestArmour = false;
+                d.hide(Slot.HAT).hide(Slot.MASK);          // the outfit has its own helm
+            } else if (d.chestArmour) d.hide(Slot.OUTFIT);
+        }
         Loadout.Worn capeWorn = l.get(Slot.CAPE) != null ? l.get(Slot.CAPE) : l.get(Slot.BACK);
         CosmeticMotion.update(d, p, s, capeWorn == null ? null : CosmeticsCatalog.get(capeWorn.id()));
         return d;
+    }
+
+    /** Empty for a worn armour piece (it has an equipment model), the stack itself for anything else. */
+    private static net.minecraft.item.ItemStack armourOrKeep(net.minecraft.item.ItemStack st) {
+        if (st == null || st.isEmpty() || st.contains(DataComponentTypes.GLIDER)) return st;
+        net.minecraft.component.type.EquippableComponent e = st.get(DataComponentTypes.EQUIPPABLE);
+        return e != null && e.assetId().isPresent() ? net.minecraft.item.ItemStack.EMPTY : st;
     }
 
     /** The latest per-frame data for a player (tests: motion state), or null. */

@@ -3673,14 +3673,14 @@
    "partner": null,
    "colourable": false,
    "defaultColor": null,
-   "description": "A retro chrome lava lamp: warm wax blobs rise, stretch, merge and sink in glowing liquid.",
+   "description": "A chrome rocket lava lamp glowing in a dark room: wax blobs swell, rise, stretch and sink through warm liquid.",
    "assets": {
     "files": {
-     "item.json": "aa4d383ba459e9864720777a81618347470e8196ba24a8d43f3804e7396dd9cd",
+     "item.json": "4a78fe2d61a856f20464b2527ca4906f55ced8d870d235c62634f2bc5461bf74",
      "model.json": "bddff3463d77dd7838167cd40a59378ee9cff83a67c9c0e3214e2d6d5461676d",
-     "texture.png": "ffcae3b58376366c6dfee77e1c6443a79b5ec6f128a211819e8ea37db7fe42f9",
-     "emissive.png": "71c46cf35cb9751292f57c7db0174d3f515e0fd3b4c93003fdd435fa7a8384c1",
-     "thumb.png": "f7b85fb7960d8cf312090e8cbde937dbcbb75694276736b299aa683b4501c0c6"
+     "texture.png": "985983ef4e2df8a998666d1c5deffbe8fbf45c15cf310fac9ddeeaf455309ae5",
+     "emissive.png": "dae68c8ce65c60891fd9655b68582391201950d6756e607204c298482d13770b",
+     "thumb.png": "82b4c58b6c7e4a9279ff987aafcaefab10f5fcb26afc44b25a9d0070b333738d"
     }
    }
   },
