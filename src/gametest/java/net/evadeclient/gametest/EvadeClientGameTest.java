@@ -42,6 +42,9 @@ public class EvadeClientGameTest implements FabricClientGameTest {
     private void runAll(ClientGameTestContext ctx) {
         if (Boolean.getBoolean("evade.footage")) { Footage.film(ctx); return; } // scripts/film-footage.sh
         if (Boolean.getBoolean("evade.sitescenes")) { SiteScenes.run(ctx); return; } // website feature-row scenes (SiteScenes)
+        if (System.getProperty("evade.toastvideo") != null) { ToastShots.video(ctx); return; } // -Devade.toastvideo=new|old
+        if (Boolean.getBoolean("evade.toastframes")) { ToastShots.frames(ctx); return; }
+        if (Boolean.getBoolean("evade.toastshot")) { ToastShots.run(ctx); return; } // JAVA_TOOL_OPTIONS=-Devade.toastshot=true
         if (Boolean.getBoolean("evade.wardrobeshot")) { WardrobeShots.run(ctx); return; } // JAVA_TOOL_OPTIONS=-Devade.wardrobeshot=true
         if (Boolean.getBoolean("evade.menushot")) { menuShots(ctx); return; }      // ./gradlew runClientGameTest -PmenuShot
         if (Boolean.getBoolean("evade.titleshots")) { TitleScreenTest.shots(ctx); return; } // JAVA_TOOL_OPTIONS=-Devade.titleshots=true

@@ -495,13 +495,13 @@ public final class SocialClient {
                 }
             }
             case "friend.request" -> {
-                if (social) Notifications.push("Friend request", who(SocialState.obj(o, "from")) + " wants to be friends", Notifications.Level.SUCCESS, 6000);
+                if (social) { Notifications.push("Friend request", who(SocialState.obj(o, "from")) + " wants to be friends", Notifications.Level.SUCCESS, 8000); Notifications.chime(); }
             }
             case "friend.accepted" -> {
                 if (social) Notifications.push("Friends", who(SocialState.obj(o, "friend")) + " accepted your friend request", Notifications.Level.SUCCESS, 5000);
             }
             case "party.invite" -> {
-                if (social) Notifications.push("Party invite", who(SocialState.obj(o, "from")) + " invited you: .party accept", Notifications.Level.SUCCESS, 8000);
+                if (social) { Notifications.push("Party invite", who(SocialState.obj(o, "from")) + " invited you: .party accept", Notifications.Level.SUCCESS, 10_000); Notifications.chime(); }
             }
             case "party.joined" -> {
                 if (social) Notifications.push("Party", who(SocialState.obj(o, "member")) + " joined the party", true);

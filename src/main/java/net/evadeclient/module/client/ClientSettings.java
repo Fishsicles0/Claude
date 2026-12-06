@@ -59,6 +59,8 @@ public class ClientSettings extends Module {
             .describe("Shows the game’s and other mods' pop-up messages (like \"World saved\") in Evade’s toast style."));
     public final BooleanSetting toggleMessages = add(new BooleanSetting("Keybind Messages", true)
             .describe("Shows a small pop-up when you turn a mod on or off with its key."));
+    public final BooleanSetting toastSounds = add(new BooleanSetting("Notification Sounds", true)
+            .describe("Plays a soft chime when a pop-up needs an answer, like a world invite, party invite or friend request."));
 
     public ClientSettings() {
         super("Client Settings", "Menu key, theme, accent colour, blur, animations.", Category.CLIENT);

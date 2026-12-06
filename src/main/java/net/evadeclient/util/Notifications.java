@@ -38,10 +38,12 @@ public final class Notifications {
     }
 
     private static final class Toast {
-        final String title, text;
-        final Level level;
+        String title, text;
+        Level level;
         List<Action> actions = List.of();
         final long life;
+        /** Set for a mod turned on or off with its key: pressing it again updates this toast in place. */
+        String toggleKey;
         long start, paused;
         int count = 1;
         float y = Float.NaN, alpha = 1f;
@@ -54,10 +56,10 @@ public final class Notifications {
     }
 
     private static final List<Toast> toasts = new ArrayList<>();
-    private static final long LIFE = 2200, MERGE_MS = 3000;
+    private static final long MERGE_MS = 3000, TOGGLE_LIFE = 1800;
     /** Longest a toast may stay up (server notifications ask for their own time). */
     public static final long MAX_LIFE = 15_000;
-    private static final int W = 260, MAX_W = 280, H = 44, GAP = 6, VISIBLE = 3, KEEP = 8;
+    private static final int W = 260, MAX_W = 280, H = 44, H2 = 58, GAP = 6, VISIBLE = 3, KEEP = 8;
     /** Within this many GUI px of the cursor a toast fades to {@link #NEAR_ALPHA} and its timer pauses. */
     private static final float NEAR = 24f, NEAR_ALPHA = 0.25f;
     private static long lastFrame;
@@ -71,11 +73,78 @@ public final class Notifications {
     private static final List<float[]> CHIPS = new ArrayList<>();
     private static final List<Runnable> CHIP_ACTIONS = new ArrayList<>();
     private static final List<Toast> CHIP_TOASTS = new ArrayList<>();
+    /** Whole toasts drawn last frame, in GUI px: a click on one (in a menu) dismisses it. */
+    private static final List<float[]> CARDS = new ArrayList<>();
+    private static final List<Toast> CARD_TOASTS = new ArrayList<>();
+
+    /** Tests only: when non-zero, the clock toasts age by (to film an entrance frame by frame). */
+    public static long clockForTests;
+
+    private static long now() { return clockForTests != 0 ? clockForTests : System.currentTimeMillis(); }
 
     private Notifications() {}
 
+    /**
+     * The everyday toast. {@code good} marks good news (green); otherwise the wording decides: a failure ("Couldn't
+     * install...") is an error, a refusal or a heads-up ("Disabled by this server", "Join a world first") a warning,
+     * and anything else neutral info. It stays up as long as it takes to read.
+     */
     public static void push(String title, String text, boolean good) {
-        push(title, text, good ? Level.SUCCESS : Level.INFO, LIFE);
+        String ti = title == null ? "" : title, te = text == null ? "" : text;
+        Level lv = good ? Level.SUCCESS : classify(ti, te);
+        push(ti, te, lv, readTime(ti, te, lv));
+    }
+
+    /** The level a not-good toast gets from its wording (see {@link #push(String, String, boolean)}). */
+    public static Level classify(String title, String text) {
+        String s = (title + " " + text).toLowerCase(java.util.Locale.ROOT).replace('\u2019', '\'');
+        for (String w : new String[]{"couldn't", "failed", "error", "rejected", "not redeemed", "crash"})
+            if (s.contains(w)) return Level.ERROR;
+        for (String w : new String[]{"can't", "by this server", "only works", "join a world", " first", "expired", "already",
+                "is full", "the most", "shares ", "key clash", "turn on ", "haven't", "isn't", "not a valid", "stopped",
+                "doesn't look", "kept for", "use a plain", "nobody got", "turned off after"})
+            if (s.contains(w)) return Level.WARN;
+        return Level.INFO;
+    }
+
+    /** How long a toast stays up: 1.8 s plus about a quarter second per word, 2.5 to 9 s; problems at least 4 s. */
+    public static long readTime(String title, String text, Level level) {
+        String all = (title + " " + text).trim();
+        int words = all.isEmpty() ? 0 : all.split("\\s+").length;
+        long ms = Math.max(2500, Math.min(9000, 1800 + 260L * words));
+        return level == Level.ERROR || level == Level.WARN ? Math.max(4000, ms) : ms;
+    }
+
+    /** A mod turned on or off with its key ("Zoom / On"): pressing it again updates the same toast instead of stacking. */
+    public static void toggle(String name, boolean on) {
+        String n = name == null ? "" : name;
+        long now = now();
+        synchronized (toasts) {
+            for (Toast t : toasts) {
+                if (n.equals(t.toggleKey) && t.age(now) < t.life) {
+                    t.text = on ? "On" : "Off";
+                    t.level = on ? Level.SUCCESS : Level.INFO;
+                    t.start = now - Math.min(t.age(now), Motion.duration(Motion.DUR_BASE)); // no second entrance
+                    t.paused = 0;
+                    return;
+                }
+            }
+            Toast t = new Toast(n, on ? "On" : "Off", on ? Level.SUCCESS : Level.INFO, now, TOGGLE_LIFE);
+            t.toggleKey = n;
+            toasts.add(t);
+            while (toasts.size() > KEEP) toasts.removeFirst();
+        }
+    }
+
+    /** A soft chime for a toast that asks for an answer (an invite, a friend request), unless sounds are off. */
+    public static void chime() {
+        var mods = net.evadeclient.EvadeClient.modules;
+        var cs = mods == null ? null : mods.get(net.evadeclient.module.client.ClientSettings.class);
+        if (cs != null && !cs.toastSounds.get()) return;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc == null) return;
+        mc.execute(() -> mc.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
+                net.minecraft.sounds.SoundEvents.NOTE_BLOCK_CHIME.value(), 1.5f, 0.35f)));
     }
 
     /** A toast with inline action chips (at most two, e.g. "Join" and "Dismiss"); they work while a screen is open. */
@@ -84,6 +153,7 @@ public final class Notifications {
         synchronized (toasts) {
             if (!toasts.isEmpty() && actions != null) toasts.getLast().actions = List.copyOf(actions.subList(0, Math.min(2, actions.size())));
         }
+        if (actions != null && !actions.isEmpty()) chime();
     }
 
     /**
@@ -100,6 +170,14 @@ public final class Notifications {
                 return true;
             }
         }
+        for (int i = CARDS.size() - 1; i >= 0; i--) {
+            float[] r = CARDS.get(i);
+            if (x >= r[0] && x < r[2] && y >= r[1] && y < r[3]) {
+                Toast t = CARD_TOASTS.get(i);
+                synchronized (toasts) { toasts.remove(t); }
+                return true;
+            }
+        }
         return false;
     }
 
@@ -108,10 +186,10 @@ public final class Notifications {
         long life = Math.max(500, Math.min(MAX_LIFE, lifeMs));
         String ti = title == null ? "" : title, te = text == null ? "" : text;
         Level lv = level == null ? Level.INFO : level;
-        long now = System.currentTimeMillis();
+        long now = now();
         synchronized (toasts) {
             for (Toast t : toasts) {
-                if (t.title.equals(ti) && t.text.equals(te) && t.level == lv && now - t.start < MERGE_MS + t.paused) {
+                if (t.toggleKey == null && t.title.equals(ti) && t.text.equals(te) && t.level == lv && now - t.start < MERGE_MS + t.paused) {
                     t.count++;
                     t.start = now; // restart its timer
                     t.paused = 0;
@@ -139,8 +217,8 @@ public final class Notifications {
 
     /** Draws the live toasts in HUD units (see {@link net.evadeclient.hud.Hud#scale()}). */
     public static void render(GuiGraphics ctx) {
-        long now = System.currentTimeMillis();
-        long frameDt = lastFrame == 0 ? 0 : Math.min(100, now - lastFrame);
+        long now = now();
+        long frameDt = lastFrame == 0 ? 0 : Math.max(0, Math.min(100, now - lastFrame));
         lastFrame = now;
         List<Toast> live;
         synchronized (toasts) {
@@ -179,28 +257,48 @@ public final class Notifications {
         float fade = Theme.fade;
         try {
             int shown = Math.min(VISIBLE, live.size());
-            if (bottomLane) top = sh - 16 - shown * (H + GAP) + GAP - (live.size() > shown ? 20 : 0);
+            int[] ws = new int[live.size()], hs = new int[live.size()];
+            int stackH = 0;
+            for (int i = live.size() - shown; i < live.size(); i++) {
+                Toast t = live.get(i);
+                String title = t.count > 1 ? t.title + "  \u00D7" + t.count : t.title;
+                ws[i] = cardWidth(tr, smooth, t, title, maxW);
+                hs[i] = lines(tr, smooth, t.text, textWidth(tr, smooth, t, ws[i])).size() > 1 ? H2 : H;
+                stackH += hs[i] + GAP;
+            }
+            // The title screens keep their copyright and version line along the bottom: the lane stops above it.
+            boolean titleScreen = mc.screen instanceof net.evadeclient.gui.EvadeTitleScreen || mc.screen instanceof net.minecraft.client.gui.screens.TitleScreen;
+            if (bottomLane) top = sh - (titleScreen ? 40 : 16) - stackH + GAP - (live.size() > shown ? 20 : 0);
+            CARDS.clear();
+            CARD_TOASTS.clear();
             float y = top;
             for (int i = live.size() - shown; i < live.size(); i++) { // newest at the bottom of the stack
                 Toast t = live.get(i);
                 long age = t.age(now);
-                int dIn = Motion.duration(Motion.DUR_BASE), dOut = Motion.duration(Math.round(Motion.DUR_BASE * 0.75f));
-                float in = dIn == 0 ? 1 : Motion.standard(Math.min(1, age / (float) dIn));
-                float out = dOut == 0 ? (age < t.life ? 1 : 0) : Motion.clamp01((t.life - age) / (float) dOut);
-                String title = t.count > 1 ? t.title + "  ×" + t.count : t.title;
-                int w = Math.min(maxW, Math.max(W, 56 + Math.max(UiFont.width(tr, title, Role.STRONG, smooth), UiFont.width(tr, t.text, Role.SMALL, smooth)) + 14));
-                // Reflow: each toast glides to its slot (a spring would need per-toast state; an exponential ease is
-                // frame-rate independent and settles in about 200 ms).
+                int w = ws[i], h = hs[i];
+                // Entrance and exit: the card stays solid and slides. In game it glides in from beyond the screen's
+                // right edge and back out; in a menu (inside the window) it moves a short way. Only the first and last
+                // few frames fade, so it never shows as a washed-out, see-through card with ghostly text.
+                int dIn = Motion.duration(260), dOut = Motion.duration(200);
+                float pin = dIn == 0 ? 1 : Motion.clamp01(age / (float) dIn);
+                float pout = dOut == 0 ? (age < t.life ? 0 : 1) : Motion.clamp01(1 - (t.life - age) / (float) dOut);
+                float in = 1 - (1 - pin) * (1 - pin) * (1 - pin);   // ease-out cubic: fast, then settles
+                float out = pout * pout * pout;                        // ease-in cubic: leaves quickly
+                float travel = menu ? 16 : w + (sw - laneRight) + 4;
+                float slide = Motion.decorative() ? (1 - in) * travel + out * travel : 0;
+                float aIn = Motion.decorative() ? Motion.clamp01(age / (float) Math.max(1, Motion.duration(menu ? 70 : 60)))
+                        : dIn == 0 ? 1 : Motion.clamp01(age / (float) dIn);
+                float aOut = Motion.decorative() ? Motion.clamp01((t.life - age) / (float) Math.max(1, Motion.duration(menu ? 70 : 60)))
+                        : dOut == 0 ? (age < t.life ? 1 : 0) : 1 - pout;
+                float vis = Math.min(aIn, aOut);
+                // Reflow: each toast glides to its slot (an exponential ease is frame-rate independent, ~200 ms).
                 if (Float.isNaN(t.y)) t.y = y;
                 else t.y += (y - t.y) * (Motion.level() == Motion.Level.OFF ? 1f : 1f - (float) Math.exp(-frameDt / 60.0));
-                float slide = Motion.decorative() ? (1 - in) * 24 : 0;
-                float exitUp = Motion.decorative() ? (1 - out) * -8 : 0;
-                float vis = Math.min(in, out);
                 float x = laneRight - w + slide;
-                float ty = t.y + exitUp;
+                float ty = t.y;
                 // Proximity fade: near the cursor a toast turns see-through and waits, so it never hides what the
                 // player is reaching for.
-                double ddx = Math.max(Math.max(x - mx, 0), mx - (x + w)), ddy = Math.max(Math.max(ty - my, 0), my - (ty + H));
+                double ddx = Math.max(Math.max(x - mx, 0), mx - (x + w)), ddy = Math.max(Math.max(ty - my, 0), my - (ty + h));
                 boolean near = menu && Math.hypot(ddx, ddy) < NEAR;
                 if (near) t.paused += frameDt;
                 float nearTarget = near ? NEAR_ALPHA : 1f;
@@ -209,14 +307,20 @@ public final class Notifications {
                 m.pushMatrix();
                 m.translate(Theme.snap(ctx, x), Theme.snap(ctx, ty));
                 try {
-                    drawToast(ctx, tr, smooth, t, title, w, now);
+                    String title = t.count > 1 ? t.title + "  \u00D7" + t.count : t.title;
+                    drawToast(ctx, tr, smooth, t, title, w, h, now);
+                    if (menu) {
+                        float sx0 = Theme.snap(ctx, x) * k, sy0 = Theme.snap(ctx, ty) * k;
+                        CARDS.add(new float[]{sx0, sy0, sx0 + w * k, sy0 + h * k});
+                        CARD_TOASTS.add(t);
+                    }
                     if (menu && !t.actions.isEmpty()) { // record the chips' screen rects for clicks
                         int cx = w - 10;
                         for (int a = t.actions.size() - 1; a >= 0; a--) {
                             Action act = t.actions.get(a);
                             int cw = chipWidth(tr, smooth, act.label());
                             cx -= cw;
-                            float sx = (Theme.snap(ctx, x) + cx) * k, sy = (Theme.snap(ctx, ty) + (H - CHIP_H) / 2f) * k;
+                            float sx = (Theme.snap(ctx, x) + cx) * k, sy = (Theme.snap(ctx, ty) + (h - CHIP_H) / 2f) * k;
                             CHIPS.add(new float[]{sx, sy, sx + cw * k, sy + CHIP_H * k});
                             CHIP_ACTIONS.add(act.run());
                             CHIP_TOASTS.add(t);
@@ -226,7 +330,7 @@ public final class Notifications {
                 } finally {
                     m.popMatrix();
                 }
-                y += (H + GAP) * Math.max(0.0f, out);
+                y += (h + GAP) * (1 - out);
             }
             if (live.size() > shown) {
                 Theme.fade = fade;
@@ -251,14 +355,44 @@ public final class Notifications {
         m.pushMatrix();
         m.translate(x, y);
         try {
-            drawToast(ctx, Minecraft.getInstance().font, !Theme.square, t, count > 1 ? title + "  \u00D7" + count : title, w,
-                    System.currentTimeMillis());
+            Font tr = Minecraft.getInstance().font;
+            int h = lines(tr, !Theme.square, t.text, textWidth(tr, !Theme.square, t, w)).size() > 1 ? H2 : H;
+            drawToast(ctx, tr, !Theme.square, t, count > 1 ? title + "  \u00D7" + count : title, w, h, System.currentTimeMillis());
         } finally {
             m.popMatrix();
         }
     }
 
-    private static void drawToast(GuiGraphics ctx, Font tr, boolean smooth, Toast t, String title, int w, long now) {
+    private static int cardWidth(Font tr, boolean smooth, Toast t, String title, int maxW) {
+        int chips = 0;
+        for (Action a : t.actions) chips += chipWidth(tr, smooth, a.label()) + 6;
+        return Math.min(maxW, Math.max(W, 56 + Math.max(UiFont.width(tr, title, Role.STRONG, smooth), UiFont.width(tr, t.text, Role.SMALL, smooth)) + 14 + chips));
+    }
+
+    private static int textWidth(Font tr, boolean smooth, Toast t, int w) {
+        int chips = 0;
+        for (Action a : t.actions) chips += chipWidth(tr, smooth, a.label()) + 6;
+        return w - (8 + 28 + 10) - 10 - chips;
+    }
+
+    /** {@code s} broken into at most two lines of {@code width} px; the second ends in an ellipsis if it still runs over. */
+    private static List<String> lines(Font tr, boolean smooth, String s, int width) {
+        if (s.isEmpty() || UiFont.width(tr, s, Role.SMALL, smooth) <= width) return List.of(s);
+        String[] words = s.split(" ");
+        StringBuilder first = new StringBuilder();
+        int i = 0;
+        for (; i < words.length; i++) {
+            String next = first.isEmpty() ? words[i] : first + " " + words[i];
+            if (UiFont.width(tr, next, Role.SMALL, smooth) > width && !first.isEmpty()) break;
+            first.setLength(0);
+            first.append(next);
+        }
+        if (i >= words.length) return List.of(fit(tr, first.toString(), Role.SMALL, smooth, width));
+        String rest = String.join(" ", java.util.Arrays.copyOfRange(words, i, words.length));
+        return List.of(fit(tr, first.toString(), Role.SMALL, smooth, width), fit(tr, rest, Role.SMALL, smooth, width));
+    }
+
+    private static void drawToast(GuiGraphics ctx, Font tr, boolean smooth, Toast t, String title, int w, int H, long now) {
         int status = switch (t.level) {
             case SUCCESS -> Tokens.OK;
             case WARN -> Tokens.WARN;
@@ -282,10 +416,13 @@ public final class Notifications {
         // The legibility floor: at a small device scale the lines step up a role so thin stems never break up.
         float k = Theme.deviceScale(ctx);
         Role titleRole = UiFont.floorRole(Role.STRONG, k), bodyRole = UiFont.floorRole(Role.SMALL, k);
-        boolean body = !t.text.isEmpty();
-        float titleY = body ? H / 2f - 6 : H / 2f, bodyY = H / 2f + 7;
+        List<String> body = t.text.isEmpty() ? List.of() : lines(tr, smooth, t.text, maxText);
+        float titleY = body.isEmpty() ? H / 2f : body.size() == 1 ? H / 2f - 6 : 13;
         UiFont.draw(ctx, tr, fit(tr, title, titleRole, smooth, maxText), tx, Math.round(UiFont.centredY(titleRole, titleY, smooth)), Tokens.N950, titleRole, smooth);
-        if (body) UiFont.draw(ctx, tr, fit(tr, t.text, bodyRole, smooth, maxText), tx, Math.round(UiFont.centredY(bodyRole, bodyY, smooth)), Tokens.N800, bodyRole, smooth);
+        for (int i = 0; i < body.size(); i++) {
+            float bodyY = body.size() == 1 ? H / 2f + 7 : 28 + i * 12;
+            UiFont.draw(ctx, tr, body.get(i), tx, Math.round(UiFont.centredY(bodyRole, bodyY, smooth)), Tokens.N800, bodyRole, smooth);
+        }
         // Action chips, right-aligned: the last one is the primary verb (accent text), the others ghost.
         int cx = w - 10;
         for (int a = t.actions.size() - 1; a >= 0; a--) {

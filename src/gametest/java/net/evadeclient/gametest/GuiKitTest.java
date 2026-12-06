@@ -190,6 +190,35 @@ public final class GuiKitTest {
         List<String> toasts = ctx.computeOnClient(c -> Notifications.snapshot());
         check(toasts.size() == 4 && toasts.getFirst().equals("Server rules|This server turns Freelook off|3"),
                 "Toasts: three identical pushes merge into one toast with a x3 count (" + toasts + ")");
+        // Notifications 2.0: a keybind's on/off pill flips in place; wording picks the level; reading time scales.
+        List<String> pills = ctx.computeOnClient(c -> {
+            Notifications.clear();
+            Notifications.toggle("Zoom", true);
+            Notifications.toggle("Zoom", false);
+            Notifications.toggle("Zoom", true);
+            List<String> out = Notifications.snapshot();
+            Notifications.clear();
+            return out;
+        });
+        check(pills.equals(List.of("Zoom|On|1")), "Toasts: pressing a mod's key again updates its On/Off toast instead of stacking (" + pills + ")");
+        check(Notifications.classify("Couldn’t install Sodium", "Modrinth didn’t answer") == Notifications.Level.ERROR
+                        && Notifications.classify("Freelook", "Disabled by this server") == Notifications.Level.WARN
+                        && Notifications.classify("Friends", "Dex went offline") == Notifications.Level.INFO,
+                "Toasts: a failure reads as an error, a refusal as a warning, other news as info");
+        check(Notifications.readTime("Zoom", "On", Notifications.Level.INFO) < Notifications.readTime("Key clash",
+                        "Zoom and Freelook share C; Party Ping and Drop share R. Change one on the Keybinds page.", Notifications.Level.WARN),
+                "Toasts: a longer message stays up longer");
+        ctx.runOnClient(c -> {
+            Notifications.clear();
+            Notifications.push("Server rules", "This server turns Freelook off", Notifications.Level.WARN, 8000);
+            Notifications.push("Server rules", "This server turns Freelook off", Notifications.Level.WARN, 8000);
+            Notifications.push("Server rules", "This server turns Freelook off", Notifications.Level.WARN, 8000);
+            Notifications.push("Zoom enabled", "Hold Z to zoom", Notifications.Level.SUCCESS, 8000);
+            Notifications.push("World invite", "Dex invited you to “Island”", Notifications.Level.INFO, 8000,
+                    List.of(new Notifications.Action("Dismiss", () -> {}), new Notifications.Action("Join", () -> {})));
+            Notifications.push("Backup failed", "Couldn’t reach the server", Notifications.Level.ERROR, 8000);
+        });
+        ctx.waitTicks(8);
         ctx.takeScreenshot("kit-toasts-menu");
         ctx.setScreen(() -> null);
         ctx.waitTicks(4);

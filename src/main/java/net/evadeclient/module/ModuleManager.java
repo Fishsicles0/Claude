@@ -358,7 +358,7 @@ public class ModuleManager {
                     continue;
                 }
                 m.toggle();
-                if (cs.toggleMessages.get()) Notifications.push(m.getName(), m.isEnabled() ? "Enabled" : "Disabled", m.isEnabled());
+                if (cs.toggleMessages.get()) Notifications.toggle(m.getName(), m.isEnabled());
             }
         }
         releaseHeld(mc);
