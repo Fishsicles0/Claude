@@ -254,6 +254,8 @@ public final class MenuV3Test {
             // Keybinds keyboard map: R lists Party ping (its default) and anything else on R.
             int onR = ctx.computeOnClient(c -> new net.evadeclient.gui.KeybindsScreen(null).pickKeyForTest(InputConstants.KEY_R));
             check(onR >= 1, "Keybinds map: picking R lists what's on it (" + onR + ")");
+            String freeKeys = ctx.computeOnClient(c -> new net.evadeclient.gui.KeybindsScreen(null).freeNearHandForTest());
+            check(!freeKeys.isEmpty() && !freeKeys.matches(".*\\bR\\b.*"), "Keybinds: free keys near the hand are suggested, none in use (" + freeKeys + ")");
 
             // 5. Toasts sit below the window's close button.
             ctx.runOnClient(c -> {
