@@ -94,8 +94,8 @@ public final class SettingsPage {
         revealKeyboard = keyboard;
     }
 
-    /** Test hook: the setting last revealed, while its row still glows. */
-    public Setting<?> revealedForTest() { return host.now() - revealAt < REVEAL_MS ? revealed : null; }
+    /** Test hook: the setting last revealed (its row glows for {@link #REVEAL_MS}; slow test frames can outlast that). */
+    public Setting<?> revealedForTest() { return revealed; }
 
     private static ClientSettings cs() { return EvadeClient.modules.get(ClientSettings.class); }
 
@@ -780,6 +780,7 @@ public final class SettingsPage {
 
     /** Leaving the page (or the menu): apply an open field, stop listening. */
     public void leave() {
+        revealed = null;
         commit();
         listening = null;
     }

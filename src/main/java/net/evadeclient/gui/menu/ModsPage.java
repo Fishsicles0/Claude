@@ -114,9 +114,10 @@ public final class ModsPage {
         boolean settingsFirst = false;
         if (searching) {
             // Search results: the best mods first (ranked, one list), and the settings that match as their own rows.
-            setHits = new ArrayList<>(MenuSearch.settings(host.search(), MAX_SETTING_HITS));
+            boolean changedView = MenuSearch.changedQuery(host.search());
+            setHits = new ArrayList<>(MenuSearch.settings(host.search(), changedView ? 400 : MAX_SETTING_HITS));
             if (host.enabledOnly()) setHits.removeIf(hh -> hh.mod().getCategory() != Category.CLIENT && !hh.mod().isEnabled());
-            if (!mods.isEmpty()) sections.put(MenuSearch.fuzzy(host.search()) ? "CLOSE MATCHES" : "MODS", mods);
+            if (!mods.isEmpty()) sections.put(MenuSearch.fuzzy(host.search()) ? "CLOSE MATCHES" : changedView ? "MODS WITH CHANGES" : "MODS", mods);
             settingsFirst = !setHits.isEmpty() && (mods.isEmpty() || setHits.get(0).score() > MenuSearch.topModuleScore(mods, host.search()) * 3 / 2);
         } else if (grouped) {
             if (!searching) {
@@ -175,7 +176,7 @@ public final class ModsPage {
 
     /** The SETTINGS results: a header, then one row per setting. Returns the y below them. */
     private int settingSection(List<MenuSearch.SettingHit> hits, int x, int y, int w, int rh) {
-        items.add(new Item(K_HEADER, null, "SETTINGS", String.valueOf(hits.size()), x, y, w, HEADER_H - 2));
+        items.add(new Item(K_HEADER, null, MenuSearch.changedQuery(host.search()) ? "CHANGED SETTINGS" : "SETTINGS", String.valueOf(hits.size()), x, y, w, HEADER_H - 2));
         y += HEADER_H - 2;
         for (MenuSearch.SettingHit hh : hits) {
             items.add(new Item(K_SET, hh.mod(), null, null, x, y, w, rh, hh.setting()));
@@ -323,7 +324,8 @@ public final class ModsPage {
     private void empty(Kit k, int cx, int y) {
         String q = host.search().trim();
         String title, line;
-        if (!q.isEmpty()) { title = "No mods match “" + q + "”"; line = host.enabledOnly() ? "Only enabled mods are shown: try All." : "Try fewer words, or a setting’s name."; }
+        if (MenuSearch.changedQuery(q)) { title = "Nothing changed yet"; line = "Every setting is at Evade’s default."; }
+        else if (!q.isEmpty()) { title = "No mods or settings match “" + q + "”"; line = host.enabledOnly() ? "Only enabled mods are shown: try All." : "Try fewer words, or type @changed to see what you’ve changed."; }
         else if (host.enabledOnly()) { title = "Nothing enabled here"; line = "Switch the filter back to All to see every mod."; }
         else if (host.page() == MenuPage.PINNED) { title = "Nothing pinned yet"; line = "Click the star next to a mod’s name to pin it."; }
         else { title = "Nothing here yet"; line = null; }
@@ -495,7 +497,11 @@ public final class ModsPage {
                 Tokens.E2.noAmbient().withFill(Theme.lerpColor(Tokens.N150, Tokens.N200, hov)), hov, k.mx - x);
         Paint.ring(k.ctx, x, y + press, x + w, y + h + press, Tokens.R_MD, Theme.alpha(0xFFFFFFFF, 0.06f + 0.06f * hov), 1);
         if ((s & Kit.FOCUSED) != 0) Paint.focusRing(k, x, y, x + w, y + h, Tokens.R_MD, Tokens.FOCUS_RING);
-        k.hit(id, x, y, x + w, y + h, (b, mx, my) -> { if (b == 0 || b == 1) host.openSetting(mod, st); }, true);
+        // Click (or right-click) goes to it; middle-click puts a changed setting back to Evade's default, as on its page.
+        k.hit(id, x, y, x + w, y + h, (b, mx, my) -> {
+            if (b == GLFW.GLFW_MOUSE_BUTTON_MIDDLE && MenuSearch.changed(st)) { st.reset(); EvadeClient.config.save(); }
+            else if (b == 0 || b == 1) host.openSetting(mod, st);
+        }, true);
         rects.put(id, new int[]{x, y, x + w, y + h});
         float cy = y + h / 2f + press;
         boolean client = mod.getCategory() == Category.CLIENT;
@@ -539,7 +545,11 @@ public final class ModsPage {
             named(k, name, tx, cy, Tokens.N950, nr);
         }
         String d = st.getDescription();
-        k.tooltip(id, where, d != null && !d.isEmpty() ? d : "Click to go to it", x, y, x + w, y + h);
+        String tip = d != null && !d.isEmpty() ? d : "Click to go to it";
+        if (MenuSearch.changed(st)) tip += "  ·  Changed from Evade’s default (middle-click resets it)";
+        k.tooltip(id, where, tip, x, y, x + w, y + h);
+        // A changed setting carries the same accent dot as on its page.
+        if (MenuSearch.changed(st)) Paint.circle(k.ctx, x + 8, cy, 4, Tokens.A500);
     }
 
     private void compact(Kit k, Module mod, int x, int y, int w, int h) {

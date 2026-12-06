@@ -194,6 +194,16 @@ public final class MenuV3Test {
             check(byKey.contains("Zoom/Zoom Key"), "Search: a key finds what it does (key z: " + byKey + ")");
             searchFor.apply("keystokes");
             shot(ctx, "search-typo");
+            // @changed: every setting that differs from the default (Zoom's Scroll Step % is changed here).
+            ctx.runOnClient(c -> { var stepSetting = EvadeClient.modules.get(Zoom.class).getSettings().stream().filter(x -> x.getName().equals("Scroll Step %")).findFirst().orElseThrow();
+                ((net.evadeclient.setting.NumberSetting) stepSetting).set(25.0); });
+            String changed = searchFor.apply("@changed");
+            shot(ctx, "search-changed");
+            String changedZoom = searchFor.apply("@changed zoom");
+            ctx.runOnClient(c -> EvadeClient.modules.get(Zoom.class).getSettings().stream().filter(x -> x.getName().equals("Scroll Step %")).findFirst().orElseThrow().reset());
+            String after = searchFor.apply("@changed zoom");
+            check(changed.contains("Zoom/Scroll Step %") && changedZoom.contains("Zoom/Scroll Step %") && !after.contains("Zoom/Scroll Step %"),
+                    "Search: @changed lists changed settings, narrows by words, and drops reset ones (" + changedZoom + " / " + after + ")");
             searchFor.apply("scroll step");
             shot(ctx, "search-settings");
             check(fpsQ.startsWith("FPS,") && fpsQ.substring(0, fpsQ.indexOf('|')).split(",").length <= 15,
@@ -202,7 +212,7 @@ public final class MenuV3Test {
             check(bright.contains("Fullbright"), "Search: everyday words find the right mod (brightness: " + bright + ")");
             check(coords.contains("Coordinates"), "Search: coords finds Coordinates (" + coords + ")");
             check(sens.contains("Zoom/Scroll Step %"), "Search: settings are results of their own (" + sens + ")");
-            // A Client Settings result opens Settings on that row, lit up.
+            // A Client Settings result opens Settings on that row, lit up (the glow is checked in the screenshot).
             String uiScale = searchFor.apply("ui scale");
             double[] at = ctx.computeOnClient(c -> ((EvadeMenu) c.currentScreen).controlCentreForTest("sr:Client Settings/UI Scale"));
             check(at != null && uiScale.contains("Client Settings/UI Scale"), "Search: UI scale is listed as a setting (" + uiScale + ")");

@@ -24,6 +24,7 @@ import java.util.Map;
  *   <li>Typos still find things: when nothing matches exactly, one wrong, missing, extra or swapped letter per word
  *   is forgiven (two for long words), so "keystokes" finds Keystrokes and "crosshiar" Crosshair.</li>
  *   <li>Setting hits are their own results ("Zoom › Smooth zoom"), so a setting is one click away.</li>
+ *   <li>"@changed" lists every setting you've changed from Evade's default (more words narrow it).</li>
  * </ul>
  *
  * Pure text work, no drawing: the index is rebuilt only when the module or setting count changes, and a query is
@@ -143,10 +144,31 @@ public final class MenuSearch {
 
     // ------------------------------------------------------------------ scoring
 
-    /** The words of a query (lower case). */
+    /** The word that lists every setting you have changed from Evade's default (with any other words filtering it). */
+    public static final String CHANGED = "@changed";
+
+    /** Whether {@code query} asks for changed settings ("@changed", optionally with more words). */
+    public static boolean changedQuery(String query) {
+        String q = norm(query);
+        return q.equals(CHANGED) || q.startsWith(CHANGED + " ");
+    }
+
+    /** The words of a query (lower case), without the {@link #CHANGED} word. */
     static String[] words(String query) {
         String q = norm(query);
+        if (q.equals(CHANGED)) return new String[0];
+        if (q.startsWith(CHANGED + " ")) q = q.substring(CHANGED.length() + 1);
         return q.isEmpty() ? new String[0] : q.split(" ");
+    }
+
+    /** A setting that differs from Evade's default and that the player can see and change. */
+    public static boolean changed(Setting<?> st) {
+        return !st.isHidden() && !(st instanceof StatusSetting) && !st.isDefault();
+    }
+
+    private static boolean anyChanged(Module mod) {
+        for (Setting<?> st : mod.getSettings()) if (changed(st)) return true;
+        return false;
     }
 
     /**
@@ -278,13 +300,14 @@ public final class MenuSearch {
         if (!query.equals(lastQuery)) {
             lastQuery = query;
             String[] w = words(query);
-            lastFuzzy = w.length > 0 && !anyExact(w);
+            lastFuzzy = w.length > 0 && !changedQuery(query) && !anyExact(w);
         }
         return lastFuzzy;
     }
 
     /** Whether {@code mod} is a result for {@code query} (typos forgiven only when nothing matches as typed). */
     public static boolean matches(Module mod, String query) {
+        if (changedQuery(query) && !anyChanged(mod)) return false;
         String[] w = words(query);
         if (w.length == 0) return true;
         return scoreModule(mod, w, false) > 0 || fuzzy(query) && scoreModule(mod, w, true) > 0;
@@ -293,7 +316,8 @@ public final class MenuSearch {
     /** Mods for {@code query}, best first (ties keep {@code mods}' order). */
     public static List<Module> rank(List<Module> mods, String query) {
         String[] w = words(query);
-        if (w.length == 0) return mods;
+        if (changedQuery(query)) mods = mods.stream().filter(MenuSearch::anyChanged).toList();
+        if (w.length == 0) return new ArrayList<>(mods);
         boolean fz = fuzzy(query);
         Map<Module, Integer> sc = new HashMap<>();
         List<Module> out = new ArrayList<>();
@@ -331,16 +355,18 @@ public final class MenuSearch {
      */
     public static List<SettingHit> settings(String query, int limit) {
         String[] w = words(query);
+        boolean onlyChanged = changedQuery(query);
         List<SettingHit> out = new ArrayList<>();
-        if (w.length == 0) return out;
+        if (w.length == 0 && !onlyChanged) return out;
         index();
         boolean fz = fuzzy(query);
         for (Entry e : INDEX) {
             if (e.mod.getCategory() == Category.CLIENT && e.setting instanceof StatusSetting) continue;
-            int s = scoreSetting(e, w, fz);
+            if (onlyChanged && !changed(e.setting)) continue;
+            int s = w.length == 0 ? 1 : scoreSetting(e, w, fz);
             if (s > 0) out.add(new SettingHit(e.mod, e.setting, s));
         }
-        out.sort(Comparator.comparingInt((SettingHit h) -> -h.score()));
+        if (!onlyChanged || w.length > 0) out.sort(Comparator.comparingInt((SettingHit h) -> -h.score()));
         return out.size() > limit ? new ArrayList<>(out.subList(0, limit)) : out;
     }
 
@@ -371,6 +397,7 @@ public final class MenuSearch {
 
     /** The best score among {@code mods} (the list's first). */
     public static int topModuleScore(List<Module> rankedMods, String query) {
+        if (changedQuery(query)) return 0; // changed settings first: they are what the view is for
         return rankedMods.isEmpty() ? 0 : scoreModule(rankedMods.get(0), words(query), fuzzy(query));
     }
 }
