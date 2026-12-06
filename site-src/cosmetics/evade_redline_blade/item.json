@@ -1,0 +1,15 @@
+{
+ "id": "evade_redline_blade",
+ "name": "Evade Redline Blade",
+ "slot": "ITEM_SKIN",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "A gloss black blade with red edges and a red core, streaks of light racing up it to the tip. Comes on your pickaxe, axe, shovel, hoe, mace and spear too.",
+ "animation": {
+  "frames": 16,
+  "frametime": 1.5,
+  "interpolate": true
+ }
+}

@@ -33,11 +33,15 @@ CATEGORIES = [
     ("EMOTE", "Emotes", "Dances and moves for your character", "backflip"),
     ("KILL_EFFECT", "Kill effects", "A burst when you take someone out", "star_strike"),
     ("WIN_EFFECT", "Win effects", "A show when you win the game", "champion_crown"),
-    ("ITEM_SKIN", "Item skins", "New looks for your sword", "galaxy_blade"),
+    ("ITEM_SKIN", "Item skins", "New looks for your sword and tools", "galaxy_blade"),
 ]
 
 # accent, backdrop top, backdrop bottom
 COLLECTIONS = [
+    ("evade", "Evade Redline", "The house set: gloss black, red light and the Evade mark on every piece.", "#e11d2e", "#2a0a0e", "#0b0b0d",
+     ["evade_redline_armour", "evade_redline_wings", "evade_redline_cloak", "evade_redline_aura", "evade_redline_cap"],
+     ["evade_redline_armour", "evade_redline_wings", "evade_redline_cloak", "evade_redline_cap", "evade_redline_mask",
+      "evade_redline_aura", "evade_redline_blade", "evade_redline_trail", "evade_redline_strike", "evade_redline_rise"]),
     ("inferno", "Inferno", "Wings, crowns and blades that burn and leave embers behind you.", "#ff5a1f", "#3b0d06", "#14090a",
      ["magma_titan", "blaze_wings", "flame_crown", "ember_fox", "inferno_ring"],
      ["magma_titan", "dragon_knight", "blaze_wings", "infernal_wings", "ashen_feathers", "phoenix_cape", "hearthfire_cape", "lava_flow_cape", "ember_mantle",
@@ -94,6 +98,9 @@ COLLECTIONS = [
 
 # One item per slot: a bundle equips as a whole look.
 BUNDLES = [
+    ("evade_set", "Evade Redline Bundle", "evade", "The whole house set: armour, wings, the Redline Cloak, a cap, a mask, an aura, a blade for every tool and red effects.",
+     ["evade_redline_armour", "evade_redline_wings", "evade_redline_cloak", "evade_redline_cap", "evade_redline_mask",
+      "evade_redline_aura", "evade_redline_blade", "evade_redline_trail", "evade_redline_strike", "evade_redline_rise"]),
     ("inferno_set", "Inferno Bundle", "inferno", "Magma Titan armour, burning wings, an ember fox and a flame ring.",
      ["magma_titan", "blaze_wings", "ember_fox", "inferno_ring", "inferno_trail", "ember_nova", "solar_pillar", "molten_blade"]),
     ("dragon_set", "Dragon Knight Bundle", "inferno", "Dragon Knight armour, infernal wings and a blade with a dragon's bite.",
@@ -123,7 +130,7 @@ BUNDLES = [
       "heartbeat_blade"]),
 ]
 
-FEATURED = ["inferno", "cosmic", "neon", "frost", "sakura", "storm"]
+FEATURED = ["evade", "inferno", "cosmic", "neon", "frost", "sakura", "storm"]
 
 
 def main():

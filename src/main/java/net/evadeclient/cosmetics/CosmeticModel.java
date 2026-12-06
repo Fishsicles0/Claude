@@ -133,11 +133,23 @@ public final class CosmeticModel {
     /** One display transform of an item-space model (Minecraft item-model style: degrees, pixels, scale). */
     public record Display(float rx, float ry, float rz, float tx, float ty, float tz, float sx, float sy, float sz) {}
 
+    /**
+     * An item skin's form for one kind of tool ("pickaxe", "axe", "shovel", "hoe", "mace", "spear"): its own bones and
+     * hand transforms on the model's texture. The model's top-level bones are the sword.
+     */
+    public record Tool(List<Bone> bones, List<Bone> drawOrder, Display thirdPerson, Display firstPerson) {}
+
+    /** Tool forms by kind (empty for models without any); see {@link Tool}. */
+    public final Map<String, Tool> tools = new java.util.HashMap<>();
+
     public final String itemId;
     public final boolean itemSpace;
     public final int texW, texH;
     public final List<Bone> bones = new ArrayList<>();
     public final Display thirdPerson, firstPerson;
+    /** model.json "scale" (wings): the whole model drawn this much smaller or larger about {@link #scaleOrigin}. */
+    public final float scale;
+    public final float[] scaleOrigin;
     /** The texture, registered with the game's texture manager once loaded (see CosmeticAssets). */
     public final Identifier texture;
     /** The texture's frames (null until registered), and the optional full-bright glow layer (emissive.png). */
@@ -154,29 +166,55 @@ public final class CosmeticModel {
         texW = (int) tex[0];
         texH = (int) tex[1];
         if (texW <= 0 || texH <= 0 || texW > 256 || texH > 256) throw new IllegalArgumentException("bad texture size");
-        int cubes = 0;
-        for (JsonElement be : o.getAsJsonArray("bones")) {
-            Bone b = new Bone(be.getAsJsonObject());
-            cubes += b.cubes.size();
-            bones.add(b);
-        }
-        if (bones.size() > MAX_BONES || cubes > MAX_CUBES) throw new IllegalArgumentException("model too complex");
-        for (int i = 0; i < bones.size(); i++) {
-            Bone b = bones.get(i);
-            if (b.parentName == null) continue;
-            for (int j = 0; j < i; j++) if (bones.get(j).name.equals(b.parentName)) b.parent = bones.get(j);
-            if (b.parent == null) throw new IllegalArgumentException("bone " + b.name + ": parent must be an earlier bone");
-        }
-        for (Bone b : bones) if (!b.translucent()) drawOrder.add(b);
-        for (Bone b : bones) if (b.translucent()) drawOrder.add(b);
+        scale = clamp(num(o, "scale", 1f), 0.25f, 2f);
+        scaleOrigin = o.has("scaleOrigin") ? vec(o.get("scaleOrigin")) : new float[3];
+        for (float v : scaleOrigin) if (!Float.isFinite(v) || Math.abs(v) > 64) throw new IllegalArgumentException("scaleOrigin out of range");
+        int[] count = {0, 0};
+        readBones(o.getAsJsonArray("bones"), bones, drawOrder, count);
         JsonObject d = o.has("display") ? o.getAsJsonObject("display") : null;
         thirdPerson = display(d, "thirdperson_righthand", new Display(0, -90, 55, 0, 4, 0.5f, 0.85f, 0.85f, 0.85f));
         firstPerson = display(d, "firstperson_righthand", new Display(0, -90, 25, 1.13f, 3.2f, 1.13f, 0.68f, 0.68f, 0.68f));
+        if (itemSpace && o.has("tools") && o.get("tools").isJsonObject()) {
+            for (Map.Entry<String, JsonElement> e : o.getAsJsonObject("tools").entrySet()) {
+                if (!e.getValue().isJsonObject() || !TOOL_KINDS.contains(e.getKey())) continue;
+                JsonObject t = e.getValue().getAsJsonObject();
+                if (!t.has("bones") || !t.get("bones").isJsonArray()) continue;
+                List<Bone> tb = new ArrayList<>(), order = new ArrayList<>();
+                readBones(t.getAsJsonArray("bones"), tb, order, count);
+                JsonObject td = t.has("display") && t.get("display").isJsonObject() ? t.getAsJsonObject("display") : null;
+                tools.put(e.getKey(), new Tool(tb, order, display(td, "thirdperson_righthand", thirdPerson),
+                        display(td, "firstperson_righthand", firstPerson)));
+            }
+        }
+    }
+
+    /** The tool kinds an item skin may carry a form for. */
+    public static final Set<String> TOOL_KINDS = Set.of("pickaxe", "axe", "shovel", "hoe", "mace", "spear");
+
+    /** Reads a bone list (parents must come earlier in the same list); count {bones, cubes} runs over the whole model. */
+    private static void readBones(JsonArray arr, List<Bone> out, List<Bone> drawOrder, int[] count) {
+        for (JsonElement be : arr) {
+            Bone b = new Bone(be.getAsJsonObject());
+            count[0]++;
+            count[1] += b.cubes.size();
+            out.add(b);
+        }
+        if (count[0] > MAX_BONES || count[1] > MAX_CUBES) throw new IllegalArgumentException("model too complex");
+        for (int i = 0; i < out.size(); i++) {
+            Bone b = out.get(i);
+            if (b.parentName == null) continue;
+            for (int j = 0; j < i; j++) if (out.get(j).name.equals(b.parentName)) b.parent = out.get(j);
+            if (b.parent == null) throw new IllegalArgumentException("bone " + b.name + ": parent must be an earlier bone");
+        }
+        for (Bone b : out) if (!b.translucent()) drawOrder.add(b);
+        for (Bone b : out) if (b.translucent()) drawOrder.add(b);
     }
 
     /** Builds the parts (render thread; cheap, once per model). Per-face cubes get their own quads. */
     void bake() {
-        for (Bone b : bones) {
+        List<Bone> all = new ArrayList<>(bones);
+        for (Tool t : tools.values()) all.addAll(t.bones());
+        for (Bone b : all) {
             List<ModelPart.Cube> cuboids = new ArrayList<>();
             for (int i = 0; i < b.cubes.size(); i++) {
                 float[] c = b.cubes.get(i);

@@ -1,0 +1,25 @@
+{
+ "id": "evade_redline_strike",
+ "name": "Evade Redline Strike",
+ "slot": "KILL_EFFECT",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "The Redline Cloak's red lightning strikes twice where they fell, scattering red sparks.",
+ "fx": {
+  "particle": "soft",
+  "size": 0.6,
+  "life": 0.7,
+  "fade": 0.25,
+  "sizeEnd": 0.25,
+  "gravity": 0.0,
+  "type": "lightning",
+  "colors": [
+   "#FFE2E0",
+   "#FF5B69",
+   "#E11D2E"
+  ],
+  "count": 34
+ }
+}

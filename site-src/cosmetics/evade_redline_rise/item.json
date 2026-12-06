@@ -1,0 +1,26 @@
+{
+ "id": "evade_redline_rise",
+ "name": "Evade Redline Rise",
+ "slot": "WIN_EFFECT",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "Rings of red light climb from your feet into the sky one after another, white-hot at the top.",
+ "fx": {
+  "particle": "soft",
+  "size": 0.8,
+  "life": 1.6,
+  "fade": 0.25,
+  "sizeEnd": 0.25,
+  "gravity": -0.2,
+  "type": "rings",
+  "colors": [
+   "#FFE2E0",
+   "#FF5B69",
+   "#E11D2E",
+   "#9C1420"
+  ],
+  "count": 44
+ }
+}

@@ -106,6 +106,9 @@ def add_item(scene, mats, iid, slot, frame=3, tint=None):
             parent = base
         else:
             parent = mats.get(bc.ATTACH.get(b.get("attach", "body")), np.eye(4))
+            if model.get("scale", 1) != 1:
+                o, k = model.get("scaleOrigin", [0, 0, 0]), model["scale"]
+                parent = parent @ bc.translate(o) @ np.diag([k, k, k, 1.0]) @ bc.translate([-v for v in o])
             if slot == "PET":
                 parent = pet_base
         if t == "cape":

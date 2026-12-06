@@ -90,6 +90,12 @@ public final class CosmeticDraw {
             while (root.parent != null) root = root.parent;
             attach(model, root.attach, m);
             if (outward && root.attach == CosmeticModel.Attach.BODY) m.translate(0f, -0.053125f, 0.06875f);
+            if (cm.scale != 1f) {
+                float[] o = cm.scaleOrigin;
+                m.translate(o[0] / 16f, o[1] / 16f, o[2] / 16f);
+                m.scale(cm.scale, cm.scale, cm.scale);
+                m.translate(-o[0] / 16f, -o[1] / 16f, -o[2] / 16f);
+            }
             chain(b, s, d, m);
             int color = a << 24 | (b.tint && rgb >= 0 ? rgb : 0xFFFFFF);
             boolean translucent = b.translucent() || a < 255 || cm.tex.partialAlpha;
@@ -283,12 +289,15 @@ public final class CosmeticDraw {
      * Your item skin in place of the item, held in {@code ctx} (first or third person). The matrix stack is at the
      * hand, before the item's own display transform, exactly where vanilla would draw the item model.
      */
-    public static boolean itemSkin(CosmeticItem item, ItemDisplayContext ctx, PoseStack m, SubmitNodeCollector q, int light, boolean glint) {
+    public static boolean itemSkin(CosmeticItem item, String kind, ItemDisplayContext ctx, PoseStack m, SubmitNodeCollector q, int light, boolean glint) {
         CosmeticModel cm = CosmeticAssets.model(item);
         if (cm == null || !cm.itemSpace) return false;
+        // the sword is the model's own bones; a tool uses its form from "tools" (a skin without one: the vanilla tool)
+        CosmeticModel.Tool tool = kind == null || "sword".equals(kind) ? null : cm.tools.get(kind);
+        if (kind != null && !"sword".equals(kind) && tool == null) return false;
         boolean left = ctx.leftHand();
         boolean first = ctx == ItemDisplayContext.FIRST_PERSON_LEFT_HAND || ctx == ItemDisplayContext.FIRST_PERSON_RIGHT_HAND;
-        CosmeticModel.Display d = first ? cm.firstPerson : cm.thirdPerson;
+        CosmeticModel.Display d = tool != null ? (first ? tool.firstPerson() : tool.thirdPerson()) : first ? cm.firstPerson : cm.thirdPerson;
         m.pushPose();
         // like vanilla's item Transformation.apply: mirrored for the left hand, pixels to blocks
         float ry = left ? -d.ry() : d.ry(), rz = left ? -d.rz() : d.rz();
@@ -299,7 +308,7 @@ public final class CosmeticDraw {
         float t = (float) Emotes.clock();
         Sink sink = new QueueSink(q);
         cm.updateTextures();
-        for (CosmeticModel.Bone b : cm.drawOrder) {
+        for (CosmeticModel.Bone b : tool != null ? tool.drawOrder() : cm.drawOrder) {
             if (b.part() == null) continue;
             m.pushPose();
             itemChain(b, t, m);

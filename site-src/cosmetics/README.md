@@ -82,6 +82,14 @@ Blockbench-style cuboids, Minecraft entity units (1 unit = 1 skin pixel = 1/16 b
   springy pendulum about its pivot pushed by running, jumping and head turns; `amp` scales it, negative for a part
   that stands up from its pivot, such as a pom-pom). Older clients ignore them (the part moves with its parent).
 * `display` (item skins): Minecraft item-model display transforms for the right hand; the left hand mirrors them.
+* `scale`, `scaleOrigin` (client 3.3.2+): draws the whole model `scale` times its size (0.25 to 2) about
+  `scaleOrigin` (attach-space pixels), applied to every root bone after its attach point. Every wing ships at 0.75 about
+  (0, 2, 2.5), the middle of the shoulder blades. Older clients ignore it.
+* `tools` (item skins, client 3.3.2+): the skin's form on each tool, `{"pickaxe": {"bones": [...], "display": {...}},
+  ...}` for `pickaxe`, `axe`, `shovel`, `hoe`, `mace` and `spear`. Each form's bones use the same texture and the same
+  limits (counted over the whole model); its `display` replaces the top-level one while that tool is held. The
+  top-level `bones` stay the sword, so older clients (which ignore `tools`) still show it on swords only. A tool kind a
+  skin has no form for keeps its vanilla look.
 
 Limits the client enforces: 32 bones, 256 cubes (client 3.3+: 64 bones, 768 cubes), coordinates within ±64, UV space (`texture`) up to 256 x 256, one
 frame up to 1024 px a side, a whole PNG up to 4096 px tall, files up to 2 MB.

@@ -2,6 +2,7 @@
  "version": 1,
  "catalog": "3.2-1",
  "featured": [
+  "evade",
   "inferno",
   "cosmic",
   "neon",
@@ -10,6 +11,35 @@
   "storm"
  ],
  "collections": [
+  {
+   "id": "evade",
+   "name": "Evade Redline",
+   "tagline": "The house set: gloss black, red light and the Evade mark on every piece.",
+   "accent": "#e11d2e",
+   "backdrop": [
+    "#2a0a0e",
+    "#0b0b0d"
+   ],
+   "hero": [
+    "evade_redline_armour",
+    "evade_redline_wings",
+    "evade_redline_cloak",
+    "evade_redline_aura",
+    "evade_redline_cap"
+   ],
+   "items": [
+    "evade_redline_armour",
+    "evade_redline_wings",
+    "evade_redline_cloak",
+    "evade_redline_cap",
+    "evade_redline_mask",
+    "evade_redline_aura",
+    "evade_redline_blade",
+    "evade_redline_trail",
+    "evade_redline_strike",
+    "evade_redline_rise"
+   ]
+  },
   {
    "id": "inferno",
    "name": "Inferno",
@@ -397,6 +427,28 @@
  ],
  "bundles": [
   {
+   "id": "evade_set",
+   "name": "Evade Redline Bundle",
+   "collection": "evade",
+   "description": "The whole house set: armour, wings, the Redline Cloak, a cap, a mask, an aura, a blade for every tool and red effects.",
+   "items": [
+    "evade_redline_armour",
+    "evade_redline_wings",
+    "evade_redline_cloak",
+    "evade_redline_cap",
+    "evade_redline_mask",
+    "evade_redline_aura",
+    "evade_redline_blade",
+    "evade_redline_trail",
+    "evade_redline_strike",
+    "evade_redline_rise"
+   ],
+   "art": {
+    "hero.jpg": "831ecb8bcc49",
+    "card.jpg": "fe85a20f8a88"
+   }
+  },
+  {
    "id": "inferno_set",
    "name": "Inferno Bundle",
    "collection": "inferno",
@@ -412,8 +464,8 @@
     "molten_blade"
    ],
    "art": {
-    "hero.jpg": "b226e5c2bee6",
-    "card.jpg": "09dfcbbd1cb3"
+    "hero.jpg": "80deabc14d1e",
+    "card.jpg": "97cb76a18a37"
    }
   },
   {
@@ -430,8 +482,8 @@
     "emberfang_saber"
    ],
    "art": {
-    "hero.jpg": "74b1d1275bee",
-    "card.jpg": "0d66f5ce20c4"
+    "hero.jpg": "49d55a5e8d8f",
+    "card.jpg": "8020a02471c3"
    }
   },
   {
@@ -449,8 +501,8 @@
     "frostbite_edge"
    ],
    "art": {
-    "hero.jpg": "c3099fa2dd85",
-    "card.jpg": "eaa5c7125da9"
+    "hero.jpg": "05dc25e3bd97",
+    "card.jpg": "5d4dc442e81d"
    }
   },
   {
@@ -470,8 +522,8 @@
     "cyber_katana"
    ],
    "art": {
-    "hero.jpg": "f3cda04f9fac",
-    "card.jpg": "08682a2c14da"
+    "hero.jpg": "62acb66c4081",
+    "card.jpg": "59068b93da0c"
    }
   },
   {
@@ -490,8 +542,8 @@
     "galaxy_blade"
    ],
    "art": {
-    "hero.jpg": "04251c74172e",
-    "card.jpg": "fe71635495cf"
+    "hero.jpg": "758c6ffbd722",
+    "card.jpg": "ba1784bc2687"
    }
   },
   {
@@ -510,8 +562,8 @@
     "sakura_blade"
    ],
    "art": {
-    "hero.jpg": "a5d7656c7b81",
-    "card.jpg": "d36bb5507794"
+    "hero.jpg": "cc912dee7e71",
+    "card.jpg": "c8ebe92e7038"
    }
   },
   {
@@ -529,8 +581,8 @@
     "tidecaller"
    ],
    "art": {
-    "hero.jpg": "450b96608562",
-    "card.jpg": "0b214509709e"
+    "hero.jpg": "f82ad229614e",
+    "card.jpg": "758bc6b9a40f"
    }
   },
   {
@@ -547,8 +599,8 @@
     "storm_blade"
    ],
    "art": {
-    "hero.jpg": "6164f30e6535",
-    "card.jpg": "ead84dc34f0d"
+    "hero.jpg": "f386cf0f4204",
+    "card.jpg": "050b606df828"
    }
   },
   {
@@ -567,8 +619,8 @@
     "holy_avenger"
    ],
    "art": {
-    "hero.jpg": "2840531f45c8",
-    "card.jpg": "120ca6be7aa3"
+    "hero.jpg": "e3fbd692f101",
+    "card.jpg": "0aa911fda205"
    }
   },
   {
@@ -586,8 +638,8 @@
     "venom_blade"
    ],
    "art": {
-    "hero.jpg": "225ffd39f9e7",
-    "card.jpg": "861e77baeb23"
+    "hero.jpg": "77c35ae642ad",
+    "card.jpg": "6c6fc9e107e6"
    }
   },
   {
@@ -605,8 +657,8 @@
     "heartbeat_blade"
    ],
    "art": {
-    "hero.jpg": "c0eb1559b812",
-    "card.jpg": "e8d113564646"
+    "hero.jpg": "6ab3a0fdbd32",
+    "card.jpg": "54d86b0ab80a"
    }
   }
  ],
@@ -616,14 +668,14 @@
    "name": "Outfits",
    "description": "Full armour sets from helm to boots",
    "icon": "magma_titan",
-   "count": 10
+   "count": 11
   },
   {
    "slot": "WINGS",
    "name": "Wings",
    "description": "Animated wings that flap as you move",
    "icon": "seraph_wings",
-   "count": 30
+   "count": 31
   },
   {
    "slot": "CAPE",
@@ -637,14 +689,14 @@
    "name": "Headwear",
    "description": "Crowns, halos, hats and headsets",
    "icon": "flame_crown",
-   "count": 32
+   "count": 33
   },
   {
    "slot": "MASK",
    "name": "Masks",
    "description": "Visors, shades and masks",
    "icon": "neon_shades",
-   "count": 15
+   "count": 16
   },
   {
    "slot": "BACK",
@@ -665,14 +717,14 @@
    "name": "Auras",
    "description": "Effects that circle your character",
    "icon": "galaxy_swirl",
-   "count": 20
+   "count": 21
   },
   {
    "slot": "TRAIL",
    "name": "Trails",
    "description": "What you leave behind as you run",
    "icon": "starfall_trail",
-   "count": 22
+   "count": 23
   },
   {
    "slot": "EMOTE",
@@ -686,24 +738,33 @@
    "name": "Kill effects",
    "description": "A burst when you take someone out",
    "icon": "star_strike",
-   "count": 22
+   "count": 23
   },
   {
    "slot": "WIN_EFFECT",
    "name": "Win effects",
    "description": "A show when you win the game",
    "icon": "champion_crown",
-   "count": 22
+   "count": 23
   },
   {
    "slot": "ITEM_SKIN",
    "name": "Item skins",
-   "description": "New looks for your sword",
+   "description": "New looks for your sword and tools",
    "icon": "galaxy_blade",
-   "count": 22
+   "count": 23
   }
  ],
  "newest": [
+  "evade_redline_rise",
+  "evade_redline_strike",
+  "evade_redline_trail",
+  "evade_redline_blade",
+  "evade_redline_aura",
+  "evade_redline_mask",
+  "evade_redline_cap",
+  "evade_redline_wings",
+  "evade_redline_armour",
   "dragon_knight",
   "biohazard",
   "sun_paladin",
@@ -718,15 +779,6 @@
   "raise_the_roof",
   "peace_sign",
   "big_stretch",
-  "conductor",
-  "jump_for_joy",
-  "candy_meteors",
-  "solar_pillar",
-  "galaxy_orbit",
-  "sakura_aurora",
-  "royal_rings",
-  "neon_fireworks",
-  "cosmic_vortex",
-  "golden_ring"
+  "conductor"
  ]
 }

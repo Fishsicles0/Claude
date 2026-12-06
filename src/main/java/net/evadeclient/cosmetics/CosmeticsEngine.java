@@ -22,6 +22,7 @@ import net.minecraft.tags.ItemTags;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import com.mojang.blaze3d.vertex.PoseStack;
 import java.util.Locale;
 import java.util.Map;
@@ -205,12 +206,28 @@ public final class CosmeticsEngine {
 
     // ------------------------------------------------------------------ item skin
 
-    /** Your item skin for {@code stack}, if it applies (your own swords only), else null. */
+    /**
+     * Which form of an item skin {@code stack} takes: "sword", or a tool kind (see {@link CosmeticModel#TOOL_KINDS}),
+     * or null for anything else (vanilla draws it).
+     */
+    public static String toolKind(ItemStack stack) {
+        if (stack == null || stack.isEmpty()) return null;
+        if (stack.is(ItemTags.SWORDS)) return "sword";
+        if (stack.is(ItemTags.PICKAXES)) return "pickaxe";
+        if (stack.is(ItemTags.AXES)) return "axe";
+        if (stack.is(ItemTags.SHOVELS)) return "shovel";
+        if (stack.is(ItemTags.HOES)) return "hoe";
+        if (stack.is(ItemTags.SPEARS)) return "spear";
+        if (stack.is(Items.MACE)) return "mace";
+        return null;
+    }
+
+    /** Your item skin for {@code stack}, if it applies (your own swords and tools only), else null. */
     public static CosmeticItem itemSkinFor(Entity holder, ItemStack stack) {
         if (!allowed() || !module.showMine.get() || stack == null || stack.isEmpty()) return null;
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || holder == null || holder.getId() != mc.player.getId()) return null;
-        if (!stack.is(ItemTags.SWORDS)) return null;
+        if (toolKind(stack) == null) return null;
         if (module.hideInCombat.get() && Combat.active()) return null;
         Loadout.Worn w = Wardrobe.renderLoadout().get(Slot.ITEM_SKIN);
         CosmeticItem item = w == null ? null : CosmeticsCatalog.get(w.id());
@@ -225,7 +242,7 @@ public final class CosmeticsEngine {
         if (item == null) return false;
         long t0 = System.nanoTime();
         try {
-            return CosmeticDraw.itemSkin(item, ctx, m, q, light, stack.hasFoil());
+            return CosmeticDraw.itemSkin(item, toolKind(stack), ctx, m, q, light, stack.hasFoil());
         } finally {
             CosmeticsPerf.add(System.nanoTime() - t0);
         }

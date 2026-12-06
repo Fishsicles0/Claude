@@ -451,6 +451,13 @@ async function buildModel(viewer, it, model) {
       (part ? viewer.playerObject.skin[part] : viewer.playerObject).add(g);
     }
     made.push(g);
+    if (model.scale && model.scale !== 1) {
+      // model.json "scale" (wings): the whole model shrunk about "scaleOrigin", as the client draws it
+      const o = model.scaleOrigin || [0, 0, 0], k = model.scale;
+      const sg = new T.Group(); sg.position.set(o[0] * (1 - k), o[1] * (1 - k), o[2] * (1 - k)); sg.scale.set(k, k, k);
+      g.add(sg);
+      return (adapters[attach] = sg);
+    }
     return (adapters[attach] = g);
   };
   const tint = it.defaultColor || null;

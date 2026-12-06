@@ -286,5 +286,11 @@
    ],
    "parent": "blades_l"
   }
+ ],
+ "scale": 0.75,
+ "scaleOrigin": [
+  0.0,
+  2.0,
+  2.5
  ]
 }
