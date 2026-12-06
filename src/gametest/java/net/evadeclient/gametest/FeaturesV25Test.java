@@ -219,7 +219,7 @@ public final class FeaturesV25Test {
             int w = c.getWindow().getGuiScaledWidth(), h = c.getWindow().getGuiScaledHeight();
             // Click the emoji button at the right end of the chat box.
             return c.screen.mouseClicked(new net.minecraft.client.input.MouseButtonEvent(w - 8, h - 8,
-                    new net.minecraft.client.input.MouseButtonInfo(0, 0)), false) && net.evadeclient.chat.ChatScreenExtras.pickerOpen();
+                    new net.minecraft.client.input.MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT, 0)), false) && net.evadeclient.chat.ChatScreenExtras.pickerOpen();
         });
         check(opened, "Emoji: the button at the end of the chat box opens the emoji grid");
         ctx.waitTicks(2);

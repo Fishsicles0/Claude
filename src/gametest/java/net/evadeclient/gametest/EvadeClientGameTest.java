@@ -235,7 +235,11 @@ public class EvadeClientGameTest implements FabricClientGameTest {
     }
 
     private static int liveParticles(net.minecraft.client.Minecraft c) {
-        var m = java.util.regex.Pattern.compile("\\d+").matcher(c.particleEngine.countParticles());
+        // "1234" on 1.21; "<group> n <group> m ... T total" on 26.x
+        String text = c.particleEngine.countParticles();
+        var total = java.util.regex.Pattern.compile("\\bT (\\d+)").matcher(text);
+        if (total.find()) return Integer.parseInt(total.group(1));
+        var m = java.util.regex.Pattern.compile("\\d+").matcher(text);
         return m.find() ? Integer.parseInt(m.group()) : -1;
     }
 

@@ -109,19 +109,19 @@ public final class MapsTest {
         int before = ctx.computeOnClient(c -> EvadeClient.modules.get(Waypoints.class).allInWorld().size());
         float[] spot = ctx.computeOnClient(c -> map.screenAtForTest(980.5, 20.5));
         ctx.runOnClient(c -> {
-            map.mouseClicked(new MouseButtonEvent(spot[0], spot[1], new MouseButtonInfo(0, 0)), false);
-            map.mouseReleased(new MouseButtonEvent(spot[0], spot[1], new MouseButtonInfo(0, 0)));
+            map.mouseClicked(new MouseButtonEvent(spot[0], spot[1], new MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT, 0)), false);
+            map.mouseReleased(new MouseButtonEvent(spot[0], spot[1], new MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT, 0)));
         });
         Waypoints.Point added = ctx.computeOnClient(c -> {
             var all = EvadeClient.modules.get(Waypoints.class).allInWorld();
             return all.size() == before + 1 ? all.get(all.size() - 1) : null;
         });
         check(added != null && Math.abs(added.x() - 980) <= 1 && Math.abs(added.z() - 20) <= 1, "Clicking the map adds a waypoint there (" + added + ")");
-        ctx.runOnClient(c -> map.mouseClicked(new MouseButtonEvent(spot[0], spot[1], new MouseButtonInfo(1, 0)), false));
+        ctx.runOnClient(c -> map.mouseClicked(new MouseButtonEvent(spot[0], spot[1], new MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT, 0)), false));
         ctx.waitTicks(2);
-        check(added.equals(ctx.computeOnClient(c -> map.menuForTest())), "Right-clicking a waypoint opens its menu");
+        check(added != null && added.equals(ctx.computeOnClient(c -> map.menuForTest())), "Right-clicking a waypoint opens its menu");
         ctx.takeScreenshot("world-map-waypoint-menu");
-        ctx.runOnClient(c -> { map.mouseClicked(new MouseButtonEvent(2, 200, new MouseButtonInfo(0, 0)), false); EvadeClient.modules.get(Waypoints.class).deletePoint(added); });
+        ctx.runOnClient(c -> { map.mouseClicked(new MouseButtonEvent(2, 200, new MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT, 0)), false); if (added != null) EvadeClient.modules.get(Waypoints.class).deletePoint(added); });
 
         // Save and reload from disk.
         int[] probe = ctx.computeOnClient(c -> new int[]{MapStore.column(1002, 8), MapStore.column(8, 8), MapStore.column(-20, 30)});
