@@ -222,21 +222,10 @@ public class EvadeMenu extends Screen implements MenuHost {
         return out;
     }
 
-    /** Search matches a mod's name, description or any of its settings' names and descriptions (all words must match). */
+    /** Search: every word must be found in the mod's name, description, category or its settings (see
+     *  {@link net.evadeclient.gui.menu.MenuSearch}; synonyms count, and typos are forgiven when nothing matches). */
     private static boolean matches(Module mod, String f) {
-        StringBuilder hay = new StringBuilder(mod.getName()).append(' ').append(mod.getDescription()).append(' ')
-                .append(mod.getCategory().displayName);
-        String addon = net.evadeclient.addon.EvadeAddons.ownerName(mod);
-        if (addon != null) hay.append(" addon ").append(addon);
-        for (Setting<?> st : mod.getSettings()) {
-            if (st.isHidden()) continue;
-            hay.append(' ').append(st.getName());
-            String d = st.getDescription();
-            if (d != null && !d.isEmpty()) hay.append(' ').append(d);
-        }
-        String h = hay.toString().toLowerCase(Locale.ROOT);
-        for (String word : f.trim().split("\\s+")) if (!h.contains(word)) return false;
-        return true;
+        return net.evadeclient.gui.menu.MenuSearch.matches(mod, f);
     }
 
     /** The page whose modules the list shows: a search looks through every category. */
@@ -248,6 +237,7 @@ public class EvadeMenu extends Screen implements MenuHost {
         List<Module> list = modulesFor(listPage(), search());
         if (enabledOnly) list.removeIf(mod -> !mod.isEnabled());
         if (sortAz) list.sort(Comparator.comparing(Module::getName, String.CASE_INSENSITIVE_ORDER));
+        else if (!search().isBlank()) list = net.evadeclient.gui.menu.MenuSearch.rank(list, search()); // best match first
         return list;
     }
 
@@ -676,6 +666,14 @@ public class EvadeMenu extends Screen implements MenuHost {
         scroll.reset();
     }
 
+    /** Open the page that holds {@code st} (its mod's page, or Settings for Client Settings) and point at it. */
+    @Override
+    public void openSetting(Module mod, Setting<?> st) {
+        if (mod.getCategory() == net.evadeclient.module.Category.CLIENT) go(MenuPage.SETTINGS);
+        else openModule(mod);
+        settingsPage.reveal(st, keyboard);
+    }
+
     @Override
     public void go(MenuPage p) {
         settingsPage.leave();
@@ -779,6 +777,17 @@ public class EvadeMenu extends Screen implements MenuHost {
     public boolean isPauseScreen() { return false; }
 
     /** Test hook: the design-px centre of a kit control drawn last frame (e.g. "nav:HUD"), in window (GUI) px, or null. */
+    /** Test hook: the setting a search result last pointed at, while its row still glows (else null). */
+    public Setting<?> revealedForTest() { return settingsPage.revealedForTest(); }
+
+    /** Test hook: the setting results the search box shows now, as "Mod/Setting". */
+    public List<String> settingHitsForTest() {
+        List<String> out = new ArrayList<>();
+        for (var h : net.evadeclient.gui.menu.MenuSearch.settings(search(), net.evadeclient.gui.menu.ModsPage.MAX_SETTING_HITS))
+            out.add(h.mod().getName() + "/" + h.setting().getName());
+        return out;
+    }
+
     public double[] controlCentreForTest(String id) {
         int[] r = sidebar.rectForTest(id);
         if (r == null) r = modsPage.rectForTest(id);

@@ -16,6 +16,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContex
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.minecraft.client.gui.screens.Screen;
 
+import java.util.List;
 import java.util.Locale;
 
 /**
@@ -169,6 +170,77 @@ public final class MenuV3Test {
                     "Menu v3: keyboard path Ctrl+F → Down → Tab → Enter opens Zoom, Escape returns to its row (" + f0 + " -> " + f1 + ", " + f2 + ", " + onZoom + ", " + f3 + ")");
             ctx.getInput().pressKey(InputConstants.KEY_ESCAPE); // clears the search
             ctx.waitTicks(2);
+
+            // 4b. Search 2.0: ranked results, everyday words, typos forgiven, settings as their own results that go
+            //     straight to the setting, and Colour Vision.
+            ctx.setScreen(EvadeMenu::new);
+            ctx.waitTicks(6);
+            java.util.function.Function<String, String> searchFor = q -> {
+                ctx.runOnClient(c -> net.evadeclient.gui.kit.SearchField.set(((EvadeMenu) c.currentScreen).kit(), EvadeMenu.SEARCH, q));
+                ctx.waitTicks(3);
+                return ctx.computeOnClient(c -> {
+                    EvadeMenu m = (EvadeMenu) c.currentScreen;
+                    List<String> names = new java.util.ArrayList<>();
+                    for (Module mod : m.visibleModules()) names.add(mod.getName());
+                    return String.join(",", names) + " | " + String.join(",", m.settingHitsForTest());
+                });
+            };
+            String fpsQ = searchFor.apply("fps");
+            String typo = searchFor.apply("keystokes");
+            String bright = searchFor.apply("brightness");
+            String coords = searchFor.apply("coords");
+            String sens = searchFor.apply("scroll step");
+            String byKey = searchFor.apply("key z");
+            check(byKey.contains("Zoom/Zoom Key"), "Search: a key finds what it does (key z: " + byKey + ")");
+            searchFor.apply("keystokes");
+            shot(ctx, "search-typo");
+            searchFor.apply("scroll step");
+            shot(ctx, "search-settings");
+            check(fpsQ.startsWith("FPS,") && fpsQ.substring(0, fpsQ.indexOf('|')).split(",").length <= 15,
+                    "Search: the mod named like the query comes first, and the list stays short (" + fpsQ + ")");
+            check(typo.contains("Keystrokes"), "Search: a typo still finds the mod (keystokes: " + typo + ")");
+            check(bright.contains("Fullbright"), "Search: everyday words find the right mod (brightness: " + bright + ")");
+            check(coords.contains("Coordinates"), "Search: coords finds Coordinates (" + coords + ")");
+            check(sens.contains("Zoom/Scroll Step %"), "Search: settings are results of their own (" + sens + ")");
+            // A Client Settings result opens Settings on that row, lit up.
+            String uiScale = searchFor.apply("ui scale");
+            double[] at = ctx.computeOnClient(c -> ((EvadeMenu) c.currentScreen).controlCentreForTest("sr:Client Settings/UI Scale"));
+            check(at != null && uiScale.contains("Client Settings/UI Scale"), "Search: UI scale is listed as a setting (" + uiScale + ")");
+            ctx.getInput().setCursorPos(at[0] * 2, at[1] * 2);
+            ctx.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+            ctx.waitTicks(8);
+            String revealed = ctx.computeOnClient(c -> c.currentScreen instanceof EvadeMenu m && m.revealedForTest() != null
+                    ? EvadeMenu.pageForTest() + "/" + m.revealedForTest().getName() : String.valueOf(c.currentScreen));
+            shot(ctx, "search-reveal");
+            check("SETTINGS/UI Scale".equals(revealed), "Search: a setting result opens its page with the row lit (" + revealed + ")");
+            // A mod setting result opens the mod's page on it.
+            ctx.runOnClient(c -> EvadeMenu.openAllForTest());
+            ctx.setScreen(EvadeMenu::new);
+            ctx.waitTicks(6);
+            searchFor.apply("scroll step");
+            double[] at2 = ctx.computeOnClient(c -> ((EvadeMenu) c.currentScreen).controlCentreForTest("sr:Zoom/Scroll Step %"));
+            ctx.getInput().setCursorPos(at2[0] * 2, at2[1] * 2);
+            ctx.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+            ctx.waitTicks(8);
+            String revealed2 = ctx.computeOnClient(c -> c.currentScreen instanceof EvadeMenu m && m.revealedForTest() != null
+                    ? m.selected().getName() + "/" + m.revealedForTest().getName() : String.valueOf(c.currentScreen));
+            shot(ctx, "search-reveal-zoom");
+            check("Zoom/Scroll Step %".equals(revealed2), "Search: a mod's setting result opens that mod on the setting (" + revealed2 + ")");
+            ctx.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+            ctx.waitTicks(4);
+            ctx.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+            ctx.waitTicks(2);
+            // Colour Vision swaps the status colours, and Default puts them back.
+            int[] cv = ctx.computeOnClient(c -> {
+                cs().colourVision.set("Red-green safe");
+                net.evadeclient.util.Tokens.refresh();
+                int a = net.evadeclient.util.Tokens.OK, b = net.evadeclient.util.Tokens.DANGER;
+                cs().colourVision.set("Default");
+                net.evadeclient.util.Tokens.refresh();
+                return new int[]{a, b, net.evadeclient.util.Tokens.OK};
+            });
+            check(cv[0] == 0xFF56B4E9 && cv[1] == 0xFFFF8A3D && cv[2] == 0xFF34D399,
+                    "Colour Vision: red-green safe status colours, and back (" + Integer.toHexString(cv[0]) + ", " + Integer.toHexString(cv[1]) + ", " + Integer.toHexString(cv[2]) + ")");
 
             // 5. Toasts sit below the window's close button.
             ctx.runOnClient(c -> {

@@ -282,6 +282,7 @@ public class FrameTimeHud extends HudElementModule {
         k = 31 * k + goodColor.get();
         k = 31 * k + slowColor.get();
         k = 31 * k + stutterColor.get();
+        k = 31 * k + net.evadeclient.util.Tokens.colourVision;
         k = 31 * k + (markStutters.get() ? 1 : 0);
         k = 31 * k + Math.round(stutterFactor.getFloat() * 10);
         k = 31 * k + Math.round(stats[6] * 100);
@@ -310,7 +311,8 @@ public class FrameTimeHud extends HudElementModule {
             int row = h - Math.round(budget * scale);
             if (row >= 0 && row < h) guideRow = row;
         }
-        int good = goodColor.get(), slow = slowColor.get(), bad = stutterColor.get();
+        int good = net.evadeclient.util.Tokens.status(goodColor.get(), goodColor.getDefault(), net.evadeclient.util.Tokens.Status.GOOD), slow = net.evadeclient.util.Tokens.status(slowColor.get(), slowColor.getDefault(), net.evadeclient.util.Tokens.Status.FAIR),
+                bad = net.evadeclient.util.Tokens.status(stutterColor.get(), stutterColor.getDefault(), net.evadeclient.util.Tokens.Status.BAD);
         boolean marks = markStutters.get() && stats[6] > 0;
         float stutterMs = stats[6] * stutterFactor.getFloat();
         int markColor = Theme.alpha(bad, 0.25f);

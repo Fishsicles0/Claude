@@ -37,6 +37,9 @@ public interface MenuHost {
 
     void openModule(Module m);
 
+    /** Open the page that holds {@code st} and scroll to it with a brief highlight (a search result). */
+    void openSetting(Module m, net.evadeclient.setting.Setting<?> st);
+
     void go(MenuPage p);
 
     /** Back from a module page (to the list, or the screen that opened it). */

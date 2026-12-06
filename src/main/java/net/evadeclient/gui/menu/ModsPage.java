@@ -19,7 +19,9 @@ import net.evadeclient.gui.kit.Toggle;
 import net.evadeclient.module.Category;
 import net.evadeclient.module.Module;
 import net.evadeclient.module.client.ClientSettings;
+import net.evadeclient.setting.BooleanSetting;
 import net.evadeclient.setting.KeySetting;
+import net.evadeclient.setting.Setting;
 import net.evadeclient.util.Icons;
 import net.evadeclient.util.Notifications;
 import net.evadeclient.util.Theme;
@@ -46,9 +48,15 @@ import java.util.Map;
  * its settings; arrow keys move the keyboard focus through the list.
  */
 public final class ModsPage {
-    private static final int K_HEADER = 0, K_MOD = 1;
+    private static final int K_HEADER = 0, K_MOD = 1, K_SET = 2;
 
-    private record Item(int kind, Module mod, String title, String count, int x, int y, int w, int h) {}
+    private record Item(int kind, Module mod, String title, String count, int x, int y, int w, int h, Setting<?> setting) {
+        Item(int kind, Module mod, String title, String count, int x, int y, int w, int h) { this(kind, mod, title, count, x, y, w, h, null); }
+        /** The kit id of the row (its focus id). */
+        String rowId() { return kind == K_SET ? "sr:" + mod.getName() + "/" + setting.getName() : "row:" + mod.getName(); }
+    }
+    /** Search results: at most this many settings are listed. */
+    public static final int MAX_SETTING_HITS = 8;
     /** Each section header's modules, so the header can say how many are on right now ("3/12 on"). */
     private final Map<String, List<Module>> sectionMods = new java.util.HashMap<>();
 
@@ -102,7 +110,15 @@ public final class ModsPage {
         boolean searching = !host.search().isBlank();
         boolean grouped = (p == MenuPage.ALL || searching);
         Map<String, List<Module>> sections = new LinkedHashMap<>();
-        if (grouped) {
+        List<MenuSearch.SettingHit> setHits = List.of();
+        boolean settingsFirst = false;
+        if (searching) {
+            // Search results: the best mods first (ranked, one list), and the settings that match as their own rows.
+            setHits = new ArrayList<>(MenuSearch.settings(host.search(), MAX_SETTING_HITS));
+            if (host.enabledOnly()) setHits.removeIf(hh -> hh.mod().getCategory() != Category.CLIENT && !hh.mod().isEnabled());
+            if (!mods.isEmpty()) sections.put(MenuSearch.fuzzy(host.search()) ? "CLOSE MATCHES" : "MODS", mods);
+            settingsFirst = !setHits.isEmpty() && (mods.isEmpty() || setHits.get(0).score() > MenuSearch.topModuleScore(mods, host.search()) * 3 / 2);
+        } else if (grouped) {
             if (!searching) {
                 List<Module> pinned = new ArrayList<>();
                 for (Module m : mods) if (MenuState.isPinned(m)) pinned.add(m);
@@ -127,6 +143,8 @@ public final class ModsPage {
         boolean first = true;
         sectionMods.clear();
         sectionMods.putAll(sections);
+        int setH = compact ? COMPACT_H + 6 : ROW_H;
+        if (settingsFirst) { y = settingSection(setHits, x, y, w, setH); first = false; }
         for (var e : sections.entrySet()) {
             if (!e.getKey().isEmpty()) {
                 if (!first) y += 10;
@@ -151,7 +169,19 @@ public final class ModsPage {
             }
             if (!list.isEmpty()) y += h + gap;
         }
+        if (!settingsFirst && !setHits.isEmpty()) { if (!first) y += 10; y = settingSection(setHits, x, y, w, setH); }
         contentH = y - y0;
+    }
+
+    /** The SETTINGS results: a header, then one row per setting. Returns the y below them. */
+    private int settingSection(List<MenuSearch.SettingHit> hits, int x, int y, int w, int rh) {
+        items.add(new Item(K_HEADER, null, "SETTINGS", String.valueOf(hits.size()), x, y, w, HEADER_H - 2));
+        y += HEADER_H - 2;
+        for (MenuSearch.SettingHit hh : hits) {
+            items.add(new Item(K_SET, hh.mod(), null, null, x, y, w, rh, hh.setting()));
+            y += rh + ROW_GAP;
+        }
+        return y + 10 - ROW_GAP;
     }
 
     // ------------------------------------------------------------------ render
@@ -193,6 +223,7 @@ public final class ModsPage {
                 if (it.kind == K_HEADER && it.y - si <= cy) sticky = it;
                 if (y + it.h < cy || y > cy + ch) continue;
                 if (it.kind == K_HEADER) header(k, it.title, it.count, it.x, y);
+                else if (it.kind == K_SET) settingRow(k, it.mod, it.setting, it.x, y, it.w, it.h);
                 else if (asRow.contains(it.mod)) row(k, it.mod, it.x, y, it.w, it.h);
                 else if (st.equals("Cards")) card(k, it.mod, it.x, y, it.w, it.h, mixed && (host.page() == MenuPage.PINNED || MenuState.isPinned(it.mod) || !host.search().isBlank()));
                 else if (st.equals("Compact")) compact(k, it.mod, it.x, y, it.w, it.h);
@@ -378,6 +409,25 @@ public final class ModsPage {
     /** The name role: STRONG, one step up in the compact layout (small windows). */
     private Role nameRole() { return host.compactLayout() ? Role.TITLE : Role.STRONG; }
 
+    /**
+     * A name, with the words the search found in it drawn in the accent (as search results everywhere do), so you see
+     * why a result is there. Without a search, or on the Classic theme, simply the name.
+     */
+    private void named(Kit k, String name, int x, float cy, int colour, Role r) {
+        String q = host.search();
+        if (q.isBlank() || Theme.square) { k.textCentredY(name, x, cy, colour, r); return; }
+        List<int[]> spans = MenuSearch.spans(name, q);
+        if (spans.isEmpty()) { k.textCentredY(name, x, cy, colour, r); return; }
+        int at = 0;
+        for (int[] sp : spans) {
+            int a = Math.min(sp[0], name.length()), b = Math.min(sp[1], name.length());
+            if (a > at) k.textCentredY(name.substring(at, a), x + k.width(name.substring(0, at), r), cy, colour, r);
+            if (b > a) k.textCentredY(name.substring(a, b), x + k.width(name.substring(0, a), r), cy, Tokens.A400, r);
+            at = Math.max(at, b);
+        }
+        if (at < name.length()) k.textCentredY(name.substring(at), x + k.width(name.substring(0, at), r), cy, colour, r);
+    }
+
     /** Whether keyboard focus is on {@code mod}'s row or one of its controls. */
     private static boolean focusWithin(Kit k, Module mod) {
         String f = k.focused();
@@ -416,7 +466,7 @@ public final class ModsPage {
         String name = host.fit(mod.getName(), nr, right - tx - 22);
         int nw = k.width(name, nr);
         float ny = desc ? cy - 6 : cy;
-        k.textCentredY(name, tx, ny, Tokens.N950, nr);
+        named(k, name, tx, ny, Tokens.N950, nr);
         star(k, mod, tx + nw + 6, ny, hov);
         if (desc) {
             String d = host.fit(full, Role.SMALL, right - tx - 8);
@@ -428,6 +478,68 @@ public final class ModsPage {
             k.tooltip(id, mod.getName(), full, x, y, x + w, y + h);
         }
         Paint.ignite(k, "ig:" + mod.getName());
+    }
+
+    /**
+     * A setting found by the search: the mod's icon, the setting's name over where it lives ("Zoom › Adjust"), and on
+     * the right its switch (switches work right here) or its value and a chevron. Click to go to it.
+     */
+    private void settingRow(Kit k, Module mod, Setting<?> st, int x, int y, int w, int h) {
+        String key = mod.getName() + "/" + st.getName();
+        String id = "sr:" + key;
+        int s = k.state(id, x, y, x + w, y + h, true);
+        boolean inside = k.mx >= x && k.mx < x + w && k.my >= y && k.my < y + h && k.my >= host.cy() && k.my < host.cy() + host.ch();
+        float hov = k.anim(id + "#h", inside ? 1f : 0f);
+        float press = (s & Kit.PRESSED) != 0 ? 0.5f / Theme.deviceScale(k.ctx) : 0f;
+        Paint.surface(k.ctx, x, y + press, x + w, y + h + press, Tokens.R_MD,
+                Tokens.E2.noAmbient().withFill(Theme.lerpColor(Tokens.N150, Tokens.N200, hov)), hov, k.mx - x);
+        Paint.ring(k.ctx, x, y + press, x + w, y + h + press, Tokens.R_MD, Theme.alpha(0xFFFFFFFF, 0.06f + 0.06f * hov), 1);
+        if ((s & Kit.FOCUSED) != 0) Paint.focusRing(k, x, y, x + w, y + h, Tokens.R_MD, Tokens.FOCUS_RING);
+        k.hit(id, x, y, x + w, y + h, (b, mx, my) -> { if (b == 0 || b == 1) host.openSetting(mod, st); }, true);
+        rects.put(id, new int[]{x, y, x + w, y + h});
+        float cy = y + h / 2f + press;
+        boolean client = mod.getCategory() == Category.CLIENT;
+        int tx = x + Tokens.S5;
+        if (client) {
+            int is = 15;
+            ModuleIcons.draw(k.ctx, "settings", tx + (24 - is) / 2, Math.round(cy - is / 2f), is, Theme.lerpColor(Tokens.N700, Tokens.N900, hov));
+        } else tile(k, mod, tx, cy, 24, hov);
+        tx += 24 + 10;
+        // Right: a live switch for on/off settings (dimmed when the switch it depends on is off), else the value.
+        int right = x + w - Tokens.S5;
+        boolean live = st.getDependsOn() == null || Boolean.TRUE.equals(st.getDependsOn().get());
+        if (st instanceof BooleanSetting bs) {
+            right -= Toggle.MD_W;
+            Toggle.draw(k, "stg:" + key, right, Math.round(cy - Toggle.MD_H / 2f), false, bs.get(), live, () -> { bs.toggle(); EvadeClient.config.save(); });
+            right -= 10;
+        } else {
+            Icons.draw(k.ctx, "chevron_r", right - 8, Math.round(cy - 4), 8, Theme.lerpColor(Tokens.N600, Tokens.N900, hov));
+            right -= 16;
+            String shown = st.display();
+            if (st instanceof net.evadeclient.setting.NumberSetting && st.getName().endsWith("%") && !shown.endsWith("%")) shown += "%";
+            String v = st instanceof net.evadeclient.setting.ColorSetting ? null : host.fit(shown, Role.SMALL, 120);
+            if (st instanceof net.evadeclient.setting.ColorSetting c) {
+                Paint.rect(k.ctx, right - 14, cy - 7, right, cy + 7, Tokens.R_XS, c.get() | 0xFF000000);
+                Paint.ring(k.ctx, right - 14, cy - 7, right, cy + 7, Tokens.R_XS, Theme.alpha(0xFFFFFFFF, 0.18f), 1);
+                right -= 14 + 10;
+            } else if (v != null && !v.isEmpty()) {
+                int vw = k.width(v, Role.SMALL);
+                k.textCentredY(v, right - vw, cy, Tokens.N800, Role.SMALL);
+                right -= vw + 10;
+            }
+        }
+        Role nr = nameRole();
+        String name = host.fit(SettingsPage.sentence(st.getName()), nr, right - tx - 8);
+        String where = (client ? "Settings" : mod.getName()) + (st.getGroup() != null ? "  ›  " + SettingsPage.sentence(st.getGroup()) : "");
+        boolean two = !host.compactLayout() && h >= 34;
+        if (two) {
+            named(k, name, tx, cy - 6, Tokens.N950, nr);
+            k.textCentredY(host.fit(where, Role.SMALL, right - tx - 8), tx, cy + 7, muted(), Role.SMALL);
+        } else {
+            named(k, name, tx, cy, Tokens.N950, nr);
+        }
+        String d = st.getDescription();
+        k.tooltip(id, where, d != null && !d.isEmpty() ? d : "Click to go to it", x, y, x + w, y + h);
     }
 
     private void compact(Kit k, Module mod, int x, int y, int w, int h) {
@@ -458,7 +570,7 @@ public final class ModsPage {
             k.hit("gear:" + mod.getName(), right, Math.round(cy - 10), right + 20, Math.round(cy + 10), () -> host.openModule(mod));
         }
         String name = host.fit(mod.getName(), Role.STRONG, right - (x + 26) - 18);
-        k.textCentredY(name, x + 26, cy, blocked(mod) ? Tokens.WARN : Tokens.N950, Role.STRONG);
+        named(k, name, x + 26, cy, blocked(mod) ? Tokens.WARN : Tokens.N950, Role.STRONG);
         star(k, mod, x + 26 + k.width(name, Role.STRONG) + 6, cy, hov);
         k.tooltip(id, mod.getName(), blurb(mod), x, y, x + w, y + h);
     }
@@ -486,7 +598,7 @@ public final class ModsPage {
             Toggle.draw(k, "tg:" + mod.getName(), right, Math.round(cy - Toggle.MD_H / 2f), false, mod.isEnabled(), true, () -> toggle(mod));
             int tx = x + pad + 26 + 10;
             String name = host.fit(mod.getName(), Role.STRONG, right - tx - 22);
-            k.textCentredY(name, tx, cy, Tokens.N950, Role.STRONG);
+            named(k, name, tx, cy, Tokens.N950, Role.STRONG);
             star(k, mod, tx + k.width(name, Role.STRONG) + 6, cy, hov);
             String full = blurb(mod);
             // The font size the text is rasterised at is part of the key: a wrap measured mid-animation (a scaled
@@ -538,8 +650,8 @@ public final class ModsPage {
         String f = k.focused();
         if (f == null) return false;
         if (f.equals(net.evadeclient.gui.EvadeMenu.SEARCH) && key == InputConstants.KEY_DOWN) {
-            for (Item it : items) if (it.kind == K_MOD) {
-                k.focus("row:" + it.mod.getName(), true);
+            for (Item it : items) if (it.kind != K_HEADER) {
+                k.focus(it.rowId(), true);
                 host.scroll().to(it.y - host.cy() - HEADER_H);
                 return true;
             }
@@ -548,11 +660,12 @@ public final class ModsPage {
         int colon = f.indexOf(':');
         if (colon < 0) return false;
         String kind = f.substring(0, colon + 1);
-        if (!kind.equals("row:") && !kind.equals("gear:") && !kind.equals("tg:") && !kind.equals("kc:")) return false;
-        String name = f.substring(colon + 1);
+        boolean setRow = kind.equals("sr:") || kind.equals("stg:");
+        if (!setRow && !kind.equals("row:") && !kind.equals("gear:") && !kind.equals("tg:") && !kind.equals("kc:")) return false;
+        String rowId = (setRow ? "sr:" : "row:") + f.substring(colon + 1);
         List<Item> mods = new ArrayList<>();
         int at = -1;
-        for (Item it : items) if (it.kind == K_MOD) { if (it.mod.getName().equals(name)) at = mods.size(); mods.add(it); }
+        for (Item it : items) if (it.kind != K_HEADER) { if (it.rowId().equals(rowId)) at = mods.size(); mods.add(it); }
         if (at < 0) return false;
         boolean cards = style().equals("Cards"), compact = style().equals("Compact");
         int cols = cards ? (host.cw() >= 600 ? 3 : 2) : compact ? (host.cw() >= 380 ? 2 : 1) : 1;
@@ -565,7 +678,7 @@ public final class ModsPage {
         if (to == Integer.MIN_VALUE) return false;
         if (to < 0 || to >= mods.size()) return true;
         Item it = mods.get(to);
-        k.focus("row:" + it.mod.getName(), true);
+        k.focus(it.rowId(), true);
         MenuScroll s = host.scroll();
         int vy = it.y - host.cy();
         if (vy < s.target + 4) s.to(vy - HEADER_H);

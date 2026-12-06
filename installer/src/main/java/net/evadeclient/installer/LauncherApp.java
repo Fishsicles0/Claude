@@ -740,8 +740,30 @@ final class LauncherApp implements LauncherView.Actions {
      * Multiplayer list, writes its profile as the most recently used one, then opens the Minecraft Launcher.
      * {@code setupOnly}: the first install from Home, which ends back on Home instead.
      */
+    /** Cancel was pressed for the running update: the download thread stops at its next progress report. */
+    private volatile boolean cancelUpdate;
+
+    /** Thrown on the install thread when the player cancels: it unwinds past the download's own error handling, and
+     *  InstallerCore's staging folder is deleted on the way out, so the instance is left exactly as it was. */
+    static final class UpdateCancelled extends RuntimeException {
+        UpdateCancelled() { super("Cancelled", null, false, false); }
+    }
+
+    /** Below this fraction an install only downloads into staging (InstallerCore.install swaps files in at 0.75). */
+    static final double CANCELLABLE_BELOW = 0.74;
+
+    @Override public void cancelUpdate() {
+        if (!busy || view.play != LauncherView.Play.UPDATING || !view.updateCancellable) return;
+        cancelUpdate = true;
+        view.updateCancelling = true;
+        view.repaint();
+    }
+
     private void runPlay(Launcher.Instance i, InstallerCore.Release r, boolean update, boolean copySettings, boolean setupOnly) {
         busy = true;
+        cancelUpdate = false;
+        view.updateCancelling = false;
+        view.updateCancellable = update;
         view.playName = i.name;
         view.progress = 0;
         view.shownProgress = 0;
@@ -756,13 +778,22 @@ final class LauncherApp implements LauncherView.Actions {
             List<String> skipped = new ArrayList<>();
             try {
                 InstallerCore.Progress p = new InstallerCore.Progress() {
+                    /** The furthest point reported, on this thread: past {@link #CANCELLABLE_BELOW} Cancel goes away. */
+                    double reached;
+                    private void checkCancel() {
+                        if (reached >= CANCELLABLE_BELOW) return;
+                        if (cancelUpdate) throw new UpdateCancelled();
+                    }
                     @Override public void update(double f, String msg) {
+                        reached = Math.max(reached, f);
+                        checkCancel();
+                        if (reached >= CANCELLABLE_BELOW && view.updateCancellable) ui(() -> view.updateCancellable = false);
                         ui(() -> {
                             view.progress = Math.max(view.progress, f);
                             if (msg != null) view.status = msg;
                         });
                     }
-                    @Override public void bytes(long n) { view.meter.add(n); }
+                    @Override public void bytes(long n) { checkCancel(); view.meter.add(n); }
                 };
                 if (update) {
                     // ffmpeg for the built-in Clips rides along with an install (only fetched once).
@@ -808,6 +839,7 @@ final class LauncherApp implements LauncherView.Actions {
                 if (setupOnly) {
                     ui(() -> {
                         busy = false;
+                        view.updateCancellable = false;
                         view.setup = false;
                         view.play = LauncherView.Play.IDLE;
                         view.skipped = List.copyOf(skipped);
@@ -818,6 +850,7 @@ final class LauncherApp implements LauncherView.Actions {
                     return;
                 }
                 ui(() -> {
+                    view.updateCancellable = false;
                     view.play = LauncherView.Play.LAUNCHING;
                     view.skipped = List.copyOf(skipped);
                     reloadInstances();
@@ -832,10 +865,21 @@ final class LauncherApp implements LauncherView.Actions {
                         t.start();
                     }
                 });
+            } catch (UpdateCancelled e) {
+                ui(() -> {
+                    busy = false;
+                    view.updateCancellable = false;
+                    view.updateCancelling = false;
+                    view.play = LauncherView.Play.IDLE;
+                    reloadInstances();
+                    view.toast("Update cancelled. Nothing was changed.");
+                });
             } catch (Exception e) {
                 String msg = EvadeInstaller.friendly(e);
                 ui(() -> {
                     busy = false;
+                    view.updateCancellable = false;
+                    view.updateCancelling = false;
                     view.error = msg;
                     view.play = LauncherView.Play.ERROR;
                     reloadInstances();

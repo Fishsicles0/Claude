@@ -82,6 +82,8 @@ public final class LauncherView extends JPanel {
     /** What the launcher does when the player clicks; {@link LauncherApp} implements these. */
     interface Actions {
         default void play() {}
+        /** Stop the running update while it is still downloading (nothing has been changed yet). */
+        default void cancelUpdate() {}
         default void setupInstall() {}
         default void retryRelease() {}
         /** Download, check and start the newer launcher the player agreed to (see SelfUpdate). */
@@ -549,6 +551,7 @@ public final class LauncherView extends JPanel {
         if (cosmetics.click(id)) { repaint(); return; }
         switch (id) {
             case "close" -> { if (play != Play.UPDATING) actions.close(); }
+            case "upd-cancel" -> { if (play == Play.UPDATING && updateCancellable) actions.cancelUpdate(); }
             case "min" -> { if (w instanceof java.awt.Frame f) f.setState(java.awt.Frame.ICONIFIED); }
             case "nav-home" -> showPage(Page.HOME);
             case "nav-instances" -> showPage(Page.INSTANCES);
@@ -2315,6 +2318,14 @@ public final class LauncherView extends JPanel {
         return box;
     }
 
+    /**
+     * Whether the running update can still be cancelled: true while it downloads and checks files into its staging
+     * folder, before anything in the instance is swapped (set by LauncherApp).
+     */
+    volatile boolean updateCancellable;
+    /** The player pressed Cancel: the hero says so until the download stops. */
+    volatile boolean updateCancelling;
+
     /** The stages an install moves through, and the progress fraction each one ends at (see InstallerCore.install). */
     private static final String[] UPDATE_STAGES = {"Prepare", "Download", "Extras", "Finish"};
     private static final double[] UPDATE_ENDS = {0.15, 0.75, 0.83, 1.0};
@@ -2365,12 +2376,22 @@ public final class LauncherView extends JPanel {
         progressBar(g, x, by, lw, 6, launching ? 1 : shownProgress);
         g.setFont(inter.deriveFont(12.5f));
         g.setColor(DIM);
-        String stats = launching ? "Making “" + playName + "” the profile it selects" : transferLine();
-        g.drawString(ellipsizeEnd(g, stats, lw), x, by + 30);
+        String stats = launching ? "Making “" + playName + "” the profile it selects" : updateCancelling ? "Cancelling…" : transferLine();
+        // Cancel, while the update is still only downloading into its staging folder (nothing has changed yet).
+        int cancelW = 0;
+        if (!launching && updateCancellable && !updateCancelling) {
+            g.setFont(inter.deriveFont(12f));
+            cancelW = g.getFontMetrics().stringWidth("Cancel") + 24;
+            textLink(g, "upd-cancel", "Cancel", x + lw, by + 30, 1);
+            game.name("upd-cancel", "Cancel the update. Nothing has been changed yet, so this instance stays as it was");
+        }
+        g.setFont(inter.deriveFont(12.5f));
+        g.setColor(DIM);
+        g.drawString(ellipsizeEnd(g, stats, lw - cancelW), x, by + 30);
         g.setFont(inter.deriveFont(11.5f));
         g.setColor(FAINT);
         g.drawString(ellipsizeEnd(g, launching ? "It opens with this instance's profile already picked."
-                : "Every file is checked before it's used. Your worlds stay as they are.", lw), x, y + h - 28);
+                : "Every file is checked first. Your worlds stay untouched.", lw), x, y + h - 28);
     }
 
     /** The part of a status line before its " · " details ("Downloading ffmpeg · 34 of 101 MB" → "Downloading ffmpeg"). */

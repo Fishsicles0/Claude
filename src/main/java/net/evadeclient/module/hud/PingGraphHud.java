@@ -114,7 +114,9 @@ public class PingGraphHud extends HudElementModule {
     public String headerForTest() { return headerString; }
 
     private int colorFor(int ms) {
-        return ms < goodBelow.get() ? goodColor.get() : ms > badAbove.get() ? badColor.get() : fairColor.get();
+        return ms < goodBelow.get() ? net.evadeclient.util.Tokens.status(goodColor.get(), goodColor.getDefault(), net.evadeclient.util.Tokens.Status.GOOD)
+                : ms > badAbove.get() ? net.evadeclient.util.Tokens.status(badColor.get(), badColor.getDefault(), net.evadeclient.util.Tokens.Status.BAD)
+                : net.evadeclient.util.Tokens.status(fairColor.get(), fairColor.getDefault(), net.evadeclient.util.Tokens.Status.FAIR);
     }
 
     @Override

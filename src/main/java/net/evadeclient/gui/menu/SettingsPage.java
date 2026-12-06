@@ -81,6 +81,22 @@ public final class SettingsPage {
 
     public SettingsPage(MenuHost host) { this.host = host; }
 
+    /** A setting to scroll to on the next frame (a search result was opened), and the one that glows and since when. */
+    private Setting<?> revealPending, revealed;
+    private boolean revealKeyboard;
+    private double revealAt = Double.NEGATIVE_INFINITY;
+    /** How long a revealed setting's row glows (ms): it fades over the last half. */
+    static final double REVEAL_MS = 1800;
+
+    /** Scroll to {@code st} once the page is drawn, and light its row up briefly so the eye finds it. */
+    public void reveal(Setting<?> st, boolean keyboard) {
+        revealPending = st;
+        revealKeyboard = keyboard;
+    }
+
+    /** Test hook: the setting last revealed, while its row still glows. */
+    public Setting<?> revealedForTest() { return host.now() - revealAt < REVEAL_MS ? revealed : null; }
+
     private static ClientSettings cs() { return EvadeClient.modules.get(ClientSettings.class); }
 
     // ------------------------------------------------------------------ rows
@@ -174,6 +190,21 @@ public final class SettingsPage {
         int contentH = 0;
         for (Row r : rows) contentH += r.h;
         scroll.clamp(contentH + 8, listBottom - listTop);
+        if (revealPending != null) {
+            int at = 0;
+            for (Row r : rows) {
+                if (r.item == revealPending) {
+                    // Centre the row (or as near as the list allows), and let the keyboard carry on from it.
+                    scroll.jump(at - (listBottom - listTop) / 2.0 + r.h / 2.0);
+                    if (revealKeyboard) k.focus("row:" + rowId(r.item, mod), true);
+                    revealed = revealPending;
+                    revealAt = host.now();
+                    break;
+                }
+                at += r.h;
+            }
+            revealPending = null;
+        }
 
         int si = scroll.px();
         int right = cx + cw - 10;
@@ -285,6 +316,16 @@ public final class SettingsPage {
         // 2.9's setting rows (the owner preferred them): each row its own rounded card with a faint rim.
         Paint.rect(k.ctx, cx - 4, y, cx + cw, y + r.h - 3, Tokens.R_SM, Theme.lerpColor(Tokens.N150, Tokens.N200, hov));
         Paint.ring(k.ctx, cx - 4, y, cx + cw, y + r.h - 3, Tokens.R_SM, Theme.alpha(0xFFFFFFFF, 0.05f + 0.05f * hov), 1);
+        if (r.item != null && r.item == revealed) {
+            // Opened from a search result: an accent wash and rim that hold, then fade (no motion, so it's the same
+            // under Reduce Motion).
+            double t = (host.now() - revealAt) / REVEAL_MS;
+            if (t < 1) {
+                float a = t < 0.5 ? 1f : (float) (1 - (t - 0.5) / 0.5);
+                Paint.rect(k.ctx, cx - 4, y, cx + cw, y + r.h - 3, Tokens.R_SM, Theme.alpha(Tokens.A700, 0.22f * a));
+                Paint.ring(k.ctx, cx - 4, y, cx + cw, y + r.h - 3, Tokens.R_SM, Theme.alpha(Tokens.A500, 0.9f * a), 1);
+            }
+        }
         boolean enabled = !(r.item instanceof Setting<?> st0) || st0.getDependsOn() == null || Boolean.TRUE.equals(st0.getDependsOn().get());
         int lx = cx + 8 + (r.dependent ? 16 : 0);
         float midY = y + (r.h - 2) / 2f;

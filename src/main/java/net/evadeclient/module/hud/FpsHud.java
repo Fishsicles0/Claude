@@ -128,7 +128,8 @@ public class FpsHud extends TextHudModule {
         colored = !colorBy.is("Off");
         if (!colored) return;
         float good = goodFps.getFloat(), bad = Math.min(lowFps.getFloat(), good);
-        int g = goodColor.get(), o = okayColor.get(), l = lowColor.get();
+        int g = net.evadeclient.util.Tokens.status(goodColor.get(), goodColor.getDefault(), net.evadeclient.util.Tokens.Status.GOOD), o = net.evadeclient.util.Tokens.status(okayColor.get(), okayColor.getDefault(), net.evadeclient.util.Tokens.Status.FAIR),
+                l = net.evadeclient.util.Tokens.status(lowColor.get(), lowColor.getDefault(), net.evadeclient.util.Tokens.Status.BAD);
         if (colorBy.is("Steps")) {
             fpsColor = fps >= good ? g : fps >= bad ? o : l;
         } else if (fps >= good) {

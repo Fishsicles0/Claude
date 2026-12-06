@@ -119,6 +119,7 @@ final class Screenshots {
         v.play = LauncherView.Play.UPDATING;
         v.playName = "PvP";
         v.progress = 0.71;
+        v.updateCancellable = true;
         v.status = "Downloading Lithium 0.15.0";
         v.meter.fix(38_600_000, 5_200_000, 7);
         save(v, out, "06-home-updating");
@@ -126,6 +127,7 @@ final class Screenshots {
         v.status = "Setting up Fabric Loader 0.18.6";
         v.meter.fix(0, 0, -1);
         save(v, out, "06b-home-updating-start");
+        v.updateCancellable = false;
         v.play = LauncherView.Play.LAUNCHING;
         save(v, out, "06c-home-launching");
         v.play = LauncherView.Play.IDLE;

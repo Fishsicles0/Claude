@@ -56,7 +56,35 @@ public final class Tokens {
 
     // ------------------------------------------------------------------ status and semantic (every theme)
 
-    public static final int OK = 0xFF34D399, WARN = 0xFFFBBF24, DANGER = 0xFFF43F5E, INFO = 0xFF60A5FA;
+    /**
+     * Status colours. Client Settings › Colour Vision swaps them for sets that stay apart with colour-vision
+     * deficiency: "Red-green safe" (protan / deutan: sky blue, yellow, orange, lilac) and "Blue-yellow safe" (tritan:
+     * green, orange, rose, violet). Meaning never rests on colour alone (icons and words go with it), this only makes
+     * the colours themselves easier to tell apart.
+     */
+    public static int OK = 0xFF34D399, WARN = 0xFFFBBF24, DANGER = 0xFFF43F5E, INFO = 0xFF60A5FA;
+    /** The status sets: default, red-green safe, blue-yellow safe ({OK, WARN, DANGER, INFO}). */
+    static final int[][] STATUS_SETS = {
+            {0xFF34D399, 0xFFFBBF24, 0xFFF43F5E, 0xFF60A5FA},
+            {0xFF56B4E9, 0xFFF0E442, 0xFFFF8A3D, 0xFFC9A7FF},
+            {0xFF4ADE80, 0xFFFF9F45, 0xFFF43F5E, 0xFFB49CFF}};
+    /** Which status set is in use (0 default, 1 red-green safe, 2 blue-yellow safe). */
+    public static int colourVision;
+
+    /** The kinds of status a HUD colour can mean. */
+    public enum Status { GOOD, FAIR, BAD }
+
+    /**
+     * A HUD status colour as it should be drawn: {@code colour} itself, unless Colour Vision is on and {@code colour}
+     * is still {@code defaultColour} (the player didn't pick their own), in which case the safe set's colour for
+     * {@code kind}. A colour the player chose is always kept. Cheap: two compares.
+     */
+    public static int status(int colour, int defaultColour, Status kind) {
+        if (colourVision == 0 || (colour | 0xFF000000) != (defaultColour | 0xFF000000)) return colour;
+        int[] set = STATUS_SETS[colourVision];
+        int c = kind == Status.GOOD ? set[0] : kind == Status.FAIR ? set[1] : set[2];
+        return (colour & 0xFF000000) | (c & 0xFFFFFF);
+    }
     public static final int RARITY_COMMON = 0xFF8C919C, RARITY_RARE = 0xFF4F9DFF, RARITY_EPIC = 0xFFA970FF,
             RARITY_LEGENDARY = 0xFFF5B83D;
 
@@ -121,7 +149,10 @@ public final class Tokens {
             highContrast = cs.highContrast.get();
             comfortable = cs.density.is("Comfortable");
             uiScale = Math.max(0.9f, Math.min(1.3f, cs.uiScale.getFloat() / 100f));
+            colourVision = cs.colourVision.is("Red-green safe") ? 1 : cs.colourVision.is("Blue-yellow safe") ? 2 : 0;
         }
+        int[] status = STATUS_SETS[colourVision];
+        OK = status[0]; WARN = status[1]; DANGER = status[2]; INFO = status[3];
         // Cheap when nothing changed (called every frame): compare the inputs, no allocation.
         if (applied && preset.equals(appliedPreset) && Theme.RED == appliedRed && Theme.BG == appliedBg && Theme.CARD == appliedCard
                 && Theme.TEXT == appliedText && highContrast == appliedHc && reduceTransparency == appliedRt) return;

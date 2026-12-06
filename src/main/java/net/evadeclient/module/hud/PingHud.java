@@ -33,6 +33,7 @@ public class PingHud extends TextHudModule {
     @Override
     protected int lineColor(int index, int base) {
         if (!colorByLatency.get() || shown < 0) return base;
-        return shown < 80 ? 0xFF3DDC84 : shown < 150 ? 0xFFFFB020 : 0xFFFF4D5E;
+        return shown < 80 ? net.evadeclient.util.Tokens.status(0xFF3DDC84, 0xFF3DDC84, net.evadeclient.util.Tokens.Status.GOOD) : shown < 150 ? net.evadeclient.util.Tokens.status(0xFFFFB020, 0xFFFFB020, net.evadeclient.util.Tokens.Status.FAIR)
+                : net.evadeclient.util.Tokens.status(0xFFFF4D5E, 0xFFFF4D5E, net.evadeclient.util.Tokens.Status.BAD);
     }
 }
