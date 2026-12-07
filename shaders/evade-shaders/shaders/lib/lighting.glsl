@@ -28,6 +28,10 @@ struct LightInputs {
     vec3  ambientCol;  // ambientLightColor()
 };
 
+// Share of the last surfaceLight() result that is ambient (sky ambient, the light-level-0 floor and most block
+// light), 0..1: the part screen-space ambient occlusion may darken. Direct sun/moon light is left alone.
+float lightAmbientShare = 1.0;
+
 vec3 surfaceLight(LightInputs li) {
     const float LM0 = 1.0 / 32.0;
     vec3 floorL = toLinear(texture(lightmap, vec2(LM0, LM0)).rgb);
@@ -40,6 +44,7 @@ vec3 surfaceLight(LightInputs li) {
     blockOnly = luma(blockOnly) * blockLightTint(blockLevel);
 #endif
     vec3 light = floorL + blockOnly;
+    float ambientPart = luma(floorL) + 0.6 * luma(blockOnly);
 
     if (isOverworld()) {
         float skyEnergy = max(luma(skyL) - luma(floorL), 0.0);
@@ -48,9 +53,13 @@ vec3 surfaceLight(LightInputs li) {
         float upness = li.foliage > 0.5 ? 0.6 : li.normal.y;
         vec3 ambient = li.ambientCol * (0.42 + 0.18 * upness + 0.04 * li.normal.x);
         light += skyEnergy * (direct + ambient);
+        ambientPart += skyEnergy * luma(ambient);
     } else {
-        light += max(skyL - floorL, 0.0); // Nether/End: keep vanilla exactly
+        vec3 skyOnly = max(skyL - floorL, 0.0);
+        light += skyOnly; // Nether/End: keep vanilla exactly
+        ambientPart += luma(skyOnly);
     }
+    lightAmbientShare = saturate(ambientPart / max(luma(light), 1e-4));
     return light;
 }
 

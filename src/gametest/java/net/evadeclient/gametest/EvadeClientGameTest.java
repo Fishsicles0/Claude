@@ -118,6 +118,8 @@ public class EvadeClientGameTest implements FabricClientGameTest {
             // JAVA_TOOL_OPTIONS=-Devade.perfonly=true: only the v2.5 performance checks (quick run for that area)
             if (Boolean.getBoolean("evade.perfonly")) { PerfV25Test.run(ctx, sp); return; }
             if (Boolean.getBoolean("evade.fpsonly")) { FpsPassTest.profile(ctx, sp); return; } // FPS pass profiling
+            if (Boolean.getBoolean("evade.fpsattrib")) { FpsPassTest.attribution(ctx, sp); return; } // cost of each default module
+            if (Boolean.getBoolean("evade.allcontent")) { AllContentTest.run(ctx, sp); return; } // every block, item and mob
             if (Boolean.getBoolean("evade.hudcostonly")) { testHudCost(ctx, sp); return; } // only the HUD cost check
             if (Boolean.getBoolean("evade.autoclickeronly")) { AutoClickerTest.run(ctx, sp); return; } // only the Auto Clicker checks
             if (Boolean.getBoolean("evade.settingsfixonly")) { SettingsFixesTest.run(ctx, sp); return; } // only the settings fixes
@@ -149,6 +151,7 @@ public class EvadeClientGameTest implements FabricClientGameTest {
             EvadeShadersTest.run(ctx, sp);
             EvadeShadersLaptopTest.run(ctx, sp);
             FpsPassTest.run(ctx, sp);
+            AllContentTest.run(ctx, sp);
             GraphicsUpgradesTest.run(ctx, sp);
             MenuUpgradesTest.run(ctx, sp);
             HudUpgradesTest.run(ctx, sp);
@@ -2215,7 +2218,7 @@ public class EvadeClientGameTest implements FabricClientGameTest {
     private void testRenderScale(ClientGameTestContext ctx, TestSingleplayerContext sp) {
         var perfCls = net.evadeclient.module.mods.Performance.class;
         ctx.runOnClient(c -> { var p = EvadeClient.modules.get(perfCls); p.setEnabled(true); p.fpsMode.set("Custom");
-                p.renderScale.set(100.0); p.unlockFps.set(true); });
+                p.renderScale.set(100.0); p.unlockFps.set(true); p.dynamicResolution.set(false); });
         ctx.waitTicks(60);
         check(ctx.computeOnClient(c -> net.evadeclient.util.RenderScale.scaledFramebuffer() == null), "Render Scale: nothing allocated at 100%");
         double fps100 = ctx.computeOnClient(c -> { float[] w = net.evadeclient.util.FrameStats.framesWithin(2000); return 1000.0 * w[0] / w[1]; });
@@ -2238,7 +2241,37 @@ public class EvadeClientGameTest implements FabricClientGameTest {
         ctx.runOnClient(c -> EvadeClient.modules.get(perfCls).renderScale.set(100.0));
         ctx.waitTicks(5);
         check(ctx.computeOnClient(c -> net.evadeclient.util.RenderScale.scaledFramebuffer() == null), "Render Scale: freed again at 100%");
+        testDynamicResolution(ctx);
         ctx.runOnClient(c -> EvadeClient.modules.get(perfCls).setEnabled(false));
+    }
+
+    /**
+     * Dynamic Resolution: full resolution while the game keeps up with the monitor, stepping down to the Render Scale
+     * floor only while it falls behind, and back up once there is room; it settles instead of bouncing.
+     */
+    private void testDynamicResolution(ClientGameTestContext ctx) {
+        var P = net.evadeclient.module.mods.Performance.class;
+        double t = 144;
+        double down = net.evadeclient.module.mods.Performance.nextDynamicScale(1.0, 0.7, 120, t);
+        double far = net.evadeclient.module.mods.Performance.nextDynamicScale(1.0, 0.7, 60, t);
+        double floor = net.evadeclient.module.mods.Performance.nextDynamicScale(0.7, 0.7, 30, t);
+        double up = net.evadeclient.module.mods.Performance.nextDynamicScale(0.8, 0.7, 200, t);
+        double stay = net.evadeclient.module.mods.Performance.nextDynamicScale(0.85, 0.7, 150, t);
+        double top = net.evadeclient.module.mods.Performance.nextDynamicScale(1.0, 0.7, 400, t);
+        check(Math.abs(down - 0.95) < 1e-9 && Math.abs(far - 0.9) < 1e-9 && Math.abs(floor - 0.7) < 1e-9
+                        && Math.abs(up - 0.85) < 1e-9 && Math.abs(stay - 0.85) < 1e-9 && Math.abs(top - 1.0) < 1e-9,
+                "Dynamic Resolution: steps down under the refresh rate (two steps when far under), up with room to spare, holds in between, stays within floor..100% ("
+                        + down + ", " + far + ", " + floor + ", " + up + ", " + stay + ", " + top + ")");
+        // Live: the software renderer runs far under any monitor's refresh rate, so it must settle on the floor.
+        ctx.runOnClient(c -> { var p = EvadeClient.modules.get(P); p.dynamicResolution.set(true); p.renderScale.set(70.0); });
+        ctx.waitTicks(60 + 20 * 8);
+        double[] r = ctx.computeOnClient(c -> new double[]{EvadeClient.modules.get(P).dynamicScaleForTest(),
+                net.evadeclient.util.RenderScale.scaledFramebuffer() == null ? 0 : net.evadeclient.util.RenderScale.scaledFramebuffer().width,
+                c.getWindow().getWidth()});
+        check(Math.abs(r[0] - 0.7) < 1e-6 && Math.abs(r[1] - r[2] * 0.7) <= 2,
+                "Dynamic Resolution: a game under its target settles on the Render Scale floor (" + r[0] + ", " + (int) r[1] + " of " + (int) r[2] + " px)");
+        ctx.runOnClient(c -> { var p = EvadeClient.modules.get(P); p.renderScale.set(100.0); p.dynamicResolution.set(false); });
+        ctx.waitTicks(5);
     }
 
     /** Fullbright really lights the picture (with Sodium, BadOptimizations and the other FPS mods loaded). */

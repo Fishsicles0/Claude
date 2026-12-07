@@ -24,11 +24,15 @@ const bool shadowHardwareFiltering0 = true;
 #define EMISSIVE_BLOCKS                  // Glowstone, lava, lanterns etc. glow in their own colour
 #define EMISSIVE_STRENGTH 1.0            // [0.5 0.75 1.0 1.5 2.0 3.0]
 #define SUNLIGHT_STRENGTH 1.0            // [0.6 0.8 1.0 1.2 1.4]
+#define AMBIENT_OCCLUSION 1              // [0 1 2]
+#define AO_STRENGTH 1.0                  // [0.5 0.75 1.0 1.25 1.5]
+#define RAIN_WETNESS                     // Surfaces out in the rain turn darker and richer, like wet stone and soil
 
 // ---------------------------------------------------------------- sky & atmosphere
 #define SKY_MODEL 1                      // [0 1]
 #define STARS                            // Procedural starfield at night
 #define CLOUD_MODE 2                     // [0 1 2 3]
+#define CLOUD_SHADOWS                    // Clouds cast soft shadows that drift across the land
 #define CLOUD_COVERAGE 0.45              // [0.2 0.3 0.4 0.45 0.5 0.6 0.7 0.8]
 //#define VOLUMETRIC_LIGHT               // Light shafts (god rays) through gaps in leaves and terrain
 #define VL_SAMPLES 8                     // [6 8 12 16 24]
@@ -76,6 +80,8 @@ const bool shadowHardwareFiltering0 = true;
 #endif
 #ifdef WARM_BLOCKLIGHT
 #endif
+#ifdef RAIN_WETNESS
+#endif
 #ifdef EMISSIVE_BLOCKS
 #endif
 #ifdef STARS
@@ -83,6 +89,8 @@ const bool shadowHardwareFiltering0 = true;
 #ifdef VOLUMETRIC_LIGHT
 #endif
 #ifdef BORDER_FOG
+#endif
+#ifdef CLOUD_SHADOWS
 #endif
 #ifdef WATER_WAVES
 #endif
