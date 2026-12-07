@@ -769,7 +769,7 @@ public final class CaptureEngine {
     /** Deletes segments that are older than the replay window and no longer needed by a recording. */
     private void prune() {
         if (segments.isEmpty()) return;
-        double keep = (settings.replayEnabled ? settings.replaySeconds : 0) + Math.max(settings.replayAfterSeconds, longestPostRoll()) + 3;
+        double keep = settings.bufferSeconds() + Math.max(settings.replayAfterSeconds, longestPostRoll()) + 3;
         double newest = segments.get(segments.size() - 1).end;
         // A recording from the buffer needs every segment it hasn't copied yet; one with its own encoder needs
         // them only until that encoder is known to work.
@@ -795,7 +795,7 @@ public final class CaptureEngine {
     private synchronized double buffered() {
         if (segments.isEmpty()) return 0;
         double total = segments.get(segments.size() - 1).end - segments.get(0).start;
-        return Math.min(settings.replayEnabled ? settings.replaySeconds : 0, total);
+        return Math.min(settings.bufferSeconds(), total);
     }
 
     /** Seconds of gameplay in the replay buffer right now. */
@@ -828,7 +828,7 @@ public final class CaptureEngine {
      */
     public Clip saveReplay(int seconds, int afterSeconds, String title, String game) throws IOException {
         // never more than the replay length: the buffer keeps a few seconds of slack that belong to no clip
-        if (settings.replayEnabled && settings.replaySeconds > 0) seconds = Math.min(seconds, settings.replaySeconds);
+        if (settings.bufferSeconds() > 0) seconds = Math.min(seconds, settings.bufferSeconds());
         synchronized (this) {
             if (process == null || segments.isEmpty())
                 throw new IOException(process == null ? "Instant replay is off" : "Replay buffer is still filling");
@@ -886,6 +886,37 @@ public final class CaptureEngine {
     }
 
     /** Waits (up to 2.5 s) until ffmpeg closes the segment it is currently writing. */
+    /**
+     * Saves a still of the game as it is now: the last frame of the newest finished segment (at most about a second
+     * behind the key press), at the capture's full size, as a PNG in {@code dir}. Returns the file.
+     */
+    public Path snapshot(Path dir, String name) throws IOException {
+        synchronized (this) {
+            if (process == null || segments.isEmpty())
+                throw new IOException(process == null ? "Instant replay is off" : "Replay buffer is still filling");
+        }
+        awaitNextSegment();
+        Segment last;
+        synchronized (this) {
+            if (segments.isEmpty()) throw new IOException("Replay buffer is still filling");
+            last = segments.get(segments.size() - 1);
+        }
+        Path seg = bufferDir.resolve(last.name);
+        Path tmp = Files.createTempFile("evade-still", ".ts");
+        try {
+            Files.write(tmp, readStable(seg));
+            Files.createDirectories(dir);
+            Path out = Library.unique(dir, Library.safe(name) + ".png");
+            // Output seeking: every frame is decoded, only the one ~2 frames before the end is written.
+            double at = Math.max(0, last.length() - 2.0 / Math.max(1, settings.fps));
+            Ffmpeg.run(List.of("-i", tmp.toString(), "-ss", Library.fmt(at), "-frames:v", "1", "-update", "1", out.toString()));
+            if (!Files.exists(out) || Files.size(out) == 0) throw new IOException("No picture came out of the replay buffer");
+            return out;
+        } finally {
+            Files.deleteIfExists(tmp);
+        }
+    }
+
     private void awaitNextSegment() throws IOException {
         int before;
         synchronized (this) {

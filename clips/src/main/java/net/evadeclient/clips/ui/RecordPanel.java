@@ -98,7 +98,7 @@ public final class RecordPanel extends JPanel {
     private final JCheckBox mic = new Switch("Microphone");
     private final JComboBox<String> micDevice = new JComboBox<>();
     private final JSlider micVol = new JSlider(0, 200, 100);
-    private final JCheckBox micClean = new JCheckBox("Remove background noise from the mic (fans, hum, hiss)");
+    private final JCheckBox micClean = new JCheckBox("Remove background noise from the mic (fans, keyboard clicks, hiss)");
     private final JCheckBox voice = new Switch("Voice chat");
     private final JComboBox<String> voiceDevice = new JComboBox<>();
     /** Replay lengths offered (a length set elsewhere is added to the list). */
@@ -107,6 +107,12 @@ public final class RecordPanel extends JPanel {
     private final Segmented replayLen = new Segmented("Replay length");
     private static final int[] POST_ROLLS = {0, 3, 5, 10};
     private final Segmented postRoll = new Segmented("Keep recording after the key");
+    /** The second save key's length, and how far Look back reaches (0 = as far as the save keys). */
+    private static final int[] LONG_LENS = {60, 120, 300, 600}, LOOK_BACKS = {0, 300, 900, 1800, 3600};
+    private final Segmented longLen = new Segmented("Second key saves");
+    private final Segmented lookBackLen = new Segmented("Look back up to");
+    /** "Shift+F8 saves the last 2 min · Look back keeps up to 30 min (about 1.2 GB on disk while you play)". */
+    private final JLabel replayNote = Theme.label(" ", 12f, false, Theme.DIM);
     private final JLabel warn = Theme.label(" ", 12f, false, Theme.GOLD);
     /** "New capture settings apply when this recording stops". */
     private final JLabel restartNote = Theme.label(" ", 12f, false, Theme.DIM);
@@ -271,8 +277,37 @@ public final class RecordPanel extends JPanel {
         postRoll.setToolTipText("Keep capturing this long after you press the key, so the clip shows what happens next");
         row.add(labelled("Then keep going", postRoll));
         c.add(left(row));
+        JPanel row2 = new JPanel(new SettingsPanel.WrapLayout());
+        row2.setOpaque(false);
+        List<String> ll = new ArrayList<>();
+        for (int v : LONG_LENS) ll.add(label(v));
+        longLen.setOptions(ll);
+        longLen.setToolTipText("The second save key (set it in Settings, Hotkeys) saves this much instead");
+        row2.add(labelled("Second key saves", longLen));
+        row2.add(Box.createHorizontalStrut(18));
+        List<String> lb = new ArrayList<>();
+        for (int v : LOOK_BACKS) lb.add(v == 0 ? "Same" : label(v));
+        lookBackLen.setOptions(lb);
+        lookBackLen.setToolTipText("Look back opens everything kept in the background, so you can find a moment from earlier and trim it");
+        row2.add(labelled("Look back up to", lookBackLen));
+        c.add(Box.createVerticalStrut(12));
+        c.add(left(row2));
+        Theme.pad(replayNote, 10, 4, 0, 0);
+        c.add(left(replayNote));
         return c;
     }
+
+    /** The line under the replay choices: what the second key does and what Look back costs on disk. */
+    private void refreshReplayNote(double mbPerMinute) {
+        var s = app.settings;
+        String keys = s.hotkeySaveLong.isBlank() ? "Second key is off (Settings, Hotkeys)"
+                : s.hotkeySaveLong + " saves the last " + label(s.replayLongSeconds);
+        int buf = s.bufferSeconds();
+        String disk = mbPerMinute > 0 ? String.format(java.util.Locale.ROOT, " (at most %s on disk while you play)", mbText(mbPerMinute * (buf + 3) / 60.0)) : "";
+        replayNote.setText(keys + "  ·  Look back reaches " + label(buf) + disk);
+    }
+
+    private static String mbText(double mb) { return mb >= 1000 ? String.format(java.util.Locale.ROOT, "%.1f GB", mb / 1000) : Math.round(mb) + " MB"; }
 
     private static JPanel labelled(String label, JComponent c) {
         JPanel p = new JPanel();
@@ -657,6 +692,10 @@ public final class RecordPanel extends JPanel {
             voice.setSelected(s.recordVoice);
             loadReplayLengths(s.replaySeconds);
             for (int i = 0; i < POST_ROLLS.length; i++) if (POST_ROLLS[i] == s.replayAfterSeconds) postRoll.setSelected(i);
+            longLen.setSelected(-1);
+            for (int i = 0; i < LONG_LENS.length; i++) if (LONG_LENS[i] == s.replayLongSeconds) longLen.setSelected(i);
+            lookBackLen.setSelected(0);
+            for (int i = 0; i < LOOK_BACKS.length; i++) if (LOOK_BACKS[i] == s.lookBackSeconds) lookBackLen.setSelected(i);
         } finally {
             loading = false;
         }
@@ -861,6 +900,19 @@ public final class RecordPanel extends JPanel {
             app.settings.replayAfterSeconds = POST_ROLLS[i];
             app.settings.save();
         });
+        longLen.onPick(i -> {
+            if (loading || i < 0 || i >= LONG_LENS.length) return;
+            app.settings.replayLongSeconds = LONG_LENS[i];
+            app.settings.save();
+            updateDataRate();
+        });
+        lookBackLen.onPick(i -> {
+            if (loading || i < 0 || i >= LOOK_BACKS.length) return;
+            app.settings.lookBackSeconds = LOOK_BACKS[i];
+            app.settings.save();
+            updateDataRate();
+            if (setupCheck != null) setupCheck.run();
+        });
         replayLen.onPick(i -> {
             if (loading || i < 0 || i >= lenValues.size()) return;
             app.settings.replaySeconds = lenValues.get(i);
@@ -907,7 +959,7 @@ public final class RecordPanel extends JPanel {
         int gen = ++rateGen;
         int tracks = audioTracks();
         Dimension out = CaptureSource.outputSize(s);
-        int replaySecs = s.replaySeconds;
+        int replaySecs = s.bufferSeconds();
         background.submit(() -> {
             String enc = CaptureEngine.previewEncoder(s);
             long video = s.replayBitrateMbps > 0 ? (long) (s.replayBitrateMbps * 1e6) : Ffmpeg.liveCapBits(enc, s.quality, s.fps, out.width, out.height);
@@ -915,7 +967,7 @@ public final class RecordPanel extends JPanel {
             double mbMin = bits * 60 / 8e6;
             String text = String.format("Up to %.0f MB a minute  ·  %d×%d, %d fps, %s  ·  the replay buffer uses at most %.0f MB",
                     mbMin, out.width, out.height, s.fps, Ffmpeg.isHevc(enc) ? "HEVC" : "H.264", mbMin * (replaySecs + 3) / 60.0);
-            SwingUtilities.invokeLater(() -> { if (gen == rateGen) dataRate.setText(text); });
+            SwingUtilities.invokeLater(() -> { if (gen == rateGen) { dataRate.setText(text); refreshReplayNote(mbMin); } });
         });
     }
 

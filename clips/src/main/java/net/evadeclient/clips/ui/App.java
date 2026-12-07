@@ -302,6 +302,10 @@ public final class App {
             if (!hotkeys.bind(settings.hotkeySaveClip, () -> saveClip(0, null, null, null))) failed.add("Save replay (" + settings.hotkeySaveClip + ")");
             if (!hotkeys.bind(settings.hotkeyRecord, this::toggleRecording)) failed.add("Start / stop recording (" + settings.hotkeyRecord + ")");
             if (!hotkeys.bind(settings.hotkeyMarker, this::marker)) failed.add("Add marker (" + settings.hotkeyMarker + ")");
+            if (!settings.hotkeySaveLong.isBlank() && !hotkeys.bind(settings.hotkeySaveLong, () -> saveClip(settings.replayLongSeconds, null, null, null)))
+                failed.add("Save a longer replay (" + settings.hotkeySaveLong + ")");
+            if (!settings.hotkeyScreenshot.isBlank() && !hotkeys.bind(settings.hotkeyScreenshot, this::screenshotNow))
+                failed.add("Screenshot (" + settings.hotkeyScreenshot + ")");
         } else if (!hotkeysWarned) {
             hotkeysWarned = true;
             notify("Global hotkeys unavailable", (hotkeys.error() == null || hotkeys.error().isBlank() ? "" : hotkeys.error() + ". ")
@@ -604,9 +608,46 @@ public final class App {
         t.start();
     }
 
+    /** Where the screenshot key saves (shown in the library's Screenshots view). */
+    public Path stillsDir() { return library.root().resolve("Screenshots"); }
+
+    /** The screenshot key: a still of the game right now, saved and copied, ready to paste into Discord. */
+    public void screenshotNow() {
+        if (!minecraftRunning()) { notify(NEED_MINECRAFT, null, false); return; }
+        new Thread(() -> {
+            try {
+                Path p = screenshotLive();
+                copyImage(p);
+                notify("Screenshot saved and copied", "Paste it into Discord with Ctrl+V", false);
+            } catch (Exception e) { notify("Screenshot not saved", e.getMessage(), true); }
+        }, "screenshot").start();
+    }
+
+    /** Saves a still of the live game into {@link #stillsDir()}. */
+    public Path screenshotLive() throws Exception {
+        if (!engine.isLive()) throw new Exception("Instant replay is off. Turn it on in Record.");
+        String name = "Minecraft " + java.time.LocalDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH-mm-ss"));
+        return engine.snapshot(stillsDir(), name);
+    }
+
+    /** Puts a picture file on the clipboard as an image (pastes into Discord, Paint, a browser). */
+    public static void copyImage(Path f) throws java.io.IOException {
+        if (java.awt.GraphicsEnvironment.isHeadless()) return;
+        java.awt.image.BufferedImage img = javax.imageio.ImageIO.read(f.toFile());
+        if (img == null) return;
+        java.awt.datatransfer.Transferable t = new java.awt.datatransfer.Transferable() {
+            @Override public java.awt.datatransfer.DataFlavor[] getTransferDataFlavors() { return new java.awt.datatransfer.DataFlavor[]{java.awt.datatransfer.DataFlavor.imageFlavor}; }
+            @Override public boolean isDataFlavorSupported(java.awt.datatransfer.DataFlavor fl) { return java.awt.datatransfer.DataFlavor.imageFlavor.equals(fl); }
+            @Override public Object getTransferData(java.awt.datatransfer.DataFlavor fl) { return img; }
+        };
+        SwingUtilities.invokeLater(() -> {
+            try { java.awt.Toolkit.getDefaultToolkit().getSystemClipboard().setContents(t, null); } catch (Exception ignored) { }
+        });
+    }
+
     /** Saves the frame at {@code t} as a full-resolution PNG next to the clips and copies it. */
     public Path screenshot(Clip c, double t) throws Exception {
-        Path dir = library.root().resolve("Screenshots");
+        Path dir = stillsDir();
         Files.createDirectories(dir);
         Path out = Library.unique(dir, Library.safe(c.title == null ? "Frame" : c.title) + " " + String.format("%.2f", t).replace('.', '_') + ".png");
         Ffmpeg.run(List.of("-ss", Library.fmt(t), "-i", c.path(library.root()).toString(), "-frames:v", "1", out.toString()));

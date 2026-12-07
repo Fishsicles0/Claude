@@ -112,7 +112,9 @@ public final class ShotsGrid extends JPanel implements Scrollable {
         String q = search == null ? "" : search.strip().toLowerCase(Locale.ROOT);
         List<Shot> out = new ArrayList<>();
         List<Source> sources;
-        try { sources = app.screenshotSources.get(); } catch (RuntimeException e) { sources = List.of(); }
+        try { sources = new ArrayList<>(app.screenshotSources.get()); } catch (RuntimeException e) { sources = new ArrayList<>(); }
+        // Stills from the screenshot key and frames saved in the editor live next to the clips.
+        sources.add(new Source("Evade Clips", app.stillsDir()));
         for (Source s : sources) {
             if (s.folder() == null || !Files.isDirectory(s.folder())) continue;
             try (DirectoryStream<Path> ds = Files.newDirectoryStream(s.folder())) {

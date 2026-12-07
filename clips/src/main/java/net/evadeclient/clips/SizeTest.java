@@ -117,6 +117,7 @@ final class SizeTest {
         Settings s = new Settings();
         s.clipsFolder = dir.resolve(name).resolve("clips").toString();
         s.replaySeconds = 20;
+        s.hotkeySaveLong = "";
         s.recordSystemAudio = true;
         s.recordMic = true;
         setup.accept(s);

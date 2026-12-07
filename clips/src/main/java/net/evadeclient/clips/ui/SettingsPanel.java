@@ -86,7 +86,10 @@ public final class SettingsPanel extends JPanel {
         row("Save replay", hotkey("Save replay", () -> s.hotkeySaveClip, v -> s.hotkeySaveClip = v));
         row("Start / stop recording", hotkey("Start / stop recording", () -> s.hotkeyRecord, v -> s.hotkeyRecord = v));
         row("Add marker", hotkey("Add marker", () -> s.hotkeyMarker, v -> s.hotkeyMarker = v));
+        row("Save a longer replay", optionalHotkey("Save a longer replay", () -> s.hotkeySaveLong, v -> s.hotkeySaveLong = v));
+        row("Screenshot", optionalHotkey("Screenshot", () -> s.hotkeyScreenshot, v -> s.hotkeyScreenshot = v));
         note("Click a box and press the key (with Ctrl / Alt / Shift if you like). Esc cancels. "
+                + "The longer replay's length is on the Record page. Screenshots are saved next to your clips and copied, ready to paste into Discord. "
                 + "In the app, Ctrl+1 to Ctrl+4 open Library, Record, Editor and Settings.");
         app.onHotkeysChanged(this::refreshHotkeyNote);
         refreshHotkeyNote();
@@ -593,7 +596,7 @@ public final class SettingsPanel extends JPanel {
         long capturedAt;
 
         HotkeyBox(String action, Supplier<String> get, Consumer<String> set) {
-            super(get.get());
+            super(shown(get.get()));
             this.action = action;
             this.get = get;
             this.set = set;
@@ -617,7 +620,7 @@ public final class SettingsPanel extends JPanel {
             });
         }
 
-        void sync() { if (!listening) setText(get.get()); }
+        void sync() { if (!listening) setText(shown(get.get())); }
 
         private void start() {
             if (listening) return;
@@ -637,7 +640,7 @@ public final class SettingsPanel extends JPanel {
             listening = false;
             capturedAt = System.currentTimeMillis();
             app.hotkeys.captureNext(null);
-            setText(get.get());
+            setText(shown(get.get()));
         }
 
         /** Without the global hook: the key pressed in this window, if the hook would understand it. */
@@ -680,6 +683,24 @@ public final class SettingsPanel extends JPanel {
         HotkeyBox b = new HotkeyBox(action, get, set);
         hotkeyBoxes.add(b);
         return small(b);
+    }
+
+    /** "Off" for a key that isn't set. */
+    private static String shown(String key) { return key == null || key.isBlank() ? "Off" : key; }
+
+    /** A hotkey that can be turned off: the key box and a Turn off button (pressing the box sets a key again). */
+    private JComponent optionalHotkey(String action, Supplier<String> get, Consumer<String> set) {
+        HotkeyBox b = new HotkeyBox(action, get, set);
+        hotkeyBoxes.add(b);
+        JButton off = Theme.button("Turn off", null, false);
+        off.setToolTipText("No key for " + action.toLowerCase(java.util.Locale.ROOT) + " (click the box to set one again)");
+        off.addActionListener(e -> {
+            set.accept("");
+            b.sync();
+            app.settings.save();
+            new Thread(app::applyHotkeys, "hotkeys").start();
+        });
+        return buttons(b, off);
     }
 
     // ------------------------------------------------------------------ storage folder

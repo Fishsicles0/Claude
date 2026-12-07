@@ -66,6 +66,16 @@ public final class Settings {
     // instant replay
     public boolean replayEnabled = true;
     public int replaySeconds = 30;
+    /** A second save key with its own, longer length ("Shift+F8 saves the last 2 minutes"). Blank = off. */
+    public String hotkeySaveLong = "Shift+F8";
+    public int replayLongSeconds = 120;
+    /**
+     * How far Look back reaches: the replay buffer keeps this much in the background (on disk, in the clips
+     * folder's buffer) even when the save keys save less. 0 = as far as the longest save key.
+     */
+    public int lookBackSeconds = 0;
+    /** Saves a still of the game right now (full size, PNG) and copies it, ready to paste into Discord. Blank = off. */
+    public String hotkeyScreenshot = "F6";
     /** Keep capturing this many seconds after the hotkey before saving (post-roll). */
     public int replayAfterSeconds = 0;
     /** Scan new recordings for loud moments and mark them. */
@@ -264,6 +274,17 @@ public final class Settings {
 
     public Path clipsDir() { return Path.of(clipsFolder); }
 
+    /**
+     * Seconds the replay buffer keeps: the longest of the save key, the second save key (when it has a key) and
+     * Look back. 0 while instant replay is off.
+     */
+    public int bufferSeconds() {
+        if (!replayEnabled) return 0;
+        int b = replaySeconds;
+        if (hotkeySaveLong != null && !hotkeySaveLong.isBlank()) b = Math.max(b, replayLongSeconds);
+        return Math.max(b, lookBackSeconds);
+    }
+
     public static Settings load() {
         Path f = appDir().resolve("settings.json");
         try {
@@ -294,6 +315,10 @@ public final class Settings {
         fps = Math.max(10, Math.min(240, fps));
         quality = Math.max(1, Math.min(3, quality));
         replaySeconds = Math.max(5, Math.min(600, replaySeconds)); // up to 10 minutes
+        replayLongSeconds = Math.max(5, Math.min(1800, replayLongSeconds));
+        lookBackSeconds = lookBackSeconds <= 0 ? 0 : Math.max(60, Math.min(3600, lookBackSeconds)); // up to an hour
+        if (hotkeySaveLong == null) hotkeySaveLong = "";
+        if (hotkeyScreenshot == null) hotkeyScreenshot = "";
         replayAfterSeconds = Math.max(0, Math.min(30, replayAfterSeconds));
         // Older versions could capture the screen, any window or a region: Evade Clips now records Minecraft only.
         if (source == null || !source.startsWith("test")) source = "minecraft";

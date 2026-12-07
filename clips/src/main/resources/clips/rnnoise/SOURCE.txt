@@ -1,0 +1,4 @@
+voice.rnnn is the "leavened-quisling" model (general noise, voice signal) from
+https://github.com/GregorR/rnnoise-models (leavened-quisling-2018-08-31/lq.rnnn).
+Its README says the models are not creative work and are not subject to copyright.
+Used by ffmpeg's arnndn filter for the mic track's noise removal.

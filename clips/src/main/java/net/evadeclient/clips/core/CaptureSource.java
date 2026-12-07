@@ -226,7 +226,7 @@ public final class CaptureSource {
                     ? "anoisesrc=a=0.02:c=pink:r=48000,volume='if(between(mod(t\\,8)\\,5\\,5.7)\\,20\\,1)':eval=frame"
                     : "sine=frequency=440:sample_rate=48000";
             if (s.recordSystemAudio) { a.addAll(List.of("-f", "lavfi", "-i", gameSrc)); tracks.add(new String[]{"[" + idx++ + ":a]", "Game", ""}); }
-            if (s.recordMic) { a.addAll(List.of("-f", "lavfi", "-i", "sine=frequency=220:sample_rate=48000")); tracks.add(new String[]{"[" + idx++ + ":a]", "Mic", micFilter(s)}); }
+            if (s.recordMic) { a.addAll(List.of("-f", "lavfi", "-i", "sine=frequency=220:sample_rate=48000")); tracks.add(new String[]{"[" + idx++ + ":a]", "Mic", "volume=" + Library.fmt(s.micVolume) + ","}); } // a test tone isn't a voice: no noise removal
             if (s.recordVoice) { a.addAll(List.of("-f", "lavfi", "-i", "sine=frequency=660:sample_rate=48000")); tracks.add(new String[]{"[" + idx++ + ":a]", "Voice chat", ""}); }
         } else {
             Map<String, String> devices = null; // scanned at most once per build
@@ -290,11 +290,46 @@ public final class CaptureSource {
     }
 
     /**
-     * The mic track's filters: its volume and, with {@link Settings#micNoiseRemoval}, a gentle noise reduction that
-     * learns the steady background (fan, hum, hiss) and keeps the voice. Ends with a comma, ready for the resampler.
+     * The mic track's filters: its volume and, with {@link Settings#micNoiseRemoval}, noise removal. That is a small
+     * speech model (RNNoise, the "voice" model from rnnoise-models, which its authors put outside copyright) that keeps
+     * voices, laughs and shouts and takes out fans, keyboard clicks and hiss; where the model can't be used, a gentle
+     * filter for steady noise. Ends with a comma, ready for the resampler.
      */
-    static String micFilter(Settings s) {
-        return (s.micNoiseRemoval ? "afftdn=nr=12:nf=-40:tn=1," : "") + "volume=" + Library.fmt(s.micVolume) + ",";
+    public static String micFilter(Settings s) {
+        String clean = "";
+        if (s.micNoiseRemoval) {
+            Path m = noiseModel();
+            clean = m != null ? "arnndn=m=" + filterPath(m) + ":mix=0.9," : "afftdn=nr=12:nf=-40:tn=1,";
+        }
+        return clean + "volume=" + Library.fmt(s.micVolume) + ",";
+    }
+
+    private static volatile Path noiseModel;
+
+    /** The noise model, copied out of the app once (ffmpeg reads it from a file); null if that failed. */
+    static synchronized Path noiseModel() {
+        if (noiseModel != null && Files.isRegularFile(noiseModel)) return noiseModel;
+        try (java.io.InputStream in = CaptureSource.class.getResourceAsStream("/clips/rnnoise/voice.rnnn")) {
+            if (in == null) return null;
+            byte[] model = in.readAllBytes();
+            Path f = Settings.appDir().resolve("rnnoise").resolve("voice.rnnn");
+            if (!Files.isRegularFile(f) || Files.size(f) != model.length) {
+                Files.createDirectories(f.getParent());
+                Path tmp = f.resolveSibling("voice.rnnn.tmp");
+                Files.write(tmp, model);
+                Files.move(tmp, f, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            }
+            // A path ffmpeg's filter syntax can't carry (a quote in it) falls back to the steady-noise filter.
+            return noiseModel = f.toString().contains("'") ? null : f;
+        } catch (Exception e) {
+            System.err.println("[clips] noise model unavailable: " + e.getMessage());
+            return null;
+        }
+    }
+
+    /** A file path inside a filter graph: forward slashes, quoted, with the drive colon escaped ("'C\\:/Users/..'"). */
+    static String filterPath(Path p) {
+        return "'" + p.toAbsolutePath().toString().replace('\\', '/').replace(":", "\\:") + "'";
     }
 
     private static Map<String, String> devicesFor(Map<String, String> scanned) {

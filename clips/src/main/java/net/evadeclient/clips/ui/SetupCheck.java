@@ -258,7 +258,7 @@ public final class SetupCheck extends JPanel {
         if (!s.recordMic) out.add(new Item(Level.INFO, "Microphone", "Off. Turn it on under Sound if you want your voice in clips."));
         else if (!test && s.micDevice.isBlank() && CaptureSource.defaultMic() == null)
             out.add(new Item(Level.BAD, "Microphone", "On, but no microphone was found. Plug one in, or turn it off under Sound."));
-        else out.add(new Item(Level.OK, "Microphone", "Recorded on its own track, so you can turn it down per clip."));
+        else out.add(new Item(Level.OK, "Microphone", "Recorded on its own track" + (s.micNoiseRemoval ? ", with fan, keyboard and hiss noise taken out." : ", so you can turn it down per clip.")));
 
         // 5b. Voice chat: only checked when it's on.
         if (s.recordVoice) {
@@ -288,6 +288,15 @@ public final class SetupCheck extends JPanel {
             else out.add(new Item(Level.OK, "Space for clips", where + "."));
         }
 
+        // 7b. Look back keeps its minutes on disk while you play: make sure they fit with room to spare.
+        if (free >= 0 && s.bufferSeconds() > 600) {
+            long need = (long) (bitsPerSecond(s) / 8.0 * (s.bufferSeconds() + 3));
+            if (free < need * 3L + 2_000_000_000L)
+                out.add(new Item(Level.WARN, "Look back", String.format(Locale.ROOT,
+                        "Reaching back %s needs about %.1f GB while you play, and this drive is nearly full. Pick a shorter Look back under Instant replay.",
+                        RecordPanel.label(s.bufferSeconds()), need / 1e9)));
+        }
+
         // 8. The last capture: an error stays here until it's fixed.
         CaptureEngine.Status st = app.status;
         if (st.state() == CaptureEngine.State.ERROR)
@@ -303,6 +312,17 @@ public final class SetupCheck extends JPanel {
             return p == null ? -1 : Files.getFileStore(p).getUsableSpace();
         } catch (Exception e) {
             return -1;
+        }
+    }
+
+    /** The most a second of capture can cost at the current settings (video ceiling plus sound). */
+    private static long bitsPerSecond(Settings s) {
+        Dimension out = CaptureSource.outputSize(s);
+        try {
+            return (s.replayBitrateMbps > 0 ? (long) (s.replayBitrateMbps * 1e6)
+                    : Ffmpeg.liveCapBits(CaptureEngine.previewEncoder(s), s.quality, s.fps, out.width, out.height)) + 480_000L;
+        } catch (Exception e) {
+            return 8_000_000;
         }
     }
 

@@ -51,6 +51,7 @@ final class SelfTest {
         s.fps = 30;
         s.resolution = 720;
         s.replaySeconds = 10;
+        s.replayLongSeconds = 10; // the second save key and Look back reach no further, so the buffer checks below stay at 10 s
         s.recordSystemAudio = true;
         s.recordMic = true;
         s.recordVoice = true;
@@ -94,6 +95,30 @@ final class SelfTest {
         check(look.duration >= 8 && look.duration <= buffered + 1.5 && fresh && whole && trimmed,
                 String.format(java.util.Locale.ROOT, "look back: the whole buffer (%.1f s of %.1f s buffered) opens as one clip, kept only once trimmed", look.duration, buffered));
         lib.delete(List.of(look));
+
+        // The screenshot key: a full-size still of the live capture, as a PNG.
+        Path still = engine.snapshot(dir.resolve("stills"), "Still");
+        java.awt.image.BufferedImage stillImg = javax.imageio.ImageIO.read(still.toFile());
+        check(stillImg != null && stillImg.getWidth() == 1280 && stillImg.getHeight() == 720,
+                "screenshot key saves a full-size still of the game (" + (stillImg == null ? "unreadable" : stillImg.getWidth() + "x" + stillImg.getHeight()) + ")");
+
+        // Mic noise removal: a spoken sentence over steady noise keeps its voice, and the noise between words drops.
+        micNoiseTest(dir);
+
+        // The second save key and Look back: the buffer keeps the longest of them, and nothing when replay is off.
+        {
+            Settings b = new Settings();
+            b.replaySeconds = 30; b.replayLongSeconds = 120; b.hotkeySaveLong = "Shift+F8"; b.lookBackSeconds = 0;
+            int both = b.bufferSeconds();
+            b.lookBackSeconds = 1800;
+            int lookLong = b.bufferSeconds();
+            b.lookBackSeconds = 0; b.hotkeySaveLong = "";
+            int noLong = b.bufferSeconds();
+            b.replayEnabled = false;
+            int off = b.bufferSeconds();
+            check(both == 120 && lookLong == 1800 && noLong == 30 && off == 0,
+                    "replay buffer keeps the longest of the save key, the second key and Look back (" + both + "/" + lookLong + "/" + noLong + "/" + off + ")");
+        }
 
         engine.addMarker("Kill Steve");
         Clip named = engine.saveReplay(3, null, null);
@@ -603,7 +628,7 @@ final class SelfTest {
         // Live loud-moment auto-clips (Minecraft without the Clips mod's events): bursts every 8 s become clips.
         Settings ls = new Settings();
         ls.clipsFolder = dir.resolve("live").resolve("clips").toString();
-        ls.source = "test-bursts"; ls.fps = 15; ls.resolution = 720; ls.recordMic = false; ls.replaySeconds = 30;
+        ls.source = "test-bursts"; ls.fps = 15; ls.resolution = 720; ls.recordMic = false; ls.replaySeconds = 30; ls.hotkeySaveLong = "";
         Library llib = new Library(ls);
         llib.load();
         CaptureEngine le = new CaptureEngine(ls, llib);
@@ -795,6 +820,40 @@ final class SelfTest {
         if (down) h.nativeKeyPressed(e); else h.nativeKeyReleased(e);
     }
 
+    /** RMS level (dBFS) of {@code from}..{@code to} s of {@code wav} after the filters {@code af} (a filter_complex chain). */
+    private static double rms(Path wav, String af, double from, double to) {
+        String log = Ffmpeg.capture(List.of(Ffmpeg.ffmpeg(), "-hide_banner", "-i", wav.toString(), "-filter_complex",
+                "[0:a]" + af + "atrim=" + from + ":" + to + ",astats=metadata=0[o]", "-map", "[o]", "-f", "null", "-"), 60);
+        java.util.regex.Matcher mm = java.util.regex.Pattern.compile("RMS level dB: (-?[0-9.]+|-inf)").matcher(log == null ? "" : log);
+        double last = Double.NaN;
+        while (mm.find()) last = mm.group(1).equals("-inf") ? -150 : Double.parseDouble(mm.group(1));
+        return last;
+    }
+
+    /**
+     * The mic track's noise removal, as capture runs it: speech made by ffmpeg's flite filter, 2 s in, over pink noise.
+     * Skipped where this ffmpeg has no flite.
+     */
+    private void micNoiseTest(Path dir) throws Exception {
+        String filters = Ffmpeg.capture(List.of(Ffmpeg.ffmpeg(), "-hide_banner", "-filters"), 20);
+        if (filters == null || !filters.contains(" flite ")) { System.out.println("  SKIP  mic noise removal (this ffmpeg has no flite voice)"); return; }
+        Path d = Files.createDirectories(dir.resolve("mic-noise"));
+        Path speech = d.resolve("speech.wav"), mix = d.resolve("mix.wav");
+        Ffmpeg.run(List.of("-y", "-f", "lavfi", "-i", "flite=text='one more and we win this, clip that, nice shot':voice=slt",
+                "-af", "aresample=48000,adelay=2000|2000,apad=pad_dur=1,volume=2", "-ac", "1", speech.toString()));
+        Ffmpeg.run(List.of("-y", "-i", speech.toString(), "-f", "lavfi", "-i", "anoisesrc=a=0.03:c=pink:r=48000",
+                "-filter_complex", "[0][1]amix=inputs=2:duration=first:normalize=0", mix.toString()));
+        Settings on = new Settings(), off = new Settings();
+        on.micNoiseRemoval = true;
+        off.micNoiseRemoval = false;
+        String fOn = net.evadeclient.clips.core.CaptureSource.micFilter(on), fOff = net.evadeclient.clips.core.CaptureSource.micFilter(off);
+        double noiseBefore = rms(mix, fOff, 0.3, 1.9), noiseAfter = rms(mix, fOn, 0.3, 1.9);
+        double voiceBefore = rms(mix, fOff, 2.2, 4.0), voiceAfter = rms(mix, fOn, 2.2, 4.0);
+        check(fOn.startsWith("arnndn=") && noiseBefore - noiseAfter >= 8 && Math.abs(voiceBefore - voiceAfter) <= 3,
+                String.format(java.util.Locale.ROOT, "mic noise removal (speech model): noise between words %.1f → %.1f dB, voice %.1f → %.1f dB",
+                        noiseBefore, noiseAfter, voiceBefore, voiceAfter));
+    }
+
     /**
      * The capture's ffmpeg dying mid-recording, the recording's own encoder dying, and a post-roll as long as the
      * replay. Uses its own small captures (360p).
@@ -802,6 +861,7 @@ final class SelfTest {
     private void captureRecoveryTests(Path dir) throws Exception {
         Settings s = captureSettings(dir.resolve("recovery"));
         s.replaySeconds = 6;
+        s.hotkeySaveLong = "";
         Library lib = new Library(s);
         lib.load();
         CaptureEngine e = new CaptureEngine(s, lib);
