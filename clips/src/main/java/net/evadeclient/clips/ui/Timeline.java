@@ -217,11 +217,18 @@ public final class Timeline extends JComponent {
 
     public void setPlayhead(double t) {
         boolean moved = Math.abs(t - playhead) > 1e-6;
+        double oldX = xAt(playhead), oldOffset = offset;
         playhead = t;
         // Keep the playhead in view when zoomed, unless you scrolled away from it.
         double vis = duration / zoom;
         if (following && moved && zoom > 1 && (t < offset || t > offset + vis)) { offset = t - vis * 0.1; clampView(); }
-        repaint();
+        if (!moved) { repaint(); return; }
+        if (offset != oldOffset) { repaint(); return; }
+        // Only the strip the playhead left and the one it moved to: repainting the whole timeline (filmstrip,
+        // waveform, parts) on every step of playback took time the video needed.
+        double newX = xAt(t);
+        int x0 = (int) Math.floor(Math.min(oldX, newX)) - 9, x1 = (int) Math.ceil(Math.max(oldX, newX)) + 9;
+        repaint(x0, 0, x1 - x0, getHeight());
     }
 
     /** Brings the playhead back into view and keeps it there (playback started, or the playhead was moved). */

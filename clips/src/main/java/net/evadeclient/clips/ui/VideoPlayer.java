@@ -34,6 +34,11 @@ public final class VideoPlayer {
     /** Extra video filter for the preview (the clip's color effect), so what you see is what exports. */
     private volatile String videoFilter = "";
     private int w = 960, h = 540;
+    private int srcW = 1920, srcH = 1080;
+    /** The screen area (in real screen pixels) the picture is shown in, or 0 = not known yet. */
+    private int boxW, boxH;
+    /** Most pixels decoded per frame: frames come through a pipe, so a 4K screen doesn't get 4K frames. */
+    private static final int MAX_PIXELS = 2560 * 1440;
     private final Listener listener;
 
     private final AtomicInteger generation = new AtomicInteger();
@@ -83,13 +88,45 @@ public final class VideoPlayer {
         this.duration = duration;
         this.fps = Math.min(60, fps > 0 ? fps : 30);
         this.hasAudio = hasAudio;
-        // Decode at preview size: fit in 1280x720, keep aspect, even dimensions.
-        double k = Math.min(1, Math.min(1280.0 / Math.max(1, srcW), 720.0 / Math.max(1, srcH)));
-        w = Math.max(2, (int) (srcW * k) & ~1);
-        h = Math.max(2, (int) (srcH * k) & ~1);
+        this.srcW = Math.max(1, srcW);
+        this.srcH = Math.max(1, srcH);
+        fitSize();
         time = 0;
         showFrame(0);
     }
+
+    /**
+     * Decodes frames at exactly the size they are shown on screen (in real pixels, so display scaling counts), so
+     * painting a frame is a plain copy. Scaling a 1280x720 frame on the Swing thread took ~13 ms a frame on the
+     * software pipeline Clips uses on Windows, most of a 60 FPS frame's time, which made playback stutter.
+     */
+    private void fitSize() {
+        double k = boxW > 0 && boxH > 0 ? Math.min(boxW / (double) srcW, boxH / (double) srcH)
+                : Math.min(1, Math.min(1280.0 / srcW, 720.0 / srcH));
+        double cap = Math.sqrt(MAX_PIXELS / (srcW * k * srcH * k));
+        if (cap < 1) k *= cap;
+        w = Math.max(2, (int) (srcW * k) & ~1);
+        h = Math.max(2, (int) (srcH * k) & ~1);
+    }
+
+    /**
+     * The screen area the picture fits in, in real screen pixels. A new size takes effect a moment later (a window
+     * being resized restarts playback once, not on every step); until then the old frames are scaled to fit.
+     */
+    public void setDisplayBox(int bw, int bh) {
+        if (bw <= 0 || bh <= 0 || (bw == boxW && bh == boxH)) return;
+        int ow = w, oh = h;
+        boxW = bw;
+        boxH = bh;
+        if (file == null) { fitSize(); return; }
+        fitSize();
+        if (w == ow && h == oh) return;
+        if (playing) restart.restart(); else showFrame(time);
+    }
+
+    /** Size frames are decoded at. */
+    public int frameWidth() { return w; }
+    public int frameHeight() { return h; }
 
     public boolean isPlaying() { return playing; }
     /** Whether a file is loaded (false after {@link #close()}). */
@@ -199,15 +236,17 @@ public final class VideoPlayer {
 
     private void runVideo(int gen, double start, double speed, SmoothClock sc, SourceDataLine[] line) {
         Process p = null;
+        int fw = w, fh = h;
+        FineTimer.acquire();
         try {
             p = spawn(List.of("-loglevel", "error", "-ss", Library.fmt(start), "-i", file.toString(), "-an",
-                    "-vf", "fps=" + Library.fmt(fps) + ",scale=" + w + ":" + h + ":flags=fast_bilinear" + (videoFilter.isEmpty() ? "" : "," + videoFilter),
+                    "-vf", "fps=" + Library.fmt(fps) + ",scale=" + fw + ":" + fh + ":flags=bilinear" + (videoFilter.isEmpty() ? "" : "," + videoFilter),
                     "-f", "rawvideo", "-pix_fmt", "bgr24", "-"));
             DataInputStream in = new DataInputStream(new java.io.BufferedInputStream(p.getInputStream(), 1 << 20));
-            int frameBytes = w * h * 3;
-            // Three frames, reused in turn: the UI paints one while the next is decoded into another.
-            BufferedImage[] ring = new BufferedImage[3];
-            for (int i = 0; i < ring.length; i++) ring[i] = new BufferedImage(w, h, BufferedImage.TYPE_3BYTE_BGR);
+            int frameBytes = fw * fh * 3;
+            // Four frames, reused in turn: the UI paints one while the next ones are decoded into the others.
+            BufferedImage[] ring = new BufferedImage[4];
+            for (int i = 0; i < ring.length; i++) ring[i] = new BufferedImage(fw, fh, BufferedImage.TYPE_3BYTE_BGR);
             int slot = 0;
             long n = 0;
             // Start the picture with the sound (it takes a moment to open), not ahead of it.
@@ -223,12 +262,14 @@ public final class VideoPlayer {
                 try { in.readFully(dst, 0, frameBytes); } catch (EOFException eof) { break; }
                 double ft = start + n / fps;
                 n++;
-                // Wait until the clock reaches this frame.
+                // Wait until the clock reaches this frame: sleep until just before it (with Windows' 1 ms timer on,
+                // see FineTimer), then wait the last moment out exactly, so frames come out evenly spaced.
                 while (generation.get() == gen) {
                     double clock = sc.now(audioPos(start, speed, line[0]), System.nanoTime());
                     double ahead = (ft - clock) / speed;
-                    if (ahead <= 0.002) break;
-                    Thread.sleep(Math.max(1, Math.min(20, (long) (ahead * 1000))));
+                    if (ahead <= 0.0005) break;
+                    if (ahead > 0.003) Thread.sleep(Math.min(20, (long) (ahead * 1000) - 2));
+                    else Thread.yield();
                 }
                 if (generation.get() != gen) break;
                 double clock = sc.now(audioPos(start, speed, line[0]), System.nanoTime());
@@ -245,7 +286,34 @@ public final class VideoPlayer {
         } catch (Exception e) {
             if (generation.get() == gen) playing = false;
         } finally {
+            FineTimer.release();
             if (p != null) p.destroyForcibly();
+        }
+    }
+
+    /**
+     * Windows wakes sleeping threads on a ~15.6 ms tick unless an app asks for a finer one, so a 16 ms wait for the
+     * next frame could last 31 ms and frames came out unevenly (the same cause as the old choppy capture). While a
+     * clip plays, Clips asks for 1 ms ticks (timeBeginPeriod, what video players do) and gives them back after.
+     */
+    static final class FineTimer {
+        private static final boolean WINDOWS = System.getProperty("os.name", "").toLowerCase(java.util.Locale.ROOT).contains("win");
+        private static int users;
+
+        static synchronized void acquire() {
+            if (WINDOWS && users++ == 0) call("timeBeginPeriod");
+        }
+
+        static synchronized void release() {
+            if (WINDOWS && users > 0 && --users == 0) call("timeEndPeriod");
+        }
+
+        private static void call(String fn) {
+            try {
+                com.sun.jna.Function.getFunction("winmm", fn, com.sun.jna.Function.ALT_CONVENTION).invokeInt(new Object[]{1});
+            } catch (Throwable ignored) {
+                // no JNA or winmm: playback still works, just with coarser timing
+            }
         }
     }
 
@@ -376,12 +444,13 @@ public final class VideoPlayer {
 
     private BufferedImage decodeStill(double t) {
         Process p = null;
+        int fw = w, fh = h;
         try {
             double at = Math.max(0, Math.min(t, duration - 0.05));
             p = Ffmpeg.builder(List.of("-loglevel", "error", "-ss", Library.fmt(at), "-i", file.toString(), "-an", "-frames:v", "1",
-                    "-vf", "scale=" + w + ":" + h + ":flags=fast_bilinear" + (videoFilter.isEmpty() ? "" : "," + videoFilter), "-f", "rawvideo", "-pix_fmt", "bgr24", "-"))
+                    "-vf", "scale=" + fw + ":" + fh + ":flags=bilinear" + (videoFilter.isEmpty() ? "" : "," + videoFilter), "-f", "rawvideo", "-pix_fmt", "bgr24", "-"))
                     .redirectError(ProcessBuilder.Redirect.DISCARD).start();
-            BufferedImage img = new BufferedImage(w, h, BufferedImage.TYPE_3BYTE_BGR);
+            BufferedImage img = new BufferedImage(fw, fh, BufferedImage.TYPE_3BYTE_BGR);
             byte[] dst = ((DataBufferByte) img.getRaster().getDataBuffer()).getData();
             new DataInputStream(p.getInputStream()).readFully(dst);
             return img;

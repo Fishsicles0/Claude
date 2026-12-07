@@ -198,7 +198,7 @@ public final class EditorPanel extends JPanel {
     private String titlePreviewKey = "";
     private final Timer saveLater;
     /** Drives the playhead, part skipping in edit preview and the clock; runs only while a clip is open. */
-    private final Timer ticker = new Timer(30, e -> tick());
+    private final Timer ticker = new Timer(15, e -> tick());
     // what tick() last showed, so it only updates what changed
     private double lastT = -1, lastSegSpeed = Double.NaN, lastSegRamp = Double.NaN;
     private int lastSeg = -2;
@@ -2714,6 +2714,12 @@ public final class EditorPanel extends JPanel {
 
         VideoView() {
             setFocusable(true);
+            addComponentListener(new java.awt.event.ComponentAdapter() {
+                @Override public void componentResized(java.awt.event.ComponentEvent e) { sizeChanged(); }
+                @Override public void componentShown(java.awt.event.ComponentEvent e) { sizeChanged(); }
+            });
+            // moving to a screen with another display scaling
+            addPropertyChangeListener("graphicsConfiguration", e -> sizeChanged());
             setPreferredSize(new Dimension(640, 360));
             MouseAdapter ma = new MouseAdapter() {
                 @Override public void mousePressed(MouseEvent e) {
@@ -2774,6 +2780,14 @@ public final class EditorPanel extends JPanel {
         }
 
         void setSource(int w, int h) { srcW = Math.max(1, w); srcH = Math.max(1, h); }
+
+        /** Tells the player the size the picture is shown at on screen, in real pixels (display scaling counts). */
+        void sizeChanged() {
+            java.awt.GraphicsConfiguration gc = getGraphicsConfiguration();
+            java.awt.geom.AffineTransform t = gc != null ? gc.getDefaultTransform() : new java.awt.geom.AffineTransform();
+            int W = getWidth(), H = getHeight() - 4;
+            if (W > 0 && H > 0) player.setDisplayBox((int) Math.round(W * t.getScaleX()), (int) Math.round(H * t.getScaleY()));
+        }
         void setFrame(BufferedImage img) { frame = img; repaint(); }
 
         @Override protected void paintComponent(Graphics g0) {
@@ -2787,6 +2801,10 @@ public final class EditorPanel extends JPanel {
             int x = (W - dw) / 2, y = (H - dh) / 2;
             fx = x; fy = y; fw = dw; fh = dh;
             BufferedImage f = frame;
+            // frames are decoded at the size they're shown, in real screen pixels (display scaling counts)
+            java.awt.geom.AffineTransform tx = g.getTransform();
+            double dsx = tx.getScaleX(), dsy = tx.getScaleY();
+            boolean plainScale = tx.getShearX() == 0 && tx.getShearY() == 0 && dsx > 0 && dsy > 0;
             double[] zz = previewEdits.isSelected() && edit != null && pick == Pick.NONE ? zoomAt(player.time()) : null;
             if (f != null && zz != null && zz[0] > 1.001) {
                 // zoom keyframes, previewed: show the part of the frame the export will
@@ -2795,7 +2813,20 @@ public final class EditorPanel extends JPanel {
                 int sx = (int) Math.max(0, Math.min(f.getWidth() - sw, zz[1] * f.getWidth() - sw / 2.0));
                 int sy = (int) Math.max(0, Math.min(f.getHeight() - sh, zz[2] * f.getHeight() - sh / 2.0));
                 g.drawImage(f, x, y, x + dw, y + dh, sx, sy, sx + sw, sy + sh, null);
-            } else if (f != null) g.drawImage(f, x, y, dw, dh, null);
+            } else if (f != null && plainScale && Math.abs(f.getWidth() - dw * dsx) <= 2.5 && Math.abs(f.getHeight() - dh * dsy) <= 2.5) {
+                // already the size it's shown at: a plain copy, pixel for pixel (scaling it here took most of a frame)
+                Graphics2D gi = (Graphics2D) g0.create();
+                gi.setTransform(new java.awt.geom.AffineTransform(1, 0, 0, 1, Math.round(tx.getTranslateX() + x * dsx), Math.round(tx.getTranslateY() + y * dsy)));
+                gi.drawImage(f, 0, 0, null);
+                gi.dispose();
+            } else if (f != null) {
+                // a frame of another size (just resized, or a screen bigger than frames are decoded at): while playing,
+                // scale it the fast way so it keeps up; paused, the smooth way
+                Graphics2D gs = (Graphics2D) g.create();
+                if (player.isPlaying()) gs.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION, java.awt.RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
+                gs.drawImage(f, x, y, dw, dh, null);
+                gs.dispose();
+            }
             if (edit != null && clip != null) {
                 boolean framed = !edit.aspect.equals("original") || edit.zoom > 1.001;
                 if (framed) {
