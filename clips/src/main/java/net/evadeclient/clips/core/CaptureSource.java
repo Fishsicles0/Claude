@@ -226,7 +226,7 @@ public final class CaptureSource {
                     ? "anoisesrc=a=0.02:c=pink:r=48000,volume='if(between(mod(t\\,8)\\,5\\,5.7)\\,20\\,1)':eval=frame"
                     : "sine=frequency=440:sample_rate=48000";
             if (s.recordSystemAudio) { a.addAll(List.of("-f", "lavfi", "-i", gameSrc)); tracks.add(new String[]{"[" + idx++ + ":a]", "Game", ""}); }
-            if (s.recordMic) { a.addAll(List.of("-f", "lavfi", "-i", "sine=frequency=220:sample_rate=48000")); tracks.add(new String[]{"[" + idx++ + ":a]", "Mic", "volume=" + Library.fmt(s.micVolume) + ","}); }
+            if (s.recordMic) { a.addAll(List.of("-f", "lavfi", "-i", "sine=frequency=220:sample_rate=48000")); tracks.add(new String[]{"[" + idx++ + ":a]", "Mic", micFilter(s)}); }
             if (s.recordVoice) { a.addAll(List.of("-f", "lavfi", "-i", "sine=frequency=660:sample_rate=48000")); tracks.add(new String[]{"[" + idx++ + ":a]", "Voice chat", ""}); }
         } else {
             Map<String, String> devices = null; // scanned at most once per build
@@ -263,10 +263,19 @@ public final class CaptureSource {
             if (s.recordMic && !soundFailed) {
                 String dev = s.micDevice;
                 if (dev.isBlank()) dev = defaultMic(devices = devicesFor(devices));
-                if (dev != null && audioInput(a, dev)) tracks.add(new String[]{"[" + idx++ + ":a]", "Mic", "volume=" + Library.fmt(s.micVolume) + ","});
+                if (dev != null && audioInput(a, dev)) tracks.add(new String[]{"[" + idx++ + ":a]", "Mic", micFilter(s)});
             }
             if (s.recordVoice && !soundFailed && !s.voiceDevice.isBlank() && audioInput(a, s.voiceDevice))
                 tracks.add(new String[]{"[" + idx++ + ":a]", "Voice chat", ""});
+            else if (s.recordVoice && !soundFailed && s.voiceDevice.isBlank() && Ffmpeg.WINDOWS && !loopbackFailed) {
+                // Automatic: the voice chat app's own sound (Discord, TeamSpeak, Mumble), with no virtual cable.
+                LoopbackAudio.Stream v = GameDetector.voiceApp().map(app -> LoopbackAudio.windowsVoice(app.pid())).orElse(null);
+                if (v != null) {
+                    a.addAll(v.ffmpegInput());
+                    tracks.add(new String[]{"[" + idx++ + ":a]", "Voice chat", ""});
+                    lastUsedLoopback = true;
+                }
+            }
         }
         String resample = "aresample=48000:async=1000,aformat=channel_layouts=stereo";
         List<String> labels = new ArrayList<>(), titles = new ArrayList<>();
@@ -278,6 +287,14 @@ public final class CaptureSource {
         }
         Dimension out = outputSize(s);
         return new Inputs(a, fc.toString(), labels, titles, out.width, out.height, dda);
+    }
+
+    /**
+     * The mic track's filters: its volume and, with {@link Settings#micNoiseRemoval}, a gentle noise reduction that
+     * learns the steady background (fan, hum, hiss) and keeps the voice. Ends with a comma, ready for the resampler.
+     */
+    static String micFilter(Settings s) {
+        return (s.micNoiseRemoval ? "afftdn=nr=12:nf=-40:tn=1," : "") + "volume=" + Library.fmt(s.micVolume) + ",";
     }
 
     private static Map<String, String> devicesFor(Map<String, String> scanned) {

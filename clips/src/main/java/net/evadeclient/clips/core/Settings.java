@@ -57,6 +57,8 @@ public final class Settings {
     public boolean recordMic = false;
     public String micDevice = "";
     public double micVolume = 1.0;
+    /** Takes steady background noise (fans, hum, hiss) out of the mic track while recording. */
+    public boolean micNoiseRemoval = true;
     /** A third track for voice chat: pick the device your chat app outputs to (e.g. a VB-Cable). */
     public boolean recordVoice = false;
     public String voiceDevice = "";

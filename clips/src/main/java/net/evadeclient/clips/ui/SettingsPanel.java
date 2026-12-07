@@ -91,14 +91,8 @@ public final class SettingsPanel extends JPanel {
         app.onHotkeysChanged(this::refreshHotkeyNote);
         refreshHotkeyNote();
 
-        voiceSection(s);
-        storageSection(s);
-        watermarkSection(s);
-
-        section("Library");
-        check("Protect favourites: they can't be deleted (even in bulk) until you unfavourite them", s.protectFavorites, v -> s.protectFavorites = v);
-        check("Preview clips when hovering them in the library", s.hoverPreview, v -> s.hoverPreview = v);
-
+        // The order a new player needs them: what happens when you play, automatic clips, where clips go and how
+        // they're shared first; voice commands, your watermark and the library next; the technical parts last.
         section("Behavior");
         check("Turn on instant replay when Minecraft starts, off when it closes (no cost while you're not playing)", s.autoReplayForGames,
                 v -> { s.autoReplayForGames = v; app.applyReplaySettings(); });
@@ -108,8 +102,16 @@ public final class SettingsPanel extends JPanel {
         check("Show a pop-up when a clip is saved", s.showToast, v -> s.showToast = v);
         check("Closing the window keeps Evade Clips running in the tray", s.minimizeToTray, v -> s.minimizeToTray = v);
 
-        sharingSection(s);
         eventsSection(s);
+        storageSection(s);
+        sharingSection(s);
+        voiceSection(s);
+        watermarkSection(s);
+
+        section("Library");
+        check("Protect favourites: they can't be deleted (even in bulk) until you unfavourite them", s.protectFavorites, v -> s.protectFavorites = v);
+        check("Preview clips when hovering them in the library", s.hoverPreview, v -> s.hoverPreview = v);
+
         integrationsSection(s);
         ffmpegSection(s);
 
@@ -508,7 +510,7 @@ public final class SettingsPanel extends JPanel {
     }
 
     private void ffmpegSection(Settings s) {
-        section("ffmpeg");
+        section("Video tools (ffmpeg)");
         JTextField ff = new JTextField(s.ffmpegPath);
         Runnable placeholder = () -> ff.putClientProperty("JTextField.placeholderText", Ffmpeg.ffmpeg() == null ? "Not found — choose ffmpeg" : "Auto: " + Ffmpeg.ffmpeg());
         placeholder.run();

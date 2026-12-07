@@ -83,6 +83,55 @@ public final class GameDetector {
 
     private static volatile long knownPid;
 
+    /** Voice chat apps whose sound can be recorded on its own track with no virtual cable (Windows). */
+    public static final List<String> VOICE_APPS = List.of("discord", "discordptb", "discordcanary", "discorddevelopment",
+            "ts3client_win64", "ts3client_win32", "teamspeak", "mumble", "guilded");
+
+    /** A running voice chat app: its name as shown ("Discord") and the process at the top of its process tree. */
+    public record VoiceApp(String name, long pid) {}
+
+    /** One process, for {@link #voiceApp(List)}: id, parent id (-1 if none) and executable path. */
+    public record Proc(long pid, long parent, String path) {}
+
+    /** The running voice chat app, if any (Discord first). Its sound is recorded as the Voice chat track. */
+    public static Optional<VoiceApp> voiceApp() {
+        List<Proc> procs = new java.util.ArrayList<>();
+        for (ProcessHandle ph : (Iterable<ProcessHandle>) ProcessHandle.allProcesses()::iterator) {
+            Optional<String> cmd = ph.info().command();
+            if (cmd.isEmpty()) continue;
+            procs.add(new Proc(ph.pid(), ph.parent().map(ProcessHandle::pid).orElse(-1L), cmd.get()));
+        }
+        return voiceApp(procs);
+    }
+
+    /**
+     * Picks the voice chat app from a process list: the first app of {@link #VOICE_APPS} that is running, and of its
+     * processes the one whose parent isn't the same app (Discord runs a dozen Discord.exe; recording the top one's
+     * process tree gets the one that actually plays the voices).
+     */
+    public static Optional<VoiceApp> voiceApp(List<Proc> procs) {
+        java.util.Map<Long, String> exeOf = new java.util.HashMap<>();
+        for (Proc p : procs) exeOf.put(p.pid(), exe(p.path()));
+        for (String want : VOICE_APPS) {
+            for (Proc p : procs) {
+                if (!want.equals(exe(p.path()))) continue;
+                if (want.equals(exeOf.get(p.parent()))) continue; // a child: its top process is listed too
+                String shown = want.startsWith("discord") ? "Discord" : want.startsWith("ts3") || want.equals("teamspeak") ? "TeamSpeak"
+                        : want.equals("mumble") ? "Mumble" : "Guilded";
+                return Optional.of(new VoiceApp(shown, p.pid()));
+            }
+        }
+        return Optional.empty();
+    }
+
+    /** "discord" from "C:\...\Discord.exe": the file name in lower case, without ".exe". */
+    private static String exe(String path) {
+        if (path == null) return "";
+        String f = path.replace('\\', '/');
+        f = f.substring(f.lastIndexOf('/') + 1).toLowerCase(Locale.ROOT);
+        return f.endsWith(".exe") ? f.substring(0, f.length() - 4) : f;
+    }
+
     /** Evade Client's process (it sends it with every request to the app). */
     public static void minecraftPid(long pid) { knownPid = pid; }
 }

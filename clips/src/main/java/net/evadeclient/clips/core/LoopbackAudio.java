@@ -86,6 +86,21 @@ public final class LoopbackAudio {
         return windowsStream(prefix + include, () -> WasapiLoopback.openProcess(pid, include));
     }
 
+    /**
+     * A voice chat app's sound (its whole process tree), for the Voice chat track: no virtual cable needed. Windows 10
+     * (2022 builds) and 11 only; null elsewhere. Streams for an earlier run of the app are stopped.
+     */
+    public static synchronized Stream windowsVoice(long pid) {
+        if (!Ffmpeg.WINDOWS) return null;
+        String key = "voice:" + pid;
+        streams.entrySet().removeIf(e -> {
+            boolean stale = e.getKey().startsWith("voice:") && !e.getKey().equals(key);
+            if (stale) e.getValue().stop();
+            return stale;
+        });
+        return windowsStream(key, () -> WasapiLoopback.openProcess(pid, true));
+    }
+
     private static Stream windowsStream(String key, Opener opener) {
         LoopbackAudio l = streams.get(key);
         if (l != null && l.running) return l.stream();

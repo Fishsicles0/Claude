@@ -116,6 +116,13 @@ public final class Screenshots {
         app.engine.stopRecording();
         Thread.sleep(800);
         shotPage(w[0], out.resolve("record-full.png"));
+        // The setup check opened, and Advanced settings with its plain-words hints.
+        SwingUtilities.invokeAndWait(() -> walk(w[0].getContentPane(), comp -> {
+            if (comp instanceof SetupCheck sc) sc.openForShots();
+            if (comp instanceof javax.swing.JButton b && "Advanced settings".equals(b.getText())) b.doClick();
+        }));
+        Thread.sleep(1200);
+        shotPage(w[0], out.resolve("record-advanced.png"));
 
         // Editor with a few edits applied.
         Clip c = footage != null ? app.library.query("1v3 clutch", "replays", null, "newest").get(0)

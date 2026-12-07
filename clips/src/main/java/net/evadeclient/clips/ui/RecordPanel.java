@@ -98,6 +98,7 @@ public final class RecordPanel extends JPanel {
     private final JCheckBox mic = new Switch("Microphone");
     private final JComboBox<String> micDevice = new JComboBox<>();
     private final JSlider micVol = new JSlider(0, 200, 100);
+    private final JCheckBox micClean = new JCheckBox("Remove background noise from the mic (fans, hum, hiss)");
     private final JCheckBox voice = new Switch("Voice chat");
     private final JComboBox<String> voiceDevice = new JComboBox<>();
     /** Replay lengths offered (a length set elsewhere is added to the list). */
@@ -130,6 +131,13 @@ public final class RecordPanel extends JPanel {
     private boolean encodersReady;
     private final Body body = new Body();
     private final List<Preset> presets = new ArrayList<>();
+    /** The preset that suits this PC (Balanced with a graphics-card encoder, Smooth without), or -1 until known. */
+    private int recommended = -1;
+    /** Shown when the settings match no preset: what they are, and a button back to the recommended one. */
+    private final JLabel customNote = Theme.label(" ", 12.5f, false, Theme.GOLD);
+    private final JButton useRecommended = Theme.button("Use recommended", null, false);
+    private JPanel customRow;
+    private SetupCheck setupCheck;
     private final JPanel advanced = new JPanel();
     private JButton advancedToggle;
 
@@ -176,6 +184,9 @@ public final class RecordPanel extends JPanel {
         Theme.pad(restartNote, 4, 4, 0, 0);
         body.add(restartNote);
 
+        body.add(gap(18));
+        setupCheck = new SetupCheck(app, () -> applyPreset(PRESETS.get(0)), () -> { if (!sysAudio.isSelected()) sysAudio.doClick(); });
+        body.add(setupCheck);
         body.add(gap(18));
         body.add(replayCard());
         body.add(gap(18));
@@ -286,6 +297,18 @@ public final class RecordPanel extends JPanel {
             grid.add(tile);
         }
         c.add(left(grid));
+        customRow = new JPanel(new BorderLayout(12, 0));
+        customRow.setOpaque(false);
+        Theme.pad(customRow, 12, 2, 0, 0);
+        customRow.add(customNote, BorderLayout.CENTER);
+        useRecommended.setToolTipText("Go back to the preset that suits this PC, with everything on Automatic");
+        useRecommended.addActionListener(e -> applyPreset(PRESETS.get(Math.max(0, recommended < 0 ? 1 : recommended))));
+        JPanel ur = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
+        ur.setOpaque(false);
+        ur.add(useRecommended);
+        customRow.add(ur, BorderLayout.EAST);
+        customRow.setVisible(false);
+        c.add(left(customRow));
         dataRate.setAlignmentX(LEFT_ALIGNMENT);
         Theme.pad(dataRate, 12, 2, 0, 0);
         c.add(dataRate);
@@ -298,7 +321,7 @@ public final class RecordPanel extends JPanel {
         c.add(left(divider()));
         c.add(left(soundRow(mic, Theme.Glyph.MIC, "Microphone", "Your voice, for commentary and callouts")));
         c.add(left(divider()));
-        c.add(left(soundRow(voice, Theme.Glyph.HEADSET, "Voice chat", "Friends on Discord, on a track of its own (pick its device under Advanced)")));
+        c.add(left(soundRow(voice, Theme.Glyph.HEADSET, "Voice chat", Ffmpeg.WINDOWS ? "Friends on Discord, on a track of its own (found by itself)" : "Friends on Discord, on a track of its own (pick its device under Advanced)")));
         return c;
     }
 
@@ -380,6 +403,15 @@ public final class RecordPanel extends JPanel {
         card.add(c, b);
     }
 
+    /** A plain-words line under the setting above it: what it does and what to pick when unsure. */
+    private void hint(JPanel card, String text) {
+        GridBagConstraints a = gbc(row++);
+        a.gridx = 1;
+        a.weightx = 1;
+        a.insets = new Insets(-2, 2, 6, 0);
+        card.add(Theme.label("<html>" + text + "</html>", 11.5f, false, Theme.FAINT), a);
+    }
+
     private void full(JPanel card, JComponent c) {
         GridBagConstraints a = gbc(row++);
         a.gridx = 0;
@@ -413,18 +445,27 @@ public final class RecordPanel extends JPanel {
         advanced.setLayout(new GridBagLayout());
         Theme.pad(advanced, 4, 8, 10, 8);
         row = 1;
+        JLabel unsure = Theme.label("<html>Not sure? Leave everything on <b>Automatic</b>. Evade Clips already picks what works best on this PC.</html>", 12f, false, Theme.DIM);
+        full(advanced, unsure);
         heading(advanced, "Video");
         JLabel captured = Theme.label("Minecraft (Evade Client)", 13f, false, Theme.TEXT);
         captured.setToolTipText("Evade Clips records the Minecraft window only, while Minecraft with Evade Client is open");
         line(advanced, "Captures", captured);
         line(advanced, "Frame rate", fps);
+        hint(advanced, "Frames per second. 60 looks smooth for PvP; higher only helps on fast monitors and makes bigger files.");
         line(advanced, "Resolution", res);
+        hint(advanced, "How sharp clips are. 1080p is what most people watch on; Native records your full window size.");
         line(advanced, "Quality", quality);
+        hint(advanced, "More quality means bigger files. Balanced looks the same as Best on a phone or in Discord.");
         line(advanced, "Codec", codec);
+        hint(advanced, "The video format. Automatic makes the smallest files your PC can; pick H.264 only if an old app won't play your clips.");
         line(advanced, "Encoder", encoder);
+        hint(advanced, "What does the recording work. A graphics card (GPU) keeps Minecraft fast; the processor (CPU) costs frames.");
         line(advanced, "Replay bitrate", replayRate);
+        hint(advanced, "The most data a second of video can use. Automatic follows the Quality setting.");
         recordRate.setToolTipText("A different bitrate for full recordings runs a second encode while recording");
         line(advanced, "Recording bitrate", recordRate);
+        hint(advanced, "Long recordings can use a higher bitrate than instant replay. Same as instant replay costs nothing extra.");
         cursor.setOpaque(false);
         full(advanced, cursor);
         heading(advanced, "Sound devices");
@@ -437,8 +478,25 @@ public final class RecordPanel extends JPanel {
         line(advanced, "Microphone", micDevice);
         micVol.setOpaque(false);
         line(advanced, "Mic volume", micVol);
-        voiceDevice.setToolTipText("Set your chat app's output to a virtual cable (e.g. VB-Cable) and pick it here, so friends' voices can be muted per clip");
+        micClean.setOpaque(false);
+        micClean.setToolTipText("Learns the steady noise around you and takes it out, keeping your voice. Applied while recording");
+        full(advanced, micClean);
+        voiceDevice.setToolTipText(Ffmpeg.WINDOWS ? "Automatic records Discord, TeamSpeak or Mumble straight from the app (Windows 10 2022 or newer). Pick a device only if you route voice chat through a virtual cable"
+                : "Set your chat app's output to a virtual cable (e.g. BlackHole) and pick it here, so friends' voices can be muted per clip");
         line(advanced, "Voice chat", voiceDevice);
+        hint(advanced, Ffmpeg.WINDOWS ? "Automatic records your voice chat app's sound by itself, nothing to install. Pick a device only if you use a virtual cable."
+                : "To get friends on their own track: set your chat app's output to a virtual cable (BlackHole) and pick that cable here.");
+        JButton reset = Theme.button("Reset to recommended", null, false);
+        reset.setToolTipText("The preset that suits this PC, with codec, encoder and bitrates back on Automatic (sound devices are kept)");
+        reset.addActionListener(e -> applyPreset(PRESETS.get(Math.max(0, recommended < 0 ? 1 : recommended))));
+        JPanel rr = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        rr.setOpaque(false);
+        rr.add(reset);
+        GridBagConstraints rc = gbc(row++);
+        rc.gridx = 0;
+        rc.gridwidth = 2;
+        rc.insets = new Insets(14, 0, 2, 0);
+        advanced.add(rr, rc);
         c.add(advanced, BorderLayout.CENTER);
         showAdvanced(false);
         return c;
@@ -595,6 +653,7 @@ public final class RecordPanel extends JPanel {
             gameOnly.setSelected(s.gameAudioSeparate);
             mic.setSelected(s.recordMic);
             micVol.setValue((int) Math.round(s.micVolume * 100));
+            micClean.setSelected(s.micNoiseRemoval);
             voice.setSelected(s.recordVoice);
             loadReplayLengths(s.replaySeconds);
             for (int i = 0; i < POST_ROLLS.length; i++) if (POST_ROLLS[i] == s.replayAfterSeconds) postRoll.setSelected(i);
@@ -629,7 +688,32 @@ public final class RecordPanel extends JPanel {
     /** Marks the preset the current settings match (none when they've been fine-tuned). */
     private void refreshPresets() {
         var s = app.settings;
-        for (Preset p : presets) p.setSelected(s.fps == p.spec.fps() && s.resolution == p.spec.resolution() && s.quality == p.spec.quality());
+        boolean any = false;
+        for (int i = 0; i < presets.size(); i++) {
+            Preset p = presets.get(i);
+            boolean on = s.fps == p.spec.fps() && s.resolution == p.spec.resolution() && s.quality == p.spec.quality();
+            p.setSelected(on);
+            p.setRecommended(i == recommended);
+            any |= on;
+        }
+        // Fine-tuned under Advanced: say so in words (no card is lit) and offer the way back.
+        boolean tuned = !s.codec.equals("auto") || !s.encoder.isBlank() || s.replayBitrateMbps > 0 || s.recordBitrateMbps > 0;
+        if (customRow != null) {
+            customRow.setVisible(!any || tuned);
+            String res = s.resolution == 0 ? "native size" : s.resolution + "p";
+            String q = s.quality == 1 ? "small files" : s.quality == 3 ? "best quality" : "balanced";
+            customNote.setText(!any ? "Custom: " + res + ", " + s.fps + " fps, " + q + " (set under Advanced settings)."
+                    : "Fine-tuned under Advanced settings (codec, encoder or bitrate changed).");
+        }
+    }
+
+    /**
+     * The preset that suits this PC: Balanced when a graphics card can record (the game keeps its frames), Smooth
+     * when only the processor can. {@code encoderLabels} are the working capture encoders' labels.
+     */
+    static int recommendedPreset(List<String> encoderLabels) {
+        for (String l : encoderLabels) if (l.contains("(GPU)")) return 1;
+        return 0;
     }
 
     /**
@@ -668,6 +752,8 @@ public final class RecordPanel extends JPanel {
                     loading = false;
                 }
                 encodersReady = true;
+                recommended = recommendedPreset(labels);
+                refreshPresets();
                 updateDataRate();
             }
         }.execute();
@@ -685,7 +771,7 @@ public final class RecordPanel extends JPanel {
                 sysDevice.removeAllItems();
                 micDevice.removeAllItems();
                 voiceDevice.removeAllItems();
-                voiceDevice.addItem("Choose a device");
+                voiceDevice.addItem(Ffmpeg.WINDOWS ? "Automatic (Discord, TeamSpeak or Mumble)" : "Choose a device");
                 sysDevice.addItem("Default" + (speakers ? " (what you hear)" : defSys == null ? " (none found)" : ""));
                 micDevice.addItem("Default" + (defMic == null ? " (none found)" : ""));
                 for (String name : d.keySet()) { sysDevice.addItem(name); micDevice.addItem(name); voiceDevice.addItem(name); }
@@ -744,11 +830,13 @@ public final class RecordPanel extends JPanel {
             s.recordMic = mic.isSelected();
             if (devicesLoaded) s.micDevice = deviceId(micDevice);
             s.micVolume = micVol.getValue() / 100.0;
+            s.micNoiseRemoval = micClean.isSelected();
             s.recordVoice = voice.isSelected();
             if (devicesLoaded) s.voiceDevice = deviceId(voiceDevice);
             s.save();
             updateEnabled();
             refreshPresets();
+            if (setupCheck != null) setupCheck.run();
             if (app.engine.isRecording()) {
                 // A restart now would end the recording: the engine applies it when the recording stops.
                 restartLater.stop();
@@ -766,7 +854,7 @@ public final class RecordPanel extends JPanel {
             }, "voice-mic").start();
         };
         for (JComboBox<?> b : List.of(fps, res, quality, codec, encoder, replayRate, recordRate, sysDevice, micDevice, voiceDevice)) b.addActionListener(e -> apply.run());
-        for (JCheckBox b : List.of(cursor, sysAudio, mic, voice, gameOnly)) b.addActionListener(e -> apply.run());
+        for (JCheckBox b : List.of(cursor, sysAudio, mic, voice, gameOnly, micClean)) b.addActionListener(e -> apply.run());
         micVol.addChangeListener(e -> { if (!micVol.getValueIsAdjusting()) apply.run(); });
         postRoll.onPick(i -> {
             if (loading) return;
@@ -808,7 +896,7 @@ public final class RecordPanel extends JPanel {
         int n = 0;
         if (s.recordSystemAudio && (!s.systemAudioDevice.isBlank() || !pick || !noDefaultSys)) n++;
         if (s.recordMic && (!s.micDevice.isBlank() || !pick || !noDefaultMic)) n++;
-        if (s.recordVoice && !s.voiceDevice.isBlank()) n++;
+        if (s.recordVoice && (!s.voiceDevice.isBlank() || Ffmpeg.WINDOWS)) n++;
         return n;
     }
 
@@ -844,6 +932,7 @@ public final class RecordPanel extends JPanel {
         gameOnly.setEnabled(sysAudio.isSelected() && sysDevice.getSelectedIndex() <= 0);
         micDevice.setEnabled(mic.isSelected());
         micVol.setEnabled(mic.isSelected());
+        micClean.setEnabled(mic.isSelected());
         voiceDevice.setEnabled(voice.isSelected());
         // The warning always matches the settings now (it clears once the cause is fixed).
         String w = " ";
@@ -853,7 +942,7 @@ public final class RecordPanel extends JPanel {
             w = Ffmpeg.WINDOWS
                     ? "No game-sound device found. Enable \"Stereo Mix\" in Sound settings → Recording, or install VB-Cable, then pick it under Advanced settings."
                     : "No game-sound device found. Install BlackHole to record game sound, then pick it under Advanced settings.";
-        else if (st.recordVoice && st.voiceDevice.isBlank())
+        else if (st.recordVoice && st.voiceDevice.isBlank() && !Ffmpeg.WINDOWS)
             w = "Voice chat is on, but no device is picked for it yet: choose one under Advanced settings.";
         warn.setText(w);
         warn.setVisible(!w.isBlank());
@@ -1030,7 +1119,7 @@ public final class RecordPanel extends JPanel {
     /** A quality preset card: a picture of its sharpness, the name, what it's for, its numbers. */
     private final class Preset extends JPanel {
         final PresetSpec spec;
-        boolean selected, hover;
+        boolean selected, hover, recommended;
 
         Preset(PresetSpec spec) {
             setOpaque(false);
@@ -1056,6 +1145,12 @@ public final class RecordPanel extends JPanel {
         }
 
         void setSelected(boolean s) { if (s != selected) { selected = s; repaint(); } }
+        void setRecommended(boolean r) {
+            if (r == recommended) return;
+            recommended = r;
+            getAccessibleContext().setAccessibleDescription(r ? "Recommended for this PC" : null);
+            repaint();
+        }
 
         @Override protected void paintComponent(Graphics g0) {
             Graphics2D g = (Graphics2D) g0.create();
@@ -1092,6 +1187,18 @@ public final class RecordPanel extends JPanel {
                 g.setColor(Theme.TEXT);
                 g.drawString(chip, x + 8, h - 21);
                 x += cw + 6;
+            }
+            if (recommended) {
+                // "FOR YOUR PC" on the right of the chips row: the one to pick when unsure.
+                g.setFont(Theme.interBold.deriveFont(10.5f));
+                String t = "FOR YOUR PC";
+                int tw = g.getFontMetrics().stringWidth(t) + 14;
+                if (x + tw + 8 < w - 12) {
+                    g.setColor(new Color(Theme.OK.getRed(), Theme.OK.getGreen(), Theme.OK.getBlue(), 40));
+                    g.fill(new RoundRectangle2D.Double(w - 14 - tw, h - 36, tw, 22, 8, 8));
+                    g.setColor(Theme.OK);
+                    g.drawString(t, w - 14 - tw + 7, h - 21);
+                }
             }
             if (selected) {
                 Theme.icon(Theme.Glyph.CHECK, 16, Theme.RED_HI).paintIcon(this, g, w - 30, 14);

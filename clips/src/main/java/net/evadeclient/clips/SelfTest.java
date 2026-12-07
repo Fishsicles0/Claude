@@ -442,6 +442,18 @@ final class SelfTest {
         check(wrong.isEmpty(), "game detection finds Minecraft clients only; other games, servers and apps are ignored ("
                 + (cases.length - wrong.size()) + "/" + cases.length + (wrong.isEmpty() ? ")" : "; wrong: " + wrong + ")"));
 
+        // Voice chat: the top Discord process is picked (not one of its helpers); nothing when no chat app runs.
+        {
+            String d = "C:\\Users\\me\\AppData\\Local\\Discord\\app-1.0.9200\\Discord.exe";
+            var procs = List.of(new net.evadeclient.clips.core.GameDetector.Proc(10, 1, "C:\\Windows\\explorer.exe"),
+                    new net.evadeclient.clips.core.GameDetector.Proc(31, 30, d), new net.evadeclient.clips.core.GameDetector.Proc(30, 10, d),
+                    new net.evadeclient.clips.core.GameDetector.Proc(32, 30, d), new net.evadeclient.clips.core.GameDetector.Proc(40, 10, "C:\\Program Files\\Mumble\\mumble.exe"));
+            var va = net.evadeclient.clips.core.GameDetector.voiceApp(procs);
+            var noneVa = net.evadeclient.clips.core.GameDetector.voiceApp(List.of(new net.evadeclient.clips.core.GameDetector.Proc(10, 1, "C:\\Windows\\explorer.exe")));
+            check(va.isPresent() && va.get().pid() == 30 && va.get().name().equals("Discord") && noneVa.isEmpty(),
+                    "voice chat app found by itself: Discord's top process (pid " + va.map(v -> v.pid()).orElse(-1L) + ", want 30), none without a chat app");
+        }
+
         // Live: a Minecraft client process is found among the running processes; a game from a Steam library isn't.
         Path fake = Files.createDirectories(Path.of(System.getProperty("java.io.tmpdir"), "evadeclips-detect", "steamapps", "common", "Test Arena"));
         Path bin = fake.resolve("TestArena");
@@ -651,6 +663,22 @@ final class SelfTest {
                             && !app.engine.isLive() && !app.engine.isRecording(),
                     "without Minecraft, saving a clip or recording says \"" + net.evadeclient.clips.ui.App.NEED_MINECRAFT + "\" and captures nothing ("
                             + clipErr + " / " + recErr + ")");
+
+            // The Record page's setup check: in plain words, with a fix button where one click fixes it.
+            boolean[] fixed = {false};
+            s.recordSystemAudio = true;
+            var good = net.evadeclient.clips.ui.SetupCheck.check(app, () -> {}, () -> {});
+            s.recordSystemAudio = false;
+            var silent = net.evadeclient.clips.ui.SetupCheck.check(app, () -> {}, () -> fixed[0] = true);
+            s.recordSystemAudio = true;
+            var sound = silent.stream().filter(i -> i.title().equals("Game sound")).findFirst().orElse(null);
+            if (sound != null && sound.fix() != null) sound.fix().run();
+            java.util.function.Predicate<net.evadeclient.clips.ui.SetupCheck.Item> has = i -> i.title().equals("Video tools") && i.level() == net.evadeclient.clips.ui.SetupCheck.Level.OK;
+            check(good.stream().anyMatch(has) && good.stream().anyMatch(i -> i.title().equals("Space for clips"))
+                            && good.stream().anyMatch(i -> i.title().equals("Minecraft") && i.level() == net.evadeclient.clips.ui.SetupCheck.Level.INFO)
+                            && sound != null && sound.level() == net.evadeclient.clips.ui.SetupCheck.Level.WARN && fixed[0],
+                    "setup check: video tools found, Minecraft not open yet, free space shown; game sound off is flagged with a Turn on fix ("
+                            + good.size() + " checks: " + good.stream().map(i -> i.title() + " " + i.level()).toList() + ")");
         } finally {
             app.shutdown();
         }
