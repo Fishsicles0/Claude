@@ -879,6 +879,7 @@ public class EvadeClientGameTest implements FabricClientGameTest {
         ctx.runOnClient(c -> EvadeClient.modules.get(net.evadeclient.module.visuals.ColorGrading.class).saturation.set(0.0));
         ctx.waitTicks(5);
         boolean graded = ctx.computeOnClient(c -> EvadeClient.modules.get(net.evadeclient.module.visuals.ColorGrading.class).ranLastFrame());
+        String gradeState = ctx.computeOnClient(c -> EvadeClient.modules.get(net.evadeclient.module.visuals.ColorGrading.class).debugState());
         java.nio.file.Path greyShot = ctx.takeScreenshot("evade-color-grading-grey");
         int colourful = 0, sampled = 0;
         try {
@@ -905,7 +906,7 @@ public class EvadeClientGameTest implements FabricClientGameTest {
         final int greyColourful = colourful, greySampled = sampled;
         check(graded && neutralSkipped && greySampled > 50 && greyColourful >= 0 && greyColourful <= greySampled / 50,
                 "Color Grading: Saturation 0 turns the world grey (" + greyColourful + " of " + greySampled
-                        + " samples still coloured), neutral values skip the pass");
+                        + " samples still coloured), neutral values skip the pass [" + gradeState + ", skipped=" + neutralSkipped + "]");
     }
 
     /** Taps a key long enough for per-frame key polling (KeySetting.isDown) to see it. */

@@ -293,7 +293,10 @@ public final class AllContentTest {
 
     private static int particleCount(net.minecraft.client.Minecraft c) {
         // ParticleEngine's debug count ("P: 123" on the F3 screen): live particles.
+        // 26.x prints "<type> <n> ... T <total>": read the total after "T ".
         String s = c.particleEngine.countParticles();
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("(?:^|\\s)T (\\d+)").matcher(s);
+        if (m.find()) return Integer.parseInt(m.group(1));
         try { return Integer.parseInt(s.replaceAll("[^0-9].*$", "").trim()); } catch (NumberFormatException e) { return 0; }
     }
 

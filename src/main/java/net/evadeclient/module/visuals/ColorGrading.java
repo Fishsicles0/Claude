@@ -51,6 +51,13 @@ public class ColorGrading extends Module {
     /** Whether the grade was drawn on the last frame (for tests). */
     public boolean ranLastFrame() { return ranLastFrame; }
 
+    /** One-line state for test failure messages. */
+    public String debugState() {
+        return "ran=" + ranLastFrame + " failed=" + failed + " control=" + Integer.toHexString(controlValue)
+                + " texture=" + (control == null ? "none" : mc.getTextureManager().getTexture(CONTROL) == control ? "registered" : "replaced")
+                + " effect=" + (mc.getShaderManager().getPostChain(EFFECT, LevelTargetBundle.MAIN_TARGETS) != null);
+    }
+
     /** Called by GameRendererMixin once per frame after the world, before the HUD; {@code null} without a world. */
     public static void afterWorld(GraphicsResourceAllocator allocator) {
         ColorGrading g = instance;
