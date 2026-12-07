@@ -74,6 +74,40 @@ final class CloudSyncTest {
         });
     }
 
+    /** Other Capes: a cape from another service shows on a player without a Minecraft cape (opt-in). */
+    static void otherCapes(ClientGameTestContext ctx) {
+        ctx.runOnClient(c -> {
+            try (var img = new com.mojang.blaze3d.platform.NativeImage(46, 22, true)) {
+                img.fillRect(0, 0, 46, 22, 0xFF7A2BD9);   // an OptiFine-sized cape, purple
+                img.fillRect(1, 1, 10, 16, 0xFFE8C547);   // its outside, gold
+                java.nio.file.Path tmp = java.nio.file.Files.createTempFile("evade-cape", ".png");
+                img.writeToFile(tmp);
+                net.evadeclient.module.misc.Cosmetics.get().setEnabled(true);
+                net.evadeclient.module.misc.Cosmetics.get().otherCapes.set(true);
+                net.evadeclient.cosmetics.OtherCapes.enabled = true;
+                net.evadeclient.cosmetics.OtherCapes.putForTests(c.player.getUUID(), java.nio.file.Files.readAllBytes(tmp));
+            } catch (Exception e) {
+                throw new AssertionError(e);
+            }
+        });
+        ctx.waitTicks(5);
+        ctx.runOnClient(c -> {
+            check(c.player.getSkin().cape() != null && c.player.getSkin().cape().texturePath().getPath().startsWith("other_capes/"),
+                    "Other Capes: a cape from another service shows on a player without one");
+            c.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK);
+        });
+        ctx.waitTicks(20);
+        ctx.takeScreenshot("other-capes-back");
+        ctx.runOnClient(c -> {
+            c.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
+            net.evadeclient.module.misc.Cosmetics.get().otherCapes.set(false);
+            net.evadeclient.cosmetics.OtherCapes.enabled = false;
+            net.evadeclient.cosmetics.OtherCapes.clear();
+            check(c.player.getSkin().cape() == null || !c.player.getSkin().cape().texturePath().getPath().startsWith("other_capes/"),
+                    "Other Capes: off shows no other capes");
+        });
+    }
+
     static void run(ClientGameTestContext ctx) {
         ctx.runOnClient(c -> {
             CloudSync.offlineForTests = true;
