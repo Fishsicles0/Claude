@@ -2262,14 +2262,16 @@ public class EvadeClientGameTest implements FabricClientGameTest {
                         && Math.abs(up - 0.85) < 1e-9 && Math.abs(stay - 0.85) < 1e-9 && Math.abs(top - 1.0) < 1e-9,
                 "Dynamic Resolution: steps down under the refresh rate (two steps when far under), up with room to spare, holds in between, stays within floor..100% ("
                         + down + ", " + far + ", " + floor + ", " + up + ", " + stay + ", " + top + ")");
-        // Live: the software renderer runs far under any monitor's refresh rate, so it must settle on the floor.
-        ctx.runOnClient(c -> { var p = EvadeClient.modules.get(P); p.dynamicResolution.set(true); p.renderScale.set(70.0); });
+        // Live: aim for 1000 FPS (no PC reaches it), so the scale must step down and settle on the floor.
+        ctx.runOnClient(c -> { var p = EvadeClient.modules.get(P); p.dynamicResolution.set(true); p.renderScale.set(70.0); p.dynamicForTest(true, 1000); });
         ctx.waitTicks(60 + 20 * 8);
+        String state = ctx.computeOnClient(c -> EvadeClient.modules.get(P).dynamicStateForTest());
+        ctx.runOnClient(c -> EvadeClient.modules.get(P).dynamicForTest(false, 0));
         double[] r = ctx.computeOnClient(c -> new double[]{EvadeClient.modules.get(P).dynamicScaleForTest(),
                 net.evadeclient.util.RenderScale.scaledFramebuffer() == null ? 0 : net.evadeclient.util.RenderScale.scaledFramebuffer().width,
                 c.getWindow().getWidth()});
         check(Math.abs(r[0] - 0.7) < 1e-6 && Math.abs(r[1] - r[2] * 0.7) <= 2,
-                "Dynamic Resolution: a game under its target settles on the Render Scale floor (" + r[0] + ", " + (int) r[1] + " of " + (int) r[2] + " px)");
+                "Dynamic Resolution: a game under its target settles on the Render Scale floor (" + r[0] + ", " + (int) r[1] + " of " + (int) r[2] + " px; " + state + ")");
         ctx.runOnClient(c -> { var p = EvadeClient.modules.get(P); p.renderScale.set(100.0); p.dynamicResolution.set(false); });
         ctx.waitTicks(5);
     }

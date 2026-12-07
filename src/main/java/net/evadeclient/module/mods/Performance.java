@@ -734,7 +734,9 @@ public class Performance extends Module {
             else if (dynamicResolution.get()) scale = tickDynamicScale(renderScale.get() / 100.0);
             else scale = renderScale.get() / 100.0;
         }
-        if (scale >= 1 || paused != null || !dynamicResolution.get()) dynScaleWarmup = DYN_WARMUP_TICKS;
+        // Not in charge (off, 100%, fixed scale, paused): wait the full warm-up again once it is. Full resolution
+        // itself must not reset it, or Dynamic Resolution could never take its first step down.
+        if (!isEnabled() || renderScale.get() >= 100 || paused != null || !dynamicResolution.get()) dynScaleWarmup = DYN_WARMUP_TICKS;
         renderScalePaused = paused;
         RenderScale.configure(scale, Upscaler.Mode.of(upscale.get()), sharpen.get());
     }
@@ -768,6 +770,7 @@ public class Performance extends Module {
      * lower. Never above 240: past that, sharpness beats frames nobody sees.
      */
     private double dynamicTarget() {
+        if (dynTargetForTest > 0) return dynTargetForTest;
         int hz = FrameStats.refreshRate();
         double target = hz > 0 ? hz : 60;
         int maxFps = mc.options.framerateLimit().get();
@@ -777,22 +780,37 @@ public class Performance extends Module {
 
     /** Once per tick: move the dynamic scale toward the frame rate (paused like Adaptive Quality while it can't tell). */
     private double tickDynamicScale(double floor) {
+        boolean unfocused = !dynIgnoreFocusForTest && (!mc.isWindowActive() || mc.getWindow().isIconified());
         boolean paused = mc.level == null || mc.screen != null || mc.getOverlay() != null
-                || !mc.isWindowActive() || mc.getWindow().isIconified() || idleCapped || Benchmark.running();
+                || unfocused || idleCapped || Benchmark.running();
+        dynPauseForTest = mc.level == null ? "no world" : mc.screen != null ? "screen" : mc.getOverlay() != null ? "overlay"
+                : unfocused ? "unfocused" : idleCapped ? "idle cap" : Benchmark.running() ? "benchmark" : "running";
         if (dynScale < floor) dynScale = floor;
         if (paused) { dynScaleWarmup = DYN_WARMUP_TICKS; return dynScale; }
         if (dynScaleWarmup > 0) { dynScaleWarmup--; return dynScale; }
         if (--dynScaleCooldown > 0) return dynScale;
         dynScaleCooldown = DYN_COOLDOWN_TICKS;
+        // Two frames over half a second is enough: a game at 3 FPS is the one that needs it most.
         float[] window = FrameStats.framesWithin(1000);
-        if (window[0] < 5 || window[1] < 500) return dynScale;
+        if (window[0] < 2 || window[1] < 500) return dynScale;
         double fps = 1000.0 * window[0] / window[1];
+        dynFpsForTest = fps;
         dynScale = nextDynamicScale(dynScale, floor, fps, dynamicTarget());
         return dynScale;
     }
 
     /** Test hook: the scale Dynamic Resolution is at. */
     public double dynamicScaleForTest() { return dynScale; }
+
+    /** Test hooks: a headless test window never has focus, so the test lets Dynamic Resolution run anyway. */
+    private boolean dynIgnoreFocusForTest;
+    private String dynPauseForTest = "";
+    private double dynTargetForTest, dynFpsForTest;
+    /** Test hook: ignore window focus and aim for {@code target} FPS (0 = the normal target). */
+    public void dynamicForTest(boolean ignoreFocus, double target) { dynIgnoreFocusForTest = ignoreFocus; dynTargetForTest = target; }
+    public String dynamicStateForTest() {
+        return dynPauseForTest + ", " + Math.round(dynFpsForTest) + " of " + Math.round(dynamicTarget()) + " FPS";
+    }
 
     private String renderScaleText() {
         if (!isEnabled()) return "Off";
