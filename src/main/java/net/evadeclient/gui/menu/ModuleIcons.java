@@ -35,6 +35,7 @@ public final class ModuleIcons {
         put("hub:orbit", "Camera Distance");
         put("hub:grid", "Chunk Borders", "Inventory Viewer");
         put("hub:droplet", "Clear Water");
+        put("hub:cube", "3D Skin Layers");
         put("wardrobe", "Cosmetics");
         put("hub:hash", "Damage Numbers", "Combo Counter", "Item Counter");
         put("hub:heart", "Damage Tint", "No Hurt Cam");
@@ -110,6 +111,10 @@ public final class ModuleIcons {
         put("hub:bars", "Ping", "Ping Graph");
         put("hub:ruler", "Reach Display");
         put("hub:apple", "Saturation");
+        put("hub:heart", "Mount HUD");
+        put("hub:chest", "Pickup Feed");
+        put("keyboard", "Hotbar Keys");
+        put("hub:ruler", "Height Limit");
         put("server", "Server Address");
         put("hub:stopwatch", "Stopwatch");
         put("info", "Tech Info");

@@ -123,6 +123,15 @@ public class EvadeClient implements ClientModInitializer {
             }
             if (screen instanceof net.minecraft.client.gui.screens.TitleScreen)
                 net.evadeclient.module.misc.AutoReconnect.addTitleButton(screen);
+            // Mount HUD: a stats card beside a horse's, donkey's or llama's inventory.
+            if (screen instanceof net.minecraft.client.gui.screens.inventory.AbstractMountInventoryScreen<?> ms) {
+                ScreenEvents.afterRender(screen).register((s, ctx, mx, my, delta) -> net.evadeclient.util.Guard.run(
+                        net.evadeclient.module.hud.MountHud.class, "inventory card", () -> {
+                            var acc = (net.evadeclient.mixin.MountScreenAccessor) ms;
+                            int left = (s.width + 176) / 2 + 4, top = (s.height - 166) / 2;
+                            net.evadeclient.module.hud.MountHud.drawInventoryCard(ctx, acc.evade$mount(), left, top);
+                        }));
+            }
             // Menu feedback ("Code copied", "Profile imported") shows over the menu and its blur.
             ScreenEvents.afterRender(screen).register((s, ctx, mx, my, delta) -> Notifications.render(ctx));
             // Toast action chips ("Join", "Dismiss") take the click before the screen does.

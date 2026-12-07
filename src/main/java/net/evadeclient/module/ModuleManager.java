@@ -71,6 +71,7 @@ public class ModuleManager {
         register(new LightOverlay());
         register(new TechOverlays());
         register(new ItemHighlight());
+        register(new net.evadeclient.module.visuals.SkinLayers3D());
         // Controls & camera
         register(new ToggleSprint());
         register(new AutoClicker());
@@ -132,6 +133,10 @@ public class ModuleManager {
         register(new FrameTimeHud());
         register(new net.evadeclient.module.hud.MinimapHud());
         register(new TotemCounterHud());
+        register(new net.evadeclient.module.hud.MountHud());
+        register(new net.evadeclient.module.hud.PickupFeedHud());
+        register(new net.evadeclient.module.hud.HotbarKeys());
+        register(new net.evadeclient.module.hud.HeightLimitHud());
         register(new DayCounterHud());
         register(new net.evadeclient.module.hud.PlaytimeHud());
         register(new net.evadeclient.module.hud.BedWarsHud());

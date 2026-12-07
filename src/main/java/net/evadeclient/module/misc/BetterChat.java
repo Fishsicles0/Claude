@@ -73,6 +73,8 @@ public class BetterChat extends Module {
     // -- history
     private final NumberSetting historyLines = add(new NumberSetting("History Lines", 500, 100, 2000, 50)
             .describe("How many chat lines you can scroll back through. Vanilla keeps 100."));
+    public final net.evadeclient.setting.KeySetting peekKey = add(new net.evadeclient.setting.KeySetting("Peek Key", net.evadeclient.util.Keys.NONE, true)
+            .describe("Hold to see recent chat in full without opening it, so you keep moving. Unbound by default."));
     private final BooleanSetting keepChat = add(new BooleanSetting("Keep Chat On Server Switch", true)
             .describe("Keeps chat when a network moves you to another of its servers, instead of clearing it."));
     private final BooleanSetting keepOnDisconnect = add(new BooleanSetting("Keep On Disconnect", false)
@@ -156,6 +158,12 @@ public class BetterChat extends Module {
         ClientReceiveMessageEvents.ALLOW_CHAT.register((message, signed, sender, params, receivedAt) -> !hides(message));
         // Coords Guard: outgoing chat only (commands like /tp are left alone).
         ClientSendMessageEvents.ALLOW_CHAT.register(this::allowSend);
+    }
+
+    /** True while the Peek Key is held in game (no screen open): chat draws as if open, without taking input. */
+    public static boolean peeking() {
+        BetterChat b = active();
+        return b != null && net.minecraft.client.Minecraft.getInstance().screen == null && b.peekKey.isDown();
     }
 
     public static BetterChat active() {
