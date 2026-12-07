@@ -174,6 +174,7 @@ public final class App {
             } catch (Exception e) {
                 System.err.println("[clips] background sync: " + e.getMessage());
             }
+            try { spaceSaverStep(); } catch (Exception e) { System.err.println("[clips] space saver: " + e.getMessage()); }
             n++;
             try { Thread.sleep(60_000); } catch (InterruptedException e) { return; }
         }
@@ -306,6 +307,8 @@ public final class App {
                 failed.add("Save a longer replay (" + settings.hotkeySaveLong + ")");
             if (!settings.hotkeyScreenshot.isBlank() && !hotkeys.bind(settings.hotkeyScreenshot, this::screenshotNow))
                 failed.add("Screenshot (" + settings.hotkeyScreenshot + ")");
+            if (!settings.hotkeySaveShare.isBlank() && !hotkeys.bind(settings.hotkeySaveShare, this::saveAndShare))
+                failed.add("Save and copy a share link (" + settings.hotkeySaveShare + ")");
         } else if (!hotkeysWarned) {
             hotkeysWarned = true;
             notify("Global hotkeys unavailable", (hotkeys.error() == null || hotkeys.error().isBlank() ? "" : hotkeys.error() + ". ")
@@ -608,6 +611,18 @@ public final class App {
         t.start();
     }
 
+    /** One key: saves the replay, uploads it and copies the link, ready to paste into Discord. */
+    public void saveAndShare() {
+        if (!minecraftRunning()) { notify(NEED_MINECRAFT, null, false); return; }
+        if (!cloud.configured()) { notify("Sharing isn't set up", "Add a share server in Settings → Sharing & phone", true); return; }
+        new Thread(() -> {
+            try {
+                Clip c = saveClipNow(0, settings.replayAfterSeconds, null, null, null);
+                shareNow(c);
+            } catch (Exception e) { notify("Couldn't share the clip", e.getMessage(), true); }
+        }, "save-share").start();
+    }
+
     /** Where the screenshot key saves (shown in the library's Screenshots view). */
     public Path stillsDir() { return library.root().resolve("Screenshots"); }
 
@@ -794,6 +809,58 @@ public final class App {
             if (share) SwingUtilities.invokeLater(() -> shareClip(c, true));
             return c;
         }, onDone);
+    }
+
+    /** Bytes the space saver has freed since the app started (told once a batch is done). */
+    private long spaceSaved;
+    private int spaceShrunk;
+
+    /**
+     * The space saver: while Minecraft is closed and nothing else is exporting, shrinks the oldest clip that's
+     * old enough (Settings, Storage). One clip per call; stops the moment Minecraft starts. Returns the clip
+     * shrunk (or found already compact), or null when there was nothing to do.
+     */
+    public Clip spaceSaverStep() throws Exception {
+        if (settings.autoShrinkDays <= 0 || minecraftRunning()) return null;
+        for (ExportJob j : jobs) if (!j.done) return null;
+        List<Clip> todo = library.shrinkCandidates(settings.autoShrinkDays, System.currentTimeMillis());
+        if (todo.isEmpty()) {
+            if (spaceShrunk > 0) {
+                notify("Space saver freed " + Theme.size(spaceSaved), spaceShrunk + " old clip" + (spaceShrunk == 1 ? "" : "s") + " made smaller, same look", false);
+                spaceSaved = 0;
+                spaceShrunk = 0;
+            }
+            return null;
+        }
+        Clip c = todo.get(0);
+        Path src = c.path(library.root());
+        if (!Files.exists(src)) { c.tags.add("compact"); library.update(c); return c; }
+        Path tmp = library.metaDir().resolve("autoshrink-" + c.id + ".mp4");
+        net.evadeclient.clips.core.Ffmpeg.Job job = new net.evadeclient.clips.core.Ffmpeg.Job();
+        // Minecraft starting stops it at once: the game gets the whole PC.
+        Thread guard = new Thread(() -> {
+            while (!job.cancelled()) {
+                if (minecraftRunning()) { job.cancel(); return; }
+                try { Thread.sleep(1000); } catch (InterruptedException e) { return; }
+            }
+        }, "space-saver-guard");
+        guard.setDaemon(true);
+        guard.start();
+        try {
+            Path out = Exporter.shrink(src, c, tmp, p -> {}, job);
+            if (out == null) { c.tags.add("compact"); library.update(c); return c; }
+            spaceSaved += library.replaceFile(c, out);
+            spaceShrunk++;
+            return c;
+        } catch (java.io.IOException e) {
+            if (job.cancelled()) return null; // Minecraft started: tried again later
+            c.tags.add("compact");            // a file ffmpeg can't read is skipped from now on
+            library.update(c);
+            throw e;
+        } finally {
+            guard.interrupt();
+            Files.deleteIfExists(tmp);
+        }
     }
 
     /** Re-encodes clips to HEVC in the background, replacing each file only if it saves 15%+. */

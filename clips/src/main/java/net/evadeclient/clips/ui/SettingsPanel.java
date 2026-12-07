@@ -88,6 +88,7 @@ public final class SettingsPanel extends JPanel {
         row("Add marker", hotkey("Add marker", () -> s.hotkeyMarker, v -> s.hotkeyMarker = v));
         row("Save a longer replay", optionalHotkey("Save a longer replay", () -> s.hotkeySaveLong, v -> s.hotkeySaveLong = v));
         row("Screenshot", optionalHotkey("Screenshot", () -> s.hotkeyScreenshot, v -> s.hotkeyScreenshot = v));
+        row("Save and copy a share link", optionalHotkey("Save and copy a share link", () -> s.hotkeySaveShare, v -> s.hotkeySaveShare = v));
         note("Click a box and press the key (with Ctrl / Alt / Shift if you like). Esc cancels. "
                 + "The longer replay's length is on the Record page. Screenshots are saved next to your clips and copied, ready to paste into Discord. "
                 + "In the app, Ctrl+1 to Ctrl+4 open Library, Record, Editor and Settings.");
@@ -262,6 +263,17 @@ public final class SettingsPanel extends JPanel {
         });
         row("Delete old replays", small(age));
         note("Unfavourited instant replays older than this are deleted. Favourites, shared clips, recordings and exports are kept.");
+        int[] shrinkDays = {0, 7, 30, 90};
+        List<Integer> shrinkValues = new ArrayList<>();
+        for (int d : shrinkDays) shrinkValues.add(d);
+        if (!shrinkValues.contains(s.autoShrinkDays)) shrinkValues.add(s.autoShrinkDays);
+        JComboBox<String> shrink = new JComboBox<>();
+        for (int d : shrinkValues) shrink.addItem(d == 0 ? "Off" : "Clips older than " + d + " days");
+        shrink.setSelectedIndex(shrinkValues.indexOf(s.autoShrinkDays));
+        shrink.addActionListener(e -> { s.autoShrinkDays = shrinkValues.get(Math.max(0, shrink.getSelectedIndex())); s.save(); });
+        row("Space saver", small(shrink));
+        note("Re-encodes old replays and recordings smaller (usually 40 to 60%), looking the same, only while Minecraft is closed. "
+                + "Favourites and shared clips are never touched.");
     }
 
     private void watermarkSection(Settings s) {

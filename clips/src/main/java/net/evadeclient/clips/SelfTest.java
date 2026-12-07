@@ -105,6 +105,24 @@ final class SelfTest {
         // Mic noise removal: a spoken sentence over steady noise keeps its voice, and the noise between words drops.
         micNoiseTest(dir);
 
+        // YouTube chapters: markers become chapters at their times in the edit; cut parts' markers are dropped.
+        {
+            Clip ch = new Clip();
+            ch.duration = 120;
+            ch.markers = new ArrayList<>(List.of(3.0, 30.0, 35.0, 50.0, 70.0, 100.0));
+            ch.markerLabels.put(Clip.key(3.0), "Spawn");
+            ch.markerLabels.put(Clip.key(30.0), "Kill Steve");
+            ch.markerLabels.put(Clip.key(70.0), "Triple kill");
+            EditSpec ce = EditSpec.whole(120);
+            ce.splitAt(45); ce.splitAt(55);
+            ce.segments.remove(1);                       // 45..55 cut: the 50 s marker goes, later ones move 10 s earlier
+            var chs = Exporter.youtubeChapters(ch, ce);
+            String want = "0:00 Spawn\n0:30 Kill Steve\n1:00 Triple kill\n1:30 Marker 6";
+            var few = Exporter.youtubeChapters(ch, EditSpec.whole(25));
+            check(chs.problem() == null && want.equals(chs.text()) && few.problem() != null,
+                    "YouTube chapters from markers follow the edit (" + chs.text().replace("\n", " | ") + ")");
+        }
+
         // The second save key and Look back: the buffer keeps the longest of them, and nothing when replay is off.
         {
             Settings b = new Settings();
@@ -688,6 +706,26 @@ final class SelfTest {
                             && !app.engine.isLive() && !app.engine.isRecording(),
                     "without Minecraft, saving a clip or recording says \"" + net.evadeclient.clips.ui.App.NEED_MINECRAFT + "\" and captures nothing ("
                             + clipErr + " / " + recErr + ")");
+
+            // Space saver: an old replay is shrunk while Minecraft is closed; favourites and new clips aren't touched.
+            {
+                Path big = Files.createDirectories(dir.resolve("mc-only").resolve("src")).resolve("big.mp4");
+                Ffmpeg.run(List.of("-y", "-f", "lavfi", "-i", "testsrc2=s=1280x720:r=30,noise=alls=20:allf=t", "-t", "6",
+                        "-c:v", "libx264", "-crf", "8", "-preset", "ultrafast", "-pix_fmt", "yuv420p", big.toString()));
+                var added = app.library.importFiles(List.of(big, big), false);
+                long longAgo = System.currentTimeMillis() - 40L * 86_400_000L;
+                Clip oldClip = added.get(0), favClip = added.size() > 1 ? added.get(1) : null;
+                oldClip.kind = Clip.Kind.REPLAY; oldClip.created = longAgo;
+                if (favClip != null) { favClip.kind = Clip.Kind.REPLAY; favClip.created = longAgo; favClip.favorite = true; }
+                long before = oldClip.size;
+                s.autoShrinkDays = 30;
+                Clip done = app.spaceSaverStep();
+                Clip next = app.spaceSaverStep();
+                s.autoShrinkDays = 0;
+                check(done == oldClip && oldClip.tags.contains("shrunk") && oldClip.size < before && next == null && favClip != null && !favClip.tags.contains("shrunk"),
+                        "space saver shrinks an old replay while Minecraft is closed (" + net.evadeclient.clips.ui.Theme.size(before) + " → " + net.evadeclient.clips.ui.Theme.size(oldClip.size)
+                                + "); favourites are left alone");
+            }
 
             // The Record page's setup check: in plain words, with a fix button where one click fixes it.
             boolean[] fixed = {false};

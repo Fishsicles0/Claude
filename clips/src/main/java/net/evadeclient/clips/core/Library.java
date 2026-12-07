@@ -454,6 +454,24 @@ public final class Library {
      * Swaps a clip's file for a smaller re-encode (see Exporter.shrink), keeping its title, tags, markers and
      * edits. Returns bytes saved.
      */
+    /**
+     * Clips the space saver may shrink: replays and recordings older than {@code days}, oldest first, that aren't
+     * favourites, shared, already shrunk, or known not to get smaller.
+     */
+    public synchronized List<Clip> shrinkCandidates(int days, long now) {
+        List<Clip> out = new ArrayList<>();
+        if (days <= 0) return out;
+        long cutoff = now - days * 86_400_000L;
+        for (Clip c : clips) {
+            if (c.kind != Clip.Kind.REPLAY && c.kind != Clip.Kind.RECORDING) continue;
+            if (c.favorite || c.shareId != null || c.created > cutoff) continue;
+            if (c.tags.contains("shrunk") || c.tags.contains("compact") || c.tags.contains("look-back")) continue;
+            out.add(c);
+        }
+        out.sort(java.util.Comparator.comparingLong(c -> c.created));
+        return out;
+    }
+
     public long replaceFile(Clip c, Path smaller) throws IOException {
         Path old = c.path(root());
         long before = c.size;

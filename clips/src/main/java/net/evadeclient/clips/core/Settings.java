@@ -76,6 +76,13 @@ public final class Settings {
     public int lookBackSeconds = 0;
     /** Saves a still of the game right now (full size, PNG) and copies it, ready to paste into Discord. Blank = off. */
     public String hotkeyScreenshot = "F6";
+    /** Saves the replay and copies a share link to it in one press (uploads, so it's off until a key is set). */
+    public String hotkeySaveShare = "";
+    /**
+     * Space saver: replays and recordings older than this many days are re-encoded smaller (HEVC, same look) while
+     * Minecraft isn't running. Favourites and shared clips are left exactly as recorded. 0 = off.
+     */
+    public int autoShrinkDays = 0;
     /** Keep capturing this many seconds after the hotkey before saving (post-roll). */
     public int replayAfterSeconds = 0;
     /** Scan new recordings for loud moments and mark them. */
@@ -319,6 +326,8 @@ public final class Settings {
         lookBackSeconds = lookBackSeconds <= 0 ? 0 : Math.max(60, Math.min(3600, lookBackSeconds)); // up to an hour
         if (hotkeySaveLong == null) hotkeySaveLong = "";
         if (hotkeyScreenshot == null) hotkeyScreenshot = "";
+        if (hotkeySaveShare == null) hotkeySaveShare = "";
+        autoShrinkDays = Math.max(0, Math.min(3650, autoShrinkDays));
         replayAfterSeconds = Math.max(0, Math.min(30, replayAfterSeconds));
         // Older versions could capture the screen, any window or a region: Evade Clips now records Minecraft only.
         if (source == null || !source.startsWith("test")) source = "minecraft";

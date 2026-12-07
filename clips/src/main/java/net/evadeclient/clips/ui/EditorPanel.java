@@ -1036,6 +1036,20 @@ public final class EditorPanel extends JPanel {
         exportDone.setVisible(false);
         add(p, exportDone);
 
+        section(p, "YouTube chapters");
+        add(p, hint("Your markers as chapters for the YouTube description, at their times in this edit. "
+                + "Paste them into the description and YouTube splits the video into parts."));
+        JButton chapters = Theme.button("Copy chapters", Theme.icon(Theme.Glyph.COPY, 16, Theme.TEXT), false);
+        chapters.addActionListener(e -> {
+            if (clip == null) return;
+            Exporter.Chapters ch = Exporter.youtubeChapters(clip, edit);
+            if (ch.problem() != null) { app.notify("Not enough chapters yet", ch.problem(), false); return; }
+            App.copyText(ch.text());
+            app.notify(ch.count() + " chapters copied", "Paste them into your YouTube description", false);
+        });
+        add(p, chapters);
+        add(p, Box.createVerticalStrut(10));
+
         section(p, "After Effects & Premiere");
         add(p, hint("For 3D camera shakes, Twixtor or your own presets: a project folder with your cuts, speed ramps, zooms, captions and markers, "
                 + "plus each audio track. Opens in After Effects, Premiere Pro and DaVinci Resolve."));

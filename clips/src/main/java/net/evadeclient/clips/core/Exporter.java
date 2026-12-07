@@ -1056,6 +1056,56 @@ public final class Exporter {
         };
     }
 
+    // ------------------------------------------------------------------ YouTube chapters
+
+    /** YouTube's chapter rules: the first at 0:00, at least three, each at least 10 seconds long. */
+    public record Chapters(String text, int count, String problem) {}
+
+    /**
+     * The clip's markers as YouTube chapters ("0:00 Start", "0:42 Kill Steve", ...), at their times in the edited
+     * export: cut parts' markers are left out, speed changes move them. Markers closer than 10 s to the previous
+     * chapter are merged into it. {@code problem} says why there aren't enough for YouTube (then text is what there is).
+     */
+    public static Chapters youtubeChapters(Clip c, EditSpec e) {
+        EditSpec edit = e == null ? EditSpec.whole(c.duration) : e;
+        double total = edit.outputDuration();
+        java.util.TreeMap<Double, String> at = new java.util.TreeMap<>();
+        int n = 0;
+        for (double m : c.markers == null ? List.<Double>of() : c.markers) {
+            n++;
+            boolean kept = false;
+            for (EditSpec.Segment s : edit.segments) if (m >= s.start && m < s.end) { kept = true; break; }
+            if (!kept) continue;
+            String label = c.label(m);
+            at.put(edit.toOutput(m), label == null || label.isBlank() ? "Marker " + n : label);
+        }
+        List<double[]> times = new ArrayList<>();
+        List<String> names = new ArrayList<>();
+        times.add(new double[]{0});
+        names.add("Start");
+        for (var en : at.entrySet()) {
+            double t = en.getKey();
+            if (t < 10) { names.set(0, en.getValue()); continue; }          // the opening moment names the first chapter
+            if (t - times.get(times.size() - 1)[0] < 10) continue;          // too close: part of the chapter before
+            if (total - t < 10) continue;                                    // a last chapter needs 10 s too
+            times.add(new double[]{t});
+            names.add(en.getValue());
+        }
+        StringBuilder sb = new StringBuilder();
+        boolean hours = total >= 3600;
+        for (int i = 0; i < times.size(); i++) sb.append(stamp(times.get(i)[0], hours)).append(' ').append(names.get(i)).append('\n');
+        String problem = times.size() >= 3 ? null : total < 30
+                ? "YouTube needs a video of at least 30 seconds for chapters."
+                : "YouTube needs at least 3 chapters, 10 seconds apart. Add markers (M) at the moments that start each part.";
+        return new Chapters(sb.toString().trim(), times.size(), problem);
+    }
+
+    /** "0:42", "12:05" or "1:02:05" (YouTube's chapter time format; whole seconds, rounded down). */
+    static String stamp(double t, boolean hours) {
+        int s = (int) Math.floor(t + 1e-6);
+        return hours ? String.format(Locale.ROOT, "%d:%02d:%02d", s / 3600, s / 60 % 60, s % 60) : String.format(Locale.ROOT, "%d:%02d", s / 60, s % 60);
+    }
+
     // ------------------------------------------------------------------ shrink
 
     /**
