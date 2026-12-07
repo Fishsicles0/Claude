@@ -116,7 +116,8 @@ public final class ReplayVoice {
         /** Whether an entity speaker has been found in the world (until then it plays from the camera). */
         volatile boolean located;
         int source;
-        long context;
+        /** The sound engine start ({@link ReplayAudio#engineGeneration()}) the source belongs to. */
+        int generation;
         int queued, waitTicks, idleTicks;
         final ArrayDeque<Integer> buffers = new ArrayDeque<>();
 
@@ -184,15 +185,19 @@ public final class ReplayVoice {
     // --- sound thread ---
 
     private static boolean ensureSource(Speaker s) {
-        long ctx = ALC10.alcGetCurrentContext();
-        if (ctx == 0L) return false;
-        if (s.source != 0 && s.context == ctx) return true;
-        // a new context (the sound engine restarted): the old source and buffers went with the old one
+        if (ALC10.alcGetCurrentContext() == 0L) return false;
+        int gen = ReplayAudio.engineGeneration();
+        if (s.source != 0 && s.generation == gen) return true;
+        // the sound engine restarted: the old source and buffers went with the old context. (Not judged by the
+        // context's address: a new context can land at the same one, and the old source's name is then invalid in it)
         s.buffers.clear();
         s.queued = 0;
-        s.context = ctx;
-        s.source = AL10.alGenSources();
-        if (AL10.alGetError() != AL10.AL_NO_ERROR || s.source == 0) { s.source = 0; return false; }
+        s.source = 0;
+        s.generation = gen;
+        AL10.alGetError();
+        int src = AL10.alGenSources();
+        if (AL10.alGetError() != AL10.AL_NO_ERROR || src == 0) return false;
+        s.source = src;
         if (s.type == STATIC) {
             AL10.alSourcei(s.source, AL10.AL_SOURCE_RELATIVE, AL10.AL_TRUE);
             AL10.alSource3f(s.source, AL10.AL_POSITION, 0, 0, 0);
@@ -230,6 +235,18 @@ public final class ReplayVoice {
     }
 
     private static void queue(Speaker s, ByteBuffer pcm) {
+        try { queueNow(s, pcm); } finally { clearError(); }
+    }
+
+    /**
+     * OpenAL errors stick until someone reads them, and the game reads them after its own calls: one left over from
+     * here would make the game think its next sound failed to start, and drop that sound.
+     */
+    private static void clearError() {
+        if (ALC10.alcGetCurrentContext() != 0L) AL10.alGetError();
+    }
+
+    private static void queueNow(Speaker s, ByteBuffer pcm) {
         if (!ensureSource(s)) return;
         reclaim(s);
         int b = AL10.alGenBuffers();
@@ -247,6 +264,10 @@ public final class ReplayVoice {
     }
 
     private static void tickSource(Speaker s) {
+        try { tickSourceNow(s); } finally { clearError(); }
+    }
+
+    private static void tickSourceNow(Speaker s) {
         if (!ensureSource(s)) return;
         reclaim(s);
         update(s);
@@ -260,13 +281,18 @@ public final class ReplayVoice {
     }
 
     private static void delete(Speaker s) {
-        if (s.source == 0 || s.context != ALC10.alcGetCurrentContext()) return;
-        AL10.alSourceStop(s.source);
-        reclaim(s);
-        AL10.alDeleteSources(s.source);
-        for (int b : s.buffers) AL10.alDeleteBuffers(b);
-        s.buffers.clear();
-        s.source = 0;
+        // a source from before the sound engine restarted is already gone (and its name may now be a game sound's)
+        if (s.source == 0 || s.generation != ReplayAudio.engineGeneration() || ALC10.alcGetCurrentContext() == 0L) { s.source = 0; return; }
+        try {
+            AL10.alSourceStop(s.source);
+            reclaim(s);
+            AL10.alDeleteSources(s.source);
+            for (int b : s.buffers) AL10.alDeleteBuffers(b);
+        } finally {
+            s.buffers.clear();
+            s.source = 0;
+            clearError();
+        }
     }
 
     private static volatile float volume = 1;

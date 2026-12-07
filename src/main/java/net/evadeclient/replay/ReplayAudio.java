@@ -32,6 +32,14 @@ public final class ReplayAudio {
 
     private ReplayAudio() {}
 
+    private static final java.util.concurrent.atomic.AtomicInteger generation = new java.util.concurrent.atomic.AtomicInteger();
+
+    /** Goes up every time the sound engine shuts down: OpenAL sources and buffers from before then are gone. */
+    public static int engineGeneration() { return generation.get(); }
+
+    /** The sound engine's OpenAL context was destroyed (mixin). */
+    public static void engineStopped() { generation.incrementAndGet(); }
+
     /** The loopback device while one is open, else 0. */
     public static long device() { return device; }
 
