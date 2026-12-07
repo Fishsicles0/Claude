@@ -242,13 +242,13 @@ public final class KeybindsScreen extends EvadePanelScreen {
 
     /**
      * The cap's label: for letters, digits and punctuation, the character the player's own keyboard layout puts on
-     * that key (GLFW's key name), so the map reads right on AZERTY, QWERTZ and the rest; the US label otherwise.
+     * that key (the game's name for it, which follows the keyboard layout), so the map reads right on AZERTY, QWERTZ and the rest; the US label otherwise.
      */
     private static String capLabel(Cap c) {
-        if (c.code < 39 || c.code > 96) return c.label;
+        if (!net.evadeclient.util.Keys.isPrintable(c.code) || c.code == com.mojang.blaze3d.platform.InputConstants.KEY_SPACE) return c.label;
         return PRINTED.computeIfAbsent(c.code, code -> {
             try {
-                String n = org.lwjgl.glfw.GLFW.glfwGetKeyName(code, 0);
+                String n = net.evadeclient.util.Keys.KEYBOARD.getOrCreate(code).getDisplayName().getString();
                 return n == null || n.isBlank() || n.length() > 2 ? c.label : n.toUpperCase(java.util.Locale.ROOT);
             } catch (Throwable t) {
                 return c.label;

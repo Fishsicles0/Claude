@@ -4,6 +4,10 @@ import com.mojang.blaze3d.platform.InputConstants;
 import net.evadeclient.EvadeClient;
 import net.evadeclient.cosmetics.WardrobeScreen;
 import net.evadeclient.gui.EvadeMenu;
+import net.evadeclient.gui.ServerBrowserScreen;
+import net.evadeclient.config.MenuState;
+import net.minecraft.client.multiplayer.ServerData;
+import net.minecraft.client.multiplayer.ServerList;
 import net.evadeclient.gui.menu.MenuHistory;
 import net.evadeclient.gui.menu.SettingsPage;
 import net.evadeclient.module.client.ModuleListHud;
@@ -56,6 +60,7 @@ public final class GuiPlusTest {
         narration(ctx);
         newBadge(ctx);
         quickToggles(ctx);
+        servers(ctx);
         ctx.setScreen(() -> null);
         ctx.waitTicks(2);
     }
@@ -235,5 +240,58 @@ public final class GuiPlusTest {
             for (var m : EvadeClient.modules.all()) net.evadeclient.config.MenuState.setPinned(m, pinsWas.contains(m.getName()));
             EvadeClient.config.save();
         });
+    }
+
+    private static void servers(ClientGameTestContext ctx) {
+        // Three servers that answer nothing (refused at once), in a list saved like the game's.
+        ctx.runOnClient(c -> {
+            ServerList l = new ServerList(c);
+            l.load();
+            while (l.size() > 0) l.remove(l.get(0));
+            l.add(new ServerData("Zeta Survival", "127.0.0.1:1", ServerData.Type.OTHER), false);
+            l.add(new ServerData("Alpha PvP", "127.0.0.1:2", ServerData.Type.OTHER), false);
+            l.add(new ServerData("Mid Skyblock", "127.0.0.1:3", ServerData.Type.OTHER), false);
+            l.save();
+            if (MenuState.isFavouriteServer("127.0.0.1:3")) MenuState.toggleFavouriteServer("127.0.0.1:3");
+        });
+        ServerBrowserScreen.sortForTest("Your order");
+        ctx.setScreen(() -> new ServerBrowserScreen(null));
+        ctx.getInput().setCursorPos(960, 470);
+        ctx.waitTicks(30);
+        java.util.List<String> order = ctx.computeOnClient(c -> ((ServerBrowserScreen) c.screen).shownForTest());
+        check(order.equals(java.util.List.of("127.0.0.1:1", "127.0.0.1:2", "127.0.0.1:3")), "The server list shows servers.dat in your order (" + order + ")");
+        ctx.runOnClient(c -> MenuState.toggleFavouriteServer("127.0.0.1:3"));
+        ServerBrowserScreen.sortForTest("Name");
+        ctx.waitTicks(3);
+        order = ctx.computeOnClient(c -> ((ServerBrowserScreen) c.screen).shownForTest());
+        check(order.equals(java.util.List.of("127.0.0.1:3", "127.0.0.1:2", "127.0.0.1:1")), "A starred server stays on top, the rest sort by name (" + order + ")");
+        ctx.runOnClient(c -> { ((ServerBrowserScreen) c.screen).selectForTest("127.0.0.1:2"); ((ServerBrowserScreen) c.screen).lanForTest("Steve's world", "192.168.1.20:51234"); });
+        ctx.waitTicks(3);
+        shot(ctx, "servers");
+        ctx.getInput().typeChars("sky");
+        ctx.waitTicks(3);
+        int n = ctx.computeOnClient(c -> ((ServerBrowserScreen) c.screen).shownForTest().size());
+        check(n == 1, "Typing searches the server list (\"sky\": " + n + ")");
+        ctx.getInput().pressKey(InputConstants.KEY_ESCAPE);
+        ctx.getInput().pressKey(InputConstants.KEY_ESCAPE);
+        ctx.waitTicks(2);
+        ctx.runOnClient(c -> { if (!(c.screen instanceof ServerBrowserScreen)) c.setScreen(new ServerBrowserScreen(null)); });
+        ctx.waitTicks(5);
+        // Delete with the Undo toast: gone from servers.dat, then back in its place.
+        ctx.runOnClient(c -> { ((ServerBrowserScreen) c.screen).selectForTest("127.0.0.1:2"); ((ServerBrowserScreen) c.screen).deleteForTest(); });
+        ctx.waitTicks(2);
+        int left = ctx.computeOnClient(c -> { ServerList l = new ServerList(c); l.load(); return l.size(); });
+        check(left == 2, "Delete removes the server from the list (" + left + " left)");
+        boolean undone = ctx.computeOnClient(c -> {
+            for (String s : Notifications.snapshot()) if (s.contains("Deleted Alpha PvP")) return true;
+            return false;
+        });
+        shot(ctx, "servers-deleted");
+        ctx.runOnClient(c -> Notifications.clear());
+        check(undone, "Deleting says so in a toast with Undo");
+        ctx.runOnClient(c -> MenuState.toggleFavouriteServer("127.0.0.1:3"));
+        ServerBrowserScreen.sortForTest("Your order");
+        ctx.setScreen(() -> null);
+        ctx.waitTicks(2);
     }
 }

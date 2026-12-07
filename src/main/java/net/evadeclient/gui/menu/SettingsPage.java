@@ -301,7 +301,7 @@ public final class SettingsPage {
         if (ty + 22 <= bottom) {
             int bw = Math.min(w, Button.width(k, "Move it on screen", Button.Size.SM, "hud", false));
             Button.draw(k, "preview#edit", x, ty, bw, Button.Size.SM, Button.Variant.GHOST, "Move it on screen", "hud", true,
-                    () -> net.minecraft.client.Minecraft.getInstance().setScreen(new net.evadeclient.gui.HudEditorScreen(net.minecraft.client.Minecraft.getInstance().screen)));
+                    SettingsPage::openHudEditor);
             k.tooltip("preview#edit", "Open the HUD editor", "Drag " + hud.getName() + " where you want it, with snapping", x, ty, x + bw, ty + 20);
         }
     }
@@ -984,5 +984,10 @@ public final class SettingsPage {
                 default -> { }
             }
         }
+    }
+
+    private static void openHudEditor() {
+        net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+        mc.setScreen(new net.evadeclient.gui.HudEditorScreen(mc.screen));
     }
 }

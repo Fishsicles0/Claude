@@ -27,6 +27,8 @@ public final class MenuState {
     private static final Set<String> hintsSeen = new LinkedHashSet<>();
     /** Every mod the player's menu has known, so mods added by an update can carry a New badge until looked at. */
     private static final Set<String> known = new LinkedHashSet<>();
+    /** Addresses of the servers starred in the Servers list (they stay on top). */
+    private static final Set<String> favServers = new LinkedHashSet<>();
     private static boolean knownLoaded;
     private static boolean loaded;
 
@@ -58,6 +60,10 @@ public final class MenuState {
                 knownLoaded = true;
                 for (JsonElement e : kn.getAsJsonArray()) if (e.isJsonPrimitive() && known.size() < 1000) known.add(e.getAsString());
             }
+            JsonElement fs = o.get("favouriteServers");
+            if (fs != null && fs.isJsonArray()) {
+                for (JsonElement e : fs.getAsJsonArray()) if (e.isJsonPrimitive() && favServers.size() < 500) favServers.add(e.getAsString());
+            }
             JsonElement h = o.get("hintsSeen");
             if (h != null && h.isJsonArray()) {
                 for (JsonElement e : h.getAsJsonArray()) if (e.isJsonPrimitive() && hintsSeen.size() < 64) hintsSeen.add(e.getAsString());
@@ -77,6 +83,9 @@ public final class MenuState {
         JsonArray h = new JsonArray();
         hintsSeen.forEach(h::add);
         o.add("hintsSeen", h);
+        JsonArray fs = new JsonArray();
+        favServers.forEach(fs::add);
+        o.add("favouriteServers", fs);
         if (knownLoaded) {
             JsonArray kn = new JsonArray();
             known.forEach(kn::add);
@@ -87,6 +96,25 @@ public final class MenuState {
         } catch (Exception e) {
             EvadeClient.LOG.warn("Couldn't save {}", file(), e);
         }
+    }
+
+    // ------------------------------------------------------------------ favourite servers
+
+    /** Whether the server at {@code address} is starred in the Servers list. */
+    public static boolean isFavouriteServer(String address) {
+        load();
+        return address != null && favServers.contains(address.toLowerCase(java.util.Locale.ROOT));
+    }
+
+    /** Stars or unstars the server at {@code address}; returns whether it is a favourite now. */
+    public static boolean toggleFavouriteServer(String address) {
+        load();
+        if (address == null) return false;
+        String a = address.toLowerCase(java.util.Locale.ROOT);
+        boolean on = !favServers.remove(a);
+        if (on) favServers.add(a);
+        save();
+        return on;
     }
 
     // ------------------------------------------------------------------ new mods

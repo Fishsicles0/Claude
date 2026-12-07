@@ -2893,6 +2893,8 @@ public class EvadeClientGameTest implements FabricClientGameTest {
             boolean zoomWas = zoom.isEnabled(), brightWas = bright.isEnabled();
             zoom.setEnabled(true);
             bright.setEnabled(true);
+            // Zoom is on in a fresh install, so the default Hide Always-On Mods leaves it out (GuiPlusTest checks that).
+            list.hideAlwaysOn.set(false);
             StringBuilder p = new StringBuilder();
             try {
                 if (!listed(list.linesForTest(), "Zoom") || !listed(list.linesForTest(), "Fullbright")) p.append("enabled mods missing ").append(list.linesForTest()).append("; ");
@@ -2915,6 +2917,7 @@ public class EvadeClientGameTest implements FabricClientGameTest {
                 for (int i = 1; i < byLen.size(); i++) if (byLen.get(i - 1) < byLen.get(i)) { p.append("Length ").append(byLen).append("; "); break; }
             } finally {
                 list.hiddenModules.reset();
+                list.hideAlwaysOn.reset();
                 list.listVisuals.reset();
                 list.textCase.reset();
                 list.sort.reset();

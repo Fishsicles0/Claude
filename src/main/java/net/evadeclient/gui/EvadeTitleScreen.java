@@ -865,7 +865,9 @@ public class EvadeTitleScreen extends Screen {
     }
 
     private void openMultiplayer() {
-        minecraft.setScreen(minecraft.options.skipMultiplayerWarning ? new JoinMultiplayerScreen(this) : new SafetyScreen(this));
+        if (!minecraft.options.skipMultiplayerWarning) { minecraft.setScreen(new SafetyScreen(this)); return; }
+        TitleScreenModule tsm = EvadeClient.modules == null ? null : EvadeClient.modules.get(TitleScreenModule.class);
+        minecraft.setScreen(tsm == null || tsm.serverList.get() ? new ServerBrowserScreen(this) : new JoinMultiplayerScreen(this));
     }
 
     private void openWardrobe() {
