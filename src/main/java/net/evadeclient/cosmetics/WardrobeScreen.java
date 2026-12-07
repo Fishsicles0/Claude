@@ -189,6 +189,12 @@ public final class WardrobeScreen extends Screen {
         kit.tooltip("offall", back ? "Wear everything again" : "Take off every cosmetic",
                 back ? "Puts back what you just took off" : "Your outfits are kept: press again to put it all back",
                 hx, wy + 8, hx + ow, wy + 32);
+        // Surprise me: a random look from what you own, undoable from its toast.
+        int rw = Button.width(kit, "Surprise me", Button.Size.MD, "hub:sparkles", false);
+        hx -= 6 + rw;
+        Button.draw(kit, "surprise", hx, wy + 8, rw, Button.Size.MD, Button.Variant.SECONDARY, "Surprise me", "hub:sparkles", true, this::surprise);
+        kit.tooltip("surprise", "Try a random look", "A cape or wings, a hat and more from what you own. Undo from the toast.",
+                hx, wy + 8, hx + rw, wy + 32);
 
         int pad = 16, top = wy + Surface.HEADER_H + 12, bottom = wy + wh - pad;
         int stageW = Math.min(250, Math.max(180, ww * 30 / 100));
@@ -698,6 +704,57 @@ public final class WardrobeScreen extends Screen {
         int n = Wardrobe.takeOffAll();
         if (n > 0) net.evadeclient.util.Notifications.push("Wardrobe", "Took off " + n + (n == 1 ? " cosmetic" : " cosmetics"), true);
     }
+
+    private static final java.util.Random SURPRISE = new java.util.Random();
+    /** Colours a random look picks for colourable items: the accent family and a few that suit most skins. */
+    private static final int[] SURPRISE_COLOURS = {0xE11D2E, 0x29D3F0, 0xF5B82E, 0x8B5CF6, 0x22C55E, 0xF472B6, 0xF8FAFC, 0x111827};
+
+    /** The header's Surprise me: a random look from owned items (model and trail slots), with Undo on its toast. */
+    public void surprise() {
+        trying = null;
+        focus = null;
+        previewEmote = null;
+        Loadout before = Wardrobe.equipped();
+        Loadout l = surpriseLook(SURPRISE);
+        if (l.isEmpty()) {
+            net.evadeclient.util.Notifications.push("Wardrobe", "Nothing to mix yet: get a few cosmetics first", false);
+            return;
+        }
+        // Keep what isn't part of a look (emote, kill and win effects, item skins) as it is.
+        for (Slot sl : new Slot[]{Slot.EMOTE, Slot.KILL_EFFECT, Slot.WIN_EFFECT, Slot.ITEM_SKIN}) l = l.with(sl, before.get(sl));
+        Wardrobe.wear(l);
+        int n = 0;
+        for (Slot sl : SURPRISE_SLOTS) if (l.get(sl) != null) n++;
+        net.evadeclient.util.Notifications.push("Surprise look", n + (n == 1 ? " item" : " items") + ". Press again for another, or save it as an outfit.",
+                net.evadeclient.util.Notifications.Level.INFO, 6000,
+                List.of(new net.evadeclient.util.Notifications.Action("Undo", () -> Wardrobe.wear(before))));
+    }
+
+    /** The slots a random look fills, and how likely each is to get something (a look isn't everything at once). */
+    static final Slot[] SURPRISE_SLOTS = {Slot.OUTFIT, Slot.CAPE, Slot.WINGS, Slot.HAT, Slot.MASK, Slot.BACK, Slot.AURA, Slot.TRAIL, Slot.PET};
+    private static final float[] SURPRISE_ODDS = {0.25f, 1f, 1f, 0.8f, 0.35f, 0.45f, 0.3f, 0.4f, 0.4f};
+
+    /** A random look from owned items. Cape or wings (one of them, never both: they sit on the same back). */
+    static Loadout surpriseLook(java.util.Random rnd) {
+        Loadout l = Loadout.EMPTY;
+        boolean wings = rnd.nextFloat() < 0.4f;
+        for (int i = 0; i < SURPRISE_SLOTS.length; i++) {
+            Slot sl = SURPRISE_SLOTS[i];
+            if (sl == Slot.CAPE && wings || sl == Slot.WINGS && !wings) continue;
+            if (sl == Slot.BACK && wings) continue;
+            if (rnd.nextFloat() >= SURPRISE_ODDS[i]) continue;
+            List<CosmeticItem> pool = new ArrayList<>();
+            for (CosmeticItem it : CosmeticsCatalog.forSlot(sl)) if (Wardrobe.owns(it.id)) pool.add(it);
+            if (pool.isEmpty()) continue;
+            CosmeticItem it = pool.get(rnd.nextInt(pool.size()));
+            int colour = it.colourable ? SURPRISE_COLOURS[rnd.nextInt(SURPRISE_COLOURS.length)] : -1;
+            l = l.with(sl, new Loadout.Worn(it.id, colour));
+        }
+        return l;
+    }
+
+    /** Test hook: a seeded random look. */
+    public static Loadout surpriseLookForTest(long seed) { return surpriseLook(new java.util.Random(seed)); }
 
     private void link() {
         linkText = "Getting a code…";

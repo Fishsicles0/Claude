@@ -273,6 +273,13 @@ public class EvadeMenu extends Screen implements MenuHost {
     /** Whether the menu is hidden for a look at the game (tests). */
     public boolean peekingForTest() { return peeking(); }
 
+    /** The atlas scale (quarters) the menu's text was last drawn at. */
+    private int menuDrawQ;
+    public int drawQForTest() { return menuDrawQ; }
+
+    /** The settings page (the list picker's test hooks). */
+    public SettingsPage settingsForTest() { return settingsPage; }
+
     @Override
     public void peek() {
         if (minecraft == null || minecraft.level == null) return;
@@ -376,6 +383,7 @@ public class EvadeMenu extends Screen implements MenuHost {
                 float f = Theme.fade;
                 Theme.fade = f * (1f - peekA);
                 try { renderMenu(ctx, hx, hy); } finally { Theme.fade = f; }
+                menuDrawQ = UiFont.lastDrawQ;
             } else {
                 kit.begin(ctx, -10000, -10000);
                 drawPeekPill(ctx);

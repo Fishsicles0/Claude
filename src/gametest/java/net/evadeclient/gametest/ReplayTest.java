@@ -118,7 +118,8 @@ final class ReplayTest {
             check(ctx.computeOnClient(c -> ReplayRecorder.active()), "replay capture runs in the background from joining");
             // built before recording starts: the replay must still show it (it's rebuilt from the session since joining)
             server.runCommand("setblock 3 -60 3 minecraft:gold_block");
-            server.runCommand("summon minecraft:zombie 0 -60 6 {NoAI:1b,PersistenceRequired:1b,CustomName:'\"Dummy\"'}");
+            // Silent: its random groans could land in the explosion's window and read as the sound starting early.
+            server.runCommand("summon minecraft:zombie 0 -60 6 {NoAI:1b,Silent:1b,PersistenceRequired:1b,CustomName:'\"Dummy\"'}");
             ctx.waitTicks(20);
             // something in hand, for the POV check (it's what their first-person hand should show)
             server.runCommand("item replace entity @a weapon.mainhand with minecraft:diamond_sword");
@@ -255,7 +256,7 @@ final class ReplayTest {
             check(w == 640 && h == 360 && Math.abs(frames - 90) <= 3, "render: " + frames + " frames at " + w + "x" + h + " (3 s at 30 fps), whatever the window size");
 
             // the sound: an AAC track as long as the video, with the explosion where it happened (it reaches the client a
-            // tick or two after the command; the zombie's groans are quieter than -20 dB)
+            // tick or two after the command; the zombie is silent)
             Process pa = new ProcessBuilder("ffprobe", "-v", "error", "-select_streams", "a:0", "-show_entries",
                     "stream=codec_name,sample_rate,channels,duration", "-of", "csv=p=0", video.toString()).redirectErrorStream(true).start();
             String[] au = new String(pa.getInputStream().readAllBytes()).trim().split(",");

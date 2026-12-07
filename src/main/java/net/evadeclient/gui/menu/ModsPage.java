@@ -622,7 +622,7 @@ public final class ModsPage {
             String full = blurb(mod);
             // The font size the text is rasterised at is part of the key: a wrap measured mid-animation (a scaled
             // card) must not be reused at rest (CRITIQUE6: descriptions ran past the card edge).
-            String key = w + ":" + net.evadeclient.util.UiFont.drawG(k.ctx) + ":" + full;
+            String key = w + ":" + net.evadeclient.util.UiFont.drawQ(k.ctx) + ":" + full;
             List<String> lines = wraps.get(key);
             if (lines == null) {
                 if (wraps.size() > 600) wraps.clear();

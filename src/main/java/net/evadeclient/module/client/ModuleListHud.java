@@ -103,9 +103,19 @@ public class ModuleListHud extends HudElementModule {
             .describe("Show mods from the Server-facing tab."));
     public final BooleanSetting hideAlwaysOn = add(new BooleanSetting("Hide Always-On Mods", true)
             .describe("Leave out mods that are on in a fresh install (Title Screen, Cosmetics, Performance...), so the list shows what you switched on yourself."));
-    public final StringSetting hiddenModules = add(new StringSetting("Hidden Modules", "", "names, comma-separated")
-            .maxLength(160)
-            .describe("Mods never shown in the list, separated by commas (e.g. Zoom, Fullbright)."));
+    public final StringSetting hiddenModules = add(new StringSetting("Hidden Modules", "", "None")
+            .maxLength(400)
+            .listOf(ModuleListHud::modNames)
+            .describe("Mods never shown in the list. Click to tick them from the list of mods, or type to search."));
+
+    /** Every mod the list could show, A to Z (the Hidden Modules picker). */
+    private static List<String> modNames() {
+        if (net.evadeclient.EvadeClient.modules == null) return List.of();
+        List<String> out = new ArrayList<>();
+        for (Module m : net.evadeclient.EvadeClient.modules.all()) if (m.isVisible()) out.add(m.getName());
+        out.sort(String.CASE_INSENSITIVE_ORDER);
+        return out;
+    }
 
     private static final String[][] SAMPLE = {{"Toggle Sprint", "Toggled"}, {"Performance", null}, {"Fullbright", null}, {"Zoom", null}};
     private static final Map<Category, Integer> CATEGORY_COLORS = categoryColors();

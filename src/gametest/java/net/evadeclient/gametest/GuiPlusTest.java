@@ -62,6 +62,9 @@ public final class GuiPlusTest {
         quickToggles(ctx);
         servers(ctx);
         peek(ctx);
+        listPicker(ctx);
+        surprise(ctx);
+        sharpText(ctx);
         ctx.setScreen(() -> null);
         ctx.waitTicks(2);
     }
@@ -301,6 +304,97 @@ public final class GuiPlusTest {
         ServerBrowserScreen.sortForTest("Your order");
         ctx.setScreen(() -> null);
         ctx.waitTicks(2);
+    }
+
+    private static void listPicker(ClientGameTestContext ctx) {
+        ModuleListHud list = ctx.computeOnClient(c -> EvadeClient.modules.get(ModuleListHud.class));
+        String was = ctx.computeOnClient(c -> list.hiddenModules.get());
+        ctx.runOnClient(c -> list.hiddenModules.set(""));
+        ctx.setScreen(() -> EvadeMenu.open(list));
+        ctx.getInput().setCursorPos(40, 1000);
+        ctx.waitTicks(5);
+        ctx.runOnClient(c -> ((EvadeMenu) c.screen).openSetting(list, list.hiddenModules));
+        ctx.waitTicks(30);
+        ctx.runOnClient(c -> ((EvadeMenu) c.screen).settingsForTest().openPickForTest(list.hiddenModules));
+        ctx.waitTicks(4);
+        java.util.List<String> all = ctx.computeOnClient(c -> ((EvadeMenu) c.screen).settingsForTest().pickOptionsForTest());
+        check(all.contains("Zoom") && all.contains("Fullbright") && all.size() > 30,
+                "Hidden Modules opens a picker listing every mod (" + all.size() + ")");
+        shot(ctx, "list-picker");
+        ctx.getInput().typeChars("full");
+        ctx.waitTicks(3);
+        java.util.List<String> f = ctx.computeOnClient(c -> ((EvadeMenu) c.screen).settingsForTest().pickOptionsForTest());
+        check(!f.isEmpty() && f.get(0).equals("Fullbright"), "Typing in the picker narrows it (\"full\": " + f + ")");
+        ctx.getInput().pressKey(InputConstants.KEY_RETURN);
+        ctx.waitTicks(3);
+        shot(ctx, "list-picker-ticked");
+        check(ctx.computeOnClient(c -> list.hiddenModules.has("Fullbright")), "Enter ticks the top match into the list (" + ctx.computeOnClient(c -> list.hiddenModules.get()) + ")");
+        // A name the picker doesn't know: typed in, offered as Add.
+        ctx.getInput().pressKey(InputConstants.KEY_ESCAPE); // clears the search, keeps the picker
+        ctx.waitTicks(2);
+        boolean open = ctx.computeOnClient(c -> ((EvadeMenu) c.screen).settingsForTest().pickOpenForTest() != null);
+        ctx.getInput().typeChars("My Addon");
+        ctx.waitTicks(2);
+        ctx.getInput().pressKey(InputConstants.KEY_RETURN);
+        ctx.waitTicks(2);
+        String v = ctx.computeOnClient(c -> list.hiddenModules.get());
+        check(open && v.equals("Fullbright, My Addon"), "A typed name can be added too, and Esc clears the search first (" + v + ")");
+        ctx.runOnClient(c -> ((EvadeMenu) c.screen).settingsForTest().pickChooseForTest(0));
+        ctx.waitTicks(2);
+        String v2 = ctx.computeOnClient(c -> list.hiddenModules.get());
+        check(v2.equals("My Addon"), "Clicking a ticked name takes it out (" + v2 + ")");
+        ctx.getInput().pressKey(InputConstants.KEY_ESCAPE);
+        ctx.waitTicks(2);
+        boolean closed = ctx.computeOnClient(c -> c.screen instanceof EvadeMenu m && m.settingsForTest().pickOpenForTest() == null);
+        check(closed, "Esc with an empty search closes the picker and keeps the menu open");
+        ctx.runOnClient(c -> list.hiddenModules.set(was));
+        ctx.setScreen(() -> null);
+        ctx.waitTicks(2);
+    }
+
+    private static void surprise(ClientGameTestContext ctx) {
+        ctx.runOnClient(c -> {
+            net.evadeclient.cosmetics.Wardrobe.setTestMode(true);
+            net.evadeclient.cosmetics.CosmeticsCatalog.loadBundled();
+        });
+        boolean[] r = ctx.computeOnClient(c -> {
+            boolean any = false, both = false;
+            for (long seed = 1; seed <= 40; seed++) {
+                var l = WardrobeScreen.surpriseLookForTest(seed);
+                any |= !l.isEmpty();
+                both |= l.get(net.evadeclient.cosmetics.Slot.CAPE) != null && l.get(net.evadeclient.cosmetics.Slot.WINGS) != null;
+            }
+            return new boolean[]{any, both};
+        });
+        check(r[0] && !r[1], "Surprise me makes looks from owned items, never a cape and wings at once");
+        var before = ctx.computeOnClient(c -> net.evadeclient.cosmetics.Wardrobe.equipped());
+        ctx.runOnClient(c -> WardrobeScreen.openFromCurrent());
+        ctx.getInput().setCursorPos(40, 1000);
+        ctx.waitTicks(5);
+        ctx.runOnClient(c -> ((WardrobeScreen) c.screen).surprise());
+        ctx.waitTicks(6);
+        var after = ctx.computeOnClient(c -> net.evadeclient.cosmetics.Wardrobe.equipped());
+        ctx.takeScreenshot("guiplus-wardrobe-surprise");
+        check(!after.isEmpty() && !after.equals(before), "Surprise me puts on a new look");
+        ctx.runOnClient(c -> net.evadeclient.cosmetics.Wardrobe.wear(before));
+        ctx.setScreen(() -> null);
+        ctx.waitTicks(2);
+    }
+
+    private static void sharpText(ClientGameTestContext ctx) {
+        ctx.getInput().resizeWindow(1280, 720);
+        ctx.runOnClient(c -> { c.options.guiScale().set(3); c.resizeDisplay(); });
+        ctx.setScreen(() -> EvadeMenu.open(EvadeClient.modules.get(Zoom.class)));
+        ctx.getInput().setCursorPos(40, 700);
+        ctx.waitTicks(8);
+        float vs = ctx.computeOnClient(c -> ((EvadeMenu) c.screen).viewScaleForTest());
+        int q = ctx.computeOnClient(c -> ((EvadeMenu) c.screen).drawQForTest());
+        shot(ctx, "sharp-1280");
+        check(Math.abs(vs * 3 - 1.25f) < 0.01f && q == 5, "At 1280x720 the menu's text is made for its exact 1.25x size (scale " + vs * 3 + ", font " + q + "/4)");
+        ctx.getInput().resizeWindow(1920, 1080);
+        ctx.runOnClient(c -> { c.options.guiScale().set(2); c.resizeDisplay(); });
+        ctx.setScreen(() -> null);
+        ctx.waitTicks(3);
     }
 
     private static void peek(ClientGameTestContext ctx) {

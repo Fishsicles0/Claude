@@ -47,9 +47,18 @@ public class Friends extends Module {
             .describe("Shows your friends' names in their own colour in chat and the tab list. Only on your screen."));
     public final ColorSetting friendColor = add(new ColorSetting("Friend Colour", 0xFF5CE6B0)
             .describe("The colour of friends' names."));
-    public final StringSetting highlightedPlayers = add(new StringSetting("Highlighted Players", "", "names, separated by ,")
+    public final StringSetting highlightedPlayers = add(new StringSetting("Highlighted Players", "", "None")
             .maxLength(400)
-            .describe("Other players whose names also get the friend colour (they don’t need Evade). Kept on this PC only."));
+            .listOf(Friends::tabNames)
+            .describe("Other players whose names also get the friend colour (they don’t need Evade). Pick them from the players around you or type a name. Kept on this PC only."));
+
+    /** The players in the tab list, A to Z, for the Highlighted Players picker. */
+    private static List<String> tabNames() {
+        List<String> out = new java.util.ArrayList<>();
+        for (var p : net.evadeclient.social.PlayerCards.tabList()) if (NAME.matcher(p.name()).matches()) out.add(p.name());
+        out.sort(String.CASE_INSENSITIVE_ORDER);
+        return out;
+    }
     public final BooleanSetting shareActivity = add(new BooleanSetting("Share Activity", true)
             .describe("Friends and your party see whether you’re in menus, in singleplayer, on a server or AFK, and for how long. Only while you’re online."));
     public final StatusSetting players = add((StatusSetting) new StatusSetting("Player Cards", () -> "click: open", "")
