@@ -160,6 +160,7 @@ public class ModuleManager {
         register(new net.evadeclient.module.hud.SchematicMaterialsHud());
         // Client
         register(new ClientSettings());
+        register(new net.evadeclient.module.client.ProfileGameSettings());
     }
 
     private void register(Module module) { modules.add(module); byType.clear(); }

@@ -21,6 +21,37 @@ final class CloudSyncTest {
         EvadeClient.LOG.info("[gametest] PASS: {}", what);
     }
 
+    /** Profile Game Settings: a profile sets sensitivity, FOV and packs; switching it off puts yours back. */
+    static void profileGameSettings(ClientGameTestContext ctx) {
+        var m = EvadeClient.modules.get(net.evadeclient.module.client.ProfileGameSettings.class);
+        double[] own = new double[2];
+        ctx.runOnClient(c -> {
+            own[0] = c.options.sensitivity().get();
+            own[1] = c.options.fov().get();
+            m.setSensitivity.set(true);
+            m.sensitivity.set(40.0);
+            m.setFov.set(true);
+            m.fov.set(95.0);
+            m.setPacks.set(true);
+            m.packs.set("programmer_art");
+            m.setEnabled(true);
+            m.applyForTests();
+            check(Math.abs(c.options.sensitivity().get() - 0.2) < 1e-6 && c.options.fov().get() == 95,
+                    "Profile Game Settings: the profile's sensitivity and FOV are applied");
+            check(c.getResourcePackRepository().getSelectedIds().contains("programmer_art"), "Profile Game Settings: the profile's resource packs are turned on");
+        });
+        ctx.waitTicks(40);
+        ctx.runOnClient(c -> {
+            m.setEnabled(false);
+            check(Math.abs(c.options.sensitivity().get() - own[0]) < 1e-6 && c.options.fov().get() == (int) own[1]
+                    && !c.getResourcePackRepository().getSelectedIds().contains("programmer_art"),
+                    "Profile Game Settings: switching it off puts your own sensitivity, FOV and packs back");
+            m.setPacks.set(false);
+            m.packs.set("");
+        });
+        ctx.waitTicks(40);
+    }
+
     static void run(ClientGameTestContext ctx) {
         ctx.runOnClient(c -> {
             CloudSync.offlineForTests = true;
