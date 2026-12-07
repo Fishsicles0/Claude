@@ -161,6 +161,7 @@ public class ModuleManager {
         // Client
         register(new ClientSettings());
         register(new net.evadeclient.module.client.ProfileGameSettings());
+        register(new net.evadeclient.module.client.MinimalMode());
     }
 
     private void register(Module module) { modules.add(module); byType.clear(); }

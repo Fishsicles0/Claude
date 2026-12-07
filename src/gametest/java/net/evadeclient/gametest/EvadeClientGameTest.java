@@ -150,6 +150,7 @@ public class EvadeClientGameTest implements FabricClientGameTest {
             SkinLibraryTest.run(ctx, sp);
             CloudSyncTest.run(ctx);
             CloudSyncTest.profileGameSettings(ctx);
+            CloudSyncTest.minimalMode(ctx);
             FeaturesV25Test.run(ctx, sp);
             AutoClickerTest.run(ctx, sp);
             PvpPackTest.run(ctx, sp);

@@ -198,6 +198,7 @@ final class SkinLibraryTest {
             run(ctx, sp);
             CloudSyncTest.run(ctx);
             CloudSyncTest.profileGameSettings(ctx);
+            CloudSyncTest.minimalMode(ctx);
         }
         ctx.runOnClient(c -> c.setScreen(new net.minecraft.client.gui.screens.TitleScreen()));
         ctx.waitTicks(3);

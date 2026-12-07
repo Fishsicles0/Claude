@@ -52,6 +52,28 @@ final class CloudSyncTest {
         ctx.waitTicks(40);
     }
 
+    /** Minimal Mode: one switch turns the extras off; off again gives back exactly what it turned off. */
+    static void minimalMode(ClientGameTestContext ctx) {
+        ctx.runOnClient(c -> {
+            var mods = EvadeClient.modules;
+            var mm = mods.get(net.evadeclient.module.client.MinimalMode.class);
+            var cos = mods.get(net.evadeclient.module.misc.Cosmetics.class);
+            var blur = mods.get(net.evadeclient.module.visuals.MotionBlur.class);
+            var perf = mods.get(net.evadeclient.module.mods.Performance.class);
+            boolean cosWas = cos.isEnabled(), blurWas = blur.isEnabled();
+            String modeWas = perf.fpsMode.get();
+            cos.setEnabled(true);
+            blur.setEnabled(false);
+            mm.setEnabled(true);
+            check(!cos.isEnabled() && "Max FPS".equals(perf.fpsMode.get()), "Minimal Mode: turns cosmetics off and sets Max FPS");
+            mm.setEnabled(false);
+            check(cos.isEnabled() && !blur.isEnabled() && modeWas.equals(perf.fpsMode.get()),
+                    "Minimal Mode: off brings back exactly what it turned off");
+            cos.setEnabled(cosWas);
+            blur.setEnabled(blurWas);
+        });
+    }
+
     static void run(ClientGameTestContext ctx) {
         ctx.runOnClient(c -> {
             CloudSync.offlineForTests = true;
