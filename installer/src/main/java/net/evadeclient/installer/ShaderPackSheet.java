@@ -77,8 +77,12 @@ final class ShaderPackSheet {
         boolean hintShared = sharedGraphics(), hintOff = !i.shaders;
         int w = 660, top = 118 + (hintShared ? 50 : 0) + (hintOff ? 50 : 0);
         // Rows shrink a little when every pack and both notes wouldn't fit the window.
+        // Dense: with many packs, each row drops its third line (speed and version, still in Details) to fit the window.
         boolean compact = top + ShaderPacks.ALL.length * 74 + 84 > H - 24;
-        int rh = compact ? 64 : 74, d = compact ? 4 : 0;
+        boolean dense = top + ShaderPacks.ALL.length * 64 + 84 > H - 24;
+        int rh = dense ? Math.max(42, Math.min(50, (H - 24 - 84 - top) / ShaderPacks.ALL.length)) : compact ? 64 : 74, d = compact ? 4 : 0;
+        // Baselines in a row: checkbox top, name, the line under it.
+        int yBox = dense ? rh / 2 - 10 : 15 - d, yName = dense ? rh / 2 - 2 : 28 - d, ySub = dense ? rh / 2 + 14 : 47 - d - d / 2;
         int h = top + ShaderPacks.ALL.length * rh + 84;
         int x = (W - w) / 2, y = Math.max(12, (H - h) / 2), ix = x + 32, iw = w - 64;
         v.raised(g, x, y, w, h);
@@ -114,29 +118,29 @@ final class ShaderPackSheet {
                 g.setColor(new Color(255, 255, 255, Math.round(8 * t)));
                 g.fill(new RoundRectangle2D.Double(ix - 10, ry + 2, iw + 20, rh - 6, 16, 16));
             }
-            checkbox(g, ix, ry + 15 - d, on, avail, t);
+            checkbox(g, ix, ry + yBox, on, avail, t);
             int tx = ix + 32;
             g.setFont(v.interSemi.deriveFont(14f));
             g.setColor(avail ? TEXT : FAINT);
-            g.drawString(p.name(), tx, ry + 28 - d);
+            g.drawString(p.name(), tx, ry + yName);
             int cx = tx + g.getFontMetrics().stringWidth(p.name()) + 10;
-            int cw = chip(g, p.tier(), cx, ry + 16 - d, p.light());
+            int cw = chip(g, p.tier(), cx, ry + yName - 12, p.light());
             if (p.defaultOn()) {
                 g.setFont(v.inter.deriveFont(11f));
                 g.setColor(FAINT);
-                g.drawString(k == 0 ? "Default, switched on first" : "Default", cx + cw + 8, ry + 28 - d);
+                g.drawString(k == 0 ? "Default, switched on first" : "Default", cx + cw + 8, ry + yName);
             }
             g.setFont(v.inter.deriveFont(12f));
             g.setColor(avail ? DIM : FAINT);
-            g.drawString(ellipsizeEnd(g, avail ? p.sub() : "Not available for " + InstallerCore.mc() + (p.ours() ? "" : " on Modrinth") + " right now", iw - 150), tx, ry + 47 - d - d / 2);
+            g.drawString(ellipsizeEnd(g, avail ? p.sub() : "Not available for " + InstallerCore.mc() + (p.ours() ? "" : " on Modrinth") + " right now", iw - 150), tx, ry + ySub);
             g.setFont(v.inter.deriveFont(11f));
             g.setColor(FAINT);
             String perf = p.perf();
             InstallerCore.ModFile f = v.release != null ? v.release.shaderPacks().get(p.key()) : null;
-            g.drawString(ellipsizeEnd(g, perf + (f != null ? "  ·  " + f.version() : "") + (p.ours() ? "  ·  Free with Evade Client" : ""), iw - 150), tx, ry + 64 - 2 * d - d / 2);
+            if (!dense) g.drawString(ellipsizeEnd(g, perf + (f != null ? "  ·  " + f.version() : "") + (p.ours() ? "  ·  Free with Evade Client" : ""), iw - 150), tx, ry + 64 - 2 * d - d / 2);
             if (avail) v.hit(id, new Rectangle(ix - 10, ry + 2, iw - 100, rh - 6));
             v.game.name(id, p.name() + " shader pack, " + (on ? "ticked" : "not ticked") + ". " + p.sub() + ". " + p.perf());
-            v.ghostButton(g, "ov-spinfo:" + p.key(), ix + iw - 88, ry + rh / 2 - 16, 88, 32, "Details", false);
+            v.ghostButton(g, "ov-spinfo:" + p.key(), ix + iw - 88, ry + rh / 2 - (dense ? 14 : 16), 88, dense ? 28 : 32, "Details", false);
             v.game.name("ov-spinfo:" + p.key(), p.name() + ": licence and " + (p.ours() ? "page on evadeclient.com" : "Modrinth page"));
             if (k < ShaderPacks.ALL.length - 1) {
                 g.setColor(HAIRLINE);

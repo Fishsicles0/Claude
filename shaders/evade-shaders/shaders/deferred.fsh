@@ -15,6 +15,9 @@
  * const vec4 colortex1ClearColor = vec4(0.0, 0.0, 0.0, 0.0);
  * const float eyeBrightnessHalflife = 4.0;
  */
+// Coloured Light: blocks this close to the camera always go through the shadow pass (shadow.culling=reversed).
+const float voxelDistance = 64.0;
+
 #include "/lib/settings.glsl"
 #include "/lib/uniforms.glsl"
 #include "/lib/common.glsl"

@@ -53,7 +53,11 @@ class ShaderPacksTest {
         assertEquals(Set.of("evade-shaders", "bsl"), ShaderPacks.parse("evade-shaders,bsl"));
         assertEquals(Set.of("bsl", "sildurs-vibrant"), ShaderPacks.parse("bsl-shaders, sildurs"));
         assertTrue(ShaderPacks.parse("none").isEmpty());
-        assertEquals(6, ShaderPacks.parse("all").size());
+        assertEquals(9, ShaderPacks.parse("all").size());
+        assertEquals(List.of("makeup-ultra-fast", "bliss", "solas"), new ArrayList<>(ShaderPacks.parse("solas-shader,bliss,makeup")));
+        assertEquals(ShaderPacks.MAKEUP, ShaderPacks.byFile("MakeUp-UltraFast-9.6b.zip"));
+        assertEquals(ShaderPacks.BLISS, ShaderPacks.byFile("Bliss_v2.1.2_(Chocapic13_Shaders_edit).zip"));
+        assertEquals(ShaderPacks.SOLAS, ShaderPacks.byFile("Solas Shader V3.9.zip"));
         assertThrows(IllegalArgumentException.class, () -> ShaderPacks.parse("photon,seus-renewed"));
         assertEquals(ShaderPacks.defaults(), ShaderPacks.clean(null));
         assertEquals("Evade Shaders, Photon and Complementary Reimagined", ShaderPacks.names(ShaderPacks.defaults()));

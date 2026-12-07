@@ -99,7 +99,7 @@ vec3 directLightColor() {
     vec3 sunDir = sunDirWorld();
     vec3 sunCol = bodyTransmittance(max(sunDir.y, 0.0)) / bodyTransmittance(1.0).g;
     sunCol *= smoothstep(-0.03, 0.10, sunDir.y);
-    vec3 moonCol = vec3(0.55, 0.68, 1.0) * 0.55 * smoothstep(-0.03, 0.10, -sunDir.y);
+    vec3 moonCol = vec3(0.55, 0.68, 1.0) * 0.55 * NIGHT_LIGHT * smoothstep(-0.03, 0.10, -sunDir.y);
     return (sunCol + moonCol) * (1.0 - rainStrength * 0.85) * SUNLIGHT_STRENGTH;
 }
 
@@ -108,7 +108,7 @@ vec3 ambientLightColor() {
     float day = dayFactor();
     vec3 dayAmb = vec3(0.60, 0.78, 1.0);
     vec3 duskAmb = vec3(0.85, 0.68, 0.62);
-    vec3 nightAmb = vec3(0.45, 0.55, 0.85);
+    vec3 nightAmb = vec3(0.45, 0.55, 0.85) * NIGHT_LIGHT;
     float dusk = 1.0 - abs(sunDirWorld().y * 2.5);
     vec3 amb = mix(nightAmb, mix(dayAmb, duskAmb, saturate(dusk) * 0.6), day);
     return mix(amb, vec3(0.7, 0.74, 0.8), rainStrength * 0.8);

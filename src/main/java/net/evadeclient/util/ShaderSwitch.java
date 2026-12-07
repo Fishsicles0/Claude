@@ -158,6 +158,9 @@ public final class ShaderSwitch {
         if (n.startsWith("complementary")) return "Complementary";
         if (n.startsWith("bsl")) return "BSL";
         if (n.startsWith("sildur's vibrant") || n.startsWith("sildurs vibrant") || n.startsWith("sildurs-vibrant")) return "Sildur's Vibrant";
+        if (n.startsWith("makeup-ultrafast") || n.startsWith("makeup")) return "MakeUp Ultra Fast";
+        if (n.startsWith("bliss")) return "Bliss";
+        if (n.startsWith("solas")) return "Solas";
         if (n.startsWith("evade shaders") || n.startsWith("evadeshaders") || n.startsWith("evade-shaders")) return "Evade Shaders";
         return file.replaceAll("\\.zip$", "");
     }

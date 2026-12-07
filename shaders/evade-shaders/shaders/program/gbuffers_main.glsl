@@ -224,6 +224,7 @@ void main() {
 
     LightInputs li;
     li.lm = lm;
+    li.playerPos = playerPos;
     li.normal = n;
     li.NdotL = NdotL;
     li.foliage = foliage ? 1.0 : 0.0;
@@ -252,7 +253,7 @@ void main() {
 #endif
 
 #if defined PROG_TERRAIN && defined EMISSIVE_BLOCKS
-    if (matId == EMISSIVE_ID || matId == LAVA_ID) {
+    if (isEmitterId(matId) || matId == LAVA_ID) {
         // Only the bright texels glow (the flame of a torch, not its stick). Colour comes from the texture itself.
         float mask = matId == LAVA_ID ? 1.0 : smoothstep(0.45, 0.85, max(albedo.r, max(albedo.g, albedo.b)));
         color += lin * mask * 3.0 * EMISSIVE_STRENGTH;
@@ -277,7 +278,7 @@ void main() {
     // Emissive texels (torch flames, lava) are never darkened.
     float emissive = 0.0;
     #if defined PROG_TERRAIN && defined EMISSIVE_BLOCKS
-    if (matId == EMISSIVE_ID || matId == LAVA_ID) emissive = 1.0;
+    if (isEmitterId(matId) || matId == LAVA_ID) emissive = 1.0;
     #endif
     outAmbient = vec4(lightAmbientShare * (1.0 - emissive), 0.0, 0.0, albedo.a);
   #endif

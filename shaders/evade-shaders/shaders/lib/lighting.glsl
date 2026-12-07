@@ -11,6 +11,7 @@
 #define EVADE_LIGHTING
 
 uniform sampler2D lightmap;
+#include "/lib/coloredlight.glsl"
 
 // Warm torch colour: whiter close to the source, deeper orange as it fades. Luminance ~1.
 vec3 blockLightTint(float level) {
@@ -20,6 +21,7 @@ vec3 blockLightTint(float level) {
 
 struct LightInputs {
     vec2  lm;          // lightmap coordinates exactly as the game passes them (block, sky)
+    vec3  playerPos;   // position relative to the camera (for coloured light)
     vec3  normal;      // world-space normal
     float NdotL;       // dot(normal, light direction), may be negative
     vec3  shadow;      // light visibility from the shadow map (1 if no shadows)
@@ -41,8 +43,17 @@ vec3 surfaceLight(LightInputs li) {
     vec3 blockOnly = max(blockL - floorL, 0.0);
 #ifdef WARM_BLOCKLIGHT
     float blockLevel = saturate((li.lm.x - LM0) * 16.0 / 15.0);
-    blockOnly = luma(blockOnly) * blockLightTint(blockLevel);
+    vec3 tint = blockLightTint(blockLevel);
+#else
+    vec3 tint = blockOnly / max(luma(blockOnly), 1e-4);
 #endif
+#ifdef COLORED_LIGHT_ON
+    // The colour of the light that reached this spot (half a block out from the surface, so a wall picks up the
+    // light in front of it). Fades back to the warm tint where the spread light is weak or missing.
+    vec4 cl = coloredLightAt(li.playerPos + li.normal * 0.5);
+    tint = mix(tint, cl.rgb, smoothstep(0.02, 0.25, cl.a) * 0.9);
+#endif
+    blockOnly = luma(blockOnly) * tint;
     vec3 light = floorL + blockOnly;
     float ambientPart = luma(floorL) + 0.6 * luma(blockOnly);
 

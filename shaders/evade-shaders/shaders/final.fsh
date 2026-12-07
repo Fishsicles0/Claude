@@ -64,8 +64,8 @@ void main() {
         }
         bloom /= total;
         // Energy-conserving: a small share of every pixel's light spreads out; very bright lights spread more.
-        float amount = 0.045 * BLOOM_STRENGTH * (isEyeInWater == 1 ? 2.5 : 1.0);
-        color = mix(color, bloom, amount) + max(bloom - 1.5, 0.0) * 0.04 * BLOOM_STRENGTH;
+        float amount = 0.045 * BLOOM_STRENGTH * LOOK_BLOOM * (isEyeInWater == 1 ? 2.5 : 1.0);
+        color = mix(color, bloom, amount) + max(bloom - 1.5, 0.0) * 0.04 * BLOOM_STRENGTH * LOOK_BLOOM;
     }
 #endif
 
@@ -89,10 +89,11 @@ void main() {
 #endif
 
     // Grading in display-referred linear space.
+    color *= vec3(1.0 + LOOK_WARMTH, 1.0, 1.0 - LOOK_WARMTH);
     float l = luma(color);
-    color = max(mix(vec3(l), color, SATURATION), 0.0);
+    color = max(mix(vec3(l), color, SATURATION * LOOK_SAT), 0.0);
     color = toGamma(color);
-    color = saturate((color - 0.5) * CONTRAST + 0.5);
+    color = saturate((color - 0.5) * (CONTRAST * LOOK_CONTRAST) + 0.5);
 
 #ifdef VIGNETTE
     vec2 c = uv - 0.5;

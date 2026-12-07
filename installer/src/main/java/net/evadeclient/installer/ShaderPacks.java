@@ -11,8 +11,8 @@ import java.util.Set;
  * The shader packs the Shaders option can add next to Iris, each one ticked or not per instance. Evade Shaders is
  * Evade's own pack, free with Evade Client: it comes from evadeclient.com (the file, version and SHA-256 that
  * version.json names). Every other pack is downloaded from Modrinth when Play installs it (newest version for
- * {@value InstallerCore#MC_VERSION} with the Iris loader, SHA-512 checked) and never bundled or hosted by Evade: BSL and
- * Sildur's are All Rights Reserved and Complementary and Photon have their own licences. Unticking a pack removes only
+ * {@value InstallerCore#MC_VERSION} with the Iris loader, SHA-512 checked) and never bundled or hosted by Evade: BSL,
+ * Sildur's, Bliss and Solas are All Rights Reserved, Complementary and Photon have their own licences and MakeUp is LGPL. Unticking a pack removes only
  * the file Evade put there; the player's own packs in shaderpacks/ are never touched.
  */
 final class ShaderPacks {
@@ -57,8 +57,18 @@ final class ShaderPacks {
             "Vivid colours and lighting, made to run on almost anything", "Scales from low-end to high-end (Medium edition)", "Any PC",
             "Sildur", "All Rights Reserved", null, "Medium", "sildur's vibrant shaders", false, true);
 
+    static final Pack MAKEUP = new Pack("makeup-ultra-fast", "makeup-ultra-fast-shaders", "MakeUp Ultra Fast",
+            "Speed first: sunlight, simple shadows and clear water for little FPS", "Low-end: built for laptops and older PCs", "Fast",
+            "KDXavier", "LGPL-3.0 or later", "https://www.gnu.org/licenses/lgpl-3.0.html", null, "makeup-ultrafast", false, true);
+    static final Pack BLISS = new Pack("bliss", "bliss-shader", "Bliss",
+            "Moody, peaceful light and wide-open views (an edit of Chocapic13's)", "Mid to high-end graphics", "Atmospheric",
+            "Xonk", "All Rights Reserved", "https://github.com/X0nk/Bliss-Shader/blob/main/LICENSE.md", null, "bliss_", false, false);
+    static final Pack SOLAS = new Pack("solas", "solas-shader", "Solas",
+            "A stylised fantasy look with rich coloured light", "Mid to high-end graphics", "Stylised",
+            "Septonious", "All Rights Reserved", null, null, "solas shader", false, false);
+
     /** Every pack, in the order shown (and the order Iris is pointed at: the first ticked pack becomes the active one). */
-    static final Pack[] ALL = {EVADE, PHOTON, REIMAGINED, UNBOUND, BSL, SILDURS};
+    static final Pack[] ALL = {EVADE, PHOTON, REIMAGINED, UNBOUND, BSL, SILDURS, MAKEUP, BLISS, SOLAS};
 
     /**
      * The packs launchers before Evade Shaders offered. Settings saved by them (no {@code shaderPacksKnown}) only chose
@@ -86,6 +96,9 @@ final class ShaderPacks {
             case "complementary", "reimagined" -> REIMAGINED;
             case "unbound" -> UNBOUND;
             case "sildurs", "sildur", "sildurs-vibrant-shaders" -> SILDURS;
+            case "makeup", "makeup-ultrafast", "makeup-ultra-fast-shaders" -> MAKEUP;
+            case "bliss-shaders", "bliss-shader" -> BLISS;
+            case "solas-shader", "solas-shaders" -> SOLAS;
             default -> null;
         };
     }

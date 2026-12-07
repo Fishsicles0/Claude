@@ -20,6 +20,7 @@ const bool shadowHardwareFiltering0 = true;
 //#define FOLIAGE_TRANSLUCENCY           // Leaves and grass glow softly when backlit by the sun
 
 // ---------------------------------------------------------------- lighting
+#define COLORED_LIGHT 0                  // [0 1] Light blocks light the world in their own colour: torches orange, soul fire blue, redstone red, amethyst purple
 #define WARM_BLOCKLIGHT                  // Torches, lanterns and fire cast warm light (brightness stays vanilla)
 #define EMISSIVE_BLOCKS                  // Glowstone, lava, lanterns etc. glow in their own colour
 #define EMISSIVE_STRENGTH 1.0            // [0.5 0.75 1.0 1.5 2.0 3.0]
@@ -56,6 +57,8 @@ const bool shadowHardwareFiltering0 = true;
 #define WIND_STRENGTH 1.0                // [0.5 0.75 1.0 1.5 2.0]
 
 // ---------------------------------------------------------------- post processing
+#define LOOK 0                           // [0 1 2 3 4 5] The overall style: Evade, Vanilla+, Realistic, Vibrant, Moody, Stylised
+#define NIGHT_BRIGHTNESS 1.0             // [0.6 0.8 1.0 1.25 1.5 2.0] Moonlight and night sky light outdoors
 #define TAA                              // Temporal anti-aliasing: smooth edges, removes shimmer
 #define SHARPENING 0.35                  // [0.0 0.15 0.25 0.35 0.5 0.75 1.0]
 #define BLOOM                            // Soft glow around bright lights and the sun
@@ -80,6 +83,8 @@ const bool shadowHardwareFiltering0 = true;
 #ifdef FOLIAGE_TRANSLUCENCY
 #endif
 #ifdef WARM_BLOCKLIGHT
+#endif
+#if COLORED_LIGHT > 0
 #endif
 #ifdef RAIN_WETNESS
 #endif
@@ -119,6 +124,55 @@ const bool shadowHardwareFiltering0 = true;
 #endif
 
 // ---------------------------------------------------------------- internal (not options)
+// What each LOOK changes, on top of the player's own sliders: saturation, contrast, warmth (+ warmer, - cooler),
+// bloom, fog and night light. 0 Evade (as tuned), 1 Vanilla+ (true colours, clear nights, light fog), 2 Realistic
+// (softer colour, deeper fog and contrast), 3 Vibrant (bright saturated colour and glow), 4 Moody (cool, hazy,
+// dark nights), 5 Stylised (rich fantasy colour and strong glow).
+#if LOOK == 1
+    #define LOOK_SAT 0.97
+    #define LOOK_CONTRAST 1.0
+    #define LOOK_WARMTH 0.0
+    #define LOOK_BLOOM 0.8
+    #define LOOK_FOG 0.75
+    #define LOOK_NIGHT 1.4
+#elif LOOK == 2
+    #define LOOK_SAT 0.9
+    #define LOOK_CONTRAST 1.08
+    #define LOOK_WARMTH 0.03
+    #define LOOK_BLOOM 1.0
+    #define LOOK_FOG 1.5
+    #define LOOK_NIGHT 0.9
+#elif LOOK == 3
+    #define LOOK_SAT 1.22
+    #define LOOK_CONTRAST 1.05
+    #define LOOK_WARMTH 0.04
+    #define LOOK_BLOOM 1.5
+    #define LOOK_FOG 0.9
+    #define LOOK_NIGHT 1.15
+#elif LOOK == 4
+    #define LOOK_SAT 0.88
+    #define LOOK_CONTRAST 1.1
+    #define LOOK_WARMTH -0.05
+    #define LOOK_BLOOM 1.2
+    #define LOOK_FOG 1.9
+    #define LOOK_NIGHT 0.8
+#elif LOOK == 5
+    #define LOOK_SAT 1.3
+    #define LOOK_CONTRAST 1.02
+    #define LOOK_WARMTH 0.02
+    #define LOOK_BLOOM 1.9
+    #define LOOK_FOG 1.25
+    #define LOOK_NIGHT 1.25
+#else
+    #define LOOK_SAT 1.0
+    #define LOOK_CONTRAST 1.0
+    #define LOOK_WARMTH 0.0
+    #define LOOK_BLOOM 1.0
+    #define LOOK_FOG 1.0
+    #define LOOK_NIGHT 1.0
+#endif
+#define FOG_AMOUNT (FOG_DENSITY * LOOK_FOG)
+#define NIGHT_LIGHT (NIGHT_BRIGHTNESS * LOOK_NIGHT)
 #define DEBUG_VIEW 0                     // [0 1 2 3 4 5]
 #define SHADOW_DISTORT 0.85              // how strongly shadow texels are concentrated near the player
 #define WATER_ID 1
@@ -126,7 +180,10 @@ const bool shadowHardwareFiltering0 = true;
 #define TALL_PLANT_ID 3
 #define LEAVES_ID 4
 #define GLASS_ID 5
-#define EMISSIVE_ID 6
+#define EMISSIVE_ID 6                    // (unused since 2.1: light blocks are 60-68, by the colour of their light)
+#define EMITTER_FIRST 60
+#define EMITTER_LAST 68
+#define isEmitterId(id) ((id) >= EMITTER_FIRST && (id) <= EMITTER_LAST)
 #define LAVA_ID 7
 #define ICE_ID 8
 

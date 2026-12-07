@@ -246,6 +246,15 @@ final class EvadeShadersTest {
             cmd(String.format("setblock %d %d %d torch", x - 6, cy, z + 4));
             cmd(String.format("setblock %d %d %d lantern", x + 3, cy, z - 4));
             cmd(String.format("setblock %d %d %d iron_ore", x - 8, cy + 1, z));
+            // A dark gallery 14 blocks under the cave: five lights of different colours in bays along the back wall
+            // (soul lantern, redstone torch, amethyst, copper torch, sea lantern), for Coloured Light.
+            int ly = cy - 14;
+            cmd(String.format("fill %d %d %d %d %d %d stone", x - 9, ly - 1, z - 9, x + 9, ly + 6, z + 9));
+            cmd(String.format("fill %d %d %d %d %d %d air", x - 8, ly, z - 8, x + 8, ly + 5, z + 8));
+            for (int b = -8; b <= 8; b += 4) cmd(String.format("fill %d %d %d %d %d %d stone", x + b, ly, z + 4, x + b, ly + 3, z + 8));
+            String[] lights = {"soul_lantern", "redstone_torch", "amethyst_cluster", "copper_torch"};
+            for (int k = 0; k < lights.length; k++) cmd(String.format("setblock %d %d %d %s", x - 6 + k * 4, ly, z + 7, lights[k]));
+            cmd(String.format("setblock %d %d %d sea_lantern", x + 9, ly + 2, z));
             // The Nether: a carved hall over a lava lake; the End: a platform by the main island.
             cmd("execute in minecraft:the_nether run forceload add -16 -16 16 16");
             cmd("execute in minecraft:the_nether run fill -14 34 -14 14 56 14 air");
@@ -264,6 +273,7 @@ final class EvadeShadersTest {
                     new Scene("water", ow, new BlockPos(x - 4, y + 2, z - 4), 60, 28, "4000", "clear"),
                     new Scene("rain", ow, eye, 90, 8, "6000", "thunder"),
                     new Scene("cave", ow, new BlockPos(x + 6, cy, z + 6), 135, 10, "6000", "clear"),
+                    new Scene("lights", ow, new BlockPos(x, ly + 1, z - 6), 0, 12, "6000", "clear"),
                     new Scene("nether", "minecraft:the_nether", new BlockPos(0, 41, 0), 45, 15, "6000", "clear"),
                     new Scene("end", "minecraft:the_end", new BlockPos(100, 49, 0), 90, -5, "6000", "clear"));
         }
