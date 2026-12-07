@@ -873,6 +873,39 @@ public class EvadeClientGameTest implements FabricClientGameTest {
         ctx.takeScreenshot("evade-motion-blur");
         disable(ctx, net.evadeclient.module.visuals.MotionBlur.class);
         check(blurred, "Motion Blur blends frames in game");
+
+        // Color Grading: Saturation 0 turns the world black and white (the HUD keeps its colours); neutral costs nothing.
+        enable(ctx, net.evadeclient.module.visuals.ColorGrading.class);
+        ctx.runOnClient(c -> EvadeClient.modules.get(net.evadeclient.module.visuals.ColorGrading.class).saturation.set(0.0));
+        ctx.waitTicks(5);
+        boolean graded = ctx.computeOnClient(c -> EvadeClient.modules.get(net.evadeclient.module.visuals.ColorGrading.class).ranLastFrame());
+        java.nio.file.Path greyShot = ctx.takeScreenshot("evade-color-grading-grey");
+        int colourful = 0, sampled = 0;
+        try {
+            java.awt.image.BufferedImage img = javax.imageio.ImageIO.read(greyShot.toFile());
+            // The middle of the screen, clear of the HUD widgets and toasts (which keep their colours on purpose).
+            for (int y = img.getHeight() * 3 / 10; y < img.getHeight() * 7 / 10; y += 11)
+                for (int x = img.getWidth() * 3 / 10; x < img.getWidth() * 13 / 20; x += 13) {
+                    int rgb = img.getRGB(x, y), r = rgb >> 16 & 255, g = rgb >> 8 & 255, b = rgb & 255;
+                    sampled++;
+                    if (Math.max(r, Math.max(g, b)) - Math.min(r, Math.min(g, b)) > 6) colourful++;
+                }
+        } catch (java.io.IOException e) { colourful = -1; }
+        ctx.runOnClient(c -> {
+            var g = EvadeClient.modules.get(net.evadeclient.module.visuals.ColorGrading.class);
+            g.saturation.set(100.0); g.contrast.set(100.0); g.brightness.set(100.0); g.warmth.set(0.0);
+        });
+        ctx.waitTicks(3);
+        boolean neutralSkipped = !ctx.computeOnClient(c -> EvadeClient.modules.get(net.evadeclient.module.visuals.ColorGrading.class).ranLastFrame());
+        ctx.runOnClient(c -> {
+            var g = EvadeClient.modules.get(net.evadeclient.module.visuals.ColorGrading.class);
+            g.saturation.set(120.0); g.contrast.set(105.0);
+        });
+        disable(ctx, net.evadeclient.module.visuals.ColorGrading.class);
+        final int greyColourful = colourful, greySampled = sampled;
+        check(graded && neutralSkipped && greySampled > 50 && greyColourful >= 0 && greyColourful <= greySampled / 50,
+                "Color Grading: Saturation 0 turns the world grey (" + greyColourful + " of " + greySampled
+                        + " samples still coloured), neutral values skip the pass");
     }
 
     /** Taps a key long enough for per-frame key polling (KeySetting.isDown) to see it. */
@@ -1561,6 +1594,31 @@ public class EvadeClientGameTest implements FabricClientGameTest {
                         && net.evadeclient.module.visuals.TabTweaks.pingColor(450) == 0xFFFFAA00
                         && net.evadeclient.module.visuals.TabTweaks.pingColor(900) == 0xFFFF5555),
                 "Tab Tweaks formats and colours ping");
+
+        // Nametags: your own tag appears in third person, and every game hook (size, background, shadow) runs.
+        enable(ctx, net.evadeclient.module.visuals.Nametags.class);
+        ctx.runOnClient(c -> {
+            java.util.Arrays.fill(net.evadeclient.module.visuals.Nametags.hookCalls, 0);
+            EvadeClient.modules.get(net.evadeclient.module.visuals.Nametags.class).textShadow.set(true);
+            c.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK);
+        });
+        ctx.waitTicks(10);
+        long[] tagHooks = ctx.computeOnClient(c -> {
+            long[] h = net.evadeclient.module.visuals.Nametags.hookCalls.clone();
+            c.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
+            EvadeClient.modules.get(net.evadeclient.module.visuals.Nametags.class).textShadow.set(false);
+            return h;
+        });
+        boolean ownShown = ctx.computeOnClient(c -> {
+            c.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK);
+            boolean third = net.evadeclient.module.visuals.Nametags.showOwnTag(c.player);
+            c.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
+            return third && !net.evadeclient.module.visuals.Nametags.showOwnTag(c.player);
+        });
+        disable(ctx, net.evadeclient.module.visuals.Nametags.class);
+        check(ownShown && tagHooks[0] > 0 && tagHooks[1] > 0 && tagHooks[2] > 0 && tagHooks[3] > 0,
+                "Nametags: own tag in third person only, and the size, background and shadow hooks run "
+                        + java.util.Arrays.toString(tagHooks));
 
         // Hit Color repaints the hurt overlay (palette blue by default), and restores red when turned off.
         enable(ctx, net.evadeclient.module.visuals.HitColor.class);

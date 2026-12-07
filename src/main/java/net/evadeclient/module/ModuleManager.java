@@ -46,6 +46,7 @@ public class ModuleManager {
         register(new BetterTooltips());
         register(new CameraClip());
         register(new MotionBlur());
+        register(new ColorGrading());
         register(new Waypoints());
         register(new net.evadeclient.module.visuals.WorldMap());
         register(new Fullbright());
@@ -61,6 +62,7 @@ public class ModuleManager {
         register(new NickHider());
         register(new TabTweaks());
         register(new HitColor());
+        register(new Nametags());
         register(new OldAnimations());
         register(new ItemPhysics());
         register(new ShinyPots());

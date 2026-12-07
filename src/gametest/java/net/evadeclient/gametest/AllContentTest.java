@@ -262,6 +262,11 @@ public final class AllContentTest {
             return l;
         });
         long[][] dustBy = new long[2][2];
+        // A few blocks in front of the camera: well inside any Particle Distance, as when you break a block yourself.
+        BlockPos dustAt = new BlockPos((int) mid, FIELD_Y + 22, (int) (midZ - side * 0.9) + 6);
+        // Adaptive Quality off: at the software renderer's few FPS it would pull Particle Distance in past the field
+        // (as it should for a real PC that slow), and this counts Performance's own filter.
+        boolean adaptive = ctx.computeOnClient(c -> { var p = EvadeClient.modules.get(Performance.class); boolean a = p.adaptive.get(); p.adaptive.set(false); return a; });
         for (int pass = 0; pass < 2; pass++) {
             final boolean perf = pass == 1;
             ctx.runOnClient(c -> { EvadeClient.modules.get(Performance.class).setEnabled(perf); c.particleEngine.clearParticles(); });
@@ -270,7 +275,7 @@ public final class AllContentTest {
                 long us = ctx.computeOnClient(c -> {
                     long t0 = System.nanoTime();
                     for (int k = from; k < Math.min(states.size(), from + 32); k++)
-                        c.level.addDestroyBlockEffect(new BlockPos((int) mid, FIELD_Y + 10, (int) midZ), states.get(k));
+                        c.level.addDestroyBlockEffect(dustAt, states.get(k));
                     return (System.nanoTime() - t0) / 1000;
                 });
                 ctx.waitTick();
@@ -278,6 +283,7 @@ public final class AllContentTest {
                 dustBy[pass][1] += us;
             }
         }
+        ctx.runOnClient(c -> EvadeClient.modules.get(Performance.class).adaptive.set(adaptive));
         log("blocks: break particles of %d blocks: %d live with Evade off, %d with Performance (%.0f%% kept); %.1f / %.1f us a block",
                 states.size(), dustBy[0][0], dustBy[1][0], 100.0 * dustBy[1][0] / Math.max(1, dustBy[0][0]),
                 dustBy[0][1] / (double) states.size(), dustBy[1][1] / (double) states.size());
