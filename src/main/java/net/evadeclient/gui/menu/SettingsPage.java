@@ -320,6 +320,15 @@ public final class SettingsPage {
         x += 32 + 12;
         boolean changed = hasChanged(mod);
         int resetW = changed ? Button.width(k, "Reset", Button.Size.SM, "reset", false) : 0;
+        // Peek: hide the menu to see what a setting does in the game (in a world only).
+        boolean canPeek = modulePage && net.minecraft.client.Minecraft.getInstance().level != null && !host.compactLayout();
+        if (canPeek) {
+            int pw = Button.width(k, "Peek", Button.Size.SM, "camera", false);
+            int px = host.headerRight() - resetW - (changed ? 6 : 0) - pw;
+            Button.draw(k, "peek", px, Math.round(cy - 10), pw, Button.Size.SM, Button.Variant.GHOST, "Peek", "camera", true, host::peek);
+            k.tooltip("peek", "See it in the game", "Hides the menu until you click or press a key. Or hold Alt.", px, Math.round(cy - 10), px + pw, Math.round(cy + 10));
+            resetW += pw + (changed ? 6 : 0);
+        }
         // Where you are: the list this page belongs to, above the name.
         String crumb = modulePage ? (host.page() == MenuPage.SETTINGS ? "All mods" : host.page().label) : "Evade";
         k.text(crumb, x, top - 1, Tokens.N700, Role.LABEL);
@@ -335,13 +344,14 @@ public final class SettingsPage {
         k.text(host.fit(blurb, Role.SMALL, host.headerRight() - x - resetW - 12), x, Math.round(cy + 11),
                 net.evadeclient.util.ServerRules.isDisabled(mod) ? Tokens.WARN : Tokens.N700, Role.SMALL);
         if (changed) {
-            Button.draw(k, "reset", host.headerRight() - resetW, Math.round(cy - 10), resetW, Button.Size.SM, Button.Variant.GHOST, "Reset", "reset", true, () -> {
+            int rw = Button.width(k, "Reset", Button.Size.SM, "reset", false);
+            Button.draw(k, "reset", host.headerRight() - rw, Math.round(cy - 10), rw, Button.Size.SM, Button.Variant.GHOST, "Reset", "reset", true, () -> {
                 Runnable undo = resetSettings(mod);
                 Notifications.push(mod.getName() + " reset", "Settings are back to Evade’s defaults.", Notifications.Level.INFO, 10_000,
                         List.of(new Notifications.Action("Undo", undo)));
             });
             k.tooltip("reset", "Reset every setting", "Back to Evade’s defaults (you can undo it). Its HUD position stays put.",
-                    host.headerRight() - resetW, Math.round(cy - 10), host.headerRight(), Math.round(cy + 10));
+                    host.headerRight() - rw, Math.round(cy - 10), host.headerRight(), Math.round(cy + 10));
         }
     }
 

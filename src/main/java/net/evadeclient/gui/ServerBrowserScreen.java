@@ -65,6 +65,7 @@ public final class ServerBrowserScreen extends EvadePanelScreen {
             .setNameFormat("Evade Server Pinger #%d").setDaemon(true).build());
     private static final Identifier UNKNOWN = Identifier.withDefaultNamespace("textures/misc/unknown_server.png");
     private static String sort = SORTS.get(0);
+    private static final String NO_PROFILE = "No profile";
 
     private final ServerStatusPinger pinger = new ServerStatusPinger();
     private final Map<ServerData, Row> rows = new HashMap<>();
@@ -436,6 +437,30 @@ public final class ServerBrowserScreen extends EvadePanelScreen {
             int pw = width(players, Role.SMALL);
             kit.textCentredY(players, right - pw, mid, Tokens.N800, Role.SMALL);
             right -= pw + Tokens.S4;
+        }
+        // The Evade profile this server switches to when you join (per-server profiles), picked right here.
+        var pm = EvadeClient.profiles;
+        String linked = pm == null ? null : pm.linkedProfile(s.ip);
+        if (pm != null && (linked != null || h > 0.02f || sel) && right - (fx + FAV) > 360) {
+            List<String> opts = new ArrayList<>();
+            opts.add(NO_PROFILE);
+            opts.addAll(pm.list());
+            int dw = 132;
+            String pid = "prof:" + id;
+            float fd = Theme.fade;
+            Theme.fade = fd * (linked != null ? 1f : Math.max(h, sel ? 1f : 0f));
+            try {
+                net.evadeclient.gui.kit.Dropdown.draw(kit, pid, right - dw, Math.round(mid - net.evadeclient.gui.kit.Dropdown.H / 2f), dw, opts,
+                        linked == null ? NO_PROFILE : linked, true, o -> {
+                            pm.linkServer(s.ip, o.equals(NO_PROFILE) ? null : o);
+                            Notifications.push(r.name(), o.equals(NO_PROFILE) ? "No profile switch when you join" : "Joining switches to " + o, true);
+                        });
+                kit.tooltip(pid, "Profile on join", "Evade switches to this profile when you join, and back when you leave.",
+                        right - dw, Math.round(mid - 12), right, Math.round(mid + 12));
+            } finally {
+                Theme.fade = fd;
+            }
+            right -= dw + Tokens.S4;
         }
 
         // Name (and a badge), then the message of the day in the server's own colours.

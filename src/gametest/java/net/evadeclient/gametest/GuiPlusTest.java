@@ -61,6 +61,7 @@ public final class GuiPlusTest {
         newBadge(ctx);
         quickToggles(ctx);
         servers(ctx);
+        peek(ctx);
         ctx.setScreen(() -> null);
         ctx.waitTicks(2);
     }
@@ -265,7 +266,14 @@ public final class GuiPlusTest {
         ctx.waitTicks(3);
         order = ctx.computeOnClient(c -> ((ServerBrowserScreen) c.screen).shownForTest());
         check(order.equals(java.util.List.of("127.0.0.1:3", "127.0.0.1:2", "127.0.0.1:1")), "A starred server stays on top, the rest sort by name (" + order + ")");
-        ctx.runOnClient(c -> { ((ServerBrowserScreen) c.screen).selectForTest("127.0.0.1:2"); ((ServerBrowserScreen) c.screen).lanForTest("Steve's world", "192.168.1.20:51234"); });
+        ctx.runOnClient(c -> {
+            ((ServerBrowserScreen) c.screen).selectForTest("127.0.0.1:2");
+            ((ServerBrowserScreen) c.screen).lanForTest("Steve's world", "192.168.1.20:51234");
+            if (EvadeClient.profiles.list().isEmpty() || !EvadeClient.profiles.exists("PvP")) EvadeClient.profiles.create("PvP");
+            EvadeClient.profiles.linkServer("127.0.0.1:2", "PvP");
+        });
+        String linked = ctx.computeOnClient(c -> EvadeClient.profiles.linkedProfile("127.0.0.1:2"));
+        check("PvP".equals(linked), "A server row links an Evade profile to switch to on join (" + linked + ")");
         ctx.waitTicks(3);
         shot(ctx, "servers");
         ctx.getInput().typeChars("sky");
@@ -289,8 +297,30 @@ public final class GuiPlusTest {
         shot(ctx, "servers-deleted");
         ctx.runOnClient(c -> Notifications.clear());
         check(undone, "Deleting says so in a toast with Undo");
-        ctx.runOnClient(c -> MenuState.toggleFavouriteServer("127.0.0.1:3"));
+        ctx.runOnClient(c -> { MenuState.toggleFavouriteServer("127.0.0.1:3"); EvadeClient.profiles.linkServer("127.0.0.1:2", null); });
         ServerBrowserScreen.sortForTest("Your order");
+        ctx.setScreen(() -> null);
+        ctx.waitTicks(2);
+    }
+
+    private static void peek(ClientGameTestContext ctx) {
+        ctx.setScreen(() -> EvadeMenu.open(EvadeClient.modules.get(Zoom.class)));
+        ctx.waitTicks(5);
+        ctx.getInput().holdKey(InputConstants.KEY_LALT);
+        ctx.waitTicks(4);
+        boolean held = ctx.computeOnClient(c -> ((EvadeMenu) c.screen).peekingForTest());
+        ctx.takeScreenshot("guiplus-peek");
+        ctx.getInput().releaseKey(InputConstants.KEY_LALT);
+        ctx.waitTicks(3);
+        boolean back = ctx.computeOnClient(c -> !((EvadeMenu) c.screen).peekingForTest());
+        check(held && back, "Holding Alt hides the menu to show the game, letting go brings it back");
+        ctx.runOnClient(c -> ((EvadeMenu) c.screen).peek());
+        ctx.waitTicks(2);
+        boolean on = ctx.computeOnClient(c -> ((EvadeMenu) c.screen).peekingForTest());
+        ctx.getInput().pressKey(InputConstants.KEY_SPACE);
+        ctx.waitTicks(2);
+        boolean off = ctx.computeOnClient(c -> c.screen instanceof EvadeMenu m && !m.peekingForTest());
+        check(on && off, "Peek stays until a key, and that key only brings the menu back");
         ctx.setScreen(() -> null);
         ctx.waitTicks(2);
     }

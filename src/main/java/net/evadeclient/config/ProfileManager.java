@@ -701,6 +701,21 @@ public class ProfileManager {
         return !srv.isEmpty() && profile != null && sanitize(profile).equals(links().get(srv));
     }
 
+    /** The profile joining {@code address} switches to, or null. */
+    public String linkedProfile(String address) {
+        String prof = links().get(normServer(address));
+        return prof != null && exists(prof) ? prof : null;
+    }
+
+    /** Link {@code address} to {@code profile}, or unlink it (null). */
+    public void linkServer(String address, String profile) {
+        String srv = normServer(address);
+        if (srv.isEmpty()) return;
+        Map<String, String> l = links();
+        if (profile == null || sanitize(profile).isEmpty()) l.remove(srv); else l.put(srv, sanitize(profile));
+        saveLinks();
+    }
+
     /** The servers that switch to this profile when you join them. */
     public List<String> serversFor(String profile) {
         String clean = sanitize(profile);

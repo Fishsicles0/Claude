@@ -74,4 +74,7 @@ public interface MenuHost {
 
     /** The compact layout (small windows): icon rail, no row descriptions, larger names. */
     boolean compactLayout();
+
+    /** Hide the menu to look at the game (Peek), until a click or a key brings it back. */
+    void peek();
 }

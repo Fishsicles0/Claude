@@ -255,10 +255,56 @@ public class EvadeMenu extends Screen implements MenuHost {
     public void renderBackground(GuiGraphics ctx, int mouseX, int mouseY, float delta) {
         settings().applyTheme();
         Tokens.refresh();
-        if (settings().blur.get()) super.renderBackground(ctx, mouseX, mouseY, delta);
+        stepPeek();
+        // Peeking shows the game as it is: no blur (it can't fade) and the scrim fades out with the window.
+        if (settings().blur.get() && !peeking()) super.renderBackground(ctx, mouseX, mouseY, delta);
         // The scrim fades with the window (the vanilla blur can't fade: it is on or off).
-        float a = windowState(clock.getAsDouble()).alpha();
-        Paint.scrim(ctx, width, height, a);
+        float a = windowState(clock.getAsDouble()).alpha() * (1f - peekA);
+        if (a > 0.004f) Paint.scrim(ctx, width, height, a);
+    }
+
+    // ---- Peek: hide the menu to see a change in the game (hold Alt, or the Peek button until a click or key)
+    private boolean peekHeld, peekLatched;
+    private float peekA;
+    private long peekFrame = System.nanoTime();
+
+    private boolean peeking() { return peekHeld || peekLatched; }
+
+    /** Whether the menu is hidden for a look at the game (tests). */
+    public boolean peekingForTest() { return peeking(); }
+
+    @Override
+    public void peek() {
+        if (minecraft == null || minecraft.level == null) return;
+        peekLatched = true;
+    }
+
+    private void stepPeek() {
+        long now = System.nanoTime();
+        float dt = Math.min(0.1f, (now - peekFrame) / 1e9f);
+        peekFrame = now;
+        // Alt let go while the window lost focus (Alt+Tab): stop peeking.
+        if (peekHeld && !Keys.keyDown(InputConstants.KEY_LALT) && !Keys.keyDown(InputConstants.KEY_RALT)) peekHeld = false;
+        float target = peeking() ? 1f : 0f;
+        if (level() == Motion.Level.OFF) peekA = target;
+        else peekA += (target - peekA) * Math.min(1f, dt * 18f);
+        if (Math.abs(peekA - target) < 0.01f) peekA = target;
+    }
+
+    private void drawPeekPill(GuiGraphics ctx) {
+        if (peekA < 0.02f) return;
+        float f = Theme.fade;
+        Theme.fade = f * peekA;
+        try {
+            String s = peekHeld ? "Showing the game  ·  let go of Alt to come back" : "Showing the game  ·  click or press any key to come back";
+            // Just above the hotbar and hearts (about 60 GUI px from the bottom), clear of top-corner HUD widgets.
+            int tw = kit.width(s, Role.SMALL), pw = tw + 28, px = (width - pw) / 2, py = height - Math.round(64 / vs) - 26;
+            Paint.surface(ctx, px, py, px + pw, py + 26, 13, Tokens.E4, 0, Float.NaN);
+            Paint.rect(ctx, px + 12, py + 11, px + 16, py + 15, 2, Tokens.A500);
+            kit.textCentredY(s, px + 22, py + 13, Tokens.N900, Role.SMALL);
+        } finally {
+            Theme.fade = f;
+        }
     }
 
     /** How the whole window looks this frame: opacity, scale about the screen centre, and offset below its place. */
@@ -325,8 +371,16 @@ public class EvadeMenu extends Screen implements MenuHost {
         mm.scale(vs, vs);
         UiFont.designG = Math.max(UiFont.MIN_G, Math.min(UiFont.MAX_G, (int) Math.ceil(menuPx - 0.01)));
         try {
-            int hx = picker.isOpen() ? -10000 : (int) Math.floor(mouseX / vs), hy = picker.isOpen() ? -10000 : (int) Math.floor(mouseY / vs);
-            renderMenu(ctx, hx, hy);
+            int hx = picker.isOpen() || peeking() ? -10000 : (int) Math.floor(mouseX / vs), hy = picker.isOpen() || peeking() ? -10000 : (int) Math.floor(mouseY / vs);
+            if (peekA < 0.99f) {
+                float f = Theme.fade;
+                Theme.fade = f * (1f - peekA);
+                try { renderMenu(ctx, hx, hy); } finally { Theme.fade = f; }
+            } else {
+                kit.begin(ctx, -10000, -10000);
+                drawPeekPill(ctx);
+                kit.end();
+            }
             // The colour picker lives in the same design units, so it scales and stays crisp with the menu.
             picker.setScale(vs);
             picker.render(ctx, (int) Math.floor(mouseX / vs), (int) Math.floor(mouseY / vs), width, height);
@@ -460,6 +514,7 @@ public class EvadeMenu extends Screen implements MenuHost {
     public boolean mouseClicked(MouseButtonEvent click, boolean doubled) {
         if (closing()) return true;
         if (picker.isOpen()) return picker.mouseClicked(dx(click.x()), dy(click.y()), click.button());
+        if (peekLatched) { peekLatched = false; return true; }
         if (menuKeyDown) menuKeyUsed = true;
         keyboard = false;
         double mx = dx(click.x()), my = dy(click.y());
@@ -525,8 +580,14 @@ public class EvadeMenu extends Screen implements MenuHost {
     public boolean keyPressed(KeyEvent input) {
         if (closing()) return true;
         if (picker.isOpen()) return picker.keyPressed(input);
-        keyboard = true;
         int key = input.key();
+        if (peekLatched) { peekLatched = false; return true; }
+        if ((key == InputConstants.KEY_LALT || key == InputConstants.KEY_RALT) && typingIn() == null && kit.popup() == null
+                && minecraft != null && minecraft.level != null) {
+            peekHeld = true;
+            return true;
+        }
+        keyboard = true;
         if (settingsPage.keyPressed(input)) return true;
         if (key == InputConstants.KEY_Z || key == InputConstants.KEY_Y) {
             boolean ctrl = input.hasControlDownWithQuirk() || (minecraft != null && minecraft.hasControlDown());
@@ -643,6 +704,7 @@ public class EvadeMenu extends Screen implements MenuHost {
     @Override
     public boolean keyReleased(KeyEvent input) {
         if (closing()) return true;
+        if (input.key() == InputConstants.KEY_LALT || input.key() == InputConstants.KEY_RALT) peekHeld = false;
         if (menuKeyDown && input.key() == settings().menuKey.get()) {
             menuKeyDown = false;
             if (!menuKeyUsed && !settingsPage.busy()) onClose();
