@@ -127,6 +127,26 @@ public final class CloudBackupScreen extends EvadeDialog {
         y += 14;
         field(PASS, bx, y, bw, "8 or more characters, only you know it", true, 128);
         y += SearchField.H + 8;
+        // Auto Sync: the same backup, kept up to date by itself and offered on your other PCs.
+        boolean on = net.evadeclient.config.CloudSync.on();
+        Paint.surface(ctx, bx, y, bx + bw, y + 30, Tokens.R_SM, Tokens.SUNKEN.withFill(Tokens.N150), 0, Float.NaN);
+        Icons.draw(ctx, on ? "check" : "hub:cloud", bx + 9, y + 9, 12, on ? Tokens.OK : Tokens.N600);
+        String sync = on ? "Auto Sync: " + net.evadeclient.config.CloudSync.statusLine() + "  ·  follows you to every PC"
+                : "Auto Sync: keep this backup up to date by itself, on every PC";
+        String bl = on ? "Turn off" : "Turn on";
+        int blw = net.evadeclient.gui.kit.Button.width(kit, bl, net.evadeclient.gui.kit.Button.Size.SM, null, false);
+        kit.textCentredY(kit.ellipsize(sync, Role.SMALL, bw - 44 - blw), bx + 28, y + 15, Tokens.N900, Role.SMALL);
+        net.evadeclient.gui.kit.Button.draw(kit, "autosync", bx + bw - 5 - blw, y + 5, blw, net.evadeclient.gui.kit.Button.Size.SM,
+                net.evadeclient.gui.kit.Button.Variant.SECONDARY, bl, null, !busy && (on || pass().length() >= CloudBackup.MIN_PASSPHRASE), () -> {
+                    if (net.evadeclient.config.CloudSync.on()) {
+                        net.evadeclient.config.CloudSync.disable();
+                        note = "Auto Sync is off on this PC. Your cloud backup stays.";
+                        error = null;
+                    } else run(net.evadeclient.config.CloudSync.enable(pass().toCharArray()), m -> m);
+                });
+        if (!on && pass().length() < CloudBackup.MIN_PASSPHRASE)
+            kit.tooltip("autosync", "Type your passphrase first", "Auto Sync uses the same passphrase as your backup", bx + bw - 5 - blw, y + 5, bx + bw - 5, y + 25);
+        y += 38;
         if (error != null) note("warn", Tokens.WARN, error, y);
         else if (note != null) note("check", Tokens.OK, note, y);
         else note("info", Tokens.N600, "Forget the passphrase and the backup can’t be opened. It isn’t saved anywhere.", y);

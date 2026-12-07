@@ -196,6 +196,7 @@ final class SkinLibraryTest {
             sp.getServer().runCommand("time set day");
             ctx.waitTicks(20);
             run(ctx, sp);
+            CloudSyncTest.run(ctx);
         }
         ctx.runOnClient(c -> c.setScreen(new net.minecraft.client.gui.screens.TitleScreen()));
         ctx.waitTicks(3);

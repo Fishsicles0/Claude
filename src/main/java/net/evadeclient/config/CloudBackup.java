@@ -155,10 +155,15 @@ public final class CloudBackup {
 
     /** IV (12 bytes) then AES-GCM ciphertext and tag; the account UUID is bound in as associated data. */
     public static byte[] encrypt(byte[] plain, char[] passphrase, byte[] salt, int iterations, String uuid) throws GeneralSecurityException {
+        return encrypt(plain, key(passphrase, salt, iterations), uuid);
+    }
+
+    /** {@link #encrypt} with a key already made from the passphrase (Auto Sync keeps one, not the passphrase). */
+    public static byte[] encrypt(byte[] plain, SecretKeySpec key, String uuid) throws GeneralSecurityException {
         byte[] iv = new byte[12];
         RANDOM.nextBytes(iv);
         Cipher c = Cipher.getInstance("AES/GCM/NoPadding");
-        c.init(Cipher.ENCRYPT_MODE, key(passphrase, salt, iterations), new GCMParameterSpec(128, iv));
+        c.init(Cipher.ENCRYPT_MODE, key, new GCMParameterSpec(128, iv));
         c.updateAAD(("evade-backup:" + uuid).getBytes(StandardCharsets.UTF_8));
         byte[] ct = c.doFinal(plain);
         byte[] out = Arrays.copyOf(iv, 12 + ct.length);
@@ -168,16 +173,21 @@ public final class CloudBackup {
 
     /** The reverse of {@link #encrypt}; throws for a wrong passphrase, another account's backup or damaged bytes. */
     public static byte[] decrypt(byte[] blob, char[] passphrase, byte[] salt, int iterations, String uuid) throws GeneralSecurityException {
+        return decrypt(blob, key(passphrase, salt, iterations), uuid);
+    }
+
+    /** {@link #decrypt} with a key already made from the passphrase. */
+    public static byte[] decrypt(byte[] blob, SecretKeySpec key, String uuid) throws GeneralSecurityException {
         if (blob.length < 12 + 16) throw new GeneralSecurityException("too short");
         Cipher c = Cipher.getInstance("AES/GCM/NoPadding");
-        c.init(Cipher.DECRYPT_MODE, key(passphrase, salt, iterations), new GCMParameterSpec(128, blob, 0, 12));
+        c.init(Cipher.DECRYPT_MODE, key, new GCMParameterSpec(128, blob, 0, 12));
         c.updateAAD(("evade-backup:" + uuid).getBytes(StandardCharsets.UTF_8));
         return c.doFinal(blob, 12, blob.length - 12);
     }
 
     // ------------------------------------------------------------------ evadeclient.com
 
-    private static CompletableFuture<JsonObject> call(String op, JsonObject body) {
+    static CompletableFuture<JsonObject> call(String op, JsonObject body) {
         String token = EvadeIcons.socialToken();
         if (token == null) {
             EvadeIcons.requestSignIn();
@@ -225,7 +235,7 @@ public final class CloudBackup {
     }
 
     /** Your account's UUID as the server knows it (32 hex), or null before you've played. */
-    private static String uuid() {
+    static String uuid() {
         var s = EvadeClient.mc().getUser();
         return s == null || s.getProfileId() == null ? null : s.getProfileId().toString().replace("-", "");
     }
