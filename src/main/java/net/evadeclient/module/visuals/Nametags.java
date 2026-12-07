@@ -43,7 +43,12 @@ public class Nametags extends Module {
         if (n == null || !n.showOwn.get()) return false;
         Minecraft mc = Minecraft.getInstance();
         return entity != null && entity == mc.player && entity == mc.getCameraEntity()
-                && !mc.options.getCameraType().isFirstPerson() && Minecraft.renderNames()
+                && !mc.options.getCameraType().isFirstPerson()
+                //#if MC26
+                //$$ && !mc.gui.hud.isHidden()
+                //#else
+                && Minecraft.renderNames()
+                //#endif
                 && !entity.isInvisibleTo(mc.player) && !entity.isVehicle();
     }
 
@@ -59,6 +64,13 @@ public class Nametags extends Module {
         hookCalls[2]++;
         Nametags n = active();
         return n == null ? vanilla : (float) (n.background.get() / 100.0);
+    }
+
+    /** The tag's packed ARGB background with its alpha set by {@link #backgroundOpacity}; 0 (no box) stays 0. */
+    public static int backgroundColor(int vanilla) {
+        if (vanilla == 0) return 0;
+        float a = backgroundOpacity((vanilla >>> 24) / 255f);
+        return (Math.round(Math.max(0f, Math.min(1f, a)) * 255f) << 24) | (vanilla & 0xFFFFFF);
     }
 
     public static boolean textShadow() {
