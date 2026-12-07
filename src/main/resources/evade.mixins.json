@@ -21,6 +21,7 @@
     "PickupFeedMixin",
     "HotbarKeysMixin",
     "ChatPeekMixin",
+    "InventorySearchMixin",
     "BufferBuilderAccessor",
     "ButtonWidgetKitMixin",
     "PressableWidgetKitMixin",

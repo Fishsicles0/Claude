@@ -68,6 +68,7 @@ public final class ModuleIcons {
         put("visuals", "Freelook", "Look Info");
         put("hub:gauge", "Performance", "Server TPS", "Speed");
         put("hub:lock", "Placement Lock");
+        put("hub:highlight", "Inventory Search");
         put("reset", "Snaplook", "Auto Reconnect");
         put("hub:speaker", "Sound Tweaks");
         put("hub:clock", "Time Changer", "Clock");
@@ -115,6 +116,7 @@ public final class ModuleIcons {
         put("hub:chest", "Pickup Feed");
         put("keyboard", "Hotbar Keys");
         put("hub:ruler", "Height Limit");
+        put("hub:play", "Now Playing");
         put("server", "Server Address");
         put("hub:stopwatch", "Stopwatch");
         put("info", "Tech Info");

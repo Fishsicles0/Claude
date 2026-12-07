@@ -49,6 +49,8 @@ public class PotionHud extends HudElementModule {
             .describe("Flash an effect’s icon and turn its time red when it is about to run out."));
     private final NumberSetting blinkBelow = add(new NumberSetting("Blink Below", 10, 1, 60, 1)
             .describe("Seconds left at which an effect starts to blink."));
+    private final BooleanSetting durationBar = add(new BooleanSetting("Duration Bar", false)
+            .describe("A thin bar under each effect that shrinks as its time runs out."));
     private final ModeSetting colorBy = add(new ModeSetting("Name Color", "Theme", "Theme", "Effect", "Helpful/Harmful")
             .describe("Colour of the effect names: plain, the effect’s own colour, or green for helpful and red for harmful."));
     private final BooleanSetting hideInfinite = add(new BooleanSetting("Hide Permanent", false)
@@ -141,6 +143,11 @@ public class PotionHud extends HudElementModule {
         long tick = EvadeClient.ticks;
         if (!preview && tick == rowsTick) return rows;
         List<MobEffectInstance> effects = new ArrayList<>();
+        if (!preview) {
+            java.util.Set<Object> active = new java.util.HashSet<>();
+            for (MobEffectInstance e : mc.player.getActiveEffects()) active.add(e.getEffect());
+            fullTicks.keySet().retainAll(active);       // a finished effect starts its bar afresh next time
+        }
         for (MobEffectInstance e : mc.player.getActiveEffects()) {
             if (!e.showIcon()) continue;
             if (hideInfinite.get() && e.isInfiniteDuration()) continue;
@@ -167,6 +174,18 @@ public class PotionHud extends HudElementModule {
         rows = out;
         rowsTick = tick;
         return out;
+    }
+
+    /** Longest time left seen per effect since it was (re)applied: the full length of its Duration Bar. */
+    private final java.util.Map<Object, Integer> fullTicks = new java.util.HashMap<>();
+
+    /** How much of an effect is left, 0-1 (1 for permanent ones), remembering its starting length. */
+    float remaining(MobEffectInstance e) {
+        if (e.isInfiniteDuration()) return 1f;
+        int d = e.getDuration();
+        Integer full = fullTicks.get(e.getEffect());
+        if (full == null || d > full) { fullTicks.put(e.getEffect(), d); full = d; }
+        return full <= 0 ? 0f : Math.min(1f, d / (float) full);
     }
 
     /** Whether an effect is about to run out (for Blink When Expiring). */
@@ -259,8 +278,10 @@ public class PotionHud extends HudElementModule {
                 cx += r.nameW + 4;
             }
             if (r.timeW > 0) net.evadeclient.hud.HudDraw.shadowed(ctx, tr, HudDraw.styled(r.time, smooth), cx, y + 2, timeColor);
+            bar(ctx, e, x + 3, y + h - 1, w - 6, preview, mirror);
             return;
         }
+        bar(ctx, e, x + 4, y + h - 2, w - 8, preview, mirror);
         int tx = x + (icon ? 25 : 4);
         int ix = mirror ? x + w - 22 : x + 4; // the same 4-unit inset as the text on the other side
         if (icon && !blinkOff) ctx.blitSprite(GUI, Gui.getMobEffectSprite(e.getEffect()), ix, y + (h - 18) / 2, 18, 18);
@@ -275,6 +296,26 @@ public class PotionHud extends HudElementModule {
         } else if (r.timeW > 0) {
             line(ctx, tr, r.time, smooth, mirror, tx, edge, y + (h - 8) / 2, timeColor);
         }
+    }
+
+    /** Duration Bar: a 1-unit bar in the effect's colour, shrinking towards the icon side. */
+    private void bar(GuiGraphics ctx, MobEffectInstance e, int x, int y, int w, boolean preview, boolean mirror) {
+        if (!durationBar.get() || w <= 2) return;
+        float f = preview ? 0.6f : remaining(e);
+        int len = Math.round(w * f);
+        int col = 0xFF000000 | e.getEffect().value().getColor();
+        ctx.fill(x, y, x + w, y + 1, 0x40FFFFFF);
+        if (len > 0) {
+            if (mirror) ctx.fill(x + w - len, y, x + w, y + 1, col);
+            else ctx.fill(x, y, x + len, y + 1, col);
+        }
+    }
+
+    /** Test hook: Duration Bar's fill (0-1) for one of your active effects, or -1 if you don't have it. */
+    public float barForTest(net.minecraft.core.Holder<net.minecraft.world.effect.MobEffect> effect) {
+        if (mc.player == null) return -1;
+        MobEffectInstance e = mc.player.getEffect(effect);
+        return e == null ? -1 : remaining(e);
     }
 
     private static void line(GuiGraphics ctx, net.minecraft.client.gui.Font tr, String text, boolean smooth, boolean mirror,

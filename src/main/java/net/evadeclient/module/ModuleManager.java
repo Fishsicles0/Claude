@@ -78,6 +78,7 @@ public class ModuleManager {
         register(new Zoom());
         register(new Freelook());
         register(new PlacementLock());
+        register(new net.evadeclient.module.mods.InventorySearch());
         register(new BreakGuard());
         register(new Crosshair());
         register(new NoHurtCam());
@@ -137,6 +138,7 @@ public class ModuleManager {
         register(new net.evadeclient.module.hud.PickupFeedHud());
         register(new net.evadeclient.module.hud.HotbarKeys());
         register(new net.evadeclient.module.hud.HeightLimitHud());
+        register(new net.evadeclient.module.hud.NowPlayingHud());
         register(new DayCounterHud());
         register(new net.evadeclient.module.hud.PlaytimeHud());
         register(new net.evadeclient.module.hud.BedWarsHud());

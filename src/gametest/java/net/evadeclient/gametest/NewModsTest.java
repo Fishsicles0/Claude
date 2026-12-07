@@ -47,9 +47,12 @@ public final class NewModsTest {
         hotbarKeys(ctx);
         chatPeek(ctx);
         heightLimit(ctx, sp);
+        inventorySearch(ctx, sp);
+        potionBars(ctx, sp);
+        nowPlaying(ctx);
         check(ctx.computeOnClient(c -> net.evadeclient.util.Guard.CAUGHT.stream().noneMatch(w ->
                         w.startsWith("3D Skin Layers") || w.startsWith("Mount HUD") || w.startsWith("Pickup Feed")
-                                || w.startsWith("Hotbar Keys") || w.startsWith("Height Limit") || w.startsWith("Better Chat"))),
+                                || w.startsWith("Hotbar Keys") || w.startsWith("Height Limit") || w.startsWith("Better Chat") || w.startsWith("Inventory Search") || w.startsWith("Now Playing") || w.startsWith("Potion Effects"))),
                 "New mods: none of them threw while running (" + ctx.computeOnClient(c -> net.evadeclient.util.Guard.CAUGHT.toString()) + ")");
     }
 
@@ -220,6 +223,138 @@ public final class NewModsTest {
         ctx.getInput().releaseKey(com.mojang.blaze3d.platform.InputConstants.KEY_NUMPAD0);
         ctx.waitTicks(2);
         ctx.runOnClient(c -> EvadeClient.modules.get(net.evadeclient.module.misc.BetterChat.class).peekKey.reset());
+    }
+
+    // ------------------------------------------------------------------ Inventory Search
+
+    private static void inventorySearch(ClientGameTestContext ctx, TestSingleplayerContext sp) {
+        var server = sp.getServer();
+        boolean[] logic = ctx.computeOnClient(c -> {
+            var sword = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND_SWORD);
+            var log = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.OAK_LOG);
+            var stoneSword = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STONE_SWORD);
+            return new boolean[]{
+                    net.evadeclient.module.mods.InventorySearch.matches(sword, "sword", false),
+                    !net.evadeclient.module.mods.InventorySearch.matches(log, "sword", false),
+                    net.evadeclient.module.mods.InventorySearch.matches(log, "sword | log", false),
+                    !net.evadeclient.module.mods.InventorySearch.matches(stoneSword, "sword & !stone", false),
+                    net.evadeclient.module.mods.InventorySearch.matches(sword, "sword & !stone", false),
+                    net.evadeclient.module.mods.InventorySearch.matches(log, "OAK", false)};
+        });
+        check(logic[0] && logic[1] && logic[2] && logic[3] && logic[4] && logic[5],
+                "Inventory Search: name, | (or), & (and), ! (not) and any case match " + java.util.Arrays.toString(logic));
+        server.runCommand("gamemode survival @a");
+        server.runCommand("setblock 2401 -60 2401 chest");
+        server.runCommand("item replace block 2401 -60 2401 container.0 with minecraft:diamond_sword");
+        server.runCommand("item replace block 2401 -60 2401 container.1 with minecraft:oak_log 32");
+        server.runCommand("item replace block 2401 -60 2401 container.2 with minecraft:stone_sword");
+        server.runCommand("item replace block 2401 -60 2401 container.3 with minecraft:enchanted_book[stored_enchantments={\"minecraft:sharpness\":5}]");
+        ctx.waitTicks(5);
+        ctx.runOnClient(c -> {
+            EvadeClient.modules.get(net.evadeclient.module.mods.InventorySearch.class).setEnabled(true);
+            c.gameMode.useItemOn(c.player, net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.phys.BlockHitResult(
+                    new net.minecraft.world.phys.Vec3(2401.5, -59.5, 2401.5), net.minecraft.core.Direction.UP, new net.minecraft.core.BlockPos(2401, -60, 2401), false));
+        });
+        ctx.waitTicks(10);
+        boolean open = ctx.computeOnClient(c -> c.screen instanceof net.minecraft.client.gui.screens.inventory.ContainerScreen
+                && net.evadeclient.module.mods.InventorySearch.box() != null);
+        check(open, "Inventory Search: a chest opens with the search box");
+        ctx.runOnClient(c -> net.evadeclient.module.mods.InventorySearch.setQueryForTest("sharpness | log"));
+        ctx.waitTicks(2);
+        boolean[] dim = ctx.computeOnClient(c -> {
+            var menu = ((net.minecraft.client.gui.screens.inventory.ContainerScreen) c.screen).getMenu();
+            return new boolean[]{
+                    net.evadeclient.module.mods.InventorySearch.dims(menu.getSlot(0).getItem()),
+                    net.evadeclient.module.mods.InventorySearch.dims(menu.getSlot(1).getItem()),
+                    net.evadeclient.module.mods.InventorySearch.dims(menu.getSlot(3).getItem())};
+        });
+        check(dim[0] && !dim[1] && !dim[2], "Inventory Search: \"sharpness | log\" dims the sword, keeps the logs and the Sharpness book (tooltip) " + java.util.Arrays.toString(dim));
+        ctx.takeScreenshot("newmods-inventory-search");
+        // typing "e" into the focused box must not close the chest
+        ctx.runOnClient(c -> {
+            var b = net.evadeclient.module.mods.InventorySearch.box();
+            c.screen.setFocused(b);
+            b.setFocused(true);
+        });
+        ctx.getInput().pressKey(com.mojang.blaze3d.platform.InputConstants.KEY_E);
+        ctx.waitTicks(3);
+        check(ctx.computeOnClient(c -> c.screen instanceof net.minecraft.client.gui.screens.inventory.ContainerScreen),
+                "Inventory Search: pressing E while typing in the box keeps the chest open");
+        ctx.runOnClient(c -> { net.evadeclient.module.mods.InventorySearch.setQueryForTest(""); c.setScreen(null); });
+        server.runCommand("setblock 2401 -60 2401 air");
+        server.runCommand("gamemode creative @a");
+        ctx.waitTicks(3);
+    }
+
+    // ------------------------------------------------------------------ Potion Effects: Duration Bar
+
+    private static void potionBars(ClientGameTestContext ctx, TestSingleplayerContext sp) {
+        var server = sp.getServer();
+        server.runCommand("effect clear @a");
+        server.runCommand("effect give @a minecraft:speed 20 1");
+        server.runCommand("effect give @a minecraft:night_vision infinite 0 true");
+        ctx.waitTicks(5);
+        float start = ctx.computeOnClient(c -> EvadeClient.modules.get(net.evadeclient.module.hud.PotionHud.class)
+                .barForTest(net.minecraft.world.effect.MobEffects.SPEED));
+        ctx.waitTicks(100);
+        float later = ctx.computeOnClient(c -> EvadeClient.modules.get(net.evadeclient.module.hud.PotionHud.class)
+                .barForTest(net.minecraft.world.effect.MobEffects.SPEED));
+        float perm = ctx.computeOnClient(c -> EvadeClient.modules.get(net.evadeclient.module.hud.PotionHud.class)
+                .barForTest(net.minecraft.world.effect.MobEffects.NIGHT_VISION));
+        check(start > 0.97f && later > 0.7f && later < 0.8f && perm == 1f,
+                "Potion Effects Duration Bar: full at the start, about 3/4 after 5 of 20 s, full for permanent effects ("
+                        + start + ", " + later + ", " + perm + ")");
+        server.runCommand("effect give @a minecraft:speed 40 1");
+        ctx.waitTicks(3);
+        float refreshed = ctx.computeOnClient(c -> EvadeClient.modules.get(net.evadeclient.module.hud.PotionHud.class)
+                .barForTest(net.minecraft.world.effect.MobEffects.SPEED));
+        check(refreshed > 0.97f, "Potion Effects Duration Bar: drinking again refills the bar (" + refreshed + ")");
+        ctx.runOnClient(c -> {
+            var m = EvadeClient.modules.get(net.evadeclient.module.hud.PotionHud.class);
+            m.setEnabled(true);
+            m.getSettings().stream().filter(st -> st.getName().equals("Duration Bar")).forEach(st -> ((net.evadeclient.setting.BooleanSetting) st).set(true));
+        });
+        ctx.waitTicks(3);
+        ctx.takeScreenshot("newmods-potion-bars");
+        ctx.runOnClient(c -> EvadeClient.modules.get(net.evadeclient.module.hud.PotionHud.class).getSettings().stream()
+                .filter(st -> st.getName().equals("Duration Bar")).forEach(st -> st.reset()));
+        server.runCommand("effect clear @a");
+    }
+
+    // ------------------------------------------------------------------ Now Playing
+
+    private static void nowPlaying(ClientGameTestContext ctx) {
+        String[] apps = ctx.computeOnClient(c -> new String[]{
+                net.evadeclient.util.MediaSession.appName("Spotify.exe"),
+                net.evadeclient.util.MediaSession.appName("SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify"),
+                net.evadeclient.util.MediaSession.appName("chrome.exe"),
+                net.evadeclient.util.MediaSession.appName("308046B0AF4A39CB"),
+                net.evadeclient.util.MediaSession.appName("Microsoft.ZuneMusic_8wekyb3d8bbwe!Microsoft.ZuneMusic")});
+        check(String.join(",", apps).equals("Spotify,Spotify,Chrome,Firefox,Media Player"), "Now Playing: player names read well " + String.join(",", apps));
+        List<String> lines = ctx.computeOnClient(c -> {
+            var m = EvadeClient.modules.get(net.evadeclient.module.hud.NowPlayingHud.class);
+            m.setEnabled(true);
+            long now = System.currentTimeMillis();
+            net.evadeclient.util.MediaSession.accept("Windows PowerShell banner text");
+            net.evadeclient.util.MediaSession.accept("{\"title\":\"Midnight City\",\"artist\":\"M83\",\"app\":\"Spotify.exe\",\"status\":\"Playing\",\"pos\":61000,\"dur\":244000,\"at\":" + (now - 2000) + "}");
+            return m.textForTest();
+        });
+        check(lines.size() == 3 && lines.get(0).equals("Midnight City") && lines.get(1).equals("M83") && lines.get(2).startsWith("1:03 / 4:04"),
+                "Now Playing: a reading shows title, artist and the time moving on while it plays " + lines);
+        ctx.takeScreenshot("newmods-now-playing");
+        List<String> paused = ctx.computeOnClient(c -> {
+            net.evadeclient.util.MediaSession.accept("{\"title\":\"Midnight City\",\"artist\":\"M83\",\"app\":\"Spotify.exe\",\"status\":\"Paused\",\"pos\":61000,\"dur\":244000,\"at\":1}");
+            return EvadeClient.modules.get(net.evadeclient.module.hud.NowPlayingHud.class).textForTest();
+        });
+        check(paused.size() == 3 && paused.get(2).equals("1:01 / 4:04  Paused"), "Now Playing: paused stays put and says Paused " + paused);
+        List<String> none = ctx.computeOnClient(c -> {
+            net.evadeclient.util.MediaSession.accept("{\"none\":true}");
+            return EvadeClient.modules.get(net.evadeclient.module.hud.NowPlayingHud.class).textForTest();
+        });
+        check(none.isEmpty(), "Now Playing: hidden when nothing is playing " + none);
+        boolean notWindows = ctx.computeOnClient(c -> !net.evadeclient.util.MediaSession.SUPPORTED);
+        check(notWindows, "Now Playing: this test machine isn't Windows, so no PowerShell was started");
+        ctx.runOnClient(c -> EvadeClient.modules.get(net.evadeclient.module.hud.NowPlayingHud.class).setEnabled(false));
     }
 
     // ------------------------------------------------------------------ Height Limit
