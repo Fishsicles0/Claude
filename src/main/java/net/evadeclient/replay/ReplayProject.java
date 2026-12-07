@@ -39,6 +39,8 @@ public final class ReplayProject {
         /** 0..24000, or -1 to keep the recorded time. */
         public int timeOfDay = -1;
         public boolean clearWeather, noFog, hideNametags, hideHud = true, greenScreen, hideSelf;
+        /** Ambient lighting: caves and night drawn fully lit, so you can see everything (watching and in videos). */
+        public boolean ambientLight;
         /** UUIDs of players and mobs to hide. */
         public List<String> hidden = new ArrayList<>();
         /** HUD mods (by name) left out while watching this replay and in its videos. */
@@ -84,6 +86,19 @@ public final class ReplayProject {
         public String audio = "sounds";
         /** Slow motion slows sound down too (lower and longer, like tape); off keeps sounds at normal speed. */
         public boolean slowSound = true;
+        /** "mp4" (a video) or "png" (an image sequence: one PNG per frame in a folder, the sound as a WAV beside it). */
+        public String format = "mp4";
+        /**
+         * "flat" (a normal view), "360" (a 360° video: the whole sphere around the camera, equirectangular) or
+         * "360-3d" (360° for VR headsets: one sphere per eye, left eye on top).
+         */
+        public String projection = "flat";
+        /** Also renders a depth map (white near, black far) in step with the picture, for compositing and effects. */
+        public boolean depth;
+
+        public boolean png() { return "png".equals(format); }
+        public boolean sphere() { return "360".equals(projection) || "360-3d".equals(projection); }
+        public boolean stereo() { return "360-3d".equals(projection); }
     }
 
     public List<CamKey> camera = new ArrayList<>();

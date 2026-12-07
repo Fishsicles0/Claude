@@ -41,8 +41,9 @@ import net.minecraft.world.phys.Vec3;
  * <ul>
  *   <li><b>Camera</b>: keyframes for a smooth camera path, field of view and roll, look at / orbit a player or
  *       mob, speed keyframes for slow motion and time-lapse</li>
- *   <li><b>Scene</b>: time of day, weather, fog, name tags, hide players and mobs, green screen</li>
- *   <li><b>Render</b>: resolution, frame rate, quality, and render to video</li>
+ *   <li><b>Scene</b>: time of day, weather, fog, ambient lighting, name tags, hide players and mobs, green screen</li>
+ *   <li><b>Render</b>: normal, 360° or VR 3D 360° view, resolution, frame rate, quality, video or image sequence,
+ *       depth map, and render</li>
  * </ul>
  * The world keeps playing behind it. Close it (Esc / E) to fly the camera; K adds a keyframe while flying.
  */
@@ -218,6 +219,8 @@ public final class ReplayEditorScreen extends Screen {
         }, "timeclear", "Clear time keys", Button.Variant.GHOST, (Runnable) () -> s.timeKeys.clear());
         rowToggle("weather", "Clear weather", null, s.clearWeather, () -> s.clearWeather = !s.clearWeather);
         rowToggle("fog", "No fog", null, s.noFog, () -> s.noFog = !s.noFog);
+        rowToggle("ambient", "Ambient lighting", "Light up caves and night so you can see everything, while watching and in videos",
+                s.ambientLight, () -> s.ambientLight = !s.ambientLight);
         rowToggle("green", "Green screen", "Replace the sky with pure green, for keying in an editor", s.greenScreen, () -> s.greenScreen = !s.greenScreen);
         section("PEOPLE");
         rowToggle("names", "Name tags", "Name tags above players and mobs", !s.hideNametags, () -> s.hideNametags = !s.hideNametags);
@@ -235,7 +238,12 @@ public final class ReplayEditorScreen extends Screen {
         int[][] sizes = {{0, 0}, {1280, 720}, {1920, 1080}, {2560, 1440}, {3840, 2160}, {1080, 1920}};
         String[] names = {"Window size", "720p", "1080p", "1440p", "4K", "Vertical 1080×1920"};
         section("VIDEO");
-        rowDropdown("size", "Size", "Renders at this size whatever your window is", List.of(names), names[sizeIndex(sizes, r)], o -> {
+        String proj = r.stereo() ? "360° VR (3D)" : r.sphere() ? "360°" : "Normal";
+        rowDropdown("projection", "View", "360°: the whole sphere around the camera, for YouTube 360 and VR. VR (3D): one sphere per eye, for headsets",
+                List.of("Normal", "360°", "360° VR (3D)"), proj,
+                o -> r.projection = switch (o) { case "360°" -> "360"; case "360° VR (3D)" -> "360-3d"; default -> "flat"; });
+        rowDropdown("size", "Size", r.sphere() ? "360°: the video's width (4K when it's the window size); 6 views are drawn per frame, so it takes longer"
+                : "Renders at this size whatever your window is", List.of(names), names[sizeIndex(sizes, r)], o -> {
             int i = Math.max(0, List.of(names).indexOf(o));
             r.width = sizes[i][0]; r.height = sizes[i][1];
         });
@@ -247,6 +255,12 @@ public final class ReplayEditorScreen extends Screen {
                 List.of(all, "From playhead"), r.from < 0 ? all : "From playhead",
                 o -> { if (o.equals(all)) { r.from = -1; r.to = -1; } else { r.from = player.tick(); r.to = player.endTick(); } });
         rowToggle("hud", "HUD in the video", null, !project().scene.hideHud, () -> project().scene.hideHud = !project().scene.hideHud);
+        rowDropdown("format", "Save as", "Image sequence: one PNG per frame in a folder (the sound as a WAV beside them), for video editors",
+                List.of("Video (MP4)", "Image sequence (PNG)"), r.png() ? "Image sequence (PNG)" : "Video (MP4)",
+                o -> r.format = o.startsWith("Image") ? "png" : "mp4");
+        if (!r.sphere())
+            rowToggle("depth", "Depth map", "Also saves a depth map in step with the video (white near, black far), for blur, fog and 3D effects in an editor",
+                    r.depth, () -> r.depth = !r.depth);
         section("SOUND");
         String a = r.audio == null ? "sounds" : r.audio;
         rowDropdown("audio", "Sound", "Game sounds and voice chat as heard from the camera, in sync with the video. You won't hear it while it renders",
@@ -256,7 +270,7 @@ public final class ReplayEditorScreen extends Screen {
         ry += 6;
         // The one primary action on this sheet.
         rowButtons("render", "Render video", Button.Variant.PRIMARY, (Runnable) () -> { save(); ReplayRender.start(); });
-        tip("render", "Renders frame by frame (smooth whatever your FPS) to an MP4 in .minecraft/evade/renders");
+        tip("render", "Renders frame by frame (smooth whatever your FPS) to .minecraft/evade/renders");
         rowButtons("queue", "Add to render queue", Button.Variant.GHOST, (Runnable) () -> {
             ReplayPlayer p = ReplayPlayer.current();
             if (p == null) return;
@@ -268,6 +282,10 @@ public final class ReplayEditorScreen extends Screen {
         if (ReplayRender.lastResult != null) {
             kit.text(kit.ellipsize("Last render: " + ReplayRender.lastResult.getFileName(), Role.SMALL, rw), rx, ry + 4, Tokens.N700, Role.SMALL);
             ry += 20;
+            if (ReplayRender.lastDepth != null) {
+                kit.text(kit.ellipsize("Depth map: " + ReplayRender.lastDepth.getFileName(), Role.SMALL, rw), rx, ry + 4, Tokens.N700, Role.SMALL);
+                ry += 20;
+            }
         }
     }
 
