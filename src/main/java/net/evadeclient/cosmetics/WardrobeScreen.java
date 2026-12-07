@@ -170,6 +170,12 @@ public final class WardrobeScreen extends Screen {
         int sw = Button.width(kit, "Shop", Button.Size.MD, "wardrobe", false);
         Button.draw(kit, "shop", right - sw, wy + 8, sw, Button.Size.MD, Button.Variant.SECONDARY, "Shop", "wardrobe", true, this::openShop);
         int hx = right - sw;
+        // Skins: your Minecraft skin itself, changed without a restart.
+        int skw = Button.width(kit, "Skins", Button.Size.MD, "hub:person", false);
+        hx -= 6 + skw;
+        Button.draw(kit, "skins", hx, wy + 8, skw, Button.Size.MD, Button.Variant.SECONDARY, "Skins", "hub:person", true,
+                () -> { if (minecraft != null) minecraft.setScreen(new net.evadeclient.skins.SkinLibraryScreen(this)); });
+        kit.tooltip("skins", "Skin Library", "Change your Minecraft skin and cape without restarting", hx, wy + 8, hx + skw, wy + 32);
         // Every cosmetic free (3.2): nothing to buy, so no link code. It comes back if any item is ever priced.
         if (!allFree()) {
             int lw = Button.width(kit, "Link the shop", Button.Size.MD, "hub:link", false);

@@ -41,6 +41,9 @@ public class Cosmetics extends Module {
             .describe("How far away, in blocks, other players' cosmetics are still drawn."));
     public final KeySetting emoteKey = add(new KeySetting("Emote Wheel Key", InputConstants.KEY_Y)
             .describe("Opens the emote wheel. Moving, attacking or taking damage ends an emote."));
+    public final StatusSetting skins = add((StatusSetting) new StatusSetting("Skin Library", () -> "Open", "click: open")
+            .onClick(net.evadeclient.skins.SkinLibraryScreen::openFromCurrent)
+            .describe("Change your Minecraft skin and cape in game, no restart: saved skins, skins by player name, and the capes Mojang gave you (also .skins)."));
     public final StatusSetting account = add(new StatusSetting("Account", Wardrobe::status, "auto")
             .describe("Whether you are signed in to Evade cosmetics, which other Evade players need to see what you wear."));
 
@@ -90,18 +93,19 @@ public class Cosmetics extends Module {
         CosmeticFx.clear();
     }
 
-    @Override public List<String> commandAliases() { return List.of("wardrobe", "emote", "redeem"); }
+    @Override public List<String> commandAliases() { return List.of("wardrobe", "emote", "redeem", "skins", "skin"); }
 
     @Override
     public List<String> commandHelp() {
         return List.of("§d.wardrobe§7 - pick your cosmetics", "§d.emote <name>§7 - play an emote you own",
-                "§d.redeem <code>§7 - redeem a cosmetics code");
+                "§d.redeem <code>§7 - redeem a cosmetics code", "§d.skins§7 - change your skin or cape, no restart");
     }
 
     @Override
     public void command(String[] args) {
         switch (args[0].toLowerCase(java.util.Locale.ROOT)) {
             case "wardrobe" -> mc.schedule(WardrobeScreen::openFromCurrent);
+            case "skins", "skin" -> mc.schedule(() -> net.evadeclient.skins.SkinLibraryScreen.open(null));
             case "emote" -> {
                 if (args.length < 2) { mc.schedule(EmoteWheelScreen::open); return; }
                 String q = String.join(" ", java.util.Arrays.copyOfRange(args, 1, args.length));

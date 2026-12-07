@@ -17,7 +17,10 @@ import org.spongepowered.asm.mixin.injection.At;
 public abstract class PlayerListEntryMixin {
     @ModifyReturnValue(method = "getSkin", at = @At("RETURN"))
     private PlayerSkin evade$nickSkin(PlayerSkin original) {
-        if (NickHider.active() == null) return original;
-        return NickHider.skin(((PlayerInfo) (Object) this).getProfile().id(), original);
+        java.util.UUID id = ((PlayerInfo) (Object) this).getProfile().id();
+        // A skin you just put on in the Skin Library shows on your own player at once (no rejoin needed here).
+        PlayerSkin skin = net.evadeclient.skins.SkinLibrary.ownSkin(id, original);
+        if (NickHider.active() == null) return skin;
+        return NickHider.skin(id, skin);
     }
 }
