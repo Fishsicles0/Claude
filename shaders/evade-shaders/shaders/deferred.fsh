@@ -36,6 +36,9 @@ layout(location = 0) out vec4 outColor;
  * depth buffer), each tested against the depth buffer; the pattern turns every pixel and frame (TAA averages it).
  * Only the ambient share of the light is darkened (gbuffers write it to colortex4), so sunlit faces keep their
  * brightness and torch flames never go dark. It only ever darkens, so it shows nothing vanilla hides. */
+// View-space z of a depth-buffer value: one divide (the projection's z row), cheaper than a full unprojection.
+float viewZ(float depth) { return -gbufferProjection[3][2] / ((depth * 2.0 - 1.0) + gbufferProjection[2][2]); }
+
 vec3 viewNormalFromDepth(vec2 p, vec3 c) {
     vec2 t = 1.0 / vec2(viewWidth, viewHeight);
     vec3 r = screenToView(p + vec2(t.x, 0.0), texture(depthtex0, p + vec2(t.x, 0.0)).r) - c;
@@ -74,7 +77,7 @@ float ambientOcclusion(vec3 viewPos, float noise) {
         if (any(lessThan(ss.xy, vec2(0.0))) || any(greaterThan(ss.xy, vec2(1.0)))) continue;
         float sceneDepth = texture(depthtex0, ss.xy).r;
         if (sceneDepth < 0.56) continue; // the hand never occludes the world
-        float sceneZ = screenToView(ss.xy, sceneDepth).z;
+        float sceneZ = viewZ(sceneDepth);
         float diff = sceneZ - sp.z;          // > 0: the scene is in front of the sample point
         if (diff > 0.02) occluded += smoothstep(0.0, 1.0, radius * 1.5 / diff) ;
     }
