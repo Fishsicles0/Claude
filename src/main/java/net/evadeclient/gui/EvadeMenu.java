@@ -8,6 +8,7 @@ import net.evadeclient.gui.kit.Kit;
 import net.evadeclient.gui.kit.Paint;
 import net.evadeclient.gui.kit.SearchField;
 import net.evadeclient.gui.menu.FriendsPage;
+import net.evadeclient.gui.menu.MenuHistory;
 import net.evadeclient.gui.menu.MenuHost;
 import net.evadeclient.gui.menu.MenuPage;
 import net.evadeclient.gui.menu.MenuScroll;
@@ -112,6 +113,7 @@ public class EvadeMenu extends Screen implements MenuHost {
     public EvadeMenu() {
         super(Component.literal("Evade"));
         selected = null; // opening the menu always starts on the list, not wherever it was last
+        MenuHistory.rebase(); // changes made in game since (keybind toggles) are not menu steps
     }
 
     /** Test hook: jump the menu straight to the Profiles page. */
@@ -119,6 +121,12 @@ public class EvadeMenu extends Screen implements MenuHost {
 
     /** Test hook: back to the All mods page (what a fresh menu shows). */
     public static void openAllForTest() { page = MenuPage.ALL; selected = null; }
+
+    /** Test hook: the kit id with keyboard focus, or null. */
+    public String focusedForTest() { return kit.focused(); }
+
+    /** Test hook: type {@code q} into the search box. */
+    public void searchForTest(String q) { SearchField.set(kit, SEARCH, q); scroll.reset(); }
     /** The page the menu shows (tests). */
     public static MenuPage pageForTest() { return selected != null ? null : page; }
 
@@ -331,6 +339,7 @@ public class EvadeMenu extends Screen implements MenuHost {
     }
 
     private void renderMenu(GuiGraphics ctx, int mouseX, int mouseY) {
+        MenuHistory.tick();
         double now = clock.getAsDouble();
         float dt = (float) Math.max(0, Math.min(0.1, (now - lastFrame) / 1000));
         lastFrame = now;
@@ -500,6 +509,18 @@ public class EvadeMenu extends Screen implements MenuHost {
 
     private boolean onListPage() { return selected == null && page.isList(); }
 
+    /** Ctrl+Z / Ctrl+Y: step back or forward through what was changed in the menu, with a toast that says what. */
+    public void undoRedo(boolean forward) {
+        String what = forward ? MenuHistory.redo() : MenuHistory.undo();
+        if (what == null) {
+            Notifications.push(forward ? "Nothing to redo" : "Nothing to undo", forward ? "Ctrl+Z steps back through your changes" : "Changes you make in this menu can be undone with Ctrl+Z",
+                    Notifications.Level.INFO, 2500);
+            return;
+        }
+        Notifications.push(forward ? "Redone" : "Undone", what, Notifications.Level.INFO, 4000,
+                List.of(new Notifications.Action(forward ? "Undo" : "Redo", () -> undoRedo(!forward))));
+    }
+
     @Override
     public boolean keyPressed(KeyEvent input) {
         if (closing()) return true;
@@ -507,6 +528,16 @@ public class EvadeMenu extends Screen implements MenuHost {
         keyboard = true;
         int key = input.key();
         if (settingsPage.keyPressed(input)) return true;
+        if (key == InputConstants.KEY_Z || key == InputConstants.KEY_Y) {
+            boolean ctrl = input.hasControlDownWithQuirk() || (minecraft != null && minecraft.hasControlDown());
+            boolean shift = input.hasShiftDown() || (minecraft != null && minecraft.hasShiftDown());
+            // The search box has no undo of its own, so Ctrl+Z there still steps back through settings.
+            String t = typingIn();
+            if (ctrl && (t == null || t.equals(SEARCH)) && kit.popup() == null) {
+                undoRedo(key == InputConstants.KEY_Y || shift);
+                return true;
+            }
+        }
         int menuKey = settings().menuKey.get();
         if (menuKeyDown && key != menuKey) menuKeyUsed = true;
         if (key == InputConstants.KEY_F && (input.modifiers() & (InputConstants.MOD_CONTROL | InputConstants.MOD_SUPER)) != 0) {
@@ -659,6 +690,7 @@ public class EvadeMenu extends Screen implements MenuHost {
 
     @Override
     public void openModule(Module mod) {
+        net.evadeclient.config.MenuState.markSeen(mod);
         settingsPage.leave();
         if (mod != selected) pageChanged(1);
         if (selected == null) listScroll = scroll.pos;

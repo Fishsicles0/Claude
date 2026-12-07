@@ -264,8 +264,8 @@ public class ConfigManager {
         }
     }
 
-    /** Whether {@code m} is on in a fresh install. */
-    boolean defaultEnabled(Module m) {
+    /** Whether {@code m} is on in a fresh install (before any config is loaded). */
+    public boolean defaultEnabled(Module m) {
         captureDefaults();
         return defaultEnabled.getOrDefault(m.getName(), false);
     }

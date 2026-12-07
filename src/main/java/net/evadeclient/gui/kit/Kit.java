@@ -120,8 +120,50 @@ public final class Kit {
         clipping = false;
     }
 
+    // ------------------------------------------------------------------ narration
+
+    /** What the keyboard-focused control says this frame (its tooltip, then its state), for the narrator. */
+    private String speech, speechState, lastSaid;
+
+    /** Whether {@code id} has keyboard focus (so its words are worth building for {@link #describe}). */
+    public boolean speaking(String id) { return focusVisible && id.equals(focused); }
+
+    /**
+     * The state of control {@code id} in words ("on", "Hold", "4.0"), read out after its name when the narrator is
+     * on and keyboard focus lands on it. Cheap: it only keeps the text for the focused control.
+     */
+    public void describe(String id, String state) {
+        if (focusVisible && id.equals(focused) && state != null) speechState = state;
+    }
+
+    /**
+     * Narrator support: when keyboard focus moves (Tab, arrows) and Minecraft's narrator is on, read the focused
+     * control's name, help and state aloud, once per change. Kit screens draw their own controls, so without this
+     * the narrator only reads a screen's title.
+     */
+    private void narrate() {
+        String say = speech;
+        if (speechState != null) say = say == null ? speechState : say + ", " + speechState;
+        speech = null;
+        speechState = null;
+        if (!focusVisible || focused == null || say == null) return;
+        String key = focused + "|" + say;
+        if (key.equals(lastSaid)) return;
+        lastSaid = key;
+        lastSpoken = say;
+        try {
+            var n = net.minecraft.client.Minecraft.getInstance().getNarrator();
+            if (n != null && n.isActive()) n.saySystemNow(say);
+        } catch (RuntimeException ignored) {
+        }
+    }
+
+    /** Test hook: the last text sent to the narrator (whether or not it is on). */
+    public static String lastSpoken;
+
     /** End the frame: draw the deferred overlays (popovers, dropdown menus) and the tooltip, on top of everything. */
     public void end() {
+        narrate();
         for (int i = 0; i < overlays.size(); i++) overlays.get(i).run(); // overlays may add overlays
         overlays.clear();
         frameOpen = false;
@@ -218,6 +260,7 @@ public final class Kit {
     /** Show {@code text} (and an optional second paragraph) as the kit tooltip while (x1, y1)-(x2, y2) is hovered. */
     public void tooltip(String id, String text, String sub, int x1, int y1, int x2, int y2) {
         if (text == null || text.isEmpty()) return;
+        if (focusVisible && id.equals(focused)) speech = sub == null || sub.isEmpty() ? text : text + ". " + sub;
         if (!id.equals(hovered) && (lastForced & HOVER) == 0) return;
         tipId = id; tipText = text; tipSub = sub;
         tx1 = x1; ty1 = y1; tx2 = x2; ty2 = y2;

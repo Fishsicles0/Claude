@@ -101,6 +101,8 @@ public class ModuleListHud extends HudElementModule {
             .describe("Show mods from the Misc tab."));
     public final BooleanSetting listServer = add(new BooleanSetting("List Server-facing", true)
             .describe("Show mods from the Server-facing tab."));
+    public final BooleanSetting hideAlwaysOn = add(new BooleanSetting("Hide Always-On Mods", true)
+            .describe("Leave out mods that are on in a fresh install (Title Screen, Cosmetics, Performance...), so the list shows what you switched on yourself."));
     public final StringSetting hiddenModules = add(new StringSetting("Hidden Modules", "", "names, comma-separated")
             .maxLength(160)
             .describe("Mods never shown in the list, separated by commas (e.g. Zoom, Fullbright)."));
@@ -469,6 +471,9 @@ public class ModuleListHud extends HudElementModule {
         };
     }
 
+    /** Test hook: whether {@code m} would be in the list now. */
+    public boolean listsForTest(Module m) { return listed(m); }
+
     private boolean listed(Module m) {
         if (!m.isEnabled() || !m.isVisible()) return false;
         boolean tab = switch (m.getCategory()) {
@@ -478,6 +483,7 @@ public class ModuleListHud extends HudElementModule {
             case SERVER -> listServer.get();
             default -> true;
         };
+        if (tab && hideAlwaysOn.get() && m != this && net.evadeclient.EvadeClient.config != null && net.evadeclient.EvadeClient.config.defaultEnabled(m)) return false;
         return tab && (hiddenKeys.isEmpty() || !hiddenKeys.contains(key(m.getName())));
     }
 

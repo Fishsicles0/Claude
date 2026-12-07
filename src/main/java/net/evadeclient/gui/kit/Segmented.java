@@ -27,6 +27,7 @@ public final class Segmented {
 
     /** Draws the control at (x, y) and returns its width. */
     public static int draw(Kit k, String id, int x, int y, List<String> options, String selected, boolean enabled, Consumer<String> onPick) {
+        if (k.speaking(id)) k.describe(id, selected + ", one of " + String.join(", ", options));
         int w = width(k, options);
         int st = k.state(id, x, y, x + w, y + H, enabled);
         float f = Theme.fade;

@@ -7,6 +7,7 @@ import net.evadeclient.gui.kit.Badge;
 import net.evadeclient.gui.kit.Button;
 import net.evadeclient.gui.kit.Kit;
 import net.evadeclient.gui.kit.Paint;
+import net.evadeclient.gui.kit.SearchField;
 import net.evadeclient.gui.kit.Surface;
 import net.evadeclient.gui.kit.Tabs;
 import net.evadeclient.gui.menu.MenuScroll;
@@ -309,7 +310,7 @@ public final class WardrobeScreen extends Screen {
      * The slot tabs: LABEL text with the slanted accent underline under the open slot. They start at the left edge and
      * only scroll (with an edge fade) when the open slot would be cut off, so the first tab is never clipped at rest.
      */
-    private void slotTabs(int x, int y, int w) {
+    private void slotTabs(int x, int y, int w, boolean searching) {
         int gap = 14, total = -gap;
         for (Slot s : Slot.values()) total += kit.width(s.label, Role.STRONG) + gap;
         int selX = 0, selW = 0, acc = 0;
@@ -334,7 +335,8 @@ public final class WardrobeScreen extends Screen {
             }
             float ux = kit.anim("slotUx", x - off + selX, Motion.SMOOTH), uw = kit.anim("slotUw", selW, Motion.SMOOTH);
             Paint.fadeLine(kit.ctx, x, y + Tabs.H - 1, x + Math.min(w, total), Theme.alpha(0xFFFFFFFF, 0.08f));
-            Paint.slant(kit.ctx, ux, y + Tabs.H - 3, ux + uw, y + Tabs.H - 1, Tokens.A500);
+            // While searching, results come from every slot: the open slot's underline steps back.
+            Paint.slant(kit.ctx, ux, y + Tabs.H - 3, ux + uw, y + Tabs.H - 1, searching ? Theme.alpha(Tokens.A500, 0.3f) : Tokens.A500);
         } finally {
             kit.ctx.disableScissor();
         }
@@ -343,11 +345,21 @@ public final class WardrobeScreen extends Screen {
     }
 
     /** Slot tabs and the item grid (scrolls; no paging). */
+    /** The search field's kit id; typing anywhere on the Wardrobe starts a search. */
+    public static final String SEARCH = "wsearch";
+    private String lastQuery = "";
+
     private void grid(GuiGraphics ctx, int x, int y, int w, int bottom) {
-        slotTabs(x, y, w);
+        // Search across every slot, at the right end of the tab row (the tabs scroll in the space left).
+        int sw = Math.max(120, Math.min(190, w * 30 / 100));
+        String query = SearchField.draw(kit, SEARCH, x + w - sw, y + Math.round((Tabs.H - 2 - SearchField.H) / 2f), sw, "Search all items", "Ctrl F", true).strip();
+        boolean searching = !query.isEmpty();
+        if (!query.equals(lastQuery)) { lastQuery = query; scroll.reset(); wheelRest = 0; }
+        slotTabs(x, y, w - sw - 14, searching);
         int top = y + Tabs.H + 10;
         gx1 = x; gy1 = top; gx2 = x + w; gy2 = bottom;
-        List<CosmeticItem> items = CosmeticsCatalog.forSlot(slot);
+        List<CosmeticItem> items = searching ? search(query) : CosmeticsCatalog.forSlot(slot);
+        lastResults = searching ? items.size() : -1;
         int gap = 10, cols = Math.max(2, (w + gap) / (132 + gap));
         int cw = (w - gap * (cols - 1)) / cols, ch = Math.round(cw * 1.2f);
         int rows = (items.size() + cols - 1) / cols;
@@ -359,7 +371,12 @@ public final class WardrobeScreen extends Screen {
         if (contentH > viewH) contentH = viewH + (int) Math.ceil((contentH - viewH) / (double) rowPitch) * rowPitch;
         scroll.clamp(contentH, viewH);
         if (items.isEmpty()) {
-            kit.text("Nothing here yet: new items arrive with the shop.", x, top + 8, Tokens.N700, Role.BODY);
+            if (searching) {
+                kit.text("Nothing matches “" + query + "”", x, top + 8, Tokens.N900, Role.BODY);
+                kit.text("Try a colour, a slot (cape, hat) or a rarity (legendary)", x, top + 26, Tokens.N700, Role.SMALL);
+            } else {
+                kit.text("Nothing here yet: new items arrive with the shop.", x, top + 8, Tokens.N700, Role.BODY);
+            }
             return;
         }
         int si = scroll.px();
@@ -369,7 +386,7 @@ public final class WardrobeScreen extends Screen {
             for (int i = 0; i < items.size(); i++) {
                 int cx = x + (i % cols) * (cw + gap), cy = top + 4 + (i / cols) * (ch + gap) - si;
                 if (cy + ch < top || cy > bottom) continue;
-                card(ctx, items.get(i), cx, cy, cw, ch);
+                card(ctx, items.get(i), cx, cy, cw, ch, searching);
             }
         } finally {
             scroll.pop(ctx);
@@ -395,7 +412,34 @@ public final class WardrobeScreen extends Screen {
 
     private final java.util.Map<CosmeticItem, Emotes.Playing> cardEmotes = new java.util.HashMap<>();
 
-    private void card(GuiGraphics ctx, CosmeticItem it, int x, int y, int w, int h) {
+    /** Test hook: how many items the last frame's search showed, or -1 when not searching. */
+    public int lastResults = -1;
+
+    /**
+     * Every item whose name, slot, rarity, partner or description holds all the words typed, best first: names that
+     * start with the query, then names that hold it, then the rest (each in catalog order).
+     */
+    static List<CosmeticItem> search(String query) {
+        String q = query.toLowerCase(java.util.Locale.ROOT);
+        String[] words = q.split("\\s+");
+        List<CosmeticItem> a = new java.util.ArrayList<>(), b = new java.util.ArrayList<>(), c = new java.util.ArrayList<>();
+        for (CosmeticItem it : CosmeticsCatalog.all()) {
+            String name = it.name.toLowerCase(java.util.Locale.ROOT);
+            String hay = name + " " + it.slot.label.toLowerCase(java.util.Locale.ROOT) + " " + it.rarity.label.toLowerCase(java.util.Locale.ROOT)
+                    + " " + (it.partner == null ? "" : it.partner.toLowerCase(java.util.Locale.ROOT)) + " " + it.description.toLowerCase(java.util.Locale.ROOT);
+            boolean all = true;
+            for (String wd : words) if (!wd.isEmpty() && !hay.contains(wd)) { all = false; break; }
+            if (!all) continue;
+            if (name.startsWith(q)) a.add(it);
+            else if (name.contains(q)) b.add(it);
+            else c.add(it);
+        }
+        a.addAll(b);
+        a.addAll(c);
+        return a;
+    }
+
+    private void card(GuiGraphics ctx, CosmeticItem it, int x, int y, int w, int h, boolean searching) {
         boolean owned = Wardrobe.owns(it.id);
         Loadout.Worn worn = Wardrobe.equipped().get(it.slot);
         boolean wearing = worn != null && worn.id().equals(it.id) && owned;
@@ -403,7 +447,13 @@ public final class WardrobeScreen extends Screen {
         String id = "card:" + it.id;
         Surface.card(kit, id, x, y, x + w, y + h, false, true, null);
         try {
-            kit.hit(id, x, y, x + w, y + h, (b, mx, my) -> { if (b == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT) preview(it); }, true);
+            kit.hit(id, x, y, x + w, y + h, (b, mx, my) -> {
+                if (b != com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT) return;
+                // A search result from another slot: that slot becomes the open one, so the detail bar and the
+                // stage follow it (the search stays, so you can carry on looking).
+                if (it.slot != slot) { slot = it.slot; lastSlot = it.slot; trying = null; }
+                preview(it);
+            }, true);
             float hov = kit.anim(id + "#h", kit.hovered(id) ? 1f : 0f);
             if (kit.hovered(id)) focus = it;
             float sel = kit.anim(id + "#s", wearing || tryingThis ? 1f : 0f);
@@ -471,7 +521,10 @@ public final class WardrobeScreen extends Screen {
             // Status only when it says something: owned is the norm, so it has no chip.
             String chip = wearing ? "Wearing" : tryingThis ? (owned ? "Previewing" : "Trying on") : it.free() && !owned ? "Free" : owned ? null : "Locked";
             Badge.Tone tone = wearing ? Badge.Tone.ACCENT : tryingThis ? (owned ? Badge.Tone.NEUTRAL : Badge.Tone.WARN) : it.free() && !owned ? Badge.Tone.OK : Badge.Tone.NEUTRAL;
-            if (chip != null) Badge.draw(kit, x + 10, y + h - 18, chip, tone);
+            int cx2 = x + 10;
+            if (chip != null) cx2 += Badge.draw(kit, x + 10, y + h - 18, chip, tone) + 6;
+            // Search results mix slots: say which one each item is for.
+            if (searching) kit.textCentredY(it.slot.label, cx2, y + h - 18 + Badge.H / 2f, Tokens.N700, Role.SMALL);
         } finally {
             Surface.endCard(kit);
         }
@@ -747,7 +800,20 @@ public final class WardrobeScreen extends Screen {
             if (was && !picker.isOpen() && colorTarget != null && colorSlot != null) { applyColour(colorSlot, colorTarget.get()); colorTarget = null; }
             return r;
         }
+        if (input.key() == InputConstants.KEY_F && (input.hasControlDownWithQuirk() || (minecraft != null && minecraft.hasControlDown()))) {
+            kit.focus(SEARCH, false);
+            return true;
+        }
+        if (input.key() == InputConstants.KEY_ESCAPE && kit.isFocused(SEARCH)) {
+            if (!SearchField.text(kit, SEARCH).isEmpty()) SearchField.set(kit, SEARCH, "");
+            else kit.focus(null, false);
+            return true;
+        }
         if (kit.keyPressed(input.key(), input.modifiers())) return true;
+        if (input.key() == InputConstants.KEY_ESCAPE && !SearchField.text(kit, SEARCH).isEmpty()) {
+            SearchField.set(kit, SEARCH, "");
+            return true;
+        }
         if (input.key() == InputConstants.KEY_ESCAPE) {
             if (previewing() != null || previewEmote != null && slot == Slot.EMOTE) { trying = null; focus = null; previewEmote = null; return true; }
             onClose();
@@ -758,7 +824,13 @@ public final class WardrobeScreen extends Screen {
 
     @Override
     public boolean charTyped(CharacterEvent input) {
-        if (picker.isOpen() && picker.charTyped(input)) return true;
+        if (picker.isOpen()) return picker.charTyped(input);
+        // Typing anywhere starts a search (as in the Evade menu); a space alone does not.
+        if (input.isAllowedChatCharacter() && (kit.isFocused(SEARCH) || input.codepoint() != ' ')) {
+            if (!kit.isFocused(SEARCH)) kit.focus(SEARCH, false);
+            kit.charTyped(input.codepoint());
+            return true;
+        }
         return super.charTyped(input);
     }
 

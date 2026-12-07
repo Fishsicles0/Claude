@@ -26,6 +26,7 @@ public final class Slider {
      */
     public static void draw(Kit k, String id, int x, int y, int w, double value, double min, double max, double step,
                             String valueText, boolean enabled, DoubleConsumer onChange) {
+        if (k.speaking(id)) k.describe(id, valueText != null ? valueText : String.valueOf(Math.round(value * 100) / 100.0));
         int h = 16, tw = valueText != null ? w - VALUE_W - Tokens.S3 : w;
         int st = k.state(id, x, y, x + tw, y + h, enabled);
         boolean dis = (st & Kit.DISABLED) != 0, drag = (st & Kit.PRESSED) != 0;

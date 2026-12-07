@@ -217,7 +217,10 @@ public final class KeybindsScreen extends EvadePanelScreen {
     private static Cap k(String l, int code, float w) { return new Cap(l, code, w); }
     private static Cap gap(float w) { return new Cap("", GAP_CODE, w); }
 
-    /** A plain US layout (GLFW codes name keys by position, so this is right for any layout's positions). */
+    /**
+     * A US layout by position (GLFW codes name keys by position, so the positions are right on any keyboard); the
+     * printed labels come from the player's own layout (see {@link #capLabel}).
+     */
     private static final Cap[][] LAYOUT = {
             { k("Esc", 256), gap(.5f), k("F1", 290), k("F2", 291), k("F3", 292), k("F4", 293), gap(.5f),
               k("F5", 294), k("F6", 295), k("F7", 296), k("F8", 297), gap(.5f),
@@ -234,6 +237,25 @@ public final class KeybindsScreen extends EvadePanelScreen {
               k("LMB", KeySetting.mouseCode(0), .65f), k("RMB", KeySetting.mouseCode(1), .65f), k("MMB", KeySetting.mouseCode(2), .65f),
               k("M4", KeySetting.mouseCode(3), .65f), k("M5", KeySetting.mouseCode(4), .65f) },
     };
+    /** What each printable key says on this player's keyboard (AZERTY shows A where US has Q), read once a session. */
+    private static final java.util.Map<Integer, String> PRINTED = new java.util.HashMap<>();
+
+    /**
+     * The cap's label: for letters, digits and punctuation, the character the player's own keyboard layout puts on
+     * that key (GLFW's key name), so the map reads right on AZERTY, QWERTZ and the rest; the US label otherwise.
+     */
+    private static String capLabel(Cap c) {
+        if (c.code < 39 || c.code > 96) return c.label;
+        return PRINTED.computeIfAbsent(c.code, code -> {
+            try {
+                String n = org.lwjgl.glfw.GLFW.glfwGetKeyName(code, 0);
+                return n == null || n.isBlank() || n.length() > 2 ? c.label : n.toUpperCase(java.util.Locale.ROOT);
+            } catch (Throwable t) {
+                return c.label;
+            }
+        });
+    }
+
     private static final java.util.Set<Integer> ON_MAP = new java.util.HashSet<>();
     static { for (Cap[] row : LAYOUT) for (Cap c : row) if (c.code != GAP_CODE) ON_MAP.add(c.code); }
 
@@ -258,7 +280,7 @@ public final class KeybindsScreen extends EvadePanelScreen {
             float x = cx;
             for (Cap c : row) {
                 float w = c.w * u;
-                if (c.code != GAP_CODE) drawCap(ctx, c.label, c.code, on.get(c.code), shared.contains(c.code), Math.round(x),
+                if (c.code != GAP_CODE) drawCap(ctx, capLabel(c), c.code, on.get(c.code), shared.contains(c.code), Math.round(x),
                         y, Math.round(x + w) - gapPx, y + keyH, mx, my);
                 x += w;
             }
@@ -321,8 +343,11 @@ public final class KeybindsScreen extends EvadePanelScreen {
         if (on != null) for (Binding b : on) names.add(b.name() + (b.mods() != 0 ? " (" + b.keyText() + ")" : ""));
         String tip = names.isEmpty() ? label + ": free"
                 : names.size() <= 4 ? String.join(", ", names) : String.join(", ", names.subList(0, 3)) + " and " + (names.size() - 3) + " more";
-        kit.tooltip(id, tip, n == 0 ? null : shared ? "Shared: these can fire together. Click to list them." : "Click to list it below.", x1, y1, x2, y2);
+        if (listening != null) kit.tooltip(id, "Bind " + listening.name() + " to " + label, n == 0 ? "This key is free" : "Also on it: " + tip, x1, y1, x2, y2);
+        else kit.tooltip(id, tip, n == 0 ? null : shared ? "Shared: these can fire together. Click to list them." : "Click to list it below.", x1, y1, x2, y2);
         contentHit(id, x1, y1, x2, y2, btn -> {
+            // Waiting for a key: clicking a key on the map binds it, the same as pressing it.
+            if (listening != null) { bind(listening, code, 0); return; }
             pickedKey = picked || n == 0 ? Keys.NONE : code;
             scrollTarget = 0;
         });
@@ -524,7 +549,7 @@ public final class KeybindsScreen extends EvadePanelScreen {
         float mid = y + 15;
         String free = listening != null ? freeNearHand(3) : "";
         String hint = listening != null ? (free.isEmpty() ? "" : "Free and easy to reach: " + free + " · ")
-                + "Press a key · Ctrl, Shift or Alt with it for a combo · Esc cancels · Delete clears"
+                + (filter == 3 ? "Press a key or click one on the map" : "Press a key") + " · Ctrl, Shift or Alt with it for a combo · Esc cancels · Delete clears"
                 : "Each mod’s page has its key too, set to toggle or hold.";
         Icons.draw(ctx, listening != null ? "keyboard" : "info", x1, Math.round(mid - 6), 12, listening != null ? Tokens.A400 : Tokens.N600);
         kit.textCentredY(ellipsize(hint, Role.SMALL, x2 - x1 - 18), x1 + 18, mid, Tokens.N700, Role.SMALL);

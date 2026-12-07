@@ -106,6 +106,7 @@ public class ModuleManager {
         register(new ChatTabs());
         register(new SmoothChat());
         register(new ChatEmoji());
+        register(new net.evadeclient.module.misc.QuickToggles());
         // HUD
         register(new WatermarkHud());
         register(new ModuleListHud());

@@ -354,12 +354,18 @@ public final class ModsPage {
     /** Switch {@code mod}; switching it on "ignites" its row (a slanted light sweep and embers from the switch). */
     private void toggle(Module mod) {
         mod.toggle();
+        MenuState.markSeen(mod);
         int[] r = rects.get("row:" + mod.getName());
         if (mod.isEnabled() && r != null) Paint.igniteStart(host.kit(), "ig:" + mod.getName(), r, r[2] - Tokens.S4 - Toggle.MD_W / 2f, (r[1] + r[3]) / 2f);
     }
 
     /** The pin star after the name (gold when pinned, faint while the row is hovered). */
     private void star(Kit k, Module mod, int x, float cy, float hov) {
+        if (MenuState.isNew(mod)) {
+            // Added by an update and not looked at yet: a New badge until its page is opened or it is switched.
+            int bw = Badge.draw(k, x, Math.round(cy - Badge.H / 2f), "New", Badge.Tone.ACCENT);
+            x += bw + 6;
+        }
         boolean pinned = MenuState.isPinned(mod);
         if (!pinned && hov < 0.02f) return;
         String id = "star:" + mod.getName();
@@ -455,6 +461,7 @@ public final class ModsPage {
                 Theme.lerpColor(Theme.alpha(0xFFFFFFFF, 0.06f + 0.06f * hov), Theme.alpha(Tokens.A500, 0.75f), on), 1);
         if ((st & Kit.FOCUSED) != 0) Paint.focusRing(k, x, y, x + w, y + h, Tokens.R_MD, Tokens.FOCUS_RING);
         k.hit(id, x, y, x + w, y + h, bodyClick(mod), true);
+        if (k.speaking(id)) k.describe(id, (mod.isEnabled() ? "on" : "off") + (MenuState.isPinned(mod) ? ", pinned" : ""));
         rects.put(id, new int[]{x, y, x + w, y + h});
         float cy = y + h / 2f + press;
         int tx = x + Tokens.S5;
@@ -565,6 +572,7 @@ public final class ModsPage {
         }
         if ((st & Kit.FOCUSED) != 0) Paint.focusRing(k, x, y, x + w, y + h, Tokens.R_SM, Tokens.FOCUS_RING);
         k.hit(id, x, y, x + w, y + h, bodyClick(mod), true);
+        if (k.speaking(id)) k.describe(id, (mod.isEnabled() ? "on" : "off") + (MenuState.isPinned(mod) ? ", pinned" : ""));
         rects.put(id, new int[]{x, y, x + w, y + h});
         float cy = y + h / 2f;
         ModuleIcons.draw(k.ctx, mod, x + 8, Math.round(cy - 6), 12, Theme.lerpColor(Tokens.N700, Tokens.A400, on));
@@ -599,6 +607,7 @@ public final class ModsPage {
                 Paint.ring(k.ctx, x, y, x + w, y + h, Tokens.R_MD, Theme.alpha(Tokens.A500, 0.75f * on), 1);
             }
             k.hit(id, x, y, x + w, y + h, bodyClick(mod), true);
+        if (k.speaking(id)) k.describe(id, (mod.isEnabled() ? "on" : "off") + (MenuState.isPinned(mod) ? ", pinned" : ""));
             rects.put(id, new int[]{x, y, x + w, y + h});
             float hov = k.anim(id + "#h", k.hovered(id) ? 1f : 0f);
             int pad = Tokens.S5;

@@ -150,6 +150,7 @@ public final class MenuSidebar {
         k.textCentredY(host.fit(t.label, role, w - 32), x + 29, y + h / 2f, Theme.lerpColor(Tokens.N800, Tokens.N950, hov), role);
         if ((st & Kit.FOCUSED) != 0) Paint.focusRing(k, x, y, x + w, y + h, Tokens.R_SM, Tokens.FOCUS_RING);
         k.hit(id, x, y, x + w, y + h, t.action);
+        if (k.speaking(id)) k.describe(id, t.label + ", opens a screen");
         rects.put(id, new int[]{x, y, x + w, y + h});
     }
 

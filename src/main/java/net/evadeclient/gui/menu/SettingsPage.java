@@ -5,6 +5,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import net.evadeclient.EvadeClient;
 import net.evadeclient.gui.ItemListRow;
 import net.evadeclient.gui.Motion;
+import net.evadeclient.gui.kit.Badge;
 import net.evadeclient.gui.kit.Button;
 import net.evadeclient.gui.kit.Dropdown;
 import net.evadeclient.gui.kit.KeyChip;
@@ -37,6 +38,7 @@ import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.util.StringUtil;
 
+import net.evadeclient.module.HudElementModule;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -183,9 +185,13 @@ public final class SettingsPage {
 
     public void render(Kit k, Module mod, boolean modulePage) {
         build(mod);
+        lastPreviewShown = false;
         hoverSlider = null;
-        int cx = host.cx(), cw = host.cw(), top = host.top();
+        int cx = host.cx(), fullW = host.cw(), top = host.top();
         int listTop = top + 64, listBottom = host.cy() + host.ch();
+        // HUD widgets get a live preview beside their settings when the window is wide enough for both.
+        int pw = previewWidth(mod, modulePage, fullW);
+        int cw = pw > 0 ? fullW - pw - PREVIEW_GAP : fullW;
         MenuScroll scroll = host.scroll();
         int contentH = 0;
         for (Row r : rows) contentH += r.h;
@@ -233,8 +239,71 @@ public final class SettingsPage {
         scroll.chrome(k, "setbar", cx - 12, listTop, cx + cw, listBottom);
         k.barrier("set#top", cx - 12, top, cx + cw + 20, listTop, null);
         k.barrier("set#bottom", cx - 12, listBottom, cx + cw + 20, listBottom + 40, null);
-        header(k, mod, modulePage, cx, cw, top);
-        Paint.fadeLine(k.ctx, cx - 8, listTop - 6, cx + cw + 8, Theme.alpha(0xFFFFFFFF, 0.06f));
+        if (pw > 0) preview(k, (HudElementModule) mod, cx + cw + PREVIEW_GAP, listTop, pw, listBottom);
+        header(k, mod, modulePage, cx, fullW, top);
+        Paint.fadeLine(k.ctx, cx - 8, listTop - 6, cx + fullW + 8, Theme.alpha(0xFFFFFFFF, 0.06f));
+    }
+
+    private static final int PREVIEW_GAP = 16, PREVIEW_MIN_LIST = 400;
+
+    /** The live preview column's width for this page, or 0 for none (not a HUD widget, or too narrow). */
+    static int previewWidth(Module mod, boolean modulePage, int cw) {
+        if (!modulePage || !(mod instanceof HudElementModule)) return 0;
+        int pw = Math.max(160, Math.min(210, Math.round(cw * 0.27f)));
+        return cw - pw - PREVIEW_GAP >= PREVIEW_MIN_LIST ? pw : 0;
+    }
+
+    /** Test hook: whether the last frame drew a live preview, and whether the widget drew in it. */
+    public static boolean lastPreviewShown, lastPreviewDrawn;
+
+    /**
+     * The live preview: the widget drawn as it looks in game (its Scale, background, colours and font) over a small
+     * game-like backdrop, updating as you change its settings. A widget wider than the box is shrunk to fit and says
+     * so; a button under it opens the HUD editor on this widget.
+     */
+    private void preview(Kit k, HudElementModule hud, int x, int top, int w, int bottom) {
+        lastPreviewShown = true;
+        UiFont.caps(k.ctx, k.tr, "PREVIEW", x + 2, top + 6, Tokens.N700, Role.CAPS, 0.9f, k.smooth);
+        int bx1 = x, by1 = top + 20, bx2 = x + w, bh = Math.max(96, Math.min(150, Math.round(w * 0.62f))), by2 = by1 + bh;
+        if (by2 > bottom - 40) by2 = Math.max(by1 + 70, bottom - 40);
+        // Backdrop: a dusk sky over a grass line, so light and dark widgets both read the way they will in game.
+        Paint.rect(k.ctx, bx1, by1, bx2, by2, Tokens.R_SM, 0xFF2B3A52);
+        k.ctx.fillGradient(bx1 + 1, by1 + 1, bx2 - 1, by2 - (by2 - by1) / 4, 0xFF35507A, 0xFF7C93AE);
+        k.ctx.fillGradient(bx1 + 1, by2 - (by2 - by1) / 4, bx2 - 1, by2 - 1, 0xFF4E7A35, 0xFF33521F);
+        Paint.ring(k.ctx, bx1, by1, bx2, by2, Tokens.R_SM, Theme.alpha(0xFFFFFFFF, 0.08f), 1);
+        boolean on = hud.isEnabled();
+        float hs = Math.max(0.05f, hud.scale.getFloat());
+        float ww = Math.max(1, hud.previewW * hs), wh = Math.max(1, hud.previewH * hs);
+        float room = Math.min((bx2 - bx1 - 16) / ww, (by2 - by1 - 16) / wh);
+        float fit = Math.min(1f, room);
+        float dx = bx1 + (bx2 - bx1 - ww * fit) / 2f, dy = by1 + (by2 - by1 - wh * fit) / 2f;
+        k.ctx.enableScissor(bx1 + 1, by1 + 1, bx2 - 1, by2 - 1);
+        boolean drawn;
+        try {
+            drawn = hud.renderPreview(k.ctx, dx, dy, fit);
+        } finally {
+            k.ctx.disableScissor();
+        }
+        lastPreviewDrawn = drawn;
+        if (!drawn) {
+            String msg = "Join a world to see it";
+            k.text(msg, (bx1 + bx2 - k.width(msg, Role.SMALL)) / 2, (by1 + by2) / 2 - 4, 0xFFE8EDF4, Role.SMALL);
+        }
+        if (!on) {
+            // Off: dim the box and say how it will look once switched on.
+            Paint.rect(k.ctx, bx1, by1, bx2, by2, Tokens.R_SM, Theme.alpha(0xFF000000, 0.35f));
+            Badge.draw(k, bx1 + 8, by1 + 8, "Off", Badge.Tone.NEUTRAL);
+        }
+        int ty = by2 + 8;
+        String note = fit < 0.99f ? "Shown at " + Math.round(fit * 100) + "% to fit" : "Updates as you change it";
+        k.text(host.fit(note, Role.SMALL, w - 4), x + 2, ty, Tokens.N700, Role.SMALL);
+        ty += 16;
+        if (ty + 22 <= bottom) {
+            int bw = Math.min(w, Button.width(k, "Move it on screen", Button.Size.SM, "hud", false));
+            Button.draw(k, "preview#edit", x, ty, bw, Button.Size.SM, Button.Variant.GHOST, "Move it on screen", "hud", true,
+                    () -> net.minecraft.client.Minecraft.getInstance().setScreen(new net.evadeclient.gui.HudEditorScreen(net.minecraft.client.Minecraft.getInstance().screen)));
+            k.tooltip("preview#edit", "Open the HUD editor", "Drag " + hud.getName() + " where you want it, with snapping", x, ty, x + bw, ty + 20);
+        }
     }
 
     private void header(Kit k, Module mod, boolean modulePage, int cx, int cw, int top) {
@@ -334,6 +403,7 @@ public final class SettingsPage {
         try {
             if (r.dependent) Paint.rect(k.ctx, cx + 12, y + 4, cx + 13, y + r.h - 6, 0, Theme.alpha(0xFFFFFFFF, 0.08f));
             if (r.item instanceof Setting<?> st && changed(st)) Paint.circle(k.ctx, lx - 5, r.desc != null && !host.compactLayout() ? y + 11 : midY, 4, Tokens.A500);
+            if (k.speaking("row:" + rid) && r.item instanceof Setting<?> said) k.describe("row:" + rid, said.display());
             // The row itself: right-click its name / middle-click resets a changed setting.
             k.hit("row:" + rid, cx - 4, y, cx + cw, y + r.h - 2, (b, mx, my) -> {
                 if (r.item instanceof Setting<?> st && changed(st) && (b == InputConstants.MOUSE_BUTTON_MIDDLE || (b == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT && mx < lx + k.width(r.label, Role.BODY) + 8))) {

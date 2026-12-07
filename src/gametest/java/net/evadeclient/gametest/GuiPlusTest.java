@@ -1,0 +1,239 @@
+package net.evadeclient.gametest;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import net.evadeclient.EvadeClient;
+import net.evadeclient.cosmetics.WardrobeScreen;
+import net.evadeclient.gui.EvadeMenu;
+import net.evadeclient.gui.menu.MenuHistory;
+import net.evadeclient.gui.menu.SettingsPage;
+import net.evadeclient.module.client.ModuleListHud;
+import net.evadeclient.module.hud.FpsHud;
+import net.evadeclient.module.misc.TitleScreenModule;
+import net.evadeclient.module.mods.Zoom;
+import net.evadeclient.module.visuals.Fullbright;
+import net.evadeclient.setting.NumberSetting;
+import net.evadeclient.setting.Setting;
+import net.evadeclient.util.Notifications;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+
+/**
+ * The "better than every client" GUI rounds (Dec 2026): the live HUD preview on a HUD widget's settings page,
+ * Ctrl+Z / Ctrl+Y across everything changed in the menu, the Wardrobe's search, and the Module List leaving out
+ * the mods that are on in a fresh install. Screenshots are named guiplus-*. {@code -Devade.guiplusonly=true}
+ * runs only this.
+ */
+public final class GuiPlusTest {
+    private GuiPlusTest() {}
+
+    private static void check(boolean ok, String what) {
+        if (!ok) { if (SoftChecks.recordFailure(what)) return; throw new AssertionError("FAILED: " + what); }
+        EvadeClient.LOG.info("[gametest] PASS: {}", what);
+    }
+
+    private static void shot(ClientGameTestContext ctx, String name) {
+        ctx.runOnClient(c -> { c.getToastManager().clear(); Notifications.clear(); });
+        ctx.takeScreenshot("guiplus-" + name);
+    }
+
+    private static void ctrl(ClientGameTestContext ctx, int key, boolean shift) {
+        ctx.getInput().holdKey(InputConstants.KEY_LCONTROL);
+        if (shift) ctx.getInput().holdKey(InputConstants.KEY_LSHIFT);
+        ctx.getInput().pressKey(key);
+        if (shift) ctx.getInput().releaseKey(InputConstants.KEY_LSHIFT);
+        ctx.getInput().releaseKey(InputConstants.KEY_LCONTROL);
+        ctx.waitTicks(2);
+    }
+
+    public static void run(ClientGameTestContext ctx, TestSingleplayerContext sp) {
+        ctx.getInput().resizeWindow(1920, 1080);
+        ctx.runOnClient(c -> { c.options.guiScale().set(2); c.resizeDisplay(); });
+        ctx.waitTicks(3);
+        hudPreview(ctx);
+        undoRedo(ctx);
+        wardrobeSearch(ctx);
+        moduleList(ctx);
+        narration(ctx);
+        newBadge(ctx);
+        quickToggles(ctx);
+        ctx.setScreen(() -> null);
+        ctx.waitTicks(2);
+    }
+
+    private static void hudPreview(ClientGameTestContext ctx) {
+        FpsHud fps = ctx.computeOnClient(c -> EvadeClient.modules.get(FpsHud.class));
+        boolean was = ctx.computeOnClient(c -> fps.isEnabled());
+        ctx.runOnClient(c -> fps.setEnabled(true));
+        ctx.setScreen(() -> EvadeMenu.open(fps));
+        ctx.getInput().setCursorPos(200, 900);
+        ctx.waitTicks(8);
+        boolean[] r = ctx.computeOnClient(c -> new boolean[]{SettingsPage.lastPreviewShown, SettingsPage.lastPreviewDrawn});
+        check(r[0] && r[1], "A HUD widget's settings page shows a live preview of the widget (shown " + r[0] + ", drawn " + r[1] + ")");
+        shot(ctx, "hud-preview");
+        ctx.runOnClient(c -> fps.scale.set(2.5));
+        ctx.waitTicks(3);
+        shot(ctx, "hud-preview-big");
+        ctx.runOnClient(c -> { fps.scale.reset(); fps.setEnabled(false); });
+        ctx.waitTicks(3);
+        shot(ctx, "hud-preview-off");
+        ctx.setScreen(() -> EvadeMenu.open(EvadeClient.modules.get(Zoom.class)));
+        ctx.waitTicks(4);
+        boolean zoomShown = ctx.computeOnClient(c -> SettingsPage.lastPreviewShown);
+        check(!zoomShown, "A mod that is not a HUD widget gets no preview column");
+        // Small window: the preview steps aside so the settings keep their width.
+        ctx.getInput().resizeWindow(1280, 720);
+        ctx.runOnClient(c -> { c.options.guiScale().set(3); c.resizeDisplay(); });
+        ctx.setScreen(() -> EvadeMenu.open(fps));
+        ctx.waitTicks(6);
+        shot(ctx, "hud-preview-1280");
+        ctx.getInput().resizeWindow(1920, 1080);
+        ctx.runOnClient(c -> { c.options.guiScale().set(2); c.resizeDisplay(); fps.setEnabled(was); });
+        ctx.waitTicks(3);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static void undoRedo(ClientGameTestContext ctx) {
+        Fullbright fb = ctx.computeOnClient(c -> EvadeClient.modules.get(Fullbright.class));
+        Zoom zoom = ctx.computeOnClient(c -> EvadeClient.modules.get(Zoom.class));
+        NumberSetting n = ctx.computeOnClient(c -> {
+            for (Setting<?> s : zoom.getSettings()) if (s instanceof NumberSetting ns && !s.isHidden()) return ns;
+            return null;
+        });
+        boolean fbWas = ctx.computeOnClient(c -> fb.isEnabled());
+        double nWas = ctx.computeOnClient(c -> n.get());
+        ctx.setScreen(EvadeMenu::new);
+        ctx.waitTicks(4);
+        ctx.runOnClient(c -> MenuHistory.clearForTest());
+        ctx.runOnClient(c -> fb.toggle());
+        ctx.waitTicks(8); // past the 250 ms check and the merge window
+        ctx.runOnClient(c -> n.set(n.getMax()));
+        ctx.waitTicks(8);
+        int steps = ctx.computeOnClient(c -> { MenuHistory.check(); return MenuHistory.size(); });
+        String top = ctx.computeOnClient(c -> MenuHistory.topForTest());
+        check(steps == 2, "Menu history records a mod switched and a setting changed as separate steps (" + steps + ", newest " + top + ")");
+        ctrl(ctx, InputConstants.KEY_Z, false);
+        double afterOne = ctx.computeOnClient(c -> n.get());
+        String toasts = ctx.computeOnClient(c -> String.valueOf(Notifications.snapshot()));
+        EvadeClient.LOG.info("[gametest] after Ctrl+Z: {} toasts {}", afterOne, toasts);
+        check(afterOne == nWas && ctx.computeOnClient(c -> fb.isEnabled()) != fbWas,
+                "Ctrl+Z puts back the last change only (" + n.getName() + " " + afterOne + ", was " + nWas + ")");
+        shot(ctx, "undo-toast");
+        ctrl(ctx, InputConstants.KEY_Z, false);
+        check(ctx.computeOnClient(c -> fb.isEnabled()) == fbWas, "A second Ctrl+Z switches Fullbright back");
+        ctrl(ctx, InputConstants.KEY_Y, false);
+        check(ctx.computeOnClient(c -> fb.isEnabled()) != fbWas, "Ctrl+Y redoes it");
+        ctrl(ctx, InputConstants.KEY_Z, true);
+        ctx.runOnClient(c -> { fb.setEnabled(fbWas); n.set(nWas); EvadeClient.config.save(); });
+        ctx.setScreen(() -> null);
+        ctx.waitTicks(2);
+    }
+
+    private static void wardrobeSearch(ClientGameTestContext ctx) {
+        ctx.runOnClient(c -> {
+            net.evadeclient.cosmetics.Wardrobe.setTestMode(true);
+            net.evadeclient.cosmetics.CosmeticsCatalog.loadBundled();
+            net.evadeclient.module.misc.Cosmetics.get().setEnabled(true);
+            WardrobeScreen.openFromCurrent();
+        });
+        ctx.getInput().setCursorPos(40, 1000);
+        ctx.waitTicks(6);
+        ctx.getInput().typeChars("fire");
+        ctx.waitTicks(6);
+        int n = ctx.computeOnClient(c -> c.screen instanceof WardrobeScreen w ? w.lastResults : -2);
+        check(n > 0, "Typing on the Wardrobe searches every slot (\"fire\": " + n + " items)");
+        shot(ctx, "wardrobe-search");
+        ctx.getInput().typeChars("zzqx");
+        ctx.waitTicks(4);
+        int none = ctx.computeOnClient(c -> c.screen instanceof WardrobeScreen w ? w.lastResults : -2);
+        check(none == 0, "A search with no match says so (" + none + ")");
+        shot(ctx, "wardrobe-search-none");
+        ctx.getInput().pressKey(InputConstants.KEY_ESCAPE);
+        ctx.waitTicks(3);
+        boolean still = ctx.computeOnClient(c -> c.screen instanceof WardrobeScreen w && w.lastResults == -1);
+        check(still, "Esc clears the search first and keeps the Wardrobe open");
+        ctx.setScreen(() -> null);
+        ctx.waitTicks(2);
+    }
+
+    private static void moduleList(ClientGameTestContext ctx) {
+        boolean[] r = ctx.computeOnClient(c -> {
+            ModuleListHud list = EvadeClient.modules.get(ModuleListHud.class);
+            TitleScreenModule title = EvadeClient.modules.get(TitleScreenModule.class);
+            Fullbright fb = EvadeClient.modules.get(Fullbright.class);
+            boolean fbWas = fb.isEnabled(), titleWas = title.isEnabled();
+            title.setEnabled(true);
+            fb.setEnabled(true);
+            boolean hidesTitle = !list.listsForTest(title), listsFb = list.listsForTest(fb);
+            list.hideAlwaysOn.set(false);
+            boolean showsTitleWhenAsked = list.listsForTest(title);
+            list.hideAlwaysOn.reset();
+            fb.setEnabled(fbWas);
+            title.setEnabled(titleWas);
+            return new boolean[]{hidesTitle, listsFb, showsTitleWhenAsked};
+        });
+        check(r[0] && r[1] && r[2], "Module List leaves out always-on mods like Title Screen but lists Fullbright (and shows both when asked)");
+    }
+
+    private static void newBadge(ClientGameTestContext ctx) {
+        Fullbright fb = ctx.computeOnClient(c -> EvadeClient.modules.get(Fullbright.class));
+        ctx.runOnClient(c -> { net.evadeclient.config.MenuState.forgetForTest(fb); EvadeMenu.openAllForTest(); });
+        ctx.setScreen(EvadeMenu::new);
+        ctx.getInput().setCursorPos(200, 900);
+        ctx.waitTicks(6);
+        check(ctx.computeOnClient(c -> net.evadeclient.config.MenuState.isNew(fb)), "A mod an update added shows as New");
+        ctx.runOnClient(c -> { if (c.screen instanceof EvadeMenu m) m.searchForTest("fullbright"); });
+        ctx.waitTicks(6);
+        shot(ctx, "new-badge");
+        ctx.runOnClient(c -> { if (c.screen instanceof EvadeMenu m) m.openModule(fb); });
+        ctx.waitTicks(3);
+        check(!ctx.computeOnClient(c -> net.evadeclient.config.MenuState.isNew(fb)), "Opening its page clears the New badge");
+        ctx.setScreen(() -> null);
+        ctx.waitTicks(2);
+    }
+
+    private static void narration(ClientGameTestContext ctx) {
+        ctx.runOnClient(c -> net.evadeclient.gui.kit.Kit.lastSpoken = null);
+        ctx.setScreen(() -> EvadeMenu.open(EvadeClient.modules.get(Zoom.class)));
+        ctx.waitTicks(4);
+        for (int i = 0; i < 4; i++) { ctx.getInput().pressKey(InputConstants.KEY_TAB); ctx.waitTicks(2); }
+        String said = ctx.computeOnClient(c -> net.evadeclient.gui.kit.Kit.lastSpoken);
+        String foc = ctx.computeOnClient(c -> c.screen instanceof EvadeMenu m ? m.focusedForTest() : "not menu");
+        EvadeClient.LOG.info("[gametest] narration: focus {} said {}", foc, said);
+        check(said != null && !said.isBlank(), "Keyboard focus on a menu control gives the narrator its name and state (\"" + said + "\")");
+        shot(ctx, "keyboard-focus");
+        ctx.setScreen(() -> null);
+        ctx.waitTicks(2);
+    }
+
+    private static void quickToggles(ClientGameTestContext ctx) {
+        Fullbright fb = ctx.computeOnClient(c -> EvadeClient.modules.get(Fullbright.class));
+        boolean fbWas = ctx.computeOnClient(c -> fb.isEnabled());
+        java.util.List<String> pinsWas = ctx.computeOnClient(c -> {
+            java.util.List<String> out = new java.util.ArrayList<>();
+            for (var m : net.evadeclient.config.MenuState.pinnedModules()) out.add(m.getName());
+            return out;
+        });
+        ctx.runOnClient(c -> {
+            for (var m : EvadeClient.modules.all()) net.evadeclient.config.MenuState.setPinned(m, false);
+            String[] names = {"Fullbright", "Zoom", "Toggle Sprint", "No Fog", "FPS", "Keystrokes", "Hitboxes", "Waypoints"};
+            for (String n : names) for (var m : EvadeClient.modules.all()) if (m.getName().equals(n)) net.evadeclient.config.MenuState.setPinned(m, true);
+        });
+        ctx.setScreen(() -> null);
+        ctx.waitTicks(2);
+        ctx.runOnClient(c -> net.evadeclient.gui.QuickToggleScreen.open());
+        ctx.getInput().setCursorPos(960, 300); // point at the top wedge (slot 1)
+        ctx.waitTicks(8);
+        int n = ctx.computeOnClient(c -> c.screen instanceof net.evadeclient.gui.QuickToggleScreen q ? q.mods().size() : -1);
+        check(n == 8, "The quick toggle wheel holds the first eight pinned mods (" + n + ")");
+        shot(ctx, "quick-toggles");
+        ctx.runOnClient(c -> { if (c.screen instanceof net.evadeclient.gui.QuickToggleScreen q) q.pick(0); });
+        ctx.waitTicks(3);
+        boolean flipped = ctx.computeOnClient(c -> fb.isEnabled() != fbWas && c.screen == null);
+        check(flipped, "Picking a wedge switches that mod and closes the wheel");
+        ctx.runOnClient(c -> {
+            fb.setEnabled(fbWas);
+            for (var m : EvadeClient.modules.all()) net.evadeclient.config.MenuState.setPinned(m, pinsWas.contains(m.getName()));
+            EvadeClient.config.save();
+        });
+    }
+}

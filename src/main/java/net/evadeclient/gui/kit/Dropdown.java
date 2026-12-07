@@ -25,6 +25,7 @@ public final class Dropdown {
     /** A dropdown trigger at (x, y), {@code w} wide (at least 96). Picking calls {@code onPick} with the option. */
     public static void draw(Kit k, String id, int x, int y, int w, List<String> options, String selected, boolean enabled,
                             Consumer<String> onPick) {
+        if (k.speaking(id)) k.describe(id, selected + ", menu of " + options.size());
         w = Math.max(MIN_W, w);
         boolean open = id.equals(k.popup());
         int st = k.state(id, x, y, x + w, y + H, enabled);

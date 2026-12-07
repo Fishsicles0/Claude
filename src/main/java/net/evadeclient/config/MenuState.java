@@ -25,6 +25,9 @@ public final class MenuState {
     private static boolean tunePending;
     /** One-time hints already shown (e.g. the HUD editor's "Press ? for shortcuts"). */
     private static final Set<String> hintsSeen = new LinkedHashSet<>();
+    /** Every mod the player's menu has known, so mods added by an update can carry a New badge until looked at. */
+    private static final Set<String> known = new LinkedHashSet<>();
+    private static boolean knownLoaded;
     private static boolean loaded;
 
     private MenuState() {}
@@ -50,6 +53,11 @@ public final class MenuState {
             }
             setupDone = ConfigManager.bool(o.get("setupDone"), false);
             tunePending = ConfigManager.bool(o.get("tunePending"), false);
+            JsonElement kn = o.get("knownMods");
+            if (kn != null && kn.isJsonArray()) {
+                knownLoaded = true;
+                for (JsonElement e : kn.getAsJsonArray()) if (e.isJsonPrimitive() && known.size() < 1000) known.add(e.getAsString());
+            }
             JsonElement h = o.get("hintsSeen");
             if (h != null && h.isJsonArray()) {
                 for (JsonElement e : h.getAsJsonArray()) if (e.isJsonPrimitive() && hintsSeen.size() < 64) hintsSeen.add(e.getAsString());
@@ -69,11 +77,48 @@ public final class MenuState {
         JsonArray h = new JsonArray();
         hintsSeen.forEach(h::add);
         o.add("hintsSeen", h);
+        if (knownLoaded) {
+            JsonArray kn = new JsonArray();
+            known.forEach(kn::add);
+            o.add("knownMods", kn);
+        }
         try {
             ConfigManager.writeAtomic(file(), ConfigManager.pretty(o));
         } catch (Exception e) {
             EvadeClient.LOG.warn("Couldn't save {}", file(), e);
         }
+    }
+
+    // ------------------------------------------------------------------ new mods
+
+    /**
+     * Whether {@code m} arrived with an update the player hasn't looked at yet (New badge in the menu). The first
+     * time this runs (a fresh install, or the first version with badges) every mod counts as known, so only mods
+     * added later ever show as new.
+     */
+    public static boolean isNew(Module m) {
+        load();
+        if (m == null) return false;
+        if (!knownLoaded) {
+            knownLoaded = true;
+            if (EvadeClient.modules != null) for (Module x : EvadeClient.modules.all()) known.add(x.getName());
+            save();
+            return false;
+        }
+        return !known.contains(m.getName());
+    }
+
+    /** The player has looked at {@code m} (opened its page or switched it): its New badge goes. */
+    public static void markSeen(Module m) {
+        if (m == null || !isNew(m)) return;
+        known.add(m.getName());
+        save();
+    }
+
+    /** Test hook: forget that {@code m} was ever seen, as if an update had just added it. */
+    public static void forgetForTest(Module m) {
+        isNew(m);
+        known.remove(m.getName());
     }
 
     // ------------------------------------------------------------------ pinned mods
@@ -95,6 +140,17 @@ public final class MenuState {
 
     public static void setPinned(Module m, boolean pin) {
         if (isPinned(m) != pin) togglePin(m);
+    }
+
+    /** The pinned mods that exist, in the order they were pinned (the quick toggle wheel's order). */
+    public static java.util.List<Module> pinnedModules() {
+        load();
+        java.util.List<Module> out = new java.util.ArrayList<>();
+        if (EvadeClient.modules == null) return out;
+        for (String name : pinned) {
+            for (Module m : EvadeClient.modules.all()) if (m.getName().equals(name)) { out.add(m); break; }
+        }
+        return out;
     }
 
     /** How many mods are pinned (names of mods that no longer exist are not counted). */

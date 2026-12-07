@@ -169,6 +169,45 @@ public abstract class HudElementModule extends Module {
         }
     }
 
+    /**
+     * Draws the widget for the menu's live preview with its top-left at (x, y) and an extra {@code fit} factor on
+     * top of its own Scale, with its own background style and font, exactly as it looks in game. Returns false if
+     * it could not be drawn here (some widgets need a world).
+     */
+    /** The size the widget had in its last {@link #renderPreview} (unscaled), so the preview can centre it. */
+    public int previewW = 20, previewH = 10;
+
+    public boolean renderPreview(GuiGraphics ctx, float x, float y, float fit) {
+        float s = scale.getFloat() * fit;
+        // On its own here: the width it shares with a column of widgets in game (HudFlow) doesn't apply.
+        int keepMin = layoutMinWidth, keepW = width, keepH = height;
+        layoutMinWidth = 0;
+        ctx.pose().pushMatrix();
+        ctx.pose().translate(x, y);
+        ctx.pose().scale(s, s);
+        Theme.hudStyle = backgroundStyle.get();
+        Theme.hudOpacity = opacity.getFloat() / 100f;
+        Style outerSmooth = currentSmooth;
+        currentSmooth = smoothFont.get() ? hudFont(ctx) : null;
+        try {
+            render(ctx, 0, 0, true);
+            return true;
+        } catch (RuntimeException e) {
+            return false;
+        } finally {
+            layoutMinWidth = keepMin;
+            previewW = width;
+            previewH = height;
+            width = keepW;
+            height = keepH;
+            currentSmooth = outerSmooth;
+            empty = false;
+            Theme.hudStyle = "Evade";
+            Theme.hudOpacity = 1f;
+            ctx.pose().popMatrix();
+        }
+    }
+
     /** Visibility rules: hidden while a menu is open (chat excepted), or shown only around a fight. */
     public boolean shouldShow() {
         var screen = mc.screen;
