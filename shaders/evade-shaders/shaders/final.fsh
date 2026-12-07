@@ -70,6 +70,16 @@ void main() {
 #endif
 
     color *= EXPOSURE;
+#ifdef AUTO_EXPOSURE
+    // Eye adaptation from the light around the camera (smoothed over a few seconds by eyeBrightnessHalflife): up to
+    // 1.6x in a dark cave, none in daylight or by a torch. The night sky counts as dim, so nights brighten a little
+    // too. Not in the Nether or the End, whose fog and sky are graded for their own light.
+    if (isOverworld()) {
+        float sky = float(eyeBrightnessSmooth.y) / 240.0 * mix(0.3, 1.0, dayFactor());
+        float block = float(eyeBrightnessSmooth.x) / 240.0 * 0.85;
+        color *= mix(1.6, 1.0, smoothstep(0.04, 0.55, max(sky, block)));
+    }
+#endif
 #if TONEMAP == 0
     color = tonemapACES(color);
 #elif TONEMAP == 1

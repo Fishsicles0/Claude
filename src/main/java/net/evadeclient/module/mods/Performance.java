@@ -360,7 +360,7 @@ public class Performance extends Module {
             default -> { adaptCooldown = 20; step = 0.05; }
         }
         float[] window = FrameStats.framesWithin(1000);
-        if (window[0] < 5 || window[1] < 500) return; // not enough frames recorded yet
+        if (window[0] < 2 || window[1] < 500) return; // not enough frames yet (2 over half a second: 3 FPS needs help most)
         double fps = 1000.0 * window[0] / window[1];
 
         // The frame rate can't go past your Max Framerate (or the monitor with VSync): aim a little under that.

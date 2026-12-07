@@ -62,6 +62,7 @@ const bool shadowHardwareFiltering0 = true;
 #define BLOOM_STRENGTH 1.0               // [0.25 0.5 0.75 1.0 1.5 2.0]
 #define TONEMAP 0                        // [0 1 2]
 #define EXPOSURE 1.0                     // [0.6 0.7 0.8 0.9 1.0]
+#define AUTO_EXPOSURE                    // Eyes adjust: caves and dark rooms brighten a little over a few seconds
 #define SATURATION 1.05                  // [0.6 0.8 0.9 1.0 1.05 1.1 1.2 1.3 1.5]
 #define CONTRAST 1.0                     // [0.8 0.9 1.0 1.1 1.2]
 #define VIGNETTE                         // Slightly darker screen corners

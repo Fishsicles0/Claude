@@ -78,11 +78,13 @@ void main() {
     vec3 bmin = max(cmin, m1 - 1.25 * sigma), bmax = min(cmax, m1 + 1.25 * sigma);
     vec3 history = toYCoCg(compress(historyCatmullRom(prevUV)));
     history = clipToBox(history, bmin, bmax);
+    // A NaN or infinity in the history would stay forever as a black pixel: start that pixel again from this frame.
+    vec3 cur = toYCoCg(compress(current));
+    if (any(isnan(history)) || any(isinf(history))) history = cur;
 
     bool offscreen = any(lessThan(prevUV, vec2(0.0))) || any(greaterThan(prevUV, vec2(1.0)));
     vec2 motionPx = (uv - prevUV) * vec2(viewWidth, viewHeight);
     float weight = offscreen ? 0.0 : mix(0.9, 0.75, saturate(length(motionPx) / 12.0));
-    vec3 cur = toYCoCg(compress(current));
     vec3 result = expand(fromYCoCg(mix(cur, history, weight)));
     outColor = vec4(result, 1.0);
     outHistory = vec4(result, 1.0);
