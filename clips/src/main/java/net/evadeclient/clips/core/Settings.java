@@ -48,6 +48,11 @@ public final class Settings {
     /** Blank = best working encoder. */
     public String encoder = "";
     public boolean captureCursor = true;
+    /**
+     * Keeps clips smooth and on time: on built-in graphics, or when the PC falls behind while recording, capture
+     * drops to 720p 30 FPS for the session instead of writing stuttering clips that end late.
+     */
+    public boolean keepUp = true;
 
     // audio
     public boolean recordSystemAudio = true;
@@ -304,6 +309,9 @@ public final class Settings {
         }
         return new Settings();
     }
+
+    /** A copy, for changing what one capture uses without touching the saved settings. */
+    public synchronized Settings copy() { return GSON.fromJson(GSON.toJson(this), Settings.class); }
 
     public synchronized void save() {
         try {

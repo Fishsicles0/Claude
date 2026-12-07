@@ -7,6 +7,7 @@ import net.evadeclient.clips.core.Clip;
 import net.evadeclient.clips.core.EditSpec;
 import net.evadeclient.clips.core.Exporter;
 import net.evadeclient.clips.core.Ffmpeg;
+import net.evadeclient.clips.core.GpuInfo;
 import net.evadeclient.clips.core.Hotkeys;
 import net.evadeclient.clips.core.Library;
 import net.evadeclient.clips.core.Settings;
@@ -672,11 +673,62 @@ final class SelfTest {
     /** Checks for bugs that were found and fixed, so they stay fixed. One failing group doesn't stop the others. */
     private void regressionTests(Path dir) {
         guard("capture recovery", () -> captureRecoveryTests(dir));
+        guard("replay buffer keeps moving", () -> stallTests(dir));
         guard("broken ffmpeg download", this::brokenFfmpegTests);
         guard("global hotkeys", this::hotkeyTests);
         guard("library", () -> libraryTests(dir));
         guard("Discord webhook", this::webhookTest);
         guard("Minecraft only", () -> minecraftOnlyTests(dir));
+    }
+
+    /**
+     * Clips froze and replays missed the kill on a PC with AMD built-in graphics: its HEVC encoder wrote one keyframe
+     * and then none, so the buffer stopped at 5 s and later frames piled up. Capture must notice a stalled buffer and
+     * switch encoder, lower itself on built-in graphics, and come back after Windows takes the screen away.
+     */
+    private void stallTests(Path dir) throws Exception {
+        check(GpuInfo.integratedOnly(List.of("AMD Radeon(TM) 780M Graphics"))
+                        && GpuInfo.integratedOnly(List.of("AMD Radeon(TM) Graphics"))
+                        && GpuInfo.integratedOnly(List.of("Intel(R) UHD Graphics 770", "Parsec Virtual Display Adapter"))
+                        && GpuInfo.integratedOnly(List.of("Intel(R) Iris(R) Xe Graphics"))
+                        && GpuInfo.integratedOnly(List.of("Intel(R) Arc(TM) Graphics"))
+                        && !GpuInfo.integratedOnly(List.of("AMD Radeon(TM) Graphics", "NVIDIA GeForce RTX 4060 Laptop GPU"))
+                        && !GpuInfo.integratedOnly(List.of("AMD Radeon RX 7800 XT"))
+                        && !GpuInfo.integratedOnly(List.of("Intel(R) Arc(TM) A770 Graphics"))
+                        && !GpuInfo.integratedOnly(List.of("Microsoft Basic Display Adapter"))
+                        && !GpuInfo.integratedOnly(List.of()),
+                "built-in graphics are told apart from graphics cards (780M, UHD, Iris, Arc vs RTX, RX, Arc A770)");
+        check(CaptureEngine.accessLost("[Parsed_ddagrab_0 @ 0000] AcquireNextFrame failed: 887a0026")
+                        && CaptureEngine.accessLost("DXGI_ERROR_ACCESS_LOST") && !CaptureEngine.accessLost("[ddagrab @ 01] Failed to create device"),
+                "Windows taking the screen away (DXGI access lost) is recognised");
+        List<String> amf = Ffmpeg.liveEncoderArgs("hevc_amf", 2, 60, 1920, 1080);
+        check(amf.contains("-g") && amf.get(amf.indexOf("-g") + 1).equals("60") && amf.contains("-force_key_frames"),
+                "AMD capture asks for a keyframe every second " + amf.subList(amf.indexOf("-c:v"), amf.size()));
+
+        Settings ks = new Settings();
+        ks.clipsFolder = dir.resolve("stall").resolve("clips").toString();
+        ks.source = "test"; ks.fps = 30; ks.resolution = 720; ks.recordMic = false; ks.recordVoice = false;
+        ks.replaySeconds = 10; ks.hotkeySaveLong = "";
+        Library klib = new Library(ks);
+        klib.load();
+        CaptureEngine ke = new CaptureEngine(ks, klib);
+        CaptureEngine.testDropKeyframes = true;
+        CaptureEngine.startStallMs = 5000;
+        String first = CaptureEngine.previewEncoder(ks);
+        try {
+            ke.start();
+            long k0 = System.currentTimeMillis();
+            while (System.currentTimeMillis() - k0 < 30_000 && !(ke.producing() && ke.bufferedSeconds() >= 3)) Thread.sleep(250);
+            check(ke.producing() && ke.bufferedSeconds() >= 3 && CaptureEngine.NO_KEYFRAMES.contains(first),
+                    String.format("an encoder that stops making keyframes is replaced and the replay buffer moves again (%.1f s buffered after %.0f s, flagged %s)",
+                            ke.bufferedSeconds(), (System.currentTimeMillis() - k0) / 1000.0, CaptureEngine.NO_KEYFRAMES));
+        } finally {
+            CaptureEngine.testDropKeyframes = false;
+            CaptureEngine.startStallMs = 20_000;
+            CaptureEngine.NO_KEYFRAMES.clear();
+            ke.shutdown();
+            klib.shutdown();
+        }
     }
 
     /**

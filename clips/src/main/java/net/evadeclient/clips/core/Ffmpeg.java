@@ -770,6 +770,41 @@ public final class Ffmpeg {
         return liveEncoderArgs(enc, quality, fps, w, h, 0);
     }
 
+    /**
+     * AMD's encoder can ignore the usual keyframe options: on some drivers HEVC wrote one keyframe and then none for
+     * the rest of the session, so the one-second replay pieces never got cut and replays stopped at the first few
+     * seconds. These ask it outright for a full keyframe (an IDR, with the stream headers) every GOP, and turn a
+     * requested keyframe into an IDR. Only options this ffmpeg knows are added: an unknown one stops ffmpeg.
+     */
+    static List<String> amfKeyframeArgs(String enc, int gop) {
+        java.util.Set<String> has = encoderOptions(enc);
+        List<String> a = new ArrayList<>();
+        if (has.contains("forced_idr")) a.addAll(List.of("-forced_idr", "1"));
+        if (isHevc(enc)) {
+            if (has.contains("gops_per_idr")) a.addAll(List.of("-gops_per_idr", "1"));
+            if (has.contains("header_insertion_mode")) a.addAll(List.of("-header_insertion_mode", "idr"));
+        } else if (has.contains("header_spacing")) {
+            a.addAll(List.of("-header_spacing", String.valueOf(gop)));
+        }
+        if (has.contains("bf")) a.addAll(List.of("-bf", "0"));
+        return a;
+    }
+
+    private static final java.util.Map<String, java.util.Set<String>> ENCODER_OPTIONS = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final Pattern OPTION_LINE = Pattern.compile("^\\s+-(\\w+)\\s+<", Pattern.MULTILINE);
+
+    /** The private options an encoder takes ({@code ffmpeg -h encoder=...}), cached per ffmpeg and encoder. */
+    static java.util.Set<String> encoderOptions(String enc) {
+        String exe = ffmpeg();
+        if (exe == null) return java.util.Set.of();
+        return ENCODER_OPTIONS.computeIfAbsent(exe + "|" + enc, k -> {
+            java.util.Set<String> out = new java.util.HashSet<>();
+            java.util.regex.Matcher m = OPTION_LINE.matcher(capture(List.of(exe, "-hide_banner", "-h", "encoder=" + enc), 10));
+            while (m.find()) out.add(m.group(1));
+            return out;
+        });
+    }
+
     /** Like above with a fixed bitrate ceiling ({@code capOverride} bits/s, 0 = from the quality level). */
     public static List<String> liveEncoderArgs(String enc, int quality, int fps, int w, int h, long capOverride) {
         int gop = Math.max(1, fps); // one keyframe a second, so replays can be cut on any second
@@ -781,7 +816,10 @@ public final class Ffmpeg {
         switch (base) {
             case "_nvenc" -> a.addAll(List.of("-preset", "p4", "-tune", "ll", "-rc", "vbr", "-cq", String.valueOf(new int[]{30, 24, 19}[q]),
                     "-b:v", avg, "-maxrate", maxrate, "-bufsize", bufsize));
-            case "_amf" -> a.addAll(List.of("-quality", "speed", "-rc", "vbr_peak", "-b:v", avg, "-maxrate", maxrate, "-bufsize", bufsize));
+            case "_amf" -> {
+                a.addAll(List.of("-quality", "speed", "-rc", "vbr_peak", "-b:v", avg, "-maxrate", maxrate, "-bufsize", bufsize));
+                a.addAll(amfKeyframeArgs(enc, gop));
+            }
             case "_qsv" -> a.addAll(List.of("-preset", "veryfast", "-b:v", avg, "-maxrate", maxrate, "-bufsize", bufsize));
             case "_videotoolbox" -> a.addAll(List.of("-realtime", "1", "-b:v", avg, "-maxrate", maxrate, "-bufsize", bufsize));
             case "_vaapi" -> a.addAll(List.of("-rc_mode", "VBR", "-b:v", avg, "-maxrate", maxrate, "-bufsize", bufsize));

@@ -100,13 +100,66 @@ public final class CaptureEngine {
             case "h264" -> "h264";
             default -> Ffmpeg.hardwareHevc(true) ? "hevc" : "h264";
         };
-        List<String> usable = Ffmpeg.captureEncoders(codec);
+        List<String> usable = new ArrayList<>(Ffmpeg.captureEncoders(codec));
+        usable.removeAll(NO_KEYFRAMES);
+        // A GPU's HEVC encoder that let the buffer stall: its H.264 encoder rather than HEVC on the CPU.
+        if (codec.equals("hevc") && usable.stream().allMatch(e -> e.startsWith("lib"))) {
+            List<String> h264 = new ArrayList<>(Ffmpeg.captureEncoders("h264"));
+            h264.removeAll(NO_KEYFRAMES);
+            if (!h264.isEmpty()) usable = h264;
+        }
+        if (usable.isEmpty()) usable = Ffmpeg.captureEncoders(codec);
         if (!s.encoder.isBlank() && usable.contains(s.encoder)) return s.encoder;
         return usable.get(0);
     }
 
+    /**
+     * Encoders that let the replay buffer stall this session (wrote video but no keyframes, so no one-second pieces
+     * got cut): capture uses another one until the app restarts.
+     */
+    public static final java.util.Set<String> NO_KEYFRAMES = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /** No new replay piece for this long while live means the encoder or the screen grab has stalled. */
+    static final long STALL_MS = 6000;
+    /** No first replay piece this long after starting, while video is being written, is a stall too. */
+    public static volatile long startStallMs = 20_000;
+    /** Self-test only: the next capture's encoder makes no keyframes after the first (as AMD's HEVC did). */
+    public static volatile boolean testDropKeyframes;
+    /** Settings the running capture uses: the saved ones, or 720p 30 FPS while keeping up ({@link Settings#keepUp}). */
+    private Settings live;
+    /** The PC fell behind this session, so capture runs at 720p 30 FPS until the app restarts. */
+    private boolean fellBehind;
+    /** Why the running capture was lowered to 720p 30 FPS ("" = it wasn't). */
+    private String lightReason = "";
+    private long liveSince, lastCatchUp;
+    private int stallRestarts;
+    /** When to try starting capture again after Windows took the screen away (0 = no retry planned). */
+    private long retryAt;
+    private int retries;
+
+    /**
+     * What this capture should use. With {@link Settings#keepUp}, built-in graphics or a PC that fell behind
+     * records at 720p 30 FPS: smooth, on-time clips beat sharp ones that stutter and miss the moment.
+     */
+    private Settings effective(boolean builtInGraphics) {
+        Settings e = settings.copy();
+        lightReason = "";
+        if (!settings.keepUp || settings.source.startsWith("test")) return e;
+        boolean heavy = e.resolution == 0 || e.resolution > 720 || e.fps > 30;
+        if (!heavy) return e;
+        if (fellBehind) lightReason = "your PC fell behind";
+        else if (builtInGraphics) lightReason = "built-in graphics";
+        else return e;
+        e.resolution = 720;
+        e.fps = Math.min(e.fps, 30);
+        return e;
+    }
+
+    /** Settings of the running capture (the saved ones until it starts). */
+    private Settings live() { Settings l = live; return l != null ? l : settings; }
+
     /** Bitrate ceiling currently in use (bits/s), or 0 when capture is off. */
-    public synchronized long capBits() { return encoder.isEmpty() ? 0 : Ffmpeg.liveCapBits(encoder, settings.quality, settings.fps, outW, outH); }
+    public synchronized long capBits() { return encoder.isEmpty() ? 0 : Ffmpeg.liveCapBits(encoder, settings.quality, live().fps, outW, outH); }
     private volatile State state = State.OFF;
     private volatile String message = "";
     /** A message that survives state changes until this time (0 = none). */
@@ -127,6 +180,14 @@ public final class CaptureEngine {
     private final ArrayDeque<long[]> progress = new ArrayDeque<>(); // {wall ms, output µs}
     private long slowSince;
     private volatile boolean slow;
+    /** The video trails the clock by this much more than at the start: capture is falling behind. */
+    static final long BEHIND_US = 3_000_000;
+    /** This share of copied (repeated) frames over 10 s counts as stuttering. */
+    static final int CHOPPY_DUP_PERCENT = 35;
+    private long lagFloorUs = Long.MAX_VALUE;
+    private volatile boolean behind, choppy;
+    private long[] dupMark;
+    private long frames, dups;
 
     // recording
     private boolean recording;
@@ -175,11 +236,16 @@ public final class CaptureEngine {
         if (!Ffmpeg.available()) throw new IOException("ffmpeg was not found. Install it or set its location in Settings.");
         // The slow parts (encoder probe, audio devices, finding the Minecraft window) run before taking the lock, so
         // the Record page never waits on them.
-        String enc = pickEncoder(settings);
+        // Asks Windows once (a second or two, then cached), outside the lock.
+        boolean builtIn = settings.keepUp && !settings.source.startsWith("test") && GpuInfo.integratedOnly();
+        Settings eff;
+        synchronized (this) { eff = effective(builtIn); }
+        String enc = pickEncoder(eff);
         CaptureSource.Window title = Ffmpeg.WINDOWS && !settings.source.startsWith("test") ? CaptureSource.findWindow(CaptureSource.MINECRAFT_WINDOW) : null;
-        CaptureSource.Inputs in = CaptureSource.build(settings, enc, title);
+        CaptureSource.Inputs in = CaptureSource.build(eff, enc, title);
         synchronized (this) {
             if (closed || (process != null && process.isAlive())) return;
+            live = eff;
             launch(enc, title, in);
         }
     }
@@ -208,6 +274,11 @@ public final class CaptureEngine {
             progress.clear();
             slowSince = 0;
             slow = false;
+            lagFloorUs = Long.MAX_VALUE;
+            behind = false;
+            choppy = false;
+            dupMark = null;
+            frames = dups = 0;
         }
 
         encoder = enc;
@@ -285,8 +356,17 @@ public final class CaptureEngine {
         }
         args.addAll(List.of("-filter_complex", fc, "-map", "[v]"));
         for (String l : maps) args.addAll(List.of("-map", l));
-        args.addAll(Ffmpeg.liveEncoderArgs(encoder, settings.quality, settings.fps, in.outW(), in.outH(), (long) (mbps * 1_000_000)));
-        args.addAll(List.of("-r", String.valueOf(settings.fps)));
+        args.addAll(Ffmpeg.liveEncoderArgs(encoder, settings.quality, live().fps, in.outW(), in.outH(), (long) (mbps * 1_000_000)));
+        args.addAll(List.of("-r", String.valueOf(live().fps)));
+        if (withProgress && testDropKeyframes) {
+            testDropKeyframes = false;
+            int f = args.indexOf("-force_key_frames");
+            args.remove(f + 1);
+            args.remove(f);
+            args.set(args.indexOf("-g") + 1, "100000");
+            args.set(args.indexOf("-keyint_min") + 1, "100000");
+            args.addAll(List.of("-sc_threshold", "0"));
+        }
         // Say which colours the video uses (CaptureSource converts with BT.709), so every player shows them the same.
         if (CaptureSource.rgbSource(settings)) args.addAll(List.of("-colorspace", "bt709", "-color_primaries", "bt709",
                 "-color_trc", "bt709", "-color_range", "tv"));
@@ -559,7 +639,10 @@ public final class CaptureEngine {
     private void tick() {
         try {
             synchronized (this) {
-                if (process == null) return;
+                if (process == null) {
+                    retryIfDue();
+                    return;
+                }
                 readSegmentList();
                 long now = System.currentTimeMillis();
                 if (!process.isAlive() && !stopping) {
@@ -573,7 +656,12 @@ public final class CaptureEngine {
                     noticeUntil = 0;
                     message = why.isBlank() ? "Capture stopped unexpectedly" : why;
                     System.err.println("[clips] capture died: " + Ffmpeg.tail(full));
-                    if (ddagrab && neverLive && ddagrabError(full)) {
+                    if (ddagrab && accessLost(full)) {
+                        // Windows took the screen away for a moment (lock screen, a permission prompt, a fullscreen or
+                        // display change). That's not Desktop Duplication failing for good: try again shortly.
+                        retryAt = now + Math.min(15_000, 2000L << Math.min(3, retries));
+                        message = "Screen capture paused while Windows switched screens; restarting...";
+                    } else if (ddagrab && neverLive && ddagrabError(full)) {
                         // Desktop Duplication doesn't work on this PC (it never produced a frame): record the
                         // Minecraft window with GDI instead. A failure later on (e.g. a fullscreen mode switch) just
                         // restarts Desktop Duplication below.
@@ -607,15 +695,28 @@ public final class CaptureEngine {
                         } catch (IOException e) {
                             state = State.ERROR;
                             message = e.getMessage();
+                            retryAt = now + 15_000;
                         }
+                    } else if (!neverLive && retries < 10) {
+                        // It ran fine before: keep trying now and then rather than leave replays off for the session.
+                        retryAt = now + 30_000;
                     }
+                } else if (process.isAlive() && !stopping && stalled(now)) {
+                    restartStalled(now);
                 } else if (state == State.STARTING && !segments.isEmpty()) {
                     state = State.LIVE;
+                    liveSince = now;
                     if (now >= noticeUntil) { noticeUntil = 0; message = ""; }
+                    if (!lightReason.isEmpty()) notice("Recording at 720p 30 FPS because of " + lightReason
+                            + ", so clips stay smooth and on time (Keep clips smooth, under Advanced)", 15_000);
                     restarts = 0;
+                    retries = 0;
                 } else if (state == State.STARTING && now - startedWall > 15000) {
                     message = "Waiting for the first frames... " + Ffmpeg.tail(log.toString());
+                } else if (state == State.LIVE && (behind || choppy)) {
+                    catchUp(now);
                 }
+                if (state == State.LIVE && now - liveSince > 60_000) stallRestarts = 0;
                 if (recording && !recordingStopping) checkRecordingEncoder(now);
                 if (recording && recProcess == null) appendToRecording(false);
                 prune();
@@ -625,6 +726,107 @@ public final class CaptureEngine {
             System.err.println("[clips] capture tick: " + e);
         }
         fire();
+    }
+
+    /** Whether an ffmpeg log shows Windows taking the screen away from Desktop Duplication (DXGI "access lost"). */
+    public static boolean accessLost(String log) {
+        String l = log.toLowerCase(java.util.Locale.ROOT);
+        return l.contains("access lost") || l.contains("access_lost") || l.contains("887a0026");
+    }
+
+    /**
+     * No new replay piece for {@link #STALL_MS} while live (or none at all 20 s after starting while video is being
+     * written): the buffer has stopped moving, so a replay saved now would miss everything since.
+     */
+    private boolean stalled(long now) {
+        if (state == State.LIVE) return now - lastSegmentWall > STALL_MS;
+        return state == State.STARTING && segments.isEmpty() && now - startedWall > startStallMs && writingBytes() > 0;
+    }
+
+    /** Size of the replay piece ffmpeg is writing now. */
+    private long writingBytes() {
+        return bufferDir == null ? 0 : size(bufferDir.resolve(String.format(java.util.Locale.ROOT, "seg%06d.ts", nextSegmentIndex)));
+    }
+
+    /**
+     * Restarts a stalled capture. If video was still being written, the encoder stopped making keyframes (the
+     * pieces are cut only at one): another encoder takes over for the rest of the session. Otherwise the grab
+     * itself hung (e.g. Windows took the screen away): a plain restart.
+     */
+    private void restartStalled(long now) {
+        boolean noKeyframes = writingBytes() > 256 * 1024;
+        String was = encoder;
+        if (noKeyframes) NO_KEYFRAMES.add(encoder);
+        System.err.println("[clips] replay buffer stalled (" + (noKeyframes ? "no keyframes from " + was : "no new video")
+                + "); restarting capture: " + Ffmpeg.tail(log.toString()));
+        if (stallRestarts++ >= 4) {
+            kill();
+            state = State.ERROR;
+            message = "Instant replay keeps stalling on this PC. Try Codec: H.264 or the Smooth preset.";
+            retryAt = now + 60_000;
+            return;
+        }
+        kill();
+        try {
+            start();
+            notice(noKeyframes ? "Replays had stopped updating (" + Ffmpeg.encoderLabel(was) + " stopped making keyframes); switched to "
+                    + Ffmpeg.encoderLabel(encoder) : "Replays had stopped updating; capture restarted", 15_000);
+        } catch (IOException e) {
+            state = State.ERROR;
+            message = e.getMessage();
+            retryAt = now + 15_000;
+        }
+    }
+
+    /**
+     * Capture fell seconds behind the clock or is mostly repeating frames: restart it (dropping the queued frames,
+     * so replays end at the key press again) and, with Keep clips smooth, at 720p 30 FPS from now on.
+     */
+    private void catchUp(long now) {
+        boolean wasBehind = behind;
+        synchronized (progress) { behind = false; choppy = false; }
+        boolean lower = settings.keepUp && !settings.source.startsWith("test") && !fellBehind
+                && (live().resolution == 0 || live().resolution > 720 || live().fps > 30);
+        if (!lower && (!wasBehind || now - lastCatchUp < 60_000)) return;
+        lastCatchUp = now;
+        if (lower) fellBehind = true;
+        System.err.println("[clips] capture " + (wasBehind ? "fell behind" : "is stuttering") + "; restarting" + (lower ? " at 720p 30 FPS" : ""));
+        kill();
+        try {
+            start();
+            notice(lower ? "Your PC couldn't keep up, so clips now record at 720p 30 FPS to stay smooth and on time"
+                    : "Capture had fallen behind; restarted so replays end at the moment you press the key", 15_000);
+        } catch (IOException e) {
+            state = State.ERROR;
+            message = e.getMessage();
+            retryAt = now + 15_000;
+        }
+    }
+
+    /** Ends the running capture at once (it's stuck or behind, so there's nothing worth flushing). */
+    private void kill() {
+        Process p = process;
+        if (p == null) return;
+        stopping = true;
+        p.destroyForcibly();
+        try { p.waitFor(3, TimeUnit.SECONDS); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+        try { readSegmentList(); } catch (IOException ignored) {}
+        process = null;
+        deletePid(CAPTURE_PID);
+        stopping = false;
+    }
+
+    /** Starts capture again once a planned retry is due (see {@link #retryAt}). */
+    private void retryIfDue() {
+        if (retryAt == 0 || closed || System.currentTimeMillis() < retryAt || state != State.ERROR) return;
+        retryAt = 0;
+        retries++;
+        try {
+            start();
+        } catch (IOException e) {
+            message = e.getMessage();
+            if (retries < 10) retryAt = System.currentTimeMillis() + Math.min(30_000, 2000L << Math.min(4, retries));
+        }
     }
 
     /** Shows {@code text} for {@code millis}, whatever the state does meanwhile. */
@@ -711,6 +913,15 @@ public final class CaptureEngine {
      * few seconds is worked out from out_time instead; below 0.95x for 10 s means frames are falling behind.
      */
     private void onProgress(int generation, String line) {
+        if (line.startsWith("frame=") || line.startsWith("dup_frames=")) {
+            long v;
+            try { v = Long.parseLong(line.substring(line.indexOf('=') + 1).trim()); } catch (NumberFormatException e) { return; }
+            synchronized (progress) {
+                if (generation != captureGeneration) return;
+                if (line.charAt(0) == 'f') frames = v; else dups = v;
+            }
+            return;
+        }
         if (!line.startsWith("out_time_us=") && !line.startsWith("out_time_ms=")) return;
         long us;
         try { us = Long.parseLong(line.substring(line.indexOf('=') + 1).trim()); } catch (NumberFormatException e) { return; }
@@ -718,6 +929,19 @@ public final class CaptureEngine {
         synchronized (progress) {
             if (generation != captureGeneration) return; // an old capture's report
             if (now - startedWall < 8000) return; // the first seconds are bursty
+            // How far the written video trails the clock. It settles at a small constant (start-up); growing past
+            // that means frames are queueing up faster than they're encoded: replays then end seconds before the
+            // key press, and memory fills with raw frames until ffmpeg dies.
+            long lag = (now - startedWall) * 1000 - us;
+            lagFloorUs = Math.min(lagFloorUs, lag);
+            if (lag - lagFloorUs > BEHIND_US) behind = true;
+            // Copies of the last frame standing in for frames the grab didn't get: a third or more is visible stutter.
+            if (dupMark == null) dupMark = new long[]{now, frames, dups};
+            else if (now - dupMark[0] >= 10_000) {
+                long f = frames - dupMark[1], d = dups - dupMark[2];
+                if (f > 0 && d * 100 >= f * CHOPPY_DUP_PERCENT) choppy = true;
+                dupMark = new long[]{now, frames, dups};
+            }
             long[] newest = progress.peekLast();
             if (newest != null && now - newest[0] < 900) return;
             progress.addLast(new long[]{now, us});
@@ -908,7 +1132,7 @@ public final class CaptureEngine {
             Files.createDirectories(dir);
             Path out = Library.unique(dir, Library.safe(name) + ".png");
             // Output seeking: every frame is decoded, only the one ~2 frames before the end is written.
-            double at = Math.max(0, last.length() - 2.0 / Math.max(1, settings.fps));
+            double at = Math.max(0, last.length() - 2.0 / Math.max(1, live().fps));
             Ffmpeg.run(List.of("-i", tmp.toString(), "-ss", Library.fmt(at), "-frames:v", "1", "-update", "1", out.toString()));
             if (!Files.exists(out) || Files.size(out) == 0) throw new IOException("No picture came out of the replay buffer");
             return out;
@@ -976,7 +1200,7 @@ public final class CaptureEngine {
         recVerified = false;
         if (settings.recordBitrateMbps > 0 && settings.recordBitrateMbps != settings.replayBitrateMbps) {
             // Recordings have their own bitrate: a second encode writes the recording directly (crash-safe TS).
-            CaptureSource.Inputs in = CaptureSource.build(settings, encoder, window);
+            CaptureSource.Inputs in = CaptureSource.build(live(), encoder, window);
             List<String> args = captureArgs(in, settings.recordBitrateMbps, false);
             args.addAll(List.of("-f", "mpegts", recordingTs.toString()));
             synchronized (recLog) { recLog.setLength(0); }

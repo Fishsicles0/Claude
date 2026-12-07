@@ -99,6 +99,7 @@ public final class RecordPanel extends JPanel {
     private final JComboBox<String> micDevice = new JComboBox<>();
     private final JSlider micVol = new JSlider(0, 200, 100);
     private final JCheckBox micClean = new JCheckBox("Remove background noise from the mic (fans, keyboard clicks, hiss)");
+    private final JCheckBox keepUp = new JCheckBox("Keep clips smooth: 720p 30 FPS on built-in graphics or when the PC falls behind");
     private final JCheckBox voice = new Switch("Voice chat");
     private final JComboBox<String> voiceDevice = new JComboBox<>();
     /** Replay lengths offered (a length set elsewhere is added to the list). */
@@ -516,6 +517,9 @@ public final class RecordPanel extends JPanel {
         micClean.setOpaque(false);
         micClean.setToolTipText("Learns the steady noise around you and takes it out, keeping your voice. Applied while recording");
         full(advanced, micClean);
+        keepUp.setOpaque(false);
+        keepUp.setToolTipText("Stuttering clips that end after the moment are worse than slightly softer ones. Turn off to always record at the size and FPS above");
+        full(advanced, keepUp);
         voiceDevice.setToolTipText(Ffmpeg.WINDOWS ? "Automatic records Discord, TeamSpeak or Mumble straight from the app (Windows 10 2022 or newer). Pick a device only if you route voice chat through a virtual cable"
                 : "Set your chat app's output to a virtual cable (e.g. BlackHole) and pick it here, so friends' voices can be muted per clip");
         line(advanced, "Voice chat", voiceDevice);
@@ -689,6 +693,7 @@ public final class RecordPanel extends JPanel {
             mic.setSelected(s.recordMic);
             micVol.setValue((int) Math.round(s.micVolume * 100));
             micClean.setSelected(s.micNoiseRemoval);
+            keepUp.setSelected(s.keepUp);
             voice.setSelected(s.recordVoice);
             loadReplayLengths(s.replaySeconds);
             for (int i = 0; i < POST_ROLLS.length; i++) if (POST_ROLLS[i] == s.replayAfterSeconds) postRoll.setSelected(i);
@@ -870,6 +875,7 @@ public final class RecordPanel extends JPanel {
             if (devicesLoaded) s.micDevice = deviceId(micDevice);
             s.micVolume = micVol.getValue() / 100.0;
             s.micNoiseRemoval = micClean.isSelected();
+            s.keepUp = keepUp.isSelected();
             s.recordVoice = voice.isSelected();
             if (devicesLoaded) s.voiceDevice = deviceId(voiceDevice);
             s.save();
@@ -893,7 +899,7 @@ public final class RecordPanel extends JPanel {
             }, "voice-mic").start();
         };
         for (JComboBox<?> b : List.of(fps, res, quality, codec, encoder, replayRate, recordRate, sysDevice, micDevice, voiceDevice)) b.addActionListener(e -> apply.run());
-        for (JCheckBox b : List.of(cursor, sysAudio, mic, voice, gameOnly, micClean)) b.addActionListener(e -> apply.run());
+        for (JCheckBox b : List.of(cursor, sysAudio, mic, voice, gameOnly, micClean, keepUp)) b.addActionListener(e -> apply.run());
         micVol.addChangeListener(e -> { if (!micVol.getValueIsAdjusting()) apply.run(); });
         postRoll.onPick(i -> {
             if (loading) return;

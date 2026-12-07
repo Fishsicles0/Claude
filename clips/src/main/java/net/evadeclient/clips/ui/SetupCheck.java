@@ -237,6 +237,15 @@ public final class SetupCheck extends JPanel {
             boolean gpu = !best.isEmpty() && !best.startsWith("lib");
             if (gpu) out.add(new Item(Level.OK, "Recording uses your graphics card", Ffmpeg.encoderLabel(CaptureEngine.previewEncoder(s)).replace(" (GPU)", "")
                     + ", so Minecraft keeps its FPS while you record."));
+            // Built-in graphics runs the game and the recorder on one chip: 1080p 60 there stutters and ends late.
+            boolean heavyCapture = s.resolution == 0 || s.resolution > 720 || s.fps > 30;
+            if (gpu && heavyCapture && !test && net.evadeclient.clips.core.GpuInfo.integratedOnly()) {
+                if (s.keepUp) out.add(new Item(Level.INFO, "Built-in graphics",
+                        "Clips record at 720p 30 FPS on this PC so the game and your clips stay smooth (Keep clips smooth, under Advanced)."));
+                else out.add(new Item(Level.WARN, "Built-in graphics",
+                        "1080p or 60 FPS on built-in graphics makes clips stutter and end late. The Smooth preset fixes it.",
+                        "Use Smooth", useLightPreset));
+            }
             else {
                 boolean heavy = s.resolution == 0 || s.resolution > 720 || s.fps > 30;
                 out.add(new Item(heavy ? Level.WARN : Level.OK, "Recording uses your processor",
