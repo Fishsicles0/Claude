@@ -115,6 +115,8 @@ public final class ModuleIcons {
         put("info", "Tech Info");
         put("hub:watermark", "Watermark");
         put("settings", "Client Settings");
+        put("profiles", "Profile Game Settings");
+        put("hub:wedge", "Minimal Mode");
         put("hub:trophy", "Hypixel Stats");
         put("hub:bulb", "Light Overlay");
         put("profiles", "Nick Hider");
