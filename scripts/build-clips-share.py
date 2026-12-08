@@ -16,6 +16,7 @@ the two sites can't show different files or checksums for the same version.
 import hashlib
 import json
 import pathlib
+import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -130,6 +131,23 @@ for k, v in {"{{VERSION}}": dl["version"], "{{SIZE_EXE}}": dl["windows"]["size"]
     body = body.replace(k, v)
 if "{{" in body:
     sys.exit("build-clips-share: unfilled placeholder in landing.html: " + body[body.index("{{"):][:40])
+
+
+def responsive(m: re.Match) -> str:
+    """Screenshots load lazily, and those the main site build gave a half-width copy (site/assets/NAME-half.webp,
+    synced by sync-assets.sh) get a srcset, so a phone fetches about a quarter of the bytes."""
+    tag = m.group(0)
+    if 'loading="lazy"' not in tag:
+        tag = tag[:-1].rstrip("/ ") + ' loading="lazy">'
+    name = re.search(r'src="/assets/([\w-]+)\.webp"', tag)
+    w = re.search(r'width="(\d+)"', tag)
+    if name and w and "srcset=" not in tag and (ROOT / "site" / "assets" / f"{name.group(1)}-half.webp").is_file():
+        n, full = name.group(1), int(w.group(1))
+        tag = tag[:-1] + f' srcset="/assets/{n}-half.webp {full // 2}w, /assets/{n}.webp {full}w" sizes="auto, 100vw">'
+    return tag
+
+
+body = re.sub(r'<img\b[^>]*src="/assets/clips-[^"]*"[^>]*>', responsive, body)
 desc = ("Evade Clips, built into the Evade Launcher, records Minecraft with Evade Client: instant replay, auto-clips, "
         "voice commands, a full editor and share links that play in Discord. Free, no watermark, no ads.")
 landing_head = (f'<meta name="description" content="{desc}">\n<link rel="canonical" href="https://clips.evadeclient.com/">\n'

@@ -1004,7 +1004,10 @@ async function siteFile(env, name) {
   const obj = await env.CLIPS.get(`site/${name}`);
   if (!obj) return new Response("not found", { status: 404 });
   const types = { css: "text/css; charset=utf-8", js: "text/javascript; charset=utf-8", svg: "image/svg+xml", png: "image/png", webp: "image/webp", woff2: "font/woff2" };
-  return new Response(obj.body, { headers: { "Content-Type": types[name.split(".").pop()] || "application/octet-stream", "Cache-Control": "public, max-age=3600" } });
+  // Same lifetime as evadeclient.com/assets: a day, then refreshed in the background for a week. site.css and
+  // site.js carry ?v=<version>, so a release still reaches everyone at once.
+  return new Response(obj.body, { headers: { "Content-Type": types[name.split(".").pop()] || "application/octet-stream",
+    "Cache-Control": "public, max-age=86400, stale-while-revalidate=604800", "X-Content-Type-Options": "nosniff" } });
 }
 
 /** clips.evadeclient.com: the same page as evadeclient.com/clips, in the main site's design. */
