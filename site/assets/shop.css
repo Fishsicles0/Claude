@@ -427,6 +427,13 @@ html.modal-open { overflow: hidden; }
   .sf-sheet { grid-template-columns: 1fr; }
   .sf-dialog-stage { min-height: 300px; }
 }
+/* Tablets and small laptops: the banner (40vw tall) was shorter than its text, so the collection name spilled off the
+   top under the slide dots. A little taller, a wider text column and a smaller title keep it all inside. */
+@media (min-width: 641px) and (max-width: 1040px) {
+  .sf-banner { height: clamp(340px, 44vw, 440px); }
+  .sf-copy { width: min(58%, 470px); }
+  .sf-copy h2 { font-size: clamp(32px, 4.8vw, 52px); }
+}
 @media (max-width: 640px) {
   .sf-banner { height: 520px; }
   .sf-heroes .sf-art { width: 34vw; } .sf-heroes .h0 { left: 2%; top: 14%; } .sf-heroes .h1 { left: 30%; top: 4%; width: 40vw; }
