@@ -952,6 +952,23 @@ public final class InstallerCore {
             }
         }
 
+        // A2. A mod whose fabric.mod.json won't accept the build of another mod downloaded with it would stop the game
+        //     (Dec 8 2026: Sodium Extra 0.9.5 accepts only Sodium 0.8.14, and Sodium 0.8.15 came out). Leave it out and
+        //     say so; a later Play brings it back once it has a build that matches.
+        Map<Path, Extra> byStaged = new HashMap<>();
+        List<ModChecks.Meta> stagedMetas = new ArrayList<>();
+        for (var en : fetched.entrySet()) {
+            ModChecks.Meta m = ModChecks.read(en.getValue());
+            if (m == null) continue;
+            stagedMetas.add(m);
+            byStaged.put(en.getValue(), en.getKey());
+        }
+        for (ModChecks.Meta[] c : ModChecks.versionClashes(stagedMetas)) {
+            Extra e = byStaged.get(c[0].file());
+            if (e == null || fetched.remove(e) == null) continue;
+            skipped.add(e.file().name() + " skipped: it doesn't work with " + c[1].name() + " " + ModChecks.shortVersion(c[1].version()) + " yet");
+        }
+
         // B. What failed keeps its old copy (an older version beats none). Then leave out anything whose required
         //    mods won't be there.
         Set<String> keep = new HashSet<>();
