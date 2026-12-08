@@ -179,6 +179,21 @@ public final class ChatLines {
         if (skin == null) return;
         int size = heads.size();
         PlayerFaceRenderer.draw(ctx, skin, 0, y + (8 - size) / 2, size, ARGB.white(Math.min(1f, opacity)));
+        headsDrawn++;
+    }
+
+    private static boolean drawWarned;
+    /** Faces drawn since launch (the tests check this moves: it stays 0 if the chat draw mixins didn't apply). */
+    public static long headsDrawn;
+
+    /** {@link #drawHead}, from the chat draw mixins: a failure is logged once and never breaks chat. */
+    public static void drawHeadSafely(GuiGraphics ctx, int y, float opacity, FormattedCharSequence row) {
+        try {
+            drawHead(ctx, y, opacity, row);
+        } catch (RuntimeException e) {
+            if (!drawWarned) net.evadeclient.EvadeClient.LOG.error("Chat Heads could not draw a face", e);
+            drawWarned = true;
+        }
     }
 
     /** The sender's skin from the player list (kept once seen, so it stays after they leave), or the default one. */

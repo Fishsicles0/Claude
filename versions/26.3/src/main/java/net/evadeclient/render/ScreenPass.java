@@ -33,6 +33,11 @@ public final class ScreenPass {
         return RenderSystem.getCompiledPipelineNullable(p) != null;
     }
 
+    /** 26.x compiles pipelines with the resource load (the 1.21.11 version waits for the first load's shader sources). */
+    public static boolean sourcesReady() {
+        return true;
+    }
+
     public static void draw(Supplier<String> label, RenderPipeline p, GpuTextureView src, GpuSampler sampler, GpuTextureView dst) {
         try (RenderPass pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(label, dst, Optional.empty())) {
             RenderSystem.bindDefaultUniforms(pass);

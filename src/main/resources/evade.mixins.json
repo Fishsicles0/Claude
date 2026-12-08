@@ -148,6 +148,7 @@
     "TextureManagerWarmupAccessor",
     "ChatHudV25Mixin",
     "ChatLineDrawMixin",
+    "ChatLineDrawFocusedMixin",
     "ChatScreenV25Mixin",
     "ClearGlassMixin",
     "MapBobbingMixin",
