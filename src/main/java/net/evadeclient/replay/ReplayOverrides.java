@@ -42,8 +42,23 @@ public final class ReplayOverrides {
         fov = 0;
         ReplayPlayer p = ReplayPlayer.current();
         if (p == null || mc.player == null || mc.level == null || p.seeking()) return;
+        boolean sphere = ReplayRender.sphereView();
+        if (!sphere && sphereStarted) {
+            // a 360° render ended: the free camera goes back to where it stood, facing the way it was heading
+            if (sphereEye != null) {
+                setCamera(sphereEye.x, sphereEye.y, sphereEye.z);
+                mc.player.setYRot(sphereYaw);
+                mc.player.setXRot(0);
+                mc.player.yRotO = sphereYaw;
+                mc.player.xRotO = 0;
+            }
+            sphereEye = null;
+            sphereStarted = false;
+        }
         // Player POV: the camera is that player, so it goes where they went and looks where they looked
-        if (applyPov(p) != null) { flyPos = null; return; }
+        // (a 360° render turns the free camera instead, from where that player's eyes are)
+        if (!sphere && applyPov(p) != null) { flyPos = null; return; }
+        if (sphere && mc.getCameraEntity() != mc.player) { mc.setCameraEntity(mc.player); if (handsMirrored) clearHands(); }
         ReplayProject pr = p.project;
         float delta = counter.getGameTimeDeltaPartialTick(true);
         double t = p.tick() - 1 + delta;
@@ -76,6 +91,10 @@ public final class ReplayOverrides {
             yaw = (float) (Math.toDegrees(Math.atan2(d.z, d.x)) - 90);
             pitch = (float) -Math.toDegrees(Math.atan2(d.y, Math.sqrt(d.x * d.x + d.z * d.z)));
         }
+        if (sphere) {
+            sphereView(p, delta, usePath || tracked != null, usePath || target != null, yaw);
+            return;
+        }
         if (usePath || target != null) {
             mc.player.setYRot(yaw);
             mc.player.setXRot(Mth.clamp(pitch, -90, 90));
@@ -83,6 +102,52 @@ public final class ReplayOverrides {
             mc.player.xRotO = mc.player.getXRot();
             mc.player.setYHeadRot(yaw);
         }
+    }
+
+    // ------------------------------------------------------------------ 360° renders
+
+    /** Where the 360° camera is and which way it heads, kept for all the views of one video frame. */
+    private static Vec3 sphereEye;
+    private static float sphereYaw;
+    /** Distance between the eyes for VR 3D, in blocks (a block is a metre): 64 mm. */
+    private static final double IPD = 0.064;
+
+    /**
+     * 360° renders: each game frame is one face of a cube around the camera (90° field of view, level with the
+     * horizon, turned from the camera's heading), and for VR 3D each eye's cube is drawn from a little to that side.
+     */
+    private static boolean sphereStarted;
+
+    private static void sphereView(ReplayPlayer p, float delta, boolean placed, boolean aimed, float yaw) {
+        if (ReplayRender.firstView() || sphereEye == null) {
+            // the first view of a video frame: where the camera is this frame (on the path, following someone, or
+            // through a player's eyes); a camera left standing keeps its spot, not the last view's eye offset
+            Entity pov = povTarget(p);
+            if (pov != null) {
+                sphereEye = pov.getEyePosition(delta);
+                sphereYaw = pov.getViewYRot(delta);
+            } else {
+                if (placed || sphereEye == null) sphereEye = mc.player.getEyePosition(delta);
+                if (aimed || !sphereStarted) sphereYaw = yaw;
+            }
+            sphereStarted = true;
+        }
+        int face = ReplayRender.sphereFace(), eye = ReplayRender.sphereEye();
+        float y = sphereYaw + Sphere.FACE_YAW[face], pitch = Sphere.FACE_PITCH[face];
+        Vec3 at = sphereEye;
+        if (eye != 0) {
+            // each eye sits to the side of the way this face looks (up and down: of the heading)
+            double side = Math.toRadians(face >= 4 ? sphereYaw : y);
+            double s = eye * IPD / 2;
+            at = at.add(-Math.cos(side) * s, 0, -Math.sin(side) * s);
+        }
+        setCamera(at.x, at.y, at.z);
+        mc.player.setYRot(y);
+        mc.player.setXRot(pitch);
+        mc.player.yRotO = y;
+        mc.player.xRotO = pitch;
+        mc.player.setYHeadRot(y);
+        mc.player.yHeadRotO = y;
     }
 
     // ------------------------------------------------------------------ player POV
@@ -247,11 +312,14 @@ public final class ReplayOverrides {
         return null;
     }
 
-    /** Roll in radians for the camera (0 without a path). */
-    public static float roll() { return pathActive ? (float) Math.toRadians(roll) : 0; }
+    /** Roll in radians for the camera (0 without a path; a 360° video is always level). */
+    public static float roll() { return pathActive && !ReplayRender.sphereView() ? (float) Math.toRadians(roll) : 0; }
 
-    /** Field of view from the path, or 0 to leave it alone. */
-    public static float fov() { return pathActive ? fov : 0; }
+    /** Field of view from the path, or 0 to leave it alone (a 360° render's cube faces are exactly 90°). */
+    public static float fov() { return ReplayRender.sphereView() ? 90 : pathActive ? fov : 0; }
+
+    /** Ambient lighting: the replay being watched or rendered is drawn fully lit. */
+    public static boolean ambientLight() { ReplayProject pr = active() ? project() : null; return pr != null && pr.scene.ambientLight; }
 
     // ------------------------------------------------------------------ per tick
 
@@ -268,7 +336,8 @@ public final class ReplayOverrides {
         // the HUD stays while watching (the playback bar lives there); renders leave it out unless asked
         if (ReplayRender.rendering()) {
             if (hudBefore == null) hudBefore = GameUi.hudHidden();
-            GameUi.setHudHidden(s.hideHud);
+            // a 360° video has no HUD: it would be drawn on every side of the sphere
+            GameUi.setHudHidden(s.hideHud || ReplayRender.sphereView());
         } else if (hudBefore != null) {
             GameUi.setHudHidden(hudBefore);
             hudBefore = null;

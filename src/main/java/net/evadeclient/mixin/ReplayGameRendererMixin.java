@@ -19,10 +19,24 @@ public abstract class ReplayGameRendererMixin {
     //$$ private void evade$replayFrame(DeltaTracker tickCounter, CallbackInfo ci) {
     //$$     ReplayOverrides.onFrame(tickCounter);
     //$$ }
+    //$$
+    //$$ /** Replay depth maps: the world is drawn, the hand and HUD (which clear the depth) not yet. */
+    //$$ @Inject(method = "renderLevel", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/GameRenderer;render3dHud(Lnet/minecraft/client/renderer/state/level/CameraRenderState;Lnet/minecraft/client/renderer/state/level/PlayerRenderState;Lnet/minecraft/client/renderer/state/OptionsRenderState;Z)V"))
+    //$$ private void evade$worldDrawn(CallbackInfo ci) {
+    //$$     net.evadeclient.replay.ReplayRender.onWorldDrawn();
+    //$$ }
     //#else
     @Inject(method = "render(Lnet/minecraft/client/DeltaTracker;Z)V", at = @At("HEAD"))
     private void evade$replayFrame(DeltaTracker tickCounter, boolean tick, CallbackInfo ci) {
         ReplayOverrides.onFrame(tickCounter);
+    }
+
+    /** Replay depth maps: the world is drawn, the hand and HUD (which clear the depth) not yet. */
+    @Inject(method = "renderLevel(Lnet/minecraft/client/DeltaTracker;)V", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/renderer/LevelRenderer;renderLevel(Lcom/mojang/blaze3d/resource/GraphicsResourceAllocator;Lnet/minecraft/client/DeltaTracker;ZLnet/minecraft/client/Camera;Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;Lcom/mojang/blaze3d/buffers/GpuBufferSlice;Lorg/joml/Vector4f;Z)V",
+            shift = At.Shift.AFTER))
+    private void evade$worldDrawn(DeltaTracker tickCounter, CallbackInfo ci) {
+        net.evadeclient.replay.ReplayRender.onWorldDrawn();
     }
 
     @Inject(method = "getFov(Lnet/minecraft/client/Camera;FZ)F", at = @At("RETURN"), cancellable = true)

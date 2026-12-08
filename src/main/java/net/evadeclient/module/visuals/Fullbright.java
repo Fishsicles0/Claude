@@ -142,13 +142,17 @@ public class Fullbright extends Module {
             t = Mth.clamp(fb.strength.getFloat() / 100f, 0f, 1f);
             if (fb.adaptive.get()) t *= fb.adaptiveFactor(world, mc.gameRenderer.getMainCamera());
         }
+        // a replay's Ambient lighting: every light level drawn fully lit, whatever Fullbright is set to
+        boolean replayLight = net.evadeclient.replay.ReplayOverrides.ambientLight();
+        if (replayLight) t = 1f;
         target = t;
 
         // Step the fade: a full 0..1 swing takes Fade Time.
         float dt = lastNanos == 0 ? 0f : Math.max(0f, (now - lastNanos) / 1e9f);
         lastNanos = now;
         float fade = fb.fadeTime.getFloat();
-        if (fade <= 0f) {
+        // replay renders draw frames on a fixed clock: no fade in or out mid-video
+        if (fade <= 0f || (replayLight && net.evadeclient.replay.ReplayRender.rendering())) {
             level = target;
         } else {
             float step = dt / fade;
@@ -163,7 +167,7 @@ public class Fullbright extends Module {
         }
         darkness = Mth.clamp(darkness, 0f, 1f);
         frameLevel = level * (1f - darkness);
-        int m = fb.modeIndex();
+        int m = replayLight ? FULL_LIGHT : fb.modeIndex();
         // Full Light raises the ambient light, and vanilla's shader skips the Darkness pulse whenever the ambient
         // light isn't zero. So while Darkness is on at all, Full Light falls back to Gamma, which keeps the pulse.
         frameMode = m == FULL_LIGHT && darkness > 0f ? GAMMA : m;

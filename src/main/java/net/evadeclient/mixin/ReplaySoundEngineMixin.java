@@ -35,6 +35,7 @@ public abstract class ReplaySoundEngineMixin {
      */
     @Inject(method = "cleanup", at = @At("TAIL"))
     private void evade$forgetDevice(CallbackInfo ci) {
+        ReplayAudio.engineStopped();
         currentDevice = 0L;
         context = 0L;
         supportsDisconnections = false;

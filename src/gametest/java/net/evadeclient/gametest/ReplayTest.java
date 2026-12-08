@@ -319,6 +319,8 @@ final class ReplayTest {
             p.project.render.to = -1;
         });
 
+        extras(ctx, start);
+
         // the free camera flies at normal speed even when the replay runs at a quarter
         ctx.runOnClient(c -> { var p = ReplayPlayer.current(); p.seek(p.startTick()); });
         ctx.waitFor(c -> !ReplayPlayer.current().seeking() && c.screen == null, 20 * 60);
@@ -484,6 +486,200 @@ final class ReplayTest {
         check(true, "multiplayer replay plays: the block placed while recording appears");
         ctx.runOnClient(c -> ReplayPlayer.current().close());
         ctx.waitFor(c -> c.level == null && !ReplayPlayer.active(), 20 * 30);
+    }
+
+    /** ReplayMod-style extras: image sequence + depth map, 360° and VR 3D 360°, ambient lighting. */
+    private static void extras(ClientGameTestContext ctx, int start) {
+        // an image sequence with a depth map: one PNG per frame, the sound as a WAV, and a depth PNG for every frame
+        ctx.runOnClient(c -> {
+            var r = ReplayPlayer.current().project.render;
+            r.width = 320; r.height = 180; r.fps = 30;
+            r.from = start + 10; r.to = start + 30;
+            r.format = "png"; r.depth = true;
+            ReplayRender.start();
+        });
+        ctx.waitFor(c -> !ReplayRender.rendering(), 20 * 300);
+        Path seq = ReplayRender.lastResult, depth = ReplayRender.lastDepth;
+        check(seq != null && Files.isDirectory(seq), "image sequence render: " + (seq == null ? ReplayRender.lastError : seq.getFileName()));
+        try {
+            long frames, depths;
+            try (var l = Files.list(seq)) { frames = l.filter(f -> f.getFileName().toString().matches("frame_\\d{6}\\.png")).count(); }
+            check(Math.abs(frames - 30) <= 2 && Files.size(seq.resolve("sound.wav")) > 1000,
+                    "image sequence: " + frames + " PNGs for 1 s at 30 fps, and the sound as sound.wav");
+            var first = javax.imageio.ImageIO.read(seq.resolve("frame_000001.png").toFile());
+            check(first.getWidth() == 320 && first.getHeight() == 180, "image sequence frames are 320x180: " + first.getWidth() + "x" + first.getHeight());
+            check(depth != null && Files.isDirectory(depth), "depth map saved: " + (depth == null ? "none" : depth.getFileName()));
+            try (var l = Files.list(depth)) { depths = l.filter(f -> f.getFileName().toString().matches("depth_\\d{6}\\.png")).count(); }
+            check(depths == frames, "a depth frame for every picture frame (" + depths + " / " + frames + ")");
+            var d = javax.imageio.ImageIO.read(depth.resolve("depth_000010.png").toFile());
+            var raster = d.getRaster();
+            int near = 0, sky = 0, n = 0, min = 65535, max = 0;
+            for (int y = 0; y < d.getHeight(); y += 2) for (int x = 0; x < d.getWidth(); x += 2) {
+                int v = raster.getSample(x, y, 0);
+                n++;
+                if (v == 0) sky++; else if (v > 40000) near++;
+                min = Math.min(min, v); max = Math.max(max, v);
+            }
+            check(d.getColorModel().getComponentSize(0) == 16 && d.getWidth() == 320 && near > n / 20 && max - min > 20000,
+                    String.format(java.util.Locale.ROOT, "depth map: 16-bit, near ground bright (%d%% of it), far/sky dark (%d%%), range %d..%d",
+                            near * 100 / n, sky * 100 / n, min, max));
+            // the top of the picture is further away than the bottom (camera looks down at the ground)
+            check(rowMean(raster, d.getHeight() / 6) < rowMean(raster, d.getHeight() * 5 / 6),
+                    "depth map: the ground at the bottom of the picture is nearer (brighter) than the top");
+        } catch (AssertionError e) {
+            throw e;
+        } catch (Exception e) {
+            throw new AssertionError("image sequence / depth: can't read the files: " + e);
+        }
+
+        // 360°: 1024x512 equirectangular, tagged as 360°; sky (green screen) at the top, ground at the bottom
+        ctx.runOnClient(c -> {
+            var p = ReplayPlayer.current();
+            var r = p.project.render;
+            r.format = "mp4"; r.depth = false;
+            r.projection = "360"; r.width = 1024; r.height = 512;
+            r.from = start + 10; r.to = start + 20;
+            p.project.scene.greenScreen = true;
+            ReplayRender.start();
+        });
+        ctx.waitFor(c -> !ReplayRender.rendering(), 20 * 300);
+        Path sphere = ReplayRender.lastResult;
+        check(sphere != null && ReplayRender.lastError == null, "360° render: " + (sphere == null ? ReplayRender.lastError : sphere.getFileName()));
+        try {
+            String probe = probe(sphere);
+            check(probe.contains("width=1024") && probe.contains("height=512") && probe.contains("projection=equirectangular"),
+                    "360° video is 1024x512 and marked equirectangular 360° (" + probe.replace('\n', ' ').trim() + ")");
+            Path frame = frameAt(sphere, 0.25);
+            var img = javax.imageio.ImageIO.read(frame.toFile());
+            double top = greenBand(img, 0, img.getHeight() / 8), bottom = greenBand(img, img.getHeight() * 7 / 8, img.getHeight());
+            check(top > 0.9 && bottom < 0.1, String.format(java.util.Locale.ROOT,
+                    "360° frame: sky all round the top (%.0f%% green screen), ground all round the bottom (%.0f%%)", top * 100, bottom * 100));
+            // no gaps or doubled strips where the cube's faces meet: the horizon is continuous across the seams
+            double seam = 0, inside = 0;
+            int[] seams = {128, 384, 640, 896};
+            for (int sx : seams) { seam += columnDiff(img, sx - 1, sx); inside += columnDiff(img, sx + 20, sx + 21); }
+            check(seam < inside * 2.5 + 6, String.format(java.util.Locale.ROOT,
+                    "360° frame: no visible seams where the cube's faces meet (%.1f across seams, %.1f elsewhere)", seam / 4, inside / 4));
+        } catch (AssertionError e) {
+            throw e;
+        } catch (Exception e) {
+            throw new AssertionError("360° render: can't read the video: " + e);
+        }
+
+        // VR 3D 360°: left eye on top, right eye below, both marked; the two eyes see nearly the same picture
+        ctx.runOnClient(c -> {
+            var r = ReplayPlayer.current().project.render;
+            r.projection = "360-3d";
+            ReplayRender.start();
+        });
+        ctx.waitFor(c -> !ReplayRender.rendering(), 20 * 300);
+        Path vr = ReplayRender.lastResult;
+        check(vr != null && ReplayRender.lastError == null, "VR 3D 360° render: " + (vr == null ? ReplayRender.lastError : vr.getFileName()));
+        try {
+            String probe = probe(vr);
+            check(probe.contains("width=1024") && probe.contains("height=1024") && probe.contains("top and bottom"),
+                    "VR 3D video is 1024x1024, marked 360° top-and-bottom stereo (" + probe.replace('\n', ' ').trim() + ")");
+            var img = javax.imageio.ImageIO.read(frameAt(vr, 0.25).toFile());
+            double diff = 0;
+            int n = 0;
+            for (int y = 64; y < 448; y += 4) for (int x = 0; x < 1024; x += 4) {
+                int t = img.getRGB(x, y), b = img.getRGB(x, y + 512);
+                diff += Math.abs(((t >> 8) & 255) - ((b >> 8) & 255));
+                n++;
+            }
+            check(diff / n < 25, String.format(java.util.Locale.ROOT, "VR 3D: the two eyes show the same scene (%.1f apart on average)", diff / n));
+        } catch (AssertionError e) {
+            throw e;
+        } catch (Exception e) {
+            throw new AssertionError("VR 3D render: can't read the video: " + e);
+        }
+        ctx.runOnClient(c -> {
+            var p = ReplayPlayer.current();
+            var r = p.project.render;
+            r.projection = "flat"; r.width = 640; r.height = 360; r.from = -1; r.to = -1;
+            p.project.scene.greenScreen = false;
+        });
+        check(ctx.computeOnClient(c -> Math.abs(c.player.getXRot()) < 89.5f && c.getCameraEntity() == c.player),
+                "after a 360° render the camera is level and free again");
+
+        // ambient lighting: at midnight the replay is far brighter with it on
+        ctx.runOnClient(c -> {
+            var p = ReplayPlayer.current();
+            p.project.previewPath = false;
+            p.project.scene.timeOfDay = 18000;
+            p.seek(start + 30);
+        });
+        ctx.waitFor(c -> !ReplayPlayer.current().seeking() && c.screen == null, 20 * 60);
+        ctx.waitTicks(10);
+        double dark = brightness(ctx.takeScreenshot("evade-replay-midnight"));
+        ctx.runOnClient(c -> ReplayPlayer.current().project.scene.ambientLight = true);
+        ctx.waitTicks(40);
+        double lit = brightness(ctx.takeScreenshot("evade-replay-ambient-light"));
+        ctx.runOnClient(c -> { var p = ReplayPlayer.current(); p.project.scene.ambientLight = false; p.project.scene.timeOfDay = -1; });
+        ctx.waitTicks(40);
+        check(lit > dark * 1.6 && lit - dark > 25, String.format(java.util.Locale.ROOT,
+                "ambient lighting: at midnight the picture is lit up (brightness %.0f, %.0f without)", lit, dark));
+    }
+
+    private static double rowMean(java.awt.image.Raster r, int y) {
+        double s = 0;
+        for (int x = 0; x < r.getWidth(); x++) s += r.getSample(x, y, 0);
+        return s / r.getWidth();
+    }
+
+    private static String probe(Path video) throws Exception {
+        Process p = new ProcessBuilder("ffprobe", "-v", "error", "-select_streams", "v:0", "-show_streams", video.toString())
+                .redirectErrorStream(true).start();
+        String out = new String(p.getInputStream().readAllBytes());
+        p.waitFor();
+        StringBuilder keep = new StringBuilder();
+        for (String l : out.split("\n")) if (l.startsWith("width=") || l.startsWith("height=") || l.startsWith("projection=") || l.startsWith("type=")) keep.append(l).append('\n');
+        return keep.toString();
+    }
+
+    private static Path frameAt(Path video, double at) throws Exception {
+        Path png = Files.createTempFile("evade-frame", ".png");
+        Process p = new ProcessBuilder("ffmpeg", "-v", "error", "-y", "-ss", String.valueOf(at), "-i", video.toString(), "-frames:v", "1", png.toString())
+                .redirectErrorStream(true).start();
+        p.getInputStream().readAllBytes();
+        p.waitFor();
+        return png;
+    }
+
+    private static double greenBand(java.awt.image.BufferedImage img, int y0, int y1) {
+        int green = 0, n = 0;
+        for (int y = y0; y < y1; y += 2) for (int x = 0; x < img.getWidth(); x += 2) {
+            int c = img.getRGB(x, y);
+            n++;
+            if (((c >> 8) & 255) > 200 && ((c >> 16) & 255) < 60 && (c & 255) < 60) green++;
+        }
+        return green / (double) Math.max(1, n);
+    }
+
+    private static double columnDiff(java.awt.image.BufferedImage img, int x0, int x1) {
+        double d = 0;
+        for (int y = 0; y < img.getHeight(); y++) {
+            int a = img.getRGB(x0, y), b = img.getRGB(x1, y);
+            d += Math.abs(((a >> 16) & 255) - ((b >> 16) & 255)) + Math.abs(((a >> 8) & 255) - ((b >> 8) & 255)) + Math.abs((a & 255) - (b & 255));
+        }
+        return d / img.getHeight();
+    }
+
+    private static double brightness(Path png) {
+        try {
+            var img = javax.imageio.ImageIO.read(png.toFile());
+            double s = 0;
+            int n = 0;
+            // the ground only (the sky isn't lit by light levels): below the horizon, left of the toasts, above the playback bar
+            for (int y = img.getHeight() * 11 / 20; y < img.getHeight() * 3 / 4; y += 3) for (int x = img.getWidth() / 5; x < img.getWidth() / 2; x += 3) {
+                int c = img.getRGB(x, y);
+                s += 0.299 * ((c >> 16) & 255) + 0.587 * ((c >> 8) & 255) + 0.114 * (c & 255);
+                n++;
+            }
+            return s / Math.max(1, n);
+        } catch (Exception e) {
+            return 0;
+        }
     }
 
     private static double greenShare(Path png) {

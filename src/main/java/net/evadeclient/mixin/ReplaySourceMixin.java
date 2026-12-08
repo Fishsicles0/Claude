@@ -27,5 +27,7 @@ public abstract class ReplaySourceMixin implements ReplayAudio.ScaledSource {
     @Override
     public void evade$rescale() {
         AL10.alSourcef(source, AL10.AL_PITCH, evade$basePitch * ReplayAudio.timeScale());
+        // never leave an error behind for the game's next check to find (it would drop that sound)
+        AL10.alGetError();
     }
 }
