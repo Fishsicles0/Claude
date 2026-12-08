@@ -70,7 +70,11 @@
 .rarity::before { content: ""; width: 7px; height: 7px; border-radius: 2px; background: var(--rc); box-shadow: 0 0 10px var(--rc); transform: rotate(45deg); }
 [data-r="regular"] { --rc: var(--r-regular); } [data-r="special"] { --rc: var(--r-special); } [data-r="partner"] { --rc: var(--r-partner); }
 /* special items are the animated ones: their tier label shimmers gold */
-.rarity[data-r="special"] { background: linear-gradient(90deg, #ffb020, #fff1b8 45%, #ffc23d 55%, #ff9a3d) 0 0/220% 100%; -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; animation: specialShine 3.2s linear infinite; }
+.rarity[data-r="special"] { background: linear-gradient(90deg, #ffb020, #fff1b8 45%, #ffc23d 55%, #ff9a3d) 0 0/220% 100%; -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+/* The shimmer runs on the card under the pointer or keyboard focus and in the item view. Running on all 200+
+   special cards at once repainted every one of them each frame (over 2 s of style and paint work on a phone). */
+.item-card:hover .rarity[data-r="special"], .item-card:focus-visible .rarity[data-r="special"],
+.rarity[data-r="special"]:not(.item-card .rarity) { animation: specialShine 3.2s linear infinite; }
 .rarity[data-r="special"]::before { -webkit-text-fill-color: initial; }
 @keyframes specialShine { to { background-position: -220% 0; } }
 .shop-empty { text-align: center; padding: 48px 20px; border: 1px dashed var(--stroke-2); border-radius: var(--r); color: var(--muted); }
