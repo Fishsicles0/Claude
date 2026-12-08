@@ -54,7 +54,7 @@ if (secNav && "IntersectionObserver" in window) {
 const searchBtn = one("#searchBtn");
 let searchIndex = null, searchDlg = null;
 const norm = t => String(t).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-const openSearch = () => {
+const openSearch = q => {
   if (!searchDlg) {
     searchDlg = document.createElement("dialog");
     searchDlg.className = "site-search";
@@ -78,16 +78,21 @@ const openSearch = () => {
       const words = norm(input.value).split(/\s+/).filter(Boolean);
       at = 0;
       if (!words.length || !searchIndex) { hits = []; return draw(); }
-      hits = searchIndex.map(e => {
-        let score = 0;
+      // Every word must match; when few do, the best partial matches follow (a typo or an extra word still finds something).
+      const rank = strict => searchIndex.map(e => {
+        let score = 0, missed = 0;
         for (const w of words) {
           const t = e.nt.indexOf(w);
           if (t === 0) score += 12; else if (t > 0) score += e.nt[t - 1] === " " ? 8 : 5;
-          else if (e.nk.includes(w)) score += 3; else if (e.nx.includes(w)) score += 2; else return null;
+          else if (e.nk.includes(w)) score += 3; else if (e.nx.includes(w)) score += 2;
+          else if (strict) return null; else missed++;
         }
+        if (!score) return null;
         if (e.nt === words.join(" ")) score += 20;
-        return { e, score: score + (e.p === "Page" ? 2 : 0) };
+        return { e, score: score - missed + (e.p === "Page" ? 2 : 0) };
       }).filter(Boolean).sort((a, b) => b.score - a.score).slice(0, 12).map(h => h.e);
+      hits = rank(true);
+      if (hits.length < 5 && words.length > 1) hits = [...hits, ...rank(false).filter(e => !hits.includes(e))].slice(0, 12);
       draw();
     };
     input.addEventListener("input", find);
@@ -105,15 +110,17 @@ const openSearch = () => {
   if (navEl && navEl.classList.contains("open") && burger) burger.click();
   searchDlg.showModal();
   const input = one("input", searchDlg);
+  if (typeof q === "string") input.value = q;
   input.select();
   searchDlg.find();
 };
 if (searchBtn) {
-  searchBtn.addEventListener("click", openSearch);
+  searchBtn.addEventListener("click", () => openSearch());
   // Macs use Command, not Ctrl.
   if (/Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)) { const k = one(".nav-search-k", searchBtn); if (k) { k.textContent = "\u2318 K"; searchBtn.setAttribute("aria-label", "Search the site, \u2318 K"); } }
-  all("[data-open-search]").forEach(b => b.addEventListener("click", openSearch));
-  if (/Mac|iPhone|iPad/.test(navigator.platform || "")) all(".nav-search-k").forEach(k => k.textContent = "⌘K");
+  // data-search-path: search for the words in the address (the 404 page: /zoom-settings -> "zoom settings")
+  const pathWords = () => decodeURIComponent(location.pathname).replace(/\.html$/, "").split(/[^a-z0-9]+/i).filter(Boolean).join(" ");
+  all("[data-open-search]").forEach(b => b.addEventListener("click", () => openSearch(b.hasAttribute("data-search-path") ? pathWords() : undefined)));
   addEventListener("keydown", e => {
     const typing = e.target.closest && e.target.closest("input, textarea, select, [contenteditable]");
     if ((e.key === "k" || e.key === "K") && (e.ctrlKey || e.metaKey) && !e.altKey) { e.preventDefault(); openSearch(); }
