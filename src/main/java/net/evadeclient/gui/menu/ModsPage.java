@@ -544,7 +544,7 @@ public final class ModsPage {
         } else {
             named(k, name, tx, cy, Tokens.N950, nr);
         }
-        String d = st.getDescription();
+        String d = SettingsPage.labelsAsShown(mod, st.getDescription());
         String tip = d != null && !d.isEmpty() ? d : "Click to go to it";
         if (MenuSearch.changed(st)) tip += "  ·  Changed from Evade’s default (middle-click resets it)";
         k.tooltip(id, where, tip, x, y, x + w, y + h);

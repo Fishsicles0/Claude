@@ -159,8 +159,12 @@ public final class SettingsPage {
      * A description that names other settings ("instead of Zoom Level") quotes them as the rows show them ("Zoom
      * level"): every multi-word setting name of the open module, and a few app-wide labels, in sentence case.
      */
-    private String labelsAsShown(String d) {
-        if (built != null) for (Setting<?> o : built.getSettings()) {
+    private String labelsAsShown(String d) { return labelsAsShown(built, d); }
+
+    /** {@link #labelsAsShown(String)} for {@code mod}'s settings (search results quote them the same way). */
+    static String labelsAsShown(Module mod, String d) {
+        if (d == null) return null;
+        if (mod != null) for (Setting<?> o : mod.getSettings()) {
             String n = o.getName();
             if (n.indexOf(' ') > 0 && d.contains(n)) d = d.replace(n, sentence(n));
         }
