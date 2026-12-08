@@ -915,7 +915,7 @@ async function sendReport(e){e.preventDefault();const f=new FormData(e.target);l
 try{r=await fetch('/api/report',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({clip:${JSON.stringify(clip)},reason:f.get('reason'),details:f.get('details')})})}catch(err){}
 e.target.innerHTML=r&&r.ok?'<p>Thanks. A moderator will look at it.</p>':r&&r.status===429?'<p>Too many reports right now. Try again in a minute.</p>':'<p>Couldn\\'t send the report. Try again later.</p>';return false}
 </script>`;
-  return html(page(env, meta.title, body, head));
+  return html(page(env, meta.title, body, head), 200, true);
 }
 
 async function gallery(env, account, url) {
@@ -1298,10 +1298,14 @@ async function body(req, optional = false) {
 function json(o, status = 200) {
   return new Response(JSON.stringify(o), { status, headers: { "Content-Type": "application/json", ...cors() } });
 }
-function html(s, status = 200) {
+function html(s, status = 200, embeddable = false) {
   return new Response(s, { status, headers: { "Content-Type": "text/html; charset=utf-8", "X-Content-Type-Options": "nosniff",
     // Private clip links carry their key in the address: never send it on to another site.
-    "Referrer-Policy": "no-referrer", "Strict-Transport-Security": "max-age=31536000; includeSubDomains" } });
+    "Referrer-Policy": "no-referrer", "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+    // Only a clip's own page may be framed (X's player card does); galleries and preset editors have
+    // delete buttons, so no other site may put them in a frame and trick a click.
+    "Content-Security-Policy": `frame-ancestors ${embeddable ? "*" : "'none'"}`,
+    "Permissions-Policy": "camera=(), microphone=(), geolocation=()" } });
 }
 function text(s) {
   return new Response(s, { headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "public, max-age=3600" } });
