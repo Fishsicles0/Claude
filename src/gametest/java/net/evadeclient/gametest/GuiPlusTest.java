@@ -65,6 +65,7 @@ public final class GuiPlusTest {
         listPicker(ctx);
         surprise(ctx);
         sharpText(ctx);
+        languages(ctx);
         ctx.setScreen(() -> null);
         ctx.waitTicks(2);
     }
@@ -395,6 +396,55 @@ public final class GuiPlusTest {
         ctx.runOnClient(c -> { c.options.guiScale().set(2); c.resizeDisplay(); });
         ctx.setScreen(() -> null);
         ctx.waitTicks(3);
+    }
+
+    private static void languages(ClientGameTestContext ctx) {
+        String[][] expect = {{"es", "Ajustes del cliente"}, {"pt", "Configurações do cliente"}, {"de", "Client-Einstellungen"},
+                {"fr", "Paramètres du client"}, {"pl", "Ustawienia klienta"}, {"ru", "Настройки клиента"}};
+        for (String[] e : expect) {
+            ctx.runOnClient(c -> net.evadeclient.util.Lang.forceForTest(e[0]));
+            String got = ctx.computeOnClient(c -> net.evadeclient.util.Lang.tr("Client Settings"));
+            int n = ctx.computeOnClient(c -> net.evadeclient.util.Lang.sizeForTest());
+            check(got.equals(e[1]) && n > 1000, "The menus speak " + e[0] + " (" + n + " strings, \"" + got + "\")");
+            ctx.setScreen(() -> EvadeMenu.open(EvadeClient.modules.get(Zoom.class)));
+            ctx.getInput().setCursorPos(40, 1000);
+            ctx.waitTicks(6);
+            shot(ctx, "lang-" + e[0]);
+            if (e[0].equals("de") || e[0].equals("ru")) {
+                ctx.setScreen(EvadeMenu::new);
+                ctx.runOnClient(c -> EvadeMenu.openAllForTest());
+                ctx.waitTicks(6);
+                shot(ctx, "lang-" + e[0] + "-mods");
+            }
+            // The other big screens, one language each (the longest words: German, French, Polish, Russian).
+            java.util.function.Supplier<net.minecraft.client.gui.screens.Screen> other = switch (e[0]) {
+                case "de" -> () -> new net.evadeclient.gui.KeybindsScreen(null);
+                case "pl" -> () -> new net.evadeclient.gui.HudEditorScreen(null);
+                default -> null;
+            };
+            if (other != null) {
+                ctx.setScreen(other);
+                ctx.waitTicks(10);
+                shot(ctx, "lang-" + e[0] + "-screen");
+            }
+            if (e[0].equals("ru")) {
+                ctx.setScreen(() -> null);
+                ctx.waitTicks(2);
+                ctx.runOnClient(c -> WardrobeScreen.openFromCurrent());
+                ctx.waitTicks(10);
+                shot(ctx, "lang-ru-wardrobe");
+            }
+        }
+        // Search finds a mod by its translated name as well as its English one.
+        ctx.runOnClient(c -> net.evadeclient.util.Lang.forceForTest("de"));
+        int hits = ctx.computeOnClient(c -> net.evadeclient.gui.menu.MenuSearch.scoreModule(EvadeClient.modules.get(ModuleListHud.class), "modliste"));
+        check(hits > 0, "Searching \"modliste\" in German finds Module List (" + hits + ")");
+        ctx.runOnClient(c -> net.evadeclient.util.Lang.forceForTest("en"));
+        String en = ctx.computeOnClient(c -> net.evadeclient.util.Lang.tr("Client Settings"));
+        ctx.runOnClient(c -> net.evadeclient.util.Lang.forceForTest(""));
+        check(en.equals("Client Settings"), "English stays English");
+        ctx.setScreen(() -> null);
+        ctx.waitTicks(2);
     }
 
     private static void peek(ClientGameTestContext ctx) {

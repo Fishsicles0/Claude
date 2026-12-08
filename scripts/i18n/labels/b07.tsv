@@ -1,0 +1,178 @@
+Fade In	Aparecer gradualmente	Surgir gradualmente	Einblenden	Fondu d’entrée	Pojawianie	Появление
+Player Inventory	Inventario del jugador	Inventário do jogador	Spielerinventar	Inventaire du joueur	Ekwipunek gracza	Инвентарь игрока
+Storage	Almacenamiento	Armazenamento	Lager	Stockage	Schowki	Хранилища
+Workstations	Estaciones de trabajo	Estações de trabalho	Arbeitsblöcke	Établis	Stanowiska pracy	Рабочие блоки
+Books & Signs	Libros y carteles	Livros e placas	Bücher & Schilder	Livres et panneaux	Książki i tabliczki	Книги и таблички
+Inventory Blur	Desenfoque del inventario	Desfoque do inventário	Inventar-Unschärfe	Flou de l’inventaire	Rozmycie ekwipunku	Размытие инвентаря
+Fill + Outline	Relleno + contorno	Preenchimento + contorno	Füllung + Umriss	Remplissage + contour	Wypełnienie + obrys	Заливка + контур
+Item Highlight	Resaltado de objetos	Destaque de itens	Item-Hervorhebung	Surbrillance des objets	Wyróżnienie przedmiotów	Подсветка предметов
+Float In Water	Flotar en el agua	Flutuar na água	Im Wasser schwimmen	Flotter dans l’eau	Unoś się w wodzie	Плавать в воде
+Item Size	Tamaño de objetos	Tamanho dos itens	Item-Größe	Taille des objets	Rozmiar przedmiotów	Размер предметов
+Random Rotation	Rotación aleatoria	Rotação aleatória	Zufällige Drehung	Rotation aléatoire	Losowy obrót	Случайный поворот
+Physics	Física	Física	Physik	Physique	Fizyka	Физика
+Flat	Plano	Plano	Flach	À plat	Płasko	Плоско
+Item Physics	Física de objetos	Física de itens	Item-Physik	Physique des objets	Fizyka przedmiotów	Физика предметов
+Main Hand X	Mano principal X	Mão principal X	Haupthand X	Main principale X	Główna ręka X	Основная рука X
+Main Hand Y	Mano principal Y	Mão principal Y	Haupthand Y	Main principale Y	Główna ręka Y	Основная рука Y
+Main Hand Z	Mano principal Z	Mão principal Z	Haupthand Z	Main principale Z	Główna ręka Z	Основная рука Z
+Main Hand Tilt	Inclinación mano principal	Inclinação da mão principal	Haupthand Neigung	Inclinaison main principale	Nachylenie głównej ręki	Наклон основной руки
+Main Hand Turn	Giro mano principal	Giro da mão principal	Haupthand Drehung	Rotation main principale	Obrót głównej ręki	Поворот основной руки
+Main Hand Roll	Rotación mano principal	Rolagem da mão principal	Haupthand Rollen	Roulis main principale	Przechył głównej ręki	Крен основной руки
+Off Hand X	Mano secundaria X	Mão secundária X	Zweithand X	Main secondaire X	Druga ręka X	Вторая рука X
+Off Hand Y	Mano secundaria Y	Mão secundária Y	Zweithand Y	Main secondaire Y	Druga ręka Y	Вторая рука Y
+Off Hand Z	Mano secundaria Z	Mão secundária Z	Zweithand Z	Main secondaire Z	Druga ręka Z	Вторая рука Z
+Off Hand Tilt	Inclinación mano secundaria	Inclinação da mão secundária	Zweithand Neigung	Inclinaison main secondaire	Nachylenie drugiej ręki	Наклон второй руки
+Off Hand Turn	Giro mano secundaria	Giro da mão secundária	Zweithand Drehung	Rotation main secondaire	Obrót drugiej ręki	Поворот второй руки
+Off Hand Roll	Rotación mano secundaria	Rolagem da mão secundária	Zweithand Rollen	Roulis main secondaire	Przechył drugiej ręki	Крен второй руки
+Equip Animation	Animación al equipar	Animação ao equipar	Ausrüst-Animation	Animation d’équipement	Animacja wyciągania	Анимация смены
+Shield	Escudo	Escudo	Schild	Bouclier	Tarcza	Щит
+Item View	Vista de objetos	Visão de itens	Item-Ansicht	Vue des objets	Widok przedmiotów	Вид предметов
+Range	Alcance	Alcance	Reichweite	Portée	Zasięg	Дальность
+Spawn Light	Luz de aparición	Luz de spawn	Spawn-Licht	Lumière d’apparition	Światło spawnu	Свет спавна
+Spawnable Color	Color de zona peligrosa	Cor de spawn possível	Farbe für Spawnbar	Couleur apparition possible	Kolor możliwego spawnu	Цвет возможного спавна
+Night Only Color	Color solo de noche	Cor só à noite	Farbe nur nachts	Couleur la nuit seulement	Kolor tylko w nocy	Цвет только ночью
+Headroom	Altura libre	Espaço livre	Kopffreiheit	Hauteur libre	Wolna przestrzeń	Высота над блоком
+Show Safe	Mostrar seguros	Mostrar seguros	Sichere zeigen	Afficher les sûrs	Pokaż bezpieczne	Показывать безопасные
+Safe Color	Color seguro	Cor segura	Sichere Farbe	Couleur sûre	Kolor bezpieczny	Цвет безопасных
+Any Mob	Cualquier criatura	Qualquer criatura	Jeder Mob	Tout mob	Dowolny mob	Любой моб
+Tall Mobs	Criaturas altas	Criaturas altas	Große Mobs	Grands mobs	Wysokie moby	Высокие мобы
+Light Overlay	Capa de luz	Sobreposição de luz	Licht-Overlay	Overlay de lumière	Nakładka światła	Оверлей света
+In Game Menus	Menús en partida	Menus no jogo	Menüs im Spiel	Menus en jeu	Menu w grze	Меню в игре
+Title Menus	Menús de título	Menus de título	Titelmenüs	Menus d’accueil	Menu tytułowe	Главные меню
+Menu Blur	Desenfoque del menú	Desfoque do menu	Menü-Unschärfe	Flou du menu	Rozmycie menu	Размытие меню
+Only While Moving	Solo en movimiento	Só em movimento	Nur in Bewegung	Seulement en mouvement	Tylko w ruchu	Только в движении
+Motion Sensitivity	Sensibilidad al movimiento	Sensibilidade ao movimento	Bewegungsempfindlichkeit	Sensibilité au mouvement	Czułość ruchu	Чувствительность к движению
+Motion Blur	Desenfoque de movimiento	Desfoque de movimento	Bewegungsunschärfe	Flou de mouvement	Rozmycie ruchu	Размытие движения
+Nickname	Apodo	Apelido	Spitzname	Pseudo	Pseudonim	Псевдоним
+Own Skin	Tu skin	Sua skin	Eigener Skin	Votre skin	Własny skin	Свой скин
+Custom Model	Modelo personalizado	Modelo personalizado	Eigenes Modell	Modèle personnalisé	Własny model	Своя модель
+Skin File	Archivo de skin	Arquivo de skin	Skin-Datei	Fichier de skin	Plik skina	Файл скина
+Hide Cape	Ocultar capa	Ocultar capa	Umhang ausblenden	Masquer la cape	Ukryj pelerynę	Скрывать плащ
+Hide Others	Ocultar a otros	Ocultar outros	Andere ausblenden	Masquer les autres	Ukryj innych	Скрывать других
+Others Style	Estilo de otros	Estilo dos outros	Stil für andere	Style des autres	Styl innych	Стиль других
+Hide Others' Skins	Ocultar skins de otros	Ocultar skins dos outros	Skins anderer ausblenden	Masquer les skins des autres	Ukryj skiny innych	Скрывать скины других
+Ignore Case	Ignorar mayúsculas	Ignorar maiúsculas	Groß-/Kleinschreibung ignorieren	Ignorer la casse	Ignoruj wielkość liter	Без учёта регистра
+Whole Word Only	Solo palabra completa	Só palavra inteira	Nur ganzes Wort	Mot entier seulement	Tylko całe słowo	Только целое слово
+Alias Seed	Semilla de alias	Semente do apelido	Alias-Seed	Graine d’alias	Ziarno aliasu	Сид псевдонима
+Real	Real	Real	Echt	Réel	Prawdziwy	Настоящий
+Wide	Ancho	Largo	Breit	Large	Szeroki	Широкий
+Slim	Delgado	Fino	Schmal	Fin	Wąski	Тонкий
+Numbered	Numerado	Numerado	Nummeriert	Numéroté	Numerowany	С номером
+Hashed	Codificado	Codificado	Gehasht	Haché	Zahaszowany	Хэшированный
+Nick Hider	Ocultar nombre	Ocultar nick	Namensversteck	Masquage de pseudo	Ukrywanie nicku	Скрытие ника
+Overworld	Superficie	Superfície	Oberwelt	Surface	Overworld	Верхний мир
+Nether	Nether	Nether	Nether	Nether	Nether	Незер
+End	End	End	End	End	End	Край
+Clear Sky Fog	Sin niebla del cielo	Sem névoa do céu	Himmelsnebel entfernen	Pas de brouillard du ciel	Bez mgły nieba	Без небесного тумана
+No Fog	Sin niebla	Sem névoa	Kein Nebel	Pas de brouillard	Bez mgły	Без тумана
+Fire Overlay	Capa de fuego	Sobreposição de fogo	Feuer-Overlay	Overlay de feu	Nakładka ognia	Оверлей огня
+Fire: Only When Immune	Fuego: solo si eres inmune	Fogo: só quando imune	Feuer: nur wenn immun	Feu : seulement si immunisé	Ogień: tylko przy odporności	Огонь: только при иммунитете
+Pumpkin Blur	Desenfoque de calabaza	Desfoque da abóbora	Kürbis-Overlay	Filtre de citrouille	Nakładka dyni	Тыквенный фильтр
+Nausea & Portal	Náusea y portal	Náusea e portal	Übelkeit & Portal	Nausée et portail	Nudności i portal	Тошнота и портал
+Screen Wobble	Tambaleo de pantalla	Tremor da tela	Bildschirm-Wackeln	Ondulation de l’écran	Falowanie ekranu	Качание экрана
+Totem Animation	Animación del tótem	Animação do totem	Totem-Animation	Animation du totem	Animacja totemu	Анимация тотема
+Advancement Toasts	Avisos de progresos	Avisos de progressos	Fortschrittsmeldungen	Notifications de progrès	Powiadomienia o postępach	Уведомления о достижениях
+Recipe Toasts	Avisos de recetas	Avisos de receitas	Rezeptmeldungen	Notifications de recettes	Powiadomienia o przepisach	Уведомления о рецептах
+Tutorial Toasts	Avisos de tutorial	Avisos de tutorial	Tutorial-Meldungen	Notifications du tutoriel	Powiadomienia samouczka	Подсказки обучения
+No Render	Sin renderizar	Sem renderizar	Nicht rendern	Ne pas afficher	Bez renderowania	Не отображать
+Swing While Eating	Golpear mientras comes	Golpear enquanto come	Schwingen beim Essen	Frapper en mangeant	Machaj podczas jedzenia	Взмах во время еды
+1.7 Item Position	Posición de objetos 1.7	Posição do item 1.7	1.7-Item-Position	Position des objets 1.7	Pozycja przedmiotu 1.7	Позиция предмета 1.7
+Item Lowered By	Objeto bajado	Item abaixado em	Item gesenkt um	Objet abaissé de	Przedmiot obniżony o	Предмет опущен на
+1.7 Sword Block	Bloqueo con espada 1.7	Bloqueio de espada 1.7	1.7-Schwertblock	Blocage à l’épée 1.7	Blok mieczem 1.7	Блок мечом 1.7
+1.7 Rod	Caña 1.7	Vara 1.7	1.7-Angel	Canne 1.7	Wędka 1.7	Удочка 1.7
+1.7 Bow	Arco 1.7	Arco 1.7	1.7-Bogen	Arc 1.7	Łuk 1.7	Лук 1.7
+Red Armour	Armadura roja	Armadura vermelha	Rote Rüstung	Armure rouge	Czerwona zbroja	Красная броня
+1.7 Hurt Tilt	Inclinación de daño 1.7	Inclinação de dano 1.7	1.7-Schadensneigung	Inclinaison de dégâts 1.7	Przechył obrażeń 1.7	Наклон урона 1.7
+1.7 Sneak Camera	Cámara agachado 1.7	Câmera agachado 1.7	1.7-Schleichkamera	Caméra accroupie 1.7	Kamera skradania 1.7	Камера приседа 1.7
+1.7 Health Flash	Parpadeo de vida 1.7	Piscar de vida 1.7	1.7-Lebensblinken	Clignotement de santé 1.7	Miganie zdrowia 1.7	Мигание здоровья 1.7
+1.7 Animations	Animaciones 1.7	Animações 1.7	1.7-Animationen	Animations 1.7	Animacje 1.7	Анимации 1.7
+Low Fire	Fuego bajo	Fogo baixo	Niedriges Feuer	Feu bas	Niski ogień	Низкий огонь
+Fire Lowered By	Fuego bajado	Fogo abaixado em	Feuer gesenkt um	Feu abaissé de	Ogień obniżony o	Огонь опущен на
+Low Shield	Escudo bajo	Escudo baixo	Niedriger Schild	Bouclier bas	Niska tarcza	Низкий щит
+Shield Lowered By	Escudo bajado	Escudo abaixado em	Schild gesenkt um	Bouclier abaissé de	Tarcza obniżona o	Щит опущен на
+Clear Glass	Cristal limpio	Vidro limpo	Klares Glas	Verre clair	Czyste szkło	Чистое стекло
+No Map Bobbing	Sin balanceo del mapa	Sem balanço do mapa	Kein Kartenwackeln	Pas de balancement de carte	Bez kołysania mapy	Без покачивания карты
+Hide Arrows Stuck In You	Ocultar flechas clavadas	Ocultar flechas cravadas	Steckende Pfeile ausblenden	Masquer les flèches plantées	Ukryj wbite strzały	Скрывать застрявшие стрелы
+Fishing Line Color	Color del sedal	Cor da linha de pesca	Angelschnur-Farbe	Couleur du fil de pêche	Kolor żyłki	Цвет лески
+Pack Tweaks	Ajustes del paquete	Ajustes do pacote	Paket-Anpassungen	Réglages du pack	Poprawki paczki	Настройки набора
+Hide Crits	Ocultar críticos	Ocultar críticos	Krits ausblenden	Masquer les critiques	Ukryj krytyki	Скрывать криты
+Hide Sharpness	Ocultar filo	Ocultar afiação	Schärfe ausblenden	Masquer le tranchant	Ukryj ostrość	Скрывать остроту
+Hide Damage Hearts	Ocultar corazones de daño	Ocultar corações de dano	Schadensherzen ausblenden	Masquer les cœurs de dégâts	Ukryj serca obrażeń	Скрывать сердца урона
+Hide Sweeps	Ocultar barridos	Ocultar varridas	Schwünge ausblenden	Masquer les balayages	Ukryj zamachy	Скрывать размахи
+Hide Explosions	Ocultar explosiones	Ocultar explosões	Explosionen ausblenden	Masquer les explosions	Ukryj eksplozje	Скрывать взрывы
+Hide Totem Pops	Ocultar tótems	Ocultar totens	Totem-Pops ausblenden	Masquer les totems	Ukryj totemy	Скрывать тотемы
+Hide Fireworks	Ocultar fuegos artificiales	Ocultar fogos de artifício	Feuerwerk ausblenden	Masquer les feux d’artifice	Ukryj fajerwerki	Скрывать фейерверки
+Hide Mining Particles	Ocultar partículas de picar	Ocultar partículas de mineração	Abbaupartikel ausblenden	Masquer les particules de minage	Ukryj cząsteczki kopania	Скрывать частицы копания
+Hide Block Break Particles	Ocultar partículas al romper	Ocultar partículas de quebra	Blockbruch-Partikel ausblenden	Masquer les particules de casse	Ukryj cząsteczki niszczenia	Скрывать частицы ломания
+Potion Swirls	Remolinos de pociones	Redemoinhos de poções	Trankwirbel	Tourbillons de potions	Wiry mikstur	Вихри зелий
+Crit Multiplier	Multiplicador de críticos	Multiplicador de críticos	Krit-Multiplikator	Multiplicateur de critiques	Mnożnik krytyków	Множитель критов
+Sharpness Multiplier	Multiplicador de filo	Multiplicador de afiação	Schärfe-Multiplikator	Multiplicateur de tranchant	Mnożnik ostrości	Множитель остроты
+Only My Hits	Solo mis golpes	Só meus golpes	Nur meine Treffer	Seulement mes coups	Tylko moje trafienia	Только мои удары
+Always Crits	Siempre críticos	Sempre críticos	Immer Krits	Toujours des critiques	Zawsze krytyki	Всегда криты
+Always Sharpness	Siempre filo	Sempre afiação	Immer Schärfe	Toujours le tranchant	Zawsze ostrość	Всегда острота
+Custom Crit Color	Color de críticos propio	Cor de crítico personalizada	Eigene Krit-Farbe	Couleur de critique perso	Własny kolor krytyka	Свой цвет крита
+Custom Sharpness Color	Color de filo propio	Cor de afiação personalizada	Eigene Schärfe-Farbe	Couleur de tranchant perso	Własny kolor ostrości	Свой цвет остроты
+Sharpness Color	Color de filo	Cor da afiação	Schärfe-Farbe	Couleur du tranchant	Kolor ostrości	Цвет остроты
+Hide Own	Ocultar propios	Ocultar próprios	Eigene ausblenden	Masquer les miens	Ukryj własne	Скрывать свои
+Hide All	Ocultar todo	Ocultar tudo	Alle ausblenden	Tout masquer	Ukryj wszystko	Скрывать все
+Particles	Partículas	Partículas	Partikel	Particules	Cząsteczki	Частицы
+Numbers	Números	Números	Zahlen	Nombres	Liczby	Числа
+Recolor Numbers	Recolorear números	Recolorir números	Zahlen umfärben	Recolorer les nombres	Zmień kolor liczb	Перекрашивать числа
+Number Color	Color de números	Cor dos números	Zahlenfarbe	Couleur des nombres	Kolor liczb	Цвет чисел
+Hide Server IP Line	Ocultar línea de IP del servidor	Ocultar linha do IP do servidor	Server-IP-Zeile ausblenden	Masquer la ligne d’IP du serveur	Ukryj linię IP serwera	Скрывать строку IP сервера
+Show Title	Mostrar título	Mostrar título	Titel zeigen	Afficher le titre	Pokaż tytuł	Показывать заголовок
+Max Lines	Líneas máx.	Linhas máx.	Max. Zeilen	Lignes max.	Maks. linii	Макс. строк
+Line Height	Altura de línea	Altura da linha	Zeilenhöhe	Hauteur de ligne	Wysokość linii	Высота строки
+Vanilla Look	Aspecto del juego base	Visual vanilla	Vanilla-Aussehen	Look du jeu de base	Wygląd vanilli	Ванильный вид
+Hide Scoreboard	Ocultar marcador	Ocultar placar	Scoreboard ausblenden	Masquer le tableau des scores	Ukryj tablicę wyników	Скрывать таблицу счёта
+Shown	Visible	Visível	Sichtbar	Affiché	Widoczne	Показано
+Scoreboard	Marcador	Placar	Scoreboard	Tableau des scores	Tablica wyników	Таблица счёта
+Drinkable	Bebibles	Bebíveis	Trinkbar	Buvables	Do picia	Питьевые
+Splash	Arrojadizas	Arremessáveis	Wurf	Jetables	Miotane	Взрывные
+Lingering	Persistentes	Persistentes	Verweil	Persistantes	Trwałe	Туманные
+Tipped Arrows	Flechas con efecto	Flechas com efeito	Getränkte Pfeile	Flèches à effet	Zatrute strzały	Стрелы с эффектом
+Stews & Ominous Bottles	Estofados y botellas ominosas	Ensopados e frascos ominosos	Eintöpfe & unheilvolle Flaschen	Ragoûts et fioles sinistres	Potrawki i złowieszcze butelki	Рагу и зловещие бутылки
+Effect Type	Tipo de efecto	Tipo de efeito	Effekttyp	Type d’effet	Rodzaj efektu	Тип эффекта
+Min Level	Nivel mín.	Nível mín.	Min. Stufe	Niveau min.	Min. poziom	Мин. уровень
+Show On	Mostrar en	Mostrar em	Zeigen bei	Afficher sur	Pokaż na	Показывать на
+Slot Tint	Tinte de casilla	Tom do espaço	Slot-Färbung	Teinte de case	Barwa slotu	Оттенок слота
+Tint Style	Estilo del tinte	Estilo da tonalidade	Färbungsstil	Style de teinte	Styl barwienia	Стиль оттенка
+Tint Opacity	Opacidad del tinte	Opacidade da tonalidade	Färbungsdeckkraft	Opacité de la teinte	Krycie barwienia	Прозрачность оттенка
+Tint Hotbar	Teñir barra rápida	Tingir barra rápida	Schnellleiste färben	Teinter la barre d’action	Barw pasek szybkiego dostępu	Окрашивать хотбар
+Badge	Insignia	Selo	Abzeichen	Badge	Znaczek	Значок
+Any	Cualquiera	Qualquer	Beliebig	Tous	Dowolny	Любой
+Beneficial	Beneficiosos	Benéficos	Positiv	Bénéfiques	Korzystne	Полезные
+Harmful	Perjudiciales	Prejudiciais	Schädlich	Nocifs	Szkodliwe	Вредные
+Everywhere	En todas partes	Em todo lugar	Überall	Partout	Wszędzie	Везде
+Inventory+Hand	Inventario + mano	Inventário + mão	Inventar + Hand	Inventaire + main	Ekwipunek + ręka	Инвентарь + рука
+Level	Nivel	Nível	Stufe	Niveau	Poziom	Уровень
+Shiny Pots	Pociones brillantes	Poções brilhantes	Glänzende Tränke	Potions brillantes	Błyszczące mikstury	Блестящие зелья
+Numeric Ping	Ping numérico	Ping numérico	Numerischer Ping	Ping numérique	Ping liczbowy	Числовой пинг
+Ping Colours	Colores de ping	Cores do ping	Ping-Farben	Couleurs du ping	Kolory pingu	Цвета пинга
+Yourself First	Tú primero	Você primeiro	Du zuerst	Vous en premier	Ty pierwszy	Сначала вы
+Friends First	Amigos primero	Amigos primeiro	Freunde zuerst	Amis d’abord	Znajomi pierwsi	Сначала друзья
+Hide NPC Entries	Ocultar entradas de NPC	Ocultar entradas de NPC	NPC-Einträge ausblenden	Masquer les PNJ	Ukryj wpisy NPC	Скрывать NPC
+Hide Header	Ocultar encabezado	Ocultar cabeçalho	Kopfzeile ausblenden	Masquer l’en-tête	Ukryj nagłówek	Скрывать заголовок
+Hide Footer	Ocultar pie	Ocultar rodapé	Fußzeile ausblenden	Masquer le pied	Ukryj stopkę	Скрывать подвал
+Tab Tweaks	Ajustes del Tab	Ajustes do Tab	Tab-Anpassungen	Réglages du Tab	Poprawki Taba	Настройки Tab
+Seed	Semilla	Semente	Seed	Graine	Ziarno	Сид
+Slime Chunks	Chunks de slime	Chunks de slime	Schleim-Chunks	Chunks à slimes	Chunki slime	Чанки слизней
+Slime Radius	Radio de slime	Raio de slime	Schleim-Radius	Rayon des slimes	Promień slime	Радиус слизней
+Slime Color	Color de slime	Cor de slime	Schleim-Farbe	Couleur des slimes	Kolor slime	Цвет слизней
+Random Tick Range	Alcance de ticks aleatorios	Alcance de ticks aleatórios	Zufallstick-Reichweite	Portée des ticks aléatoires	Zasięg losowych ticków	Радиус случайных тиков
+Random Tick Color	Color de ticks aleatorios	Cor de ticks aleatórios	Zufallstick-Farbe	Couleur des ticks aléatoires	Kolor losowych ticków	Цвет случайных тиков
+Region Borders	Bordes de región	Bordas de região	Regionsgrenzen	Bordures de région	Granice regionów	Границы регионов
+Region Color	Color de región	Cor de região	Regionsfarbe	Couleur de région	Kolor regionu	Цвет регионов
+Block Grid	Cuadrícula de bloques	Grade de blocos	Blockraster	Grille de blocs	Siatka bloków	Сетка блоков
+Grid Radius	Radio de cuadrícula	Raio da grade	Rasterradius	Rayon de la grille	Promień siatki	Радиус сетки
+Grid Color	Color de cuadrícula	Cor da grade	Rasterfarbe	Couleur de la grille	Kolor siatki	Цвет сетки
+Beacon Range	Alcance de faro	Alcance do sinalizador	Leuchtfeuer-Reichweite	Portée de la balise	Zasięg magicznej latarni	Радиус маяка
+Beacon Color	Color de faro	Cor do sinalizador	Leuchtfeuer-Farbe	Couleur de la balise	Kolor magicznej latarni	Цвет маяка
+Structure Boxes	Cajas de estructuras	Caixas de estruturas	Strukturrahmen	Boîtes de structures	Ramki struktur	Рамки структур
+Structure Radius	Radio de estructuras	Raio de estruturas	Strukturradius	Rayon des structures	Promień struktur	Радиус структур
+Structure Pieces	Piezas de estructuras	Peças de estruturas	Strukturteile	Pièces de structures	Części struktur	Части структур
+Tech Overlays	Capas técnicas	Sobreposições técnicas	Technik-Overlays	Overlays techniques	Nakładki techniczne	Технические оверлеи
+Show Below	Mostrar debajo	Mostrar abaixo	Darunter zeigen	Afficher en dessous	Pokaż poniżej	Показывать снизу
+Max Timers	Temporizadores máx.	Temporizadores máx.	Max. Timer	Minuteurs max.	Maks. liczników	Макс. таймеров
+Minecarts	Vagonetas	Carrinhos	Loren	Wagonnets	Wagoniki	Вагонетки
+Danger Color	Color de peligro	Cor de perigo	Gefahrenfarbe	Couleur de danger	Kolor zagrożenia	Цвет опасности

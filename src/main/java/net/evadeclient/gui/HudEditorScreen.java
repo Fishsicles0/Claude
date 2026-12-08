@@ -865,7 +865,7 @@ public class HudEditorScreen extends Screen {
         int previewW = addW >= 480 ? 184 : addW >= 380 ? 128 : 0;
         int x = px0 + 12, y = py0 + 12, w = addW - 24;
         kit.text("Add widget", x, y + 1, Tokens.N950, Role.STRONG);
-        String n = list.size() + " to add";
+        String n = net.evadeclient.util.Lang.fmt("{0} to add", list.size());
         kit.text(n, x + w - kit.width(n, Role.SMALL), y + 2, Tokens.N700, Role.SMALL);
         y += 18;
         net.evadeclient.gui.kit.SearchField.draw(kit, "add#q", x, y, w, "Search widgets", null, true);
@@ -883,7 +883,7 @@ public class HudEditorScreen extends Screen {
         try {
             if (list.isEmpty()) {
                 boolean blank = net.evadeclient.gui.kit.SearchField.text(kit, "add#q").isBlank();
-                String msg = blank ? (addTab.equals("All") ? "Every widget is already on" : "All " + addTab.toLowerCase(java.util.Locale.ROOT) + " widgets are on") : "Nothing matches";
+                String msg = blank ? (addTab.equals("All") ? "Every widget is already on" : net.evadeclient.util.Lang.fmt("All {0} widgets are on", net.evadeclient.util.Lang.tr(addTab).toLowerCase(java.util.Locale.ROOT))) : "Nothing matches";
                 net.evadeclient.gui.kit.Paint.circle(ctx, x + listW / 2f, y + 40, 40, Tokens.N250);
                 Icons.draw(ctx, blank ? "check" : "search", x + listW / 2 - 9, y + 31, 18, Tokens.N700);
                 kit.textCentredY(msg, x + (listW - kit.width(msg, Role.SMALL)) / 2, y + 74, Tokens.N800, Role.SMALL);
@@ -910,7 +910,7 @@ public class HudEditorScreen extends Screen {
                 String name = customText(el) ? "Custom text" : el.getName();
                 kit.textCentredY(kit.ellipsize(name, Role.STRONG, listW - 60), x + 34, ry + 11, Tokens.N950, Role.STRONG);
                 if (customText(el) && customFree > 1) {
-                    String c = customFree + " free";
+                    String c = net.evadeclient.util.Lang.fmt("{0} free", customFree);
                     int nx = x + 34 + kit.width(name, Role.STRONG) + 6;
                     int cw0 = kit.width(c, Role.TINY) + 10;
                     net.evadeclient.gui.kit.Paint.pill(ctx, nx, ry + 5, nx + cw0, ry + 17, Tokens.N250);
@@ -1175,7 +1175,7 @@ public class HudEditorScreen extends Screen {
     public void applyPreset(String name) {
         change(() -> HudLayout.applyPreset(name));
         selection.clear();
-        Notifications.push("HUD layout", name + " applied. Ctrl+Z puts yours back.", true);
+        Notifications.push("HUD layout", net.evadeclient.util.Lang.fmt("{0} applied. Ctrl+Z puts yours back.", name), true);
     }
 
     private void copyCode() {
@@ -1194,7 +1194,7 @@ public class HudEditorScreen extends Screen {
         }
         remember(before);
         selection.clear();
-        Notifications.push("HUD code pasted", r.applied() + " widgets placed. Ctrl+Z puts yours back.", true);
+        Notifications.push("HUD code pasted", net.evadeclient.util.Lang.fmt("{0} widgets placed. Ctrl+Z puts yours back.", r.applied()), true);
     }
 
     // ---- actions on the selection -----------------------------------------------------------------------
@@ -1275,7 +1275,7 @@ public class HudEditorScreen extends Screen {
         if (selection.size() < 2) return;
         List<HudElementModule> els = new ArrayList<>(selection);
         change(() -> net.evadeclient.hud.HudStacks.group(els, width, height));
-        Notifications.push("HUD stack", els.size() + " widgets stacked: they move together. Unstack to separate them.", true);
+        Notifications.push("HUD stack", net.evadeclient.util.Lang.fmt("{0} widgets stacked: they move together. Unstack to separate them.", els.size()), true);
     }
 
     /** Takes the selected widgets' stacks apart (the widgets stay where they are). */

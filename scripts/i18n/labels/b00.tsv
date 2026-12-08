@@ -1,0 +1,180 @@
+Colour	Color	Cor	Farbe	Couleur	Kolor	Цвет
+Scale	Escala	Escala	Größe	Échelle	Skala	Масштаб
+Background	Fondo	Fundo	Hintergrund	Arrière-plan	Tło	Фон
+Background Style	Estilo de fondo	Estilo do fundo	Hintergrundstil	Style de l’arrière-plan	Styl tła	Стиль фона
+Background Opacity	Opacidad del fondo	Opacidade do fundo	Hintergrund-Deckkraft	Opacité de l’arrière-plan	Krycie tła	Непрозрачность фона
+Hide In Menus	Ocultar en menús	Ocultar nos menus	In Menüs ausblenden	Masquer dans les menus	Ukryj w menu	Скрывать в меню
+Only In Combat	Solo en combate	Só em combate	Nur im Kampf	Seulement en combat	Tylko w walce	Только в бою
+Smooth Font	Fuente suave	Fonte suave	Glatte Schrift	Police lisse	Gładka czcionka	Сглаженный шрифт
+Locked	Bloqueado	Bloqueado	Gesperrt	Verrouillé	Zablokowane	Закреплено
+Stack Order	Orden de apilado	Ordem de empilhamento	Stapelreihenfolge	Ordre d’empilement	Kolejność stosu	Порядок в стопке
+Obsidian	Obsidiana	Obsidiana	Obsidian	Obsidienne	Obsydian	Обсидиан
+Evade	Evade	Evade	Evade	Evade	Evade	Evade
+Solid	Sólido	Sólido	Einfarbig	Uni	Jednolite	Сплошной
+Glass	Cristal	Vidro	Glas	Verre	Szkło	Стекло
+Outline	Contorno	Contorno	Umriss	Contour	Obrys	Контур
+Text Color	Color del texto	Cor do texto	Textfarbe	Couleur du texte	Kolor tekstu	Цвет текста
+Brackets	Corchetes	Colchetes	Klammern	Crochets	Nawiasy	Скобки
+Text Shadow	Sombra del texto	Sombra do texto	Textschatten	Ombre du texte	Cień tekstu	Тень текста
+Chroma	Croma	Croma	Chroma	Chroma	Chroma	Хрома
+Text Align	Alineación del texto	Alinhamento do texto	Textausrichtung	Alignement du texte	Wyrównanie tekstu	Выравнивание текста
+Label/Value Colors	Colores de etiqueta/valor	Cores de rótulo/valor	Farben für Name/Wert	Couleurs libellé/valeur	Kolory etykiety/wartości	Цвета подписи/значения
+Value Color	Color del valor	Cor do valor	Wertfarbe	Couleur de la valeur	Kolor wartości	Цвет значения
+Auto	Auto	Auto	Auto	Auto	Auto	Авто
+Left	Izquierda	Esquerda	Links	Gauche	Lewo	Слева
+Center	Centro	Centro	Mitte	Centre	Środek	По центру
+Right	Derecha	Direita	Rechts	Droite	Prawo	Справа
+Layout	Disposición	Layout	Layout	Disposition	Układ	Расположение
+Order	Orden	Ordem	Reihenfolge	Ordre	Kolejność	Порядок
+Durability Text	Texto de durabilidad	Texto de durabilidade	Haltbarkeitstext	Texte de durabilité	Tekst wytrzymałości	Текст прочности
+Durability Color	Color de durabilidad	Cor da durabilidade	Haltbarkeitsfarbe	Couleur de durabilité	Kolor wytrzymałości	Цвет прочности
+Static Color	Color fijo	Cor fixa	Feste Farbe	Couleur fixe	Stały kolor	Постоянный цвет
+Text Side	Lado del texto	Lado do texto	Textseite	Côté du texte	Strona tekstu	Сторона текста
+Hands	Manos	Mãos	Hände	Mains	Ręce	Руки
+Held Total	Total en mano	Total na mão	Summe in der Hand	Total en main	Suma w ręce	Всего в руке
+Ammo Count	Munición	Munição	Munition	Munitions	Amunicja	Боеприпасы
+Elytra Time	Tiempo de élitros	Tempo de élitro	Elytren-Zeit	Temps d’élytres	Czas elytry	Время элитр
+Hide Empty Slots	Ocultar huecos vacíos	Ocultar espaços vazios	Leere Plätze ausblenden	Masquer les emplacements vides	Ukryj puste sloty	Скрывать пустые слоты
+Slot Spacing	Espacio entre huecos	Espaço entre espaços	Platzabstand	Espacement des emplacements	Odstęp slotów	Отступ между слотами
+Supplies	Suministros	Suprimentos	Vorräte	Ressources	Zapasy	Запасы
+Supply Preset	Preajuste de suministros	Predefinição de suprimentos	Vorrats-Vorlage	Préréglage de ressources	Zestaw zapasów	Набор запасов
+Show Empty Supplies	Mostrar suministros vacíos	Mostrar suprimentos vazios	Leere Vorräte zeigen	Afficher les ressources vides	Pokaż puste zapasy	Показывать пустые запасы
+Absorption Timer	Temporizador de absorción	Timer de absorção	Absorptions-Timer	Minuteur d’absorption	Licznik absorpcji	Таймер поглощения
+Warn Style	Estilo de aviso	Estilo do aviso	Warnstil	Style d’alerte	Styl ostrzeżenia	Стиль предупреждения
+Warn Toast	Aviso emergente	Aviso em notificação	Warnmeldung	Alerte en notification	Powiadomienie ostrzegawcze	Уведомление-предупреждение
+Warn Sound	Sonido de aviso	Som de aviso	Warnton	Son d’alerte	Dźwięk ostrzeżenia	Звук предупреждения
+Warn Held Items	Avisar de objetos en mano	Avisar itens na mão	Vor gehaltenen Items warnen	Alerter pour les objets en main	Ostrzegaj o przedmiotach w ręce	Предупреждать о предметах в руке
+Horizontal	Horizontal	Horizontal	Horizontal	Horizontal	Poziomo	Горизонтально
+Vertical	Vertical	Vertical	Vertikal	Vertical	Pionowo	Вертикально
+Helmet First	Casco primero	Capacete primeiro	Helm zuerst	Casque en premier	Hełm pierwszy	Сначала шлем
+Boots First	Botas primero	Botas primeiro	Stiefel zuerst	Bottes en premier	Buty pierwsze	Сначала ботинки
+Percent	Porcentaje	Porcentagem	Prozent	Pourcentage	Procent	Проценты
+Remaining	Restante	Restante	Verbleibend	Restant	Pozostało	Осталось
+Remaining/Max	Restante/máx.	Restante/máx.	Verbleibend/Max.	Restant/max.	Pozostało/maks.	Осталось/макс.
+Off	Desactivado	Desligado	Aus	Désactivé	Wył.	Выкл.
+Gradient	Degradado	Gradiente	Verlauf	Dégradé	Gradient	Градиент
+Thresholds	Umbrales	Limites	Schwellen	Seuils	Progi	Пороги
+Static	Fijo	Fixo	Fest	Fixe	Stały	Статичный
+Under	Debajo	Embaixo	Darunter	En dessous	Pod spodem	Снизу
+PvP	PvP	PvP	PvP	PvP	PvP	PvP
+Crystal	Cristal	Cristal	Kristall	Cristal	Kryształ	Кристалл
+Builder	Constructor	Construtor	Bauen	Constructeur	Budowniczy	Строитель
+Archery	Tiro con arco	Arco e flecha	Bogenschießen	Tir à l’arc	Łucznictwo	Стрельба из лука
+Custom	Personalizado	Personalizado	Eigene	Personnalisé	Własne	Свой
+Flash Slot	Destellar hueco	Piscar espaço	Platz blinken	Faire clignoter l’emplacement	Miganie slotu	Мигать слотом
+Flash Border	Destellar borde	Piscar borda	Rand blinken	Faire clignoter le bord	Miganie ramki	Мигать рамкой
+Armor HUD	HUD de armadura	HUD de armadura	Rüstungs-HUD	HUD d’armure	HUD zbroi	HUD брони
+Menu Key	Tecla del menú	Tecla do menu	Menütaste	Touche du menu	Klawisz menu	Клавиша меню
+Auto HUD Scale	Escala automática del HUD	Escala automática do HUD	Automatische HUD-Größe	Échelle auto du HUD	Automatyczna skala HUD	Автомасштаб HUD
+HUD Editor Grid	Cuadrícula del editor de HUD	Grade do editor de HUD	Raster im HUD-Editor	Grille de l’éditeur de HUD	Siatka edytora HUD	Сетка редактора HUD
+Blur Background	Desenfocar fondo	Desfocar fundo	Hintergrund weichzeichnen	Flouter l’arrière-plan	Rozmyj tło	Размывать фон
+Reduce Transparency	Reducir transparencia	Reduzir transparência	Transparenz verringern	Réduire la transparence	Zmniejsz przezroczystość	Уменьшить прозрачность
+High Contrast	Alto contraste	Alto contraste	Hoher Kontrast	Contraste élevé	Wysoki kontrast	Высокий контраст
+Evade Toasts	Avisos de Evade	Notificações do Evade	Evade-Meldungen	Notifications Evade	Powiadomienia Evade	Уведомления Evade
+Keybind Messages	Mensajes de teclas	Mensagens de teclas	Tastenmeldungen	Messages des raccourcis	Komunikaty klawiszy	Сообщения о клавишах
+Notification Sounds	Sonidos de avisos	Sons de notificação	Benachrichtigungstöne	Sons de notification	Dźwięki powiadomień	Звуки уведомлений
+Client Settings	Ajustes del cliente	Configurações do cliente	Client-Einstellungen	Paramètres du client	Ustawienia klienta	Настройки клиента
+Style	Estilo	Estilo	Stil	Style	Styl	Стиль
+Width	Ancho	Largura	Breite	Largeur	Szerokość	Ширина
+Time Format	Formato de hora	Formato de hora	Zeitformat	Format de l’heure	Format czasu	Формат времени
+Sort	Ordenar	Ordenar	Sortierung	Tri	Sortowanie	Сортировка
+Bar Color	Color de la barra	Cor da barra	Balkenfarbe	Couleur de la barre	Kolor paska	Цвет полосы
+Weapon Charge	Carga del arma	Carga da arma	Waffenaufladung	Charge de l’arme	Naładowanie broni	Заряд оружия
+Effect Timers	Tiempos de efectos	Tempos dos efeitos	Effekt-Timer	Minuteurs d’effets	Czasy efektów	Таймеры эффектов
+Show Amplifier	Mostrar nivel	Mostrar nível	Stufe zeigen	Afficher le niveau	Pokaż poziom	Показывать уровень
+Expiring Warning	Aviso al expirar	Aviso ao expirar	Warnung vor Ablauf	Alerte d’expiration	Ostrzeżenie o wygasaniu	Предупреждение об окончании
+Ready Flash	Destello al estar listo	Piscar quando pronto	Bereit-Blinken	Flash quand prêt	Błysk gotowości	Вспышка готовности
+Ready Flash Time	Duración del destello	Duração do piscar	Dauer des Bereit-Blinkens	Durée du flash	Czas błysku	Длительность вспышки
+Ready Sound	Sonido al estar listo	Som quando pronto	Bereit-Ton	Son quand prêt	Dźwięk gotowości	Звук готовности
+Sound Volume	Volumen del sonido	Volume do som	Lautstärke	Volume du son	Głośność dźwięku	Громкость звука
+Alert For	Avisar de	Avisar sobre	Warnen bei	Alerter pour	Ostrzegaj dla	Оповещать о
+Min Alert Length	Duración mínima para avisar	Duração mínima do aviso	Mindestdauer für Warnung	Durée min. d’alerte	Min. czas ostrzeżenia	Мин. длительность для оповещения
+Hotbar Timer	Temporizador en la barra	Timer na hotbar	Hotbar-Timer	Minuteur dans la barre	Licznik na pasku	Таймер на панели
+Hotbar Timer Color	Color del temporizador	Cor do timer da hotbar	Farbe des Hotbar-Timers	Couleur du minuteur	Kolor licznika	Цвет таймера на панели
+Rows	Filas	Linhas	Zeilen	Lignes	Wiersze	Строки
+Compact	Compacto	Compacto	Kompakt	Compact	Kompaktowy	Компактно
+Icons	Iconos	Ícones	Symbole	Icônes	Ikony	Значки
+Decimal	Decimal	Decimal	Dezimal	Décimal	Dziesiętnie	Десятичный
+Time Left	Tiempo restante	Tempo restante	Restzeit	Temps restant	Pozostały czas	Оставшееся время
+Longest First	Más largo primero	Mais longo primeiro	Längste zuerst	Plus long d’abord	Najdłuższe pierwsze	Сначала самые долгие
+Fixed	Fijo	Fixo	Fest	Fixe	Stałe	Фиксированный
+Per Type	Por tipo	Por tipo	Nach Art	Par type	Według typu	По типу
+Accent	Acento	Destaque	Akzent	Accent	Akcent	Акцент
+Fade	Desvanecer	Esmaecer	Verblassen	Fondu	Zanikanie	Затухание
+PvP Set	Set de PvP	Conjunto PvP	PvP-Set	Ensemble PvP	Zestaw PvP	PvP-набор
+All Beneficial	Todos los beneficiosos	Todos os benéficos	Alle positiven	Tous les bénéfiques	Wszystkie korzystne	Все полезные
+All	Todos	Todos	Alle	Tous	Wszystkie	Все
+Pling	Pling	Pling	Pling	Pling	Pling	Звон
+Bell	Campana	Sino	Glocke	Cloche	Dzwon	Колокол
+Orb	Orbe	Orbe	Kugel	Orbe	Kula	Сфера
+Click	Clic	Clique	Klick	Clic	Kliknięcie	Щелчок
+Held Item	Objeto en mano	Item na mão	Gehaltenes Item	Objet en main	Przedmiot w ręce	Предмет в руке
+Pearls & Wind Charges	Perlas y cargas de viento	Pérolas e cargas de vento	Perlen & Windkugeln	Perles et charges de vent	Perły i ładunki wiatru	Жемчуг и заряды ветра
+Cooldowns	Recargas	Recargas	Abklingzeiten	Temps de recharge	Odnowienia	Перезарядки
+Toggle Key	Tecla de activar	Tecla de alternar	Umschalttaste	Touche d’activation	Klawisz przełączania	Клавиша переключения
+Hide In Screenshots	Ocultar en capturas	Ocultar em capturas	In Screenshots ausblenden	Masquer dans les captures	Ukryj na zrzutach	Скрывать на скриншотах
+Show Toast	Mostrar aviso	Mostrar notificação	Meldung zeigen	Afficher une notification	Pokaż powiadomienie	Показывать уведомление
+HUD Toggle	Mostrar/ocultar HUD	Alternar HUD	HUD umschalten	Afficher/masquer le HUD	Przełącznik HUD	Переключение HUD
+List Color	Color de la lista	Cor da lista	Listenfarbe	Couleur de la liste	Kolor listy	Цвет списка
+Color 1	Color 1	Cor 1	Farbe 1	Couleur 1	Kolor 1	Цвет 1
+Color 2	Color 2	Cor 2	Farbe 2	Couleur 2	Kolor 2	Цвет 2
+Wave Speed	Velocidad de la onda	Velocidade da onda	Wellentempo	Vitesse de la vague	Szybkość fali	Скорость волны
+Wave Spread	Amplitud de la onda	Extensão da onda	Wellenbreite	Étendue de la vague	Rozpiętość fali	Ширина волны
+Suffix Color	Color del sufijo	Cor do sufixo	Suffixfarbe	Couleur du suffixe	Kolor przyrostka	Цвет суффикса
+Line Spacing	Interlineado	Espaçamento entre linhas	Zeilenabstand	Interligne	Odstęp linii	Межстрочный интервал
+Align	Alinear	Alinhar	Ausrichtung	Alignement	Wyrównanie	Выравнивание
+Sidebar	Barra lateral	Barra lateral	Seitenleiste	Barre latérale	Pasek boczny	Боковая полоса
+Text Case	Mayúsculas	Maiúsculas	Groß-/Kleinschreibung	Casse du texte	Wielkość liter	Регистр текста
+Suffix Style	Estilo del sufijo	Estilo do sufixo	Suffixstil	Style du suffixe	Styl przyrostka	Стиль суффикса
+Animation	Animación	Animação	Animation	Animation	Animacja	Анимация
+Animation Speed	Velocidad de animación	Velocidade da animação	Animationstempo	Vitesse d’animation	Szybkość animacji	Скорость анимации
+List Visuals	Mostrar Visuales	Listar Visuais	Optik auflisten	Lister Visuels	Pokaż Wygląd	Показывать «Визуал»
+List Controls	Mostrar Controles	Listar Controles	Steuerung auflisten	Lister Contrôles	Pokaż Sterowanie	Показывать «Управление»
+List Misc	Mostrar Varios	Listar Diversos	Sonstiges auflisten	Lister Divers	Pokaż Różne	Показывать «Разное»
+List Server-facing	Mostrar Del servidor	Listar Do servidor	Serverseitig auflisten	Lister Côté serveur	Pokaż Serwerowe	Показывать «Серверные»
+Hide Always-On Mods	Ocultar mods siempre activos	Ocultar mods sempre ligados	Immer aktive Mods ausblenden	Masquer les mods toujours actifs	Ukryj zawsze włączone mody	Скрывать всегда включённые моды
+Hidden Modules	Mods ocultos	Mods ocultos	Ausgeblendete Mods	Mods masqués	Ukryte mody	Скрытые моды
+Accent Wave	Onda de acento	Onda de destaque	Akzentwelle	Vague d’accent	Fala akcentu	Волна акцента
+Rainbow	Arcoíris	Arco-íris	Regenbogen	Arc-en-ciel	Tęcza	Радуга
+Category	Categoría	Categoria	Kategorie	Catégorie	Kategoria	Категория
+White	Blanco	Branco	Weiß	Blanc	Biały	Белый
+Length	Longitud	Comprimento	Länge	Longueur	Długość	Длина
+Alphabetical	Alfabético	Alfabética	Alphabetisch	Alphabétique	Alfabetycznie	По алфавиту
+Outer	Exterior	Externo	Außen	Extérieur	Zewnętrzny	Снаружи
+Inner	Interior	Interno	Innen	Intérieur	Wewnętrzny	Внутри
+None	Ninguno	Nenhum	Keine	Aucun	Brak	Нет
+Normal	Normal	Normal	Normal	Normal	Normalny	Обычный
+lowercase	minúsculas	minúsculas	kleinbuchstaben	minuscules	małe litery	строчные
+UPPERCASE	MAYÚSCULAS	MAIÚSCULAS	GROSSBUCHSTABEN	MAJUSCULES	WIELKIE LITERY	ЗАГЛАВНЫЕ
+Plain	Simple	Simples	Schlicht	Simple	Zwykły	Простой
+Dash	Guion	Travessão	Strich	Tiret	Myślnik	Тире
+Hidden	Oculto	Oculto	Ausgeblendet	Masqué	Ukryty	Скрыто
+Slide	Deslizar	Deslizar	Gleiten	Glisser	Wsuwanie	Скольжение
+Module List	Lista de mods	Lista de mods	Modliste	Liste des mods	Lista modów	Список модов
+Watermark Style	Estilo de la marca	Estilo da marca d’água	Wasserzeichenstil	Style du filigrane	Styl znaku wodnego	Стиль водяного знака
+Watermark Text	Texto de la marca	Texto da marca d’água	Wasserzeichentext	Texte du filigrane	Tekst znaku wodnego	Текст водяного знака
+Watermark Info	Info de la marca	Info da marca d’água	Wasserzeichen-Info	Infos du filigrane	Informacje znaku wodnego	Данные водяного знака
+Watermark Size	Tamaño de la marca	Tamanho da marca d’água	Wasserzeichengröße	Taille du filigrane	Rozmiar znaku wodnego	Размер водяного знака
+Logo	Logo	Logo	Logo	Logo	Logo	Логотип
+Text	Texto	Texto	Text	Texte	Tekst	Текст
+Logo + Info	Logo + info	Logo + info	Logo + Info	Logo + infos	Logo + informacje	Логотип + данные
+FPS + Ping	FPS + ping	FPS + ping	FPS + Ping	FPS + ping	FPS + ping	FPS + пинг
+FPS + Ping + Time	FPS + ping + hora	FPS + ping + hora	FPS + Ping + Uhrzeit	FPS + ping + heure	FPS + ping + godzina	FPS + пинг + время
+Watermark	Marca de agua	Marca d’água	Wasserzeichen	Filigrane	Znak wodny	Водяной знак
+Action Bar	Barra de acción	Barra de ação	Aktionsleiste	Barre d’action	Pasek akcji	Панель действий
+Show Generators	Mostrar generadores	Mostrar geradores	Generatoren zeigen	Afficher les générateurs	Pokaż generatory	Показывать генераторы
+Show Next Event	Mostrar próximo evento	Mostrar próximo evento	Nächstes Ereignis zeigen	Afficher le prochain événement	Pokaż następne wydarzenie	Показывать следующее событие
+Show Team Upgrades	Mostrar mejoras del equipo	Mostrar melhorias do time	Team-Upgrades zeigen	Afficher les améliorations d’équipe	Pokaż ulepszenia drużyny	Показывать улучшения команды
+Show Traps	Mostrar trampas	Mostrar armadilhas	Fallen zeigen	Afficher les pièges	Pokaż pułapki	Показывать ловушки
+Show Game Time	Mostrar tiempo de partida	Mostrar tempo de partida	Spielzeit zeigen	Afficher la durée de partie	Pokaż czas gry	Показывать время игры
+BedWars Helper	Ayudante de BedWars	Ajudante de BedWars	BedWars-Helfer	Assistant BedWars	Pomocnik BedWars	Помощник BedWars
+Format	Formato	Formato	Format	Format	Format	Формат
+Show Seconds	Mostrar segundos	Mostrar segundos	Sekunden zeigen	Afficher les secondes	Pokaż sekundy	Показывать секунды
+Leading Zero	Cero inicial	Zero à esquerda	Führende Null	Zéro initial	Zero wiodące	Ведущий ноль
+AM/PM Style	Estilo AM/PM	Estilo AM/PM	AM/PM-Stil	Style AM/PM	Styl AM/PM	Стиль AM/PM
+Custom Pattern	Patrón personalizado	Padrão personalizado	Eigenes Muster	Modèle personnalisé	Własny wzorzec	Свой шаблон
+Date	Fecha	Data	Datum	Date	Data	Дата
+Date Position	Posición de la fecha	Posição da data	Datumsposition	Position de la date	Pozycja daty	Положение даты
+Time Zone	Zona horaria	Fuso horário	Zeitzone	Fuseau horaire	Strefa czasowa	Часовой пояс
+Show Zone	Mostrar zona	Mostrar fuso	Zone zeigen	Afficher le fuseau	Pokaż strefę	Показывать пояс
+Second Zone	Segunda zona	Segundo fuso	Zweite Zone	Deuxième fuseau	Druga strefa	Второй пояс

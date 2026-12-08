@@ -128,7 +128,7 @@ public final class BenchmarkAll {
         summary = b == null ? "" : String.format(Locale.ROOT, "Best for you: %s (%.0f FPS, 1%% low %.0f)", best, b.avgFps(), b.low1());
         CommandManager.print("§fRecommended: §c" + best + "§7. " + (best.equals(originalMode) ? "That's the mode you use already."
                 : "Pick it in Performance > FPS Mode (you're on " + originalMode + ")."));
-        Notifications.push("FPS Mode benchmark", "Best for this PC: " + best, true);
+        Notifications.push("FPS Mode benchmark", net.evadeclient.util.Lang.fmt("Best for this PC: {0}", net.evadeclient.util.Lang.tr(best)), true);
     }
 
     private static void restore() {

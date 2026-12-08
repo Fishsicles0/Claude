@@ -117,7 +117,7 @@ public final class SettingsPage {
         }
         if (!client || !keys.isEmpty()) {
             section("Keys");
-            if (!client) rows.add(new Row(K_KEYBIND, mod, "On/off key", "Press it to switch " + mod.getName() + " on and off.", false, rowH(true)));
+            if (!client) rows.add(new Row(K_KEYBIND, mod, "On/off key", net.evadeclient.util.Lang.fmt("Press it to switch {0} on and off.", net.evadeclient.util.Lang.tr(mod.getName())), false, rowH(true)));
             for (Setting<?> st : keys) add(st);
         }
         Map<String, List<Setting<?>>> groups = new LinkedHashMap<>();
@@ -149,7 +149,7 @@ public final class SettingsPage {
     private void add(Setting<?> st) {
         String d = st.getDescription();
         boolean desc = d != null && !d.isEmpty();
-        rows.add(new Row(K_SETTING, st, sentence(st.getName()), desc ? labelsAsShown(d) : null, st.getDependsOn() != null, rowH(desc)));
+        rows.add(new Row(K_SETTING, st, sentence(st.getName()), desc ? (net.evadeclient.util.Lang.has(d) ? net.evadeclient.util.Lang.tr(d) : labelsAsShown(d)) : null, st.getDependsOn() != null, rowH(desc)));
     }
 
     /**
@@ -295,14 +295,14 @@ public final class SettingsPage {
             Badge.draw(k, bx1 + 8, by1 + 8, "Off", Badge.Tone.NEUTRAL);
         }
         int ty = by2 + 8;
-        String note = fit < 0.99f ? "Shown at " + Math.round(fit * 100) + "% to fit" : "Updates as you change it";
+        String note = fit < 0.99f ? net.evadeclient.util.Lang.fmt("Shown at {0}% to fit", Math.round(fit * 100)) : "Updates as you change it";
         k.text(host.fit(note, Role.SMALL, w - 4), x + 2, ty, Tokens.N700, Role.SMALL);
         ty += 16;
         if (ty + 22 <= bottom) {
             int bw = Math.min(w, Button.width(k, "Move it on screen", Button.Size.SM, "hud", false));
             Button.draw(k, "preview#edit", x, ty, bw, Button.Size.SM, Button.Variant.GHOST, "Move it on screen", "hud", true,
                     SettingsPage::openHudEditor);
-            k.tooltip("preview#edit", "Open the HUD editor", "Drag " + hud.getName() + " where you want it, with snapping", x, ty, x + bw, ty + 20);
+            k.tooltip("preview#edit", "Open the HUD editor", net.evadeclient.util.Lang.fmt("Drag {0} where you want it, with snapping", net.evadeclient.util.Lang.tr(hud.getName())), x, ty, x + bw, ty + 20);
         }
     }
 
@@ -310,7 +310,7 @@ public final class SettingsPage {
         int x = cx;
         float cy = top + 20;
         if (modulePage) {
-            Button.icon(k, "back", x - 4, Math.round(cy - 12), 24, "chevron_l", "Back to " + host.page().label + "  (Esc)", true, host::leaveModulePage);
+            Button.icon(k, "back", x - 4, Math.round(cy - 12), 24, "chevron_l", net.evadeclient.util.Lang.fmt("Back to {0}  (Esc)", net.evadeclient.util.Lang.tr(host.page().label)), true, host::leaveModulePage);
             x += 26;
         }
         // Icon tile: the module's glyph, accent while it is on.
@@ -347,7 +347,7 @@ public final class SettingsPage {
             int rw = Button.width(k, "Reset", Button.Size.SM, "reset", false);
             Button.draw(k, "reset", host.headerRight() - rw, Math.round(cy - 10), rw, Button.Size.SM, Button.Variant.GHOST, "Reset", "reset", true, () -> {
                 Runnable undo = resetSettings(mod);
-                Notifications.push(mod.getName() + " reset", "Settings are back to Evade’s defaults.", Notifications.Level.INFO, 10_000,
+                Notifications.push(net.evadeclient.util.Lang.fmt("{0} reset", net.evadeclient.util.Lang.tr(mod.getName())), "Settings are back to Evade’s defaults.", Notifications.Level.INFO, 10_000,
                         List.of(new Notifications.Action("Undo", undo)));
             });
             k.tooltip("reset", "Reset every setting", "Back to Evade’s defaults (you can undo it). Its HUD position stays put.",
@@ -450,7 +450,7 @@ public final class SettingsPage {
             Object self = item;
             int code = self instanceof Module m ? m.getKey() : ((KeySetting) self).get();
             List<String> users = conflicts(code, self);
-            String c = users.isEmpty() ? "" : "Also used by " + String.join(", ", users) + ". ";
+            String c = users.isEmpty() ? "" : net.evadeclient.util.Lang.fmt("Also used by {0}. ", String.join(", ", users));
             return c + (isMenuKey(self) ? "Click to change · right-click resets to Right Shift"
                     : acceptsMouse(self) ? "Click, then press a key or a middle / side mouse button · right-click clears" : "Click to change · right-click clears");
         }
@@ -522,7 +522,7 @@ public final class SettingsPage {
                 }, false);
                 if (k.hovered("v:" + rid)) Paint.ring(k.ctx, vx, my - 8, right, my + 8, Tokens.R_XS, Theme.alpha(Tokens.A400, 0.6f), 1);
                 k.tooltip("v:" + rid, "Type a value", n.getMin() == Math.rint(n.getMin()) && n.getMax() == Math.rint(n.getMax())
-                        ? plain(n.getMin()) + " to " + plain(n.getMax()) : null, vx, my - 8, right, my + 8);
+                        ? net.evadeclient.util.Lang.fmt("{0} to {1}", plain(n.getMin()), plain(n.getMax())) : null, vx, my - 8, right, my + 8);
             }
             // Only the track itself takes the wheel, not the whole row.
             if (hover && enabled && k.mx >= sx && k.mx < right) hoverSlider = n;
@@ -554,9 +554,9 @@ public final class SettingsPage {
 
     /** The on-row clash note, whole words only (the tooltip lists every name): "Also bound to X and 2 more". */
     private static String clash(Kit k, List<String> users) {
-        String one = "Also bound to " + users.get(0) + (users.size() > 1 ? " and " + (users.size() - 1) + " more" : "");
+        String one = users.size() > 1 ? net.evadeclient.util.Lang.fmt("Also bound to {0} and {1} more", users.get(0), users.size() - 1) : net.evadeclient.util.Lang.fmt("Also bound to {0}", users.get(0));
         if (k.width(one, Role.SMALL) <= 230) return one;
-        return "Also bound to " + users.size() + (users.size() == 1 ? " other key" : " other keys");
+        return net.evadeclient.util.Lang.fmt(users.size() == 1 ? "Also bound to {0} other key" : "Also bound to {0} other keys", users.size());
     }
 
     private static boolean hasMode(Module mod) {
@@ -598,7 +598,7 @@ public final class SettingsPage {
         k.textCentredY(label, x + 7 + Math.round(9 * t), my, Theme.lerpColor(Tokens.N700, Tokens.N950, Math.max(t, hov * 0.6f)), Role.LABEL);
         if ((st & Kit.FOCUSED) != 0) Paint.focusRing(k, x, my - 9, right, my + 9, Tokens.R_XS, Tokens.FOCUS_RING);
         k.hit(id, x, my - 9, right, my + 9, toggle);
-        k.tooltip(id, on ? "Needs " + label + " held too" : "Also hold " + label + "?", null, x, my - 9, right, my + 9);
+        k.tooltip(id, on ? net.evadeclient.util.Lang.fmt("Needs {0} held too", label) : net.evadeclient.util.Lang.fmt("Also hold {0}?", label), null, x, my - 9, right, my + 9);
         return w;
     }
 
@@ -853,7 +853,7 @@ public final class SettingsPage {
             int fy2 = y + h - footH;
             Theme.fill(k.ctx, x + 8, fy2, x + w - 8, fy2 + 1, Tokens.N300);
             int count = st.names().size();
-            k.textCentredY(count == 0 ? "None picked" : count + " picked", x + 10, fy2 + footH / 2f, Tokens.N700, Role.LABEL);
+            k.textCentredY(count == 0 ? "None picked" : net.evadeclient.util.Lang.fmt("{0} picked", count), x + 10, fy2 + footH / 2f, Tokens.N700, Role.LABEL);
             if (count > 0) {
                 String cl = "Clear all";
                 int cw = Button.width(k, cl, Button.Size.SM, null, false);
@@ -1125,7 +1125,7 @@ public final class SettingsPage {
                         n.set(d);
                         applied = true;
                         if (d < n.getMin() || d > n.getMax())
-                            Notifications.push(n.getName(), "Allowed " + plain(n.getMin()) + " to " + plain(n.getMax()) + ": set to " + n.display(), false);
+                            Notifications.push(n.getName(), "Allowed " + net.evadeclient.util.Lang.fmt("{0} to {1}", plain(n.getMin()), plain(n.getMax())) + ": set to " + n.display(), false);
                     }
                 } catch (NumberFormatException ignored) { }
             }

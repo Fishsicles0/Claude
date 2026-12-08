@@ -72,7 +72,7 @@ public final class ProfilesPage {
         int iw = Button.width(k, "Import", Button.Size.MD, null, false);
         Button.draw(k, "import", right - cwid - 6 - iw, top + 4, iw, Button.Size.MD, Button.Variant.SECONDARY, "Import", null, true, () -> {
             var r = profiles.importProfile(Minecraft.getInstance().keyboardHandler.getClipboard());
-            if (r.ok()) Notifications.push("Profile imported", r.name() + " is ready to use", true);
+            if (r.ok()) Notifications.push("Profile imported", net.evadeclient.util.Lang.fmt("{0} is ready to use", r.name()), true);
             else Notifications.push(r.error().title, r.error().detail, false);
         });
         k.tooltip("import", "Import a profile code", "Copy a code someone shared, then click Import", right - cwid - 6 - iw, top + 4, right - cwid - 6, top + 28);
@@ -103,7 +103,7 @@ public final class ProfilesPage {
             String clip = Minecraft.getInstance().keyboardHandler.getClipboard();
             if (clip != null && !clip.isBlank()) {
                 var r = profiles.importProfile(clip);
-                if (r.ok()) { Notifications.push("Profile imported", r.name() + " is ready to use", true); return; }
+                if (r.ok()) { Notifications.push("Profile imported", net.evadeclient.util.Lang.fmt("{0} is ready to use", r.name()), true); return; }
             }
             k.focus(FIELD, true);
         });
@@ -125,7 +125,7 @@ public final class ProfilesPage {
         if (profiles.create(name)) {
             SearchField.set(host.kit(), FIELD, "");
             host.kit().focus(null, false);
-            Notifications.push("Profile created", name + " is now active", true);
+            Notifications.push("Profile created", net.evadeclient.util.Lang.fmt("{0} is now active", name), true);
         } else if (!clean.isEmpty()) {
             Notifications.push("Name taken", "There’s already a profile called " + name, false);
         }
@@ -197,7 +197,7 @@ public final class ProfilesPage {
             int lw = Button.width(k, label, Button.Size.MD, linked ? "check" : "server", false);
             Button.draw(k, id + "#srv", right - lw, Math.round(cy - 12), lw, Button.Size.MD, Button.Variant.GHOST, label, linked ? "check" : "server", true, () -> {
                 boolean on = profiles.toggleServer(name, srv);
-                Notifications.push("Profile", on ? name + " will load on this server" : "Unlinked from this server", true);
+                Notifications.push("Profile", on ? net.evadeclient.util.Lang.fmt("{0} will load on this server", name) : "Unlinked from this server", true);
             });
             right -= lw + 6;
         }
@@ -207,7 +207,7 @@ public final class ProfilesPage {
             k.textCentredY(host.fit(name, Role.STRONG, tw), tx, cy, Tokens.N950, Role.STRONG);
         } else {
             k.textCentredY(host.fit(name, Role.STRONG, tw), tx, cy - 6, Tokens.N950, Role.STRONG);
-            k.textCentredY(host.fit("Loads on " + String.join(", ", servers), Role.SMALL, tw), tx, cy + 8, Tokens.N700, Role.SMALL);
+            k.textCentredY(host.fit(net.evadeclient.util.Lang.fmt("Loads on {0}", String.join(", ", servers)), Role.SMALL, tw), tx, cy + 8, Tokens.N700, Role.SMALL);
         }
     }
 }

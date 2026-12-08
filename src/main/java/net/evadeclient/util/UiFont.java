@@ -282,7 +282,7 @@ public final class UiFont {
     public static void caps(GuiGraphics ctx, Font tr, String s, int x, int y, int color, Role r,
                             float tracking, boolean smooth) {
         if (s == null || s.isEmpty()) return;
-        String up = s.toUpperCase(Locale.ROOT);
+        String up = capsText(s);
         smooth &= !Theme.square;
         if (!smooth) {
             draw(ctx, tr, spaced(up), x, y, color, r, false);
@@ -315,10 +315,21 @@ public final class UiFont {
         }
     }
 
+    /** A caps header in the menu language ("KEYS" or "Keys" both look up "Keys"), upper-cased. */
+    private static String capsText(String s) {
+        String t = Lang.tr(s);
+        if (t.equals(s) && s.length() > 1 && s.equals(s.toUpperCase(Locale.ROOT)) && Lang.translating()) {
+            String title = s.charAt(0) + s.substring(1).toLowerCase(Locale.ROOT);
+            t = Lang.tr(title);
+            if (t.equals(title)) t = s;
+        }
+        return t.toUpperCase(Locale.ROOT);
+    }
+
     /** The width {@link #caps} takes for {@code s}, in GUI pixels (no tracking after the last letter). */
     public static int capsWidth(Font tr, String s, Role r, float tracking, boolean smooth) {
         if (s == null || s.isEmpty()) return 0;
-        String up = s.toUpperCase(Locale.ROOT);
+        String up = capsText(s);
         smooth &= !Theme.square;
         if (!smooth) return width(tr, spaced(up), r, false);
         Style st = style(r, g());

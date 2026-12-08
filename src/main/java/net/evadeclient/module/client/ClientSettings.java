@@ -41,6 +41,8 @@ public class ClientSettings extends Module {
             .describe("Makes every Evade HUD widget bigger or smaller at once, in percent."));
     public final BooleanSetting hudGrid = add(new BooleanSetting("HUD Editor Grid", false)
             .describe("Shows a grid in the HUD editor to line widgets up. Press G there to switch it."));
+    public final net.evadeclient.setting.ModeSetting menuLanguage = add(new net.evadeclient.setting.ModeSetting("Menu Language", "Game Language", "Game Language", "English")
+            .describe("Evade’s menus follow Minecraft’s language (Spanish, Portuguese, German, French, Polish and Russian so far). English keeps them in English."));
     public final BooleanSetting blur = add(new BooleanSetting("Blur Background", true)
             .describe("Blurs the game behind the Evade menu."));
     public final AnimationsSetting animations = add(new AnimationsSetting("Animations")

@@ -122,7 +122,11 @@ public final class MenuSearch {
     /** Lower-case, with straight apostrophes and no doubled spaces. */
     public static String norm(String s) {
         if (s == null) return "";
-        return s.toLowerCase(Locale.ROOT).replace('’', '\'').replace('‘', '\'').replace('-', ' ').replaceAll("\\s+", " ").trim();
+        String t = s.toLowerCase(Locale.ROOT).replace('’', '\'').replace('‘', '\'').replace('-', ' ').replaceAll("\\s+", " ").trim();
+        // Accents don't have to be typed: "configuracion" finds "Configuración" (ł has no decomposition: spelled l).
+        if (t.chars().anyMatch(c -> c > 0x7F))
+            t = java.text.Normalizer.normalize(t, java.text.Normalizer.Form.NFD).replaceAll("\\p{M}+", "").replace('ł', 'l');
+        return t;
     }
 
     private static void index() {
@@ -256,23 +260,36 @@ public final class MenuSearch {
 
     static int scoreModule(Module mod, String[] words, boolean fuzzy) {
         if (words.length == 0) return 1;
-        String name = norm(mod.getName());
+        String name = norm(mod.getName()), local = translated(mod.getName());
         StringBuilder sets = new StringBuilder(), descs = new StringBuilder();
         for (Setting<?> st : mod.getSettings()) {
             if (st.isHidden()) continue;
-            sets.append(norm(st.getName())).append(" | ");
+            sets.append(both(st.getName())).append(" | ");
             String d = st.getDescription();
-            if (d != null && !d.isEmpty()) descs.append(norm(d)).append(" | ");
+            if (d != null && !d.isEmpty()) descs.append(both(d)).append(" | ");
         }
         String addon = net.evadeclient.addon.EvadeAddons.ownerName(mod);
-        String about = norm(mod.getDescription()) + " | " + norm(mod.getCategory().displayName) + (addon != null ? " | addon " + norm(addon) : "")
+        String about = both(mod.getDescription()) + " | " + both(mod.getCategory().displayName) + (addon != null ? " | addon " + norm(addon) : "")
                 + boundKey(mod);
-        int s = score(words, fuzzy, new String[]{name, about, sets.toString(), descs.toString()}, new int[]{30, 8, 6, 2});
+        String names = local == null ? name : name + " | " + local;
+        int s = score(words, fuzzy, new String[]{names, about, sets.toString(), descs.toString()}, new int[]{30, 8, 6, 2});
         if (s == 0) return 0;
         String q = String.join(" ", words);
-        if (name.equals(q)) s += 1000;
-        else if (name.startsWith(q)) s += 400;
+        if (name.equals(q) || q.equals(local)) s += 1000;
+        else if (name.startsWith(q) || local != null && local.startsWith(q)) s += 400;
         return s;
+    }
+
+    /** {@code s} in the menu language, normalised for search, or null when it has no translation. */
+    private static String translated(String s) {
+        if (s == null || !net.evadeclient.util.Lang.has(s)) return null;
+        return norm(net.evadeclient.util.Lang.tr(s));
+    }
+
+    /** {@code s} for search in English and, when the menus are translated, in the menu language too. */
+    private static String both(String s) {
+        String t = translated(s);
+        return t == null ? norm(s) : norm(s) + " | " + t;
     }
 
     /**

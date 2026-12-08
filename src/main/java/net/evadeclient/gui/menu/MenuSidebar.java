@@ -134,10 +134,16 @@ public final class MenuSidebar {
     private int[] toolCols(Kit k, Role role) {
         int lw = 0, rw = 0;
         for (int i = 0; i < tools.size(); i++) {
-            int tw = k.width(tools.get(i).label, role) + TOOL_PAD;
+            int tw = k.width(shortLabel(tools.get(i)), role) + TOOL_PAD;
             if (i % 2 == 0) lw = Math.max(lw, tw); else rw = Math.max(rw, tw);
         }
         return new int[]{lw, rw};
+    }
+
+    /** The tool grid is two narrow columns: a language may give a tool a shorter caption there ("Tool: <name>"). */
+    private static String shortLabel(Tool t) {
+        String key = "Tool: " + t.label;
+        return net.evadeclient.util.Lang.has(key) ? net.evadeclient.util.Lang.tr(key) : t.label;
     }
 
     private void toolRow(Kit k, String id, int x, int y, int w, Tool t, Role role) {
@@ -147,7 +153,7 @@ public final class MenuSidebar {
         if (hov > 0.01f) Paint.rect(k.ctx, x, y, x + w, y + h, Tokens.R_SM, Theme.alpha(Tokens.N250, 0.75f * hov));
         // The same icon column and size as the page list above (CRITIQUE6: the tools sat 3 px left): centred on the page icons' centre line.
         Icons.draw(k.ctx, t.icon, x + 11, y + (h - 14) / 2, 14, Theme.lerpColor(Tokens.N700, Tokens.N950, hov));
-        k.textCentredY(host.fit(t.label, role, w - 32), x + 29, y + h / 2f, Theme.lerpColor(Tokens.N800, Tokens.N950, hov), role);
+        k.textCentredY(host.fit(shortLabel(t), role, w - 32), x + 29, y + h / 2f, Theme.lerpColor(Tokens.N800, Tokens.N950, hov), role);
         if ((st & Kit.FOCUSED) != 0) Paint.focusRing(k, x, y, x + w, y + h, Tokens.R_SM, Tokens.FOCUS_RING);
         k.hit(id, x, y, x + w, y + h, t.action);
         if (k.speaking(id)) k.describe(id, t.label + ", opens a screen");
@@ -250,13 +256,13 @@ public final class MenuSidebar {
         Heads.draw(k.ctx, uuid, user, x + 10, y + 9, 20, on && s.loaded() ? Tokens.OK : 0);
         int tx = x + 40, tw = w - 40 - (waiting > 0 ? 18 : 8);
         k.text(host.fit(user, Role.STRONG, tw), tx, y + 9, active ? Tokens.N950 : Theme.lerpColor(Tokens.N900, Tokens.N950, hov), Role.STRONG);
-        String line = !on ? "Friends  ·  Evade " + EvadeClient.VERSION
-                : s.loaded() ? s.onlineFriends() + (s.onlineFriends() == 1 ? " friend" : " friends") + " online" : "Connecting…";
+        String line = !on ? net.evadeclient.util.Lang.tr("Friends") + "  ·  Evade " + EvadeClient.VERSION
+                : s.loaded() ? net.evadeclient.util.Lang.fmt(s.onlineFriends() == 1 ? "{0} friend online" : "{0} friends online", s.onlineFriends()) : "Connecting…";
         k.text(host.fit(line, Role.SMALL, tw), tx, y + 22, Tokens.N700, Role.SMALL);
         if (waiting > 0) Paint.circle(k.ctx, x + w - 12, y + h / 2f, 6, Tokens.A500);
         if ((st & Kit.FOCUSED) != 0) Paint.focusRing(k, x, y, x + w, y + h, Tokens.R_SM, Tokens.FOCUS_RING);
         k.hit(id, x, y, x + w, y + h, () -> host.go(MenuPage.FRIENDS));
-        k.tooltip(id, waiting > 0 ? waiting + (waiting == 1 ? " thing waits" : " things wait") + " in Friends" : "Friends and party",
+        k.tooltip(id, waiting > 0 ? net.evadeclient.util.Lang.fmt(waiting == 1 ? "{0} thing waits in Friends" : "{0} things wait in Friends", waiting) : "Friends and party",
                 "Evade " + EvadeClient.VERSION, x, y, x + w, y + h);
         rects.put(id, new int[]{x, y, x + w, y + h});
     }

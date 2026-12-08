@@ -1,5 +1,7 @@
 package net.evadeclient.gui.kit;
 
+import net.evadeclient.util.Lang;
+
 import com.mojang.blaze3d.platform.InputConstants;
 import net.evadeclient.EvadeClient;
 import net.evadeclient.gui.Motion;
@@ -473,10 +475,11 @@ public final class Kit {
         return legibleFloor ? UiFont.floorRole(r, net.evadeclient.util.Theme.deviceScale(ctx)) : r;
     }
 
-    public void text(String s, int x, int y, int color, Role r) { UiFont.draw(ctx, tr, s, x, y, color, role(r), smooth); }
+    public void text(String s, int x, int y, int color, Role r) { UiFont.draw(ctx, tr, Lang.tr(s), x, y, color, role(r), smooth); }
 
     /** {@code s} with its caps optically centred on {@code centreY}. */
     public void textCentredY(String s, int x, float centreY, int color, Role r) {
+        s = Lang.tr(s);
         r = role(r);
         float y = UiFont.centredY(r, centreY, smooth);
         int iy = (int) Math.floor(y);
@@ -486,19 +489,23 @@ public final class Kit {
         try { m.translate(0, y - iy); UiFont.draw(ctx, tr, s, x, iy, color, r, smooth); } finally { m.popMatrix(); }
     }
 
-    public int width(String s, Role r) { return UiFont.width(ctx, tr, s, role(r), smooth); }
+    public int width(String s, Role r) { return UiFont.width(ctx, tr, Lang.tr(s), role(r), smooth); }
+
+    /** Width of text that is already in the menu language (no second lookup: a translated line can't be re-translated). */
+    private int rawWidth(String s, Role r) { return UiFont.width(ctx, tr, s, role(r), smooth); }
 
     /** {@code s} cut to {@code max} px with an ellipsis. Cutting a headline (TITLE and up) is recorded: the
      *  responsive gametest fails on it. */
     public String ellipsize(String s, Role r, int max) {
         if (s == null) return "";
-        if (width(s, r) <= max) return s;
+        s = Lang.tr(s);
+        if (rawWidth(s, r) <= max) return s;
         if (r == Role.TITLE || r == Role.HEADLINE || r == Role.DISPLAY) truncatedHeadlines.add(s);
         String e = "…";
         int lo = 0, hi = s.length();
         while (lo < hi) {
             int mid = (lo + hi + 1) / 2;
-            if (width(s.substring(0, mid).stripTrailing() + e, r) <= max) lo = mid; else hi = mid - 1;
+            if (rawWidth(s.substring(0, mid).stripTrailing() + e, r) <= max) lo = mid; else hi = mid - 1;
         }
         return s.substring(0, lo).stripTrailing() + e;
     }
@@ -507,10 +514,11 @@ public final class Kit {
     public List<String> wrap(String s, Role r, int max, int maxLines) {
         List<String> out = new ArrayList<>();
         if (s == null || s.isEmpty()) return out;
+        s = Lang.tr(s);
         StringBuilder line = new StringBuilder();
         for (String word : s.split(" ")) {
             String trial = line.isEmpty() ? word : line + " " + word;
-            if (width(trial, r) <= max || line.isEmpty()) { line.setLength(0); line.append(trial); continue; }
+            if (rawWidth(trial, r) <= max || line.isEmpty()) { line.setLength(0); line.append(trial); continue; }
             out.add(line.toString());
             line.setLength(0);
             line.append(word);

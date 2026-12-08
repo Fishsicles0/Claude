@@ -307,7 +307,7 @@ public final class WardrobeScreen extends Screen {
             if ((st & Kit.FOCUSED) != 0) Paint.focusRing(kit, cx, cy, cx + cw, cy + 26, Tokens.R_SM, Tokens.FOCUS_RING);
             final int idx = i;
             kit.hit(id, cx, cy, cx + cw, cy + 26, (b, mx, my) -> clickOutfit(idx, b), true);
-            kit.tooltip(id, o != null ? "Wear outfit " + (i + 1) : "Save what you wear as outfit " + (i + 1),
+            kit.tooltip(id, o != null ? net.evadeclient.util.Lang.fmt("Wear outfit {0}", i + 1) : net.evadeclient.util.Lang.fmt("Save what you wear as outfit {0}", i + 1),
                     o != null ? "Right-click saves over it" : null, cx, cy, cx + cw, cy + 26);
         }
     }
@@ -571,7 +571,7 @@ public final class WardrobeScreen extends Screen {
             boolean owned = Wardrobe.owns(it.id);
             boolean wearing = worn != null && worn.id().equals(it.id) && owned;
             if (it.slot == Slot.EMOTE) {
-                if (owned) { action = "Play " + it.name; act = () -> { onClose(); Emotes.play(it); }; }
+                if (owned) { action = net.evadeclient.util.Lang.fmt("Play {0}", it.name); act = () -> { onClose(); Emotes.play(it); }; }
                 else { action = "Get it in the shop"; act = this::openShop; }
             } else if (!owned) { action = "Get it in the shop"; act = this::openShop; }
             else {
@@ -679,12 +679,12 @@ public final class WardrobeScreen extends Screen {
         Wardrobe.Outfit o = Wardrobe.outfit(i);
         if (button == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT || o == null) {
             Wardrobe.saveOutfit(i, null);
-            Notifications.push("Wardrobe", "Saved outfit " + (i + 1) + (o == null ? "" : " (right-click saves over it)"), true);
+            Notifications.push("Wardrobe", net.evadeclient.util.Lang.fmt(o == null ? "Saved outfit {0}" : "Saved outfit {0} (right-click saves over it)", i + 1), true);
         } else {
             Wardrobe.wear(o.loadout());
             trying = null;
             swapAt = System.nanoTime() / 1e6;
-            Notifications.push("Wardrobe", "Wearing outfit " + (i + 1), true);
+            Notifications.push("Wardrobe", net.evadeclient.util.Lang.fmt("Wearing outfit {0}", i + 1), true);
         }
     }
 
@@ -702,7 +702,7 @@ public final class WardrobeScreen extends Screen {
             return;
         }
         int n = Wardrobe.takeOffAll();
-        if (n > 0) net.evadeclient.util.Notifications.push("Wardrobe", "Took off " + n + (n == 1 ? " cosmetic" : " cosmetics"), true);
+        if (n > 0) net.evadeclient.util.Notifications.push("Wardrobe", net.evadeclient.util.Lang.fmt(n == 1 ? "Took off {0} cosmetic" : "Took off {0} cosmetics", n), true);
     }
 
     private static final java.util.Random SURPRISE = new java.util.Random();
@@ -763,7 +763,7 @@ public final class WardrobeScreen extends Screen {
             String code = r.get("code").getAsString();
             long mins = r.has("expiresAt") ? Math.max(1, (r.get("expiresAt").getAsLong() - System.currentTimeMillis()) / 60_000) : 10;
             if (minecraft != null) minecraft.keyboardHandler.setClipboard(code);
-            linkText = "Link code " + code + " (copied) · enter it on evadeclient.com/shop within " + mins + " min";
+            linkText = net.evadeclient.util.Lang.fmt("Link code {0} (copied) · enter it on evadeclient.com/shop within {1} min", code, mins);
         }));
     }
 

@@ -262,7 +262,7 @@ public final class ModsPage {
         int total = totals[tp.ordinal()];
         int shown = 0;
         for (Item it : items) if (it.kind == K_MOD) shown++;
-        String count = searching || host.enabledOnly() ? shown + " of " + total : String.valueOf(total);
+        String count = searching || host.enabledOnly() ? net.evadeclient.util.Lang.fmt("{0} of {1}", shown, total) : String.valueOf(total);
         int tx = cx + k.width(title, Role.HEADLINE) + 10;
         Badge.draw(k, tx, top + 10, count, Badge.Tone.NEUTRAL);
 
@@ -302,7 +302,7 @@ public final class ModsPage {
         if (in != null && !in.isEmpty()) {
             int on = 0;
             for (Module m : in) if (m.isEnabled()) on++;
-            count = on + "/" + in.size() + " on";
+            count = on + "/" + in.size() + " " + net.evadeclient.util.Lang.trKey("on (count)", "on");
         }
         if (title.startsWith("★")) {
             Icons.draw(k.ctx, "star", x, ty - 1, 9, Tokens.WARN);
@@ -338,7 +338,7 @@ public final class ModsPage {
     private static String blurb(Module mod) {
         if (net.evadeclient.util.ServerRules.isDisabled(mod)) return "Disabled by this server";
         String addon = net.evadeclient.addon.EvadeAddons.ownerName(mod);
-        return addon == null ? mod.getDescription() : "Addon: " + addon + "  ·  " + mod.getDescription();
+        return addon == null ? mod.getDescription() : net.evadeclient.util.Lang.tr("Addon") + ": " + addon + "  ·  " + net.evadeclient.util.Lang.tr(mod.getDescription());
     }
 
     private static boolean blocked(Module mod) { return net.evadeclient.util.ServerRules.isDisabled(mod); }

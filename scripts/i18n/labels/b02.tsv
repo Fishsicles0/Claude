@@ -1,0 +1,179 @@
+Vanilla	Vanilla	Vanilla	Vanilla	Vanilla	Vanilla	Ванильный
+Bar	Barra	Barra	Balken	Barre	Pasek	Полоса
+Gains	Ganancias	Ganhos	Zuwächse	Gains	Przyrosty	Прирост
+Any Change	Cualquier cambio	Qualquer mudança	Jede Änderung	Tout changement	Każda zmiana	Любое изменение
+Inventory Viewer	Visor de inventario	Visualizador de inventário	Inventaranzeige	Visionneuse d’inventaire	Podgląd ekwipunku	Просмотр инвентаря
+Track	Seguir	Acompanhar	Verfolgen	Suivre	Śledź	Отслеживать
+Track 2	Seguir 2	Acompanhar 2	Verfolgen 2	Suivre 2	Śledź 2	Отслеживать 2
+Track 3	Seguir 3	Acompanhar 3	Verfolgen 3	Suivre 3	Śledź 3	Отслеживать 3
+Display	Mostrar	Exibição	Anzeige	Affichage	Wyświetlanie	Отображение
+Hide When Zero	Ocultar en cero	Ocultar quando zero	Bei null ausblenden	Masquer à zéro	Ukryj przy zerze	Скрывать при нуле
+Hide Empty Rows	Ocultar filas vacías	Ocultar linhas vazias	Leere Zeilen ausblenden	Masquer les lignes vides	Ukryj puste wiersze	Скрывать пустые строки
+Count In	Contar en	Contar em	Zählen in	Compter dans	Licz w	Считать в
+Match	Coincidencia	Correspondência	Abgleich	Correspondance	Dopasowanie	Совпадение
+Count Format	Formato del conteo	Formato da contagem	Zählformat	Format du compte	Format licznika	Формат счёта
+Low Warning At	Aviso de pocos en	Aviso de pouco em	Warnung bei wenig ab	Alerte de manque à	Ostrzeżenie o braku od	Предупреждать при остатке
+Flash When Low	Destellar si quedan pocos	Piscar quando acabando	Blinken wenn wenig	Clignoter quand bas	Migaj, gdy mało	Мигать при нехватке
+Low Alert	Alerta de pocos	Alerta de pouco	Wenig-Warnung	Alerte de manque	Alert o braku	Оповещение о нехватке
+Show Change	Mostrar cambio	Mostrar mudança	Änderung zeigen	Afficher le changement	Pokaż zmianę	Показывать изменение
+Change Duration	Duración del cambio	Duração da mudança	Dauer der Änderung	Durée du changement	Czas zmiany	Длительность изменения
+Held Item Memory	Recordar objeto en mano	Lembrar item na mão	Gehaltenes Item merken	Mémoire de l’objet en main	Pamięć przedmiotu w ręce	Запоминать предмет в руке
+Pin Held Item	Fijar objeto en mano	Fixar item na mão	Gehaltenes Item anheften	Épingler l’objet en main	Przypnij przedmiot w ręce	Закрепить предмет в руке
+Icon + Count	Icono + cantidad	Ícone + quantidade	Symbol + Anzahl	Icône + nombre	Ikona + liczba	Значок + количество
+Icon + Name + Count	Icono + nombre + cantidad	Ícone + nome + quantidade	Symbol + Name + Anzahl	Icône + nom + nombre	Ikona + nazwa + liczba	Значок + название + количество
+Inventory + Equipment	Inventario + equipo	Inventário + equipamento	Inventar + Ausrüstung	Inventaire + équipement	Ekwipunek + wyposażenie	Инвентарь + снаряжение
+Hotbar	Barra rápida	Hotbar	Hotbar	Barre d’action	Pasek szybkiego wyboru	Панель быстрого доступа
+Inventory	Inventario	Inventário	Inventar	Inventaire	Ekwipunek	Инвентарь
+Including Containers	Incluyendo contenedores	Incluindo contêineres	Mit Behältern	Conteneurs compris	Z pojemnikami	Включая контейнеры
+Item Type	Tipo de objeto	Tipo de item	Itemtyp	Type d’objet	Rodzaj przedmiotu	Тип предмета
+Exact	Exacto	Exato	Exakt	Exact	Dokładnie	Точно
+Items	Objetos	Itens	Items	Objets	Przedmioty	Предметы
+Stacks	Pilas	Pilhas	Stapel	Piles	Stosy	Стаки
+Stacks + Items	Pilas + objetos	Pilhas + itens	Stapel + Items	Piles + objets	Stosy + przedmioty	Стаки + предметы
+Items (Stacks)	Objetos (pilas)	Itens (pilhas)	Items (Stapel)	Objets (piles)	Przedmioty (stosy)	Предметы (стаки)
+Last Stackable	Último apilable	Último empilhável	Letztes stapelbares	Dernier empilable	Ostatni stackowalny	Последний стакуемый
+Last Item	Último objeto	Último item	Letztes Item	Dernier objet	Ostatni przedmiot	Последний предмет
+Item Counter	Contador de objetos	Contador de itens	Item-Zähler	Compteur d’objets	Licznik przedmiotów	Счётчик предметов
+Mouse Buttons	Botones del ratón	Botões do mouse	Maustasten	Boutons de la souris	Przyciski myszy	Кнопки мыши
+Show CPS	Mostrar CPS	Mostrar CPS	CPS zeigen	Afficher les CPS	Pokaż CPS	Показывать CPS
+CPS Style	Estilo de CPS	Estilo do CPS	CPS-Stil	Style des CPS	Styl CPS	Стиль CPS
+Space Bar	Barra espaciadora	Barra de espaço	Leertaste	Barre d’espace	Spacja	Пробел
+Space Bar Style	Estilo de la barra espaciadora	Estilo da barra de espaço	Leertastenstil	Style de la barre d’espace	Styl spacji	Стиль пробела
+Sneak Key	Tecla de agacharse	Tecla de agachar	Schleichtaste	Touche s’accroupir	Klawisz skradania	Клавиша приседания
+Sprint Key	Tecla de correr	Tecla de correr	Sprinttaste	Touche de sprint	Klawisz biegu	Клавиша бега
+Key Labels	Etiquetas de teclas	Rótulos das teclas	Tastenbeschriftung	Libellés des touches	Etykiety klawiszy	Подписи клавиш
+Key Size	Tamaño de teclas	Tamanho das teclas	Tastengröße	Taille des touches	Rozmiar klawiszy	Размер клавиш
+Gap	Separación	Espaço	Abstand	Espacement	Odstęp	Промежуток
+Press Animation	Animación al pulsar	Animação ao apertar	Drückanimation	Animation d’appui	Animacja wciśnięcia	Анимация нажатия
+Fade Time	Tiempo de desvanecido	Tempo de esmaecer	Ausblendzeit	Durée du fondu	Czas zanikania	Время затухания
+Mouse Movement	Movimiento del ratón	Movimento do mouse	Mausbewegung	Mouvement de la souris	Ruch myszy	Движение мыши
+Under Label	Bajo la etiqueta	Sob o rótulo	Unter der Beschriftung	Sous le libellé	Pod etykietą	Под подписью
+Replace Label	Sustituir etiqueta	Substituir rótulo	Beschriftung ersetzen	Remplacer le libellé	Zastąp etykietę	Вместо подписи
+Combined Row	Fila combinada	Linha combinada	Gemeinsame Zeile	Ligne combinée	Wspólny wiersz	Общая строка
+Bound Keys	Teclas asignadas	Teclas atribuídas	Belegte Tasten	Touches assignées	Przypisane klawisze	Назначенные клавиши
+Arrows	Flechas	Setas	Pfeiltasten	Flèches	Strzałki	Стрелки
+Instant	Instantáneo	Instantâneo	Sofort	Instantané	Natychmiast	Мгновенно
+Fill	Relleno	Preencher	Füllen	Remplir	Wypełnienie	Заливка
+Shrink	Encoger	Encolher	Schrumpfen	Rétrécir	Zmniejszenie	Сжатие
+Keystrokes	Pulsaciones	Teclas	Tastendrücke	Frappes	Naciśnięcia klawiszy	Нажатия клавиш
+Show Icon	Mostrar icono	Mostrar ícone	Symbol zeigen	Afficher l’icône	Pokaż ikonę	Показывать значок
+Show Mod	Mostrar mod	Mostrar mod	Mod zeigen	Afficher le mod	Pokaż mod	Показывать мод
+Show Tool	Mostrar herramienta	Mostrar ferramenta	Werkzeug zeigen	Afficher l’outil	Pokaż narzędzie	Показывать инструмент
+Show Break Time	Mostrar tiempo de rotura	Mostrar tempo de quebra	Abbauzeit zeigen	Afficher le temps de minage	Pokaż czas kopania	Показывать время добычи
+Show Light	Mostrar luz	Mostrar luz	Licht zeigen	Afficher la lumière	Pokaż światło	Показывать свет
+Show Entities	Mostrar entidades	Mostrar entidades	Wesen zeigen	Afficher les entités	Pokaż istoty	Показывать существ
+Look Info	Info de lo que miras	Info do que você olha	Blick-Info	Infos sur la visée	Informacje o celu	Инфо о цели взгляда
+Unit	Unidad	Unidade	Einheit	Unité	Jednostka	Единица
+Show Allocated	Mostrar asignada	Mostrar alocada	Zugewiesenen zeigen	Afficher l’allouée	Pokaż przydzieloną	Показывать выделенную
+Refresh Rate	Frecuencia de actualización	Taxa de atualização	Aktualisierungsrate	Fréquence de rafraîchissement	Częstotliwość odświeżania	Частота обновления
+Color By Usage	Color según uso	Cor pelo uso	Farbe nach Auslastung	Couleur selon l’utilisation	Kolor według użycia	Цвет по загрузке
+Warning At	Aviso en	Aviso em	Warnung ab	Alerte à	Ostrzeżenie od	Предупреждение от
+Critical At	Crítico en	Crítico em	Kritisch ab	Critique à	Krytyczne od	Критично от
+Critical Color	Color crítico	Cor crítica	Kritische Farbe	Couleur critique	Kolor krytyczny	Критический цвет
+High Usage Alert	Alerta de uso alto	Alerta de uso alto	Warnung bei hoher Auslastung	Alerte d’utilisation élevée	Alert wysokiego użycia	Оповещение о высокой загрузке
+Show Allocation Rate	Mostrar ritmo de asignación	Mostrar taxa de alocação	Zuweisungsrate zeigen	Afficher le taux d’allocation	Pokaż tempo przydziału	Показывать скорость выделения
+Show GC	Mostrar GC	Mostrar GC	GC zeigen	Afficher le GC	Pokaż GC	Показывать GC
+Flash On GC	Destellar con GC	Piscar no GC	Bei GC blinken	Clignoter au GC	Migaj przy GC	Мигать при GC
+Usage Bar	Barra de uso	Barra de uso	Auslastungsbalken	Barre d’utilisation	Pasek użycia	Полоса загрузки
+Bar Height	Altura de barra	Altura da barra	Balkenhöhe	Hauteur de la barre	Wysokość paska	Высота полосы
+Show Allocated On Bar	Mostrar asignada en la barra	Mostrar alocada na barra	Zugewiesenen im Balken zeigen	Afficher l’allouée sur la barre	Pokaż przydzieloną na pasku	Показывать выделенную на полосе
+Percent + Used/Max	Porcentaje + usada/máx.	Porcentagem + usada/máx.	Prozent + belegt/max.	Pourcentage + utilisée/max.	Procent + użyta/maks.	Проценты + занято/макс.
+Used/Max	Usada/máx.	Usada/máx.	Belegt/max.	Utilisée/max.	Użyta/maks.	Занято/макс.
+Used	Usada	Usada	Belegt	Utilisée	Użyta	Занято
+Free	Libre	Livre	Frei	Libre	Wolna	Свободно
+Mem	Mem	Mem	Speicher	Mém	Pam	Пам
+Count/min	Veces/min	Vezes/min	Anzahl/min	Nombre/min	Liczba/min	Раз/мин
+Last Pause	Última pausa	Última pausa	Letzte Pause	Dernière pause	Ostatnia pauza	Последняя пауза
+Both	Ambos	Ambos	Beides	Les deux	Oba	Оба
+Memory	Memoria	Memória	Speicher	Mémoire	Pamięć	Память
+Size	Tamaño	Tamanho	Größe	Taille	Rozmiar	Размер
+Zoom	Zoom	Zoom	Zoom	Zoom	Przybliżenie	Зум
+Shape	Forma	Formato	Form	Forme	Kształt	Форма
+Rotate Map	Girar mapa	Girar mapa	Karte drehen	Faire pivoter la carte	Obracaj mapę	Вращать карту
+Show Coordinates	Mostrar coordenadas	Mostrar coordenadas	Koordinaten zeigen	Afficher les coordonnées	Pokaż współrzędne	Показывать координаты
+Show Waypoints	Mostrar puntos de ruta	Mostrar waypoints	Wegpunkte zeigen	Afficher les points de passage	Pokaż punkty	Показывать точки
+Show Teammates	Mostrar compañeros	Mostrar companheiros	Teammitglieder zeigen	Afficher les coéquipiers	Pokaż sojuszników	Показывать союзников
+Show Cardinal Directions	Mostrar puntos cardinales	Mostrar pontos cardeais	Himmelsrichtungen zeigen	Afficher les points cardinaux	Pokaż kierunki świata	Показывать стороны света
+Border	Borde	Borda	Rand	Bordure	Ramka	Рамка
+Border Color	Color del borde	Cor da borda	Randfarbe	Couleur de la bordure	Kolor ramki	Цвет рамки
+Arrow Color	Color de la flecha	Cor da seta	Pfeilfarbe	Couleur de la flèche	Kolor strzałki	Цвет стрелки
+Height Shading	Sombreado por altura	Sombreamento por altura	Höhenschattierung	Ombrage du relief	Cieniowanie wysokości	Затенение высот
+Water Depth	Profundidad del agua	Profundidade da água	Wassertiefe	Profondeur de l’eau	Głębokość wody	Глубина воды
+Chunk Grid	Cuadrícula de chunks	Grade de chunks	Chunk-Raster	Grille des chunks	Siatka chunków	Сетка чанков
+Show Explored	Mostrar explorado	Mostrar explorado	Erkundetes zeigen	Afficher l’exploré	Pokaż odkryte	Показывать исследованное
+Zoom Key	Tecla de zoom	Tecla de zoom	Zoomtaste	Touche de zoom	Klawisz przybliżenia	Клавиша зума
+Square	Cuadrado	Quadrado	Quadrat	Carré	Kwadrat	Квадрат
+Circle	Círculo	Círculo	Kreis	Cercle	Koło	Круг
+Smooth	Suave	Suave	Weich	Fluide	Płynnie	Плавно
+Minimap	Minimapa	Minimapa	Minikarte	Mini-carte	Minimapa	Миникарта
+Show	Mostrar	Mostrar	Zeigen	Afficher	Pokaż	Показывать
+In + Out	Entrada + salida	Entrada + saída	Ein + Aus	Entrée + sortie	Przych. + wych.	Вход + выход
+In	Entrada	Entrada	Ein	Entrée	Przych.	Вход
+Out	Salida	Saída	Aus	Sortie	Wych.	Выход
+Lines	Líneas	Linhas	Zeilen	Lignes	Linie	Строки
+Network	Red	Rede	Netzwerk	Réseau	Sieć	Сеть
+Max Packs	Paquetes máx.	Pacotes máx.	Max. Pakete	Packs max.	Maks. paczek	Макс. наборов
+Server Packs	Paquetes del servidor	Pacotes do servidor	Serverpakete	Packs du serveur	Paczki serwera	Наборы сервера
+Hide When Default	Ocultar si es el predeterminado	Ocultar quando padrão	Bei Standard ausblenden	Masquer si par défaut	Ukryj przy domyślnym	Скрывать, если стандартный
+Keep Pack Colors	Mantener colores del paquete	Manter cores do pacote	Paketfarben behalten	Garder les couleurs du pack	Zachowaj kolory paczki	Сохранять цвета набора
+Icon Size	Tamaño del icono	Tamanho do ícone	Symbolgröße	Taille de l’icône	Rozmiar ikony	Размер значка
+Show Description	Mostrar descripción	Mostrar descrição	Beschreibung zeigen	Afficher la description	Pokaż opis	Показывать описание
+Max Width	Ancho máx.	Largura máx.	Max. Breite	Largeur max.	Maks. szerokość	Макс. ширина
+Mark Incompatible	Marcar incompatibles	Marcar incompatíveis	Inkompatible markieren	Marquer les incompatibles	Oznacz niekompatybilne	Отмечать несовместимые
+Top Pack	Paquete superior	Pacote do topo	Oberstes Paket	Pack du haut	Górna paczka	Верхний набор
+All Packs	Todos los paquetes	Todos os pacotes	Alle Pakete	Tous les packs	Wszystkie paczki	Все наборы
+Top First	Superior primero	Topo primeiro	Oberstes zuerst	Haut d’abord	Od góry	Сверху вниз
+Bottom First	Inferior primero	Base primeiro	Unterstes zuerst	Bas d’abord	Od dołu	Снизу вверх
+Only If No Own Pack	Solo sin paquete propio	Só sem pacote próprio	Nur ohne eigenes Paket	Seulement sans pack perso	Tylko bez własnej paczki	Только без своего набора
+Pack:	Paquete:	Pacote:	Paket:	Pack :	Paczka:	Набор:
+Pack Display	Paquete activo	Exibição de pacote	Paketanzeige	Affichage du pack	Wyświetlanie paczki	Отображение набора
+Doll Size	Tamaño del muñeco	Tamanho do boneco	Puppengröße	Taille de la poupée	Rozmiar figurki	Размер фигурки
+Rotation	Rotación	Rotação	Drehung	Rotation	Obrót	Поворот
+Angle	Ángulo	Ângulo	Winkel	Angle	Kąt	Угол
+Spin Speed	Velocidad de giro	Velocidade de giro	Drehgeschwindigkeit	Vitesse de rotation	Szybkość obrotu	Скорость вращения
+Pose	Postura	Pose	Haltung	Pose	Poza	Поза
+Follow Camera	Seguir la cámara	Seguir a câmera	Kamera folgen	Suivre la caméra	Podążaj za kamerą	Следовать за камерой
+Spin	Girar	Girar	Drehen	Tourner	Obracaj	Вращение
+Live	En directo	Ao vivo	Live	En direct	Na żywo	Вживую
+Standing	De pie	Em pé	Stehend	Debout	Stojąc	Стоя
+Paper Doll	Muñeco	Boneco	Spielerpuppe	Poupée	Figurka gracza	Фигурка игрока
+Source	Fuente	Fonte	Quelle	Source	Źródło	Источник
+Samples Shown	Muestras mostradas	Amostras exibidas	Angezeigte Messungen	Mesures affichées	Pokazane próbki	Показано замеров
+Good Below	Bueno por debajo de	Bom abaixo de	Gut unter	Bon sous	Dobry poniżej	Хорошо ниже
+Bad Above	Malo por encima de	Ruim acima de	Schlecht über	Mauvais au-dessus	Zły powyżej	Плохо выше
+Fair Color	Color regular	Cor razoável	Farbe für mittel	Couleur moyenne	Kolor średni	Цвет «средне»
+Bad Color	Color malo	Cor ruim	Farbe für schlecht	Couleur mauvaise	Kolor zły	Цвет «плохо»
+Tab List	Lista de jugadores	Lista de jogadores	Tabliste	Liste Tab	Lista graczy	Список игроков
+Ping Graph	Gráfica de ping	Gráfico de ping	Ping-Diagramm	Graphique du ping	Wykres pingu	График пинга
+Color By Latency	Color según latencia	Cor pela latência	Farbe nach Latenz	Couleur selon la latence	Kolor według opóźnienia	Цвет по задержке
+Ping	Ping	Ping	Ping	Ping	Ping	Пинг
+Show Session	Mostrar sesión	Mostrar sessão	Sitzung zeigen	Afficher la session	Pokaż sesję	Показывать сеанс
+Show Today	Mostrar hoy	Mostrar hoje	Heute zeigen	Afficher aujourd’hui	Pokaż dziś	Показывать сегодня
+Break Reminder	Recordatorio de descanso	Lembrete de pausa	Pausenerinnerung	Rappel de pause	Przypomnienie o przerwie	Напоминание о перерыве
+Playtime Date	Fecha del tiempo de juego	Data do tempo de jogo	Spielzeit-Datum	Date du temps de jeu	Data czasu gry	Дата времени игры
+Playtime Today	Tiempo de juego hoy	Tempo de jogo hoje	Spielzeit heute	Temps de jeu aujourd’hui	Czas gry dzisiaj	Время игры сегодня
+1h 05m	1 h 05 min	1 h 05 min	1 Std. 05 Min.	1 h 05 min	1 godz. 05 min	1 ч 05 мин
+30 min	30 min	30 min	30 Min.	30 min	30 min	30 мин
+1 hour	1 hora	1 hora	1 Stunde	1 heure	1 godzina	1 час
+2 hours	2 horas	2 horas	2 Stunden	2 heures	2 godziny	2 часа
+Playtime	Tiempo de juego	Tempo de jogo	Spielzeit	Temps de jeu	Czas gry	Время игры
+Hide Vanilla	Ocultar el original	Ocultar o original	Vanilla ausblenden	Masquer la version vanilla	Ukryj vanilla	Скрывать ванильный
+Show Name	Mostrar nombre	Mostrar nome	Namen zeigen	Afficher le nom	Pokaż nazwę	Показывать название
+Show Level	Mostrar nivel	Mostrar nível	Stufe zeigen	Afficher le niveau	Pokaż poziom	Показывать уровень
+Level Style	Estilo del nivel	Estilo do nível	Stufenstil	Style du niveau	Styl poziomu	Стиль уровня
+Show Duration	Mostrar duración	Mostrar duração	Dauer zeigen	Afficher la durée	Pokaż czas trwania	Показывать длительность
+Blink When Expiring	Parpadear al expirar	Piscar ao expirar	Vor Ablauf blinken	Clignoter en fin d’effet	Migaj przed końcem	Мигать перед окончанием
+Blink Below	Parpadear por debajo de	Piscar abaixo de	Blinken unter	Clignoter sous	Migaj poniżej	Мигать ниже
+Name Color	Color del nombre	Cor do nome	Namensfarbe	Couleur du nom	Kolor nazwy	Цвет названия
+Hide Permanent	Ocultar permanentes	Ocultar permanentes	Dauerhafte ausblenden	Masquer les permanents	Ukryj stałe	Скрывать постоянные
+Hide Beacon Effects	Ocultar efectos de faro	Ocultar efeitos de sinalizador	Leuchtfeuer-Effekte ausblenden	Masquer les effets de balise	Ukryj efekty latarni	Скрывать эффекты маяка
+Max Shown	Máximo mostrado	Máximo exibido	Max. angezeigt	Maximum affiché	Maks. pokazanych	Макс. показано
+Shortest First	Más corto primero	Mais curto primeiro	Kürzeste zuerst	Plus court d’abord	Najkrótsze pierwsze	Сначала короткие
+Name	Nombre	Nome	Name	Nom	Nazwa	Название
+Helpful First	Beneficiosos primero	Benéficos primeiro	Positive zuerst	Bénéfiques d’abord	Korzystne pierwsze	Сначала полезные
+Roman	Romano	Romano	Römisch	Romain	Rzymskie	Римские
+Number	Número	Número	Zahl	Nombre	Liczba	Число
+Theme	Tema	Tema	Design	Thème	Motyw	Тема
+Effect	Efecto	Efeito	Effekt	Effet	Efekt	Эффект
+Helpful/Harmful	Beneficioso/dañino	Benéfico/nocivo	Positiv/negativ	Bénéfique/nocif	Korzystny/szkodliwy	Полезный/вредный
+Potion Effects	Efectos de pociones	Efeitos de poções	Trankeffekte	Effets de potion	Efekty mikstur	Эффекты зелий

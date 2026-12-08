@@ -90,7 +90,7 @@ public final class Notifications {
      * and anything else neutral info. It stays up as long as it takes to read.
      */
     public static void push(String title, String text, boolean good) {
-        String ti = title == null ? "" : title, te = text == null ? "" : text;
+        String ti = title == null ? "" : Lang.tr(title), te = text == null ? "" : Lang.tr(text);
         Level lv = good ? Level.SUCCESS : classify(ti, te);
         push(ti, te, lv, readTime(ti, te, lv));
     }
