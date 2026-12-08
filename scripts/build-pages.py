@@ -1296,7 +1296,7 @@ def noindex(src: pathlib.Path) -> bool:
 
 def csp() -> str:
     """The Content-Security-Policy for every page. Scripts only from this site, Cloudflare Web Analytics and the shop's
-    3D viewer (cdn.jsdelivr.net, pinned with Subresource Integrity in shop.js); the two inline bits of script in LAYOUT
+    3D viewer (assets/vendor, self-hosted with Subresource Integrity in shop.js); the two inline bits of script in LAYOUT
     (the "js" class and site.js's onerror) are allowed by their hashes, so no other inline script can run."""
     import base64, hashlib
     sha = lambda t: "'sha256-" + base64.b64encode(hashlib.sha256(t.encode()).digest()).decode() + "'"
@@ -1305,7 +1305,7 @@ def csp() -> str:
     handler = re.search(r'onerror="([^"]*)"', LAYOUT).group(1)
     return "; ".join([
         "default-src 'self'",
-        f"script-src 'self' {sha(inline)} 'unsafe-hashes' {sha(handler)} https://static.cloudflareinsights.com https://cdn.jsdelivr.net",
+        f"script-src 'self' {sha(inline)} 'unsafe-hashes' {sha(handler)} https://static.cloudflareinsights.com",
         "style-src 'self' 'unsafe-inline'", "img-src 'self' data: blob:", "font-src 'self'", "media-src 'self'",
         "connect-src 'self' https://cloudflareinsights.com", "worker-src 'self' blob:",
         "frame-ancestors 'none'", "base-uri 'self'", "form-action 'self'", "object-src 'none'", "upgrade-insecure-requests"])

@@ -9,8 +9,9 @@ const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&a
 const grid = one("#shopGrid");
 if (!grid) return;
 
-// skinview3d, pinned to an exact version with Subresource Integrity, loaded only when a preview is needed.
-const SV_URL = "https://cdn.jsdelivr.net/npm/skinview3d@3.4.2/bundles/skinview3d.bundle.js";
+// skinview3d 3.4.2 (MIT, assets/vendor/skinview3d-LICENSE.txt), served from this site with Subresource Integrity,
+// loaded only when a preview is needed.
+const SV_URL = "/assets/vendor/skinview3d-3.4.2.js";
 const SV_SRI = "sha384-IpD3xE/jsAa6T7+6PYhg/3FZ+8dAqrFryxJsRs3pCgIYC9b7rUZZbvSMOI1aoQkb";
 const LOCAL = /^(localhost|127\.0\.0\.1|\[::1\])$|\.localhost$|\.test$/.test(location.hostname);
 // The catalogue comes from the worker (which reads /cosmetics/catalog.json). A local static server has no worker, so
@@ -227,7 +228,7 @@ function loadSV() {
   if (window.skinview3d) return Promise.resolve(window.skinview3d);
   return svPromise || (svPromise = new Promise((resolve, reject) => {
     const s = document.createElement("script");
-    s.src = SV_URL; s.integrity = SV_SRI; s.crossOrigin = "anonymous"; s.async = true;
+    s.src = SV_URL; s.integrity = SV_SRI; s.async = true;
     s.onload = () => window.skinview3d ? resolve(window.skinview3d) : reject(new Error("skinview3d missing"));
     s.onerror = () => { svPromise = null; reject(new Error("skinview3d failed to load")); };
     document.head.appendChild(s);
