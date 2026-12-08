@@ -1003,7 +1003,7 @@ async function siteFile(env, name) {
   if (!/^[\w.-]+$/.test(name)) return new Response("not found", { status: 404 });
   const obj = await env.CLIPS.get(`site/${name}`);
   if (!obj) return new Response("not found", { status: 404 });
-  const types = { css: "text/css; charset=utf-8", js: "text/javascript; charset=utf-8", svg: "image/svg+xml", png: "image/png", webp: "image/webp" };
+  const types = { css: "text/css; charset=utf-8", js: "text/javascript; charset=utf-8", svg: "image/svg+xml", png: "image/png", webp: "image/webp", woff2: "font/woff2" };
   return new Response(obj.body, { headers: { "Content-Type": types[name.split(".").pop()] || "application/octet-stream", "Cache-Control": "public, max-age=3600" } });
 }
 

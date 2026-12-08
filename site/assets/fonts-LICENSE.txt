@@ -1,0 +1,6 @@
+Fonts served from /assets (font-*.woff2), unchanged (latin and latin-ext subsets as published by Google Fonts):
+- Inter (Rasmus Andersson), Sora (Jonathan Barnbrook, Julián Moncada), JetBrains Mono (JetBrains),
+  Chakra Petch (Cadson Demak).
+All four are licensed under the SIL Open Font License 1.1: https://openfontlicense.org
+They are hosted here instead of loaded from Google Fonts so visitors' browsers don't contact Google
+and the first paint doesn't wait on another server.

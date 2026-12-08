@@ -64,9 +64,9 @@ LAYOUT = """<!doctype html>
 <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="alternate" type="application/rss+xml" title="Evade Client changelog" href="/changelog.xml">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Sora:wght@600;700;800&family=Chakra+Petch:ital,wght@1,700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="preload" href="/assets/font-inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/font-sora-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/site.css?v={css_key}">
 <script>document.documentElement.classList.add("js")</script>
 </head>
@@ -1054,8 +1054,24 @@ def noindex(src: pathlib.Path) -> bool:
     return any(line.startswith("robots:") and "noindex" in line for line in head.splitlines())
 
 
+def csp() -> str:
+    """The Content-Security-Policy for every page. Scripts only from this site, Cloudflare Web Analytics and the shop's
+    3D viewer (cdn.jsdelivr.net, pinned with Subresource Integrity in shop.js); the two inline bits of script in LAYOUT
+    (the "js" class and site.js's onerror) are allowed by their hashes, so no other inline script can run."""
+    import base64, hashlib
+    sha = lambda t: "'sha256-" + base64.b64encode(hashlib.sha256(t.encode()).digest()).decode() + "'"
+    inline = re.search(r"<script>(.*?)</script>", LAYOUT).group(1)
+    handler = re.search(r'onerror="([^"]*)"', LAYOUT).group(1)
+    return "; ".join([
+        "default-src 'self'",
+        f"script-src 'self' {sha(inline)} 'unsafe-hashes' {sha(handler)} https://static.cloudflareinsights.com https://cdn.jsdelivr.net",
+        "style-src 'self' 'unsafe-inline'", "img-src 'self' data: blob:", "font-src 'self'", "media-src 'self'",
+        "connect-src 'self' https://cloudflareinsights.com", "worker-src 'self' blob:",
+        "frame-ancestors 'none'", "base-uri 'self'", "form-action 'self'", "object-src 'none'", "upgrade-insecure-requests"])
+
+
 def write_seo_files(ver: dict) -> None:
-    """sitemap.xml and robots.txt for search engines, and _headers so browsers always use HTTPS."""
+    """sitemap.xml and robots.txt for search engines, and _headers: HTTPS only, the security headers and caching."""
     # Pages whose header says "robots: noindex" (drafts such as shop-terms) stay out of the sitemap.
     pages = sorted(p.stem for p in SRC.glob("*.html") if p.stem != "404" and not noindex(p))
     prio = {"index": "1.0", "download": "0.9", "features": "0.9", "clips": "0.8"}
@@ -1071,10 +1087,21 @@ def write_seo_files(ver: dict) -> None:
         "  Strict-Transport-Security: max-age=31536000; includeSubDomains\n"
         "  X-Content-Type-Options: nosniff\n"
         "  Referrer-Policy: strict-origin-when-cross-origin\n"
+        f"  Content-Security-Policy: {csp()}\n"
+        # Nobody can show the site inside their own page (clickjacking); old browsers read X-Frame-Options.
+        "  X-Frame-Options: DENY\n"
+        "  Cross-Origin-Opener-Policy: same-origin\n"
+        "  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()\n"
         # Pictures, videos, CSS and JS: a day in the browser, then refreshed in the background. site.css, site.js and
         # mods.json are linked with a ?v= content hash, so a new version reaches visitors at once. Downloads and pages
         # stay uncached, so nobody gets an old build.
         "\n/assets/*\n  Cache-Control: public, max-age=86400, stale-while-revalidate=604800\n"
+        # Cosmetic pictures: the shop and store front always link them with ?v= and the file's hash, so a week in the
+        # browser is safe and repeat visits to /shop don't fetch 3 MB again. Models, textures and catalog.json stay
+        # uncached (the game and launcher check those by hash themselves).
+        "\n/cosmetics/:id/thumb.png\n  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000\n"
+        "\n/cosmetics/:id/thumb-hd.png\n  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000\n"
+        "\n/cosmetics/_store/*\n  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000\n"
         + "".join(f"\n/{p.stem}\n  X-Robots-Tag: noindex\n" for p in sorted(SRC.glob("*.html")) if noindex(p)))
     print(f"built sitemap.xml ({len(pages)} pages), robots.txt, _headers")
 

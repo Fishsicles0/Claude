@@ -55,9 +55,8 @@ HEAD = """<!doctype html>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Sora:wght@600;700;800&family=Chakra+Petch:ital,wght@1,700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<link rel="preload" href="/assets/font-inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/font-sora-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/site.css?v=CSSV">
 <style>
 .clips-sums{padding:22px 24px}
@@ -137,8 +136,13 @@ landing_head = (f'<meta name="description" content="{desc}">\n<link rel="canonic
                 '<meta property="og:type" content="website">\n<meta property="og:site_name" content="Evade Clips">\n'
                 '<meta property="og:title" content="Evade Clips: clip it, edit it, share it">\n'
                 f'<meta property="og:description" content="{desc}">\n<meta property="og:url" content="https://clips.evadeclient.com/">\n'
-                '<meta property="og:image" content="https://clips.evadeclient.com/assets/clips-editor.webp">\n'
-                '<meta name="twitter:card" content="summary_large_image">')
+                # A 1200x630 PNG on the main site: Discord, X, iMessage and Facebook all show PNG share pictures; some skip WebP.
+                '<meta property="og:image" content="https://evadeclient.com/assets/og-clips.png">\n'
+                '<meta property="og:image:type" content="image/png">\n<meta property="og:image:width" content="1200">\n'
+                '<meta property="og:image:height" content="630">\n'
+                '<meta property="og:image:alt" content="Evade Clips: instant replay, an editor and share links for Minecraft">\n'
+                '<meta name="twitter:card" content="summary_large_image">\n'
+                '<meta name="twitter:image" content="https://evadeclient.com/assets/og-clips.png">')
 landing = (top.replace("{{TITLE}}", "Evade Clips: clip it, edit it, share it").replace("{{HEAD}}", landing_head)
            + "\n" + body + bottom)
 

@@ -2,9 +2,22 @@
   Strict-Transport-Security: max-age=31536000; includeSubDomains
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-qOhFsq0QMV2REqNwk5hGH5bZE9SkX6gt6yeyKdYPv+U=' 'unsafe-hashes' 'sha256-NXgJIJJYQbjLZDdAmJyEXQ0ldk+Rf0iQY7WdZ1mQrZ4=' https://static.cloudflareinsights.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; media-src 'self'; connect-src 'self' https://cloudflareinsights.com; worker-src 'self' blob:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'; upgrade-insecure-requests
+  X-Frame-Options: DENY
+  Cross-Origin-Opener-Policy: same-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()
 
 /assets/*
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+/cosmetics/:id/thumb.png
+  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000
+
+/cosmetics/:id/thumb-hd.png
+  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000
+
+/cosmetics/_store/*
+  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000
 
 /shop-terms
   X-Robots-Tag: noindex
