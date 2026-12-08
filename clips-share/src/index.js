@@ -862,6 +862,7 @@ async function sharePage(req, env, clip, url) {
 <meta property="og:type" content="video.other">
 <meta property="og:site_name" content="${esc(env.SITE_NAME || "Evade Clips")}">
 <meta property="og:title" content="${title}">
+<meta property="og:description" content="${esc([dur(meta.duration) && dur(meta.duration) + " clip", meta.game && "from " + meta.game].filter(Boolean).join(" ") || "A clip")}, shared with Evade Clips.">
 <meta property="og:url" content="${o}/c/${clip}">
 <meta property="og:image" content="${esc(th)}">
 <meta property="og:video" content="${ve}">
