@@ -487,7 +487,8 @@ public class Schematics extends Module {
         BlockPos b = lookedAtBlock();
         if (b == null) { Notifications.push("Schematics", "Look at a block to mark a corner", false); return; }
         if (!nextCornerIsSecond) corner1 = b; else corner2 = b;
-        Notifications.push("Schematics", (nextCornerIsSecond ? "Corner 2" : "Corner 1") + " at " + b.getX() + ", " + b.getY() + ", " + b.getZ(), true);
+        Notifications.push("Schematics", (nextCornerIsSecond ? "Corner 2" : "Corner 1")
+                + (StreamerMode.hidesCoordinates() ? " set" : " at " + b.getX() + ", " + b.getY() + ", " + b.getZ()), true);
         nextCornerIsSecond = !nextCornerIsSecond;
     }
 

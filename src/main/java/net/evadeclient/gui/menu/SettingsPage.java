@@ -121,6 +121,11 @@ public final class SettingsPage {
         Map<String, List<Setting<?>>> groups = new LinkedHashMap<>();
         boolean explicit = rest.stream().anyMatch(s -> s.getGroup() != null);
         for (Setting<?> st : rest) groups.computeIfAbsent(groupOf(st, explicit, rest.size()), g -> new ArrayList<>()).add(st);
+        // The sections every HUD widget shares (Look, Text, Visibility) come after the widget's own.
+        for (String shared : net.evadeclient.module.SettingLayout.SHARED) {
+            List<Setting<?>> moved = groups.remove(shared);
+            if (moved != null) groups.put(shared, moved);
+        }
         for (var e : groups.entrySet()) {
             section(e.getKey());
             for (Setting<?> st : e.getValue()) add(st);
@@ -147,15 +152,19 @@ public final class SettingsPage {
     private void add(Setting<?> st) {
         String d = st.getDescription();
         boolean desc = d != null && !d.isEmpty();
-        rows.add(new Row(K_SETTING, st, sentence(st.getName()), desc ? labelsAsShown(d) : null, st.getDependsOn() != null, rowH(desc)));
+        rows.add(new Row(K_SETTING, st, sentence(st.getName()), desc ? labelsAsShown(d) : null, st.isDependent(), rowH(desc)));
     }
 
     /**
      * A description that names other settings ("instead of Zoom Level") quotes them as the rows show them ("Zoom
      * level"): every multi-word setting name of the open module, and a few app-wide labels, in sentence case.
      */
-    private String labelsAsShown(String d) {
-        if (built != null) for (Setting<?> o : built.getSettings()) {
+    private String labelsAsShown(String d) { return labelsAsShown(built, d); }
+
+    /** {@link #labelsAsShown(String)} for {@code mod}'s settings (search results quote them the same way). */
+    static String labelsAsShown(Module mod, String d) {
+        if (d == null) return null;
+        if (mod != null) for (Setting<?> o : mod.getSettings()) {
             String n = o.getName();
             if (n.indexOf(' ') > 0 && d.contains(n)) d = d.replace(n, sentence(n));
         }
@@ -326,7 +335,7 @@ public final class SettingsPage {
                 Paint.ring(k.ctx, cx - 4, y, cx + cw, y + r.h - 3, Tokens.R_SM, Theme.alpha(Tokens.A500, 0.9f * a), 1);
             }
         }
-        boolean enabled = !(r.item instanceof Setting<?> st0) || st0.getDependsOn() == null || Boolean.TRUE.equals(st0.getDependsOn().get());
+        boolean enabled = !(r.item instanceof Setting<?> st0) || st0.isLive();
         int lx = cx + 8 + (r.dependent ? 16 : 0);
         float midY = y + (r.h - 2) / 2f;
         float base = Theme.fade;
@@ -347,16 +356,18 @@ public final class SettingsPage {
             }, false);
             int left = control(k, mod, r, rid, right, y, midY, hover, enabled);
             int labelMax = Math.max(60, left - lx - 16);
+            boolean descShown = false;
             if (r.desc != null && !host.compactLayout()) {
                 k.text(host.fit(r.label, Role.BODY, labelMax), lx, y + 7, Tokens.N950, Role.BODY);
-                k.text(host.fit(r.desc, Role.SMALL, labelMax), lx, y + 21, Tokens.N700, Role.SMALL);
+                String shown = host.fit(r.desc, Role.SMALL, labelMax);
+                k.text(shown, lx, y + 21, Tokens.N700, Role.SMALL);
+                descShown = shown.equals(r.desc); // cut short: the tooltip carries the whole of it
             } else {
                 k.textCentredY(host.fit(r.label, Role.BODY, labelMax), lx, midY, Tokens.N950, Role.BODY);
             }
             String how = how(r.item, mod);
-            if (how != null && hover) {
-                // Never repeat what the row already says: with its description on screen, the tip is only the "how".
-                boolean descShown = r.desc != null && !host.compactLayout();
+            if (hover && (how != null || r.desc != null && !descShown)) {
+                // Never repeat what the row already says: with its whole description on screen, the tip is only the "how".
                 if (descShown) k.tooltip("row:" + rid, how, null, cx, y, cx + cw, y + r.h - 2);
                 else k.tooltip("row:" + rid, r.desc != null ? r.desc : r.label, how, cx, y, cx + cw, y + r.h - 2);
             }

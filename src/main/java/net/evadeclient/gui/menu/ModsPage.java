@@ -513,7 +513,7 @@ public final class ModsPage {
         tx += 24 + 10;
         // Right: a live switch for on/off settings (dimmed when the switch it depends on is off), else the value.
         int right = x + w - Tokens.S5;
-        boolean live = st.getDependsOn() == null || Boolean.TRUE.equals(st.getDependsOn().get());
+        boolean live = st.isLive();
         if (st instanceof BooleanSetting bs) {
             right -= Toggle.MD_W;
             Toggle.draw(k, "stg:" + key, right, Math.round(cy - Toggle.MD_H / 2f), false, bs.get(), live, () -> { bs.toggle(); EvadeClient.config.save(); });
@@ -544,7 +544,7 @@ public final class ModsPage {
         } else {
             named(k, name, tx, cy, Tokens.N950, nr);
         }
-        String d = st.getDescription();
+        String d = SettingsPage.labelsAsShown(mod, st.getDescription());
         String tip = d != null && !d.isEmpty() ? d : "Click to go to it";
         if (MenuSearch.changed(st)) tip += "  ·  Changed from Evade’s default (middle-click resets it)";
         k.tooltip(id, where, tip, x, y, x + w, y + h);

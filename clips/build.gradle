@@ -85,6 +85,8 @@ tasks.register('sizeTest', JavaExec) {
 
 launch4j {
     mainClassName = 'net.evadeclient.clips.ClipsApp'
+    // asInvoker: never ask for admin (see evade.manifest)
+    manifest = "${projectDir}/evade.manifest"
     jarTask = tasks.named('jar').get()
     outfile = 'Evade-Clips.exe'
     icon = "${projectDir}/evade.ico"

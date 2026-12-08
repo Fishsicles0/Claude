@@ -37,7 +37,7 @@ public class Notifier extends Module {
             .describe("Alerts you under water once 30% of your air is left."));
     private final BooleanSetting deathCoords = add(new BooleanSetting("Death Coords", true)
             .describe("Says in chat where you died; click the coordinates to copy them. Not on servers that hide "
-                    + "coordinates."));
+                    + "coordinates, and not while Streamer Mode hides them."));
     private final BooleanSetting inventoryFull = add(new BooleanSetting("Inventory Full", false)
             .describe("Alerts you once when your inventory has no free slot left."));
     private final ModeSetting output = add(new ModeSetting("Output", "Chat + Toast", AlertOutput.MODES)
@@ -133,6 +133,11 @@ public class Notifier extends Module {
     /** "You died at 120 64 -30 in minecraft:overworld", the coordinates click-to-copy. Never where coordinates are hidden. */
     private void deathMessage(GlobalPos at) {
         if (mc.player == null || mc.player.isReducedDebugInfo()) return;
+        if (StreamerMode.hidesCoordinates()) {
+            // On stream: say it happened, keep where out of chat (the spot is still a death waypoint if those are on).
+            AlertOutput.chat(Component.literal("You died (coordinates hidden by Streamer Mode)").withStyle(ChatFormatting.GRAY));
+            return;
+        }
         BlockPos b = at.pos();
         String xyz = b.getX() + " " + b.getY() + " " + b.getZ();
         Style copy = Style.EMPTY.withColor(accent.get() & 0xFFFFFF)
@@ -140,7 +145,19 @@ public class Notifier extends Module {
                 .withHoverEvent(new HoverEvent.ShowText(Component.literal("Click to copy")));
         AlertOutput.chat(Component.literal("You died at ").withStyle(ChatFormatting.GRAY)
                 .append(Component.literal(xyz).setStyle(copy))
-                .append(Component.literal(" in " + at.dimension().identifier()).withStyle(ChatFormatting.DARK_GRAY)));
+                .append(Component.literal(" in " + dimensionName(at.dimension().identifier())).withStyle(ChatFormatting.DARK_GRAY)));
+    }
+
+    /** "minecraft:the_nether" -> "the Nether"; a modded dimension keeps its id without the "minecraft:" part. */
+    public static String dimensionName(net.minecraft.resources.Identifier id) {
+        if (id == null) return "an unknown dimension";
+        if (!"minecraft".equals(id.getNamespace())) return id.toString();
+        return switch (id.getPath()) {
+            case "overworld" -> "the Overworld";
+            case "the_nether" -> "the Nether";
+            case "the_end" -> "the End";
+            default -> id.getPath().replace('_', ' ');
+        };
     }
 
     /** Health, hunger, air and a full inventory: each alerts once, then waits until you have recovered. */

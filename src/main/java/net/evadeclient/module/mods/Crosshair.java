@@ -64,7 +64,7 @@ public class Crosshair extends Module {
             CrosshairPattern.preset("Cross + Dot"), "click: open editor")
             .describe("The Custom style’s pixels. Click to draw your own, pick a preset or paste a code."));
     private final ModeSetting colorMode = add(new ModeSetting("Color Mode", "Static", "Static", INVERT, "Chroma")
-            .describe("Static uses Color. Invert flips what’s behind it like the vanilla crosshair (always readable, no outline). Chroma cycles through the rainbow."));
+            .describe("Static uses one colour you pick. Invert flips what’s behind it like the vanilla crosshair (always readable, no outline). Chroma cycles through the rainbow."));
     private final ColorSetting color = add(new ColorSetting("Color", 0xFFFFFFFF)
             .describe("The crosshair’s colour while Color Mode is Static."));
     private final NumberSetting chromaSpeed = add(new NumberSetting("Chroma Speed", 1.0, 0.2, 5.0, 0.1)

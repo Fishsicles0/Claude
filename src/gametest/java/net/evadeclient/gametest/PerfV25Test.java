@@ -201,7 +201,12 @@ public final class PerfV25Test {
         if (!present) {
             // Without Sodium the bridge must do nothing, quietly.
             String s = ctx.computeOnClient(c -> { SodiumBridge.follow("Max FPS"); String st = SodiumBridge.status(); SodiumBridge.restore(); return st; });
-            check(s.contains("isn't installed"), "Sodium bridge: does nothing without Sodium (" + s + ")");
+            // Sodium without Sodium Extra (the launcher leaves Extra out when it doesn't accept that Sodium): Sodium alone is tuned.
+            if (ctx.computeOnClient(c -> SodiumBridge.sodiumLoaded())) {
+                check(!s.contains("isn't installed") && !s.isEmpty(), "Sodium bridge: with Sodium but no Sodium Extra, tunes Sodium alone (" + s + ")");
+            } else {
+                check(s.contains("isn't installed"), "Sodium bridge: does nothing without Sodium (" + s + ")");
+            }
             return;
         }
         String[] keys = {"extra:animationSettings.water", "extra:animationSettings.lava", "extra:animationSettings.fire",

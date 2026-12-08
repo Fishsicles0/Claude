@@ -470,6 +470,7 @@ public class Clips extends Module {
     @Override
     public void onTick() {
         long now = System.currentTimeMillis();
+        if (!mc.isWindowActive()) unfocusedAt = now;
         if (!launchChecked) { launchChecked = true; ensureAppRunning(); }
         if (now - lastPing > 5000) { lastPing = now; ping(); }
 
@@ -661,10 +662,22 @@ public class Clips extends Module {
         fireAt = now + after.getInt() * 1000L;
     }
 
+    /** When the game window was last not in front (0: not this session). */
+    private long unfocusedAt;
+    /** Seconds of play before the first moment an auto-clip may hold (Evade Clips keeps up to about this much). */
+    private static final long AUTO_LOOKBACK_MS = 30_000;
+
     private void flush() {
         long now = System.currentTimeMillis();
         // Long overdue (the game stopped ticking under it): it would be a clip of something else by now.
         if (events.isEmpty() || now - fireAt > 10_000) { clearPending(); return; }
+        // The game wasn't in front for part of what the clip would hold: Evade Clips records the screen, so it would be
+        // a clip of the desktop or another window (a "Kill" clip of the Windows desktop). No auto-clip then.
+        if (unfocusedAt != 0 && unfocusedAt >= firstEvent - AUTO_LOOKBACK_MS) {
+            EvadeClient.LOG.info("Clips: skipped the auto-clip \"{}\": the game wasn't the window in front", events.get(0));
+            clearPending();
+            return;
+        }
         long span = Math.min((now - firstEvent) / 1000, after.getInt() + MAX_SPAN_EXTRA);
         String title = killCount >= 2 ? multi(killCount) : events.contains("Win") ? "Win" : events.get(0);
         List<String> tags = new ArrayList<>(eventTags);

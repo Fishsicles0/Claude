@@ -207,7 +207,10 @@ public final class ProfilesPage {
             k.textCentredY(host.fit(name, Role.STRONG, tw), tx, cy, Tokens.N950, Role.STRONG);
         } else {
             k.textCentredY(host.fit(name, Role.STRONG, tw), tx, cy - 6, Tokens.N950, Role.STRONG);
-            k.textCentredY(host.fit("Loads on " + String.join(", ", servers), Role.SMALL, tw), tx, cy + 8, Tokens.N700, Role.SMALL);
+            // Streamer Mode's Hide Server Address: a count, not the addresses.
+            String where = net.evadeclient.module.misc.StreamerMode.hidesServerAddress()
+                    ? servers.size() + (servers.size() == 1 ? " server" : " servers") : String.join(", ", servers);
+            k.textCentredY(host.fit("Loads on " + where, Role.SMALL, tw), tx, cy + 8, Tokens.N700, Role.SMALL);
         }
     }
 }

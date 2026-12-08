@@ -39,6 +39,17 @@ class CrashHelperTest {
     }
 
     @Test
+    void wrongVersionOfADependencySwitchesTheNeedyModOff() {
+        // Fabric's message the day Sodium 0.8.15 came out, with Sodium Extra 0.9.5 installed.
+        var d = analyse("\t - Mod 'Sodium Extra' (sodium-extra) 0.9.5+mc1.21.11 requires version 0.8.14+mc1.21.11 of mod 'Sodium' (sodium), "
+                + "but only the wrong version is present: 0.8.15+mc1.21.11!", List.of(mod("sodium-extra", "Sodium Extra", "FPS mods")));
+        assertEquals(CrashHelper.Fix.DISABLE_MOD, d.fix());
+        assertEquals("sodium-extra", d.mod());
+        assertEquals("Sodium Extra doesn't work with Sodium 0.8.15", d.title());
+        assertNotNull(d.jar());
+    }
+
+    @Test
     void duplicateAndIncompatible() {
         assertEquals(CrashHelper.Fix.OPEN_MODS, analyse("Found duplicate mods: sodium", List.of()).fix());
         var d = analyse("Mod 'Alpha' (alpha) 1.0 is incompatible with any version of 'Beta' (beta)", List.of(mod("alpha", "Alpha", null)));

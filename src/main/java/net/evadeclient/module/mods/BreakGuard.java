@@ -14,7 +14,7 @@ import net.minecraft.world.level.block.state.BlockState;
  * Keeps you from breaking blocks you didn't mean to: chosen blocks (budding amethyst and spawners by default) and,
  * if you like, crops that haven't grown yet. Your own left click on such a block simply does nothing; hold sneak to
  * break it anyway. It only ever holds back your own input: it never breaks anything for you, never switches tools
- * and never makes mining faster.
+ * and never makes mining faster. Save Worn Tools likewise only stops your own click with a nearly broken tool.
  */
 public class BreakGuard extends Module {
     private final ItemListSetting protectedBlocks = add(new ItemListSetting("Protected Blocks",
@@ -26,6 +26,10 @@ public class BreakGuard extends Module {
             .describe("Holding sneak lets you break a protected block after all."));
     private final BooleanSetting creativeToo = add(new BooleanSetting("In Creative Too", false)
             .describe("Also guard blocks in Creative mode."));
+    private final BooleanSetting saveTools = add(new BooleanSetting("Save Worn Tools", false)
+            .describe("Don’t mine with a tool that has only a few uses left, so it never breaks in your hand."));
+    private final net.evadeclient.setting.NumberSetting saveAt = add(new net.evadeclient.setting.NumberSetting("Uses Left", 3, 1, 50, 1)
+            .describe("With Save Worn Tools: mining stops once the tool has this many uses left."));
     private final BooleanSetting tellMe = add(new BooleanSetting("Say When Blocked", true)
             .describe("Shows a short note above the hotbar when a break is held back."));
 
@@ -42,6 +46,12 @@ public class BreakGuard extends Module {
         if (player.isCreative() && !creativeToo.get()) return true;
         if (sneakOverride.get() && player.isShiftKeyDown()) return true;
         BlockState st = mc.level.getBlockState(pos);
+        if (worn(player.getMainHandItem()) && !st.isAir()) {
+            blocked++;
+            note(player, player.getMainHandItem().getHoverName().getString() + " is almost broken ("
+                    + left(player.getMainHandItem()) + " uses left)");
+            return false;
+        }
         if (!guards(st)) return true;
         blocked++;
         long now = System.currentTimeMillis();
@@ -51,6 +61,20 @@ public class BreakGuard extends Module {
             player.displayClientMessage(Component.literal("Break Guard: " + what + " is protected" + (sneakOverride.get() ? " (sneak to break)" : "")), true);
         }
         return false;
+    }
+
+    /** Whether Save Worn Tools holds this tool back: it wears out and has Uses Left or fewer uses left. */
+    public boolean worn(net.minecraft.world.item.ItemStack stack) {
+        return saveTools.get() && stack != null && stack.isDamageableItem() && left(stack) <= saveAt.getInt();
+    }
+
+    private static int left(net.minecraft.world.item.ItemStack stack) { return stack.getMaxDamage() - stack.getDamageValue(); }
+
+    private void note(LocalPlayer player, String text) {
+        long now = System.currentTimeMillis();
+        if (!tellMe.get() || now - lastNote <= 1000) return;
+        lastNote = now;
+        player.displayClientMessage(Component.literal("Break Guard: " + text + (sneakOverride.get() ? " (sneak to break)" : "")), true);
     }
 
     /** Whether this block is one the guard protects. */

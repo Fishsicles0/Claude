@@ -39,7 +39,7 @@ public class BlockOutline extends Module {
     private final ColorSetting color = add(new ColorSetting("Color", 0xFFE11D2E)
             .describe("Colour of the outline (and of the fill while Sync Fill With Outline is on)."));
     private final ModeSetting colorMode = add(new ModeSetting("Color Mode", "Static", "Static", "Chroma", "Pulse", "Break Progress")
-            .describe("Static uses Color, Chroma cycles the rainbow, Pulse breathes in and out, Break Progress fades from start to end colour as you mine."));
+            .describe("Static uses one colour you pick, Chroma cycles the rainbow, Pulse breathes in and out, Break Progress fades from start to end colour as you mine."));
     private final NumberSetting chromaSpeed = add(new NumberSetting("Chroma Speed", 1.0, 0.2, 5.0, 0.1)
             .describe("How fast Chroma cycles: 1 is one full cycle every 4 seconds."));
     private final NumberSetting pulseSpeed = add(new NumberSetting("Pulse Speed", 1.0, 0.2, 4.0, 0.1)
@@ -101,7 +101,13 @@ public class BlockOutline extends Module {
      *
      * @return false to cancel the vanilla outline, true to let it draw.
      */
+    /** How many times the outline hook ran (for the tests). */
+    private int drawCalls;
+
+    public int drawCallsForTest() { return drawCalls; }
+
     public boolean draw(RenderContext ctx, BlockOutlineRenderState state) {
+        drawCalls++;
         if (hideInThirdPerson.get() && !mc.options.getCameraType().isFirstPerson()) {
             resetAnimation();
             return true;

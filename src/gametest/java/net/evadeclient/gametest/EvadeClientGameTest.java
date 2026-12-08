@@ -77,6 +77,30 @@ public class EvadeClientGameTest implements FabricClientGameTest {
             return;
         }
 
+        if (Boolean.getBoolean("evade.auditonly")) { // the Dec 8 overnight audit of every mod only
+            try (TestSingleplayerContext sp = ctx.worldBuilder().create()) {
+                sp.getClientWorld().waitForChunksRender();
+                ctx.waitTicks(20);
+                AuditTest.run(ctx, sp);
+            }
+            // The runner wants vanilla's title screen at the end; Evade's own one replaces it.
+            disable(ctx, net.evadeclient.module.misc.TitleScreenModule.class);
+            ctx.runOnClient(c -> c.setScreen(new net.minecraft.client.gui.screens.TitleScreen()));
+            ctx.waitTicks(3);
+            return;
+        }
+        if (Boolean.getBoolean("evade.pcfixesonly")) { // the fixes from the 3.5.1 play-test on a real PC only
+            try (TestSingleplayerContext sp = ctx.worldBuilder().create()) {
+                sp.getClientWorld().waitForChunksRender();
+                ctx.waitTicks(20);
+                PcFixesTest.run(ctx, sp);
+            }
+            PcFixesTest.afterWorld(ctx);
+            disable(ctx, net.evadeclient.module.misc.TitleScreenModule.class);
+            ctx.runOnClient(c -> c.setScreen(new net.minecraft.client.gui.screens.TitleScreen()));
+            ctx.waitTicks(3);
+            return;
+        }
         if (!Boolean.getBoolean("evade.fpsonly")) testStartScreens(ctx); // the FPS pass profile skips the timing-sensitive start screens
 
         // Switched on before any world exists: the enable hooks must wait for the world (checked once in it).
@@ -159,6 +183,8 @@ public class EvadeClientGameTest implements FabricClientGameTest {
             EmoteExtrasTest.run(ctx, sp);
             TextHotkeysTest.run(ctx, sp);
             SettingsFixesTest.run(ctx, sp);
+            PcFixesTest.run(ctx, sp); // the bugs from the 3.5.1 play-test on a real PC
+            AuditTest.run(ctx, sp); // the Dec 8 overnight audit of every mod
             ctx.runOnClient(c -> net.evadeclient.social.SocialClient.setLoopback(false));
             testPhase1(ctx, sp);
             testFrameTime(ctx);
@@ -179,6 +205,7 @@ public class EvadeClientGameTest implements FabricClientGameTest {
             List<String> crashed = ctx.computeOnClient(c -> List.copyOf(ModuleManager.CRASHED));
             check(crashed.isEmpty(), "No module crashed during the run: " + crashed);
         }
+        PcFixesTest.afterWorld(ctx);
         ReplayTest.run(ctx);
     }
 

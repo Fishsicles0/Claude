@@ -415,7 +415,12 @@ final class ViewExtras {
             }
             g.setFont(v.inter.deriveFont(12f));
             g.setColor(DIM);
-            String sub = (i.installed != null ? "Client " + i.installed.evadeVersion() : "Not installed yet") + "  ·  " + i.modCount + " mods  ·  " + i.memoryGb + " GB" + v.game.playtimeShort(i);
+            // Play time was always cut off at the end ("4 GB…"): it now takes memory's place (memory is on the right).
+            String played = v.game.playtimeShort(i);
+            String head = (i.installed != null ? "Client " + i.installed.evadeVersion() : "Not installed yet") + "  ·  " + i.modCount + " mods  ·  ";
+            String sub = head + (played.isEmpty() ? i.memoryGb + " GB" : played.substring(5) + " played");
+            // Narrow list: "41h" alone still says it, where "41h pl…" didn't.
+            if (!played.isEmpty() && g.getFontMetrics().stringWidth(sub) > lw - 130) sub = head + played.substring(5);
             g.drawString(LauncherView.ellipsizeEnd(g, sub, lw - 130), lx + 80, y + 48);
             if (!v.game.rowPlaying(g, lx + lw - 40, y + 35, i)) v.statusDot(g, lx + lw - 40, y + 35, i);
             v.hit(id, new Rectangle(lx + 12, y, lw - 24, 64));

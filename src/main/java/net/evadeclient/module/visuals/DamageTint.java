@@ -2,6 +2,7 @@ package net.evadeclient.module.visuals;
 
 import net.evadeclient.module.Category;
 import net.evadeclient.module.Module;
+import net.evadeclient.setting.BooleanSetting;
 import net.evadeclient.setting.ColorSetting;
 import net.evadeclient.setting.NumberSetting;
 import net.minecraft.client.gui.GuiGraphics;
@@ -17,6 +18,15 @@ public class DamageTint extends Module {
             .describe("How strong the tint is at its strongest, when your health is almost gone."));
     public final ColorSetting color = add(new ColorSetting("Color", 0xFFE11D2E)
             .describe("Colour of the tint around the screen edges."));
+    public final BooleanSetting pulse = add(new BooleanSetting("Heartbeat Pulse", true)
+            .describe("Below two hearts the tint beats like a heart, so it catches your eye mid-fight."));
+    public final BooleanSetting absorption = add(new BooleanSetting("Count Absorption", true)
+            .describe("Golden hearts count as health, so a gapple's absorption holds the tint back."));
+
+    /** The strongest alpha the last frame drew (0: nothing), for the tests. */
+    private int lastAlpha;
+
+    public int lastAlphaForTest() { return lastAlpha; }
 
     /** Side bands are drawn in this many steps; each step is a solid band, so the fade has no gaps. */
     private static final int STEPS = 12;
@@ -27,12 +37,20 @@ public class DamageTint extends Module {
 
     /** Draws the vignette for the current health (nothing above the threshold). */
     public void draw(GuiGraphics ctx) {
+        lastAlpha = 0;
         if (mc.player == null || mc.player.isDeadOrDying() || mc.player.isSpectator()) return;
-        float hp = mc.player.getHealth();
+        float hp = mc.player.getHealth() + (absorption.get() ? mc.player.getAbsorptionAmount() : 0f);
         float limit = threshold.get().floatValue() * 2f; // hearts -> half-hearts
         if (hp >= limit || limit <= 0) return;
         float intensity = (limit - hp) / limit; // 0 at threshold, 1 at empty
+        if (pulse.get() && hp < 4f) {
+            // A heartbeat: a quick double beat about once a second, between 65% and 100% of the tint.
+            double t = (System.currentTimeMillis() % 900L) / 900.0;
+            double beat = Math.max(Math.exp(-Math.pow((t - 0.10) / 0.05, 2)), 0.7 * Math.exp(-Math.pow((t - 0.32) / 0.05, 2)));
+            intensity *= (float) (0.65 + 0.35 * beat);
+        }
         int maxA = (int) (255 * (strength.get() / 100.0) * intensity);
+        lastAlpha = maxA;
         if (maxA <= 2) return;
 
         int w = ctx.guiWidth(), h = ctx.guiHeight();

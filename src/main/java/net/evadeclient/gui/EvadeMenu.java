@@ -509,12 +509,13 @@ public class EvadeMenu extends Screen implements MenuHost {
         if (settingsPage.keyPressed(input)) return true;
         int menuKey = settings().menuKey.get();
         if (menuKeyDown && key != menuKey) menuKeyUsed = true;
-        if (key == InputConstants.KEY_F && (input.modifiers() & (InputConstants.MOD_CONTROL | InputConstants.MOD_SUPER)) != 0) {
+        if (key == InputConstants.KEY_F && Keys.ctrl(input.modifiers())) {
             // Ctrl+F (Cmd+F): jump to the search box from anywhere in the menu.
             returnTo = null;
             if (selected != null) back();
             if (!page.isList()) { pageChanged(0); page = MenuPage.ALL; scroll.reset(); }
             kit.focus(SEARCH, false);
+            kit.selectAll(SEARCH); // like a browser: the old search is selected, so typing starts a new one
             return true;
         }
         if (key == InputConstants.KEY_ESCAPE) {
@@ -558,6 +559,15 @@ public class EvadeMenu extends Screen implements MenuHost {
                 if (target.equals(SEARCH)) scroll.reset();
             }
             return true;
+        }
+        // Backspace / Delete with the box unfocused (after a click on the list) still edit the search, as typing
+        // does; before, they did nothing and only Escape cleared it.
+        if (typing == null && (key == InputConstants.KEY_BACKSPACE || key == InputConstants.KEY_DELETE)) {
+            String target = fieldFor();
+            if (target != null && !SearchField.text(kit, target).isEmpty()) {
+                kit.focus(target, false);
+                typing = target;
+            }
         }
         String before = typing == null ? null : SearchField.text(kit, typing);
         if (kit.keyPressed(key, input.modifiers())) {

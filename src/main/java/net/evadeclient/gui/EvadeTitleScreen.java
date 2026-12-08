@@ -167,7 +167,14 @@ public class EvadeTitleScreen extends Screen {
             return;
         }
         RecentServers.get().tick();
+        // The Your Look card's line is laid out once: when your cosmetics finish loading after the menu opened (it
+        // said "Nothing equipped yet", then the count only after a resize), lay the menu out again.
+        if (teaserY >= 0 && ++summaryTicks % 10 == 0 && !WardrobeTeaser.summary().equals(summaryShown)) rebuildWidgets();
     }
+
+    /** The Your Look line the current layout was made for, and a tick counter for checking it. */
+    private String summaryShown;
+    private int summaryTicks;
 
     @Override
     public void removed() {
@@ -187,6 +194,9 @@ public class EvadeTitleScreen extends Screen {
         double fit = Math.min(win.getWidth() / (double) DESIGN_W, win.getHeight() / (double) DESIGN_H);
         return Math.max(1, (int) Math.floor(Math.floor(fit) / gs));
     }
+
+    /** Tests: the design-px to GUI-px zoom. */
+    public int zoomForTest() { return zoom; }
 
     private MouseButtonEvent scaled(MouseButtonEvent c) {
         return zoom == 1 ? c : new MouseButtonEvent(c.x() / zoom, c.y() / zoom, c.buttonInfo());
@@ -224,6 +234,7 @@ public class EvadeTitleScreen extends Screen {
         String[] last = mod != null && mod.lastServerButton.get() ? mod.lastServerEntry() : null;
         boolean mods = FabricLoader.getInstance().isModLoaded("modmenu");
 
+        summaryShown = WardrobeTeaser.summary();
         Metrics k = layout(mod, last != null, mods);
         framePanorama();
 
@@ -716,7 +727,7 @@ public class EvadeTitleScreen extends Screen {
                 row.active = false;
                 row.tip(mpDisabled.getString());
             } else {
-                row.tip("Join " + e.info.ip);
+                row.tip("Join " + (net.evadeclient.module.misc.StreamerMode.hidesServerAddress() ? e.name() : e.info.ip));
             }
             ry += 30;
             rd += 25;
@@ -761,7 +772,7 @@ public class EvadeTitleScreen extends Screen {
         if (!entries.isEmpty()) {
             RecentServers.Entry e = entries.get(0);
             TitleButton s = new TitleButton(0, 0, 0, CHIP_H, Component.literal(TitleArt.ellipsize(e.name(), 90, Role.LABEL)), Style.CHIP, "server",
-                    () -> join(e)).tip("Join " + e.info.ip);
+                    () -> join(e)).tip("Join " + (net.evadeclient.module.misc.StreamerMode.hidesServerAddress() ? e.name() : e.info.ip));
             if (mpDisabled != null) s.active = false;
             row.add(s);
         }

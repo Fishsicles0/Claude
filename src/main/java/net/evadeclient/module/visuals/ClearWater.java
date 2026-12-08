@@ -4,6 +4,7 @@ import net.evadeclient.EvadeClient;
 import net.evadeclient.module.Category;
 import net.evadeclient.module.Module;
 import net.evadeclient.setting.BooleanSetting;
+import net.evadeclient.setting.NumberSetting;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.level.material.FogType;
@@ -16,6 +17,9 @@ import net.minecraft.world.level.material.FogType;
 public class ClearWater extends Module {
     public final BooleanSetting overlay = add(new BooleanSetting("Hide Water Overlay", true)
             .describe("Also removes the blue tint drawn over the screen while you’re underwater."));
+
+    public final NumberSetting clarity = add(new NumberSetting("Clarity %", 100, 10, 100, 5)
+            .describe("How much of the underwater fog goes. 100 removes it; lower keeps a little haze for depth."));
 
     public ClearWater() {
         super("Clear Water", "Removes underwater fog. Blindness and Darkness still apply.", Category.VISUALS);
@@ -43,6 +47,17 @@ public class ClearWater extends Module {
         if (c == null || !c.overlay.get()) return false;
         Camera cam = camera();
         return cam == null || !NoFog.effectFog(cam.entity());
+    }
+
+    /**
+     * The underwater fog distances to use, from vanilla's ({@code start}, {@code end}) and the render distance's
+     * fade end: Clarity 100 pushes the fog past anything you can see; lower values move it part of the way out.
+     */
+    public float[] fog(float start, float end, float renderEnd) {
+        double p = clarity.get() / 100.0;
+        if (p >= 0.999) return new float[]{1e6f, 2e6f};
+        float far = Math.max(renderEnd, end);
+        return new float[]{(float) (start + (far - start) * p), (float) (end + (far * 2 - end) * p)};
     }
 
     private static Camera camera() {

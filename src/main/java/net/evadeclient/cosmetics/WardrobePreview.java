@@ -54,8 +54,7 @@ public final class WardrobePreview {
     public static void draw(GuiGraphics ctx, Loadout loadout, Emotes.Playing emote, float yaw, float pitch, float time,
                             int x1, int y1, int x2, int y2, float zoom, float lift, @Nullable ScreenRectangle scissor) {
         Minecraft mc = Minecraft.getInstance();
-        PlayerSkin skin = mc.player != null ? mc.player.getSkin()
-                : DefaultPlayerSkin.get(mc.getUser().getProfileId() != null ? mc.getUser().getProfileId() : new java.util.UUID(0, 0));
+        PlayerSkin skin = ownSkin(mc);
         if (wide == null) {
             wide = new PlayerModel(mc.getEntityModels().bakeLayer(ModelLayers.PLAYER), false);
             slim = new PlayerModel(mc.getEntityModels().bakeLayer(new net.minecraft.client.model.geom.ModelLayerLocation(Identifier.withDefaultNamespace("player_slim"), "main")), true);
@@ -74,6 +73,30 @@ public final class WardrobePreview {
         if (bounds == null) return; // scrolled out of its grid
         ((DrawContextStateAccessor) ctx).evade$state().submitPicturesInPictureState(new State(skin.model() == PlayerModelType.SLIM ? slim : wide,
                 skin.body().texturePath(), ps, d, yaw, pitch, x1, y1, x2, y2, scale, lift, scissor, bounds));
+    }
+
+    /** Your skin looked up from your signed-in profile (the title screen has no player to ask). */
+    private static java.util.function.Supplier<PlayerSkin> ownLookup;
+    private static Object ownLookupFor;
+
+    /**
+     * Your own skin: the player's in a world, else your account's (as the title screen's figure shows it). Before,
+     * the Wardrobe opened from the title screen drew the default skin for your UUID (Steve or Alex), not yours.
+     */
+    static PlayerSkin ownSkin(Minecraft mc) {
+        if (mc.player != null) return mc.player.getSkin();
+        try {
+            var profile = mc.getGameProfile();
+            if (ownLookup == null || ownLookupFor != profile) {
+                ownLookup = mc.getSkinManager().createLookup(profile, false);
+                ownLookupFor = profile;
+            }
+            PlayerSkin s = ownLookup.get();
+            if (s != null) return s;
+        } catch (RuntimeException e) {
+            // no profile yet: the default skin below
+        }
+        return DefaultPlayerSkin.get(mc.getUser().getProfileId() != null ? mc.getUser().getProfileId() : new java.util.UUID(0, 0));
     }
 
     /** Extra height (blocks) to leave above the head for what's worn, so nothing is cut off at the top. */

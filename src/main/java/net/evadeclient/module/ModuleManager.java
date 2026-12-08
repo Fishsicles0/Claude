@@ -158,8 +158,11 @@ public class ModuleManager {
         register(new net.evadeclient.module.misc.Cosmetics());
         register(new net.evadeclient.module.misc.Schematics());
         register(new net.evadeclient.module.hud.SchematicMaterialsHud());
+        register(new net.evadeclient.module.misc.WorldEditSelection());
         // Client
         register(new ClientSettings());
+        // Sections and parent switches for the menu, from one table (see SettingLayout).
+        SettingLayout.apply(modules);
     }
 
     private void register(Module module) { modules.add(module); byType.clear(); }
@@ -167,6 +170,7 @@ public class ModuleManager {
     /** Adds a module from an Evade addon (net.evadeclient.addon.EvadeAddons checks it first). Startup only. */
     public void registerAddon(Module module) {
         modules.add(module);
+        SettingLayout.applyOne(module); // addon HUD widgets get the same Look, Text and Visibility sections
         hudElements = null;
         byType.clear();
     }

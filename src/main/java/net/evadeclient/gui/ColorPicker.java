@@ -62,9 +62,10 @@ public final class ColorPicker {
         return out;
     }
 
-    /** UK spelling on screen ("Text Color" shows as "Text colour"), whatever the setting's id says. */
+    /** UK spelling on screen ("Text Color" shows as "Text colour", "Armor Glint" as "Armour glint"), whatever the setting's id says. */
     public static String display(String name) {
-        return name == null ? "" : name.replace("Color", "Colour").replace("color", "colour");
+        return name == null ? "" : name.replace("Color", "Colour").replace("color", "colour")
+                .replace("Armor", "Armour").replace("armor", "armour");
     }
 
     private enum Part { NONE, SV, HUE, ALPHA }

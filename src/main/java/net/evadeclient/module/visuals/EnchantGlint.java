@@ -35,7 +35,7 @@ public class EnchantGlint extends Module {
     private static final long RAINBOW_PERIOD = 4000;
 
     public final ModeSetting style = add(new ModeSetting("Style", "Solid", "Solid", "Gradient", "Rainbow")
-            .describe("Solid: one colour. Gradient: Color blending into Second Color across the glint. Rainbow: every colour, slowly cycling."));
+            .describe("Solid: one colour. Gradient: the main colour blending into Second Color across the glint. Rainbow: every colour, slowly cycling."));
     public final ColorSetting color = add(new ColorSetting("Color", 0xFFE11D2E)
             .describe("Glint colour on items: in your hand, in inventories and on the ground (Solid and Gradient)."));
     public final ColorSetting secondColor = add(new ColorSetting("Second Color", 0xFF3D7BFF)

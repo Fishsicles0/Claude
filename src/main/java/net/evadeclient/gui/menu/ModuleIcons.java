@@ -84,7 +84,7 @@ public final class ModuleIcons {
         put("hub:badge", "Evade Icons");
         put("friends", "Friends");
         put("hub:ping", "Party Ping");
-        put("schematic", "Schematics", "Schematic Materials");
+        put("schematic", "Schematics", "Schematic Materials", "WorldEdit Selection");
         put("camera", "Screenshot Tools");
         put("hub:broadcast", "Streamer Mode");
         put("hub:home", "Title Screen");

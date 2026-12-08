@@ -5,6 +5,7 @@
   "compatibilityLevel": "JAVA_21",
   "client": [
     "CameraMixin",
+    "DebugEntriesStreamerMixin",
     "ChatHudMixin",
     "ChatHudOpenToFriendsMixin",
     "PlayerHideMixin",

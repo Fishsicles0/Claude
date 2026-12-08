@@ -57,8 +57,9 @@ public abstract class FogRendererMixin {
                     && ClearWater.active() != null
                     // Blindness and Darkness win over water in vanilla's modifier order; keep their fog.
                     && !NoFog.effectFog(camera.entity())) {
-                data.environmentalStart = 1e6f;
-                data.environmentalEnd = 2e6f;
+                float[] fog = ClearWater.active().fog(data.environmentalStart, data.environmentalEnd, data.renderDistanceEnd);
+                data.environmentalStart = fog[0];
+                data.environmentalEnd = fog[1];
             }
             NoFog.LAST_ENV_START = data.environmentalStart;
             NoFog.LAST_ENV_END = data.environmentalEnd;

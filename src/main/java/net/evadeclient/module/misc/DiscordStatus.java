@@ -123,7 +123,8 @@ public class DiscordStatus extends Module {
         ServerData entry = mc.getCurrentServer();
         if (entry == null) return "Playing multiplayer";
         if (entry.isRealm()) return "Playing on Realms";
-        if (hideAddress.get()) return "Playing multiplayer";
+        // Streamer Mode's Hide Server Address covers Discord too: the address would be on your profile for viewers.
+        if (hideAddress.get() || StreamerMode.hidesServerAddress()) return "Playing multiplayer";
         String shown = useListName.get() && entry.name != null && !entry.name.isBlank() ? entry.name : entry.ip;
         if (shown == null || shown.isBlank()) return "Playing multiplayer";
         shown = shown.strip();

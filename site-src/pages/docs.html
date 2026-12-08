@@ -194,7 +194,7 @@ nav: docs
 
       <div class="doc-sec rv" id="replay">
         <h2>Replay</h2>
-        <p><b>Replay</b> (Misc) records the world in 3D as you play: blocks, players, mobs, items, effects and sounds. Afterwards you fly through it with a free camera, make camera paths and render them as video. It's on by default and keeps the current session ready, so <b>Start recording</b> in the pause menu (or the <b>Start / Save Key</b>, or <span class="mono">.replay</span>) works mid-match too; <b>Record Every Session</b> records everything. Add markers for the moments you want with the <b>Marker Key</b> or <span class="mono">.replay marker &lt;name&gt;</span>.</p>
+        <p><b>Replay</b> (Misc) records the world in 3D as you play: blocks, players, mobs, items, effects and sounds. Afterwards you fly through it with a free camera, make camera paths and render them as video. It's on by default and keeps the current session ready, so <b>Start recording</b> in the pause menu (or the <b>Start / Save Key</b>, or <span class="mono">.replay</span>) works mid-match too; <b>Record Every Session</b> records everything (<b>Record In</b> picks servers, your own worlds or both, and <b>Keep Up To (GB)</b> deletes the oldest unedited replays once the folder passes that size). <b>Pause Key</b> pauses a recording. Add markers for the moments you want with the <b>Marker Key</b> or <span class="mono">.replay marker &lt;name&gt;</span>.</p>
         <ul>
           <li>Open saved replays from the <b>Replays</b> button on the title screen.</li>
           <li>In a replay, close the editor (<span class="kbd">E</span>) to fly, and press <span class="kbd">K</span> to add a camera keyframe where you are. Move on in time, fly somewhere else, press <span class="kbd">K</span> again: that's a camera path.</li>
@@ -208,8 +208,9 @@ nav: docs
         <h2>Streamer Mode</h2>
         <p>Switch on <b>Streamer Mode</b> (Misc) before you go live. It keeps private details off your screen:</p>
         <ul>
-          <li><b>Hide Coordinates</b> &mdash; the Coordinates widget, waypoint labels and shared waypoints leave out where you are.</li>
-          <li><b>Hide Server Address</b> &mdash; the Server widget shows the server's name from your list instead of its address.</li>
+          <li><b>Hide Coordinates</b> &mdash; the Coordinates widget, the minimap, waypoint labels, shared waypoints and the death message leave out where you are.</li>
+          <li><b>Hide F3 Coordinates</b> &mdash; the F3 screen leaves out your position, chunk and the block you look at. Your F3 setup comes back as it was when Streamer Mode is off.</li>
+          <li><b>Hide Server Address</b> &mdash; the Server widget, the title screen's recent servers, your Discord status, {server} in Custom Text and replay names use the server's name from your list instead of its address.</li>
           <li><b>Turn On Nick Hider</b> &mdash; your name is replaced on screen (and Nick Hider goes back off afterwards if it was off).</li>
           <li><b>Hide Friend Servers</b> &mdash; friends' servers and message previews are hidden in the friends list and toasts.</li>
           <li><b>Indicator</b> &mdash; a small Streamer tag in the top-right corner, so you know it's on.</li>

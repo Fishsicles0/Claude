@@ -34,6 +34,8 @@ public final class CosmeticFx {
     private static final long KILL_WINDOW_MS = 10_000;
 
     private static final Map<UUID, Long> hitAt = new HashMap<>();
+    /** Mobs you damaged (entity id -> when), for Kill Effect On Mobs. */
+    private static final Map<Integer, Long> mobHitAt = new HashMap<>();
     private static final Map<UUID, Boolean> wasAlive = new HashMap<>();
     private static final Map<UUID, Float> carry = new HashMap<>();
     private static final Map<UUID, Vec3> lastPos = new HashMap<>();
@@ -45,6 +47,8 @@ public final class CosmeticFx {
     private static int spawned;
     /** Kill and win effects started since launch (tests). */
     public static int killEffects, winEffects;
+    /** Mob deaths Kill Effect On Mobs answered (tests; counted whether or not a kill effect is worn). */
+    public static int mobKills;
 
     private record Effect(CosmeticItem item, Vec3 at, int[] colors, float size, int length, int[] age, float yaw, long seed) {}
     /** How far each player has walked (blocks), for trail patterns laid out along the path. */
@@ -58,20 +62,28 @@ public final class CosmeticFx {
     public static int takeSpawned() { int s = spawned; spawned = 0; return s; }
 
     public static void clear() {
-        hitAt.clear(); wasAlive.clear(); carry.clear(); lastPos.clear(); sight.clear(); effects.clear(); walked.clear();
+        hitAt.clear(); mobHitAt.clear(); wasAlive.clear(); carry.clear(); lastPos.clear(); sight.clear(); effects.clear(); walked.clear();
     }
 
     // ------------------------------------------------------------------ kills and wins
 
     public static void onAttack(Entity target) {
         if (target instanceof Player p) hitAt.put(p.getUUID(), System.currentTimeMillis());
+        else if (target instanceof net.minecraft.world.entity.LivingEntity) mobHit(target.getId());
+    }
+
+    private static void mobHit(int id) {
+        mobHitAt.put(id, System.currentTimeMillis());
+        if (mobHitAt.size() > 256) mobHitAt.clear();
     }
 
     public static void onServerPacket(Packet<?> packet) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.level == null || !(packet instanceof ClientboundDamageEventPacket d)) return;
         if (d.sourceCauseId() != mc.player.getId()) return;
-        if (mc.level.getEntity(d.entityId()) instanceof Player p && p != mc.player) hitAt.put(p.getUUID(), System.currentTimeMillis());
+        Entity e = mc.level.getEntity(d.entityId());
+        if (e instanceof Player p && p != mc.player) hitAt.put(p.getUUID(), System.currentTimeMillis());
+        else if (e instanceof net.minecraft.world.entity.LivingEntity && e != mc.player) mobHit(e.getId());
     }
 
     /** A system chat line: a win for you plays your win effect (once per game). */
@@ -118,6 +130,26 @@ public final class CosmeticFx {
         effects.add(new Effect(item, at, colors(fx), num(fx, "size", 1f), lengthOf(str(fx, "type")), new int[1], yaw,
                 ThreadLocalRandom.current().nextLong()));
         if (effects.size() > 8) effects.remove(0);
+        sound(str(fx, "type"), at);
+    }
+
+    /** Kill Effect Sound: a short sound that suits the effect, played only for you, where it happens. */
+    private static void sound(String type, Vec3 at) {
+        Minecraft mc = Minecraft.getInstance();
+        Cosmetics m = net.evadeclient.EvadeClient.modules == null ? null : net.evadeclient.EvadeClient.modules.get(Cosmetics.class);
+        if (mc.level == null || m == null || !m.killEffectSound.get()) return;
+        net.minecraft.sounds.SoundEvent ev;
+        float vol = 0.5f, pitch = 1f;
+        switch (type == null ? "" : type) {
+            case "lightning" -> { ev = net.minecraft.sounds.SoundEvents.LIGHTNING_BOLT_THUNDER; vol = 0.25f; pitch = 1.5f; }
+            case "fireworks" -> ev = net.minecraft.sounds.SoundEvents.FIREWORK_ROCKET_TWINKLE;
+            case "meteor" -> { ev = net.minecraft.sounds.SoundEvents.GENERIC_EXPLODE.value(); vol = 0.3f; pitch = 1.3f; }
+            case "vortex", "spiral", "orbit" -> { ev = net.minecraft.sounds.SoundEvents.ENDER_EYE_DEATH; pitch = 1.2f; }
+            case "pillar", "fountain", "rain" -> ev = net.minecraft.sounds.SoundEvents.BEACON_ACTIVATE;
+            case "crown", "aurora", "rings" -> { ev = net.minecraft.sounds.SoundEvents.PLAYER_LEVELUP; vol = 0.4f; pitch = 1.4f; }
+            default -> { ev = net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_CHIME; vol = 0.9f; pitch = 1.2f; }
+        }
+        mc.level.playLocalSound(at.x, at.y, at.z, ev, net.minecraft.sounds.SoundSource.PLAYERS, vol, pitch, false);
     }
 
     /** Ticks each kind of kill or win effect plays for. */
@@ -157,6 +189,18 @@ public final class CosmeticFx {
             }
             hitAt.values().removeIf(t -> now - t > KILL_WINDOW_MS * 2);
             if (hitAt.isEmpty()) wasAlive.clear();
+        }
+        // Kill Effect On Mobs: a mob you damaged in the last 10 s is dying (the death the server reported).
+        if (!mobHitAt.isEmpty()) {
+            Iterator<Map.Entry<Integer, Long>> it = mobHitAt.entrySet().iterator();
+            while (it.hasNext()) {
+                var e = it.next();
+                if (now - e.getValue() > KILL_WINDOW_MS) { it.remove(); continue; }
+                if (mc.level.getEntity(e.getKey()) instanceof net.minecraft.world.entity.LivingEntity mob && mob.isDeadOrDying()) {
+                    it.remove();
+                    if (m.killEffectMobs.get()) { mobKills++; kill(mob.position()); }
+                }
+            }
         }
         tickEffects(mc);
         if (budget <= 0 || (m.hideInCombat.get() && Combat.active())) return;

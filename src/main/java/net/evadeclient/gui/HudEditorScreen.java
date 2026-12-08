@@ -111,6 +111,8 @@ public class HudEditorScreen extends Screen {
 
     @Override
     public void renderBackground(GuiGraphics ctx, int mouseX, int mouseY, float delta) {
+        // No world (opened from the title screen): the menu panorama, not a black screen.
+        if (minecraft == null || minecraft.level == null) { super.renderBackground(ctx, mouseX, mouseY, delta); return; }
         // The live game, dimmed a quarter (n0 @ 25%) so the outlines and the dock read.
         ctx.fill(0, 0, width, height, Theme.alpha(Tokens.N0, 0.25f));
     }
@@ -362,6 +364,7 @@ public class HudEditorScreen extends Screen {
             if (dragging != null && dragFrom.size() == 1) measures(ctx, dragging);
             if (resizing != null) measures(ctx, resizing);
             if (minecraft.player != null && dragging == null && !boxing && pop == Pop.NONE && noWidgets()) emptyHint(ctx);
+            if (minecraft.player == null && pop == Pop.NONE) noWorldHint(ctx);
             if (boxing) {
                 float x1 = (float) Math.min(boxX0, boxX1) * kk, y1 = (float) Math.min(boxY0, boxY1) * kk;
                 float x2 = (float) Math.max(boxX0, boxX1) * kk, y2 = (float) Math.max(boxY0, boxY1) * kk;
@@ -384,6 +387,22 @@ public class HudEditorScreen extends Screen {
     }
 
     /** No widget on at all: say so in the middle, with the way to add one. */
+    /**
+     * Opened with no world (from the title screen's Evade menu): the widgets need a game to draw, so say so instead
+     * of an empty black screen.
+     */
+    private void noWorldHint(GuiGraphics ctx) {
+        int cxm = this.width / 2, cym = this.height / 2 - 40;
+        net.evadeclient.gui.kit.Paint.circle(ctx, cxm, cym, 64, Theme.alpha(Tokens.N200, 0.92f));
+        Icons.draw(ctx, "hud", cxm - 16, cym - 16, 32, Tokens.N700);
+        String t = "Your HUD shows in a world", l = "Join a world or a server, then open HUD layout to move your widgets.";
+        kit.textCentredY(t, cxm - kit.width(t, Role.TITLE) / 2, cym + 48, Tokens.N950, Role.TITLE);
+        kit.textCentredY(l, cxm - kit.width(l, Role.SMALL) / 2, cym + 66, Tokens.N800, Role.SMALL);
+        int bw = net.evadeclient.gui.kit.Button.width(kit, "Back", net.evadeclient.gui.kit.Button.Size.MD, null, false);
+        net.evadeclient.gui.kit.Button.draw(kit, "noworld#back", cxm - bw / 2, cym + 80, bw, net.evadeclient.gui.kit.Button.Size.MD,
+                net.evadeclient.gui.kit.Button.Variant.PRIMARY, "Back", null, true, this::onClose);
+    }
+
     private void emptyHint(GuiGraphics ctx) {
         int cxm = this.width / 2, cym = this.height / 2 - 40;
         net.evadeclient.gui.kit.Paint.circle(ctx, cxm, cym, 64, Theme.alpha(Tokens.N200, 0.92f));
@@ -916,7 +935,10 @@ public class HudEditorScreen extends Screen {
                     net.evadeclient.gui.kit.Paint.pill(ctx, nx, ry + 5, nx + cw0, ry + 17, Tokens.N250);
                     kit.textCentredY(c, nx + 5, ry + 11, Tokens.N800, Role.TINY);
                 }
-                kit.textCentredY(kit.ellipsize(el.getDescription(), Role.SMALL, listW - 40), x + 34, ry + 23, Tokens.N700, Role.SMALL);
+                String about = kit.ellipsize(el.getDescription(), Role.SMALL, listW - 40);
+                kit.textCentredY(about, x + 34, ry + 23, Tokens.N700, Role.SMALL);
+                // Cut short in the narrow list: the whole description on hover.
+                if (!about.equals(el.getDescription())) kit.tooltip(id, el.getDescription(), null, x, ry, x + listW, ry + ADD_ROW - 2);
                 if (hv > 0.01f) PanelGlyphs.draw(ctx, "plus", x + listW - 18, ry + 10, 12, Tokens.N900);
                 if ((st & net.evadeclient.gui.kit.Kit.FOCUSED) != 0)
                     net.evadeclient.gui.kit.Paint.focusRing(kit, x, ry, x + listW, ry + ADD_ROW - 2, Tokens.R_SM, Tokens.FOCUS_RING);

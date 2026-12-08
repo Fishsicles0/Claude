@@ -93,6 +93,8 @@ public class EvadeClient implements ClientModInitializer {
         net.evadeclient.util.ServerRules.register();
         // Servers can show waypoints, cooldowns, titles and more to Evade players (evade:api), and learn Evade is there (evade:hello).
         net.evadeclient.api.ServerApi.register();
+        // WorldEdit Selection: WorldEdit's own worldedit:cui channel.
+        net.evadeclient.module.misc.WorldEditSelection.register();
         // Mod Browser: finish removals and updates left over from the last session.
         net.evadeclient.mods.ModBrowser.startup();
         // Profiles linked to a server switch in automatically when you join it.
@@ -107,11 +109,16 @@ public class EvadeClient implements ClientModInitializer {
         // A real disconnect (not a server switch behind a proxy) ends AutoTip's session count. May come off-thread.
         net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register((handler, client) ->
                 client.execute(net.evadeclient.module.misc.AutoTip::onDisconnect));
+        // Leaving a world saves the config too, so today's play time and other running totals survive a crash or a
+        // killed game (they were only written on a clean exit or a menu change).
+        net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register((handler, client) ->
+                client.execute(() -> { try { config.save(); } catch (RuntimeException e) { LOG.warn("Couldn't save the config on leaving", e); } }));
         ClientTickEvents.END_CLIENT_TICK.register(net.evadeclient.module.misc.AutoReconnect::clientTick);
         net.evadeclient.replay.Replays.init();
         net.evadeclient.gui.FirstRun.init(); // first-run setup (once) and Tune for my PC
         net.evadeclient.util.KeyClashNotice.init(); // one-time notice when an Evade key clashes with another mod's
         net.evadeclient.util.ModCompat.init(); // launcher's "Turn Evade's off" requests and add-on overlap notices
+        net.evadeclient.gui.PauseMenuButton.init(); // an "Evade Menu" button in the pause menu
         // Evade Launcher: heartbeat, play time and launcher-requested joins (files in the game folder's .evade/).
         net.evadeclient.util.LauncherBridge.register();
         // Fabric gives a screen fresh per-screen events on every init and resize, so these are added each time.
