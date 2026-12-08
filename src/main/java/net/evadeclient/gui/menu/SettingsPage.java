@@ -352,16 +352,18 @@ public final class SettingsPage {
             }, false);
             int left = control(k, mod, r, rid, right, y, midY, hover, enabled);
             int labelMax = Math.max(60, left - lx - 16);
+            boolean descShown = false;
             if (r.desc != null && !host.compactLayout()) {
                 k.text(host.fit(r.label, Role.BODY, labelMax), lx, y + 7, Tokens.N950, Role.BODY);
-                k.text(host.fit(r.desc, Role.SMALL, labelMax), lx, y + 21, Tokens.N700, Role.SMALL);
+                String shown = host.fit(r.desc, Role.SMALL, labelMax);
+                k.text(shown, lx, y + 21, Tokens.N700, Role.SMALL);
+                descShown = shown.equals(r.desc); // cut short: the tooltip carries the whole of it
             } else {
                 k.textCentredY(host.fit(r.label, Role.BODY, labelMax), lx, midY, Tokens.N950, Role.BODY);
             }
             String how = how(r.item, mod);
-            if (how != null && hover) {
-                // Never repeat what the row already says: with its description on screen, the tip is only the "how".
-                boolean descShown = r.desc != null && !host.compactLayout();
+            if (hover && (how != null || r.desc != null && !descShown)) {
+                // Never repeat what the row already says: with its whole description on screen, the tip is only the "how".
                 if (descShown) k.tooltip("row:" + rid, how, null, cx, y, cx + cw, y + r.h - 2);
                 else k.tooltip("row:" + rid, r.desc != null ? r.desc : r.label, how, cx, y, cx + cw, y + r.h - 2);
             }
