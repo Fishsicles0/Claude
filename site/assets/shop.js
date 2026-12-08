@@ -1125,7 +1125,7 @@ function card(it) {
   const tag = isFree(it) ? '<span class="free-tag">Free for everyone</span>' : own ? '<span class="owned-tag">Owned</span>' : inCart ? '<span class="incart-tag">In cart</span>' : "";
   return `<button class="card item-card" type="button" data-id="${esc(it.id)}" data-r="${it.rarity}">
     <span class="item-thumb">${glyph(it.cat)}${tag}</span>
-    <span class="item-body"><span class="rarity" data-r="${it.rarity}">${esc(RARITY_LABEL[it.rarity])}</span><h3>${esc(it.name)}</h3>
+    <span class="item-body"><span class="rarity" data-r="${it.rarity}">${esc(RARITY_LABEL[it.rarity])}</span><span class="item-name">${esc(it.name)}</span>
     <span class="item-row"><span class="item-cat">${esc(it.partner ? it.partner.name : CAT_LABEL[it.cat])}</span>${price}</span></span></button>`;
 }
 // Thumbnails are smooth renders (antialiased, 128-256 px a frame). Blown up 2x or more on the screen's own pixels (any

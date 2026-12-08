@@ -989,7 +989,7 @@ html.menu-open .to-top, body:has(dialog[open]) .to-top { display: none; }
 .nav-search svg { width: 17px; height: 17px; }
 .nav-search-k { font: 600 11px var(--mono); padding: 2px 6px; border-radius: 6px; border: 1px solid var(--stroke-2); color: var(--faint); }
 @media (max-width: 1120px) { .nav-search { width: 42px; height: 42px; padding: 0; justify-content: center; } .nav-search-k { display: none; } }
-@media (max-width: 400px) { .nav-search { display: none; } }
+@media (max-width: 379px) { .nav-search { display: none; } }
 .mobile-menu .mm-search { grid-column: 1 / -1; padding: 12px; border: 1px solid var(--stroke-2); border-radius: 12px; font: 600 15px var(--body); color: var(--text); background: rgba(255, 255, 255, .03); cursor: pointer; }
 @media (min-width: 401px) { .mobile-menu .mm-search { display: none; } }
 dialog.site-search { margin: min(12vh, 110px) auto auto; width: min(640px, calc(100% - 24px)); max-height: min(70vh, 620px); padding: 0; border: 1px solid var(--stroke-2);

@@ -58,7 +58,7 @@
 .item-thumb .owned-tag { color: #04140a; background: var(--ok); }
 .item-thumb .incart-tag { color: #fff; background: var(--red); }
 .item-body { padding: 14px 16px 16px; display: grid; gap: 4px; }
-.item-body h3 { font-size: 16px; letter-spacing: -.02em; }
+.item-body .item-name { display: block; font-family: var(--display); font-weight: 700; font-size: 16px; line-height: 1.08; letter-spacing: -.03em; color: var(--text); }
 .item-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .item-price-sm { font: 600 14px var(--body); color: var(--text); }
 .item-price-sm.free { color: var(--r-partner); font-size: 12.5px; }
@@ -268,7 +268,7 @@ html.modal-open { overflow: hidden; }
   .shop-select { flex: 1 1 0; min-width: 0; }
   .shop-select select { width: 100%; }
   .item-body { padding: 12px 12px 14px; }
-  .item-body h3 { font-size: 14.5px; }
+  .item-body .item-name { font-size: 14.5px; }
   .rarity { font-size: 10px; letter-spacing: .06em; }
 }
 /* animated thumbnails: thumb.png as a vertical strip of square frames, stepped through */
