@@ -228,7 +228,11 @@ public class EvadeTitleScreen extends Screen {
             refresh = false;
         }
         recent.pingStale((mod == null || mod.serverStatus.get()) && minecraft.allowsMultiplayer());
-        if (skin == null) skin = minecraft.getSkinManager().createLookup(minecraft.getGameProfile(), false);
+        if (skin == null) {
+            Supplier<PlayerSkin> base = minecraft.getSkinManager().createLookup(minecraft.getGameProfile(), false);
+            java.util.UUID me = minecraft.getGameProfile().id();
+            skin = () -> net.evadeclient.skins.SkinLibrary.ownSkin(me, base.get()); // a skin just put on shows at once
+        }
 
         Component mpDisabled = multiplayerDisabledText();
         String[] last = mod != null && mod.lastServerButton.get() ? mod.lastServerEntry() : null;

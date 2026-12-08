@@ -171,6 +171,8 @@ public class ModuleManager {
         register(new net.evadeclient.module.misc.WorldEditSelection());
         // Client
         register(new ClientSettings());
+        register(new net.evadeclient.module.client.ProfileGameSettings());
+        register(new net.evadeclient.module.client.MinimalMode());
         // Sections and parent switches for the menu, from one table (see SettingLayout).
         SettingLayout.apply(modules);
     }

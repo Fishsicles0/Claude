@@ -17,7 +17,12 @@ import org.spongepowered.asm.mixin.injection.At;
 public abstract class PlayerListEntryMixin {
     @ModifyReturnValue(method = "getSkin", at = @At("RETURN"))
     private PlayerSkin evade$nickSkin(PlayerSkin original) {
-        if (NickHider.active() == null) return original;
-        return NickHider.skin(((PlayerInfo) (Object) this).getProfile().id(), original);
+        java.util.UUID id = ((PlayerInfo) (Object) this).getProfile().id();
+        // A skin you just put on in the Skin Library shows on your own player at once (no rejoin needed here).
+        PlayerSkin skin = net.evadeclient.skins.SkinLibrary.ownSkin(id, original);
+        // Capes from other cape services, on players without a Minecraft cape (opt-in: Cosmetics, Other Capes).
+        skin = net.evadeclient.cosmetics.OtherCapes.apply(id, ((PlayerInfo) (Object) this).getProfile().name(), skin);
+        if (NickHider.active() == null) return skin;
+        return NickHider.skin(id, skin);
     }
 }

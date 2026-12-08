@@ -55,6 +55,7 @@ public class EvadeClientGameTest implements FabricClientGameTest {
             ctx.waitTicks(3);
             return;
         }
+        if (Boolean.getBoolean("evade.skintest")) { SkinLibraryTest.quick(ctx); return; } // JAVA_TOOL_OPTIONS=-Devade.skintest=true
         if (Boolean.getBoolean("evade.capetest")) { CapeOrientationTest.focused(ctx); return; } // JAVA_TOOL_OPTIONS=-Devade.capetest=true (cape face orientation only)
         if (Boolean.getBoolean("evade.replaytest")) { ReplayTest.run(ctx); return; } // ./gradlew runClientGameTest -PreplayTest
         if (Boolean.getBoolean("evade.sceneonly")) { sceneOnly(ctx); return; } // the real .bench scene: own world, scout lap, settle, flight
@@ -193,6 +194,11 @@ public class EvadeClientGameTest implements FabricClientGameTest {
             MapsTest.run(ctx, sp);
             AddonAndShotsTest.run(ctx, sp);
             SocialV25Test.run(ctx, sp);
+            SkinLibraryTest.run(ctx, sp);
+            CloudSyncTest.run(ctx);
+            CloudSyncTest.profileGameSettings(ctx);
+            CloudSyncTest.minimalMode(ctx);
+            CloudSyncTest.otherCapes(ctx);
             FeaturesV25Test.run(ctx, sp);
             AutoClickerTest.run(ctx, sp);
             PvpPackTest.run(ctx, sp);
