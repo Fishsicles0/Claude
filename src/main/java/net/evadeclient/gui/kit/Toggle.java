@@ -25,6 +25,7 @@ public final class Toggle {
 
     /** A switch at (x, y). {@code large}: 36 x 18, else 28 x 14. Clicking (or Enter / Space) calls {@code onToggle}. */
     public static void draw(Kit k, String id, int x, int y, boolean large, boolean on, boolean enabled, Runnable onToggle) {
+        if (k.speaking(id)) k.describe(id, (on ? "on" : "off") + (enabled ? "" : ", unavailable"));
         int w = large ? LG_W : MD_W, h = large ? LG_H : MD_H;
         int st = k.state(id, x, y, x + w, y + h, enabled);
         boolean dis = (st & Kit.DISABLED) != 0;

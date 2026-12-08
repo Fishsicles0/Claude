@@ -5,6 +5,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import net.evadeclient.EvadeClient;
 import net.evadeclient.gui.ItemListRow;
 import net.evadeclient.gui.Motion;
+import net.evadeclient.gui.kit.Badge;
 import net.evadeclient.gui.kit.Button;
 import net.evadeclient.gui.kit.Dropdown;
 import net.evadeclient.gui.kit.KeyChip;
@@ -37,6 +38,7 @@ import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.util.StringUtil;
 
+import net.evadeclient.module.HudElementModule;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -115,7 +117,7 @@ public final class SettingsPage {
         }
         if (!client || !keys.isEmpty()) {
             section("Keys");
-            if (!client) rows.add(new Row(K_KEYBIND, mod, "On/off key", "Press it to switch " + mod.getName() + " on and off.", false, rowH(true)));
+            if (!client) rows.add(new Row(K_KEYBIND, mod, "On/off key", net.evadeclient.util.Lang.fmt("Press it to switch {0} on and off.", net.evadeclient.util.Lang.tr(mod.getName())), false, rowH(true)));
             for (Setting<?> st : keys) add(st);
         }
         Map<String, List<Setting<?>>> groups = new LinkedHashMap<>();
@@ -152,7 +154,7 @@ public final class SettingsPage {
     private void add(Setting<?> st) {
         String d = st.getDescription();
         boolean desc = d != null && !d.isEmpty();
-        rows.add(new Row(K_SETTING, st, sentence(st.getName()), desc ? labelsAsShown(d) : null, st.isDependent(), rowH(desc)));
+        rows.add(new Row(K_SETTING, st, sentence(st.getName()), desc ? (net.evadeclient.util.Lang.has(d) ? net.evadeclient.util.Lang.tr(d) : labelsAsShown(d)) : null, st.isDependent(), rowH(desc)));
     }
 
     /**
@@ -192,9 +194,13 @@ public final class SettingsPage {
 
     public void render(Kit k, Module mod, boolean modulePage) {
         build(mod);
+        lastPreviewShown = false;
         hoverSlider = null;
-        int cx = host.cx(), cw = host.cw(), top = host.top();
+        int cx = host.cx(), fullW = host.cw(), top = host.top();
         int listTop = top + 64, listBottom = host.cy() + host.ch();
+        // HUD widgets get a live preview beside their settings when the window is wide enough for both.
+        int pw = previewWidth(mod, modulePage, fullW);
+        int cw = pw > 0 ? fullW - pw - PREVIEW_GAP : fullW;
         MenuScroll scroll = host.scroll();
         int contentH = 0;
         for (Row r : rows) contentH += r.h;
@@ -242,15 +248,78 @@ public final class SettingsPage {
         scroll.chrome(k, "setbar", cx - 12, listTop, cx + cw, listBottom);
         k.barrier("set#top", cx - 12, top, cx + cw + 20, listTop, null);
         k.barrier("set#bottom", cx - 12, listBottom, cx + cw + 20, listBottom + 40, null);
-        header(k, mod, modulePage, cx, cw, top);
-        Paint.fadeLine(k.ctx, cx - 8, listTop - 6, cx + cw + 8, Theme.alpha(0xFFFFFFFF, 0.06f));
+        if (pw > 0) preview(k, (HudElementModule) mod, cx + cw + PREVIEW_GAP, listTop, pw, listBottom);
+        header(k, mod, modulePage, cx, fullW, top);
+        Paint.fadeLine(k.ctx, cx - 8, listTop - 6, cx + fullW + 8, Theme.alpha(0xFFFFFFFF, 0.06f));
+    }
+
+    private static final int PREVIEW_GAP = 16, PREVIEW_MIN_LIST = 400;
+
+    /** The live preview column's width for this page, or 0 for none (not a HUD widget, or too narrow). */
+    static int previewWidth(Module mod, boolean modulePage, int cw) {
+        if (!modulePage || !(mod instanceof HudElementModule)) return 0;
+        int pw = Math.max(160, Math.min(210, Math.round(cw * 0.27f)));
+        return cw - pw - PREVIEW_GAP >= PREVIEW_MIN_LIST ? pw : 0;
+    }
+
+    /** Test hook: whether the last frame drew a live preview, and whether the widget drew in it. */
+    public static boolean lastPreviewShown, lastPreviewDrawn;
+
+    /**
+     * The live preview: the widget drawn as it looks in game (its Scale, background, colours and font) over a small
+     * game-like backdrop, updating as you change its settings. A widget wider than the box is shrunk to fit and says
+     * so; a button under it opens the HUD editor on this widget.
+     */
+    private void preview(Kit k, HudElementModule hud, int x, int top, int w, int bottom) {
+        lastPreviewShown = true;
+        UiFont.caps(k.ctx, k.tr, "PREVIEW", x + 2, top + 6, Tokens.N700, Role.CAPS, 0.9f, k.smooth);
+        int bx1 = x, by1 = top + 20, bx2 = x + w, bh = Math.max(96, Math.min(150, Math.round(w * 0.62f))), by2 = by1 + bh;
+        if (by2 > bottom - 40) by2 = Math.max(by1 + 70, bottom - 40);
+        // Backdrop: a dusk sky over a grass line, so light and dark widgets both read the way they will in game.
+        Paint.rect(k.ctx, bx1, by1, bx2, by2, Tokens.R_SM, 0xFF2B3A52);
+        k.ctx.fillGradient(bx1 + 1, by1 + 1, bx2 - 1, by2 - (by2 - by1) / 4, 0xFF35507A, 0xFF7C93AE);
+        k.ctx.fillGradient(bx1 + 1, by2 - (by2 - by1) / 4, bx2 - 1, by2 - 1, 0xFF4E7A35, 0xFF33521F);
+        Paint.ring(k.ctx, bx1, by1, bx2, by2, Tokens.R_SM, Theme.alpha(0xFFFFFFFF, 0.08f), 1);
+        boolean on = hud.isEnabled();
+        float hs = Math.max(0.05f, hud.scale.getFloat());
+        float ww = Math.max(1, hud.previewW * hs), wh = Math.max(1, hud.previewH * hs);
+        float room = Math.min((bx2 - bx1 - 16) / ww, (by2 - by1 - 16) / wh);
+        float fit = Math.min(1f, room);
+        float dx = bx1 + (bx2 - bx1 - ww * fit) / 2f, dy = by1 + (by2 - by1 - wh * fit) / 2f;
+        k.ctx.enableScissor(bx1 + 1, by1 + 1, bx2 - 1, by2 - 1);
+        boolean drawn;
+        try {
+            drawn = hud.renderPreview(k.ctx, dx, dy, fit);
+        } finally {
+            k.ctx.disableScissor();
+        }
+        lastPreviewDrawn = drawn;
+        if (!drawn) {
+            String msg = "Join a world to see it";
+            k.text(msg, (bx1 + bx2 - k.width(msg, Role.SMALL)) / 2, (by1 + by2) / 2 - 4, 0xFFE8EDF4, Role.SMALL);
+        }
+        if (!on) {
+            // Off: dim the box and say how it will look once switched on.
+            Paint.rect(k.ctx, bx1, by1, bx2, by2, Tokens.R_SM, Theme.alpha(0xFF000000, 0.35f));
+            Badge.draw(k, bx1 + 8, by1 + 8, "Off", Badge.Tone.NEUTRAL);
+        }
+        int ty = by2 + 8;
+        String note = fit < 0.99f ? net.evadeclient.util.Lang.fmt("Shown at {0}% to fit", Math.round(fit * 100)) : "Updates as you change it";
+        k.text(host.fit(note, Role.SMALL, w - 4), x + 2, ty, Tokens.N700, Role.SMALL);
+        ty += 16;
+        if (ty + 22 <= bottom) {
+            int bw = Math.min(w, Button.width(k, "Move it on screen", Button.Size.SM, "hud", false));
+            Button.draw(k, "preview#edit", x, ty, bw, Button.Size.SM, Button.Variant.GHOST, "Move it on screen", "hud", true,
+                    SettingsPage::openHudEditor);
+            k.tooltip("preview#edit", "Open the HUD editor", net.evadeclient.util.Lang.fmt("Drag {0} where you want it, with snapping", net.evadeclient.util.Lang.tr(hud.getName())), x, ty, x + bw, ty + 20);
+        }
     }
 
     private void header(Kit k, Module mod, boolean modulePage, int cx, int cw, int top) {
         int x = cx;
         float cy = top + 20;
         if (modulePage) {
-            Button.icon(k, "back", x - 4, Math.round(cy - 12), 24, "chevron_l", "Back to " + host.page().label + "  (Esc)", true, host::leaveModulePage);
+            Button.icon(k, "back", x - 4, Math.round(cy - 12), 24, "chevron_l", net.evadeclient.util.Lang.fmt("Back to {0}  (Esc)", net.evadeclient.util.Lang.tr(host.page().label)), true, host::leaveModulePage);
             x += 26;
         }
         // Icon tile: the module's glyph, accent while it is on.
@@ -260,6 +329,15 @@ public final class SettingsPage {
         x += 32 + 12;
         boolean changed = hasChanged(mod);
         int resetW = changed ? Button.width(k, "Reset", Button.Size.SM, "reset", false) : 0;
+        // Peek: hide the menu to see what a setting does in the game (in a world only).
+        boolean canPeek = modulePage && net.minecraft.client.Minecraft.getInstance().level != null && !host.compactLayout();
+        if (canPeek) {
+            int pw = Button.width(k, "Peek", Button.Size.SM, "camera", false);
+            int px = host.headerRight() - resetW - (changed ? 6 : 0) - pw;
+            Button.draw(k, "peek", px, Math.round(cy - 10), pw, Button.Size.SM, Button.Variant.GHOST, "Peek", "camera", true, host::peek);
+            k.tooltip("peek", "See it in the game", "Hides the menu until you click or press a key. Or hold Alt.", px, Math.round(cy - 10), px + pw, Math.round(cy + 10));
+            resetW += pw + (changed ? 6 : 0);
+        }
         // Where you are: the list this page belongs to, above the name.
         String crumb = modulePage ? (host.page() == MenuPage.SETTINGS ? "All mods" : host.page().label) : "Evade";
         k.text(crumb, x, top - 1, Tokens.N700, Role.LABEL);
@@ -275,13 +353,14 @@ public final class SettingsPage {
         k.text(host.fit(blurb, Role.SMALL, host.headerRight() - x - resetW - 12), x, Math.round(cy + 11),
                 net.evadeclient.util.ServerRules.isDisabled(mod) ? Tokens.WARN : Tokens.N700, Role.SMALL);
         if (changed) {
-            Button.draw(k, "reset", host.headerRight() - resetW, Math.round(cy - 10), resetW, Button.Size.SM, Button.Variant.GHOST, "Reset", "reset", true, () -> {
+            int rw = Button.width(k, "Reset", Button.Size.SM, "reset", false);
+            Button.draw(k, "reset", host.headerRight() - rw, Math.round(cy - 10), rw, Button.Size.SM, Button.Variant.GHOST, "Reset", "reset", true, () -> {
                 Runnable undo = resetSettings(mod);
-                Notifications.push(mod.getName() + " reset", "Settings are back to Evade’s defaults.", Notifications.Level.INFO, 10_000,
+                Notifications.push(net.evadeclient.util.Lang.fmt("{0} reset", net.evadeclient.util.Lang.tr(mod.getName())), "Settings are back to Evade’s defaults.", Notifications.Level.INFO, 10_000,
                         List.of(new Notifications.Action("Undo", undo)));
             });
             k.tooltip("reset", "Reset every setting", "Back to Evade’s defaults (you can undo it). Its HUD position stays put.",
-                    host.headerRight() - resetW, Math.round(cy - 10), host.headerRight(), Math.round(cy + 10));
+                    host.headerRight() - rw, Math.round(cy - 10), host.headerRight(), Math.round(cy + 10));
         }
     }
 
@@ -343,6 +422,7 @@ public final class SettingsPage {
         try {
             if (r.dependent) Paint.rect(k.ctx, cx + 12, y + 4, cx + 13, y + r.h - 6, 0, Theme.alpha(0xFFFFFFFF, 0.08f));
             if (r.item instanceof Setting<?> st && changed(st)) Paint.circle(k.ctx, lx - 5, r.desc != null && !host.compactLayout() ? y + 11 : midY, 4, Tokens.A500);
+            if (k.speaking("row:" + rid) && r.item instanceof Setting<?> said) k.describe("row:" + rid, said.display());
             // The row itself: right-click its name / middle-click resets a changed setting.
             k.hit("row:" + rid, cx - 4, y, cx + cw, y + r.h - 2, (b, mx, my) -> {
                 if (r.item instanceof Setting<?> st && changed(st) && (b == InputConstants.MOUSE_BUTTON_MIDDLE || (b == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT && mx < lx + k.width(r.label, Role.BODY) + 8))) {
@@ -381,7 +461,7 @@ public final class SettingsPage {
             Object self = item;
             int code = self instanceof Module m ? m.getKey() : ((KeySetting) self).get();
             List<String> users = conflicts(code, self);
-            String c = users.isEmpty() ? "" : "Also used by " + String.join(", ", users) + ". ";
+            String c = users.isEmpty() ? "" : net.evadeclient.util.Lang.fmt("Also used by {0}. ", String.join(", ", users));
             return c + (isMenuKey(self) ? "Click to change · right-click resets to Right Shift"
                     : acceptsMouse(self) ? "Click, then press a key or a middle / side mouse button · right-click clears" : "Click to change · right-click clears");
         }
@@ -453,7 +533,7 @@ public final class SettingsPage {
                 }, false);
                 if (k.hovered("v:" + rid)) Paint.ring(k.ctx, vx, my - 8, right, my + 8, Tokens.R_XS, Theme.alpha(Tokens.A400, 0.6f), 1);
                 k.tooltip("v:" + rid, "Type a value", n.getMin() == Math.rint(n.getMin()) && n.getMax() == Math.rint(n.getMax())
-                        ? plain(n.getMin()) + " to " + plain(n.getMax()) : null, vx, my - 8, right, my + 8);
+                        ? net.evadeclient.util.Lang.fmt("{0} to {1}", plain(n.getMin()), plain(n.getMax())) : null, vx, my - 8, right, my + 8);
             }
             // Only the track itself takes the wheel, not the whole row.
             if (hover && enabled && k.mx >= sx && k.mx < right) hoverSlider = n;
@@ -485,9 +565,9 @@ public final class SettingsPage {
 
     /** The on-row clash note, whole words only (the tooltip lists every name): "Also bound to X and 2 more". */
     private static String clash(Kit k, List<String> users) {
-        String one = "Also bound to " + users.get(0) + (users.size() > 1 ? " and " + (users.size() - 1) + " more" : "");
+        String one = users.size() > 1 ? net.evadeclient.util.Lang.fmt("Also bound to {0} and {1} more", users.get(0), users.size() - 1) : net.evadeclient.util.Lang.fmt("Also bound to {0}", users.get(0));
         if (k.width(one, Role.SMALL) <= 230) return one;
-        return "Also bound to " + users.size() + (users.size() == 1 ? " other key" : " other keys");
+        return net.evadeclient.util.Lang.fmt(users.size() == 1 ? "Also bound to {0} other key" : "Also bound to {0} other keys", users.size());
     }
 
     private static boolean hasMode(Module mod) {
@@ -529,7 +609,7 @@ public final class SettingsPage {
         k.textCentredY(label, x + 7 + Math.round(9 * t), my, Theme.lerpColor(Tokens.N700, Tokens.N950, Math.max(t, hov * 0.6f)), Role.LABEL);
         if ((st & Kit.FOCUSED) != 0) Paint.focusRing(k, x, my - 9, right, my + 9, Tokens.R_XS, Tokens.FOCUS_RING);
         k.hit(id, x, my - 9, right, my + 9, toggle);
-        k.tooltip(id, on ? "Needs " + label + " held too" : "Also hold " + label + "?", null, x, my - 9, right, my + 9);
+        k.tooltip(id, on ? net.evadeclient.util.Lang.fmt("Needs {0} held too", label) : net.evadeclient.util.Lang.fmt("Also hold {0}?", label), null, x, my - 9, right, my + 9);
         return w;
     }
 
@@ -614,6 +694,7 @@ public final class SettingsPage {
             return right - ew;
         }
         String id = "c:" + rid;
+        if (st.isList()) return listRow(k, st, id, right, my, enabled, maxW);
         if (st.clickAction() != null) {
             String label = st.get().isEmpty() ? st.hint() : st.get();
             label = host.fit(label, Role.LABEL, maxW - 20);
@@ -637,6 +718,244 @@ public final class SettingsPage {
         if (enabled) k.hit(id, right - w, my - 11, right, my + 11, () -> editor = new Editor(st, st.get(), stringLimit(st), StringUtil::isAllowedChatCharacter));
         return right - w;
     }
+
+    // ------------------------------------------------------------------ list picker (Hidden Modules and the like)
+
+    /** The open list picker: which setting, what's typed in its search box, the keyboard row and the scroll. */
+    private static final class Pick {
+        final StringSetting target;
+        final String id;
+        final StringBuilder filter = new StringBuilder();
+        int cursor, scroll;
+        Pick(StringSetting target, String id) { this.target = target; this.id = id; }
+    }
+
+    private Pick pick;
+    public static final int PICK_W = 236, PICK_ROWS = 8, PICK_ROW_H = 22;
+
+    /** The list row: a select-style trigger summing up the names ("Zoom, Fullbright"), opening the picker. */
+    private int listRow(Kit k, StringSetting st, String id, int right, int my, boolean enabled, int maxW) {
+        if (pick != null && pick.target == st && !id.equals(k.popup())) pick = null; // closed by a click outside
+        List<String> items = st.names();
+        String label = items.isEmpty() ? st.hint() : items.size() <= 2 ? String.join(", ", items) : items.size() + ": " + String.join(", ", items);
+        int w = Math.min(maxW, Math.max(140, k.width(label, Role.BODY) + 32));
+        label = host.fit(label, Role.BODY, w - 32);
+        if (k.speaking(id)) k.describe(id, (items.isEmpty() ? "none" : String.join(", ", items)) + ", list");
+        boolean open = pick != null && pick.target == st;
+        int x = right - w, y = my - Dropdown.H / 2;
+        int s = k.state(id, x, y, right, y + Dropdown.H, enabled);
+        float hov = k.anim(id + "#h", (s & Kit.HOVER) != 0 || open ? 1f : 0f);
+        Paint.surface(k.ctx, x, y, right, y + Dropdown.H, Tokens.R_SM, Tokens.E3.noAmbient().withFill(Theme.lerpColor(Tokens.N250, Tokens.N300, hov)), hov, Float.NaN);
+        k.textCentredY(label, x + 10, my, items.isEmpty() ? Tokens.N600 : Tokens.N950, Role.BODY);
+        var pm = k.ctx.pose();
+        pm.pushMatrix();
+        pm.translate(right - 13, my);
+        pm.rotate((float) Math.toRadians(open ? -90 : 90));
+        Icons.draw(k.ctx, "chevron_r", -4, -4, 8, Tokens.N700);
+        pm.popMatrix();
+        if ((s & Kit.FOCUSED) != 0 && !open) Paint.focusRing(k, x, y, right, y + Dropdown.H, Tokens.R_SM, Tokens.FOCUS_RING);
+        if (!enabled) return x;
+        k.hit(id, x, y, right, y + Dropdown.H, () -> {
+            if (pick != null && pick.target == st) { pick = null; k.popup(null); return; }
+            pick = new Pick(st, id);
+            k.popup(id);
+            k.remember(id + "#openedAt", k.now);
+        });
+        if (open) k.overlay(() -> drawPick(k, st, right, y + Dropdown.H + 4));
+        return x;
+    }
+
+    /** What the picker lists for the typed filter: names already in the list first, then the suggestions. */
+    private static List<String> pickOptions(StringSetting st, String filter) {
+        List<String> all = new ArrayList<>(st.names());
+        for (String o : st.suggestions()) if (!st.has(o) && all.stream().noneMatch(o::equalsIgnoreCase)) all.add(o);
+        String f = filter.strip().toLowerCase(java.util.Locale.ROOT);
+        if (f.isEmpty()) return all;
+        List<String> starts = new ArrayList<>(), contains = new ArrayList<>();
+        for (String o : all) {
+            String l = o.toLowerCase(java.util.Locale.ROOT);
+            if (l.startsWith(f)) starts.add(o);
+            else if (l.contains(f)) contains.add(o);
+        }
+        starts.addAll(contains);
+        return starts;
+    }
+
+    /** The typed name to offer as "Add", or null (nothing typed, or it's already an option). */
+    private static String pickAdd(StringSetting st, String filter, List<String> options) {
+        String t = filter.replace(",", " ").strip();
+        if (t.isEmpty()) return null;
+        for (String o : options) if (o.equalsIgnoreCase(t)) return null;
+        return t;
+    }
+
+    private void drawPick(Kit k, StringSetting st, int right, int top) {
+        Pick p = pick;
+        if (p == null) return;
+        String f = p.filter.toString();
+        List<String> opts = pickOptions(st, f);
+        String add = pickAdd(st, f, opts);
+        int n = opts.size() + (add != null ? 1 : 0);
+        int shown = Math.max(1, Math.min(PICK_ROWS, n));
+        p.scroll = Math.max(0, Math.min(p.scroll, n - shown));
+        p.cursor = Math.max(0, Math.min(p.cursor, Math.max(0, n - 1)));
+        if (p.cursor < p.scroll) p.scroll = p.cursor;
+        if (p.cursor >= p.scroll + shown) p.scroll = p.cursor - shown + 1;
+        int w = PICK_W, x = right - w;
+        int fieldH = 24, footH = 24;
+        int h = 4 + fieldH + 4 + shown * PICK_ROW_H + 4 + footH;
+        int y = top;
+        if (y + h > k.screenH() - 4) y = Math.max(4, top - Dropdown.H - 8 - h);
+        long openedAt = k.mem(p.id + "#openedAt", 0L);
+        float a = Motion.level() == Motion.Level.OFF ? 1f
+                : Motion.standard(Motion.clamp01((k.now - openedAt) / (float) Math.max(1, Motion.duration(Motion.DUR_QUICK))));
+        float fade = Theme.fade;
+        Theme.fade = fade * a;
+        try {
+            k.barrier(p.id + "#menu", x, y, x + w, y + h, null);
+            Paint.surface(k.ctx, x, y, x + w, y + h, Tokens.R_MD, Tokens.E4, 0, Float.NaN);
+            // The search box (typing goes here while the picker is open).
+            int fy = y + 4;
+            Paint.surface(k.ctx, x + 4, fy, x + w - 4, fy + fieldH, Tokens.R_SM, Tokens.SUNKEN, 0, Float.NaN);
+            Icons.draw(k.ctx, "search", x + 10, fy + 6, 12, Tokens.N600);
+            float fcy = fy + fieldH / 2f;
+            String shownText = f.isEmpty() ? "Search or type a name" : k.ellipsize(f, Role.BODY, w - 44);
+            k.textCentredY(shownText, x + 28, fcy, f.isEmpty() ? Tokens.N600 : Tokens.N950, Role.BODY);
+            if (Motion.level() == Motion.Level.OFF || (k.now / 530) % 2 == 0) {
+                int cx = x + 28 + (f.isEmpty() ? -2 : k.width(shownText, Role.BODY) + 1);
+                Theme.fill(k.ctx, cx, Math.round(fcy - 5), cx + 1, Math.round(fcy + 5), Tokens.N950);
+            }
+            int ly = fy + fieldH + 4;
+            if (n == 0) {
+                k.textCentredY("Nothing to pick yet: type a name", x + 12, ly + PICK_ROW_H / 2f, Tokens.N600, Role.LABEL);
+            }
+            for (int i = p.scroll; i < Math.min(n, p.scroll + shown); i++) {
+                int oy = ly + (i - p.scroll) * PICK_ROW_H;
+                String oid = p.id + "#o" + i;
+                boolean hot = k.hovered(oid) || i == p.cursor;
+                if (hot) Paint.rect(k.ctx, x + 4, oy, x + w - 4, oy + PICK_ROW_H, Tokens.R_XS + 1, Tokens.N350);
+                final int idx = i;
+                if (add != null && i == opts.size()) {
+                    Icons.draw(k.ctx, "plus", x + 10, oy + (PICK_ROW_H - 10) / 2, 10, Tokens.A400);
+                    k.textCentredY(k.ellipsize("Add “" + add + "”", Role.BODY, w - 40), x + 26, oy + PICK_ROW_H / 2f, Tokens.N950, Role.BODY);
+                } else {
+                    String o = opts.get(i);
+                    boolean on = st.has(o);
+                    // A tick box: filled accent when the name is in the list.
+                    int bx = x + 10, by = oy + (PICK_ROW_H - 12) / 2;
+                    if (on) {
+                        Paint.rect(k.ctx, bx, by, bx + 12, by + 12, 3, Tokens.A500);
+                        Icons.draw(k.ctx, "check", bx + 1, by + 1, 10, Tokens.ON_ACCENT);
+                    } else {
+                        Paint.ring(k.ctx, bx, by, bx + 12, by + 12, 3, Tokens.N600, 1);
+                    }
+                    k.textCentredY(k.ellipsize(o, Role.BODY, w - 40), x + 28, oy + PICK_ROW_H / 2f, on ? Tokens.N950 : Tokens.N800, Role.BODY);
+                }
+                k.hit(oid, x + 4, oy, x + w - 4, oy + PICK_ROW_H, () -> { p.cursor = idx; pickChoose(st, idx); });
+                k.onKey(oid + "#wheel", (key, mods) -> { pickScroll(key == InputConstants.KEY_UP ? -1 : 1); return true; });
+            }
+            if (n > shown) {
+                // A thin scroll thumb on the right edge.
+                int trackH = shown * PICK_ROW_H, th = Math.max(12, trackH * shown / n);
+                int tt = ly + (trackH - th) * p.scroll / Math.max(1, n - shown);
+                Paint.rect(k.ctx, x + w - 6, tt, x + w - 3, tt + th, 1, Tokens.N500);
+            }
+            // Footer: how many are picked, and Clear all.
+            int fy2 = y + h - footH;
+            Theme.fill(k.ctx, x + 8, fy2, x + w - 8, fy2 + 1, Tokens.N300);
+            int count = st.names().size();
+            k.textCentredY(count == 0 ? "None picked" : net.evadeclient.util.Lang.fmt("{0} picked", count), x + 10, fy2 + footH / 2f, Tokens.N700, Role.LABEL);
+            if (count > 0) {
+                String cl = "Clear all";
+                int cw = Button.width(k, cl, Button.Size.SM, null, false);
+                Button.draw(k, p.id + "#clear", x + w - 6 - cw, fy2 + 2, cw, Button.Size.SM, Button.Variant.GHOST, cl, null, true, () -> {
+                    st.set("");
+                    EvadeClient.config.save();
+                });
+            }
+        } finally {
+            Theme.fade = fade;
+        }
+    }
+
+    private void pickScroll(int dir) {
+        if (pick == null) return;
+        // The keyboard row moves with the list, so it stays in view (draw keeps the row on screen).
+        pick.scroll = Math.max(0, pick.scroll + dir);
+        pick.cursor = Math.max(pick.scroll, pick.cursor + dir);
+    }
+
+    /** Ticks or unticks row {@code i} (the row after the matches is "Add" while a new name is typed). */
+    private void pickChoose(StringSetting st, int i) {
+        Pick p = pick;
+        if (p == null) return;
+        String f = p.filter.toString();
+        List<String> opts = pickOptions(st, f);
+        String add = pickAdd(st, f, opts);
+        String name;
+        name = i < opts.size() ? opts.get(i) : add != null && i == opts.size() ? add : null;
+        if (name == null) return;
+        boolean adding = !st.has(name);
+        if (!st.toggle(name)) {
+            Notifications.push(st.getName(), "The list is full: take a name out first", false);
+            return;
+        }
+        EvadeClient.config.save();
+        if (adding && add != null && i == opts.size()) { p.filter.setLength(0); p.cursor = 0; }
+    }
+
+    /** Keys while the picker is open: type to search, arrows move, Enter ticks, Escape closes. */
+    private boolean pickKey(KeyEvent in) {
+        Pick p = pick;
+        if (p == null) return false;
+        Kit k = host.kit();
+        if (!p.id.equals(k.popup())) { pick = null; return false; }
+        int key = in.key();
+        if (in.isEscape()) {
+            if (!p.filter.isEmpty()) { p.filter.setLength(0); p.cursor = 0; p.scroll = 0; }
+            else { pick = null; k.popup(null); }
+            return true;
+        }
+        if (in.isConfirmation()) { pickChoose(p.target, p.cursor); return true; }
+        if (in.isPaste()) {
+            String clip = net.evadeclient.gui.EvadeMenu.clean(Minecraft.getInstance().keyboardHandler.getClipboard());
+            if (p.filter.length() + clip.length() <= 40) p.filter.append(clip);
+            p.cursor = 0;
+            return true;
+        }
+        switch (key) {
+            case InputConstants.KEY_DOWN -> p.cursor++;
+            case InputConstants.KEY_UP -> p.cursor = Math.max(0, p.cursor - 1);
+            case InputConstants.KEY_PAGEDOWN -> p.cursor += PICK_ROWS;
+            case InputConstants.KEY_PAGEUP -> p.cursor = Math.max(0, p.cursor - PICK_ROWS);
+            case InputConstants.KEY_BACKSPACE -> {
+                if (!p.filter.isEmpty()) {
+                    if (in.hasControlDownWithQuirk()) p.filter.setLength(0);
+                    else p.filter.setLength(p.filter.length() - 1);
+                    p.cursor = 0;
+                }
+            }
+            case InputConstants.KEY_TAB -> { return true; }
+            default -> { }
+        }
+        return true;
+    }
+
+    /** Test hooks: the open picker's setting, its options for the current filter, and typing into it. */
+    public void openPickForTest(StringSetting st) {
+        Module mod = host.selected() != null ? host.selected() : cs();
+        String id = "c:" + rowId(st, mod);
+        pick = new Pick(st, id);
+        host.kit().popup(id);
+    }
+
+    public StringSetting pickOpenForTest() { return pick == null ? null : pick.target; }
+
+    public List<String> pickOptionsForTest() { return pick == null ? List.of() : pickOptions(pick.target, pick.filter.toString()); }
+
+    public void pickTypeForTest(String s) { if (pick != null) { pick.filter.append(s); pick.cursor = 0; } }
+
+    public void pickChooseForTest(int row) { if (pick != null) pickChoose(pick.target, row); }
 
     private static boolean editable(StringSetting st) { return !(st instanceof StatusSetting) && st.clickAction() == null; }
 
@@ -709,7 +1028,7 @@ public final class SettingsPage {
     // ------------------------------------------------------------------ input (the host asks first)
 
     /** Whether a key capture or a text field is open (the Menu Key's release doesn't close the menu then). */
-    public boolean busy() { return listening != null || editor != null; }
+    public boolean busy() { return listening != null || editor != null || pick != null; }
 
     /** A click while a field is open or a key is being captured. Returns true when used. */
     public boolean preClick(double mx, double my, int button) {
@@ -743,6 +1062,7 @@ public final class SettingsPage {
     public boolean keyPressed(KeyEvent input) {
         int key = input.key();
         if (editor != null) { editor.key(input); return true; }
+        if (pick != null && pickKey(input)) return true;
         if (listening != null) {
             if (key == InputConstants.KEY_ESCAPE) { listening = null; return true; }
             if (key == InputConstants.KEY_DELETE || key == InputConstants.KEY_BACKSPACE) { clearKey(listening); listening = null; return true; }
@@ -754,11 +1074,17 @@ public final class SettingsPage {
 
     public boolean charTyped(CharacterEvent input) {
         if (editor != null) { if (input.isAllowedChatCharacter()) editor.insert(input.codepointAsString()); return true; }
+        if (pick != null && pick.id.equals(host.kit().popup())) {
+            if (input.isAllowedChatCharacter() && pick.filter.length() < 40) { pick.filter.append(input.codepointAsString()); pick.cursor = 0; pick.scroll = 0; }
+            return true;
+        }
         return listening != null;
     }
 
     /** The wheel over a slider row steps it (Shift: 10 steps). */
     public boolean wheel(double amount, boolean shift) {
+        // While the list picker is open the wheel scrolls it (the page stays put under the popup).
+        if (pick != null && pick.id.equals(host.kit().popup())) { pickScroll(amount > 0 ? -1 : 1); return true; }
         double now = host.now();
         // A wheel gesture that started as list scrolling stays list scrolling, even when a slider slides under the
         // pointer mid-gesture: before, scrolling a long page nudged every slider it passed. The wheel only adjusts
@@ -792,6 +1118,7 @@ public final class SettingsPage {
     /** Leaving the page (or the menu): apply an open field, stop listening. */
     public void leave() {
         revealed = null;
+        pick = null;
         commit();
         listening = null;
     }
@@ -809,7 +1136,7 @@ public final class SettingsPage {
                         n.set(d);
                         applied = true;
                         if (d < n.getMin() || d > n.getMax())
-                            Notifications.push(n.getName(), "Allowed " + plain(n.getMin()) + " to " + plain(n.getMax()) + ": set to " + n.display(), false);
+                            Notifications.push(n.getName(), "Allowed " + net.evadeclient.util.Lang.fmt("{0} to {1}", plain(n.getMin()), plain(n.getMax())) + ": set to " + n.display(), false);
                     }
                 } catch (NumberFormatException ignored) { }
             }
@@ -925,5 +1252,10 @@ public final class SettingsPage {
                 default -> { }
             }
         }
+    }
+
+    private static void openHudEditor() {
+        net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+        mc.setScreen(new net.evadeclient.gui.HudEditorScreen(mc.screen));
     }
 }

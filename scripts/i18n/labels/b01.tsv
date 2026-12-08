@@ -1,0 +1,167 @@
+Game Time	Hora del juego	Hora do jogo	Spielzeit	Heure du jeu	Czas gry	Игровое время
+Game Time Style	Estilo de la hora del juego	Estilo da hora do jogo	Stil der Spielzeit	Style de l’heure du jeu	Styl czasu gry	Стиль игрового времени
+Show Day	Mostrar día	Mostrar dia	Tag zeigen	Afficher le jour	Pokaż dzień	Показывать день
+Sleep Indicator	Indicador de dormir	Indicador de dormir	Schlafanzeige	Indicateur de sommeil	Wskaźnik snu	Индикатор сна
+Alarm	Alarma	Alarme	Wecker	Alarme	Alarm	Будильник
+Alarm Hour	Hora de la alarma	Hora do alarme	Weckstunde	Heure de l’alarme	Godzina alarmu	Час будильника
+Alarm Minute	Minuto de la alarma	Minuto do alarme	Weckminute	Minute de l’alarme	Minuta alarmu	Минута будильника
+Alarm Sound	Sonido de la alarma	Som do alarme	Weckton	Son de l’alarme	Dźwięk alarmu	Звук будильника
+Hourly Chime	Campanada cada hora	Toque a cada hora	Stündlicher Gong	Carillon horaire	Sygnał co godzinę	Ежечасный сигнал
+Next Alarm	Próxima alarma	Próximo alarme	Nächster Wecker	Prochaine alarme	Następny alarm	Следующий будильник
+am/pm	a. m./p. m.	AM/PM	AM/PM	AM/PM	AM/PM	AM/PM
+Monday, 22 November	Lunes, 22 de noviembre	Segunda, 22 de novembro	Montag, 22. November	Lundi 22 novembre	Poniedziałek, 22 listopada	Понедельник, 22 ноября
+Below	Debajo	Abaixo	Darunter	En dessous	Pod spodem	Ниже
+Same Line	Misma línea	Mesma linha	Gleiche Zeile	Même ligne	Ta sama linia	На той же строке
+Local	Local	Local	Lokal	Local	Lokalny	Местное
+Extra Line	Línea extra	Linha extra	Zusatzzeile	Ligne supplémentaire	Dodatkowa linia	Доп. строка
+Clock	Reloj	Relógio	Uhr	Horloge	Zegar	Часы
+Ticks	Ticks	Ticks	Ticks	Ticks	Ticki	Тики
+Phase	Fase	Fase	Phase	Phase	Faza	Фаза
+Countdown	Cuenta atrás	Contagem regressiva	Countdown	Compte à rebours	Odliczanie	Обратный отсчёт
+Count	Contar	Contar	Zählen	Compter	Licz	Считать
+Count Projectiles	Contar proyectiles	Contar projéteis	Projektile zählen	Compter les projectiles	Licz pociski	Считать снаряды
+Players Only	Solo jugadores	Só jogadores	Nur Spieler	Joueurs seulement	Tylko gracze	Только игроки
+Reset After	Reiniciar tras	Zerar após	Zurücksetzen nach	Réinitialiser après	Resetuj po	Сброс через
+Reset When Hurt	Reiniciar al recibir daño	Zerar ao tomar dano	Bei Schaden zurücksetzen	Réinitialiser si blessé	Resetuj po otrzymaniu obrażeń	Сброс при получении урона
+Reset On Target Switch	Reiniciar al cambiar de objetivo	Zerar ao trocar de alvo	Bei Zielwechsel zurücksetzen	Réinitialiser au changement de cible	Resetuj przy zmianie celu	Сброс при смене цели
+When Idle	En reposo	Quando parado	Im Leerlauf	Inactif	W bezczynności	В простое
+Show Best	Mostrar récord	Mostrar recorde	Bestwert zeigen	Afficher le record	Pokaż rekord	Показывать рекорд
+Highlight At	Resaltar en	Destacar em	Hervorheben ab	Surligner à partir de	Wyróżnij od	Выделять от
+Highlight Color	Color de resaltado	Cor de destaque	Hervorhebungsfarbe	Couleur de surbrillance	Kolor wyróżnienia	Цвет выделения
+Milestone Sound	Sonido de hito	Som de marco	Meilenstein-Ton	Son de palier	Dźwięk kamienia milowego	Звук рубежа
+Timer Bar	Barra de tiempo	Barra de tempo	Zeitbalken	Barre de temps	Pasek czasu	Полоса таймера
+Registered Hits	Golpes registrados	Golpes registrados	Registrierte Treffer	Coups enregistrés	Zarejestrowane trafienia	Засчитанные удары
+Attacks	Ataques	Ataques	Angriffe	Attaques	Ataki	Атаки
+Any Damage	Cualquier daño	Qualquer dano	Jeder Schaden	Tout dégât	Dowolne obrażenia	Любой урон
+Entity Damage	Daño de entidades	Dano de entidades	Schaden durch Wesen	Dégâts d’entités	Obrażenia od istot	Урон от существ
+Never	Nunca	Nunca	Nie	Jamais	Nigdy	Никогда
+5 Combo	Combo de 5	Combo de 5	5er-Combo	Combo de 5	Combo 5	Комбо 5
+Combo: 5	Combo: 5	Combo: 5	Combo: 5	Combo : 5	Combo: 5	Комбо: 5
+5 Hits	5 golpes	5 golpes	5 Treffer	5 coups	5 trafień	5 ударов
+No combo	Sin combo	Sem combo	Keine Combo	Pas de combo	Brak combo	Нет комбо
+Zero	Cero	Zero	Null	Zéro	Zero	Ноль
+Hide	Ocultar	Ocultar	Ausblenden	Masquer	Ukryj	Скрыть
+Combo Counter	Contador de combos	Contador de combos	Combo-Zähler	Compteur de combos	Licznik combo	Счётчик комбо
+Field Of View	Campo de visión	Campo de visão	Sichtfeld	Champ de vision	Pole widzenia	Поле зрения
+Minor Ticks	Marcas menores	Marcas menores	Feine Striche	Petites graduations	Mniejsze podziałki	Мелкие деления
+Edge Fade	Difuminado de bordes	Esmaecer bordas	Randausblendung	Fondu des bords	Zanikanie krawędzi	Затухание краёв
+Points	Puntos	Pontos	Punkte	Points	Punkty	Точки
+Degree Numbers	Números de grados	Números de graus	Gradzahlen	Degrés chiffrés	Liczby stopni	Градусы цифрами
+North Color	Color del norte	Cor do norte	Farbe für Norden	Couleur du nord	Kolor północy	Цвет севера
+Label Color	Color de la etiqueta	Cor do rótulo	Beschriftungsfarbe	Couleur du libellé	Kolor etykiety	Цвет подписи
+Pointer Color	Color del puntero	Cor do ponteiro	Zeigerfarbe	Couleur du pointeur	Kolor wskaźnika	Цвет указателя
+Readout	Lectura	Leitura	Anzeige	Affichage	Odczyt	Показание
+Readout Position	Posición de la lectura	Posição da leitura	Position der Anzeige	Position de l’affichage	Pozycja odczytu	Положение показания
+Heading Source	Fuente de la dirección	Fonte da direção	Richtungsquelle	Source de l’orientation	Źródło kierunku	Источник направления
+Waypoint Markers	Marcadores de puntos de ruta	Marcadores de waypoints	Wegpunkt-Markierungen	Marqueurs de points de passage	Znaczniki punktów	Метки точек
+Death Marker	Marcador de muerte	Marcador de morte	Todesmarkierung	Marqueur de mort	Znacznik śmierci	Метка смерти
+Spawn Marker	Marcador de aparición	Marcador de spawn	Spawn-Markierung	Marqueur d’apparition	Znacznik spawnu	Метка спавна
+Marker Distance	Distancia de marcadores	Distância dos marcadores	Markierungsdistanz	Distance des marqueurs	Odległość znaczników	Дальность меток
+Pin Off-Screen	Fijar fuera de pantalla	Fixar fora da tela	Außerhalb anheften	Épingler hors écran	Przypnij poza ekranem	Закреплять за экраном
+8 Points	8 puntos	8 pontos	8 Punkte	8 points	8 punktów	8 точек
+4 Points	4 puntos	4 pontos	4 Punkte	4 points	4 punkty	4 точки
+16 Points	16 puntos	16 pontos	16 Punkte	16 points	16 punktów	16 точек
+Degrees	Grados	Graus	Grad	Degrés	Stopnie	Градусы
+Degrees + Point	Grados + punto	Graus + ponto	Grad + Punkt	Degrés + point	Stopnie + punkt	Градусы + точка
+Point + Axis	Punto + eje	Ponto + eixo	Punkt + Achse	Point + axe	Punkt + oś	Точка + ось
+Above	Encima	Acima	Darüber	Au-dessus	Nad	Выше
+Player	Jugador	Jogador	Spieler	Joueur	Gracz	Игрок
+Camera	Cámara	Câmera	Kamera	Caméra	Kamera	Камера
+Direction HUD	HUD de dirección	HUD de direção	Richtungs-HUD	HUD d’orientation	HUD kierunku	HUD направления
+Warn After	Avisar tras	Avisar após	Warnen nach	Alerter après	Ostrzegaj po	Предупреждать через
+In Singleplayer	En un jugador	No modo solo	Im Einzelspieler	En solo	W trybie jednoosobowym	В одиночной игре
+Pulse	Pulso	Pulsar	Pulsieren	Pulsation	Pulsowanie	Пульсация
+Warning Color	Color de aviso	Cor de aviso	Warnfarbe	Couleur d’alerte	Kolor ostrzeżenia	Цвет предупреждения
+Connection Watch	Vigilancia de conexión	Monitor de conexão	Verbindungswächter	Surveillance de connexion	Monitor połączenia	Контроль соединения
+Decimals	Decimales	Casas decimais	Nachkommastellen	Décimales	Miejsca dziesiętne	Знаки после запятой
+Axis Labels	Etiquetas de ejes	Rótulos dos eixos	Achsenbeschriftung	Libellés des axes	Etykiety osi	Подписи осей
+Axis Colors	Colores de ejes	Cores dos eixos	Achsenfarben	Couleurs des axes	Kolory osi	Цвета осей
+Extra Line Color	Color de la línea extra	Cor da linha extra	Farbe der Zusatzzeile	Couleur de la ligne supplémentaire	Kolor dodatkowej linii	Цвет доп. строки
+Direction	Dirección	Direção	Richtung	Orientation	Kierunek	Направление
+Direction Format	Formato de dirección	Formato da direção	Richtungsformat	Format d’orientation	Format kierunku	Формат направления
+Show Axis	Mostrar eje	Mostrar eixo	Achse zeigen	Afficher l’axe	Pokaż oś	Показывать ось
+Show Angles	Mostrar ángulos	Mostrar ângulos	Winkel zeigen	Afficher les angles	Pokaż kąty	Показывать углы
+Biome	Bioma	Bioma	Biom	Biome	Biom	Биом
+Nether Coords	Coordenadas del Nether	Coordenadas do Nether	Nether-Koordinaten	Coordonnées du Nether	Współrzędne Netheru	Координаты Незера
+Chunk Info	Info del chunk	Info do chunk	Chunk-Info	Infos du chunk	Informacje o chunku	Данные чанка
+Targeted Block	Bloque apuntado	Bloco mirado	Anvisierter Block	Bloc visé	Wskazywany blok	Блок под прицелом
+Copy Key	Tecla de copiar	Tecla de copiar	Kopiertaste	Touche de copie	Klawisz kopiowania	Клавиша копирования
+Share Key	Tecla de compartir	Tecla de compartilhar	Teilen-Taste	Touche de partage	Klawisz udostępniania	Клавиша отправки
+Copy Format	Formato de copia	Formato da cópia	Kopierformat	Format de copie	Format kopiowania	Формат копирования
+North	Norte	Norte	Norden	Nord	Północ	Север
+North-East	Noreste	Nordeste	Nordost	Nord-est	Północny wschód	Северо-восток
+Chunk	Chunk	Chunk	Chunk	Chunk	Chunk	Чанк
+Chunk + Block	Chunk + bloque	Chunk + bloco	Chunk + Block	Chunk + bloc	Chunk + blok	Чанк + блок
+Region	Región	Região	Region	Région	Region	Регион
+Coordinates	Coordenadas	Coordenadas	Koordinaten	Coordonnées	Współrzędne	Координаты
+Show Right	Mostrar a la derecha	Mostrar à direita	Rechts zeigen	Afficher à droite	Pokaż po prawej	Показывать справа
+Label	Etiqueta	Rótulo	Beschriftung	Libellé	Etykieta	Подпись
+Sample Window	Ventana de muestreo	Janela de amostragem	Messfenster	Fenêtre de mesure	Okno pomiaru	Окно замера
+Peak	Pico	Pico	Spitze	Pic	Szczyt	Пик
+Hide When Idle	Ocultar en reposo	Ocultar quando parado	Im Leerlauf ausblenden	Masquer si inactif	Ukryj w bezczynności	Скрывать в простое
+Idle Delay	Espera de reposo	Atraso de inatividade	Leerlauf-Verzögerung	Délai d’inactivité	Opóźnienie bezczynności	Задержка простоя
+Suffix	Sufijo	Sufixo	Suffix	Suffixe	Przyrostek	Суффикс
+Prefix	Prefijo	Prefixo	Präfix	Préfixe	Przedrostek	Префикс
+Per Button	Por botón	Por botão	Pro Taste	Par bouton	Na przycisk	По кнопкам
+Inline	En línea	Em linha	In einer Zeile	En ligne	W linii	В строку
+Stacked	Apilado	Empilhado	Gestapelt	Empilé	W stosie	Стопкой
+Last 10s	Últimos 10 s	Últimos 10 s	Letzte 10 s	10 dernières s	Ostatnie 10 s	Последние 10 с
+Session	Sesión	Sessão	Sitzung	Session	Sesja	Сеанс
+Show Time	Mostrar hora	Mostrar hora	Uhrzeit zeigen	Afficher l’heure	Pokaż czas	Показывать время
+Start At Day 1	Empezar en el día 1	Começar no dia 1	Bei Tag 1 beginnen	Commencer au jour 1	Zacznij od dnia 1	Начинать с 1-го дня
+Day 12	Día 12	Dia 12	Tag 12	Jour 12	Dzień 12	День 12
+Day 12 of world	Día 12 del mundo	Dia 12 do mundo	Tag 12 der Welt	Jour 12 du monde	Dzień 12 świata	День 12 мира
+Day Counter	Contador de días	Contador de dias	Tageszähler	Compteur de jours	Licznik dni	Счётчик дней
+Show Frame Time	Mostrar tiempo de fotograma	Mostrar tempo de quadro	Frame-Zeit zeigen	Afficher le temps d’image	Pokaż czas klatki	Показывать время кадра
+Update Interval	Intervalo de actualización	Intervalo de atualização	Aktualisierungsintervall	Intervalle de mise à jour	Częstotliwość odświeżania	Интервал обновления
+Color By FPS	Color según FPS	Cor pelo FPS	Farbe nach FPS	Couleur selon les FPS	Kolor według FPS	Цвет по FPS
+Good FPS	FPS buenos	FPS bom	Gute FPS	FPS bons	Dobre FPS	Хороший FPS
+Low FPS	FPS bajos	FPS baixo	Niedrige FPS	FPS bas	Niskie FPS	Низкий FPS
+Good Color	Color bueno	Cor boa	Farbe für gut	Couleur bonne	Kolor dobry	Цвет «хорошо»
+Okay Color	Color aceptable	Cor razoável	Farbe für okay	Couleur correcte	Kolor średni	Цвет «нормально»
+Low Color	Color bajo	Cor baixa	Farbe für niedrig	Couleur basse	Kolor niski	Цвет «низко»
+Show Cap	Mostrar límite	Mostrar limite	Limit zeigen	Afficher la limite	Pokaż limit	Показывать лимит
+Show Only Below	Mostrar solo por debajo de	Mostrar só abaixo de	Nur zeigen unter	Afficher seulement sous	Pokaż tylko poniżej	Показывать только ниже
+Linger	Permanencia	Permanência	Nachlaufzeit	Persistance	Pozostawanie	Задержка скрытия
+Steps	Pasos	Passos	Schritte	Paliers	Kroki	Шаги
+Cap	Límite	Limite	Limit	Limite	Limit	Лимит
+Cap + Reason	Límite + motivo	Limite + motivo	Limit + Grund	Limite + raison	Limit + powód	Лимит + причина
+Frames Shown	Fotogramas mostrados	Quadros exibidos	Angezeigte Frames	Images affichées	Pokazane klatki	Показано кадров
+Header	Encabezado	Cabeçalho	Überschrift	En-tête	Nagłówek	Заголовок
+Stats Window	Ventana de estadísticas	Janela de estatísticas	Statistikfenster	Fenêtre de stats	Okno statystyk	Окно статистики
+Show Average	Mostrar media	Mostrar média	Durchschnitt zeigen	Afficher la moyenne	Pokaż średnią	Показывать среднее
+Show Worst Frame	Mostrar peor fotograma	Mostrar pior quadro	Schlechtesten Frame zeigen	Afficher la pire image	Pokaż najgorszą klatkę	Показывать худший кадр
+Header Color	Color del encabezado	Cor do cabeçalho	Überschriftfarbe	Couleur de l’en-tête	Kolor nagłówka	Цвет заголовка
+Graph Height	Altura de la gráfica	Altura do gráfico	Diagrammhöhe	Hauteur du graphique	Wysokość wykresu	Высота графика
+Bar Width	Ancho de barra	Largura da barra	Balkenbreite	Largeur des barres	Szerokość słupka	Ширина столбца
+Graph Range	Rango de la gráfica	Faixa do gráfico	Diagrammbereich	Plage du graphique	Zakres wykresu	Диапазон графика
+Graph Style	Estilo de la gráfica	Estilo do gráfico	Diagrammstil	Style du graphique	Styl wykresu	Стиль графика
+Target FPS	FPS objetivo	FPS alvo	Ziel-FPS	FPS cible	Docelowe FPS	Целевой FPS
+Target Line	Línea objetivo	Linha alvo	Ziellinie	Ligne cible	Linia docelowa	Целевая линия
+Slow Color	Color lento	Cor lenta	Farbe für langsam	Couleur lente	Kolor wolnych	Цвет медленных
+Stutter Color	Color de tirones	Cor de travadas	Ruckler-Farbe	Couleur des saccades	Kolor przycięć	Цвет фризов
+Freeze Key	Tecla de congelar	Tecla de congelar	Einfrieren-Taste	Touche de gel	Klawisz zamrożenia	Клавиша заморозки
+Mark Stutters	Marcar tirones	Marcar travadas	Ruckler markieren	Marquer les saccades	Zaznacz przycięcia	Отмечать фризы
+Stutter Factor	Factor de tirón	Fator de travada	Ruckler-Faktor	Facteur de saccade	Próg przycięcia	Порог фриза
+Top	Arriba	Topo	Oben	Haut	Góra	Сверху
+Bottom	Abajo	Base	Unten	Bas	Dół	Снизу
+Bars	Barras	Barras	Balken	Barres	Słupki	Столбцы
+Line	Línea	Linha	Linie	Ligne	Linia	Линия
+Area	Área	Área	Fläche	Aire	Obszar	Область
+Monitor	Monitor	Monitor	Monitor	Moniteur	Monitor	Монитор
+FPS Limit	Límite de FPS	Limite de FPS	FPS-Limit	Limite de FPS	Limit FPS	Лимит FPS
+Frame Time Graph	Gráfica de tiempo de fotograma	Gráfico de tempo de quadro	Frame-Zeit-Diagramm	Graphique du temps d’image	Wykres czasu klatki	График времени кадра
+Slot Backgrounds	Fondos de huecos	Fundos dos espaços	Platzhintergründe	Fonds des emplacements	Tła slotów	Фон слотов
+Slot Style	Estilo de huecos	Estilo dos espaços	Platzstil	Style des emplacements	Styl slotów	Стиль слотов
+Hide While Inventory Open	Ocultar con el inventario abierto	Ocultar com o inventário aberto	Bei offenem Inventar ausblenden	Masquer quand l’inventaire est ouvert	Ukryj przy otwartym ekwipunku	Скрывать при открытом инвентаре
+Hide When Empty	Ocultar si está vacío	Ocultar quando vazio	Ausblenden wenn leer	Masquer si vide	Ukryj, gdy puste	Скрывать, если пусто
+Armor Column	Columna de armadura	Coluna de armadura	Rüstungsspalte	Colonne d’armure	Kolumna zbroi	Колонка брони
+Show Hotbar	Mostrar barra rápida	Mostrar hotbar	Hotbar zeigen	Afficher la barre d’action	Pokaż pasek szybkiego wyboru	Показывать панель быстрого доступа
+Highlight Selected	Resaltar seleccionado	Destacar selecionado	Auswahl hervorheben	Surligner la sélection	Wyróżnij wybrany	Выделять выбранный
+Free Slots	Huecos libres	Espaços livres	Freie Plätze	Emplacements libres	Wolne sloty	Свободные слоты
+Low Space At	Poco espacio a partir de	Pouco espaço a partir de	Wenig Platz ab	Peu de place à partir de	Mało miejsca od	Мало места от
+Warn Color	Color de aviso	Cor de aviso	Warnfarbe	Couleur d’alerte	Kolor ostrzeżenia	Цвет предупреждения
+Flash When Full	Destellar si está lleno	Piscar quando cheio	Blinken wenn voll	Clignoter si plein	Migaj, gdy pełne	Мигать при заполнении
+Highlight Changes	Resaltar cambios	Destacar mudanças	Änderungen hervorheben	Surligner les changements	Wyróżniaj zmiany	Выделять изменения
+Highlight Time	Duración del resaltado	Duração do destaque	Hervorhebungsdauer	Durée de surbrillance	Czas wyróżnienia	Длительность выделения
+Faint	Tenue	Suave	Dezent	Discret	Delikatny	Слабый

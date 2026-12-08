@@ -46,6 +46,7 @@ public final class Button {
     public static int draw(Kit k, String id, int x, int y, int w, Size size, Variant v, String label, String icon,
                            boolean chevron, boolean enabled, Runnable onClick) {
         if (w <= 0) w = width(k, label, size, icon, chevron);
+        if (k.speaking(id)) k.describe(id, label + ", button" + (enabled ? "" : ", unavailable"));
         int h = size.h;
         int st = k.state(id, x, y, x + w, y + h, enabled);
         boolean dis = (st & Kit.DISABLED) != 0, press = (st & Kit.PRESSED) != 0;

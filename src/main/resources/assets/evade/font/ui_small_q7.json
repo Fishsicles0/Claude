@@ -1,0 +1,5 @@
+{"providers":[
+ {"type":"space","advances":{" ":2.285714,"\u00a0":2.285714}},
+ {"type":"ttf","file":"evade:inter-medium.ttf","size":6.857143,"oversample":1.75,"shift":[0.0,-1.142857]},
+ {"type":"reference","id":"minecraft:default"}
+]}

@@ -69,13 +69,13 @@ public final class KeybindsScreen extends EvadePanelScreen {
         List<Binding> b = bindings();
         int n = 0, own = 0;
         for (Binding x : b) if (!Keybinds.conflicts(x, b).isEmpty()) { n++; if (!x.game()) own++; }
-        String head = "Click a key to change it · right-click clears · ";
-        if (n == 0) return head + "no conflicts";
+        String head = net.evadeclient.util.Lang.tr("Click a key to change it · right-click clears") + " · ";
+        if (n == 0) return head + net.evadeclient.util.Lang.tr("no conflicts");
         // Lead with what Evade's own keys clash with: clashes between other mods' controls are real but aren't
         // Evade's doing, and a big number there shouldn't read as "Evade is broken".
-        if (own == 0) return head + "Evade’s keys are clear · " + n + " other control" + (n == 1 ? "" : "s") + " share a key";
-        return head + own + " Evade key" + (own == 1 ? "" : "s") + " share" + (own == 1 ? "s" : "") + " a key"
-                + (n > own ? " · " + (n - own) + " other" + (n - own == 1 ? "" : "s") : "");
+        if (own == 0) return head + net.evadeclient.util.Lang.tr("Evade’s keys are clear") + " · " + net.evadeclient.util.Lang.fmt(n == 1 ? "{0} other control shares a key" : "{0} other controls share a key", n);
+        return head + net.evadeclient.util.Lang.fmt(own == 1 ? "{0} Evade key shares a key" : "{0} Evade keys share a key", own)
+                + (n > own ? " · " + net.evadeclient.util.Lang.fmt(n - own == 1 ? "{0} other" : "{0} others", n - own) : "");
     }
 
     /** Bindings, refreshed a few times a second (another mod can change keys while this is open). */
@@ -97,7 +97,7 @@ public final class KeybindsScreen extends EvadePanelScreen {
     @Override
     protected void renderToolbar(GuiGraphics ctx, int x, int y, int right, int mx, int my) {
         int n = conflictCount();
-        List<String> opts = List.of("Bound", "All  " + bindings().size(), n == 0 ? "Conflicts" : "Conflicts  " + n, "Keyboard");
+        List<String> opts = List.of("Bound", net.evadeclient.util.Lang.tr("All") + "  " + bindings().size(), n == 0 ? "Conflicts" : net.evadeclient.util.Lang.tr("Conflicts") + "  " + n, "Keyboard");
         int w = Segmented.width(kit, opts);
         Segmented.draw(kit, "filter", right - w, y + 1, opts, opts.get(filter), true, o -> {
             int f = opts.indexOf(o);
@@ -161,7 +161,7 @@ public final class KeybindsScreen extends EvadePanelScreen {
         if (filter == 3) {
             y = renderKeyboard(ctx, list, y, mx, my);
             if (rows.isEmpty()) {
-                String none = pickedKey == Keys.NONE ? "No key does two things." : Keybinds.comboName(pickedKey, 0) + " is free.";
+                String none = pickedKey == Keys.NONE ? "No key does two things." : net.evadeclient.util.Lang.fmt("{0} is free.", Keybinds.comboName(pickedKey, 0));
                 kit.textCentredY(none, cx + 2, y + 10, Tokens.N700, Role.SMALL);
                 return y - top + 26;
             }
@@ -217,7 +217,10 @@ public final class KeybindsScreen extends EvadePanelScreen {
     private static Cap k(String l, int code, float w) { return new Cap(l, code, w); }
     private static Cap gap(float w) { return new Cap("", GAP_CODE, w); }
 
-    /** A plain US layout (GLFW codes name keys by position, so this is right for any layout's positions). */
+    /**
+     * A US layout by position (GLFW codes name keys by position, so the positions are right on any keyboard); the
+     * printed labels come from the player's own layout (see {@link #capLabel}).
+     */
     private static final Cap[][] LAYOUT = {
             { k("Esc", 256), gap(.5f), k("F1", 290), k("F2", 291), k("F3", 292), k("F4", 293), gap(.5f),
               k("F5", 294), k("F6", 295), k("F7", 296), k("F8", 297), gap(.5f),
@@ -234,6 +237,25 @@ public final class KeybindsScreen extends EvadePanelScreen {
               k("LMB", KeySetting.mouseCode(0), .65f), k("RMB", KeySetting.mouseCode(1), .65f), k("MMB", KeySetting.mouseCode(2), .65f),
               k("M4", KeySetting.mouseCode(3), .65f), k("M5", KeySetting.mouseCode(4), .65f) },
     };
+    /** What each printable key says on this player's keyboard (AZERTY shows A where US has Q), read once a session. */
+    private static final java.util.Map<Integer, String> PRINTED = new java.util.HashMap<>();
+
+    /**
+     * The cap's label: for letters, digits and punctuation, the character the player's own keyboard layout puts on
+     * that key (the game's name for it, which follows the keyboard layout), so the map reads right on AZERTY, QWERTZ and the rest; the US label otherwise.
+     */
+    private static String capLabel(Cap c) {
+        if (!net.evadeclient.util.Keys.isPrintable(c.code) || c.code == com.mojang.blaze3d.platform.InputConstants.KEY_SPACE) return c.label;
+        return PRINTED.computeIfAbsent(c.code, code -> {
+            try {
+                String n = net.evadeclient.util.Keys.KEYBOARD.getOrCreate(code).getDisplayName().getString();
+                return n == null || n.isBlank() || n.length() > 2 ? c.label : n.toUpperCase(java.util.Locale.ROOT);
+            } catch (Throwable t) {
+                return c.label;
+            }
+        });
+    }
+
     private static final java.util.Set<Integer> ON_MAP = new java.util.HashSet<>();
     static { for (Cap[] row : LAYOUT) for (Cap c : row) if (c.code != GAP_CODE) ON_MAP.add(c.code); }
 
@@ -258,7 +280,7 @@ public final class KeybindsScreen extends EvadePanelScreen {
             float x = cx;
             for (Cap c : row) {
                 float w = c.w * u;
-                if (c.code != GAP_CODE) drawCap(ctx, c.label, c.code, on.get(c.code), shared.contains(c.code), Math.round(x),
+                if (c.code != GAP_CODE) drawCap(ctx, capLabel(c), c.code, on.get(c.code), shared.contains(c.code), Math.round(x),
                         y, Math.round(x + w) - gapPx, y + keyH, mx, my);
                 x += w;
             }
@@ -286,7 +308,7 @@ public final class KeybindsScreen extends EvadePanelScreen {
         lx = legend(ctx, lx, y, Tokens.N100, Tokens.N250, "Free");
         lx = legend(ctx, lx, y, Tokens.N250, 0, "In use");
         lx = legend(ctx, lx, y, Theme.alpha(Tokens.WARN, 0.25f), Tokens.WARN, "2  Shared (how many)");
-        String help = pickedKey == Keys.NONE ? "Click a key to see what it does" : "Showing " + Keybinds.comboName(pickedKey, 0) + " · click it again for clashes";
+        String help = pickedKey == Keys.NONE ? "Click a key to see what it does" : net.evadeclient.util.Lang.fmt("Showing {0} · click it again for clashes", Keybinds.comboName(pickedKey, 0));
         kit.textCentredY(ellipsize(help, Role.SMALL, cx + cw - lx - 8), Math.max(lx + 8, cx + cw - width(help, Role.SMALL)), y + 7, Tokens.N600, Role.SMALL);
         return y + 14 + Tokens.S4;
     }
@@ -320,9 +342,12 @@ public final class KeybindsScreen extends EvadePanelScreen {
         List<String> names = new ArrayList<>();
         if (on != null) for (Binding b : on) names.add(b.name() + (b.mods() != 0 ? " (" + b.keyText() + ")" : ""));
         String tip = names.isEmpty() ? label + ": free"
-                : names.size() <= 4 ? String.join(", ", names) : String.join(", ", names.subList(0, 3)) + " and " + (names.size() - 3) + " more";
-        kit.tooltip(id, tip, n == 0 ? null : shared ? "Shared: these can fire together. Click to list them." : "Click to list it below.", x1, y1, x2, y2);
+                : names.size() <= 4 ? String.join(", ", names) : net.evadeclient.util.Lang.fmt("{0} and {1} more", String.join(", ", names.subList(0, 3)), names.size() - 3);
+        if (listening != null) kit.tooltip(id, net.evadeclient.util.Lang.fmt("Bind {0} to {1}", listening.name(), label), n == 0 ? "This key is free" : net.evadeclient.util.Lang.tr("Also on it") + ": " + tip, x1, y1, x2, y2);
+        else kit.tooltip(id, tip, n == 0 ? null : shared ? "Shared: these can fire together. Click to list them." : "Click to list it below.", x1, y1, x2, y2);
         contentHit(id, x1, y1, x2, y2, btn -> {
+            // Waiting for a key: clicking a key on the map binds it, the same as pressing it.
+            if (listening != null) { bind(listening, code, 0); return; }
             pickedKey = picked || n == 0 ? Keys.NONE : code;
             scrollTarget = 0;
         });
@@ -392,7 +417,7 @@ public final class KeybindsScreen extends EvadePanelScreen {
         // Who else is on this key, in words (the warn chip carries the colour)
         if (conflict) {
             // The same sentence as the menu's conflict chip.
-            String also = "Also bound to " + clash.get(0).name() + (clash.size() > 1 ? " and " + (clash.size() - 1) + " more" : "");
+            String also = clash.size() > 1 ? net.evadeclient.util.Lang.fmt("Also bound to {0} and {1} more", clash.get(0).name(), clash.size() - 1) : net.evadeclient.util.Lang.fmt("Also bound to {0}", clash.get(0).name());
             int maxW = cx + cw - 10 - ax;
             if (maxW > 30) kit.textCentredY(ellipsize(also, Role.SMALL, maxW), ax, mid, Tokens.N700, Role.SMALL);
         }
@@ -442,7 +467,7 @@ public final class KeybindsScreen extends EvadePanelScreen {
         refresh();
         List<String> clash = new ArrayList<>();
         for (Binding o : bindings()) if (o.owner() == b.owner()) for (Binding c : Keybinds.conflicts(o, bindings())) clash.add(c.name());
-        if (!clash.isEmpty()) Notifications.push(b.name(), "Shares a key with " + String.join(", ", clash), false);
+        if (!clash.isEmpty()) Notifications.push(b.name(), net.evadeclient.util.Lang.fmt("Shares a key with {0}", String.join(", ", clash)), false);
     }
 
     @Override
@@ -517,7 +542,7 @@ public final class KeybindsScreen extends EvadePanelScreen {
         float mid = y + 15;
         String free = listening != null ? freeNearHand(3) : "";
         String hint = listening != null ? (free.isEmpty() ? "" : "Free and easy to reach: " + free + " · ")
-                + "Press a key · Ctrl, Shift or Alt with it for a combo · Esc cancels · Delete clears"
+                + (filter == 3 ? "Press a key or click one on the map" : "Press a key") + " · Ctrl, Shift or Alt with it for a combo · Esc cancels · Delete clears"
                 : "Each mod’s page has its key too, set to toggle or hold.";
         Icons.draw(ctx, listening != null ? "keyboard" : "info", x1, Math.round(mid - 6), 12, listening != null ? Tokens.A400 : Tokens.N600);
         kit.textCentredY(ellipsize(hint, Role.SMALL, x2 - x1 - 18), x1 + 18, mid, Tokens.N700, Role.SMALL);

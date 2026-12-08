@@ -47,6 +47,8 @@ public class TitleScreenModule extends Module {
             .describe("Cards beside the buttons on wide screens: your account, servers to continue on and what’s new in Evade."));
     public final BooleanSetting serverStatus = add(new BooleanSetting("Server Status", true)
             .describe("Pings the servers in Continue playing for players online and ping, like the server list does."));
+    public final BooleanSetting serverList = add(new BooleanSetting("Evade Server List", true)
+            .describe("Multiplayer opens Evade's server list: search, sort by ping or players, favourites on top. Off: the game's list."));
     public final BooleanSetting showVersion = add(new BooleanSetting("Show Version", true)
             .describe("Minecraft and Evade versions in the bottom corner."));
     public final BooleanSetting embers = add(new BooleanSetting("Drifting Embers", true)

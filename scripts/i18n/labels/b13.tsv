@@ -1,0 +1,89 @@
+Tool: HUD layout	HUD	HUD	HUD-Layout	HUD	HUD	HUD
+Tool: Keybinds	Teclas	Teclas	Tasten	Touches	Klawisze	Клавиши
+Tool: World map	Mapa	Mapa	Weltkarte	Carte	Mapa	Карта
+Tool: Screenshots	Capturas	Capturas	Screenshots	Captures	Zrzuty	Скриншоты
+on (count)	activos	ativos	an	actifs	wł.	вкл.
+{0} friend online	{0} amigo conectado	{0} amigo online	{0} Freund online	{0} ami en ligne	{0} znajomy online	Друзей в сети: {0}
+{0} friends online	{0} amigos conectados	{0} amigos online	{0} Freunde online	{0} amis en ligne	Znajomi online: {0}	Друзей в сети: {0}
+{0} of {1} online	{0} de {1} conectados	{0} de {1} online	{0} von {1} online	{0} sur {1} en ligne	{0} z {1} online	{0} из {1} в сети
+party of {0}	grupo de {0}	grupo de {0}	Party mit {0}	groupe de {0}	drużyna: {0}	группа из {0}
+Chat	Chat	Chat	Chat	Chat	Czat	Чат
+Message {0}  (Enter sends)	Mensaje a {0}  (Intro envía)	Mensagem para {0}  (Enter envia)	Nachricht an {0}  (Eingabe sendet)	Message à {0}  (Entrée envoie)	Wiadomość do {0}  (Enter wysyła)	Сообщение для {0}  (Enter — отправить)
+Add a friend by Minecraft name	Añade un amigo por su nombre de Minecraft	Adicione um amigo pelo nome do Minecraft	Freund per Minecraft-Name hinzufügen	Ajouter un ami par son pseudo Minecraft	Dodaj znajomego po nazwie z Minecrafta	Добавить друга по нику Minecraft
+Last seen {0}	Visto {0}	Visto {0}	Zuletzt gesehen {0}	Vu {0}	Widziany {0}	Был в сети {0}
+Members	Miembros	Membros	Mitglieder	Membres	Członkowie	Участники
+Asks your party to join you on {0} (they choose)	Pide a tu grupo que se una en {0} (ellos deciden)	Pede ao seu grupo para entrar em {0} (eles escolhem)	Bittet deine Party zu dir auf {0} (sie entscheiden)	Invite votre groupe à vous rejoindre sur {0} (ils choisissent)	Prosi drużynę o dołączenie na {0} (sami decydują)	Позвать группу на {0} (решают они)
+Join a multiplayer server first	Entra primero en un servidor multijugador	Entre primeiro em um servidor multijogador	Tritt zuerst einem Mehrspieler-Server bei	Rejoignez d’abord un serveur multijoueur	Najpierw dołącz do serwera	Сначала зайдите на сервер
+{0} wants the party on {1}	{0} quiere al grupo en {1}	{0} quer o grupo em {1}	{0} möchte die Party auf {1}	{0} veut le groupe sur {1}	{0} zaprasza drużynę na {1}	{0} зовёт группу на {1}
+You choose: Join asks first	Tú decides: Entrar pregunta antes	Você escolhe: Entrar pergunta antes	Du entscheidest: Beitreten fragt vorher	Vous choisissez : Rejoindre demande d’abord	Ty decydujesz: Dołącz najpierw zapyta	Решать вам: «Войти» сначала спросит
+{0} new	{0} nuevos	{0} novas	{0} neu	{0} nouveaux	nowe: {0}	новых: {0}
+Talk to your party through Evade	Habla con tu grupo a través de Evade	Fale com seu grupo pelo Evade	Sprich über Evade mit deiner Party	Parlez à votre groupe via Evade	Rozmawiaj z drużyną przez Evade	Общайтесь с группой через Evade
+Your party: {0} players	Tu grupo: {0} jugadores	Seu grupo: {0} jogadores	Deine Party: {0} Spieler	Votre groupe : {0} joueurs	Twoja drużyna: graczy: {0}	Ваша группа: игроков: {0}
+Offline: they won’t get messages now	Sin conexión: no recibirá mensajes ahora	Offline: não vai receber mensagens agora	Offline: bekommt gerade keine Nachrichten	Hors ligne : ne recevra pas de messages pour l’instant	Offline: teraz nie dostanie wiadomości	Не в сети: сообщения сейчас не дойдут
+You’re now friends with {0}	Ahora eres amigo de {0}	Agora você é amigo de {0}	Du bist jetzt mit {0} befreundet	Vous êtes maintenant ami avec {0}	Jesteś teraz znajomym {0}	Теперь вы друзья с {0}
+Friend request sent to {0}	Solicitud de amistad enviada a {0}	Pedido de amizade enviado para {0}	Freundschaftsanfrage an {0} gesendet	Demande d’ami envoyée à {0}	Wysłano zaproszenie do {0}	Заявка отправлена: {0}
+{0}m ago	hace {0} min	há {0} min	vor {0} Min.	il y a {0} min	{0} min temu	{0} мин назад
+{0}h ago	hace {0} h	há {0} h	vor {0} Std.	il y a {0} h	{0} godz. temu	{0} ч назад
+{0}d ago	hace {0} d	há {0} d	vor {0} T.	il y a {0} j	{0} dni temu	{0} д назад
+{0} thing waits in Friends	{0} cosa pendiente en Amigos	{0} item esperando em Amigos	{0} Sache wartet in Freunde	{0} élément en attente dans Amis	{0} rzecz czeka w Znajomych	В «Друзьях» ждёт: {0}
+{0} things wait in Friends	{0} cosas pendientes en Amigos	{0} itens esperando em Amigos	{0} Sachen warten in Freunde	{0} éléments en attente dans Amis	Rzeczy czekające w Znajomych: {0}	В «Друзьях» ждёт: {0}
+{0} of {1}	{0} de {1}	{0} de {1}	{0} von {1}	{0} sur {1}	{0} z {1}	{0} из {1}
+Addon	Complemento	Complemento	Erweiterung	Extension	Dodatek	Дополнение
+{0} is ready to use	{0} está listo para usar	{0} está pronto para usar	{0} ist bereit	{0} est prêt	{0} jest gotowy	{0} готов
+{0} is now active	{0} está activo	{0} está ativo	{0} ist jetzt aktiv	{0} est maintenant actif	{0} jest teraz aktywny	{0} теперь активен
+{0} will load on this server	{0} se cargará en este servidor	{0} vai carregar neste servidor	{0} lädt auf diesem Server	{0} se chargera sur ce serveur	{0} wczyta się na tym serwerze	{0} будет загружаться на этом сервере
+Loads on {0}	Se carga en {0}	Carrega em {0}	Lädt auf {0}	Se charge sur {0}	Wczytuje się na {0}	Загружается на {0}
+Press it to switch {0} on and off.	Púlsala para activar o desactivar {0}.	Pressione para ligar e desligar {0}.	Drücke sie, um {0} ein- und auszuschalten.	Appuyez pour activer ou désactiver {0}.	Naciśnij, by włączać i wyłączać: {0}.	Нажмите, чтобы включать и выключать {0}.
+Shown at {0}% to fit	Mostrado al {0}% para que quepa	Mostrado em {0}% para caber	Auf {0}% verkleinert	Affiché à {0} % pour tenir	Pokazane w {0}%, by się zmieściło	Показано в {0}%, чтобы влезло
+Updates as you change it	Se actualiza al cambiarlo	Atualiza enquanto você muda	Ändert sich mit	Se met à jour pendant vos changements	Aktualizuje się na bieżąco	Обновляется при изменении
+Drag {0} where you want it, with snapping	Arrastra {0} donde quieras, con ajuste	Arraste {0} para onde quiser, com encaixe	Zieh {0} mit Einrasten an die gewünschte Stelle	Glissez {0} où vous voulez, avec aimantation	Przeciągnij {0}, gdzie chcesz, z przyciąganiem	Перетащите {0} куда нужно, с привязкой
+Back to {0}  (Esc)	Volver a {0}  (Esc)	Voltar para {0}  (Esc)	Zurück zu {0}  (Esc)	Retour à {0}  (Échap)	Wróć do: {0}  (Esc)	Назад: {0}  (Esc)
+{0} reset	{0} restablecido	{0} redefinido	{0} zurückgesetzt	{0} réinitialisé	Zresetowano: {0}	{0}: сброшено
+Settings are back to Evade’s defaults.	Los ajustes vuelven a los valores de Evade.	As configurações voltaram ao padrão do Evade.	Einstellungen sind wieder auf Evades Standard.	Les paramètres sont revenus aux valeurs d’Evade.	Ustawienia wróciły do domyślnych Evade.	Настройки возвращены к стандартным Evade.
+Also used by {0}. 	También lo usa {0}. 	Também usado por {0}. 	Auch genutzt von {0}. 	Aussi utilisé par {0}. 	Używane też przez: {0}. 	Также используется: {0}. 
+{0} to {1}	{0} a {1}	{0} a {1}	{0} bis {1}	{0} à {1}	{0} do {1}	от {0} до {1}
+{0} picked	{0} elegidos	{0} escolhidos	{0} gewählt	{0} choisis	wybrano: {0}	выбрано: {0}
+Needs {0} held too	También necesita {0} pulsada	Precisa de {0} pressionada também	Braucht auch {0} gedrückt	Nécessite aussi {0} enfoncée	Wymaga też przytrzymania {0}	Нужно также держать {0}
+Also hold {0}?	¿Mantener también {0}?	Segurar {0} também?	Auch {0} halten?	Maintenir aussi {0} ?	Przytrzymać też {0}?	Держать также {0}?
+Also bound to {0}	También asignada a {0}	Também atribuída a {0}	Auch belegt durch {0}	Aussi assignée à {0}	Przypisany też do: {0}	Также назначено: {0}
+Also bound to {0} and {1} more	También asignada a {0} y {1} más	Também atribuída a {0} e mais {1}	Auch belegt durch {0} und {1} weitere	Aussi assignée à {0} et {1} autres	Przypisany też do: {0} i {1} innych	Также назначено: {0} и ещё {1}
+Also bound to {0} other key	También asignada a {0} tecla más	Também em {0} outra tecla	Auch auf {0} anderer Taste	Aussi sur {0} autre touche	Także na {0} innym klawiszu	Также на {0} другой клавише
+Also bound to {0} other keys	También asignada a {0} teclas más	Também em {0} outras teclas	Auch auf {0} anderen Tasten	Aussi sur {0} autres touches	Także na innych klawiszach: {0}	Также на других клавишах: {0}
+{0} online	{0} en línea	{0} online	{0} online	{0} en ligne	{0} online	{0} в сети
+Rejoin {0}	Volver a {0}	Voltar a {0}	{0} erneut beitreten	Rejoindre {0}	Wróć na {0}	Вернуться на {0}
+Join {0} again	Entrar de nuevo en {0}	Entrar de novo em {0}	{0} erneut beitreten	Rejoindre {0} à nouveau	Dołącz ponownie do {0}	Снова зайти на {0}
+Join {0}	Entrar en {0}	Entrar em {0}	{0} beitreten	Rejoindre {0}	Dołącz do {0}	Зайти на {0}
+Everything new in {0}, on evadeclient.com	Todas las novedades de {0}, en evadeclient.com	Todas as novidades da {0}, no evadeclient.com	Alles Neue in {0}, auf evadeclient.com	Toutes les nouveautés de {0}, sur evadeclient.com	Wszystkie nowości w {0} na evadeclient.com	Всё новое в {0} на evadeclient.com
+Click a key to change it · right-click clears	Haz clic en una tecla para cambiarla · clic derecho la borra	Clique numa tecla para mudar · clique direito limpa	Klicke eine Taste zum Ändern · Rechtsklick löscht	Cliquez sur une touche pour la changer · clic droit l’efface	Kliknij klawisz, by zmienić · prawy klik czyści	Нажмите на клавишу, чтобы сменить · ПКМ сбрасывает
+Evade’s keys are clear	Las teclas de Evade no chocan	As teclas do Evade estão livres	Evades Tasten sind frei	Les touches d’Evade sont libres	Klawisze Evade są wolne	Клавиши Evade свободны
+{0} other control shares a key	{0} control más comparte tecla	{0} outro controle divide tecla	{0} andere Steuerung teilt eine Taste	{0} autre commande partage une touche	{0} inne sterowanie dzieli klawisz	Ещё {0} действие делит клавишу
+{0} other controls share a key	{0} controles más comparten tecla	{0} outros controles dividem tecla	{0} andere Steuerungen teilen eine Taste	{0} autres commandes partagent une touche	Inne sterowania dzielące klawisz: {0}	Другие действия делят клавиши: {0}
+{0} Evade key shares a key	{0} tecla de Evade comparte tecla	{0} tecla do Evade divide tecla	{0} Evade-Taste ist doppelt belegt	{0} touche Evade est partagée	{0} klawisz Evade jest współdzielony	{0} клавиша Evade занята дважды
+{0} Evade keys share a key	{0} teclas de Evade comparten tecla	{0} teclas do Evade dividem tecla	{0} Evade-Tasten sind doppelt belegt	{0} touches Evade sont partagées	Współdzielone klawisze Evade: {0}	Клавиш Evade занято дважды: {0}
+{0} other	{0} más	mais {0}	{0} weitere	{0} autre	{0} inne	ещё {0}
+{0} others	{0} más	mais {0}	{0} weitere	{0} autres	inne: {0}	ещё {0}
+All	Todo	Tudo	Alle	Tout	Wszystko	Все
+{0} is free.	{0} está libre.	{0} está livre.	{0} ist frei.	{0} est libre.	{0} jest wolny.	{0} свободна.
+No key does two things.	Ninguna tecla hace dos cosas.	Nenhuma tecla faz duas coisas.	Keine Taste macht zwei Dinge.	Aucune touche ne fait deux choses.	Żaden klawisz nie robi dwóch rzeczy.	Ни одна клавиша не делает двух дел.
+Click a key to see what it does	Haz clic en una tecla para ver qué hace	Clique numa tecla para ver o que faz	Klicke eine Taste, um zu sehen, was sie macht	Cliquez sur une touche pour voir son rôle	Kliknij klawisz, by zobaczyć, co robi	Нажмите на клавишу, чтобы увидеть её действие
+Showing {0} · click it again for clashes	Mostrando {0} · otro clic para ver choques	Mostrando {0} · clique de novo para ver conflitos	Zeigt {0} · nochmal klicken für Konflikte	Affiche {0} · recliquez pour les conflits	Pokazuję {0} · kliknij ponownie, by zobaczyć konflikty	Показано: {0} · нажмите ещё раз для конфликтов
+{0} and {1} more	{0} y {1} más	{0} e mais {1}	{0} und {1} weitere	{0} et {1} autres	{0} i {1} innych	{0} и ещё {1}
+Bind {0} to {1}	Asignar {0} a {1}	Atribuir {0} a {1}	{0} auf {1} legen	Assigner {0} à {1}	Przypisz {0} do {1}	Назначить {0} на {1}
+Also on it	También en ella	Também nela	Auch darauf	Aussi dessus	Także na nim	Также на ней
+Shares a key with {0}	Comparte tecla con {0}	Divide tecla com {0}	Teilt eine Taste mit {0}	Partage une touche avec {0}	Dzieli klawisz z: {0}	Делит клавишу с {0}
+Wear outfit {0}	Ponerse el atuendo {0}	Vestir o traje {0}	Outfit {0} tragen	Porter la tenue {0}	Załóż strój {0}	Надеть наряд {0}
+Save what you wear as outfit {0}	Guardar lo que llevas como atuendo {0}	Salvar o que você veste como traje {0}	Aktuelles als Outfit {0} speichern	Enregistrer votre tenue comme tenue {0}	Zapisz obecny wygląd jako strój {0}	Сохранить надетое как наряд {0}
+Play {0}	Reproducir {0}	Fazer {0}	{0} abspielen	Jouer {0}	Odtwórz {0}	Воспроизвести {0}
+Saved outfit {0}	Atuendo {0} guardado	Traje {0} salvo	Outfit {0} gespeichert	Tenue {0} enregistrée	Zapisano strój {0}	Наряд {0} сохранён
+Saved outfit {0} (right-click saves over it)	Atuendo {0} guardado (clic derecho guarda encima)	Traje {0} salvo (clique direito salva por cima)	Outfit {0} gespeichert (Rechtsklick überschreibt)	Tenue {0} enregistrée (clic droit pour remplacer)	Zapisano strój {0} (prawy klik nadpisuje)	Наряд {0} сохранён (ПКМ — перезаписать)
+Wearing outfit {0}	Llevas el atuendo {0}	Vestindo o traje {0}	Outfit {0} angelegt	Tenue {0} portée	Masz na sobie strój {0}	Надет наряд {0}
+Took off {0} cosmetic	Te quitaste {0} cosmético	{0} cosmético removido	{0} Kosmetik abgelegt	{0} cosmétique retiré	Zdjęto kosmetyk: {0}	Снято косметики: {0}
+Took off {0} cosmetics	Te quitaste {0} cosméticos	{0} cosméticos removidos	{0} Kosmetik-Teile abgelegt	{0} cosmétiques retirés	Zdjęto kosmetyki: {0}	Снято косметики: {0}
+Link code {0} (copied) · enter it on evadeclient.com/shop within {1} min	Código {0} (copiado) · introdúcelo en evadeclient.com/shop en {1} min	Código {0} (copiado) · digite em evadeclient.com/shop em até {1} min	Code {0} (kopiert) · auf evadeclient.com/shop innerhalb von {1} Min. eingeben	Code {0} (copié) · saisissez-le sur evadeclient.com/shop sous {1} min	Kod {0} (skopiowany) · wpisz go na evadeclient.com/shop w ciągu {1} min	Код {0} (скопирован) · введите его на evadeclient.com/shop в течение {1} мин
+{0} to add	{0} para añadir	{0} para adicionar	{0} zum Hinzufügen	{0} à ajouter	do dodania: {0}	можно добавить: {0}
+All {0} widgets are on	Todos los widgets de {0} están puestos	Todos os widgets de {0} estão ligados	Alle {0}-Widgets sind an	Tous les widgets {0} sont affichés	Wszystkie widżety {0} są włączone	Все виджеты «{0}» уже включены
+Every widget is already on	Todos los widgets ya están puestos	Todos os widgets já estão ligados	Jedes Widget ist schon an	Tous les widgets sont déjà affichés	Wszystkie widżety są już włączone	Все виджеты уже включены
+{0} free	{0} libres	{0} livres	{0} frei	{0} libres	wolne: {0}	свободно: {0}
+{0} applied. Ctrl+Z puts yours back.	{0} aplicado. Ctrl+Z recupera el tuyo.	{0} aplicado. Ctrl+Z traz o seu de volta.	{0} angewendet. Strg+Z holt deins zurück.	{0} appliqué. Ctrl+Z remet le vôtre.	Zastosowano {0}. Ctrl+Z przywraca twój.	{0} применён. Ctrl+Z вернёт ваш.
+{0} widgets placed. Ctrl+Z puts yours back.	{0} widgets colocados. Ctrl+Z recupera los tuyos.	{0} widgets colocados. Ctrl+Z traz os seus de volta.	{0} Widgets platziert. Strg+Z holt deine zurück.	{0} widgets placés. Ctrl+Z remet les vôtres.	Umieszczono widżety: {0}. Ctrl+Z przywraca twoje.	Размещено виджетов: {0}. Ctrl+Z вернёт ваши.
+{0} widgets stacked: they move together. Unstack to separate them.	{0} widgets apilados: se mueven juntos. Desapílalos para separarlos.	{0} widgets empilhados: movem-se juntos. Desempilhe para separar.	{0} Widgets gestapelt: sie bewegen sich zusammen. Entstapeln trennt sie.	{0} widgets empilés : ils bougent ensemble. Dépilez pour les séparer.	Zgrupowano widżety: {0}: ruszają się razem. Rozgrupuj, by rozdzielić.	Сложено виджетов: {0}, они двигаются вместе. Разложите, чтобы разделить.

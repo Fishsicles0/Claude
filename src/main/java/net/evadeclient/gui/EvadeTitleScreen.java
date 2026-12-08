@@ -264,10 +264,10 @@ public class EvadeTitleScreen extends Screen {
         if (last != null) {
             String name = last[0], address = last[1];
             RecentServers.Entry e = recent.entry(address);
-            TitleButton rejoin = add(new TitleButton(x, y, colW, k.rowH, Component.literal("Rejoin " + name), Style.SECONDARY, "reset",
+            TitleButton rejoin = add(new TitleButton(x, y, colW, k.rowH, Component.literal(net.evadeclient.util.Lang.fmt("Rejoin {0}", name)), Style.SECONDARY, "reset",
                     () -> join(name, address)).prefix("Rejoin", name).intro(intro, d, 0, sy).plane(P_STACK));
             if (e != null) rejoin.favicon(e::favicon).trailing(e::shortStatus, e::dot);
-            rejoin.tip("Join " + address + " again");
+            rejoin.tip(net.evadeclient.util.Lang.fmt("Join {0} again", address));
             if (mpDisabled != null) rejoin.active = false;
             y += k.rowH + k.gap; d += 30;
         }
@@ -374,7 +374,7 @@ public class EvadeTitleScreen extends Screen {
     /** "3 online" for the Multiplayer button (it fits uncut; the account card says "friends online" in full), or nothing. */
     private static String friendsNote() {
         int n = FriendsStrip.onlineCount();
-        return n == 0 ? "" : n + " online";
+        return n == 0 ? "" : net.evadeclient.util.Lang.fmt("{0} online", n);
     }
 
     private <T extends AbstractWidget> T add(T w) {
@@ -727,7 +727,7 @@ public class EvadeTitleScreen extends Screen {
                 row.active = false;
                 row.tip(mpDisabled.getString());
             } else {
-                row.tip("Join " + (net.evadeclient.module.misc.StreamerMode.hidesServerAddress() ? e.name() : e.info.ip));
+                row.tip(net.evadeclient.util.Lang.fmt("Join {0}", net.evadeclient.module.misc.StreamerMode.hidesServerAddress() ? e.name() : e.info.ip));
             }
             ry += 30;
             rd += 25;
@@ -746,7 +746,7 @@ public class EvadeTitleScreen extends Screen {
             int mw = TitleArt.width(more, Role.SMALL) + 12;
             add(new TitleButton(leftX + 14, newsY + newsH - 22, mw, 10, Component.literal(more), Style.LINK, "external",
                     () -> ConfirmLinkScreen.confirmLinkNow(this, WhatsNew.URL)).onCard().intro(intro, d + 20, -12, 0).plane(P_CARDS))
-                    .tip("Everything new in " + WhatsNew.VERSION + ", on evadeclient.com");
+                    .tip(net.evadeclient.util.Lang.fmt("Everything new in {0}, on evadeclient.com", WhatsNew.VERSION));
         }
     }
 
@@ -772,7 +772,7 @@ public class EvadeTitleScreen extends Screen {
         if (!entries.isEmpty()) {
             RecentServers.Entry e = entries.get(0);
             TitleButton s = new TitleButton(0, 0, 0, CHIP_H, Component.literal(TitleArt.ellipsize(e.name(), 90, Role.LABEL)), Style.CHIP, "server",
-                    () -> join(e)).tip("Join " + (net.evadeclient.module.misc.StreamerMode.hidesServerAddress() ? e.name() : e.info.ip));
+                    () -> join(e)).tip(net.evadeclient.util.Lang.fmt("Join {0}", net.evadeclient.module.misc.StreamerMode.hidesServerAddress() ? e.name() : e.info.ip));
             if (mpDisabled != null) s.active = false;
             row.add(s);
         }
@@ -876,7 +876,9 @@ public class EvadeTitleScreen extends Screen {
     }
 
     private void openMultiplayer() {
-        minecraft.setScreen(minecraft.options.skipMultiplayerWarning ? new JoinMultiplayerScreen(this) : new SafetyScreen(this));
+        if (!minecraft.options.skipMultiplayerWarning) { minecraft.setScreen(new SafetyScreen(this)); return; }
+        TitleScreenModule tsm = EvadeClient.modules == null ? null : EvadeClient.modules.get(TitleScreenModule.class);
+        minecraft.setScreen(tsm == null || tsm.serverList.get() ? new ServerBrowserScreen(this) : new JoinMultiplayerScreen(this));
     }
 
     private void openWardrobe() {

@@ -101,6 +101,45 @@ public final class UiFont {
         return clampG(Math.min(g(), floor));
     }
 
+    /**
+     * The atlas scale in quarters (4 = 1x) to rasterise text at for the current matrix. A design-unit screen drawn at
+     * a quarter step (the Evade menu at 1280x720 draws 1.25 device px per design px) gets the font made for exactly
+     * that oversample ({@code ui_<role>_q<n>}), one texel per device pixel; anything else is {@link #drawG} x 4.
+     */
+    public static int drawQ(GuiGraphics ctx) {
+        int g = drawG(ctx);
+        if (designG <= 0) return g * 4;
+        float k = Theme.deviceScale(ctx);
+        int q = Math.round(k * 4f);
+        if (q % 4 == 0 || q < 5 || q > 15 || Math.abs(k * 4f - q) > 0.08f) return g * 4;
+        // Never above what the screen asked for (designG caps the atlas, as it does for whole scales).
+        return q <= designG * 4 ? q : g * 4;
+    }
+
+    private static final Style[][] QSTYLES = new Style[Role.values().length][16];
+
+    /** {@code r}'s style rasterised at {@code quarters}/4 device px per GUI px (whole scales use {@link #style}). */
+    public static Style styleQ(Role r, int quarters) {
+        if (quarters % 4 == 0 || quarters < 5 || quarters > 15) return style(r, Math.max(1, quarters / 4));
+        Style[] row = QSTYLES[r.ordinal()];
+        Style s = row[quarters];
+        if (s == null) {
+            s = Style.EMPTY.withFont(new FontDescription.Resource(Identifier.fromNamespaceAndPath("evade", "ui_" + r.key + "_q" + quarters)));
+            row[quarters] = s;
+        }
+        return s;
+    }
+
+    /** The style {@link #draw} uses for {@code r} under {@code ctx}'s current matrix. */
+    public static Style drawStyle(GuiGraphics ctx, Role r) {
+        int q = drawQ(ctx);
+        lastDrawQ = q;
+        return styleQ(r, q);
+    }
+
+    /** The atlas scale (quarters) of the last smooth text drawn: tests check the menu at 1280x720 draws at 5. */
+    public static int lastDrawQ;
+
     /** CAPS headers in a Compact layout: LABEL size with +0.4 tracking (7 px with +0.9 breaks up at 1 device px). */
     public static final Role CAPS_COMPACT = Role.LABEL;
     public static final float CAPS_COMPACT_TRACKING = 0.4f;
@@ -174,7 +213,7 @@ public final class UiFont {
         smooth &= !Theme.square; // the Classic theme is the pixel font throughout
         if (smooth) {
             Matrix3x2fStack m = ctx.pose();
-            Style st = style(r, drawG(ctx));
+            Style st = drawStyle(ctx, r);
             // Snap the text's origin to a whole device pixel after the transform (a half-pixel origin smears 1 px stems).
             m.transformPosition(x, y, SNAP);
             int gs = Theme.gs();
@@ -225,7 +264,7 @@ public final class UiFont {
         // The wider of the two fonts' widths: whichever one a later frame draws with (a transient scale can change
         // drawG between measuring and drawing), the text never runs past the space it was measured into.
         if (ctx != null && smooth && !Theme.square)
-            return Math.max(tr.width(Component.literal(s).setStyle(style(r, drawG(ctx)))), width(tr, s, r, true));
+            return Math.max(tr.width(Component.literal(s).setStyle(drawStyle(ctx, r))), width(tr, s, r, true));
         return width(tr, s, r, smooth);
     }
 
@@ -243,7 +282,7 @@ public final class UiFont {
     public static void caps(GuiGraphics ctx, Font tr, String s, int x, int y, int color, Role r,
                             float tracking, boolean smooth) {
         if (s == null || s.isEmpty()) return;
-        String up = s.toUpperCase(Locale.ROOT);
+        String up = capsText(s);
         smooth &= !Theme.square;
         if (!smooth) {
             draw(ctx, tr, spaced(up), x, y, color, r, false);
@@ -251,7 +290,7 @@ public final class UiFont {
         }
         int c = Theme.fa(color);
         if (c >>> 24 == 0) return;
-        Style st = style(r, drawG(ctx));
+        Style st = drawStyle(ctx, r);
         Matrix3x2fStack m = ctx.pose();
         float pen = 0;
         for (int i = 0; i < up.length(); ) {
@@ -276,10 +315,21 @@ public final class UiFont {
         }
     }
 
+    /** A caps header in the menu language ("KEYS" or "Keys" both look up "Keys"), upper-cased. */
+    private static String capsText(String s) {
+        String t = Lang.tr(s);
+        if (t.equals(s) && s.length() > 1 && s.equals(s.toUpperCase(Locale.ROOT)) && Lang.translating()) {
+            String title = s.charAt(0) + s.substring(1).toLowerCase(Locale.ROOT);
+            t = Lang.tr(title);
+            if (t.equals(title)) t = s;
+        }
+        return t.toUpperCase(Locale.ROOT);
+    }
+
     /** The width {@link #caps} takes for {@code s}, in GUI pixels (no tracking after the last letter). */
     public static int capsWidth(Font tr, String s, Role r, float tracking, boolean smooth) {
         if (s == null || s.isEmpty()) return 0;
-        String up = s.toUpperCase(Locale.ROOT);
+        String up = capsText(s);
         smooth &= !Theme.square;
         if (!smooth) return width(tr, spaced(up), r, false);
         Style st = style(r, g());

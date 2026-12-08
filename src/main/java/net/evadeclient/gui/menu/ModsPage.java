@@ -262,7 +262,7 @@ public final class ModsPage {
         int total = totals[tp.ordinal()];
         int shown = 0;
         for (Item it : items) if (it.kind == K_MOD) shown++;
-        String count = searching || host.enabledOnly() ? shown + " of " + total : String.valueOf(total);
+        String count = searching || host.enabledOnly() ? net.evadeclient.util.Lang.fmt("{0} of {1}", shown, total) : String.valueOf(total);
         int tx = cx + k.width(title, Role.HEADLINE) + 10;
         Badge.draw(k, tx, top + 10, count, Badge.Tone.NEUTRAL);
 
@@ -302,7 +302,7 @@ public final class ModsPage {
         if (in != null && !in.isEmpty()) {
             int on = 0;
             for (Module m : in) if (m.isEnabled()) on++;
-            count = on + "/" + in.size() + " on";
+            count = on + "/" + in.size() + " " + net.evadeclient.util.Lang.trKey("on (count)", "on");
         }
         if (title.startsWith("★")) {
             Icons.draw(k.ctx, "star", x, ty - 1, 9, Tokens.WARN);
@@ -338,7 +338,7 @@ public final class ModsPage {
     private static String blurb(Module mod) {
         if (net.evadeclient.util.ServerRules.isDisabled(mod)) return "Disabled by this server";
         String addon = net.evadeclient.addon.EvadeAddons.ownerName(mod);
-        return addon == null ? mod.getDescription() : "Addon: " + addon + "  ·  " + mod.getDescription();
+        return addon == null ? mod.getDescription() : net.evadeclient.util.Lang.tr("Addon") + ": " + addon + "  ·  " + net.evadeclient.util.Lang.tr(mod.getDescription());
     }
 
     private static boolean blocked(Module mod) { return net.evadeclient.util.ServerRules.isDisabled(mod); }
@@ -354,12 +354,18 @@ public final class ModsPage {
     /** Switch {@code mod}; switching it on "ignites" its row (a slanted light sweep and embers from the switch). */
     private void toggle(Module mod) {
         mod.toggle();
+        MenuState.markSeen(mod);
         int[] r = rects.get("row:" + mod.getName());
         if (mod.isEnabled() && r != null) Paint.igniteStart(host.kit(), "ig:" + mod.getName(), r, r[2] - Tokens.S4 - Toggle.MD_W / 2f, (r[1] + r[3]) / 2f);
     }
 
     /** The pin star after the name (gold when pinned, faint while the row is hovered). */
     private void star(Kit k, Module mod, int x, float cy, float hov) {
+        if (MenuState.isNew(mod)) {
+            // Added by an update and not looked at yet: a New badge until its page is opened or it is switched.
+            int bw = Badge.draw(k, x, Math.round(cy - Badge.H / 2f), "New", Badge.Tone.ACCENT);
+            x += bw + 6;
+        }
         boolean pinned = MenuState.isPinned(mod);
         if (!pinned && hov < 0.02f) return;
         String id = "star:" + mod.getName();
@@ -455,6 +461,7 @@ public final class ModsPage {
                 Theme.lerpColor(Theme.alpha(0xFFFFFFFF, 0.06f + 0.06f * hov), Theme.alpha(Tokens.A500, 0.75f), on), 1);
         if ((st & Kit.FOCUSED) != 0) Paint.focusRing(k, x, y, x + w, y + h, Tokens.R_MD, Tokens.FOCUS_RING);
         k.hit(id, x, y, x + w, y + h, bodyClick(mod), true);
+        if (k.speaking(id)) k.describe(id, (mod.isEnabled() ? "on" : "off") + (MenuState.isPinned(mod) ? ", pinned" : ""));
         rects.put(id, new int[]{x, y, x + w, y + h});
         float cy = y + h / 2f + press;
         int tx = x + Tokens.S5;
@@ -565,6 +572,7 @@ public final class ModsPage {
         }
         if ((st & Kit.FOCUSED) != 0) Paint.focusRing(k, x, y, x + w, y + h, Tokens.R_SM, Tokens.FOCUS_RING);
         k.hit(id, x, y, x + w, y + h, bodyClick(mod), true);
+        if (k.speaking(id)) k.describe(id, (mod.isEnabled() ? "on" : "off") + (MenuState.isPinned(mod) ? ", pinned" : ""));
         rects.put(id, new int[]{x, y, x + w, y + h});
         float cy = y + h / 2f;
         ModuleIcons.draw(k.ctx, mod, x + 8, Math.round(cy - 6), 12, Theme.lerpColor(Tokens.N700, Tokens.A400, on));
@@ -599,6 +607,7 @@ public final class ModsPage {
                 Paint.ring(k.ctx, x, y, x + w, y + h, Tokens.R_MD, Theme.alpha(Tokens.A500, 0.75f * on), 1);
             }
             k.hit(id, x, y, x + w, y + h, bodyClick(mod), true);
+        if (k.speaking(id)) k.describe(id, (mod.isEnabled() ? "on" : "off") + (MenuState.isPinned(mod) ? ", pinned" : ""));
             rects.put(id, new int[]{x, y, x + w, y + h});
             float hov = k.anim(id + "#h", k.hovered(id) ? 1f : 0f);
             int pad = Tokens.S5;
@@ -613,7 +622,7 @@ public final class ModsPage {
             String full = blurb(mod);
             // The font size the text is rasterised at is part of the key: a wrap measured mid-animation (a scaled
             // card) must not be reused at rest (CRITIQUE6: descriptions ran past the card edge).
-            String key = w + ":" + net.evadeclient.util.UiFont.drawG(k.ctx) + ":" + full;
+            String key = w + ":" + net.evadeclient.util.UiFont.drawQ(k.ctx) + ":" + full;
             List<String> lines = wraps.get(key);
             if (lines == null) {
                 if (wraps.size() > 600) wraps.clear();

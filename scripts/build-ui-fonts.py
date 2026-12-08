@@ -91,6 +91,12 @@ ROLES = [
     ("caps_sm", "semibold", 6, "0.65"),
 ]
 SCALES = range(1, 9)            # GUI scales 1..8 (8K at GUI scale 8); UiFont clamps to this range
+# Quarter steps between whole scales (in quarters: 5 = 1.25 ... 15 = 3.75). Design-unit screens draw at these
+# (the Evade menu at 1280x720 draws 1.25 device px per design px); a font rasterised at exactly that oversample
+# puts one texel on one device pixel instead of magnifying the 1x atlas with nearest sampling (uneven stems).
+# Written as ui_<role>_q<quarters>.json; the pixel size is rounded to a whole device pixel, so the em is up to
+# half a device pixel off the role's size.
+QUARTERS = [q for q in range(5, 16) if q % 4]
 MIN_DEVICE_PX = 7               # no role is rasterised below 7 device px (6 px Inter at GUI scale 1 is unreadable)
 SPACE_EM = Fraction(546, 2048)  # Inter's space advance
 MIN_SPACE_DEVICE_PX = 3         # ... but never under 3 device px: at 6-7 px FreeType rounds it to 1-2 and words run
@@ -294,13 +300,43 @@ def build_jsons():
             qs.append(q_txt)
         rows.append((key, weight, size, scale_s, qs))
 
+    for key, weight, size, scale_s in ROLES:
+        scale = Fraction(scale_s)
+        ttf = WEIGHTS[weight][1]
+        for quarters in QUARTERS:
+            g = Fraction(quarters, 4)
+            px = max(math.floor(size * g + Fraction(1, 2)), MIN_DEVICE_PX)
+            size_g = Fraction(px) / g
+            q = shift_for(scale, g)
+            assert (q * g).denominator == 1, f"{key}@{g}: Q x g = {q * g} is not an integer"
+            assert abs(GLYPH_TOP + q - VANILLA_BASELINE * scale) <= Fraction(1, 2) / g, f"{key}@{g}: baseline off"
+            size_txt, g_txt, q_txt = fmt(size_g), fmt(g), fmt(q)
+            got = java_round(f32(f32(float(size_txt)) * f32(float(g_txt))))
+            assert got == px, f"{key}@{g}: FT_Set_Pixel_Sizes gets {got}, expected {px}"
+            space = Fraction(max(math.ceil(SPACE_EM * px), MIN_SPACE_DEVICE_PX)) / g
+            dy = java_round(f32(f32(-f32(float(q_txt)) * f32(float(g_txt))) * 64.0))
+            assert dy == -int(q * g) * 64, f"{key}@{g}: 26.6 shift {dy} is not {-int(q * g)} whole pixels"
+            name = f"ui_{key}_q{quarters}.json"
+            text = ('{"providers":[\n'
+                    f' {{"type":"space","advances":{{" ":{fmt(space)},"\\u00a0":{fmt(space)}}}}},\n'
+                    f' {{"type":"ttf","file":"{NAMESPACE}:{ttf}","size":{size_txt},"oversample":{g_txt},'
+                    f'"shift":[0.0,{q_txt}]}},\n'
+                    ' {"type":"reference","id":"minecraft:default"}\n'
+                    ']}\n')
+            json.loads(text)
+            path = FONT_DIR / name
+            if not path.is_file() or path.read_text(encoding="utf-8") != text:
+                path.write_text(text, encoding="utf-8")
+            written.add(name)
+
     # Remove generated files of roles that no longer exist (never ui.json or icons.json).
     for path in sorted(FONT_DIR.glob("ui_*_*.json")):
-        if path.name not in written and path.stem.rpartition("_")[2].isdigit():
+        tail = path.stem.rpartition("_")[2]
+        if path.name not in written and (tail.isdigit() or (tail[:1] == "q" and tail[1:].isdigit())):
             print(f"removing stale {path.name}")
             path.unlink()
 
-    expected = len(ROLES) * len(SCALES)
+    expected = len(ROLES) * (len(SCALES) + len(QUARTERS))
     assert len(written) == expected, f"wrote {len(written)} JSONs, expected {expected}"
     print(f"{len(written)} role JSONs (shift y per GUI scale {SCALES.start}..{SCALES.stop - 1}):")
     for key, weight, size, scale_s, qs in rows:

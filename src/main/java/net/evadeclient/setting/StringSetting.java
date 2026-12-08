@@ -11,6 +11,7 @@ public class StringSetting extends Setting<String> {
     private final String hint;
     private Runnable onClick;
     private int maxLength = DEFAULT_MAX_LENGTH;
+    private java.util.function.Supplier<java.util.List<String>> suggestions;
 
     public StringSetting(String name, String value, String hint) {
         super(name, value);
@@ -30,6 +31,60 @@ public class StringSetting extends Setting<String> {
         this.maxLength = Math.max(1, chars);
         if (value != null && value.length() > maxLength) value = clean(value);
         return this;
+    }
+
+    /**
+     * Make this a list of names kept as one comma-separated value: the menu shows a picker with a search box, a tick
+     * per name from {@code suggestions} (mods, players, servers...) and an Add for names typed in.
+     */
+    public StringSetting listOf(java.util.function.Supplier<java.util.List<String>> suggestions) {
+        this.suggestions = suggestions;
+        return this;
+    }
+
+    public boolean isList() { return suggestions != null; }
+
+    /** The names to offer in the picker (empty when this is not a list). */
+    public java.util.List<String> suggestions() {
+        if (suggestions == null) return java.util.List.of();
+        try {
+            java.util.List<String> l = suggestions.get();
+            return l == null ? java.util.List.of() : l;
+        } catch (RuntimeException e) {
+            return java.util.List.of();
+        }
+    }
+
+    /** The value split at commas, trimmed, without empty or repeated (ignoring case) entries. */
+    public java.util.List<String> names() {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        for (String part : value.split(",")) {
+            String t = part.strip();
+            if (!t.isEmpty() && indexOf(out, t) < 0) out.add(t);
+        }
+        return out;
+    }
+
+    /** Whether {@code name} is in the list (ignoring case). */
+    public boolean has(String name) { return indexOf(names(), name) >= 0; }
+
+    /** Adds {@code name} to the list, or takes it out when it is there (ignoring case). False when it would not fit. */
+    public boolean toggle(String name) {
+        String t = name == null ? "" : name.replace(",", " ").strip();
+        if (t.isEmpty()) return false;
+        java.util.List<String> l = names();
+        int i = indexOf(l, t);
+        if (i >= 0) l.remove(i);
+        else l.add(t);
+        String v = String.join(", ", l);
+        if (v.length() > maxLength) return false;
+        set(v);
+        return true;
+    }
+
+    private static int indexOf(java.util.List<String> l, String name) {
+        for (int i = 0; i < l.size(); i++) if (l.get(i).equalsIgnoreCase(name.strip())) return i;
+        return -1;
     }
 
     /** The longest value this setting keeps. */

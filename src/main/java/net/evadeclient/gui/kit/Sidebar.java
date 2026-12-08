@@ -43,6 +43,7 @@ public final class Sidebar {
      */
     public static void item(Kit k, String group, String id, int x, int y, int w, String icon, String label, String count,
                             boolean selected, boolean dot, Runnable onClick) {
+        if (k.speaking(id)) k.describe(id, label + (count == null || count.isEmpty() ? "" : ", " + count + (count.chars().allMatch(Character::isDigit) ? " mods" : "")) + (selected ? ", selected" : ""));
         int st = k.state(id, x, y, x + w, y + ITEM_H, true);
         float hov = k.anim(id + "#h", (st & Kit.HOVER) != 0 && !selected ? 1f : 0f);
         if (selected) {

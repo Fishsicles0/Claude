@@ -145,14 +145,14 @@ public final class FriendsPage {
         k.textCentredY("Friends", cx, top + 16, Tokens.N950, Role.HEADLINE);
         int tx = cx + k.width("Friends", Role.HEADLINE) + 10;
         String status = !on ? "Off" : !ready ? SocialClient.status()
-                : s.onlineFriends() + " of " + s.friends().size() + " online" + (s.inParty() ? "  ·  party of " + s.party().members().size() : "");
+                : net.evadeclient.util.Lang.fmt("{0} of {1} online", s.onlineFriends(), s.friends().size()) + (s.inParty() ? "  ·  " + net.evadeclient.util.Lang.fmt("party of {0}", s.party().members().size()) : "");
         int right = host.headerRight();
         if (on) {
             Button.icon(k, "ftab:settings", right - 24, top + 4, 24, "settings", "Friends settings", true, () -> switchTab(Tab.SETTINGS));
             if (tab == Tab.SETTINGS) Paint.slant(k.ctx, right - 20, top + 28, right - 4, top + 30, Tokens.A500);
             int waiting = s.incoming().size() + s.invites().size() + net.evadeclient.social.OpenToFriends.invites().size();
             int unread = SocialChat.totalUnread();
-            List<String> labels = List.of("Friends", waiting > 0 ? "Requests " + waiting : "Requests", "Party", unread > 0 ? "Chat " + Math.min(99, unread) : "Chat");
+            List<String> labels = List.of("Friends", waiting > 0 ? net.evadeclient.util.Lang.tr("Requests") + " " + waiting : "Requests", "Party", unread > 0 ? net.evadeclient.util.Lang.tr("Chat") + " " + Math.min(99, unread) : "Chat");
             int tw = 0;
             for (String l : labels) tw += k.width(l, Role.STRONG) + Tabs.GAP;
             tw -= Tabs.GAP;
@@ -167,7 +167,7 @@ public final class FriendsPage {
             boolean chat = chatOpen();
             String fid = chat ? CHAT : ADD;
             int fw = Math.min(420, cw - 90);
-            String ph = chat ? "Message " + chatTitle(s, SocialChat.open()) + "  (Enter sends)" : "Add a friend by Minecraft name";
+            String ph = chat ? net.evadeclient.util.Lang.fmt("Message {0}  (Enter sends)", chatTitle(s, SocialChat.open())) : "Add a friend by Minecraft name";
             String typed = SearchField.draw(k, fid, cx, top + 40, fw, ph, null, false);
             String label = busy.contains("fadd") ? "…" : chat ? "Send" : "Add";
             Button.draw(k, "fadd", cx + fw + 8, top + 40, 0, Button.Size.MD, typed.isBlank() ? Button.Variant.SECONDARY : Button.Variant.PRIMARY,
@@ -377,7 +377,7 @@ public final class FriendsPage {
                     if (p.online()) b.add(new Btn("fmsg:" + p.uuid(), "Message", 0, () -> openChat(p.uuid())));
                     if (p.online() && p.server() != null && !SocialJoin.onServer(p.server()))
                         b.add(new Btn("fjoin:" + p.uuid(), "Join", 1, () -> SocialJoin.ask(name, p.server())));
-                    String sub = p.online() ? net.evadeclient.social.SocialPresence.describe(p) : "Last seen " + ago(p.lastSeen());
+                    String sub = p.online() ? net.evadeclient.social.SocialPresence.describe(p) : net.evadeclient.util.Lang.fmt("Last seen {0}", ago(p.lastSeen()));
                     Row r = person("f:" + p.uuid(), name, sub, p.uuid(), p.online() ? online : away, inMyParty ? "PARTY" : null, b);
                     (p.online() ? on2 : off).add(r);
                 }
@@ -443,7 +443,7 @@ public final class FriendsPage {
                     new Btn("pcreate", "Create party", 1, () -> act("pcreate", SocialClient.call("party.create", new com.google.gson.JsonObject()), "Party", "Party created"))));
         } else {
             boolean lead = s.isLeader();
-            rows.add(head("Members  " + party.members().size() + " / 8"));
+            rows.add(head(net.evadeclient.util.Lang.tr("Members") + "  " + party.members().size() + " / 8"));
             for (var p : party.members()) {
                 boolean me = p.uuid().equals(s.me());
                 String name = me ? "You" : MojangNames.shown(p.uuid(), p.name());
@@ -459,14 +459,14 @@ public final class FriendsPage {
                 rows.add(person("pi:" + p.uuid(), MojangNames.shown(p.uuid(), p.name()), "Invited  ·  waiting for them", p.uuid(), away, null, List.of()));
             String here = SocialClient.currentServer(Minecraft.getInstance());
             if (lead && party.members().size() > 1) rows.add(person("pbring", "Bring party here", here != null
-                    ? "Asks your party to join you on " + here + " (they choose)" : "Join a multiplayer server first", null, 0, null,
+                    ? net.evadeclient.util.Lang.fmt("Asks your party to join you on {0} (they choose)", here) : "Join a multiplayer server first", null, 0, null,
                     here == null ? List.of() : List.of(new Btn("pbring", "Bring", 1, () -> act("pbring", SocialJoin.summonParty(), "Party", "Asked your party to join you")))));
             var offer = SocialJoin.pendingSummon();
-            if (offer != null) rows.add(person("psum", offer.who() + " wants the party on " + offer.address(), "You choose: Join asks first", null, 0, null, List.of(
+            if (offer != null) rows.add(person("psum", net.evadeclient.util.Lang.fmt("{0} wants the party on {1}", offer.who(), offer.address()), "You choose: Join asks first", null, 0, null, List.of(
                     new Btn("psumd", "Dismiss", 0, SocialJoin::dismissSummon),
                     new Btn("psumj", "Join", 1, () -> SocialJoin.ask(offer.who(), offer.address())))));
             int pu = SocialChat.unread(SocialChat.PARTY);
-            rows.add(person("pchat", "Party chat", pu > 0 ? pu + " new" : "Talk to your party through Evade", null, 0, pu > 0 ? "NEW" : null,
+            rows.add(person("pchat", "Party chat", pu > 0 ? net.evadeclient.util.Lang.fmt("{0} new", pu) : "Talk to your party through Evade", null, 0, pu > 0 ? "NEW" : null,
                     List.of(new Btn("pchat", "Open", 0, () -> openChat(SocialChat.PARTY)))));
             rows.add(person("pleave", "Leave party", lead && party.members().size() > 1 ? "The next member who joined leads after you"
                     : "Your party ends when its last member leaves", null, 0, null, List.of(
@@ -580,7 +580,7 @@ public final class FriendsPage {
         boolean party = SocialChat.PARTY.equals(open);
         String title = party ? "Party chat" : chatTitle(s, open);
         boolean on = party || s.friends().stream().anyMatch(p -> p.uuid().equals(open) && p.online());
-        rows.add(person("chead", title, party ? "Your party: " + s.party().members().size() + " players" : on ? "Online" : "Offline: they won’t get messages now",
+        rows.add(person("chead", title, party ? net.evadeclient.util.Lang.fmt("Your party: {0} players", s.party().members().size()) : on ? "Online" : "Offline: they won’t get messages now",
                 party ? null : open, party ? 0 : on ? online : away, null,
                 List.of(new Btn("cback", "Back", 0, () -> { SocialChat.setOpen(null); host.scroll().reset(); }))));
         var lines = SocialChat.lines(open);
@@ -622,7 +622,7 @@ public final class FriendsPage {
         SearchField.set(k, ADD, "");
         act("fadd", Friends.addFriend(name), "Friends", null, r ->
                 Notifications.push("Friends", r.has("accepted") && r.get("accepted").getAsBoolean()
-                        ? "You’re now friends with " + name : "Friend request sent to " + name, true));
+                        ? net.evadeclient.util.Lang.fmt("You’re now friends with {0}", name) : net.evadeclient.util.Lang.fmt("Friend request sent to {0}", name), true));
     }
 
     private void setting(String key, Object value) {
@@ -645,8 +645,8 @@ public final class FriendsPage {
         if (at <= 0) return "a while ago";
         long min = Math.max(0, System.currentTimeMillis() - at) / 60_000L;
         if (min < 1) return "just now";
-        if (min < 60) return min + "m ago";
+        if (min < 60) return net.evadeclient.util.Lang.fmt("{0}m ago", min);
         long h = min / 60;
-        return h < 24 ? h + "h ago" : h / 24 + "d ago";
+        return h < 24 ? net.evadeclient.util.Lang.fmt("{0}h ago", h) : net.evadeclient.util.Lang.fmt("{0}d ago", h / 24);
     }
 }

@@ -433,7 +433,7 @@ public final class WorldMapScreen extends Screen {
         }
         int y = chunk != null ? chunk.getHeight(Heightmap.Types.WORLD_SURFACE, x & 15, z & 15) + 1 : minecraft.player.getBlockY();
         Point added = w.addAt(w.freeName("Waypoint"), null, new BlockPos(x, y, z));
-        if (added != null) Notifications.push("Waypoints", "Added " + added.name() + " · right-click it to edit", true);
+        if (added != null) Notifications.push("Waypoints", net.evadeclient.util.Lang.fmt("Added {0} · right-click it to edit", added.name()), true);
         return added;
     }
 

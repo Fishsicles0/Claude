@@ -94,6 +94,7 @@ public final class ModuleIcons {
         put("hub:coin", "Auto Tip");
         put("hub:play", "Quick Play");
         put("keyboard", "Text Hotkeys", "Keystrokes");
+        put("star", "Quick Toggles");
         // HUD
         put("hub:armor", "Armor HUD", "Armor Status");
         put("hub:bed", "BedWars Helper");

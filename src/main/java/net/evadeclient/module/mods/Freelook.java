@@ -57,8 +57,24 @@ public class Freelook extends Module {
             .describe("When freelook ends, snap straight back to where you aim, or swing back smoothly."));
     private final NumberSetting returnTime = add(new NumberSetting("Return Time", 200, 50, 600, 25)
             .describe("How long the smooth return takes, in milliseconds."));
-    private final StringSetting blockedServers = add(new StringSetting("Blocked Servers", "", "domains, comma-separated")
-            .describe("More servers to keep Freelook off on, e.g. example.net (subdomains included)."));
+    private final StringSetting blockedServers = add(new StringSetting("Blocked Servers", "", "None")
+            .listOf(Freelook::knownServers)
+            .describe("More servers to keep Freelook off on, e.g. example.net (subdomains included). Pick from your server list or type a domain."));
+
+    /** The server you're on and the ones in your server list, as domains, for the Blocked Servers picker. */
+    private static List<String> knownServers() {
+        java.util.LinkedHashSet<String> out = new java.util.LinkedHashSet<>();
+        net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+        ServerData cur = mc.getCurrentServer();
+        if (cur != null && !mc.isLocalServer()) out.add(host(cur.ip));
+        try {
+            net.minecraft.client.multiplayer.ServerList l = new net.minecraft.client.multiplayer.ServerList(mc);
+            l.load();
+            for (int i = 0; i < l.size(); i++) out.add(host(l.get(i).ip));
+        } catch (RuntimeException ignored) { }
+        out.remove("");
+        return List.copyOf(out);
+    }
 
     /** Freelook is on (key held or toggled): the mouse turns the camera. */
     private boolean active;

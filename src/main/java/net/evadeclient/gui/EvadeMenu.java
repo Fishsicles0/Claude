@@ -8,6 +8,7 @@ import net.evadeclient.gui.kit.Kit;
 import net.evadeclient.gui.kit.Paint;
 import net.evadeclient.gui.kit.SearchField;
 import net.evadeclient.gui.menu.FriendsPage;
+import net.evadeclient.gui.menu.MenuHistory;
 import net.evadeclient.gui.menu.MenuHost;
 import net.evadeclient.gui.menu.MenuPage;
 import net.evadeclient.gui.menu.MenuScroll;
@@ -112,6 +113,7 @@ public class EvadeMenu extends Screen implements MenuHost {
     public EvadeMenu() {
         super(Component.literal("Evade"));
         selected = null; // opening the menu always starts on the list, not wherever it was last
+        MenuHistory.rebase(); // changes made in game since (keybind toggles) are not menu steps
     }
 
     /** Test hook: jump the menu straight to the Profiles page. */
@@ -122,6 +124,12 @@ public class EvadeMenu extends Screen implements MenuHost {
 
     /** Test hook: back to the All mods page (what a fresh menu shows). */
     public static void openAllForTest() { page = MenuPage.ALL; selected = null; }
+
+    /** Test hook: the kit id with keyboard focus, or null. */
+    public String focusedForTest() { return kit.focused(); }
+
+    /** Test hook: type {@code q} into the search box. */
+    public void searchForTest(String q) { SearchField.set(kit, SEARCH, q); scroll.reset(); }
     /** The page the menu shows (tests). */
     public static MenuPage pageForTest() { return selected != null ? null : page; }
 
@@ -250,10 +258,63 @@ public class EvadeMenu extends Screen implements MenuHost {
     public void renderBackground(GuiGraphics ctx, int mouseX, int mouseY, float delta) {
         settings().applyTheme();
         Tokens.refresh();
-        if (settings().blur.get()) super.renderBackground(ctx, mouseX, mouseY, delta);
+        stepPeek();
+        // Peeking shows the game as it is: no blur (it can't fade) and the scrim fades out with the window.
+        if (settings().blur.get() && !peeking()) super.renderBackground(ctx, mouseX, mouseY, delta);
         // The scrim fades with the window (the vanilla blur can't fade: it is on or off).
-        float a = windowState(clock.getAsDouble()).alpha();
-        Paint.scrim(ctx, width, height, a);
+        float a = windowState(clock.getAsDouble()).alpha() * (1f - peekA);
+        if (a > 0.004f) Paint.scrim(ctx, width, height, a);
+    }
+
+    // ---- Peek: hide the menu to see a change in the game (hold Alt, or the Peek button until a click or key)
+    private boolean peekHeld, peekLatched;
+    private float peekA;
+    private long peekFrame = System.nanoTime();
+
+    private boolean peeking() { return peekHeld || peekLatched; }
+
+    /** Whether the menu is hidden for a look at the game (tests). */
+    public boolean peekingForTest() { return peeking(); }
+
+    /** The atlas scale (quarters) the menu's text was last drawn at. */
+    private int menuDrawQ;
+    public int drawQForTest() { return menuDrawQ; }
+
+    /** The settings page (the list picker's test hooks). */
+    public SettingsPage settingsForTest() { return settingsPage; }
+
+    @Override
+    public void peek() {
+        if (minecraft == null || minecraft.level == null) return;
+        peekLatched = true;
+    }
+
+    private void stepPeek() {
+        long now = System.nanoTime();
+        float dt = Math.min(0.1f, (now - peekFrame) / 1e9f);
+        peekFrame = now;
+        // Alt let go while the window lost focus (Alt+Tab): stop peeking.
+        if (peekHeld && !Keys.keyDown(InputConstants.KEY_LALT) && !Keys.keyDown(InputConstants.KEY_RALT)) peekHeld = false;
+        float target = peeking() ? 1f : 0f;
+        if (level() == Motion.Level.OFF) peekA = target;
+        else peekA += (target - peekA) * Math.min(1f, dt * 18f);
+        if (Math.abs(peekA - target) < 0.01f) peekA = target;
+    }
+
+    private void drawPeekPill(GuiGraphics ctx) {
+        if (peekA < 0.02f) return;
+        float f = Theme.fade;
+        Theme.fade = f * peekA;
+        try {
+            String s = peekHeld ? "Showing the game  ·  let go of Alt to come back" : "Showing the game  ·  click or press any key to come back";
+            // Just above the hotbar and hearts (about 60 GUI px from the bottom), clear of top-corner HUD widgets.
+            int tw = kit.width(s, Role.SMALL), pw = tw + 28, px = (width - pw) / 2, py = height - Math.round(64 / vs) - 26;
+            Paint.surface(ctx, px, py, px + pw, py + 26, 13, Tokens.E4, 0, Float.NaN);
+            Paint.rect(ctx, px + 12, py + 11, px + 16, py + 15, 2, Tokens.A500);
+            kit.textCentredY(s, px + 22, py + 13, Tokens.N900, Role.SMALL);
+        } finally {
+            Theme.fade = f;
+        }
     }
 
     /** How the whole window looks this frame: opacity, scale about the screen centre, and offset below its place. */
@@ -320,8 +381,17 @@ public class EvadeMenu extends Screen implements MenuHost {
         mm.scale(vs, vs);
         UiFont.designG = Math.max(UiFont.MIN_G, Math.min(UiFont.MAX_G, (int) Math.ceil(menuPx - 0.01)));
         try {
-            int hx = picker.isOpen() ? -10000 : (int) Math.floor(mouseX / vs), hy = picker.isOpen() ? -10000 : (int) Math.floor(mouseY / vs);
-            renderMenu(ctx, hx, hy);
+            int hx = picker.isOpen() || peeking() ? -10000 : (int) Math.floor(mouseX / vs), hy = picker.isOpen() || peeking() ? -10000 : (int) Math.floor(mouseY / vs);
+            if (peekA < 0.99f) {
+                float f = Theme.fade;
+                Theme.fade = f * (1f - peekA);
+                try { renderMenu(ctx, hx, hy); } finally { Theme.fade = f; }
+                menuDrawQ = UiFont.lastDrawQ;
+            } else {
+                kit.begin(ctx, -10000, -10000);
+                drawPeekPill(ctx);
+                kit.end();
+            }
             // The colour picker lives in the same design units, so it scales and stays crisp with the menu.
             picker.setScale(vs);
             picker.render(ctx, (int) Math.floor(mouseX / vs), (int) Math.floor(mouseY / vs), width, height);
@@ -334,6 +404,7 @@ public class EvadeMenu extends Screen implements MenuHost {
     }
 
     private void renderMenu(GuiGraphics ctx, int mouseX, int mouseY) {
+        MenuHistory.tick();
         double now = clock.getAsDouble();
         float dt = (float) Math.max(0, Math.min(0.1, (now - lastFrame) / 1000));
         lastFrame = now;
@@ -454,6 +525,7 @@ public class EvadeMenu extends Screen implements MenuHost {
     public boolean mouseClicked(MouseButtonEvent click, boolean doubled) {
         if (closing()) return true;
         if (picker.isOpen()) return picker.mouseClicked(dx(click.x()), dy(click.y()), click.button());
+        if (peekLatched) { peekLatched = false; return true; }
         if (menuKeyDown) menuKeyUsed = true;
         keyboard = false;
         double mx = dx(click.x()), my = dy(click.y());
@@ -503,13 +575,41 @@ public class EvadeMenu extends Screen implements MenuHost {
 
     private boolean onListPage() { return selected == null && page.isList(); }
 
+    /** Ctrl+Z / Ctrl+Y: step back or forward through what was changed in the menu, with a toast that says what. */
+    public void undoRedo(boolean forward) {
+        String what = forward ? MenuHistory.redo() : MenuHistory.undo();
+        if (what == null) {
+            Notifications.push(forward ? "Nothing to redo" : "Nothing to undo", forward ? "Ctrl+Z steps back through your changes" : "Changes you make in this menu can be undone with Ctrl+Z",
+                    Notifications.Level.INFO, 2500);
+            return;
+        }
+        Notifications.push(forward ? "Redone" : "Undone", what, Notifications.Level.INFO, 4000,
+                List.of(new Notifications.Action(forward ? "Undo" : "Redo", () -> undoRedo(!forward))));
+    }
+
     @Override
     public boolean keyPressed(KeyEvent input) {
         if (closing()) return true;
         if (picker.isOpen()) return picker.keyPressed(input);
-        keyboard = true;
         int key = input.key();
+        if (peekLatched) { peekLatched = false; return true; }
+        if ((key == InputConstants.KEY_LALT || key == InputConstants.KEY_RALT) && typingIn() == null && kit.popup() == null
+                && minecraft != null && minecraft.level != null) {
+            peekHeld = true;
+            return true;
+        }
+        keyboard = true;
         if (settingsPage.keyPressed(input)) return true;
+        if (key == InputConstants.KEY_Z || key == InputConstants.KEY_Y) {
+            boolean ctrl = input.hasControlDownWithQuirk() || (minecraft != null && minecraft.hasControlDown());
+            boolean shift = input.hasShiftDown() || (minecraft != null && minecraft.hasShiftDown());
+            // The search box has no undo of its own, so Ctrl+Z there still steps back through settings.
+            String t = typingIn();
+            if (ctrl && (t == null || t.equals(SEARCH)) && kit.popup() == null) {
+                undoRedo(key == InputConstants.KEY_Y || shift);
+                return true;
+            }
+        }
         int menuKey = settings().menuKey.get();
         if (menuKeyDown && key != menuKey) menuKeyUsed = true;
         if (key == InputConstants.KEY_F && Keys.ctrl(input.modifiers())) {
@@ -625,6 +725,7 @@ public class EvadeMenu extends Screen implements MenuHost {
     @Override
     public boolean keyReleased(KeyEvent input) {
         if (closing()) return true;
+        if (input.key() == InputConstants.KEY_LALT || input.key() == InputConstants.KEY_RALT) peekHeld = false;
         if (menuKeyDown && input.key() == settings().menuKey.get()) {
             menuKeyDown = false;
             if (!menuKeyUsed && !settingsPage.busy()) onClose();
@@ -672,6 +773,7 @@ public class EvadeMenu extends Screen implements MenuHost {
 
     @Override
     public void openModule(Module mod) {
+        net.evadeclient.config.MenuState.markSeen(mod);
         settingsPage.leave();
         if (mod != selected) pageChanged(1);
         if (selected == null) listScroll = scroll.pos;

@@ -101,7 +101,7 @@ public final class PackFeaturesScreen extends EvadePanelScreen {
                     }
                     for (Feature f : r.features()) {
                         if (f.supported()) line(ctx, "check", Tokens.OK, f.label + " · works (" + f.modName + ")", ly);
-                        else if (f.modId != null) line(ctx, "warn", Tokens.WARN, f.label + " · needs " + f.modName, ly);
+                        else if (f.modId != null) line(ctx, "warn", Tokens.WARN, net.evadeclient.util.Lang.fmt("{0} · needs {1}", net.evadeclient.util.Lang.tr(f.label), f.modName), ly);
                         else line(ctx, "info", Tokens.N600, f.label + " · no mod reads this yet; the rest of the pack works", ly);
                         ly += 16;
                     }
