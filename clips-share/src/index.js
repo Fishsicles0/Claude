@@ -702,9 +702,9 @@ async function presetsPage(env, url) {
 <div class="preset-sort"><a class="btn btn-sm ${popular ? "btn-ghost" : "btn-red"}" href="/presets">Newest</a><a class="btn btn-sm ${popular ? "btn-red" : "btn-ghost"}" href="/presets?sort=popular">Most downloaded</a></div></div>
 ${cards ? `<div class="preset-grid">${cards}</div>` : `<div class="card preset-card"><p>No community presets yet. Be the first: share one from Evade Clips.</p></div>`}
 <form id=prep class="clip-form preset-report" hidden onsubmit="return sendPresetReport(event)">
-  <h3>Report this preset</h3>
-  <select name=reason>${reasonOptions()}</select>
-  <input name=details maxlength=500 placeholder="Details (optional)">
+  <h2>Report this preset</h2>
+  <select name=reason aria-label="Reason">${reasonOptions()}</select>
+  <input name=details maxlength=500 placeholder="Details (optional)" aria-label="Details (optional)">
   <button class="btn btn-ghost btn-sm">Send report</button>
   <p class="clip-status" id=prst></p>
 </form>
@@ -862,6 +862,7 @@ async function sharePage(req, env, clip, url) {
 <meta property="og:type" content="video.other">
 <meta property="og:site_name" content="${esc(env.SITE_NAME || "Evade Clips")}">
 <meta property="og:title" content="${title}">
+<meta property="og:description" content="${esc([dur(meta.duration) && dur(meta.duration) + " clip", meta.game && "from " + meta.game].filter(Boolean).join(" ") || "A clip")}, shared with Evade Clips.">
 <meta property="og:url" content="${o}/c/${clip}">
 <meta property="og:image" content="${esc(th)}">
 <meta property="og:video" content="${ve}">
@@ -897,13 +898,13 @@ async function sharePage(req, env, clip, url) {
   <button class="link-inline clip-report" onclick="document.getElementById('rep').hidden=!document.getElementById('rep').hidden">Report this clip</button>
 </div>
 <form id=rep class="card clip-form" hidden onsubmit="return sendReport(event)">
-  <h3>Report this clip</h3>
-  <select name=reason>${reasonOptions()}</select>
-  <input name=details maxlength=500 placeholder="Details (optional)">
+  <h2>Report this clip</h2>
+  <select name=reason aria-label="Reason">${reasonOptions()}</select>
+  <input name=details maxlength=500 placeholder="Details (optional)" aria-label="Details (optional)">
   <button class="btn btn-ghost btn-sm">Send report</button>
 </form>
 <div class="card clip-promo">
-  <div><h3>Made with Evade Clips</h3><p>Free instant replay, auto-clips and an editor, with share links like this one. No watermark, no ads.</p></div>
+  <div><h2>Made with Evade Clips</h2><p>Free instant replay, auto-clips and an editor, with share links like this one. No watermark, no ads.</p></div>
   <a class="btn btn-ghost" href="/">Get Evade Clips</a>
 </div>
 <script>
@@ -915,7 +916,7 @@ async function sendReport(e){e.preventDefault();const f=new FormData(e.target);l
 try{r=await fetch('/api/report',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({clip:${JSON.stringify(clip)},reason:f.get('reason'),details:f.get('details')})})}catch(err){}
 e.target.innerHTML=r&&r.ok?'<p>Thanks. A moderator will look at it.</p>':r&&r.status===429?'<p>Too many reports right now. Try again in a minute.</p>':'<p>Couldn\\'t send the report. Try again later.</p>';return false}
 </script>`;
-  return html(page(env, meta.title, body, head));
+  return html(page(env, meta.title, body, head), 200, true);
 }
 
 async function gallery(env, account, url) {
@@ -937,10 +938,10 @@ async function gallery(env, account, url) {
 <p>${index.length} clip${index.length === 1 ? "" : "s"}. Tap one to watch, download or share it. Keep this link to yourself: anyone who has it can see all your shared clips, private ones too, and upload videos to your library. Don't show it on stream. If it gets out, reset it in Evade Clips (Settings → Sharing &amp; phone → Reset phone link) and the old link stops working.</p></div>
 <div class="card clip-storage"><div class="clip-storage-row"><span>Storage</span><span>${mb(usedBytes)} of ${mb(quota(env))}</span></div><div class="clip-meter"><i style="width:${used}%"></i></div></div>
 <form id=up class="card clip-form clip-upload" onsubmit="return upload(event)">
-  <h3>Upload from this phone</h3>
+  <h2>Upload from this phone</h2>
   <p>Console captures and phone recordings land here and in Evade Clips on your PC.</p>
-  <input type=file name=f accept="video/*" required>
-  <div class="clip-upload-row"><input name=title placeholder="Title" maxlength=120><input name=game placeholder="Game" maxlength=60></div>
+  <input type=file name=f accept="video/*" aria-label="Video to upload" required>
+  <div class="clip-upload-row"><input name=title placeholder="Title" aria-label="Title" maxlength=120><input name=game placeholder="Game" aria-label="Game" maxlength=60></div>
   <button class="btn btn-red">Upload</button>
   <p class="clip-status" id=st></p>
 </form>
@@ -1003,8 +1004,11 @@ async function siteFile(env, name) {
   if (!/^[\w.-]+$/.test(name)) return new Response("not found", { status: 404 });
   const obj = await env.CLIPS.get(`site/${name}`);
   if (!obj) return new Response("not found", { status: 404 });
-  const types = { css: "text/css; charset=utf-8", js: "text/javascript; charset=utf-8", svg: "image/svg+xml", png: "image/png", webp: "image/webp" };
-  return new Response(obj.body, { headers: { "Content-Type": types[name.split(".").pop()] || "application/octet-stream", "Cache-Control": "public, max-age=3600" } });
+  const types = { css: "text/css; charset=utf-8", js: "text/javascript; charset=utf-8", svg: "image/svg+xml", png: "image/png", webp: "image/webp", woff2: "font/woff2" };
+  // Same lifetime as evadeclient.com/assets: a day, then refreshed in the background for a week. site.css and
+  // site.js carry ?v=<version>, so a release still reaches everyone at once.
+  return new Response(obj.body, { headers: { "Content-Type": types[name.split(".").pop()] || "application/octet-stream",
+    "Cache-Control": "public, max-age=86400, stale-while-revalidate=604800", "X-Content-Type-Options": "nosniff" } });
 }
 
 /** clips.evadeclient.com: the same page as evadeclient.com/clips, in the main site's design. */
@@ -1043,7 +1047,7 @@ const CLIP_CSS = `<style>
 .switch input:checked+span::after{transform:translateX(16px)}
 .clip-form[hidden]{display:none}
 .clip-form{padding:22px;margin-top:18px;display:flex;flex-direction:column;gap:12px;max-width:560px}
-.clip-form h3{margin:0;font-family:var(--display)}
+.clip-form h2{margin:0;font-family:var(--display);font-size:1.17em}
 .clip-form p{margin:0;color:var(--muted);font-size:14px}
 .clip-form input,.clip-form select{background:var(--elev-2);color:var(--text);border:1px solid var(--stroke-2);border-radius:var(--r-sm);padding:11px 12px;font:15px var(--body);width:100%}
 .clip-form input[type=file]{padding:9px}
@@ -1053,7 +1057,7 @@ const CLIP_CSS = `<style>
 .clip-upload-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .clip-status{min-height:1em}
 .clip-promo{display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between;padding:22px 24px;margin-top:40px}
-.clip-promo h3{margin:0 0 4px;font-family:var(--display)}
+.clip-promo h2{margin:0 0 4px;font-family:var(--display);font-size:1.17em}
 .clip-promo p{margin:0;color:var(--muted)}
 .clip-storage{padding:18px 22px;margin-top:6px}
 .clip-storage-row{display:flex;justify-content:space-between;color:var(--muted);font-size:14px;margin-bottom:10px}
@@ -1298,10 +1302,14 @@ async function body(req, optional = false) {
 function json(o, status = 200) {
   return new Response(JSON.stringify(o), { status, headers: { "Content-Type": "application/json", ...cors() } });
 }
-function html(s, status = 200) {
+function html(s, status = 200, embeddable = false) {
   return new Response(s, { status, headers: { "Content-Type": "text/html; charset=utf-8", "X-Content-Type-Options": "nosniff",
     // Private clip links carry their key in the address: never send it on to another site.
-    "Referrer-Policy": "no-referrer", "Strict-Transport-Security": "max-age=31536000; includeSubDomains" } });
+    "Referrer-Policy": "no-referrer", "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+    // Only a clip's own page may be framed (X's player card does); galleries and preset editors have
+    // delete buttons, so no other site may put them in a frame and trick a click.
+    "Content-Security-Policy": `frame-ancestors ${embeddable ? "*" : "'none'"}`,
+    "Permissions-Policy": "camera=(), microphone=(), geolocation=()" } });
 }
 function text(s) {
   return new Response(s, { headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "public, max-age=3600" } });

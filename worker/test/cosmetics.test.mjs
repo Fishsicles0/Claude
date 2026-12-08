@@ -138,6 +138,18 @@ await test("catalog: normalized items, asset base URLs, bad entries dropped", as
   assert.deepEqual(r.body.items[3].partner, { id: "craftnet", name: "CraftNet" });
   assert.equal(r.body.items[3].priceCents, null);
   assert.equal(r.body.items[1].colorable, true); // extra fields pass through
+  // an ETag from the body: the same catalogue again is a 304 with no body, a changed one a fresh 200
+  const etag = r.headers.get("etag");
+  assert.match(etag, /^"[0-9a-f]{24}"$/);
+  assert.match(r.headers.get("cache-control"), /max-age=300/);
+  const again = await call("/api/cosmetics/catalog", { headers: { "if-none-match": etag } });
+  assert.equal(again.status, 304);
+  assert.equal(again.body, null);
+  assert.equal(again.headers.get("etag"), etag);
+  const weak = await call("/api/cosmetics/catalog", { headers: { "if-none-match": 'W/"nope", W/' + etag } });
+  assert.equal(weak.status, 304);
+  const other = await call("/api/cosmetics/catalog", { headers: { "if-none-match": '"0000"' } });
+  assert.equal(other.status, 200);
   // no catalog file at all: an empty catalog, not an error
   const env = makeEnv();
   env.ASSETS = { fetch: async () => new Response("<html>404</html>", { status: 404, headers: { "content-type": "text/html" } }) };

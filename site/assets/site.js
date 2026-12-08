@@ -17,6 +17,133 @@ reveal(all(".rv"));
 // Show an element and everything around it that is still waiting to fade in.
 const revealUp = el => { for (let e = el; e; e = e.parentElement) if (e.classList && e.classList.contains("rv")) e.classList.add("in"); };
 
+// ---------- side-scrolling boxes (code, card rows on phones) can be scrolled with the keyboard: Tab to them, then arrows
+const scrollers = () => all("pre, .steps, .shots, .settable-wrap").forEach(el => {
+  const scrolls = el.scrollWidth > el.clientWidth + 1;
+  if (scrolls && !el.hasAttribute("tabindex")) el.tabIndex = 0;
+  else if (!scrolls && el.tabIndex === 0 && !el.matches("a, button, input, select, textarea")) el.removeAttribute("tabindex");
+});
+scrollers();
+let scrollersT = 0;
+addEventListener("resize", () => { clearTimeout(scrollersT); scrollersT = setTimeout(scrollers, 200); }, { passive: true });
+
+// ---------- section lists (Docs, FAQ, Privacy, Servers): the section you're reading is lit, and on phones its chip
+// scrolls into view in the row
+const secNav = one(".faq-nav");
+if (secNav) {
+  const links = all("a[href^='#']", secNav);
+  const targets = links.map(a => document.getElementById(decodeURIComponent(a.hash.slice(1)))).filter(Boolean);
+  const mark = id => links.forEach(a => {
+    const on = a.hash.slice(1) === id;
+    a.classList.toggle("on", on);
+    if (on) { a.setAttribute("aria-current", "location"); if (secNav.scrollWidth > secNav.clientWidth) secNav.scrollTo({ left: a.offsetLeft - 18, behavior: "smooth" }); }
+    else a.removeAttribute("aria-current");
+  });
+  // The section you're reading: the last one whose top has passed the first third of the screen.
+  let raf = 0, cur = "";
+  const pick = () => {
+    raf = 0;
+    const line = innerHeight * 0.33;
+    let at = targets[0];
+    for (const t of targets) { if (t.getBoundingClientRect().top <= line) at = t; else break; }
+    if (at && at.id !== cur) { cur = at.id; mark(cur); }
+  };
+  addEventListener("scroll", () => { if (!raf) raf = requestAnimationFrame(pick); }, { passive: true });
+  pick();
+}
+
+// ---------- site search: Ctrl+K / Cmd+K (or "/" where the page has no search of its own), or the magnifier in the
+// menu bar. Pages, Docs sections, FAQ answers, releases and every mod with its settings, from /assets/search.json
+// (written by build-pages.py from the built pages), loaded the first time search opens.
+const searchBtn = one("#searchBtn");
+let searchIndex = null, searchDlg = null;
+const norm = t => String(t).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+const openSearch = q => {
+  if (!searchDlg) {
+    searchDlg = document.createElement("dialog");
+    searchDlg.className = "site-search";
+    searchDlg.setAttribute("aria-label", "Search evadeclient.com");
+    searchDlg.innerHTML = `<div class="ss-box"><label class="ss-field"><span class="sr-only">Search the site</span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input type="search" placeholder="Search mods, settings, docs, FAQ…" autocomplete="off" spellcheck="false" enterkeyhint="go" role="combobox" aria-expanded="true" aria-controls="ssList" aria-autocomplete="list"></label>
+      <ul class="ss-list" id="ssList" role="listbox" aria-label="Results"></ul>
+      <p class="ss-foot"><span><b>↑</b><b>↓</b> to move · <b>Enter</b> to open · <b>Esc</b> to close</span><span class="ss-count" aria-live="polite"></span></p></div>`;
+    document.body.append(searchDlg);
+    const input = one("input", searchDlg), list = one(".ss-list", searchDlg), count = one(".ss-count", searchDlg);
+    let hits = [], at = 0;
+    const draw = () => {
+      list.innerHTML = hits.map((h, i) => `<li role="option" id="ss${i}" aria-selected="${i === at}"><a href="${esc(h.u)}"><b>${esc(h.t)}</b><small>${esc(h.p)}</small><span>${esc(h.x)}</span></a></li>`).join("")
+        || `<li class="ss-none">${searchIndex ? (input.value.trim() ? "Nothing found. Try another word, or ask in the <a href='/discord'>Discord</a>." : "Type to search every page, mod and setting.") : "Loading…"}</li>`;
+      input.setAttribute("aria-activedescendant", hits.length ? "ss" + at : "");
+      count.textContent = input.value.trim() && searchIndex ? `${hits.length}${hits.length === 12 ? "+" : ""} result${hits.length === 1 ? "" : "s"}` : "";
+      const cur = one(`#ss${at}`, list); if (cur) cur.scrollIntoView({ block: "nearest" });
+    };
+    const find = () => {
+      const words = norm(input.value).split(/\s+/).filter(Boolean);
+      at = 0;
+      if (!words.length || !searchIndex) { hits = []; return draw(); }
+      // Every word must match; when few do, the best partial matches follow (a typo or an extra word still finds something).
+      const rank = strict => searchIndex.map(e => {
+        let score = 0, missed = 0;
+        for (const w of words) {
+          const t = e.nt.indexOf(w);
+          if (t === 0) score += 12; else if (t > 0) score += e.nt[t - 1] === " " ? 8 : 5;
+          else if (e.nk.includes(w)) score += 3; else if (e.nx.includes(w)) score += 2;
+          else if (strict) return null; else missed++;
+        }
+        if (!score) return null;
+        if (e.nt === words.join(" ")) score += 20;
+        return { e, score: score - missed + (e.p === "Page" ? 2 : 0) };
+      }).filter(Boolean).sort((a, b) => b.score - a.score).slice(0, 12).map(h => h.e);
+      hits = rank(true);
+      if (hits.length < 5 && words.length > 1) hits = [...hits, ...rank(false).filter(e => !hits.includes(e))].slice(0, 12);
+      draw();
+    };
+    input.addEventListener("input", find);
+    input.addEventListener("keydown", e => {
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); if (hits.length) { at = (at + (e.key === "ArrowDown" ? 1 : -1) + hits.length) % hits.length; draw(); } }
+      else if (e.key === "Enter" && hits[at]) { e.preventDefault(); searchDlg.close(); location.href = hits[at].u; }
+    });
+    searchDlg.addEventListener("click", e => { if (e.target === searchDlg) searchDlg.close(); else if (e.target.closest("a")) searchDlg.close(); });
+    searchDlg.addEventListener("close", () => { if (searchBtn && searchBtn.offsetParent) searchBtn.focus(); });
+    fetch("/assets/search.json", { cache: "no-cache" }) // revalidated each time (a 304 when unchanged): it follows the pages, not site.js
+      .then(r => r.json()).then(d => { searchIndex = d.map(e => ({ ...e, nt: norm(e.t), nx: norm(e.x || ""), nk: norm(e.k || "") })); find(); })
+      .catch(() => { searchIndex = []; draw(); });
+    searchDlg.find = find;
+  }
+  if (navEl && navEl.classList.contains("open") && burger) burger.click();
+  searchDlg.showModal();
+  const input = one("input", searchDlg);
+  if (typeof q === "string") input.value = q;
+  input.select();
+  searchDlg.find();
+};
+if (searchBtn) {
+  searchBtn.addEventListener("click", () => openSearch());
+  // Macs use Command, not Ctrl.
+  if (/Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)) { const k = one(".nav-search-k", searchBtn); if (k) { k.textContent = "\u2318 K"; searchBtn.setAttribute("aria-label", "Search the site, \u2318 K"); } }
+  // data-search-path: search for the words in the address (the 404 page: /zoom-settings -> "zoom settings")
+  const pathWords = () => decodeURIComponent(location.pathname).replace(/\.html$/, "").split(/[^a-z0-9]+/i).filter(Boolean).join(" ");
+  all("[data-open-search]").forEach(b => b.addEventListener("click", () => openSearch(b.hasAttribute("data-search-path") ? pathWords() : undefined)));
+  addEventListener("keydown", e => {
+    const typing = e.target.closest && e.target.closest("input, textarea, select, [contenteditable]");
+    if ((e.key === "k" || e.key === "K") && (e.ctrlKey || e.metaKey) && !e.altKey) { e.preventDefault(); openSearch(); }
+    else if (e.key === "/" && !typing && !one("#q") && !(searchDlg && searchDlg.open)) { e.preventDefault(); openSearch(); }
+  });
+}
+
+// ---------- back to top: on long pages (Docs, Features, Changelog...), once you've scrolled a good way down
+if (document.documentElement.scrollHeight > innerHeight * 4) {
+  const up = document.createElement("button");
+  up.className = "to-top"; up.type = "button"; up.setAttribute("aria-label", "Back to top");
+  up.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5m0 0-6 6m6-6 6 6"/></svg>';
+  up.addEventListener("click", () => { scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); const s = one(".sr-only[href='#main']"); if (s) s.focus({ preventScroll: true }); });
+  document.body.append(up);
+  const showUp = () => up.classList.toggle("show", scrollY > innerHeight * 1.5);
+  showUp();
+  addEventListener("scroll", showUp, { passive: true });
+}
+
 // ---------- toast (download started, link copied...)
 const toast = one("#toast"), toastText = one("#toastText");
 let toastTimer;
@@ -42,9 +169,11 @@ if (burger) {
     document.documentElement.classList.toggle("menu-open", open);
     burger.setAttribute("aria-expanded", open);
     burger.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+    // keyboard and screen-reader users land in the menu they just opened
+    if (open && burger.matches(":focus-visible")) { const first = one("#mobileMenu a"); if (first) first.focus(); }
   });
   all("#mobileMenu a").forEach(a => a.addEventListener("click", close));
-  addEventListener("keydown", e => { if (e.key === "Escape") close(); });
+  addEventListener("keydown", e => { if (e.key === "Escape" && navEl.classList.contains("open")) { close(); burger.focus(); } });
   matchMedia("(min-width: 1121px)").addEventListener("change", e => { if (e.matches) close(); });
 }
 
@@ -102,7 +231,7 @@ if (grid) {
   });
   // A representative screenshot for each category, used on a module's detail hero.
   const CAT_IMG = { server: "/assets/menu-settings.webp", visuals: "/assets/hud.webp", hud: "/assets/hud-editor.webp",
-    mods: "/assets/zoom.webp", misc: "/assets/menu.webp" };
+    mods: "/assets/play-clip.webp", misc: "/assets/menu.webp" };
   const TYPE = { slider: "Number", toggle: "Toggle", mode: "Mode", color: "Colour", key: "Key", text: "Text" };
   const RANGE = st => st.type === "slider" ? `${esc(st.min)} to ${esc(st.max)}`
     : st.type === "mode" ? (st.options.length ? st.options.map(esc).join(", ") : "&mdash;")
@@ -115,7 +244,7 @@ if (grid) {
     const m = MODS.find(x => x.name === name);
     if (!m) return;
     const c = m.slug;
-    const rows = m.settings.map(st => `<tr><th scope="row">${esc(st.name)}${st.desc ? `<small>${esc(st.desc)}</small>` : ""}</th><td>${TYPE[st.type] || esc(st.type)}</td>`
+    const rows = m.settings.map(st => `<tr class="t-${esc(st.type)}"><th scope="row">${esc(st.name)}${st.desc ? `<small>${esc(st.desc)}</small>` : ""}</th><td>${TYPE[st.type] || esc(st.type)}</td>`
       + `<td class="def">${st.type === "color" ? `<i class="sw" style="background:${esc(st.default)}"></i>` : ""}${esc(st.default)}</td>`
       + `<td>${RANGE(st)}</td></tr>`).join("");
     detail.innerHTML = `
@@ -132,6 +261,7 @@ if (grid) {
         <section class="card detail-sec">
           <h2>What does ${esc(m.name)} do?</h2>
           <p>${esc(m.desc)} It's in the <b>${esc(m.cat)}</b> category, and it's server-safe &mdash; quality of life, not a cheat.</p>
+          <p class="mod-share">Its own page, to link or share: <a href="/mods/${m.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}">evadeclient.com/mods/${esc(m.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""))}</a></p>
         </section>
         <section class="card detail-sec">
           <h2>How do I turn ${esc(m.name)} on?</h2>
@@ -171,10 +301,10 @@ if (grid) {
     // The cards are normally already in the page (built from the client source); build them if not.
     if (!one(".mod", grid)) grid.innerHTML = mods.map(m => {
       const n = m.settings.length;
-      return `<article class="card mod" data-m="${esc(m.name)}" data-c="${m.slug}" data-new="${m.new ? 1 : 0}" data-s="${esc((m.name + " " + m.desc + " " + m.cat + " " + m.settings.map(x => x.name).join(" ")).toLowerCase())}">
+      return `<div class="card mod" data-m="${esc(m.name)}" data-c="${m.slug}" data-new="${m.new ? 1 : 0}" data-s="${esc((m.name + " " + m.desc + " " + m.cat + " " + m.settings.map(x => x.name).join(" ")).toLowerCase())}">
         <div class="mod-top"><span class="cat">${esc(m.cat)}${m.new ? ' <em class="new">New</em>' : ""}</span></div>
         <h3>${esc(m.name)}</h3><p>${esc(m.desc)}</p>
-        <span class="mod-foot">${n ? n + " setting" + (n > 1 ? "s" : "") : "No settings"} <em>View &rarr;</em></span></article>`;
+        <span class="mod-foot">${n ? n + " setting" + (n > 1 ? "s" : "") : "No settings"} <em>View &rarr;</em></span></div>`;
     }).join("");
     // Make the cards keyboard-friendly.
     all(".mod", grid).forEach(card => { card.tabIndex = 0; card.setAttribute("role", "button"); });
@@ -218,7 +348,7 @@ if (showImg) {
     all(".sw-item").forEach(x => { x.classList.toggle("on", x === b); x.setAttribute("aria-selected", x === b); });
     showImg.style.opacity = 0;
     const next = new Image();
-    next.onload = () => { showImg.src = next.src; showImg.alt = b.querySelector("h4").textContent; showImg.style.opacity = 1; };
+    next.onload = () => { showImg.src = next.src; showImg.alt = b.querySelector("h3, h4").textContent; showImg.style.opacity = 1; };
     next.src = b.dataset.img;
     // Stacked on a phone the picture sits above the list (and sticks); bring it back if it's off screen.
     const r = showImg.getBoundingClientRect(), top = (navEl ? navEl.offsetHeight : 0);
@@ -297,6 +427,8 @@ if (os === "mac" || os === "linux") {
   // The per-OS installer buttons on /download: share the page rather than put an installer on the phone.
   all(".os[data-os] a[download]").forEach(a => {
     a.removeAttribute("download");
+    const label = [...a.childNodes].reverse().find(n => n.nodeType === 3 && n.textContent.trim());
+    if (label) label.textContent = "Send to my computer";
     a.dataset.os = a.closest(".os").dataset.os;
     a.addEventListener("click", send);
   });
@@ -312,7 +444,8 @@ all(".os[data-os]").forEach(c => {
 const stageVid = one("#stageVid");
 if (stageVid) {
   const dots = all(".stage-dot"), label = one("#stageLabel"), bar = one("#stageProgress");
-  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // Reduced motion or Data Saver: show the poster and only play when a dot is pressed.
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches || !!(navigator.connection && navigator.connection.saveData);
   let cur = 0, raf = 0;
   const tick = () => {
     if (stageVid.duration) bar.style.transform = `scaleX(${stageVid.currentTime / stageVid.duration})`;

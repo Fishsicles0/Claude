@@ -122,6 +122,14 @@ cat > clips-share/public/downloads/clips.json <<JSON
 }
 JSON
 python3 scripts/build-pages.py
+# Each mod page's share card follows its mod (name, description, settings count); only changed cards are redrawn.
+# The pages are built again so their share-picture links carry the new cards' hashes. Needs Playwright for Python.
+if python3 -c "import playwright" 2>/dev/null; then
+  if python3 scripts/build-og-image.py --mods; then python3 scripts/build-pages.py >/dev/null
+  else echo "build-site: mod share cards not refreshed (the pages keep the last ones)"; fi
+else
+  echo "build-site: Playwright for Python not installed, mod share cards not refreshed (pip install playwright)"
+fi
 # clips.evadeclient.com shows the same checksums: rebuild its pages from this version.json so they never drift.
 python3 scripts/build-clips-share.py
 echo "site/ updated: Evade ${VERSION} ($(kb "$JAR")), Evade Launcher ${LAUNCHER_VERSION}: installer exe $(kb "$EXE"), installer jar $(kb "$IJAR"), Evade Clips ${CLIPS_VERSION} ($(kb "$CEXE") exe, $(kb "$CJAR") jar)"

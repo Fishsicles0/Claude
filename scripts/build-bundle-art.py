@@ -25,6 +25,7 @@ from PIL import Image, ImageDraw, ImageFilter
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 COS = ROOT / "site-src/cosmetics"
 OUT = COS / "_store"
+ART_FILES = ("hero.jpg", "card.jpg", "hero.webp", "hero-800.webp", "card.webp")
 
 _spec = importlib.util.spec_from_file_location("bc", ROOT / "scripts/build-cosmetics.py")
 bc = importlib.util.module_from_spec(_spec)
@@ -271,7 +272,11 @@ def main():
         x0 = min(W - cw, int(W * 0.62 - cw / 2))
         card = im.crop((x0, int(ch * 0.02), x0 + cw, int(ch * 0.02) + ch)).resize((800, 450), Image.LANCZOS)
         card.save(d / "card.jpg", quality=86, optimize=True, progressive=True)
-        b["art"] = {name: hashlib.sha256((d / name).read_bytes()).hexdigest()[:12] for name in ("hero.jpg", "card.jpg")}
+        # WebP copies for the website (about half the bytes; the launcher keeps using the JPEGs)
+        im.save(d / "hero.webp", quality=80, method=6)
+        im.resize((800, 450), Image.LANCZOS).save(d / "hero-800.webp", quality=80, method=6)
+        card.save(d / "card.webp", quality=80, method=6)
+        b["art"] = {name: hashlib.sha256((d / name).read_bytes()).hexdigest()[:12] for name in ART_FILES}
         print(f"  {b['id']}", file=sys.stderr, flush=True)
     # the store lists each bundle's pictures with a short hash of their bytes (cache keys for the launcher and site)
     (COS / "store.json").write_text(json.dumps(store, indent=1) + "\n")

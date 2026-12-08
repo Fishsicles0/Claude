@@ -9,8 +9,9 @@ const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&a
 const grid = one("#shopGrid");
 if (!grid) return;
 
-// skinview3d, pinned to an exact version with Subresource Integrity, loaded only when a preview is needed.
-const SV_URL = "https://cdn.jsdelivr.net/npm/skinview3d@3.4.2/bundles/skinview3d.bundle.js";
+// skinview3d 3.4.2 (MIT, assets/vendor/skinview3d-LICENSE.txt), served from this site with Subresource Integrity,
+// loaded only when a preview is needed.
+const SV_URL = "/assets/vendor/skinview3d-3.4.2.js";
 const SV_SRI = "sha384-IpD3xE/jsAa6T7+6PYhg/3FZ+8dAqrFryxJsRs3pCgIYC9b7rUZZbvSMOI1aoQkb";
 const LOCAL = /^(localhost|127\.0\.0\.1|\[::1\])$|\.localhost$|\.test$/.test(location.hostname);
 // The catalogue comes from the worker (which reads /cosmetics/catalog.json). A local static server has no worker, so
@@ -124,12 +125,19 @@ function detailsOf(it) {
   return detailCache.get(it.id);
 }
 
+// The raw catalogue, shared with store.js (the store front above the grid) so the page fetches it once.
+let shareCatalog;
+window.evadeCatalog = new Promise(res => { shareCatalog = res; });
 async function loadCatalog() {
+  try { return await loadCatalogFrom(); } finally { shareCatalog(null); }
+}
+async function loadCatalogFrom() {
   for (const url of CATALOG_URLS) {
     try {
       const r = await fetch(url, { headers: { accept: "application/json" } });
       if (!r.ok) continue;
       const data = await r.json();
+      shareCatalog(data);
       const items = (Array.isArray(data.items) ? data.items : []).map(normItem).filter(Boolean);
       if (!items.length) continue;
       if (data.currency) state.currency = String(data.currency).toUpperCase();
@@ -220,7 +228,7 @@ function loadSV() {
   if (window.skinview3d) return Promise.resolve(window.skinview3d);
   return svPromise || (svPromise = new Promise((resolve, reject) => {
     const s = document.createElement("script");
-    s.src = SV_URL; s.integrity = SV_SRI; s.crossOrigin = "anonymous"; s.async = true;
+    s.src = SV_URL; s.integrity = SV_SRI; s.async = true;
     s.onload = () => window.skinview3d ? resolve(window.skinview3d) : reject(new Error("skinview3d missing"));
     s.onerror = () => { svPromise = null; reject(new Error("skinview3d failed to load")); };
     document.head.appendChild(s);
@@ -1116,9 +1124,9 @@ function card(it) {
   const label = soon(it) ? '<span class="pl">Price coming soon</span><span class="ps" aria-hidden="true">Soon</span>' : esc(priceText(it));
   const price = `<span class="item-price-sm${priceClass(it)}"${soon(it) ? ' title="Animated item: its price is set when the shop opens"' : ""}>${label}</span>`;
   const tag = isFree(it) ? '<span class="free-tag">Free for everyone</span>' : own ? '<span class="owned-tag">Owned</span>' : inCart ? '<span class="incart-tag">In cart</span>' : "";
-  return `<button class="card item-card" type="button" data-id="${esc(it.id)}" data-r="${it.rarity}" aria-label="${esc(it.name)}, ${esc(RARITY_LABEL[it.rarity])} ${esc(CAT_LABEL[it.cat])}, ${esc(isFree(it) ? "free for everyone" : priceText(it))}">
+  return `<button class="card item-card" type="button" data-id="${esc(it.id)}" data-r="${it.rarity}">
     <span class="item-thumb">${glyph(it.cat)}${tag}</span>
-    <span class="item-body"><span class="rarity" data-r="${it.rarity}">${esc(RARITY_LABEL[it.rarity])}</span><h3>${esc(it.name)}</h3>
+    <span class="item-body"><span class="rarity" data-r="${it.rarity}">${esc(RARITY_LABEL[it.rarity])}</span><span class="item-name">${esc(it.name)}</span>
     <span class="item-row"><span class="item-cat">${esc(it.partner ? it.partner.name : CAT_LABEL[it.cat])}</span>${price}</span></span></button>`;
 }
 // Thumbnails are smooth renders (antialiased, 128-256 px a frame). Blown up 2x or more on the screen's own pixels (any
@@ -1131,7 +1139,7 @@ function crisp(img) {
 }
 let crispT = 0;
 addEventListener("resize", () => { clearTimeout(crispT); crispT = setTimeout(() => all(".item-thumb img.ok, #itemStill").forEach(crisp), 150); });
-let io = null;
+let io = null, playIO = null;
 function renderGrid() {
   const q = state.q.trim().toLowerCase();
   let list = state.items.filter(i => (!state.ids || state.ids.has(i.id)) && inCat(i, state.cat) && (!state.rarity || i.rarity === state.rarity) && (!q || q.split(/\s+/).every(w => i.search.includes(w))));
@@ -1159,7 +1167,7 @@ function renderGrid() {
     const show = src => {
       if (!src) return;
       const t = el.querySelector(".item-thumb"), g = t.querySelector(".glyph"); const img = new Image(); img.decoding = "async";
-      img.alt = it.name + " " + (CAT_LABEL[it.cat] || "cosmetic").replace(/s$/, "").toLowerCase() + " preview";
+      img.alt = ""; // the card's own text (rarity, name, category, price) is its name for screen readers
       // an animated item's thumb.png is a strip of square frames, one per texture frame: play it (stepped, at the
       // texture's frametime from item.json). The picture stays hidden until it is laid out, so a strip never flashes
       // squashed, and it fades in without moving anything (the box has its size already).
@@ -1179,6 +1187,10 @@ function renderGrid() {
   if ("IntersectionObserver" in window) {
     io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { io.unobserve(e.target); fill(e.target); } }), { rootMargin: "200px" });
     all(".item-card", grid).forEach(el => io.observe(el));
+    // animated thumbnails only play while their card is on screen (hundreds of looping strips cost phones a lot)
+    if (playIO) playIO.disconnect();
+    playIO = new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle("off", !e.isIntersecting)), { rootMargin: "100px" });
+    all(".item-card", grid).forEach(el => playIO.observe(el));
   } else all(".item-card", grid).forEach(fill);
 }
 cats.addEventListener("click", e => {

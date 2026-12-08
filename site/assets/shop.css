@@ -42,6 +42,9 @@
 /* ---------- item cards ---------- */
 .shop-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .item-card { display: flex; flex-direction: column; text-align: left; width: 100%; padding: 0; overflow: hidden; cursor: pointer; font: inherit; color: inherit; }
+/* 347 cards: the browser skips style, layout and paint inside the pictures that are off screen. The picture box is
+   square (aspect-ratio), so the page height stays exact and the scrollbar doesn't jump. */
+.item-card .item-thumb { content-visibility: auto; contain-intrinsic-size: none; }
 .item-card:hover { transform: translateY(-3px); border-color: color-mix(in srgb, var(--rc, #fff) 45%, transparent); }
 .item-card:focus-visible { outline: 2px solid var(--red-2); outline-offset: 3px; }
 .item-thumb { position: relative; aspect-ratio: 1 / 1; display: grid; place-items: center; overflow: hidden; border-bottom: 1px solid var(--stroke);
@@ -58,7 +61,7 @@
 .item-thumb .owned-tag { color: #04140a; background: var(--ok); }
 .item-thumb .incart-tag { color: #fff; background: var(--red); }
 .item-body { padding: 14px 16px 16px; display: grid; gap: 4px; }
-.item-body h3 { font-size: 16px; letter-spacing: -.02em; }
+.item-body .item-name { display: block; font-family: var(--display); font-weight: 700; font-size: 16px; line-height: 1.08; letter-spacing: -.03em; color: var(--text); }
 .item-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .item-price-sm { font: 600 14px var(--body); color: var(--text); }
 .item-price-sm.free { color: var(--r-partner); font-size: 12.5px; }
@@ -67,7 +70,11 @@
 .rarity::before { content: ""; width: 7px; height: 7px; border-radius: 2px; background: var(--rc); box-shadow: 0 0 10px var(--rc); transform: rotate(45deg); }
 [data-r="regular"] { --rc: var(--r-regular); } [data-r="special"] { --rc: var(--r-special); } [data-r="partner"] { --rc: var(--r-partner); }
 /* special items are the animated ones: their tier label shimmers gold */
-.rarity[data-r="special"] { background: linear-gradient(90deg, #ffb020, #fff1b8 45%, #ffc23d 55%, #ff9a3d) 0 0/220% 100%; -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; animation: specialShine 3.2s linear infinite; }
+.rarity[data-r="special"] { background: linear-gradient(90deg, #ffb020, #fff1b8 45%, #ffc23d 55%, #ff9a3d) 0 0/220% 100%; -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+/* The shimmer runs on the card under the pointer or keyboard focus and in the item view. Running on all 200+
+   special cards at once repainted every one of them each frame (over 2 s of style and paint work on a phone). */
+.item-card:hover .rarity[data-r="special"], .item-card:focus-visible .rarity[data-r="special"],
+.rarity[data-r="special"]:not(.item-card .rarity) { animation: specialShine 3.2s linear infinite; }
 .rarity[data-r="special"]::before { -webkit-text-fill-color: initial; }
 @keyframes specialShine { to { background-position: -220% 0; } }
 .shop-empty { text-align: center; padding: 48px 20px; border: 1px dashed var(--stroke-2); border-radius: var(--r); color: var(--muted); }
@@ -232,6 +239,8 @@ html.modal-open { overflow: hidden; }
 .ph { font-family: var(--mono); font-size: .86em; color: #1a1000; background: var(--warn); padding: 1px 6px; border-radius: 5px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
 
 /* ---------- responsive ---------- */
+/* Everything is free, so there's no cart column: use the full width for more, smaller cards (3 across on tablets, 4 on desktops). */
+.shop-free .shop-grid { grid-template-columns: repeat(auto-fill, minmax(min(max(218px, calc((100% - 36px) / 4)), 46%), 1fr)); }
 @media (max-width: 1100px) {
   .shop-layout { grid-template-columns: minmax(0, 1fr) 300px; }
   .shop-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -268,7 +277,7 @@ html.modal-open { overflow: hidden; }
   .shop-select { flex: 1 1 0; min-width: 0; }
   .shop-select select { width: 100%; }
   .item-body { padding: 12px 12px 14px; }
-  .item-body h3 { font-size: 14.5px; }
+  .item-body .item-name { font-size: 14.5px; }
   .rarity { font-size: 10px; letter-spacing: .06em; }
 }
 /* animated thumbnails: thumb.png as a vertical strip of square frames, stepped through */
@@ -276,11 +285,14 @@ html.modal-open { overflow: hidden; }
   animation: evade-strip var(--dur, 1s) steps(var(--n)) infinite; transition: opacity .3s; will-change: transform; }
 .item-card:hover .item-thumb.strip img { transform: none; }
 @keyframes evade-strip { from { transform: translateY(0); } to { transform: translateY(-100%); } }
+.item-card.off .item-thumb.strip img, .sf-art.off img { animation-play-state: paused; }
 @media (prefers-reduced-motion: reduce) { .item-thumb.strip img, .item-stage img.strip { animation: none; } }
 
 /* ---------- free items (every cape): never sold, so no cart; a green "free" state instead ---------- */
 .item-price-sm.gift { color: var(--ok); font-weight: 700; }
 .item-price.gift { font-size: 22px; color: var(--ok); }
+/* When everything is free the note above the grid says so once; a badge on all 347 pictures only hides them. */
+.shop-free .item-thumb .free-tag { display: none; }
 .item-thumb .free-tag { position: absolute; top: 10px; left: 10px; font: 700 10.5px var(--body); letter-spacing: .05em; text-transform: uppercase;
   padding: 3px 8px; border-radius: 999px; color: #04140a; background: var(--ok); }
 .item-buy .btn.gift:disabled { opacity: 1; color: #7ee2a8; background: rgba(61, 220, 132, .1); border: 1px solid rgba(61, 220, 132, .35); box-shadow: none; cursor: default; }
@@ -312,6 +324,13 @@ html.modal-open { overflow: hidden; }
 
 /* ---------- store front (store.js): featured banner, categories, bundles, collections ---------- */
 .store-front { margin-top: 8px; }
+/* Room for the store front before store.js fills it in, so the grid below doesn't jump down (layout shift was 0.38 on
+   desktop). Sizes are the built store front's own: banner, categories, two rows. */
+.store-front:empty { min-height: 1240px; background: linear-gradient(180deg, rgba(255, 255, 255, .03), rgba(255, 255, 255, .015)) top / 100% clamp(300px, 40vw, 440px) no-repeat; border-radius: 22px; }
+@media (max-width: 640px) { .store-front:empty { min-height: 1810px; background-size: 100% 520px; } }
+/* The first banner slide comes with the page (build-pages.py store_first); the rest of the store front keeps its space. */
+.store-front.pre { min-height: 1240px; }
+@media (max-width: 640px) { .store-front.pre { min-height: 1810px; } }
 .store-front[hidden] { display: none; }
 .sf-stage { position: relative; overflow: hidden; border-radius: 18px; isolation: isolate;
   background: radial-gradient(60% 70% at 50% 58%, color-mix(in srgb, var(--acc) 38%, transparent), transparent 72%),
@@ -407,6 +426,13 @@ html.modal-open { overflow: hidden; }
   .sf-cats { grid-template-columns: repeat(7, 1fr); }
   .sf-sheet { grid-template-columns: 1fr; }
   .sf-dialog-stage { min-height: 300px; }
+}
+/* Tablets and small laptops: the banner (40vw tall) was shorter than its text, so the collection name spilled off the
+   top under the slide dots. A little taller, a wider text column and a smaller title keep it all inside. */
+@media (min-width: 641px) and (max-width: 1040px) {
+  .sf-banner { height: clamp(340px, 44vw, 440px); }
+  .sf-copy { width: min(58%, 470px); }
+  .sf-copy h2 { font-size: clamp(32px, 4.8vw, 52px); }
 }
 @media (max-width: 640px) {
   .sf-banner { height: 520px; }

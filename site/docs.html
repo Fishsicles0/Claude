@@ -6,29 +6,30 @@
 <title>Docs · Evade Client</title>
 <meta name="description" content="How to use Evade Client 3.5.1: the launcher, the menu, keybinds, chat commands, the HUD editor, the World Map, Replay and Safe Start.">
 <meta name="theme-color" content="#050506">
+<meta name="color-scheme" content="dark">
 <link rel="canonical" href="https://evadeclient.com/docs">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Evade Client">
 <meta property="og:title" content="Docs · Evade Client">
 <meta property="og:description" content="How to use Evade Client 3.5.1: the launcher, the menu, keybinds, chat commands, the HUD editor, the World Map, Replay and Safe Start.">
 <meta property="og:url" content="https://evadeclient.com/docs">
-<meta property="og:image" content="https://evadeclient.com/assets/og.png?v=e2de1638fe">
+<meta property="og:image" content="https://evadeclient.com/assets/og.png?v=5ab8b4f624">
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Evade Client: free, server-safe quality of life for Minecraft 26.3 and 1.21.11">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="https://evadeclient.com/assets/og.png?v=e2de1638fe">
+<meta name="twitter:image" content="https://evadeclient.com/assets/og.png?v=5ab8b4f624">
 <meta name="twitter:image:alt" content="Evade Client: free, server-safe quality of life for Minecraft 26.3 and 1.21.11">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="alternate" type="application/rss+xml" title="Evade Client changelog" href="/changelog.xml">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Sora:wght@600;700;800&family=Chakra+Petch:ital,wght@1,700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/site.css?v=25d1cadb7d">
-<script>document.documentElement.classList.add("js")</script>
+<link rel="manifest" href="/site.webmanifest">
+<link rel="preload" href="/assets/font-inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/font-sora-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/site.css?v=19a5ab1a1a">
+<script>(function(d,n){d.classList.add("js");var u=n.userAgent,p=(n.userAgentData&&n.userAgentData.platform)||n.platform||"",m=/Mac/i.test(p)||/Macintosh/.test(u);d.dataset.os=/iPhone|iPad|iPod|Android/i.test(u)||(m&&n.maxTouchPoints>1)?"phone":m?"mac":/Linux|X11/i.test(p+u)?"linux":"windows"})(document.documentElement,navigator)</script>
 </head>
 <body data-page="docs">
 <a class="sr-only" href="#main">Skip to content</a>
@@ -36,12 +37,11 @@
 
 <nav class="top" id="top">
   <div class="wrap nav-in">
-    <a href="/" class="logo" aria-label="Evade Client home"><img src="/assets/logo-mark.svg" alt="" width="32" height="32"><span><span class="wordmark">EVADE</span><span class="logo-tag">CLIENT</span></span></a>
+    <a href="/" class="logo" aria-label="Evade Client home"><img src="/assets/logo-mark.svg" alt="" width="32" height="32"><span><span class="wordmark">EVADE</span> <span class="logo-tag">CLIENT</span></span></a>
     <div class="nav-links">
       <a href="/">Home</a>
       <a href="/features">Features</a>
       <a href="/clips">Clips</a>
-      <a href="/download">Download</a>
       <a href="/docs" class="on" aria-current="page">Docs</a>
       <a href="/changelog">Changelog</a>
       <a href="/showcase">Showcase</a>
@@ -50,6 +50,7 @@
     </div>
     <div class="nav-right">
       <a href="/changelog" class="nav-ver" title="What's new in v3.5.1">v3.5.1</a>
+      <button class="nav-search" type="button" id="searchBtn" aria-label="Search the site, Ctrl K" aria-keyshortcuts="Control+K Meta+K" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="nav-search-k" aria-hidden="true">Ctrl K</span></button>
       <a href="/download" class="btn btn-red btn-sm">Download</a>
       <button class="burger" id="burger" aria-label="Open menu" aria-expanded="false" aria-controls="mobileMenu"><span></span></button>
     </div>
@@ -58,13 +59,13 @@
     <a href="/">Home</a>
     <a href="/features">Features</a>
     <a href="/clips">Clips</a>
-    <a href="/download">Download</a>
     <a href="/docs" class="on" aria-current="page">Docs</a>
     <a href="/changelog">Changelog</a>
     <a href="/showcase">Showcase</a>
     <a href="/faq">FAQ</a>
     <a href="/shop">Cosmetics</a>
     <div class="mm-more">
+      <button type="button" class="mm-search" data-open-search>Search the site</button>
       <a href="/discord">Discord</a>
     </div>
     <a href="/download" class="btn btn-red btn-lg mm-dl">Download Evade</a>
@@ -107,7 +108,7 @@
       <a href="#addons">For mod developers</a>
     </aside>
     <div class="doc">
-      <div class="doc-sec rv" id="launcher">
+      <div class="doc-sec rv now" id="launcher">
         <h2>The Evade Launcher</h2>
         <p>The Evade Launcher installs Evade and keeps it up to date. Press <b>Play</b> on its Home page: if Evade, Fabric or one of the extras has a new version it updates them first, then it opens the official Minecraft Launcher with the right profile already selected. Press Play there. Signing in stays with the Minecraft Launcher and your Microsoft account; the Evade Launcher never asks for your password. Home also has your servers (they're added to the Multiplayer list in game too), the latest news, which versions you have and Evade Clips. Evade Clips is built into the launcher: open it from <b>Clips</b> in the sidebar. Closing the window while instant replay is on keeps it running in the tray (right-click the tray icon to save a clip or quit).</p>
         <p><b>Instances</b> are separate setups, each with its own mods, settings, worlds and memory, and its own profile in the Minecraft Launcher (<b>Evade Client &mdash; PvP</b>, for example). Your first one is <b>Main</b> in <span class="mono">.minecraft/evade</span>; new ones go in <span class="mono">.minecraft/evade-instances</span>. Create, rename, duplicate or delete them, switch <b>FPS mods</b>, <b>Shaders</b> and <b>Voice chat</b> per instance, and copy game settings from another instance or your normal game. Changes are applied the next time you press Play.</p>
@@ -295,6 +296,9 @@
           <div><span class="kbd">V</span><span>Voice chat menu</span></div>
           <div><span class="kbd">F8</span><span>Save a clip (with Clips on)</span></div>
           <div><span class="kbd">J</span><span>World Map</span></div>
+          <div><span class="kbd">R</span><span>Party Ping: mark where you look for your party</span></div>
+          <div><span class="kbd">Y</span><span>Emote wheel (Cosmetics)</span></div>
+          <div><span class="kbd">Arrows</span><span>Nudge a schematic, while you're placing one (Page Up and Page Down move it up and down)</span></div>
           <div><span class="kbd">.help</span><span>List every chat command</span></div>
         </div>
         <p>Every other mod starts unbound. Bind the ones you use most from their settings page or with <span class="mono">.bind</span>.</p>
@@ -444,20 +448,20 @@ public final class SessionTimer extends AddonTextHud {
   <div class="foot-big" aria-hidden="true">EVADE</div>
   <div class="wrap foot">
     <div>
-      <a href="/" class="logo" aria-label="Evade Client home"><img src="/assets/logo-mark.svg" alt="" width="32" height="32"><span><span class="wordmark">EVADE</span><span class="logo-tag">CLIENT</span></span></a>
+      <a href="/" class="logo" aria-label="Evade Client home"><img src="/assets/logo-mark.svg" alt="" width="32" height="32"><span><span class="wordmark">EVADE</span> <span class="logo-tag">CLIENT</span></span></a>
       <p>A free Fabric client for Minecraft 26.3 and 1.21.11. NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT. Minecraft is a trademark of Mojang Studios. Always follow the rules of the servers you play on.</p>
     </div>
     <div class="foot-cols">
-      <div><h5>Client</h5><a href="/features">Features</a><a href="/showcase">Showcase</a><a href="/docs">Docs</a><a href="/changelog">Changelog</a><a href="/changelog.xml">Changelog RSS</a></div>
-      <div><h5>Get Evade</h5><a href="/download">Download</a><a href="/download#install">Install guide</a><a href="/download#verify">Check a download</a><a href="/clips">Evade Clips</a><a href="https://clips.evadeclient.com">clips.evadeclient.com</a></div>
-      <div><h5>Cosmetics</h5><a href="/shop">All cosmetics (free)</a><a href="/press">Press kit</a></div>
-      <div><h5>Help</h5><a href="/faq">FAQ</a><a href="/faq#update">Updating</a><a href="/servers">Servers</a><a href="/discord">Discord</a><a href="mailto:privacy@evadeclient.com">Contact</a></div>
+      <div><h2 class="foot-h">Client</h2><a href="/features">Features</a><a href="/showcase">Showcase</a><a href="/docs">Docs</a><a href="/changelog">Changelog</a><a href="/changelog.xml">Changelog RSS</a></div>
+      <div><h2 class="foot-h">Get Evade</h2><a href="/download">Download</a><a href="/download#install">Install guide</a><a href="/download#verify">Check a download</a><a href="/clips">Evade Clips</a><a href="https://clips.evadeclient.com">clips.evadeclient.com</a></div>
+      <div><h2 class="foot-h">Cosmetics</h2><a href="/shop">All cosmetics (free)</a><a href="/press">Press kit</a></div>
+      <div><h2 class="foot-h">Help</h2><a href="/faq">FAQ</a><a href="/faq#update">Updating</a><a href="/servers">Servers</a><a href="/discord">Discord</a><a href="mailto:privacy@evadeclient.com">Contact</a></div>
     </div>
   </div>
   <div class="wrap foot-bottom"><span>&copy; 2026 Evade Client &middot; Made and run by the Evade Team &middot; <a href="mailto:privacy@evadeclient.com">privacy@evadeclient.com</a> &middot; <a href="/privacy">Privacy</a></span><span>v3.5.1 &middot; Minecraft 26.3 and 1.21.11 &middot; Fabric</span></div>
 </footer>
 
 <div class="toast" id="toast" role="status" aria-live="polite"><span id="toastText">Download started. Open it and click <b>Install</b>.</span></div>
-<script src="/assets/site.js?v=08a9bf8d51" defer onerror="document.documentElement.classList.remove('js')"></script>
+<script src="/assets/site.js?v=2ce77aa46b" defer onerror="document.documentElement.classList.remove('js')"></script>
 </body>
 </html>

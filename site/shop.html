@@ -6,29 +6,30 @@
 <title>Shop · Evade Client</title>
 <meta name="description" content="Every Evade Client cosmetic, free for everyone: capes, wings, hats, pets, auras, emotes and more, with a 3D preview of each. Purely cosmetic, never a gameplay advantage.">
 <meta name="theme-color" content="#050506">
+<meta name="color-scheme" content="dark">
 <link rel="canonical" href="https://evadeclient.com/shop">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Evade Client">
 <meta property="og:title" content="Shop · Evade Client">
 <meta property="og:description" content="Every Evade Client cosmetic, free for everyone: capes, wings, hats, pets, auras, emotes and more, with a 3D preview of each. Purely cosmetic, never a gameplay advantage.">
 <meta property="og:url" content="https://evadeclient.com/shop">
-<meta property="og:image" content="https://evadeclient.com/assets/og.png?v=e2de1638fe">
+<meta property="og:image" content="https://evadeclient.com/assets/og.png?v=5ab8b4f624">
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Evade Client: free, server-safe quality of life for Minecraft 26.3 and 1.21.11">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="https://evadeclient.com/assets/og.png?v=e2de1638fe">
+<meta name="twitter:image" content="https://evadeclient.com/assets/og.png?v=5ab8b4f624">
 <meta name="twitter:image:alt" content="Evade Client: free, server-safe quality of life for Minecraft 26.3 and 1.21.11">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="alternate" type="application/rss+xml" title="Evade Client changelog" href="/changelog.xml">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Sora:wght@600;700;800&family=Chakra+Petch:ital,wght@1,700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/site.css?v=25d1cadb7d">
-<script>document.documentElement.classList.add("js")</script>
+<link rel="manifest" href="/site.webmanifest">
+<link rel="preload" href="/assets/font-inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/font-sora-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/site.css?v=19a5ab1a1a">
+<script>(function(d,n){d.classList.add("js");var u=n.userAgent,p=(n.userAgentData&&n.userAgentData.platform)||n.platform||"",m=/Mac/i.test(p)||/Macintosh/.test(u);d.dataset.os=/iPhone|iPad|iPod|Android/i.test(u)||(m&&n.maxTouchPoints>1)?"phone":m?"mac":/Linux|X11/i.test(p+u)?"linux":"windows"})(document.documentElement,navigator)</script>
 </head>
 <body data-page="shop">
 <a class="sr-only" href="#main">Skip to content</a>
@@ -36,12 +37,11 @@
 
 <nav class="top" id="top">
   <div class="wrap nav-in">
-    <a href="/" class="logo" aria-label="Evade Client home"><img src="/assets/logo-mark.svg" alt="" width="32" height="32"><span><span class="wordmark">EVADE</span><span class="logo-tag">CLIENT</span></span></a>
+    <a href="/" class="logo" aria-label="Evade Client home"><img src="/assets/logo-mark.svg" alt="" width="32" height="32"><span><span class="wordmark">EVADE</span> <span class="logo-tag">CLIENT</span></span></a>
     <div class="nav-links">
       <a href="/">Home</a>
       <a href="/features">Features</a>
       <a href="/clips">Clips</a>
-      <a href="/download">Download</a>
       <a href="/docs">Docs</a>
       <a href="/changelog">Changelog</a>
       <a href="/showcase">Showcase</a>
@@ -50,6 +50,7 @@
     </div>
     <div class="nav-right">
       <a href="/changelog" class="nav-ver" title="What's new in v3.5.1">v3.5.1</a>
+      <button class="nav-search" type="button" id="searchBtn" aria-label="Search the site, Ctrl K" aria-keyshortcuts="Control+K Meta+K" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="nav-search-k" aria-hidden="true">Ctrl K</span></button>
       <a href="/download" class="btn btn-red btn-sm">Download</a>
       <button class="burger" id="burger" aria-label="Open menu" aria-expanded="false" aria-controls="mobileMenu"><span></span></button>
     </div>
@@ -58,13 +59,13 @@
     <a href="/">Home</a>
     <a href="/features">Features</a>
     <a href="/clips">Clips</a>
-    <a href="/download">Download</a>
     <a href="/docs">Docs</a>
     <a href="/changelog">Changelog</a>
     <a href="/showcase">Showcase</a>
     <a href="/faq">FAQ</a>
     <a href="/shop" class="on" aria-current="page">Cosmetics</a>
     <div class="mm-more">
+      <button type="button" class="mm-search" data-open-search>Search the site</button>
       <a href="/discord">Discord</a>
     </div>
     <a href="/download" class="btn btn-red btn-lg mm-dl">Download Evade</a>
@@ -72,16 +73,16 @@
 </nav>
 
 <main id="main">
-<link rel="stylesheet" href="/assets/shop.css?v=9d5804a9e5">
+<link rel="stylesheet" href="/assets/shop.css?v=f38f30d185">
 <header class="page-hero wrap shop-hero shop-hero-tight">
   <div class="eyebrow rv">Evade Cosmetics</div>
   <h1 class="rv d1">All of it. <span class="red">Free.</span></h1>
   <p class="rv d2">Animated wings, capes, hats, pets, auras, emotes and more, each one previewed in 3D, and every one free for every Evade player. Cosmetics only: nothing here changes how the game plays.</p>
 </header>
-<section class="wrap store-front" id="storeFront" aria-label="Featured cosmetics"></section>
+<section class="wrap store-front pre" id="storeFront" aria-label="Featured cosmetics"><div class="sf-banner" role="region" aria-roledescription="carousel" aria-label="Featured collections"><article class="sf-slide on" data-i="0" aria-hidden="false"><div class="sf-stage sf-banner-stage" style="--acc:#e11d2e;--top:#2a0a0e;--bot:#0b0b0d"><img class="sf-key sf-key-banner eager" alt="" decoding="async" fetchpriority="high" src="/cosmetics/_store/evade_set/hero.jpg?v=757f22890afe" srcset="/cosmetics/_store/evade_set/hero-800.webp?v=da860f4756a6 800w, /cosmetics/_store/evade_set/hero.webp?v=283a9575f158 1600w" sizes="(max-width: 640px) 100vw, 1200px"></div><div class="sf-copy"><div class="sf-eyebrow" style="color:#e11d2e">Collection · 10 items</div><h2>Evade Redline</h2><p>The house set: gloss black, red light and the Evade mark on every piece. All free.</p><div class="sf-cta"><button class="btn btn-red" type="button" data-col="evade">View collection</button><button class="btn btn-ghost" type="button" data-bundle="evade_set">See the bundle</button></div></div></article></div></section>
 
 <section class="wrap page-body shop shop-free" id="shop" aria-label="Cosmetics">
-  <div class="shop-banner rv" id="shopBanner" data-state="soon" role="status">
+  <div class="shop-banner rv now" id="shopBanner" data-state="soon" role="status">
     <span class="shop-banner-dot" aria-hidden="true"></span>
     <div class="shop-banner-txt">
       <b id="shopBannerTitle">Every cosmetic is free</b>
@@ -168,9 +169,9 @@
     <p>No purchase, no account link and never a password. Everything is already yours.</p>
   </div>
   <div class="steps shop-steps">
-    <div class="card step rv"><h4>Get Evade</h4><p><a href="/download">Download Evade Client</a> and start Minecraft with it.</p></div>
-    <div class="card step rv d1"><h4>Open the Wardrobe</h4><p>Find <b>Wardrobe</b> in the Evade menu. Every item on this page is in it, ready to wear.</p></div>
-    <div class="card step rv d2"><h4>Wear it in game</h4><p>Pick a cape, wings, a hat, a pet and more. Switch them on and off any time; other Evade players see them too.</p></div>
+    <div class="card step rv"><h3>Get Evade</h3><p><a href="/download">Download Evade Client</a> and start Minecraft with it.</p></div>
+    <div class="card step rv d1"><h3>Open the Wardrobe</h3><p>Find <b>Wardrobe</b> in the Evade menu. Every item on this page is in it, ready to wear.</p></div>
+    <div class="card step rv d2"><h3>Wear it in game</h3><p>Pick a cape, wings, a hat, a pet and more. Switch them on and off any time; other Evade players see them too.</p></div>
   </div>
 </section>
 
@@ -244,28 +245,28 @@
     </div>
   </div>
 </div>
-<script src="/assets/shop.js?v=9d5804a9e5" defer></script>
-<script src="/assets/store.js?v=9d5804a9e5" defer></script>
+<script src="/assets/shop.js?v=f38f30d185" defer></script>
+<script src="/assets/store.js?v=f38f30d185" defer></script>
 </main>
 
 <footer>
   <div class="foot-big" aria-hidden="true">EVADE</div>
   <div class="wrap foot">
     <div>
-      <a href="/" class="logo" aria-label="Evade Client home"><img src="/assets/logo-mark.svg" alt="" width="32" height="32"><span><span class="wordmark">EVADE</span><span class="logo-tag">CLIENT</span></span></a>
+      <a href="/" class="logo" aria-label="Evade Client home"><img src="/assets/logo-mark.svg" alt="" width="32" height="32"><span><span class="wordmark">EVADE</span> <span class="logo-tag">CLIENT</span></span></a>
       <p>A free Fabric client for Minecraft 26.3 and 1.21.11. NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT. Minecraft is a trademark of Mojang Studios. Always follow the rules of the servers you play on.</p>
     </div>
     <div class="foot-cols">
-      <div><h5>Client</h5><a href="/features">Features</a><a href="/showcase">Showcase</a><a href="/docs">Docs</a><a href="/changelog">Changelog</a><a href="/changelog.xml">Changelog RSS</a></div>
-      <div><h5>Get Evade</h5><a href="/download">Download</a><a href="/download#install">Install guide</a><a href="/download#verify">Check a download</a><a href="/clips">Evade Clips</a><a href="https://clips.evadeclient.com">clips.evadeclient.com</a></div>
-      <div><h5>Cosmetics</h5><a href="/shop">All cosmetics (free)</a><a href="/press">Press kit</a></div>
-      <div><h5>Help</h5><a href="/faq">FAQ</a><a href="/faq#update">Updating</a><a href="/servers">Servers</a><a href="/discord">Discord</a><a href="mailto:privacy@evadeclient.com">Contact</a></div>
+      <div><h2 class="foot-h">Client</h2><a href="/features">Features</a><a href="/showcase">Showcase</a><a href="/docs">Docs</a><a href="/changelog">Changelog</a><a href="/changelog.xml">Changelog RSS</a></div>
+      <div><h2 class="foot-h">Get Evade</h2><a href="/download">Download</a><a href="/download#install">Install guide</a><a href="/download#verify">Check a download</a><a href="/clips">Evade Clips</a><a href="https://clips.evadeclient.com">clips.evadeclient.com</a></div>
+      <div><h2 class="foot-h">Cosmetics</h2><a href="/shop">All cosmetics (free)</a><a href="/press">Press kit</a></div>
+      <div><h2 class="foot-h">Help</h2><a href="/faq">FAQ</a><a href="/faq#update">Updating</a><a href="/servers">Servers</a><a href="/discord">Discord</a><a href="mailto:privacy@evadeclient.com">Contact</a></div>
     </div>
   </div>
   <div class="wrap foot-bottom"><span>&copy; 2026 Evade Client &middot; Made and run by the Evade Team &middot; <a href="mailto:privacy@evadeclient.com">privacy@evadeclient.com</a> &middot; <a href="/privacy">Privacy</a></span><span>v3.5.1 &middot; Minecraft 26.3 and 1.21.11 &middot; Fabric</span></div>
 </footer>
 
 <div class="toast" id="toast" role="status" aria-live="polite"><span id="toastText">Download started. Open it and click <b>Install</b>.</span></div>
-<script src="/assets/site.js?v=08a9bf8d51" defer onerror="document.documentElement.classList.remove('js')"></script>
+<script src="/assets/site.js?v=2ce77aa46b" defer onerror="document.documentElement.classList.remove('js')"></script>
 </body>
 </html>

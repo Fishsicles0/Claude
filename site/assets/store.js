@@ -34,9 +34,24 @@ function wireArt(scope) {
   });
 }
 // A bundle's key art (scripts/build-bundle-art.py): the player wearing the whole set on its stage.
-const keyArt = (b, file, cls = "") => b && b.art && b.art[file]
-  ? `<img class="sf-key ${cls}" alt="" decoding="async" ${cls.includes("eager") ? "" : 'loading="lazy"'} src="/cosmetics/_store/${encodeURIComponent(b.id)}/${file}?v=${esc(b.art[file])}">`
-  : "";
+// The website uses the WebP copies where the store lists them (about half the bytes): the banner picks the 800 or
+// 1600 px one for the screen, cards the 800 px one. A banner slide's picture after the first waits ("data-" src)
+// until that slide is next, so opening /shop doesn't download every slide's key art at once.
+const keyArt = (b, file, cls = "") => {
+  if (!(b && b.art && b.art[file])) return "";
+  const url = f => `/cosmetics/_store/${encodeURIComponent(b.id)}/${f}?v=${esc(b.art[f])}`;
+  const eager = cls.includes("eager"), banner = file === "hero.jpg", later = banner && !eager ? "data-" : "";
+  let src = url(file), set = "";
+  if (banner && b.art["hero.webp"] && b.art["hero-800.webp"]) set = `${url("hero-800.webp")} 800w, ${url("hero.webp")} 1600w`;
+  else if (!banner && b.art["card.webp"]) src = url("card.webp");
+  return `<img class="sf-key ${cls}" alt="" decoding="async"${eager ? ' fetchpriority="high"' : later ? "" : ' loading="lazy"'} ${later}src="${src}"`
+    + (set ? ` ${later}srcset="${set}" sizes="(max-width: 640px) 100vw, 1200px"` : "") + ">";
+};
+const wake = slide => slide && slide.querySelectorAll("img[data-src]").forEach(img => {
+  if (img.dataset.srcset) img.srcset = img.dataset.srcset;
+  img.src = img.dataset.src;
+  img.removeAttribute("data-src"); img.removeAttribute("data-srcset");
+});
 const stage = (c, inner, cls = "") => `<div class="sf-stage ${cls}" style="--acc:${esc(c.accent)};--top:${esc(c.backdrop[0])};--bot:${esc(c.backdrop[1])}">${inner}</div>`;
 
 function render(store) {
@@ -69,6 +84,7 @@ function render(store) {
   const collection = c => `<button class="sf-col" type="button" data-col="${esc(c.id)}">
       ${stage(c, keyArt(setOf(c.id), "card.jpg") || `<div class="sf-group">${c.hero.slice(0, 3).map((id, k) => art(id, "g" + k)).join("")}</div>`)}
       <span class="sf-name"><b>${esc(c.name)}</b><small>${c.items.length} items</small></span></button>`;
+  root.classList.remove("pre");
   root.innerHTML = `
     <div class="sf-banner" role="region" aria-roledescription="carousel" aria-label="Featured collections">
       ${slides}
@@ -88,6 +104,7 @@ function render(store) {
   const all = [...root.querySelectorAll(".sf-slide")], dotEls = [...root.querySelectorAll(".sf-dot")];
   const go = i => {
     at = (i + all.length) % all.length;
+    wake(all[at]); wake(all[(at + 1) % all.length]);
     all.forEach((s, k) => { s.classList.toggle("on", k === at); s.setAttribute("aria-hidden", String(k !== at)); });
     dotEls.forEach((d, k) => d.classList.toggle("on", k === at));
     restart();
@@ -96,6 +113,10 @@ function render(store) {
   const banner = root.querySelector(".sf-banner");
   banner.addEventListener("pointerenter", () => clearInterval(timer));
   banner.addEventListener("pointerleave", restart);
+  // fetch the second slide's picture once the page has settled, so the first change is instant
+  const soon = window.requestIdleCallback || (f => setTimeout(f, 1500));
+  addEventListener("load", () => soon(() => wake(all[1])), { once: true });
+  if (document.readyState === "complete") soon(() => wake(all[1]));
   restart();
 
   root.addEventListener("click", e => {
@@ -147,7 +168,9 @@ function openBundle(store, cols, id) {
   dlg.showModal();
 }
 
-Promise.all([fetch("/cosmetics/store.json").then(r => r.json()), fetch("/cosmetics/catalog.json").then(r => r.json())])
+// The catalogue: the one shop.js already loads (window.evadeCatalog), so /shop doesn't download it twice.
+const catalog = () => Promise.resolve(window.evadeCatalog).then(c => c && c.items && c.items.length ? c : fetch("/cosmetics/catalog.json").then(r => r.json()));
+Promise.all([fetch("/cosmetics/store.json").then(r => r.json()), catalog()])
   .then(([store, cat]) => { byId = new Map((cat.items || []).map(i => [i.id, i])); render(store); })
   .catch(() => { root.hidden = true; });
 })();

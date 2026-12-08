@@ -6,6 +6,7 @@
 <title>Evade Clips · Evade Client</title>
 <meta name="description" content="Evade Clips records and edits your Minecraft gameplay: GPU instant replay, auto-clips on kills and wins, an editor and share links that play in Discord.">
 <meta name="theme-color" content="#050506">
+<meta name="color-scheme" content="dark">
 <link rel="canonical" href="https://evadeclient.com/clips">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Evade Client">
@@ -24,11 +25,11 @@
 <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="alternate" type="application/rss+xml" title="Evade Client changelog" href="/changelog.xml">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Sora:wght@600;700;800&family=Chakra+Petch:ital,wght@1,700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/site.css?v=25d1cadb7d">
-<script>document.documentElement.classList.add("js")</script>
+<link rel="manifest" href="/site.webmanifest">
+<link rel="preload" href="/assets/font-inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/font-sora-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/site.css?v=19a5ab1a1a">
+<script>(function(d,n){d.classList.add("js");var u=n.userAgent,p=(n.userAgentData&&n.userAgentData.platform)||n.platform||"",m=/Mac/i.test(p)||/Macintosh/.test(u);d.dataset.os=/iPhone|iPad|iPod|Android/i.test(u)||(m&&n.maxTouchPoints>1)?"phone":m?"mac":/Linux|X11/i.test(p+u)?"linux":"windows"})(document.documentElement,navigator)</script>
 </head>
 <body data-page="clips">
 <a class="sr-only" href="#main">Skip to content</a>
@@ -36,12 +37,11 @@
 
 <nav class="top" id="top">
   <div class="wrap nav-in">
-    <a href="/" class="logo" aria-label="Evade Client home"><img src="/assets/logo-mark.svg" alt="" width="32" height="32"><span><span class="wordmark">EVADE</span><span class="logo-tag">CLIENT</span></span></a>
+    <a href="/" class="logo" aria-label="Evade Client home"><img src="/assets/logo-mark.svg" alt="" width="32" height="32"><span><span class="wordmark">EVADE</span> <span class="logo-tag">CLIENT</span></span></a>
     <div class="nav-links">
       <a href="/">Home</a>
       <a href="/features">Features</a>
       <a href="/clips" class="on" aria-current="page">Clips</a>
-      <a href="/download">Download</a>
       <a href="/docs">Docs</a>
       <a href="/changelog">Changelog</a>
       <a href="/showcase">Showcase</a>
@@ -50,6 +50,7 @@
     </div>
     <div class="nav-right">
       <a href="/changelog" class="nav-ver" title="What's new in v3.5.1">v3.5.1</a>
+      <button class="nav-search" type="button" id="searchBtn" aria-label="Search the site, Ctrl K" aria-keyshortcuts="Control+K Meta+K" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="nav-search-k" aria-hidden="true">Ctrl K</span></button>
       <a href="/download" class="btn btn-red btn-sm">Download</a>
       <button class="burger" id="burger" aria-label="Open menu" aria-expanded="false" aria-controls="mobileMenu"><span></span></button>
     </div>
@@ -58,13 +59,13 @@
     <a href="/">Home</a>
     <a href="/features">Features</a>
     <a href="/clips" class="on" aria-current="page">Clips</a>
-    <a href="/download">Download</a>
     <a href="/docs">Docs</a>
     <a href="/changelog">Changelog</a>
     <a href="/showcase">Showcase</a>
     <a href="/faq">FAQ</a>
     <a href="/shop">Cosmetics</a>
     <div class="mm-more">
+      <button type="button" class="mm-search" data-open-search>Search the site</button>
       <a href="/discord">Discord</a>
     </div>
     <a href="/download" class="btn btn-red btn-lg mm-dl">Download Evade</a>
@@ -83,17 +84,19 @@
     <a class="btn btn-ghost btn-lg" href="/download">macOS / Linux</a>
     <a class="btn btn-ghost btn-lg" href="https://clips.evadeclient.com">Open clips.evadeclient.com &rarr;</a>
   </div>
-  <p class="cta-meta rv d3">Evade Clips is the Clips section of the Evade Launcher: one download for the client and Clips. Close the launcher and it keeps instant replay running in the tray. Windows: the launcher uses the Java 21 the Minecraft Launcher installs (open it once first, or install Java 21), and ffmpeg is fetched with Evade Client. macOS/Linux: Java 21 and ffmpeg (<span class="mono">brew install ffmpeg</span> or your package manager).<br>Already have the separate app? The launcher takes over its clips and settings. The older standalone app is legacy and will be removed in a later release; it's only for people who can't use the launcher: <a href="/downloads/Evade-Clips.exe?v=42a27ca049" class="link-inline" download>Evade-Clips.exe</a> (4457 KB) and <a href="/downloads/EvadeClips.jar?v=d53d690315" class="link-inline" download>EvadeClips.jar</a> (4345 KB), checksums on the <a href="/download#verify" class="link-inline">download page</a>. On macOS and Linux, use the launcher's .jar from the <a href="/download" class="link-inline">download page</a>.</p>
+  <p class="cta-meta rv d3">One download for Evade Client and Clips: Clips is a section of the Evade Launcher, and keeps instant replay running in the tray. Windows needs Java 21; macOS and Linux need Java 21 and ffmpeg.</p>
+  <details class="cta-more rv d3"><summary>Requirements and the old standalone app</summary><p>Evade Clips is the Clips section of the Evade Launcher: one download for the client and Clips. Close the launcher and it keeps instant replay running in the tray. Windows: the launcher uses the Java 21 the Minecraft Launcher installs (open it once first, or install Java 21), and ffmpeg is fetched with Evade Client. macOS/Linux: Java 21 and ffmpeg (<span class="mono">brew install ffmpeg</span> or your package manager).<br>Already have the separate app? The launcher takes over its clips and settings. The older standalone app is legacy and will be removed in a later release; it's only for people who can't use the launcher: <a href="/downloads/Evade-Clips.exe?v=42a27ca049" class="link-inline" download>Evade-Clips.exe</a> (4457 KB) and <a href="/downloads/EvadeClips.jar?v=d53d690315" class="link-inline" download>EvadeClips.jar</a> (4345 KB), checksums on the <a href="/download#verify" class="link-inline">download page</a>. On macOS and Linux, use the launcher's .jar from the <a href="/download" class="link-inline">download page</a>.</p></details>
 </header>
 
-<section class="wrap">
+<section class="wrap" aria-labelledby="clips-shots-h">
+  <h2 class="sr-only" id="clips-shots-h">A look inside Evade Clips</h2>
   <div class="shots">
-    <div class="card shot-card w3 rv">
-      <div class="img"><img src="/assets/clips-library.webp" alt="The Evade Clips library" width="1440" height="900" loading="lazy"></div>
+    <div class="card shot-card w3 rv now">
+      <div class="img"><img src="/assets/clips-library.webp" alt="The Evade Clips library" width="1440" height="900" loading="lazy" srcset="/assets/clips-library-half.webp 720w, /assets/clips-library.webp 1440w" sizes="auto, 100vw"></div>
       <div class="txt"><span class="tag">Library</span><h3>Every clip, searchable</h3><p>Hover to scrub through a clip. Filter by tag or favorite. Favorites are locked, so a bulk cleanup can't delete them.</p></div>
     </div>
     <div class="card shot-card w3 rv d1">
-      <div class="img"><img src="/assets/clips-editor.webp" alt="The Evade Clips editor" width="1440" height="900" loading="lazy"></div>
+      <div class="img"><img src="/assets/clips-editor.webp" alt="The Evade Clips editor" width="1440" height="900" loading="lazy" srcset="/assets/clips-editor-half.webp 720w, /assets/clips-editor.webp 1440w" sizes="auto, 100vw"></div>
       <div class="txt"><span class="tag">Editor</span><h3>Edit without another app</h3><p>Speed ramps, auto-captions, zoom keyframes, effects with sounds, one-click vertical for TikTok and Shorts, presets and montages.</p></div>
     </div>
   </div>
@@ -106,18 +109,18 @@
     <p>Everything runs on your PC, while you play Minecraft with Evade Client. It doesn't record other games. Nothing is uploaded unless you share it.</p>
   </div>
   <div class="steps">
-    <div class="card step rv"><h4>Instant replay</h4><p>The last 15 s to 10 min of Minecraft, ready whenever Evade Client is open. Saving is instant because nothing is re-encoded. Encoding runs on your graphics card's video chip where supported (NVENC, AMF and Quick Sync on Windows; VideoToolbox on macOS; VA-API on Linux), so it works on NVIDIA, AMD, Intel and Apple without a vendor app.</p></div>
-    <div class="card step rv d1"><h4>Auto-clips</h4><p>Kills, multi-kills, totem pops, wins and advancements (deaths too, if you turn them on), sent by the Clips mod in Evade Client. Events close together become one clip.</p></div>
-    <div class="card step rv d2"><h4>Hands-free</h4><p><span class="kbd">F8</span> saves a clip, <span class="kbd">F9</span> starts or stops a full recording and <span class="kbd">F7</span> drops a marker (change the keys in Settings). The hotkeys work while the game has focus because Clips listens for those keys system-wide; it reacts only to the keys you assign and never records or stores anything else you type. Or turn on voice commands in Settings (a one-time 70 MB download) and say &ldquo;clip that&rdquo; (or &ldquo;clip it&rdquo;, &ldquo;save clip&rdquo;, &ldquo;save that&rdquo;), &ldquo;start recording&rdquo;, &ldquo;stop recording&rdquo; or &ldquo;mark that&rdquo;. Speech is recognised offline on your PC, and only commands count, not chat.</p></div>
-    <div class="card step rv d3"><h4>Full sessions</h4><p>Record whole sessions while the replay buffer keeps running. Every kill, pop and death is a named marker on the timeline.</p></div>
-    <div class="card step rv"><h4>Separate audio</h4><p>Game, mic and voice chat each record to their own track, so you can turn your voice or your friends' voices down later.</p></div>
-    <div class="card step rv d1"><h4>Small files</h4><p>Hard bitrate ceilings and HEVC: on the default Balanced setting, a busy minute of 1080p60 stays under 70 MB (about 40 MB with HEVC). Discord exports always fit in 10 MB.</p></div>
-    <div class="card step rv d2"><h4>Share links</h4><p>Links that play inside Discord, with no watermark, ads or expiry. Private clips get a secret link of their own and never show a preview.</p></div>
-    <div class="card step rv d3"><h4>Your phone</h4><p>Scan a QR code to see your shared clips on your phone, and upload videos from it straight into your library. Treat that code like a password.</p></div>
-    <div class="card step rv"><h4>Session recap</h4><p>One button in the library turns the day's auto-clips (kills, pops and wins) into one captioned video, landscape or vertical for TikTok and Shorts, with a share link if you want one.</p></div>
-    <div class="card step rv d1"><h4>From 3D Replay</h4><p>Renders from Evade's <a href="/docs#replay" class="link-inline">3D Replay</a> land in your Evade Clips library. Queue several (Replays &rarr; Queue render) to run one after another, each with its own share link if you like.</p></div>
-    <div class="card step rv d2"><h4>25 GB to share, free</h4><p>Shared videos get 25 GB per PC (thumbnails and clips on your PC don't count). When it's full, new shares wait until you stop sharing older ones; nothing is deleted for you. There's no paid tier.</p></div>
-    <div class="card step rv d3"><h4>Server-safe</h4><p>Evade Clips only records what's on your screen, so it shows nothing you didn't already see. Servers can switch off the Clips mod like any Evade mod; then auto-clips stop there and clips you've saved stay on your PC.</p></div>
+    <div class="card step rv"><h3>Instant replay</h3><p>The last 15 s to 10 min of Minecraft, ready whenever Evade Client is open. Saving is instant because nothing is re-encoded. Encoding runs on your graphics card's video chip where supported (NVENC, AMF and Quick Sync on Windows; VideoToolbox on macOS; VA-API on Linux), so it works on NVIDIA, AMD, Intel and Apple without a vendor app.</p></div>
+    <div class="card step rv d1"><h3>Auto-clips</h3><p>Kills, multi-kills, totem pops, wins and advancements (deaths too, if you turn them on), sent by the Clips mod in Evade Client. Events close together become one clip.</p></div>
+    <div class="card step rv d2"><h3>Hands-free</h3><p><span class="kbd">F8</span> saves a clip, <span class="kbd">F9</span> starts or stops a full recording and <span class="kbd">F7</span> drops a marker (change the keys in Settings). The hotkeys work while the game has focus because Clips listens for those keys system-wide; it reacts only to the keys you assign and never records or stores anything else you type. Or turn on voice commands in Settings (a one-time 70 MB download) and say &ldquo;clip that&rdquo; (or &ldquo;clip it&rdquo;, &ldquo;save clip&rdquo;, &ldquo;save that&rdquo;), &ldquo;start recording&rdquo;, &ldquo;stop recording&rdquo; or &ldquo;mark that&rdquo;. Speech is recognised offline on your PC, and only commands count, not chat.</p></div>
+    <div class="card step rv d3"><h3>Full sessions</h3><p>Record whole sessions while the replay buffer keeps running. Every kill, pop and death is a named marker on the timeline.</p></div>
+    <div class="card step rv"><h3>Separate audio</h3><p>Game, mic and voice chat each record to their own track, so you can turn your voice or your friends' voices down later.</p></div>
+    <div class="card step rv d1"><h3>Small files</h3><p>Hard bitrate ceilings and HEVC: on the default Balanced setting, a busy minute of 1080p60 stays under 70 MB (about 40 MB with HEVC). Discord exports always fit in 10 MB.</p></div>
+    <div class="card step rv d2"><h3>Share links</h3><p>Links that play inside Discord, with no watermark, ads or expiry. Private clips get a secret link of their own and never show a preview.</p></div>
+    <div class="card step rv d3"><h3>Your phone</h3><p>Scan a QR code to see your shared clips on your phone, and upload videos from it straight into your library. Treat that code like a password.</p></div>
+    <div class="card step rv"><h3>Session recap</h3><p>One button in the library turns the day's auto-clips (kills, pops and wins) into one captioned video, landscape or vertical for TikTok and Shorts, with a share link if you want one.</p></div>
+    <div class="card step rv d1"><h3>From 3D Replay</h3><p>Renders from Evade's <a href="/docs#replay" class="link-inline">3D Replay</a> land in your Evade Clips library. Queue several (Replays &rarr; Queue render) to run one after another, each with its own share link if you like.</p></div>
+    <div class="card step rv d2"><h3>25 GB to share, free</h3><p>Shared videos get 25 GB per PC (thumbnails and clips on your PC don't count). When it's full, new shares wait until you stop sharing older ones; nothing is deleted for you. There's no paid tier.</p></div>
+    <div class="card step rv d3"><h3>Server-safe</h3><p>Evade Clips only records what's on your screen, so it shows nothing you didn't already see. Servers can switch off the Clips mod like any Evade mod; then auto-clips stop there and clips you've saved stay on your PC.</p></div>
   </div>
   <p class="note rv">Without Evade Clips running, the Clips mod's built-in recorder still saves the last 10&ndash;120 seconds to an MP4 (480p&ndash;1080p), but <b>with no sound</b>. How it captures: Windows records the monitor Minecraft is on with Desktop Duplication (or the Minecraft window itself if that isn't available); Linux the window's area of the X11 screen; macOS the main screen. Phone or console clips: save the Xbox or PlayStation capture to your phone, then upload it from your phone gallery; videos already on your PC can be dragged into the library.</p>
 </section>
@@ -130,23 +133,23 @@
   </div>
   <div class="shots">
     <div class="card shot-card w3 rv">
-      <div class="img"><img src="/assets/clips-editor-effects.webp" alt="Effects and sounds in the editor" width="1440" height="900" loading="lazy"></div>
+      <div class="img"><img src="/assets/clips-editor-effects.webp" alt="Effects and sounds in the editor" width="1440" height="900" loading="lazy" srcset="/assets/clips-editor-effects-half.webp 720w, /assets/clips-editor-effects.webp 1440w" sizes="auto, 100vw"></div>
       <div class="txt"><span class="tag">Effects</span><h3>Shake, punch, flash, hitmarker</h3><p>Built-in sounds or your own, added at the playhead or anywhere on the timeline with a right-click. Speed ramps ease in and out of slow motion.</p></div>
     </div>
     <div class="card shot-card w3 rv d1">
-      <div class="img"><img src="/assets/clips-editor-frame.webp" alt="Facecam-on-top vertical layout" width="1440" height="900" loading="lazy"></div>
+      <div class="img"><img src="/assets/clips-editor-frame.webp" alt="Facecam-on-top vertical layout" width="1440" height="900" loading="lazy" srcset="/assets/clips-editor-frame-half.webp 720w, /assets/clips-editor-frame.webp 1440w" sizes="auto, 100vw"></div>
       <div class="txt"><span class="tag">Vertical</span><h3>Facecam on top, gameplay below</h3><p>One-click 9:16 for TikTok, Reels and Shorts: crop, blurred background, or a split with your facecam over the action.</p></div>
     </div>
   </div>
   <div class="steps" style="margin-top:18px">
-    <div class="card step rv"><h4>Speed ramps</h4><p>Ease into slow motion on a kill and back out. Frame blending or optical flow makes new in-between frames, so slow-mo stays smooth.</p></div>
-    <div class="card step rv d1"><h4>Auto-captions</h4><p>Speech to text on your PC: one word at a time that pops in, short phrases, or subtitles. Fix any word with a click.</p></div>
-    <div class="card step rv d2"><h4>Zoom &amp; pan</h4><p>Glide in on the kill feed, the crosshair or chat and back out. Keyframes ease smoothly from one to the next.</p></div>
-    <div class="card step rv d3"><h4>Blur areas</h4><p>Hide names, chat or coordinates: draw a box and pick blur, pixelate or black.</p></div>
-    <div class="card step rv"><h4>Presets</h4><p>Sniper ramp, Montage punch, TikTok facecam and more, applied at every marker. Save your own, send them as files, or browse the community's.</p></div>
-    <div class="card step rv d1"><h4>Sound library</h4><p>Hitmarker, boom, whoosh, air horn, riser and more built in. Drop your own sounds in a folder and they show up.</p></div>
-    <div class="card step rv d2"><h4>After Effects &amp; Premiere</h4><p>Export a project folder: cuts and speed ramps as time-remap keyframes (ready for Twixtor), zooms, captions, markers and every audio track.</p></div>
-    <div class="card step rv d3"><h4>Exports that fit</h4><p>Discord (always under 10 MB), TikTok and Shorts, YouTube 1080p60, GIF, or a lossless quick trim.</p></div>
+    <div class="card step rv"><h3>Speed ramps</h3><p>Ease into slow motion on a kill and back out. Frame blending or optical flow makes new in-between frames, so slow-mo stays smooth.</p></div>
+    <div class="card step rv d1"><h3>Auto-captions</h3><p>Speech to text on your PC: one word at a time that pops in, short phrases, or subtitles. Fix any word with a click.</p></div>
+    <div class="card step rv d2"><h3>Zoom &amp; pan</h3><p>Glide in on the kill feed, the crosshair or chat and back out. Keyframes ease smoothly from one to the next.</p></div>
+    <div class="card step rv d3"><h3>Blur areas</h3><p>Hide names, chat or coordinates: draw a box and pick blur, pixelate or black.</p></div>
+    <div class="card step rv"><h3>Presets</h3><p>Sniper ramp, Montage punch, TikTok facecam and more, applied at every marker. Save your own, send them as files, or browse the community's.</p></div>
+    <div class="card step rv d1"><h3>Sound library</h3><p>Hitmarker, boom, whoosh, air horn, riser and more built in. Drop your own sounds in a folder and they show up.</p></div>
+    <div class="card step rv d2"><h3>After Effects &amp; Premiere</h3><p>Export a project folder: cuts and speed ramps as time-remap keyframes (ready for Twixtor), zooms, captions, markers and every audio track.</p></div>
+    <div class="card step rv d3"><h3>Exports that fit</h3><p>Discord (always under 10 MB), TikTok and Shorts, YouTube 1080p60, GIF, or a lossless quick trim.</p></div>
   </div>
 </section>
 
@@ -157,10 +160,10 @@
     <p>Evade Clips is part of the Evade Launcher, so it's there as soon as Evade Client is.</p>
   </div>
   <div class="steps">
-    <div class="card step rv"><h4>Install once</h4><p>The <a href="/download" class="link-inline">Evade Launcher</a> installs the client; Clips is built in.</p></div>
-    <div class="card step rv d1"><h4>Play</h4><p>Evade Client starts the launcher in the tray with Minecraft, so instant replay is running before your first fight.</p></div>
-    <div class="card step rv d2"><h4>Clip</h4><p><span class="kbd">F8</span>, <span class="mono">.clip</span> (or <span class="mono">.clips save</span>), &ldquo;clip that&rdquo;, or automatic: kills, pops, wins and advancements. You'll see a pop-up in game.</p></div>
-    <div class="card step rv d3"><h4>Edit &amp; share</h4><p><span class="mono">.clips last</span> opens your newest clip in the editor. One click gives you a link for Discord.</p></div>
+    <div class="card step rv"><h3>Install once</h3><p>The <a href="/download" class="link-inline">Evade Launcher</a> installs the client; Clips is built in.</p></div>
+    <div class="card step rv d1"><h3>Play</h3><p>Evade Client starts the launcher in the tray with Minecraft, so instant replay is running before your first fight.</p></div>
+    <div class="card step rv d2"><h3>Clip</h3><p><span class="kbd">F8</span>, <span class="mono">.clip</span> (or <span class="mono">.clips save</span>), &ldquo;clip that&rdquo;, or automatic: kills, pops, wins and advancements. You'll see a pop-up in game.</p></div>
+    <div class="card step rv d3"><h3>Edit &amp; share</h3><p><span class="mono">.clips last</span> opens your newest clip in the editor. One click gives you a link for Discord.</p></div>
   </div>
 </section>
 
@@ -202,20 +205,20 @@
   <div class="foot-big" aria-hidden="true">EVADE</div>
   <div class="wrap foot">
     <div>
-      <a href="/" class="logo" aria-label="Evade Client home"><img src="/assets/logo-mark.svg" alt="" width="32" height="32"><span><span class="wordmark">EVADE</span><span class="logo-tag">CLIENT</span></span></a>
+      <a href="/" class="logo" aria-label="Evade Client home"><img src="/assets/logo-mark.svg" alt="" width="32" height="32"><span><span class="wordmark">EVADE</span> <span class="logo-tag">CLIENT</span></span></a>
       <p>A free Fabric client for Minecraft 26.3 and 1.21.11. NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT. Minecraft is a trademark of Mojang Studios. Always follow the rules of the servers you play on.</p>
     </div>
     <div class="foot-cols">
-      <div><h5>Client</h5><a href="/features">Features</a><a href="/showcase">Showcase</a><a href="/docs">Docs</a><a href="/changelog">Changelog</a><a href="/changelog.xml">Changelog RSS</a></div>
-      <div><h5>Get Evade</h5><a href="/download">Download</a><a href="/download#install">Install guide</a><a href="/download#verify">Check a download</a><a href="/clips">Evade Clips</a><a href="https://clips.evadeclient.com">clips.evadeclient.com</a></div>
-      <div><h5>Cosmetics</h5><a href="/shop">All cosmetics (free)</a><a href="/press">Press kit</a></div>
-      <div><h5>Help</h5><a href="/faq">FAQ</a><a href="/faq#update">Updating</a><a href="/servers">Servers</a><a href="/discord">Discord</a><a href="mailto:privacy@evadeclient.com">Contact</a></div>
+      <div><h2 class="foot-h">Client</h2><a href="/features">Features</a><a href="/showcase">Showcase</a><a href="/docs">Docs</a><a href="/changelog">Changelog</a><a href="/changelog.xml">Changelog RSS</a></div>
+      <div><h2 class="foot-h">Get Evade</h2><a href="/download">Download</a><a href="/download#install">Install guide</a><a href="/download#verify">Check a download</a><a href="/clips">Evade Clips</a><a href="https://clips.evadeclient.com">clips.evadeclient.com</a></div>
+      <div><h2 class="foot-h">Cosmetics</h2><a href="/shop">All cosmetics (free)</a><a href="/press">Press kit</a></div>
+      <div><h2 class="foot-h">Help</h2><a href="/faq">FAQ</a><a href="/faq#update">Updating</a><a href="/servers">Servers</a><a href="/discord">Discord</a><a href="mailto:privacy@evadeclient.com">Contact</a></div>
     </div>
   </div>
   <div class="wrap foot-bottom"><span>&copy; 2026 Evade Client &middot; Made and run by the Evade Team &middot; <a href="mailto:privacy@evadeclient.com">privacy@evadeclient.com</a> &middot; <a href="/privacy">Privacy</a></span><span>v3.5.1 &middot; Minecraft 26.3 and 1.21.11 &middot; Fabric</span></div>
 </footer>
 
 <div class="toast" id="toast" role="status" aria-live="polite"><span id="toastText">Download started. Open it and click <b>Install</b>.</span></div>
-<script src="/assets/site.js?v=08a9bf8d51" defer onerror="document.documentElement.classList.remove('js')"></script>
+<script src="/assets/site.js?v=2ce77aa46b" defer onerror="document.documentElement.classList.remove('js')"></script>
 </body>
 </html>

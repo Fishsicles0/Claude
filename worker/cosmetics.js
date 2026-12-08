@@ -356,7 +356,15 @@ async function cosmeticsApi(req, env, url, store, op) {
   if (op === "catalog") {
     if (req.method !== "GET") throw new CosError(405, "use GET");
     const cat = await loadCatalog(env);
-    return json({ version: cat.version, items: cat.items.map(publicItem) }, 200, { "cache-control": "public, max-age=300" });
+    // An ETag from the body itself, so a browser (or the game) that already has this catalogue gets a 304 instead of
+    // the whole ~80 KB again after the five minutes; a day of stale-while-revalidate keeps repeat shop visits instant.
+    const body = JSON.stringify({ version: cat.version, items: cat.items.map(publicItem) });
+    const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(body)));
+    const etag = '"' + [...digest.slice(0, 12)].map((b) => b.toString(16).padStart(2, "0")).join("") + '"';
+    const headers = { ...HEADERS, "cache-control": "public, max-age=300, stale-while-revalidate=86400", etag };
+    const seen = (req.headers.get("if-none-match") || "").split(",").map((t) => t.trim().replace(/^W\//, ""));
+    if (seen.includes(etag)) return new Response(null, { status: 304, headers });
+    return new Response(body, { status: 200, headers });
   }
   if (op === "players") {
     if (req.method !== "GET") throw new CosError(405, "use GET");

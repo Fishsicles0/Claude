@@ -6,29 +6,30 @@
 <title>Changelog · Evade Client</title>
 <meta name="description" content="What changed in each Evade Client release, newest first: new mods, launcher and Evade Clips updates, fixes, and what each version needs.">
 <meta name="theme-color" content="#050506">
+<meta name="color-scheme" content="dark">
 <link rel="canonical" href="https://evadeclient.com/changelog">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Evade Client">
 <meta property="og:title" content="Changelog · Evade Client">
 <meta property="og:description" content="What changed in each Evade Client release, newest first: new mods, launcher and Evade Clips updates, fixes, and what each version needs.">
 <meta property="og:url" content="https://evadeclient.com/changelog">
-<meta property="og:image" content="https://evadeclient.com/assets/og.png?v=e2de1638fe">
+<meta property="og:image" content="https://evadeclient.com/assets/og.png?v=5ab8b4f624">
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Evade Client: free, server-safe quality of life for Minecraft 26.3 and 1.21.11">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="https://evadeclient.com/assets/og.png?v=e2de1638fe">
+<meta name="twitter:image" content="https://evadeclient.com/assets/og.png?v=5ab8b4f624">
 <meta name="twitter:image:alt" content="Evade Client: free, server-safe quality of life for Minecraft 26.3 and 1.21.11">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="alternate" type="application/rss+xml" title="Evade Client changelog" href="/changelog.xml">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Sora:wght@600;700;800&family=Chakra+Petch:ital,wght@1,700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/site.css?v=25d1cadb7d">
-<script>document.documentElement.classList.add("js")</script>
+<link rel="manifest" href="/site.webmanifest">
+<link rel="preload" href="/assets/font-inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/font-sora-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/site.css?v=19a5ab1a1a">
+<script>(function(d,n){d.classList.add("js");var u=n.userAgent,p=(n.userAgentData&&n.userAgentData.platform)||n.platform||"",m=/Mac/i.test(p)||/Macintosh/.test(u);d.dataset.os=/iPhone|iPad|iPod|Android/i.test(u)||(m&&n.maxTouchPoints>1)?"phone":m?"mac":/Linux|X11/i.test(p+u)?"linux":"windows"})(document.documentElement,navigator)</script>
 </head>
 <body data-page="changelog">
 <a class="sr-only" href="#main">Skip to content</a>
@@ -36,12 +37,11 @@
 
 <nav class="top" id="top">
   <div class="wrap nav-in">
-    <a href="/" class="logo" aria-label="Evade Client home"><img src="/assets/logo-mark.svg" alt="" width="32" height="32"><span><span class="wordmark">EVADE</span><span class="logo-tag">CLIENT</span></span></a>
+    <a href="/" class="logo" aria-label="Evade Client home"><img src="/assets/logo-mark.svg" alt="" width="32" height="32"><span><span class="wordmark">EVADE</span> <span class="logo-tag">CLIENT</span></span></a>
     <div class="nav-links">
       <a href="/">Home</a>
       <a href="/features">Features</a>
       <a href="/clips">Clips</a>
-      <a href="/download">Download</a>
       <a href="/docs">Docs</a>
       <a href="/changelog" class="on" aria-current="page">Changelog</a>
       <a href="/showcase">Showcase</a>
@@ -50,6 +50,7 @@
     </div>
     <div class="nav-right">
       <a href="/changelog" class="nav-ver" title="What's new in v3.5.1">v3.5.1</a>
+      <button class="nav-search" type="button" id="searchBtn" aria-label="Search the site, Ctrl K" aria-keyshortcuts="Control+K Meta+K" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="nav-search-k" aria-hidden="true">Ctrl K</span></button>
       <a href="/download" class="btn btn-red btn-sm">Download</a>
       <button class="burger" id="burger" aria-label="Open menu" aria-expanded="false" aria-controls="mobileMenu"><span></span></button>
     </div>
@@ -58,13 +59,13 @@
     <a href="/">Home</a>
     <a href="/features">Features</a>
     <a href="/clips">Clips</a>
-    <a href="/download">Download</a>
     <a href="/docs">Docs</a>
     <a href="/changelog" class="on" aria-current="page">Changelog</a>
     <a href="/showcase">Showcase</a>
     <a href="/faq">FAQ</a>
     <a href="/shop">Cosmetics</a>
     <div class="mm-more">
+      <button type="button" class="mm-search" data-open-search>Search the site</button>
       <a href="/discord">Discord</a>
     </div>
     <a href="/download" class="btn btn-red btn-lg mm-dl">Download Evade</a>
@@ -79,17 +80,10 @@
 </header>
 
 <section class="wrap page-body">
+  <nav class="faq-nav log-nav" aria-label="Releases"><a href="#clips-1.3.0">Clips 1.3.0</a><a href="#v3.5.1">v3.5.1</a><a href="#v3.5.0">v3.5.0</a><a href="#v3.4.0">v3.4.0</a><a href="#v3.3.1">v3.3.1</a><a href="#v3.3.0">v3.3.0</a><a href="#v3.2.1">v3.2.1</a><a href="#v3.2.0">v3.2.0</a><a href="#v3.1.8">v3.1.8</a><a href="#v3.1.7">v3.1.7</a><a href="#v3.1.6">v3.1.6</a><a href="#v3.1.5">v3.1.5</a><a href="#v3.1.4">v3.1.4</a><a href="#v3.1.1">v3.1.1</a><a href="#v3.1.0">v3.1.0</a><a href="#v3.0.3">v3.0.3</a><a href="#v3.0.2">v3.0.2</a><a href="#v3.0.1">v3.0.1</a><a href="#v3.0.0">v3.0.0</a><a href="#v2.9.2">v2.9.2</a><a href="#v2.9.1">v2.9.1</a><a href="#v2.9.0">v2.9.0</a><a href="#v2.8.0">v2.8.0</a><a href="#v2.7.1">v2.7.1</a><a href="#v2.7.0">v2.7.0</a><a href="#v2.6.1">v2.6.1</a><a href="#v2.6.0">v2.6.0</a><a href="#v2.5.1">v2.5.1</a><a href="#v2.5.0">v2.5.0</a><a href="#v2.4.0">v2.4.0</a><a href="#v2.3.0">v2.3.0</a><a href="#v2.2.0">v2.2.0</a><a href="#v2.1.0">v2.1.0</a><a href="#v2.0.1">v2.0.1</a><a href="#v2.0.0">v2.0.0</a><a href="#v1.18.1">v1.1 &amp;ndash; v1.18</a><a href="#v1.0.0">v0.1 &amp;ndash; v1.0</a></nav>
   <div class="log">
-    <article class="card rel rv" id="launcher-2.13.1" data-pill="Game starts again">
-      <div class="rel-head"><h2>Evade Launcher 2.13.1</h2><span class="pill-sm">Latest</span><time datetime="2026-12-08">8 Dec 2026</time></div>
-      <p class="rel-sum">A quick fix: if Minecraft stopped at start after Play updated your mods on 8 December, update the launcher and press Play again.</p>
-      <ul>
-        <li><b>Game starts again with FPS mods:</b> a new Sodium came out that Sodium Extra doesn't accept yet, and players with FPS mods on and shaders off got both. Play now installs the Sodium build Iris and Sodium Extra are made for.</li>
-        <li><b>Safety net:</b> before installing, the launcher checks that every bundled mod accepts the others' versions, and leaves out one that doesn't (it tells you which) until a matching build is out, so a mod update can't stop the game again.</li>
-      </ul>
-    </article>
-    <article class="card rel rv" id="clips-1.3.0" data-pill="Clips stays light">
-      <div class="rel-head"><h2>Evade Clips 1.3.0</h2><time datetime="2026-12-08">8 Dec 2026</time></div>
+    <article class="card rel rv now" id="clips-1.3.0" data-pill="Clips stays light">
+      <div class="rel-head"><h2>Evade Clips 1.3.0</h2><span class="pill-sm">Latest</span><time datetime="2026-12-08">8 Dec 2026</time></div>
       <p class="rel-sum">Evade Clips can no longer slow your PC down, replays keep moving on every PC, and setting it up is much easier. Comes with Evade Launcher 2.13.0.</p>
       <ul>
         <li><b>No more memory leak:</b> when a sound source (game, mic or voice chat) lagged or stopped, instant replay kept every video frame in memory, up to tens of gigabytes, and the whole PC lagged. Video no longer waits on sound, a sound source that stops is left out for 10 minutes (Clips tells you), and the recorder restarts by itself if it ever passes a hard memory limit.</li>
@@ -568,20 +562,20 @@
   <div class="foot-big" aria-hidden="true">EVADE</div>
   <div class="wrap foot">
     <div>
-      <a href="/" class="logo" aria-label="Evade Client home"><img src="/assets/logo-mark.svg" alt="" width="32" height="32"><span><span class="wordmark">EVADE</span><span class="logo-tag">CLIENT</span></span></a>
+      <a href="/" class="logo" aria-label="Evade Client home"><img src="/assets/logo-mark.svg" alt="" width="32" height="32"><span><span class="wordmark">EVADE</span> <span class="logo-tag">CLIENT</span></span></a>
       <p>A free Fabric client for Minecraft 26.3 and 1.21.11. NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT. Minecraft is a trademark of Mojang Studios. Always follow the rules of the servers you play on.</p>
     </div>
     <div class="foot-cols">
-      <div><h5>Client</h5><a href="/features">Features</a><a href="/showcase">Showcase</a><a href="/docs">Docs</a><a href="/changelog">Changelog</a><a href="/changelog.xml">Changelog RSS</a></div>
-      <div><h5>Get Evade</h5><a href="/download">Download</a><a href="/download#install">Install guide</a><a href="/download#verify">Check a download</a><a href="/clips">Evade Clips</a><a href="https://clips.evadeclient.com">clips.evadeclient.com</a></div>
-      <div><h5>Cosmetics</h5><a href="/shop">All cosmetics (free)</a><a href="/press">Press kit</a></div>
-      <div><h5>Help</h5><a href="/faq">FAQ</a><a href="/faq#update">Updating</a><a href="/servers">Servers</a><a href="/discord">Discord</a><a href="mailto:privacy@evadeclient.com">Contact</a></div>
+      <div><h2 class="foot-h">Client</h2><a href="/features">Features</a><a href="/showcase">Showcase</a><a href="/docs">Docs</a><a href="/changelog">Changelog</a><a href="/changelog.xml">Changelog RSS</a></div>
+      <div><h2 class="foot-h">Get Evade</h2><a href="/download">Download</a><a href="/download#install">Install guide</a><a href="/download#verify">Check a download</a><a href="/clips">Evade Clips</a><a href="https://clips.evadeclient.com">clips.evadeclient.com</a></div>
+      <div><h2 class="foot-h">Cosmetics</h2><a href="/shop">All cosmetics (free)</a><a href="/press">Press kit</a></div>
+      <div><h2 class="foot-h">Help</h2><a href="/faq">FAQ</a><a href="/faq#update">Updating</a><a href="/servers">Servers</a><a href="/discord">Discord</a><a href="mailto:privacy@evadeclient.com">Contact</a></div>
     </div>
   </div>
   <div class="wrap foot-bottom"><span>&copy; 2026 Evade Client &middot; Made and run by the Evade Team &middot; <a href="mailto:privacy@evadeclient.com">privacy@evadeclient.com</a> &middot; <a href="/privacy">Privacy</a></span><span>v3.5.1 &middot; Minecraft 26.3 and 1.21.11 &middot; Fabric</span></div>
 </footer>
 
 <div class="toast" id="toast" role="status" aria-live="polite"><span id="toastText">Download started. Open it and click <b>Install</b>.</span></div>
-<script src="/assets/site.js?v=08a9bf8d51" defer onerror="document.documentElement.classList.remove('js')"></script>
+<script src="/assets/site.js?v=2ce77aa46b" defer onerror="document.documentElement.classList.remove('js')"></script>
 </body>
 </html>

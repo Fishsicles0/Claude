@@ -22,17 +22,15 @@ def save(img, out, q=84):
     img.save(f"{OUT}/{out}", "WEBP", quality=q, method=6)
     print(f"  {out:24} {img.size[0]}x{img.size[1]}  {os.path.getsize(f'{OUT}/{out})')//1024 if False else os.path.getsize(f'{OUT}/{out}')//1024} KB")
 
-# full-size assets: source screenshot -> webp name
+# full-size assets: source screenshot -> webp name. hud.webp and hud-editor.webp are not here: they come from the
+# SiteScenes run (a clean HUD with cooldowns and no FPS counter or test chat), see scripts/build-hud-shots.py.
 FULL = {
     "evade-menu":          "menu.webp",
     "evade-menu-settings": "menu-settings.webp",
-    "evade-hud-1080p":     "hud.webp",
-    "evade-hud-editor":    "hud-editor.webp",
     "evade-gui-cards":     "gui-cards.webp",
     "evade-gui-compact":   "gui-compact.webp",
     "evade-gui-list":      "gui-list.webp",
     "evade-profiles":      "gui-profiles.webp",
-    "evade-zoom":          "zoom.webp",
     "evade-theme-modern":   "theme-modern.webp",
     "evade-theme-midnight": "theme-midnight.webp",
     "evade-theme-oled":     "theme-oled.webp",
@@ -59,7 +57,8 @@ for src, out in TILES.items():
         img = img.resize((1280, round(img.height * 1280 / img.width)), Image.LANCZOS)
     save(img, out, q=82)
 
-# hero image: the menu, resized to the index hero's box
+# the menu at the launcher's banner size: not on the website, but installer/tools/hero-images.py makes the launcher's
+# Home banner from it
 menu = Image.open(latest("evade-menu")).convert("RGB")
 save(menu.resize((1420, 799), Image.LANCZOS), "menu-hero.webp")
 

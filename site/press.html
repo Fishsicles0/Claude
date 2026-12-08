@@ -6,29 +6,30 @@
 <title>Press kit · Evade Client</title>
 <meta name="description" content="Evade Client logos, colours and real screenshots for streamers, YouTubers and writers, with the facts to get right about the free Minecraft client.">
 <meta name="theme-color" content="#050506">
+<meta name="color-scheme" content="dark">
 <link rel="canonical" href="https://evadeclient.com/press">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Evade Client">
 <meta property="og:title" content="Press kit · Evade Client">
 <meta property="og:description" content="Evade Client logos, colours and real screenshots for streamers, YouTubers and writers, with the facts to get right about the free Minecraft client.">
 <meta property="og:url" content="https://evadeclient.com/press">
-<meta property="og:image" content="https://evadeclient.com/assets/og.png?v=e2de1638fe">
+<meta property="og:image" content="https://evadeclient.com/assets/og.png?v=5ab8b4f624">
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Evade Client: free, server-safe quality of life for Minecraft 26.3 and 1.21.11">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="https://evadeclient.com/assets/og.png?v=e2de1638fe">
+<meta name="twitter:image" content="https://evadeclient.com/assets/og.png?v=5ab8b4f624">
 <meta name="twitter:image:alt" content="Evade Client: free, server-safe quality of life for Minecraft 26.3 and 1.21.11">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="alternate" type="application/rss+xml" title="Evade Client changelog" href="/changelog.xml">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Sora:wght@600;700;800&family=Chakra+Petch:ital,wght@1,700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/site.css?v=25d1cadb7d">
-<script>document.documentElement.classList.add("js")</script>
+<link rel="manifest" href="/site.webmanifest">
+<link rel="preload" href="/assets/font-inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/font-sora-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/site.css?v=19a5ab1a1a">
+<script>(function(d,n){d.classList.add("js");var u=n.userAgent,p=(n.userAgentData&&n.userAgentData.platform)||n.platform||"",m=/Mac/i.test(p)||/Macintosh/.test(u);d.dataset.os=/iPhone|iPad|iPod|Android/i.test(u)||(m&&n.maxTouchPoints>1)?"phone":m?"mac":/Linux|X11/i.test(p+u)?"linux":"windows"})(document.documentElement,navigator)</script>
 </head>
 <body data-page="none">
 <a class="sr-only" href="#main">Skip to content</a>
@@ -36,12 +37,11 @@
 
 <nav class="top" id="top">
   <div class="wrap nav-in">
-    <a href="/" class="logo" aria-label="Evade Client home"><img src="/assets/logo-mark.svg" alt="" width="32" height="32"><span><span class="wordmark">EVADE</span><span class="logo-tag">CLIENT</span></span></a>
+    <a href="/" class="logo" aria-label="Evade Client home"><img src="/assets/logo-mark.svg" alt="" width="32" height="32"><span><span class="wordmark">EVADE</span> <span class="logo-tag">CLIENT</span></span></a>
     <div class="nav-links">
       <a href="/">Home</a>
       <a href="/features">Features</a>
       <a href="/clips">Clips</a>
-      <a href="/download">Download</a>
       <a href="/docs">Docs</a>
       <a href="/changelog">Changelog</a>
       <a href="/showcase">Showcase</a>
@@ -50,6 +50,7 @@
     </div>
     <div class="nav-right">
       <a href="/changelog" class="nav-ver" title="What's new in v3.5.1">v3.5.1</a>
+      <button class="nav-search" type="button" id="searchBtn" aria-label="Search the site, Ctrl K" aria-keyshortcuts="Control+K Meta+K" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="nav-search-k" aria-hidden="true">Ctrl K</span></button>
       <a href="/download" class="btn btn-red btn-sm">Download</a>
       <button class="burger" id="burger" aria-label="Open menu" aria-expanded="false" aria-controls="mobileMenu"><span></span></button>
     </div>
@@ -58,13 +59,13 @@
     <a href="/">Home</a>
     <a href="/features">Features</a>
     <a href="/clips">Clips</a>
-    <a href="/download">Download</a>
     <a href="/docs">Docs</a>
     <a href="/changelog">Changelog</a>
     <a href="/showcase">Showcase</a>
     <a href="/faq">FAQ</a>
     <a href="/shop">Cosmetics</a>
     <div class="mm-more">
+      <button type="button" class="mm-search" data-open-search>Search the site</button>
       <a href="/discord">Discord</a>
     </div>
     <a href="/download" class="btn btn-red btn-lg mm-dl">Download Evade</a>
@@ -79,8 +80,9 @@
 </header>
 
 <section class="wrap page-body">
+  <h2 class="sr-only">Logos</h2>
   <div class="press-grid">
-    <div class="card press-logo rv">
+    <div class="card press-logo rv now">
       <div class="press-art"><img src="/assets/logo-mark.svg" alt="The Evade E mark" width="120" height="120"></div>
       <h3>E mark</h3>
       <p>For avatars, icons and small sizes.</p>
@@ -118,11 +120,11 @@
     <p>Taken from Evade Client v3.5.1 and the Evade Launcher. Click one for the full-size image.</p>
   </div>
   <div class="gallery" style="margin-top:0">
-    <figure class="card rv" data-full="/assets/menu.webp" data-caption="The Evade menu (Right Shift)"><img src="/assets/menu.webp" alt="The Evade menu" width="1920" height="1080" loading="lazy"><figcaption><b>Menu</b> &middot; 1920 &times; 1080</figcaption></figure>
-    <figure class="card rv d1" data-full="/assets/hud.webp" data-caption="The in-game HUD"><img src="/assets/hud.webp" alt="The in-game HUD" width="1920" height="1080" loading="lazy"><figcaption><b>HUD</b> &middot; 1920 &times; 1080</figcaption></figure>
-    <figure class="card rv d2" data-full="/assets/hud-editor.webp" data-caption="The HUD editor"><img src="/assets/hud-editor.webp" alt="The HUD editor" width="1920" height="1080" loading="lazy"><figcaption><b>HUD editor</b> &middot; 1920 &times; 1080</figcaption></figure>
-    <figure class="card rv" data-full="/assets/launcher-home.webp" data-caption="The Evade Launcher"><img src="/assets/launcher-home.webp" alt="The Evade Launcher's Home page" width="1600" height="976" loading="lazy"><figcaption><b>Evade Launcher</b> &middot; 1600 &times; 976</figcaption></figure>
-    <figure class="card rv d1" data-full="/assets/clips-editor.webp" data-caption="The Evade Clips editor"><img src="/assets/clips-editor.webp" alt="The Evade Clips editor" width="1440" height="900" loading="lazy"><figcaption><b>Evade Clips editor</b> &middot; 1440 &times; 900</figcaption></figure>
+    <figure class="card rv" data-full="/assets/menu.webp" data-caption="The Evade menu (Right Shift)"><img src="/assets/menu.webp" alt="The Evade menu" width="1920" height="1080" loading="lazy" srcset="/assets/menu-half.webp 960w, /assets/menu.webp 1920w" sizes="auto, 100vw"><figcaption><b>Menu</b> &middot; 1920 &times; 1080</figcaption></figure>
+    <figure class="card rv d1" data-full="/assets/hud.webp" data-caption="The in-game HUD"><img src="/assets/hud.webp" alt="Evade's HUD in a meadow: compass, wind charge and ender pearl cooldown bars, coordinates, CPS, mod list, keystrokes and armour" width="1920" height="1080" loading="lazy" srcset="/assets/hud-half.webp 960w, /assets/hud.webp 1920w" sizes="auto, 100vw"><figcaption><b>HUD</b> &middot; 1920 &times; 1080</figcaption></figure>
+    <figure class="card rv d2" data-full="/assets/hud-editor.webp" data-caption="The HUD editor"><img src="/assets/hud-editor.webp" alt="The HUD editor over the game: every HUD element outlined, with Undo, Add widget, Layouts, grid and Done in its toolbar" width="1920" height="1080" loading="lazy" srcset="/assets/hud-editor-half.webp 960w, /assets/hud-editor.webp 1920w" sizes="auto, 100vw"><figcaption><b>HUD editor</b> &middot; 1920 &times; 1080</figcaption></figure>
+    <figure class="card rv" data-full="/assets/launcher-home.webp" data-caption="The Evade Launcher"><img src="/assets/launcher-home.webp" alt="The Evade Launcher's Home page" width="1600" height="976" loading="lazy" srcset="/assets/launcher-home-half.webp 800w, /assets/launcher-home.webp 1600w" sizes="auto, 100vw"><figcaption><b>Evade Launcher</b> &middot; 1600 &times; 976</figcaption></figure>
+    <figure class="card rv d1" data-full="/assets/clips-editor.webp" data-caption="The Evade Clips editor"><img src="/assets/clips-editor.webp" alt="The Evade Clips editor" width="1440" height="900" loading="lazy" srcset="/assets/clips-editor-half.webp 720w, /assets/clips-editor.webp 1440w" sizes="auto, 100vw"><figcaption><b>Evade Clips editor</b> &middot; 1440 &times; 900</figcaption></figure>
     <figure class="card rv d2" data-full="/assets/tile-world-map.webp" data-caption="The World Map"><img src="/assets/tile-world-map.webp" alt="The Evade World Map" width="854" height="480" loading="lazy"><figcaption><b>World Map</b></figcaption></figure>
   </div>
 
@@ -143,20 +145,20 @@
   <div class="foot-big" aria-hidden="true">EVADE</div>
   <div class="wrap foot">
     <div>
-      <a href="/" class="logo" aria-label="Evade Client home"><img src="/assets/logo-mark.svg" alt="" width="32" height="32"><span><span class="wordmark">EVADE</span><span class="logo-tag">CLIENT</span></span></a>
+      <a href="/" class="logo" aria-label="Evade Client home"><img src="/assets/logo-mark.svg" alt="" width="32" height="32"><span><span class="wordmark">EVADE</span> <span class="logo-tag">CLIENT</span></span></a>
       <p>A free Fabric client for Minecraft 26.3 and 1.21.11. NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT. Minecraft is a trademark of Mojang Studios. Always follow the rules of the servers you play on.</p>
     </div>
     <div class="foot-cols">
-      <div><h5>Client</h5><a href="/features">Features</a><a href="/showcase">Showcase</a><a href="/docs">Docs</a><a href="/changelog">Changelog</a><a href="/changelog.xml">Changelog RSS</a></div>
-      <div><h5>Get Evade</h5><a href="/download">Download</a><a href="/download#install">Install guide</a><a href="/download#verify">Check a download</a><a href="/clips">Evade Clips</a><a href="https://clips.evadeclient.com">clips.evadeclient.com</a></div>
-      <div><h5>Cosmetics</h5><a href="/shop">All cosmetics (free)</a><a href="/press">Press kit</a></div>
-      <div><h5>Help</h5><a href="/faq">FAQ</a><a href="/faq#update">Updating</a><a href="/servers">Servers</a><a href="/discord">Discord</a><a href="mailto:privacy@evadeclient.com">Contact</a></div>
+      <div><h2 class="foot-h">Client</h2><a href="/features">Features</a><a href="/showcase">Showcase</a><a href="/docs">Docs</a><a href="/changelog">Changelog</a><a href="/changelog.xml">Changelog RSS</a></div>
+      <div><h2 class="foot-h">Get Evade</h2><a href="/download">Download</a><a href="/download#install">Install guide</a><a href="/download#verify">Check a download</a><a href="/clips">Evade Clips</a><a href="https://clips.evadeclient.com">clips.evadeclient.com</a></div>
+      <div><h2 class="foot-h">Cosmetics</h2><a href="/shop">All cosmetics (free)</a><a href="/press">Press kit</a></div>
+      <div><h2 class="foot-h">Help</h2><a href="/faq">FAQ</a><a href="/faq#update">Updating</a><a href="/servers">Servers</a><a href="/discord">Discord</a><a href="mailto:privacy@evadeclient.com">Contact</a></div>
     </div>
   </div>
   <div class="wrap foot-bottom"><span>&copy; 2026 Evade Client &middot; Made and run by the Evade Team &middot; <a href="mailto:privacy@evadeclient.com">privacy@evadeclient.com</a> &middot; <a href="/privacy">Privacy</a></span><span>v3.5.1 &middot; Minecraft 26.3 and 1.21.11 &middot; Fabric</span></div>
 </footer>
 
 <div class="toast" id="toast" role="status" aria-live="polite"><span id="toastText">Download started. Open it and click <b>Install</b>.</span></div>
-<script src="/assets/site.js?v=08a9bf8d51" defer onerror="document.documentElement.classList.remove('js')"></script>
+<script src="/assets/site.js?v=2ce77aa46b" defer onerror="document.documentElement.classList.remove('js')"></script>
 </body>
 </html>

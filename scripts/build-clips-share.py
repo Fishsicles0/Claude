@@ -16,6 +16,7 @@ the two sites can't show different files or checksums for the same version.
 import hashlib
 import json
 import pathlib
+import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -42,7 +43,7 @@ dl = {"version": clips["version"], "windows": checked(clips["windows"], "Evade-C
 inst = {"windows": checked(site["installer"]["windows"], "Evade-Installer.exe"), "jar": checked(site["installer"]["jar"], "EvadeInstaller.jar")}
 
 LOGO = ('<img src="/assets/logo-mark.svg" alt="" width="32" height="32">'
-        '<span><span class="wordmark">EVADE</span><span class="logo-tag">CLIPS</span></span>')
+        '<span><span class="wordmark">EVADE</span> <span class="logo-tag">CLIPS</span></span>')
 NAV = [("#features", "Features"), ("#editor", "Editor"), ("/presets", "Presets"), ("#share", "Sharing"), ("#faq", "FAQ")]
 
 HEAD = """<!doctype html>
@@ -55,9 +56,8 @@ HEAD = """<!doctype html>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Sora:wght@600;700;800&family=Chakra+Petch:ital,wght@1,700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<link rel="preload" href="/assets/font-inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/font-sora-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/site.css?v=CSSV">
 <style>
 .clips-sums{padding:22px 24px}
@@ -100,9 +100,9 @@ FOOT = """</main>
       <p>Record, edit and share your Minecraft clips with Evade Client. Built into the Evade Launcher. Free, with no watermark and no ads.</p>
     </div>
     <div class="foot-cols">
-      <div><h5>Product</h5><a href="/#features">Features</a><a href="/#editor">Editor</a><a href="/presets">Presets</a><a href="/#share">Sharing</a></div>
-      <div><h5>Download</h5><a href="https://evadeclient.com/downloads/Evade-Installer.exe">Evade Launcher (Windows)</a><a href="https://evadeclient.com/download">macOS &amp; Linux</a><a href="/#checksums">Checksums</a></div>
-      <div><h5>Help</h5><a href="/#faq">FAQ</a><a href="/#report">Report a clip</a><a href="https://evadeclient.com/privacy#clips">Privacy</a><a href="https://evadeclient.com/clips">Evade Clips on evadeclient.com</a></div>
+      <div><h2 class="foot-h">Product</h2><a href="/#features">Features</a><a href="/#editor">Editor</a><a href="/presets">Presets</a><a href="/#share">Sharing</a></div>
+      <div><h2 class="foot-h">Download</h2><a href="https://evadeclient.com/downloads/Evade-Installer.exe">Evade Launcher (Windows)</a><a href="https://evadeclient.com/download">macOS &amp; Linux</a><a href="/#checksums">Checksums</a></div>
+      <div><h2 class="foot-h">Help</h2><a href="/#faq">FAQ</a><a href="/#report">Report a clip</a><a href="https://evadeclient.com/privacy#clips">Privacy</a><a href="https://evadeclient.com/clips">Evade Clips on evadeclient.com</a></div>
     </div>
   </div>
   <div class="wrap foot-bottom"><span>&copy; 2026 Evade Clips</span><span>vVERSION</span></div>
@@ -131,14 +131,36 @@ for k, v in {"{{VERSION}}": dl["version"], "{{SIZE_EXE}}": dl["windows"]["size"]
     body = body.replace(k, v)
 if "{{" in body:
     sys.exit("build-clips-share: unfilled placeholder in landing.html: " + body[body.index("{{"):][:40])
+
+
+def responsive(m: re.Match) -> str:
+    """Screenshots load lazily, and those the main site build gave a half-width copy (site/assets/NAME-half.webp,
+    synced by sync-assets.sh) get a srcset, so a phone fetches about a quarter of the bytes."""
+    tag = m.group(0)
+    if 'loading="lazy"' not in tag:
+        tag = tag[:-1].rstrip("/ ") + ' loading="lazy">'
+    name = re.search(r'src="/assets/([\w-]+)\.webp"', tag)
+    w = re.search(r'width="(\d+)"', tag)
+    if name and w and "srcset=" not in tag and (ROOT / "site" / "assets" / f"{name.group(1)}-half.webp").is_file():
+        n, full = name.group(1), int(w.group(1))
+        tag = tag[:-1] + f' srcset="/assets/{n}-half.webp {full // 2}w, /assets/{n}.webp {full}w" sizes="auto, 100vw">'
+    return tag
+
+
+body = re.sub(r'<img\b[^>]*src="/assets/clips-[^"]*"[^>]*>', responsive, body)
 desc = ("Evade Clips, built into the Evade Launcher, records Minecraft with Evade Client: instant replay, auto-clips, "
         "voice commands, a full editor and share links that play in Discord. Free, no watermark, no ads.")
 landing_head = (f'<meta name="description" content="{desc}">\n<link rel="canonical" href="https://clips.evadeclient.com/">\n'
                 '<meta property="og:type" content="website">\n<meta property="og:site_name" content="Evade Clips">\n'
                 '<meta property="og:title" content="Evade Clips: clip it, edit it, share it">\n'
                 f'<meta property="og:description" content="{desc}">\n<meta property="og:url" content="https://clips.evadeclient.com/">\n'
-                '<meta property="og:image" content="https://clips.evadeclient.com/assets/clips-editor.webp">\n'
-                '<meta name="twitter:card" content="summary_large_image">')
+                # A 1200x630 PNG on the main site: Discord, X, iMessage and Facebook all show PNG share pictures; some skip WebP.
+                '<meta property="og:image" content="https://evadeclient.com/assets/og-clips.png">\n'
+                '<meta property="og:image:type" content="image/png">\n<meta property="og:image:width" content="1200">\n'
+                '<meta property="og:image:height" content="630">\n'
+                '<meta property="og:image:alt" content="Evade Clips: instant replay, an editor and share links for Minecraft">\n'
+                '<meta name="twitter:card" content="summary_large_image">\n'
+                '<meta name="twitter:image" content="https://evadeclient.com/assets/og-clips.png">')
 landing = (top.replace("{{TITLE}}", "Evade Clips: clip it, edit it, share it").replace("{{HEAD}}", landing_head)
            + "\n" + body + bottom)
 

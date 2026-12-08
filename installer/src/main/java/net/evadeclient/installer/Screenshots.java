@@ -461,7 +461,20 @@ final class Screenshots {
         return i;
     }
 
+    /**
+     * The Home news cards: the two newest Evade Client releases from the website's own site/news.json when the
+     * repository has it (so the screenshots on evadeclient.com show the real headlines), else the samples below.
+     */
     static List<News.Entry> sampleNews() {
+        for (Path p : new Path[]{Paths.get("../site/news.json"), Paths.get("site/news.json")}) {
+            try {
+                if (!Files.isRegularFile(p)) continue;
+                List<News.Entry> real = new ArrayList<>();
+                for (News.Entry e : News.parse(InstallerCore.readJsonObject(p)))
+                    if (e.id().matches("v\\d.*") && real.size() < 2) real.add(new News.Entry(e.id().substring(1), e.id().substring(1), e.date(), e.summary(), e.items(), null));
+                if (real.size() == 2) return real;
+            } catch (RuntimeException ignored) { }
+        }
         return List.of(
                 new News.Entry(CLIENT, CLIENT, "30 Nov 2026", "Evade 3.1: the new look, finished.", List.of(
                         "Seven polish rounds on 3.0: a steadier HUD at every window size, calmer red and clearer names.",

@@ -2,12 +2,12 @@
 """Renders the Evade Clips screenshots used on evadeclient.com and clips.evadeclient.com from real Minecraft
 footage (filmed by scripts/film-footage.sh into build/footage).
 
-  1. The app's pages (library, editor, record, settings): EvadeClips.jar --screenshots with -Dclips.shots.footage,
+  1. The app's pages (library, editor and two editor tabs): EvadeClips.jar --screenshots with -Dclips.shots.footage,
      so the library, exports and live preview are all that footage.
   2. The phone gallery and a shared clip page: the footage uploaded to a local copy of the share server
      (wrangler dev --local), photographed with Playwright as an iPhone.
 
-Writes site/assets/clips-{library,editor,record,settings,phone-gallery,phone-clip}.webp.
+Writes site/assets/clips-{library,editor,editor-effects,editor-frame,phone-gallery,phone-clip}.webp.
 """
 import json
 import os
@@ -50,7 +50,7 @@ def app_pages():
         shutil.rmtree(OUT)
     run(["xvfb-run", "-a", "-s", "-screen 0 1600x1000x24", "java", f"-Dclips.shots.footage={FOOTAGE}",
          "-jar", str(ROOT / "clips" / "build" / "libs" / "EvadeClips.jar"), "--screenshots", str(OUT)], cwd=ROOT)
-    for n in ("library", "editor", "record", "settings", "editor-effects", "editor-frame", "editor-text"):
+    for n in ("library", "editor", "editor-effects", "editor-frame"):  # the ones the two sites show
         webp(OUT / f"{n}.png", n)
 
 
