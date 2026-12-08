@@ -33,9 +33,17 @@ public final class ScreenPass {
         return RenderSystem.getCompiledPipelineNullable(p) != null;
     }
 
-    /** 26.x compiles pipelines with the resource load (the 1.21.11 version waits for the first load's shader sources). */
+    private static boolean sourcesSeen;
+
+    /**
+     * Whether the first resource load has finished. Until then 26.x compiles pipelines through its loading-screen
+     * cache, which only has vanilla's shaders: compiling Evade's there fails and logs "Couldn't find source".
+     */
     public static boolean sourcesReady() {
-        return true;
+        if (sourcesSeen) return true;
+        var mc = net.minecraft.client.Minecraft.getInstance();
+        sourcesSeen = mc != null && mc.gui != null && mc.gui.overlay() == null && mc.getResourceManager() != null;
+        return sourcesSeen;
     }
 
     public static void draw(Supplier<String> label, RenderPipeline p, GpuTextureView src, GpuSampler sampler, GpuTextureView dst) {

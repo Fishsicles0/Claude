@@ -212,11 +212,8 @@ public final class UiShape {
     /** Whether the shape pipelines compiled on this driver (independent of the theme and scopes). */
     public static boolean compiled() {
         if (FORMAT == null) return false;
-//#if MC26
-//#else
         // Before the first resource load the shader source isn't there: compiling now only logs errors.
         if (!net.evadeclient.render.ScreenPass.sourcesReady()) return false;
-//#endif
         long now = System.nanoTime();
         if (now - checkedAt < 250_000_000L && checkedAt != Long.MIN_VALUE) return valid;
         checkedAt = now;

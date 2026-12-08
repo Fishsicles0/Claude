@@ -14,5 +14,21 @@
     "simple-voice-chat": "fabric-1.21.11-2.6.22",
     "sodium": "mc1.21.11-0.8.14-fabric",
     "sodium-extra": "mc1.21.11-0.9.5+fabric"
+  },
+  "26.3": {
+    "badoptimizations": "3.0.1",
+    "cloth-config": "26.3.161+fabric",
+    "entityculling": "1.12.2",
+    "fast-ip-ping": "v1.0.12-mc26.3",
+    "fastquit": "3.1.5+mc26.2",
+    "ferrite-core": "9.0.0-fabric",
+    "immediatelyfast": "1.17.1+26.3-fabric",
+    "iris": "1.12.3+26.3-fabric",
+    "krypton": "0.3.2",
+    "lithium": "mc26.3-0.26.6-fabric",
+    "moreculling": "1.9.2",
+    "simple-voice-chat": "fabric-2.6.27+26.3",
+    "sodium": "mc26.3-0.9.3-fabric",
+    "sodium-extra": "mc26.3-0.9.6+fabric"
   }
 }

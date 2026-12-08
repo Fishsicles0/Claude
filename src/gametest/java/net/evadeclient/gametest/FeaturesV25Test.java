@@ -199,7 +199,7 @@ public final class FeaturesV25Test {
             return new Object[]{open, after, sent, c.screen == null};
         });
         check((boolean) kept[0] && "".equals(kept[1]) && "gg 🔥".equals(kept[2]),
-                "Smooth Chat: Keep Open After Sending sends exactly the typed text and leaves an empty box open (" + kept[2] + ")");
+                "Smooth Chat: Keep Open After Sending sends exactly the typed text and leaves an empty box open (" + kept[2] + ", open " + kept[0] + ", box \"" + kept[1] + "\")");
         check((boolean) kept[3], "Smooth Chat: Enter on an empty box still closes chat");
 
         float[] slide = ctx.computeOnClient(c -> {
