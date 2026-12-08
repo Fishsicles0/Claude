@@ -78,7 +78,15 @@ public final class ChatLines {
     // ------------------------------------------------------------------ hooks
 
     /** From ChatHudMixin as a message starts to be added: the text as it arrived, before any decoration. */
-    public static void received(Component raw) { pendingRaw = raw; }
+    public static void received(Component raw) {
+        pendingRaw = raw;
+        lastReceived = raw.getString();
+        lastReceivedOnRenderThread = net.minecraft.client.Minecraft.getInstance().isSameThread();
+    }
+
+    /** The last chat line received and whether it was laid out on the render thread (for tests). */
+    public static volatile String lastReceived = "";
+    public static volatile boolean lastReceivedOnRenderThread;
 
     /** From the chat receive event: the signed sender of the message about to be added. */
     public static void signedSender(UUID sender, Component message) {

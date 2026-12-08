@@ -56,6 +56,7 @@ public class EvadeClientGameTest implements FabricClientGameTest {
         }
         if (Boolean.getBoolean("evade.capetest")) { CapeOrientationTest.focused(ctx); return; } // JAVA_TOOL_OPTIONS=-Devade.capetest=true (cape face orientation only)
         if (Boolean.getBoolean("evade.replaytest")) { ReplayTest.run(ctx); return; } // ./gradlew runClientGameTest -PreplayTest
+        if (Boolean.getBoolean("evade.sceneonly")) { sceneOnly(ctx); return; } // the real .bench scene: own world, scout lap, settle, flight
         if (Boolean.getBoolean("evade.shadershots")) { EvadeShadersTest.film(ctx); return; } // JAVA_TOOL_OPTIONS=-Devade.shadershots=true
         // Screenshots show what a player sees: the example add-ons stay out of Add widget there.
         if (Boolean.getBoolean("evade.wp4shots") || Boolean.getBoolean("evade.glasstest") || Boolean.getBoolean("evade.menushot"))
@@ -217,6 +218,28 @@ public class EvadeClientGameTest implements FabricClientGameTest {
         ctx.runOnClient(c -> {
             for (Setting<?> s : m.getSettings()) if (s.getName().equals(name)) ((BooleanSetting) s).set(value);
         });
+    }
+
+    /** The real benchmark scene from the title screen: makes its world, scouts, settles, flies 10 s, then deletes it. */
+    private static void sceneOnly(ClientGameTestContext ctx) {
+        ctx.waitTicks(20);
+        boolean started = ctx.computeOnClient(c -> net.evadeclient.util.BenchmarkScene.start(10));
+        long t0 = System.nanoTime();
+        String lastStatus = "";
+        for (int i = 0; i < 20 * 60 * 6 / 10 && ctx.computeOnClient(c -> net.evadeclient.util.BenchmarkScene.running()); i++) {
+            String st = ctx.computeOnClient(c -> net.evadeclient.util.BenchmarkScene.status());
+            String phase = st.replaceAll("[0-9]+ s left", "");
+            if (!phase.equals(lastStatus)) { System.out.printf("[scene] %.0f s: %s%n", (System.nanoTime() - t0) / 1e9, st); lastStatus = phase; }
+            ctx.waitTicks(10);
+        }
+        var r = ctx.computeOnClient(c -> net.evadeclient.util.BenchmarkScene.last());
+        var stutter = ctx.computeOnClient(c -> net.evadeclient.util.Benchmark.lastStutter());
+        System.out.printf("[scene] done after %.0f s: %s / %s%n", (System.nanoTime() - t0) / 1e9, r, stutter);
+        check(started && r != null && r.frames() > 10, "Benchmark scene runs in its own world with the scout lap and settle (" + r + ", " + stutter + ")");
+        for (int i = 0; i < 100 && ctx.computeOnClient(c -> c.level != null || !(c.screen instanceof net.evadeclient.gui.BenchmarkResultScreen)); i++) ctx.waitTicks(5);
+        ctx.runOnClient(c -> EvadeClient.modules.get(net.evadeclient.module.misc.TitleScreenModule.class).setEnabled(false));
+        ctx.setScreen(() -> new net.minecraft.client.gui.screens.TitleScreen());
+        ctx.waitTicks(5);
     }
 
     private static void check(boolean ok, String what) {
@@ -2415,6 +2438,31 @@ public class EvadeClientGameTest implements FabricClientGameTest {
         // Benchmark: the maths, then a real 5-second run (the camera turns a full circle in singleplayer).
         var r = net.evadeclient.util.Benchmark.compute(new float[]{10, 10, 10, 10, 10, 10, 10, 10, 10, 20}, 1, "test");
         check(Math.abs(r.avgFps() - 1000.0 / 11) < 0.5 && Math.abs(r.low1() - 50) < 0.5, "Benchmark computes average FPS and 1% low");
+        // A chat line from another thread (voice chat's mic errors do this) is moved to the render thread.
+        String offLine = "Evade off-thread chat check " + System.nanoTime();
+        Throwable[] offErr = new Throwable[1];
+        Thread off = new Thread(() -> {
+            try {
+                net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+                mc.gui.getChat().addMessage(net.minecraft.network.chat.Component.literal(offLine));
+            }
+            catch (Throwable t) { offErr[0] = t; }
+        }, "evade-offthread-chat");
+        off.start();
+        try { off.join(5000); } catch (InterruptedException ignored) { }
+        ctx.waitTicks(3);
+        boolean offShown = ctx.computeOnClient(c -> net.evadeclient.chat.ChatLines.lastReceived.equals(offLine) && net.evadeclient.chat.ChatLines.lastReceivedOnRenderThread);
+        check(offErr[0] == null && offShown, "Chat: a line added from another thread is shown, laid out on the render thread (" + offErr[0] + ")");
+        var st = net.evadeclient.util.Benchmark.stutter(new float[]{10, 10, 30, 10, 10, 40, 10, 10},
+                new boolean[]{false, false, false, true, false, false, false, false}, 5, 12);
+        java.util.Map<String, net.evadeclient.util.Benchmark.Result> picks = new java.util.LinkedHashMap<>();
+        picks.put("Quality", new net.evadeclient.util.Benchmark.Result(94, 45, 30, 20, 940, 10, ""));
+        picks.put("Balanced", new net.evadeclient.util.Benchmark.Result(98, 48, 30, 20, 980, 10, ""));
+        picks.put("Max FPS", new net.evadeclient.util.Benchmark.Result(114, 39, 30, 20, 1140, 10, ""));
+        String pick = net.evadeclient.util.BenchmarkAll.recommend(picks, 60);
+        String why = net.evadeclient.util.BenchmarkAll.whyNotFaster(picks, pick);
+        check(st.spikes() == 2 && st.inGc() == 1 && st.describe().contains("50%") && "Quality".equals(pick) && why.contains("Balanced is only 4%"),
+                "Benchmark: slow frames are split into memory clean-up and other, and the pick explains a slightly faster mode (" + st + ", " + why + ")");
         check(ctx.computeOnClient(c -> net.evadeclient.util.Benchmark.start(5)), "Benchmark starts in a world");
         ctx.waitTicks(160);
         var res = ctx.computeOnClient(c -> net.evadeclient.util.Benchmark.last());

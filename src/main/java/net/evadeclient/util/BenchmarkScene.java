@@ -39,8 +39,15 @@ public final class BenchmarkScene {
     public static final String WORLD_NAME = "Evade Benchmark";
     public static final long SEED = 2_511_240_025L;
     /** Seconds spent at the start of the path before measuring (chunks load and build, the JIT warms up). */
-    static final int WARMUP_TICKS = 200;
+    static final int WARMUP_TICKS = 60;
     static final double RADIUS = 48, HEIGHT = 30, BOB = 6;
+    /**
+     * In the scene's own world, the warm-up first flies the whole path once (so every chunk along it is generated and
+     * built), then waits until no chunk is loading and every section is built (at most {@link #SETTLE_MAX_TICKS}).
+     * Without this the measured flight included world generation, which showed up as very low 1% and 0.1% lows on
+     * laptops and integrated graphics.
+     */
+    static final int SCOUT_TICKS = 300, SETTLE_TICKS = 40, SETTLE_MAX_TICKS = 20 * 45;
 
     private enum Phase { IDLE, LOADING, WARMUP, FLYING }
 
@@ -52,6 +59,7 @@ public final class BenchmarkScene {
     private static double cx, cy, cz;
     private static long flightStart;
     private static Result last;
+    private static int scout, settled, settleLeft, lastChunks;
     /** Benchmark's last result before the flight (a cancelled flight leaves it unchanged). */
     private static Benchmark.Result before;
     /** Null: nothing this session (the label then shows the last run from bench.txt, or "Run (60 s)"). */
@@ -259,8 +267,23 @@ public final class BenchmarkScene {
             }
             case WARMUP -> {
                 if (mc.player == null || mc.level == null) { fail("Stopped: the world closed"); return; }
-                pose(mc, 0);
                 if (ownWorld) holdNoonAndClear(mc.getSingleplayerServer());
+                if (ownWorld && scout > 0) {
+                    // One unmeasured lap: every chunk on the path loads before the clock starts.
+                    scout--;
+                    pose(mc, 1.0 - scout / (double) SCOUT_TICKS);
+                    return;
+                }
+                pose(mc, 0);
+                if (ownWorld && settleLeft > 0) {
+                    settleLeft--;
+                    int chunks = mc.level.getChunkSource().getLoadedChunksCount();
+                    boolean quiet = chunks == lastChunks && mc.levelRenderer.hasRenderedAllSections();
+                    lastChunks = chunks;
+                    settled = quiet ? settled + 1 : 0;
+                    if (settled < SETTLE_TICKS) return;
+                    settleLeft = 0;
+                }
                 if (--ticks > 0) return;
                 Benchmark.setQuiet(true);
                 before = Benchmark.last();
@@ -296,6 +319,10 @@ public final class BenchmarkScene {
         int ground = mc.level.getHeight(Heightmap.Types.MOTION_BLOCKING, (int) Math.floor(cx), (int) Math.floor(cz));
         cy = Math.max(ground, mc.level.getSeaLevel()) + HEIGHT;
         ticks = warmupTicks;
+        scout = SCOUT_TICKS;
+        settled = 0;
+        settleLeft = SETTLE_MAX_TICKS;
+        lastChunks = -1;
         phase = Phase.WARMUP;
         pose(mc, 0);
     }
@@ -354,6 +381,11 @@ public final class BenchmarkScene {
                 mc.options.renderDistance().get(), scale, EvadeClient.VERSION);
         status = String.format(Locale.ROOT, "%.0f FPS average, %.0f 1%% low (click to run again)", last.avgFps(), last.low1());
         EvadeClient.LOG.info("Benchmark scene: {}", last);
+        Benchmark.Stutter st = Benchmark.lastStutter();
+        if (st != null) {
+            CommandManager.print(st.describe());
+            EvadeClient.LOG.info("Benchmark scene stutter: {}", st);
+        }
         if (own) {
             leaveAndDelete();
             mc.setScreen(new BenchmarkResultScreen(mc.screen, last));
