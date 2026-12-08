@@ -48,6 +48,18 @@ if (secNav && "IntersectionObserver" in window) {
   targets.forEach(t => spy.observe(t));
 }
 
+// ---------- back to top: on long pages (Docs, Features, Changelog...), once you've scrolled a good way down
+if (document.documentElement.scrollHeight > innerHeight * 4) {
+  const up = document.createElement("button");
+  up.className = "to-top"; up.type = "button"; up.setAttribute("aria-label", "Back to top");
+  up.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5m0 0-6 6m6-6 6 6"/></svg>';
+  up.addEventListener("click", () => { scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); const s = one(".sr-only[href='#main']"); if (s) s.focus({ preventScroll: true }); });
+  document.body.append(up);
+  const showUp = () => up.classList.toggle("show", scrollY > innerHeight * 1.5);
+  showUp();
+  addEventListener("scroll", showUp, { passive: true });
+}
+
 // ---------- toast (download started, link copied...)
 const toast = one("#toast"), toastText = one("#toastText");
 let toastTimer;
@@ -73,9 +85,11 @@ if (burger) {
     document.documentElement.classList.toggle("menu-open", open);
     burger.setAttribute("aria-expanded", open);
     burger.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+    // keyboard and screen-reader users land in the menu they just opened
+    if (open && burger.matches(":focus-visible")) { const first = one("#mobileMenu a"); if (first) first.focus(); }
   });
   all("#mobileMenu a").forEach(a => a.addEventListener("click", close));
-  addEventListener("keydown", e => { if (e.key === "Escape") close(); });
+  addEventListener("keydown", e => { if (e.key === "Escape" && navEl.classList.contains("open")) { close(); burger.focus(); } });
   matchMedia("(min-width: 1121px)").addEventListener("change", e => { if (e.matches) close(); });
 }
 

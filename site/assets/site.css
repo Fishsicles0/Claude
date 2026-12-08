@@ -970,3 +970,14 @@ details.cta-more { max-width: 640px; margin: 6px auto 0; border: 0; font-size: 1
 details.cta-more > summary { justify-content: center; gap: 8px; padding: 6px 0; font: 500 13px var(--body); color: var(--muted); }
 details.cta-more > summary::after { width: 18px; height: 18px; border-radius: 6px; background-size: 9px; }
 .page-hero details.cta-more p { margin: 6px auto 0; padding: 0; font-size: 13px; color: var(--faint); line-height: 1.6; max-width: 640px; }
+
+/* back to top (site.js adds it on long pages) */
+.to-top { position: fixed; right: max(18px, env(safe-area-inset-right)); bottom: max(18px, env(safe-area-inset-bottom)); z-index: 50;
+  width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; cursor: pointer; color: var(--text);
+  background: rgba(13, 13, 16, .88); border: 1px solid var(--stroke-2); box-shadow: 0 14px 30px -12px rgba(0, 0, 0, .9);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  opacity: 0; visibility: hidden; transform: translateY(10px); transition: opacity .25s, transform .25s var(--ease), visibility 0s .25s, border-color .2s; }
+.to-top.show { opacity: 1; visibility: visible; transform: none; transition: opacity .25s, transform .25s var(--ease), border-color .2s; }
+.to-top:hover { border-color: rgba(225, 29, 46, .6); }
+.to-top svg { width: 20px; height: 20px; }
+html.menu-open .to-top, body:has(dialog[open]) .to-top { display: none; }
