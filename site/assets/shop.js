@@ -124,12 +124,19 @@ function detailsOf(it) {
   return detailCache.get(it.id);
 }
 
+// The raw catalogue, shared with store.js (the store front above the grid) so the page fetches it once.
+let shareCatalog;
+window.evadeCatalog = new Promise(res => { shareCatalog = res; });
 async function loadCatalog() {
+  try { return await loadCatalogFrom(); } finally { shareCatalog(null); }
+}
+async function loadCatalogFrom() {
   for (const url of CATALOG_URLS) {
     try {
       const r = await fetch(url, { headers: { accept: "application/json" } });
       if (!r.ok) continue;
       const data = await r.json();
+      shareCatalog(data);
       const items = (Array.isArray(data.items) ? data.items : []).map(normItem).filter(Boolean);
       if (!items.length) continue;
       if (data.currency) state.currency = String(data.currency).toUpperCase();
@@ -1131,7 +1138,7 @@ function crisp(img) {
 }
 let crispT = 0;
 addEventListener("resize", () => { clearTimeout(crispT); crispT = setTimeout(() => all(".item-thumb img.ok, #itemStill").forEach(crisp), 150); });
-let io = null;
+let io = null, playIO = null;
 function renderGrid() {
   const q = state.q.trim().toLowerCase();
   let list = state.items.filter(i => (!state.ids || state.ids.has(i.id)) && inCat(i, state.cat) && (!state.rarity || i.rarity === state.rarity) && (!q || q.split(/\s+/).every(w => i.search.includes(w))));
@@ -1179,6 +1186,10 @@ function renderGrid() {
   if ("IntersectionObserver" in window) {
     io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { io.unobserve(e.target); fill(e.target); } }), { rootMargin: "200px" });
     all(".item-card", grid).forEach(el => io.observe(el));
+    // animated thumbnails only play while their card is on screen (hundreds of looping strips cost phones a lot)
+    if (playIO) playIO.disconnect();
+    playIO = new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle("off", !e.isIntersecting)), { rootMargin: "100px" });
+    all(".item-card", grid).forEach(el => playIO.observe(el));
   } else all(".item-card", grid).forEach(fill);
 }
 cats.addEventListener("click", e => {

@@ -166,11 +166,12 @@ def main():
         # key art from scripts/build-bundle-art.py: kept while its files are there (run that script after this one
         # to redraw it when a bundle's items change)
         art = {}
-        for f in ("hero.jpg", "card.jpg"):
+        # hero/card JPEGs for the launcher; WebP copies (full and 800 px) for the website
+        for f in ("hero.jpg", "card.jpg", "hero.webp", "hero-800.webp", "card.webp"):
             p = COS / "_store" / bid / f
             if p.exists():
                 art[f] = hashlib.sha256(p.read_bytes()).hexdigest()[:12]
-        if len(art) == 2:
+        if "hero.jpg" in art and "card.jpg" in art:
             b["art"] = art
         out_b.append(b)
     for f in FEATURED:

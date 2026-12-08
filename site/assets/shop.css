@@ -276,6 +276,7 @@ html.modal-open { overflow: hidden; }
   animation: evade-strip var(--dur, 1s) steps(var(--n)) infinite; transition: opacity .3s; will-change: transform; }
 .item-card:hover .item-thumb.strip img { transform: none; }
 @keyframes evade-strip { from { transform: translateY(0); } to { transform: translateY(-100%); } }
+.item-card.off .item-thumb.strip img, .sf-art.off img { animation-play-state: paused; }
 @media (prefers-reduced-motion: reduce) { .item-thumb.strip img, .item-stage img.strip { animation: none; } }
 
 /* ---------- free items (every cape): never sold, so no cart; a green "free" state instead ---------- */
@@ -312,6 +313,10 @@ html.modal-open { overflow: hidden; }
 
 /* ---------- store front (store.js): featured banner, categories, bundles, collections ---------- */
 .store-front { margin-top: 8px; }
+/* Room for the store front before store.js fills it in, so the grid below doesn't jump down (layout shift was 0.38 on
+   desktop). Sizes are the built store front's own: banner, categories, two rows. */
+.store-front:empty { min-height: 1240px; background: linear-gradient(180deg, rgba(255, 255, 255, .03), rgba(255, 255, 255, .015)) top / 100% clamp(300px, 40vw, 440px) no-repeat; border-radius: 22px; }
+@media (max-width: 640px) { .store-front:empty { min-height: 1810px; background-size: 100% 520px; } }
 .store-front[hidden] { display: none; }
 .sf-stage { position: relative; overflow: hidden; border-radius: 18px; isolation: isolate;
   background: radial-gradient(60% 70% at 50% 58%, color-mix(in srgb, var(--acc) 38%, transparent), transparent 72%),
