@@ -121,6 +121,11 @@ public final class SettingsPage {
         Map<String, List<Setting<?>>> groups = new LinkedHashMap<>();
         boolean explicit = rest.stream().anyMatch(s -> s.getGroup() != null);
         for (Setting<?> st : rest) groups.computeIfAbsent(groupOf(st, explicit, rest.size()), g -> new ArrayList<>()).add(st);
+        // The sections every HUD widget shares (Look, Text, Visibility) come after the widget's own.
+        for (String shared : net.evadeclient.module.SettingLayout.SHARED) {
+            List<Setting<?>> moved = groups.remove(shared);
+            if (moved != null) groups.put(shared, moved);
+        }
         for (var e : groups.entrySet()) {
             section(e.getKey());
             for (Setting<?> st : e.getValue()) add(st);
@@ -147,7 +152,7 @@ public final class SettingsPage {
     private void add(Setting<?> st) {
         String d = st.getDescription();
         boolean desc = d != null && !d.isEmpty();
-        rows.add(new Row(K_SETTING, st, sentence(st.getName()), desc ? labelsAsShown(d) : null, st.getDependsOn() != null, rowH(desc)));
+        rows.add(new Row(K_SETTING, st, sentence(st.getName()), desc ? labelsAsShown(d) : null, st.isDependent(), rowH(desc)));
     }
 
     /**
@@ -326,7 +331,7 @@ public final class SettingsPage {
                 Paint.ring(k.ctx, cx - 4, y, cx + cw, y + r.h - 3, Tokens.R_SM, Theme.alpha(Tokens.A500, 0.9f * a), 1);
             }
         }
-        boolean enabled = !(r.item instanceof Setting<?> st0) || st0.getDependsOn() == null || Boolean.TRUE.equals(st0.getDependsOn().get());
+        boolean enabled = !(r.item instanceof Setting<?> st0) || st0.isLive();
         int lx = cx + 8 + (r.dependent ? 16 : 0);
         float midY = y + (r.h - 2) / 2f;
         float base = Theme.fade;

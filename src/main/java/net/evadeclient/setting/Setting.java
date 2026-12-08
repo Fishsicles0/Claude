@@ -71,6 +71,31 @@ public abstract class Setting<T> {
     /** The switch set with {@link #dependsOn}, or null. */
     public Setting<Boolean> getDependsOn() { return parent; }
 
+    private java.util.function.BooleanSupplier activeWhen;
+
+    /**
+     * Optional: this setting only matters while {@code when} holds, e.g. while another setting has a certain mode
+     * ("Fixed Sensitivity %" only with Sensitivity Mode: Fixed). The menu indents and dims it like {@link #dependsOn}.
+     */
+    @SuppressWarnings("unchecked")
+    public <S extends Setting<T>> S activeWhen(java.util.function.BooleanSupplier when) {
+        this.activeWhen = when;
+        return (S) this;
+    }
+
+    /** Whether the setting does anything right now: its switch is on and its condition holds (true when it has neither). */
+    public boolean isLive() {
+        if (parent != null && !Boolean.TRUE.equals(parent.get())) return false;
+        try {
+            return activeWhen == null || activeWhen.getAsBoolean();
+        } catch (RuntimeException e) {
+            return true;
+        }
+    }
+
+    /** Whether the menu shows this setting under another one (it has a switch or a condition). */
+    public boolean isDependent() { return parent != null || activeWhen != null; }
+
     /** Put the setting back to the value it was created with. */
     public void reset() { set(defaultValue); }
 

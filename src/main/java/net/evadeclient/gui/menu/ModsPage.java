@@ -513,7 +513,7 @@ public final class ModsPage {
         tx += 24 + 10;
         // Right: a live switch for on/off settings (dimmed when the switch it depends on is off), else the value.
         int right = x + w - Tokens.S5;
-        boolean live = st.getDependsOn() == null || Boolean.TRUE.equals(st.getDependsOn().get());
+        boolean live = st.isLive();
         if (st instanceof BooleanSetting bs) {
             right -= Toggle.MD_W;
             Toggle.draw(k, "stg:" + key, right, Math.round(cy - Toggle.MD_H / 2f), false, bs.get(), live, () -> { bs.toggle(); EvadeClient.config.save(); });
