@@ -293,6 +293,8 @@ public final class AllContentTest {
         check(reused > 0, "Particles: with Performance on, camera-facing particles share one rotation instead of a new one each frame (" + reused + ")");
         long skipped = ctx.computeOnClient(c -> Performance.itemLayersSkipped);
         check(skipped > 0, "Item states: empty hands and slots start with the shared placeholder layer, not a new one each frame (" + skipped + ")");
+        long loops = ctx.computeOnClient(c -> Performance.modelLoopsReused);
+        check(loops > 0, "Entity models: model parts walk their cubes and children with a reused iterator (" + loops + ")");
     }
 
     private static int particleCount(net.minecraft.client.Minecraft c) {
