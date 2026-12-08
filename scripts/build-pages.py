@@ -1351,7 +1351,7 @@ def write_seo_files(ver: dict, mod_pages: list = ()) -> None:
         # Nobody can show the site inside their own page (clickjacking); old browsers read X-Frame-Options.
         "  X-Frame-Options: DENY\n"
         "  Cross-Origin-Opener-Policy: same-origin\n"
-        "  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()\n"
+        "  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()\n"
         # Pictures, videos, CSS and JS: a day in the browser, then refreshed in the background. site.css, site.js and
         # mods.json are linked with a ?v= content hash, so a new version reaches visitors at once. Downloads and pages
         # stay uncached, so nobody gets an old build.
