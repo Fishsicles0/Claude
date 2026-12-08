@@ -42,6 +42,9 @@
 /* ---------- item cards ---------- */
 .shop-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .item-card { display: flex; flex-direction: column; text-align: left; width: 100%; padding: 0; overflow: hidden; cursor: pointer; font: inherit; color: inherit; }
+/* 347 cards: the browser skips style, layout and paint inside the pictures that are off screen. The picture box is
+   square (aspect-ratio), so the page height stays exact and the scrollbar doesn't jump. */
+.item-card .item-thumb { content-visibility: auto; contain-intrinsic-size: none; }
 .item-card:hover { transform: translateY(-3px); border-color: color-mix(in srgb, var(--rc, #fff) 45%, transparent); }
 .item-card:focus-visible { outline: 2px solid var(--red-2); outline-offset: 3px; }
 .item-thumb { position: relative; aspect-ratio: 1 / 1; display: grid; place-items: center; overflow: hidden; border-bottom: 1px solid var(--stroke);
@@ -232,6 +235,8 @@ html.modal-open { overflow: hidden; }
 .ph { font-family: var(--mono); font-size: .86em; color: #1a1000; background: var(--warn); padding: 1px 6px; border-radius: 5px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
 
 /* ---------- responsive ---------- */
+/* Everything is free, so there's no cart column: use the full width for more, smaller cards (3 across on tablets, 4 on desktops). */
+.shop-free .shop-grid { grid-template-columns: repeat(auto-fill, minmax(min(max(218px, calc((100% - 36px) / 4)), 46%), 1fr)); }
 @media (max-width: 1100px) {
   .shop-layout { grid-template-columns: minmax(0, 1fr) 300px; }
   .shop-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -282,6 +287,8 @@ html.modal-open { overflow: hidden; }
 /* ---------- free items (every cape): never sold, so no cart; a green "free" state instead ---------- */
 .item-price-sm.gift { color: var(--ok); font-weight: 700; }
 .item-price.gift { font-size: 22px; color: var(--ok); }
+/* When everything is free the note above the grid says so once; a badge on all 347 pictures only hides them. */
+.shop-free .item-thumb .free-tag { display: none; }
 .item-thumb .free-tag { position: absolute; top: 10px; left: 10px; font: 700 10.5px var(--body); letter-spacing: .05em; text-transform: uppercase;
   padding: 3px 8px; border-radius: 999px; color: #04140a; background: var(--ok); }
 .item-buy .btn.gift:disabled { opacity: 1; color: #7ee2a8; background: rgba(61, 220, 132, .1); border: 1px solid rgba(61, 220, 132, .35); box-shadow: none; cursor: default; }
