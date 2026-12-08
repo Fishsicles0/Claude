@@ -1123,6 +1123,14 @@ MOD_IMG = {"server": "/assets/menu-settings.webp", "visuals": "/assets/hud.webp"
 SETTING_TYPE = {"slider": "Number", "toggle": "Toggle", "mode": "Mode", "color": "Colour", "key": "Key", "text": "Text"}
 
 
+def hero_img(src: str) -> str:
+    """A mod page's faded backdrop picture: it is the page's largest paint, so it loads first, and phones take the
+    half-width copy."""
+    cand = half_copy(src.rsplit("/", 1)[-1])
+    extra = f' srcset="/assets/{cand}" sizes="(max-width: 1180px) 100vw, 1100px"' if cand else ""
+    return f'<img src="{src}" alt="" width="1920" height="1080" fetchpriority="high"{extra}>'
+
+
 def mod_meta_desc(m: dict, n: int, ver: dict, limit: int = 158) -> str:
     """A mod page's meta description, short enough that search results show all of it."""
     base = f'{m["name"]} for Minecraft {mc_list(ver)}: {m["desc"].strip()}'
@@ -1174,7 +1182,7 @@ def write_mod_pages(mods: list, ver: dict, keys: dict) -> list:
   <div class="detail">
     <a class="detail-back" href="/features"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg> All {len(mods)} mods</a>
     <div class="detail-hero">
-      <img src="{MOD_IMG.get(m["slug"], "/assets/menu.webp")}" alt="" width="1920" height="1080">
+      {hero_img(MOD_IMG.get(m["slug"], "/assets/menu.webp"))}
       <div class="detail-hero-in">
         <div class="mod-top"><span class="cat">{esc(m["cat"])}{' <em class="new">New</em>' if m["new"] else ""}</span><span class="risk low">Server-safe</span></div>
         <h1>{esc(m["name"])}</h1>
