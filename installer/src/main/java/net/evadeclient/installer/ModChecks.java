@@ -137,6 +137,25 @@ final class ModChecks {
         return false;
     }
 
+    /**
+     * Mods among {@code metas} whose "depends" names another of them in a version range that doesn't accept the one
+     * there: {the mod that needs it, the mod it needs}. Fabric refuses to start the game over each one.
+     */
+    static List<Meta[]> versionClashes(Collection<Meta> metas) {
+        Map<String, Meta> byId = new java.util.HashMap<>();
+        for (Meta m : metas) if (m.id() != null) byId.putIfAbsent(m.id(), m);
+        List<Meta[]> out = new ArrayList<>();
+        for (Meta m : metas) {
+            for (var d : m.dependRanges().entrySet()) {
+                if (BUILT_IN.contains(d.getKey())) continue;
+                Meta o = byId.get(d.getKey());
+                if (o == null || o == m || o.version() == null) continue;
+                if (!accepts(d.getValue(), o.version())) out.add(new Meta[]{m, o});
+            }
+        }
+        return out;
+    }
+
     /** "0.8.11 or 0.8.12", "0.27.19 or newer", "0.27.19 up to 0.28.0": a depends range in words. */
     static String rangeText(List<String> ranges) {
         List<String> out = new ArrayList<>();

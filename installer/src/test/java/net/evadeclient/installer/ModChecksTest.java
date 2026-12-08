@@ -100,4 +100,20 @@ class ModChecksTest {
         assertTrue(ModChecks.breaksVersion(List.of("1.2.x"), "1.2.7"));
         assertFalse(ModChecks.breaksVersion(List.of(">=2.0 <3.0"), "3.1"));
     }
+
+    @Test
+    void versionClashFindsSodiumExtraOnANewerSodium(@TempDir Path dir) throws Exception {
+        // Dec 8 2026: Sodium Extra 0.9.5 accepts only Sodium 0.8.14; Modrinth's newest Sodium was 0.8.15.
+        Path extra = jar(dir, "extra.jar", "{\"id\":\"sodium-extra\",\"name\":\"Sodium Extra\",\"version\":\"0.9.5+mc1.21.11\","
+                + "\"depends\":{\"sodium\":\"0.8.14+mc1.21.11\",\"minecraft\":\"1.21.11\"}}");
+        Path s15 = jar(dir, "s15.jar", "{\"id\":\"sodium\",\"name\":\"Sodium\",\"version\":\"0.8.15+mc1.21.11\"}");
+        Path s14 = jar(dir, "s14.jar", "{\"id\":\"sodium\",\"name\":\"Sodium\",\"version\":\"0.8.14+mc1.21.11\"}");
+        List<ModChecks.Meta[]> bad = ModChecks.versionClashes(List.of(ModChecks.read(extra), ModChecks.read(s15)));
+        assertEquals(1, bad.size());
+        assertEquals("sodium-extra", bad.get(0)[0].id());
+        assertEquals("sodium", bad.get(0)[1].id());
+        assertTrue(ModChecks.versionClashes(List.of(ModChecks.read(extra), ModChecks.read(s14))).isEmpty());
+        // Only mods that are there count: Sodium Extra alone is not a clash.
+        assertTrue(ModChecks.versionClashes(List.of(ModChecks.read(extra))).isEmpty());
+    }
 }
