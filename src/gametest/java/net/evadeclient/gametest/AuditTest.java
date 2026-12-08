@@ -65,6 +65,28 @@ public final class AuditTest {
         check(r.equals("true/false/false"), "1.7 Animations: 1.7 Rod turns the held rod, nothing else moves (" + r + ")");
     }
 
+    /** Replay's Keep Up To (GB): the oldest replays go first, never one with editor work or the one just saved. */
+    private static void replayPrune() {
+        String r;
+        try {
+            java.nio.file.Path dir = java.nio.file.Files.createTempDirectory("evade-replay-prune");
+            String ext = "." + net.evadeclient.replay.ReplayFile.EXT;
+            java.nio.file.Path a = dir.resolve("a" + ext), b = dir.resolve("b" + ext), c = dir.resolve("c" + ext), d = dir.resolve("d" + ext);
+            long t = System.currentTimeMillis() - 100_000;
+            for (java.nio.file.Path p : java.util.List.of(a, b, c, d)) {
+                java.nio.file.Files.write(p, new byte[100]);
+                java.nio.file.Files.setLastModifiedTime(p, java.nio.file.attribute.FileTime.fromMillis(t += 1000));
+            }
+            java.nio.file.Files.writeString(net.evadeclient.replay.ReplayPlayer.projectFile(a), "{}"); // oldest, but edited
+            int none = net.evadeclient.replay.ReplayRecorder.prune(dir, 0, d);
+            int n = net.evadeclient.replay.ReplayRecorder.prune(dir, 250, d);
+            r = none + "/" + n + "/" + java.nio.file.Files.exists(a) + java.nio.file.Files.exists(b) + java.nio.file.Files.exists(c) + java.nio.file.Files.exists(d);
+        } catch (java.io.IOException e) {
+            r = e.toString();
+        }
+        check(r.equals("0/2/truefalsefalsetrue"), "Replay: Keep Up To deletes the oldest unedited replays only (" + r + ")");
+    }
+
     static void run(ClientGameTestContext ctx, TestSingleplayerContext sp) {
         ctx.runOnClient(c -> c.setScreen(null)); // the test before may leave a screen open, which pauses the world
         ctx.waitTicks(5);
@@ -79,6 +101,7 @@ public final class AuditTest {
         wornTools(ctx);
         subtitles(ctx);
         oldPoses(ctx);
+        replayPrune();
         untested(ctx);
         settingsShots(ctx);
     }

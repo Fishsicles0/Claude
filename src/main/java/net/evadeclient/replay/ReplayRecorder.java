@@ -337,6 +337,9 @@ public final class ReplayRecorder {
         Thread t = new Thread(() -> {
             try {
                 ReplayFile.save(target, meta, snapshot);
+                var rm = EvadeClient.modules == null ? null : EvadeClient.modules.get(net.evadeclient.module.misc.Replay.class);
+                int pruned = rm == null ? 0 : prune(ReplayFile.dir(), rm.keepBytes(), target);
+                if (pruned > 0) EvadeClient.LOG.info("Replay: Keep Up To deleted {} old replay(s)", pruned);
                 mc.execute(() -> net.evadeclient.util.Notifications.push("Replay saved", target.getFileName().toString().replace("." + ReplayFile.EXT, "")
                         + " · watch it in Replays on the title screen; render it to a video to add it to Evade Clips", true));
             } catch (IOException e) {
@@ -349,6 +352,40 @@ public final class ReplayRecorder {
         t.start();
         lastSaved = target;
         return target;
+    }
+
+    /**
+     * Replay's Keep Up To (GB): while the replays in {@code dir} add up to more than {@code limit} bytes, delete the
+     * oldest one that has no editor project (camera paths and edits are never thrown away) and isn't {@code keep}.
+     * Returns how many were deleted. {@code limit} 0: nothing is deleted.
+     */
+    public static int prune(Path dir, long limit, Path keep) {
+        if (limit <= 0 || !Files.isDirectory(dir)) return 0;
+        java.util.List<Path> files;
+        try (var st = Files.list(dir)) {
+            files = new java.util.ArrayList<>(st.filter(p -> p.getFileName().toString().endsWith("." + ReplayFile.EXT)).toList());
+        } catch (IOException e) {
+            return 0;
+        }
+        long total = 0;
+        java.util.Map<Path, long[]> info = new java.util.HashMap<>(); // size, modified
+        for (Path p : files) {
+            try {
+                long size = Files.size(p);
+                info.put(p, new long[]{size, Files.getLastModifiedTime(p).toMillis()});
+                total += size;
+            } catch (IOException ignored) {}
+        }
+        files.removeIf(p -> !info.containsKey(p) || p.equals(keep) || Files.exists(ReplayPlayer.projectFile(p)));
+        files.sort(java.util.Comparator.comparingLong(p -> info.get(p)[1]));
+        int deleted = 0;
+        for (Path p : files) {
+            if (total <= limit) break;
+            try {
+                if (Files.deleteIfExists(p)) { total -= info.get(p)[0]; deleted++; }
+            } catch (IOException ignored) {}
+        }
+        return deleted;
     }
 
     /** The last replay saved this session (tests and the "open last" button). */

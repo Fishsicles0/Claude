@@ -240,7 +240,7 @@ public final class SettingLayout {
                 Behaviour: Sneak To Break, Say When Blocked
                 """);
         mod("Replay", """
-                Recording: Record Every Session, Record In<Record Every Session, Save When Leaving, Recording Indicator
+                Recording: Record Every Session, Record In<Record Every Session, Keep Up To (GB)<Record Every Session, Save When Leaving, Recording Indicator
                 Voice: Record Voice Chat, Record My Voice<Record Voice Chat
                 """);
         mod("Title Screen", """

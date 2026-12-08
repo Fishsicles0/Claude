@@ -26,6 +26,8 @@ public class Replay extends Module {
     private final net.evadeclient.setting.ModeSetting autoWhere = add(new net.evadeclient.setting.ModeSetting("Record In",
             "Servers And Worlds", "Servers And Worlds", "Servers Only", "Singleplayer Only")
             .describe("With Record Every Session: record everywhere, only on servers, or only in your own worlds."));
+    private final net.evadeclient.setting.NumberSetting keepGb = add(new net.evadeclient.setting.NumberSetting("Keep Up To (GB)", 0, 0, 200, 5)
+            .describe("With Record Every Session: when your replays pass this size, the oldest ones you never opened in the editor are deleted after each save. 0 keeps every replay."));
     private final BooleanSetting saveOnLeave = add(new BooleanSetting("Save When Leaving", true)
             .describe("If a replay is recording when you leave, it is saved instead of thrown away."));
     private final KeySetting recordKey = add(new KeySetting("Start / Save Key", Keys.NONE)
@@ -60,6 +62,9 @@ public class Replay extends Module {
         };
     }
     public boolean saveOnLeave() { return saveOnLeave.get(); }
+
+    /** Keep Up To (GB) in bytes, or 0 for no limit (also 0 while Record Every Session is off). */
+    public long keepBytes() { return autoRecord.get() ? (long) keepGb.getInt() << 30 : 0; }
     public boolean recordVoiceChat() { return voiceChat.get(); }
     public boolean recordOwnVoice() { return voiceChat.get() && ownVoice.get(); }
 
