@@ -466,6 +466,13 @@ public final class InstallerCore {
             // Iris can't run without Sodium: no Sodium, no shaders.
             if (irisSodium == null) iris = null;
         }
+        // Everyone gets the Sodium build Iris asks for unless the release list names a tested one: Sodium Extra and
+        // other add-ons follow that same stable build. (Dec 8 2026: Sodium 0.8.15 came out while Sodium Extra 0.9.5
+        // still demanded exactly 0.8.14, so "newest Sodium" stopped the game from starting for players without shaders.)
+        if (irisSodium != null && !tested.containsKey("sodium")) {
+            final ModFile pinned = irisSodium;
+            perf.replaceAll(f -> SODIUM_ID.equals(f.projectId()) ? pinned : f);
+        }
         java.util.Map<String, ModFile> shaderPacks = new java.util.LinkedHashMap<>();
         if (iris != null) {
             ModFile ours = evadeShaders(site);
