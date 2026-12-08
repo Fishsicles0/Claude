@@ -88,9 +88,18 @@ public final class AuditTest {
     }
 
     /** WorldEdit Selection reads WorldEdit's CUI messages into a shape it can draw, and draws a cuboid without error. */
-    private static void worldEdit(ClientGameTestContext ctx) {
+    private static void worldEdit(ClientGameTestContext ctx, TestSingleplayerContext sp) {
         if (net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("worldedit")) {
             // WorldEdit is in this test run: select with its own commands and read back what it sent.
+            // WorldEdit's commands need operator rights (singleplayer has no /op).
+            sp.getServer().runOnServer(s -> {
+                s.getPlayerList().setAllowCommandsForAllPlayers(true);
+                for (var p : s.getPlayerList().getPlayers()) {
+                    s.getPlayerList().op(new net.minecraft.server.players.NameAndId(p.getGameProfile()));
+                    s.getPlayerList().sendPlayerPermissionLevel(p);
+                }
+            });
+            ctx.waitTicks(10);
             ctx.runOnClient(c -> {
                 c.player.connection.sendCommand("/pos1 2,-60,3");
                 c.player.connection.sendCommand("/pos2 6,-57,9");
@@ -101,7 +110,10 @@ public final class AuditTest {
                 live = ctx.computeOnClient(c -> net.evadeclient.module.misc.WorldEditSelection.get().summary());
             }
             check(live.equals("cuboid 2,-60,3 6,-57,9"), "WorldEdit Selection: shows the selection WorldEdit itself sends (" + live + ")");
-            ctx.waitTicks(3);
+            // Step back and look at it.
+            sp.getServer().runCommand("tp @a 4 -60 -7 0 -12");
+            ctx.runOnClient(c -> c.gui.getChat().clearMessages(false));
+            ctx.waitTicks(20);
             ctx.takeScreenshot("audit-worldedit-selection");
         }
         String r = ctx.computeOnClient(c -> {
@@ -139,7 +151,7 @@ public final class AuditTest {
         subtitles(ctx);
         oldPoses(ctx);
         replayPrune();
-        worldEdit(ctx);
+        worldEdit(ctx, sp);
         untested(ctx);
         settingsShots(ctx);
     }
