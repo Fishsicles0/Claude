@@ -117,6 +117,9 @@ public class EvadeMenu extends Screen implements MenuHost {
     /** Test hook: jump the menu straight to the Profiles page. */
     public static void openProfilesForTest() { page = MenuPage.PROFILES; selected = null; }
 
+    /** Test hook: jump straight to a page. */
+    public static void openPageForTest(MenuPage p) { page = p; selected = null; }
+
     /** Test hook: back to the All mods page (what a fresh menu shows). */
     public static void openAllForTest() { page = MenuPage.ALL; selected = null; }
     /** The page the menu shows (tests). */

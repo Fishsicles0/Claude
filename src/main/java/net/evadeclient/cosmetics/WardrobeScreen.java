@@ -229,7 +229,7 @@ public final class WardrobeScreen extends Screen {
         float sway = Motion.decorative() && !dragging ? (float) Math.sin(time * 0.6) * 12f : 0f;
         // An equip pops the model in (0.9 → 1, playful).
         float pop = kit.anim("pop", swapAt >= 0 && (System.nanoTime() / 1e6 - swapAt) < 60 ? 0.9f : 1f, Motion.PLAYFUL);
-        int px1 = x1 + 10, px2 = x2 - 10, py1 = y1 + 14, py2 = (int) fy + 6;
+        int px1 = x1 + 10, px2 = x2 - 10, py1 = y1 + 36, py2 = (int) fy + 6; // under the top chip, so it never covers a hat
         // The 3D element is placed in screen GUI px (it doesn't follow the matrix): map the design rect, popping
         // about the feet.
         float ph = (py2 - py1) * pop, pw = (px2 - px1) * pop;

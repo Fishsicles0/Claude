@@ -87,7 +87,11 @@ public final class CosmeticsApi {
         String token = transport == NETWORK ? EvadeIcons.socialToken() : "test";
         if (token == null) {
             EvadeClient.mc().execute(EvadeIcons::requestSignIn);
-            return CompletableFuture.failedFuture(new ApiException("Signing in to evadeclient.com... try again in a moment", 401));
+            // An offline account never signs in: say so plainly instead of "try again in a moment" forever.
+            String why = EvadeIcons.signInStatus().startsWith("Offline account")
+                    ? "Offline account: your look is saved on this PC only"
+                    : "Checking your Minecraft account. Try again in a moment.";
+            return CompletableFuture.failedFuture(new ApiException(why, 401));
         }
         return transport.call(method, path, body, token);
     }

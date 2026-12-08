@@ -712,6 +712,10 @@ public final class SettingsPanel extends JPanel {
             app.settings.save();
             new Thread(app::applyHotkeys, "hotkeys").start();
         });
+        // Nothing to turn off while the key is already Off; it comes back once a key is set.
+        Runnable state = () -> off.setEnabled(get.get() != null && !get.get().isBlank());
+        state.run();
+        b.addPropertyChangeListener("text", e -> state.run());
         return buttons(b, off);
     }
 

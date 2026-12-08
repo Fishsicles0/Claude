@@ -495,19 +495,12 @@ public final class KeybindsScreen extends EvadePanelScreen {
         return handled;
     }
 
-    /** Keys worth suggesting for a new bind, easiest to reach from WASD first. */
-    private static final int[] NEAR_HAND = { KeySetting.mouseCode(3), KeySetting.mouseCode(4), // thumb buttons
-            70 /*F*/, 67 /*C*/, 86 /*V*/, 71 /*G*/, 90 /*Z*/, 88 /*X*/, 66 /*B*/, 69 /*E*/, 82 /*R*/,
-            81 /*Q*/, 84 /*T*/, 52 /*4*/, 53 /*5*/, 54 /*6*/, 72 /*H*/, 89 /*Y*/, 290, 291, 292, 293,
-            // then the rest, nearest first, so there is always something to suggest
-            85 /*U*/, 74 /*J*/, 78 /*N*/, 77 /*M*/, 55 /*7*/, 56 /*8*/, 73 /*I*/, 75 /*K*/, 79 /*O*/, 294, 295, 296, 297 };
-
-    /** Up to {@code max} free keys from {@link #NEAR_HAND}, as names ("F, V, G"); empty when none is free. */
+    /** Up to {@code max} free keys from {@link Keybinds#NEAR_HAND}, as names ("F, V, G"); empty when none is free. */
     String freeNearHand(int max) {
         java.util.Set<Integer> used = new java.util.HashSet<>();
         for (Binding b : bindings()) if (b.bound()) used.add(b.code());
         List<String> out = new ArrayList<>();
-        for (int code : NEAR_HAND) {
+        for (int code : Keybinds.NEAR_HAND) {
             if (out.size() >= max) break;
             if (!used.contains(code)) out.add(Keybinds.comboName(code, 0));
         }

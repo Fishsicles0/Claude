@@ -265,7 +265,7 @@ public class ConfigManager {
     }
 
     /** Whether {@code m} is on in a fresh install. */
-    boolean defaultEnabled(Module m) {
+    public boolean defaultEnabled(Module m) {
         captureDefaults();
         return defaultEnabled.getOrDefault(m.getName(), false);
     }

@@ -67,7 +67,7 @@ public class AutoGG extends Module {
     private final ModeSetting triggerSource = add(new ModeSetting("Trigger Source", "System Only", "System Only", "System + Chat")
             .describe("System Only answers just the server’s own announcements. System + Chat also reads player chat, so anyone typing a match line can set it off."));
     private final ModeSetting preset = add(new ModeSetting("Server Preset", "Auto", "Auto", "Hypixel", "Generic", "Custom")
-            .describe("Which lines end a game. Auto uses Hypixel’s on Hypixel and the generic ones elsewhere. Custom uses Custom Trigger."));
+            .describe("Which lines end a game. Auto uses Hypixel’s on Hypixel and the generic ones elsewhere. Pick Custom to write your own in Custom Trigger below."));
     private final StringSetting customTrigger = add(new StringSetting("Custom Trigger", "", "a regular expression")
             .describe("For Server Preset: Custom, a regular expression for your server’s end-of-game line (case doesn’t matter; start it with ^ to match only the start)."));
     private final NumberSetting delay = add(new NumberSetting("Delay (s)", 1, 0, 5, 0.25)
