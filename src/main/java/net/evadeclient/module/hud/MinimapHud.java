@@ -87,7 +87,7 @@ public class MinimapHud extends HudElementModule {
     private final BooleanSetting rotateMap = add(new BooleanSetting("Rotate Map", false)
             .describe("Turn the map with you so the way you face is always up. Off keeps north up and turns your arrow instead."));
     private final BooleanSetting showCoords = add(new BooleanSetting("Show Coordinates", true)
-            .describe("Your block position under the map (hidden where the server hides coordinates from F3)."));
+            .describe("Your block position under the map (hidden where the server hides coordinates from F3, and by Streamer Mode)."));
     private final BooleanSetting showWaypoints = add(new BooleanSetting("Show Waypoints", true)
             .describe("Your waypoints (and any the server adds) as dots, pinned to the edge when they’re off the map (needs Waypoints on)."));
     private final BooleanSetting showTeammates = add(new BooleanSetting("Show Teammates", true)
@@ -339,7 +339,8 @@ public class MinimapHud extends HudElementModule {
         boolean live = p != null && world != null;
         if (!live && !preview) { empty = true; return; }
         boolean reduced = live && p.isReducedDebugInfo();
-        boolean coordsLine = showCoords.get() && (!live || !reduced);
+        // Streamer Mode's Hide Coordinates covers the minimap's line too.
+        boolean coordsLine = showCoords.get() && (!live || !reduced) && (!live || !net.evadeclient.module.misc.StreamerMode.hidesCoordinates());
 
         width = s + 2 * PAD;
         height = s + 2 * PAD + (coordsLine ? LINE : 0);

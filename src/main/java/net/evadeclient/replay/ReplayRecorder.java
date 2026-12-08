@@ -130,7 +130,7 @@ public final class ReplayRecorder {
             Session s = new Session(connection, tmp);
             session = s;
             var r = EvadeClient.modules.get(net.evadeclient.module.misc.Replay.class);
-            if (r != null && r.autoRecord()) { s.recording = true; s.startTick = 0; }
+            if (r != null && r.autoRecord(connection.isMemoryConnection())) { s.recording = true; s.startTick = 0; }
             return s;
         } catch (IOException e) {
             EvadeClient.LOG.warn("Replay: can't capture this session: {}", e.toString());
@@ -308,7 +308,10 @@ public final class ReplayRecorder {
         var entry = mc.getCurrentServer();
         meta.server = entry != null ? entry.ip : "";
         meta.world = mc.isLocalServer() && mc.getSingleplayerServer() != null ? mc.getSingleplayerServer().getWorldData().getLevelName() : "";
-        String where = !meta.server.isBlank() ? meta.server : !meta.world.isBlank() ? meta.world : "Replay";
+        // Streamer Mode: the file (and the "Replay saved" toast) is named after the server list name, not the address.
+        String shownServer = net.evadeclient.module.misc.StreamerMode.hidesServerAddress() && entry != null
+                && entry.name != null && !entry.name.isBlank() ? entry.name : meta.server;
+        String where = !meta.server.isBlank() ? shownServer : !meta.world.isBlank() ? meta.world : "Replay";
         meta.name = where + " " + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH.mm"));
         meta.recordedAt = System.currentTimeMillis();
         meta.durationTicks = s.tick;

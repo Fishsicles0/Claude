@@ -65,14 +65,17 @@ public final class RecentServers {
         }
 
         public String name() {
-            return info.name == null || info.name.isBlank() ? info.ip : info.name;
+            if (info.name != null && !info.name.isBlank()) return info.name;
+            // Streamer Mode's Hide Server Address: never put a raw address on the title screen.
+            return net.evadeclient.module.misc.StreamerMode.hidesServerAddress() ? "Server" : info.ip;
         }
 
         /** Status line: "Pinging…", "1.2K online · 38 ms", "Offline", "Needs 1.21.4". */
         public String status() {
             ServerData.State st = info.state();
             int online = info.players == null ? -1 : info.players.online(), max = info.players == null ? -1 : info.players.max();
-            if (!live && (st == ServerData.State.INITIAL || st == ServerData.State.PINGING)) return info.ip;
+            if (!live && (st == ServerData.State.INITIAL || st == ServerData.State.PINGING))
+                return net.evadeclient.module.misc.StreamerMode.hidesServerAddress() ? "Pinging…" : info.ip;
             if (st == shownStatus && online == shownOnline && max == shownMax && info.ping == shownPing) return statusText;
             shownStatus = st;
             shownOnline = online;

@@ -727,7 +727,7 @@ public class EvadeTitleScreen extends Screen {
                 row.active = false;
                 row.tip(mpDisabled.getString());
             } else {
-                row.tip("Join " + e.info.ip);
+                row.tip("Join " + (net.evadeclient.module.misc.StreamerMode.hidesServerAddress() ? e.name() : e.info.ip));
             }
             ry += 30;
             rd += 25;
@@ -772,7 +772,7 @@ public class EvadeTitleScreen extends Screen {
         if (!entries.isEmpty()) {
             RecentServers.Entry e = entries.get(0);
             TitleButton s = new TitleButton(0, 0, 0, CHIP_H, Component.literal(TitleArt.ellipsize(e.name(), 90, Role.LABEL)), Style.CHIP, "server",
-                    () -> join(e)).tip("Join " + e.info.ip);
+                    () -> join(e)).tip("Join " + (net.evadeclient.module.misc.StreamerMode.hidesServerAddress() ? e.name() : e.info.ip));
             if (mpDisabled != null) s.active = false;
             row.add(s);
         }

@@ -13,8 +13,8 @@ import net.minecraft.client.gui.GuiGraphics;
 /**
  * One switch for streaming and recording: Evade's own widgets stop showing your coordinates and the server address,
  * Nick Hider turns on, friends' servers and message previews are hidden, and waypoint coordinates stay out of chat
- * shares and labels. Only what Evade itself draws is changed (the game's F3 screen is untouched). A small "Streamer"
- * tag in the corner shows it is on.
+ * shares and labels. With Hide F3 Coordinates the game's F3 screen also leaves out its position lines (without
+ * touching your saved F3 setup). A small "Streamer" tag in the corner shows it is on.
  */
 public class StreamerMode extends Module {
     public final BooleanSetting hideCoords = add(new BooleanSetting("Hide Coordinates", true)
@@ -25,6 +25,8 @@ public class StreamerMode extends Module {
             .describe("Switch Nick Hider on with Streamer Mode (and off again after, if it was off before)."));
     public final BooleanSetting hideFriends = add(new BooleanSetting("Hide Friend Servers", true)
             .describe("Friends' servers and message previews are hidden in Evade’s friends list and toasts."));
+    public final BooleanSetting hideF3 = add(new BooleanSetting("Hide F3 Coordinates", true)
+            .describe("The F3 screen leaves out your position, chunk and the block you look at. Your F3 setup comes back after."));
     public final BooleanSetting indicator = add(new BooleanSetting("Indicator", true)
             .describe("A small Streamer tag in the top-right corner while this is on."));
 
@@ -33,7 +35,7 @@ public class StreamerMode extends Module {
     private boolean turnedNickOn;
 
     public StreamerMode() {
-        super("Streamer Mode", "Hides your coordinates, server address and friends' servers from Evade’s HUD and turns on Nick Hider.", Category.MISC);
+        super("Streamer Mode", "Hides your coordinates (Evade’s HUD and F3), server address and friends' servers, and turns on Nick Hider.", Category.MISC);
         instance = this;
     }
 
@@ -48,6 +50,21 @@ public class StreamerMode extends Module {
     public static boolean hidesCoordinates() { StreamerMode s = on(); return s != null && s.hideCoords.get(); }
     public static boolean hidesServerAddress() { StreamerMode s = on(); return s != null && s.hideServer.get(); }
     public static boolean hidesFriendServers() { StreamerMode s = on(); return s != null && s.hideFriends.get(); }
+    public static boolean hidesF3Coordinates() { StreamerMode s = on(); return s != null && s.hideF3.get(); }
+
+    /** The F3 lines that give away where you are. */
+    private static final java.util.Set<net.minecraft.resources.Identifier> LOCATION_LINES = java.util.Set.of(
+            net.minecraft.client.gui.components.debug.DebugScreenEntries.PLAYER_POSITION,
+            net.minecraft.client.gui.components.debug.DebugScreenEntries.PLAYER_SECTION_POSITION,
+            net.minecraft.client.gui.components.debug.DebugScreenEntries.LOOKING_AT_BLOCK,
+            net.minecraft.client.gui.components.debug.DebugScreenEntries.LOOKING_AT_FLUID,
+            net.minecraft.client.gui.components.debug.DebugScreenEntries.LOOKING_AT_ENTITY,
+            net.minecraft.client.gui.components.debug.DebugScreenEntries.HEIGHTMAP,
+            net.minecraft.client.gui.components.debug.DebugScreenEntries.CHUNK_GENERATION_STATS);
+
+    /** Whether an F3 line shows coordinates (hidden while Hide F3 Coordinates is on). */
+    public static boolean revealsLocation(net.minecraft.resources.Identifier id) { return LOCATION_LINES.contains(id); }
+
     /** Whether toasts and lists should leave out the text of friends' messages. */
     public static boolean hidesMessagePreviews() { return hidesFriendServers(); }
 
