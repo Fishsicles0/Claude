@@ -36,7 +36,7 @@ if SHOP_SOON:
     NAV[-1] = ("shop", "/shop", 'Shop <span class="nav-soon">Soon</span>')
 
 LOGO = ('<img src="/assets/logo-mark.svg" alt="" width="32" height="32">'
-        '<span><span class="wordmark">EVADE</span><span class="logo-tag">CLIENT</span></span>')
+        '<span><span class="wordmark">EVADE</span> <span class="logo-tag">CLIENT</span></span>')
 
 LAYOUT = """<!doctype html>
 <html lang="en">
@@ -107,10 +107,10 @@ LAYOUT = """<!doctype html>
       <p>A free Fabric client for Minecraft {mc}. NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT. Minecraft is a trademark of Mojang Studios. Always follow the rules of the servers you play on.</p>
     </div>
     <div class="foot-cols">
-      <div><h5>Client</h5><a href="/features">Features</a><a href="/showcase">Showcase</a><a href="/docs">Docs</a><a href="/changelog">Changelog</a><a href="/changelog.xml">Changelog RSS</a></div>
-      <div><h5>Get Evade</h5><a href="/download">Download</a><a href="/download#install">Install guide</a><a href="/download#verify">Check a download</a><a href="/clips">Evade Clips</a><a href="https://clips.evadeclient.com">clips.evadeclient.com</a></div>
-      <div><h5>Cosmetics</h5><a href="/shop">All cosmetics (free)</a><a href="/press">Press kit</a></div>
-      <div><h5>Help</h5><a href="/faq">FAQ</a><a href="/faq#update">Updating</a><a href="/servers">Servers</a><a href="/discord">Discord</a><a href="mailto:privacy@evadeclient.com">Contact</a></div>
+      <div><h2 class="foot-h">Client</h2><a href="/features">Features</a><a href="/showcase">Showcase</a><a href="/docs">Docs</a><a href="/changelog">Changelog</a><a href="/changelog.xml">Changelog RSS</a></div>
+      <div><h2 class="foot-h">Get Evade</h2><a href="/download">Download</a><a href="/download#install">Install guide</a><a href="/download#verify">Check a download</a><a href="/clips">Evade Clips</a><a href="https://clips.evadeclient.com">clips.evadeclient.com</a></div>
+      <div><h2 class="foot-h">Cosmetics</h2><a href="/shop">All cosmetics (free)</a><a href="/press">Press kit</a></div>
+      <div><h2 class="foot-h">Help</h2><a href="/faq">FAQ</a><a href="/faq#update">Updating</a><a href="/servers">Servers</a><a href="/discord">Discord</a><a href="mailto:privacy@evadeclient.com">Contact</a></div>
     </div>
   </div>
   <div class="wrap foot-bottom"><span>&copy; 2026 Evade Client &middot; Made and run by the Evade Team &middot; <a href="mailto:privacy@evadeclient.com">privacy@evadeclient.com</a> &middot; <a href="/privacy">Privacy</a></span><span>v{version} &middot; Minecraft {mc} &middot; Fabric</span></div>
@@ -158,7 +158,11 @@ def page(name: str, meta: dict, body: str, ver: dict, keys: dict) -> str:
     index_meta = ('<meta name="robots" content="noindex">' if name == "404"
                   else f'<link rel="canonical" href="{SITE + path}">')
     if name == "index":
-        index_meta += "\n" + software_ld(ver)
+        index_meta += "\n" + software_ld(ver) + "\n" + site_ld()
+    elif name == "faq":
+        index_meta += "\n" + faq_ld(body)
+    elif name == "download":
+        index_meta += "\n" + software_ld(ver, SITE + "/download")
     # A page can pick its own share picture (1200x630 PNG under site/assets) with an "image:" header line.
     og_img = meta.get("image", "/assets/og.png")
     keys = dict(keys, og_key=file_key(OUT / og_img.lstrip("/")))
@@ -778,18 +782,43 @@ def news_json(ver: dict, limit: int = 6) -> dict:
     return {"version": ver["version"], "entries": entries}
 
 
-def software_ld(ver: dict) -> str:
-    """schema.org SoftwareApplication for the home page: name, version, systems and the price (free). No ratings or
-    download counts: Evade doesn't publish numbers it hasn't measured."""
+def software_ld(ver: dict, url: str = SITE + "/") -> str:
+    """schema.org SoftwareApplication for the home and download pages: name, version, systems and the price (free). No
+    ratings or download counts: Evade doesn't publish numbers it hasn't measured."""
     data = {
         "@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Evade Client",
-        "applicationCategory": "GameApplication", "operatingSystem": "Windows, macOS, Linux",
-        "softwareVersion": ver["version"], "datePublished": ver["date"], "url": SITE + "/",
+        "applicationCategory": "GameApplication", "applicationSubCategory": "Minecraft client",
+        "operatingSystem": "Windows, macOS, Linux", "softwareRequirements": "Minecraft: Java Edition, Java 21",
+        "softwareVersion": ver["version"], "datePublished": ver["date"], "url": url,
         "downloadUrl": SITE + "/download", "image": SITE + "/assets/og.png",
-        "description": f"A free, server-safe Fabric client for Minecraft {ver['minecraft']} Java Edition.",
+        "description": f"A free, server-safe Fabric client for Minecraft {mc_list(ver)} Java Edition.",
         "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
     }
     return '<script type="application/ld+json">' + json.dumps(data, separators=(",", ":")) + "</script>"
+
+
+def site_ld() -> str:
+    """schema.org WebSite + Organization for the home page, so search engines show the site name "Evade Client" and
+    the logo (and don't confuse it with the Roblox game Evade)."""
+    data = {"@context": "https://schema.org", "@graph": [
+        {"@type": "WebSite", "@id": SITE + "/#website", "name": "Evade Client", "alternateName": ["Evade", "evadeclient.com"],
+         "url": SITE + "/", "publisher": {"@id": SITE + "/#org"}},
+        {"@type": "Organization", "@id": SITE + "/#org", "name": "Evade Client", "url": SITE + "/",
+         "logo": SITE + "/icon-512.png", "email": "privacy@evadeclient.com",
+         "sameAs": ["https://clips.evadeclient.com/"]}]}
+    return '<script type="application/ld+json">' + json.dumps(data, separators=(",", ":")) + "</script>"
+
+
+def faq_ld(body: str) -> str:
+    """schema.org FAQPage from the FAQ's own <details> questions, so the answers can show in search results. Built from
+    the page itself, so it can never say something the page doesn't."""
+    def text(h):
+        h = re.sub(r"<li[^>]*>", " • ", h)
+        return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", h))).replace(" .", ".").replace(" ,", ",").strip()
+    qa = [{"@type": "Question", "name": text(q), "acceptedAnswer": {"@type": "Answer", "text": text(a)}}
+          for q, a in re.findall(r"<details[^>]*><summary>(.*?)</summary>(.*?)</details>", body, re.S)]
+    data = {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": qa}
+    return '<script type="application/ld+json">' + json.dumps(data, separators=(",", ":"), ensure_ascii=False) + "</script>"
 
 
 def changelog_rss(feed: dict) -> str:
@@ -1001,7 +1030,7 @@ def main() -> None:
     # One card per HUD element, for the Showcase page's HUD gallery (links to each element's detail view).
     hud_cards = "".join(
         f'<a class="card hud-card" href="/features#m={html.escape(m["name"].replace(" ", "%20"))}">'
-        f'<h4>{html.escape(m["name"])}</h4><p>{html.escape(m["desc"])}</p>'
+        f'<h3>{html.escape(m["name"])}</h3><p>{html.escape(m["desc"])}</p>'
         f'<span class="hud-foot">{len(m["settings"])} setting{"s" if len(m["settings"]) != 1 else ""} <em>&rarr;</em></span></a>'
         for m in mods if m["slug"] == "hud")
     # The full mod list, rendered into the page so it works without JavaScript (and for search engines).

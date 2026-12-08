@@ -1,0 +1,7 @@
+# Found a security problem in Evade Client, the Evade Launcher, Evade Clips or evadeclient.com? Please tell us
+# privately first, so it can be fixed before anyone else hears about it.
+Contact: mailto:privacy@evadeclient.com
+Expires: 2027-12-01T00:00:00.000Z
+Preferred-Languages: en
+Canonical: https://evadeclient.com/.well-known/security.txt
+Policy: https://evadeclient.com/servers#report

@@ -42,7 +42,7 @@ dl = {"version": clips["version"], "windows": checked(clips["windows"], "Evade-C
 inst = {"windows": checked(site["installer"]["windows"], "Evade-Installer.exe"), "jar": checked(site["installer"]["jar"], "EvadeInstaller.jar")}
 
 LOGO = ('<img src="/assets/logo-mark.svg" alt="" width="32" height="32">'
-        '<span><span class="wordmark">EVADE</span><span class="logo-tag">CLIPS</span></span>')
+        '<span><span class="wordmark">EVADE</span> <span class="logo-tag">CLIPS</span></span>')
 NAV = [("#features", "Features"), ("#editor", "Editor"), ("/presets", "Presets"), ("#share", "Sharing"), ("#faq", "FAQ")]
 
 HEAD = """<!doctype html>
@@ -99,9 +99,9 @@ FOOT = """</main>
       <p>Record, edit and share your Minecraft clips with Evade Client. Built into the Evade Launcher. Free, with no watermark and no ads.</p>
     </div>
     <div class="foot-cols">
-      <div><h5>Product</h5><a href="/#features">Features</a><a href="/#editor">Editor</a><a href="/presets">Presets</a><a href="/#share">Sharing</a></div>
-      <div><h5>Download</h5><a href="https://evadeclient.com/downloads/Evade-Installer.exe">Evade Launcher (Windows)</a><a href="https://evadeclient.com/download">macOS &amp; Linux</a><a href="/#checksums">Checksums</a></div>
-      <div><h5>Help</h5><a href="/#faq">FAQ</a><a href="/#report">Report a clip</a><a href="https://evadeclient.com/privacy#clips">Privacy</a><a href="https://evadeclient.com/clips">Evade Clips on evadeclient.com</a></div>
+      <div><h2 class="foot-h">Product</h2><a href="/#features">Features</a><a href="/#editor">Editor</a><a href="/presets">Presets</a><a href="/#share">Sharing</a></div>
+      <div><h2 class="foot-h">Download</h2><a href="https://evadeclient.com/downloads/Evade-Installer.exe">Evade Launcher (Windows)</a><a href="https://evadeclient.com/download">macOS &amp; Linux</a><a href="/#checksums">Checksums</a></div>
+      <div><h2 class="foot-h">Help</h2><a href="/#faq">FAQ</a><a href="/#report">Report a clip</a><a href="https://evadeclient.com/privacy#clips">Privacy</a><a href="https://evadeclient.com/clips">Evade Clips on evadeclient.com</a></div>
     </div>
   </div>
   <div class="wrap foot-bottom"><span>&copy; 2026 Evade Clips</span><span>vVERSION</span></div>

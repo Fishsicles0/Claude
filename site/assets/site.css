@@ -250,7 +250,7 @@ main > section { margin-top: 136px; }
 .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; counter-reset: step; }
 .step { padding: 24px; }
 .step::before { counter-increment: step; content: counter(step, decimal-leading-zero); font: 600 13px var(--mono); color: var(--red-2); }
-.step h4 { font-size: 17px; margin: 12px 0 6px; }
+.step h3, .step h4 { font-size: 17px; margin: 12px 0 6px; }
 .step p { color: var(--muted); font-size: 14.5px; }
 .step a { color: var(--red-2); }
 .keys { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
@@ -406,7 +406,7 @@ main > section.page-body { margin-top: 56px; }
 .os { display: flex; align-items: center; gap: 16px; padding: 18px 20px; }
 .os.yours { border-color: rgba(225, 29, 46, .55); background: linear-gradient(180deg, rgba(225, 29, 46, .09), rgba(255, 255, 255, .01)); }
 .os svg.ic { width: 34px; height: 34px; flex: none; color: var(--text); }
-.os h4 { font-size: 16px; }
+.os h4, .os .step h3 { font-size: 16px; }
 .os small { display: block; color: var(--faint); font-size: 12.5px; }
 .os .btn { margin-left: auto; }
 .os .you { display: none; }
@@ -434,7 +434,7 @@ main > section.page-body { margin-top: 56px; }
 .switcher { display: grid; grid-template-columns: 1fr 1.75fr; gap: 24px; align-items: start; }
 .sw-list { display: grid; gap: 10px; }
 .sw-item { text-align: left; padding: 18px 20px; width: 100%; }
-.sw-item h4 { font-size: 16px; margin-bottom: 4px; }
+.sw-item h3, .sw-item h4 { font-size: 16px; margin-bottom: 4px; }
 .sw-item p { color: var(--muted); font-size: 14px; }
 .sw-item.on { border-color: rgba(225, 29, 46, .6); background: linear-gradient(90deg, rgba(225, 29, 46, .12), rgba(255, 255, 255, .01)); }
 .sw-view { border-radius: 18px; overflow: hidden; border: 1px solid var(--stroke-2); background: #000; aspect-ratio: 16 / 9; box-shadow: 0 40px 100px -30px rgba(0, 0, 0, .9); }
@@ -477,7 +477,7 @@ footer { margin-top: 140px; border-top: 1px solid var(--stroke); position: relat
 .foot { display: grid; grid-template-columns: 1.4fr 2fr; gap: 48px; padding: 48px 24px 24px; }
 .foot p { color: var(--faint); font-size: 13.5px; max-width: 440px; margin-top: 16px; }
 .foot-cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
-.foot-cols h5 { font: 600 12px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin-bottom: 14px; }
+.foot-cols h5, .foot-cols .foot-h { font: 600 12px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin-bottom: 14px; }
 .foot-cols a { display: block; color: var(--faint); font-size: 14px; margin-bottom: 9px; transition: color .2s; }
 .foot-cols a:hover { color: var(--text); }
 .foot-bottom { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding: 20px 24px 36px; border-top: 1px solid var(--stroke); color: var(--faint); font-size: 12.5px; }
@@ -498,6 +498,13 @@ html.js .rv.in { opacity: 1; transform: none; }
 .rv.d1 { transition-delay: .08s; }
 .rv.d2 { transition-delay: .16s; }
 .rv.d3 { transition-delay: .24s; }
+/* The first screen's headline and text are visible from the first paint (only a short slide up), so the browser can
+   count them as painted at once: a fade from transparent held back the largest paint by ~1.2 s on phones. */
+html.js .hero .rv:not(.stage), html.js .page-hero .rv { opacity: 1; transform: none; transition: none; animation: rv-rise .7s var(--ease) both; }
+html.js .hero .rv.d1, html.js .page-hero .rv.d1 { animation-delay: .06s; }
+html.js .hero .rv.d2, html.js .page-hero .rv.d2 { animation-delay: .12s; }
+html.js .hero .rv.d3, html.js .page-hero .rv.d3 { animation-delay: .18s; }
+@keyframes rv-rise { from { transform: translateY(14px); } }
 
 /* ---------- responsive ---------- */
 @media (max-width: 1040px) {
@@ -578,7 +585,7 @@ html.js .rv.in { opacity: 1; transform: none; }
 /* ---------- showcase HUD gallery ---------- */
 .hud-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
 .hud-card { padding: 18px; display: flex; flex-direction: column; }
-.hud-card h4 { font-size: 16px; margin-bottom: 6px; }
+.hud-card h3, .hud-card h4 { font-size: 16px; margin-bottom: 6px; }
 .hud-card p { color: var(--muted); font-size: 13.5px; line-height: 1.5; flex: 1; }
 .hud-foot { margin-top: 14px; font: 600 12px var(--body); color: var(--faint); display: flex; justify-content: space-between; align-items: center; }
 .hud-foot em { font-style: normal; color: var(--red-2); transition: transform .2s; }

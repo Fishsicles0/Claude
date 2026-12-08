@@ -93,6 +93,8 @@ export default {
     const url = new URL(req.url);
     // /404 itself is a real file; answer it with the not-found status (and the same page) instead of a soft 200.
     if (url.pathname === "/404" || url.pathname === "/404.html") return env.ASSETS.fetch(new Request(new URL("/__evade_not_found__", url), req));
+    // security.txt lives at site/security.txt (Wrangler skips hidden folders such as .well-known when it uploads).
+    if (url.pathname === "/.well-known/security.txt") return env.ASSETS.fetch(new Request(new URL("/security.txt", url), req));
     if (!url.pathname.startsWith("/api/")) return env.ASSETS.fetch(req);
     if (req.method === "OPTIONS") {
       return new Response(null, { headers: { ...HEADERS, "access-control-allow-methods": "GET, POST, OPTIONS",
