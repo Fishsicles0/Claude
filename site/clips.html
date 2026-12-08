@@ -41,7 +41,6 @@
       <a href="/">Home</a>
       <a href="/features">Features</a>
       <a href="/clips" class="on" aria-current="page">Clips</a>
-      <a href="/download">Download</a>
       <a href="/docs">Docs</a>
       <a href="/changelog">Changelog</a>
       <a href="/showcase">Showcase</a>
@@ -59,7 +58,6 @@
     <a href="/">Home</a>
     <a href="/features">Features</a>
     <a href="/clips" class="on" aria-current="page">Clips</a>
-    <a href="/download">Download</a>
     <a href="/docs">Docs</a>
     <a href="/changelog">Changelog</a>
     <a href="/showcase">Showcase</a>
@@ -89,7 +87,8 @@
   <details class="cta-more rv d3"><summary>Requirements and the old standalone app</summary><p>Evade Clips is the Clips section of the Evade Launcher: one download for the client and Clips. Close the launcher and it keeps instant replay running in the tray. Windows: the launcher uses the Java 21 the Minecraft Launcher installs (open it once first, or install Java 21), and ffmpeg is fetched with Evade Client. macOS/Linux: Java 21 and ffmpeg (<span class="mono">brew install ffmpeg</span> or your package manager).<br>Already have the separate app? The launcher takes over its clips and settings. The older standalone app is legacy and will be removed in a later release; it's only for people who can't use the launcher: <a href="/downloads/Evade-Clips.exe?v=42a27ca049" class="link-inline" download>Evade-Clips.exe</a> (4457 KB) and <a href="/downloads/EvadeClips.jar?v=d53d690315" class="link-inline" download>EvadeClips.jar</a> (4345 KB), checksums on the <a href="/download#verify" class="link-inline">download page</a>. On macOS and Linux, use the launcher's .jar from the <a href="/download" class="link-inline">download page</a>.</p></details>
 </header>
 
-<section class="wrap">
+<section class="wrap" aria-labelledby="clips-shots-h">
+  <h2 class="sr-only" id="clips-shots-h">A look inside Evade Clips</h2>
   <div class="shots">
     <div class="card shot-card w3 rv">
       <div class="img"><img src="/assets/clips-library.webp" alt="The Evade Clips library" width="1440" height="900" loading="lazy" srcset="/assets/clips-library-half.webp 720w, /assets/clips-library.webp 1440w" sizes="auto, 100vw"></div>
@@ -219,6 +218,6 @@
 </footer>
 
 <div class="toast" id="toast" role="status" aria-live="polite"><span id="toastText">Download started. Open it and click <b>Install</b>.</span></div>
-<script src="/assets/site.js?v=92987f2c82" defer onerror="document.documentElement.classList.remove('js')"></script>
+<script src="/assets/site.js?v=2fa4d6983f" defer onerror="document.documentElement.classList.remove('js')"></script>
 </body>
 </html>

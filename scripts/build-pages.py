@@ -83,7 +83,7 @@ LAYOUT = """<!doctype html>
     <div class="nav-right">
       <a href="/changelog" class="nav-ver" title="What's new in v{version}">v{version}</a>
       <button class="nav-search" type="button" id="searchBtn" aria-label="Search the site" aria-keyshortcuts="Control+K Meta+K" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="nav-search-k" aria-hidden="true">Ctrl K</span></button>
-      <a href="/download" class="btn btn-red btn-sm">Download</a>
+      <a href="/download" class="btn btn-red btn-sm"{dl_current}>Download</a>
       <button class="burger" id="burger" aria-label="Open menu" aria-expanded="false" aria-controls="mobileMenu"><span></span></button>
     </div>
   </div>
@@ -147,12 +147,13 @@ def mod_rows(ver):
 
 def page(name: str, meta: dict, body: str, ver: dict, keys: dict) -> str:
     nav = meta.get("nav", "home")
+    # Download is the red button beside the links (and at the foot of the phone menu), so it isn't listed twice.
     links = "\n".join(
         f'      <a href="{href}"{ACTIVE if key == nav else ""}>{label}</a>'
-        for key, href, label in NAV)
+        for key, href, label in NAV if key != "download")
     mobile = "\n".join(
         f'    <a href="{href}"{ACTIVE if key == nav else ""}>{label}</a>'
-        for key, href, label in NAV)
+        for key, href, label in NAV if key != "download")
     path = "/" if name == "index" else f"/{name}"
     title = meta["title"] if name == "index" else f'{meta["title"]} · Evade Client'
     og_alt = f'Evade Client: free, server-safe quality of life for Minecraft {mc_list(ver)}'
@@ -170,7 +171,7 @@ def page(name: str, meta: dict, body: str, ver: dict, keys: dict) -> str:
     keys = dict(keys, og_key=file_key(OUT / og_img.lstrip("/")))
     return LAYOUT.format(index_meta=index_meta, og_img=og_img,
         title=html.escape(title), description=html.escape(meta["description"]), url=SITE + path, site=SITE,
-        nav=nav, logo=LOGO, links=links, mobile_links=mobile, version=ver["version"], mc=mc_list(ver),
+        nav=nav, logo=LOGO, links=links, mobile_links=mobile, dl_current=' aria-current="page"' if nav == "download" else "", version=ver["version"], mc=mc_list(ver),
         og_alt=html.escape(og_alt), body=body.strip(),
         robots=f'<meta name="robots" content="{html.escape(meta["robots"])}">\n' if meta.get("robots") else "", **keys)
 
@@ -1175,13 +1176,30 @@ def csp() -> str:
         "frame-ancestors 'none'", "base-uri 'self'", "form-action 'self'", "object-src 'none'", "upgrade-insecure-requests"])
 
 
+# Pages that show the release (version, sizes, news, mod list) change with every release; the rest only when edited.
+RELEASE_PAGES = {"index", "download", "changelog", "features", "clips", "docs"}
+
+
+def page_date(page: str, ver: dict) -> str:
+    """sitemap lastmod: the last commit that touched the page's source, or the release date for release pages,
+    whichever is later. Search engines trust lastmod only when it changes with the page, not on every build."""
+    import subprocess
+    try:
+        out = subprocess.run(["git", "log", "-1", "--format=%cs", "--", str(SRC / f"{page}.html")],
+                             cwd=ROOT, capture_output=True, text=True, timeout=10).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        out = ""
+    dates = [d for d in (out, ver["date"] if page in RELEASE_PAGES else "") if d]
+    return max(dates) if dates else ver["date"]
+
+
 def write_seo_files(ver: dict) -> None:
     """sitemap.xml and robots.txt for search engines, and _headers: HTTPS only, the security headers and caching."""
     # Pages whose header says "robots: noindex" (drafts such as shop-terms) stay out of the sitemap.
     pages = sorted(p.stem for p in SRC.glob("*.html") if p.stem != "404" and not noindex(p))
     prio = {"index": "1.0", "download": "0.9", "features": "0.9", "clips": "0.8"}
     urls = "".join(
-        f"  <url><loc>{SITE}{'/' if p == 'index' else '/' + p}</loc><lastmod>{ver['date']}</lastmod>"
+        f"  <url><loc>{SITE}{'/' if p == 'index' else '/' + p}</loc><lastmod>{page_date(p, ver)}</lastmod>"
         f"<priority>{prio.get(p, '0.6')}</priority></url>\n" for p in pages)
     (OUT / "sitemap.xml").write_text(
         '<?xml version="1.0" encoding="UTF-8"?>\n'

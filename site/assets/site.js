@@ -110,6 +110,8 @@ const openSearch = () => {
 };
 if (searchBtn) {
   searchBtn.addEventListener("click", openSearch);
+  // Macs use Command, not Ctrl.
+  if (/Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)) { const k = one(".nav-search-k", searchBtn); if (k) k.textContent = "\u2318 K"; }
   all("[data-open-search]").forEach(b => b.addEventListener("click", openSearch));
   if (/Mac|iPhone|iPad/.test(navigator.platform || "")) all(".nav-search-k").forEach(k => k.textContent = "⌘K");
   addEventListener("keydown", e => {
