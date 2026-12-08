@@ -26,7 +26,11 @@ public abstract class MountHudGuiMixin {
 
     @Redirect(method = "renderPlayerHealth", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/gui/Gui;getVehicleMaxHearts(Lnet/minecraft/world/entity/LivingEntity;)I"))
+    //#if MC26
+    //$$ private int evade$keepHunger(net.minecraft.client.gui.Hud gui, LivingEntity vehicle) {
+    //#else
     private int evade$keepHunger(Gui gui, LivingEntity vehicle) {
+    //#endif
         int hearts = ((GuiVehicleInvoker) gui).evade$vehicleMaxHearts(vehicle);
         return Guard.getInt(MountHud.class, "keep hunger", () -> MountHud.keepHungerNow() ? 0 : hearts, hearts);
     }

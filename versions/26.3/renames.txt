@@ -100,7 +100,7 @@ re: \bmc\.resizeDisplay\(\) => mc.framebufferSizeChanged()
 # mixins: the HUD parts of Gui moved to Hud (render* became extract*), screens moved to Gui
 re: @Mixin\(Gui\.class\) => @Mixin(net.minecraft.client.gui.Hud.class)
 re: Lnet/minecraft/client/gui/Gui; => Lnet/minecraft/client/gui/Hud;
-re: (method = "|@Invoker\(")render(TextureOverlay|ConfusionOverlay|PortalOverlay|Crosshair|SpyglassOverlay|Slot|Title|OverlayMessage|Chat|PlayerHealth|TransparentBackground|BlurredBackground|Content|Contents)\b => $1extract$2
+re: (method = "|@Invoker\(")render(TextureOverlay|ConfusionOverlay|PortalOverlay|Crosshair|SpyglassOverlay|Slot|Title|OverlayMessage|Chat|PlayerHealth|VehicleHealth|ItemHotbar|TransparentBackground|BlurredBackground|Content|Contents)\b => $1extract$2
 re: ;renderHearts\( => ;extractHearts(
 re: (method = ")renderItemDecorations\( => $1itemDecorations(
 re: GuiGraphicsExtractor;drawString\( => GuiGraphicsExtractor;text(
