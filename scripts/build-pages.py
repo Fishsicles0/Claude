@@ -46,6 +46,7 @@ LAYOUT = """<!doctype html>
 <title>{title}</title>
 <meta name="description" content="{description}">
 {robots}<meta name="theme-color" content="#050506">
+<meta name="color-scheme" content="dark">
 {index_meta}
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Evade Client">
