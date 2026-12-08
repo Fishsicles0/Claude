@@ -397,10 +397,13 @@ public final class AuditTest {
     /** The mods no test touched before: Speed (walking), Damage Tint (low health), Block Outline (a block in view). */
     private static void untested(ClientGameTestContext ctx) {
         ctx.runOnClient(c -> {
+            if (c.screen != null) EvadeClient.LOG.info("[gametest] AUDIT closing {} before the walk", c.screen.getClass().getSimpleName());
+            c.setScreen(null); // a screen left open stops the walk (and pauses the world)
             EvadeClient.modules.get(net.evadeclient.module.hud.SpeedHud.class).setEnabled(true);
             c.player.setYRot(0);
             c.player.setXRot(10);
         });
+        ctx.waitTicks(5);
         ctx.getInput().holdKey(com.mojang.blaze3d.platform.InputConstants.KEY_W);
         ctx.waitTicks(40);
         double moving = ctx.computeOnClient(c -> EvadeClient.modules.get(net.evadeclient.module.hud.SpeedHud.class).speed());
