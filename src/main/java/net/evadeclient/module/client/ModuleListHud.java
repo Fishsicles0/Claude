@@ -101,6 +101,8 @@ public class ModuleListHud extends HudElementModule {
             .describe("Show mods from the Misc tab."));
     public final BooleanSetting listServer = add(new BooleanSetting("List Server-facing", true)
             .describe("Show mods from the Server-facing tab."));
+    public final BooleanSetting listBuiltIn = add(new BooleanSetting("List Built-in Helpers", false)
+            .describe("Show the mods that are on from the start and work in the background (Performance, Cosmetics, Discord Status...). Off: the list shows what you switched on."));
     public final StringSetting hiddenModules = add(new StringSetting("Hidden Modules", "", "names, comma-separated")
             .maxLength(160)
             .describe("Mods never shown in the list, separated by commas (e.g. Zoom, Fullbright)."));
@@ -144,7 +146,8 @@ public class ModuleListHud extends HudElementModule {
 
     public ModuleListHud() {
         super("Module List", "The mods you have on, listed in the corner of the screen.", DEFAULT_X, DEFAULT_Y);
-        setEnabled(true);
+        // Off in a fresh install: a corner list of mods reads like a cheat client's to staff watching a screenshot,
+        // and most of it was background helpers. Existing configs keep their saved state.
     }
 
     @Override
@@ -478,6 +481,7 @@ public class ModuleListHud extends HudElementModule {
             case SERVER -> listServer.get();
             default -> true;
         };
+        if (!listBuiltIn.get() && EvadeClient.config != null && EvadeClient.config.defaultEnabled(m)) return false;
         return tab && (hiddenKeys.isEmpty() || !hiddenKeys.contains(key(m.getName())));
     }
 

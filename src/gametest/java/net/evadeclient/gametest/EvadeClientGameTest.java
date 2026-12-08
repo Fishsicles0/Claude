@@ -45,6 +45,7 @@ public class EvadeClientGameTest implements FabricClientGameTest {
         if (System.getProperty("evade.toastvideo") != null) { ToastShots.video(ctx); return; } // -Devade.toastvideo=new|old
         if (Boolean.getBoolean("evade.toastframes")) { ToastShots.frames(ctx); return; }
         if (Boolean.getBoolean("evade.toastshot")) { ToastShots.run(ctx); return; } // JAVA_TOOL_OPTIONS=-Devade.toastshot=true
+        if (Boolean.getBoolean("evade.polishtour")) { PolishTour.run(ctx); return; } // screenshot tour of every screen (polish pass)
         if (Boolean.getBoolean("evade.wardrobeshot")) { WardrobeShots.run(ctx); return; } // JAVA_TOOL_OPTIONS=-Devade.wardrobeshot=true
         if (Boolean.getBoolean("evade.menushot")) { menuShots(ctx); return; }      // ./gradlew runClientGameTest -PmenuShot
         if (Boolean.getBoolean("evade.titleshots")) { TitleScreenTest.shots(ctx); return; } // JAVA_TOOL_OPTIONS=-Devade.titleshots=true
@@ -84,6 +85,18 @@ public class EvadeClientGameTest implements FabricClientGameTest {
                 AuditTest.run(ctx, sp);
             }
             // The runner wants vanilla's title screen at the end; Evade's own one replaces it.
+            disable(ctx, net.evadeclient.module.misc.TitleScreenModule.class);
+            ctx.runOnClient(c -> c.setScreen(new net.minecraft.client.gui.screens.TitleScreen()));
+            ctx.waitTicks(3);
+            return;
+        }
+        if (Boolean.getBoolean("evade.polishonly")) { // the small-details polish pass only
+            try (TestSingleplayerContext sp = ctx.worldBuilder().create()) {
+                sp.getClientWorld().waitForChunksRender();
+                ctx.waitTicks(20);
+                PolishTest.run(ctx, sp);
+                PcFixesTest.run(ctx, sp);
+            }
             disable(ctx, net.evadeclient.module.misc.TitleScreenModule.class);
             ctx.runOnClient(c -> c.setScreen(new net.minecraft.client.gui.screens.TitleScreen()));
             ctx.waitTicks(3);
@@ -185,6 +198,7 @@ public class EvadeClientGameTest implements FabricClientGameTest {
             SettingsFixesTest.run(ctx, sp);
             PcFixesTest.run(ctx, sp); // the bugs from the 3.5.1 play-test on a real PC
             AuditTest.run(ctx, sp); // the Dec 8 overnight audit of every mod
+            PolishTest.run(ctx, sp); // the small-details polish pass
             ctx.runOnClient(c -> net.evadeclient.social.SocialClient.setLoopback(false));
             testPhase1(ctx, sp);
             testFrameTime(ctx);
@@ -2919,7 +2933,12 @@ public class EvadeClientGameTest implements FabricClientGameTest {
             zoom.setEnabled(true);
             bright.setEnabled(true);
             StringBuilder p = new StringBuilder();
+            boolean builtInWas = list.listBuiltIn.get();
             try {
+                // Zoom is on from the start: a built-in helper the list leaves out unless List Built-in Helpers is on.
+                list.listBuiltIn.set(false);
+                if (listed(list.linesForTest(), "Zoom") || !listed(list.linesForTest(), "Fullbright")) p.append("built-in helpers listed ").append(list.linesForTest()).append("; ");
+                list.listBuiltIn.set(true);
                 if (!listed(list.linesForTest(), "Zoom") || !listed(list.linesForTest(), "Fullbright")) p.append("enabled mods missing ").append(list.linesForTest()).append("; ");
                 list.hiddenModules.set("zoom,  Full Bright");
                 if (listed(list.linesForTest(), "Zoom") || listed(list.linesForTest(), "Fullbright")) p.append("Hidden Modules ").append(list.linesForTest()).append("; ");
@@ -2943,6 +2962,7 @@ public class EvadeClientGameTest implements FabricClientGameTest {
                 list.listVisuals.reset();
                 list.textCase.reset();
                 list.sort.reset();
+                list.listBuiltIn.set(builtInWas);
                 zoom.setEnabled(zoomWas);
                 bright.setEnabled(brightWas);
             }

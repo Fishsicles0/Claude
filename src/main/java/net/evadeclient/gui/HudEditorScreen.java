@@ -104,6 +104,8 @@ public class HudEditorScreen extends Screen {
         super.init();
         if (openedAt == 0) {
             openedAt = System.currentTimeMillis();
+            // The one-time shortcuts hint waits for an editor with widgets to edit (a world), not the title's hint page.
+            if (minecraft == null || minecraft.player == null) return;
             showHint = !net.evadeclient.config.MenuState.hintSeen("hudEditorShortcuts");
             if (showHint) net.evadeclient.config.MenuState.markHintSeen("hudEditorShortcuts");
         }
@@ -306,12 +308,14 @@ public class HudEditorScreen extends Screen {
             for (int gx = GRID; gx < width; gx += GRID)
                 for (int gy = GRID; gy < height; gy += GRID)
                     ctx.fill(gx, gy, gx + 1, gy + 1, (gx % (GRID * 4) == 0 && gy % (GRID * 4) == 0) ? 0x40FFFFFF : 0x1CFFFFFF);
-        } else if (grid()) {
+        } else if (grid() && minecraft.player != null) {
             for (int gx = GRID * 4; gx < width; gx += GRID * 4) ctx.fill(gx, 0, gx + 1, height, 0x0CFFFFFF);
             for (int gy = GRID * 4; gy < height; gy += GRID * 4) ctx.fill(0, gy, width, gy + 1, 0x0CFFFFFF);
         }
-        ctx.fill(width / 2, 0, width / 2 + 1, height, 0x14FFFFFF);
-        ctx.fill(0, height / 2, width, height / 2 + 1, 0x14FFFFFF);
+        if (minecraft.player != null) { // no world: only the hint and its Back button, no guides
+            ctx.fill(width / 2, 0, width / 2 + 1, height, 0x14FFFFFF);
+            ctx.fill(0, height / 2, width, height / 2 + 1, 0x14FFFFFF);
+        }
 
         boolean overUi = pop != Pop.NONE || (!moving && overChrome(mouseX * k / cs, mouseY * k / cs));
         hoveredEl = null;
@@ -372,7 +376,7 @@ public class HudEditorScreen extends Screen {
                 net.evadeclient.gui.kit.Paint.ring(ctx, x1, y1, x2, y2, 2, Theme.alpha(Tokens.A400, 0.9f), 1);
             }
             // The dock gets out of the way while dragging.
-            if (dragging == null && !boxing && resizing == null) drawDock(ctx, mx, my);
+            if (dragging == null && !boxing && resizing == null && minecraft.player != null) drawDock(ctx, mx, my);
             else dockX1 = dockY1 = dockX2 = dockY2 = 0;
             drawPopover(ctx, mx, my);
             kit.end();
@@ -384,6 +388,22 @@ public class HudEditorScreen extends Screen {
     private static boolean noWidgets() {
         for (HudElementModule el : EvadeClient.modules.hudElements()) if (el.isEnabled()) return false;
         return true;
+    }
+
+    /**
+     * Opened with no world (from the title screen's Evade menu): the widgets need a game to draw, so say so instead
+     * of an empty black screen.
+     */
+    private void noWorldHint(GuiGraphics ctx) {
+        int cxm = this.width / 2, cym = this.height / 2 - 40;
+        net.evadeclient.gui.kit.Paint.circle(ctx, cxm, cym, 64, Theme.alpha(Tokens.N200, 0.92f));
+        Icons.draw(ctx, "hud", cxm - 16, cym - 16, 32, Tokens.N700);
+        String t = "Your HUD shows in a world", l = "Join a world or a server, then open HUD layout to move your widgets.";
+        kit.textCentredY(t, cxm - kit.width(t, Role.TITLE) / 2, cym + 48, Tokens.N950, Role.TITLE);
+        kit.textCentredY(l, cxm - kit.width(l, Role.SMALL) / 2, cym + 66, Tokens.N800, Role.SMALL);
+        int bw = net.evadeclient.gui.kit.Button.width(kit, "Back", net.evadeclient.gui.kit.Button.Size.MD, null, false);
+        net.evadeclient.gui.kit.Button.draw(kit, "noworld#back", cxm - bw / 2, cym + 80, bw, net.evadeclient.gui.kit.Button.Size.MD,
+                net.evadeclient.gui.kit.Button.Variant.PRIMARY, "Back", null, true, this::onClose);
     }
 
     /** No widget on at all: say so in the middle, with the way to add one. */

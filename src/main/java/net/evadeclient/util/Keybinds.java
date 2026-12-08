@@ -218,6 +218,24 @@ public final class Keybinds {
         return n;
     }
 
+    /** Keys worth suggesting for a new bind, easiest to reach from WASD first. */
+    public static final int[] NEAR_HAND = { KeySetting.mouseCode(3), KeySetting.mouseCode(4), // thumb buttons
+            70 /*F*/, 67 /*C*/, 86 /*V*/, 71 /*G*/, 90 /*Z*/, 88 /*X*/, 66 /*B*/, 69 /*E*/, 82 /*R*/,
+            81 /*Q*/, 84 /*T*/, 52 /*4*/, 53 /*5*/, 54 /*6*/, 72 /*H*/, 89 /*Y*/, 290, 291, 292, 293,
+            // then the rest, nearest first, so there is always something to suggest
+            85 /*U*/, 74 /*J*/, 78 /*N*/, 77 /*M*/, 55 /*7*/, 56 /*8*/, 73 /*I*/, 75 /*K*/, 79 /*O*/, 294, 295, 296, 297 };
+
+    /**
+     * The easiest-to-reach keyboard key that nothing in {@code all} is bound to (mouse thumb buttons left out: not
+     * every mouse has them), or {@link Keys#NONE} when every one is taken.
+     */
+    public static int freeKey(List<Binding> all) {
+        java.util.Set<Integer> used = new java.util.HashSet<>();
+        for (Binding b : all) if (b.bound()) used.add(b.code());
+        for (int code : NEAR_HAND) if (!KeySetting.isMouse(code) && !used.contains(code)) return code;
+        return Keys.NONE;
+    }
+
     // ------------------------------------------------------------------ changing
 
     /** Bind {@code b} to {@code code} (keeping a mod's modifiers). False when that binding can't take it. */

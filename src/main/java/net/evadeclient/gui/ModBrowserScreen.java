@@ -265,12 +265,29 @@ public class ModBrowserScreen extends Screen {
             loading = loadingMore = false;
             if (page.offset() != hits.size()) return;
             hits.addAll(page.hits());
+            if (offset == 0) featureFirst();
             total = page.total();
         }, msg -> {
             if (gen != searchGen) return;
             loading = loadingMore = false;
             if (!more) error = msg;
         });
+    }
+
+    /**
+     * The featured card is the first hit. On the plain browse list Modrinth's top hits are libraries and the mods Evade
+     * already installs (Fabric API, Sodium...), so the first one that is neither moves to the front (same page, so
+     * paging is unchanged).
+     */
+    private void featureFirst() {
+        if (!query.isBlank() || category != null) return;
+        for (int i = 0; i < hits.size(); i++) {
+            Hit h = hits.get(i);
+            boolean library = h.categories() != null && h.categories().stream().anyMatch(c -> c.equalsIgnoreCase("library"));
+            if (library || isInstalled(h.projectId()) || h.projectId().equals(ModManager.FABRIC_API_PROJECT)) continue;
+            if (i > 0) hits.add(0, hits.remove(i));
+            return;
+        }
     }
 
     private double detailAt = -1e9;
