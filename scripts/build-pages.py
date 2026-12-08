@@ -55,7 +55,7 @@ LAYOUT = """<!doctype html>
 <meta property="og:description" content="{description}">
 <meta property="og:url" content="{url}">
 <meta property="og:image" content="{site}{og_img}?v={og_key}">
-<meta property="og:image:type" content="image/png">
+<meta property="og:image:type" content="{og_type}">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="{og_alt}">
@@ -168,10 +168,15 @@ def page(name: str, meta: dict, body: str, ver: dict, keys: dict) -> str:
         index_meta += "\n" + faq_ld(body)
     elif name == "download":
         index_meta += "\n" + software_ld(ver, SITE + "/download")
-    # A page can pick its own share picture (1200x630 PNG under site/assets) with an "image:" header line.
+    # A page can pick its own share picture (1200x630 PNG or JPEG under site/assets) with an "image:" header line;
+    # mod pages use their card from scripts/build-og-image.py when it exists.
     og_img = meta.get("image", "/assets/og.png")
+    if not (OUT / og_img.lstrip("/")).is_file():
+        og_img = "/assets/og.png"
+    og_alt = meta.get("image_alt", og_alt)
+    og_type = "image/jpeg" if og_img.endswith(".jpg") else "image/png"
     keys = dict(keys, og_key=file_key(OUT / og_img.lstrip("/")))
-    return LAYOUT.format(index_meta=index_meta, og_img=og_img,
+    return LAYOUT.format(index_meta=index_meta, og_img=og_img, og_type=og_type,
         title=html.escape(title), description=html.escape(meta["description"]), url=SITE + path, site=SITE,
         nav=nav, logo=LOGO, links=links, mobile_links=mobile, dl_current=' aria-current="page"' if nav == "download" else "", version=ver["version"], mc=mc_list(ver),
         og_alt=html.escape(og_alt), body=body.strip(),
@@ -1243,7 +1248,8 @@ def write_mod_pages(mods: list, ver: dict, keys: dict) -> list:
     </div>
   </div>
 </section>"""
-        meta = {"title": f'{m["name"]} mod', "description": mod_meta_desc(m, n, ver), "nav": "features"}
+        meta = {"title": f'{m["name"]} mod', "description": mod_meta_desc(m, n, ver), "nav": "features",
+                "image": f"/assets/og-mods/{slug}.jpg", "image_alt": f'{m["name"]}, a {m["cat"]} mod in Evade Client: {m["desc"]}'}
         out = page(f"mods/{slug}", meta, body, ver, keys)
         crumbs = json.dumps({"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
             {"@type": "ListItem", "position": 1, "name": "Mods", "item": SITE + "/features"},
