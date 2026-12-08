@@ -2,11 +2,11 @@ package net.evadeclient.installer;
 
 import java.awt.BasicStroke;
 import java.awt.Color;
-import java.awt.FontMetrics;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
+import java.awt.Image;
 import java.awt.Shape;
-import java.awt.geom.Path2D;
+import java.awt.geom.Ellipse2D;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -16,7 +16,6 @@ import static net.evadeclient.installer.LauncherView.H;
 import static net.evadeclient.installer.LauncherView.OK;
 import static net.evadeclient.installer.LauncherView.TEXT;
 import static net.evadeclient.installer.LauncherView.ellipsizeEnd;
-import static net.evadeclient.installer.LauncherView.mix;
 import static net.evadeclient.installer.LauncherView.wrapLines;
 
 /**
@@ -32,13 +31,6 @@ final class VersionsPage {
     String focus;
 
     VersionsPage(LauncherView v) { this.v = v; }
-
-    /** Each version's colours: the light in the middle of its tile, and the dark at its edges. */
-    private static Color[] palette(GameVersions.Version ver) {
-        return ver == GameVersions.LATEST
-                ? new Color[]{new Color(0x2FB36B), new Color(0x0D2A1C), new Color(0x46D486)}
-                : new Color[]{new Color(0xE11D2E), new Color(0x2A0A10), new Color(0xFF4757)};
-    }
 
     private GameVersions.Version focused() {
         GameVersions.Version f = GameVersions.of(focus);
@@ -67,169 +59,201 @@ final class VersionsPage {
         return false;
     }
 
+    /** The game picture behind each version's card (Evade's own shots, never Mojang's update artwork). */
+    private static String picture(GameVersions.Version ver) {
+        return ver == GameVersions.LATEST ? "bg-world" : "bg-hud";
+    }
+
     void paint(Graphics2D g) {
         v.pageTitle(g, "Versions", "Pick the Minecraft you want to play. Each version gets its own Evade build and mods made for it.");
-        int top = 100, panelW = Math.min(380, Math.max(320, v.CW / 3));
-        int gx = v.CX, gw = v.CW - panelW - 24;
+        int top = 100, panelW = Math.min(360, Math.max(310, v.CW / 3));
+        int gx = v.CX, gw = v.CW - panelW - 20;
         GameVersions.Version f = focused();
-        int cols = gw >= 620 ? 2 : 1, gap = 20;
-        int tw = (gw - gap * (cols - 1)) / cols, th = Math.min(300, (int) (tw * 0.78));
+        int n = GameVersions.ALL.size(), gap = 16;
+        int notesH = 132;
+        int cols = gw >= 560 ? Math.min(n, 2) : 1, rows = (n + cols - 1) / cols;
+        int tw = (gw - gap * (cols - 1)) / cols;
+        int th = (H - 24 - top - notesH - gap - gap * (rows - 1)) / rows;
         int i = 0;
         for (GameVersions.Version ver : GameVersions.ALL) {
-            int cx = gx + (i % cols) * (tw + gap), cy = top + (i / cols) * (th + 64);
-            tile(g, ver, cx, cy, tw, th, ver == f);
+            tile(g, ver, gx + (i % cols) * (tw + gap), top + (i / cols) * (th + gap), tw, th, ver == f);
             i++;
         }
-        int ny = top + ((GameVersions.ALL.size() + cols - 1) / cols) * (th + 64) + 8;
-        if (H - 24 - ny >= 150) notes(g, gx, ny, gw, Math.min(220, H - 24 - ny));
-        details(g, f, gx + gw + 24, top, panelW, H - top - 24);
+        int ny = top + rows * th + (rows - 1) * gap + gap;
+        notes(g, gx, ny, gw, H - 24 - ny);
+        details(g, f, gx + gw + 20, top, panelW, H - top - 24);
     }
 
-    /** How versions work, in three lines, under the tiles. */
+    /** How versions work: three short points side by side, each with an icon. */
     private void notes(Graphics2D g, int x, int y, int w, int h) {
         v.card(g, x, y, w, h, false);
-        int ix = x + 24, iw = w - 48, ty = y + 36;
-        g.setFont(v.interBold.deriveFont(15f));
-        g.setColor(TEXT);
-        g.drawString("How versions work", ix, ty);
-        String[] lines = {
-                "Each version plays in its own instance, so mods made for one never end up in the other.",
-                "The first time you play a version, Evade makes its instance and brings your settings, servers and HUD layout.",
-                "Performance mods, shaders and voice chat come in the builds made for that version, checked before they install."};
-        g.setFont(v.inter.deriveFont(13f));
-        ty += 14;
-        for (String l : lines) {
-            List<String> wrapped = wrapLines(g, l, iw - 22, 2);
-            if (ty + 20 * wrapped.size() > y + h - 12) break;
-            g.setColor(OK);
-            g.fillOval(ix + 2, ty + 9, 6, 6);
+        String[][] items = {
+                {"layers", "Kept apart", "Each version has its own instance, so mods never mix."},
+                {"download", "Set up for you", "First play brings your settings, servers and HUD."},
+                {"check", "Mods made for it", "Performance mods and shaders are checked per version."}};
+        int pad = 20, cw = (w - pad * 2) / items.length;
+        y += Math.max(0, (h - 104) / 2) - 4;
+        h = Math.min(h, 112);
+        for (int k = 0; k < items.length; k++) {
+            int cx = x + pad + k * cw;
+            if (k > 0) {
+                g.setColor(LauncherView.HAIRLINE);
+                g.fillRect(cx - 10, y + 22, 1, h - 44);
+            }
+            int ix = cx + (k > 0 ? 8 : 0);
+            g.setColor(Obsidian.alpha(Obsidian.RED900, .55f));
+            g.fill(Obsidian.rr(ix, y + 22, 34, 34, 10));
+            LauncherView.icon(g, items[k][0], ix + 17, y + 39, 17, Obsidian.RED300);
+            int tx = ix + 46, tw = cw - 46 - 18;
+            g.setFont(v.interSemi.deriveFont(13.5f));
+            g.setColor(TEXT);
+            g.drawString(ellipsizeEnd(g, items[k][1], tw), tx, y + 36);
+            g.setFont(v.inter.deriveFont(12f));
             g.setColor(DIM);
-            for (String wl : wrapped) { ty += 20; g.drawString(wl, ix + 22, ty); }
-            ty += 8;
+            int ly = y + 55;
+            for (String l : wrapLines(g, items[k][2], tw, 3)) {
+                if (ly > y + h - 12) break;
+                g.drawString(l, tx, ly);
+                ly += 17;
+            }
         }
     }
 
-    /** A version's art: a lit gradient, its chip, the version in large type and one line under it. */
-    private void art(Graphics2D g, GameVersions.Version ver, int x, int y, int w, int h, float lit, boolean big) {
-        Color[] c = palette(ver);
-        double r = Obsidian.R_LG;
-        Shape box = Obsidian.rr(x, y, w, h, r);
-        g.setPaint(Obsidian.radial(x + w / 2.0, y + h * 0.42, w * 0.75, h * 0.85, new float[]{0f, 1f},
-                mix(c[0], c[2], lit * 0.35f), c[1]));
-        g.fill(box);
-        // a soft sheen across the top and a darker floor, so the number sits in light
-        g.setPaint(Obsidian.linear(0, y, 0, y + h, new float[]{0f, .45f, 1f},
-                new Color(255, 255, 255, (int) (22 + 14 * lit)), new Color(255, 255, 255, 0), new Color(0, 0, 0, 70)));
-        g.fill(box);
-        blocks(g, x, y, w, h, c[2], lit);
-        Obsidian.border(g, x, y, w, h, r, new Color(255, 255, 255, (int) (24 + 30 * lit)));
-        // the chip
-        g.setFont(v.interBold.deriveFont(big ? 11f : 11.5f));
-        FontMetrics fm = g.getFontMetrics();
-        int cw = fm.stringWidth(ver.tag()) + (int) (ver.tag().length() * 1.2f) + 20, chH = 24;
-        g.setColor(ver == GameVersions.LATEST ? new Color(0x1E9E5A) : new Color(0xD3192A));
-        g.fill(Obsidian.rr(x + 18, y + 18, cw, chH, 7));
-        g.setColor(Color.WHITE);
-        v.spaced(g, ver.tag(), x + 28, y + 18 + 17, 1.2f);
-        // the version
-        String num = big ? ver.id() : ver.family();
-        float size = big ? Math.min(64f, w / 6.2f) : Math.min(84f, w / 4.6f);
-        g.setFont(v.display(size));
-        int ny = big ? y + 26 : y, nh = big ? h - 26 : (int) (h * 0.92); // big: below the chip
-        g.setColor(new Color(0, 0, 0, 90));
-        LauncherView.center(g, num, x, ny + 3, w, nh);
-        g.setColor(Color.WHITE);
-        LauncherView.center(g, num, x, ny, w, nh);
-        if (!big) {
-            g.setFont(v.inter.deriveFont(14f));
-            g.setColor(new Color(255, 255, 255, 215));
-            LauncherView.center(g, ellipsizeEnd(g, ver.blurb(), w - 40), x, y + h - 58, w, 30);
-        }
+    /** An outlined pill with spaced capitals (the same look as the Home page's "CLIENT 3.5.1"). */
+    private int pill(Graphics2D g, String text, int x, int y, boolean accent) {
+        g.setFont(v.interSemi.deriveFont(10f));
+        int pw = (int) (g.getFontMetrics().stringWidth(text) + text.length() * 1.3f) + 24;
+        g.setColor(accent ? Obsidian.alpha(Obsidian.RED900, .7f) : Obsidian.white(.07f));
+        g.fill(Obsidian.rr(x, y, pw, 24, 12));
+        Obsidian.border(g, x, y, pw, 24, 12, accent ? Obsidian.alpha(Obsidian.RED500, .55f) : Obsidian.white(.16f));
+        g.setColor(accent ? Obsidian.RED300 : Obsidian.N900);
+        v.spaced(g, text, x + 12, y + 16, 1.3f);
+        return pw;
     }
 
-    /** A few pixel blocks drifting in the corners: a nod to the game without borrowing its art. */
-    private static void blocks(Graphics2D g, int x, int y, int w, int h, Color c, float lit) {
-        int s = Math.max(10, w / 22);
-        int[][] at = {{1, 1}, {3, 2}, {2, 4}, {-2, 1}, {-4, 3}, {-1, -2}, {-3, -1}, {2, -2}};
-        for (int k = 0; k < at.length; k++) {
-            int bx = at[k][0] >= 0 ? x + at[k][0] * s : x + w + at[k][0] * s;
-            int by = at[k][1] >= 0 ? y + 40 + at[k][1] * s : y + h + at[k][1] * s;
-            g.setColor(Obsidian.alpha(k % 2 == 0 ? c : Color.WHITE, (k % 2 == 0 ? .16f : .06f) + .05f * lit));
-            g.fillRect(bx, by, s - 2, s - 2);
-        }
-    }
-
+    /**
+     * A version's card: a dimmed game picture with the version in large type, its tag, one line about it and which
+     * instance it plays. The picked one is lit red (border and a warm glow); the others stay quiet.
+     */
     private void tile(Graphics2D g, GameVersions.Version ver, int x, int y, int w, int h, boolean on) {
         String id = "ver:" + ver.id();
         float t = v.anim(id, id.equals(v.hovered));
-        int lift = Math.round(-3 * t);
-        if (on) {
-            g.setColor(Obsidian.alpha(palette(ver)[2], .9f));
-            g.setStroke(new BasicStroke(2.5f));
-            g.draw(Obsidian.rr(x - 4, y - 4 + lift, w + 8, h + 8, Obsidian.R_LG + 4));
+        float s = v.anim("ver-on:" + ver.id(), on);
+        int lift = Math.round(-2 * t);
+        int mode = ThemedGraphics.island(g); // photo cards keep the dark look in every theme
+        y += lift;
+        int r = Obsidian.R_LG;
+        Shape box = Obsidian.rr(x, y, w, h, r);
+        Obsidian.shadow(g, x, y, w, h, r, 4, 14, .45f);
+        if (s > 0.01f) Obsidian.glow(g, x + w / 2.0, y + h, w * 0.55, h * 0.30, Obsidian.RED500, .22f * s);
+        g.setColor(LauncherView.CARD);
+        g.fill(box);
+        Shape was = g.getClip();
+        g.clip(box);
+        Image img = v.heroImages.get(picture(ver));
+        if (img != null) LauncherView.cover(g, img, x, y, w, h, 0.5);
+        Color ink = Obsidian.N50;
+        g.setColor(Obsidian.alpha(ink, 0.55f - 0.12f * t - 0.08f * s));
+        g.fill(box);
+        g.setPaint(Obsidian.linear(0, y + h * 0.25, 0, y + h, new float[]{0f, .55f, 1f},
+                Obsidian.alpha(ink, 0), Obsidian.alpha(ink, .82f), Obsidian.alpha(ink, .96f)));
+        g.fill(box);
+        // the picked card: a warm red wash rising from the bottom
+        if (s > 0.01f) {
+            g.setPaint(Obsidian.linear(0, y + h * 0.4, 0, y + h, Obsidian.alpha(Obsidian.RED900, 0), Obsidian.alpha(Obsidian.RED900, .30f * s)));
+            g.fill(box);
+        }
+        g.setPaint(Obsidian.linear(0, y, 0, y + 70, Obsidian.white(.05f), Obsidian.white(0)));
+        g.fill(box);
+        g.setClip(was);
+        Obsidian.border(g, x, y, w, h, r, LauncherView.mix(Obsidian.white(.08f + .06f * t), Obsidian.alpha(Obsidian.RED500, .95f), s));
+        if (s > 0.01f) {
+            g.setStroke(new BasicStroke(2f));
+            g.setColor(Obsidian.alpha(Obsidian.RED500, .9f * s));
+            g.draw(Obsidian.rr(x + 0.5, y + 0.5, w - 1, h - 1, r));
             g.setStroke(new BasicStroke(1f));
         }
-        Obsidian.glow(g, x + w / 2.0, y + h * 0.9, w * 0.5, h * 0.35, palette(ver)[0], .18f + .2f * t + (on ? .12f : 0));
-        art(g, ver, x, y + lift, w, h, t, false);
-        v.hit(id, new Rectangle(x, y, w, h));
-        // under the tile: its name and a play arrow
-        g.setFont(v.interBold.deriveFont(17f));
+
+        int ix = x + 22, iw = w - 44;
+        pill(g, ver.tag(), ix, y + 20, false);
+        // a tick on the picked card
+        if (s > 0.01f) {
+            int cx = x + w - 22 - 12, cy = y + 32;
+            g.setColor(Obsidian.alpha(Obsidian.RED500, s));
+            g.fill(new Ellipse2D.Double(cx - 12, cy - 12, 24, 24));
+            LauncherView.icon(g, "check", cx, cy, 13, Obsidian.alpha(Color.WHITE, s));
+        }
+        // bottom block: label, the version big, the line, where it plays
+        Launcher.Instance inst = instanceFor(ver);
+        int by = y + h - 22;
+        g.setFont(v.inter.deriveFont(12.5f));
+        String where = inst != null ? "Plays in " + inst.name : "Set up the first time you play";
+        g.setColor(inst != null ? OK : FAINT);
+        g.fill(new Ellipse2D.Double(ix + 1, by - 9, 7, 7));
+        g.setColor(DIM);
+        g.drawString(ellipsizeEnd(g, where, iw - 16), ix + 15, by);
+        by -= 28;
+        g.setFont(v.inter.deriveFont(13.5f));
+        g.setColor(Obsidian.N900);
+        g.drawString(ellipsizeEnd(g, ver.blurb(), iw), ix, by);
+        by -= 24;
+        g.setFont(v.display(Math.min(58f, Math.max(40f, w / 6.5f))));
         g.setColor(TEXT);
-        g.drawString(ver.label(), x + 2, y + h + 32);
-        String pid = "ver-play:" + ver.id();
-        float pt = v.anim(pid, pid.equals(v.hovered));
-        int px = x + w - 30, py = y + h + 14;
-        Path2D tri = new Path2D.Double();
-        tri.moveTo(px + 6, py + 3);
-        tri.lineTo(px + 22, py + 12);
-        tri.lineTo(px + 6, py + 21);
-        tri.closePath();
-        g.setColor(mix(OK, mix(OK, Color.WHITE, .35f), pt));
-        g.fill(tri);
-        v.hit(pid, new Rectangle(px - 4, py - 4, 32, 32));
-        v.game.name(pid, "Play " + ver.label());
+        g.drawString(ver.id(), ix - 2, by);
+        by -= g.getFontMetrics().getAscent() - 4;
+        g.setFont(v.interSemi.deriveFont(10.5f));
+        g.setColor(FAINT);
+        v.spaced(g, "MINECRAFT", ix, by, 1.6f);
+        ThemedGraphics.mode(g, mode);
+        v.hit(id, new Rectangle(x, y - lift, w, h));
         v.game.name(id, ver.label() + (on ? ", shown" : ""));
     }
 
     private void details(Graphics2D g, GameVersions.Version ver, int x, int y, int w, int h) {
         v.card(g, x, y, w, h, false);
-        int ix = x + 22, iw = w - 44;
-        int artH = Math.min(140, (int) (iw * 0.40));
-        art(g, ver, ix, y + 22, iw, artH, .4f, true);
-        int ty = y + 22 + artH + 40;
-        g.setFont(v.interBold.deriveFont(21f));
+        int ix = x + 24, iw = w - 48;
+        int ty = y + 26;
+        int pw = pill(g, ver.tag(), ix, ty, ver == GameVersions.LATEST);
+        g.setFont(v.inter.deriveFont(12f));
+        g.setColor(FAINT);
+        g.drawString(ellipsizeEnd(g, "Out " + ver.since(), iw - pw - 12), ix + pw + 12, ty + 16);
+        ty += 24 + 46;
+        g.setFont(v.display(30f));
         g.setColor(TEXT);
-        g.drawString(ellipsizeEnd(g, "Evade on " + ver.label(), iw), ix, ty);
-        g.setFont(v.inter.deriveFont(13.5f));
+        g.drawString(ellipsizeEnd(g, ver.label(), iw), ix - 1, ty);
+        g.setFont(v.inter.deriveFont(13f));
         g.setColor(DIM);
-        ty += 26;
-        for (String l : wrapLines(g, ver.about(), iw, 4)) { g.drawString(l, ix, ty); ty += 20; }
-        ty += 10;
+        ty += 28;
+        for (String l : wrapLines(g, ver.about(), iw, 4)) { g.drawString(l, ix, ty); ty += 19; }
+        ty += 6;
 
         InstallerCore.Release r = v.release != null && v.release.minecraft().equals(ver.id()) ? v.release : null;
         Launcher.Instance inst = instanceFor(ver);
         List<String[]> rows = new ArrayList<>();
-        rows.add(new String[]{"Version", ver.id()});
+        rows.add(new String[]{"Evade", r != null ? "Client " + r.evadeVersion() : "Latest build"});
         rows.add(new String[]{"Loader", r != null ? "Fabric " + r.loaderVersion() : "Fabric"});
-        rows.add(new String[]{"Java", ver.java() + " (comes with Minecraft)"});
-        rows.add(new String[]{"Performance", r != null && !r.performance().isEmpty() ? perfNames(r) : "Sodium, Lithium, FerriteCore and more, built for " + ver.id()});
+        rows.add(new String[]{"Java", ver.java() + ", comes with Minecraft"});
+        rows.add(new String[]{"Performance", r != null && !r.performance().isEmpty() ? perfNames(r) : "Sodium, Lithium and more"});
         rows.add(new String[]{"Instance", inst != null ? inst.name : "New: “Evade " + ver.id() + "”"});
-        int buttonTop = y + h - 22 - 52;
+        int buttonTop = y + h - 24 - 64;
+        g.setColor(LauncherView.HAIRLINE);
+        g.fillRect(ix, ty + 4, iw, 1);
         for (String[] row : rows) {
-            if (ty + 40 > buttonTop - 8) break;
-            g.setFont(v.inter.deriveFont(13f));
+            if (ty + 38 > buttonTop - 12) break;
+            g.setFont(v.inter.deriveFont(12.5f));
             g.setColor(FAINT);
-            g.drawString(row[0], ix, ty + 25);
-            g.setFont(v.interSemi.deriveFont(13f));
+            g.drawString(row[0], ix, ty + 28);
+            g.setFont(v.interSemi.deriveFont(12.5f));
             g.setColor(TEXT);
-            int lw = 104;
-            String val = ellipsizeEnd(g, row[1], iw - lw);
-            g.drawString(val, ix + iw - g.getFontMetrics().stringWidth(val), ty + 25);
+            String val = ellipsizeEnd(g, row[1], iw - 100);
+            g.drawString(val, ix + iw - g.getFontMetrics().stringWidth(val), ty + 28);
             g.setColor(LauncherView.HAIRLINE);
-            g.fillRect(ix, ty + 39, iw, 1);
-            ty += 40;
+            g.fillRect(ix, ty + 42, iw, 1);
+            ty += 38;
         }
-        v.bigButton(g, "ver-play:" + ver.id(), ix, buttonTop, iw, 52, inst != null ? "Play " + ver.id() : "Set up and play " + ver.id(), true);
+        String pid = "ver-play:" + ver.id();
+        v.launchButton(g, pid, ix, buttonTop, iw, 64, "PLAY " + ver.id(), inst != null ? "OPENS " + inst.name.toUpperCase(java.util.Locale.ROOT) : "SETS UP FIRST", true);
+        v.game.name(pid, "Play " + ver.label());
     }
 
     private static String perfNames(InstallerCore.Release r) {

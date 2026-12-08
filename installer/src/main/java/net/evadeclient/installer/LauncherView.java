@@ -1390,7 +1390,7 @@ public final class LauncherView extends JPanel {
     }
 
     /** Draws {@code img} filling the box (cropped, not stretched), aligned by {@code ax} (0 left … 1 right). */
-    private static void cover(Graphics2D g, Image img, int x, int y, int w, int h, double ax) {
+    static void cover(Graphics2D g, Image img, int x, int y, int w, int h, double ax) {
         int iw = img.getWidth(null), ih = img.getHeight(null);
         if (iw <= 0 || ih <= 0) return;
         double s = Math.max(w / (double) iw, h / (double) ih);
@@ -1610,7 +1610,7 @@ public final class LauncherView extends JPanel {
     }
 
     /** The big red Play button: a bold label and a small line under it. */
-    private void launchButton(Graphics2D g, String id, int x, int y, int w, int h, String label, String sub, boolean enabled) {
+    void launchButton(Graphics2D g, String id, int x, int y, int w, int h, String label, String sub, boolean enabled) {
         float t = enabled ? anim(id, id.equals(hovered)) : 0;
         float p = enabled ? press(id) : 0;
         double dy = Obsidian.cta(g, x, y, w, h, Obsidian.R_MD, t, p, enabled);
