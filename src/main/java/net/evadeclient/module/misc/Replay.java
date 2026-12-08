@@ -23,12 +23,17 @@ import java.util.List;
 public class Replay extends Module {
     private final BooleanSetting autoRecord = add(new BooleanSetting("Record Every Session", false)
             .describe("Starts recording a 3D replay automatically every time you join a world or server."));
+    private final net.evadeclient.setting.ModeSetting autoWhere = add(new net.evadeclient.setting.ModeSetting("Record In",
+            "Servers And Worlds", "Servers And Worlds", "Servers Only", "Singleplayer Only")
+            .describe("With Record Every Session: record everywhere, only on servers, or only in your own worlds."));
     private final BooleanSetting saveOnLeave = add(new BooleanSetting("Save When Leaving", true)
             .describe("If a replay is recording when you leave, it is saved instead of thrown away."));
     private final KeySetting recordKey = add(new KeySetting("Start / Save Key", Keys.NONE)
             .describe("Press to start recording a replay, and again to save it. Unbound by default."));
     private final KeySetting markerKey = add(new KeySetting("Marker Key", Keys.NONE)
             .describe("Press while recording to drop a marker you can jump to in the replay. Unbound by default."));
+    private final KeySetting pauseKey = add(new KeySetting("Pause Key", Keys.NONE)
+            .describe("Press while recording to pause (nothing is kept) and again to carry on. Unbound by default."));
     private final BooleanSetting indicator = add(new BooleanSetting("Recording Indicator", true)
             .describe("Shows a small REC timer in the top-right corner while a replay is recording."));
     /** With Simple Voice Chat: what others say near you goes into the replay (played back from where they stood). */
@@ -36,7 +41,7 @@ public class Replay extends Module {
             .describe("With Simple Voice Chat, records what nearby players say, played back from where they stood."));
     private final BooleanSetting ownVoice = add(new BooleanSetting("Record My Voice", true)
             .describe("Also records your own microphone into the replay. Needs Record Voice Chat."));
-    private boolean recordWasDown, markerWasDown;
+    private boolean recordWasDown, markerWasDown, pauseWasDown;
 
     public Replay() {
         super("Replay", "Record the world in 3D: fly through it afterwards, make camera paths, render video.", Category.MISC);
@@ -44,6 +49,16 @@ public class Replay extends Module {
     }
 
     public boolean autoRecord() { return autoRecord.get(); }
+
+    /** Whether Record Every Session starts a recording on this kind of connection ({@code local}: your own world). */
+    public boolean autoRecord(boolean local) {
+        if (!autoRecord.get()) return false;
+        return switch (autoWhere.get()) {
+            case "Servers Only" -> !local;
+            case "Singleplayer Only" -> local;
+            default -> true;
+        };
+    }
     public boolean saveOnLeave() { return saveOnLeave.get(); }
     public boolean recordVoiceChat() { return voiceChat.get(); }
     public boolean recordOwnVoice() { return voiceChat.get() && ownVoice.get(); }
@@ -60,6 +75,12 @@ public class Replay extends Module {
             net.evadeclient.util.Notifications.push("Replay", "Marker added", true);
         }
         markerWasDown = m;
+        boolean pz = pauseKey.isDown() && mc.screen == null;
+        if (pz && !pauseWasDown && ReplayRecorder.recording()) {
+            ReplayRecorder.togglePause();
+            net.evadeclient.util.Notifications.push("Replay", ReplayRecorder.paused() ? "Recording paused" : "Recording resumed", true);
+        }
+        pauseWasDown = pz;
     }
 
     /** Start recording, or save if already recording. */

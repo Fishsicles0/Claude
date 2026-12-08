@@ -107,6 +107,10 @@ public class EvadeClient implements ClientModInitializer {
         // A real disconnect (not a server switch behind a proxy) ends AutoTip's session count. May come off-thread.
         net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register((handler, client) ->
                 client.execute(net.evadeclient.module.misc.AutoTip::onDisconnect));
+        // Leaving a world saves the config too, so today's play time and other running totals survive a crash or a
+        // killed game (they were only written on a clean exit or a menu change).
+        net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register((handler, client) ->
+                client.execute(() -> { try { config.save(); } catch (RuntimeException e) { LOG.warn("Couldn't save the config on leaving", e); } }));
         ClientTickEvents.END_CLIENT_TICK.register(net.evadeclient.module.misc.AutoReconnect::clientTick);
         net.evadeclient.replay.Replays.init();
         net.evadeclient.gui.FirstRun.init(); // first-run setup (once) and Tune for my PC

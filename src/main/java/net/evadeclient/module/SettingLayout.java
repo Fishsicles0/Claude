@@ -55,7 +55,7 @@ public final class SettingLayout {
                 Alerts: Ready Flash, Ready Flash Time<Ready Flash, Ready Sound, Sound Volume, Alert For, Min Alert Length
                 """);
         mod("Module List", """
-                Colours: List Color, Color 1, Color 2, Wave Speed, Wave Spread, Suffix Color
+                Colours: List Color, Color 1<List Color=Custom|Gradient, Color 2<List Color=Gradient, Wave Speed<List Color=Accent Wave|Gradient|Rainbow, Wave Spread<List Color=Accent Wave|Gradient|Rainbow, Suffix Color
                 Layout: Sort, Line Spacing, Align, Sidebar, Text Case, Suffix Style, Text Shadow, Animation, Animation Speed
                 Which mods: List Visuals, List Controls, List Misc, List Server-facing, Hidden Modules
                 """);
@@ -89,7 +89,7 @@ public final class SettingLayout {
                 """);
         mod("FPS", """
                 Display: Format, Show 1% Low, Show Frame Time, Update Interval, Show Cap
-                Colours: Color By FPS, Good FPS, Low FPS, Good Color, Okay Color, Low Color
+                Colours: Color By FPS, Good FPS<Color By FPS=Steps|Gradient, Low FPS<Color By FPS=Steps|Gradient, Good Color<Color By FPS=Steps|Gradient, Okay Color<Color By FPS=Steps|Gradient, Low Color<Color By FPS=Steps|Gradient
                 When shown: Show Only Below, Linger
                 """);
         mod("Frame Time Graph", """
@@ -115,13 +115,13 @@ public final class SettingLayout {
                 """);
         mod("Memory", """
                 Display: Format, Unit, Label, Show Allocated, Refresh Rate, Show Allocation Rate, Show GC, Flash On GC
-                Colours: Color By Usage, Warning At, Critical At, Warning Color, Critical Color, High Usage Alert
+                Colours: Color By Usage, Warning At<Color By Usage, Critical At, Warning Color<Color By Usage, Critical Color<Color By Usage, High Usage Alert
                 Bar: Usage Bar, Bar Height<Usage Bar, Show Allocated On Bar<Usage Bar
                 """);
         mod("Minimap", """
                 Map: Size, Zoom, Shape, Rotate Map, Height Shading, Water Depth, Chunk Grid, Show Explored
                 On the map: Show Coordinates, Show Waypoints, Show Teammates, Show Cardinal Directions
-                Border: Border, Border Color, Arrow Color
+                Border: Border, Border Color<Border=Custom, Arrow Color
                 """);
         mod("Pack Display", """
                 Packs: Show, Max Packs, Order, Server Packs, Hide When Default, Mark Incompatible
@@ -148,7 +148,7 @@ public final class SettingLayout {
         mod("Saturation", """
                 Text: Show Text, Format, Decimals, Show Food Level
                 Warnings: Dynamic Color, Warn Below, Warn Color, Empty Alert
-                Hunger bar: Bar Overlay, Overlay Color, Food Preview
+                Hunger bar: Bar Overlay, Overlay Color<Bar Overlay=Outline|Underline, Food Preview
                 More: Sync Mode, Hide In Creative
                 """);
         mod("Server Address", """
@@ -207,6 +207,7 @@ public final class SettingLayout {
                 Account: Account
                 Showing: Show My Cosmetics, Show Others' Cosmetics, Hide In Combat, Outfits Over Armour
                 Detail: Particle Amount, Render Distance
+                Kill and win effects: Kill Effect On Mobs, Kill Effect Sound
                 """);
         mod("Discord Status", """
                 Status: Status, Show In Menus, Show Discord Button
@@ -229,6 +230,14 @@ public final class SettingLayout {
                 Thresholds: Threshold Mode, Warn At %<Threshold Mode=Percent, Warn At Uses<Threshold Mode=Uses Left, Elytra Warn At %, Critical Warning, Critical At %<Critical Warning
                 What to watch: Armor, Held Item, Offhand, Only Enchanted
                 Alert: Alert, Sound, Volume
+                """);
+        mod("Motion Blur", """
+                Blur: Strength, Only While Moving, Motion Sensitivity<Only While Moving
+                """);
+        mod("Break Guard", """
+                Blocks: Protected Blocks, Protect Unripe Crops, In Creative Too
+                Tools: Save Worn Tools, Uses Left<Save Worn Tools
+                Behaviour: Sneak To Break, Say When Blocked
                 """);
         mod("Replay", """
                 Recording: Record Every Session, Record In<Record Every Session, Save When Leaving, Recording Indicator
@@ -322,8 +331,8 @@ public final class SettingLayout {
                 Colours: Color, Crit Color
                 """);
         mod("Enchant Glint", """
-                Colour: Style, Color, Second Color, Rainbow Saturation %, Intensity %
-                Armour: Armor Glint, Armor Color
+                Colour: Style, Color<Style=Solid|Gradient, Second Color<Style=Gradient, Rainbow Saturation %<Style=Rainbow, Intensity %
+                Armour: Armor Glint, Armor Color<Armor Glint=Custom
                 Motion: Speed, Scale
                 """);
         mod("Hit Colour", """
@@ -418,10 +427,6 @@ public final class SettingLayout {
                 Map: World Map, Height Shading, Water Depth, Show Waypoints, Show Teammates
                 Storage: Save To Disk, Memory Limit
                 """);
-        mod("Kill Effects", """
-                Effect: Effect, Amount %, Players, Mobs
-                Sound: Sound, Volume %<Sound
-                """);
         mod("Damage Tint", """
                 Tint: Hearts, Strength %, Color, Heartbeat Pulse, Count Absorption
                 """);
@@ -455,6 +460,14 @@ public final class SettingLayout {
         for (String name : LAYOUT.keySet()) {
             if (modules.stream().noneMatch(m -> m.getName().equals(name))) PROBLEMS.add("no mod called " + name);
         }
+    }
+
+    /** Lays out one mod added later (an Evade addon's): the shared HUD sections and its table row, if any. */
+    public static void applyOne(Module m) {
+        if (m.getSettings().stream().anyMatch(s -> s.getGroup() != null && !SHARED.contains(s.getGroup()))) return;
+        if (m instanceof HudElementModule) applyTable(m, HUD_SHARED, true);
+        String table = LAYOUT.get(m.getName());
+        if (table != null) applyTable(m, table, false);
     }
 
     @SuppressWarnings("unchecked")

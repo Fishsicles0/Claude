@@ -27,7 +27,7 @@ public class ChunkBorders extends Module {
     private int lines;
 
     public ChunkBorders() {
-        super("Chunk Borders", "Shows chunk boundaries on a single key.", Category.VISUALS);
+        super("Chunk Borders", "Shows the borders of the chunk you stand in and the ones next to it.", Category.VISUALS);
     }
 
     /** How many lines the last frame drew (for tests). */

@@ -77,6 +77,14 @@ public class EvadeClientGameTest implements FabricClientGameTest {
             return;
         }
 
+        if (Boolean.getBoolean("evade.auditonly")) { // the Dec 8 overnight audit of every mod only
+            try (TestSingleplayerContext sp = ctx.worldBuilder().create()) {
+                sp.getClientWorld().waitForChunksRender();
+                ctx.waitTicks(20);
+                AuditTest.run(ctx, sp);
+            }
+            return;
+        }
         if (Boolean.getBoolean("evade.pcfixesonly")) { // the fixes from the 3.5.1 play-test on a real PC only
             try (TestSingleplayerContext sp = ctx.worldBuilder().create()) {
                 sp.getClientWorld().waitForChunksRender();
@@ -172,6 +180,7 @@ public class EvadeClientGameTest implements FabricClientGameTest {
             TextHotkeysTest.run(ctx, sp);
             SettingsFixesTest.run(ctx, sp);
             PcFixesTest.run(ctx, sp); // the bugs from the 3.5.1 play-test on a real PC
+            AuditTest.run(ctx, sp); // the Dec 8 overnight audit of every mod
             ctx.runOnClient(c -> net.evadeclient.social.SocialClient.setLoopback(false));
             testPhase1(ctx, sp);
             testFrameTime(ctx);

@@ -101,7 +101,13 @@ public class BlockOutline extends Module {
      *
      * @return false to cancel the vanilla outline, true to let it draw.
      */
+    /** How many times the outline hook ran (for the tests). */
+    private int drawCalls;
+
+    public int drawCallsForTest() { return drawCalls; }
+
     public boolean draw(RenderContext ctx, BlockOutlineRenderState state) {
+        drawCalls++;
         if (hideInThirdPerson.get() && !mc.options.getCameraType().isFirstPerson()) {
             resetAnimation();
             return true;

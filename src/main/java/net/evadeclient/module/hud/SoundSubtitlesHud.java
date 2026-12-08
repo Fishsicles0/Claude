@@ -7,7 +7,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import java.util.List;
 
 /**
- * Vanilla's sound subtitles (turned on in Accessibility settings), movable and scalable in the HUD editor. Off, they
+ * Vanilla's sound subtitles (switched on with the widget, or in Accessibility settings), movable and scalable in the HUD editor. Off, they
  * stay in the bottom-right corner where vanilla puts them. Shows exactly what vanilla lists, nothing more.
  */
 public class SoundSubtitlesHud extends VanillaTextHud {
@@ -15,8 +15,30 @@ public class SoundSubtitlesHud extends VanillaTextHud {
     private static final int BOTTOM_GAP = 30, LINE = 10;
     private static final String[] SAMPLE = {"Footsteps", "Door creaks"};
 
+    private final net.evadeclient.setting.BooleanSetting turnOn = add(new net.evadeclient.setting.BooleanSetting("Turn On Subtitles", true)
+            .describe("Switch the game's subtitles on with this widget (and off again after, if they were off)."));
+    /** Whether this widget switched vanilla's subtitles on (so it switches them off again). */
+    private boolean turnedOn;
+
     public SoundSubtitlesHud() {
-        super("Subtitles", "Move and resize the sound subtitles (turn them on in Accessibility settings).", -1, -13);
+        super("Subtitles", "Move and resize the sound subtitles. Turns the game's subtitles on for you.", -1, -13);
+    }
+
+    @Override
+    protected void onEnable() {
+        super.onEnable();
+        turnedOn = false;
+        if (turnOn.get() && mc.options != null && !mc.options.showSubtitles().get()) {
+            mc.options.showSubtitles().set(true);
+            turnedOn = true;
+        }
+    }
+
+    @Override
+    protected void onDisable() {
+        super.onDisable();
+        if (turnedOn && mc.options != null) mc.options.showSubtitles().set(false);
+        turnedOn = false;
     }
 
     private int arrows() {

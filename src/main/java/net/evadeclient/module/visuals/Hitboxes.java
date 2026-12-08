@@ -14,8 +14,8 @@ import net.minecraft.world.entity.projectile.Projectile;
 
 /**
  * Restyles the game's own hitbox view (F3+B): box colour and line width, the eye-height line, the look arrow, and
- * which kinds of entity get a box. It only changes how vanilla draws what F3+B already shows: it never turns the view
- * on, never adds boxes vanilla doesn't draw (no fill, no enlarging, nothing through walls that vanilla hides).
+ * which kinds of entity get a box. It only changes how vanilla draws what F3+B already shows: it turns the view on
+ * only as F3+B would (Show With Mod), never adds boxes vanilla doesn't draw (no fill, no enlarging, nothing through walls that vanilla hides).
  */
 public class Hitboxes extends Module {
     /** Vanilla's colours in EntityHitboxDebugRenderer, which tell its boxes apart. */
@@ -37,9 +37,42 @@ public class Hitboxes extends Module {
             .describe("Show hitboxes of arrows, tridents, snowballs, pearls and other projectiles."));
     public final BooleanSetting others = add(new BooleanSetting("Other Entities", true)
             .describe("Show hitboxes of mobs, animals, vehicles, item frames and everything else."));
+    public final BooleanSetting showWithMod = add(new BooleanSetting("Show With Mod", true)
+            .describe("Turning Hitboxes on shows the hitbox view (the same as pressing F3+B), and turning it off hides it again."));
+
+    /** Whether this module switched the game's hitbox view on (so it switches it off again). */
+    private boolean turnedViewOn;
 
     public Hitboxes() {
-        super("Hitboxes", "Colour, line width and filters for the F3+B hitbox view.", Category.VISUALS);
+        super("Hitboxes", "Shows hitboxes (like F3+B) with your colour, line width and filters.", Category.VISUALS);
+    }
+
+    @Override
+    protected void onEnable() {
+        turnedViewOn = false;
+        if (!showWithMod.get() || mc.debugEntries == null) return;
+        var id = net.minecraft.client.gui.components.debug.DebugScreenEntries.ENTITY_HITBOXES;
+        if (!mc.debugEntries.isCurrentlyEnabled(id)) {
+            mc.debugEntries.setStatus(id, net.minecraft.client.gui.components.debug.DebugScreenEntryStatus.ALWAYS_ON);
+            turnedViewOn = true;
+        }
+    }
+
+    @Override
+    protected void onDisable() {
+        // Only undo our own switch: F3+B pressed in between leaves the player's choice alone.
+        if (turnedViewOn && mc.debugEntries != null) {
+            var id = net.minecraft.client.gui.components.debug.DebugScreenEntries.ENTITY_HITBOXES;
+            if (mc.debugEntries.isCurrentlyEnabled(id))
+                mc.debugEntries.setStatus(id, net.minecraft.client.gui.components.debug.DebugScreenEntryStatus.NEVER);
+        }
+        turnedViewOn = false;
+    }
+
+    /** Whether the game is drawing hitboxes right now (F3+B or this module). */
+    public static boolean viewOn() {
+        var mc = net.minecraft.client.Minecraft.getInstance();
+        return mc.debugEntries != null && mc.debugEntries.isCurrentlyEnabled(net.minecraft.client.gui.components.debug.DebugScreenEntries.ENTITY_HITBOXES);
     }
 
     public static Hitboxes active() {

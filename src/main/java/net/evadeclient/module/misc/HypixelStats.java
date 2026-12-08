@@ -39,7 +39,8 @@ public class HypixelStats extends Module {
     @SuppressWarnings("unused")
     private final StringSetting keyRow = add(new StatusSetting("Hypixel API Key", this::keyDisplay, "click to set")
             .onClick(this::openKeyScreen)
-            .describe("Needs your own personal Hypixel API key: create one at developer.hypixel.net, then click here to paste it. "
+            .describe("Needs your own Hypixel API key. At developer.hypixel.net create an app and pick Personal API Key "
+                    + "(development keys stop working after 3 days), then click here to paste it. "
                     + "It stays in your Evade config and is only ever sent to api.hypixel.net."));
     @SuppressWarnings("unused")
     private final StringSetting status = add(new StatusSetting("Status", this::statusDisplay, "")

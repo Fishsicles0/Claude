@@ -37,6 +37,10 @@ public class Cosmetics extends Module {
             .describe("Show full-body outfits while wearing armour (the armour is drawn under the outfit, so it isn't seen)."));
     public final NumberSetting particles = add(new NumberSetting("Particle Amount", 100, 0, 100, 10)
             .describe("How many particles auras, trails and effects make, in %. 0 turns cosmetic particles off."));
+    public final BooleanSetting killEffectMobs = add(new BooleanSetting("Kill Effect On Mobs", false)
+            .describe("Your Wardrobe kill effect also plays when you kill a mob or animal, not only a player."));
+    public final BooleanSetting killEffectSound = add(new BooleanSetting("Kill Effect Sound", true)
+            .describe("A sound that matches your kill or win effect. Only you hear it."));
     public final NumberSetting distance = add(new NumberSetting("Render Distance", 32, 8, 64, 4)
             .describe("How far away, in blocks, other players' cosmetics are still drawn."));
     public final KeySetting emoteKey = add(new KeySetting("Emote Wheel Key", InputConstants.KEY_Y)

@@ -152,7 +152,8 @@ public final class HypixelApi {
                 if (sentWith.equals(keyInUse) && !keyRejected) {
                     keyRejected = true;
                     lastError = "Key rejected";
-                    Notifications.push("Hypixel Stats", "Hypixel rejected your API key", false);
+                    // Development keys run out after 3 days: the usual reason a key that worked stops working.
+                    Notifications.push("Hypixel Stats", "Hypixel rejected your API key. Development keys expire after 3 days: ask for a Personal API Key instead", false);
                 }
             }
             case 429 -> {
@@ -238,7 +239,7 @@ public final class HypixelApi {
     public static String status(String key) {
         if (key == null || key.isBlank()) return "No API key";
         if (!validKey(key)) return "Key doesn't look right";
-        if (keyRejected && key.strip().equals(keyInUse)) return "Key rejected by Hypixel";
+        if (keyRejected && key.strip().equals(keyInUse)) return "Key rejected (expired development key?)";
         long now = System.currentTimeMillis();
         if (now < backoffUntil) return "Waiting " + Math.max(1, (backoffUntil - now) / 1000) + " s (rate limit)";
         String s = CACHE.size() + " cached, " + QUEUE.size() + " queued";
