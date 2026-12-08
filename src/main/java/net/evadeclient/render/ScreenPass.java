@@ -30,9 +30,26 @@ public final class ScreenPass {
                 .withVertexFormat(DefaultVertexFormat.EMPTY, VertexFormat.Mode.TRIANGLES);
     }
 
-    /** Whether {@code p} compiled (it's compiled on first use; false only if its shader failed). */
+    /** Whether {@code p} compiled (it's compiled on first use; false if its shader failed or isn't loaded yet). */
     public static boolean compiled(RenderPipeline p) {
+        if (!sourcesReady()) return false;
         return RenderSystem.getDevice().precompilePipeline(p).isValid();
+    }
+
+    private static final net.minecraft.resources.Identifier PROBE = net.minecraft.resources.Identifier.withDefaultNamespace("core/screenquad");
+    private static boolean sourcesSeen;
+
+    /**
+     * Whether the game has loaded its shader sources (the first resource load sets them; until then every pipeline
+     * compile fails and logs "Couldn't find source for ... shader"). Anything Evade compiles or draws through a
+     * pipeline during the loading screen checks this first.
+     */
+    public static boolean sourcesReady() {
+        if (sourcesSeen) return true;
+        var mc = net.minecraft.client.Minecraft.getInstance();
+        var shaders = mc == null ? null : mc.getShaderManager();
+        sourcesSeen = shaders != null && shaders.getShader(PROBE, com.mojang.blaze3d.shaders.ShaderType.VERTEX) != null;
+        return sourcesSeen;
     }
 
     /** Draws {@code src} through {@code p} over all of {@code dst}, keeping what {@code dst} had (no clear). */

@@ -88,8 +88,11 @@ public final class FeaturesV25Test {
             return new Object[]{mine, server, last};
         });
         check((boolean) r[0] && !(boolean) r[1], "Chat Heads: a line from a player in the tab list gets a face, a server line doesn't");
+        long drawnBefore = ctx.computeOnClient(c -> ChatLines.headsDrawn);
         ctx.waitTicks(3);
         ctx.takeScreenshot("v25-chat-heads");
+        long drawn = ctx.computeOnClient(c -> ChatLines.headsDrawn) - drawnBefore;
+        check(drawn > 0, "Chat Heads: the face is really drawn in the chat HUD (" + drawn + " faces in 3 ticks; 0 = the chat draw mixin didn't apply)");
         boolean stacked = ctx.computeOnClient(c -> {
             BetterChat bc = BetterChat.active();
             if (bc == null) return true;

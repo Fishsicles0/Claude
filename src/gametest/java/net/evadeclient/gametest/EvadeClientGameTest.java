@@ -102,6 +102,8 @@ public class EvadeClientGameTest implements FabricClientGameTest {
             String addons = ctx.computeOnClient(c -> net.evadeclient.module.mods.Performance.installedAddons());
             check(addons.startsWith("All") && net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("moreculling"),
                     "Performance mods load alongside Evade (" + addons + ", MoreCulling too)");
+            StartupLogTest.run(ctx); // no refused Evade mixin, no shader compiled before the shaders loaded
+            if (Boolean.getBoolean("evade.v25featuresonly")) { FeaturesV25Test.run(ctx, sp); return; } // Chat Heads etc.
 
             // JAVA_TOOL_OPTIONS=-Devade.perfonly=true: only the v2.5 performance checks (quick run for that area)
             if (Boolean.getBoolean("evade.perfonly")) { PerfV25Test.run(ctx, sp); return; }

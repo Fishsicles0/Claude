@@ -1121,7 +1121,8 @@ public class Clips extends Module {
     /** Scales the frame to the clip size on the GPU and queues an asynchronous readback of just that. */
     private void captureGpu(RenderTarget fb, long nanos, int outW, int outH) {
         GpuTextureView source = fb.getColorTextureView();
-        if (source == null) return;
+        // No shader sources before the first resource load: skip the frame (it's the loading screen).
+        if (source == null || !net.evadeclient.render.ScreenPass.sourcesReady()) return;
         GpuDevice device = RenderSystem.getDevice();
         prepareStages(device, fb.width, fb.height, outW, outH);
         CommandEncoder encoder = device.createCommandEncoder();

@@ -66,6 +66,8 @@ public final class Upscaler {
 
     /** The pipeline for {@code mode}: a shader that failed to compile once is never tried again this session. */
     static RenderPipeline pipeline(GpuDevice device, Mode mode, boolean sharpen) {
+        // Shaders not loaded yet (loading screen): don't mark the Evade shaders broken for the session.
+        if (!ScreenPass.sourcesReady()) { lastUsed = mode == Mode.SHARP ? "nearest" : "bilinear"; return PLAIN; }
         if (mode == Mode.EVADE && !evadeBroken) {
             RenderPipeline p = sharpen ? EVADE_SHARP : EVADE_SOFT;
             // Cached after the first frame (one map lookup); invalid only if the shader failed to compile.
