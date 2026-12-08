@@ -18,6 +18,11 @@ final class StartupChecks {
 
     /** What's new in this launcher version (newest first; shown once after an update). */
     static final String[][] WHATS_NEW = {
+            {"Evade 3.6", "Tidier settings, new mods, smoother frames and menus in six languages."},
+            {"New Versions page", "Clean cards for each Minecraft version, with one big Play button."},
+            {"No admin prompt", "The launcher and Evade Clips open without asking for administrator rights."},
+            {"Tested mod builds", "Play installs the FPS mod builds Evade was tested with, and smoother memory settings on PCs with 12 GB or more."},
+            {"More shader packs", "Pick from nine shader packs, plus Evade Shaders 2.1 with colored light."},
             {"Game starts again with FPS mods", "Play installs the Sodium build every FPS mod works with, and leaves out any bundled mod that won't run with the others."},
             {"Clips stays light", "Evade Clips can no longer fill your PC's memory: a sound source that stops is left out, and the recorder restarts at a hard limit."},
             {"Replays keep moving", "Instant replay restarts by itself if it stalls, and records 720p 30 FPS on built-in graphics so clips stay smooth."},

@@ -14,6 +14,12 @@ public final class WhatsNew {
     public record Release(String version, String date, String headline, List<String> points) {}
 
     public static final List<Release> RELEASES = List.of(
+            new Release("v3.6.0", "8 Dec 2026", "Evade 3.6: tidier settings, new mods, smoother frames and menus in six languages.", List.of(
+                    "Every mod's settings sit in named sections, with options that need a switch tucked under it",
+                    "New mods: Nametags, Color Grading, 3D Skin Layers, Mount HUD, Pickup Feed, Inventory Search, Now Playing, WorldEdit Selection and more",
+                    "Smoother frames: less garbage per frame, Dynamic Resolution, and Evade Shaders 2.1 with colored light",
+                    "Change your skin in game, sync settings, and one-switch Minimal Mode",
+                    "Menus in Spanish, Portuguese, German, French, Polish and Russian; key clashes get a one-click Fix")),
             new Release("v3.5.1", "6 Dec 2026", "Cosmetics fit properly: no skin showing through, and flat tool skins.", List.of(
                     "Your skin no longer shows through outfits: the armour closes its gaps and your skin's outer layer stays under it",
                     "Hats and masks sit just clear of your skin, so they no longer flicker",

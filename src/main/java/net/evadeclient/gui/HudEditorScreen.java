@@ -407,22 +407,6 @@ public class HudEditorScreen extends Screen {
     }
 
     /** No widget on at all: say so in the middle, with the way to add one. */
-    /**
-     * Opened with no world (from the title screen's Evade menu): the widgets need a game to draw, so say so instead
-     * of an empty black screen.
-     */
-    private void noWorldHint(GuiGraphics ctx) {
-        int cxm = this.width / 2, cym = this.height / 2 - 40;
-        net.evadeclient.gui.kit.Paint.circle(ctx, cxm, cym, 64, Theme.alpha(Tokens.N200, 0.92f));
-        Icons.draw(ctx, "hud", cxm - 16, cym - 16, 32, Tokens.N700);
-        String t = "Your HUD shows in a world", l = "Join a world or a server, then open HUD layout to move your widgets.";
-        kit.textCentredY(t, cxm - kit.width(t, Role.TITLE) / 2, cym + 48, Tokens.N950, Role.TITLE);
-        kit.textCentredY(l, cxm - kit.width(l, Role.SMALL) / 2, cym + 66, Tokens.N800, Role.SMALL);
-        int bw = net.evadeclient.gui.kit.Button.width(kit, "Back", net.evadeclient.gui.kit.Button.Size.MD, null, false);
-        net.evadeclient.gui.kit.Button.draw(kit, "noworld#back", cxm - bw / 2, cym + 80, bw, net.evadeclient.gui.kit.Button.Size.MD,
-                net.evadeclient.gui.kit.Button.Variant.PRIMARY, "Back", null, true, this::onClose);
-    }
-
     private void emptyHint(GuiGraphics ctx) {
         int cxm = this.width / 2, cym = this.height / 2 - 40;
         net.evadeclient.gui.kit.Paint.circle(ctx, cxm, cym, 64, Theme.alpha(Tokens.N200, 0.92f));
