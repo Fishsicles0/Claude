@@ -249,7 +249,7 @@ if (showImg) {
     all(".sw-item").forEach(x => { x.classList.toggle("on", x === b); x.setAttribute("aria-selected", x === b); });
     showImg.style.opacity = 0;
     const next = new Image();
-    next.onload = () => { showImg.src = next.src; showImg.alt = b.querySelector("h4").textContent; showImg.style.opacity = 1; };
+    next.onload = () => { showImg.src = next.src; showImg.alt = b.querySelector("h3, h4").textContent; showImg.style.opacity = 1; };
     next.src = b.dataset.img;
     // Stacked on a phone the picture sits above the list (and sticks); bring it back if it's off screen.
     const r = showImg.getBoundingClientRect(), top = (navEl ? navEl.offsetHeight : 0);

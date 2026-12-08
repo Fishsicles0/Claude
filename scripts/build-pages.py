@@ -1069,9 +1069,46 @@ def main() -> None:
         for f in sorted((OUT / "downloads").glob("*")):
             v = hashlib.sha256(f.read_bytes()).hexdigest()[:10]
             html_out = html_out.replace(f'href="/downloads/{f.name}"', f'href="/downloads/{f.name}?v={v}"')
-        out.write_text(html_out)
+        out.write_text(responsive_imgs(html_out))
         print(f"built {out.relative_to(ROOT)}")
     write_seo_files(ver)
+
+
+HALF_MIN = 1400  # screenshots at least this wide get a half-width copy (NAME-half.webp)
+
+
+@functools.lru_cache(maxsize=None)
+def half_copy(name: str) -> str | None:
+    """site/assets/NAME-half.webp, a half-width copy of a big screenshot (written from the full one on every build, so
+    it always matches), or None for a small picture or without Pillow."""
+    src = OUT / "assets" / name
+    try:
+        from PIL import Image
+    except ImportError:
+        return None
+    if not src.exists() or name.endswith("-half.webp"):
+        return None
+    with Image.open(src) as im:
+        if im.width < HALF_MIN:
+            return None
+        half = name[:-5] + "-half.webp"
+        im.resize((im.width // 2, im.height // 2), Image.LANCZOS).save(OUT / "assets" / half, quality=82, method=6)
+        return f"{half} {im.width // 2}w, /assets/{name} {im.width}w"
+
+
+def responsive_imgs(page_html: str) -> str:
+    """Lazy screenshots get a srcset with their half-width copy and sizes="auto": a browser that knows the picture's
+    shown size (Chrome, Edge) picks the copy that fits, e.g. half the bytes for a card on a phone; others fall back
+    to 100vw and pick the full picture as before. Only lazy images (sizes=auto needs loading=lazy), and never ones
+    whose src a script swaps (#showImg)."""
+    def fix(m):
+        tag = m.group(0)
+        if "srcset=" in tag or 'loading="lazy"' not in tag or 'id="showImg"' in tag:
+            return tag
+        name = re.search(r'src="/assets/([\w-]+\.webp)"', tag)
+        cand = name and half_copy(name.group(1))
+        return tag if not cand else tag[:-1].rstrip("/ ") + f' srcset="/assets/{cand}" sizes="auto, 100vw">'
+    return re.sub(r"<img\b[^>]*>", fix, page_html)
 
 
 SITE = "https://evadeclient.com"
