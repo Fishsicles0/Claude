@@ -56,8 +56,13 @@ public class StreamerMode extends Module {
     private static final java.util.Set<net.minecraft.resources.Identifier> LOCATION_LINES = java.util.Set.of(
             net.minecraft.client.gui.components.debug.DebugScreenEntries.PLAYER_POSITION,
             net.minecraft.client.gui.components.debug.DebugScreenEntries.PLAYER_SECTION_POSITION,
+            //#if MC26
+            //$$ net.minecraft.client.gui.components.debug.DebugScreenEntries.LOOKING_AT_BLOCK_STATE,
+            //$$ net.minecraft.client.gui.components.debug.DebugScreenEntries.LOOKING_AT_FLUID_STATE,
+            //#else
             net.minecraft.client.gui.components.debug.DebugScreenEntries.LOOKING_AT_BLOCK,
             net.minecraft.client.gui.components.debug.DebugScreenEntries.LOOKING_AT_FLUID,
+            //#endif
             net.minecraft.client.gui.components.debug.DebugScreenEntries.LOOKING_AT_ENTITY,
             net.minecraft.client.gui.components.debug.DebugScreenEntries.HEIGHTMAP,
             net.minecraft.client.gui.components.debug.DebugScreenEntries.CHUNK_GENERATION_STATS);

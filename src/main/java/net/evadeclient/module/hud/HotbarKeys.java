@@ -62,7 +62,7 @@ public class HotbarKeys extends Module {
     public static void draw(GuiGraphics g) {
         HotbarKeys m = active();
         Minecraft mc = Minecraft.getInstance();
-        if (m == null || mc.player == null || mc.options.hideGui) return;
+        if (m == null || mc.player == null || net.evadeclient.util.GameUi.hudHidden()) return;
         int left = g.guiWidth() / 2 - 91, top = g.guiHeight() - 22;
         int sel = mc.player.getInventory().getSelectedSlot();
         var font = mc.font;
