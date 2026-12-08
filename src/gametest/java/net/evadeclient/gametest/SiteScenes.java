@@ -19,7 +19,7 @@ import java.nio.file.StandardCopyOption;
 /**
  * Real Minecraft scenes for the website's feature rows: a few good-looking spots in a normal world, each shot four
  * ways at 1920x1080 (GUI scale 2): clean (no HUD), with the HUD, with the menu open in Cards view, and with the
- * emote wheel open. scripts/build-site-scenes.py turns the picked ones into site/assets/scene-*.webp.
+ * emote wheel open, plus the HUD editor. scripts/build-site-scenes.py turns the picked ones into site/assets/scene-*.webp.
  * <p>
  * Run: {@code JAVA_TOOL_OPTIONS="$JAVA_TOOL_OPTIONS -Devade.sitescenes=true" xvfb-run -a -s "-screen 0 1920x1080x24"
  * ./gradlew runClientGameTest -q}. Shots are copied to {@code -Devade.sitescenes.dir} (default ../site-scenes).
@@ -86,12 +86,24 @@ final class SiteScenes {
                 ctx.waitTicks(4);
                 shot(ctx, out, s.name() + "-clean");
                 ctx.runOnClient(c -> GameUi.setHudHidden(false));
+                // Pearl and wind charge on cooldown, as after a fight, so the Cooldowns HUD has something to show.
+                ctx.runOnClient(c -> {
+                    c.player.getCooldowns().addCooldown(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.ENDER_PEARL), 400);
+                    c.player.getCooldowns().addCooldown(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.WIND_CHARGE), 200);
+                });
                 ctx.waitTicks(4);
                 shot(ctx, out, s.name() + "-hud");
                 ctx.setScreen(EvadeMenu::new);
                 ctx.getInput().setCursorPos(1300, 1000);
                 ctx.waitTicks(14);
                 shot(ctx, out, s.name() + "-menu");
+                ctx.setScreen(() -> null);
+                ctx.waitTicks(4);
+                // The HUD editor over the same view (the website's HUD editor picture).
+                ctx.setScreen(() -> new net.evadeclient.gui.HudEditorScreen(null));
+                ctx.getInput().setCursorPos(1300, 1000);
+                ctx.waitTicks(14);
+                shot(ctx, out, s.name() + "-editor");
                 ctx.setScreen(() -> null);
                 ctx.waitTicks(4);
                 ctx.runOnClient(c -> net.evadeclient.cosmetics.EmoteWheelScreen.open());
@@ -115,6 +127,12 @@ final class SiteScenes {
                 Module m = EvadeClient.modules.get(n);
                 if (m != null) m.setEnabled(true);
                 else System.out.println("[sitescenes] no module " + n);
+            }
+            // -Devade.sitescenes.nofps=true: the FPS counter off. A test machine renders in software (single-digit FPS),
+            // which says nothing about a player's PC, so website pictures leave the counter out.
+            if (Boolean.getBoolean("evade.sitescenes.nofps")) {
+                Module fps = EvadeClient.modules.get("FPS");
+                if (fps != null) fps.setEnabled(false);
             }
             net.evadeclient.cosmetics.Wardrobe.setTestMode(true); // the bundled emotes fill the wheel
             var cs = EvadeClient.modules.get(net.evadeclient.module.client.ClientSettings.class);
