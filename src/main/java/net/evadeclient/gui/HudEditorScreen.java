@@ -935,7 +935,10 @@ public class HudEditorScreen extends Screen {
                     net.evadeclient.gui.kit.Paint.pill(ctx, nx, ry + 5, nx + cw0, ry + 17, Tokens.N250);
                     kit.textCentredY(c, nx + 5, ry + 11, Tokens.N800, Role.TINY);
                 }
-                kit.textCentredY(kit.ellipsize(el.getDescription(), Role.SMALL, listW - 40), x + 34, ry + 23, Tokens.N700, Role.SMALL);
+                String about = kit.ellipsize(el.getDescription(), Role.SMALL, listW - 40);
+                kit.textCentredY(about, x + 34, ry + 23, Tokens.N700, Role.SMALL);
+                // Cut short in the narrow list: the whole description on hover.
+                if (!about.equals(el.getDescription())) kit.tooltip(id, el.getDescription(), null, x, ry, x + listW, ry + ADD_ROW - 2);
                 if (hv > 0.01f) PanelGlyphs.draw(ctx, "plus", x + listW - 18, ry + 10, 12, Tokens.N900);
                 if ((st & net.evadeclient.gui.kit.Kit.FOCUSED) != 0)
                     net.evadeclient.gui.kit.Paint.focusRing(kit, x, ry, x + listW, ry + ADD_ROW - 2, Tokens.R_SM, Tokens.FOCUS_RING);
