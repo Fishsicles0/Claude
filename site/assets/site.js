@@ -432,7 +432,8 @@ all(".os[data-os]").forEach(c => {
 const stageVid = one("#stageVid");
 if (stageVid) {
   const dots = all(".stage-dot"), label = one("#stageLabel"), bar = one("#stageProgress");
-  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // Reduced motion or Data Saver: show the poster and only play when a dot is pressed.
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches || !!(navigator.connection && navigator.connection.saveData);
   let cur = 0, raf = 0;
   const tick = () => {
     if (stageVid.duration) bar.style.transform = `scaleX(${stageVid.currentTime / stageVid.duration})`;
