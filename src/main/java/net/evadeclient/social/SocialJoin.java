@@ -258,5 +258,9 @@ public final class SocialJoin {
     private static Offer summon;
 
     /** Test hook: the number of live offers. */
-    public static synchronized int offersForTest() { return OFFERS.size(); }
+    public static synchronized int offersForTest() {
+        long now = System.currentTimeMillis();
+        OFFERS.values().removeIf(o -> now - o.at() > OFFER_MS); // the same pruning offer() does, so counts compare
+        return OFFERS.size();
+    }
 }

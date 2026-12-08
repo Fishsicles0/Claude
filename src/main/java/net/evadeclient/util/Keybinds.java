@@ -223,7 +223,10 @@ public final class Keybinds {
             70 /*F*/, 67 /*C*/, 86 /*V*/, 71 /*G*/, 90 /*Z*/, 88 /*X*/, 66 /*B*/, 69 /*E*/, 82 /*R*/,
             81 /*Q*/, 84 /*T*/, 52 /*4*/, 53 /*5*/, 54 /*6*/, 72 /*H*/, 89 /*Y*/, 290, 291, 292, 293,
             // then the rest, nearest first, so there is always something to suggest
-            85 /*U*/, 74 /*J*/, 78 /*N*/, 77 /*M*/, 55 /*7*/, 56 /*8*/, 73 /*I*/, 75 /*K*/, 79 /*O*/, 294, 295, 296, 297 };
+            85 /*U*/, 74 /*J*/, 78 /*N*/, 77 /*M*/, 55 /*7*/, 56 /*8*/, 73 /*I*/, 75 /*K*/, 79 /*O*/, 294, 295, 296, 297,
+            // 3.6 added more Evade keys: with many mods installed the list above can all be taken
+            80 /*P*/, 76 /*L*/, 57 /*9*/, 48 /*0*/, 59 /*;*/, 39 /*'*/, 91 /*[*/, 93 /*]*/, 299 /*F10*/, 301 /*F12*/,
+            320, 321, 322, 323, 324, 325, 326, 327, 328, 329 /*keypad 0-9*/ };
 
     /**
      * The easiest-to-reach keyboard key that nothing in {@code all} is bound to (mouse thumb buttons left out: not
