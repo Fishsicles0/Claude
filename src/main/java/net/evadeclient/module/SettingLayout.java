@@ -105,7 +105,7 @@ public final class SettingLayout {
                 Changes: Highlight Changes, Highlight Time, Highlight Color
                 """);
         mod("Item Counter", """
-                Items: Track, Track 2, Track 3, Match, Count In, Held Item Memory
+                Items: Track, Track 2, Track 3, Pinned Item, Match, Count In, Held Item Memory
                 Display: Display, Layout, Count Format, Hide When Zero, Hide Empty Rows, Show Change, Change Duration<Show Change
                 Low warning: Low Warning At, Warning Color, Flash When Low, Low Alert
                 """);
