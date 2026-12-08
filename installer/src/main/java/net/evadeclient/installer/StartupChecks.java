@@ -18,6 +18,9 @@ final class StartupChecks {
 
     /** What's new in this launcher version (newest first; shown once after an update). */
     static final String[][] WHATS_NEW = {
+            {"Clips stays light", "Evade Clips can no longer fill your PC's memory: a sound source that stops is left out, and the recorder restarts at a hard limit."},
+            {"Replays keep moving", "Instant replay restarts by itself if it stalls, and records 720p 30 FPS on built-in graphics so clips stay smooth."},
+            {"Clips setup check", "A setup check on the Record page, a preset picked for your PC, a longer-replay key, a screenshot key and voice chat without a virtual cable."},
             {"Cosmetics store", "Browse bundles, collections and every category on the new Cosmetics page, all free."},
             {"Smooth previews", "Animated cosmetics blend from frame to frame in the launcher too."},
             {"Loading screens", "Start-up, updates and launching show animated screens with stages, speed and time left."},
