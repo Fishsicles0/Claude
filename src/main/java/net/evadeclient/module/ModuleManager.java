@@ -73,12 +73,14 @@ public class ModuleManager {
         register(new LightOverlay());
         register(new TechOverlays());
         register(new ItemHighlight());
+        register(new net.evadeclient.module.visuals.SkinLayers3D());
         // Controls & camera
         register(new ToggleSprint());
         register(new AutoClicker());
         register(new Zoom());
         register(new Freelook());
         register(new PlacementLock());
+        register(new net.evadeclient.module.mods.InventorySearch());
         register(new BreakGuard());
         register(new Crosshair());
         register(new NoHurtCam());
@@ -135,6 +137,11 @@ public class ModuleManager {
         register(new FrameTimeHud());
         register(new net.evadeclient.module.hud.MinimapHud());
         register(new TotemCounterHud());
+        register(new net.evadeclient.module.hud.MountHud());
+        register(new net.evadeclient.module.hud.PickupFeedHud());
+        register(new net.evadeclient.module.hud.HotbarKeys());
+        register(new net.evadeclient.module.hud.HeightLimitHud());
+        register(new net.evadeclient.module.hud.NowPlayingHud());
         register(new DayCounterHud());
         register(new net.evadeclient.module.hud.PlaytimeHud());
         register(new net.evadeclient.module.hud.BedWarsHud());

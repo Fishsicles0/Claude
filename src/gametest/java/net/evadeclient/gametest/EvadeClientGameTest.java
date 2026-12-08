@@ -154,6 +154,7 @@ public class EvadeClientGameTest implements FabricClientGameTest {
             if (Boolean.getBoolean("evade.pvppackonly")) { PvpPackTest.run(ctx, sp); return; } // only PvP Essentials (with shots)
             if (Boolean.getBoolean("evade.cosmeticsonly")) { CosmeticsTest.run(ctx, sp); return; } // only the cosmetics checks (with shots)
             if (Boolean.getBoolean("evade.guiplusonly")) { GuiPlusTest.run(ctx, sp); return; } // only the Dec 2026 GUI rounds (with shots)
+            if (Boolean.getBoolean("evade.newmodsonly")) { NewModsTest.run(ctx, sp); return; } // only the Dec 2026 new mods (with shots)
             MenuV3Test.run(ctx, sp); // the Evade hub, GUI 3.0 (-Devade.menuv3only=true: only this)
             GuiPlusTest.run(ctx, sp); // live HUD preview, menu undo / redo, Wardrobe search, Module List
             testCore(ctx, sp);
@@ -176,6 +177,7 @@ public class EvadeClientGameTest implements FabricClientGameTest {
             SchematicsTest.run(ctx, sp);
             ModCompatTest.run(ctx, sp);
             TechQolTest.run(ctx, sp);
+            NewModsTest.run(ctx, sp);
             ReviewFixesV27Test.run(ctx, sp);
             ModFileSafetyTest.run(ctx, sp);
             EvadeShadersTest.run(ctx, sp);
@@ -1215,6 +1217,8 @@ public class EvadeClientGameTest implements FabricClientGameTest {
                         || el instanceof net.evadeclient.module.hud.ConnectionWatchHud // only shows when the server goes quiet
                         || el instanceof net.evadeclient.module.hud.LookInfoHud // only shows with a block or mob in reach
                         || el instanceof net.evadeclient.module.hud.SchematicMaterialsHud // only shows with a schematic loaded
+                        || el instanceof net.evadeclient.module.hud.MountHud // only shows on or looking at a mount
+                        || el instanceof net.evadeclient.module.hud.NowPlayingHud // only shows while music plays (Windows)
                         || el.getName().equals(profiler)) continue;
                 if (t.textForTest().isEmpty()) p.append(el.getName()).append(" is empty; ");
             }
