@@ -58,7 +58,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 :focus-visible { outline: 2px solid var(--red-2); outline-offset: 3px; border-radius: 8px; }
 ::selection { background: rgba(225, 29, 46, .45); color: #fff; }
 .wrap { width: 100%; max-width: var(--max); margin-inline: auto; padding: 0 24px; }
-.mono { font-family: var(--mono); font-size: .92em; }
+.mono { font-family: var(--mono); font-size: .92em; overflow-wrap: anywhere; }
 .red { color: var(--red); }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 h1, h2, h3, h4 { font-family: var(--display); letter-spacing: -.03em; line-height: 1.08; font-weight: 700; }
