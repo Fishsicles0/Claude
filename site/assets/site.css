@@ -528,8 +528,8 @@ html.js .rv.in { opacity: 1; transform: none; }
 .rv.d3 { transition-delay: .24s; }
 /* The first screen's headline and text are visible from the first paint (only a short slide up), so the browser can
    count them as painted at once: a fade from transparent held back the largest paint by ~1.2 s on phones. */
-html.js .hero .rv:not(.stage), html.js .page-hero .rv { opacity: 1; transform: none; transition: none; animation: rv-rise .7s var(--ease) both; }
-html.js .hero .rv.d1, html.js .page-hero .rv.d1 { animation-delay: .06s; }
+html.js .hero .rv:not(.stage), html.js .page-hero .rv, html.js .rv.now { opacity: 1; transform: none; transition: none; animation: rv-rise .7s var(--ease) both; }
+html.js .hero .rv.d1, html.js .page-hero .rv.d1, html.js .rv.now.d1 { animation-delay: .06s; }
 html.js .hero .rv.d2, html.js .page-hero .rv.d2 { animation-delay: .12s; }
 html.js .hero .rv.d3, html.js .page-hero .rv.d3 { animation-delay: .18s; }
 @keyframes rv-rise { from { transform: translateY(14px); } }
