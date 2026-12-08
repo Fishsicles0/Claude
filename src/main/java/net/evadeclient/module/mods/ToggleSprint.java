@@ -11,6 +11,7 @@ import net.evadeclient.setting.KeySetting;
 import net.evadeclient.setting.ModeSetting;
 import net.evadeclient.setting.StringSetting;
 import net.minecraft.client.KeyMapping;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.player.LocalPlayer;
 import com.mojang.blaze3d.platform.InputConstants;
@@ -53,7 +54,7 @@ public class ToggleSprint extends TextHudModule {
     private final BooleanSetting releaseWater = add(new BooleanSetting("Release Sneak In Water", false)
             .describe("Stand up when you go into water, so you don’t keep sinking. Tap sneak again to toggle it back."));
     private final BooleanSetting pauseInMenus = add(new BooleanSetting("Pause In Menus", true)
-            .describe("Let go of a toggled sprint and sneak while a menu or chat is open; they come back when it closes."));
+            .describe("Let go of a toggled sprint and sneak while a menu or chat is open; they come back when it closes. In inventories and chests they always let go."));
 
     // ---- Status line
     private final BooleanSetting showHud = add(new BooleanSetting("Show Status", true)
@@ -169,8 +170,13 @@ public class ToggleSprint extends TextHudModule {
         return toggleKey.get() != Keys.NONE;
     }
 
-    /** Pause In Menus: toggled states are let go while a screen is open, and apply again as soon as it closes. */
+    /**
+     * Pause In Menus: toggled states are let go while a screen is open, and apply again as soon as it closes.
+     * Inventories and chests always let go, whatever the setting: holding sprint or sneak while you move items isn't
+     * something a player can do by hand, and servers can see it (the movement input is sent to them).
+     */
     private boolean pausedForMenu() {
+        if (mc.screen instanceof AbstractContainerScreen<?>) return true;
         return pauseInMenus.get() && mc.screen != null;
     }
 

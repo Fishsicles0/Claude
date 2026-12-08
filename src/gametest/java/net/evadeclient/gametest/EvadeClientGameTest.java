@@ -455,6 +455,19 @@ public class EvadeClientGameTest implements FabricClientGameTest {
         ctx.getInput().pressKey(o -> o.keySprint);
         ctx.waitTicks(3);
         check(ctx.computeOnClient(c -> c.player.input.keyPresses.sprint()), "ToggleSprint: a second tap toggles it back on");
+        // Inventories always let go of a toggled sprint and sneak, even with Pause In Menus off.
+        var tsPause = (BooleanSetting) setting(EvadeClient.modules.get(net.evadeclient.module.mods.ToggleSprint.class), "Pause In Menus");
+        ctx.runOnClient(c -> {
+            tsPause.set(false);
+            c.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(c.player));
+        });
+        ctx.waitTicks(3);
+        check(!ctx.computeOnClient(c -> c.player.input.keyPresses.sprint()),
+                "ToggleSprint lets go of sprint in the inventory, even with Pause In Menus off");
+        ctx.runOnClient(c -> c.setScreen(null));
+        ctx.waitTicks(3);
+        check(ctx.computeOnClient(c -> c.player.input.keyPresses.sprint()), "ToggleSprint: sprint comes back when the inventory closes");
+        ctx.runOnClient(c -> tsPause.reset());
         disable(ctx, net.evadeclient.module.mods.ToggleSprint.class);
         ctx.waitTicks(2);
         check(!ctx.computeOnClient(c -> c.player.input.keyPresses.sprint() || c.options.keySprint.isDown()),
