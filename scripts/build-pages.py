@@ -1119,6 +1119,19 @@ MOD_IMG = {"server": "/assets/menu-settings.webp", "visuals": "/assets/hud.webp"
 SETTING_TYPE = {"slider": "Number", "toggle": "Toggle", "mode": "Mode", "color": "Colour", "key": "Key", "text": "Text"}
 
 
+def mod_meta_desc(m: dict, n: int, ver: dict, limit: int = 158) -> str:
+    """A mod page's meta description, short enough that search results show all of it."""
+    base = f'{m["name"]} for Minecraft {mc_list(ver)}: {m["desc"].strip()}'
+    if not base.endswith((".", "!", "?")):
+        base += "."
+    tails = [(f' {n} setting{"s" if n != 1 else ""}. ' if n else " ") + "Free and server-safe in Evade Client.",
+             " Free in Evade Client.", ""]
+    for tail in tails:
+        if len(base + tail) <= limit:
+            return base + tail
+    return base[:limit - 1].rsplit(" ", 1)[0].rstrip(",:;") + "\u2026"
+
+
 def write_mod_pages(mods: list, ver: dict, keys: dict) -> list:
     """site/mods/<slug>.html: a page of its own for every mod (what it does, how to turn it on, every setting with its
     default and range), so each mod can be found by search engines, linked and shared. The features page keeps its
@@ -1187,10 +1200,7 @@ def write_mod_pages(mods: list, ver: dict, keys: dict) -> list:
     </div>
   </div>
 </section>"""
-        desc = (f'{m["name"]} for Minecraft {mc_list(ver)}: {m["desc"]} '
-                + (f'{n} setting{"s" if n != 1 else ""}, with defaults and ranges. ' if n else "")
-                + "Free and server-safe in Evade Client.")
-        meta = {"title": f'{m["name"]} mod', "description": desc[:300], "nav": "features"}
+        meta = {"title": f'{m["name"]} mod', "description": mod_meta_desc(m, n, ver), "nav": "features"}
         out = page(f"mods/{slug}", meta, body, ver, keys)
         crumbs = json.dumps({"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
             {"@type": "ListItem", "position": 1, "name": "Mods", "item": SITE + "/features"},
