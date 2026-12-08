@@ -158,6 +158,7 @@ public class ModuleManager {
         register(new net.evadeclient.module.misc.Cosmetics());
         register(new net.evadeclient.module.misc.Schematics());
         register(new net.evadeclient.module.hud.SchematicMaterialsHud());
+        register(new net.evadeclient.module.misc.WorldEditSelection());
         // Client
         register(new ClientSettings());
         // Sections and parent switches for the menu, from one table (see SettingLayout).

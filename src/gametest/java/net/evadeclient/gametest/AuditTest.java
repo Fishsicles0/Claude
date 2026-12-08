@@ -87,6 +87,28 @@ public final class AuditTest {
         check(r.equals("0/2/truefalsefalsetrue"), "Replay: Keep Up To deletes the oldest unedited replays only (" + r + ")");
     }
 
+    /** WorldEdit Selection reads WorldEdit's CUI messages into a shape it can draw, and draws a cuboid without error. */
+    private static void worldEdit(ClientGameTestContext ctx) {
+        String r = ctx.computeOnClient(c -> {
+            var w = net.evadeclient.module.misc.WorldEditSelection.get();
+            StringBuilder out = new StringBuilder();
+            for (String m : new String[]{"s|cuboid", "p|0|0|64|0|1", "p|1|4|70|9|350"}) w.onMessage(m);
+            out.append(w.summary());
+            for (String m : new String[]{"s|polygon2d", "p2|0|1|2|1", "p2|1|5|2|2", "p2|2|5|8|3", "mm|60|65"}) w.onMessage(m);
+            out.append('/').append(w.summary());
+            for (String m : new String[]{"s|ellipsoid", "e|0|10|64|10", "e|1|3.0|2|4", "bogus|x", "p|zz"}) w.onMessage(m);
+            out.append('/').append(w.summary());
+            for (String m : new String[]{"s|cylinder", "cyl|1|64|1|5|6", "mm|64|70"}) w.onMessage(m);
+            out.append('/').append(w.summary());
+            w.onMessage("s|cuboid"); w.onMessage("p|0|0|64|0|1"); w.onMessage("p|1|4|70|9|350");
+            return out.toString();
+        });
+        check(r.equals("cuboid 0,64,0 4,70,9/polygon2d 1,2 5,2 5,8 y60-65/ellipsoid c10,64,10 r3,2,4/cylinder y64-70 c1,64,1 r5,0,6"),
+                "WorldEdit Selection: reads cuboid, polygon, ellipsoid and cylinder selections (" + r + ")");
+        ctx.waitTicks(3); // a frame with the cuboid drawn
+        ctx.runOnClient(c -> net.evadeclient.module.misc.WorldEditSelection.get().onMessage("s|"));
+    }
+
     static void run(ClientGameTestContext ctx, TestSingleplayerContext sp) {
         ctx.runOnClient(c -> c.setScreen(null)); // the test before may leave a screen open, which pauses the world
         ctx.waitTicks(5);
@@ -102,6 +124,7 @@ public final class AuditTest {
         subtitles(ctx);
         oldPoses(ctx);
         replayPrune();
+        worldEdit(ctx);
         untested(ctx);
         settingsShots(ctx);
     }

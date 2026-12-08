@@ -74,6 +74,7 @@ final class ModChecks {
             {"fullbright", "Fullbright", "fullbright", "gammautils", "lumen"},
             {"keystrokes HUD", "Keystrokes", "keystrokes", "keystrokesmod", "cleanerkeystrokes"},
             {"replay recorder", "Replay", "flashback", "replaymod"},
+            {"WorldEdit selection display", "WorldEdit Selection", "worldeditcui"},
             {"rendering engine", null, "sodium", "canvas", "vulkanmod", "optifabric", "optifine"},
             {"shader loader", null, "iris", "optifabric", "canvas", "oculus"},
     };
