@@ -10,6 +10,7 @@
     "ItemLayerLazyMixin",
     "ModelPartLoopMixin",
     "AmbientParticleCacheMixin",
+    "GlyphMatrixMixin",
     "NametagsStyleMixin",
     "NametagsShadowMixin",
     "ChatHudMixin",

@@ -295,6 +295,8 @@ public final class AllContentTest {
         check(skipped > 0, "Item states: empty hands and slots start with the shared placeholder layer, not a new one each frame (" + skipped + ")");
         long loops = ctx.computeOnClient(c -> Performance.modelLoopsReused);
         check(loops > 0, "Entity models: model parts walk their cubes and children with a reused iterator (" + loops + ")");
+        long glyphs = ctx.computeOnClient(c -> Performance.glyphMatricesReused);
+        check(glyphs > 0, "Text: menu and HUD letters are placed with one reused matrix, not a new one each (" + glyphs + ")");
         long ambient = ctx.computeOnClient(c -> Performance.ambientLookupsReused);
         String sameAnswer = ctx.computeOnClient(c -> {
             // The per-tick cache assumes the ambient particle list depends only on the noise biome: check that.

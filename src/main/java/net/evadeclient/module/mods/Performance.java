@@ -285,6 +285,8 @@ public class Performance extends Module {
     public static long modelLoopsReused;
     /** Ambient block-effect lookups answered from this tick's per-biome answers (AmbientParticleCacheMixin; tests). */
     public static long ambientLookupsReused;
+    /** Menu/HUD letters placed with one reused matrix instead of a new one each (GlyphMatrixMixin; tests). */
+    public static long glyphMatricesReused;
 
     public static Performance active() {
         if (EvadeClient.modules == null) return null;
