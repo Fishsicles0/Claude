@@ -68,7 +68,7 @@ LAYOUT = """<!doctype html>
 <link rel="preload" href="/assets/font-inter-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/font-sora-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/site.css?v={css_key}">
-<script>document.documentElement.classList.add("js")</script>
+<script>(function(d,n){{d.classList.add("js");var u=n.userAgent,p=(n.userAgentData&&n.userAgentData.platform)||n.platform||"",m=/Mac/i.test(p)||/Macintosh/.test(u);d.dataset.os=/iPhone|iPad|iPod|Android/i.test(u)||(m&&n.maxTouchPoints>1)?"phone":m?"mac":/Linux|X11/i.test(p+u)?"linux":"windows"}})(document.documentElement,navigator)</script>
 </head>
 <body data-page="{nav}">
 <a class="sr-only" href="#main">Skip to content</a>
@@ -1166,7 +1166,8 @@ def csp() -> str:
     (the "js" class and site.js's onerror) are allowed by their hashes, so no other inline script can run."""
     import base64, hashlib
     sha = lambda t: "'sha256-" + base64.b64encode(hashlib.sha256(t.encode()).digest()).decode() + "'"
-    inline = re.search(r"<script>(.*?)</script>", LAYOUT).group(1)
+    # LAYOUT is a str.format template: un-double its braces to hash the script exactly as the pages carry it.
+    inline = re.search(r"<script>(.*?)</script>", LAYOUT).group(1).replace("{{", "{").replace("}}", "}")
     handler = re.search(r'onerror="([^"]*)"', LAYOUT).group(1)
     return "; ".join([
         "default-src 'self'",
@@ -1226,6 +1227,11 @@ def write_seo_files(ver: dict) -> None:
         "\n/cosmetics/:id/thumb-hd.png\n  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000\n"
         "\n/cosmetics/_store/*\n  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000\n"
         + "".join(f"\n/{p.stem}\n  X-Robots-Tag: noindex\n" for p in sorted(SRC.glob("*.html")) if noindex(p)))
+    # Guard: the CSP must allow the inline script exactly as the built pages carry it, or every page loses its "js" class.
+    import base64
+    built = re.search(r"<script>(.*?)</script>", (OUT / "index.html").read_text()).group(1)
+    if "sha256-" + base64.b64encode(hashlib.sha256(built.encode()).digest()).decode() not in csp():
+        sys.exit("build-pages: the CSP hash doesn't match the inline <script> in index.html")
     print(f"built sitemap.xml ({len(pages)} pages), robots.txt, _headers")
 
 

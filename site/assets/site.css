@@ -178,11 +178,13 @@ nav.top.open .burger span::after { transform: translateY(-6px) rotate(-45deg); }
 .stage-bar i:first-child { background: var(--red); }
 .stage-bar span { margin-left: 8px; font: 500 11px var(--mono); color: var(--faint); }
 /* hero player: the window's dots are tabs */
-.stage-dot { position: relative; width: 11px; height: 11px; padding: 0; border: 0; border-radius: 50%; background: #2b2b33; cursor: pointer; transition: background .2s, transform .2s; }
-.stage-dot::before { content: ""; position: absolute; inset: -9px; }  /* bigger tap target */
-.stage-dot:hover { background: #4a4a55; }
-.stage-dot.on { background: var(--red); transform: scale(1.15); box-shadow: 0 0 0 3px rgba(225, 29, 46, .25); }
-.stage-dot:focus-visible { outline: 2px solid var(--red-2); outline-offset: 3px; }
+/* The button is a 24px tap target (WCAG 2.2 target size); the dot is drawn inside it. */
+.stage-dot { position: relative; width: 24px; height: 24px; margin: 0 -3.5px; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
+.stage-dot:first-of-type { margin-left: -6.5px; }  /* the first dot lines up with the bar padding as before */
+.stage-dot::after { content: ""; position: absolute; left: 6.5px; top: 6.5px; width: 11px; height: 11px; border-radius: 50%; background: #2b2b33; transition: background .2s, transform .2s, box-shadow .2s; }
+.stage-dot:hover::after { background: #4a4a55; }
+.stage-dot.on::after { background: var(--red); transform: scale(1.15); box-shadow: 0 0 0 3px rgba(225, 29, 46, .25); }
+.stage-dot:focus-visible { outline: 2px solid var(--red-2); outline-offset: -3px; }
 .stage-label { color: var(--muted) !important; }
 .stage-screen { position: relative; aspect-ratio: 16 / 9; background: #000; }
 .stage-screen video { display: block; width: 100%; height: 100%; object-fit: cover; }
@@ -780,7 +782,6 @@ html:not(.js) .mod .mod-foot { margin-top: 14px; }
 @media (max-width: 760px) {
   .foot-cols a { padding: 9px 0; margin-bottom: 0; }
   .note a, .foot-bottom a { display: inline-block; padding: 10px 0; margin: -10px 0; }
-  .stage-dot::before { inset: -15px; }
 }
 
 /* Footer: four columns, and a watermark you can actually see. */
