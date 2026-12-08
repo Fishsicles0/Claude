@@ -37,15 +37,20 @@
   <url><loc>https://evadeclient.com/mods/fps</loc><lastmod>2026-12-08</lastmod><priority>0.5</priority></url>
   <url><loc>https://evadeclient.com/mods/frame-profiler</loc><lastmod>2026-12-08</lastmod><priority>0.5</priority></url>
   <url><loc>https://evadeclient.com/mods/frame-time-graph</loc><lastmod>2026-12-08</lastmod><priority>0.5</priority></url>
+  <url><loc>https://evadeclient.com/mods/height-limit</loc><lastmod>2026-12-08</lastmod><priority>0.5</priority></url>
+  <url><loc>https://evadeclient.com/mods/hotbar-keys</loc><lastmod>2026-12-08</lastmod><priority>0.5</priority></url>
   <url><loc>https://evadeclient.com/mods/inventory-viewer</loc><lastmod>2026-12-08</lastmod><priority>0.5</priority></url>
   <url><loc>https://evadeclient.com/mods/item-counter</loc><lastmod>2026-12-08</lastmod><priority>0.5</priority></url>
   <url><loc>https://evadeclient.com/mods/look-info</loc><lastmod>2026-12-08</lastmod><priority>0.5</priority></url>
   <url><loc>https://evadeclient.com/mods/memory</loc><lastmod>2026-12-08</lastmod><priority>0.5</priority></url>
   <url><loc>https://evadeclient.com/mods/minimap</loc><lastmod>2026-12-08</lastmod><priority>0.5</priority></url>
   <url><loc>https://evadeclient.com/mods/module-list</loc><lastmod>2026-12-08</lastmod><priority>0.5</priority></url>
+  <url><loc>https://evadeclient.com/mods/mount-hud</loc><lastmod>2026-12-08</lastmod><priority>0.5</priority></url>
   <url><loc>https://evadeclient.com/mods/network</loc><lastmod>2026-12-08</lastmod><priority>0.5</priority></url>
+  <url><loc>https://evadeclient.com/mods/now-playing</loc><lastmod>2026-12-08</lastmod><priority>0.5</priority></url>
   <url><loc>https://evadeclient.com/mods/pack-display</loc><lastmod>2026-12-08</lastmod><priority>0.5</priority></url>
   <url><loc>https://evadeclient.com/mods/paper-doll</loc><lastmod>2026-12-08</lastmod><priority>0.5</priority></url>
+  <url><loc>https://evadeclient.com/mods/pickup-feed</loc><lastmod>2026-12-08</lastmod><priority>0.5</priority></url>
   <url><loc>https://evadeclient.com/mods/ping</loc><lastmod>2026-12-08</lastmod><priority>0.5</priority></url>
   <url><loc>https://evadeclient.com/mods/ping-graph</loc><lastmod>2026-12-08</lastmod><priority>0.5</priority></url>
   <url><loc>https://evadeclient.com/mods/playtime</loc><lastmod>2026-12-08</lastmod><priority>0.5</priority></url>
@@ -63,11 +68,13 @@
   <url><loc>https://evadeclient.com/mods/totem-counter</loc><lastmod>2026-12-08</lastmod><priority>0.5</priority></url>
   <url><loc>https://evadeclient.com/mods/watermark</loc><lastmod>2026-12-08</lastmod><priority>0.5</priority></url>
   <url><loc>https://evadeclient.com/mods/1-7-animations</loc><lastmod>2026-12-08</lastmod><priority>0.5</priority></url>
+  <url><loc>https://evadeclient.com/mods/3d-skin-layers</loc><lastmod>2026-12-08</lastmod><priority>0.5</priority></url>
   <url><loc>https://evadeclient.com/mods/better-tooltips</loc><lastmod>2026-12-08</lastmod><priority>0.5</priority></url>
   <url><loc>https://evadeclient.com/mods/boss-bar</loc><lastmod>2026-12-08</lastmod><priority>0.5</priority></url>
   <url><loc>https://evadeclient.com/mods/camera-distance</loc><lastmod>2026-12-08</lastmod><priority>0.5</priority></url>
   <url><loc>https://evadeclient.com/mods/chunk-borders</loc><lastmod>2026-12-08</lastmod><priority>0.5</priority></url>
   <url><loc>https://evadeclient.com/mods/clear-water</loc><lastmod>2026-12-08</lastmod><priority>0.5</priority></url>
+  <url><loc>https://evadeclient.com/mods/color-grading</loc><lastmod>2026-12-08</lastmod><priority>0.5</priority></url>
   <url><loc>https://evadeclient.com/mods/cosmetics</loc><lastmod>2026-12-08</lastmod><priority>0.5</priority></url>
   <url><loc>https://evadeclient.com/mods/damage-numbers</loc><lastmod>2026-12-08</lastmod><priority>0.5</priority></url>
   <url><loc>https://evadeclient.com/mods/damage-tint</loc><lastmod>2026-12-08</lastmod><priority>0.5</priority></url>
@@ -82,6 +89,7 @@
   <url><loc>https://evadeclient.com/mods/light-overlay</loc><lastmod>2026-12-08</lastmod><priority>0.5</priority></url>
   <url><loc>https://evadeclient.com/mods/menu-blur</loc><lastmod>2026-12-08</lastmod><priority>0.5</priority></url>
   <url><loc>https://evadeclient.com/mods/motion-blur</loc><lastmod>2026-12-08</lastmod><priority>0.5</priority></url>
+  <url><loc>https://evadeclient.com/mods/nametags</loc><lastmod>2026-12-08</lastmod><priority>0.5</priority></url>
   <url><loc>https://evadeclient.com/mods/nick-hider</loc><lastmod>2026-12-08</lastmod><priority>0.5</priority></url>
   <url><loc>https://evadeclient.com/mods/no-fog</loc><lastmod>2026-12-08</lastmod><priority>0.5</priority></url>
   <url><loc>https://evadeclient.com/mods/no-render</loc><lastmod>2026-12-08</lastmod><priority>0.5</priority></url>
@@ -97,6 +105,7 @@
   <url><loc>https://evadeclient.com/mods/break-guard</loc><lastmod>2026-12-08</lastmod><priority>0.5</priority></url>
   <url><loc>https://evadeclient.com/mods/fov-changer</loc><lastmod>2026-12-08</lastmod><priority>0.5</priority></url>
   <url><loc>https://evadeclient.com/mods/hud-toggle</loc><lastmod>2026-12-08</lastmod><priority>0.5</priority></url>
+  <url><loc>https://evadeclient.com/mods/inventory-search</loc><lastmod>2026-12-08</lastmod><priority>0.5</priority></url>
   <url><loc>https://evadeclient.com/mods/no-hurt-cam</loc><lastmod>2026-12-08</lastmod><priority>0.5</priority></url>
   <url><loc>https://evadeclient.com/mods/placement-lock</loc><lastmod>2026-12-08</lastmod><priority>0.5</priority></url>
   <url><loc>https://evadeclient.com/mods/snaplook</loc><lastmod>2026-12-08</lastmod><priority>0.5</priority></url>
@@ -121,10 +130,12 @@
   <url><loc>https://evadeclient.com/mods/pack-organiser</loc><lastmod>2026-12-08</lastmod><priority>0.5</priority></url>
   <url><loc>https://evadeclient.com/mods/party-ping</loc><lastmod>2026-12-08</lastmod><priority>0.5</priority></url>
   <url><loc>https://evadeclient.com/mods/protection</loc><lastmod>2026-12-08</lastmod><priority>0.5</priority></url>
+  <url><loc>https://evadeclient.com/mods/quick-toggles</loc><lastmod>2026-12-08</lastmod><priority>0.5</priority></url>
   <url><loc>https://evadeclient.com/mods/schematics</loc><lastmod>2026-12-08</lastmod><priority>0.5</priority></url>
   <url><loc>https://evadeclient.com/mods/screenshot-tools</loc><lastmod>2026-12-08</lastmod><priority>0.5</priority></url>
   <url><loc>https://evadeclient.com/mods/smooth-chat</loc><lastmod>2026-12-08</lastmod><priority>0.5</priority></url>
   <url><loc>https://evadeclient.com/mods/streamer-mode</loc><lastmod>2026-12-08</lastmod><priority>0.5</priority></url>
   <url><loc>https://evadeclient.com/mods/title-screen</loc><lastmod>2026-12-08</lastmod><priority>0.5</priority></url>
   <url><loc>https://evadeclient.com/mods/voice-chat</loc><lastmod>2026-12-08</lastmod><priority>0.5</priority></url>
+  <url><loc>https://evadeclient.com/mods/worldedit-selection</loc><lastmod>2026-12-08</lastmod><priority>0.5</priority></url>
 </urlset>

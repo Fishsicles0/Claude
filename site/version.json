@@ -1,27 +1,28 @@
 {
-  "version": "3.5.1",
+  "version": "3.6.0",
   "minecraft": "1.21.11",
   "loader": "Fabric",
   "file": "downloads/evade-client-latest.jar",
-  "size": "13550 KB",
-  "sha256": "d5d72af7730ddd2059bc8c7f851b37cd851316d5ba8c3051aa8aeaac6ba821ea",
+  "size": "14868 KB",
+  "sha256": "68210a2325ad3b735d08570d1c94d11f5ed63577127a66cee6f7b9593d9ff327",
   "versions": {
-    "26.3": { "version": "3.5.1", "file": "downloads/evade-client-26.3-latest.jar", "size": "13565 KB", "sha256": "093b39013b05227610f0cc0adc919de4a9682aee8a0a16ce8671626dfb11b6d2" }
+    "26.3": { "version": "3.6.0", "file": "downloads/evade-client-26.3-latest.jar", "size": "14883 KB", "sha256": "8b4e9e54044b9cc5a8931a13dddab5ac0dea83b2d2bde89cc9f0512776e18231" }
   },
   "installer": {
-    "version": "2.13.1",
-    "windows": { "file": "downloads/Evade-Installer.exe", "size": "8228 KB", "sha256": "ac5651f46104702ee40ef167d3ab67ea067b19fd9c1e9a919ed6041ea752f76e" },
-    "jar": { "file": "downloads/EvadeInstaller.jar", "size": "8116 KB", "sha256": "4064e881970b75f3643e6a74f04eca3ef565107d5b5931ca9efd4aeefa0d738c" }
+    "version": "2.14.0",
+    "windows": { "file": "downloads/Evade-Installer.exe", "size": "8233 KB", "sha256": "9c4498e9b993137400aa31629a677d3f288837e45e1a2fecb0198a54d70b2625" },
+    "jar": { "file": "downloads/EvadeInstaller.jar", "size": "8119 KB", "sha256": "34fcd2133da795aefd88d5edb2efbbf930fce1d874ef8b864694c581b42bbfeb" }
   },
   "clips": {
-    "version": "1.3.0",
-    "windows": { "file": "downloads/Evade-Clips.exe", "size": "4457 KB", "sha256": "42a27ca049b0063ec5f2ae58a35ea99adeb70dac2ee96a705e86aeeced709642" },
-    "jar": { "file": "downloads/EvadeClips.jar", "size": "4345 KB", "sha256": "d53d69031504bf75c8431620231dd6fd22bb0d66057e38f3f428563d03f9a75c" },
+    "version": "1.3.1",
+    "windows": { "file": "downloads/Evade-Clips.exe", "size": "4458 KB", "sha256": "d1e077a2fec550e9e6dd22320cc53203a5de1976f964b153b2307bfc9e83057c" },
+    "jar": { "file": "downloads/EvadeClips.jar", "size": "4345 KB", "sha256": "50a9c620d8329155a8054f16b131f0d6fd0ce1f60e067d3659c46ff2ea5bab0c" },
     "ffmpeg": { "url": "https://github.com/GyanD/codexffmpeg/releases/download/7.1.1/ffmpeg-7.1.1-essentials_build.zip", "sha256": "04861d3339c5ebe38b56c19a15cf2c0cc97f5de4fa8910e4d47e5e6404e4a2d4" }
   },
   "serverApi": { "file": "downloads/EvadeServerAPI.jar", "size": "38 KB", "sha256": "7d5dd7444188205ae2a7e0679d2c5a3f198ca04300ef5135195639a47c28532a" },
   "shaders": {
-    "evade": { "file": "downloads/EvadeShaders.zip", "version": "1.0", "size": "45 KB", "sha256": "7b74a205975fdb2a66ef225971821de3c963e52caa6a19720313b01ba22b6d90" }
+    "evade": { "file": "downloads/EvadeShaders.zip", "version": "2.1", "size": "54 KB", "sha256": "d70ba3647053dceeb6665c7569920c5abd7988a65e6cdcf4b7de1924a061bd6a" }
   },
+  "testedMods": {"1.21.11": {"badoptimizations": "2.4.1", "cloth-config": "21.11.153+fabric", "entityculling": "1.12.2", "fast-ip-ping": "v1.0.12-mc1.21.11-fabric", "fastquit": "3.1.3+mc1.21.11", "ferrite-core": "8.2.0-fabric", "immediatelyfast": "1.14.3+1.21.11-fabric", "iris": "1.10.8+1.21.11-fabric", "krypton": "0.2.10", "lithium": "mc1.21.11-0.21.4-fabric", "moreculling": "1.6.2", "simple-voice-chat": "fabric-1.21.11-2.6.22", "sodium": "mc1.21.11-0.8.14-fabric", "sodium-extra": "mc1.21.11-0.9.5+fabric"}, "26.3": {"badoptimizations": "3.0.1", "cloth-config": "26.3.161+fabric", "entityculling": "1.12.2", "fast-ip-ping": "v1.0.12-mc26.3", "fastquit": "3.1.5+mc26.2", "ferrite-core": "9.0.0-fabric", "immediatelyfast": "1.17.1+26.3-fabric", "iris": "1.12.3+26.3-fabric", "krypton": "0.3.2", "lithium": "mc26.3-0.26.6-fabric", "moreculling": "1.9.2", "simple-voice-chat": "fabric-2.6.27+26.3", "sodium": "mc26.3-0.9.3-fabric", "sodium-extra": "mc26.3-0.9.6+fabric"}},
   "date": "2026-12-08"
 }

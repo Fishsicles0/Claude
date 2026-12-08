@@ -1,6 +1,25 @@
 {
- "version": "3.5.1",
+ "version": "3.6.0",
  "entries": [
+  {
+   "id": "v3.6.0",
+   "title": "Evade 3.6.0",
+   "date": "2026-12-08",
+   "dateText": "8 Dec 2026",
+   "summary": "Tidier settings, new mods, smoother frames, menus in six languages and a cleaner launcher. Comes with Evade Launcher 2.14.0 and Evade Clips 1.3.1.",
+   "items": [
+    "Settings in sections: every mod's settings sit in named sections, and options that only work with a switch on sit under that switch. A description cut short on its row shows in full when you point at it.",
+    "New mods: Nametags, Color Grading, 3D Skin Layers, Mount HUD, Pickup Feed, Hotbar Keys, Height Limit, Inventory Search, Now Playing, Quick Toggles (a wheel on U) and WorldEdit Selection.",
+    "Your skin, your way: a Skin Library changes your skin and cape in game with no restart, Auto Sync keeps settings, keybinds, HUD, profiles and waypoints in step, profiles can carry sensitivity and FOV, and Minimal Mode turns Evade into a bare, fast client with one switch.",
+    "Smoother frames: much less garbage per frame from models, letters and block effects, Dynamic Resolution only lowers the picture when your FPS drops, and the launcher picks a smoother memory setting on PCs with 12 GB or more.",
+    "Evade Shaders 2.1: ambient occlusion, sharper anti-aliasing, cloud shadows, wet ground in rain, eye adaptation and colored light from torches and lava. The launcher offers nine shader packs.",
+    "Menus in six languages: Spanish, Portuguese, German, French, Polish and Russian follow your Minecraft language. Plus menu undo (Ctrl+Z), a live HUD widget preview, Wardrobe search, an Evade server list and Peek (hold Alt to see the game behind the menu).",
+    "Fixes: Chat Heads draws faces again, key clashes get a one-click Fix, toggled sprint and sneak let go while an inventory is open, Streamer Mode hides F3 coordinates, the server sidebar no longer covers HUD widgets, replay sounds no longer go missing, and Replay can keep its folder under a size you pick.",
+    "Replays: render 360° and VR 3D videos, image sequences and depth maps, with ambient lighting.",
+    "Launcher 2.14.0: a new Versions page, no admin prompt when it opens, the FPS mod builds Evade was tested with, and crash help that names a mod needing a different version."
+   ],
+   "url": "https://evadeclient.com/changelog#v3.6.0"
+  },
   {
    "id": "launcher-2.13.1",
    "title": "Evade Launcher 2.13.1",
@@ -76,19 +95,6 @@
     "Launcher 2.11.0 with the Versions page. It updates itself."
    ],
    "url": "https://evadeclient.com/changelog#v3.4.0"
-  },
-  {
-   "id": "v3.3.1",
-   "title": "v3.3.1",
-   "date": "2026-12-06",
-   "dateText": "6 Dec 2026",
-   "summary": "A much smaller frame-rate cost for animated cosmetics, outfits you can wear over armour, and a better Lava Lamp Cape.",
-   "items": [
-    "Frame rate: animated cosmetics blended their frames one pixel call at a time, up to 60 times a second for each item, which could cost a lot of frame rate with several on screen. They now blend in one quick pass about 30 times a second, and still look smooth.",
-    "Outfits over armour: full-body outfits now show while you wear armour; the armour is drawn under them. Turn Outfits Over Armour off in the Cosmetics settings to see real armour instead.",
-    "Lava Lamp Cape: redrawn as a round chrome rocket lamp with shaded glass and glowing wax that swells, rises and sinks, without the grainy dots."
-   ],
-   "url": "https://evadeclient.com/changelog#v3.3.1"
   }
  ]
 }
