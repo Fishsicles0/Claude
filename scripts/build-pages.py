@@ -1077,6 +1077,8 @@ def main() -> None:
             text = cosmetic_tiles(text, cosmetics / "catalog.json")
         if n_new == 0:  # no new mods in this release: drop the empty "New 0" filter chip
             text = re.sub(r'\s*<button class="tab" data-f="new">.*?</button>', "", text)
+        if src.stem == "changelog":
+            text = log_nav(text)
         head, body = text.split("\n---\n", 1)
         meta = dict(line.split(": ", 1) for line in head.strip().splitlines())
         out = OUT / src.name
@@ -1093,6 +1095,17 @@ def main() -> None:
     mod_pages = write_mod_pages(mods, ver, keys)
     write_search_index(mods)
     write_seo_files(ver, mod_pages)
+
+
+def log_nav(text: str) -> str:
+    """The changelog's row of release chips (sticky under the menu bar, the one you're reading lit, as the FAQ's
+    section list), so a visitor can jump to any of the releases instead of scrolling past them all."""
+    rel = re.findall(r'<article class="card rel[^"]*" id="([^"]+)"[^>]*>\s*<div class="rel-head"><h2>(.*?)</h2>', text)
+    if not rel:
+        return text
+    chips = "".join(f'<a href="#{html.escape(i)}">{html.escape(re.sub(r"<[^>]+>", "", t).replace("Evade Clips", "Clips").replace("Evade Launcher", "Launcher"))}</a>'
+                    for i, t in rel)
+    return text.replace('<div class="log">', f'<nav class="faq-nav log-nav" aria-label="Releases">{chips}</nav>\n  <div class="log">', 1)
 
 
 def mod_slug(name: str) -> str:

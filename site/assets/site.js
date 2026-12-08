@@ -30,22 +30,26 @@ addEventListener("resize", () => { clearTimeout(scrollersT); scrollersT = setTim
 // ---------- section lists (Docs, FAQ, Privacy, Servers): the section you're reading is lit, and on phones its chip
 // scrolls into view in the row
 const secNav = one(".faq-nav");
-if (secNav && "IntersectionObserver" in window) {
+if (secNav) {
   const links = all("a[href^='#']", secNav);
   const targets = links.map(a => document.getElementById(decodeURIComponent(a.hash.slice(1)))).filter(Boolean);
-  const seen = new Set();
   const mark = id => links.forEach(a => {
     const on = a.hash.slice(1) === id;
     a.classList.toggle("on", on);
     if (on) { a.setAttribute("aria-current", "location"); if (secNav.scrollWidth > secNav.clientWidth) secNav.scrollTo({ left: a.offsetLeft - 18, behavior: "smooth" }); }
     else a.removeAttribute("aria-current");
   });
-  const spy = new IntersectionObserver(es => {
-    es.forEach(e => e.isIntersecting ? seen.add(e.target) : seen.delete(e.target));
-    const first = targets.find(t => seen.has(t));
-    if (first) mark(first.id);
-  }, { rootMargin: "-140px 0px -55% 0px" });
-  targets.forEach(t => spy.observe(t));
+  // The section you're reading: the last one whose top has passed the first third of the screen.
+  let raf = 0, cur = "";
+  const pick = () => {
+    raf = 0;
+    const line = innerHeight * 0.33;
+    let at = targets[0];
+    for (const t of targets) { if (t.getBoundingClientRect().top <= line) at = t; else break; }
+    if (at && at.id !== cur) { cur = at.id; mark(cur); }
+  };
+  addEventListener("scroll", () => { if (!raf) raf = requestAnimationFrame(pick); }, { passive: true });
+  pick();
 }
 
 // ---------- site search: Ctrl+K / Cmd+K (or "/" where the page has no search of its own), or the magnifier in the
