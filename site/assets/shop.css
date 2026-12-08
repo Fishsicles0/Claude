@@ -328,6 +328,9 @@ html.modal-open { overflow: hidden; }
    desktop). Sizes are the built store front's own: banner, categories, two rows. */
 .store-front:empty { min-height: 1240px; background: linear-gradient(180deg, rgba(255, 255, 255, .03), rgba(255, 255, 255, .015)) top / 100% clamp(300px, 40vw, 440px) no-repeat; border-radius: 22px; }
 @media (max-width: 640px) { .store-front:empty { min-height: 1810px; background-size: 100% 520px; } }
+/* The first banner slide comes with the page (build-pages.py store_first); the rest of the store front keeps its space. */
+.store-front.pre { min-height: 1240px; }
+@media (max-width: 640px) { .store-front.pre { min-height: 1810px; } }
 .store-front[hidden] { display: none; }
 .sf-stage { position: relative; overflow: hidden; border-radius: 18px; isolation: isolate;
   background: radial-gradient(60% 70% at 50% 58%, color-mix(in srgb, var(--acc) 38%, transparent), transparent 72%),

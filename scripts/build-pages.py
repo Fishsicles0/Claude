@@ -16,6 +16,7 @@ import functools
 import hashlib
 import html
 import json
+import urllib.parse
 import random
 import pathlib
 import re
@@ -905,6 +906,36 @@ def cosmetic_tiles(text: str, catalog: pathlib.Path) -> str:
     return re.sub(r'<img src="/cosmetics/([\w-]+)/thumb\.png"([^>]*)', swap, text)
 
 
+def store_first(store_json: pathlib.Path) -> str:
+    """The shop's first featured banner slide, written into the page so it paints with the HTML. store.js builds the
+    whole store front (all slides, categories, bundles) once store.json and the catalogue arrive and replaces this; the
+    markup and picture URLs match its render() and keyArt(), so the swap shows no change and fetches nothing again.
+    Before, the banner (the page's largest paint) waited for both downloads and the script."""
+    try:
+        store = json.loads(store_json.read_text())
+        cols = {c["id"]: c for c in store["collections"]}
+        c = cols[store["featured"][0]]
+        b = next((x for x in store["bundles"] if x["collection"] == c["id"]), None)
+    except (OSError, ValueError, KeyError, IndexError):
+        return ""
+    e = lambda x: html.escape(str(x), quote=True)
+    art = (b or {}).get("art") or {}
+    if not (art.get("hero.jpg") and art.get("hero.webp") and art.get("hero-800.webp")):
+        return ""  # store.js draws item pictures instead; those need the catalogue
+    url = lambda f: f"/cosmetics/_store/{urllib.parse.quote(b['id'], safe='')}/{f}?v={e(art[f])}"
+    img = (f'<img class="sf-key sf-key-banner eager" alt="" decoding="async" fetchpriority="high" src="{url("hero.jpg")}" '
+           f'srcset="{url("hero-800.webp")} 800w, {url("hero.webp")} 1600w" sizes="(max-width: 640px) 100vw, 1200px">')
+    stage = (f'<div class="sf-stage sf-banner-stage" style="--acc:{e(c["accent"])};--top:{e(c["backdrop"][0])};'
+             f'--bot:{e(c["backdrop"][1])}">{img}</div>')
+    bundle = f'<button class="btn btn-ghost" type="button" data-bundle="{e(b["id"])}">See the bundle</button>'
+    return (f'<div class="sf-banner" role="region" aria-roledescription="carousel" aria-label="Featured collections">'
+            f'<article class="sf-slide on" data-i="0" aria-hidden="false">{stage}<div class="sf-copy">'
+            f'<div class="sf-eyebrow" style="color:{e(c["accent"])}">Collection · {len(c["items"])} items</div>'
+            f'<h2>{e(c["name"])}</h2><p>{e(c["tagline"])} All free.</p><div class="sf-cta">'
+            f'<button class="btn btn-red" type="button" data-col="{e(c["id"])}">View collection</button>{bundle}'
+            f'</div></div></article></div>')
+
+
 def shop_grid(catalog: pathlib.Path) -> str:
     """The shop's item cards rendered into the page (names, prices and still pictures), so the catalogue works without
     JavaScript and for search engines. shop.js replaces them with the interactive grid."""
@@ -1047,7 +1078,7 @@ def main() -> None:
         shutil.copytree(cosmetics, OUT / "cosmetics", dirs_exist_ok=True,
                         ignore=shutil.ignore_patterns("README*", "*.md", ".*"))
     tokens |= {"{{SHOP_GRID}}": shop_grid(cosmetics / "catalog.json"), "{{COS_ROW}}": cos_row(cosmetics / "catalog.json"),
-               "{{COS_STRIP}}": cos_strip(cosmetics / "catalog.json"),
+               "{{COS_STRIP}}": cos_strip(cosmetics / "catalog.json"), "{{STORE_FIRST}}": store_first(cosmetics / "store.json"),
                "{{COS_TOTAL}}": str(len(json.loads((cosmetics / "catalog.json").read_text())["items"])),
                "{{EMOTES}}": str(cos_count(cosmetics / "catalog.json", "EMOTE"))}
     # One card per HUD element, for the Showcase page's HUD gallery (links to each element's own page under /mods).

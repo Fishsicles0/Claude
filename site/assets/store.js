@@ -84,6 +84,7 @@ function render(store) {
   const collection = c => `<button class="sf-col" type="button" data-col="${esc(c.id)}">
       ${stage(c, keyArt(setOf(c.id), "card.jpg") || `<div class="sf-group">${c.hero.slice(0, 3).map((id, k) => art(id, "g" + k)).join("")}</div>`)}
       <span class="sf-name"><b>${esc(c.name)}</b><small>${c.items.length} items</small></span></button>`;
+  root.classList.remove("pre");
   root.innerHTML = `
     <div class="sf-banner" role="region" aria-roledescription="carousel" aria-label="Featured collections">
       ${slides}
