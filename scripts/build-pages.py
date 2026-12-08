@@ -394,6 +394,18 @@ def resolve(expr: str, srcs: list, depth: int = 0) -> str:
             if hit:
                 return resolve(hit.group(1), srcs, depth + 1)
         return expr
+    # An enum constant's label, such as Upscaler.Mode.EVADE.label: the first string the constant is built with.
+    m = re.fullmatch(r"((?:\w+\.)*)([A-Z][A-Z0-9_]*)\.label", expr)
+    if m:
+        names = m.group(1).strip(".").split(".")
+        owners = [CLASS_FILES[o] for o in names if o in CLASS_FILES]
+        if not owners and names[-1]:  # Mode.EVADE.label inside Upscaler: the file that declares `enum Mode`
+            owners = [f for f in CLASS_FILES.values() if re.search(r"\benum\s+" + names[-1] + r"\b", f.read_text())][:3]
+        pat = re.compile(r"\b" + m.group(2) + r'\s*\(\s*("(?:[^"\\]|\\.)*")')
+        for s in [strip_comments(f.read_text()) for f in owners] + srcs:
+            hit = pat.search(s)
+            if hit:
+                return hit.group(1)
     m = re.fullmatch(r"(?:([\w.]+)\.)?([A-Za-z_]\w*)", expr)
     if m and expr not in ("true", "false", "null"):
         owner = (m.group(1) or "").split(".")[-1]  # Theme.PRESETS: also look in util/Theme.java
@@ -611,6 +623,10 @@ def scan_settings(src: str, srcs: list, where: str) -> list:
                 st |= {"type": "key", "default": key_name(vals[0])}
             elif kind in ("StringSetting", "ItemListSetting"):
                 text = java_string(vals[0])
+                pick = re.fullmatch(r"(\w+)\s*\[.*\]", vals[0].strip(), re.S)
+                if text is None and pick:  # DEFAULTS[i] (Custom Text: one default per copy): the first copy's
+                    items = array_items(pick.group(1), srcs)
+                    text = java_string(items[0]) if items else None
                 if text is None:
                     raise ValueError
                 st |= {"type": "text", "default": text or "Empty"}
