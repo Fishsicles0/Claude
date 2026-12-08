@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""site/assets/og.png: the 1200x630 picture shown when an evadeclient.com link is shared (Discord, X, iMessage, TikTok
+"""site/assets/og.png and og-download.png: the 1200x630 pictures shown when an evadeclient.com link is shared (Discord, X, iMessage, TikTok
 bios...). Drawn from HTML with the site's own fonts and a real menu screenshot, so the Minecraft versions and the mod
 count always match the release (version.json, mods.json). Needs Playwright for Python (pip install playwright).
 
@@ -18,6 +18,13 @@ def b64(p: pathlib.Path) -> str:
     return base64.b64encode(p.read_bytes()).decode()
 
 
+CARDS = {
+    # file: (screenshot, headline, second line of the headline, text under it)
+    "og.png": ("menu.webp", "Your game,", "dialed in.", "The free Minecraft client: <b>{total} mods</b>, instant clips and 3D Replay."),
+    "og-download.png": ("launcher-home.webp", "Download", "Evade.", "Free launcher for <b>Windows, macOS and Linux</b>. SHA-256 for every file."),
+}
+
+
 def main() -> None:
     from playwright.sync_api import sync_playwright
     ver = json.loads((ROOT / "site" / "version.json").read_text())
@@ -26,7 +33,12 @@ def main() -> None:
     total = len(mods["mods"] if isinstance(mods, dict) else mods)
     font = lambda fam, f, w, st="normal": (f"@font-face{{font-family:'{fam}';font-style:{st};font-weight:{w};"
                                           f"src:url(data:font/woff2;base64,{b64(A / f)}) format('woff2')}}")
-    html = f"""<!doctype html><html><head><style>
+    for out, (shot, h1a, h1b, text) in CARDS.items():
+        render(out, card(font, shot, h1a, h1b, text.format(total=total), mcs))
+
+
+def card(font, shot, h1a, h1b, text, mcs) -> str:
+    return f"""<!doctype html><html><head><style>
 {font('Inter', 'font-inter-latin.woff2', '400 600')}{font('Sora', 'font-sora-latin.woff2', '600 800')}
 * {{ margin: 0; box-sizing: border-box; }}
 body {{ width: 1200px; height: 630px; overflow: hidden; background: #050506; font-family: Inter; color: #f5f5f7; position: relative; }}
@@ -47,22 +59,26 @@ p b {{ color: #fff; font-weight: 600; }}
   border: 1px solid rgba(255,255,255,.14); font: 600 20px Inter; box-shadow: 0 20px 40px -10px rgba(0,0,0,.8); }}
 .chip i {{ font-style: normal; color: #3ddc84; margin-right: 8px; }}
 </style></head><body><div class="glow"></div>
-<div class="shot"><img src="data:image/webp;base64,{b64(A / 'menu.webp')}"></div>
+<div class="shot"><img src="data:image/webp;base64,{b64(A / shot)}"></div>
 <div class="chip"><i>&#10003;</i>Free &middot; no account &middot; no cheats</div>
 <div class="left"><img class="mark" src="data:image/svg+xml;base64,{b64(A / 'logo-mark.svg')}">
-<h1>Your game,<span>dialed in.</span></h1>
-<p>The free Minecraft client: <b>{total} mods</b>, instant clips and 3D Replay.</p><p class="mc">Minecraft {' and '.join(mcs)} &middot; Java Edition</p></div>
+<h1>{h1a}<span>{h1b}</span></h1>
+<p>{text}</p><p class="mc">Minecraft {' and '.join(mcs)} &middot; Java Edition</p></div>
 <div class="url">evadeclient.com</div>
 </body></html>"""
+
+
+def render(out: str, html: str) -> None:
+    from playwright.sync_api import sync_playwright
     with sync_playwright() as pw:
         # CHROMIUM=/path/to/chrome uses a browser already on the machine instead of Playwright's own download
         b = pw.chromium.launch(executable_path=os.environ.get("CHROMIUM") or None)
         pg = b.new_page(viewport={"width": 1200, "height": 630})
         pg.set_content(html)
         pg.wait_for_timeout(300)
-        pg.screenshot(path=str(A / "og.png"))
+        pg.screenshot(path=str(A / out))
         b.close()
-    print("built site/assets/og.png")
+    print(f"built site/assets/{out}")
 
 
 if __name__ == "__main__":
