@@ -793,11 +793,11 @@ final class GamePages {
         v.memoryChips(g, cx, ry + 14, ctl, i.memoryGb);
         for (int gb : InstallerCore.memoryOptions()) name("mem:" + gb, gb + " gigabytes of memory" + (gb == i.memoryGb ? ", selected" : ""));
         ry += rh;
-        // garbage collector preset: Evade's G1 settings, or generational ZGC (Java 21; shorter pauses, a bit more memory)
+        // garbage collector preset: generational ZGC (the default with 12 GB+; shorter pauses, a bit more memory) or G1
         boolean roomy = v.tools.advice == null || v.tools.advice.zgcSuits();
         v.rowLabel(g, ix, ry, rh, "Garbage collector", xt.zgc ? "ZGC: very short pauses, uses a little more memory"
-                : roomy ? "G1 is Evade's tuned default; ZGC trades memory for shorter pauses" : "G1 suits this PC's memory best", false, iw, iw - ctl - 20);
-        String[] gcs = {"G1 (Evade default)", "Generational ZGC"};
+                : roomy ? "G1: lighter on memory; ZGC has shorter pauses (smoother 1% lows)" : "G1 suits this PC's memory best", false, iw, iw - ctl - 20);
+        String[] gcs = {roomy ? "G1" : "G1 (default here)", roomy ? "Generational ZGC (default)" : "Generational ZGC"};
         Obsidian.segTrack(g, cx, ry + 14, ctl, 36);
         int gw = (ctl - 8) / 2;
         for (int k = 0; k < 2; k++) {
@@ -1181,7 +1181,7 @@ final class GamePages {
                     edit(x -> { x.color = k; if (x.glyph < 0) x.glyph = 0; });
                 } else if (id.startsWith("gp-gc:")) {
                     boolean z = id.endsWith(":1");
-                    edit(x -> x.zgc = z);
+                    edit(x -> { x.zgc = z; x.gcChosen = true; });
                 } else if (id.startsWith("gp-size:")) {
                     int k = Integer.parseInt(id.substring(8));
                     edit(x -> { x.width = InstanceExtras.SIZES[k][0]; x.height = InstanceExtras.SIZES[k][1]; });

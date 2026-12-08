@@ -39,4 +39,24 @@ class MemoryAdviceTest {
         assertEquals(args, MemoryAdvice.withCollector(z, false));
         assertEquals(z, MemoryAdvice.withCollector(z, true));
     }
+
+    @Test
+    void zgcIsTheDefaultWithRoom(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir) throws Exception {
+        assertTrue(InstanceExtras.defaultZgc(16));
+        assertFalse(InstanceExtras.defaultZgc(8));
+        // an old file always wrote "gc": "g1" without a choice: it follows the default now
+        java.nio.file.Path f = InstanceExtras.file(dir);
+        java.nio.file.Files.createDirectories(f.getParent());
+        java.nio.file.Files.writeString(f, "{\"gc\":\"g1\"}");
+        assertEquals(InstanceExtras.defaultZgc(), InstanceExtras.load(dir).zgc);
+        // a player's own pick sticks
+        java.nio.file.Files.writeString(f, "{\"gc\":\"g1\",\"gcChosen\":true}");
+        assertFalse(InstanceExtras.load(dir).zgc);
+        java.nio.file.Files.writeString(f, "{\"gc\":\"zgc\",\"gcChosen\":true}");
+        assertTrue(InstanceExtras.load(dir).zgc);
+        // the profile gets ZGC in place of Evade's G1 flags, and back
+        String g1 = InstallerCore.javaArgs(null, 4);
+        assertTrue(MemoryAdvice.withCollector(g1, true).contains("-XX:+UseZGC"));
+        assertFalse(MemoryAdvice.withCollector(g1, true).contains("UseG1GC"));
+    }
 }

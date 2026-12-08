@@ -112,6 +112,8 @@ public class ModuleListHud extends HudElementModule {
     private static final class Row {
         final Module module;
         Component name, suffix;
+        /** The same text laid out once per rebuild, so frames don't run the bidi reorder again (it allocates). */
+        net.minecraft.util.FormattedCharSequence nameSeq, suffixSeq;
         int nameW, textW, category;
         String sortName = "";
         /** In the list once animations finish (the mod is on and listed). */
@@ -273,13 +275,13 @@ public class ModuleListHud extends HudElementModule {
                     mm.pushMatrix();
                     mm.translate(px, px);
                     int sc = Theme.alpha(0xFF000000, 0.35f * a);
-                    ctx.drawString(mc.font, r.name, tx, ty, sc, false);
-                    if (r.suffix != null) ctx.drawString(mc.font, r.suffix, tx + r.nameW, ty, sc, false);
+                    ctx.drawString(mc.font, r.nameSeq, tx, ty, sc, false);
+                    if (r.suffix != null) ctx.drawString(mc.font, r.suffixSeq, tx + r.nameW, ty, sc, false);
                     mm.popMatrix();
                 }
                 boolean hard = shadow && !obsidian;
-                ctx.drawString(mc.font, r.name, tx, ty, color, hard);
-                if (r.suffix != null) ctx.drawString(mc.font, r.suffix, tx + r.nameW, ty, Theme.alpha(suffixC, a), hard);
+                ctx.drawString(mc.font, r.nameSeq, tx, ty, color, hard);
+                if (r.suffix != null) ctx.drawString(mc.font, r.suffixSeq, tx + r.nameW, ty, Theme.alpha(suffixC, a), hard);
             } finally {
                 if (clip) ctx.disableScissor();
             }
@@ -431,6 +433,8 @@ public class ModuleListHud extends HudElementModule {
         String sfx = suffixText(suffix);
         r.suffix = sfx == null ? null : styled(sfx, style);
         r.textW = r.nameW + (r.suffix == null ? 0 : tr.width(r.suffix));
+        r.nameSeq = r.name.getVisualOrderText();
+        r.suffixSeq = r.suffix == null ? null : r.suffix.getVisualOrderText();
         r.sortName = shownName.toLowerCase(Locale.ROOT);
     }
 

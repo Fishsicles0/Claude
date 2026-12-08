@@ -277,6 +277,9 @@ public class Performance extends Module {
         });
     }
 
+    /** Particles drawn with one shared camera-facing rotation instead of a new one each (ParticleQuatMixin; tests). */
+    public static long particleRotationsReused;
+
     public static Performance active() {
         if (EvadeClient.modules == null) return null;
         Performance p = EvadeClient.modules.get(Performance.class);

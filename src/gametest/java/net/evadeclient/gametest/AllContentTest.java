@@ -289,6 +289,8 @@ public final class AllContentTest {
                 dustBy[0][1] / (double) states.size(), dustBy[1][1] / (double) states.size());
         check(dustBy[0][0] > states.size() && dustBy[1][0] > 0 && dustBy[1][0] <= dustBy[0][0],
                 "Every block: break particles show for every block, and Performance only ever thins them (" + dustBy[0][0] + " -> " + dustBy[1][0] + ")");
+        long reused = ctx.computeOnClient(c -> Performance.particleRotationsReused);
+        check(reused > 0, "Particles: with Performance on, camera-facing particles share one rotation instead of a new one each frame (" + reused + ")");
     }
 
     private static int particleCount(net.minecraft.client.Minecraft c) {

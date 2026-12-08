@@ -40,13 +40,26 @@ final class InstanceExtras {
     /** Icon: -1 the default tile, else an index into GLYPHS, with a colour from COLORS. */
     int glyph = -1, color;
     String notes = "";
-    /** The garbage collector preset: false is Evade's G1 settings (the default), true generational ZGC. */
-    boolean zgc;
+    /**
+     * The garbage collector preset: true is generational ZGC, false Evade's G1 settings. Until the player picks one it
+     * follows {@link #defaultZgc()}: ZGC on PCs with 12 GB or more. In Evade's frame tests ZGC's pauses stayed under a
+     * millisecond where G1's took 10 to 20 ms, and the 1% lows were 15 to 40% higher in every scene.
+     */
+    boolean zgc = defaultZgc();
+    /** The player picked the collector themselves (older files always wrote "g1", so that alone isn't a choice). */
+    boolean gcChosen;
     // bookkeeping
     String javaDirWritten, argsWritten;
     boolean sizeWritten, iconWritten;
     /** The heartbeat start time of the last session the launcher has dealt with, and the newest report it showed. */
     long handledSession, handledReport;
+
+    /** The collector for a player who never picked one: ZGC with room for its slightly larger heap (12 GB+). */
+    static boolean defaultZgc() {
+        return defaultZgc(InstallerCore.totalMemoryGb());
+    }
+
+    static boolean defaultZgc(int totalGb) { return totalGb >= 12; }
 
     static Path file(Path instance) { return GameState.dir(instance).resolve(FILE); }
 
@@ -61,7 +74,8 @@ final class InstanceExtras {
         if (x.glyph >= GLYPHS.length) x.glyph = -1;
         x.color = Math.floorMod((int) n(o, "color"), COLORS.length);
         x.notes = s(o, "notes");
-        x.zgc = "zgc".equals(InstallerCore.str(o, "gc"));
+        x.gcChosen = o.has("gcChosen") && o.get("gcChosen").getAsBoolean();
+        x.zgc = x.gcChosen ? "zgc".equals(InstallerCore.str(o, "gc")) : defaultZgc();
         x.javaDirWritten = InstallerCore.str(o, "javaDirWritten");
         x.argsWritten = InstallerCore.str(o, "argsWritten");
         x.sizeWritten = o.has("sizeWritten") && o.get("sizeWritten").getAsBoolean();
@@ -81,6 +95,7 @@ final class InstanceExtras {
         o.addProperty("color", color);
         o.addProperty("notes", notes);
         o.addProperty("gc", zgc ? "zgc" : "g1");
+        o.addProperty("gcChosen", gcChosen);
         if (javaDirWritten != null) o.addProperty("javaDirWritten", javaDirWritten);
         if (argsWritten != null) o.addProperty("argsWritten", argsWritten);
         o.addProperty("sizeWritten", sizeWritten);

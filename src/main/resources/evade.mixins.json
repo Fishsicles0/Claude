@@ -6,6 +6,7 @@
   "client": [
     "CameraMixin",
     "NametagsMixin",
+    "ParticleQuatMixin",
     "NametagsStyleMixin",
     "NametagsShadowMixin",
     "ChatHudMixin",
