@@ -328,6 +328,8 @@ if (os === "mac" || os === "linux") {
   // The per-OS installer buttons on /download: share the page rather than put an installer on the phone.
   all(".os[data-os] a[download]").forEach(a => {
     a.removeAttribute("download");
+    const label = [...a.childNodes].reverse().find(n => n.nodeType === 3 && n.textContent.trim());
+    if (label) label.textContent = "Send to my computer";
     a.dataset.os = a.closest(".os").dataset.os;
     a.addEventListener("click", send);
   });
