@@ -858,10 +858,13 @@ def changelog_rss(feed: dict) -> str:
             f"<guid isPermaLink=\"true\">{html.escape(e['url'])}</guid>"
             + (f"<pubDate>{when(e['date'])}</pubDate>" if when(e['date']) else "")
             + f"<description>{html.escape(desc)}</description></item>")
-    return ('<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"><channel>'
+    newest = next((when(e["date"]) for e in feed["entries"] if when(e["date"])), "")
+    return ('<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel>'
             f"<title>Evade Client changelog</title><link>{SITE}/changelog</link>"
+            f'<atom:link href="{SITE}/changelog.xml" rel="self" type="application/rss+xml"/>'
             "<description>New versions of Evade Client, the free server-safe Minecraft client.</description>"
-            "<language>en</language>" + "".join(items) + "</channel></rss>\n")
+            "<language>en</language>" + (f"<lastBuildDate>{newest}</lastBuildDate>" if newest else "")
+            + "".join(items) + "</channel></rss>\n")
 
 
 SHOP_CATS = {"CAPE": "Capes", "WINGS": "Wings", "HAT": "Hats", "MASK": "Masks", "BACK": "Back", "AURA": "Auras",
