@@ -6436,6 +6436,24 @@ def strip_png(im, strict=False):
     return best
 
 
+def png_full_colour(im):
+    """A full-colour picture packed as tightly as PNG allows without losing a pixel: no alpha channel when every pixel
+    is solid (the game and browsers read it as opaque), then oxipng's filter and deflate search when it is installed
+    (pip install pyoxipng; about a fifth smaller than Pillow's own encoder on painted art)."""
+    a = np.asarray(im.convert("RGBA"))
+    buf = io.BytesIO()
+    (im.convert("RGB") if (a[..., 3] == 255).all() else im).save(buf, "PNG", optimize=True)
+    raw = buf.getvalue()
+    try:
+        import oxipng
+        small = oxipng.optimize_from_memory(raw, level=6)
+        if np.array_equal(np.asarray(Image.open(io.BytesIO(small)).convert("RGBA")), a):
+            raw = small
+    except ImportError:
+        print("  (pyoxipng not installed: full-colour texture left about 20% larger)")
+    return raw
+
+
 def png_bytes(im, indexed=False, soft_alpha=False):
     """PNG bytes. indexed: when the picture has at most 256 distinct colours, store it as a palette PNG (lossless,
     much smaller for the special items' banded pixel art; the client and browsers read it as RGBA all the same)."""
@@ -6501,8 +6519,13 @@ def build(it):
         files["model.json"] = (json.dumps(model_json(it, tw, th, scale), indent=1) + "\n").encode()
         # special and crisp regular items dither their own gradients (crisp bands, see levels() and crispify()): no extra
         # noise, and palette PNGs
+        # (an item may opt out with full_colour: painted art kept in full colour as long as it fits the 2 MiB limit)
         flat = bool(anim) or crisp
-        files["texture.png"] = png_bytes(to_image(np.concatenate(texs, 0), dither=not flat), indexed=flat)
+        full = bool(it.get("full_colour"))
+        if full:
+            files["texture.png"] = png_full_colour(to_image(np.concatenate(texs, 0), dither=False))
+        else:
+            files["texture.png"] = png_bytes(to_image(np.concatenate(texs, 0), dither=not flat), indexed=flat)
         has_em = any(e[..., 3].max() > 0 for e in ems)
         if has_em:
             files["emissive.png"] = png_bytes(to_image(np.concatenate(ems, 0), dither=not flat), indexed=flat, soft_alpha=True)
