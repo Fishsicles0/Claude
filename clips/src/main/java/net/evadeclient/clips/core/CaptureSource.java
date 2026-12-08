@@ -27,12 +27,51 @@ import java.util.regex.Pattern;
 public final class CaptureSource {
     private CaptureSource() {}
 
-    /** Inputs, the filter graph making [v] and one labelled stream per audio track, and the output size. */
-    /** {@code ddagrab}: the video comes from Desktop Duplication (Windows), so a failure there can fall back to GDI. */
-    public record Inputs(List<String> args, String filterComplex, List<String> audioLabels, List<String> audioTitles, int outW, int outH, boolean ddagrab) {
+    /**
+     * Inputs, the filter graph making [v], one filter graph per audio track (each making its labelled stream), and the
+     * output size. {@code ddagrab}: the video comes from Desktop Duplication (Windows), so a failure there can fall
+     * back to GDI.
+     * <p>
+     * The video and every audio track get their own graph on purpose. In one shared graph ffmpeg only takes finished
+     * video frames out when every audio track has kept pace: one sound source that delivered late or stopped (a mic
+     * going to sleep, a sound device that hiccups) left every video frame from then on waiting inside the graph, as
+     * raw pictures. That grew by gigabytes a minute until Windows ran out of memory ("10000 buffers queued in
+     * out_#0:0", then "Cannot allocate memory") and the whole PC lagged. Separate graphs never wait on each other.
+     */
+    public record Inputs(List<String> args, String videoGraph, List<String> audioGraphs, List<String> audioLabels, List<String> audioTitles,
+                         int outW, int outH, boolean ddagrab) {
         public boolean hasAudio() { return !audioLabels.isEmpty(); }
         public int audioTracks() { return audioLabels.size(); }
+        /** All graphs joined, as one filter_complex would read (for logs and tests). */
+        public String filterComplex() {
+            StringBuilder b = new StringBuilder(videoGraph);
+            for (String g : audioGraphs) b.append(';').append(g);
+            return b.toString();
+        }
     }
+
+    /** Audio tracks left out for a while because their source stopped sending sound mid-capture: title, until when. */
+    private static final Map<String, Long> pausedTracks = new java.util.concurrent.ConcurrentHashMap<>();
+    /** How long a track whose source stalled stays out before it's tried again. */
+    static final long TRACK_PAUSE_MS = 10 * 60_000L;
+
+    /** Leaves the track titled {@code title} ("Game", "Other sound", "Mic", "Voice chat") out of captures for a while. */
+    static void pauseTrack(String title) { pausedTracks.put(title, System.currentTimeMillis() + TRACK_PAUSE_MS); }
+
+    /** Whether the track titled {@code title} is left out for now (see {@link #pauseTrack}). */
+    static boolean trackPaused(String title) {
+        Long until = pausedTracks.get(title);
+        if (until == null) return false;
+        if (System.currentTimeMillis() < until) return true;
+        pausedTracks.remove(title);
+        return false;
+    }
+
+    /** Self-test only: the test Game track's input arguments instead of a test tone (e.g. a sound stream that stops). */
+    public static volatile List<String> testGameInput;
+
+    /** Self-test only: brings every paused track back. */
+    public static void clearPausedTracks() { pausedTracks.clear(); }
 
     public static List<Rectangle> monitors() {
         List<Rectangle> out = new ArrayList<>();
@@ -225,13 +264,14 @@ public final class CaptureSource {
             String gameSrc = s.source.equals("test-bursts")
                     ? "anoisesrc=a=0.02:c=pink:r=48000,volume='if(between(mod(t\\,8)\\,5\\,5.7)\\,20\\,1)':eval=frame"
                     : "sine=frequency=440:sample_rate=48000";
-            if (s.recordSystemAudio) { a.addAll(List.of("-f", "lavfi", "-i", gameSrc)); tracks.add(new String[]{"[" + idx++ + ":a]", "Game", ""}); }
-            if (s.recordMic) { a.addAll(List.of("-f", "lavfi", "-i", "sine=frequency=220:sample_rate=48000")); tracks.add(new String[]{"[" + idx++ + ":a]", "Mic", "volume=" + Library.fmt(s.micVolume) + ","}); } // a test tone isn't a voice: no noise removal
-            if (s.recordVoice) { a.addAll(List.of("-f", "lavfi", "-i", "sine=frequency=660:sample_rate=48000")); tracks.add(new String[]{"[" + idx++ + ":a]", "Voice chat", ""}); }
+            List<String> gameIn = testGameInput != null ? testGameInput : List.of("-f", "lavfi", "-i", gameSrc);
+            if (s.recordSystemAudio && !trackPaused("Game")) { a.addAll(gameIn); tracks.add(new String[]{"[" + idx++ + ":a]", "Game", ""}); }
+            if (s.recordMic && !trackPaused("Mic")) { a.addAll(List.of("-f", "lavfi", "-i", "sine=frequency=220:sample_rate=48000")); tracks.add(new String[]{"[" + idx++ + ":a]", "Mic", "volume=" + Library.fmt(s.micVolume) + ","}); } // a test tone isn't a voice: no noise removal
+            if (s.recordVoice && !trackPaused("Voice chat")) { a.addAll(List.of("-f", "lavfi", "-i", "sine=frequency=660:sample_rate=48000")); tracks.add(new String[]{"[" + idx++ + ":a]", "Voice chat", ""}); }
         } else {
             Map<String, String> devices = null; // scanned at most once per build
             lastUsedLoopback = false;
-            if (s.recordSystemAudio && !soundFailed) {
+            if (s.recordSystemAudio && !soundFailed && !trackPaused("Game")) {
                 String dev = s.systemAudioDevice;
                 // Windows, Default: straight from Windows (no Stereo Mix or virtual cable). With the game running and
                 // "game sound on its own track" on, the Game track is only the game and the rest gets its own track
@@ -248,7 +288,7 @@ public final class CaptureSource {
                 if (game != null) {
                     a.addAll(game.ffmpegInput());
                     tracks.add(new String[]{"[" + idx++ + ":a]", "Game", ""});
-                    if (rest != null) {
+                    if (rest != null && !trackPaused("Other sound")) {
                         a.addAll(rest.ffmpegInput());
                         tracks.add(new String[]{"[" + idx++ + ":a]", "Other sound", ""});
                     }
@@ -260,14 +300,14 @@ public final class CaptureSource {
                     if (dev != null && audioInput(a, dev)) tracks.add(new String[]{"[" + idx++ + ":a]", "Game", ""});
                 }
             }
-            if (s.recordMic && !soundFailed) {
+            if (s.recordMic && !soundFailed && !trackPaused("Mic")) {
                 String dev = s.micDevice;
                 if (dev.isBlank()) dev = defaultMic(devices = devicesFor(devices));
                 if (dev != null && audioInput(a, dev)) tracks.add(new String[]{"[" + idx++ + ":a]", "Mic", micFilter(s)});
             }
-            if (s.recordVoice && !soundFailed && !s.voiceDevice.isBlank() && audioInput(a, s.voiceDevice))
+            if (s.recordVoice && !soundFailed && !trackPaused("Voice chat") && !s.voiceDevice.isBlank() && audioInput(a, s.voiceDevice))
                 tracks.add(new String[]{"[" + idx++ + ":a]", "Voice chat", ""});
-            else if (s.recordVoice && !soundFailed && s.voiceDevice.isBlank() && Ffmpeg.WINDOWS && !loopbackFailed) {
+            else if (s.recordVoice && !soundFailed && !trackPaused("Voice chat") && s.voiceDevice.isBlank() && Ffmpeg.WINDOWS && !loopbackFailed) {
                 // Automatic: the voice chat app's own sound (Discord, TeamSpeak, Mumble), with no virtual cable.
                 LoopbackAudio.Stream v = GameDetector.voiceApp().map(app -> LoopbackAudio.windowsVoice(app.pid())).orElse(null);
                 if (v != null) {
@@ -278,15 +318,15 @@ public final class CaptureSource {
             }
         }
         String resample = "aresample=48000:async=1000,aformat=channel_layouts=stereo";
-        List<String> labels = new ArrayList<>(), titles = new ArrayList<>();
+        List<String> labels = new ArrayList<>(), titles = new ArrayList<>(), audioGraphs = new ArrayList<>();
         for (int i = 0; i < tracks.size(); i++) {
             String[] t = tracks.get(i);
-            fc.append(";").append(t[0]).append(t[2]).append(resample).append("[a").append(i).append("]");
+            audioGraphs.add(t[0] + t[2] + resample + "[a" + i + "]");
             labels.add("[a" + i + "]");
             titles.add(t[1]);
         }
         Dimension out = outputSize(s);
-        return new Inputs(a, fc.toString(), labels, titles, out.width, out.height, dda);
+        return new Inputs(a, fc.toString(), audioGraphs, labels, titles, out.width, out.height, dda);
     }
 
     /**

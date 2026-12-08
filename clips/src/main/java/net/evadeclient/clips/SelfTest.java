@@ -3,6 +3,9 @@ package net.evadeclient.clips;
 import com.github.kwhat.jnativehook.NativeInputEvent;
 import com.github.kwhat.jnativehook.keyboard.NativeKeyEvent;
 import net.evadeclient.clips.core.CaptureEngine;
+import net.evadeclient.clips.core.CaptureSource;
+import net.evadeclient.clips.core.LoopbackAudio;
+import net.evadeclient.clips.core.ProcessMemory;
 import net.evadeclient.clips.core.Clip;
 import net.evadeclient.clips.core.EditSpec;
 import net.evadeclient.clips.core.Exporter;
@@ -60,6 +63,11 @@ final class SelfTest {
         check(Ffmpeg.available(), "ffmpeg + ffprobe found (" + Ffmpeg.ffmpeg() + ")");
         if (!Ffmpeg.available()) return finish();
         System.out.println("  encoders: " + Ffmpeg.workingEncoders());
+        // -Dclips.selftest.memory=true: just the recorder memory checks (a minute instead of the whole run).
+        if (Boolean.getBoolean("clips.selftest.memory")) {
+            guard("recorder memory stays bounded", () -> memoryTests(dir));
+            return finish();
+        }
 
         Library lib = new Library(s);
         lib.load();
@@ -674,6 +682,7 @@ final class SelfTest {
     private void regressionTests(Path dir) {
         guard("capture recovery", () -> captureRecoveryTests(dir));
         guard("replay buffer keeps moving", () -> stallTests(dir));
+        guard("recorder memory stays bounded", () -> memoryTests(dir));
         guard("broken ffmpeg download", this::brokenFfmpegTests);
         guard("global hotkeys", this::hotkeyTests);
         guard("library", () -> libraryTests(dir));
@@ -728,6 +737,117 @@ final class SelfTest {
             CaptureEngine.NO_KEYFRAMES.clear();
             ke.shutdown();
             klib.shutdown();
+        }
+    }
+
+    /**
+     * The instant-replay recorder grew to 29 GB on a 15 GB PC and lagged the whole computer: video frames piled up in
+     * ffmpeg while it waited on a sound source ("10000 buffers queued in out_#0:0", "Cannot allocate memory"). Video
+     * and sound must run in separate filter graphs, a sound source that stops must be left out, a slow reader of the
+     * Windows sound stream mustn't hold up the others, and the recorder must be restarted at a memory limit.
+     */
+    private void memoryTests(Path dir) throws Exception {
+        long cap = ProcessMemory.recorderCap();
+        check(cap >= 3L << 29 && cap <= 4L << 30, "the recorder's memory limit is between 1.5 and 4 GB (" + (cap >> 20) + " MB)");
+
+        // A Game sound stream that sends three seconds and then nothing, keeping the connection open (and sends
+        // nothing at all to anyone who connects later: the source has stopped).
+        java.net.ServerSocket stuck = new java.net.ServerSocket(0, 4, java.net.InetAddress.getLoopbackAddress());
+        AtomicInteger connections = new AtomicInteger();
+        Thread feeder = new Thread(() -> {
+            try {
+                while (!stuck.isClosed()) {
+                    java.net.Socket c = stuck.accept();
+                    int seconds = connections.getAndIncrement() == 0 ? 3 : 0;
+                    Thread t = new Thread(() -> {
+                        try {
+                            java.io.OutputStream o = c.getOutputStream();
+                            byte[] tenth = new byte[4800 * 8];
+                            for (int i = 0; i < seconds * 10; i++) { o.write(tenth); o.flush(); Thread.sleep(100); }
+                            Thread.sleep(120_000);
+                        } catch (Exception ignored) {
+                        } finally {
+                            try { c.close(); } catch (Exception ignored) {}
+                        }
+                    }, "stuck sound");
+                    t.setDaemon(true);
+                    t.start();
+                }
+            } catch (Exception ignored) {}
+        }, "stuck sound server");
+        feeder.setDaemon(true);
+        feeder.start();
+
+        Settings ms = new Settings();
+        ms.clipsFolder = dir.resolve("memory").resolve("clips").toString();
+        ms.source = "test"; ms.fps = 30; ms.resolution = 720; ms.recordSystemAudio = true; ms.recordMic = true; ms.recordVoice = false;
+        ms.micNoiseRemoval = false; ms.replaySeconds = 10; ms.hotkeySaveLong = "";
+        Library mlib = new Library(ms);
+        mlib.load();
+        CaptureEngine me = new CaptureEngine(ms, mlib);
+        CaptureSource.testGameInput = List.of("-f", "f32le", "-ar", "48000", "-ch_layout", "stereo", "-i", "tcp://127.0.0.1:" + stuck.getLocalPort());
+        try {
+            me.start();
+            long t0 = System.currentTimeMillis();
+            while (System.currentTimeMillis() - t0 < 10_000 && !me.producing()) Thread.sleep(250);
+            Process rec = me.recorderProcess();
+            List<String> cmd = rec == null ? List.of() : rec.info().arguments().map(List::of).orElse(List.of());
+            long graphs = cmd.stream().filter("-filter_complex"::equals).count();
+            check(graphs == 3 && cmd.get(cmd.indexOf("-filter_complex") + 1).indexOf(":a]") < 0,
+                    "video and each sound track run in their own filter graph (" + graphs + " graphs for video + 2 tracks)");
+            long used = ProcessMemory.of(rec);
+            check(used > 0, "the recorder's memory use can be read (" + (used >> 20) + " MB)");
+
+            while (System.currentTimeMillis() - t0 < 45_000 && !(me.producing() && !me.tracks().contains("Game") && me.bufferedSeconds() >= 3)) Thread.sleep(250);
+            check(me.producing() && me.tracks().equals(List.of("Mic")) && me.bufferedSeconds() >= 3,
+                    String.format(java.util.Locale.ROOT, "a sound source that stops sending is left out and replays keep going (tracks %s, %.1f s buffered after %.0f s)",
+                            me.tracks(), me.bufferedSeconds(), (System.currentTimeMillis() - t0) / 1000.0));
+
+            CaptureEngine.testMemoryCap = 1L << 20;
+            long t1 = System.currentTimeMillis();
+            while (System.currentTimeMillis() - t1 < 30_000 && me.problem().isEmpty()) Thread.sleep(250);
+            check(me.memoryRestarts() == 3 && me.problem().contains("too much memory"),
+                    "a recorder over its memory limit is restarted, and paused after the third time (" + me.memoryRestarts() + " restarts, \"" + me.problem() + "\")");
+        } finally {
+            CaptureEngine.testMemoryCap = 0;
+            CaptureSource.testGameInput = null;
+            CaptureSource.clearPausedTracks();
+            stuck.close();
+            me.shutdown();
+            mlib.shutdown();
+        }
+
+        // One reader of the Windows sound stream that stops reading mustn't freeze it for the others.
+        long tz = System.nanoTime();
+        long[] given = {0};
+        LoopbackAudio.Source tone = new LoopbackAudio.Source() {
+            public int rate() { return 48000; }
+            public int read(float[] st) {
+                long due = (System.nanoTime() - tz) * 48000 / 1_000_000_000L;
+                int n = (int) Math.min(due - given[0], st.length / 2);
+                java.util.Arrays.fill(st, 0, n * 2, 0.1f);
+                given[0] += n;
+                return n;
+            }
+            public void close() {}
+        };
+        var loop = LoopbackAudio.start(() -> tone);
+        try (java.net.Socket idle = new java.net.Socket(java.net.InetAddress.getLoopbackAddress(), loop.stream().port())) {
+            idle.setReceiveBufferSize(4096);
+            Thread.sleep(4000); // well past what the socket buffers hold
+            Path wav = dir.resolve("second-reader.wav");
+            List<String> rcmd = new ArrayList<>(List.of(Ffmpeg.ffmpeg(), "-hide_banner", "-loglevel", "error", "-y"));
+            rcmd.addAll(loop.stream().ffmpegInput());
+            rcmd.addAll(List.of("-t", "2", wav.toString()));
+            long start = System.nanoTime();
+            Process p = new ProcessBuilder(rcmd).redirectErrorStream(true).start();
+            boolean done = p.waitFor(8, java.util.concurrent.TimeUnit.SECONDS);
+            if (!done) p.destroyForcibly();
+            double took = (System.nanoTime() - start) / 1e9;
+            check(done && p.exitValue() == 0 && took < 4.5,
+                    String.format(java.util.Locale.ROOT, "a sound reader that stops reading doesn't hold up another one (2 s read in %.1f s%s)", took, done ? "" : ", timed out"));
+        } finally {
+            loop.stop();
         }
     }
 

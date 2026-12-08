@@ -50,7 +50,59 @@ public final class LoopbackAudio {
 
     private final Supplier<Source> factory;
     private final ServerSocket server;
-    private final List<OutputStream> clients = new CopyOnWriteArrayList<>();
+    private final List<Client> clients = new CopyOnWriteArrayList<>();
+
+    /**
+     * One ffmpeg reading the stream, with its own writer thread and a queue of at most {@link #CLIENT_QUEUE} chunks
+     * (about two seconds). A reader that falls further behind is dropped. Before, every reader was written to in
+     * turn on the one sound thread, so a single ffmpeg that stopped reading (a stuck or ending capture) froze the
+     * sound for every other capture too, and a recorder waiting on that sound piled up video frames in memory.
+     */
+    private final class Client {
+        final Socket socket;
+        final OutputStream out;
+        final java.util.concurrent.ArrayBlockingQueue<byte[]> queue = new java.util.concurrent.ArrayBlockingQueue<>(CLIENT_QUEUE);
+        volatile boolean open = true;
+
+        Client(Socket socket) throws IOException {
+            this.socket = socket;
+            this.out = new BufferedOutputStream(socket.getOutputStream(), 1 << 14);
+            Thread t = new Thread(this::run, "speaker audio writer");
+            t.setDaemon(true);
+            t.start();
+        }
+
+        void offer(byte[] chunk) { if (open && !queue.offer(chunk)) close("fell more than two seconds behind"); }
+
+        private void run() {
+            try {
+                while (open) {
+                    byte[] b = queue.poll(500, TimeUnit.MILLISECONDS);
+                    if (b == null) continue;
+                    out.write(b);
+                    if (queue.isEmpty()) out.flush();
+                }
+            } catch (IOException | InterruptedException e) {
+                // that capture stopped
+            } finally {
+                close(null);
+            }
+        }
+
+        void close(String why) {
+            if (!open) return;
+            open = false;
+            if (why != null) System.err.println("[clips] dropped a sound reader that " + why);
+            clients.remove(this);
+            queue.clear();
+            // The socket, not the stream: closing the stream would first flush into a reader that isn't reading,
+            // and block. Closing the socket also wakes the writer thread if it's stuck in a write.
+            try { socket.close(); } catch (IOException ignored) {}
+        }
+    }
+
+    /** Chunks a reader may have waiting: the pump sends one about every 10 ms, so this is about two seconds. */
+    static final int CLIENT_QUEUE = 200;
     private volatile boolean running = true;
     private volatile int rate;
     private volatile String error;
@@ -145,7 +197,7 @@ public final class LoopbackAudio {
     public void stop() {
         running = false;
         try { server.close(); } catch (IOException ignored) {}
-        for (OutputStream o : clients) try { o.close(); } catch (IOException ignored) {}
+        for (Client c : clients) c.close(null);
         clients.clear();
     }
 
@@ -155,7 +207,7 @@ public final class LoopbackAudio {
                 Socket s = server.accept();
                 s.setTcpNoDelay(true);
                 s.setSendBufferSize(1 << 18);
-                clients.add(new BufferedOutputStream(s.getOutputStream(), 1 << 14));
+                clients.add(new Client(s));
             } catch (IOException e) {
                 if (!running) return;
             }
@@ -228,15 +280,7 @@ public final class LoopbackAudio {
         ByteBuffer b = ByteBuffer.allocate(frames * 8).order(ByteOrder.LITTLE_ENDIAN);
         b.asFloatBuffer().put(buf, 0, frames * 2);
         byte[] bytes = b.array();
-        for (OutputStream o : clients) {
-            try {
-                o.write(bytes);
-                o.flush();
-            } catch (IOException e) {
-                clients.remove(o); // that capture stopped
-                try { o.close(); } catch (IOException ignored) {}
-            }
-        }
+        for (Client c : clients) c.offer(bytes);
     }
 
     /** Frames streamed so far (for tests). */

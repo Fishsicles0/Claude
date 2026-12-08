@@ -81,6 +81,8 @@ public final class CaptureEngine {
     private int outW, outH;
     /** Audio track names of the running capture ("Game", "Mic", "Voice chat"); MPEG-TS can't store them. */
     private List<String> trackTitles = List.of();
+    /** The ffmpeg input arguments of each audio track's source, to check one on its own (see deadTracks). */
+    private List<List<String>> trackInputs = List.of();
     /** The Minecraft window being captured (Windows: its monitor, or the window itself as the fallback), or null. */
     private CaptureSource.Window window;
     /** The running capture uses Desktop Duplication (Windows), so if it fails, GDI window capture takes over. */
@@ -132,6 +134,18 @@ public final class CaptureEngine {
     /** Why the running capture was lowered to 720p 30 FPS ("" = it wasn't). */
     private String lightReason = "";
     private long liveSince, lastCatchUp;
+
+    // memory guard: the recorder must never eat the PC's memory again (see CaptureSource.Inputs for the cause)
+    /** Self-test only: a memory cap in bytes instead of {@link ProcessMemory#recorderCap()} (0 = the real one). */
+    public static volatile long testMemoryCap;
+    private long memCheckAt, recMemCheckAt;
+    /** When the recorder was last restarted for using too much memory, newest last. */
+    private final ArrayDeque<Long> memRestarts = new ArrayDeque<>();
+    private int memoryRestartCount;
+    // sound sources that stop: when each audio track's level meter last moved on (by track number), and its size then
+    private long[] meterMoved = new long[0];
+    private long[] meterSize = new long[0];
+    private long meterCheckAt;
     private int stallRestarts;
     /** When to try starting capture again after Windows took the screen away (0 = no retry planned). */
     private long retryAt;
@@ -287,6 +301,14 @@ public final class CaptureEngine {
         outW = in.outW();
         outH = in.outH();
         trackTitles = new ArrayList<>(in.audioTitles());
+        List<List<String>> groups = inputGroups(in.args());
+        List<List<String>> ti = new ArrayList<>();
+        for (String g : in.audioGraphs()) {
+            java.util.regex.Matcher m = java.util.regex.Pattern.compile("^\\[(\\d+):a]").matcher(g);
+            int k = m.find() ? Integer.parseInt(m.group(1)) : -1;
+            ti.add(k >= 0 && k < groups.size() ? groups.get(k) : List.of("-f", "lavfi", "-i", "anullsrc"));
+        }
+        trackInputs = ti;
         List<String> args = captureArgs(in, settings.replayBitrateMbps, true);
         // initial_discontinuity: each segment starts its TS packet counters at 0. Without the flag, joining
         // segments (replays, recordings) looks like packet loss at every seam, and "+discardcorrupt" then threw
@@ -304,6 +326,11 @@ public final class CaptureEngine {
         Ffmpeg.drain(process.getErrorStream(), log);
         Ffmpeg.drainLines(process.getInputStream(), line -> onProgress(generation, line));
         startedWall = lastSegmentWall = System.currentTimeMillis();
+        meterMoved = new long[trackTitles.size()];
+        java.util.Arrays.fill(meterMoved, startedWall);
+        meterSize = new long[trackTitles.size()];
+        java.util.Arrays.fill(meterSize, -1);
+        memCheckAt = startedWall + 2000;
         state = State.STARTING;
         noticeUntil = 0;
         waylandScreen = !settings.source.startsWith("test") && CaptureSource.linuxWayland();
@@ -338,23 +365,26 @@ public final class CaptureEngine {
             if (format == null && !args.isEmpty() && "-f".equals(args.get(args.size() - 1))) format = v;
             args.add(v);
         }
+        // The video and each audio track run in their own filter graph (see CaptureSource.Inputs): a sound source
+        // that stalls can then never hold finished video frames back in memory.
         // The replay buffer also measures each audio track (peak level, ten times a second) for the level meters on
         // the Record page: a copy of each track is split off, measured and dropped; what's recorded is unchanged.
-        String fc = in.filterComplex();
+        args.addAll(List.of("-filter_complex", in.videoGraph()));
         List<String> maps = new ArrayList<>(in.audioLabels());
-        if (withProgress) {
-            StringBuilder m = new StringBuilder(fc);
-            for (int i = 0; i < maps.size(); i++) {
+        for (int i = 0; i < maps.size(); i++) {
+            String g = in.audioGraphs().get(i);
+            if (withProgress) {
                 String l = maps.get(i), out = l.replace("]", "o]"), meter = "[meter" + i + "]";
-                m.append(";").append(l).append("asplit=2").append(out).append(meter).append(";").append(meter)
-                        .append("asetnsamples=n=4800:p=0,astats=metadata=1:reset=1,")
-                        .append("ametadata=mode=print:key=lavfi.astats.Overall.Peak_level:direct=1:file=meter").append(i).append(".txt,anullsink");
+                g = g + ";" + l + "asplit=2" + out + meter + ";" + meter
+                        + "asetnsamples=n=4800:p=0,astats=metadata=1:reset=1,"
+                        + "ametadata=mode=print:key=lavfi.astats.Overall.Peak_level:direct=1:file=meter" + i + ".txt,anullsink";
                 maps.set(i, out);
             }
-            fc = m.toString();
-            meterTracks = new ArrayList<>(in.audioTitles());
+            args.addAll(List.of("-filter_complex", g));
         }
-        args.addAll(List.of("-filter_complex", fc, "-map", "[v]"));
+        if (withProgress) meterTracks = new ArrayList<>(in.audioTitles());
+        args.add("-map");
+        args.add("[v]");
         for (String l : maps) args.addAll(List.of("-map", l));
         args.addAll(Ffmpeg.liveEncoderArgs(encoder, settings.quality, live().fps, in.outW(), in.outH(), (long) (mbps * 1_000_000)));
         args.addAll(List.of("-r", String.valueOf(live().fps)));
@@ -701,8 +731,12 @@ public final class CaptureEngine {
                         // It ran fine before: keep trying now and then rather than leave replays off for the session.
                         retryAt = now + 30_000;
                     }
+                } else if (process.isAlive() && !stopping && overMemory(now)) {
+                    restartForMemory(now);
                 } else if (process.isAlive() && !stopping && stalled(now)) {
                     restartStalled(now);
+                } else if (process.isAlive() && !stopping && silentTrack(now) >= 0) {
+                    restartWithoutTracks(List.of(silentTrack(now)), now, false);
                 } else if (state == State.STARTING && !segments.isEmpty()) {
                     state = State.LIVE;
                     liveSince = now;
@@ -754,6 +788,16 @@ public final class CaptureEngine {
      * itself hung (e.g. Windows took the screen away): a plain restart.
      */
     private void restartStalled(long now) {
+        // A sound source that stopped sending holds everything up (ffmpeg waits for it before it writes video): find
+        // it and leave it out for a while, rather than restart into the same stall.
+        if (state == State.LIVE && writingBytes() <= 256 * 1024 && !trackInputs.isEmpty()) {
+            kill();
+            List<Integer> dead = deadTracks();
+            if (!dead.isEmpty()) {
+                restartWithoutTracks(dead, now, true);
+                return;
+            }
+        }
         boolean noKeyframes = writingBytes() > 256 * 1024;
         String was = encoder;
         if (noKeyframes) NO_KEYFRAMES.add(encoder);
@@ -776,6 +820,159 @@ public final class CaptureEngine {
             message = e.getMessage();
             retryAt = now + 15_000;
         }
+    }
+
+    /**
+     * Checks the recorder's memory every two seconds: over {@link ProcessMemory#recorderCap()} something is piling up
+     * frames (a healthy recorder holds a few hundred MB). Caught at the cap, the PC never starts swapping to disk.
+     */
+    private boolean overMemory(long now) {
+        if (now < memCheckAt) return false;
+        memCheckAt = now + 2000;
+        long used = ProcessMemory.of(process), cap = testMemoryCap > 0 ? testMemoryCap : ProcessMemory.recorderCap();
+        if (used > cap) {
+            System.err.println("[clips] the recorder is using " + mb(used) + " of memory (limit " + mb(cap) + ")");
+            return true;
+        }
+        return false;
+    }
+
+    private static String mb(long bytes) {
+        return bytes >= 1L << 30 ? String.format(java.util.Locale.ROOT, "%.1f GB", bytes / (double) (1L << 30)) : (bytes >> 20) + " MB";
+    }
+
+    /** Times the recorder was restarted for using too much memory (for tests and the log). */
+    public synchronized int memoryRestarts() { return memoryRestartCount; }
+
+    /** Titles of the audio tracks the running capture records. */
+    public synchronized List<String> tracks() { return List.copyOf(trackTitles); }
+
+    /** The running recorder process (for tests). */
+    public synchronized Process recorderProcess() { return process; }
+
+    /**
+     * The recorder went over its memory limit: end it at once (that frees everything it held) and start again,
+     * lighter (720p 30 FPS with Keep clips smooth). A third time within ten minutes, Instant Replay pauses for five
+     * minutes rather than keep a PC on the edge.
+     */
+    private void restartForMemory(long now) {
+        memoryRestartCount++;
+        while (!memRestarts.isEmpty() && now - memRestarts.peekFirst() > 10 * 60_000L) memRestarts.pollFirst();
+        memRestarts.addLast(now);
+        kill();
+        // A sound source that stopped is the usual cause: leave it out (see CaptureSource.Inputs).
+        for (int i : deadTracks()) CaptureSource.pauseTrack(trackTitles.get(i));
+        if (memRestarts.size() >= 3) {
+            state = State.ERROR;
+            message = "Instant replay paused for 5 minutes: the recorder kept using too much memory. Try the Smooth preset or Codec: H.264.";
+            retryAt = now + 5 * 60_000L;
+            System.err.println("[clips] the recorder ran out of memory 3 times in 10 minutes; replay paused for 5 minutes");
+            return;
+        }
+        boolean lower = settings.keepUp && !settings.source.startsWith("test") && !fellBehind
+                && (live().resolution == 0 || live().resolution > 720 || live().fps > 30);
+        if (lower) fellBehind = true;
+        try {
+            start();
+            notice("The recorder was using too much memory, so it restarted" + (lower ? " at 720p 30 FPS" : "")
+                    + " to keep your PC fast", 15_000);
+        } catch (IOException e) {
+            state = State.ERROR;
+            message = e.getMessage();
+            retryAt = now + 15_000;
+        }
+    }
+
+    /**
+     * An audio track whose sound source stopped sending (its level meter hasn't moved for five seconds) while the
+     * video keeps coming: its number, or -1. Checked once a second, from eight seconds after going live.
+     */
+    private int silentTrack(long now) {
+        if (state != State.LIVE || bufferDir == null || meterMoved.length == 0) return -1;
+        if (now >= meterCheckAt) {
+            meterCheckAt = now + 1000;
+            for (int i = 0; i < meterMoved.length; i++) {
+                long len = -1;
+                try (java.io.RandomAccessFile r = new java.io.RandomAccessFile(bufferDir.resolve("meter" + i + ".txt").toFile(), "r")) {
+                    len = r.length(); // through an open file: always current on Windows, unlike the folder listing
+                } catch (IOException ignored) {}
+                if (len != meterSize[i]) {
+                    meterSize[i] = len;
+                    if (len > 0) meterMoved[i] = now;
+                }
+            }
+        }
+        if (now - liveSince < 8000 || now - lastSegmentWall > 2000) return -1;
+        for (int i = 0; i < meterMoved.length; i++) if (now - meterMoved[i] > 5000) return i;
+        return -1;
+    }
+
+    /**
+     * Restarts capture without the audio tracks {@code dead}, whose sources stopped sending sound, for
+     * {@link CaptureSource#TRACK_PAUSE_MS}. Waiting on them is what held video back (memory) or stalled the replays.
+     */
+    private void restartWithoutTracks(List<Integer> dead, long now, boolean stalledVideo) {
+        List<String> titles = new ArrayList<>();
+        for (int i : dead) if (i < trackTitles.size()) titles.add(trackTitles.get(i));
+        for (String t : titles) CaptureSource.pauseTrack(t);
+        String names = String.join(" and ", titles);
+        System.err.println("[clips] " + names + " sound stopped coming through" + (stalledVideo ? " and replays stopped" : "")
+                + "; restarting capture without it for 10 minutes");
+        kill();
+        try {
+            start();
+            notice(names + " sound stopped coming through, so replays record without it for 10 minutes", 15_000);
+        } catch (IOException e) {
+            state = State.ERROR;
+            message = e.getMessage();
+            retryAt = now + 15_000;
+        }
+    }
+
+    /** Longest a sound source may take to open and deliver one second of sound ({@link #deadTracks}). */
+    static final int PROBE_SECONDS = 5;
+
+    /**
+     * Which audio tracks' sources have stopped sending: each is read on its own for one second (all at once, capture
+     * already ended so devices are free); one that can't deliver that within {@link #PROBE_SECONDS} has stopped.
+     */
+    private List<Integer> deadTracks() {
+        List<List<String>> inputs = trackInputs;
+        if (inputs.isEmpty()) return List.of();
+        boolean[] ok = new boolean[inputs.size()];
+        List<Thread> threads = new ArrayList<>();
+        for (int i = 0; i < inputs.size(); i++) {
+            int n = i;
+            List<String> cmd = new ArrayList<>(List.of(Ffmpeg.ffmpeg(), "-hide_banner", "-nostdin", "-loglevel", "error"));
+            cmd.addAll(inputs.get(i));
+            cmd.addAll(List.of("-t", "1", "-f", "null", "-"));
+            Thread t = new Thread(() -> ok[n] = Ffmpeg.runsOk(cmd, PROBE_SECONDS), "sound check");
+            t.setDaemon(true);
+            t.start();
+            threads.add(t);
+        }
+        for (Thread t : threads) {
+            try { t.join((PROBE_SECONDS + 2) * 1000L); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+        }
+        List<Integer> dead = new ArrayList<>();
+        for (int i = 0; i < ok.length; i++) if (!ok[i]) dead.add(i);
+        if (!dead.isEmpty()) System.err.println("[clips] sound sources not sending: " + dead + " of " + trackTitles);
+        return dead;
+    }
+
+    /** Each argument group (options, -i, source) of {@code args}, in input order. */
+    static List<List<String>> inputGroups(List<String> args) {
+        List<List<String>> groups = new ArrayList<>();
+        List<String> cur = new ArrayList<>();
+        for (int i = 0; i < args.size(); i++) {
+            cur.add(args.get(i));
+            if (args.get(i).equals("-i") && i + 1 < args.size()) {
+                cur.add(args.get(++i));
+                groups.add(cur);
+                cur = new ArrayList<>();
+            }
+        }
+        return groups;
     }
 
     /**
@@ -881,6 +1078,16 @@ public final class CaptureEngine {
             System.err.println("[clips] recording encoder didn't start: " + Ffmpeg.tail(full));
             notice("Recording encoder didn't start" + (why.isBlank() ? "" : ": " + why) + " - recording at replay quality", 15_000);
             return;
+        }
+        if (alive && now >= recMemCheckAt) {
+            // The recording's own encoder gets the same memory limit; ended, the recording carries on from the buffer.
+            recMemCheckAt = now + 2000;
+            long used = ProcessMemory.of(recProcess), cap = testMemoryCap > 0 ? testMemoryCap : ProcessMemory.recorderCap();
+            if (used > cap) {
+                System.err.println("[clips] the recording encoder is using " + mb(used) + " of memory (limit " + mb(cap) + "); ending it");
+                recProcess.destroyForcibly();
+                return; // the next tick sees it ended and switches to the buffer
+            }
         }
         if (alive) return;
         String full = recLog.toString();
