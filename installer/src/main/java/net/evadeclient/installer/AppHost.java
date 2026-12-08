@@ -406,9 +406,12 @@ final class AppHost {
                 for (Path lnk : new Path[]{menu, login}) {
                     if (!Files.exists(lnk)) continue;
                     String at = lnk.toString().replace("'", "''");
-                    // only shortcuts that still point at the separate app (or at nothing)
+                    // only shortcuts that still point at the separate app, at nothing, or at a launcher .exe that is
+                    // gone (a Start Menu "Evade Clips" made from Downloads\Evade-Installer.exe broke once that copy
+                    // was deleted: it now follows this launcher)
                     ps.append("$s=$w.CreateShortcut('").append(at).append("');")
-                      .append("if(($s.TargetPath -eq '') -or ((Split-Path $s.TargetPath -Leaf) -like 'Evade-Clips*')){")
+                      .append("if(($s.TargetPath -eq '') -or ((Split-Path $s.TargetPath -Leaf) -like 'Evade-Clips*')")
+                      .append(" -or (((Split-Path $s.TargetPath -Leaf) -like 'Evade-Installer*') -and -not (Test-Path -LiteralPath $s.TargetPath))){")
                       .append("$s.TargetPath='").append(self.toString().replace("'", "''")).append("';")
                       .append("$s.Arguments='").append(lnk == login ? "--minimized" : "--clips").append("';")
                       .append("$s.WorkingDirectory='").append(self.getParent().toString().replace("'", "''")).append("';$s.Save()};");

@@ -310,11 +310,15 @@ public final class WardrobeScreen extends Screen {
      * only scroll (with an edge fade) when the open slot would be cut off, so the first tab is never clipped at rest.
      */
     private void slotTabs(int x, int y, int w) {
-        int gap = 14, total = -gap;
-        for (Slot s : Slot.values()) total += kit.width(s.label, Role.STRONG) + gap;
+        // Every tab in full first: a smaller size and tighter gaps before any scrolling (at 1389x868 the last tabs
+        // sat under the edge fade as "Item...").
+        Role role = Role.STRONG;
+        int gap = 14, total = tabsWidth(role, gap);
+        if (total > w) { role = Role.LABEL; gap = 10; total = tabsWidth(role, gap); }
+        if (total > w) { role = Role.SMALL; gap = 8; total = tabsWidth(role, gap); }
         int selX = 0, selW = 0, acc = 0;
         for (Slot s : Slot.values()) {
-            int tw = kit.width(s.label, Role.STRONG);
+            int tw = kit.width(s.label, role);
             if (s == slot) { selX = acc; selW = tw; }
             acc += tw + gap;
         }
@@ -324,10 +328,10 @@ public final class WardrobeScreen extends Screen {
         try {
             float tx = x - off;
             for (Slot s : Slot.values()) {
-                int tw = kit.width(s.label, Role.STRONG);
+                int tw = kit.width(s.label, role);
                 String id = "slot:" + s.name();
                 boolean hot = kit.hovered(id);
-                kit.textCentredY(s.label, Math.round(tx), y + (Tabs.H - 4) / 2f, s == slot ? Tokens.N950 : hot ? Tokens.N900 : Tokens.N700, Role.STRONG);
+                kit.textCentredY(s.label, Math.round(tx), y + (Tabs.H - 4) / 2f, s == slot ? Tokens.N950 : hot ? Tokens.N900 : Tokens.N700, role);
                 int ix = Math.round(tx);
                 kit.hit(id, ix - gap / 2, y, ix + tw + gap / 2, y + Tabs.H, () -> selectSlot(s));
                 tx += tw + gap;
@@ -340,6 +344,12 @@ public final class WardrobeScreen extends Screen {
         }
         if (off > 1) Paint.hgradient(kit.ctx, x, y, x + 20, y + Tabs.H, 0, Tokens.N100, Tokens.N100 & 0xFFFFFF);
         if (off < total - w - 1 && total > w) Paint.hgradient(kit.ctx, x + w - 20, y, x + w, y + Tabs.H, 0, Tokens.N100 & 0xFFFFFF, Tokens.N100);
+    }
+
+    private int tabsWidth(Role role, int gap) {
+        int total = -gap;
+        for (Slot s : Slot.values()) total += kit.width(s.label, role) + gap;
+        return total;
     }
 
     /** Slot tabs and the item grid (scrolls; no paging). */
