@@ -65,23 +65,73 @@ public class WorldEditSelection extends Module {
         setEnabled(true);
     }
 
-    /** Registers the channel (once, at start-up) and the hello on join. */
+    /**
+     * The hello and its check, by way of WorldEdit's own protocol library when that is loaded (WorldEdit installed for
+     * singleplayer brings it, and it owns the channel then); null until {@link #register} ran.
+     */
+    private static java.util.function.Supplier<Boolean> canSend;
+    private static Runnable sendHello;
+
+    /** Registers the channel (once, at start-up). With the WorldEditCUI mod itself installed, it draws: this stays quiet. */
     public static void register() {
+        var loader = net.fabricmc.loader.api.FabricLoader.getInstance();
+        if (loader.isModLoaded("worldeditcui")) return;
         try {
-            PayloadTypeRegistry.playS2C().register(CuiPayload.ID, CuiPayload.CODEC);
-            PayloadTypeRegistry.playC2S().register(CuiPayload.ID, CuiPayload.CODEC);
-            ClientPlayNetworking.registerGlobalReceiver(CuiPayload.ID, (payload, ctx) -> ctx.client().execute(() -> {
-                WorldEditSelection m = get();
-                if (m != null) m.sel.accept(payload.text());
-            }));
-        } catch (Exception e) {
-            EvadeClient.LOG.warn("WorldEdit Selection: couldn't register {}", CHANNEL, e);
+            if (loader.isModLoaded("worldeditcui_protocol")) registerThroughLibrary();
+            else registerOwn();
+        } catch (Throwable e) {
+            canSend = null;
+            EvadeClient.LOG.warn("WorldEdit Selection: couldn't listen on {}", CHANNEL, e);
             return;
         }
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() -> {
             WorldEditSelection m = get();
             if (m != null) { m.sel.clear(); m.helloSent = false; }
         }));
+    }
+
+    private static void registerOwn() {
+        PayloadTypeRegistry.playS2C().register(CuiPayload.ID, CuiPayload.CODEC);
+        PayloadTypeRegistry.playC2S().register(CuiPayload.ID, CuiPayload.CODEC);
+        ClientPlayNetworking.registerGlobalReceiver(CuiPayload.ID, (payload, ctx) -> ctx.client().execute(() -> deliver(payload.text())));
+        canSend = () -> ClientPlayNetworking.canSend(CuiPayload.ID);
+        sendHello = () -> ClientPlayNetworking.send(new CuiPayload("v|" + PROTOCOL));
+    }
+
+    /** WorldEdit's library already registered worldedit:cui: listen and say hello through it (by reflection, it's optional). */
+    private static void registerThroughLibrary() throws ReflectiveOperationException {
+        Class<?> packet = Class.forName("org.enginehub.worldeditcui.protocol.CUIPacket");
+        Class<?> handler = Class.forName("org.enginehub.worldeditcui.protocol.CUIPacketHandler");
+        var multi = packet.getMethod("multi");
+        var type = packet.getMethod("eventType");
+        var args = packet.getMethod("args");
+        Object instance = handler.getMethod("instance").invoke(null);
+        java.util.function.BiConsumer<Object, Object> listener = (p, ctx) -> {
+            try {
+                StringBuilder b = new StringBuilder((Boolean) multi.invoke(p) ? "+" : "").append(type.invoke(p));
+                for (Object a : (List<?>) args.invoke(p)) b.append('|').append(a);
+                String text = b.toString();
+                net.minecraft.client.Minecraft.getInstance().execute(() -> deliver(text));
+            } catch (ReflectiveOperationException ignored) {
+            }
+        };
+        handler.getMethod("registerClientboundHandler", java.util.function.BiConsumer.class).invoke(instance, listener);
+        @SuppressWarnings("unchecked")
+        var id = (CustomPacketPayload.Type<? extends CustomPacketPayload>) packet.getField("TYPE").get(null);
+        var make = packet.getConstructor(String.class, String[].class);
+        canSend = () -> ClientPlayNetworking.canSend(id);
+        sendHello = () -> {
+            try {
+                ClientPlayNetworking.send((CustomPacketPayload) make.newInstance("v", new String[]{String.valueOf(PROTOCOL)}));
+            } catch (ReflectiveOperationException e) {
+                EvadeClient.LOG.warn("WorldEdit Selection: couldn't say hello", e);
+            }
+        };
+    }
+
+    private static void deliver(String text) {
+        WorldEditSelection m = get();
+        if (m != null) m.sel.accept(text);
     }
 
     /** A message from WorldEdit (render thread). Public for tests. */
@@ -105,10 +155,10 @@ public class WorldEditSelection extends Module {
     @Override
     public void onTick() {
         // Say hello once per connection, as soon as the server has said it listens on the channel.
-        if (helloSent || mc.getConnection() == null || mc.player == null) return;
-        if (!ClientPlayNetworking.canSend(CuiPayload.ID)) return;
+        if (helloSent || canSend == null || mc.getConnection() == null || mc.player == null) return;
+        if (!canSend.get()) return;
         helloSent = true;
-        ClientPlayNetworking.send(new CuiPayload("v|" + PROTOCOL));
+        sendHello.run();
     }
 
     @Override

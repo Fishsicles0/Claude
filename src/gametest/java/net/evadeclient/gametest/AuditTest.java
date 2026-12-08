@@ -89,6 +89,21 @@ public final class AuditTest {
 
     /** WorldEdit Selection reads WorldEdit's CUI messages into a shape it can draw, and draws a cuboid without error. */
     private static void worldEdit(ClientGameTestContext ctx) {
+        if (net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("worldedit")) {
+            // WorldEdit is in this test run: select with its own commands and read back what it sent.
+            ctx.runOnClient(c -> {
+                c.player.connection.sendCommand("/pos1 2,-60,3");
+                c.player.connection.sendCommand("/pos2 6,-57,9");
+            });
+            String live = "";
+            for (int i = 0; i < 100 && !live.equals("cuboid 2,-60,3 6,-57,9"); i++) {
+                ctx.waitTick();
+                live = ctx.computeOnClient(c -> net.evadeclient.module.misc.WorldEditSelection.get().summary());
+            }
+            check(live.equals("cuboid 2,-60,3 6,-57,9"), "WorldEdit Selection: shows the selection WorldEdit itself sends (" + live + ")");
+            ctx.waitTicks(3);
+            ctx.takeScreenshot("audit-worldedit-selection");
+        }
         String r = ctx.computeOnClient(c -> {
             var w = net.evadeclient.module.misc.WorldEditSelection.get();
             StringBuilder out = new StringBuilder();
