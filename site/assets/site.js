@@ -244,7 +244,7 @@ if (grid) {
     const m = MODS.find(x => x.name === name);
     if (!m) return;
     const c = m.slug;
-    const rows = m.settings.map(st => `<tr><th scope="row">${esc(st.name)}${st.desc ? `<small>${esc(st.desc)}</small>` : ""}</th><td>${TYPE[st.type] || esc(st.type)}</td>`
+    const rows = m.settings.map(st => `<tr class="t-${esc(st.type)}"><th scope="row">${esc(st.name)}${st.desc ? `<small>${esc(st.desc)}</small>` : ""}</th><td>${TYPE[st.type] || esc(st.type)}</td>`
       + `<td class="def">${st.type === "color" ? `<i class="sw" style="background:${esc(st.default)}"></i>` : ""}${esc(st.default)}</td>`
       + `<td>${RANGE(st)}</td></tr>`).join("");
     detail.innerHTML = `

@@ -1156,7 +1156,7 @@ def write_mod_pages(mods: list, ver: dict, keys: dict) -> list:
             note = f"<small>{esc(st['desc'])}</small>" if st.get("desc") else ""
             swatch = (f'<i class="sw" style="background:{esc(st["default"])}"></i>'
                       if st["type"] == "color" and str(st["default"]).startswith("#") else "")
-            return (f'<tr><th scope="row">{esc(st["name"])}{note}</th><td>{SETTING_TYPE.get(st["type"], esc(st["type"]))}</td>'
+            return (f'<tr class="t-{esc(st["type"])}"><th scope="row">{esc(st["name"])}{note}</th><td>{SETTING_TYPE.get(st["type"], esc(st["type"]))}</td>'
                     f'<td class="def">{swatch}{esc(st["default"])}</td><td>{rng(st)}</td></tr>')
         rows = "".join(row(st) for st in m["settings"])
         same = [x for x in mods if x["cat"] == m["cat"] and x is not m][:8]

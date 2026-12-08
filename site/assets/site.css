@@ -354,6 +354,26 @@ main > section.page-body { margin-top: 56px; }
 .settable .sw { display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 7px; vertical-align: -1px; border: 1px solid var(--stroke-2); }
 .settable tbody th small { display: block; margin-top: 3px; font-size: 13px; font-weight: 400; line-height: 1.45; color: var(--faint); max-width: 300px; }
 .settable .mono { color: var(--text); }
+/* Phones: one card per setting, so descriptions get the full width and long defaults wrap instead of hiding
+   off the side of a scrolling table. */
+@media (max-width: 600px) {
+  .settable-wrap { overflow: visible; }
+  .settable { min-width: 0; }
+  .settable thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .settable, .settable tbody, .settable tr, .settable tbody th, .settable td { display: block; }
+  .settable tbody tr { display: flex; flex-wrap: wrap; gap: 6px 8px; padding: 14px 16px; border-bottom: 1px solid var(--stroke); }
+  .settable tbody tr:last-child { border-bottom: 0; }
+  .settable tbody th { flex: 1 0 100%; padding: 0 0 4px; border: 0; }
+  .settable tbody th small { max-width: none; }
+  .settable td { padding: 3px 9px; border: 1px solid var(--stroke); border-radius: 999px; font-size: 13px; line-height: 1.4; }
+  .settable .def { white-space: normal; overflow-wrap: anywhere; }
+  .settable td:nth-of-type(1)::before { content: "Type "; color: var(--faint); font-weight: 400; }
+  .settable td:nth-of-type(2)::before { content: "Default "; color: var(--faint); font-weight: 400; }
+  .settable td:nth-of-type(3) { flex: 1 0 100%; border: 0; border-radius: 0; padding: 0; font-size: 13px; }
+  .settable td:nth-of-type(3)::before { content: "Options: "; color: var(--faint); }
+  .settable tr.t-toggle td:nth-of-type(3) { display: none; }
+  .settable tr.t-slider td:nth-of-type(3)::before { content: "Range: "; }
+}
 
 /* ---------- docs ---------- */
 .doc-sec + .doc-sec { margin-top: 56px; }
