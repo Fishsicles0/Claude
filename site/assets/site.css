@@ -294,7 +294,8 @@ main > section.page-body { margin-top: 56px; }
 .tab { height: 38px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--stroke); background: rgba(255, 255, 255, .02); color: var(--muted); font: 500 13.5px var(--body); transition: all .2s; }
 .tab:hover { color: var(--text); border-color: var(--stroke-2); }
 .tab.on { color: #fff; background: var(--red); border-color: var(--red); box-shadow: 0 8px 22px -10px rgba(225, 29, 46, .8); }
-.tab small { opacity: .7; margin-left: 5px; font-family: var(--mono); }
+.tab small { opacity: .85; margin-left: 5px; font-family: var(--mono); }
+.tab.on small { opacity: 1; }
 .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
 .mod { padding: 20px; overflow: hidden; }
 .mod::before {
@@ -363,6 +364,9 @@ main > section.page-body { margin-top: 56px; }
 .doc-sec pre.code { margin-top: 14px; max-width: min(720px, 100%); padding: 14px 16px; overflow-x: auto; background: var(--card, rgba(255,255,255,.04)); border: 1px solid var(--line, rgba(255,255,255,.08)); border-radius: 10px; font-family: var(--mono); font-size: 13px; line-height: 1.6; color: var(--text); white-space: pre; }
 .doc-sec pre.code + p, .doc-sec p + pre.code { margin-top: 14px; }
 .doc-sec a { color: var(--red-2); }
+/* Links inside running text are underlined, not only coloured, so they can be told apart without seeing red. */
+.page-body :is(p, li, td) > a:not(.btn) { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, currentColor 45%, transparent); }
+.page-body :is(p, li, td) > a:not(.btn):hover { text-decoration-color: currentColor; }
 .table { border: 1px solid var(--stroke); border-radius: 14px; overflow: hidden; }
 .table > div { display: grid; grid-template-columns: minmax(150px, 38%) 1fr; gap: 16px; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--stroke); font-size: 14px; }
 .table > div:last-child { border-bottom: 0; }
@@ -455,6 +459,7 @@ main > section.page-body { margin-top: 56px; }
 .faq-nav { position: sticky; top: calc(var(--nav-h) + 24px); display: grid; gap: 4px; }
 .faq-nav a { padding: 9px 12px; border-radius: 10px; color: var(--muted); font-size: 14px; transition: color .2s, background .2s; }
 .faq-nav a:hover { color: var(--text); background: rgba(255, 255, 255, .04); }
+.faq-nav a.on { color: var(--text); background: rgba(225, 29, 46, .12); box-shadow: inset 2px 0 0 var(--red); }
 .faq-group + .faq-group { margin-top: 48px; }
 .faq-group h2 { font: 600 12px var(--mono); letter-spacing: .16em; text-transform: uppercase; color: var(--red-2); margin-bottom: 8px; }
 details { border-bottom: 1px solid var(--stroke); }
@@ -524,7 +529,15 @@ html.js .hero .rv.d3, html.js .page-hero .rv.d3 { animation-delay: .18s; }
   .spec div:nth-child(3) { border-right: 0; }
   .spec div:nth-child(n+4) { border-top: 1px solid var(--stroke); }
   .faq-layout { grid-template-columns: 1fr; gap: 0; }
-  .faq-nav { display: none; }
+  /* phones and tablets: the section list becomes a row of chips that stays under the menu bar */
+  .faq-nav { display: flex; position: sticky; top: var(--nav-h); z-index: 30; gap: 6px; overflow-x: auto; scrollbar-width: none;
+    margin: -8px -24px 20px; padding: 10px 24px; background: rgba(5, 5, 6, .9); border-bottom: 1px solid var(--stroke);
+    -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+  .faq-nav::-webkit-scrollbar { display: none; }
+  .faq-nav { -webkit-mask-image: linear-gradient(90deg, #000 88%, transparent); mask-image: linear-gradient(90deg, #000 88%, transparent); }
+  .faq-nav a { flex: none; white-space: nowrap; padding: 7px 13px; font-size: 13px; border: 1px solid var(--stroke); border-radius: 999px; }
+  .faq-layout [id] { scroll-margin-top: calc(var(--nav-h) + 72px); }
+  .faq-nav a.on { box-shadow: none; border-color: rgba(225, 29, 46, .55); }
 }
 @media (max-width: 1120px) {
   .nav-links, .nav-ver { display: none; }
@@ -551,6 +564,7 @@ html.js .hero .rv.d3, html.js .page-hero .rv.d3 { animation-delay: .18s; }
   .table > div { grid-template-columns: 1fr; gap: 4px; }
   .rel-head time { margin-left: 0; width: 100%; }
   .wrap { padding: 0 18px; }
+  .faq-nav { margin-inline: -18px; padding-inline: 18px; }
   .hero { padding-top: 44px; }
   .cta .btn { flex: 1 1 100%; }
   main > section { margin-top: 96px; }

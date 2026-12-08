@@ -1123,7 +1123,7 @@ function card(it) {
   const label = soon(it) ? '<span class="pl">Price coming soon</span><span class="ps" aria-hidden="true">Soon</span>' : esc(priceText(it));
   const price = `<span class="item-price-sm${priceClass(it)}"${soon(it) ? ' title="Animated item: its price is set when the shop opens"' : ""}>${label}</span>`;
   const tag = isFree(it) ? '<span class="free-tag">Free for everyone</span>' : own ? '<span class="owned-tag">Owned</span>' : inCart ? '<span class="incart-tag">In cart</span>' : "";
-  return `<button class="card item-card" type="button" data-id="${esc(it.id)}" data-r="${it.rarity}" aria-label="${esc(it.name)}, ${esc(RARITY_LABEL[it.rarity])} ${esc(CAT_LABEL[it.cat])}, ${esc(isFree(it) ? "free for everyone" : priceText(it))}">
+  return `<button class="card item-card" type="button" data-id="${esc(it.id)}" data-r="${it.rarity}">
     <span class="item-thumb">${glyph(it.cat)}${tag}</span>
     <span class="item-body"><span class="rarity" data-r="${it.rarity}">${esc(RARITY_LABEL[it.rarity])}</span><h3>${esc(it.name)}</h3>
     <span class="item-row"><span class="item-cat">${esc(it.partner ? it.partner.name : CAT_LABEL[it.cat])}</span>${price}</span></span></button>`;
@@ -1166,7 +1166,7 @@ function renderGrid() {
     const show = src => {
       if (!src) return;
       const t = el.querySelector(".item-thumb"), g = t.querySelector(".glyph"); const img = new Image(); img.decoding = "async";
-      img.alt = it.name + " " + (CAT_LABEL[it.cat] || "cosmetic").replace(/s$/, "").toLowerCase() + " preview";
+      img.alt = ""; // the card's own text (rarity, name, category, price) is its name for screen readers
       // an animated item's thumb.png is a strip of square frames, one per texture frame: play it (stepped, at the
       // texture's frametime from item.json). The picture stays hidden until it is laid out, so a strip never flashes
       // squashed, and it fades in without moving anything (the box has its size already).

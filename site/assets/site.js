@@ -17,6 +17,37 @@ reveal(all(".rv"));
 // Show an element and everything around it that is still waiting to fade in.
 const revealUp = el => { for (let e = el; e; e = e.parentElement) if (e.classList && e.classList.contains("rv")) e.classList.add("in"); };
 
+// ---------- side-scrolling boxes (code, card rows on phones) can be scrolled with the keyboard: Tab to them, then arrows
+const scrollers = () => all("pre, .steps, .shots, .settable-wrap").forEach(el => {
+  const scrolls = el.scrollWidth > el.clientWidth + 1;
+  if (scrolls && !el.hasAttribute("tabindex")) el.tabIndex = 0;
+  else if (!scrolls && el.tabIndex === 0 && !el.matches("a, button, input, select, textarea")) el.removeAttribute("tabindex");
+});
+scrollers();
+let scrollersT = 0;
+addEventListener("resize", () => { clearTimeout(scrollersT); scrollersT = setTimeout(scrollers, 200); }, { passive: true });
+
+// ---------- section lists (Docs, FAQ, Privacy, Servers): the section you're reading is lit, and on phones its chip
+// scrolls into view in the row
+const secNav = one(".faq-nav");
+if (secNav && "IntersectionObserver" in window) {
+  const links = all("a[href^='#']", secNav);
+  const targets = links.map(a => document.getElementById(decodeURIComponent(a.hash.slice(1)))).filter(Boolean);
+  const seen = new Set();
+  const mark = id => links.forEach(a => {
+    const on = a.hash.slice(1) === id;
+    a.classList.toggle("on", on);
+    if (on) { a.setAttribute("aria-current", "location"); if (secNav.scrollWidth > secNav.clientWidth) secNav.scrollTo({ left: a.offsetLeft - 18, behavior: "smooth" }); }
+    else a.removeAttribute("aria-current");
+  });
+  const spy = new IntersectionObserver(es => {
+    es.forEach(e => e.isIntersecting ? seen.add(e.target) : seen.delete(e.target));
+    const first = targets.find(t => seen.has(t));
+    if (first) mark(first.id);
+  }, { rootMargin: "-140px 0px -55% 0px" });
+  targets.forEach(t => spy.observe(t));
+}
+
 // ---------- toast (download started, link copied...)
 const toast = one("#toast"), toastText = one("#toastText");
 let toastTimer;
@@ -171,10 +202,10 @@ if (grid) {
     // The cards are normally already in the page (built from the client source); build them if not.
     if (!one(".mod", grid)) grid.innerHTML = mods.map(m => {
       const n = m.settings.length;
-      return `<article class="card mod" data-m="${esc(m.name)}" data-c="${m.slug}" data-new="${m.new ? 1 : 0}" data-s="${esc((m.name + " " + m.desc + " " + m.cat + " " + m.settings.map(x => x.name).join(" ")).toLowerCase())}">
+      return `<div class="card mod" data-m="${esc(m.name)}" data-c="${m.slug}" data-new="${m.new ? 1 : 0}" data-s="${esc((m.name + " " + m.desc + " " + m.cat + " " + m.settings.map(x => x.name).join(" ")).toLowerCase())}">
         <div class="mod-top"><span class="cat">${esc(m.cat)}${m.new ? ' <em class="new">New</em>' : ""}</span></div>
         <h3>${esc(m.name)}</h3><p>${esc(m.desc)}</p>
-        <span class="mod-foot">${n ? n + " setting" + (n > 1 ? "s" : "") : "No settings"} <em>View &rarr;</em></span></article>`;
+        <span class="mod-foot">${n ? n + " setting" + (n > 1 ? "s" : "") : "No settings"} <em>View &rarr;</em></span></div>`;
     }).join("");
     // Make the cards keyboard-friendly.
     all(".mod", grid).forEach(card => { card.tabIndex = 0; card.setAttribute("role", "button"); });

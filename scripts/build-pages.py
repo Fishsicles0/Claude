@@ -1043,10 +1043,10 @@ def main() -> None:
         search = (m["name"] + " " + m["desc"] + " " + m["cat"] + " " + " ".join(x["name"] for x in m["settings"])).lower()
         sets = "".join(f'<li><b>{esc(x["name"])}</b> &middot; {esc(x["default"])}</li>' for x in m["settings"])
         more = f'<details class="mod-sets"><summary>{n} setting{"s" if n != 1 else ""}</summary><ul>{sets}</ul></details>' if n else ""
-        return (f'<article class="card mod" data-m="{esc(m["name"])}" data-c="{m["slug"]}" data-new="{1 if m["new"] else 0}" data-s="{esc(search)}">'
+        return (f'<div class="card mod" data-m="{esc(m["name"])}" data-c="{m["slug"]}" data-new="{1 if m["new"] else 0}" data-s="{esc(search)}">'
                 f'<div class="mod-top"><span class="cat">{esc(m["cat"])}{" <em class=\"new\">New</em>" if m["new"] else ""}</span></div>'
                 f'<h3>{esc(m["name"])}</h3><p>{esc(m["desc"])}</p>'
-                f'<span class="mod-foot">{f"{n} setting" + ("s" if n > 1 else "") if n else "No settings"} <em>View &rarr;</em></span>{more}</article>')
+                f'<span class="mod-foot">{f"{n} setting" + ("s" if n > 1 else "") if n else "No settings"} <em>View &rarr;</em></span>{more}</div>')
     tokens |= {"{{MOD_GRID}}": "".join(card(m) for m in mods)}
     tokens |= {"{{HUD_LIST}}": hud_cards, "{{HUD_COUNT}}": str(sum(1 for m in mods if m["slug"] == "hud"))}
     print(f"mods.json: {len(mods)} mods, {n_settings} settings, {n_new} new: " + ", ".join(f"{k} {v}" for k, v in counts.items()))
