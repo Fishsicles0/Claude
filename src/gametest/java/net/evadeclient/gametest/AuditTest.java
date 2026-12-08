@@ -41,6 +41,30 @@ public final class AuditTest {
         throw new AssertionError("no setting " + name + " in " + m.getName());
     }
 
+    /** 1.7 Animations' 1.7 Rod turns a held fishing rod around; off (or a sword) leaves vanilla's pose alone. */
+    private static void oldPoses(ClientGameTestContext ctx) {
+        String r = ctx.computeOnClient(c -> {
+            var o = EvadeClient.modules.get(net.evadeclient.module.visuals.OldAnimations.class);
+            boolean was = o.isEnabled(), rodWas = o.oldRod.get();
+            var rod = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.FISHING_ROD);
+            var sword = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_SWORD);
+            java.util.function.Function<net.minecraft.world.item.ItemStack, Boolean> moved = item -> {
+                var m = new com.mojang.blaze3d.vertex.PoseStack();
+                net.evadeclient.module.visuals.OldPoses.apply(m, c.player, net.minecraft.world.InteractionHand.MAIN_HAND, item, true, 0f);
+                return !m.last().pose().equals(new org.joml.Matrix4f(), 1e-5f);
+            };
+            o.setEnabled(true);
+            o.oldRod.set(true);
+            boolean rodOn = moved.apply(rod), swordOn = moved.apply(sword);
+            o.oldRod.set(false);
+            boolean rodOff = moved.apply(rod);
+            o.oldRod.set(rodWas);
+            o.setEnabled(was);
+            return rodOn + "/" + swordOn + "/" + rodOff;
+        });
+        check(r.equals("true/false/false"), "1.7 Animations: 1.7 Rod turns the held rod, nothing else moves (" + r + ")");
+    }
+
     static void run(ClientGameTestContext ctx, TestSingleplayerContext sp) {
         ctx.runOnClient(c -> c.setScreen(null)); // the test before may leave a screen open, which pauses the world
         ctx.waitTicks(5);
@@ -54,6 +78,7 @@ public final class AuditTest {
         clearWater(ctx);
         wornTools(ctx);
         subtitles(ctx);
+        oldPoses(ctx);
         untested(ctx);
         settingsShots(ctx);
     }

@@ -17,8 +17,11 @@ public class SoundSubtitlesHud extends VanillaTextHud {
 
     private final net.evadeclient.setting.BooleanSetting turnOn = add(new net.evadeclient.setting.BooleanSetting("Turn On Subtitles", true)
             .describe("Switch the game's subtitles on with this widget (and off again after, if they were off)."));
-    /** Whether this widget switched vanilla's subtitles on (so it switches them off again). */
-    private boolean turnedOn;
+    /**
+     * Whether this widget switched vanilla's subtitles on (so it switches them off again). Saved, because the game
+     * keeps the option on across restarts once anything saves options.txt.
+     */
+    private final net.evadeclient.setting.BooleanSetting turnedOnSaved = add(new net.evadeclient.setting.BooleanSetting("Turned Subtitles On", false).hidden());
 
     public SoundSubtitlesHud() {
         super("Subtitles", "Move and resize the sound subtitles. Turns the game's subtitles on for you.", -1, -13);
@@ -27,18 +30,17 @@ public class SoundSubtitlesHud extends VanillaTextHud {
     @Override
     protected void onEnable() {
         super.onEnable();
-        turnedOn = false;
         if (turnOn.get() && mc.options != null && !mc.options.showSubtitles().get()) {
             mc.options.showSubtitles().set(true);
-            turnedOn = true;
+            turnedOnSaved.set(true);
         }
     }
 
     @Override
     protected void onDisable() {
         super.onDisable();
-        if (turnedOn && mc.options != null) mc.options.showSubtitles().set(false);
-        turnedOn = false;
+        if (turnedOnSaved.get() && mc.options != null) mc.options.showSubtitles().set(false);
+        turnedOnSaved.set(false);
     }
 
     private int arrows() {
