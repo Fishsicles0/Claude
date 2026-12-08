@@ -64,12 +64,22 @@ void main() {
         }
         bloom /= total;
         // Energy-conserving: a small share of every pixel's light spreads out; very bright lights spread more.
-        float amount = 0.045 * BLOOM_STRENGTH * (isEyeInWater == 1 ? 2.5 : 1.0);
-        color = mix(color, bloom, amount) + max(bloom - 1.5, 0.0) * 0.04 * BLOOM_STRENGTH;
+        float amount = 0.045 * BLOOM_STRENGTH * LOOK_BLOOM * (isEyeInWater == 1 ? 2.5 : 1.0);
+        color = mix(color, bloom, amount) + max(bloom - 1.5, 0.0) * 0.04 * BLOOM_STRENGTH * LOOK_BLOOM;
     }
 #endif
 
     color *= EXPOSURE;
+#ifdef AUTO_EXPOSURE
+    // Eye adaptation from the light around the camera (smoothed over a few seconds by eyeBrightnessHalflife): up to
+    // 1.6x in a dark cave, none in daylight or by a torch. The night sky counts as dim, so nights brighten a little
+    // too. Not in the Nether or the End, whose fog and sky are graded for their own light.
+    if (isOverworld()) {
+        float sky = float(eyeBrightnessSmooth.y) / 240.0 * mix(0.3, 1.0, dayFactor());
+        float block = float(eyeBrightnessSmooth.x) / 240.0 * 0.85;
+        color *= mix(1.6, 1.0, smoothstep(0.04, 0.55, max(sky, block)));
+    }
+#endif
 #if TONEMAP == 0
     color = tonemapACES(color);
 #elif TONEMAP == 1
@@ -79,10 +89,11 @@ void main() {
 #endif
 
     // Grading in display-referred linear space.
+    color *= vec3(1.0 + LOOK_WARMTH, 1.0, 1.0 - LOOK_WARMTH);
     float l = luma(color);
-    color = max(mix(vec3(l), color, SATURATION), 0.0);
+    color = max(mix(vec3(l), color, SATURATION * LOOK_SAT), 0.0);
     color = toGamma(color);
-    color = saturate((color - 0.5) * CONTRAST + 0.5);
+    color = saturate((color - 0.5) * (CONTRAST * LOOK_CONTRAST) + 0.5);
 
 #ifdef VIGNETTE
     vec2 c = uv - 0.5;

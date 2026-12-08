@@ -19,7 +19,7 @@ import java.util.concurrent.TimeUnit;
  *   java -jar EvadeInstaller.jar --minimized          start in the tray only (how Evade Client starts it with Minecraft)
  *   java -jar EvadeInstaller.jar --clips              open the window on the Clips section
  *   java -jar EvadeInstaller.jar --cli [--dir PATH] [--memory GB] [--no-copy-settings] [--no-voice-chat] [--no-performance-mods] [--no-clips] [--shaders]
- *                     [--shader-packs evade-shaders,photon,complementary-reimagined,complementary-unbound,bsl,sildurs-vibrant|all|none]
+ *                     [--shader-packs evade-shaders,photon,complementary-reimagined,complementary-unbound,bsl,sildurs-vibrant,makeup-ultra-fast,bliss,solas|all|none]
  *                     [--no-pack-features] [--dynamic-lights]
  *                     [--fast-start] [--more-fps] [--chunk-speed] [--open-to-friends] [--extras KEY,KEY|all]
  *                     [--template pvp|survival|building|laptop]

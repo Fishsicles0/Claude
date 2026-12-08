@@ -165,8 +165,9 @@ public abstract class GameRendererMixin {
     private void evade$motionBlur(DeltaTracker counter, boolean tick, CallbackInfo ci) {
         boolean drawn = evade$worldDrawn;
         evade$worldDrawn = false;
-        if (drawn && !isPanoramicMode()) MotionBlur.afterWorld(resourcePool);
-        else MotionBlur.afterWorld(null);
+        boolean world = drawn && !isPanoramicMode();
+        net.evadeclient.module.visuals.ColorGrading.afterWorld(world ? resourcePool : null);
+        MotionBlur.afterWorld(world ? resourcePool : null);
     }
 
     // ------------------------------------------------------------------ other modules

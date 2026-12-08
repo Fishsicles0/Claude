@@ -123,6 +123,64 @@ public final class FpsPassTest {
                 + " FPS) but never a running benchmark (" + r[1] + " FPS)");
     }
 
+    /**
+     * {@code -Devade.fpsattrib=true}: what each module that is on by default costs on its own. The busy scene with
+     * Performance alone, then Performance plus one default module at a time (and the HUD widgets as one group), each
+     * against a fresh Performance-alone window measured right before it, so drift in the scene cancels out.
+     */
+    static void attribution(ClientGameTestContext ctx, TestSingleplayerContext sp) {
+        Map<String, Boolean> enabledBefore = ctx.computeOnClient(c -> {
+            Map<String, Boolean> m = new LinkedHashMap<>();
+            for (Module mod : EvadeClient.modules.all()) m.put(mod.getName(), mod.isEnabled());
+            return m;
+        });
+        List<String> defaults = new ArrayList<>();
+        for (var e : enabledBefore.entrySet()) if (e.getValue()) defaults.add(e.getKey());
+        defaults.remove("Performance");
+        defaults.remove("Client Settings");
+        int secs = Integer.getInteger("evade.fpsattribsecs", 5);
+        try {
+            buildScene(ctx, sp);
+            List<String> rows = new ArrayList<>();
+            List<String> groups = new ArrayList<>(defaults);
+            groups.add("<all HUD widgets on by default>");
+            groups.add("<all defaults>");
+            for (String g : groups) {
+                ctx.runOnClient(c -> {
+                    for (Module m : EvadeClient.modules.all())
+                        if (!(m instanceof net.evadeclient.module.client.ClientSettings)) m.setEnabled(false);
+                    EvadeClient.modules.get(Performance.class).setEnabled(true);
+                });
+                Window base = measure(ctx, "base", secs);
+                ctx.runOnClient(c -> {
+                    for (Module m : EvadeClient.modules.all()) {
+                        boolean on = switch (g) {
+                            case "<all HUD widgets on by default>" -> m instanceof HudElementModule && defaults.contains(m.getName());
+                            case "<all defaults>" -> defaults.contains(m.getName());
+                            default -> m.getName().equals(g);
+                        };
+                        if (on) m.setEnabled(true);
+                    }
+                });
+                Window with = measure(ctx, g, secs);
+                String row = String.format(Locale.ROOT, "%-34s %+6.1f%% frame time (%.2f -> %.2f ms)  %+7.1f KB/frame  HUD %4.0f us",
+                        g, (with.msPerFrame() / base.msPerFrame() - 1) * 100, base.msPerFrame(), with.msPerFrame(),
+                        (with.bytesPerFrame() - base.bytesPerFrame()) / 1024.0, with.hudUs());
+                log("ATTRIB %s", row);
+                rows.add(row);
+            }
+            for (String r : rows) log("ATTRIB-SUMMARY %s", r);
+        } finally {
+            clearScene(ctx, sp);
+            ctx.runOnClient(c -> {
+                for (Module m : EvadeClient.modules.all()) {
+                    Boolean was = enabledBefore.get(m.getName());
+                    if (was != null) m.setEnabled(was);
+                }
+            });
+        }
+    }
+
     /** {@code -Devade.fpsonly=true}: longer windows, every HUD widget, and a flight recording. */
     static void profile(ClientGameTestContext ctx, TestSingleplayerContext sp) {
         boolean jfr = !"false".equals(System.getProperty("evade.fpsjfr"));
@@ -334,13 +392,13 @@ public final class FpsPassTest {
     /** Budgets for the regression checks (software renderer under xvfb; real PCs are several times faster). */
     static final double ALLOC_BUDGET_KB = 1024, HUD_BUDGET_US = 2500;
 
-    private static boolean defaultOn(Module m, Map<String, Boolean> before) {
+    static boolean defaultOn(Module m, Map<String, Boolean> before) {
         return before.getOrDefault(m.getName(), false);
     }
 
     // ------------------------------------------------------------------ measuring
 
-    private static Window measure(ClientGameTestContext ctx, String name, int seconds) {
+    static Window measure(ClientGameTestContext ctx, String name, int seconds) {
         ctx.waitTicks(60); // settle: chunks rebuilt, JIT warm, the cache filled
         long[] before = ctx.computeOnClient(c -> {
             FrameStats.takeHudMicros();

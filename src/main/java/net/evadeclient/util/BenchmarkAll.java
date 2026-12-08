@@ -29,6 +29,7 @@ public final class BenchmarkAll {
     private static int index, wait, seconds = DEFAULT_SECONDS;
     private static String originalMode;
     private static final Map<String, Benchmark.Result> results = new LinkedHashMap<>();
+    private static final Map<String, Benchmark.Stutter> stutters = new LinkedHashMap<>();
     private static String summary = "";
 
     private BenchmarkAll() {}
@@ -62,6 +63,7 @@ public final class BenchmarkAll {
         seconds = Math.max(5, Math.min(60, perMode));
         originalMode = p.fpsMode.get();
         results.clear();
+        stutters.clear();
         index = 0;
         begin(p);
         if (mc.screen != null) mc.setScreen(null);
@@ -104,6 +106,7 @@ public final class BenchmarkAll {
                 Benchmark.Result r = Benchmark.last();
                 if (r == null) { cancel(); return; }
                 results.put(MODES.get(index), r);
+                if (Benchmark.lastStutter() != null) stutters.put(MODES.get(index), Benchmark.lastStutter());
                 if (++index < MODES.size()) begin(p);
                 else finish();
             }
@@ -126,6 +129,10 @@ public final class BenchmarkAll {
         }
         Benchmark.Result b = results.get(best);
         summary = b == null ? "" : String.format(Locale.ROOT, "Best for you: %s (%.0f FPS, 1%% low %.0f)", best, b.avgFps(), b.low1());
+        String why = whyNotFaster(results, best);
+        if (!why.isEmpty()) CommandManager.print(why);
+        Benchmark.Stutter st = stutters.get(best);
+        if (st != null) CommandManager.print(st.describe());
         CommandManager.print("§fRecommended: §c" + best + "§7. " + (best.equals(originalMode) ? "That's the mode you use already."
                 : "Pick it in Performance > FPS Mode (you're on " + originalMode + ")."));
         Notifications.push("FPS Mode benchmark", "Best for this PC: " + best, true);
@@ -134,6 +141,24 @@ public final class BenchmarkAll {
     private static void restore() {
         Performance p = Performance.active();
         if (p != null && originalMode != null) p.fpsMode.set(originalMode);
+    }
+
+    /**
+     * When a faster-looking-worse mode beats the pick, says why the pick still stands: the pick already keeps up, and
+     * the faster mode wins by little. Empty when nothing faster was measured.
+     */
+    public static String whyNotFaster(Map<String, Benchmark.Result> res, String best) {
+        Benchmark.Result b = res.get(best);
+        int i = MODES.indexOf(best);
+        if (b == null || i < 0) return "";
+        for (int j = i + 1; j < MODES.size(); j++) {
+            Benchmark.Result r = res.get(MODES.get(j));
+            if (r == null || r.avgFps() <= b.avgFps()) continue;
+            double gain = (r.avgFps() - b.avgFps()) / b.avgFps() * 100;
+            return String.format(Locale.ROOT, "§7%s already keeps up and looks best; %s is only %.0f%% faster here%s.", best, MODES.get(j), gain,
+                    gain < 10 ? ", about the run-to-run difference" : "");
+        }
+        return "";
     }
 
     /** The frame rate to aim for: your monitor's refresh rate, between 60 and 144. */

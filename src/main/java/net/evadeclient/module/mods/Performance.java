@@ -16,6 +16,7 @@ import net.evadeclient.setting.StringSetting;
 import net.evadeclient.util.Notifications;
 import net.evadeclient.setting.NumberSetting;
 import net.evadeclient.setting.StatusSetting;
+import net.evadeclient.util.Benchmark;
 import net.evadeclient.util.BenchmarkAll;
 import net.evadeclient.util.BenchmarkScene;
 import net.evadeclient.util.GpuInfo;
@@ -172,6 +173,15 @@ public class Performance extends Module {
             .describe("How the smaller world image is scaled up. Evade (best): Evade’s own edge-aware upscaler, which keeps edges clean and detail crisp, so 50 to 80% looks close to full resolution. Smooth: filtered, soft edges. Sharp: blocky, pixel-exact."));
     public final BooleanSetting sharpen = add(new BooleanSetting("Sharpen", true)
             .describe("A light sharpening pass on the scaled-up world that wins back detail without halos. Costs next to nothing. Only used below 100%."));
+    /**
+     * Dynamic Resolution: Render Scale % becomes the lowest the world is drawn at, not a fixed size. The world is drawn
+     * at full resolution while the game keeps up with the monitor, and only steps down (5% at a time, to the Render
+     * Scale floor) while it falls under the refresh rate; it steps back up once there is room. See {@link #nextDynamicScale}.
+     */
+    public final BooleanSetting dynamicResolution = add(new BooleanSetting("Dynamic Resolution", true)
+            .describe("Full resolution whenever your PC keeps up with your monitor; only when the frame rate drops under its refresh rate does the world step down, never below Render Scale %. Sharp when it can be, smooth when it has to be. Off: always Render Scale %."));
+    /** Set once a config from before Dynamic Resolution has been given its value (Max FPS players keep a fixed scale). */
+    private final BooleanSetting dynamicMigrated = add(new BooleanSetting("Dynamic Resolution Migrated", false).hidden());
     public final StatusSetting renderScaleNow = add(new StatusSetting("Render Scale Now", this::renderScaleText, "live")
             .describe("The resolution the world is being drawn at right now, or why Render Scale is paused."));
     /** Why Render Scale is paused right now (null = it isn't). */
@@ -267,6 +277,17 @@ public class Performance extends Module {
         });
     }
 
+    /** Particles drawn with one shared camera-facing rotation instead of a new one each (ParticleQuatMixin; tests). */
+    public static long particleRotationsReused;
+    /** Item states that started with the shared empty first layer instead of a new one (ItemLayerLazyMixin; tests). */
+    public static long itemLayersSkipped;
+    /** Model part loops that reused their iterator (ModelPartLoopMixin; tests). */
+    public static long modelLoopsReused;
+    /** Ambient block-effect lookups answered from this tick's per-biome answers (AmbientParticleCacheMixin; tests). */
+    public static long ambientLookupsReused;
+    /** Menu/HUD letters placed with one reused matrix instead of a new one each (GlyphMatrixMixin; tests). */
+    public static long glyphMatricesReused;
+
     public static Performance active() {
         if (EvadeClient.modules == null) return null;
         Performance p = EvadeClient.modules.get(Performance.class);
@@ -350,7 +371,7 @@ public class Performance extends Module {
             default -> { adaptCooldown = 20; step = 0.05; }
         }
         float[] window = FrameStats.framesWithin(1000);
-        if (window[0] < 5 || window[1] < 500) return; // not enough frames recorded yet
+        if (window[0] < 2 || window[1] < 500) return; // not enough frames yet (2 over half a second: 3 FPS needs help most)
         double fps = 1000.0 * window[0] / window[1];
 
         // The frame rate can't go past your Max Framerate (or the monitor with VSync): aim a little under that.
@@ -711,21 +732,102 @@ public class Performance extends Module {
      * a replay renders (videos always come out at full quality).
      */
     private void tickRenderScale() {
+        if (!dynamicMigrated.get()) {
+            // Configs from before Dynamic Resolution: Max FPS keeps its fixed scale, as it was picked for.
+            if (fpsMode.is("Max FPS")) dynamicResolution.set(false);
+            dynamicMigrated.set(true);
+        }
         double scale = 1;
         String paused = null;
         if (isEnabled() && renderScale.get() < 100) {
             if (ShaderSwitch.inUse()) paused = "Paused: a shader pack is on";
             else if (ReplayRender.rendering()) paused = "Paused while a replay renders";
+            else if (dynamicResolution.get()) scale = tickDynamicScale(renderScale.get() / 100.0);
             else scale = renderScale.get() / 100.0;
         }
+        // Not in charge (off, 100%, fixed scale, paused): wait the full warm-up again once it is. Full resolution
+        // itself must not reset it, or Dynamic Resolution could never take its first step down.
+        if (!isEnabled() || renderScale.get() >= 100 || paused != null || !dynamicResolution.get()) dynScaleWarmup = DYN_WARMUP_TICKS;
         renderScalePaused = paused;
         RenderScale.configure(scale, Upscaler.Mode.of(upscale.get()), sharpen.get());
+    }
+
+    // ---- Dynamic Resolution
+
+    /** The scale Dynamic Resolution draws the world at now (1 = full resolution). */
+    private double dynScale = 1;
+    private int dynScaleCooldown, dynScaleWarmup = DYN_WARMUP_TICKS;
+    /** Ticks after joining, a screen or a pause before the frame rate is trusted (chunks load, the JIT warms up). */
+    private static final int DYN_WARMUP_TICKS = 60;
+    /** One step, and the ticks between steps (a step changes the world's size, so it never flickers). */
+    static final double DYN_STEP = 0.05;
+    static final int DYN_COOLDOWN_TICKS = 20;
+
+    /**
+     * Dynamic Resolution's next scale. Under 92% of the target it steps down (two steps when far under), above 120%
+     * it steps up: the gap is wider than the extra pixels a step costs (about 13% at 80%), so it settles instead of
+     * bouncing. Never below {@code floor}, never above full resolution.
+     */
+    public static double nextDynamicScale(double now, double floor, double fps, double target) {
+        double s = now;
+        if (fps < target * 0.92) s = now - DYN_STEP * (fps < target * 0.75 ? 2 : 1);
+        else if (fps > target * 1.2) s = now + DYN_STEP;
+        s = Math.round(s / DYN_STEP) * DYN_STEP;
+        return Math.max(floor, Math.min(1.0, s));
+    }
+
+    /**
+     * What Dynamic Resolution aims for: the monitor's refresh rate (60 if unknown), or the frame cap when that is
+     * lower. Never above 240: past that, sharpness beats frames nobody sees.
+     */
+    private double dynamicTarget() {
+        if (dynTargetForTest > 0) return dynTargetForTest;
+        int hz = FrameStats.refreshRate();
+        double target = hz > 0 ? hz : 60;
+        int maxFps = mc.options.framerateLimit().get();
+        if (maxFps < UNLIMITED_FPS) target = Math.min(target, maxFps);
+        return Math.min(240, Math.max(30, target));
+    }
+
+    /** Once per tick: move the dynamic scale toward the frame rate (paused like Adaptive Quality while it can't tell). */
+    private double tickDynamicScale(double floor) {
+        boolean unfocused = !dynIgnoreFocusForTest && (!mc.isWindowActive() || mc.getWindow().isIconified());
+        boolean paused = mc.level == null || mc.screen != null || mc.getOverlay() != null
+                || unfocused || idleCapped || Benchmark.running();
+        dynPauseForTest = mc.level == null ? "no world" : mc.screen != null ? "screen" : mc.getOverlay() != null ? "overlay"
+                : unfocused ? "unfocused" : idleCapped ? "idle cap" : Benchmark.running() ? "benchmark" : "running";
+        if (dynScale < floor) dynScale = floor;
+        if (paused) { dynScaleWarmup = DYN_WARMUP_TICKS; return dynScale; }
+        if (dynScaleWarmup > 0) { dynScaleWarmup--; return dynScale; }
+        if (--dynScaleCooldown > 0) return dynScale;
+        dynScaleCooldown = DYN_COOLDOWN_TICKS;
+        // Two frames over half a second is enough: a game at 3 FPS is the one that needs it most.
+        float[] window = FrameStats.framesWithin(1000);
+        if (window[0] < 2 || window[1] < 500) return dynScale;
+        double fps = 1000.0 * window[0] / window[1];
+        dynFpsForTest = fps;
+        dynScale = nextDynamicScale(dynScale, floor, fps, dynamicTarget());
+        return dynScale;
+    }
+
+    /** Test hook: the scale Dynamic Resolution is at. */
+    public double dynamicScaleForTest() { return dynScale; }
+
+    /** Test hooks: a headless test window never has focus, so the test lets Dynamic Resolution run anyway. */
+    private boolean dynIgnoreFocusForTest;
+    private String dynPauseForTest = "";
+    private double dynTargetForTest, dynFpsForTest;
+    /** Test hook: ignore window focus and aim for {@code target} FPS (0 = the normal target). */
+    public void dynamicForTest(boolean ignoreFocus, double target) { dynIgnoreFocusForTest = ignoreFocus; dynTargetForTest = target; }
+    public String dynamicStateForTest() {
+        return dynPauseForTest + ", " + Math.round(dynFpsForTest) + " of " + Math.round(dynamicTarget()) + " FPS";
     }
 
     private String renderScaleText() {
         if (!isEnabled()) return "Off";
         if (renderScale.get() >= 100) return "Full resolution";
         if (renderScalePaused != null) return renderScalePaused;
+        if (dynamicResolution.get() && dynScale >= 1) return "Full resolution (Dynamic: down to " + renderScale.getInt() + "% if needed)";
         if (RenderScale.broken()) return "Unavailable (drawing at full resolution)";
         int[] s = RenderScale.lastSize();
         if (s[0] == 0 || mc.level == null) return renderScale.getInt() + "% (in a world)";
@@ -775,9 +877,9 @@ public class Performance extends Module {
     /** Applies an FPS Mode preset to the settings (Custom changes nothing). */
     private void applyPreset(String mode) {
         switch (mode) {
-            case "Max FPS" -> preset(true, true, true, 8, 40, 48, 24, 60, false);
-            case "Balanced" -> preset(true, true, false, 12, 60, 64, 32, 80, false);
-            case "Quality" -> preset(true, false, false, 0, 100, 96, 48, 100, true);
+            case "Max FPS" -> { preset(true, true, true, 8, 40, 48, 24, 60, false); dynamicResolution.set(false); }
+            case "Balanced" -> { preset(true, true, false, 12, 60, 64, 32, 80, false); dynamicResolution.set(true); }
+            case "Quality" -> { preset(true, false, false, 0, 100, 96, 48, 100, true); dynamicResolution.set(true); }
             default -> { }
         }
     }

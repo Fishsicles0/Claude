@@ -1,4 +1,8 @@
 #version 330 compatibility
+#include "/lib/settings.glsl"
+#if COLORED_LIGHT > 0 && defined IRIS_FEATURE_CUSTOM_IMAGES && defined IRIS_FEATURE_COMPUTE_SHADERS
+#extension GL_ARB_shader_image_load_store : require
+#endif
 /* Evade Shaders - shadow pass vertex shader: renders casters from the sun/moon into a distorted shadow map.
  * Water is skipped (it would shadow the sea floor); plants sway exactly as in gbuffers_terrain. */
 #define SHADOW_PASS
@@ -6,11 +10,29 @@
 #include "/lib/uniforms.glsl"
 #include "/lib/common.glsl"
 #include "/lib/shadows.glsl"
+#include "/lib/coloredlight.glsl"
 
 uniform mat4 shadowModelViewInverse;
 
 in vec4 mc_Entity;
 in vec2 mc_midTexCoord;
+#ifdef COLORED_LIGHT_ON
+in vec4 at_midBlock;
+layout(r8ui) uniform writeonly uimage3D voxelImg;
+
+/** Marks this vertex's block in the coloured-light grid: solid blocks stop light, light blocks start it. */
+void voxelize(vec3 playerPos, int id) {
+    // at_midBlock: offset to the block's centre in 1/64 blocks (zero for entities, which are skipped).
+    if (dot(at_midBlock.xyz, at_midBlock.xyz) < 0.5) return;
+    uint v = 0u;
+    if (isEmitterId(id)) v = uint(2 + id - EMITTER_FIRST);
+    else if (id == LAVA_ID) v = LAVA_VOXEL;
+    else if (id <= 0) v = VOX_SOLID; // blocks with no id of their own: stone, dirt, wood... (plants, glass and water pass light)
+    if (v == 0u) return;
+    ivec3 vox = voxelOf(playerPos + at_midBlock.xyz / 64.0);
+    if (inVolume(vox)) imageStore(voxelImg, vox, uvec4(v, 0u, 0u, 0u));
+}
+#endif
 
 out vec2 texUV;
 out vec4 vertColor;
@@ -33,9 +55,11 @@ void main() {
     vertColor = gl_Color;
     matId = int(mc_Entity.x + 0.5);
     // Nothing to cast in the Nether/End, and water casts no shadow: send these off-screen (clipped).
-    if (!isOverworld() || matId == WATER_ID) { gl_Position = vec4(10.0, 10.0, 10.0, 1.0); return; }
-
     vec4 shadowView = gl_ModelViewMatrix * gl_Vertex;
+#ifdef COLORED_LIGHT_ON
+    voxelize((shadowModelViewInverse * shadowView).xyz, matId);
+#endif
+    if (!isOverworld() || matId == WATER_ID) { gl_Position = vec4(10.0, 10.0, 10.0, 1.0); return; }
 #if defined WAVING_PLANTS || defined WAVING_LEAVES
     float sway = 0.0;
     bool topVertex = texUV.y < mc_midTexCoord.y;

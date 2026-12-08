@@ -57,6 +57,7 @@ public class EvadeClientGameTest implements FabricClientGameTest {
         }
         if (Boolean.getBoolean("evade.capetest")) { CapeOrientationTest.focused(ctx); return; } // JAVA_TOOL_OPTIONS=-Devade.capetest=true (cape face orientation only)
         if (Boolean.getBoolean("evade.replaytest")) { ReplayTest.run(ctx); return; } // ./gradlew runClientGameTest -PreplayTest
+        if (Boolean.getBoolean("evade.sceneonly")) { sceneOnly(ctx); return; } // the real .bench scene: own world, scout lap, settle, flight
         if (Boolean.getBoolean("evade.shadershots")) { EvadeShadersTest.film(ctx); return; } // JAVA_TOOL_OPTIONS=-Devade.shadershots=true
         // Screenshots show what a player sees: the example add-ons stay out of Add widget there.
         if (Boolean.getBoolean("evade.wp4shots") || Boolean.getBoolean("evade.glasstest") || Boolean.getBoolean("evade.menushot"))
@@ -143,6 +144,8 @@ public class EvadeClientGameTest implements FabricClientGameTest {
             // JAVA_TOOL_OPTIONS=-Devade.perfonly=true: only the v2.5 performance checks (quick run for that area)
             if (Boolean.getBoolean("evade.perfonly")) { PerfV25Test.run(ctx, sp); return; }
             if (Boolean.getBoolean("evade.fpsonly")) { FpsPassTest.profile(ctx, sp); return; } // FPS pass profiling
+            if (Boolean.getBoolean("evade.fpsattrib")) { FpsPassTest.attribution(ctx, sp); return; } // cost of each default module
+            if (Boolean.getBoolean("evade.allcontent")) { AllContentTest.run(ctx, sp); return; } // every block, item and mob
             if (Boolean.getBoolean("evade.hudcostonly")) { testHudCost(ctx, sp); return; } // only the HUD cost check
             if (Boolean.getBoolean("evade.autoclickeronly")) { AutoClickerTest.run(ctx, sp); return; } // only the Auto Clicker checks
             if (Boolean.getBoolean("evade.settingsfixonly")) { SettingsFixesTest.run(ctx, sp); return; } // only the settings fixes
@@ -174,6 +177,7 @@ public class EvadeClientGameTest implements FabricClientGameTest {
             EvadeShadersTest.run(ctx, sp);
             EvadeShadersLaptopTest.run(ctx, sp);
             FpsPassTest.run(ctx, sp);
+            AllContentTest.run(ctx, sp);
             GraphicsUpgradesTest.run(ctx, sp);
             MenuUpgradesTest.run(ctx, sp);
             HudUpgradesTest.run(ctx, sp);
@@ -241,6 +245,28 @@ public class EvadeClientGameTest implements FabricClientGameTest {
         ctx.runOnClient(c -> {
             for (Setting<?> s : m.getSettings()) if (s.getName().equals(name)) ((BooleanSetting) s).set(value);
         });
+    }
+
+    /** The real benchmark scene from the title screen: makes its world, scouts, settles, flies 10 s, then deletes it. */
+    private static void sceneOnly(ClientGameTestContext ctx) {
+        ctx.waitTicks(20);
+        boolean started = ctx.computeOnClient(c -> net.evadeclient.util.BenchmarkScene.start(10));
+        long t0 = System.nanoTime();
+        String lastStatus = "";
+        for (int i = 0; i < 20 * 60 * 6 / 10 && ctx.computeOnClient(c -> net.evadeclient.util.BenchmarkScene.running()); i++) {
+            String st = ctx.computeOnClient(c -> net.evadeclient.util.BenchmarkScene.status());
+            String phase = st.replaceAll("[0-9]+ s left", "");
+            if (!phase.equals(lastStatus)) { System.out.printf("[scene] %.0f s: %s%n", (System.nanoTime() - t0) / 1e9, st); lastStatus = phase; }
+            ctx.waitTicks(10);
+        }
+        var r = ctx.computeOnClient(c -> net.evadeclient.util.BenchmarkScene.last());
+        var stutter = ctx.computeOnClient(c -> net.evadeclient.util.Benchmark.lastStutter());
+        System.out.printf("[scene] done after %.0f s: %s / %s%n", (System.nanoTime() - t0) / 1e9, r, stutter);
+        check(started && r != null && r.frames() > 10, "Benchmark scene runs in its own world with the scout lap and settle (" + r + ", " + stutter + ")");
+        for (int i = 0; i < 100 && ctx.computeOnClient(c -> c.level != null || !(c.screen instanceof net.evadeclient.gui.BenchmarkResultScreen)); i++) ctx.waitTicks(5);
+        ctx.runOnClient(c -> EvadeClient.modules.get(net.evadeclient.module.misc.TitleScreenModule.class).setEnabled(false));
+        ctx.setScreen(() -> new net.minecraft.client.gui.screens.TitleScreen());
+        ctx.waitTicks(5);
     }
 
     private static void check(boolean ok, String what) {
@@ -897,6 +923,40 @@ public class EvadeClientGameTest implements FabricClientGameTest {
         ctx.takeScreenshot("evade-motion-blur");
         disable(ctx, net.evadeclient.module.visuals.MotionBlur.class);
         check(blurred, "Motion Blur blends frames in game");
+
+        // Color Grading: Saturation 0 turns the world black and white (the HUD keeps its colours); neutral costs nothing.
+        enable(ctx, net.evadeclient.module.visuals.ColorGrading.class);
+        ctx.runOnClient(c -> EvadeClient.modules.get(net.evadeclient.module.visuals.ColorGrading.class).saturation.set(0.0));
+        ctx.waitTicks(5);
+        boolean graded = ctx.computeOnClient(c -> EvadeClient.modules.get(net.evadeclient.module.visuals.ColorGrading.class).ranLastFrame());
+        String gradeState = ctx.computeOnClient(c -> EvadeClient.modules.get(net.evadeclient.module.visuals.ColorGrading.class).debugState());
+        java.nio.file.Path greyShot = ctx.takeScreenshot("evade-color-grading-grey");
+        int colourful = 0, sampled = 0;
+        try {
+            java.awt.image.BufferedImage img = javax.imageio.ImageIO.read(greyShot.toFile());
+            // The middle of the screen, clear of the HUD widgets and toasts (which keep their colours on purpose).
+            for (int y = img.getHeight() * 3 / 10; y < img.getHeight() * 7 / 10; y += 11)
+                for (int x = img.getWidth() * 3 / 10; x < img.getWidth() * 13 / 20; x += 13) {
+                    int rgb = img.getRGB(x, y), r = rgb >> 16 & 255, g = rgb >> 8 & 255, b = rgb & 255;
+                    sampled++;
+                    if (Math.max(r, Math.max(g, b)) - Math.min(r, Math.min(g, b)) > 6) colourful++;
+                }
+        } catch (java.io.IOException e) { colourful = -1; }
+        ctx.runOnClient(c -> {
+            var g = EvadeClient.modules.get(net.evadeclient.module.visuals.ColorGrading.class);
+            g.saturation.set(100.0); g.contrast.set(100.0); g.brightness.set(100.0); g.warmth.set(0.0);
+        });
+        ctx.waitTicks(3);
+        boolean neutralSkipped = !ctx.computeOnClient(c -> EvadeClient.modules.get(net.evadeclient.module.visuals.ColorGrading.class).ranLastFrame());
+        ctx.runOnClient(c -> {
+            var g = EvadeClient.modules.get(net.evadeclient.module.visuals.ColorGrading.class);
+            g.saturation.set(120.0); g.contrast.set(105.0);
+        });
+        disable(ctx, net.evadeclient.module.visuals.ColorGrading.class);
+        final int greyColourful = colourful, greySampled = sampled;
+        check(graded && neutralSkipped && greySampled > 50 && greyColourful >= 0 && greyColourful <= greySampled / 50,
+                "Color Grading: Saturation 0 turns the world grey (" + greyColourful + " of " + greySampled
+                        + " samples still coloured), neutral values skip the pass [" + gradeState + ", skipped=" + neutralSkipped + "]");
     }
 
     /** Taps a key long enough for per-frame key polling (KeySetting.isDown) to see it. */
@@ -1586,6 +1646,31 @@ public class EvadeClientGameTest implements FabricClientGameTest {
                         && net.evadeclient.module.visuals.TabTweaks.pingColor(900) == 0xFFFF5555),
                 "Tab Tweaks formats and colours ping");
 
+        // Nametags: your own tag appears in third person, and every game hook (size, background, shadow) runs.
+        enable(ctx, net.evadeclient.module.visuals.Nametags.class);
+        ctx.runOnClient(c -> {
+            java.util.Arrays.fill(net.evadeclient.module.visuals.Nametags.hookCalls, 0);
+            EvadeClient.modules.get(net.evadeclient.module.visuals.Nametags.class).textShadow.set(true);
+            c.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK);
+        });
+        ctx.waitTicks(10);
+        long[] tagHooks = ctx.computeOnClient(c -> {
+            long[] h = net.evadeclient.module.visuals.Nametags.hookCalls.clone();
+            c.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
+            EvadeClient.modules.get(net.evadeclient.module.visuals.Nametags.class).textShadow.set(false);
+            return h;
+        });
+        boolean ownShown = ctx.computeOnClient(c -> {
+            c.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK);
+            boolean third = net.evadeclient.module.visuals.Nametags.showOwnTag(c.player);
+            c.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
+            return third && !net.evadeclient.module.visuals.Nametags.showOwnTag(c.player);
+        });
+        disable(ctx, net.evadeclient.module.visuals.Nametags.class);
+        check(ownShown && tagHooks[0] > 0 && tagHooks[1] > 0 && tagHooks[2] > 0 && tagHooks[3] > 0,
+                "Nametags: own tag in third person only, and the size, background and shadow hooks run "
+                        + java.util.Arrays.toString(tagHooks));
+
         // Hit Color repaints the hurt overlay (palette blue by default), and restores red when turned off.
         enable(ctx, net.evadeclient.module.visuals.HitColor.class);
         ctx.waitTicks(3);
@@ -2242,7 +2327,7 @@ public class EvadeClientGameTest implements FabricClientGameTest {
     private void testRenderScale(ClientGameTestContext ctx, TestSingleplayerContext sp) {
         var perfCls = net.evadeclient.module.mods.Performance.class;
         ctx.runOnClient(c -> { var p = EvadeClient.modules.get(perfCls); p.setEnabled(true); p.fpsMode.set("Custom");
-                p.renderScale.set(100.0); p.unlockFps.set(true); });
+                p.renderScale.set(100.0); p.unlockFps.set(true); p.dynamicResolution.set(false); });
         ctx.waitTicks(60);
         check(ctx.computeOnClient(c -> net.evadeclient.util.RenderScale.scaledFramebuffer() == null), "Render Scale: nothing allocated at 100%");
         double fps100 = ctx.computeOnClient(c -> { float[] w = net.evadeclient.util.FrameStats.framesWithin(2000); return 1000.0 * w[0] / w[1]; });
@@ -2265,7 +2350,39 @@ public class EvadeClientGameTest implements FabricClientGameTest {
         ctx.runOnClient(c -> EvadeClient.modules.get(perfCls).renderScale.set(100.0));
         ctx.waitTicks(5);
         check(ctx.computeOnClient(c -> net.evadeclient.util.RenderScale.scaledFramebuffer() == null), "Render Scale: freed again at 100%");
+        testDynamicResolution(ctx);
         ctx.runOnClient(c -> EvadeClient.modules.get(perfCls).setEnabled(false));
+    }
+
+    /**
+     * Dynamic Resolution: full resolution while the game keeps up with the monitor, stepping down to the Render Scale
+     * floor only while it falls behind, and back up once there is room; it settles instead of bouncing.
+     */
+    private void testDynamicResolution(ClientGameTestContext ctx) {
+        var P = net.evadeclient.module.mods.Performance.class;
+        double t = 144;
+        double down = net.evadeclient.module.mods.Performance.nextDynamicScale(1.0, 0.7, 120, t);
+        double far = net.evadeclient.module.mods.Performance.nextDynamicScale(1.0, 0.7, 60, t);
+        double floor = net.evadeclient.module.mods.Performance.nextDynamicScale(0.7, 0.7, 30, t);
+        double up = net.evadeclient.module.mods.Performance.nextDynamicScale(0.8, 0.7, 200, t);
+        double stay = net.evadeclient.module.mods.Performance.nextDynamicScale(0.85, 0.7, 150, t);
+        double top = net.evadeclient.module.mods.Performance.nextDynamicScale(1.0, 0.7, 400, t);
+        check(Math.abs(down - 0.95) < 1e-9 && Math.abs(far - 0.9) < 1e-9 && Math.abs(floor - 0.7) < 1e-9
+                        && Math.abs(up - 0.85) < 1e-9 && Math.abs(stay - 0.85) < 1e-9 && Math.abs(top - 1.0) < 1e-9,
+                "Dynamic Resolution: steps down under the refresh rate (two steps when far under), up with room to spare, holds in between, stays within floor..100% ("
+                        + down + ", " + far + ", " + floor + ", " + up + ", " + stay + ", " + top + ")");
+        // Live: aim for 1000 FPS (no PC reaches it), so the scale must step down and settle on the floor.
+        ctx.runOnClient(c -> { var p = EvadeClient.modules.get(P); p.dynamicResolution.set(true); p.renderScale.set(70.0); p.dynamicForTest(true, 1000); });
+        ctx.waitTicks(60 + 20 * 8);
+        String state = ctx.computeOnClient(c -> EvadeClient.modules.get(P).dynamicStateForTest());
+        ctx.runOnClient(c -> EvadeClient.modules.get(P).dynamicForTest(false, 0));
+        double[] r = ctx.computeOnClient(c -> new double[]{EvadeClient.modules.get(P).dynamicScaleForTest(),
+                net.evadeclient.util.RenderScale.scaledFramebuffer() == null ? 0 : net.evadeclient.util.RenderScale.scaledFramebuffer().width,
+                c.getWindow().getWidth()});
+        check(Math.abs(r[0] - 0.7) < 1e-6 && Math.abs(r[1] - r[2] * 0.7) <= 2,
+                "Dynamic Resolution: a game under its target settles on the Render Scale floor (" + r[0] + ", " + (int) r[1] + " of " + (int) r[2] + " px; " + state + ")");
+        ctx.runOnClient(c -> { var p = EvadeClient.modules.get(P); p.renderScale.set(100.0); p.dynamicResolution.set(false); });
+        ctx.waitTicks(5);
     }
 
     /** Fullbright really lights the picture (with Sodium, BadOptimizations and the other FPS mods loaded). */
@@ -2348,6 +2465,31 @@ public class EvadeClientGameTest implements FabricClientGameTest {
         // Benchmark: the maths, then a real 5-second run (the camera turns a full circle in singleplayer).
         var r = net.evadeclient.util.Benchmark.compute(new float[]{10, 10, 10, 10, 10, 10, 10, 10, 10, 20}, 1, "test");
         check(Math.abs(r.avgFps() - 1000.0 / 11) < 0.5 && Math.abs(r.low1() - 50) < 0.5, "Benchmark computes average FPS and 1% low");
+        // A chat line from another thread (voice chat's mic errors do this) is moved to the render thread.
+        String offLine = "Evade off-thread chat check " + System.nanoTime();
+        Throwable[] offErr = new Throwable[1];
+        Thread off = new Thread(() -> {
+            try {
+                net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+                mc.gui.getChat().addMessage(net.minecraft.network.chat.Component.literal(offLine));
+            }
+            catch (Throwable t) { offErr[0] = t; }
+        }, "evade-offthread-chat");
+        off.start();
+        try { off.join(5000); } catch (InterruptedException ignored) { }
+        ctx.waitTicks(3);
+        boolean offShown = ctx.computeOnClient(c -> net.evadeclient.chat.ChatLines.lastReceived.equals(offLine) && net.evadeclient.chat.ChatLines.lastReceivedOnRenderThread);
+        check(offErr[0] == null && offShown, "Chat: a line added from another thread is shown, laid out on the render thread (" + offErr[0] + ")");
+        var st = net.evadeclient.util.Benchmark.stutter(new float[]{10, 10, 30, 10, 10, 40, 10, 10},
+                new boolean[]{false, false, false, true, false, false, false, false}, 5, 12);
+        java.util.Map<String, net.evadeclient.util.Benchmark.Result> picks = new java.util.LinkedHashMap<>();
+        picks.put("Quality", new net.evadeclient.util.Benchmark.Result(94, 45, 30, 20, 940, 10, ""));
+        picks.put("Balanced", new net.evadeclient.util.Benchmark.Result(98, 48, 30, 20, 980, 10, ""));
+        picks.put("Max FPS", new net.evadeclient.util.Benchmark.Result(114, 39, 30, 20, 1140, 10, ""));
+        String pick = net.evadeclient.util.BenchmarkAll.recommend(picks, 60);
+        String why = net.evadeclient.util.BenchmarkAll.whyNotFaster(picks, pick);
+        check(st.spikes() == 2 && st.inGc() == 1 && st.describe().contains("50%") && "Quality".equals(pick) && why.contains("Balanced is only 4%"),
+                "Benchmark: slow frames are split into memory clean-up and other, and the pick explains a slightly faster mode (" + st + ", " + why + ")");
         check(ctx.computeOnClient(c -> net.evadeclient.util.Benchmark.start(5)), "Benchmark starts in a world");
         ctx.waitTicks(160);
         var res = ctx.computeOnClient(c -> net.evadeclient.util.Benchmark.last());

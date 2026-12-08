@@ -60,6 +60,7 @@ public abstract class ChatHudMixin {
     //$$ @WrapMethod(method = ADD_MESSAGE)
     //$$ private void evade$betterChat(Component received, MessageSignature signature, net.minecraft.client.multiplayer.chat.GuiMessageSource source,
     //$$                               GuiMessageTag indicator, Operation<Void> original) {
+    //$$     if (evade$offThread(() -> evade$betterChat(received, signature, source, indicator, original))) return;
     //$$     net.minecraft.client.multiplayer.chat.GuiMessageSource prev = evade$source;
     //$$     evade$source = source;
     //$$     try {
@@ -76,6 +77,7 @@ public abstract class ChatHudMixin {
     //#else
     @WrapMethod(method = ADD_MESSAGE)
     private void evade$betterChat(Component received, MessageSignature signature, GuiMessageTag indicator, Operation<Void> original) {
+        if (evade$offThread(() -> evade$betterChat(received, signature, indicator, original))) return;
         evade$betterChat0(received, signature, indicator, original);
     }
 
@@ -84,6 +86,18 @@ public abstract class ChatHudMixin {
         original.call(m, s, t);
     }
     //#endif
+
+    /**
+     * A chat line added from another thread (some mods report errors from their own threads) is moved to the render
+     * thread: laying it out bakes font glyphs on the GPU, which crashes or corrupts a frame when done mid-render.
+     */
+    @Unique
+    private static boolean evade$offThread(Runnable again) {
+        net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+        if (mc == null || mc.isSameThread()) return false;
+        mc.execute(again);
+        return true;
+    }
 
     @Unique
     private void evade$betterChat0(Component received, MessageSignature signature, GuiMessageTag indicator, Operation<Void> original) {

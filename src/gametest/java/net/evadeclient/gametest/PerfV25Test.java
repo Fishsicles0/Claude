@@ -543,6 +543,7 @@ public final class PerfV25Test {
                     Performance p = EvadeClient.modules.get(Performance.class);
                     p.renderScale.set((double) cfg.scale());
                     p.upscale.set(cfg.upscale());
+                    p.dynamicResolution.set(false); // a fixed scale, so each row measures what it names
                 });
                 ctx.waitTicks(5);
                 long scaledBefore = ctx.computeOnClient(c -> RenderScale.scaledFrames());

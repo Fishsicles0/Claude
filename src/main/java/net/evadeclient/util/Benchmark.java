@@ -27,10 +27,30 @@ public final class Benchmark {
     private static boolean spin;
     private static float startYaw;
     private static Result last;
+    private static Stutter lastStutter;
+    private static boolean[] gcFrame;
+    private static long gcCount, gcTimeStart, allocStart;
     /** Set by {@link BenchmarkAll}: results go to bench.txt but not to chat (it reports them all at the end). */
     private static boolean quiet;
 
     public record Result(double avgFps, double low1, double low01, double minFps, int frames, double seconds, String setup) {}
+
+    /**
+     * Where the slow frames came from: {@code spikes} frames took over twice the median frame time, {@code inGc} of
+     * them while Java was cleaning up memory (a garbage collection finished in that frame). {@code gcMs} is the
+     * collectors' own pause total over the run, {@code allocMbPerSec} what the render thread allocated.
+     */
+    public record Stutter(int spikes, int inGc, double gcMs, double allocMbPerSec, String gcName) {
+        /** One chat line, with what to try when the cause is clear. */
+        public String describe() {
+            if (spikes == 0) return "§7Stutter: none (no frame took twice the normal time).";
+            int pct = Math.round(100f * inGc / spikes);
+            String why = pct >= 50 ? " §fMostly Java memory clean-up: the launcher's ZGC memory preset smooths this out."
+                    : " §fMostly not memory: usually new chunks or busy servers; a lower Render Distance helps.";
+            return String.format(Locale.ROOT, "§7Stutter: §e%d§7 slow frames, §e%d%%§7 during memory clean-up (%s, %.0f ms paused); render thread allocates %.0f MB/s.%s",
+                    spikes, pct, gcName, gcMs, allocMbPerSec, why);
+        }
+    }
 
     private Benchmark() {}
 
@@ -46,7 +66,11 @@ public final class Benchmark {
         Minecraft mc = Minecraft.getInstance();
         if (running() || mc.player == null || mc.level == null) return false;
         frames = new float[MAX_FRAMES];
+        gcFrame = new boolean[MAX_FRAMES];
         count = 0;
+        gcCount = gcCount();
+        gcTimeStart = gcTime();
+        allocStart = allocated();
         durationNanos = Math.max(5, Math.min(120, seconds)) * 1_000_000_000L;
         startNanos = System.nanoTime();
         spin = turn && mc.isLocalServer();
@@ -65,7 +89,12 @@ public final class Benchmark {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.level == null) { cancel(); CommandManager.print("§cBenchmark stopped: you left the world."); return; }
         long elapsed = System.nanoTime() - startNanos;
-        if (count < MAX_FRAMES) frames[count++] = ms;
+        long gc = gcCount();
+        if (count < MAX_FRAMES) {
+            gcFrame[count] = gc != gcCount;
+            frames[count++] = ms;
+        }
+        gcCount = gc;
         if (spin) mc.player.setYRot(startYaw + 360f * (float) Math.min(1.0, elapsed / (double) durationNanos));
         BenchmarkScene.onFrame(elapsed, durationNanos);
         if (elapsed >= durationNanos) finish(elapsed / 1e9);
@@ -73,10 +102,14 @@ public final class Benchmark {
 
     private static void finish(double seconds) {
         float[] f = Arrays.copyOf(frames, count);
+        boolean[] g = Arrays.copyOf(gcFrame, count);
         frames = null;
+        gcFrame = null;
         if (f.length < 10) { CommandManager.print("§cBenchmark: too few frames to measure."); return; }
         Result r = compute(f, seconds, setup());
-        if (!quiet) report(r, last);
+        long alloc = allocated();
+        lastStutter = stutter(f, g, gcTime() - gcTimeStart, alloc < 0 || allocStart < 0 ? 0 : (alloc - allocStart) / 1048576.0 / seconds);
+        if (!quiet) { report(r, last); CommandManager.print(lastStutter.describe()); }
         save(r);
         last = r;
     }
@@ -89,6 +122,48 @@ public final class Benchmark {
         for (float v : ms) total += v;
         double avg = ms.length / (total / 1000.0);
         return new Result(avg, lowFps(sorted, 0.01), lowFps(sorted, 0.001), 1000.0 / sorted[sorted.length - 1], ms.length, seconds, setup);
+    }
+
+    /** Counts frames over twice the median and how many of them saw a garbage collection finish. */
+    public static Stutter stutter(float[] ms, boolean[] gc, double gcMs, double allocMbPerSec) {
+        float[] sorted = ms.clone();
+        Arrays.sort(sorted);
+        float limit = sorted[sorted.length / 2] * 2f;
+        int spikes = 0, inGc = 0;
+        for (int i = 0; i < ms.length; i++) {
+            if (ms[i] <= limit) continue;
+            spikes++;
+            // A collection that ends in the next frame paused this one too.
+            if (gc[i] || (i + 1 < gc.length && gc[i + 1])) inGc++;
+        }
+        return new Stutter(spikes, inGc, gcMs, allocMbPerSec, gcName());
+    }
+
+    private static long gcCount() {
+        long n = 0;
+        for (var b : java.lang.management.ManagementFactory.getGarbageCollectorMXBeans()) n += Math.max(0, b.getCollectionCount());
+        return n;
+    }
+
+    private static long gcTime() {
+        long n = 0;
+        for (var b : java.lang.management.ManagementFactory.getGarbageCollectorMXBeans()) n += Math.max(0, b.getCollectionTime());
+        return n;
+    }
+
+    private static String gcName() {
+        var beans = java.lang.management.ManagementFactory.getGarbageCollectorMXBeans();
+        String n = beans.isEmpty() ? "?" : beans.get(0).getName();
+        return n.startsWith("ZGC") ? "ZGC" : n.startsWith("G1") ? "G1" : n.startsWith("Shenandoah") ? "Shenandoah" : n;
+    }
+
+    /** Bytes the render thread has allocated so far, or -1 where the JVM can't say. */
+    private static long allocated() {
+        try {
+            if (java.lang.management.ManagementFactory.getThreadMXBean() instanceof com.sun.management.ThreadMXBean t)
+                return t.getCurrentThreadAllocatedBytes();
+        } catch (Throwable ignored) { }
+        return -1;
     }
 
     private static double lowFps(float[] sorted, double fraction) {
@@ -136,4 +211,7 @@ public final class Benchmark {
 
     /** The last result this session (for tests and the profiler). */
     public static Result last() { return last; }
+
+    /** Where the last run's slow frames came from. */
+    public static Stutter lastStutter() { return lastStutter; }
 }

@@ -42,6 +42,26 @@ float cloudShape(vec2 p) { return cloudNoise(p) * 0.667 + cloudNoise(p * 2.03 + 
 float cloudShape(vec2 p) { return fbm2(p); }
 #endif
 
+/* Cloud shadows: how much of the sun/moon light the clouds let through at a world position (1 = clear sky above).
+ * One lookup of the cloud shape where the ray towards the light crosses the cloud layer, so cloud shadows drift
+ * across the land with the clouds you see. Only ever darkens direct light. */
+float cloudShadow(vec3 worldPos) {
+    vec3 l = lightDirWorld();
+    if (l.y < 0.06) return 1.0;
+#if CLOUD_MODE == 3
+    float t = (CLOUD_ALTITUDE + CLOUD_THICKNESS * 0.45 - worldPos.y) / l.y;
+    vec2 q = (worldPos.xz + l.xz * t + cloudWind()) * 0.005;
+    float d = saturate((fbm2(q + 0.16) * 0.75 + 0.125 - (1.0 - coverageNow())) * 3.5);
+#else
+    float t = (CLOUD_ALTITUDE - worldPos.y) / l.y;
+    vec2 p = (worldPos.xz + l.xz * t + cloudWind()) * 0.006;
+    float cov = coverageNow();
+    float d = smoothstep(1.0 - cov, 1.0 - cov + 0.28, cloudShape(p));
+#endif
+    // Softer at low sun (light crosses more sky), and lighter overall so the land never goes flat.
+    return 1.0 - d * 0.72 * smoothstep(0.06, 0.3, l.y);
+}
+
 #if CLOUD_MODE == 1 || CLOUD_MODE == 2
 vec4 drawClouds(vec3 dir, vec3 eye) {
     float planeY = CLOUD_ALTITUDE - eye.y;

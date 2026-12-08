@@ -190,7 +190,7 @@ public class Scoreboard extends HudElementModule {
      */
     public int[] flowObstacle() {
         var win = mc.getWindow();
-        if (win == null || mc.options.hideGui) return null;
+        if (win == null || net.evadeclient.util.GameUi.hudHidden()) return null;
         float k = Hud.scale();
         int gw = win.getGuiScaledWidth(), gh = win.getGuiScaledHeight();
         int sw = Math.round(gw / k), sh = Math.round(gh / k);

@@ -39,7 +39,7 @@ vec3 applyFog(vec3 color, vec3 viewPos, bool isSky) {
         if (!isSky) {
             vec3 worldPos = viewToPlayer(viewPos) + cameraPosition;
             float heightFalloff = exp(-max(worldPos.y - 62.0, 0.0) / 48.0);
-            float density = 0.0011 * FOG_DENSITY * (1.0 + rainStrength * 4.0) * heightFalloff;
+            float density = 0.0011 * FOG_AMOUNT * (1.0 + rainStrength * 4.0) * heightFalloff;
             float f = 1.0 - exp(-dist * density);
             // In caves the haze takes the colour of the dark, not the sky.
             vec3 fogCol = hazeColor(worldDir) * eyeSkyAccess();
@@ -53,7 +53,7 @@ vec3 applyFog(vec3 color, vec3 viewPos, bool isSky) {
     } else if (hasCeiling) {
         vec3 fogCol = toLinear(fogColor) * 0.9;
 #ifdef NETHER_HAZE
-        float f = 1.0 - exp(-dist * 0.010 * FOG_DENSITY);
+        float f = 1.0 - exp(-dist * 0.010 * FOG_AMOUNT);
 #else
         float f = 0.0;
 #endif
@@ -61,7 +61,7 @@ vec3 applyFog(vec3 color, vec3 viewPos, bool isSky) {
         color = mix(color, fogCol, f);
     } else {
         vec3 fogCol = vec3(0.016, 0.010, 0.024);
-        float f = isSky ? 0.0 : max(1.0 - exp(-dist * 0.0035 * FOG_DENSITY), smoothstep(far * 0.7, far, dist));
+        float f = isSky ? 0.0 : max(1.0 - exp(-dist * 0.0035 * FOG_AMOUNT), smoothstep(far * 0.7, far, dist));
         color = mix(color, fogCol, f);
     }
 

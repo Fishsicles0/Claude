@@ -11,6 +11,7 @@
 #define EVADE_LIGHTING
 
 uniform sampler2D lightmap;
+#include "/lib/coloredlight.glsl"
 
 // Warm torch colour: whiter close to the source, deeper orange as it fades. Luminance ~1.
 vec3 blockLightTint(float level) {
@@ -20,6 +21,7 @@ vec3 blockLightTint(float level) {
 
 struct LightInputs {
     vec2  lm;          // lightmap coordinates exactly as the game passes them (block, sky)
+    vec3  playerPos;   // position relative to the camera (for coloured light)
     vec3  normal;      // world-space normal
     float NdotL;       // dot(normal, light direction), may be negative
     vec3  shadow;      // light visibility from the shadow map (1 if no shadows)
@@ -27,6 +29,10 @@ struct LightInputs {
     vec3  directCol;   // directLightColor()
     vec3  ambientCol;  // ambientLightColor()
 };
+
+// Share of the last surfaceLight() result that is ambient (sky ambient, the light-level-0 floor and most block
+// light), 0..1: the part screen-space ambient occlusion may darken. Direct sun/moon light is left alone.
+float lightAmbientShare = 1.0;
 
 vec3 surfaceLight(LightInputs li) {
     const float LM0 = 1.0 / 32.0;
@@ -37,9 +43,19 @@ vec3 surfaceLight(LightInputs li) {
     vec3 blockOnly = max(blockL - floorL, 0.0);
 #ifdef WARM_BLOCKLIGHT
     float blockLevel = saturate((li.lm.x - LM0) * 16.0 / 15.0);
-    blockOnly = luma(blockOnly) * blockLightTint(blockLevel);
+    vec3 tint = blockLightTint(blockLevel);
+#else
+    vec3 tint = blockOnly / max(luma(blockOnly), 1e-4);
 #endif
+#ifdef COLORED_LIGHT_ON
+    // The colour of the light that reached this spot (half a block out from the surface, so a wall picks up the
+    // light in front of it). Fades back to the warm tint where the spread light is weak or missing.
+    vec4 cl = coloredLightAt(li.playerPos + li.normal * 0.5);
+    tint = mix(tint, cl.rgb, smoothstep(0.02, 0.25, cl.a) * 0.9);
+#endif
+    blockOnly = luma(blockOnly) * tint;
     vec3 light = floorL + blockOnly;
+    float ambientPart = luma(floorL) + 0.6 * luma(blockOnly);
 
     if (isOverworld()) {
         float skyEnergy = max(luma(skyL) - luma(floorL), 0.0);
@@ -48,9 +64,13 @@ vec3 surfaceLight(LightInputs li) {
         float upness = li.foliage > 0.5 ? 0.6 : li.normal.y;
         vec3 ambient = li.ambientCol * (0.42 + 0.18 * upness + 0.04 * li.normal.x);
         light += skyEnergy * (direct + ambient);
+        ambientPart += skyEnergy * luma(ambient);
     } else {
-        light += max(skyL - floorL, 0.0); // Nether/End: keep vanilla exactly
+        vec3 skyOnly = max(skyL - floorL, 0.0);
+        light += skyOnly; // Nether/End: keep vanilla exactly
+        ambientPart += luma(skyOnly);
     }
+    lightAmbientShare = saturate(ambientPart / max(luma(light), 1e-4));
     return light;
 }
 

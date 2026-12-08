@@ -121,6 +121,10 @@ flat in vec3 directCol;
 flat in vec3 ambientCol;
 
 #include "/lib/lighting.glsl"
+#if defined CLOUD_SHADOWS && CLOUD_MODE >= 1 && !defined NO_SHADOW_LOOKUP
+#define USE_CLOUD_SHADOWS
+#include "/lib/clouds.glsl"
+#endif
 #ifdef PROG_WATER
 #include "/lib/waves.glsl"
 #endif
@@ -134,13 +138,25 @@ layout(location = 2) out vec4 outWater;   // rgb: water tint, a: sky light level
 /* RENDERTARGETS: 0,1 */
 layout(location = 0) out vec4 outColor;
 layout(location = 1) out vec4 outSurface; // cleared so composite never treats the hand as water
+#elif (defined PROG_TERRAIN || defined PROG_ENTITIES) && AMBIENT_OCCLUSION > 0
+/* RENDERTARGETS: 0,4 */
+layout(location = 0) out vec4 outColor;
+layout(location = 1) out vec4 outAmbient; // r: share of the light that ambient occlusion may darken (deferred.fsh)
 #else
 /* RENDERTARGETS: 0 */
 layout(location = 0) out vec4 outColor;
 #endif
 
 // Light visibility at this fragment; fades into a sky-light based guess past the shadow distance.
+vec3 shadowVisibilityNoClouds(float NdotL, bool foliage);
 vec3 shadowVisibility(float NdotL, bool foliage) {
+    vec3 v = shadowVisibilityNoClouds(NdotL, foliage);
+#ifdef USE_CLOUD_SHADOWS
+    if (isOverworld() && luma(v) > 0.0) v *= cloudShadow(playerPos + cameraPosition);
+#endif
+    return v;
+}
+vec3 shadowVisibilityNoClouds(float NdotL, bool foliage) {
 #if defined SHADOWS && !defined NO_SHADOW_LOOKUP
     if (!isOverworld() || (NdotL <= 0.0 && !foliage)) return vec3(0.0);
     float dist = length(playerPos);
@@ -195,9 +211,20 @@ void main() {
 #endif
 
     vec3 lin = toLinear(albedo.rgb);
+#if defined RAIN_WETNESS && (defined PROG_TERRAIN || defined PROG_ENTITIES)
+    if (wetness > 0.001 && isOverworld()) {
+        // Out in the rain (open sky above, facing up more than down): darker and a little more saturated, like
+        // soaked stone, soil and wood. Sheltered or downward faces stay dry. Only darkens: never shows more.
+        float open = smoothstep(0.86, 0.95, lm.y) * saturate(n.y * 0.6 + 0.55);
+        float wet = wetness * open * (foliage ? 0.5 : 1.0);
+        float l = luma(lin);
+        lin = mix(lin, max(mix(vec3(l), lin, 1.25), 0.0) * 0.62, wet * 0.8);
+    }
+#endif
 
     LightInputs li;
     li.lm = lm;
+    li.playerPos = playerPos;
     li.normal = n;
     li.NdotL = NdotL;
     li.foliage = foliage ? 1.0 : 0.0;
@@ -226,7 +253,7 @@ void main() {
 #endif
 
 #if defined PROG_TERRAIN && defined EMISSIVE_BLOCKS
-    if (matId == EMISSIVE_ID || matId == LAVA_ID) {
+    if (isEmitterId(matId) || matId == LAVA_ID) {
         // Only the bright texels glow (the flame of a torch, not its stick). Colour comes from the texture itself.
         float mask = matId == LAVA_ID ? 1.0 : smoothstep(0.45, 0.85, max(albedo.r, max(albedo.g, albedo.b)));
         color += lin * mask * 3.0 * EMISSIVE_STRENGTH;
@@ -247,6 +274,14 @@ void main() {
     outSurface = vec4(0.0);
 #else
     outColor = vec4(color, albedo.a);
+  #if (defined PROG_TERRAIN || defined PROG_ENTITIES) && AMBIENT_OCCLUSION > 0
+    // Emissive texels (torch flames, lava) are never darkened.
+    float emissive = 0.0;
+    #if defined PROG_TERRAIN && defined EMISSIVE_BLOCKS
+    if (isEmitterId(matId) || matId == LAVA_ID) emissive = 1.0;
+    #endif
+    outAmbient = vec4(lightAmbientShare * (1.0 - emissive), 0.0, 0.0, albedo.a);
+  #endif
 #endif
 }
 

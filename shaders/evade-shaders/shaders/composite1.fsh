@@ -30,7 +30,7 @@ void main() {
     float noise = ignAnimated(gl_FragCoord.xy, frameCounter);
     float stepLen = len / float(VL_SAMPLES);
     bool water = isEyeInWater == 1;
-    float sigma = water ? 0.06 : (0.0045 + rainStrength * 0.008) * FOG_DENSITY;
+    float sigma = water ? 0.06 : (0.0045 + rainStrength * 0.008) * FOG_AMOUNT;
     vec3 origin = gbufferModelViewInverse[3].xyz;
     float lit = 0.0, trans = 1.0;
     for (int i = 0; i < VL_SAMPLES; i++) {

@@ -96,8 +96,9 @@ public abstract class GameRendererMixin {
     private void evade$motionBlur(CallbackInfo ci) {
         boolean drawn = evade$worldDrawn;
         evade$worldDrawn = false;
-        if (drawn && !mainCamera.isPanoramicMode()) MotionBlur.afterWorld(resourcePool);
-        else MotionBlur.afterWorld(null);
+        boolean world = drawn && !mainCamera.isPanoramicMode();
+        net.evadeclient.module.visuals.ColorGrading.afterWorld(world ? resourcePool : null);
+        MotionBlur.afterWorld(world ? resourcePool : null);
     }
 
     /** Clips: grab the finished frame (world, HUD and screens) for the instant-replay buffer. */
