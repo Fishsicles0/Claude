@@ -35,6 +35,20 @@ public final class Keys {
     }
 
     /** Shift, Control, Alt or Super, left or right. */
+    /**
+     * Whether a key event came with Ctrl (Cmd on macOS): its modifier bits, or the Ctrl keys held right now (some
+     * input paths, such as automation, deliver the key without the modifier bits).
+     */
+    public static boolean ctrl(int mods) {
+        if ((mods & (InputConstants.MOD_CONTROL | InputConstants.MOD_SUPER)) != 0) return true;
+        try {
+            return keyDown(GLFW.GLFW_KEY_LEFT_CONTROL) || keyDown(GLFW.GLFW_KEY_RIGHT_CONTROL)
+                    || (net.minecraft.util.Util.getPlatform() == net.minecraft.util.Util.OS.OSX && (keyDown(GLFW.GLFW_KEY_LEFT_SUPER) || keyDown(GLFW.GLFW_KEY_RIGHT_SUPER)));
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
+
     public static boolean isModifier(int key) {
         return key >= GLFW.GLFW_KEY_LEFT_SHIFT && key <= GLFW.GLFW_KEY_RIGHT_SUPER;
     }

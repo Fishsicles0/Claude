@@ -219,10 +219,7 @@ public class Performance extends Module {
     public final StatusSetting graphicsNow = add(new StatusSetting("Graphics", Performance::graphicsText, "detected")
             .describe("The graphics chip the game is running on, as Evade detected it."));
     public final StatusSetting benchScene = add((StatusSetting) new StatusSetting("Benchmark Scene", BenchmarkScene::status, "click: run")
-            .onClick(() -> {
-                if (BenchmarkScene.running()) BenchmarkScene.cancel();
-                else BenchmarkScene.start(BenchmarkScene.DEFAULT_SECONDS);
-            })
+            .onClick(BenchmarkScene::clickFromMenu)
             .describe("A repeatable test: a new world with a fixed seed and a 60 second camera flight, then a result card with your average FPS, 1% and 0.1% lows and a code to share. The world is deleted afterwards. Also: .bench scene"));
 
     private static final String[][] ADDONS = {

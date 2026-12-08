@@ -55,6 +55,15 @@ public final class Kit {
         public final StringBuilder text = new StringBuilder();
         public int caret;
         public long lastEdit;
+        /** Everything is selected (Ctrl+A, Ctrl+F on a filled search): the next key or character replaces it all. */
+        public boolean all;
+    }
+
+    /** Selects all of field {@code id}'s text (nothing happens to an empty field). */
+    public void selectAll(String id) {
+        TextState t = text(id);
+        t.all = t.text.length() > 0;
+        t.caret = t.text.length();
     }
 
     private final Map<String, Motion.Spring> springs = new HashMap<>();
@@ -397,6 +406,7 @@ public final class Kit {
     public boolean charTyped(int codePoint) {
         if (focused == null || !texts.containsKey(focused) || codePoint < 32) return false;
         TextState t = texts.get(focused);
+        if (t.all) { t.text.setLength(0); t.caret = 0; t.all = false; }
         t.text.insert(Math.min(t.caret, t.text.length()), Character.toChars(codePoint));
         t.caret = Math.min(t.text.length(), t.caret + Character.charCount(codePoint));
         t.lastEdit = now;

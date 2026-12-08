@@ -334,7 +334,8 @@ public final class ReplayRecorder {
         Thread t = new Thread(() -> {
             try {
                 ReplayFile.save(target, meta, snapshot);
-                mc.execute(() -> net.evadeclient.util.Notifications.push("Replay saved", target.getFileName().toString().replace("." + ReplayFile.EXT, ""), true));
+                mc.execute(() -> net.evadeclient.util.Notifications.push("Replay saved", target.getFileName().toString().replace("." + ReplayFile.EXT, "")
+                        + " · watch it in Replays on the title screen; render it to a video to add it to Evade Clips", true));
             } catch (IOException e) {
                 mc.execute(() -> net.evadeclient.util.Notifications.push("Replay not saved", String.valueOf(e.getMessage()), false));
             } finally {
