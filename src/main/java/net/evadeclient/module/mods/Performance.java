@@ -283,6 +283,8 @@ public class Performance extends Module {
     public static long itemLayersSkipped;
     /** Model part loops that reused their iterator (ModelPartLoopMixin; tests). */
     public static long modelLoopsReused;
+    /** Ambient block-effect lookups answered from this tick's per-biome answers (AmbientParticleCacheMixin; tests). */
+    public static long ambientLookupsReused;
 
     public static Performance active() {
         if (EvadeClient.modules == null) return null;

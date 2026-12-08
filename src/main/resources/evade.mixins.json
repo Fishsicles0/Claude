@@ -9,6 +9,7 @@
     "ParticleQuatMixin",
     "ItemLayerLazyMixin",
     "ModelPartLoopMixin",
+    "AmbientParticleCacheMixin",
     "NametagsStyleMixin",
     "NametagsShadowMixin",
     "ChatHudMixin",

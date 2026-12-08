@@ -295,6 +295,26 @@ public final class AllContentTest {
         check(skipped > 0, "Item states: empty hands and slots start with the shared placeholder layer, not a new one each frame (" + skipped + ")");
         long loops = ctx.computeOnClient(c -> Performance.modelLoopsReused);
         check(loops > 0, "Entity models: model parts walk their cubes and children with a reused iterator (" + loops + ")");
+        long ambient = ctx.computeOnClient(c -> Performance.ambientLookupsReused);
+        String sameAnswer = ctx.computeOnClient(c -> {
+            // The per-tick cache assumes the ambient particle list depends only on the noise biome: check that.
+            var level = c.level;
+            var center = c.player.blockPosition();
+            java.util.Map<Object, Object> byBiome = new java.util.IdentityHashMap<>();
+            java.util.Random r = new java.util.Random(7);
+            int checked = 0;
+            for (int i = 0; i < 4000; i++) {
+                var pos = center.offset(r.nextInt(129) - 64, r.nextInt(65) - 32, r.nextInt(129) - 64);
+                Object biome = level.getBiomeManager().getNoiseBiomeAtQuart(pos.getX() >> 2, pos.getY() >> 2, pos.getZ() >> 2);
+                Object v = level.environmentAttributes().getValue(net.minecraft.world.attribute.EnvironmentAttributes.AMBIENT_PARTICLES, pos);
+                Object prev = byBiome.putIfAbsent(biome, v);
+                if (prev != null && !prev.equals(v)) return "differs at " + pos.toShortString();
+                checked++;
+            }
+            return "ok " + checked + " spots, " + byBiome.size() + " biomes";
+        });
+        check(ambient > 0 && sameAnswer.startsWith("ok"),
+                "Ambient effects: block effects reuse this tick's per-biome particle list, same answer as vanilla (" + ambient + ", " + sameAnswer + ")");
     }
 
     private static int particleCount(net.minecraft.client.Minecraft c) {
