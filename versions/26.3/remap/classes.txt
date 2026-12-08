@@ -16,6 +16,7 @@ net/minecraft/client/GuiMessage net/minecraft/client/multiplayer/chat/GuiMessage
 net/minecraft/client/GuiMessageTag net/minecraft/client/multiplayer/chat/GuiMessageTag
 net/minecraft/client/gui/render/state/BlitRenderState net/minecraft/client/renderer/state/gui/BlitRenderState
 net/minecraft/client/gui/render/state/GuiElementRenderState net/minecraft/client/renderer/state/gui/GuiElementRenderState
+net/minecraft/client/gui/render/state/GlyphRenderState net/minecraft/client/renderer/state/gui/GlyphRenderState
 net/minecraft/client/gui/render/state/GuiRenderState net/minecraft/client/renderer/state/gui/GuiRenderState
 net/minecraft/client/gui/render/state/pip/PictureInPictureRenderState net/minecraft/client/renderer/state/gui/pip/PictureInPictureRenderState
 net/minecraft/client/renderer/state/BlockOutlineRenderState net/minecraft/client/renderer/state/level/BlockOutlineRenderState
