@@ -114,6 +114,10 @@ public class ModuleListHud extends HudElementModule {
         Component name, suffix;
         /** The same text laid out once per rebuild, so frames don't run the bidi reorder again (it allocates). */
         net.minecraft.util.FormattedCharSequence nameSeq, suffixSeq;
+        /** What the label was built from; an unchanged label isn't rebuilt (it is checked every tick). */
+        String builtName, builtSuffix;
+        Style builtStyle;
+        int builtCase;
         int nameW, textW, category;
         String sortName = "";
         /** In the list once animations finish (the mod is on and listed). */
@@ -427,6 +431,13 @@ public class ModuleListHud extends HudElementModule {
     }
 
     private void label(Row r, Font tr, Style style, String name, String suffix) {
+        int caseKey = java.util.Objects.hash(textCase.get(), suffixStyle.get());
+        if (r.nameSeq != null && java.util.Objects.equals(name, r.builtName) && java.util.Objects.equals(suffix, r.builtSuffix)
+                && style == r.builtStyle && caseKey == r.builtCase) return;
+        r.builtName = name;
+        r.builtSuffix = suffix;
+        r.builtStyle = style;
+        r.builtCase = caseKey;
         String shownName = applyCase(name);
         r.name = styled(shownName, style);
         r.nameW = tr.width(r.name);

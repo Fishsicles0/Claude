@@ -279,6 +279,8 @@ public class Performance extends Module {
 
     /** Particles drawn with one shared camera-facing rotation instead of a new one each (ParticleQuatMixin; tests). */
     public static long particleRotationsReused;
+    /** Item states that started with the shared empty first layer instead of a new one (ItemLayerLazyMixin; tests). */
+    public static long itemLayersSkipped;
 
     public static Performance active() {
         if (EvadeClient.modules == null) return null;

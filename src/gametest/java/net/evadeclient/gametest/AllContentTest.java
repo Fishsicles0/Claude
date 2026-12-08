@@ -291,6 +291,8 @@ public final class AllContentTest {
                 "Every block: break particles show for every block, and Performance only ever thins them (" + dustBy[0][0] + " -> " + dustBy[1][0] + ")");
         long reused = ctx.computeOnClient(c -> Performance.particleRotationsReused);
         check(reused > 0, "Particles: with Performance on, camera-facing particles share one rotation instead of a new one each frame (" + reused + ")");
+        long skipped = ctx.computeOnClient(c -> Performance.itemLayersSkipped);
+        check(skipped > 0, "Item states: empty hands and slots start with the shared placeholder layer, not a new one each frame (" + skipped + ")");
     }
 
     private static int particleCount(net.minecraft.client.Minecraft c) {
