@@ -964,3 +964,9 @@ details.rel-more[open] > summary { margin-bottom: 8px; }
 
 /* phone menu: Discord is the only extra link, full width */
 .mm-more { grid-template-columns: 1fr !important; }
+
+/* Clips page: the fine print under the buttons, folded away (it was seven lines of small grey text) */
+details.cta-more { max-width: 640px; margin: 6px auto 0; border: 0; font-size: 13px; text-align: left; }
+details.cta-more > summary { justify-content: center; gap: 8px; padding: 6px 0; font: 500 13px var(--body); color: var(--muted); }
+details.cta-more > summary::after { width: 18px; height: 18px; border-radius: 6px; background-size: 9px; }
+.page-hero details.cta-more p { margin: 6px auto 0; padding: 0; font-size: 13px; color: var(--faint); line-height: 1.6; max-width: 640px; }
