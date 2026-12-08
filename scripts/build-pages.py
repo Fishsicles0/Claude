@@ -1125,7 +1125,7 @@ def main() -> None:
         for f in sorted((OUT / "downloads").glob("*")):
             v = hashlib.sha256(f.read_bytes()).hexdigest()[:10]
             html_out = html_out.replace(f'href="/downloads/{f.name}"', f'href="/downloads/{f.name}?v={v}"')
-        out.write_text(responsive_imgs(html_out))
+        out.write_text(responsive_imgs(first_block_now(html_out)))
         print(f"built {out.relative_to(ROOT)}")
     mod_pages = write_mod_pages(mods, ver, keys)
     write_search_index(mods)
@@ -1310,6 +1310,20 @@ def half_copy(name: str) -> str | None:
         half = name[:-5] + "-half.webp"
         im.resize((im.width // 2, im.height // 2), Image.LANCZOS).save(OUT / "assets" / half, quality=82, method=6)
         return f"{half} {im.width // 2}w, /assets/{name} {im.width}w"
+
+
+def first_block_now(page_html: str) -> str:
+    """The first scroll-reveal block under a page title is on screen at load, and often the page's largest paint.
+    With the plain reveal it stayed invisible until site.js ran (about a second on a slow phone), so it gets "now":
+    it rises in with the title instead (site.css html.js .rv.now). Pages without a page-hero title are left alone."""
+    head = page_html.find('<header class="page-hero')
+    end = page_html.find("</header>", head)
+    if head < 0 or end < 0:
+        return page_html
+    m = re.compile(r'class="([^"]*\brv\b[^"]*)"').search(page_html, end)
+    if not m or "now" in m.group(1).split():
+        return page_html
+    return page_html[:m.start(1)] + m.group(1) + " now" + page_html[m.end(1):]
 
 
 def responsive_imgs(page_html: str) -> str:
