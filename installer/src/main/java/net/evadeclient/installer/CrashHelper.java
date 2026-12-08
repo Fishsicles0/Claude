@@ -101,6 +101,16 @@ final class CrashHelper {
                     + ", which isn't installed. Install it from Modrinth, or switch " + dep.group(1) + " off.", dep.group().strip(),
                     Fix.FIND_MOD, need, e != null ? e.file() : null, report, at);
         }
+        // ---- a mod that needs another mod in a different version (Dec 2026: Sodium Extra 0.9.5 wants Sodium 0.8.14 exactly)
+        Matcher wrong = Pattern.compile("(?i)Mod '([^']+)' \\(([a-z0-9_\\-]+)\\)[^\\n]*?requires [^\\n]*?of mod '([^']+)' \\(([a-z0-9_\\-]+)\\), "
+                + "but only the wrong version is present: ([^!\\s]+)").matcher(t);
+        if (wrong.find()) {
+            Mods.Entry e = byId(mods, wrong.group(2));
+            String have = wrong.group(5).split("\\+", 2)[0];
+            return new Diagnosis(wrong.group(1) + " doesn't work with " + wrong.group(3) + " " + have, wrong.group(1) + " needs a different "
+                    + wrong.group(3) + " than the one installed. Switch " + wrong.group(1) + " off for now; it works again once it has an update.",
+                    wrong.group().strip(), Fix.DISABLE_MOD, wrong.group(2), e != null ? e.file() : null, report, at);
+        }
         Matcher dep2 = Pattern.compile("(?i)Install ([^,\\n]+?), any version(?:,| or later)").matcher(t);
         if (lower.contains("incompatible mods found") && dep2.find()) {
             String need = dep2.group(1).strip();
