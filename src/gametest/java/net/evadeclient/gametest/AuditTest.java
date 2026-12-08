@@ -152,7 +152,7 @@ public final class AuditTest {
         oldPoses(ctx);
         replayPrune();
         worldEdit(ctx, sp);
-        untested(ctx);
+        untested(ctx, sp);
         settingsShots(ctx);
     }
 
@@ -407,7 +407,10 @@ public final class AuditTest {
     }
 
     /** The mods no test touched before: Speed (walking), Damage Tint (low health), Block Outline (a block in view). */
-    private static void untested(ClientGameTestContext ctx) {
+    private static void untested(ClientGameTestContext ctx, TestSingleplayerContext sp) {
+        // Open flat ground: earlier tests dig and build around the spawn (the full suite left the player in a pit at y -61).
+        sp.getServer().runCommand("tp @a 300.5 -60 300.5 0 10");
+        ctx.waitTicks(40);
         ctx.runOnClient(c -> {
             if (c.screen != null) EvadeClient.LOG.info("[gametest] AUDIT closing {} before the walk", c.screen.getClass().getSimpleName());
             c.setScreen(null); // a screen left open stops the walk (and pauses the world)
@@ -419,6 +422,9 @@ public final class AuditTest {
         ctx.getInput().holdKey(com.mojang.blaze3d.platform.InputConstants.KEY_W);
         ctx.waitTicks(40);
         double moving = ctx.computeOnClient(c -> EvadeClient.modules.get(net.evadeclient.module.hud.SpeedHud.class).speed());
+        ctx.runOnClient(c -> EvadeClient.LOG.info("[gametest] AUDIT walk: speed {}, paused {}, screen {}, W down {}, forward {}, pos {}, alive {}, mode {}",
+                EvadeClient.modules.get(net.evadeclient.module.hud.SpeedHud.class).speed(), c.isPaused(), c.screen, c.options.keyUp.isDown(),
+                c.player.input.getMoveVector(), c.player.position(), c.player.isAlive(), c.gameMode == null ? null : c.gameMode.getPlayerMode()));
         ctx.getInput().releaseKey(com.mojang.blaze3d.platform.InputConstants.KEY_W);
         ctx.waitTicks(30);
         double still = ctx.computeOnClient(c -> EvadeClient.modules.get(net.evadeclient.module.hud.SpeedHud.class).speed());
