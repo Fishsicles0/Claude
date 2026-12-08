@@ -82,6 +82,7 @@ LAYOUT = """<!doctype html>
     </div>
     <div class="nav-right">
       <a href="/changelog" class="nav-ver" title="What's new in v{version}">v{version}</a>
+      <button class="nav-search" type="button" id="searchBtn" aria-label="Search the site" aria-keyshortcuts="Control+K Meta+K" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="nav-search-k" aria-hidden="true">Ctrl K</span></button>
       <a href="/download" class="btn btn-red btn-sm">Download</a>
       <button class="burger" id="burger" aria-label="Open menu" aria-expanded="false" aria-controls="mobileMenu"><span></span></button>
     </div>
@@ -89,6 +90,7 @@ LAYOUT = """<!doctype html>
   <div class="mobile-menu" id="mobileMenu">
 {mobile_links}
     <div class="mm-more">
+      <button type="button" class="mm-search" data-open-search>Search the site</button>
       <a href="/discord">Discord</a>
     </div>
     <a href="/download" class="btn btn-red btn-lg mm-dl">Download Evade</a>
@@ -1071,7 +1073,44 @@ def main() -> None:
             html_out = html_out.replace(f'href="/downloads/{f.name}"', f'href="/downloads/{f.name}?v={v}"')
         out.write_text(responsive_imgs(html_out))
         print(f"built {out.relative_to(ROOT)}")
+    write_search_index(mods)
     write_seo_files(ver)
+
+
+def write_search_index(mods: list) -> None:
+    """site/assets/search.json for the site search (Ctrl+K or the magnifier in the menu bar): every section, FAQ
+    answer and release on the built pages, and every mod with its settings. Read from the built pages, so it always
+    matches what's on them."""
+    def text(h):
+        return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", h))).strip()
+    out = []
+    for f in sorted(OUT.glob("*.html")):
+        if f.stem in ("404", "shop-terms"):
+            continue
+        doc = f.read_text()
+        main = doc.split('<main id="main">', 1)[-1].split("</main>", 1)[0]
+        page_title = "Home" if f.stem == "index" else text(re.search(r"<title>(.*?)</title>", doc).group(1)).replace(" · Evade Client", "")
+        url = "/" if f.stem == "index" else "/" + f.stem
+        h1 = re.search(r"<h1[^>]*>(.*?)</h1>", main, re.S)
+        lead = re.search(r"<h1[^>]*>.*?</h1>\s*<p[^>]*>(.*?)</p>", main, re.S)
+        out.append({"t": page_title, "p": "Page", "u": url,
+                    "x": text((h1.group(1) if h1 else "") + " " + (lead.group(1) if lead else ""))[:220]})
+        starts = list(re.finditer(r'<(div|details|article|section)\b[^>]*\bid="([^"]+)"[^>]*>', main))
+        for i, m in enumerate(starts):
+            chunk = main[m.end(): starts[i + 1].start() if i + 1 < len(starts) else len(main)]
+            head = re.search(r"<(h2|h3|summary)[^>]*>(.*?)</\1>", chunk, re.S)
+            if not head or m.group(2) in ("grid", "shopGrid", "storeFront", "main"):
+                continue
+            title = text(head.group(2))
+            body = text(chunk[head.end():])
+            if not title or len(body) < 20:
+                continue
+            out.append({"t": title, "p": page_title, "u": f"{url}#{m.group(2)}", "x": body[:220]})
+    for m in mods:
+        out.append({"t": m["name"], "p": "Mod · " + m["cat"], "u": "/features#m=" + m["name"].replace(" ", "%20"),
+                    "x": m["desc"], "k": " ".join(s["name"] for s in m.get("settings", []))[:400]})
+    (OUT / "assets" / "search.json").write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")))
+    print(f"search.json: {len(out)} entries")
 
 
 HALF_MIN = 1400  # screenshots at least this wide get a half-width copy (NAME-half.webp)

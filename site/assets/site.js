@@ -48,6 +48,77 @@ if (secNav && "IntersectionObserver" in window) {
   targets.forEach(t => spy.observe(t));
 }
 
+// ---------- site search: Ctrl+K / Cmd+K (or "/" where the page has no search of its own), or the magnifier in the
+// menu bar. Pages, Docs sections, FAQ answers, releases and every mod with its settings, from /assets/search.json
+// (written by build-pages.py from the built pages), loaded the first time search opens.
+const searchBtn = one("#searchBtn");
+let searchIndex = null, searchDlg = null;
+const norm = t => String(t).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+const openSearch = () => {
+  if (!searchDlg) {
+    searchDlg = document.createElement("dialog");
+    searchDlg.className = "site-search";
+    searchDlg.setAttribute("aria-label", "Search evadeclient.com");
+    searchDlg.innerHTML = `<div class="ss-box"><label class="ss-field"><span class="sr-only">Search the site</span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input type="search" placeholder="Search mods, settings, docs, FAQ…" autocomplete="off" spellcheck="false" enterkeyhint="go" role="combobox" aria-expanded="true" aria-controls="ssList" aria-autocomplete="list"></label>
+      <ul class="ss-list" id="ssList" role="listbox" aria-label="Results"></ul>
+      <p class="ss-foot"><span><b>↑</b><b>↓</b> to move · <b>Enter</b> to open · <b>Esc</b> to close</span><span class="ss-count" aria-live="polite"></span></p></div>`;
+    document.body.append(searchDlg);
+    const input = one("input", searchDlg), list = one(".ss-list", searchDlg), count = one(".ss-count", searchDlg);
+    let hits = [], at = 0;
+    const draw = () => {
+      list.innerHTML = hits.map((h, i) => `<li role="option" id="ss${i}" aria-selected="${i === at}"><a href="${esc(h.u)}"><b>${esc(h.t)}</b><small>${esc(h.p)}</small><span>${esc(h.x)}</span></a></li>`).join("")
+        || `<li class="ss-none">${searchIndex ? (input.value.trim() ? "Nothing found. Try another word, or ask in the <a href='/discord'>Discord</a>." : "Type to search every page, mod and setting.") : "Loading…"}</li>`;
+      input.setAttribute("aria-activedescendant", hits.length ? "ss" + at : "");
+      count.textContent = input.value.trim() && searchIndex ? `${hits.length}${hits.length === 12 ? "+" : ""} result${hits.length === 1 ? "" : "s"}` : "";
+      const cur = one(`#ss${at}`, list); if (cur) cur.scrollIntoView({ block: "nearest" });
+    };
+    const find = () => {
+      const words = norm(input.value).split(/\s+/).filter(Boolean);
+      at = 0;
+      if (!words.length || !searchIndex) { hits = []; return draw(); }
+      hits = searchIndex.map(e => {
+        let score = 0;
+        for (const w of words) {
+          const t = e.nt.indexOf(w);
+          if (t === 0) score += 12; else if (t > 0) score += e.nt[t - 1] === " " ? 8 : 5;
+          else if (e.nk.includes(w)) score += 3; else if (e.nx.includes(w)) score += 2; else return null;
+        }
+        if (e.nt === words.join(" ")) score += 20;
+        return { e, score: score + (e.p === "Page" ? 2 : 0) };
+      }).filter(Boolean).sort((a, b) => b.score - a.score).slice(0, 12).map(h => h.e);
+      draw();
+    };
+    input.addEventListener("input", find);
+    input.addEventListener("keydown", e => {
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); if (hits.length) { at = (at + (e.key === "ArrowDown" ? 1 : -1) + hits.length) % hits.length; draw(); } }
+      else if (e.key === "Enter" && hits[at]) { e.preventDefault(); searchDlg.close(); location.href = hits[at].u; }
+    });
+    searchDlg.addEventListener("click", e => { if (e.target === searchDlg) searchDlg.close(); else if (e.target.closest("a")) searchDlg.close(); });
+    searchDlg.addEventListener("close", () => { if (searchBtn && searchBtn.offsetParent) searchBtn.focus(); });
+    fetch("/assets/search.json", { cache: "no-cache" }) // revalidated each time (a 304 when unchanged): it follows the pages, not site.js
+      .then(r => r.json()).then(d => { searchIndex = d.map(e => ({ ...e, nt: norm(e.t), nx: norm(e.x || ""), nk: norm(e.k || "") })); find(); })
+      .catch(() => { searchIndex = []; draw(); });
+    searchDlg.find = find;
+  }
+  if (navEl && navEl.classList.contains("open") && burger) burger.click();
+  searchDlg.showModal();
+  const input = one("input", searchDlg);
+  input.select();
+  searchDlg.find();
+};
+if (searchBtn) {
+  searchBtn.addEventListener("click", openSearch);
+  all("[data-open-search]").forEach(b => b.addEventListener("click", openSearch));
+  if (/Mac|iPhone|iPad/.test(navigator.platform || "")) all(".nav-search-k").forEach(k => k.textContent = "⌘K");
+  addEventListener("keydown", e => {
+    const typing = e.target.closest && e.target.closest("input, textarea, select, [contenteditable]");
+    if ((e.key === "k" || e.key === "K") && (e.ctrlKey || e.metaKey) && !e.altKey) { e.preventDefault(); openSearch(); }
+    else if (e.key === "/" && !typing && !one("#q") && !(searchDlg && searchDlg.open)) { e.preventDefault(); openSearch(); }
+  });
+}
+
 // ---------- back to top: on long pages (Docs, Features, Changelog...), once you've scrolled a good way down
 if (document.documentElement.scrollHeight > innerHeight * 4) {
   const up = document.createElement("button");
