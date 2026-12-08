@@ -190,9 +190,10 @@ public final class AuditTest {
         ctx.runOnClient(c -> EvadeClient.modules.get(net.evadeclient.module.misc.Cosmetics.class).killEffectMobs.set(true));
         int before = ctx.computeOnClient(c -> net.evadeclient.cosmetics.CosmeticFx.mobKills);
         server.runCommand("kill @e[type=husk]");
-        server.runCommand("execute as @p at @s run summon husk ^ ^ ^2 {NoAI:1b,Health:1f,Tags:[\"evadeaudit\"]}");
+        server.runCommand("execute as @p at @s run summon husk ^ ^ ^2 {NoAI:1b,Health:0.1f,Tags:[\"evadeaudit\"]}");
         ctx.waitFor(c -> c.level.getEntitiesOfClass(net.minecraft.world.entity.monster.zombie.Husk.class,
                 c.player.getBoundingBox().inflate(6)).size() > 0, 100);
+        ctx.waitTicks(20); // a full attack charge, so the hit isn't a weak spam click
         ctx.runOnClient(c -> {
             for (var e : c.level.entitiesForRendering())
                 if (e instanceof net.minecraft.world.entity.monster.zombie.Husk h) { c.gameMode.attack(c.player, h); break; }
@@ -200,6 +201,9 @@ public final class AuditTest {
         ctx.waitTicks(10);
         int after = ctx.computeOnClient(c -> {
             int n = net.evadeclient.cosmetics.CosmeticFx.mobKills;
+            for (var e : c.level.entitiesForRendering())
+                if (e instanceof net.minecraft.world.entity.monster.zombie.Husk h)
+                    EvadeClient.LOG.info("[gametest] AUDIT husk after the hit: health {}, dying {}", h.getHealth(), h.isDeadOrDying());
             EvadeClient.modules.get(net.evadeclient.module.misc.Cosmetics.class).killEffectMobs.reset();
             return n;
         });

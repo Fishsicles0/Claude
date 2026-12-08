@@ -83,6 +83,10 @@ public class EvadeClientGameTest implements FabricClientGameTest {
                 ctx.waitTicks(20);
                 AuditTest.run(ctx, sp);
             }
+            // The runner wants vanilla's title screen at the end; Evade's own one replaces it.
+            disable(ctx, net.evadeclient.module.misc.TitleScreenModule.class);
+            ctx.runOnClient(c -> c.setScreen(new net.minecraft.client.gui.screens.TitleScreen()));
+            ctx.waitTicks(3);
             return;
         }
         if (Boolean.getBoolean("evade.pcfixesonly")) { // the fixes from the 3.5.1 play-test on a real PC only

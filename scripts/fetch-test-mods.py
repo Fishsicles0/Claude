@@ -18,6 +18,9 @@ Checksums are verified against Modrinth.
 """
 import glob, hashlib, json, os, sys, urllib.request
 
+if "--help" in sys.argv or "-h" in sys.argv:  # print the notes above instead of replacing libs/test-mods
+    print(__doc__)
+    sys.exit(0)
 MC = sys.argv[sys.argv.index("--mc") + 1] if "--mc" in sys.argv else "1.21.11"
 ROOT = os.path.join(os.path.dirname(__file__), "..")
 OUT = os.path.join(ROOT, "libs", "test-mods") if MC == "1.21.11" else os.path.join(ROOT, "versions", MC, "libs", "test-mods")
