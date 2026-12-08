@@ -32,6 +32,20 @@ public final class Keys {
         return (SDLMouse.SDL_GetMouseState(null, null) & (1 << (button - 1))) != 0;
     }
 
+    /**
+     * Control held, for shortcuts: from an input's SDL modifier bits (Ctrl 0x00C0, or GUI 0x0C00 = Cmd on a Mac), or
+     * from the keys themselves when the event's modifiers are missing.
+     */
+    public static boolean ctrl(int mods) {
+        if ((mods & (0x00C0 | 0x0C00)) != 0) return true;
+        try {
+            return keyDown(InputConstants.KEY_LCONTROL) || keyDown(InputConstants.KEY_RCONTROL)
+                    || (net.minecraft.util.Util.getPlatform() == net.minecraft.util.Util.OS.OSX && (keyDown(InputConstants.KEY_LGUI) || keyDown(InputConstants.KEY_RGUI)));
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
+
     /** Shift, Control, Alt or Super (GUI), left or right. */
     public static boolean isModifier(int key) {
         return key >= InputConstants.KEY_LCONTROL && key <= InputConstants.KEY_RGUI;
