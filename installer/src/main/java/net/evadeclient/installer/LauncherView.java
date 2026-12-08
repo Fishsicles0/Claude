@@ -3357,6 +3357,13 @@ public final class LauncherView extends JPanel {
                 {"Evade Client", mark, in != null ? in.evadeVersion() : "—", release != null ? release.evadeVersion() : "…"},
                 {"Fabric Loader", null, in != null ? in.loaderVersion() : "—", release != null ? release.loaderVersion() : "…"},
                 {"Fabric API", api, in != null ? InstallerCore.shortVersion(in.fabricApiVersion()) : "—", release != null ? InstallerCore.shortVersion(release.fabricApiVersion()) : "…"}};
+        // Sodium too (the mod players ask about most): the build in this instance and the one Evade was tested with.
+        Object[] sodium = sodiumRow(sel);
+        if (sodium != null) {
+            Object[][] more = java.util.Arrays.copyOf(rows, rows.length + 1);
+            more[rows.length] = sodium;
+            rows = more;
+        }
         int ry = y;
         // One check column for every row (CRITIQUE3: right-aligned versions of different widths made it ragged).
         g.setFont(interSemi.deriveFont(12.5f));
@@ -3383,6 +3390,19 @@ public final class LauncherView extends JPanel {
             } else icon(g, "check", x + w - verW - 16, ry + 22, 10, release == null ? FAINT : OK);
             ry += 44;
         }
+    }
+
+    /** Sodium's row for {@link #paintVersionRows}: installed and Evade's tested build, or null when neither is known. */
+    private Object[] sodiumRow(Launcher.Instance sel) {
+        Mods.Entry have = null;
+        if (sel != null) for (Mods.Entry e : mods) if ("sodium".equals(e.id())) { have = e; break; }
+        InstallerCore.ModFile want = null;
+        if (release != null && release.performance() != null)
+            for (InstallerCore.ModFile f : release.performance()) if ("Sodium".equalsIgnoreCase(f.name())) { want = f; break; }
+        if (have == null) return null; // not in this instance (or the mod list hasn't loaded): nothing to compare
+        Image icon = ModIcons.get(have.file(), this::repaint);
+        String installed = InstallerCore.sodiumShort(have.version());
+        return new Object[]{"Sodium", icon, installed, want != null ? InstallerCore.sodiumShort(want.version()) : installed};
     }
 
     private void settingRow(Graphics2D g, String id, int x, int y, int w, String title, String sub, boolean on) {

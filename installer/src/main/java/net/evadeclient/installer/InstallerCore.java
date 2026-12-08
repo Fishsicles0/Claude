@@ -315,6 +315,13 @@ public final class InstallerCore {
     public record ModFile(String name, String version, String url, String sha512, String filename,
                           String projectId, java.util.List<String> requires, java.util.Map<String, String> requiredVersions) {}
 
+    /** "mc1.21.11-0.8.14-fabric" or "0.8.14+mc1.21.11" as "0.8.14": the Sodium version a player would recognise. */
+    static String sodiumShort(String v) {
+        if (v == null) return "—";
+        var m = java.util.regex.Pattern.compile("(\\d+\\.\\d+\\.\\d+)").matcher(v.replaceAll("mc\\d+\\.\\d+(\\.\\d+)?", ""));
+        return m.find() ? m.group(1) : v;
+    }
+
     public record Installed(String evadeVersion, String loaderVersion, String fabricApiVersion) {}
 
     /** An extra mod to install, and the option ("perf", "voice", "shaders") it comes from. */
@@ -387,6 +394,7 @@ public final class InstallerCore {
             throw new IOException(e.getMessage() != null && e.getMessage().contains("release list") ? e.getMessage() : "Couldn't reach " + host(SITE), e);
         }
         JsonObject build = buildFor(site, mc);
+        tested = testedMods(site, mc);
         if (build == null) throw new IOException("Evade for Minecraft " + mc + " isn't out yet");
         String evadeVersion = str(build, "version"), file0 = ReleaseManifest.safeFile(str(build, "file"));
         String evadeSha = str(build, "sha256");
@@ -621,11 +629,54 @@ public final class InstallerCore {
         return out;
     }
 
-    /** Newest release for this Minecraft version (falling back to the newest beta), or null if there's none. */
+    /**
+     * The builds of other people's mods that Evade's in-game test suite last passed with, per project slug (from the
+     * release list's "testedMods" for this Minecraft version). Empty when the list has none (older lists).
+     */
+    private volatile java.util.Map<String, String> tested = java.util.Map.of();
+
+    /** {@code site.testedMods[mc]} as slug -> Modrinth version number (only plain, safe strings are kept). */
+    static java.util.Map<String, String> testedMods(JsonObject site, String mc) {
+        java.util.Map<String, String> out = new java.util.HashMap<>();
+        try {
+            if (site == null || !site.has("testedMods") || !site.get("testedMods").isJsonObject()) return out;
+            JsonObject all = site.getAsJsonObject("testedMods");
+            if (!all.has(mc) || !all.get(mc).isJsonObject()) return out;
+            for (var e : all.getAsJsonObject(mc).entrySet()) {
+                if (!e.getValue().isJsonPrimitive()) continue;
+                String v = e.getValue().getAsString();
+                if (e.getKey().matches("[a-z0-9_-]{1,64}") && v.length() <= 100) out.put(e.getKey(), v);
+            }
+        } catch (RuntimeException ignored) {
+            // a malformed entry only means nothing is pinned
+        }
+        return out;
+    }
+
+    /** The slug in a Modrinth "project/<slug>/version" URL, or null. */
+    static String slugOf(String url) {
+        int a = url == null ? -1 : url.indexOf("/project/");
+        if (a < 0) return null;
+        int b = url.indexOf('/', a + 9);
+        return b < 0 ? null : url.substring(a + 9, b);
+    }
+
+    /**
+     * The build Evade was tested with for this Minecraft version when Modrinth still lists it, else the newest release
+     * (falling back to the newest beta), or null if there's none. A brand-new release of Sodium or another FPS mod
+     * reaches players only after Evade's tests have passed with it and the release list names it.
+     */
     ModFile latestOnModrinth(String name, String url) throws IOException, InterruptedException {
         JsonArray versions = getJson(url).getAsJsonArray();
         JsonObject pick = null;
-        for (JsonElement e : versions) {
+        String want = tested.get(String.valueOf(slugOf(url)));
+        if (want != null) {
+            for (JsonElement e : versions) {
+                JsonObject v = e.getAsJsonObject();
+                if (want.equals(str(v, "version_number"))) { pick = v; break; }
+            }
+        }
+        if (pick == null) for (JsonElement e : versions) {
             JsonObject v = e.getAsJsonObject();
             if ("release".equals(str(v, "version_type"))) { pick = v; break; }
         }

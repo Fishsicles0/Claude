@@ -75,6 +75,9 @@ SERVER_API_JSON=""
 if [ -f site/downloads/EvadeServerAPI.jar ]; then
   SERVER_API_JSON=$(printf '\n  "serverApi": { "file": "downloads/EvadeServerAPI.jar", "size": "%s", "sha256": "%s" },' "$(kb site/downloads/EvadeServerAPI.jar)" "$(sha site/downloads/EvadeServerAPI.jar)")
 fi
+# The exact builds of the FPS, shader and voice mods the gametest last passed with (scripts/fetch-test-mods.py --record):
+# the launcher installs these instead of a newer, untested release.
+TESTED_MODS_JSON=$(python3 -c "import json,sys; print(json.dumps(json.load(open('scripts/tested-mods.json'))))" 2>/dev/null || echo "{}")
 cat > site/version.json <<JSON
 {
   "version": "${VERSION}",
@@ -97,6 +100,7 @@ cat > site/version.json <<JSON
   "shaders": {
     "evade": { "file": "downloads/EvadeShaders.zip", "version": "${SHADERS_VERSION}", "size": "$(kb "$SZIP")", "sha256": "$(sha "$SZIP")" }
   },
+  "testedMods": ${TESTED_MODS_JSON},
   "date": "$(date +%F)"
 }
 JSON
