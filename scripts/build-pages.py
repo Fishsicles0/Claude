@@ -1046,9 +1046,9 @@ def main() -> None:
                "{{COS_STRIP}}": cos_strip(cosmetics / "catalog.json"),
                "{{COS_TOTAL}}": str(len(json.loads((cosmetics / "catalog.json").read_text())["items"])),
                "{{EMOTES}}": str(cos_count(cosmetics / "catalog.json", "EMOTE"))}
-    # One card per HUD element, for the Showcase page's HUD gallery (links to each element's detail view).
+    # One card per HUD element, for the Showcase page's HUD gallery (links to each element's own page under /mods).
     hud_cards = "".join(
-        f'<a class="card hud-card" href="/features#m={html.escape(m["name"].replace(" ", "%20"))}">'
+        f'<a class="card hud-card" href="/mods/{mod_slug(m["name"])}">'
         f'<h3>{html.escape(m["name"])}</h3><p>{html.escape(m["desc"])}</p>'
         f'<span class="hud-foot">{len(m["settings"])} setting{"s" if len(m["settings"]) != 1 else ""} <em>&rarr;</em></span></a>'
         for m in mods if m["slug"] == "hud")
@@ -1090,8 +1090,102 @@ def main() -> None:
             html_out = html_out.replace(f'href="/downloads/{f.name}"', f'href="/downloads/{f.name}?v={v}"')
         out.write_text(responsive_imgs(html_out))
         print(f"built {out.relative_to(ROOT)}")
+    mod_pages = write_mod_pages(mods, ver, keys)
     write_search_index(mods)
-    write_seo_files(ver)
+    write_seo_files(ver, mod_pages)
+
+
+def mod_slug(name: str) -> str:
+    """The address of a mod's own page: /mods/zoom, /mods/1-7-animations."""
+    return re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
+
+
+# The picture behind each mod page's header, by category (as the features page's detail view).
+MOD_IMG = {"server": "/assets/menu-settings.webp", "visuals": "/assets/hud.webp", "hud": "/assets/hud-editor.webp",
+           "mods": "/assets/play-clip.webp", "misc": "/assets/menu.webp"}
+SETTING_TYPE = {"slider": "Number", "toggle": "Toggle", "mode": "Mode", "color": "Colour", "key": "Key", "text": "Text"}
+
+
+def write_mod_pages(mods: list, ver: dict, keys: dict) -> list:
+    """site/mods/<slug>.html: a page of its own for every mod (what it does, how to turn it on, every setting with its
+    default and range), so each mod can be found by search engines, linked and shared. The features page keeps its
+    quick in-page view; these are the addresses search results, the site search and the Showcase link to."""
+    esc = lambda x: html.escape(str(x), quote=True)
+    rng = lambda st: (f'{esc(st["min"])} to {esc(st["max"])}' if st["type"] == "slider"
+                      else ", ".join(map(esc, st.get("options") or [])) or "&mdash;" if st["type"] == "mode"
+                      else {"toggle": "On or off", "color": "Any colour", "key": "Any key"}.get(st["type"])
+                      or ("Any text" + (f', or <span class="mono">{esc(st["hint"])}</span> in chat' if st.get("hint") else "")
+                          if st["type"] == "text" else "&mdash;"))
+    (OUT / "mods").mkdir(exist_ok=True)
+    slugs = [mod_slug(m["name"]) for m in mods]
+    if len(set(slugs)) != len(slugs):
+        sys.exit("build-pages: two mods share a page address: " + ", ".join(sorted({x for x in slugs if slugs.count(x) > 1})))
+    for old in (OUT / "mods").glob("*.html"):  # a renamed or removed mod leaves no stale page behind
+        if old.stem not in slugs:
+            old.unlink()
+    for i, m in enumerate(mods):
+        slug, n = slugs[i], len(m["settings"])
+        def row(st):
+            note = f"<small>{esc(st['desc'])}</small>" if st.get("desc") else ""
+            swatch = (f'<i class="sw" style="background:{esc(st["default"])}"></i>'
+                      if st["type"] == "color" and str(st["default"]).startswith("#") else "")
+            return (f'<tr><th scope="row">{esc(st["name"])}{note}</th><td>{SETTING_TYPE.get(st["type"], esc(st["type"]))}</td>'
+                    f'<td class="def">{swatch}{esc(st["default"])}</td><td>{rng(st)}</td></tr>')
+        rows = "".join(row(st) for st in m["settings"])
+        same = [x for x in mods if x["cat"] == m["cat"] and x is not m][:8]
+        related = "".join(f'<a href="/mods/{mod_slug(x["name"])}">{esc(x["name"])}</a>' for x in same)
+        prev_m, next_m = mods[i - 1], mods[(i + 1) % len(mods)]
+        sets = (f'<section class="card detail-sec"><h2>What can you change in {esc(m["name"])}?</h2>'
+                f'<p>{esc(m["name"])} has {n} setting{"s" if n != 1 else ""}. Each one is in the menu; the defaults below are what a fresh install uses.</p>'
+                f'<div class="settable-wrap"><table class="settable"><thead><tr><th>Setting</th><th>Type</th><th>Default</th><th>Range or options</th></tr></thead>'
+                f'<tbody>{rows}</tbody></table></div></section>') if n else (
+                f'<section class="card detail-sec"><h2>Settings</h2><p>{esc(m["name"])} has no settings: just switch it on.</p></section>')
+        body = f"""<section class="wrap page-body mod-page">
+  <div class="detail">
+    <a class="detail-back" href="/features"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg> All {len(mods)} mods</a>
+    <div class="detail-hero">
+      <img src="{MOD_IMG.get(m["slug"], "/assets/menu.webp")}" alt="" width="1920" height="1080">
+      <div class="detail-hero-in">
+        <div class="mod-top"><span class="cat">{esc(m["cat"])}{' <em class="new">New</em>' if m["new"] else ""}</span><span class="risk low">Server-safe</span></div>
+        <h1>{esc(m["name"])}</h1>
+        <p>{esc(m["desc"])}</p>
+      </div>
+    </div>
+    <div class="detail-body">
+      <section class="card detail-sec">
+        <h2>What does {esc(m["name"])} do?</h2>
+        <p>{esc(m["desc"])} It's in the <b>{esc(m["cat"])}</b> group of Evade Client, free for Minecraft {mc_list(ver)}, and server-safe: quality of life, not a cheat.</p>
+      </section>
+      <section class="card detail-sec">
+        <h2>How do I turn {esc(m["name"])} on?</h2>
+        <ol class="steps-num">
+          <li><b>Install Evade</b> with the <a href="/download">Evade Launcher</a>, then press Play.</li>
+          <li><b>Open the menu</b> with <span class="kbd">Right Shift</span> in game.</li>
+          <li><b>Find {esc(m["name"])}</b> under <b>{esc(m["cat"])}</b> (or type to search), click its card to turn it on, and open the gear for its settings. Or type <span class="mono">.toggle {esc(m["name"].replace(" ", ""))}</span> in chat.</li>
+        </ol>
+      </section>
+      {sets}
+      <nav class="card detail-sec mod-more" aria-label="More mods">
+        <h2>More {esc(m["cat"])} mods</h2>
+        <p class="mod-links">{related}</p>
+        <p class="mod-pn"><a href="/mods/{mod_slug(prev_m["name"])}">&larr; {esc(prev_m["name"])}</a><a href="/mods/{mod_slug(next_m["name"])}">{esc(next_m["name"])} &rarr;</a></p>
+      </nav>
+      <div class="cta"><a class="btn btn-red btn-lg" href="/download">Get Evade, free</a><a class="btn btn-ghost btn-lg" href="/features">See all {len(mods)} mods</a></div>
+    </div>
+  </div>
+</section>"""
+        desc = (f'{m["name"]} for Minecraft {mc_list(ver)}: {m["desc"]} '
+                + (f'{n} setting{"s" if n != 1 else ""}, with defaults and ranges. ' if n else "")
+                + "Free and server-safe in Evade Client.")
+        meta = {"title": f'{m["name"]} mod', "description": desc[:300], "nav": "features"}
+        out = page(f"mods/{slug}", meta, body, ver, keys)
+        crumbs = json.dumps({"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
+            {"@type": "ListItem", "position": 1, "name": "Mods", "item": SITE + "/features"},
+            {"@type": "ListItem", "position": 2, "name": m["name"], "item": f"{SITE}/mods/{slug}"}]}, ensure_ascii=False)
+        out = out.replace("</head>", f'<script type="application/ld+json">{crumbs}</script>\n</head>', 1)
+        (OUT / "mods" / f"{slug}.html").write_text(responsive_imgs(out))
+    print(f"built {len(mods)} mod pages in site/mods/")
+    return slugs
 
 
 def write_search_index(mods: list) -> None:
@@ -1124,7 +1218,7 @@ def write_search_index(mods: list) -> None:
                 continue
             out.append({"t": title, "p": page_title, "u": f"{url}#{m.group(2)}", "x": body[:220]})
     for m in mods:
-        out.append({"t": m["name"], "p": "Mod · " + m["cat"], "u": "/features#m=" + m["name"].replace(" ", "%20"),
+        out.append({"t": m["name"], "p": "Mod · " + m["cat"], "u": "/mods/" + mod_slug(m["name"]),
                     "x": m["desc"], "k": " ".join(s["name"] for s in m.get("settings", []))[:400]})
     (OUT / "assets" / "search.json").write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")))
     print(f"search.json: {len(out)} entries")
@@ -1210,7 +1304,7 @@ def page_date(page: str, ver: dict) -> str:
     return max(dates) if dates else ver["date"]
 
 
-def write_seo_files(ver: dict) -> None:
+def write_seo_files(ver: dict, mod_pages: list = ()) -> None:
     """sitemap.xml and robots.txt for search engines, and _headers: HTTPS only, the security headers and caching."""
     # Pages whose header says "robots: noindex" (drafts such as shop-terms) stay out of the sitemap.
     pages = sorted(p.stem for p in SRC.glob("*.html") if p.stem != "404" and not noindex(p))
@@ -1218,6 +1312,9 @@ def write_seo_files(ver: dict) -> None:
     urls = "".join(
         f"  <url><loc>{SITE}{'/' if p == 'index' else '/' + p}</loc><lastmod>{page_date(p, ver)}</lastmod>"
         f"<priority>{prio.get(p, '0.6')}</priority></url>\n" for p in pages)
+    # Each mod's page changes with the release that changes the mod list (mods.json comes from the client source).
+    urls += "".join(f"  <url><loc>{SITE}/mods/{m}</loc><lastmod>{ver['date']}</lastmod><priority>0.5</priority></url>\n"
+                    for m in mod_pages)
     (OUT / "sitemap.xml").write_text(
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         f'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{urls}</urlset>\n')
@@ -1248,7 +1345,7 @@ def write_seo_files(ver: dict) -> None:
     built = re.search(r"<script>(.*?)</script>", (OUT / "index.html").read_text()).group(1)
     if "sha256-" + base64.b64encode(hashlib.sha256(built.encode()).digest()).decode() not in csp():
         sys.exit("build-pages: the CSP hash doesn't match the inline <script> in index.html")
-    print(f"built sitemap.xml ({len(pages)} pages), robots.txt, _headers")
+    print(f"built sitemap.xml ({len(pages)} pages + {len(mod_pages)} mod pages), robots.txt, _headers")
 
 
 if __name__ == "__main__":

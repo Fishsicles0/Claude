@@ -227,7 +227,7 @@ if (grid) {
   });
   // A representative screenshot for each category, used on a module's detail hero.
   const CAT_IMG = { server: "/assets/menu-settings.webp", visuals: "/assets/hud.webp", hud: "/assets/hud-editor.webp",
-    mods: "/assets/zoom.webp", misc: "/assets/menu.webp" };
+    mods: "/assets/play-clip.webp", misc: "/assets/menu.webp" };
   const TYPE = { slider: "Number", toggle: "Toggle", mode: "Mode", color: "Colour", key: "Key", text: "Text" };
   const RANGE = st => st.type === "slider" ? `${esc(st.min)} to ${esc(st.max)}`
     : st.type === "mode" ? (st.options.length ? st.options.map(esc).join(", ") : "&mdash;")
@@ -257,6 +257,7 @@ if (grid) {
         <section class="card detail-sec">
           <h2>What does ${esc(m.name)} do?</h2>
           <p>${esc(m.desc)} It's in the <b>${esc(m.cat)}</b> category, and it's server-safe &mdash; quality of life, not a cheat.</p>
+          <p class="mod-share">Its own page, to link or share: <a href="/mods/${m.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}">evadeclient.com/mods/${esc(m.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""))}</a></p>
         </section>
         <section class="card detail-sec">
           <h2>How do I turn ${esc(m.name)} on?</h2>
