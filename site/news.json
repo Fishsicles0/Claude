@@ -2,6 +2,18 @@
  "version": "3.5.1",
  "entries": [
   {
+   "id": "launcher-2.13.1",
+   "title": "Evade Launcher 2.13.1",
+   "date": "2026-12-08",
+   "dateText": "8 Dec 2026",
+   "summary": "A quick fix: if Minecraft stopped at start after Play updated your mods on 8 December, update the launcher and press Play again.",
+   "items": [
+    "Game starts again with FPS mods: a new Sodium came out that Sodium Extra doesn't accept yet, and players with FPS mods on and shaders off got both. Play now installs the Sodium build Iris and Sodium Extra are made for.",
+    "Safety net: before installing, the launcher checks that every bundled mod accepts the others' versions, and leaves out one that doesn't (it tells you which) until a matching build is out, so a mod update can't stop the game again."
+   ],
+   "url": "https://evadeclient.com/changelog#launcher-2.13.1"
+  },
+  {
    "id": "clips-1.3.0",
    "title": "Evade Clips 1.3.0",
    "date": "2026-12-08",
@@ -77,21 +89,6 @@
     "Lava Lamp Cape: redrawn as a round chrome rocket lamp with shaded glass and glowing wax that swells, rises and sinks, without the grainy dots."
    ],
    "url": "https://evadeclient.com/changelog#v3.3.1"
-  },
-  {
-   "id": "v3.3.0",
-   "title": "v3.3.0",
-   "date": "2026-12-05",
-   "dateText": "5 Dec 2026",
-   "summary": "Full armour sets, bigger wings that bend as they beat, smoother animation everywhere, and a cosmetics store in the launcher and on the website.",
-   "items": [
-    "Outfits: a new cosmetic type. Ten full armour sets cover you from helm to boots, each animated: Magma Titan, Frost Warden, Neon Runner, Star Knight, Blossom Samurai, Abyss Diver, Tempest Lord, Sun Paladin, Biohazard and Dragon Knight. An outfit hides itself while you wear real chestplate armour.",
-    "Bigger wings: 18 animated wings are a third larger, the outer half bends a moment behind each beat, and many carry draped chains with charms that swing as you move.",
-    "Smooth animation: every animated cosmetic blends from frame to frame in game, so nothing steps or flickers.",
-    "Cosmetics store: the launcher has a new Cosmetics page and the website a new store front, with a featured banner, themed collections, eleven bundles that dress you head to toe, and every category. Everything is still free.",
-    "More cosmetics: 55 more animated items and the Evade Redline Cloak, a red and black animated poster cloak."
-   ],
-   "url": "https://evadeclient.com/changelog#v3.3.0"
   }
  ]
 }
