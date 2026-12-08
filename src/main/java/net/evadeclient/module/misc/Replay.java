@@ -80,7 +80,8 @@ public class Replay extends Module {
         int secs = ReplayRecorder.recordedTicks() / 20;
         String text = (ReplayRecorder.paused() ? "PAUSED " : "REC ") + String.format("%d:%02d", secs / 60, secs % 60);
         int w = mc.font.width(text) + 18;
-        int x = ctx.guiWidth() - w - 6, y = 6;
+        // Top right, under any widget there (it was drawn over the EVADE watermark).
+        int x = ctx.guiWidth() - w - 6, y = net.evadeclient.hud.HudFlow.clearBelow(ctx.guiWidth() - w - 6, 6, w, 14);
         ctx.fill(x, y, x + w, y + 14, 0xAA000000);
         boolean blink = ReplayRecorder.paused() || (System.currentTimeMillis() / 600) % 2 == 0;
         if (blink) ctx.fill(x + 5, y + 4, x + 11, y + 10, ReplayRecorder.paused() ? 0xFFFFC04D : 0xFFE5484D);

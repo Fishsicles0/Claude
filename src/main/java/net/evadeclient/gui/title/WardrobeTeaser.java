@@ -13,9 +13,6 @@ import net.minecraft.client.gui.GuiGraphics;
  * about it and a Wardrobe button (the button is a widget the screen adds). The figure ({@link TeaserFigure}) is drawn
  * like the Wardrobe's own preview, with the same cosmetics code used read-only, but in your own skin and with its
  * picture kept between frames.
- *
- * <p>Note for the lead: the Wardrobe's own preview ({@code WardrobePreview}) still uses the default skin for your UUID
- * outside a world; an optional skin argument there would match this card.
  */
 public final class WardrobeTeaser {
     private WardrobeTeaser() {}

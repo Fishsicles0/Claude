@@ -179,12 +179,16 @@ public final class InstallerCore {
     }
 
     /**
-     * Starting heap: the full amount (a fixed-size heap has no resize hitches), unless that would leave this PC under
-     * 4 GB for everything else, where the game starts at half and grows only if it needs to.
+     * Starting heap: the full amount (a fixed-size heap has no resize hitches) on PCs with more than 16 GB. With 16 GB
+     * or less the game starts at half and grows only if it needs to: laptops with integrated graphics share that
+     * memory with the graphics chip, and a 15 GB laptop with -Xms4G left too little for everything else.
      */
     static int initialHeapGb(int xmxGb) {
-        int total = totalMemoryGb();
-        return total > 0 && total - xmxGb < 4 ? Math.max(1, xmxGb / 2) : xmxGb;
+        return initialHeapGb(xmxGb, totalMemoryGb());
+    }
+
+    static int initialHeapGb(int xmxGb, int totalGb) {
+        return totalGb > 0 && (totalGb <= 16 || totalGb - xmxGb < 4) ? Math.max(1, xmxGb / 2) : xmxGb;
     }
 
     /**

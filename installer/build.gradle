@@ -80,6 +80,8 @@ tasks.register('screenshots', JavaExec) {
 // its own runtime, so most players don't need to install Java separately.
 launch4j {
     mainClassName = 'net.evadeclient.installer.EvadeInstaller'
+    // asInvoker: never ask for admin (see evade.manifest)
+    manifest = "${projectDir}/evade.manifest"
     jarTask = tasks.named('jar').get()
     outfile = 'Evade-Installer.exe'
     icon = "${projectDir}/evade.ico"

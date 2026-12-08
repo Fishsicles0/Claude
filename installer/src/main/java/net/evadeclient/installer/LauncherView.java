@@ -1106,7 +1106,9 @@ public final class LauncherView extends JPanel {
             int dx = RAIL - RAIL_PAD - 16, dy = y + 8;
             if (p == Page.CLIPS && clips != null) {
                 var st = clips.status;
-                boolean rec = st.recording(), live = st.state() == net.evadeclient.clips.core.CaptureEngine.State.LIVE;
+                // "On" only while instant replay is switched on: turned off, capture can take a moment (or, if its
+            // ffmpeg was ended by hand, never) to report that it stopped, and the pill stayed lit.
+            boolean rec = st.recording(), live = clips.settings.replayEnabled && st.state() == net.evadeclient.clips.core.CaptureEngine.State.LIVE;
                 if (rec || live || clipsBlocked) {
                     g.setColor(RAIL_BG);
                     g.fill(new Ellipse2D.Double(dx - 2, dy - 2, 12, 12));
@@ -1218,7 +1220,9 @@ public final class LauncherView extends JPanel {
         else if (clips == null) { text = "Clips is off"; dot = FAINT; }
         else {
             var st = clips.status;
-            boolean rec = st.recording(), live = st.state() == net.evadeclient.clips.core.CaptureEngine.State.LIVE;
+            // "On" only while instant replay is switched on: turned off, capture can take a moment (or, if its
+            // ffmpeg was ended by hand, never) to report that it stopped, and the pill stayed lit.
+            boolean rec = st.recording(), live = clips.settings.replayEnabled && st.state() == net.evadeclient.clips.core.CaptureEngine.State.LIVE;
             text = rec ? "Recording " + net.evadeclient.clips.ui.Theme.time(st.recordingSeconds()) : live ? "Clips is on"
                     : clips.settings.replayEnabled ? "Clips starts with Minecraft" : "Clips is off";
             dot = rec ? RED_HI : live ? OK : FAINT;
@@ -2552,7 +2556,8 @@ public final class LauncherView extends JPanel {
         g.setColor(DIM);
         g.drawString("“" + profileOf(playName) + "” is selected there. Sign in once if it asks.", x + 70, y + 82);
 
-        String[] steps = {"Press the green Play button there", "Right Shift opens the Evade menu"};
+        // Short enough for the half-width cards at the launcher's smallest size (they were cut off with "...").
+        String[] steps = {"Press Play there", "Right Shift: Evade menu"};
         int sy = y + 108;
         for (int i = 0; i < steps.length; i++) {
             int sx = x + i * ((w - 240) / 2 + 6);

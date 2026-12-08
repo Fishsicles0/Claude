@@ -183,6 +183,30 @@ public class Scoreboard extends HudElementModule {
         }
     }
 
+    /**
+     * The sidebar's box (HUD units: x, y, w, h) for the HUD layout pass to keep Evade's widgets off, or null when no
+     * sidebar shows. With this module off it is vanilla's sidebar, worked out the same way vanilla places it. Before,
+     * the layout pass didn't know about the sidebar, so on a server Keystrokes and the effects widget sat on top of it.
+     */
+    public int[] flowObstacle() {
+        var win = mc.getWindow();
+        if (win == null || mc.options.hideGui) return null;
+        float k = Hud.scale();
+        int gw = win.getGuiScaledWidth(), gh = win.getGuiScaledHeight();
+        int sw = Math.round(gw / k), sh = Math.round(gh / k);
+        if (isEnabled()) {
+            if (hide.get() || !(sidebarShown() || mc.screen instanceof HudEditorScreen)) return null;
+            return new int[]{resolveX(sw), resolveY(sh), scaledWidth(), scaledHeight()};
+        }
+        Objective obj = currentObjective();
+        Layout l = obj == null ? null : layout(obj);
+        if (l == null) return null;
+        // Vanilla's spot: against the right edge, a third of its lines below the middle (the numbers may be wider
+        // there than this module's Auto would draw them: a few units of slack).
+        float left = Math.max(0, gw - (l.w() + 1) - 8), top = Math.max(0, Math.min(gh - l.h(), gh / 2f + (l.below() - l.h())));
+        return new int[]{(int) Math.floor(left / k), (int) Math.floor(top / k), (int) Math.ceil((l.w() + 9) / k), (int) Math.ceil(l.h() / k)};
+    }
+
     /** Whether the sidebar has been drawn in game in the last few frames. */
     public boolean sidebarShown() {
         return seenAt != 0 && System.nanoTime() - seenAt < LIVE_NS;

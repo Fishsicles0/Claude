@@ -37,6 +37,11 @@ public final class HudFlow {
     /** Forces the next {@link #apply} to recompute (editor closed, a widget moved or toggled, tests). */
     public static void invalidate() { lastRun = 0; lastW = -1; }
     private static int[] rx = new int[32], ry = new int[32], rw = new int[32], rh = new int[32];
+    /** The scoreboard sidebar (drawn by the game in its own place, never moved by this pass): widgets move off it. */
+    private static boolean obs;
+    private static int ox, oy, ow, oh;
+    /** Widgets laid out in the last pass (their final boxes are rx..rh[0..placed)), for {@link #clearBelow}. */
+    private static int placed;
 
     /** Lay out {@code widgets} (those about to draw) on a {@code sw} x {@code sh} HUD. */
     public static void apply(List<HudElementModule> widgets, int sw, int sh) {
@@ -53,8 +58,18 @@ public final class HudFlow {
         SHOWN.clear();
         for (HudElementModule el : widgets) {
             el.layoutDx = el.layoutDy = el.flowDx = el.flowDy = 0;
+            if (el instanceof net.evadeclient.module.visuals.Scoreboard) continue; // drawn where it is: the obstacle below
             if (el.isEnabled() && el.shouldShow() && el.scaledWidth() > 0 && el.scaledHeight() > 0) SHOWN.add(el);
         }
+        int[] sb = null;
+        try {
+            var board = net.evadeclient.EvadeClient.modules == null ? null : net.evadeclient.EvadeClient.modules.get(net.evadeclient.module.visuals.Scoreboard.class);
+            if (board != null && enabled) sb = board.flowObstacle();
+        } catch (RuntimeException e) {
+            sb = null; // no sidebar to avoid this frame
+        }
+        obs = sb != null;
+        if (obs) { ox = sb[0]; oy = sb[1]; ow = sb[2]; oh = sb[3]; }
         if (!enabled) { for (HudElementModule el : SHOWN) el.layoutMinWidth = 0; return; }
         // Place the widgets nearest their own anchor edge first, so push-apart moves the ones further in (a compass at
         // the very top stays there and the chip under it steps down), whatever order the modules were registered in.
@@ -96,6 +111,15 @@ public final class HudFlow {
                     dy += shift;
                     moved = true;
                 }
+                if (overlapsObs(i)) {
+                    // Off the sidebar: the shorter way, up or down, that stays on screen.
+                    int upShift = (oy - GAP) - (ry[i] + rh[i]), downShift = (oy + oh + GAP) - ry[i];
+                    boolean upFits = ry[i] + upShift >= MARGIN, downFits = ry[i] + rh[i] + downShift <= sh - MARGIN;
+                    int shift = upFits && (!downFits || -upShift <= downShift) ? upShift : downShift;
+                    ry[i] += shift;
+                    dy += shift;
+                    moved = true;
+                }
                 if (!moved) break;
             }
             // 4. Sideways fallback: when the column is too tall for the window (the vertical push would leave the
@@ -115,6 +139,7 @@ public final class HudFlow {
                         if (!overlaps(i, j)) continue;
                         ry[i] += up ? (ry[j] - GAP) - (ry[i] + rh[i]) : (ry[j] + rh[j] + GAP) - ry[i];
                     }
+                    if (overlapsObs(i)) ry[i] += up ? (oy - GAP) - (ry[i] + rh[i]) : (oy + oh + GAP) - ry[i];
                 }
                 if (ry[i] >= MARGIN && ry[i] + rh[i] <= sh - MARGIN && !overlapsAny(i)) {
                     dx += rx[i] - keepX;
@@ -132,6 +157,11 @@ public final class HudFlow {
                         rx[i] += shift;
                         dx += shift;
                     }
+                    if (overlapsObs(i)) {
+                        int shift = right ? (ox - GAP) - (rx[i] + rw[i]) : (ox + ow + GAP) - rx[i];
+                        rx[i] += shift;
+                        dx += shift;
+                    }
                 }
                 if (rx[i] < MARGIN) { dx += MARGIN - rx[i]; rx[i] = MARGIN; }
                 else if (rx[i] + rw[i] > sw - MARGIN) { dx -= rx[i] + rw[i] - (sw - MARGIN); rx[i] = sw - MARGIN - rw[i]; }
@@ -139,6 +169,24 @@ public final class HudFlow {
             el.layoutDx = el.flowDx = dx;
             el.layoutDy = el.flowDy = dy;
         }
+        placed = n;
+    }
+
+    /**
+     * The y (GUI px) at or below {@code y} where a {@code w} x {@code h} badge at x in GUI px clears every widget of the
+     * last layout pass (the replay REC badge sits under the Watermark instead of on it).
+     */
+    public static int clearBelow(int x, int y, int w, int h) {
+        float k = Hud.scale();
+        for (int round = 0; round < 4; round++) {
+            boolean moved = false;
+            for (int i = 0; i < placed && i < SHOWN.size(); i++) {
+                int x1 = Math.round(rx[i] * k), y1 = Math.round(ry[i] * k), x2 = Math.round((rx[i] + rw[i]) * k), y2 = Math.round((ry[i] + rh[i]) * k);
+                if (x < x2 && x1 < x + w && y < y2 && y1 < y + h) { y = y2 + 3; moved = true; }
+            }
+            if (!moved) break;
+        }
+        return y;
     }
 
     /** Clear the offsets after the HUD has drawn (other code that draws widgets sees raw positions). */
@@ -148,7 +196,11 @@ public final class HudFlow {
 
     private static boolean overlapsAny(int i) {
         for (int j = 0; j < i; j++) if (overlaps(i, j)) return true;
-        return false;
+        return overlapsObs(i);
+    }
+
+    private static boolean overlapsObs(int i) {
+        return obs && rx[i] < ox + ow + GAP && ox < rx[i] + rw[i] + GAP && ry[i] < oy + oh + GAP && oy < ry[i] + rh[i] + GAP;
     }
 
     private static boolean overlaps(int i, int j) {

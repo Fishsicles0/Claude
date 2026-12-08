@@ -54,7 +54,20 @@ public final class BenchmarkScene {
     private static Result last;
     /** Benchmark's last result before the flight (a cancelled flight leaves it unchanged). */
     private static Benchmark.Result before;
-    private static String status = "Not run yet";
+    /** Null: nothing this session (the label then shows the last run from bench.txt, or "Run (60 s)"). */
+    private static String status;
+    /** The last line of bench.txt, read once (the history survives restarts; the status line didn't). */
+    private static String history;
+    private static boolean historyRead;
+    /** Until when a click from the menu in a world is armed ("Click again to leave and run"). */
+    private static long armedUntil;
+    /** A world of ours that couldn't be deleted yet (its save was still closing): retried each tick. */
+    private static String pendingDelete;
+    private static int deleteTries;
+    /** Old scene worlds are looked for once a session. */
+    private static boolean swept;
+    /** Marks a world as the scene's own, so it can be deleted later if the game closed mid-run. */
+    static final String MARKER = "evade-benchmark-scene.txt";
 
     /** A finished run, with what it ran on. */
     public record Result(double avgFps, double low1, double low01, int frames, double seconds, String gpu, String cpu,
@@ -94,8 +107,56 @@ public final class BenchmarkScene {
             case LOADING -> "Making the world…";
             case WARMUP -> "Loading the scene…";
             case FLYING -> String.format(Locale.ROOT, "Flying... %d s left", Math.max(0, seconds - (System.nanoTime() - flightStart) / 1_000_000_000L));
-            default -> status;
+            default -> {
+                if (System.currentTimeMillis() < armedUntil) yield "Click again: leave this world and run";
+                if (status != null) yield status;
+                String h = lastFromHistory();
+                yield h != null ? h + " (click to run again)" : "Run it (60 s)";
+            }
         };
+    }
+
+    /** "Last run: 152 FPS average, 88 1% low" from the newest bench.txt line, or null. */
+    static String lastFromHistory() {
+        if (!historyRead) {
+            historyRead = true;
+            try {
+                java.nio.file.Path f = net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("evade").resolve("bench.txt");
+                if (java.nio.file.Files.isRegularFile(f)) {
+                    java.util.List<String> lines = java.nio.file.Files.readAllLines(f, StandardCharsets.UTF_8);
+                    for (int i = lines.size() - 1; i >= 0 && history == null; i--) history = parseHistory(lines.get(i));
+                }
+            } catch (Exception e) {
+                EvadeClient.LOG.debug("Benchmark scene: couldn't read bench.txt", e);
+            }
+        }
+        return history;
+    }
+
+    /** One bench.txt line ("2026-12-07 18:02  avg 94.3  1%low 61.0 ...") as a status, or null. */
+    public static String parseHistory(String line) {
+        var m = java.util.regex.Pattern.compile("^(\\d{4}-\\d{2}-\\d{2}) \\d{2}:\\d{2}\\s+avg ([0-9.]+)\\s+1%low ([0-9.]+)").matcher(line.strip());
+        if (!m.find()) return null;
+        try {
+            return String.format(Locale.ROOT, "Last run %s: %.0f FPS average, %.0f 1%% low", m.group(1).substring(5),
+                    Double.parseDouble(m.group(2)), Double.parseDouble(m.group(3)));
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    /**
+     * The Benchmark Scene row's button in the Evade menu. Before, a click in a world did nothing visible (it was
+     * refused because the menu was open). Now the first click in a world arms it ("Click again..."), the second
+     * closes the menu and runs it; on the title screen one click runs it; while it runs, a click stops it.
+     */
+    public static void clickFromMenu() {
+        Minecraft mc = Minecraft.getInstance();
+        if (running()) { cancel(); return; }
+        if (mc.level != null && System.currentTimeMillis() >= armedUntil) { armedUntil = System.currentTimeMillis() + 5000; return; }
+        armedUntil = 0;
+        if (mc.level != null) mc.setScreen(null);
+        start(DEFAULT_SECONDS);
     }
 
     // ------------------------------------------------------------------ start
@@ -128,6 +189,7 @@ public final class BenchmarkScene {
         }
         seconds = Math.max(10, Math.min(120, secs));
         ownWorld = true;
+        status = null;
         phase = Phase.LOADING;
         ticks = 0;
         if (mc.level != null) mc.disconnectFromWorld(Component.literal("Starting the Evade benchmark scene"));
@@ -138,7 +200,6 @@ public final class BenchmarkScene {
     private static void createWorld() {
         Minecraft mc = Minecraft.getInstance();
         try {
-            worldDir = net.minecraft.util.FileUtil.findAvailableName(mc.getLevelSource().getBaseDir(), WORLD_NAME, "");
             //#if MC26
             //$$ LevelSettings info = new LevelSettings(WORLD_NAME, GameType.SPECTATOR,
             //$$         new LevelSettings.DifficultySettings(Difficulty.PEACEFUL, false, false), true, WorldDataConfiguration.DEFAULT);
@@ -146,6 +207,8 @@ public final class BenchmarkScene {
             LevelSettings info = new LevelSettings(WORLD_NAME, GameType.SPECTATOR, false, Difficulty.PEACEFUL, true,
                     new GameRules(FeatureFlags.DEFAULT_FLAGS), WorldDataConfiguration.DEFAULT);
             //#endif
+            sweepOldWorlds(mc);
+            worldDir = net.minecraft.util.FileUtil.findAvailableName(mc.getLevelSource().getBaseDir(), WORLD_NAME, "");
             mc.createWorldOpenFlows().createFreshLevel(worldDir, info, new WorldOptions(SEED, true, false),
                     WorldPresets::createNormalWorldDimensions, new TitleScreen());
         } catch (Exception e) {
@@ -186,10 +249,12 @@ public final class BenchmarkScene {
 
     /** From the client tick (registered once). */
     public static void tick(Minecraft mc) {
+        if (pendingDelete != null && mc.level == null && mc.getSingleplayerServer() == null && tryDelete(mc, pendingDelete)) pendingDelete = null;
         switch (phase) {
             case LOADING -> {
                 if (++ticks > 20 * 120) { fail("The world took too long to load"); return; }
                 if (mc.player == null || mc.level == null || mc.screen != null || mc.getSingleplayerServer() == null) return;
+                markOwn(mc);
                 beginWarmup(mc, WARMUP_TICKS);
             }
             case WARMUP -> {
@@ -295,17 +360,82 @@ public final class BenchmarkScene {
         }
     }
 
-    /** Closes the scene's world and deletes it. */
+    /**
+     * Closes the scene's world and deletes it. Before, the delete ran while the world's save was still closing, failed
+     * on its lock, and every run left another "Evade Benchmark (n)" world behind. Now a failed delete is retried each
+     * tick for up to a minute once the world has fully closed.
+     */
     private static void leaveAndDelete() {
         Minecraft mc = Minecraft.getInstance();
         String dir = worldDir;
         worldDir = null;
         if (mc.level != null) mc.disconnectFromWorld(Component.literal("Benchmark finished"));
         if (dir == null) return;
+        if (mc.getSingleplayerServer() != null || !tryDelete(mc, dir)) { pendingDelete = dir; deleteTries = 0; }
+    }
+
+    /** Deletes the world folder {@code dir}; false while it can't be yet (gives up quietly after about a minute). */
+    private static boolean tryDelete(Minecraft mc, String dir) {
         try (var session = mc.getLevelSource().createAccess(dir)) {
             session.deleteLevel();
+            EvadeClient.LOG.info("Benchmark scene: deleted its world {}", dir);
+            return true;
         } catch (Exception e) {
+            if (++deleteTries < 1200) return false;
             EvadeClient.LOG.warn("Benchmark scene: couldn't delete the world {}", dir, e);
+            return true;
+        }
+    }
+
+    /** Leaves a marker in the scene's world folder, so a world left by a crash or a closed game is cleaned up later. */
+    private static void markOwn(Minecraft mc) {
+        if (!ownWorld || worldDir == null) return;
+        try {
+            java.nio.file.Files.writeString(mc.getLevelSource().getBaseDir().resolve(worldDir).resolve(MARKER),
+                    "Made by Evade's benchmark scene; deleted after the run.\n");
+        } catch (Exception e) {
+            EvadeClient.LOG.debug("Benchmark scene: couldn't mark {}", worldDir, e);
+        }
+    }
+
+    /**
+     * Deletes scene worlds left behind (once a session, before making a new one): folders named "Evade Benchmark" or
+     * "Evade Benchmark (n)" that carry the scene's marker, or (worlds from before the marker) whose level.dat names
+     * the world "Evade Benchmark" and has the scene's fixed seed. Nothing else is touched.
+     */
+    static void sweepOldWorlds(Minecraft mc) {
+        if (swept) return;
+        swept = true;
+        java.nio.file.Path base = mc.getLevelSource().getBaseDir();
+        try (var dirs = java.nio.file.Files.list(base)) {
+            for (java.nio.file.Path d : (Iterable<java.nio.file.Path>) dirs::iterator) {
+                String name = d.getFileName().toString();
+                if (!java.nio.file.Files.isDirectory(d) || !isSceneName(name) || !isSceneWorld(d)) continue;
+                try (var session = mc.getLevelSource().createAccess(name)) {
+                    session.deleteLevel();
+                    EvadeClient.LOG.info("Benchmark scene: deleted a world left by an earlier run, {}", name);
+                } catch (Exception e) {
+                    EvadeClient.LOG.warn("Benchmark scene: couldn't delete the old world {}", name, e);
+                }
+            }
+        } catch (Exception e) {
+            EvadeClient.LOG.debug("Benchmark scene: couldn't look for old worlds", e);
+        }
+    }
+
+    public static boolean isSceneName(String folder) {
+        return folder.equals(WORLD_NAME) || folder.matches(java.util.regex.Pattern.quote(WORLD_NAME) + " \\(\\d+\\)");
+    }
+
+    private static boolean isSceneWorld(java.nio.file.Path dir) {
+        if (java.nio.file.Files.isRegularFile(dir.resolve(MARKER))) return true;
+        try {
+            var tag = net.minecraft.nbt.NbtIo.readCompressed(dir.resolve("level.dat"), net.minecraft.nbt.NbtAccounter.unlimitedHeap());
+            var data = tag.getCompoundOrEmpty("Data");
+            long seed = data.getCompoundOrEmpty("WorldGenSettings").getLongOr("seed", 0L);
+            return WORLD_NAME.equals(data.getStringOr("LevelName", "")) && seed == SEED;
+        } catch (Exception e) {
+            return false;
         }
     }
 }
