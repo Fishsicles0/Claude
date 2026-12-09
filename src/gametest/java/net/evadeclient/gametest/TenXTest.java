@@ -213,6 +213,7 @@ public final class TenXTest {
             case "lobby" -> lobby(s);
             case "crowd" -> crowd(s);
             case "far" -> far(s);
+            case "storage" -> storage(s);
             default -> throw new AssertionError("no scene " + scene);
         }
         ctx.waitTicks(100);
@@ -258,6 +259,19 @@ public final class TenXTest {
             cmd(s, "summon %s %.1f -60 %.1f {NoAI:1b,Silent:1b,PersistenceRequired:1b,Invulnerable:1b}", mobs[i % mobs.length],
                     x0 + (i % 20) * 1.7, z0 + (i / 20) * 1.7);
         cmd(s, "tp @a %d -50 %d 0 35", x0 + 16, z0 - 12);
+    }
+
+    /** A storage room: walls of chests (what FastChest is for), 32 wide, 8 high, on both sides of a corridor. */
+    private static void storage(net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext s) {
+        common(s);
+        int x0 = 400, z0 = 0;
+        cmd(s, "fill %d -61 %d %d -50 %d air", x0 - 2, z0 - 2, x0 + 12, z0 + 34);
+        for (int y = -61; y < -53; y++) {
+            cmd(s, "fill %d %d %d %d %d %d chest[facing=east]", x0, y, z0, x0, y, z0 + 31);
+            cmd(s, "fill %d %d %d %d %d %d chest[facing=west]", x0 + 8, y, z0, x0 + 8, y, z0 + 31);
+            cmd(s, "fill %d %d %d %d %d %d chest[facing=north]", x0 + 1, y, z0 + 32, x0 + 7, y, z0 + 32);
+        }
+        cmd(s, "tp @a %d -56 %d 0 15", x0 + 4, z0 - 4);
     }
 
     /** Far view: open ground with scattered towers to the horizon, camera high and looking flat (render distance bound). */
