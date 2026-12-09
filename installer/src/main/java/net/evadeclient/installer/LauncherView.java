@@ -630,6 +630,15 @@ public final class LauncherView extends JPanel {
                         InstanceTrash.summarize(foc.dir).text(foc.name), "Delete", foc, null), null);
             }
             case "inst-folder" -> { if (foc != null) actions.openFolder(foc.dir); }
+            case "inst-repair" -> {
+                if (foc == null) break;
+                if (game.running(foc)) { toast(foc.name + " is running. Close the game first."); break; }
+                // A dirty instance reinstalls Evade's own files on the next Play: everything is downloaded again into
+                // staging, checked against its SHA-512, then swapped in. Worlds, settings and the player's own mods stay.
+                foc.dirty = true;
+                actions.instanceChanged(foc);
+                toast("Repair is set: press Play and Evade downloads its files again and checks each one");
+            }
             case "inst-mods" -> { if (foc != null) { actions.select(foc); showPage(Page.MODS); } }
             case "inst-copy" -> {
                 if (foc == null) break;
@@ -2952,7 +2961,9 @@ public final class LauncherView extends JPanel {
         extras.paintInstanceTools(g, i, toolsRight, y + 30);
 
         int ctl = 300, cx = ix + iw - ctl, ry = y + 100, rh = 64;
-        rowLabel(g, ix, ry, rh, "Folder", ellipsize(g, i.dir.toString(), iw - 280), false, iw);
+        rowLabel(g, ix, ry, rh, "Folder", ellipsize(g, i.dir.toString(), iw - 408), false, iw);
+        ghostButton(g, "inst-repair", ix + iw - 376, ry + 14, 120, 36, "Repair", false, "download");
+        game.name("inst-repair", "Download Evade's files for this instance again and check each one (worlds, settings and your own mods stay)");
         ghostButton(g, "inst-export", ix + iw - 248, ry + 14, 120, 36, "Export", false, "external");
         ghostButton(g, "inst-folder", ix + iw - 120, ry + 14, 120, 36, "Open", false, "folder");
         game.name("inst-folder", "Open the instance folder in the file manager");
