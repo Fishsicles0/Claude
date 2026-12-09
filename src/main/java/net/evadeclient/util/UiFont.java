@@ -108,12 +108,12 @@ public final class UiFont {
      */
     public static int drawQ(GuiGraphics ctx) {
         int g = drawG(ctx);
-        if (designG <= 0) return g * 4;
         float k = Theme.deviceScale(ctx);
         int q = Math.round(k * 4f);
         if (q % 4 == 0 || q < 5 || q > 15 || Math.abs(k * 4f - q) > 0.08f) return g * 4;
-        // Never above what the screen asked for (designG caps the atlas, as it does for whole scales).
-        return q <= designG * 4 ? q : g * 4;
+        // Never above what the screen asked for (designG caps the atlas, as it does for whole scales; outside a
+        // design-unit screen, the GUI scale does: toasts and HUD groups drawn at a quarter step get their atlas too).
+        return q <= g() * 4 ? q : g * 4;
     }
 
     private static final Style[][] QSTYLES = new Style[Role.values().length][16];

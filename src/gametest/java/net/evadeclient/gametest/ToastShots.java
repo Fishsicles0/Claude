@@ -46,7 +46,12 @@ final class ToastShots {
         try (TestSingleplayerContext sp = ctx.worldBuilder().create()) {
             sp.getClientWorld().waitForChunksRender();
             ctx.getInput().resizeWindow(1920, 1080);
-            ctx.runOnClient(c -> { c.options.guiScale().set(2); c.resizeDisplay(); });
+            // -Devade.toastgui / -Devade.toasthud: a player's own GUI scale and HUD Size (GUI 3 at HUD Size 95% gave
+            // toasts 1.9 device px per GUI px, where their text used to turn blocky).
+            int gui = Integer.getInteger("evade.toastgui", 2);
+            double hud = Double.parseDouble(System.getProperty("evade.toasthud", "100"));
+            ctx.runOnClient(c -> { c.options.guiScale().set(gui); c.resizeDisplay(); });
+            ctx.runOnClient(c -> net.evadeclient.EvadeClient.modules.get(net.evadeclient.module.client.ClientSettings.class).hudSize.set(hud));
             ctx.runOnClient(c -> { for (var el : net.evadeclient.EvadeClient.modules.hudElements()) if (el.getName().equals("FPS") || el.getName().equals("Coordinates") || el.getName().equals("Keystrokes") || el.getName().equals("CPS") || el.getName().equals("Armor Status")) el.setEnabled(true); });
             ctx.waitTicks(10);
             for (String set : new String[]{"mix", "social", "long", "toggle"}) {

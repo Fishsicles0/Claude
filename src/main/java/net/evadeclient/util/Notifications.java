@@ -243,7 +243,7 @@ public final class Notifications {
         Font tr = mc.font;
         Tokens.refresh();
         boolean smooth = !Theme.square;
-        float k = net.evadeclient.hud.Hud.scale();
+        float k = crispScale(net.evadeclient.hud.Hud.scale(), Theme.gs());
         int sw = Math.round(ctx.guiWidth() / k), sh = Math.round(ctx.guiHeight() / k);
         int maxW = Math.max(120, Math.min(MAX_W, sw - 16));
         boolean menu = mc.screen != null;
@@ -353,6 +353,21 @@ public final class Notifications {
             Theme.fade = fade;
             m.popMatrix();
         }
+    }
+
+    /**
+     * The toast scale nearest {@code hudScale} whose device scale ({@code k * gs}) is a whole or quarter step, so the
+     * text uses an atlas made for exactly that size. Between steps (HUD Size 95% at GUI 3 = 1.9 device px) the font
+     * fell back to the 1x atlas blown up 1.9x with nearest sampling: blocky letters with uneven stems. Toasts end up
+     * at most 1/8 device px per GUI px off the HUD Size, which no one can see.
+     */
+    static float crispScale(float hudScale, int gs) {
+        if (!(hudScale > 0) || !Float.isFinite(hudScale) || gs < 1) return hudScale;
+        float device = hudScale * gs;
+        float q = Math.max(4, Math.min(UiFont.MAX_G * 4, Math.round(device * 4f)));
+        // Quarter atlases exist from 1.25x to 3.75x; past that, whole steps.
+        if (q > 15) q = Math.round(q / 4f) * 4f;
+        return q / 4f / gs;
     }
 
     /** One toast drawn at (x, y), {@code w} wide, without the queue (the kit gallery and screenshots). */
