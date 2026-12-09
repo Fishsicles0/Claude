@@ -14,6 +14,12 @@ public final class WhatsNew {
     public record Release(String version, String date, String headline, List<String> points) {}
 
     public static final List<Release> RELEASES = List.of(
+            new Release("v3.7.0", "9 Dec 2026", "Evade 3.7: chat search, exact schematic placement, an injection guard and easier settings.", List.of(
+                    "Press Ctrl+F in chat to show only the messages you're looking for",
+                    "Schematics: type exact X, Y and Z, turn in exact steps, see whole big builds without lag, and a printer for servers that allow it",
+                    "Cheat injectors and cheat clients close the game, and servers running Evade's plugin are told",
+                    "Long settings pages open on the main settings first, and dragging a visual slider shows the game live",
+                    "Every menu text is easier to read, the mod list filters On, Off and Pinned, and the Auto Clicker is gone")),
             new Release("v3.6.0", "8 Dec 2026", "Evade 3.6: tidier settings, new mods, smoother frames and menus in six languages.", List.of(
                     "Every mod's settings sit in named sections, with options that need a switch tucked under it",
                     "New mods: Nametags, Color Grading, 3D Skin Layers, Mount HUD, Pickup Feed, Inventory Search, Now Playing, WorldEdit Selection and more",

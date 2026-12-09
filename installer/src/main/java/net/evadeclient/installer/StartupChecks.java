@@ -18,6 +18,9 @@ final class StartupChecks {
 
     /** What's new in this launcher version (newest first; shown once after an update). */
     static final String[][] WHATS_NEW = {
+            {"Evade 3.7", "Chat search, exact schematic placement, an injection guard and easier settings."},
+            {"Repair button", "Instances have a Repair button: the next Play downloads Evade's files again and checks each one."},
+            {"Injection guard", "Every Evade profile now blocks tools that inject into a running game."},
             {"Evade 3.6", "Tidier settings, new mods, smoother frames and menus in six languages."},
             {"New Versions page", "Clean cards for each Minecraft version, with one big Play button."},
             {"No admin prompt", "The launcher and Evade Clips open without asking for administrator rights."},
