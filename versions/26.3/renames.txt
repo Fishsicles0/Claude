@@ -156,3 +156,4 @@ re: \(\(InGameHudInvoker\) mc\.gui\) => ((InGameHudInvoker) mc.gui.hud)
 re: \bgui instanceof InGameHudTextAccessor => gui.hud instanceof InGameHudTextAccessor
 # Fabric client gametest 6.x numbers the screenshot lambda differently
 re: "lambda\$takeScreenshot\$7" => "lambda\$takeScreenshot\$0"
+re: new net\.minecraft\.client\.multiplayer\.chat\.GuiMessage\(0, (.*), null, null\) => new net.minecraft.client.multiplayer.chat.GuiMessage(0, $1, null, net.minecraft.client.multiplayer.chat.GuiMessageSource.SYSTEM_CLIENT, null)
