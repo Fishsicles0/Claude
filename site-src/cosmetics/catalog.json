@@ -3866,11 +3866,11 @@
    "description": "All black. SMLS in tall white serif letters fades up small, slowly grows until it fills the cape, holds, and fades back into the black. The letters glow faintly in the dark.",
    "assets": {
     "files": {
-     "item.json": "b1d42a9fa15abfd1c48b83f139e606d0fc870ab3ca584c7c0c71d20fb29becaa",
-     "model.json": "bec073628b40ec8ce1c0a745fcb7409d018d6c7e45acac9744afd855ab00adf9",
-     "texture.png": "c33809a1ed57dc9ad1fc88fa22aaf53d28b8a523ea951ae69964a3439f59f62e",
-     "emissive.png": "c430faef4b8ba85a6bea7a03877fac8ee8694eb725f11f4e04939a0a7ca341ea",
-     "thumb.png": "e253333c715d3ef8b3e7af017b6629a42e289e0b064200fa5a2884c5c5718025"
+     "item.json": "c1dc0f2a4f4251e26f43a94acffca0144904a561f86b246fde66162e8feeb782",
+     "model.json": "bddff3463d77dd7838167cd40a59378ee9cff83a67c9c0e3214e2d6d5461676d",
+     "texture.png": "cd894f3d4ffcee8ad78702b3dd6ebc33afcd4214e9af2af10ce2fd0406b9be8a",
+     "emissive.png": "57bdd1b736177519bb632f00990a8269827de38af4e269ab7184d50203130ef7",
+     "thumb.png": "d2c67383ae0661fc31f8dbf8a33ddaacaae593e54e5ad8e6a186ea3b0956b12d"
     }
    }
   },
