@@ -842,7 +842,10 @@ final class CosmeticsPage {
 
     /** One item's picture centred at (cx, cy) in a square of {@code size}, with a contact shadow; animated when asked. */
     private void art(Graphics2D g, String id, int cx, int cy, int size, boolean animate, float hover) {
-        CosmeticsStore.Blend bl = store.blend(id, animate && motion(), now());
+        // big previews (the item page) use the full-size pictures; the grid's small frames looked soft blown up
+        CosmeticsStore.Blend bl = size > CosmeticsStore.FRAME * 1.5 && animate
+                ? (motion() ? store.blendBig(id, now()) : stillOf(store.blendBig(id, 0)))
+                : store.blend(id, animate && motion(), now());
         BufferedImage img = bl == null ? null : bl.a();
         int s = (int) (size * (1 + .05f * hover));
         if (img == null) {
@@ -854,6 +857,8 @@ final class CosmeticsPage {
         g.fill(new Ellipse2D.Double(cx - s * .4, cy + s * .3, s * .8, s * .24));
         double k = s / (double) Math.max(img.getWidth(), img.getHeight());
         int dw = (int) Math.round(img.getWidth() * k), dh = (int) Math.round(img.getHeight() * k);
+        Object interp = g.getRenderingHint(RenderingHints.KEY_INTERPOLATION);
+        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
         g.drawImage(img, cx - dw / 2, cy - dh / 2, dw, dh, null);
         if (bl.b() != null && bl.f() > .02f) {
             // the next frame faded in over this one: animations move smoothly at any frame rate
@@ -862,6 +867,11 @@ final class CosmeticsPage {
             g.drawImage(bl.b(), cx - dw / 2, cy - dh / 2, dw, dh, null);
             g.setComposite(was);
         }
+        if (interp != null) g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, interp);
+    }
+
+    private static CosmeticsStore.Blend stillOf(CosmeticsStore.Blend b) {
+        return b == null ? null : new CosmeticsStore.Blend(b.a(), null, 0f);
     }
 
     /** A small pill; returns its right edge. */

@@ -3868,9 +3868,9 @@
     "files": {
      "item.json": "b350960d20b4f0f4e30b4b0597085d2f8bb8cf0b15647851490330f6cb8d6b6f",
      "model.json": "71daf6c85e2ba3ea9b28e5103a8c7f17a7f29e74a58cad1b42043737bfea6b91",
-     "texture.png": "3c229aa7134b9e7470bce8e287851b5fa8ff37c761a59357a4a7a372d7a1333b",
-     "emissive.png": "26314bb2f2b015afc5f48469886e01842a3c2a17c21ea0687e91d7610190d937",
-     "thumb.png": "9b996d3e304f268aff6cafd934cb503a76ea3e4c58c98eaa3efc3c7e6fe99c00"
+     "texture.png": "ce5372dfc31d990ad9a10b142aefd8a38879414d64f13ae9f227931a42fcc87b",
+     "emissive.png": "b5a4b317e7c56415e33034cac122c2068e0ef45a73f4c7e7749c4d32f6f15724",
+     "thumb.png": "da145859e03407df9a208a250864f449df9f82df2b3b0fd0162a034dce8908e1"
     }
    }
   },

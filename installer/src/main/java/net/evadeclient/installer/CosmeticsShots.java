@@ -37,7 +37,7 @@ final class CosmeticsShots {
         String[][] views = {{"01-featured", "featured"}, {"02-bundles", "bundles"}, {"03-collections", "collections"},
                 {"04-categories", "categories"}, {"05-category-wings", "categories", "cat:WINGS"}, {"06-collection-inferno", "collections", "col:inferno"},
                 {"07-bundle-frost", "bundles", "bundle:frost_set"}, {"08-item-blaze-wings", "featured", "item:blaze_wings"},
-                {"09-wearing", "wearing"}};
+                {"09-wearing", "wearing"}, {"11-item-smls-cape", "featured", "item:smls_cape"}};
         for (String[] view : views) {
             v.cosmetics.open(java.util.Arrays.copyOfRange(view, 1, view.length));
             v.resetScroll("cos");

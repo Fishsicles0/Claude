@@ -97,39 +97,34 @@ def sm_pulse(k):
     return c ** 1.35
 
 
-def smls_outer(cv, glow_col=None):
+def smls_outer(cv):
     k = int(round(cv.phase * SM_FRAMES)) % SM_FRAMES
     p = sm_pulse(k)
     base = sm_cloth(cv)
     rgb = np.repeat(base[..., None], 3, -1) * np.array([1.0, 1.0, 1.04], np.float32)    # the faintest cool tint
     m = sm_mask(cv, SM_W * cv.w)
     r = cv.s / 24
-    near, wide, aura = sm_blur(m, 1.2 * r), sm_blur(m, 5 * r), sm_blur(m, 14 * r)
+    wide, aura = sm_blur(m, 5 * r), sm_blur(m, 14 * r)
     aura = aura / max(aura.max(), 1e-6)                    # the far glow, normalised so its strength is predictable
-    # the pulse is a soft white aura round the word: a faint edge glow at rest, swelling to a bright halo at the peak
-    halo = near * (0.10 + 0.22 * p) + wide * (0.04 + 0.42 * p) + aura * (0.02 + 0.30 * p)
-    gc = np.array([0.95, 0.96, 1.0] if glow_col is None else hexc(glow_col)[:3], np.float32)
-    if glow_col is not None:
-        # a coloured glow: the halo in the colour, hottest (paler) right at the letters' edges like real neon
-        hot = np.clip(near * 1.6, 0, 1)[..., None]
-        col = gc * (1 - hot * 0.3) + hot * 0.3
-        halo_c = near * (0.20 + 0.28 * p) + wide * (0.12 + 0.55 * p) + aura * (0.05 + 0.38 * p)
-        rgb += np.clip(halo_c, 0, 0.9)[..., None] * col
-    else:
-        # the light falls on the cloth: its weave and folds show through the glow, brighter on the ribs
-        weave = 1 + 0.18 * np.clip((base - 0.016) / 0.012, -1, 1)
-        rgb += (np.clip(halo, 0, 0.75) * weave)[..., None] * gc
+    # the pulse is a soft white aura round the word, faint at rest and swelling at the peak. It is held back from the
+    # letters' own edges (a thin dark gap round every stroke), so the edges stay razor sharp and the glow sits around
+    # the word instead of smearing it
+    gap = np.clip(sm_blur(m, 0.9 * r) * 2.6, 0, 1)
+    # inside the word (the narrow gaps between letters and the counters) the glow stays low, so at the pulse's peak
+    # it never fills them in: the light gathers around the word's outline instead
+    inner = np.clip(sm_blur(m, 3 * r) * 2.2, 0, 1)
+    halo = (wide * (0.10 + 0.55 * p) + aura * (0.05 + 0.42 * p)) * (1 - 0.8 * gap) * (1 - 0.85 * inner)
+    # the light falls on the cloth: its weave and folds show through the glow, brighter on the ribs
+    weave = 1 + 0.18 * np.clip((base - 0.016) / 0.012, -1, 1)
+    rgb += (np.clip(halo, 0, 0.8) * weave)[..., None] * np.array([0.95, 0.96, 1.0], np.float32)
     a = m[..., None]
-    letter = np.array([0.90, 0.90, 0.895], np.float32) if glow_col is None else 0.93 * (np.ones(3, np.float32) * 0.9 + gc * 0.1)
-    rgb = rgb * (1 - a) + letter * (1 + 0.09 * p) * a      # letters brighten a touch
+    rgb = rgb * (1 - a) + np.array([0.955, 0.955, 0.95], np.float32) * (1 + 0.04 * p) * a   # flat bright white letters
     cv.arr[..., :3] = np.clip(rgb, 0, 1)
     cv.arr[..., 3] = 1
-    # the glow layer's colour: white letters, the halo in the glow colour
-    cv.em[..., :3] = 1.0 if glow_col is None else (gc[None, None] * (1 - a) + a)
-    # the glow layer (lit in the dark): the letters, and the halo while it pulses
-    # (kept moderate: the website blooms the glow layer, and too much there washed the letters out at the peak)
-    cv.em[..., 3] = np.clip(m * (0.62 + 0.28 * p) + near * (0.05 + 0.14 * p) + wide * (0.24 * p + (0.12 if glow_col else 0))
-                           + aura * 0.12 * p, 0, 1)
+    # the glow layer (lit in the dark): the letters themselves, and a little of the aura at the peak. Kept to the
+    # letters on purpose: the website and launcher bloom the glow layer, and a glowing halo there blurred the word
+    cv.em[..., :3] = 1.0
+    cv.em[..., 3] = np.clip(m * 0.5 + aura * (1 - gap) * (0.03 + 0.10 * p), 0, 1)
 
 
 def smls_lining(cv):
@@ -157,10 +152,10 @@ def smls_lining(cv):
             cv.arr[..., :3] = cv.arr[..., :3] * (1 - a3) + hexc("#f2f2f2")[:3] * a3
 
 
-def smls_painter(glow_col=None):
+def smls_painter():
     def p(cv):
         cv.arr[...] = 0
-        smls_outer(cv, glow_col)
+        smls_outer(cv)
         # kept in full 8-bit colour (a full-colour PNG): smooth anti-aliased letters and glow, no palette or dither
         mc_cape_trim(cv, "#060606", "#1e1e1e", stitch="#2e2e2e")
     return p
@@ -172,9 +167,12 @@ _smls_painter = smls_painter()
 item("smls_cape", "SMLS Cape", "CAPE", "SPECIAL", 0,
      "All black, with SMLS in tall white serif letters across the back, their glow slowly pulsing in and out like a "
      "breath. Black woven cloth and a quilted black lining.",
-     cape_bones_hd(_smls_painter, smls_lining), layout=CAPE_HD, view=CAPE_VIEW,
+     cape_bones_hd(_smls_painter, smls_lining), layout=CAPE_HD,
+     # a light bloom on the thumbnails: the default one turned the glowing white lettering into a soft blob
+     view=dict(CAPE_VIEW, bloom=0.3),
      animation={"frames": SM_FRAMES, "frametime": 7, "interpolate": True, "scale": SM_SCALE},
      physics={"stiffness": 0.5, "lift": 1.0, "sway": 1.0})
 ITEMS[-1]["full_colour"] = True
+ITEMS[-1]["thumb_size"] = 336            # 12 frames x 336 px = 4032 px strip: sharp lettering on the launcher's item page
 W3_CAPES.append("smls_cape")
 

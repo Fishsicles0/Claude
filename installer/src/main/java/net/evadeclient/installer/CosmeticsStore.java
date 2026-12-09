@@ -53,7 +53,8 @@ import java.util.concurrent.Executors;
  * {@code -Devade.cosmeticsDir=<folder>} reads a local copy of the cosmetics folder instead (tests and screenshots).
  */
 final class CosmeticsStore {
-    record Item(String id, String name, String slot, String rarity, String description, String thumbSha) {
+    /** {@code hdSha}: the website's 512 px still (thumb-hd.png, catalogue "thumbHd") where there is one, else null. */
+    record Item(String id, String name, String slot, String rarity, String description, String thumbSha, String hdSha) {
         boolean animated() { return "special".equals(rarity); }
     }
 
@@ -142,11 +143,15 @@ final class CosmeticsStore {
                 JsonObject f = o.getAsJsonObject("assets").getAsJsonObject("files");
                 if (f.has("thumb.png")) sha = f.get("thumb.png").getAsString();
             }
+            String hd = null;
+            if (o.has("thumbHd") && o.get("thumbHd").isJsonObject() && o.getAsJsonObject("thumbHd").has("sha256")
+                    && "thumb-hd.png".equals(str(o.getAsJsonObject("thumbHd"), "file")))
+                hd = o.getAsJsonObject("thumbHd").get("sha256").getAsString();
             String id = str(o, "id");
             if (id == null || !id.matches("[a-z0-9_]{1,64}")) continue;
             // exclusive items are granted by hand to single accounts and listed in no store
             if (o.has("exclusive") && o.get("exclusive").isJsonPrimitive() && o.get("exclusive").getAsBoolean()) continue;
-            s.items.put(id, new Item(id, str(o, "name"), str(o, "slot"), str(o, "rarity"), str(o, "description"), sha));
+            s.items.put(id, new Item(id, str(o, "name"), str(o, "slot"), str(o, "rarity"), str(o, "description"), sha, hd));
         }
         for (JsonElement e : arr(store, "collections")) {
             JsonObject o = e.getAsJsonObject();
@@ -289,6 +294,67 @@ final class CosmeticsStore {
         return s == null ? null : new Blend(s, null, 0f);
     }
 
+    // ---- full-size pictures for the one big preview (the item page): the grid's frames are kept at FRAME px to save
+    // memory, which looked soft blown up to the item page's 500+ px. Here: every frame at its full size (animated
+    // items), or the website's 512 px still (thumb-hd.png) where the catalogue lists one. Two items kept.
+    private static final int BIG_ITEMS = 2;
+    private final Map<String, BufferedImage[]> big = Collections.synchronizedMap(new LinkedHashMap<>(4, .75f, true) {
+        @Override protected boolean removeEldestEntry(Map.Entry<String, BufferedImage[]> e) { return size() > BIG_ITEMS; }
+    });
+
+    /** Like {@link #blend} at full size, for the item page; falls back to the grid's frames while it loads. */
+    Blend blendBig(String id, long nowMs) {
+        Item it = items.get(id);
+        if (it == null) return null;
+        BufferedImage[] f = big.get(id);
+        if (f == null) {
+            requestBig(it);
+            return blend(id, true, nowMs);
+        }
+        if (f.length == 1) return new Blend(f[0], null, 0f);
+        double p = nowMs * (double) FPS / 1000.0;
+        int i = (int) (((long) Math.floor(p)) % f.length);
+        return new Blend(f[i], f[(i + 1) % f.length], (float) (p - Math.floor(p)));
+    }
+
+    private void requestBig(Item it) {
+        String key = "b:" + it.id;
+        if (failed.contains(key) || !pending.add(key)) return;
+        pool.execute(() -> {
+            try {
+                BufferedImage[] out = null;
+                if (!it.animated() && it.hdSha != null) {
+                    BufferedImage hd = ImageIO.read(new ByteArrayInputStream(cached(it, "thumb-hd.png", it.hdSha)));
+                    if (hd != null) out = new BufferedImage[]{argb(hd)};
+                }
+                if (out == null) {
+                    BufferedImage strip = ImageIO.read(new ByteArrayInputStream(thumbBytes(it)));
+                    if (strip == null) throw new IOException("not a picture");
+                    int w = strip.getWidth(), n = Math.max(1, strip.getHeight() / Math.max(1, w));
+                    if (strip.getHeight() % w != 0) n = 1;
+                    int fh = n == 1 ? strip.getHeight() : w;
+                    out = new BufferedImage[n];
+                    for (int i = 0; i < n; i++) out[i] = argb(strip.getSubimage(0, i * fh, w, fh));
+                }
+                big.put(it.id, out);
+            } catch (Exception e) {
+                failed.add(key);
+            } finally {
+                pending.remove(key);
+                javax.swing.SwingUtilities.invokeLater(onArt);
+            }
+        });
+    }
+
+    /** A plain ARGB copy (sub-images share the whole strip's pixels, and draw faster unshared). */
+    private static BufferedImage argb(BufferedImage src) {
+        BufferedImage out = new BufferedImage(src.getWidth(), src.getHeight(), BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g = out.createGraphics();
+        g.drawImage(src, 0, 0, null);
+        g.dispose();
+        return out;
+    }
+
     private void request(Item it, boolean frames) {
         String key = (frames ? "f:" : "s:") + it.id;
         if (failed.contains(it.id) || !pending.add(key)) return;
@@ -379,11 +445,17 @@ final class CosmeticsStore {
 
     /** thumb.png from the disk cache, else downloaded and checked against the catalogue's SHA-256. */
     private static byte[] thumbBytes(Item it) throws IOException {
-        if (LOCAL != null) return Files.readAllBytes(Paths.get(LOCAL, it.id, "thumb.png"));
-        String sha = it.thumbSha == null ? "" : it.thumbSha.toLowerCase(Locale.ROOT);
-        Path f = cacheDir().resolve("thumbs").resolve(it.id + "-" + (sha.length() >= 12 ? sha.substring(0, 12) : "x") + ".png");
+        return cached(it, "thumb.png", it.thumbSha);
+    }
+
+    /** One of an item's pictures from the disk cache, else downloaded and checked against the catalogue's SHA-256. */
+    private static byte[] cached(Item it, String file, String expectSha) throws IOException {
+        if (LOCAL != null) return Files.readAllBytes(Paths.get(LOCAL, it.id, file));
+        String sha = expectSha == null ? "" : expectSha.toLowerCase(Locale.ROOT);
+        String tag = file.equals("thumb.png") ? "" : "-" + file.substring(0, file.indexOf('.'));
+        Path f = cacheDir().resolve("thumbs").resolve(it.id + tag + "-" + (sha.length() >= 12 ? sha.substring(0, 12) : "x") + ".png");
         if (Files.isRegularFile(f)) return Files.readAllBytes(f);
-        byte[] b = get(InstallerCore.SITE + "/cosmetics/" + it.id + "/thumb.png");
+        byte[] b = get(InstallerCore.SITE + "/cosmetics/" + it.id + "/" + file);
         if (!sha.isEmpty() && !sha.equals(sha256(b))) throw new IOException("checksum mismatch for " + it.id);
         Files.createDirectories(f.getParent());
         Path tmp = f.resolveSibling(f.getFileName() + ".part");

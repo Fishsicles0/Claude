@@ -6105,7 +6105,7 @@ def thumb_model(it, tex_arr, em_arr, tw, th, phase=None, size=THUMB):
     if focus == "head" and frame is None:
         frame = None
     im = render_scene(scene, view.get("yaw", 30), view.get("pitch", 10), size=size, yup=focus == "item", frame=frame,
-                      margin=view.get("margin", 1.10))
+                      margin=view.get("margin", 1.10), bloom=view.get("bloom", 0.9))
     if focus == "pet":
         return badge(im, view.get("glow", "#6cf2ff"), 0.5)
     if view.get("glow"):
@@ -6536,7 +6536,9 @@ def build(it):
         if anim and frames <= 32:
             # an animated item's thumbnail is a strip too (one square per texture frame), so it plays in the Wardrobe
             # grid and on the shop cards; as large as the 4096 px strip allows (up to 256), so the cards stay sharp
-            ts = min(256, MAX_STRIP_PX // frames // 8 * 8)
+            # (an item may ask for bigger frames with "thumb_size", e.g. fine lettering that must stay sharp on the
+            # launcher's item page; still within the 4096 px strip)
+            ts = min(it.get("thumb_size", 256), MAX_STRIP_PX // frames // 8 * 8)
             strip = [thumb_model(it, texs[k], ems[k] if has_em else None, tw, th, k / frames, size=ts) for k in range(frames)]
             thumb = Image.new("RGBA", (ts, ts * frames), (0, 0, 0, 0))
             for k, im in enumerate(strip):
@@ -6551,7 +6553,7 @@ def build(it):
     strip = thumb.height > thumb.width
     files["thumb.png"] = strip_png(thumb) if strip else png_bytes(thumb, indexed=bool(it["animation"]) or crisp,
                                                                     soft_alpha=True)
-    if strip and len(files["thumb.png"]) > 250_000 and thumb.width > 208:
+    if strip and len(files["thumb.png"]) > 250_000 and thumb.width > 208 and not it.get("thumb_size"):
         # a heavy strip (soft glow in every frame): 208 px frames, still sharp on the cards, about a third lighter
         frames = thumb.height // thumb.width
         small = Image.new("RGBA", (208, 208 * frames), (0, 0, 0, 0))
