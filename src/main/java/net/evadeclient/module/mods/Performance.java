@@ -160,6 +160,9 @@ public class Performance extends Module {
                 else BenchmarkAll.start(BenchmarkAll.DEFAULT_SECONDS);
             })
             .describe("Measures Max FPS, Balanced and Quality on this PC (about 45 seconds, in a world) and recommends the best-looking one that keeps up with your monitor. Your FPS Mode is put back afterwards. Also: .bench all"));
+    public final StatusSetting fpsDoctor = add((StatusSetting) new StatusSetting("FPS Doctor", net.evadeclient.util.FpsDoctor::status,
+            "click: open").onClick(() -> mc.setScreen(new net.evadeclient.gui.FpsDoctorScreen(mc.screen)))
+            .describe("Lists what costs you frames, each with a Fix button: shaders, render distance, clouds, and (Check my mods) your visual mods timed one by one on this PC. Every fix can be undone in Profiles > History."));
     /** The preset last applied (so a saved config isn't re-applied over your own changes on every start). */
     private final StringSetting appliedMode = add(new StringSetting("Applied FPS Mode", "", "").hidden());
     public final BooleanSetting unlockFps = add(new BooleanSetting("Unlock FPS", true)

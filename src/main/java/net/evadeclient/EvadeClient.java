@@ -55,6 +55,7 @@ public class EvadeClient implements ClientModInitializer {
         net.evadeclient.util.PvpPack.register();
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> { ticks++; modules.onTick(); });
+        ClientTickEvents.END_CLIENT_TICK.register(client -> net.evadeclient.util.FpsDoctor.tick());
         // Evade's widgets sit just under chat, so chat, the tab list and subtitles stay readable on top of them.
         HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, Identifier.fromNamespaceAndPath("evade", "hud"), (ctx, tickCounter) -> Hud.render(ctx));
         // Toasts go over everything in game; while a screen is open they are drawn over the screen instead (below).

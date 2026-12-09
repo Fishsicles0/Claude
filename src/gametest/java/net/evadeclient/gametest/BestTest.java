@@ -31,6 +31,7 @@ final class BestTest {
         joinedHud(ctx);
         emojiSearch(ctx);
         settingsHistory(ctx);
+        fpsDoctor(ctx);
     }
 
     /** With the menu open, toasts sit in the bottom-right of the window, clear of its title and header. */
@@ -538,5 +539,68 @@ final class BestTest {
         });
         check(r.matches("2:Scroll To Zoom=(On>Off|Off>On),Zoom Level=\\d+(\\.\\d+)?>\\d+(\\.\\d+)?\\|true\\|true true true 1\\|true true true\\|true true true") && put.equals("0"),
                 "Settings history: a dragged slider is one change, Undo puts back just that one, start of today restores everything and can be undone (" + r + " / left " + put + ")");
+    }
+
+    /**
+     * FPS Doctor: a frame cap under the monitor is listed with Unlock FPS as its fix; the fix lands in Settings history
+     * and Undo puts it back; Check my mods times each costly visual mod off and on and leaves it on.
+     */
+    private static void fpsDoctor(ClientGameTestContext ctx) {
+        String known = ctx.computeOnClient(c -> {
+            var p = EvadeClient.modules.get(net.evadeclient.module.mods.Performance.class);
+            p.setEnabled(true);
+            p.unlockFps.set(false);
+            return "";
+        });
+        ctx.waitTicks(3);
+        known = ctx.computeOnClient(c -> {
+            var p = EvadeClient.modules.get(net.evadeclient.module.mods.Performance.class);
+            c.options.enableVsync().set(false);
+            c.options.framerateLimit().set(30);
+            EvadeClient.config.save();
+            EvadeClient.config.history.clearForTest();
+            net.evadeclient.util.FpsDoctor.clearForTest();
+            var f = net.evadeclient.util.FpsDoctor.findings().stream().filter(x -> x.id().equals("cap")).findFirst().orElse(null);
+            if (f == null) return "no cap finding " + net.evadeclient.util.FpsDoctor.findings();
+            net.evadeclient.util.FpsDoctor.fix(f);
+            boolean fixed = p.unlockFps.get();
+            var ch = EvadeClient.config.history.changes(EvadeClient.profiles.active());
+            boolean listed = !ch.isEmpty() && ch.get(0).label().equals("Unlock FPS");
+            boolean gone = net.evadeclient.util.FpsDoctor.findings().stream().noneMatch(x -> x.id().equals("cap"));
+            boolean undone = listed && EvadeClient.config.undo(ch.get(0)) && !p.unlockFps.get();
+            p.unlockFps.set(true);
+            EvadeClient.config.save();
+            return f.title() + "|" + fixed + " " + listed + " " + gone + " " + undone;
+        });
+        // The measured check, shortened: Motion Blur on, timed off and on, then left on.
+        ctx.runOnClient(c -> {
+            var mb = EvadeClient.modules.get("Motion Blur");
+            mb.setEnabled(true);
+            net.evadeclient.util.FpsDoctor.settleTicks = 3;
+            net.evadeclient.util.FpsDoctor.measureTicks = 8;
+            c.setScreen(null);
+            net.evadeclient.util.FpsDoctor.start();
+        });
+        ctx.waitTicks(3 * 11 + 10);
+        String check = ctx.computeOnClient(c -> {
+            var mb = EvadeClient.modules.get("Motion Blur");
+            double[] m = net.evadeclient.util.FpsDoctor.mediansForTest();
+            boolean allTimed = m.length == 3 && java.util.Arrays.stream(m).allMatch(v -> v > 0);
+            String r = net.evadeclient.util.FpsDoctor.running() + " " + allTimed + " " + mb.isEnabled() + " " + (c.screen instanceof net.evadeclient.gui.FpsDoctorScreen)
+                    + " " + java.util.Arrays.toString(m);
+            net.evadeclient.util.FpsDoctor.settleTicks = 20;
+            net.evadeclient.util.FpsDoctor.measureTicks = 40;
+            mb.setEnabled(false);
+            // The card with a measured row, for the screenshot.
+            net.evadeclient.util.FpsDoctor.addMeasuredForTest(new net.evadeclient.util.FpsDoctor.Finding("gc", "Java paused 9 times (240 ms) in 12 s",
+                    "These pauses are the short freezes you feel. More memory in the Evade Launcher (Settings, Memory) makes them rarer.", true, null, null));
+            c.setScreen(new net.evadeclient.gui.FpsDoctorScreen(null));
+            return r;
+        });
+        ctx.waitTicks(8);
+        ctx.takeScreenshot("best-fps-doctor");
+        ctx.runOnClient(c -> { net.evadeclient.util.FpsDoctor.clearForTest(); c.setScreen(null); });
+        check(known.equals("Frame rate capped at 30|true true true true") && check.startsWith("false true true true"),
+                "FPS Doctor: a frame cap is listed with its fix, the fix shows in Settings history and undoes; Check my mods times Motion Blur off and on and leaves it on (" + known + " / " + check + ")");
     }
 }
