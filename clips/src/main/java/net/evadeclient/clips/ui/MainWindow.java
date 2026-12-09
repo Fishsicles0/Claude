@@ -496,7 +496,7 @@ public final class MainWindow extends JFrame {
             g.fillOval(28, h - 63, 10, 10);
             g.setFont(Theme.interBold.deriveFont(13f));
             g.setColor(Theme.TEXT);
-            g.drawString(st.recording() ? "REC " + Theme.time(st.recordingSeconds()) : live ? "Replay on" : st.state() == CaptureEngine.State.STARTING ? "Starting…"
+            g.drawString(st.recording() ? (app.engine.isRecordingPaused() ? "PAUSED " : "REC ") + Theme.time(st.recordingSeconds()) : live ? "Replay on" : st.state() == CaptureEngine.State.STARTING ? "Starting…"
                     : err ? "Capture error" : "Replay off", 46, h - 54);
             g.setFont(Theme.inter.deriveFont(11.5f));
             g.setColor(Theme.DIM);

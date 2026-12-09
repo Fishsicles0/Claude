@@ -113,6 +113,9 @@ public final class Screenshots {
         app.engine.startRecording("Minecraft");
         Thread.sleep(2500);
         shot(w[0], out.resolve("record.png"));
+        app.engine.pauseRecording();
+        Thread.sleep(1500);
+        shot(w[0], out.resolve("record-paused.png"));
         app.engine.stopRecording();
         Thread.sleep(800);
         shotPage(w[0], out.resolve("record-full.png"));

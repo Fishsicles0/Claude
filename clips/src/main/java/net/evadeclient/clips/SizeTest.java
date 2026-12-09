@@ -56,8 +56,11 @@ final class SizeTest {
         row("1080p60 Balanced, calm scene (H.264)", calm1080, Ffmpeg.liveCapBits("libx264", 2, 60, 1920, 1080) + 320_000L);
         check(mbPerMin(calm1080) < mbPerMin(worst1080) * 0.5, "a calm scene costs far less than the ceiling (only busy footage reaches it)");
 
-        // HEVC vs H.264 on the same worst-case content (1080p30, game audio only).
-        if (!Ffmpeg.workingEncoders("hevc").isEmpty()) {
+        // HEVC vs H.264 on the same worst-case content (1080p30, game audio only). Live capture only uses HEVC on a
+        // GPU (on the CPU it falls back to H.264 on purpose), so this needs a GPU HEVC encoder.
+        if (!Ffmpeg.hardwareHevc(true)) {
+            System.out.println("  SKIP  HEVC vs H.264 (no GPU HEVC encoder here; live capture uses H.264 on the CPU)");
+        } else {
             Clip h264 = capture(dir, "h264-1080", s -> { s.source = "test-noise"; s.resolution = 1080; s.fps = 30; s.quality = 2; s.codec = "h264"; s.recordMic = false; });
             Clip hevc = capture(dir, "hevc-1080", s -> { s.source = "test-noise"; s.resolution = 1080; s.fps = 30; s.quality = 2; s.codec = "hevc"; s.recordMic = false; });
             row("1080p30 Balanced, worst case (H.264)", h264, Ffmpeg.liveCapBits("libx264", 2, 30, 1920, 1080) + 160_000L);

@@ -69,6 +69,7 @@ import java.util.function.IntConsumer;
  */
 public final class RecordPanel extends JPanel {
     static final Icon REC_ICON = Theme.icon(Theme.Glyph.RECORD, 16, Theme.RED), STOP_ICON = Theme.icon(Theme.Glyph.STOP, 16, Theme.RED);
+    static final Icon PAUSE_ICON = Theme.icon(Theme.Glyph.PAUSE, 16, Theme.TEXT), RESUME_ICON = Theme.icon(Theme.Glyph.PLAY, 16, Theme.OK);
     private static final String AUTO_ENCODER = "Automatic (best available)", DETECTING = "Detecting encoders…";
     private static final int MAX_W = 1120;
 
@@ -1329,7 +1330,7 @@ public final class RecordPanel extends JPanel {
         /** The whole buffer in the editor, to find any moment of the last few minutes. */
         final JButton lookBack = Theme.button("Look back", Theme.icon(Theme.Glyph.FILM, 16, Theme.TEXT), false);
         /** Shown in Look back's place while recording: leaves a stretch out of the recording. */
-        final KeyButton pause = new KeyButton("Pause", Theme.icon(Theme.Glyph.PAUSE, 16, Theme.TEXT), false);
+        final KeyButton pause = new KeyButton("Pause", PAUSE_ICON, false);
         private boolean compact;
         private Rectangle detailsHit = new Rectangle();
         private boolean syncing;
@@ -1414,6 +1415,8 @@ public final class RecordPanel extends JPanel {
             if (pause.isVisible() != st.recording()) pause.setVisible(st.recording());
             if (lookBack.isVisible() == st.recording()) lookBack.setVisible(!st.recording());
             text(pause, paused ? "Resume" : "Pause");
+            Icon pi = paused ? RESUME_ICON : PAUSE_ICON;
+            if (pause.getIcon() != pi) pause.setIcon(pi);
             pause.setKey(app.settings.hotkeyPauseRecord);
             if (meters != live) { meters = live; setHeights(); revalidate(); if (getParent() != null) getParent().revalidate(); }
             if (pendingNote && !st.recording()) { pendingNote = false; restartNote.setText(" "); restartNote.setVisible(false); }
