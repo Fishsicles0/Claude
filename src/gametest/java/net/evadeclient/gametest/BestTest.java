@@ -22,7 +22,30 @@ final class BestTest {
         listFilters(ctx);
         basicsAdvanced(ctx);
         livePreview(ctx);
+        toastsAtBottom(ctx);
     }
+
+    /** With the menu open, toasts sit in the bottom-right of the window, clear of its title and header. */
+    private static void toastsAtBottom(ClientGameTestContext ctx) {
+        ctx.runOnClient(c -> { net.evadeclient.util.Notifications.clear(); net.evadeclient.gui.EvadeMenu.openAllForTest(); c.setScreen(new net.evadeclient.gui.EvadeMenu()); });
+        ctx.waitTicks(10);
+        ctx.runOnClient(c -> net.evadeclient.util.Notifications.push("Profile saved", "Your settings were saved to PvP.",
+                net.evadeclient.util.Notifications.Level.SUCCESS, net.evadeclient.util.Notifications.MAX_LIFE)); // long life: slow machines
+        ctx.waitTicks(8);
+        ctx.takeScreenshot("best-toast-bottom");
+        String r = ctx.computeOnClient(c -> {
+            var cards = net.evadeclient.util.Notifications.cardsForTest();
+            if (cards.isEmpty()) return "no toast";
+            float[] t = cards.get(cards.size() - 1);
+            float k = net.evadeclient.hud.Hud.scale(); // cards and insets are both GUI px; the 16 px margin is in HUD units
+            float bottom = net.evadeclient.util.Notifications.screenBottomInset, header = net.evadeclient.util.Notifications.screenTopInset;
+            return (t[3] <= bottom - 8 * k && t[3] >= bottom - 32 * k && t[1] > header) + " toast=" + java.util.Arrays.toString(t) + " windowBottom=" + bottom + " header=" + header;
+        });
+        ctx.runOnClient(c -> { net.evadeclient.util.Notifications.clear(); c.setScreen(null); });
+        check(r.startsWith("true"), "Toasts dock at the bottom of the open menu, below its header (" + r + ")");
+        ctx.waitTicks(3);
+    }
+
 
     /** Zoom (19 settings) opens on Basics with its main sliders, then Keys, then a closed Advanced fold. */
     private static void basicsAdvanced(ClientGameTestContext ctx) {

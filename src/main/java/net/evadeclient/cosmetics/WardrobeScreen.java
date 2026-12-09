@@ -165,6 +165,7 @@ public final class WardrobeScreen extends Screen {
         // Toasts start below the header (never on Link the shop / Shop / ×).
         net.evadeclient.util.Notifications.screenTopInset = Math.round((wy + Surface.HEADER_H + 8) * vs);
         net.evadeclient.util.Notifications.screenRightInset = Math.round((wx + ww) * vs);
+        net.evadeclient.util.Notifications.screenBottomInset = Math.round((wy + wh) * vs);
         int right = Surface.header(kit, "wd", wx, wy, wx + ww, "wardrobe", "Wardrobe", subtitle(), parent != null ? this::onClose : null, this::onClose);
         // Header actions: the shop link code and the shop (secondary: the view's one primary is in the detail bar).
         // Both buttons: the same size, each with its glyph, both Secondary (one button dialect in the header).
@@ -916,6 +917,7 @@ public final class WardrobeScreen extends Screen {
         closePicker();
         net.evadeclient.util.Notifications.screenTopInset = -1;
         net.evadeclient.util.Notifications.screenRightInset = -1;
+        net.evadeclient.util.Notifications.screenBottomInset = -1;
         super.removed();
     }
 }

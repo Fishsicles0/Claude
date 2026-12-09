@@ -450,10 +450,11 @@ public class EvadeMenu extends Screen implements MenuHost {
         wh = compact ? Math.min(height - 8, 392) : Math.min(height - 12, 520);
         wx = (width - ww) / 2;
         wy = (height - wh) / 2;
-        // Toasts start under the page header (title, search, filter and View controls) while the menu is open, so
-        // they never cover a control (CRITIQUE6: they sat on the View segmented control).
+        // Toasts dock at the bottom of the window while the menu is open, so they never cover the page title or a
+        // header control (CRITIQUE6: they sat on the View control; then on the list's first row under the header).
         Notifications.screenTopInset = Math.round((wy + 84) * vs);
         Notifications.screenRightInset = Math.round((wx + ww) * vs); // and inside the window's right edge
+        Notifications.screenBottomInset = Math.round((wy + wh) * vs); // docked at the bottom of the window
 
         WindowState ws = windowState(now);
         var m = ctx.pose();
@@ -917,6 +918,7 @@ public class EvadeMenu extends Screen implements MenuHost {
         picker.close();
         Notifications.screenTopInset = -1;
         Notifications.screenRightInset = -1;
+        Notifications.screenBottomInset = -1;
         if (closingAt >= 0 && !finishing) {
             finishing = true;
             EvadeClient.config.save();

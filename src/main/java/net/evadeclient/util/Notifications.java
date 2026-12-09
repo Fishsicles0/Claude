@@ -69,6 +69,10 @@ public final class Notifications {
     /** The right edge (GUI px) of the open screen's window, or -1: toasts then sit inside it, 16 px from that edge, so
      *  they never straddle the window's border. Set together with {@link #screenTopInset}. */
     public static int screenRightInset = -1;
+    /** The bottom edge (GUI px) of the open screen's window, or -1. When set, toasts dock at the bottom of the
+     *  window, 16 px in, stacking upward (newest at the bottom), so they never cover a title, tab or the header's
+     *  controls. Set by panels together with {@link #screenRightInset}; back to -1 when they close. */
+    public static int screenBottomInset = -1;
     /** Action chips drawn last frame, in GUI px (render thread). */
     private static final List<float[]> CHIPS = new ArrayList<>();
     private static final List<Runnable> CHIP_ACTIONS = new ArrayList<>();
@@ -76,6 +80,9 @@ public final class Notifications {
     /** Whole toasts drawn last frame, in GUI px: a click on one (in a menu) dismisses it. */
     private static final List<float[]> CARDS = new ArrayList<>();
     private static final List<Toast> CARD_TOASTS = new ArrayList<>();
+
+    /** Tests: the toasts drawn last frame, {x1, y1, x2, y2} in GUI px. */
+    public static List<float[]> cardsForTest() { return new ArrayList<>(CARDS); }
 
     /** Tests only: when non-zero, the clock toasts age by (to film an entrance frame by frame). */
     public static long clockForTests;
@@ -278,6 +285,8 @@ public final class Notifications {
             // The title screens keep their copyright and version line along the bottom: the lane stops above it.
             boolean titleScreen = mc.screen instanceof net.evadeclient.gui.EvadeTitleScreen || mc.screen instanceof net.minecraft.client.gui.screens.TitleScreen;
             if (bottomLane) top = sh - (titleScreen ? 40 : 16) - stackH + GAP - (live.size() > shown ? 20 : 0);
+            // Docked to the bottom of the open panel: the stack ends 16 px above the window's bottom edge.
+            if (menu && screenBottomInset >= 0) top = Math.round(screenBottomInset / k) - 16 - stackH + GAP - (live.size() > shown ? 20 : 0);
             CARDS.clear();
             CARD_TOASTS.clear();
             float y = top;
