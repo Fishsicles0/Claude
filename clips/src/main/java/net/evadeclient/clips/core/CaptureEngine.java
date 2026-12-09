@@ -202,6 +202,10 @@ public final class CaptureEngine {
     private volatile boolean behind, choppy;
     private long[] dupMark;
     private long frames, dups;
+    /** About one {now, frames, dups} sample a second over the last ~6 s, for {@link #health()}. */
+    private final java.util.ArrayDeque<long[]> healthSamples = new java.util.ArrayDeque<>();
+    private Health healthCache;
+    private long healthAt;
 
     // recording
     private boolean recording;
@@ -298,6 +302,7 @@ public final class CaptureEngine {
             choppy = false;
             dupMark = null;
             frames = dups = 0;
+            healthSamples.clear();
         }
 
         encoder = enc;
@@ -1131,7 +1136,15 @@ public final class CaptureEngine {
             try { v = Long.parseLong(line.substring(line.indexOf('=') + 1).trim()); } catch (NumberFormatException e) { return; }
             synchronized (progress) {
                 if (generation != captureGeneration) return;
-                if (line.charAt(0) == 'f') frames = v; else dups = v;
+                if (line.charAt(0) == 'f') {
+                    frames = v;
+                    long now = System.currentTimeMillis();
+                    long[] last = healthSamples.peekLast();
+                    if (last == null || now - last[0] >= 1000) {
+                        healthSamples.addLast(new long[]{now, frames, dups});
+                        while (healthSamples.size() > 7) healthSamples.removeFirst();
+                    }
+                } else dups = v;
             }
             return;
         }
@@ -1247,6 +1260,69 @@ public final class CaptureEngine {
         for (Consumer<Status> l : listeners) {
             try { l.accept(s); } catch (Exception e) { System.err.println("[clips] status listener: " + e); }
         }
+    }
+
+    // ------------------------------------------------------------------ capture health
+
+    /**
+     * How the capture is doing right now, measured (the numbers a streamer's stats panel shows): real frames per
+     * second (repeated frames left out), the share of repeated frames, how far the video trails the clock, the
+     * disk the replay buffer costs per minute and the free space left. Fields are -1 when not known yet.
+     */
+    public record Health(double fps, int targetFps, double repeatedPercent, double lagMs, double mbPerMin, long freeBytes) {
+        /** Ok, or the first thing wrong, in plain words. */
+        public String verdict() {
+            if (fps < 0) return "Measuring…";
+            if (freeBytes >= 0 && freeBytes < DISK_WARN) return "Low disk space";
+            if (lagMs > 1500) return "Falling behind";
+            if (repeatedPercent >= CHOPPY_DUP_PERCENT || fps < targetFps * 0.6) return "Choppy";
+            if (repeatedPercent >= 10 || fps < targetFps * 0.9) return "Some dropped frames";
+            return "Smooth";
+        }
+        public boolean ok() { String v = verdict(); return v.equals("Smooth") || v.equals("Measuring…"); }
+    }
+
+    /** The current {@link Health} (measured over the last ~5 s; cached for a second). Null when not capturing. */
+    public Health health() {
+        long now = System.currentTimeMillis();
+        int target;
+        List<Segment> recent;
+        Path dir;
+        synchronized (this) {
+            if (state != State.LIVE || process == null) return null;
+            if (healthCache != null && now - healthAt < 1000) return healthCache;
+            target = live().fps;
+            int from = Math.max(0, segments.size() - 10);
+            recent = new ArrayList<>(segments.subList(from, segments.size()));
+            dir = bufferDir;
+        }
+        double fps = -1, rep = -1, lag = -1;
+        synchronized (progress) {
+            long[] a = healthSamples.peekFirst(), b = healthSamples.peekLast();
+            if (a != null && b != null && b[0] - a[0] >= 2500) {
+                double secs = (b[0] - a[0]) / 1000.0;
+                long f = b[1] - a[1], d = b[2] - a[2];
+                fps = Math.max(0, (f - d) / secs);
+                rep = f > 0 ? 100.0 * d / f : 0;
+            }
+            long[] p = progress.peekLast();
+            if (p != null && lagFloorUs != Long.MAX_VALUE) lag = Math.max(0, ((p[0] - startedWall) * 1000 - p[1] - lagFloorUs) / 1000.0);
+        }
+        double mbMin = -1;
+        if (recent.size() >= 3 && dir != null) {
+            long bytes = 0;
+            double secs = 0;
+            for (Segment sgm : recent) {
+                long sz = size(dir.resolve(sgm.name));
+                if (sz <= 0) continue;
+                bytes += sz;
+                secs += sgm.length();
+            }
+            if (secs > 1) mbMin = bytes / 1e6 / secs * 60;
+        }
+        Health h = new Health(fps, target, rep, lag, mbMin, freeBytes());
+        synchronized (this) { healthCache = h; healthAt = now; }
+        return h;
     }
 
     // ------------------------------------------------------------------ disk space

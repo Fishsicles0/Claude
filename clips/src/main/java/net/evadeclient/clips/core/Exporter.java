@@ -1044,7 +1044,8 @@ public final class Exporter {
      */
     static List<String> qualityArgs(String enc, int crf, long capBits) {
         String max = capBits / 1000 + "k", buf = capBits * 2 / 1000 + "k", avg = capBits * 6 / 10 / 1000 + "k";
-        String base = enc.replaceFirst("^(h264|hevc)", "");
+        String base = enc.replaceFirst("^(h264|hevc|av1)", "");
+        if (enc.equals("libsvtav1")) return List.of("-preset", "8", "-crf", String.valueOf(crf + 12), "-svtav1-params", "mbr=" + capBits / 1000);
         return switch (base) {
             case "_nvenc" -> List.of("-preset", "p6", "-rc", "vbr", "-cq", String.valueOf(crf + 1), "-b:v", avg, "-maxrate", max, "-bufsize", buf);
             case "_qsv" -> List.of("-preset", "slow", "-b:v", avg, "-maxrate", max, "-bufsize", buf);
@@ -1108,17 +1109,32 @@ public final class Exporter {
 
     // ------------------------------------------------------------------ shrink
 
+    /** Self-test only: shrink with this encoder (e.g. "libsvtav1" to try the AV1 path without an AV1 GPU). */
+    public static volatile String testShrinkEncoder;
+
     /**
-     * Re-encodes a clip to HEVC (GPU if possible) to free space: usually 40-60% smaller at the same look. Audio
-     * and every track are copied untouched. Returns the new file, or null if it wouldn't save at least 15%.
+     * The encoder Shrink uses: AV1 when the GPU encodes it (about 30% smaller than HEVC again at the same look),
+     * else HEVC on the GPU, else H.264. Shared and exported copies are still made as H.264, so they play everywhere.
+     */
+    public static String shrinkEncoder() {
+        if (testShrinkEncoder != null) return testShrinkEncoder;
+        List<String> av1 = Ffmpeg.workingEncoders("av1");
+        if (!av1.isEmpty()) return av1.get(0);
+        List<String> hevc = Ffmpeg.workingEncoders("hevc");
+        return hevc.isEmpty() ? "libx264" : hevc.get(0);
+    }
+
+    /**
+     * Re-encodes a clip to AV1 or HEVC (GPU if possible) to free space: usually 40-70% smaller at the same look.
+     * Audio and every track are copied untouched. Returns the new file, or null if it wouldn't save at least 15%.
      */
     public static Path shrink(Path src, Clip clip, Path out, DoubleConsumer progress, Ffmpeg.Job job) throws IOException {
-        List<String> hevc = Ffmpeg.workingEncoders("hevc");
-        String enc = hevc.isEmpty() ? "libx264" : hevc.get(0);
+        String enc = shrinkEncoder();
         int fps = snapFps(clip.fps);
-        long cap = (long) (Math.max(1, clip.width) * (double) Math.max(1, clip.height) * fps * (Ffmpeg.isHevc(enc) ? 0.05 : 0.08));
+        double bpp = Ffmpeg.isAv1(enc) ? 0.035 : Ffmpeg.isHevc(enc) ? 0.05 : 0.08;
+        long cap = (long) (Math.max(1, clip.width) * (double) Math.max(1, clip.height) * fps * bpp);
         List<String> a = new ArrayList<>(List.of("-i", src.toString(), "-map", "0:v:0", "-map", "0:a?", "-c:v", enc));
-        a.addAll(qualityArgs(enc, Ffmpeg.isHevc(enc) ? 23 : 24, Math.max(1_000_000, cap)));
+        a.addAll(qualityArgs(enc, Ffmpeg.isHevc(enc) || Ffmpeg.isAv1(enc) ? 23 : 24, Math.max(1_000_000, cap)));
         a.addAll(List.of("-pix_fmt", "yuv420p", "-c:a", "copy"));
         if (Ffmpeg.isHevc(enc)) a.addAll(List.of("-tag:v", "hvc1"));
         a.addAll(List.of("-movflags", "+faststart", out.toString()));

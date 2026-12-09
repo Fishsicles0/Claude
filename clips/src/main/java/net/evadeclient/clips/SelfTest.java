@@ -109,6 +109,33 @@ final class SelfTest {
         }
     }
 
+    /** Shrink to AV1 (here on the CPU with SVT-AV1, standing in for a GPU's AV1 encoder): smaller, every track kept. */
+    private void av1ShrinkTest(Clip src, Library lib) throws Exception {
+        if (!Ffmpeg.capture(List.of(Ffmpeg.ffmpeg(), "-hide_banner", "-encoders"), 10).contains(" libsvtav1 ")) {
+            System.out.println("  SKIP  AV1 shrink (this ffmpeg has no SVT-AV1)");
+            return;
+        }
+        Path copy = lib.metaDir().resolve("av1-src.mp4"), out = lib.metaDir().resolve("av1-out.mp4");
+        Files.copy(src.path(lib.root()), copy, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        Exporter.testShrinkEncoder = "libsvtav1";
+        try {
+            Path got = Exporter.shrink(copy, src, out, null, null);
+            String codec = got == null ? "-" : Ffmpeg.capture(List.of(Ffmpeg.ffprobe(), "-v", "error", "-select_streams", "v:0",
+                    "-show_entries", "stream=codec_name", "-of", "csv=p=0", got.toString()), 15).trim();
+            String tracks = got == null ? "" : Ffmpeg.capture(List.of(Ffmpeg.ffprobe(), "-v", "error", "-select_streams", "a",
+                    "-show_entries", "stream=index", "-of", "csv=p=0", got.toString()), 15).trim();
+            int audio = tracks.isBlank() ? 0 : tracks.split("\\s+").length;
+            double len = got == null ? 0 : Ffmpeg.probe(got).duration();
+            check(got != null && codec.equals("av1") && audio == src.audioTracks && Math.abs(len - src.duration) < 0.3,
+                    String.format("Shrink can use AV1: %s, %d of %d audio tracks, %.1f s of %.1f s, %s → %s",
+                            codec, audio, src.audioTracks, len, src.duration, net.evadeclient.clips.ui.Theme.size(Files.size(copy)), got == null ? "-" : net.evadeclient.clips.ui.Theme.size(Files.size(got))));
+        } finally {
+            Exporter.testShrinkEncoder = null;
+            Files.deleteIfExists(copy);
+            Files.deleteIfExists(out);
+        }
+    }
+
     private void check(boolean ok, String what) {
         System.out.println((ok ? "  PASS  " : "  FAIL  ") + what);
         if (ok) passed++; else failures.add(what);
@@ -313,6 +340,10 @@ final class SelfTest {
         playbackClockTests();
         voiceTests(dir);
 
+        CaptureEngine.Health health = engine.health();
+        check(health != null && health.fps() >= health.targetFps() * 0.8 && health.repeatedPercent() >= 0 && health.repeatedPercent() < 15
+                        && health.mbPerMin() > 0 && health.freeBytes() > 0 && health.verdict().equals("Smooth"),
+                "capture health is measured: " + (health == null ? "none" : health.verdict() + " · " + net.evadeclient.clips.ui.RecordPanel.healthLine(health)));
         engine.startRecording("Minecraft");
         Thread.sleep(1500);
         engine.addMarker("ACE");
@@ -327,6 +358,7 @@ final class SelfTest {
         check(afterRec != null, "replay buffer kept running during and after the recording");
         diskTests(engine, lib);
         pauseTests(engine, s, lib);
+        av1ShrinkTest(longer, lib);
         engine.shutdown();
 
         // Thumbnails are made in the background.

@@ -1374,7 +1374,7 @@ public final class RecordPanel extends JPanel {
         private boolean meters;
 
         private void setHeights() {
-            int h = (compact ? 330 : 214) + (meters ? 34 : 0);
+            int h = (compact ? 330 : 214) + (meters ? 56 : 0);
             setPreferredSize(new Dimension(600, h));
             setMaximumSize(new Dimension(Integer.MAX_VALUE, h));
             setMinimumSize(new Dimension(300, h));
@@ -1563,6 +1563,22 @@ public final class RecordPanel extends JPanel {
                     }
                     lx = bx + bw + 18;
                 }
+                // measured capture health, like a streaming app's stats: real FPS, repeated frames, disk per minute
+                CaptureEngine.Health hl = app.engine.health();
+                if (hl != null) {
+                    int hx = compact ? PAD : x0, hy = ly + 30;
+                    String v = hl.verdict();
+                    g.setFont(Theme.interBold.deriveFont(11.5f));
+                    g.setColor(hl.ok() ? Theme.OK : v.equals("Some dropped frames") ? Theme.GOLD : Theme.RED_HI);
+                    g.fill(new java.awt.geom.Ellipse2D.Double(hx, hy - 8, 7, 7));
+                    g.drawString(v, hx + 12, hy);
+                    int sx = hx + 12 + g.getFontMetrics().stringWidth(v) + 12;
+                    g.setFont(Theme.inter.deriveFont(11.5f));
+                    g.setColor(Theme.FAINT);
+                    String stats = healthLine(hl);
+                    if (sx + g.getFontMetrics().stringWidth(stats) > limit) stats = Toast.wrap(g.getFontMetrics(), stats, limit - sx).get(0);
+                    g.drawString(stats, sx, hy);
+                }
             }
             // replay toggle label (standalone only: the launcher has its own switch in the top bar)
             if (!replayToggle.isVisible()) { g.dispose(); return; }
@@ -1572,6 +1588,17 @@ public final class RecordPanel extends JPanel {
             g.drawString(tl, w - PAD - 46 - 10 - g.getFontMetrics().stringWidth(tl), PAD + 16);
             g.dispose();
         }
+    }
+
+    /** "58 of 60 FPS · 2% repeated · 34 MB/min · 41 GB free" (parts not measured yet are left out). */
+    public static String healthLine(CaptureEngine.Health h) {
+        List<String> p = new java.util.ArrayList<>();
+        if (h.fps() >= 0) p.add(Math.round(Math.min(h.fps(), h.targetFps())) + " of " + h.targetFps() + " FPS");
+        if (h.repeatedPercent() >= 0) p.add(Math.round(h.repeatedPercent()) + "% repeated");
+        if (h.lagMs() > 500) p.add(String.format("%.1f s behind", h.lagMs() / 1000));
+        if (h.mbPerMin() >= 0) p.add(Math.round(h.mbPerMin()) + " MB/min");
+        if (h.freeBytes() >= 0) p.add(Math.round(h.freeBytes() / 1e9) + " GB free");
+        return String.join(" · ", p);
     }
 
     /** "30 s", "2 min", "2 min 30 s". */

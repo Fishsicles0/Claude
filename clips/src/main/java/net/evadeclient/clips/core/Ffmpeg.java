@@ -643,7 +643,7 @@ public final class Ffmpeg {
     public static List<String> captureEncoders(String codec) { return encoders(codec, true); }
 
     private static List<String> encoders(String codec, boolean capture) {
-        String c = "hevc".equals(codec) ? "hevc" : "h264";
+        String c = "hevc".equals(codec) ? "hevc" : "av1".equals(codec) ? "av1" : "h264";
         String key = capture ? c + "+capture" : c;
         List<String> cached = ENCODERS.get(key);
         if (cached != null) return cached;
@@ -653,7 +653,7 @@ public final class Ffmpeg {
             int generation = encoderGeneration;
             String list = encoderListing();
             List<String> found = new ArrayList<>(capture ? encoders(c, false) : probeEncoders(c, list));
-            if (capture && !WINDOWS && !MAC) {
+            if (capture && !WINDOWS && !MAC && !c.equals("av1")) {
                 String vaapi = c + "_vaapi";
                 if (list.contains(" " + vaapi + " ") && testVaapi(vaapi)) {
                     // After the other GPU encoders, before the CPU ones.
@@ -688,6 +688,8 @@ public final class Ffmpeg {
             String enc = codec + hw;
             if (list.contains(" " + enc + " ") && testEncoder(enc)) found.add(enc);
         }
+        // AV1 only where a GPU encodes it (RTX 40+, Radeon RX 7000 / 780M, Intel Arc): on the CPU it's far too slow.
+        if (codec.equals("av1")) return found;
         String sw = codec.equals("hevc") ? "libx265" : "libx264";
         if (list.contains(" " + sw + " ")) found.add(sw);
         if (found.isEmpty() && codec.equals("h264")) found.add("mpeg4");
@@ -704,6 +706,8 @@ public final class Ffmpeg {
     }
 
     public static boolean isHevc(String enc) { return enc.startsWith("hevc") || enc.equals("libx265"); }
+
+    public static boolean isAv1(String enc) { return enc.startsWith("av1") || enc.equals("libsvtav1") || enc.equals("libaom-av1"); }
 
     /** VA-API encoders take GPU frames: the capture graph ends in hwupload and the device is set up front. */
     public static boolean isVaapi(String enc) { return enc != null && enc.endsWith("_vaapi"); }
@@ -735,8 +739,8 @@ public final class Ffmpeg {
     public static String bestEncoder() { return workingEncoders().get(0); }
 
     public static String encoderLabel(String enc) {
-        String codec = isHevc(enc) ? " · HEVC" : "";
-        String base = enc.replaceFirst("^(h264|hevc)", "");
+        String codec = isHevc(enc) ? " · HEVC" : isAv1(enc) ? " · AV1" : "";
+        String base = enc.replaceFirst("^(h264|hevc|av1)", "");
         return switch (base) {
             case "_nvenc" -> "NVIDIA NVENC (GPU)" + codec;
             case "_amf" -> "AMD AMF (GPU)" + codec;
