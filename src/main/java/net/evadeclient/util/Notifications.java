@@ -233,6 +233,16 @@ public final class Notifications {
 
     /** Draws the live toasts in HUD units (see {@link net.evadeclient.hud.Hud#scale()}). */
     public static void render(GuiGraphics ctx) {
+        // Toasts snap to a whole or quarter device scale (crispScale), so their text may use the quarter atlases.
+        UiFont.quarterAnywhere = true;
+        try {
+            renderToasts(ctx);
+        } finally {
+            UiFont.quarterAnywhere = false;
+        }
+    }
+
+    private static void renderToasts(GuiGraphics ctx) {
         long now = now();
         long frameDt = lastFrame == 0 ? 0 : Math.max(0, Math.min(100, now - lastFrame));
         lastFrame = now;
