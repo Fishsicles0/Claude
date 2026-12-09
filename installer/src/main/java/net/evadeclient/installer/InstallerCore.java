@@ -1820,15 +1820,45 @@ public final class InstallerCore {
             + "-XX:InitiatingHeapOccupancyPercent=15 -XX:G1RSetUpdatingPauseTimePercent=5 -XX:MaxTenuringThreshold=1 "
             + "-XX:+PerfDisableSharedMem";
 
+    /**
+     * Turns off Java's attach feature in the game, so a cheat tool can't load a Java agent into a running Evade
+     * (the in-game guard, {@code net.evadeclient.guard.InjectionGuard}, catches the other ways in).
+     */
+    static final String GUARD_FLAG = "-XX:+DisableAttachMechanism";
+
     /** The profile's JVM arguments for this memory choice, keeping everything else the player set. */
     static String javaArgs(String existing, int memoryGb) {
         String xmx = "-Xmx" + memoryGb + "G", xms = "-Xms" + initialHeapGb(memoryGb) + "G";
-        if (existing == null || existing.isBlank()) return xms + " " + xmx + " " + G1_FLAGS;
+        if (existing == null || existing.isBlank()) return xms + " " + xmx + " " + G1_FLAGS + " " + GUARD_FLAG;
         String args = existing.trim();
         java.util.regex.Pattern mx = java.util.regex.Pattern.compile("(?<!\\S)-Xmx\\S*"), ms = java.util.regex.Pattern.compile("(?<!\\S)-Xms\\S*");
         args = mx.matcher(args).find() ? mx.matcher(args).replaceAll(java.util.regex.Matcher.quoteReplacement(xmx)) : xmx + " " + args;
         args = ms.matcher(args).replaceAll(java.util.regex.Matcher.quoteReplacement(xms));
-        return args;
+        return withGuardFlag(args);
+    }
+
+    /**
+     * {@code args} with Evade's attach-off flag, and without the options that would load a cheat into the game at
+     * start: Java agents ({@code -javaagent}, {@code -agentpath}, {@code -agentlib}), extra boot classes, and the
+     * options that switch attach back on.
+     */
+    static String withGuardFlag(String args) {
+        List<String> keep = new ArrayList<>();
+        for (String a : args == null ? new String[0] : args.strip().split("\\s+")) {
+            if (a.isEmpty() || isCheatLoadArg(a) || keep.contains(a)) continue;
+            keep.add(a);
+        }
+        if (!keep.contains(GUARD_FLAG)) keep.add(GUARD_FLAG);
+        return String.join(" ", keep);
+    }
+
+    /** A JVM option that loads code into the game before Evade starts, or re-opens attach. */
+    static boolean isCheatLoadArg(String a) {
+        String l = a.toLowerCase(Locale.ROOT);
+        return l.startsWith("-javaagent:") || l.startsWith("-agentpath:") || l.startsWith("-agentlib:")
+                || l.startsWith("-xbootclasspath/a:") || l.startsWith("-xbootclasspath/p:") || l.startsWith("-xbootclasspath:")
+                || l.equals("-xx:-disableattachmechanism") || l.equals("-xx:+enabledynamicagentloading")
+                || l.startsWith("-djdk.attach.allowattachself");
     }
 
     private static String iconDataUri() throws IOException {

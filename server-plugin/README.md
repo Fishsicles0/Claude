@@ -50,6 +50,13 @@ legacy-rules-delay-ticks: 40
 
 log-joins: true
 
+# Evade's injection guard: the client closes itself when it finds a cheat injector or cheat client, and tells the
+# server first. kick: also kick the player; log: write it to the console.
+guard:
+  kick: true
+  log: true
+  kick-message: "Evade Client found a cheat tool on your PC. Remove it to play."
+
 # Partner cosmetics (Evade partners only): the id and key the Evade Team gives you. Empty = off.
 cosmetics:
   partner-id: ""

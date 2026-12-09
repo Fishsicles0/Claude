@@ -35,6 +35,11 @@ final class PluginConfig {
     final long legacyRulesDelayTicks;
     final boolean logJoins;
 
+    /** Injection guard reports: kick the player, log it, and the kick message. */
+    final boolean guardKick;
+    final boolean guardLog;
+    final String guardKickMessage;
+
     /** Partner cosmetics (off unless both are set): this server's partner id and key from evadeclient.com. */
     final String partnerId;
     final String partnerKey;
@@ -65,6 +70,11 @@ final class PluginConfig {
         legacyRules = c.getBoolean("legacy-rules", true);
         legacyRulesDelayTicks = Math.max(1, c.getInt("legacy-rules-delay-ticks", 40));
         logJoins = c.getBoolean("log-joins", true);
+
+        guardKick = c.getBoolean("guard.kick", true);
+        guardLog = c.getBoolean("guard.log", true);
+        String km = c.getString("guard.kick-message", "Evade Client found a cheat tool on your PC. Remove it to play.");
+        guardKickMessage = km == null || km.isBlank() ? "Evade Client found a cheat tool on your PC. Remove it to play." : km;
 
         String id = c.getString("cosmetics.partner-id", "");
         String key = c.getString("cosmetics.partner-key", "");

@@ -132,7 +132,7 @@ public final class ServerApi {
 
     // ------------------------------------------------------------------ hello
 
-    /** The hello body: {@code {"client":"evade","version":"…","api":1,"features":[…]}}. */
+    /** The hello body: {@code {"client":"evade","version":"…","api":1,"features":[…],"guard":{…}}}. */
     public static String helloJson() {
         JsonObject o = new JsonObject();
         o.addProperty("client", "evade");
@@ -141,7 +141,31 @@ public final class ServerApi {
         JsonArray f = new JsonArray();
         for (String s : FEATURES) f.add(s);
         o.add("features", f);
+        o.add("guard", guardJson(net.evadeclient.guard.InjectionGuard.tripReason()));
         return o.toString();
+    }
+
+    /**
+     * The injection guard's state for servers: {@code {"v":1,"on":true,"tripped":false}}, or with
+     * {@code "tripped":true,"reason":"…"} once it found a cheat tool (the Evade plugin can kick on that).
+     */
+    static JsonObject guardJson(String reason) {
+        JsonObject g = new JsonObject();
+        g.addProperty("v", 1);
+        g.addProperty("on", net.evadeclient.guard.InjectionGuard.active());
+        g.addProperty("tripped", reason != null);
+        if (reason != null) g.addProperty("reason", reason.length() > 200 ? reason.substring(0, 200) : reason);
+        return g;
+    }
+
+    /** Tells the server the guard tripped: one more hello, now with {@code guard.tripped}. Game thread. */
+    public static void sendGuardTrip(String reason) {
+        try {
+            if (Minecraft.getInstance().getConnection() == null || !ClientPlayNetworking.canSend(HelloPayload.ID)) return;
+            ClientPlayNetworking.send(new HelloPayload(helloJson().getBytes(StandardCharsets.UTF_8)));
+        } catch (Exception e) {
+            EvadeClient.LOG.warn("Server API: couldn't send the guard report", e);
+        }
     }
 
     /** Sends the hello on {@code handler}'s connection once, and only if the server registered the channel. */

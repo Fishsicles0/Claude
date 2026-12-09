@@ -37,6 +37,8 @@ public class EvadeClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         net.evadeclient.util.BootTimer.initStart();
+        // Cheat injectors and cheat clients close the game (and the server is told). First, before anything loads.
+        net.evadeclient.guard.InjectionGuard.start();
         modules = new ModuleManager();
         // Other mods' modules and widgets (the "evade" entrypoint), before the config loads their saved state.
         net.evadeclient.addon.EvadeAddons.load(modules);

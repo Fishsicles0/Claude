@@ -206,6 +206,10 @@ public final class EvadePlugin extends JavaPlugin implements Listener, PluginMes
         }
         if (info == null) return;
 
+        if (info.guardTripped()) {
+            onGuardTrip(player, info);
+            return;
+        }
         boolean first = clients.put(player.getUniqueId(), info) == null;
         legacy.remove(player.getUniqueId());
         if (first && config.logJoins)
@@ -215,6 +219,24 @@ public final class EvadePlugin extends JavaPlugin implements Listener, PluginMes
         if (first && config.welcomeEnabled)
             EvadeApi.notify(player, config.welcomeTitle, config.welcomeText, config.welcomeSeconds, config.welcomeLevel);
         getServer().getPluginManager().callEvent(new EvadeHelloEvent(player, info, first));
+    }
+
+    /**
+     * The player's Evade found a cheat injector or cheat client and is closing itself. Logged, and the player is
+     * kicked when {@code guard.kick} is on (the default) so a modified client that ignores its own guard still goes.
+     */
+    private void onGuardTrip(Player player, EvadeClientInfo info) {
+        clients.put(player.getUniqueId(), info);
+        if (config.guardLog)
+            getLogger().warning(player.getName() + "'s Evade Client found " + info.guardTrip() + " and closed itself");
+        getServer().getPluginManager().callEvent(new EvadeHelloEvent(player, info, false));
+        if (config.guardKick && player.isOnline())
+            player.kick(net.kyori.adventure.text.Component.text()
+                    .append(net.kyori.adventure.text.Component.text("Cheat tool found",
+                            net.kyori.adventure.text.format.NamedTextColor.RED, net.kyori.adventure.text.format.TextDecoration.BOLD))
+                    .append(net.kyori.adventure.text.Component.newline()).append(net.kyori.adventure.text.Component.newline())
+                    .append(net.kyori.adventure.text.Component.text(config.guardKickMessage, net.kyori.adventure.text.format.NamedTextColor.GRAY))
+                    .build());
     }
 
     /** Remembers a prompt sent to {@code p} so its answer reaches {@code callback} (and the event). */
@@ -270,7 +292,18 @@ public final class EvadePlugin extends JavaPlugin implements Listener, PluginMes
             JsonArray a = o.getAsJsonArray("features");
             for (JsonElement e : a) if (e.isJsonPrimitive()) features.add(e.getAsString().toLowerCase(Locale.ROOT));
         }
-        return new EvadeClientInfo(version.length() > 64 ? version.substring(0, 64) : version, api, features, System.currentTimeMillis());
+        boolean guardOn = false;
+        String trip = null;
+        if (o.has("guard") && o.get("guard").isJsonObject()) {
+            JsonObject g = o.getAsJsonObject("guard");
+            guardOn = g.has("on") && g.get("on").isJsonPrimitive() && g.get("on").getAsBoolean();
+            if (g.has("tripped") && g.get("tripped").isJsonPrimitive() && g.get("tripped").getAsBoolean()) {
+                trip = g.has("reason") && g.get("reason").isJsonPrimitive() ? g.get("reason").getAsString() : "a cheat tool";
+                if (trip.length() > 200) trip = trip.substring(0, 200);
+            }
+        }
+        return new EvadeClientInfo(version.length() > 64 ? version.substring(0, 64) : version, api, features,
+                System.currentTimeMillis(), guardOn, trip);
     }
 
     @EventHandler

@@ -132,6 +132,8 @@ final class InstanceExtras {
             String l = a.toLowerCase(Locale.ROOT);
             if (l.startsWith("-xmx") || l.startsWith("-xms")) { notes.add(a + " left out: set memory with the chips above"); continue; }
             if (!a.startsWith("-")) { notes.add(a + " left out: Java options start with -"); continue; }
+            if (InstallerCore.isCheatLoadArg(a)) { notes.add(a + " left out: Evade doesn't let extra code load into the game"); continue; }
+            if (a.equals(InstallerCore.GUARD_FLAG)) continue; // Evade adds it itself
             if (l.equals("-xx:+usezgc") || l.equals("-xx:+useshenandoahgc") || l.equals("-xx:+useparallelgc") || l.equals("-xx:+useserialgc")) {
                 notes.add(a + " left out: pick the collector with the Garbage collector setting (Java won't start with two)");
                 continue;
@@ -193,7 +195,7 @@ final class InstanceExtras {
         args = MemoryAdvice.withCollector(args, zgc);
         String extra = cleanArgs(javaArgs, new ArrayList<>());
         if (!extra.isEmpty()) args = (args + " " + extra).strip();
-        prof.addProperty("javaArgs", args);
+        prof.addProperty("javaArgs", InstallerCore.withGuardFlag(args));
         argsWritten = extra.isEmpty() ? null : extra;
         // window size
         if (width > 0 && height > 0) {

@@ -72,6 +72,9 @@ public abstract class EvadeDialog extends Screen {
     /** An icon in a tile before the title (null: none). */
     protected String titleIcon() { return null; }
 
+    /** The title icon's colour (a status colour for a warning or error dialog). */
+    protected int titleIconColor() { return Tokens.N900; }
+
     /** The title shown (default: the screen's title). */
     protected String heading() { return title.getString(); }
 
@@ -214,7 +217,9 @@ public abstract class EvadeDialog extends Screen {
             String icon = titleIcon();
             if (icon != null) {
                 Paint.surface(ctx, tx, tcy - 16, tx + 32, tcy + 16, Tokens.R_SM, Tokens.E3.noAmbient(), 0, Float.NaN);
-                PanelGlyphs.draw(ctx, icon, tx + 8, tcy - 8, 16, Tokens.N900);
+                int ic = titleIconColor();
+                if (ic != Tokens.N900) Paint.rect(ctx, tx, tcy - 16, tx + 32, tcy + 16, Tokens.R_SM, Theme.alpha(ic, 0.14f));
+                PanelGlyphs.draw(ctx, icon, tx + 8, tcy - 8, 16, ic);
                 tx += 32 + Tokens.S5;
             }
             int closeX = px + pw - PAD + 4 - 24;

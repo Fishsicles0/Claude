@@ -38,6 +38,13 @@ legacy-rules-delay-ticks: 40
 # Log each Evade player that joins (name, client version, API level, features).
 log-joins: true
 
+# Injection guard: Evade Client closes itself when it finds a cheat injector or cheat client on the player's PC,
+# and tells the server first. kick: also kick the player (covers a modified client that ignores its own guard).
+guard:
+  kick: true
+  log: true
+  kick-message: "Evade Client found a cheat tool on your PC. Remove it to play."
+
 # Partner cosmetics: if your server is an Evade partner, it can give players your own partner cosmetics (and only
 # those), with /evade cosmetic grant <player> <item> or EvadeApi.grantPartnerCosmetic(player, item). The Evade Team
 # gives you the id and key. Keep the key secret: anyone with it can grant your partner items. Empty = off.
