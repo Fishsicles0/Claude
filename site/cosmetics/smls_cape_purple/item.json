@@ -1,0 +1,20 @@
+{
+ "id": "smls_cape_purple",
+ "name": "SMLS Cape (Purple)",
+ "slot": "CAPE",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "All black, with SMLS in tall white serif letters across the back, wrapped in a purple glow that slowly pulses in and out like a breath. Black woven cloth and a quilted black lining.",
+ "physics": {
+  "stiffness": 0.5,
+  "lift": 1.0,
+  "sway": 1.0
+ },
+ "animation": {
+  "frames": 12,
+  "frametime": 7,
+  "interpolate": true
+ }
+}

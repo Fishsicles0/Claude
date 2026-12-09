@@ -1,23 +1,21 @@
 # ---------------------------------------------------------------------------------------------- wave 3: SMLS cape
 # Run inside build-cosmetics.py (exec'd into its globals: every helper there is in scope).
 #
-# SMLS Cape: an all-black cape with "SMLS" in tall, thin white high-contrast serif capitals. The word fades up small
-# in the middle of the black, slowly grows until it nearly fills the cape, holds, then fades back to black and starts
-# again. The letters glow faintly in the dark. Black quilted lining with a small white SMLS label under the collar.
+# SMLS Cape: an all-black cape with "SMLS" in tall, thin white high-contrast serif capitals, one fixed size, its glow
+# breathing in and out: a slow pulse where the bloom round the letters swells, the letters brighten a touch, then it
+# all settles back. Black twill with soft folds (the same in every frame). Black quilted lining with a small white
+# SMLS label under the collar.
 #
-# 16 texels per unit (160 x 256 face), 25 frames of 512 x 160 (4000 px strip, the most that fits the 4096 limit):
-# frame 0 is pure black, frames 1-24 are the word at 24 growing sizes. The game cross-fades frame to frame
-# (interpolate): the fades come from blending into and out of the black frame, and each moving frame carries a little
-# zoom motion blur so neighbouring sizes blend into one smooth zoom instead of a double image. More, smaller steps beat
-# a higher resolution here: 24 texels per unit fits only 17 frames, and its bigger steps showed while moving.
-# Painted in full 8-bit colour over a fine black twill (the same in every frame).
+# 32 texels per unit (320 x 512 face), 12 frames of 1024 x 320 (3840 px strip): one pulse cycle that the game
+# cross-fades frame to frame (interpolate), so the glow rises and falls smoothly. The word never moves, so the
+# frames only differ in glow and the cross-fade is invisible. Painted in full 8-bit colour.
 # Face: Bodoni Moda (SIL Open Font License, fonts/BodoniModa-OFL.txt) at its display size, squeezed narrow.
 
-SM_SCALE = 16
-SM_FRAMES = 25
+SM_SCALE = 32
+SM_FRAMES = 12
 SM_FONT = ROOT / "scripts/cosmetics-wave3/fonts/BodoniModa.ttf"
 SM_SQUEEZE = 0.52           # horizontal squeeze: tall, narrow capitals
-SM_W0, SM_W1 = 0.26, 0.86   # the word's width as a share of the cape's width, first and last size
+SM_W = 0.70                 # the word's width as a share of the cape's width
 SM_CY = 0.43                # where the word's middle sits, down the cape
 
 _SM_WORD = []
@@ -40,14 +38,6 @@ def sm_word():
     return _SM_WORD[0]
 
 
-def sm_frame_size(k):
-    """The word's width share for frame k (1..24): grows a little faster at first and eases into the last sizes, so the final
-    steps (the ones the eye rests on before the hold) are small."""
-    s = (k - 1) / (SM_FRAMES - 2)
-    s = s * (1.25 - 0.25 * s)
-    return SM_W0 + (SM_W1 - SM_W0) * s
-
-
 def sm_mask(cv, width):
     """The word `width` texels wide, centred across the cape at SM_CY, anti-aliased and placed to a quarter texel
     (so the zoom stays centred and never jitters)."""
@@ -66,22 +56,6 @@ def sm_mask(cv, width):
     m = np.zeros((cv.h, cv.w), np.float32)
     m[y0:y0 + H, x0:x0 + W] = a
     return m
-
-
-def sm_zoom_mask(cv, k):
-    """Frame k's word with zoom motion blur: the average of the word over the sizes it passes through around this
-    frame (half way to each neighbour). The game cross-fades frame to frame, and two crisp sizes cross-faded read as
-    a double image; two neighbouring blurs cross-faded join up into one smooth zoom instead. The last size (the hold)
-    is drawn sharp."""
-    w = sm_frame_size(k)
-    if k >= SM_FRAMES - 1:
-        return sm_mask(cv, w * cv.w)
-    # a film camera's half-open shutter: blurred over 60% of the way to each neighbour, enough that the cross-fade
-    # joins up, little enough that the word stays readable while it moves
-    lo = w - (w - sm_frame_size(k - 1) if k > 1 else sm_frame_size(2) - w) * 0.3
-    hi = w + (sm_frame_size(k + 1) - w) * 0.3
-    n = 10
-    return sum(sm_mask(cv, (lo + (hi - lo) * (i + 0.5) / n) * cv.w) for i in range(n)) / n
 
 
 _SM_CLOTH = {}
@@ -116,23 +90,43 @@ def sm_blur(a, r):
                       np.float32) / 255.0
 
 
-def smls_outer(cv):
+def sm_pulse(k):
+    """The glow's strength for frame k: 0 (resting) .. 1 (peak). A smooth breath, a little longer at rest than at the
+    peak (a raised cosine sharpened slightly), whole cycle per loop so the last frame runs into the first."""
+    c = 0.5 - 0.5 * math.cos(math.tau * k / SM_FRAMES)
+    return c ** 1.35
+
+
+def smls_outer(cv, glow_col=None):
     k = int(round(cv.phase * SM_FRAMES)) % SM_FRAMES
+    p = sm_pulse(k)
     base = sm_cloth(cv)
     rgb = np.repeat(base[..., None], 3, -1) * np.array([1.0, 1.0, 1.04], np.float32)    # the faintest cool tint
-    glow = np.zeros((cv.h, cv.w), np.float32)
-    if k > 0:
-        m = sm_zoom_mask(cv, k)
-        r = cv.s / 24
-        halo = sm_blur(m, 1.2 * r) * 0.10 + sm_blur(m, 4.0 * r) * 0.07       # a tight bloom and a wide soft one
-        rgb += halo[..., None] * np.array([0.96, 0.97, 1.0], np.float32)
-        a = m[..., None]
-        rgb = rgb * (1 - a) + np.array([0.975, 0.975, 0.965], np.float32) * a
-        glow = np.clip(m * 0.85 + sm_blur(m, 1.2 * r) * 0.12, 0, 1)
+    m = sm_mask(cv, SM_W * cv.w)
+    r = cv.s / 24
+    near, wide, aura = sm_blur(m, 1.2 * r), sm_blur(m, 5 * r), sm_blur(m, 14 * r)
+    aura = aura / max(aura.max(), 1e-6)                    # the far glow, normalised so its strength is predictable
+    # the pulse is a soft white aura round the word: a faint edge glow at rest, swelling to a bright halo at the peak
+    halo = near * (0.10 + 0.22 * p) + wide * (0.04 + 0.42 * p) + aura * (0.02 + 0.30 * p)
+    gc = np.array([0.95, 0.96, 1.0] if glow_col is None else hexc(glow_col)[:3], np.float32)
+    if glow_col is not None:
+        # a coloured glow: the halo in the colour, hottest (paler) right at the letters' edges like real neon
+        hot = np.clip(near * 1.6, 0, 1)[..., None]
+        col = gc * (1 - hot * 0.3) + hot * 0.3
+        halo_c = near * (0.20 + 0.28 * p) + wide * (0.12 + 0.55 * p) + aura * (0.05 + 0.38 * p)
+        rgb += np.clip(halo_c, 0, 0.9)[..., None] * col
+    else:
+        rgb += np.clip(halo, 0, 0.75)[..., None] * gc
+    a = m[..., None]
+    letter = np.array([0.90, 0.90, 0.895], np.float32) if glow_col is None else 0.93 * (np.ones(3, np.float32) * 0.9 + gc * 0.1)
+    rgb = rgb * (1 - a) + letter * (1 + 0.09 * p) * a      # letters brighten a touch
     cv.arr[..., :3] = np.clip(rgb, 0, 1)
     cv.arr[..., 3] = 1
-    cv.em[..., :3] = 1.0
-    cv.em[..., 3] = glow
+    # the glow layer's colour: white letters, the halo in the glow colour
+    cv.em[..., :3] = 1.0 if glow_col is None else (gc[None, None] * (1 - a) + a)
+    # the glow layer (lit in the dark): the letters, and the halo while it pulses
+    cv.em[..., 3] = np.clip(m * (0.62 + 0.33 * p) + near * (0.08 + 0.30 * p) + wide * (0.45 * p + (0.12 if glow_col else 0))
+                           + aura * 0.2 * p, 0, 1)
 
 
 def smls_lining(cv):
@@ -160,22 +154,36 @@ def smls_lining(cv):
             cv.arr[..., :3] = cv.arr[..., :3] * (1 - a3) + hexc("#f2f2f2")[:3] * a3
 
 
-def _smls_painter(cv):
-    cv.arr[...] = 0
-    smls_outer(cv)
-    # kept in full 8-bit colour (a full-colour PNG): smooth anti-aliased letters and cloth, no palette or dither
-    mc_cape_trim(cv, "#060606", "#1e1e1e", stitch="#2e2e2e")
+def smls_painter(glow_col=None):
+    def p(cv):
+        cv.arr[...] = 0
+        smls_outer(cv, glow_col)
+        # kept in full 8-bit colour (a full-colour PNG): smooth anti-aliased letters and glow, no palette or dither
+        mc_cape_trim(cv, "#060606", "#1e1e1e", stitch="#2e2e2e")
+    return p
 
 
-# 0: black (blending out of it is the fade-in), 1-24 grow, the last size holds, then blends back into black
-_SM_ORDER = ([{"index": 0, "time": 10}] + list(range(1, SM_FRAMES - 1))
-             + [{"index": SM_FRAMES - 1, "time": 24}, {"index": SM_FRAMES - 1, "time": 14}])
+_smls_painter = smls_painter()
+
 
 item("smls_cape", "SMLS Cape", "CAPE", "SPECIAL", 0,
-     "All black. SMLS in tall white serif letters fades up small, slowly grows until it fills the cape, holds, and "
-     "fades back into the black. The letters glow faintly in the dark.",
+     "All black, with SMLS in tall white serif letters across the back, their glow slowly pulsing in and out like a "
+     "breath. Black woven cloth and a quilted black lining.",
      cape_bones_hd(_smls_painter, smls_lining), layout=CAPE_HD, view=CAPE_VIEW,
-     animation={"frames": SM_FRAMES, "frametime": 4, "interpolate": True, "scale": SM_SCALE, "order": _SM_ORDER},
+     animation={"frames": SM_FRAMES, "frametime": 7, "interpolate": True, "scale": SM_SCALE},
      physics={"stiffness": 0.5, "lift": 1.0, "sway": 1.0})
 ITEMS[-1]["full_colour"] = True
 W3_CAPES.append("smls_cape")
+
+
+# concepts (Dec 9): the same cape with a purple or a blue glow pulse (smls_cape itself is the black and white one); John picks one, the other is dropped
+for _id, _name, _col, _word in (("smls_cape_purple", "SMLS Cape (Purple)", "#9b4dff", "purple"),
+                                ("smls_cape_blue", "SMLS Cape (Blue)", "#2f8bff", "blue")):
+    item(_id, _name, "CAPE", "SPECIAL", 0,
+         f"All black, with SMLS in tall white serif letters across the back, wrapped in a {_word} glow that slowly "
+         "pulses in and out like a breath. Black woven cloth and a quilted black lining.",
+         cape_bones_hd(smls_painter(_col), smls_lining), layout=CAPE_HD, view=CAPE_VIEW,
+         animation={"frames": SM_FRAMES, "frametime": 7, "interpolate": True, "scale": SM_SCALE},
+         physics={"stiffness": 0.5, "lift": 1.0, "sway": 1.0})
+    ITEMS[-1]["full_colour"] = True
+    W3_CAPES.append(_id)

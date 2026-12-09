@@ -6,52 +6,15 @@
  "colourable": false,
  "defaultColor": null,
  "partner": null,
- "description": "All black. SMLS in tall white serif letters fades up small, slowly grows until it fills the cape, holds, and fades back into the black. The letters glow faintly in the dark.",
+ "description": "All black, with SMLS in tall white serif letters across the back, their glow slowly pulsing in and out like a breath. Black woven cloth and a quilted black lining.",
  "physics": {
   "stiffness": 0.5,
   "lift": 1.0,
   "sway": 1.0
  },
  "animation": {
-  "frames": 25,
-  "frametime": 4,
-  "interpolate": true,
-  "order": [
-   {
-    "index": 0,
-    "time": 10
-   },
-   1,
-   2,
-   3,
-   4,
-   5,
-   6,
-   7,
-   8,
-   9,
-   10,
-   11,
-   12,
-   13,
-   14,
-   15,
-   16,
-   17,
-   18,
-   19,
-   20,
-   21,
-   22,
-   23,
-   {
-    "index": 24,
-    "time": 24
-   },
-   {
-    "index": 24,
-    "time": 14
-   }
-  ]
+  "frames": 12,
+  "frametime": 7,
+  "interpolate": true
  }
 }
