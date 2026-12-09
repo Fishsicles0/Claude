@@ -3868,51 +3868,9 @@
     "files": {
      "item.json": "b350960d20b4f0f4e30b4b0597085d2f8bb8cf0b15647851490330f6cb8d6b6f",
      "model.json": "71daf6c85e2ba3ea9b28e5103a8c7f17a7f29e74a58cad1b42043737bfea6b91",
-     "texture.png": "31e849fdd8755745680b6d696514a062ca0ee79f8c404b4ecf39f10c03f7fb97",
-     "emissive.png": "7942ad085aac25894a4fcd28d8d20188eb38cb5d011d450cd3bb61d9d7eeffc7",
-     "thumb.png": "ea5a0e79b3ed7c2006edec39f55f4fcd41675dbde7692ab8416b7f17b1d3b100"
-    }
-   }
-  },
-  {
-   "id": "smls_cape_purple",
-   "name": "SMLS Cape (Purple)",
-   "slot": "CAPE",
-   "rarity": "special",
-   "priceCents": 0,
-   "currency": "USD",
-   "partner": null,
-   "colourable": false,
-   "defaultColor": null,
-   "description": "All black, with SMLS in tall white serif letters across the back, wrapped in a purple glow that slowly pulses in and out like a breath. Black woven cloth and a quilted black lining.",
-   "assets": {
-    "files": {
-     "item.json": "435f987d6053dd6dcd65f0ed05679c92abe3e03180a90783599440f12d1ee00a",
-     "model.json": "71daf6c85e2ba3ea9b28e5103a8c7f17a7f29e74a58cad1b42043737bfea6b91",
-     "texture.png": "6d44b8d8ccf7fad01d10f0844adc2b88238722d973d7a8774d5eafa8e05e56a5",
-     "emissive.png": "59c6ca79486ad44564b8f3bb9bf07243ed5625ac00a78e1658ba5c3bde753b2a",
-     "thumb.png": "9ceb1522f9420ed52017f14ad98fead67de7b684c817f666423122c4ee92c125"
-    }
-   }
-  },
-  {
-   "id": "smls_cape_blue",
-   "name": "SMLS Cape (Blue)",
-   "slot": "CAPE",
-   "rarity": "special",
-   "priceCents": 0,
-   "currency": "USD",
-   "partner": null,
-   "colourable": false,
-   "defaultColor": null,
-   "description": "All black, with SMLS in tall white serif letters across the back, wrapped in a blue glow that slowly pulses in and out like a breath. Black woven cloth and a quilted black lining.",
-   "assets": {
-    "files": {
-     "item.json": "821283e241018e484073812199a527f290ca3429d387c668dbd0793c8d072c41",
-     "model.json": "71daf6c85e2ba3ea9b28e5103a8c7f17a7f29e74a58cad1b42043737bfea6b91",
-     "texture.png": "91085a33a5328e20a3180e45431d092685e45303a06644582476d32c2e283268",
-     "emissive.png": "ccbacbd92b4440fc9b63d71c6fbea1991ae0136a604bc77009733672d381bd77",
-     "thumb.png": "f88eca0756db78ac23fd3c2e83ed1686e3d2d7cde737f01caf5b874555d6a39f"
+     "texture.png": "3c229aa7134b9e7470bce8e287851b5fa8ff37c761a59357a4a7a372d7a1333b",
+     "emissive.png": "26314bb2f2b015afc5f48469886e01842a3c2a17c21ea0687e91d7610190d937",
+     "thumb.png": "9b996d3e304f268aff6cafd934cb503a76ea3e4c58c98eaa3efc3c7e6fe99c00"
     }
    }
   },

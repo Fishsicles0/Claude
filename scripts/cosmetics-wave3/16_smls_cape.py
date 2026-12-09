@@ -116,7 +116,9 @@ def smls_outer(cv, glow_col=None):
         halo_c = near * (0.20 + 0.28 * p) + wide * (0.12 + 0.55 * p) + aura * (0.05 + 0.38 * p)
         rgb += np.clip(halo_c, 0, 0.9)[..., None] * col
     else:
-        rgb += np.clip(halo, 0, 0.75)[..., None] * gc
+        # the light falls on the cloth: its weave and folds show through the glow, brighter on the ribs
+        weave = 1 + 0.18 * np.clip((base - 0.016) / 0.012, -1, 1)
+        rgb += (np.clip(halo, 0, 0.75) * weave)[..., None] * gc
     a = m[..., None]
     letter = np.array([0.90, 0.90, 0.895], np.float32) if glow_col is None else 0.93 * (np.ones(3, np.float32) * 0.9 + gc * 0.1)
     rgb = rgb * (1 - a) + letter * (1 + 0.09 * p) * a      # letters brighten a touch
@@ -125,8 +127,9 @@ def smls_outer(cv, glow_col=None):
     # the glow layer's colour: white letters, the halo in the glow colour
     cv.em[..., :3] = 1.0 if glow_col is None else (gc[None, None] * (1 - a) + a)
     # the glow layer (lit in the dark): the letters, and the halo while it pulses
-    cv.em[..., 3] = np.clip(m * (0.62 + 0.33 * p) + near * (0.08 + 0.30 * p) + wide * (0.45 * p + (0.12 if glow_col else 0))
-                           + aura * 0.2 * p, 0, 1)
+    # (kept moderate: the website blooms the glow layer, and too much there washed the letters out at the peak)
+    cv.em[..., 3] = np.clip(m * (0.62 + 0.28 * p) + near * (0.05 + 0.14 * p) + wide * (0.24 * p + (0.12 if glow_col else 0))
+                           + aura * 0.12 * p, 0, 1)
 
 
 def smls_lining(cv):
@@ -175,15 +178,3 @@ item("smls_cape", "SMLS Cape", "CAPE", "SPECIAL", 0,
 ITEMS[-1]["full_colour"] = True
 W3_CAPES.append("smls_cape")
 
-
-# concepts (Dec 9): the same cape with a purple or a blue glow pulse (smls_cape itself is the black and white one); John picks one, the other is dropped
-for _id, _name, _col, _word in (("smls_cape_purple", "SMLS Cape (Purple)", "#9b4dff", "purple"),
-                                ("smls_cape_blue", "SMLS Cape (Blue)", "#2f8bff", "blue")):
-    item(_id, _name, "CAPE", "SPECIAL", 0,
-         f"All black, with SMLS in tall white serif letters across the back, wrapped in a {_word} glow that slowly "
-         "pulses in and out like a breath. Black woven cloth and a quilted black lining.",
-         cape_bones_hd(smls_painter(_col), smls_lining), layout=CAPE_HD, view=CAPE_VIEW,
-         animation={"frames": SM_FRAMES, "frametime": 7, "interpolate": True, "scale": SM_SCALE},
-         physics={"stiffness": 0.5, "lift": 1.0, "sway": 1.0})
-    ITEMS[-1]["full_colour"] = True
-    W3_CAPES.append(_id)
