@@ -36,6 +36,7 @@ final class BestTest {
         compareProfiles(ctx);
         fpsWatch(ctx);
         onlyWhile(ctx);
+        awayRecap(ctx);
     }
 
     /** With the menu open, toasts sit in the bottom-right of the window, clear of its title and header. */
@@ -741,5 +742,36 @@ final class BestTest {
             return empty + " " + sword + " " + swordForBow + " " + bow + " " + always;
         });
         check(r.equals("false true false true true"), "HUD Only While: Holding A Weapon shows with a sword only, Holding A Bow with a bow only (" + r + ")");
+    }
+
+    /** While You Were Away: missed mentions and requests come back as one toast after a minute away; a short break says nothing. */
+    private static void awayRecap(ClientGameTestContext ctx) {
+        String r = ctx.computeOnClient(c -> {
+            var A = net.evadeclient.util.AwayRecap.class;
+            net.evadeclient.util.Notifications.clear();
+            long t = 1_000_000;
+            net.evadeclient.util.AwayRecap.focusForTest = false;
+            net.evadeclient.util.AwayRecap.tickForTest(t);
+            net.evadeclient.util.AwayRecap.note(net.evadeclient.util.AwayRecap.Kind.MENTION);
+            net.evadeclient.util.AwayRecap.note(net.evadeclient.util.AwayRecap.Kind.MENTION);
+            net.evadeclient.util.AwayRecap.note(net.evadeclient.util.AwayRecap.Kind.REQUEST);
+            net.evadeclient.util.AwayRecap.focusForTest = true;
+            net.evadeclient.util.AwayRecap.tickForTest(t + 90_000);
+            String toast = String.join(";", net.evadeclient.util.Notifications.snapshot());
+            net.evadeclient.util.Notifications.clear();
+            // A short break (30 s) says nothing.
+            net.evadeclient.util.AwayRecap.focusForTest = false;
+            net.evadeclient.util.AwayRecap.tickForTest(t + 100_000);
+            net.evadeclient.util.AwayRecap.note(net.evadeclient.util.AwayRecap.Kind.MENTION);
+            net.evadeclient.util.AwayRecap.focusForTest = true;
+            net.evadeclient.util.AwayRecap.tickForTest(t + 130_000);
+            boolean quiet = net.evadeclient.util.Notifications.snapshot().isEmpty();
+            // Nothing missed in focus: not counted.
+            net.evadeclient.util.AwayRecap.note(net.evadeclient.util.AwayRecap.Kind.MENTION);
+            net.evadeclient.util.AwayRecap.focusForTest = null;
+            return toast + "|" + quiet;
+        });
+        check(r.contains("While you were away") && r.contains("2 mentions") && r.contains("1 request") && r.endsWith("|true"),
+                "While You Were Away: 2 mentions and a request after 90 s away come back as one toast; 30 s away says nothing (" + r + ")");
     }
 }

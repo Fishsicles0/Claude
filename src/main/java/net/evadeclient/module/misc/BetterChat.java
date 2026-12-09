@@ -236,6 +236,7 @@ public class BetterChat extends Module {
         } else if (mention) {
             body = recolour(message);
             ping();
+            net.evadeclient.util.AwayRecap.note(net.evadeclient.util.AwayRecap.Kind.MENTION);
         }
 
         GuiMessageTag shown = indicator;

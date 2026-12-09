@@ -171,6 +171,7 @@ public final class SocialChat {
         boolean reading = onScreen(convo);
         add(convo, new Line(from, name, text, at, false), !reading);
         if (!party) synchronized (SocialChat.class) { lastFrom = from; }
+        net.evadeclient.util.AwayRecap.note(net.evadeclient.util.AwayRecap.Kind.MESSAGE);
         Friends f = Friends.get();
         boolean toast = f == null || f.messageToasts.get(), chat = f == null || f.messagesInChat.get();
         Minecraft mc = Minecraft.getInstance();

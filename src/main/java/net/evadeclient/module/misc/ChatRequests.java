@@ -66,6 +66,7 @@ public class ChatRequests extends Module {
         Request r = parse(message, System.currentTimeMillis() + (long) (m.seconds.get() * 1000));
         if (r == null) return;
         m.latest = r;
+        net.evadeclient.util.AwayRecap.note(net.evadeclient.util.AwayRecap.Kind.REQUEST);
         List<Notifications.Action> actions = new ArrayList<>();
         if (r.deny() != null) actions.add(new Notifications.Action(m.chip("Deny", m.denyKey), () -> m.answer(r, false)));
         actions.add(new Notifications.Action(m.chip("Accept", m.acceptKey), () -> m.answer(r, true)));

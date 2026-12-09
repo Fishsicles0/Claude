@@ -39,6 +39,8 @@ public class ClientSettings extends Module {
             .describe("Keeps Evade’s HUD widgets a sensible size whatever your GUI Scale, so they don’t cover the scoreboard on small screens."));
     public final net.evadeclient.setting.NumberSetting hudSize = add(new net.evadeclient.setting.NumberSetting("HUD Size", 100, 50, 200, 5)
             .describe("Makes every Evade HUD widget bigger or smaller at once, in percent."));
+    public final BooleanSetting awayRecap = add(new BooleanSetting("While You Were Away", true)
+            .describe("Back after a minute or more in another window: one toast says how many mentions, friend messages and requests you missed."));
     public final BooleanSetting joinHud = add(new BooleanSetting("Join Stacked Widgets", false)
             .describe("Text widgets stacked in one column share one panel, with square corners where they meet, instead of separate boxes. Evade, Solid and Obsidian backgrounds; no FPS cost."));
     public final BooleanSetting hudGrid = add(new BooleanSetting("HUD Editor Grid", false)
