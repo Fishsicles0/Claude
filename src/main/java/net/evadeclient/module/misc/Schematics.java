@@ -151,8 +151,8 @@ public class Schematics extends Module {
             .describe("Only use the printer on servers whose rules allow printers. Allowing is remembered per server address. Never works on networks that ban printers (Hypixel and others)."));
     private final KeySetting printerToggle = add(new KeySetting("Printer Toggle Key", InputConstants.KEY_CAPSLOCK)
             .describe("Starts or stops printing (the Printer setting must be on)."));
-    private final KeySetting printerHold = add(new KeySetting("Print While Held", InputConstants.KEY_V)
-            .describe("Prints only while you hold this key, whatever the toggle says."));
+    private final KeySetting printerHold = add(new KeySetting("Print While Held", Keys.NONE)
+            .describe("Prints only while you hold this key, whatever the toggle says. Unbound by default (V is voice chat and a Minecraft debug key)."));
     private final NumberSetting printSpeed = add(new NumberSetting("Blocks Per Second", 5, 1, Printer.MAX_PER_SECOND, 1)
             .describe("How fast the printer places. 5 is the speed of holding right click; 10 is the most."));
     private final ModeSetting printOrder = add(new ModeSetting("Print Order", "Bottom Up", "Bottom Up", "Nearest")
