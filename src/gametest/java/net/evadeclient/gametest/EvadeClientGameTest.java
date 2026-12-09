@@ -157,6 +157,7 @@ public class EvadeClientGameTest implements FabricClientGameTest {
 
             // JAVA_TOOL_OPTIONS=-Devade.perfonly=true: only the v2.5 performance checks (quick run for that area)
             if (Boolean.getBoolean("evade.perfonly")) { PerfV25Test.run(ctx, sp); return; }
+            if (Boolean.getBoolean("evade.tenxonly")) { TenXTest.run(ctx, sp); return; } // vanilla vs FPS mods vs Evade, heavy scenes
             if (Boolean.getBoolean("evade.fpsonly")) { FpsPassTest.profile(ctx, sp); return; } // FPS pass profiling
             if (Boolean.getBoolean("evade.fpsattrib")) { FpsPassTest.attribution(ctx, sp); return; } // cost of each default module
             if (Boolean.getBoolean("evade.allcontent")) { AllContentTest.run(ctx, sp); return; } // every block, item and mob

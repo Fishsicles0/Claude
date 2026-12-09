@@ -448,7 +448,7 @@ public final class FpsPassTest {
     /** The scene's centre, in front of the test world's spawn (superflat, ground at y -61). */
     private static final int Y = -60;
 
-    private static void buildScene(ClientGameTestContext ctx, TestSingleplayerContext sp) {
+    static void buildScene(ClientGameTestContext ctx, TestSingleplayerContext sp) {
         var s = sp.getServer();
         s.runCommand("gamemode spectator @a");
         s.runCommand("time set noon");
@@ -483,7 +483,7 @@ public final class FpsPassTest {
         sp.getClientWorld().waitForChunksRender();
     }
 
-    private static void clearScene(ClientGameTestContext ctx, TestSingleplayerContext sp) {
+    static void clearScene(ClientGameTestContext ctx, TestSingleplayerContext sp) {
         var s = sp.getServer();
         s.runCommand("setblock 0 -63 0 dirt");
         s.runCommand("setblock 2 -63 0 dirt");
