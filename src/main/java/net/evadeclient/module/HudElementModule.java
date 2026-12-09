@@ -64,6 +64,9 @@ public abstract class HudElementModule extends Module {
             .describe("Hides it while a menu or inventory is open. Chat doesn’t count."));
     public final BooleanSetting combatOnly = add(new BooleanSetting("Only In Combat", false)
             .describe("Shows it only during a fight: for 8 seconds after you hit something or take damage."));
+    public final net.evadeclient.setting.ModeSetting onlyWhile = add(new net.evadeclient.setting.ModeSetting("Only While", "Always",
+            "Always", "Holding A Weapon", "Holding A Bow", "Holding Blocks", "Sneaking", "Flying Or Gliding", "Underwater", "On A Server")
+            .describe("Shows it only at the moment it matters, like the arrow count only with a bow out. The HUD editor always shows it."));
     public final BooleanSetting smoothFont = add(new BooleanSetting("Smooth Font", true)
             .describe("Draw this widget’s text in Evade’s smooth font instead of the pixel font."));
     /** Locked in the HUD editor: it can't be dragged, nudged or resized there until unlocked (L). Saved, never shown. */
@@ -220,7 +223,28 @@ public abstract class HudElementModule extends Module {
     public boolean shouldShow() {
         var screen = mc.screen;
         if (hideInMenus.get() && screen != null && !(screen instanceof net.minecraft.client.gui.screens.ChatScreen)) return false;
-        return !combatOnly.get() || net.evadeclient.util.Combat.active();
+        if (combatOnly.get() && !net.evadeclient.util.Combat.active()) return false;
+        return whileOk(onlyWhile.get());
+    }
+
+    /** Only While: whether its moment is now (no player: shown, as in the title screen previews). */
+    private boolean whileOk(String when) {
+        if ("Always".equals(when)) return true;
+        var p = mc.player;
+        if (p == null) return true;
+        var hand = p.getMainHandItem();
+        return switch (when) {
+            case "Holding A Weapon" -> hand.has(net.minecraft.core.component.DataComponents.WEAPON);
+            case "Holding A Bow" -> hand.getItem() instanceof net.minecraft.world.item.ProjectileWeaponItem
+                    || p.getOffhandItem().getItem() instanceof net.minecraft.world.item.ProjectileWeaponItem;
+            case "Holding Blocks" -> hand.getItem() instanceof net.minecraft.world.item.BlockItem
+                    || p.getOffhandItem().getItem() instanceof net.minecraft.world.item.BlockItem;
+            case "Sneaking" -> p.isShiftKeyDown();
+            case "Flying Or Gliding" -> p.getAbilities().flying || p.isFallFlying();
+            case "Underwater" -> p.isUnderWater();
+            case "On A Server" -> !mc.isLocalServer() && mc.getCurrentServer() != null;
+            default -> true;
+        };
     }
 
     /**

@@ -35,6 +35,7 @@ final class BestTest {
         emojiWords(ctx);
         compareProfiles(ctx);
         fpsWatch(ctx);
+        onlyWhile(ctx);
     }
 
     /** With the menu open, toasts sit in the bottom-right of the window, clear of its title and header. */
@@ -715,5 +716,30 @@ final class BestTest {
         });
         check(r.startsWith("false false true false true true") && r.contains("Scroll To Zoom"),
                 "FPS drop watch: 140 to 50 warns once and names the setting changed just before; FPS Doctor's fix undoes it; a dip or a rate still at the monitor's doesn't (" + r + ")");
+    }
+
+    /** HUD Only While: a widget set to "Holding A Weapon" shows with a sword out only; "Holding A Bow" with a bow. */
+    private static void onlyWhile(ClientGameTestContext ctx) {
+        String r = ctx.computeOnClient(c -> {
+            var fps = EvadeClient.modules.get(net.evadeclient.module.hud.FpsHud.class);
+            var p = c.player;
+            var keep = p.getMainHandItem().copy();
+            String mode0 = fps.onlyWhile.get();
+            fps.onlyWhile.set("Holding A Weapon");
+            p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, net.minecraft.world.item.ItemStack.EMPTY);
+            boolean empty = fps.shouldShow();
+            p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND_SWORD));
+            boolean sword = fps.shouldShow();
+            fps.onlyWhile.set("Holding A Bow");
+            boolean swordForBow = fps.shouldShow();
+            p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BOW));
+            boolean bow = fps.shouldShow();
+            fps.onlyWhile.set("Always");
+            boolean always = fps.shouldShow();
+            fps.onlyWhile.set(mode0);
+            p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, keep);
+            return empty + " " + sword + " " + swordForBow + " " + bow + " " + always;
+        });
+        check(r.equals("false true false true true"), "HUD Only While: Holding A Weapon shows with a sword only, Holding A Bow with a bow only (" + r + ")");
     }
 }
