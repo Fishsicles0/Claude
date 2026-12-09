@@ -23,6 +23,7 @@ final class BestTest {
         basicsAdvanced(ctx);
         livePreview(ctx);
         toastsAtBottom(ctx);
+        profileCards(ctx);
     }
 
     /** With the menu open, toasts sit in the bottom-right of the window, clear of its title and header. */
@@ -46,6 +47,22 @@ final class BestTest {
         ctx.waitTicks(3);
     }
 
+    /** Each profile card has a thumbnail of its HUD and a one-line summary read from its file. */
+    private static void profileCards(ClientGameTestContext ctx) {
+        String r = ctx.computeOnClient(c -> {
+            EvadeClient.config.save();
+            var info = net.evadeclient.gui.menu.ProfileSummary.of(EvadeClient.profiles.active());
+            if (info == null) return "no summary";
+            long hudOn = EvadeClient.modules.hudElements().stream().filter(net.evadeclient.module.Module::isEnabled).count();
+            return (info.hudOn() == hudOn && info.boxes().size() == hudOn && info.modsOn() > 0) + " " + info.line() + " boxes=" + info.boxes().size() + " live=" + hudOn;
+        });
+        check(r.startsWith("true"), "Profile card summary matches the live setup (" + r + ")");
+        ctx.runOnClient(c -> { net.evadeclient.gui.EvadeMenu.openProfilesForTest(); c.setScreen(new net.evadeclient.gui.EvadeMenu()); });
+        ctx.waitTicks(10);
+        ctx.takeScreenshot("best-profile-cards");
+        ctx.runOnClient(c -> c.setScreen(null));
+        ctx.waitTicks(3);
+    }
 
     /** Zoom (19 settings) opens on Basics with its main sliders, then Keys, then a closed Advanced fold. */
     private static void basicsAdvanced(ClientGameTestContext ctx) {

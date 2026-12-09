@@ -16,13 +16,14 @@ import java.util.List;
 
 /**
  * Profiles: each one remembers its mods, settings, keybinds and HUD layout. A name field with Import and Create
- * (the page's one primary action) in the header, then a card per profile: the active one carries an accent edge and
+ * (the page's one primary action) in the header, then a card per profile with a thumbnail of its HUD layout and a
+ * one-line summary of what it holds: the active one carries an accent edge and
  * an ACTIVE badge; the others get Use. Copy code shares a profile, the server button links it to the server you are
  * on (it loads there by itself), and delete asks twice.
  */
 public final class ProfilesPage {
     public static final String FIELD = "profileName";
-    private static final int ROW_H = 48, GAP = 6;
+    private static final int ROW_H = 60, GAP = 6, THUMB_W = 64, THUMB_H = 36;
 
     private final MenuHost host;
     private String pendingDelete;
@@ -150,8 +151,8 @@ public final class ProfilesPage {
         }
         k.hit(id, x, y, x + w, y + ROW_H, (b, mx, my) -> { }, false);
         float cy = y + ROW_H / 2f;
-        Paint.rect(k.ctx, x + 12, cy - 13, x + 38, cy + 13, Tokens.R_XS + 1, Tokens.N250);
-        Icons.draw(k.ctx, "profiles", x + 17, Math.round(cy - 8), 16, active ? Tokens.N950 : Tokens.N700);
+        ProfileSummary.Info info = ProfileSummary.of(name);
+        thumbnail(k, info, x + 14, Math.round(cy - THUMB_H / 2f), active);
         int right = x + w - 12;
         // Right to left: Use (or the ACTIVE badge), delete, copy code, the server link.
         if (active) {
@@ -201,16 +202,42 @@ public final class ProfilesPage {
             });
             right -= lw + 6;
         }
-        int tx = x + 50, tw = right - tx - 8;
+        int tx = x + 14 + THUMB_W + 12, tw = right - tx - 8;
         List<String> servers = profiles.serversFor(name);
-        if (servers.isEmpty()) {
-            k.textCentredY(host.fit(name, Role.STRONG, tw), tx, cy, Tokens.N950, Role.STRONG);
-        } else {
-            k.textCentredY(host.fit(name, Role.STRONG, tw), tx, cy - 6, Tokens.N950, Role.STRONG);
+        // The name, then a one-line summary of what the profile holds, then (if linked) where it loads by itself.
+        String summary = info == null ? null : info.line();
+        String where = null;
+        if (!servers.isEmpty()) {
             // Streamer Mode's Hide Server Address: a count, not the addresses.
-            String where = net.evadeclient.module.misc.StreamerMode.hidesServerAddress()
+            String at = net.evadeclient.module.misc.StreamerMode.hidesServerAddress()
                     ? servers.size() + (servers.size() == 1 ? " server" : " servers") : String.join(", ", servers);
-            k.textCentredY(host.fit(net.evadeclient.util.Lang.fmt("Loads on {0}", where), Role.SMALL, tw), tx, cy + 8, Tokens.N700, Role.SMALL);
+            where = net.evadeclient.util.Lang.fmt("Loads on {0}", at);
+        }
+        int lines = 1 + (summary != null ? 1 : 0) + (where != null ? 1 : 0);
+        float ly = cy - (lines - 1) * 6.5f;
+        k.textCentredY(host.fit(name, Role.STRONG, tw), tx, ly, Tokens.N950, Role.STRONG);
+        if (summary != null) { ly += 13; k.textCentredY(host.fit(summary, Role.SMALL, tw), tx, ly, Tokens.N700, Role.SMALL); }
+        if (where != null) { ly += 13; k.textCentredY(host.fit(where, Role.SMALL, tw), tx, ly, Tokens.N700, Role.SMALL); }
+    }
+
+    /**
+     * The profile's thumbnail: a little screen (16:9) with its HUD widgets where the profile puts them, so two
+     * profiles tell apart at a glance. A profile with no HUD shows the profile glyph instead.
+     */
+    private static void thumbnail(Kit k, ProfileSummary.Info info, int x, int y, boolean active) {
+        Paint.rect(k.ctx, x, y, x + THUMB_W, y + THUMB_H, Tokens.R_XS + 1, Tokens.N150);
+        // A faint horizon so it reads as a game screen, not an empty box.
+        Paint.rect(k.ctx, x + 1, y + THUMB_H * 0.58f, x + THUMB_W - 1, y + THUMB_H - 1, Tokens.R_XS, Theme.alpha(0xFFFFFFFF, 0.035f));
+        Paint.ring(k.ctx, x, y, x + THUMB_W, y + THUMB_H, Tokens.R_XS + 1, active ? Theme.alpha(Tokens.A500, 0.8f) : Theme.alpha(0xFFFFFFFF, 0.10f), 1);
+        if (info == null || info.boxes().isEmpty()) {
+            Icons.draw(k.ctx, "profiles", x + (THUMB_W - 14) / 2, y + (THUMB_H - 14) / 2, 14, active ? Tokens.N950 : Tokens.N700);
+            return;
+        }
+        int ix = x + 2, iy = y + 2, iw = THUMB_W - 4, ih = THUMB_H - 4;
+        for (ProfileSummary.Box b : info.boxes()) {
+            float x1 = ix + b.x1() * iw, y1 = iy + b.y1() * ih;
+            float x2 = Math.max(x1 + 2, ix + b.x2() * iw), y2 = Math.max(y1 + 1.5f, iy + b.y2() * ih);
+            Paint.rect(k.ctx, x1, y1, x2, y2, 0.75f, active ? Theme.alpha(Tokens.N900, 0.85f) : Theme.alpha(Tokens.N800, 0.7f));
         }
     }
 }
