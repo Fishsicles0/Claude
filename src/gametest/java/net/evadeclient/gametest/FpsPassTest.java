@@ -91,6 +91,10 @@ public final class FpsPassTest {
                 throw new AssertionError(e);
             }
         });
+        if (!net.evadeclient.util.HudCache.SUPPORTED) { // no HUD cache on this Minecraft version: always drawn live
+            check(r[0] && !r[1] && !r[2], "HUD Refresh Auto: drawn live at every frame rate where the HUD cache isn't supported (" + java.util.Arrays.toString(r) + ")");
+            return;
+        }
         check(r[0] && r[1] && r[2], "HUD Refresh Auto: drawn live at 45 FPS, cached at 75 and 144 FPS (" + java.util.Arrays.toString(r) + ")");
     }
 
