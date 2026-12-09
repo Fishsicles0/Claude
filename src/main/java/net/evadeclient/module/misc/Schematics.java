@@ -615,6 +615,12 @@ public class Schematics extends Module {
     /** Printing right now (setting on, toggled or key held, and allowed here). */
     public boolean printingActive() { return wasPrinting; }
 
+    /** The Printer setting (the master switch). */
+    public boolean printerSettingOn() { return printer.get(); }
+
+    /** The toggle key's name, for the HUD ("Caps Lock"). */
+    public String printerToggleName() { return printerToggle.display(); }
+
     /** Whether the toggle is on (it may still be blocked here). */
     public boolean printingToggled() { return printing; }
 
@@ -727,7 +733,7 @@ public class Schematics extends Module {
             return why != null ? "Printer: " + why : "Printer: off (" + printerToggle.display() + ")";
         }
         String w = printerCore.waiting();
-        return "Printer: " + (w == null ? "printing" : w);
+        return "Printer: " + (w == null ? String.format(Locale.ROOT, "printing (%,d placed)", printerCore.placedTotal()) : w);
     }
 
     private void startPass(SchematicVerifier.Options o) {
@@ -836,7 +842,10 @@ public class Schematics extends Module {
                 }
             }
         }
-        if (showBox.get() && corner1 != null) {
+        // Printer: blocks waiting for you to face another way get a yellow outline (the HUD says which way).
+        if (wasPrinting) for (BlockPos w : printerCore.waitingFacing())
+            ctx.boxOutline(w.getX(), w.getY(), w.getZ(), w.getX() + 1, w.getY() + 1, w.getZ() + 1, 0xE0FFD21F, 2f);
+                if (showBox.get() && corner1 != null) {
             BlockPos a = corner1, b = corner2 != null ? corner2 : corner1;
             ctx.boxOutline(Math.min(a.getX(), b.getX()), Math.min(a.getY(), b.getY()), Math.min(a.getZ(), b.getZ()),
                     Math.max(a.getX(), b.getX()) + 1, Math.max(a.getY(), b.getY()) + 1, Math.max(a.getZ(), b.getZ()) + 1, 0xE0FFD21F, 2f);

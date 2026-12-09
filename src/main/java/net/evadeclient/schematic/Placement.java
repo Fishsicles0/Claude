@@ -157,6 +157,14 @@ public final class Placement {
         return placedPalette[schematic.paletteAt(l[0], dy, l[1])];
     }
 
+    /** {@link #stateAtWorld(int, int, int)} without allocating: {@code tmp} is a reusable int[2] (hot loops). */
+    public BlockState stateAtWorld(int wx, int wy, int wz, int[] tmp) {
+        int dx = wx - origin.getX(), dy = wy - origin.getY(), dz = wz - origin.getZ();
+        if (dx < 0 || dy < 0 || dz < 0 || dx >= sizeX() || dy >= sizeY() || dz >= sizeZ()) return null;
+        localXZ(dx, dz, tmp);
+        return placedPalette[schematic.paletteAt(tmp[0], dy, tmp[1])];
+    }
+
     /** Whether a world position is inside the placed box. */
     public boolean contains(int wx, int wy, int wz) {
         int dx = wx - origin.getX(), dy = wy - origin.getY(), dz = wz - origin.getZ();

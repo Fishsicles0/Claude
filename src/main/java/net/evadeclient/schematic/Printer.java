@@ -72,11 +72,31 @@ public final class Printer {
     private static final int MAX_EVALUATED = 120;
     private static final Direction[] HORIZONTAL = {Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST};
     /** Where on a side face to click: middle, upper half, lower half (slabs, stairs and trapdoors care). */
-    private static final double[] SIDE_Y = {0.0, 0.3, -0.3};
+    /**
+     * Points on a face to try, as offsets along the face's two in-plane axes: the middle first, then towards the
+     * edges and corners. A face half hidden behind a block you just placed can still be clicked on its visible part,
+     * exactly as you would aim at it yourself.
+     */
+    private static final double[][] FACE_POINTS = {{0, 0}, {0, 0.3}, {0, -0.3}, {0.3, 0}, {-0.3, 0},
+            {0.3, 0.3}, {-0.3, 0.3}, {0.3, -0.3}, {-0.3, -0.3}};
+    /** Most visibility ray casts per scan, so a crowded spot never costs a frame. */
+    private static final int MAX_RAYS = 700;
+    private int rays;
+    /** Blocks in reach waiting for you to face another way (drawn as yellow outlines), from the last scan. */
+    private final List<BlockPos> waitingFacing = new ArrayList<>();
+    private final java.util.Set<Item> warnedOut = new java.util.HashSet<>();
+    private final int[] tmp = new int[2];
+    /** Inventory counts per item, for one scan. */
+    private final Map<Item, Integer> countCache = new java.util.HashMap<>();
 
     /** Why the last tick didn't place (shown in the HUD), or null while placing. */
     private String waiting;
     private int placedTotal;
+    /** The item placed last (the HUD's icon). */
+    private Item lastItem;
+    /** When the last placements happened (ms), for the HUD's blocks-a-second figure. */
+    private final long[] placedAt = new long[64];
+    private int placedAtCount;
     private double budget;
     private long lastPlacedTick = -1000;
     private int prevSlot = -1;
@@ -87,6 +107,25 @@ public final class Printer {
 
     public String waiting() { return waiting; }
     public int placedTotal() { return placedTotal; }
+    /** Longest scan (finding the next block) so far, in ns: for the FPS tests. The click itself is the game's own. */
+    public long scanNanosMax;
+    public Item lastItem() { return lastItem; }
+    /** The block waiting for you to turn, from the last scan (or null). */
+    public Item waitingItem() { return waitingItem; }
+    private Item waitingItem;
+
+    /** Blocks a second over the last 10 seconds (0 when nothing was placed lately). */
+    public double rate() {
+        long now = System.currentTimeMillis();
+        int n = 0;
+        long oldest = now;
+        for (int i = 0; i < Math.min(placedAtCount, placedAt.length); i++) {
+            long t = placedAt[i];
+            if (now - t <= 10_000) { n++; oldest = Math.min(oldest, t); }
+        }
+        if (n < 2) return 0;
+        return (n - 1) / Math.max(1.0, (now - oldest) / 1000.0);
+    }
     public Map<Direction, Integer> faceHints() { return faceHints; }
     public Map<Item, Integer> hotbarNeeds() { return hotbarNeeds; }
 
@@ -99,7 +138,12 @@ public final class Printer {
     }
 
     /** Printing stopped: forget per-session hints and give back the slot the player held. */
+    /** Blocks within reach that wait for you to face another way (for the yellow outlines). */
+    public List<BlockPos> waitingFacing() { return waitingFacing; }
+
     public void stop() {
+        warnedOut.clear();
+        waitingFacing.clear();
         faceHints.clear();
         hotbarNeeds.clear();
         waiting = null;
@@ -131,7 +175,9 @@ public final class Printer {
         // Never two clicks closer together than the cap allows, whatever the budget says.
         if (tick - lastPlacedTick < 20 / MAX_PER_SECOND) return;
 
+        long t0 = System.nanoTime();
         Target t = find(p, o, player, level);
+        scanNanosMax = Math.max(scanNanosMax, System.nanoTime() - t0);
         if (t == null) return;
         int slot = select(player, mc, t.item);
         if (slot < 0) return;
@@ -139,6 +185,8 @@ public final class Printer {
         if (r instanceof InteractionResult.Success s) {
             if (s.swingSource() == InteractionResult.SwingSource.CLIENT) player.swing(InteractionHand.MAIN_HAND);
             placedTotal++;
+            lastItem = t.item;
+            placedAt[placedAtCount++ % placedAt.length] = System.currentTimeMillis();
             waiting = null;
         } else {
             waiting = "The server refused a block";
@@ -155,6 +203,10 @@ public final class Printer {
     private Target find(Placement p, Options o, LocalPlayer player, ClientLevel level) {
         faceHints.clear();
         hotbarNeeds.clear();
+        waitingFacing.clear();
+        waitingItem = null;
+        rays = 0;
+        countCache.clear();
         Vec3 eye = player.getEyePosition();
         double reach = player.blockInteractionRange();
         double reachSq = reach * reach;
@@ -173,7 +225,7 @@ public final class Printer {
             if (!o.layers().layerShown(y - origin.getY())) continue;
             for (int x = ex - r; x <= ex + r; x++) {
                 for (int z = ez - r; z <= ez + r; z++) {
-                    BlockState want = p.stateAtWorld(x, y, z);
+                    BlockState want = p.stateAtWorld(x, y, z, tmp);
                     if (want == null || want.isAir()) continue;
                     // The block's nearest point must be in reach.
                     double dx = Math.max(Math.max(x - eye.x, eye.x - (x + 1)), 0), dy = Math.max(Math.max(y - eye.y, eye.y - (y + 1)), 0),
@@ -190,9 +242,13 @@ public final class Printer {
                     if (!(item instanceof BlockItem)) continue;
                     if (o.skipGravity() && want.getBlock() instanceof FallingBlock && FallingBlock.isFree(level.getBlockState(m.below()))) continue;
                     total++;
+                    if (!creative && !warnedOut.isEmpty() && warnedOut.contains(item) && countCache.computeIfAbsent(item, k -> InventoryCounts.count(inv, k)) > 0) warnedOut.remove(item);
                     if (!creative && hotbarSlot(inv, item) < 0) {
-                        if (InventoryCounts.count(inv, item) > 0) hotbarNeeds.merge(item, 1, Integer::sum);
-                        else noMaterial++;
+                        if (countCache.computeIfAbsent(item, k -> InventoryCounts.count(inv, k)) > 0) hotbarNeeds.merge(item, 1, Integer::sum);
+                        else {
+                            noMaterial++;
+                            if (warnedOut.add(item)) net.evadeclient.util.Notifications.push("Printer", "Out of " + Materials.name(item), false);
+                        }
                         continue;
                     }
                     double cx = x + 0.5 - eye.x, cy = y + 0.5 - eye.y, cz = z + 0.5 - eye.z;
@@ -280,7 +336,6 @@ public final class Printer {
         if (!level.isUnobstructed(want, pos, CollisionContext.empty())) return null;
         ItemStack stack = new ItemStack(item);
         BlockItem bi = (BlockItem) item;
-        boolean sawFace = false;
         Direction hintDir = null;
         for (Direction d : Direction.values()) {
             BlockPos against = pos.relative(d);
@@ -288,12 +343,19 @@ public final class Printer {
             if (n.canBeReplaced() || !n.getFluidState().isEmpty() && n.isAir()) continue;
             if (interactive(n) && !player.isShiftKeyDown()) continue; // clicking it would open or flip it
             Direction face = d.getOpposite();
-            for (double off : d.getAxis().isHorizontal() ? SIDE_Y : new double[]{0.0}) {
-                Vec3 at = new Vec3(pos.getX() + 0.5 + d.getStepX() * 0.5, pos.getY() + 0.5 + d.getStepY() * 0.5 + off,
-                        pos.getZ() + 0.5 + d.getStepZ() * 0.5);
+            // The face's two in-plane axes (for a side face the second one is up, so its offsets pick the half).
+            Direction.Axis ax = d.getAxis();
+            Direction.Axis u = ax == Direction.Axis.X ? Direction.Axis.Z : Direction.Axis.X;
+            Direction.Axis v = ax == Direction.Axis.Y ? Direction.Axis.Z : Direction.Axis.Y;
+            for (double[] off : FACE_POINTS) {
+                double px = pos.getX() + 0.5 + d.getStepX() * 0.5, py = pos.getY() + 0.5 + d.getStepY() * 0.5, pz = pos.getZ() + 0.5 + d.getStepZ() * 0.5;
+                if (u == Direction.Axis.X) px += off[0]; else pz += off[0];
+                if (v == Direction.Axis.Y) py += off[1]; else pz += off[1];
+                Vec3 at = new Vec3(px, py, pz);
                 if (at.distanceToSqr(eye) > reachSq) continue;
+                if (rays >= MAX_RAYS) return null;
+                rays++;
                 if (!visible(player, level, eye, at, against, face)) continue;
-                sawFace = true;
                 BlockHitResult hit = new BlockHitResult(at, face, against, false);
                 BlockState got = predict(bi, new BlockPlaceContext(player, InteractionHand.MAIN_HAND, stack, hit), level, pos);
                 if (got != null && (matches(want, got) || halfOfDouble(want, got))) return hit;
@@ -305,7 +367,11 @@ public final class Printer {
                 }
             }
         }
-        if (hintDir != null) faceHints.merge(hintDir, 1, Integer::sum);
+        if (hintDir != null) {
+            faceHints.merge(hintDir, 1, Integer::sum);
+            if (waitingFacing.size() < 64) waitingFacing.add(pos);
+            if (waitingItem == null) waitingItem = item;
+        }
         return null;
     }
 

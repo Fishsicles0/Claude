@@ -1048,6 +1048,9 @@ public final class SchematicsTest {
         ctx.waitTicks(20);
         String hint2 = ctx.computeOnClient(c -> String.join("; ", mod().printer().hintLines()) + " / " + mod().printerStatus());
         boolean stairsWaiting = ctx.computeOnClient(c -> c.level.getBlockState(new BlockPos(19, -60, 19)).isAir());
+        String card = ctx.computeOnClient(c -> String.join(" | ", EvadeClient.modules.get(net.evadeclient.module.hud.PrinterHud.class).textForTest()));
+        ctx.takeScreenshot("printer-hud-turn");
+        check(card.contains("Printer · Waiting") && card.contains("Turn right to face East") && !card.contains("left |"), "Printer HUD: says it's waiting and to turn right to face east (" + card + ")");
         check(stairsWaiting && hint2.contains("Face East"), "Printer: a block that would face the wrong way waits and says which way to face (" + hint2 + ")");
         // Turn east by hand: the stairs go in, facing east.
         ctx.runOnClient(c -> { c.player.setYRot(-90f); c.player.setXRot(35f); });
@@ -1123,6 +1126,9 @@ public final class SchematicsTest {
         setPrinter(ctx, true);
         Benchmark.Result printing = bench(ctx, t3);
         int placed = ctx.computeOnClient(c -> mod().printer().placedTotal());
+        String card2 = ctx.computeOnClient(c -> String.join(" | ", EvadeClient.modules.get(net.evadeclient.module.hud.PrinterHud.class).textForTest()));
+        EvadeClient.LOG.info("[gametest] PRINTER HUD while printing: {} / longest scan {} ms", card2, ctx.computeOnClient(c -> mod().printer().scanNanosMax / 1e6));
+        check(card2.startsWith("Printer · ") && card2.contains("%"), "Printer HUD: shows status and progress while printing (" + card2 + ")");
         ctx.takeScreenshot("printer-factions-base");
         setPrinter(ctx, false);
         ctx.runOnClient(c -> { Benchmark.setQuiet(false); mod().unload(); });

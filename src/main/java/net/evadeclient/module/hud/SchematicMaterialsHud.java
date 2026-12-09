@@ -83,7 +83,8 @@ public class SchematicMaterialsHud extends TextHudModule {
         }
         // The printer's state and, while it prints, which way to face (yellow: it waits for you).
         String ps = sample ? null : s.printerStatus();
-        if (ps != null) {
+        var card = net.evadeclient.EvadeClient.modules.get(PrinterHud.class);
+        if (ps != null && (card == null || !card.isEnabled())) {
             rows.add(new Row(ps, "", null, STAT));
             if (s.printingActive()) for (String h : s.printer().hintLines()) rows.add(new Row(h, "", null, WARN));
         }
