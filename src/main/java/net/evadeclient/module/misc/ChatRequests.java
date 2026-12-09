@@ -36,9 +36,9 @@ public class ChatRequests extends Module {
         return false;
     }
 
-    private final KeySetting acceptKey = add(new KeySetting("Accept Key", InputConstants.KEY_F6)
+    private final KeySetting acceptKey = add(new KeySetting("Accept Key", InputConstants.KEY_F9)
             .describe("Answers the newest request with the server's own Accept, exactly like clicking it in chat."));
-    private final KeySetting denyKey = add(new KeySetting("Deny Key", InputConstants.KEY_F7)
+    private final KeySetting denyKey = add(new KeySetting("Deny Key", InputConstants.KEY_F10)
             .describe("Answers the newest request with the server's own Deny, when it offers one."));
     private final NumberSetting seconds = add(new NumberSetting("Show For", 12, 4, 15, 1)
             .describe("Seconds a request stays on screen. After that, answer it from chat as usual."));
@@ -72,7 +72,7 @@ public class ChatRequests extends Module {
         Notifications.push(r.title(), r.body(), Notifications.Level.INFO, (long) (m.seconds.get() * 1000), actions);
     }
 
-    /** A chip's label with its key in front ("F6 Accept"), or just the word when the key is unbound. */
+    /** A chip's label with its key in front ("F9 Accept"), or just the word when the key is unbound. */
     private String chip(String word, KeySetting key) {
         return key.get() == net.evadeclient.util.Keys.NONE ? word : key.display() + " " + word;
     }
