@@ -3875,6 +3875,28 @@
    }
   },
   {
+   "id": "vinyl_party_road_cape",
+   "name": "999",
+   "slot": "CAPE",
+   "rarity": "special",
+   "priceCents": null,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "A painted road running to a giant moon through pink mountains and marigold fields: a blue car drifts round the bend in a cloud of tyre smoke that rises and writes 999 across the sky, while fireworks burst.",
+   "assets": {
+    "files": {
+     "item.json": "fde7f41b70800d2b4edc7da85a8243ab6d50abddd79f00a4172aeb461d8cfab1",
+     "model.json": "39fdebe1e11c0cdc9da930e230f328bf6ee9f031673d872f9712428258b01b5d",
+     "texture.png": "452cdd397c08f21c10e0cf1346c4c65f95e360ef61a2f4db0a6c429aac31e33d",
+     "emissive.png": "9ed7e9600b6defdafd83c18b184d05d67b0c76998974f975255bb81f310d7a44",
+     "thumb.png": "72436f6ef315678fd29da733dfbaaf187527224fbb51c6812a64b9b0dc254084"
+    }
+   },
+   "exclusive": true
+  },
+  {
    "id": "blaze_wings",
    "name": "Blaze Wings",
    "slot": "WINGS",
