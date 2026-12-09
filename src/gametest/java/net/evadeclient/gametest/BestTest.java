@@ -76,6 +76,19 @@ final class BestTest {
         check(closed.startsWith("#Basics,Mode,Zoom level,Max zoom,Animation,Animation speed,#Keys,") && closed.contains("+Advanced")
                         && !closed.contains("Scroll to zoom") && closed.endsWith("#Share,Share settings"),
                 "Zoom opens on Basics (main sliders first), Keys, then a closed Advanced fold (" + closed + ")");
+        // A changed setting folded away is counted on the fold's row.
+        String counted = ctx.computeOnClient(c -> {
+            var page = ((net.evadeclient.gui.EvadeMenu) c.screen).settingsForTest();
+            int before = page.advancedChangedForTest();
+            @SuppressWarnings("unchecked")
+            var st = (net.evadeclient.setting.Setting<Object>) zoom.getSettings().stream().filter(x -> x.getName().equals("Scroll Step %")).findFirst().orElseThrow();
+            Object was = st.get();
+            st.set(((Number) was).doubleValue() == 25.0 ? 30.0 : 25.0);
+            int after = page.advancedChangedForTest();
+            st.reset();
+            return (after == before + 1 && page.advancedChangedForTest() == before) + " " + before + " " + after;
+        });
+        check(counted.startsWith("true"), "Advanced fold counts the changed settings it hides (" + counted + ")");
         // A search result inside the fold opens it and scrolls there.
         ctx.runOnClient(c -> {
             var menu = (net.evadeclient.gui.EvadeMenu) c.screen;

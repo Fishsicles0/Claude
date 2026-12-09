@@ -126,6 +126,15 @@ public final class SettingsPage {
     /** The settings folded under Advanced on the page last built (tests). */
     public java.util.Set<Setting<?>> advancedForTest() { return advanced; }
 
+    /** How many settings under the Advanced fold differ from their defaults. */
+    int advancedChanged() {
+        int n = 0;
+        for (Setting<?> st : advanced) if (changed(st)) n++;
+        return n;
+    }
+
+    public int advancedChangedForTest() { return advancedChanged(); }
+
     /** The rows' labels on the page last built, in order (tests): sections in capitals are their names. */
     public List<String> rowLabelsForTest() {
         List<String> out = new ArrayList<>();
@@ -345,6 +354,13 @@ public final class SettingsPage {
         k.textCentredY(r.label, cx + 28, my, Tokens.N950, Role.BODY);
         int lw = k.width(r.label, Role.BODY);
         k.textCentredY(r.desc, cx + 28 + lw + 10, my, Tokens.N700, Role.SMALL);
+        // Changed settings folded away stay visible: an accent dot and "2 changed" beside the count.
+        int changedInside = advancedChanged();
+        if (changedInside > 0) {
+            int dx = cx + 28 + lw + 10 + k.width(r.desc, Role.SMALL) + 12;
+            Paint.circle(k.ctx, dx + 4, Math.round(my), 4, Tokens.A500);
+            k.textCentredY(net.evadeclient.util.Lang.fmt("{0} changed", changedInside), dx + 14, my, Tokens.A500, Role.SMALL);
+        }
         String hint = open ? "Hide" : "Show";
         k.textCentredY(hint, cx + cw - 12 - k.width(hint, Role.LABEL), my, Theme.lerpColor(Tokens.N700, Tokens.N950, hov), Role.LABEL);
         if ((st & Kit.FOCUSED) != 0) Paint.focusRing(k, cx - 4, y1, cx + cw, y2, Tokens.R_SM, Tokens.FOCUS_RING);
