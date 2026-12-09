@@ -1233,6 +1233,7 @@ public class EvadeClientGameTest implements FabricClientGameTest {
                         || el instanceof net.evadeclient.module.hud.ConnectionWatchHud // only shows when the server goes quiet
                         || el instanceof net.evadeclient.module.hud.LookInfoHud // only shows with a block or mob in reach
                         || el instanceof net.evadeclient.module.hud.SchematicMaterialsHud // only shows with a schematic loaded
+                        || el instanceof net.evadeclient.module.hud.PrinterHud // only shows with a schematic and the printer set up
                         || el instanceof net.evadeclient.module.hud.MountHud // only shows on or looking at a mount
                         || el instanceof net.evadeclient.module.hud.NowPlayingHud // only shows while music plays (Windows)
                         || el.getName().equals(profiler)) continue;
