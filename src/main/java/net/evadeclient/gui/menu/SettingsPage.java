@@ -626,10 +626,13 @@ public final class SettingsPage {
         label = KeyChip.label(label);
         int w;
         String tip = !users.isEmpty() ? "Also bound to: " + String.join(", ", users) : null;
+        // Every key row on every mod uses one chip column: the same width whether the key is set, unset or being
+        // listened for, so the chips line up down the page (the "Set key" and "Z" chips used to differ).
+        int colW = Math.max(KeyChip.MIN_W, k.width("Set key", Role.LABEL) + 16);
         if (mode == KeyChip.Mode.NONE) {
             // Unbound: a solid chip that says what it does ("Set key"), not a dash.
             String t = "Set key";
-            w = Math.max(KeyChip.MIN_W, k.width(t, Role.LABEL) + 16);
+            w = colW;
             int x = right - w, y = my - KeyChip.H / 2;
             String id = "key:" + rid;
             int st = k.state(id, x, y, right, y + KeyChip.H, true);
@@ -640,8 +643,8 @@ public final class SettingsPage {
             if ((st & Kit.FOCUSED) != 0) Paint.focusRing(k, x, y, right, y + KeyChip.H, Tokens.R_XS, Tokens.FOCUS_RING);
             k.hit(id, x, y, right, y + KeyChip.H, () -> startListening(self));
         } else {
-            w = KeyChip.width(k, mode, label);
-            KeyChip.draw(k, "key:" + rid, right - w, my - KeyChip.H / 2, mode, label, tip, () -> startListening(self));
+            w = Math.max(colW, KeyChip.width(k, mode, label));
+            KeyChip.draw(k, "key:" + rid, right - w, my - KeyChip.H / 2, mode, label, tip, () -> startListening(self), colW);
         }
         // A clash says so on the row (in the warning colour), not only in a tooltip.
         String hint = rejected ? rejectMsg : l ? (isMenuKey(self) ? "Esc cancel · Del reset" : "Esc cancel · Del clear")

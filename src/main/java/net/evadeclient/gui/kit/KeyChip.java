@@ -33,7 +33,12 @@ public final class KeyChip {
 
     /** Draws the chip at (x, y) and returns its width. {@code tip}: the tooltip (conflicts). */
     public static int draw(Kit k, String id, int x, int y, Mode mode, String text, String tip, Runnable onClick) {
-        int w = width(k, mode, text);
+        return draw(k, id, x, y, mode, text, tip, onClick, 0);
+    }
+
+    /** {@link #draw} at least {@code minW} wide, so a column of key rows lines up whatever key each holds. */
+    public static int draw(Kit k, String id, int x, int y, Mode mode, String text, String tip, Runnable onClick, int minW) {
+        int w = Math.max(minW, width(k, mode, text));
         int st = k.state(id, x, y, x + w, y + H, true);
         float hov = k.anim(id + "#h", (st & Kit.HOVER) != 0 ? 1f : 0f);
         float cy = y + H / 2f;
