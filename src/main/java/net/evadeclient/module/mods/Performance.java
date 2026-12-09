@@ -100,6 +100,8 @@ public class Performance extends Module {
             .describe("Other players are drawn as far as the game normally draws them, whatever Entity Distance says."));
     public final NumberSetting farMobDetail = add(new NumberSetting("Far Mob Details", 40, 0, 96, 8)
             .describe("Beyond this many blocks, mobs and armor stands are drawn without their small extras: armor, held items, worn heads, elytra and stuck arrows. At that distance they are a few pixels wide; in crowds and lobbies it saves a lot of drawing. Players always keep theirs. 0 = off."));
+    public final NumberSetting signTextDistance = add(new NumberSetting("Sign Text Distance", 24, 0, 64, 4)
+            .describe("Signs farther than this many blocks are drawn without their text, which is too small to read there anyway. Lobbies and shops full of signs draw much faster. 0 = always draw it."));
     public final BooleanSetting blockEntityCulling = add(new BooleanSetting("Block Entity Culling", true)
             .describe("Skips drawing chests, signs, banners, beds and similar blocks farther away than Block Entity Distance."));
     public final NumberSetting blockEntityDistance = add(new NumberSetting("Block Entity Distance", 40, 16, 64, 4)
@@ -468,6 +470,18 @@ public class Performance extends Module {
         if (d <= 0 || state instanceof net.minecraft.client.renderer.entity.state.AvatarRenderState) return false;
         if (state.appearsGlowing() || state.nameTag != null) return false;
         return state.distanceToCameraSq > d * d;
+    }
+
+    /** Sign text left off this frame (for the test). */
+    public static int signTextSkipped;
+
+    /** Sign Text Distance: should the text on the sign at {@code pos} be left off this frame? */
+    public boolean skipSignText(BlockPos pos) {
+        double d = signTextDistance.get();
+        if (d <= 0 || pos == null || mc.gameRenderer == null) return false;
+        if (pos.distToCenterSqr(mc.gameRenderer.getMainCamera().position()) <= d * d) return false;
+        signTextSkipped++;
+        return true;
     }
 
     /** Should the block entity at {@code pos} be skipped? (Assumes the game's default 64-block limit.) */
@@ -895,9 +909,9 @@ public class Performance extends Module {
     /** Applies an FPS Mode preset to the settings (Custom changes nothing). */
     private void applyPreset(String mode) {
         switch (mode) {
-            case "Max FPS" -> { preset(true, true, true, 8, 40, 48, 24, 60, false); dynamicResolution.set(false); farMobDetail.set(24.0); }
-            case "Balanced" -> { preset(true, true, false, 12, 60, 64, 32, 80, false); dynamicResolution.set(true); farMobDetail.set(40.0); }
-            case "Quality" -> { preset(true, false, false, 0, 100, 96, 48, 100, true); dynamicResolution.set(true); farMobDetail.set(0.0); }
+            case "Max FPS" -> { preset(true, true, true, 8, 40, 48, 24, 60, false); dynamicResolution.set(false); farMobDetail.set(24.0); signTextDistance.set(16.0); }
+            case "Balanced" -> { preset(true, true, false, 12, 60, 64, 32, 80, false); dynamicResolution.set(true); farMobDetail.set(40.0); signTextDistance.set(24.0); }
+            case "Quality" -> { preset(true, false, false, 0, 100, 96, 48, 100, true); dynamicResolution.set(true); farMobDetail.set(0.0); signTextDistance.set(0.0); }
             default -> { }
         }
     }

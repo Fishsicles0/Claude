@@ -124,6 +124,7 @@
     "DamageParticleMixin",
     "ClientWorldMixin",
     "LivingEntityRendererMixin",
+    "SignTextDistanceMixin",
     "TextureTransformMixin",
     "EntityVisualsRenderStateMixin",
     "LivingEntityPotionSwirlsMixin",
