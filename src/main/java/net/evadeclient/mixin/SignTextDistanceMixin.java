@@ -17,7 +17,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(AbstractSignRenderer.class)
 public abstract class SignTextDistanceMixin {
     @Inject(method = "submitSignText", at = @At("HEAD"), cancellable = true, require = 0)
+    //#if MC26
+    //$$ private void evade$farSignText(SignRenderState state, PoseStack pose, SubmitNodeCollector collector, net.minecraft.world.level.block.entity.SignText text, CallbackInfo ci) {
+    //#else
     private void evade$farSignText(SignRenderState state, PoseStack pose, SubmitNodeCollector collector, boolean front, CallbackInfo ci) {
+    //#endif
         try {
             Performance p = Performance.active();
             if (p != null && p.skipSignText(state.blockPos)) ci.cancel();
