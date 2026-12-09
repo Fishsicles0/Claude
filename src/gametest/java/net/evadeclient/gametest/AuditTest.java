@@ -182,7 +182,7 @@ public final class AuditTest {
                     if (s.getGroup() != null) grouped++;
                     if (s.getDependsOn() != null) dependent++;
                 }
-                if (m instanceof HudElementModule && !(m instanceof net.evadeclient.module.mods.AutoClicker) && !"Look".equals(setting(m, "Scale").getGroup())) odd.add(m.getName());
+                if (m instanceof HudElementModule && !"Look".equals(setting(m, "Scale").getGroup())) odd.add(m.getName());
             }
             return new String[]{zoom, String.join(",", odd), String.valueOf(grouped), String.valueOf(dependent)};
         });
@@ -411,6 +411,11 @@ public final class AuditTest {
         // Open flat ground: earlier tests dig and build around the spawn (the full suite left the player in a pit at y -61).
         sp.getServer().runCommand("tp @a 300.5 -60 300.5 0 10");
         ctx.waitTicks(40);
+        // FeaturesV25Test builds a closed stone room here (296..304); the removed Auto Clicker test used to clear it.
+        sp.getServer().runCommand("fill 294 -62 294 306 -62 312 stone");
+        sp.getServer().runCommand("fill 294 -61 294 306 -54 312 air");
+        sp.getServer().runCommand("tp @a 300.5 -61 300.5 0 10");
+        ctx.waitTicks(10);
         ctx.runOnClient(c -> {
             if (c.screen != null) EvadeClient.LOG.info("[gametest] AUDIT closing {} before the walk", c.screen.getClass().getSimpleName());
             c.setScreen(null); // a screen left open stops the walk (and pauses the world)

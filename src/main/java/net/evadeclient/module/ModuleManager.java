@@ -76,7 +76,6 @@ public class ModuleManager {
         register(new net.evadeclient.module.visuals.SkinLayers3D());
         // Controls & camera
         register(new ToggleSprint());
-        register(new AutoClicker());
         register(new Zoom());
         register(new Freelook());
         register(new PlacementLock());

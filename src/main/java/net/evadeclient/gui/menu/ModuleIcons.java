@@ -100,7 +100,7 @@ public final class ModuleIcons {
         // HUD
         put("hub:armor", "Armor HUD", "Armor Status");
         put("hub:bed", "BedWars Helper");
-        put("hub:mouse", "CPS", "Auto Clicker");
+        put("hub:mouse", "CPS");
         put("hub:wifi", "Connection Watch", "Network");
         put("hub:hourglass", "Cooldowns", "Playtime");
         put("hub:text", "Custom Text");

@@ -150,7 +150,6 @@ public class EvadeClientGameTest implements FabricClientGameTest {
             if (Boolean.getBoolean("evade.fpsattrib")) { FpsPassTest.attribution(ctx, sp); return; } // cost of each default module
             if (Boolean.getBoolean("evade.allcontent")) { AllContentTest.run(ctx, sp); return; } // every block, item and mob
             if (Boolean.getBoolean("evade.hudcostonly")) { testHudCost(ctx, sp); return; } // only the HUD cost check
-            if (Boolean.getBoolean("evade.autoclickeronly")) { AutoClickerTest.run(ctx, sp); return; } // only the Auto Clicker checks
             if (Boolean.getBoolean("evade.settingsfixonly")) { SettingsFixesTest.run(ctx, sp); return; } // only the settings fixes
             if (Boolean.getBoolean("evade.pvppackonly")) { PvpPackTest.run(ctx, sp); return; } // only PvP Essentials (with shots)
             if (Boolean.getBoolean("evade.cosmeticsonly")) { CosmeticsTest.run(ctx, sp); return; } // only the cosmetics checks (with shots)
@@ -200,7 +199,6 @@ public class EvadeClientGameTest implements FabricClientGameTest {
             CloudSyncTest.minimalMode(ctx);
             CloudSyncTest.otherCapes(ctx);
             FeaturesV25Test.run(ctx, sp);
-            AutoClickerTest.run(ctx, sp);
             PvpPackTest.run(ctx, sp);
             PerfV25Test.run(ctx, sp);
             ReliabilityV25Test.run(ctx, sp);
@@ -1218,7 +1216,6 @@ public class EvadeClientGameTest implements FabricClientGameTest {
             StringBuilder p = new StringBuilder();
             for (var el : EvadeClient.modules.hudElements()) {
                 if (!(el instanceof net.evadeclient.module.TextHudModule t) || el instanceof net.evadeclient.module.mods.ToggleSprint
-                        || el instanceof net.evadeclient.module.mods.AutoClicker // only shows while it clicks
                         || el instanceof net.evadeclient.module.hud.BedWarsHud // only shows during a BedWars game
                         || el instanceof net.evadeclient.module.hud.ConnectionWatchHud // only shows when the server goes quiet
                         || el instanceof net.evadeclient.module.hud.LookInfoHud // only shows with a block or mob in reach
@@ -3563,6 +3560,15 @@ public class EvadeClientGameTest implements FabricClientGameTest {
                 java.nio.file.Files.writeString(old, "{\"Module List\":{\"enabled\":true,\"settings\":"
                         + "{\"Watermark\":false,\"Module List\":true,\"List Color\":\"Static Red\"}}}");
                 if (!cm.loadFrom(old)) p.append("a pre-split config didn't load; ");
+                // The Auto Clicker was removed (Dec 2026): a config saved with it on and bound still loads cleanly.
+                borders.setEnabled(false);
+                var clicker = dir.resolve("clicker.json");
+                java.nio.file.Files.writeString(clicker, "{\"_format\":2,\"Auto Clicker\":{\"enabled\":true,\"key\":\"key.mouse.left\","
+                        + "\"settings\":{\"Left CPS\":12.0,\"Clicker Key\":\"key.keyboard.r\"},\"x\":4,\"y\":4},\"Chunk Borders\":{\"enabled\":true}}");
+                if (!cm.loadFrom(clicker)) p.append("a config with the removed Auto Clicker didn't load; ");
+                if (!borders.isEnabled()) p.append("modules after the removed Auto Clicker didn't load; ");
+                if (EvadeClient.modules.get("Auto Clicker") != null || EvadeClient.modules.get("autoclicker") != null)
+                    p.append("an Auto Clicker module is still registered; ");
                 var wm = EvadeClient.modules.get(net.evadeclient.module.client.WatermarkHud.class);
                 var list = EvadeClient.modules.get(net.evadeclient.module.client.ModuleListHud.class);
                 if (wm.isEnabled() || !list.isEnabled() || !list.colorMode.is("Accent"))

@@ -109,7 +109,6 @@
     "ToggleSprintInputMixin",
     "ContainerComponentMixin",
     "MinecraftClientSwingMixin",
-    "AutoClickerInputMixin",
     "GameRendererBlurMixin",
     "EntityHitboxDebugRendererMixin",
     "ToastManagerMixin",
