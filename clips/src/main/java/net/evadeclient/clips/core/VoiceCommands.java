@@ -45,7 +45,7 @@ import java.util.zip.ZipInputStream;
  * they're used, and the model is unpacked to a temporary folder and only moved into place once it's complete.
  */
 public final class VoiceCommands implements AutoCloseable {
-    public enum Command { CLIP, RECORD_START, RECORD_STOP, MARKER }
+    public enum Command { CLIP, RECORD_START, RECORD_STOP, RECORD_PAUSE, RECORD_RESUME, MARKER }
 
     /**
      * Phrases the recogniser listens for; everything else is "[unk]" and ignored. Every phrase is two words: a
@@ -54,6 +54,7 @@ public final class VoiceCommands implements AutoCloseable {
     static final String[][] PHRASES = {
             {"clip that", "CLIP"}, {"clip it", "CLIP"}, {"save clip", "CLIP"}, {"save that", "CLIP"},
             {"start recording", "RECORD_START"}, {"stop recording", "RECORD_STOP"},
+            {"pause recording", "RECORD_PAUSE"}, {"resume recording", "RECORD_RESUME"},
             {"mark that", "MARKER"}};
 
     /** Every word the recogniser knows (the words of the phrases). */

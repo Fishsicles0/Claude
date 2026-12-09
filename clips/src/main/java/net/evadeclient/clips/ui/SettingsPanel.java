@@ -47,7 +47,7 @@ import java.util.function.Supplier;
 
 /** Storage, hotkeys, behavior and integrations, one card per section. */
 public final class SettingsPanel extends JPanel {
-    private static final String VOICE_LABEL = "Listen for “clip that”, “clip it”, “save clip”, “save that”, “start recording”, “stop recording” and “mark that”";
+    private static final String VOICE_LABEL = "Listen for “clip that”, “clip it”, “save clip”, “save that”, “start recording”, “stop recording”, “pause recording”, “resume recording” and “mark that”";
     /**
      * Notes and long check box labels wrap to the card's width: their text is laid out again whenever the page
      * changes width (Swing's HTML needs the width up front).
@@ -487,6 +487,8 @@ public final class SettingsPanel extends JPanel {
         if (autoEdit.getSelectedIndex() < 0) autoEdit.setSelectedIndex(0); // a saved preset that was deleted
         autoEdit.addActionListener(e -> { Object v = autoEdit.getSelectedItem(); s.autoEditPreset = v == null || "Off".equals(v) ? "" : v.toString(); s.save(); });
         row("Auto-edit automatic clips", small(autoEdit));
+        check("When I stop playing, make a recap video of the session's automatic clips (3 or more)", s.autoRecap, v -> s.autoRecap = v);
+        check("Make that recap vertical, for Shorts and TikTok", s.autoRecapVertical, v -> s.autoRecapVertical = v);
         note("Puts the preset on every kill, ace and win clip as it's saved (slow-mo, zoom, hitmarkers at the moment), "
                 + "ready to post. The original is kept: Reset in the editor takes it off.");
         check("When Evade Client's Clips mod is off, auto-clip loud moments like fights and explosions",

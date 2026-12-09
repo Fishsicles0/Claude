@@ -137,6 +137,8 @@ public final class App {
                     case CLIP -> saveClip(0, null, null, "voice");
                     case RECORD_START -> { if (!engine.isRecording()) toggleRecording(); }
                     case RECORD_STOP -> { if (engine.isRecording()) toggleRecording(); }
+                    case RECORD_PAUSE -> { if (engine.isRecording() && !engine.isRecordingPaused()) togglePause(); }
+                    case RECORD_RESUME -> { if (engine.isRecordingPaused()) togglePause(); }
                     case MARKER -> { engine.addMarker("Voice"); notify("Marker added", null, false); }
                 }
             }, msg -> notify(msg, null, true));
@@ -220,6 +222,7 @@ public final class App {
                 String before = currentGame;
                 currentGame = game;
                 if (game != null && !game.equals(before)) {
+                    sessionStart = System.currentTimeMillis();
                     if (settings.autoReplayForGames && settings.replayEnabled && !engine.isLive() && Ffmpeg.available()) {
                         engine.start();
                         autoStarted = true;
@@ -237,6 +240,7 @@ public final class App {
                     if (engine.isRecording()) stopRecordingNow();
                     if (engine.isLive() || autoStarted) engine.stop();
                     autoStarted = false;
+                    recapSession(sessionStart);
                 }
             } catch (Exception e) {
                 System.err.println("[clips] game watcher: " + e.getMessage());
@@ -248,6 +252,25 @@ public final class App {
             else if (!wantLive && live.running()) live.stop();
             try { Thread.sleep(3000); } catch (InterruptedException e) { return; }
         }
+    }
+
+    /** When this Minecraft session started (for its recap). */
+    private volatile long sessionStart;
+
+    /** Fewest automatic clips that make a session recap worth making by itself. */
+    public static final int RECAP_MIN_CLIPS = 3;
+
+    /**
+     * "Make a recap when I stop playing": once Minecraft closes, the session's automatic clips (kills, pops, wins)
+     * become one captioned video, if there are at least {@link #RECAP_MIN_CLIPS}. Returns the job, or null.
+     */
+    public ExportJob recapSession(long since) {
+        if (!settings.autoRecap || since <= 0) return null;
+        int n = net.evadeclient.clips.core.SessionRecap.pick(library.all(), since).size();
+        if (n < RECAP_MIN_CLIPS) return null;
+        return recap(since, settings.autoRecapVertical, false, j -> {
+            if (j.result != null) notify("Your session recap is ready", n + " moments · " + Theme.time(j.result.duration) + " · in the Library", false);
+        });
     }
 
     /** "Record every session": starts a full recording as soon as Minecraft is captured (stopped when it closes). */

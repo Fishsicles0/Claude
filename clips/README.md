@@ -42,7 +42,7 @@ can save clips to it.
 - **Named markers.** Every detected event and voice command drops a labelled bookmark ("Kill Steve", "ACE",
   "Death") on the timeline, so a full-match recording shows where everything happened. Deaths are marked,
   and optionally clipped.
-- **Voice commands.** Say "clip that", "start recording", "stop recording" or "mark that". The words are
+- **Voice commands.** Say "clip that", "start recording", "stop recording", "pause recording", "resume recording" or "mark that". The words are
   recognised offline on your PC and nothing is sent anywhere. Only those exact phrases count, so callouts
   and chat don't trigger it.
 
@@ -56,6 +56,11 @@ can save clips to it.
   saved when the game closes.
 - **A full disk never ruins a recording.** Below 3 GB free you get a warning; below 1 GB the recording is
   stopped and saved while there's still room to finish it; below 400 MB capture stops.
+- **Auto-edit and session recaps.** Pick an edit preset (Kill cam zoom, Sniper ramp...) and every automatic
+  clip comes out with it on, ready to post (Reset takes it off). Optionally, when you stop playing, the session's
+  automatic clips become one captioned recap video, 16:9 or vertical.
+- **Live capture health.** The Record page shows real frames per second, repeated frames, MB per minute and free
+  disk while you play, with a one-word verdict.
 - **Recordings survive crashes.** A recording is written as you play and is playable at every moment. On stop
   it's converted to MP4.
 - **Post-roll.** "Save the last 30 s **+5 s after**", so the clip shows what happened after you pressed the key.

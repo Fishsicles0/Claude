@@ -96,6 +96,10 @@ public final class Settings {
     public boolean autoReplayForGames = true;
     /** Records every Minecraft session in full, from the moment it opens until it closes (off by default). */
     public boolean autoRecordSessions = false;
+    /** When Minecraft closes, makes a recap video of the session's automatic clips (3 or more). */
+    public boolean autoRecap = false;
+    /** The automatic recap is vertical (Shorts / TikTok) instead of 16:9. */
+    public boolean autoRecapVertical = false;
 
     /** Say "clip that" / "start recording" / "mark that". Recognised offline on this PC. */
     public boolean voiceCommands = false;
