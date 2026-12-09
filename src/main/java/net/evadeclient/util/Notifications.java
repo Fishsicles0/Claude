@@ -248,6 +248,7 @@ public final class Notifications {
             renderToasts(ctx);
         } finally {
             UiFont.quarterAnywhere = false;
+            measureCtx = null;
         }
     }
 
@@ -292,6 +293,7 @@ public final class Notifications {
         float fade = Theme.fade;
         try {
             measureRole = UiFont.floorRole(Role.SMALL, Theme.deviceScale(ctx));
+            measureCtx = ctx;
             int shown = Math.min(VISIBLE, live.size());
             int[] ws = new int[live.size()], hs = new int[live.size()];
             int stackH = 0;
@@ -373,7 +375,7 @@ public final class Notifications {
             if (live.size() > shown) {
                 Theme.fade = fade;
                 String more = "+" + (live.size() - shown) + " more";
-                int cw = UiFont.width(tr, more, Role.TINY, smooth) + 12;
+                int cw = UiFont.width(measureCtx, tr, more, Role.TINY, smooth) + 12;
                 float cx = laneRight - cw, cy = y;
                 Paint.pill(ctx, cx, cy, cx + cw, cy + 14, Theme.alpha(Tokens.N300, 0.94f));
                 UiFont.draw(ctx, tr, more, Math.round(cx + 6), Math.round(UiFont.centredY(Role.TINY, cy + 7, smooth)), Tokens.N800, Role.TINY, smooth);
@@ -410,20 +412,28 @@ public final class Notifications {
         try {
             Font tr = Minecraft.getInstance().font;
             measureRole = UiFont.floorRole(Role.SMALL, Theme.deviceScale(ctx));
+            measureCtx = ctx;
             int h = lines(tr, !Theme.square, t.text, textWidth(tr, !Theme.square, t, w)).size() > 1 ? H2 : H;
             drawToast(ctx, tr, !Theme.square, t, count > 1 ? title + "  \u00D7" + count : title, w, h, System.currentTimeMillis());
         } finally {
+            measureCtx = null;
             m.popMatrix();
         }
     }
 
     /** The body role this frame (the legibility floor steps it up at a small device scale): measure with what is drawn. */
     private static Role measureRole = Role.SMALL;
+    /**
+     * The context toasts are drawn into this frame, so text is measured with the atlas it is drawn with (toasts may
+     * use the quarter atlases, whose advances differ from the plain font's: measured without it, a long line ran past
+     * the card's edge). Null outside drawing.
+     */
+    private static GuiGraphics measureCtx;
 
     private static int cardWidth(Font tr, boolean smooth, Toast t, String title, int maxW) {
         int chips = 0;
         for (Action a : t.actions) chips += chipWidth(tr, smooth, a.label()) + 6;
-        return Math.min(maxW, Math.max(W, 56 + Math.max(UiFont.width(tr, title, Role.STRONG, smooth), UiFont.width(tr, t.text, measureRole, smooth)) + 14 + chips));
+        return Math.min(maxW, Math.max(W, 56 + Math.max(UiFont.width(measureCtx, tr, title, Role.STRONG, smooth), UiFont.width(measureCtx, tr, t.text, measureRole, smooth)) + 14 + chips));
     }
 
     private static int textWidth(Font tr, boolean smooth, Toast t, int w) {
@@ -434,13 +444,13 @@ public final class Notifications {
 
     /** {@code s} broken into at most two lines of {@code width} px; the second ends in an ellipsis if it still runs over. */
     private static List<String> lines(Font tr, boolean smooth, String s, int width) {
-        if (s.isEmpty() || UiFont.width(tr, s, measureRole, smooth) <= width) return List.of(s);
+        if (s.isEmpty() || UiFont.width(measureCtx, tr, s, measureRole, smooth) <= width) return List.of(s);
         String[] words = s.split(" ");
         StringBuilder first = new StringBuilder();
         int i = 0;
         for (; i < words.length; i++) {
             String next = first.isEmpty() ? words[i] : first + " " + words[i];
-            if (UiFont.width(tr, next, measureRole, smooth) > width && !first.isEmpty()) break;
+            if (UiFont.width(measureCtx, tr, next, measureRole, smooth) > width && !first.isEmpty()) break;
             first.setLength(0);
             first.append(next);
         }
@@ -505,17 +515,17 @@ public final class Notifications {
     private static final int CHIP_H = 20;
 
     private static int chipWidth(Font tr, boolean smooth, String label) {
-        return UiFont.width(tr, label, Role.LABEL, smooth) + 16;
+        return UiFont.width(measureCtx, tr, label, Role.LABEL, smooth) + 16;
     }
 
     /** {@code s} cut to {@code width} pixels, ending in an ellipsis when it had to be shortened. */
     private static String fit(Font tr, String s, Role r, boolean smooth, int width) {
-        if (UiFont.width(tr, s, r, smooth) <= width) return s;
+        if (UiFont.width(measureCtx, tr, s, r, smooth) <= width) return s;
         String e = "…";
         int lo = 0, hi = s.length();
         while (lo < hi) {
             int mid = (lo + hi + 1) / 2;
-            if (UiFont.width(tr, s.substring(0, mid).stripTrailing() + e, r, smooth) <= width) lo = mid; else hi = mid - 1;
+            if (UiFont.width(measureCtx, tr, s.substring(0, mid).stripTrailing() + e, r, smooth) <= width) lo = mid; else hi = mid - 1;
         }
         return s.substring(0, lo).stripTrailing() + e;
     }
