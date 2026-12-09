@@ -843,6 +843,12 @@ html:not([data-os="phone"]) [data-os-only="phone"] { display: none; }
 .phone-note { margin-bottom: 18px; }
 /* Phones: the home lead keeps its first sentence, so the recording comes onto the first screen sooner. */
 @media (max-width: 560px) { .hero .lead .lead-more { display: none; } }
+/* Phones: a real screenshot of the menu in the first screen (the video stage sits far below the buttons there). */
+.hero-shot { display: none; }
+@media (max-width: 760px) {
+  .hero-shot { display: block; margin: 22px 0 4px; border-radius: 14px; overflow: hidden; border: 1px solid var(--stroke); box-shadow: 0 18px 48px rgba(0,0,0,.55), 0 0 0 1px rgba(255,255,255,.03); }
+  .hero-shot img { display: block; width: 100%; height: auto; }
+}
 .launcher-split { display: grid; grid-template-columns: 1.35fr 1fr; gap: 40px; align-items: center; margin-top: 88px; }
 .lshot { margin: 0; overflow: hidden; cursor: zoom-in; border-radius: 16px; border: 1px solid var(--stroke-2); background: #000; }
 .lshot img { width: 100%; }

@@ -31,6 +31,8 @@ SITE = "https://evadeclient.com"
 NAV = [("home", "/", "Home"), ("features", "/features", "Features"), ("clips", "/clips", "Clips"), ("download", "/download", "Download"),
        ("docs", "/docs", "Docs"), ("changelog", "/changelog", "Changelog"), ("showcase", "/showcase", "Showcase"),
        ("faq", "/faq", "FAQ"), ("shop", "/shop", "Cosmetics")]
+# The desktop nav bar, in order (see page()).
+NAV_BAR = ["features", "shop", "clips", "docs", "changelog"]
 # The shop isn't open yet: its nav link carries a "Soon" pill. Set to False when the shop opens.
 SHOP_SOON = False   # every cosmetic is free (3.2): no shop to open
 if SHOP_SOON:
@@ -150,9 +152,11 @@ def mod_rows(ver):
 def page(name: str, meta: dict, body: str, ver: dict, keys: dict) -> str:
     nav = meta.get("nav", "home")
     # Download is the red button beside the links (and at the foot of the phone menu), so it isn't listed twice.
+    # The desktop bar keeps five links (the logo is Home; Showcase and FAQ are in the footer and the phone menu),
+    # so it reads at a glance. The phone menu lists every page.
     links = "\n".join(
         f'      <a href="{href}"{ACTIVE if key == nav else ""}>{label}</a>'
-        for key, href, label in NAV if key != "download")
+        for key, href, label in sorted((n for n in NAV if n[0] in NAV_BAR), key=lambda n: NAV_BAR.index(n[0])))
     mobile = "\n".join(
         f'    <a href="{href}"{ACTIVE if key == nav else ""}>{label}</a>'
         for key, href, label in NAV if key != "download")
