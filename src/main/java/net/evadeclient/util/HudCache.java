@@ -54,8 +54,12 @@ import java.util.Set;
 public final class HudCache {
     private HudCache() {}
 
-    /** Auto: cache only while the game runs faster than this. */
-    private static final double AUTO_MIN_FPS = 90;
+    /**
+     * Auto: cache only while the game runs faster than this. Between this and {@link #AUTO_FULL_FPS} the cache is
+     * redrawn 30 times a second (the "30 Hz" choice), above it 60 times. At 45 FPS a 30 Hz HUD would still be redrawn
+     * on most frames, so the cache only starts where it saves at least a third of the HUD's draws.
+     */
+    private static final double AUTO_MIN_FPS = 60, AUTO_FULL_FPS = 90;
 
     private static String mode = "Every Frame";
     private static long periodNanos;
@@ -166,7 +170,8 @@ public final class HudCache {
         }
         long now = System.nanoTime();
         try {
-            if (fb == null || sig != lastSignature || now - drawnAt >= periodNanos) {
+            long period = auto && mc.getFps() <= AUTO_FULL_FPS ? 1_000_000_000L / 30 : periodNanos;
+            if (fb == null || sig != lastSignature || now - drawnAt >= period) {
                 redraw(mc, widgets, fw, fh, k, draw);
                 lastSignature = sig;
                 drawnAt = now;

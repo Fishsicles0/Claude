@@ -64,6 +64,34 @@ public final class FpsPassTest {
         benchmarksIgnoreIdleCaps(ctx);
         measureAll(ctx, sp, 6, false, false);
         keystrokesCached(ctx);
+        autoBands(ctx);
+    }
+
+    /** HUD Refresh Auto: live under 60 FPS, cached from 60 FPS up (30 Hz to 90 FPS, 60 Hz above). */
+    private static void autoBands(ClientGameTestContext ctx) {
+        boolean[] r = ctx.computeOnClient(c -> {
+            try {
+                var f = net.minecraft.client.Minecraft.class.getDeclaredField("fps");
+                f.setAccessible(true);
+                int was = f.getInt(null);
+                net.evadeclient.util.HudCache.configure("Auto");
+                try {
+                    f.setInt(null, 45);
+                    boolean low = net.evadeclient.util.HudCache.active();
+                    f.setInt(null, 75);
+                    boolean mid = net.evadeclient.util.HudCache.active();
+                    f.setInt(null, 144);
+                    boolean high = net.evadeclient.util.HudCache.active();
+                    return new boolean[]{!low, mid, high};
+                } finally {
+                    f.setInt(null, was);
+                    net.evadeclient.util.HudCache.configure(EvadeClient.modules.get(Performance.class).hudRefresh.get());
+                }
+            } catch (ReflectiveOperationException e) {
+                throw new AssertionError(e);
+            }
+        });
+        check(r[0] && r[1] && r[2], "HUD Refresh Auto: drawn live at 45 FPS, cached at 75 and 144 FPS (" + java.util.Arrays.toString(r) + ")");
     }
 
     /** HUD Refresh: Keystrokes is cached while no key moves, and drawn live the moment one is pressed. */
@@ -227,7 +255,7 @@ public final class FpsPassTest {
             out.add(measure(ctx, "evade-defaults", seconds));
             if (rec != null) stopJfr(rec, "evade-fps-defaults.jfr");
 
-            // 4: the same with HUD Refresh at 60 Hz (Auto only caches above 90 FPS, which software rendering never reaches).
+            // 4: the same with HUD Refresh at 60 Hz (Auto only caches above 60 FPS, which software rendering never reaches).
             ctx.runOnClient(c -> EvadeClient.modules.get(Performance.class).hudRefresh.set("60 Hz"));
             out.add(measure(ctx, "defaults-hud-60hz", seconds));
 

@@ -221,7 +221,7 @@ public class Performance extends Module {
             .describe("What Tune Sodium Too changed in Sodium right now, or why it couldn’t."));
     // HUD cache: Evade's widgets are drawn once and repeated until something changes (see HudCache).
     public final ModeSetting hudRefresh = add(new ModeSetting("HUD Refresh", "Auto", "Auto", "Every Frame", "60 Hz", "30 Hz")
-            .describe("How often Evade’s HUD widgets are redrawn. Between redraws the last drawing is reused, and a widget whose text changes is redrawn at once. Auto: 60 times a second while the game runs above 90 FPS, every frame below that. Moving widgets (minimap, graphs, keystrokes while a key lights up) are drawn every frame."));
+            .describe("How often Evade’s HUD widgets are redrawn. Between redraws the last drawing is reused, and a widget whose text changes is redrawn at once. Auto: 60 times a second above 90 FPS, 30 times a second from 60 to 90 FPS, every frame below that. Moving widgets (minimap, graphs, keystrokes while a key lights up) are drawn every frame."));
     public final StatusSetting hudCacheNow = add(new StatusSetting("HUD Cache Now", HudCache::status, "live")
             .describe("How often Evade’s HUD is actually being redrawn right now."));
     // Battery and frame pacing.
