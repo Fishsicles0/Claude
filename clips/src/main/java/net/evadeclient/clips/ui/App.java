@@ -90,7 +90,7 @@ public final class App {
         engine.onDiskFull(msg -> notify("Clips drive is full", msg, true));
         autoClipper = new net.evadeclient.clips.events.AutoClipper((secs, title, game, tags) -> {
             if (!engine.isLive()) return;
-            saveClipNow(secs, 0, title, game, tags);
+            autoEdit(saveClipNow(secs, 0, title, game, tags));
         });
         cloud = new CloudShare(settings);
         cloud.confirmReplace = this::askReplace;
@@ -412,6 +412,7 @@ public final class App {
                         after = r.after() >= 0 ? r.after() : settings.replayAfterSeconds;
                     }
                     Clip c = saveClipNow(seconds, after, r.title(), r.game(), r.tag());
+                    if (r.auto()) autoEdit(c);
                     return Map.of("ok", true, "id", c.id, "file", c.path(library.root()).toString(), "duration", c.duration, "title", c.title);
                 }
                 @Override public Map<String, Object> record(String action, String game) throws Exception {
@@ -563,6 +564,16 @@ public final class App {
         lastSavedClipId = c.id;
         notify("Clip saved", (c.title == null ? "" : c.title + " · ") + Theme.time(c.duration), false);
         return c;
+    }
+
+    /** Settings > Automatic clips > Auto-edit: puts the chosen preset on an automatic clip right after it's saved. */
+    void autoEdit(Clip c) {
+        if (c == null || settings.autoEditPreset.isBlank()) return;
+        try {
+            if (net.evadeclient.clips.core.EditPresets.autoEdit(net.evadeclient.clips.core.EditPresets.byName(settings.autoEditPreset), c)) library.update(c);
+        } catch (Exception e) {
+            System.err.println("[clips] auto-edit: " + e.getMessage());
+        }
     }
 
     public void toggleRecording() {

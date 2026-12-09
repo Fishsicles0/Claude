@@ -168,6 +168,31 @@ public final class EditPresets {
         return used;
     }
 
+    /** A built-in or saved preset by name (built-ins first), or null. */
+    public static Preset byName(String name) {
+        if (name == null || name.isBlank()) return null;
+        for (Preset p : builtIns()) if (p.name.equalsIgnoreCase(name)) return p;
+        for (Preset p : mine()) if (p.name.equalsIgnoreCase(name)) return p;
+        return null;
+    }
+
+    /**
+     * Auto-edit: puts a preset on a freshly saved automatic clip (kill, ace, win...), so it comes out ready to post.
+     * The edit is kept with the clip, never baked into the file. A preset that only acts at markers is skipped on a
+     * clip without any. Returns true if the clip's edit changed (the caller saves it).
+     */
+    public static boolean autoEdit(Preset p, Clip clip) {
+        if (p == null || clip == null || clip.duration <= 0) return false;
+        boolean hasLook = p.effect != null || p.aspect != null || p.fitMode != null || p.fadeIn != null || p.fadeOut != null;
+        if (!hasLook && (clip.markers == null || clip.markers.isEmpty())) return false;
+        EditSpec e = clip.edit != null ? clip.edit : EditSpec.whole(clip.duration);
+        int used = apply(p, e, clip);
+        if (!hasLook && used == 0) return false;
+        clip.edit = e;
+        if (!clip.tags.contains("auto-edited")) clip.tags.add("auto-edited");
+        return true;
+    }
+
     private static String known(String type) {
         return switch (type == null ? "" : type) { case "shake", "punch", "flash", "hitmarker", "sound" -> type; default -> "sound"; };
     }

@@ -479,6 +479,16 @@ public final class SettingsPanel extends JPanel {
         JSpinner after = new JSpinner(new SpinnerNumberModel(s.autoClipAfter, 0, 15, 1));
         after.addChangeListener(e -> { s.autoClipAfter = (int) after.getValue(); s.save(); app.applyEventSettings(); });
         row("Seconds after the event", small(after));
+        JComboBox<String> autoEdit = new JComboBox<>();
+        autoEdit.addItem("Off");
+        for (var p : net.evadeclient.clips.core.EditPresets.builtIns()) autoEdit.addItem(p.name);
+        for (var p : net.evadeclient.clips.core.EditPresets.mine()) autoEdit.addItem(p.name);
+        autoEdit.setSelectedItem(s.autoEditPreset.isBlank() ? "Off" : s.autoEditPreset);
+        if (autoEdit.getSelectedIndex() < 0) autoEdit.setSelectedIndex(0); // a saved preset that was deleted
+        autoEdit.addActionListener(e -> { Object v = autoEdit.getSelectedItem(); s.autoEditPreset = v == null || "Off".equals(v) ? "" : v.toString(); s.save(); });
+        row("Auto-edit automatic clips", small(autoEdit));
+        note("Puts the preset on every kill, ace and win clip as it's saved (slow-mo, zoom, hitmarkers at the moment), "
+                + "ready to post. The original is kept: Reset in the editor takes it off.");
         check("When Evade Client's Clips mod is off, auto-clip loud moments like fights and explosions",
                 s.liveHighlights, v -> s.liveHighlights = v);
         JComboBox<String> sens = new JComboBox<>(new String[]{"Low (only big moments)", "Medium", "High (more clips)"});

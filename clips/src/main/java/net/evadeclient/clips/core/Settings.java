@@ -164,6 +164,8 @@ public final class Settings {
     // automatic clips from game events
     public int autoClipBefore = 20;
     public int autoClipAfter = 4;
+    /** Edit preset put on every automatic clip as it's saved ("" = none). Non-destructive: Reset in the editor undoes it. */
+    public String autoEditPreset = "";
     /** Auto-clip loud moments live in Minecraft while Evade Client's Clips mod isn't sending its own events. */
     public boolean liveHighlights = true;
     /** "low", "medium", "high". */
