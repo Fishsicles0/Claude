@@ -480,6 +480,13 @@ public class HudEditorScreen extends Screen {
                 if (!el.locked.get()) handles(ctx, x1 - o, y1 - o, x2 + o, y2 + o);
             } else if (hov) {
                 net.evadeclient.gui.kit.Paint.ring(ctx, x1 - o, y1 - o, x2 + o, y2 + o, 1.5f, Theme.alpha(0xFFFFFFFF, 0.75f), 1);
+            } else if (el.joinColumn > 0) {
+                // Join Stacked Widgets: the column reads as the one panel it is in game, one frame around it all
+                // with a faint tick where each widget starts (hover or select one to see its own box).
+                float cy2 = y1 + el.joinColumn * kk;
+                dashedRect(ctx, x1 - o, y1 - o, x2 + o, cy2 + o, Theme.alpha(0xFFFFFFFF, 0.28f));
+            } else if (el.joinUp > 0) {
+                net.evadeclient.gui.kit.Paint.rect(ctx, x1 - o, y1 - el.joinUp * kk, x1 - o + 4, y1 - el.joinUp * kk + 1f / Theme.deviceScale(ctx), 0, Theme.alpha(0xFFFFFFFF, 0.28f));
             } else {
                 dashedRect(ctx, x1 - o, y1 - o, x2 + o, y2 + o, Theme.alpha(0xFFFFFFFF, 0.28f));
             }

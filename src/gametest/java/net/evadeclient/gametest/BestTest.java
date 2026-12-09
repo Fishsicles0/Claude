@@ -415,6 +415,17 @@ final class BestTest {
             boolean last = d.joinUp > 0 && d.joinDown == 0 && d.joinColumn == 0;
             return top + " " + mid + " " + last + " column=" + a.joinColumn + " " + a.joinDown + "/" + b.joinUp + " " + b.joinDown + "/" + d.joinUp;
         });
+        // The HUD editor frames the joined column as one panel too.
+        ctx.runOnClient(c -> c.setScreen(new net.evadeclient.gui.HudEditorScreen(null)));
+        ctx.waitTicks(10);
+        ctx.takeScreenshot("best-hud-joined-editor");
+        String inEditor = ctx.computeOnClient(c -> {
+            var a = (net.evadeclient.module.HudElementModule) EvadeClient.modules.get((Class) kinds[0]);
+            String r = String.valueOf(a.joinColumn > 0);
+            c.setScreen(null);
+            return r;
+        });
+        ctx.waitTicks(3);
         // A Glass widget doesn't join (its rim would show a seam): the column stops above it.
         String glass = ctx.computeOnClient(c -> {
             var d = (net.evadeclient.module.HudElementModule) EvadeClient.modules.get((Class) kinds[2]);
@@ -434,8 +445,8 @@ final class BestTest {
                 el.setEnabled((Boolean) k[1]); el.background.set((Boolean) k[2]); el.backgroundStyle.set((String) k[3]);
             }
             net.evadeclient.hud.HudFlow.invalidate(); });
-        check(off.equals("000") && on.startsWith("true true true") && glass.equals("true"),
-                "Join Stacked Widgets: a column of chips joins into one panel (top draws the shadow), off keeps boxes, Glass doesn't join (off=" + off + " on=" + on + " glass=" + glass + ")");
+        check(off.equals("000") && on.startsWith("true true true") && glass.equals("true") && inEditor.equals("true"),
+                "Join Stacked Widgets: a column of chips joins into one panel (top draws the shadow), off keeps boxes, Glass doesn't join (off=" + off + " on=" + on + " glass=" + glass + " editor=" + inEditor + ")");
     }
 
     /** Round 6: typing ":fi" in chat opens the grid with only matching emoji; a click puts one in place of ":fi". */
