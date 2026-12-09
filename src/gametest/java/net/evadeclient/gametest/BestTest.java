@@ -660,7 +660,10 @@ final class BestTest {
             var z = diffs.stream().filter(d -> d.label().equals("Zoom Level")).findFirst().orElse(null);
             return back + " " + (z != null) + " " + diffs.size();
         });
-        ctx.runOnClient(c -> { net.evadeclient.util.Notifications.clear(); net.evadeclient.gui.EvadeMenu.openProfilesForTest(); net.evadeclient.gui.menu.ProfilesPage.compareNext = "Compare Test"; c.setScreen(new net.evadeclient.gui.EvadeMenu()); });
+        ctx.runOnClient(c -> { net.evadeclient.util.Notifications.clear(); net.evadeclient.gui.EvadeMenu.openProfilesForTest(); c.setScreen(new net.evadeclient.gui.EvadeMenu()); });
+        ctx.waitTicks(10);
+        ctx.takeScreenshot("best-profiles-two");
+        ctx.runOnClient(c -> { net.evadeclient.gui.EvadeMenu.openProfilesForTest(); net.evadeclient.gui.menu.ProfilesPage.compareNext = "Compare Test"; c.setScreen(new net.evadeclient.gui.EvadeMenu()); });
         ctx.waitTicks(10);
         ctx.takeScreenshot("best-compare-profiles");
         String took = ctx.computeOnClient(c -> {
