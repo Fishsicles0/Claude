@@ -25,6 +25,7 @@ final class BestTest {
         toastsAtBottom(ctx);
         profileCards(ctx);
         freshHud(ctx);
+        editorSize(ctx);
     }
 
     /** With the menu open, toasts sit in the bottom-right of the window, clear of its title and header. */
@@ -229,5 +230,40 @@ final class BestTest {
             return (freshOff && alone <= 4 && under > alone) + " freshOff=" + freshOff + " alone=" + alone + " under=" + under;
         });
         check(r.startsWith("true"), "Fresh HUD: Direction HUD off by default, Toggle Sprint label moves to the top without it (" + r + ")");
+    }
+
+    /** HUD editor widget menu: a Size row with − / + that scales the widget in 10% steps, one undo step, locked widgets left alone. */
+    private static void editorSize(ClientGameTestContext ctx) {
+        ctx.runOnClient(c -> {
+            var fps = EvadeClient.modules.get(net.evadeclient.module.hud.FpsHud.class);
+            fps.setEnabled(true);
+            fps.scale.reset();
+            var ed = new net.evadeclient.gui.HudEditorScreen(null);
+            c.setScreen(ed);
+            ed.openMenuForTest(fps);
+        });
+        ctx.waitTicks(8);
+        ctx.takeScreenshot("best-hud-size-row");
+        String r = ctx.computeOnClient(c -> {
+            var fps = EvadeClient.modules.get(net.evadeclient.module.hud.FpsHud.class);
+            var ed = (net.evadeclient.gui.HudEditorScreen) c.screen;
+            int d0 = ed.undoDepth();
+            ed.stepScaleForTest(fps, 0.1);
+            ed.stepScaleForTest(fps, 0.1);
+            double up = fps.scale.get();
+            int d1 = ed.undoDepth();
+            ed.undo();
+            double back = fps.scale.get();
+            fps.locked.set(true);
+            ed.stepScaleForTest(fps, 0.1);
+            double locked = fps.scale.get();
+            fps.locked.set(false);
+            fps.scale.reset();
+            return (Math.abs(up - 1.2) < 1e-6 && d1 == d0 + 1 && Math.abs(back - 1.0) < 1e-6 && Math.abs(locked - 1.0) < 1e-6)
+                    + " up=" + up + " undo " + d0 + "->" + d1 + " back=" + back + " locked=" + locked;
+        });
+        ctx.runOnClient(c -> c.setScreen(null));
+        check(r.startsWith("true"), "HUD editor Size row: +10% steps, one undo step, locked widgets stay (" + r + ")");
+        ctx.waitTicks(3);
     }
 }

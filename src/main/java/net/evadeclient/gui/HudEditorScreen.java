@@ -1012,7 +1012,8 @@ public class HudEditorScreen extends Screen {
         rows.add(new String[]{"settings", "Settings…", "settings"});
         rows.add(new String[]{"lock", el.locked.get() ? "Unlock" : "Lock in place", el.locked.get() ? "unlock" : "lock", "L"});
         rows.add(new String[]{"reset", "Reset position", "reset", "R"});
-        rows.add(new String[]{"size", "Reset size", "gauge"});
+        rows.add(new String[]{"scale", "Size", "gauge"});
+        rows.add(new String[]{"size", "Reset size", "reset"});
         rows.add(null);
         rows.add(new String[]{"hide", "Hide", "eye_off", "Del"});
         int w = 210, h = 12 + 18 + 4 + 8;
@@ -1035,6 +1036,7 @@ public class HudEditorScreen extends Screen {
                 y += 9;
                 continue;
             }
+            if (r[0].equals("scale")) { sizeRow(ctx, el, x, y, w); y += 24; continue; }
             String id = "menu:" + r[0];
             int st = kit.state(id, x, y, x + w - 12, y + 22, true);
             float hov = kit.anim(id + "#h", (st & net.evadeclient.gui.kit.Kit.HOVER) != 0 ? 1f : 0f);
@@ -1066,6 +1068,50 @@ public class HudEditorScreen extends Screen {
             y += 24;
         }
     }
+
+    /**
+     * The widget menu's Size row: − / + step the scale 10% (the selection with it) without leaving the editor, so
+     * the corner handles aren't the only way to resize. One undo step per run of clicks.
+     */
+    private void sizeRow(GuiGraphics ctx, HudElementModule el, int x, int y, int w) {
+        PanelGlyphs.draw(ctx, "gauge", x + 8, y + 5, 12, Tokens.N800);
+        kit.textCentredY("Size", x + 28, y + 11, Tokens.N800, Role.BODY);
+        int bx2 = x + w - 18, bw = 22;
+        String pct = Math.round(el.scale.get() * 100) + "%";
+        int pw = Math.max(kit.width("250%", Role.BODY) + 8, 40);
+        int minusX = bx2 - bw - pw - bw;
+        for (int i = 0; i < 2; i++) {
+            boolean plus = i == 1;
+            int bx = plus ? bx2 - bw : minusX;
+            double next = Math.round((el.scale.get() + (plus ? 0.1 : -0.1)) * 20) / 20.0;
+            boolean can = !el.locked.get() && (plus ? el.scale.get() < el.scale.getMax() - 1e-6 : el.scale.get() > el.scale.getMin() + 1e-6);
+            String id = "menu:scale" + (plus ? "+" : "-");
+            int st = kit.state(id, bx, y + 1, bx + bw, y + 21, can);
+            float hov = kit.anim(id + "#h", (st & net.evadeclient.gui.kit.Kit.HOVER) != 0 ? 1f : 0f);
+            net.evadeclient.gui.kit.Paint.rect(ctx, bx, y + 1, bx + bw, y + 21, Tokens.R_SM, Theme.lerpColor(Tokens.N150, Tokens.N350, hov));
+            kit.textCentredY(plus ? "+" : "−", bx + bw / 2 - kit.width(plus ? "+" : "−", Role.STRONG) / 2, y + 11,
+                    can ? Tokens.N950 : Tokens.N600, Role.STRONG);
+            if ((st & net.evadeclient.gui.kit.Kit.FOCUSED) != 0)
+                net.evadeclient.gui.kit.Paint.focusRing(kit, bx, y + 1, bx + bw, y + 21, Tokens.R_SM, Tokens.FOCUS_RING);
+            if (can) kit.hit(id, bx, y + 1, bx + bw, y + 21, () -> stepScale(el, next - el.scale.get()));
+        }
+        kit.textCentredY(pct, minusX + bw + pw / 2 - kit.width(pct, Role.BODY) / 2, y + 11, Tokens.N950, Role.BODY);
+    }
+
+    /** Scale the widget (and the rest of its selection) by {@code delta}, clamped, as one merged undo step. */
+    void stepScale(HudElementModule el, double delta) {
+        List<HudElementModule> els = selection.contains(el) ? new ArrayList<>(selection) : List.of(el);
+        mergedChange("menu-scale", () -> {
+            for (HudElementModule e : els) {
+                if (e.locked.get()) continue;
+                double v = Math.round((e.scale.get() + delta) * 20) / 20.0;
+                e.scale.set(Math.max(e.scale.getMin(), Math.min(e.scale.getMax(), v)));
+            }
+        });
+    }
+
+    /** Test hook: the Size row's + / − without the mouse. */
+    public void stepScaleForTest(HudElementModule el, double delta) { stepScale(el, delta); }
 
     private void drawLayouts(GuiGraphics ctx, int mx, int my) {
         List<String[]> rows = new ArrayList<>();
