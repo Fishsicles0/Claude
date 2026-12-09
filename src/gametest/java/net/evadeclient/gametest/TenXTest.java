@@ -70,6 +70,7 @@ public final class TenXTest {
                     boolean jfr = (scene + "/" + cfg).equals(System.getProperty("evade.tenxjfr"));
                     Object rec = jfr ? FpsPassTest.startJfr() : null;
                     int fd0 = ctx.computeOnClient(c -> net.evadeclient.util.FarDetail.dropped);
+                    int st0 = ctx.computeOnClient(c -> Performance.signTextSkipped);
                     long[] c0 = cpu(ctx);
                     FpsPassTest.Window w = FpsPassTest.measure(ctx, scene + "/" + cfg, secs);
                     long[] c1 = cpu(ctx);
@@ -77,6 +78,10 @@ public final class TenXTest {
                     if (scene.equals("lobby") && (cfg.equals("off") || cfg.equals("balanced")))
                         check(cfg.equals("off") ? farDropped == 0 : farDropped > 0, "Far Mob Details: far armor stands drop their armor and items with Performance on, never with it off ("
                                 + cfg + ": " + farDropped + " layers skipped)");
+                    int signSkipped = ctx.computeOnClient(c -> Performance.signTextSkipped) - st0;
+                    if (scene.equals("lobby") && (cfg.equals("off") || cfg.equals("max")))
+                        check(cfg.equals("off") ? signSkipped == 0 : signSkipped > 0, "Sign Text Distance: far signs skip their text with Max FPS, never with Performance off ("
+                                + cfg + ": " + signSkipped + " skipped)");
                     if (rec != null) FpsPassTest.stopJfr(rec, "evade-tenx-" + scene + "-" + cfg + ".jfr");
                     // Render-thread CPU per frame: what a PC with a real graphics card waits on in a CPU-bound scene
                     // (the software renderer here also draws on the CPU, but on other threads).
