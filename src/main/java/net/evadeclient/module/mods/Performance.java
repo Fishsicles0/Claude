@@ -298,10 +298,18 @@ public class Performance extends Module {
     public static long glyphMatricesReused;
 
     public static Performance active() {
-        if (EvadeClient.modules == null) return null;
-        Performance p = EvadeClient.modules.get(Performance.class);
+        // Asked per entity, block entity, particle and layer every frame: a plain field read, not a map lookup
+        // (the lookup was ~3% of the render thread in a 300-mob crowd).
+        Performance p = instance;
+        if (p == null) {
+            if (EvadeClient.modules == null) return null;
+            p = instance = EvadeClient.modules.get(Performance.class);
+        }
         return p != null && p.isEnabled() ? p : null;
     }
+
+    /** The one Performance module (set on first use; modules are created once per game). */
+    private static Performance instance;
 
     public int takeCulled() { int c = culled; culled = 0; return c; }
 
