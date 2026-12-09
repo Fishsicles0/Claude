@@ -5638,6 +5638,10 @@ item("frostbite_edge", "Frostbite Edge", "ITEM_SKIN", "REGULAR", 250,
 # and the texture are exactly what the single cube had (older clients just see the panels move together).
 CAPE_PANELS = (0, 4, 8, 12, 16)
 CAPE_BEND = ((0.0, 0.0), (0.5, 0.14), (0.8, 0.28), (1.0, 0.42))      # (how far down: amp, wave delay: phase) per panel
+# John (2026-12-09): capes move like the normal vanilla cape again, one rigid board, no cloth bend or ripple. The panels
+# stay (same files layout for every client), but their bend is 0, so every 3.2+ client and the website draw them flat.
+# Set back to 1.0 to bring the cloth back.
+CAPE_CLOTH = 0.0
 
 
 def cape_panels(b, cube, stiffness=0.5):
@@ -5662,7 +5666,7 @@ def cape_panels(b, cube, stiffness=0.5):
         else:
             amp, ph = CAPE_BEND[k]
             nb = Bone(f"{b.name}_{k}", b.attach, (0, y0 + a, z0 + cube.size[2] / 2), (0, 0, 0), [cd],
-                      anim={"type": "cape_bend", "amp": round(amp * soft, 3), "phase": ph}, emissive=b.emissive,
+                      anim={"type": "cape_bend", "amp": round(amp * soft * CAPE_CLOTH, 3), "phase": ph}, emissive=b.emissive,
                       tint=b.tint, alpha=b.alpha, parent=out[-1].name)
         out.append(nb)
     return out

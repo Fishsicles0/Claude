@@ -154,7 +154,7 @@
    "parent": "cape",
    "anim": {
     "type": "cape_bend",
-    "amp": 0.487,
+    "amp": 0.0,
     "phase": 0.14
    },
    "tint": true
@@ -227,7 +227,7 @@
    "parent": "cape_1",
    "anim": {
     "type": "cape_bend",
-    "amp": 0.78,
+    "amp": 0.0,
     "phase": 0.28
    },
    "tint": true
@@ -309,7 +309,7 @@
    "parent": "cape_2",
    "anim": {
     "type": "cape_bend",
-    "amp": 0.975,
+    "amp": 0.0,
     "phase": 0.42
    },
    "tint": true
