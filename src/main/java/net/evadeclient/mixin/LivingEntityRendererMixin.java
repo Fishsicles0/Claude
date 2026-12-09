@@ -42,4 +42,20 @@ public abstract class LivingEntityRendererMixin {
             return original;
         }
     }
+
+    /**
+     * Performance "Far Mob Details": far mobs and armor stands skip their small extras (armor, held items, worn heads,
+     * elytra, stuck arrows and stingers). Their body, eyes, wool, clothing and the rest are still drawn.
+     */
+    @com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation(
+            method = "submit(Lnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/renderer/state/CameraRenderState;)V",
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/entity/layers/RenderLayer;submit(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;ILnet/minecraft/client/renderer/entity/state/EntityRenderState;FF)V"),
+            require = 0)
+    private void evade$farDetail(net.minecraft.client.renderer.entity.layers.RenderLayer<?, ?> layer, com.mojang.blaze3d.vertex.PoseStack pose,
+                                 net.minecraft.client.renderer.SubmitNodeCollector collector, int light,
+                                 net.minecraft.client.renderer.entity.state.EntityRenderState state, float yRot, float xRot,
+                                 com.llamalad7.mixinextras.injector.wrapoperation.Operation<Void> original) {
+        if (net.evadeclient.util.FarDetail.skip(layer, state)) return;
+        original.call(layer, pose, collector, light, state, yRot, xRot);
+    }
 }

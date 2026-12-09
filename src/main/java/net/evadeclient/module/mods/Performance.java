@@ -98,6 +98,8 @@ public class Performance extends Module {
             .describe("How far projectiles and experience orbs are drawn while Cull Projectiles & XP is on."));
     public final BooleanSetting alwaysPlayers = add(new BooleanSetting("Always Show Players", true)
             .describe("Other players are drawn as far as the game normally draws them, whatever Entity Distance says."));
+    public final NumberSetting farMobDetail = add(new NumberSetting("Far Mob Details", 40, 0, 96, 8)
+            .describe("Beyond this many blocks, mobs and armor stands are drawn without their small extras: armor, held items, worn heads, elytra and stuck arrows. At that distance they are a few pixels wide; in crowds and lobbies it saves a lot of drawing. Players always keep theirs. 0 = off."));
     public final BooleanSetting blockEntityCulling = add(new BooleanSetting("Block Entity Culling", true)
             .describe("Skips drawing chests, signs, banners, beds and similar blocks farther away than Block Entity Distance."));
     public final NumberSetting blockEntityDistance = add(new NumberSetting("Block Entity Distance", 40, 16, 64, 4)
@@ -455,6 +457,17 @@ public class Performance extends Module {
                 || e instanceof EnderDragon || e instanceof WitherBoss
                 || e.isCustomNameVisible()                                     // a name tag you're meant to see
                 || mc.shouldEntityAppearGlowing(e);                                           // glowing
+    }
+
+    /**
+     * Far Mob Details: should this living entity's small extras (armor, held items, heads, wings, stuck arrows) be
+     * left out this frame? Players and anything {@link #alwaysShown}-like on the render state keep theirs.
+     */
+    public boolean dropFarDetail(net.minecraft.client.renderer.entity.state.LivingEntityRenderState state) {
+        double d = farMobDetail.get();
+        if (d <= 0 || state instanceof net.minecraft.client.renderer.entity.state.AvatarRenderState) return false;
+        if (state.appearsGlowing() || state.nameTag != null) return false;
+        return state.distanceToCameraSq > d * d;
     }
 
     /** Should the block entity at {@code pos} be skipped? (Assumes the game's default 64-block limit.) */
@@ -882,9 +895,9 @@ public class Performance extends Module {
     /** Applies an FPS Mode preset to the settings (Custom changes nothing). */
     private void applyPreset(String mode) {
         switch (mode) {
-            case "Max FPS" -> { preset(true, true, true, 8, 40, 48, 24, 60, false); dynamicResolution.set(false); }
-            case "Balanced" -> { preset(true, true, false, 12, 60, 64, 32, 80, false); dynamicResolution.set(true); }
-            case "Quality" -> { preset(true, false, false, 0, 100, 96, 48, 100, true); dynamicResolution.set(true); }
+            case "Max FPS" -> { preset(true, true, true, 8, 40, 48, 24, 60, false); dynamicResolution.set(false); farMobDetail.set(24.0); }
+            case "Balanced" -> { preset(true, true, false, 12, 60, 64, 32, 80, false); dynamicResolution.set(true); farMobDetail.set(40.0); }
+            case "Quality" -> { preset(true, false, false, 0, 100, 96, 48, 100, true); dynamicResolution.set(true); farMobDetail.set(0.0); }
             default -> { }
         }
     }
