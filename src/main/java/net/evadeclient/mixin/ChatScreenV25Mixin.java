@@ -5,6 +5,7 @@ import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.evadeclient.chat.ChatScreenExtras;
+import net.evadeclient.chat.ChatSearch;
 import net.evadeclient.chat.Emoji;
 import net.evadeclient.module.misc.ChatEmoji;
 import net.evadeclient.module.misc.ChatTabs;
@@ -45,6 +46,7 @@ public abstract class ChatScreenV25Mixin extends Screen {
     @Inject(method = "init", at = @At("TAIL"))
     private void evade$init(CallbackInfo ci) {
         ChatScreenExtras.onOpen();
+        ChatSearch.reset();
         ChatEmoji e = ChatEmoji.active();
         // Leave room at the end of the box for the emoji button.
         if (e != null && e.showsPicker() && input != null) input.setWidth(Math.max(40, width - 4 - 16));
@@ -59,6 +61,7 @@ public abstract class ChatScreenV25Mixin extends Screen {
     @Inject(method = "render", at = @At("TAIL"))
     private void evade$emoji(GuiGraphics ctx, int mouseX, int mouseY, float delta, CallbackInfo ci) {
         ChatScreenExtras.renderEmoji(ctx, font, width, height, mouseX, mouseY);
+        ChatSearch.render(ctx, font, width, height);
     }
 
     /** Smooth Chat: Input Opacity % for the box you type in. */
@@ -79,6 +82,19 @@ public abstract class ChatScreenV25Mixin extends Screen {
         if (key.key() == InputConstants.KEY_ESCAPE && ChatScreenExtras.escape()) {
             cir.setReturnValue(true);
             return;
+        }
+        // Chat search: Ctrl+F starts / stops it; while searching, Esc goes back to the message, Enter never sends,
+        // and Up / Down don't pull sent messages into the search.
+        if (key.key() == InputConstants.KEY_F && (key.modifiers() & InputConstants.MOD_CONTROL) != 0) {
+            ChatSearch.toggle(input);
+            cir.setReturnValue(true);
+            return;
+        }
+        if (ChatSearch.active()) {
+            int k = key.key();
+            if (k == InputConstants.KEY_ESCAPE) { ChatSearch.stop(input); cir.setReturnValue(true); return; }
+            if (k == InputConstants.KEY_RETURN || k == InputConstants.KEY_NUMPADENTER || k == InputConstants.KEY_UP
+                    || k == InputConstants.KEY_DOWN) { cir.setReturnValue(true); return; }
         }
         evade$typed = input == null ? "" : input.getValue();
     }
@@ -110,6 +126,7 @@ public abstract class ChatScreenV25Mixin extends Screen {
     /** Emoji: a shortcode becomes its emoji the moment its closing colon is typed (chat messages only). */
     @Inject(method = "onEdited", at = @At("TAIL"))
     private void evade$liveEmoji(String text, CallbackInfo ci) {
+        if (ChatSearch.active()) { ChatSearch.onEdited(text); return; }
         if (evade$converting || input == null) return;
         ChatEmoji e = ChatEmoji.active();
         if (e == null || !e.converts() || !ChatEmoji.isMessage(text)) return;
@@ -132,6 +149,7 @@ public abstract class ChatScreenV25Mixin extends Screen {
 
     @Inject(method = "removed", at = @At("HEAD"))
     private void evade$closed(CallbackInfo ci) {
+        ChatSearch.reset();
         ChatTabs t = ChatTabs.active();
         if (t != null) t.onChatClosed();
     }

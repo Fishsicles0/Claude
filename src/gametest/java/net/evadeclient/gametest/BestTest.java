@@ -26,6 +26,7 @@ final class BestTest {
         profileCards(ctx);
         freshHud(ctx);
         editorSize(ctx);
+        chatSearch(ctx);
     }
 
     /** With the menu open, toasts sit in the bottom-right of the window, clear of its title and header. */
@@ -264,6 +265,53 @@ final class BestTest {
         });
         ctx.runOnClient(c -> c.setScreen(null));
         check(r.startsWith("true"), "HUD editor Size row: +10% steps, one undo step, locked widgets stay (" + r + ")");
+        ctx.waitTicks(3);
+    }
+
+    private static String chatField(net.minecraft.client.gui.screens.ChatScreen s) {
+        try {
+            java.lang.reflect.Field f = net.minecraft.client.gui.screens.ChatScreen.class.getDeclaredField("input");
+            f.setAccessible(true);
+            return ((net.minecraft.client.gui.components.EditBox) f.get(s)).getValue();
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError(e);
+        }
+    }
+
+    /** Chat search: Ctrl+F filters chat to matching messages, Enter doesn't send, Esc brings the half-typed message back. */
+    private static void chatSearch(ClientGameTestContext ctx) {
+        String r = ctx.computeOnClient(c -> {
+            var chat = c.gui.getChat();
+            chat.addMessage(net.minecraft.network.chat.Component.literal("Dex found a Zqxmark pickaxe"));
+            chat.addMessage(net.minecraft.network.chat.Component.literal("hello everyone"));
+            chat.addMessage(net.minecraft.network.chat.Component.literal("selling ZQXMARK swords"));
+            var screen = new net.minecraft.client.gui.screens.ChatScreen("", false);
+            c.setScreen(screen);
+            screen.insertText("half typed", false);
+            int sent0 = chat.getRecentChat().size();
+            screen.keyPressed(new net.minecraft.client.input.KeyEvent(com.mojang.blaze3d.platform.InputConstants.KEY_F, 0,
+                    com.mojang.blaze3d.platform.InputConstants.MOD_CONTROL));
+            boolean started = net.evadeclient.chat.ChatSearch.active() && chatField(screen).isEmpty();
+            screen.insertText("zqxmark", false);
+            int shown = net.evadeclient.chat.ChatSearch.shown();
+            var hello = new net.minecraft.client.GuiMessage(0, net.minecraft.network.chat.Component.literal("hello everyone"), null, null);
+            boolean hidden = !net.evadeclient.module.misc.ChatTabs.shows(hello);
+            screen.keyPressed(new net.minecraft.client.input.KeyEvent(com.mojang.blaze3d.platform.InputConstants.KEY_RETURN, 0, 0));
+            boolean noSend = c.screen == screen && chat.getRecentChat().size() == sent0 && net.evadeclient.chat.ChatSearch.active();
+            return started + " " + shown + " " + hidden + " " + noSend;
+        });
+        ctx.waitTicks(3);
+        ctx.takeScreenshot("best-chat-search");
+        String back = ctx.computeOnClient(c -> {
+            var screen = (net.minecraft.client.gui.screens.ChatScreen) c.screen;
+            screen.keyPressed(new net.minecraft.client.input.KeyEvent(com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE, 0, 0));
+            var hello = new net.minecraft.client.GuiMessage(0, net.minecraft.network.chat.Component.literal("hello everyone"), null, null);
+            String out = (c.screen == screen) + " " + net.evadeclient.chat.ChatSearch.active() + " " + chatField(screen) + " " + net.evadeclient.module.misc.ChatTabs.shows(hello);
+            c.setScreen(null);
+            return out;
+        });
+        check(r.equals("true 2 true true"), "Chat search: Ctrl+F shows only matching messages, any case; Enter doesn't send (" + r + ")");
+        check(back.equals("true false half typed true"), "Chat search: Esc goes back to the half-typed message, every line shown, chat stays open (" + back + ")");
         ctx.waitTicks(3);
     }
 }

@@ -177,8 +177,12 @@ public class ChatTabs extends Module {
         }
     }
 
-    /** Whether a stored chat line is shown with the selected tab (always, on All or while the module is off). */
+    /** Whether a stored chat line is shown: with the selected tab (always, on All or while the module is off) and the chat search. */
     public static boolean shows(GuiMessage line) {
+        return tabShows(line) && net.evadeclient.chat.ChatSearch.matches(line);
+    }
+
+    private static boolean tabShows(GuiMessage line) {
         ChatTabs t = active();
         if (t == null || t.selected < 0 || line == null) return true;
         if (t.selected >= t.tabs().size()) return true;
@@ -188,6 +192,7 @@ public class ChatTabs extends Module {
 
     /** Whether a tab other than All is selected, so chat shows only some of its lines. */
     public static boolean filtering() {
+        if (net.evadeclient.chat.ChatSearch.filtering()) return true; // a chat search hides lines too
         ChatTabs t = active();
         return t != null && t.selected >= 0;
     }
