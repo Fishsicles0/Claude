@@ -1069,7 +1069,7 @@ dialog.site-search::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-f
   background: linear-gradient(180deg, #fff 30%, #b9b9c6 100%); -webkit-background-clip: text; background-clip: text; color: transparent;
 }
 .sec-head h2 .red, .page-hero h1 .red, .band h2 .red, .hero2 h1 .red {
-  background: linear-gradient(180deg, #ff5a6a, #d0121f); -webkit-background-clip: text; background-clip: text; color: transparent;
+  background: linear-gradient(180deg, #ff6b78, #e8192b); -webkit-background-clip: text; background-clip: text; color: transparent;
 }
 .sec-head h2 { font-size: clamp(34px, 4.8vw, 58px); letter-spacing: -.04em; text-wrap: balance; }
 .sec-head p, .page-hero p { text-wrap: pretty; }
@@ -1112,7 +1112,7 @@ body[data-page="home"] main { margin-top: calc(-1 * var(--nav-h)); }
 .hero2-bg::after { /* darken toward the text and melt into the page */
   content: ""; position: absolute; inset: 0;
   background:
-    radial-gradient(ellipse 70% 55% at 50% 38%, rgba(5, 5, 6, .55), transparent 75%),
+    radial-gradient(ellipse 62% 50% at 50% 40%, rgba(5, 5, 6, .74), rgba(5, 5, 6, .25) 70%, transparent 90%),
     linear-gradient(180deg, rgba(5, 5, 6, .35) 0%, rgba(5, 5, 6, .15) 30%, rgba(5, 5, 6, .55) 62%, var(--bg) 100%);
 }
 @keyframes hero-pan { to { transform: scale(1.1) translate3d(-1.5%, -1%, 0); } }
@@ -1252,7 +1252,7 @@ footer::before { content: ""; position: absolute; left: 0; right: 0; top: 0; hei
   .hero2-bg img { object-position: 50% 50%; }
   .hero2 h1 { font-size: clamp(46px, 14vw, 64px); line-height: 1.02; margin: 20px 0 16px; }
   .hero2-bg::after { background:
-    radial-gradient(ellipse 90% 50% at 50% 34%, rgba(5, 5, 6, .62), transparent 80%),
+    radial-gradient(ellipse 90% 50% at 50% 34%, rgba(5, 5, 6, .78), rgba(5, 5, 6, .3) 75%, transparent 95%),
     linear-gradient(180deg, rgba(5, 5, 6, .45) 0%, rgba(5, 5, 6, .3) 30%, rgba(5, 5, 6, .7) 62%, var(--bg) 100%); }
   .hero2 .cta { width: 100%; margin-top: 26px; }
   .pill-glass { font-size: 12.5px; }
@@ -1290,3 +1290,11 @@ footer::before { content: ""; position: absolute; left: 0; right: 0; top: 0; hei
 }
 .table span a { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(255, 59, 76, .5); }
 #compare .note { text-align: center; }
+/* red and black: the home's "trust" ticks in the brand red (the compare table keeps green/red for yes/no) */
+.trust2 svg { color: var(--red-2); }
+/* red and black everywhere: ticks, "Yes" and "All free" in the brand red/white instead of green; "no" marks go grey */
+.ticks li::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ff3b4c' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12 5 5L20 7'/%3E%3C/svg%3E"); }
+.cmp .yes { color: #fff; }
+.cmp .yes svg { color: var(--red-2); }
+.cmp .no svg { color: #6c6c78; }
+.cos-cat-txt em.free { color: #ff8a95; }

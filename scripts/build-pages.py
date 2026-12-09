@@ -981,11 +981,11 @@ def shop_grid(catalog: pathlib.Path) -> str:
 # The home page's cosmetics row: one lit render per category, with the live count and starting price.
 # (slot, shop #cat key, label, hero item id, glow colour)
 COS_ROW = [
-    ("CAPE", "capes", "Capes", "starlit_veil", "#7b5cff"),
-    ("WINGS", "wings", "Wings", "aurora_wings", "#4fd2ff"),
-    ("PET", "pets", "Pets", "ember_fox", "#ff8a3d"),
-    ("EMOTE", "emotes", "Emotes", "disco", "#c06bff"),
-    ("HAT", "hats", "Hats", "regal_crown", "#ffc23d"),
+    ("CAPE", "capes", "Capes", "starlit_veil", "#e11d2e"),
+    ("WINGS", "wings", "Wings", "aurora_wings", "#e11d2e"),
+    ("PET", "pets", "Pets", "ember_fox", "#e11d2e"),
+    ("EMOTE", "emotes", "Emotes", "disco", "#e11d2e"),
+    ("HAT", "hats", "Hats", "regal_crown", "#e11d2e"),
     ("BACK", "back", "Back items", "rocket_jetpack", "#ff3b4c"),
 ]
 
