@@ -34,6 +34,7 @@ final class BestTest {
         fpsDoctor(ctx);
         emojiWords(ctx);
         compareProfiles(ctx);
+        fpsWatch(ctx);
     }
 
     /** With the menu open, toasts sit in the bottom-right of the window, clear of its title and header. */
@@ -679,5 +680,40 @@ final class BestTest {
         });
         check(r.startsWith("true true") && took.equals("true true true"),
                 "Compare profiles: a different Zoom Level is listed; Take copies it in, Settings history lists it and Undo puts it back (" + r + " / " + took + ")");
+    }
+
+    /**
+     * FPS drop watch: a steady 140 that falls to 60 warns once, naming the setting changed just before (FPS Doctor
+     * lists it with an Undo fix); a small dip, a drop still at the monitor's rate, and a second drop at once don't.
+     */
+    private static void fpsWatch(ClientGameTestContext ctx) {
+        String r = ctx.computeOnClient(c -> {
+            var cfg = EvadeClient.config;
+            var zoom = EvadeClient.modules.get(net.evadeclient.module.mods.Zoom.class);
+            var scroll = (net.evadeclient.setting.BooleanSetting) zoom.getSettings().stream().filter(s -> s.getName().equals("Scroll To Zoom")).findFirst().get();
+            boolean s0 = scroll.get();
+            cfg.save();
+            cfg.history.clearForTest();
+            net.evadeclient.util.FpsDoctor.clearForTest();
+            scroll.set(!s0);
+            cfg.save();
+            long now = System.currentTimeMillis();
+            net.evadeclient.util.FpsWatch.resetCooldownForTest();
+            boolean dip = net.evadeclient.util.FpsWatch.simulateForTest(140, 300, 110, 30, now, 60);
+            boolean atMonitor = net.evadeclient.util.FpsWatch.simulateForTest(140, 300, 70, 30, now, 60);
+            boolean drop = net.evadeclient.util.FpsWatch.simulateForTest(140, 300, 50, 30, now, 60);
+            boolean again = net.evadeclient.util.FpsWatch.simulateForTest(140, 300, 50, 30, now + 1000, 60);
+            var f = net.evadeclient.util.FpsDoctor.findings().stream().filter(x -> x.id().equals("drop")).findFirst().orElse(null);
+            String toast = String.join(";", net.evadeclient.util.Notifications.snapshot());
+            boolean undone = false;
+            if (f != null) { net.evadeclient.util.FpsDoctor.fix(f); undone = scroll.get() == s0; }
+            scroll.set(s0);
+            cfg.save();
+            net.evadeclient.util.FpsWatch.resetCooldownForTest();
+            net.evadeclient.util.Notifications.clear();
+            return dip + " " + atMonitor + " " + drop + " " + again + " " + (f != null) + " " + undone + " | " + toast;
+        });
+        check(r.startsWith("false false true false true true") && r.contains("Scroll To Zoom"),
+                "FPS drop watch: 140 to 50 warns once and names the setting changed just before; FPS Doctor's fix undoes it; a dip or a rate still at the monitor's doesn't (" + r + ")");
     }
 }

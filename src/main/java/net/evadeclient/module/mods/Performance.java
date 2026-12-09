@@ -163,6 +163,8 @@ public class Performance extends Module {
     public final StatusSetting fpsDoctor = add((StatusSetting) new StatusSetting("FPS Doctor", net.evadeclient.util.FpsDoctor::status,
             "click: open").onClick(() -> mc.setScreen(new net.evadeclient.gui.FpsDoctorScreen(mc.screen)))
             .describe("Lists what costs you frames, each with a Fix button: shaders, render distance, clouds, and (Check my mods) your visual mods timed one by one on this PC. Every fix can be undone in Profiles > History."));
+    public final BooleanSetting warnOnDrop = add(new BooleanSetting("Warn On FPS Drop", true)
+            .describe("Once in a while at most: says when your FPS stays well under what it was earlier in the same world, and names a setting you changed just before, if any. FPS Doctor can undo it."));
     /** The preset last applied (so a saved config isn't re-applied over your own changes on every start). */
     private final StringSetting appliedMode = add(new StringSetting("Applied FPS Mode", "", "").hidden());
     public final BooleanSetting unlockFps = add(new BooleanSetting("Unlock FPS", true)

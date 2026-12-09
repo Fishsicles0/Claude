@@ -267,6 +267,8 @@ public final class FpsDoctor {
 
     /** Tests: the medians of the last check (even = all on, odd = a suspect off). */
     public static double[] mediansForTest() { return medians.clone(); }
+    /** Add a finding from elsewhere (the FPS drop watch); one per id. */
+    public static void addFinding(Finding f) { measured.removeIf(x -> x.id().equals(f.id())); measured.add(0, f); }
     /** Tests: add a measured finding as if the check had found it. */
     public static void addMeasuredForTest(Finding f) { measured.add(f); }
     public static void clearForTest() { measured.clear(); refresh(); }
