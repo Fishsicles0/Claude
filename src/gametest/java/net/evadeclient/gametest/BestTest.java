@@ -440,42 +440,47 @@ final class BestTest {
 
     /** Round 6: typing ":fi" in chat opens the grid with only matching emoji; a click puts one in place of ":fi". */
     private static void emojiSearch(ClientGameTestContext ctx) {
-        String r = ctx.computeOnClient(c -> {
-            var e = EvadeClient.modules.get(net.evadeclient.module.misc.ChatEmoji.class);
-            boolean was = e.isEnabled();
-            e.setEnabled(true);
+        // The picture first, in its own chat box; the checks then type and click in one go. Mouse buttons by name:
+        // 26.3 numbers them from 1 (left 1, right 3), 1.21.11 from 0.
+        ctx.runOnClient(c -> {
+            EvadeClient.modules.get(net.evadeclient.module.misc.ChatEmoji.class).setEnabled(true);
+            var screen = new net.minecraft.client.gui.screens.ChatScreen("", false);
+            c.setScreen(screen);
+            screen.insertText("so hot :fir", false);
+        });
+        ctx.waitTicks(3);
+        ctx.takeScreenshot("best-emoji-search");
+        ctx.runOnClient(c -> c.setScreen(null));
+        ctx.waitTicks(2);
+        String[] both = ctx.computeOnClient(c -> {
             var screen = new net.minecraft.client.gui.screens.ChatScreen("", false);
             c.setScreen(screen);
             screen.insertText("so hot :fir", false);
             boolean open = net.evadeclient.chat.ChatScreenExtras.pickerOpen();
             var m = net.evadeclient.chat.ChatScreenExtras.matches("fir");
             String q = net.evadeclient.chat.ChatScreenExtras.query();
-            return open + "|" + q + "|" + m.size() + "|" + (m.isEmpty() ? "" : m.get(0));
-        });
-        ctx.waitTicks(3);
-        ctx.takeScreenshot("best-emoji-search");
-        String picked = ctx.computeOnClient(c -> {
-            var screen = (net.minecraft.client.gui.screens.ChatScreen) c.screen;
+            String r0 = open + "|" + q + "|" + m.size() + "|" + (m.isEmpty() ? "" : m.get(0));
             int[] at = net.evadeclient.chat.ChatScreenExtras.firstCellForTest(screen.width, screen.height);
-            screen.mouseClicked(new net.minecraft.client.input.MouseButtonEvent(at[0], at[1], new net.minecraft.client.input.MouseButtonInfo(0, 0)), false);
+            screen.mouseClicked(new net.minecraft.client.input.MouseButtonEvent(at[0], at[1], new net.minecraft.client.input.MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT, 0)), false);
             String v = chatField(screen);
             boolean closed = !net.evadeclient.chat.ChatScreenExtras.pickerOpen();
             // Not a search: a time like 12:30 and a word with no colon.
             screen.insertText(" at 12:30", false);
             boolean timeQuiet = !net.evadeclient.chat.ChatScreenExtras.pickerOpen();
-            return v + "|" + closed + "|" + timeQuiet;
+            return new String[]{r0, v + "|" + closed + "|" + timeQuiet};
         });
+        String r = both[0], picked = both[1];
         // Right-click in the full grid adds a favourite; it then leads the top row.
         String fav = ctx.computeOnClient(c -> {
             var e = EvadeClient.modules.get(net.evadeclient.module.misc.ChatEmoji.class);
             var screen = new net.minecraft.client.gui.screens.ChatScreen("", false);
             c.setScreen(screen);
             int[] b = {screen.width - 8, screen.height - 8};
-            screen.mouseClicked(new net.minecraft.client.input.MouseButtonEvent(b[0], b[1], new net.minecraft.client.input.MouseButtonInfo(0, 0)), false);
+            screen.mouseClicked(new net.minecraft.client.input.MouseButtonEvent(b[0], b[1], new net.minecraft.client.input.MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT, 0)), false);
             boolean open = net.evadeclient.chat.ChatScreenExtras.pickerOpen();
             int[] at = net.evadeclient.chat.ChatScreenExtras.firstCellForTest(screen.width, screen.height);
             int before = e.favourites().size();
-            screen.mouseClicked(new net.minecraft.client.input.MouseButtonEvent(at[0], at[1], new net.minecraft.client.input.MouseButtonInfo(1, 0)), false);
+            screen.mouseClicked(new net.minecraft.client.input.MouseButtonEvent(at[0], at[1], new net.minecraft.client.input.MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT, 0)), false);
             int after = e.favourites().size();
             String first = after > 0 ? e.favourites().get(after - 1) : "";
             e.toggleFavourite(first); // put it back
