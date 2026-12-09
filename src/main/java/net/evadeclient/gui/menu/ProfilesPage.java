@@ -31,14 +31,32 @@ public final class ProfilesPage {
 
     public ProfilesPage(MenuHost host) { this.host = host; }
 
+    /** Showing the settings history of the active profile instead of the list of profiles. */
+    private boolean history;
+    private static final int HROW_H = 40;
+
     public void reset() {
         SearchField.set(host.kit(), FIELD, "");
         pendingDelete = null;
+        history = false;
     }
+
+    /** Open (or close) the settings history; for the menu and tests. */
+    public void showHistory(boolean on) {
+        // Most changes are saved when the menu closes: save now so the ones made since it opened are listed too.
+        if (on && !history && EvadeClient.config != null) EvadeClient.config.save();
+        history = on;
+        host.scroll().clamp(0, 1);
+    }
+    public boolean showingHistory() { return history; }
+    /** Tests: the next Profiles page drawn opens on the settings history. */
+    public static boolean openHistoryNext;
 
     public void render(Kit k) {
         var profiles = EvadeClient.profiles;
         if (profiles == null) return;
+        if (openHistoryNext) { openHistoryNext = false; showHistory(true); }
+        if (history) { renderHistory(k); return; }
         if (pendingDelete != null && host.now() - pendingAt > 3000) pendingDelete = null;
         int cx = host.cx(), cw = host.cw(), top = host.top(), cy = host.cy() - 30, ch = host.ch() + 30 - 18;
         List<String> list = profiles.list();
@@ -77,8 +95,12 @@ public final class ProfilesPage {
             else Notifications.push(r.error().title, r.error().detail, false);
         });
         k.tooltip("import", "Import a profile code", "Copy a code someone shared, then click Import", right - cwid - 6 - iw, top + 4, right - cwid - 6, top + 28);
-        int fw = 220;
-        SearchField.draw(k, FIELD, right - cwid - iw - 12 - fw, top + 4, fw, "New profile name…", null, false);
+        int hw = Button.width(k, "History", Button.Size.MD, "hub:clock", false);
+        Button.draw(k, "prof#history", right - cwid - 6 - iw - 6 - hw, top + 4, hw, Button.Size.MD, Button.Variant.GHOST, "History", "hub:clock", true, () -> showHistory(true));
+        k.tooltip("prof#history", "Settings history", "Every change you made, with Undo, and how this profile was at the start of each day",
+                right - cwid - 6 - iw - 6 - hw, top + 4, right - cwid - 6 - iw - 6, top + 28);
+        int fw = 200;
+        SearchField.draw(k, FIELD, right - cwid - iw - hw - 18 - fw, top + 4, fw, "New profile name…", null, false);
         Paint.fadeLine(k.ctx, cx - 8, cy - 7, cx + cw + 8, Theme.alpha(0xFFFFFFFF, 0.06f));
     }
 
@@ -218,6 +240,113 @@ public final class ProfilesPage {
         k.textCentredY(host.fit(name, Role.STRONG, tw), tx, ly, Tokens.N950, Role.STRONG);
         if (summary != null) { ly += 13; k.textCentredY(host.fit(summary, Role.SMALL, tw), tx, ly, Tokens.N700, Role.SMALL); }
         if (where != null) { ly += 13; k.textCentredY(host.fit(where, Role.SMALL, tw), tx, ly, Tokens.N700, Role.SMALL); }
+    }
+
+    // ------------------------------------------------------------------ settings history
+
+    /**
+     * The active profile's settings history: a strip of start-of-day copies to go back to, then every change, newest
+     * first, each with what it was before and Undo. Only the newest change to a setting can be undone on its own (an
+     * older one would also undo the newer one), so older rows say so instead.
+     */
+    private void renderHistory(Kit k) {
+        var cfg = EvadeClient.config;
+        var profiles = EvadeClient.profiles;
+        String profile = profiles.active();
+        int cx = host.cx(), cw = host.cw(), top = host.top(), cy = host.cy() - 30, ch = host.ch() + 30 - 18;
+        var changes = cfg.history.changes(profile);
+        var days = cfg.history.snapshots(profile);
+
+        // Restore strip: "Go back to" and a chip per copy.
+        int sy = cy;
+        k.textCentredY("Go back to", cx, sy + 12, Tokens.N800, Role.LABEL);
+        int bx = cx + k.width("Go back to", Role.LABEL) + 10;
+        if (days.isEmpty()) {
+            k.textCentredY("A copy is kept at the start of each day you change something.", bx, sy + 12, Tokens.N700, Role.SMALL);
+        }
+        for (int i = 0; i < days.size() && i < 6; i++) {
+            var d = days.get(i);
+            String label = net.evadeclient.config.SettingsHistory.label(d);
+            int w = Button.width(k, label, Button.Size.SM, d.beforeRestore() ? "reset" : null, false);
+            if (bx + w > cx + cw) break;
+            Button.draw(k, "hist#day:" + d.id(), bx, sy + 2, w, Button.Size.SM, d.beforeRestore() ? Button.Variant.GHOST : Button.Variant.SECONDARY,
+                    label, d.beforeRestore() ? "reset" : null, true, () -> {
+                        if (cfg.restore(d)) Notifications.push("Settings restored",
+                                net.evadeclient.util.Lang.fmt("{0} is back to: {1}. Before last restore undoes it.", profile, net.evadeclient.util.Lang.tr(label)), true);
+                        else Notifications.push("Settings history", "Couldn't read that copy", false);
+                    });
+            k.tooltip("hist#day:" + d.id(), d.beforeRestore() ? "Undo the last restore" : "Put every setting back to how it was then",
+                    net.evadeclient.util.Lang.fmt("Mods, settings, keybinds and HUD layout of {0}", profile), bx, sy + 2, bx + w, sy + 22);
+            bx += w + 6;
+        }
+
+        int ly = cy + 32, lh = ch - 32;
+        Paint.fadeLine(k.ctx, cx - 8, ly - 5, cx + cw + 8, Theme.alpha(0xFFFFFFFF, 0.06f));
+        MenuScroll scroll = host.scroll();
+        scroll.clamp(Math.max(1, changes.size()) * (HROW_H + 4) + 20, lh);
+        int si = scroll.px();
+        k.ctx.enableScissor(cx - 12, ly, cx + cw + 12, ly + lh);
+        scroll.push(k.ctx);
+        try {
+            if (changes.isEmpty()) {
+                k.textCentredY("No changes yet. Anything you change from now on is listed here, with Undo.", cx + 4, ly + 20 - si, Tokens.N700, Role.BODY);
+            }
+            for (int i = 0; i < changes.size(); i++) {
+                int y = ly + i * (HROW_H + 4) - si;
+                if (y + HROW_H < ly || y > ly + lh) continue;
+                historyRow(k, changes.get(i), i, cx, y, cw);
+            }
+        } finally {
+            scroll.pop(k.ctx);
+            k.ctx.disableScissor();
+        }
+        scroll.chrome(k, "histbar", cx - 12, ly, cx + cw, ly + lh);
+        k.barrier("hist#top", cx - 12, top, cx + cw + 20, cy, null);
+        k.text(host.fit("Kept on this PC: the last 300 changes and 14 days. Switching profiles or importing isn't listed as a change.",
+                Role.SMALL, cw), cx, cy + ch + 6, Tokens.N700, Role.SMALL);
+
+        k.textCentredY("Settings history", cx, top + 16, Tokens.N950, Role.HEADLINE);
+        Badge.draw(k, cx + k.width("Settings history", Role.HEADLINE) + 10, top + 10, profile, Badge.Tone.NEUTRAL);
+        int right = host.headerRight();
+        int bw = Button.width(k, "Profiles", Button.Size.MD, "chevron_l", false);
+        Button.draw(k, "hist#back", right - bw, top + 4, bw, Button.Size.MD, Button.Variant.SECONDARY, "Profiles", "chevron_l", true, () -> showHistory(false));
+        Paint.fadeLine(k.ctx, cx - 8, cy - 7, cx + cw + 8, Theme.alpha(0xFFFFFFFF, 0.06f));
+    }
+
+    private void historyRow(Kit k, net.evadeclient.config.SettingsHistory.Change c, int index, int x, int y, int w) {
+        var cfg = EvadeClient.config;
+        String id = "hist:" + index + ":" + c.at();
+        int st = k.state(id, x, y, x + w, y + HROW_H, false);
+        float hov = k.anim(id + "#h", (st & Kit.HOVER) != 0 ? 1f : 0f);
+        Paint.rect(k.ctx, x, y, x + w, y + HROW_H, Tokens.R_MD, Theme.lerpColor(Tokens.N200, Tokens.N250, hov));
+        float cy = y + HROW_H / 2f;
+        int right = x + w - 10;
+        boolean latest = cfg.history.latest(c);
+        if (latest) {
+            int uw = Button.width(k, "Undo", Button.Size.SM, "reset", false);
+            Button.draw(k, id + "#undo", right - uw, Math.round(cy - 10), uw, Button.Size.SM, Button.Variant.SECONDARY, "Undo", "reset", true, () -> {
+                if (cfg.undo(c)) Notifications.push("Change undone", c.module() + " · " + c.label() + ": " + c.beforeText(), true);
+                else Notifications.push("Settings history", "That setting no longer exists", false);
+            });
+            right -= uw + 10;
+        } else {
+            String later = "Changed again later";
+            k.textCentredY(later, right - k.width(later, Role.SMALL), cy, Tokens.N700, Role.SMALL);
+            right -= k.width(later, Role.SMALL) + 10;
+        }
+        String when = net.evadeclient.config.SettingsHistory.ago(c.at());
+        k.textCentredY(when, right - k.width(when, Role.SMALL), cy, Tokens.N700, Role.SMALL);
+        right -= k.width(when, Role.SMALL) + 12;
+        int tx = x + 12, tw = right - tx;
+        k.textCentredY(host.fit(net.evadeclient.util.Lang.tr(c.module()) + "  ·  " + net.evadeclient.util.Lang.tr(c.label()), Role.STRONG, tw), tx, cy - 6.5f, Tokens.N950, Role.STRONG);
+        String from = c.beforeText(), to = c.afterText();
+        int fx = tx;
+        String a = host.fit(from, Role.SMALL, tw / 2 - 12);
+        k.textCentredY(a, fx, cy + 6.5f, Tokens.N700, Role.SMALL);
+        fx += k.width(a, Role.SMALL) + 6;
+        k.textCentredY("→", fx, cy + 6.5f, Tokens.N700, Role.SMALL);
+        fx += k.width("→", Role.SMALL) + 6;
+        k.textCentredY(host.fit(to, Role.SMALL, Math.max(10, tx + tw - fx)), fx, cy + 6.5f, Tokens.A300, Role.SMALL);
     }
 
     /**

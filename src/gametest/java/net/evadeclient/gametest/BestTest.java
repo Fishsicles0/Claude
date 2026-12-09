@@ -30,6 +30,7 @@ final class BestTest {
         requestPopups(ctx);
         joinedHud(ctx);
         emojiSearch(ctx);
+        settingsHistory(ctx);
     }
 
     /** With the menu open, toasts sit in the bottom-right of the window, clear of its title and header. */
@@ -483,5 +484,59 @@ final class BestTest {
         String fire = new String(Character.toChars(0x1F525));
         check(r.startsWith("true|fir|") && r.endsWith(fire) && picked.equals("so hot " + fire + "|true|true") && fav.equals("true|true|true"),
                 "Emoji search: \":fir\" opens the grid with matches, a click puts the emoji in its place, 12:30 doesn't; right-click favourites (" + r + " / " + picked + " / " + fav + ")");
+    }
+
+    /**
+     * Settings history: changes are listed with what they were, a dragged slider is one change, hidden state isn't
+     * listed, Undo puts back just that setting, and the start-of-day copy restores everything (and can be undone).
+     */
+    private static void settingsHistory(ClientGameTestContext ctx) {
+        String r = ctx.computeOnClient(c -> {
+            var cfg = EvadeClient.config;
+            var h = cfg.history;
+            String profile = EvadeClient.profiles.active();
+            var zoom = EvadeClient.modules.get(net.evadeclient.module.mods.Zoom.class);
+            var level = (net.evadeclient.setting.NumberSetting) zoom.getSettings().stream().filter(s -> s.getName().equals("Zoom Level")).findFirst().get();
+            var scroll = (net.evadeclient.setting.BooleanSetting) zoom.getSettings().stream().filter(s -> s.getName().equals("Scroll To Zoom")).findFirst().get();
+            double l0 = level.get();
+            boolean s0 = scroll.get();
+            cfg.save();
+            h.clearForTest();
+            // A slider dragged through three values in a moment: one change, from the first to the last value.
+            level.set(l0 + 1); cfg.save();
+            level.set(l0 + 2); cfg.save();
+            level.set(l0 + 3); cfg.save();
+            scroll.set(!s0); cfg.save();
+            var list = h.changes(profile);
+            String listed = list.size() + ":" + list.get(0).label() + "=" + list.get(0).beforeText() + ">" + list.get(0).afterText()
+                    + "," + list.get(1).label() + "=" + list.get(1).beforeText() + ">" + list.get(1).afterText();
+            boolean day = !h.snapshots(profile).isEmpty();
+            // Undo the slider only: the switch stays changed.
+            var slider = list.get(1);
+            boolean undone = cfg.undo(slider);
+            String afterUndo = (level.get() == l0) + " " + (scroll.get() == !s0) + " " + h.changes(profile).size();
+            // Restore the start of today: everything back; then "Before last restore" swaps back again.
+            level.set(l0 + 5); cfg.save();
+            var today = h.snapshots(profile).get(0);
+            boolean restored = cfg.restore(today);
+            String back = (level.get() == l0) + " " + (scroll.get() == s0);
+            var before = h.snapshots(profile).stream().filter(net.evadeclient.config.SettingsHistory.Snapshot::beforeRestore).findFirst().orElse(null);
+            boolean redo = before != null && cfg.restore(before);
+            String again = (level.get() == l0 + 5) + " " + (scroll.get() == !s0);
+            return listed + "|" + day + "|" + undone + " " + afterUndo + "|" + restored + " " + back + "|" + redo + " " + again;
+        });
+        ctx.runOnClient(c -> { net.evadeclient.gui.EvadeMenu.openProfilesForTest(); net.evadeclient.gui.menu.ProfilesPage.openHistoryNext = true; c.setScreen(new net.evadeclient.gui.EvadeMenu()); });
+        ctx.waitTicks(10);
+        ctx.takeScreenshot("best-settings-history");
+        String put = ctx.computeOnClient(c -> {
+            c.setScreen(null);
+            var cfg = EvadeClient.config;
+            var zoom = EvadeClient.modules.get(net.evadeclient.module.mods.Zoom.class);
+            // Put Zoom back as the test found it (undo every listed change, newest first).
+            for (var ch : cfg.history.changes(EvadeClient.profiles.active())) if (ch.module().equals(zoom.getName()) && cfg.history.latest(ch)) cfg.undo(ch);
+            return String.valueOf(cfg.history.changes(EvadeClient.profiles.active()).stream().filter(ch -> ch.module().equals(zoom.getName())).count());
+        });
+        check(r.matches("2:Scroll To Zoom=(On>Off|Off>On),Zoom Level=\\d+(\\.\\d+)?>\\d+(\\.\\d+)?\\|true\\|true true true 1\\|true true true\\|true true true") && put.equals("0"),
+                "Settings history: a dragged slider is one change, Undo puts back just that one, start of today restores everything and can be undone (" + r + " / left " + put + ")");
     }
 }

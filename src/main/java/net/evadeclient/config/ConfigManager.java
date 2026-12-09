@@ -59,6 +59,40 @@ public class ConfigManager {
         String json = serialize();
         write(file, json);
         if (profiles != null) profiles.mirror(json);
+        if (baseline != null && !baseline.equals(json)) history.record(profileName(), baseline, json);
+        baseline = json;
+    }
+
+    /** Every change saved, with what it was before (see {@link SettingsHistory}). */
+    public final SettingsHistory history = new SettingsHistory(file.resolveSibling("history"));
+    /** What was saved (or loaded) last: the next save lists what differs from it. Null until the first load. */
+    private String baseline;
+
+    private String profileName() {
+        return profiles == null ? "Default" : profiles.active();
+    }
+
+    /** The whole client state as config JSON, as the next save would write it. */
+    public String current() { return serialize(); }
+
+    /** Undo one listed change (only that field; everything else stays as it is now). */
+    public boolean undo(SettingsHistory.Change c) {
+        boolean ok = history.undo(c, serialize(), root -> { apply(root); save(); });
+        return ok;
+    }
+
+    /**
+     * Go back to a start-of-day copy. What you have now is kept as "Before last restore" first, so the restore can
+     * itself be undone. False if the copy can't be read.
+     */
+    public boolean restore(SettingsHistory.Snapshot s) {
+        JsonObject root = read(s.file());
+        if (root == null) return false;
+        // Read first, then keep what you have now: restoring "Before last restore" swaps the two.
+        history.keepBeforeRestore(profileName(), serialize());
+        apply(root);
+        save();
+        return true;
     }
 
     public void load() {
@@ -134,7 +168,10 @@ public class ConfigManager {
      */
     public boolean loadFrom(Path source) {
         captureDefaults();
-        if (!Files.exists(source)) return true;
+        if (!Files.exists(source)) {
+            if (EvadeClient.modules != null) baseline = serialize();
+            return true;
+        }
         JsonObject root = read(source);
         if (root == null) return false;
         apply(root);
@@ -175,6 +212,8 @@ public class ConfigManager {
                 EvadeClient.LOG.warn("Skipped the saved config for {}", m.getName(), e);
             }
         }
+        // A whole config was just loaded (start-up, a profile switch, an import, an undo): compare from here.
+        baseline = serialize();
     }
 
     private void load(Module m, JsonObject obj) {
