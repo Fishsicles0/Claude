@@ -32,6 +32,7 @@ final class BestTest {
         emojiSearch(ctx);
         settingsHistory(ctx);
         fpsDoctor(ctx);
+        emojiWords(ctx);
     }
 
     /** With the menu open, toasts sit in the bottom-right of the window, clear of its title and header. */
@@ -618,5 +619,17 @@ final class BestTest {
         ctx.runOnClient(c -> { net.evadeclient.util.FpsDoctor.clearForTest(); c.setScreen(null); });
         check(known.equals("Frame rate capped at 30|true true true true") && check.startsWith("false true true true"),
                 "FPS Doctor: a frame cap is listed with its fix, the fix shows in Settings history and undoes; Check my mods times Motion Blur off and on and leaves it on (" + known + " / " + check + ")");
+    }
+
+    /** Emoji search by meaning: ":sad" finds the crying faces, ":gg" the party ones; codes still come first. */
+    private static void emojiWords(ClientGameTestContext ctx) {
+        String r = ctx.computeOnClient(c -> {
+            var sad = net.evadeclient.chat.ChatScreenExtras.matches("sad");
+            var gg = net.evadeclient.chat.ChatScreenExtras.matches("gg");
+            var sk = net.evadeclient.chat.ChatScreenExtras.matches("sk");
+            return sad.contains("\uD83D\uDE2D") + " " + sad.contains("\uD83D\uDE22") + " " + gg.contains("\uD83C\uDF89")
+                    + " " + (!sk.isEmpty() && sk.get(0).equals("\uD83D\uDC80")) + " " + sad.size() + " " + gg.size();
+        });
+        check(r.startsWith("true true true true"), "Emoji search by meaning: :sad finds the crying faces, :gg the party ones, codes first (" + r + ")");
     }
 }

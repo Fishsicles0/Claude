@@ -36,6 +36,37 @@ public final class Emoji {
             {"wolf", "🐺"}, {"fish", "🐟"}, {"wheat", "🌾"}, {"cactus", "🌵"}, {"boom", "💥"}, {"salute", "🫡"},
     };
 
+    /**
+     * Words people search by that aren't in the code: ":sad" finds the crying faces, ":gg" the party ones. Matched by
+     * word start, after the codes themselves.
+     */
+    private static final String[][] WORDS = {
+            {"sad", "sob cry"}, {"upset", "sob cry rage"}, {"tears", "sob cry joy"}, {"happy", "smile grin joy tada"},
+            {"lol", "joy skull"}, {"laugh", "joy skull grin"}, {"funny", "joy skull clown"}, {"dead", "skull"},
+            {"angry", "rage"}, {"mad", "rage"}, {"love", "heart heart_eyes kiss"}, {"cute", "heart_eyes"},
+            {"cool", "sunglasses"}, {"hmm", "thinking"}, {"idk", "shrug"}, {"yes", "thumbsup check ok_hand"},
+            {"no", "thumbsdown x"}, {"good", "thumbsup ok_hand 100"}, {"bad", "thumbsdown"}, {"gg", "tada trophy clap handshake"},
+            {"win", "trophy crown tada"}, {"party", "tada"}, {"congrats", "tada clap"}, {"thanks", "pray"},
+            {"please", "pray"}, {"hi", "wave"}, {"hello", "wave"}, {"bye", "wave"}, {"strong", "muscle"},
+            {"fight", "crossed_swords"}, {"pvp", "crossed_swords bow shield"}, {"sword", "crossed_swords"},
+            {"diamond", "gem"}, {"money", "moneybag gem"}, {"rich", "moneybag crown"}, {"hot", "fire"},
+            {"cold", "snowflake"}, {"fast", "zap rocket"}, {"night", "moon sleeping"}, {"tired", "sleeping"},
+            {"sleep", "sleeping bed"}, {"shock", "scream flushed"}, {"scared", "scream ghost"}, {"wow", "scream eyes sparkles"},
+            {"oops", "facepalm upside_down"}, {"food", "pizza cake cookie apple"}, {"game", "video_game"},
+            {"song", "music"}, {"home", "house"}, {"mine", "pick"}, {"farm", "wheat chicken cow pig"},
+            {"respect", "salute"}, {"explode", "boom"}, {"tnt", "boom"},
+    };
+    private static final Map<String, List<String>> BY_WORD = new LinkedHashMap<>();
+
+    /** The emoji whose search words start with {@code q} (not their codes: see {@link #ALL}). */
+    public static List<String> byWord(String q) {
+        List<String> out = new ArrayList<>();
+        if (q == null || q.isEmpty()) return out;
+        for (var e : BY_WORD.entrySet())
+            if (e.getKey().startsWith(q)) for (String em : e.getValue()) if (!out.contains(em)) out.add(em);
+        return out;
+    }
+
     /** Every emoji, in picker order. */
     public static final List<Entry> ALL;
     private static final Map<String, String> BY_CODE = new LinkedHashMap<>();
@@ -51,6 +82,11 @@ public final class Emoji {
             BY_EMOJI.putIfAbsent(e[1], e[0]);
         }
         ALL = List.copyOf(all);
+        for (String[] w : WORDS) {
+            List<String> em = new ArrayList<>();
+            for (String code : w[1].split(" ")) { String e = BY_CODE.get(code); if (e != null && !em.contains(e)) em.add(e); }
+            if (!em.isEmpty()) BY_WORD.put(w[0], List.copyOf(em));
+        }
     }
 
     /** ":code:" not glued to a word before it (so "abc:x:" stays as typed). */

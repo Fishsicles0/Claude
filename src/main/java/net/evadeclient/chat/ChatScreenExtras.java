@@ -65,7 +65,9 @@ public final class ChatScreenExtras {
             if (en.code().startsWith(q)) { if (!first.contains(en.emoji())) first.add(en.emoji()); }
             else if (en.code().contains(q) && !rest.contains(en.emoji())) rest.add(en.emoji());
         }
-        first.addAll(rest);
+        // Then by meaning (":sad" finds the crying faces), then codes with it in the middle.
+        for (String em : Emoji.byWord(q)) if (!first.contains(em)) first.add(em);
+        for (String em : rest) if (!first.contains(em)) first.add(em);
         return first;
     }
 
