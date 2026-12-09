@@ -984,7 +984,7 @@ public final class SchematicsTest {
         t.putByteArray("Data", new byte[]{14, 2});
         try {
             Schematic old = SchematicIO.read(SchematicIO.gzip(t), "old.schematic");
-            check(old.stateAt(0, 0, 0) == Blocks.RED_WOOL.defaultBlockState()
+            check(old.stateAt(0, 0, 0) == SchematicIO.parseState("minecraft:red_wool", Map.of())
                     && old.stateAt(1, 0, 0).getBlock() == Blocks.OAK_STAIRS
                     && old.stateAt(1, 0, 0).getValue(StairBlock.FACING) == Direction.SOUTH,
                     "Schematics: old MCEdit .schematic files load (numeric ids and data mapped to today's blocks)");

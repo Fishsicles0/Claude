@@ -10,7 +10,6 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
@@ -98,7 +97,7 @@ public final class BuildLoader {
         for (Slot s : menu.slots) {
             if (s.container instanceof Inventory || !s.hasItem()) continue;
             if (!missing.containsKey(s.getItem().getItem())) continue;
-            Minecraft.getInstance().gameMode.handleInventoryMouseClick(menu.containerId, s.index, 0, ClickType.QUICK_MOVE, player);
+            click(menu, s.index, 0, true, player);
             return true;
         }
         return false;
@@ -131,7 +130,7 @@ public final class BuildLoader {
             if (to < 0) return false;
             Slot slot = menuSlot(menu, inv, from);
             if (slot == null) return false;
-            Minecraft.getInstance().gameMode.handleInventoryMouseClick(menu.containerId, slot.index, to, ClickType.SWAP, player);
+            click(menu, slot.index, to, false, player);
             return true;
         }
         return false;
@@ -145,6 +144,16 @@ public final class BuildLoader {
             if (st.getItem() instanceof BlockItem && !keep.contains(st.getItem())) return i;
         }
         return -1;
+    }
+
+    /** A shift-click ({@code quickMove}) or a number-key swap with hotbar slot {@code button}, as the screen sends it. */
+    private static void click(AbstractContainerMenu menu, int slot, int button, boolean quickMove, LocalPlayer player) {
+        var gm = Minecraft.getInstance().gameMode;
+        //#if MC26
+        //$$ gm.handleContainerInput(menu.containerId, slot, button, quickMove ? net.minecraft.world.inventory.ContainerInput.QUICK_MOVE : net.minecraft.world.inventory.ContainerInput.SWAP, player);
+        //#else
+        gm.handleInventoryMouseClick(menu.containerId, slot, button, quickMove ? net.minecraft.world.inventory.ClickType.QUICK_MOVE : net.minecraft.world.inventory.ClickType.SWAP, player);
+        //#endif
     }
 
     private static Slot menuSlot(AbstractContainerMenu menu, Inventory inv, int invIndex) {

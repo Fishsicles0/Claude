@@ -181,9 +181,17 @@ public final class Printer {
         if (t == null) return;
         int slot = select(player, mc, t.item);
         if (slot < 0) return;
+        //#if MC26
+        //$$ net.minecraft.world.item.component.SwingAnimation anim = player.getMainHandItem().getInteractAnimation();
+        //#endif
         InteractionResult r = mc.gameMode.useItemOn(player, InteractionHand.MAIN_HAND, t.hit);
         if (r instanceof InteractionResult.Success s) {
+            // The hand swing, exactly as a right click swings it.
+            //#if MC26
+            //$$ if (s.swingSource() == InteractionResult.SwingSource.PREDICTED) player.swing(InteractionHand.MAIN_HAND, anim, false);
+            //#else
             if (s.swingSource() == InteractionResult.SwingSource.CLIENT) player.swing(InteractionHand.MAIN_HAND);
+            //#endif
             placedTotal++;
             lastItem = t.item;
             placedAt[placedAtCount++ % placedAt.length] = System.currentTimeMillis();
@@ -288,7 +296,7 @@ public final class Printer {
     }
 
     static boolean isRedstone(Block b) {
-        return b instanceof RedStoneWireBlock || b instanceof DiodeBlock || b instanceof ObserverBlock || b instanceof PistonBaseBlock
+        return b == Blocks.REDSTONE_WIRE || b instanceof DiodeBlock || b instanceof ObserverBlock || b instanceof PistonBaseBlock
                 || b instanceof DispenserBlock || b instanceof HopperBlock || b instanceof LeverBlock || b instanceof ButtonBlock
                 || b instanceof BasePressurePlateBlock || b instanceof RedstoneTorchBlock || b instanceof DaylightDetectorBlock
                 || b instanceof TripWireHookBlock || b instanceof TripWireBlock || b instanceof NoteBlock || b instanceof TargetBlock
@@ -404,7 +412,7 @@ public final class Printer {
                 || b instanceof AnvilBlock || b instanceof NoteBlock || b instanceof DiodeBlock || b instanceof CakeBlock
                 || b instanceof GrindstoneBlock || b instanceof LoomBlock || b instanceof StonecutterBlock
                 || b instanceof CartographyTableBlock || b instanceof SmithingTableBlock || b instanceof RespawnAnchorBlock
-                || b instanceof RedStoneWireBlock || b instanceof ComposterBlock || b instanceof AbstractCauldronBlock
+                || b == Blocks.REDSTONE_WIRE || b instanceof ComposterBlock || b instanceof AbstractCauldronBlock
                 || b instanceof FlowerPotBlock || b instanceof CandleBlock || b instanceof DragonEggBlock;
     }
 
