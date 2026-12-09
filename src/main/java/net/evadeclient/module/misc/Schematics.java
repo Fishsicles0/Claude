@@ -14,6 +14,7 @@ import net.evadeclient.render.EvadeRenderLayers;
 import net.evadeclient.render.RenderContext;
 import net.evadeclient.schematic.Materials;
 import net.evadeclient.schematic.Placement;
+import net.evadeclient.schematic.Printer;
 import net.evadeclient.schematic.Schematic;
 import net.evadeclient.schematic.SchematicIO;
 import net.evadeclient.schematic.SchematicVerifier;
@@ -140,6 +141,32 @@ public class Schematics extends Module {
             .onClick(() -> pasteCommand())
             .describe("Your own singleplayer or LAN world only, with cheats on: builds the placed schematic for you. Never on servers."));
 
+    private final BooleanSetting ignoreWater = add(new BooleanSetting("Ignore Water", true)
+            .describe("For flooded builds: water, bubble columns, kelp, seagrass and waterlogging never count as wrong or extra blocks."));
+    // -- printer
+    private final BooleanSetting printer = add(new BooleanSetting("Printer", false)
+            .describe("Places the schematic’s missing blocks around you as you walk, like right-clicking by hand: normal reach, real faces you can see, your own look direction. Singleplayer, LAN, and servers you allow it on only."));
+    private final StatusSetting printerServer = add((StatusSetting) new StatusSetting("Printer On This Server", this::printerServerLabel, "click: allow / stop")
+            .onClick(this::togglePrinterServer)
+            .describe("Only use the printer on servers whose rules allow printers. Allowing is remembered per server address. Never works on networks that ban printers (Hypixel and others)."));
+    private final KeySetting printerToggle = add(new KeySetting("Printer Toggle Key", InputConstants.KEY_CAPSLOCK)
+            .describe("Starts or stops printing (the Printer setting must be on)."));
+    private final KeySetting printerHold = add(new KeySetting("Print While Held", InputConstants.KEY_V)
+            .describe("Prints only while you hold this key, whatever the toggle says."));
+    private final NumberSetting printSpeed = add(new NumberSetting("Blocks Per Second", 5, 1, Printer.MAX_PER_SECOND, 1)
+            .describe("How fast the printer places. 5 is the speed of holding right click; 10 is the most."));
+    private final ModeSetting printOrder = add(new ModeSetting("Print Order", "Bottom Up", "Bottom Up", "Nearest")
+            .describe("Bottom Up finishes the lowest layer in reach first so you never block yourself in; Nearest places the closest block first."));
+    private final BooleanSetting skipRedstone = add(new BooleanSetting("Skip Redstone", false)
+            .describe("Leaves redstone parts (dust, repeaters, pistons, observers, hoppers...) for you to place by hand."));
+    private final BooleanSetting waitSupport = add(new BooleanSetting("Wait For Support", true)
+            .describe("Sand, gravel and concrete powder wait until the block under them is there, so they don’t fall."));
+
+    /** Servers that ban printers: the printer never runs there, whatever you allow. Matched on the address's end. */
+    public static final List<String> PRINTER_BLOCKED = List.of("hypixel.net", "cubecraft.net", "playhive.com", "hivemc.com",
+            "mineplex.com", "wynncraft.com", "gommehd.net", "minemen.club", "pvp.land", "mccentral.org", "pika-network.net",
+            "jartexnetwork.com", "blocksmc.com", "manacube.com", "minehut.com", "hoplite.gg", "mineberry.org", "lunar.gg");
+
     private static final int RESCAN_TICKS = 10, KEY_REPEAT_DELAY = 8, KEY_REPEAT_EVERY = 2;
 
     private Placement placement;
@@ -157,6 +184,10 @@ public class Schematics extends Module {
     private boolean storeDirty;
     private long storeSavedAt;
     private List<Materials.Entry> materialsCache;
+    private final Printer printerCore = new Printer();
+    private boolean printing;
+    private boolean toggleWasDown;
+    private boolean wasPrinting;
     private long materialsAt = -1;
     /** Placement history for Undo / Redo: {x, y, z, rotation, mirror}. */
     private final java.util.ArrayDeque<int[]> undo = new java.util.ArrayDeque<>(), redo = new java.util.ArrayDeque<>();
@@ -255,6 +286,9 @@ public class Schematics extends Module {
         materialsAt = EvadeClient.ticks;
         return materialsCache;
     }
+
+    /** The material list counted again right now (inventory changes between clicks). */
+    public List<Materials.Entry> freshMaterials() { materialsCache = null; return materials(); }
 
     /** Forget the cached material list (after a pass or a load). */
     private void materialsChanged() { materialsCache = null; }
@@ -524,13 +558,31 @@ public class Schematics extends Module {
 
     @Override
     protected void onDisable() {
+        printing = false;
+        stopPrinting();
         flushStore();
         verifierPass.clear();
         scanRevision = -1;
     }
 
+    /** Time spent in this mod's tick (verifier slices + printer), for the FPS tests. */
+    public long tickNanos, tickNanosMax, printerNanosMax;
+    public int tickCount;
+
+    public void resetTickStats() { tickNanos = 0; tickNanosMax = 0; printerNanosMax = 0; tickCount = 0; }
+
     @Override
     public void onTick() {
+        long t0 = System.nanoTime();
+        try { tickBody(); } finally {
+            long dt = System.nanoTime() - t0;
+            tickNanos += dt;
+            tickNanosMax = Math.max(tickNanosMax, dt);
+            tickCount++;
+        }
+    }
+
+    private void tickBody() {
         ClientLevel world = mc.level;
         if (world == null || mc.player == null) return;
         String key = currentWorldKey();
@@ -539,8 +591,10 @@ public class Schematics extends Module {
             restoreForWorld();
         }
         handleKeys();
+        net.evadeclient.schematic.BuildLoader.tick();
         if (storeDirty && System.currentTimeMillis() - storeSavedAt > 2000) flushStore();
-        if (placement == null) return;
+        SchematicVerifier.ignoreWater = ignoreWater.get();
+        if (placement == null) { stopPrinting(); return; }
 
         SchematicVerifier.Options o = options();
         boolean changed = placement.revision() != scanRevision || !o.equals(lastOptions) || verifierPass.placement() != placement;
@@ -551,6 +605,129 @@ public class Schematics extends Module {
         } else if (changed || ++idleTicks >= RESCAN_TICKS) {
             startPass(o);
         }
+        printerTick(o);
+    }
+
+    // ------------------------------------------------------------------ printer
+
+    public Printer printer() { return printerCore; }
+
+    /** Printing right now (setting on, toggled or key held, and allowed here). */
+    public boolean printingActive() { return wasPrinting; }
+
+    /** Whether the toggle is on (it may still be blocked here). */
+    public boolean printingToggled() { return printing; }
+
+    public void setPrinting(boolean on) {
+        if (on && !printer.get()) printer.set(true);
+        printing = on;
+    }
+
+    private void printerTick(SchematicVerifier.Options o) {
+        boolean toggleDown = mc.screen == null && printerToggle.get() != Keys.NONE && printerToggle.isDown();
+        if (toggleDown && !toggleWasDown && printer.get()) {
+            String why = printerBlockReason();
+            if (why != null) Notifications.push("Printer", why, false);
+            else {
+                printing = !printing;
+                Notifications.push("Printer", printing ? "Printing " + placement.schematic.name : "Printer stopped", printing);
+            }
+        }
+        toggleWasDown = toggleDown;
+        boolean held = mc.screen == null && printerHold.get() != Keys.NONE && printerHold.isDown();
+        boolean want = printer.get() && (printing || held);
+        if (want && printerBlockReason() != null) { want = false; printing = false; }
+        if (!want) { stopPrinting(); return; }
+        wasPrinting = true;
+        long pt = System.nanoTime();
+        printerCore.tick(placement, new Printer.Options(printSpeed.getInt(), printOrder.is("Bottom Up"), o, skipRedstone.get(), waitSupport.get()), EvadeClient.ticks);
+        printerNanosMax = Math.max(printerNanosMax, System.nanoTime() - pt);
+    }
+
+    private void stopPrinting() {
+        if (wasPrinting) printerCore.stop();
+        wasPrinting = false;
+    }
+
+    /** Why the printer can't run here, or null when it can. */
+    public String printerBlockReason() {
+        if (mc.player == null || mc.level == null) return "Join a world first";
+        if (placement == null) return "Load a schematic first";
+        if (blockedByServer() || ServerRules.isDisabledName("Printer")) return "This server has switched the printer off";
+        if (mc.hasSingleplayerServer()) return null; // your own world (or the LAN world you host)
+        String host = serverHost();
+        if (host == null) return "Printer works in singleplayer, LAN and servers you allow";
+        if (printerBannedHost(host)) return "Printers are banned on this server";
+        if (!printerAllowedHosts().contains(host)) return "Allow the printer for this server first (Schematics settings: Printer On This Server), only if its rules allow printers";
+        return null;
+    }
+
+    /** The address of the server you're on, lower case and without the port, or null. */
+    private String serverHost() {
+        var e = mc.getCurrentServer();
+        if (e == null || e.ip == null) return null;
+        String h = e.ip.strip().toLowerCase(Locale.ROOT);
+        if (h.startsWith("[")) { int close = h.indexOf(']'); return close > 0 ? h.substring(1, close) : h; }
+        int colon = h.indexOf(':');
+        if (colon >= 0 && h.indexOf(':', colon + 1) < 0) h = h.substring(0, colon);
+        while (h.endsWith(".")) h = h.substring(0, h.length() - 1);
+        return h;
+    }
+
+    public static boolean printerBannedHost(String host) {
+        if (host == null) return false;
+        for (String b : PRINTER_BLOCKED) if (host.equals(b) || host.endsWith("." + b)) return true;
+        return false;
+    }
+
+    private java.util.Set<String> printerAllowedHosts() {
+        java.util.Set<String> out = new java.util.HashSet<>();
+        var el = store().get("printerServers");
+        if (el != null && el.isJsonArray()) for (var e : el.getAsJsonArray()) if (e.isJsonPrimitive()) out.add(e.getAsString());
+        return out;
+    }
+
+    public void setPrinterAllowedHere(boolean allow) {
+        String host = serverHost();
+        if (host == null) return;
+        java.util.Set<String> hosts = printerAllowedHosts();
+        if (allow) hosts.add(host); else hosts.remove(host);
+        com.google.gson.JsonArray a = new com.google.gson.JsonArray();
+        hosts.stream().sorted().forEach(a::add);
+        store().add("printerServers", a);
+        storeDirty = true;
+        flushStore();
+    }
+
+    private String printerServerLabel() {
+        if (mc.level == null) return "Join a world";
+        if (mc.hasSingleplayerServer()) return "Your own world: always";
+        String host = serverHost();
+        if (host == null) return "Not on a server";
+        if (printerBannedHost(host)) return "Banned here";
+        return printerAllowedHosts().contains(host) ? "Allowed" : "Not allowed";
+    }
+
+    private void togglePrinterServer() {
+        if (mc.level == null || mc.hasSingleplayerServer()) return;
+        String host = serverHost();
+        if (host == null) return;
+        if (printerBannedHost(host)) { Notifications.push("Printer", "Printers are banned on this server", false); return; }
+        boolean now = !printerAllowedHosts().contains(host);
+        setPrinterAllowedHere(now);
+        if (!now) printing = false;
+        Notifications.push("Printer", now ? "Allowed on " + (StreamerMode.hidesCoordinates() ? "this server" : host) + ". Only use it where the rules allow printers" : "Printer off for this server", now);
+    }
+
+    /** A line for the HUD: what the printer is doing. Null while it's off. */
+    public String printerStatus() {
+        if (!printer.get() || placement == null) return null;
+        if (!wasPrinting) {
+            String why = printerBlockReason();
+            return why != null ? "Printer: " + why : "Printer: off (" + printerToggle.display() + ")";
+        }
+        String w = printerCore.waiting();
+        return "Printer: " + (w == null ? "printing" : w);
     }
 
     private void startPass(SchematicVerifier.Options o) {
@@ -834,7 +1011,7 @@ public class Schematics extends Module {
 
     @Override
     public List<String> commandHelp() {
-        return List.of("§d.schem§7 - schematics: list, load <file>, place [feet|look], at <x y z> (~ for yours), move <x y z>, rotate [0|90|180|270|left], mirror, back (where it was saved), layer <n|all|up|down>, verify, materials, pos1, pos2, save <name> [nbt], unload, folder, paste, undo");
+        return List.of("§d.schem§7 - schematics: list, load <file>, place [feet|look], at <x y z> (~ for yours), move <x y z>, rotate [0|90|180|270|left], mirror, back (where it was saved), layer <n|all|up|down>, verify, materials, pos1, pos2, save <name> [nbt], unload, folder, paste, undo, print [on|off|allow|disallow]");
     }
 
     @Override
@@ -970,6 +1147,32 @@ public class Schematics extends Module {
             case "folder" -> openFolder();
             case "paste" -> pasteCommand();
             case "undo" -> SingleplayerPaste.undo(msg -> CommandManager.print("§7" + msg));
+            case "print", "printer" -> {
+                String m = a.length > 2 ? a[2].toLowerCase(Locale.ROOT) : "";
+                switch (m) {
+                    case "allow" -> {
+                        if (mc.hasSingleplayerServer()) { CommandManager.print("Your own world: the printer is always allowed."); return; }
+                        String host = serverHost();
+                        if (host == null) throw new CommandError("Join a server first.");
+                        if (printerBannedHost(host)) throw new CommandError("Printers are banned on this server.");
+                        setPrinterAllowedHere(true);
+                        CommandManager.print("Printer allowed on this server. Only use it where the rules allow printers.");
+                    }
+                    case "disallow", "deny" -> { setPrinterAllowedHere(false); printing = false; CommandManager.print("Printer off for this server."); }
+                    case "on", "start" -> {
+                        need();
+                        String why = printerBlockReason();
+                        if (why != null) throw new CommandError(why + ".");
+                        setPrinting(true);
+                        CommandManager.print("Printing " + placement.schematic.name + ".");
+                    }
+                    case "off", "stop" -> { printing = false; CommandManager.print("Printer stopped."); }
+                    default -> {
+                        String st = printerStatus();
+                        CommandManager.print(st == null ? "Printer is off (turn on the Printer setting, or .schem print on)." : st + " §7(" + printerCore.placedTotal() + " placed this session)");
+                    }
+                }
+            }
             default -> throw new CommandError("Unknown: .schem " + sub + ". Try .help for the list.");
         }
     }

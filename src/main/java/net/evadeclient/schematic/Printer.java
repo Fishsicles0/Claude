@@ -1,0 +1,415 @@
+package net.evadeclient.schematic;
+
+import net.evadeclient.mixin.BlockItemPlacementInvoker;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.block.*;
+import net.minecraft.world.level.block.piston.MovingPistonBlock;
+import net.minecraft.world.level.block.piston.PistonBaseBlock;
+import net.minecraft.world.level.block.piston.PistonHeadBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BedPart;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.minecraft.world.level.block.state.properties.Property;
+import net.minecraft.world.level.block.state.properties.SlabType;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.CollisionContext;
+
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * The schematic printer: places the loaded schematic's missing blocks around you, the way you would by hand.
+ *
+ * <p>Every placement is an ordinary right click through the game's own {@code useItemOn}, with a real hand swing:
+ * <ul>
+ *   <li>only within your normal block reach, measured from your eyes to the exact point clicked;</li>
+ *   <li>only against a real block face you can see (a ray from your eyes must hit that face first) - never in the
+ *       air, never through walls;</li>
+ *   <li>with your real look direction. Nothing turns your head or sends a fake rotation. A block that would come out
+ *       facing the wrong way from where you look is left for later, and the printer tells you which way to face;</li>
+ *   <li>at most one block per tick and never more than {@link #MAX_PER_SECOND} a second;</li>
+ *   <li>with blocks from your hotbar only (creative: the game's own creative pick). Items in the rest of your
+ *       inventory are moved by the "Hotbar" button while your inventory is open, like a player would.</li>
+ * </ul>
+ * Whether it may run at all (singleplayer, allowed servers, never on networks that ban printers) is decided by the
+ * Schematics mod before {@link #tick} is called.
+ */
+public final class Printer {
+    /** Hard cap, whatever the setting says: a fast player's right clicks. */
+    public static final int MAX_PER_SECOND = 10;
+
+    /** Properties the world changes on its own or that neighbours set after placing: not compared. */
+    private static final Set<String> LOOSE_PROPERTIES = Set.of("distance", "persistent", "power", "moisture", "age", "stage",
+            "north", "south", "east", "west", "up", "down", "waterlogged", "shape", "powered", "triggered", "lit",
+            "occupied", "attached", "note", "instrument", "has_book", "open", "in_wall", "snowy", "enabled", "locked",
+            "has_record", "bottom", "unstable", "signal_fire", "candles", "pickles", "eggs", "layers", "charges",
+            "honey_level", "level", "berries", "bloom", "can_summon", "shrieking", "sculk_sensor_phase", "cracked",
+            "tip", "thickness", "hatch", "dusted", "flower_amount", "segment_amount", "leaf_litter", "hydration",
+            "natural", "creaking_heart_state", "copper_golem_pose", "tilt", "vertical_direction");
+
+    /** Most blocks whose clicks are worked out per scan (keeps a scan well under a millisecond). */
+    private static final int MAX_EVALUATED = 120;
+    private static final Direction[] HORIZONTAL = {Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST};
+    /** Where on a side face to click: middle, upper half, lower half (slabs, stairs and trapdoors care). */
+    private static final double[] SIDE_Y = {0.0, 0.3, -0.3};
+
+    /** Why the last tick didn't place (shown in the HUD), or null while placing. */
+    private String waiting;
+    private int placedTotal;
+    private double budget;
+    private long lastPlacedTick = -1000;
+    private int prevSlot = -1;
+    /** Blocks within reach that need you to face a given way, from the last scan. */
+    private final Map<Direction, Integer> faceHints = new EnumMap<>(Direction.class);
+    /** Items wanted within reach that aren't in your hotbar, most wanted first (from the last scan). */
+    private final Map<Item, Integer> hotbarNeeds = new LinkedHashMap<>();
+
+    public String waiting() { return waiting; }
+    public int placedTotal() { return placedTotal; }
+    public Map<Direction, Integer> faceHints() { return faceHints; }
+    public Map<Item, Integer> hotbarNeeds() { return hotbarNeeds; }
+
+    /** The direction most blocks are waiting on, or null. */
+    public Direction bestFace() {
+        Direction best = null;
+        int n = 0;
+        for (var e : faceHints.entrySet()) if (e.getValue() > n) { n = e.getValue(); best = e.getKey(); }
+        return best;
+    }
+
+    /** Printing stopped: forget per-session hints and give back the slot the player held. */
+    public void stop() {
+        faceHints.clear();
+        hotbarNeeds.clear();
+        waiting = null;
+        budget = 0;
+        Minecraft mc = Minecraft.getInstance();
+        if (prevSlot >= 0 && mc.player != null) mc.player.getInventory().setSelectedSlot(prevSlot);
+        prevSlot = -1;
+    }
+
+    /** What the printer may and may not place, fixed per tick. */
+    public record Options(int perSecond, boolean bottomUp, SchematicVerifier.Options layers, boolean skipRedstone, boolean skipGravity) {}
+
+    /**
+     * One client tick of printing. Places at most one block. {@code tick} is the client tick counter.
+     */
+    public void tick(Placement p, Options o, long tick) {
+        Minecraft mc = Minecraft.getInstance();
+        LocalPlayer player = mc.player;
+        ClientLevel level = mc.level;
+        if (p == null || player == null || level == null || mc.gameMode == null) return;
+        if (mc.screen != null) { waiting = "Close the menu to print"; return; }
+        if (player.isSpectator()) { waiting = "Not in spectator"; return; }
+        if (mc.options.keyAttack.isDown() || mc.options.keyUse.isDown()) { waiting = "Paused while you click"; budget = 0; return; }
+        if (!player.mayBuild()) { waiting = "You can't build here"; return; }
+
+        int perSecond = Math.max(1, Math.min(MAX_PER_SECOND, o.perSecond()));
+        budget = Math.min(1.0, budget + perSecond / 20.0);
+        if (budget < 1.0) return;
+        // Never two clicks closer together than the cap allows, whatever the budget says.
+        if (tick - lastPlacedTick < 20 / MAX_PER_SECOND) return;
+
+        Target t = find(p, o, player, level);
+        if (t == null) return;
+        int slot = select(player, mc, t.item);
+        if (slot < 0) return;
+        InteractionResult r = mc.gameMode.useItemOn(player, InteractionHand.MAIN_HAND, t.hit);
+        if (r instanceof InteractionResult.Success s) {
+            if (s.swingSource() == InteractionResult.SwingSource.CLIENT) player.swing(InteractionHand.MAIN_HAND);
+            placedTotal++;
+            waiting = null;
+        } else {
+            waiting = "The server refused a block";
+        }
+        budget = 0;
+        lastPlacedTick = tick;
+    }
+
+    private record Target(BlockPos pos, Item item, BlockHitResult hit, double dist) {}
+
+    /** Scans the blocks within reach and picks the next one to place (filling the hint maps on the way). */
+    private record Candidate(BlockPos pos, int y, double dist, Item item, BlockState want, BlockState have, boolean slabFinish) {}
+
+    private Target find(Placement p, Options o, LocalPlayer player, ClientLevel level) {
+        faceHints.clear();
+        hotbarNeeds.clear();
+        Vec3 eye = player.getEyePosition();
+        double reach = player.blockInteractionRange();
+        double reachSq = reach * reach;
+        int r = (int) Math.ceil(reach) + 1;
+        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+        BlockPos origin = p.origin();
+        int ex = (int) Math.floor(eye.x), ey = (int) Math.floor(eye.y), ez = (int) Math.floor(eye.z);
+        boolean creative = player.hasInfiniteMaterials();
+        Inventory inv = player.getInventory();
+
+        // 1. Cheap pass: what's missing within reach that we could place (no ray casts yet).
+        List<Candidate> list = new ArrayList<>();
+        int noMaterial = 0, total = 0;
+        for (int y = ey - r; y <= ey + r; y++) {
+            if (y < origin.getY() || y >= origin.getY() + p.sizeY()) continue;
+            if (!o.layers().layerShown(y - origin.getY())) continue;
+            for (int x = ex - r; x <= ex + r; x++) {
+                for (int z = ez - r; z <= ez + r; z++) {
+                    BlockState want = p.stateAtWorld(x, y, z);
+                    if (want == null || want.isAir()) continue;
+                    // The block's nearest point must be in reach.
+                    double dx = Math.max(Math.max(x - eye.x, eye.x - (x + 1)), 0), dy = Math.max(Math.max(y - eye.y, eye.y - (y + 1)), 0),
+                            dz = Math.max(Math.max(z - eye.z, eye.z - (z + 1)), 0);
+                    if (dx * dx + dy * dy + dz * dz > reachSq) continue;
+                    m.set(x, y, z);
+                    if (!level.isLoaded(m)) continue;
+                    BlockState have = level.getBlockState(m);
+                    if (matches(want, have)) continue;
+                    boolean slabFinish = isSlabFinish(want, have);
+                    if (!slabFinish && !have.canBeReplaced()) continue; // a wrong block stays: the verifier shows it
+                    if (!placeable(want, o)) continue;
+                    Item item = want.getBlock().asItem();
+                    if (!(item instanceof BlockItem)) continue;
+                    if (o.skipGravity() && want.getBlock() instanceof FallingBlock && FallingBlock.isFree(level.getBlockState(m.below()))) continue;
+                    total++;
+                    if (!creative && hotbarSlot(inv, item) < 0) {
+                        if (InventoryCounts.count(inv, item) > 0) hotbarNeeds.merge(item, 1, Integer::sum);
+                        else noMaterial++;
+                        continue;
+                    }
+                    double cx = x + 0.5 - eye.x, cy = y + 0.5 - eye.y, cz = z + 0.5 - eye.z;
+                    list.add(new Candidate(m.immutable(), y, cx * cx + cy * cy + cz * cz, item, want, have, slabFinish));
+                }
+            }
+        }
+        // 2. Best first. Bottom Up: lowest layer first, and in a layer the farthest block first, so the blocks placed
+        //    nearer you never hide the faces the farther ones need. Nearest: the closest first.
+        if (o.bottomUp()) list.sort((a, b) -> a.y != b.y ? Integer.compare(a.y, b.y) : Double.compare(b.dist, a.dist));
+        else list.sort((a, b) -> Double.compare(a.dist, b.dist));
+        // 3. Work out real clicks (ray casts) in that order and take the first that works.
+        int evaluated = 0;
+        for (Candidate c : list) {
+            if (++evaluated > MAX_EVALUATED) break; // a huge open area: the rest waits for the next click
+            BlockHitResult hit = c.slabFinish ? slabHit(player, level, c.pos, c.have, c.want, eye, reachSq)
+                    : click(player, level, c.pos, c.want, c.item, eye, reachSq, true);
+            if (hit != null) return new Target(c.pos, c.item, hit, hit.getLocation().distanceToSqr(eye));
+        }
+        if (total == 0) waiting = "Nothing to place within reach";
+        else if (!faceHints.isEmpty()) waiting = "Face " + name(bestFace()) + " to place the next blocks";
+        else if (!hotbarNeeds.isEmpty()) waiting = "Put " + Materials.name(hotbarNeeds.keySet().iterator().next()) + " in your hotbar (open your inventory: Hotbar button)";
+        else if (noMaterial > 0) waiting = "Out of blocks for what's in reach";
+        else waiting = "No face to click within reach: move closer";
+        return null;
+    }
+
+    /** Whether the printer handles this block at all. */
+    private static boolean placeable(BlockState want, Options o) {
+        Block b = want.getBlock();
+        if (b instanceof LiquidBlock || b instanceof BaseFireBlock || b instanceof NetherPortalBlock || b instanceof EndPortalBlock
+                || b instanceof PistonHeadBlock || b instanceof MovingPistonBlock) return false;
+        if (want.hasProperty(BlockStateProperties.DOUBLE_BLOCK_HALF) && want.getValue(BlockStateProperties.DOUBLE_BLOCK_HALF) == DoubleBlockHalf.UPPER) return false;
+        if (want.hasProperty(BlockStateProperties.BED_PART) && want.getValue(BlockStateProperties.BED_PART) == BedPart.HEAD) return false;
+        if (o.skipRedstone() && isRedstone(b)) return false;
+        return true;
+    }
+
+    static boolean isRedstone(Block b) {
+        return b instanceof RedStoneWireBlock || b instanceof DiodeBlock || b instanceof ObserverBlock || b instanceof PistonBaseBlock
+                || b instanceof DispenserBlock || b instanceof HopperBlock || b instanceof LeverBlock || b instanceof ButtonBlock
+                || b instanceof BasePressurePlateBlock || b instanceof RedstoneTorchBlock || b instanceof DaylightDetectorBlock
+                || b instanceof TripWireHookBlock || b instanceof TripWireBlock || b instanceof NoteBlock || b instanceof TargetBlock
+                || b instanceof RedstoneLampBlock || b instanceof SculkSensorBlock;
+    }
+
+    /** The world already has the block the schematic wants (connection-type properties aside). */
+    public static boolean matches(BlockState want, BlockState have) {
+        if (want.getBlock() != have.getBlock()) return false;
+        for (Property<?> prop : want.getProperties()) {
+            if (LOOSE_PROPERTIES.contains(prop.getName())) continue;
+            if (!have.hasProperty(prop)) return false;
+            if (!want.getValue(prop).equals(have.getValue(prop))) return false;
+        }
+        return true;
+    }
+
+    /** A single slab in the world where the schematic wants the double: clicking the slab again finishes it. */
+    private static boolean isSlabFinish(BlockState want, BlockState have) {
+        return want.getBlock() == have.getBlock() && want.getBlock() instanceof SlabBlock
+                && want.getValue(SlabBlock.TYPE) == SlabType.DOUBLE && have.getValue(SlabBlock.TYPE) != SlabType.DOUBLE;
+    }
+
+    /** The first half of a double slab: any single slab of the same kind (the second click finishes it). */
+    private static boolean halfOfDouble(BlockState want, BlockState got) {
+        return want.getBlock() instanceof SlabBlock && got.getBlock() == want.getBlock() && want.getValue(SlabBlock.TYPE) == SlabType.DOUBLE;
+    }
+
+    private BlockHitResult slabHit(LocalPlayer player, ClientLevel level, BlockPos pos, BlockState have, BlockState want, Vec3 eye, double reachSq) {
+        boolean bottom = have.getValue(SlabBlock.TYPE) == SlabType.BOTTOM;
+        Direction face = bottom ? Direction.UP : Direction.DOWN;
+        Vec3 at = new Vec3(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5);
+        BlockHitResult hit = new BlockHitResult(at, face, pos, false);
+        if (at.distanceToSqr(eye) > reachSq || !visible(player, level, eye, at, pos, face)) return null;
+        // From above for a bottom slab, from below for a top one: the eye must be on that side.
+        if (bottom ? eye.y <= at.y : eye.y >= at.y) return null;
+        return hit;
+    }
+
+    /**
+     * The click that would place {@code want} at {@code pos} from where you stand and look, or null. With
+     * {@code hints}, a block that only fails because you face the wrong way adds to {@link #faceHints}.
+     */
+    private BlockHitResult click(LocalPlayer player, ClientLevel level, BlockPos pos, BlockState want, Item item, Vec3 eye, double reachSq, boolean hints) {
+        if (!level.isUnobstructed(want, pos, CollisionContext.empty())) return null;
+        ItemStack stack = new ItemStack(item);
+        BlockItem bi = (BlockItem) item;
+        boolean sawFace = false;
+        Direction hintDir = null;
+        for (Direction d : Direction.values()) {
+            BlockPos against = pos.relative(d);
+            BlockState n = level.getBlockState(against);
+            if (n.canBeReplaced() || !n.getFluidState().isEmpty() && n.isAir()) continue;
+            if (interactive(n) && !player.isShiftKeyDown()) continue; // clicking it would open or flip it
+            Direction face = d.getOpposite();
+            for (double off : d.getAxis().isHorizontal() ? SIDE_Y : new double[]{0.0}) {
+                Vec3 at = new Vec3(pos.getX() + 0.5 + d.getStepX() * 0.5, pos.getY() + 0.5 + d.getStepY() * 0.5 + off,
+                        pos.getZ() + 0.5 + d.getStepZ() * 0.5);
+                if (at.distanceToSqr(eye) > reachSq) continue;
+                if (!visible(player, level, eye, at, against, face)) continue;
+                sawFace = true;
+                BlockHitResult hit = new BlockHitResult(at, face, against, false);
+                BlockState got = predict(bi, new BlockPlaceContext(player, InteractionHand.MAIN_HAND, stack, hit), level, pos);
+                if (got != null && (matches(want, got) || halfOfDouble(want, got))) return hit;
+                if (hints && hintDir == null) {
+                    for (Direction look : HORIZONTAL) {
+                        BlockState g = predict(bi, new FacingContext(player, stack, hit, look), level, pos);
+                        if (g != null && matches(want, g)) { hintDir = look; break; }
+                    }
+                }
+            }
+        }
+        if (hintDir != null) faceHints.merge(hintDir, 1, Integer::sum);
+        return null;
+    }
+
+    /** What the item would place for this click, or null if it couldn't. */
+    private static BlockState predict(BlockItem bi, BlockPlaceContext ctx, ClientLevel level, BlockPos pos) {
+        try {
+            BlockPlaceContext c = bi.updatePlacementContext(ctx);
+            if (c == null || !c.canPlace() || !c.getClickedPos().equals(pos)) return null;
+            BlockState s = ((BlockItemPlacementInvoker) bi).evade$placementState(c);
+            if (s == null || !s.canSurvive(level, pos)) return null;
+            return s;
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
+
+    /** A ray from the eye to the point hits exactly that face of that block first. */
+    private static boolean visible(LocalPlayer player, ClientLevel level, Vec3 eye, Vec3 at, BlockPos block, Direction face) {
+        // Aim a hair inside the face so the ray ends on it.
+        Vec3 end = at.add(-face.getStepX() * 0.01, -face.getStepY() * 0.01, -face.getStepZ() * 0.01);
+        BlockHitResult r = level.clip(new ClipContext(eye, end, ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, player));
+        return r.getType() == HitResult.Type.BLOCK && r.getBlockPos().equals(block) && r.getDirection() == face;
+    }
+
+    /** Blocks that do something when clicked (a printer must not open chests or flip doors). */
+    static boolean interactive(BlockState s) {
+        Block b = s.getBlock();
+        return b instanceof BaseEntityBlock || b instanceof DoorBlock || b instanceof TrapDoorBlock || b instanceof FenceGateBlock
+                || b instanceof ButtonBlock || b instanceof LeverBlock || b instanceof BedBlock || b instanceof CraftingTableBlock
+                || b instanceof AnvilBlock || b instanceof NoteBlock || b instanceof DiodeBlock || b instanceof CakeBlock
+                || b instanceof GrindstoneBlock || b instanceof LoomBlock || b instanceof StonecutterBlock
+                || b instanceof CartographyTableBlock || b instanceof SmithingTableBlock || b instanceof RespawnAnchorBlock
+                || b instanceof RedStoneWireBlock || b instanceof ComposterBlock || b instanceof AbstractCauldronBlock
+                || b instanceof FlowerPotBlock || b instanceof CandleBlock || b instanceof DragonEggBlock;
+    }
+
+    /** Puts {@code item} in your hand: from the hotbar, or (creative) the game's creative pick. -1 if it can't. */
+    private int select(LocalPlayer player, Minecraft mc, Item item) {
+        Inventory inv = player.getInventory();
+        int slot = hotbarSlot(inv, item);
+        if (prevSlot < 0) prevSlot = inv.getSelectedSlot();
+        if (slot >= 0) {
+            inv.setSelectedSlot(slot);
+            return slot;
+        }
+        if (player.hasInfiniteMaterials()) {
+            // What vanilla middle click does in creative: the item goes in a free (or the held) hotbar slot.
+            int s = inv.getSuitableHotbarSlot();
+            inv.setSelectedSlot(s);
+            ItemStack stack = new ItemStack(item);
+            inv.setItem(s, stack);
+            mc.gameMode.handleCreativeModeItemAdd(stack, 36 + s);
+            return s;
+        }
+        return -1;
+    }
+
+    static int hotbarSlot(Inventory inv, Item item) {
+        int held = inv.getSelectedSlot();
+        if (inv.getItem(held).is(item)) return held;
+        for (int i = 0; i < Inventory.getSelectionSize(); i++) if (inv.getItem(i).is(item)) return i;
+        return -1;
+    }
+
+    /** Counts in the main inventory (hotbar included). */
+    static final class InventoryCounts {
+        static int count(Inventory inv, Item item) {
+            int n = 0;
+            for (int i = 0; i < 36; i++) { ItemStack s = inv.getItem(i); if (s.is(item)) n += s.getCount(); }
+            return n;
+        }
+    }
+
+    public static String name(Direction d) {
+        if (d == null) return "";
+        String s = d.getName();
+        return s.substring(0, 1).toUpperCase(Locale.ROOT) + s.substring(1);
+    }
+
+    /**
+     * A placement context that pretends you face {@code look}: used only to tell you which way to turn. It is never
+     * used to place anything and nothing about it is sent.
+     */
+    private static final class FacingContext extends BlockPlaceContext {
+        private final Direction look;
+
+        FacingContext(LocalPlayer player, ItemStack stack, BlockHitResult hit, Direction look) {
+            super(player, InteractionHand.MAIN_HAND, stack, hit);
+            this.look = look;
+        }
+
+        @Override public Direction getHorizontalDirection() { return look; }
+        @Override public float getRotation() { return look.toYRot(); }
+        @Override public Direction getNearestLookingDirection() { return look; }
+        @Override public Direction[] getNearestLookingDirections() {
+            return new Direction[]{look, Direction.DOWN, look.getClockWise(), look.getCounterClockWise(), Direction.UP, look.getOpposite()};
+        }
+    }
+
+    /** For the HUD: "Face North: 4 blocks" lines. */
+    public List<String> hintLines() {
+        List<String> out = new ArrayList<>();
+        Direction d = bestFace();
+        if (d != null) out.add("Face " + name(d) + ": " + faceHints.get(d) + (faceHints.get(d) == 1 ? " block" : " blocks"));
+        return out;
+    }
+}

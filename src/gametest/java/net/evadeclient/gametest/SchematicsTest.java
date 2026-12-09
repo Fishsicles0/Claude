@@ -12,6 +12,7 @@ import net.evadeclient.module.hud.SchematicMaterialsHud;
 import net.evadeclient.module.misc.Schematics;
 import net.evadeclient.schematic.Materials;
 import net.evadeclient.schematic.Placement;
+import net.evadeclient.schematic.Printer;
 import net.evadeclient.schematic.Schematic;
 import net.evadeclient.schematic.SchematicIO;
 import net.evadeclient.schematic.SchematicVerifier;
@@ -137,6 +138,11 @@ public final class SchematicsTest {
             int seen = PACKETS_SEEN.get();
             check(seen > 0, "Schematics: the packet watcher saw the client's own packets (" + seen + ")");
             check(FORBIDDEN_SEEN.isEmpty(), "Schematics: no packet that places, breaks, uses or clicks anything was ever sent " + FORBIDDEN_SEEN);
+            // The printer places blocks on purpose: everything above ran with it off, so the watcher stops here.
+            removeSniffer(ctx);
+            printerRules(ctx);
+            printer(ctx, sp);
+            printerFps(ctx, sp);
         } finally {
             removeSniffer(ctx);
             ctx.runOnClient(c -> {
@@ -934,6 +940,197 @@ public final class SchematicsTest {
                     "Schematics whole build: a 241 x 129 x 241 base stays smooth even on software GL (none " + fps(clean) + "; tidy " + fps(tidy) + "; 12 mixed kinds " + fps(worst) + ")");
         check(messyQuads < 80_000, "Schematics whole build: far ghosts merge even with 12 mixed block kinds (" + messyQuads + " quads)");
         ctx.runOnClient(c -> mod().unload());
+    }
+
+    // ------------------------------------------------------------------ printer
+
+    private static void printerRules(ClientGameTestContext ctx) {
+        check(Schematics.printerBannedHost("mc.hypixel.net") && Schematics.printerBannedHost("hypixel.net")
+                && Schematics.printerBannedHost("play.cubecraft.net"), "Printer: never on networks that ban printers (Hypixel, CubeCraft...)");
+        check(!Schematics.printerBannedHost("play.myfactions.net") && !Schematics.printerBannedHost("nothypixel.net"),
+                "Printer: other servers aren't on the banned list (only whole address parts match)");
+        boolean off = ctx.computeOnClient(c -> {
+            Schematics m = mod();
+            for (Setting<?> st : m.getSettings()) if (st.getName().equals("Printer")) return !((BooleanSetting) st).get();
+            return false;
+        });
+        check(off, "Printer: off by default");
+        // Flooded bases: water, bubble columns and kelp where the schematic wants air aren't "extra" (pink).
+        BlockState air = Blocks.AIR.defaultBlockState();
+        boolean was = SchematicVerifier.ignoreWater;
+        try {
+            SchematicVerifier.ignoreWater = true;
+            check(SchematicVerifier.compare(air, Blocks.WATER.defaultBlockState()) == SchematicVerifier.NONE
+                    && SchematicVerifier.compare(air, Blocks.BUBBLE_COLUMN.defaultBlockState()) == SchematicVerifier.NONE
+                    && SchematicVerifier.compare(air, Blocks.KELP.defaultBlockState()) == SchematicVerifier.NONE
+                    && SchematicVerifier.compare(air, Blocks.KELP_PLANT.defaultBlockState()) == SchematicVerifier.NONE,
+                    "Schematics: Ignore Water counts water, bubble columns and kelp as air");
+            BlockState st = Blocks.OAK_STAIRS.defaultBlockState();
+            check(SchematicVerifier.compare(st, st.setValue(BlockStateProperties.WATERLOGGED, true)) == SchematicVerifier.CORRECT,
+                    "Schematics: Ignore Water accepts a waterlogged block as right");
+            SchematicVerifier.ignoreWater = false;
+            check(SchematicVerifier.compare(air, Blocks.KELP.defaultBlockState()) == SchematicVerifier.EXTRA,
+                    "Schematics: with Ignore Water off, kelp where air should be is extra again");
+        } finally {
+            SchematicVerifier.ignoreWater = was;
+        }
+        // Old MCEdit .schematic: red wool (35:14) and oak stairs facing south (53:2).
+        CompoundTag t = new CompoundTag();
+        t.putShort("Width", (short) 2);
+        t.putShort("Height", (short) 1);
+        t.putShort("Length", (short) 1);
+        t.putString("Materials", "Alpha");
+        t.putByteArray("Blocks", new byte[]{35, 53});
+        t.putByteArray("Data", new byte[]{14, 2});
+        try {
+            Schematic old = SchematicIO.read(SchematicIO.gzip(t), "old.schematic");
+            check(old.stateAt(0, 0, 0) == Blocks.RED_WOOL.defaultBlockState()
+                    && old.stateAt(1, 0, 0).getBlock() == Blocks.OAK_STAIRS
+                    && old.stateAt(1, 0, 0).getValue(StairBlock.FACING) == Direction.SOUTH,
+                    "Schematics: old MCEdit .schematic files load (numeric ids and data mapped to today's blocks)");
+        } catch (Exception e) {
+            check(false, "Schematics: old MCEdit .schematic files load (" + e + ")");
+        }
+    }
+
+    private static void setPrinter(ClientGameTestContext ctx, boolean on) {
+        ctx.runOnClient(c -> {
+            Schematics m = mod();
+            for (Setting<?> st : m.getSettings()) if (st.getName().equals("Printer")) ((BooleanSetting) st).set(on);
+            m.setPrinting(on);
+        });
+    }
+
+    private static void printer(ClientGameTestContext ctx, TestSingleplayerContext sp) {
+        var server = sp.getServer();
+        // (fill handles at most 32,768 blocks at once: keep the cleared area small)
+        server.runCommand("fill 12 -60 12 30 -50 30 air");
+        server.runCommand("fill 12 -61 12 30 -61 30 grass_block");
+        server.runCommand("gamemode survival @a");
+        server.runCommand("clear @a");
+        server.runCommand("give @a stone 64");
+        server.runCommand("give @a oak_planks 16");
+        server.runCommand("give @a oak_stairs 4");
+        server.runCommand("give @a glass 4");
+        server.runCommand("give @a oak_slab 8");
+        // Stand just west of the house, looking north: the stairs (facing east) have to wait for you to turn.
+        server.runCommand("tp @a 19.5 -60 21.5 180 30");
+        ctx.waitTicks(10);
+        ctx.runOnClient(c -> {
+            mod().setEnabled(true);
+            mod().use(house(), TEST_PREFIX + "house.litematic", O);
+            for (Setting<?> st : mod().getSettings()) if (st.getName().equals("Layers")) ((ModeSetting) st).set("All");
+        });
+        String why = ctx.computeOnClient(c -> mod().printerBlockReason());
+        check(why == null, "Printer: allowed in your own singleplayer world (" + why + ")");
+        setPrinter(ctx, true);
+        long startTick = ctx.computeOnClient(c -> net.evadeclient.EvadeClient.ticks);
+        ctx.waitTicks(100);
+        int[] r = ctx.computeOnClient(c -> {
+            var v = mod().verifyNow();
+            return new int[]{v.count(SchematicVerifier.CORRECT), mod().printer().placedTotal(), (int) net.evadeclient.EvadeClient.ticks};
+        });
+        String hint = ctx.computeOnClient(c -> String.join("; ", mod().printer().hintLines()) + " / " + mod().printerStatus());
+        EvadeClient.LOG.info("[gametest] PRINTER after 100 ticks: {} correct, {} placed, hint {}", r[0], r[1], hint);
+        int ticks = (int) (r[2] - startTick);
+        check(r[1] >= 8, "Printer: places the missing blocks around you in survival (" + r[1] + " placed, " + r[0] + " of 16 right)");
+        check(r[1] <= ticks * 5 / 20 + 2, "Printer: no faster than Blocks Per Second (5): " + r[1] + " in " + ticks + " ticks");
+        ctx.takeScreenshot("printer-house");
+        check(r[0] >= 14, "Printer: builds the house's floor, walls and the double slab (" + r[0] + " of 16 right; the stairs wait for you)");
+        // One stairs block facing east, two blocks in front of you while you face north: it waits and says which way.
+        server.runCommand("fill 12 -60 12 30 -50 30 air");
+        server.runCommand("tp @a 19.5 -60 21.5 180 30");
+        ctx.waitTicks(5);
+        ctx.runOnClient(c -> {
+            BlockState[] pal = {null, Blocks.OAK_STAIRS.defaultBlockState().setValue(StairBlock.FACING, Direction.EAST)};
+            mod().use(new Schematic("stairs", "Litematic", "test", 1, 1, 1, pal, new short[]{1}, 1, 0), TEST_PREFIX + "stairs.litematic", new BlockPos(19, -60, 19));
+        });
+        ctx.waitTicks(20);
+        String hint2 = ctx.computeOnClient(c -> String.join("; ", mod().printer().hintLines()) + " / " + mod().printerStatus());
+        boolean stairsWaiting = ctx.computeOnClient(c -> c.level.getBlockState(new BlockPos(19, -60, 19)).isAir());
+        check(stairsWaiting && hint2.contains("Face East"), "Printer: a block that would face the wrong way waits and says which way to face (" + hint2 + ")");
+        // Turn east by hand: the stairs go in, facing east.
+        ctx.runOnClient(c -> { c.player.setYRot(-90f); c.player.setXRot(35f); });
+        ctx.waitTicks(20);
+        BlockState stairs = ctx.computeOnClient(c -> c.level.getBlockState(new BlockPos(19, -60, 19)));
+        check(stairs.getBlock() == Blocks.OAK_STAIRS && stairs.getValue(StairBlock.FACING) == Direction.EAST,
+                "Printer: once you face east the stairs are placed facing east (" + stairs + ")");
+        int slot = ctx.computeOnClient(c -> c.player.getInventory().getSelectedSlot());
+        setPrinter(ctx, false);
+        ctx.waitTicks(2);
+        boolean stopped = ctx.computeOnClient(c -> !mod().printingActive());
+        check(stopped, "Printer: stops when switched off (held slot was " + slot + ")");
+        server.runCommand("gamemode creative @a");
+        server.runCommand("clear @a");
+        server.runCommand("fill 12 -60 12 30 -50 30 air");
+    }
+
+    /** A factions base the size of John's: 241 x 129 x 241, shell walls, a floor every 8 blocks, pillars and windows. */
+    static Schematic factionsBase() {
+        int sx = 241, sy = 129, sz = 241;
+        BlockState[] palette = {null, Blocks.AIR.defaultBlockState(), Blocks.OBSIDIAN.defaultBlockState(), Blocks.STONE_BRICKS.defaultBlockState(),
+                Blocks.GLASS.defaultBlockState(), Blocks.SMOOTH_STONE.defaultBlockState(), Blocks.OAK_STAIRS.defaultBlockState()};
+        short[] b = new short[sx * sy * sz];
+        int i = 0;
+        for (int y = 0; y < sy; y++) for (int z = 0; z < sz; z++) for (int x = 0; x < sx; x++) {
+            boolean edge = x < 2 || z < 2 || x >= sx - 2 || z >= sz - 2;
+            short v = 1;
+            if (edge) v = (short) ((y % 8 == 4 && (x + z) % 5 == 0) ? 4 : 2);
+            else if (y % 8 == 0) v = 5;
+            else if (x % 16 == 0 && z % 16 == 0) v = 3;
+            else if (y % 8 == 1 && x % 16 == 1 && z % 16 == 0) v = 6;
+            b[i++] = v;
+        }
+        return new Schematic("factions-base", "Litematic", "test", sx, sy, sz, palette, b, 1, 0);
+    }
+
+    private static Benchmark.Result bench(ClientGameTestContext ctx, double[] tickMs) {
+        ctx.runOnClient(c -> { mod().resetTickStats(); Benchmark.start(6); });
+        ctx.waitTicks(20 * 6 + 10);
+        double[] t = ctx.computeOnClient(c -> new double[]{mod().tickCount == 0 ? 0 : mod().tickNanos / 1e6 / mod().tickCount, mod().tickNanosMax / 1e6, mod().printerNanosMax / 1e6});
+        tickMs[0] = t[0];
+        tickMs[1] = t[1];
+        tickMs[2] = t[2];
+        return ctx.computeOnClient(c -> Benchmark.last());
+    }
+
+    private static String fmt(String what, Benchmark.Result r, double[] t) {
+        return r == null ? what + ": no result" : String.format(Locale.ROOT, "%s: %.0f FPS, 1%% low %.0f, 0.1%% low %.0f, frame %.2f ms, mod tick avg %.3f ms max %.2f ms (printer max %.2f ms)",
+                what, r.avgFps(), r.low1(), r.low01(), 1000.0 / Math.max(1, r.avgFps()), t[0], t[1], t[2]);
+    }
+
+    private static void printerFps(ClientGameTestContext ctx, TestSingleplayerContext sp) {
+        var server = sp.getServer();
+        server.runCommand("gamemode creative @a");
+        server.runCommand("fill -20 -60 -20 20 -45 20 air");
+        server.runCommand("tp @a 0.5 -60 0.5 0 20");
+        ctx.waitTicks(40);
+        ctx.runOnClient(c -> { mod().unload(); Benchmark.setQuiet(true); });
+        double[] t0 = new double[3], t1 = new double[3], t2 = new double[3], t3 = new double[3];
+        Benchmark.Result none = bench(ctx, t0);
+        long loadMs = ctx.computeOnClient(c -> {
+            long s0 = System.nanoTime();
+            // The player stands inside the base, 10 blocks from its west wall, on the ground floor.
+            mod().use(factionsBase(), "factions-base.litematic", new BlockPos(c.player.getBlockX() - 10, -60, c.player.getBlockZ() - 120));
+            return (System.nanoTime() - s0) / 1_000_000;
+        });
+        ctx.waitTicks(20 * 15); // let a full verifier pass finish (7.5 million positions)
+        Benchmark.Result ghost = bench(ctx, t1);
+        ctx.runOnClient(c -> { for (Setting<?> st : mod().getSettings()) if (st.getName().equals("Verifier")) ((BooleanSetting) st).set(true); });
+        ctx.waitTicks(20 * 15);
+        Benchmark.Result verify = bench(ctx, t2);
+        ctx.runOnClient(c -> { for (Setting<?> st : mod().getSettings()) if (st.getName().equals("Blocks Per Second")) ((NumberSetting) st).set(10.0); });
+        setPrinter(ctx, true);
+        Benchmark.Result printing = bench(ctx, t3);
+        int placed = ctx.computeOnClient(c -> mod().printer().placedTotal());
+        ctx.takeScreenshot("printer-factions-base");
+        setPrinter(ctx, false);
+        ctx.runOnClient(c -> { Benchmark.setQuiet(false); mod().unload(); });
+        EvadeClient.LOG.info("[gametest] PRINTERFPS load {} ms | {} | {} | {} | {} ({} placed)", loadMs,
+                fmt("no schematic", none, t0), fmt("241x129x241 base, ghost", ghost, t1), fmt("+ verifier", verify, t2), fmt("+ printing 10/s", printing, t3), placed);
+        check(printing != null && placed > 0, "Printer: prints inside a 241 x 129 x 241 base (" + placed + " placed)");
+        check(t3[0] < 2.0, String.format(Locale.ROOT, "Printer: a 241 x 129 x 241 base costs under 2 ms a tick on average while printing (%.3f ms)", t3[0]));
+        server.runCommand("fill -20 -60 -20 20 -45 20 air");
     }
 
     // ------------------------------------------------------------------ packet watcher

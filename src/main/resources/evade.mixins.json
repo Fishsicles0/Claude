@@ -4,6 +4,8 @@
   "package": "net.evadeclient.mixin",
   "compatibilityLevel": "JAVA_21",
   "client": [
+    "BlockItemPlacementInvoker",
+    "SchematicFillMixin",
     "CameraMixin",
     "DebugEntriesStreamerMixin",
     "NametagsMixin",

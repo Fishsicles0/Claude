@@ -81,6 +81,12 @@ public class SchematicMaterialsHud extends TextHudModule {
             if (wrong > 0) rows.add(new Row("Wrong", num(wrong), null, BAD));
             if (extra > 0) rows.add(new Row("In the way", num(extra), null, WARN));
         }
+        // The printer's state and, while it prints, which way to face (yellow: it waits for you).
+        String ps = sample ? null : s.printerStatus();
+        if (ps != null) {
+            rows.add(new Row(ps, "", null, STAT));
+            if (s.printingActive()) for (String h : s.printer().hintLines()) rows.add(new Row(h, "", null, WARN));
+        }
         int n = topItems.getInt();
         for (int i = 0; i < list.size() && i < n; i++) {
             Materials.Entry e = list.get(i);
@@ -90,7 +96,7 @@ public class SchematicMaterialsHud extends TextHudModule {
         // Left-aligned: labels down the left, numbers flush right. Centred or right-aligned: "Label: value" lines.
         boolean table = lineAlign() < 0;
         List<String> out = new ArrayList<>(rows.size());
-        for (Row r : rows) out.add(table ? r.label : r.kind == TITLE ? r.label + "  " + r.value : r.label + ": " + r.value);
+        for (Row r : rows) out.add(table || r.value.isEmpty() ? r.label : r.kind == TITLE ? r.label + "  " + r.value : r.label + ": " + r.value);
         return out;
     }
 

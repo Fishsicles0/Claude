@@ -65,6 +65,11 @@ public final class ServerRules {
         return owner != null && (disabled.contains("@addons") || disabled.contains("@addon:" + owner.modId().toLowerCase(Locale.ROOT)));
     }
 
+    /** Whether the server has switched off a feature by name (not a module of its own, e.g. "Printer"). */
+    public static boolean isDisabledName(String name) {
+        return name != null && disabled.contains(name.toLowerCase(Locale.ROOT));
+    }
+
     /** Applies a rules message (render thread). Bad JSON is ignored. */
     public static void apply(byte[] body) {
         Set<String> next = new HashSet<>();

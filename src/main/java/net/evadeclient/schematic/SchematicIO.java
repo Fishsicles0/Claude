@@ -248,7 +248,7 @@ public final class SchematicIO {
         byte[] data = blocksTag.getByteArray(version >= 3 ? "Data" : "BlockData").orElse(null);
         if (palette.isEmpty() || data == null) {
             if (s.contains("Blocks") && version < 3 && s.get("Blocks") instanceof net.minecraft.nbt.ByteArrayTag)
-                throw new BadFile("it is an old (pre-1.13) schematic, which uses numeric block ids");
+                return readMcedit(s, name, w, h, l);
             throw new BadFile("it has no block palette or block data");
         }
         if (palette.size() > Schematic.MAX_PALETTE) throw new BadFile("it uses too many different blocks");
@@ -298,6 +298,36 @@ public final class SchematicIO {
     private static int[] savedAtArray(Schematic s) {
         var p = s.savedAt;
         return new int[]{p.getX(), p.getY(), p.getZ()};
+    }
+
+    /** Old MCEdit / WorldEdit schematics (before 1.13): numeric ids in "Blocks" (+ "AddBlocks"), data in "Data". */
+    private static Schematic readMcedit(CompoundTag s, String name, int w, int h, int l) {
+        byte[] ids = s.getByteArray("Blocks").orElse(new byte[0]);
+        byte[] data = s.getByteArray("Data").orElse(new byte[0]);
+        byte[] add = s.getByteArray("AddBlocks").orElse(null);
+        int volume = w * h * l;
+        if (ids.length < volume) throw new BadFile("its block data is cut short");
+        PaletteBuilder pb = new PaletteBuilder();
+        Map<Integer, Integer> cache = new HashMap<>();
+        short[] blocks = new short[volume];
+        for (int i = 0; i < volume; i++) {
+            int id = ids[i] & 0xFF;
+            if (add != null && (i >> 1) < add.length) id |= ((i & 1) == 0 ? (add[i >> 1] & 0x0F) : (add[i >> 1] >> 4) & 0x0F) << 8;
+            int d = i < data.length ? data[i] & 0x0F : 0;
+            int key = id << 4 | d;
+            Integer pi = cache.get(key);
+            if (pi == null) {
+                String[] m = LegacyIds.map(id, d);
+                BlockState st;
+                if (m == null) { pb.unknown++; st = Blocks.AIR.defaultBlockState(); }
+                else st = pb.state("minecraft:" + m[0], propsFromString(m[1]));
+                pi = pb.id(st);
+                cache.put(key, pi);
+            }
+            blocks[i] = (short) (int) pi;
+        }
+        // MCEdit stores y, then z, then x fastest: the same order Evade keeps.
+        return new Schematic(name, "MCEdit", metaAuthor(s), w, h, l, pb.build(), blocks, 1, pb.unknown);
     }
 
     private static String metaAuthor(CompoundTag s) {

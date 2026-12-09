@@ -186,7 +186,13 @@ public final class SchematicVerifier {
                     loaded = chunkLoaded(world, ccx, ccz);
                 }
                 if (!loaded) status = UNLOADED;
-                else status = compare(want, world.getBlockState(pos.set(wx, wy, wz)));
+                else {
+                    BlockState have = world.getBlockState(pos.set(wx, wy, wz));
+                    status = compare(want, have);
+                    // Soul sand / magma under a bubble column is the column's source: part of the water, not "extra".
+                    if (status == EXTRA && ignoreWater && bubbleSource(have)
+                            && world.getBlockState(pos.set(wx, wy + 1, wz)).is(net.minecraft.world.level.block.Blocks.BUBBLE_COLUMN)) status = NONE;
+                }
             }
             if (wantAir && status != EXTRA) continue; // air that is air (or unloaded): nothing to count or draw
             counts[status]++;
@@ -264,14 +270,32 @@ public final class SchematicVerifier {
         };
     }
 
+    /**
+     * "Ignore Water" (on by default): where the schematic wants air, water, bubble columns and underwater plants
+     * (kelp, seagrass) count as air, so a build that was flooded on purpose (bubble-column lifts) isn't all pink.
+     */
+    public static volatile boolean ignoreWater = true;
+
+    /** Underwater things that only exist because the area is flooded. */
+    public static boolean waterLife(BlockState have) {
+        return have.is(net.minecraft.world.level.block.Blocks.WATER) || have.is(net.minecraft.world.level.block.Blocks.BUBBLE_COLUMN)
+                || have.is(net.minecraft.world.level.block.Blocks.KELP) || have.is(net.minecraft.world.level.block.Blocks.KELP_PLANT)
+                || have.is(net.minecraft.world.level.block.Blocks.SEAGRASS) || have.is(net.minecraft.world.level.block.Blocks.TALL_SEAGRASS);
+    }
+
+    private static boolean bubbleSource(BlockState have) {
+        return have.is(net.minecraft.world.level.block.Blocks.SOUL_SAND) || have.is(net.minecraft.world.level.block.Blocks.MAGMA_BLOCK);
+    }
+
     /** How the world's block {@code have} compares with the wanted {@code want}. */
     public static int compare(BlockState want, BlockState have) {
         if (want == have) return want.isAir() ? NONE : CORRECT;
-        if (want.isAir()) return have.isAir() || have.canBeReplaced() ? NONE : EXTRA;
+        if (want.isAir()) return have.isAir() || have.canBeReplaced() || ignoreWater && waterLife(have) ? NONE : EXTRA;
         if (have.isAir() || (have.canBeReplaced() && have.getBlock() != want.getBlock())) return MISSING;
         if (have.getBlock() != want.getBlock()) return WRONG;
         for (Property<?> prop : want.getProperties()) {
             if (IGNORED_PROPERTIES.contains(prop.getName())) continue;
+            if (ignoreWater && prop == net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED) continue;
             if (!want.getValue(prop).equals(have.getValue(prop))) return WRONG_STATE;
         }
         return CORRECT;
