@@ -35,6 +35,11 @@ public abstract class HudElementModule extends Module {
     public int layoutDx, layoutDy, layoutMinWidth;
     /** The last computed layout offsets, reused between layout runs (HudFlow recomputes at most every 50 ms). */
     public int flowDx, flowDy;
+    /**
+     * Join Stacked Widgets (HudFlow, render only, HUD units): how far this widget's panel reaches up and down to meet
+     * its neighbours in a joined column, and, on the column's top widget, the whole column's height (its one shadow).
+     */
+    public int joinUp, joinDown, joinColumn;
     /** The content width before {@link #layoutMinWidth} was applied (the layout pass groups by it). */
     public int naturalWidth;
 

@@ -84,6 +84,40 @@ public final class HudDraw {
         }
     }
 
+    /** Whether panels in this Background Style can join into one (fills that meet cleanly; Glass and Outline draw rims). */
+    public static boolean joinable(String style) {
+        return "Evade".equals(style) || "Solid".equals(style) || "Obsidian".equals(style);
+    }
+
+    /**
+     * Join Stacked Widgets: one piece of a column's shared panel. Drawn in HUD units (the widget's scale undone), so
+     * neighbouring pieces meet on the same whole unit with no seam: this one reaches {@code up} units above the widget
+     * and {@code down} below, square where it meets a neighbour. The column's top widget ({@code column} > 0, the
+     * whole column's height) draws the one shadow and the accent edge.
+     */
+    public static void joinedPanel(GuiGraphics ctx, int left, int top, int width, int height, float scale, int up, int down, int column) {
+        var m = ctx.pose();
+        m.pushMatrix();
+        try {
+            m.translate(left, top);
+            m.scale(1f / scale, 1f / scale);
+            int w = Math.round(width * scale), h = Math.round(height * scale);
+            int y1 = -up, y2 = h + down;
+            float o = Theme.hudOpacity;
+            if (column > 0 && !"Outline".equals(Theme.hudStyle)) panelShadow(ctx, 0, 0, w, column);
+            boolean obsidian = "Obsidian".equals(Theme.hudStyle);
+            int r = obsidian ? Theme.R_HUD_OBSIDIAN : Theme.R_HUD;
+            int corners = (up == 0 ? Theme.TL | Theme.TR : 0) | (down == 0 ? Theme.BL | Theme.BR : 0);
+            Theme.round(ctx, 0, y1, w, y2, Theme.hudFill(), r, corners);
+            if (up == 0) {
+                if (obsidian) obsidianRim(ctx, r, 0, w - r, o);
+                else if (!"Solid".equals(Theme.hudStyle)) Theme.fadeLine(ctx, r, 0, w - r, Theme.alpha(Theme.RED | 0xFF000000, Math.max(0.35f, o)));
+            }
+        } finally {
+            m.popMatrix();
+        }
+    }
+
     /** The Obsidian plate's specular top rim: one device pixel of white at 6%, between the rounded corners. */
     public static void obsidianRim(GuiGraphics ctx, int x1, int y, int x2, float opacity) {
         if (x2 <= x1) return;

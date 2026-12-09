@@ -170,6 +170,65 @@ public final class HudFlow {
             el.layoutDy = el.flowDy = dy;
         }
         placed = n;
+        joins(n);
+    }
+
+    /** Join Stacked Widgets (Client Settings): whether it is on. */
+    private static boolean joinOn() {
+        var mods = net.evadeclient.EvadeClient.modules;
+        var cs = mods == null ? null : mods.get(net.evadeclient.module.client.ClientSettings.class);
+        return cs != null && cs.joinHud.get();
+    }
+
+    /**
+     * Join Stacked Widgets: text chips with a background in one column (same edge, same width and scale, same joinable
+     * Background Style and opacity, at most {@link #JOIN_GAP} units apart) share one panel. Each one reaches half the
+     * gap towards its neighbour; positions don't change. Off: every widget keeps its own box.
+     */
+    private static void joins(int n) {
+        for (int i = 0; i < n; i++) { HudElementModule e = SHOWN.get(i); e.joinUp = e.joinDown = e.joinColumn = 0; }
+        if (!joinOn()) return;
+        Integer[] order = new Integer[n];
+        for (int i = 0; i < n; i++) order[i] = i;
+        java.util.Arrays.sort(order, java.util.Comparator.comparingInt(i -> ry[i]));
+        boolean[] hasAbove = new boolean[n];
+        int[] below = new int[n];
+        java.util.Arrays.fill(below, -1);
+        for (int a = 0; a < n; a++) {
+            int i = order[a];
+            if (!joinable(SHOWN.get(i))) continue;
+            for (int b = a + 1; b < n; b++) {
+                int j = order[b];
+                int gap = ry[j] - (ry[i] + rh[i]);
+                if (gap > JOIN_GAP) break;
+                if (gap < 0 || hasAbove[j] || !joinable(SHOWN.get(j)) || !sameColumn(i, j)) continue;
+                below[i] = j;
+                hasAbove[j] = true;
+                HudElementModule up = SHOWN.get(i), down = SHOWN.get(j);
+                up.joinDown = gap / 2;
+                down.joinUp = gap - gap / 2;
+                break;
+            }
+        }
+        for (int i = 0; i < n; i++) {
+            if (hasAbove[i] || below[i] < 0) continue;
+            int last = i;
+            while (below[last] >= 0) last = below[last];
+            SHOWN.get(i).joinColumn = ry[last] + rh[last] - ry[i];
+        }
+    }
+
+    /** Units apart that still join (the push-apart gap is 4; stacks and snapping leave 2 to 6). */
+    static final int JOIN_GAP = 8;
+
+    private static boolean joinable(HudElementModule el) {
+        return chip(el) && net.evadeclient.hud.HudDraw.joinable(el.backgroundStyle.get());
+    }
+
+    private static boolean sameColumn(int i, int j) {
+        HudElementModule a = SHOWN.get(i), b = SHOWN.get(j);
+        return rx[i] == rx[j] && rw[i] == rw[j] && a.scale.getFloat() == b.scale.getFloat()
+                && a.backgroundStyle.get().equals(b.backgroundStyle.get()) && a.opacity.getFloat() == b.opacity.getFloat();
     }
 
     /**

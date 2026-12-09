@@ -271,7 +271,10 @@ public abstract class TextHudModule extends HudElementModule {
     private void draw(GuiGraphics ctx, int left, int top, List<Component> lines, int[] widths, int lead) {
         if (lines.isEmpty()) { empty = true; return; }
         var tr = mc.font;
-        if (background.get()) Theme.hudBox(ctx, left, top, width, height);
+        if (background.get()) {
+            if (joinUp > 0 || joinDown > 0 || joinColumn > 0) net.evadeclient.hud.HudDraw.joinedPanel(ctx, left, top, width, height, scale.getFloat(), joinUp, joinDown, joinColumn);
+            else Theme.hudBox(ctx, left, top, width, height);
+        }
         drawLeading(ctx, left + 3, top + 2, height - 4);
         int extra = Math.max(0, extraHeight());
         int textH = lines.size() * 10 + 4 + extra + gaps(lines.size());

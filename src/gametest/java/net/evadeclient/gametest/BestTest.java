@@ -28,6 +28,7 @@ final class BestTest {
         editorSize(ctx);
         chatSearch(ctx);
         requestPopups(ctx);
+        joinedHud(ctx);
     }
 
     /** With the menu open, toasts sit in the bottom-right of the window, clear of its title and header. */
@@ -369,5 +370,68 @@ final class BestTest {
         ctx.waitTicks(12);
         ctx.takeScreenshot("best-request-popup");
         ctx.runOnClient(c -> net.evadeclient.util.Notifications.clear());
+    }
+
+    /** Round 6: Join Stacked Widgets turns a column of text chips into one panel; off, each keeps its own box. */
+    private static void joinedHud(ClientGameTestContext ctx) {
+        String before = ctx.computeOnClient(c -> net.evadeclient.hud.HudLayout.snapshot());
+        java.util.List<Object[]> kept = new java.util.ArrayList<>();
+        var cs = EvadeClient.modules.get(net.evadeclient.module.client.ClientSettings.class);
+        Class<?>[] kinds = {net.evadeclient.module.hud.FpsHud.class, net.evadeclient.module.hud.PingHud.class, net.evadeclient.module.hud.MemoryHud.class};
+        ctx.runOnClient(c -> {
+            c.setScreen(null);
+            int y = 40;
+            for (Class<?> k : kinds) {
+                var el = (net.evadeclient.module.HudElementModule) EvadeClient.modules.get((Class) k);
+                kept.add(new Object[]{el, el.isEnabled(), el.background.get(), el.backgroundStyle.get()});
+                el.setEnabled(true);
+                el.background.set(true);
+                el.backgroundStyle.set("Evade");
+                el.x = 6; el.y = y;
+                y += 20;
+            }
+            cs.joinHud.set(false);
+            net.evadeclient.hud.HudFlow.invalidate();
+        });
+        ctx.waitTicks(10);
+        ctx.takeScreenshot("best-hud-separate");
+        String off = ctx.computeOnClient(c -> {
+            StringBuilder b = new StringBuilder();
+            for (Class<?> k : kinds) { var el = (net.evadeclient.module.HudElementModule) EvadeClient.modules.get((Class) k); b.append(el.joinUp + el.joinDown + el.joinColumn); }
+            return b.toString();
+        });
+        ctx.runOnClient(c -> { cs.joinHud.set(true); net.evadeclient.hud.HudFlow.invalidate(); });
+        ctx.waitTicks(10);
+        ctx.takeScreenshot("best-hud-joined");
+        String on = ctx.computeOnClient(c -> {
+            var a = (net.evadeclient.module.HudElementModule) EvadeClient.modules.get((Class) kinds[0]);
+            var b = (net.evadeclient.module.HudElementModule) EvadeClient.modules.get((Class) kinds[1]);
+            var d = (net.evadeclient.module.HudElementModule) EvadeClient.modules.get((Class) kinds[2]);
+            boolean top = a.joinUp == 0 && a.joinDown > 0 && a.joinColumn > 0;
+            boolean mid = b.joinUp > 0 && b.joinDown > 0 && b.joinColumn == 0;
+            boolean last = d.joinUp > 0 && d.joinDown == 0 && d.joinColumn == 0;
+            return top + " " + mid + " " + last + " column=" + a.joinColumn + " " + a.joinDown + "/" + b.joinUp + " " + b.joinDown + "/" + d.joinUp;
+        });
+        // A Glass widget doesn't join (its rim would show a seam): the column stops above it.
+        String glass = ctx.computeOnClient(c -> {
+            var d = (net.evadeclient.module.HudElementModule) EvadeClient.modules.get((Class) kinds[2]);
+            d.backgroundStyle.set("Glass");
+            net.evadeclient.hud.HudFlow.invalidate();
+            return "";
+        });
+        ctx.waitTicks(3);
+        glass = ctx.computeOnClient(c -> {
+            var b = (net.evadeclient.module.HudElementModule) EvadeClient.modules.get((Class) kinds[1]);
+            var d = (net.evadeclient.module.HudElementModule) EvadeClient.modules.get((Class) kinds[2]);
+            return (b.joinDown == 0 && d.joinUp == 0) + "";
+        });
+        ctx.runOnClient(c -> { cs.joinHud.set(false); net.evadeclient.hud.HudLayout.restore(before);
+            for (Object[] k : kept) {
+                var el = (net.evadeclient.module.HudElementModule) k[0];
+                el.setEnabled((Boolean) k[1]); el.background.set((Boolean) k[2]); el.backgroundStyle.set((String) k[3]);
+            }
+            net.evadeclient.hud.HudFlow.invalidate(); });
+        check(off.equals("000") && on.startsWith("true true true") && glass.equals("true"),
+                "Join Stacked Widgets: a column of chips joins into one panel (top draws the shadow), off keeps boxes, Glass doesn't join (off=" + off + " on=" + on + " glass=" + glass + ")");
     }
 }
