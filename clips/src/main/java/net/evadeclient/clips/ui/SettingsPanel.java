@@ -85,6 +85,7 @@ public final class SettingsPanel extends JPanel {
         place(hotkeyNote, 2, 8);
         row("Save replay", hotkey("Save replay", () -> s.hotkeySaveClip, v -> s.hotkeySaveClip = v));
         row("Start / stop recording", hotkey("Start / stop recording", () -> s.hotkeyRecord, v -> s.hotkeyRecord = v));
+        row("Pause / resume recording", optionalHotkey("Pause / resume recording", () -> s.hotkeyPauseRecord, v -> s.hotkeyPauseRecord = v));
         row("Add marker", hotkey("Add marker", () -> s.hotkeyMarker, v -> s.hotkeyMarker = v));
         row("Save a longer replay", optionalHotkey("Save a longer replay", () -> s.hotkeySaveLong, v -> s.hotkeySaveLong = v));
         row("Screenshot", optionalHotkey("Screenshot", () -> s.hotkeyScreenshot, v -> s.hotkeyScreenshot = v));
@@ -100,6 +101,8 @@ public final class SettingsPanel extends JPanel {
         section("Behavior");
         check("Turn on instant replay when Minecraft starts, off when it closes (no cost while you're not playing)", s.autoReplayForGames,
                 v -> { s.autoReplayForGames = v; app.applyReplaySettings(); });
+        check("Record every session in full, from when Minecraft opens until it closes (starts with your next session)",
+                s.autoRecordSessions, v -> s.autoRecordSessions = v);
         note("Evade Clips records Minecraft with Evade Client, and only while it's open.");
         check("Find highlights in new recordings automatically (kills and wins from Evade Client, plus the loudest moments)", s.autoHighlights, v -> s.autoHighlights = v);
         check("Play a sound when a clip is saved", s.playSound, v -> s.playSound = v);

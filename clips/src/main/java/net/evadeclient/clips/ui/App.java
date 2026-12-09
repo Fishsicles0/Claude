@@ -87,6 +87,7 @@ public final class App {
         library.onNotice(this::notify);
         engine = new CaptureEngine(settings, library);
         engine.onStatus(s -> status = s);
+        engine.onDiskFull(msg -> notify("Clips drive is full", msg, true));
         autoClipper = new net.evadeclient.clips.events.AutoClipper((secs, title, game, tags) -> {
             if (!engine.isLive()) return;
             saveClipNow(secs, 0, title, game, tags);
@@ -223,6 +224,9 @@ public final class App {
                         engine.start();
                         autoStarted = true;
                         notify(game + " detected", "Instant replay is on · " + settings.hotkeySaveClip + " saves a clip", false);
+                        autoRecordSession();
+                    } else if (settings.autoRecordSessions && !engine.isRecording() && Ffmpeg.available()) {
+                        autoRecordSession();
                     } else if (engine.isLive() && !engine.isRecording() && Ffmpeg.WINDOWS && settings.recordSystemAudio
                             && settings.gameAudioSeparate && settings.systemAudioDevice.isBlank()) {
                         // capture was already on: restart it once so the game's sound gets its own track
@@ -244,6 +248,20 @@ public final class App {
             else if (!wantLive && live.running()) live.stop();
             try { Thread.sleep(3000); } catch (InterruptedException e) { return; }
         }
+    }
+
+    /** "Record every session": starts a full recording as soon as Minecraft is captured (stopped when it closes). */
+    private void autoRecordSession() {
+        if (!settings.autoRecordSessions || engine.isRecording()) return;
+        Thread t = new Thread(() -> {
+            try {
+                startRecording(null);
+            } catch (Exception e) {
+                notify("Couldn't record this session", e.getMessage(), true);
+            }
+        }, "session-record");
+        t.setDaemon(true);
+        t.start();
     }
 
     /**
@@ -303,6 +321,8 @@ public final class App {
             if (!hotkeys.bind(settings.hotkeySaveClip, () -> saveClip(0, null, null, null))) failed.add("Save replay (" + settings.hotkeySaveClip + ")");
             if (!hotkeys.bind(settings.hotkeyRecord, this::toggleRecording)) failed.add("Start / stop recording (" + settings.hotkeyRecord + ")");
             if (!hotkeys.bind(settings.hotkeyMarker, this::marker)) failed.add("Add marker (" + settings.hotkeyMarker + ")");
+            if (!settings.hotkeyPauseRecord.isBlank() && !hotkeys.bind(settings.hotkeyPauseRecord, this::togglePause))
+                failed.add("Pause / resume recording (" + settings.hotkeyPauseRecord + ")");
             if (!settings.hotkeySaveLong.isBlank() && !hotkeys.bind(settings.hotkeySaveLong, () -> saveClip(settings.replayLongSeconds, null, null, null)))
                 failed.add("Save a longer replay (" + settings.hotkeySaveLong + ")");
             if (!settings.hotkeyScreenshot.isBlank() && !hotkeys.bind(settings.hotkeyScreenshot, this::screenshotNow))
@@ -396,6 +416,11 @@ public final class App {
                 }
                 @Override public Map<String, Object> record(String action, String game) throws Exception {
                     boolean rec = engine.isRecording();
+                    if (action.equals("pause") || action.equals("resume")) {
+                        if (!rec) return Map.of("ok", false, "error", "Not recording");
+                        boolean done = action.equals("pause") ? engine.pauseRecording() : engine.resumeRecording();
+                        return Map.of("ok", true, "recording", true, "paused", engine.isRecordingPaused(), "changed", done);
+                    }
                     if (action.equals("start") || (action.equals("toggle") && !rec)) { startRecording(game); return Map.of("ok", true, "recording", true); }
                     Clip c = stopRecordingNow();
                     return c == null ? Map.of("ok", true, "recording", false) : Map.of("ok", true, "recording", false, "id", c.id);
@@ -550,6 +575,21 @@ public final class App {
         }, "record-toggle").start();
     }
 
+    /** Pauses a running recording, or resumes a paused one (off the UI thread: pausing waits for the segment). */
+    public void togglePause() {
+        if (!engine.isRecording()) { notify("Not recording", "Press " + settings.hotkeyRecord + " to start a recording", false); return; }
+        new Thread(() -> {
+            try {
+                if (engine.isRecordingPaused()) {
+                    if (engine.resumeRecording()) notify("Recording resumed", null, false);
+                } else if (engine.pauseRecording()) {
+                    notify("Recording paused", (settings.hotkeyPauseRecord.isBlank() ? "Resume on the Record page" : "Press " + settings.hotkeyPauseRecord + " to resume")
+                            + " · instant replay keeps running", false);
+                }
+            } catch (Exception e) { notify("Couldn't pause the recording", e.getMessage(), true); }
+        }, "record-pause").start();
+    }
+
     public void startRecording(String game) throws Exception {
         if (!minecraftRunning()) throw new Exception(NEED_MINECRAFT);
         // A recording needs capture running: start it (or give it its retries) and say why if it can't, instead of
@@ -567,7 +607,8 @@ public final class App {
             }
         }
         engine.startRecording(gameFor(game));
-        notify("Recording", "Press " + settings.hotkeyRecord + " to stop", false);
+        notify("Recording", "Press " + settings.hotkeyRecord + " to stop"
+                + (settings.hotkeyPauseRecord.isBlank() ? "" : ", " + settings.hotkeyPauseRecord + " to pause"), false);
     }
 
     public Clip stopRecordingNow() throws Exception {

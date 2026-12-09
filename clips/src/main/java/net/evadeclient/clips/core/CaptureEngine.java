@@ -215,6 +215,11 @@ public final class CaptureEngine {
     /** Start of the part being written now (later than recordingStartWall after the recording encoder stopped). */
     private long partStartWall;
     private final List<Part> parts = new ArrayList<>();
+    /** The recording is paused: nothing is added to it until it resumes (each stretch becomes its own part). */
+    private boolean recordingPaused;
+    private long pausedSinceWall;
+    /** Total time the recording spent paused, so its clock shows only recorded time. */
+    private long pausedTotalMs;
     private final List<Double> recordingMarkers = new ArrayList<>();
     private String recordingGame;
     /** Wall-clock marker presses, for markers inside saved replays. */
@@ -267,7 +272,7 @@ public final class CaptureEngine {
     private void launch(String enc, CaptureSource.Window title, CaptureSource.Inputs in) throws IOException {
         // A recording made from the buffer keeps everything the previous ffmpeg finished (and the piece it was
         // writing) before the folder is cleared.
-        if (recording && recProcess == null && bufferDir != null) {
+        if (recording && recProcess == null && !recordingPaused && bufferDir != null) {
             try { readSegmentList(); } catch (IOException ignored) {}
             appendToRecording(true);
             nextSegmentIndex = Math.max(nextSegmentIndex, recordNextIndex);
@@ -751,9 +756,10 @@ public final class CaptureEngine {
                     catchUp(now);
                 }
                 if (state == State.LIVE && now - liveSince > 60_000) stallRestarts = 0;
-                if (recording && !recordingStopping) checkRecordingEncoder(now);
-                if (recording && recProcess == null) appendToRecording(false);
+                if (recording && !recordingStopping && !recordingPaused) checkRecordingEncoder(now);
+                if (recording && recProcess == null && !recordingPaused) appendToRecording(false);
                 prune();
+                checkDisk(now);
                 updateMessage(now);
             }
         } catch (Exception e) {
@@ -1204,7 +1210,7 @@ public final class CaptureEngine {
         double newest = segments.get(segments.size() - 1).end;
         // A recording from the buffer needs every segment it hasn't copied yet; one with its own encoder needs
         // them only until that encoder is known to work.
-        boolean recordingNeedsBuffer = recording && (recProcess == null || !recVerified);
+        boolean recordingNeedsBuffer = recording && !recordingPaused && (recProcess == null || !recVerified);
         while (!segments.isEmpty()) {
             Segment s = segments.get(0);
             if (newest - s.end < keep) break;
@@ -1236,10 +1242,78 @@ public final class CaptureEngine {
         Status s;
         synchronized (this) {
             s = new Status(state, recording, buffered(),
-                    recording ? (System.currentTimeMillis() - recordingStartWall) / 1000.0 : 0, message, encoder, failureLog);
+                    recording ? recordedMs(System.currentTimeMillis()) / 1000.0 : 0, message, encoder, failureLog);
         }
         for (Consumer<Status> l : listeners) {
             try { l.accept(s); } catch (Exception e) { System.err.println("[clips] status listener: " + e); }
+        }
+    }
+
+    // ------------------------------------------------------------------ disk space
+
+    /** Below this much free space a recording is stopped and saved (so it's never cut off by a full disk). */
+    static final long DISK_STOP_RECORDING = 1_000_000_000L;
+    /** Below this, capture itself stops (the replay buffer needs room too). */
+    static final long DISK_STOP_CAPTURE = 400_000_000L;
+    /** Below this, a warning is shown while capturing. */
+    static final long DISK_WARN = 3_000_000_000L;
+    /** Self-test: pretend this much space is free (-1 = ask the drive). */
+    public static volatile long testFreeBytes = -1;
+    private long diskCheckAt;
+    private boolean diskStopping;
+    private Consumer<String> diskListener = m -> {};
+
+    /** Told (on a background thread) when a full disk stopped the recording or capture, with what to do. */
+    public void onDiskFull(Consumer<String> l) { diskListener = l == null ? m -> {} : l; }
+
+    /** Free space on the drive the clips go to, or -1 if it can't be read. */
+    public long freeBytes() {
+        if (testFreeBytes >= 0) return testFreeBytes;
+        try {
+            Path p = library.root();
+            while (p != null && !Files.exists(p)) p = p.getParent();
+            return p == null ? -1 : Files.getFileStore(p).getUsableSpace();
+        } catch (IOException | RuntimeException e) {
+            return -1;
+        }
+    }
+
+    /**
+     * Every 5 s while capturing: a disk that's filling up gets a warning, then the recording is stopped and saved
+     * while there's still room to finish its MP4, then capture stops. A full disk otherwise ends a recording with
+     * a cut-off file and leaves ffmpeg failing over and over.
+     */
+    private void checkDisk(long now) {
+        if (now < diskCheckAt || diskStopping) return;
+        diskCheckAt = now + 5000;
+        long free = freeBytes();
+        if (free < 0) return;
+        String left = String.format("%.1f GB", free / 1e9);
+        boolean stopRec = recording && !recordingStopping && free < DISK_STOP_RECORDING;
+        boolean stopCap = free < DISK_STOP_CAPTURE;
+        if (stopRec || stopCap) {
+            diskStopping = true;
+            String what = stopCap ? "Capture stopped" : "Recording stopped and saved";
+            String msg = what + ": only " + left + " free on the clips drive. Free up space or pick another folder in Settings.";
+            System.err.println("[clips] " + msg);
+            Thread t = new Thread(() -> {
+                try {
+                    if (stopCap) stop(); else stopRecording();
+                } catch (Exception e) {
+                    System.err.println("[clips] stopping for disk space: " + e.getMessage());
+                } finally {
+                    synchronized (CaptureEngine.this) {
+                        diskStopping = false;
+                        if (!stopCap) notice(msg, 30_000);
+                    }
+                    fire();
+                    diskListener.accept(msg);
+                }
+            }, "clips-disk-full");
+            t.setDaemon(true);
+            t.start();
+        } else if (free < DISK_WARN && (message.isEmpty() || now >= noticeUntil)) {
+            notice("Only " + left + " free on the clips drive" + (recording ? ": the recording will be stopped and saved below 1 GB" : ""), 10_000);
         }
     }
 
@@ -1404,6 +1478,21 @@ public final class CaptureEngine {
         Files.createDirectories(dir);
         recordingTs = Library.unique(dir, Library.stampName(recordingGame, "ts"));
         parts.clear();
+        recordingPaused = false;
+        pausedTotalMs = 0;
+        startPartWriter();
+        recordingStartWall = partStartWall = System.currentTimeMillis();
+        recordingMarkers.clear();
+        recordingLabels.clear();
+        recording = true;
+        fire();
+    }
+
+    /**
+     * Starts writing {@code recordingTs}: with the recording's own encoder when it has its own bitrate, otherwise
+     * from the replay buffer, beginning with the segment being written right now.
+     */
+    private void startPartWriter() throws IOException {
         recVerified = false;
         if (settings.recordBitrateMbps > 0 && settings.recordBitrateMbps != settings.replayBitrateMbps) {
             // Recordings have their own bitrate: a second encode writes the recording directly (crash-safe TS).
@@ -1419,13 +1508,75 @@ public final class CaptureEngine {
         } else {
             Files.createFile(recordingTs);
         }
-        // Start with the segment being written right now.
         recordStartIndex = recordNextIndex = nextSegmentIndex;
-        recordingStartWall = partStartWall = System.currentTimeMillis();
-        recordingMarkers.clear();
-        recordingLabels.clear();
-        recording = true;
+    }
+
+    /** Recorded time so far, leaving out time spent paused. */
+    private long recordedMs(long now) {
+        if (!recording) return 0;
+        long paused = pausedTotalMs + (recordingPaused ? now - pausedSinceWall : 0);
+        return Math.max(0, now - recordingStartWall - paused);
+    }
+
+    /** Seconds recorded so far, leaving out time spent paused (0 when not recording). */
+    public synchronized double recordingSeconds() { return recordedMs(System.currentTimeMillis()) / 1000.0; }
+
+    public synchronized boolean isRecordingPaused() { return recording && recordingPaused; }
+
+    /**
+     * Pauses the recording: what's recorded so far is kept, and nothing more goes in until {@link #resumeRecording}.
+     * The replay buffer keeps running. Takes up to a second (the segment in progress is finished first, so
+     * nothing up to the press is lost). Returns false when there's no recording or it's already paused.
+     */
+    public boolean pauseRecording() throws IOException {
+        Process own;
+        synchronized (this) {
+            if (!recording || recordingStopping || recordingPaused) return false;
+            recordingPaused = true; // the janitor stops adding segments right away
+            pausedSinceWall = System.currentTimeMillis();
+            own = recProcess;
+        }
+        boolean fromBuffer = own == null;
+        if (own != null) {
+            quit(own);
+            synchronized (this) {
+                deletePid(RECORD_PID);
+                if (recProcess == own) recProcess = null;
+                if (!recVerified && size(recordingTs) == 0) {
+                    // its encoder never wrote anything: this stretch comes from the buffer instead
+                    fromBuffer = true;
+                    recordNextIndex = recordStartIndex;
+                }
+            }
+        }
+        if (fromBuffer) awaitNextSegment(); // the press lands inside a finished segment
+        synchronized (this) {
+            if (!recording) return false;
+            if (fromBuffer && process != null) {
+                readSegmentList();
+                boolean alive = process.isAlive();
+                appendToRecording(!alive);
+            }
+            parts.add(new Part(recordingTs, partStartWall));
+            recordingTs = Library.unique(recordingTs.getParent(), Library.stampName(recordingGame, "ts"));
+            Files.createFile(recordingTs); // stays empty (and is dropped) if the recording is stopped while paused
+        }
         fire();
+        return true;
+    }
+
+    /** Resumes a paused recording in a new part; the parts are joined into one clip when it stops. */
+    public synchronized boolean resumeRecording() throws IOException {
+        if (!recording || recordingStopping || !recordingPaused) return false;
+        if (process != null) readSegmentList();
+        Files.deleteIfExists(recordingTs);
+        long now = System.currentTimeMillis();
+        startPartWriter();
+        partStartWall = now;
+        pausedTotalMs += now - pausedSinceWall;
+        recordingPaused = false;
+        fire();
+        return true;
     }
 
     /** Appends finished segments (and with {@code finish}, the one in progress) to the recording file. */
@@ -1463,7 +1614,9 @@ public final class CaptureEngine {
         List<Finished> files;
         String game;
         try {
-            boolean fromBuffer = own == null;
+            boolean paused;
+            synchronized (this) { paused = recordingPaused; }
+            boolean fromBuffer = own == null && !paused;
             if (own != null) {
                 // recProcess stays set until the end, so nothing copies buffer segments into its file meanwhile.
                 quit(own);
@@ -1490,6 +1643,7 @@ public final class CaptureEngine {
                 files = finishedFiles();
                 game = recordingGame;
                 recording = false;
+                recordingPaused = false;
                 parts.clear();
             }
         } finally {
@@ -1628,7 +1782,7 @@ public final class CaptureEngine {
         while (markerNames.containsKey(now) || markerWalls.contains(now)) now++;
         markerWalls.add(now);
         if (label != null && !label.isBlank()) markerNames.put(now, label);
-        if (recording) {
+        if (recording && !recordingPaused) {
             double t = (now - recordingStartWall) / 1000.0;
             recordingMarkers.add(t);
             if (label != null && !label.isBlank()) recordingLabels.put(t, label);

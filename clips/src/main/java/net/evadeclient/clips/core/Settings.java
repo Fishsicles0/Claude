@@ -94,6 +94,8 @@ public final class Settings {
     public boolean autoHighlights = true;
     /** Start instant replay when Minecraft starts and stop it when Minecraft closes: zero cost when not playing. */
     public boolean autoReplayForGames = true;
+    /** Records every Minecraft session in full, from the moment it opens until it closes (off by default). */
+    public boolean autoRecordSessions = false;
 
     /** Say "clip that" / "start recording" / "mark that". Recognised offline on this PC. */
     public boolean voiceCommands = false;
@@ -102,6 +104,8 @@ public final class Settings {
     public String hotkeySaveClip = "F8";
     public String hotkeyRecord = "F9";
     public String hotkeyMarker = "F7";
+    /** Pauses / resumes a running recording (the paused stretch is left out; replay keeps running). */
+    public String hotkeyPauseRecord = "Shift+F9";
 
     // behaviour
     public boolean playSound = true;

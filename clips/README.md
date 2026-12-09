@@ -50,6 +50,12 @@ can save clips to it.
   replay is a file copy that finishes instantly. While you play, saves never re-encode or stutter.
 - **Replay and recording at the same time.** Starting a recording never restarts capture, so the replay buffer
   keeps running and a replay can be saved in the middle of a recording.
+- **Pause a recording.** **Shift+F9** (or *Pause* on the Record page) leaves a stretch out of a full recording;
+  the parts become one clip and markers stay in place. Instant replay keeps running while paused.
+- **Record every session (optional).** Turn it on in Settings and each Minecraft session is recorded in full,
+  saved when the game closes.
+- **A full disk never ruins a recording.** Below 3 GB free you get a warning; below 1 GB the recording is
+  stopped and saved while there's still room to finish it; below 400 MB capture stops.
 - **Recordings survive crashes.** A recording is written as you play and is playable at every moment. On stop
   it's converted to MP4.
 - **Post-roll.** "Save the last 30 s **+5 s after**", so the clip shows what happened after you pressed the key.
@@ -88,6 +94,7 @@ can save clips to it.
 |---|---|
 | Save the last 30 s | **F8** (anywhere, even in fullscreen games) |
 | Start / stop recording | **F9** |
+| Pause / resume a recording | **Shift+F9** |
 | Drop a marker | **F7** |
 
 The editor is keyboard-first: **Space** play/pause, **←/→** frame step (Shift: 5 s), **J/L** ±2 s, **S** split,
@@ -108,6 +115,7 @@ gets 403. `/status` and `/open` answer everyone, so a second copy of the app fin
 GET  /status
 POST /clip?seconds=30&after=5&title=Ace&game=Minecraft&tag=ace&client=evade
 POST /record/start?client=evade   POST /record/stop?client=evade   POST /record/toggle?client=evade
+POST /record/pause?client=evade   POST /record/resume?client=evade
 POST /marker?label=Kill&client=evade
 POST /import?path=<file>&title=...&client=evade   (a replay render from Evade Client)
 POST /open[?clip=<id>|last]

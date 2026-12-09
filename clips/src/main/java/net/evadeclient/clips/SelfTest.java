@@ -38,6 +38,77 @@ final class SelfTest {
         return new SelfTest().go(dir);
     }
 
+    /**
+     * Pause / resume: the paused stretch is left out of the recording (one clip, joined), markers pressed while
+     * paused are dropped, the clock stops while paused, and it works with the recording's own encoder too.
+     */
+    private void pauseTests(CaptureEngine engine, Settings s, Library lib) throws Exception {
+        double savedRate = s.recordBitrateMbps;
+        try {
+            for (int own = 0; own < 2; own++) {
+                s.recordBitrateMbps = own == 1 ? Math.max(1, s.replayBitrateMbps) + 3 : 0;
+                String mode = own == 1 ? "own encoder" : "from the buffer";
+                int before = lib.all().size();
+                engine.startRecording("Minecraft");
+                Thread.sleep(2600);
+                engine.addMarker("A");
+                Thread.sleep(400);
+                boolean paused = engine.pauseRecording();
+                double clockAtPause = engine.isRecordingPaused() ? engine.recordingSeconds() : -1;
+                engine.addMarker("Gap");
+                Thread.sleep(4000);
+                double clockLater = engine.recordingSeconds();
+                boolean resumed = engine.resumeRecording();
+                Thread.sleep(2600);
+                engine.addMarker("B");
+                Thread.sleep(400);
+                Clip rec = engine.stopRecording();
+                int added = lib.all().size() - before;
+                // 6 s recorded around a 4 s pause; segments are 1 s, so each stretch can carry ~1 s extra.
+                check(paused && resumed && rec != null && rec.duration >= 5.2 && rec.duration <= 8.6 && added == 1,
+                        String.format("pause leaves the paused part out (%s): 6 s recorded + 4 s paused → %.2f s, %d clip(s)", mode, rec == null ? 0 : rec.duration, added));
+                check(rec != null && rec.markers.size() == 2 && "A".equals(rec.label(rec.markers.get(0))) && "B".equals(rec.label(rec.markers.get(1)))
+                                && rec.markers.get(1) - rec.markers.get(0) > 1.8 && rec.markers.get(1) - rec.markers.get(0) < 4.6,
+                        "markers stay in place across a pause and one pressed while paused is dropped (" + mode + ": " + (rec == null ? "-" : rec.markerLabels) + ")");
+                check(clockAtPause > 2 && Math.abs(clockLater - clockAtPause) < 0.3,
+                        String.format("the recording clock stops while paused (%s: %.1f s → %.1f s after 4 s paused)", mode, clockAtPause, clockLater));
+            }
+            // Stopping while paused saves what was recorded before the pause.
+            s.recordBitrateMbps = 0;
+            engine.startRecording("Minecraft");
+            Thread.sleep(3000);
+            engine.pauseRecording();
+            Thread.sleep(1500);
+            Clip rec = engine.stopRecording();
+            check(rec != null && rec.duration >= 2.6 && rec.duration <= 5.2,
+                    String.format("stopping a paused recording saves what came before the pause (%.2f s for 3 s)", rec == null ? 0 : rec.duration));
+        } finally {
+            s.recordBitrateMbps = savedRate;
+        }
+    }
+
+    /** A filling disk: the recording is stopped and saved below 1 GB free, capture stops below 400 MB. */
+    private void diskTests(CaptureEngine engine, Library lib) throws Exception {
+        java.util.List<String> told = new java.util.concurrent.CopyOnWriteArrayList<>();
+        engine.onDiskFull(told::add);
+        try {
+            int before = lib.all().size();
+            engine.startRecording("Minecraft");
+            Thread.sleep(2500);
+            CaptureEngine.testFreeBytes = 800_000_000L;
+            boolean stopped = waitFor(() -> !engine.isRecording(), 12_000);
+            boolean saved = waitFor(() -> lib.all().size() == before + 1, 5_000);
+            check(stopped && saved && engine.isLive() && told.size() == 1 && told.get(0).contains("Recording stopped and saved"),
+                    "a nearly full disk stops and saves the recording while replay keeps running (" + (told.isEmpty() ? "no notice" : told.get(0)) + ")");
+            CaptureEngine.testFreeBytes = 300_000_000L;
+            boolean off = waitFor(() -> !engine.isLive() && told.size() >= 2, 15_000);
+            check(off && told.size() == 2 && told.get(1).contains("Capture stopped"), "an almost full disk stops capture (" + told + ")");
+        } finally {
+            CaptureEngine.testFreeBytes = -1;
+            engine.onDiskFull(null);
+        }
+    }
+
     private void check(boolean ok, String what) {
         System.out.println((ok ? "  PASS  " : "  FAIL  ") + what);
         if (ok) passed++; else failures.add(what);
@@ -254,6 +325,8 @@ final class SelfTest {
                 "recording kept its named marker (" + (rec == null ? "-" : rec.markerLabels) + ")");
         Clip afterRec = engine.saveReplay(3, null, null);
         check(afterRec != null, "replay buffer kept running during and after the recording");
+        diskTests(engine, lib);
+        pauseTests(engine, s, lib);
         engine.shutdown();
 
         // Thumbnails are made in the background.

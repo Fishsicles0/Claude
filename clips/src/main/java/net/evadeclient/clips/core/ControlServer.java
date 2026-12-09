@@ -75,7 +75,7 @@ public final class ControlServer {
             "Evade Clips only works with Evade Client. Save clips from Minecraft with Evade Client's Clips mod.");
 
     /** Endpoints only Evade Client may use (it sends {@code client=evade}). */
-    static final java.util.Set<String> EVADE_ONLY = java.util.Set.of("/clip", "/record/start", "/record/stop", "/record/toggle", "/marker", "/import", "/share");
+    static final java.util.Set<String> EVADE_ONLY = java.util.Set.of("/clip", "/record/start", "/record/stop", "/record/toggle", "/record/pause", "/record/resume", "/marker", "/import", "/share");
 
     private static final Gson GSON = new Gson();
     private HttpServer server;
@@ -115,7 +115,7 @@ public final class ControlServer {
                         send(ex, 200, h.clip(new ClipRequest(Math.max(0, parseInt(q.get("seconds"), 0)), q.containsKey("after") ? Math.max(0, parseInt(q.get("after"), 0)) : -1,
                                 q.get("title"), q.get("game"), q.get("tag"), auto, Math.max(0, parseInt(q.get("span"), 0)))));
                     }
-                    case "/record/start", "/record/stop", "/record/toggle" -> {
+                    case "/record/start", "/record/stop", "/record/toggle", "/record/pause", "/record/resume" -> {
                         if (!post) { send(ex, 405, Map.of("error", "use POST")); return; }
                         send(ex, 200, h.record(path.substring(8), q.get("game")));
                     }

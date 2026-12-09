@@ -1328,6 +1328,8 @@ public final class RecordPanel extends JPanel {
         final KeyButton marker = new KeyButton("Marker", Theme.icon(Theme.Glyph.BOOKMARK, 16, Theme.GOLD), false);
         /** The whole buffer in the editor, to find any moment of the last few minutes. */
         final JButton lookBack = Theme.button("Look back", Theme.icon(Theme.Glyph.FILM, 16, Theme.TEXT), false);
+        /** Shown in Look back's place while recording: leaves a stretch out of the recording. */
+        final KeyButton pause = new KeyButton("Pause", Theme.icon(Theme.Glyph.PAUSE, 16, Theme.TEXT), false);
         private boolean compact;
         private Rectangle detailsHit = new Rectangle();
         private boolean syncing;
@@ -1342,6 +1344,10 @@ public final class RecordPanel extends JPanel {
             record.addActionListener(e -> app.toggleRecording());
             marker.addActionListener(e -> app.marker());
             lookBack.addActionListener(e -> app.lookBack());
+            pause.addActionListener(e -> app.togglePause());
+            pause.setToolTipText("Pause the recording and leave this part out; instant replay keeps running");
+            pause.setVisible(false);
+            add(pause);
             lookBack.setToolTipText("Open everything in the replay buffer and pick any moment to keep");
             marker.setToolTipText("Bookmark this moment, to find it fast in the editor");
             for (JComponent c : List.of(replayToggle, save, record, marker, lookBack)) add(c);
@@ -1404,6 +1410,11 @@ public final class RecordPanel extends JPanel {
             marker.setKey(app.settings.hotkeyMarker);
             if (marker.isEnabled() != live) marker.setEnabled(live);
             if (lookBack.isEnabled() != live) lookBack.setEnabled(live);
+            boolean paused = app.engine.isRecordingPaused();
+            if (pause.isVisible() != st.recording()) pause.setVisible(st.recording());
+            if (lookBack.isVisible() == st.recording()) lookBack.setVisible(!st.recording());
+            text(pause, paused ? "Resume" : "Pause");
+            pause.setKey(app.settings.hotkeyPauseRecord);
             if (meters != live) { meters = live; setHeights(); revalidate(); if (getParent() != null) getParent().revalidate(); }
             if (pendingNote && !st.recording()) { pendingNote = false; restartNote.setText(" "); restartNote.setVisible(false); }
         }
@@ -1424,9 +1435,11 @@ public final class RecordPanel extends JPanel {
             if (rest >= 310) {
                 marker.setBounds(mx, y, 164, 48);
                 lookBack.setBounds(mx + 174, y, Math.min(140, rest - 174), 48);
+                pause.setBounds(mx + 174, y, Math.max(140, Math.min(190, rest - 174)), 48);
             } else {
                 marker.setBounds(x0, y + 58, 164, 40);
                 lookBack.setBounds(x0 + 174, y + 58, 140, 40);
+                pause.setBounds(x0 + 174, y + 58, 180, 40);
             }
         }
 
@@ -1471,7 +1484,7 @@ public final class RecordPanel extends JPanel {
             // centre: seconds ready, or the recording time
             String big = rec ? Theme.time(st.recordingSeconds()) : live ? Math.round(Math.min(st.bufferedSeconds(), app.settings.replaySeconds)) + "s"
                     : starting ? "…" : err ? "!" : "OFF";
-            String small = rec ? "RECORDING" : live ? "READY" : starting ? "STARTING" : err ? "STOPPED" : "REPLAY";
+            String small = rec ? (app.engine.isRecordingPaused() ? "PAUSED" : "RECORDING") : live ? "READY" : starting ? "STARTING" : err ? "STOPPED" : "REPLAY";
             g.setFont(Theme.interBold.deriveFont(big.length() > 4 ? 26f : 32f));
             g.setColor(live || rec ? Theme.TEXT : Theme.DIM);
             int bwid = g.getFontMetrics().stringWidth(big);
@@ -1491,7 +1504,7 @@ public final class RecordPanel extends JPanel {
             int textW = w - x0 - PAD - 70;
             g.setFont(Theme.interBold.deriveFont(22f));
             g.setColor(Theme.TEXT);
-            String head = rec ? "Recording" : live ? "Instant replay is on" : starting ? "Starting capture…" : err ? "Capture stopped"
+            String head = rec ? (app.engine.isRecordingPaused() ? "Recording paused" : "Recording") : live ? "Instant replay is on" : starting ? "Starting capture…" : err ? "Capture stopped"
                     : !app.minecraftRunning() ? "Waiting for Minecraft" : "Instant replay is off";
             g.drawString(LibraryPanel.ellipsize(g, head, textW), x0, ty);
             g.setFont(Theme.inter.deriveFont(13.5f));
@@ -1513,7 +1526,10 @@ public final class RecordPanel extends JPanel {
                 String sub;
                 if (!ffmpegOk) sub = app.ffmpegDownloading ? "Downloading the video engine… " + Math.round(app.ffmpegProgress * 100) + "%. Recording works as soon as it's done."
                         : "The video engine (ffmpeg) isn't installed yet. Open Clips in the launcher to download it.";
-                else if (rec) sub = "Press " + app.settings.hotkeyRecord + " to stop. Your clip appears in the Library right away.";
+                else if (rec && app.engine.isRecordingPaused()) sub = "Nothing is added while paused. Press "
+                        + (app.settings.hotkeyPauseRecord.isBlank() ? "Resume" : app.settings.hotkeyPauseRecord) + " to carry on, " + app.settings.hotkeyRecord + " to stop and save.";
+                else if (rec) sub = "Press " + app.settings.hotkeyRecord + " to stop" + (app.settings.hotkeyPauseRecord.isBlank() ? "" : ", " + app.settings.hotkeyPauseRecord + " to pause")
+                        + ". Your clip appears in the Library right away.";
                 else if (live) sub = "Press " + app.settings.hotkeySaveClip + " in game to save the last " + label(app.settings.replaySeconds) + "."
                         + (app.currentGame != null ? " Minecraft is being captured." : "");
                 else if (!app.minecraftRunning()) sub = App.NEED_MINECRAFT + (app.settings.autoReplayForGames && app.settings.replayEnabled
