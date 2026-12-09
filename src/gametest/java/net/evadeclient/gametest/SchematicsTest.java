@@ -499,7 +499,9 @@ public final class SchematicsTest {
             h.setEnabled(true);
             return h.textForTest();
         });
-        check(!hud.isEmpty() && hud.get(0).equals("Materials left: 15"), "Schematics: the HUD line shows materials left " + hud);
+        check(hud.size() >= 3 && hud.get(0).startsWith("house") && hud.get(0).endsWith("%") && hud.contains("Materials left: 15")
+                        && hud.stream().anyMatch(l -> l.startsWith("Stone: ")),
+                "Schematics: the HUD shows the name and built %, materials left and the top items " + hud);
     }
 
     private static void rotationAndMirror(ClientGameTestContext ctx) {
@@ -652,6 +654,7 @@ public final class SchematicsTest {
         ctx.waitTicks(3);
         ctx.takeScreenshot("schematics-placement");
         check(after.equals("true,true,true,true,true"), "Schematics placement screen: typed X + Enter, arrow keys, pasted x y z, a bad entry refused, Ctrl+Z (" + after + ")");
+        themeShots(ctx);
         ctx.runOnClient(c -> {
             String[] st = typed.split("\\|");
             mod().moveTo(new BlockPos(Integer.parseInt(st[0]), Integer.parseInt(st[1]), Integer.parseInt(st[2])));
@@ -659,6 +662,37 @@ public final class SchematicsTest {
         });
         ctx.waitTicks(2);
         ctx.runOnClient(c -> mod().verifyNow());
+    }
+
+    /** The Schematics screen and HUD in several colour themes (John: "it looks basic with my colors"). */
+    private static void themeShots(ClientGameTestContext ctx) {
+        ctx.runOnClient(c -> net.evadeclient.util.Notifications.clear());
+        String before = ctx.computeOnClient(c -> net.evadeclient.util.ThemeStudio.export(EvadeClient.modules.get(net.evadeclient.module.client.ClientSettings.class)));
+        String[][] themes = {
+                {"default", null},
+                {"blue-midnight", "EVTH1:Midnight,Blue,E11D2E,0,0,0"},
+                {"purple-oled", "EVTH1:OLED,Purple,E11D2E,0,0,0"},
+                {"green-custom", "EVTH1:Modern,Green,E11D2E,0B1A14,12261E,D8F5E6"},
+                {"gold-classic", "EVTH1:Classic,Gold,E11D2E,0,0,0"},
+        };
+        ctx.runOnClient(c -> {
+            EvadeClient.modules.get(SchematicMaterialsHud.class).setEnabled(true);
+            ((BooleanSetting) setting("Verifier")).set(true);
+        });
+        for (String[] t : themes) {
+            String err = ctx.computeOnClient(c -> t[1] == null ? null
+                    : net.evadeclient.util.ThemeStudio.importCode(EvadeClient.modules.get(net.evadeclient.module.client.ClientSettings.class), t[1]));
+            check(err == null, "Schematics theme shots: " + t[0] + " applies (" + err + ")");
+            ctx.runOnClient(c -> SchematicBrowserScreen.open(null));
+            ctx.waitTicks(8);
+            ctx.takeScreenshot("schematics-theme-" + t[0]);
+            ctx.runOnClient(c -> c.setScreen(null));
+            ctx.waitTicks(4);
+            ctx.takeScreenshot("schematics-hud-" + t[0]);
+        }
+        ctx.runOnClient(c -> net.evadeclient.util.ThemeStudio.importCode(EvadeClient.modules.get(net.evadeclient.module.client.ClientSettings.class), before));
+        ctx.runOnClient(c -> SchematicBrowserScreen.open(null));
+        ctx.waitTicks(3);
     }
 
     private static void saveSelection(ClientGameTestContext ctx, Path dir) {

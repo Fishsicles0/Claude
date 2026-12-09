@@ -3,6 +3,7 @@ package net.evadeclient.gui;
 import net.evadeclient.module.misc.Schematics;
 import net.evadeclient.schematic.Placement;
 import net.evadeclient.schematic.SchematicIO;
+import net.evadeclient.schematic.SchematicThumb;
 import net.evadeclient.util.Notifications;
 import net.evadeclient.gui.kit.Badge;
 import net.evadeclient.gui.kit.Button;
@@ -125,7 +126,7 @@ public final class SchematicBrowserScreen extends EvadePanelScreen {
 
     // ------------------------------------------------------------------ the loaded card
 
-    private static final int HEAD_H = 42, ROW = 50, AXIS_FIELD_W = 64, STEP = 24, GAP = 14;
+    private static final int HEAD_H = 96, ROW = 50, AXIS_FIELD_W = 64, STEP = 24, GAP = 14;
     private static final List<String> ROTATIONS = List.of("0°", "90°", "180°", "270°");
     private static final List<String> MIRRORS = List.of("None", "Front-back", "Left-right");
     private static final String[] AXES = {"X", "Y", "Z"};
@@ -182,12 +183,6 @@ public final class SchematicBrowserScreen extends EvadePanelScreen {
         }));
         out.add(new Cluster("VERIFIER", Toggle.MD_W, false, (x, by) ->
                 Toggle.draw(kit, "verify", x, by + 5, false, setting(m, "Verifier"), true, () -> toggle(m, "Verifier"))));
-        out.add(new Cluster(null, 120, false, (x, by) -> {
-            List<Materials.Entry> mats = m.materials();
-            int need = 0, placed = 0;
-            for (Materials.Entry e : mats) { need += e.needed(); placed += e.placed(); }
-            Progress.linear(kit, x, by - 14, 120, need == 0 ? 0f : placed / (float) need, "Built");
-        }));
         return out;
     }
 
@@ -214,46 +209,76 @@ public final class SchematicBrowserScreen extends EvadePanelScreen {
         return HEAD_H + rows * ROW + 4;
     }
 
-    /** The loaded schematic: an e3 card with its facts, then exact position, turn, mirror and the view tools. */
+    /** The loaded schematic: map, name and facts, stat tiles and the build ring; then position, turn and view tools. */
     private void renderLoaded(GuiGraphics ctx, Schematics m, int y, int h, int mx, int my) {
         Placement p = m.placement();
         int x1 = cx, x2 = cx + cw, y2 = y + h;
         Paint.surface(ctx, x1, y, x2, y2, Tokens.R_MD, Tokens.E3, 0, kit.mx - x1);
-        Paint.hgradient(ctx, x1, y, x1 + cw * 0.4f, y2, Tokens.R_MD, Theme.alpha(Tokens.ACCENT_SURFACE, 0.15f), Theme.alpha(Tokens.ACCENT_SURFACE, 0f));
-        // Head: icon tile, name, facts; Undo / Redo, Materials, Unload on the right.
-        int tx = x1 + 14;
-        float l1 = y + 20;
-        Paint.rect(ctx, tx, l1 - 12, tx + 24, l1 + 12, Tokens.R_XS, Tokens.N250);
-        Icons.draw(ctx, "schematic", tx + 5, Math.round(l1 - 7), 14, Tokens.N900);
-        tx += 24 + Tokens.S4;
-        int ux = button("unload", "Unload", "close", x2 - 10, Math.round(l1 - 10), GHOST_DANGER, b -> m.unload());
+        // The accent light from the left over the head only, and a soft accent glow behind the map.
+        Paint.hgradient(ctx, x1, y, x1 + cw * 0.55f, y + HEAD_H, Tokens.R_MD, Theme.alpha(Tokens.ACCENT_SURFACE, 0.30f), Theme.alpha(Tokens.ACCENT_SURFACE, 0f));
+        int mapX = x1 + 14, mapY = y + 14, map = HEAD_H - 28;
+        drawMap(ctx, m, p, mapX, mapY, map, mx, my);
+
+        // Top right: Undo / Redo, Materials, Unload.
+        int by = y + 12;
+        int ux = button("unload", "Unload", "close", x2 - 10, by, GHOST_DANGER, b -> m.unload());
         int mw = Button.width(kit, "Materials", Button.Size.SM, "list", false);
         int mxl = ux - Tokens.S2 - mw;
-        drawButton("mats", "Materials", "list", mxl, Math.round(l1 - 10), mw, Button.Size.SM, SECONDARY, true, b -> MaterialListScreen.open(this));
+        drawButton("mats", "Materials", "list", mxl, by, mw, Button.Size.SM, SECONDARY, true, b -> MaterialListScreen.open(this));
         int rx = mxl - Tokens.S3 - 24;
-        glyphButton("redo", rx, Math.round(l1 - 12), 24, "redo", "Redo (Ctrl+Y)", m.canRedo(), false, b -> m.redoPlacement());
+        glyphButton("redo", rx, by - 2, 24, "redo", "Redo (Ctrl+Y)", m.canRedo(), false, b -> m.redoPlacement());
         rx -= 26;
-        glyphButton("undo", rx, Math.round(l1 - 12), 24, "undo", "Undo the last move, turn or mirror (Ctrl+Z)", m.canUndo(), false, b -> m.undoPlacement());
+        glyphButton("undo", rx, by - 2, 24, "undo", "Undo the last move, turn or mirror (Ctrl+Z)", m.canUndo(), false, b -> m.undoPlacement());
+
+        // Name, format badge and where it sits.
+        int tx = mapX + map + Tokens.S6;
         int textW = rx - Tokens.S4 - tx;
-        String name = ellipsize(p.schematic.name, Role.STRONG, Math.max(40, textW));
-        kit.textCentredY(name, tx, l1 - 6, Tokens.N950, Role.STRONG);
+        String name = ellipsize(p.schematic.name, Role.TITLE, Math.max(40, textW - Badge.width(kit, p.schematic.format) - Tokens.S3));
+        kit.textCentredY(name, tx, y + 22, Tokens.N950, Role.TITLE);
+        Badge.draw(kit, tx + width(name, Role.TITLE) + Tokens.S3, y + 22 - Badge.H / 2, p.schematic.format, Badge.Tone.ACCENT);
         BlockPos o = p.origin(), far = p.farCorner();
-        String where = StreamerMode.hidesCoordinates() ? "placed" : "from " + o.getX() + ", " + o.getY() + ", " + o.getZ() + " to " + far.getX() + ", " + far.getY() + ", " + far.getZ();
-        String facts = p.schematic.format + "  ·  " + p.sizeX() + " × " + p.sizeY() + " × " + p.sizeZ() + "  ·  " + where;
-        kit.textCentredY(ellipsize(facts, Role.SMALL, Math.max(40, textW)), tx, l1 + 7, Tokens.N700, Role.SMALL);
+        String where = StreamerMode.hidesCoordinates() ? "Placed (coordinates hidden)"
+                : o.getX() + ", " + o.getY() + ", " + o.getZ() + "  →  " + far.getX() + ", " + far.getY() + ", " + far.getZ();
+        kit.textCentredY(ellipsize(where, Role.SMALL, Math.max(40, x2 - 80 - tx)), tx, y + 40, Tokens.N700, Role.SMALL);
+
+        // Stat tiles, then the build ring on the right.
+        int ringR = 21, ringCx = x2 - 14 - ringR - 2, ringCy = y + 66;
+        int sx = tx, sy = y + 52, right = ringCx - ringR - Tokens.S5;
+        sx = tile(ctx, sx, sy, right, "SIZE", p.sizeX() + " × " + p.sizeY() + " × " + p.sizeZ(), Tokens.N950);
+        sx = tile(ctx, sx, sy, right, "BLOCKS", String.format(java.util.Locale.ROOT, "%,d", solidBlocks(p)), Tokens.N950);
+        String turn = p.rotation() * 90 + "°" + (p.mirror() != Placement.MIRROR_NONE ? " · " + Placement.mirrorName(p.mirror()) : "");
+        sx = tile(ctx, sx, sy, right, "TURNED", turn, Tokens.N950);
+        var r = m.verifier().last();
+        if (r != null && m.verifier().placement() == p && setting(m, "Verifier")) {
+            int wrong = r.count(net.evadeclient.schematic.SchematicVerifier.WRONG) + r.count(net.evadeclient.schematic.SchematicVerifier.WRONG_STATE);
+            int extra = r.count(net.evadeclient.schematic.SchematicVerifier.EXTRA);
+            sx = tile(ctx, sx, sy, right, "WRONG", String.format(java.util.Locale.ROOT, "%,d", wrong), wrong > 0 ? Tokens.DANGER : Tokens.N950);
+            tile(ctx, sx, sy, right, "IN THE WAY", String.format(java.util.Locale.ROOT, "%,d", extra), extra > 0 ? Tokens.WARN : Tokens.N950);
+        } else {
+            int need = 0;
+            for (Materials.Entry e : m.materials()) need += e.missing();
+            tile(ctx, sx, sy, right, "STILL TO GET", String.format(java.util.Locale.ROOT, "%,d", need), need > 0 ? Tokens.A400 : Tokens.OK);
+        }
+        float built = kit.anim("built", built(m), net.evadeclient.gui.Motion.SMOOTH);
+        ring(ctx, ringCx, ringCy, ringR, built);
+        String pct = Math.round(built * 100) + "%";
+        int pw = UiFont.tabularWidth(font, pct, kit.role(Role.STRONG), smooth);
+        UiFont.drawTabular(ctx, font, pct, Math.round(ringCx - pw / 2f), Math.round(UiFont.centredY(kit.role(Role.STRONG), ringCy - 3, smooth)), Tokens.N950, kit.role(Role.STRONG), smooth);
+        int bw = UiFont.capsWidth(font, "BUILT", Role.CAPS_SM, 0.9f, smooth);
+        UiFont.caps(ctx, font, "BUILT", Math.round(ringCx - bw / 2f), Math.round(ringCy + 5), Tokens.N600, Role.CAPS_SM, 0.9f, smooth);
 
         List<Cluster> cl = clusters(m, p);
         int[][] at = layout(cl);
         int lastRow = -1;
         for (int i = 0; i < cl.size(); i++) {
             Cluster c = cl.get(i);
-            int ly = y + HEAD_H + at[i][1] * ROW + 4, by = ly + 14;
+            int ly = y + HEAD_H + at[i][1] * ROW + 4, cby = ly + 14;
             if (at[i][1] != lastRow) {
                 Paint.fadeLine(ctx, x1 + 12, ly - 5, x2 - 12, Theme.alpha(0xFFFFFFFF, 0.05f));
                 lastRow = at[i][1];
             }
             if (c.label() != null) cluster(c.label(), at[i][0], ly);
-            c.draw().at(at[i][0], by);
+            c.draw().at(at[i][0], cby);
         }
         // Keyboard hint under the position fields, only while one is being typed in.
         for (int i = 0; i < 3; i++) if (kit.isFocused("pos:" + i)) {
@@ -387,6 +412,87 @@ public final class SchematicBrowserScreen extends EvadePanelScreen {
 
     /** Tests: the text in position box {@code axis}. */
     public String axisText(int axis) { return SearchField.text(kit, "pos:" + axis); }
+
+    /** A stat tile (CAPS label over a value) at (x, y) if it fits before {@code right}; returns the next x. */
+    private int tile(GuiGraphics ctx, int x, int y, int right, String label, String value, int valueColor) {
+        int lw = UiFont.capsWidth(font, label, Role.CAPS_SM, 0.9f, smooth), vw = width(value, Role.STRONG);
+        int w = Math.max(lw, vw) + 20;
+        if (x + w > right) return x;
+        Paint.rect(ctx, x, y, x + w, y + 30, Tokens.R_SM, Theme.alpha(Tokens.N200, 0.85f));
+        Paint.ring(ctx, x, y, x + w, y + 30, Tokens.R_SM, Theme.alpha(0xFFFFFFFF, 0.05f), 1);
+        UiFont.caps(ctx, font, label, x + 10, y + 5, Tokens.N600, Role.CAPS_SM, 0.9f, smooth);
+        kit.textCentredY(value, x + 10, y + 20, valueColor, Role.STRONG);
+        return x + w + Tokens.S2;
+    }
+
+    private SchematicThumb thumb;
+    private Placement thumbFor;
+    private long thumbSolidFor = -1;
+    private int thumbSolid;
+
+    private int solidBlocks(Placement p) {
+        if (thumbFor != p || thumbSolidFor != System.identityHashCode(p.schematic)) {
+            thumbSolid = p.schematic.solidBlocks();
+            thumbSolidFor = System.identityHashCode(p.schematic);
+        }
+        return thumbSolid;
+    }
+
+    /** The build ring: a deep track, the accent arc from 12 o'clock with a soft glow, a dot at its head. */
+    private void ring(GuiGraphics ctx, float cx, float cy, float r, float v) {
+        v = Math.max(0f, Math.min(1f, v));
+        if (!Paint.gpu()) { Progress.circle(kit, cx, cy, r, v); return; }
+        float th = 4f;
+        Paint.circle(ctx, cx, cy, 2 * r + th + 6, Theme.alpha(Tokens.A500, 0.06f + 0.10f * v));
+        net.evadeclient.render.ui.UiShape.arc(ctx, cx, cy, r, th, 0, 360, Theme.alpha(0xFF000000, 0.35f));
+        net.evadeclient.render.ui.UiShape.arc(ctx, cx, cy, r, th, 0, 360, Theme.alpha(Tokens.N400, 0.35f));
+        if (v > 0.002f) {
+            net.evadeclient.render.ui.UiShape.arc(ctx, cx, cy, r, th, 0, 360 * v, Tokens.A500);
+            double a = Math.toRadians(360 * v - 90);
+            Paint.circle(ctx, (float) (cx + Math.cos(a) * r), (float) (cy + Math.sin(a) * r), th + 2, Tokens.A400);
+        }
+    }
+
+    private static float built(Schematics m) {
+        int need = 0, placed = 0;
+        for (Materials.Entry e : m.materials()) { need += e.needed(); placed += e.placed(); }
+        return need == 0 ? 0f : placed / (float) need;
+    }
+
+    /**
+     * The schematic from above as a little map (turned and mirrored with it), north up, with you as an accent dot
+     * (and an arrow at the edge pointing your way when you stand outside it).
+     */
+    private void drawMap(GuiGraphics ctx, Schematics m, Placement p, int x, int y, int size, int mx, int my) {
+        if (thumb == null || thumbFor != p || !thumb.matches(p)) {
+            thumb = SchematicThumb.of(p, 64);
+            thumbFor = p;
+        }
+        Paint.sunken(ctx, x, y, x + size, y + size, Tokens.R_SM);
+        float cell = (size - 8f) / Math.max(thumb.w, thumb.h);
+        float ox = x + (size - cell * thumb.w) / 2f, oy = y + (size - cell * thumb.h) / 2f;
+        for (int v = 0; v < thumb.h; v++) {
+            // One rect per run of equal cells in a row: a 64 x 64 map is a few hundred fills, not 4096.
+            int u = 0;
+            while (u < thumb.w) {
+                int c = thumb.argb[v * thumb.w + u], e = u + 1;
+                while (e < thumb.w && thumb.argb[v * thumb.w + e] == c) e++;
+                if (c != 0) Theme.fill(ctx, Math.round(ox + u * cell), Math.round(oy + v * cell), Math.round(ox + e * cell), Math.round(oy + (v + 1) * cell), c);
+                u = e;
+            }
+        }
+        Paint.ring(ctx, x, y, x + size, y + size, Tokens.R_SM, Theme.alpha(Tokens.A500, 0.35f), 1);
+        kit.text("N", x + 4, y + 3, Theme.alpha(0xFFFFFFFF, 0.75f), Role.TINY);
+        if (minecraft == null || minecraft.player == null || StreamerMode.hidesCoordinates()) return;
+        double px = (minecraft.player.getX() - p.origin().getX()) / (thumb.step), pz = (minecraft.player.getZ() - p.origin().getZ()) / (thumb.step);
+        float dx = (float) (ox + px * cell), dz = (float) (oy + pz * cell);
+        float cxm = Math.max(x + 4, Math.min(x + size - 4, dx)), czm = Math.max(y + 4, Math.min(y + size - 4, dz));
+        boolean inside = cxm == dx && czm == dz;
+        Paint.circle(ctx, cxm, czm, inside ? 7 : 6, 0xFFFFFFFF);
+        Paint.circle(ctx, cxm, czm, inside ? 5 : 4, inside ? Tokens.A500 : Tokens.N700);
+        kit.tooltip("map", inside ? "You are here" : "You are outside the build, this way", "North is up", x, y, x + size, y + size);
+        kit.hit("map", x, y, x + size, y + size, (b, a, c) -> {}, false);
+    }
 
     private int capsWidth(String label) { return UiFont.capsWidth(font, label, Role.CAPS, 0.9f, smooth); }
 

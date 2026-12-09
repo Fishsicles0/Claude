@@ -66,6 +66,40 @@ public abstract class TextHudModule extends HudElementModule {
     /** Width in pixels reserved left of the text for {@link #drawLeading} (e.g. an item icon). */
     protected int leadingWidth() { return 0; }
 
+    /** Room before line {@code index} for a small icon (0: none). Left-aligned lines only. */
+    protected int lineIndent(int index) { return 0; }
+
+    /** Draws line {@code index}'s icon in the {@link #lineIndent} room at (x, y) (the line's top). */
+    protected void drawLineIcon(GuiGraphics ctx, int index, int x, int y) {}
+
+    /**
+     * A value drawn flush right on line {@code index}, in the line's own font (null: none). Left-aligned elements only,
+     * so a list reads as a tidy table: labels down the left, numbers down the right.
+     */
+    protected String lineTrail(int index) { return null; }
+
+    /** Colour of line {@code index}'s trail ({@code base} is Text Color, {@code value} is Value Color). */
+    protected int trailColor(int index, int base, int value) { return base; }
+
+    /** Extra pixels after line {@code index}, filled by {@link #drawGap}. */
+    protected int lineGap(int index) { return 0; }
+
+    /** Draws in the {@link #lineGap} room after line {@code index}: element left, the gap's top, element width. */
+    protected void drawGap(GuiGraphics ctx, int index, int left, int y, int width) {}
+
+    private Component trail(List<Component> lines, int i) {
+        if (align() >= 0) return null;
+        String t = lineTrail(i);
+        if (t == null || t.isEmpty()) return null;
+        return Component.literal(t).setStyle(lines.get(i).getStyle().withColor((net.minecraft.network.chat.TextColor) null));
+    }
+
+    private int gaps(int n) {
+        int g = 0;
+        for (int i = 0; i < n; i++) g += Math.max(0, lineGap(i));
+        return g;
+    }
+
     /** Draws the leading area every frame, after the background: its top-left corner and available height. */
     protected void drawLeading(GuiGraphics ctx, int x, int y, int h) {}
 
@@ -73,9 +107,20 @@ public abstract class TextHudModule extends HudElementModule {
     protected int minHeight() { return 0; }
 
     /** Test hook: the plain lines this element shows right now (not preview). */
-    public List<String> textForTest() { return lines(false); }
+    public List<String> textForTest() {
+        List<String> l = lines(false), out = new java.util.ArrayList<>(l.size());
+        for (int i = 0; i < l.size(); i++) {
+            String t = lineTrail(i);
+            out.add(t == null || t.isEmpty() ? l.get(i) : l.get(i) + ": " + t);
+        }
+        return out;
+    }
+
+    /** -1 left, 0 centre, 1 right: how this element's lines line up now. */
+    protected final int lineAlign() { return align(); }
 
     /** The alignment in effect: Text Align, or for Auto the edge the element is anchored to. */
+
     private int align() {
         return switch (textAlign.get()) {
             case "Left" -> -1;
@@ -200,12 +245,15 @@ public abstract class TextHudModule extends HudElementModule {
     /** Sets {@link #width} and {@link #height} for these lines (the hooks may change per tick); returns the leading width. */
     private int measure(List<Component> lines, int[] widths) {
         int w = 0;
-        for (int v : widths) w = Math.max(w, v);
+        for (int i = 0; i < widths.length; i++) {
+            Component t = trail(lines, i);
+            w = Math.max(w, widths[i] + Math.max(0, lineIndent(i)) + (t == null ? 0 : mc.font.width(t) + 10));
+        }
         int lead = lines.isEmpty() ? 0 : Math.max(0, leadingWidth());
         width = lines.isEmpty() ? 40 : Math.max(Math.max(40, w + 8 + lead), minWidth());
         naturalWidth = width;
         width = Math.max(width, layoutMinWidth); // a column of chips shares one width (HudFlow)
-        height = lines.isEmpty() ? 13 : Math.max(lines.size() * 10 + 4 + Math.max(0, extraHeight()), minHeight());
+        height = lines.isEmpty() ? 13 : Math.max(lines.size() * 10 + 4 + Math.max(0, extraHeight()) + gaps(lines.size()), minHeight());
         return lead;
     }
 
@@ -226,7 +274,7 @@ public abstract class TextHudModule extends HudElementModule {
         if (background.get()) Theme.hudBox(ctx, left, top, width, height);
         drawLeading(ctx, left + 3, top + 2, height - 4);
         int extra = Math.max(0, extraHeight());
-        int textH = lines.size() * 10 + 4 + extra;
+        int textH = lines.size() * 10 + 4 + extra + gaps(lines.size());
         int y = top + 3 + Math.max(0, (height - textH) / 2);
         int c = color.get();
         int align = align();
@@ -237,7 +285,9 @@ public abstract class TextHudModule extends HudElementModule {
         if (soft || (sh && smoothFont.get())) sh = false; // smooth text never gets the hard offset shadow
         float px = 1f / Math.max(1f, Theme.deviceScale(ctx));
         for (int i = 0; i < lines.size(); i++) {
-            int x = align < 0 ? left + lead + 4
+            int indent = align < 0 ? Math.max(0, lineIndent(i)) : 0;
+            if (indent > 0) drawLineIcon(ctx, i, left + lead + 4, y);
+            int x = align < 0 ? left + lead + 4 + indent
                     : align > 0 ? left + width - 4 - widths[i]
                     : left + lead + (width - lead - widths[i]) / 2;
             if (soft && !rainbow) {
@@ -250,7 +300,22 @@ public abstract class TextHudModule extends HudElementModule {
             }
             if (rainbow) drawChroma(ctx, tr, lines.get(i), x, y, sh);
             else ctx.drawString(tr, lines.get(i), x, y, lineColor(i, c), sh);
+            Component t = trail(lines, i);
+            if (t != null) {
+                int tc = trailColor(i, c, valueColor.get() | 0xFF000000);
+                int tx = left + width - 4 - tr.width(t);
+                if (soft) {
+                    var mm = ctx.pose();
+                    mm.pushMatrix();
+                    mm.translate(px, px);
+                    ctx.drawString(tr, t, tx, y, Theme.alpha(0xFF000000, 0.35f * ((tc >>> 24) / 255f)), false);
+                    mm.popMatrix();
+                }
+                ctx.drawString(tr, t, tx, y, tc, sh);
+            }
             y += 10;
+            int gap = Math.max(0, lineGap(i));
+            if (gap > 0) { drawGap(ctx, i, left, y, width); y += gap; }
         }
         drawExtra(ctx, left, y, width);
     }
