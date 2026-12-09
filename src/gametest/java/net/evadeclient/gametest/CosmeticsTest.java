@@ -159,6 +159,21 @@ public final class CosmeticsTest {
             Slot slot = ctx.computeOnClient(c -> CosmeticsCatalog.get(id).slot);
             ctx.runOnClient(c -> {
                 Wardrobe.resetForTest();
+                dropTestGrants();                            // an exclusive item's grant lasts for its own turn only
+                CosmeticItem item = CosmeticsCatalog.get(id);
+                if (item.exclusive()) {
+                    // an exclusive item (granted by hand to single accounts): not free, not sold, and without the
+                    // grant it can't be worn and the Wardrobe doesn't list it; with the grant it works like any other
+                    check(!item.free() && item.priceCents < 0, "Cosmetics: exclusive " + id + " is neither free nor for sale (" + item.priceCents + ")");
+                    check(!Wardrobe.owns(id) && !Wardrobe.equip(slot, id, -1) && !net.evadeclient.cosmetics.WardrobeScreen.listed(item),
+                            "Cosmetics: exclusive " + id + " can't be worn and isn't listed for a player it wasn't granted to");
+                    JsonObject grant = new JsonObject();
+                    com.google.gson.JsonArray own = new com.google.gson.JsonArray();
+                    own.add(id);
+                    grant.add("owned", own);
+                    Wardrobe.applyMe(grant);
+                    check(net.evadeclient.cosmetics.WardrobeScreen.listed(item), "Cosmetics: exclusive " + id + " is listed for its owner");
+                }
                 check(Wardrobe.equip(slot, id, -1), "Cosmetics: equip " + id);
                 PlayerCosmetics.putForTest(BOT, Wardrobe.equipped());
                 boolean front = slot == Slot.HAT || slot == Slot.MASK || slot == Slot.PET || slot == Slot.AURA || slot == Slot.EMOTE;
@@ -236,6 +251,7 @@ public final class CosmeticsTest {
                 server.runCommand("clear @a"); ctx.runOnClient(c -> GameUi.setHudHidden(true)); }
             if (slot == Slot.TRAIL) server.runCommand("tp @a 0 -60 0 0 0");
         }
+        ctx.runOnClient(c -> dropTestGrants());
         int wins = ctx.computeOnClient(c -> CosmeticFx.winEffects);
         check(wins >= 1, "Cosmetics: a \"You won the game!\" line plays your win effect");
 
@@ -773,7 +789,8 @@ public final class CosmeticsTest {
             for (CosmeticItem i : CosmeticsCatalog.all()) {
                 if (i.bundled || i.id.startsWith("cached_") || i.id.startsWith("tampered_")) continue;
                 n++;
-                if (i.priceCents != 0) b.append(i.id).append("=price").append(i.priceCents).append(' ');
+                // free for everyone, but for the exclusive ones (granted by hand, no price at all)
+                if (i.exclusive() ? i.priceCents >= 0 : i.priceCents != 0) b.append(i.id).append("=price").append(i.priceCents).append(' ');
                 if (i.rarity != Rarity.SPECIAL) continue;
                 special++;
                 var m = CosmeticAssets.model(i);
@@ -807,6 +824,18 @@ public final class CosmeticsTest {
         });
         EvadeClient.LOG.info("[gametest] Cosmetics blend cost per texture update: {}", blendCost);
         check(!blendCost.contains("SLOW") && !blendCost.contains("missing"), "Cosmetics: animated textures update cheaply (" + blendCost + ")");
+    }
+
+    /** Takes back the ownership the per-item loop gave itself for an exclusive item (nothing else is ever owned there). */
+    private static void dropTestGrants() {
+        if (Wardrobe.owned().isEmpty()) return;
+        for (String o : Wardrobe.owned()) {
+            CosmeticItem x = CosmeticsCatalog.get(o);
+            if (x == null || !x.exclusive()) return;
+        }
+        JsonObject none = new JsonObject();
+        none.add("owned", new com.google.gson.JsonArray());
+        Wardrobe.applyMe(none);
     }
 
     private static byte[] readBundled(String id, String file) throws java.io.IOException {

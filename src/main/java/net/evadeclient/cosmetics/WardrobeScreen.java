@@ -570,7 +570,7 @@ public final class WardrobeScreen extends Screen {
 
     /** The detail bar: the selected item's full description, Colour, and the one primary action. */
     /** An exclusive item (granted by hand to single accounts) is listed only for a player who owns it. */
-    static boolean listed(CosmeticItem i) { return !i.exclusive || Wardrobe.owns(i.id); }
+    public static boolean listed(CosmeticItem i) { return !i.exclusive || Wardrobe.owns(i.id); }
 
     /** True when no item in the catalog is sold (partner rewards and exclusive items aside): then the shop link code has no use. */
     private static boolean allFree() {

@@ -38,6 +38,8 @@ public final class CosmeticItem {
      */
     volatile boolean exclusive;
 
+    public boolean exclusive() { return exclusive; }
+
     CosmeticItem(String id, String name, String description, Slot slot, Rarity rarity, boolean colourable, int defaultColor,
                  String partner, int priceCents, String currency, String base, Map<String, String> files, boolean bundled) {
         this.id = id;
