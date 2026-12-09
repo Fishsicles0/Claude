@@ -43,8 +43,8 @@ public final class TenXTest {
         String attribScene = System.getProperty("evade.tenxattrib");
         if (attribScene != null) { attribution(ctx, sp, attribScene); return; }
         int secs = Integer.getInteger("evade.tenxsecs", 8);
-        List<String> scenes = List.of(System.getProperty("evade.tenxscenes", "busy,lobby,crowd,far").split(","));
-        List<String> configs = List.of(System.getProperty("evade.tenxconfigs", "off,same,balanced,max").split(","));
+        List<String> scenes = List.of(System.getProperty("evade.tenxscenes", "busy,lobby,crowd,far,storage").split(","));
+        List<String> configs = List.of(System.getProperty("evade.tenxconfigs", "off,balanced-before,balanced,max-before,max").split(","));
         boolean sodium = FabricLoader.getInstance().isModLoaded("sodium");
         String stack = sodium ? "fps-mods" : "vanilla-renderer";
         log("stack: %s (%s)", stack, ctx.computeOnClient(c -> Performance.installedAddons()));
@@ -81,7 +81,7 @@ public final class TenXTest {
                     int signSkipped = ctx.computeOnClient(c -> Performance.signTextSkipped) - st0;
                     if (scene.equals("lobby") && (cfg.equals("off") || cfg.equals("max")))
                         check(cfg.equals("off") ? signSkipped == 0 : signSkipped > 0, "Sign Text Distance: far signs skip their text with Max FPS, never with Performance off ("
-                                + cfg + ": " + signSkipped + " skipped)");
+                                + cfg + ": " + signSkipped + " skipped, " + signsNear(ctx) + " signs loaded)");
                     if (rec != null) FpsPassTest.stopJfr(rec, "evade-tenx-" + scene + "-" + cfg + ".jfr");
                     // Render-thread CPU per frame: what a PC with a real graphics card waits on in a CPU-bound scene
                     // (the software renderer here also draws on the CPU, but on other threads).
@@ -157,6 +157,20 @@ public final class TenXTest {
         for (String r : rows) log("ATTRIB-SORTED %s %s", scene, r);
     }
 
+    /** Sign block entities the client has loaded within 64 blocks of the camera. */
+    private static String signsNear(ClientGameTestContext ctx) {
+        return ctx.computeOnClient(c -> {
+            int n = 0;
+            var cam = c.player.blockPosition();
+            for (int dx = -4; dx <= 4; dx++) for (int dz = -4; dz <= 4; dz++) {
+                var chunk = c.level.getChunk((cam.getX() >> 4) + dx, (cam.getZ() >> 4) + dz);
+                for (var be : chunk.getBlockEntities().values())
+                    if (be instanceof net.minecraft.world.level.block.entity.SignBlockEntity) n++;
+            }
+            return n + " (client block at 202,-61,0: " + c.level.getBlockState(new net.minecraft.core.BlockPos(202, -61, 0)) + ")";
+        });
+    }
+
     /** {render thread CPU ns, frames}. Includes the 60-tick settle, so it is per frame over settle + window. */
     private static long[] cpu(ClientGameTestContext ctx) {
         return ctx.computeOnClient(c -> new long[]{java.lang.management.ManagementFactory.getThreadMXBean().getCurrentThreadCpuTime(),
@@ -192,14 +206,27 @@ public final class TenXTest {
                 }
                 case "balanced" -> p.fpsMode.set("Balanced");
                 case "max" -> p.fpsMode.set("Max FPS");
+                // The same presets as before these rounds: Far Mob Details and Sign Text Distance off.
+                case "balanced-before", "max-before" -> p.fpsMode.set(cfg.startsWith("max") ? "Max FPS" : "Balanced");
                 default -> { }
             }
             p.adaptive.set(false);
             p.setEnabled(true);
+            if (cfg.endsWith("-before")) RoundsOff.pending = true;
         });
         ctx.waitTicks(40);
+        if (RoundsOff.pending) { // after the preset has been applied (on a tick), switch this round's additions off
+            ctx.runOnClient(c -> {
+                Performance p = EvadeClient.modules.get(Performance.class);
+                p.farMobDetail.set(0.0);
+                p.signTextDistance.set(0.0);
+            });
+            RoundsOff.pending = false;
+        }
         try { sp.getClientWorld().waitForChunksRender(); } catch (AssertionError e) { ctx.waitTicks(100); }
     }
+
+    private static final class RoundsOff { static boolean pending; }
 
     /** Render distance every configuration starts from (what most players run). */
     static final int RD = 16;
@@ -208,6 +235,20 @@ public final class TenXTest {
 
     private static void build(ClientGameTestContext ctx, TestSingleplayerContext sp, String scene) {
         var s = sp.getServer();
+        // The server can't place blocks in chunks nobody has loaded: go there first and let them load.
+        String[] at = switch (scene) {
+            case "lobby" -> new String[]{"220", "-52", "10"};
+            case "crowd" -> new String[]{"-184", "-50", "10"};
+            case "far" -> new String[]{"1000", "-30", "100"};
+            case "storage" -> new String[]{"404", "-56", "10"};
+            default -> null;
+        };
+        if (at != null) {
+            s.runCommand("gamemode spectator @a");
+            s.runCommand("tp @a " + at[0] + " " + at[1] + " " + at[2]);
+            ctx.waitTicks(100);
+            try { sp.getClientWorld().waitForChunksRender(); } catch (AssertionError e) { ctx.waitTicks(100); }
+        }
         switch (scene) {
             case "busy" -> { FpsPassTest.buildScene(ctx, sp); return; }
             case "lobby" -> lobby(s);
@@ -234,9 +275,9 @@ public final class TenXTest {
     private static void lobby(net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext s) {
         common(s);
         int x0 = 200, z0 = 0;
-        cmd(s, "fill %d -61 %d %d -40 %d air", x0 - 2, z0 - 2, x0 + 42, z0 + 42);
+        cmd(s, "fill %d -61 %d %d -50 %d air", x0 - 2, z0 - 2, x0 + 42, z0 + 42); // under fill's 32,768-block limit
         cmd(s, "fill %d -62 %d %d -62 %d polished_andesite", x0 - 2, z0 - 2, x0 + 42, z0 + 42);
-        String[] be = {"chest", "oak_sign[rotation=8]{front_text:{messages:['\"Evade\"','\"Lobby\"','\"Shop\"','\"#1\"']}}",
+        String[] be = {"chest", "oak_sign[rotation=8]{front_text:{messages:[\"Evade\",\"Lobby\",\"Shop\",\"#1\"]}}",
                 "white_banner[rotation=8]", "player_head", "red_bed[facing=north,part=foot]", "trapped_chest", "ender_chest", "bell[attachment=floor]",
                 "lectern", "enchanting_table", "conduit", "decorated_pot", "barrel", "shulker_box"};
         for (int i = 0; i < 20; i++) for (int j = 0; j < 20; j++)
