@@ -55,6 +55,23 @@ public final class Placement {
 
     public void rotate(boolean clockwise) { setRotation(rotation + (clockwise ? 1 : -1)); }
 
+    /**
+     * Turns to {@code quarterTurns} keeping the middle of the box where it is, instead of the lowest corner. The
+     * shift is rounded toward zero both ways, so turning there and back (or four quarter turns) lands on exactly the
+     * same blocks: the build never creeps.
+     */
+    public void setRotationInPlace(int quarterTurns) {
+        int r = Math.floorMod(quarterTurns, 4);
+        if (r == rotation) return;
+        int oldX = sizeX(), oldZ = sizeZ();
+        setRotation(r);
+        int dx = (oldX - sizeX()) / 2, dz = (oldZ - sizeZ()) / 2;
+        if (dx != 0 || dz != 0) setOrigin(origin.offset(dx, 0, dz));
+    }
+
+    /** The highest corner inside the box (the last block it covers). */
+    public BlockPos farCorner() { return origin.offset(sizeX() - 1, sizeY() - 1, sizeZ() - 1); }
+
     public void setMirror(int m) {
         int v = m < 0 || m > 2 ? MIRROR_NONE : m;
         if (v == mirror) return;

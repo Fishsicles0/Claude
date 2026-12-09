@@ -63,4 +63,9 @@ public final class EvadeRenderLayers {
     public static final RenderType QUADS_DEPTH = RenderType.create("evade_overlay_quads_depth",
             RenderSetup.builder(QUADS_DEPTH_PIPELINE).sortOnUpload()
                     .setLayeringTransform(LayeringTransform.VIEW_OFFSET_Z_LAYERING).createRenderSetup());
+
+    /** {@link #QUADS_DEPTH} without the per-frame back-to-front sort: for very big see-through meshes (schematic ghosts). */
+    public static final RenderType QUADS_DEPTH_UNSORTED = RenderType.create("evade_overlay_quads_depth_unsorted",
+            RenderSetup.builder(QUADS_DEPTH_PIPELINE)
+                    .setLayeringTransform(LayeringTransform.VIEW_OFFSET_Z_LAYERING).createRenderSetup());
 }

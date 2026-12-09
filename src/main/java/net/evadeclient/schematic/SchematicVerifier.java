@@ -17,9 +17,12 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  *
  * <p>One pass walks the whole placed box ({@link #BUDGET} positions per tick, so a big schematic never costs a frame)
  * and sorts each position into one of the statuses below, using only chunks the client has loaded (anything else is
- * {@link #UNLOADED}). Positions within the ghost range and the visible layers become faces in a {@link GhostMesh}:
- * the nearest {@code maxBlocks} only, with faces between two neighbouring full blocks left out. When a pass finishes,
- * its counts and mesh replace the previous ones, so the picture never flickers while a pass runs.
+ * {@link #UNLOADED}). Positions in the visible layers (and, with a range set, within it) become faces in a
+ * {@link GhostMesh}, with faces between two neighbouring full blocks left out and the faces of whole cubes merged
+ * into big rectangles where they line up with the same colour (a wall of 200 stone blocks is one quad, not 200), so
+ * the whole of a 15 x 15 chunk base can show at once. With a range set, only the nearest {@code maxBlocks}. When a
+ * pass finishes, its counts replace the previous ones; a big mesh is built on a worker thread and swapped in when
+ * ready, so the picture never flickers and the game never hitches while it's built.
  *
  * <p>Read-only: nothing here changes the world or sends anything to the server.
  */
@@ -30,6 +33,19 @@ public final class SchematicVerifier {
     public static final int BUDGET = 32768;
     /** Most positions a pass keeps as mesh candidates before it picks the nearest. */
     private static final int MAX_CANDIDATES = 2_500_000;
+    /** Options.range for "the whole build": no distance limit and no nearest-N cap. */
+    public static final int WHOLE = Integer.MAX_VALUE;
+    /**
+     * Whole Build: ghosts within this many blocks of you keep each block's own colour; further out they're one plain
+     * ghost colour, so whole sides merge into a few big faces even on a build of many block kinds (a 15 x 15 chunk
+     * base of 12 mixed blocks: ~290,000 faces down to a few tens of thousands).
+     */
+    public static final int DETAIL_RANGE = 48;
+    private static final int FAR_COLOUR = 0xB4C8E6;
+    /** Meshes from more blocks than this are built off the main thread. */
+    private static final int ASYNC_FROM = 20_000;
+    /** Positions per tick while nothing has been shown yet for this placement (the first picture comes ~4x sooner). */
+    public static final int FIRST_BUDGET = 131_072;
     /** States whose value changes on its own in the world (leaf distance, redstone power, crop age...): ignored. */
     private static final Set<String> IGNORED_PROPERTIES = Set.of("distance", "persistent", "power", "moisture", "age", "stage");
 
@@ -76,8 +92,32 @@ public final class SchematicVerifier {
     private int[] colors;
     private BlockState[] shapesFor;
 
+    /** Mesh builds on the worker: the newest finished one wins, one for another placement is dropped. */
+    private final java.util.concurrent.atomic.AtomicInteger meshSeq = new java.util.concurrent.atomic.AtomicInteger();
+    private int shownSeq;
+    private volatile GhostMesh asyncMesh;
+    private volatile int asyncSeq;
+    private int generation;
+    private volatile int asyncGeneration;
+    private static final java.util.concurrent.ExecutorService MESHER = java.util.concurrent.Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "Evade schematic mesher");
+        t.setDaemon(true);
+        t.setPriority(Thread.NORM_PRIORITY - 1);
+        return t;
+    });
+
     /** The latest finished pass (null before the first). */
-    public Result last() { return last; }
+    public Result last() {
+        GhostMesh m = asyncMesh;
+        if (m != null && last != null && asyncGeneration == generation && asyncSeq > shownSeq) {
+            shownSeq = asyncSeq;
+            last = new Result(last.counts(), last.placedByPalette(), m, last.revision());
+        }
+        return last;
+    }
+
+    /** Whether a big mesh is still being built for the latest pass (tests). */
+    public boolean meshPending() { return asyncGeneration == generation && meshSeq.get() > shownSeq && asyncSeq < meshSeq.get(); }
     public boolean running() { return running; }
     /** Finished passes since the verifier was made (for tests). */
     public int passes() { return passes; }
@@ -87,13 +127,14 @@ public final class SchematicVerifier {
     /** Forget everything (schematic unloaded). */
     public void clear() {
         placement = null;
+        generation++;
         running = false;
         last = null;
     }
 
     /** Starts a new pass from the beginning (the previous result stays shown until it finishes). */
     public void start(Placement p, Options o, double px, double py, double pz) {
-        if (p != placement) last = null;
+        if (p != placement) { last = null; generation++; }
         placement = p;
         options = o;
         passRevision = p.revision();
@@ -120,7 +161,7 @@ public final class SchematicVerifier {
         int ox = origin.getX(), oy = origin.getY(), oz = origin.getZ();
         int sx = s.sizeX, sz = s.sizeZ;
         long end = Math.min(volume, cursor + budget);
-        int range2 = o.range() * o.range();
+        long range2 = o.range() == WHOLE ? Long.MAX_VALUE : (long) o.range() * o.range();
         int lastCx = Integer.MIN_VALUE, lastCz = Integer.MIN_VALUE;
         boolean loaded = false;
         int bottom = world.getMinY(), top = world.getMaxY();
@@ -150,24 +191,47 @@ public final class SchematicVerifier {
             if (wantAir && status != EXTRA) continue; // air that is air (or unloaded): nothing to count or draw
             counts[status]++;
             if (status == CORRECT || status == WRONG_STATE) placedByPalette[pi]++;
-            if (!o.layerShown(ly) || !drawn(status, o)) continue;
-            int ddx = wx - cx, ddy = wy - cy, ddz = wz - cz;
-            int d2 = ddx * ddx + ddy * ddy + ddz * ddz;
+            // Chunks you don't have yet still show what goes there (as plain ghosts), so the whole build is visible.
+            int draw = status == UNLOADED && !wantAir ? MISSING : status;
+            if (!o.layerShown(ly) || !drawn(draw, o)) continue;
+            long ddx = wx - cx, ddy = wy - cy, ddz = wz - cz;
+            long d2 = ddx * ddx + ddy * ddy + ddz * ddz;
             if (d2 > range2 || candCount >= MAX_CANDIDATES) continue;
             if (candCount == cand.length) {
                 cand = Arrays.copyOf(cand, cand.length * 2);
                 candDist = Arrays.copyOf(candDist, candDist.length * 2);
             }
-            cand[candCount] = (long) dx | ((long) ly << 12) | ((long) dz << 24) | ((long) status << 36) | ((long) pi << 40);
-            candDist[candCount++] = d2;
+            cand[candCount] = (long) dx | ((long) ly << 12) | ((long) dz << 24) | ((long) draw << 36) | ((long) pi << 40);
+            candDist[candCount++] = (int) Math.min(Integer.MAX_VALUE, d2);
         }
         cursor = end;
         if (cursor < volume) return false;
         running = false;
         passes++;
-        last = new Result(counts, placedByPalette, buildMesh(), passRevision);
+        if (sync || candCount <= ASYNC_FROM) {
+            last = new Result(counts, placedByPalette, buildMesh(cand, candDist, candCount, options, shapes, full, colors), passRevision);
+            shownSeq = meshSeq.incrementAndGet();
+        } else {
+            // Keep showing the previous mesh (same placement) until the new one is ready.
+            GhostMesh keep = last != null ? last.mesh() : new GhostMesh(0);
+            last = new Result(counts, placedByPalette, keep, passRevision);
+            long[] c = cand; int[] d = candDist; int n = candCount; Options opt = options;
+            float[][] sh = shapes; boolean[] fu = full; int[] co = colors;
+            int seq = meshSeq.incrementAndGet(), gen = generation;
+            cand = new long[1024];
+            candDist = new int[1024];
+            MESHER.execute(() -> {
+                GhostMesh m = buildMesh(c, d, n, opt, sh, fu, co);
+                synchronized (this) {
+                    if (seq > asyncSeq) { asyncGeneration = gen; asyncSeq = seq; asyncMesh = m; }
+                }
+            });
+        }
         return true;
     }
+
+    /** Build meshes on this thread (runNow, tests). */
+    private boolean sync;
 
     /**
      * Whether the client really has chunk {@code (cx, cz)}: the client hands out an empty placeholder chunk for
@@ -181,7 +245,12 @@ public final class SchematicVerifier {
     /** Runs a whole pass at once (for small schematics and tests). */
     public Result runNow(Placement p, Options o, ClientLevel world, double px, double py, double pz) {
         start(p, o, px, py, pz);
-        while (running) step(world, Integer.MAX_VALUE);
+        sync = true;
+        try {
+            while (running) step(world, Integer.MAX_VALUE);
+        } finally {
+            sync = false;
+        }
         return last;
     }
 
@@ -248,11 +317,14 @@ public final class SchematicVerifier {
         shapesFor = pal;
     }
 
-    private GhostMesh buildMesh() {
-        Options o = options;
-        int n = candCount;
+    /**
+     * The mesh for {@code n} candidates. Pure: reads only its arguments (it runs on the worker for big builds). Whole
+     * cubes still to place get their outward faces merged into rectangles of one colour; everything else (part
+     * blocks, wrong / extra marks drawn a hair bigger, faint correct ones) is drawn box by box.
+     */
+    static GhostMesh buildMesh(long[] cand, int[] candDist, int n, Options o, float[][] shapes, boolean[] full, int[] colors) {
         int[] order;
-        if (n > o.maxBlocks()) {
+        if (o.range() != WHOLE && n > o.maxBlocks()) {
             long[] keyed = new long[n];
             for (int i = 0; i < n; i++) keyed[i] = ((long) candDist[i] << 32) | i;
             Arrays.sort(keyed);
@@ -268,16 +340,50 @@ public final class SchematicVerifier {
         for (int k : order) {
             long c = cand[k];
             int status = (int) ((c >>> 36) & 0xF), pi = (int) ((c >>> 40) & 0x7FFF);
-            if (fullBox(status, pi)) solid.add(c & 0xFFFFFFFFFL);
+            if (fullBox(status, pi, full)) solid.add(c & 0xFFFFFFFFFL);
         }
-        GhostMesh mesh = new GhostMesh(n * 3);
+        GhostMesh mesh = new GhostMesh(Math.min(n * 3, 1 << 20));
+        // Faces of whole cubes to merge: dir(3) plane(13) v(12) u(12) colourIndex(15).
+        long[] faces = new long[1024];
+        int faceCount = 0;
+        it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap colourIndex = new it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap();
+        it.unimi.dsi.fastutil.ints.IntArrayList colourOf = new it.unimi.dsi.fastutil.ints.IntArrayList();
         for (int k : order) {
             long c = cand[k];
             int dx = (int) (c & 0xFFF), dy = (int) ((c >>> 12) & 0xFFF), dz = (int) ((c >>> 24) & 0xFFF);
             int status = (int) ((c >>> 36) & 0xF), pi = (int) ((c >>> 40) & 0x7FFF);
-            int color = color(status, pi, o);
+            int color = color(status, pi, o, colors);
+            boolean cullable = fullBox(status, pi, full);
+            int f = 0x3F;
+            if (cullable) {
+                if (solid.contains(key(dx, dy - 1, dz))) f &= ~GhostMesh.DOWN;
+                if (solid.contains(key(dx, dy + 1, dz))) f &= ~GhostMesh.UP;
+                if (solid.contains(key(dx, dy, dz - 1))) f &= ~GhostMesh.NORTH;
+                if (solid.contains(key(dx, dy, dz + 1))) f &= ~GhostMesh.SOUTH;
+                if (solid.contains(key(dx - 1, dy, dz))) f &= ~GhostMesh.WEST;
+                if (solid.contains(key(dx + 1, dy, dz))) f &= ~GhostMesh.EAST;
+            }
+            if (f == 0) continue;
+            if (status == MISSING && full[pi] && shapes[pi] == null && colourIndex.size() < 0x7FFF) {
+                if (o.range() == WHOLE && !o.verify() && candDist[k] > DETAIL_RANGE * DETAIL_RANGE)
+                    color = ((color >>> 24) << 24) | FAR_COLOUR; // far: one plain ghost colour
+                // A whole cube: queue its faces for merging.
+                int ci = colourIndex.getOrDefault(color, -1);
+                if (ci < 0) { ci = colourOf.size(); colourIndex.put(color, ci); colourOf.add(color); }
+                if (faceCount + 6 > faces.length) faces = Arrays.copyOf(faces, faces.length * 2);
+                for (int dir = 0; dir < 6; dir++) {
+                    if ((f & (1 << dir)) == 0) continue;
+                    int plane, u, v;
+                    switch (dir) {
+                        case 0, 1 -> { plane = dy + dir; u = dx; v = dz; }           // down, up
+                        case 2, 3 -> { plane = dz + (dir - 2); u = dx; v = dy; }     // north, south
+                        default -> { plane = dx + (dir - 4); u = dz; v = dy; }       // west, east
+                    }
+                    faces[faceCount++] = ((long) dir << 52) | ((long) plane << 39) | ((long) v << 27) | ((long) u << 15) | ci;
+                }
+                continue;
+            }
             float x1, y1, z1, x2, y2, z2;
-            boolean cullable = fullBox(status, pi);
             if (status == WRONG || status == WRONG_STATE || status == EXTRA) {
                 // Over the block that's there: a hair bigger so it shows on top of it.
                 x1 = dx - 0.01f; y1 = dy - 0.01f; z1 = dz - 0.01f; x2 = dx + 1.01f; y2 = dy + 1.01f; z2 = dz + 1.01f;
@@ -287,22 +393,84 @@ public final class SchematicVerifier {
                 if (b == null) { x1 = dx - g; y1 = dy - g; z1 = dz - g; x2 = dx + 1 + g; y2 = dy + 1 + g; z2 = dz + 1 + g; }
                 else { x1 = dx + b[0] - g; y1 = dy + b[1] - g; z1 = dz + b[2] - g; x2 = dx + b[3] + g; y2 = dy + b[4] + g; z2 = dz + b[5] + g; }
             }
-            int faces = 0x3F;
-            if (cullable) {
-                if (solid.contains(key(dx, dy - 1, dz))) faces &= ~GhostMesh.DOWN;
-                if (solid.contains(key(dx, dy + 1, dz))) faces &= ~GhostMesh.UP;
-                if (solid.contains(key(dx, dy, dz - 1))) faces &= ~GhostMesh.NORTH;
-                if (solid.contains(key(dx, dy, dz + 1))) faces &= ~GhostMesh.SOUTH;
-                if (solid.contains(key(dx - 1, dy, dz))) faces &= ~GhostMesh.WEST;
-                if (solid.contains(key(dx + 1, dy, dz))) faces &= ~GhostMesh.EAST;
-            }
-            mesh.box(x1, y1, z1, x2, y2, z2, color, faces);
+            mesh.box(x1, y1, z1, x2, y2, z2, color, f);
         }
+        mergeFaces(mesh, faces, faceCount, colourOf);
         mesh.blocks = n;
         return mesh;
     }
 
-    private boolean fullBox(int status, int pi) {
+    /**
+     * Greedy merge, plane by plane: runs of the same colour along a row become one strip, and a strip exactly under
+     * the same strip of the row before grows that rectangle instead of starting a new one.
+     */
+    private static void mergeFaces(GhostMesh mesh, long[] faces, int count, it.unimi.dsi.fastutil.ints.IntArrayList colourOf) {
+        if (count == 0) return;
+        Arrays.sort(faces, 0, count);
+        // Open rectangles of the current plane: key u0 | u1 << 12 | colour << 24 -> {v0, lastV}.
+        it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<int[]> open = new it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<>();
+        long planeKey = -1;
+        int i = 0;
+        while (i < count) {
+            long f = faces[i];
+            long pk = f >>> 39; // dir and plane
+            if (pk != planeKey) {
+                flush(mesh, planeKey, open, Integer.MAX_VALUE, colourOf);
+                planeKey = pk;
+            }
+            int v = (int) ((f >>> 27) & 0xFFF);
+            // Close rectangles that didn't continue into the row before this one.
+            flush(mesh, planeKey, open, v - 1, colourOf);
+            // This row's runs.
+            int j = i;
+            while (j < count && (faces[j] >>> 27) == (f >>> 27)) {
+                int u0 = (int) ((faces[j] >>> 15) & 0xFFF), ci = (int) (faces[j] & 0x7FFF), u1 = u0;
+                int k = j + 1;
+                while (k < count && (faces[k] >>> 27) == (f >>> 27) && (int) ((faces[k] >>> 15) & 0xFFF) == u1 + 1 && (int) (faces[k] & 0x7FFF) == ci) { u1++; k++; }
+                long rk = u0 | ((long) u1 << 12) | ((long) ci << 24);
+                int[] r = open.get(rk);
+                if (r != null && r[1] == v - 1) r[1] = v;
+                else {
+                    if (r != null) emitRect(mesh, planeKey, rk, r, colourOf);
+                    open.put(rk, new int[]{v, v});
+                }
+                j = k;
+            }
+            i = j;
+        }
+        flush(mesh, planeKey, open, Integer.MAX_VALUE, colourOf);
+    }
+
+    /** Emits and drops the open rectangles whose last row is before {@code beforeRow} (all of them for MAX_VALUE). */
+    private static void flush(GhostMesh mesh, long planeKey, it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<int[]> open, int lastRowKept,
+                              it.unimi.dsi.fastutil.ints.IntArrayList colourOf) {
+        if (open.isEmpty()) return;
+        var it = open.long2ObjectEntrySet().fastIterator();
+        while (it.hasNext()) {
+            var e = it.next();
+            int[] r = e.getValue();
+            if (lastRowKept == Integer.MAX_VALUE || r[1] < lastRowKept) {
+                emitRect(mesh, planeKey, e.getLongKey(), r, colourOf);
+                it.remove();
+            }
+        }
+    }
+
+    private static void emitRect(GhostMesh mesh, long planeKey, long rk, int[] r, it.unimi.dsi.fastutil.ints.IntArrayList colourOf) {
+        int dir = (int) (planeKey >>> 13), plane = (int) (planeKey & 0x1FFF);
+        int u0 = (int) (rk & 0xFFF), u1 = (int) ((rk >>> 12) & 0xFFF) + 1, color = colourOf.getInt((int) (rk >>> 24));
+        int v0 = r[0], v1 = r[1] + 1;
+        switch (dir) {
+            case 0 -> mesh.box(u0, plane, v0, u1, plane + 1, v1, color, GhostMesh.DOWN);
+            case 1 -> mesh.box(u0, plane - 1, v0, u1, plane, v1, color, GhostMesh.UP);
+            case 2 -> mesh.box(u0, v0, plane, u1, v1, plane + 1, color, GhostMesh.NORTH);
+            case 3 -> mesh.box(u0, v0, plane - 1, u1, v1, plane, color, GhostMesh.SOUTH);
+            case 4 -> mesh.box(plane, v0, u0, plane + 1, v1, u1, color, GhostMesh.WEST);
+            default -> mesh.box(plane - 1, v0, u0, plane, v1, u1, color, GhostMesh.EAST);
+        }
+    }
+
+    private static boolean fullBox(int status, int pi, boolean[] full) {
         return status != CORRECT && (status != MISSING || full[pi]);
     }
 
@@ -311,7 +479,7 @@ public final class SchematicVerifier {
         return (long) dx | ((long) dy << 12) | ((long) dz << 24);
     }
 
-    private int color(int status, int pi, Options o) {
+    private static int color(int status, int pi, Options o, int[] colors) {
         int a = Math.max(0, Math.min(255, o.ghostAlpha()));
         return switch (status) {
             case MISSING -> o.verify() ? withAlpha(o.missingColor(), a) : (a << 24) | colors[pi];

@@ -10,6 +10,8 @@ import net.evadeclient.gui.kit.Dropdown;
 import net.evadeclient.gui.kit.EmptyState;
 import net.evadeclient.gui.kit.Paint;
 import net.evadeclient.gui.kit.Progress;
+import net.evadeclient.gui.kit.SearchField;
+import net.evadeclient.gui.kit.Segmented;
 import net.evadeclient.gui.kit.Toggle;
 import net.evadeclient.schematic.Materials;
 import net.evadeclient.util.Icons;
@@ -17,7 +19,10 @@ import net.evadeclient.util.Theme;
 import net.evadeclient.util.Tokens;
 import net.evadeclient.util.UiFont;
 import net.evadeclient.util.UiFont.Role;
+import com.mojang.blaze3d.platform.InputConstants;
+import net.evadeclient.module.misc.StreamerMode;
 import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import java.nio.file.Files;
@@ -27,12 +32,13 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Schematics: the files in the schematics folder (newest first, searchable) with a Load button each, and a strip
- * for the loaded one: place it at your feet, turn, mirror, layers, the verifier and the material list. Only reads
- * files and changes what Evade draws.
+ * Schematics: the files in the schematics folder (newest first, searchable) with a Load button each, and a card for
+ * the loaded one: its exact position (typed X / Y / Z for the lowest corner, − / + and the arrow keys, ~ for where you
+ * stand, pasted "x y z"), Place here / Looking at / Saved spot, exact turns and mirrors, Undo / Redo, layers, the
+ * verifier and the material list. Only reads files and changes what Evade draws.
  */
 public final class SchematicBrowserScreen extends EvadePanelScreen {
-    private static final int ROW_H = 34, CARD_H = 92;
+    private static final int ROW_H = 34;
     private List<String> files = List.of();
     private long listedAt;
 
@@ -50,8 +56,8 @@ public final class SchematicBrowserScreen extends EvadePanelScreen {
 
     private static Schematics mod() { return Schematics.get(); }
 
-    @Override protected int prefWidth() { return 680; }
-    @Override protected int prefHeight() { return 440; }
+    @Override protected int prefWidth() { return 760; }
+    @Override protected int prefHeight() { return 480; }
     @Override protected boolean hasSearch() { return true; }
     @Override protected String searchHint() { return "Search schematics"; }
     @Override protected String headerIcon() { return "schematic"; }
@@ -89,8 +95,9 @@ public final class SchematicBrowserScreen extends EvadePanelScreen {
         if (loaded) {
             if (inView(y, 20)) section("LOADED", null, cx, y - 2);
             y += 20;
-            if (inView(y, CARD_H)) renderLoaded(ctx, m, y, mx, my);
-            y += CARD_H + Tokens.S6;
+            int h = loadedHeight(m);
+            if (inView(y, h)) renderLoaded(ctx, m, y, h, mx, my);
+            y += h + Tokens.S6;
         }
         List<String> list = shown();
         if (inView(y, 20)) section("FILES", String.valueOf(list.size()), cx, y - 2);
@@ -116,75 +123,272 @@ public final class SchematicBrowserScreen extends EvadePanelScreen {
         return y - top + 6;
     }
 
-    /** The loaded schematic: an e3 card with the accent edge, its facts and three grouped tool clusters. */
-    private void renderLoaded(GuiGraphics ctx, Schematics m, int y, int mx, int my) {
+    // ------------------------------------------------------------------ the loaded card
+
+    private static final int HEAD_H = 42, ROW = 50, AXIS_FIELD_W = 64, STEP = 24, GAP = 14;
+    private static final List<String> ROTATIONS = List.of("0°", "90°", "180°", "270°");
+    private static final List<String> MIRRORS = List.of("None", "Front-back", "Left-right");
+    private static final String[] AXES = {"X", "Y", "Z"};
+    private final boolean[] axisFocused = new boolean[3];
+    private final String[] axisTyped = new String[3];
+    /** The placement's revision when box i was last in step with it: leaving the box only moves it if nothing else did. */
+    private final int[] axisRev = new int[3];
+
+    /** One labelled group of controls on the card: a CAPS label over controls {@code w} wide. */
+    private record Cluster(String label, int w, boolean breakBefore, Draw draw) {}
+    private interface Draw { void at(int x, int by); }
+
+    /** The card's control groups, in reading order (they wrap onto more rows on a narrow window). */
+    private List<Cluster> clusters(Schematics m, Placement p) {
+        List<Cluster> out = new ArrayList<>();
+        int axisW = axisWidth();
+        out.add(new Cluster("POSITION  ·  LOWEST CORNER", axisW * 3 + Tokens.S4 * 2, false, (x, by) -> {
+            for (int i = 0; i < 3; i++) axis(m, p, i, x + i * (axisW + Tokens.S4), by);
+        }));
+        int hereW = Button.width(kit, "Place here", Button.Size.SM, null, false);
+        int lookW = Button.width(kit, "Looking at", Button.Size.SM, null, false);
+        int backW = Button.width(kit, "Saved spot", Button.Size.SM, "pin", false);
+        out.add(new Cluster("MOVE TO", hereW + lookW + backW + Tokens.S2 * 2, false, (x, by) -> {
+            boolean inWorld = minecraft != null && minecraft.player != null;
+            drawButton("here", "Place here", null, x, by + 2, hereW, Button.Size.SM, PRIMARY, inWorld, b -> {
+                if (minecraft != null && minecraft.player != null) m.moveTo(minecraft.player.blockPosition());
+            });
+            kit.tooltip("here", "Lowest corner at your feet", null, x, by + 2, x + hereW, by + 22);
+            int lx = x + hereW + Tokens.S2;
+            BlockPos look = inWorld ? m.lookSpot() : null;
+            drawButton("look", "Looking at", null, lx, by + 2, lookW, Button.Size.SM, SECONDARY, look != null, b -> {
+                BlockPos l = m.lookSpot();
+                if (l != null) m.moveTo(l);
+            });
+            kit.tooltip("look", look != null ? "Lowest corner on the block you're looking at" : "Look at a block (close this, look, then open it again)",
+                    look != null && !StreamerMode.hidesCoordinates() ? look.getX() + ", " + look.getY() + ", " + look.getZ() : null, lx, by + 2, lx + lookW, by + 22);
+            int bx = lx + lookW + Tokens.S2;
+            BlockPos saved = m.savedSpot();
+            drawButton("back", "Saved spot", "pin", bx, by + 2, backW, Button.Size.SM, SECONDARY, saved != null, b -> m.putBack());
+            kit.tooltip("back", saved != null ? "Back exactly where it was saved, unturned" : "This file doesn't say where it was saved",
+                    saved != null ? (StreamerMode.hidesCoordinates() ? null : saved.getX() + ", " + saved.getY() + ", " + saved.getZ())
+                            : "Evade's own saves and WorldEdit .schem files do", bx, by + 2, bx + backW, by + 22);
+        }));
+        out.add(new Cluster("ROTATE", Segmented.width(kit, ROTATIONS), true, (x, by) -> {
+            Segmented.draw(kit, "rotate", x, by + 1, ROTATIONS, ROTATIONS.get(p.rotation()), true, v -> m.setRotation(ROTATIONS.indexOf(v)));
+            kit.tooltip("rotate", "Turn clockwise from the file's own facing", "Keeps the build's " + (mode(m, "Turn Around").equals("Corner") ? "lowest corner" : "middle")
+                    + " in place (Turn Around in the module's settings)", x, by + 1, x + Segmented.width(kit, ROTATIONS), by + 1 + Segmented.H);
+        }));
+        out.add(new Cluster("MIRROR", Segmented.width(kit, MIRRORS), false, (x, by) ->
+                Segmented.draw(kit, "mirror", x, by + 1, MIRRORS, MIRRORS.get(p.mirror()), true, v -> m.setMirror(MIRRORS.indexOf(v)))));
+        ModeSettingRef layers = modeSetting(m, "Layers");
+        out.add(new Cluster("LAYERS", 104, false, (x, by) -> {
+            if (layers != null) Dropdown.draw(kit, "layers", x, by, 104, layers.modes(), layers.value(), true, layers.set());
+        }));
+        out.add(new Cluster("VERIFIER", Toggle.MD_W, false, (x, by) ->
+                Toggle.draw(kit, "verify", x, by + 5, false, setting(m, "Verifier"), true, () -> toggle(m, "Verifier"))));
+        out.add(new Cluster(null, 120, false, (x, by) -> {
+            List<Materials.Entry> mats = m.materials();
+            int need = 0, placed = 0;
+            for (Materials.Entry e : mats) { need += e.needed(); placed += e.placed(); }
+            Progress.linear(kit, x, by - 14, 120, need == 0 ? 0f : placed / (float) need, "Built");
+        }));
+        return out;
+    }
+
+    private int axisWidth() { return 12 + STEP + 2 + AXIS_FIELD_W + 2 + STEP; }
+
+    /** Lays the clusters out from the card's left inset; returns each one's {x, row}. */
+    private int[][] layout(List<Cluster> cl) {
+        int left = cx + 14, right = cx + cw - 14, x = left, row = 0;
+        int[][] at = new int[cl.size()][];
+        for (int i = 0; i < cl.size(); i++) {
+            Cluster c = cl.get(i);
+            int w = Math.max(c.w(), c.label() == null ? 0 : capsWidth(c.label()));
+            if (x > left && (c.breakBefore() || x + w > right)) { row++; x = left; }
+            at[i] = new int[]{x, row};
+            x += w + GAP;
+        }
+        return at;
+    }
+
+    private int loadedHeight(Schematics m) {
+        if (m == null || m.placement() == null) return 0;
+        int[][] at = layout(clusters(m, m.placement()));
+        int rows = at.length == 0 ? 1 : at[at.length - 1][1] + 1;
+        return HEAD_H + rows * ROW + 4;
+    }
+
+    /** The loaded schematic: an e3 card with its facts, then exact position, turn, mirror and the view tools. */
+    private void renderLoaded(GuiGraphics ctx, Schematics m, int y, int h, int mx, int my) {
         Placement p = m.placement();
-        int x1 = cx, x2 = cx + cw, y2 = y + CARD_H;
+        int x1 = cx, x2 = cx + cw, y2 = y + h;
         Paint.surface(ctx, x1, y, x2, y2, Tokens.R_MD, Tokens.E3, 0, kit.mx - x1);
-        // Selected language: the accent surface entering from the left (no detached slash on a tall card), nothing
-        // else red but the one primary (Place here).
         Paint.hgradient(ctx, x1, y, x1 + cw * 0.4f, y2, Tokens.R_MD, Theme.alpha(Tokens.ACCENT_SURFACE, 0.15f), Theme.alpha(Tokens.ACCENT_SURFACE, 0f));
-        var o = p.origin();
-        // Line 1: icon tile, name, facts, Unload.
+        // Head: icon tile, name, facts; Undo / Redo, Materials, Unload on the right.
         int tx = x1 + 14;
         float l1 = y + 20;
         Paint.rect(ctx, tx, l1 - 12, tx + 24, l1 + 12, Tokens.R_XS, Tokens.N250);
         Icons.draw(ctx, "schematic", tx + 5, Math.round(l1 - 7), 14, Tokens.N900);
         tx += 24 + Tokens.S4;
-        String name = ellipsize(p.schematic.name, Role.STRONG, cw / 3);
-        kit.textCentredY(name, tx, l1 - 6, Tokens.N950, Role.STRONG);
-        String facts = p.schematic.format + "  ·  " + p.sizeX() + " × " + p.sizeY() + " × " + p.sizeZ() + "  ·  at " + o.getX() + ", " + o.getY() + ", " + o.getZ()
-                + "  ·  " + p.rotation() * 90 + "°" + (p.mirror() != Placement.MIRROR_NONE ? "  ·  mirrored " + Placement.mirrorName(p.mirror()) : "");
-        kit.textCentredY(ellipsize(facts, Role.SMALL, cw - (cw < 600 ? 250 : 150)), tx, l1 + 7, Tokens.N700, Role.SMALL);
         int ux = button("unload", "Unload", "close", x2 - 10, Math.round(l1 - 10), GHOST_DANGER, b -> m.unload());
-        boolean narrow = cw < 600;
-        if (narrow) button("mats", "Materials", "list", ux - Tokens.S2, Math.round(l1 - 10), SECONDARY, b -> MaterialListScreen.open(this));
+        int mw = Button.width(kit, "Materials", Button.Size.SM, "list", false);
+        int mxl = ux - Tokens.S2 - mw;
+        drawButton("mats", "Materials", "list", mxl, Math.round(l1 - 10), mw, Button.Size.SM, SECONDARY, true, b -> MaterialListScreen.open(this));
+        int rx = mxl - Tokens.S3 - 24;
+        glyphButton("redo", rx, Math.round(l1 - 12), 24, "redo", "Redo (Ctrl+Y)", m.canRedo(), false, b -> m.redoPlacement());
+        rx -= 26;
+        glyphButton("undo", rx, Math.round(l1 - 12), 24, "undo", "Undo the last move, turn or mirror (Ctrl+Z)", m.canUndo(), false, b -> m.undoPlacement());
+        int textW = rx - Tokens.S4 - tx;
+        String name = ellipsize(p.schematic.name, Role.STRONG, Math.max(40, textW));
+        kit.textCentredY(name, tx, l1 - 6, Tokens.N950, Role.STRONG);
+        BlockPos o = p.origin(), far = p.farCorner();
+        String where = StreamerMode.hidesCoordinates() ? "placed" : "from " + o.getX() + ", " + o.getY() + ", " + o.getZ() + " to " + far.getX() + ", " + far.getY() + ", " + far.getZ();
+        String facts = p.schematic.format + "  ·  " + p.sizeX() + " × " + p.sizeY() + " × " + p.sizeZ() + "  ·  " + where;
+        kit.textCentredY(ellipsize(facts, Role.SMALL, Math.max(40, textW)), tx, l1 + 7, Tokens.N700, Role.SMALL);
 
-        // Line 2: PLACE · ROTATE · MIRROR | VIEW (layers, verifier) | Materials and the build's progress.
-        int ly = y + 44, by = ly + 14;
-        Paint.fadeLine(ctx, x1 + 12, ly - 4, x2 - 12, Theme.alpha(0xFFFFFFFF, 0.05f));
-        int gx = x1 + 14;
-        int lw = cluster("PLACE", gx, ly) - gx;
-        int pw = Button.width(kit, "Place here", Button.Size.SM, null, false);
-        drawButton("here", "Place here", null, gx, by, pw, Button.Size.SM, PRIMARY, minecraft != null && minecraft.player != null, b -> {
-            if (minecraft != null && minecraft.player != null) m.moveTo(minecraft.player.blockPosition());
-        });
-        gx += Math.max(lw, pw) + Tokens.S6;
-        lw = cluster("ROTATE", gx, ly) - gx;
-        glyphButton("rot-ccw", gx - 2, by - 2, 24, "rotate_ccw", "Turn left (anticlockwise)", true, false, b -> m.rotate(false));
-        glyphButton("rot-cw", gx + 24, by - 2, 24, "rotate_cw", "Turn right (clockwise)", true, false, b -> m.rotate(true));
-        gx += Math.max(lw, 48) + Tokens.S6;
-        lw = cluster("MIRROR", gx, ly) - gx;
-        glyphButton("mirror", gx - 2, by - 2, 24, "mirror", "Mirror: " + Placement.mirrorName(p.mirror()) + " (click for the next)",
-                true, p.mirror() != Placement.MIRROR_NONE, b -> m.setMirror((p.mirror() + (b == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT ? 2 : 1)) % 3));
-        gx += Math.max(lw, 24) + Tokens.S5;
-        // divider between the transform tools and the view tools
-        Paint.rect(ctx, gx, ly + 2, gx + 1, y2 - 10, 0, Theme.alpha(0xFFFFFFFF, 0.06f));
-        gx += Tokens.S5;
-        cluster("LAYERS", gx, ly);
-        ModeSettingRef layers = modeSetting(m, "Layers");
-        int dw = 104;
-        if (layers != null) {
-            Dropdown.draw(kit, "layers", gx, by - 2, dw, layers.modes(), layers.value(), true, layers.set());
+        List<Cluster> cl = clusters(m, p);
+        int[][] at = layout(cl);
+        int lastRow = -1;
+        for (int i = 0; i < cl.size(); i++) {
+            Cluster c = cl.get(i);
+            int ly = y + HEAD_H + at[i][1] * ROW + 4, by = ly + 14;
+            if (at[i][1] != lastRow) {
+                Paint.fadeLine(ctx, x1 + 12, ly - 5, x2 - 12, Theme.alpha(0xFFFFFFFF, 0.05f));
+                lastRow = at[i][1];
+            }
+            if (c.label() != null) cluster(c.label(), at[i][0], ly);
+            c.draw().at(at[i][0], by);
         }
-        gx += dw + Tokens.S5;
-        lw = cluster("VERIFIER", gx, ly) - gx;
-        Toggle.draw(kit, "verify", gx, by + 3, false, setting(m, "Verifier"), true, () -> toggle(m, "Verifier"));
-        gx += Math.max(lw, Toggle.MD_W) + Tokens.S6;
-        if (narrow) return;
-        // Materials and progress, on the right.
-        int matW = Button.width(kit, "Materials", Button.Size.SM, "list", false);
-        int mx2 = x2 - 12;
-        drawButton("mats", "Materials", "list", mx2 - matW, by, matW, Button.Size.SM, SECONDARY, true, b -> MaterialListScreen.open(this));
-        int px2 = mx2 - matW - Tokens.S5, px1 = Math.max(gx, px2 - 140);
-        if (px2 - px1 >= 60) {
-            List<Materials.Entry> mats = m.materials();
-            int need = 0, placed = 0;
-            for (Materials.Entry e : mats) { need += e.needed(); placed += e.placed(); }
-            float v = need == 0 ? 0f : placed / (float) need;
-            Progress.linear(kit, px1, ly - 2, px2 - px1, v, "Built");
+        // Keyboard hint under the position fields, only while one is being typed in.
+        for (int i = 0; i < 3; i++) if (kit.isFocused("pos:" + i)) {
+            String hint = "Enter to move  ·  Up / Down one block, Shift ten  ·  ~ is where you stand  ·  paste x y z into any box";
+            kit.textCentredY(ellipsize(hint, Role.TINY, cw - 28), x1 + 14, y2 - 6, Tokens.N600, Role.TINY);
+            break;
         }
     }
+
+    /** One axis: its letter, −, the typed box, +. */
+    private void axis(Schematics m, Placement p, int i, int x, int by) {
+        BlockPos o = p.origin();
+        int cur = i == 0 ? o.getX() : i == 1 ? o.getY() : o.getZ();
+        String id = "pos:" + i;
+        kit.textCentredY(AXES[i], x, by + 12, Tokens.N800, Role.STRONG);
+        int bx = x + 12;
+        glyphButton(id + "-", bx, by, STEP, "minus", AXES[i] + " − 1 (Shift: − 10)", true, false, b -> step(m, i, -1));
+        int fx = bx + STEP + 2;
+        boolean focus = kit.isFocused(id);
+        String text = SearchField.text(kit, id);
+        if (focus && !axisFocused[i]) axisRev[i] = p.revision();
+        if (focus) {
+            // Keep only what a coordinate can hold (and pasted "x y z" / F3+C text).
+            String clean = text.replaceAll("[^0-9~+\\-., /@a-z]", "");
+            if (!clean.equals(text)) { SearchField.set(kit, id, clean); text = clean; }
+            if (!text.equals(axisTyped[i])) { SearchField.invalid(kit, id, false); axisTyped[i] = text; }
+        } else {
+            // Leaving the box (Tab, a click on the world side) moves it too, unless a button moved it meanwhile.
+            if (axisFocused[i] && p.revision() == axisRev[i]) apply(m, i, false);
+            String shown = StreamerMode.hidesCoordinates() ? "" : String.valueOf(cur);
+            if (!SearchField.text(kit, id).equals(shown)) SearchField.set(kit, id, shown);
+            SearchField.invalid(kit, id, false);
+            axisTyped[i] = null;
+        }
+        axisFocused[i] = focus;
+        SearchField.draw(kit, id, fx, by, AXIS_FIELD_W, StreamerMode.hidesCoordinates() ? "hidden" : "", null, false);
+        kit.onKey(id, (key, mods) -> axisKey(m, i, key, mods));
+        glyphButton(id + "+", fx + AXIS_FIELD_W + 2, by, STEP, "plus", AXES[i] + " + 1 (Shift: + 10)", true, false, b -> step(m, i, 1));
+    }
+
+    private boolean shiftDown() { return minecraft != null && minecraft.hasShiftDown(); }
+
+    private void step(Schematics m, int axis, int dir) {
+        int d = dir * (shiftDown() ? 10 : 1);
+        m.nudge(axis == 0 ? d : 0, axis == 1 ? d : 0, axis == 2 ? d : 0);
+        SearchField.set(kit, "pos:" + axis, String.valueOf(coord(m, axis)));
+        kit.text("pos:" + axis).all = kit.isFocused("pos:" + axis);
+    }
+
+    private static int coord(Schematics m, int axis) {
+        BlockPos o = m.placement().origin();
+        return axis == 0 ? o.getX() : axis == 1 ? o.getY() : o.getZ();
+    }
+
+    private boolean axisKey(Schematics m, int i, int key, int mods) {
+        String id = "pos:" + i;
+        boolean shift = (mods & InputConstants.MOD_SHIFT) != 0;
+        switch (key) {
+            case InputConstants.KEY_RETURN, InputConstants.KEY_NUMPADENTER -> {
+                if (apply(m, i, true)) kit.text(id).all = true; // moved: select it, ready for the next number
+                if (m.placement() != null) axisRev[i] = m.placement().revision();
+                return true;
+            }
+            case InputConstants.KEY_UP, InputConstants.KEY_DOWN -> {
+                if (m.placement() == null) return true;
+                apply(m, i, false);
+                int d = (key == InputConstants.KEY_UP ? 1 : -1) * (shift ? 10 : 1);
+                m.nudge(i == 0 ? d : 0, i == 1 ? d : 0, i == 2 ? d : 0);
+                SearchField.set(kit, id, String.valueOf(coord(m, i)));
+                axisTyped[i] = SearchField.text(kit, id);
+                axisRev[i] = m.placement().revision();
+                return true;
+            }
+            case InputConstants.KEY_ESCAPE -> { // put the number back and leave the box
+                axisFocused[i] = false;
+                kit.focus(null, false);
+                return true;
+            }
+            default -> { return SearchField.editKey(kit, id, key, mods); }
+        }
+    }
+
+    /**
+     * Moves the schematic to what's typed in box {@code axis}: one coordinate, or a pasted "x y z" for all three.
+     * {@code loud}: say why when it can't (Enter); leaving the box quietly puts the number back.
+     */
+    private boolean apply(Schematics m, int axis, boolean loud) {
+        Placement p = m.placement();
+        if (p == null) return false;
+        String id = "pos:" + axis, t = SearchField.text(kit, id).strip();
+        BlockPos you = minecraft != null && minecraft.player != null ? minecraft.player.blockPosition() : p.origin();
+        BlockPos o = p.origin();
+        if (t.isEmpty() || t.equals(String.valueOf(coord(m, axis)))) return true;
+        BlockPos triple = Schematics.parseTriple(t, you);
+        if (triple != null) {
+            m.moveTo(triple);
+            for (int i = 0; i < 3; i++) SearchField.set(kit, "pos:" + i, String.valueOf(coord(m, i)));
+            return true;
+        }
+        int yours = axis == 0 ? you.getX() : axis == 1 ? you.getY() : you.getZ();
+        Integer v = Schematics.parseCoord(t.replace(",", ""), yours, axis == 1 ? Schematics.MAX_Y : Schematics.MAX_XZ);
+        if (v == null) {
+            if (loud) {
+                SearchField.invalid(kit, id, true);
+                Notifications.push("Schematics", "Type a whole number, ~ for where you stand, or ~5 / ~-5 from there", false);
+            }
+            return false;
+        }
+        m.moveTo(new BlockPos(axis == 0 ? v : o.getX(), axis == 1 ? v : o.getY(), axis == 2 ? v : o.getZ()));
+        SearchField.set(kit, id, String.valueOf(coord(m, axis)));
+        return true;
+    }
+
+    @Override
+    public boolean keyPressed(net.minecraft.client.input.KeyEvent input) {
+        Schematics m = mod();
+        boolean ctrl = (input.modifiers() & (InputConstants.MOD_CONTROL | InputConstants.MOD_SUPER)) != 0;
+        if (m != null && m.placement() != null && ctrl) {
+            boolean shift = (input.modifiers() & InputConstants.MOD_SHIFT) != 0;
+            if (input.key() == InputConstants.KEY_Z && !shift) { m.undoPlacement(); return true; }
+            if (input.key() == InputConstants.KEY_Y || (input.key() == InputConstants.KEY_Z && shift)) { m.redoPlacement(); return true; }
+        }
+        return super.keyPressed(input);
+    }
+
+    /** Tests: types {@code text} into position box {@code axis} (0 X, 1 Y, 2 Z), as if clicked into and typed. */
+    public void typeInto(int axis, String text) {
+        kit.focus("pos:" + axis, true);
+        SearchField.set(kit, "pos:" + axis, text);
+    }
+
+    /** Tests: the text in position box {@code axis}. */
+    public String axisText(int axis) { return SearchField.text(kit, "pos:" + axis); }
+
+    private int capsWidth(String label) { return UiFont.capsWidth(font, label, Role.CAPS, 0.9f, smooth); }
 
     /** A cluster's CAPS label at (x, y); returns the x where its controls end (at least the label's width). */
     private int cluster(String label, int x, int y) {

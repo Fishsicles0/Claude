@@ -101,6 +101,12 @@ public final class SearchField {
         return s;
     }
 
+    /**
+     * The field's own editing keys, for a component that wraps the field with keys of its own (register yours with
+     * {@link Kit#onKey} after {@link #draw}, and pass the rest here).
+     */
+    public static boolean editKey(Kit k, String id, int key, int mods) { return edit(k, id, k.text(id), key, mods); }
+
     private static boolean edit(Kit k, String id, Kit.TextState t, int key, int mods) {
         boolean ctrl = net.evadeclient.util.Keys.ctrl(mods);
         int n = t.text.length();

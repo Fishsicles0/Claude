@@ -128,6 +128,7 @@ public final class SchematicsTest {
             ghostAndLayers(ctx);
             verifierAndMaterials(ctx, server);
             rotationAndMirror(ctx);
+            exactPlacement(ctx);
             saveSelection(ctx, dir);
             screens(ctx);
             serverRules(ctx);
@@ -167,6 +168,41 @@ public final class SchematicsTest {
         for (int y = 0; y < sy; y++) for (int z = 0; z < sz; z++) for (int x = 0; x < sx; x++)
             b[i++] = (short) ((x + y + z) % 2 == 0 ? (y % 3 == 0 ? 3 : 2) : 1);
         return new Schematic("big", "Litematic", "test", sx, sy, sz, palette, b, 1, 0);
+    }
+
+    /**
+     * A 241 x 129 x 241 base (John's ECDec26 is that size): a 15 x 15 chunk footprint with a stone floor, 60-high
+     * stone-brick walls with glass windows, a spruce roof and stone pillars every 16 blocks. About 400,000 blocks.
+     */
+    static Schematic base() { return base(false); }
+
+    /** {@code messy}: every wall, floor and roof block one of 12 kinds at random, so almost nothing merges (worst case). */
+    static Schematic base(boolean messy) {
+        int sx = 241, sy = 129, sz = 241;
+        Random rnd = new Random(7);
+        BlockState[] mix = {Blocks.STONE.defaultBlockState(), Blocks.COBBLESTONE.defaultBlockState(), Blocks.ANDESITE.defaultBlockState(),
+                Blocks.DIORITE.defaultBlockState(), Blocks.GRANITE.defaultBlockState(), Blocks.OAK_PLANKS.defaultBlockState(),
+                Blocks.SPRUCE_PLANKS.defaultBlockState(), Blocks.BIRCH_PLANKS.defaultBlockState(), Blocks.BRICKS.defaultBlockState(),
+                Blocks.DEEPSLATE_BRICKS.defaultBlockState(), Blocks.MOSSY_COBBLESTONE.defaultBlockState(), Blocks.TUFF.defaultBlockState()};
+        BlockState[] palette = new BlockState[7 + mix.length];
+        BlockState[] fixed = {null, Blocks.AIR.defaultBlockState(), Blocks.STONE.defaultBlockState(), Blocks.STONE_BRICKS.defaultBlockState(),
+                Blocks.GLASS.defaultBlockState(), Blocks.SPRUCE_PLANKS.defaultBlockState(), Blocks.OAK_SLAB.defaultBlockState()};
+        System.arraycopy(fixed, 0, palette, 0, 7);
+        System.arraycopy(mix, 0, palette, 7, mix.length);
+        short[] b = new short[sx * sy * sz];
+        int i = 0;
+        for (int y = 0; y < sy; y++) for (int z = 0; z < sz; z++) for (int x = 0; x < sx; x++, i++) {
+            boolean edge = x == 0 || z == 0 || x == sx - 1 || z == sz - 1;
+            short v = 1;
+            if (y == 0) v = 2;
+            else if (y <= 60 && edge) v = (short) (y % 8 >= 3 && y % 8 <= 5 && (x + z) % 12 > 3 ? 4 : 3);
+            else if (y == 61) v = 5;
+            else if (y <= 60 && x % 16 == 8 && z % 16 == 8) v = 2;
+            else if (y == 62 && x % 40 == 20 && z % 40 == 20) v = 6;
+            if (messy && (v == 2 || v == 3 || v == 5)) v = (short) (7 + rnd.nextInt(mix.length));
+            b[i] = v;
+        }
+        return new Schematic(messy ? "messy base" : "base", "Litematic", "test", sx, sy, sz, palette, b, 1, 0);
     }
 
     /** 10 x 10 x 10 of 37 different states at random: every packed value width up to 6 bits crosses long boundaries. */
@@ -317,6 +353,35 @@ public final class SchematicsTest {
     private static <S extends Setting<?>> S setting(String name) {
         for (Setting<?> s : mod().getSettings()) if (s.getName().equals(name)) return (S) s;
         throw new AssertionError("no setting " + name);
+    }
+
+    private static String fps(Benchmark.Result r) {
+        if (r == null) return "n/a";
+        return String.format(Locale.ROOT, "%.0f FPS, 1%% low %.0f, %.1f ms a frame", r.avgFps(), r.low1(), 1000.0 / Math.max(1e-6, r.avgFps()));
+    }
+
+    /** A 5 s benchmark looking south at the base (no spin), with a screenshot first. */
+    private static Benchmark.Result benchFacing(ClientGameTestContext ctx, boolean expectGhost, String shot) {
+        ctx.runOnClient(c -> { c.player.setYRot(0); c.player.setXRot(12); Benchmark.setQuiet(true); });
+        ctx.waitTicks(20);
+        ctx.takeScreenshot(shot);
+        ctx.runOnClient(c -> Benchmark.start(5, false));
+        ctx.waitTicks(20 * 6 + 10);
+        Benchmark.Result r = ctx.computeOnClient(c -> Benchmark.last());
+        ctx.runOnClient(c -> Benchmark.setQuiet(false));
+        return r;
+    }
+
+    private static void waitMesh(ClientGameTestContext ctx, long blocks) {
+        for (int i = 0; i < 120; i++) {
+            ctx.waitTicks(10);
+            boolean ok = ctx.computeOnClient(c -> {
+                var v = mod().verifier();
+                var r = v.last();
+                return r != null && !v.meshPending() && r.mesh().blocks() == blocks;
+            });
+            if (ok) return;
+        }
     }
 
     private static boolean waitLoaded(ClientGameTestContext ctx, String file) {
@@ -486,6 +551,116 @@ public final class SchematicsTest {
         check(parts[6].equals("true"), "Schematics: nudging moves the placement");
     }
 
+    /** Dec 9 2026 (John): move a schematic to exact X / Y / Z and turn it exactly, like Litematica but better. */
+    private static void exactPlacement(ClientGameTestContext ctx) {
+        // Typed coordinates.
+        BlockPos you = new BlockPos(100, 64, -200);
+        check(Integer.valueOf(-2489).equals(Schematics.parseCoord("-2489", 0, Schematics.MAX_XZ))
+                        && Integer.valueOf(100).equals(Schematics.parseCoord("~", 100, Schematics.MAX_XZ))
+                        && Integer.valueOf(105).equals(Schematics.parseCoord("~5", 100, Schematics.MAX_XZ))
+                        && Integer.valueOf(97).equals(Schematics.parseCoord("~-3", 100, Schematics.MAX_XZ))
+                        && Integer.valueOf(7).equals(Schematics.parseCoord("+7", 0, Schematics.MAX_XZ))
+                        && Schematics.parseCoord("abc", 0, Schematics.MAX_XZ) == null
+                        && Schematics.parseCoord("", 0, Schematics.MAX_XZ) == null
+                        && Schematics.parseCoord("40000000", 0, Schematics.MAX_XZ) == null
+                        && Schematics.parseCoord("30000", 0, Schematics.MAX_Y) == null,
+                "Schematics placement: a typed coordinate takes whole numbers, ~ and ~5 / ~-3 from you, and refuses the rest");
+        check(new BlockPos(10, 64, -5).equals(Schematics.parseTriple("10 64 -5", you))
+                        && new BlockPos(10, 64, -5).equals(Schematics.parseTriple("10, 64, -5", you))
+                        && new BlockPos(1, 2, 3).equals(Schematics.parseTriple("/tp @s 1 2 3", you))
+                        && new BlockPos(12, 64, -4).equals(Schematics.parseTriple("12.70 64.00 -3.20", you))
+                        && new BlockPos(100, 66, -200).equals(Schematics.parseTriple("~ ~2 ~", you))
+                        && Schematics.parseTriple("1 2", you) == null && Schematics.parseTriple("a b c", you) == null,
+                "Schematics placement: pasted x y z (with commas, a /tp command or F3+C decimals) fills all three");
+
+        // Turning in place: the middle stays, and four turns (or there and back) land on the same blocks.
+        String turn = ctx.computeOnClient(c -> {
+            Placement p = new Placement(checkerboard(6, 1, 2), "t", O);
+            p.setRotationInPlace(1);
+            boolean shifted = p.origin().equals(O.offset(2, 0, -2)) && p.sizeX() == 2 && p.sizeZ() == 6;
+            boolean middle = 2 * p.origin().getX() + p.sizeX() == 2 * O.getX() + 6 && 2 * p.origin().getZ() + p.sizeZ() == 2 * O.getZ() + 2;
+            p.setRotationInPlace(2); p.setRotationInPlace(3); p.setRotationInPlace(0);
+            boolean four = p.origin().equals(O);
+            Placement q = new Placement(checkerboard(5, 1, 2), "t", O);
+            boolean back = true;
+            for (int i = 0; i < 20; i++) { q.setRotationInPlace(1); q.setRotationInPlace(0); q.setRotationInPlace(3); q.setRotationInPlace(2); q.setRotationInPlace(0); }
+            back = q.origin().equals(O);
+            return shifted + "," + middle + "," + four + "," + back;
+        });
+        check(turn.equals("true,true,true,true"), "Schematics placement: turning keeps the middle in place and never creeps (" + turn + ")");
+
+        // The module: exact move, exact turn, undo / redo (held nudges are one step).
+        String um = ctx.computeOnClient(c -> {
+            Schematics s = mod();
+            Placement p = s.placement();
+            BlockPos start = p.origin();
+            int r0 = p.rotation(), m0 = p.mirror();
+            s.moveTo(new BlockPos(-2489, 9, -2478));
+            boolean moved = p.origin().equals(new BlockPos(-2489, 9, -2478));
+            s.setRotation(2);
+            boolean turned = p.rotation() == 2;
+            s.setMirror(Placement.MIRROR_Z);
+            for (int i = 0; i < 5; i++) s.nudge(1, 0, 0);
+            boolean nudged = p.origin().equals(new BlockPos(-2484, 9, -2478));
+            s.undoPlacement(); // the five nudges
+            boolean u1 = p.origin().equals(new BlockPos(-2489, 9, -2478)) && p.mirror() == Placement.MIRROR_Z;
+            s.undoPlacement(); s.undoPlacement(); // mirror, turn
+            boolean u2 = p.rotation() == r0 && p.mirror() == m0 && p.origin().equals(new BlockPos(-2489, 9, -2478));
+            s.undoPlacement();
+            boolean u3 = p.origin().equals(start);
+            s.redoPlacement();
+            boolean r1 = p.origin().equals(new BlockPos(-2489, 9, -2478));
+            s.moveTo(start);
+            boolean cleared = !s.canRedo();
+            s.setRotation(r0); s.setMirror(m0);
+            s.moveTo(start);
+            s.verifyNow();
+            return moved + "," + turned + "," + nudged + "," + u1 + "," + u2 + "," + u3 + "," + r1 + "," + cleared + "," + p.origin().equals(start);
+        });
+        check(um.equals("true,true,true,true,true,true,true,true,true"), "Schematics placement: exact move and turn, Undo / Redo, held nudges undo as one (" + um + ")");
+
+        // The screen: type a coordinate and press Enter; paste x y z; the arrow keys.
+        ctx.runOnClient(c -> SchematicBrowserScreen.open(null));
+        ctx.waitTicks(5);
+        String typed = ctx.computeOnClient(c -> {
+            var sc = (SchematicBrowserScreen) c.screen;
+            Schematics s = mod();
+            BlockPos start = s.placement().origin();
+            sc.typeInto(0, "-2489");
+            return start.getX() + "|" + start.getY() + "|" + start.getZ();
+        });
+        ctx.waitTicks(3);
+        ctx.takeScreenshot("schematics-placement-typing");
+        String after = ctx.computeOnClient(c -> {
+            var sc = (SchematicBrowserScreen) c.screen;
+            Schematics s = mod();
+            sc.keyPressed(new net.minecraft.client.input.KeyEvent(com.mojang.blaze3d.platform.InputConstants.KEY_RETURN, 0, 0));
+            boolean x = s.placement().origin().getX() == -2489;
+            sc.keyPressed(new net.minecraft.client.input.KeyEvent(com.mojang.blaze3d.platform.InputConstants.KEY_UP, 0, 0));
+            boolean up = s.placement().origin().getX() == -2488 && sc.axisText(0).equals("-2488");
+            sc.typeInto(1, "-2489, 9, -2478");
+            sc.keyPressed(new net.minecraft.client.input.KeyEvent(com.mojang.blaze3d.platform.InputConstants.KEY_RETURN, 0, 0));
+            boolean all = s.placement().origin().equals(new BlockPos(-2489, 9, -2478));
+            sc.typeInto(2, "nope");
+            sc.keyPressed(new net.minecraft.client.input.KeyEvent(com.mojang.blaze3d.platform.InputConstants.KEY_RETURN, 0, 0));
+            boolean kept = s.placement().origin().getZ() == -2478;
+            sc.keyPressed(new net.minecraft.client.input.KeyEvent(com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE, 0, 0));
+            sc.keyPressed(new net.minecraft.client.input.KeyEvent(com.mojang.blaze3d.platform.InputConstants.KEY_Z, 0, com.mojang.blaze3d.platform.InputConstants.MOD_CONTROL));
+            boolean undone = s.placement().origin().equals(new BlockPos(-2488, s.placement().origin().getY(), s.placement().origin().getZ()));
+            return x + "," + up + "," + all + "," + kept + "," + undone;
+        });
+        ctx.waitTicks(3);
+        ctx.takeScreenshot("schematics-placement");
+        check(after.equals("true,true,true,true,true"), "Schematics placement screen: typed X + Enter, arrow keys, pasted x y z, a bad entry refused, Ctrl+Z (" + after + ")");
+        ctx.runOnClient(c -> {
+            String[] st = typed.split("\\|");
+            mod().moveTo(new BlockPos(Integer.parseInt(st[0]), Integer.parseInt(st[1]), Integer.parseInt(st[2])));
+            c.setScreen(null);
+        });
+        ctx.waitTicks(2);
+        ctx.runOnClient(c -> mod().verifyNow());
+    }
+
     private static void saveSelection(ClientGameTestContext ctx, Path dir) {
         String saved = ctx.computeOnClient(c -> {
             Schematics s = mod();
@@ -517,6 +692,26 @@ public final class SchematicsTest {
             });
             check(lit.sizeX == 4 && lit.sizeY == 3 && lit.sizeZ == 3 && world.equals("true"),
                     "Schematics: a marked area saves as .litematic and .nbt with the blocks you see (" + f[0] + ", " + f[1] + ")");
+            BlockPos spot = new BlockPos(20, -61, 20);
+            Path sponge = dir.resolve(TEST_PREFIX + "saved-we.schem");
+            Files.write(sponge, SchematicIO.gzip(SchematicIO.spongeTag(lit, 3)));
+            Schematic we = SchematicIO.read(sponge);
+            check(spot.equals(lit.savedAt) && spot.equals(nbt.savedAt) && spot.equals(we.savedAt) && house().savedAt == null,
+                    "Schematics: saves remember where they came from (.litematic, .nbt, .schem Offset) for Saved spot (" + lit.savedAt + ", " + nbt.savedAt + ", " + we.savedAt + ")");
+            String back = ctx.computeOnClient(c -> {
+                Schematics s = mod();
+                Placement before = s.placement();
+                BlockPos o = before.origin();
+                int rot = before.rotation();
+                s.use(lit, f[0], new BlockPos(0, -50, 0));
+                s.setRotation(1);
+                boolean ok = s.putBack() && s.placement().origin().equals(spot) && s.placement().rotation() == 0;
+                s.use(before.schematic, before.file, o);
+                s.placement().setRotation(rot);
+                boolean none = !s.putBack();
+                return ok + "," + none;
+            });
+            check(back.equals("true,true"), "Schematics: Saved spot puts it back exactly, unturned; a file without one says so (" + back + ")");
         } catch (Exception e) {
             throw new AssertionError("FAILED: Schematics: saved files read back: " + e);
         }
@@ -624,6 +819,7 @@ public final class SchematicsTest {
         Benchmark.Result off = ctx.computeOnClient(c -> Benchmark.last());
         ctx.runOnClient(c -> mod().load(TEST_PREFIX + "big.litematic"));
         boolean loaded = waitLoaded(ctx, TEST_PREFIX + "big.litematic");
+        ctx.runOnClient(c -> ((ModeSetting) setting("Ghost Area")).set("Around You"));
         int[] mesh = ctx.computeOnClient(c -> {
             mod().moveTo(new BlockPos(c.player.getBlockX() - 32, -60, c.player.getBlockZ() - 32));
             var r = mod().verifyNow();
@@ -640,6 +836,70 @@ public final class SchematicsTest {
                 String.format(Locale.ROOT, "%.0f", on.avgFps()), String.format(Locale.ROOT, "%.0f", on.low1()), mesh[0], mesh[1]);
         check(loaded && mesh[0] == 15000, "Schematics: a 24,576-block checkerboard is capped at Max Ghost Blocks (" + mesh[0] + " blocks, " + mesh[1] + " faces)");
         check(on != null && on.avgFps() > 0, "Schematics: the benchmark runs with a big ghost on screen");
+        ctx.runOnClient(c -> ((ModeSetting) setting("Ghost Area")).set("Whole Build"));
+        wholeBase(ctx, off);
+    }
+
+    /**
+     * Dec 9 2026 (John): a 15 x 15 chunk schematic only showed a ball of ghosts around him (Ghost Range 48, nearest
+     * 15,000). With Ghost Area on Whole Build every block shows, flat sides merged, and the game stays smooth.
+     */
+    private static void wholeBase(ClientGameTestContext ctx, Benchmark.Result off) {
+        Schematic base = base();
+        long solidBlocks = base.solidBlocks();
+        // Sync build (verifyNow): the whole box, far beyond the old range.
+        long t0 = System.nanoTime();
+        int[] sync = ctx.computeOnClient(c -> {
+            mod().use(base, TEST_PREFIX + "base.litematic", new BlockPos(c.player.getBlockX() - 120, -60, c.player.getBlockZ() + 20));
+            var r = mod().verifyNow();
+            int[] span = r.mesh().layerSpan();
+            return new int[]{r.mesh().blocks(), r.mesh().quads(), span == null ? -1 : span[0], span == null ? -1 : span[1]};
+        });
+        long ms = (System.nanoTime() - t0) / 1_000_000;
+        EvadeClient.LOG.info("[gametest] SCHEMBASE {} solid blocks, mesh {} blocks / {} quads, layers {}..{}, verify + mesh {} ms",
+                solidBlocks, sync[0], sync[1], sync[2], sync[3], ms);
+        check(sync[0] == solidBlocks && sync[2] == 0 && sync[3] == 62,
+                "Schematics whole build: every block of a 241 x 129 x 241 base shows, bottom to top (" + sync[0] + " of " + solidBlocks + " blocks, layers " + sync[2] + ".." + sync[3] + ")");
+        // Without merging the walls alone would be ~4 x 240 x 60 x 2 faces; merged it's a small fraction.
+        check(sync[1] > 0 && sync[1] < 40_000, "Schematics whole build: flat sides merge into big faces (" + sync[1] + " quads for " + sync[0] + " blocks)");
+
+        // The live path: passes on ticks, the mesh built on the worker and swapped in.
+        ctx.runOnClient(c -> { mod().verifier().clear(); mod().moveTo(mod().placement().origin().offset(1, 0, 0)); });
+        int waited = 0;
+        boolean ready = false;
+        while (waited < 20 * 60 && !ready) {
+            ctx.waitTicks(10);
+            waited += 10;
+            ready = ctx.computeOnClient(c -> {
+                var v = mod().verifier();
+                var r = v.last();
+                return r != null && !v.running() && !v.meshPending() && r.mesh().blocks() == solidBlocks;
+            });
+        }
+        check(ready, "Schematics whole build: the live pass and the worker-built mesh show all of it (" + waited / 20 + " s)");
+        // Frame cost, looking straight at it (no spin), against the same view with nothing loaded.
+        // Ghost colours by block (Verifier off), as John uses it: the case where the fewest faces merge.
+        ctx.runOnClient(c -> { mod().unload(); ((BooleanSetting) setting("Verifier")).set(false); });
+        Benchmark.Result clean = benchFacing(ctx, false, "schematics-whole-base-none");
+        ctx.runOnClient(c -> mod().use(base, TEST_PREFIX + "base.litematic", new BlockPos(c.player.getBlockX() - 120, -60, c.player.getBlockZ() + 20)));
+        waitMesh(ctx, solidBlocks);
+        Benchmark.Result tidy = benchFacing(ctx, true, "schematics-whole-base");
+        Schematic messy = base(true);
+        long messyBlocks = messy.solidBlocks();
+        int messyQuads = ctx.computeOnClient(c -> {
+            mod().use(messy, TEST_PREFIX + "messy.litematic", new BlockPos(c.player.getBlockX() - 120, -60, c.player.getBlockZ() + 20));
+            return mod().verifyNow().mesh().quads();
+        });
+        Benchmark.Result worst = benchFacing(ctx, true, "schematics-whole-base-messy");
+        EvadeClient.LOG.info("[gametest] SCHEMBASEFPS none {} | tidy base ({} quads) {} | messy base ({} blocks, {} quads) {}",
+                fps(clean), sync[1], fps(tidy), messyBlocks, messyQuads, fps(worst));
+        check(clean != null && tidy != null && worst != null, "Schematics whole build: the benchmark runs looking at the whole base");
+        // Software GL (this test machine) draws every see-through layer on the CPU, so these are worst-case numbers.
+        if (clean != null && tidy != null && worst != null)
+            check(tidy.avgFps() >= clean.avgFps() * 0.75 && worst.avgFps() >= clean.avgFps() * 0.6,
+                    "Schematics whole build: a 241 x 129 x 241 base stays smooth even on software GL (none " + fps(clean) + "; tidy " + fps(tidy) + "; 12 mixed kinds " + fps(worst) + ")");
+        check(messyQuads < 80_000, "Schematics whole build: far ghosts merge even with 12 mixed block kinds (" + messyQuads + " quads)");
+        ctx.runOnClient(c -> mod().unload());
     }
 
     // ------------------------------------------------------------------ packet watcher

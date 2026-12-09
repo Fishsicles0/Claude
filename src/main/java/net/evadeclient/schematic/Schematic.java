@@ -29,6 +29,11 @@ public final class Schematic {
     public final int regions;
     /** Block names the file used that this game doesn't know (they load as air), or 0. */
     public final int unknownStates;
+    /**
+     * Where the box's lowest corner stood in the world when it was saved, or null when the file doesn't say (Evade
+     * writes it into its own saves; WorldEdit's .schem files keep it as their Offset). Placement's "Saved spot".
+     */
+    public net.minecraft.core.BlockPos savedAt;
 
     public Schematic(String name, String format, String author, int sizeX, int sizeY, int sizeZ, BlockState[] palette,
                      short[] blocks, int regions, int unknownStates) {

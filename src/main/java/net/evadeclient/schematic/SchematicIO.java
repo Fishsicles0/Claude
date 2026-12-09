@@ -206,8 +206,10 @@ public final class SchematicIO {
                 }
             }
         }
-        return new Schematic(title.isBlank() ? name : title.strip(), "Litematic", author, sizeX, sizeY, sizeZ,
+        Schematic out = new Schematic(title.isBlank() ? name : title.strip(), "Litematic", author, sizeX, sizeY, sizeZ,
                 pb.build(), blocks, list.size(), pb.unknown);
+        out.savedAt = savedAt(meta.getIntArray(SAVED_AT).orElse(null), true);
+        return out;
     }
 
     /** Value {@code i} of a tightly packed array ({@code bits} per value, running on across longs). */
@@ -276,7 +278,26 @@ public final class SchematicIO {
             blocks[i++] = (short) (id == null ? 0 : id);
         }
         // Sponge stores x fastest, then z, then y: the same order Evade keeps.
-        return new Schematic(name, "Sponge v" + Math.min(3, Math.max(2, version)), metaAuthor(s), w, h, l, pb.build(), blocks, 1, pb.unknown);
+        Schematic out = new Schematic(name, "Sponge v" + Math.min(3, Math.max(2, version)), metaAuthor(s), w, h, l, pb.build(), blocks, 1, pb.unknown);
+        // WorldEdit writes the copied area's lowest corner as Offset (all zeros: not known).
+        out.savedAt = savedAt(s.getIntArray("Offset").orElse(null), false);
+        return out;
+    }
+
+    /** The tag Evade writes its saves' world position under (Litematica and vanilla ignore unknown tags). */
+    static final String SAVED_AT = "EvadeSavedAt";
+
+    /** A saved world position from {x, y, z}, or null (missing, the wrong length, all zeros, or out of the world). */
+    static net.minecraft.core.BlockPos savedAt(int[] v, boolean zeroOk) {
+        if (v == null || v.length != 3) return null;
+        if (!zeroOk && v[0] == 0 && v[1] == 0 && v[2] == 0) return null;
+        if (Math.abs(v[0]) > 30_000_000 || Math.abs(v[2]) > 30_000_000 || Math.abs(v[1]) > 20_000) return null;
+        return new net.minecraft.core.BlockPos(v[0], v[1], v[2]);
+    }
+
+    private static int[] savedAtArray(Schematic s) {
+        var p = s.savedAt;
+        return new int[]{p.getX(), p.getY(), p.getZ()};
     }
 
     private static String metaAuthor(CompoundTag s) {
@@ -315,7 +336,9 @@ public final class SchematicIO {
             blocks[(y * sz + z) * sx + x] = (short) map[st];
         }
         String author = root.getStringOr("author", "");
-        return new Schematic(name, "Structure", author, sx, sy, sz, pb.build(), blocks, 1, pb.unknown);
+        Schematic out = new Schematic(name, "Structure", author, sx, sy, sz, pb.build(), blocks, 1, pb.unknown);
+        out.savedAt = savedAt(root.getIntArray(SAVED_AT).orElse(null), true);
+        return out;
     }
 
     // ------------------------------------------------------------------ block states
@@ -414,7 +437,9 @@ public final class SchematicIO {
             for (int z = 0; z < sz; z++)
                 for (int x = 0; x < sx; x++)
                     blocks[i++] = (short) pb.id(world.getBlockState(p.set(minX + x, minY + y, minZ + z)));
-        return new Schematic(name, "Litematic", author, sx, sy, sz, pb.build(), blocks, 1, 0);
+        Schematic out = new Schematic(name, "Litematic", author, sx, sy, sz, pb.build(), blocks, 1, 0);
+        out.savedAt = new net.minecraft.core.BlockPos(minX, minY, minZ);
+        return out;
     }
 
     /** Writes {@code s} as a one-region {@code .litematic} (positions with nothing in them are written as air). */
@@ -457,6 +482,7 @@ public final class SchematicIO {
         meta.putLong("TimeCreated", now);
         meta.putLong("TimeModified", now);
         meta.put("EnclosingSize", vec(s.sizeX, s.sizeY, s.sizeZ));
+        if (s.savedAt != null) meta.putIntArray(SAVED_AT, savedAtArray(s));
 
         CompoundTag root = new CompoundTag();
         root.putInt("Version", 7);
@@ -497,6 +523,7 @@ public final class SchematicIO {
         root.put("palette", palette);
         root.put("blocks", blocks);
         root.put("entities", new ListTag());
+        if (s.savedAt != null) root.putIntArray(SAVED_AT, savedAtArray(s));
         return root;
     }
 
@@ -519,7 +546,7 @@ public final class SchematicIO {
         body.putShort("Width", (short) s.sizeX);
         body.putShort("Height", (short) s.sizeY);
         body.putShort("Length", (short) s.sizeZ);
-        body.putIntArray("Offset", new int[3]);
+        body.putIntArray("Offset", s.savedAt != null ? savedAtArray(s) : new int[3]);
         if (version >= 3) {
             CompoundTag blocks = new CompoundTag();
             blocks.put("Palette", palette);

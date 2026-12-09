@@ -47,7 +47,7 @@ public final class PanelGlyphs {
         return switch (name) {
             case "folder", "mirror", "layers", "lock", "unlock", "copy", "grid", "undo", "redo", "rotate_cw", "rotate_ccw",
                  "align_left", "align_hcenter", "align_right", "align_top", "align_vcenter", "align_bottom",
-                 "dist_h", "dist_v", "play", "pause", "skip_start", "pencil", "film", "clock", "flask", "heart", "sword", "shield", "bolt", "chat", "text", "bed", "compass", "pin", "users", "info_i", "chev_up", "chev_down", "help", "trash", "eye_off", "list", "link", "gauge", "sparkle", "circle_slash", "more" -> true;
+                 "dist_h", "dist_v", "play", "pause", "skip_start", "pencil", "film", "clock", "flask", "heart", "sword", "shield", "bolt", "chat", "text", "bed", "compass", "pin", "users", "info_i", "chev_up", "chev_down", "help", "trash", "eye_off", "list", "link", "gauge", "sparkle", "circle_slash", "more", "plus", "minus" -> true;
             default -> false;
         };
     }
@@ -131,6 +131,8 @@ public final class PanelGlyphs {
             case "pause" -> { g.bar(7, 5, 10.5f, 19); g.bar(13.5f, 5, 17, 19); }
             case "skip_start" -> { g.bar(5, 5, 7.5f, 19); g.poly(18, 5, 10, 12, 18, 19, 18, 5); }
             case "chev_up" -> g.poly(6, 15, 12, 9, 18, 15);
+            case "plus" -> { g.line(5.5f, 12, 18.5f, 12); g.line(12, 5.5f, 12, 18.5f); }
+            case "minus" -> g.line(5.5f, 12, 18.5f, 12);
             case "chev_down" -> g.poly(6, 9, 12, 15, 18, 9);
             case "help" -> {
                 g.arc(12, 12, 9, 0, 360);

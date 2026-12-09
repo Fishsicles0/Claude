@@ -73,15 +73,19 @@ public class Schematics extends Module {
             .describe("What the schematic needs, what’s already placed and what you carry; copy it as text (also .schem materials)."));
     private final ModeSetting placeAt = add(new ModeSetting("Place At", "Feet", "Feet", "Looked-at Block")
             .describe("Where a newly loaded schematic starts: its corner at your feet, or next to the block you look at."));
+    private final ModeSetting turnAround = add(new ModeSetting("Turn Around", "Middle", "Middle", "Corner")
+            .describe("Turning keeps the build's middle in place (Middle), or its lowest X/Y/Z corner (Corner)."));
     // -- ghost
     private final BooleanSetting ghost = add(new BooleanSetting("Ghost Blocks", true)
             .describe("Shows the blocks still to place as see-through coloured holograms."));
     private final NumberSetting opacity = add(new NumberSetting("Ghost Opacity", 40, 10, 90, 5)
             .describe("How solid the ghost blocks look, in percent."));
-    private final NumberSetting range = add(new NumberSetting("Ghost Range", 48, 16, 128, 8)
-            .describe("Ghosts and marks are drawn only this many blocks around you, to keep it light."));
-    private final NumberSetting maxBlocks = add(new NumberSetting("Max Ghost Blocks", 15000, 1000, 50000, 1000)
-            .describe("The most ghost blocks drawn at once (the nearest ones). Lower it if a big build costs FPS."));
+    private final ModeSetting ghostArea = add(new ModeSetting("Ghost Area", "Whole Build", "Whole Build", "Around You")
+            .describe("Whole Build shows all of it (block colours within 48 blocks of you, a plain ghost further out, so even a 15 x 15 chunk base stays smooth); Around You only the part near you."));
+    private final NumberSetting range = add(new NumberSetting("Ghost Range", 48, 16, 256, 8)
+            .describe("With Ghost Area on Around You: ghosts and marks are drawn only this many blocks around you."));
+    private final NumberSetting maxBlocks = add(new NumberSetting("Max Ghost Blocks", 15000, 1000, 200000, 1000)
+            .describe("With Ghost Area on Around You: the most ghost blocks drawn at once (the nearest ones)."));
     private final BooleanSetting showBox = add(new BooleanSetting("Show Box", true)
             .describe("Outlines the schematic’s whole area, and the selection you’re marking."));
     // -- verifier
@@ -154,6 +158,11 @@ public class Schematics extends Module {
     private long storeSavedAt;
     private List<Materials.Entry> materialsCache;
     private long materialsAt = -1;
+    /** Placement history for Undo / Redo: {x, y, z, rotation, mirror}. */
+    private final java.util.ArrayDeque<int[]> undo = new java.util.ArrayDeque<>(), redo = new java.util.ArrayDeque<>();
+    private String lastEditKind;
+    private long lastEditAt;
+    private static final int HISTORY = 100;
 
     public Schematics() {
         super("Schematics", "Load a schematic, see it as ghost blocks, check your build and list its materials.", Category.MISC);
@@ -304,6 +313,7 @@ public class Schematics extends Module {
         verifierPass.clear();
         scanRevision = -1;
         materialsChanged();
+        clearHistory();
         rememberPlacement();
         String extra = s.unknownStates > 0 ? " (" + s.unknownStates + " unknown block types left out)" : "";
         Notifications.push("Schematics", "Loaded " + s.name + " (" + s.sizeX + "x" + s.sizeY + "x" + s.sizeZ + ")" + extra, true);
@@ -311,6 +321,7 @@ public class Schematics extends Module {
 
     public void unload() {
         placement = null;
+        clearHistory();
         loading = null;
         verifierPass.clear();
         materialsChanged();
@@ -339,32 +350,159 @@ public class Schematics extends Module {
         return null;
     }
 
+    /** Puts the lowest X/Y/Z corner of the schematic exactly at {@code p}. */
     public void moveTo(BlockPos p) {
-        if (placement == null) return;
+        if (placement == null || p.equals(placement.origin())) return;
+        history("move");
         placement.setOrigin(p);
         rememberPlacement();
     }
 
     public void nudge(int dx, int dy, int dz) {
-        if (placement == null) return;
+        if (placement == null || (dx == 0 && dy == 0 && dz == 0)) return;
+        history("nudge"); // held nudge keys make one undo step
         placement.move(dx, dy, dz);
         rememberPlacement();
     }
 
     public void rotate(boolean clockwise) {
         if (placement == null) return;
-        placement.rotate(clockwise);
+        setRotation(placement.rotation() + (clockwise ? 1 : -1));
+    }
+
+    /** Turns to {@code quarterTurns} clockwise from the file's own facing (0..3), around the middle or the corner. */
+    public void setRotation(int quarterTurns) {
+        if (placement == null || Math.floorMod(quarterTurns, 4) == placement.rotation()) return;
+        history("turn");
+        if (turnAround.is("Corner")) placement.setRotation(quarterTurns); else placement.setRotationInPlace(quarterTurns);
         verifierPass.clear();
         materialsChanged();
         rememberPlacement();
     }
 
     public void setMirror(int m) {
-        if (placement == null) return;
+        if (placement == null || m == placement.mirror()) return;
+        history("mirror");
         placement.setMirror(m);
         verifierPass.clear();
         materialsChanged();
         rememberPlacement();
+    }
+
+    /** Where the loaded schematic was saved from, when its file says (Evade's own saves, WorldEdit .schem), or null. */
+    public BlockPos savedSpot() { return placement == null ? null : placement.schematic.savedAt; }
+
+    /** Puts the schematic back exactly where it was saved from: that corner, unturned and unmirrored. */
+    public boolean putBack() {
+        BlockPos at = savedSpot();
+        if (at == null) return false;
+        if (at.equals(placement.origin()) && placement.rotation() == 0 && placement.mirror() == Placement.MIRROR_NONE) return true;
+        history("putback");
+        applyTransform(new int[]{at.getX(), at.getY(), at.getZ(), 0, Placement.MIRROR_NONE});
+        return true;
+    }
+
+    /** The block in front of the face you look at (where you'd put a block), or null. */
+    public BlockPos lookSpot() { return lookedAt(); }
+
+    // ------------------------------------------------------------------ undo / redo
+
+    public boolean canUndo() { return placement != null && !undo.isEmpty(); }
+    public boolean canRedo() { return placement != null && !redo.isEmpty(); }
+
+    private int[] snapshot() {
+        BlockPos o = placement.origin();
+        return new int[]{o.getX(), o.getY(), o.getZ(), placement.rotation(), placement.mirror()};
+    }
+
+    /** Remembers the placement before a change; the same kind of change within a second is one step. */
+    private void history(String kind) {
+        long now = System.currentTimeMillis();
+        boolean same = kind.equals(lastEditKind) && now - lastEditAt < 1000 && !undo.isEmpty() && kind.equals("nudge");
+        lastEditKind = kind;
+        lastEditAt = now;
+        if (same) return;
+        undo.push(snapshot());
+        while (undo.size() > HISTORY) undo.removeLast();
+        redo.clear();
+    }
+
+    private void clearHistory() { undo.clear(); redo.clear(); lastEditKind = null; }
+
+    public boolean undoPlacement() {
+        if (!canUndo()) return false;
+        redo.push(snapshot());
+        applyTransform(undo.pop());
+        lastEditKind = null;
+        return true;
+    }
+
+    public boolean redoPlacement() {
+        if (!canRedo()) return false;
+        undo.push(snapshot());
+        applyTransform(redo.pop());
+        lastEditKind = null;
+        return true;
+    }
+
+    private void applyTransform(int[] t) {
+        boolean shape = t[3] != placement.rotation() || t[4] != placement.mirror();
+        placement.setRotation(t[3]);
+        placement.setMirror(t[4]);
+        placement.setOrigin(new BlockPos(t[0], t[1], t[2]));
+        if (shape) { verifierPass.clear(); materialsChanged(); }
+        rememberPlacement();
+    }
+
+    // ------------------------------------------------------------------ typed coordinates
+
+    /** Furthest a typed coordinate may go: the world border sideways, well past the build limits up and down. */
+    public static final int MAX_XZ = 30_000_000, MAX_Y = 20_000;
+
+    /**
+     * A typed coordinate: a whole number ({@code -2489}), {@code ~} for yours, or {@code ~5} / {@code ~-3} from yours.
+     * Null when it isn't one. {@code yours}: your own coordinate on that axis.
+     */
+    public static Integer parseCoord(String text, int yours, int limit) {
+        if (text == null) return null;
+        String t = text.strip().replace(" ", "");
+        if (t.isEmpty()) return null;
+        long v;
+        try {
+            if (t.startsWith("~")) v = yours + (t.length() == 1 ? 0L : Long.parseLong(t.substring(1).replace("+", "")));
+            else v = Long.parseLong(t.startsWith("+") ? t.substring(1) : t);
+        } catch (NumberFormatException e) {
+            return null;
+        }
+        return Math.abs(v) > limit ? null : (int) v;
+    }
+
+    /** "x y z" or "x, y, z" (pasted coordinates, F3+C style too), each like {@link #parseCoord}; else null. */
+    public static BlockPos parseTriple(String text, BlockPos yours) {
+        if (text == null) return null;
+        String t = text.strip();
+        if (t.startsWith("/")) { // "/tp @s 10 64 -5" or "/execute ... run tp @s 1 2 3": take the last three
+            String[] w = t.split("\\s+");
+            if (w.length < 3) return null;
+            t = w[w.length - 3] + " " + w[w.length - 2] + " " + w[w.length - 1];
+        }
+        String[] p = t.split("[\\s,]+");
+        if (p.length != 3) return null;
+        BlockPos y = yours == null ? BlockPos.ZERO : yours;
+        Integer x = parseCoord(stripDecimal(p[0]), y.getX(), MAX_XZ), yy = parseCoord(stripDecimal(p[1]), y.getY(), MAX_Y),
+                z = parseCoord(stripDecimal(p[2]), y.getZ(), MAX_XZ);
+        return x == null || yy == null || z == null ? null : new BlockPos(x, yy, z);
+    }
+
+    /** "12.50" from F3+C: the block it's in ("12", "-3.2" to "-4"). */
+    private static String stripDecimal(String s) {
+        if (s.indexOf('.') < 0) return s;
+        boolean rel = s.startsWith("~");
+        try {
+            return (rel ? "~" : "") + (long) Math.floor(Double.parseDouble(rel ? s.substring(1) : s));
+        } catch (NumberFormatException e) {
+            return s;
+        }
     }
 
     public void setLayerMode(String mode) { layers.set(mode); }
@@ -409,7 +547,7 @@ public class Schematics extends Module {
         if (verifierPass.running() && changed) {
             startPass(o);
         } else if (verifierPass.running()) {
-            if (verifierPass.step(world, SchematicVerifier.BUDGET)) { idleTicks = 0; materialsChanged(); }
+            if (verifierPass.step(world, budget())) { idleTicks = 0; materialsChanged(); }
         } else if (changed || ++idleTicks >= RESCAN_TICKS) {
             startPass(o);
         }
@@ -421,7 +559,13 @@ public class Schematics extends Module {
         lastOptions = o;
         scanRevision = placement.revision();
         idleTicks = 0;
-        if (verifierPass.step(mc.level, SchematicVerifier.BUDGET)) materialsChanged();
+        if (verifierPass.step(mc.level, budget())) materialsChanged();
+    }
+
+    /** Positions per tick: more until the first picture of this placement is up, so a big build shows quickly. */
+    private int budget() {
+        var r = verifierPass.last();
+        return r == null || verifierPass.placement() != placement ? SchematicVerifier.FIRST_BUDGET : SchematicVerifier.BUDGET;
     }
 
     /** Runs a whole verifier pass right now (tests, and after a command so the answer is current). */
@@ -446,7 +590,7 @@ public class Schematics extends Module {
         };
         int alpha = (int) Math.round(opacity.get() * 2.55);
         return new SchematicVerifier.Options(ghost.get(), verifier.get(), correct.is("Faint"), showExtra.get(), mode,
-                layer.getInt(), range.getInt(), maxBlocks.getInt(), alpha, missingColor.get(), wrongColor.get(),
+                layer.getInt(), ghostArea.is("Around You") ? range.getInt() : SchematicVerifier.WHOLE, maxBlocks.getInt(), alpha, missingColor.get(), wrongColor.get(),
                 stateColor.get(), extraColor.get(), 0xFF3BE37A);
     }
 
@@ -501,7 +645,8 @@ public class Schematics extends Module {
             BlockPos o = placement.origin();
             var r = verifierPass.last();
             if (r != null && verifierPass.placement() == placement && r.mesh().quads() > 0) {
-                VertexConsumer vc = ctx.consumers().getBuffer(EvadeRenderLayers.QUADS_DEPTH);
+                // A big mesh skips the per-frame back-to-front sort (one see-through colour per face reads the same).
+                VertexConsumer vc = ctx.consumers().getBuffer(r.mesh().quads() > 30_000 ? EvadeRenderLayers.QUADS_DEPTH_UNSORTED : EvadeRenderLayers.QUADS_DEPTH);
                 r.mesh().emit(vc, ctx.matrices().last(), (float) (o.getX() - cam.x), (float) (o.getY() - cam.y), (float) (o.getZ() - cam.z));
                 ctx.flush();
             }
@@ -689,7 +834,7 @@ public class Schematics extends Module {
 
     @Override
     public List<String> commandHelp() {
-        return List.of("§d.schem§7 - schematics: list, load <file>, place [feet|look], move <x y z>, rotate, mirror, layer <n|all|up|down>, verify, materials, pos1, pos2, save <name> [nbt], unload, folder, paste, undo");
+        return List.of("§d.schem§7 - schematics: list, load <file>, place [feet|look], at <x y z> (~ for yours), move <x y z>, rotate [0|90|180|270|left], mirror, back (where it was saved), layer <n|all|up|down>, verify, materials, pos1, pos2, save <name> [nbt], unload, folder, paste, undo");
     }
 
     @Override
@@ -727,6 +872,20 @@ public class Schematics extends Module {
                 moveTo(p);
                 CommandManager.print("Placed at " + p.getX() + ", " + p.getY() + ", " + p.getZ() + ".");
             }
+            case "at", "moveto", "goto", "setpos" -> {
+                need();
+                if (a.length < 5) throw new CommandError("Usage: .schem at <x> <y> <z> (where its lowest corner goes; ~ means yours, ~5 five past yours)");
+                BlockPos p = parseTriple(a[2] + " " + a[3] + " " + a[4], mc.player.blockPosition());
+                if (p == null) throw new CommandError("Usage: .schem at <x> <y> <z> (whole numbers, or ~ / ~5 from where you stand)");
+                moveTo(p);
+                CommandManager.print("Lowest corner at " + p.getX() + ", " + p.getY() + ", " + p.getZ() + ".");
+            }
+            case "back", "putback", "saved" -> {
+                need();
+                if (!putBack()) throw new CommandError("This file doesn't say where it was saved (Evade's own saves and WorldEdit .schem files do).");
+                BlockPos o = placement.origin();
+                CommandManager.print("Back where it was saved: " + o.getX() + ", " + o.getY() + ", " + o.getZ() + ".");
+            }
             case "move", "nudge" -> {
                 need();
                 if (a.length < 5) throw new CommandError("Usage: .schem move <x> <y> <z> (blocks to move by)");
@@ -737,9 +896,17 @@ public class Schematics extends Module {
             }
             case "rotate", "turn" -> {
                 need();
-                String dir = a.length > 2 ? a[2].toLowerCase(Locale.ROOT) : "";
-                boolean ccw = dir.equals("ccw") || dir.equals("left") || dir.startsWith("counter") || dir.startsWith("anti");
-                rotate(!ccw);
+                String dir = a.length > 2 ? a[2].toLowerCase(Locale.ROOT).replace("°", "") : "";
+                switch (dir) {
+                    case "0", "360" -> setRotation(0);
+                    case "90" -> setRotation(1);
+                    case "180" -> setRotation(2);
+                    case "270", "-90" -> setRotation(3);
+                    default -> {
+                        boolean ccw = dir.equals("ccw") || dir.equals("left") || dir.startsWith("counter") || dir.startsWith("anti");
+                        rotate(!ccw);
+                    }
+                }
                 CommandManager.print("Turned to " + placement.rotation() * 90 + "°.");
             }
             case "mirror", "flip" -> {
