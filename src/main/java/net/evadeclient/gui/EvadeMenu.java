@@ -57,7 +57,8 @@ public class EvadeMenu extends Screen implements MenuHost {
     private static Module selected;
     /** Sort the module list A-Z instead of the curated order (kept for the session). */
     private static boolean sortAz;
-    private boolean enabledOnly;
+    /** The list filter (All, On, Off, Pinned); kept while the menu is open, like the search. */
+    private String filter = "All";
     /** The screen to go back to when the menu was opened from another one (the HUD editor's right-click). */
     private Screen returnTo;
 
@@ -186,8 +187,8 @@ public class EvadeMenu extends Screen implements MenuHost {
     @Override public MenuPage page() { return page; }
     @Override public Module selected() { return selected; }
     @Override public String search() { return SearchField.text(kit, SEARCH); }
-    @Override public boolean enabledOnly() { return enabledOnly; }
-    @Override public void enabledOnly(boolean on) { if (on != enabledOnly) { enabledOnly = on; scroll.reset(); } }
+    @Override public String filter() { return filter; }
+    @Override public void filter(String f) { if (!f.equals(filter)) { filter = f; scroll.reset(); } }
     @Override public boolean sortAz() { return sortAz; }
     @Override public void sortAz(boolean on) { if (on != sortAz) { sortAz = on; scroll.reset(); } }
     @Override public ColorPicker picker() { return picker; }
@@ -242,11 +243,16 @@ public class EvadeMenu extends Screen implements MenuHost {
     /** The page whose modules the list shows: a search looks through every category. */
     private MenuPage listPage() { return search().isBlank() ? page : MenuPage.ALL; }
 
-    /** Modules to show, after the search box, the All/Enabled filter and the A-Z sort. */
+    /** Modules to show, after the search box, the All / On / Off / Pinned filter and the A-Z sort. */
     @Override
     public List<Module> visibleModules() {
         List<Module> list = modulesFor(listPage(), search());
-        if (enabledOnly) list.removeIf(mod -> !mod.isEnabled());
+        switch (filter) {
+            case "On" -> list.removeIf(mod -> !mod.isEnabled());
+            case "Off" -> list.removeIf(Module::isEnabled);
+            case "Pinned" -> list.removeIf(mod -> !net.evadeclient.config.MenuState.isPinned(mod));
+            default -> { }
+        }
         if (sortAz) list.sort(Comparator.comparing(Module::getName, String.CASE_INSENSITIVE_ORDER));
         else if (!search().isBlank()) list = net.evadeclient.gui.menu.MenuSearch.rank(list, search()); // best match first
         return list;

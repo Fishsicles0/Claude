@@ -96,8 +96,8 @@ public final class ModsPage {
     private void layout(int x, int y0, int w) {
         // Laid out again only when something it depends on changed (search, filter, sort, view, pins, size).
         int pins = 0, on = 0;
-        for (Module m : EvadeClient.modules.all()) { if (MenuState.isPinned(m)) pins = pins * 31 + m.hashCode(); if (host.enabledOnly() && m.isEnabled()) on = on * 31 + m.hashCode(); }
-        String sig = host.page() + "|" + host.search() + "|" + host.enabledOnly() + "|" + host.sortAz() + "|" + style() + "|" + x + "," + y0 + "," + w
+        for (Module m : EvadeClient.modules.all()) { if (MenuState.isPinned(m)) pins = pins * 31 + m.hashCode(); if (host.filtered() && m.isEnabled()) on = on * 31 + m.hashCode(); }
+        String sig = host.page() + "|" + host.search() + "|" + host.filter() + "|" + host.sortAz() + "|" + style() + "|" + x + "," + y0 + "," + w
                 + "|" + ListRow.height() + "|" + pins + "|" + on + "|" + host.compactLayout() + "|" + host.kit().smooth;
         if (sig.equals(laidOut)) return;
         laidOut = sig;
@@ -116,7 +116,7 @@ public final class ModsPage {
             // Search results: the best mods first (ranked, one list), and the settings that match as their own rows.
             boolean changedView = MenuSearch.changedQuery(host.search());
             setHits = new ArrayList<>(MenuSearch.settings(host.search(), changedView ? 400 : MAX_SETTING_HITS));
-            if (host.enabledOnly()) setHits.removeIf(hh -> hh.mod().getCategory() != Category.CLIENT && !hh.mod().isEnabled());
+            if (host.filtered()) setHits.removeIf(hh -> hh.mod().getCategory() != Category.CLIENT && !passes(hh.mod()));
             if (!mods.isEmpty()) sections.put(MenuSearch.fuzzy(host.search()) ? "CLOSE MATCHES" : changedView ? "MODS WITH CHANGES" : "MODS", mods);
             settingsFirst = !setHits.isEmpty() && (mods.isEmpty() || setHits.get(0).score() > MenuSearch.topModuleScore(mods, host.search()) * 3 / 2);
         } else if (grouped) {
@@ -262,7 +262,7 @@ public final class ModsPage {
         int total = totals[tp.ordinal()];
         int shown = 0;
         for (Item it : items) if (it.kind == K_MOD) shown++;
-        String count = searching || host.enabledOnly() ? net.evadeclient.util.Lang.fmt("{0} of {1}", shown, total) : String.valueOf(total);
+        String count = searching || host.filtered() ? net.evadeclient.util.Lang.fmt("{0} of {1}", shown, total) : String.valueOf(total);
         int tx = cx + k.width(title, Role.HEADLINE) + 10;
         Badge.draw(k, tx, top + 10, count, Badge.Tone.NEUTRAL);
 
@@ -276,9 +276,8 @@ public final class ModsPage {
         rects.put("search", new int[]{right - dw - 8 - sw, top + 4, right - dw - 8, top + 28});
 
         int fy = top + 42;
-        List<String> filter = List.of("All", "Enabled");
-        Segmented.draw(k, "filter", cx, fy, filter, host.enabledOnly() ? "Enabled" : "All", true, o -> host.enabledOnly(o.equals("Enabled")));
-        segRects(k, "filter", cx, fy, filter);
+        Segmented.draw(k, "filter", cx, fy, FILTERS, host.filter(), true, host::filter);
+        segRects(k, "filter", cx, fy, FILTERS);
         List<String> styles = List.of("List", "Cards", "Compact");
         int vw = Segmented.width(k, styles), vx = host.cx() + cw - vw;
         Segmented.draw(k, "view", vx, fy, styles, style(), true, o -> { cs().guiStyle.set(o); EvadeClient.config.save(); });
@@ -325,15 +324,29 @@ public final class ModsPage {
         String q = host.search().trim();
         String title, line;
         if (MenuSearch.changedQuery(q)) { title = "Nothing changed yet"; line = "Every setting is at Evade’s default."; }
-        else if (!q.isEmpty()) { title = "No mods or settings match “" + q + "”"; line = host.enabledOnly() ? "Only enabled mods are shown: try All." : "Try fewer words, or type @changed to see what you’ve changed."; }
-        else if (host.enabledOnly()) { title = "Nothing enabled here"; line = "Switch the filter back to All to see every mod."; }
-        else if (host.page() == MenuPage.PINNED) { title = "Nothing pinned yet"; line = "Click the star next to a mod’s name to pin it."; }
+        else if (!q.isEmpty()) { title = "No mods or settings match “" + q + "”"; line = host.filtered() ? "The filter hides some mods: try All." : "Try fewer words, or type @changed to see what you’ve changed."; }
+        else if (host.filter().equals("On")) { title = "Nothing switched on here"; line = "Switch the filter back to All to see every mod."; }
+        else if (host.filter().equals("Off")) { title = "Everything here is switched on"; line = "Switch the filter back to All to see every mod."; }
+        else if (host.filter().equals("Pinned") || host.page() == MenuPage.PINNED) { title = "Nothing pinned yet"; line = "Click the star next to a mod’s name to pin it."; }
         else { title = "Nothing here yet"; line = null; }
         EmptyState.draw(k, "empty", cx, y, q.isEmpty() ? "star" : "search", host.fit(title, Role.TITLE, host.cw() - 40), line,
-                host.enabledOnly() ? "Show all" : null, () -> host.enabledOnly(false));
+                host.filtered() ? "Show all" : null, () -> host.filter("All"));
     }
 
     // ------------------------------------------------------------------ pieces
+
+    /** The list filters, left to right. */
+    static final List<String> FILTERS = List.of("All", "On", "Off", "Pinned");
+
+    /** Whether {@code mod} passes the current filter (search hits on settings follow it too). */
+    private boolean passes(Module mod) {
+        return switch (host.filter()) {
+            case "On" -> mod.isEnabled();
+            case "Off" -> !mod.isEnabled();
+            case "Pinned" -> MenuState.isPinned(mod);
+            default -> true;
+        };
+    }
 
     private static String blurb(Module mod) {
         if (net.evadeclient.util.ServerRules.isDisabled(mod)) return "Disabled by this server";

@@ -56,9 +56,17 @@ public interface MenuHost {
 
     String search();
 
-    boolean enabledOnly();
+    /** The list filter: "All", "On" (switched on), "Off" (switched off) or "Pinned" (starred). */
+    String filter();
 
-    void enabledOnly(boolean on);
+    void filter(String f);
+
+    /** Whether the list is narrowed by the filter (anything but All). */
+    default boolean filtered() { return !"All".equals(filter()); }
+
+    default boolean enabledOnly() { return "On".equals(filter()); }
+
+    default void enabledOnly(boolean on) { filter(on ? "On" : "All"); }
 
     boolean sortAz();
 

@@ -19,10 +19,39 @@ final class BestTest {
 
     static void run(ClientGameTestContext ctx, TestSingleplayerContext sp) {
         contrastFloor(ctx);
+        listFilters(ctx);
     }
 
 
 
+    /** The mod list's All / On / Off / Pinned filter shows exactly those mods. */
+    private static void listFilters(ClientGameTestContext ctx) {
+        String r = ctx.computeOnClient(c -> {
+            var menu = new net.evadeclient.gui.EvadeMenu();
+            net.evadeclient.gui.EvadeMenu.openAllForTest();
+            var zoom = EvadeClient.modules.get(net.evadeclient.module.mods.Zoom.class);
+            boolean wasPinned = net.evadeclient.config.MenuState.isPinned(zoom);
+            net.evadeclient.config.MenuState.setPinned(zoom, true);
+            try {
+                int all = menu.visibleModules().size();
+                menu.filter("On");
+                var on = menu.visibleModules();
+                menu.filter("Off");
+                var off = menu.visibleModules();
+                menu.filter("Pinned");
+                var pinned = menu.visibleModules();
+                menu.filter("All");
+                boolean ok = !on.isEmpty() && !off.isEmpty() && on.size() + off.size() == all
+                        && on.stream().allMatch(net.evadeclient.module.Module::isEnabled)
+                        && off.stream().noneMatch(net.evadeclient.module.Module::isEnabled)
+                        && pinned.contains(zoom) && pinned.stream().allMatch(net.evadeclient.config.MenuState::isPinned);
+                return ok + " all=" + all + " on=" + on.size() + " off=" + off.size() + " pinned=" + pinned.size();
+            } finally {
+                net.evadeclient.config.MenuState.setPinned(zoom, wasPinned);
+            }
+        });
+        check(r.startsWith("true"), "Mod list filter: All = On + Off, Pinned shows starred mods only (" + r + ")");
+    }
 
     /** Every status and accent colour drawn as menu text reaches 4.5:1 on n300 in each dark theme (7:1 with High Contrast). */
     private static void contrastFloor(ClientGameTestContext ctx) {
