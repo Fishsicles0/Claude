@@ -501,7 +501,7 @@ public final class FpsPassTest {
 
     // ------------------------------------------------------------------ flight recording (profiling only)
 
-    private static Object startJfr() {
+    static Object startJfr() {
         try {
             var rec = new jdk.jfr.Recording(jdk.jfr.Configuration.getConfiguration("profile"));
             rec.enable("jdk.ExecutionSample").withPeriod(java.time.Duration.ofMillis(5));
@@ -514,7 +514,7 @@ public final class FpsPassTest {
         }
     }
 
-    private static void stopJfr(Object o, String name) {
+    static void stopJfr(Object o, String name) {
         try (var rec = (jdk.jfr.Recording) o) {
             rec.stop();
             Path file = Path.of(name).toAbsolutePath();

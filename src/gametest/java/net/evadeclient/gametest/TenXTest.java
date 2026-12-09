@@ -30,6 +30,11 @@ import java.util.Map;
 public final class TenXTest {
     private TenXTest() {}
 
+    private static void check(boolean ok, String what) {
+        if (!ok) { if (SoftChecks.recordFailure(what)) return; throw new AssertionError("FAILED: " + what); }
+        EvadeClient.LOG.info("[gametest] PASS: {}", what);
+    }
+
     private static void log(String fmt, Object... args) {
         EvadeClient.LOG.info("[gametest] TENX " + String.format(Locale.ROOT, fmt, args));
     }
@@ -62,9 +67,17 @@ public final class TenXTest {
                 build(ctx, sp, scene);
                 for (String cfg : configs) {
                     configure(ctx, sp, cfg, enabledBefore, perfSnap);
+                    boolean jfr = (scene + "/" + cfg).equals(System.getProperty("evade.tenxjfr"));
+                    Object rec = jfr ? FpsPassTest.startJfr() : null;
+                    int fd0 = ctx.computeOnClient(c -> net.evadeclient.util.FarDetail.dropped);
                     long[] c0 = cpu(ctx);
                     FpsPassTest.Window w = FpsPassTest.measure(ctx, scene + "/" + cfg, secs);
                     long[] c1 = cpu(ctx);
+                    int farDropped = ctx.computeOnClient(c -> net.evadeclient.util.FarDetail.dropped) - fd0;
+                    if (scene.equals("lobby") && (cfg.equals("off") || cfg.equals("balanced")))
+                        check(cfg.equals("off") ? farDropped == 0 : farDropped > 0, "Far Mob Details: far armor stands drop their armor and items with Performance on, never with it off ("
+                                + cfg + ": " + farDropped + " layers skipped)");
+                    if (rec != null) FpsPassTest.stopJfr(rec, "evade-tenx-" + scene + "-" + cfg + ".jfr");
                     // Render-thread CPU per frame: what a PC with a real graphics card waits on in a CPU-bound scene
                     // (the software renderer here also draws on the CPU, but on other threads).
                     double cpuMs = (c1[0] - c0[0]) / 1e6 / Math.max(1, c1[1] - c0[1]);
