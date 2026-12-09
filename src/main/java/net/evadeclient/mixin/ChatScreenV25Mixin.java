@@ -46,6 +46,7 @@ public abstract class ChatScreenV25Mixin extends Screen {
     @Inject(method = "init", at = @At("TAIL"))
     private void evade$init(CallbackInfo ci) {
         ChatScreenExtras.onOpen();
+        ChatScreenExtras.input = input;
         ChatSearch.reset();
         ChatEmoji e = ChatEmoji.active();
         // Leave room at the end of the box for the emoji button.
@@ -73,6 +74,10 @@ public abstract class ChatScreenV25Mixin extends Screen {
 
     @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)
     private void evade$click(MouseButtonEvent click, boolean doubled, CallbackInfoReturnable<Boolean> cir) {
+        if (click.button() == InputConstants.MOUSE_BUTTON_RIGHT) {
+            if (ChatScreenExtras.rightClick(width, height, click.x(), click.y())) cir.setReturnValue(true);
+            return;
+        }
         if (click.button() != InputConstants.MOUSE_BUTTON_LEFT) return;
         if (ChatScreenExtras.click(font, input, width, height, click.x(), click.y())) cir.setReturnValue(true);
     }
@@ -150,6 +155,7 @@ public abstract class ChatScreenV25Mixin extends Screen {
     @Inject(method = "removed", at = @At("HEAD"))
     private void evade$closed(CallbackInfo ci) {
         ChatSearch.reset();
+        ChatScreenExtras.input = null;
         ChatTabs t = ChatTabs.active();
         if (t != null) t.onChatClosed();
     }

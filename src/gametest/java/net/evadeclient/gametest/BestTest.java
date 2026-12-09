@@ -29,6 +29,7 @@ final class BestTest {
         chatSearch(ctx);
         requestPopups(ctx);
         joinedHud(ctx);
+        emojiSearch(ctx);
     }
 
     /** With the menu open, toasts sit in the bottom-right of the window, clear of its title and header. */
@@ -433,5 +434,54 @@ final class BestTest {
             net.evadeclient.hud.HudFlow.invalidate(); });
         check(off.equals("000") && on.startsWith("true true true") && glass.equals("true"),
                 "Join Stacked Widgets: a column of chips joins into one panel (top draws the shadow), off keeps boxes, Glass doesn't join (off=" + off + " on=" + on + " glass=" + glass + ")");
+    }
+
+    /** Round 6: typing ":fi" in chat opens the grid with only matching emoji; a click puts one in place of ":fi". */
+    private static void emojiSearch(ClientGameTestContext ctx) {
+        String r = ctx.computeOnClient(c -> {
+            var e = EvadeClient.modules.get(net.evadeclient.module.misc.ChatEmoji.class);
+            boolean was = e.isEnabled();
+            e.setEnabled(true);
+            var screen = new net.minecraft.client.gui.screens.ChatScreen("", false);
+            c.setScreen(screen);
+            screen.insertText("so hot :fir", false);
+            boolean open = net.evadeclient.chat.ChatScreenExtras.pickerOpen();
+            var m = net.evadeclient.chat.ChatScreenExtras.matches("fir");
+            String q = net.evadeclient.chat.ChatScreenExtras.query();
+            return open + "|" + q + "|" + m.size() + "|" + (m.isEmpty() ? "" : m.get(0));
+        });
+        ctx.waitTicks(3);
+        ctx.takeScreenshot("best-emoji-search");
+        String picked = ctx.computeOnClient(c -> {
+            var screen = (net.minecraft.client.gui.screens.ChatScreen) c.screen;
+            int[] at = net.evadeclient.chat.ChatScreenExtras.firstCellForTest(screen.width, screen.height);
+            screen.mouseClicked(new net.minecraft.client.input.MouseButtonEvent(at[0], at[1], new net.minecraft.client.input.MouseButtonInfo(0, 0)), false);
+            String v = chatField(screen);
+            boolean closed = !net.evadeclient.chat.ChatScreenExtras.pickerOpen();
+            // Not a search: a time like 12:30 and a word with no colon.
+            screen.insertText(" at 12:30", false);
+            boolean timeQuiet = !net.evadeclient.chat.ChatScreenExtras.pickerOpen();
+            return v + "|" + closed + "|" + timeQuiet;
+        });
+        // Right-click in the full grid adds a favourite; it then leads the top row.
+        String fav = ctx.computeOnClient(c -> {
+            var e = EvadeClient.modules.get(net.evadeclient.module.misc.ChatEmoji.class);
+            var screen = new net.minecraft.client.gui.screens.ChatScreen("", false);
+            c.setScreen(screen);
+            int[] b = {screen.width - 8, screen.height - 8};
+            screen.mouseClicked(new net.minecraft.client.input.MouseButtonEvent(b[0], b[1], new net.minecraft.client.input.MouseButtonInfo(0, 0)), false);
+            boolean open = net.evadeclient.chat.ChatScreenExtras.pickerOpen();
+            int[] at = net.evadeclient.chat.ChatScreenExtras.firstCellForTest(screen.width, screen.height);
+            int before = e.favourites().size();
+            screen.mouseClicked(new net.minecraft.client.input.MouseButtonEvent(at[0], at[1], new net.minecraft.client.input.MouseButtonInfo(1, 0)), false);
+            int after = e.favourites().size();
+            String first = after > 0 ? e.favourites().get(after - 1) : "";
+            e.toggleFavourite(first); // put it back
+            c.setScreen(null);
+            return open + "|" + (after == before + 1) + "|" + (e.favourites().size() == before);
+        });
+        String fire = new String(Character.toChars(0x1F525));
+        check(r.startsWith("true|fir|") && r.endsWith(fire) && picked.equals("so hot " + fire + "|true|true") && fav.equals("true|true|true"),
+                "Emoji search: \":fir\" opens the grid with matches, a click puts the emoji in its place, 12:30 doesn't; right-click favourites (" + r + " / " + picked + " / " + fav + ")");
     }
 }

@@ -26,6 +26,9 @@ public class ChatEmoji extends Module {
     private final BooleanSetting picker = add(new BooleanSetting("Picker Button", true)
             .describe("A smiley button at the end of the chat box that opens a grid of emoji to click."));
     private final StringSetting recent = add(new StringSetting("Recent Emoji", "", "").maxLength(200).hidden());
+    private final BooleanSetting suggest = add(new BooleanSetting("Suggest While Typing", true)
+            .describe("Typing a colon and two letters (:fi) opens the grid with just the matching emoji; click one to put it in place of what you typed."));
+    private final StringSetting favourite = add(new StringSetting("Favourite Emoji", "", "").maxLength(200).hidden());
 
     public ChatEmoji() {
         super("Emoji", "Type :skull: in chat for a skull emoji, or pick emoji from a grid. Plain Unicode everyone sees.", Category.MISC);
@@ -52,6 +55,35 @@ public class ChatEmoji extends Module {
     public boolean converts() { return convert.get(); }
 
     public boolean showsPicker() { return picker.get(); }
+
+    public boolean suggests() { return suggest.get(); }
+
+    /** Your favourite emoji (right-click one in the grid), in the order you added them. */
+    public List<String> favourites() {
+        List<String> out = new ArrayList<>();
+        String raw = favourite.get() == null ? "" : favourite.get();
+        for (String code : raw.split(",")) {
+            String e = Emoji.forCode(code.strip());
+            if (e != null && !out.contains(e)) out.add(e);
+        }
+        return out;
+    }
+
+    /** Adds {@code emoji} to the favourites, or takes it out. Returns whether it is a favourite now. */
+    public boolean toggleFavourite(String emoji) {
+        String code = Emoji.codeOf(emoji);
+        if (code == null) return false;
+        List<String> codes = new ArrayList<>();
+        boolean was = false;
+        for (String e : favourites()) {
+            if (e.equals(emoji)) { was = true; continue; }
+            codes.add(Emoji.codeOf(e));
+        }
+        if (!was && codes.size() < RECENTS * 2) codes.add(code);
+        favourite.set(String.join(",", codes));
+        if (EvadeClient.config != null) EvadeClient.config.save();
+        return !was;
+    }
 
     /** Your most recently picked emoji, newest first. */
     public List<String> recents() {
