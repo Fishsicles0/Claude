@@ -1100,7 +1100,7 @@ dialog.site-search::backdrop { background: rgba(0, 0, 0, .6); -webkit-backdrop-f
 .card { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .05); }
 
 /* -- nav: clear over the home page's picture until you scroll */
-body[data-page="home"] nav.top:not(.scrolled):not(.open) { background: linear-gradient(180deg, rgba(0, 0, 0, .55), transparent); border-bottom-color: transparent; }
+body[data-page="home"] nav.top:not(.scrolled):not(.open) { background: linear-gradient(180deg, rgba(0, 0, 0, .55), transparent) border-box; border-bottom-color: transparent; }
 @media (min-width: 1121px) { body[data-page="home"] nav.top:not(.scrolled) { backdrop-filter: none; -webkit-backdrop-filter: none; } }
 nav.top.scrolled { box-shadow: 0 10px 30px -20px rgba(0, 0, 0, .9); }
 
@@ -1229,9 +1229,6 @@ html.js .rv:not(.in) .fps2-bar i::after { transform: scaleX(0); }
 .page-hero::before { content: ""; position: absolute; left: 50%; top: -40px; width: min(900px, 100%); height: 380px; transform: translateX(-50%); z-index: -1;
   background: radial-gradient(closest-side, rgba(225, 29, 46, .16), transparent); filter: blur(10px); pointer-events: none; }
 .page-hero h1 { text-wrap: balance; }
-.page-hero::after { content: ""; position: absolute; left: 50%; width: 100vw; transform: translateX(-50%); top: calc(-1 * var(--nav-h)); height: 520px; z-index: -2; pointer-events: none;
-  background: url(hero-scene.webp) 50% 60% / cover no-repeat; opacity: .16; filter: saturate(.7);
-  -webkit-mask-image: linear-gradient(180deg, #000 0%, rgba(0, 0, 0, .5) 45%, transparent 100%); mask-image: linear-gradient(180deg, #000 0%, rgba(0, 0, 0, .5) 45%, transparent 100%); }
 
 /* ---------- footer ---------- */
 footer { border-top: 0; }
