@@ -384,10 +384,16 @@ public final class SchematicsTest {
             boolean ok = ctx.computeOnClient(c -> {
                 var v = mod().verifier();
                 var r = v.last();
-                return r != null && !v.meshPending() && r.mesh().blocks() == blocks;
+                return r != null && !v.meshPending() && meshMatches(r.mesh().blocks(), blocks,
+                        r.count(net.evadeclient.schematic.SchematicVerifier.EXTRA), r.count(net.evadeclient.schematic.SchematicVerifier.CORRECT));
             });
             if (ok) return;
         }
+    }
+
+    /** The mesh shows every schematic block plus anything in the way (minus blocks already right, if those are hidden). */
+    private static boolean meshMatches(long mesh, long solid, long extra, long correct) {
+        return mesh == solid + extra || mesh == solid + extra - correct;
     }
 
     private static boolean waitLoaded(ClientGameTestContext ctx, String file) {
@@ -893,13 +899,17 @@ public final class SchematicsTest {
             mod().use(base, TEST_PREFIX + "base.litematic", new BlockPos(c.player.getBlockX() - 120, -60, c.player.getBlockZ() + 20));
             var r = mod().verifyNow();
             int[] span = r.mesh().layerSpan();
-            return new int[]{r.mesh().blocks(), r.mesh().quads(), span == null ? -1 : span[0], span == null ? -1 : span[1]};
+            return new int[]{r.mesh().blocks(), r.mesh().quads(), span == null ? -1 : span[0], span == null ? -1 : span[1],
+                    r.count(net.evadeclient.schematic.SchematicVerifier.EXTRA), r.count(net.evadeclient.schematic.SchematicVerifier.CORRECT)};
         });
         long ms = (System.nanoTime() - t0) / 1_000_000;
         EvadeClient.LOG.info("[gametest] SCHEMBASE {} solid blocks, mesh {} blocks / {} quads, layers {}..{}, verify + mesh {} ms",
                 solidBlocks, sync[0], sync[1], sync[2], sync[3], ms);
-        check(sync[0] == solidBlocks && sync[2] == 0 && sync[3] == 62,
-                "Schematics whole build: every block of a 241 x 129 x 241 base shows, bottom to top (" + sync[0] + " of " + solidBlocks + " blocks, layers " + sync[2] + ".." + sync[3] + ")");
+        // Earlier tests in a full run can leave blocks inside the base's box: those show too (red, "in the way"),
+        // and blocks that already match may be left out, so the mesh is the base plus what's in the way.
+        check(meshMatches(sync[0], solidBlocks, sync[4], sync[5]) && sync[2] == 0 && sync[3] == 62,
+                "Schematics whole build: every block of a 241 x 129 x 241 base shows, bottom to top (" + sync[0] + " of " + solidBlocks
+                        + " blocks, " + sync[4] + " in the way, " + sync[5] + " already right, layers " + sync[2] + ".." + sync[3] + ")");
         // Without merging the walls alone would be ~4 x 240 x 60 x 2 faces; merged it's a small fraction.
         check(sync[1] > 0 && sync[1] < 40_000, "Schematics whole build: flat sides merge into big faces (" + sync[1] + " quads for " + sync[0] + " blocks)");
 
@@ -913,7 +923,8 @@ public final class SchematicsTest {
             ready = ctx.computeOnClient(c -> {
                 var v = mod().verifier();
                 var r = v.last();
-                return r != null && !v.running() && !v.meshPending() && r.mesh().blocks() == solidBlocks;
+                return r != null && !v.running() && !v.meshPending() && meshMatches(r.mesh().blocks(), solidBlocks,
+                        r.count(net.evadeclient.schematic.SchematicVerifier.EXTRA), r.count(net.evadeclient.schematic.SchematicVerifier.CORRECT));
             });
         }
         check(ready, "Schematics whole build: the live pass and the worker-built mesh show all of it (" + waited / 20 + " s)");
