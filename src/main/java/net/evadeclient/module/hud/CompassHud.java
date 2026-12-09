@@ -75,7 +75,8 @@ public class CompassHud extends HudElementModule {
         super("Direction HUD", "Compass strip with your heading.", CENTER, DEFAULT_Y);
         width = 180;
         height = STRIP + READOUT;
-        setEnabled(true);
+        // Off in a fresh install: the Coordinates widget already names the heading ("South (+Z)"), so the strip
+        // repeated it at the top of the screen. Saved configs keep whatever they had; Survival/Building turn it on.
     }
 
     /** At its default height the strip sits just below vanilla's boss bars while there are any. */

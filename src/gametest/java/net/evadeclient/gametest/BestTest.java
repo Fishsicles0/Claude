@@ -24,6 +24,7 @@ final class BestTest {
         livePreview(ctx);
         toastsAtBottom(ctx);
         profileCards(ctx);
+        freshHud(ctx);
     }
 
     /** With the menu open, toasts sit in the bottom-right of the window, clear of its title and header. */
@@ -210,5 +211,23 @@ final class BestTest {
             return bad.toString();
         });
         check(r.isEmpty(), "Menu text reaches 4.5:1 (7:1 High Contrast) in every dark theme, red stays red (" + r + ")");
+    }
+
+    /** Fresh install: the Direction HUD starts off (Coordinates already names the heading); Toggle Sprint's label then sits at the top. */
+    private static void freshHud(ClientGameTestContext ctx) {
+        String r = ctx.computeOnClient(c -> {
+            boolean freshOff = !new net.evadeclient.module.hud.CompassHud().isEnabled();
+            var compass = EvadeClient.modules.get(net.evadeclient.module.hud.CompassHud.class);
+            var sprint = EvadeClient.modules.get(net.evadeclient.module.mods.ToggleSprint.class);
+            boolean was = compass.isEnabled();
+            int sh = net.evadeclient.hud.HudDraw.screenHeight();
+            compass.setEnabled(false);
+            int alone = sprint.resolveY(sh);
+            compass.setEnabled(true);
+            int under = sprint.resolveY(sh);
+            compass.setEnabled(was);
+            return (freshOff && alone <= 4 && under > alone) + " freshOff=" + freshOff + " alone=" + alone + " under=" + under;
+        });
+        check(r.startsWith("true"), "Fresh HUD: Direction HUD off by default, Toggle Sprint label moves to the top without it (" + r + ")");
     }
 }

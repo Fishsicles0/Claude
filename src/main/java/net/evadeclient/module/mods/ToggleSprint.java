@@ -375,6 +375,9 @@ public class ToggleSprint extends TextHudModule {
             if (compass != null && compass.isEnabled() && compass.shouldShow()) {
                 int below = compass.resolveY(screenH) + compass.scaledHeight() + 2;
                 if (below < screenH / 3) return Math.max(DEFAULT_Y, below);
+            } else {
+                // No Direction HUD: sit near the top, below any boss bars.
+                return clampY(2 + net.evadeclient.hud.HudDraw.bossBarBottom(), screenH);
             }
         }
         return super.resolveY(screenH);
