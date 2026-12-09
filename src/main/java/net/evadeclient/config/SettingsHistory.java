@@ -215,29 +215,51 @@ public final class SettingsHistory {
      * files). The change leaves the list. Returns false if the module or setting is gone.
      */
     public synchronized boolean undo(Change c, String current, java.util.function.Consumer<JsonObject> apply) {
-        JsonObject root;
-        try { root = JsonParser.parseString(current).getAsJsonObject(); } catch (RuntimeException e) { return false; }
-        JsonElement me = root.get(c.module());
-        if (me == null || !me.isJsonObject()) return false;
-        JsonObject m = me.getAsJsonObject();
-        switch (c.field()) {
-            case F_ENABLED -> m.add("enabled", c.before());
-            case F_KEY -> {
-                m.remove("bindMode");
-                m.remove("bindMods");
-                for (var e : c.before().getAsJsonObject().entrySet()) m.add(e.getKey(), e.getValue());
-            }
-            case F_POS -> { m.add("x", c.before().getAsJsonArray().get(0)); m.add("y", c.before().getAsJsonArray().get(1)); }
-            default -> {
-                JsonObject s = obj(m.get("settings"));
-                if (!s.has(c.field())) return false;
-                s.add(c.field(), c.before());
-            }
-        }
+        JsonObject root = with(current, c.module(), c.field(), c.before());
+        if (root == null) return false;
         apply.accept(root);
         changes.remove(c);
         persist();
         return true;
+    }
+
+    /**
+     * {@code current} (a whole config) with one field of one module set to {@code value} (a value as {@link #diff}
+     * reports it), or null if the module or setting isn't there.
+     */
+    public static JsonObject with(String current, String module, String field, JsonElement value) {
+        JsonObject root;
+        try { root = JsonParser.parseString(current).getAsJsonObject(); } catch (RuntimeException e) { return null; }
+        JsonElement me = root.get(module);
+        if (me == null || !me.isJsonObject() || value == null) return null;
+        JsonObject m = me.getAsJsonObject();
+        switch (field) {
+            case F_ENABLED -> m.add("enabled", value);
+            case F_KEY -> {
+                m.remove("bindMode");
+                m.remove("bindMods");
+                for (var e : value.getAsJsonObject().entrySet()) m.add(e.getKey(), e.getValue());
+            }
+            case F_POS -> { m.add("x", value.getAsJsonArray().get(0)); m.add("y", value.getAsJsonArray().get(1)); }
+            default -> {
+                JsonObject s = obj(m.get("settings"));
+                if (!s.has(field)) return null;
+                s.add(field, value);
+            }
+        }
+        return root;
+    }
+
+    /**
+     * What differs between two whole configs, as changes from {@code mine} to {@code theirs} (hidden settings left
+     * out): for comparing two profiles.
+     */
+    public static List<Change> compare(String mine, String theirs) {
+        try {
+            return diff("", JsonParser.parseString(mine).getAsJsonObject(), JsonParser.parseString(theirs).getAsJsonObject(), 0);
+        } catch (RuntimeException e) {
+            return List.of();
+        }
     }
 
     /** Whether {@code c} is the newest change to its setting (an older one would undo the newer one too). */

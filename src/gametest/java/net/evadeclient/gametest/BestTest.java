@@ -33,6 +33,7 @@ final class BestTest {
         settingsHistory(ctx);
         fpsDoctor(ctx);
         emojiWords(ctx);
+        compareProfiles(ctx);
     }
 
     /** With the menu open, toasts sit in the bottom-right of the window, clear of its title and header. */
@@ -631,5 +632,52 @@ final class BestTest {
                     + " " + (!sk.isEmpty() && sk.get(0).equals("\uD83D\uDC80")) + " " + sad.size() + " " + gg.size();
         });
         check(r.startsWith("true true true true"), "Emoji search by meaning: :sad finds the crying faces, :gg the party ones, codes first (" + r + ")");
+    }
+
+    /** Compare profiles: what differs is listed; Take copies one value in, listed in Settings history and undoable. */
+    private static void compareProfiles(ClientGameTestContext ctx) {
+        String[] mineName = new String[1];
+        String r = ctx.computeOnClient(c -> {
+            var p = EvadeClient.profiles;
+            var cfg = EvadeClient.config;
+            mineName[0] = p.active();
+            var zoom = EvadeClient.modules.get(net.evadeclient.module.mods.Zoom.class);
+            var level = (net.evadeclient.setting.NumberSetting) zoom.getSettings().stream().filter(x -> x.getName().equals("Zoom Level")).findFirst().get();
+            double l0 = level.get();
+            cfg.save();
+            if (p.exists("Compare Test")) p.delete("Compare Test");
+            p.create("Compare Test");
+            level.set(l0 + 6);
+            cfg.save();
+            p.switchTo(mineName[0]);
+            boolean back = level.get() == l0;
+            String theirs;
+            try { theirs = java.nio.file.Files.readString(p.file("Compare Test"), java.nio.charset.StandardCharsets.UTF_8); } catch (Exception e) { return "read " + e; }
+            var diffs = net.evadeclient.config.SettingsHistory.compare(cfg.current(), theirs);
+            var z = diffs.stream().filter(d -> d.label().equals("Zoom Level")).findFirst().orElse(null);
+            return back + " " + (z != null) + " " + diffs.size();
+        });
+        ctx.runOnClient(c -> { net.evadeclient.util.Notifications.clear(); net.evadeclient.gui.EvadeMenu.openProfilesForTest(); net.evadeclient.gui.menu.ProfilesPage.compareNext = "Compare Test"; c.setScreen(new net.evadeclient.gui.EvadeMenu()); });
+        ctx.waitTicks(10);
+        ctx.takeScreenshot("best-compare-profiles");
+        String took = ctx.computeOnClient(c -> {
+            c.setScreen(null);
+            var p = EvadeClient.profiles;
+            var cfg = EvadeClient.config;
+            var zoom = EvadeClient.modules.get(net.evadeclient.module.mods.Zoom.class);
+            var level = (net.evadeclient.setting.NumberSetting) zoom.getSettings().stream().filter(x -> x.getName().equals("Zoom Level")).findFirst().get();
+            double l0 = level.get();
+            String theirs;
+            try { theirs = java.nio.file.Files.readString(p.file("Compare Test"), java.nio.charset.StandardCharsets.UTF_8); } catch (Exception e) { return "read " + e; }
+            var z = net.evadeclient.config.SettingsHistory.compare(cfg.current(), theirs).stream().filter(d -> d.label().equals("Zoom Level")).findFirst().get();
+            boolean taken = cfg.take(z) && level.get() == l0 + 6;
+            var top = cfg.history.changes(p.active()).get(0);
+            boolean listed = top.label().equals("Zoom Level");
+            boolean undone = cfg.undo(top) && level.get() == l0;
+            p.delete("Compare Test");
+            return taken + " " + listed + " " + undone;
+        });
+        check(r.startsWith("true true") && took.equals("true true true"),
+                "Compare profiles: a different Zoom Level is listed; Take copies it in, Settings history lists it and Undo puts it back (" + r + " / " + took + ")");
     }
 }

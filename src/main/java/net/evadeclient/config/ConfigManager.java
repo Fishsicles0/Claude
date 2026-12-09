@@ -82,6 +82,20 @@ public class ConfigManager {
     }
 
     /**
+     * Take one value from another profile (a change from {@link SettingsHistory#compare}): only that field changes,
+     * and it is listed in Settings history like a change you made, so Undo puts it back.
+     */
+    public boolean take(SettingsHistory.Change c) {
+        JsonObject root = SettingsHistory.with(serialize(), c.module(), c.field(), c.after());
+        if (root == null) return false;
+        String before = serialize();
+        apply(root);
+        baseline = before; // so the save below lists it
+        save();
+        return true;
+    }
+
+    /**
      * Go back to a start-of-day copy. What you have now is kept as "Before last restore" first, so the restore can
      * itself be undone. False if the copy can't be read.
      */

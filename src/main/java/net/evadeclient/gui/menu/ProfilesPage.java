@@ -33,13 +33,28 @@ public final class ProfilesPage {
 
     /** Showing the settings history of the active profile instead of the list of profiles. */
     private boolean history;
+    /** Comparing the active profile with this one (null: not comparing). */
+    private String compareWith;
+    private List<net.evadeclient.config.SettingsHistory.Change> compared = List.of();
+    private long comparedAt;
     private static final int HROW_H = 40;
 
     public void reset() {
         SearchField.set(host.kit(), FIELD, "");
         pendingDelete = null;
         history = false;
+        compareWith = null;
     }
+
+    /** Compare the active profile with {@code name} (null: back to the list); for the menu and tests. */
+    public void compare(String name) {
+        if (name != null && EvadeClient.config != null) EvadeClient.config.save();
+        compareWith = name;
+        comparedAt = 0;
+        host.scroll().clamp(0, 1);
+    }
+    /** Tests: the next Profiles page drawn opens comparing with this profile. */
+    public static String compareNext;
 
     /** Open (or close) the settings history; for the menu and tests. */
     public void showHistory(boolean on) {
@@ -56,6 +71,8 @@ public final class ProfilesPage {
         var profiles = EvadeClient.profiles;
         if (profiles == null) return;
         if (openHistoryNext) { openHistoryNext = false; showHistory(true); }
+        if (compareNext != null) { compare(compareNext); compareNext = null; }
+        if (compareWith != null) { renderCompare(k); return; }
         if (history) { renderHistory(k); return; }
         if (pendingDelete != null && host.now() - pendingAt > 3000) pendingDelete = null;
         int cx = host.cx(), cw = host.cw(), top = host.top(), cy = host.cy() - 30, ch = host.ch() + 30 - 18;
@@ -204,6 +221,13 @@ public final class ProfilesPage {
                 right -= 30;
             }
         }
+        if (!active) {
+            int cmw = Button.width(k, "Compare", Button.Size.MD, null, false);
+            Button.draw(k, id + "#cmp", right - cmw, Math.round(cy - 12), cmw, Button.Size.MD, Button.Variant.GHOST, "Compare", null, true, () -> compare(name));
+            k.tooltip(id + "#cmp", net.evadeclient.util.Lang.fmt("What {0} does differently", name), "Take any of its settings into the profile you're using",
+                    right - cmw, Math.round(cy - 12), right, Math.round(cy + 12));
+            right -= cmw + 6;
+        }
         int cpw = Button.width(k, "Copy code", Button.Size.MD, null, false);
         Button.draw(k, id + "#copy", right - cpw, Math.round(cy - 12), cpw, Button.Size.MD, Button.Variant.GHOST, "Copy code", null, true, () -> {
             String code = profiles.shareCode(name);
@@ -240,6 +264,82 @@ public final class ProfilesPage {
         k.textCentredY(host.fit(name, Role.STRONG, tw), tx, ly, Tokens.N950, Role.STRONG);
         if (summary != null) { ly += 13; k.textCentredY(host.fit(summary, Role.SMALL, tw), tx, ly, Tokens.N700, Role.SMALL); }
         if (where != null) { ly += 13; k.textCentredY(host.fit(where, Role.SMALL, tw), tx, ly, Tokens.N700, Role.SMALL); }
+    }
+
+    // ------------------------------------------------------------------ compare
+
+    /** Everything that differs between the active profile and {@link #compareWith}, re-read once a second. */
+    private List<net.evadeclient.config.SettingsHistory.Change> compared() {
+        long now = System.currentTimeMillis();
+        if (comparedAt != 0 && now - comparedAt < 1000) return compared;
+        comparedAt = now;
+        try {
+            String theirs = java.nio.file.Files.readString(EvadeClient.profiles.file(compareWith), java.nio.charset.StandardCharsets.UTF_8);
+            compared = net.evadeclient.config.SettingsHistory.compare(EvadeClient.config.current(), theirs);
+        } catch (Exception e) {
+            compared = List.of();
+        }
+        return compared;
+    }
+
+    /**
+     * The active profile beside another: every setting, keybind, switch and widget spot that differs, yours on the
+     * left and theirs on the right, each with Take (copies theirs into yours; Settings history can undo it).
+     */
+    private void renderCompare(Kit k) {
+        var profiles = EvadeClient.profiles;
+        String mine = profiles.active();
+        if (!profiles.exists(compareWith) || compareWith.equals(mine)) { compareWith = null; return; }
+        int cx = host.cx(), cw = host.cw(), top = host.top(), cy = host.cy() - 30, ch = host.ch() + 30 - 18;
+        var diffs = compared();
+        int colA = cx + cw / 2 - 40, colB = cx + cw / 2 + 60;
+        k.textCentredY(host.fit(mine, Role.LABEL, 90), colA, cy + 10, Tokens.N800, Role.LABEL);
+        k.textCentredY(host.fit(compareWith, Role.LABEL, 90), colB, cy + 10, Tokens.N800, Role.LABEL);
+        k.textCentredY(diffs.isEmpty() ? "No differences" : diffs.size() == 1 ? "1 difference" : net.evadeclient.util.Lang.fmt("{0} differences", diffs.size()), cx, cy + 10, Tokens.N800, Role.LABEL);
+        int ly = cy + 24, lh = ch - 24;
+        MenuScroll scroll = host.scroll();
+        scroll.clamp(Math.max(1, diffs.size()) * (HROW_H + 4) + 20, lh);
+        int si = scroll.px();
+        k.ctx.enableScissor(cx - 12, ly, cx + cw + 12, ly + lh);
+        scroll.push(k.ctx);
+        try {
+            if (diffs.isEmpty()) k.textCentredY("These two profiles are set up the same.", cx + 4, ly + 20 - si, Tokens.N700, Role.BODY);
+            for (int i = 0; i < diffs.size(); i++) {
+                int y = ly + i * (HROW_H + 4) - si;
+                if (y + HROW_H < ly || y > ly + lh) continue;
+                compareRow(k, diffs.get(i), i, cx, y, cw, colA, colB);
+            }
+        } finally {
+            scroll.pop(k.ctx);
+            k.ctx.disableScissor();
+        }
+        scroll.chrome(k, "cmpbar", cx - 12, ly, cx + cw, ly + lh);
+        k.barrier("cmp#top", cx - 12, top, cx + cw + 20, cy, null);
+        k.text(host.fit("Take copies that one setting into the profile you're using. Profiles > History can undo it.", Role.SMALL, cw), cx, cy + ch + 6, Tokens.N700, Role.SMALL);
+        k.textCentredY("Compare profiles", cx, top + 16, Tokens.N950, Role.HEADLINE);
+        int right = host.headerRight();
+        int bw = Button.width(k, "Profiles", Button.Size.MD, "chevron_l", false);
+        Button.draw(k, "cmp#back", right - bw, top + 4, bw, Button.Size.MD, Button.Variant.SECONDARY, "Profiles", "chevron_l", true, () -> compare(null));
+        Paint.fadeLine(k.ctx, cx - 8, cy - 7, cx + cw + 8, Theme.alpha(0xFFFFFFFF, 0.06f));
+    }
+
+    private void compareRow(Kit k, net.evadeclient.config.SettingsHistory.Change c, int index, int x, int y, int w, int colA, int colB) {
+        String id = "cmp:" + index + ":" + c.module() + ":" + c.field();
+        int st = k.state(id, x, y, x + w, y + HROW_H, false);
+        float hov = k.anim(id + "#h", (st & Kit.HOVER) != 0 ? 1f : 0f);
+        Paint.rect(k.ctx, x, y, x + w, y + HROW_H, Tokens.R_MD, Theme.lerpColor(Tokens.N200, Tokens.N250, hov));
+        float cy = y + HROW_H / 2f;
+        int tw = Button.width(k, "Take", Button.Size.SM, null, false);
+        Button.draw(k, id + "#take", x + w - 10 - tw, Math.round(cy - 10), tw, Button.Size.SM, Button.Variant.SECONDARY, "Take", null, true, () -> {
+            if (EvadeClient.config.take(c)) {
+                comparedAt = 0;
+                Notifications.push("Setting taken", c.module() + " · " + net.evadeclient.util.Lang.tr(c.label()) + ": " + c.afterText(), true);
+            } else Notifications.push("Compare", "That setting no longer exists", false);
+        });
+        k.textCentredY(host.fit(net.evadeclient.util.Lang.tr(c.module()), Role.STRONG, colA - x - 20), x + 12, cy - 6.5f, Tokens.N950, Role.STRONG);
+        k.textCentredY(host.fit(net.evadeclient.util.Lang.tr(c.label()), Role.SMALL, colA - x - 20), x + 12, cy + 6.5f, Tokens.N700, Role.SMALL);
+        k.textCentredY(host.fit(c.beforeText(), Role.BODY, colB - colA - 12), colA, cy, Tokens.N900, Role.BODY);
+        k.textCentredY(host.fit(c.afterText(), Role.BODY, x + w - 20 - tw - colB), colB, cy, Tokens.A300, Role.BODY);
     }
 
     // ------------------------------------------------------------------ settings history
