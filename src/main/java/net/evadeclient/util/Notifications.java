@@ -291,6 +291,7 @@ public final class Notifications {
         m.scale(k, k);
         float fade = Theme.fade;
         try {
+            measureRole = UiFont.floorRole(Role.SMALL, Theme.deviceScale(ctx));
             int shown = Math.min(VISIBLE, live.size());
             int[] ws = new int[live.size()], hs = new int[live.size()];
             int stackH = 0;
@@ -408,6 +409,7 @@ public final class Notifications {
         m.translate(x, y);
         try {
             Font tr = Minecraft.getInstance().font;
+            measureRole = UiFont.floorRole(Role.SMALL, Theme.deviceScale(ctx));
             int h = lines(tr, !Theme.square, t.text, textWidth(tr, !Theme.square, t, w)).size() > 1 ? H2 : H;
             drawToast(ctx, tr, !Theme.square, t, count > 1 ? title + "  \u00D7" + count : title, w, h, System.currentTimeMillis());
         } finally {
@@ -415,10 +417,13 @@ public final class Notifications {
         }
     }
 
+    /** The body role this frame (the legibility floor steps it up at a small device scale): measure with what is drawn. */
+    private static Role measureRole = Role.SMALL;
+
     private static int cardWidth(Font tr, boolean smooth, Toast t, String title, int maxW) {
         int chips = 0;
         for (Action a : t.actions) chips += chipWidth(tr, smooth, a.label()) + 6;
-        return Math.min(maxW, Math.max(W, 56 + Math.max(UiFont.width(tr, title, Role.STRONG, smooth), UiFont.width(tr, t.text, Role.SMALL, smooth)) + 14 + chips));
+        return Math.min(maxW, Math.max(W, 56 + Math.max(UiFont.width(tr, title, Role.STRONG, smooth), UiFont.width(tr, t.text, measureRole, smooth)) + 14 + chips));
     }
 
     private static int textWidth(Font tr, boolean smooth, Toast t, int w) {
@@ -429,19 +434,19 @@ public final class Notifications {
 
     /** {@code s} broken into at most two lines of {@code width} px; the second ends in an ellipsis if it still runs over. */
     private static List<String> lines(Font tr, boolean smooth, String s, int width) {
-        if (s.isEmpty() || UiFont.width(tr, s, Role.SMALL, smooth) <= width) return List.of(s);
+        if (s.isEmpty() || UiFont.width(tr, s, measureRole, smooth) <= width) return List.of(s);
         String[] words = s.split(" ");
         StringBuilder first = new StringBuilder();
         int i = 0;
         for (; i < words.length; i++) {
             String next = first.isEmpty() ? words[i] : first + " " + words[i];
-            if (UiFont.width(tr, next, Role.SMALL, smooth) > width && !first.isEmpty()) break;
+            if (UiFont.width(tr, next, measureRole, smooth) > width && !first.isEmpty()) break;
             first.setLength(0);
             first.append(next);
         }
-        if (i >= words.length) return List.of(fit(tr, first.toString(), Role.SMALL, smooth, width));
+        if (i >= words.length) return List.of(fit(tr, first.toString(), measureRole, smooth, width));
         String rest = String.join(" ", java.util.Arrays.copyOfRange(words, i, words.length));
-        return List.of(fit(tr, first.toString(), Role.SMALL, smooth, width), fit(tr, rest, Role.SMALL, smooth, width));
+        return List.of(fit(tr, first.toString(), measureRole, smooth, width), fit(tr, rest, measureRole, smooth, width));
     }
 
     private static void drawToast(GuiGraphics ctx, Font tr, boolean smooth, Toast t, String title, int w, int H, long now) {
@@ -468,6 +473,7 @@ public final class Notifications {
         // The legibility floor: at a small device scale the lines step up a role so thin stems never break up.
         float k = Theme.deviceScale(ctx);
         Role titleRole = UiFont.floorRole(Role.STRONG, k), bodyRole = UiFont.floorRole(Role.SMALL, k);
+        measureRole = bodyRole;
         List<String> body = t.text.isEmpty() ? List.of() : lines(tr, smooth, t.text, maxText);
         float titleY = body.isEmpty() ? H / 2f : body.size() == 1 ? H / 2f - 6 : 13;
         UiFont.draw(ctx, tr, fit(tr, title, titleRole, smooth, maxText), tx, Math.round(UiFont.centredY(titleRole, titleY, smooth)), Tokens.N950, titleRole, smooth);
