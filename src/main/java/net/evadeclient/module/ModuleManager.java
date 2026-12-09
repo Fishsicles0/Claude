@@ -96,6 +96,7 @@ public class ModuleManager {
         register(new AutoGG());
         register(new AutoTip());
         register(new Notifier());
+        register(new ChatRequests());
         register(new Protection());
         register(new Clips());
         register(new net.evadeclient.module.misc.Replay());

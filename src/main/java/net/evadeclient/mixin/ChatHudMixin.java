@@ -102,6 +102,12 @@ public abstract class ChatHudMixin {
     @Unique
     private void evade$betterChat0(Component received, MessageSignature signature, GuiMessageTag indicator, Operation<Void> original) {
         net.evadeclient.chat.ChatLines.received(received); // Chat Heads / Chat Tabs read the line as received
+        try {
+            net.evadeclient.module.misc.ChatRequests.received(received); // Request Popups: friend / party / tp requests
+        } catch (RuntimeException e) {
+            if (!evade$warned) EvadeClient.LOG.error("Request Popups could not read a chat line", e);
+            evade$warned = true;
+        }
         // Friend Colours and Hypixel Stats' chat stat first (display only), then BetterChat.
         Component message = received;
         try {

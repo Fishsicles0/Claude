@@ -208,6 +208,15 @@ public final class Notifications {
         }
     }
 
+    /** Closes the toasts with this title and body (an answered request). Returns how many it closed. */
+    public static int dismiss(String title, String text) {
+        synchronized (toasts) {
+            int before = toasts.size();
+            toasts.removeIf(t -> t.title.equals(title) && t.text.equals(text));
+            return before - toasts.size();
+        }
+    }
+
     /** The toasts showing now, as "title|body|count" (tests). */
     public static List<String> snapshot() {
         synchronized (toasts) {

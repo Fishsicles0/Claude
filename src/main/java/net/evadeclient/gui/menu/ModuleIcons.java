@@ -129,6 +129,7 @@ public final class ModuleIcons {
         put("hub:bulb", "Light Overlay");
         put("profiles", "Nick Hider");
         put("hub:bell", "Notifier");
+        put("hub:badge", "Request Popups");
         put("hub:chip", "Tech Overlays");
         put("keyboard", "Hotkeys");
     }

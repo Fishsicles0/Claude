@@ -27,6 +27,7 @@ final class BestTest {
         freshHud(ctx);
         editorSize(ctx);
         chatSearch(ctx);
+        requestPopups(ctx);
     }
 
     /** With the menu open, toasts sit in the bottom-right of the window, clear of its title and header. */
@@ -326,5 +327,47 @@ final class BestTest {
         check(r.equals("true 2 true true"), "Chat search: Ctrl+F shows only matching messages, any case; Enter doesn't send (" + r + ")");
         check(back.equals("true false half typed true"), "Chat search: Esc goes back to the half-typed message, every line shown, chat stays open (" + back + ")");
         ctx.waitTicks(3);
+    }
+
+    /** Round 5: a server's party invite with clickable [ACCEPT] / [DENY] pops up; only social / teleport commands count. */
+    private static void requestPopups(ClientGameTestContext ctx) {
+        String r = ctx.computeOnClient(c -> {
+            net.evadeclient.util.Notifications.clear();
+            var m = net.evadeclient.module.misc.ChatRequests.get();
+            if (m == null || !m.isEnabled()) return "module off";
+            var S = net.minecraft.network.chat.Style.EMPTY;
+            var invite = net.minecraft.network.chat.Component.literal("-----------------------------\nSteve has invited you to join their party! ")
+                    .append(net.minecraft.network.chat.Component.literal("[ACCEPT]").withStyle(S.withClickEvent(new net.minecraft.network.chat.ClickEvent.RunCommand("/party accept Steve"))))
+                    .append(" ")
+                    .append(net.minecraft.network.chat.Component.literal("[DENY]").withStyle(S.withClickEvent(new net.minecraft.network.chat.ClickEvent.RunCommand("/party deny Steve"))));
+            c.gui.getChat().addMessage(invite);
+            var req = m.latestForTest();
+            String toast = String.join(";", net.evadeclient.util.Notifications.snapshot());
+            // Not requests: a shop's "accept" that isn't a social command, a plain line, and a click that only suggests.
+            net.evadeclient.util.Notifications.clear();
+            c.gui.getChat().addMessage(net.minecraft.network.chat.Component.literal("[Buy now]").withStyle(S.withClickEvent(new net.minecraft.network.chat.ClickEvent.RunCommand("/shop accept 64 diamonds"))));
+            c.gui.getChat().addMessage(net.minecraft.network.chat.Component.literal("[Party]").withStyle(S.withClickEvent(new net.minecraft.network.chat.ClickEvent.SuggestCommand("/party accept Alex"))));
+            c.gui.getChat().addMessage(net.minecraft.network.chat.Component.literal("accept my party pls"));
+            boolean quiet = net.evadeclient.util.Notifications.snapshot().isEmpty() && m.latestForTest() == req;
+            var tp = net.evadeclient.module.misc.ChatRequests.parse(net.minecraft.network.chat.Component.literal("Alex wants to teleport to you. ")
+                    .append(net.minecraft.network.chat.Component.literal("[Yes]").withStyle(S.withClickEvent(new net.minecraft.network.chat.ClickEvent.RunCommand("/tpaccept")))), 0);
+            net.evadeclient.util.Notifications.clear();
+            return (req != null) + " " + (req == null ? "" : req.title() + "|" + req.accept() + "|" + req.deny() + "|" + req.body())
+                    + " toast=" + toast.contains("Party invite") + toast.contains("Steve has invited you to join their party!|") + " quiet=" + quiet
+                    + " tp=" + (tp == null ? "none" : tp.title() + "|" + tp.accept() + "|" + tp.deny());
+        });
+        check(r.equals("true Party invite|/party accept Steve|/party deny Steve|Steve has invited you to join their party! toast=truetrue quiet=true tp=Teleport request|/tpaccept|null"),
+                "Request Popups: a party invite pops up with the server's own Accept / Deny; shop, suggest-only and plain lines don't (" + r + ")");
+        // A picture of the popup in game.
+        ctx.runOnClient(c -> {
+            var S = net.minecraft.network.chat.Style.EMPTY;
+            c.gui.getChat().addMessage(net.minecraft.network.chat.Component.literal("Steve has invited you to join their party! ")
+                    .append(net.minecraft.network.chat.Component.literal("[ACCEPT]").withStyle(S.withClickEvent(new net.minecraft.network.chat.ClickEvent.RunCommand("/party accept Steve"))))
+                    .append(" ")
+                    .append(net.minecraft.network.chat.Component.literal("[DENY]").withStyle(S.withClickEvent(new net.minecraft.network.chat.ClickEvent.RunCommand("/party deny Steve")))));
+        });
+        ctx.waitTicks(12);
+        ctx.takeScreenshot("best-request-popup");
+        ctx.runOnClient(c -> net.evadeclient.util.Notifications.clear());
     }
 }
