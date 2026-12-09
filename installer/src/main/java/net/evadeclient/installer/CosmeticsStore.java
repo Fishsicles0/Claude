@@ -144,6 +144,8 @@ final class CosmeticsStore {
             }
             String id = str(o, "id");
             if (id == null || !id.matches("[a-z0-9_]{1,64}")) continue;
+            // exclusive items are granted by hand to single accounts and listed in no store
+            if (o.has("exclusive") && o.get("exclusive").isJsonPrimitive() && o.get("exclusive").getAsBoolean()) continue;
             s.items.put(id, new Item(id, str(o, "name"), str(o, "slot"), str(o, "rarity"), str(o, "description"), sha));
         }
         for (JsonElement e : arr(store, "collections")) {

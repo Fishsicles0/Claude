@@ -814,4 +814,5 @@ tr_item("tribute_nines_cape", "Nines Forever Cape",
         _nf_painter, nines_lining, _NF_ORDER, frames=NF_FRAMES, scale=NF_SCALE,
         # a calm 3 second loop; the game blends each frame into the next, so nothing steps
         frametime=5, interpolate=True)
+ITEMS[-1]["exclusive"] = True            # the owner's own cape: granted by hand, hidden from everyone else
 ITEMS[-1]["full_colour"] = True          # stored as an RGBA PNG instead of a 256-colour one

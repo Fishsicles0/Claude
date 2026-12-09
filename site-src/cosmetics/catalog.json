@@ -3836,7 +3836,7 @@
    "name": "Nines Forever Cape",
    "slot": "CAPE",
    "rarity": "special",
-   "priceCents": 0,
+   "priceCents": null,
    "currency": "USD",
    "partner": null,
    "colourable": false,
@@ -3850,7 +3850,8 @@
      "emissive.png": "d98cd73e3b19faa5d61c436deddfed9519cddeb7da5cdee152c2b92f74f10f56",
      "thumb.png": "1106a2746f2144a570f5f8c72561e8a26f27462418d4465b818d33336f118181"
     }
-   }
+   },
+   "exclusive": true
   },
   {
    "id": "blaze_wings",

@@ -878,6 +878,11 @@ SHOP_CATS = {"CAPE": "Capes", "WINGS": "Wings", "HAT": "Hats", "MASK": "Masks", 
              "ITEM_SKIN": "Item skins"}
 
 
+def public_items(catalog: pathlib.Path) -> list:
+    """The catalogue's items the website shows: everything but exclusive ones (granted by hand, never listed)."""
+    return [i for i in json.loads(catalog.read_text())["items"] if not i.get("exclusive")]
+
+
 def cosmetic_thumb(it: dict, root: pathlib.Path) -> tuple[str, int] | None:
     """An item's card picture and its size: the 512 px retina thumbnail (thumbHd) where there is one, else thumb.png
     (animated items: their frame strip), cache-busted by the file's hash from the catalogue."""
@@ -897,7 +902,7 @@ def cosmetic_tiles(text: str, catalog: pathlib.Path) -> str:
     """Pages that show cosmetics (the home page's strip) name /cosmetics/<id>/thumb.png: point them at the retina
     thumbnail where the catalogue has one, with its width and height."""
     try:
-        items = {i["id"]: i for i in json.loads(catalog.read_text())["items"]}
+        items = {i["id"]: i for i in public_items(catalog)}
     except (OSError, ValueError, KeyError):
         return text
 
@@ -945,7 +950,7 @@ def shop_grid(catalog: pathlib.Path) -> str:
     """The shop's item cards rendered into the page (names, prices and still pictures), so the catalogue works without
     JavaScript and for search engines. shop.js replaces them with the interactive grid."""
     try:
-        items = json.loads(catalog.read_text())["items"]
+        items = public_items(catalog)
     except (OSError, ValueError, KeyError):
         return '<p class="shop-empty">The shop needs JavaScript to show its items.</p>'
     out = []
@@ -980,7 +985,7 @@ COS_ROW = [
 
 def cos_count(catalog: pathlib.Path, slot: str) -> int:
     try:
-        return sum(1 for i in json.loads(catalog.read_text())["items"] if str(i.get("slot", "")).upper() == slot)
+        return sum(1 for i in public_items(catalog) if str(i.get("slot", "")).upper() == slot)
     except (OSError, ValueError, KeyError):
         return 0
 
@@ -988,7 +993,7 @@ def cos_count(catalog: pathlib.Path, slot: str) -> int:
 def cos_strip(catalog: pathlib.Path, per_row: int = 16) -> str:
     """Two endless rows of lit cosmetic renders for the home page (each row twice, so the scroll loops seamlessly)."""
     try:
-        items = json.loads(catalog.read_text())["items"]
+        items = public_items(catalog)
     except (OSError, ValueError, KeyError):
         return ""
     hd = [i for i in items if i.get("thumbHd") and (catalog.parent / i["id"] / "thumb-hd.png").exists()
@@ -1006,7 +1011,7 @@ def cos_strip(catalog: pathlib.Path, per_row: int = 16) -> str:
 
 def cos_row(catalog: pathlib.Path) -> str:
     try:
-        items = json.loads(catalog.read_text())["items"]
+        items = public_items(catalog)
     except (OSError, ValueError, KeyError):
         return ""
     out = []

@@ -138,7 +138,8 @@ async function loadCatalogFrom() {
       if (!r.ok) continue;
       const data = await r.json();
       shareCatalog(data);
-      const items = (Array.isArray(data.items) ? data.items : []).map(normItem).filter(Boolean);
+      // exclusive items (granted by hand to single accounts) are never listed or opened in the store
+      const items = (Array.isArray(data.items) ? data.items : []).filter(r => !(r && r.exclusive)).map(normItem).filter(Boolean);
       if (!items.length) continue;
       if (data.currency) state.currency = String(data.currency).toUpperCase();
       else if (items.find(i => i.currency)) state.currency = items.find(i => i.currency).currency;

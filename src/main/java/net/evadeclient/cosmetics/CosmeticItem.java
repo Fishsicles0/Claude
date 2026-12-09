@@ -32,6 +32,11 @@ public final class CosmeticItem {
     volatile AnimatedTexture.Spec animation;
     /** Cape physics from item.json: stiffness 0..1, lift 0..2, sway 0..2. */
     volatile float stiffness = 0.5f, lift = 1f, sway = 1f;
+    /**
+     * Granted by hand to single accounts: never free or sold, and listed in the Wardrobe only for a player who owns
+     * it. Everyone's game still knows the item, so it is drawn on its owner like any other cosmetic.
+     */
+    volatile boolean exclusive;
 
     CosmeticItem(String id, String name, String description, Slot slot, Rarity rarity, boolean colourable, int defaultColor,
                  String partner, int priceCents, String currency, String base, Map<String, String> files, boolean bundled) {

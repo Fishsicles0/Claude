@@ -119,7 +119,9 @@ public final class CosmeticsCatalog {
                 if (CosmeticAssets.FILES.contains(f.getKey()) && f.getValue().isJsonPrimitive()) files.put(f.getKey(), f.getValue().getAsString());
             }
             if (!bundled && base != null && !base.startsWith("https://evadeclient.com/")) return null;
-            return new CosmeticItem(id, name, desc, slot, rarity, colourable, def, partner, price, currency, base, files, bundled);
+            CosmeticItem item = new CosmeticItem(id, name, desc, slot, rarity, colourable, def, partner, price, currency, base, files, bundled);
+            item.exclusive = !bundled && o.has("exclusive") && o.get("exclusive").isJsonPrimitive() && o.get("exclusive").getAsBoolean();
+            return item;
         } catch (RuntimeException e) {
             return null;
         }

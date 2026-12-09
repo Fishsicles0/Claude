@@ -135,6 +135,8 @@ FEATURED = ["evade", "inferno", "cosmic", "neon", "frost", "sakura", "storm"]
 
 def main():
     cat = json.loads((COS / "catalog.json").read_text())
+    # exclusive items (granted by hand to single accounts) are in no collection, bundle, count or "New" row
+    cat["items"] = [i for i in cat["items"] if not i.get("exclusive")]
     by = {i["id"]: i for i in cat["items"]}
     bad = []
 

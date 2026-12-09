@@ -6855,9 +6855,12 @@ def catalog_entry(it, files):
     # every cosmetic is free for every Evade player (owner's decision, Evade 3.2): priceCents 0 for all
     return ({
         "id": it["id"], "name": it["name"], "slot": it["slot"], "rarity": it["rarity"].lower(),
-        "priceCents": 0, "currency": "USD", "partner": it["partner"], "colourable": it["colourable"],
-        "defaultColor": it["default_color"], "description": it["desc"],
+        "priceCents": None if it.get("exclusive") else 0, "currency": "USD", "partner": it["partner"],
+        "colourable": it["colourable"], "defaultColor": it["default_color"], "description": it["desc"],
         "assets": {"files": {name: sha256(data) for name, data in files.items()}}}
+        # exclusive: not free and never sold, worn only by accounts it was granted to (the Worker's admin grant),
+        # and kept out of every store and of the Wardrobe of players who don't own it
+        | ({"exclusive": True} if it.get("exclusive") else {})
         | ({"thumbHd": {"file": "thumb-hd.png", "size": THUMB_SITE, "sha256": sha256(site_files["thumb-hd.png"])}}
            if "thumb-hd.png" in site_files else {}))
 
@@ -6938,7 +6941,9 @@ def main():
         e = entries.get(it["id"]) or old.get(it["id"])
         if e is None:
             raise SystemExit(f"{it['id']}: not built and not in the old catalogue (build it with --write)")
-        e = dict(e, priceCents=0)
+        e = dict(e, priceCents=None, exclusive=True) if it.get("exclusive") else dict(e, priceCents=0)
+        if not it.get("exclusive"):
+            e.pop("exclusive", None)
         site_items.append(e)
         if it.get("bundle", True):
             res_items.append(e)

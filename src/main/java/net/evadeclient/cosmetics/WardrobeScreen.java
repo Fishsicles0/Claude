@@ -381,6 +381,7 @@ public final class WardrobeScreen extends Screen {
         int top = y + Tabs.H + 10;
         gx1 = x; gy1 = top; gx2 = x + w; gy2 = bottom;
         List<CosmeticItem> items = searching ? search(query) : CosmeticsCatalog.forSlot(slot);
+        items.removeIf(i -> !listed(i));
         lastResults = searching ? items.size() : -1;
         int gap = 10, cols = Math.max(2, (w + gap) / (132 + gap));
         int cw = (w - gap * (cols - 1)) / cols, ch = Math.round(cw * 1.2f);
@@ -568,9 +569,12 @@ public final class WardrobeScreen extends Screen {
     }
 
     /** The detail bar: the selected item's full description, Colour, and the one primary action. */
-    /** True when no item in the catalog is sold (partner rewards aside): then the shop link code has no use. */
+    /** An exclusive item (granted by hand to single accounts) is listed only for a player who owns it. */
+    static boolean listed(CosmeticItem i) { return !i.exclusive || Wardrobe.owns(i.id); }
+
+    /** True when no item in the catalog is sold (partner rewards and exclusive items aside): then the shop link code has no use. */
     private static boolean allFree() {
-        for (CosmeticItem i : CosmeticsCatalog.all()) if (!i.free() && i.rarity != Rarity.PARTNER) return false;
+        for (CosmeticItem i : CosmeticsCatalog.all()) if (!i.free() && i.rarity != Rarity.PARTNER && !i.exclusive) return false;
         return true;
     }
 
