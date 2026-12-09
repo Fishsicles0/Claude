@@ -21,6 +21,7 @@ final class BestTest {
         contrastFloor(ctx);
         listFilters(ctx);
         basicsAdvanced(ctx);
+        livePreview(ctx);
     }
 
     /** Zoom (19 settings) opens on Basics with its main sliders, then Keys, then a closed Advanced fold. */
@@ -52,6 +53,60 @@ final class BestTest {
         ctx.waitTicks(3);
     }
 
+    /**
+     * Live Preview: in a world, dragging Zoom Level fades the menu and zooms the camera; letting go brings both back.
+     * Damage Tint previews its vignette at full health.
+     */
+    private static void livePreview(ClientGameTestContext ctx) {
+        var zoom = ctx.computeOnClient(c -> EvadeClient.modules.get(net.evadeclient.module.mods.Zoom.class));
+        var tint = ctx.computeOnClient(c -> EvadeClient.modules.get(net.evadeclient.module.visuals.DamageTint.class));
+        String api = ctx.computeOnClient(c -> {
+            boolean lp = net.evadeclient.gui.menu.SettingsPage.livePreview(zoom) && net.evadeclient.gui.menu.SettingsPage.livePreview(tint);
+            boolean before = zoom.zooming();
+            zoom.menuPreview();
+            return lp + " " + before + " " + zoom.zooming();
+        });
+        check(api.equals("true false true"), "Live Preview: Zoom and Damage Tint preview from the menu; Zoom zooms while previewed (" + api + ")");
+        ctx.waitTicks(10);
+        boolean expired = ctx.computeOnClient(c -> !zoom.zooming());
+        check(expired, "Live Preview ends by itself a moment after the drag stops");
+
+        // A real drag on the Zoom Level slider.
+        ctx.runOnClient(c -> { net.evadeclient.gui.menu.SettingsPage.setAdvancedOpen(zoom, false); c.setScreen(net.evadeclient.gui.EvadeMenu.open(zoom)); });
+        ctx.waitTicks(15);
+        double[] at = ctx.computeOnClient(c -> {
+            var menu = (net.evadeclient.gui.EvadeMenu) c.screen;
+            var h = menu.kit().hitForTest("c:Zoom/Zoom Level");
+            if (h == null) return null;
+            double s = menu.viewScaleForTest() * c.getWindow().getGuiScale();
+            return new double[]{(h.x1() + 8) * s, (h.y1() + h.y2()) / 2.0 * s, (h.x2() - 8) * s};
+        });
+        if (at == null) { check(false, "Live Preview: Zoom Level slider not found"); return; }
+        double level0 = ctx.computeOnClient(c -> ((net.evadeclient.setting.NumberSetting) zoom.getSettings().stream().filter(x -> x.getName().equals("Zoom Level")).findFirst().orElseThrow()).get());
+        ctx.getInput().setCursorPos(at[0], at[1]);
+        ctx.waitTicks(2);
+        // (The first button event after the world released the mouse is dropped by the test window; a harmless
+        // right-click on the slider takes it.)
+        ctx.getInput().pressMouse(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT);
+        ctx.waitTicks(2);
+        ctx.getInput().holdMouse(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT);
+        ctx.waitTicks(2);
+        for (int i = 1; i <= 12; i++) { ctx.getInput().setCursorPos(at[0] + (at[2] - at[0]) * i / 24.0, at[1]); ctx.waitTick(); }
+        ctx.waitTicks(4);
+        String during = ctx.computeOnClient(c -> ((net.evadeclient.gui.EvadeMenu) c.screen).seeThroughForTest() + " " + zoom.zooming());
+        ctx.takeScreenshot("best-live-preview-zoom");
+        ctx.getInput().releaseMouse(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT);
+        ctx.waitTicks(15);
+        String after = ctx.computeOnClient(c -> ((net.evadeclient.gui.EvadeMenu) c.screen).seeThroughForTest() + " " + zoom.zooming());
+        ctx.runOnClient(c -> {
+            ((net.evadeclient.setting.NumberSetting) zoom.getSettings().stream().filter(x -> x.getName().equals("Zoom Level")).findFirst().orElseThrow()).set(level0);
+            c.setScreen(null);
+        });
+        ctx.getInput().setCursorPos(2, 2);
+        check(during.equals("true true") && after.equals("false false"),
+                "Live Preview: dragging Zoom level fades the menu and zooms; letting go brings the menu back (" + during + " / " + after + ")");
+        ctx.waitTicks(3);
+    }
 
     /** The mod list's All / On / Off / Pinned filter shows exactly those mods. */
     private static void listFilters(ClientGameTestContext ctx) {

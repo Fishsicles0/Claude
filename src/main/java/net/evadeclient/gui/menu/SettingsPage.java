@@ -237,7 +237,25 @@ public final class SettingsPage {
 
     // ------------------------------------------------------------------ render
 
+    /** The slider being dragged with Live Preview this frame (the menu fades so the game shows), or null. */
+    private NumberSetting seeThrough;
+
+    public NumberSetting seeThrough() { return seeThrough; }
+
+    /**
+     * Whether dragging {@code mod}'s sliders previews it live in the game: in a world, Live Preview on, and a mod
+     * whose effect is on the world or camera (Visuals, Zoom, Crosshair). HUD widgets have their own preview pane.
+     */
+    public static boolean livePreview(Module mod) {
+        if (net.minecraft.client.Minecraft.getInstance().level == null || mod instanceof HudElementModule) return false;
+        ClientSettings cs = cs();
+        if (cs != null && !cs.livePreview.get()) return false;
+        return mod.getCategory() == Category.VISUALS || mod instanceof net.evadeclient.module.mods.Zoom
+                || mod instanceof net.evadeclient.module.mods.Crosshair;
+    }
+
     public void render(Kit k, Module mod, boolean modulePage) {
+        seeThrough = null;
         build(mod);
         lastPreviewShown = false;
         hoverSlider = null;
@@ -606,6 +624,10 @@ public final class SettingsPage {
             left = sx;
             Slider.draw(k, "c:" + rid, sx, my - 8, SLIDER_W, n.get(), n.getMin(), n.getMax(), n.getStep(),
                     editor != null && editor.target == n ? "" : n.display(), enabled, v -> n.set(v));
+            if (enabled && ("c:" + rid).equals(k.draggingId()) && livePreview(mod)) {
+                mod.menuPreview();
+                seeThrough = n;
+            }
             int vx = right - Slider.VALUE_W;
             if (editor != null && editor.target == n) {
                 editor.draw(k, vx - 20, my - 9, right, my + 9);

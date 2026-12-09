@@ -41,6 +41,7 @@ public class DamageTint extends Module {
         if (mc.player == null || mc.player.isDeadOrDying() || mc.player.isSpectator()) return;
         float hp = mc.player.getHealth() + (absorption.get() ? mc.player.getAbsorptionAmount() : 0f);
         float limit = threshold.get().floatValue() * 2f; // hearts -> half-hearts
+        if (previewing()) hp = Math.min(hp, limit * 0.15f); // the menu's live preview: as at a heart or so left
         if (hp >= limit || limit <= 0) return;
         float intensity = (limit - hp) / limit; // 0 at threshold, 1 at empty
         if (pulse.get() && hp < 4f) {

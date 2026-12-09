@@ -113,6 +113,7 @@ public class Zoom extends Module {
 
     public boolean zooming() {
         if (!isEnabled()) return false;
+        if (previewing()) return true; // the menu's live preview while a Zoom slider is dragged
         return mode.is("Toggle") ? toggled : key.isDown();
     }
 
@@ -146,8 +147,8 @@ public class Zoom extends Module {
             if (!z) scrollMult = 1;
             wasZooming = z;
         }
-        setCinematic(z && cinematic.get());
-        setHudHidden(z && hideHud.get());
+        setCinematic(z && cinematic.get() && !previewing());
+        setHudHidden(z && hideHud.get() && !previewing());
         animate(z, dt);
     }
 

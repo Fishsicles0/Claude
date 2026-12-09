@@ -132,6 +132,19 @@ public abstract class Module {
     /** Modules that don't touch the world can opt into enable/disable hooks outside a world. */
     protected boolean alwaysRunHooks() { return false; }
 
+    /** Until when (ms) the menu is previewing this module live (a slider of it is being dragged). */
+    private long menuPreviewUntil;
+
+    /**
+     * Called every frame while the menu drags one of this module's sliders with Live Preview on: the module shows
+     * its effect even when it normally waits for something (Zoom for its key, Damage Tint for low health). Expires
+     * by itself a moment after the drag stops, so a closed menu can never leave it stuck on.
+     */
+    public void menuPreview() { menuPreviewUntil = System.currentTimeMillis() + 150; }
+
+    /** Whether the menu is previewing this module right now (see {@link #menuPreview}). */
+    public boolean previewing() { return isEnabled() && System.currentTimeMillis() < menuPreviewUntil; }
+
     public boolean isEnabled() { return enabled; }
     public String getName() { return name; }
     public String getDescription() { return description; }

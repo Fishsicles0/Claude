@@ -266,7 +266,7 @@ public class EvadeMenu extends Screen implements MenuHost {
         Tokens.refresh();
         stepPeek();
         // Peeking shows the game as it is: no blur (it can't fade) and the scrim fades out with the window.
-        if (settings().blur.get() && !peeking()) super.renderBackground(ctx, mouseX, mouseY, delta);
+        if (settings().blur.get() && !peeking() && settingsPage.seeThrough() == null) super.renderBackground(ctx, mouseX, mouseY, delta);
         // The scrim fades with the window (the vanilla blur can't fade: it is on or off).
         float a = windowState(clock.getAsDouble()).alpha() * (1f - peekA);
         if (a > 0.004f) Paint.scrim(ctx, width, height, a);
@@ -301,10 +301,38 @@ public class EvadeMenu extends Screen implements MenuHost {
         peekFrame = now;
         // Alt let go while the window lost focus (Alt+Tab): stop peeking.
         if (peekHeld && !Keys.keyDown(InputConstants.KEY_LALT) && !Keys.keyDown(InputConstants.KEY_RALT)) peekHeld = false;
-        float target = peeking() ? 1f : 0f;
+        // Live Preview: dragging a visual mod's slider fades the menu to a ghost so the game shows the change.
+        float target = peeking() ? 1f : settingsPage.seeThrough() != null ? SEE_THROUGH : 0f;
         if (level() == Motion.Level.OFF) peekA = target;
         else peekA += (target - peekA) * Math.min(1f, dt * 18f);
         if (Math.abs(peekA - target) < 0.01f) peekA = target;
+    }
+
+    /** How far the menu fades while a Live Preview slider is dragged (0.88: the menu is a faint ghost). */
+    static final float SEE_THROUGH = 0.88f;
+
+    /** Whether the menu is see-through for a Live Preview drag (tests). */
+    public boolean seeThroughForTest() { return settingsPage.seeThrough() != null; }
+
+    /** The Live Preview pill: the setting being dragged and its value, above the hotbar, fully opaque. */
+    private void drawDragPill(GuiGraphics ctx) {
+        var n = settingsPage.seeThrough();
+        if (n == null || peekA < 0.05f) return;
+        float f = Theme.fade;
+        Theme.fade = f * Math.min(1f, peekA / SEE_THROUGH);
+        try {
+            String name = net.evadeclient.util.Lang.tr(net.evadeclient.gui.menu.SettingsPage.sentence(n.getName()));
+            String v = n.display(), tail = "let go to come back";
+            int nw = kit.width(name, Role.SMALL), vw = kit.width(v, Role.LABEL), tw = kit.width(tail, Role.SMALL);
+            int pw = nw + vw + tw + 64, px = (width - pw) / 2, py = height - Math.round(64 / vs) - 26;
+            Paint.surface(ctx, px, py, px + pw, py + 26, 13, Tokens.E4, 0, Float.NaN);
+            Paint.rect(ctx, px + 12, py + 11, px + 16, py + 15, 2, Tokens.A500);
+            kit.textCentredY(name, px + 22, py + 13, Tokens.N900, Role.SMALL);
+            kit.textCentredY(v, px + 30 + nw, py + 13, Tokens.N950, Role.LABEL);
+            kit.textCentredY("·  " + tail, px + 38 + nw + vw, py + 13, Tokens.N700, Role.SMALL);
+        } finally {
+            Theme.fade = f;
+        }
     }
 
     private void drawPeekPill(GuiGraphics ctx) {
@@ -393,6 +421,8 @@ public class EvadeMenu extends Screen implements MenuHost {
                 Theme.fade = f * (1f - peekA);
                 try { renderMenu(ctx, hx, hy); } finally { Theme.fade = f; }
                 menuDrawQ = UiFont.lastDrawQ;
+                // (No second kit frame here: that would replace the menu's hit list mid-drag. The kit still holds ctx.)
+                if (settingsPage.seeThrough() != null) drawDragPill(ctx);
             } else {
                 kit.begin(ctx, -10000, -10000);
                 drawPeekPill(ctx);

@@ -45,6 +45,8 @@ public class ClientSettings extends Module {
             .describe("Evade’s menus follow Minecraft’s language (Spanish, Portuguese, German, French, Polish and Russian so far). English keeps them in English."));
     public final BooleanSetting blur = add(new BooleanSetting("Blur Background", true)
             .describe("Blurs the game behind the Evade menu."));
+    public final BooleanSetting livePreview = add(new BooleanSetting("Live Preview While Dragging", true)
+            .describe("In a world, dragging a slider of a visual mod (Zoom, No Fog, Damage Tint, Crosshair...) fades the menu so you see the change in the game as you drag."));
     public final AnimationsSetting animations = add(new AnimationsSetting("Animations")
             .describe("Motion in the menus and HUD. Reduced keeps only short fades (no parallax, tilt or sliding); Off makes everything change instantly."));
     public final net.evadeclient.setting.ModeSetting density = add(new net.evadeclient.setting.ModeSetting("Density", "Dense", "Dense", "Comfortable")

@@ -78,6 +78,9 @@ public final class Kit {
     private final Map<String, DragAction> drags = new HashMap<>();
     private final List<Runnable> overlays = new ArrayList<>();
     private String hovered, focused, pressed, dragging, openPopup;
+
+    /** The id of the control being dragged (a slider knob), or null. */
+    public String draggingId() { return dragging; }
     private boolean focusVisible;
     private int force, lastForced;
     private long lastNanos;
