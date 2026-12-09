@@ -57,7 +57,7 @@ import java.util.function.IntPredicate;
  * off. Right-click a changed setting's name (or middle-click its row) to reset it.
  */
 public final class SettingsPage {
-    private static final int K_SECTION = 0, K_KEYBIND = 1, K_SETTING = 2, K_SHARE = 3;
+    private static final int K_SECTION = 0, K_KEYBIND = 1, K_SETTING = 2, K_SHARE = 3, K_ADVANCED = 4;
 
     private record Row(int kind, Object item, String label, String desc, boolean dependent, int h) {}
 
@@ -79,7 +79,7 @@ public final class SettingsPage {
     private static final double LIST_WHEEL_GRACE_MS = 600;
     private double capNoteAt = Double.NEGATIVE_INFINITY;
 
-    private static final int ROW_H = 28, ROW_DESC_H = 38, SECTION_H = 26, SLIDER_W = 236;
+    private static final int ROW_H = 28, ROW_DESC_H = 38, SECTION_H = 26, SLIDER_W = 236, ADVANCED_H = 40;
 
     public SettingsPage(MenuHost host) { this.host = host; }
 
@@ -92,6 +92,8 @@ public final class SettingsPage {
 
     /** Scroll to {@code st} once the page is drawn, and light its row up briefly so the eye finds it. */
     public void reveal(Setting<?> st, boolean keyboard) {
+        // A setting folded under Advanced: open the fold so the row is there to scroll to.
+        for (Module m : EvadeClient.modules.all()) if (m.getSettings().contains(st)) { setAdvancedOpen(m, true); break; }
         revealPending = st;
         revealKeyboard = keyboard;
     }
@@ -103,8 +105,36 @@ public final class SettingsPage {
 
     // ------------------------------------------------------------------ rows
 
+    /**
+     * Long pages (more than this many settings besides keys) show their first section as Basics, then a fold that
+     * opens the rest ("Advanced"), so the main sliders are on screen without scrolling.
+     */
+    static final int FOLD_OVER = 10;
+    /** Mods whose Advanced fold is open (for this session; a search result inside it opens it too). */
+    private static final java.util.Set<String> OPEN_ADVANCED = new java.util.HashSet<>();
+    /** The settings folded under Advanced on the page last built (closed or open). */
+    private final java.util.Set<Setting<?>> advanced = new java.util.HashSet<>();
+
+    /** Whether {@code mod}'s Advanced fold is open (tests). */
+    public static boolean advancedOpen(Module mod) { return OPEN_ADVANCED.contains(mod.getName()); }
+
+    /** Open or close {@code mod}'s Advanced fold. */
+    public static void setAdvancedOpen(Module mod, boolean open) {
+        if (open) OPEN_ADVANCED.add(mod.getName()); else OPEN_ADVANCED.remove(mod.getName());
+    }
+
+    /** The settings folded under Advanced on the page last built (tests). */
+    public java.util.Set<Setting<?>> advancedForTest() { return advanced; }
+
+    /** The rows' labels on the page last built, in order (tests): sections in capitals are their names. */
+    public List<String> rowLabelsForTest() {
+        List<String> out = new ArrayList<>();
+        for (Row r : rows) out.add(r.kind == K_SECTION ? "#" + r.label : r.kind == K_ADVANCED ? "+" + r.label : r.label);
+        return out;
+    }
+
     private void build(Module mod) {
-        int count = mod.getSettings().size() * 2 + (host.compactLayout() ? 1 : 0);
+        int count = mod.getSettings().size() * 2 + (host.compactLayout() ? 1 : 0) + (advancedOpen(mod) ? 1000 : 0);
         if (mod == built && count == builtCount) return;
         built = mod;
         builtCount = count;
@@ -115,11 +145,7 @@ public final class SettingsPage {
             if (st.isHidden()) continue;
             if (st instanceof KeySetting && st.getGroup() == null) keys.add(st); else rest.add(st);
         }
-        if (!client || !keys.isEmpty()) {
-            section("Keys");
-            if (!client) rows.add(new Row(K_KEYBIND, mod, "On/off key", net.evadeclient.util.Lang.fmt("Press it to switch {0} on and off.", net.evadeclient.util.Lang.tr(mod.getName())), false, rowH(true)));
-            for (Setting<?> st : keys) add(st);
-        }
+        advanced.clear();
         Map<String, List<Setting<?>>> groups = new LinkedHashMap<>();
         boolean explicit = rest.stream().anyMatch(s -> s.getGroup() != null);
         for (Setting<?> st : rest) groups.computeIfAbsent(groupOf(st, explicit, rest.size()), g -> new ArrayList<>()).add(st);
@@ -127,6 +153,25 @@ public final class SettingsPage {
         for (String shared : net.evadeclient.module.SettingLayout.SHARED) {
             List<Setting<?>> moved = groups.remove(shared);
             if (moved != null) groups.put(shared, moved);
+        }
+        // A long page: its first section is Basics, at the top; everything after it folds under Advanced.
+        boolean fold = !client && rest.size() > FOLD_OVER && groups.size() >= 2;
+        if (fold) {
+            var first = groups.entrySet().iterator().next();
+            section("Basics");
+            for (Setting<?> st : first.getValue()) add(st);
+            groups.remove(first.getKey());
+            for (List<Setting<?>> g : groups.values()) advanced.addAll(g);
+        }
+        if (!client || !keys.isEmpty()) {
+            section("Keys");
+            if (!client) rows.add(new Row(K_KEYBIND, mod, "On/off key", net.evadeclient.util.Lang.fmt("Press it to switch {0} on and off.", net.evadeclient.util.Lang.tr(mod.getName())), false, rowH(true)));
+            for (Setting<?> st : keys) add(st);
+        }
+        if (fold) {
+            int n = advanced.size();
+            rows.add(new Row(K_ADVANCED, "advanced", "Advanced", net.evadeclient.util.Lang.fmt(n == 1 ? "{0} more setting" : "{0} more settings", n), false, ADVANCED_H));
+            if (!advancedOpen(mod)) groups.clear();
         }
         for (var e : groups.entrySet()) {
             section(e.getKey());
@@ -235,6 +280,7 @@ public final class SettingsPage {
                             if (!firstSection) Paint.fadeLine(k.ctx, cx, y + 3, cx + cw, Theme.alpha(0xFFFFFFFF, 0.05f));
                             UiFont.caps(k.ctx, k.tr, r.label.toUpperCase(java.util.Locale.ROOT), cx + 2, y + 12, Tokens.N700, Role.CAPS, 0.9f, k.smooth);
                         }
+                        case K_ADVANCED -> advancedRow(k, mod, r, cx, y, cw, listTop, listBottom);
                         default -> row(k, mod, r, cx, y, cw, right, listTop, listBottom);
                     }
                 }
@@ -251,6 +297,42 @@ public final class SettingsPage {
         if (pw > 0) preview(k, (HudElementModule) mod, cx + cw + PREVIEW_GAP, listTop, pw, listBottom);
         header(k, mod, modulePage, cx, fullW, top);
         Paint.fadeLine(k.ctx, cx - 8, listTop - 6, cx + fullW + 8, Theme.alpha(0xFFFFFFFF, 0.06f));
+    }
+
+    /**
+     * The Advanced fold: a quiet full-width row ("Advanced · 14 more settings" and a chevron) that opens or closes
+     * the sections below it. Click, Enter or Space; it says how many settings it holds and which way it will go.
+     */
+    private void advancedRow(Kit k, Module mod, Row r, int cx, int y, int cw, int viewTop, int viewBottom) {
+        String id = "adv:" + mod.getName();
+        boolean open = advancedOpen(mod);
+        int y1 = y + 6, y2 = y + r.h - 4;
+        boolean inView = k.my >= viewTop && k.my < viewBottom;
+        int st = k.state(id, cx - 4, y1, cx + cw, y2, true);
+        boolean hover = inView && (st & Kit.HOVER) != 0;
+        float hov = k.anim(id + "#h", hover ? 1f : 0f);
+        Paint.rect(k.ctx, cx - 4, y1, cx + cw, y2, Tokens.R_SM, Theme.lerpColor(Tokens.N100, Tokens.N200, hov));
+        Paint.dashed(k.ctx, cx - 4, y1, cx + cw, y2, Theme.lerpColor(Tokens.N400, Tokens.N500, hov));
+        float my = (y1 + y2) / 2f;
+        float turn = k.anim(id + "#o", open ? 1f : 0f, Motion.SMOOTH);
+        var m = k.ctx.pose();
+        m.pushMatrix();
+        try {
+            m.translate(cx + 14, my);
+            m.rotate((float) (Math.PI / 2 * turn));
+            Icons.draw(k.ctx, "chevron_r", -5, -5, 10, Tokens.N800);
+        } finally {
+            m.popMatrix();
+        }
+        k.textCentredY(r.label, cx + 28, my, Tokens.N950, Role.BODY);
+        int lw = k.width(r.label, Role.BODY);
+        k.textCentredY(r.desc, cx + 28 + lw + 10, my, Tokens.N700, Role.SMALL);
+        String hint = open ? "Hide" : "Show";
+        k.textCentredY(hint, cx + cw - 12 - k.width(hint, Role.LABEL), my, Theme.lerpColor(Tokens.N700, Tokens.N950, hov), Role.LABEL);
+        if ((st & Kit.FOCUSED) != 0) Paint.focusRing(k, cx - 4, y1, cx + cw, y2, Tokens.R_SM, Tokens.FOCUS_RING);
+        if (k.speaking(id)) k.describe(id, open ? "open" : "closed");
+        k.hit(id, cx - 4, y1, cx + cw, y2, () -> setAdvancedOpen(mod, !open));
+        k.tooltip(id, open ? "Hide the advanced settings" : "Show the advanced settings", "Basics stay at the top; a search opens this by itself", cx - 4, y1, cx + cw, y2);
     }
 
     private static final int PREVIEW_GAP = 16, PREVIEW_MIN_LIST = 400;

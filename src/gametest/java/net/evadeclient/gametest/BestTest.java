@@ -20,8 +20,37 @@ final class BestTest {
     static void run(ClientGameTestContext ctx, TestSingleplayerContext sp) {
         contrastFloor(ctx);
         listFilters(ctx);
+        basicsAdvanced(ctx);
     }
 
+    /** Zoom (19 settings) opens on Basics with its main sliders, then Keys, then a closed Advanced fold. */
+    private static void basicsAdvanced(ClientGameTestContext ctx) {
+        var zoom = ctx.computeOnClient(c -> EvadeClient.modules.get(net.evadeclient.module.mods.Zoom.class));
+        ctx.runOnClient(c -> { net.evadeclient.gui.menu.SettingsPage.setAdvancedOpen(zoom, false); c.setScreen(net.evadeclient.gui.EvadeMenu.open(zoom)); });
+        ctx.waitTicks(5);
+        String closed = ctx.computeOnClient(c -> String.join(",", ((net.evadeclient.gui.EvadeMenu) c.screen).settingsForTest().rowLabelsForTest()));
+        check(closed.startsWith("#Basics,Mode,Zoom level,Max zoom,Animation,Animation speed,#Keys,") && closed.contains("+Advanced")
+                        && !closed.contains("Scroll to zoom") && closed.endsWith("#Share,Share settings"),
+                "Zoom opens on Basics (main sliders first), Keys, then a closed Advanced fold (" + closed + ")");
+        // A search result inside the fold opens it and scrolls there.
+        ctx.runOnClient(c -> {
+            var menu = (net.evadeclient.gui.EvadeMenu) c.screen;
+            var st = zoom.getSettings().stream().filter(x -> x.getName().equals("Scroll Step %")).findFirst().orElseThrow();
+            menu.openSetting(zoom, st);
+        });
+        ctx.waitTicks(5);
+        String open = ctx.computeOnClient(c -> String.join(",", ((net.evadeclient.gui.EvadeMenu) c.screen).settingsForTest().rowLabelsForTest()));
+        check(open.contains("+Advanced,#Scrolling,Scroll to zoom,Scroll step %") && net.evadeclient.gui.menu.SettingsPage.advancedOpen(zoom),
+                "Opening a setting inside Advanced opens the fold (" + open + ")");
+        // A short page has no fold.
+        var fog = ctx.computeOnClient(c -> EvadeClient.modules.all().stream().filter(m -> m.getName().equals("No Fog")).findFirst().orElseThrow());
+        ctx.runOnClient(c -> c.setScreen(net.evadeclient.gui.EvadeMenu.open(fog)));
+        ctx.waitTicks(5);
+        String shortPage = ctx.computeOnClient(c -> String.join(",", ((net.evadeclient.gui.EvadeMenu) c.screen).settingsForTest().rowLabelsForTest()));
+        check(!shortPage.contains("+Advanced") && !shortPage.contains("#Basics"), "Short pages keep their sections, no fold (" + shortPage + ")");
+        ctx.runOnClient(c -> { net.evadeclient.gui.menu.SettingsPage.setAdvancedOpen(zoom, false); c.setScreen(null); });
+        ctx.waitTicks(3);
+    }
 
 
     /** The mod list's All / On / Off / Pinned filter shows exactly those mods. */
