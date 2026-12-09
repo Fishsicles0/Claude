@@ -17,6 +17,17 @@ reveal(all(".rv"));
 // Show an element and everything around it that is still waiting to fade in.
 const revealUp = el => { for (let e = el; e; e = e.parentElement) if (e.classList && e.classList.contains("rv")) e.classList.add("in"); };
 
+// ---------- cards: a soft light follows the pointer (CSS reads --mx/--my); mouse only, one listener for the page
+if (matchMedia("(hover: hover) and (pointer: fine)").matches) {
+  addEventListener("pointermove", e => {
+    const c = e.target.closest && e.target.closest(".card");
+    if (!c) return;
+    const r = c.getBoundingClientRect();
+    c.style.setProperty("--mx", `${e.clientX - r.left}px`);
+    c.style.setProperty("--my", `${e.clientY - r.top}px`);
+  }, { passive: true });
+}
+
 // ---------- side-scrolling boxes (code, card rows on phones) can be scrolled with the keyboard: Tab to them, then arrows
 const scrollers = () => all("pre, .steps, .shots, .settable-wrap").forEach(el => {
   const scrolls = el.scrollWidth > el.clientWidth + 1;
