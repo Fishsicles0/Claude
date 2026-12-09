@@ -14,6 +14,12 @@ public final class WhatsNew {
     public record Release(String version, String date, String headline, List<String> points) {}
 
     public static final List<Release> RELEASES = List.of(
+            new Release("v3.8.0", "9 Dec 2026", "Evade 3.8: settings history with undo, FPS Doctor, profile compare and faster frames in busy scenes.", List.of(
+                    "Profiles > History lists every setting you changed, with Undo, and a daily copy for 14 days",
+                    "FPS Doctor finds which visual mod costs you frames, and Evade warns you if a settings change drops your FPS",
+                    "Compare two profiles and take any setting across; HUD widgets can show only while you hold a weapon, sneak and more",
+                    "Server party, friend and duel requests pop up with Accept and Deny keys (F9 and F10)",
+                    "Far mobs and far signs draw less, and the HUD is cached from 60 FPS, for more frames in busy places")),
             new Release("v3.7.0", "9 Dec 2026", "Evade 3.7: chat search, exact schematic placement, an injection guard and easier settings.", List.of(
                     "Press Ctrl+F in chat to show only the messages you're looking for",
                     "Schematics: type exact X, Y and Z, turn in exact steps, see whole big builds without lag, and a printer for servers that allow it",

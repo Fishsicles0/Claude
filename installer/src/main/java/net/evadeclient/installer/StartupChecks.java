@@ -18,6 +18,9 @@ final class StartupChecks {
 
     /** What's new in this launcher version (newest first; shown once after an update). */
     static final String[][] WHATS_NEW = {
+            {"Evade 3.8", "Settings history with undo, FPS Doctor, profile compare and faster frames in busy scenes."},
+            {"Pause downloads", "Pause and resume big downloads; a dropped connection picks up where it stopped."},
+            {"Evade Clips 1.4", "Pause a recording, see live capture health, auto-edited clips and a session recap."},
             {"Evade 3.7", "Chat search, exact schematic placement, an injection guard and easier settings."},
             {"Repair button", "Instances have a Repair button: the next Play downloads Evade's files again and checks each one."},
             {"Injection guard", "Every Evade profile now blocks tools that inject into a running game."},
