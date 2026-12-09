@@ -2002,7 +2002,7 @@ public final class InstallerCore {
      * Downloads to target (via a .part file), checking the hash. With a label, the status line shows live
      * progress ("label · 34 of 101 MB · 2.1 MB/s") so big downloads don't look frozen.
      */
-    private void download(String url, Path target, String expectedHash, String algo,
+    void download(String url, Path target, String expectedHash, String algo,
                           double from, double to, Progress p, String label) throws Exception {
         if (!allowedDownload(url)) throw new IOException("Won't download " + target.getFileName() + " from " + host(url) + " (not an allowed host)");
         if (expectedHash == null || expectedHash.isBlank())
@@ -2017,11 +2017,32 @@ public final class InstallerCore {
         MessageDigest md = MessageDigest.getInstance(algo);
         Path tmp = target.resolveSibling(target.getFileName() + ".part");
         long start = System.nanoTime(), lastMsg = 0;
-        try (InputStream in = stallGuard(res.body(), STALL_MS); var out = Files.newOutputStream(tmp)) {
+        InputStream in = stallGuard(res.body(), STALL_MS);
+        try (var out = Files.newOutputStream(tmp)) {
             byte[] buf = new byte[64 * 1024];
             long done = 0;
-            int n;
-            while ((n = in.read(buf)) > 0) {
+            int n, resumes = 0;
+            while (true) {
+                try {
+                    if (paused) {
+                        // Paused: let the connection go, keep what's downloaded, then carry on from that byte.
+                        in.close();
+                        if (label != null) p.update(total > 0 ? from + (to - from) * Math.min(1.0, done / (double) total) : from, "Paused · " + label);
+                        while (paused) Thread.sleep(150);
+                        in = resume(url, done);
+                        continue;
+                    }
+                    n = in.read(buf);
+                } catch (IOException e) {
+                    // A dropped connection carries on from where it stopped (a few times) instead of starting over.
+                    if (paused || done > 0 && resumes++ < 3) {
+                        try { in.close(); } catch (IOException ignored) {}
+                        if (!paused) in = resume(url, done);
+                        continue;
+                    }
+                    throw e;
+                }
+                if (n <= 0) break;
                 out.write(buf, 0, n);
                 md.update(buf, 0, n);
                 done += n;
@@ -2041,6 +2062,8 @@ public final class InstallerCore {
         } catch (IOException e) {
             Files.deleteIfExists(tmp);
             throw new IOException("The download from " + host(url) + " stopped (" + e.getMessage() + "). Check your connection and try again.", e);
+        } finally {
+            try { in.close(); } catch (IOException ignored) {}
         }
         String actual = HexFormat.of().formatHex(md.digest());
         if (!actual.equalsIgnoreCase(expectedHash.strip())) {
@@ -2048,6 +2071,24 @@ public final class InstallerCore {
             throw new ChecksumMismatch("Download check failed for " + target.getFileName() + " (file was corrupted or changed). Try again.");
         }
         move(tmp, target);
+    }
+
+    /** Pause / Resume on the install screen: downloads stop between reads and carry on from the same byte. */
+    static volatile boolean paused;
+
+    /**
+     * Opens {@code url} again from byte {@code from} (HTTP Range). A server that ignores the range sends the whole file:
+     * its first {@code from} bytes are read past, so the file and its checksum come out the same either way.
+     */
+    InputStream resume(String url, long from) throws IOException, InterruptedException {
+        HttpRequest req = HttpRequest.newBuilder(URI.create(url)).header("User-Agent", USER_AGENT).header("Range", "bytes=" + from + "-")
+                .timeout(Duration.ofSeconds(60)).GET().build();
+        HttpResponse<InputStream> res = http.send(req, HttpResponse.BodyHandlers.ofInputStream());
+        InputStream in = stallGuard(res.body(), STALL_MS);
+        if (res.statusCode() == 206) return in;
+        if (res.statusCode() == 200) { in.skipNBytes(from); return in; }
+        in.close();
+        throw new IOException("HTTP " + res.statusCode() + " when carrying on");
     }
 
     /** A download that didn't match the hash its release list gave (the list may be stale: see StaleReleaseRetry). */

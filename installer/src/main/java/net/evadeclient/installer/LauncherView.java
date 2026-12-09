@@ -552,6 +552,7 @@ public final class LauncherView extends JPanel {
         switch (id) {
             case "close" -> { if (play != Play.UPDATING) actions.close(); }
             case "upd-cancel" -> { if (play == Play.UPDATING && updateCancellable) actions.cancelUpdate(); }
+            case "upd-pause" -> { if (play == Play.UPDATING) { InstallerCore.paused = !InstallerCore.paused; repaint(); } }
             case "min" -> { if (w instanceof java.awt.Frame f) f.setState(java.awt.Frame.ICONIFIED); }
             case "nav-home" -> showPage(Page.HOME);
             case "nav-instances" -> showPage(Page.INSTANCES);
@@ -2397,6 +2398,16 @@ public final class LauncherView extends JPanel {
             cancelW = g.getFontMetrics().stringWidth("Cancel") + 24;
             textLink(g, "upd-cancel", "Cancel", x + lw, by + 30, 1);
             game.name("upd-cancel", "Cancel the update. Nothing has been changed yet, so this instance stays as it was");
+        }
+        // Pause / Resume while files download (they carry on from the same byte).
+        if (!launching && !updateCancelling) {
+            g.setFont(inter.deriveFont(12f));
+            String pl = InstallerCore.paused ? "Resume" : "Pause";
+            int pw = g.getFontMetrics().stringWidth(pl) + 24;
+            textLink(g, "upd-pause", pl, x + lw - cancelW, by + 30, 1);
+            game.name("upd-pause", InstallerCore.paused ? "Carry on downloading from where it stopped" : "Pause the downloads; Resume carries on from the same spot");
+            cancelW += pw;
+            if (InstallerCore.paused) stats = "Paused  ·  " + stats;
         }
         g.setFont(inter.deriveFont(12.5f));
         g.setColor(DIM);

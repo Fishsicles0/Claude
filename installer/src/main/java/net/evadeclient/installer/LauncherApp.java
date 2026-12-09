@@ -755,6 +755,7 @@ final class LauncherApp implements LauncherView.Actions {
     @Override public void cancelUpdate() {
         if (!busy || view.play != LauncherView.Play.UPDATING || !view.updateCancellable) return;
         cancelUpdate = true;
+        InstallerCore.paused = false; // a paused download wakes up to see the cancel
         view.updateCancelling = true;
         view.repaint();
     }
@@ -762,6 +763,7 @@ final class LauncherApp implements LauncherView.Actions {
     private void runPlay(Launcher.Instance i, InstallerCore.Release r, boolean update, boolean copySettings, boolean setupOnly) {
         busy = true;
         cancelUpdate = false;
+        InstallerCore.paused = false;
         view.updateCancelling = false;
         view.updateCancellable = update;
         view.playName = i.name;
