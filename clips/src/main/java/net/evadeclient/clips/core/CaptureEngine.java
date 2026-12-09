@@ -1108,16 +1108,38 @@ public final class CaptureEngine {
         failureLog = full;
         System.err.println("[clips] recording encoder stopped: " + Ffmpeg.tail(full));
         // Keep what it wrote, then carry on from the buffer in a new file, starting early enough that nothing is
-        // missing. The encoder died at most a tick (250 ms) ago and may have lost a little unwritten output, so
-        // its file reliably reaches ~600 ms back. The segment being written now started by lastSegmentWall (when
-        // the previous one was seen to close); if that's before then, it's enough, otherwise take one more.
+        // missing but without repeating what the encoder did write. How far its file reaches is measured (its
+        // length from where it started, less 300 ms for timing slack); every buffer segment that ends after that is
+        // taken. If the file can't be read, the old rule: the encoder died at most a tick (250 ms) ago and may have
+        // lost a little unwritten output, so it reliably reaches ~600 ms back.
         Segment last = segments.isEmpty() ? null : segments.get(segments.size() - 1);
-        boolean currentIsEnough = last == null || lastSegmentWall <= now - 600;
-        parts.add(new Part(recordingTs, partStartWall));
+        Path dead = recordingTs;
+        parts.add(new Part(dead, partStartWall));
         recordingTs = Library.unique(recordingTs.getParent(), Library.stampName(recordingGame, "ts"));
         Files.createFile(recordingTs);
-        recordNextIndex = currentIsEnough ? nextSegmentIndex : last.index;
-        long resumeWall = last == null ? now : lastSegmentWall - 125 - (currentIsEnough ? 0 : Math.round(last.length() * 1000));
+        double wrote = -1;
+        try { if (size(dead) > 0) wrote = Ffmpeg.probe(dead).duration(); } catch (IOException | RuntimeException ignored) {}
+        long resumeWall;
+        if (last == null) {
+            recordNextIndex = nextSegmentIndex;
+            resumeWall = now;
+        } else if (wrote > 0) {
+            long reach = partStartWall + Math.round(wrote * 1000) - 300;
+            recordNextIndex = nextSegmentIndex;
+            resumeWall = lastSegmentWall;
+            for (int i = segments.size() - 1; i >= 0; i--) {
+                Segment sg = segments.get(i);
+                long endWall = lastSegmentWall - Math.round((last.end - sg.end) * 1000);
+                if (endWall <= reach) break;
+                recordNextIndex = sg.index;
+                resumeWall = endWall - Math.round(sg.length() * 1000);
+            }
+            resumeWall -= 125;
+        } else {
+            boolean currentIsEnough = lastSegmentWall <= now - 600;
+            recordNextIndex = currentIsEnough ? nextSegmentIndex : last.index;
+            resumeWall = lastSegmentWall - 125 - (currentIsEnough ? 0 : Math.round(last.length() * 1000));
+        }
         partStartWall = Math.min(now, resumeWall);
         notice("Recording encoder stopped" + (why.isBlank() ? "" : ": " + why) + " - continuing at replay quality", 15_000);
     }

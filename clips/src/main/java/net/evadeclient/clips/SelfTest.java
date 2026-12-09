@@ -166,6 +166,11 @@ final class SelfTest {
             guard("recorder memory stays bounded", () -> memoryTests(dir));
             return finish();
         }
+        // -Dclips.selftest.recovery=true: just the capture / recording-encoder recovery checks.
+        if (Boolean.getBoolean("clips.selftest.recovery")) {
+            captureRecoveryTests(dir);
+            return finish();
+        }
 
         Library lib = new Library(s);
         lib.load();
