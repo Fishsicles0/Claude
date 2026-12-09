@@ -361,6 +361,13 @@ final class EvadeShadersTest {
         }
 
         void run() throws IOException {
+            // -Devade.shadershots.size=1920x1080: shoot at that window size (the website's hero picture), not the test default
+            String size = System.getProperty("evade.shadershots.size", "");
+            if (size.matches("\\d+x\\d+")) {
+                String[] wh = size.split("x");
+                ctx.getInput().resizeWindow(Integer.parseInt(wh[0]), Integer.parseInt(wh[1]));
+                ctx.waitTicks(5);
+            }
             ctx.runOnClient(c -> {
                 GameUi.setHudHidden(true);
                 c.options.renderDistance().set(6);

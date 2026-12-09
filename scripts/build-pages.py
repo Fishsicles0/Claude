@@ -168,6 +168,9 @@ def page(name: str, meta: dict, body: str, ver: dict, keys: dict) -> str:
                   else f'<link rel="canonical" href="{SITE + path}">')
     if name == "index":
         index_meta += "\n" + software_ld(ver) + "\n" + site_ld()
+        # The hero picture is the first screen's largest paint: fetch it with the fonts, the phone cut on phones.
+        index_meta += ('\n<link rel="preload" as="image" href="/assets/hero-scene-phone.webp" type="image/webp" media="(max-width: 700px)" fetchpriority="high">'
+                       '\n<link rel="preload" as="image" href="/assets/hero-scene.webp" type="image/webp" media="(min-width: 701px)" fetchpriority="high">')
     elif name == "faq":
         index_meta += "\n" + faq_ld(body)
     elif name == "download":
