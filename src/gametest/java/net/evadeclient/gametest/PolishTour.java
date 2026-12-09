@@ -61,6 +61,16 @@ final class PolishTour {
         open(ctx, "shader-packs", () -> new ShaderPackScreen(null));
         open(ctx, "pack-features", () -> new PackFeaturesScreen(null));
         open(ctx, "mod-browser", () -> new ModBrowserScreen(null));
+        // Long settings pages and the visual mods whose sliders should preview live.
+        for (String m : new String[]{"Zoom", "Motion Blur", "Crosshair", "No Fog", "Damage Tint", "FPS"}) {
+            net.evadeclient.module.Module mod = EvadeClient.modules.all().stream().filter(x -> x.getName().equals(m)).findFirst().orElse(null);
+            if (mod == null) { EvadeClient.LOG.warn("[gametest] polish tour: no module {}", m); continue; }
+            open(ctx, "mod-" + m.toLowerCase().replace(' ', '-'), () -> EvadeMenu.open(mod));
+        }
+        // A toast over an open panel (it should not cover the title).
+        ctx.runOnClient(c -> { c.setScreen(EvadeMenu.open(null)); net.evadeclient.util.Notifications.push("Profile saved", "Your settings were saved to PvP.", true); });
+        ctx.waitTicks(10);
+        shot(ctx, "toast-over-menu");
 
         try (TestSingleplayerContext sp = ctx.worldBuilder().create()) {
             sp.getClientWorld().waitForChunksRender();

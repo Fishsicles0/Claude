@@ -157,6 +157,7 @@ public final class Tokens {
         if (applied && preset.equals(appliedPreset) && Theme.RED == appliedRed && Theme.BG == appliedBg && Theme.CARD == appliedCard
                 && Theme.TEXT == appliedText && highContrast == appliedHc && reduceTransparency == appliedRt) return;
         applied = true;
+        READABLE.clear();
         appliedPreset = preset; appliedRed = Theme.RED; appliedBg = Theme.BG; appliedCard = Theme.CARD; appliedText = Theme.TEXT;
         appliedHc = highContrast; appliedRt = reduceTransparency;
         int[] n = switch (preset) {
@@ -199,6 +200,38 @@ public final class Tokens {
         E4 = new Elevation("e4", Theme.alpha(N300, reduceTransparency ? 1f : 0.96f), 0.12f, Math.min(0.22f, 0.09f * hc), 3, 4, 0.45f, 18, 28, 0.50f, 0);
         E5 = new Elevation("e5", Theme.alpha(N350, reduceTransparency ? 1f : 0.97f), 0.14f, Math.min(0.22f, 0.10f * hc), 4, 6, 0.50f, 32, 48, 0.60f, 0);
         SUNKEN = new Elevation("sunken", N150, 0, Math.min(0.22f, 0.04f * hc), 0, 0, 0, 0, 0, 0, -0.5f);
+    }
+
+    // ------------------------------------------------------------------ readable text (WCAG 2.x contrast floor)
+
+    /** Menu text must reach this contrast against the lightest surface text sits on (WCAG AA for normal text). */
+    public static final float TEXT_CONTRAST = 4.5f, TEXT_CONTRAST_HIGH = 7f;
+    private static final java.util.HashMap<Integer, Integer> READABLE = new java.util.HashMap<>();
+
+    /** The WCAG contrast ratio of two opaque colours (1..21). */
+    public static float contrast(int a, int b) {
+        float la = Theme.relLum(a | 0xFF000000), lb = Theme.relLum(b | 0xFF000000);
+        return (Math.max(la, lb) + 0.05f) / (Math.min(la, lb) + 0.05f);
+    }
+
+    /**
+     * {@code c} as menu text: unchanged when it already reaches {@link #TEXT_CONTRAST} (7:1 with High Contrast)
+     * against n300, the lightest surface menu text sits on (hovered rows, popovers); otherwise lifted toward white,
+     * keeping its hue, just far enough. So a small red label (danger on n300 was 4.28:1) or a grey hint can never
+     * drop below the floor, whatever colour a screen picked. Translucent colours (deliberately faint marks, not
+     * text) dark text (it sits on a light fill) and the light Classic theme are left alone. Cached per colour; cheap.
+     */
+    public static int readable(int c) {
+        if ((c >>> 24) < 0xC0 || Theme.square) return c;
+        Integer hit = READABLE.get(c);
+        if (hit != null) return hit;
+        float need = highContrast ? TEXT_CONTRAST_HIGH : TEXT_CONTRAST;
+        int out = c;
+        // Dark text is on a light fill (an accent button, a white chip): its own background decides, leave it.
+        if (Theme.relLum(c | 0xFF000000) <= Theme.relLum(N300)) { READABLE.put(c, c); return c; }
+        for (int i = 1; i <= 40 && contrast(out, N300) < need; i++) out = (c & 0xFF000000) | (Theme.lerpColor(c, WHITE, i / 40f) & 0xFFFFFF);
+        READABLE.put(c, out);
+        return out;
     }
 
     /** Whether glows are allowed now (not High Contrast or Reduce Transparency). */

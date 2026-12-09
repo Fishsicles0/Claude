@@ -206,9 +206,16 @@ public final class UiFont {
      * Draw {@code s} in role {@code r} with its top-left at (x, y), without a shadow. Smooth: Inter at native size.
      * Otherwise: the vanilla font scaled by {@link Role#scale} about (x, y).
      */
+    /**
+     * Set while a kit screen draws (between {@code Kit.begin} and {@code Kit.end}): text then goes through
+     * {@link Tokens#readable} so it meets the 4.5:1 contrast floor. Off for the HUD and HUD previews, whose colours
+     * are the player's own.
+     */
+    public static boolean menuText;
+
     public static void draw(GuiGraphics ctx, Font tr, String s, int x, int y, int color, Role r, boolean smooth) {
         if (s == null || s.isEmpty()) return;
-        int c = Theme.fa(color);
+        int c = Theme.fa(menuText ? Tokens.readable(color) : color);
         if (c >>> 24 == 0) return;
         smooth &= !Theme.square; // the Classic theme is the pixel font throughout
         if (smooth) {
@@ -359,7 +366,7 @@ public final class UiFont {
      */
     public static int drawTabular(GuiGraphics ctx, Font tr, String s, int x, int y, int color, Role r, boolean smooth) {
         if (s == null || s.isEmpty()) return 0;
-        int c = Theme.fa(color);
+        int c = Theme.fa(menuText ? Tokens.readable(color) : color);
         float cell = digitCell(tr, r, smooth);
         float pen = 0;
         int start = 0;

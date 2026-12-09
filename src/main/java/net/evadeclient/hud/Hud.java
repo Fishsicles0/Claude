@@ -45,6 +45,7 @@ public final class Hud {
 
     public static void render(GuiGraphics ctx) {
         long t0 = System.nanoTime();
+        net.evadeclient.util.UiFont.menuText = false; // HUD colours are the player's own (no menu contrast floor)
         // The HUD keeps the cheap texture shapes (no shader shapes, glows or grain in game).
         net.evadeclient.render.ui.UiShape.legacyScope(true);
         try { renderInner(ctx); } finally {

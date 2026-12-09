@@ -105,6 +105,7 @@ public final class Kit {
     /** Start a frame: refresh the tokens, pick the hovered hit from the last frame, clear this frame's registry. */
     public void begin(GuiGraphics ctx, int mx, int my) {
         Tokens.refresh();
+        UiFont.menuText = true;
         this.ctx = ctx;
         this.tr = Minecraft.getInstance().font;
         this.mx = mx;
@@ -178,6 +179,7 @@ public final class Kit {
         for (int i = 0; i < overlays.size(); i++) overlays.get(i).run(); // overlays may add overlays
         overlays.clear();
         frameOpen = false;
+        UiFont.menuText = false;
         LAST = this;
         Paint.keyLight(false, 0, 0);
         if (tipId != null) {

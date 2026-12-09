@@ -189,6 +189,8 @@ public abstract class HudElementModule extends Module {
         Theme.hudOpacity = opacity.getFloat() / 100f;
         Style outerSmooth = currentSmooth;
         currentSmooth = smoothFont.get() ? hudFont(ctx) : null;
+        boolean menuText = net.evadeclient.util.UiFont.menuText;
+        net.evadeclient.util.UiFont.menuText = false; // the widget's own colours, as in game
         try {
             render(ctx, 0, 0, true);
             return true;
@@ -201,6 +203,7 @@ public abstract class HudElementModule extends Module {
             width = keepW;
             height = keepH;
             currentSmooth = outerSmooth;
+            net.evadeclient.util.UiFont.menuText = menuText;
             empty = false;
             Theme.hudStyle = "Evade";
             Theme.hudOpacity = 1f;
