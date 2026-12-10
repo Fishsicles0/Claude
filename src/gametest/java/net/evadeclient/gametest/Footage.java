@@ -440,9 +440,9 @@ final class Footage {
      * the plains at 60 fps. The cape is a site-hosted item, so its files are put in the cosmetics cache from site/
      * (they match the catalog's hashes, so nothing is downloaded).
      */
-    private static final float YAW = Float.parseFloat(System.getProperty("evade.footage.yaw", "68"));
+    private static final float YAW = Float.parseFloat(System.getProperty("evade.footage.yaw", "72"));
 
-    private static final float PITCH = Float.parseFloat(System.getProperty("evade.footage.pitch", "12"));
+    private static final float PITCH = Float.parseFloat(System.getProperty("evade.footage.pitch", "5"));
 
     private void cape999() throws Exception {
         String id = "vinyl_party_road_cape";
@@ -506,7 +506,7 @@ final class Footage {
             c.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK);
             var clip = EvadeClient.modules.get(net.evadeclient.module.visuals.CameraClip.class);
             if (clip != null && clip.isEnabled()) clip.setEnabled(false);   // the plain vanilla camera, 4 blocks back
-            c.options.fov().set(Integer.getInteger("evade.footage.fov", 36));
+            c.options.fov().set(Integer.getInteger("evade.footage.fov", 42));
             c.options.bobView().set(false);
             c.options.fovEffectScale().set(0.0);   // the slowed walk would otherwise narrow the FOV (zoom in)
             c.player.setYRot(YAW);
@@ -522,12 +522,24 @@ final class Footage {
         System.out.println("[footage] cape999: " + ctx.computeOnClient(c -> net.evadeclient.cosmetics.CosmeticAssets.state(net.evadeclient.cosmetics.CosmeticsCatalog.get(id))
                 + " " + net.evadeclient.cosmetics.CosmeticAssets.error(net.evadeclient.cosmetics.CosmeticsCatalog.get(id))));
         // a few steps first, so the walk (and the cape's swing) is already going when the shot starts
-        ctx.runOnClient(c -> c.options.keyUp.setDown(true));
-        ctx.waitTicks(6);   // short: ~300 frames later the path drops off a ledge, which pulls the camera in
+        boolean still = !Boolean.getBoolean("evade.footage.walk");   // John: the player stands still (walking made it worse)
+        if (!still) ctx.runOnClient(c -> c.options.keyUp.setDown(true));
+        ctx.waitTicks(still ? 40 : 6);   // short: ~300 frames later the path drops off a ledge, which pulls the camera in
         sixty = true;
         stopWhenClear = false;
         int ticks = Integer.getInteger("evade.footage.ticks", 306);
         shoot("cape999", ticks, t -> ctx.runOnClient(c -> {
+            if (still) {
+                c.options.keyUp.setDown(false);
+                c.player.setYRot(YAW);
+                c.player.setXRot(PITCH);
+                // standing still the body lags the head: square it up so the cape faces the camera
+                c.player.setYBodyRot(YAW);
+                c.player.yBodyRotO = YAW;
+                c.player.setYHeadRot(YAW);
+                c.player.yHeadRotO = YAW;
+                return;
+            }
             c.options.keyUp.setDown(true);
             float k = t / (float) ticks;
             // a slow, eased turn left then back, so the sunset sky slides behind the cape
