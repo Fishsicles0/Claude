@@ -31,7 +31,9 @@ import java.util.function.IntConsumer;
  * Opponents are mannequins (player-shaped, with the game's built-in skins) moved by commands.
  */
 final class Footage {
-    private static final int W = 1280, H = 720;
+    private static final int W = Integer.getInteger("evade.footage.w", 1280), H = Integer.getInteger("evade.footage.h", 720);
+    /** Frames per game tick: 1.5 = 30 fps (default), 3 = 60 fps. */
+    private boolean sixty;
     private final ClientGameTestContext ctx;
     private final TestSingleplayerContext sp;
     private final Path root = Path.of(System.getProperty("evade.footage.dir", "../footage")).toAbsolutePath();
@@ -204,13 +206,23 @@ final class Footage {
         for (tick = 0; tick < ticks && quiet < 32; tick++) {
             if (tick > 40 && stopWhenClear) quiet = ctx.computeOnClient(c -> foes(c).isEmpty()) ? quiet + 1 : 0;
             each.accept(tick);
+            if (sixty) {
+                // Taking a screenshot runs one game tick, so here one tick is one frame: the world is slowed to a third
+                // (walk speed) and the cosmetics clock steps 1/60 s per frame, which plays back at real speed at 60 fps.
+                FootageClock.on = true;
+                FootageClock.nanos = 1_000_000_000L + frame * 1_000_000_000L / 60;
+                ctx.takeScreenshot(TestScreenshotOptions.of(String.format("f%05d", frame++)).disableCounterPrefix()
+                        .withDestinationDir(dir).withSize(W, H).withTickDelta(1f));
+                continue;
+            }
             ctx.waitTick();
-            float[] deltas = tick % 2 == 0 ? new float[]{0f, 0.6667f} : new float[]{0.3333f};
+            float[] deltas = sixty ? new float[]{0f, 0.3333f, 0.6667f} : tick % 2 == 0 ? new float[]{0f, 0.6667f} : new float[]{0.3333f};
             for (float d : deltas) {
                 ctx.takeScreenshot(TestScreenshotOptions.of(String.format("f%05d", frame++)).disableCounterPrefix()
                         .withDestinationDir(dir).withSize(W, H).withTickDelta(d));
             }
         }
+        FootageClock.on = false;
         ctx.runOnClient(Footage::release);
         System.out.println("[footage] " + name + ": " + frame + " frames in " + (System.currentTimeMillis() - t0) / 1000 + " s");
     }
@@ -259,6 +271,7 @@ final class Footage {
         if (only.isEmpty() || only.contains("pearl")) pearl();
         if (only.isEmpty() || only.contains("totem")) totem();
         if (only.isEmpty() || only.contains("sunset")) sunset();
+        if (only.contains("cape999")) cape999(); // only on request: a showcase of the 999 cape, not Clips footage
     }
 
     /** 1v3: three players rush you; you take them one at a time. */
@@ -420,5 +433,109 @@ final class Footage {
         foe(p.getX() + 9.5, p.getY(), p.getZ() + 0.5, "Ari", "ari", "diamond", false);
         foe(p.getX() + 12.5, p.getY(), p.getZ() + 4.5, "Makena", "makena", "iron", false);
         shoot("sunset", 260, t -> { chase(0.17); ctx.runOnClient(c -> fight(c, t)); });
+    }
+
+    /**
+     * A 5-second showcase of the 999 cape (vinyl_party_road_cape): third person from behind, walking into a sunset in
+     * the plains at 60 fps. The cape is a site-hosted item, so its files are put in the cosmetics cache from site/
+     * (they match the catalog's hashes, so nothing is downloaded).
+     */
+    private static final float YAW = Float.parseFloat(System.getProperty("evade.footage.yaw", "68"));
+
+    private static final float PITCH = Float.parseFloat(System.getProperty("evade.footage.pitch", "12"));
+
+    private void cape999() throws Exception {
+        String id = "vinyl_party_road_cape";
+        Path site = Path.of(System.getProperty("user.dir")).toAbsolutePath();
+        while (site != null && !Files.isDirectory(site.resolve("site/cosmetics/" + id))) site = site.getParent();
+        if (site == null) throw new AssertionError("site/cosmetics/" + id + " not found from " + System.getProperty("user.dir"));
+        Path src = site.resolve("site/cosmetics/" + id);
+        Path cache = net.evadeclient.cosmetics.CosmeticAssets.cacheDir().resolve(id);
+        Files.createDirectories(cache);
+        try (var fs = Files.list(src)) { for (Path f : fs.toList()) Files.copy(f, cache.resolve(f.getFileName()), java.nio.file.StandardCopyOption.REPLACE_EXISTING); }
+        var root = com.google.gson.JsonParser.parseString(Files.readString(site.resolve("site/cosmetics/catalog.json"))).getAsJsonObject();
+        var items = new com.google.gson.JsonArray();
+        for (var e : root.getAsJsonArray("items")) {
+            var o = e.getAsJsonObject();
+            if (!o.get("id").getAsString().equals(id)) continue;
+            o.getAsJsonObject("assets").addProperty("base", "https://evadeclient.com/cosmetics/" + id + "/");
+            items.add(o);
+        }
+        root.add("items", items);
+
+        // load the area first: on unloaded chunks the plains search finds nothing and the height reads as the void
+        cmd("effect give @p slow_falling 30 0 true");
+        cmd("tp @p 1136 160 1136");
+        ctx.waitTicks(200);
+        BlockPos p = spot(1136, 1136);
+        if (p.getY() < 40) throw new AssertionError("cape999: no ground found at " + p);
+        player(p, YAW, "12250");
+        cmd("clear @p");
+        cmd("effect clear @p");
+        for (String a : new String[]{"head", "chest", "legs", "feet"}) cmd("item replace entity @p armor." + a + " with air");
+        cmd("item replace entity @p weapon.offhand with air");
+        cmd("item replace entity @p hotbar.0 with netherite_sword");
+        cmd("item replace entity @p hotbar.1 with ender_pearl 16");
+        cmd("item replace entity @p hotbar.2 with golden_apple 12");
+        cmd("item replace entity @p hotbar.3 with cooked_beef 48");
+        cmd("attribute @p minecraft:movement_speed base set 0.028");   // one game tick per 60 fps frame: an easy walk on playback (short of the ledge ~21 blocks on)
+        // tall grass right behind the player fills the third-person camera: clear it (and short grass) along the walk
+        for (String b : new String[]{"tall_grass", "short_grass", "large_fern", "fern", "bush", "tall_dry_grass", "short_dry_grass", "firefly_bush", "sweet_berry_bush", "dead_bush"})
+            for (int x = p.getX() - 96; x <= p.getX() + 8; x += 8) // the walk goes ~75 blocks west-south-west and ~25 down
+                cmd(String.format("fill %d %d %d %d %d %d air replace %s", x, p.getY() - 32, p.getZ() - 16, x + 7, p.getY() + 6, p.getZ() + 56, b));
+        ctx.runOnClient(c -> {
+            net.evadeclient.cosmetics.Wardrobe.setTestMode(true);
+            net.evadeclient.cosmetics.Wardrobe.resetForTest();
+            net.evadeclient.cosmetics.CosmeticsApi.transport = (method, path, body, token) -> {
+                var r = new com.google.gson.JsonObject();
+                if (path.equals("me")) r = com.google.gson.JsonParser.parseString("{\"owned\":[],\"equipped\":{}}").getAsJsonObject();
+                else if (path.startsWith("players")) r.add("players", new com.google.gson.JsonObject());
+                else r.addProperty("ok", true);
+                return java.util.concurrent.CompletableFuture.completedFuture(r);
+            };
+            net.evadeclient.cosmetics.CosmeticsCatalog.ignoreRemoteForTest = false;
+            net.evadeclient.cosmetics.CosmeticsCatalog.loadBundled();
+            net.evadeclient.cosmetics.CosmeticsCatalog.mergeRemote(root);
+            var m = net.evadeclient.module.misc.Cosmetics.get();
+            m.setEnabled(true);
+            m.showMine.set(true);
+            m.hideInCombat.set(false);
+            boolean ok = net.evadeclient.cosmetics.Wardrobe.equip(net.evadeclient.cosmetics.Slot.CAPE, id, -1);
+            System.out.println("[footage] cape999: equip " + ok);
+            net.evadeclient.cosmetics.CosmeticAssets.request(net.evadeclient.cosmetics.CosmeticsCatalog.get(id));
+            c.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK);
+            var clip = EvadeClient.modules.get(net.evadeclient.module.visuals.CameraClip.class);
+            if (clip != null && clip.isEnabled()) clip.setEnabled(false);   // the plain vanilla camera, 4 blocks back
+            c.options.fov().set(Integer.getInteger("evade.footage.fov", 36));
+            c.options.bobView().set(false);
+            c.options.fovEffectScale().set(0.0);   // the slowed walk would otherwise narrow the FOV (zoom in)
+            c.player.setYRot(YAW);
+            c.player.setXRot(PITCH); // the camera sits higher behind, clear of the slope; the ground it looks at is out of reach (no block outline)
+            if (!Boolean.getBoolean("evade.footage.hud")) net.evadeclient.util.GameUi.setHudHidden(true);
+            c.options.autoJump().set(true);
+        });
+        for (int i = 0; i < 100; i++) {
+            ctx.waitTick();
+            var st = ctx.computeOnClient(c -> net.evadeclient.cosmetics.CosmeticAssets.state(net.evadeclient.cosmetics.CosmeticsCatalog.get(id)));
+            if (st == net.evadeclient.cosmetics.CosmeticAssets.State.READY) break;
+        }
+        System.out.println("[footage] cape999: " + ctx.computeOnClient(c -> net.evadeclient.cosmetics.CosmeticAssets.state(net.evadeclient.cosmetics.CosmeticsCatalog.get(id))
+                + " " + net.evadeclient.cosmetics.CosmeticAssets.error(net.evadeclient.cosmetics.CosmeticsCatalog.get(id))));
+        // a few steps first, so the walk (and the cape's swing) is already going when the shot starts
+        ctx.runOnClient(c -> c.options.keyUp.setDown(true));
+        ctx.waitTicks(6);   // short: ~300 frames later the path drops off a ledge, which pulls the camera in
+        sixty = true;
+        stopWhenClear = false;
+        int ticks = Integer.getInteger("evade.footage.ticks", 306);
+        shoot("cape999", ticks, t -> ctx.runOnClient(c -> {
+            c.options.keyUp.setDown(true);
+            float k = t / (float) ticks;
+            // a slow, eased turn left then back, so the sunset sky slides behind the cape
+            c.player.setYRot(YAW - 16f * k);
+            c.player.setXRot(PITCH - 2f * k);
+            if (t % 60 == 0) System.out.println("[footage] cape999 t=" + t + " pos=" + c.player.position() + " clientTicks=" + c.level.getGameTime());
+        }));
+        sixty = false;
+        System.out.println("[footage] cape999: from " + p + " to " + ctx.computeOnClient(c -> c.player.blockPosition()));
     }
 }
