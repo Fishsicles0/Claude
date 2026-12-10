@@ -18,6 +18,9 @@ const thumb = id => {
   // the 128 px thumb.png is already enough for 1x and 2x screens and costs a fraction of the bytes
   const hd = devicePixelRatio > 2 && it && it.thumbHd && typeof it.thumbHd.file === "string" && /^[\w.-]+\.png$/.test(it.thumbHd.file) ? it.thumbHd : null;
   if (hd) return "/cosmetics/" + encodeURIComponent(id) + "/" + hd.file + (hd.sha256 ? "?v=" + String(hd.sha256).slice(0, 12) : "");
+  // animated items: the 512 px frame strip on any retina screen (the 168-256 px strip looks soft there)
+  const an = devicePixelRatio > 1 && it && it.thumbAnim && typeof it.thumbAnim.file === "string" && /^[\w.-]+\.png$/.test(it.thumbAnim.file) ? it.thumbAnim : null;
+  if (an) return "/cosmetics/" + encodeURIComponent(id) + "/" + an.file + (an.sha256 ? "?v=" + String(an.sha256).slice(0, 12) : "");
   const sha = it && it.assets && it.assets.files && it.assets.files["thumb.png"];
   return "/cosmetics/" + encodeURIComponent(id) + "/thumb.png" + (sha ? "?v=" + sha.slice(0, 12) : "");
 };

@@ -16,6 +16,9 @@
 /cosmetics/:id/thumb-hd.png
   Cache-Control: public, max-age=604800, stale-while-revalidate=2592000
 
+/cosmetics/:id/thumb-anim.png
+  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000
+
 /cosmetics/_store/*
   Cache-Control: public, max-age=604800, stale-while-revalidate=2592000
 

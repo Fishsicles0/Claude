@@ -717,14 +717,31 @@ def matrix_style(t, u, ph, face, cv):
 
 
 def heartbeat_style(t, u, ph, face, cv):
-    col = bands(np.clip(0.4 + np.abs(u - 0.5) * 0.6, 0, 0.999), ["#2a0e14", "#1a080c", "#0e0406"], 0.3)
-    head = (ph * 1.4) % 1.4 - 0.2
-    seg = t - head
-    spike = 0.5 + np.where(np.abs(seg) < 0.04, -0.35 * np.sign(seg + 1e-6) * (1 - np.abs(seg) / 0.04), 0)
-    line = (np.abs(u - spike) < 0.1) & (t < head + 0.05) & (t > head - 0.5)
-    fade = np.clip(1 - (head - t) / 0.5, 0, 1)
-    col[line, :3] = mix(hexc("#5a0a1a")[None, :], hexc("#ff4a6a")[None, :], fade[line][:, None])[:, :3]
-    return col, line * fade
+    """Dark crimson steel with a heart-monitor trace etched the whole length of the blade; a bright pulse runs up it
+    from the hilt to the point twice a loop, lighting the trace as it goes."""
+    col = bands(np.clip(0.3 + np.abs(u - 0.5) * 0.8, 0, 0.999), ["#6a1a2a", "#4a0e1a", "#300810", "#1e0408"], 0.3)
+    if face not in ("north", "south"):
+        return col, np.zeros((cv.h, cv.w), np.float32) + 0.05
+    y, x = cv.grid()
+    px, py = x + 0.5, y + 0.5
+    pts = []
+    beats = 3                                                  # three heartbeats along the blade
+    for i in range(beats):
+        t0 = 0.06 + i / beats * 0.9
+        L = 0.9 / beats
+        for dt, dx in ((0, 0), (0.30, 0), (0.36, -0.22), (0.42, 0.34), (0.48, -0.30), (0.54, 0), (0.75, 0.08), (0.86, 0)):
+            pts.append((t0 + dt * L, 0.5 + dx))
+    pts.append((0.98, 0.5))
+    poly = [(uu * cv.w, (1 - tt) * cv.h) for tt, uu in pts]
+    d = seg_dist(px, py, poly)
+    head = (ph * 2) % 1.0 * 1.2 - 0.1
+    behind = np.clip(1 - (head - t) / 0.35, 0, 1) * (t <= head + 0.02)
+    trace = d < max(0.8, cv.s * 0.11)
+    glow = (d < max(2.0, cv.s * 0.28)) & ~trace
+    col[trace, :3] = mix(hexc("#e0284a")[:3], hexc("#ffffff")[:3], behind[trace][:, None] ** 2)
+    col[glow, :3] = mix(col[glow, :3], hexc("#ff3a5a")[:3], 0.15 + 0.6 * behind[glow][:, None])
+    g = np.where(trace, 0.35 + 0.65 * behind, np.where(glow, 0.5 * behind, 0.04))
+    return col, g
 
 
 def amethyst_style(t, u, ph, face, cv):

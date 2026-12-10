@@ -94,7 +94,10 @@ function normItem(raw, i) {
   // their strip); cache-busted by the file's hash from the catalogue
   const hd = raw.thumbHd && typeof raw.thumbHd === "object" && typeof raw.thumbHd.file === "string" && /^[\w.-]+\.png$/.test(raw.thumbHd.file) ? raw.thumbHd : null;
   const bust = h => typeof h === "string" && /^[0-9a-f]{8,}$/i.test(h) ? "?v=" + h.slice(0, 12) : "";
-  const image = hd ? base + hd.file + bust(hd.sha256) : files.includes("thumb.png") ? base + "thumb.png" + bust(fileMap["thumb.png"]) : null;
+  // animated items: their 512 px frame strip (thumbAnim) where there is one, so a phone's card shows it 1:1 instead
+  // of blowing the 168-256 px thumb.png strip up 2-3x
+  const anim = raw.thumbAnim && typeof raw.thumbAnim === "object" && typeof raw.thumbAnim.file === "string" && /^[\w.-]+\.png$/.test(raw.thumbAnim.file) ? raw.thumbAnim : null;
+  const image = anim ? base + anim.file + bust(anim.sha256) : hd ? base + hd.file + bust(hd.sha256) : files.includes("thumb.png") ? base + "thumb.png" + bust(fileMap["thumb.png"]) : null;
   const rarity = String(raw.rarity || "").toLowerCase();
   const partner = raw.partner && typeof raw.partner === "object" ? { id: raw.partner.id, name: String(raw.partner.name || raw.partner.id || "Partner") } : null;
   return {

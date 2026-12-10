@@ -382,21 +382,42 @@ w3_aura("frost_star", "Frost Star", "A great snowflake of ice at your feet, glin
 
 
 def aura_galaxy_fn(cv, X, Z):
-    """A spiral galaxy turning under your feet: two arms of stars round a bright core."""
+    """A spiral galaxy turning under your feet: four star-filled arms (blue to cyan, pink at their inner ends) wound round
+    a golden core, dark dust lanes between them, stars twinkling. Four arms because an aura is one quarter turned four
+    times round you: anything that does not repeat every 90 degrees breaks at the joins."""
     r = np.sqrt(X * X + Z * Z)
     ang = np.arctan2(Z, X)
     T = cv.phase * math.tau
-    arm = 0.5 + 0.5 * np.cos(2 * (ang - np.log(np.maximum(r, 0.02)) * 2.2) - T)
-    dens = np.clip(arm * (1 - r) * 1.6, 0, 1)
-    st = hash_noise(cv.h, cv.w, 671) > 0.9
-    A = dens * 0.7 + st * dens * 0.5 + np.clip(1 - r / 0.18, 0, 1)
-    C = bands(np.clip(r * 1.1, 0, 0.999), ["#fff4e0", "#ffb0e0", "#b07aff", "#5a3aff", "#2a1a8a"], 0.3)[..., :3]
-    C[st & (dens > 0.3)] = hexc("#ffffff")[:3]
-    w3_sigil_out(cv, A * (r < 1), C)
+    wind = ang - np.log(np.maximum(r, 0.03)) * 1.9           # a logarithmic spiral, like a real galaxy's arms
+    arm = 0.5 + 0.5 * np.cos(4 * wind - T)
+    arm = np.clip((arm - 0.35) / 0.65, 0, 1) ** 1.6
+    fade = np.clip((1 - r) / 0.25, 0, 1)                    # arms thin out to nothing at the rim
+    core = np.clip(1 - r / 0.2, 0, 1)
+    halo = np.clip(1 - r / 0.42, 0, 1) ** 2
+    dust = (0.5 + 0.5 * np.cos(4 * wind - T + math.pi)) * (r > 0.18) * (r < 0.85)
+    n = hash_noise(cv.h, cv.w, 671)
+    tw = hash_noise(cv.h, cv.w, 672)
+    blink = 0.5 + 0.5 * np.cos(T * 2 + tw * math.tau)         # each star twinkles at its own moment
+    star = (n > 0.965) & (blink > 0.35)
+    bright = (n > 0.993)
+    A = np.clip(0.28 * fade * (r < 1) + arm * fade * 0.75 + halo * 0.7 + core, 0, 1) * (1 - dust * 0.35)
+    v = np.clip(r * 1.05 + (1 - arm) * 0.12, 0, 0.999)
+    C = bands(v, ["#fff6d8", "#ffd27a", "#ff9ad0", "#a88cff", "#4a7aff", "#2ad0ff", "#123a8a"], 0.3)[..., :3]
+    C = np.where((arm < 0.15)[..., None] & (r > 0.25)[..., None], hexc("#0e1a48")[:3], C)   # the dark sky between arms
+    sm = (star & (r < 0.97))
+    C[sm] = hexc("#e8f6ff")[:3]
+    C[bright & (r < 0.97)] = hexc("#ffffff")[:3]
+    A = np.where(sm, np.maximum(A, 0.95), A)
+    A = levels(np.clip(A * (r < 1), 0, 1), 7, 0.25) / 6.0
+    cv.arr[..., :3] = C
+    cv.arr[..., 3] = A
+    glow = np.where(arm * fade > 0.25, A, A * 0.35) + core
+    glow = np.where(sm, 1.0, glow)
+    em_rgb(cv, C, np.clip(glow, 0, 1) * (r < 1))
 
 
 w3_aura("galaxy_swirl", "Galaxy Swirl", "A spiral galaxy turns slowly under your feet, its arms full of stars round a blazing core.",
-        aura_galaxy_fn, {"type": "aura", "pattern": "helix", "particle": "soft", "colors": ["#FFB0E0", "#B07AFF"], "rate": 5,
+        aura_galaxy_fn, {"type": "aura", "pattern": "helix", "particle": "soft", "colors": ["#FFE08A", "#7AC8FF"], "rate": 5,
                          "size": 0.35, "life": 1.0, "sizeEnd": 0.2, "gravity": 0.0}, spin=12)
 
 
@@ -478,19 +499,28 @@ w3_aura("heartbeat_ring", "Heartbeat Ring", "Eight hearts circle your feet, each
 
 
 def aura_void_fn(cv, X, Z):
-    """A portal into nothing: a black disc with a violet edge, light spiralling into it."""
+    """A portal into nothing: a pitch-black hole ringed by a blazing white-violet edge, with streaks of violet light
+    being pulled round and down into it, faster the closer they get. No stars, no arms: just the hole and its pull.
+    (Eight streaks, so the pattern repeats every 90 degrees and the four quarters join without a seam.)"""
     r = np.sqrt(X * X + Z * Z)
     ang = np.arctan2(Z, X)
     T = cv.phase * math.tau
-    swirl = 0.5 + 0.5 * np.sin(ang * 3 + np.log(np.maximum(r, 0.02)) * 8 + T * 2)
-    rim = (r > 0.5) & (r < 0.92)
-    A = rim * swirl * (1 - (r - 0.5) / 0.42) + ((r > 0.46) & (r <= 0.5)) * 1.0 + (r <= 0.46) * 0.95
-    C = bands(np.clip((r - 0.46) * 2, 0, 0.999), ["#e0c0ff", "#b07aff", "#7a3ad0", "#3a1a7a"], 0.3)[..., :3]
-    C[r <= 0.46] = hexc("#000000")[:3]
+    hole = r < 0.47
+    edge = np.exp(-((r - 0.495) / 0.03) ** 2)                 # the bright rim right at the hole's edge
+    swirl = ang * 8 + 6.0 / np.maximum(r, 0.2) + T * 2        # tight spirals that wind up as they fall in
+    streak = np.clip((np.cos(swirl) - 0.2) / 0.8, 0, 1) ** 1.5
+    disc = np.clip((r - 0.47) / 0.08, 0, 1) * np.clip((0.95 - r) / 0.42, 0, 1)
+    outer = np.exp(-((r - 0.9) / 0.025) ** 2) * (0.6 + 0.4 * np.cos(ang * 8 - T))   # a faint dashed outer ring
+    A = np.clip(streak * disc * 0.95 + disc * 0.18 + edge * 1.2 + outer * 0.8, 0, 1)
+    A = np.where(hole, 1.0, A)
+    heat = np.clip(1 - (r - 0.47) / 0.48, 0, 1) * (0.4 + 0.6 * streak)
+    C = bands(np.clip(1 - heat, 0, 0.999), ["#ffffff", "#f0d8ff", "#c88aff", "#9a3aff", "#5a12c0", "#2a0860"], 0.3)[..., :3]
+    C[edge > 0.5] = hexc("#fbf4ff")[:3]
+    C[hole] = hexc("#000000")[:3]
+    A = levels(np.clip(A * (r < 1), 0, 1), 7, 0.25) / 6.0
     cv.arr[..., :3] = C
-    A = levels(np.clip(A * (r < 1), 0, 1), 5, 0.2) / 4.0
     cv.arr[..., 3] = A
-    em_rgb(cv, C, np.where(r <= 0.46, 0, A))
+    em_rgb(cv, C, np.where(hole, 0, A))
 
 
 w3_aura("void_portal", "Void Portal", "You stand over a portal into nothing: a black hole with violet light spiralling into it.",
@@ -591,14 +621,48 @@ def galaxy_style(t, u, ph, face, cv):
     return col, np.clip(neb - 0.4, 0, 1) + st * 1.0
 
 
+def seg_dist(px, py, pts):
+    """Distance (texels) from every texel centre to a polyline pts [(x, y), ...] in texels."""
+    d = np.full(px.shape, 1e9, np.float32)
+    for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+        vx, vy = x1 - x0, y1 - y0
+        L = max(vx * vx + vy * vy, 1e-6)
+        k = np.clip(((px - x0) * vx + (py - y0) * vy) / L, 0, 1)
+        d = np.minimum(d, np.hypot(px - (x0 + k * vx), py - (y0 + k * vy)))
+    return d
+
+
 def lightning_style(t, u, ph, face, cv):
-    f = int(round(ph * 16))
-    col = bands(np.clip(0.4 + np.abs(u - 0.5), 0, 0.999), ["#2a58a0", "#14244e", "#0a1430"], 0.3)
-    rng = np.random.default_rng(710 + f)
-    path = 0.5 + 0.3 * np.sin(t * 20 + rng.random() * 10) * np.sin(t * 7 + rng.random() * 10)
-    bolt = np.abs(u - path) < 0.12
-    col[bolt, :3] = hexc("#fff8a0")[:3]
-    return col, bolt * 1.0 + 0.1
+    """A dark storm-blue blade, clouds rolling up it; every quarter of the loop a new jagged bolt forks from the hilt to
+    the point (blinding white core, pale blue glow, one or two branches) and fades out."""
+    f = int(round(ph * 16)) % 16
+    strike, age = f // 4, f % 4
+    cloud = np.roll(pnoise(cv.h, cv.w, 2, 709, 3, aspect=2.5), -int(round(ph * cv.h)), 0)
+    col = bands(np.clip(0.25 + cloud * 0.55 + np.abs(u - 0.5) * 0.3, 0, 0.999), ["#3a5a9a", "#22386a", "#14204a", "#0a1230"], 0.3)
+    if face not in ("north", "south"):
+        return col, np.zeros((cv.h, cv.w), np.float32) + 0.05
+    rng = np.random.default_rng(7100 + strike)
+    y, x = cv.grid()
+    px, py = x + 0.5, y + 0.5
+    n = 11
+    xs = np.clip(0.5 + np.cumsum(rng.uniform(-0.22, 0.22, n + 1)) * 0.9, 0.2, 0.8)
+    main = [(xs[i] * cv.w, (1 - i / n) * cv.h) for i in range(n + 1)]
+    d = seg_dist(px, py, main)
+    for _ in range(2):
+        j = int(rng.integers(2, n - 3))
+        bx, by = main[j]
+        side = -1 if xs[j] > 0.5 else 1
+        br = [(bx, by)]
+        for k in range(1, 4):
+            br.append((np.clip(bx + side * k * cv.w * 0.11 + rng.uniform(-1, 1), 1, cv.w - 1), by - k * cv.h / n * 0.8))
+        d = np.minimum(d, seg_dist(px, py, br) + 0.35)
+    power = [1.0, 0.75, 0.4, 0.12][age]
+    core = d < 1.25 * (0.6 + 0.4 * power)
+    halo = (d < 2.6) & ~core
+    col[halo, :3] = mix(col[halo, :3], hexc("#8ac8ff")[:3], 0.75 * power)
+    col[core, :3] = mix(hexc("#3a5a9a")[:3], hexc("#ffffff")[:3], 0.25 + 0.75 * power)
+    g = np.where(core, power, np.where(halo, power * 0.55, 0.06))
+    return col, g
 
 
 def rainbow_style(t, u, ph, face, cv):

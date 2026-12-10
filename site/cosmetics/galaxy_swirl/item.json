@@ -12,8 +12,8 @@
   "pattern": "helix",
   "particle": "soft",
   "colors": [
-   "#FFB0E0",
-   "#B07AFF"
+   "#FFE08A",
+   "#7AC8FF"
   ],
   "rate": 5,
   "size": 0.35,

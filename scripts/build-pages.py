@@ -1436,6 +1436,7 @@ def write_seo_files(ver: dict, mod_pages: list = ()) -> None:
         # uncached (the game and launcher check those by hash themselves).
         "\n/cosmetics/:id/thumb.png\n  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000\n"
         "\n/cosmetics/:id/thumb-hd.png\n  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000\n"
+        "\n/cosmetics/:id/thumb-anim.png\n  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000\n"
         "\n/cosmetics/_store/*\n  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000\n"
         + "".join(f"\n/{p.stem}\n  X-Robots-Tag: noindex\n" for p in sorted(SRC.glob("*.html")) if noindex(p)))
     # Guard: the CSP must allow the inline script exactly as the built pages carry it, or every page loses its "js" class.

@@ -51,6 +51,7 @@ MAX_SCALE = 8          # most texels per model unit (the client takes 1, 2, 4 or
 THUMB = 128
 THUMB_HD = 256         # regular items' thumbnails (the special items' strips are 168-256 per frame)
 THUMB_SITE = 512       # the website's still thumbnails (thumb-hd.png, site-src only)
+THUMB_ANIM = 512       # the website's animated strips (thumb-anim.png, site-src only): 1:1 on a phone's ~500 device px card
 CRISP_EXEMPT = ("PET", "AURA")   # drawn in their own style by their own painters (see the pets and auras sections)
 RNG = np.random.default_rng(20261124)
 
@@ -5508,15 +5509,70 @@ SWORD_DISPLAY = {"thirdperson_righthand": {"rotation": [0, -90, 55], "translatio
 ITEM_VIEW = {"yaw": 0, "pitch": 0, "focus": "item", "margin": 1.04}
 
 
+BLADE_LEN = 12          # hilt (y 6) to point (y 18)
+BLADE_POINT = 3         # the last 3 units narrow to a point
+
+
+def pointed_blade(paint, blade_w, length=BLADE_LEN, point=BLADE_POINT):
+    """A skin's blade painter, shaped like a real sword: the last `point` units taper to a sharp tip (cut out of the
+    flat faces, the thin side faces stop where the taper starts, the end caps are left open), each edge gets a 1-texel
+    honed highlight and the middle a darker fuller groove, so every blade reads as steel and not as a plank."""
+    def p(face, cv):
+        paint(face, cv)
+        if face in ("top", "bottom"):
+            cv.arr[..., 3] = 0
+            cv.em[..., 3] = 0
+            return
+        y, x = cv.grid()
+        yu = (y + 0.5) / cv.s                                   # units down from the tip end
+        if face in ("east", "west"):
+            # the blade's thin edge: plain darker steel in the blade's own colour, barely glowing, so in first person
+            # (where it faces the camera) it reads as the blade's thickness, not as a second blade beside it
+            rgb = cv.arr[..., :3]
+            avg = rgb.reshape(-1, 3).mean(0)
+            cv.arr[..., :3] = np.clip((rgb * 0.35 + avg * 0.65) * 0.55, 0, 1)
+            cv.em[..., 3] *= 0.15
+            cut = yu < point
+            cv.arr[cut, 3] = 0
+            cv.em[cut] = 0
+            return
+        if face not in ("north", "south"):
+            return
+        half = cv.w / 2
+        xc = np.abs(x + 0.5 - half)                            # texels from the blade's centre line
+        # the half-width at this height: a straight taper over the point, slightly convex so the tip isn't a needle
+        k = np.clip(yu / point, 0, 1)
+        hw = half * (k * (2 - k)) ** 1.15
+        out = xc > hw
+        cv.arr[out, 3] = 0
+        cv.em[out] = 0
+        inside = ~out
+        edge = inside & (xc > hw - 1.0)
+        rgb = cv.arr[..., :3]
+        rgb[edge] = np.clip(rgb[edge] * 0.6 + 0.4, 0, 1)                    # honed edge catches the light
+        bev = inside & ~edge & (xc > hw - 2.0) & (blade_w >= 2)
+        rgb[bev] = np.clip(rgb[bev] * 1.12 + 0.04, 0, 1)
+        full = inside & (xc < max(0.6, cv.s * 0.12)) & (yu > point + 0.5) & (yu < length - 1.5)
+        rgb[full] = rgb[full] * 0.72                                         # the fuller down the middle
+        cv.arr[..., :3] = rgb
+    return p
+
+
 def sword(blade_paint, tip_paint, guard_paint, grip_paint, pommel_paint, gem_p, blade_w=2, extra=()):
+    """A sword in an item skin's materials: a pommel, a 4-long grip, a shaped cross-guard (a raised centre holding the
+    gem, arms that sweep up at the ends) and a blade that narrows to a point. tip_paint is kept for the tools' edges."""
     bx = 8 - blade_w / 2
     bones = [Bone("blade", "item", (8, 8, 8), (0, 0, -45), [
         Cube((7, -1, 7), (2, 2, 2), pommel_paint),
         Cube((7.5, 1, 7.5), (1, 4, 1), grip_paint, inflate=0.1),
-        Cube((4.5, 5, 7), (7, 1, 2), guard_paint),
-        Cube((7.25, 4.75, 6.6), (1, 1, 0), gem_p),
-        Cube((bx, 6, 7.5), (blade_w, 11, 1), blade_paint),
-        Cube((7.5, 17, 7.5), (1, 1, 1), tip_paint)] + list(extra))]
+        Cube((6.5, 4.5, 7), (3, 2, 2), guard_paint),                     # the guard's centre block
+        Cube((4, 5, 7.5), (3, 1, 1), guard_paint),                       # its arms
+        Cube((9, 5, 7.5), (3, 1, 1), guard_paint),
+        Cube((4, 5.5, 7.5), (1, 1, 1), guard_paint, inflate=0.02),                   # swept-up quillon ends
+        Cube((11, 5.5, 7.5), (1, 1, 1), guard_paint, inflate=0.02),
+        Cube((7.5, 5, 6.85), (1, 1, 0), gem_p),
+        Cube((7.5, 5, 9.15), (1, 1, 0), gem_p),
+        Cube((bx, 6.5, 7.5), (blade_w, BLADE_LEN, 1), pointed_blade(blade_paint, blade_w))] + list(extra))]
     bones[0].tool_paints = dict(blade=blade_paint, tip=tip_paint, guard=guard_paint, grip=grip_paint, pommel=pommel_paint,
                                 gem=gem_p)
     return bones
@@ -6070,7 +6126,7 @@ def tint_of(it):
     return hexc(it["default_color"])
 
 
-def thumb_model(it, tex_arr, em_arr, tw, th, phase=None, size=THUMB):
+def thumb_model(it, tex_arr, em_arr, tw, th, phase=None, size=THUMB, ss=4):
     scene = Scene()
     view = it["view"]
     focus = view.get("focus")
@@ -6104,7 +6160,7 @@ def thumb_model(it, tex_arr, em_arr, tw, th, phase=None, size=THUMB):
     frame = view.get("frame")
     if focus == "head" and frame is None:
         frame = None
-    im = render_scene(scene, view.get("yaw", 30), view.get("pitch", 10), size=size, yup=focus == "item", frame=frame,
+    im = render_scene(scene, view.get("yaw", 30), view.get("pitch", 10), size=size, ss=ss, yup=focus == "item", frame=frame,
                       margin=view.get("margin", 1.10), bloom=view.get("bloom", 0.9))
     if focus == "pet":
         return badge(im, view.get("glow", "#6cf2ff"), 0.5)
@@ -6565,6 +6621,15 @@ def build(it):
     # the shop's cards are ~500 device px wide: a 512 px still for the website only (site-src), listed in the catalogue
     # as "thumbHd" and not among the item's files, so the client (which checks every listed file against the jar)
     # keeps reading its own bundled thumbnail and never re-downloads
+    if strip and it["bones"]:
+        # animated items on the website: the same strip at 512 px a frame (site-src only, listed as "thumbAnim"), so a
+        # phone's ~500 device px card shows it 1:1 instead of blowing the 168-256 px strip up 2-3x
+        frames = thumb.height // thumb.width
+        big = Image.new("RGBA", (THUMB_ANIM, THUMB_ANIM * frames), (0, 0, 0, 0))
+        for k in range(frames):
+            big.paste(thumb_model(it, texs[k], ems[k] if has_em else None, tw, th, k / frames, size=THUMB_ANIM, ss=2),
+                      (0, k * THUMB_ANIM))
+        it["_site_files"] = {"thumb-anim.png": strip_png(big)}
     if not strip:
         if it["bones"]:
             k = it["view"].get("thumb_frame", 0)
@@ -6868,7 +6933,10 @@ def catalog_entry(it, files):
         # and kept out of every store and of the Wardrobe of players who don't own it
         | ({"exclusive": True} if it.get("exclusive") else {})
         | ({"thumbHd": {"file": "thumb-hd.png", "size": THUMB_SITE, "sha256": sha256(site_files["thumb-hd.png"])}}
-           if "thumb-hd.png" in site_files else {}))
+           if "thumb-hd.png" in site_files else {})
+        # animated items: the website's card picture, a 512 px frame strip (shop.js / store.js prefer it)
+        | ({"thumbAnim": {"file": "thumb-anim.png", "size": THUMB_ANIM, "sha256": sha256(site_files["thumb-anim.png"])}}
+           if "thumb-anim.png" in site_files else {}))
 
 
 def _build_one(k):
@@ -9770,10 +9838,10 @@ def gm_thumb_emote_any(it, size=THUMB):
     return gm_thumb_emote(it, size) if it["view"].get("gm") else gm_thumb_emote_shipped(it, size)
 
 
-def gm_thumb_model_any(it, tex_arr, em_arr, tw, th, phase=None, size=THUMB):
+def gm_thumb_model_any(it, tex_arr, em_arr, tw, th, phase=None, size=THUMB, ss=4):
     if it["slot"] == "EMOTE" and it["view"].get("gm"):
         return gm_thumb_emote(it, size, prop=(tex_arr, em_arr, tw, th))
-    return gm_thumb_model_shipped(it, tex_arr, em_arr, tw, th, phase, size)
+    return gm_thumb_model_shipped(it, tex_arr, em_arr, tw, th, phase, size, ss)
 
 
 thumb_emote = gm_thumb_emote_any
