@@ -134,6 +134,7 @@ public final class SchematicsTest {
             screens(ctx);
             serverRules(ctx);
             paste(ctx, sp);
+            bigPaste(ctx, sp);
             fpsCost(ctx);
             int seen = PACKETS_SEEN.get();
             check(seen > 0, "Schematics: the packet watcher saw the client's own packets (" + seen + ")");
@@ -857,6 +858,87 @@ public final class SchematicsTest {
         ctx.runOnClient(c -> mod().moveTo(O));
     }
 
+    /** A big block: stone with a glass checker every 8th layer, all solid (no air to skip). */
+    private static Schematic solidBlock(int sx, int sy, int sz) {
+        BlockState[] palette = {null, Blocks.STONE.defaultBlockState(), Blocks.GLASS.defaultBlockState()};
+        short[] b = new short[sx * sy * sz];
+        int i = 0;
+        for (int y = 0; y < sy; y++) for (int z = 0; z < sz; z++) for (int x = 0; x < sx; x++)
+            b[i++] = (short) (y % 8 == 7 && ((x + z) & 1) == 0 ? 2 : 1);
+        return new Schematic("ten-million", "Litematic", "test", sx, sy, sz, palette, b, 1, 0);
+    }
+
+    /** Paste in Singleplayer takes up to 10 million blocks (it was 2 million), and undo still puts them all back. */
+    private static void bigPaste(ClientGameTestContext ctx, TestSingleplayerContext sp) {
+        Placement prev = ctx.computeOnClient(c -> mod().placement());
+        boolean cheats = sp.getServer().computeOnServer(s -> s.getPlayerList().isAllowCommandsForAllPlayers());
+        if (!cheats) sp.getServer().runOnServer(s -> s.getPlayerList().setAllowCommandsForAllPlayers(true));
+        BlockPos at = new BlockPos(3000, -60, 3000);
+        int sx = 390, sy = 64, sz = 390; // 9,734,400 blocks
+        try {
+            // Over the limit is refused before anything happens.
+            String[] msg = new String[1];
+            ctx.runOnClient(c -> {
+                mod().use(solidBlock(400, 64, 400), TEST_PREFIX + "too-big.litematic", at);
+                SingleplayerPaste.paste(mod().placement(), true, m -> msg[0] = m);
+            });
+            String over = ctx.computeOnClient(c -> msg[0]);
+            check(over != null && over.contains("too many") && over.contains("10,000,000"),
+                    "Schematics: a paste over 10 million blocks is refused (" + over + ")");
+
+            msg[0] = null;
+            long[] mem = new long[2];
+            ctx.runOnClient(c -> {
+                Runtime rt = Runtime.getRuntime();
+                System.gc();
+                mem[0] = rt.totalMemory() - rt.freeMemory();
+                mod().use(solidBlock(sx, sy, sz), TEST_PREFIX + "ten-million.litematic", at);
+                SingleplayerPaste.paste(mod().placement(), true, m -> { if (!m.startsWith("Pasting")) msg[0] = m; });
+            });
+            long t0 = System.nanoTime();
+            for (int i = 0; i < 12000 && ctx.computeOnClient(c -> msg[0] == null); i++) {
+                ctx.waitTick();
+                if (i % 40 == 0) {
+                    long used = ctx.computeOnClient(c -> { Runtime rt = Runtime.getRuntime(); return rt.totalMemory() - rt.freeMemory(); });
+                    mem[1] = Math.max(mem[1], used);
+                }
+            }
+            double secs = (System.nanoTime() - t0) / 1e9;
+            String done = ctx.computeOnClient(c -> msg[0]);
+            BlockState[] probe = sp.getServer().computeOnServer(s -> {
+                var w = s.overworld();
+                return new BlockState[]{w.getBlockState(at), w.getBlockState(at.offset(sx - 1, sy - 1, sz - 1)),
+                        w.getBlockState(at.offset(sx / 2, 7, sz / 2)), w.getBlockState(at.offset(sx / 2 + 1, 7, sz / 2)),
+                        w.getBlockState(at.offset(sx, 0, 0))};
+            });
+            boolean right = probe[0].is(Blocks.STONE) && probe[1].is(Blocks.GLASS) && probe[2].is(Blocks.GLASS)
+                    && probe[3].is(Blocks.STONE) && !probe[4].is(Blocks.STONE);
+            EvadeClient.LOG.info("[gametest] BIGPASTE {} blocks in {} s; heap before {} MB, peak {} MB; {}",
+                    (long) sx * sy * sz, String.format(java.util.Locale.ROOT, "%.1f", secs), mem[0] >> 20, mem[1] >> 20, done);
+            check(done != null && done.startsWith("Pasted: 9,734,400") && right,
+                    "Schematics: Paste in Singleplayer builds a 9.7 million block schematic (" + done + ", "
+                            + String.format(java.util.Locale.ROOT, "%.0f", secs) + " s)");
+
+            msg[0] = null;
+            ctx.runOnClient(c -> SingleplayerPaste.undo(m -> msg[0] = m));
+            for (int i = 0; i < 12000 && ctx.computeOnClient(c -> msg[0] == null); i++) ctx.waitTick();
+            String undone = ctx.computeOnClient(c -> msg[0]);
+            boolean back = sp.getServer().computeOnServer(s -> {
+                var w = s.overworld();
+                return !w.getBlockState(at.offset(sx / 2, 7, sz / 2)).is(Blocks.GLASS) && !w.getBlockState(at.offset(sx - 1, sy - 1, sz - 1)).is(Blocks.GLASS);
+            });
+            check(undone != null && undone.startsWith("Undone: 9,734,400") && back,
+                    "Schematics: undo puts back all 9.7 million blocks (" + undone + ")");
+        } finally {
+            if (!cheats) sp.getServer().runOnServer(s -> s.getPlayerList().setAllowCommandsForAllPlayers(false));
+            ctx.runOnClient(c -> {
+                mod().use(prev.schematic, prev.file, prev.origin());
+                mod().placement().setMirror(prev.mirror());
+                mod().placement().setRotation(prev.rotation());
+            });
+        }
+    }
+
     private static void fpsCost(ClientGameTestContext ctx) {
         ctx.runOnClient(c -> { mod().unload(); Benchmark.setQuiet(true); });
         ctx.waitTicks(10);
@@ -1133,7 +1215,7 @@ public final class SchematicsTest {
         ctx.runOnClient(c -> { for (Setting<?> st : mod().getSettings()) if (st.getName().equals("Verifier")) ((BooleanSetting) st).set(true); });
         ctx.waitTicks(20 * 15);
         Benchmark.Result verify = bench(ctx, t2);
-        ctx.runOnClient(c -> { for (Setting<?> st : mod().getSettings()) if (st.getName().equals("Blocks Per Second")) ((NumberSetting) st).set(10.0); });
+        ctx.runOnClient(c -> { for (Setting<?> st : mod().getSettings()) if (st.getName().equals("Blocks Per Second")) ((NumberSetting) st).set(20.0); });
         setPrinter(ctx, true);
         Benchmark.Result printing = bench(ctx, t3);
         int placed = ctx.computeOnClient(c -> mod().printer().placedTotal());
@@ -1144,7 +1226,7 @@ public final class SchematicsTest {
         setPrinter(ctx, false);
         ctx.runOnClient(c -> { Benchmark.setQuiet(false); mod().unload(); });
         EvadeClient.LOG.info("[gametest] PRINTERFPS load {} ms | {} | {} | {} | {} ({} placed)", loadMs,
-                fmt("no schematic", none, t0), fmt("241x129x241 base, ghost", ghost, t1), fmt("+ verifier", verify, t2), fmt("+ printing 10/s", printing, t3), placed);
+                fmt("no schematic", none, t0), fmt("241x129x241 base, ghost", ghost, t1), fmt("+ verifier", verify, t2), fmt("+ printing 20/s", printing, t3), placed);
         check(printing != null && placed > 0, "Printer: prints inside a 241 x 129 x 241 base (" + placed + " placed)");
         check(t3[0] < 2.0, String.format(Locale.ROOT, "Printer: a 241 x 129 x 241 base costs under 2 ms a tick on average while printing (%.3f ms)", t3[0]));
         server.runCommand("fill -20 -60 -20 20 -45 20 air");

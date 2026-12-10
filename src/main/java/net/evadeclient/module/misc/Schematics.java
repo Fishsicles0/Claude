@@ -153,8 +153,8 @@ public class Schematics extends Module {
             .describe("Starts or stops printing (the Printer setting must be on)."));
     private final KeySetting printerHold = add(new KeySetting("Print While Held", Keys.NONE)
             .describe("Prints only while you hold this key, whatever the toggle says. Unbound by default (V is voice chat and a Minecraft debug key)."));
-    private final NumberSetting printSpeed = add(new NumberSetting("Blocks Per Second", 5, 1, Printer.MAX_PER_SECOND, 1)
-            .describe("How fast the printer places. 5 is the speed of holding right click; 10 is the most."));
+    private final NumberSetting printSpeed = add(new NumberSetting("Blocks Per Second", 10, 1, Printer.MAX_PER_SECOND, 1)
+            .describe("How fast the printer places. 5 is the speed of holding right click; 20 (a block every game tick) is the most. Lower it if your server kicks you for placing fast."));
     private final ModeSetting printOrder = add(new ModeSetting("Print Order", "Bottom Up", "Bottom Up", "Nearest")
             .describe("Bottom Up finishes the lowest layer in reach first so you never block yourself in; Nearest places the closest block first."));
     private final BooleanSetting skipRedstone = add(new BooleanSetting("Skip Redstone", false)
@@ -272,6 +272,8 @@ public class Schematics extends Module {
     }
 
     private static String pasteLabel() {
+        double at = SingleplayerPaste.progress();
+        if (at >= 0) return "Pasting " + (int) Math.floor(at * 100) + "%";
         String why = SingleplayerPaste.unavailableReason();
         return why == null ? "Your own world" : "Singleplayer only";
     }

@@ -56,8 +56,8 @@ import java.util.Set;
  * Schematics mod before {@link #tick} is called.
  */
 public final class Printer {
-    /** Hard cap, whatever the setting says: a fast player's right clicks. */
-    public static final int MAX_PER_SECOND = 10;
+    /** Hard cap, whatever the setting says: one right click every game tick, the most the game itself handles. */
+    public static final int MAX_PER_SECOND = 20;
 
     /** Properties the world changes on its own or that neighbours set after placing: not compared. */
     private static final Set<String> LOOSE_PROPERTIES = Set.of("distance", "persistent", "power", "moisture", "age", "stage",
