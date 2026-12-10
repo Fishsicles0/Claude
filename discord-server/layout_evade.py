@@ -115,6 +115,11 @@ LOG_STAFF = {**_HIDE, **_see("mod", *ADMINS, send=False)}
 # type: text | news | forum | voice. news/forum need Community enabled (else plain text).
 N = CLIENT["name"]
 CATEGORIES = [
+    {"key": "join", "name": "📊 How to Join", "perms": {
+        "@everyone": {"view_channel": True, "send_messages": False, "add_reactions": False,
+                      "create_public_threads": False, "create_private_threads": False}}, "channels": [
+        {"key": "java", "emoji": "☕", "name": "java", "topic": "How to join Evade Network: play.evadeclient.com"},
+    ]},
     {"key": "gate", "name": "✅ Start Here", "perms": GATE, "channels": [
         {"key": "rules", "emoji": "📖", "name": "rules", "perms": GATE_RULES,
          "topic": "Read the rules, then verify in #verify."},
@@ -290,6 +295,12 @@ def _p(title, description, fields=()):
 
 
 POSTS = {
+    "java": [_p("➡️ Joining in Java", (
+        "**1.** Open your Java Minecraft launcher and head to **Multiplayer**.\n"
+        "**2.** Click **Add Server**, then enter `Evade Network` for the **Server Name** and `play.evadeclient.com` "
+        "for the **Server Address**.\n"
+        "**3.** Click **Done**, then double-click **Evade Network** in your server list to join.\n\n"
+        "The server runs **Minecraft {minecraft}**. Want the client too? Grab it in #download."))],
     # ── Start Here ──
     "rules": [_p("Server Rules", (
         "**1. Be respectful.** No harassment, slurs, hate speech or personal attacks.\n\n"
