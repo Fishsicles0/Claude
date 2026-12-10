@@ -3893,6 +3893,11 @@
      "emissive.png": "b5a4b317e7c56415e33034cac122c2068e0ef45a73f4c7e7749c4d32f6f15724",
      "thumb.png": "da145859e03407df9a208a250864f449df9f82df2b3b0fd0162a034dce8908e1"
     }
+   },
+   "thumbAnim": {
+    "file": "thumb-anim.png",
+    "size": 512,
+    "sha256": "084e35e8aae1117644f75f76756e7963d26376b95e31743c53c5ad1ea264de89"
    }
   },
   {
