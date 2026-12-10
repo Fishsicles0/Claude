@@ -8,7 +8,7 @@ plugins {
     id 'java'
 }
 
-version = '1.4.0'
+version = '1.5.0'
 group = 'net.evadeclient'
 base { archivesName = 'EvadeServerAPI' }
 
@@ -24,6 +24,18 @@ dependencies {
     compileOnly "io.papermc.paper:paper-api:${paperApiVersion}"
     // Gson ships with every Paper server (and comes with paper-api); listed so the dependency is explicit.
     compileOnly 'com.google.code.gson:gson:2.11.0'
+
+    // Tests run the plugin on MockBukkit (a fake in-process server): ./gradlew :server-plugin:test
+    testImplementation 'org.mockbukkit.mockbukkit:mockbukkit-v1.21:4.116.3'
+    testImplementation 'io.papermc.paper:paper-api:1.21.11-R0.1-SNAPSHOT'
+    testImplementation platform('org.junit:junit-bom:6.0.3')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+test {
+    useJUnitPlatform()
+    testLogging { events 'failed'; exceptionFormat 'full' }
 }
 
 java {
@@ -36,9 +48,30 @@ tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
 }
 
+// The owner menu (/evade menu) lists every Evade mod. The list comes from the website's mods.json, which is made from
+// the client source, trimmed to what the menu shows: name, category, description and the number settings (for limits).
+def modsJson = rootProject.file('site/assets/mods.json')
+def catalogDir = layout.buildDirectory.dir('generated/modCatalog')
+tasks.register('generateModCatalog') {
+    inputs.file(modsJson).optional()
+    outputs.dir(catalogDir)
+    doLast {
+        def out = catalogDir.get().file('evade-mods.json').asFile
+        out.parentFile.mkdirs()
+        if (!modsJson.exists()) { out.text = '[]'; return }
+        def mods = new groovy.json.JsonSlurper().parse(modsJson, 'UTF-8')
+        def trimmed = mods.collect { m ->
+            [n: m.name, c: m.cat, d: m.desc,
+             s: (m.settings ?: []).findAll { it.type == 'slider' }.collect { [it.name, it.min, it.max, it.default] }]
+        }
+        out.setText(groovy.json.JsonOutput.toJson(trimmed), 'UTF-8')
+    }
+}
+
 processResources {
     inputs.property 'version', project.version
     filesMatching('plugin.yml') { expand 'version': project.version }
+    from(tasks.named('generateModCatalog'))
 }
 
 jar {

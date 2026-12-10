@@ -67,10 +67,28 @@ cosmetics:
 Rules are re-sent when a player changes world and on `/evade reload`. Mods switched off by the server come back
 on their own when the player leaves.
 
+### Owner menu (`/evade menu`)
+
+An in-game menu for the server owner (ops, or anyone with `evade.command.menu`), so nobody has to edit config.yml by hand:
+
+- **Mods by category** (Visuals, HUD, Controls, Misc, Server-facing): click a mod to switch it off for every Evade
+  player, click again to allow it. "Switch all off" (shift-click) and "Allow all" do a whole category.
+- **Number limits**: right-click a mod to cap its number settings (left-click lowers the max, right-click raises it,
+  shift-click removes the limit). Evade players can't go past a limit while on the server.
+- **Addon mods**: switch off every mod other people made for Evade in one click (`@addons`).
+- **Per-world rules**: pick a world to give it its own mod list (it starts as a copy of the whole-server list) and limits.
+- **Options**: welcome notification, kick on cheat tool, log Evade joins, schematic paste.
+- **Players**: who is online with Evade, and which version.
+
+Every click is saved to config.yml at once (comments are kept) and sent to every Evade player, the same as editing
+the file and running `/evade reload`. The console logs who changed what. The menu is a normal chest menu, so it works
+from any client. Names with a dot are written without it as keys (`1-7 Animations`); Evade matches them either way.
+
 ### Commands and permissions
 
 | Command | Permission | What it does |
 | --- | --- | --- |
+| `/evade menu` | `evade.command.menu` | Opens the owner menu (see above) |
 | `/evade list` | `evade.command.list` | Online players using Evade Client, with version and API level |
 | `/evade info <player>` | `evade.command.list` | A player's client version and features |
 | `/evade waypoint [player]` | `evade.command.test` | Sends a test waypoint (at your position, or the player's) |

@@ -18,10 +18,10 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-/** /evade list | info | waypoint | notify | reload | cosmetic grant. */
+/** /evade menu | list | info | waypoint | notify | reload | cosmetic grant. */
 final class EvadeCommand implements CommandExecutor, TabCompleter {
-    private static final String PREFIX = "§8[§bEvade§8] §7";
-    private static final List<String> SUBCOMMANDS = List.of("list", "info", "waypoint", "notify", "reload", "cosmetic");
+    static final String PREFIX = "§8[§bEvade§8] §7";
+    private static final List<String> SUBCOMMANDS = List.of("menu", "list", "info", "waypoint", "notify", "reload", "cosmetic");
 
     private final EvadePlugin plugin;
 
@@ -33,6 +33,14 @@ final class EvadeCommand implements CommandExecutor, TabCompleter {
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         String sub = args.length == 0 ? "help" : args[0].toLowerCase(Locale.ROOT);
         switch (sub) {
+            case "menu", "gui" -> {
+                if (!allowed(sender, OwnerMenu.PERMISSION)) return true;
+                if (!(sender instanceof Player p)) {
+                    sender.sendMessage(PREFIX + "§cThe menu opens in game. From the console, edit config.yml and run /" + label + " reload.");
+                    return true;
+                }
+                plugin.menu().openHome(p, null);
+            }
             case "list" -> {
                 if (!allowed(sender, "evade.command.list")) return true;
                 Map<Player, EvadeClientInfo> players = plugin.snapshot();
@@ -81,6 +89,7 @@ final class EvadeCommand implements CommandExecutor, TabCompleter {
             }
             default -> {
                 sender.sendMessage(PREFIX + "Evade Server API " + plugin.getDescription().getVersion());
+                sender.sendMessage("§f/" + label + " menu §7- switch Evade mods off and limit settings (in-game menu)");
                 sender.sendMessage("§f/" + label + " list §7- online Evade players");
                 sender.sendMessage("§f/" + label + " info <player> §7- a player's client version and features");
                 sender.sendMessage("§f/" + label + " waypoint [player] §7- send a test waypoint");

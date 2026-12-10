@@ -57,9 +57,9 @@ final class PluginConfig {
         Map<String, WorldRules> w = new HashMap<>();
         ConfigurationSection worldsSection = c.getConfigurationSection("worlds");
         if (worldsSection != null) {
-            for (String world : worldsSection.getKeys(false)) {
-                ConfigurationSection ws = worldsSection.getConfigurationSection(world);
-                if (ws == null) continue;
+            for (Map.Entry<String, Object> entry : worldsSection.getValues(false).entrySet()) {
+                if (!(entry.getValue() instanceof ConfigurationSection ws)) continue;
+                String world = entry.getKey();
                 List<String> mods = ws.isList("disabled-mods") ? List.copyOf(ws.getStringList("disabled-mods")) : null;
                 w.put(world.toLowerCase(Locale.ROOT), new WorldRules(mods, readSettings(ws.getConfigurationSection("settings"))));
             }
@@ -117,17 +117,17 @@ final class PluginConfig {
     private static Settings readSettings(ConfigurationSection s) {
         Settings out = new Settings();
         if (s == null) return out;
-        for (String mod : s.getKeys(false)) {
-            ConfigurationSection ms = s.getConfigurationSection(mod);
-            if (ms == null) continue;
+        // getValues(false) keeps each key whole, so names with a dot ("1.7 Animations") aren't read as paths.
+        for (Map.Entry<String, Object> mod : s.getValues(false).entrySet()) {
+            if (!(mod.getValue() instanceof ConfigurationSection ms)) continue;
             Map<String, Object> values = new LinkedHashMap<>();
-            for (String setting : ms.getKeys(false)) {
-                Object v = ms.get(setting);
-                if (v instanceof ConfigurationSection) continue; // nested sections aren't settings
-                if (v instanceof List<?> l) v = new ArrayList<>(l);
-                values.put(setting, v);
+            for (Map.Entry<String, Object> setting : ms.getValues(false).entrySet()) {
+                Object v = setting.getValue();
+                if (v instanceof ConfigurationSection cs) v = cs.getValues(false); // {min: x, max: y}
+                else if (v instanceof List<?> l) v = new ArrayList<>(l);
+                values.put(setting.getKey(), v);
             }
-            out.put(mod, values);
+            out.put(mod.getKey(), values);
         }
         return out;
     }

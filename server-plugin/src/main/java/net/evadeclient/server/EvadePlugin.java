@@ -35,7 +35,7 @@ import java.util.logging.Level;
  * The plugin: listens for {@code evade:hello}, remembers which players use Evade Client, sends them the configured
  * mod rules and a welcome notification, and carries the messages of {@link EvadeApi} on {@code evade:api}.
  */
-public final class EvadePlugin extends JavaPlugin implements Listener, PluginMessageListener {
+public class EvadePlugin extends JavaPlugin implements Listener, PluginMessageListener {
     /** Server to client: one UTF-8 JSON object per message, {@code {"type": ...}}. */
     public static final String API_CHANNEL = "evade:api";
     /** Server to client, older clients: {@code {"disable": [...]}}. */
@@ -68,6 +68,7 @@ public final class EvadePlugin extends JavaPlugin implements Listener, PluginMes
     private ServerPaste paste;
 
     PluginConfig config() { return config; }
+    private OwnerMenu menu;
 
     static EvadePlugin instance() {
         EvadePlugin p = instance;
@@ -90,6 +91,8 @@ public final class EvadePlugin extends JavaPlugin implements Listener, PluginMes
         messenger.registerIncomingPluginChannel(this, ServerPaste.CHANNEL, this);
         getServer().getScheduler().runTaskTimer(this, () -> paste.tick(), 1L, 1L);
         getServer().getPluginManager().registerEvents(this, this);
+        menu = new OwnerMenu(this);
+        getServer().getPluginManager().registerEvents(menu, this);
 
         PluginCommand command = getCommand("evade");
         if (command != null) {
@@ -101,6 +104,7 @@ public final class EvadePlugin extends JavaPlugin implements Listener, PluginMes
 
     @Override
     public void onDisable() {
+        if (menu != null) menu.closeAll();
         var messenger = getServer().getMessenger();
         messenger.unregisterIncomingPluginChannel(this);
         messenger.unregisterOutgoingPluginChannel(this);
@@ -123,6 +127,10 @@ public final class EvadePlugin extends JavaPlugin implements Listener, PluginMes
             if (isEvade(p) || legacy.contains(p.getUniqueId())) sendRules(p);
             if (isEvade(p)) paste.announce(p, clients.get(p.getUniqueId()));
         }
+    }
+
+    OwnerMenu menu() {
+        return menu;
     }
 
     PluginConfig settings() {
