@@ -295,7 +295,7 @@ def _p(title, description, fields=()):
 
 
 POSTS = {
-    "java": [_p("➡️ Joining in Java", (
+    "java": [_p("➡️ Joining on Java", (
         "**1.** Open your Java Minecraft launcher and head to **Multiplayer**.\n"
         "**2.** Click **Add Server**, then enter `Evade Network` for the **Server Name** and `play.evadeclient.com` "
         "for the **Server Address**.\n"
