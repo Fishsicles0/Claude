@@ -14,6 +14,11 @@ public final class WhatsNew {
     public record Release(String version, String date, String headline, List<String> points) {}
 
     public static final List<Release> RELEASES = List.of(
+            new Release("v3.8.1", "10 Dec 2026", "Evade 3.8.1: a faster schematic printer, 10 million block pastes, sharper cosmetics and a free 999 cape.", List.of(
+                    "The schematic printer goes up to 20 blocks a second, one every game tick",
+                    "Paste in Singleplayer takes builds of up to 10 million blocks, with undo",
+                    "Galaxy Swirl and Void Portal redrawn, and every item skin is a proper sword",
+                    "The 999 cape is free for everyone")),
             new Release("v3.8.0", "9 Dec 2026", "Evade 3.8: settings history with undo, FPS Doctor, profile compare and faster frames in busy scenes.", List.of(
                     "Profiles > History lists every setting you changed, with Undo, and a daily copy for 14 days",
                     "FPS Doctor finds which visual mod costs you frames, and Evade warns you if a settings change drops your FPS",
