@@ -6,7 +6,7 @@ Reads the built items in site-src/cosmetics (model.json, texture.png, emissive.p
 site-src/cosmetics/store.json, and writes site-src/cosmetics/_store/<bundle>/:
 
   hero.jpg   1600 x 900 key art (launcher banner and bundle page, website banner and bundle sheet)
-  card.jpg   800 x 450, the same picture for bundle cards
+  card.jpg   800 x 450, the same picture for bundle cards (card.webp, for the website: 1200 x 675)
 
 Original Evade art only. Run after build-cosmetics.py and build-cosmetics-store.py.
 Usage: python3 scripts/build-bundle-art.py [--only inferno_set,frost_set] [--size 1600]   (needs Pillow and numpy)
@@ -275,7 +275,8 @@ def main():
         # WebP copies for the website (about half the bytes; the launcher keeps using the JPEGs)
         im.save(d / "hero.webp", quality=80, method=6)
         im.resize((800, 450), Image.LANCZOS).save(d / "hero-800.webp", quality=80, method=6)
-        card.save(d / "card.webp", quality=80, method=6)
+        # the website's card WebP is 1200 px so a 3x phone screen never stretches it (the launcher keeps the 800 px JPEG)
+        im.crop((x0, int(ch * 0.02), x0 + cw, int(ch * 0.02) + ch)).resize((1200, 675), Image.LANCZOS).save(d / "card.webp", quality=82, method=6)
         b["art"] = {name: hashlib.sha256((d / name).read_bytes()).hexdigest()[:12] for name in ART_FILES}
         print(f"  {b['id']}", file=sys.stderr, flush=True)
     # the store lists each bundle's pictures with a short hash of their bytes (cache keys for the launcher and site)

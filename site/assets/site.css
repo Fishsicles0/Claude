@@ -1158,14 +1158,14 @@ body[data-page="home"] main { margin-top: calc(-1 * var(--nav-h)); }
 .b2-txt { padding: 22px 24px 24px; }
 .b2-txt h3 { font-size: clamp(19px, 1.7vw, 23px); margin-bottom: 8px; text-wrap: balance; }
 .b2-txt p { color: var(--muted); font-size: 14.5px; }
-.b2-menu { grid-column: span 4; grid-row: span 2; }
-.b2-menu .b2-art { flex: 1; min-height: 340px; }
+.b2-menu { grid-column: span 3; }
+.b2-menu .b2-art { aspect-ratio: 7 / 5; }
 .b2-menu .b2-panel { width: 72%; left: 14%; top: 14%; }
-.b2-hud { grid-column: span 2; grid-row: span 2; }
-.b2-hud .b2-art { flex: 1; min-height: 260px; }
-.b2-hud .b2-scene { object-position: 96% 50%; }
+.b2-hud { grid-column: span 3; }
+.b2-hud .b2-art { aspect-ratio: 7 / 5; }
 .b2-emotes, .b2-replay { grid-column: span 3; }
-.b2-emotes .b2-art, .b2-replay .b2-art { aspect-ratio: 16 / 8.2; }
+.b2-emotes .b2-art { aspect-ratio: 7 / 5; }
+.b2-replay .b2-art { aspect-ratio: 7 / 5; }
 .b2-emotes .b2-panel { width: 40%; right: 8%; top: 9%; }
 .b2-fps { grid-column: span 6; display: grid; grid-template-columns: 1fr 1.6fr; align-items: center;
   background: radial-gradient(500px 240px at 85% 0%, rgba(225, 29, 46, .16), transparent 70%), linear-gradient(180deg, rgba(255, 255, 255, .035), rgba(255, 255, 255, .012)); }
@@ -1238,8 +1238,8 @@ footer::before { content: ""; position: absolute; left: 0; right: 0; top: 0; hei
 /* ---------- responsive ---------- */
 @media (max-width: 1040px) {
   .bento2 { grid-template-columns: repeat(2, 1fr); }
-  .b2-menu, .b2-hud, .b2-fps { grid-column: span 2; grid-row: auto; }
-  .b2-hud .b2-art { min-height: 0; aspect-ratio: 16 / 9; }
+  .b2-fps { grid-column: span 2; grid-row: auto; }
+  .b2-menu, .b2-hud { grid-column: span 1; grid-row: auto; }
   .b2-emotes, .b2-replay { grid-column: span 1; }
   .b2-text { grid-column: span 2; }
   .b2-fps { grid-template-columns: 1fr; }
@@ -1265,7 +1265,6 @@ footer::before { content: ""; position: absolute; left: 0; right: 0; top: 0; hei
   .trust2 { flex-direction: column; align-items: center; gap: 10px; }
   .bento2 { grid-template-columns: 1fr; gap: 12px; }
   .b2-menu, .b2-hud, .b2-fps, .b2-emotes, .b2-replay, .b2-text { grid-column: auto; }
-  .b2-menu .b2-art { min-height: 0; aspect-ratio: 7 / 5.4; }
   .b2-txt { padding: 18px 18px 20px; }
   .fps2 { padding: 0 18px 22px; }
   .fps2-bar { grid-template-columns: 1fr 52px; gap: 6px 10px; }

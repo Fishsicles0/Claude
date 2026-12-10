@@ -14,6 +14,10 @@ const CAT_OF = { OUTFIT: "outfits", WINGS: "wings", CAPE: "capes", HAT: "hats", 
 let byId = new Map();
 const thumb = id => {
   const it = byId.get(id);
+  // still items have a 512 px retina picture: on 3x-class screens (phones) use it, so small pictures stay sharp there;
+  // the 128 px thumb.png is already enough for 1x and 2x screens and costs a fraction of the bytes
+  const hd = devicePixelRatio > 2 && it && it.thumbHd && typeof it.thumbHd.file === "string" && /^[\w.-]+\.png$/.test(it.thumbHd.file) ? it.thumbHd : null;
+  if (hd) return "/cosmetics/" + encodeURIComponent(id) + "/" + hd.file + (hd.sha256 ? "?v=" + String(hd.sha256).slice(0, 12) : "");
   const sha = it && it.assets && it.assets.files && it.assets.files["thumb.png"];
   return "/cosmetics/" + encodeURIComponent(id) + "/thumb.png" + (sha ? "?v=" + sha.slice(0, 12) : "");
 };
