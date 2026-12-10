@@ -67,6 +67,13 @@ ROLES = [
     {"key": "member", "name": "Member", "color": 0xE8E8E8, "hoist": True, "perms": _BASE},
     {"key": "recruit", "name": "Recruit", "color": 0x9E9E9E, "hoist": True},
     {"key": "ally", "name": "Ally", "color": 0x3BA55D, "hoist": True},
+    # Ping roles: no permissions, anyone can @mention them.
+    {"key": "ping-raid", "name": "Raid Alerts", "color": 0xFF4D4D, "mentionable": True},
+    {"key": "ping-br", "name": "Battle Royale", "color": 0xFFA94D, "mentionable": True},
+    {"key": "ping-warden", "name": "Warden", "color": 0x2FB5A3, "mentionable": True},
+    {"key": "ping-crates", "name": "Loot Crates", "color": 0xFFD43B, "mentionable": True},
+    {"key": "ping-koth", "name": "KOTH", "color": 0xB197FC, "mentionable": True},
+    {"key": "ping-megakoth", "name": "Mega KOTH", "color": 0x9775FA, "mentionable": True},
 ]
 EVERYONE_PERMS = ["read_message_history", "use_application_commands"]
 
