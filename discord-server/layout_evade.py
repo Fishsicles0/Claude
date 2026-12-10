@@ -209,6 +209,9 @@ CATEGORIES = [
     ]},
     {"key": "management", "name": "👑 Management", "perms": ADMIN_ONLY, "channels": [
         {"key": "admin-chat", "emoji": "👑", "name": "admin-chat"},
+        {"key": "server-chat", "emoji": "🎮", "name": "server-chat",
+         "perms": {**_HIDE, "admin": {"view_channel": False}},   # Founder/Owner only (Administrator)
+         "topic": "Evade Network game chat, linked both ways by DiscordSRV. Owner only."},
         {"key": "staff-applications", "emoji": "📋", "name": "staff-applications"},
         {"key": "management-voice", "emoji": "🔊", "name": "Management", "type": "voice"},
     ]},
