@@ -1,6 +1,20 @@
 {
- "version": "3.8.2",
+ "version": "3.8.3",
  "entries": [
+  {
+   "id": "v3.8.3",
+   "title": "Evade 3.8.3",
+   "date": "2026-12-10",
+   "dateText": "10 Dec 2026",
+   "summary": "A fix for pasting schematics on servers, the Evade Network on the website, and sharp shop pictures for every animated cosmetic.",
+   "items": [
+    "Paste on servers, fixed: on a server whose Evade plugin allows you to paste, Evade forgot the server's answer a few seconds after you joined and said paste works in singleplayer only. It now keeps it for as long as you're connected, and pressing Paste asks the server again if it hasn't answered yet.",
+    "Evade Network: the home page and the Servers page show off our own server, play.evadeclient.com: wither and cannon raiding, a plot for every member, raid tools and the help island, for Minecraft 1.7 to 26.3.",
+    "Shop: every animated cosmetic (capes, wings, hats, back items) now has a sharp 512 px animated picture on phones and big screens.",
+    "Servers page: EvadeCraft is gone; it was never our server."
+   ],
+   "url": "https://evadeclient.com/changelog#v3.8.3"
+  },
   {
    "id": "v3.8.2",
    "title": "Evade 3.8.2",
@@ -86,18 +100,6 @@
     "Launcher 2.14.0: a new Versions page, no admin prompt when it opens, the FPS mod builds Evade was tested with, and crash help that names a mod needing a different version."
    ],
    "url": "https://evadeclient.com/changelog#v3.6.0"
-  },
-  {
-   "id": "launcher-2.13.1",
-   "title": "Evade Launcher 2.13.1",
-   "date": "2026-12-08",
-   "dateText": "8 Dec 2026",
-   "summary": "A quick fix: if Minecraft stopped at start after Play updated your mods on 8 December, update the launcher and press Play again.",
-   "items": [
-    "Game starts again with FPS mods: a new Sodium came out that Sodium Extra doesn't accept yet, and players with FPS mods on and shaders off got both. Play now installs the Sodium build Iris and Sodium Extra are made for.",
-    "Safety net: before installing, the launcher checks that every bundled mod accepts the others' versions, and leaves out one that doesn't (it tells you which) until a matching build is out, so a mod update can't stop the game again."
-   ],
-   "url": "https://evadeclient.com/changelog#launcher-2.13.1"
   }
  ]
 }

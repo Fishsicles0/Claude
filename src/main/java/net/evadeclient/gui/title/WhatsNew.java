@@ -14,6 +14,10 @@ public final class WhatsNew {
     public record Release(String version, String date, String headline, List<String> points) {}
 
     public static final List<Release> RELEASES = List.of(
+            new Release("v3.8.3", "10 Dec 2026", "Evade 3.8.3: schematic pastes on servers keep working after you join.", List.of(
+                    "Fixed: on servers that allow it, Paste no longer says singleplayer only a few seconds after joining",
+                    "Pressing Paste asks the server again if it hasn't answered yet",
+                    "The website shows off Evade Network: play.evadeclient.com")),
             new Release("v3.8.2", "10 Dec 2026", "Evade 3.8.2: the printer can turn you to place, and schematics paste on servers that allow it.", List.of(
                     "Turn To Place: the printer turns your view to place blocks that need you to face another way",
                     "Paste schematics on servers whose Evade plugin allows you, with undo",
