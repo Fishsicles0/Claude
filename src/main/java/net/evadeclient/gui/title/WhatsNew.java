@@ -14,6 +14,10 @@ public final class WhatsNew {
     public record Release(String version, String date, String headline, List<String> points) {}
 
     public static final List<Release> RELEASES = List.of(
+            new Release("v3.8.2", "10 Dec 2026", "Evade 3.8.2: the printer can turn you to place, and schematics paste on servers that allow it.", List.of(
+                    "Turn To Place: the printer turns your view to place blocks that need you to face another way",
+                    "Paste schematics on servers whose Evade plugin allows you, with undo",
+                    "Server owners get an in-game menu to set Evade's rules")),
             new Release("v3.8.1", "10 Dec 2026", "Evade 3.8.1: a faster schematic printer, 10 million block pastes, sharper cosmetics and a free 999 cape.", List.of(
                     "The schematic printer goes up to 20 blocks a second, one every game tick",
                     "Paste in Singleplayer takes builds of up to 10 million blocks, with undo",

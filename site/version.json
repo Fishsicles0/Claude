@@ -1,12 +1,12 @@
 {
-  "version": "3.8.1",
+  "version": "3.8.2",
   "minecraft": "1.21.11",
   "loader": "Fabric",
   "file": "downloads/evade-client-latest.jar",
-  "size": "15626 KB",
-  "sha256": "6e4be4d1f94dacf1870ce71efc53e1d56e08be056ef575333c26c64b908ca7a3",
+  "size": "15638 KB",
+  "sha256": "46a96e1fff64fe77107c34ec880e4ddf0c7b7df8cd1278f8d103530987b20f3e",
   "versions": {
-    "26.3": { "version": "3.8.1", "file": "downloads/evade-client-26.3-latest.jar", "size": "15642 KB", "sha256": "1f67096793b3b8a06570b6dbb4904b7fe8c7a387320d71b599ba6418d23f4029" }
+    "26.3": { "version": "3.8.2", "file": "downloads/evade-client-26.3-latest.jar", "size": "15654 KB", "sha256": "a8f8aa6822e175225325a8791700db4134522e5b7ea04f73d8c20e4006b777bd" }
   },
   "installer": {
     "version": "2.16.0",
@@ -19,7 +19,7 @@
     "jar": { "file": "downloads/EvadeClips.jar", "size": "4358 KB", "sha256": "ca07ce4e62c8529ded6c74d9134298e062cccf3e2da868e373cb475140ed9965" },
     "ffmpeg": { "url": "https://github.com/GyanD/codexffmpeg/releases/download/7.1.1/ffmpeg-7.1.1-essentials_build.zip", "sha256": "04861d3339c5ebe38b56c19a15cf2c0cc97f5de4fa8910e4d47e5e6404e4a2d4" }
   },
-  "serverApi": { "file": "downloads/EvadeServerAPI.jar", "size": "39 KB", "sha256": "1d81c442899a6fabead7fe81f25834c4f0d5d85bf6cbf15346b3f70e242589b3" },
+  "serverApi": { "file": "downloads/EvadeServerAPI.jar", "size": "88 KB", "sha256": "37e8d065ccb12bdffb65e1a72c2daf325ba46b1c73549ae34371d5e7a575527d" },
   "shaders": {
     "evade": { "file": "downloads/EvadeShaders.zip", "version": "2.1", "size": "54 KB", "sha256": "d70ba3647053dceeb6665c7569920c5abd7988a65e6cdcf4b7de1924a061bd6a" }
   },
