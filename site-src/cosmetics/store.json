@@ -718,7 +718,7 @@
    "name": "Capes",
    "description": "Cloth capes that ripple in the wind",
    "icon": "phoenix_cape",
-   "count": 64
+   "count": 66
   },
   {
    "slot": "HAT",

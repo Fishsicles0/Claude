@@ -496,7 +496,6 @@ def av_capsule(xs, ys, S, cx, cy, L, r, rot):
 def av_item(id_, name, desc, outer, lining, trim, frametime=3):
     tr_item(id_, name, desc, av_painter(outer, trim), lining, list(range(AV_FRAMES)), frames=AV_FRAMES,
             scale=AV_SCALE, frametime=frametime, interpolate=True)
-    ITEMS[-1]["exclusive"] = True        # the owner's own cape: granted by hand, hidden from everyone else
     ITEMS[-1]["full_colour"] = True
 
 

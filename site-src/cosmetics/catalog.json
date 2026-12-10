@@ -3879,7 +3879,7 @@
    "name": "999",
    "slot": "CAPE",
    "rarity": "special",
-   "priceCents": null,
+   "priceCents": 0,
    "currency": "USD",
    "partner": null,
    "colourable": false,
@@ -3893,8 +3893,7 @@
      "emissive.png": "9ed7e9600b6defdafd83c18b184d05d67b0c76998974f975255bb81f310d7a44",
      "thumb.png": "72436f6ef315678fd29da733dfbaaf187527224fbb51c6812a64b9b0dc254084"
     }
-   },
-   "exclusive": true
+   }
   },
   {
    "id": "blaze_wings",
