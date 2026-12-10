@@ -71,7 +71,8 @@ def check_layout() -> list[str]:
         seen_keys.add(ch["key"])
         seen_names.add(name)
     for key in [*layout.POSTS, layout.SYSTEM_CHANNEL, layout.RULES_CHANNEL, layout.UPDATES_CHANNEL,
-                layout.AFK_CHANNEL, layout.AUTOMOD_ALERT_CHANNEL, "verify", "create-ticket",
+                layout.AFK_CHANNEL, layout.AUTOMOD_ALERT_CHANNEL, "create-ticket",
+                *([] if layout.SECURITY.get("verify_mode") == "none" else ["verify"]),
                 "security-alerts", "mod-log", "message-log", "member-log", "role-log", "server-log",
                 "ticket-transcripts"]:
         if key not in seen_keys:

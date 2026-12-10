@@ -197,6 +197,8 @@ def panels() -> None:
     p = json.loads(subprocess.check_output(["node", "--input-type=module", "-e", code], text=True))
     d, state = api(), load_state()
     for key, chan in (("verify", "verify"), ("ticket", "create-ticket")):
+        if chan not in state["channels"]:
+            continue   # e.g. no verify channel on a server without verification
         ch = state["channels"][chan]
         me = d("GET", "/users/@me")["id"]
         old = [m for m in d("GET", f"/channels/{ch}/messages?limit=50")
