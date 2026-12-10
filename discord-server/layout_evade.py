@@ -118,7 +118,7 @@ CATEGORIES = [
     {"key": "join", "name": "📊 How to Join", "perms": {
         "@everyone": {"view_channel": True, "send_messages": False, "add_reactions": False,
                       "create_public_threads": False, "create_private_threads": False}}, "channels": [
-        {"key": "java", "emoji": "☕", "name": "java", "topic": "How to join Evade Network: play.evadeclient.com"},
+        {"key": "java", "emoji": "☕", "name": "java", "topic": "How to join Evade Network: play.evadeclient.com · Java 1.7 to 26.3 (best on 1.21.11)"},
     ]},
     {"key": "gate", "name": "✅ Start Here", "perms": GATE, "channels": [
         {"key": "rules", "emoji": "📖", "name": "rules", "perms": GATE_RULES,
@@ -300,7 +300,11 @@ POSTS = {
         "**2.** Click **Add Server**, then enter `Evade Network` for the **Server Name** and `play.evadeclient.com` "
         "for the **Server Address**.\n"
         "**3.** Click **Done**, then double-click **Evade Network** in your server list to join.\n\n"
-        "The server runs **Minecraft {minecraft}**. Want the client too? Grab it in #download."))],
+        "**Which version?**\n"
+        "Any Java version from **1.7** up to **26.3** can join. The server runs **1.21.11**, so that's the "
+        "smoothest version to play on. On older versions, newer blocks show as the closest older block. "
+        "Versions before 1.7 can't join.\n\n"
+        "Want the client too? Grab it in #download."))],
     # ── Start Here ──
     "rules": [_p("Server Rules", (
         "**1. Be respectful.** No harassment, slurs, hate speech or personal attacks.\n\n"
