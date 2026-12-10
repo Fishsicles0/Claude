@@ -38,7 +38,7 @@ import java.util.zip.ZipOutputStream;
  * </ul>
  */
 final class EvadeShadersTest {
-    private static final String PACK_FILE = "Evade Shaders (test).zip";
+    static final String PACK_FILE = "Evade Shaders (test).zip";
 
     private EvadeShadersTest() {}
 
@@ -50,7 +50,7 @@ final class EvadeShadersTest {
     // ------------------------------------------------------------------ pack plumbing
 
     /** shaders/evade-shaders/ in the repository (the run directory is build/run/clientGameTest). */
-    private static Path packSource() {
+    static Path packSource() {
         Path p = Path.of(System.getProperty("user.dir")).toAbsolutePath();
         for (int i = 0; i < 5 && p != null; i++, p = p.getParent()) {
             Path c = p.resolve("shaders/evade-shaders");
@@ -60,7 +60,7 @@ final class EvadeShadersTest {
     }
 
     /** Zips the pack source into shaderpacks/ (the same layout scripts/build-evade-shaders.py produces). */
-    private static void installPack(ClientGameTestContext ctx, Path src) throws IOException {
+    static void installPack(ClientGameTestContext ctx, Path src) throws IOException {
         Path dir = ctx.computeOnClient(c -> ShaderSwitch.packsDir());
         Files.createDirectories(dir);
         Path zip = dir.resolve(PACK_FILE);
@@ -100,7 +100,7 @@ final class EvadeShadersTest {
     }
 
     /** Switches to {@code file} (null = shaders off) with the given option values; returns Iris' stored error, if any. */
-    private static String apply(ClientGameTestContext ctx, String file, Properties options) {
+    static String apply(ClientGameTestContext ctx, String file, Properties options) {
         return ctx.computeOnClient(c -> {
             try {
                 if (options != null) {

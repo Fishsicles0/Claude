@@ -45,8 +45,10 @@ final class SiteScenes {
         }).create()) {
             Files.createDirectories(out);
             ctx.getInput().resizeWindow(1920, 1080);
+            // -Devade.sitescenes.gui=3: a bigger GUI scale, so the menu cards and emote wheel read at phone size on the site.
+            int gui = Integer.getInteger("evade.sitescenes.gui", 2);
             ctx.runOnClient(c -> {
-                c.options.guiScale().set(2);
+                c.options.guiScale().set(gui);
                 c.options.renderDistance().set(10);
                 c.options.fov().set(80);
                 c.resizeDisplay();
@@ -66,13 +68,28 @@ final class SiteScenes {
             cmd(sp, "effect give @p speed infinite 1 true");
             cmd(sp, "effect give @p strength infinite 0 true");
             hud(ctx);
+            // -Devade.sitescenes.shaders=HIGH: Evade Shaders on that profile (the website's lit, graded look).
+            String shaders = System.getProperty("evade.sitescenes.shaders", "");
+            if (!shaders.isEmpty()) {
+                Path src = EvadeShadersTest.packSource();
+                if (src == null) throw new AssertionError("shaders/evade-shaders not found");
+                EvadeShadersTest.installPack(ctx, src);
+                java.util.Properties opts = new java.util.Properties();
+                opts.putAll(EvadeShadersTest.profiles(src).get(shaders));
+                String err = EvadeShadersTest.apply(ctx, EvadeShadersTest.PACK_FILE, opts);
+                System.out.println("[sitescenes] shaders " + shaders + (err.isEmpty() ? "" : " ERROR " + err));
+            }
+            // -Devade.sitescenes.time=12300 / .yaw=95: one time of day (and view direction) for every spot.
+            String timeAll = System.getProperty("evade.sitescenes.time", "");
+            String yawAll = System.getProperty("evade.sitescenes.yaw", "");
             for (Spot s : SPOTS) {
                 if (!only.isEmpty() && !only.contains(s.name())) continue;
                 BlockPos p = find(sp, s.biome());
                 if (p == null) { System.out.println("[sitescenes] no " + s.name() + " biome found"); continue; }
                 System.out.println("[sitescenes] " + s.name() + " at " + p);
-                cmd(sp, "time set " + s.time());
-                cmd(sp, String.format(java.util.Locale.ROOT, "tp @p %d.5 %d %d.5 %.1f %.1f", p.getX(), p.getY(), p.getZ(), s.yaw(), s.pitch()));
+                cmd(sp, "time set " + (timeAll.isEmpty() ? s.time() : timeAll));
+                float yaw = yawAll.isEmpty() ? s.yaw() : Float.parseFloat(yawAll);
+                cmd(sp, String.format(java.util.Locale.ROOT, "tp @p %d.5 %d %d.5 %.1f %.1f", p.getX(), p.getY(), p.getZ(), yaw, s.pitch()));
                 sp.getServer().runOnServer(server -> {
                     for (var pl : server.getPlayerList().getPlayers()) { pl.getAbilities().flying = true; pl.onUpdateAbilities(); }
                 });
@@ -85,6 +102,12 @@ final class SiteScenes {
                 ctx.runOnClient(c -> GameUi.setHudHidden(true));
                 ctx.waitTicks(4);
                 shot(ctx, out, s.name() + "-clean");
+                // Third person from behind, armour and all (the website's replay picture).
+                ctx.runOnClient(c -> c.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK));
+                ctx.waitTicks(20);
+                shot(ctx, out, s.name() + "-third");
+                ctx.runOnClient(c -> c.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON));
+                ctx.waitTicks(4);
                 ctx.runOnClient(c -> GameUi.setHudHidden(false));
                 // Pearl and wind charge on cooldown, as after a fight, so the Cooldowns HUD has something to show.
                 ctx.runOnClient(c -> {
