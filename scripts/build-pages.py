@@ -1087,6 +1087,8 @@ def main() -> None:
     print(f"news.json: {len(news_out['entries'])} changelog entries")
     (OUT / "changelog.xml").write_text(changelog_rss(news_json(ver, limit=20)))
     tokens |= {"{{MODS_KEY}}": keys["mods_key"]}
+    # The Evade Network showcase (home page and Servers page)
+    tokens |= {"{{NETWORK}}": (ROOT / "site-src" / "network-band.html").read_text().strip()}
     # The shop pages load their own stylesheet and script; cosmetics from site-src/cosmetics are served at /cosmetics/.
     tokens |= {"{{SHOP_KEY}}": hashlib.sha256(b"".join(
         (OUT / "assets" / f).read_bytes() for f in ("shop.css", "shop.js", "store.js") if (OUT / "assets" / f).exists())).hexdigest()[:10]}

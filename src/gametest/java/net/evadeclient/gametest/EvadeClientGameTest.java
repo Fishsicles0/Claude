@@ -41,6 +41,7 @@ public class EvadeClientGameTest implements FabricClientGameTest {
 
     private void runAll(ClientGameTestContext ctx) {
         if (Boolean.getBoolean("evade.footage")) { Footage.film(ctx); return; } // scripts/film-footage.sh
+        if (Boolean.getBoolean("evade.raidshots")) { RaidScene.run(ctx); return; } // website Evade Network picture (RaidScene)
         if (Boolean.getBoolean("evade.sitescenes")) { SiteScenes.run(ctx); return; } // website feature-row scenes (SiteScenes)
         if (System.getProperty("evade.toastvideo") != null) { ToastShots.video(ctx); return; } // -Devade.toastvideo=new|old
         if (Boolean.getBoolean("evade.toastframes")) { ToastShots.frames(ctx); return; }

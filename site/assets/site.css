@@ -1298,3 +1298,64 @@ footer::before { content: ""; position: absolute; left: 0; right: 0; top: 0; hei
 .cmp .yes svg { color: var(--red-2); }
 .cmp .no svg { color: #6c6c78; }
 .cos-cat-txt em.free { color: #ff8a95; }
+
+/* ---------- Evade Network showcase (home + Servers) ---------- */
+.net { position: relative; isolation: isolate; overflow: hidden; border-radius: var(--r-lg); border: 1px solid rgba(255, 59, 76, .22); margin: 24px 0 8px;
+  box-shadow: 0 40px 120px -40px rgba(225, 29, 46, .45), inset 0 1px 0 rgba(255, 255, 255, .06); background: #050507; content-visibility: auto; contain-intrinsic-size: auto 720px; }
+.net-bg, .net-bg img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; }
+.net-bg img { object-position: 60% 50%; transform: scale(1.04); transition: transform 1.6s var(--ease); }
+.net:hover .net-bg img { transform: scale(1.0); }
+.net::before { content: ""; position: absolute; inset: 0; z-index: -1;
+  background: linear-gradient(90deg, rgba(5, 5, 7, .94) 0%, rgba(5, 5, 7, .78) 34%, rgba(5, 5, 7, .15) 62%, rgba(5, 5, 7, 0) 80%),
+              linear-gradient(0deg, rgba(5, 5, 7, .96) 0%, rgba(5, 5, 7, .4) 26%, transparent 46%),
+              radial-gradient(600px 300px at 0% 0%, rgba(225, 29, 46, .28), transparent 70%); }
+.net-in { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); grid-template-rows: auto auto; gap: 28px 40px; padding: clamp(28px, 5vw, 64px); min-height: 640px; align-content: space-between; }
+.net-copy { max-width: 560px; }
+.net-copy .eyebrow { color: #fff; }
+.net-dot { width: 8px; height: 8px; border-radius: 50%; background: #2ee06d; box-shadow: 0 0 0 0 rgba(46, 224, 109, .6); animation: netpulse 2s infinite; }
+@keyframes netpulse { 70% { box-shadow: 0 0 0 9px rgba(46, 224, 109, 0); } 100% { box-shadow: 0 0 0 0 rgba(46, 224, 109, 0); } }
+.net h2 { font: 800 clamp(46px, 7.4vw, 96px)/.92 var(--display); letter-spacing: -.05em; margin: 16px 0 18px; }
+.net h2 .red { background: linear-gradient(180deg, #ff5a68, #c8101f); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.net-lead { color: #d4d4dc; font-size: clamp(16px, 1.5vw, 18.5px); text-wrap: pretty; }
+.net-ip { display: inline-flex; align-items: center; gap: 12px; margin-top: 26px; padding: 8px 8px 8px 16px; border-radius: 14px;
+  background: rgba(10, 10, 14, .72); border: 1px solid rgba(255, 255, 255, .12); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); max-width: 100%; }
+.net-ip-k { font: 600 11px var(--mono); letter-spacing: .14em; color: var(--red-2); }
+.net-ip code { font: 600 clamp(15px, 1.6vw, 19px) var(--mono); color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+button.net-cpy { height: 40px; padding: 0 18px; border-radius: 10px; border: 0; font-family: inherit; font-weight: 600; font-size: 14px; color: #fff; cursor: pointer;
+  background: linear-gradient(180deg, var(--red-2), var(--red)); box-shadow: 0 8px 24px -8px rgba(225, 29, 46, .8); transition: transform .2s var(--ease), filter .2s; }
+button.net-cpy:hover { filter: brightness(1.1); } button.net-cpy:active { transform: scale(.96); }
+button.net-cpy.copied { background: #1f9e55; box-shadow: none; }
+.net-ver { margin-top: 12px; color: #b4b4be; font-size: 13.5px; text-shadow: 0 1px 8px rgba(0, 0, 0, .9); } .net-ver b { color: #e6e6ec; font-weight: 600; }
+.net-entry { align-self: start; justify-self: end; display: grid; grid-template-columns: 64px 1fr auto; gap: 14px; align-items: center; width: min(420px, 100%);
+  padding: 12px 16px 12px 12px; border-radius: 14px; background: rgba(8, 8, 10, .74); border: 1px solid rgba(255, 255, 255, .14); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 24px 60px -20px rgba(0, 0, 0, .9); transform: rotate(-1.5deg); }
+.net-entry img { width: 64px; height: 64px; border-radius: 8px; image-rendering: auto; }
+.net-entry b { display: block; color: #fff; font-size: 16px; }
+.net-entry span { display: block; color: #ff6b77; font: 500 13px var(--mono); margin-top: 3px; }
+.net-entry small { display: block; color: var(--faint); font: 500 12px var(--mono); margin-top: 2px; }
+.net-bars { width: 20px; height: 16px; fill: #2ee06d; align-self: start; margin-top: 4px; }
+.net-feats { grid-column: 1 / -1; list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.net-feats li { padding: 16px 18px; border-radius: 14px; background: rgba(10, 10, 14, .66); border: 1px solid rgba(255, 255, 255, .09); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.net-feats b { display: block; font: 700 18px var(--display); letter-spacing: -.02em; color: #fff; margin-bottom: 4px; }
+.net-feats li:first-child b { color: var(--red-2); }
+.net-feats span { color: #b9b9c4; font-size: 13.5px; line-height: 1.45; }
+.net-feats .mono { color: #fff; font-size: 12.5px; white-space: nowrap; }
+.net-page { margin-top: 8px; margin-bottom: 40px; }
+@media (max-width: 1040px) {
+  .net-feats { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 700px) {
+  .net-in { grid-template-columns: 1fr; min-height: 0; padding: 26px 20px 20px; gap: 22px; }
+  .net-bg { inset: 340px 0 auto; height: 470px; -webkit-mask-image: linear-gradient(180deg, transparent, #000 22%, #000 72%, transparent); mask-image: linear-gradient(180deg, transparent, #000 22%, #000 72%, transparent); }
+  .net-bg img { object-position: 58% 50%; }
+  .net::before { background: linear-gradient(180deg, rgba(5, 5, 7, .55) 0%, rgba(5, 5, 7, .25) 30%, transparent 50%),
+                 radial-gradient(400px 260px at 0% 0%, rgba(225, 29, 46, .3), transparent 70%); }
+  .net-entry { justify-self: stretch; transform: none; margin-top: 150px; }
+  .net-ip { display: flex; }
+  .net-feats { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .net-feats li { padding: 13px 14px; }
+  .net-feats b { font-size: 16px; }
+  .net-feats span { font-size: 12.5px; line-height: 1.4; display: block; }
+}
+@media (prefers-reduced-motion: reduce) { .net-dot { animation: none; } .net-bg img { transition: none; transform: none; } }
