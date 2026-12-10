@@ -1,6 +1,25 @@
 {
- "version": "3.7.0",
+ "version": "3.8.0",
  "entries": [
+  {
+   "id": "v3.8.0",
+   "title": "Evade 3.8.0",
+   "date": "2026-12-09",
+   "dateText": "9 Dec 2026",
+   "summary": "Settings history with undo, FPS Doctor, profile compare, request popups and more frames in busy scenes. Comes with Evade Launcher 2.16.0 and Evade Clips 1.4.0.",
+   "items": [
+    "Settings history: Profiles > History lists every setting you changed, newest first, with Undo on each one. Evade keeps a copy of your settings from the start of each day for 14 days, and one from just before you last restored.",
+    "Compare profiles: see every setting where another profile differs from yours and take any of them across. Each one can be undone.",
+    "FPS Doctor: in Performance, Check my mods times the heaviest visual mods one at a time on your PC and tells you which ones cost you frames, with a one-click fix. If your FPS drops well below normal right after a settings change, Evade tells you which change it was and offers to undo it.",
+    "More frames in busy places: far mobs skip their armour and held items, far signs skip their text, and the HUD is cached once you're above 60 FPS.",
+    "Request popups: when a server sends a clickable party, friend, duel or teleport request, it pops up with Accept (F9) and Deny (F10). Evade only sends the server's own command, and only when you press.",
+    "HUD: any widget can show only while you hold a weapon, a bow or blocks, while sneaking, flying or underwater, or only on servers. Stacked widgets can join into one panel, and the HUD editor frames them as one.",
+    "Chat: type a colon to search emoji by name or meaning (\"sad\" finds the crying faces) and right-click one to pin it. Tab back in after a minute away and one notification counts the mentions, messages and requests you missed.",
+    "Launcher 2.16.0: pause and resume big downloads, and a dropped connection picks up where it stopped.",
+    "Evade Clips 1.4.0: pause and resume a recording (Shift+F9), a full disk never ruins a recording, the Record page shows live capture health, Shrink uses AV1 when your graphics card has it, automatic clips can get an edit preset as they're saved, and an optional recap video of your session. Fixed a rare bug where a recording repeated a second of footage."
+   ],
+   "url": "https://evadeclient.com/changelog#v3.8.0"
+  },
   {
    "id": "v3.7.0",
    "title": "Evade 3.7.0",
@@ -81,25 +100,6 @@
     "Tool skins: skins on pickaxes, axes, shovels, hoes, maces and spears are flat like the vanilla tools, with smaller heads, instead of chunky blocks in first person."
    ],
    "url": "https://evadeclient.com/changelog#v3.5.1"
-  },
-  {
-   "id": "v3.5.0",
-   "title": "v3.5.0",
-   "date": "2026-12-06",
-   "dateText": "6 Dec 2026",
-   "summary": "The Evade Redline set, item skins on every tool, smarter search and cleaner notifications.",
-   "items": [
-    "Evade Redline set: a red and black armour outfit, wings, cap, mask, aura and blade to match the Redline Cloak, plus a red trail, a lightning kill effect and a rising win effect. All free, and bundled in the store.",
-    "Skins on every tool: every item skin now has a form for pickaxes, axes, shovels, hoes, maces and spears, not just swords.",
-    "Smaller wings: every pair of wings is drawn at three quarters of its old size, in game, in the Wardrobe and on the website.",
-    "Take off all: one button in the Wardrobe takes every cosmetic off, and the same button puts them all back.",
-    "Search: menu search ranks results, finds individual settings and keys, forgives typos and highlights what matched. Type @changed to list every setting you have changed.",
-    "Keybinds: a new Keyboard view shows which keys are free, in use or shared, counts Evade's own clashes apart from other mods', and suggests easy free keys while you pick one.",
-    "Notifications: they slide in solidly from the right, use the right colours, wrap long messages, and keybind toasts update in place instead of stacking.",
-    "Combat and Replay: cosmetics hide in combat by default, and Replay saves off the network thread with a size cap, so recording no longer causes lag.",
-    "Colour Vision setting in Client Settings, and the launcher's update screen has a Cancel button. Launcher 2.12.0 updates itself."
-   ],
-   "url": "https://evadeclient.com/changelog#v3.5.0"
   }
  ]
 }

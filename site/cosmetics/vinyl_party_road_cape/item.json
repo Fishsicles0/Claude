@@ -1,0 +1,38 @@
+{
+ "id": "vinyl_party_road_cape",
+ "name": "999",
+ "slot": "CAPE",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "A painted road running to a giant moon through pink mountains and marigold fields: a blue car drifts round the bend in a cloud of tyre smoke that rises and writes 999 across the sky, while fireworks burst.",
+ "physics": {
+  "stiffness": 0.5,
+  "lift": 1.0,
+  "sway": 1.0
+ },
+ "animation": {
+  "frames": 16,
+  "frametime": 5,
+  "interpolate": true,
+  "order": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15
+  ]
+ }
+}
