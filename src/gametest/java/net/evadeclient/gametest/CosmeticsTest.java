@@ -409,6 +409,20 @@ public final class CosmeticsTest {
         });
         ctx.waitTicks(5);
         ctx.takeScreenshot("cosmetic-wardrobe-tall");
+        // Item Skin cards are pictures, not live models: on a big screen they must stay sharp (512 px pictures, smooth
+        // scaling; John's 3.8.0 photos showed 256 px ones blown up blocky). Shots at 1080p and at 1440p with big cards.
+        ctx.runOnClient(c -> ((WardrobeScreen) c.screen).selectSlot(Slot.ITEM_SKIN));
+        ctx.getInput().setCursorPos(5, 5);
+        ctx.waitTicks(20);
+        ctx.takeScreenshot("cosmetic-wardrobe-item-skins");
+        int guiBefore = ctx.computeOnClient(c -> c.options.guiScale().get());
+        ctx.getInput().resizeWindow(2560, 1440);
+        ctx.runOnClient(c -> { c.options.guiScale().set(2); c.resizeDisplay(); });
+        ctx.waitTicks(20);
+        ctx.takeScreenshot("cosmetic-wardrobe-item-skins-1440p");
+        ctx.getInput().resizeWindow(1920, 1080);
+        ctx.runOnClient(c -> { c.options.guiScale().set(guiBefore); c.resizeDisplay(); ((WardrobeScreen) c.screen).selectSlot(Slot.HAT); });
+        ctx.waitTicks(5);
         ctx.runOnClient(c -> {
             WardrobeScreen w = (WardrobeScreen) c.screen;
             w.selectSlot(Slot.PET); w.clickItem(CosmeticsCatalog.get("baby_dragon"));

@@ -36,7 +36,10 @@ public final class CosmeticAssets {
     public enum State { LOADING, READY, FAILED }
 
     /** Files an item can have; nothing else is ever requested or written. */
-    public static final Set<String> FILES = Set.of("item.json", "model.json", "texture.png", "emissive.png", "thumb.png");
+    public static final Set<String> FILES = Set.of("item.json", "model.json", "texture.png", "emissive.png", "thumb.png",
+            "thumb-hd.png", "thumb-anim.png");
+    /** Sharper card pictures some items list (512 px a frame): the Wardrobe draws them instead of the 128-256 px thumb.png. */
+    private static final List<String> THUMBS = List.of("thumb-anim.png", "thumb-hd.png", "thumb.png");
     private static final long MAX_FILE = 2 * 1024 * 1024;
     private static final String HOST = "https://evadeclient.com/";
     private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(8))
@@ -166,9 +169,12 @@ public final class CosmeticAssets {
         }
         Identifier thumb = null;
         int thumbFrames = 1;
-        if (files.containsKey("thumb.png")) {
+        String thumbFile = THUMBS.stream().filter(files::containsKey).findFirst().orElse(null);
+        if (thumbFile != null) {
             thumb = Identifier.fromNamespaceAndPath("evade", "cosmetics/" + item.id + "/thumb");
-            int[] wh = register(thumb, files.get("thumb.png"), "Evade cosmetic thumbnail " + item.id);
+            // smooth (linear) sampling: a thumbnail is an antialiased render drawn at any card size, so nearest
+            // sampling made it blocky when scaled up and jagged when scaled down
+            int[] wh = register(thumb, files.get(thumbFile), "Evade cosmetic thumbnail " + item.id, 16384, true);
             // an animated item's thumbnail may be a strip of the same number of square frames
             if (item.animation != null && item.animation.frames() > 1 && wh[1] == wh[0] * item.animation.frames()) thumbFrames = item.animation.frames();
         }
@@ -176,10 +182,17 @@ public final class CosmeticAssets {
     }
 
     private static int[] register(Identifier id, byte[] png, String name) throws IOException {
+        return register(id, png, name, 4096, false);
+    }
+
+    private static int[] register(Identifier id, byte[] png, String name, int maxH, boolean smooth) throws IOException {
         NativeImage img = NativeImage.read(png);
-        if (img.getWidth() > 2048 || img.getHeight() > 4096) { img.close(); throw new IOException("texture too large"); }
+        if (img.getWidth() > 2048 || img.getHeight() > maxH) { img.close(); throw new IOException("texture too large"); }
         int[] wh = {img.getWidth(), img.getHeight()};
-        Minecraft.getInstance().getTextureManager().register(id, new DynamicTexture(() -> name, img));
+        DynamicTexture tex = smooth ? new DynamicTexture(() -> name, img) {
+            { sampler = com.mojang.blaze3d.systems.RenderSystem.getSamplerCache().getClampToEdge(com.mojang.blaze3d.textures.FilterMode.LINEAR); }
+        } : new DynamicTexture(() -> name, img);
+        Minecraft.getInstance().getTextureManager().register(id, tex);
         return wh;
     }
 

@@ -6639,6 +6639,10 @@ def build(it):
         else:
             hd = thumb_particles(it["thumb"], it["fx"]["colors"], size=THUMB_SITE)
         it["_site_files"] = {"thumb-hd.png": strip_png(hd, strict=True)}
+    if it["slot"] == "ITEM_SKIN" and it.get("_site_files"):
+        # item skins' Wardrobe cards are pictures (not live models): ship the 512 px one to the client too (3.8.1+ reads
+        # thumb-anim.png / thumb-hd.png; older clients skip names they don't know and keep using thumb.png)
+        files.update(it["_site_files"])
     check_limits(it, files)
     if it["slot"] == "PET":
         gap = check_pet_clearance(it)
