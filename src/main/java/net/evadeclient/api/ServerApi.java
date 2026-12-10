@@ -170,6 +170,19 @@ public final class ServerApi {
         }
     }
 
+    /** Sends one more hello on the current connection (the server answers it again). False if it couldn't. */
+    public static boolean helloAgain() {
+        try {
+            // Only where the server took a hello before (it runs the Evade plugin).
+            if (Minecraft.getInstance().getConnection() == null || helloSentOn != Minecraft.getInstance().getConnection()) return false;
+            ClientPlayNetworking.send(new HelloPayload(helloJson().getBytes(StandardCharsets.UTF_8)));
+            return true;
+        } catch (Exception e) {
+            EvadeClient.LOG.warn("Server API: couldn't send hello", e);
+            return false;
+        }
+    }
+
     /** Sends the hello on {@code handler}'s connection once, and only if the server registered the channel. */
     private static void sendHello(ClientPacketListener handler) {
         if (handler == null || helloSentOn == handler) return;

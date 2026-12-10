@@ -47,6 +47,13 @@ public final class ApiPaste {
     }
 
     private static volatile boolean allowed;
+    /**
+     * The connection the server's "yes" came on. The permission lasts for that whole connection: a join event that
+     * lands after the answer, a server "reset" or the server's channel list arriving late doesn't take it away.
+     */
+    private static volatile Object allowedOn;
+    /** When this client last asked the server again (a fresh hello), so pressing Paste can't spam it. */
+    private static long askedAt;
     private static volatile long maxBlocks;
     private static int nextId = 1;
     /** Parts still to send (client thread). */
@@ -64,7 +71,23 @@ public final class ApiPaste {
     }
 
     /** Whether the server you're on lets you paste schematics through its Evade plugin. */
-    public static boolean allowed() { return allowed && ClientPlayNetworking.canSend(PastePayload.ID); }
+    public static boolean allowed() {
+        Minecraft mc = Minecraft.getInstance();
+        Object conn = mc.getConnection();
+        // Never in your own world: there the singleplayer paste is the one.
+        return allowed && conn != null && conn == allowedOn && !mc.hasSingleplayerServer();
+    }
+
+    /**
+     * On a server that didn't (yet) say you may paste: asks again with a fresh hello (the Evade Server API plugin
+     * answers every hello), at most every 5 seconds. True if it asked.
+     */
+    public static boolean askAgain() {
+        long now = System.currentTimeMillis();
+        if (now - askedAt < 5000) return false;
+        askedAt = now;
+        return ServerApi.helloAgain();
+    }
     public static long maxBlocks() { return maxBlocks; }
     /** The latest line from the server about the paste, or null. */
     public static String status() { return status; }
@@ -73,8 +96,12 @@ public final class ApiPaste {
     public static boolean busy() { return encoding || !outgoing.isEmpty() || progress >= 0; }
 
     static void clear() {
-        allowed = false;
-        maxBlocks = 0;
+        // Same connection (a late join event, a server reset): keep the server's answer. A new one starts without.
+        if (allowedOn != Minecraft.getInstance().getConnection()) {
+            allowed = false;
+            allowedOn = null;
+            maxBlocks = 0;
+        }
         outgoing.clear();
         status = null;
         progress = -1;
@@ -84,6 +111,8 @@ public final class ApiPaste {
     static boolean handle(String type, JsonObject o) {
         if (type.equals("paste.allowed")) {
             allowed = o.has("allowed") && o.get("allowed").getAsBoolean();
+            allowedOn = allowed ? Minecraft.getInstance().getConnection() : null;
+            EvadeClient.LOG.info("Server API: this server {} schematic pastes", allowed ? "allows" : "doesn't allow");
             maxBlocks = (long) ApiJson.num(o, "max", 0);
             return true;
         }

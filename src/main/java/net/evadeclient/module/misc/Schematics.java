@@ -928,6 +928,12 @@ public class Schematics extends Module {
             });
             return;
         }
+        if (SingleplayerPaste.unavailableReason() != null && net.minecraft.client.Minecraft.getInstance().getConnection() != null && !net.minecraft.client.Minecraft.getInstance().hasSingleplayerServer()
+                && net.evadeclient.api.ApiPaste.askAgain()) {
+            // On a server: ask it again whether you may paste (its Evade plugin answers); press Paste again after.
+            Notifications.push("Schematics", "Asking the server if you can paste here... press Paste again in a moment.", true);
+            return;
+        }
         SingleplayerPaste.paste(placement, pasteAir.get(), msg -> {
             Notifications.push("Schematics", msg, !msg.startsWith("Paste needs") && !msg.contains("never on a server"));
             CommandManager.print("§7" + msg);

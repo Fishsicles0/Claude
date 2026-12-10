@@ -58,6 +58,7 @@ public class EvadeClientGameTest implements FabricClientGameTest {
         }
         if (Boolean.getBoolean("evade.skintest")) { SkinLibraryTest.quick(ctx); return; } // JAVA_TOOL_OPTIONS=-Devade.skintest=true
         if (Boolean.getBoolean("evade.capetest")) { CapeOrientationTest.focused(ctx); return; } // JAVA_TOOL_OPTIONS=-Devade.capetest=true (cape face orientation only)
+        if (Boolean.getBoolean("evade.pastemponly")) { SchematicsTest.serverPasteMultiplayer(ctx); disable(ctx, net.evadeclient.module.misc.TitleScreenModule.class); ctx.runOnClient(c -> c.setScreen(new net.minecraft.client.gui.screens.TitleScreen())); ctx.waitTicks(3); return; } // server paste on a real connection
         if (Boolean.getBoolean("evade.replaytest")) { ReplayTest.run(ctx); return; } // ./gradlew runClientGameTest -PreplayTest
         if (Boolean.getBoolean("evade.sceneonly")) { sceneOnly(ctx); return; } // the real .bench scene: own world, scout lap, settle, flight
         if (Boolean.getBoolean("evade.shadershots")) { EvadeShadersTest.film(ctx); return; } // JAVA_TOOL_OPTIONS=-Devade.shadershots=true
@@ -250,6 +251,7 @@ public class EvadeClientGameTest implements FabricClientGameTest {
         }
         PcFixesTest.afterWorld(ctx);
         ReplayTest.run(ctx);
+        SchematicsTest.serverPasteMultiplayer(ctx);
     }
 
     // ---- helpers (test thread only) -------------------------------------------------------------------

@@ -168,6 +168,51 @@ public final class SchematicsTest {
         check(crashed.isEmpty(), "Schematics: never crashed " + crashed);
     }
 
+    /**
+     * Paste on a real server connection (network, configuration phase): a stand-in for the Evade Server API plugin on
+     * a dedicated server answers each hello with "paste.allowed". The client must still offer the server paste well
+     * after joining (John's network server saw it drop a few seconds in).
+     */
+    static void serverPasteMultiplayer(ClientGameTestContext ctx) {
+        java.util.concurrent.atomic.AtomicInteger hellos = new java.util.concurrent.atomic.AtomicInteger();
+        java.util.concurrent.atomic.AtomicInteger pastes = new java.util.concurrent.atomic.AtomicInteger();
+        net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.registerGlobalReceiver(net.evadeclient.api.ServerApi.HelloPayload.ID, (payload, c) -> {
+            hellos.incrementAndGet();
+            com.google.gson.JsonObject m = new com.google.gson.JsonObject();
+            m.addProperty("type", "paste.allowed");
+            m.addProperty("allowed", true);
+            m.addProperty("max", 10_000_000);
+            c.responseSender().sendPacket(new net.evadeclient.api.ServerApi.ApiPayload(m.toString().getBytes(StandardCharsets.UTF_8)));
+        });
+        net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.registerGlobalReceiver(net.evadeclient.api.ApiPaste.PastePayload.ID, (payload, c) -> pastes.incrementAndGet());
+        StringBuilder seen = new StringBuilder();
+        try (var server = ctx.worldBuilder().createServer(); var conn = server.connect()) {
+            conn.getClientWorld().waitForChunksRender();
+            int[] at = {5, 20, 60, 120, 200, 300};
+            int t = 0;
+            for (int when : at) {
+                ctx.waitTicks(when - t);
+                t = when;
+                seen.append(when).append(':').append((String) ctx.computeOnClient(c -> net.evadeclient.api.ApiPaste.allowed() ? "Y" : "n")).append(' ');
+            }
+            String label = ctx.computeOnClient(c -> {
+                for (Setting<?> st : EvadeClient.modules.get(Schematics.class).getSettings())
+                    if (st.getName().equals("Paste in Singleplayer")) return String.valueOf(((net.evadeclient.setting.StatusSetting) st).get());
+                return "?";
+            });
+            EvadeClient.LOG.info("[gametest] SERVERPASTE hellos {} allowed over time {} label {}", hellos.get(), seen, label);
+            check(seen.toString().endsWith("200:Y 300:Y ") && seen.indexOf("n", seen.indexOf("20:")) < 0,
+                    "Schematics: on a server that allows it, the server paste stays offered after joining (" + seen.toString().trim() + ", hellos " + hellos.get() + ", label " + label + ")");
+        } finally {
+            net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.unregisterGlobalReceiver(net.evadeclient.api.ServerApi.HelloPayload.ID.id());
+            net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.unregisterGlobalReceiver(net.evadeclient.api.ApiPaste.PastePayload.ID.id());
+        }
+        boolean gone = ctx.computeOnClient(c -> !net.evadeclient.api.ApiPaste.allowed());
+        check(gone, "Schematics: leaving the server forgets its paste permission");
+        ctx.waitFor(c -> c.level == null && c.getConnection() == null, 20 * 30);
+        ctx.waitTicks(10);
+    }
+
     // ------------------------------------------------------------------ files
 
     static Schematic checkerboard(int sx, int sy, int sz) {
