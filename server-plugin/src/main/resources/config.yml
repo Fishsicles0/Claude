@@ -52,3 +52,14 @@ cosmetics:
   partner-id: ""
   partner-key: ""
   api-url: "https://evadeclient.com"
+
+# Schematic paste from Evade's Schematics mod: a player with the permission evade.paste (ops by default) can paste
+# the schematic they placed in Evade, and the server builds it a slice per tick (like //paste, no physics).
+# ".schem undo" in Evade puts back what their last paste changed. Turn off to refuse every paste.
+paste:
+  enabled: true
+  max-blocks: 10000000
+  # Time the server may spend pasting each tick (milliseconds, at most 45): more = faster pastes, less = smoother TPS.
+  tick-budget-ms: 25
+  # Log each paste (who, where, how many blocks) to the console.
+  log: true

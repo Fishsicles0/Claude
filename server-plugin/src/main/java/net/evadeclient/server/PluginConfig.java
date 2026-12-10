@@ -36,6 +36,11 @@ final class PluginConfig {
     final boolean logJoins;
 
     /** Injection guard reports: kick the player, log it, and the kick message. */
+    final boolean pasteEnabled;
+    final long pasteMaxBlocks;
+    final int pasteTickMs;
+    final boolean pasteLog;
+
     final boolean guardKick;
     final boolean guardLog;
     final String guardKickMessage;
@@ -71,6 +76,10 @@ final class PluginConfig {
         legacyRulesDelayTicks = Math.max(1, c.getInt("legacy-rules-delay-ticks", 40));
         logJoins = c.getBoolean("log-joins", true);
 
+        pasteEnabled = c.getBoolean("paste.enabled", true);
+        pasteMaxBlocks = Math.max(1, Math.min(50_000_000L, c.getLong("paste.max-blocks", 10_000_000L)));
+        pasteTickMs = Math.max(1, Math.min(45, c.getInt("paste.tick-budget-ms", 25)));
+        pasteLog = c.getBoolean("paste.log", true);
         guardKick = c.getBoolean("guard.kick", true);
         guardLog = c.getBoolean("guard.log", true);
         String km = c.getString("guard.kick-message", "Evade Client found a cheat tool on your PC. Remove it to play.");

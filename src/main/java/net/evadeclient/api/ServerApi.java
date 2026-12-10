@@ -53,7 +53,7 @@ public final class ServerApi {
     public static final int API_VERSION = 1;
     /** What this client understands, as sent in the hello. */
     public static final List<String> FEATURES = List.of("waypoint", "cooldown", "notification", "title", "team",
-            "border", "beam", "hologram", "rules", "settings", "discord", "prompt", "transfer", "economy", "timer", "interaction");
+            "border", "beam", "hologram", "rules", "settings", "discord", "prompt", "transfer", "economy", "timer", "interaction", "paste");
     /** Most messages handled from one plugin message (an array). */
     static final int MAX_BATCH = 128;
     /** Server notifications: at most this many in {@link #NOTIFY_WINDOW_MS}. */
@@ -96,6 +96,7 @@ public final class ServerApi {
             PayloadTypeRegistry.playS2C().register(ApiPayload.ID, ApiPayload.CODEC);
             PayloadTypeRegistry.playC2S().register(HelloPayload.ID, HelloPayload.CODEC);
             ApiPrompts.register();
+            ApiPaste.register();
             ClientPlayNetworking.registerGlobalReceiver(ApiPayload.ID, (payload, ctx) -> ctx.client().execute(() -> handle(payload.body())));
         } catch (Exception e) {
             EvadeClient.LOG.warn("Server API: couldn't register {} / {}", CHANNEL, HELLO_CHANNEL, e);
@@ -118,6 +119,7 @@ public final class ServerApi {
                 ApiTeams.tick();
                 ApiHolograms.tick();
                 ApiPrompts.tick();
+                ApiPaste.tick();
             } catch (Exception e) {
                 failed("tick", e);
             }
@@ -232,6 +234,7 @@ public final class ServerApi {
                 case "prompt.input", "prompt.transfer" -> ApiPrompts.handle(type, o);
                 case "economy.set", "economy.clear", "timer.set", "timer.clear" -> ApiWidgets.handle(type, o);
                 case "interaction.add", "interaction.remove", "interaction.clear" -> ApiInteractions.handle(type, o);
+                case "paste.allowed", "paste.status" -> ApiPaste.handle(type, o);
                 case "reset" -> { clear(); yield true; }
                 default -> {
                     warn("ignored a message of unknown type \"" + type + "\"");
@@ -311,6 +314,7 @@ public final class ServerApi {
 
     /** Forgets everything the server sent (leaving, a new connection, or a {@code reset} message). */
     public static void clear() {
+        ApiPaste.clear();
         ApiWaypoints.clear();
         ApiCooldowns.clear();
         ApiTeams.clear();

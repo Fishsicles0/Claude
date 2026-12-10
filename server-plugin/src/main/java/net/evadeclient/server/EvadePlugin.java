@@ -65,6 +65,9 @@ public final class EvadePlugin extends JavaPlugin implements Listener, PluginMes
     /** Players whose client only registered evade:rules (an Evade Client from before the hello message). */
     private final Set<UUID> legacy = ConcurrentHashMap.newKeySet();
     private volatile PluginConfig config;
+    private ServerPaste paste;
+
+    PluginConfig config() { return config; }
 
     static EvadePlugin instance() {
         EvadePlugin p = instance;
@@ -83,6 +86,9 @@ public final class EvadePlugin extends JavaPlugin implements Listener, PluginMes
         messenger.registerOutgoingPluginChannel(this, RULES_CHANNEL);
         messenger.registerIncomingPluginChannel(this, HELLO_CHANNEL, this);
         messenger.registerIncomingPluginChannel(this, REPLY_CHANNEL, this);
+        paste = new ServerPaste(this);
+        messenger.registerIncomingPluginChannel(this, ServerPaste.CHANNEL, this);
+        getServer().getScheduler().runTaskTimer(this, () -> paste.tick(), 1L, 1L);
         getServer().getPluginManager().registerEvents(this, this);
 
         PluginCommand command = getCommand("evade");
@@ -113,7 +119,10 @@ public final class EvadePlugin extends JavaPlugin implements Listener, PluginMes
     /** Re-reads config.yml and re-sends the rules to every Evade player. */
     void reload() {
         loadSettings();
-        for (Player p : getServer().getOnlinePlayers()) if (isEvade(p) || legacy.contains(p.getUniqueId())) sendRules(p);
+        for (Player p : getServer().getOnlinePlayers()) {
+            if (isEvade(p) || legacy.contains(p.getUniqueId())) sendRules(p);
+            if (isEvade(p)) paste.announce(p, clients.get(p.getUniqueId()));
+        }
     }
 
     PluginConfig settings() {
@@ -196,6 +205,10 @@ public final class EvadePlugin extends JavaPlugin implements Listener, PluginMes
             onReply(player, message);
             return;
         }
+        if (ServerPaste.CHANNEL.equals(channel)) {
+            paste.onMessage(player, message);
+            return;
+        }
         if (!HELLO_CHANNEL.equals(channel)) return;
         EvadeClientInfo info;
         try {
@@ -216,6 +229,7 @@ public final class EvadePlugin extends JavaPlugin implements Listener, PluginMes
             getLogger().info(player.getName() + " is using Evade Client " + info.version() + " (API " + info.api() + ", features " + info.features() + ")");
 
         sendRules(player);
+        paste.announce(player, info);
         if (first && config.welcomeEnabled)
             EvadeApi.notify(player, config.welcomeTitle, config.welcomeText, config.welcomeSeconds, config.welcomeLevel);
         getServer().getPluginManager().callEvent(new EvadeHelloEvent(player, info, first));
@@ -331,6 +345,7 @@ public final class EvadePlugin extends JavaPlugin implements Listener, PluginMes
         playerRules.remove(id);
         prompts.keySet().removeIf(k -> k.startsWith(id + "/"));
         legacy.remove(id);
+        if (paste != null) paste.quit(id);
     }
 
     /** For /evade list: name -> client info, in join order of the online list. */

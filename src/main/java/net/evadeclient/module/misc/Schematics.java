@@ -139,7 +139,7 @@ public class Schematics extends Module {
             .describe("Paste in Singleplayer also clears blocks where the schematic has air."));
     private final StatusSetting pasteRow = add((StatusSetting) new StatusSetting("Paste in Singleplayer", Schematics::pasteLabel, "click: paste")
             .onClick(() -> pasteCommand())
-            .describe("Your own singleplayer or LAN world only, with cheats on: builds the placed schematic for you. Never on servers."));
+            .describe("Builds the placed schematic for you: in your own singleplayer or LAN world with cheats on, or on a server whose Evade Server API plugin lets you paste (ops by default). Nothing is ever sent to other servers."));
 
     private final BooleanSetting ignoreWater = add(new BooleanSetting("Ignore Water", true)
             .describe("For flooded builds: water, bubble columns, kelp, seagrass and waterlogging never count as wrong or extra blocks."));
@@ -161,6 +161,8 @@ public class Schematics extends Module {
             .describe("Leaves redstone parts (dust, repeaters, pistons, observers, hoppers...) for you to place by hand."));
     private final BooleanSetting waitSupport = add(new BooleanSetting("Wait For Support", true)
             .describe("Sand, gravel and concrete powder wait until the block under them is there, so they don’t fall."));
+    private final BooleanSetting turnToPlace = add(new BooleanSetting("Turn To Place", false)
+            .describe("When the only blocks left in reach need you to face another way (stairs, logs, pistons...), the printer turns your view there for you, like moving the mouse. Off: it waits and tells you which way to turn."));
 
     /** Servers that ban printers: the printer never runs there, whatever you allow. Matched on the address's end. */
     public static final List<String> PRINTER_BLOCKED = List.of("hypixel.net", "cubecraft.net", "playhive.com", "hivemc.com",
@@ -274,7 +276,10 @@ public class Schematics extends Module {
     private static String pasteLabel() {
         double at = SingleplayerPaste.progress();
         if (at >= 0) return "Pasting " + (int) Math.floor(at * 100) + "%";
+        double sv = net.evadeclient.api.ApiPaste.progress();
+        if (sv >= 0) return "Server paste " + (int) Math.floor(sv * 100) + "%";
         String why = SingleplayerPaste.unavailableReason();
+        if (why != null && net.evadeclient.api.ApiPaste.allowed()) return "This server allows it";
         return why == null ? "Your own world" : "Singleplayer only";
     }
 
@@ -648,7 +653,7 @@ public class Schematics extends Module {
         if (!want) { stopPrinting(); return; }
         wasPrinting = true;
         long pt = System.nanoTime();
-        printerCore.tick(placement, new Printer.Options(printSpeed.getInt(), printOrder.is("Bottom Up"), o, skipRedstone.get(), waitSupport.get()), EvadeClient.ticks);
+        printerCore.tick(placement, new Printer.Options(printSpeed.getInt(), printOrder.is("Bottom Up"), o, skipRedstone.get(), waitSupport.get(), turnToPlace.get()), EvadeClient.ticks);
         printerNanosMax = Math.max(printerNanosMax, System.nanoTime() - pt);
     }
 
@@ -916,6 +921,13 @@ public class Schematics extends Module {
     private void pasteCommand() {
         if (placement == null) { Notifications.push("Schematics", "Load a schematic first", false); return; }
         if (blockedByServer()) { Notifications.push("Schematics", "Disabled by this server", false); return; }
+        if (SingleplayerPaste.unavailableReason() != null && net.evadeclient.api.ApiPaste.allowed()) {
+            net.evadeclient.api.ApiPaste.paste(placement, pasteAir.get(), msg -> {
+                Notifications.push("Schematics", msg, msg.startsWith("Sending"));
+                CommandManager.print("§7" + msg);
+            });
+            return;
+        }
         SingleplayerPaste.paste(placement, pasteAir.get(), msg -> {
             Notifications.push("Schematics", msg, !msg.startsWith("Paste needs") && !msg.contains("never on a server"));
             CommandManager.print("§7" + msg);
@@ -1157,7 +1169,11 @@ public class Schematics extends Module {
             }
             case "folder" -> openFolder();
             case "paste" -> pasteCommand();
-            case "undo" -> SingleplayerPaste.undo(msg -> CommandManager.print("§7" + msg));
+            case "undo" -> {
+                if (SingleplayerPaste.unavailableReason() != null && net.evadeclient.api.ApiPaste.allowed())
+                    net.evadeclient.api.ApiPaste.undo(msg -> CommandManager.print("§7" + msg));
+                else SingleplayerPaste.undo(msg -> CommandManager.print("§7" + msg));
+            }
             case "print", "printer" -> {
                 String m = a.length > 2 ? a[2].toLowerCase(Locale.ROOT) : "";
                 switch (m) {

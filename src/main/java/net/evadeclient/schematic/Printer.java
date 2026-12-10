@@ -6,6 +6,7 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Inventory;
@@ -46,8 +47,9 @@ import java.util.Set;
  *   <li>only within your normal block reach, measured from your eyes to the exact point clicked;</li>
  *   <li>only against a real block face you can see (a ray from your eyes must hit that face first) - never in the
  *       air, never through walls;</li>
- *   <li>with your real look direction. Nothing turns your head or sends a fake rotation. A block that would come out
- *       facing the wrong way from where you look is left for later, and the printer tells you which way to face;</li>
+ *   <li>with your real look direction. Nothing sends a fake rotation. A block that would come out facing the wrong
+ *       way from where you look is left for later, and the printer tells you which way to face; with Turn To Place
+ *       on, it turns your real view there instead (camera and all, like moving the mouse);</li>
  *   <li>at most one block per tick and never more than {@link #MAX_PER_SECOND} a second;</li>
  *   <li>with blocks from your hotbar only (creative: the game's own creative pick). Items in the rest of your
  *       inventory are moved by the "Hotbar" button while your inventory is open, like a player would.</li>
@@ -99,6 +101,8 @@ public final class Printer {
     private int placedAtCount;
     private double budget;
     private long lastPlacedTick = -1000;
+    /** When Turn To Place last turned your view (a click waits a tick after, so the server has your new rotation). */
+    private long turnedAtTick = -1000;
     private int prevSlot = -1;
     /** Blocks within reach that need you to face a given way, from the last scan. */
     private final Map<Direction, Integer> faceHints = new EnumMap<>(Direction.class);
@@ -154,7 +158,8 @@ public final class Printer {
     }
 
     /** What the printer may and may not place, fixed per tick. */
-    public record Options(int perSecond, boolean bottomUp, SchematicVerifier.Options layers, boolean skipRedstone, boolean skipGravity) {}
+    public record Options(int perSecond, boolean bottomUp, SchematicVerifier.Options layers, boolean skipRedstone, boolean skipGravity,
+                          boolean turnToPlace) {}
 
     /**
      * One client tick of printing. Places at most one block. {@code tick} is the client tick counter.
@@ -175,10 +180,15 @@ public final class Printer {
         // Never two clicks closer together than the cap allows, whatever the budget says.
         if (tick - lastPlacedTick < 20 / MAX_PER_SECOND) return;
 
+        // Right after a turn, wait one tick: the turn goes to the server with your next movement packet, before the click.
+        if (tick - turnedAtTick < 1) return;
         long t0 = System.nanoTime();
         Target t = find(p, o, player, level);
         scanNanosMax = Math.max(scanNanosMax, System.nanoTime() - t0);
-        if (t == null) return;
+        if (t == null) {
+            if (o.turnToPlace()) turnToward(player, tick);
+            return;
+        }
         int slot = select(player, mc, t.item);
         if (slot < 0) return;
         //#if MC26
@@ -202,6 +212,34 @@ public final class Printer {
         budget = 0;
         lastPlacedTick = tick;
     }
+
+    /**
+     * Turn To Place: when everything left within reach only waits for you to face another way, turn your real view
+     * (camera and body, exactly like moving the mouse) to that side. The server gets the new rotation in the normal
+     * movement packet, and the next click comes a tick later from that real rotation: nothing is faked or hidden.
+     * A steep look up or down is levelled to 40 degrees so the block reads the side you face, not up or down.
+     */
+    private void turnToward(LocalPlayer player, long tick) {
+        Direction d = bestFace();
+        if (d == null || tick - turnedAtTick < 4) return;
+        float yaw = d.toYRot();
+        float pitch = Mth.clamp(player.getXRot(), -40f, 40f);
+        if (Math.abs(Mth.wrapDegrees(player.getYRot() - yaw)) < 1f && pitch == player.getXRot()) return;
+        // Keep the yaw's winding (no 360 spin in smooth camera mods).
+        float now = player.getYRot();
+        float target = now + Mth.wrapDegrees(yaw - now);
+        player.setYRot(target);
+        player.setXRot(pitch);
+        player.setYHeadRot(target);
+        player.setYBodyRot(target);
+        turnedAtTick = tick;
+        turns++;
+        waiting = "Turned to face " + name(d);
+    }
+
+    /** How many times Turn To Place turned your view (for the HUD and tests). */
+    private int turns;
+    public int turns() { return turns; }
 
     private record Target(BlockPos pos, Item item, BlockHitResult hit, double dist) {}
 

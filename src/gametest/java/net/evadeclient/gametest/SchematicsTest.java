@@ -41,6 +41,7 @@ import net.minecraft.network.protocol.game.ServerboundUseItemOnPacket;
 import net.minecraft.network.protocol.game.ServerboundUseItemPacket;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
+import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -135,6 +136,7 @@ public final class SchematicsTest {
             serverRules(ctx);
             paste(ctx, sp);
             bigPaste(ctx, sp);
+            serverPasteStream(ctx);
             fpsCost(ctx);
             int seen = PACKETS_SEEN.get();
             check(seen > 0, "Schematics: the packet watcher saw the client's own packets (" + seen + ")");
@@ -858,6 +860,48 @@ public final class SchematicsTest {
         ctx.runOnClient(c -> mod().moveTo(O));
     }
 
+    /**
+     * Paste on a server: what Evade sends to the Evade Server API plugin, decoded the way the plugin decodes it, puts
+     * every block of a turned and mirrored placement in the right spot with the right state. In singleplayer the
+     * server paste is never offered (no plugin), even if a "paste.allowed" message turned up.
+     */
+    private static void serverPasteStream(ClientGameTestContext ctx) {
+        String r = ctx.computeOnClient(c -> {
+            Placement p = mod().placement();
+            int rot = p.rotation(), mir = p.mirror();
+            int bad = 0, checked = 0, set = 0;
+            try {
+                for (int[] rm : new int[][]{{1, 0}, {2, Placement.MIRROR_X}, {3, Placement.MIRROR_Z}}) {
+                    p.setRotation(rm[0]);
+                    p.setMirror(rm[1]);
+                    String[] out = net.evadeclient.api.ApiPaste.roundTripForTest(p, false);
+                    BlockPos o = p.origin();
+                    int i = 0;
+                    for (int y = 0; y < p.sizeY(); y++) for (int z = 0; z < p.sizeZ(); z++) for (int x = 0; x < p.sizeX(); x++, i++) {
+                        BlockState want = p.stateAtWorld(o.getX() + x, o.getY() + y, o.getZ() + z);
+                        String w = want == null || want.isAir() ? null : net.minecraft.commands.arguments.blocks.BlockStateParser.serialize(want);
+                        checked++;
+                        if (w != null) set++;
+                        if (!java.util.Objects.equals(w, out[i])) bad++;
+                    }
+                }
+            } finally {
+                p.setMirror(mir);
+                p.setRotation(rot);
+            }
+            com.google.gson.JsonObject m = new com.google.gson.JsonObject();
+            m.addProperty("type", "paste.allowed");
+            m.addProperty("allowed", true);
+            net.evadeclient.api.ServerApi.handle(m);
+            boolean offered = net.evadeclient.api.ApiPaste.allowed();
+            net.evadeclient.api.ServerApi.clear();
+            return bad + "," + checked + "," + set + "," + offered;
+        });
+        String[] v = r.split(",");
+        check(v[0].equals("0") && Integer.parseInt(v[2]) > 0, "Schematics: a server paste sends every block to the right spot, turned and mirrored (" + v[1] + " spots, " + v[2] + " blocks, " + v[0] + " wrong)");
+        check(v[3].equals("false"), "Schematics: server paste is never offered in singleplayer, even if told it's allowed");
+    }
+
     /** A big block: stone with a glass checker every 8th layer, all solid (no air to skip). */
     private static Schematic solidBlock(int sx, int sy, int sz) {
         BlockState[] palette = {null, Blocks.STONE.defaultBlockState(), Blocks.GLASS.defaultBlockState()};
@@ -1151,6 +1195,26 @@ public final class SchematicsTest {
         BlockState stairs = ctx.computeOnClient(c -> c.level.getBlockState(new BlockPos(19, -60, 19)));
         check(stairs.getBlock() == Blocks.OAK_STAIRS && stairs.getValue(StairBlock.FACING) == Direction.EAST,
                 "Printer: once you face east the stairs are placed facing east (" + stairs + ")");
+        // Turn To Place: a stairs block facing west while you face north, looking steeply down. The printer turns your
+        // real view west (levelled to 40 degrees), the server sees that same rotation, and the stairs go in facing west.
+        server.runCommand("fill 12 -60 12 30 -50 30 air");
+        server.runCommand("give @a oak_stairs 4");
+        server.runCommand("tp @a 19.5 -60 21.5 180 70");
+        ctx.waitTicks(5);
+        ctx.runOnClient(c -> {
+            for (Setting<?> st : mod().getSettings()) if (st.getName().equals("Turn To Place")) ((BooleanSetting) st).set(true);
+            BlockState[] pal = {null, Blocks.OAK_STAIRS.defaultBlockState().setValue(StairBlock.FACING, Direction.WEST)};
+            mod().use(new Schematic("stairs-west", "Litematic", "test", 1, 1, 1, pal, new short[]{1}, 1, 0), TEST_PREFIX + "stairs-west.litematic", new BlockPos(19, -60, 19));
+        });
+        ctx.waitTicks(30);
+        BlockState west = ctx.computeOnClient(c -> c.level.getBlockState(new BlockPos(19, -60, 19)));
+        float[] rot = ctx.computeOnClient(c -> new float[]{Mth.wrapDegrees(c.player.getYRot()), c.player.getXRot(), mod().printer().turns()});
+        float serverYaw = sp.getServer().computeOnServer(s -> Mth.wrapDegrees(s.getPlayerList().getPlayers().get(0).getYRot()));
+        check(west.getBlock() == Blocks.OAK_STAIRS && west.getValue(StairBlock.FACING) == Direction.WEST
+                        && Math.abs(rot[0] - 90f) < 1f && rot[1] <= 40f && Math.abs(serverYaw - 90f) < 1f && rot[2] >= 1,
+                "Printer: Turn To Place turns your real view west and places the stairs facing west (" + west + ", yaw " + rot[0]
+                        + ", pitch " + rot[1] + ", server sees yaw " + serverYaw + ", turns " + (int) rot[2] + ")");
+        ctx.runOnClient(c -> { for (Setting<?> st : mod().getSettings()) if (st.getName().equals("Turn To Place")) ((BooleanSetting) st).set(false); });
         int slot = ctx.computeOnClient(c -> c.player.getInventory().getSelectedSlot());
         setPrinter(ctx, false);
         ctx.waitTicks(2);

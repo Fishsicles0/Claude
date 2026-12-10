@@ -27,6 +27,9 @@ permissions:
   evade.command.cosmetics:
     description: Grant this server's partner cosmetics to players (/evade cosmetic grant).
     default: op
+  evade.paste:
+    description: Paste schematics from Evade's Schematics mod on this server (and undo your last paste).
+    default: op
   evade.admin:
     description: All Evade Server API permissions.
     default: op
@@ -36,3 +39,4 @@ permissions:
       evade.command.test: true
       evade.command.reload: true
       evade.command.cosmetics: true
+      evade.paste: true
