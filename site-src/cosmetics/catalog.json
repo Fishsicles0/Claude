@@ -4191,15 +4191,15 @@
     "files": {
      "item.json": "c944e378ae396b10228f8739c751a36a8e115213729e6f084e398d0351044e9c",
      "model.json": "71daf6c85e2ba3ea9b28e5103a8c7f17a7f29e74a58cad1b42043737bfea6b91",
-     "texture.png": "d7bde59cdb844bb9d82ab1fd14b9e43b6b9f90930d0e3748a1df7fd4e2a9154c",
-     "emissive.png": "83bfaee0be669939947d2146a836ba91c2afaed982ddf8e15613af548bc737d5",
-     "thumb.png": "87bc830c9f8de92929e1880a3ac81c5809c7086c1aa6c84715e803cadb7b033a"
+     "texture.png": "6b231786e1f87b493f6e50dcddc6b7f660904add5431302afcf584f12c564b6e",
+     "emissive.png": "6fcede072d8f8cefb2c96e06715f382e529a52b1efa79a396aa0e2a201f72906",
+     "thumb.png": "5cea55046c64d0a5b50a5fae692de183851868c285d898e8b65f3a2187f336f8"
     }
    },
    "thumbAnim": {
     "file": "thumb-anim.png",
     "size": 512,
-    "sha256": "9b4dc8b4d747f43f6820fc90ec62d042e98e3271536ee89587050a7c2730aab6"
+    "sha256": "82a2d4e83005b7bdcf3107e1d62871d73986ef53e3cf55bbbd2f73a1a75de5bb"
    }
   },
   {
