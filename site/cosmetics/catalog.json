@@ -4267,17 +4267,17 @@
    "description": "A pixel heart between angel wings under a gold halo breaks and mends with a flash of light, a gold-and-violet 999 shining below, purple butterflies and pink roses round it on a starry violet night.",
    "assets": {
     "files": {
-     "item.json": "06b7535476ab9bbab346efd04d9b25b9f6ac7a787da6db6f1d67eda89f34d117",
-     "model.json": "39fdebe1e11c0cdc9da930e230f328bf6ee9f031673d872f9712428258b01b5d",
-     "texture.png": "7c3a4ac18ab3199ebe1d7fa2388dbbb069a922fa9e0368a4d304537abd387e51",
-     "emissive.png": "9ef50d47b7dfe3e1ca87b1426059eb2dafe4cfdfe56ba32c8d005d98f67906df",
-     "thumb.png": "1835ca34bc29f84e9ab2e9bbd797dc0d892eba90be889d2609a4eb80560f47d3"
+     "item.json": "76fa6b47e7bd1eafdc7edb5472de428815257282a5890ef29589f30336c9afd8",
+     "model.json": "71daf6c85e2ba3ea9b28e5103a8c7f17a7f29e74a58cad1b42043737bfea6b91",
+     "texture.png": "adcc7c676535f389187e9439fca7e05cb088634d0b7333d3b18cc4d66579f799",
+     "emissive.png": "c3c0047d3aed1c14cf200726f1b4867853c858b3fb1baa013cf438c39b7ea138",
+     "thumb.png": "e33c12d72e1755a73f249c3ba55e35e945266f912b9911365c0b43e46a18ea50"
     }
    },
    "thumbAnim": {
     "file": "thumb-anim.png",
     "size": 512,
-    "sha256": "b3adebd90c98ecdc3a4ef686d145ff9bb2f8c1dbff9527944a3a2a676df9db77"
+    "sha256": "89ac7a3954da2dc26941f64671b078daa9e62a0b90df6bc6df3677bde355f9c4"
    }
   },
   {
@@ -4293,17 +4293,17 @@
    "description": "A clear violet record spins under a gold-and-violet 999 with angel wings and a halo, music notes rising off it into the aurora, purple butterflies and pink roses round it.",
    "assets": {
     "files": {
-     "item.json": "18dbd728c8ff660be8a0c27158fa0f7e0ee7efb94cd2e273b3018d9d3cad7734",
-     "model.json": "39fdebe1e11c0cdc9da930e230f328bf6ee9f031673d872f9712428258b01b5d",
-     "texture.png": "243482dcb9b73d5fceee645e3c4aaef0cfa81befc0d3d80eebb30d8a54d46c71",
-     "emissive.png": "61d613a5b707f5e583626e7028e4c0bc6e5cb85d5ab459a6df9a2ddad396e94f",
-     "thumb.png": "7332fb7a2793a0f452d6fc42af14d4b14f2081e684f1e64cde91d4cb0c20bcb5"
+     "item.json": "995700178622fc24bc2a0c5fabf6927937e247c4512fa093d0d8a8a75f34122a",
+     "model.json": "71daf6c85e2ba3ea9b28e5103a8c7f17a7f29e74a58cad1b42043737bfea6b91",
+     "texture.png": "b39ff75746555a9882a48906af69e4a1510a0cd92e4e49defce2b7a0260062fe",
+     "emissive.png": "4baa170d424df28162e1a2c25c2f11eae482f9baff1f1dff2dcc82adcc4aa2e4",
+     "thumb.png": "8addb04997beac49b9051ac7e134ab1a99e2ca43273bc1ef9cf9e9c15b9c9065"
     }
    },
    "thumbAnim": {
     "file": "thumb-anim.png",
     "size": 512,
-    "sha256": "c4705d6d0ca31f7f52fce0b00d60d5e701b4add9db5e19fc7a16f5435f3271d0"
+    "sha256": "54167b9127b4bdc4fab3456dd7b5c38892bd711dcaa48e1d0778cb9d33eaadf2"
    }
   },
   {

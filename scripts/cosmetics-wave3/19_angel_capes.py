@@ -8,6 +8,7 @@
 
 AN_MOON = (52, 52)                                  # the crescent moon, top left (design units)
 AN_GLINT = (52, 338)                                # where the moonlight glints on the lake
+AN_FRAMES = 12                                      # Heart and Vinyl: 12 frames at 32 texels a unit (the sharpest that fits)
 AN_EK = 0.36                                        # the Angel 999 and wings: design units per painting px
 
 
@@ -698,7 +699,7 @@ def an_heart(rgb, glow, xs, ys, S, t, cx, cy, size, cell):
 
 def an_heart_outer(cv):
     X, Y, S = tr_setup(cv)
-    t = av_frame_t(cv)
+    t = (int(round(cv.phase * AN_FRAMES)) % AN_FRAMES) / AN_FRAMES
     glow = TrGlow(cv)
     xs, ys = X / S, Y / S
     rgb = np.zeros(X.shape + (3,), np.float32)
@@ -725,7 +726,7 @@ def an_heart_outer(cv):
 
 def an_vinyl_outer(cv):
     X, Y, S = tr_setup(cv)
-    t = av_frame_t(cv)
+    t = (int(round(cv.phase * AN_FRAMES)) % AN_FRAMES) / AN_FRAMES
     glow = TrGlow(cv)
     xs, ys = X / S, Y / S
     rgb = np.zeros(X.shape + (3,), np.float32)
@@ -791,12 +792,20 @@ av_item("angel_drift_cape", "Angel Drift Cape",
         "the sky, where it becomes a gold-and-violet 999 with angel wings and a halo, then breaks into purple butterflies.",
         an_drift_outer, lining_hd("#3a1670", "#120626", "#b07aff"), ("#120626", "#b07aff", "#ff9ce8"), frametime=5)
 
-av_item("angel_heart_cape", "Angel Heart Cape",
+def an_item(id_, name, desc, outer, frametime=5):
+    """32 texels a unit (320 x 512 face), 12 blended frames, painted at 3x and averaged down."""
+    tr_item(id_, name, desc, an_painter(outer, ("#120626", "#b07aff", "#ff9ce8")),
+            lining_hd("#3a1670", "#120626", "#b07aff"), list(range(AN_FRAMES)), frames=AN_FRAMES, scale=32,
+            frametime=frametime, interpolate=True)
+    ITEMS[-1]["full_colour"] = True
+
+
+an_item("angel_heart_cape", "Angel Heart Cape",
         "A pixel heart between angel wings under a gold halo breaks and mends with a flash of light, a gold-and-violet "
         "999 shining below, purple butterflies and pink roses round it on a starry violet night.",
-        an_heart_outer, lining_hd("#3a1670", "#120626", "#b07aff"), ("#120626", "#b07aff", "#ff9ce8"), frametime=5)
+        an_heart_outer, frametime=5)
 
-av_item("angel_vinyl_cape", "Angel Vinyl Cape",
+an_item("angel_vinyl_cape", "Angel Vinyl Cape",
         "A clear violet record spins under a gold-and-violet 999 with angel wings and a halo, music notes rising off "
         "it into the aurora, purple butterflies and pink roses round it.",
-        an_vinyl_outer, lining_hd("#3a1670", "#120626", "#b07aff"), ("#120626", "#b07aff", "#ff9ce8"), frametime=3)
+        an_vinyl_outer, frametime=4)
