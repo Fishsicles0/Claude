@@ -169,6 +169,11 @@ public class EvadeClientGameTest implements FabricClientGameTest {
             if (Boolean.getBoolean("evade.cosmeticsonly")) { CosmeticsTest.run(ctx, sp); return; } // only the cosmetics checks (with shots)
             if (Boolean.getBoolean("evade.guiplusonly")) { GuiPlusTest.run(ctx, sp); return; } // only the Dec 2026 GUI rounds (with shots)
             if (Boolean.getBoolean("evade.newmodsonly")) { NewModsTest.run(ctx, sp); return; } // only the Dec 2026 new mods (with shots)
+            if (Boolean.getBoolean("evade.snowonly")) { // the printer's snow/pickle/candle stacking only
+                sp.getServer().runCommand("fill 4 -61 4 60 -61 60 grass_block");
+                SchematicsTest.snow(ctx, sp);
+                return;
+            }
             if (Boolean.getBoolean("evade.schemonly")) { SchematicsTest.run(ctx, sp); return; } // only Schematics (with shots)
             MenuV3Test.run(ctx, sp); // the Evade hub, GUI 3.0 (-Devade.menuv3only=true: only this)
             GuiPlusTest.run(ctx, sp); // live HUD preview, menu undo / redo, Wardrobe search, Module List

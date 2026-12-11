@@ -67,10 +67,31 @@ public final class Printer {
     private static final Set<String> LOOSE_PROPERTIES = Set.of("distance", "persistent", "power", "moisture", "age", "stage",
             "north", "south", "east", "west", "up", "down", "waterlogged", "shape", "powered", "triggered", "lit",
             "occupied", "attached", "note", "instrument", "has_book", "open", "in_wall", "snowy", "enabled", "locked",
-            "has_record", "bottom", "unstable", "signal_fire", "candles", "pickles", "eggs", "layers", "charges",
+            "has_record", "bottom", "unstable", "signal_fire", "charges",
             "honey_level", "level", "berries", "bloom", "can_summon", "shrieking", "sculk_sensor_phase", "cracked",
-            "tip", "thickness", "hatch", "dusted", "flower_amount", "segment_amount", "leaf_litter", "hydration",
+            "tip", "thickness", "hatch", "dusted", "leaf_litter", "hydration",
             "natural", "creaking_heart_state", "copper_golem_pose", "tilt", "vertical_direction");
+
+    /**
+     * Counts you build up by clicking the same block again with the same item (snow layers, sea pickles, candles,
+     * turtle eggs, petals, leaf litter): compared exactly, and a block with fewer than the schematic wants gets
+     * another click on itself.
+     */
+    private static final Set<String> COUNT_PROPERTIES = Set.of("layers", "pickles", "candles", "eggs", "flower_amount", "segment_amount");
+
+    /** The block's stack count property (snow layers, pickles...), or null. */
+    static net.minecraft.world.level.block.state.properties.IntegerProperty countProperty(BlockState s) {
+        for (Property<?> p : s.getProperties())
+            if (p instanceof net.minecraft.world.level.block.state.properties.IntegerProperty ip && COUNT_PROPERTIES.contains(p.getName())) return ip;
+        return null;
+    }
+
+    /** {@code have} is the block {@code want} is made of, with fewer in the stack: one more click on it adds one. */
+    static boolean isStackFinish(BlockState want, BlockState have) {
+        if (want.getBlock() != have.getBlock()) return false;
+        var p = countProperty(want);
+        return p != null && have.hasProperty(p) && have.getValue(p) < want.getValue(p);
+    }
 
     /** Most blocks whose clicks are worked out per scan (keeps a scan well under a millisecond). */
     private static final int MAX_EVALUATED = 120;
@@ -304,7 +325,7 @@ public final class Printer {
                     if (!level.isLoaded(m)) continue;
                     BlockState have = level.getBlockState(m);
                     if (matches(want, have)) continue;
-                    boolean slabFinish = isSlabFinish(want, have);
+                    boolean slabFinish = isSlabFinish(want, have) || isStackFinish(want, have);
                     if (!slabFinish && !have.canBeReplaced()) continue; // a wrong block stays: the verifier shows it
                     if (!placeable(want, o)) continue;
                     Item item = want.getBlock().asItem();
@@ -335,7 +356,8 @@ public final class Printer {
         int evaluated = 0;
         for (Candidate c : list) {
             if (++evaluated > MAX_EVALUATED) break; // a huge open area: the rest waits for the next click
-            BlockHitResult hit = c.slabFinish ? slabHit(player, level, c.pos, c.have, c.want, eye, reachSq)
+            BlockHitResult hit = c.slabFinish ? (isStackFinish(c.want, c.have) ? stackHit(player, level, c.pos, c.have, c.item, eye, reachSq)
+                    : slabHit(player, level, c.pos, c.have, c.want, eye, reachSq))
                     : click(player, level, c.pos, c.want, c.item, eye, reachSq, true);
             if (hit != null) return new Target(c.pos, c.item, hit, hit.getLocation().distanceToSqr(eye));
         }
@@ -400,6 +422,36 @@ public final class Printer {
     }
 
     /**
+     * One more in a stack (a snow layer, a pickle, a candle): a click on the top of the block itself with the same
+     * item, from above, exactly as you'd add one by hand. Null if you can't see that top or it wouldn't add one.
+     */
+    private BlockHitResult stackHit(LocalPlayer player, ClientLevel level, BlockPos pos, BlockState have, Item item, Vec3 eye, double reachSq) {
+        var shape = have.getShape(level, pos);
+        double top = shape.isEmpty() ? 0.5 : shape.max(Direction.Axis.Y);
+        Vec3 at = new Vec3(pos.getX() + 0.5, pos.getY() + top, pos.getZ() + 0.5);
+        if (eye.y <= at.y || at.distanceToSqr(eye) > reachSq) return null;
+        if (rays >= MAX_RAYS) return null;
+        rays++;
+        if (!visible(player, level, eye, at, pos, Direction.UP)) return null;
+        BlockHitResult hit = new BlockHitResult(at, Direction.UP, pos, false);
+        var p = countProperty(have);
+        BlockState got = predict((BlockItem) item, new BlockPlaceContext(player, InteractionHand.MAIN_HAND, new ItemStack(item), hit), level, pos);
+        return got != null && got.getBlock() == have.getBlock() && got.hasProperty(p) && got.getValue(p) == have.getValue(p) + 1 ? hit : null;
+    }
+
+    /** The first of a stack (one snow layer, one pickle...): the rest go on with clicks on it. */
+    static boolean startOfStack(BlockState want, BlockState got) {
+        var p = countProperty(want);
+        if (p == null || got.getBlock() != want.getBlock() || got.getValue(p) > want.getValue(p)) return false;
+        return matches(want, got.setValue(p, want.getValue(p)));
+    }
+
+    /** Snow you can click on top of like a full block (8 layers): the next block goes above it. */
+    private static boolean fullSnow(BlockState n) {
+        return n.getBlock() instanceof net.minecraft.world.level.block.SnowLayerBlock && n.getValue(net.minecraft.world.level.block.SnowLayerBlock.LAYERS) == 8;
+    }
+
+    /**
      * The click that would place {@code want} at {@code pos} from where you stand and look, or null. With
      * {@code hints}, a block that only fails because you face the wrong way adds to {@link #faceHints}.
      */
@@ -411,7 +463,7 @@ public final class Printer {
         for (Direction d : Direction.values()) {
             BlockPos against = pos.relative(d);
             BlockState n = level.getBlockState(against);
-            if (n.canBeReplaced() || !n.getFluidState().isEmpty() && n.isAir()) continue;
+            if (n.canBeReplaced() && !fullSnow(n) || !n.getFluidState().isEmpty() && n.isAir()) continue;
             if (interactive(n) && !player.isShiftKeyDown()) continue; // clicking it would open or flip it
             Direction face = d.getOpposite();
             // The face's two in-plane axes (for a side face the second one is up, so its offsets pick the half).
@@ -429,7 +481,7 @@ public final class Printer {
                 if (!visible(player, level, eye, at, against, face)) continue;
                 BlockHitResult hit = new BlockHitResult(at, face, against, false);
                 BlockState got = predict(bi, new BlockPlaceContext(player, InteractionHand.MAIN_HAND, stack, hit), level, pos);
-                if (got != null && (matches(want, got) || halfOfDouble(want, got))) return hit;
+                if (got != null && (matches(want, got) || halfOfDouble(want, got) || startOfStack(want, got))) return hit;
                 if (hints && hintDir == null) {
                     for (Direction look : HORIZONTAL) {
                         BlockState g = predict(bi, new FacingContext(player, stack, hit, look), level, pos);

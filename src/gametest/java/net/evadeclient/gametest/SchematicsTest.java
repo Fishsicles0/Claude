@@ -145,6 +145,7 @@ public final class SchematicsTest {
             removeSniffer(ctx);
             printerRules(ctx);
             printer(ctx, sp);
+            snow(ctx, sp);
             printerFps(ctx, sp);
         } finally {
             removeSniffer(ctx);
@@ -1269,6 +1270,64 @@ public final class SchematicsTest {
         server.runCommand("gamemode creative @a");
         server.runCommand("clear @a");
         server.runCommand("fill 12 -60 12 30 -50 30 air");
+    }
+
+    /** Snow layers (and other thin, stackable blocks): placed, and stacked to the schematic's height. */
+    static void snow(ClientGameTestContext ctx, TestSingleplayerContext sp) {
+        var server = sp.getServer();
+        server.runCommand("fill 12 -60 12 30 -50 30 air");
+        server.runCommand("fill 12 -61 12 30 -61 30 grass_block");
+        server.runCommand("gamemode survival @a");
+        server.runCommand("clear @a");
+        server.runCommand("give @a snow 64");
+        server.runCommand("give @a sea_pickle 8");
+        server.runCommand("give @a candle 8");
+        server.runCommand("tp @a 19.5 -60 22.5 180 35");
+        ctx.waitTicks(10);
+        BlockState l1 = Blocks.SNOW.defaultBlockState();
+        BlockState l4 = l1.setValue(net.minecraft.world.level.block.SnowLayerBlock.LAYERS, 4);
+        BlockState l8 = l1.setValue(net.minecraft.world.level.block.SnowLayerBlock.LAYERS, 8);
+        BlockState l2 = l1.setValue(net.minecraft.world.level.block.SnowLayerBlock.LAYERS, 2);
+        BlockState p3 = Blocks.SEA_PICKLE.defaultBlockState().setValue(net.minecraft.world.level.block.SeaPickleBlock.PICKLES, 3).setValue(BlockStateProperties.WATERLOGGED, false);
+        BlockState c2 = Blocks.CANDLE.defaultBlockState().setValue(net.minecraft.world.level.block.CandleBlock.CANDLES, 2);
+        // x 18..22 on z 19, y -60 and -59: l1 | l4 | l8 under l2 | 3 pickles | 2 candles
+        BlockState[] pal = {null, Blocks.AIR.defaultBlockState(), l1, l4, l8, l2, p3, c2};
+        short[] b = new short[5 * 2 * 1];
+        // index = (y * sz + z) * sx + x
+        b[0] = 2; b[1] = 3; b[2] = 4; b[3] = 6; b[4] = 7;
+        b[5] = 1; b[6] = 1; b[7] = 5; b[8] = 1; b[9] = 1;
+        Schematic sch = new Schematic("snow", "Litematic", "test", 5, 2, 1, pal, b, 1, 0);
+        ctx.runOnClient(c -> {
+            mod().setEnabled(true);
+            mod().use(sch, TEST_PREFIX + "snow.litematic", new BlockPos(18, -60, 19));
+            for (Setting<?> st : mod().getSettings()) if (st.getName().equals("Layers")) ((ModeSetting) st).set("All");
+            for (Setting<?> st : mod().getSettings()) if (st.getName().equals("Blocks Per Second") && st instanceof net.evadeclient.setting.NumberSetting n) n.set(20.0);
+        });
+        setPrinter(ctx, true);
+        ctx.waitTicks(30);
+        String early = ctx.computeOnClient(c -> mod().printerStatus() + " / " + String.join("; ", mod().printer().hintLines()) + " / placed " + mod().printer().placedTotal());
+        ctx.waitTicks(90);
+        String got = ctx.computeOnClient(c -> {
+            StringBuilder sb = new StringBuilder();
+            for (int x = 18; x <= 22; x++) sb.append(c.level.getBlockState(new BlockPos(x, -60, 19))).append(' ');
+            sb.append("| top ").append(c.level.getBlockState(new BlockPos(20, -59, 19)));
+            return sb.toString();
+        });
+        String late = ctx.computeOnClient(c -> mod().printerStatus() + " / " + String.join("; ", mod().printer().hintLines()) + " / placed " + mod().printer().placedTotal());
+        EvadeClient.LOG.info("[gametest] SNOW early {} | late {} | world {}", early, late, got);
+        BlockState[] w = ctx.computeOnClient(c -> new BlockState[]{c.level.getBlockState(new BlockPos(18, -60, 19)), c.level.getBlockState(new BlockPos(19, -60, 19)),
+                c.level.getBlockState(new BlockPos(20, -60, 19)), c.level.getBlockState(new BlockPos(20, -59, 19)), c.level.getBlockState(new BlockPos(21, -60, 19)), c.level.getBlockState(new BlockPos(22, -60, 19))});
+        check(w[0].equals(l1) && w[1].equals(l4) && w[2].equals(l8) && w[3].equals(l2),
+                "Printer: places snow layers at the schematic's height (1, 4, 8 with 2 on top): " + got + " / " + late);
+        check(w[4].is(Blocks.SEA_PICKLE) && w[4].getValue(net.minecraft.world.level.block.SeaPickleBlock.PICKLES) == 3
+                        && w[5].is(Blocks.CANDLE) && w[5].getValue(net.minecraft.world.level.block.CandleBlock.CANDLES) == 2,
+                "Printer: stacks sea pickles and candles to the schematic's count: " + got);
+        boolean done = ctx.computeOnClient(c -> mod().verifyNow().count(SchematicVerifier.CORRECT) == 6);
+        check(done, "Schematics: the verifier counts the stacked snow, pickles and candles as right only at the full count");
+        setPrinter(ctx, false);
+        server.runCommand("fill 12 -60 12 30 -50 30 air");
+        server.runCommand("gamemode creative @a");
+        server.runCommand("clear @a");
     }
 
     private static void setFromInventory(ClientGameTestContext ctx, boolean on) {
