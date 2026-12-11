@@ -14,6 +14,10 @@ public final class WhatsNew {
     public record Release(String version, String date, String headline, List<String> points) {}
 
     public static final List<Release> RELEASES = List.of(
+            new Release("v3.8.5", "11 Dec 2026", "Evade 3.8.5: the printer builds snow to the right height, and a free Angel 999 Cape.", List.of(
+                    "The printer stacks snow layers, sea pickles and candles to the schematic's count",
+                    "Snow on top of snow is printed too",
+                    "New free cosmetic: the animated Angel 999 Cape")),
             new Release("v3.8.4", "11 Dec 2026", "Evade 3.8.4: the printer uses your whole inventory, and ghost blocks tell you what they are.", List.of(
                     "From Whole Inventory: the printer swaps blocks from your inventory into a free hotbar slot",
                     "Schematic Block Info: look at a ghost block to see its name, facing and how many you carry",

@@ -1,6 +1,19 @@
 {
- "version": "3.8.4",
+ "version": "3.8.5",
  "entries": [
+  {
+   "id": "v3.8.5",
+   "title": "Evade 3.8.5",
+   "date": "2026-12-11",
+   "dateText": "11 Dec 2026",
+   "summary": "The schematic printer builds snow and other stacked blocks to the right height, and there's a new free cape.",
+   "items": [
+    "Snow layers: the printer used to stop at one layer of snow, so deeper snow and snow stacked on snow stayed missing. It now places the first layer and clicks the top of that snow to add layers until it matches the schematic, and snow goes on top of full snow too.",
+    "Other stacks: sea pickles, candles, turtle eggs, pink petals and leaf litter are printed to the schematic's count as well.",
+    "Angel 999 Cape: a new free animated cape, a gold-and-violet 999 with angel wings and a halo on a starry night."
+   ],
+   "url": "https://evadeclient.com/changelog#v3.8.5"
+  },
   {
    "id": "v3.8.4",
    "title": "Evade 3.8.4",
@@ -74,26 +87,6 @@
     "Evade Clips 1.4.0: pause and resume a recording (Shift+F9), a full disk never ruins a recording, the Record page shows live capture health, Shrink uses AV1 when your graphics card has it, automatic clips can get an edit preset as they're saved, and an optional recap video of your session. Fixed a rare bug where a recording repeated a second of footage."
    ],
    "url": "https://evadeclient.com/changelog#v3.8.0"
-  },
-  {
-   "id": "v3.7.0",
-   "title": "Evade 3.7.0",
-   "date": "2026-12-09",
-   "dateText": "9 Dec 2026",
-   "summary": "Chat search, exact schematic placement, an injection guard and easier settings. Comes with Evade Launcher 2.15.0.",
-   "items": [
-    "Chat search: press Ctrl+F in chat and only the messages containing what you type stay on screen. Esc brings back the message you were writing.",
-    "Schematics: type exact X, Y and Z, turn in exact 90° steps with undo and redo, and see a whole big build at once without lag. A redesigned screen and Materials HUD show a map of the build and what's left. On servers that allow it, a printer places blocks for you at a normal pace, from your hotbar, facing the real way; it's off by default and blocked on servers that don't allow it. A Printer HUD card shows what it's doing, chests get Fill and Hotbar buttons for your build's blocks, bubble columns no longer count as wrong blocks, and old MCEdit .schematic files load too.",
-    "Injection guard: if a cheat tool injects into the game or a cheat client is loaded, Evade closes the game and servers running Evade's plugin are told. Every launcher profile now blocks attach tools too.",
-    "Easier settings: long pages open on the main settings, with the rest under Advanced (which says how many you've changed). Dragging a slider on a visual mod or Zoom fades the menu so you see the game change. Key rows line up.",
-    "Easier to read: every menu text meets a 4.5:1 contrast floor (7:1 with High Contrast), and notifications stay sharp at any HUD size.",
-    "Mod list and profiles: filter All, On, Off or Pinned; profile cards show a small picture of their HUD and a one-line summary; notifications sit at the bottom of the open menu.",
-    "HUD: new installs start without the Direction strip (Coordinates already shows your heading), and the HUD editor has a Size row to scale a widget in 10% steps.",
-    "Capes: capes swing like the normal Minecraft cape again, and the new all-black SMLS Cape (now with sharper letters and more glow) is free in the Wardrobe.",
-    "Removed: the Auto Clicker. Old settings files that mention it still load.",
-    "Launcher 2.15.0: a Repair button on each instance downloads Evade's files again on the next Play and checks each one; your worlds, settings and own mods stay. Cosmetics item pages show full-size, sharp previews instead of stretched small ones."
-   ],
-   "url": "https://evadeclient.com/changelog#v3.7.0"
   }
  ]
 }
