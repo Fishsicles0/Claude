@@ -4177,6 +4177,32 @@
    }
   },
   {
+   "id": "angel_999_cape",
+   "name": "Angel 999 Cape",
+   "slot": "CAPE",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "A gold-and-violet 999 with angel wings and a halo on a starry violet night: the wings beat, the halo floats, butterflies flap among the roses and glowing motes drift up into the stars.",
+   "assets": {
+    "files": {
+     "item.json": "c944e378ae396b10228f8739c751a36a8e115213729e6f084e398d0351044e9c",
+     "model.json": "71daf6c85e2ba3ea9b28e5103a8c7f17a7f29e74a58cad1b42043737bfea6b91",
+     "texture.png": "d7bde59cdb844bb9d82ab1fd14b9e43b6b9f90930d0e3748a1df7fd4e2a9154c",
+     "emissive.png": "83bfaee0be669939947d2146a836ba91c2afaed982ddf8e15613af548bc737d5",
+     "thumb.png": "87bc830c9f8de92929e1880a3ac81c5809c7086c1aa6c84715e803cadb7b033a"
+    }
+   },
+   "thumbAnim": {
+    "file": "thumb-anim.png",
+    "size": 512,
+    "sha256": "9b4dc8b4d747f43f6820fc90ec62d042e98e3271536ee89587050a7c2730aab6"
+   }
+  },
+  {
    "id": "blaze_wings",
    "name": "Blaze Wings",
    "slot": "WINGS",
