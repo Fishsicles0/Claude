@@ -18,6 +18,8 @@ final class StartupChecks {
 
     /** What's new in this launcher version (newest first; shown once after an update). */
     static final String[][] WHATS_NEW = {
+            {"Play, fixed", "Play never opens a folder window: it finds the Xbox app's Minecraft Launcher, or tells you to get it, and names Lunar, Badlion or Feather if one is open."},
+            {"Printer upgrades", "The schematic printer takes blocks from your whole inventory, and looking at a ghost block tells you what it is."},
             {"Evade 3.8", "Settings history with undo, FPS Doctor, profile compare and faster frames in busy scenes."},
             {"Pause downloads", "Pause and resume big downloads; a dropped connection picks up where it stopped."},
             {"Evade Clips 1.4", "Pause a recording, see live capture health, auto-edited clips and a session recap."},

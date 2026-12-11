@@ -14,6 +14,10 @@ public final class WhatsNew {
     public record Release(String version, String date, String headline, List<String> points) {}
 
     public static final List<Release> RELEASES = List.of(
+            new Release("v3.8.4", "11 Dec 2026", "Evade 3.8.4: the printer uses your whole inventory, and ghost blocks tell you what they are.", List.of(
+                    "From Whole Inventory: the printer swaps blocks from your inventory into a free hotbar slot",
+                    "Schematic Block Info: look at a ghost block to see its name, facing and how many you carry",
+                    "Launcher 2.16.1: Play never opens a folder window when the Minecraft Launcher is missing")),
             new Release("v3.8.3", "10 Dec 2026", "Evade 3.8.3: schematic pastes on servers keep working after you join.", List.of(
                     "Fixed: on servers that allow it, Paste no longer says singleplayer only a few seconds after joining",
                     "Pressing Paste asks the server again if it hasn't answered yet",

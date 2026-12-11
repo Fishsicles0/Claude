@@ -1,17 +1,17 @@
 {
-  "version": "3.8.3",
+  "version": "3.8.4",
   "minecraft": "1.21.11",
   "loader": "Fabric",
   "file": "downloads/evade-client-latest.jar",
-  "size": "15639 KB",
-  "sha256": "b775f4c54667bfc9728f0b09beb74d5823d74b879f5e3e08bc2d38a5d962bb94",
+  "size": "15647 KB",
+  "sha256": "7b6406a401b2608e5a8a3d92300cb0310ff5929ba42282c3a3257597d9558113",
   "versions": {
-    "26.3": { "version": "3.8.3", "file": "downloads/evade-client-26.3-latest.jar", "size": "15655 KB", "sha256": "ad14a486f906fcb8bde15c747ff52a7b4c1273abd4f149abe502a0a57fdf13c6" }
+    "26.3": { "version": "3.8.4", "file": "downloads/evade-client-26.3-latest.jar", "size": "15663 KB", "sha256": "65d0b6c68aa0c4779ff3548faa47a976fbfacfff449817ad3cef708c8110f0bf" }
   },
   "installer": {
-    "version": "2.16.0",
-    "windows": { "file": "downloads/Evade-Installer.exe", "size": "8247 KB", "sha256": "d639ebea216511c842b28b1e044dd569b010d97e363e9b2fffd3afdd1e93ee3a" },
-    "jar": { "file": "downloads/EvadeInstaller.jar", "size": "8134 KB", "sha256": "4a6f1c85b2c003960a16dec0af05f4f535de7434c8be8f02eb315b80acd498e6" }
+    "version": "2.16.1",
+    "windows": { "file": "downloads/Evade-Installer.exe", "size": "8249 KB", "sha256": "9eae4527a40933f936d8dd52cb1c28c420989a5da37005788cbce3d2bd2836dd" },
+    "jar": { "file": "downloads/EvadeInstaller.jar", "size": "8136 KB", "sha256": "60246cd1389dbd712a62e3820d4a65feddad7a104bf64bcec32660fa1e5246fb" }
   },
   "clips": {
     "version": "1.4.0",
@@ -24,5 +24,5 @@
     "evade": { "file": "downloads/EvadeShaders.zip", "version": "2.1", "size": "54 KB", "sha256": "d70ba3647053dceeb6665c7569920c5abd7988a65e6cdcf4b7de1924a061bd6a" }
   },
   "testedMods": {"1.21.11": {"badoptimizations": "2.4.1", "cloth-config": "21.11.153+fabric", "entityculling": "1.12.2", "fast-ip-ping": "v1.0.12-mc1.21.11-fabric", "fastquit": "3.1.3+mc1.21.11", "ferrite-core": "8.2.0-fabric", "immediatelyfast": "1.14.3+1.21.11-fabric", "iris": "1.10.8+1.21.11-fabric", "krypton": "0.2.10", "lithium": "mc1.21.11-0.21.4-fabric", "moreculling": "1.6.2", "simple-voice-chat": "fabric-1.21.11-2.6.22", "sodium": "mc1.21.11-0.8.14-fabric", "sodium-extra": "mc1.21.11-0.9.5+fabric"}, "26.3": {"badoptimizations": "3.0.1", "cloth-config": "26.3.161+fabric", "entityculling": "1.12.2", "fast-ip-ping": "v1.0.12-mc26.3", "fastquit": "3.1.5+mc26.2", "ferrite-core": "9.0.0-fabric", "immediatelyfast": "1.17.1+26.3-fabric", "iris": "1.12.3+26.3-fabric", "krypton": "0.3.2", "lithium": "mc26.3-0.26.6-fabric", "moreculling": "1.9.2", "simple-voice-chat": "fabric-2.6.27+26.3", "sodium": "mc26.3-0.9.3-fabric", "sodium-extra": "mc26.3-0.9.6+fabric"}},
-  "date": "2026-12-10"
+  "date": "2026-12-11"
 }
