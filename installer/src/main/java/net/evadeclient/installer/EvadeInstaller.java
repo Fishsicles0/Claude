@@ -138,13 +138,62 @@ public final class EvadeInstaller {
         return true;
     }
 
+    /** The Microsoft Store / Xbox app Minecraft Launcher's app id (package family + app). */
+    static final String STORE_LAUNCHER_PACKAGE = "Microsoft.4297127D64EC6_8wekyb3d8bbwe";
+    static final String STORE_LAUNCHER_APP = "shell:AppsFolder\\" + STORE_LAUNCHER_PACKAGE + "!Minecraft";
+
+    /**
+     * Every Minecraft Launcher .exe that exists on this Windows PC, most usual first: the minecraft.net installer
+     * (per-user and Program Files), then the Xbox app's install on any drive (X:\\XboxGames\\Minecraft Launcher).
+     */
+    static List<String> windowsLauncherExes() {
+        List<String> found = new ArrayList<>();
+        java.util.function.Consumer<String> add = p -> { if (p != null && new File(p).isFile() && !found.contains(p)) found.add(p); };
+        String local = System.getenv("LOCALAPPDATA"), pf86 = System.getenv("ProgramFiles(x86)"), pf = System.getenv("ProgramFiles");
+        if (local != null) add.accept(local + "\\Programs\\Minecraft Launcher\\MinecraftLauncher.exe");
+        if (pf86 != null) add.accept(pf86 + "\\Minecraft Launcher\\MinecraftLauncher.exe");
+        if (pf != null) add.accept(pf + "\\Minecraft Launcher\\MinecraftLauncher.exe");
+        File[] roots = File.listRoots();
+        if (roots != null) for (File r : roots) {
+            String base = r.getPath() + "XboxGames\\Minecraft Launcher\\";
+            add.accept(base + "Content\\Minecraft.exe");
+            add.accept(base + "Content\\MinecraftLauncher.exe");
+        }
+        return found;
+    }
+
+    /** Whether the Microsoft Store / Xbox app Minecraft Launcher package is installed for this Windows user. */
+    static boolean storeLauncherInstalled() {
+        String local = System.getenv("LOCALAPPDATA");
+        if (local != null && new File(local + "\\Packages\\" + STORE_LAUNCHER_PACKAGE).isDirectory()) return true;
+        // Installed but never opened yet: the Packages folder only appears after the first start, so ask Windows.
+        File out = null;
+        try {
+            out = File.createTempFile("evade-appx", ".txt");
+            Process p = new ProcessBuilder("powershell.exe", "-NoProfile", "-NonInteractive", "-Command",
+                    "(Get-AppxPackage -Name Microsoft.4297127D64EC6).PackageFamilyName")
+                    .redirectErrorStream(true).redirectOutput(out).start();
+            p.getOutputStream().close();
+            // A file, not a pipe, so a stuck PowerShell can't hang Play past the timeout.
+            if (!p.waitFor(10, TimeUnit.SECONDS)) { p.destroyForcibly(); return false; }
+            return java.nio.file.Files.readString(out.toPath(), java.nio.charset.StandardCharsets.ISO_8859_1).contains(STORE_LAUNCHER_PACKAGE);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return false;
+        } catch (Exception e) {
+            return false;
+        } finally {
+            if (out != null) out.delete();
+        }
+    }
+
     static boolean openLauncher() {
         List<List<String>> attempts = new ArrayList<>();
         if (OS.contains("win")) {
-            String local = System.getenv("LOCALAPPDATA"), pf86 = System.getenv("ProgramFiles(x86)");
-            if (local != null) attempts.add(List.of(local + "\\Programs\\Minecraft Launcher\\MinecraftLauncher.exe"));
-            if (pf86 != null) attempts.add(List.of(pf86 + "\\Minecraft Launcher\\MinecraftLauncher.exe"));
-            attempts.add(List.of("explorer.exe", "shell:AppsFolder\\Microsoft.4297127D64EC6_8wekyb3d8bbwe!Minecraft"));
+            for (String exe : windowsLauncherExes()) attempts.add(List.of(exe));
+            // explorer.exe opens a plain folder window (Documents / This PC) when the shell:AppsFolder app isn't
+            // installed, and it never reports that as a failure: only use it once the Store package is really there.
+            if (storeLauncherInstalled()) attempts.add(List.of("explorer.exe", STORE_LAUNCHER_APP));
         } else if (OS.contains("mac")) {
             attempts.add(List.of("open", "-a", "Minecraft"));
         } else {

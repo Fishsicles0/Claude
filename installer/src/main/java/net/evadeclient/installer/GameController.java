@@ -176,6 +176,8 @@ final class GameController implements GamePages.Actions {
             boolean mc = other == null && now - launched > ProfileCheck.NO_BEAT_MS && ProfileCheck.minecraftRunning();
             why = ProfileCheck.verdict(s, sel.dir, launched, now, other, mc);
         }
+        // The game that moved .minecraft's log may be another client's (Lunar etc.), not a Minecraft Launcher profile.
+        String client = why != null && !ok ? ProfileCheck.otherClientRunning() : null;
         List<Path> old = why != null ? ProfileCheck.oldEvadeJars(settings.minecraftDir()) : null;
         String w = why;
         ui(() -> {
@@ -184,10 +186,16 @@ final class GameController implements GamePages.Actions {
                 return;
             }
             if (pages.wrongProfile == null) {
-                view.notice("Minecraft started a different profile", "Pick “" + sel.profileName() + "” in the Minecraft Launcher", true);
-                notifyOs("Minecraft started a different profile", "Pick “" + sel.profileName() + "” in the Minecraft Launcher, then press Play.");
+                if (client != null) {
+                    view.notice(client + " is running, not Evade", "Close " + client + ", then press Play here", true);
+                    notifyOs(client + " is running, not Evade", "Close " + client + ", then press Play in the Evade Launcher.");
+                } else {
+                    view.notice("Minecraft started a different profile", "Pick “" + sel.profileName() + "” in the Minecraft Launcher", true);
+                    notifyOs("Minecraft started a different profile", "Pick “" + sel.profileName() + "” in the Minecraft Launcher, then press Play.");
+                }
             }
             pages.wrongProfile = w;
+            pages.wrongClient = client;
             pages.wrongInstance = sel;
             pages.oldJars = old;
             if (view.play == LauncherView.Play.LAUNCHED) view.play = LauncherView.Play.IDLE;

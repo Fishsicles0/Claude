@@ -67,6 +67,11 @@ final class GameShots {
         gp.wrongInstance = main;
         gp.oldJars = List.of(Path.of("C:/Users/Player/AppData/Roaming/.minecraft/mods/evade-client-1.4.0.jar"));
         save(v, out, "35b-home-wrong-profile");
+        gp.wrongClient = "Lunar Client";
+        gp.oldJars = List.of();
+        gp.wrongProfile = "A game started in .minecraft instead.";
+        save(v, out, "35c-home-other-client");
+        gp.wrongClient = null;
         gp.wrongProfile = null;
 
         // ---- the Game page

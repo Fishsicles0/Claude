@@ -62,6 +62,30 @@ final class ProfileCheck {
     }
 
     /**
+     * Another PvP client's own game running (it writes .minecraft/logs too, which would otherwise read as "the
+     * Minecraft Launcher started a different profile"). The client's name, or null.
+     */
+    static String otherClientRunning() {
+        try {
+            return ProcessHandle.allProcesses().map(p -> {
+                ProcessHandle.Info in = p.info();
+                return otherClientName(in.commandLine().orElse(in.command().orElse("")));
+            }).filter(n -> n != null).findFirst().orElse(null);
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
+
+    /** Which other client a process command line belongs to (only its game or launcher), else null. */
+    static String otherClientName(String commandLine) {
+        String c = commandLine.toLowerCase(Locale.ROOT);
+        if (c.contains(".lunarclient") || c.contains("lunar client") || c.contains("lunarclient")) return "Lunar Client";
+        if (c.contains("badlion")) return "Badlion Client";
+        if (c.contains("feather launcher") || c.contains("feather client") || c.contains(".feather") || c.contains("\\feather\\")) return "Feather Client";
+        return null;
+    }
+
+    /**
      * A game folder other than {@code selected} whose log was written after {@code since}: the normal .minecraft or
      * another instance. Null when there's none.
      */

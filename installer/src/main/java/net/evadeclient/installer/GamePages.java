@@ -90,6 +90,8 @@ final class GamePages {
     final Map<String, Info> info = new HashMap<>();
     /** After Play the Minecraft Launcher started another profile: why (null: it didn't), and for which instance. */
     String wrongProfile;
+    /** Set when the game that started instead is another client's (e.g. "Lunar Client"), not a launcher profile. */
+    String wrongClient;
     Launcher.Instance wrongInstance;
     /** Old one-file Evade jars in the normal .minecraft/mods (null or empty: none). */
     List<Path> oldJars;
@@ -952,13 +954,16 @@ final class GamePages {
         v.spaced(g, "THIS ISN'T " + wrongInstance.name.toUpperCase() + " RUNNING", ix + 54, y + 34, 1.2f);
         g.setFont(v.interBold.deriveFont(16f));
         g.setColor(TEXT);
-        g.drawString("Minecraft started a different profile", ix + 54, y + 56);
+        g.drawString(wrongClient != null ? wrongClient + " is running, not Evade" : "Minecraft started a different profile", ix + 54, y + 56);
         v.iconButton(g, "gp-wrong-x", x + w - 24 - 28, y + 20, 28, "close-x", false);
         name("gp-wrong-x", "Dismiss");
         g.setFont(v.inter.deriveFont(12.5f));
         g.setColor(DIM);
         boolean old = oldJars != null && !oldJars.isEmpty();
-        String body = "In the Minecraft Launcher, pick “" + wrongInstance.profileName() + "” in the list next to Play, then press Play. "
+        String body = wrongClient != null
+                ? "Close " + wrongClient + " and its game first. Evade starts through the official Minecraft Launcher (minecraft.net), "
+                + "so that has to be installed and signed in. Then press Retry." + (old ? " Your normal .minecraft/mods also has an old Evade (" + oldJars.get(0).getFileName() + ")." : "")
+                : "In the Minecraft Launcher, pick “" + wrongInstance.profileName() + "” in the list next to Play, then press Play. "
                 + wrongProfile + (old ? " Your normal .minecraft/mods also has an old Evade (" + oldJars.get(0).getFileName() + ")." : "");
         int ly = y + 86;
         for (String l : LauncherView.wrapLines(g, body, iw - 360, 3)) { g.drawString(l, ix, ly); ly += 18; }

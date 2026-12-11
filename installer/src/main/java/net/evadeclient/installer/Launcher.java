@@ -479,11 +479,10 @@ final class Launcher {
     static boolean officialLauncherFound() {
         String os = System.getProperty("os.name", "").toLowerCase(Locale.ROOT);
         if (os.contains("win")) {
-            String local = System.getenv("LOCALAPPDATA"), pf86 = System.getenv("ProgramFiles(x86)");
-            if (local != null && Files.exists(Paths.get(local, "Programs", "Minecraft Launcher", "MinecraftLauncher.exe"))) return true;
-            if (pf86 != null && Files.exists(Paths.get(pf86, "Minecraft Launcher", "MinecraftLauncher.exe"))) return true;
+            if (!EvadeInstaller.windowsLauncherExes().isEmpty()) return true;
             // The Microsoft Store / Xbox app version keeps its data here.
-            return local != null && Files.isDirectory(Paths.get(local, "Packages", "Microsoft.4297127D64EC6_8wekyb3d8bbwe"));
+            String local = System.getenv("LOCALAPPDATA");
+            return local != null && Files.isDirectory(Paths.get(local, "Packages", EvadeInstaller.STORE_LAUNCHER_PACKAGE));
         }
         if (os.contains("mac")) {
             return Files.exists(Paths.get("/Applications/Minecraft.app"))
