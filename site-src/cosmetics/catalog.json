@@ -4203,6 +4203,110 @@
    }
   },
   {
+   "id": "angel_skyline_cape",
+   "name": "Angel Skyline Cape",
+   "slot": "CAPE",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "A hooded listener sits on a violet cloud above a city by the lake while a gold-and-violet 999 with angel wings and a halo fills the night sky, beside a broken-heart constellation, purple butterflies and pink roses.",
+   "assets": {
+    "files": {
+     "item.json": "3d13ad8437551448ecb28d6f31875c8bec5d3222d649019839de4d0e6478d242",
+     "model.json": "71daf6c85e2ba3ea9b28e5103a8c7f17a7f29e74a58cad1b42043737bfea6b91",
+     "texture.png": "558b3c064270750ade79d4e47adaf6883ea10dfb7eb8fab68022a433984fd447",
+     "emissive.png": "99a2eed84d77b15556c1355525e26b551aaafeaa960a67f09b0a7ecc9a438089",
+     "thumb.png": "f5b016a83e0785171095c6b899b8dd54ef1e1a33839515a4a582b7f2d3a62a84"
+    }
+   },
+   "thumbAnim": {
+    "file": "thumb-anim.png",
+    "size": 512,
+    "sha256": "982c44cdbf7d7134fee717aaf736b4d555b5ac134399b65bd85194c60c93c90b"
+   }
+  },
+  {
+   "id": "angel_drift_cape",
+   "name": "Angel Drift Cape",
+   "slot": "CAPE",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "The road to the giant moon at night: a blue car drifts round the bend in moonlit smoke that writes 999 across the sky, where it becomes a gold-and-violet 999 with angel wings and a halo, then breaks into purple butterflies.",
+   "assets": {
+    "files": {
+     "item.json": "1e65beaf8bdd7daf029b3c2a93ddb9eb38eed3744af80ec788096c806aaf3c89",
+     "model.json": "39fdebe1e11c0cdc9da930e230f328bf6ee9f031673d872f9712428258b01b5d",
+     "texture.png": "308cc924f5d0db27cd3b9e4759ceae403700d53cb5da2500833bd4d9ef718f41",
+     "emissive.png": "152ffa86957c2064a6fe8f945e6913990969a5c2b7400baca85692f2a177f5b4",
+     "thumb.png": "67ba41d38e37456cf3ab0767649ca5f6b7545bd12ae2aa56f6dc9da69877bc7a"
+    }
+   },
+   "thumbAnim": {
+    "file": "thumb-anim.png",
+    "size": 512,
+    "sha256": "100d158c7b62eab547ef86ec46a947834a581c69a1824243466fd4fe9be1fb05"
+   }
+  },
+  {
+   "id": "angel_heart_cape",
+   "name": "Angel Heart Cape",
+   "slot": "CAPE",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "A pixel heart between angel wings under a gold halo breaks and mends with a flash of light, a gold-and-violet 999 shining below, purple butterflies and pink roses round it on a starry violet night.",
+   "assets": {
+    "files": {
+     "item.json": "06b7535476ab9bbab346efd04d9b25b9f6ac7a787da6db6f1d67eda89f34d117",
+     "model.json": "39fdebe1e11c0cdc9da930e230f328bf6ee9f031673d872f9712428258b01b5d",
+     "texture.png": "7c3a4ac18ab3199ebe1d7fa2388dbbb069a922fa9e0368a4d304537abd387e51",
+     "emissive.png": "9ef50d47b7dfe3e1ca87b1426059eb2dafe4cfdfe56ba32c8d005d98f67906df",
+     "thumb.png": "1835ca34bc29f84e9ab2e9bbd797dc0d892eba90be889d2609a4eb80560f47d3"
+    }
+   },
+   "thumbAnim": {
+    "file": "thumb-anim.png",
+    "size": 512,
+    "sha256": "b3adebd90c98ecdc3a4ef686d145ff9bb2f8c1dbff9527944a3a2a676df9db77"
+   }
+  },
+  {
+   "id": "angel_vinyl_cape",
+   "name": "Angel Vinyl Cape",
+   "slot": "CAPE",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": null,
+   "colourable": false,
+   "defaultColor": null,
+   "description": "A clear violet record spins under a gold-and-violet 999 with angel wings and a halo, music notes rising off it into the aurora, purple butterflies and pink roses round it.",
+   "assets": {
+    "files": {
+     "item.json": "18dbd728c8ff660be8a0c27158fa0f7e0ee7efb94cd2e273b3018d9d3cad7734",
+     "model.json": "39fdebe1e11c0cdc9da930e230f328bf6ee9f031673d872f9712428258b01b5d",
+     "texture.png": "243482dcb9b73d5fceee645e3c4aaef0cfa81befc0d3d80eebb30d8a54d46c71",
+     "emissive.png": "61d613a5b707f5e583626e7028e4c0bc6e5cb85d5ab459a6df9a2ddad396e94f",
+     "thumb.png": "7332fb7a2793a0f452d6fc42af14d4b14f2081e684f1e64cde91d4cb0c20bcb5"
+    }
+   },
+   "thumbAnim": {
+    "file": "thumb-anim.png",
+    "size": 512,
+    "sha256": "c4705d6d0ca31f7f52fce0b00d60d5e701b4add9db5e19fc7a16f5435f3271d0"
+   }
+  },
+  {
    "id": "blaze_wings",
    "name": "Blaze Wings",
    "slot": "WINGS",

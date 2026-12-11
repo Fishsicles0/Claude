@@ -1,0 +1,38 @@
+{
+ "id": "angel_drift_cape",
+ "name": "Angel Drift Cape",
+ "slot": "CAPE",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "The road to the giant moon at night: a blue car drifts round the bend in moonlit smoke that writes 999 across the sky, where it becomes a gold-and-violet 999 with angel wings and a halo, then breaks into purple butterflies.",
+ "physics": {
+  "stiffness": 0.5,
+  "lift": 1.0,
+  "sway": 1.0
+ },
+ "animation": {
+  "frames": 16,
+  "frametime": 5,
+  "interpolate": true,
+  "order": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15
+  ]
+ }
+}

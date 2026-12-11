@@ -1,0 +1,34 @@
+{
+ "id": "angel_skyline_cape",
+ "name": "Angel Skyline Cape",
+ "slot": "CAPE",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "A hooded listener sits on a violet cloud above a city by the lake while a gold-and-violet 999 with angel wings and a halo fills the night sky, beside a broken-heart constellation, purple butterflies and pink roses.",
+ "physics": {
+  "stiffness": 0.5,
+  "lift": 1.0,
+  "sway": 1.0
+ },
+ "animation": {
+  "frames": 12,
+  "frametime": 5,
+  "interpolate": true,
+  "order": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11
+  ]
+ }
+}

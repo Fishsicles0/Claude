@@ -1,0 +1,38 @@
+{
+ "id": "angel_vinyl_cape",
+ "name": "Angel Vinyl Cape",
+ "slot": "CAPE",
+ "rarity": "SPECIAL",
+ "colourable": false,
+ "defaultColor": null,
+ "partner": null,
+ "description": "A clear violet record spins under a gold-and-violet 999 with angel wings and a halo, music notes rising off it into the aurora, purple butterflies and pink roses round it.",
+ "physics": {
+  "stiffness": 0.5,
+  "lift": 1.0,
+  "sway": 1.0
+ },
+ "animation": {
+  "frames": 16,
+  "frametime": 3,
+  "interpolate": true,
+  "order": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15
+  ]
+ }
+}

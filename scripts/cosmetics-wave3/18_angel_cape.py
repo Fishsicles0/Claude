@@ -122,8 +122,9 @@ def ag_static():
     return s
 
 
-def ag_wings(s, t):
-    """The painting with both wings turned by the beat at time t (the tips most, the roots not at all)."""
+def ag_wings(s, t, img=None):
+    """The painting (or `img`, the same size) with both wings turned by the beat at time t (the tips most, the roots
+    not at all)."""
     th = AG_FLAP * math.sin(math.tau * t)
     X, Y = s["X"], s["Y"]
     phi = th * s["wl"] - th * s["wr"]
@@ -133,7 +134,7 @@ def ag_wings(s, t):
     dx, dy = X - rx, Y - ry
     sx = rx + dx * c - dy * sn - 0.5
     sy = ry + dx * sn + dy * c - 0.5
-    return ag_sample(s["plate"], sx, sy)
+    return ag_sample(s["plate"] if img is None else img, sx, sy)
 
 
 def ag_sprite_layer(name, pos, dx, dy, tilt, open_):
@@ -275,3 +276,185 @@ tr_item("angel_999_cape", "Angel 999 Cape",
         _ag_painter, lining_hd("#3a1670", "#120626", "#b07aff"), list(range(AG_FRAMES)), frames=AG_FRAMES,
         scale=AG_SCALE, frametime=5, interpolate=True)
 ITEMS[-1]["full_colour"] = True
+
+
+# ---------------------------------------------------------------------------------------------- the Angel look, shared
+# The other 999 capes (Nines Forever, 999) are drawn in this cape's style: they use these to lift the owner's own
+# wings, 999, halo, butterflies, roses and moon out of the painting and place them in their own scenes.
+
+def ag_emblem(t, subs=4, digits=True):
+    """The wings (beating), the 999 (light sweep, breathing glow) and the halo (floating, glint) on their own, at time t:
+    colour (h, w, 3), coverage (h, w) and glow (h, w), painting-sized (640 x 1024 painting px). Averaged over the
+    frame's slice of time like the cape itself, so the game's frame blend reads as one motion."""
+    s = ag_static()
+    X, Y = s["X"], s["Y"]
+    if "emat" not in s:
+        lum = s["lum"]
+        zone = np.maximum.reduce([ag_box(X, Y, 0, 165, 300, 600, 8), ag_box(X, Y, 350, 150, 640, 600, 8),
+                                  ag_box(X, Y, 180, 330, 495, 700, 6)])
+        notstar = 1 - np.clip(s["star"] * 3, 0, 1) * (1 - ag_box(X, Y, 180, 330, 495, 700, 6))
+        m = np.clip((lum - 0.36) / 0.14, 0, 1) * zone * notstar
+        s["emat"] = np.clip(ag_blur(m, 1) * 1.15, 0, 1)
+        s["eimg"] = np.concatenate([s["plate"], s["emat"][..., None]], -1)
+        nd = s["emat"] * (1 - ag_box(X, Y, 262, 340, 398, 528, 3)) * (1 - ag_box(X, Y, 170, 492, 490, 704, 4))
+        s["eimg_nd"] = np.concatenate([s["plate"], nd[..., None]], -1)
+    step = 1.0 / AG_FRAMES
+    qs = [(q + 0.5) / subs - 0.5 for q in range(subs)]
+    acc = np.zeros((AG_H, AG_W, 4), np.float32)
+    for q in qs:
+        w = ag_wings(s, t + q * step, s["eimg"] if digits else s["eimg_nd"])
+        w[..., :3] *= w[..., 3:]
+        acc += w
+    acc /= len(qs)
+    a = acc[..., 3]
+    rgb = acc[..., :3] / np.maximum(a[..., None], 1e-4)
+    em = s["wings"] * 0.3 * a
+    br = 0.5 + 0.5 * math.sin(math.tau * t)
+    g = s["glyph"]
+    u = (X * 0.8 + Y * 0.6)
+    centre = 330 + ((t % 1.0) * 1.5 - 0.25) * (870 - 330)
+    band = np.exp(-((u - centre) / 55.0) ** 2)
+    rgb = rgb + (g * (0.07 * br + 0.32 * band))[..., None] * np.array([1.0, 0.95, 0.9], np.float32)
+    if not digits:
+        g = g * 0
+    em = np.maximum(em, g * (0.55 + 0.2 * br) * a)
+    hl = np.zeros((AG_H, AG_W, 4), np.float32)
+    for q in qs:
+        hl += ag_sprite_layer("halo", (222, 245), 0, -4.0 * math.sin(math.tau * (t + q * step)), 0.0, 1.0)
+    hl /= len(qs)
+    ha = hl[..., 3]
+    ang = math.tau * t
+    gx, gy = 322 + 92 * math.cos(ang), 273 - 4.0 * math.sin(math.tau * t) + 26 * math.sin(ang)
+    glint = np.exp(-((X - gx) ** 2 + (Y - gy) ** 2) / (2 * 16.0 ** 2)) * ha
+    hcol = np.clip(hl[..., :3] * (1.0 + 0.12 * br) + glint[..., None] * 0.55, 0, 1.4)
+    rgb = rgb * (1 - ha[..., None]) + hcol * ha[..., None]
+    a = a + ha * (1 - a)
+    em = np.maximum(em, ha * (0.75 + 0.2 * br))
+    return rgb, a, em
+
+
+def ag_place(rgb, glow, X, Y, S, lay_rgb, lay_a, lay_em, src_c, dst_c, k, glow_col="#c8a0ff", halo=0.0):
+    """Puts a painting-sized layer (or a sprite) on a canvas: the source point src_c (painting px) lands on dst_c
+    (design units), each source px k design units big. X, Y are the canvas texel grids, S texels per design unit.
+    halo adds a soft violet bloom round it on the canvas."""
+    h, w = lay_a.shape
+    x0 = dst_c[0] - src_c[0] * k
+    y0 = dst_c[1] - src_c[1] * k
+    hh, ww = X.shape
+    pad = 12 if halo else 1
+    a_, b_ = max(0, int((y0 - pad) * S)), min(hh, int((y0 + h * k + pad) * S) + 1)
+    c_, d_ = max(0, int((x0 - pad) * S)), min(ww, int((x0 + w * k + pad) * S) + 1)
+    if a_ >= b_ or c_ >= d_:
+        return
+    sl = (slice(a_, b_), slice(c_, d_))
+    sx = ((X[sl] + 0.5) / S - x0) / k - 0.5
+    sy = ((Y[sl] + 0.5) / S - y0) / k - 0.5
+    src = np.concatenate([lay_rgb * lay_a[..., None], lay_a[..., None], lay_em[..., None]], -1)
+    o = ag_sample(src, sx, sy, outside=0)
+    a = np.clip(o[..., 3], 0, 1)
+    sub = rgb[sl]
+    if halo:
+        bl = evc_blur(a, max(1.0, 4 * S))
+        sub += (bl * halo)[..., None] * np.asarray(hexc(glow_col)[:3], np.float32)
+    sub[...] = sub * (1 - a[..., None]) + o[..., :3]
+    if glow is not None:
+        gsub = np.zeros(X.shape, np.float32)
+        gsub[sl] = np.clip(o[..., 4], 0, 1)
+        gc = np.zeros(X.shape + (3,), np.float32)
+        gc[sl] = np.clip(o[..., :3] / np.maximum(a[..., None], 1e-4), 0, 1)
+        more = gsub > glow.a
+        glow.c[more] = gc[more]
+        glow.a[more] = gsub[more]
+
+
+def ag_butterfly(rgb, glow, X, Y, S, name, cx, cy, size, open_, tilt, alpha=1.0, halo=0.16):
+    """One of the owner's purple butterflies (b1, b2, b3), `size` design units across, its middle at (cx, cy),
+    flapping (open_ 1 = flat open, less = wings turning edge-on) and tilted `tilt` degrees."""
+    spr = ag_img(name)
+    sh, sw = spr.shape[:2]
+    key = ("bf", name)
+    if key not in _AG:
+        a = spr[..., 3]
+        ys_, xs_ = np.mgrid[0:sh, 0:sw]
+        _AG[key] = ((a * (xs_ + 0.5)).sum() / a.sum(), (a * (ys_ + 0.5)).sum() / a.sum())
+    scx, scy = _AG[key]
+    k = size / max(sw, sh)
+    r = max(sw, sh) * k * 0.75 + 2
+    hh, ww = X.shape
+    a_, b_ = max(0, int((cy - r) * S)), min(hh, int((cy + r) * S) + 1)
+    c_, d_ = max(0, int((cx - r) * S)), min(ww, int((cx + r) * S) + 1)
+    if a_ >= b_ or c_ >= d_:
+        return
+    sl = (slice(a_, b_), slice(c_, d_))
+    own = AG_SPRITES.get(name, (None, 0.0, 0))[1]           # the body's own tilt in the painting
+    tr_ = math.radians(own)
+    ux, uy = math.cos(tr_), math.sin(tr_)
+    ca, sa = math.cos(math.radians(-tilt)), math.sin(math.radians(-tilt))
+    px = (X[sl] + 0.5) / S - cx
+    py = (Y[sl] + 0.5) / S - cy
+    px, py = px * ca - py * sa, px * sa + py * ca
+    px, py = px / k, py / k
+    u = px * ux + py * uy
+    v = -px * uy + py * ux
+    u = u / max(open_, 0.05)
+    sx = scx + u * ux - v * uy - 0.5
+    sy = scy + u * uy + v * ux - 0.5
+    o = ag_sample(spr, sx, sy, outside=0)
+    a = np.clip(o[..., 3], 0, 1) * alpha
+    col = o[..., :3] * (0.82 + 0.18 * open_)
+    sub = rgb[sl]
+    if halo:
+        bl = evc_blur(a, max(1.0, size * S * 0.08))
+        sub += (bl * halo)[..., None] * np.array([0.7, 0.35, 1.0], np.float32)
+    sub[...] = sub * (1 - a[..., None]) + col * a[..., None]
+    if glow is not None:
+        g = np.zeros(X.shape, np.float32)
+        g[sl] = a * 0.35
+        gc = np.zeros(X.shape + (3,), np.float32)
+        gc[sl] = np.clip(col, 0, 1)
+        more = g > glow.a
+        glow.c[more] = gc[more]
+        glow.a[more] = g[more]
+
+
+def ag_sprite_rgba(name):
+    """A sprite as (colour, coverage, glow 0) arrays for ag_place."""
+    spr = ag_img(name)
+    return spr[..., :3], spr[..., 3], np.zeros(spr.shape[:2], np.float32)
+
+
+def ag_plus_star(rgb, glow, xs, ys, S, px, py, size, br, col="#f0d8ff"):
+    """The painting's little plus-shaped stars: a soft cross `size` design units across at (px, py), brightness br."""
+    r = size * 1.6 + 1
+    hh_, ww_ = xs.shape
+    a_, b_ = max(0, int((py - r) * S)), min(hh_, int((py + r) * S) + 1)
+    c_, d_ = max(0, int((px - r) * S)), min(ww_, int((px + r) * S) + 1)
+    if a_ >= b_ or c_ >= d_ or br <= 0:
+        return
+    sl = (slice(a_, b_), slice(c_, d_))
+    hh = size / 2
+    w_ = size / 6
+    dx, dy = np.abs(xs[sl] - px), np.abs(ys[sl] - py)
+    e = S * 0.8
+    arm = np.maximum(np.clip((w_ - dx) * e + 0.5, 0, 1) * np.clip((hh - dy) * e + 0.5, 0, 1),
+                     np.clip((w_ - dy) * e + 0.5, 0, 1) * np.clip((hh - dx) * e + 0.5, 0, 1))
+    core = np.exp(-(dx * dx + dy * dy) / (size * size * 0.05))
+    m = np.clip(arm * 0.85 + core * 0.5, 0, 1) * br
+    tr_add(rgb[sl], m, col)
+    tr_add(rgb[sl], np.exp(-np.hypot(dx, dy) / (size * 0.55)) * 0.16 * br, "#9a5aff")
+    if glow is not None:
+        g = np.zeros(xs.shape, np.float32)
+        g[sl] = np.clip(m * 1.2, 0, 1)
+        glow(g, col)
+
+
+def ag_digits():
+    """The owner's gold-to-violet 999 on its own (colour, coverage, glow), cut from the painting, and its middle."""
+    s = ag_static()
+    if "dig" not in s:
+        X, Y = s["X"], s["Y"]
+        box = np.maximum(ag_box(X, Y, 262, 340, 398, 528, 3), ag_box(X, Y, 188, 498, 482, 700, 3))
+        m = np.clip((s["lum"] - 0.36) / 0.14, 0, 1) * box
+        m = np.clip(ag_blur(m, 1) * 1.15, 0, 1)
+        s["dig"] = (s["plate"].copy(), m, m * 0.7)
+    return s["dig"], (335, 520)

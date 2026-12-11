@@ -466,7 +466,7 @@ def nines_outer(cv):
     glow.out(cv)
 
 
-def nf_figure(rgb, glow, cv, X, Y, S, t):
+def nf_figure(rgb, glow, cv, X, Y, S, t, night=False):
     """The listener: a young man seen from behind and a little from his left, sitting on the edge of the cloud turned
     towards the sunset, his legs hanging over the drop and swinging in turn. A baggy navy hoodie with the hood up
     and our own 999 across the back, headphones over the hood with a cup on each ear, his near hand resting on his
@@ -487,6 +487,9 @@ def nf_figure(rgb, glow, cv, X, Y, S, t):
     h, w = R.shape[:2]
     U, V = (X[sl] / S - fx) / fs, (Y[sl] / S - gy) / fs
     Lx, Ly, Lz = -0.9, -0.16, 0.1                       # the sun: low, to the left, in front of him
+    if night:                                           # (Angel Skyline Cape: the moon, high to the left)
+        Lx, Ly = -0.8, -0.42
+    RIM, RIM_HI, RIM_HAND = ("#d4b4ff", "#f2e6ff", "#d8b0ff") if night else ("#ffcfa0", "#fff0dc", "#ffb080")
     breath = 0.35 * math.sin(T)
     nod = 0.45 * math.sin(2 * T + 0.6)
     body = [np.zeros((h, w), np.float32)]               # everything of him painted so far
@@ -576,7 +579,7 @@ def nf_figure(rgb, glow, cv, X, Y, S, t):
         s = blur(np.roll(np.roll(m, int(round(dx * k)), 1), int(round(dy * k)), 0), r)
         dark(s * body[0], amt)
 
-    def part(m, base, shadow, lit, round_=2.2, rim=1.0, rim_col="#ffcfa0"):
+    def part(m, base, shadow, lit, round_=2.2, rim=1.0, rim_col=None):
         """Fills m as a soft rounded form in shade: darker towards the far side, lighter towards the sun, and a warm
         rim of sunlight on the edge that faces it, where nothing of him stands in the way."""
         b = blur(m, round_)
@@ -594,8 +597,9 @@ def nf_figure(rgb, glow, cv, X, Y, S, t):
             left = 1 - np.roll(solid, int(round(1.25 * k)), 1)
             top = 1 - np.roll(solid, int(round(0.8 * k)), 0)
             rv = np.clip(left + 0.3 * top, 0, 1) * m * rim
+            rim_col = rim_col or RIM
             lay(rv * 0.92, rim_col)
-            lay((1 - np.roll(solid, int(round(0.6 * k)), 1)) * m * rim * 0.75, "#fff0dc")
+            lay((1 - np.roll(solid, int(round(0.6 * k)), 1)) * m * rim * 0.75, RIM_HI)
             gl(rv * 0.45, rim_col)
         body[0] = np.maximum(body[0], m)
         return v
@@ -679,6 +683,8 @@ def nf_figure(rgb, glow, cv, X, Y, S, t):
     big.paste(row, (int(pcx - row.width / 2), int(pcy - row.height / 2)), row)
     pr = np.asarray(big.resize((w, h), Image.BOX), np.float32) / 255.0 * tm
     ink = C("#8388c4") * (1 - tv[..., None]) + C("#f3f0ff") * tv[..., None]
+    if night:                                           # the Angel 999's gold to violet
+        ink = C("#9a62e0") * (1 - tv[..., None]) + C("#ffd98a") * tv[..., None]
     a_ = (pr * 0.92)[..., None]
     R[...] = R * (1 - a_) + ink * a_
     # folds: the drape off the far shoulder blade, his spine's line, the cloth bunching in rolls where he sits
@@ -696,7 +702,7 @@ def nf_figure(rgb, glow, cv, X, Y, S, t):
     # the near arm: down from the shoulder, the elbow back, the forearm forward along his thigh, hand on his knee
     hand = np.clip((1 - np.hypot((U + 23.4) / 2.4, (V + 11.6) / 1.7)) * 1.8 * k * 0.5 + 0.5, 0, 1)
     cast(hand, 0.5, 0.9, 0.6, 0.35)
-    part(hand, "#5a3826", "#2a180f", "#a86e48", 1.0, 0.8, "#ffb080")
+    part(hand, "#5a3826", "#2a180f", "#a86e48", 1.0, 0.8, RIM_HAND)
     arm = [(-7.8, -35.8 + by), (-12.6, -34.4 + by), (-16.4, -30), (-17.9, -22), (-18.3, -15.2), (-20.0, -12.9),
            (-22.0, -13.6), (-22.9, -11.8), (-21.4, -9.8), (-17.0, -9.6), (-12.8, -11.6), (-11.0, -19), (-10.2, -27),
            (-8.2, -33 + by)]
