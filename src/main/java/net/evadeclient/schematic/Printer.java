@@ -51,8 +51,10 @@ import java.util.Set;
  *       way from where you look is left for later, and the printer tells you which way to face; with Turn To Place
  *       on, it turns your real view there instead (camera and all, like moving the mouse);</li>
  *   <li>at most one block per tick and never more than {@link #MAX_PER_SECOND} a second;</li>
- *   <li>with blocks from your hotbar only (creative: the game's own creative pick). Items in the rest of your
- *       inventory are moved by the "Hotbar" button while your inventory is open, like a player would.</li>
+ *   <li>with blocks from your hotbar (creative: the game's own creative pick). With From Whole Inventory on, a block
+ *       that's only in the rest of your inventory is first swapped into a free hotbar slot with the same number-key
+ *       swap the inventory screen sends (a real, ordinary inventory click the server sees and checks). The swap takes
+ *       that tick's action, so the block goes in on a later tick; tools, weapons and food are never swapped out.</li>
  * </ul>
  * Whether it may run at all (singleplayer, allowed servers, never on networks that ban printers) is decided by the
  * Schematics mod before {@link #tick} is called.
@@ -159,7 +161,11 @@ public final class Printer {
 
     /** What the printer may and may not place, fixed per tick. */
     public record Options(int perSecond, boolean bottomUp, SchematicVerifier.Options layers, boolean skipRedstone, boolean skipGravity,
-                          boolean turnToPlace) {}
+                          boolean turnToPlace, boolean fromInventory) {
+        public Options(int perSecond, boolean bottomUp, SchematicVerifier.Options layers, boolean skipRedstone, boolean skipGravity, boolean turnToPlace) {
+            this(perSecond, bottomUp, layers, skipRedstone, skipGravity, turnToPlace, false);
+        }
+    }
 
     /**
      * One client tick of printing. Places at most one block. {@code tick} is the client tick counter.
@@ -187,6 +193,19 @@ public final class Printer {
         scanNanosMax = Math.max(scanNanosMax, System.nanoTime() - t0);
         if (t == null) {
             if (o.turnToPlace()) turnToward(player, tick);
+            return;
+        }
+        if (o.fromInventory() && !player.hasInfiniteMaterials() && hotbarSlot(player.getInventory(), t.item) < 0) {
+            // The block is only in the rest of your inventory: swap it into the hotbar this tick, place it on a later one.
+            int from = inventorySlot(player.getInventory(), t.item);
+            int to = freeHotbarSlot(player.getInventory(), t.item);
+            if (from < 0) return;
+            if (to < 0) { waiting = "No free hotbar slot for " + Materials.name(t.item) + " (only tools, weapons and food)"; return; }
+            swapIntoHotbar(mc, player, from, to);
+            swaps++;
+            waiting = null;
+            budget = 0;
+            lastPlacedTick = tick;
             return;
         }
         int slot = select(player, mc, t.item);
@@ -236,6 +255,10 @@ public final class Printer {
         turns++;
         waiting = "Turned to face " + name(d);
     }
+
+    /** How many blocks From Whole Inventory swapped into your hotbar (for tests). */
+    private int swaps;
+    public int swaps() { return swaps; }
 
     /** How many times Turn To Place turned your view (for the HUD and tests). */
     private int turns;
@@ -290,12 +313,14 @@ public final class Printer {
                     total++;
                     if (!creative && !warnedOut.isEmpty() && warnedOut.contains(item) && countCache.computeIfAbsent(item, k -> InventoryCounts.count(inv, k)) > 0) warnedOut.remove(item);
                     if (!creative && hotbarSlot(inv, item) < 0) {
-                        if (countCache.computeIfAbsent(item, k -> InventoryCounts.count(inv, k)) > 0) hotbarNeeds.merge(item, 1, Integer::sum);
-                        else {
+                        int count = countCache.computeIfAbsent(item, k -> InventoryCounts.count(inv, k));
+                        if (count <= 0) {
                             noMaterial++;
                             if (warnedOut.add(item)) net.evadeclient.util.Notifications.push("Printer", "Out of " + Materials.name(item), false);
+                            continue;
                         }
-                        continue;
+                        // In the rest of your inventory: wait for you to move it, or (From Whole Inventory) swap it in right before the click.
+                        if (!o.fromInventory()) { hotbarNeeds.merge(item, 1, Integer::sum); continue; }
                     }
                     double cx = x + 0.5 - eye.x, cy = y + 0.5 - eye.y, cz = z + 0.5 - eye.z;
                     list.add(new Candidate(m.immutable(), y, cx * cx + cy * cy + cz * cz, item, want, have, slabFinish));
@@ -473,6 +498,45 @@ public final class Printer {
             return s;
         }
         return -1;
+    }
+
+    /** A main-inventory slot (9-35) holding {@code item}, the fullest first; -1 if none. */
+    static int inventorySlot(Inventory inv, Item item) {
+        int best = -1;
+        for (int i = Inventory.getSelectionSize(); i < 36; i++) {
+            ItemStack st = inv.getItem(i);
+            if (st.is(item) && (best < 0 || st.getCount() > inv.getItem(best).getCount())) best = i;
+        }
+        return best;
+    }
+
+    /**
+     * The hotbar slot a block is swapped into: an empty one, else one holding a block, never a tool, weapon, food or
+     * anything else that isn't a block. Prefers not the slot in your hand, so what you hold stays put. -1 if none.
+     */
+    static int freeHotbarSlot(Inventory inv, Item incoming) {
+        int held = inv.getSelectedSlot();
+        for (int i = 0; i < Inventory.getSelectionSize(); i++) if (i != held && inv.getItem(i).isEmpty()) return i;
+        if (inv.getItem(held).isEmpty()) return held;
+        for (int i = Inventory.getSelectionSize() - 1; i >= 0; i--) {
+            ItemStack st = inv.getItem(i);
+            if (i != held && st.getItem() instanceof BlockItem && !st.is(incoming)) return i;
+        }
+        if (inv.getItem(held).getItem() instanceof BlockItem) return held;
+        return -1;
+    }
+
+    /** The number-key swap the inventory screen sends (slot {@code from} <-> hotbar slot {@code to}), on your own inventory. */
+    private static void swapIntoHotbar(Minecraft mc, LocalPlayer player, int from, int to) {
+        var menu = player.inventoryMenu;
+        int menuSlot = -1;
+        for (var sl : menu.slots) if (sl.container == player.getInventory() && sl.getContainerSlot() == from) { menuSlot = sl.index; break; }
+        if (menuSlot < 0) return;
+        //#if MC26
+        //$$ mc.gameMode.handleContainerInput(menu.containerId, menuSlot, to, net.minecraft.world.inventory.ContainerInput.SWAP, player);
+        //#else
+        mc.gameMode.handleInventoryMouseClick(menu.containerId, menuSlot, to, net.minecraft.world.inventory.ClickType.SWAP, player);
+        //#endif
     }
 
     static int hotbarSlot(Inventory inv, Item item) {

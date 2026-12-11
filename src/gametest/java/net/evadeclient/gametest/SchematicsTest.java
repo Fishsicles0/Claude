@@ -1260,6 +1260,7 @@ public final class SchematicsTest {
                 "Printer: Turn To Place turns your real view west and places the stairs facing west (" + west + ", yaw " + rot[0]
                         + ", pitch " + rot[1] + ", server sees yaw " + serverYaw + ", turns " + (int) rot[2] + ")");
         ctx.runOnClient(c -> { for (Setting<?> st : mod().getSettings()) if (st.getName().equals("Turn To Place")) ((BooleanSetting) st).set(false); });
+        inventoryPrinting(ctx, sp);
         int slot = ctx.computeOnClient(c -> c.player.getInventory().getSelectedSlot());
         setPrinter(ctx, false);
         ctx.waitTicks(2);
@@ -1267,6 +1268,59 @@ public final class SchematicsTest {
         check(stopped, "Printer: stops when switched off (held slot was " + slot + ")");
         server.runCommand("gamemode creative @a");
         server.runCommand("clear @a");
+        server.runCommand("fill 12 -60 12 30 -50 30 air");
+    }
+
+    private static void setFromInventory(ClientGameTestContext ctx, boolean on) {
+        ctx.runOnClient(c -> { for (Setting<?> st : mod().getSettings()) if (st.getName().equals("From Whole Inventory")) ((BooleanSetting) st).set(on); });
+    }
+
+    /**
+     * From Whole Inventory: the hotbar is full of swords plus one stack of dirt, the stone is only in the main
+     * inventory. With it off the printer waits and asks for stone in the hotbar; with it on it swaps the stone in over
+     * the dirt (never a sword) and builds, and the server's inventory agrees.
+     */
+    private static void inventoryPrinting(ClientGameTestContext ctx, TestSingleplayerContext sp) {
+        var server = sp.getServer();
+        server.runCommand("fill 12 -60 12 30 -50 30 air");
+        server.runCommand("clear @a");
+        for (int i = 0; i < 8; i++) server.runCommand("give @a iron_sword 1");
+        server.runCommand("give @a dirt 32");
+        server.runCommand("give @a stone 16");
+        server.runCommand("tp @a 19.5 -60 21.5 180 30");
+        ctx.waitTicks(5);
+        ctx.runOnClient(c -> c.player.getInventory().setSelectedSlot(0));
+        BlockState[] pal = {null, Blocks.STONE.defaultBlockState()};
+        Schematic row = new Schematic("row", "Litematic", "test", 3, 1, 1, pal, new short[]{1, 1, 1}, 1, 0);
+        setFromInventory(ctx, false);
+        ctx.runOnClient(c -> mod().use(row, TEST_PREFIX + "row.litematic", new BlockPos(18, -60, 19)));
+        ctx.waitTicks(20);
+        String hintOff = ctx.computeOnClient(c -> mod().printerStatus() + " / " + String.join("; ", mod().printer().hintLines()));
+        int placedOff = ctx.computeOnClient(c -> { int n = 0; for (int x = 18; x <= 20; x++) if (c.level.getBlockState(new BlockPos(x, -60, 19)).is(Blocks.STONE)) n++; return n; });
+        check(placedOff == 0 && hintOff.contains("hotbar"), "Printer: From Whole Inventory off, stone only in the inventory waits and asks for it in the hotbar (" + placedOff + " placed, " + hintOff + ")");
+        // Schematic Block Info: looking at the missing stone names it.
+        ctx.runOnClient(c -> { c.player.setYRot(180f); c.player.setXRot(30f); });
+        ctx.waitTicks(2);
+        String info = ctx.computeOnClient(c -> String.join(" | ", EvadeClient.modules.get(net.evadeclient.module.hud.GhostBlockHud.class).textForTest()));
+        ctx.takeScreenshot("schematic-block-info");
+        check(info.startsWith("Stone | Missing") && info.contains("You carry 16"), "Schematic Block Info: looking at a ghost block shows its name, that it's missing and how many you carry (" + info + ")");
+        setFromInventory(ctx, true);
+        ctx.waitTicks(40);
+        String infoBuilt = ctx.computeOnClient(c -> String.join(" | ", EvadeClient.modules.get(net.evadeclient.module.hud.GhostBlockHud.class).textForTest()));
+        check(infoBuilt.isEmpty(), "Schematic Block Info: nothing once the block is built (" + infoBuilt + ")");
+        int placed = ctx.computeOnClient(c -> { int n = 0; for (int x = 18; x <= 20; x++) if (c.level.getBlockState(new BlockPos(x, -60, 19)).is(Blocks.STONE)) n++; return n; });
+        int swaps = ctx.computeOnClient(c -> mod().printer().swaps());
+        String serverInv = sp.getServer().computeOnServer(s -> {
+            var inv = s.getPlayerList().getPlayers().get(0).getInventory();
+            StringBuilder b = new StringBuilder();
+            for (int i = 0; i < 9; i++) b.append(i).append('=').append(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(inv.getItem(i).getItem()).getPath()).append(' ');
+            int dirt = 0, swords = 0;
+            for (int i = 0; i < 36; i++) { if (inv.getItem(i).is(net.minecraft.world.item.Items.DIRT)) dirt += inv.getItem(i).getCount(); if (inv.getItem(i).is(net.minecraft.world.item.Items.IRON_SWORD) && i < 9) swords++; }
+            return b + "dirt " + dirt + " hotbarSwords " + swords;
+        });
+        check(placed == 3 && swaps == 1 && serverInv.contains("8=stone") && serverInv.contains("dirt 32") && serverInv.contains("hotbarSwords 8"),
+                "Printer: From Whole Inventory swaps stone from the inventory into the hotbar over the dirt (not a sword) and builds the row ("
+                        + placed + " of 3, swaps " + swaps + ", server hotbar " + serverInv + ")");
         server.runCommand("fill 12 -60 12 30 -50 30 air");
     }
 

@@ -169,6 +169,7 @@ public class ModuleManager {
         register(new net.evadeclient.module.misc.Schematics());
         register(new net.evadeclient.module.hud.SchematicMaterialsHud());
         register(new net.evadeclient.module.hud.PrinterHud());
+        register(new net.evadeclient.module.hud.GhostBlockHud());
         register(new net.evadeclient.module.misc.WorldEditSelection());
         // Client
         register(new ClientSettings());

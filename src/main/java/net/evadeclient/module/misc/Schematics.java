@@ -164,6 +164,9 @@ public class Schematics extends Module {
     private final BooleanSetting turnToPlace = add(new BooleanSetting("Turn To Place", false)
             .describe("When the only blocks left in reach need you to face another way (stairs, logs, pistons...), the printer turns your view there for you, like moving the mouse. Off: it waits and tells you which way to turn."));
 
+    private final BooleanSetting fromInventory = add(new BooleanSetting("From Whole Inventory", true)
+            .describe("Uses blocks from anywhere in your inventory: a block that isn't in your hotbar is swapped into a free hotbar slot first (the same swap as pressing a number key in your inventory). Tools, weapons and food stay where they are. Off: only your hotbar."));
+
     /** Servers that ban printers: the printer never runs there, whatever you allow. Matched on the address's end. */
     public static final List<String> PRINTER_BLOCKED = List.of("hypixel.net", "cubecraft.net", "playhive.com", "hivemc.com",
             "mineplex.com", "wynncraft.com", "gommehd.net", "minemen.club", "pvp.land", "mccentral.org", "pika-network.net",
@@ -653,7 +656,7 @@ public class Schematics extends Module {
         if (!want) { stopPrinting(); return; }
         wasPrinting = true;
         long pt = System.nanoTime();
-        printerCore.tick(placement, new Printer.Options(printSpeed.getInt(), printOrder.is("Bottom Up"), o, skipRedstone.get(), waitSupport.get(), turnToPlace.get()), EvadeClient.ticks);
+        printerCore.tick(placement, new Printer.Options(printSpeed.getInt(), printOrder.is("Bottom Up"), o, skipRedstone.get(), waitSupport.get(), turnToPlace.get(), fromInventory.get()), EvadeClient.ticks);
         printerNanosMax = Math.max(printerNanosMax, System.nanoTime() - pt);
     }
 
