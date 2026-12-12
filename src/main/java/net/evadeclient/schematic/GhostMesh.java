@@ -24,6 +24,22 @@ public final class GhostMesh {
         color = new int[n];
     }
 
+    /**
+     * Missing blocks near you drawn with their real block model instead of a flat box (see {@link GhostModels}):
+     * dx | dy << 12 | dz << 24 | palette index << 36 | faces hidden by a neighbouring ghost << 51.
+     */
+    long[] textured = new long[0];
+    int texturedCount;
+
+    void addTextured(long t) {
+        if (texturedCount == textured.length) textured = Arrays.copyOf(textured, Math.max(64, textured.length * 2));
+        textured[texturedCount++] = t;
+    }
+
+    /** How many ghosts are drawn as real block models (tests). */
+    public int texturedCount() { return texturedCount; }
+    public long texturedAt(int i) { return textured[i]; }
+
     public int quads() { return quads; }
     public int blocks() { return blocks; }
 

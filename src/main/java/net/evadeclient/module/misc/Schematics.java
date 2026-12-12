@@ -79,6 +79,10 @@ public class Schematics extends Module {
     // -- ghost
     private final BooleanSetting ghost = add(new BooleanSetting("Ghost Blocks", true)
             .describe("Shows the blocks still to place as see-through coloured holograms."));
+    private final ModeSetting ghostStyle = add(new ModeSetting("Ghost Style", "Real Blocks Near You", "Real Blocks Near You", "Flat Colours")
+            .describe("Real Blocks Near You: ghosts within " + TEXTURED_RANGE + " blocks show the actual block, see-through (stairs, slabs, redstone...), further out flat colours. Flat Colours: one colour per block everywhere (lightest on FPS)."));
+    /** Ghosts this close (blocks) are drawn as real block models with Ghost Style on Real Blocks Near You. */
+    public static final int TEXTURED_RANGE = 20;
     private final NumberSetting opacity = add(new NumberSetting("Ghost Opacity", 40, 10, 90, 5)
             .describe("How solid the ghost blocks look, in percent."));
     private final ModeSetting ghostArea = add(new ModeSetting("Ghost Area", "Whole Build", "Whole Build", "Around You")
@@ -784,7 +788,7 @@ public class Schematics extends Module {
         int alpha = (int) Math.round(opacity.get() * 2.55);
         return new SchematicVerifier.Options(ghost.get(), verifier.get(), correct.is("Faint"), showExtra.get(), mode,
                 layer.getInt(), ghostArea.is("Around You") ? range.getInt() : SchematicVerifier.WHOLE, maxBlocks.getInt(), alpha, missingColor.get(), wrongColor.get(),
-                stateColor.get(), extraColor.get(), 0xFF3BE37A);
+                stateColor.get(), extraColor.get(), 0xFF3BE37A, ghostStyle.is("Flat Colours") ? 0 : TEXTURED_RANGE);
     }
 
     private void handleKeys() {
@@ -844,6 +848,14 @@ public class Schematics extends Module {
                 VertexConsumer vc = ctx.consumers().getBuffer(r.mesh().quads() > 30_000 ? EvadeRenderLayers.QUADS_DEPTH_UNSORTED : EvadeRenderLayers.QUADS_DEPTH);
                 r.mesh().emit(vc, ctx.matrices().last(), (float) (o.getX() - cam.x), (float) (o.getY() - cam.y), (float) (o.getZ() - cam.z));
                 ctx.flush();
+            }
+            if (r != null && verifierPass.placement() == placement && r.mesh().texturedCount() > 0) {
+                // Missing blocks near you: their real model, see-through (a touch more solid than the flat ghosts so textures read).
+                float a = (float) Math.min(0.85, Math.max(0.45, opacity.get() / 100.0 + 0.15));
+                var type = net.evadeclient.schematic.GhostModels.type();
+                net.evadeclient.schematic.GhostModels.draw(r.mesh(), placement.placedPalette(), ctx.consumers().getBuffer(type), ctx.matrices(),
+                        (float) (o.getX() - cam.x), (float) (o.getY() - cam.y), (float) (o.getZ() - cam.z), a);
+                ctx.endBatch(type);
             }
             if (showBox.get()) {
                 int x1 = o.getX(), y1 = o.getY(), z1 = o.getZ();

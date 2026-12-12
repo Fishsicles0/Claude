@@ -489,7 +489,21 @@ public final class SchematicsTest {
             var r = mod().verifyNow();
             return new int[]{r.mesh().blocks(), r.mesh().quads(), r.count(SchematicVerifier.MISSING)};
         });
-        check(g[0] == 16 && g[1] > 0 && g[2] == 16, "Schematics: all 16 blocks are ghosts on empty ground (" + g[0] + " blocks, " + g[1] + " faces)");
+        // Ghost Style "Real Blocks Near You" (the default): the house is right next to you, so every ghost is its real model.
+        int[] tex = ctx.computeOnClient(c -> {
+            var r = mod().verifyNow();
+            return new int[]{r.mesh().texturedCount(), r.mesh().quads()};
+        });
+        ctx.waitTicks(5);
+        ctx.takeScreenshot("schematics-ghost-real-blocks");
+        check(tex[0] == 16, "Schematics: ghosts near you are drawn as the real blocks (" + tex[0] + " of 16 textured, " + tex[1] + " flat faces)");
+        // The rest of the checks look at the flat ghosts' colours: Flat Colours.
+        ctx.runOnClient(c -> ((ModeSetting) setting("Ghost Style")).set("Flat Colours"));
+        int[] g2 = ctx.computeOnClient(c -> {
+            var r = mod().verifyNow();
+            return new int[]{r.mesh().blocks(), r.mesh().quads(), r.count(SchematicVerifier.MISSING), r.mesh().texturedCount()};
+        });
+        check(g2[0] == 16 && g2[1] > 0 && g2[2] == 16 && g2[3] == 0, "Schematics: all 16 blocks are ghosts on empty ground (" + g2[0] + " blocks, " + g2[1] + " faces, Flat Colours)");
         ctx.waitTicks(5);
         ctx.takeScreenshot("schematics-ghost");
         boolean noCrash = ctx.computeOnClient(c -> mod().isEnabled() && ModuleManager.CRASHED.stream().noneMatch(e -> e.startsWith("Schematics")));

@@ -42,6 +42,8 @@ public final class SchematicVerifier {
      */
     public static final int DETAIL_RANGE = 48;
     private static final int FAR_COLOUR = 0xB4C8E6;
+    /** Most ghosts drawn as real block models at once (the nearest ones). */
+    public static final int MAX_TEXTURED = 3000;
     /** Meshes from more blocks than this are built off the main thread. */
     private static final int ASYNC_FROM = 20_000;
     /** Positions per tick while nothing has been shown yet for this placement (the first picture comes ~4x sooner). */
@@ -52,7 +54,13 @@ public final class SchematicVerifier {
     /** What to draw, fixed for a pass. */
     public record Options(boolean ghost, boolean verify, boolean faintCorrect, boolean showExtra, int layerMode, int layer,
                           int range, int maxBlocks, int ghostAlpha, int missingColor, int wrongColor, int stateColor,
-                          int extraColor, int correctColor) {
+                          int extraColor, int correctColor, int texturedRange) {
+        public Options(boolean ghost, boolean verify, boolean faintCorrect, boolean showExtra, int layerMode, int layer,
+                       int range, int maxBlocks, int ghostAlpha, int missingColor, int wrongColor, int stateColor,
+                       int extraColor, int correctColor) {
+            this(ghost, verify, faintCorrect, showExtra, layerMode, layer, range, maxBlocks, ghostAlpha, missingColor, wrongColor,
+                    stateColor, extraColor, correctColor, 0);
+        }
         public static final int LAYERS_ALL = 0, LAYERS_SINGLE = 1, LAYERS_BELOW = 2, LAYERS_ABOVE = 3;
 
         /** Whether placed layer {@code dy} (0 = the bottom) is shown. */
@@ -367,6 +375,21 @@ public final class SchematicVerifier {
             if (fullBox(status, pi, full)) solid.add(c & 0xFFFFFFFFFL);
         }
         GhostMesh mesh = new GhostMesh(Math.min(n * 3, 1 << 20));
+        // Missing blocks near you: drawn with their real model (GhostModels), the nearest MAX_TEXTURED of them.
+        java.util.BitSet textured = new java.util.BitSet();
+        if (o.texturedRange() > 0) {
+            long r2 = (long) o.texturedRange() * o.texturedRange();
+            int near = 0;
+            long[] keyed = new long[Math.min(n, 1 << 16)];
+            for (int k : order) {
+                long c = cand[k];
+                if ((int) ((c >>> 36) & 0xF) != MISSING || candDist[k] > r2) continue;
+                if (near == keyed.length) keyed = Arrays.copyOf(keyed, keyed.length * 2);
+                keyed[near++] = ((long) candDist[k] << 32) | k;
+            }
+            if (near > MAX_TEXTURED) { Arrays.sort(keyed, 0, near); near = MAX_TEXTURED; }
+            for (int i = 0; i < near; i++) textured.set((int) keyed[i]);
+        }
         // Faces of whole cubes to merge: dir(3) plane(13) v(12) u(12) colourIndex(15).
         long[] faces = new long[1024];
         int faceCount = 0;
@@ -376,6 +399,20 @@ public final class SchematicVerifier {
             long c = cand[k];
             int dx = (int) (c & 0xFFF), dy = (int) ((c >>> 12) & 0xFFF), dz = (int) ((c >>> 24) & 0xFFF);
             int status = (int) ((c >>> 36) & 0xF), pi = (int) ((c >>> 40) & 0x7FFF);
+            if (textured.get(k)) {
+                // Faces against another ghost that's a whole cube are hidden, like between real blocks.
+                int hide = 0;
+                if (full[pi] && shapes[pi] == null) {
+                    if (solid.contains(key(dx, dy - 1, dz))) hide |= GhostMesh.DOWN;
+                    if (solid.contains(key(dx, dy + 1, dz))) hide |= GhostMesh.UP;
+                    if (solid.contains(key(dx, dy, dz - 1))) hide |= GhostMesh.NORTH;
+                    if (solid.contains(key(dx, dy, dz + 1))) hide |= GhostMesh.SOUTH;
+                    if (solid.contains(key(dx - 1, dy, dz))) hide |= GhostMesh.WEST;
+                    if (solid.contains(key(dx + 1, dy, dz))) hide |= GhostMesh.EAST;
+                }
+                mesh.addTextured((c & 0xFFFFFFFFFL) | ((long) pi << 36) | ((long) hide << 51));
+                continue;
+            }
             int color = color(status, pi, o, colors);
             boolean cullable = fullBox(status, pi, full);
             int f = 0x3F;
