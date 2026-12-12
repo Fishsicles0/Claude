@@ -818,6 +818,8 @@ public class Schematics extends Module {
         if (layers.is("All")) layers.set("Single");
         int max = placement == null ? 1023 : placement.sizeY() - 1;
         setLayer(Math.max(0, Math.min(max, layer.getInt() + d)));
+        // Say which layer is showing: only it (Single) gets ghosts and printing, so the rest looks gone.
+        Notifications.push("Schematics", "Layer " + layer.getInt() + " of 0-" + max + " (" + layers.get() + "). Set Layers to All to see the whole build.", true);
     }
 
     private void markCorner() {

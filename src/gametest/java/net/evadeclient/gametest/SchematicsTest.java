@@ -1363,6 +1363,13 @@ public final class SchematicsTest {
         String info = ctx.computeOnClient(c -> String.join(" | ", EvadeClient.modules.get(net.evadeclient.module.hud.GhostBlockHud.class).textForTest()));
         ctx.takeScreenshot("schematic-block-info");
         check(info.startsWith("Stone | Missing") && info.contains("You carry 16"), "Schematic Block Info: looking at a ghost block shows its name, that it's missing and how many you carry (" + info + ")");
+        // A block in a layer the Layers setting hides: the card says so.
+        ctx.runOnClient(c -> { mod().setLayerMode("Above"); mod().setLayer(1); });
+        String infoHidden = ctx.computeOnClient(c -> String.join(" | ", EvadeClient.modules.get(net.evadeclient.module.hud.GhostBlockHud.class).textForTest()));
+        ctx.runOnClient(c -> { mod().setLayerMode("All"); mod().setLayer(0); });
+        String infoShown = ctx.computeOnClient(c -> String.join(" | ", EvadeClient.modules.get(net.evadeclient.module.hud.GhostBlockHud.class).textForTest()));
+        check(infoHidden.contains("Hidden layer: set Layers to All") && !infoShown.contains("Hidden"),
+                "Schematic Block Info: a block in a hidden layer says to set Layers to All (" + infoHidden + " / " + infoShown + ")");
         setFromInventory(ctx, true);
         ctx.waitTicks(40);
         String infoBuilt = ctx.computeOnClient(c -> String.join(" | ", EvadeClient.modules.get(net.evadeclient.module.hud.GhostBlockHud.class).textForTest()));

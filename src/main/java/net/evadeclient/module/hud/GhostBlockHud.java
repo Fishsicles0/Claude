@@ -42,7 +42,7 @@ public class GhostBlockHud extends TextHudModule {
     }
 
     /** The schematic block under your crosshair that isn't built (missing or different), or null. */
-    public record Look(int x, int y, int z, BlockState want, BlockState have) {}
+    public record Look(int x, int y, int z, BlockState want, BlockState have, boolean hidden) {}
 
     public static Look lookedAtGhost() {
         Minecraft mc = Minecraft.getInstance();
@@ -60,12 +60,13 @@ public class GhostBlockHud extends TextHudModule {
         double ty = dir.y == 0 ? Double.MAX_VALUE : ((sy > 0 ? y + 1 - eye.y : eye.y - y) * tdy);
         double tz = dir.z == 0 ? Double.MAX_VALUE : ((sz > 0 ? z + 1 - eye.z : eye.z - z) * tdz);
         int[] tmp = new int[2];
+        var layers = s.options();
         var m = new net.minecraft.core.BlockPos.MutableBlockPos();
         for (int i = 0; i < RANGE * 3; i++) {
             BlockState want = p.stateAtWorld(x, y, z, tmp);
             m.set(x, y, z);
             BlockState have = mc.level.getBlockState(m);
-            if (want != null && !want.isAir() && !Printer.matches(want, have)) return new Look(x, y, z, want, have);
+            if (want != null && !want.isAir() && !Printer.matches(want, have)) return new Look(x, y, z, want, have, !layers.layerShown(y - p.origin().getY()));
             if (!have.isAir() && !have.canBeReplaced()) return null; // a real block hides what's behind it
             if (tx < ty && tx < tz) { if (tx > RANGE) return null; x += sx; tx += tdx; }
             else if (ty < tz) { if (ty > RANGE) return null; y += sy; ty += tdy; }
@@ -92,6 +93,8 @@ public class GhostBlockHud extends TextHudModule {
                 : l.have().getBlock() == l.want().getBlock() ? "placed the wrong way"
                 : Materials.name(l.have().getBlock().asItem()) + " is there instead";
         out.add(detail.isEmpty() ? cap(state) : detail + " · " + state);
+        // Its ghost isn't drawn: the Layers setting shows only part of the build (the printer skips it too).
+        if (l.hidden()) out.add("Hidden layer: set Layers to All");
         Minecraft mc = Minecraft.getInstance();
         if (showCount.get() && mc.player != null && item != Items.AIR) {
             if (mc.player.hasInfiniteMaterials()) out.add("Creative");
