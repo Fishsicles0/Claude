@@ -14,6 +14,10 @@ public final class WhatsNew {
     public record Release(String version, String date, String headline, List<String> points) {}
 
     public static final List<Release> RELEASES = List.of(
+            new Release("v3.8.6", "12 Dec 2026", "Evade 3.8.6: schematic ghosts near you look like the real blocks, and four new Angel capes.", List.of(
+                    "Ghost Style: unbuilt blocks within 20 blocks of you show as the real block, see-through",
+                    "The Block Info card says when a block is in a hidden layer",
+                    "New free capes: Angel Skyline, Angel Drift, Angel Heart and Angel Vinyl")),
             new Release("v3.8.5", "11 Dec 2026", "Evade 3.8.5: the printer builds snow to the right height, and a free Angel 999 Cape.", List.of(
                     "The printer stacks snow layers, sea pickles and candles to the schematic's count",
                     "Snow on top of snow is printed too",

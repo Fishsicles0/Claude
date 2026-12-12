@@ -1,6 +1,19 @@
 {
- "version": "3.8.5",
+ "version": "3.8.6",
  "entries": [
+  {
+   "id": "v3.8.6",
+   "title": "Evade 3.8.6",
+   "date": "2026-12-12",
+   "dateText": "12 Dec 2026",
+   "summary": "Schematic ghosts near you look like the real blocks, and there are four new free Angel capes.",
+   "items": [
+    "Real ghost blocks: blocks of your schematic that aren't built yet now show as the real block, textured and see-through, within 20 blocks of you, so stairs, slabs, glass and redstone are easy to tell apart. Further away they stay flat colours to keep your FPS up. Pick \"Flat Colours\" under Ghost Style for the old look.",
+    "Hidden layers: when Layers isn't set to All, the Schematic Block Info card tells you a block is in a hidden layer, and the layer keys say which layer you're looking at.",
+    "Four new Angel capes: Angel Skyline, Angel Drift, Angel Heart and Angel Vinyl, free and animated, in the style of the Angel 999 Cape."
+   ],
+   "url": "https://evadeclient.com/changelog#v3.8.6"
+  },
   {
    "id": "v3.8.5",
    "title": "Evade 3.8.5",
@@ -68,25 +81,6 @@
     "Website: sharper pictures everywhere, new home page photos taken with Evade Shaders, sharp animated item pictures in the shop, and an Evade Network section on the Servers page."
    ],
    "url": "https://evadeclient.com/changelog#v3.8.1"
-  },
-  {
-   "id": "v3.8.0",
-   "title": "Evade 3.8.0",
-   "date": "2026-12-09",
-   "dateText": "9 Dec 2026",
-   "summary": "Settings history with undo, FPS Doctor, profile compare, request popups and more frames in busy scenes. Comes with Evade Launcher 2.16.0 and Evade Clips 1.4.0.",
-   "items": [
-    "Settings history: Profiles > History lists every setting you changed, newest first, with Undo on each one. Evade keeps a copy of your settings from the start of each day for 14 days, and one from just before you last restored.",
-    "Compare profiles: see every setting where another profile differs from yours and take any of them across. Each one can be undone.",
-    "FPS Doctor: in Performance, Check my mods times the heaviest visual mods one at a time on your PC and tells you which ones cost you frames, with a one-click fix. If your FPS drops well below normal right after a settings change, Evade tells you which change it was and offers to undo it.",
-    "More frames in busy places: far mobs skip their armour and held items, far signs skip their text, and the HUD is cached once you're above 60 FPS.",
-    "Request popups: when a server sends a clickable party, friend, duel or teleport request, it pops up with Accept (F9) and Deny (F10). Evade only sends the server's own command, and only when you press.",
-    "HUD: any widget can show only while you hold a weapon, a bow or blocks, while sneaking, flying or underwater, or only on servers. Stacked widgets can join into one panel, and the HUD editor frames them as one.",
-    "Chat: type a colon to search emoji by name or meaning (\"sad\" finds the crying faces) and right-click one to pin it. Tab back in after a minute away and one notification counts the mentions, messages and requests you missed.",
-    "Launcher 2.16.0: pause and resume big downloads, and a dropped connection picks up where it stopped.",
-    "Evade Clips 1.4.0: pause and resume a recording (Shift+F9), a full disk never ruins a recording, the Record page shows live capture health, Shrink uses AV1 when your graphics card has it, automatic clips can get an edit preset as they're saved, and an optional recap video of your session. Fixed a rare bug where a recording repeated a second of footage."
-   ],
-   "url": "https://evadeclient.com/changelog#v3.8.0"
   }
  ]
 }
