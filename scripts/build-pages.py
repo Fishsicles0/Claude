@@ -712,6 +712,9 @@ NO_SETTINGS = {"VoiceChat"}
 def scan_mods(new: set) -> list:
     """Every registered module's name, description, category and settings."""
     registered = (MODULES / "ModuleManager.java").read_text()
+    # A module registered only under a condition (`if (...) register(new X());`, e.g. the owner-only Auto Clicker)
+    # isn't one every player gets, so the website never lists it.
+    registered = re.sub(r"(?m)^\s*if\s*\(.*\bregister\(.*$", "", registered)
     mods = []
     for f in sorted(MODULES.rglob("*.java")):
         src = strip_comments(f.read_text())
