@@ -1333,6 +1333,7 @@ button.net-cpy.copied { background: #1f9e55; box-shadow: none; }
 .net-entry img { width: 64px; height: 64px; border-radius: 8px; image-rendering: auto; }
 .net-entry b { display: block; color: #fff; font-size: 16px; }
 .net-entry span { display: block; color: #ff6b77; font: 500 13px var(--mono); margin-top: 3px; }
+.net-entry span i { font-style: normal; white-space: nowrap; }
 .net-entry small { display: block; color: var(--faint); font: 500 12px var(--mono); margin-top: 2px; }
 .net-bars { width: 20px; height: 16px; fill: #2ee06d; align-self: start; margin-top: 4px; }
 .net-feats { grid-column: 1 / -1; list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
@@ -1346,16 +1347,27 @@ button.net-cpy.copied { background: #1f9e55; box-shadow: none; }
   .net-feats { grid-template-columns: repeat(2, 1fr); }
 }
 @media (max-width: 700px) {
-  .net-in { grid-template-columns: 1fr; min-height: 0; padding: 26px 20px 20px; gap: 22px; }
-  .net-bg { inset: 340px 0 auto; height: 470px; -webkit-mask-image: linear-gradient(180deg, transparent, #000 22%, #000 72%, transparent); mask-image: linear-gradient(180deg, transparent, #000 22%, #000 72%, transparent); }
+  .net-in { grid-template-columns: minmax(0, 1fr); min-height: 0; padding: 26px 20px 20px; gap: 22px; }
+  .net-bg { inset: 340px 0 auto; height: 470px; -webkit-mask-image: linear-gradient(180deg, transparent, #000 22%, #000 84%, transparent); mask-image: linear-gradient(180deg, transparent, #000 22%, #000 84%, transparent); }
   .net-bg img { object-position: 58% 50%; }
   .net::before { background: linear-gradient(180deg, rgba(5, 5, 7, .55) 0%, rgba(5, 5, 7, .25) 30%, transparent 50%),
                  radial-gradient(400px 260px at 0% 0%, rgba(225, 29, 46, .3), transparent 70%); }
-  .net-entry { justify-self: stretch; transform: none; margin-top: 150px; }
+  .net-entry { justify-self: stretch; transform: none; margin-top: 210px; grid-template-columns: 48px 1fr auto; gap: 12px; padding-left: 14px; padding-right: 14px; }
+  .net-entry img { width: 48px; height: 48px; }
+  .net-entry span { font-size: 11px; }
   .net-ip { display: flex; }
   .net-feats { grid-template-columns: 1fr 1fr; gap: 10px; }
   .net-feats li { padding: 13px 14px; }
   .net-feats b { font-size: 16px; }
   .net-feats span { font-size: 12.5px; line-height: 1.4; display: block; }
+}
+@media (max-width: 420px) {
+  .net-ip { gap: 8px; padding-left: 14px; }
+  .net-ip-k { display: none; }
+  .net-ip code { font-size: 14px; }
+}
+@media (max-width: 350px) {
+  .net-ip code { font-size: 11.5px; }
+  button.net-cpy { padding: 0 12px; }
 }
 @media (prefers-reduced-motion: reduce) { .net-dot { animation: none; } .net-bg img { transition: none; transform: none; } }
