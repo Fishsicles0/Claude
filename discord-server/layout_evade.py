@@ -75,8 +75,8 @@ ROLES = [
     {"key": "mod", "name": "Mod", "color": 0x3498DB, "hoist": True, "perms": _MOD_PERMS},
     {"key": "beta", "name": "Beta Tester", "color": 0x2ECC71, "hoist": True},
     {"key": "member", "name": "Member", "color": 0x99AAB5,
-    {"key": "server-chat", "name": "Server Chat", "color": 0x57F287},   # opens 🎮︱server-chat only
      "perms": _MEMBER_PERMS + (["create_instant_invite"] if SECURITY["members_can_invite"] else [])},
+    {"key": "server-chat", "name": "Server Chat", "color": 0x57F287},   # opens 🎮︱server-chat only
 ]
 # @everyone (unverified) gets nothing at server level; the gate channels allow what they need.
 EVERYONE_PERMS = ["read_message_history", "use_application_commands"]
