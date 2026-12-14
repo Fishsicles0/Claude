@@ -76,14 +76,14 @@ def check_layout() -> list[str]:
         "ticket-transcripts", *([] if layout.SECURITY.get("verify_mode") == "none" else ["verify"])]
     for key in [*layout.POSTS, layout.SYSTEM_CHANNEL, layout.RULES_CHANNEL, layout.AFK_CHANNEL,
                 layout.AUTOMOD_ALERT_CHANNEL, *bot_keys]:
-        if key not in seen_keys:
+        if key is not None and key not in seen_keys:
             errors.append(f"channel key {key!r} is used but not defined")
     for key in [*layout.LOCKDOWN_CATEGORIES, *([] if getattr(layout, "NO_BOT", False) else ["tickets"])]:
         if key not in cat_keys:
             errors.append(f"category key {key!r} is used but not defined")
     for t in layout.TICKET_TYPES:
         errors += [f"ticket {t['key']}: unknown role {r!r}" for r in t["staff"] if r not in role_keys]
-    for k in ("member", "mod", "admin"):
+    for k in (("member", "admin") if getattr(layout, "NO_BOT", False) else ("member", "mod", "admin")):
         if k not in role_keys:
             errors.append(f"bot.py needs a role with key {k!r}")
     if layout.SECURITY["verification_level"] not in VERIFICATION:

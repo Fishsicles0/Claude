@@ -57,9 +57,6 @@ ROLES = [
     {"key": "owner", "name": "Owner", "color": 0xE5383B, "hoist": True, "admin": True},
     {"key": "admin", "name": "Admin", "color": 0xFF6B6B, "hoist": True, "perms": _ADMIN},
     {"key": "developer", "name": "Developer", "color": 0xB197FC, "hoist": True, "perms": ["priority_speaker"]},
-    {"key": "srmod", "name": "Sr. Mod", "color": 0x4DABF7, "hoist": True, "perms": _SRMOD},
-    {"key": "mod", "name": "Mod", "color": 0x74C0FC, "hoist": True, "perms": _MOD},
-    {"key": "helper", "name": "Helper", "color": 0x63E6BE, "hoist": True, "perms": _HELPER},
     {"key": "builder", "name": "Builder", "color": 0xFFA94D, "hoist": True},
     {"key": "media", "name": "Media", "color": 0xF783AC, "hoist": True},
     {"key": "bot", "name": "Bot", "color": 0x95A5A6, "hoist": True,
@@ -78,8 +75,8 @@ ROLES = [
 EVERYONE_PERMS = _BASE
 
 ADMINS = ["admin"]
-STAFF = ["helper", "mod", "srmod", "developer", *ADMINS]
-TICKET_STAFF = ["helper", "mod", "srmod", *ADMINS]
+STAFF = ["developer", *ADMINS]
+TICKET_STAFF = [*ADMINS]
 
 
 def _see(*roles, send=True):
@@ -90,76 +87,70 @@ _HIDE = {"@everyone": {"view_channel": False}}
 PUBLIC = {"@everyone": {"view_channel": True}}
 PUBLIC_RO = {"@everyone": {"view_channel": True, "send_messages": False, "create_public_threads": False,
                            "send_messages_in_threads": False, "add_reactions": True},
-             **_see("srmod", "admin")}
+             **_see("admin")}
 # Game chat channels: everyone reads and talks; DiscordSRV relays both ways.
 GAME_CHAT = {"@everyone": {"view_channel": True}}
 STAFF_ONLY = {**_HIDE, **_see(*STAFF)}
-STAFF_RO = {**_HIDE, **_see("helper", "mod", "developer", send=False), **_see("srmod", "admin")}
+STAFF_RO = {**_HIDE, **_see("developer", send=False), **_see("admin")}
 ADMIN_ONLY = {**_HIDE, **_see(*ADMINS)}
 CONSOLE = {**_HIDE, **_see("developer", *ADMINS)}
-LOGS = {**_HIDE, **_see("mod", "srmod", *ADMINS, send=False)}
+
 
 CATEGORIES = [
     {"key": "info", "name": "📌 Information", "perms": PUBLIC_RO, "channels": [
-        {"key": "welcome", "emoji": "👋", "name": "welcome"},
-        {"key": "rules", "emoji": "📖", "name": "rules"},
-        {"key": "announcements", "emoji": "📢", "name": "announcements", "topic": "Network news. Ping: @Announcements"},
-        {"key": "changelog", "emoji": "📝", "name": "changelog", "topic": "Every update to the network."},
-        {"key": "events", "emoji": "🎉", "name": "events", "topic": "Tournaments, KOTHs and events. Ping: @Events"},
-        {"key": "giveaways", "emoji": "🎁", "name": "giveaways", "topic": "Ping: @Giveaways"},
-        {"key": "status", "emoji": "🟢", "name": "server-status", "topic": "Is the network up? Restarts and maintenance."},
+        {"key": "welcome", "emoji": "👋", "name": "welcome", "topic": "IP: play.evadeclient.com · Java 1.7–26.4"},
+        {"key": "rules", "emoji": "📖", "name": "rules", "topic": "IP: play.evadeclient.com · Java 1.7–26.4"},
+        {"key": "announcements", "emoji": "📢", "name": "announcements", "topic": "Network news. Ping: @Announcements · play.evadeclient.com"},
+        {"key": "changelog", "emoji": "📝", "name": "changelog", "topic": "Every update to the network. · play.evadeclient.com"},
+        {"key": "events", "emoji": "🎉", "name": "events", "topic": "Tournaments, KOTHs and events. Ping: @Events · play.evadeclient.com"},
+        {"key": "giveaways", "emoji": "🎁", "name": "giveaways", "topic": "Ping: @Giveaways · play.evadeclient.com"},
+        {"key": "status", "emoji": "🟢", "name": "server-status", "topic": "Is the network up? Restarts and maintenance. · play.evadeclient.com"},
     ]},
     {"key": "join", "name": "📊 How to Join", "perms": PUBLIC_RO, "channels": [
         {"key": "java", "emoji": "☕", "name": "java",
-         "topic": "play.evadeclient.com · Java 1.7 to 26.3 (best on 1.21.11)"},
+         "topic": "play.evadeclient.com · Java 1.7 to 26.4 (best on 1.21.11)"},
     ]},
     {"key": "hub", "name": "🏰 Hub", "perms": PUBLIC, "channels": [
         {"key": "hub-chat", "emoji": "💬", "name": "hub-chat", "perms": GAME_CHAT, "slowmode": 2,
-         "topic": "Linked to Hub chat in game. What you say here shows up in game, and the other way round."},
+         "topic": "Linked to Hub chat in game. What you say here shows up in game, and the other way round. · play.evadeclient.com"},
     ]},
     {"key": "hcf", "name": "⚔️ HCF", "perms": PUBLIC, "channels": [
         {"key": "hcf-chat", "emoji": "💬", "name": "hcf-chat", "perms": GAME_CHAT, "slowmode": 2,
-         "topic": "Linked to HCF chat in game, both ways."},
+         "topic": "Linked to HCF chat in game, both ways. · play.evadeclient.com"},
         {"key": "hcf-info", "emoji": "📜", "name": "hcf-info", "perms": PUBLIC_RO,
-         "topic": "Map info, rules, team size, border, SOTW and EOTW times."},
+         "topic": "Map info, rules, team size, border, SOTW and EOTW times. · play.evadeclient.com"},
         {"key": "hcf-announcements", "emoji": "📢", "name": "hcf-announcements", "perms": PUBLIC_RO,
-         "topic": "SOTW, EOTW, KOTHs and map resets. Ping: @HCF Pings"},
+         "topic": "SOTW, EOTW, KOTHs and map resets. Ping: @HCF Pings · play.evadeclient.com"},
         {"key": "faction-recruitment", "emoji": "🤝", "name": "faction-recruitment", "slowmode": 300,
-         "topic": "Recruit for your faction or find one. One post every 5 minutes."},
-        {"key": "hcf-clips", "emoji": "🎬", "name": "hcf-clips", "topic": "Raids, fights and KOTH caps."},
+         "topic": "Recruit for your faction or find one. One post every 5 minutes. · play.evadeclient.com"},
+        {"key": "hcf-clips", "emoji": "🎬", "name": "hcf-clips", "topic": "Raids, fights and KOTH caps. · play.evadeclient.com"},
     ]},
     {"key": "kitpvp", "name": "🗡️ Kit PvP", "perms": PUBLIC, "channels": [
         {"key": "kitpvp-chat", "emoji": "💬", "name": "kitpvp-chat", "perms": GAME_CHAT, "slowmode": 2,
-         "topic": "Linked to Kit PvP chat in game, both ways."},
+         "topic": "Linked to Kit PvP chat in game, both ways. · play.evadeclient.com"},
         {"key": "kitpvp-info", "emoji": "📜", "name": "kitpvp-info", "perms": PUBLIC_RO,
-         "topic": "Kits, killstreaks, events and updates. Ping: @Kit PvP Pings"},
+         "topic": "Kits, killstreaks, events and updates. Ping: @Kit PvP Pings · play.evadeclient.com"},
     ]},
     {"key": "practice", "name": "🥊 Practice", "perms": PUBLIC, "channels": [
         {"key": "practice-chat", "emoji": "💬", "name": "practice-chat", "perms": GAME_CHAT, "slowmode": 2,
-         "topic": "Linked to Practice chat in game, both ways."},
+         "topic": "Linked to Practice chat in game, both ways. · play.evadeclient.com"},
         {"key": "practice-info", "emoji": "📜", "name": "practice-info", "perms": PUBLIC_RO,
-         "topic": "Ladders, ranked, tournaments and updates. Ping: @Practice Pings"},
-        {"key": "duels", "emoji": "⚔️", "name": "find-a-duel", "topic": "Looking for a 1v1, 2v2 or practice partner?"},
+         "topic": "Ladders, ranked, tournaments and updates. Ping: @Practice Pings · play.evadeclient.com"},
+        {"key": "duels", "emoji": "⚔️", "name": "find-a-duel", "topic": "Looking for a 1v1, 2v2 or practice partner? · play.evadeclient.com"},
     ]},
     {"key": "community", "name": "💬 Community", "perms": PUBLIC, "channels": [
         {"key": "general", "emoji": "💬", "name": "general", "slowmode": 2},
-        {"key": "media", "emoji": "📸", "name": "media", "topic": "Screenshots, clips and videos from the network."},
+        {"key": "media", "emoji": "📸", "name": "media", "topic": "Screenshots, clips and videos from the network. · play.evadeclient.com"},
         {"key": "suggestions", "emoji": "💡", "name": "suggestions", "slowmode": 60,
-         "topic": "Ideas for the network. One idea per message; react 👍 or 👎."},
-        {"key": "off-topic", "emoji": "🎲", "name": "off-topic", "slowmode": 2},
-        {"key": "bot-commands", "emoji": "🤖", "name": "bot-commands"},
+         "topic": "Ideas for the network. One idea per message; react 👍 or 👎. · play.evadeclient.com"},
+        {"key": "off-topic", "emoji": "🎲", "name": "off-topic", "slowmode": 2, "topic": "play.evadeclient.com"},
+        {"key": "bot-commands", "emoji": "🤖", "name": "bot-commands", "topic": "play.evadeclient.com"},
     ]},
     {"key": "support", "name": "🛠️ Support", "perms": PUBLIC, "channels": [
         {"key": "support", "emoji": "🆘", "name": "support", "slowmode": 30,
-         "topic": "Need help? Post your IGN, which realm, and what happened. Staff will reply."},
+         "topic": "Need help? Post your IGN, which realm, and what happened. · play.evadeclient.com"},
         {"key": "bug-reports", "emoji": "🐛", "name": "bug-reports", "slowmode": 60,
-         "topic": "Realm, what happened, how to reproduce it, and a screenshot or clip."},
-        {"key": "player-reports", "emoji": "🚩", "name": "player-reports", "slowmode": 60,
-         "topic": "Report a rule-breaker: their IGN, the realm, what they did, and proof (clip or screenshot)."},
-        {"key": "appeals", "emoji": "⚖️", "name": "ban-appeals", "slowmode": 600,
-         "topic": "Appeal a ban or mute: your IGN, the punishment, and why it should be lifted."},
-        {"key": "apply", "emoji": "📋", "name": "staff-applications", "perms": PUBLIC_RO,
-         "topic": "How to apply for Helper, Builder or Media."},
+         "topic": "Realm, what happened, how to reproduce it, and a screenshot or clip. · play.evadeclient.com"},
     ]},
     {"key": "voice", "name": "🔊 Voice", "perms": PUBLIC, "channels": [
         {"key": "lounge", "emoji": "🛋️", "name": "Lounge", "type": "voice"},
@@ -172,14 +163,6 @@ CATEGORIES = [
         {"key": "afk", "emoji": "💤", "name": "AFK", "type": "voice",
          "perms": {"@everyone": {"view_channel": True, "speak": False}}},
     ]},
-    {"key": "staff", "name": "🛡️ Staff", "perms": STAFF_ONLY, "channels": [
-        {"key": "staff-announcements", "emoji": "📢", "name": "staff-announcements", "perms": STAFF_RO},
-        {"key": "staff-chat", "emoji": "💬", "name": "staff-chat"},
-        {"key": "reports-review", "emoji": "🚩", "name": "reports-review"},
-        {"key": "punishments", "emoji": "🔨", "name": "punishments",
-         "topic": "Log every ban and mute: IGN, realm, reason, length, proof."},
-        {"key": "staff-voice", "emoji": "🔊", "name": "Staff", "type": "voice"},
-    ]},
     {"key": "console", "name": "🖥️ Console", "perms": CONSOLE, "channels": [
         {"key": "hub-console", "emoji": "🖥️", "name": "hub-console", "topic": "DiscordSRV console for Hub."},
         {"key": "hcf-console", "emoji": "🖥️", "name": "hcf-console", "topic": "DiscordSRV console for HCF."},
@@ -191,18 +174,14 @@ CATEGORIES = [
         {"key": "server-changelog", "emoji": "🛠️", "name": "server-changelog",
          "topic": "Internal notes on server changes: plugins, configs, restarts."},
     ]},
-    {"key": "logs", "name": "📜 Logs", "perms": LOGS, "channels": [
-        {"key": "mod-log", "emoji": "🔨", "name": "mod-log", "topic": "AutoMod alerts."},
-        {"key": "member-log", "emoji": "👥", "name": "member-log", "topic": "Joins and leaves."},
-    ]},
 ]
 
-SYSTEM_CHANNEL = "member-log"
+SYSTEM_CHANNEL = "general"     # Discord's join messages
 RULES_CHANNEL = "rules"
-UPDATES_CHANNEL = "mod-log"
+UPDATES_CHANNEL = "admin-chat"
 NO_BOT = True   # no always-on bot here: DiscordSRV does the game chat, AutoMod the moderation
 AFK_CHANNEL = "afk"
-AUTOMOD_ALERT_CHANNEL = "mod-log"
+AUTOMOD_ALERT_CHANNEL = None  # AutoMod just blocks; nobody needs to watch alerts
 LOCKDOWN_CATEGORIES = ["community", "hub", "hcf", "kitpvp", "practice"]
 
 TICKET_TYPES = [{"key": "support", "label": "Support", "emoji": "🆘", "staff": TICKET_STAFF}]
@@ -227,7 +206,7 @@ def _p(title, description, fields=()):
 IP = CLIENT["ip"]
 POSTS = {
     "welcome": [_p("Welcome to Evade Network", (
-        f"**IP:** `{IP}` · Java **1.7 to 26.3** (best on 1.21.11)\n\n"
+        f"**IP:** `{IP}` · Java **1.7 to 26.4** (best on 1.21.11)\n\n"
         "**Realms**\n"
         "⚔️ **HCF**: factions, raiding, KOTHs and maps that reset\n"
         "🗡️ **Kit PvP**: grab a kit and fight\n"
@@ -237,7 +216,7 @@ POSTS = {
         "📖 Read #rules · ☕ How to join: #java · 💬 Say hi in #general\n"
         "Each realm has its own chat channel here that's **linked to the game**: talk in #hcf-chat and players "
         "on HCF see it.\n\n"
-        "**Need help?** #support · **Found a bug?** #bug-reports · **Report a player:** #player-reports"))],
+        "**Need help?** #support · **Found a bug?** #bug-reports"))],
     "rules": [_p("Evade Network Rules", (
         "These apply in game and on Discord.\n\n"
         "**1. Be respectful.** No harassment, slurs, threats or hate speech.\n\n"
@@ -247,13 +226,12 @@ POSTS = {
         "**4. No spam,** including chat floods, caps spam and repeated messages.\n\n"
         "**5. Keep it SFW** in chat, names, skins and builds.\n\n"
         "**6. No ban or mute evasion** on alts.\n\n"
-        "**7. Staff decisions are final.** Disagree? Use #ban-appeals.\n\n"
-        "**8. Follow Discord's Terms of Service.**\n\n"
+                "**7. Follow Discord's Terms of Service.**\n\n"
         "HCF has extra rules on teaming, allies and raiding in #hcf-info."))],
     "announcements": [_p("📢 Announcements", "Network news and big updates. Get pinged: ask for the **Announcements** role.")],
     "changelog": [_p("📝 Changelog", "Every update to Evade Network is posted here.")],
     "events": [_p("🎉 Events", "Tournaments, KOTHs, giveaways and special events. Get pinged: ask for the **Events** role.")],
-    "giveaways": [_p("🎁 Giveaways", "Giveaways are posted here. Staff will never DM you first about a prize.")],
+    "giveaways": [_p("🎁 Giveaways", "Giveaways are posted here. Nobody will ever DM you first about a prize.")],
     "status": [_p("🟢 Server Status", (
         f"**IP:** `{IP}`\n\nRestarts, maintenance and downtime are posted here. "
         "If you can't connect, check here first, then ask in #support."))],
@@ -263,7 +241,7 @@ POSTS = {
         "for the **Server Address**.\n"
         "**3.** Click **Done**, then double-click **Evade Network** in your server list to join.\n\n"
         "**Which version?**\n"
-        "Any Java version from **1.7** up to **26.3** can join. The server runs **1.21.11**, so that's the "
+        "Any Java version from **1.7** up to **26.4** can join. The server runs **1.21.11**, so that's the "
         "smoothest version to play on. On older versions, newer blocks show as the closest older block. "
         "Versions before 1.7 can't join.\n\n"
         "In the **Hub**, pick a realm to play: HCF, Kit PvP or Practice."))],
@@ -287,14 +265,6 @@ POSTS = {
     "duels": [_p("⚔️ Find a Duel", "Looking for someone to fight?\n\n```\nIGN:\nLadder: (NoDebuff, Sumo, BuildUHC...)\nRegion / ping:\n```")],
     "support": [_p("🆘 Support", (
         "Need help? Post here with:\n• Your **IGN**\n• Which **realm** (Hub, HCF, Kit PvP, Practice)\n"
-        "• What happened, with a screenshot if you can\n\nStaff will never ask for your password."))],
+        "• What happened, with a screenshot if you can\n\nNobody from Evade Network will ever ask for your password."))],
     "bug-reports": [_p("🐛 Bug Reports", "```\nIGN:\nRealm:\nWhat happened:\nHow to make it happen again:\n```\nAdd a screenshot or clip. Using a bug instead of reporting it breaks the rules.")],
-    "player-reports": [_p("🚩 Player Reports", "```\nTheir IGN:\nRealm:\nWhat they did:\nProof (clip or screenshot):\n```\nReports without proof can't be acted on.")],
-    "appeals": [_p("⚖️ Ban Appeals", "```\nYour IGN:\nPunishment (ban/mute) and reason:\nWhen:\nWhy it should be lifted:\n```\nOne appeal per punishment. Be honest; staff check the logs.")],
-    "apply": [_p("📋 Staff Applications", (
-        "We're looking for **Helpers**, **Builders** and **Media** (YouTubers and streamers).\n\n"
-        "**Requirements**\n• Active on the network\n• No recent punishments\n• Mature and helpful in chat\n\n"
-        "Applications open when this channel says so. Don't ask staff in DMs."))],
-    "staff-announcements": [_p("📢 Staff Announcements", "Notices for the whole team.")],
-    "punishments": [_p("🔨 Punishments", "```\nIGN:\nRealm:\nPunishment (ban/mute/kick) and length:\nReason:\nProof:\nBy:\n```")],
 }
