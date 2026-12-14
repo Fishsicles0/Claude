@@ -13,6 +13,7 @@ proxy is expected to add it.
 from __future__ import annotations
 
 import argparse
+import time
 import base64
 import os
 import re
@@ -71,6 +72,7 @@ class Setup:
         self.make_channels()
         self.server_settings()
         self.automod()
+        self.onboarding()
         self.posts()
         save_state(self.state)
         self.log(f"\nDone: {self.changes} changes. IDs saved to state.json.")
@@ -178,6 +180,8 @@ class Setup:
                     self.log(f"+ {kind} {name}")
                     self.changes += 1
                 elif self.update:
+                    if spec.get("dynamic"):
+                        body.pop("name")  # renamed by a live updater (e.g. the player counter)
                     if ctype == FORUM and ch["type"] == FORUM:
                         have = {t["name"] for t in ch.get("available_tags", [])}
                         body["available_tags"] = ch.get("available_tags", []) + [
@@ -200,6 +204,11 @@ class Setup:
                 "explicit_content_filter": 2, "default_message_notifications": 1,
                 "system_channel_id": cid(layout.SYSTEM_CHANNEL), "afk_channel_id": cid(layout.AFK_CHANNEL),
                 "afk_timeout": 300}
+        if not self.community and getattr(layout, "COMMUNITY", False):
+            body["features"] = [*self.guild["features"], "COMMUNITY"]
+            body["rules_channel_id"] = cid(layout.RULES_CHANNEL)
+            body["public_updates_channel_id"] = cid(layout.UPDATES_CHANNEL)
+            self.log("+ Community (run --update again to turn on forums, news channels and onboarding)")
         if self.community:
             if getattr(layout, "DESCRIPTION", ""):
                 body["description"] = layout.DESCRIPTION
@@ -258,6 +267,38 @@ class Setup:
                     self.log(f"~ automod {name}")
             except RuntimeError as e:
                 self.warn(f"AutoMod rule {name!r} failed: {e}")
+
+    def onboarding(self):
+        ob = getattr(layout, "ONBOARDING", None)
+        if not (self.community and ob):
+            return
+        cid = lambda k: self.channels[k]["id"]
+        current = self.api("GET", f"/guilds/{self.gid}/onboarding")
+        old = {p["title"]: p for p in current.get("prompts", [])}
+        fresh = iter(range(1, 10**6))
+        new_id = lambda: str(((int(time.time() * 1000) - 1420070400000) << 22) + next(fresh))
+        prompts = []
+        for spec in ob["prompts"]:
+            prev = old.get(spec["title"], {})
+            prev_opts = {o["title"]: o for o in prev.get("options", [])}
+            prompts.append({
+                "id": prev.get("id") or new_id(), "type": 0, "title": spec["title"],
+                "single_select": spec.get("single", False), "required": spec.get("required", False),
+                "in_onboarding": True,
+                "options": [{
+                    "id": prev_opts.get(o["title"], {}).get("id") or new_id(), "title": o["title"],
+                    "description": o.get("description", ""), "emoji_name": o.get("emoji"),
+                    "role_ids": [str(self.roles[r]) for r in o.get("roles", [])],
+                    "channel_ids": [cid(c) for c in o.get("channels", []) if c in self.channels],
+                } for o in spec["options"]],
+            })
+        try:
+            self.api("PUT", f"/guilds/{self.gid}/onboarding", {
+                "prompts": prompts, "enabled": True, "mode": 0,
+                "default_channel_ids": [cid(k) for k in ob["default"] if k in self.channels]})
+            self.log(f"~ onboarding: {len(prompts)} questions")
+        except RuntimeError as e:
+            self.warn(f"onboarding failed: {e}")
 
     # Posts
     def mention(self, text):

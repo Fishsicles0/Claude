@@ -119,24 +119,31 @@ CATEGORIES = [
     ]},
     {"key": "info", "name": "📌 Important", "perms": PUBLIC_RO, "channels": [
         {"key": "rules", "emoji": "📖", "name": "rules", "topic": "IP: play.evadeclient.com · Java 1.7–26.4"},
-        {"key": "announcements", "emoji": "📢", "name": "announcements", "topic": "Network news. Ping: @Announcements · play.evadeclient.com"},
-        {"key": "changelog", "emoji": "📝", "name": "changelog", "topic": "Every update to the network. · play.evadeclient.com"},
-        {"key": "status", "emoji": "🟢", "name": "server-status", "topic": "Is the network up? Restarts and maintenance. · play.evadeclient.com"},
+        {"key": "announcements", "type": "news", "emoji": "📢", "name": "announcements", "topic": "Network news. Ping: @Announcements · play.evadeclient.com"},
+        {"key": "changelog", "type": "news", "emoji": "📝", "name": "changelog", "topic": "Every update to the network. · play.evadeclient.com"},
+        {"key": "status", "emoji": "🟢", "name": "server-status", "topic": "Live network status, restarts and maintenance. · play.evadeclient.com"},
+        {"key": "faq", "emoji": "❓", "name": "faq", "topic": "Answers to the questions everyone asks. · play.evadeclient.com"},
+        {"key": "players", "emoji": "🟢", "name": "Players Online", "type": "voice", "dynamic": True,
+         "perms": {"@everyone": {"view_channel": True, "connect": False}}},
     ]},
     {"key": "misc", "name": "✨ Miscellaneous", "perms": PUBLIC_RO, "channels": [
-        {"key": "events", "emoji": "🎉", "name": "events", "topic": "Tournaments, KOTHs and events. Ping: @Events · play.evadeclient.com"},
+        {"key": "events", "type": "news", "emoji": "🎉", "name": "events", "topic": "Tournaments, KOTHs and events. Ping: @Events · play.evadeclient.com"},
         {"key": "giveaways", "emoji": "🎁", "name": "giveaways", "topic": "Ping: @Giveaways · play.evadeclient.com"},
-        {"key": "sneak-peeks", "emoji": "👀", "name": "sneak-peeks", "topic": "First looks at what's coming to the network. · play.evadeclient.com"},
+        {"key": "sneak-peeks", "type": "news", "emoji": "👀", "name": "sneak-peeks", "topic": "First looks at what's coming to the network. · play.evadeclient.com"},
         {"key": "polls", "emoji": "📊", "name": "polls", "perms": PUBLIC_RO, "topic": "Vote on what comes next. · play.evadeclient.com"},
         {"key": "showcase", "emoji": "🏆", "name": "showcase", "topic": "Big wins, KOTH caps, tournament results and builds. · play.evadeclient.com"},
     ]},
     {"key": "support", "name": "🛠️ Support & Suggestions", "perms": PUBLIC, "channels": [
         {"key": "support", "emoji": "🆘", "name": "support", "slowmode": 30,
          "topic": "Need help? Post your IGN, which realm, and what happened. · play.evadeclient.com"},
-        {"key": "bug-reports", "emoji": "🐛", "name": "bug-reports", "slowmode": 60,
-         "topic": "Realm, what happened, how to reproduce it, and a screenshot or clip. · play.evadeclient.com"},
-        {"key": "suggestions", "emoji": "💡", "name": "suggestions", "slowmode": 60,
-         "topic": "Ideas for the network. One idea per message; react 👍 or 👎. · play.evadeclient.com"},
+        {"key": "bug-reports", "type": "forum", "emoji": "🐛", "name": "bug-reports", "slowmode": 60,
+         "tags": ["Hub", "HCF", "Kit PvP", "Practice", "Discord", "Fixed"],
+         "topic": ("One bug per post. Tag the realm.\n\n**IGN:**\n**What happened:**\n**How to make it happen again:**\n"
+                   "Add a screenshot or clip. Using a bug instead of reporting it breaks the rules.")},
+        {"key": "suggestions", "type": "forum", "emoji": "💡", "name": "suggestions", "slowmode": 60, "reaction": "👍",
+         "tags": ["Hub", "HCF", "Kit PvP", "Practice", "Discord", "Accepted", "Denied"],
+         "topic": ("One idea per post, tagged with the realm. Search first so it's not a repeat.\n"
+                   "React 👍 on the ideas you want; the most wanted get looked at first.")},
     ]},
     {"key": "community", "name": "💬 Global", "perms": PUBLIC, "channels": [
         {"key": "general", "emoji": "💬", "name": "general", "slowmode": 2, "topic": "Chat about anything Evade Network · play.evadeclient.com"},
@@ -145,14 +152,16 @@ CATEGORIES = [
         {"key": "bot-commands", "emoji": "🤖", "name": "bot-commands", "topic": "play.evadeclient.com"},
     ]},
     {"key": "hcf", "name": "⚔️ HCF", "perms": PUBLIC, "channels": [
-        {"key": "hcf-announcements", "emoji": "📢", "name": "hcf-announcements", "perms": PUBLIC_RO,
+        {"key": "hcf-announcements", "type": "news", "emoji": "📢", "name": "hcf-announcements", "perms": PUBLIC_RO,
          "topic": "SOTW, EOTW, KOTHs and map resets. Ping: @HCF Pings · play.evadeclient.com"},
-        {"key": "hcf-patch-notes", "emoji": "📝", "name": "hcf-patch-notes", "perms": PUBLIC_RO, "topic": "HCF changes each map. · play.evadeclient.com"},
+        {"key": "hcf-patch-notes", "type": "news", "emoji": "📝", "name": "hcf-patch-notes", "perms": PUBLIC_RO, "topic": "HCF changes each map. · play.evadeclient.com"},
         {"key": "hcf-info", "emoji": "📜", "name": "hcf-info", "perms": PUBLIC_RO,
          "topic": "Map info, rules, team size, border, SOTW and EOTW times. · play.evadeclient.com"},
         {"key": "hcf-general", "emoji": "💬", "name": "hcf-general", "slowmode": 2, "topic": "Talk HCF: maps, factions, raids. · play.evadeclient.com"},
-        {"key": "faction-recruitment", "emoji": "🤝", "name": "faction-recruitment", "slowmode": 300,
-         "topic": "Recruit for your faction or find one. One post every 5 minutes. · play.evadeclient.com"},
+        {"key": "faction-recruitment", "type": "forum", "emoji": "🤝", "name": "faction-recruitment", "slowmode": 300,
+         "tags": ["Recruiting", "Looking for a faction", "Looking for allies"],
+         "topic": ("One post per faction or player; bump it by replying, not by reposting.\n\n"
+                   "**Faction / IGN:**\n**Looking for:** members, a faction, or allies\n**Timezone:**\n**What you bring:**")},
         {"key": "hcf-clips", "emoji": "🎬", "name": "hcf-clips", "topic": "Raids, fights and KOTH caps. · play.evadeclient.com"},
     ]},
     {"key": "kitpvp", "name": "🗡️ Kit PvP", "perms": PUBLIC, "channels": [
@@ -193,6 +202,42 @@ CATEGORIES = [
 SYSTEM_CHANNEL = "general"     # Discord's join messages
 RULES_CHANNEL = "rules"
 UPDATES_CHANNEL = "admin-chat"
+SAFETY_ALERTS_CHANNEL = "admin-chat"
+DESCRIPTION = ("The official Discord of Evade Network: HCF, Kit PvP and Practice. "
+               "IP: play.evadeclient.com · Java 1.7–26.4")
+WELCOME_SCREEN = {
+    "description": "HCF, Kit PvP and Practice. Join at play.evadeclient.com (Java 1.7–26.4).",
+    "channels": [
+        ("java", "How to join the server", "☕"),
+        ("rules", "Read the rules", "📖"),
+        ("announcements", "Network news", "📢"),
+        ("general", "Say hi", "💬"),
+        ("support", "Get help", "🆘"),
+    ],
+}
+# Discord's join questions. Picking a realm shows its channels and gives its ping role.
+ONBOARDING = {
+    "default": ["welcome", "rules", "java", "announcements", "changelog", "status", "faq", "events",
+                "giveaways", "sneak-peeks", "polls", "showcase", "support", "bug-reports", "suggestions",
+                "general", "off-topic", "media", "bot-commands", "lounge"],
+    "prompts": [
+        {"title": "Which realms do you play?", "required": True, "options": [
+            {"title": "HCF", "description": "Factions, raiding and KOTHs", "emoji": "⚔️", "roles": ["ping-hcf"],
+             "channels": ["hcf-announcements", "hcf-patch-notes", "hcf-info", "hcf-general", "faction-recruitment",
+                          "hcf-clips", "hcf-1", "hcf-2", "hcf-3"]},
+            {"title": "Kit PvP", "description": "Grab a kit and fight", "emoji": "🗡️", "roles": ["ping-kitpvp"],
+             "channels": ["kitpvp-info", "kitpvp-general", "duos"]},
+            {"title": "Practice", "description": "Duels, ladders and ranked", "emoji": "🥊", "roles": ["ping-practice"],
+             "channels": ["practice-info", "practice-general", "duels", "duel-1", "duel-2"]},
+        ]},
+        {"title": "What do you want to be pinged for?", "options": [
+            {"title": "Announcements", "description": "Big network news", "emoji": "📢", "roles": ["ping-announce"]},
+            {"title": "Events", "description": "Tournaments, KOTHs and events", "emoji": "🎉", "roles": ["ping-events"]},
+            {"title": "Giveaways", "description": "Never miss a giveaway", "emoji": "🎁", "roles": ["ping-giveaways"]},
+        ]},
+    ],
+}
+COMMUNITY = True  # forums, news channels, onboarding, welcome screen
 NO_BOT = True   # no always-on bot here: DiscordSRV does the game chat, AutoMod the moderation
 AFK_CHANNEL = "afk"
 AUTOMOD_ALERT_CHANNEL = None  # AutoMod just blocks; nobody needs to watch alerts
@@ -213,8 +258,16 @@ PROFILE_KEYWORDS = ["*evade staff*", "*evade admin*", "*discord staff*", "*free 
 INVITE_REGEX = [r"(discord\.gg|discord(app)?\.com/invite|dsc\.gg)/\S+"]
 
 
-def _p(title, description, fields=()):
-    return {"title": title, "description": description, "fields": list(fields)}
+IMG = ("https://raw.githubusercontent.com/fishsicles0/claude/51b60989d10b4349ae7b69b60ac73dafba6374ed"
+       "/discord-server/assets/network/headers/")
+ROLES_HINT = "Pick it in **Channels & Roles** at the top of the channel list."
+
+
+def _p(title, description, fields=(), image=None):
+    post = {"title": title, "description": description, "fields": list(fields)}
+    if image:
+        post["image"] = IMG + image + ".jpg"
+    return post
 
 
 IP = CLIENT["ip"]
@@ -228,9 +281,10 @@ POSTS = {
         "🏰 **Hub**: where you land, and how you get to each realm\n\n"
         "**Get started**\n"
         "📖 Read #rules · ☕ How to join: #java · 💬 Say hi in #general\n"
-        "Each realm has its own chat channel here that's **linked to the game**: talk in #hcf-chat and players "
-        "on HCF see it.\n\n"
-        "**Need help?** #support · **Found a bug?** #bug-reports"))],
+        "Players with the **Game Chat** rank get each realm's chat **linked to the game**: talk in Discord and "
+        "players in game see it.\n\n"
+        "**Need help?** #support · **Found a bug?** #bug-reports · **Got an idea?** #suggestions\n\n"
+        "🔔 Pick your realms and pings in **Channels & Roles** at the top of the channel list."), image="welcome")],
     "rules": [_p("Evade Network Rules", (
         "These apply in game and on Discord.\n\n"
         "**1. Be respectful.** No harassment, slurs, threats or hate speech.\n\n"
@@ -241,14 +295,14 @@ POSTS = {
         "**5. Keep it SFW** in chat, names, skins and builds.\n\n"
         "**6. No ban or mute evasion** on alts.\n\n"
                 "**7. Follow Discord's Terms of Service.**\n\n"
-        "HCF has extra rules on teaming, allies and raiding in #hcf-info."))],
-    "announcements": [_p("📢 Announcements", "Network news and big updates. Get pinged: ask for the **Announcements** role.")],
+        "HCF has extra rules on teaming, allies and raiding in #hcf-info."), image="rules")],
+    "announcements": [_p("📢 Announcements", "Network news and big updates. Want a ping? " + ROLES_HINT)],
     "changelog": [_p("📝 Changelog", "Every update to Evade Network is posted here.")],
-    "events": [_p("🎉 Events", "Tournaments, KOTHs, giveaways and special events. Get pinged: ask for the **Events** role.")],
+    "events": [_p("🎉 Events", "Tournaments, KOTHs, giveaways and special events. Want a ping? " + ROLES_HINT, image="events")],
     "giveaways": [_p("🎁 Giveaways", "Giveaways are posted here. Nobody will ever DM you first about a prize.")],
     "status": [_p("🟢 Server Status", (
         f"**IP:** `{IP}`\n\nRestarts, maintenance and downtime are posted here. "
-        "If you can't connect, check here first, then ask in #support."))],
+        "If you can't connect, check here first, then ask in #support."), image="status")],
     "java": [_p("➡️ Joining on Java", (
         "**1.** Open your Java Minecraft launcher and head to **Multiplayer**.\n"
         f"**2.** Click **Add Server**, then enter `Evade Network` for the **Server Name** and `{IP}` "
@@ -258,7 +312,7 @@ POSTS = {
         "Any Java version from **1.7** up to **26.4** can join. The server runs **1.21.11**, so that's the "
         "smoothest version to play on. On older versions, newer blocks show as the closest older block. "
         "Versions before 1.7 can't join.\n\n"
-        "In the **Hub**, pick a realm to play: HCF, Kit PvP or Practice."))],
+        "In the **Hub**, pick a realm to play: HCF, Kit PvP or Practice."), image="java")],
     "hub-chat": [_p("💬 Hub Chat", "This channel is **linked to Hub chat in game**. Messages here appear in game, and game chat appears here. Game rules apply.")],
     "hcf-chat": [_p("💬 HCF Chat", "This channel is **linked to HCF chat in game**, both ways. Game rules apply.")],
     "kitpvp-chat": [_p("💬 Kit PvP Chat", "This channel is **linked to Kit PvP chat in game**, both ways. Game rules apply.")],
@@ -269,16 +323,25 @@ POSTS = {
         "• Make or join a faction: `/f create` · `/f invite` · `/f join`\n"
         "• Claim land, build a base, raid other factions when they go raidable.\n"
         "• Cap **KOTHs** for loot. Watch #hcf-announcements for times.\n\n"
-        "Looking for a team? #faction-recruitment"))],
-    "hcf-announcements": [_p("📢 HCF Announcements", "SOTW, EOTW, KOTHs and map resets. Get pinged: ask for **HCF Pings**.")],
-    "faction-recruitment": [_p("🤝 Faction Recruitment", (
-        "Recruiting or looking for a faction? Post here (one post every 5 minutes).\n\n"
-        "```\nFaction / IGN:\nLooking for: (members, a faction, allies)\nTimezone:\nWhat you bring:\n```"))],
-    "kitpvp-info": [_p("🗡️ Kit PvP", "Pick a kit, fight, and build killstreaks. Kit changes and events are posted here. Get pinged: ask for **Kit PvP Pings**.")],
-    "practice-info": [_p("🥊 Practice", "Duels, ladders and ranked. Ladder changes, tournaments and leaderboards are posted here. Get pinged: ask for **Practice Pings**.")],
+        "Looking for a team? #faction-recruitment"), image="hcf")],
+    "hcf-announcements": [_p("📢 HCF Announcements", "SOTW, EOTW, KOTHs and map resets. Want a ping? " + ROLES_HINT)],
+    "kitpvp-info": [_p("🗡️ Kit PvP", "Pick a kit, fight, and build killstreaks. Kit changes and events are posted here. Want a ping? " + ROLES_HINT, image="kitpvp")],
+    "practice-info": [_p("🥊 Practice", "Duels, ladders and ranked. Ladder changes, tournaments and leaderboards are posted here. Want a ping? " + ROLES_HINT, image="practice")],
     "duels": [_p("⚔️ Find a Duel", "Looking for someone to fight?\n\n```\nIGN:\nLadder: (NoDebuff, Sumo, BuildUHC...)\nRegion / ping:\n```")],
     "support": [_p("🆘 Support", (
         "Need help? Post here with:\n• Your **IGN**\n• Which **realm** (Hub, HCF, Kit PvP, Practice)\n"
-        "• What happened, with a screenshot if you can\n\nNobody from Evade Network will ever ask for your password."))],
-    "bug-reports": [_p("🐛 Bug Reports", "```\nIGN:\nRealm:\nWhat happened:\nHow to make it happen again:\n```\nAdd a screenshot or clip. Using a bug instead of reporting it breaks the rules.")],
+        "• What happened, with a screenshot if you can\n\nNobody from Evade Network will ever ask for your password."), image="support")],
+    "faq": [_p("❓ Frequently Asked Questions", "", fields=[
+        ("What's the IP?", f"`{IP}`", False),
+        ("Which versions can join?", "Java **1.7 to 26.4**. The server runs **1.21.11**, so that version plays best. "
+         "Versions before 1.7 can't join.", False),
+        ("How do I get to a realm?", "You spawn in the **Hub**. Pick HCF, Kit PvP or Practice there.", False),
+        ("Why can't I see the HCF / Kit PvP / Practice channels?",
+         "Pick your realms in **Channels & Roles** at the top of the channel list.", False),
+        ("How do I get pinged for events or giveaways?", ROLES_HINT, False),
+        ("Is the server down?", "Check #server-status. It shows if the network is online and how many are playing.", False),
+        ("I found a bug / have an idea", "Make a post in #bug-reports or #suggestions and tag the realm.", False),
+        ("Someone DMed me about a prize or a free rank", "It's a scam. Evade Network never DMs you first and "
+         "will never ask for your password.", False),
+    ])],
 }
