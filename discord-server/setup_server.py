@@ -70,14 +70,15 @@ def check_layout() -> list[str]:
             errors.append(f"duplicate channel name {name!r}")
         seen_keys.add(ch["key"])
         seen_names.add(name)
-    for key in [*layout.POSTS, layout.SYSTEM_CHANNEL, layout.RULES_CHANNEL, layout.UPDATES_CHANNEL,
-                layout.AFK_CHANNEL, layout.AUTOMOD_ALERT_CHANNEL, "create-ticket",
-                *([] if layout.SECURITY.get("verify_mode") == "none" else ["verify"]),
-                "security-alerts", "mod-log", "message-log", "member-log", "role-log", "server-log",
-                "ticket-transcripts"]:
+    # Channels the always-on bot posts to are only required when the server has one.
+    bot_keys = [] if getattr(layout, "NO_BOT", False) else [
+        "create-ticket", "security-alerts", "mod-log", "message-log", "member-log", "role-log", "server-log",
+        "ticket-transcripts", *([] if layout.SECURITY.get("verify_mode") == "none" else ["verify"])]
+    for key in [*layout.POSTS, layout.SYSTEM_CHANNEL, layout.RULES_CHANNEL, layout.AFK_CHANNEL,
+                layout.AUTOMOD_ALERT_CHANNEL, *bot_keys]:
         if key not in seen_keys:
             errors.append(f"channel key {key!r} is used but not defined")
-    for key in [*layout.LOCKDOWN_CATEGORIES, "tickets"]:
+    for key in [*layout.LOCKDOWN_CATEGORIES, *([] if getattr(layout, "NO_BOT", False) else ["tickets"])]:
         if key not in cat_keys:
             errors.append(f"category key {key!r} is used but not defined")
     for t in layout.TICKET_TYPES:

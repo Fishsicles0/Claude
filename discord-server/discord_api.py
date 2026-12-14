@@ -19,7 +19,9 @@ REASON = f"{layout.CLIENT['name']} server setup"
 
 # Each bot's token is attached by the network proxy per host: Evade uses discord.com, Vendetta the
 # legacy discordapp.com domain (API v9), so the two tokens never mix.
-API = {"evade": "https://discord.com/api/v10"}.get(os.environ.get("SERVER", "evade"), "https://discordapp.com/api/v9")
+# evade: Evade Client bot · network: Evade Network bot (ptb.discord.com) · others: Fish's AI (discordapp.com).
+API = {"evade": "https://discord.com/api/v10", "network": "https://ptb.discord.com/api/v10"}.get(
+    os.environ.get("SERVER", "evade"), "https://discordapp.com/api/v9")
 
 
 class Discord:
