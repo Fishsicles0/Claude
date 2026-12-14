@@ -4,7 +4,7 @@
 
 Pings play.evadeclient.com through the public mcsrvstat.us API, then:
   * keeps a live status embed up to date in #server-status (posted once, edited after that)
-  * renames the locked "Players Online" voice channel to the current player count
+  * puts the live player count in the "📌 Important" category name
 """
 import json
 import os
@@ -69,11 +69,11 @@ def main():
     else:
         api("POST", f"/channels/{ch}/messages", body)
 
-    vc = st["channels"].get("players")
-    if vc:
-        name = f"🟢︱{count} playing now" if online else "🔴︱Network offline"
-        if api("GET", f"/channels/{vc}")["name"] != name:  # renames are rate limited: only when it changes
-            api("PATCH", f"/channels/{vc}", {"name": name})
+    cat = st["categories"].get("info")
+    if cat:
+        name = f"📌 Important · 🟢 {count} online" if online else "📌 Important · 🔴 offline"
+        if api("GET", f"/channels/{cat}")["name"] != name:  # renames are rate limited: only when it changes
+            api("PATCH", f"/channels/{cat}", {"name": name})
     print(f"status: {'online' if online else 'offline'}, {count} players")
 
 

@@ -151,6 +151,8 @@ class Setup:
                 self.changes += 1
             elif self.update:
                 body.pop("type")
+                if cat_spec.get("dynamic"):
+                    body.pop("name")  # carries a live counter (network_status.py)
                 cat = self.api("PATCH", f"/channels/{cat['id']}", body)
             self.state["categories"][cat_spec["key"]] = int(cat["id"])
 

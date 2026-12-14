@@ -117,14 +117,12 @@ CATEGORIES = [
     {"key": "welcome", "name": "👋 Welcome", "perms": PUBLIC_RO, "channels": [
         {"key": "welcome", "emoji": "👋", "name": "welcome", "topic": "IP: play.evadeclient.com · Java 1.7–26.4"},
     ]},
-    {"key": "info", "name": "📌 Important", "perms": PUBLIC_RO, "channels": [
+    {"key": "info", "name": "📌 Important", "dynamic": True, "perms": PUBLIC_RO, "channels": [
         {"key": "rules", "emoji": "📖", "name": "rules", "topic": "IP: play.evadeclient.com · Java 1.7–26.4"},
         {"key": "announcements", "type": "news", "emoji": "📢", "name": "announcements", "topic": "Network news. Ping: @Announcements · play.evadeclient.com"},
         {"key": "changelog", "type": "news", "emoji": "📝", "name": "changelog", "topic": "Every update to the network. · play.evadeclient.com"},
         {"key": "status", "emoji": "🟢", "name": "server-status", "topic": "Live network status, restarts and maintenance. · play.evadeclient.com"},
         {"key": "faq", "emoji": "❓", "name": "faq", "topic": "Answers to the questions everyone asks. · play.evadeclient.com"},
-        {"key": "players", "emoji": "🟢", "name": "Players Online", "type": "voice", "dynamic": True,
-         "perms": {"@everyone": {"view_channel": True, "connect": False}}},
     ]},
     {"key": "misc", "name": "✨ Miscellaneous", "perms": PUBLIC_RO, "channels": [
         {"key": "events", "type": "news", "emoji": "🎉", "name": "events", "topic": "Tournaments, KOTHs and events. Ping: @Events · play.evadeclient.com"},
