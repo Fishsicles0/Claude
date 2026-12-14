@@ -97,60 +97,71 @@ CONSOLE = {**_HIDE, **_see("developer", *ADMINS)}
 
 
 CATEGORIES = [
-    {"key": "info", "name": "📌 Information", "perms": PUBLIC_RO, "channels": [
-        {"key": "welcome", "emoji": "👋", "name": "welcome", "topic": "IP: play.evadeclient.com · Java 1.7–26.4"},
-        {"key": "rules", "emoji": "📖", "name": "rules", "topic": "IP: play.evadeclient.com · Java 1.7–26.4"},
-        {"key": "announcements", "emoji": "📢", "name": "announcements", "topic": "Network news. Ping: @Announcements · play.evadeclient.com"},
-        {"key": "changelog", "emoji": "📝", "name": "changelog", "topic": "Every update to the network. · play.evadeclient.com"},
-        {"key": "events", "emoji": "🎉", "name": "events", "topic": "Tournaments, KOTHs and events. Ping: @Events · play.evadeclient.com"},
-        {"key": "giveaways", "emoji": "🎁", "name": "giveaways", "topic": "Ping: @Giveaways · play.evadeclient.com"},
-        {"key": "status", "emoji": "🟢", "name": "server-status", "topic": "Is the network up? Restarts and maintenance. · play.evadeclient.com"},
+    {"key": "gamechat", "name": "🎮 Game Chat", "perms": GAME_CHAT, "channels": [
+        {"key": "hub-chat", "emoji": "💬", "name": "hub-chat", "perms": GAME_CHAT, "slowmode": 2,
+         "topic": "Linked to Hub chat in game. What you say here shows up in game, and the other way round. · play.evadeclient.com"},
+        {"key": "hcf-chat", "emoji": "💬", "name": "hcf-chat", "perms": GAME_CHAT, "slowmode": 2,
+         "topic": "Linked to HCF chat in game, both ways. · play.evadeclient.com"},
+        {"key": "kitpvp-chat", "emoji": "💬", "name": "kitpvp-chat", "perms": GAME_CHAT, "slowmode": 2,
+         "topic": "Linked to Kit PvP chat in game, both ways. · play.evadeclient.com"},
+        {"key": "practice-chat", "emoji": "💬", "name": "practice-chat", "perms": GAME_CHAT, "slowmode": 2,
+         "topic": "Linked to Practice chat in game, both ways. · play.evadeclient.com"},
     ]},
     {"key": "join", "name": "📊 How to Join", "perms": PUBLIC_RO, "channels": [
         {"key": "java", "emoji": "☕", "name": "java",
          "topic": "play.evadeclient.com · Java 1.7 to 26.4 (best on 1.21.11)"},
     ]},
-    {"key": "hub", "name": "🏰 Hub", "perms": PUBLIC, "channels": [
-        {"key": "hub-chat", "emoji": "💬", "name": "hub-chat", "perms": GAME_CHAT, "slowmode": 2,
-         "topic": "Linked to Hub chat in game. What you say here shows up in game, and the other way round. · play.evadeclient.com"},
+    {"key": "welcome", "name": "👋 Welcome", "perms": PUBLIC_RO, "channels": [
+        {"key": "welcome", "emoji": "👋", "name": "welcome", "topic": "IP: play.evadeclient.com · Java 1.7–26.4"},
+    ]},
+    {"key": "info", "name": "📌 Important", "perms": PUBLIC_RO, "channels": [
+        {"key": "rules", "emoji": "📖", "name": "rules", "topic": "IP: play.evadeclient.com · Java 1.7–26.4"},
+        {"key": "announcements", "emoji": "📢", "name": "announcements", "topic": "Network news. Ping: @Announcements · play.evadeclient.com"},
+        {"key": "changelog", "emoji": "📝", "name": "changelog", "topic": "Every update to the network. · play.evadeclient.com"},
+        {"key": "status", "emoji": "🟢", "name": "server-status", "topic": "Is the network up? Restarts and maintenance. · play.evadeclient.com"},
+    ]},
+    {"key": "misc", "name": "✨ Miscellaneous", "perms": PUBLIC_RO, "channels": [
+        {"key": "events", "emoji": "🎉", "name": "events", "topic": "Tournaments, KOTHs and events. Ping: @Events · play.evadeclient.com"},
+        {"key": "giveaways", "emoji": "🎁", "name": "giveaways", "topic": "Ping: @Giveaways · play.evadeclient.com"},
+        {"key": "sneak-peeks", "emoji": "👀", "name": "sneak-peeks", "topic": "First looks at what's coming to the network. · play.evadeclient.com"},
+        {"key": "polls", "emoji": "📊", "name": "polls", "perms": PUBLIC_RO, "topic": "Vote on what comes next. · play.evadeclient.com"},
+        {"key": "showcase", "emoji": "🏆", "name": "showcase", "topic": "Big wins, KOTH caps, tournament results and builds. · play.evadeclient.com"},
+    ]},
+    {"key": "support", "name": "🛠️ Support & Suggestions", "perms": PUBLIC, "channels": [
+        {"key": "support", "emoji": "🆘", "name": "support", "slowmode": 30,
+         "topic": "Need help? Post your IGN, which realm, and what happened. · play.evadeclient.com"},
+        {"key": "bug-reports", "emoji": "🐛", "name": "bug-reports", "slowmode": 60,
+         "topic": "Realm, what happened, how to reproduce it, and a screenshot or clip. · play.evadeclient.com"},
+        {"key": "suggestions", "emoji": "💡", "name": "suggestions", "slowmode": 60,
+         "topic": "Ideas for the network. One idea per message; react 👍 or 👎. · play.evadeclient.com"},
+    ]},
+    {"key": "community", "name": "💬 Global", "perms": PUBLIC, "channels": [
+        {"key": "general", "emoji": "💬", "name": "general", "slowmode": 2, "topic": "Chat about anything Evade Network · play.evadeclient.com"},
+        {"key": "off-topic", "emoji": "🎲", "name": "off-topic", "slowmode": 2, "topic": "play.evadeclient.com"},
+        {"key": "media", "emoji": "📸", "name": "media", "topic": "Screenshots, clips and videos from the network. · play.evadeclient.com"},
+        {"key": "bot-commands", "emoji": "🤖", "name": "bot-commands", "topic": "play.evadeclient.com"},
     ]},
     {"key": "hcf", "name": "⚔️ HCF", "perms": PUBLIC, "channels": [
-        {"key": "hcf-chat", "emoji": "💬", "name": "hcf-chat", "perms": GAME_CHAT, "slowmode": 2,
-         "topic": "Linked to HCF chat in game, both ways. · play.evadeclient.com"},
-        {"key": "hcf-info", "emoji": "📜", "name": "hcf-info", "perms": PUBLIC_RO,
-         "topic": "Map info, rules, team size, border, SOTW and EOTW times. · play.evadeclient.com"},
         {"key": "hcf-announcements", "emoji": "📢", "name": "hcf-announcements", "perms": PUBLIC_RO,
          "topic": "SOTW, EOTW, KOTHs and map resets. Ping: @HCF Pings · play.evadeclient.com"},
+        {"key": "hcf-patch-notes", "emoji": "📝", "name": "hcf-patch-notes", "perms": PUBLIC_RO, "topic": "HCF changes each map. · play.evadeclient.com"},
+        {"key": "hcf-info", "emoji": "📜", "name": "hcf-info", "perms": PUBLIC_RO,
+         "topic": "Map info, rules, team size, border, SOTW and EOTW times. · play.evadeclient.com"},
+        {"key": "hcf-general", "emoji": "💬", "name": "hcf-general", "slowmode": 2, "topic": "Talk HCF: maps, factions, raids. · play.evadeclient.com"},
         {"key": "faction-recruitment", "emoji": "🤝", "name": "faction-recruitment", "slowmode": 300,
          "topic": "Recruit for your faction or find one. One post every 5 minutes. · play.evadeclient.com"},
         {"key": "hcf-clips", "emoji": "🎬", "name": "hcf-clips", "topic": "Raids, fights and KOTH caps. · play.evadeclient.com"},
     ]},
     {"key": "kitpvp", "name": "🗡️ Kit PvP", "perms": PUBLIC, "channels": [
-        {"key": "kitpvp-chat", "emoji": "💬", "name": "kitpvp-chat", "perms": GAME_CHAT, "slowmode": 2,
-         "topic": "Linked to Kit PvP chat in game, both ways. · play.evadeclient.com"},
         {"key": "kitpvp-info", "emoji": "📜", "name": "kitpvp-info", "perms": PUBLIC_RO,
          "topic": "Kits, killstreaks, events and updates. Ping: @Kit PvP Pings · play.evadeclient.com"},
+        {"key": "kitpvp-general", "emoji": "💬", "name": "kitpvp-general", "slowmode": 2, "topic": "Talk Kit PvP. · play.evadeclient.com"},
     ]},
     {"key": "practice", "name": "🥊 Practice", "perms": PUBLIC, "channels": [
-        {"key": "practice-chat", "emoji": "💬", "name": "practice-chat", "perms": GAME_CHAT, "slowmode": 2,
-         "topic": "Linked to Practice chat in game, both ways. · play.evadeclient.com"},
         {"key": "practice-info", "emoji": "📜", "name": "practice-info", "perms": PUBLIC_RO,
          "topic": "Ladders, ranked, tournaments and updates. Ping: @Practice Pings · play.evadeclient.com"},
+        {"key": "practice-general", "emoji": "💬", "name": "practice-general", "slowmode": 2, "topic": "Talk Practice: ladders, ranked, tournaments. · play.evadeclient.com"},
         {"key": "duels", "emoji": "⚔️", "name": "find-a-duel", "topic": "Looking for a 1v1, 2v2 or practice partner? · play.evadeclient.com"},
-    ]},
-    {"key": "community", "name": "💬 Community", "perms": PUBLIC, "channels": [
-        {"key": "general", "emoji": "💬", "name": "general", "slowmode": 2, "topic": "Chat about anything Evade Network · play.evadeclient.com"},
-        {"key": "media", "emoji": "📸", "name": "media", "topic": "Screenshots, clips and videos from the network. · play.evadeclient.com"},
-        {"key": "suggestions", "emoji": "💡", "name": "suggestions", "slowmode": 60,
-         "topic": "Ideas for the network. One idea per message; react 👍 or 👎. · play.evadeclient.com"},
-        {"key": "off-topic", "emoji": "🎲", "name": "off-topic", "slowmode": 2, "topic": "play.evadeclient.com"},
-        {"key": "bot-commands", "emoji": "🤖", "name": "bot-commands", "topic": "play.evadeclient.com"},
-    ]},
-    {"key": "support", "name": "🛠️ Support", "perms": PUBLIC, "channels": [
-        {"key": "support", "emoji": "🆘", "name": "support", "slowmode": 30,
-         "topic": "Need help? Post your IGN, which realm, and what happened. · play.evadeclient.com"},
-        {"key": "bug-reports", "emoji": "🐛", "name": "bug-reports", "slowmode": 60,
-         "topic": "Realm, what happened, how to reproduce it, and a screenshot or clip. · play.evadeclient.com"},
     ]},
     {"key": "voice", "name": "🔊 Voice", "perms": PUBLIC, "channels": [
         {"key": "lounge", "emoji": "🛋️", "name": "Lounge", "type": "voice"},
@@ -182,7 +193,7 @@ UPDATES_CHANNEL = "admin-chat"
 NO_BOT = True   # no always-on bot here: DiscordSRV does the game chat, AutoMod the moderation
 AFK_CHANNEL = "afk"
 AUTOMOD_ALERT_CHANNEL = None  # AutoMod just blocks; nobody needs to watch alerts
-LOCKDOWN_CATEGORIES = ["community", "hub", "hcf", "kitpvp", "practice"]
+LOCKDOWN_CATEGORIES = ["community", "gamechat", "hcf", "kitpvp", "practice"]
 
 TICKET_TYPES = [{"key": "support", "label": "Support", "emoji": "🆘", "staff": TICKET_STAFF}]
 WELCOME_LINES = []
