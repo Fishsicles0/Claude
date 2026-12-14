@@ -75,6 +75,7 @@ ROLES = [
     {"key": "mod", "name": "Mod", "color": 0x3498DB, "hoist": True, "perms": _MOD_PERMS},
     {"key": "beta", "name": "Beta Tester", "color": 0x2ECC71, "hoist": True},
     {"key": "member", "name": "Member", "color": 0x99AAB5,
+    {"key": "server-chat", "name": "Server Chat", "color": 0x57F287},   # opens 🎮︱server-chat only
      "perms": _MEMBER_PERMS + (["create_instant_invite"] if SECURITY["members_can_invite"] else [])},
 ]
 # @everyone (unverified) gets nothing at server level; the gate channels allow what they need.
@@ -210,7 +211,9 @@ CATEGORIES = [
     {"key": "management", "name": "👑 Management", "perms": ADMIN_ONLY, "channels": [
         {"key": "admin-chat", "emoji": "👑", "name": "admin-chat"},
         {"key": "server-chat", "emoji": "🎮", "name": "server-chat",
-         "perms": {**_HIDE, "admin": {"view_channel": False}},   # Founder/Owner only (Administrator)
+         "perms": {**_HIDE, "admin": {"view_channel": False},   # Founder/Owner, plus the Server Chat role
+                   "server-chat": {"view_channel": True, "send_messages": True, "read_message_history": True,
+                                   "embed_links": True, "attach_files": True, "add_reactions": True}},
          "topic": "Evade Network game chat, linked both ways by DiscordSRV. Owner only."},
         {"key": "server-changelog", "emoji": "🛠️", "name": "server-changelog",
          "perms": {**_HIDE, "admin": {"view_channel": False}},   # Founder/Owner only (Administrator)
