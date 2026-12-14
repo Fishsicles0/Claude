@@ -63,6 +63,8 @@ ROLES = [
      "perms": ["view_channel", "send_messages", "embed_links", "attach_files", "read_message_history",
                "add_reactions", "use_external_emojis", "manage_webhooks"]},
     {"key": "member", "name": "Player", "color": 0x99AAB5, "perms": _BASE},
+    # Rank that unlocks the 🎮 Game Chat category (linked in-game chats).
+    {"key": "game-chat", "name": "Game Chat", "color": 0x2ECC71},
     # Ping roles: no permissions, anyone can @mention them.
     {"key": "ping-announce", "name": "Announcements", "color": 0xE5383B, "mentionable": True},
     {"key": "ping-events", "name": "Events", "color": 0xFFD43B, "mentionable": True},
@@ -88,8 +90,9 @@ PUBLIC = {"@everyone": {"view_channel": True}}
 PUBLIC_RO = {"@everyone": {"view_channel": True, "send_messages": False, "create_public_threads": False,
                            "send_messages_in_threads": False, "add_reactions": True},
              **_see("admin")}
-# Game chat channels: everyone reads and talks; DiscordSRV relays both ways.
-GAME_CHAT = {"@everyone": {"view_channel": True}}
+# Game chat channels: only the Game Chat rank (plus staff and bots) can see them;
+# DiscordSRV relays both ways.
+GAME_CHAT = {**_HIDE, **_see("game-chat", "bot", *STAFF)}
 STAFF_ONLY = {**_HIDE, **_see(*STAFF)}
 STAFF_RO = {**_HIDE, **_see("developer", send=False), **_see("admin")}
 ADMIN_ONLY = {**_HIDE, **_see(*ADMINS)}
