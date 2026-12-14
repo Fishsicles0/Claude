@@ -212,6 +212,9 @@ CATEGORIES = [
         {"key": "server-chat", "emoji": "🎮", "name": "server-chat",
          "perms": {**_HIDE, "admin": {"view_channel": False}},   # Founder/Owner only (Administrator)
          "topic": "Evade Network game chat, linked both ways by DiscordSRV. Owner only."},
+        {"key": "server-changelog", "emoji": "🛠️", "name": "server-changelog",
+         "perms": {**_HIDE, "admin": {"view_channel": False}},   # Founder/Owner only (Administrator)
+         "topic": "Evade Network server changes: plugins, configs, restarts. Owner only."},
         {"key": "staff-applications", "emoji": "📋", "name": "staff-applications"},
         {"key": "management-voice", "emoji": "🔊", "name": "Management", "type": "voice"},
     ]},
