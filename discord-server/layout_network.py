@@ -139,7 +139,7 @@ CATEGORIES = [
         {"key": "duels", "emoji": "⚔️", "name": "find-a-duel", "topic": "Looking for a 1v1, 2v2 or practice partner? · play.evadeclient.com"},
     ]},
     {"key": "community", "name": "💬 Community", "perms": PUBLIC, "channels": [
-        {"key": "general", "emoji": "💬", "name": "general", "slowmode": 2},
+        {"key": "general", "emoji": "💬", "name": "general", "slowmode": 2, "topic": "Chat about anything Evade Network · play.evadeclient.com"},
         {"key": "media", "emoji": "📸", "name": "media", "topic": "Screenshots, clips and videos from the network. · play.evadeclient.com"},
         {"key": "suggestions", "emoji": "💡", "name": "suggestions", "slowmode": 60,
          "topic": "Ideas for the network. One idea per message; react 👍 or 👎. · play.evadeclient.com"},
