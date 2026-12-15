@@ -1,5 +1,8 @@
 # EvadeDiscord changelog (player-facing; posted in #changelog by version)
 
+## 1.3.1 | Discord
+- Messages in #hcf-chat and #kitpvp-chat now show up in game again.
+
 ## 1.3.0 | Discord
 - New `/leaderboard`: top kills and playtime across every realm.
 - New `/staff`: see which staff are in game right now.

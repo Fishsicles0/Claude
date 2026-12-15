@@ -78,6 +78,7 @@ public final class EvadeDiscord extends JavaPlugin implements Listener {
     @Override
     public void onEnable() {
         saveDefaultConfig();
+        mergeDefaults();
         Bukkit.getPluginManager().registerEvents(this, this);
         tickets = new Tickets(this);
         giveaways = new Giveaways(this);
@@ -163,6 +164,16 @@ public final class EvadeDiscord extends JavaPlugin implements Listener {
     }
 
     // ------------------------------------------------------------------ helpers
+
+    /**
+     * Writes settings added in newer versions into an older config.yml. Needed because getString(path, "") returns
+     * the "" fallback, not the jar default, when a key is missing from the file (that's how an upgraded server lost
+     * discord-to-game and #hcf-chat stopped reaching the game).
+     */
+    private void mergeDefaults() {
+        getConfig().options().copyDefaults(true);
+        saveConfig();
+    }
 
     TextChannel channel(String key) {
         String id = getConfig().getString("channels." + key, "");
@@ -419,6 +430,7 @@ public final class EvadeDiscord extends JavaPlugin implements Listener {
         switch (sub) {
             case "reload" -> {
                 reloadConfig();
+                mergeDefaults();
                 statusMessageId = null;
                 s.sendMessage(Component.text("EvadeDiscord config reloaded.", NamedTextColor.GREEN));
             }
