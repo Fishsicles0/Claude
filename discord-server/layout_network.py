@@ -316,9 +316,12 @@ POSTS = {
                 "**7. Follow Discord's Terms of Service.**\n\n"
         "HCF has extra rules on teaming, allies and raiding in #hcf-info."), image="rules")],
     "announcements": [_p("📢 Announcements", "Network news and big updates. Want a ping? " + ROLES_HINT)],
-    "changelog": [_p("📝 Changelog", "Every update to Evade Network is posted here.")],
+    "changelog": [_p("📝 Changelog", "Every update to Evade Network is posted here, automatically after each server update. "
+                      "Follow this channel to get updates in your own server.")],
     "events": [_p("🎉 Events", "Tournaments, KOTHs, giveaways and special events. Want a ping? " + ROLES_HINT, image="events")],
-    "giveaways": [_p("🎁 Giveaways", "Giveaways are posted here. Nobody will ever DM you first about a prize.")],
+    "giveaways": [_p("🎁 Giveaways", "Giveaways are posted here. Press **🎉 Enter** on one to join, press it again to leave. "
+                      "Winners are drawn at random when time's up and announced here; claim your prize with a ticket in #create-ticket.\n\n"
+                      "Want a ping for new ones? " + ROLES_HINT + "\nNobody will ever DM you first about a prize.")],
     "status": [_p("🟢 Server Status", (
         f"**IP:** `{IP}`\n\nRestarts, maintenance and downtime are posted here. "
         "If you can't connect, check here first, then ask in #support."), image="status")],

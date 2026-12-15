@@ -69,6 +69,8 @@ public final class EvadeDiscord extends JavaPlugin implements Listener {
     private final Map<UUID, Long> reportCooldown = new HashMap<>();
     private SlashCommands slash;
     Tickets tickets;
+    Giveaways giveaways;
+    Changelog changelog;
 
     // ------------------------------------------------------------------ lifecycle
 
@@ -77,6 +79,8 @@ public final class EvadeDiscord extends JavaPlugin implements Listener {
         saveDefaultConfig();
         Bukkit.getPluginManager().registerEvents(this, this);
         tickets = new Tickets(this);
+        giveaways = new Giveaways(this);
+        changelog = new Changelog(this);
         slash = new SlashCommands(this);
         DiscordSRV.api.subscribe(this);
         DiscordSRV.api.addSlashCommandProvider(slash);
@@ -86,6 +90,9 @@ public final class EvadeDiscord extends JavaPlugin implements Listener {
         Bukkit.getScheduler().runTaskTimer(this, this::sample, 20L, 20L * 20);   // TPS + snapshot every 20 s
         long every = Math.max(30, getConfig().getInt("status.every-seconds", 60)) * 20L;
         Bukkit.getScheduler().runTaskTimer(this, this::pushStatus, 20L * 15, every);
+        Bukkit.getScheduler().runTaskTimerAsynchronously(this, () -> {
+            if (ready) giveaways.tick();
+        }, 20L * 30, 20L * 15);
     }
 
     @Subscribe
@@ -93,8 +100,9 @@ public final class EvadeDiscord extends JavaPlugin implements Listener {
         if (ready) return;
         ready = true;
         DiscordSRV.api.updateSlashCommands();
-        DiscordUtil.getJda().addEventListener(tickets);
+        DiscordUtil.getJda().addEventListener(tickets, giveaways);
         tickets.ensurePanel();
+        changelog.onBoot();
         getLogger().info("Discord is ready: status, alerts, milestones, reports and slash commands are on.");
         long took = (System.currentTimeMillis() - started) / 1000;
         alert(new EmbedBuilder().setColor(GREEN).setTitle("🟢 Server started")
@@ -117,7 +125,7 @@ public final class EvadeDiscord extends JavaPlugin implements Listener {
             getLogger().warning("Couldn't post the shutdown notice: " + ex);
         }
         try {
-            if (DiscordUtil.getJda() != null) DiscordUtil.getJda().removeEventListener(tickets);
+            if (DiscordUtil.getJda() != null) DiscordUtil.getJda().removeEventListener(tickets, giveaways);
             DiscordSRV.api.removeSlashCommandProvider(slash);
             DiscordSRV.api.unsubscribe(this);
         } catch (Throwable ignored) {

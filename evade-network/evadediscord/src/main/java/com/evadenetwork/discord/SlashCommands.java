@@ -43,6 +43,18 @@ final class SlashCommands implements SlashCommandProvider {
                         .addOption(OptionType.STRING, "name", "Minecraft name", true), guild),
                 new PluginSlashCommand(plugin, new CommandData("link", "How to link your Minecraft account"), guild),
                 new PluginSlashCommand(plugin, new CommandData("ticket", "Open a private ticket with staff"), guild),
+                new PluginSlashCommand(plugin, new CommandData("giveaway", "Staff: run giveaways in #giveaways").addSubcommands(
+                        new SubcommandData("start", "Start a giveaway")
+                                .addOption(OptionType.STRING, "prize", "What they win (keep it cosmetic: never pay-to-win)", true)
+                                .addOption(OptionType.STRING, "duration", "How long, e.g. 30m, 2h, 1d12h", true)
+                                .addOption(OptionType.INTEGER, "winners", "How many winners (default 1)", false)
+                                .addOption(OptionType.STRING, "note", "Extra line under the prize", false),
+                        new SubcommandData("end", "End a giveaway now and draw").addOption(OptionType.STRING, "id", "The giveaway's message id", true),
+                        new SubcommandData("reroll", "Draw new winners for an ended giveaway").addOption(OptionType.STRING, "id", "The giveaway's message id", true),
+                        new SubcommandData("list", "Running giveaways")), guild),
+                new PluginSlashCommand(plugin, new CommandData("changelog", "Staff: post an entry in #changelog")
+                        .addOption(OptionType.STRING, "changes", "What changed. Use ; for a new line", true)
+                        .addOption(OptionType.STRING, "title", "Title (default: Update)", false), guild),
                 new PluginSlashCommand(plugin, new CommandData("close", "Close this ticket (saves a transcript)"), guild),
                 new PluginSlashCommand(plugin, new CommandData("ticket-add", "Staff: add someone to this ticket")
                         .addOption(OptionType.USER, "member", "Who to add", true), guild),
@@ -167,6 +179,54 @@ final class SlashCommands implements SlashCommandProvider {
             if (add) plugin.tickets.add(tc, m, line -> hook.sendMessage(line).queue());
             else plugin.tickets.remove(tc, m, line -> hook.sendMessage(line).queue());
         });
+    }
+
+    // ------------------------------------------------------------------ giveaways + changelog
+
+    @SlashCommand(path = "giveaway/start")
+    public void giveawayStart(SlashCommandEvent e) {
+        if (!staff(e)) return;
+        String prize = opt(e, "prize").trim();
+        long ms = Giveaways.duration(opt(e, "duration"));
+        OptionMapping w = e.getOption("winners");
+        int winners = w == null ? 1 : (int) Math.max(1, Math.min(20, w.getAsLong()));
+        if (prize.isEmpty() || prize.length() > 200 || ms < 60_000 || ms > 30L * 86_400_000) {
+            e.reply("Give a prize (up to 200 characters) and a duration from 1m to 30d, like `2h` or `1d12h`.").setEphemeral(true).queue();
+            return;
+        }
+        e.deferReply(true).queue(h -> plugin.giveaways.start(e.getUser().getId(), prize, ms, winners, opt(e, "note"),
+                line -> h.sendMessage(line).queue()));
+    }
+
+    @SlashCommand(path = "giveaway/end")
+    public void giveawayEnd(SlashCommandEvent e) {
+        if (!staff(e)) return;
+        e.deferReply(true).queue(h -> plugin.giveaways.end(opt(e, "id").trim(), line -> h.sendMessage(line).queue()));
+    }
+
+    @SlashCommand(path = "giveaway/reroll")
+    public void giveawayReroll(SlashCommandEvent e) {
+        giveawayEnd(e);
+    }
+
+    @SlashCommand(path = "giveaway/list")
+    public void giveawayList(SlashCommandEvent e) {
+        if (!staff(e)) return;
+        e.reply(plugin.giveaways.list()).setEphemeral(true).queue();
+    }
+
+    @SlashCommand(path = "changelog")
+    public void changelog(SlashCommandEvent e) {
+        if (!staff(e)) return;
+        String body = opt(e, "changes").trim();
+        if (body.isEmpty()) {
+            e.reply("Write what changed.").setEphemeral(true).queue();
+            return;
+        }
+        StringBuilder sb = new StringBuilder();
+        for (String part : body.split(";")) if (!part.isBlank()) sb.append("• ").append(part.trim()).append('\n');
+        String title = opt(e, "title").isBlank() ? "📝 Update" : "📝 " + opt(e, "title").trim();
+        e.deferReply(true).queue(h -> plugin.changelog.post(title, sb.toString().trim(), line -> h.sendMessage(line).queue()));
     }
 
     // ------------------------------------------------------------------ staff
