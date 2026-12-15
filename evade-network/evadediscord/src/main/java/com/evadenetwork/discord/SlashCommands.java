@@ -8,6 +8,7 @@ import github.scarsz.discordsrv.dependencies.jda.api.EmbedBuilder;
 import github.scarsz.discordsrv.dependencies.jda.api.Permission;
 import github.scarsz.discordsrv.dependencies.jda.api.entities.Member;
 import github.scarsz.discordsrv.dependencies.jda.api.entities.Role;
+import github.scarsz.discordsrv.dependencies.jda.api.entities.TextChannel;
 import github.scarsz.discordsrv.dependencies.jda.api.events.interaction.SlashCommandEvent;
 import github.scarsz.discordsrv.dependencies.jda.api.interactions.commands.OptionMapping;
 import github.scarsz.discordsrv.dependencies.jda.api.interactions.commands.OptionType;
@@ -41,6 +42,12 @@ final class SlashCommands implements SlashCommandProvider {
                 new PluginSlashCommand(plugin, new CommandData("player", "Look up a player's Evade Network stats")
                         .addOption(OptionType.STRING, "name", "Minecraft name", true), guild),
                 new PluginSlashCommand(plugin, new CommandData("link", "How to link your Minecraft account"), guild),
+                new PluginSlashCommand(plugin, new CommandData("ticket", "Open a private ticket with staff"), guild),
+                new PluginSlashCommand(plugin, new CommandData("close", "Close this ticket (saves a transcript)"), guild),
+                new PluginSlashCommand(plugin, new CommandData("ticket-add", "Staff: add someone to this ticket")
+                        .addOption(OptionType.USER, "member", "Who to add", true), guild),
+                new PluginSlashCommand(plugin, new CommandData("ticket-remove", "Staff: remove someone from this ticket")
+                        .addOption(OptionType.USER, "member", "Who to remove", true), guild),
                 new PluginSlashCommand(plugin, new CommandData("say", "Staff: say something in game chat")
                         .addOption(OptionType.STRING, "message", "What to say", true), guild),
                 new PluginSlashCommand(plugin, new CommandData("whitelist", "Staff: manage the server whitelist")
@@ -114,6 +121,52 @@ final class SlashCommands implements SlashCommandProvider {
         e.reply("**Link your Minecraft account**\n1. Join `" + plugin.getConfig().getString("status.ip")
                 + "` and type `/discord link`.\n2. DM the 4-digit code to this bot.\n3. You get the **Linked** role. "
                 + "Unlink with `/discord unlink` in game.").setEphemeral(true).queue();
+    }
+
+    // ------------------------------------------------------------------ tickets
+
+    @SlashCommand(path = "ticket")
+    public void ticket(SlashCommandEvent e) {
+        e.reply("Pick what you need help with:").addActionRow(plugin.tickets.menu()).setEphemeral(true).queue();
+    }
+
+    @SlashCommand(path = "close")
+    public void close(SlashCommandEvent e) {
+        if (!(e.getChannel() instanceof TextChannel tc) || !Tickets.isTicket(tc)) {
+            e.reply("Use this inside a ticket channel.").setEphemeral(true).queue();
+            return;
+        }
+        boolean owner = e.getUser().getId().equals(Tickets.state(tc).get("owner"));
+        if (!owner && !plugin.tickets.staff(e.getMember())) {
+            e.reply("Only the person who opened it or staff can close it.").setEphemeral(true).queue();
+            return;
+        }
+        e.reply("Closing…").setEphemeral(true).queue();
+        plugin.tickets.close(tc, e.getUser(), null);
+    }
+
+    @SlashCommand(path = "ticket-add")
+    public void ticketAdd(SlashCommandEvent e) {
+        ticketMember(e, true);
+    }
+
+    @SlashCommand(path = "ticket-remove")
+    public void ticketRemove(SlashCommandEvent e) {
+        ticketMember(e, false);
+    }
+
+    private void ticketMember(SlashCommandEvent e, boolean add) {
+        if (!staff(e)) return;
+        OptionMapping o = e.getOption("member");
+        Member m = o == null ? null : o.getAsMember();
+        if (!(e.getChannel() instanceof TextChannel tc) || !Tickets.isTicket(tc) || m == null) {
+            e.reply("Use this inside a ticket channel, on a member of this server.").setEphemeral(true).queue();
+            return;
+        }
+        e.deferReply(true).queue(hook -> {
+            if (add) plugin.tickets.add(tc, m, line -> hook.sendMessage(line).queue());
+            else plugin.tickets.remove(tc, m, line -> hook.sendMessage(line).queue());
+        });
     }
 
     // ------------------------------------------------------------------ staff

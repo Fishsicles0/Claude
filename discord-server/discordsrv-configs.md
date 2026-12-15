@@ -34,5 +34,5 @@ MinecraftDiscordAccountLinkedMessageDeleteSeconds: 0
   `GroupRoleSynchronizationGroupsAndRolesToSync: {"staff": "1582242852346536077"}`.
 
 ## EvadeDiscord (our own plugin, free)
-Drop `EvadeDiscord-1.0.0.jar` next to DiscordSRV. Its `config.yml` already has every channel and role id.
+Drop `EvadeDiscord-1.1.0.jar` next to DiscordSRV. Its `config.yml` already has every channel and role id.
 See `evade-network/evadediscord/README.md`.

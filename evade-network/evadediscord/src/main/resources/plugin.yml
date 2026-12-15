@@ -11,6 +11,9 @@ commands:
     description: Ask staff for help (pings the staff on Discord too)
     usage: '/helpop <message>'
     aliases: [helpme, staffhelp]
+  ticket:
+    description: Open a private ticket with staff on Discord (needs a linked account)
+    usage: '/ticket <what you need>'
   evadediscord:
     description: 'Staff: EvadeDiscord status, reload, test posts, backup notice'
     usage: '/evadediscord <status|reload|test|backup [note]|notify <text>>'

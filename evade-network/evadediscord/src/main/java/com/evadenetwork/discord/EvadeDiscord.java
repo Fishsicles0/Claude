@@ -68,6 +68,7 @@ public final class EvadeDiscord extends JavaPlugin implements Listener {
     private final Map<UUID, Long> helpopCooldown = new HashMap<>();
     private final Map<UUID, Long> reportCooldown = new HashMap<>();
     private SlashCommands slash;
+    Tickets tickets;
 
     // ------------------------------------------------------------------ lifecycle
 
@@ -75,6 +76,7 @@ public final class EvadeDiscord extends JavaPlugin implements Listener {
     public void onEnable() {
         saveDefaultConfig();
         Bukkit.getPluginManager().registerEvents(this, this);
+        tickets = new Tickets(this);
         slash = new SlashCommands(this);
         DiscordSRV.api.subscribe(this);
         DiscordSRV.api.addSlashCommandProvider(slash);
@@ -91,6 +93,8 @@ public final class EvadeDiscord extends JavaPlugin implements Listener {
         if (ready) return;
         ready = true;
         DiscordSRV.api.updateSlashCommands();
+        DiscordUtil.getJda().addEventListener(tickets);
+        tickets.ensurePanel();
         getLogger().info("Discord is ready: status, alerts, milestones, reports and slash commands are on.");
         long took = (System.currentTimeMillis() - started) / 1000;
         alert(new EmbedBuilder().setColor(GREEN).setTitle("🟢 Server started")
@@ -113,6 +117,7 @@ public final class EvadeDiscord extends JavaPlugin implements Listener {
             getLogger().warning("Couldn't post the shutdown notice: " + ex);
         }
         try {
+            if (DiscordUtil.getJda() != null) DiscordUtil.getJda().removeEventListener(tickets);
             DiscordSRV.api.removeSlashCommandProvider(slash);
             DiscordSRV.api.unsubscribe(this);
         } catch (Throwable ignored) {
@@ -357,6 +362,19 @@ public final class EvadeDiscord extends JavaPlugin implements Listener {
     @Override
     public boolean onCommand(CommandSender s, Command c, String label, String[] a) {
         if (c.getName().equalsIgnoreCase("helpop")) return helpop(s, a);
+        if (c.getName().equalsIgnoreCase("ticket")) {
+            if (!(s instanceof Player p)) {
+                s.sendMessage("Players only.");
+            } else if (a.length == 0) {
+                p.sendMessage(Component.text("Usage: /ticket <what you need>. Opens a private ticket with staff on Discord.", NamedTextColor.RED));
+            } else if (!ready) {
+                p.sendMessage(Component.text("Discord isn't connected right now. Use /helpop instead.", NamedTextColor.RED));
+            } else {
+                p.sendMessage(Component.text("Opening a ticket on Discord…", NamedTextColor.GRAY));
+                tickets.fromGame(p, String.join(" ", a));
+            }
+            return true;
+        }
         // /evadediscord
         String sub = a.length == 0 ? "status" : a[0].toLowerCase(Locale.ROOT);
         switch (sub) {
@@ -366,11 +384,14 @@ public final class EvadeDiscord extends JavaPlugin implements Listener {
                 s.sendMessage(Component.text("EvadeDiscord config reloaded.", NamedTextColor.GREEN));
             }
             case "test" -> {
-                for (String k : List.of("status", "alerts", "reports", "milestones")) {
+                for (String k : List.of("status", "alerts", "reports", "milestones", "create-ticket", "ticket-transcripts")) {
                     TextChannel tc = channel(k);
                     s.sendMessage(Component.text(k + ": " + (tc == null ? "NOT FOUND (check channels." + k + ")" : "#" + tc.getName()),
                             tc == null ? NamedTextColor.RED : NamedTextColor.GREEN));
                 }
+                s.sendMessage(Component.text("tickets category: " + (ready && DiscordUtil.getJda().getCategoryById(
+                        getConfig().getString("channels.tickets-category", "0")) != null ? "ok" : "NOT FOUND"), NamedTextColor.GRAY));
+                if (ready) tickets.ensurePanel();
                 alert(new EmbedBuilder().setColor(BLUE).setTitle("🧪 Test").setDescription("EvadeDiscord can post here. Sent by " + md(s.getName()) + "."));
             }
             case "milestone" -> { // console hook for other plugins: /evadediscord milestone <player> <text>

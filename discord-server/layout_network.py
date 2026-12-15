@@ -98,7 +98,7 @@ PUBLIC_RO = {"@everyone": {"view_channel": True, "send_messages": False, "create
 # DiscordSRV relays both ways.
 GAME_CHAT = {**_HIDE, **_see("game-chat", "bot", *STAFF)}
 STAFF_ONLY = {**_HIDE, **_see(*STAFF)}
-STAFF_RO = {**_HIDE, **_see("developer", send=False), **_see("admin")}
+STAFF_RO = {**_HIDE, **_see("staff", "developer", send=False), **_see("admin")}
 ADMIN_ONLY = {**_HIDE, **_see(*ADMINS)}
 CONSOLE = {**_HIDE, **_see("developer", *ADMINS)}
 
@@ -138,6 +138,8 @@ CATEGORIES = [
          "topic": "Posted by the server: new players, playtime ranks and votes. · play.evadeclient.com"},
     ]},
     {"key": "support", "name": "🛠️ Support & Suggestions", "perms": PUBLIC, "channels": [
+        {"key": "create-ticket", "emoji": "🎫", "name": "create-ticket", "perms": PUBLIC_RO,
+         "topic": "Open a private ticket with staff: support, reports, appeals, bugs, staff applications."},
         {"key": "support", "emoji": "🆘", "name": "support", "slowmode": 30,
          "topic": "Need help? Post your IGN, which realm, and what happened. · play.evadeclient.com"},
         {"key": "bug-reports", "type": "forum", "emoji": "🐛", "name": "bug-reports", "slowmode": 60,
@@ -192,7 +194,11 @@ CATEGORIES = [
          "topic": "In-game /report and /helpop land here with the player's realm and location."},
         {"key": "server-alerts", "emoji": "📈", "name": "server-alerts",
          "topic": "Server started / stopping, lag (TPS) warnings and backup notices."},
+        {"key": "ticket-transcripts", "emoji": "📁", "name": "ticket-transcripts", "perms": STAFF_RO,
+         "topic": "A transcript of every closed ticket."},
     ]},
+    # Ticket channels are made here by EvadeDiscord, one per ticket, visible to its member and staff only.
+    {"key": "tickets", "name": "🎫 Tickets", "perms": STAFF_ONLY, "channels": []},
     {"key": "console", "name": "🖥️ Console", "perms": CONSOLE, "channels": [
         {"key": "hcf-console", "emoji": "🖥️", "name": "console",
          "topic": "DiscordSRV console for the whole server (Hub, HCF and Kit PvP are one server)."},
@@ -233,7 +239,7 @@ WELCOME_SCREEN = {
 # Discord's join questions. Picking a realm shows its channels and gives its ping role.
 ONBOARDING = {
     "default": ["welcome", "rules", "java", "announcements", "changelog", "status", "faq", "events",
-                "giveaways", "sneak-peeks", "polls", "showcase", "support", "bug-reports", "suggestions",
+                "giveaways", "sneak-peeks", "polls", "showcase", "support", "create-ticket", "bug-reports", "suggestions",
                 "general", "off-topic", "media", "bot-commands", "lounge", "link", "milestones"],
     "prompts": [
         {"title": "Which realms do you play?", "required": True, "options": [
@@ -357,7 +363,9 @@ POSTS = {
     "duels": [_p("⚔️ Find a Duel", "Looking for someone to fight?\n\n```\nIGN:\nKit: (NoDebuff, Sumo, BuildUHC...)\nRegion / ping:\n```")],
     "support": [_p("🆘 Support", (
         "Need help? Post here with:\n• Your **IGN**\n• Which **realm** (Hub, HCF or Kit PvP)\n"
-        "• What happened, with a screenshot if you can\n\nNobody from Evade Network will ever ask for your password."), image="support")],
+        "• What happened, with a screenshot if you can\n\n"
+        "Private or about another player? Open a ticket in #create-ticket instead.\n\n"
+        "Nobody from Evade Network will ever ask for your password."), image="support")],
     "faq": [_p("❓ Frequently Asked Questions", "", fields=[
         ("What's the IP?", f"`{IP}`", False),
         ("Which versions can join?", "Java **1.7 to 26.4**. The server runs **1.21.11**, so that version plays best. "
@@ -369,6 +377,8 @@ POSTS = {
         ("Is the server down?", "Check #server-status. It shows if the network is online and how many are playing.", False),
         ("How do I link my Minecraft account?", "Type `/discord link` in game, then DM the 4-digit code to the "
          "**Evade Network** bot. You get the **Linked** role and your rank shows here.", False),
+        ("How do I talk to staff privately?", "Open a ticket in #create-ticket. Only you and staff see it. "
+         "Linked players can also type `/ticket <message>` in game.", False),
         ("I found a bug / have an idea", "Make a post in #bug-reports or #suggestions and tag the realm.", False),
         ("Someone DMed me about a prize or a free rank", "It's a scam. Evade Network never DMs you first and "
          "will never ask for your password.", False),
