@@ -1,0 +1,449 @@
+package com.evadenetwork.discord;
+
+import github.scarsz.discordsrv.DiscordSRV;
+import github.scarsz.discordsrv.api.Subscribe;
+import github.scarsz.discordsrv.api.events.DiscordReadyEvent;
+import github.scarsz.discordsrv.dependencies.jda.api.EmbedBuilder;
+import github.scarsz.discordsrv.dependencies.jda.api.JDA;
+import github.scarsz.discordsrv.dependencies.jda.api.entities.Category;
+import github.scarsz.discordsrv.dependencies.jda.api.entities.Guild;
+import github.scarsz.discordsrv.dependencies.jda.api.entities.Message;
+import github.scarsz.discordsrv.dependencies.jda.api.entities.MessageEmbed;
+import github.scarsz.discordsrv.dependencies.jda.api.entities.Role;
+import github.scarsz.discordsrv.dependencies.jda.api.entities.TextChannel;
+import github.scarsz.discordsrv.util.DiscordUtil;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
+import org.bukkit.Bukkit;
+import org.bukkit.Location;
+import org.bukkit.World;
+import org.bukkit.command.Command;
+import org.bukkit.command.CommandSender;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+import org.bukkit.event.player.PlayerCommandPreprocessEvent;
+import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.plugin.java.JavaPlugin;
+
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.EnumSet;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.TimeUnit;
+
+/**
+ * Evade Network's Discord bridge. Runs on DiscordSRV's bot connection, so there is one bot and one token.
+ *
+ * <ul>
+ *   <li>Live status embed in #server-status, edited every minute (players by realm, TPS, uptime), and the
+ *       "📌 Important · 🟢 N online" category name.</li>
+ *   <li>#server-alerts for staff: server started / stopping, TPS lag warnings and recovery, backup notices.</li>
+ *   <li>#milestones: first joins and votes (NuVotifier, optional).</li>
+ *   <li>#reports for staff: /helpop, and a copy of EvadeHCF's /report, with realm and coordinates.</li>
+ *   <li>Discord slash commands: /status /online /player /link for everyone, /say /whitelist for staff.</li>
+ *   <li>Linked players with evadediscord.staff get the Discord Staff role.</li>
+ * </ul>
+ */
+public final class EvadeDiscord extends JavaPlugin implements Listener {
+    /** Same marker the hourly network_status.py looks for, so the two share one status message. */
+    static final String STATUS_MARKER = "server-setup:status-live:0";
+    static final int RED = 0xE5383B, GREEN = 0x2ECC71, ORANGE = 0xFF922B, BLUE = 0x4DABF7, GOLD = 0xFFD43B;
+
+    private final long started = System.currentTimeMillis();
+    private volatile boolean ready;
+    private volatile Snapshot snapshot = Snapshot.EMPTY;
+    private volatile String statusMessageId;
+    private volatile String lastCategoryName;
+    private volatile long lastCategoryRename;
+    private boolean lagging;
+    private int lowSamples;
+    private long lastLagWarn;
+    private final Map<UUID, Long> helpopCooldown = new HashMap<>();
+    private final Map<UUID, Long> reportCooldown = new HashMap<>();
+    private SlashCommands slash;
+
+    // ------------------------------------------------------------------ lifecycle
+
+    @Override
+    public void onEnable() {
+        saveDefaultConfig();
+        Bukkit.getPluginManager().registerEvents(this, this);
+        slash = new SlashCommands(this);
+        DiscordSRV.api.subscribe(this);
+        DiscordSRV.api.addSlashCommandProvider(slash);
+        Votes.hook(this);
+        // DiscordSRV may already be connected (plugin reload) or connect later (normal boot).
+        if (DiscordUtil.getJda() != null && DiscordUtil.getJda().getStatus() == JDA.Status.CONNECTED) onReady(null);
+        Bukkit.getScheduler().runTaskTimer(this, this::sample, 20L, 20L * 20);   // TPS + snapshot every 20 s
+        long every = Math.max(30, getConfig().getInt("status.every-seconds", 60)) * 20L;
+        Bukkit.getScheduler().runTaskTimer(this, this::pushStatus, 20L * 15, every);
+    }
+
+    @Subscribe
+    public void onReady(DiscordReadyEvent e) {
+        if (ready) return;
+        ready = true;
+        DiscordSRV.api.updateSlashCommands();
+        getLogger().info("Discord is ready: status, alerts, milestones, reports and slash commands are on.");
+        long took = (System.currentTimeMillis() - started) / 1000;
+        alert(new EmbedBuilder().setColor(GREEN).setTitle("🟢 Server started")
+                .setDescription("Evade Network is up" + (took > 0 ? " (EvadeDiscord ready " + took + " s after enable)." : ".")));
+        Bukkit.getScheduler().runTask(this, this::pushStatus);
+    }
+
+    @Override
+    public void onDisable() {
+        if (!ready) return;
+        try {
+            TextChannel alerts = channel("alerts");
+            if (alerts != null) alerts.sendMessageEmbeds(new EmbedBuilder().setColor(ORANGE).setTitle("🟠 Server stopping")
+                    .setDescription("Restart or shutdown. Players online: " + Bukkit.getOnlinePlayers().size())
+                    .setTimestamp(Instant.now()).build()).submit().get(4, TimeUnit.SECONDS);
+            TextChannel status = channel("status");
+            if (status != null && statusMessageId != null) status.editMessageEmbedsById(statusMessageId, offlineEmbed())
+                    .submit().get(4, TimeUnit.SECONDS);
+        } catch (Exception ex) {
+            getLogger().warning("Couldn't post the shutdown notice: " + ex);
+        }
+        try {
+            DiscordSRV.api.removeSlashCommandProvider(slash);
+            DiscordSRV.api.unsubscribe(this);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    // ------------------------------------------------------------------ helpers
+
+    TextChannel channel(String key) {
+        String id = getConfig().getString("channels." + key, "");
+        JDA jda = DiscordUtil.getJda();
+        return id.isEmpty() || jda == null ? null : jda.getTextChannelById(id);
+    }
+
+    Guild guild() {
+        JDA jda = DiscordUtil.getJda();
+        return jda == null ? null : jda.getGuildById(getConfig().getString("guild", ""));
+    }
+
+    String realm(World w) {
+        return getConfig().getString("realms." + w.getName(), "HCF");
+    }
+
+    Snapshot snapshot() {
+        return snapshot;
+    }
+
+    long uptimeMillis() {
+        return System.currentTimeMillis() - started;
+    }
+
+    static String duration(long ms) {
+        long m = ms / 60000, d = m / 1440, h = m / 60 % 24;
+        if (d > 0) return d + "d " + h + "h";
+        if (m >= 60) return h + "h " + (m % 60) + "m";
+        return m + "m";
+    }
+
+    static String md(String s) {
+        return DiscordUtil.escapeMarkdown(s == null ? "" : s);
+    }
+
+    private void alert(EmbedBuilder e) {
+        TextChannel tc = channel("alerts");
+        if (tc != null) tc.sendMessageEmbeds(e.setTimestamp(Instant.now()).build()).queue(null, err -> { });
+    }
+
+    void milestone(EmbedBuilder e) {
+        TextChannel tc = channel("milestones");
+        if (tc != null) tc.sendMessageEmbeds(e.setTimestamp(Instant.now()).build()).queue(null, err -> { });
+    }
+
+    private void toReports(String content, MessageEmbed embed) {
+        TextChannel tc = channel("reports");
+        if (tc == null) return;
+        tc.sendMessage(content).setEmbeds(embed).allowedMentions(EnumSet.of(Message.MentionType.ROLE)).queue(null, err -> { });
+    }
+
+    private String pingRole() {
+        String id = getConfig().getString("roles.ping", "");
+        return id.isEmpty() ? "" : "<@&" + id + ">";
+    }
+
+    // ------------------------------------------------------------------ status
+
+    /** What the server looks like right now; read on the main thread, used from Discord threads. */
+    record Snapshot(int online, int max, Map<String, List<String>> byRealm, double tps, double mspt, long at) {
+        static final Snapshot EMPTY = new Snapshot(0, 0, Map.of(), 20, 0, 0);
+    }
+
+    private void sample() {
+        Map<String, List<String>> by = new LinkedHashMap<>();
+        by.put("Hub", new ArrayList<>());
+        by.put("HCF", new ArrayList<>());
+        by.put("Kit PvP", new ArrayList<>());
+        for (Player p : Bukkit.getOnlinePlayers()) by.computeIfAbsent(realm(p.getWorld()), k -> new ArrayList<>()).add(p.getName());
+        double tps = Math.min(20.0, Bukkit.getTPS()[0]);
+        snapshot = new Snapshot(Bukkit.getOnlinePlayers().size(), Bukkit.getMaxPlayers(), by, tps, Bukkit.getAverageTickTime(),
+                System.currentTimeMillis());
+        checkLag(tps);
+    }
+
+    private void checkLag(double tps) {
+        if (!ready || !getConfig().getBoolean("lag.enabled", true)) return;
+        double warn = getConfig().getDouble("lag.warn-below-tps", 15), ok = getConfig().getDouble("lag.ok-above-tps", 18.5);
+        long cooldown = getConfig().getLong("lag.cooldown", 600) * 1000;
+        if (uptimeMillis() < 120_000) return; // start-up is always slow
+        if (tps < warn) {
+            if (++lowSamples >= 2 && !lagging && System.currentTimeMillis() - lastLagWarn > cooldown) {
+                lagging = true;
+                lastLagWarn = System.currentTimeMillis();
+                alert(new EmbedBuilder().setColor(RED).setTitle("⚠️ Lag: TPS " + String.format(Locale.ROOT, "%.1f", tps))
+                        .setDescription(lagDetails()));
+            }
+        } else {
+            lowSamples = 0;
+            if (lagging && tps > ok) {
+                lagging = false;
+                alert(new EmbedBuilder().setColor(GREEN).setTitle("✅ TPS back to " + String.format(Locale.ROOT, "%.1f", tps))
+                        .setDescription("Lag cleared after " + duration(System.currentTimeMillis() - lastLagWarn) + "."));
+            }
+        }
+    }
+
+    private String lagDetails() {
+        StringBuilder sb = new StringBuilder();
+        sb.append("MSPT **").append(String.format(Locale.ROOT, "%.1f", Bukkit.getAverageTickTime())).append("** · Players **")
+                .append(Bukkit.getOnlinePlayers().size()).append("**\n\n**By world** (entities · loaded chunks · players)\n");
+        for (World w : Bukkit.getWorlds()) {
+            sb.append("`").append(w.getName()).append("` ").append(w.getEntityCount()).append(" · ")
+                    .append(w.getChunkCount()).append(" · ").append(w.getPlayerCount()).append('\n');
+        }
+        return sb.toString();
+    }
+
+    MessageEmbed statusEmbed() {
+        Snapshot s = snapshot;
+        String ip = getConfig().getString("status.ip", "play.evadeclient.com");
+        long now = System.currentTimeMillis() / 1000;
+        EmbedBuilder e = new EmbedBuilder().setColor(GREEN).setTitle("🟢 Evade Network is online")
+                .setDescription("Live from the server. Updated <t:" + now + ":R>, every minute.")
+                .addField("Players", "**" + s.online() + "** / " + s.max(), true)
+                .addField("IP", "`" + ip + "`", true)
+                .addField("Versions", getConfig().getString("status.versions", "Java 1.7 – 26.4"), true);
+        StringBuilder realms = new StringBuilder();
+        for (var r : s.byRealm().entrySet()) realms.append("**").append(r.getKey()).append("** ").append(r.getValue().size()).append("   ");
+        e.addField("Realms", realms.toString().trim(), false);
+        e.addField("TPS", tpsBadge(s.tps()), true);
+        e.addField("Uptime", duration(uptimeMillis()), true);
+        e.setFooter("Evade Network · " + STATUS_MARKER);
+        return e.build();
+    }
+
+    static String tpsBadge(double tps) {
+        String dot = tps >= 18 ? "🟢" : tps >= 15 ? "🟡" : "🔴";
+        return dot + " " + String.format(Locale.ROOT, "%.1f", tps);
+    }
+
+    private MessageEmbed offlineEmbed() {
+        long now = System.currentTimeMillis() / 1000;
+        return new EmbedBuilder().setColor(ORANGE).setTitle("🟠 Evade Network is restarting")
+                .setDescription("The server is restarting or down for maintenance. It's usually back in a minute or two.\n\n"
+                        + "Went down <t:" + now + ":R>.")
+                .setFooter("Evade Network · " + STATUS_MARKER).build();
+    }
+
+    private void pushStatus() {
+        if (!ready || !getConfig().getBoolean("status.enabled", true)) return;
+        TextChannel tc = channel("status");
+        if (tc == null) return;
+        MessageEmbed embed = statusEmbed();
+        int online = snapshot.online();
+        if (statusMessageId != null) {
+            tc.editMessageEmbedsById(statusMessageId, embed).queue(null, err -> statusMessageId = null);
+        } else {
+            String me = DiscordUtil.getJda().getSelfUser().getId();
+            tc.getHistory().retrievePast(25).queue(list -> {
+                Message mine = list.stream().filter(m -> m.getAuthor().getId().equals(me) && !m.getEmbeds().isEmpty()
+                        && m.getEmbeds().get(0).getFooter() != null
+                        && String.valueOf(m.getEmbeds().get(0).getFooter().getText()).contains(STATUS_MARKER)).findFirst().orElse(null);
+                if (mine != null) {
+                    statusMessageId = mine.getId();
+                    mine.editMessageEmbeds(embed).queue(null, err -> { });
+                } else {
+                    tc.sendMessageEmbeds(embed).queue(m -> statusMessageId = m.getId(), err -> { });
+                }
+            }, err -> { });
+        }
+        // The category name carries the live count. Discord allows two renames per 10 minutes, so stay well under.
+        String catId = getConfig().getString("channels.status-category", "");
+        if (!catId.isEmpty() && System.currentTimeMillis() - lastCategoryRename > 600_000) {
+            Category cat = DiscordUtil.getJda().getCategoryById(catId);
+            String name = "📌 Important · 🟢 " + online + " online";
+            if (cat != null && !name.equals(cat.getName()) && !name.equals(lastCategoryName)) {
+                lastCategoryRename = System.currentTimeMillis();
+                lastCategoryName = name;
+                cat.getManager().setName(name).queue(null, err -> { });
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ events
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onJoin(PlayerJoinEvent e) {
+        Player p = e.getPlayer();
+        if (ready && !p.hasPlayedBefore() && getConfig().getBoolean("milestones.first-join", true)) {
+            int n = Bukkit.getOfflinePlayers().length;
+            milestone(new EmbedBuilder().setColor(BLUE).setTitle("👋 Welcome, " + p.getName() + "!")
+                    .setDescription("**" + md(p.getName()) + "** joined Evade Network for the first time. Player **#" + n + "**.")
+                    .setThumbnail("https://mc-heads.net/avatar/" + p.getUniqueId() + "/64"));
+        }
+        if (ready && p.hasPermission("evadediscord.staff")) syncStaffRole(p.getUniqueId());
+    }
+
+    private void syncStaffRole(UUID uuid) {
+        String roleId = getConfig().getString("roles.sync-staff", "");
+        if (roleId.isEmpty()) return;
+        Bukkit.getScheduler().runTaskAsynchronously(this, () -> {
+            String discordId = DiscordSRV.getPlugin().getAccountLinkManager().getDiscordId(uuid);
+            Guild g = guild();
+            if (discordId == null || g == null) return;
+            Role role = g.getRoleById(roleId);
+            if (role == null) return;
+            g.retrieveMemberById(discordId).queue(m -> {
+                if (!m.getRoles().contains(role)) g.addRoleToMember(m, role).reason("EvadeDiscord: staff in game").queue(null, err -> { });
+            }, err -> { });
+        });
+    }
+
+    /** Copies EvadeHCF's /report to #reports. EvadeHCF still handles the report itself in game. */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onReportCommand(PlayerCommandPreprocessEvent e) {
+        if (!ready || !getConfig().getBoolean("reports.forward-report-command", true)) return;
+        String[] a = e.getMessage().trim().split("\\s+", 3);
+        String cmd = a[0].toLowerCase(Locale.ROOT);
+        if (!cmd.equals("/report") && !cmd.equals("/evadehcf:report")) return;
+        if (a.length < 3 || a[1].equalsIgnoreCase(e.getPlayer().getName())) return;
+        Player p = e.getPlayer();
+        long now = System.currentTimeMillis();
+        if (now - reportCooldown.getOrDefault(p.getUniqueId(), 0L) < 30_000) return;
+        reportCooldown.put(p.getUniqueId(), now);
+        Player target = Bukkit.getPlayerExact(a[1]);
+        EmbedBuilder em = base(p, ORANGE, "🚨 Report: " + a[1]).setDescription(md(a[2]));
+        em.addField("Reported", md(a[1]) + (target != null ? " (online, " + realm(target.getWorld()) + " · " + where(target.getLocation()) + ")" : " (offline)"), false);
+        toReports(pingRole(), em.build());
+    }
+
+    private EmbedBuilder base(Player p, int color, String title) {
+        return new EmbedBuilder().setColor(color).setTitle(title)
+                .setAuthor(p.getName(), null, "https://mc-heads.net/avatar/" + p.getUniqueId() + "/64")
+                .addField("From", md(p.getName()) + " · " + realm(p.getWorld()) + " · " + where(p.getLocation()), false)
+                .setTimestamp(Instant.now());
+    }
+
+    static String where(Location l) {
+        return "`" + l.getWorld().getName() + " " + l.getBlockX() + " " + l.getBlockY() + " " + l.getBlockZ() + "`";
+    }
+
+    // ------------------------------------------------------------------ in-game commands
+
+    @Override
+    public boolean onCommand(CommandSender s, Command c, String label, String[] a) {
+        if (c.getName().equalsIgnoreCase("helpop")) return helpop(s, a);
+        // /evadediscord
+        String sub = a.length == 0 ? "status" : a[0].toLowerCase(Locale.ROOT);
+        switch (sub) {
+            case "reload" -> {
+                reloadConfig();
+                statusMessageId = null;
+                s.sendMessage(Component.text("EvadeDiscord config reloaded.", NamedTextColor.GREEN));
+            }
+            case "test" -> {
+                for (String k : List.of("status", "alerts", "reports", "milestones")) {
+                    TextChannel tc = channel(k);
+                    s.sendMessage(Component.text(k + ": " + (tc == null ? "NOT FOUND (check channels." + k + ")" : "#" + tc.getName()),
+                            tc == null ? NamedTextColor.RED : NamedTextColor.GREEN));
+                }
+                alert(new EmbedBuilder().setColor(BLUE).setTitle("🧪 Test").setDescription("EvadeDiscord can post here. Sent by " + md(s.getName()) + "."));
+            }
+            case "milestone" -> { // console hook for other plugins: /evadediscord milestone <player> <text>
+                if (a.length < 3) {
+                    s.sendMessage(Component.text("/evadediscord milestone <player> <text>", NamedTextColor.RED));
+                    return true;
+                }
+                String text = String.join(" ", List.of(a).subList(2, a.length)).replace("@", "@\u200b");
+                Player who = Bukkit.getPlayerExact(a[1]);
+                EmbedBuilder em = new EmbedBuilder().setColor(GOLD).setTitle("🎖️ " + a[1] + " ranked up!")
+                        .setDescription("**" + md(a[1]) + "** reached " + text + ".");
+                if (who != null) em.setThumbnail("https://mc-heads.net/avatar/" + who.getUniqueId() + "/64");
+                if (!ready) {
+                    s.sendMessage(Component.text("Discord isn't connected; milestone not posted.", NamedTextColor.RED));
+                    return true;
+                }
+                milestone(em);
+            }
+            case "backup" -> {
+                String note = a.length > 1 ? String.join(" ", List.of(a).subList(1, a.length)) : "";
+                alert(new EmbedBuilder().setColor(GREEN).setTitle("💾 Backup finished").setDescription(note.isEmpty() ? "World backup done." : md(note)));
+                s.sendMessage(Component.text(ready ? "Backup notice posted." : "Discord isn't connected; nothing posted.",
+                        ready ? NamedTextColor.GREEN : NamedTextColor.RED));
+            }
+            case "notify" -> {
+                if (a.length < 2) {
+                    s.sendMessage(Component.text("/evadediscord notify <text>", NamedTextColor.RED));
+                    return true;
+                }
+                alert(new EmbedBuilder().setColor(BLUE).setTitle("📣 Notice").setDescription(md(String.join(" ", List.of(a).subList(1, a.length)))));
+                s.sendMessage(Component.text(ready ? "Posted to #server-alerts." : "Discord isn't connected; nothing posted.",
+                        ready ? NamedTextColor.GREEN : NamedTextColor.RED));
+            }
+            default -> {
+                Snapshot snap = snapshot;
+                s.sendMessage(Component.text("EvadeDiscord: Discord " + (ready ? "connected" : "NOT connected") + ", TPS "
+                        + String.format(Locale.ROOT, "%.1f", snap.tps()) + ", status message "
+                        + (statusMessageId == null ? "not found yet" : statusMessageId), ready ? NamedTextColor.GREEN : NamedTextColor.RED));
+                s.sendMessage(Component.text("/evadediscord reload | test | backup [note] | notify <text> | milestone <player> <text>", NamedTextColor.GRAY));
+            }
+        }
+        return true;
+    }
+
+    private boolean helpop(CommandSender s, String[] a) {
+        if (!(s instanceof Player p)) {
+            s.sendMessage("Players only.");
+            return true;
+        }
+        if (a.length == 0) {
+            p.sendMessage(Component.text("Usage: /helpop <what you need help with>", NamedTextColor.RED));
+            return true;
+        }
+        long now = System.currentTimeMillis(), cd = getConfig().getLong("reports.helpop-cooldown", 60) * 1000;
+        long last = helpopCooldown.getOrDefault(p.getUniqueId(), 0L);
+        if (now - last < cd) {
+            p.sendMessage(Component.text("You just asked. Staff will get to you; try again in " + ((cd - (now - last)) / 1000 + 1) + " s.", NamedTextColor.RED));
+            return true;
+        }
+        helpopCooldown.put(p.getUniqueId(), now);
+        String msg = String.join(" ", a);
+        Component line = Component.text("[HelpOp] ", NamedTextColor.RED).append(Component.text(p.getName() + ": ", NamedTextColor.GOLD))
+                .append(Component.text(msg, NamedTextColor.WHITE));
+        int staffOnline = 0;
+        for (Player o : Bukkit.getOnlinePlayers()) {
+            if (o.hasPermission("evadediscord.staff")) {
+                o.sendMessage(line);
+                staffOnline++;
+            }
+        }
+        if (ready) toReports(pingRole(), base(p, GOLD, "🙋 HelpOp").setDescription(md(msg))
+                .addField("Staff online in game", String.valueOf(staffOnline), true).build());
+        p.sendMessage(Component.text("Sent to staff" + (ready ? " (in game and on Discord)" : "") + ". Thanks!", NamedTextColor.GREEN));
+        return true;
+    }
+}

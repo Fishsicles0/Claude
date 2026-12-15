@@ -1,0 +1,51 @@
+# EvadeDiscord: Evade Network's own Discord bridge, on top of DiscordSRV (same bot, no second token).
+# Free, our own code. Every id below is already filled in for the Evade Network Discord.
+
+guild: "1582086155791499396"
+
+channels:
+  status: "1582087742597374052"        # 🟢 server-status: live embed, edited every minute
+  alerts: "1582242930884739156"        # 📈 server-alerts (staff): start/stop, lag, backups
+  reports: "1582242929848881172"       # 🚨 reports (staff): /report and /helpop
+  milestones: "1582242896676003974"    # 🎖️ milestones: first joins, votes
+  status-category: "1582087731037741176"  # "📌 Important · 🟢 N online" (renamed at most every 10 min)
+
+roles:
+  # Discord roles that may use the staff slash commands (/say, /whitelist).
+  staff: ["1582242852346536077", "1582087699391709275", "1582087697814519830", "1582087696833323258"]
+  # Pinged by /report and /helpop.
+  ping: "1582242852346536077"
+  # Given to linked players who have evadediscord.staff in game. Never removed automatically.
+  sync-staff: "1582242852346536077"
+
+# Which world counts as which realm (anything else is HCF).
+realms:
+  lobby: Hub
+  kitpvp: Kit PvP
+
+status:
+  enabled: true
+  every-seconds: 60
+  ip: play.evadeclient.com
+  versions: "Java 1.7 – 26.4"
+
+lag:
+  enabled: true
+  warn-below-tps: 15.0
+  ok-above-tps: 18.5
+  # seconds between two lag warnings
+  cooldown: 600
+
+milestones:
+  first-join: true
+
+reports:
+  forward-report-command: true   # copies EvadeHCF's /report to #reports (EvadeHCF still handles it in game)
+  helpop-cooldown: 60
+
+votes:
+  # Needs NuVotifier (free). Off-site votes are announced in #milestones.
+  announce: true
+  # Console commands run for each vote, {player} is the name. Keep rewards cosmetic or small:
+  # Evade Network is never pay-to-win. Empty = announce only.
+  reward-commands: []

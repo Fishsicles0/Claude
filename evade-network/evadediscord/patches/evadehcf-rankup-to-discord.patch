@@ -1,0 +1,14 @@
+diff --git a/evade-network/evadehcf/com/evaderaid/hcf/Ranks.java b/evade-network/evadehcf/com/evaderaid/hcf/Ranks.java
+index c3a4196..4a6250f 100644
+--- a/evade-network/evadehcf/com/evaderaid/hcf/Ranks.java
++++ b/evade-network/evadehcf/com/evaderaid/hcf/Ranks.java
+@@ -363,6 +363,9 @@ final class Ranks implements Listener, CommandExecutor {
+         fanfare(p);
+         Bukkit.broadcast(EvadeHCF.c("&c&lEVADE &8» &f" + p.getName() + " &7reached " + t.tag() + " &7with &f" + fmt(t.hours()) + " &7of playtime!"));
+         p.sendMessage(EvadeHCF.c("&7Unlocked: &f" + t.perks() + "&7. Open &f/rank &7to use them."));
++        // EvadeDiscord posts it in Discord's #milestones (does nothing without EvadeDiscord)
++        if (Bukkit.getPluginManager().isPluginEnabled("EvadeDiscord"))
++            Bukkit.dispatchCommand(Bukkit.getConsoleSender(), "evadediscord milestone " + p.getName() + " **" + t.name() + "** with " + fmt(t.hours()) + " of playtime");
+         // a one-off KitPvP crate key for every rank reached by playtime (earned, never sold)
+         try {
+             long real = activeMinutes(p) / 60L;

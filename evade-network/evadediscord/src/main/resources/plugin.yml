@@ -1,0 +1,24 @@
+name: EvadeDiscord
+version: ${project.version}
+main: com.evadenetwork.discord.EvadeDiscord
+api-version: '1.21'
+description: Evade Network's Discord bridge on top of DiscordSRV (status, alerts, milestones, reports, slash commands)
+authors: [Evade Network]
+depend: [DiscordSRV]
+softdepend: [EvadeHCF, Votifier, NuVotifier]
+commands:
+  helpop:
+    description: Ask staff for help (pings the staff on Discord too)
+    usage: '/helpop <message>'
+    aliases: [helpme, staffhelp]
+  evadediscord:
+    description: 'Staff: EvadeDiscord status, reload, test posts, backup notice'
+    usage: '/evadediscord <status|reload|test|backup [note]|notify <text>>'
+    permission: evadediscord.admin
+    aliases: [edisc]
+permissions:
+  evadediscord.admin:
+    default: op
+  evadediscord.staff:
+    description: Gets the Staff role on Discord once linked, and sees /helpop in game
+    default: op

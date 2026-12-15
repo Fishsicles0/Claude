@@ -1,42 +1,38 @@
-# DiscordSRV settings for each Evade Network realm
+# DiscordSRV settings for Evade Network
 
-Install DiscordSRV on **each** backend server (Hub, HCF, Kit PvP, Practice), not on the proxy.
-All four use the **same bot token** (the Evade Network bot). In each server's
-`plugins/DiscordSRV/config.yml`, set these four lines, then restart that server.
+Hub, HCF and Kit PvP (with duels) are **one server** (separate worlds), so there is **one** DiscordSRV
+install and one `plugins/DiscordSRV/config.yml`. EvadeHCF sends each player's chat to their realm's
+channel (`hub`, `hcf`, `kitpvp` below) by the world they're in.
 
-Turn on **Message Content Intent** and **Server Members Intent** for the bot in the Developer Portal first.
+Turn on **Message Content Intent** and **Server Members Intent** for the Evade Network bot in the
+Developer Portal first. Paste the bot token yourself; never share it in chat.
 
-## Hub
+## config.yml
 ```yaml
 BotToken: "PASTE-THE-EVADE-NETWORK-BOT-TOKEN"
-Channels: {"global": "1582087748951613682"}
-DiscordConsoleChannelId: "1582087854287487057"
-DiscordInviteLink: https://discord.gg/awtakx6Bhy
-```
-
-## HCF
-```yaml
-BotToken: "PASTE-THE-EVADE-NETWORK-BOT-TOKEN"
-Channels: {"global": "1582087751694684243"}
+Channels: {"global": "1582087748951613682", "hub": "1582087748951613682", "hcf": "1582087751694684243", "kitpvp": "1582087762314666085"}
 DiscordConsoleChannelId: "1582087857256792146"
 DiscordInviteLink: https://discord.gg/awtakx6Bhy
+
+# Account linking (/discord link in game, DM the code to the bot)
+MinecraftDiscordAccountLinkedRoleNameToAddUserTo: "Linked"
+MinecraftDiscordAccountLinkedUsePM: true
+MinecraftDiscordAccountLinkedMessageDeleteSeconds: 0
 ```
 
-## Kit PvP
-```yaml
-BotToken: "PASTE-THE-EVADE-NETWORK-BOT-TOKEN"
-Channels: {"global": "1582087762314666085"}
-DiscordConsoleChannelId: "1582087858674466889"
-DiscordInviteLink: https://discord.gg/awtakx6Bhy
-```
+- `Channels` links each realm's game chat to its Discord channel. `global` is the fallback (Hub).
+  Messages typed in a Discord game-chat channel show in game for everyone (there is no separate chat plugin).
+- `DiscordConsoleChannelId` mirrors the console to `🖥️︱console` (Developer and Admin only).
+- The old `hub-console`, `kitpvp-console`, `practice-console` and `practice-chat` channels are hidden in
+  `🗄️ Archive`; nothing uses them now.
 
-## Practice
-```yaml
-BotToken: "PASTE-THE-EVADE-NETWORK-BOT-TOKEN"
-Channels: {"global": "1582087776889737268"}
-DiscordConsoleChannelId: "1582087863414296586"
-DiscordInviteLink: https://discord.gg/awtakx6Bhy
-```
+## Role sync
+- **Linked**: DiscordSRV adds it when someone links (setting above).
+- **Staff**: EvadeDiscord gives it to linked players who have `evadediscord.staff` in game
+  (give that permission to the Staff rank). It never removes roles by itself.
+- If LuckPerms groups are added later, DiscordSRV's `synchronization.yml` can mirror more:
+  `GroupRoleSynchronizationGroupsAndRolesToSync: {"staff": "1582242852346536077"}`.
 
-`Channels` links that realm's game chat to its own Discord channel, both ways.
-`DiscordConsoleChannelId` mirrors the server console to a staff-only channel (Developer and Admin only); leave it as `""` to turn that off.
+## EvadeDiscord (our own plugin, free)
+Drop `EvadeDiscord-1.0.0.jar` next to DiscordSRV. Its `config.yml` already has every channel and role id.
+See `evade-network/evadediscord/README.md`.

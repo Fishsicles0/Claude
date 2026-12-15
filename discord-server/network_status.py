@@ -64,6 +64,14 @@ def main():
                  if m["author"]["id"] == me and m.get("embeds")
                  and (MARKER + KEY) in m["embeds"][0].get("footer", {}).get("text", "")), None)
     body = {"embeds": [embed(s)]}
+    # EvadeDiscord (the server plugin) edits this same message every minute while the server is up.
+    # Leave its fresher, more detailed embed alone; this hourly check only steps in when it goes quiet.
+    if mine and online and mine.get("edited_timestamp"):
+        from datetime import datetime, timezone
+        age = (datetime.now(timezone.utc) - datetime.fromisoformat(mine["edited_timestamp"])).total_seconds()
+        if age < 600:
+            print(f"status: online, {count} players (live embed kept, EvadeDiscord updated it {int(age)} s ago)")
+            return
     if mine:
         api("PATCH", f"/channels/{ch}/messages/{mine['id']}", body)
     else:
