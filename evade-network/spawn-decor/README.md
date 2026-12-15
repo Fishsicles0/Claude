@@ -90,3 +90,26 @@ Previews: `previews/posts-fix/` (red X = removed, gold = new). The rule scan is 
 The band uses spawn-palette blocks only. Slabs stay bottom slabs, so nothing changes height. There are no green blocks
 and no checkerboard, and the scan is clean. 12 bands. Paste it AFTER hcf-posts-fix-patch.schem, the same way.
 Min corner for //paste -o: -108, 64, -108 (547 blocks). Preview: previews/posts-fix/hcf-path-patterns.png.
+
+## Warzone terrain (Dec 15, John: pond, dirt, dark grass, "not so flat for PvP")
+Built from the 04:10 UTC live2-warzone-{nw,ne,sw,se}.schem saves (world -250..250). Tool: tools/warzone.py.
+
+What it adds across the whole ring outside the spawn box (|x|,|z| > 118), off the 4 roads (|x| or |z| <= 14) and 12+ blocks from every existing build (event islands, road-end sites, lamp posts):
+- 46 rolling hills (2-7 high, oval, faded out near roads/builds; stone faces only where steep; grass tufts on the step edges)
+- 70 rock outcrops, 36 broken ruin walls (some L-shaped), 10 ruined 5x5 towers (half floor + ladder for height fights), 24 fallen logs
+- Blocks used: grass/dirt/stone/andesite/tuff/gravel/cobble, stone bricks (+cracked, slabs), polished andesite, spruce slab, logs, ladder, plants. No green blocks on paving, nothing on roads or spawn (checked: 0 changed columns in the spawn box or on roads).
+
+| Patch | World | Min corner (paste -o) | Changed blocks |
+|---|---|---|---|
+| patches/warzone/warzone-nw-patch.schem | world | -250, 64, -250 | 25,551 |
+| patches/warzone/warzone-ne-patch.schem | world | 25, 64, -250 | 25,668 |
+| patches/warzone/warzone-sw-patch.schem | world | -250, 64, 36 | 18,757 |
+| patches/warzone/warzone-se-patch.schem | world | 27, 64, 31 | 26,517 |
+
+Paste each: `//world world`, `//schem load <file>`, stand anywhere, `//paste -o -m !structure_void`. Rollback = the live2-warzone-*.schem saves (paste with -o).
+Only paste if the event islands have not moved since the 04:10 UTC save (1.57.0 rebuilds them on the diagonals). If they moved, save the warzone again and re-run: `python3 tools/warzone.py <assembled.schem> <out>`.
+
+Pond / dirt: the 04:10 saves have NO surface water and no bare dirt or coal anywhere in -250..250 (only underground caves at y 50-57). The pond from John's screenshot was already filled before the save (SpawnPolish fills ponds near event sites). If it is still visible in game, it is outside -250..250: send its coordinates.
+Dark green grass: the saves carry no biome data, so this is almost certainly the biome tint (swamp/dark forest style). Check with F3 on that grass; if it isn't plains, select the warzone and run `//setbiome plains` (players re-log to see it). Not done in these patches.
+
+Previews: previews/warzone/warzone-overview-top.png, warzone-before-after-se.png. Report: reports/warzone/warzone-report.json.

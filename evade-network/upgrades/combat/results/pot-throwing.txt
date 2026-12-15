@@ -1,0 +1,12 @@
+('Pot18', '60', 'false') land ahead of throw point / of thrower now / heal intensity: [(4.3, 4.3, 0.105), (4.38, 4.38, 0.087), (4.46, 4.46, 0.0)]  launch v: 0.0028,0.0889,0.4880
+('Pot18', '60', 'true') land ahead of throw point / of thrower now / heal intensity: [(3.75, 3.67, 0.263), (3.77, 3.69, 0.259), (0.95, 0.89, 0.908)]  launch v: 0.0015,0.0273,0.4925
+('Pot18', '80', 'false') land ahead of throw point / of thrower now / heal intensity: [(0.25, 0.25, 1.0), (0.28, 0.28, 1.0)]  launch v: 0.0032,-0.4882,0.0946
+('Pot18', '80', 'true') land ahead of throw point / of thrower now / heal intensity: [(3.81, 3.74, 0.247), (0.25, 0.22, 1.0), (3.85, 3.77, 0.238)]  launch v: -0.0003,0.0251,0.5037
+('Pot18', '90', 'false') land ahead of throw point / of thrower now / heal intensity: [(-0.0, -0.0, 1.0), (4.47, 4.47, 0.0), (4.36, 4.36, 0.091)]  launch v: 0.0041,-0.4970,-0.0011
+('Pot18', '90', 'true') land ahead of throw point / of thrower now / heal intensity: [(0.01, -0.04, 1.0), (3.77, 3.69, 0.258), (0.0, -0.02, 1.0)]  launch v: -0.0050,-0.5015,0.0032
+('Pot21', '60', 'false') land ahead of throw point / of thrower now / heal intensity: [(0.93, 0.93, 0.898), (0.94, 0.94, 0.897), (0.93, 0.93, 0.898)]  launch v: -0.0042,-0.3975,0.3076
+('Pot21', '60', 'true') land ahead of throw point / of thrower now / heal intensity: [(0.94, -0.18, 1.0), (0.93, 0.08, 1.0), (0.92, 0.08, 1.0)]  launch v: 0.0054,-0.3960,0.3085
+('Pot21', '80', 'false') land ahead of throw point / of thrower now / heal intensity: [(0.27, 0.27, 1.0), (0.24, 0.24, 1.0)]  launch v: 0.0004,-0.4872,0.1014
+('Pot21', '80', 'true') land ahead of throw point / of thrower now / heal intensity: [(0.25, -0.6, 0.97), (0.23, -0.33, 1.0), (0.27, -0.57, 0.976)]  launch v: -0.0014,-0.4908,0.0943
+('Pot21', '90', 'false') land ahead of throw point / of thrower now / heal intensity: [(-0.0, -0.0, 1.0), (-0.0, -0.0, 1.0), (-0.01, -0.01, 1.0)]  launch v: 0.0035,-0.5018,-0.0010
+('Pot21', '90', 'true') land ahead of throw point / of thrower now / heal intensity: [(-0.01, -0.85, 0.906), (0.0, -0.56, 0.98), (0.01, -0.55, 0.982)]  launch v: 0.0016,-0.5019,-0.0038

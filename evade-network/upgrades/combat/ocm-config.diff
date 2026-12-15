@@ -1,0 +1,64 @@
+--- live/config.yml
++++ recommended/config.yml
+@@ -36,12 +36,9 @@
+   - "chorus-fruit"
+   # Native main-hand player launches only: bows, eggs, snowballs, pearls, splash and experience bottles.
+   # Restores 1.8 Gaussian spread, direction and launch speed. Shooter movement stays native.
+-  - "old-projectile-trajectory"
+   # Restores the standing and sneaking 1.8 origin with its 0.16-block sideways offset.
+   # Unsupported insertion hooks use a next-tick relative offset, approximating the first collision.
+-  - "projectile-shoot-offset"
+   # Removes inherited shooter motion for each eligible launch without changing Paper world settings.
+-  - "relative-projectile-velocity"
+   # The enabled old-potion-throwing module owns splash launches instead of all three generic modules.
+   # Missing native attribution leaves launches unchanged; missing movement access leaves velocity unchanged.
+   # Unsupported capabilities produce a diagnostic when these modules are enabled.
+@@ -74,6 +71,9 @@
+     - "old-potion-effects"
+     - "old-potion-throwing"
+     - "old-critical-hits"
++    - "old-projectile-trajectory"
++    - "projectile-shoot-offset"
++    - "relative-projectile-velocity"
+   new:
+     - "old-golden-apples"
+ 
+@@ -318,25 +318,25 @@
+   # Minigame servers use higher vertical knockback and lower horizontal knockback, exact values are unknown.
+   # Horizontal knockback is reduced by 40% for every successful attack by the player, with no limit
+   # Increase to make clicking more important, decrease to make it less important
+-  knockback-horizontal: 0.4
++  knockback-horizontal: 0.35
+   # Divides existing velocity on all three axes once per hit, before adding knockback.
+   # 2.0 retains half the velocity; larger values retain less, values below 1.0 amplify it.
+   # Must be a positive finite number. Missing or invalid values use 2.0.
+   knockback-friction: 2.0
+   # Vertical knockback is not reduced by clicking faster
+   # Increase to make clicking less important, decrease to make clicking more important
+-  knockback-vertical: 0.4
++  knockback-vertical: 0.35
+   # Vertical knockback limit is applied after base vertical knockback
+   # This limit can be exceeded by sprint hitting or knockback enchantments, from the extra vertical knockback
+   knockback-vertical-limit: 0.4
+   # Extra horizontal knockback is applied for each level of knockback enchant, and for sprinting
+   # Increase to make sprint resetting (w-tapping) more important, decrease to make it less important
+   # Increase to make clicking more important, decrease to make clicking less important
+-  knockback-extra-horizontal: 0.5
++  knockback-extra-horizontal: 0.425
+   # Extra vertical knockback is applied for each level of knockback enchant, and for sprinting
+   # Increase to make sprint resetting (w-tapping) more important, decrease to make it less important
+   # Increase to make clicking less important, decrease to make clicking more important
+-  knockback-extra-vertical: 0.1
++  knockback-extra-vertical: 0.085
+   # Should knockback resistance be enabled? (e.g. netherite armour knockback resistance)
+   enable-knockback-resistance: false
+ 
+@@ -662,7 +662,7 @@
+   # The update is applied on the next restart/reload of the server
+   # Auto update is disabled if Spigot version is below 1.18.1 and force-below-1-18-1-config-upgrade is false
+   # This is to prevent accidentally resetting the config
+-  auto-update: true
++  auto-update: false
+ 
+ # Whether to force config upgrade even in Spigot versions below 1.18.1
+ # This is not advised, as all the comments would be removed

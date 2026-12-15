@@ -7,7 +7,10 @@ Server-side work for Evade Network, kept next to the Discord bot in `discord-ser
   - `hcf/` former-member raid flag (X63)
   - `kitpvp/` KitPvP plus
   - `plugins/` guide plugin upgrades
-- `spawn-decor/` - spawn decor tools, decor patch schematics and scan reports.
+  - `combat/` sword-block fix (X60) and recommended OldCombatMechanics config, with test rig
+  - `events/` Events 2.0 (made on 1.51.0)
+- `evadediscord/` - EvadeDiscord, our own DiscordSRV add-on.
+- `spawn-decor/` - spawn decor tools, decor patch schematics (incl. lamp post fix and warzone) and scan reports.
 
 The live server runs on Apex Hosting; nothing here deploys it. Secrets (Discord bot token,
 FTP password) are never stored here.

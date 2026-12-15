@@ -1,0 +1,18 @@
+== baseline (live modules)
+('Pj18', 'bow', 'false') n=5 speed=3.011 (min 2.998 max 3.036) yawSpreadSD=0.467 deg pitchOut=-11.55 pitchSD=0.307 playerPitch=11.4
+('Pj18', 'bow', 'true') n=5 speed=3.284 (min 3.278 max 3.292) yawSpreadSD=0.546 deg pitchOut=-10.23 pitchSD=0.370 playerPitch=11.4
+('Pj18', 'snowball', 'false') n=5 speed=1.499 (min 1.492 max 1.505) yawSpreadSD=0.480 deg pitchOut=-11.37 pitchSD=0.126 playerPitch=11.4
+('Pj18', 'snowball', 'true') n=5 speed=1.789 (min 1.782 max 1.798) yawSpreadSD=0.324 deg pitchOut=-9.52 pitchSD=0.298 playerPitch=11.4
+('Pj21', 'bow', 'false') n=5 speed=2.996 (min 2.978 max 3.013) yawSpreadSD=0.505 deg pitchOut=-11.73 pitchSD=0.398 playerPitch=11.4
+('Pj21', 'bow', 'true') n=5 speed=3.288 (min 3.246 max 3.316) yawSpreadSD=0.269 deg pitchOut=-10.20 pitchSD=0.219 playerPitch=11.4
+('Pj21', 'snowball', 'false') n=5 speed=1.492 (min 1.483 max 1.505) yawSpreadSD=0.467 deg pitchOut=-11.36 pitchSD=0.430 playerPitch=11.4
+('Pj21', 'snowball', 'true') n=5 speed=1.770 (min 1.767 max 1.777) yawSpreadSD=0.153 deg pitchOut=-9.55 pitchSD=0.394 playerPitch=11.4
+== with the 3 projectile modules
+('Pj18', 'bow', 'false') n=5 speed=2.991 (min 2.960 max 3.013) yawSpreadSD=0.423 deg pitchOut=-11.07 pitchSD=0.239 playerPitch=11.4
+('Pj18', 'bow', 'true') n=5 speed=3.015 (min 2.980 max 3.034) yawSpreadSD=0.429 deg pitchOut=-11.17 pitchSD=0.302 playerPitch=11.4
+('Pj18', 'snowball', 'false') n=5 speed=1.500 (min 1.490 max 1.515) yawSpreadSD=0.368 deg pitchOut=-11.66 pitchSD=0.456 playerPitch=11.4
+('Pj18', 'snowball', 'true') n=5 speed=1.498 (min 1.482 max 1.516) yawSpreadSD=0.240 deg pitchOut=-11.52 pitchSD=0.325 playerPitch=11.4
+('Pj21', 'bow', 'false') n=5 speed=3.004 (min 2.987 max 3.033) yawSpreadSD=0.560 deg pitchOut=-11.74 pitchSD=0.437 playerPitch=11.4
+('Pj21', 'bow', 'true') n=5 speed=2.988 (min 2.949 max 3.013) yawSpreadSD=0.200 deg pitchOut=-11.42 pitchSD=0.306 playerPitch=11.4
+('Pj21', 'snowball', 'false') n=5 speed=1.500 (min 1.492 max 1.512) yawSpreadSD=0.425 deg pitchOut=-11.68 pitchSD=0.189 playerPitch=11.4
+('Pj21', 'snowball', 'true') n=5 speed=1.494 (min 1.489 max 1.502) yawSpreadSD=0.549 deg pitchOut=-11.84 pitchSD=0.440 playerPitch=11.4
