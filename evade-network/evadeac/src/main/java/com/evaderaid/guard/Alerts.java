@@ -182,6 +182,7 @@ final class Alerts {
             case "webspeed" -> "No Web Slowdown";
             case "fakelag" -> "Fake Lag / Blink";
             case "clientspoof" -> "Client Brand Spoof";
+            case "misscooldown" -> "No Miss Cooldown";
             default -> check;
         };
     }

@@ -1,5 +1,21 @@
 # Staff, anti-cheat and server tools (Evade Network, Dec 15 2026)
 
+## NEW: EvadeAC 1.3.0 (replaces 1.2.0): VER 132 (Poseidon client)
+
+**EvadeAC-1.3.0.jar** goes in place of EvadeAC-1.2.0.jar (config kept, new keys added). Source: evadeac-1.3.0-source.zip. Bot test: tests/evadeac-1.3.0-ver132-bot-run.txt.
+
+VER 132.zip is the full source of **Poseidon Client 0.6.0**, a Fabric 1.21.11 hack client (only read, never built or run). Its cheats are made to look human: log-normal reaction times, random CPS, mouse-step rounded aim. It sends no odd packets (nothing cancels or fakes movement).
+
+| Poseidon module | EvadeAC |
+|---|---|
+| **Left Clicker** (clicks while held, 8-15 CPS, and it **clears the game's 10-tick miss cooldown** so it can click the air) | **No Miss Cooldown (new)**: after a swing at the air a 1.21 client can't swing, hit or break for 10 of its own ticks. Clicking again sooner = flag. Counted in the client's own ticks, so lag can't fake it. 1.21.2-1.21.11 clients only (older/newer versions through ViaVersion are skipped). Also catches EvadeKit's MissDelay and most air auto clickers. Clicks on a player have no cooldown, so fast clicking on someone is fine |
+| **Aim Assist** (sticky, eased, mouse-step rounded, ignores armor stands but NOT invisible players, 90° view, 4.5 blocks) | Aim Assist lure, now also a **routine lure test for every fighter every 40 s**, sent when no real player is close in front of them. A sticky aim assist that has lost its target grabs the lure (setting: aimassist.random-lure-seconds) |
+| Hit Select (fake "miss" swings while on a target) | No Miss Cooldown, when it clicks again within 10 ticks |
+| Auto Totem (180 ms human-like delay) | Auto Totem catches swaps under 150 ms only. Poseidon's default is slower on purpose, so it can slip through. Lowering this risks freezing fast real players, so it was left as is |
+| Inventory Move, Fast Place, Right Clicker | Inventory Move (containers), Fast Place (existing) |
+| Jump Reset, W-Tap, Crits, Shield Stun, Auto Tool | Timing aids for things players can do by hand; from reading the code, their Jump Reset probably rarely fires (it checks for the ground after knockback has already lifted you). Velocity checks still cover reduced knockback |
+| ESP, Tracers, Nametags, Storage/Chest ESP, Freecam, Trajectories, Logout Spots | Only change their screen; no server can see them. Ore ESP is caught by the bait ores |
+
 ## NEW: EvadeAC 1.2.0 (replaces 1.1.1): EvadeKit pack
 
 **EvadeAC-1.2.0.jar** goes in place of EvadeAC-1.1.1.jar (same folder; config.yml keeps your values and gets the new check sections). Source: evadeac-1.2.0-source.zip. Bot test: tests/evadeac-1.2.0-evadekit-bot-run.txt.

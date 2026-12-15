@@ -152,4 +152,10 @@ final class PData {
     Location kWebLast;
     int kOmni, kOmniTicks;
     boolean kBrandChecked;
+    // 1.3.0 miss cooldown (network thread): client ticks counted by CLIENT_TICK_END
+    int mTick, mMissTick = -100, mDigTick = -100;
+    boolean mSwing, mAttack, mUse, mDigStart;
+    final ArrayDeque<Long> mViol = new ArrayDeque<>();
+    volatile boolean mSurvival;
+    long randomLureAt;
 }

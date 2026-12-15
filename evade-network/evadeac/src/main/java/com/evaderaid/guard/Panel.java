@@ -53,6 +53,7 @@ final class Panel implements Listener {
             new Info("clicks", "Combat", Material.STONE_BUTTON, "Auto clickers: too regular, too many CPS, random-number spreads, double clicks"),
             new Info("triggerbot", "Combat", Material.TRIPWIRE_HOOK, "Hits on the exact tick a target slides under the crosshair, never missing"),
             new Info("aimassist", "Combat", Material.TARGET, "Aim stats make a suspect, an invisible lure confirms it"),
+            new Info("misscooldown", "Combat", Material.WOODEN_SWORD, "Clicking again right after a swing at the air, which the game blocks for 10 ticks (auto clickers)"),
             new Info("keepsprint", "Combat", Material.GOLDEN_BOOTS, "No slow-down after sprint hits (EvadeKit KeepSprint)"),
             new Info("ghost", "Watchers", Material.PHANTOM_MEMBRANE, "Invisible watcher behind fighters; kill aura hits it"),
             new Info("speed", "Movement", Material.FEATHER, "Moving faster than the game allows"),

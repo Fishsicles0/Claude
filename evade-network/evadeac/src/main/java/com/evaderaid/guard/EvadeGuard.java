@@ -51,7 +51,7 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
     private static final List<String> CHECKS = List.of("reach", "aim", "multiaura", "wallhit", "criticals", "clicks", "speed", "fly",
             "groundspoof", "velocity", "timer", "fastbreak", "nuker", "fastplace", "scaffold", "cheststeal", "ghost",
             "triggerbot", "aimassist", "kbverify", "inventorymove", "autototem", "baitore",
-            "keepsprint", "omnisprint", "noclose", "placewhiledig", "webspeed", "fakelag", "clientspoof");
+            "keepsprint", "omnisprint", "noclose", "placewhiledig", "webspeed", "fakelag", "clientspoof", "misscooldown");
 
     @Override
     public void onEnable() {

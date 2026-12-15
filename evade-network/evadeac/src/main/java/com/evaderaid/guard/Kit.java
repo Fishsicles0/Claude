@@ -65,6 +65,7 @@ final class Kit implements Listener {
 
     void receive(PacketReceiveEvent e, PData d, long now) {
         var t = e.getPacketType();
+        missCooldown(e, d, t);
         if (t == PacketType.Play.Client.ENTITY_ACTION) {
             var a = new WrapperPlayClientEntityAction(e).getAction();
             if (a == WrapperPlayClientEntityAction.Action.START_SPRINTING) d.kSprint = true;
@@ -119,6 +120,57 @@ final class Kit implements Listener {
                 d.kWinClosedAt = System.nanoTime();
             }
             d.kWinOpen = 0;
+        }
+    }
+
+    /**
+     * 1.3.0 (VER 132 / Poseidon client): a swing that hits nothing (air) puts a 10-tick attack cooldown on every
+     * normal 1.21 client: for the next 9 of its ticks it can't swing, hit or start breaking. Auto clickers that
+     * click in the air (Poseidon's Left Clicker clears that cooldown on purpose, EvadeKit has MissDelay) break it
+     * on every click. Ticks are the client's own (CLIENT_TICK_END), so lag can't fake it.
+     */
+    private void missCooldown(PacketReceiveEvent e, PData d, com.github.retrooper.packetevents.protocol.packettype.PacketTypeCommon t) {
+        if (t == PacketType.Play.Client.ANIMATION) {
+            if (new WrapperPlayClientAnimation(e).getHand() == com.github.retrooper.packetevents.protocol.player.InteractionHand.MAIN_HAND) d.mSwing = true;
+        } else if (t == PacketType.Play.Client.ATTACK) d.mAttack = true;
+        else if (t == PacketType.Play.Client.INTERACT_ENTITY) {
+            if (new WrapperPlayClientInteractEntity(e).getAction() == WrapperPlayClientInteractEntity.InteractAction.ATTACK) d.mAttack = true;
+            else d.mUse = true;
+        } else if (t == PacketType.Play.Client.USE_ITEM || t == PacketType.Play.Client.PLAYER_BLOCK_PLACEMENT) d.mUse = true;
+        else if (t == PacketType.Play.Client.PLAYER_DIGGING) {
+            var a = new WrapperPlayClientPlayerDigging(e).getAction();
+            if (a == DiggingAction.START_DIGGING || a == DiggingAction.CANCELLED_DIGGING || a == DiggingAction.FINISHED_DIGGING) {
+                d.mDigTick = d.mTick;
+                if (a == DiggingAction.START_DIGGING) d.mDigStart = true;
+            } else d.mUse = true; // drop, swap hands, release use, spear stab: they swing too
+        } else if (t == PacketType.Play.Client.CLIENT_TICK_END) {
+            boolean swing = d.mSwing, attack = d.mAttack, use = d.mUse, dig = d.mDigStart;
+            d.mSwing = d.mAttack = d.mUse = d.mDigStart = false;
+            int tick = d.mTick++;
+            var v = e.getUser().getClientVersion();
+            if (v == null || !v.isNewerThanOrEquals(com.github.retrooper.packetevents.protocol.player.ClientVersion.V_1_21_2)
+                    || !v.isOlderThanOrEquals(com.github.retrooper.packetevents.protocol.player.ClientVersion.V_1_21_11)
+                    || !d.mSurvival || d.bedrock || !g.packetCheck(d, "misscooldown")) {
+                d.mMissTick = -100;
+                return;
+            }
+            int since = tick - d.mMissTick;
+            if (since >= 1 && since <= 9 && (attack || dig || (swing && !use))) {
+                long wall = System.currentTimeMillis();
+                synchronized (d.mViol) {
+                    d.mViol.addLast(wall);
+                    while (!d.mViol.isEmpty() && wall - d.mViol.peekFirst() > 10_000) d.mViol.pollFirst();
+                    if (d.mViol.size() >= c("misscooldown").getInt("buffer", 4)) {
+                        int n = d.mViol.size();
+                        d.mViol.clear();
+                        String what = attack ? "hit" : dig ? "started breaking" : "swung";
+                        flagLater(d, "misscooldown", what + " " + since + " ticks after a swing at the air (" + n
+                                + " times in 10 s). The game blocks attacks for 10 ticks after a miss; auto clickers skip that");
+                    }
+                }
+            }
+            // a swing on its own, with nothing being broken = a swing at the air
+            if (swing && !attack && !use && !dig && !d.kDig && tick - d.mDigTick > 10) d.mMissTick = tick;
         }
     }
 
@@ -192,12 +244,39 @@ final class Kit implements Listener {
         for (Player p : Bukkit.getOnlinePlayers()) {
             PData d = g.data(p);
             if (d == null) continue;
+            d.mSurvival = p.getGameMode() == GameMode.SURVIVAL;
             omni(p, d);
+            randomLure(p, d);
             web(p, d);
             if (!d.kBrandChecked && System.currentTimeMillis() - d.joinAt > 6000) {
                 d.kBrandChecked = true;
                 brand(p, d);
             }
+        }
+    }
+
+    /**
+     * 1.3.0: Poseidon's aim assist is "humanised" (mouse-step rounding, wobble, pauses), so its aim stats can look
+     * normal and it may never become a suspect. So every fighter also gets a lure test now and then, timed for a
+     * moment when no real player is close in front of them (a sticky aim assist then grabs the lure).
+     */
+    private void randomLure(Player p, PData d) {
+        if (g.ghost == null || tick % 10 != 0) return;
+        long now = System.currentTimeMillis();
+        long every = c("aimassist").getLong("random-lure-seconds", 40) * 1000L;
+        if (every <= 0 || now > d.fightUntil || now - d.randomLureAt < every || now - d.lureAt < 8000 || g.skip(p, d, "aimassist")) return;
+        Location eye = p.getEyeLocation();
+        org.bukkit.util.Vector look = eye.getDirection();
+        for (Player o : p.getWorld().getPlayers()) {
+            if (o == p || o.getGameMode() == GameMode.SPECTATOR) continue;
+            org.bukkit.util.Vector to = o.getLocation().add(0, 1.0, 0).toVector().subtract(eye.toVector());
+            if (to.length() < 4.6 && Math.toDegrees(look.angle(to)) < 50) return; // they're on someone; try again soon
+        }
+        d.randomLureAt = now;
+        d.lureAt = now;
+        if (g.ghost.lure(p, c("aimassist").getLong("lure-ms", 2500)) != null) {
+            d.aimWhy = "routine lure test for fighters";
+            g.alerts.debug(d, "&6routine lure test sent");
         }
     }
 
@@ -296,11 +375,6 @@ final class Kit implements Listener {
     @EventHandler(priority = EventPriority.MONITOR)
     public void onGameMode(PlayerGameModeChangeEvent e) {
         reset(e.getPlayer());
-    }
-
-    @EventHandler(priority = EventPriority.MONITOR)
-    public void onItemHeld(PlayerItemHeldEvent e) {
-        reset(e.getPlayer()); // switching slots stops a break in vanilla
     }
 
     private void reset(Player p) {

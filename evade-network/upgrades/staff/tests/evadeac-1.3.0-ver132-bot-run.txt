@@ -1,0 +1,9 @@
+EvadeAC 1.3.0 "VER 132" bot run, Dec 15 2026 (Paper 1.21.11 rig; script evadekit-bot-tests.js, scenarios "miss" and "stickyaim")
+VER 132 = Poseidon Client 0.6.0 (Fabric 1.21.11, full source). Only read, never built or run.
+
+misscooldown  AirClicker (Poseidon Left Clicker at the air, 8-11 CPS): caught in about 1 s, alert + 5 s freeze, again after each freeze
+              AirHuman (air swings with the game's 10-tick wait, right-clicking blocks during it, 12 CPS hits on a dummy, mining): clean
+aimassist     StickyAim (Poseidon-style aim assist: sticky target, eased + mouse-step rounded, 90° view, 4.5 blocks):
+              routine lure test while its target was out of reach -> 44 of 52 ticks locked on the lure -> alert + freeze
+              HandAim2 (tracks only the real player, uneven speed): 4 routine lures, 0 ticks on any of them, clean
+Note: the rig's old "Human" click bot swings at the air at 12 CPS, so it now trips misscooldown too. A real 1.21 client can't do that.

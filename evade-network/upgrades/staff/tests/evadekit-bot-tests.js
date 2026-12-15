@@ -80,6 +80,55 @@ const S=process.argv[2];
   await Promise.all([fight('FakeLag','DummyA'), fight('LagLegit','DummyB'), lagger]);
   await done(names); process.exit(0);
  }
+
+ if(S==='miss'){ // AirClicker = Poseidon Left Clicker off target (9 CPS at the air). AirHuman clicks the air like the game allows,
+  // hits a dummy at 12 CPS (hits have no cooldown), mines, and right-clicks blocks during the cooldown.
+  const names=['AirClicker','AirHuman','MissDummy']; const B={}; for(const n of names){B[n]=await mk(n); prep(n); await sleep(300);} con('give AirHuman minecraft:dirt 64'); await sleep(1200);
+  tp('AirClicker',4600,0,0); tp('AirHuman',4620,0,0); tp('MissDummy',4620,2.2,180); await sleep(1500);
+  const A=B.AirClicker, H=B.AirHuman; await A.look(0,0,true);
+  const air=(async()=>{ const t0=Date.now(); while(Date.now()-t0<15000){ A.swingArm(); await sleep(90+Math.random()*35); } })();
+  const human=(async()=>{ const t0=Date.now(); const d=()=>H.nearestEntity(e=>e.username==='MissDummy');
+    while(Date.now()-t0<15000){
+      // 1) swing at the air, then wait the 10-tick cooldown out
+      await H.look(Math.PI/2,0,true); await sleep(100); H.swingArm(); await sleep(560+Math.random()*200);
+      // 2) right-click a block during the cooldown (allowed), then wait
+      H.swingArm(); await sleep(120); try{ await H.activateBlock(H.blockAt(H.entity.position.offset(1,-1,0))); }catch(e){} await sleep(600);
+      // 3) hit the dummy fast (no cooldown on hits)
+      const t=d(); if(t){ await H.lookAt(t.position.offset(0,1.5,0),true); for(let i=0;i<10;i++){ H.attack(t); await sleep(80+Math.random()*30);} }
+      await sleep(600);
+      // 4) mine a block, then swing at the air right after it breaks (dig swing cooldown, allowed)
+      const below=H.blockAt(H.entity.position.offset(0,-1,1)); if(below&&below.name!=='air'){ try{ await H.dig(below,true);}catch(e){} H.swingArm(); }
+      await sleep(700);
+    } })();
+  await Promise.all([air,human]); con(W+'fill 4615 -61 -5 4625 -61 5 minecraft:stone replace minecraft:air');
+  await done(names); process.exit(0);
+ }
+ if(S==='stickyaim'){ // Poseidon-style aim assist: sticky, eased, mouse-quantised, closest-by-angle in a 90° view, 4.5 blocks.
+  const names=['StickyAim','HandAim2','AimVictim','AimVictim2']; const B={}; for(const n of names){B[n]=await mk(n); prep(n); await sleep(300);} await sleep(1500);
+  const angTo=(b,pos)=>{const d=pos.minus(b.entity.position.offset(0,1.62,0)); return {yaw:Math.atan2(-d.x,-d.z), pitch:Math.atan2(d.y,Math.hypot(d.x,d.z))};};
+  const wrap=a=>{while(a>Math.PI)a-=2*Math.PI; while(a<-Math.PI)a+=2*Math.PI; return a;};
+  const STEP=0.15*0.6*0.6*0.6*8*Math.PI/180*0.9; // one mouse count at ~50% sensitivity
+  async function fight(b,vic,assist,secs){ const t0=Date.now(); let n=0, locked=null, lureTicks=0;
+    const pos=()=>b.entity.position; 
+    while(Date.now()-t0<secs*1000){
+      let tgt=null;
+      if(assist){ const valid=e=>{ if(!e||e===b.entity||e.type!=='player') return false; const dd=e.position.distanceTo(pos()); if(dd>4.5) return false; const a=angTo(b,e.position.offset(0,1.3,0)); return Math.abs(wrap(a.yaw-b.entity.yaw))<Math.PI/4; };
+        if(locked&&valid(b.entities[locked.id])) tgt=locked; else { let best=9; for(const e of Object.values(b.entities)){ if(!valid(e)) continue; const off=Math.abs(wrap(angTo(b,e.position.offset(0,1.3,0)).yaw-b.entity.yaw)); if(off<best){best=off;tgt=e;} } locked=tgt; } }
+      else { const e=b.nearestEntity(x=>x.username===vic); if(e&&e.position.distanceTo(pos())<8) tgt=e; }
+      if(tgt){ if(tgt.username!==vic) lureTicks++; const a=angTo(b,tgt.position.offset(0,1.3,0)); const dy=wrap(a.yaw-b.entity.yaw), dp=a.pitch-b.entity.pitch;
+        const k=assist?(0.18+Math.random()*0.1):(0.15+Math.random()*0.4); let my=dy*k+(Math.random()-0.5)*0.01, mp=dp*k*0.6;
+        if(assist){ my=Math.round(my/STEP)*STEP; mp=Math.round(mp/STEP)*STEP; }
+        await b.look(b.entity.yaw+my,b.entity.pitch+mp,true); }
+      if(++n%3===0){ const e=b.entityAtCursor(3.5); if(e&&e.username===vic) b.attack(e); }
+      await sleep(50); }
+    console.log(b.username,'ticks aimed at something that was not the real player:',lureTicks); }
+  // the victim backs off out of reach every few seconds, the way fights go
+  const mover=(v,x)=>{ let t=0; return setInterval(()=>{ t++; const far=(t%60)>=30; tp(v,x,far?6.5:3.0,180); },100); };
+  tp('StickyAim',4700,0,0); tp('HandAim2',4720,0,0); await sleep(1500);
+  const m1=mover('AimVictim',4700), m2=mover('AimVictim2',4720);
+  await Promise.all([fight(B.StickyAim,'AimVictim',true,45), fight(B.HandAim2,'AimVictim2',false,45)]);
+  clearInterval(m1); clearInterval(m2); await done(names); process.exit(0);
+ }
  if(S==='brand'){ // both say "vanilla"; one also registers Fabric mod channels
   const s=mf.createBot({host:'127.0.0.1',port:25565,username:'BrandSpoof',version:'1.21.11'});
   s._client.on('login',()=>{ setTimeout(()=>{ try{ s._client.write('custom_payload',{channel:'minecraft:register',data:Buffer.from('fabric:registry/sync\u0000fabric-screen-handler-api-v1:open_screen\u0000c:version')}); }catch(e){console.log('reg fail',e.message);} },500); });
