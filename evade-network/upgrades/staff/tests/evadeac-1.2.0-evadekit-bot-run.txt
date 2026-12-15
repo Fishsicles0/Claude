@@ -1,0 +1,19 @@
+EvadeAC 1.2.0 "EvadeKit pack" bot run, Dec 15 2026 (Paper 1.21.11 rig, mineflayer bots, script: evadekit-bot-tests.js)
+Each cheat bot does what EvadeKit's patch does; each legit bot does the same thing the way the game allows.
+
+keepsprint     KeepSprint bot (no slow-down after sprint hits): speed after/before 1.00 every hit -> alert + 5 s freeze after 12 hits
+               SprintLegit (slows to 70% like the game): 0.70 every hit, 27 sprint hits, clean
+omnisprint     OmniSprint (sprinting backwards): 180 deg -> alert + freeze in ~2 s
+               SprintFwd (forward, then forward+left diagonal sprint): clean
+webspeed       NoWeb (walks through cobwebs at full speed): 4.3 blocks/s -> alert + freeze
+               WebLegit (normal web slowdown, 0.7 blocks/s): clean
+noclose        NoClose (keeps chest screen open after the server closed it, closes it 1.4 s later): alert + freeze after 2
+               CloseLegit: clean
+placewhiledig  DigPlace (right-clicks while still breaking obsidian): alert + freeze after 6
+               DigLegit (stops breaking, then right-clicks): clean
+fakelag        FakeLag (holds movement 400 ms, dumps 8 moves at once, in a fight): alert after 4 bursts (alert only, no freeze, by design)
+               LagLegit: clean (local rig has no real lag spikes, so real-world false alarms are possible; that's why it never freezes)
+clientspoof    BrandSpoof (brand "vanilla" + Fabric channels): alert only, no freeze
+               BrandLegit: clean
+Regression: clicks scenario (RandClick/DoubleClick caught, Human clean), /guard menu shows the 7 new checks, no EvadeAC errors.
+(Runner/dummy bots also flag Velocity: mineflayer ignores knockback, so to the server they really are no-knockback clients.)

@@ -53,6 +53,7 @@ final class Panel implements Listener {
             new Info("clicks", "Combat", Material.STONE_BUTTON, "Auto clickers: too regular, too many CPS, random-number spreads, double clicks"),
             new Info("triggerbot", "Combat", Material.TRIPWIRE_HOOK, "Hits on the exact tick a target slides under the crosshair, never missing"),
             new Info("aimassist", "Combat", Material.TARGET, "Aim stats make a suspect, an invisible lure confirms it"),
+            new Info("keepsprint", "Combat", Material.GOLDEN_BOOTS, "No slow-down after sprint hits (EvadeKit KeepSprint)"),
             new Info("ghost", "Watchers", Material.PHANTOM_MEMBRANE, "Invisible watcher behind fighters; kill aura hits it"),
             new Info("speed", "Movement", Material.FEATHER, "Moving faster than the game allows"),
             new Info("fly", "Movement", Material.ELYTRA, "Hovering or rising without anything holding them up"),
@@ -61,13 +62,19 @@ final class Panel implements Listener {
             new Info("kbverify", "Movement", Material.STICKY_PISTON, "Knockback timed with a ping: 0%, a steady 60%, or less upward push"),
             new Info("timer", "Movement", Material.CLOCK, "Sending more than 20 movement ticks a second"),
             new Info("inventorymove", "Movement", Material.CHEST, "Walking with a chest or container open"),
+            new Info("omnisprint", "Movement", Material.LEATHER_BOOTS, "Sprinting sideways or backwards (EvadeKit BlatantSprint)"),
+            new Info("webspeed", "Movement", Material.COBWEB, "Full speed through cobwebs (EvadeKit WebBounce)"),
+            new Info("fakelag", "Movement", Material.REPEATER, "Movement held back then dumped in bursts in fights (alert only, lag looks alike)"),
             new Info("fastbreak", "World", Material.DIAMOND_PICKAXE, "Breaking blocks faster than the tool can"),
             new Info("nuker", "World", Material.TNT, "Many blocks broken in one tick"),
             new Info("fastplace", "World", Material.COBBLESTONE, "Placing more blocks a second than a hand can"),
             new Info("scaffold", "World", Material.SCAFFOLDING, "Placing on faces they can't see, or snapping the aim down for one tick"),
             new Info("baitore", "World", Material.DEEPSLATE_DIAMOND_ORE, "Fake ores only their game shows; X-ray digs straight to them"),
             new Info("cheststeal", "World", Material.HOPPER, "Emptying chests faster than a hand can click"),
-            new Info("autototem", "World", Material.TOTEM_OF_UNDYING, "New totem or armour on faster than a person can open the inventory"));
+            new Info("autototem", "World", Material.TOTEM_OF_UNDYING, "New totem or armour on faster than a person can open the inventory"),
+            new Info("placewhiledig", "World", Material.STONE_PICKAXE, "Placing or using items while breaking a block (EvadeKit PlaceWhileBreak)"),
+            new Info("noclose", "World", Material.BARREL, "Clicking in a container the server already closed (EvadeKit NoScreenClosing)"),
+            new Info("clientspoof", "Watchers", Material.NAME_TAG, "Says \"vanilla\" but has mod channels (alert only, a hint)"));
 
     private static Info info(String id) {
         for (Info i : INFO) if (i.id().equals(id)) return i;
@@ -337,6 +344,7 @@ final class Panel implements Listener {
                 "&7Ping &f" + t.getPing() + " ms &8| &7CPS &f" + d.lastCps,
                 "&7World &f" + t.getWorld().getName() + " &8| &7" + t.getGameMode().name().toLowerCase(Locale.ROOT),
                 d.bedrock ? "&bBedrock (some checks skipped)" : "&7Java",
+                "&7Client &f" + Kit.client(t),
                 frozen ? "&b&lFROZEN right now" : (d.exemptUntil > System.currentTimeMillis() ? "&eExempt for now" : "&7Being checked"))), null);
 
         // violation levels, worst first
@@ -514,7 +522,7 @@ final class Panel implements Listener {
             if (!i.cat().equals(cat)) continue;
             String path = "checks." + i.id();
             boolean on = g.getConfig().getBoolean(path + ".enabled", true);
-            boolean fz = !noFreeze.contains(i.id());
+            boolean fz = !noFreeze.contains(i.id()) && g.getConfig().getBoolean(path + ".freeze", true);
             List<String> lore = new ArrayList<>();
             for (String part : split(i.what(), 40)) lore.add("&7" + part);
             lore.add("");

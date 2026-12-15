@@ -183,7 +183,7 @@ final class Menu implements Listener {
         g.add(34,Material.GRASS_BLOCK,"§fWorlds",()->worlds(p,0),"§7Which profile each world uses",
             "§8Here: "+cfg.yaml.getString("worlds."+p.getWorld().getName(),cfg.yaml.getString("profile","practice")),"","§eClick §7to open");
         g.add(40,Material.NETHER_STAR,"§c§lControl Center",()->guard(p,"menu"),
-            "§7All 23 checks, suspects, freezes, ghosts,","§7settings and the ban wave","§8/guard","","§eClick §7to open");
+            "§7All 30 checks, suspects, freezes, ghosts,","§7settings and the ban wave","§8/guard","","§eClick §7to open");
         g.glow(40);
         g.add(47,Material.KNOWLEDGE_BOOK,"§fCommands",()->help(p),"§7Every /evadeac command");
         g.add(51,Material.CLOCK,"§fSession stats",()->stats(p),ac.stats());
@@ -218,7 +218,7 @@ final class Menu implements Listener {
             if(on) g.glow(slot);
         }
         g.add(39,Material.COMPARATOR,"§fLimits (profiles)",()->profiles(p),"§7Reach, speed and placement per mode");
-        g.add(41,Material.NETHER_STAR,"§c§lAll 23 checks",()->guard(p,"menu"),"§7In the /guard control center");
+        g.add(41,Material.NETHER_STAR,"§c§lAll 30 checks",()->guard(p,"menu"),"§7In the /guard control center");
         g.open();
     }
     private void profiles(Player p) {
@@ -360,7 +360,7 @@ final class Menu implements Listener {
         g.add(22,Material.WRITABLE_BOOK,"§fOpen cases §e"+open,()->browse(p,id,Casebook.Verdict.OPEN,reload),"§7Still waiting for a look","","§eClick §7to review");
         if(open>0) g.glow(22);
         g.add(24,Material.NETHER_STAR,"§c§lTheir control-center page",()->guard(p,"menu "+t.getName()),
-            "§7Flags from all 23 checks, ghost, lure,","§7freeze, debug and ban-wave buttons");
+            "§7Flags from all 30 checks, ghost, lure,","§7freeze, debug and ban-wave buttons");
         tools(g,t.getName(),reload);
         g.add(52,Material.SUNFLOWER,"§fRefresh",reload);g.open();
     }

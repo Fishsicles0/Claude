@@ -206,6 +206,56 @@ checks:
     enabled: true
     alert-vl: 2
     decay: 1
+  # ---- 1.2.0 "EvadeKit pack": checks for the cheats EvadeKit patches in (see README). All alert + freeze, never ban.
+  keepsprint:
+    # a sprint hit always slows the attacker to ~60-75% for a tick; KeepSprint keeps full speed
+    enabled: true
+    ratio: 0.92
+    hits: 5
+    alert-vl: 2
+    decay: 1
+  omnisprint:
+    # sprinting while moving sideways/backwards (more than "angle" degrees from where they look) for "ticks" ticks
+    enabled: true
+    angle: 110
+    ticks: 10
+    alert-vl: 2
+    decay: 1
+  noclose:
+    # still clicking in, or closing, a container the server already closed (NoScreenClosing)
+    enabled: true
+    margin-ms: 500
+    alert-vl: 2
+    decay: 1
+  placewhiledig:
+    # right-click / place while holding a block break; the game ignores the use key then
+    enabled: true
+    buffer: 3
+    alert-vl: 2
+    decay: 1
+  webspeed:
+    # average speed in cobwebs over 10 ticks, blocks per tick (vanilla tops out near 0.05)
+    enabled: true
+    max-speed: 0.14
+    alert-vl: 2
+    decay: 1
+  fakelag:
+    # fights only: movement stops for gap-ms, then "burst"+ moves arrive at once, "bursts" times in 30 s.
+    # Real lag spikes can look the same, so this one alerts without freezing.
+    enabled: true
+    gap-ms: 250
+    burst: 4
+    bursts: 4
+    max-ping: 180
+    freeze: false
+    alert-vl: 1
+    decay: 1
+  clientspoof:
+    # client brand "vanilla" but mod channels registered. A hint for staff, not proof; alerts without freezing.
+    enabled: true
+    freeze: false
+    alert-vl: 1
+    decay: 1
 
 # 1.1.0 ghost watcher: a fake player only the fighting player's game knows about (invisible, not in tab, no server
 # entity) follows a couple of blocks behind their back. Kill aura / trigger bots hit it; normal players can't.

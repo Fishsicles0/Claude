@@ -1,5 +1,34 @@
 # Staff, anti-cheat and server tools (Evade Network, Dec 15 2026)
 
+## NEW: EvadeAC 1.2.0 (replaces 1.1.1): EvadeKit pack
+
+**EvadeAC-1.2.0.jar** goes in place of EvadeAC-1.1.1.jar (same folder; config.yml keeps your values and gets the new check sections). Source: evadeac-1.2.0-source.zip. Bot test: tests/evadeac-1.2.0-evadekit-bot-run.txt.
+
+### What EvadeKit is (checked Dec 15 from EvadeKit-Release-65.jar, looked at only, never run)
+- A hack client for 1.21.11 and 26.3. The jar is only an installer and loader: the cheats themselves are downloaded from the seller's server (ek-gateway…workers.dev) and kept in memory. It runs on Fabric or injects itself into a running **Lunar Client** game (late-injector.dll, Java agent).
+- It hides from the usual server-side mod detection: fake "vanilla" brand, spoofed client options, and blocks the sign / anvil / translation-key / resource-pack tricks. It also refuses to load next to three named mods (ServerShield, HotbarOverlay, FactionsMod2024). **So there is no reliable way to detect the client itself from the server. We catch what its cheats do.**
+- Cheats it patches in (from its mixin list): Reach, attack range, hitbox, Timer, fake lag, KeepSprint, sprint in any direction, high jump, web and slime bounce, place while breaking, X-ray, ESP/chams/true sight, aim lock (RotationLock), screen that won't close, chest/inventory helpers, a chat "reaction bot", and streamer-style name scrubbing.
+
+### Coverage
+| EvadeKit cheat | EvadeAC check |
+|---|---|
+| Reach / attack range | Reach (existing) + John's Reach |
+| Timer | Timer (existing) |
+| Aim lock | Aim, Aim Assist lure, Ghost (existing) |
+| X-ray | X-Ray bait ores (existing). ESP/chams/true sight only change their screen, so the server can't see those |
+| Inventory/chest helpers | Inventory Move, Chest Stealer, Auto Totem (existing) |
+| **KeepSprint** | **Keep Sprint (new)**: a sprint hit always slows the attacker to about 60-75% for one tick. Keeping 92%+ on 5 of 6 sprint hits = flag |
+| **Sprint in any direction** | **Omni Sprint (new)**: sprinting while moving 110°+ away from where they look for half a second |
+| **Web bounce** | **No Web Slowdown (new)**: faster than 2.8 blocks/s on average through cobwebs (the game allows about 1) |
+| **Screen that won't close** | **No Screen Close (new)**: clicking in or closing a container the server already closed (every GUI that closes on click is a test) |
+| **Place while breaking** | **Place While Breaking (new)**: right-click / place while still holding a block break (the game ignores right-click then) |
+| **Fake lag** | **Fake Lag / Blink (new, alert only)**: in fights, movement stops 250+ ms and then 5+ moves arrive at once, 4 times in 30 s. Real lag spikes can look the same, so it never freezes |
+| **Fake brand** | **Client Brand Spoof (new, alert only)**: says "vanilla" but registered mod channels. The player page in /guard now shows each player's client brand and channel count |
+| High jump, slime bounce | Fly / Speed (existing) |
+| Reaction bot | Nothing to catch: the server has no chat reaction games |
+
+Every new check follows John's rule: on an alert the player is frozen 5 s and staff are told at once (fake lag and brand spoof only alert). Nothing bans. All 7 are in /guard → Checks with their settings.
+
 ## NEW: EvadeAC 1.1.1 (replaces 1.1.0): better /evadeac menu
 
 **EvadeAC-1.1.1.jar** goes in place of EvadeAC-1.1.0.jar (same folder, configs untouched). Source: evadeac-1.1.1-source.zip. Bot test: tests/evadeac-1.1.1-menu-bot-run.txt (staff bot opened 56 pages and pressed every button, no errors). Everything in 1.1.0 below is unchanged.

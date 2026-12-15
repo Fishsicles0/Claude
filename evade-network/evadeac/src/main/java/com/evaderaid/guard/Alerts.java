@@ -175,6 +175,13 @@ final class Alerts {
             case "scaffold" -> "Scaffold";
             case "cheststeal" -> "Chest Stealer";
             case "ghost" -> "Ghost (kill aura)";
+            case "keepsprint" -> "Keep Sprint";
+            case "omnisprint" -> "Omni Sprint";
+            case "noclose" -> "No Screen Close";
+            case "placewhiledig" -> "Place While Breaking";
+            case "webspeed" -> "No Web Slowdown";
+            case "fakelag" -> "Fake Lag / Blink";
+            case "clientspoof" -> "Client Brand Spoof";
             default -> check;
         };
     }

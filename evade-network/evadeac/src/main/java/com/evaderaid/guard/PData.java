@@ -1,5 +1,6 @@
 package com.evaderaid.guard;
 
+import org.bukkit.Location;
 import org.bukkit.util.BoundingBox;
 import org.bukkit.util.Vector;
 
@@ -135,4 +136,20 @@ final class PData {
     long exemptUntil;
     boolean debugTo; // set on the staff member watching
     UUID debugTarget;
+
+    // ---------------------------------------------------------------- 1.2.0 EvadeKit pack (Kit.java). Network-thread fields are volatile.
+    volatile boolean kSprint;            // sprinting, as the client last told us (entity action packets)
+    volatile double kLastH, kPrevH, kKsArm; // last two horizontal moves, and the move before a sprint hit
+    volatile long kVelPkt;                // nanoTime we last sent them their own knockback
+    final ArrayDeque<double[]> kSprintHits = new ArrayDeque<>(); // ratios after sprint hits (network thread only)
+    volatile int kWinOpen = 0, kWinClosed = -1; // container id the server has open / last closed by the server
+    volatile long kWinClosedAt;           // nanoTime
+    volatile boolean kDig;                // holding a block break (not insta-break, not finished/aborted)
+    volatile long kDigAt;
+    long kBurstStart, kBurstLast; int kBurstCount; // fake lag (network thread)
+    final ArrayDeque<Long> kBursts = new ArrayDeque<>();
+    final ArrayDeque<double[]> kWeb = new ArrayDeque<>(); // horizontal moves while in cobweb (main thread)
+    Location kWebLast;
+    int kOmni, kOmniTicks;
+    boolean kBrandChecked;
 }

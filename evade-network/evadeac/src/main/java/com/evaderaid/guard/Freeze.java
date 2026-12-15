@@ -63,7 +63,8 @@ final class Freeze implements Listener {
     private boolean triggers(String check) {
         List<String> list = g.getConfig().getStringList("freeze.checks");
         String c = check.toLowerCase(Locale.ROOT);
-        if (g.getConfig().getStringList("freeze.except").contains(c)) return false; // switched off per check in the menu
+        if (g.getConfig().getStringList("freeze.except").contains(c)) return false;
+        if (!g.getConfig().getBoolean("checks." + c + ".freeze", true)) return false; // 1.2.0: alert-only checks // switched off per check in the menu
         if (list.contains("all") && !c.startsWith("matrix")) return true;
         for (String s : list) {
             s = s.toLowerCase(Locale.ROOT);

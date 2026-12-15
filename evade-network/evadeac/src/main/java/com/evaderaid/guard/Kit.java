@@ -1,0 +1,331 @@
+package com.evaderaid.guard;
+
+import com.github.retrooper.packetevents.event.PacketReceiveEvent;
+import com.github.retrooper.packetevents.event.PacketSendEvent;
+import com.github.retrooper.packetevents.protocol.packettype.PacketType;
+import com.github.retrooper.packetevents.protocol.player.DiggingAction;
+import com.github.retrooper.packetevents.wrapper.play.client.*;
+import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerCloseWindow;
+import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerOpenWindow;
+import org.bukkit.*;
+import org.bukkit.block.Block;
+import org.bukkit.block.BlockFace;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+import org.bukkit.event.block.BlockBreakEvent;
+import org.bukkit.event.block.BlockDamageAbortEvent;
+import org.bukkit.event.block.BlockDamageEvent;
+import org.bukkit.event.block.Action;
+import org.bukkit.event.player.*;
+
+import java.util.*;
+
+/**
+ * 1.2.0 "EvadeKit pack". EvadeKit (a hack client, checked Dec 15 2026) loads its cheat code into memory from the
+ * owner's PC, so nothing on the server can see the client itself: it hides its brand, its mod channels and the usual
+ * mod-detection tricks (signs, anvils, translation keys, resource-pack probes). What it can't hide is what its
+ * cheats do. Its jar names the cheats it patches in; these checks cover the ones EvadeAC didn't already:
+ *  keepsprint    (KeepSprint)        no slow-down after a sprint hit
+ *  omnisprint    (BlatantSprint)     sprinting sideways or backwards
+ *  noclose       (NoScreenClosing)   still clicking in / closing a container the server already closed
+ *  placewhiledig (PlaceWhileBreak)   using or placing while holding a block break (vanilla can't)
+ *  webspeed      (WebBounce)         walking at normal speed through cobwebs
+ *  fakelag       (NetworkLag)        movement held back then dumped in bursts during fights (alert only)
+ *  clientspoof   (BrandMixin)        "vanilla" brand but mod channels (alert only)
+ * Everything only alerts; alerts freeze for 5 s like every other check. Nothing bans.
+ */
+final class Kit implements Listener {
+    private final EvadeGuard g;
+    private int tick;
+
+    Kit(EvadeGuard g) {
+        this.g = g;
+        Bukkit.getScheduler().runTaskTimer(g, this::tick, 1L, 1L);
+    }
+
+    private org.bukkit.configuration.ConfigurationSection c(String check) {
+        var s = g.getConfig().getConfigurationSection("checks." + check);
+        return s != null ? s : new org.bukkit.configuration.file.YamlConfiguration();
+    }
+
+    private static String f2(double d) {
+        return String.format(Locale.ROOT, "%.2f", d);
+    }
+
+    private void flagLater(PData d, String check, String text) {
+        Bukkit.getScheduler().runTask(g, () -> {
+            Player p = Bukkit.getPlayer(d.id);
+            if (p != null && !g.skip(p, d, check)) g.alerts.flag(d, check, text, 1);
+        });
+    }
+
+    // ================================================================ network thread
+
+    void receive(PacketReceiveEvent e, PData d, long now) {
+        var t = e.getPacketType();
+        if (t == PacketType.Play.Client.ENTITY_ACTION) {
+            var a = new WrapperPlayClientEntityAction(e).getAction();
+            if (a == WrapperPlayClientEntityAction.Action.START_SPRINTING) d.kSprint = true;
+            else if (a == WrapperPlayClientEntityAction.Action.STOP_SPRINTING) d.kSprint = false;
+        } else if (t == PacketType.Play.Client.INTERACT_ENTITY || t == PacketType.Play.Client.ATTACK) {
+            boolean attack = t == PacketType.Play.Client.ATTACK
+                    || new WrapperPlayClientInteractEntity(e).getAction() == WrapperPlayClientInteractEntity.InteractAction.ATTACK;
+            // keep sprint: the client slows itself to 60% in the same tick it lands a sprint hit, before it moves.
+            // Only steady sprinting counts (the last two moves alike) and never right after their own knockback.
+            if (attack && d.kSprint && d.kKsArm == 0
+                    && d.kLastH >= 0.25 && Math.abs(d.kLastH - d.kPrevH) < 0.04 && now - d.kVelPkt > 400_000_000L
+                    && g.packetCheck(d, "keepsprint")) d.kKsArm = d.kLastH;
+        } else if (t == PacketType.Play.Client.CLICK_WINDOW || t == PacketType.Play.Client.CLOSE_WINDOW) {
+            int id = t == PacketType.Play.Client.CLICK_WINDOW ? new WrapperPlayClientClickWindow(e).getWindowId() : new WrapperPlayClientCloseWindow(e).getWindowId();
+            if (id != 0 && id == d.kWinClosed && id != d.kWinOpen) {
+                // vanilla closes the screen the moment the server says so; it never sends this window id again
+                long late = (now - d.kWinClosedAt) / 1_000_000L;
+                long margin = Math.max(c("noclose").getLong("margin-ms", 500), d.ping * 3L);
+                if (late > margin && g.packetCheck(d, "noclose")) {
+                    boolean click = t == PacketType.Play.Client.CLICK_WINDOW;
+                    if (!click) d.kWinClosed = -1;
+                    flagLater(d, "noclose", (click ? "clicked in" : "closed") + " a container " + (late / 100) / 10.0 + " s after the server closed it (screen kept open)");
+                }
+            }
+            if (t == PacketType.Play.Client.CLOSE_WINDOW && id == d.kWinOpen) d.kWinOpen = 0;
+        } else if (t == PacketType.Play.Client.PLAYER_DIGGING) {
+            var a = new WrapperPlayClientPlayerDigging(e).getAction();
+            if (a == DiggingAction.START_DIGGING) {
+                d.kDig = true;
+                d.kDigAt = System.currentTimeMillis();
+            } else if (a == DiggingAction.CANCELLED_DIGGING || a == DiggingAction.FINISHED_DIGGING) d.kDig = false;
+        }
+    }
+
+    void send(PacketSendEvent e) {
+        var t = e.getPacketType();
+        if (t != PacketType.Play.Server.OPEN_WINDOW && t != PacketType.Play.Server.CLOSE_WINDOW && t != PacketType.Play.Server.ENTITY_VELOCITY) return;
+        UUID id = e.getUser().getUUID();
+        PData d = id == null ? null : g.dataAsync(id);
+        if (d == null) return;
+        if (t == PacketType.Play.Server.ENTITY_VELOCITY) {
+            if (new com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerEntityVelocity(e).getEntityId() == e.getUser().getEntityId())
+                d.kVelPkt = System.nanoTime();
+        } else if (t == PacketType.Play.Server.OPEN_WINDOW) {
+            int w = new WrapperPlayServerOpenWindow(e).getContainerId();
+            d.kWinOpen = w;
+            if (w == d.kWinClosed) d.kWinClosed = -1;
+        } else {
+            int w = new WrapperPlayServerCloseWindow(e).getWindowId();
+            if (w != 0) {
+                d.kWinClosed = w;
+                d.kWinClosedAt = System.nanoTime();
+            }
+            d.kWinOpen = 0;
+        }
+    }
+
+    /** Every movement packet with a position. */
+    void moved(PData d, double dx, double dy, double dz) {
+        double h = Math.hypot(dx, dz);
+        double arm = d.kKsArm;
+        if (arm > 0) {
+            d.kKsArm = 0;
+            // a jump in the hit tick adds sprint-jump speed on top, so those don't count
+            if (dy < 0.3 && dy > -0.6 && h < 1.5) {
+                double ratio = h / arm;
+                synchronized (d.kSprintHits) {
+                    d.kSprintHits.addLast(new double[]{ratio});
+                    while (d.kSprintHits.size() > 8) d.kSprintHits.pollFirst();
+                    int kept = 0;
+                    for (double[] r : d.kSprintHits) if (r[0] >= c("keepsprint").getDouble("ratio", 0.92)) kept++;
+                    if (d.kSprintHits.size() >= 6 && kept >= c("keepsprint").getInt("hits", 5)) {
+                        int n = d.kSprintHits.size();
+                        d.kSprintHits.clear();
+                        flagLater(d, "keepsprint", "kept " + Math.round(ratio * 100) + "% of their speed after sprint hits (" + kept + " of " + n
+                                + "; the game always slows to about 60-75%)");
+                    }
+                }
+                { String t = "&7sprint hit: speed after/before " + f2(ratio); Bukkit.getScheduler().runTask(g, () -> g.alerts.debug(d, t)); }
+            }
+        }
+        d.kPrevH = d.kLastH;
+        d.kLastH = h;
+    }
+
+    /** Time between two movement packets (network thread). Fake lag holds them back, then lets them all go at once. */
+    void gap(PData d, double ms, long now) {
+        if (!g.packetCheck(d, "fakelag")) return;
+        long wall = System.currentTimeMillis();
+        if (wall > d.fightUntil) {
+            d.kBurstStart = 0;
+            return;
+        }
+        if (ms >= c("fakelag").getDouble("gap-ms", 250)) {
+            d.kBurstStart = now;
+            d.kBurstCount = 0;
+            d.kBurstLast = (long) ms;
+            return;
+        }
+        if (d.kBurstStart == 0) return;
+        if (ms < 4) {
+            d.kBurstCount++;
+            return;
+        }
+        int count = d.kBurstCount;
+        long held = d.kBurstLast;
+        d.kBurstStart = 0;
+        if (count < c("fakelag").getInt("burst", 4)) return;
+        synchronized (d.kBursts) {
+            d.kBursts.addLast(wall);
+            while (!d.kBursts.isEmpty() && wall - d.kBursts.peekFirst() > 30_000) d.kBursts.pollFirst();
+            if (d.kBursts.size() >= c("fakelag").getInt("bursts", 4) && d.ping < c("fakelag").getInt("max-ping", 180)) {
+                int n = d.kBursts.size();
+                d.kBursts.clear();
+                flagLater(d, "fakelag", n + " times in a fight, movement stopped for " + held + "+ ms and then " + (count + 1)
+                        + " moves arrived at once (fake lag / blink), ping " + d.ping + " ms");
+            }
+        }
+    }
+
+    // ================================================================ main thread
+
+    private void tick() {
+        tick++;
+        for (Player p : Bukkit.getOnlinePlayers()) {
+            PData d = g.data(p);
+            if (d == null) continue;
+            omni(p, d);
+            web(p, d);
+            if (!d.kBrandChecked && System.currentTimeMillis() - d.joinAt > 6000) {
+                d.kBrandChecked = true;
+                brand(p, d);
+            }
+        }
+    }
+
+    private boolean moving(Player p, PData d, long now) {
+        return now - d.velocityAt > 1500 && now - d.teleportAt > 1500 && now - d.respawnAt > 2000 && !p.isInsideVehicle()
+                && !p.isGliding() && !p.isSwimming() && !p.isRiptiding() && !p.isFlying();
+    }
+
+    /** Sprinting needs the forward key. Sprinting while the body moves sideways or backwards is omni sprint. */
+    private void omni(Player p, PData d) {
+        long now = System.currentTimeMillis();
+        Location l = p.getLocation();
+        Location last = d.kWebLast; // shared "last tick" position (set in web())
+        if (last == null || !last.getWorld().equals(l.getWorld()) || !p.isSprinting() || g.skip(p, d, "omnisprint") || !moving(p, d, now)) {
+            d.kOmni = Math.max(0, d.kOmni - 1);
+            return;
+        }
+        double dx = l.getX() - last.getX(), dz = l.getZ() - last.getZ();
+        double h = Math.hypot(dx, dz);
+        if (h < 0.15 || h > 1.5) return;
+        Block below = l.getBlock().getRelative(BlockFace.DOWN);
+        if (below.getType().name().contains("ICE")) return; // sliding on ice keeps going while you turn
+        double moveYaw = Math.toDegrees(Math.atan2(-dx, dz));
+        double diff = Math.abs(((moveYaw - l.getYaw()) % 360 + 540) % 360 - 180);
+        if (diff >= c("omnisprint").getDouble("angle", 110)) d.kOmni++;
+        else d.kOmni = Math.max(0, d.kOmni - 2);
+        if (tick % 10 == 0 && d.kOmni > 0) g.alerts.debug(d, "&7sprinting " + Math.round(diff) + "° away from where they look (" + d.kOmni + ")");
+        if (d.kOmni >= c("omnisprint").getInt("ticks", 10)) {
+            d.kOmni = 0;
+            g.alerts.flag(d, "omnisprint", "sprinted " + Math.round(diff) + "° away from where they were looking (sideways/backwards)", 1);
+        }
+    }
+
+    /** Cobwebs cut speed to a quarter. Walking through them at normal speed is "web bounce" / no-web. */
+    private void web(Player p, PData d) {
+        Location l = p.getLocation();
+        Location last = d.kWebLast;
+        d.kWebLast = l;
+        long now = System.currentTimeMillis();
+        boolean inWeb = l.getBlock().getType() == Material.COBWEB || l.clone().add(0, 1, 0).getBlock().getType() == Material.COBWEB;
+        if (!inWeb || last == null || !last.getWorld().equals(l.getWorld()) || g.skip(p, d, "webspeed") || !moving(p, d, now)) {
+            d.kWeb.clear();
+            return;
+        }
+        d.kWeb.addLast(new double[]{Math.hypot(l.getX() - last.getX(), l.getZ() - last.getZ())});
+        while (d.kWeb.size() > 10) d.kWeb.pollFirst();
+        if (d.kWeb.size() < 10) return;
+        double sum = 0;
+        for (double[] v : d.kWeb) sum += v[0];
+        double avg = sum / d.kWeb.size();
+        if (avg > c("webspeed").getDouble("max-speed", 0.14)) {
+            d.kWeb.clear();
+            g.alerts.flag(d, "webspeed", "moved " + f2(avg * 20) + " blocks/s through cobwebs (the game allows about 1)", 1);
+        }
+    }
+
+    /** Vanilla can't use or place anything while it holds a block break (its use key is ignored then). */
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onUse(PlayerInteractEvent e) {
+        if (e.getAction() != Action.RIGHT_CLICK_BLOCK && e.getAction() != Action.RIGHT_CLICK_AIR) return;
+        Player p = e.getPlayer();
+        PData d = g.data(p);
+        if (d == null || !d.kDig || d.bedrock || p.getGameMode() == GameMode.CREATIVE) return;
+        long held = System.currentTimeMillis() - d.kDigAt;
+        if (held < 150 || g.skip(p, d, "placewhiledig")) return;
+        if (d.buffer("placewhiledig", System.currentTimeMillis()) >= c("placewhiledig").getInt("buffer", 3)) {
+            d.buffer.put("placewhiledig", 0);
+            g.alerts.flag(d, "placewhiledig", (e.getAction() == Action.RIGHT_CLICK_BLOCK ? "placed/used on a block" : "used an item")
+                    + " while still breaking a block for " + held + " ms (the game blocks that)", 1);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onDamageBlock(BlockDamageEvent e) {
+        PData d = g.data(e.getPlayer());
+        if (d != null && e.getInstaBreak()) d.kDig = false; // broke at once: the client isn't holding a break
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onAbort(BlockDamageAbortEvent e) {
+        PData d = g.data(e.getPlayer());
+        if (d != null) d.kDig = false;
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onBreak(BlockBreakEvent e) {
+        PData d = g.data(e.getPlayer());
+        if (d != null) d.kDig = false;
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onReset(PlayerTeleportEvent e) {
+        reset(e.getPlayer());
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onGameMode(PlayerGameModeChangeEvent e) {
+        reset(e.getPlayer());
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onItemHeld(PlayerItemHeldEvent e) {
+        reset(e.getPlayer()); // switching slots stops a break in vanilla
+    }
+
+    private void reset(Player p) {
+        PData d = g.data(p);
+        if (d != null) d.kDig = false;
+    }
+
+    /** EvadeKit (and other hacks) say "vanilla". Fabric still registers its own mod channels. Alert only. */
+    private void brand(Player p, PData d) {
+        if (g.skip(p, d, "clientspoof")) return;
+        String brand = p.getClientBrandName();
+        if (brand == null) return;
+        Set<String> channels = p.getListeningPluginChannels();
+        List<String> mods = new ArrayList<>();
+        for (String ch : channels) if (!ch.startsWith("minecraft:") && !ch.startsWith("bungeecord:") && !ch.startsWith("velocity:")) mods.add(ch);
+        g.alerts.debug(d, "&7client brand &f" + brand + "&7, " + channels.size() + " channels");
+        if (brand.equalsIgnoreCase("vanilla") && !mods.isEmpty()) {
+            g.alerts.flag(d, "clientspoof", "client says \"vanilla\" but registered mod channels: "
+                    + String.join(", ", mods.subList(0, Math.min(4, mods.size()))) + (mods.size() > 4 ? " +" + (mods.size() - 4) : ""), 1);
+        }
+    }
+
+    /** For /guard info and the player page. */
+    static String client(Player p) {
+        String b = p.getClientBrandName();
+        return (b == null ? "unknown" : b) + ", " + p.getListeningPluginChannels().size() + " channels";
+    }
+}

@@ -55,6 +55,7 @@ final class PacketHook extends PacketListenerAbstract {
             }
             return;
         }
+        if (g.kit != null) g.kit.receive(e, d, now);
         if (e.getPacketType() == PacketType.Play.Client.ANIMATION) clicks(d, now);
         else if (WrapperPlayClientPlayerFlying.isFlying(e.getPacketType())) {
             timer(d, now);
@@ -72,7 +73,9 @@ final class PacketHook extends PacketListenerAbstract {
 
     @Override
     public void onPacketSend(PacketSendEvent e) {
-        if (e.getPacketType() != PacketType.Play.Server.ENTITY_VELOCITY || e.getUser() == null) return;
+        if (e.getUser() == null) return;
+        if (g.kit != null) g.kit.send(e);
+        if (e.getPacketType() != PacketType.Play.Server.ENTITY_VELOCITY) return;
         if (!g.getConfig().getBoolean("checks.kbverify.enabled", true)) return;
         WrapperPlayServerEntityVelocity w = new WrapperPlayServerEntityVelocity(e);
         if (w.getEntityId() != e.getUser().getEntityId()) return; // only their own knockback
@@ -98,6 +101,7 @@ final class PacketHook extends PacketListenerAbstract {
             double[] got = {kb[0], kb[1], kb[2], dx, dy, dz};
             Bukkit.getScheduler().runTask(g, () -> g.deep.knockback(d, got));
         }
+        if (pos && d.hasPos && g.kit != null) g.kit.moved(d, x - d.lastX, y - d.lastY, z - d.lastZ);
         if (pos) {
             d.lastX = x;
             d.lastY = y;
@@ -284,6 +288,7 @@ final class PacketHook extends PacketListenerAbstract {
         }
         double elapsed = (now - d.timerLast) / 1_000_000.0;
         d.timerLast = now;
+        if (g.kit != null) g.kit.gap(d, elapsed, now);
         double b = d.timerBalance + 50 - elapsed;
         if (b < -250) b = -250; // idle clients send nothing; don't let that bank a free burst
         double max = g.getConfig().getDouble("checks.timer.max-balance-ms", 300);

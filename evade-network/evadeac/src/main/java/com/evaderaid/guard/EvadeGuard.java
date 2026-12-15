@@ -41,6 +41,7 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
     Ghost ghost;
     Freeze freeze;
     Deep deep;
+    Kit kit;
     Panel panel;
     private MatrixBridge matrix;
     private File waveFile;
@@ -49,7 +50,8 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
 
     private static final List<String> CHECKS = List.of("reach", "aim", "multiaura", "wallhit", "criticals", "clicks", "speed", "fly",
             "groundspoof", "velocity", "timer", "fastbreak", "nuker", "fastplace", "scaffold", "cheststeal", "ghost",
-            "triggerbot", "aimassist", "kbverify", "inventorymove", "autototem", "baitore");
+            "triggerbot", "aimassist", "kbverify", "inventorymove", "autototem", "baitore",
+            "keepsprint", "omnisprint", "noclose", "placewhiledig", "webspeed", "fakelag", "clientspoof");
 
     @Override
     public void onEnable() {
@@ -124,6 +126,8 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
     private void hooks() {
         if (Bukkit.getPluginManager().isPluginEnabled("packetevents")) {
             try {
+                kit = new Kit(this);
+                getServer().getPluginManager().registerEvents(kit, this);
                 packets = PacketHook.register(this);
                 if (getConfig().getBoolean("ghost.enabled", true)) ghost = Ghost.register(this);
             } catch (Throwable t) {
