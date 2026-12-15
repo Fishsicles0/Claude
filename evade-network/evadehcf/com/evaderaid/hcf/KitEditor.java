@@ -113,7 +113,9 @@ final class KitEditor implements Listener {
         }
         Holder h = new Holder();
         h.picker = true;
-        int rows = Math.min(6, (KpDuels.KITS.size() + 8) / 9 + 1);
+        // duel kits first, then (guide EvadeKits /kiteditor) the KitPvP FFA kits on their own rows
+        int dRows = (KpDuels.KITS.size() + 8) / 9, fRows = (KitPvp.KITS.size() + 8) / 9;
+        int rows = Math.min(6, dRows + fRows + 1);
         Inventory inv = Bukkit.createInventory(h, rows * 9, EvadeHCF.c("&8Kit Editor: pick a kit"));
         h.inv = inv;
         int i = 0;
@@ -121,7 +123,15 @@ final class KitEditor implements Listener {
             if (i >= rows * 9 - 9) break;
             boolean mine = has(p.getUniqueId(), k.id());
             h.slots.put(i, k.id());
-            inv.setItem(i++, named(k.icon(), "&f&l" + k.name(), mine ? "&aYour layout is saved" : "&7Default layout", "&eClick to edit"));
+            inv.setItem(i++, named(k.icon(), "&f&l" + k.name(), "&8Duel kit", mine ? "&aYour layout is saved" : "&7Default layout", "&eClick to edit"));
+        }
+        i = dRows * 9;
+        for (KitPvp.Kit k : KitPvp.KITS.values()) {
+            if (i >= rows * 9 - 9 || hcf.kitpvp == null) break;
+            String id = "ffa:" + k.id();
+            boolean mine = has(p.getUniqueId(), id);
+            h.slots.put(i, id);
+            inv.setItem(i++, named(k.icon(), k.name(), "&8FFA kit", mine ? "&aYour layout is saved" : "&7Default layout", "&eClick to edit"));
         }
         inv.setItem(rows * 9 - 5, named(Material.BARRIER, "&cClose"));
         p.openInventory(inv);
@@ -130,8 +140,7 @@ final class KitEditor implements Listener {
     private void openEditor(Player p, String kit) {
         Holder h = new Holder();
         h.kit = kit;
-        KpDuels.DKit k = KpDuels.KITS.get(kit);
-        Inventory inv = Bukkit.createInventory(h, 54, EvadeHCF.c("&8Edit: " + (k == null ? kit : k.name())));
+        Inventory inv = Bukkit.createInventory(h, 54, EvadeHCF.c("&8Edit: " + kitName(kit)));
         h.inv = inv;
         // equip a throwaway copy of the player's inventory to read the kit (their real inventory is put back at once)
         PlayerInventory pi = p.getInventory();
@@ -141,7 +150,8 @@ final class KitEditor implements Listener {
         var keepFx = new ArrayList<>(p.getActivePotionEffects());
         try {
             pi.clear();
-            duels.equipFor(p, kit);
+            if (kit.startsWith("ffa:") && hcf.kitpvp != null) hcf.kitpvp.equipForEditor(p, kit.substring(4)); // its own apply() runs inside
+            else duels.equipFor(p, kit);
             apply(p, kit);
             for (int g = 0; g < 36; g++) {
                 ItemStack it = pi.getItem(guiToInv(g));
@@ -162,6 +172,16 @@ final class KitEditor implements Listener {
         inv.setItem(49, named(Material.LIME_DYE, "&a&lSave", "&7Use this order in every match", "&7with this kit."));
         inv.setItem(50, named(Material.RED_DYE, "&cCancel"));
         p.openInventory(inv);
+    }
+
+    /** A duel kit's name, or an FFA kit's ("ffa:tank"). */
+    static String kitName(String kit) {
+        if (kit.startsWith("ffa:")) {
+            KitPvp.Kit k = KitPvp.KITS.get(kit.substring(4));
+            return k == null ? kit : k.name() + " &8(FFA)";
+        }
+        KpDuels.DKit k = KpDuels.KITS.get(kit);
+        return k == null ? kit : k.name();
     }
 
     private static ItemStack named(Material m, String name, String... lore) {
@@ -215,7 +235,7 @@ final class KitEditor implements Listener {
                 save();
                 p.setItemOnCursor(null);
                 p.closeInventory();
-                EvadeHCF.msg(p, "Saved your &f" + KpDuels.KITS.get(h.kit).name() + "&7 layout.");
+                EvadeHCF.msg(p, "Saved your &f" + kitName(h.kit) + "&7 layout.");
                 p.playSound(p.getLocation(), org.bukkit.Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.6f, 1.2f);
             } else if (raw == 50) p.closeInventory();
             return;

@@ -416,8 +416,9 @@ final class Additions implements Listener {
             case "sc", "staffchat" -> {
                 if (!EvadeHCF.staff(p)) return;
                 e.setCancelled(true);
-                if (w.length < 2) {
-                    EvadeHCF.bad(p, "/sc <message> talks to online staff only.");
+                if (w.length < 2) { // guide EvadeStaff: /staffchat on its own is a toggle
+                    if (hcf.guideUpgrades != null) hcf.guideUpgrades.toggleStaffChat(p);
+                    else EvadeHCF.bad(p, "/sc <message> talks to online staff only.");
                     return;
                 }
                 String line = "&8[&4Staff&8] &c" + p.getName() + "&7: &f" + w[1];

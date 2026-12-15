@@ -154,7 +154,9 @@ final class Koth implements Listener {
                 stop(false);
                 active = z;
                 startedAt = System.currentTimeMillis();
-                capSeconds = (a.length > 2 ? Integer.parseInt(a[2]) : hcf.getConfig().getInt("koth.cap-minutes", 10)) * 60;
+                // guide EvadeKOTH: each KOTH can have its own cap time (koth.zones.<name>.cap-minutes), else the global one
+                capSeconds = (a.length > 2 ? Integer.parseInt(a[2]) : hcf.getConfig().getInt("koth.zones." + z.name().toLowerCase(Locale.ROOT) + ".cap-minutes",
+                        hcf.getConfig().getInt("koth.cap-minutes", 10))) * 60;
                 left = capSeconds;
                 capper = null;
                 bar = Bukkit.createBossBar("§9§lKOTH §f" + z.name() + " §7at §f" + z.where(), BarColor.BLUE, BarStyle.SEGMENTED_10);
@@ -250,7 +252,9 @@ final class Koth implements Listener {
                 + (t != null ? " &7of &c" + t.name : "") + "&7!"));
         for (Player o : Bukkit.getOnlinePlayers()) o.playSound(o.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 0.7f, 1f);
         p.getWorld().spawn(p.getLocation(), org.bukkit.entity.Firework.class);
-        for (String cmd : hcf.getConfig().getStringList("koth.rewards"))
+        // guide EvadeKOTH: per-KOTH rewards (koth.zones.<name>.rewards) replace the global list for that KOTH
+        String zk = "koth.zones." + active.name().toLowerCase(Locale.ROOT) + ".rewards";
+        for (String cmd : hcf.getConfig().isList(zk) ? hcf.getConfig().getStringList(zk) : hcf.getConfig().getStringList("koth.rewards"))
             Bukkit.dispatchCommand(Bukkit.getConsoleSender(), cmd.replace("{player}", p.getName()).replace("{koth}", active.name()));
         hcf.extras.kothWin(p, active.name());
         if (hcf.eventsMax != null) hcf.eventsMax.won("koth", "KOTH " + active.name(), t, p, focus());

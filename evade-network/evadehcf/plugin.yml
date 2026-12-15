@@ -1,10 +1,10 @@
-﻿name: EvadeHCF
-version: 1.55.0
+name: EvadeHCF
+version: 1.57.0
 main: com.evaderaid.hcf.EvadeHCF
 api-version: '1.21'
 description: Evade Network Hardcore Factions core
 authors: [Evade Network]
-softdepend: [FastAsyncWorldEdit, WorldEdit, PlaceholderAPI, Apollo-Bukkit, DiscordSRV, floodgate, EvadeServerAPI]
+softdepend: [FastAsyncWorldEdit, WorldEdit, PlaceholderAPI, Apollo-Bukkit, DiscordSRV, floodgate, EvadeServerAPI, OldCombatMechanics]
 commands:
   elo:
     description: KitPvP duels
@@ -176,6 +176,15 @@ commands:
   parkour:
     description: 'Parkour Tower times and checkpoints'
     aliases: [pk]
+  givekey:
+    description: 'Give crate keys to a player (owner only)'
+    usage: /givekey <player> <hcf|kitpvp> <tier> [amount]
+  keyall:
+    description: 'Give crate keys to everyone online (owner only)'
+    usage: /keyall <hcf|kitpvp> <tier> [amount]
+  warp:
+    description: 'Warp to a place in this realm''s spawn'
+    aliases: [warps]
   places:
     description: 'Go to an area of spawn'
     aliases: [areas, spawnmenu]
@@ -215,7 +224,26 @@ commands:
     description: Faction tournament
     aliases: [tourney]
     usage: /tournament [join|leave|status]
+  profile:
+    description: Your KitPvP, Practice and HCF profile
+  achievements:
+    description: KitPvP and Practice achievements
+    aliases: [ach]
+  titles:
+    description: Wear a title you have earned
+  settings:
+    description: What KitPvP and Practice show you
+    aliases: [kpsettings]
+  kpweekly:
+    description: Weekly quests, Kit of the Week and the KitPvP daily reward
+    aliases: [weekly, kpdaily, kotw]
+  leaderboards:
+    description: KitPvP and Practice leaderboards
+    aliases: [lb]
 permissions:
+  evade.keys.admin:
+    description: /givekey and /keyall (Owner group only; op alone does not get it)
+    default: false
   evadehcf.admin:
     description: HCF staff tools and bypass
     default: op

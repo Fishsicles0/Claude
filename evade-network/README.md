@@ -2,7 +2,7 @@
 
 Server-side work for Evade Network, kept next to the Discord bot in `discord-server/`.
 
-- `evadehcf/` - EvadeHCF plugin source (Hub, HCF, KitPvP), snapshot 1.55.0.
+- `evadehcf/` - EvadeHCF plugin source (Hub, HCF, KitPvP), 1.57.0 (live, self-test 425 passed). The patches in upgrades/ were made on older versions; most are already in 1.57.0.
 - `upgrades/` - patches made on 1.55.0 that are not in this snapshot yet:
   - `hcf/` former-member raid flag (X63)
   - `kitpvp/` KitPvP plus

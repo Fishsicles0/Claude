@@ -167,10 +167,11 @@ final class EventIslands implements Listener {
         Kind[] kinds = Kind.values();
         List<String> miss = new ArrayList<>();
         for (int i = 0; i < kinds.length; i++) {
-            double base = Math.PI / 6 + i * Math.PI * 2 / kinds.length; // between the spawn roads, not on them
+            // on the diagonals, halfway between the four spawn roads (the old 3-way spread put Miner's Isle on the north road)
+            double base = Math.PI / 4 + i * Math.PI / 2;
             Isle made = null;
             for (int tries = 0; tries < 24 && made == null; tries++) {
-                double a = base + (tries % 2 == 0 ? 1 : -1) * (tries / 2) * 0.05;
+                double a = base + (tries % 2 == 0 ? 1 : -1) * (tries / 2) * 0.04; // stays within about 25 degrees of the diagonal
                 int r = dist + (tries / 8) * 20;
                 int x = (int) Math.round(Math.cos(a) * r), z = (int) Math.round(Math.sin(a) * r);
                 if (!siteOk(w, x, z)) continue;
@@ -199,20 +200,77 @@ final class EventIslands implements Listener {
         say(s, "Event islands in:" + at + " (" + before.size() + " blocks logged; /hcf islands undo).");
     }
 
+    private static final Set<Material> NATURAL = EnumSet.of(Material.GRASS_BLOCK, Material.DIRT, Material.COARSE_DIRT, Material.STONE,
+            Material.ANDESITE, Material.DIORITE, Material.GRANITE, Material.GRAVEL, Material.PODZOL, Material.ROOTED_DIRT, Material.DIRT_PATH,
+            Material.SHORT_GRASS, Material.TALL_GRASS, Material.FERN, Material.DANDELION, Material.POPPY, Material.AIR);
+
+    /**
+     * Smooths the ground round an island so it doesn't sit over 1-block terraces with bare dirt faces (John, Dec 15:
+     * "scarred" ground). Each column moves at most 3 blocks towards the 5x5 average; trees, water and builds are left.
+     */
+    private void smoothGround(World w, int cx, int cz, int rad) {
+        int n = rad * 2 + 1;
+        int[][] h = new int[n][n];
+        boolean[][] skip = new boolean[n][n];
+        for (int i = 0; i < n; i++)
+            for (int j = 0; j < n; j++) {
+                int x = cx - rad + i, z = cz - rad + j;
+                h[i][j] = groundAt(w, x, z);
+                Material top = w.getBlockAt(x, h[i][j], z).getType(), above = w.getBlockAt(x, h[i][j] + 1, z).getType();
+                skip[i][j] = !NATURAL.contains(top) || !NATURAL.contains(above) || hcf.zone(new Location(w, x, 64, z)) != EvadeHCF.Zone.WILDERNESS;
+            }
+        for (int pass = 0; pass < 2; pass++) {
+            int[][] out = new int[n][n];
+            for (int i = 0; i < n; i++)
+                for (int j = 0; j < n; j++) {
+                    int sum = 0, c = 0;
+                    for (int di = -2; di <= 2; di++)
+                        for (int dj = -2; dj <= 2; dj++) {
+                            int a = i + di, b = j + dj;
+                            if (a < 0 || b < 0 || a >= n || b >= n) continue;
+                            sum += h[a][b];
+                            c++;
+                        }
+                    out[i][j] = Math.round(sum / (float) c);
+                }
+            for (int i = 0; i < n; i++)
+                for (int j = 0; j < n; j++) {
+                    if (skip[i][j]) continue;
+                    double edge = Math.max(Math.abs(i - rad), Math.abs(j - rad)) / (double) rad; // feather into the land outside
+                    int want = (int) Math.round(out[i][j] * (1 - edge * edge) + h[i][j] * edge * edge);
+                    want = Math.max(h[i][j] - 3, Math.min(h[i][j] + 3, want));
+                    int x = cx - rad + i, z = cz - rad + j;
+                    if (want > h[i][j]) for (int y = h[i][j]; y < want; y++) put(w.getBlockAt(x, y, z), Material.DIRT);
+                    else if (want < h[i][j]) for (int y = h[i][j]; y > want; y--) put(w.getBlockAt(x, y, z), Material.AIR);
+                    if (want != h[i][j]) {
+                        put(w.getBlockAt(x, want, z), Material.GRASS_BLOCK);
+                        Block up = w.getBlockAt(x, want + 1, z);
+                        if (!up.getType().isAir() && NATURAL.contains(up.getType())) put(up, Material.AIR);
+                    }
+                    h[i][j] = want;
+                }
+        }
+    }
+
     private void island(World w, Isle is) {
         int cx = is.x, cy = is.y, cz = is.z;
+        smoothGround(w, cx, cz, R + 14);
         for (int dx = -R; dx <= R; dx++)
             for (int dz = -R; dz <= R; dz++) {
                 double d = Math.sqrt(dx * dx + dz * dz);
                 if (d > R + 0.3) continue;
-                // a rounded rock underside that tapers to a point, grass on top
-                int depth = (int) Math.round((R + 0.3 - d) * 0.8 + RND.nextDouble() * 1.5);
+                // a deep, jagged rock underside that tapers to a point, like a real floating island
+                int depth = (int) Math.round((R + 0.3 - d) * 1.5 + RND.nextDouble() * 2.5);
+                if (d < 3 && RND.nextInt(3) == 0) depth += 2 + RND.nextInt(3);
                 for (int h = 0; h <= depth; h++) {
                     // no grass or green on event floors (John's rule): each island gets its own earthy top
                     Material top = is.kind == Kind.HARVEST ? (RND.nextInt(4) == 0 ? Material.MUD_BRICKS : Material.PACKED_MUD)
                             : is.kind == Kind.HUNTER ? (RND.nextInt(4) == 0 ? Material.BROWN_TERRACOTTA : Material.SPRUCE_PLANKS)
                             : (RND.nextInt(4) == 0 ? Material.GRAVEL : Material.ANDESITE);
-                    Material m = h == 0 ? top : h <= 2 ? Material.DIRT : RND.nextInt(5) == 0 ? Material.ANDESITE : Material.STONE;
+                    int r = RND.nextInt(10);
+                    Material m = h == 0 ? top : h == 1 ? (r < 7 ? Material.DIRT : Material.COARSE_DIRT)
+                            : h == depth && r < 3 ? Material.MOSSY_COBBLESTONE
+                            : r < 5 ? Material.STONE : r < 7 ? Material.ANDESITE : r < 9 ? Material.TUFF : Material.COBBLESTONE;
                     put(w.getBlockAt(cx + dx, cy - h, cz + dz), m);
                 }
                 for (int h = 1; h <= 6; h++) put(w.getBlockAt(cx + dx, cy + h, cz + dz), Material.AIR);
@@ -225,30 +283,34 @@ final class EventIslands implements Listener {
             put(w.getBlockAt(cx + c[0], cy + 1, cz + c[1]), Material.SPRUCE_FENCE);
             put(w.getBlockAt(cx + c[0], cy + 2, cz + c[1]), Material.LANTERN);
         }
-        // the island's theme, scattered round the rim (cosmetic, protected)
-        for (int i = 0; i < 10; i++) {
-            double a = i * Math.PI / 5 + RND.nextDouble() * 0.3;
+        // the island's theme: low single blocks round the rim, no tall pillars
+        for (int i = 0; i < 8; i++) {
+            double a = i * Math.PI / 4 + RND.nextDouble() * 0.3;
             int x = cx + (int) Math.round(Math.cos(a) * 6.5), z = cz + (int) Math.round(Math.sin(a) * 6.5);
             put(w.getBlockAt(x, cy + 1, z), is.kind.decor);
-            if (i % 3 == 0) put(w.getBlockAt(x, cy + 2, z), is.kind.decor);
         }
-        // ladder pillars on the east and west, from the ground up to the island's edge
+        // a 3x3 stone brick tower on the east and west, ground to island edge, ladder up its outer face
         for (int side : new int[]{-1, 1}) {
-            int px = cx + side * (R + 1), lx = cx + side * (R + 2);
-            int g = groundAt(w, px, cz);
-            for (int y = g + 1; y <= cy; y++) {
-                put(w.getBlockAt(px, y, cz), Material.STONE_BRICKS);
+            int tx = cx + side * (R + 2), lx = cx + side * (R + 4);
+            int g = Integer.MAX_VALUE;
+            for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) g = Math.min(g, groundAt(w, tx + dx, cz + dz));
+            for (int y = g; y <= cy; y++)
+                for (int dx = -1; dx <= 1; dx++)
+                    for (int dz = -1; dz <= 1; dz++) {
+                        boolean corner = Math.abs(dx) == 1 && Math.abs(dz) == 1;
+                        Material m = y == cy ? Material.STONE_BRICKS : (y - g) % 6 == 5 ? Material.CHISELED_STONE_BRICKS
+                                : corner ? Material.POLISHED_ANDESITE : RND.nextInt(5) == 0 ? Material.MOSSY_STONE_BRICKS : Material.STONE_BRICKS;
+                        put(w.getBlockAt(tx + dx, y, cz + dz), m);
+                    }
+            for (int y = g + 1; y <= cy + 1; y++) {
                 Directional lad = (Directional) Material.LADDER.createBlockData();
                 lad.setFacing(side > 0 ? BlockFace.EAST : BlockFace.WEST);
                 put(w.getBlockAt(lx, y, cz), lad);
             }
-            Directional lad = (Directional) Material.LADDER.createBlockData();
-            lad.setFacing(side > 0 ? BlockFace.EAST : BlockFace.WEST);
-            put(w.getBlockAt(px, cy + 1, cz), Material.AIR);
-            put(w.getBlockAt(lx, cy + 1, cz), lad);
+            // a lantern on each tower top
+            put(w.getBlockAt(tx, cy + 1, cz + 1), Material.LANTERN);
         }
     }
-
     int undo() {
         List<Map.Entry<String, String>> list = new ArrayList<>(before.entrySet());
         Collections.reverse(list);
