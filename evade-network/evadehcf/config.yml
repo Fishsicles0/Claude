@@ -248,3 +248,12 @@ kitpvp:
 # John, Dec 15: Stairway (even hours) and Destroy the Core (odd hours) alternate every hour at :30, so each runs every 2 hours.
 # A slot that lands on KOTH, Conquest or another event is skipped. false = use stairway.times / dtc.times instead.
 events-alternate-hourly: true
+
+# Server-list voting (needs NuVotifier). Each site vote = 1 Common Key, once per site per cooldown. Links: /vote setlink <site> <url>.
+votes:
+  enabled: true
+  keys-per-vote: 1           # Common Keys per site vote (John, Dec 15)
+  coins-per-vote: 0          # KitPvP coins per vote (was 25 before 1.58.0)
+  site-cooldown-hours: 20    # one paid vote per site per player in this window
+  party-goal: 50             # every 50 votes server-wide, everyone online (one per IP) gets 1 Common Key; 0 = off
+  remind-minutes: 60         # nudge players who haven't voted today

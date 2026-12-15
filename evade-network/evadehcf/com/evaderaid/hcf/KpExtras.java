@@ -97,7 +97,6 @@ final class KpExtras implements Listener, CommandExecutor {
         Bukkit.getScheduler().runTaskLater(hcf, this::spawnAll, 40L);
         Bukkit.getScheduler().runTaskTimer(hcf, this::refresh, 100L, 40L);
         Bukkit.getScheduler().runTaskTimer(hcf, this::eventTick, 20L, 20L);
-        hookVotes();
         hcf.getLogger().info("KitPvP extras ready: levels, quests, shop, crates, events.");
     }
 
@@ -3259,34 +3258,7 @@ final class KpExtras implements Listener, CommandExecutor {
         opening.remove(e.getPlayer().getUniqueId());
     }
 
-    // ================================================================ votes (NuVotifier, if it is ever installed)
-
-    private void hookVotes() {
-        try {
-            @SuppressWarnings("unchecked") Class<? extends org.bukkit.event.Event> c =
-                    (Class<? extends org.bukkit.event.Event>) Class.forName("com.vexsoftware.votifier.model.VotifierEvent");
-            Bukkit.getPluginManager().registerEvent(c, this, EventPriority.NORMAL, (l, ev) -> {
-                try {
-                    Object vote = ev.getClass().getMethod("getVote").invoke(ev);
-                    String name = (String) vote.getClass().getMethod("getUsername").invoke(vote);
-                    String site = (String) vote.getClass().getMethod("getServiceName").invoke(vote);
-                    Bukkit.getScheduler().runTask(hcf, () -> vote(name, site));
-                } catch (Exception ex) {
-                    hcf.getLogger().warning("Vote not handled: " + ex);
-                }
-            }, hcf);
-            hcf.getLogger().info("Votes hooked: every vote gives a Common Key and 25 coins.");
-        } catch (ClassNotFoundException ignored) {
-        }
-    }
-
-    private void vote(String name, String site) {
-        @SuppressWarnings("deprecation") OfflinePlayer op = Bukkit.getOfflinePlayer(name);
-        giveKey(op.getUniqueId(), Key.COMMON, 1);
-        data.set(k(op.getUniqueId(), "coins"), coins(op.getUniqueId()) + 25);
-        save();
-        Bukkit.broadcast(EvadeHCF.c("&c&lVOTE &8» &f" + name + " &7voted" + (site == null ? "" : " on &f" + site) + " &7and got a &aCommon Key&7. Thanks!"));
-    }
+    // Server-list votes (NuVotifier) are paid by Votes since 1.58.0.
 
     // ================================================================ the KitPvP ender chest (its own, never shared with HCF)
 

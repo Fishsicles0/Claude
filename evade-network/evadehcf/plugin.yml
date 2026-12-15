@@ -1,5 +1,5 @@
 name: EvadeHCF
-version: 1.57.1
+version: 1.58.0
 main: com.evaderaid.hcf.EvadeHCF
 api-version: '1.21'
 description: Evade Network Hardcore Factions core
@@ -143,8 +143,8 @@ commands:
     description: 'Community vote (staff start one)'
     usage: '/poll [hours] Question | A | B'
   vote:
-    description: 'Vote in the community poll'
-    usage: '/vote <number>'
+    description: 'Vote for Evade Network on server lists (1 Common Key per site), or /vote <number> in a poll'
+    usage: '/vote [top|<poll number>]'
   report:
     description: 'Report a player to staff'
     usage: '/report <player> <reason>'

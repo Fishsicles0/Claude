@@ -2,7 +2,7 @@
 
 Server-side work for Evade Network, kept next to the Discord bot in `discord-server/`.
 
-- `evadehcf/` - EvadeHCF plugin source (Hub, HCF, KitPvP), 1.57.0 (live, self-test 425 passed). The patches in upgrades/ were made on older versions; most are already in 1.57.0.
+- `evadehcf/` - EvadeHCF plugin source (Hub, HCF, KitPvP), 1.58.0 (voting; 1.57.0 (live, self-test 425 passed). The patches in upgrades/ were made on older versions; most are already in 1.57.0.
 - `upgrades/` - patches made on 1.55.0 that are not in this snapshot yet:
   - `hcf/` former-member raid flag (X63)
   - `kitpvp/` KitPvP plus
@@ -14,3 +14,4 @@ Server-side work for Evade Network, kept next to the Discord bot in `discord-ser
 
 The live server runs on Apex Hosting; nothing here deploys it. Secrets (Discord bot token,
 FTP password) are never stored here.
+- `voting/` - server-list voting kit (site list, listing text, banners, NuVotifier steps) and EvadeHCF 1.58.0 voting notes.
