@@ -1,0 +1,1436 @@
+diff -ruN a/com/evaderaid/hcf/Hub.java b/com/evaderaid/hcf/Hub.java
+--- a/com/evaderaid/hcf/Hub.java	2026-12-15 03:38:22.532264568 +0000
++++ b/com/evaderaid/hcf/Hub.java	2026-12-15 03:38:22.538536894 +0000
+@@ -728,7 +728,8 @@
+     private static final Set<String> ALLOWED = Set.of("lff", "hall", "seasons", "hcf", "play", "kitpvp", "kp", "ffa", "practice", "prac", "server", "free", "earn", "rewards", "claim", "mailbox", "mail", "spawn", "hub", "lobby", "msg", "tell", "w",
+             "whisper", "m", "r", "reply", "list", "who", "online", "rules", "help", "report", "appeal", "bugreport", "bugs", "friend", "friends", "helpop", "ping",
+             "discord", "ignore", "unignore", "stats", "patchnotes", "guide", "logout", "playtime", "pt", "rank", "ranks", "chatcolor",
+-            "chatcolour", "tag", "tags", "trails", "settings", "schedule", "events");
++            "chatcolour", "tag", "tags", "trails", "settings", "schedule", "events",
++            "profile", "achievements", "ach", "titles", "kpsettings", "kpweekly", "weekly", "kpdaily", "kotw", "leaderboards", "lb");
+ 
+     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
+     public void onCommand(PlayerCommandPreprocessEvent e) {
+diff -ruN a/com/evaderaid/hcf/KitPvp.java b/com/evaderaid/hcf/KitPvp.java
+--- a/com/evaderaid/hcf/KitPvp.java	2026-12-15 03:38:22.532780465 +0000
++++ b/com/evaderaid/hcf/KitPvp.java	2026-12-15 03:38:22.538581284 +0000
+@@ -50,6 +50,8 @@
+     KpDuels duels;
+     KpOneVsOne oneVsOne;
+     KpSeasons seasons;
++    /** Profile, settings, achievements, coin cosmetics, weekly quests, Kit of the Week, login streak (KpPlus). */
++    KpPlus plus;
+ 
+     YamlConfiguration statsFile() {
+         return stats;
+@@ -140,6 +142,13 @@
+                 hcf.getLogger().severe("KitPvP bounty/prestige failed: " + ex);
+             }
+             try {
++                plus = new KpPlus(hcf, this, extras);
++                extras.plus = plus;
++            } catch (Throwable ex) {
++                plus = null;
++                hcf.getLogger().severe("KitPvP plus failed: " + ex);
++            }
++            try {
+                 duels = new KpDuels(hcf, this, world);
+         duels.flair = new DuelFlair(hcf, duels);
+         Bukkit.getPluginManager().registerEvents(duels.flair, hcf);
+@@ -203,6 +212,11 @@
+         p.sendMessage(EvadeHCF.c(" &8Kills with a kit over deaths in it. Over 1.3 or under 0.7 with 100+ fights is worth a look."));
+     }
+ 
++    /** The KitPvP kit this player has on right now, or null. */
++    String kitOf(Player p) {
++        return kitOf.get(p.getUniqueId());
++    }
++
+     int streakOf(Player p) {
+         return streak.getOrDefault(p.getUniqueId(), 0);
+     }
+@@ -799,6 +813,8 @@
+             int mk = stats.getInt("players." + p.getUniqueId() + ".mastery." + k.id());
+             int ml = mastery(mk);
+             lore.add(EvadeHCF.c("&7Mastery: &e" + (ml == 10 ? "&6&lLevel 10 (max)" : "Level " + ml + " &8(" + mk + "/" + (ml * 25) + " kills)")).decoration(net.kyori.adventure.text.format.TextDecoration.ITALIC, false));
++            if (plus != null && k.id().equals(plus.weekly.kitOfWeek()))
++                lore.add(EvadeHCF.c("&6&l\u2605 Kit of the Week &e+" + KpWeekly.KOTW_BONUS + "% coins and XP").decoration(net.kyori.adventure.text.format.TextDecoration.ITALIC, false));
+             lore.add(EvadeHCF.c("&eRight-click to preview").decoration(net.kyori.adventure.text.format.TextDecoration.ITALIC, false));
+             im.lore(lore);
+             im.addItemFlags(org.bukkit.inventory.ItemFlag.values());
+@@ -1119,6 +1135,8 @@
+             }
+             String hp = String.format(Locale.ROOT, "%.1f", k.getHealth() / 2);
+             line = "&c" + v.getName() + " &7was slain by &a" + k.getName() + " &7(&c" + hp + "❤&7)";
++            String custom = plus == null ? null : plus.shop.killLine(ku, k.getName(), v.getName(), hp);
++            if (custom != null) line = custom;
+             if (!farmed) {
+                 var mh = k.getAttribute(org.bukkit.attribute.Attribute.MAX_HEALTH);
+                 k.setHealth(mh == null ? 20 : mh.getValue());
+@@ -1126,10 +1144,10 @@
+                 k.playSound(k.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.8f, 1.2f);
+             }
+             if (!farmed && s % 5 == 0) {
+-                for (Player o : world.getPlayers()) o.sendMessage(EvadeHCF.c("&c&lKITPVP &8» &f" + k.getName() + " &7is on a &c" + s + " kill streak&7!"));
++                for (Player o : world.getPlayers()) if (o == k || plus == null || plus.wants(o, "streaks")) o.sendMessage(EvadeHCF.c("&c&lKITPVP &8» &f" + k.getName() + " &7is on a &c" + s + " kill streak&7!"));
+                 world.playSound(k.getLocation(), Sound.ENTITY_WITHER_SPAWN, 0.4f, 1.6f);
+             }
+-            if (lost >= 5) for (Player o : world.getPlayers()) o.sendMessage(EvadeHCF.c("&c&lKITPVP &8» &f" + k.getName() + " &7ended &f" + v.getName() + "&7's &c" + lost + " kill streak&7."));
++            if (lost >= 5) for (Player o : world.getPlayers()) if (o == k || o == v || plus == null || plus.wants(o, "streaks")) o.sendMessage(EvadeHCF.c("&c&lKITPVP &8» &f" + k.getName() + " &7ended &f" + v.getName() + "&7's &c" + lost + " kill streak&7."));
+             Map<UUID, Double> hits = dealt.getOrDefault(vu, Map.of());
+             double total = hits.values().stream().mapToDouble(Double::doubleValue).sum();
+             double share = total <= 0 ? 1.0 : hits.getOrDefault(ku, 0.0) / total;
+@@ -1178,7 +1196,7 @@
+             hcf.deathbanKill(k, v);
+         } else line = "&c" + v.getName() + " &7died.";
+         if (extras != null) extras.onDeath(v);
+-        for (Player o : world.getPlayers()) o.sendMessage(EvadeHCF.c(line));
++        for (Player o : world.getPlayers()) if (plus == null || plus.seesKill(o, k, v)) o.sendMessage(EvadeHCF.c(line));
+         save();
+     }
+ 
+@@ -1263,6 +1281,12 @@
+             EvadeHCF.bad(p, "Finish your match first. In FFA or spectating? &f/leave");
+             return;
+         }
++        if (plus != null && KpPlus.LABELS.contains(label)) {
++            e.setCancelled(true);
++            String[] parts = e.getMessage().trim().split("\\s+");
++            plus.command(p, label, Arrays.copyOfRange(parts, 1, parts.length));
++            return;
++        }
+         if (HCF_ONLY.contains(label)) {
+             e.setCancelled(true);
+             EvadeHCF.bad(p, "/" + label + " is an HCF command. Use &f/hcf &cto play HCF.");
+@@ -1276,7 +1300,8 @@
+             }
+             case "cosmetics", "killfx", "killeffects", "kpcosmetics", "trails" -> {
+                 e.setCancelled(true);
+-                if (extras != null) extras.openCosmetics(p);
++                if (plus != null) plus.shop.open(p);
++                else if (extras != null) extras.openCosmetics(p);
+                 return;
+             }
+             case "keys", "key", "crates" -> {
+diff -ruN a/com/evaderaid/hcf/KpAchievements.java b/com/evaderaid/hcf/KpAchievements.java
+--- a/com/evaderaid/hcf/KpAchievements.java	1970-01-01 00:00:00.000000000 +0000
++++ b/com/evaderaid/hcf/KpAchievements.java	2026-12-15 03:38:22.538084282 +0000
+@@ -0,0 +1,227 @@
++package com.evaderaid.hcf;
++
++import org.bukkit.Bukkit;
++import org.bukkit.Material;
++import org.bukkit.Sound;
++import org.bukkit.entity.Player;
++
++import java.util.*;
++import java.util.function.ToIntBiFunction;
++
++/**
++ * Achievements and titles for KitPvP and Practice (guide 13: "titles, achievements"). Every achievement reads the
++ * stats the modes already keep (kitpvp.yml, levels, Elo), so nothing new is hooked into a fight and old progress
++ * counts the moment this goes live. Unlocking pays coins (and a key for the big ones) and some give a chat title
++ * you can wear in KitPvP. Titles are cosmetic and can only be earned, never bought.
++ */
++final class KpAchievements {
++    /** need: the value to reach; value: how far the player is (from their stats). */
++    record Ach(String id, String cat, String name, String about, Material icon, int need, ToIntBiFunction<KpPlus, UUID> value, int coins, KpExtras.Key key, String title) {}
++
++    private static ToIntBiFunction<KpPlus, UUID> st(String key) {
++        return (pl, u) -> pl.stat(u, key);
++    }
++
++    private static int mastered(KpPlus pl, UUID u, int lvl) {
++        int n = 0;
++        for (String kit : KitPvp.KITS.keySet()) if (KitPvp.mastery(pl.stat(u, "mastery." + kit)) >= lvl) n++;
++        return n;
++    }
++
++    private static int rankedLadders(KpPlus pl, UUID u) {
++        int n = 0;
++        for (String kit : KpDuels.RANKED_KITS) if (pl.stat(u, "duels." + kit + ".games") >= 10) n++;
++        return n;
++    }
++
++    static final List<Ach> ALL = List.of(
++            // KitPvP
++            new Ach("kills_1", "KitPvP", "&fFirst Blood", "Get your first KitPvP kill.", Material.WOODEN_SWORD, 1, st("kills"), 10, null, null),
++            new Ach("kills_50", "KitPvP", "&fBrawler", "Get 50 KitPvP kills.", Material.STONE_SWORD, 50, st("kills"), 50, null, null),
++            new Ach("kills_250", "KitPvP", "&cWarrior", "Get 250 KitPvP kills.", Material.IRON_SWORD, 250, st("kills"), 150, KpExtras.Key.RARE, "&cWarrior"),
++            new Ach("kills_1000", "KitPvP", "&4Slayer", "Get 1,000 KitPvP kills.", Material.DIAMOND_SWORD, 1000, st("kills"), 400, KpExtras.Key.EPIC, "&4Slayer"),
++            new Ach("kills_5000", "KitPvP", "&4&lReaper", "Get 5,000 KitPvP kills.", Material.NETHERITE_SWORD, 5000, st("kills"), 1000, KpExtras.Key.LEGENDARY, "&4&lReaper"),
++            new Ach("streak_5", "KitPvP", "&6On Fire", "Reach a 5 kill streak.", Material.BLAZE_POWDER, 5, st("best"), 30, null, null),
++            new Ach("streak_10", "KitPvP", "&6Unstoppable", "Reach a 10 kill streak.", Material.FIRE_CHARGE, 10, st("best"), 100, KpExtras.Key.RARE, "&6Unstoppable"),
++            new Ach("streak_25", "KitPvP", "&6&lGodlike", "Reach a 25 kill streak.", Material.NETHER_STAR, 25, st("best"), 400, KpExtras.Key.EPIC, "&6&lGodlike"),
++            new Ach("combo_5", "KitPvP", "&eCombo Starter", "Land a 5 hit combo.", Material.FEATHER, 5, st("combo"), 20, null, null),
++            new Ach("combo_10", "KitPvP", "&eCombo King", "Land a 10 hit combo.", Material.RABBIT_FOOT, 10, st("combo"), 100, null, "&eCombo King"),
++            new Ach("combo_15", "KitPvP", "&e&lUntouchable", "Land a 15 hit combo.", Material.PHANTOM_MEMBRANE, 15, st("combo"), 250, KpExtras.Key.RARE, "&e&lUntouchable"),
++            new Ach("assists_100", "KitPvP", "&aWingman", "Get 100 assists.", Material.LEAD, 100, st("assists"), 100, null, "&aWingman"),
++            new Ach("all_kits", "KitPvP", "&bJack of All Kits", "Get a kill with every KitPvP kit.", Material.CHEST, KitPvp.KITS.size(), (pl, u) -> {
++                int n = 0;
++                for (String kit : KitPvp.KITS.keySet()) if (pl.stat(u, "mastery." + kit) > 0) n++;
++                return n;
++            }, 75, KpExtras.Key.COMMON, null),
++            new Ach("master_1", "KitPvP", "&dKit Master", "Max out the mastery of one kit.", Material.ENCHANTED_BOOK, 1, (pl, u) -> mastered(pl, u, 10), 200, KpExtras.Key.RARE, "&dKit Master"),
++            new Ach("master_all", "KitPvP", "&d&lArsenal", "Max out the mastery of every kit.", Material.ENCHANTING_TABLE, KitPvp.KITS.size(), (pl, u) -> mastered(pl, u, 10), 1000, KpExtras.Key.LEGENDARY, "&d&lArsenal"),
++            new Ach("level_10", "Levels", "&bRising", "Reach KitPvP level 10.", Material.EXPERIENCE_BOTTLE, 10, (pl, u) -> pl.ex.level(u), 25, null, null),
++            new Ach("level_50", "Levels", "&bVeteran", "Reach KitPvP level 50.", Material.EXPERIENCE_BOTTLE, 50, (pl, u) -> pl.ex.level(u), 150, null, "&bVeteran"),
++            new Ach("level_100", "Levels", "&b&lCenturion", "Reach KitPvP level 100.", Material.EXPERIENCE_BOTTLE, 100, (pl, u) -> pl.ex.level(u), 500, KpExtras.Key.EPIC, "&b&lCenturion"),
++            new Ach("prestige_5", "Levels", "&6&lAscended", "Reach prestige 5.", Material.BEACON, 5, (pl, u) -> pl.kp.prestige == null ? 0 : pl.kp.prestige.stars(u), 1500, KpExtras.Key.LEGENDARY, "&6&lAscended"),
++            new Ach("hours_10", "Levels", "&7Regular", "Spend 10 hours in KitPvP.", Material.CLOCK, 600, (pl, u) -> (int) pl.kpMinutes(u), 100, null, "&7Regular"),
++            // Practice
++            new Ach("duel_1", "Practice", "&fFirst Duel Win", "Win a duel.", Material.GOLDEN_SWORD, 1, st("duels.wins"), 10, null, null),
++            new Ach("duel_50", "Practice", "&bDuelist", "Win 50 duels.", Material.GOLDEN_SWORD, 50, st("duels.wins"), 100, KpExtras.Key.RARE, "&bDuelist"),
++            new Ach("duel_250", "Practice", "&b&lGladiator", "Win 250 duels.", Material.DIAMOND_SWORD, 250, st("duels.wins"), 400, KpExtras.Key.EPIC, "&b&lGladiator"),
++            new Ach("dstreak_10", "Practice", "&3Streaker", "Win 10 duels in a row.", Material.SPECTRAL_ARROW, 10, st("duels.beststreak"), 200, KpExtras.Key.RARE, "&3Streaker"),
++            new Ach("elo_gold", "Practice", "&6Gold Division", "Reach Gold (1075 Elo) on a ranked ladder.", Material.GOLD_INGOT, 1075, (pl, u) -> pl.bestElo(u), 75, null, null),
++            new Ach("elo_diamond", "Practice", "&5Diamond Division", "Reach Diamond (1300 Elo) on a ranked ladder.", Material.DIAMOND, 1300, (pl, u) -> pl.bestElo(u), 250, KpExtras.Key.EPIC, "&5Diamond"),
++            new Ach("elo_master", "Practice", "&c&lMaster Division", "Reach Master (1450 Elo) on a ranked ladder.", Material.NETHERITE_INGOT, 1450, (pl, u) -> pl.bestElo(u), 600, KpExtras.Key.LEGENDARY, "&c&lMaster"),
++            new Ach("ladders_5", "Practice", "&aAll-Rounder", "Finish placements on 5 ranked ladders.", Material.BOOKSHELF, 5, KpAchievements::rankedLadders, 200, KpExtras.Key.RARE, "&aAll-Rounder"),
++            new Ach("ffa_100", "Practice", "&5FFA Shark", "Get 100 kills in Practice FFA.", Material.SPLASH_POTION, 100, st("ffa.kills"), 150, null, "&5FFA Shark"),
++            new Ach("cup_1", "Practice", "&6&lCup Winner", "Win the daily Practice Cup.", Material.GOLDEN_HELMET, 1, st("cup-wins"), 300, KpExtras.Key.EPIC, "&6&lCup Winner"));
++
++    static Ach of(String id) {
++        for (Ach a : ALL) if (a.id().equals(id)) return a;
++        return null;
++    }
++
++    private final KpPlus pl;
++
++    KpAchievements(KpPlus pl) {
++        this.pl = pl;
++    }
++
++    boolean has(UUID u, Ach a) {
++        return pl.data.getLong(pl.k(u, "ach." + a.id()), 0) > 0;
++    }
++
++    int count(UUID u) {
++        int n = 0;
++        for (Ach a : ALL) if (has(u, a)) n++;
++        return n;
++    }
++
++    /** Unlocks anything newly reached. The first run for a player who already had progress unlocks it quietly in one line. */
++    void check(Player p) {
++        UUID u = p.getUniqueId();
++        boolean first = !pl.data.contains(pl.k(u, "ach-seen"));
++        List<Ach> got = new ArrayList<>();
++        for (Ach a : ALL) {
++            if (has(u, a)) continue;
++            int v;
++            try {
++                v = a.value().applyAsInt(pl, u);
++            } catch (Throwable t) {
++                continue;
++            }
++            if (v >= a.need()) got.add(a);
++        }
++        pl.data.set(pl.k(u, "ach-seen"), true);
++        if (got.isEmpty()) return;
++        long now = System.currentTimeMillis();
++        int coins = 0;
++        for (Ach a : got) {
++            pl.data.set(pl.k(u, "ach." + a.id()), now);
++            coins += a.coins();
++            if (a.key() != null) pl.ex.giveKey(u, a.key(), 1);
++        }
++        pl.ex.addCoins(u, coins);
++        pl.ex.save();
++        pl.save();
++        if (first && got.size() > 1) {
++            EvadeHCF.msg(p, "&a&lAchievements! &7Your past play unlocked &f" + got.size() + " &7achievements (&e+" + coins + " coins&7). &f/achievements");
++            p.playSound(p.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 0.7f, 1.2f);
++            return;
++        }
++        for (Ach a : got) {
++            p.showTitle(net.kyori.adventure.title.Title.title(EvadeHCF.c("&a&lACHIEVEMENT"), EvadeHCF.c(a.name()),
++                    net.kyori.adventure.title.Title.Times.times(java.time.Duration.ofMillis(150), java.time.Duration.ofMillis(1800), java.time.Duration.ofMillis(400))));
++            p.playSound(p.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 0.7f, 1.2f);
++            EvadeHCF.msg(p, "&a&lAchievement: " + a.name() + " &7- " + a.about() + " &e+" + a.coins() + " coins"
++                    + (a.key() != null ? " &7and a " + a.key().color + a.key().title + " Key" : "") + (a.title() != null ? " &7and the title &8[" + a.title() + "&8] &7(&f/titles&7)" : ""));
++            if (a.coins() >= 150)
++                for (Player o : Bukkit.getOnlinePlayers())
++                    if (o != p && KitPvp.realm(o.getWorld()) && pl.wants(o, "achtoasts"))
++                        o.sendMessage(EvadeHCF.c("&a&lACHIEVEMENT &8» &f" + p.getName() + " &7unlocked " + a.name() + "&7."));
++        }
++    }
++
++    // ================================================================ titles
++
++    /** The title the player wears, if they still own it. */
++    String worn(UUID u) {
++        String id = pl.data.getString(pl.k(u, "title"));
++        if (id == null) return null;
++        String t = titleById(u, id);
++        return t;
++    }
++
++    String titleOf(UUID u) {
++        return worn(u);
++    }
++
++    private String titleById(UUID u, String id) {
++        if (id.startsWith("shop:")) return pl.shop.ownedTitle(u, id.substring(5));
++        Ach a = of(id);
++        return a != null && a.title() != null && has(u, a) ? a.title() : null;
++    }
++
++    void openTitles(Player p) {
++        UUID u = p.getUniqueId();
++        KpPlus.Menu m = new KpPlus.Menu(54, "&8Your titles");
++        KpPlus.frame(m);
++        String cur = pl.data.getString(pl.k(u, "title"));
++        m.set(4, KpPlus.named(Material.NAME_TAG, 1, "&e&lTitles", "&7Shown in front of your name in KitPvP chat.", "&7Earn them from achievements, or buy", "&7cosmetic ones with coins in &f/kpcosmetics&7."), null);
++        int s = 10;
++        List<String[]> owned = new ArrayList<>();
++        for (Ach a : ALL) if (a.title() != null) owned.add(new String[]{a.id(), a.title(), has(u, a) ? "1" : "0", "&7From: " + a.name() + " &8(" + a.about() + ")"});
++        for (KpCosmeticShop.Item it : KpCosmeticShop.ITEMS)
++            if (it.type().equals("title")) owned.add(new String[]{"shop:" + it.id(), it.value(), pl.shop.owns(u, it) ? "1" : "0", "&7From the coin shop (" + it.price() + " coins)"});
++        for (String[] t : owned) {
++            if (s >= 44) break;
++            boolean have = t[2].equals("1"), on = t[0].equals(cur);
++            m.set(s, KpPlus.named(have ? (on ? Material.LIME_DYE : Material.NAME_TAG) : Material.GRAY_DYE, 1, "&8[" + t[1] + "&8]" + (on ? " &a&l(WEARING)" : ""), t[3],
++                    have ? (on ? "&eClick to take off" : "&eClick to wear") : "&cLocked"), have ? () -> {
++                pl.data.set(pl.k(u, "title"), on ? null : t[0]);
++                pl.save();
++                pl.refreshChat(u);
++                p.playSound(p.getLocation(), Sound.UI_BUTTON_CLICK, 0.7f, 1.2f);
++                openTitles(p);
++            } : null);
++            s += s % 9 == 7 ? 3 : 1;
++        }
++        m.set(49, KpPlus.named(Material.BARRIER, 1, "&cClose"), p::closeInventory);
++        p.openInventory(m.inv);
++    }
++
++    // ================================================================ the list
++
++    void open(Player viewer, UUID u, int page) {
++        String name = pl.nameOf(u);
++        KpPlus.Menu m = new KpPlus.Menu(54, "&8Achievements: " + name);
++        KpPlus.frame(m);
++        m.set(4, KpPlus.named(Material.GOLDEN_APPLE, 1, "&a&l" + count(u) + "&7/" + ALL.size() + " &a&lunlocked", "&7KitPvP and Practice achievements.", "&7They count your past play too."), null);
++        int per = 28, from = page * per;
++        int s = 10;
++        for (int i = from; i < Math.min(ALL.size(), from + per); i++) {
++            Ach a = ALL.get(i);
++            boolean have = has(u, a);
++            int v;
++            try {
++                v = Math.min(a.need(), a.value().applyAsInt(pl, u));
++            } catch (Throwable t) {
++                v = 0;
++            }
++            List<String> lore = new ArrayList<>();
++            lore.add("&8" + a.cat());
++            lore.add("&7" + a.about());
++            lore.add(have ? "&a&lUNLOCKED" : bar(v, a.need()) + " &7" + v + "/" + a.need());
++            lore.add("&7Reward: &e" + a.coins() + " coins" + (a.key() != null ? " &7+ " + a.key().color + a.key().title + " Key" : ""));
++            if (a.title() != null) lore.add("&7Title: &8[" + a.title() + "&8]");
++            m.set(s, KpPlus.named(have ? a.icon() : Material.GRAY_DYE, 1, (have ? "&a✔ " : "&7") + EvadeHCF.strip(a.name()), lore.toArray(new String[0])), null);
++            s += s % 9 == 7 ? 3 : 1;
++        }
++        if (page > 0) m.set(45, KpPlus.named(Material.ARROW, 1, "&7Previous page"), () -> open(viewer, u, page - 1));
++        if (from + per < ALL.size()) m.set(53, KpPlus.named(Material.ARROW, 1, "&7Next page"), () -> open(viewer, u, page + 1));
++        m.set(49, KpPlus.named(Material.BARRIER, 1, "&cClose"), viewer::closeInventory);
++        viewer.openInventory(m.inv);
++    }
++
++    static String bar(long have, long of) {
++        int filled = (int) Math.round(12.0 * have / Math.max(1, of));
++        filled = Math.max(0, Math.min(12, filled));
++        return "&a" + "|".repeat(filled) + "&8" + "|".repeat(12 - filled);
++    }
++}
+diff -ruN a/com/evaderaid/hcf/KpCosmeticShop.java b/com/evaderaid/hcf/KpCosmeticShop.java
+--- a/com/evaderaid/hcf/KpCosmeticShop.java	1970-01-01 00:00:00.000000000 +0000
++++ b/com/evaderaid/hcf/KpCosmeticShop.java	2026-12-15 03:38:22.538097417 +0000
+@@ -0,0 +1,216 @@
++package com.evaderaid.hcf;
++
++import org.bukkit.Bukkit;
++import org.bukkit.Color;
++import org.bukkit.Location;
++import org.bukkit.Material;
++import org.bukkit.Particle;
++import org.bukkit.Sound;
++import org.bukkit.entity.AbstractArrow;
++import org.bukkit.entity.EnderPearl;
++import org.bukkit.entity.Player;
++import org.bukkit.entity.Projectile;
++import org.bukkit.entity.ThrownPotion;
++import org.bukkit.event.EventHandler;
++import org.bukkit.event.EventPriority;
++import org.bukkit.event.Listener;
++import org.bukkit.event.entity.ProjectileLaunchEvent;
++
++import java.util.*;
++
++/**
++ * X14: the coin cosmetics shop. Coins from kills, quests and events buy kill messages (the chat line when you get a
++ * kill), projectile trails (arrows, pearls and splash potions) and chat titles. Bought once, kept for good, cosmetic
++ * only: none of it changes a fight, and coins are earned in game only (never sold). The level-unlocked kill effects
++ * stay where they are (/cosmetics opens both). Other players' trails can be hidden in /settings.
++ */
++final class KpCosmeticShop implements Listener {
++    /** type: killmsg | trail | title. value: the message template ({k} killer, {v} victim), particle id, or title text. */
++    record Item(String id, String type, String name, Material icon, int price, String value) {}
++
++    static final List<Item> ITEMS = List.of(
++            new Item("shadow", "killmsg", "&5Shadow Realm", Material.ENDER_EYE, 300, "&c{v} &7was sent to the shadow realm by &a{k}"),
++            new Item("deleted", "killmsg", "&fDeleted", Material.BARRIER, 300, "&c{v} &7was deleted by &a{k}"),
++            new Item("outplayed", "killmsg", "&eOutplayed", Material.GOLDEN_SWORD, 400, "&a{k} &7outplayed &c{v}"),
++            new Item("cooked", "killmsg", "&6Cooked", Material.COOKED_BEEF, 400, "&c{v} &7got cooked by &a{k}"),
++            new Item("bonk", "killmsg", "&dBonk", Material.STICK, 500, "&a{k} &7bonked &c{v} &7into next week"),
++            new Item("evaded", "killmsg", "&cCouldn't Evade", Material.REDSTONE, 600, "&c{v} &7couldn't evade &a{k}"),
++            new Item("humbled", "killmsg", "&bHumbled", Material.PRISMARINE_SHARD, 600, "&c{v} &7was humbled by &a{k}"),
++            new Item("history", "killmsg", "&8Ancient History", Material.CRACKED_STONE_BRICKS, 800, "&c{v} &7is ancient history, thanks to &a{k}"),
++            new Item("t_crit", "trail", "&fCrit Sparks", Material.IRON_SWORD, 400, "crit"),
++            new Item("t_flame", "trail", "&6Flame Trail", Material.BLAZE_POWDER, 600, "flame"),
++            new Item("t_notes", "trail", "&aMusic Notes", Material.NOTE_BLOCK, 600, "notes"),
++            new Item("t_cherry", "trail", "&dCherry Petals", Material.CHERRY_LEAVES, 800, "cherry"),
++            new Item("t_soul", "trail", "&3Soul Fire", Material.SOUL_LANTERN, 900, "soul"),
++            new Item("t_endrod", "trail", "&fStarlight", Material.END_ROD, 1000, "endrod"),
++            new Item("t_evade", "trail", "&cEvade Red", Material.REDSTONE_BLOCK, 1200, "evade"),
++            new Item("t_rainbow", "trail", "&cR&6a&ei&an&bb&do&5w", Material.BEACON, 2000, "rainbow"),
++            new Item("ti_sweat", "title", "&7Sweat", Material.WATER_BUCKET, 300, "&7Sweat"),
++            new Item("ti_cold", "title", "&bCold", Material.PACKED_ICE, 500, "&bCold"),
++            new Item("ti_clutch", "title", "&eClutch", Material.TOTEM_OF_UNDYING, 600, "&eClutch"),
++            new Item("ti_menace", "title", "&5Menace", Material.WITHER_ROSE, 800, "&5Menace"),
++            new Item("ti_lover", "title", "&dLover", Material.POPPY, 800, "&dLover not a Fighter"),
++            new Item("ti_evade", "title", "&cEvade &fFan", Material.RED_BANNER, 1000, "&cEvade &fFan"),
++            new Item("ti_rich", "title", "&6&lRich", Material.GOLD_BLOCK, 2500, "&6&lRich"));
++
++    static Item item(String id) {
++        for (Item i : ITEMS) if (i.id().equals(id)) return i;
++        return null;
++    }
++
++    private final KpPlus pl;
++    /** Projectiles with a trail, and whose trail it is. */
++    private final Map<Projectile, Object[]> flying = new HashMap<>();
++
++    KpCosmeticShop(KpPlus pl) {
++        this.pl = pl;
++        Bukkit.getScheduler().runTaskTimer(pl.hcf, this::trailTick, 2L, 2L);
++    }
++
++    boolean owns(UUID u, Item it) {
++        return pl.data.getBoolean(pl.k(u, "own." + it.id()), false);
++    }
++
++    String ownedTitle(UUID u, String id) {
++        Item it = item(id);
++        return it != null && it.type().equals("title") && owns(u, it) ? it.value() : null;
++    }
++
++    private String selected(UUID u, String type) {
++        String id = pl.data.getString(pl.k(u, "use." + type));
++        Item it = id == null ? null : item(id);
++        return it != null && owns(u, it) ? it.value() : null;
++    }
++
++    /** KitPvp.died(): the killer's chosen kill line, or null for the normal one. hp: the killer's hearts left. */
++    String killLine(UUID killer, String k, String v, String hp) {
++        String t = selected(killer, "killmsg");
++        return t == null ? null : t.replace("{k}", k).replace("{v}", v) + " &7(&c" + hp + "❤&7)";
++    }
++
++    // ================================================================ menus
++
++    void open(Player p) {
++        UUID u = p.getUniqueId();
++        KpPlus.Menu m = new KpPlus.Menu(36, "&8Cosmetics");
++        KpPlus.frame(m);
++        m.set(4, KpPlus.named(Material.SUNFLOWER, 1, "&e&lYour coins: &f" + pl.ex.coins(u), "&7Everything here is cosmetic only.", "&7Earn coins from kills, quests and events."), null);
++        m.set(19, KpPlus.named(Material.NETHER_STAR, 1, "&c&lKill effects", "&7Unlocked by KitPvP level.", "&eClick to open"), () -> pl.ex.openCosmetics(p));
++        m.set(21, KpPlus.named(Material.PAPER, 1, "&f&lKill messages", "&7Your line in chat when you get a kill.", "&eClick to open"), () -> openType(p, "killmsg"));
++        m.set(23, KpPlus.named(Material.SPECTRAL_ARROW, 1, "&b&lProjectile trails", "&7Behind your arrows, pearls and splash potions.", "&eClick to open"), () -> openType(p, "trail"));
++        m.set(25, KpPlus.named(Material.NAME_TAG, 1, "&e&lTitles", "&7Earned from achievements or bought here.", "&eClick to open"), () -> openType(p, "title"));
++        m.set(31, KpPlus.named(Material.BARRIER, 1, "&cClose"), p::closeInventory);
++        p.openInventory(m.inv);
++    }
++
++    void openType(Player p, String type) {
++        UUID u = p.getUniqueId();
++        String head = switch (type) {
++            case "killmsg" -> "Kill messages";
++            case "trail" -> "Projectile trails";
++            default -> "Titles";
++        };
++        KpPlus.Menu m = new KpPlus.Menu(45, "&8" + head);
++        KpPlus.frame(m);
++        m.set(4, KpPlus.named(Material.SUNFLOWER, 1, "&e&lYour coins: &f" + pl.ex.coins(u), "&7Bought once, yours for good."), null);
++        String use = pl.data.getString(pl.k(u, type.equals("title") ? "title" : "use." + type));
++        if (type.equals("title") && use != null && use.startsWith("shop:")) use = use.substring(5);
++        int s = 10;
++        for (Item it : ITEMS) {
++            if (!it.type().equals(type)) continue;
++            boolean own = owns(u, it), on = it.id().equals(use);
++            List<String> lore = new ArrayList<>();
++            if (type.equals("killmsg")) lore.add(it.value().replace("{k}", p.getName()).replace("{v}", "Steve") + " &7(&c7.5❤&7)");
++            if (type.equals("title")) lore.add("&8[" + it.value() + "&8] &f" + p.getName() + "&7: gg");
++            if (type.equals("trail")) lore.add("&7Follows your arrows, pearls and splash potions.");
++            lore.add("");
++            lore.add(own ? (on ? "&a&lIN USE &8• &eclick to take off" : "&eClick to use") : "&7Price: &e" + it.price() + " coins &8• &eclick to buy");
++            final String cur = use;
++            m.set(s, KpPlus.named(own ? it.icon() : Material.GRAY_DYE, 1, it.name() + (on ? " &a&l(ON)" : ""), lore.toArray(new String[0])), () -> click(p, it, cur));
++            s += s % 9 == 7 ? 3 : 1;
++        }
++        m.set(36, KpPlus.named(Material.ARROW, 1, "&7Back"), () -> open(p));
++        m.set(40, KpPlus.named(Material.BARRIER, 1, "&cClose"), p::closeInventory);
++        p.openInventory(m.inv);
++    }
++
++    private void click(Player p, Item it, String cur) {
++        UUID u = p.getUniqueId();
++        String slot = it.type().equals("title") ? "title" : "use." + it.type();
++        if (!owns(u, it)) {
++            if (pl.ex.coins(u) < it.price()) {
++                EvadeHCF.bad(p, "You need &f" + it.price() + " coins &cfor that (you have " + pl.ex.coins(u) + ").");
++                return;
++            }
++            pl.ex.addCoins(u, -it.price());
++            pl.ex.save();
++            pl.data.set(pl.k(u, "own." + it.id()), true);
++            pl.data.set(pl.k(u, slot), it.type().equals("title") ? "shop:" + it.id() : it.id());
++            pl.save();
++            pl.refreshChat(u);
++            p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 0.7f, 1.4f);
++            EvadeHCF.msg(p, "Bought " + it.name() + " &7for &e" + it.price() + " coins&7. It's on now.");
++        } else {
++            boolean on = it.id().equals(cur);
++            pl.data.set(pl.k(u, slot), on ? null : it.type().equals("title") ? "shop:" + it.id() : it.id());
++            pl.save();
++            pl.refreshChat(u);
++            p.playSound(p.getLocation(), Sound.UI_BUTTON_CLICK, 0.7f, 1.2f);
++        }
++        openType(p, it.type());
++    }
++
++    // ================================================================ trails
++
++    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
++    public void onLaunch(ProjectileLaunchEvent e) {
++        Projectile pr = e.getEntity();
++        if (!(pr.getShooter() instanceof Player p) || !KitPvp.realm(p.getWorld()) || !pl.kp.in(p)) return;
++        if (!(pr instanceof AbstractArrow || pr instanceof EnderPearl || pr instanceof ThrownPotion)) return;
++        String t = selected(p.getUniqueId(), "trail");
++        if (t == null) return;
++        flying.put(pr, new Object[]{p.getUniqueId(), t, System.currentTimeMillis()});
++    }
++
++    private static final Particle.DustOptions RED = new Particle.DustOptions(Color.fromRGB(220, 20, 20), 1.0f);
++    private static final Color[] RAINBOW = {Color.RED, Color.ORANGE, Color.YELLOW, Color.LIME, Color.AQUA, Color.BLUE, Color.PURPLE};
++
++    private void trailTick() {
++        if (flying.isEmpty()) return;
++        long now = System.currentTimeMillis();
++        Iterator<Map.Entry<Projectile, Object[]>> it = flying.entrySet().iterator();
++        while (it.hasNext()) {
++            var en = it.next();
++            Projectile pr = en.getKey();
++            long at = (long) en.getValue()[2];
++            if (!pr.isValid() || now - at > 8000 || pr instanceof AbstractArrow a && a.isInBlock()) {
++                it.remove();
++                continue;
++            }
++            UUID owner = (UUID) en.getValue()[0];
++            String t = (String) en.getValue()[1];
++            Location l = pr.getLocation();
++            for (Player v : pr.getWorld().getPlayers()) {
++                if (v.getLocation().distanceSquared(l) > 64 * 64) continue;
++                if (!v.getUniqueId().equals(owner) && !pl.wants(v, "trails")) continue;
++                draw(v, t, l, now);
++            }
++        }
++    }
++
++    private static void draw(Player v, String t, Location l, long now) {
++        switch (t) {
++            case "crit" -> v.spawnParticle(Particle.CRIT, l, 3, 0.05, 0.05, 0.05, 0.02);
++            case "flame" -> v.spawnParticle(Particle.FLAME, l, 2, 0.03, 0.03, 0.03, 0.005);
++            case "notes" -> v.spawnParticle(Particle.NOTE, l, 1, 0.1, 0.1, 0.1, 1);
++            case "cherry" -> v.spawnParticle(Particle.CHERRY_LEAVES, l, 2, 0.1, 0.1, 0.1, 0);
++            case "soul" -> v.spawnParticle(Particle.SOUL_FIRE_FLAME, l, 2, 0.03, 0.03, 0.03, 0.005);
++            case "endrod" -> v.spawnParticle(Particle.END_ROD, l, 1, 0.02, 0.02, 0.02, 0.005);
++            case "evade" -> v.spawnParticle(Particle.DUST, l, 3, 0.06, 0.06, 0.06, 0, RED);
++            case "rainbow" -> v.spawnParticle(Particle.DUST, l, 3, 0.06, 0.06, 0.06, 0,
++                    new Particle.DustOptions(RAINBOW[(int) (now / 120 % RAINBOW.length)], 1.0f));
++            default -> {
++            }
++        }
++    }
++}
+diff -ruN a/com/evaderaid/hcf/KpExtras.java b/com/evaderaid/hcf/KpExtras.java
+--- a/com/evaderaid/hcf/KpExtras.java	2026-12-15 03:38:22.533297033 +0000
++++ b/com/evaderaid/hcf/KpExtras.java	2026-12-15 03:38:22.538672957 +0000
+@@ -146,6 +146,8 @@
+     }
+ 
+     KpPrestige prestige;
++    /** Kit of the Week bonus and the rest of the KitPvP plus pack (set by KitPvp). */
++    KpPlus plus;
+ 
+     void addXp(Player p, long n) {
+         UUID u = p.getUniqueId();
+@@ -309,17 +311,32 @@
+             new Offer("arrows", "&716x Arrow", 10, () -> new ItemStack(Material.ARROW, 16)));
+             // cobwebs removed: blocks can't be placed in KitPvP, so they did nothing (and O67 keeps webs out of KOTS/Hardpoint)
+ 
++    /** Guide 13 "rotating daily shop": one offer a day is 30% off (same for everyone, changes at midnight ET). */
++    static final int DEAL_OFF = 30;
++
++    Offer dealToday() {
++        Random r = new Random(today().toEpochDay() * 4447L + 11);
++        return SHOP.get(r.nextInt(SHOP.size()));
++    }
++
++    int price(Offer o) {
++        return o == dealToday() ? Math.max(1, (int) Math.round(o.price() * (100 - DEAL_OFF) / 100.0)) : o.price();
++    }
++
+     void openShop(Player p) {
+         Menu m = new Menu(54, "&8KitPvP Shop");
+         frame(m);
+-        m.set(4, named(Material.SUNFLOWER, 1, "&e&lYour coins: &f" + coins(p.getUniqueId()), "&7Earn coins from kills, streaks,", "&7quests, events and crates."), null);
++        m.set(4, named(Material.SUNFLOWER, 1, "&e&lYour coins: &f" + coins(p.getUniqueId()), "&7Earn coins from kills, streaks,", "&7quests, events and crates.",
++                "&6Today's deal: &f" + dealToday().name() + " &6" + DEAL_OFF + "% off"), null);
+         int[] slots = {19, 20, 21, 22, 23, 24, 25, 29, 31};
+         for (int i = 0; i < SHOP.size() && i < slots.length; i++) {
+             Offer o = SHOP.get(i);
+             ItemStack show = o.item().get().clone();
+             ItemMeta im = show.getItemMeta();
+             im.displayName(EvadeHCF.c(o.name()).decoration(net.kyori.adventure.text.format.TextDecoration.ITALIC, false));
+-            im.lore(List.of(EvadeHCF.c("&7Price: &e" + o.price() + " coins").decoration(net.kyori.adventure.text.format.TextDecoration.ITALIC, false),
++            boolean deal = o == dealToday();
++            if (deal) im.displayName(EvadeHCF.c("&6&lDEAL &r" + o.name()).decoration(net.kyori.adventure.text.format.TextDecoration.ITALIC, false));
++            im.lore(List.of(EvadeHCF.c(deal ? "&7Price: &m" + o.price() + "&r &e" + price(o) + " coins &6(" + DEAL_OFF + "% off today)" : "&7Price: &e" + o.price() + " coins").decoration(net.kyori.adventure.text.format.TextDecoration.ITALIC, false),
+                     EvadeHCF.c("&8Goes in your loot bag for your next drop.").decoration(net.kyori.adventure.text.format.TextDecoration.ITALIC, false),
+                     EvadeHCF.c("&e» Click to buy").decoration(net.kyori.adventure.text.format.TextDecoration.ITALIC, false)));
+             im.addItemFlags(ItemFlag.values());
+@@ -332,12 +349,13 @@
+ 
+     private void buy(Player p, Offer o) {
+         UUID u = p.getUniqueId();
+-        if (coins(u) < o.price()) {
+-            EvadeHCF.bad(p, "You need &f" + o.price() + " coins &cfor that (you have " + coins(u) + ").");
++        int cost = price(o);
++        if (coins(u) < cost) {
++            EvadeHCF.bad(p, "You need &f" + cost + " coins &cfor that (you have " + coins(u) + ").");
+             p.playSound(p.getLocation(), Sound.ENTITY_VILLAGER_NO, 0.7f, 1f);
+             return;
+         }
+-        addCoins(p, -o.price());
++        addCoins(p, -cost);
+         addToBag(p, o.item().get());
+         quest(p, "shop", 1);
+         save();
+@@ -520,6 +538,15 @@
+                 names.append("\n &8» ").append(l.name());
+             }
+             quest(p, "crate", 1);
++            // guide 13 "pity counter": every 10th crate of a kind also gives the next key up (Legendary: 500 coins)
++            int opened = data.getInt(k(u, "crates-opened." + key.name()), 0) + 1;
++            data.set(k(u, "crates-opened." + key.name()), opened);
++            if (opened % PITY == 0) {
++                Key up = key.ordinal() + 1 < Key.values().length ? Key.values()[key.ordinal() + 1] : null;
++                if (up != null) giveKey(u, up, 1);
++                else addCoins(p, 500);
++                names.append("\n &6&l» LUCKY ").append(PITY).append("TH CRATE: ").append(up != null ? up.color + "&l" + up.title + " Key" : "&e&l500 coins");
++            }
+             save();
+             p.sendMessage(EvadeHCF.c(key.color + "&l" + key.title.toUpperCase() + " CRATE &7You won:" + names + (won.stream().anyMatch(l -> l.item() != null) ? "\n&8Items are in your loot bag for your next drop." : "")));
+             p.playSound(p.getLocation(), key == Key.LEGENDARY ? Sound.UI_TOAST_CHALLENGE_COMPLETE : Sound.ENTITY_PLAYER_LEVELUP, 0.8f, 1.2f);
+@@ -529,6 +556,8 @@
+         }, 26L);
+     }
+ 
++    static final int PITY = 10;
++
+     void preview(Player p, Key key) {
+         Menu m = new Menu(36, key.color + key.title + " Crate rewards");
+         frame(m);
+@@ -545,7 +574,9 @@
+             if (slot == 17) slot = 19;
+         }
+         m.set(31, named(Material.TRIPWIRE_HOOK, 1, key.color + "&lYou have " + keys(p.getUniqueId(), key) + " " + key.title + " Key" + (keys(p.getUniqueId(), key) == 1 ? "" : "s"),
+-                "&7Each crate rolls &f" + rolls(key) + " &7rewards.", "&7Keys come from events, daily quests,", "&7levelling up and voting. Never sold."), null);
++                "&7Each crate rolls &f" + rolls(key) + " &7rewards.", "&7Keys come from events, daily quests,", "&7levelling up and voting. Never sold.",
++                "&6Every " + PITY + "th " + key.title + " crate: &f+" + (key == Key.LEGENDARY ? "500 coins" : Key.values()[key.ordinal() + 1].title + " Key")
++                        + " &8(" + (PITY - data.getInt(k(p.getUniqueId(), "crates-opened." + key.name()), 0) % PITY) + " to go)"), null);
+         p.openInventory(m.inv);
+     }
+ 
+@@ -710,6 +741,11 @@
+             c *= 2;
+             xp *= 2;
+         }
++        int kotw = plus == null ? 0 : plus.weekly.bonusPct(killer); // X16 Kit of the Week
++        if (kotw > 0) {
++            c = (int) Math.round(c * (1 + kotw / 100.0));
++            xp = (int) Math.round(xp * (1 + kotw / 100.0));
++        }
+         c = Math.max(1, (int) Math.round(c * share));
+         xp = Math.max(1, (int) Math.round(xp * share));
+         int up = level(victim.getUniqueId()) - level(killer.getUniqueId());
+@@ -720,7 +756,7 @@
+         }
+         addCoins(killer, c);
+         addXp(killer, xp);
+-        killer.sendActionBar(EvadeHCF.c("&e+" + c + " coins &8• &b+" + xp + " xp" + (op ? " &4(Outpost +50%)" : "")));
++        killer.sendActionBar(EvadeHCF.c("&e+" + c + " coins &8• &b+" + xp + " xp" + (op ? " &4(Outpost +50%)" : "") + (kotw > 0 ? " &6(Kit of the Week +" + kotw + "%)" : "")));
+         quest(killer, "kill", 1);
+         quest(killer, "streak", streak);
+         if (ev != null) ev.kill(killer, victim);
+diff -ruN a/com/evaderaid/hcf/KpPlus.java b/com/evaderaid/hcf/KpPlus.java
+--- a/com/evaderaid/hcf/KpPlus.java	1970-01-01 00:00:00.000000000 +0000
++++ b/com/evaderaid/hcf/KpPlus.java	2026-12-15 03:38:22.537971155 +0000
+@@ -0,0 +1,482 @@
++package com.evaderaid.hcf;
++
++import org.bukkit.Bukkit;
++import org.bukkit.Material;
++import org.bukkit.OfflinePlayer;
++import org.bukkit.Sound;
++import org.bukkit.command.Command;
++import org.bukkit.command.CommandExecutor;
++import org.bukkit.command.CommandSender;
++import org.bukkit.configuration.ConfigurationSection;
++import org.bukkit.configuration.file.YamlConfiguration;
++import org.bukkit.entity.Player;
++import org.bukkit.event.EventHandler;
++import org.bukkit.event.EventPriority;
++import org.bukkit.event.Listener;
++import org.bukkit.event.inventory.InventoryClickEvent;
++import org.bukkit.event.inventory.InventoryDragEvent;
++import org.bukkit.event.player.PlayerQuitEvent;
++import org.bukkit.inventory.Inventory;
++import org.bukkit.inventory.InventoryHolder;
++import org.bukkit.inventory.ItemFlag;
++import org.bukkit.inventory.ItemStack;
++import org.bukkit.inventory.meta.ItemMeta;
++import org.bukkit.inventory.meta.SkullMeta;
++
++import java.io.File;
++import java.util.*;
++
++/**
++ * KitPvP and Practice "plus" pack, from John's master guide (sections 3, 4 and 13): one profile for both modes
++ * (/profile), player settings (/settings), more leaderboards (KDR, playtime, assists, combo, duel wins, FFA kills),
++ * and the home of the other parts: achievements and titles (KpAchievements), the coin cosmetics shop
++ * (KpCosmeticShop) and the weekly side (KpWeekly: weekly quests, Kit of the Week, the daily login streak).
++ * All free and all earned: nothing here is sold, and nothing changes a fight.
++ */
++final class KpPlus implements Listener, CommandExecutor {
++    static final Set<String> LABELS = Set.of("profile", "achievements", "achievement", "ach", "titles", "title", "settings", "kpsettings",
++            "weekly", "kpweekly", "kpdaily", "kotw", "kitoftheweek", "leaderboards", "lb", "kpcosmetics");
++
++    final EvadeHCF hcf;
++    final KitPvp kp;
++    final KpExtras ex;
++    private final File file;
++    final YamlConfiguration data;
++    KpAchievements ach;
++    KpCosmeticShop shop;
++    KpWeekly weekly;
++    /** When each online player last entered the KitPvP world (for the KitPvP playtime board). */
++    private final Map<UUID, Long> since = new HashMap<>();
++    /** Chat runs off the main thread, so it reads these copies (refreshed every 10 s and on every change), never the YAML. */
++    private final Map<UUID, String> wornCache = new java.util.concurrent.ConcurrentHashMap<>();
++    private final Set<UUID> titlesHidden = java.util.concurrent.ConcurrentHashMap.newKeySet();
++
++    KpPlus(EvadeHCF hcf, KitPvp kp, KpExtras ex) {
++        this.hcf = hcf;
++        this.kp = kp;
++        this.ex = ex;
++        file = new File(hcf.getDataFolder(), "kitpvp-plus.yml");
++        data = YamlConfiguration.loadConfiguration(file);
++        ach = new KpAchievements(this);
++        shop = new KpCosmeticShop(this);
++        weekly = new KpWeekly(this);
++        Bukkit.getPluginManager().registerEvents(this, hcf);
++        Bukkit.getPluginManager().registerEvents(shop, hcf);
++        Bukkit.getPluginManager().registerEvents(weekly, hcf);
++        for (String c : List.of("profile", "achievements", "titles", "settings", "kpweekly", "leaderboards"))
++            if (hcf.getCommand(c) != null) hcf.getCommand(c).setExecutor(this);
++        Bukkit.getScheduler().runTaskTimer(hcf, this::tick, 200L, 200L);
++        hcf.getLogger().info("KitPvP plus ready: profile, settings, achievements, titles, coin cosmetics, weekly quests, Kit of the Week, login streak.");
++    }
++
++    void save() {
++        SafeStore.mark(data, file);
++    }
++
++    String k(UUID u, String key) {
++        return "players." + u + "." + key;
++    }
++
++    /** Every 10 s: KitPvP playtime, achievement checks and weekly quest progress for everyone in KitPvP or the hub. */
++    private void tick() {
++        long now = System.currentTimeMillis();
++        for (Player p : Bukkit.getOnlinePlayers()) {
++            if (!KitPvp.realm(p.getWorld())) {
++                since.remove(p.getUniqueId());
++                continue;
++            }
++            if (kp.in(p)) {
++                Long s = since.put(p.getUniqueId(), now);
++                if (s != null) {
++                    long add = Math.min(now - s, 20_000L);
++                    data.set(k(p.getUniqueId(), "kp-ms"), data.getLong(k(p.getUniqueId(), "kp-ms"), 0) + add);
++                }
++            } else since.remove(p.getUniqueId());
++            refreshChat(p.getUniqueId());
++            try {
++                ach.check(p);
++                weekly.check(p);
++            } catch (Throwable t) {
++                hcf.getLogger().warning("KitPvP plus tick for " + p.getName() + ": " + t);
++            }
++        }
++        save();
++    }
++
++    @EventHandler
++    public void onJoin(org.bukkit.event.player.PlayerJoinEvent e) {
++        refreshChat(e.getPlayer().getUniqueId());
++    }
++
++    @EventHandler
++    public void onQuit(PlayerQuitEvent e) {
++        wornCache.remove(e.getPlayer().getUniqueId());
++        titlesHidden.remove(e.getPlayer().getUniqueId());
++        Long s = since.remove(e.getPlayer().getUniqueId());
++        if (s != null) {
++            String key = k(e.getPlayer().getUniqueId(), "kp-ms");
++            data.set(key, data.getLong(key, 0) + Math.min(System.currentTimeMillis() - s, 20_000L));
++            save();
++        }
++    }
++
++    /** Refreshes the chat copies of this player's worn title and "titles in chat" setting. Main thread. */
++    void refreshChat(UUID u) {
++        String t = ach.worn(u);
++        if (t == null) wornCache.remove(u);
++        else wornCache.put(u, t);
++        if (data.getBoolean(k(u, "set.titles"), true)) titlesHidden.remove(u);
++        else titlesHidden.add(u);
++    }
++
++    long kpMinutes(UUID u) {
++        long ms = data.getLong(k(u, "kp-ms"), 0);
++        Long s = since.get(u);
++        if (s != null) ms += Math.min(System.currentTimeMillis() - s, 20_000L);
++        return ms / 60_000L;
++    }
++
++    // ================================================================ stats helpers (kitpvp.yml)
++
++    int stat(UUID u, String key) {
++        return kp.statsFile().getInt("players." + u + "." + key, 0);
++    }
++
++    /** The best Elo across ladders where the player has finished their 10 placement games. */
++    int bestElo(UUID u) {
++        int best = 0;
++        if (kp.duels == null) return 0;
++        for (String kit : KpDuels.KITS.keySet())
++            if (stat(u, "duels." + kit + ".games") >= 10) best = Math.max(best, kp.duels.elo(u, kit));
++        return best;
++    }
++
++    // ================================================================ settings
++
++    record Setting(String id, String name, Material icon, String about, boolean def) {}
++
++    static final List<Setting> SETTINGS = List.of(
++            new Setting("killmsgs", "&cKill messages", Material.SKELETON_SKULL, "Other players' kill lines in KitPvP chat. Your own always show.", true),
++            new Setting("streaks", "&6Streak news", Material.BLAZE_POWDER, "\"X is on a 10 kill streak\" and \"ended X's streak\" lines.", true),
++            new Setting("trails", "&bOther players' trails", Material.SPECTRAL_ARROW, "Arrow, pearl and potion trails of other players. Yours always show to you.", true),
++            new Setting("titles", "&eTitles in chat", Material.NAME_TAG, "Achievement titles in front of names in KitPvP chat.", true),
++            new Setting("achtoasts", "&aAchievement news", Material.GOLDEN_APPLE, "\"X unlocked Y\" lines when someone else gets an achievement.", true),
++            new Setting("login", "&dDaily reward reminder", Material.CLOCK, "The line that reminds you of your KitPvP login reward.", true));
++
++    boolean wants(Player p, String id) {
++        for (Setting s : SETTINGS) if (s.id().equals(id)) return data.getBoolean(k(p.getUniqueId(), "set." + id), s.def());
++        return true;
++    }
++
++    void openSettings(Player p) {
++        Menu m = new Menu(45, "&8Your settings");
++        frame(m);
++        m.set(4, named(Material.COMPARATOR, 1, "&c&lSettings", "&7Change what KitPvP and Practice show you.", "&7Only changes what you see; it never changes a fight."), null);
++        int[] slots = {19, 20, 21, 22, 23, 24};
++        for (int i = 0; i < SETTINGS.size(); i++) {
++            Setting s = SETTINGS.get(i);
++            boolean on = wants(p, s.id());
++            m.set(slots[i], named(on ? s.icon() : Material.GRAY_DYE, 1, s.name() + (on ? " &a&lON" : " &c&lOFF"), "&7" + s.about(), "", "&eClick to turn " + (on ? "off" : "on")), () -> {
++                data.set(k(p.getUniqueId(), "set." + s.id()), !on);
++                save();
++                refreshChat(p.getUniqueId());
++                p.playSound(p.getLocation(), Sound.UI_BUTTON_CLICK, 0.7f, on ? 0.9f : 1.3f);
++                openSettings(p);
++            });
++        }
++        boolean req = kp.statsFile().getBoolean("players." + p.getUniqueId() + ".duels.requests", true);
++        m.set(25, named(req ? Material.IRON_SWORD : Material.GRAY_DYE, 1, "&fDuel requests" + (req ? " &a&lON" : " &c&lOFF"), "&7Let other players send you /duel requests.", "", "&eClick to turn " + (req ? "off" : "on")), () -> {
++            kp.statsFile().set("players." + p.getUniqueId() + ".duels.requests", !req);
++            kp.save();
++            p.playSound(p.getLocation(), Sound.UI_BUTTON_CLICK, 0.7f, 1.1f);
++            openSettings(p);
++        });
++        m.set(40, named(Material.BARRIER, 1, "&cClose"), p::closeInventory);
++        p.openInventory(m.inv);
++    }
++
++    // ================================================================ profile
++
++    @SuppressWarnings("deprecation")
++    UUID find(String name) {
++        Player online = Bukkit.getPlayerExact(name);
++        if (online != null) return online.getUniqueId();
++        ConfigurationSection pl = kp.statsFile().getConfigurationSection("players");
++        if (pl != null) for (String id : pl.getKeys(false))
++            if (name.equalsIgnoreCase(pl.getString(id + ".name"))) try {
++                return UUID.fromString(id);
++            } catch (IllegalArgumentException ignored) {
++            }
++        return null;
++    }
++
++    String nameOf(UUID u) {
++        String n = kp.statsFile().getString("players." + u + ".name");
++        if (n == null) n = Bukkit.getOfflinePlayer(u).getName();
++        return n == null ? "?" : n;
++    }
++
++    void openProfile(Player viewer, UUID u) {
++        String name = nameOf(u);
++        Menu m = new Menu(54, "&8Profile: " + name);
++        frame(m);
++        int kills = stat(u, "kills"), deaths = stat(u, "deaths");
++        ItemStack head = new ItemStack(Material.PLAYER_HEAD);
++        if (head.getItemMeta() instanceof SkullMeta sm) {
++            OfflinePlayer op = Bukkit.getOfflinePlayer(u);
++            sm.setOwningPlayer(op);
++            head.setItemMeta(sm);
++        }
++        String title = ach.titleOf(u);
++        int stars = kp.prestige == null ? 0 : kp.prestige.stars(u);
++        dress(head, "&c&l" + name, "&7Title: " + (title == null ? "&8none" : title), "&7KitPvP level: &c" + ex.level(u) + (stars > 0 ? " &8• &6Prestige " + stars : ""),
++                "&7Achievements: &a" + ach.count(u) + "&7/" + KpAchievements.ALL.size(), "&7Time in KitPvP: &f" + hm(kpMinutes(u)), "&7Coins: &e" + ex.coins(u));
++        m.set(4, head, null);
++        String kitBest = "none yet";
++        int kb = 0;
++        for (String kit : KitPvp.KITS.keySet()) {
++            int n = stat(u, "mastery." + kit);
++            if (n > kb) {
++                kb = n;
++                kitBest = EvadeHCF.strip(KitPvp.KITS.get(kit).name()) + " (" + n + " kills, mastery " + KitPvp.mastery(n) + ")";
++            }
++        }
++        m.set(20, named(Material.IRON_SWORD, 1, "&c&lKitPvP", "&7Kills: &a" + kills + " &8• &7Deaths: &c" + deaths, "&7KDR: &f" + KitPvp.kdr(kills, deaths),
++                "&7Assists: &f" + stat(u, "assists"), "&7Best streak: &e" + stat(u, "best"), "&7Best combo: &e" + stat(u, "combo") + " hits", "&7Most played kit: &f" + kitBest), null);
++        List<String> duel = new ArrayList<>();
++        if (kp.duels != null) {
++            int g = kp.duels.globalElo(u);
++            duel.add("&7Rating: &e" + g + " " + KpDuels.division(g));
++            duel.add("&7Wins: &a" + stat(u, "duels.wins") + " &8• &7best win streak: &f" + stat(u, "duels.beststreak"));
++            List<String[]> ladders = new ArrayList<>();
++            for (var en : KpDuels.KITS.entrySet()) {
++                int games = stat(u, "duels." + en.getKey() + ".games");
++                int w = stat(u, "duels." + en.getKey() + ".wins"), l = stat(u, "duels." + en.getKey() + ".losses");
++                if (games + w + l == 0) continue;
++                int elo = kp.duels.elo(u, en.getKey());
++                ladders.add(new String[]{String.valueOf(elo), "&8• " + en.getValue().name() + " &e" + elo + " " + KpDuels.tier(elo, games) + " &7" + w + "W " + l + "L"});
++            }
++            ladders.sort((x, y) -> Integer.parseInt(y[0]) - Integer.parseInt(x[0]));
++            for (int i = 0; i < Math.min(6, ladders.size()); i++) duel.add(ladders.get(i)[1]);
++            if (ladders.isEmpty()) duel.add("&8No duels yet. &7/queue &8to play.");
++            int fk = stat(u, "ffa.kills"), fd = stat(u, "ffa.deaths");
++            duel.add("&7FFA: &a" + fk + " &7kills, &c" + fd + " &7deaths");
++            int cups = stat(u, "cup-wins");
++            if (cups > 0) duel.add("&6Practice Cup wins: &f" + cups);
++        }
++        m.set(22, named(Material.DIAMOND_SWORD, 1, "&b&lPractice & Duels", duel.toArray(new String[0])), null);
++        List<String> h = new ArrayList<>();
++        int[] hs = hcf.progress == null ? null : hcf.progress.stats.get(u);
++        if (hs != null) {
++            h.add("&7Kills: &a" + hs[0] + " &8• &7Deaths: &c" + hs[1]);
++            h.add("&7KDR: &f" + KitPvp.kdr(hs[0], hs[1]) + " &8• &7Best streak: &e" + hs[3]);
++        } else h.add("&8No HCF stats this map.");
++        Player online = Bukkit.getPlayer(u);
++        if (online != null && hcf.team(online) != null) h.add("&7Team: &f" + hcf.team(online).name);
++        m.set(24, named(Material.DIAMOND_CHESTPLATE, 1, "&4&lHCF", h.toArray(new String[0])), null);
++        m.set(38, named(Material.GOLDEN_APPLE, 1, "&a&lAchievements", "&7" + ach.count(u) + " of " + KpAchievements.ALL.size() + " unlocked", "&eClick to see them all"), () -> ach.open(viewer, u, 0));
++        m.set(40, named(Material.NAME_TAG, 1, "&e&lTitles", "&7Wear a title you've unlocked.", "&eClick to choose"), viewer.getUniqueId().equals(u) ? () -> ach.openTitles(viewer) : null);
++        m.set(42, named(Material.OAK_SIGN, 1, "&6&lLeaderboards", "&7Kills, KDR, streaks, combos, assists,", "&7duel wins, FFA kills and playtime.", "&eClick to open"), () -> openBoards(viewer, "kdr"));
++        if (viewer.getUniqueId().equals(u)) {
++            m.set(46, named(Material.COMPARATOR, 1, "&7Settings", "&eClick to open"), () -> openSettings(viewer));
++            m.set(52, named(Material.WRITABLE_BOOK, 1, "&b&lWeekly quests", "&eClick to open"), () -> weekly.open(viewer));
++        }
++        m.set(49, named(Material.BARRIER, 1, "&cClose"), viewer::closeInventory);
++        viewer.openInventory(m.inv);
++    }
++
++    static String hm(long minutes) {
++        return minutes >= 60 ? minutes / 60 + "h " + minutes % 60 + "m" : minutes + "m";
++    }
++
++    // ================================================================ leaderboards
++
++    record Board(String id, String title, Material icon) {}
++
++    static final List<Board> BOARDS = List.of(new Board("kills", "&cTop kills", Material.DIAMOND_SWORD), new Board("kdr", "&fTop KDR &8(50+ kills)", Material.IRON_SWORD),
++            new Board("best", "&6Best streaks", Material.BLAZE_POWDER), new Board("combo", "&eBest combos", Material.FEATHER), new Board("assists", "&aTop assists", Material.LEAD),
++            new Board("duels.wins", "&bDuel wins", Material.GOLDEN_SWORD), new Board("ffa.kills", "&5FFA kills", Material.SPLASH_POTION), new Board("playtime", "&dKitPvP playtime", Material.CLOCK),
++            new Board("achievements", "&aMost achievements", Material.GOLDEN_APPLE));
++
++    record Row(UUID u, String name, double v) {}
++
++    List<Row> rows(String what) {
++        List<Row> out = new ArrayList<>();
++        ConfigurationSection pl = kp.statsFile().getConfigurationSection("players");
++        Set<String> ids = new HashSet<>();
++        if (pl != null) ids.addAll(pl.getKeys(false));
++        ConfigurationSection mine = data.getConfigurationSection("players");
++        if (mine != null && (what.equals("playtime") || what.equals("achievements"))) ids.addAll(mine.getKeys(false));
++        for (String id : ids) {
++            UUID u;
++            try {
++                u = UUID.fromString(id);
++            } catch (IllegalArgumentException e) {
++                continue;
++            }
++            double v = switch (what) {
++                case "kdr" -> {
++                    int k = stat(u, "kills"), d = stat(u, "deaths");
++                    yield k < 50 ? 0 : k / (double) Math.max(1, d);
++                }
++                case "playtime" -> kpMinutes(u);
++                case "achievements" -> ach.count(u);
++                default -> stat(u, what);
++            };
++            if (v > 0) out.add(new Row(u, nameOf(u), v));
++        }
++        out.sort((a, b) -> Double.compare(b.v(), a.v()));
++        return out;
++    }
++
++    String fmt(String what, double v) {
++        return switch (what) {
++            case "kdr" -> String.format(Locale.ROOT, "%.2f", v);
++            case "playtime" -> hm((long) v);
++            default -> String.valueOf((long) v);
++        };
++    }
++
++    void openBoards(Player p, String sel) {
++        Menu m = new Menu(54, "&8Leaderboards");
++        frame(m);
++        int[] slots = {10, 11, 12, 13, 14, 15, 16, 19, 20};
++        Board cur = BOARDS.get(0);
++        for (int i = 0; i < BOARDS.size(); i++) {
++            Board b = BOARDS.get(i);
++            if (b.id().equals(sel)) cur = b;
++            m.set(slots[i], named(b.id().equals(sel) ? Material.LIME_DYE : b.icon(), 1, b.title(), b.id().equals(sel) ? "&aShowing" : "&eClick to show"), () -> openBoards(p, b.id()));
++        }
++        List<Row> rows = rows(cur.id());
++        List<String> lines = new ArrayList<>();
++        int mine = -1;
++        for (int i = 0; i < rows.size(); i++) {
++            if (rows.get(i).u().equals(p.getUniqueId())) mine = i;
++            if (i < 10) lines.add("&8#" + (i + 1) + " &f" + rows.get(i).name() + " &7" + fmt(cur.id(), rows.get(i).v()));
++        }
++        if (lines.isEmpty()) lines.add("&7Nobody yet. Be the first!");
++        lines.add("");
++        lines.add(mine >= 0 ? "&7You: &e#" + (mine + 1) + " &7(" + fmt(cur.id(), rows.get(mine).v()) + ")" : "&7You're not on this board yet.");
++        m.set(31, named(cur.icon(), 1, cur.title(), lines.toArray(new String[0])), null);
++        m.set(49, named(Material.BARRIER, 1, "&cClose"), p::closeInventory);
++        m.set(45, named(Material.ARROW, 1, "&7Back to your profile"), () -> openProfile(p, p.getUniqueId()));
++        p.openInventory(m.inv);
++    }
++
++    // ================================================================ chat: the worn title
++
++    @EventHandler(priority = EventPriority.NORMAL)
++    public void onChat(io.papermc.paper.event.player.AsyncChatEvent e) {
++        Player p = e.getPlayer();
++        if (!kp.in(p)) return;
++        String t = wornCache.get(p.getUniqueId());
++        if (t == null) return;
++        var tagC = EvadeHCF.c("&8[" + t + "&8] ");
++        io.papermc.paper.chat.ChatRenderer old = e.renderer();
++        e.renderer((src, name, msg, viewer) -> viewer instanceof Player vp && titlesHidden.contains(vp.getUniqueId()) ? old.render(src, name, msg, viewer) : tagC.append(old.render(src, name, msg, viewer)));
++    }
++
++    // ================================================================ hooks called by KitPvp
++
++    /** KitPvp.died(): who gets the kill line. The killer and the victim always do; the rest by their setting. */
++    boolean seesKill(Player viewer, Player killer, Player victim) {
++        return viewer == killer || viewer == victim || wants(viewer, "killmsgs");
++    }
++
++    // ================================================================ commands
++
++    @Override
++    public boolean onCommand(CommandSender s, Command cmd, String label, String[] a) {
++        if (!(s instanceof Player p)) {
++            s.sendMessage("Players only.");
++            return true;
++        }
++        String l = label.toLowerCase(Locale.ROOT);
++        if (l.contains(":")) l = l.substring(l.indexOf(':') + 1);
++        command(p, LABELS.contains(l) ? l : cmd.getName().toLowerCase(Locale.ROOT), a);
++        return true;
++    }
++
++    void command(Player p, String l, String[] a) {
++        switch (l) {
++            case "profile" -> {
++                UUID u = a.length > 0 ? find(a[0]) : p.getUniqueId();
++                if (u == null) EvadeHCF.bad(p, "No KitPvP or Practice profile for " + a[0] + ".");
++                else openProfile(p, u);
++            }
++            case "achievements", "achievement", "ach" -> {
++                UUID u = a.length > 0 ? find(a[0]) : p.getUniqueId();
++                if (u == null) EvadeHCF.bad(p, "Nobody called " + a[0] + " has played KitPvP.");
++                else ach.open(p, u, 0);
++            }
++            case "titles", "title" -> ach.openTitles(p);
++            case "settings", "kpsettings" -> openSettings(p);
++            case "weekly", "kpweekly" -> weekly.open(p);
++            case "kpdaily" -> weekly.openDaily(p);
++            case "kotw", "kitoftheweek" -> EvadeHCF.msg(p, "Kit of the Week: " + KitPvp.KITS.get(weekly.kitOfWeek()).name() + " &7(+" + KpWeekly.KOTW_BONUS + "% coins and XP on kills with it, until Monday).");
++            case "leaderboards", "lb" -> openBoards(p, a.length > 0 ? a[0].toLowerCase(Locale.ROOT) : "kills");
++            case "kpcosmetics" -> shop.open(p);
++            default -> EvadeHCF.msg(p, "&f/profile [name]&7, &f/achievements&7, &f/titles&7, &f/settings&7, &f/weekly&7, &f/kptop&7.");
++        }
++    }
++
++    // ================================================================ menus
++
++    static final class Menu implements InventoryHolder {
++        final Inventory inv;
++        final Map<Integer, Runnable> actions = new HashMap<>();
++
++        Menu(int size, String title) {
++            inv = Bukkit.createInventory(this, size, EvadeHCF.c(title));
++        }
++
++        void set(int slot, ItemStack it, Runnable r) {
++            inv.setItem(slot, it);
++            if (r != null) actions.put(slot, r);
++            else actions.remove(slot);
++        }
++
++        @Override
++        public Inventory getInventory() {
++            return inv;
++        }
++    }
++
++    static void frame(Menu m) {
++        int size = m.inv.getSize();
++        for (int i = 0; i < size; i++) {
++            int row = i / 9, col = i % 9;
++            if (row == 0 || row == size / 9 - 1 || col == 0 || col == 8)
++                m.inv.setItem(i, named((row + col) % 2 == 0 ? Material.RED_STAINED_GLASS_PANE : Material.BLACK_STAINED_GLASS_PANE, 1, " "));
++        }
++    }
++
++    static ItemStack named(Material mat, int n, String name, String... lore) {
++        return dress(new ItemStack(mat, Math.max(1, Math.min(64, n))), name, lore);
++    }
++
++    static ItemStack dress(ItemStack it, String name, String... lore) {
++        ItemMeta im = it.getItemMeta();
++        im.displayName(EvadeHCF.c(name).decoration(net.kyori.adventure.text.format.TextDecoration.ITALIC, false));
++        List<net.kyori.adventure.text.Component> l = new ArrayList<>();
++        for (String s : lore) l.add(EvadeHCF.c(s).decoration(net.kyori.adventure.text.format.TextDecoration.ITALIC, false));
++        im.lore(l);
++        im.addItemFlags(ItemFlag.values());
++        it.setItemMeta(im);
++        return it;
++    }
++
++    @EventHandler(priority = EventPriority.HIGHEST)
++    public void onClick(InventoryClickEvent e) {
++        if (!(e.getInventory().getHolder() instanceof Menu m)) return;
++        e.setCancelled(true);
++        if (e.getClickedInventory() != e.getView().getTopInventory()) return;
++        Runnable r = m.actions.get(e.getRawSlot());
++        if (r != null) r.run();
++    }
++
++    @EventHandler(priority = EventPriority.HIGHEST)
++    public void onDrag(InventoryDragEvent e) {
++        if (e.getInventory().getHolder() instanceof Menu) e.setCancelled(true);
++    }
++}
+diff -ruN a/com/evaderaid/hcf/KpWeekly.java b/com/evaderaid/hcf/KpWeekly.java
+--- a/com/evaderaid/hcf/KpWeekly.java	1970-01-01 00:00:00.000000000 +0000
++++ b/com/evaderaid/hcf/KpWeekly.java	2026-12-15 03:38:22.538070289 +0000
+@@ -0,0 +1,234 @@
++package com.evaderaid.hcf;
++
++import org.bukkit.Bukkit;
++import org.bukkit.Material;
++import org.bukkit.Sound;
++import org.bukkit.entity.Player;
++import org.bukkit.event.EventHandler;
++import org.bukkit.event.Listener;
++import org.bukkit.event.player.PlayerChangedWorldEvent;
++import org.bukkit.event.player.PlayerJoinEvent;
++
++import java.time.DayOfWeek;
++import java.time.LocalDate;
++import java.time.ZoneId;
++import java.time.temporal.ChronoUnit;
++import java.util.*;
++
++/**
++ * The weekly side of KitPvP (guide 3.2 "daily and weekly quests", 13 "daily login key"; plan X16):
++ * - Weekly quests: three bigger goals each week (Monday 00:00 ET), counted from the stats KitPvP and Practice already
++ *   keep, so nothing new is hooked into a fight. Each pays 150 coins and a Rare key, all three an Epic key.
++ * - Kit of the Week: one of the seven KitPvP kits gives +25% coins and XP on kills, rotating every Monday.
++ * - KitPvP login streak: the first visit to KitPvP each day (ET) gives 20 coins, +5 a day in a row up to 60;
++ *   every 7th day in a row adds a Rare key and every 30th an Epic key. Miss a day and it starts again.
++ */
++final class KpWeekly implements Listener {
++    static final ZoneId ET = ZoneId.of("America/New_York");
++    static final int KOTW_BONUS = 25;
++    private static final LocalDate EPOCH_MONDAY = LocalDate.of(2026, 1, 5);
++
++    /** stat: a kitpvp.yml key, or "xp" (KitPvP XP) or "kpmins" (minutes in KitPvP). */
++    record WQ(String id, String stat, int goal, String text, Material icon) {}
++
++    static final List<WQ> POOL = List.of(
++            new WQ("kills60", "kills", 60, "Get 60 KitPvP kills", Material.IRON_SWORD),
++            new WQ("kills100", "kills", 100, "Get 100 KitPvP kills", Material.DIAMOND_SWORD),
++            new WQ("assists25", "assists", 25, "Get 25 assists", Material.LEAD),
++            new WQ("duels10", "duels.wins", 10, "Win 10 duels", Material.GOLDEN_SWORD),
++            new WQ("duels20", "duels.wins", 20, "Win 20 duels", Material.GOLDEN_SWORD),
++            new WQ("ffa30", "ffa.kills", 30, "Get 30 kills in Practice FFA", Material.SPLASH_POTION),
++            new WQ("xp2500", "xp", 2500, "Earn 2,500 KitPvP XP", Material.EXPERIENCE_BOTTLE),
++            new WQ("time180", "kpmins", 180, "Play 3 hours of KitPvP", Material.CLOCK));
++
++    private final KpPlus pl;
++
++    KpWeekly(KpPlus pl) {
++        this.pl = pl;
++    }
++
++    static LocalDate today() {
++        return LocalDate.now(ET);
++    }
++
++    static LocalDate monday() {
++        return today().with(DayOfWeek.MONDAY);
++    }
++
++    static String weekId() {
++        return monday().toString();
++    }
++
++    /** This week's three quests: one per stat, picked by the week so everyone gets the same three. */
++    static List<WQ> quests() {
++        Random r = new Random(monday().toEpochDay() * 6151L);
++        List<WQ> pool = new ArrayList<>(POOL);
++        Collections.shuffle(pool, r);
++        List<WQ> out = new ArrayList<>();
++        Set<String> seen = new HashSet<>();
++        for (WQ q : pool) {
++            if (seen.add(q.stat())) out.add(q);
++            if (out.size() == 3) break;
++        }
++        return out;
++    }
++
++    /** The Kit of the Week, by weeks since a fixed Monday, so it walks through every kit in turn. */
++    String kitOfWeek() {
++        List<String> ids = new ArrayList<>(KitPvp.KITS.keySet());
++        String forced = pl.hcf.getConfig().getString("kitpvp-plus.kit-of-the-week", "");
++        if (forced != null && ids.contains(forced)) return forced;
++        long w = ChronoUnit.WEEKS.between(EPOCH_MONDAY, monday());
++        return ids.get((int) Math.floorMod(w, ids.size()));
++    }
++
++    /** KpExtras.onKill: the extra percent of coins and XP for this kill (Kit of the Week). */
++    int bonusPct(Player killer) {
++        if (!pl.hcf.getConfig().getBoolean("kitpvp-plus.kit-of-the-week-enabled", true)) return 0;
++        String kit = pl.kp.kitOf(killer);
++        return kit != null && kit.equals(kitOfWeek()) ? KOTW_BONUS : 0;
++    }
++
++    private long value(UUID u, String stat) {
++        return switch (stat) {
++            case "xp" -> pl.ex.xp(u);
++            case "kpmins" -> pl.kpMinutes(u);
++            default -> pl.stat(u, stat);
++        };
++    }
++
++    private String wk(UUID u, String rest) {
++        return pl.k(u, "weekly." + weekId() + "." + rest);
++    }
++
++    long progress(UUID u, WQ q) {
++        if (!pl.data.contains(wk(u, "base." + q.stat()))) return 0;
++        return Math.max(0, value(u, q.stat()) - pl.data.getLong(wk(u, "base." + q.stat())));
++    }
++
++    /** Called every 10 s by KpPlus for players in KitPvP or the hub. */
++    void check(Player p) {
++        UUID u = p.getUniqueId();
++        List<WQ> qs = quests();
++        if (!pl.data.contains(pl.k(u, "weekly." + weekId()))) {
++            pl.data.set(pl.k(u, "weekly"), null); // drop old weeks
++            for (WQ q : qs) pl.data.set(wk(u, "base." + q.stat()), value(u, q.stat()));
++            pl.save();
++            return;
++        }
++        boolean any = false;
++        for (WQ q : qs) {
++            if (!pl.data.contains(wk(u, "base." + q.stat()))) pl.data.set(wk(u, "base." + q.stat()), value(u, q.stat()));
++            if (pl.data.getBoolean(wk(u, "done." + q.id()), false) || progress(u, q) < q.goal()) continue;
++            pl.data.set(wk(u, "done." + q.id()), true);
++            pl.ex.addCoins(u, 150);
++            pl.ex.giveKey(u, KpExtras.Key.RARE, 1);
++            any = true;
++            p.playSound(p.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 0.7f, 1.1f);
++            EvadeHCF.msg(p, "&b&lWeekly quest done: &f" + q.text() + " &7(+150 coins, Rare Key)");
++            boolean all = true;
++            for (WQ o : qs) if (!pl.data.getBoolean(wk(u, "done." + o.id()), false)) all = false;
++            if (all) {
++                pl.ex.giveKey(u, KpExtras.Key.EPIC, 1);
++                EvadeHCF.msg(p, "&6&lAll weekly quests done! &7Bonus: an &5&lEpic Key&7. New ones on Monday.");
++            }
++        }
++        if (any) {
++            pl.ex.save();
++            pl.save();
++        }
++    }
++
++    void open(Player p) {
++        UUID u = p.getUniqueId();
++        check(p);
++        KpPlus.Menu m = new KpPlus.Menu(45, "&8Weekly quests");
++        KpPlus.frame(m);
++        long days = ChronoUnit.DAYS.between(today(), monday().plusWeeks(1));
++        m.set(4, KpPlus.named(Material.WRITABLE_BOOK, 1, "&b&lWeekly quests", "&7Three bigger goals, new every Monday (ET).", "&7Each: &e150 coins &7+ &9Rare Key&7. All three: &5Epic Key&7.",
++                "&7New quests in &f" + days + " day" + (days == 1 ? "" : "s") + "&7."), null);
++        int[] slots = {20, 22, 24};
++        List<WQ> qs = quests();
++        for (int i = 0; i < qs.size(); i++) {
++            WQ q = qs.get(i);
++            long have = Math.min(q.goal(), progress(u, q));
++            boolean done = pl.data.getBoolean(wk(u, "done." + q.id()), false);
++            m.set(slots[i], KpPlus.named(done ? Material.LIME_DYE : q.icon(), 1, (done ? "&a&l✔ " : "&b&l") + q.text(),
++                    KpAchievements.bar(have, q.goal()) + " &7" + have + "/" + q.goal(), "&7Counts from when you first played this week."), null);
++        }
++        String kit = kitOfWeek();
++        m.set(31, KpPlus.named(KitPvp.KITS.get(kit).icon(), 1, "&6&lKit of the Week: " + KitPvp.KITS.get(kit).name(), "&7Kills with it give &e+" + KOTW_BONUS + "% &7coins and XP.", "&7A new kit every Monday."), null);
++        m.set(40, KpPlus.named(Material.BARRIER, 1, "&cClose"), p::closeInventory);
++        p.openInventory(m.inv);
++    }
++
++    // ================================================================ login streak
++
++    @EventHandler
++    public void onWorld(PlayerChangedWorldEvent e) {
++        if (KitPvp.WORLD.equals(e.getPlayer().getWorld().getName())) later(e.getPlayer());
++    }
++
++    @EventHandler
++    public void onJoin(PlayerJoinEvent e) {
++        later(e.getPlayer());
++    }
++
++    private void later(Player p) {
++        Bukkit.getScheduler().runTaskLater(pl.hcf, () -> {
++            if (p.isOnline() && KitPvp.WORLD.equals(p.getWorld().getName())) login(p);
++        }, 60L);
++    }
++
++    void login(Player p) {
++        if (!pl.hcf.getConfig().getBoolean("kitpvp-plus.login-streak", true)) return;
++        UUID u = p.getUniqueId();
++        String last = pl.data.getString(pl.k(u, "login.last"));
++        LocalDate t = today();
++        if (t.toString().equals(last)) return;
++        int streak = last != null && LocalDate.parse(last).plusDays(1).equals(t) ? pl.data.getInt(pl.k(u, "login.streak"), 0) + 1 : 1;
++        int coins = 20 + 5 * Math.min(streak - 1, 8);
++        pl.data.set(pl.k(u, "login.last"), t.toString());
++        pl.data.set(pl.k(u, "login.streak"), streak);
++        pl.data.set(pl.k(u, "login.best"), Math.max(streak, pl.data.getInt(pl.k(u, "login.best"), 0)));
++        pl.ex.addCoins(u, coins);
++        StringBuilder extra = new StringBuilder();
++        if (streak % 30 == 0) {
++            pl.ex.giveKey(u, KpExtras.Key.EPIC, 1);
++            extra.append(" &7and an &5&lEpic Key");
++        } else if (streak % 7 == 0) {
++            pl.ex.giveKey(u, KpExtras.Key.RARE, 1);
++            extra.append(" &7and a &9&lRare Key");
++        }
++        pl.ex.save();
++        pl.save();
++        p.playSound(p.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.8f, 1.5f);
++        if (pl.wants(p, "login") || extra.length() > 0)
++            EvadeHCF.msg(p, "&d&lDaily reward: &e+" + coins + " coins" + extra + " &8(day " + streak + " in a row, &f/kpdaily&8)");
++        EvadeHCF.msg(p, "Kit of the Week: " + KitPvp.KITS.get(kitOfWeek()).name() + " &7(+" + KOTW_BONUS + "% coins and XP). Weekly quests: &f/weekly");
++    }
++
++    void openDaily(Player p) {
++        UUID u = p.getUniqueId();
++        int streak = pl.data.getInt(pl.k(u, "login.streak"), 0);
++        String last = pl.data.getString(pl.k(u, "login.last"));
++        boolean alive = last != null && !LocalDate.parse(last).plusDays(1).isBefore(today());
++        if (!alive) streak = 0;
++        KpPlus.Menu m = new KpPlus.Menu(36, "&8KitPvP daily reward");
++        KpPlus.frame(m);
++        m.set(4, KpPlus.named(Material.CLOCK, 1, "&d&lDay " + streak + " in a row", "&7Your first visit to KitPvP each day pays out.", "&7Best streak: &f" + pl.data.getInt(pl.k(u, "login.best"), 0),
++                today().toString().equals(last) ? "&aToday's reward: claimed" : "&eToday's reward: waiting (join KitPvP)"), null);
++        int base = streak - ((streak - 1) % 7 + 7) % 7; // first day of this 7-day row
++        if (streak == 0) base = 1;
++        for (int i = 0; i < 7; i++) {
++            int day = base + i;
++            int c = 20 + 5 * Math.min(day - 1, 8);
++            String key = day % 30 == 0 ? "&5Epic Key" : day % 7 == 0 ? "&9Rare Key" : null;
++            boolean got = day <= streak;
++            m.set(19 + i, KpPlus.named(got ? Material.LIME_STAINED_GLASS_PANE : key != null ? Material.TRIPWIRE_HOOK : Material.PAPER, Math.min(64, day), (got ? "&a" : "&f") + "Day " + day,
++                    "&e" + c + " coins" + (key != null ? " &7+ " + key : ""), got ? "&aClaimed" : "&7Coming up"), null);
++        }
++        m.set(31, KpPlus.named(Material.BARRIER, 1, "&cClose"), p::closeInventory);
++        p.openInventory(m.inv);
++    }
++}
+diff -ruN a/plugin.yml b/plugin.yml
+--- a/plugin.yml	2026-12-15 03:38:22.536450589 +0000
++++ b/plugin.yml	2026-12-15 03:38:22.541087951 +0000
+@@ -215,6 +215,22 @@
+     description: Faction tournament
+     aliases: [tourney]
+     usage: /tournament [join|leave|status]
++  profile:
++    description: Your KitPvP, Practice and HCF profile
++  achievements:
++    description: KitPvP and Practice achievements
++    aliases: [ach]
++  titles:
++    description: Wear a title you have earned
++  settings:
++    description: What KitPvP and Practice show you
++    aliases: [kpsettings]
++  kpweekly:
++    description: Weekly quests, Kit of the Week and the KitPvP daily reward
++    aliases: [weekly, kpdaily, kotw]
++  leaderboards:
++    description: KitPvP and Practice leaderboards
++    aliases: [lb]
+ permissions:
+   evadehcf.admin:
+     description: HCF staff tools and bypass

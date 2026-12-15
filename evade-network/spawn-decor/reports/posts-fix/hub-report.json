@@ -1,0 +1,33 @@
+{
+ "removed_posts": 4,
+ "removed_blocks": 22,
+ "new_posts": 0,
+ "dbg": {
+  "walk": 156,
+  "unprot": 61,
+  "clear": 57,
+  "edge1": 20,
+  "road": 17,
+  "straight": 11
+ },
+ "seg_lengths": [
+  6,
+  4
+ ],
+ "posts": [],
+ "posts_with_partner_across": 0,
+ "posts_not_on_edge": 0,
+ "patch": {
+  "world_min_corner": [
+   47,
+   82,
+   -15
+  ],
+  "size": [
+   47,
+   39,
+   25
+  ],
+  "changed_blocks": 22
+ }
+}

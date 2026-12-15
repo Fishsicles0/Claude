@@ -1,0 +1,73 @@
+{
+ "name": "rush_lane",
+ "size": [
+  25,
+  40,
+  29
+ ],
+ "teams": {
+  "red": {
+   "spawn": [
+    0,
+    0,
+    -7
+   ],
+   "bed_foot": [
+    0,
+    0,
+    -12
+   ],
+   "bed_head": [
+    0,
+    0,
+    -13
+   ]
+  },
+  "blue": {
+   "spawn": [
+    0,
+    0,
+    7
+   ],
+   "bed_foot": [
+    0,
+    0,
+    12
+   ],
+   "bed_head": [
+    0,
+    0,
+    13
+   ]
+  }
+ },
+ "build_limit_above_floor": 10,
+ "void_y_offset": -10,
+ "break_only_placed_blocks": true,
+ "spawns": [
+  {
+   "offset": [
+    0,
+    0,
+    -7
+   ],
+   "yaw": 0
+  },
+  {
+   "offset": [
+    0,
+    0,
+    7
+   ],
+   "yaw": 180
+  }
+ ],
+ "modes": [
+  "mlg_rush",
+  "pearl_fight",
+  "stick_fight"
+ ],
+ "notes": "Short void gap between the two bed platforms; players bridge across.",
+ "blocks": 3087,
+ "paste_point": "arena centre, first air block above the floor (WorldEdit offset is stored in the schematic)"
+}

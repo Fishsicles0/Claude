@@ -1,0 +1,72 @@
+{
+ "name": "sky_islands",
+ "size": [
+  25,
+  40,
+  43
+ ],
+ "teams": {
+  "red": {
+   "spawn": [
+    0,
+    0,
+    -14
+   ],
+   "bed_foot": [
+    0,
+    0,
+    -19
+   ],
+   "bed_head": [
+    0,
+    0,
+    -20
+   ]
+  },
+  "blue": {
+   "spawn": [
+    0,
+    0,
+    14
+   ],
+   "bed_foot": [
+    0,
+    0,
+    19
+   ],
+   "bed_head": [
+    0,
+    0,
+    20
+   ]
+  }
+ },
+ "build_limit_above_floor": 10,
+ "void_y_offset": -10,
+ "break_only_placed_blocks": true,
+ "spawns": [
+  {
+   "offset": [
+    0,
+    0,
+    -14
+   ],
+   "yaw": 0
+  },
+  {
+   "offset": [
+    0,
+    0,
+    14
+   ],
+   "yaw": 180
+  }
+ ],
+ "modes": [
+  "bedfight",
+  "fireball_fight"
+ ],
+ "notes": "Plugin builds each bed shell (wool + end stone) at match start so it resets cleanly.",
+ "blocks": 4149,
+ "paste_point": "arena centre, first air block above the floor (WorldEdit offset is stored in the schematic)"
+}

@@ -1,0 +1,18 @@
+PASS editor picker lists FFA kits - tank slot 19
+PASS editor shows the Tank kit (sword, gapples on the hotbar)
+PASS layout saved - ᴋɪᴛᴘᴠᴘ » Saved your Tank (FFA) layout.
+FAIL taking Tank uses the saved order - ["iron_sword","fishing_rod"]
+
+[0.3s] T3 <- T3 joined the game
+[0.3s] T3 spawned
+[1.8s] CONSOLE> op T1
+[2.6s] T3 <- ᴋɪᴛᴘᴠᴘ » Welcome to KitPvP. Pick a kit, drop down the hole in the middle and fight. Your HCF items are kept safe. /hcf to go back.
+[6.6s] T3 at (0.5, 65, -20.5) world? overworld
+[8.6s] picker: [[0,"{\"type\":\"compound\",\"value\":{\"italic\":{\"type\":\"byte\",\"value\":0},\"bold\":{\"type\":\"byte\",\"value\":1},\"color\":{\"type\":\"string\",\"value\":\"light_purple\"},\"text\":{\"type\":\"string\",\"value\":\"NoDebuff\"}}}"],[1,"{\"type\":\"compound\",\"value\":{\"italic\":{\"type\":\"byte\",\"value\":0},\"bold\":{\"type\":\"byte\",\"value\":1},\"color\":{\"type\":\"string\",\"value\":\"dark_purple\"},\"text\":{\"type\":\"string\",\"value\":\"Debuff\"}}}"],[2,"{\"type\":\"compound\",\"value\":{\"italic\":{\"type\":\"byte\",\"value\":0},\"bold\":{\"type\":\"byte\",\"value\":1},\"color\":{\"type\":\"string\",\"value\":\"gold\"},\"text\":{\"type\":\"string\",\"value\":\"Soup\"}}}"],[3,"{\"type\":\"compound\",\"value\":{\"italic\":{\"type\":\"byte\",\"value\":0},\"bold\":{\"type\":\"byte\",\"value\":1},\"color\":{\"type\":\"string\",\"value\":\"yellow\"},\"text\":{\"type\":\"s
+[8.6s] ### PASS editor picker lists FFA kits tank slot 19
+[10.1s] editor hotbar: ["iron_sword","golden_apple",null,null,null,null,null,null,null]
+[10.1s] ### PASS editor shows the Tank kit (sword, gapples on the hotbar) 
+[11.3s] T3 <- ᴋɪᴛᴘᴠᴘ » Saved your Tank (FFA) layout.
+[12.5s] ### PASS layout saved ᴋɪᴛᴘᴠᴘ » Saved your Tank (FFA) layout.
+[12.5s] T3 <- ᴋɪᴛᴘᴠᴘ » Pick kits on the spawn island.
+[14.0s] ### FAIL taking Tank uses the saved order ["iron_sword","fishing_rod"]

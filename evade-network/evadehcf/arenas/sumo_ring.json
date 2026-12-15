@@ -1,0 +1,34 @@
+{
+ "name": "sumo_ring",
+ "size": [
+  41,
+  22,
+  41
+ ],
+ "lose_below_offset": -2,
+ "spawns": [
+  {
+   "offset": [
+    -3,
+    0,
+    0
+   ],
+   "yaw": -90.0
+  },
+  {
+   "offset": [
+    3,
+    0,
+    0
+   ],
+   "yaw": 90.0
+  }
+ ],
+ "modes": [
+  "sumo",
+  "boxing"
+ ],
+ "notes": "Corner posts only, no ropes, so knockback is never blocked.",
+ "blocks": 9126,
+ "paste_point": "arena centre, first air block above the floor (WorldEdit offset is stored in the schematic)"
+}

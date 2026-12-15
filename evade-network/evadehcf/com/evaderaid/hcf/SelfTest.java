@@ -1,0 +1,409 @@
+package com.evaderaid.hcf;
+
+import org.bukkit.Bukkit;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.World;
+import org.bukkit.command.CommandSender;
+import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.entity.Entity;
+import org.bukkit.inventory.ItemStack;
+
+import java.util.*;
+
+/** /hcf selftest: checks everything that can be checked without a player and prints PASS/FAIL lines. */
+final class SelfTest {
+    private final EvadeHCF hcf;
+    private int pass, fail;
+    private CommandSender out;
+
+    SelfTest(EvadeHCF hcf) {
+        this.hcf = hcf;
+    }
+
+    private void check(String what, boolean ok, String why) {
+        if (ok) pass++;
+        else fail++;
+        String line = (ok ? "&a[PASS] &7" : "&c[FAIL] &f") + what + (ok || why == null ? "" : " &7- " + why);
+        out.sendMessage(EvadeHCF.c(line));
+        hcf.getLogger().info("SELFTEST " + (ok ? "PASS " : "FAIL ") + what + (ok || why == null ? "" : " - " + why));
+    }
+
+    private void tryCheck(String what, Runnable r) {
+        try {
+            r.run();
+            check(what, true, null);
+        } catch (Throwable t) {
+            check(what, false, t.toString());
+        }
+    }
+
+    private static int minutes(String hm) {
+        String[] p = hm.split(":");
+        return Integer.parseInt(p[0].trim()) * 60 + Integer.parseInt(p[1].trim());
+    }
+
+    private int waits;
+
+    void run(CommandSender s) {
+        World w0 = hcf.world();
+        if (w0 != null) {
+            // entities load a moment after their chunk: wait for them, or empty spawn reads as "NPC missing"
+            Location c0 = hcf.hcfSpawn();
+            boolean ready = true;
+            for (int dx = -7; dx <= 7; dx++)
+                for (int dz = -7; dz <= 7; dz++) {
+                    org.bukkit.Chunk ch = w0.getChunkAt((c0.getBlockX() >> 4) + dx, (c0.getBlockZ() >> 4) + dz);
+                    ch.load(true);
+                    if (!ch.isEntitiesLoaded()) ready = false;
+                }
+            if (!ready && waits++ < 10) {
+                if (waits == 1) EvadeHCF.msg(s, "Loading spawn's NPCs first...");
+                org.bukkit.Bukkit.getScheduler().runTaskLater(hcf, () -> run(s), 20L);
+                return;
+            }
+        }
+        waits = 0;
+        out = s;
+        pass = fail = 0;
+        World w = hcf.world();
+        check("map world loaded", w != null, "no world");
+        if (w == null) return;
+        Location c = hcf.hcfSpawn();
+
+        // ---- classes: every kit's armour must turn you into that class
+        String[] ids = {"archer", "bard", "rogue", "miner", "mage"};
+        for (String id : ids) {
+            Material[] m = SpawnExtras.armour(id); // helmet, chest, legs, boots
+            ItemStack[] worn = {new ItemStack(m[3]), new ItemStack(m[2]), new ItemStack(m[1]), new ItemStack(m[0])};
+            Classes.Kit k = Classes.detect(worn);
+            check("the " + id + " kit armour makes you a " + id, k != null && k.name().equalsIgnoreCase(id), "detected " + k);
+        }
+        ItemStack[] mixed = {new ItemStack(Material.IRON_BOOTS), new ItemStack(Material.LEATHER_LEGGINGS), new ItemStack(Material.IRON_CHESTPLATE), new ItemStack(Material.IRON_HELMET)};
+        check("mixed armour gives no class", Classes.detect(mixed) == null, "got a class");
+        check("diamond armour gives no class", Classes.detect(new ItemStack[]{new ItemStack(Material.DIAMOND_BOOTS), new ItemStack(Material.DIAMOND_LEGGINGS),
+                new ItemStack(Material.DIAMOND_CHESTPLATE), new ItemStack(Material.DIAMOND_HELMET)}) == null, "got a class");
+        check("/class menu lists all 5 classes", SpawnExtras.INFO.length == 5, SpawnExtras.INFO.length + " entries");
+        for (Classes.Kit k : new Classes.Kit[]{Classes.Kit.BARD, Classes.Kit.ARCHER, Classes.Kit.ROGUE, Classes.Kit.MAGE})
+            check("team limit for " + k + " is 1 to " + hcf.roster, hcf.classes.limit(k) >= 1 && hcf.classes.limit(k) <= hcf.roster, "" + hcf.classes.limit(k));
+        check("Miners have no team limit", hcf.classes.limit(Classes.Kit.MINER) < 0, "" + hcf.classes.limit(Classes.Kit.MINER));
+
+        // ---- land protection beyond block break and place
+        check("spawn is fire, frame and mob proof", hcf.landGuard != null && hcf.landGuard.guarded(c), "not guarded");
+        Location wild = null;
+        for (int r = hcf.spawnRadius + 40; r < hcf.spawnRadius + 600 && wild == null; r += 37) {
+            Location l = new Location(w, r, 80, r / 3);
+            if (hcf.inMap(l) && hcf.zone(l) == EvadeHCF.Zone.WILDERNESS) wild = l;
+        }
+        check("the wilderness is not protected", wild != null && !hcf.landGuard.guarded(wild), wild == null ? "no wilderness found" : "guarded");
+        for (Team t : hcf.teams.values())
+            if (!t.claims.isEmpty()) {
+                Team.Claim cl = t.claims.get(0);
+                Location l = new Location(w, (cl.x1() + cl.x2()) / 2 + 0.5, 80, (cl.z1() + cl.z2()) / 2 + 0.5);
+                if (hcf.claimAt(l) == t) check("team land (" + t.name + ") is protected only while not raidable", hcf.landGuard.guarded(l) == !t.raidable(), "dtr " + t.dtr);
+                break;
+            }
+
+        // ---- roads are warzone to the border, 2 chunks wide
+        {
+            org.bukkit.World rw = hcf.world();
+            boolean ok = rw != null && hcf.inWarzone(new Location(rw, 10, 64, -(hcf.borderRadius - 5)))
+                    && hcf.inWarzone(new Location(rw, hcf.borderRadius - 5, 64, -14))
+                    && !hcf.inWarzone(new Location(rw, 40, 64, -(hcf.borderRadius - 5)));
+            check("Roads are warzone out to the border, 2 chunks wide", ok, "road warzone band is wrong");
+        }
+
+        // ---- Lunar Client (Apollo)
+        if (Bukkit.getPluginManager().getPlugin("Apollo-Bukkit") != null)
+            check("Lunar Apollo hooked (waypoints, team view, cooldowns)", hcf.lunar != null, "Apollo is installed but EvadeHCF could not hook it");
+
+        // ---- pearls can't glitch you into blocks
+        Location ground = c.clone().add(0, -1, 0);
+        check("pearling into solid ground is blocked", !ground.getBlock().isPassable() == EvadeHCF.pearlGlitch(ground.clone().add(0, 0.3, 0)), ground.getBlock().getType().name());
+        check("pearling onto open ground is allowed", !EvadeHCF.pearlGlitch(c), c.getBlock().getType().name());
+
+        // ---- no farming kills or bounties off ex-teammates
+        UUID ua = UUID.randomUUID(), ub = UUID.randomUUID(), uc = UUID.randomUUID();
+        Team fake = new Team("selftest_" + ua.toString().substring(0, 6), "selftest", ua);
+        hcf.noteLeft(ua, fake);
+        hcf.noteLeft(ub, fake);
+        check("players who left the same team today count as teammates", hcf.recentMates(ua, ub), "not linked");
+        check("strangers don't count as teammates", !hcf.recentMates(ua, uc), "linked");
+
+        // ---- spawn: everything that should stand around spawn
+        Map<String, Integer> tags = new HashMap<>();
+        int sweep = hcf.spawnRadius + 8;
+        for (Entity e : w.getNearbyEntities(c, sweep, 60, sweep)) for (String t : e.getScoreboardTags()) tags.merge(t, 1, Integer::sum);
+        for (String id : ids) check("class NPC: " + id, tags.containsKey(SpawnExtras.KIT + id), "missing (run /hcf npcs)");
+        for (String t : new String[]{"common", "rare", "legendary"}) check("crate: " + t, tags.containsKey(SpawnExtras.CRATE + t), "missing (run /hcf npcs)");
+        for (String t : new String[]{"blackmarket", "blacksmith", "keymaster"})
+            check("spawn shop NPC: " + t, tags.containsKey(SpawnShops.SHOP + t), "missing (run /hcf npcs)");
+        for (String b : new String[]{"title", "ftop", "kills", "events", "tips", "duels", "parkour", "bounties"}) check("board: " + b, tags.containsKey(SpawnShow.BOARD + b), "missing (run /hcf npcs)");
+        for (int i = 0; i < 3; i++) check("podium #" + (i + 1), tags.containsKey(SpawnShow.STATUE + "_spot_" + i), "missing (run /hcf npcs)");
+        check("guide NPCs", tags.keySet().stream().anyMatch(t -> t.startsWith(Guide.NPC)), "missing (run /hcf npcs)");
+        tryCheck("boards refresh", () -> hcf.spawnShow.refresh());
+
+        // ---- spawn layout: nothing buried, doubled up, or outside the safezone
+        List<Entity> placed = new ArrayList<>();
+        for (Entity e : w.getNearbyEntities(c, sweep, 60, sweep))
+            if (e.getScoreboardTags().stream().anyMatch(t -> t.startsWith(Guide.NPC) || t.startsWith(SpawnExtras.KIT) || t.startsWith(SpawnShops.SHOP)
+                    || t.startsWith(SpawnExtras.CRATE) || t.startsWith(SpawnShow.BOARD))) placed.add(e);
+        int outside = 0, buried = 0, stacked = 0;
+        Map<String, Integer> dupes = new HashMap<>();
+        for (Entity e : placed) {
+            if (hcf.zone(e.getLocation()) != EvadeHCF.Zone.SAFEZONE) outside++;
+            boolean npc = e instanceof org.bukkit.entity.LivingEntity;
+            if (npc && (e.getLocation().getBlock().getType().isSolid() || e.getLocation().clone().add(0, 1, 0).getBlock().getType().isSolid())) buried++;
+            for (String t : e.getScoreboardTags()) if (t.startsWith("hcf_")) dupes.merge(t, 1, Integer::sum);
+            if (npc) for (Entity o : placed)
+                if (o != e && o instanceof org.bukkit.entity.LivingEntity && o.getLocation().distanceSquared(e.getLocation()) < 0.5) stacked++;
+        }
+        check("every spawn NPC, crate and board is in the safezone", outside == 0, outside + " outside");
+        check("no NPC is stuck inside a block", buried == 0, buried + " buried");
+        check("no two NPCs stand on the same spot", stacked == 0, (stacked / 2) + " pairs");
+        List<String> doubled = new ArrayList<>();
+        dupes.forEach((t, n) -> {
+            if (n > 1 && !t.equals(Guide.TAG) && !t.equals(SpawnShow.STATUE) && !t.equals("hcf_board")) doubled.add(t + " x" + n);
+        });
+        check("nothing at spawn was placed twice", doubled.isEmpty(), String.join(", ", doubled));
+
+        // ---- spawn areas: spread out over the whole spawn, each in the safezone
+        Location plaza = hcf.districts.center("plaza");
+        double farthest = 0;
+        for (SpawnDistricts.Area ar : SpawnDistricts.AREAS) {
+            Location ac = hcf.districts.center(ar.id());
+            check("area " + ar.id() + " is inside spawn", hcf.zone(ac) == EvadeHCF.Zone.SAFEZONE, ac.getBlockX() + "," + ac.getBlockZ());
+            if (!ar.id().equals("plaza") && !ar.id().equals("duels")) { // the Duel Arena is under the plaza on purpose
+                double dist = Math.hypot(ac.getX() - plaza.getX(), ac.getZ() - plaza.getZ());
+                farthest = Math.max(farthest, dist);
+                check("area " + ar.id() + " is away from the plaza (20+ blocks)", dist >= 20, Math.round(dist) + " blocks");
+            }
+        }
+        check("spawn is used out to 60+ blocks", farthest >= 60, Math.round(farthest) + " blocks");
+        int npcsNearMiddle = 0;
+        for (Entity e : placed) if (e instanceof org.bukkit.entity.LivingEntity && e.getLocation().distance(plaza) < 15) npcsNearMiddle++;
+        check("the plaza is not crowded (at most 4 NPCs)", npcsNearMiddle <= 4, npcsNearMiddle + " NPCs");
+        long signs = w.getNearbyEntities(c, sweep, 60, sweep).stream().filter(e -> e.getScoreboardTags().contains(SpawnDistricts.SIGN)).count();
+        check("area signs and signposts are up", signs >= 15, signs + " signs");
+        for (SpawnDistricts.Area ar : SpawnDistricts.AREAS) {
+            Location to = hcf.districts.dest(ar.id());
+            boolean stand = to.clone().add(0, -1, 0).getBlock().getType().isSolid() && !to.getBlock().getType().isSolid()
+                    && !to.clone().add(0, 1, 0).getBlock().getType().isSolid();
+            check("/places " + ar.id() + " lands you somewhere safe", stand && hcf.zone(to) == EvadeHCF.Zone.SAFEZONE && !hcf.districts.inArena(to),
+                    to.getBlockX() + "," + to.getBlockY() + "," + to.getBlockZ());
+        }
+        check("Duel Arena is built", hcf.districts.arenaBuilt(), "run /hcf npcs");
+        check("Duel Arena is inside spawn", hcf.zone(hcf.districts.center("duels")) == EvadeHCF.Zone.SAFEZONE, null);
+        String pk = hcf.districts.parkourProblem();
+        check("every Parkour Tower jump is makeable", pk == null, pk);
+        if (hcf.kitpvp != null && hcf.kitpvp.duels != null) {
+            String w2 = hcf.kitpvp.duels.wing2Problem();
+            check("KitPvP duel arenas: the second wing and all Evade courts are in", w2 == null, w2);
+        }
+        org.bukkit.World lobby = Bukkit.getWorld("lobby");
+        if (lobby != null) {
+            long prac = lobby.getEntities().stream().filter(e -> e.getScoreboardTags().stream().anyMatch(t -> t.endsWith("_practice"))).count();
+            check("the hub has no Practice NPC (Practice is part of KitPvP)", prac == 0, prac + " left");
+        }
+        check("KitPvP bounties and prestige are running", hcf.kitpvp != null && hcf.kitpvp.bounty != null && hcf.kitpvp.prestige != null, "not started");
+        check("a 5-kill streak is worth 25 coins and the bounty caps at 200", KpBounty.valueFor(5) == 25 && KpBounty.valueFor(4) == 0 && KpBounty.valueFor(99) == 200, "wrong values");
+        check("prestige I starts at level 100 and stops at V", KpPrestige.starsFor(KpPrestige.CLIMB - 1) == 0 && KpPrestige.starsFor(KpPrestige.CLIMB) == 1 && KpPrestige.starsFor(KpPrestige.CLIMB * 50) == 5, "wrong stars");
+        check("claim intrusion alerts and /hcf lag are running", hcf.alerts != null, "not started");
+        {
+            java.io.File tf = new java.io.File(hcf.getDataFolder(), "selftest-safestore.yml");
+            boolean ok = SafeStore.write(hcf, tf, "a: 1\n") && SafeStore.write(hcf, tf, "a: 2\n")
+                    && org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(tf).getInt("a") == 2 && !new java.io.File(tf.getPath() + ".tmp").exists();
+            for (String sfx : new String[]{"", ".bak1", ".bak2", ".bak3"}) new java.io.File(tf.getPath() + sfx).delete();
+            check("SafeStore writes atomically (tmp, move, backup) and reads back", ok, "write or read-back failed: " + SafeStore.stats());
+        }
+        if (hcf.districts != null) check("HCF duels are off and point at KitPvP (John, Dec 15)", !hcf.districts.hcfDuels(), "duels.hcf-enabled is true");
+        if (hcf.kitpvp != null) check("KitPvP map matches kitpvp.map", hcf.kitpvp.mapName().equals(hcf.getConfig().getString("kitpvp.map", "agora").toLowerCase(java.util.Locale.ROOT)), "built " + hcf.kitpvp.mapName());
+        check("staff tools (vanish, invsee, ecsee, alts, replay, ct, energy) are wired", hcf.staffTools != null
+                && java.util.stream.Stream.of("vanish", "invsee", "ecsee", "alts", "replay", "combattag", "energy", "lookup").allMatch(n -> hcf.getCommand(n) != null && hcf.getCommand(n).getExecutor() == hcf.staffTools), "a command is missing");
+        org.bukkit.World nw = Bukkit.getWorld(hcf.worldName + "_nether");
+        if (nw != null && hcf.dims())
+            check("the Nether has a safezone at 0,0 and a warzone out to 100, and is plain wilderness past that",
+                    hcf.inSafezone(new Location(nw, 10, 64, -10)) && hcf.inWarzone(new Location(nw, 80, 64, 0)) && !hcf.inWarzone(new Location(nw, 300, 64, 0)) && !hcf.inSafezone(new Location(nw, 300, 64, 0)), "zones wrong");
+        check("duel pearls can't land on an arena's barrier ring", hcf.kitpvp == null || hcf.kitpvp.duels == null || hcf.kitpvp.duels.firstArenaGuarded(), "a pearl could land outside");
+        tryCheck("a duel inventory backup reads back the same", () -> {
+            YamlConfiguration y = new YamlConfiguration();
+            ItemStack sword = new ItemStack(Material.DIAMOND_SWORD);
+            sword.addUnsafeEnchantment(org.bukkit.enchantments.Enchantment.SHARPNESS, 2);
+            ItemStack[] inv = {sword, null, new ItemStack(Material.ENDER_PEARL, 16)};
+            y.set("inv", Arrays.asList(inv));
+            YamlConfiguration back = new YamlConfiguration();
+            try {
+                back.loadFromString(y.saveToString());
+            } catch (Exception ex) {
+                throw new IllegalStateException(ex);
+            }
+            ItemStack[] got = back.getList("inv").toArray(new ItemStack[0]);
+            if (got.length != 3 || !sword.equals(got[0]) || got[1] != null || got[2].getAmount() != 16) throw new IllegalStateException(Arrays.toString(got));
+        });
+
+        // ---- shops and keys
+        check("Black Market has 7 deals", hcf.spawnShops.stock.size() == 7, hcf.spawnShops.stock.size() + " deals");
+        tryCheck("key voucher items build", () -> {
+            for (int i = 0; i < 3; i++) if (SpawnShops.voucher(i) == null) throw new IllegalStateException("tier " + i);
+        });
+
+        // ---- economy: nothing can be bought and sold back for a profit
+        double rate = Math.max(1.0, hcf.spawnShops.sellRate());
+        for (SpawnShops.Deal d : hcf.spawnShops.allDeals()) {
+            int back = SpawnShops.sellValue(Arrays.asList(d.items()), rate);
+            check("no profit flipping Black Market " + EvadeHCF.strip(d.name()), back < d.cost(), "costs " + d.cost() + ", sells back for " + back);
+        }
+        for (Shop.Offer o : hcf.shop.offers) {
+            ItemStack[] items;
+            try {
+                items = o.give().get(); // no buyer is set, so key offers give nothing here
+            } catch (Throwable t) {
+                check("Merchant offer " + EvadeHCF.strip(o.name()) + " builds", false, t.toString());
+                continue;
+            }
+            int back = items == null ? 0 : SpawnShops.sellValue(Arrays.asList(items), rate);
+            check("no profit flipping Merchant " + EvadeHCF.strip(o.name()), back < o.cost(), "costs " + o.cost() + ", sells back for " + back);
+        }
+        int[] keyCost = {hcf.getConfig().getInt("shards.common-key-cost", 40), hcf.getConfig().getInt("shards.rare-key-cost", 120)};
+        for (int tier = 0; tier < 2; tier++) {
+            List<ItemStack> loot = hcf.spawnExtras.table(tier);
+            double avg = 0;
+            for (ItemStack it : loot) avg += SpawnShops.sellValue(List.of(it), rate);
+            avg = avg / loot.size() * 2; // two rolls per key
+            check("buying a " + SpawnExtras.TIERS[tier] + " key and selling the loot loses shards on average", avg < keyCost[tier],
+                    String.format(Locale.ROOT, "key %d, loot sells for %.1f", keyCost[tier], avg));
+        }
+
+        // ---- events
+        check("KOTH zones exist", !hcf.koth.zoneList().isEmpty(), "none (run /hcf buildevents)");
+        check("Citadel is set up", hcf.community.citadelNext() != null, null);
+        if (hcf.getConfig().getBoolean("citadel.mountain") || hcf.getConfig().getBoolean("citadel.flat")) {
+            List<String> cit = hcf.community.citadelCheck();
+            check("Citadel: walls, 2 gates, pavilion, secret tunnel and chamber", cit.isEmpty(), String.join("; ", cit));
+        }
+        check("Stairway to Heaven is built", hcf.eventsPlus.stairHeight() >= 60, "height " + hcf.eventsPlus.stairHeight());
+        List<String> stairs = hcf.eventsPlus.stairCheck();
+        check("Stairway can be walked from bottom to top", stairs.isEmpty(), stairs.size() + " problems: " + String.join("; ", stairs.subList(0, Math.min(4, stairs.size()))));
+        tryCheck("schedule times parse", () -> {
+            hcf.eventsPlus.stairNext();
+            hcf.eventsPlus.dtcNext();
+            hcf.conquest.next();
+            hcf.community.citadelNext();
+        });
+
+        // daily events must not start on top of each other
+        Map<String, List<String>> daily = new LinkedHashMap<>();
+        daily.put("KOTH", hcf.getConfig().getStringList("koth.schedule"));
+        daily.put("Stairway", hcf.getConfig().getStringList("stairway.times").isEmpty() ? List.of("16:00") : hcf.getConfig().getStringList("stairway.times"));
+        daily.put("Core", hcf.getConfig().getStringList("dtc.times").isEmpty() ? List.of("22:00") : hcf.getConfig().getStringList("dtc.times"));
+        List<String[]> all = new ArrayList<>();
+        daily.forEach((k, v) -> v.forEach(t -> all.add(new String[]{k, t})));
+        for (int i = 0; i < all.size(); i++)
+            for (int j = i + 1; j < all.size(); j++) {
+                int a = minutes(all.get(i)[1]), b = minutes(all.get(j)[1]);
+                int gap = Math.min(Math.abs(a - b), 1440 - Math.abs(a - b));
+                check(all.get(i)[0] + " " + all.get(i)[1] + " and " + all.get(j)[0] + " " + all.get(j)[1] + " are an hour or more apart", gap >= 60, gap + " min apart");
+            }
+        check("Conquest has at least 2 points", hcf.conquest.zones().size() >= 2, hcf.conquest.zones().size() + " points");
+        if (!hcf.conquest.points().isEmpty()) {
+            List<String> es = hcf.eventSites.check();
+            check("event sites: 2 KOTH keeps, Core Sanctum, 4 Conquest shrines", es.isEmpty(), String.join("; ", es));
+        }
+        if (hcf.eventsPlus.stairHeight() > 0) {
+            Location topSpot = new Location(w, hcf.getConfig().getInt("stairway.x", 0) + 5, 150, hcf.getConfig().getInt("stairway.z", 240));
+            check("falling off the Stairway does no damage", hcf.eventsPlus.fallSafe(topSpot), null);
+            check("falling far from the Stairway still hurts", !hcf.eventsPlus.fallSafe(new Location(w, 0, 150, 0)), null);
+        }
+
+        // ---- missions and stats
+        check("3 daily missions rolled", hcf.progress.today().size() == 3, hcf.progress.today().size() + "");
+        check("no duplicate missions", new HashSet<>(hcf.progress.today()).size() == 3, null);
+
+        // ---- core HCF rules
+        check("spawn is a safezone", hcf.zone(new Location(w, 0, 70, 0)) == EvadeHCF.Zone.SAFEZONE, "" + hcf.zone(new Location(w, 0, 70, 0)));
+        Location wz = new Location(w, hcf.spawnRadius + 10, 70, 0);
+        check("just outside spawn is warzone", hcf.zone(wz) == EvadeHCF.Zone.WARZONE, "" + hcf.zone(wz));
+        Location far = new Location(w, hcf.warzoneRadius + 60, 70, hcf.warzoneRadius + 60);
+        EvadeHCF.Zone fz = hcf.zone(far);
+        check("past the warzone is wilderness or a claim", fz == EvadeHCF.Zone.WILDERNESS || fz == EvadeHCF.Zone.CLAIM, "" + fz);
+        check("warzone is bigger than spawn", hcf.warzoneRadius > hcf.spawnRadius, hcf.warzoneRadius + " vs " + hcf.spawnRadius);
+        check("Stairway sits in the warzone (nobody can claim or grief it)", hcf.eventsPlus.stairHeight() == 0
+                || hcf.zone(new Location(w, hcf.getConfig().getInt("stairway.x", 0), 70, hcf.getConfig().getInt("stairway.z", 240))) == EvadeHCF.Zone.WARZONE, null);
+        for (Koth.Zone z : hcf.koth.zoneList()) {
+            Location mid = new Location(w, (z.x1() + z.x2()) / 2.0, z.y1(), (z.z1() + z.z2()) / 2.0);
+            check("KOTH " + z.name() + " is in the warzone", hcf.zone(mid) == EvadeHCF.Zone.WARZONE, "" + hcf.zone(mid));
+        }
+        check("team size is 5", hcf.online == 5, "online cap " + hcf.online);
+        check("pearl cooldown is set", hcf.pearlSec >= 10, hcf.pearlSec + "s");
+        check("combat tag is set", hcf.combatSec >= 15, hcf.combatSec + "s");
+        check("deathban is set", hcf.deathbanMin > 0, hcf.deathbanMin + " min");
+        check("End of the World is off", !hcf.eotw, "EOTW is on");
+        for (Team t : hcf.teams.values()) {
+            check("team " + t.name + " max DTR is positive", hcf.maxDtr(t) > 0, "" + hcf.maxDtr(t));
+            check("team " + t.name + " DTR isn't above max", t.dtr <= hcf.maxDtr(t) + 0.001, t.dtr + " > " + hcf.maxDtr(t));
+            check("team " + t.name + " has a leader on the roster", t.members.containsKey(t.leader), null);
+        }
+        Class<?>[] events = {com.destroystokyo.paper.event.player.PlayerLaunchProjectileEvent.class, org.bukkit.event.player.PlayerTeleportEvent.class,
+                org.bukkit.event.entity.EntityDamageByEntityEvent.class, org.bukkit.event.entity.PlayerDeathEvent.class, org.bukkit.event.block.BlockBreakEvent.class,
+                org.bukkit.event.player.PlayerInteractEvent.class, org.bukkit.event.player.PlayerMoveEvent.class};
+        for (Class<?> ev : events) {
+            try {
+                org.bukkit.event.HandlerList hl = (org.bukkit.event.HandlerList) ev.getMethod("getHandlerList").invoke(null);
+                boolean ours = Arrays.stream(hl.getRegisteredListeners()).anyMatch(r -> r.getPlugin() == hcf);
+                check("listening for " + ev.getSimpleName(), ours, "no listener");
+            } catch (Throwable t) {
+                check("listening for " + ev.getSimpleName(), false, t.toString());
+            }
+        }
+
+        // ---- Events 2.0
+        check("Events 2.0 loaded", hcf.eventsMax != null, null);
+        if (hcf.eventsMax != null) {
+            List<String> loot = hcf.getConfig().getStringList("events-max.treasury.loot");
+            if (loot.isEmpty()) loot = EventsMax.DEFAULT_LOOT;
+            List<String> bad = new ArrayList<>();
+            for (String l : loot) if (EventsMax.parse(l) == null) bad.add(l);
+            check("Citadel treasury loot table reads (" + loot.size() + " lines)", bad.isEmpty(), "bad lines: " + bad);
+            tryCheck("events-max.yml saves", () -> hcf.eventsMax.flush());
+            Team holder = hcf.eventsMax.citadelHolder();
+            check("Citadel treasury holder is a real team or nobody", holder == null || hcf.teams.containsValue(holder), null);
+        }
+
+        // ---- saving
+        tryCheck("data saves", () -> {
+            YamlConfiguration y = new YamlConfiguration();
+            hcf.spawnExtras.save(y);
+            hcf.community.save(y);
+            hcf.spawnShops.save(y);
+            hcf.progress.save(y);
+            hcf.eventsPlus.save(y);
+            y.saveToString();
+        });
+
+        // ---- every command runs without crashing (no-argument / status form)
+        String[][] cmds = {{"hcf"}, {"f"}, {"f", "top"}, {"f", "list"}, {"schedule"}, {"koth"}, {"koth", "list"}, {"conquest"}, {"tournament"}, {"citadel"},
+                {"citadel", "status"}, {"stairway"}, {"dtc"}, {"poll"}, {"vote"}, {"store"}, {"keys"}, {"missions"}, {"stats", "Jxmp"}, {"patchnotes"},
+                {"eotw"}, {"lives"}, {"sotw"}, {"pvp"}, {"shards"}, {"reports"}, {"appeals"}, {"lastdeaths"}, {"restore"}, {"freeze"}, {"daily"},
+                {"class"}, {"blackmarket"}, {"bugreport"}, {"report"}, {"appeal"}, {"guide"}, {"starterkit"}, {"logout"}, {"shop"},
+                {"friend"}, {"bugs"}, {"hall"}, {"review"}, {"review", "Jxmp"}, {"f", "raidlog"}, {"f", "raidlog", "Evade"}, {"lff"}, {"lff", "list"}, {"firststeps"}, {"collector"}, {"kitpvp", "season"}};
+        CommandSender console = Bukkit.getConsoleSender();
+        for (String[] cmd : cmds) {
+            String line = String.join(" ", cmd);
+            try {
+                org.bukkit.command.PluginCommand pc = hcf.getCommand(cmd[0]);
+                if (pc == null) {
+                    check("/" + line, false, "not registered");
+                    continue;
+                }
+                pc.execute(console, cmd[0], Arrays.copyOfRange(cmd, 1, cmd.length));
+                check("/" + line, true, null);
+            } catch (Throwable t) {
+                Throwable root = t;
+                while (root.getCause() != null) root = root.getCause();
+                check("/" + line, false, root.toString());
+            }
+        }
+        out.sendMessage(EvadeHCF.c((fail == 0 ? "&a&l" : "&c&l") + "Self-test: " + pass + " passed, " + fail + " failed."));
+        hcf.getLogger().info("SELFTEST DONE " + pass + " passed, " + fail + " failed");
+    }
+}

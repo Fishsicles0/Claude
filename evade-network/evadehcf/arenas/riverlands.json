@@ -1,0 +1,36 @@
+{
+    "name":  "riverlands",
+    "size":  [
+                 85,
+                 46,
+                 85
+             ],
+    "spawns":  [
+                   {
+                       "offset":  [
+                                      -32,
+                                      19,
+                                      0
+                                  ],
+                       "yaw":  -90.0
+                   },
+                   {
+                       "offset":  [
+                                      32,
+                                      0,
+                                      0
+                                  ],
+                       "yaw":  90.0
+                   }
+               ],
+    "note_floor":  "paste point is the centre column; spawns carry their own height offsets",
+    "void_y_offset":  -4,
+    "build_limit_above_floor":  25,
+    "modes":  [
+                  "builduhc",
+                  "finaluhc"
+              ],
+    "notes":  "P35: hills, river, spruce trees; dirt/podzol tops, no grass; Evade: build modes only, so the river is repasted after every match",
+    "blocks":  119702,
+    "paste_point":  "arena centre, first air block above the floor (WorldEdit offset is stored in the schematic)"
+}

@@ -1,0 +1,11 @@
+PASS taking Tank uses the saved order - ["golden_apple","iron_sword"]
+
+[0.3s] T3 <- T3 joined the game
+[0.4s] T3 spawned
+[1.9s] CONSOLE> op T1
+[2.7s] CONSOLE> op T3
+[3.7s] T3 <- ᴋɪᴛᴘᴠᴘ » Welcome to KitPvP. Pick a kit, drop down the hole in the middle and fight. Your HCF items are kept safe. /hcf to go back.
+[4.9s] T3 <- ᴋɪᴛᴘᴠᴘ » You got a Common Key. Open it at the crates on the KitPvP island.
+[4.9s] T3 <- ᴋɪᴛᴘᴠᴘ » Quest done: Drop into the arena 5 times (+40 coins, +60 xp, Common Key)
+[9.2s] T3 <- ᴋɪᴛᴘᴠᴘ » Kit: Tank. Drop down the hole in the middle to fight.
+[10.7s] ### PASS taking Tank uses the saved order ["golden_apple","iron_sword"]

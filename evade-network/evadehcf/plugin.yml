@@ -1,0 +1,221 @@
+﻿name: EvadeHCF
+version: 1.55.0
+main: com.evaderaid.hcf.EvadeHCF
+api-version: '1.21'
+description: Evade Network Hardcore Factions core
+authors: [Evade Network]
+softdepend: [FastAsyncWorldEdit, WorldEdit, PlaceholderAPI, Apollo-Bukkit, DiscordSRV, floodgate, EvadeServerAPI]
+commands:
+  elo:
+    description: KitPvP duels
+  spectate:
+    description: KitPvP duels
+  leave:
+    description: KitPvP duels
+  queue:
+    description: KitPvP duels
+  ptourney:
+    description: 'Daily Practice Cup: /ptourney join'
+    aliases: [cup, practicecup]
+  party:
+    description: 'Practice parties: party vs party and split fights, no wager'
+    aliases: [partyfight]
+  bottle:
+    description: Store all your XP in one bottle (it drops if you die)
+  mapkit:
+    description: This map's enchant caps, banned potions and rules
+  claim:
+    description: Collect rewards that didn't fit in your inventory
+    aliases: [mailbox, mail]
+  free:
+    description: Every way to earn keys, lives, shards and cosmetics (nothing is for sale)
+    aliases: [earn, rewards]
+  server:
+    description: Switch realm (hcf, kitpvp, hub)
+    usage: /server <hcf|kitpvp|hub>
+  practice:
+    description: KitPvP duels (ranked and unranked), FFA, bots and parties
+    aliases: [prac]
+  rank:
+    description: Your playtime rank and its cosmetic perks
+    aliases: [ranks, pt, chatcolor, chatcolour, tags, trails]
+    usage: /rank [player|top]
+  kpshop:
+    description: The KitPvP shop (potions and extras only)
+  kpstats:
+    description: Your KitPvP stats and the top 10
+    aliases: [kptop]
+  kpevent:
+    description: KitPvP arena events
+    aliases: [kpevents]
+  kpkeys:
+    description: Give KitPvP keys (owner)
+  kitpvp:
+    description: Go to KitPvP, pick a kit, see stats
+    aliases: [kp, ffa]
+    usage: /kitpvp [stats|top]
+  f:
+    description: Team commands
+    aliases: [t, team, faction, factions]
+    usage: /f help
+  hcf:
+    description: Join the HCF map, admin tools
+    aliases: [play]
+    usage: /hcf join
+  pvp:
+    description: PvP timer
+    aliases: [pvptimer]
+    usage: /pvp enable
+  friend:
+    description: Friends across the network (add, accept, remove, join)
+    aliases: [friends]
+  firststeps:
+    description: The First Steps quest line for new HCF players
+    aliases: [steps]
+  lff:
+    description: Looking for a faction (tells team leaders), /lff list
+    aliases: [lookingforfaction, lft]
+  collector:
+    description: What the Collector wants today
+  bugs:
+    description: Your bug reports; staff accept or reject them
+  hall:
+    description: Hall of Seasons (past map winners); staff /hall record and /hall remove
+    aliases: [seasons, halloffame]
+  review:
+    description: Staff fight review (reach, aim, CPS over 2 minutes)
+    aliases: [fightreview]
+  sotw:
+    description: Start of the world timer
+    usage: /sotw start [minutes]
+  koth:
+    description: King of the Hill
+    usage: /koth list
+  guide:
+    description: Open the Evade HCF help menu
+    aliases: [hcfhelp, guides]
+    usage: /guide
+  starterkit:
+    description: Take your free starter kit (once per map)
+    usage: /starterkit
+  lives:
+    description: Your lives, /lives revive <name>
+    usage: /lives
+  logout:
+    description: Log out safely after 30 seconds
+    usage: /logout
+  vanish:
+    description: Staff vanish (only staff can see you)
+  invsee:
+    description: Staff view of a player inventory
+  ecsee:
+    description: Staff view of a player ender chest
+  alts:
+    description: Staff list of accounts seen on the same network
+  lookup:
+    description: Staff card for a player
+    aliases: [whois]
+  replay:
+    description: Staff replays of recent fights
+  combattag:
+    description: How long you are combat tagged
+    aliases: [ct]
+  energy:
+    description: Your class and its energy
+  freeze:
+    description: Staff freeze for screenshares
+    aliases: [ss]
+    usage: /freeze <player>
+  schedule:
+    description: KOTH times, SOTW and map info
+    aliases: [schedules, events]
+    usage: /schedule
+  restore:
+    description: Staff - give back items from a death
+    usage: /restore <player> [death #]
+  lastdeaths:
+    description: Staff - a player's last deaths
+    usage: /lastdeaths <player>
+  citadel:
+    description: 'Citadel siege status (staff: build, start, stop)'
+    usage: '/citadel [build|start|stop]'
+  poll:
+    description: 'Community vote (staff start one)'
+    usage: '/poll [hours] Question | A | B'
+  vote:
+    description: 'Vote in the community poll'
+    usage: '/vote <number>'
+  report:
+    description: 'Report a player to staff'
+    usage: '/report <player> <reason>'
+  appeal:
+    description: 'Appeal a punishment'
+    usage: '/appeal <message>'
+  reports:
+    description: 'Staff: recent reports'
+  appeals:
+    description: 'Staff: recent appeals'
+  class:
+    description: 'Pick your class and take its kit'
+    aliases: [classes, hcfclass]
+  stairway:
+    description: 'Stairway to Heaven event'
+    aliases: [stairs, heaven]
+  dtc:
+    description: 'Destroy the Core event'
+    aliases: [core]
+  missions:
+    description: 'Daily missions'
+    aliases: [mission, quests]
+  duel:
+    description: '1v1 in the spawn Duel Arena, nothing is lost'
+    aliases: [duels]
+  bounty:
+    description: 'Put shards on a player''s head'
+    aliases: [bounties]
+  parkour:
+    description: 'Parkour Tower times and checkpoints'
+    aliases: [pk]
+  places:
+    description: 'Go to an area of spawn'
+    aliases: [areas, spawnmenu]
+  stats:
+    description: 'Kills, deaths and streaks'
+  eotw:
+    description: 'End of the World'
+  patchnotes:
+    description: 'What changed this map'
+    aliases: [changelog, notes]
+  bugreport:
+    description: 'Report a bug for a shard reward'
+    aliases: [bug]
+  daily:
+    description: 'Claim your free daily crate key'
+  blackmarket:
+    description: 'Staff: open the Black Market'
+  store:
+    description: 'There is no store'
+    aliases: [buy, donate, shopstore]
+  keys:
+    description: 'Your crate keys, earned by playing'
+    aliases: [key, crates]
+    usage: '/keys [give <player> <tier> <n>]'
+  shards:
+    description: Your shards, earned by playing
+    aliases: [shard]
+    usage: /shards [give <player> <n> | drop]
+  shop:
+    description: The Merchant shop (shards only)
+    aliases: [merchant]
+    usage: /shop
+  conquest:
+    description: "Conquest status, staff can start or stop it"
+    usage: /conquest [status|start|stop]
+  tournament:
+    description: Faction tournament
+    aliases: [tourney]
+    usage: /tournament [join|leave|status]
+permissions:
+  evadehcf.admin:
+    description: HCF staff tools and bypass
+    default: op

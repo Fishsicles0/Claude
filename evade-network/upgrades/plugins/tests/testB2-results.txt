@@ -1,0 +1,65 @@
+PASS vanished: item stays on the ground
+PASS vanished + sneaking picks it up on purpose - diamonds 3
+PASS visible again: picks up as normal - diamonds 5
+FAIL editor picker lists FFA kits - tank slot -1
+PASS EvadeHCF: combat logger villager left behind
+PASS EvadeHCF: told their logger was killed - ʜᴄꜰ » You don't have a PvP timer. | T1 has made the advancement [Diamonds!] | ʜᴄꜰ » You are now combat tagged for 30s. Don't log out! | ʜᴄꜰ » Your combat logger was killed while you were away, so you lost your items. | T2 joined the game | ᴇᴠᴀᴅᴇ » You're deathbanned from HCF for 4:58. Wait it out in
+
+[0.4s] T1 <- T1 joined the game
+[0.4s] T1 spawned
+[2.0s] T1 <- T2 joined the game
+[2.0s] T2 <- T2 joined the game
+[2.1s] T2 spawned
+[3.7s] T1 <- T3 joined the game
+[3.7s] T2 <- T3 joined the game
+[3.7s] T3 <- T3 joined the game
+[3.7s] T3 spawned
+[5.2s] CONSOLE> op T1
+[6.3s] T1 <- FIRST STEPS » 1/6 done. [SHOW]
+[8.5s] T1 <- ʜᴄꜰ » You don't have a PvP timer.
+[11.8s] T2 <- ʜᴄꜰ » You don't have a PvP timer.
+[12.6s] CONSOLE> tp T1 500 -60 500
+[12.6s] CONSOLE> tp T2 540 -60 540
+[12.7s] T1 <- [Server: Teleported T1 to 500.500000, -60.000000, 500.500000]
+[12.7s] T1 <- [Server: Teleported T2 to 540.500000, -60.000000, 540.500000]
+[15.1s] CONSOLE> gamemode survival T1
+[16.1s] CONSOLE> summon item 500.5 -60.0 500.5 {Item:{id:"minecraft:diamond",count:3}}
+[16.1s] T1 <- [Server: Summoned new Diamond]
+[18.6s] ### PASS vanished: item stays on the ground 
+[18.7s] T2 <- T1 has made the advancement [Diamonds!]
+[18.7s] T1 <- T1 has made the advancement [Diamonds!]
+[18.7s] T3 <- T1 has made the advancement [Diamonds!]
+[20.1s] ### PASS vanished + sneaking picks it up on purpose diamonds 3
+[20.9s] CONSOLE> summon item 500.5 -60.0 500.5 {Item:{id:"minecraft:diamond",count:2}}
+[20.9s] T1 <- [Server: Summoned new Diamond]
+[23.4s] ### PASS visible again: picks up as normal diamonds 5
+[23.4s] T3 <- ᴋɪᴛᴘᴠᴘ » Welcome to KitPvP. Pick a kit, drop down the hole in the middle and fight. Your HCF items are kept safe. /hcf to go back.
+[24.6s] T3 <- ᴋɪᴛᴘᴠᴘ » No kit picked, so you got Fighter.
+[27.9s] T3 <- T3 died.
+[29.4s] picker: []
+[29.4s] ### FAIL editor picker lists FFA kits tank slot -1
+[29.4s] CONSOLE> tp T2 501.5 -60 500
+[29.4s] T1 <- [Server: Teleported T2 to 501.500000, -60.000000, 500.500000]
+[31.4s] T1 <- ʜᴄꜰ » You are now combat tagged for 30s. Don't log out!
+[31.4s] T2 <- ʜᴄꜰ » You are now combat tagged for 30s. Don't log out!
+[32.6s] CONSOLE> give T2 minecraft:diamond 5
+[32.6s] T1 <- [Server: Gave 5 [Diamond] to T2]
+[33.3s] T1 <- T2 logged out in combat. Their villager stays for 30s.
+[33.3s] T1 <- T2 left the game
+[33.3s] T3 <- T2 logged out in combat. Their villager stays for 30s.
+[33.3s] T3 <- T2 left the game
+[33.7s] T3 <- T3 died.
+[35.7s] ### PASS EvadeHCF: combat logger villager left behind 
+[35.7s] CONSOLE> kill @e[type=villager,distance=..0]
+[35.7s] CONSOLE> execute as T1 at T1 run kill @e[type=villager,distance=..10]
+[35.8s] T1 <- T2's combat logger was killed.
+[35.8s] T1 <- [T1: Killed T2 (logged out)]
+[35.8s] T3 <- T2's combat logger was killed.
+[37.3s] T1 <- T2 joined the game
+[37.3s] T3 <- T2 joined the game
+[37.3s] T2 <- ʜᴄꜰ » Your combat logger was killed while you were away, so you lost your items.
+[37.3s] T2 <- T2 joined the game
+[37.4s] T2 <- ᴇᴠᴀᴅᴇ » You're deathbanned from HCF for 4:58. Wait it out in KitPvP, then pick HCF.
+[37.4s] T2 spawned
+[39.4s] T3 <- T3 died.
+[40.4s] ### PASS EvadeHCF: told their logger was killed ʜᴄꜰ » You don't have a PvP timer. | T1 has made the advancement [Diamonds!] | ʜᴄꜰ » You are now combat tagged for 30s. Don't log out! | ʜᴄꜰ » Your combat logger was killed while you were away, so you lost your items. | T2 joined the game | ᴇᴠᴀᴅᴇ » You're deathbanned from HCF for 4:58. Wait it out in

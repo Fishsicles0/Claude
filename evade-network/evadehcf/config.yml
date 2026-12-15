@@ -1,0 +1,240 @@
+# EvadeHCF - Evade Network Hardcore Factions (small-server defaults)
+world: world               # the HCF map
+spawn-radius: 102          # safe zone around 0,0 covering the medieval spawn (no PvP, no building)
+spawn-schematic: spawn.schematic   # pasted by /hcf buildspawn
+spawn-paste-y: 85          # height of the spawn's middle (its edge roads end at sea level)
+warzone-radius: 300        # PvP zone around spawn where nobody can claim or build
+border-radius: 1000        # 2000 x 2000 map
+
+team:
+  roster: 5                # 5-man teams, no extra roster
+  online: 5
+
+dtr:
+  solo: 1.01
+  per-extra-member: 0.9    # 5-man team = 4.61
+  new-team-grace-hours: 12 # new teams lose no DTR on deaths for this long
+  max: 5.5
+  death-loss: 1.0
+  freeze-minutes: 40       # no regen for this long after a death
+  regen-amount: 0.1
+  regen-every-seconds: 45
+
+claims:
+  max-claims: 1
+  min-side: 5
+  max-side: 32
+  buffer: 16               # 1 chunk from other claims, the roads and the warzone
+
+deathban-minutes: 5        # banned from the server this long after dying
+legacy-combat: false       # old 1.8 PvP on the map: no attack cooldown, no sweep, 1.8 axes and regen
+combat-tag-seconds: 30
+combat-logger-seconds: 30  # logging out tagged leaves a villager this long; killing it kills you
+logout-seconds: 30         # /logout safe logout time
+lives:
+  max: 3                   # earned only (KOTH wins), never sold
+points:
+  koth: 10
+  conquest: 30
+  tournament: 20
+  citadel: 40
+  stairway: 15
+  dtc: 20                 # /f top: a kill is 1 point, a KOTH win this many
+pearl-cooldown-seconds: 16
+golden-apple-cooldown-seconds: 60
+enchanted-golden-apple-cooldown-seconds: 3600
+pvp-timer-minutes: 30
+home-warmup-seconds: 10
+spawn-warmup-seconds: 15
+stuck-warmup-seconds: 60
+
+# where explosions may break blocks: wilderness-only (no TNT raiding), raidable-only, anywhere, off
+tnt: wilderness-only
+
+blocked-while-tagged: [spawn, hub, home, homes, warp, warps, tpa, tpahere, tpaccept, back, rtp, wild]
+blocked-in-hcf-world: [tpa, tpahere, tpaccept, tpyes, back, home, homes, sethome, warp, warps, rtp, wild, fly, top, jump, enderchest, ec, workbench, craft]
+
+# 1.21 items that break HCF: can't be crafted or used on the map
+disabled-items: [shield, elytra, mace, wind_charge, trident, totem_of_undying, end_crystal, respawn_anchor, crossbow,
+  netherite_helmet, netherite_chestplate, netherite_leggings, netherite_boots, netherite_sword, netherite_axe]
+
+# map kit: highest level allowed from tables and anvils (0 = removed)
+enchant-limits:
+  protection: 2
+  sharpness: 2
+  power: 3
+  fire_aspect: 0
+  flame: 0
+  thorns: 0
+  knockback: 0
+  punch: 0
+  mending: 0
+  feather_falling: 4
+  unbreaking: 3
+  depth_strider: 2
+
+koth:
+  cap-minutes: 2
+  timezone: America/New_York
+  schedule: ["02:00", "08:00", "14:00", "20:00"]   # every 6 hours (24h, ET); the keeps take turns
+  min-online: 6            # a scheduled KOTH is skipped with fewer players online (network-wide)
+  rewards:
+    - "give {player} minecraft:golden_apple 6"
+    - "give {player} minecraft:diamond 32"
+    - "give {player} minecraft:ender_pearl 16"
+    - "give {player} minecraft:experience_bottle 32"
+
+# Shards: earned only by playing, spent at the Merchant NPC or /shop. Nothing is for sale.
+shards:
+  playtime-minutes: 5      # +per-playtime shards for every 5 active (not AFK) minutes on the map
+  per-playtime: 1
+  per-kill: 3              # once per killer/victim pair every 15 minutes
+  per-koth: 25             # to each online member of the winning team
+  per-conquest: 50
+  per-tournament: 40
+  life-cost: 150
+
+afk-kick-minutes: 15       # never kicks staff or combat-tagged players
+
+care-package:
+  every-minutes: 45        # a loot chest drops in the wilderness and its coords are broadcast
+  min-players: 4
+
+# Conquest: all KOTH zones live at once; hold one alone with your team to score.
+conquest:
+  day: SUNDAY
+  time: "18:00"            # in koth.timezone
+  points-to-win: 300
+  cap-seconds: 30
+  points-per-cap: 2        # O71: 300 to win takes a team holding zones about 20-40 min
+  death-penalty: 10        # points a team loses per death while Conquest runs
+  rewards: []              # extra console commands, {team} = winning team
+  z: 232                   # the Conquest Grounds sit on the south road here (/hcf eventsites)
+event-pads:
+  distance: 200            # /hcf buildevents puts 4 KOTH pads at +-200,+-200 (inside the warzone)
+# Class hall at spawn. Class and Diamond kits are crate prizes only (free: false); only the Miner and Builder tool kits are free.
+class-kits:
+  free: false
+# Crates at spawn. Keys are only earned (playtime, KOTH, tournament, Conquest) or bought with shards.
+crates:
+  common-key-every-active-minutes: 60
+# Weekly Citadel siege at a walled keep on the north road (/citadel build).
+citadel:
+  day: SATURDAY
+  time: "18:00"
+  cap-seconds: 300         # hold the keep alone this long; contesting pauses the clock
+  max-minutes: 60
+  x: 0
+  z: -240
+# Black Market NPC at spawn: rotating cheap stock, pays more than the Merchant for loot.
+black-market:
+  restock-minutes: 60
+  sell-bonus: 1.5
+# Blacksmith NPC at spawn repairs gear for shards.
+blacksmith:
+  durability-per-shard: 60
+# Stairway to Heaven: a giant spiral staircase in the south-east corner (/stairway build). Hold the top alone to win.
+stairway:
+  times: ["00:30", "02:30", "04:30", "06:30", "08:30", "10:30", "12:30", "14:30", "16:30", "18:30", "20:30", "22:30"]   # every other hour at :30, Destroy the Core takes the hours between
+  hold-seconds: 60
+  height: 110
+  x: 200
+  z: 200
+  shards: 40
+# Destroy the Core: a core appears on an event pad. The team (or solo player) with the most breaks wins.
+dtc:
+  times: ["01:30", "03:30", "05:30", "07:30", "09:30", "11:30", "13:30", "15:30", "17:30", "19:30", "21:30", "23:30"]
+  core-health: 100
+  shards: 35
+
+# how many of each class one team can run at once (-1 = no limit)
+class-limits:
+  bard: 1
+  archer: 1
+  rogue: 2
+  mage: 1
+  miner: -1
+
+# --- batch 13-17 switches (live since 1.48.0; change and /hcf reload or restart to revert) ---
+pvp-timer-locks: true          # O60: PvP-timer players can't place webs/TNT/anvils, use lava/flint, or pick up bows/diamond gear
+prices:
+  merchant-healing: 36         # O35 (was 12)
+  merchant-speed: 24           # O35 (was 8)
+  merchant-fire-res: 18        # O35 (was 6)
+  merchant-xp32: 30            # O36 (was 10)
+  kitpvp-strength: 150         # O66
+# golden-apple-cooldown-seconds (O62) is above
+grinder:
+  min-delay-ticks: 60
+  max-delay-ticks: 180
+  spawn-count: 5
+  max-nearby: 10
+nether-ore-boost:              # per 10000 blocks of netherrack/basalt/blackstone mined
+  quartz: 600
+  gold: 400
+  debris: 40
+nether-border-radius: 500
+end-border-radius: 400
+nether-dtr-loss: 0.5
+home-warmup-dimension-seconds: 30
+
+# HCF End and Nether (1.48.7)
+end-natural-mobs: true       # endermen spawn naturally in the End even though the overworld has natural spawning off
+# end-exit-z: 320            # the End exit fountain drops you on the south road here (default warzone-radius + 20)
+nether-koth: {x: 0, y: 70, z: 140}
+# KitPvP Golden Hour: fixed daily, 10 minutes of double coins and XP
+kitpvp-golden-hour: {enabled: true, time: "20:00", timezone: "America/New_York"}
+# Scheduled tournaments (1.48.9)
+practice-tournament: {enabled: true, time: "21:00", timezone: "America/New_York", min-players: 4}
+team-tournament: {enabled: true, day: FRIDAY, time: "21:00", timezone: "America/New_York", min-teams: 4}
+
+# O101 scheduled SOTW/EOTW: countdowns at 24 h, 1 h and 10 min in game and on Discord.
+# at: "YYYY-MM-DD HH:MM" in the timezone below; empty = not scheduled.
+sotw-schedule: {at: "", minutes: 60, timezone: "America/New_York"}
+# EOTW only counts down unless auto-start is true; staff start it with /eotw start confirm.
+eotw-schedule: {at: "", auto-start: false, timezone: "America/New_York"}
+# Never wipe or reset the map automatically: a reset is always a staff action.
+auto-map-reset: false
+
+# C4 ore alerts to staff, and the xray ratio flag (veins per 100 stone)
+xray: {alerts: true, veins-per-100-stone: 3.0}
+# C8 cleanup: only crowded wilderness/road chunks far from players are thinned; claims and loot never
+item-cleanup: {enabled: true, chunk-cap: 150}
+# O63: stack cows from spawners (nothing else stacks)
+mob-stacker: {cows: true}
+# C7: the host's daily restart (Apex scheduled task, UTC). No automatic event starts within no-events-minutes of it.
+restart-guard: {utc-time: "17:13", no-events-minutes: 45}
+
+# K52: a 1v1 zone on the KitPvP map (first hit inside locks the pair). Off until set, e.g.:
+# kitpvp.onev1-zone: {world: kitpvp, x1: 0, z1: 0, x2: 14, z2: 14}
+
+# K54: KitPvP seasons. A separate season kill ledger; lifetime stats, levels and coins are never wiped. Off until John says.
+kitpvp-seasons:
+  enabled: false
+  days: 90
+# K53: Last Man Standing opens every N minutes when 6+ are in KitPvP.
+# kitpvp.lms-every-minutes: 120
+# kitpvp.lms-min-players: 3
+
+# Events 2.0: event record, pay for taking part, Citadel treasury, weekly recap, KitPvP vote. Set any to false to turn it off.
+events-max:
+  discord-results: true          # post every HCF event win on Discord
+  taking-part:                   # fought at an HCF event 2+ min, didn't win, not AFK, one account per connection
+    enabled: true
+    min-seconds: 120
+    shards: 5
+  treasury:                      # the Citadel holders own these chests until the next siege (/events treasury add)
+    enabled: true
+    restock: "18:00"             # daily, ET
+    rolls-per-chest: 4
+    # loot: ["MATERIAL amount enchant:level,... (or -) weight", ...]   default table is in EventsMax.DEFAULT_LOOT
+  weekly-recap: {enabled: true, day: SUNDAY, time: "23:00"}
+  kitpvp-vote: true              # 90 s before each arena event, vote between the next three
+  koth-longest-takes-over: false # when the capper falls, the player in the zone longest takes over (off = first in the player list, as before)
+  purge: {enabled: true, hours-before-eotw: 24, minutes: 60}   # once a map (John, Dec 15): every team raidable for an hour, the day before the scheduled EOTW
+# John, Dec 15: duels are KitPvP only. true brings the HCF spawn duel pit back (nothing was deleted).
+duels:
+  hcf-enabled: false
+# X17: the arena under the KitPvP island, agora or sunscar. A change swaps the map at the next boot (live-agora.schem rolls back).
+kitpvp:
+  map: agora

@@ -1,0 +1,91 @@
+{
+ "name": "bridge_classic",
+ "size": [
+  31,
+  40,
+  75
+ ],
+ "teams": {
+  "red": {
+   "spawn": [
+    0,
+    5,
+    -22
+   ],
+   "goal_min": [
+    -1,
+    -7,
+    -32
+   ],
+   "goal_max": [
+    1,
+    -2,
+    -30
+   ],
+   "cage_min": [
+    -2,
+    4,
+    -24
+   ],
+   "cage_max": [
+    2,
+    8,
+    -20
+   ]
+  },
+  "blue": {
+   "spawn": [
+    0,
+    5,
+    22
+   ],
+   "goal_min": [
+    -1,
+    -7,
+    30
+   ],
+   "goal_max": [
+    1,
+    -2,
+    32
+   ],
+   "cage_min": [
+    -2,
+    4,
+    20
+   ],
+   "cage_max": [
+    2,
+    8,
+    24
+   ]
+  }
+ },
+ "build_limit_above_floor": 8,
+ "void_y_offset": -8,
+ "break_only_placed_blocks": true,
+ "spawns": [
+  {
+   "offset": [
+    0,
+    5,
+    -22
+   ],
+   "yaw": 0
+  },
+  {
+   "offset": [
+    0,
+    5,
+    22
+   ],
+   "yaw": 180
+  }
+ ],
+ "modes": [
+  "bridge"
+ ],
+ "notes": "Goal = the 3x3 hole; cage removed by the plugin at round start.",
+ "blocks": 8470,
+ "paste_point": "arena centre, first air block above the floor (WorldEdit offset is stored in the schematic)"
+}

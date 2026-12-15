@@ -1,0 +1,146 @@
+PASS hit tags both players
+PASS tag ran out: "no longer combat tagged" (new)
+PASS frozen player takes no fall/fire damage (new) - health 20 -> 20
+PASS unfrozen player takes damage again - health 20 -> 18.83333396911621
+PASS /sc alone turns staff chat mode on
+PASS staff mode line reaches staff
+PASS staff mode line hidden from players
+PASS /sc again: back to public chat
+PASS /sc <message> still works
+PASS vanished staff do not pick up items (new) - diamonds 0 -> 0
+PASS vanished staff cannot hit players (new) - T2 health 20 -> 20
+FAIL items picked up again after unvanish - diamonds 0
+PASS SOTW counts down (new) - ["SOTW has started! PvP is off on the HCF map for 1 minutes.","SOTW ends in 1:00. PvP turns on after that.","SOTW ends in 0:30. PvP turns on after that.","SOTW ends in 0:10. PvP turns on after that.","SOTW ends in 0:05. PvP turns on after that.","SOTW ends in 0:04. PvP turns on after that.","SOTW ends in 0:03. PvP turns on after that.","SOTW ends in 0:02. PvP turns on after that.","SOTW ends in 0:
+PASS SOTW says when it ends by itself (new)
+PASS per-KOTH cap time used (new) - KOTH Ember has started at 200, -200! Cap time 1:00.
+PASS per-KOTH reward given (new) - emeralds 3
+PASS /stats top prints a leaderboard (new) -          HCF TOP KILLS          |  Nobody yet. |  /stats top kills|kdr|streak|deaths |          HCF TOP KDR          |  Nobody yet (KDR needs 10 kills). |  /stats top kills|kdr|streak|deaths
+PASS /stats still shows own stats
+
+[0.5s] T1 <- T1 joined the game
+[0.5s] T1 spawned
+[2.2s] T1 <- T2 joined the game
+[2.2s] T2 <- T2 joined the game
+[2.2s] T2 spawned
+[3.3s] T1 <- WELCOME » New here? Start with KitPvP: pick a kit and fight right away.
+[3.3s] T1 <- » Right click the compass and choose KitPvP, or walk to the KitPvP NPC.
+[3.3s] T1 <- » Ready for more? KitPvP has ranked 1v1 duels, and HCF is the full team map. The book explains it all.
+[3.8s] T1 <- T3 joined the game
+[3.8s] T2 <- T3 joined the game
+[3.8s] T3 <- T3 joined the game
+[3.8s] T3 spawned
+[5.1s] T2 <- WELCOME » New here? Start with KitPvP: pick a kit and fight right away.
+[5.1s] T2 <- » Right click the compass and choose KitPvP, or walk to the KitPvP NPC.
+[5.1s] T2 <- » Ready for more? KitPvP has ranked 1v1 duels, and HCF is the full team map. The book explains it all.
+[5.3s] CONSOLE> op T1
+[5.4s] T1 <- [Server: Made T1 a server operator]
+[6.8s] T3 <- WELCOME » New here? Start with KitPvP: pick a kit and fight right away.
+[6.8s] T3 <- » Right click the compass and choose KitPvP, or walk to the KitPvP NPC.
+[6.8s] T3 <- » Ready for more? KitPvP has ranked 1v1 duels, and HCF is the full team map. The book explains it all.
+[8.8s] T1 <- ʜᴄꜰ » You don't have a PvP timer.
+[9.6s] T2 <- ᴇᴠᴀᴅᴇ » You have a 30 minute PvP timer. It counts down once you leave spawn. /pvp enable to drop it.
+[12.1s] T2 <- ʜᴄꜰ » PvP timer removed. Good luck.
+[12.9s] T3 <- ᴇᴠᴀᴅᴇ » You have a 30 minute PvP timer. It counts down once you leave spawn. /pvp enable to drop it.
+[15.4s] T3 <- ʜᴄꜰ » PvP timer removed. Good luck.
+[16.2s] CONSOLE> tp T1 500 -60 500
+[16.2s] CONSOLE> tp T2 501.5 -60 500
+[16.2s] CONSOLE> tp T3 506 -60 506
+[16.3s] T1 <- [Server: Teleported T1 to 500.500000, -60.000000, 500.500000]
+[16.3s] T1 <- [Server: Teleported T2 to 501.500000, -60.000000, 500.500000]
+[16.3s] T1 <- [Server: Teleported T3 to 506.500000, -60.000000, 506.500000]
+[19.2s] CONSOLE> gamemode survival T1
+[19.8s] T1 <- ʜᴄꜰ » You are now combat tagged for 30s. Don't log out!
+[19.8s] T2 <- ʜᴄꜰ » You are now combat tagged for 30s. Don't log out!
+[21.2s] ### PASS hit tags both players 
+[50.1s] T1 <- ʜᴄꜰ » You're no longer combat tagged.
+[50.1s] T2 <- ʜᴄꜰ » You're no longer combat tagged.
+[52.7s] ### PASS tag ran out: "no longer combat tagged" (new) 
+[52.7s] CONSOLE> freeze T2
+[52.8s] T1 <- STAFF » T2 was frozen by CONSOLE.
+[52.8s] T2 <- ʜᴄꜰ » You were frozen by staff. Do NOT log out, or you'll be banned. Follow staff instructions in chat.
+[54.2s] CONSOLE> damage T2 5 minecraft:fall
+[55.0s] CONSOLE> damage T2 5 minecraft:on_fire
+[56.5s] ### PASS frozen player takes no fall/fire damage (new) health 20 -> 20
+[56.5s] CONSOLE> freeze T2
+[56.6s] T1 <- STAFF » T2 was unfrozen by CONSOLE.
+[56.6s] T2 <- ʜᴄꜰ » You were unfrozen.
+[57.5s] CONSOLE> damage T2 2 minecraft:fall
+[57.6s] T1 <- [Server: Applied 2 damage to T2]
+[58.7s] ### PASS unfrozen player takes damage again health 20 -> 18.83333396911621
+[58.7s] CONSOLE> effect give T2 minecraft:instant_health 1 5
+[58.8s] T1 <- [Server: Applied effect Instant Health to T2]
+[59.7s] T1 <- ʜᴄꜰ » Staff chat on: everything you type goes to staff only. /sc again to turn it off.
+[60.8s] T1 <- [Staff] T1: secret staff plan 123
+[62.2s] ### PASS /sc alone turns staff chat mode on 
+[62.2s] ### PASS staff mode line reaches staff 
+[62.2s] ### PASS staff mode line hidden from players 
+[62.3s] T1 <- ʜᴄꜰ » Staff chat off: you're talking in public chat again.
+[63.1s] T2 <- <T1> public hello 456
+[63.1s] T1 <- <T1> public hello 456
+[63.1s] T3 <- <T1> public hello 456
+[64.5s] ### PASS /sc again: back to public chat 
+[64.5s] T1 <- [Staff] T1: quick message 789
+[65.5s] ### PASS /sc <message> still works 
+[66.5s] CONSOLE> summon item 500.5 -60.0 500.5 {Item:{id:"minecraft:diamond",count:3}}
+[66.6s] T1 <- [Server: Summoned new Diamond]
+[66.6s] T1 <- T2 has made the advancement [Diamonds!]
+[66.6s] T3 <- T2 has made the advancement [Diamonds!]
+[66.6s] T2 <- T2 has made the advancement [Diamonds!]
+[69.0s] ### PASS vanished staff do not pick up items (new) diamonds 0 -> 0
+[70.3s] ### PASS vanished staff cannot hit players (new) T2 health 20 -> 20
+[71.8s] ### FAIL items picked up again after unvanish diamonds 0
+[71.8s] CONSOLE> sotw start 1
+[71.8s] T1 <- SOTW has started! PvP is off on the HCF map for 1 minutes.
+[71.8s] T3 <- SOTW has started! PvP is off on the HCF map for 1 minutes.
+[71.8s] T2 <- SOTW has started! PvP is off on the HCF map for 1 minutes.
+[72.1s] T3 <- SOTW ends in 1:00. PvP turns on after that.
+[72.1s] T2 <- SOTW ends in 1:00. PvP turns on after that.
+[72.1s] T1 <- SOTW ends in 1:00. PvP turns on after that.
+[102.1s] T2 <- SOTW ends in 0:30. PvP turns on after that.
+[102.1s] T1 <- SOTW ends in 0:30. PvP turns on after that.
+[102.1s] T3 <- SOTW ends in 0:30. PvP turns on after that.
+[122.1s] T1 <- SOTW ends in 0:10. PvP turns on after that.
+[122.1s] T3 <- SOTW ends in 0:10. PvP turns on after that.
+[122.1s] T2 <- SOTW ends in 0:10. PvP turns on after that.
+[127.1s] T1 <- SOTW ends in 0:05. PvP turns on after that.
+[127.1s] T3 <- SOTW ends in 0:05. PvP turns on after that.
+[127.1s] T2 <- SOTW ends in 0:05. PvP turns on after that.
+[128.1s] T1 <- SOTW ends in 0:04. PvP turns on after that.
+[128.1s] T2 <- SOTW ends in 0:04. PvP turns on after that.
+[128.1s] T3 <- SOTW ends in 0:04. PvP turns on after that.
+[129.1s] T1 <- SOTW ends in 0:03. PvP turns on after that.
+[129.1s] T2 <- SOTW ends in 0:03. PvP turns on after that.
+[129.1s] T3 <- SOTW ends in 0:03. PvP turns on after that.
+[130.1s] T1 <- SOTW ends in 0:02. PvP turns on after that.
+[130.1s] T3 <- SOTW ends in 0:02. PvP turns on after that.
+[130.1s] T2 <- SOTW ends in 0:02. PvP turns on after that.
+[131.1s] T1 <- SOTW ends in 0:01. PvP turns on after that.
+[131.1s] T2 <- SOTW ends in 0:01. PvP turns on after that.
+[131.1s] T3 <- SOTW ends in 0:01. PvP turns on after that.
+[132.1s] T1 <- SOTW is over. PvP is on!
+[132.1s] T2 <- SOTW is over. PvP is on!
+[132.1s] T3 <- SOTW is over. PvP is on!
+[135.8s] ### PASS SOTW counts down (new) ["SOTW has started! PvP is off on the HCF map for 1 minutes.","SOTW ends in 1:00. PvP turns on after that.","SOTW ends in 0:30. PvP turns on after that.","SOTW ends in 0:10. PvP turns on after that.","SOTW ends in 0:05. PvP turns on after that.","SOTW ends in 0:04. PvP turns on after that.","SOTW ends in 0:03. PvP turns on after that.","SOTW ends in 0:02. PvP turns on after that.","SOTW ends in 0:
+[135.8s] ### PASS SOTW says when it ends by itself (new) 
+[135.8s] T2 <- KOTH Ember has started at 200, -200! Cap time 1:00.
+[135.8s] T1 <- KOTH Ember has started at 200, -200! Cap time 1:00.
+[135.8s] T3 <- KOTH Ember has started at 200, -200! Cap time 1:00.
+[137.3s] ### PASS per-KOTH cap time used (new) KOTH Ember has started at 200, -200! Cap time 1:00.
+[137.3s] CONSOLE> tp T1 200 -61 -200
+[137.3s] T1 <- [Server: Teleported T1 to 200.500000, -61.000000, -199.500000]
+[142.1s] T1 <- ʜᴄꜰ » FIRST STEPS » Stand on a KOTH while it runs ✔ (1/6)
+[198.1s] T1 <- KOTH Ember was captured by T1!
+[198.1s] T1 <- [Server: Gave 3 [Emerald] to T1]
+[198.1s] T1 <- ʜᴄꜰ » +1 Rare crate key (KOTH win). Open it at spawn.
+[198.1s] T2 <- KOTH Ember was captured by T1!
+[198.1s] T3 <- KOTH Ember was captured by T1!
+[203.3s] ### PASS per-KOTH reward given (new) emeralds 3
+[203.3s] T3 <-          HCF TOP KILLS         
+[203.3s] T3 <-  Nobody yet.
+[203.3s] T3 <-  /stats top kills|kdr|streak|deaths
+[204.5s] T3 <-          HCF TOP KDR         
+[204.5s] T3 <-  Nobody yet (KDR needs 10 kills).
+[204.5s] T3 <-  /stats top kills|kdr|streak|deaths
+[205.7s] ### PASS /stats top prints a leaderboard (new)          HCF TOP KILLS          |  Nobody yet. |  /stats top kills|kdr|streak|deaths |          HCF TOP KDR          |  Nobody yet (KDR needs 10 kills). |  /stats top kills|kdr|streak|deaths
+[205.7s] T3 <- ʜᴄꜰ » T3: 0 kills | 0 deaths | KDR 0.00 | streak 0 (best 0)
+[206.7s] ### PASS /stats still shows own stats 

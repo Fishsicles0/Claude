@@ -1,0 +1,103 @@
+{
+ "fix_green_in_paving": 100,
+ "fix_green_on_paving": 0,
+ "fix_dark_floor": 64,
+ "fix_checkerboard": 68,
+ "fix_bedrock": 0,
+ "lamp_posts": [
+  [
+   202,
+   74,
+   97
+  ],
+  [
+   173,
+   74,
+   119
+  ],
+  [
+   157,
+   42,
+   119
+  ],
+  [
+   172,
+   77,
+   95
+  ]
+ ],
+ "banners": [
+  [
+   149,
+   62,
+   143,
+   "red"
+  ],
+  [
+   139,
+   59,
+   66,
+   "black"
+  ],
+  [
+   177,
+   63,
+   135,
+   "red"
+  ],
+  [
+   119,
+   44,
+   98,
+   "black"
+  ],
+  [
+   217,
+   95,
+   89,
+   "red"
+  ],
+  [
+   204,
+   57,
+   89,
+   "black"
+  ],
+  [
+   150,
+   44,
+   123,
+   "red"
+  ]
+ ],
+ "flowers": 74,
+ "entities_kept_clear": 6,
+ "fix_planters_to_podzol": 66,
+ "fix_light_on_roof": 2,
+ "fix_bed_grass_under_trees": 51,
+ "cherry_planters": [],
+ "patch": {
+  "file": "L-hub-patch.schem",
+  "world_min_corner": [
+   -10,
+   74,
+   -53
+  ],
+  "size": [
+   118,
+   97,
+   115
+  ],
+  "changed_blocks": 486,
+  "schem_index_min": [
+   100,
+   34,
+   57
+  ]
+ },
+ "origin": [
+  -110,
+  40,
+  -110
+ ]
+}

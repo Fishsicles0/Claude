@@ -1,0 +1,17 @@
+{
+ "bands": 12,
+ "cells": 585,
+ "patch": {
+  "world_min_corner": [
+   -108,
+   64,
+   -108
+  ],
+  "size": [
+   211,
+   15,
+   203
+  ],
+  "changed_blocks": 547
+ }
+}

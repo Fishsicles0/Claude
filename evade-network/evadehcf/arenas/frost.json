@@ -1,0 +1,43 @@
+{
+ "name": "frost",
+ "size": [
+  61,
+  30,
+  61
+ ],
+ "spawns": [
+  {
+   "offset": [
+    -22,
+    0,
+    0
+   ],
+   "yaw": -90.0
+  },
+  {
+   "offset": [
+    22,
+    0,
+    0
+   ],
+   "yaw": 90.0
+  }
+ ],
+ "void_y_offset": -6,
+ "build_limit_above_floor": 0,
+ "modes": [
+  "nodebuff",
+  "debuff",
+  "soup",
+  "gapple",
+  "combo",
+  "archer",
+  "boxing",
+  "hcf_classes",
+  "diamond",
+  "classic"
+ ],
+ "notes": "Floor is snow and concrete, not ice, so movement is normal.",
+ "blocks": 24704,
+ "paste_point": "arena centre, first air block above the floor (WorldEdit offset is stored in the schematic)"
+}

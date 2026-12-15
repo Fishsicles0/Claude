@@ -1,0 +1,109 @@
+PASS guide: hit tags both players
+PASS guide: tag ran out message
+PASS guide: combat logger villager left behind
+PASS guide: logger killed while away = dead on rejoin - health 20
+PASS guide: frozen player takes no damage - health 20 -> 20
+PASS guide: frozen player commands blocked while frozen (and then unfrozen)
+FAIL guide: staff chat toggle reaches staff
+PASS guide: staff chat hidden from players
+FAIL guide: vanished staff pick up items (guide lacks this) - diamonds 0 -> 3
+PASS guide: /season sotw starts (hours only, min 1h) - SOTW started for 1 hours! PvP is disabled.
+PASS guide: KOTH create + start works - [KOTH] test is now active! Capture time: 300s | [KOTH] T1 is capturing test!
+PASS guide: /top /stats /quests answer - Top kills (world) | 1. T1 - 0 | 2. T3 - 0 | 3. T2 - 0 | world kills: 0 deaths: 3 best streak: 0 | Get 10 kills: 0/10 | Break 100 blocks: 0/100
+PASS guide: /cosmetic needs a permission nobody can get for free
+
+[0.4s] T1 <- T1 joined the game
+[0.4s] T1 spawned
+[2.1s] T1 <- T2 joined the game
+[2.1s] T2 <- T2 joined the game
+[2.1s] T2 spawned
+[3.7s] T1 <- T3 joined the game
+[3.7s] T3 <- T3 joined the game
+[3.7s] T2 <- T3 joined the game
+[3.8s] T3 spawned
+[5.3s] CONSOLE> op T1
+[6.1s] CONSOLE> lp user T1 permission set evade.staff true
+[6.1s] CONSOLE> tp T1 500 -60 500
+[6.1s] CONSOLE> tp T2 501.5 -60 500
+[6.1s] CONSOLE> tp T3 520 -60 520
+[6.1s] CONSOLE> gamemode survival T1
+[6.1s] T1 <- [Server: Teleported T1 to 500.500000, -60.000000, 500.500000]
+[6.1s] T1 <- [Server: Teleported T2 to 501.500000, -60.000000, 500.500000]
+[6.1s] T1 <- [Server: Teleported T3 to 520.500000, -60.000000, 520.500000]
+[9.1s] T1 <- You are combat tagged for 30s. Do not log out!
+[9.1s] T2 <- You are combat tagged for 30s. Do not log out!
+[10.6s] ### PASS guide: hit tags both players 
+[39.1s] T1 <- You are no longer combat tagged.
+[39.1s] T2 <- You are no longer combat tagged.
+[41.6s] ### PASS guide: tag ran out message 
+[41.6s] T2 <- You are combat tagged for 30s. Do not log out!
+[41.6s] T1 <- You are combat tagged for 30s. Do not log out!
+[42.6s] CONSOLE> give T2 minecraft:diamond 5
+[42.6s] T1 <- [Server: Gave 5 [Diamond] to T2]
+[43.5s] T3 <- T2 left the game
+[43.5s] T1 <- T2 left the game
+[45.9s] ### PASS guide: combat logger villager left behind 
+[45.9s] CONSOLE> kill @e[type=villager]
+[45.9s] T1 <- [Server: Killed T2 (combat log)]
+[47.5s] T3 <- T2 died
+[47.5s] T1 <- T2 died
+[47.5s] T1 <- T2 joined the game
+[47.5s] T2 <- T2 died
+[47.5s] T2 <- T2 joined the game
+[47.5s] T3 <- T2 joined the game
+[47.5s] T2 spawned
+[50.5s] ### PASS guide: logger killed while away = dead on rejoin health 20
+[50.5s] CONSOLE> kill T2
+[50.6s] T2 <- T2 was killed
+[50.6s] T1 <- T2 was killed
+[50.6s] T1 <- [Server: Killed T2]
+[50.6s] T3 <- T2 was killed
+[53.6s] CONSOLE> tp T2 501.5 -60 500
+[53.6s] T1 <- [Server: Teleported T2 to 501.500000, -60.000000, 500.500000]
+[55.6s] T1 <- Froze T2
+[55.6s] T2 <- You have been frozen by staff. Join our Discord for a screenshare.
+[56.8s] CONSOLE> damage T2 5 minecraft:fall
+[58.3s] ### PASS guide: frozen player takes no damage health 20 -> 20
+[58.3s] T2 <- You are unfrozen.
+[58.3s] T1 <- Unfroze T2
+[59.1s] T2 <- Not tagged
+[59.9s] ### PASS guide: frozen player commands blocked while frozen (and then unfrozen) 
+[59.9s] T1 <- Staff chat: true
+[62.2s] ### FAIL guide: staff chat toggle reaches staff 
+[62.2s] ### PASS guide: staff chat hidden from players 
+[62.2s] T1 <- Staff chat: false
+[63.0s] CONSOLE> tp T2 540 -60 540
+[63.0s] T1 <- [Server: Teleported T2 to 540.500000, -60.000000, 540.500000]
+[64.0s] T1 <- Vanished
+[65.0s] CONSOLE> summon item 500.5 -60.0 500.5 {Item:{id:"minecraft:diamond",count:3}}
+[65.0s] T1 <- [Server: Summoned new Diamond]
+[67.5s] ### FAIL guide: vanished staff pick up items (guide lacks this) diamonds 0 -> 3
+[67.5s] T1 <- Visible
+[68.3s] T3 <- SOTW started for 1 hours! PvP is disabled.
+[68.3s] T1 <- SOTW started for 1 hours! PvP is disabled.
+[68.3s] T2 <- SOTW started for 1 hours! PvP is disabled.
+[69.8s] ### PASS guide: /season sotw starts (hours only, min 1h) SOTW started for 1 hours! PvP is disabled.
+[69.8s] T3 <- The map is now live.
+[69.8s] T2 <- The map is now live.
+[69.8s] T1 <- The map is now live.
+[70.6s] CONSOLE> tp T1 504 -60 504
+[70.6s] T1 <- [Server: Teleported T1 to 504.500000, -60.000000, 504.500000]
+[72.1s] T1 <- Created test
+[72.1s] T1 <- You are no longer combat tagged.
+[72.9s] T3 <- [KOTH] test is now active! Capture time: 300s
+[72.9s] T2 <- [KOTH] test is now active! Capture time: 300s
+[72.9s] T1 <- [KOTH] test is now active! Capture time: 300s
+[73.1s] T1 <- [KOTH] T1 is capturing test!
+[73.1s] T2 <- [KOTH] T1 is capturing test!
+[73.1s] T3 <- [KOTH] T1 is capturing test!
+[74.4s] ### PASS guide: KOTH create + start works [KOTH] test is now active! Capture time: 300s | [KOTH] T1 is capturing test!
+[74.4s] T3 <- Top kills (world)
+[74.4s] T3 <- 1. T1 - 0
+[74.4s] T3 <- 2. T3 - 0
+[74.4s] T3 <- 3. T2 - 0
+[75.2s] T3 <- world kills: 0 deaths: 3 best streak: 0
+[76.0s] T3 <- Get 10 kills: 0/10
+[76.0s] T3 <- Break 100 blocks: 0/100
+[76.8s] ### PASS guide: /top /stats /quests answer Top kills (world) | 1. T1 - 0 | 2. T3 - 0 | 3. T2 - 0 | world kills: 0 deaths: 3 best streak: 0 | Get 10 kills: 0/10 | Break 100 blocks: 0/100
+[76.8s] T3 <- You do not own that cosmetic.
+[77.6s] ### PASS guide: /cosmetic needs a permission nobody can get for free 

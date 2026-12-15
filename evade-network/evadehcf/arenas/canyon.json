@@ -1,0 +1,38 @@
+{
+ "name": "canyon",
+ "size": [
+  81,
+  48,
+  81
+ ],
+ "spawns": [
+  {
+   "offset": [
+    -30,
+    0,
+    0
+   ],
+   "yaw": -90.0
+  },
+  {
+   "offset": [
+    30,
+    0,
+    0
+   ],
+   "yaw": 90.0
+  }
+ ],
+ "build_limit_above_floor": 30,
+ "break_only_placed_blocks": true,
+ "void_y_offset": -12,
+ "modes": [
+  "builduhc",
+  "op",
+  "classic",
+  "finaluhc"
+ ],
+ "notes": "",
+ "blocks": 80052,
+ "paste_point": "arena centre, first air block above the floor (WorldEdit offset is stored in the schematic)"
+}

@@ -1,0 +1,178 @@
+diff -ruN a/com/evaderaid/hcf/EvadeHCF.java b/com/evaderaid/hcf/EvadeHCF.java
+--- a/com/evaderaid/hcf/EvadeHCF.java	2026-12-15 03:13:10.029255740 +0000
++++ b/com/evaderaid/hcf/EvadeHCF.java	2026-12-15 03:13:10.038083096 +0000
+@@ -2438,6 +2438,7 @@
+ 
+     void noteLeft(UUID u, Team t) {
+         leftTeam.put(u, new Object[]{t.id, System.currentTimeMillis()});
++        if (raidLog != null) raidLog.noteLeft(u, t);
+     }
+ 
+     /** Are these two on the same team now, or were they in the last 24 hours? */
+diff -ruN a/com/evaderaid/hcf/HcfAlerts.java b/com/evaderaid/hcf/HcfAlerts.java
+--- a/com/evaderaid/hcf/HcfAlerts.java	2026-12-15 03:13:10.030172786 +0000
++++ b/com/evaderaid/hcf/HcfAlerts.java	2026-12-15 03:13:10.039380162 +0000
+@@ -54,7 +54,8 @@
+         pinged.put(key, now);
+         if (pinged.size() > 1000) pinged.values().removeIf(t -> now - t > 60_000L);
+         Team theirs = hcf.team(p);
+-        String who = p.getName() + (theirs != null ? " &7(" + theirs.name + ")" : "");
++        String who = p.getName() + (theirs != null ? " &7(" + theirs.name + ")" : "")
++                + (hcf.raidLog != null && hcf.raidLog.formerAt(to.id, p.getUniqueId(), now) ? " &4[former member]" : "");
+         int x = e.getTo().getBlockX(), z = e.getTo().getBlockZ();
+         for (UUID u : to.members.keySet()) {
+             Player m = Bukkit.getPlayer(u);
+@@ -81,7 +82,7 @@
+             Map<String, int[]> by = new LinkedHashMap<>();
+             for (RaidLog.Entry en : got) {
+                 if (t.members.containsKey(en.who())) continue;
+-                int[] c = by.computeIfAbsent(en.name(), k -> new int[3]);
++                int[] c = by.computeIfAbsent(en.name() + (hcf.raidLog.former(en, t.id) ? " &4[former member]" : ""), k -> new int[3]);
+                 c[en.act() == 'B' ? 0 : en.act() == 'P' ? 1 : 2]++;
+             }
+             if (by.isEmpty()) return;
+diff -ruN a/com/evaderaid/hcf/RaidLog.java b/com/evaderaid/hcf/RaidLog.java
+--- a/com/evaderaid/hcf/RaidLog.java	2026-12-15 03:13:10.032551413 +0000
++++ b/com/evaderaid/hcf/RaidLog.java	2026-12-15 03:13:10.045511667 +0000
+@@ -26,6 +26,9 @@
+  * C13: while a team is raidable, every block an outsider breaks or places in its claim, and every container they open,
+  * is written down (kept 48 hours, saved across restarts). The team reads it with /f raidlog; staff can put the
+  * blocks back with /f raidlog undo <team> <minutes> when a raid came from a bug (items taken from chests can't be restored).
++ *
++ * X63: anyone who left or was kicked from a team is its "former member" for 48 hours. Their lines in that team's raid
++ * log are marked, and the team (and online staff) get an alert the moment they break, place or open something there.
+  */
+ final class RaidLog implements Listener {
+     record Entry(long at, UUID who, String name, char act, String world, int x, int y, int z, String data) {
+@@ -45,6 +48,11 @@
+     private final File file;
+     private final Map<String, Deque<Entry>> log = new HashMap<>(); // team id -> entries, oldest first
+     private boolean dirty;
++    /** X63: team id -> player -> when they last left or were kicked (kept 48 h, saved in raidlog-former.yml). */
++    private final Map<String, Map<UUID, Long>> former = new HashMap<>();
++    private final File formerFile;
++    /** team id|player -> last betrayal alert, so the team hears once a minute, not once a block. */
++    private final Map<String, Long> warned = new HashMap<>();
+ 
+     RaidLog(EvadeHCF hcf) {
+         this.hcf = hcf;
+@@ -58,6 +66,18 @@
+                     if (e.at() >= cut) log.computeIfAbsent(id, k -> new ArrayDeque<>()).addLast(e);
+                 } catch (RuntimeException ignored) {
+                 }
++        formerFile = new File(hcf.getDataFolder(), "raidlog-former.yml");
++        YamlConfiguration fy = YamlConfiguration.loadConfiguration(formerFile);
++        for (String id : fy.getKeys(false)) {
++            var sec = fy.getConfigurationSection(id);
++            if (sec == null) continue;
++            for (String u : sec.getKeys(false))
++                try {
++                    long at = sec.getLong(u);
++                    if (at >= cut) former.computeIfAbsent(id, k -> new HashMap<>()).put(UUID.fromString(u), at);
++                } catch (RuntimeException ignored) {
++                }
++        }
+         Bukkit.getScheduler().runTaskTimer(hcf, () -> save(true), 6000L, 6000L);
+     }
+ 
+@@ -78,9 +98,17 @@
+         }
+         log.values().removeIf(Deque::isEmpty);
+         String text = y.saveToString();
++        YamlConfiguration fy = new YamlConfiguration();
++        for (var en : former.entrySet()) {
++            en.getValue().values().removeIf(at -> at < cut);
++            for (var m : en.getValue().entrySet()) fy.set(en.getKey() + "." + m.getKey(), m.getValue());
++        }
++        former.values().removeIf(Map::isEmpty);
++        String ftext = fy.saveToString();
+         Runnable write = () -> {
+             try {
+                 java.nio.file.Files.writeString(file.toPath(), text);
++                java.nio.file.Files.writeString(formerFile.toPath(), ftext);
+             } catch (Exception e) {
+                 hcf.getLogger().warning("raidlog.yml: " + e);
+             }
+@@ -97,6 +125,23 @@
+         return t;
+     }
+ 
++    /** X63: called whenever a player leaves, is kicked from, or loses (disband) a team. */
++    void noteLeft(UUID u, Team t) {
++        former.computeIfAbsent(t.id, k -> new HashMap<>()).put(u, System.currentTimeMillis());
++        dirty = true;
++    }
++
++    /** Did this player leave this team in the 48 hours before the given time? */
++    boolean formerAt(String teamId, UUID u, long at) {
++        Map<UUID, Long> m = former.get(teamId);
++        Long left = m == null ? null : m.get(u);
++        return left != null && at >= left && at - left <= KEEP;
++    }
++
++    boolean former(Entry e, String teamId) {
++        return formerAt(teamId, e.who(), e.at());
++    }
++
+     /** Entries for a team after a time, oldest first. */
+     List<Entry> since(String teamId, long after) {
+         List<Entry> out = new ArrayList<>();
+@@ -115,6 +160,32 @@
+         d.addLast(new Entry(System.currentTimeMillis(), who, name, act, b.getWorld().getName(), b.getX(), b.getY(), b.getZ(), data));
+         while (d.size() > CAP) d.pollFirst();
+         dirty = true;
++        if (formerAt(t.id, who, System.currentTimeMillis())) betrayal(t, who, name, act, b);
++    }
++
++    /** X63: tell the team (and online staff) that an ex-teammate is in their claim, at most once a minute each. */
++    private void betrayal(Team t, UUID who, String name, char act, Block b) {
++        long now = System.currentTimeMillis();
++        String key = t.id + "|" + who;
++        Long last = warned.get(key);
++        if (last != null && now - last < 60_000L) return;
++        warned.put(key, now);
++        if (warned.size() > 500) warned.values().removeIf(v -> now - v > 60_000L);
++        long left = former.get(t.id).get(who);
++        String ago = EvadeHCF.time((now - left) / 1000);
++        String did = act == 'B' ? "breaking blocks" : act == 'P' ? "placing blocks" : "opening containers";
++        String where = b.getX() + " " + b.getY() + " " + b.getZ();
++        for (UUID u : t.members.keySet()) {
++            Player m = Bukkit.getPlayer(u);
++            if (m == null) continue;
++            m.sendMessage(EvadeHCF.c("&4&lFORMER MEMBER &8» &f" + name + " &7left your team &f" + ago + "&7 ago and is &c" + did + " &7in your claim at &f" + where + "&7.")
++                    .clickEvent(net.kyori.adventure.text.event.ClickEvent.runCommand("/f raidlog")));
++            m.playSound(m.getLocation(), org.bukkit.Sound.ENTITY_ELDER_GUARDIAN_CURSE, 0.5f, 1.2f);
++        }
++        for (Player s : Bukkit.getOnlinePlayers())
++            if (EvadeHCF.staff(s) && !t.members.containsKey(s.getUniqueId()))
++                s.sendMessage(EvadeHCF.c("&8[Staff] &4Former member &f" + name + " &7(left &f" + t.name + "&7 " + ago + " ago) is " + did + " in its claim at " + where + "."));
++        hcf.getLogger().info("Former member " + name + " (left " + t.name + " " + ago + " ago) is " + did + " in its claim at " + b.getWorld().getName() + " " + where);
+     }
+ 
+     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+@@ -237,12 +308,15 @@
+             return;
+         }
+         Map<String, int[]> by = new LinkedHashMap<>();
++        Set<String> ex = new HashSet<>();
+         for (Entry e : d) {
+             int[] c = by.computeIfAbsent(e.name(), k -> new int[3]);
+             c[e.act() == 'B' ? 0 : e.act() == 'P' ? 1 : 2]++;
++            if (former(e, t.id)) ex.add(e.name());
+         }
+         p.sendMessage(EvadeHCF.c("&8&m        &r &c&lRAID LOG &f" + t.name + " &8(last 48 h) &8&m        "));
+-        by.forEach((n, c) -> p.sendMessage(EvadeHCF.c(" &f" + n + " &8» &c" + c[0] + " &7broken, &e" + c[1] + " &7placed, &6" + c[2] + " &7containers opened")));
++        final String tag = " &4[former member]";
++        by.forEach((n, c) -> p.sendMessage(EvadeHCF.c(" &f" + n + (ex.contains(n) ? tag : "") + " &8» &c" + c[0] + " &7broken, &e" + c[1] + " &7placed, &6" + c[2] + " &7containers opened")));
+         DateTimeFormatter f = DateTimeFormatter.ofPattern("MMM d HH:mm").withZone(hcf.extras == null ? ZoneId.of("America/New_York") : hcf.extras.zone);
+         List<Entry> all = new ArrayList<>(d);
+         p.sendMessage(EvadeHCF.c(" &7Latest:"));
+@@ -253,7 +327,7 @@
+                 case 'P' -> "&eplaced &f" + pretty(e.data().split(";")[0]);
+                 default -> "&6opened &f" + pretty(e.data());
+             };
+-            p.sendMessage(EvadeHCF.c("  &8" + f.format(Instant.ofEpochMilli(e.at())) + " &f" + e.name() + " " + what + " &8at " + e.x() + " " + e.y() + " " + e.z()));
++            p.sendMessage(EvadeHCF.c("  &8" + f.format(Instant.ofEpochMilli(e.at())) + " &f" + e.name() + (former(e, t.id) ? tag : "") + " " + what + " &8at " + e.x() + " " + e.y() + " " + e.z()));
+         }
+     }
+ 

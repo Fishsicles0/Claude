@@ -1,0 +1,34 @@
+{
+ "name": "spleef_bowl",
+ "size": [
+  41,
+  24,
+  41
+ ],
+ "spawns": [
+  {
+   "offset": [
+    -8,
+    0,
+    0
+   ],
+   "yaw": -90.0
+  },
+  {
+   "offset": [
+    8,
+    0,
+    0
+   ],
+   "yaw": 90.0
+  }
+ ],
+ "lose_below_offset": -3,
+ "notes_reset": "Plugin refills the snow layer each round.",
+ "modes": [
+  "spleef"
+ ],
+ "notes": "",
+ "blocks": 13731,
+ "paste_point": "arena centre, first air block above the floor (WorldEdit offset is stored in the schematic)"
+}

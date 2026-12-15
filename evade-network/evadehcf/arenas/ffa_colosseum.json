@@ -1,0 +1,116 @@
+{
+ "name": "ffa_colosseum",
+ "size": [
+  101,
+  30,
+  101
+ ],
+ "spawns": [
+  {
+   "offset": [
+    40,
+    0,
+    0
+   ],
+   "yaw": 0
+  },
+  {
+   "offset": [
+    35,
+    0,
+    20
+   ],
+   "yaw": 0
+  },
+  {
+   "offset": [
+    20,
+    0,
+    35
+   ],
+   "yaw": 0
+  },
+  {
+   "offset": [
+    0,
+    0,
+    40
+   ],
+   "yaw": 0
+  },
+  {
+   "offset": [
+    -20,
+    0,
+    35
+   ],
+   "yaw": 0
+  },
+  {
+   "offset": [
+    -35,
+    0,
+    20
+   ],
+   "yaw": 0
+  },
+  {
+   "offset": [
+    -40,
+    0,
+    0
+   ],
+   "yaw": 0
+  },
+  {
+   "offset": [
+    -35,
+    0,
+    -20
+   ],
+   "yaw": 0
+  },
+  {
+   "offset": [
+    -20,
+    0,
+    -35
+   ],
+   "yaw": 0
+  },
+  {
+   "offset": [
+    0,
+    0,
+    -40
+   ],
+   "yaw": 0
+  },
+  {
+   "offset": [
+    20,
+    0,
+    -35
+   ],
+   "yaw": 0
+  },
+  {
+   "offset": [
+    35,
+    0,
+    -20
+   ],
+   "yaw": 0
+  }
+ ],
+ "void_y_offset": -6,
+ "build_limit_above_floor": 0,
+ "modes": [
+  "ffa_nodebuff",
+  "ffa_soup",
+  "ffa_gapple"
+ ],
+ "notes": "Always-open free-for-all. 12 spawn points on the outer ring.",
+ "blocks": 60982,
+ "paste_point": "arena centre, first air block above the floor (WorldEdit offset is stored in the schematic)"
+}
