@@ -1367,7 +1367,8 @@ final class KitPvp implements Listener, CommandExecutor {
     private static final Set<String> ALLOWED = Set.of("hall", "seasons", "kitpvp", "kp", "ffa", "server", "free", "earn", "rewards", "claim", "mailbox", "mail", "kit", "kits", "hcf", "play", "spawn", "hub", "lobby", "keys", "key", "crates", "quests", "quest", "level", "events", "kpshop", "kpstats", "kptop", "kpevent", "kpevents", "kpkeys", "echest", "enderchest", "ec",
             "msg", "tell", "w", "whisper", "m", "r", "reply", "list", "who", "online", "rules", "help", "report", "appeal", "bugreport", "bugs", "friend", "friends",
             "helpop", "ping", "discord", "ignore", "unignore", "logout", "stats", "patchnotes", "guide", "rank", "ranks", "pt",
-            "chatcolor", "chatcolour", "tags", "trails", "combattag", "ct", "energy", "kitstats", "warp", "warps");
+            "chatcolor", "chatcolour", "tags", "trails", "combattag", "ct", "energy", "kitstats", "warp", "warps",
+            "vote", "poll"); // 1.58.0
 
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
     public void onCommand(PlayerCommandPreprocessEvent e) {

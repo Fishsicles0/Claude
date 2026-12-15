@@ -805,6 +805,10 @@ final class Community {
         return n;
     }
 
+    boolean pollRunning() {
+        return pollQ != null;
+    }
+
     void vote(CommandSender s, String[] a) {
         if (!(s instanceof Player p)) return;
         if (pollQ == null) {

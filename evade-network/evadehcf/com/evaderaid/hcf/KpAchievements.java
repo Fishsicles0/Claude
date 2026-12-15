@@ -154,6 +154,7 @@ final class KpAchievements {
 
     private String titleById(UUID u, String id) {
         if (id.startsWith("shop:")) return pl.shop.ownedTitle(u, id.substring(5));
+        if (id.startsWith("vote:")) return Votes.instance == null ? null : Votes.instance.ownedTitle(u, id.substring(5));
         Ach a = of(id);
         return a != null && a.title() != null && has(u, a) ? a.title() : null;
     }
@@ -169,6 +170,9 @@ final class KpAchievements {
         for (Ach a : ALL) if (a.title() != null) owned.add(new String[]{a.id(), a.title(), has(u, a) ? "1" : "0", "&7From: " + a.name() + " &8(" + a.about() + ")"});
         for (KpCosmeticShop.Item it : KpCosmeticShop.ITEMS)
             if (it.type().equals("title")) owned.add(new String[]{"shop:" + it.id(), it.value(), pl.shop.owns(u, it) ? "1" : "0", "&7From the coin shop (" + it.price() + " coins)"});
+        if (Votes.instance != null) for (String[] t : Votes.TITLES)
+            owned.add(new String[]{"vote:" + t[0], t[1], Votes.instance.owns(u, t[0]) ? "1" : "0", "&7From voting: " + t[2] + " &8(/vote)"});
+        owned.sort((x, y) -> y[2].compareTo(x[2])); // titles you own first, so they never fall off a full page
         for (String[] t : owned) {
             if (s >= 44) break;
             boolean have = t[2].equals("1"), on = t[0].equals(cur);

@@ -81,6 +81,14 @@ final class SelfTest {
         }
         ItemStack[] mixed = {new ItemStack(Material.IRON_BOOTS), new ItemStack(Material.LEATHER_LEGGINGS), new ItemStack(Material.IRON_CHESTPLATE), new ItemStack(Material.IRON_HELMET)};
         check("mixed armour gives no class", Classes.detect(mixed) == null, "got a class");
+        // 1.58.0 voting: every listing site's Votifier name maps to the right site, so its daily cooldown can't be dodged
+        check("vote site MinecraftServers.org", "mcso".equals(Votes.siteKey("MinecraftServers.org")), Votes.siteKey("MinecraftServers.org"));
+        check("vote site TopMinecraftServers is not MinecraftServers", "tmcs".equals(Votes.siteKey("TopMinecraftServers.org")), Votes.siteKey("TopMinecraftServers.org"));
+        check("vote site Minecraft-MP.com", "mcmp".equals(Votes.siteKey("Minecraft-MP.com")), Votes.siteKey("Minecraft-MP.com"));
+        check("vote site www.planetminecraft.com", "pmc".equals(Votes.siteKey("www.PlanetMinecraft.com")), Votes.siteKey("www.PlanetMinecraft.com"));
+        check("vote site Minecraft-Server-List", "mcsl".equals(Votes.siteKey("minecraft-server-list.com")), Votes.siteKey("minecraft-server-list.com"));
+        check("vote site Minecraft-Server.net", "mcsn".equals(Votes.siteKey("Minecraft-Server.net")), Votes.siteKey("Minecraft-Server.net"));
+        check("vote module running", hcf.votes != null, "votes is null");
         check("diamond armour gives no class", Classes.detect(new ItemStack[]{new ItemStack(Material.DIAMOND_BOOTS), new ItemStack(Material.DIAMOND_LEGGINGS),
                 new ItemStack(Material.DIAMOND_CHESTPLATE), new ItemStack(Material.DIAMOND_HELMET)}) == null, "got a class");
         check("/class menu lists all 5 classes", SpawnExtras.INFO.length == 5, SpawnExtras.INFO.length + " entries");

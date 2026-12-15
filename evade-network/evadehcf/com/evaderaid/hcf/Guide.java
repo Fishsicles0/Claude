@@ -513,7 +513,7 @@ final class Guide implements Listener {
                 "&f7. &7See a cheater? &f/report <name> <why>",
                 "",
                 "&c&lNo store, ever. &7Nothing here is for sale.",
-                "&7Rules changes go to a vote: &f/vote",
+                "&7Rules changes go to a vote: &f/poll",
                 "",
                 "&8NOT AN OFFICIAL MINECRAFT SERVER. NOT APPROVED",
                 "&8BY OR ASSOCIATED WITH MOJANG OR MICROSOFT."), null);

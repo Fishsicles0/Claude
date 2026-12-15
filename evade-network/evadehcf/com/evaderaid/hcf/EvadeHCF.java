@@ -250,6 +250,9 @@ public final class EvadeHCF extends JavaPlugin implements Listener {
         getServer().getPluginManager().registerEvents(friends, this);
         bugs = new BugBounty(this);
         getServer().getPluginManager().registerEvents(bugs, this);
+        votes = new Votes(this); // server-list voting: 1 Common Key per site per day, /vote links, top voters
+        getServer().getPluginManager().registerEvents(votes, this);
+        votes.start();
         hall = new HallOfSeasons(this);
         getServer().getPluginManager().registerEvents(hall, this);
         dimSites = new DimensionSites(this);
@@ -904,6 +907,7 @@ public final class EvadeHCF extends JavaPlugin implements Listener {
     HallOfSeasons hall;
     EvadeClientHook evadeHook;
     BugBounty bugs;
+    Votes votes;
     Friends friends;
     RaidLog raidLog;
     HcfAlerts alerts;
@@ -1989,7 +1993,9 @@ public final class EvadeHCF extends JavaPlugin implements Listener {
             case "keys" -> spawnExtras.command(s, a);
             case "citadel" -> community.citadelCommand(s, a);
             case "poll" -> community.pollCommand(s, a);
-            case "vote" -> community.vote(s, a);
+            case "vote" -> {
+                if (votes == null || !votes.command(s, a, community)) community.vote(s, a);
+            }
             case "report" -> community.report(s, a);
             case "appeal" -> community.appeal(s, a);
             case "reports" -> community.list(s, a, false);
