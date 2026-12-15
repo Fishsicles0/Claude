@@ -1,0 +1,2103 @@
+EvadeAC 1.1.1 /evadeac menu bot run, Dec 15 2026 (Paper 1.21.11 rig, staff bot 'Staffer' clicks every page; 56 pages opened, no errors)
+
+=== dashboard  [EVADEAC » Review dashboard]
+ 4 ender_eye | EVADEAC Review
+      Cases kept this session 5/250
+      Open 5 | Reviewed 0 | False alarm 0
+      
+      Alerts from every check land here as
+      cases. Nothing is ever banned from here.
+ 10 player_head | Flagged
+      Open cases |||||||||| 4
+      Online
+      
+      Click to review their cases
+ 11 player_head | Flagged2
+      Open cases |||||||||| 1
+      Online
+      
+      Click to review their cases
+ 28 hopper | Review queue (5)
+      Open cases, newest first
+      Shift-left = reviewed, shift-right = false alarm
+      
+      Click to open
+ 29 writable_book | All cases
+      Every case this session, any verdict
+      
+      Click to open
+ 30 player_head | Player inspector
+      Online players, most open cases first
+      
+      Click to open
+ 31 gray_dye | Your EvadeAC alerts OFF
+      Case alerts in your chat for this login
+      /evadeac alerts
+      
+      Click to switch
+ 32 shield | John's checks
+      Tracking, Reach, Horizontal, Placement
+      
+      Click to open
+ 33 comparator | Profiles
+      Limits per game mode
+      Default: practice
+      
+      Click to open
+ 34 grass_block | Worlds
+      Which profile each world uses
+      Here: hcf
+      
+      Click to open
+ 40 nether_star | Control Center
+      All 23 checks, suspects, freezes, ghosts,
+      settings and the ban wave
+      /guard
+      
+      Click to open
+ 47 knowledge_book | Commands
+      Every /evadeac command
+ 49 barrier | Close
+ 51 clock | Session stats
+      Melee hits: 0
+      Motion windows: 15
+      Placements: 0
+      Alerts: 0
+      Tracked players: 3
+ 52 sunflower | Refresh
+=== review queue  [EVADEAC » Open cases]
+ 4 ender_eye | EVADEAC Review
+      Alerts + a short freeze • never bans by itself
+      Administrator
+ 10 observer | #5 Flagged2 » Matrix
+      Reach test
+      Dec 15, 10:00:17 AM ET
+      world • 3 ms
+      Open
+      
+      Click for the evidence
+      Shift-left = reviewed
+      Shift-right = false alarm
+ 11 observer | #4 Flagged » MatrixTimer
+      test
+      Dec 15, 10:00:17 AM ET
+      world • 12 ms
+      Open
+      
+      Click for the evidence
+      Shift-left = reviewed
+      Shift-right = false alarm
+ 12 observer | #3 Flagged » MatrixFly
+      test
+      Dec 15, 10:00:17 AM ET
+      world • 12 ms
+      Open
+      
+      Click for the evidence
+      Shift-left = reviewed
+      Shift-right = false alarm
+ 13 observer | #2 Flagged » MatrixReach
+      test
+      Dec 15, 10:00:17 AM ET
+      world • 12 ms
+      Open
+      
+      Click for the evidence
+      Shift-left = reviewed
+      Shift-right = false alarm
+ 14 observer | #1 Flagged » MatrixKillAura
+      test
+      Dec 15, 10:00:17 AM ET
+      world • 12 ms
+      Open
+      
+      Click for the evidence
+      Shift-left = reviewed
+      Shift-right = false alarm
+ 45 arrow | « Back
+ 46 hopper | Showing Open cases
+      Click for Reviewed
+ 49 barrier | Close
+ 52 sunflower | Refresh
+      Newest first
+=== case detail (click)  [EVADEAC » Case #5]
+ 4 ender_eye | EVADEAC Review
+      Alerts + a short freeze • never bans by itself
+      Administrator
+ 11 player_head | Flagged2
+      At the time: world / hcf
+      Ping 3 ms
+      Online - click to inspect
+ 13 observer | Matrix
+      Reach test
+      Dec 15, 10:00:17 AM ET • tick 356
+      An observation, not proof
+      
+      Click to copy it to your chat
+ 15 book | Open
+      Kept for this session (last 250)
+ 29 lime_concrete | Reviewed
+      Looked at it, nothing more to do
+      Changes the review status only
+ 31 orange_concrete | False alarm
+      Helps tune the limits
+      Changes the review status only
+ 37 ender_pearl | Teleport
+      /tp Flagged2
+ 38 phantom_membrane | Send a ghost (2 min)
+      Kill aura hits the invisible watcher
+ 39 target | Aim-assist lure
+      Aim pulled onto it = flagged
+ 40 nether_star | Their control-center page
+      All their flags in /guard
+ 41 packed_ice | Freeze (5 s)
+      No moving, no damage
+      Logging out while frozen = death + 1 day ban
+ 42 magma_cream | Unfreeze
+      Let them go now
+ 43 redstone_torch | Live debug
+      Every check result in your chat
+ 45 arrow | « Back
+ 49 barrier | Close
+=== mark reviewed  [EVADEAC » Case #5]
+ 4 ender_eye | EVADEAC Review
+      Alerts + a short freeze • never bans by itself
+      Administrator
+ 11 player_head | Flagged2
+      At the time: world / hcf
+      Ping 3 ms
+      Online - click to inspect
+ 13 lime_dye | Matrix
+      Reach test
+      Dec 15, 10:00:17 AM ET • tick 356
+      An observation, not proof
+      
+      Click to copy it to your chat
+ 15 book | Reviewed by Staffer
+      Kept for this session (last 250)
+ 31 orange_concrete | False alarm
+      Helps tune the limits
+      Changes the review status only
+ 33 gray_concrete | Reopen
+      Back into the queue
+      Changes the review status only
+ 37 ender_pearl | Teleport
+      /tp Flagged2
+ 38 phantom_membrane | Send a ghost (2 min)
+      Kill aura hits the invisible watcher
+ 39 target | Aim-assist lure
+      Aim pulled onto it = flagged
+ 40 nether_star | Their control-center page
+      All their flags in /guard
+ 41 packed_ice | Freeze (5 s)
+      No moving, no damage
+      Logging out while frozen = death + 1 day ban
+ 42 magma_cream | Unfreeze
+      Let them go now
+ 43 redstone_torch | Live debug
+      Every check result in your chat
+ 45 arrow | « Back
+ 49 barrier | Close
+=== reopen  [EVADEAC » Case #5]
+ 4 ender_eye | EVADEAC Review
+      Alerts + a short freeze • never bans by itself
+      Administrator
+ 11 player_head | Flagged2
+      At the time: world / hcf
+      Ping 3 ms
+      Online - click to inspect
+ 13 observer | Matrix
+      Reach test
+      Dec 15, 10:00:17 AM ET • tick 356
+      An observation, not proof
+      
+      Click to copy it to your chat
+ 15 book | Open
+      Kept for this session (last 250)
+ 29 lime_concrete | Reviewed
+      Looked at it, nothing more to do
+      Changes the review status only
+ 31 orange_concrete | False alarm
+      Helps tune the limits
+      Changes the review status only
+ 37 ender_pearl | Teleport
+      /tp Flagged2
+ 38 phantom_membrane | Send a ghost (2 min)
+      Kill aura hits the invisible watcher
+ 39 target | Aim-assist lure
+      Aim pulled onto it = flagged
+ 40 nether_star | Their control-center page
+      All their flags in /guard
+ 41 packed_ice | Freeze (5 s)
+      No moving, no damage
+      Logging out while frozen = death + 1 day ban
+ 42 magma_cream | Unfreeze
+      Let them go now
+ 43 redstone_torch | Live debug
+      Every check result in your chat
+ 45 arrow | « Back
+ 49 barrier | Close
+=== back to queue  [EVADEAC » Open cases]
+ 4 ender_eye | EVADEAC Review
+      Alerts + a short freeze • never bans by itself
+      Administrator
+ 10 observer | #5 Flagged2 » Matrix
+      Reach test
+      Dec 15, 10:00:17 AM ET
+      world • 3 ms
+      Open
+      
+      Click for the evidence
+      Shift-left = reviewed
+      Shift-right = false alarm
+ 11 observer | #4 Flagged » MatrixTimer
+      test
+      Dec 15, 10:00:17 AM ET
+      world • 12 ms
+      Open
+      
+      Click for the evidence
+      Shift-left = reviewed
+      Shift-right = false alarm
+ 12 observer | #3 Flagged » MatrixFly
+      test
+      Dec 15, 10:00:17 AM ET
+      world • 12 ms
+      Open
+      
+      Click for the evidence
+      Shift-left = reviewed
+      Shift-right = false alarm
+ 13 observer | #2 Flagged » MatrixReach
+      test
+      Dec 15, 10:00:17 AM ET
+      world • 12 ms
+      Open
+      
+      Click for the evidence
+      Shift-left = reviewed
+      Shift-right = false alarm
+ 14 observer | #1 Flagged » MatrixKillAura
+      test
+      Dec 15, 10:00:17 AM ET
+      world • 12 ms
+      Open
+      
+      Click for the evidence
+      Shift-left = reviewed
+      Shift-right = false alarm
+ 45 arrow | « Back
+ 46 hopper | Showing Open cases
+      Click for Reviewed
+ 49 barrier | Close
+ 52 sunflower | Refresh
+      Newest first
+=== queue after shift-left (reviewed)  [EVADEAC » Open cases]
+ 4 ender_eye | EVADEAC Review
+      Alerts + a short freeze • never bans by itself
+      Administrator
+ 10 observer | #4 Flagged » MatrixTimer
+      test
+      Dec 15, 10:00:17 AM ET
+      world • 12 ms
+      Open
+      
+      Click for the evidence
+      Shift-left = reviewed
+      Shift-right = false alarm
+ 11 observer | #3 Flagged » MatrixFly
+      test
+      Dec 15, 10:00:17 AM ET
+      world • 12 ms
+      Open
+      
+      Click for the evidence
+      Shift-left = reviewed
+      Shift-right = false alarm
+ 12 observer | #2 Flagged » MatrixReach
+      test
+      Dec 15, 10:00:17 AM ET
+      world • 12 ms
+      Open
+      
+      Click for the evidence
+      Shift-left = reviewed
+      Shift-right = false alarm
+ 13 observer | #1 Flagged » MatrixKillAura
+      test
+      Dec 15, 10:00:17 AM ET
+      world • 12 ms
+      Open
+      
+      Click for the evidence
+      Shift-left = reviewed
+      Shift-right = false alarm
+ 45 arrow | « Back
+ 46 hopper | Showing Open cases
+      Click for Reviewed
+ 49 barrier | Close
+ 52 sunflower | Refresh
+      Newest first
+=== queue after shift-right (false alarm)  [EVADEAC » Open cases]
+ 4 ender_eye | EVADEAC Review
+      Alerts + a short freeze • never bans by itself
+      Administrator
+ 10 observer | #3 Flagged » MatrixFly
+      test
+      Dec 15, 10:00:17 AM ET
+      world • 12 ms
+      Open
+      
+      Click for the evidence
+      Shift-left = reviewed
+      Shift-right = false alarm
+ 11 observer | #2 Flagged » MatrixReach
+      test
+      Dec 15, 10:00:17 AM ET
+      world • 12 ms
+      Open
+      
+      Click for the evidence
+      Shift-left = reviewed
+      Shift-right = false alarm
+ 12 observer | #1 Flagged » MatrixKillAura
+      test
+      Dec 15, 10:00:17 AM ET
+      world • 12 ms
+      Open
+      
+      Click for the evidence
+      Shift-left = reviewed
+      Shift-right = false alarm
+ 45 arrow | « Back
+ 46 hopper | Showing Open cases
+      Click for Reviewed
+ 49 barrier | Close
+ 52 sunflower | Refresh
+      Newest first
+=== filter -> reviewed  [EVADEAC » Reviewed]
+ 4 ender_eye | EVADEAC Review
+      Alerts + a short freeze • never bans by itself
+      Administrator
+ 10 lime_dye | #5 Flagged2 » Matrix
+      Reach test
+      Dec 15, 10:00:17 AM ET
+      world • 3 ms
+      Reviewed by Staffer
+      
+      Click for the evidence
+ 45 arrow | « Back
+ 46 hopper | Showing Reviewed
+      Click for False alarms
+ 49 barrier | Close
+ 52 sunflower | Refresh
+      Newest first
+=== filter -> false alarms  [EVADEAC » False alarms]
+ 4 ender_eye | EVADEAC Review
+      Alerts + a short freeze • never bans by itself
+      Administrator
+ 10 orange_dye | #4 Flagged » MatrixTimer
+      test
+      Dec 15, 10:00:17 AM ET
+      world • 12 ms
+      False alarm (Staffer)
+      
+      Click for the evidence
+ 45 arrow | « Back
+ 46 hopper | Showing False alarms
+      Click for All cases
+ 49 barrier | Close
+ 52 sunflower | Refresh
+      Newest first
+=== filter -> all  [EVADEAC » All cases]
+ 4 ender_eye | EVADEAC Review
+      Alerts + a short freeze • never bans by itself
+      Administrator
+ 10 lime_dye | #5 Flagged2 » Matrix
+      Reach test
+      Dec 15, 10:00:17 AM ET
+      world • 3 ms
+      Reviewed by Staffer
+      
+      Click for the evidence
+ 11 orange_dye | #4 Flagged » MatrixTimer
+      test
+      Dec 15, 10:00:17 AM ET
+      world • 12 ms
+      False alarm (Staffer)
+      
+      Click for the evidence
+ 12 observer | #3 Flagged » MatrixFly
+      test
+      Dec 15, 10:00:17 AM ET
+      world • 12 ms
+      Open
+      
+      Click for the evidence
+      Shift-left = reviewed
+      Shift-right = false alarm
+ 13 observer | #2 Flagged » MatrixReach
+      test
+      Dec 15, 10:00:17 AM ET
+      world • 12 ms
+      Open
+      
+      Click for the evidence
+      Shift-left = reviewed
+      Shift-right = false alarm
+ 14 observer | #1 Flagged » MatrixKillAura
+      test
+      Dec 15, 10:00:17 AM ET
+      world • 12 ms
+      Open
+      
+      Click for the evidence
+      Shift-left = reviewed
+      Shift-right = false alarm
+ 45 arrow | « Back
+ 46 hopper | Showing All cases
+      Click for Open cases
+ 49 barrier | Close
+ 52 sunflower | Refresh
+      Newest first
+=== filter -> open  [EVADEAC » Open cases]
+ 4 ender_eye | EVADEAC Review
+      Alerts + a short freeze • never bans by itself
+      Administrator
+ 10 observer | #3 Flagged » MatrixFly
+      test
+      Dec 15, 10:00:17 AM ET
+      world • 12 ms
+      Open
+      
+      Click for the evidence
+      Shift-left = reviewed
+      Shift-right = false alarm
+ 11 observer | #2 Flagged » MatrixReach
+      test
+      Dec 15, 10:00:17 AM ET
+      world • 12 ms
+      Open
+      
+      Click for the evidence
+      Shift-left = reviewed
+      Shift-right = false alarm
+ 12 observer | #1 Flagged » MatrixKillAura
+      test
+      Dec 15, 10:00:17 AM ET
+      world • 12 ms
+      Open
+      
+      Click for the evidence
+      Shift-left = reviewed
+      Shift-right = false alarm
+ 45 arrow | « Back
+ 46 hopper | Showing Open cases
+      Click for Reviewed
+ 49 barrier | Close
+ 52 sunflower | Refresh
+      Newest first
+=== dashboard  [EVADEAC » Review dashboard]
+ 4 ender_eye | EVADEAC Review
+      Cases kept this session 9/250
+      Open 7 | Reviewed 1 | False alarm 1
+      
+      Alerts from every check land here as
+      cases. Nothing is ever banned from here.
+ 10 player_head | Flagged
+      Open cases |||||||||| 6
+      Online
+      
+      Click to review their cases
+ 11 player_head | Flagged2
+      Open cases |||||||||| 1
+      Online
+      
+      Click to review their cases
+ 28 hopper | Review queue (7)
+      Open cases, newest first
+      Shift-left = reviewed, shift-right = false alarm
+      
+      Click to open
+ 29 writable_book | All cases
+      Every case this session, any verdict
+      
+      Click to open
+ 30 player_head | Player inspector
+      Online players, most open cases first
+      
+      Click to open
+ 31 gray_dye | Your EvadeAC alerts OFF
+      Case alerts in your chat for this login
+      /evadeac alerts
+      
+      Click to switch
+ 32 shield | John's checks
+      Tracking, Reach, Horizontal, Placement
+      
+      Click to open
+ 33 comparator | Profiles
+      Limits per game mode
+      Default: practice
+      
+      Click to open
+ 34 grass_block | Worlds
+      Which profile each world uses
+      Here: hcf
+      
+      Click to open
+ 40 nether_star | Control Center
+      All 23 checks, suspects, freezes, ghosts,
+      settings and the ban wave
+      /guard
+      
+      Click to open
+ 47 knowledge_book | Commands
+      Every /evadeac command
+ 49 barrier | Close
+ 51 clock | Session stats
+      Melee hits: 0
+      Motion windows: 52
+      Placements: 0
+      Alerts: 0
+      Tracked players: 3
+ 52 sunflower | Refresh
+=== top player open cases  [EVADEAC » Open cases]
+ 4 ender_eye | EVADEAC Review
+      Alerts + a short freeze • never bans by itself
+      Administrator
+ 10 observer | #8 Flagged » MatrixTimer2
+      again
+      Dec 15, 10:00:23 AM ET
+      world • 1 ms
+      Open
+      
+      Click for the evidence
+      Shift-left = reviewed
+      Shift-right = false alarm
+ 11 observer | #7 Flagged » MatrixVelocity2
+      again
+      Dec 15, 10:00:23 AM ET
+      world • 1 ms
+      Open
+      
+      Click for the evidence
+      Shift-left = reviewed
+      Shift-right = false alarm
+ 12 observer | #6 Flagged » MatrixReach2
+      again
+      Dec 15, 10:00:23 AM ET
+      world • 1 ms
+      Open
+      
+      Click for the evidence
+      Shift-left = reviewed
+      Shift-right = false alarm
+ 13 observer | #3 Flagged » MatrixFly
+      test
+      Dec 15, 10:00:17 AM ET
+      world • 12 ms
+      Open
+      
+      Click for the evidence
+      Shift-left = reviewed
+      Shift-right = false alarm
+ 14 observer | #2 Flagged » MatrixReach
+      test
+      Dec 15, 10:00:17 AM ET
+      world • 12 ms
+      Open
+      
+      Click for the evidence
+      Shift-left = reviewed
+      Shift-right = false alarm
+ 15 observer | #1 Flagged » MatrixKillAura
+      test
+      Dec 15, 10:00:17 AM ET
+      world • 12 ms
+      Open
+      
+      Click for the evidence
+      Shift-left = reviewed
+      Shift-right = false alarm
+ 45 arrow | « Back
+ 46 hopper | Showing Open cases
+      Click for Reviewed
+ 47 lime_concrete | Mark all 6 reviewed
+      Only Flagged's open cases
+      Shift-click to confirm
+ 49 barrier | Close
+ 52 sunflower | Refresh
+      Newest first
+=== mark-all (plain click: nothing) (no new window)  [EVADEAC » Open cases]
+ 4 ender_eye | EVADEAC Review
+      Alerts + a short freeze • never bans by itself
+      Administrator
+ 10 observer | #8 Flagged » MatrixTimer2
+      again
+      Dec 15, 10:00:23 AM ET
+      world • 1 ms
+      Open
+      
+      Click for the evidence
+      Shift-left = reviewed
+      Shift-right = false alarm
+ 11 observer | #7 Flagged » MatrixVelocity2
+      again
+      Dec 15, 10:00:23 AM ET
+      world • 1 ms
+      Open
+      
+      Click for the evidence
+      Shift-left = reviewed
+      Shift-right = false alarm
+ 12 observer | #6 Flagged » MatrixReach2
+      again
+      Dec 15, 10:00:23 AM ET
+      world • 1 ms
+      Open
+      
+      Click for the evidence
+      Shift-left = reviewed
+      Shift-right = false alarm
+ 13 observer | #3 Flagged » MatrixFly
+      test
+      Dec 15, 10:00:17 AM ET
+      world • 12 ms
+      Open
+      
+      Click for the evidence
+      Shift-left = reviewed
+      Shift-right = false alarm
+ 14 observer | #2 Flagged » MatrixReach
+      test
+      Dec 15, 10:00:17 AM ET
+      world • 12 ms
+      Open
+      
+      Click for the evidence
+      Shift-left = reviewed
+      Shift-right = false alarm
+ 15 observer | #1 Flagged » MatrixKillAura
+      test
+      Dec 15, 10:00:17 AM ET
+      world • 12 ms
+      Open
+      
+      Click for the evidence
+      Shift-left = reviewed
+      Shift-right = false alarm
+ 45 arrow | « Back
+ 46 hopper | Showing Open cases
+      Click for Reviewed
+ 47 lime_concrete | Mark all 6 reviewed
+      Only Flagged's open cases
+      Shift-click to confirm
+ 49 barrier | Close
+ 52 sunflower | Refresh
+      Newest first
+  CHAT: 6 cases marked reviewed.
+=== mark-all (shift)  [EVADEAC » Open cases]
+ 4 ender_eye | EVADEAC Review
+      Alerts + a short freeze • never bans by itself
+      Administrator
+ 45 arrow | « Back
+ 46 hopper | Showing Open cases
+      Click for Reviewed
+ 49 barrier | Close
+ 52 sunflower | Refresh
+      Newest first
+=== dashboard  [EVADEAC » Review dashboard]
+ 4 ender_eye | EVADEAC Review
+      Cases kept this session 9/250
+      Open 1 | Reviewed 7 | False alarm 1
+      
+      Alerts from every check land here as
+      cases. Nothing is ever banned from here.
+ 10 player_head | Flagged2
+      Open cases |||||||||| 1
+      Online
+      
+      Click to review their cases
+ 28 hopper | Review queue (1)
+      Open cases, newest first
+      Shift-left = reviewed, shift-right = false alarm
+      
+      Click to open
+ 29 writable_book | All cases
+      Every case this session, any verdict
+      
+      Click to open
+ 30 player_head | Player inspector
+      Online players, most open cases first
+      
+      Click to open
+ 31 gray_dye | Your EvadeAC alerts OFF
+      Case alerts in your chat for this login
+      /evadeac alerts
+      
+      Click to switch
+ 32 shield | John's checks
+      Tracking, Reach, Horizontal, Placement
+      
+      Click to open
+ 33 comparator | Profiles
+      Limits per game mode
+      Default: practice
+      
+      Click to open
+ 34 grass_block | Worlds
+      Which profile each world uses
+      Here: hcf
+      
+      Click to open
+ 40 nether_star | Control Center
+      All 23 checks, suspects, freezes, ghosts,
+      settings and the ban wave
+      /guard
+      
+      Click to open
+ 47 knowledge_book | Commands
+      Every /evadeac command
+ 49 barrier | Close
+ 51 clock | Session stats
+      Melee hits: 0
+      Motion windows: 70
+      Placements: 0
+      Alerts: 0
+      Tracked players: 3
+ 52 sunflower | Refresh
+=== players  [EVADEAC » Players 3]
+ 4 ender_eye | EVADEAC Review
+      Alerts + a short freeze • never bans by itself
+      Administrator
+ 10 player_head | Flagged2
+      Open cases 1
+      Ping 1 ms | world
+      
+      Click to inspect
+ 11 player_head | Flagged
+      No open cases
+      Ping 1 ms | world
+      
+      Click to inspect
+ 12 player_head | Staffer
+      No open cases
+      Ping 0 ms | world
+      
+      Click to inspect
+ 45 arrow | « Back
+ 49 barrier | Close
+ 52 sunflower | Refresh
+=== inspect Flagged  [EVADEAC » Flagged2]
+ 4 ender_eye | EVADEAC Review
+      Alerts + a short freeze • never bans by itself
+      Administrator
+ 13 player_head | Flagged2
+      World: world
+      Profile: hcf
+      Ping: 1 ms
+      Mode: SURVIVAL
+      Base eligibility: Eligible
+      Motion grace: 0 ticks
+ 20 book | All cases 2
+      Matrix 1
+      MatrixFly2 1
+      
+      Click to browse
+ 22 writable_book | Open cases 1
+      Still waiting for a look
+      
+      Click to review
+ 24 nether_star | Their control-center page
+      Flags from all 23 checks, ghost, lure,
+      freeze, debug and ban-wave buttons
+ 37 ender_pearl | Teleport
+      /tp Flagged2
+ 38 phantom_membrane | Send a ghost (2 min)
+      Kill aura hits the invisible watcher
+ 39 target | Aim-assist lure
+      Aim pulled onto it = flagged
+ 41 packed_ice | Freeze (5 s)
+      No moving, no damage
+      Logging out while frozen = death + 1 day ban
+ 42 magma_cream | Unfreeze
+      Let them go now
+ 43 redstone_torch | Live debug
+      Every check result in your chat
+ 45 arrow | « Back
+ 49 barrier | Close
+ 52 sunflower | Refresh
+=== all their cases  [EVADEAC » All cases]
+ 4 ender_eye | EVADEAC Review
+      Alerts + a short freeze • never bans by itself
+      Administrator
+ 10 observer | #9 Flagged2 » MatrixFly2
+      again
+      Dec 15, 10:00:23 AM ET
+      world • 1 ms
+      Open
+      
+      Click for the evidence
+      Shift-left = reviewed
+      Shift-right = false alarm
+ 11 lime_dye | #5 Flagged2 » Matrix
+      Reach test
+      Dec 15, 10:00:17 AM ET
+      world • 3 ms
+      Reviewed by Staffer
+      
+      Click for the evidence
+ 45 arrow | « Back
+ 46 hopper | Showing All cases
+      Click for Open cases
+ 49 barrier | Close
+ 52 sunflower | Refresh
+      Newest first
+=== inspect again  [EVADEAC » Flagged2]
+ 4 ender_eye | EVADEAC Review
+      Alerts + a short freeze • never bans by itself
+      Administrator
+ 13 player_head | Flagged2
+      World: world
+      Profile: hcf
+      Ping: 1 ms
+      Mode: SURVIVAL
+      Base eligibility: Eligible
+      Motion grace: 0 ticks
+ 20 book | All cases 2
+      Matrix 1
+      MatrixFly2 1
+      
+      Click to browse
+ 22 writable_book | Open cases 1
+      Still waiting for a look
+      
+      Click to review
+ 24 nether_star | Their control-center page
+      Flags from all 23 checks, ghost, lure,
+      freeze, debug and ban-wave buttons
+ 37 ender_pearl | Teleport
+      /tp Flagged2
+ 38 phantom_membrane | Send a ghost (2 min)
+      Kill aura hits the invisible watcher
+ 39 target | Aim-assist lure
+      Aim pulled onto it = flagged
+ 41 packed_ice | Freeze (5 s)
+      No moving, no damage
+      Logging out while frozen = death + 1 day ban
+ 42 magma_cream | Unfreeze
+      Let them go now
+ 43 redstone_torch | Live debug
+      Every check result in your chat
+ 45 arrow | « Back
+ 49 barrier | Close
+ 52 sunflower | Refresh
+  CHAT: GUARD » A ghost is watching Flagged2 for 120 s. Any hit on it shows up as Ghost (kill aura).
+=== ghost  [EVADEAC » Flagged2]
+ 4 ender_eye | EVADEAC Review
+      Alerts + a short freeze • never bans by itself
+      Administrator
+ 13 player_head | Flagged2
+      World: world
+      Profile: hcf
+      Ping: 1 ms
+      Mode: SURVIVAL
+      Base eligibility: Eligible
+      Motion grace: 0 ticks
+ 20 book | All cases 2
+      Matrix 1
+      MatrixFly2 1
+      
+      Click to browse
+ 22 writable_book | Open cases 1
+      Still waiting for a look
+      
+      Click to review
+ 24 nether_star | Their control-center page
+      Flags from all 23 checks, ghost, lure,
+      freeze, debug and ban-wave buttons
+ 37 ender_pearl | Teleport
+      /tp Flagged2
+ 38 phantom_membrane | Send a ghost (2 min)
+      Kill aura hits the invisible watcher
+ 39 target | Aim-assist lure
+      Aim pulled onto it = flagged
+ 41 packed_ice | Freeze (5 s)
+      No moving, no damage
+      Logging out while frozen = death + 1 day ban
+ 42 magma_cream | Unfreeze
+      Let them go now
+ 43 redstone_torch | Live debug
+      Every check result in your chat
+ 45 arrow | « Back
+ 49 barrier | Close
+ 52 sunflower | Refresh
+  CHAT: GUARD » Lure sent to Flagged2. The result shows in /guard debug Flagged2, and as an alert if their aim was pulled.
+=== lure  [EVADEAC » Flagged2]
+ 4 ender_eye | EVADEAC Review
+      Alerts + a short freeze • never bans by itself
+      Administrator
+ 13 player_head | Flagged2
+      World: world
+      Profile: hcf
+      Ping: 1 ms
+      Mode: SURVIVAL
+      Base eligibility: Eligible
+      Motion grace: 0 ticks
+ 20 book | All cases 2
+      Matrix 1
+      MatrixFly2 1
+      
+      Click to browse
+ 22 writable_book | Open cases 1
+      Still waiting for a look
+      
+      Click to review
+ 24 nether_star | Their control-center page
+      Flags from all 23 checks, ghost, lure,
+      freeze, debug and ban-wave buttons
+ 37 ender_pearl | Teleport
+      /tp Flagged2
+ 38 phantom_membrane | Send a ghost (2 min)
+      Kill aura hits the invisible watcher
+ 39 target | Aim-assist lure
+      Aim pulled onto it = flagged
+ 41 packed_ice | Freeze (5 s)
+      No moving, no damage
+      Logging out while frozen = death + 1 day ban
+ 42 magma_cream | Unfreeze
+      Let them go now
+ 43 redstone_torch | Live debug
+      Every check result in your chat
+ 45 arrow | « Back
+ 49 barrier | Close
+ 52 sunflower | Refresh
+  CHAT: FREEZE » Flagged2 frozen 5 s for Staff freeze (by Staffer) | 0 ms [Unfreeze]
+=== freeze  [EVADEAC » Flagged2]
+ 4 ender_eye | EVADEAC Review
+      Alerts + a short freeze • never bans by itself
+      Administrator
+ 13 player_head | Flagged2
+      World: world
+      Profile: hcf
+      Ping: 0 ms
+      Mode: SURVIVAL
+      Base eligibility: Eligible
+      Motion grace: 0 ticks
+ 20 book | All cases 2
+      Matrix 1
+      MatrixFly2 1
+      
+      Click to browse
+ 22 writable_book | Open cases 1
+      Still waiting for a look
+      
+      Click to review
+ 24 nether_star | Their control-center page
+      Flags from all 23 checks, ghost, lure,
+      freeze, debug and ban-wave buttons
+ 37 ender_pearl | Teleport
+      /tp Flagged2
+ 38 phantom_membrane | Send a ghost (2 min)
+      Kill aura hits the invisible watcher
+ 39 target | Aim-assist lure
+      Aim pulled onto it = flagged
+ 41 packed_ice | Freeze (5 s)
+      No moving, no damage
+      Logging out while frozen = death + 1 day ban
+ 42 magma_cream | Unfreeze
+      Let them go now
+ 43 redstone_torch | Live debug
+      Every check result in your chat
+ 45 arrow | « Back
+ 49 barrier | Close
+ 52 sunflower | Refresh
+=== unfreeze  [EVADEAC » Flagged2]
+ 4 ender_eye | EVADEAC Review
+      Alerts + a short freeze • never bans by itself
+      Administrator
+ 13 player_head | Flagged2
+      World: world
+      Profile: hcf
+      Ping: 0 ms
+      Mode: SURVIVAL
+      Base eligibility: Eligible
+      Motion grace: 25 ticks
+ 20 book | All cases 2
+      Matrix 1
+      MatrixFly2 1
+      
+      Click to browse
+ 22 writable_book | Open cases 1
+      Still waiting for a look
+      
+      Click to review
+ 24 nether_star | Their control-center page
+      Flags from all 23 checks, ghost, lure,
+      freeze, debug and ban-wave buttons
+ 37 ender_pearl | Teleport
+      /tp Flagged2
+ 38 phantom_membrane | Send a ghost (2 min)
+      Kill aura hits the invisible watcher
+ 39 target | Aim-assist lure
+      Aim pulled onto it = flagged
+ 41 packed_ice | Freeze (5 s)
+      No moving, no damage
+      Logging out while frozen = death + 1 day ban
+ 42 magma_cream | Unfreeze
+      Let them go now
+ 43 redstone_torch | Live debug
+      Every check result in your chat
+ 45 arrow | « Back
+ 49 barrier | Close
+ 52 sunflower | Refresh
+=== debug  [EVADEAC » Flagged2]
+ 4 ender_eye | EVADEAC Review
+      Alerts + a short freeze • never bans by itself
+      Administrator
+ 13 player_head | Flagged2
+      World: world
+      Profile: hcf
+      Ping: 0 ms
+      Mode: SURVIVAL
+      Base eligibility: Eligible
+      Motion grace: 17 ticks
+ 20 book | All cases 2
+      Matrix 1
+      MatrixFly2 1
+      
+      Click to browse
+ 22 writable_book | Open cases 1
+      Still waiting for a look
+      
+      Click to review
+ 24 nether_star | Their control-center page
+      Flags from all 23 checks, ghost, lure,
+      freeze, debug and ban-wave buttons
+ 37 ender_pearl | Teleport
+      /tp Flagged2
+ 38 phantom_membrane | Send a ghost (2 min)
+      Kill aura hits the invisible watcher
+ 39 target | Aim-assist lure
+      Aim pulled onto it = flagged
+ 41 packed_ice | Freeze (5 s)
+      No moving, no damage
+      Logging out while frozen = death + 1 day ban
+ 42 magma_cream | Unfreeze
+      Let them go now
+ 43 redstone_torch | Live debug
+      Every check result in your chat
+ 45 arrow | « Back
+ 49 barrier | Close
+ 52 sunflower | Refresh
+  CHAT: GUARD » Debug off.
+=== debug off  [EVADEAC » Flagged2]
+ 4 ender_eye | EVADEAC Review
+      Alerts + a short freeze • never bans by itself
+      Administrator
+ 13 player_head | Flagged2
+      World: world
+      Profile: hcf
+      Ping: 0 ms
+      Mode: SURVIVAL
+      Base eligibility: Eligible
+      Motion grace: 9 ticks
+ 20 book | All cases 2
+      Matrix 1
+      MatrixFly2 1
+      
+      Click to browse
+ 22 writable_book | Open cases 1
+      Still waiting for a look
+      
+      Click to review
+ 24 nether_star | Their control-center page
+      Flags from all 23 checks, ghost, lure,
+      freeze, debug and ban-wave buttons
+ 37 ender_pearl | Teleport
+      /tp Flagged2
+ 38 phantom_membrane | Send a ghost (2 min)
+      Kill aura hits the invisible watcher
+ 39 target | Aim-assist lure
+      Aim pulled onto it = flagged
+ 41 packed_ice | Freeze (5 s)
+      No moving, no damage
+      Logging out while frozen = death + 1 day ban
+ 42 magma_cream | Unfreeze
+      Let them go now
+ 43 redstone_torch | Live debug
+      Every check result in your chat
+ 45 arrow | « Back
+ 49 barrier | Close
+ 52 sunflower | Refresh
+=== their control center page  [EVADEAC » Flagged2]
+ 4 player_head | Flagged2
+      Flags ▮▮▮▮▮▮▮▮▮▮ 2
+      Ping 0 ms | CPS 0
+      World world | survival
+      Java
+      Being checked
+ 10 paper | Matrix
+      Level ▮▮▮▮▮▮▮▮▮▮ 1 (alerts at 3)
+      10:00:17 AM Reach test
+      
+      Click for all their Matrix flags
+ 11 paper | MatrixFly2
+      Level ▮▮▮▮▮▮▮▮▮▮ 1 (alerts at 3)
+      10:00:23 AM again
+      
+      Click for all their MatrixFly2 flags
+ 37 ender_pearl | Teleport to them
+      /tp Flagged2
+ 38 phantom_membrane | Send a ghost (2 min)
+      Invisible watcher behind their back.
+      Kill aura hits it; a hand can't.
+      
+      Click
+ 39 target | Aim-assist lure
+      Invisible lure 35° to their side, 2.5 s.
+      Aim pulled onto it = flagged.
+      
+      Click
+ 40 packed_ice | Freeze 5 s
+      Same as an anti-cheat freeze:
+      no moving, no damage, logging out = ban.
+      
+      Click
+ 41 lever | Live debug OFF
+      Every check result for them in your chat
+      
+      Click
+ 42 name_tag | Exempt 10 min
+      Skips every check for them (admins)
+      e.g. while testing a plugin with them
+      
+      Click
+ 43 netherite_axe | Queue for ban wave
+      Nothing happens until the owner runs the wave
+      
+      Click
+ 45 arrow | « Back
+      to everyone online
+ 49 barrier | Close
+  CHAT: EvadeAC alerts on
+=== alerts toggle  [EVADEAC » Review dashboard]
+ 4 ender_eye | EVADEAC Review
+      Cases kept this session 9/250
+      Open 1 | Reviewed 7 | False alarm 1
+      
+      Alerts from every check land here as
+      cases. Nothing is ever banned from here.
+ 10 player_head | Flagged2
+      Open cases |||||||||| 1
+      Online
+      
+      Click to review their cases
+ 28 hopper | Review queue (1)
+      Open cases, newest first
+      Shift-left = reviewed, shift-right = false alarm
+      
+      Click to open
+ 29 writable_book | All cases
+      Every case this session, any verdict
+      
+      Click to open
+ 30 player_head | Player inspector
+      Online players, most open cases first
+      
+      Click to open
+ 31 lime_dye | Your EvadeAC alerts ON
+      Case alerts in your chat for this login
+      /evadeac alerts
+      
+      Click to switch
+ 32 shield | John's checks
+      Tracking, Reach, Horizontal, Placement
+      
+      Click to open
+ 33 comparator | Profiles
+      Limits per game mode
+      Default: practice
+      
+      Click to open
+ 34 grass_block | Worlds
+      Which profile each world uses
+      Here: hcf
+      
+      Click to open
+ 40 nether_star | Control Center
+      All 23 checks, suspects, freezes, ghosts,
+      settings and the ban wave
+      /guard
+      
+      Click to open
+ 47 knowledge_book | Commands
+      Every /evadeac command
+ 49 barrier | Close
+ 51 clock | Session stats
+      Melee hits: 0
+      Motion windows: 100
+      Placements: 0
+      Alerts: 0
+      Tracked players: 3
+ 52 sunflower | Refresh
+  CHAT: EvadeAC alerts off
+=== alerts toggle back  [EVADEAC » Review dashboard]
+ 4 ender_eye | EVADEAC Review
+      Cases kept this session 9/250
+      Open 1 | Reviewed 7 | False alarm 1
+      
+      Alerts from every check land here as
+      cases. Nothing is ever banned from here.
+ 10 player_head | Flagged2
+      Open cases |||||||||| 1
+      Online
+      
+      Click to review their cases
+ 28 hopper | Review queue (1)
+      Open cases, newest first
+      Shift-left = reviewed, shift-right = false alarm
+      
+      Click to open
+ 29 writable_book | All cases
+      Every case this session, any verdict
+      
+      Click to open
+ 30 player_head | Player inspector
+      Online players, most open cases first
+      
+      Click to open
+ 31 gray_dye | Your EvadeAC alerts OFF
+      Case alerts in your chat for this login
+      /evadeac alerts
+      
+      Click to switch
+ 32 shield | John's checks
+      Tracking, Reach, Horizontal, Placement
+      
+      Click to open
+ 33 comparator | Profiles
+      Limits per game mode
+      Default: practice
+      
+      Click to open
+ 34 grass_block | Worlds
+      Which profile each world uses
+      Here: hcf
+      
+      Click to open
+ 40 nether_star | Control Center
+      All 23 checks, suspects, freezes, ghosts,
+      settings and the ban wave
+      /guard
+      
+      Click to open
+ 47 knowledge_book | Commands
+      Every /evadeac command
+ 49 barrier | Close
+ 51 clock | Session stats
+      Melee hits: 0
+      Motion windows: 102
+      Placements: 0
+      Alerts: 0
+      Tracked players: 3
+ 52 sunflower | Refresh
+=== checks  [EVADEAC » John's checks]
+ 4 ender_eye | EVADEAC Review
+      Alerts + a short freeze • never bans by itself
+      Administrator
+ 19 spyglass | Tracking ON
+      Repeated precise turns (aim lock)
+      All worlds
+      
+      Click to turn off
+ 21 iron_sword | Reach ON
+      Eye-to-target distance on hits
+      All worlds
+      
+      Click to turn off
+ 23 feather | Horizontal speed ON
+      Horizontal travel per second
+      All worlds
+      
+      Click to turn off
+ 25 scaffolding | Placement ON
+      Blocks placed per second
+      All worlds
+      
+      Click to turn off
+ 39 comparator | Limits (profiles)
+      Reach, speed and placement per mode
+ 41 nether_star | All 23 checks
+      In the /guard control center
+ 45 arrow | « Back
+ 49 barrier | Close
+=== reach toggle -> confirm  [EVADEAC » Confirm]
+ 4 ender_eye | EVADEAC Review
+      Alerts + a short freeze • never bans by itself
+      Administrator
+ 20 red_concrete | Cancel
+ 22 paper | checks.reach
+      Before ON
+      After OFF
+      Applies at once • restarts this check's samples
+ 24 lime_concrete | Save & apply
+ 45 arrow | « Back
+ 49 barrier | Close
+=== cancel  [EVADEAC » John's checks]
+ 4 ender_eye | EVADEAC Review
+      Alerts + a short freeze • never bans by itself
+      Administrator
+ 19 spyglass | Tracking ON
+      Repeated precise turns (aim lock)
+      All worlds
+      
+      Click to turn off
+ 21 iron_sword | Reach ON
+      Eye-to-target distance on hits
+      All worlds
+      
+      Click to turn off
+ 23 feather | Horizontal speed ON
+      Horizontal travel per second
+      All worlds
+      
+      Click to turn off
+ 25 scaffolding | Placement ON
+      Blocks placed per second
+      All worlds
+      
+      Click to turn off
+ 39 comparator | Limits (profiles)
+      Reach, speed and placement per mode
+ 41 nether_star | All 23 checks
+      In the /guard control center
+ 45 arrow | « Back
+ 49 barrier | Close
+=== profiles  [EVADEAC » Profiles]
+ 4 ender_eye | EVADEAC Review
+      Alerts + a short freeze • never bans by itself
+      Administrator
+ 10 nether_star | practice
+      Reach 3.35 blocks
+      Speed 9.5 blocks/s
+      Placements 16 /s
+      Server default
+      
+      Click to edit
+ 11 book | kitpvp
+      Reach 3.45 blocks
+      Speed 11 blocks/s
+      Placements 18 /s
+       
+      
+      Click to edit
+ 12 book | hcf
+      Reach 3.45 blocks
+      Speed 12 blocks/s
+      Placements 18 /s
+       
+      
+      Click to edit
+ 45 arrow | « Back
+ 49 barrier | Close
+=== edit profile  [EVADEAC » Profile practice]
+ 4 ender_eye | EVADEAC Review
+      Alerts + a short freeze • never bans by itself
+      Administrator
+ 13 nether_star | practice is the default
+      Worlds without their own profile use it
+      World settings win over this
+ 29 iron_sword | Reach (blocks) 3.35
+      Range 1 to 10
+      profiles.practice.reach
+      
+      Click to adjust
+ 31 feather | Speed (blocks/s) 9.5
+      Range 1 to 100
+      profiles.practice.blocks-per-second
+      
+      Click to adjust
+ 33 scaffolding | Placements per second 16
+      Range 1 to 128
+      profiles.practice.placements
+      
+      Click to adjust
+ 45 arrow | « Back
+ 49 barrier | Close
+=== adjust reach  [EVADEAC » Adjust]
+ 4 ender_eye | EVADEAC Review
+      Alerts + a short freeze • never bans by itself
+      Administrator
+ 19 red_concrete | -0.25
+      Draft becomes 3.1
+ 20 red_concrete | -0.05
+      Draft becomes 3.3
+ 22 comparator | Reach (blocks)
+      Saved 3.35
+      Draft 3.35
+      No change yet
+ 24 lime_concrete | +0.05
+      Draft becomes 3.4
+ 25 lime_concrete | +0.25
+      Draft becomes 3.6
+ 40 emerald | Review change
+      See before and after, then save
+ 45 arrow | « Back
+ 49 barrier | Close
+=== +5 steps  [EVADEAC » Adjust]
+ 4 ender_eye | EVADEAC Review
+      Alerts + a short freeze • never bans by itself
+      Administrator
+ 19 red_concrete | -0.25
+      Draft becomes 3.35
+ 20 red_concrete | -0.05
+      Draft becomes 3.55
+ 22 comparator | Reach (blocks)
+      Saved 3.35
+      Draft 3.6
+      Not saved yet
+ 24 lime_concrete | +0.05
+      Draft becomes 3.65
+ 25 lime_concrete | +0.25
+      Draft becomes 3.85
+ 40 emerald | Review change
+      See before and after, then save
+ 45 arrow | « Back
+ 49 barrier | Close
+=== -5 steps  [EVADEAC » Adjust]
+ 4 ender_eye | EVADEAC Review
+      Alerts + a short freeze • never bans by itself
+      Administrator
+ 19 red_concrete | -0.25
+      Draft becomes 3.1
+ 20 red_concrete | -0.05
+      Draft becomes 3.3
+ 22 comparator | Reach (blocks)
+      Saved 3.35
+      Draft 3.35
+      No change yet
+ 24 lime_concrete | +0.05
+      Draft becomes 3.4
+ 25 lime_concrete | +0.25
+      Draft becomes 3.6
+ 40 emerald | Review change
+      See before and after, then save
+ 45 arrow | « Back
+ 49 barrier | Close
+=== -1 step  [EVADEAC » Adjust]
+ 4 ender_eye | EVADEAC Review
+      Alerts + a short freeze • never bans by itself
+      Administrator
+ 19 red_concrete | -0.25
+      Draft becomes 3.05
+ 20 red_concrete | -0.05
+      Draft becomes 3.25
+ 22 comparator | Reach (blocks)
+      Saved 3.35
+      Draft 3.3
+      Not saved yet
+ 24 lime_concrete | +0.05
+      Draft becomes 3.35
+ 25 lime_concrete | +0.25
+      Draft becomes 3.55
+ 40 emerald | Review change
+      See before and after, then save
+ 45 arrow | « Back
+ 49 barrier | Close
+=== review change  [EVADEAC » Confirm]
+ 4 ender_eye | EVADEAC Review
+      Alerts + a short freeze • never bans by itself
+      Administrator
+ 20 red_concrete | Cancel
+ 22 paper | profiles.practice.reach
+      Before 3.35
+      After 3.3
+      Applies at once • restarts this check's samples
+ 24 lime_concrete | Save & apply
+ 45 arrow | « Back
+ 49 barrier | Close
+  CHAT: EvadeAC saved profiles.practice.reach
+=== save & apply  [EVADEAC » Profile practice]
+ 4 ender_eye | EVADEAC Review
+      Alerts + a short freeze • never bans by itself
+      Administrator
+ 13 nether_star | practice is the default
+      Worlds without their own profile use it
+      World settings win over this
+ 29 iron_sword | Reach (blocks) 3.3
+      Range 1 to 10
+      profiles.practice.reach
+      
+      Click to adjust
+ 31 feather | Speed (blocks/s) 9.5
+      Range 1 to 100
+      profiles.practice.blocks-per-second
+      
+      Click to adjust
+ 33 scaffolding | Placements per second 16
+      Range 1 to 128
+      profiles.practice.placements
+      
+      Click to adjust
+ 45 arrow | « Back
+ 49 barrier | Close
+=== adjust reach again  [EVADEAC » Adjust]
+ 4 ender_eye | EVADEAC Review
+      Alerts + a short freeze • never bans by itself
+      Administrator
+ 19 red_concrete | -0.25
+      Draft becomes 3.05
+ 20 red_concrete | -0.05
+      Draft becomes 3.25
+ 22 comparator | Reach (blocks)
+      Saved 3.3
+      Draft 3.3
+      No change yet
+ 24 lime_concrete | +0.05
+      Draft becomes 3.35
+ 25 lime_concrete | +0.25
+      Draft becomes 3.55
+ 40 emerald | Review change
+      See before and after, then save
+ 45 arrow | « Back
+ 49 barrier | Close
+=== +1  [EVADEAC » Adjust]
+ 4 ender_eye | EVADEAC Review
+      Alerts + a short freeze • never bans by itself
+      Administrator
+ 19 red_concrete | -0.25
+      Draft becomes 3.1
+ 20 red_concrete | -0.05
+      Draft becomes 3.3
+ 22 comparator | Reach (blocks)
+      Saved 3.3
+      Draft 3.35
+      Not saved yet
+ 24 lime_concrete | +0.05
+      Draft becomes 3.4
+ 25 lime_concrete | +0.25
+      Draft becomes 3.6
+ 40 emerald | Review change
+      See before and after, then save
+ 45 arrow | « Back
+ 49 barrier | Close
+=== review  [EVADEAC » Confirm]
+ 4 ender_eye | EVADEAC Review
+      Alerts + a short freeze • never bans by itself
+      Administrator
+ 20 red_concrete | Cancel
+ 22 paper | profiles.practice.reach
+      Before 3.3
+      After 3.35
+      Applies at once • restarts this check's samples
+ 24 lime_concrete | Save & apply
+ 45 arrow | « Back
+ 49 barrier | Close
+  CHAT: EvadeAC saved profiles.practice.reach
+=== save (back to original)  [EVADEAC » Profile practice]
+ 4 ender_eye | EVADEAC Review
+      Alerts + a short freeze • never bans by itself
+      Administrator
+ 13 nether_star | practice is the default
+      Worlds without their own profile use it
+      World settings win over this
+ 29 iron_sword | Reach (blocks) 3.35
+      Range 1 to 10
+      profiles.practice.reach
+      
+      Click to adjust
+ 31 feather | Speed (blocks/s) 9.5
+      Range 1 to 100
+      profiles.practice.blocks-per-second
+      
+      Click to adjust
+ 33 scaffolding | Placements per second 16
+      Range 1 to 128
+      profiles.practice.placements
+      
+      Click to adjust
+ 45 arrow | « Back
+ 49 barrier | Close
+=== profiles  [EVADEAC » Profiles]
+ 4 ender_eye | EVADEAC Review
+      Alerts + a short freeze • never bans by itself
+      Administrator
+ 10 nether_star | practice
+      Reach 3.35 blocks
+      Speed 9.5 blocks/s
+      Placements 16 /s
+      Server default
+      
+      Click to edit
+ 11 book | kitpvp
+      Reach 3.45 blocks
+      Speed 11 blocks/s
+      Placements 18 /s
+       
+      
+      Click to edit
+ 12 book | hcf
+      Reach 3.45 blocks
+      Speed 12 blocks/s
+      Placements 18 /s
+       
+      
+      Click to edit
+ 45 arrow | « Back
+ 49 barrier | Close
+=== dashboard  [EVADEAC » Review dashboard]
+ 4 ender_eye | EVADEAC Review
+      Cases kept this session 9/250
+      Open 1 | Reviewed 7 | False alarm 1
+      
+      Alerts from every check land here as
+      cases. Nothing is ever banned from here.
+ 10 player_head | Flagged2
+      Open cases |||||||||| 1
+      Online
+      
+      Click to review their cases
+ 28 hopper | Review queue (1)
+      Open cases, newest first
+      Shift-left = reviewed, shift-right = false alarm
+      
+      Click to open
+ 29 writable_book | All cases
+      Every case this session, any verdict
+      
+      Click to open
+ 30 player_head | Player inspector
+      Online players, most open cases first
+      
+      Click to open
+ 31 gray_dye | Your EvadeAC alerts OFF
+      Case alerts in your chat for this login
+      /evadeac alerts
+      
+      Click to switch
+ 32 shield | John's checks
+      Tracking, Reach, Horizontal, Placement
+      
+      Click to open
+ 33 comparator | Profiles
+      Limits per game mode
+      Default: practice
+      
+      Click to open
+ 34 grass_block | Worlds
+      Which profile each world uses
+      Here: hcf
+      
+      Click to open
+ 40 nether_star | Control Center
+      All 23 checks, suspects, freezes, ghosts,
+      settings and the ban wave
+      /guard
+      
+      Click to open
+ 47 knowledge_book | Commands
+      Every /evadeac command
+ 49 barrier | Close
+ 51 clock | Session stats
+      Melee hits: 0
+      Motion windows: 132
+      Placements: 0
+      Alerts: 0
+      Tracked players: 3
+ 52 sunflower | Refresh
+=== worlds  [EVADEAC » Worlds]
+ 4 ender_eye | EVADEAC Review
+      Alerts + a short freeze • never bans by itself
+      Administrator
+ 10 grass_block | guardtest
+      Profile default (practice)
+      0 players here
+      
+      Click to change
+ 11 gray_dye | hcf
+      Profile hcf
+      Not loaded
+      
+      Click to change
+ 12 gray_dye | kitpvp
+      Profile kitpvp
+      Not loaded
+      
+      Click to change
+ 13 gray_dye | lobby
+      Profile kitpvp
+      Not loaded
+      
+      Click to change
+ 14 gray_dye | practice
+      Profile practice
+      Not loaded
+      
+      Click to change
+ 15 grass_block | world
+      Profile hcf
+      3 players here
+      
+      Click to change
+ 16 netherrack | world_nether
+      Profile hcf
+      0 players here
+      
+      Click to change
+ 19 end_stone | world_the_end
+      Profile hcf
+      0 players here
+      
+      Click to change
+ 45 arrow | « Back
+ 49 barrier | Close
+=== assign world  [EVADEAC » guardtest]
+ 4 ender_eye | EVADEAC Review
+      Alerts + a short freeze • never bans by itself
+      Administrator
+ 10 nether_star | Use the default
+      In use here
+ 11 book | practice
+      Click to use in guardtest
+ 12 book | kitpvp
+      Click to use in guardtest
+ 13 book | hcf
+      Click to use in guardtest
+ 45 arrow | « Back
+ 49 barrier | Close
+=== worlds  [EVADEAC » Worlds]
+ 4 ender_eye | EVADEAC Review
+      Alerts + a short freeze • never bans by itself
+      Administrator
+ 10 grass_block | guardtest
+      Profile default (practice)
+      0 players here
+      
+      Click to change
+ 11 gray_dye | hcf
+      Profile hcf
+      Not loaded
+      
+      Click to change
+ 12 gray_dye | kitpvp
+      Profile kitpvp
+      Not loaded
+      
+      Click to change
+ 13 gray_dye | lobby
+      Profile kitpvp
+      Not loaded
+      
+      Click to change
+ 14 gray_dye | practice
+      Profile practice
+      Not loaded
+      
+      Click to change
+ 15 grass_block | world
+      Profile hcf
+      3 players here
+      
+      Click to change
+ 16 netherrack | world_nether
+      Profile hcf
+      0 players here
+      
+      Click to change
+ 19 end_stone | world_the_end
+      Profile hcf
+      0 players here
+      
+      Click to change
+ 45 arrow | « Back
+ 49 barrier | Close
+=== dashboard  [EVADEAC » Review dashboard]
+ 4 ender_eye | EVADEAC Review
+      Cases kept this session 9/250
+      Open 1 | Reviewed 7 | False alarm 1
+      
+      Alerts from every check land here as
+      cases. Nothing is ever banned from here.
+ 10 player_head | Flagged2
+      Open cases |||||||||| 1
+      Online
+      
+      Click to review their cases
+ 28 hopper | Review queue (1)
+      Open cases, newest first
+      Shift-left = reviewed, shift-right = false alarm
+      
+      Click to open
+ 29 writable_book | All cases
+      Every case this session, any verdict
+      
+      Click to open
+ 30 player_head | Player inspector
+      Online players, most open cases first
+      
+      Click to open
+ 31 gray_dye | Your EvadeAC alerts OFF
+      Case alerts in your chat for this login
+      /evadeac alerts
+      
+      Click to switch
+ 32 shield | John's checks
+      Tracking, Reach, Horizontal, Placement
+      
+      Click to open
+ 33 comparator | Profiles
+      Limits per game mode
+      Default: practice
+      
+      Click to open
+ 34 grass_block | Worlds
+      Which profile each world uses
+      Here: hcf
+      
+      Click to open
+ 40 nether_star | Control Center
+      All 23 checks, suspects, freezes, ghosts,
+      settings and the ban wave
+      /guard
+      
+      Click to open
+ 47 knowledge_book | Commands
+      Every /evadeac command
+ 49 barrier | Close
+ 51 clock | Session stats
+      Melee hits: 0
+      Motion windows: 141
+      Placements: 0
+      Alerts: 0
+      Tracked players: 3
+ 52 sunflower | Refresh
+=== stats  [EVADEAC » Session stats]
+ 4 ender_eye | EVADEAC Review
+      Alerts + a short freeze • never bans by itself
+      Administrator
+ 22 clock | Since startup
+      Melee hits: 0
+      Motion windows: 144
+      Placements: 0
+      Alerts: 0
+      Tracked players: 3
+ 45 arrow | « Back
+ 49 barrier | Close
+ 52 sunflower | Refresh
+=== dashboard  [EVADEAC » Review dashboard]
+ 4 ender_eye | EVADEAC Review
+      Cases kept this session 9/250
+      Open 1 | Reviewed 7 | False alarm 1
+      
+      Alerts from every check land here as
+      cases. Nothing is ever banned from here.
+ 10 player_head | Flagged2
+      Open cases |||||||||| 1
+      Online
+      
+      Click to review their cases
+ 28 hopper | Review queue (1)
+      Open cases, newest first
+      Shift-left = reviewed, shift-right = false alarm
+      
+      Click to open
+ 29 writable_book | All cases
+      Every case this session, any verdict
+      
+      Click to open
+ 30 player_head | Player inspector
+      Online players, most open cases first
+      
+      Click to open
+ 31 gray_dye | Your EvadeAC alerts OFF
+      Case alerts in your chat for this login
+      /evadeac alerts
+      
+      Click to switch
+ 32 shield | John's checks
+      Tracking, Reach, Horizontal, Placement
+      
+      Click to open
+ 33 comparator | Profiles
+      Limits per game mode
+      Default: practice
+      
+      Click to open
+ 34 grass_block | Worlds
+      Which profile each world uses
+      Here: hcf
+      
+      Click to open
+ 40 nether_star | Control Center
+      All 23 checks, suspects, freezes, ghosts,
+      settings and the ban wave
+      /guard
+      
+      Click to open
+ 47 knowledge_book | Commands
+      Every /evadeac command
+ 49 barrier | Close
+ 51 clock | Session stats
+      Melee hits: 0
+      Motion windows: 147
+      Placements: 0
+      Alerts: 0
+      Tracked players: 3
+ 52 sunflower | Refresh
+=== commands  [EVADEAC » Commands]
+ 4 ender_eye | EVADEAC Review
+      Alerts + a short freeze • never bans by itself
+      Administrator
+ 20 nether_star | /evadeac
+      This dashboard
+ 21 hopper | /evadeac review
+      Open cases
+ 22 player_head | /evadeac players
+      Everyone online
+ 23 spyglass | /evadeac inspect <player>
+      One player's cases
+ 24 bell | /evadeac alerts
+      Switch your alerts
+ 31 shield | /guard
+      The control center
+ 45 arrow | « Back
+ 49 barrier | Close
+=== dashboard  [EVADEAC » Review dashboard]
+ 4 ender_eye | EVADEAC Review
+      Cases kept this session 9/250
+      Open 1 | Reviewed 7 | False alarm 1
+      
+      Alerts from every check land here as
+      cases. Nothing is ever banned from here.
+ 10 player_head | Flagged2
+      Open cases |||||||||| 1
+      Online
+      
+      Click to review their cases
+ 28 hopper | Review queue (1)
+      Open cases, newest first
+      Shift-left = reviewed, shift-right = false alarm
+      
+      Click to open
+ 29 writable_book | All cases
+      Every case this session, any verdict
+      
+      Click to open
+ 30 player_head | Player inspector
+      Online players, most open cases first
+      
+      Click to open
+ 31 gray_dye | Your EvadeAC alerts OFF
+      Case alerts in your chat for this login
+      /evadeac alerts
+      
+      Click to switch
+ 32 shield | John's checks
+      Tracking, Reach, Horizontal, Placement
+      
+      Click to open
+ 33 comparator | Profiles
+      Limits per game mode
+      Default: practice
+      
+      Click to open
+ 34 grass_block | Worlds
+      Which profile each world uses
+      Here: hcf
+      
+      Click to open
+ 40 nether_star | Control Center
+      All 23 checks, suspects, freezes, ghosts,
+      settings and the ban wave
+      /guard
+      
+      Click to open
+ 47 knowledge_book | Commands
+      Every /evadeac command
+ 49 barrier | Close
+ 51 clock | Session stats
+      Melee hits: 0
+      Motion windows: 150
+      Placements: 0
+      Alerts: 0
+      Tracked players: 3
+ 52 sunflower | Refresh
+=== control center  [EVADEAC » Control Center]
+ 4 ender_eye | EVADEAC 1.1.1
+      Own anti-cheat, next to Matrix
+      
+      Server TPS  20.0
+      Checks on   23/23
+      Flags today 9 (9 kept in memory)
+      Freezes today 1
+      Ghosts      0 watching, 0 lures
+      Bait ores   0 out
+      packetevents on | Matrix bridge on
+      
+      Never bans by itself: a detection freezes
+      them 5 s and tells staff at once.
+ 10 player_head | Flagged
+      Total ▮▮▮▮▮▮▮▮▮▮ 7
+      • MatrixFly 1
+      • MatrixVelocity2 1
+      • MatrixReach2 1
+      Ping 0 ms
+      
+      Click for their page
+ 11 player_head | Flagged2
+      Total ▮▮▮▮▮▮▮▮▮▮ 2
+      • Matrix 1
+      • MatrixFly2 1
+      Ping 0 ms
+      
+      Click for their page
+ 28 lime_dye | My alerts ON
+      Alerts in your chat, for this login
+      
+      Click to switch
+ 29 player_head | Everyone online
+      All players, most flagged first
+      
+      Click to open
+ 30 writable_book | Recent flags
+      Every flag, newest first
+      
+      Click to open
+ 31 packed_ice | Freezes
+      Who was frozen, why, and what happened
+      Logouts while frozen are here too
+      
+      Click to open
+ 32 shield | Checks
+      Turn checks on/off and tune each one
+      23 of 23 on
+      
+      Click to open
+ 33 comparator | Settings
+      Freeze, ghost, lure, alerts, lag
+      
+      Click to open
+ 34 netherite_axe | Ban wave
+      Staff queue cheaters; the owner runs it
+      0 queued
+      
+      Click to open
+ 40 hopper | Review queue (EvadeAC cases)
+      Cases from John's EvadeAC checks:
+      confirm, clear or note each one
+      
+      Click to open
+ 49 barrier | Close
+ 53 knowledge_book | Commands
+      /guard - this menu
+      /guard info <player>
+      /guard ghost <player> [secs|off]
+      /guard lure <player>
+      /guard freeze|unfreeze <player>
+      /guard freezes
+      /guard debug <player>
+      /guard wave add <player> [reason]
+      /guard alerts
+      /evadeac - review dashboard

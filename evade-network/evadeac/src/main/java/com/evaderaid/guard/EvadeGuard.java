@@ -281,7 +281,9 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
         }
         if (!staff(s)) return deny(s);
         if ((a.length == 0 || sub.equals("menu") || sub.equals("gui")) && s instanceof Player pl) {
-            panel.home(pl);
+            Player target = a.length >= 2 ? Bukkit.getPlayerExact(a[1]) : null;
+            if (target != null) panel.player(pl, target.getUniqueId());
+            else panel.home(pl);
             return true;
         }
         switch (sub) {

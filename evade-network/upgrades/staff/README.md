@@ -1,5 +1,17 @@
 # Staff, anti-cheat and server tools (Evade Network, Dec 15 2026)
 
+## NEW: EvadeAC 1.1.1 (replaces 1.1.0): better /evadeac menu
+
+**EvadeAC-1.1.1.jar** goes in place of EvadeAC-1.1.0.jar (same folder, configs untouched). Source: evadeac-1.1.1-source.zip. Bot test: tests/evadeac-1.1.1-menu-bot-run.txt (staff bot opened 56 pages and pressed every button, no errors). Everything in 1.1.0 below is unchanged.
+
+John's /evadeac review menu was redesigned in the same red/black look as the /guard control center. Every old feature is still there and settings still go Adjust, then Confirm, then save.
+- **Dashboard**: open / reviewed / false-alarm counts, the 7 players with the most open cases as real heads (click = their cases), review queue, all cases, player inspector, your alerts on/off, John's checks, profiles, worlds, stats, and a big Control Center button.
+- **Review queue**: each case shows what was measured, the time in Eastern time, world and ping. Open cases glow. **Shift-left = reviewed, shift-right = false alarm** right from the list. Filter cycles Open, Reviewed, False alarms, All.
+- **Case page**: the evidence, Reviewed / False alarm / Reopen, plus one-click Teleport, Ghost (2 min), Aim-assist lure, Freeze, Unfreeze, Live debug and "Their control-center page".
+- **Player inspector**: online players sorted by open cases, with heads and ping. A player's page counts their cases per check, has "Mark all reviewed" (shift-click to confirm) and the same one-click tools.
+- **John's checks / Profiles / Worlds**: icons per check, every profile's limits shown at a glance, the default marked, worlds show their profile and player count. Confirm shows Before/After plainly (ON/OFF, numbers).
+- New: `/guard menu <player>` opens that player's control-center page directly.
+
 ## NEW: EvadeAC 1.1.0 (replaces 1.0.0)
 
 **EvadeAC-1.1.0.jar** goes in place of EvadeAC-1.0.0.jar (same plugin name, same folder, old config kept and new keys added). Source: evadeac-1.1.0-source.zip. Bot test log: tests/evadeac-1.1.0-bot-run.txt.
