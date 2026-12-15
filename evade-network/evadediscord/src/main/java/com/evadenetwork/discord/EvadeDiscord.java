@@ -132,6 +132,27 @@ public final class EvadeDiscord extends JavaPlugin implements Listener {
         }
     }
 
+    /**
+     * DiscordSRV without a chat plugin only relays its "global" channel from Discord to the game and silently drops
+     * the rest (hcf-chat, kitpvp-chat). Relay those ourselves, to everyone (in-game chat is server-wide), tagged
+     * with the realm, and stop DiscordSRV from also handling them.
+     */
+    @Subscribe
+    public void onDiscordChat(github.scarsz.discordsrv.api.events.DiscordGuildMessagePostProcessEvent e) {
+        if (e.isCancelled() || e.getChannel() == null) return;
+        if (DiscordSRV.getPlugin().getPluginHooks().stream().anyMatch(h -> h instanceof github.scarsz.discordsrv.hooks.chat.ChatHook)) return;
+        String game = DiscordSRV.getPlugin().getDestinationGameChannelNameForTextChannel(e.getChannel());
+        if (game == null || game.equalsIgnoreCase("global")) return;
+        String label = getConfig().getString("discord-to-game." + game.toLowerCase(Locale.ROOT), "");
+        if (label.isEmpty()) return; // not a relayed channel (e.g. staff alerts)
+        e.setCancelled(true);
+        String line = "\u00a78[\u00a7c" + label + "\u00a78] \u00a7r" + github.scarsz.discordsrv.util.MessageUtil.toLegacy(e.getMinecraftMessage());
+        Bukkit.getScheduler().runTask(this, () -> {
+            for (Player p : Bukkit.getOnlinePlayers()) p.sendMessage(line);
+            Bukkit.getConsoleSender().sendMessage(line);
+        });
+    }
+
     // ------------------------------------------------------------------ helpers
 
     TextChannel channel(String key) {
