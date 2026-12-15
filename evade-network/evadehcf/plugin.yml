@@ -1,5 +1,5 @@
 name: EvadeHCF
-version: 1.59.0
+version: 1.59.1
 main: com.evaderaid.hcf.EvadeHCF
 api-version: '1.21'
 description: Evade Network Hardcore Factions core

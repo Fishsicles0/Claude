@@ -219,6 +219,7 @@ kitpvp-seasons:
 # Events 2.0: event record, pay for taking part, Citadel treasury, weekly recap, KitPvP vote. Set any to false to turn it off.
 events-max:
   discord-results: true          # post every HCF event win on Discord
+  highlights: true               # X12: the win line adds kills, fight length and the top fighter by damage
   taking-part:                   # fought at an HCF event 2+ min, didn't win, not AFK, one account per connection
     enabled: true
     min-seconds: 120

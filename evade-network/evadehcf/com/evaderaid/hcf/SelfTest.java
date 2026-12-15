@@ -362,6 +362,20 @@ final class SelfTest {
         for (Koth.Zone z : hcf.koth.zoneList()) {
             Location mid = new Location(w, (z.x1() + z.x2()) / 2.0, z.y1(), (z.z1() + z.z2()) / 2.0);
             check("KOTH " + z.name() + " is in the warzone", hcf.zone(mid) == EvadeHCF.Zone.WARZONE, "" + hcf.zone(mid));
+            // a cap zone filled in by terrain or a build can't be capped: count the spots a player can stand in
+            World zw = Bukkit.getWorld(z.world());
+            int room = 0, cols = 0;
+            if (zw != null)
+                for (int x = z.x1(); x <= z.x2(); x++)
+                    for (int zz = z.z1(); zz <= z.z2(); zz++) {
+                        cols++;
+                        for (int y = z.y1(); y < z.y2(); y++)
+                            if (zw.getBlockAt(x, y - 1, zz).getType().isSolid() && zw.getBlockAt(x, y, zz).isPassable() && zw.getBlockAt(x, y + 1, zz).isPassable()) {
+                                room++;
+                                break;
+                            }
+                    }
+            check("KOTH " + z.name() + " has room to stand in its cap zone", zw == null || room * 2 >= cols, room + " of " + cols + " spots open");
         }
         check("team size is 5", hcf.online == 5, "online cap " + hcf.online);
         check("pearl cooldown is set", hcf.pearlSec >= 10, hcf.pearlSec + "s");

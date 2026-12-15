@@ -1,6 +1,6 @@
 # EvadeHCF changelog (player-facing; posted in #changelog by version)
 
-## 1.59.0 | Your map, new events and chat cards
+## 1.59.1 | Your map, new events and chat cards
 - New /recap: your map so far. Kills, deaths, best streak, damage dealt, ores mined, event wins, KOTH caps and time played.
 - Class stats: kills, deaths and time worn for every class. /stats shows your best class this map.
 - /recap top shows the map's best players, from top killer to best Bard.
@@ -11,5 +11,6 @@
 - Back after two weeks away? You get a Common key and the latest patch notes.
 - New events: Kill Confirmed (dog tags), Egg Hunt (in the warzone) and the Warzone Boss.
 - New /refer: in your first day, name the friend who brought you. After 5 hours of play you both get a Common key.
+- Event wins now say how many kills the fight had, how long it lasted and who the top fighter was, in game and on Discord.
 - Skipped events now say why they were skipped.
 - Fixed: our own links (like the Discord invite) were held by the chat filter after a config reload.

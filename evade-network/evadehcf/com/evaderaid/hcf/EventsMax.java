@@ -46,6 +46,17 @@ final class EventsMax implements Listener {
     private final Map<String, Map<UUID, Integer>> present = new HashMap<>();
     private final Map<String, Integer> goneFor = new HashMap<>();
 
+    /** X12: the fighting at each live event, for the highlight line when it's won. */
+    private static final class Fight {
+        final long start = System.currentTimeMillis();
+        Location at;
+        final Map<UUID, Double> dmg = new HashMap<>();
+        final Map<UUID, Integer> kills = new HashMap<>();
+        int total;
+    }
+
+    private final Map<String, Fight> fights = new HashMap<>();
+
     EventsMax(EvadeHCF hcf) {
         this.hcf = hcf;
         this.file = new File(hcf.getDataFolder(), "events-max.yml");
@@ -99,6 +110,7 @@ final class EventsMax implements Listener {
             hcf.getLogger().warning("Event record failed for " + key + ": " + t);
         } finally {
             present.remove(key);
+            fights.remove(key);
         }
     }
 
@@ -124,8 +136,14 @@ final class EventsMax implements Listener {
         if (on("discord-results")) {
             String champ = team != null ? team.name + (by != null ? " (" + by.getName() + ")" : "") : by != null ? by.getName() : "nobody";
             int wins = team == null ? 0 : teamWins(team.id);
-            EvadeHCF.discord(":trophy: " + strip(title) + " won by **" + champ + "**" + (wins > 1 ? ", their " + ordinal(wins) + " event win this map." : "."));
+            EvadeHCF.discord(":trophy: " + strip(title) + " won by **" + champ + "**" + (wins > 1 ? ", their " + ordinal(wins) + " event win this map." : ".")
+                    + highlight(key, true));
         }
+        String line = highlight(key, false);
+        if (!line.isEmpty() && fights.get(key) != null)
+            for (Player p : Bukkit.getOnlinePlayers())
+                if (EvadeHCF.nearEvent(p, fights.get(key).at) || present.getOrDefault(key, Map.of()).containsKey(p.getUniqueId()))
+                    EvadeHCF.msg(p, "&6✦ &7" + strip(title) + ":" + line);
     }
 
     private void addPlayer(String realm, UUID u, String key) {
@@ -185,6 +203,7 @@ final class EventsMax implements Listener {
             for (var en : live.entrySet()) {
                 goneFor.remove(en.getKey());
                 Map<UUID, Integer> m = present.computeIfAbsent(en.getKey(), k -> new HashMap<>());
+                fights.computeIfAbsent(en.getKey(), k -> new Fight()).at = en.getValue();
                 long now = System.currentTimeMillis();
                 for (Player p : Bukkit.getOnlinePlayers()) {
                     if (p.isDead() || p.getGameMode() != GameMode.SURVIVAL || !EvadeHCF.nearEvent(p, en.getValue())) continue;
@@ -197,6 +216,7 @@ final class EventsMax implements Listener {
                 if (live.containsKey(k)) continue;
                 if (goneFor.merge(k, 1, Integer::sum) > 10) {
                     present.remove(k);
+                    fights.remove(k);
                     goneFor.remove(k);
                 }
             }
@@ -220,6 +240,52 @@ final class EventsMax implements Listener {
         }
         m.values().removeIf(Objects::isNull);
         return m;
+    }
+
+    /** X12: " 12 kills in 14:32. Top fighter: Bob (84 hearts dealt, 5 kills)." Empty when nobody fought. */
+    String highlight(String key, boolean discord) {
+        if (!on("highlights")) return "";
+        Fight f = fights.get(key);
+        if (f == null || f.dmg.isEmpty()) return "";
+        UUID top = null;
+        double best = -1;
+        for (var e : f.dmg.entrySet()) if (e.getValue() > best) { best = e.getValue(); top = e.getKey(); }
+        String name = Bukkit.getOfflinePlayer(top).getName();
+        int k = f.kills.getOrDefault(top, 0);
+        String len = EvadeHCF.time((int) ((System.currentTimeMillis() - f.start) / 1000)).replaceAll("&.", "");
+        String b = discord ? "**" : "&f", e = discord ? "**" : "&7";
+        String fight = f.total > 0 ? " " + b + f.total + e + (f.total == 1 ? " kill" : " kills") + " in " + len + "." : " Fought for " + len + ".";
+        return fight + " Top fighter: " + b + (name == null ? "?" : name) + e
+                + " (" + Math.round(best / 2) + " hearts dealt" + (k > 0 ? ", " + k + (k == 1 ? " kill" : " kills") : "") + ").";
+    }
+
+    private static Player shooter(org.bukkit.entity.Entity d) {
+        if (d instanceof Player p) return p;
+        if (d instanceof org.bukkit.entity.Projectile pr && pr.getShooter() instanceof Player p) return p;
+        return null;
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onFightHit(org.bukkit.event.entity.EntityDamageByEntityEvent e) {
+        if (fights.isEmpty() || !(e.getEntity() instanceof Player v)) return;
+        Player a = shooter(e.getDamager());
+        if (a == null || a == v) return;
+        double d = Math.min(e.getFinalDamage(), v.getHealth());
+        if (d <= 0) return;
+        for (Fight f : fights.values())
+            if (EvadeHCF.nearEvent(v, f.at)) f.dmg.merge(a.getUniqueId(), d, Double::sum);
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onFightKill(org.bukkit.event.entity.PlayerDeathEvent e) {
+        if (fights.isEmpty()) return;
+        Player v = e.getEntity(), k = v.getKiller();
+        if (k == null || k == v) return;
+        for (Fight f : fights.values())
+            if (EvadeHCF.nearEvent(v, f.at)) {
+                f.total++;
+                f.kills.merge(k.getUniqueId(), 1, Integer::sum);
+            }
     }
 
     private void payTakingPart(String key, String title, Team winner, Player by) {
