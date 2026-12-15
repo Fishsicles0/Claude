@@ -146,6 +146,8 @@ final class KpExtras implements Listener, CommandExecutor {
     }
 
     KpPrestige prestige;
+    /** Kit of the Week bonus and the rest of the KitPvP plus pack (set by KitPvp). */
+    KpPlus plus;
 
     void addXp(Player p, long n) {
         UUID u = p.getUniqueId();
@@ -309,17 +311,32 @@ final class KpExtras implements Listener, CommandExecutor {
             new Offer("arrows", "&716x Arrow", 10, () -> new ItemStack(Material.ARROW, 16)));
             // cobwebs removed: blocks can't be placed in KitPvP, so they did nothing (and O67 keeps webs out of KOTS/Hardpoint)
 
+    /** Guide 13 "rotating daily shop": one offer a day is 30% off (same for everyone, changes at midnight ET). */
+    static final int DEAL_OFF = 30;
+
+    Offer dealToday() {
+        Random r = new Random(today().toEpochDay() * 4447L + 11);
+        return SHOP.get(r.nextInt(SHOP.size()));
+    }
+
+    int price(Offer o) {
+        return o == dealToday() ? Math.max(1, (int) Math.round(o.price() * (100 - DEAL_OFF) / 100.0)) : o.price();
+    }
+
     void openShop(Player p) {
         Menu m = new Menu(54, "&8KitPvP Shop");
         frame(m);
-        m.set(4, named(Material.SUNFLOWER, 1, "&e&lYour coins: &f" + coins(p.getUniqueId()), "&7Earn coins from kills, streaks,", "&7quests, events and crates."), null);
+        m.set(4, named(Material.SUNFLOWER, 1, "&e&lYour coins: &f" + coins(p.getUniqueId()), "&7Earn coins from kills, streaks,", "&7quests, events and crates.",
+                "&6Today's deal: &f" + dealToday().name() + " &6" + DEAL_OFF + "% off"), null);
         int[] slots = {19, 20, 21, 22, 23, 24, 25, 29, 31};
         for (int i = 0; i < SHOP.size() && i < slots.length; i++) {
             Offer o = SHOP.get(i);
             ItemStack show = o.item().get().clone();
             ItemMeta im = show.getItemMeta();
             im.displayName(EvadeHCF.c(o.name()).decoration(net.kyori.adventure.text.format.TextDecoration.ITALIC, false));
-            im.lore(List.of(EvadeHCF.c("&7Price: &e" + o.price() + " coins").decoration(net.kyori.adventure.text.format.TextDecoration.ITALIC, false),
+            boolean deal = o == dealToday();
+            if (deal) im.displayName(EvadeHCF.c("&6&lDEAL &r" + o.name()).decoration(net.kyori.adventure.text.format.TextDecoration.ITALIC, false));
+            im.lore(List.of(EvadeHCF.c(deal ? "&7Price: &m" + o.price() + "&r &e" + price(o) + " coins &6(" + DEAL_OFF + "% off today)" : "&7Price: &e" + o.price() + " coins").decoration(net.kyori.adventure.text.format.TextDecoration.ITALIC, false),
                     EvadeHCF.c("&8Goes in your loot bag for your next drop.").decoration(net.kyori.adventure.text.format.TextDecoration.ITALIC, false),
                     EvadeHCF.c("&e» Click to buy").decoration(net.kyori.adventure.text.format.TextDecoration.ITALIC, false)));
             im.addItemFlags(ItemFlag.values());
@@ -332,12 +349,13 @@ final class KpExtras implements Listener, CommandExecutor {
 
     private void buy(Player p, Offer o) {
         UUID u = p.getUniqueId();
-        if (coins(u) < o.price()) {
-            EvadeHCF.bad(p, "You need &f" + o.price() + " coins &cfor that (you have " + coins(u) + ").");
+        int cost = price(o);
+        if (coins(u) < cost) {
+            EvadeHCF.bad(p, "You need &f" + cost + " coins &cfor that (you have " + coins(u) + ").");
             p.playSound(p.getLocation(), Sound.ENTITY_VILLAGER_NO, 0.7f, 1f);
             return;
         }
-        addCoins(p, -o.price());
+        addCoins(p, -cost);
         addToBag(p, o.item().get());
         quest(p, "shop", 1);
         save();
@@ -520,6 +538,15 @@ final class KpExtras implements Listener, CommandExecutor {
                 names.append("\n &8» ").append(l.name());
             }
             quest(p, "crate", 1);
+            // guide 13 "pity counter": every 10th crate of a kind also gives the next key up (Legendary: 500 coins)
+            int opened = data.getInt(k(u, "crates-opened." + key.name()), 0) + 1;
+            data.set(k(u, "crates-opened." + key.name()), opened);
+            if (opened % PITY == 0) {
+                Key up = key.ordinal() + 1 < Key.values().length ? Key.values()[key.ordinal() + 1] : null;
+                if (up != null) giveKey(u, up, 1);
+                else addCoins(p, 500);
+                names.append("\n &6&l» LUCKY ").append(PITY).append("TH CRATE: ").append(up != null ? up.color + "&l" + up.title + " Key" : "&e&l500 coins");
+            }
             save();
             p.sendMessage(EvadeHCF.c(key.color + "&l" + key.title.toUpperCase() + " CRATE &7You won:" + names + (won.stream().anyMatch(l -> l.item() != null) ? "\n&8Items are in your loot bag for your next drop." : "")));
             p.playSound(p.getLocation(), key == Key.LEGENDARY ? Sound.UI_TOAST_CHALLENGE_COMPLETE : Sound.ENTITY_PLAYER_LEVELUP, 0.8f, 1.2f);
@@ -528,6 +555,8 @@ final class KpExtras implements Listener, CommandExecutor {
                 for (Player o : world.getPlayers()) if (o != p) o.sendMessage(EvadeHCF.c("&c&lKITPVP &8» &f" + p.getName() + " &7opened a " + key.color + "&l" + key.title + " Crate&7!"));
         }, 26L);
     }
+
+    static final int PITY = 10;
 
     void preview(Player p, Key key) {
         Menu m = new Menu(36, key.color + key.title + " Crate rewards");
@@ -545,7 +574,9 @@ final class KpExtras implements Listener, CommandExecutor {
             if (slot == 17) slot = 19;
         }
         m.set(31, named(Material.TRIPWIRE_HOOK, 1, key.color + "&lYou have " + keys(p.getUniqueId(), key) + " " + key.title + " Key" + (keys(p.getUniqueId(), key) == 1 ? "" : "s"),
-                "&7Each crate rolls &f" + rolls(key) + " &7rewards.", "&7Keys come from events, daily quests,", "&7levelling up and voting. Never sold."), null);
+                "&7Each crate rolls &f" + rolls(key) + " &7rewards.", "&7Keys come from events, daily quests,", "&7levelling up and voting. Never sold.",
+                "&6Every " + PITY + "th " + key.title + " crate: &f+" + (key == Key.LEGENDARY ? "500 coins" : Key.values()[key.ordinal() + 1].title + " Key")
+                        + " &8(" + (PITY - data.getInt(k(p.getUniqueId(), "crates-opened." + key.name()), 0) % PITY) + " to go)"), null);
         p.openInventory(m.inv);
     }
 
@@ -710,6 +741,11 @@ final class KpExtras implements Listener, CommandExecutor {
             c *= 2;
             xp *= 2;
         }
+        int kotw = plus == null ? 0 : plus.weekly.bonusPct(killer); // X16 Kit of the Week
+        if (kotw > 0) {
+            c = (int) Math.round(c * (1 + kotw / 100.0));
+            xp = (int) Math.round(xp * (1 + kotw / 100.0));
+        }
         c = Math.max(1, (int) Math.round(c * share));
         xp = Math.max(1, (int) Math.round(xp * share));
         int up = level(victim.getUniqueId()) - level(killer.getUniqueId());
@@ -720,7 +756,7 @@ final class KpExtras implements Listener, CommandExecutor {
         }
         addCoins(killer, c);
         addXp(killer, xp);
-        killer.sendActionBar(EvadeHCF.c("&e+" + c + " coins &8• &b+" + xp + " xp" + (op ? " &4(Outpost +50%)" : "")));
+        killer.sendActionBar(EvadeHCF.c("&e+" + c + " coins &8• &b+" + xp + " xp" + (op ? " &4(Outpost +50%)" : "") + (kotw > 0 ? " &6(Kit of the Week +" + kotw + "%)" : "")));
         quest(killer, "kill", 1);
         quest(killer, "streak", streak);
         if (ev != null) ev.kill(killer, victim);
@@ -805,6 +841,11 @@ final class KpExtras implements Listener, CommandExecutor {
     }
 
     private Ev ev;
+
+    /** True while a KitPvP arena event runs: the map rotation waits for it. */
+    boolean eventLive() {
+        return ev != null;
+    }
 
     /** Events 2.0: one arena event win for this player, counted on /kpevent top and the weekly recap. */
     private void evWin(UUID u) {

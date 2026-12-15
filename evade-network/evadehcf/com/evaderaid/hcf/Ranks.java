@@ -120,6 +120,7 @@ final class Ranks implements Listener, CommandExecutor {
             new KillFx("none", "&7No kill effect", Material.BARRIER, 0),
             new KillFx("hearts", "&cHeart Burst", Material.RED_DYE, 4),
             new KillFx("blood", "&4Blood Splash", Material.REDSTONE_BLOCK, 5),
+            new KillFx("flame", "&6Flame Burst", Material.BLAZE_POWDER, 5), // guide EvadeCosmetics "flame"
             new KillFx("lightning", "&eLightning", Material.LIGHTNING_ROD, 6),
             new KillFx("soul", "&3Soul Release", Material.SOUL_SAND, 7),
             new KillFx("firework", "&6Firework Burst", Material.FIREWORK_ROCKET, 8),
@@ -363,6 +364,9 @@ final class Ranks implements Listener, CommandExecutor {
         fanfare(p);
         Bukkit.broadcast(EvadeHCF.c("&c&lEVADE &8» &f" + p.getName() + " &7reached " + t.tag() + " &7with &f" + fmt(t.hours()) + " &7of playtime!"));
         p.sendMessage(EvadeHCF.c("&7Unlocked: &f" + t.perks() + "&7. Open &f/rank &7to use them."));
+        // EvadeDiscord posts it in Discord's #milestones (does nothing without EvadeDiscord)
+        if (Bukkit.getPluginManager().isPluginEnabled("EvadeDiscord"))
+            Bukkit.dispatchCommand(Bukkit.getConsoleSender(), "evadediscord milestone " + p.getName() + " **" + t.name() + "** with " + fmt(t.hours()) + " of playtime");
         // a one-off KitPvP crate key for every rank reached by playtime (earned, never sold)
         try {
             long real = activeMinutes(p) / 60L;
@@ -517,6 +521,10 @@ final class Ranks implements Listener, CommandExecutor {
                 case "blood" -> {
                     w.spawnParticle(Particle.BLOCK, l, 80, 0.4, 0.6, 0.4, 0.1, Material.REDSTONE_BLOCK.createBlockData());
                     w.playSound(l, Sound.ENTITY_PLAYER_HURT_SWEET_BERRY_BUSH, 1f, 0.7f);
+                }
+                case "flame" -> {
+                    w.spawnParticle(Particle.FLAME, l, 60, 0.4, 0.6, 0.4, 0.02);
+                    w.playSound(l, Sound.ITEM_FIRECHARGE_USE, 0.8f, 1f);
                 }
                 case "lightning" -> w.strikeLightningEffect(v.getLocation());
                 case "soul" -> {

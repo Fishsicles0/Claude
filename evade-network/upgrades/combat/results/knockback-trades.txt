@@ -1,0 +1,24 @@
+== profile B round 1
+B1a20: ping~11 hits=79 maxCombo=3 meanCombo=1.27 combos3+=1 reachMed=2.96 kbGivenH=0.649 | B1b20: ping~9 hits=79 maxCombo=2 meanCombo=1.27 combos3+=0 reachMed=2.95 kbGivenH=0.645
+B1m150: ping~140 hits=60 maxCombo=2 meanCombo=1.02 combos3+=0 reachMed=2.18 kbGivenH=0.775 | B1m20: ping~13 hits=60 maxCombo=2 meanCombo=1.02 combos3+=0 reachMed=2.93 kbGivenH=0.775
+B1a80: ping~85 hits=60 maxCombo=2 meanCombo=1.30 combos3+=0 reachMed=2.54 kbGivenH=0.775 | B1b80: ping~80 hits=60 maxCombo=2 meanCombo=1.33 combos3+=0 reachMed=2.51 kbGivenH=0.761
+B1a150: ping~142 hits=68 maxCombo=3 meanCombo=1.45 combos3+=4 reachMed=2.37 kbGivenH=0.708 | B1b150: ping~143 hits=65 maxCombo=3 meanCombo=1.38 combos3+=3 reachMed=2.37 kbGivenH=0.708
+== profile A round 2
+A2a20: ping~8 hits=63 maxCombo=2 meanCombo=1.34 combos3+=0 reachMed=3.03 kbGivenH=0.773 | A2b20: ping~9 hits=66 maxCombo=3 meanCombo=1.38 combos3+=1 reachMed=2.97 kbGivenH=0.745
+A2m150: ping~141 hits=51 maxCombo=2 meanCombo=1.02 combos3+=0 reachMed=2.09 kbGivenH=0.890 | A2m20: ping~7 hits=51 maxCombo=2 meanCombo=1.02 combos3+=0 reachMed=2.84 kbGivenH=0.871
+A2a80: ping~79 hits=52 maxCombo=3 meanCombo=1.27 combos3+=1 reachMed=2.42 kbGivenH=0.900 | A2b80: ping~83 hits=51 maxCombo=2 meanCombo=1.24 combos3+=0 reachMed=2.59 kbGivenH=0.880
+A2a150: ping~141 hits=51 maxCombo=3 meanCombo=1.27 combos3+=1 reachMed=2.21 kbGivenH=0.861 | A2b150: ping~142 hits=51 maxCombo=2 meanCombo=1.27 combos3+=0 reachMed=2.18 kbGivenH=0.861
+== profile B round 2
+B2a20: ping~13 hits=71 maxCombo=3 meanCombo=1.42 combos3+=1 reachMed=2.92 kbGivenH=0.688 | B2b20: ping~13 hits=71 maxCombo=2 meanCombo=1.42 combos3+=0 reachMed=2.88 kbGivenH=0.714
+B2m150: ping~142 hits=60 maxCombo=2 meanCombo=1.02 combos3+=0 reachMed=2.15 kbGivenH=0.775 | B2m20: ping~13 hits=60 maxCombo=2 meanCombo=1.02 combos3+=0 reachMed=2.88 kbGivenH=0.775
+B2a80: ping~83 hits=60 maxCombo=2 meanCombo=1.22 combos3+=0 reachMed=2.55 kbGivenH=0.768 | B2b80: ping~80 hits=60 maxCombo=2 meanCombo=1.22 combos3+=0 reachMed=2.57 kbGivenH=0.775
+B2a150: ping~143 hits=65 maxCombo=4 meanCombo=1.44 combos3+=3 reachMed=2.33 kbGivenH=0.727 | B2b150: ping~142 hits=68 maxCombo=3 meanCombo=1.48 combos3+=3 reachMed=2.32 kbGivenH=0.722
+== profile B round K
+BKa20: ping~15 hits=74 maxCombo=3 meanCombo=1.45 combos3+=1 reachMed=2.91 kbGivenH=0.658 | BKb20: ping~18 hits=73 maxCombo=3 meanCombo=1.40 combos3+=1 reachMed=2.91 kbGivenH=0.697
+BKa80: ping~86 hits=64 maxCombo=4 meanCombo=1.39 combos3+=1 reachMed=2.38 kbGivenH=0.754 | BKb80: ping~90 hits=62 maxCombo=3 meanCombo=1.32 combos3+=1 reachMed=2.55 kbGivenH=0.747
+BKm150: ping~144 hits=61 maxCombo=2 meanCombo=1.02 combos3+=0 reachMed=2.12 kbGivenH=0.761 | BKm20: ping~22 hits=62 maxCombo=2 meanCombo=1.03 combos3+=0 reachMed=2.94 kbGivenH=0.761
+BKa150: ping~146 hits=72 maxCombo=4 meanCombo=1.31 combos3+=1 reachMed=2.47 kbGivenH=0.642 | BKb150: ping~143 hits=69 maxCombo=4 meanCombo=1.25 combos3+=2 reachMed=2.22 kbGivenH=0.679
+== profile B victim=passive round K
+cBKx20: ping~15 hits=100 maxCombo=100 meanCombo=100.00 combos3+=1 reachMed=3.07 kbGivenH=0.519 | cBKy150: ping~145 hits=0 maxCombo=0 meanCombo=0.00 combos3+=0 reachMed=0.00 kbGivenH=0.000
+cBKa80: ping~88 hits=98 maxCombo=98 meanCombo=98.00 combos3+=1 reachMed=3.15 kbGivenH=0.544 | cBKb80: ping~88 hits=0 maxCombo=0 meanCombo=0.00 combos3+=0 reachMed=0.00 kbGivenH=0.000
+cBKa150: ping~146 hits=111 maxCombo=111 meanCombo=111.00 combos3+=1 reachMed=3.15 kbGivenH=0.443 | cBKb150: ping~145 hits=0 maxCombo=0 meanCombo=0.00 combos3+=0 reachMed=0.00 kbGivenH=0.000

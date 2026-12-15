@@ -213,6 +213,7 @@ public final class EvadeHCF extends JavaPlugin implements Listener {
         listen(eventsPlus);
         listen(districts);
         getServer().getPluginManager().registerEvents(new LegacyCombat(this), this);
+        getServer().getPluginManager().registerEvents(new SwordBlockFix(this), this); // X60: same block-hit for 1.8 and 1.21 clients
         listen(koth);
         seasons = new Seasons(this);
         fightLog = new FightLog(this);
@@ -233,6 +234,13 @@ public final class EvadeHCF extends JavaPlugin implements Listener {
         SafeStore.start(this);
         staffTools = new StaffTools(this);
         getServer().getPluginManager().registerEvents(staffTools, this);
+        guideUpgrades = new GuideUpgrades(this);
+        getServer().getPluginManager().registerEvents(guideUpgrades, this);
+        chatGuard = new ChatGuard(this);
+        getServer().getPluginManager().registerEvents(chatGuard, this);
+        warps = new Warps(this);
+        keyGrants = new KeyGrants(this);
+        getServer().getPluginManager().registerEvents(warps, this);
         Bukkit.getScheduler().runTaskLater(this, StaffTools::sweep, 100L);
         Bukkit.getScheduler().runTaskLater(this, () -> {
             if (districts != null) districts.relabelDuelBoards();
@@ -894,6 +902,10 @@ public final class EvadeHCF extends JavaPlugin implements Listener {
     RaidLog raidLog;
     HcfAlerts alerts;
     StaffTools staffTools;
+    GuideUpgrades guideUpgrades;
+    ChatGuard chatGuard;
+    Warps warps;
+    KeyGrants keyGrants;
     FirstSteps firstSteps;
     LookingForFaction lff;
     Collector collector;
@@ -2438,6 +2450,7 @@ public final class EvadeHCF extends JavaPlugin implements Listener {
 
     void noteLeft(UUID u, Team t) {
         leftTeam.put(u, new Object[]{t.id, System.currentTimeMillis()});
+        if (raidLog != null) raidLog.noteLeft(u, t);
     }
 
     /** Are these two on the same team now, or were they in the last 24 hours? */
@@ -2691,6 +2704,11 @@ public final class EvadeHCF extends JavaPlugin implements Listener {
             case "teamsize" -> community.setTeamSize(s, a);
             case "selftest" -> new SelfTest(this).run(s);
             case "lag" -> alerts.lag(s);
+            case "savebox", "pastepatch" -> {
+                if (s instanceof Player pl && !pl.isOp()) EvadeHCF.bad(s, "Owner or console only.");
+                else if (a[0].equalsIgnoreCase("savebox")) WorldTools.savebox(this, s, a);
+                else WorldTools.pastepatch(this, s, a);
+            }
             case "spawnmap" -> SpawnMap.scan(this, s);
             case "roadscan" -> shaper.roadScan(s, a.length > 1 ? Integer.parseInt(a[1]) : 20);
             case "roadends" -> shaper.roadEnds(s);

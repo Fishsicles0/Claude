@@ -54,7 +54,8 @@ final class HcfAlerts implements Listener {
         pinged.put(key, now);
         if (pinged.size() > 1000) pinged.values().removeIf(t -> now - t > 60_000L);
         Team theirs = hcf.team(p);
-        String who = p.getName() + (theirs != null ? " &7(" + theirs.name + ")" : "");
+        String who = p.getName() + (theirs != null ? " &7(" + theirs.name + ")" : "")
+                + (hcf.raidLog != null && hcf.raidLog.formerAt(to.id, p.getUniqueId(), now) ? " &4[former member]" : "");
         int x = e.getTo().getBlockX(), z = e.getTo().getBlockZ();
         for (UUID u : to.members.keySet()) {
             Player m = Bukkit.getPlayer(u);
@@ -81,7 +82,7 @@ final class HcfAlerts implements Listener {
             Map<String, int[]> by = new LinkedHashMap<>();
             for (RaidLog.Entry en : got) {
                 if (t.members.containsKey(en.who())) continue;
-                int[] c = by.computeIfAbsent(en.name(), k -> new int[3]);
+                int[] c = by.computeIfAbsent(en.name() + (hcf.raidLog.former(en, t.id) ? " &4[former member]" : ""), k -> new int[3]);
                 c[en.act() == 'B' ? 0 : en.act() == 'P' ? 1 : 2]++;
             }
             if (by.isEmpty()) return;

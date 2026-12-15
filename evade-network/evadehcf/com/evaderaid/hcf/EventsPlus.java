@@ -50,8 +50,17 @@ final class EventsPlus implements Listener {
         this.hcf = hcf;
         var c = hcf.getConfig();
         stairHold = c.getInt("stairway.hold-seconds", 60);
-        stairTimes = c.getStringList("stairway.times").isEmpty() ? List.of("16:00") : c.getStringList("stairway.times");
-        dtcTimes = c.getStringList("dtc.times").isEmpty() ? List.of("22:00") : c.getStringList("dtc.times");
+        if (c.getBoolean("events-alternate-hourly", true)) {
+            // John, Dec 15: Stairway and Destroy the Core take turns every hour at :30 (Stairway on even hours, DTC on odd),
+            // so each runs every 2 hours. A slot that lands on KOTH, Conquest or another event is skipped when it comes.
+            List<String> st = new ArrayList<>(), dt = new ArrayList<>();
+            for (int h = 0; h < 24; h++) (h % 2 == 0 ? st : dt).add(String.format("%02d:30", h));
+            stairTimes = st;
+            dtcTimes = dt;
+        } else {
+            stairTimes = c.getStringList("stairway.times").isEmpty() ? List.of("16:00") : c.getStringList("stairway.times");
+            dtcTimes = c.getStringList("dtc.times").isEmpty() ? List.of("22:00") : c.getStringList("dtc.times");
+        }
         coreMax = c.getInt("dtc.core-health", 100);
         YamlConfiguration y = hcf.pendingKoth;
         if (y != null && y.isConfigurationSection("stairway")) {
@@ -87,7 +96,7 @@ final class EventsPlus implements Listener {
                 bt = hm;
             }
         }
-        return best == null ? "staff only" : "daily " + bt + " ET &8(in " + EvadeHCF.time(java.time.Duration.between(now, best).getSeconds()) + ")";
+        return best == null ? "staff only" : (times.size() >= 12 ? "every 2 hours, next " : times.size() > 1 ? "next " : "daily ") + bt + " ET &8(in " + EvadeHCF.time(java.time.Duration.between(now, best).getSeconds()) + ")";
     }
 
     /** Seconds until the next of these daily ET times, or -1 if there are none. */

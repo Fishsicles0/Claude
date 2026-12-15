@@ -1,0 +1,70 @@
+{
+ "floor_index": 14,
+ "free_columns": 102282,
+ "pond_cells": 0,
+ "pond_beach_cells": 0,
+ "loose_blocks_fixed": 0,
+ "dirt_verges_fixed": 0,
+ "hills": 46,
+ "hill_columns_raised": 27614,
+ "step_tufts": 3858,
+ "rocks": 70,
+ "ruin_walls": 36,
+ "ruin_towers": 10,
+ "fallen_logs": 24,
+ "changed_blocks": 96493,
+ "patches": {
+  "nw": {
+   "world_min_corner": [
+    -250,
+    64,
+    -250
+   ],
+   "size": [
+    214,
+    15,
+    220
+   ],
+   "changed_blocks": 25551
+  },
+  "ne": {
+   "world_min_corner": [
+    25,
+    64,
+    -250
+   ],
+   "size": [
+    226,
+    13,
+    219
+   ],
+   "changed_blocks": 25668
+  },
+  "sw": {
+   "world_min_corner": [
+    -250,
+    64,
+    36
+   ],
+   "size": [
+    211,
+    12,
+    215
+   ],
+   "changed_blocks": 18757
+  },
+  "se": {
+   "world_min_corner": [
+    27,
+    64,
+    31
+   ],
+   "size": [
+    224,
+    13,
+    220
+   ],
+   "changed_blocks": 26517
+  }
+ }
+}

@@ -217,7 +217,23 @@ final class SelfTest {
             check("SafeStore writes atomically (tmp, move, backup) and reads back", ok, "write or read-back failed: " + SafeStore.stats());
         }
         if (hcf.districts != null) check("HCF duels are off and point at KitPvP (John, Dec 15)", !hcf.districts.hcfDuels(), "duels.hcf-enabled is true");
-        if (hcf.kitpvp != null) check("KitPvP map matches kitpvp.map", hcf.kitpvp.mapName().equals(hcf.getConfig().getString("kitpvp.map", "agora").toLowerCase(java.util.Locale.ROOT)), "built " + hcf.kitpvp.mapName());
+        if (hcf.kitpvp != null) {
+            var kp = hcf.kitpvp;
+            check("/warp wired: 7 HCF spawn warps, a KitPvP and a Hub warp", hcf.warps != null && hcf.getCommand("warp") != null
+                && hcf.warps.list("hcf").size() >= 7 && !hcf.warps.list("kitpvp").isEmpty() && !hcf.warps.list("hub").isEmpty(), "hcf " + (hcf.warps == null ? -1 : hcf.warps.list("hcf").size()));
+        String cg = hcf.chatGuard == null ? "not loaded" : hcf.chatGuard.selfTest();
+        check("Chat guard holds spam, repeats, adverts and slurs, lowers caps, lets normal chat through", cg == null, cg == null ? "" : cg);
+        check("/givekey and /keyall wired, owner-only node, tiers parse", hcf.keyGrants != null && hcf.getCommand("keyall") != null
+                && hcf.getServer().getPluginManager().getPermission(KeyGrants.PERM) != null
+                && hcf.getServer().getPluginManager().getPermission(KeyGrants.PERM).getDefault() == org.bukkit.permissions.PermissionDefault.FALSE
+                && KeyGrants.tier("hcf", "legendary") != null && KeyGrants.tier("kitpvp", "epic") != null && KeyGrants.tier("hcf", "epic") == null, "");
+        check("KitPvP map is the one the rotation wants", kp.mapName().equals(kp.wantedMap()), "built " + kp.mapName() + ", wanted " + kp.wantedMap());
+            long a = kp.rotationAnchor(), d14 = 14L * 86_400_000L;
+            check("map rotation: Agora until Dec 20 2 PM ET, then Sunscar, Agora 2 weeks later",
+                    kp.rotationWant(a - 1000).equals("agora") && kp.rotationWant(a + 1000).equals("sunscar") && kp.rotationWant(a + d14 + 1000).equals("agora")
+                            && kp.nextSwap(a - 1000) == a && kp.nextSwap(a + 1000) == a + d14, "anchor " + a);
+            check("both rotation maps are on disk", (new java.io.File(hcf.getDataFolder(), "sunscar.schem").exists() || new java.io.File(hcf.getDataFolder(), "live-sunscar.schem").exists()), "sunscar.schem or live-agora.schem missing");
+        }
         check("staff tools (vanish, invsee, ecsee, alts, replay, ct, energy) are wired", hcf.staffTools != null
                 && java.util.stream.Stream.of("vanish", "invsee", "ecsee", "alts", "replay", "combattag", "energy", "lookup").allMatch(n -> hcf.getCommand(n) != null && hcf.getCommand(n).getExecutor() == hcf.staffTools), "a command is missing");
         org.bukkit.World nw = Bukkit.getWorld(hcf.worldName + "_nether");

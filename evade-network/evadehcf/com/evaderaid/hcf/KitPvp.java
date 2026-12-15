@@ -50,6 +50,8 @@ final class KitPvp implements Listener, CommandExecutor {
     KpDuels duels;
     KpOneVsOne oneVsOne;
     KpSeasons seasons;
+    /** Profile, settings, achievements, coin cosmetics, weekly quests, Kit of the Week, login streak (KpPlus). */
+    KpPlus plus;
 
     YamlConfiguration statsFile() {
         return stats;
@@ -124,6 +126,7 @@ final class KitPvp implements Listener, CommandExecutor {
             save();
         }
         swapMapIfChanged();
+        Bukkit.getScheduler().runTaskTimer(hcf, this::rotationTick, 1200L, 1200L);
         try {
             extras = new KpExtras(hcf, this);
             Bukkit.getPluginManager().registerEvents(extras, hcf);
@@ -138,6 +141,13 @@ final class KitPvp implements Listener, CommandExecutor {
                 extras.prestige = prestige;
             } catch (Throwable ex) {
                 hcf.getLogger().severe("KitPvP bounty/prestige failed: " + ex);
+            }
+            try {
+                plus = new KpPlus(hcf, this, extras);
+                extras.plus = plus;
+            } catch (Throwable ex) {
+                plus = null;
+                hcf.getLogger().severe("KitPvP plus failed: " + ex);
             }
             try {
                 duels = new KpDuels(hcf, this, world);
@@ -203,6 +213,11 @@ final class KitPvp implements Listener, CommandExecutor {
         p.sendMessage(EvadeHCF.c(" &8Kills with a kit over deaths in it. Over 1.3 or under 0.7 with 100+ fights is worth a look."));
     }
 
+    /** The KitPvP kit this player has on right now, or null. */
+    String kitOf(Player p) {
+        return kitOf.get(p.getUniqueId());
+    }
+
     int streakOf(Player p) {
         return streak.getOrDefault(p.getUniqueId(), 0);
     }
@@ -232,8 +247,17 @@ final class KitPvp implements Listener, CommandExecutor {
      * X17: kitpvp.map picks the arena under the island (agora or sunscar). When it differs from the one built, the old
      * box is emptied and the new map pasted, at boot before anyone joins. live-agora.schem is the Agora copy to go back to.
      */
+    /** The map that should be built now: the rotation's pick when it is on, else kitpvp.map. */
+    String wantedMap() {
+        if (hcf.getConfig().getBoolean("kitpvp.rotation.enabled", true)) return rotationWant(System.currentTimeMillis());
+        return hcf.getConfig().getString("kitpvp.map", "agora").toLowerCase(Locale.ROOT);
+    }
+
     private void swapMapIfChanged() {
-        String want = hcf.getConfig().getString("kitpvp.map", "agora").toLowerCase(Locale.ROOT);
+        swapTo(wantedMap());
+    }
+
+    private void swapTo(String want) {
         String have = stats.getString("map", "agora");
         if (want.equals(have)) return;
         if (!want.equals("agora") && !want.equals("sunscar")) {
@@ -241,7 +265,14 @@ final class KitPvp implements Listener, CommandExecutor {
             return;
         }
         for (int cx = -5; cx <= 4; cx++) for (int cz = -4; cz <= 10; cz++) world.getChunkAt(cx, cz).load(true);
-        String res = want.equals("agora") ? "live-agora.schem" : want + ".schem";
+        // keep the outgoing map as it stands now (decor fixes included), so the next swap back restores it exactly
+        try {
+            WorldTools.saveRegion(world, new java.io.File(hcf.getDataFolder(), "live-" + have + ".schem"), -60, 30, -40, 60, 119, 160);
+        } catch (Throwable t) {
+            hcf.getLogger().warning("Couldn't save the outgoing " + have + " map, swap cancelled: " + t);
+            return;
+        }
+        String res = new java.io.File(hcf.getDataFolder(), "live-" + want + ".schem").exists() ? "live-" + want + ".schem" : want + ".schem";
         String done = SpawnPaste.swapMap(hcf, world, res, new int[]{-60, 30, -40, 60, 119, 160}, -60, 30, -40);
         if (done == null) {
             hcf.getLogger().warning("KitPvP map swap " + have + " -> " + want + " FAILED (is plugins/EvadeHCF/" + res + " there?). Map left as it was.");
@@ -250,6 +281,79 @@ final class KitPvp implements Listener, CommandExecutor {
         stats.set("map", want);
         save();
         hcf.getLogger().info("KitPvP map swapped " + have + " -> " + want + ": " + done);
+    }
+
+    // ---------------------------------------------------------------- X17 map rotation
+    // John, Dec 15: Agora and Sunscar swap every 2 weeks, starting Sunday Dec 20, 2 PM Eastern. A backup runs 10 minutes
+    // before, players get 10, 5 and 1 minute warnings, and a running KitPvP event or Practice Cup delays the swap.
+    private final Set<Integer> warned = new HashSet<>();
+
+    /** The map the rotation wants at time t, and when the current period ends. */
+    String rotationWant(long t) {
+        var c = hcf.getConfig();
+        List<String> maps = c.getStringList("kitpvp.rotation.maps");
+        if (maps.isEmpty()) maps = List.of("agora", "sunscar");
+        long anchor = rotationAnchor(), period = c.getLong("kitpvp.rotation.days", 14) * 86_400_000L;
+        if (t < anchor) return maps.get(0);
+        long k = (t - anchor) / period;
+        return maps.get((int) ((k + 1) % maps.size()));
+    }
+
+    long rotationAnchor() {
+        var c = hcf.getConfig();
+        try {
+            return java.time.LocalDateTime.parse(c.getString("kitpvp.rotation.start", "2026-12-20T14:00"))
+                    .atZone(java.time.ZoneId.of(c.getString("kitpvp.rotation.timezone", "America/New_York"))).toInstant().toEpochMilli();
+        } catch (Exception e) {
+            return Long.MAX_VALUE;
+        }
+    }
+
+    /** The next time the rotation changes the map, after t. */
+    long nextSwap(long t) {
+        long anchor = rotationAnchor(), period = hcf.getConfig().getLong("kitpvp.rotation.days", 14) * 86_400_000L;
+        if (t < anchor) return anchor;
+        return anchor + ((t - anchor) / period + 1) * period;
+    }
+
+    private void rotationTick() {
+        if (!hcf.getConfig().getBoolean("kitpvp.rotation.enabled", true)) return;
+        long now = System.currentTimeMillis();
+        String want = rotationWant(now), have = mapName();
+        if (!want.equals(have)) {
+            if (extras != null && extras.eventLive() || duels != null && duels.cup != null && duels.cup.live()) {
+                if (warned.add(-1)) broadcastKp("&7The map swap is waiting for the event to finish.");
+                return;
+            }
+            swapLive(want);
+            warned.clear();
+            return;
+        }
+        long left = nextSwap(now) - now;
+        String next = rotationWant(nextSwap(now) + 1000);
+        if (next.equals(have)) return;
+        for (int m : new int[]{10, 5, 1})
+            if (left <= m * 60_000L && left > (m * 60_000L - 60_000L) && warned.add(m)) {
+                if (m == 10) Bukkit.dispatchCommand(Bukkit.getConsoleSender(), "drivebackup backup");
+                broadcastKp("&c&lMAP SWAP &7in &f" + m + " min&7: &f" + pretty(have) + " &7becomes &f" + pretty(next) + "&7. You'll be lifted to the island.");
+            }
+    }
+
+    private static String pretty(String m) {
+        return m.equals("sunscar") ? "Sunscar Canyon" : "Agora";
+    }
+
+    private void broadcastKp(String msg) {
+        for (Player p : world.getPlayers()) EvadeHCF.msg(p, msg);
+        hcf.getLogger().info("[KitPvP rotation] " + msg.replaceAll("&.", ""));
+    }
+
+    /** Lifts everyone off the arena to the island, then swaps the map in place. */
+    private void swapLive(String want) {
+        for (Player p : world.getPlayers())
+            if (!safe(p.getLocation()) && !(duels != null && duels.busy(p))) p.teleport(world.getSpawnLocation().clone().add(0.5, 0, 0.5));
+        swapTo(want);
+        if (mapName().equals(want)) broadcastKp("&a&lNEW MAP: &f" + pretty(want) + "&7. Drop in and fight!");
     }
 
     String mapName() {
@@ -663,6 +767,21 @@ final class KitPvp implements Listener, CommandExecutor {
             for (int i = 0; i < all.length; i++) copy[i] = all[i] == null ? null : all[i].clone();
             kitTemplate.put(id, copy);
         }
+        // guide EvadeKits /kiteditor: the player's saved order for this FFA kit (the template above stays the default order)
+        if (duels != null && duels.editor != null) duels.editor.apply(p, "ffa:" + id);
+    }
+
+    /** Kit editor: put this FFA kit in the inventory without changing the player's kit, stats or level. */
+    void equipForEditor(Player p, String id) {
+        String keepKit = kitOf.get(p.getUniqueId()), keepStat = stats.getString("players." + p.getUniqueId() + ".kit");
+        int lvl = p.getLevel();
+        float xp = p.getExp();
+        equip(p, KITS.containsKey(id) ? id : "fighter");
+        if (keepKit == null) kitOf.remove(p.getUniqueId());
+        else kitOf.put(p.getUniqueId(), keepKit);
+        stats.set("players." + p.getUniqueId() + ".kit", keepStat);
+        p.setLevel(lvl);
+        p.setExp(xp);
     }
 
     /** Kit mastery: level 1 to 10, one level every 25 kills with that kit. */
@@ -799,6 +918,8 @@ final class KitPvp implements Listener, CommandExecutor {
             int mk = stats.getInt("players." + p.getUniqueId() + ".mastery." + k.id());
             int ml = mastery(mk);
             lore.add(EvadeHCF.c("&7Mastery: &e" + (ml == 10 ? "&6&lLevel 10 (max)" : "Level " + ml + " &8(" + mk + "/" + (ml * 25) + " kills)")).decoration(net.kyori.adventure.text.format.TextDecoration.ITALIC, false));
+            if (plus != null && k.id().equals(plus.weekly.kitOfWeek()))
+                lore.add(EvadeHCF.c("&6&l\u2605 Kit of the Week &e+" + KpWeekly.KOTW_BONUS + "% coins and XP").decoration(net.kyori.adventure.text.format.TextDecoration.ITALIC, false));
             lore.add(EvadeHCF.c("&eRight-click to preview").decoration(net.kyori.adventure.text.format.TextDecoration.ITALIC, false));
             im.lore(lore);
             im.addItemFlags(org.bukkit.inventory.ItemFlag.values());
@@ -1119,6 +1240,8 @@ final class KitPvp implements Listener, CommandExecutor {
             }
             String hp = String.format(Locale.ROOT, "%.1f", k.getHealth() / 2);
             line = "&c" + v.getName() + " &7was slain by &a" + k.getName() + " &7(&c" + hp + "❤&7)";
+            String custom = plus == null ? null : plus.shop.killLine(ku, k.getName(), v.getName(), hp);
+            if (custom != null) line = custom;
             if (!farmed) {
                 var mh = k.getAttribute(org.bukkit.attribute.Attribute.MAX_HEALTH);
                 k.setHealth(mh == null ? 20 : mh.getValue());
@@ -1126,10 +1249,10 @@ final class KitPvp implements Listener, CommandExecutor {
                 k.playSound(k.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.8f, 1.2f);
             }
             if (!farmed && s % 5 == 0) {
-                for (Player o : world.getPlayers()) o.sendMessage(EvadeHCF.c("&c&lKITPVP &8» &f" + k.getName() + " &7is on a &c" + s + " kill streak&7!"));
+                for (Player o : world.getPlayers()) if (o == k || plus == null || plus.wants(o, "streaks")) o.sendMessage(EvadeHCF.c("&c&lKITPVP &8» &f" + k.getName() + " &7is on a &c" + s + " kill streak&7!"));
                 world.playSound(k.getLocation(), Sound.ENTITY_WITHER_SPAWN, 0.4f, 1.6f);
             }
-            if (lost >= 5) for (Player o : world.getPlayers()) o.sendMessage(EvadeHCF.c("&c&lKITPVP &8» &f" + k.getName() + " &7ended &f" + v.getName() + "&7's &c" + lost + " kill streak&7."));
+            if (lost >= 5) for (Player o : world.getPlayers()) if (o == k || o == v || plus == null || plus.wants(o, "streaks")) o.sendMessage(EvadeHCF.c("&c&lKITPVP &8» &f" + k.getName() + " &7ended &f" + v.getName() + "&7's &c" + lost + " kill streak&7."));
             Map<UUID, Double> hits = dealt.getOrDefault(vu, Map.of());
             double total = hits.values().stream().mapToDouble(Double::doubleValue).sum();
             double share = total <= 0 ? 1.0 : hits.getOrDefault(ku, 0.0) / total;
@@ -1178,7 +1301,7 @@ final class KitPvp implements Listener, CommandExecutor {
             hcf.deathbanKill(k, v);
         } else line = "&c" + v.getName() + " &7died.";
         if (extras != null) extras.onDeath(v);
-        for (Player o : world.getPlayers()) o.sendMessage(EvadeHCF.c(line));
+        for (Player o : world.getPlayers()) if (plus == null || plus.seesKill(o, k, v)) o.sendMessage(EvadeHCF.c(line));
         save();
     }
 
@@ -1244,7 +1367,7 @@ final class KitPvp implements Listener, CommandExecutor {
     private static final Set<String> ALLOWED = Set.of("hall", "seasons", "kitpvp", "kp", "ffa", "server", "free", "earn", "rewards", "claim", "mailbox", "mail", "kit", "kits", "hcf", "play", "spawn", "hub", "lobby", "keys", "key", "crates", "quests", "quest", "level", "events", "kpshop", "kpstats", "kptop", "kpevent", "kpevents", "kpkeys", "echest", "enderchest", "ec",
             "msg", "tell", "w", "whisper", "m", "r", "reply", "list", "who", "online", "rules", "help", "report", "appeal", "bugreport", "bugs", "friend", "friends",
             "helpop", "ping", "discord", "ignore", "unignore", "logout", "stats", "patchnotes", "guide", "rank", "ranks", "pt",
-            "chatcolor", "chatcolour", "tags", "trails", "combattag", "ct", "energy", "kitstats");
+            "chatcolor", "chatcolour", "tags", "trails", "combattag", "ct", "energy", "kitstats", "warp", "warps");
 
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
     public void onCommand(PlayerCommandPreprocessEvent e) {
@@ -1263,6 +1386,12 @@ final class KitPvp implements Listener, CommandExecutor {
             EvadeHCF.bad(p, "Finish your match first. In FFA or spectating? &f/leave");
             return;
         }
+        if (plus != null && KpPlus.LABELS.contains(label)) {
+            e.setCancelled(true);
+            String[] parts = e.getMessage().trim().split("\\s+");
+            plus.command(p, label, Arrays.copyOfRange(parts, 1, parts.length));
+            return;
+        }
         if (HCF_ONLY.contains(label)) {
             e.setCancelled(true);
             EvadeHCF.bad(p, "/" + label + " is an HCF command. Use &f/hcf &cto play HCF.");
@@ -1276,7 +1405,8 @@ final class KitPvp implements Listener, CommandExecutor {
             }
             case "cosmetics", "killfx", "killeffects", "kpcosmetics", "trails" -> {
                 e.setCancelled(true);
-                if (extras != null) extras.openCosmetics(p);
+                if (plus != null) plus.shop.open(p);
+                else if (extras != null) extras.openCosmetics(p);
                 return;
             }
             case "keys", "key", "crates" -> {

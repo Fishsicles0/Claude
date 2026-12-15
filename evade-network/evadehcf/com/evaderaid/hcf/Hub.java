@@ -725,10 +725,11 @@ final class Hub implements Listener {
 
     // ================================================================ commands inside the hub
 
-    private static final Set<String> ALLOWED = Set.of("lff", "hall", "seasons", "hcf", "play", "kitpvp", "kp", "ffa", "practice", "prac", "server", "free", "earn", "rewards", "claim", "mailbox", "mail", "spawn", "hub", "lobby", "msg", "tell", "w",
+    private static final Set<String> ALLOWED = Set.of("warp", "warps", "lff", "hall", "seasons", "hcf", "play", "kitpvp", "kp", "ffa", "practice", "prac", "server", "free", "earn", "rewards", "claim", "mailbox", "mail", "spawn", "hub", "lobby", "msg", "tell", "w",
             "whisper", "m", "r", "reply", "list", "who", "online", "rules", "help", "report", "appeal", "bugreport", "bugs", "friend", "friends", "helpop", "ping",
             "discord", "ignore", "unignore", "stats", "patchnotes", "guide", "logout", "playtime", "pt", "rank", "ranks", "chatcolor",
-            "chatcolour", "tag", "tags", "trails", "settings", "schedule", "events");
+            "chatcolour", "tag", "tags", "trails", "settings", "schedule", "events",
+            "profile", "achievements", "ach", "titles", "kpsettings", "kpweekly", "weekly", "kpdaily", "kotw", "leaderboards", "lb");
 
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
     public void onCommand(PlayerCommandPreprocessEvent e) {

@@ -1,0 +1,24 @@
+== combo_cA1passive.log
+cA1a150: ping~142 engagements=10 hitsPerEngagement mean=7.60 min=6 max=10
+cA1a20: ping~12 engagements=10 hitsPerEngagement mean=8.40 min=6 max=10
+cA1a80: ping~84 engagements=10 hitsPerEngagement mean=7.00 min=5 max=10
+cA1x20: ping~11 engagements=10 hitsPerEngagement mean=3.10 min=0 max=9
+== combo_cA2passive.log
+cA2a150: ping~142 engagements=10 hitsPerEngagement mean=7.40 min=6 max=10
+cA2a20: ping~8 engagements=10 hitsPerEngagement mean=7.20 min=6 max=10
+cA2a80: ping~82 engagements=10 hitsPerEngagement mean=6.00 min=5 max=9
+cA2x20: ping~11 engagements=10 hitsPerEngagement mean=5.10 min=0 max=10
+== combo_cB1passive.log
+cB1a150: ping~143 engagements=10 hitsPerEngagement mean=9.20 min=8 max=10
+cB1a20: ping~10 engagements=10 hitsPerEngagement mean=9.00 min=7 max=10
+cB1a80: ping~83 engagements=10 hitsPerEngagement mean=7.80 min=7 max=10
+cB1x20: ping~11 engagements=10 hitsPerEngagement mean=6.70 min=0 max=9
+== combo_cB2passive.log
+cB2a150: ping~144 engagements=10 hitsPerEngagement mean=9.40 min=8 max=10
+cB2a20: ping~15 engagements=10 hitsPerEngagement mean=9.50 min=8 max=10
+cB2a80: ping~84 engagements=10 hitsPerEngagement mean=7.70 min=6 max=10
+cB2x20: ping~16 engagements=10 hitsPerEngagement mean=5.40 min=0 max=10
+== combo_cBKpassive.log
+cBKa150: ping~145 engagements=10 hitsPerEngagement mean=9.20 min=8 max=10
+cBKa80: ping~88 engagements=10 hitsPerEngagement mean=8.30 min=7 max=10
+cBKx20: ping~16 engagements=10 hitsPerEngagement mean=8.40 min=6 max=11

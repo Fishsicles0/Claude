@@ -134,6 +134,9 @@ final class Progress implements Listener {
         int[] vs = stats.computeIfAbsent(v.getUniqueId(), x -> new int[4]);
         names.put(v.getUniqueId(), v.getName());
         vs[1]++;
+        // guide EvadeStats: a big streak ending is news too (KitPvP already says it)
+        if (vs[2] >= 5 && k != null && k != v)
+            Bukkit.broadcast(EvadeHCF.c("&c&lKillstreak &f" + k.getName() + " &7ended &f" + v.getName() + "&7's &c" + vs[2] + " &7kill streak!"));
         vs[2] = 0;
         if (k != null && k != v) {
             int[] ks = stats.computeIfAbsent(k.getUniqueId(), x -> new int[4]);
@@ -193,6 +196,10 @@ final class Progress implements Listener {
     }
 
     void statsCommand(CommandSender s, String[] a) {
+        if (a.length > 0 && (a[0].equalsIgnoreCase("top") || a[0].equalsIgnoreCase("leaderboard"))) {
+            top(s, a.length > 1 ? a[1].toLowerCase(Locale.ROOT) : "kills");
+            return;
+        }
         UUID u = null;
         String name;
         if (a.length > 0) {
@@ -208,6 +215,30 @@ final class Progress implements Listener {
         double kd = v[1] == 0 ? v[0] : v[0] / (double) v[1];
         EvadeHCF.msg(s, "&f" + name + "&7: &a" + v[0] + " kills &8| &c" + v[1] + " deaths &8| &7KDR &f" + String.format(Locale.ROOT, "%.2f", kd)
                 + " &8| &7streak &f" + v[2] + " &8(best " + v[3] + ")");
+    }
+
+    /** guide EvadeStats /top: the HCF top 10 by kills, KDR (10+ kills) or best streak. */
+    void top(CommandSender s, String by) {
+        if (!by.equals("kdr") && !by.equals("streak") && !by.equals("deaths")) by = "kills";
+        final String what = by;
+        List<Map.Entry<UUID, int[]>> l = new ArrayList<>(stats.entrySet());
+        if (what.equals("kdr")) l.removeIf(en -> en.getValue()[0] < 10);
+        java.util.function.ToDoubleFunction<int[]> score = switch (what) {
+            case "kdr" -> v -> v[1] == 0 ? v[0] : v[0] / (double) v[1];
+            case "streak" -> v -> v[3];
+            case "deaths" -> v -> v[1];
+            default -> v -> v[0];
+        };
+        l.removeIf(en -> score.applyAsDouble(en.getValue()) <= 0);
+        l.sort((x, y) -> Double.compare(score.applyAsDouble(y.getValue()), score.applyAsDouble(x.getValue())));
+        s.sendMessage(EvadeHCF.c("&4&m        &r &c&lHCF TOP " + what.toUpperCase(Locale.ROOT) + " &4&m        "));
+        if (l.isEmpty()) s.sendMessage(EvadeHCF.c(" &7Nobody yet" + (what.equals("kdr") ? " (KDR needs 10 kills)." : ".")));
+        for (int i = 0; i < Math.min(10, l.size()); i++) {
+            int[] v = l.get(i).getValue();
+            String val = what.equals("kdr") ? String.format(Locale.ROOT, "%.2f", score.applyAsDouble(v)) : String.valueOf((int) score.applyAsDouble(v));
+            s.sendMessage(EvadeHCF.c(" &7" + (i + 1) + ". &f" + names.getOrDefault(l.get(i).getKey(), "?") + " &8- &c" + val));
+        }
+        s.sendMessage(EvadeHCF.c(" &8/stats top kills|kdr|streak|deaths"));
     }
 
     /** Top players by kills: [uuid, name, kills]. */
