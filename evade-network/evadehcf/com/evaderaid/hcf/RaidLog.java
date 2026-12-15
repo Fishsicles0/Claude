@@ -161,6 +161,73 @@ final class RaidLog implements Listener {
         while (d.size() > CAP) d.pollFirst();
         dirty = true;
         if (formerAt(t.id, who, System.currentTimeMillis())) betrayal(t, who, name, act, b);
+        raidSession(t, who, name, act);
+    }
+
+    // ---------------------------------------------------------------- X43: raid recap to Discord
+
+    /** One raid on one team: when it started, its last action, blocks broken, containers opened and who did it. */
+    private static final class Raid {
+        long start, last;
+        int broke, opened, placed;
+        final Map<String, Integer> by = new HashMap<>(); // raiding team (or player) -> actions
+    }
+
+    private final Map<String, Raid> raids = new HashMap<>();
+    private boolean raidTimer;
+
+    private void raidSession(Team t, UUID who, String name, char act) {
+        if (!hcf.getConfig().getBoolean("raid-recap.enabled", true)) return;
+        long now = System.currentTimeMillis();
+        Raid r = raids.computeIfAbsent(t.id, k -> new Raid());
+        if (r.start == 0) r.start = now;
+        r.last = now;
+        if (act == 'B') r.broke++;
+        else if (act == 'O') r.opened++;
+        else r.placed++;
+        Team rt = who == null || who.equals(NOBODY) ? null : hcf.team(who);
+        String side = rt != null ? rt.name : who == null || who.equals(NOBODY) ? null : name;
+        if (side != null) r.by.merge(side, 1, Integer::sum);
+        if (!raidTimer) {
+            raidTimer = true;
+            Bukkit.getScheduler().runTaskTimer(hcf, this::raidCheck, 1200L, 1200L);
+        }
+    }
+
+    /** A raid is over after raid-recap.quiet-minutes with nothing broken, placed or opened. Big ones are posted. */
+    private void raidCheck() {
+        long now = System.currentTimeMillis(), quiet = hcf.getConfig().getInt("raid-recap.quiet-minutes", 10) * 60_000L;
+        int min = hcf.getConfig().getInt("raid-recap.min-blocks", 20);
+        for (Iterator<Map.Entry<String, Raid>> it = raids.entrySet().iterator(); it.hasNext(); ) {
+            Map.Entry<String, Raid> e = it.next();
+            Raid r = e.getValue();
+            if (now - r.last < quiet) continue;
+            it.remove();
+            Team victim = hcf.teams.get(e.getKey());
+            if (victim == null || r.broke < min) continue;
+            String raiders = r.by.entrySet().stream().sorted((x, z) -> z.getValue() - x.getValue()).limit(3).map(Map.Entry::getKey)
+                    .reduce((x, z) -> x + ", " + z).orElse("Explosions");
+            String mins = EvadeHCF.time(Math.max(60, (r.last - r.start) / 1000));
+            // no coordinates: this is hype, not a map for the next raider
+            String line = raiders + " raided " + victim.name + ": " + r.broke + " blocks broken" + (r.opened > 0 ? ", " + r.opened + " containers opened" : "") + " in " + mins + ".";
+            EvadeHCF.discord(":boom: **Raid** " + line);
+            if (hcf.getConfig().getBoolean("raid-recap.in-game", true))
+                for (Player p : Bukkit.getOnlinePlayers())
+                    if (hcf.inMap(p.getLocation())) p.sendMessage(EvadeHCF.c("&4&lRAID &8» &f" + raiders + " &7raided &c" + victim.name + "&7: &f" + r.broke + " &7blocks"
+                            + (r.opened > 0 ? ", &f" + r.opened + " &7containers" : "") + " in &f" + mins + "&7."));
+            hcf.getLogger().info("Raid recap: " + line);
+        }
+    }
+
+    /** For tests: post every raid that has enough blocks now, as if they had gone quiet. */
+    int raidFlush() {
+        int n = 0;
+        for (Raid r : raids.values()) {
+            r.last = 0;
+            n++;
+        }
+        raidCheck();
+        return n;
     }
 
     /** X63: tell the team (and online staff) that an ex-teammate is in their claim, at most once a minute each. */
@@ -288,6 +355,10 @@ final class RaidLog implements Listener {
     // ---------------------------------------------------------------- /f raidlog
 
     void command(CommandSender p, String[] a) {
+        if (a.length >= 2 && a[1].equalsIgnoreCase("recap") && EvadeHCF.staff(p)) { // staff: end open raids now and post the big ones
+            EvadeHCF.msg(p, "Ended " + raidFlush() + " open raid(s); raids of " + hcf.getConfig().getInt("raid-recap.min-blocks", 20) + "+ blocks were posted.");
+            return;
+        }
         if (a.length >= 2 && a[1].equalsIgnoreCase("undo")) {
             undo(p, a);
             return;

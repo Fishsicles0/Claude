@@ -255,6 +255,14 @@ public final class EvadeHCF extends JavaPlugin implements Listener {
         votes.start();
         hall = new HallOfSeasons(this);
         getServer().getPluginManager().registerEvents(hall, this);
+        recap = new MapRecap(this); // X3 + X23: "your map" cards, class stats, EOTW highlights
+        getServer().getPluginManager().registerEvents(recap, this);
+        comeback = new Comeback(this); // X54: a key and the patch notes after 14+ days away
+        getServer().getPluginManager().registerEvents(comeback, this);
+        chatCards = new ChatCards(this); // X48: hover a name in chat for that player's card
+        getServer().getPluginManager().registerEvents(chatCards, this);
+        moreEvents = new MoreEvents(this); // H17 Warzone Boss, H20 Kill Confirmed, H23 Egg Hunt (staff-started until John sets times)
+        getServer().getPluginManager().registerEvents(moreEvents, this);
         dimSites = new DimensionSites(this);
         Bukkit.getScheduler().runTaskLater(this, () -> {
             if (!Bukkit.getPluginManager().isPluginEnabled("DiscordSRV")) return;
@@ -356,6 +364,7 @@ public final class EvadeHCF extends JavaPlugin implements Listener {
     public void onDisable() {
         if (staffPlus != null) staffPlus.shutdown();
         if (plus != null) plus.shutdown();
+        if (moreEvents != null) moreEvents.shutdown();
         if (eventsMax != null) eventsMax.flush();
         if (tournament != null) tournament.shutdown();
         if (oreWatch != null) oreWatch.save();
@@ -885,6 +894,21 @@ public final class EvadeHCF extends JavaPlugin implements Listener {
                 && (seasons == null || seasons.minsToRestart() > getConfig().getInt("restart-guard.no-events-minutes", 45));
     }
 
+    /** Why an automatic event can't start right now, in words for a skip message ("" = it can). */
+    String autoEventWhyNot() {
+        int need = getConfig().getInt("events.min-online", 4);
+        if (Bukkit.getOnlinePlayers().size() < need) return "it needs " + need + " players online";
+        if (koth.running()) return "KOTH is still running";
+        if (conquest.running()) return "Conquest is running";
+        if (community.citadelRunning()) return "the Citadel siege is running";
+        if (sotw()) return "SOTW is on";
+        if (eotw) return "EOTW is on";
+        if (seasons != null && seasons.minsToRestart() <= getConfig().getInt("restart-guard.no-events-minutes", 45)) return "a restart is coming up";
+        long left = getConfig().getInt("events.gap-minutes", 15) * 60_000L - (System.currentTimeMillis() - lastAutoEvent);
+        if (left > 0) return "another event just ended (gap " + getConfig().getInt("events.gap-minutes", 15) + " min)";
+        return "";
+    }
+
     void autoEventStarted() {
         lastAutoEvent = System.currentTimeMillis();
     }
@@ -905,6 +929,10 @@ public final class EvadeHCF extends JavaPlugin implements Listener {
     FightLog fightLog;
     OreWatch oreWatch;
     HallOfSeasons hall;
+    MapRecap recap;
+    Comeback comeback;
+    ChatCards chatCards;
+    MoreEvents moreEvents;
     EvadeClientHook evadeHook;
     BugBounty bugs;
     Votes votes;
@@ -2032,6 +2060,7 @@ public final class EvadeHCF extends JavaPlugin implements Listener {
             }
             case "eotw" -> community.eotw(s, a);
             case "patchnotes" -> community.patchNotes(s);
+            case "recap" -> recap.command(s, a);
             case "bugreport" -> community.bugReport(s, a);
             case "bugs" -> bugs.command(s, a);
             case "friend", "friends" -> friends.command(s, a);
@@ -2049,7 +2078,8 @@ public final class EvadeHCF extends JavaPlugin implements Listener {
                 else bad(s, "Find the Black Market at spawn.");
             }
             case "schedule" -> {
-                if (eventsMax != null && eventsMax.handles(a)) eventsMax.command(s, a);
+                if (moreEvents != null && moreEvents.handles(a)) moreEvents.command(s, a);
+                else if (eventsMax != null && eventsMax.handles(a)) eventsMax.command(s, a);
                 else extras.schedule(s);
             }
             case "restore" -> extras.restoreCommand(s, a, false);
@@ -2717,6 +2747,15 @@ public final class EvadeHCF extends JavaPlugin implements Listener {
             case "teamsize" -> community.setTeamSize(s, a);
             case "selftest" -> new SelfTest(this).run(s);
             case "lag" -> alerts.lag(s);
+            case "comeback" -> { // test the X54 comeback bonus: /hcf comeback <player> <days away>
+                OfflinePlayer o = a.length < 3 ? null : Bukkit.getOfflinePlayerIfCached(a[1]);
+                if (o == null) {
+                    bad(s, "Usage: /hcf comeback <player> <days> (then they rejoin)");
+                    return;
+                }
+                comeback.backdate(o.getUniqueId().toString(), Integer.parseInt(a[2]));
+                msg(s, o.getName() + " now counts as last seen " + a[2] + " days ago.");
+            }
             case "savebox", "pastepatch" -> {
                 if (s instanceof Player pl && !pl.isOp()) EvadeHCF.bad(s, "Owner or console only.");
                 else if (a[0].equalsIgnoreCase("savebox")) WorldTools.savebox(this, s, a);

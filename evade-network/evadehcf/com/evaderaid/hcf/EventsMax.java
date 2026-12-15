@@ -275,6 +275,9 @@ final class EventsMax implements Listener {
         NAMES.put("dtc", "Core");
         NAMES.put("treasure", "Treasure");
         NAMES.put("tournament", "Tournament");
+        NAMES.put("killconfirmed", "Kill Confirmed");
+        NAMES.put("egghunt", "Egg Hunt");
+        NAMES.put("boss", "Warzone Boss");
     }
 
     private void teamTop(CommandSender s) {

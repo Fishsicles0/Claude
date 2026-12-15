@@ -318,15 +318,21 @@ final class SelfTest {
         // daily events must not start on top of each other
         Map<String, List<String>> daily = new LinkedHashMap<>();
         daily.put("KOTH", hcf.getConfig().getStringList("koth.schedule"));
-        daily.put("Stairway", hcf.getConfig().getStringList("stairway.times").isEmpty() ? List.of("16:00") : hcf.getConfig().getStringList("stairway.times"));
-        daily.put("Core", hcf.getConfig().getStringList("dtc.times").isEmpty() ? List.of("22:00") : hcf.getConfig().getStringList("dtc.times"));
+        // the times these events really run at: with events-alternate-hourly they take turns at :30 every hour (John, Dec 15),
+        // so they sit 30 min from KOTH by design and the event gate (events.gap-minutes, KOTH running) keeps them apart
+        boolean alt = hcf.getConfig().getBoolean("events-alternate-hourly", true);
+        int need = alt ? 30 : 60;
+        daily.put("Stairway", hcf.eventsPlus.stairSchedule());
+        daily.put("Core", hcf.eventsPlus.dtcSchedule());
+        if (alt) check("the event gate keeps auto events 15+ min apart", hcf.getConfig().getInt("events.gap-minutes", 15) >= 15 && hcf.getConfig().getInt("events.gap-minutes", 15) <= 30,
+                "events.gap-minutes is " + hcf.getConfig().getInt("events.gap-minutes", 15));
         List<String[]> all = new ArrayList<>();
         daily.forEach((k, v) -> v.forEach(t -> all.add(new String[]{k, t})));
         for (int i = 0; i < all.size(); i++)
             for (int j = i + 1; j < all.size(); j++) {
                 int a = minutes(all.get(i)[1]), b = minutes(all.get(j)[1]);
                 int gap = Math.min(Math.abs(a - b), 1440 - Math.abs(a - b));
-                check(all.get(i)[0] + " " + all.get(i)[1] + " and " + all.get(j)[0] + " " + all.get(j)[1] + " are an hour or more apart", gap >= 60, gap + " min apart");
+                check(all.get(i)[0] + " " + all.get(i)[1] + " and " + all.get(j)[0] + " " + all.get(j)[1] + " are " + (need == 60 ? "an hour" : need + " min") + " or more apart", gap >= need, gap + " min apart");
             }
         check("Conquest has at least 2 points", hcf.conquest.zones().size() >= 2, hcf.conquest.zones().size() + " points");
         if (!hcf.conquest.points().isEmpty()) {

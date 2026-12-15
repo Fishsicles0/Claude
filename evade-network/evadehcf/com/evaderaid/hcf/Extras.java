@@ -170,6 +170,7 @@ final class Extras implements Listener {
     void kothWin(Player p, String koth) {
         Team t = hcf.team(p);
         if (hcf.progress != null) hcf.progress.eventWin(p);
+        if (hcf.recap != null) hcf.recap.kothCap(p);
         if (t == null) {
             luckyLife(p);
             hcf.shop.add(p, hcf.getConfig().getInt("shards.per-koth", 25), "KOTH");
@@ -665,6 +666,7 @@ final class Extras implements Listener {
         if (hcf.kitpvp != null && hcf.kitpvp.duels != null && hcf.kitpvp.duels.cup != null)
             rows.add(new Row("&b&lPractice Cup " + hcf.kitpvp.duels.cup.nextKitName() + " &8(4+ players)", hcf.kitpvp.duels.cup.secsUntil(), hcf.kitpvp.duels.cup.live(), 0));
         rows.add(new Row("&6&lMeteor Shower &8(about", hcf.plus.meteorSecs(), hcf.plus.meteorLive(), eNeed));
+        if (hcf.moreEvents != null) rows.addAll(hcf.moreEvents.rows().stream().map(r -> new Row((String) r[0], (Long) r[1], (Boolean) r[2], eNeed)).toList());
         rows.sort(Comparator.comparingLong(r -> r.live() ? -1 : r.secs() < 0 ? Long.MAX_VALUE : r.secs()));
         Row first = rows.isEmpty() ? null : rows.get(0);
         if (first != null) s.sendMessage(EvadeHCF.c(first.live() ? " &a&lLIVE NOW: " + first.name().replace(" &8(about", "") : " &fNext: " + first.name().replace(" &8(about", "") + " &7in &f" + EvadeHCF.time(first.secs())));

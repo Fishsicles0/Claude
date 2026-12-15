@@ -68,7 +68,11 @@ final class Classes implements Listener {
         Kit k = kit.get(p.getUniqueId());
         if (k == null) return null;
         if (k == Kit.MAGE) return "&5&lMage &f" + (int) (double) energy.getOrDefault(p.getUniqueId(), 0d) + " energy";
-        if (k == Kit.BARD) return "&6&lBard &f" + (int) (double) energy.getOrDefault(p.getUniqueId(), 0d) + " energy";
+        if (k == Kit.BARD) {
+            // X22: how many teammates your holds and bursts reach right now
+            String reach = heldEffect(p.getInventory().getItemInMainHand().getType()) != null ? " &8| &e" + teammates(p, 20).size() + " &7in range" : "";
+            return "&6&lBard &f" + (int) (double) energy.getOrDefault(p.getUniqueId(), 0d) + " energy" + reach;
+        }
         return "&6&l" + k.name().charAt(0) + k.name().substring(1).toLowerCase(Locale.ROOT);
     }
 
@@ -152,6 +156,8 @@ final class Classes implements Listener {
                     give(p, PotionEffectType.REGENERATION, 0);
                     give(p, PotionEffectType.RESISTANCE, 1);
                     energy.merge(u, 1d, (x, y) -> Math.min(100, x + y));
+                    // X22: while holding an effect item, the Bard alone sees a faint ring at the 20-block share radius
+                    if (hcf.getConfig().getBoolean("class-balance.bard-range-ring", true) && heldEffect(p.getInventory().getItemInMainHand().getType()) != null) bardRing(p);
                     // holding an item shares a weak effect with nearby teammates every few seconds
                     // no holds in spawn, during SOTW or with a PvP timer (same rules as the bursts), and never onto a teammate who is in one
                     if (tick % 3 == 0 && !hcf.sotw() && !hcf.inSafezone(p.getLocation()) && !hcf.hasPvpTimer(p)) {
@@ -165,6 +171,20 @@ final class Classes implements Listener {
                     }
                 }
             }
+        }
+    }
+
+    /** X22: 40 dust points round the Bard at 20 blocks, drawn at ground level for the Bard only (other players see nothing). */
+    private void bardRing(Player p) {
+        org.bukkit.Location c = p.getLocation();
+        Particle.DustOptions gold = new Particle.DustOptions(org.bukkit.Color.fromRGB(255, 200, 40), 1.4f);
+        for (int i = 0; i < 40; i++) {
+            double a = Math.PI * 2 * i / 40 + (tick % 2) * Math.PI / 40;
+            double x = c.getX() + Math.cos(a) * 20, z = c.getZ() + Math.sin(a) * 20;
+            org.bukkit.block.Block top = p.getWorld().getHighestBlockAt((int) Math.floor(x), (int) Math.floor(z));
+            // under a roof or in a cave, stay at the Bard's height instead of jumping to the surface
+            double y = Math.abs(top.getY() + 1 - c.getY()) <= 6 ? top.getY() + 1.15 : c.getY() + 0.2;
+            p.spawnParticle(Particle.DUST, x, y, z, 1, 0, 0, 0, 0, gold);
         }
     }
 

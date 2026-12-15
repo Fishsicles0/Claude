@@ -257,3 +257,52 @@ votes:
   site-cooldown-hours: 20    # one paid vote per site per player in this window
   party-goal: 50             # every 50 votes server-wide, everyone online (one per IP) gets 1 Common Key; 0 = off
   remind-minutes: 60         # nudge players who haven't voted today
+
+# 1.59.0: "Your map" (/recap): kills, ores, damage, events and classes per map; final cards + Discord highlights at EOTW.
+map-recap:
+  enabled: true
+  discord: true
+
+# 1.59.0: when a raid on a raidable team goes quiet for quiet-minutes, raids of min-blocks+ are posted to Discord
+# and shown to HCF players (team names and counts only, never coordinates).
+raid-recap:
+  enabled: true
+  quiet-minutes: 10
+  min-blocks: 20
+  in-game: true
+
+# 1.59.0: back after days+ away (with min-hours played before): a Common key and the patch notes, once per every-days.
+comeback:
+  enabled: true
+  days: 14
+  min-hours: 2
+  every-days: 30
+
+# 1.59.0: hover a name in chat for that player's card (rank, team, DTR, K/D, KitPvP level); click for stats.
+chat-cards:
+  enabled: true
+
+# 1.59.0: Kill Confirmed (H20), Egg Hunt (H23) and the Warzone Boss (H17). Staff start them with
+# /events start killconfirmed|egghunt|boss. Leave times empty until John picks a schedule (ET, "HH:MM").
+more-events:
+  killconfirmed:
+    times: []
+    days: []
+    minutes: 20
+    points: 15
+  egghunt:
+    times: []
+    days: []
+    minutes: 10
+    eggs: 30
+    shards-per-egg: 3
+    points: 5
+  boss:
+    times: []
+    days: []
+    minutes: 15
+    health: 600
+    guards: 4
+    guard-respawn-seconds: 30
+    points: 20
+    guard-shards: 25

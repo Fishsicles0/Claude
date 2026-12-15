@@ -172,12 +172,12 @@ final class EventsPlus implements Listener {
         if (!hcf.sotw() && !slot.equals(stairLast) && stairTimes.contains(hm) && !stairOn && summit != null && !hcf.conquest.running() && !hcf.community.citadelRunning()) {
             stairLast = slot;
             if (hcf.autoEventOk()) { hcf.autoEventStarted(); startStair(); }
-            else Bukkit.broadcast(EvadeHCF.c("&b&lStairway to Heaven &7skipped: it needs 4 players online and a gap from other events."));
+            else if (!Bukkit.getOnlinePlayers().isEmpty()) Bukkit.broadcast(EvadeHCF.c("&b&lStairway to Heaven &7skipped: " + hcf.autoEventWhyNot() + ". Next one in 2 hours (&f/schedule&7)."));
         }
         if (!hcf.sotw() && !slot.equals(dtcLast) && dtcTimes.contains(hm) && core == null && !hcf.conquest.running() && !hcf.community.citadelRunning()) {
             dtcLast = slot;
             if (hcf.autoEventOk()) { hcf.autoEventStarted(); startCore(null); }
-            else Bukkit.broadcast(EvadeHCF.c("&5&lDestroy the Core &7skipped: it needs 4 players online and a gap from other events."));
+            else if (!Bukkit.getOnlinePlayers().isEmpty()) Bukkit.broadcast(EvadeHCF.c("&5&lDestroy the Core &7skipped: " + hcf.autoEventWhyNot() + ". Next one in 2 hours (&f/schedule&7)."));
         }
         if (summit != null && !stairOn) hcf.preWarn("&b&lStairway to Heaven", t -> stairTimes.contains(EvadeHCF.hm(t)));
         if (core == null) hcf.preWarn("&5&lDestroy the Core", t -> dtcTimes.contains(EvadeHCF.hm(t)) && !hcf.conquest.running());
@@ -453,6 +453,15 @@ final class EventsPlus implements Listener {
         if (stairTop - last > 0.51) bad.add("last step is " + (stairTop - last) + " below the summit");
         return bad;
     }
+    /** The times Stairway and Destroy the Core really start at (the hourly alternation when it's on, else the config lists). */
+    List<String> stairSchedule() {
+        return stairTimes;
+    }
+
+    List<String> dtcSchedule() {
+        return dtcTimes;
+    }
+
     int stairHeight() {
         return summit == null ? 0 : stairTop - stairBase;
     }

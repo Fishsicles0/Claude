@@ -125,6 +125,7 @@ final class Progress implements Listener {
 
     void eventWin(Player p) {
         add(p, "event", 1);
+        if (hcf.recap != null) hcf.recap.eventWin(p);
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
@@ -215,6 +216,8 @@ final class Progress implements Listener {
         double kd = v[1] == 0 ? v[0] : v[0] / (double) v[1];
         EvadeHCF.msg(s, "&f" + name + "&7: &a" + v[0] + " kills &8| &c" + v[1] + " deaths &8| &7KDR &f" + String.format(Locale.ROOT, "%.2f", kd)
                 + " &8| &7streak &f" + v[2] + " &8(best " + v[3] + ")");
+        String best = u == null || hcf.recap == null ? null : hcf.recap.statsLine(u);
+        if (best != null) EvadeHCF.msg(s, best + " &8| &f/recap &7for your whole map");
     }
 
     /** guide EvadeStats /top: the HCF top 10 by kills, KDR (10+ kills) or best streak. */

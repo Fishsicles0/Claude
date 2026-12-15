@@ -1,5 +1,5 @@
 name: EvadeHCF
-version: 1.58.0
+version: 1.59.0
 main: com.evaderaid.hcf.EvadeHCF
 api-version: '1.21'
 description: Evade Network Hardcore Factions core
@@ -24,6 +24,9 @@ commands:
     description: Store all your XP in one bottle (it drops if you die)
   mapkit:
     description: This map's enchant caps, banned potions and rules
+  recap:
+    description: 'Your map so far: kills, ores, events and classes (/recap top for the map''s best)'
+    aliases: [mymap, maprecap]
   claim:
     description: Collect rewards that didn't fit in your inventory
     aliases: [mailbox, mail]
