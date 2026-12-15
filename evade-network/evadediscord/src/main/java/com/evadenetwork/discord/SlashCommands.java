@@ -42,6 +42,13 @@ final class SlashCommands implements SlashCommandProvider {
                 new PluginSlashCommand(plugin, new CommandData("player", "Look up a player's Evade Network stats")
                         .addOption(OptionType.STRING, "name", "Minecraft name", true), guild),
                 new PluginSlashCommand(plugin, new CommandData("link", "How to link your Minecraft account"), guild),
+                new PluginSlashCommand(plugin, new CommandData("staff", "Which staff are in game right now"), guild),
+                new PluginSlashCommand(plugin, new CommandData("leaderboard", "Top kills and playtime on Evade Network"), guild),
+                new PluginSlashCommand(plugin, new CommandData("poll", "Staff: post a poll in #polls")
+                        .addOption(OptionType.STRING, "question", "The question", true)
+                        .addOption(OptionType.STRING, "options", "2 to 5 answers separated by ; (e.g. Yes; No; Maybe)", true)
+                        .addOption(OptionType.STRING, "duration", "How long, e.g. 1d (default 1d)", false), guild),
+                new PluginSlashCommand(plugin, new CommandData("recap", "Staff: post this week's recap in #showcase now"), guild),
                 new PluginSlashCommand(plugin, new CommandData("ticket", "Open a private ticket with staff"), guild),
                 new PluginSlashCommand(plugin, new CommandData("giveaway", "Staff: run giveaways in #giveaways").addSubcommands(
                         new SubcommandData("start", "Start a giveaway")
@@ -133,6 +140,38 @@ final class SlashCommands implements SlashCommandProvider {
         e.reply("**Link your Minecraft account**\n1. Join `" + plugin.getConfig().getString("status.ip")
                 + "` and type `/discord link`.\n2. DM the 4-digit code to this bot.\n3. You get the **Linked** role. "
                 + "Unlink with `/discord unlink` in game.").setEphemeral(true).queue();
+    }
+
+    // ------------------------------------------------------------------ community
+
+    @SlashCommand(path = "staff", deferReply = true)
+    public void staffOnline(SlashCommandEvent e) {
+        Bukkit.getScheduler().runTask(plugin, () -> e.getHook().sendMessage(plugin.community.staffOnline()).queue());
+    }
+
+    @SlashCommand(path = "leaderboard")
+    public void leaderboard(SlashCommandEvent e) {
+        e.replyEmbeds(plugin.community.leaderboard()).queue();
+    }
+
+    @SlashCommand(path = "poll")
+    public void poll(SlashCommandEvent e) {
+        if (!staff(e)) return;
+        String q = opt(e, "question").trim();
+        List<String> opts = java.util.Arrays.stream(opt(e, "options").split(";")).map(String::trim).filter(x -> !x.isEmpty()).toList();
+        long ms = opt(e, "duration").isBlank() ? 86_400_000L : Giveaways.duration(opt(e, "duration"));
+        if (q.isEmpty() || q.length() > 200 || opts.size() < 2 || opts.size() > 5 || ms < 60_000 || ms > 14L * 86_400_000) {
+            e.reply("Give a question, 2 to 5 answers split by `;`, and a duration from 1m to 14d.").setEphemeral(true).queue();
+            return;
+        }
+        e.deferReply(true).queue(h -> plugin.community.startPoll(e.getUser().getId(), q, opts, ms, line -> h.sendMessage(line).queue()));
+    }
+
+    @SlashCommand(path = "recap")
+    public void recap(SlashCommandEvent e) {
+        if (!staff(e)) return;
+        plugin.community.recap(false);
+        e.reply("Posted this week's recap so far in #showcase.").setEphemeral(true).queue();
     }
 
     // ------------------------------------------------------------------ tickets

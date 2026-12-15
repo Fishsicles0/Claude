@@ -1,5 +1,11 @@
 # EvadeDiscord changelog (player-facing; posted in #changelog by version)
 
+## 1.3.0 | Discord
+- New `/leaderboard`: top kills and playtime across every realm.
+- New `/staff`: see which staff are in game right now.
+- Staff polls in #polls: vote with a button, change your vote any time, live results.
+- A weekly recap in #showcase every Sunday at 8 PM ET: most kills, most played, new players and the peak online.
+
 ## 1.2.3 | Discord
 - Changelog posts now say what changed in plain words.
 - Messages in #hcf-chat and #kitpvp-chat on Discord now show up in game.

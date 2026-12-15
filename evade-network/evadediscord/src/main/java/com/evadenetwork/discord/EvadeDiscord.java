@@ -71,6 +71,7 @@ public final class EvadeDiscord extends JavaPlugin implements Listener {
     Tickets tickets;
     Giveaways giveaways;
     Changelog changelog;
+    Community community;
 
     // ------------------------------------------------------------------ lifecycle
 
@@ -81,6 +82,8 @@ public final class EvadeDiscord extends JavaPlugin implements Listener {
         tickets = new Tickets(this);
         giveaways = new Giveaways(this);
         changelog = new Changelog(this);
+        community = new Community(this);
+        Bukkit.getPluginManager().registerEvents(community, this);
         slash = new SlashCommands(this);
         DiscordSRV.api.subscribe(this);
         DiscordSRV.api.addSlashCommandProvider(slash);
@@ -92,7 +95,12 @@ public final class EvadeDiscord extends JavaPlugin implements Listener {
         Bukkit.getScheduler().runTaskTimer(this, this::pushStatus, 20L * 15, every);
         Bukkit.getScheduler().runTaskTimerAsynchronously(this, () -> {
             if (ready) giveaways.tick();
+            if (ready) community.tickPolls();
         }, 20L * 30, 20L * 15);
+        Bukkit.getScheduler().runTaskTimer(this, () -> community.every5(), 20L * 60, 20L * 300);
+        Bukkit.getScheduler().runTaskTimerAsynchronously(this, () -> {
+            if (ready && getConfig().getBoolean("recap.enabled", true)) community.maybeRecap();
+        }, 20L * 60, 20L * 60);
     }
 
     @Subscribe
@@ -100,7 +108,7 @@ public final class EvadeDiscord extends JavaPlugin implements Listener {
         if (ready) return;
         ready = true;
         DiscordSRV.api.updateSlashCommands();
-        DiscordUtil.getJda().addEventListener(tickets, giveaways);
+        DiscordUtil.getJda().addEventListener(tickets, giveaways, community);
         tickets.ensurePanel();
         changelog.onBoot();
         getLogger().info("Discord is ready: status, alerts, milestones, reports and slash commands are on.");
@@ -125,7 +133,8 @@ public final class EvadeDiscord extends JavaPlugin implements Listener {
             getLogger().warning("Couldn't post the shutdown notice: " + ex);
         }
         try {
-            if (DiscordUtil.getJda() != null) DiscordUtil.getJda().removeEventListener(tickets, giveaways);
+            community.every5();
+            if (DiscordUtil.getJda() != null) DiscordUtil.getJda().removeEventListener(tickets, giveaways, community);
             DiscordSRV.api.removeSlashCommandProvider(slash);
             DiscordSRV.api.unsubscribe(this);
         } catch (Throwable ignored) {
@@ -227,6 +236,7 @@ public final class EvadeDiscord extends JavaPlugin implements Listener {
         snapshot = new Snapshot(Bukkit.getOnlinePlayers().size(), Bukkit.getMaxPlayers(), by, tps, Bukkit.getAverageTickTime(),
                 System.currentTimeMillis());
         checkLag(tps);
+        community.peak(snapshot.online());
     }
 
     private void checkLag(double tps) {

@@ -13,6 +13,8 @@ channels:
   ticket-transcripts: "1582256630626525307" # 📁 ticket-transcripts (staff): transcript of every closed ticket
   giveaways: "1582087739849842972"         # 🎁 giveaways
   changelog: "1582087736746053895"         # 📝 changelog (announcement channel: posts are published to followers)
+  polls: "1582094989008175285"             # 📊 polls (staff /poll)
+  showcase: "1582094990568591632"          # 🏆 showcase: weekly recap, Sunday 8 PM ET
   tickets-category: "1582256631448604805"  # 🎫 Tickets: one private channel per open ticket
 
 roles:
@@ -74,6 +76,9 @@ changelog:
     EvadeHCF: HCF and Kit PvP
     EvadeDiscord: Discord
     EvadeAC: Anti-cheat
+
+recap:
+  enabled: true   # weekly recap in #showcase, Sundays 8 PM ET
 
 votes:
   # Needs NuVotifier (free). Off-site votes are announced in #milestones.
