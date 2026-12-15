@@ -29,7 +29,7 @@ import java.util.function.Consumer;
  * Staff can also post a hand-written entry with /changelog in Discord.
  */
 final class Changelog {
-    private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("MMMM d, yyyy", Locale.ENGLISH)
+    private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("yyyy-MM-dd", Locale.ENGLISH)
             .withZone(ZoneId.of("America/New_York"));
     private final EvadeDiscord plugin;
     private final File file;
@@ -65,61 +65,90 @@ final class Changelog {
             return;
         }
         List<String> ignore = plugin.getConfig().getStringList("changelog.ignore");
-        List<String> lines = new ArrayList<>();
+        List<String> staffLines = new ArrayList<>();
         for (var e : now.entrySet()) {
-            if (ignore.stream().anyMatch(i -> i.equalsIgnoreCase(e.getKey()))) continue;
-            String was = old.getString(e.getKey());
-            if (was == null) {
-                lines.add("➕ **" + e.getKey() + "** " + e.getValue() + " added" + notes(e.getKey(), e.getValue()));
-            } else if (!was.equals(e.getValue())) {
-                lines.add("⬆️ **" + e.getKey() + "** " + was + " → " + e.getValue() + notes(e.getKey(), e.getValue()));
-            }
+            String name = e.getKey(), ver = e.getValue(), was = old.getString(name);
+            if (was != null && was.equals(ver)) continue;
+            staffLines.add((was == null ? "➕ **" + name + "** " + ver : "⬆️ **" + name + "** " + was + " → " + ver));
+            if (ignore.stream().anyMatch(i -> i.equalsIgnoreCase(name))) continue;
+            // Players see what changed, in words, not version numbers. Only posted when notes were written.
+            Notes n = notes(name, ver);
+            if (n == null && name.equals("Minecraft")) n = new Notes(null, List.of("The server now runs Minecraft " + ver + "."));
+            if (n != null) post(n.title() != null ? n.title() : friendly(name), n.lines(), null);
         }
-        for (String k : old.getKeys(false)) {
-            if (!now.containsKey(k) && ignore.stream().noneMatch(i -> i.equalsIgnoreCase(k))) lines.add("➖ **" + k + "** removed");
-        }
-        if (!lines.isEmpty()) post("🛠️ Server update", String.join("\n\n", lines), null);
+        for (String k : old.getKeys(false)) if (!now.containsKey(k)) staffLines.add("➖ **" + k + "** removed");
+        // The raw version list goes to staff only.
+        TextChannel alerts = plugin.channel("alerts");
+        if (alerts != null && !staffLines.isEmpty()) alerts.sendMessageEmbeds(new EmbedBuilder().setColor(EvadeDiscord.BLUE)
+                .setTitle("🧩 Plugins changed this restart").setDescription(String.join("\n", staffLines)).setTimestamp(Instant.now()).build())
+                .queue(null, err -> { });
     }
 
-    /** The notes for one version: "## 1.57.0" up to the next "## " heading, from the plugin's own folder or ours. */
-    private String notes(String name, String version) {
+    private String friendly(String plugin) {
+        return this.plugin.getConfig().getString("changelog.names." + plugin, plugin);
+    }
+
+    record Notes(String title, List<String> lines) {
+    }
+
+    /**
+     * Player-facing notes for one version: a "## 1.57.2" or "## 1.57.2 | Title" section, read from CHANGELOG.md inside
+     * the plugin's jar, plugins/&lt;Plugin&gt;/CHANGELOG.md, or plugins/EvadeDiscord/changelog/&lt;Plugin&gt;.md.
+     */
+    private Notes notes(String name, String version) {
+        List<List<String>> sources = new ArrayList<>();
         for (File f : List.of(new File(plugin.getDataFolder(), "changelog/" + name + ".md"),
                 new File(plugin.getDataFolder().getParentFile(), name + "/CHANGELOG.md"))) {
-            if (!f.isFile()) continue;
             try {
-                List<String> all = Files.readAllLines(f.toPath(), StandardCharsets.UTF_8);
-                StringBuilder sb = new StringBuilder();
-                boolean in = false;
-                for (String l : all) {
-                    if (l.startsWith("## ")) {
-                        if (in) break;
-                        in = l.substring(3).trim().replaceFirst("^v", "").startsWith(version);
-                        continue;
-                    }
-                    if (in && !l.isBlank()) sb.append('\n').append(l.trim().startsWith("-") ? "•" + l.trim().substring(1) : l.trim());
-                }
-                if (sb.length() > 0) return sb.length() > 900 ? sb.substring(0, 900) + "…" : sb.toString();
+                if (f.isFile()) sources.add(Files.readAllLines(f.toPath(), StandardCharsets.UTF_8));
             } catch (IOException ignored) {
             }
         }
-        return "";
+        Plugin p = Bukkit.getPluginManager().getPlugin(name);
+        if (p != null) {
+            try (var in = p.getResource("CHANGELOG.md")) {
+                if (in != null) sources.add(new String(in.readAllBytes(), StandardCharsets.UTF_8).lines().toList());
+            } catch (IOException ignored) {
+            }
+        }
+        for (List<String> all : sources) {
+            String title = null;
+            List<String> lines = new ArrayList<>();
+            boolean in = false;
+            for (String l : all) {
+                if (l.startsWith("## ")) {
+                    if (in) break;
+                    String head = l.substring(3).trim();
+                    String v = head.split("[\\s|·]+")[0].replaceFirst("^v", "");
+                    in = v.equals(version);
+                    if (in && head.contains("|")) title = head.substring(head.indexOf('|') + 1).trim();
+                    continue;
+                }
+                if (!in || l.isBlank()) continue;
+                String t = l.trim();
+                lines.add(t.startsWith("-") || t.startsWith("*") || t.startsWith("•") ? t.substring(1).trim() : t);
+            }
+            if (!lines.isEmpty()) return new Notes(title, lines);
+        }
+        return null;
     }
 
-    /** Posts an entry in #changelog and publishes it to following servers. */
-    void post(String title, String body, Consumer<String> reply) {
+    /** Posts "**Title | 2026-12-15**" and a bullet per line in #changelog, then publishes it to following servers. */
+    void post(String title, List<String> lines, Consumer<String> reply) {
         TextChannel tc = plugin.channel("changelog");
         if (tc == null) {
             if (reply != null) reply.accept("The changelog channel isn't set up (channels.changelog).");
             return;
         }
-        if (body.length() > 4000) body = body.substring(0, 4000) + "…";
-        EmbedBuilder e = new EmbedBuilder().setColor(EvadeDiscord.RED).setTitle(title + " · " + DAY.format(Instant.now()))
-                .setDescription(body).setFooter("Evade Network · play.evadenetwork.com").setTimestamp(Instant.now());
-        tc.sendMessageEmbeds(e.build()).queue(m -> {
-            if (tc.getType() == ChannelType.TEXT && tc.isNews()) m.crosspost().queue(null, err -> { });
-            if (reply != null) reply.accept("Posted: " + m.getJumpUrl());
-        }, err -> {
-            if (reply != null) reply.accept("Couldn't post: " + err.getMessage());
-        });
+        StringBuilder sb = new StringBuilder("**").append(title).append(" | ").append(DAY.format(Instant.now())).append("**");
+        for (String l : lines) sb.append("\n• ").append(l);
+        String text = sb.length() > 1990 ? sb.substring(0, 1990) + "…" : sb.toString();
+        tc.sendMessage(text).allowedMentions(java.util.EnumSet.noneOf(github.scarsz.discordsrv.dependencies.jda.api.entities.Message.MentionType.class))
+                .queue(m -> {
+                    if (tc.isNews()) m.crosspost().queue(null, err -> { });
+                    if (reply != null) reply.accept("Posted: " + m.getJumpUrl());
+                }, err -> {
+                    if (reply != null) reply.accept("Couldn't post: " + err.getMessage());
+                });
     }
 }

@@ -54,7 +54,7 @@ final class SlashCommands implements SlashCommandProvider {
                         new SubcommandData("list", "Running giveaways")), guild),
                 new PluginSlashCommand(plugin, new CommandData("changelog", "Staff: post an entry in #changelog")
                         .addOption(OptionType.STRING, "changes", "What changed. Use ; for a new line", true)
-                        .addOption(OptionType.STRING, "title", "Title (default: Update)", false), guild),
+                        .addOption(OptionType.STRING, "title", "Title, e.g. HCF spawn (default: Evade Network)", false), guild),
                 new PluginSlashCommand(plugin, new CommandData("close", "Close this ticket (saves a transcript)"), guild),
                 new PluginSlashCommand(plugin, new CommandData("ticket-add", "Staff: add someone to this ticket")
                         .addOption(OptionType.USER, "member", "Who to add", true), guild),
@@ -223,10 +223,9 @@ final class SlashCommands implements SlashCommandProvider {
             e.reply("Write what changed.").setEphemeral(true).queue();
             return;
         }
-        StringBuilder sb = new StringBuilder();
-        for (String part : body.split(";")) if (!part.isBlank()) sb.append("• ").append(part.trim()).append('\n');
-        String title = opt(e, "title").isBlank() ? "📝 Update" : "📝 " + opt(e, "title").trim();
-        e.deferReply(true).queue(h -> plugin.changelog.post(title, sb.toString().trim(), line -> h.sendMessage(line).queue()));
+        List<String> lines = java.util.Arrays.stream(body.split(";")).map(String::trim).filter(x -> !x.isEmpty()).toList();
+        String title = opt(e, "title").isBlank() ? "Evade Network" : opt(e, "title").trim();
+        e.deferReply(true).queue(h -> plugin.changelog.post(title, lines, line -> h.sendMessage(line).queue()));
     }
 
     // ------------------------------------------------------------------ staff

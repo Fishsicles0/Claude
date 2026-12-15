@@ -4,14 +4,7 @@
 guild: "1582086155791499396"
 
 channels:
-  # Discord game-chat channels (DiscordSRV "Channels" names) whose messages go into game chat, and the tag shown.
-# DiscordSRV relays "global" (hub-chat) itself; it drops the others without a chat plugin, so EvadeDiscord does it.
-discord-to-game:
-  hub: Hub
-  hcf: HCF
-  kitpvp: Kit PvP
-
-status: "1582087742597374052"        # 🟢 server-status: live embed, edited every minute
+  status: "1582087742597374052"        # 🟢 server-status: live embed, edited every minute
   alerts: "1582242930884739156"        # 📈 server-alerts (staff): start/stop, lag, backups
   reports: "1582242929848881172"       # 🚨 reports (staff): /report and /helpop
   milestones: "1582242896676003974"    # 🎖️ milestones: first joins, votes
@@ -34,6 +27,13 @@ roles:
 # Which world counts as which realm (anything else is HCF).
 realms:
   lobby: Hub
+  kitpvp: Kit PvP
+
+# Discord game-chat channels (DiscordSRV "Channels" names) whose messages go into game chat, and the tag shown.
+# DiscordSRV relays "global" (hub-chat) itself; it drops the others without a chat plugin, so EvadeDiscord does it.
+discord-to-game:
+  hub: Hub
+  hcf: HCF
   kitpvp: Kit PvP
 
 status:
@@ -67,6 +67,13 @@ changelog:
   auto: true    # post plugin / Minecraft version changes after each restart
   # Libraries nobody cares about in the changelog:
   ignore: [DiscordSRV, PlaceholderAPI, ProtocolLib, packetevents, Vault, LuckPerms, spark]
+  # Players only see updates that come with written notes: a "## <version> | Title" section with "- " lines in
+  # CHANGELOG.md inside the plugin jar, plugins/<Plugin>/CHANGELOG.md, or plugins/EvadeDiscord/changelog/<Plugin>.md.
+  # Bare version numbers go to staff in #server-alerts.
+  names:
+    EvadeHCF: HCF and Kit PvP
+    EvadeDiscord: Discord
+    EvadeAC: Anti-cheat
 
 votes:
   # Needs NuVotifier (free). Off-site votes are announced in #milestones.
