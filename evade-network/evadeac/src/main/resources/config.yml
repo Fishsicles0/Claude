@@ -31,6 +31,7 @@ bedrock:
 # 12 CPS auto clicker is allowed on Evade Network.
 exempt:
   clicks: [jxmp]
+  triggerbot: [jxmp]
 
 checks:
   reach:
@@ -147,6 +148,106 @@ checks:
     alert-vl: 2
     decay: 1
 
+  triggerbot:
+    # hits that land on the exact tick the target slides under the crosshair, with almost no missed swings
+    enabled: true
+    attacks: 10
+    entry-share: 0.6
+    max-miss: 0.1
+    alert-vl: 2
+    decay: 1
+  aimassist:
+    # aim stats (mouse grid / GCD, flat-speed turns, pitch locked over 90°+ turns, hitbox-edge gluing) only make
+    # someone a SUSPECT. Then an invisible lure ghost stands 35° to their side for 2.5 s; aim pulled onto it = flag.
+    enabled: true
+    suspicion: 2
+    lure-ms: 2500
+    lure-every-seconds: 8
+    pull-degrees: 20
+    lock-ticks: 4
+    alert-vl: 2
+    decay: 1
+  kbverify:
+    # a ping goes out right after every knockback packet; the client's first move after answering is compared
+    # with the knockback it got. Walls, ceilings, jump resets, water, ladders, webs are left out.
+    enabled: true
+    min-horizontal: 0.4
+    min-vertical: 0.9
+    static-spread: 0.02
+    buffer: 3
+    alert-vl: 3
+    decay: 1
+  inventorymove:
+    # walking with a chest/container open (the server can't see the player's own inventory being open)
+    enabled: true
+    ticks: 10
+    alert-vl: 3
+    decay: 1
+  autototem:
+    # a new totem in the off hand / new armour on faster than a person can open the inventory and click
+    enabled: true
+    max-ms: 150
+    buffer: 2
+    alert-vl: 2
+    decay: 1
+  baitore:
+    # fake diamond / ancient debris that only the miner's game shows, sealed in stone, behind or beside them
+    enabled: true
+    every-blocks: 48
+    max-per-player: 3
+    minutes: 5
+    min-approach: 5
+    found: 2
+    window-minutes: 30
+    alert-vl: 1
+    decay: 1
+  ghost:
+    # 1.1.0: hits on the invisible ghost watcher (settings under "ghost:" below). A normal client can't hit it at all.
+    enabled: true
+    alert-vl: 2
+    decay: 1
+
+# 1.1.0 ghost watcher: a fake player only the fighting player's game knows about (invisible, not in tab, no server
+# entity) follows a couple of blocks behind their back. Kill aura / trigger bots hit it; normal players can't.
+# John's rule: EvadeAC never bans by itself. When a check alerts, the player is frozen for a few seconds
+# (no moving, no damage taken, no hitting, no commands) and staff are told at once. Logging out while frozen
+# kills them (items drop) and runs logout.command. Every freeze goes to freezes.log (/guard freezes).
+freeze:
+  enabled: true
+  seconds: 5
+  # the same player isn't frozen again within this many seconds (they still alert)
+  cooldown-seconds: 60
+  # which alerts freeze: "all" = every EvadeGuard check + John's EvadeAC checks (Matrix only if you add "matrix")
+  checks: [all]
+  # checks that alert but DON'T freeze (switch per check in /guard -> Checks -> right-click)
+  except: []
+  allowed-commands: [msg, r, helpop, report]
+  logout:
+    kill: true
+    # LibertyBans. Leave empty to only kill. False alarm? /unban <player>
+    command: "ban {player} 1d EvadeAC: logged out while frozen ({check})"
+
+ghost:
+  enabled: true
+  # fighters = everyone in a PvP fight, suspects = only fighters with combat flags, off = only /guard ghost <player>
+  watch: fighters
+  suspect-vl: 2
+  # a fight "lasts" this long after the last hit given or taken; the ghost leaves after that
+  fight-seconds: 6
+  cooldown-seconds: 20
+  max-ghosts: 60
+  distance: 2.2
+  # a hit this far from where they were looking is impossible by hand and counts 1. Hits while facing it
+  # (they or a rotating aura turned to it) only count as a burst: burst-hits within burst-ms
+  min-angle: 45
+  burst-hits: 4
+  burst-ms: 2000
+  invisible: true
+  in-tab: false
+  # the aim-assist lure (checks.aimassist): how far to the side and how far out
+  lure-angle: 35
+  lure-distance: 3.0
+
 # Matrix stays the main anti-cheat. Two ways its alerts can show up in EvadeGuard history (and /guard info, waves):
 #  1. console: EvadeGuard reads console lines that mention Matrix and an online player, and gives staff buttons.
 #  2. command: add "guard external %player% Matrix-%type% %vl%" (or Matrix's own placeholders) to a Matrix
@@ -168,3 +269,6 @@ discord:
 wave:
   command: "ban {player} 30d {reason}"
   default-reason: "Cheating (EvadeGuard ban wave). Appeal: /appeal"
+
+# prints every debug line (what /guard debug shows) to the console too. Noisy; for testing.
+debug-console: false

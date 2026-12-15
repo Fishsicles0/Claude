@@ -82,6 +82,7 @@ final class Alerts {
         if (g.review != null && op != null && !source.startsWith("EvadeAC")) g.review.external(op, source, detail);
         Component line = c("&b&lGUARD &8» &f" + d.name + " &7flagged by &b" + source + (detail.isEmpty() ? "" : " &8(" + detail + ")"));
         send(withButtons(line, d.name), null);
+        if (g.freeze != null) g.freeze.onAlert(d.id, source, detail);
     }
 
     private void alert(Flag f, long now) {
@@ -99,6 +100,7 @@ final class Alerts {
         send(withButtons(line, f.name()), Sound.BLOCK_NOTE_BLOCK_BASS);
         discord(f);
         if (g.review != null && p != null) g.review.external(p, nice(f.check()), f.detail());
+        if (g.freeze != null) g.freeze.onAlert(f.id(), f.check(), f.detail());
     }
 
     private Component withButtons(Component line, String name) {
@@ -124,6 +126,7 @@ final class Alerts {
 
     /** Sends a debug line to any staff member watching this player with /guard debug. */
     void debug(PData d, String text) {
+        if (g.getConfig().getBoolean("debug-console", false)) g.getLogger().info("[dbg " + d.name + "] " + text.replaceAll("&[0-9a-fk-or]", ""));
         for (PData w : g.all()) {
             if (!w.debugTo || !d.id.equals(w.debugTarget)) continue;
             Player s = Bukkit.getPlayer(w.id);
@@ -148,6 +151,13 @@ final class Alerts {
 
     static String nice(String check) {
         return switch (check) {
+            case "manual" -> "Staff freeze";
+            case "triggerbot" -> "Trigger Bot";
+            case "aimassist" -> "Aim Assist (lure)";
+            case "kbverify" -> "Velocity (ping-timed)";
+            case "inventorymove" -> "Inventory Move";
+            case "autototem" -> "Auto Totem / Armour";
+            case "baitore" -> "X-Ray (bait ores)";
             case "reach" -> "Reach";
             case "aim" -> "Aim (hit without looking)";
             case "multiaura" -> "Multi Aura";
@@ -164,6 +174,7 @@ final class Alerts {
             case "fastplace" -> "Fast Place";
             case "scaffold" -> "Scaffold";
             case "cheststeal" -> "Chest Stealer";
+            case "ghost" -> "Ghost (kill aura)";
             default -> check;
         };
     }

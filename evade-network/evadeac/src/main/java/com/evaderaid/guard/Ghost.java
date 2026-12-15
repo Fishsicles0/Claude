@@ -1,0 +1,341 @@
+package com.evaderaid.guard;
+
+import com.github.retrooper.packetevents.PacketEvents;
+import com.github.retrooper.packetevents.event.PacketListenerAbstract;
+import com.github.retrooper.packetevents.event.PacketListenerPriority;
+import com.github.retrooper.packetevents.event.PacketReceiveEvent;
+import com.github.retrooper.packetevents.protocol.entity.data.EntityData;
+import com.github.retrooper.packetevents.protocol.entity.data.EntityDataTypes;
+import com.github.retrooper.packetevents.protocol.entity.type.EntityTypes;
+import com.github.retrooper.packetevents.protocol.packettype.PacketType;
+import com.github.retrooper.packetevents.protocol.player.GameMode;
+import com.github.retrooper.packetevents.protocol.player.UserProfile;
+import com.github.retrooper.packetevents.util.Vector3d;
+import com.github.retrooper.packetevents.wrapper.PacketWrapper;
+import com.github.retrooper.packetevents.wrapper.play.client.WrapperPlayClientInteractEntity;
+import com.github.retrooper.packetevents.wrapper.play.server.*;
+import org.bukkit.Bukkit;
+import org.bukkit.Location;
+import org.bukkit.OfflinePlayer;
+import org.bukkit.entity.Player;
+import org.bukkit.util.Vector;
+
+import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ThreadLocalRandom;
+
+/**
+ * The ghost watcher (1.1.0). While a player is fighting, a fake player that exists only in THEIR game (no server
+ * entity, nothing for anyone else, nothing to render: it's invisible and kept out of the tab list) follows them,
+ * always a couple of blocks behind their back.
+ *
+ * A normal client can only hit what is under its crosshair, and the ghost is never in front of them, so a normal
+ * player can't hit it. Kill aura, trigger bots and "hit everything around me" cheats attack nearby players from
+ * the client's entity list, so they hit it. A hit on the ghost while it was well away from where the player was
+ * looking is flagged as "Ghost (kill aura)". The hit packet is dropped, so nothing happens in game.
+ *
+ * Cost: per watched player, one teleport packet per tick to that one player. No server entity, no world access.
+ */
+final class Ghost extends PacketListenerAbstract {
+    static final class G {
+        final int eid;
+        final UUID uuid;
+        final String name;
+        long until;
+        volatile double x, y, z;
+        int hits, closeHits;
+        final ArrayDeque<Long> facing = new ArrayDeque<>();
+        boolean forced; // staff /guard ghost: stays until its time is up, fight or not
+        // 1.1.0 lure: a ghost that stands still off to one side, IN view, for 2-3 s. Nobody can see it (invisible),
+        // so a hand on a mouse has no reason to turn to it. Aim assist pulls toward any "player" near the crosshair.
+        boolean lure;
+        double startAngle = -1, minAngle = 999;
+        int towardTicks, ticks;
+
+        G(int eid, UUID uuid, String name) {
+            this.eid = eid;
+            this.uuid = uuid;
+            this.name = name;
+        }
+    }
+
+    private final EvadeGuard g;
+    /** watched player -> their ghost */
+    final Map<UUID, G> active = new ConcurrentHashMap<>();
+    /** watched player -> their lure (aim assist test), separate from the watcher */
+    final Map<UUID, G> lures = new ConcurrentHashMap<>();
+    long luresSent;
+    private final Map<UUID, Long> cooldown = new HashMap<>();
+    long spawned, caught;
+
+    private Ghost(EvadeGuard g) {
+        super(PacketListenerPriority.LOW);
+        this.g = g;
+    }
+
+    static Ghost register(EvadeGuard g) {
+        Ghost gh = new Ghost(g);
+        PacketEvents.getAPI().getEventManager().registerListener(gh);
+        Bukkit.getScheduler().runTaskTimer(g, gh::tick, 1L, 1L);
+        return gh;
+    }
+
+    void unregister() {
+        PacketEvents.getAPI().getEventManager().unregisterListener(this);
+        for (UUID u : new ArrayList<>(active.keySet())) {
+            Player p = Bukkit.getPlayer(u);
+            if (p != null) stop(p);
+        }
+        active.clear();
+    }
+
+    private org.bukkit.configuration.ConfigurationSection c() {
+        var s = g.getConfig().getConfigurationSection("ghost");
+        return s != null ? s : new org.bukkit.configuration.file.YamlConfiguration();
+    }
+
+    private static void send(Player p, PacketWrapper<?> w) {
+        PacketEvents.getAPI().getPlayerManager().sendPacketSilently(p, w);
+    }
+
+    // ---------------------------------------------------------------- who gets a ghost
+
+    /** Combat VL that makes "suspects" mode watch someone. */
+    private double combatVl(PData d) {
+        double v = 0;
+        for (var e : d.vl.entrySet()) {
+            String k = e.getKey();
+            if (k.equals("reach") || k.equals("aim") || k.equals("multiaura") || k.equals("wallhit") || k.equals("criticals")
+                    || k.equals("clicks") || k.startsWith("EvadeAC") || k.startsWith("Matrix")) v += e.getValue();
+        }
+        return v;
+    }
+
+    private boolean fighting(PData d, long now) {
+        long last = 0;
+        for (long[] h : d.hits) last = Math.max(last, h[0]);
+        return now - last < c().getLong("fight-seconds", 6) * 1000L || now - d.attackedAt < c().getLong("fight-seconds", 6) * 1000L;
+    }
+
+    private void tick() {
+        if (!c().getBoolean("enabled", true)) {
+            if (!active.isEmpty()) unregisterAll();
+            return;
+        }
+        long now = System.currentTimeMillis();
+        String mode = c().getString("watch", "fighters");
+        for (Player p : Bukkit.getOnlinePlayers()) {
+            PData d = g.data(p);
+            if (d == null) continue;
+            G lu = lures.get(p.getUniqueId());
+            if (lu != null) lureTick(p, d, lu, now);
+            G gh = active.get(p.getUniqueId());
+            boolean ok = !p.isDead() && !g.skip(p, d, "ghost");
+            if (gh != null) {
+                if (!ok || now > gh.until) {
+                    g.alerts.debug(d, "&8ghost #" + gh.eid + " leaves (" + (!ok ? "not checked right now" : "fight over") + ")");
+                    if (c().getBoolean("log", false)) g.getLogger().info("ghost " + gh.eid + " for " + p.getName() + " leaves: ok=" + ok + " lag/skip, late=" + (now - gh.until));
+                    stop(p);
+                    continue;
+                }
+                if (fighting(d, now) && !forced(gh)) gh.until = Math.max(gh.until, now + c().getLong("fight-seconds", 6) * 1000L);
+                move(p, gh, false);
+                continue;
+            }
+            if (!ok || mode.equals("off") || active.size() >= c().getInt("max-ghosts", 60)) continue;
+            Long cd = cooldown.get(p.getUniqueId());
+            if (cd != null && now < cd) continue;
+            if (!fighting(d, now)) continue;
+            if (mode.equals("suspects") && combatVl(d) < c().getDouble("suspect-vl", 2)) continue;
+            start(p, c().getLong("fight-seconds", 6) * 1000L);
+        }
+    }
+
+    private static boolean forced(G gh) {
+        return gh.forced;
+    }
+
+    private void unregisterAll() {
+        for (UUID u : new ArrayList<>(active.keySet())) {
+            Player p = Bukkit.getPlayer(u);
+            if (p != null) stop(p);
+            else active.remove(u);
+        }
+    }
+
+    // ---------------------------------------------------------------- spawn / move / remove
+
+    /** A name that looks like a real player but isn't online (so nothing clashes in their tab list). */
+    private String fakeName() {
+        List<String> pool = new ArrayList<>();
+        OfflinePlayer[] off = Bukkit.getOfflinePlayers();
+        for (int i = 0; i < Math.min(off.length, 400); i++) {
+            String n = off[ThreadLocalRandom.current().nextInt(off.length)].getName();
+            if (n != null && Bukkit.getPlayerExact(n) == null) pool.add(n);
+            if (pool.size() >= 8) break;
+        }
+        if (!pool.isEmpty()) return pool.get(ThreadLocalRandom.current().nextInt(pool.size()));
+        String[] a = {"Shadow", "Frost", "Ember", "Night", "Storm", "Viper", "Echo", "Raven", "Blaze", "Drift"};
+        return a[ThreadLocalRandom.current().nextInt(a.length)] + ThreadLocalRandom.current().nextInt(10, 9999);
+    }
+
+    G start(Player p, long millis) {
+        G old = active.get(p.getUniqueId());
+        if (old != null) return old;
+        G gh = spawn(p, millis, behind(p));
+        active.put(p.getUniqueId(), gh);
+        spawned++;
+        PData d = g.data(p);
+        if (d != null) g.alerts.debug(d, "&8ghost #" + gh.eid + " (" + gh.name + ") is watching");
+        return gh;
+    }
+
+    /** Puts a still, invisible lure about 35° to one side of where they look, at eye height, 3 blocks out. */
+    G lure(Player p, long millis) {
+        if (lures.containsKey(p.getUniqueId())) return null;
+        Location eye = p.getEyeLocation();
+        int side = ThreadLocalRandom.current().nextBoolean() ? 1 : -1;
+        double yaw = Math.toRadians(eye.getYaw() + side * c().getDouble("lure-angle", 35));
+        double dist = c().getDouble("lure-distance", 3.0);
+        Vector3d at = new Vector3d(eye.getX() - Math.sin(yaw) * dist, eye.getY() - 1.5, eye.getZ() + Math.cos(yaw) * dist);
+        G gh = spawn(p, millis, at);
+        gh.lure = true;
+        lures.put(p.getUniqueId(), gh);
+        luresSent++;
+        return gh;
+    }
+
+    private void lureTick(Player p, PData d, G lu, long now) {
+        Location eye = p.getEyeLocation();
+        Vector look = eye.getDirection();
+        Vector to = new Vector(lu.x - eye.getX(), lu.y + 1.5 - eye.getY(), lu.z - eye.getZ());
+        double ang = Math.toDegrees(look.angle(to));
+        // how close the crosshair is to any REAL player: following a real enemy past the lure means nothing
+        double real = 180;
+        for (Player o : p.getWorld().getPlayers()) {
+            if (o == p || o.getLocation().distanceSquared(eye) > 100) continue;
+            Vector t = o.getLocation().add(0, 1.2, 0).toVector().subtract(eye.toVector());
+            real = Math.min(real, Math.toDegrees(look.angle(t)));
+        }
+        if (lu.startAngle < 0) lu.startAngle = ang;
+        lu.ticks++;
+        if (ang <= c().getDouble("lure-lock-degrees", 8) && ang + 10 < real) lu.towardTicks++; // locked on the lure, not on a person
+        lu.minAngle = Math.min(lu.minAngle, ang);
+        if (now < lu.until && !p.isDead()) return;
+        lures.remove(p.getUniqueId());
+        if (p.isOnline()) {
+            send(p, new WrapperPlayServerDestroyEntities(lu.eid));
+            send(p, new WrapperPlayServerPlayerInfoRemove(lu.uuid));
+        }
+        g.deep.lureResult(p, d, lu.startAngle, lu.minAngle, lu.towardTicks, lu.ticks, false);
+    }
+
+    private G spawn(Player p, long millis, Vector3d at) {
+        int eid = Bukkit.getUnsafe().nextEntityId();
+        G gh = new G(eid, UUID.randomUUID(), fakeName());
+        gh.until = System.currentTimeMillis() + millis;
+        UserProfile prof = new UserProfile(gh.uuid, gh.name);
+        var info = new WrapperPlayServerPlayerInfoUpdate.PlayerInfo(prof, c().getBoolean("in-tab", false), ThreadLocalRandom.current().nextInt(20, 90), GameMode.SURVIVAL, null, null);
+        send(p, new WrapperPlayServerPlayerInfoUpdate(EnumSet.of(WrapperPlayServerPlayerInfoUpdate.Action.ADD_PLAYER,
+                WrapperPlayServerPlayerInfoUpdate.Action.UPDATE_LISTED, WrapperPlayServerPlayerInfoUpdate.Action.UPDATE_GAME_MODE,
+                WrapperPlayServerPlayerInfoUpdate.Action.UPDATE_LATENCY), info));
+        gh.x = at.x;
+        gh.y = at.y;
+        gh.z = at.z;
+        send(p, new WrapperPlayServerSpawnEntity(eid, Optional.of(gh.uuid), EntityTypes.PLAYER, at, 0f, p.getLocation().getYaw(), p.getLocation().getYaw(), 0, Optional.empty()));
+        if (c().getBoolean("invisible", true))
+            send(p, new WrapperPlayServerEntityMetadata(eid, List.of(new EntityData<>(0, EntityDataTypes.BYTE, (byte) 0x20))));
+        return gh;
+    }
+
+    void stop(Player p) {
+        G gh = active.remove(p.getUniqueId());
+        if (gh == null) return;
+        cooldown.put(p.getUniqueId(), System.currentTimeMillis() + c().getLong("cooldown-seconds", 20) * 1000L);
+        if (!p.isOnline()) return;
+        send(p, new WrapperPlayServerDestroyEntities(gh.eid));
+        send(p, new WrapperPlayServerPlayerInfoRemove(gh.uuid));
+    }
+
+    void forget(UUID u) {
+        active.remove(u);
+        lures.remove(u);
+        cooldown.remove(u);
+    }
+
+    /** Behind their back, at their feet height, a little to one side so it isn't hidden inside their own body. */
+    private Vector3d behind(Player p) {
+        Location l = p.getLocation();
+        double dist = c().getDouble("distance", 2.2);
+        double yaw = Math.toRadians(l.getYaw());
+        Vector dir = new Vector(-Math.sin(yaw), 0, Math.cos(yaw)); // where they look, flat
+        Vector side = new Vector(dir.getZ(), 0, -dir.getX()).multiply(0.4 * Math.sin(System.currentTimeMillis() / 700.0));
+        return new Vector3d(l.getX() - dir.getX() * dist + side.getX(), l.getY() + 0.1, l.getZ() - dir.getZ() * dist + side.getZ());
+    }
+
+    private void move(Player p, G gh, boolean force) {
+        Vector3d at = behind(p);
+        if (!force && Math.abs(at.x - gh.x) + Math.abs(at.y - gh.y) + Math.abs(at.z - gh.z) < 0.03) return;
+        gh.x = at.x;
+        gh.y = at.y;
+        gh.z = at.z;
+        send(p, new WrapperPlayServerEntityTeleport(gh.eid, at, p.getLocation().getYaw(), 0f, false));
+    }
+
+    // ---------------------------------------------------------------- the catch
+
+    @Override
+    public void onPacketReceive(PacketReceiveEvent e) {
+        if (e.getPacketType() != PacketType.Play.Client.INTERACT_ENTITY || e.getUser() == null) return;
+        UUID id = e.getUser().getUUID();
+        if (id == null) return;
+        G gh = active.get(id), lu = lures.get(id);
+        if (gh == null && lu == null) return;
+        WrapperPlayClientInteractEntity w = new WrapperPlayClientInteractEntity(e);
+        if (gh == null || w.getEntityId() != gh.eid) gh = lu;
+        if (gh == null || w.getEntityId() != gh.eid) return;
+        G hit = gh;
+        e.setCancelled(true); // it doesn't exist on the server; don't let it reach the game
+        if (w.getAction() != WrapperPlayClientInteractEntity.InteractAction.ATTACK) return;
+        double gx = hit.x, gy = hit.y, gz = hit.z;
+        Bukkit.getScheduler().runTask(g, () -> caught(id, hit, gx, gy, gz));
+    }
+
+    private void caught(UUID id, G gh, double gx, double gy, double gz) {
+        Player p = Bukkit.getPlayer(id);
+        PData d = g.data(id);
+        if (p == null || d == null) return;
+        Location eye = p.getEyeLocation();
+        Vector to = new Vector(gx - eye.getX(), gy + 0.9 - eye.getY(), gz - eye.getZ());
+        double dist = to.length();
+        double angle = Math.toDegrees(eye.getDirection().angle(to.normalize()));
+        // A normal client only hits what's under its crosshair. Off to the side = impossible by hand = counts.
+        // Facing it = they (or a rotating aura) turned to it. A person can land one of those by luck right after
+        // a fast turn (the ghost needs a tick to move back behind them), but never a burst: auras hit it ~10 times
+        // a second, because it's usually the closest "player". Bot test: a spinning spam-clicker landed 2 in 25 s.
+        boolean behind = angle >= c().getDouble("min-angle", 45);
+        caught++;
+        if (behind) {
+            gh.hits++;
+            g.alerts.flag(d, "ghost", String.format(Locale.ROOT, "hit the invisible watcher behind their back (%d° from where they looked, %.1f blocks; %d this fight)",
+                    Math.round(angle), dist, gh.hits), 1.0);
+            return;
+        }
+        gh.closeHits++;
+        long now = System.currentTimeMillis();
+        gh.facing.addLast(now);
+        while (!gh.facing.isEmpty() && now - gh.facing.peekFirst() > c().getLong("burst-ms", 2000)) gh.facing.pollFirst();
+        int burst = c().getInt("burst-hits", 4);
+        if (gh.facing.size() < burst) {
+            g.alerts.debug(d, "&8ghost hit while facing it (" + Math.round(angle) + "°), " + gh.facing.size() + "/" + burst + " for a burst");
+            return;
+        }
+        gh.facing.clear();
+        g.alerts.flag(d, "ghost", String.format(Locale.ROOT, "hit the invisible watcher %d times in %.1f s after turning to it (%d° last time, %.1f blocks; %d this fight)",
+                burst, c().getLong("burst-ms", 2000) / 1000.0, Math.round(angle), dist, gh.closeHits), 1.0);
+    }
+
+    String status() {
+        return "watching " + active.size() + " now, " + spawned + " ghosts and " + luresSent + " aim lures since restart, " + caught + " caught hits";
+    }
+}

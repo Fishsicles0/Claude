@@ -91,6 +91,46 @@ final class PData {
     long lastStealAt;
     int stealStreak;
 
+    // ---------------------------------------------------------------- 1.1.0 (network thread unless noted)
+    // knockback, timed with a ping right after the velocity packet
+    final java.util.concurrent.ConcurrentHashMap<Integer, double[]> kbPings = new java.util.concurrent.ConcurrentHashMap<>();
+    volatile double[] kbArmed; // velocity the client has now certainly received {vx, vy, vz}
+    double lastX, lastY, lastZ;
+    boolean hasPos;
+    final ArrayDeque<Double> kbRatios = new ArrayDeque<>(); // main thread
+    final ArrayDeque<Double> kbSizes = new ArrayDeque<>();
+    // rotations
+    float lastYaw, lastPitch;
+    boolean hasRot;
+    final double[] pitchSteps = new double[40];
+    int pitchStepN;
+    final double[] turn = new double[8];
+    int turnN, turnTicks;
+    double turnYaw;
+    boolean turnPitchMoved;
+    volatile long fightUntil; // main thread sets, network thread reads
+    volatile double aimSus; // suspicion from aim stats (never flags by itself)
+    volatile String aimWhy = "";
+    long aimSusAt;
+    final long[] gapHist = new long[120];
+    int gapHistPos, gapHistN;
+    // main thread
+    final ArrayDeque<Double> edge = new ArrayDeque<>();
+    int lookTarget = -1;
+    long lookEnterTick;
+    final ArrayDeque<long[]> attacks = new ArrayDeque<>(); // {time, entered-this-tick 0/1}
+    final ArrayDeque<Long> swings = new ArrayDeque<>();
+    final ArrayDeque<float[]> pitchTicks = new ArrayDeque<>(); // last ticks' pitch
+    final ArrayDeque<long[]> snapPlaces = new ArrayDeque<>(); // {tick placed}
+    long containerOpenAt;
+    int invMoves;
+    org.bukkit.Location invLast;
+    long totemPopAt, armorBreakAt;
+    long lureAt;
+    final ArrayDeque<Long> lurePulls = new ArrayDeque<>();
+    int baitMined; // underground blocks mined since the last bait
+    final ArrayDeque<Long> baitFound = new ArrayDeque<>();
+
     // ---------------------------------------------------------------- staff
     long exemptUntil;
     boolean debugTo; // set on the staff member watching

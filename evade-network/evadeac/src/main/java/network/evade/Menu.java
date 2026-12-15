@@ -24,7 +24,7 @@ final class Menu implements Listener {
             for(int i=0;i<54;i++) if(i<9 || i>=45 || i%9==0 || i%9==8)
                 add(i,Material.GRAY_STAINED_GLASS_PANE," ",null);
             add(4,Material.ENDER_EYE,"§b§lEVADE §f/ "+title,null,
-                "§7Review only • No punishments",p.hasPermission(ADMIN)?"§aAdministrator":"§7Staff • Read only");
+                "§7Alerts + short freeze • Never bans by itself",p.hasPermission(ADMIN)?"§aAdministrator":"§7Staff • Read only");
             if(back!=null) add(45,Material.ARROW,"§bBack",back);
             add(49,Material.BARRIER,"§cClose",p::closeInventory);
         }
@@ -89,6 +89,8 @@ final class Menu implements Listener {
         g.add(23,Material.HOPPER,"§bReview queue",()->queue(p),"§fOpen: "+ac.book.find(null,Casebook.Verdict.OPEN).size(),"§8/evadeac review");
         g.add(33,Material.CLOCK,"§bSession stats",()->stats(p),ac.stats());
         g.add(53,Material.BOOK,"§bCommands & help",()->help(p));
+        g.add(47,Material.ENDER_EYE,"§c§lEvadeAC Control Center",()->{p.closeInventory();p.performCommand("guard menu");},
+            "§7Every check, suspects, freezes, ghosts,","§7settings and the ban wave","§8/guard");
         g.open();
     }
     private void help(Player p) {

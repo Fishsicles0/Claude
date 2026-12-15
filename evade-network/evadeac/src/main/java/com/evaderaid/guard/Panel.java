@@ -1,0 +1,810 @@
+package com.evaderaid.guard;
+
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.TextDecoration;
+import org.bukkit.Bukkit;
+import org.bukkit.Material;
+import org.bukkit.Sound;
+import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+import org.bukkit.event.inventory.ClickType;
+import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.inventory.InventoryCloseEvent;
+import org.bukkit.event.inventory.InventoryDragEvent;
+import org.bukkit.inventory.Inventory;
+import org.bukkit.inventory.InventoryHolder;
+import org.bukkit.inventory.ItemFlag;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.inventory.meta.SkullMeta;
+
+import java.time.Instant;
+import java.time.format.DateTimeFormatter;
+import java.util.*;
+import java.util.function.Consumer;
+
+/**
+ * The EvadeAC control center (1.1.0): /guard (or /guard menu, /ac).
+ * Live dashboard, suspects, a page per player with one-click actions, every check with its settings editable in
+ * game, freeze / ghost / alert settings, the flag and freeze logs and the ban wave. Staff can look; changing
+ * settings needs evadeguard.admin, evadehcf.admin or evadeac.admin. Every change is saved to config.yml at once.
+ */
+final class Panel implements Listener {
+    private final EvadeGuard g;
+
+    Panel(EvadeGuard g) {
+        this.g = g;
+        Bukkit.getScheduler().runTaskTimer(g, this::refresh, 20L, 20L);
+    }
+
+    // ================================================================ check catalogue
+
+    record Info(String id, String cat, Material icon, String what) {}
+
+    static final List<Info> INFO = List.of(
+            new Info("reach", "Combat", Material.IRON_SWORD, "Hits from further than the attack range, with lag allowed for"),
+            new Info("aim", "Combat", Material.SPYGLASS, "Hits on someone they weren't looking at (non-rotating kill aura)"),
+            new Info("multiaura", "Combat", Material.TRIDENT, "Several different targets hit inside half a second"),
+            new Info("wallhit", "Combat", Material.BRICKS, "Hits through a solid wall"),
+            new Info("criticals", "Combat", Material.BLAZE_POWDER, "Critical hits without really falling"),
+            new Info("clicks", "Combat", Material.STONE_BUTTON, "Auto clickers: too regular, too many CPS, random-number spreads, double clicks"),
+            new Info("triggerbot", "Combat", Material.TRIPWIRE_HOOK, "Hits on the exact tick a target slides under the crosshair, never missing"),
+            new Info("aimassist", "Combat", Material.TARGET, "Aim stats make a suspect, an invisible lure confirms it"),
+            new Info("ghost", "Watchers", Material.PHANTOM_MEMBRANE, "Invisible watcher behind fighters; kill aura hits it"),
+            new Info("speed", "Movement", Material.FEATHER, "Moving faster than the game allows"),
+            new Info("fly", "Movement", Material.ELYTRA, "Hovering or rising without anything holding them up"),
+            new Info("groundspoof", "Movement", Material.SLIME_BLOCK, "Says it's on the ground in mid-air (no fall damage)"),
+            new Info("velocity", "Movement", Material.PISTON, "Not moving with knockback over the next half second"),
+            new Info("kbverify", "Movement", Material.STICKY_PISTON, "Knockback timed with a ping: 0%, a steady 60%, or less upward push"),
+            new Info("timer", "Movement", Material.CLOCK, "Sending more than 20 movement ticks a second"),
+            new Info("inventorymove", "Movement", Material.CHEST, "Walking with a chest or container open"),
+            new Info("fastbreak", "World", Material.DIAMOND_PICKAXE, "Breaking blocks faster than the tool can"),
+            new Info("nuker", "World", Material.TNT, "Many blocks broken in one tick"),
+            new Info("fastplace", "World", Material.COBBLESTONE, "Placing more blocks a second than a hand can"),
+            new Info("scaffold", "World", Material.SCAFFOLDING, "Placing on faces they can't see, or snapping the aim down for one tick"),
+            new Info("baitore", "World", Material.DEEPSLATE_DIAMOND_ORE, "Fake ores only their game shows; X-ray digs straight to them"),
+            new Info("cheststeal", "World", Material.HOPPER, "Emptying chests faster than a hand can click"),
+            new Info("autototem", "World", Material.TOTEM_OF_UNDYING, "New totem or armour on faster than a person can open the inventory"));
+
+    private static Info info(String id) {
+        for (Info i : INFO) if (i.id().equals(id)) return i;
+        return new Info(id, "Other", Material.PAPER, "");
+    }
+
+    // ================================================================ pages
+
+    private final class Page implements InventoryHolder {
+        final Player viewer;
+        final Inventory inv;
+        final Map<Integer, Consumer<ClickType>> act = new HashMap<>();
+        Runnable live; // re-drawn every second while open
+
+        Page(Player viewer, String title) {
+            this.viewer = viewer;
+            this.inv = Bukkit.createInventory(this, 54, Alerts.c("&4&lEVADE&f&lAC &8» &0" + title));
+        }
+
+        @Override
+        public Inventory getInventory() {
+            return inv;
+        }
+
+        void set(int slot, ItemStack it, Consumer<ClickType> a) {
+            inv.setItem(slot, it);
+            if (a == null) act.remove(slot);
+            else act.put(slot, a);
+        }
+
+        void clear() {
+            inv.clear();
+            act.clear();
+        }
+    }
+
+    private static ItemStack item(Material m, String name, List<String> lore, boolean glow) {
+        ItemStack it = new ItemStack(m);
+        ItemMeta meta = it.getItemMeta();
+        meta.displayName(Alerts.c(name).decoration(TextDecoration.ITALIC, false));
+        List<Component> l = new ArrayList<>();
+        for (String s : lore) l.add(Alerts.c(s).decoration(TextDecoration.ITALIC, false));
+        meta.lore(l);
+        meta.addItemFlags(ItemFlag.values());
+        if (glow) meta.setEnchantmentGlintOverride(true);
+        it.setItemMeta(meta);
+        return it;
+    }
+
+    private static ItemStack item(Material m, String name, String... lore) {
+        return item(m, name, List.of(lore), false);
+    }
+
+    private static ItemStack head(String name, UUID id, String title, List<String> lore) {
+        ItemStack it = item(Material.PLAYER_HEAD, title, lore, false);
+        SkullMeta sm = (SkullMeta) it.getItemMeta();
+        sm.setOwningPlayer(Bukkit.getOfflinePlayer(id));
+        it.setItemMeta(sm);
+        return it;
+    }
+
+    /** Dark frame with red corners, title item and the bottom bar. */
+    private void frame(Page p, String back, Runnable backTo) {
+        ItemStack dark = item(Material.BLACK_STAINED_GLASS_PANE, " "), red = item(Material.RED_STAINED_GLASS_PANE, " ");
+        for (int i = 0; i < 9; i++) {
+            p.set(i, (i == 0 || i == 8) ? red : dark, null);
+            p.set(45 + i, (i == 0 || i == 8) ? red : dark, null);
+        }
+        for (int r = 1; r < 5; r++) {
+            p.set(r * 9, dark, null);
+            p.set(r * 9 + 8, dark, null);
+        }
+        if (backTo != null) p.set(45, item(Material.ARROW, "&f« Back", "&7to " + back), c -> backTo.run());
+        p.set(49, item(Material.BARRIER, "&cClose"), c -> p.viewer.closeInventory());
+    }
+
+    private boolean admin(Player p) {
+        return p.hasPermission("evadeguard.admin") || p.hasPermission("evadehcf.admin") || p.hasPermission("evadeac.admin");
+    }
+
+    private boolean canEdit(Player p) {
+        if (admin(p)) return true;
+        p.sendMessage(Alerts.c("&c&lEvadeAC &8» &7Only admins can change settings. You can look at everything."));
+        p.playSound(p.getLocation(), Sound.ENTITY_VILLAGER_NO, 0.5f, 1f);
+        return false;
+    }
+
+    private void click(Player p) {
+        p.playSound(p.getLocation(), Sound.UI_BUTTON_CLICK, 0.4f, 1.4f);
+    }
+
+    private void saved(Player p, String what) {
+        g.saveConfig();
+        p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_PLING, 0.5f, 1.8f);
+        g.getLogger().info(p.getName() + " changed " + what + " in the menu");
+    }
+
+    private static String bar(double v, double max) {
+        int n = (int) Math.round(Math.min(1, v / Math.max(0.01, max)) * 10);
+        String col = n >= 8 ? "&c" : n >= 4 ? "&6" : "&a";
+        return col + "▮".repeat(n) + "&8" + "▮".repeat(10 - n);
+    }
+
+    private static String f1(double d) {
+        return d == Math.floor(d) && Math.abs(d) < 1e7 ? String.valueOf((long) d) : String.format(Locale.ROOT, "%.2f", d);
+    }
+
+    private static double total(PData d) {
+        double s = 0;
+        for (double v : d.vl.values()) s += v;
+        return s;
+    }
+
+    private static final DateTimeFormatter HM = DateTimeFormatter.ofPattern("h:mm:ss a").withZone(Alerts.ZONE);
+
+    // ================================================================ home
+
+    void home(Player v) {
+        Page p = new Page(v, "Control Center");
+        p.live = () -> drawHome(p);
+        drawHome(p);
+        v.openInventory(p.inv);
+        v.playSound(v.getLocation(), Sound.BLOCK_ENDER_CHEST_OPEN, 0.4f, 1.6f);
+    }
+
+    private void drawHome(Page p) {
+        Player v = p.viewer;
+        p.clear();
+        frame(p, null, null);
+        double tps = Math.min(20, Bukkit.getTPS()[0]);
+        int on = 0;
+        for (Info i : INFO) if (g.getConfig().getBoolean("checks." + i.id() + ".enabled", true)) on++;
+        long today = Instant.now().atZone(Alerts.ZONE).toLocalDate().atStartOfDay(Alerts.ZONE).toInstant().toEpochMilli();
+        int flagsToday = 0;
+        for (Alerts.Flag f : g.alerts.recent) if (f.at() >= today) flagsToday++;
+        int freezesToday = 0;
+        for (Freeze.Entry e : g.freeze.recent) if (e.at() >= today && e.outcome().startsWith("frozen")) freezesToday++;
+        p.set(4, item(Material.ENDER_EYE, "&4&lEVADE&f&lAC &7" + g.getPluginMeta().getVersion(), List.of(
+                "&8Own anti-cheat, next to Matrix",
+                "",
+                "&7Server TPS  " + (tps >= 19 ? "&a" : tps >= 17 ? "&6" : "&c") + String.format(Locale.ROOT, "%.1f", tps) + (g.lagging() ? " &c(checks paused)" : ""),
+                "&7Checks on   &f" + on + "&7/" + INFO.size(),
+                "&7Flags today &f" + flagsToday + " &8(" + g.alerts.recent.size() + " kept in memory)",
+                "&7Freezes today &f" + freezesToday,
+                "&7Ghosts      &f" + (g.ghost == null ? "&coff" : g.ghost.active.size() + " watching, " + g.ghost.lures.size() + " lures"),
+                "&7Bait ores   &f" + g.deep.baitCount() + " out",
+                "&7packetevents " + (g.packetsOn() ? "&aon" : "&coff") + " &8| &7Matrix bridge " + (g.matrixOn() ? "&aon" : "&coff"),
+                "",
+                "&8Never bans by itself: a detection freezes",
+                "&8them " + g.getConfig().getLong("freeze.seconds", 5) + " s and tells staff at once."), true), null);
+
+        // suspects: the most flagged people online right now
+        List<PData> sus = new ArrayList<>(g.all());
+        sus.removeIf(d -> d.vl.isEmpty() || Bukkit.getPlayer(d.id) == null);
+        sus.sort(Comparator.comparingDouble(Panel::total).reversed());
+        int[] slots = {10, 11, 12, 13, 14, 15, 16};
+        if (sus.isEmpty())
+            p.set(13, item(Material.LIME_STAINED_GLASS_PANE, "&aNobody online is flagged", "&7Suspects show up here, most flagged first."), null);
+        for (int i = 0; i < Math.min(slots.length, sus.size()); i++) {
+            PData d = sus.get(i);
+            Player t = Bukkit.getPlayer(d.id);
+            List<String> lore = new ArrayList<>();
+            lore.add("&7Total " + bar(total(d), 20) + " &f" + Math.round(total(d)));
+            d.vl.entrySet().stream().sorted(Map.Entry.<String, Double>comparingByValue().reversed()).limit(3)
+                    .forEach(e -> lore.add("&8• &c" + Alerts.nice(e.getKey()) + " &f" + (int) Math.ceil(e.getValue())));
+            lore.add("&7Ping &f" + (t == null ? "?" : t.getPing()) + " ms" + (g.freeze.isFrozen(d.id) ? " &b&lFROZEN" : ""));
+            lore.add("");
+            lore.add("&eClick &7for their page");
+            p.set(slots[i], head(d.name, d.id, "&c" + d.name, lore), c -> player(v, d.id));
+        }
+
+        boolean muted = g.alerts.muted.contains(v.getUniqueId());
+        p.set(28, item(muted ? Material.GRAY_DYE : Material.LIME_DYE, "&fMy alerts " + (muted ? "&cOFF" : "&aON"), "&7Alerts in your chat, for this login", "", "&eClick &7to switch"),
+                c -> {
+                    if (!g.alerts.muted.add(v.getUniqueId())) g.alerts.muted.remove(v.getUniqueId());
+                    click(v);
+                    drawHome(p);
+                });
+        p.set(29, item(Material.PLAYER_HEAD, "&fEveryone online", "&7All players, most flagged first", "", "&eClick &7to open"), c -> players(v, 0));
+        p.set(30, item(Material.WRITABLE_BOOK, "&fRecent flags", "&7Every flag, newest first", "", "&eClick &7to open"), c -> flags(v, 0, null));
+        p.set(31, item(Material.PACKED_ICE, "&bFreezes", "&7Who was frozen, why, and what happened", "&8Logouts while frozen are here too", "", "&eClick &7to open"), c -> freezes(v));
+        p.set(32, item(Material.SHIELD, "&fChecks", "&7Turn checks on/off and tune each one", "&8" + on + " of " + INFO.size() + " on", "", "&eClick &7to open"), c -> checks(v, "Combat"));
+        p.set(33, item(Material.COMPARATOR, "&fSettings", "&7Freeze, ghost, lure, alerts, lag", "", "&eClick &7to open"), c -> settings(v));
+        p.set(34, item(Material.NETHERITE_AXE, "&4Ban wave", "&7Staff queue cheaters; the owner runs it", "&8" + g.waveSize() + " queued", "", "&eClick &7to open"), c -> wave(v));
+        p.set(40, item(Material.HOPPER, "&fReview queue &8(EvadeAC cases)", "&7Cases from John's EvadeAC checks:", "&7confirm, clear or note each one", "", "&eClick &7to open"),
+                c -> v.performCommand("evadeac review"));
+        p.set(53, item(Material.KNOWLEDGE_BOOK, "&fCommands", List.of("&f/guard &8- &7this menu", "&f/guard info <player>", "&f/guard ghost <player> [secs|off]",
+                "&f/guard lure <player>", "&f/guard freeze|unfreeze <player>", "&f/guard freezes", "&f/guard debug <player>", "&f/guard wave add <player> [reason]",
+                "&f/guard alerts", "&f/evadeac &8- &7review dashboard"), false), null);
+    }
+
+    // ================================================================ players
+
+    private void players(Player v, int page) {
+        Page p = new Page(v, "Players");
+        p.live = () -> drawPlayers(p, page);
+        drawPlayers(p, page);
+        v.openInventory(p.inv);
+        click(v);
+    }
+
+    private void drawPlayers(Page p, int page) {
+        Player v = p.viewer;
+        p.clear();
+        frame(p, "the control center", () -> home(v));
+        List<Player> all = new ArrayList<>(Bukkit.getOnlinePlayers());
+        all.sort(Comparator.comparingDouble((Player x) -> {
+            PData d = g.data(x);
+            return d == null ? 0 : -total(d);
+        }).thenComparing(Player::getName));
+        int per = 28, from = page * per;
+        int[] inner = innerSlots();
+        for (int i = 0; i < per && from + i < all.size(); i++) {
+            Player t = all.get(from + i);
+            PData d = g.data(t);
+            double tot = d == null ? 0 : total(d);
+            List<String> lore = new ArrayList<>();
+            lore.add(tot > 0 ? "&7Flags " + bar(tot, 20) + " &f" + Math.round(tot) : "&aClean");
+            lore.add("&7Ping &f" + t.getPing() + " ms &8| &7" + t.getWorld().getName());
+            if (d != null && d.bedrock) lore.add("&bBedrock player");
+            if (g.freeze.isFrozen(t.getUniqueId())) lore.add("&b&lFROZEN");
+            lore.add("");
+            lore.add("&eClick &7for their page");
+            p.set(inner[i], head(t.getName(), t.getUniqueId(), (tot > 0 ? "&c" : "&a") + t.getName(), lore), c -> player(v, t.getUniqueId()));
+        }
+        pager(p, page, all.size(), per, n -> players(v, n));
+    }
+
+    private static int[] innerSlots() {
+        int[] s = new int[28];
+        int k = 0;
+        for (int r = 1; r <= 4; r++) for (int c = 1; c <= 7; c++) s[k++] = r * 9 + c;
+        return s;
+    }
+
+    private void pager(Page p, int page, int size, int per, Consumer<Integer> go) {
+        if (page > 0) p.set(48, item(Material.SPECTRAL_ARROW, "&f« Page " + page), c -> go.accept(page - 1));
+        if ((page + 1) * per < size) p.set(50, item(Material.SPECTRAL_ARROW, "&fPage " + (page + 2) + " »"), c -> go.accept(page + 1));
+    }
+
+    void player(Player v, UUID id) {
+        Player t = Bukkit.getPlayer(id);
+        if (t == null) {
+            v.sendMessage(Alerts.c("&c&lEvadeAC &8» &7They left. &f/guard info <name> &7shows their saved flags."));
+            return;
+        }
+        Page p = new Page(v, t.getName());
+        p.live = () -> drawPlayer(p, id);
+        drawPlayer(p, id);
+        v.openInventory(p.inv);
+        click(v);
+    }
+
+    private void drawPlayer(Page p, UUID id) {
+        Player v = p.viewer, t = Bukkit.getPlayer(id);
+        PData d = g.data(id);
+        if (t == null || d == null) {
+            v.closeInventory();
+            return;
+        }
+        p.clear();
+        frame(p, "everyone online", () -> players(v, 0));
+        double tot = total(d);
+        boolean frozen = g.freeze.isFrozen(id);
+        p.set(4, head(t.getName(), id, "&f&l" + t.getName(), List.of(
+                "&7Flags " + bar(tot, 20) + " &f" + Math.round(tot),
+                "&7Ping &f" + t.getPing() + " ms &8| &7CPS &f" + d.lastCps,
+                "&7World &f" + t.getWorld().getName() + " &8| &7" + t.getGameMode().name().toLowerCase(Locale.ROOT),
+                d.bedrock ? "&bBedrock (some checks skipped)" : "&7Java",
+                frozen ? "&b&lFROZEN right now" : (d.exemptUntil > System.currentTimeMillis() ? "&eExempt for now" : "&7Being checked"))), null);
+
+        // violation levels, worst first
+        List<Map.Entry<String, Double>> vls = new ArrayList<>(d.vl.entrySet());
+        vls.sort(Map.Entry.<String, Double>comparingByValue().reversed());
+        int[] row = {10, 11, 12, 13, 14, 15, 16, 19, 20, 21, 22, 23, 24, 25};
+        if (vls.isEmpty()) p.set(13, item(Material.LIME_STAINED_GLASS_PANE, "&aNo violations", "&7Nothing flagged since they joined."), null);
+        for (int i = 0; i < Math.min(row.length, vls.size()); i++) {
+            var e = vls.get(i);
+            Info inf = info(e.getKey());
+            double at = g.getConfig().getDouble("checks." + e.getKey() + ".alert-vl", 3);
+            List<String> lore = new ArrayList<>();
+            lore.add("&7Level " + bar(e.getValue(), Math.max(at * 2, 4)) + " &f" + f1(Math.ceil(e.getValue())) + " &8(alerts at " + f1(at) + ")");
+            int n = 0;
+            for (Iterator<Alerts.Flag> it = g.alerts.recent.descendingIterator(); it.hasNext() && n < 3; ) {
+                Alerts.Flag f = it.next();
+                if (f.id().equals(id) && f.check().equals(e.getKey())) {
+                    lore.add("&8" + HM.format(Instant.ofEpochMilli(f.at())) + " &7" + wrap(f.detail(), 46));
+                    n++;
+                }
+            }
+            lore.add("");
+            lore.add("&eClick &7for all their " + Alerts.nice(e.getKey()) + " flags");
+            String ck = e.getKey();
+            p.set(row[i], item(inf.icon(), "&c" + Alerts.nice(ck), lore, e.getValue() >= at), c -> flags(v, 0, new String[]{id.toString(), ck}));
+        }
+
+        // actions
+        String n = t.getName();
+        p.set(37, item(Material.ENDER_PEARL, "&fTeleport to them", "&7/tp " + n), c -> {
+            v.closeInventory();
+            v.performCommand("tp " + n);
+        });
+        p.set(38, item(Material.PHANTOM_MEMBRANE, "&fSend a ghost &8(2 min)", "&7Invisible watcher behind their back.", "&7Kill aura hits it; a hand can't.", "", "&eClick"),
+                c -> run(v, "guard ghost " + n + " 120", p));
+        p.set(39, item(Material.TARGET, "&fAim-assist lure", "&7Invisible lure 35° to their side, 2.5 s.", "&7Aim pulled onto it = flagged.", "", "&eClick"),
+                c -> run(v, "guard lure " + n, p));
+        p.set(40, frozen ? item(Material.MAGMA_CREAM, "&aUnfreeze", "&7Let them go now", "", "&eClick")
+                        : item(Material.PACKED_ICE, "&bFreeze " + g.getConfig().getLong("freeze.seconds", 5) + " s", "&7Same as an anti-cheat freeze:", "&7no moving, no damage, logging out = ban.", "", "&eClick"),
+                c -> run(v, (frozen ? "guard unfreeze " : "guard freeze ") + n, p));
+        PData me = g.data(v.getUniqueId());
+        boolean dbg = me != null && me.debugTo && id.equals(me.debugTarget);
+        p.set(41, item(dbg ? Material.REDSTONE_TORCH : Material.LEVER, "&fLive debug " + (dbg ? "&aON" : "&7OFF"), "&7Every check result for them in your chat", "", "&eClick"),
+                c -> run(v, "guard debug " + n, p));
+        p.set(42, item(Material.NAME_TAG, "&fExempt 10 min", "&7Skips every check for them (admins)", "&7e.g. while testing a plugin with them", "", "&eClick"),
+                c -> run(v, "guard exempt " + n + " 10", p));
+        p.set(43, item(Material.NETHERITE_AXE, "&4Queue for ban wave", "&7Nothing happens until the owner runs the wave", "", "&eClick"),
+                c -> run(v, "guard wave add " + n + " Cheating (EvadeAC)", p));
+        if (Bukkit.getPluginManager().isPluginEnabled("EvadeHCF")) {
+            p.set(28, item(Material.SPYGLASS, "&fLookup", "&7Team, K/D, alts, history"), c -> {
+                v.closeInventory();
+                v.performCommand("lookup " + n);
+            });
+            p.set(34, item(Material.RECOVERY_COMPASS, "&dReplay", "&7Watch their last saved fight"), c -> {
+                v.closeInventory();
+                v.performCommand("replay " + n);
+            });
+        }
+    }
+
+    private void run(Player v, String cmd, Page p) {
+        click(v);
+        v.performCommand(cmd);
+        if (p.live != null) Bukkit.getScheduler().runTask(g, p.live);
+    }
+
+    private static String wrap(String s, int max) {
+        return s.length() <= max ? s : s.substring(0, max - 1) + "…";
+    }
+
+    // ================================================================ flags + freezes
+
+    /** filter = {uuid, check} or null for everything */
+    private void flags(Player v, int page, String[] filter) {
+        Page p = new Page(v, filter == null ? "Recent flags" : "Flags: " + Alerts.nice(filter[1]));
+        frame(p, filter == null ? "the control center" : "their page", filter == null ? () -> home(v) : () -> player(v, UUID.fromString(filter[0])));
+        List<Alerts.Flag> l = new ArrayList<>();
+        for (Iterator<Alerts.Flag> it = g.alerts.recent.descendingIterator(); it.hasNext(); ) {
+            Alerts.Flag f = it.next();
+            if (filter != null && (!f.id().toString().equals(filter[0]) || !f.check().equals(filter[1]))) continue;
+            l.add(f);
+        }
+        int per = 28, from = page * per;
+        int[] inner = innerSlots();
+        if (l.isEmpty()) p.set(22, item(Material.LIME_STAINED_GLASS_PANE, "&aNo flags yet", "&7Since the last restart."), null);
+        for (int i = 0; i < per && from + i < l.size(); i++) {
+            Alerts.Flag f = l.get(from + i);
+            double at = g.getConfig().getDouble("checks." + f.check() + ".alert-vl", 3);
+            List<String> lore = new ArrayList<>();
+            lore.add("&8" + HM.format(Instant.ofEpochMilli(f.at())) + " ET &8| &7level &f" + f1(Math.ceil(f.vl())));
+            for (String part : split(f.detail(), 42)) lore.add("&7" + part);
+            lore.add("");
+            lore.add(Bukkit.getPlayer(f.id()) != null ? "&eClick &7for their page" : "&8(offline)");
+            p.set(inner[i], item(info(f.check()).icon(), "&f" + f.name() + " &8» &c" + Alerts.nice(f.check()), lore, f.vl() >= at),
+                    c -> player(v, f.id()));
+        }
+        pager(p, page, l.size(), per, n -> flags(v, n, filter));
+        v.openInventory(p.inv);
+        click(v);
+    }
+
+    private static List<String> split(String s, int w) {
+        List<String> out = new ArrayList<>();
+        StringBuilder b = new StringBuilder();
+        for (String word : s.split(" ")) {
+            if (b.length() + word.length() + 1 > w && b.length() > 0) {
+                out.add(b.toString());
+                b.setLength(0);
+            }
+            if (b.length() > 0) b.append(' ');
+            b.append(word);
+        }
+        if (b.length() > 0) out.add(b.toString());
+        return out.size() > 5 ? out.subList(0, 5) : out;
+    }
+
+    private void freezes(Player v) {
+        Page p = new Page(v, "Freezes");
+        frame(p, "the control center", () -> home(v));
+        List<Freeze.Entry> l = new ArrayList<>(g.freeze.recent);
+        Collections.reverse(l);
+        int[] inner = innerSlots();
+        if (l.isEmpty()) p.set(22, item(Material.LIME_STAINED_GLASS_PANE, "&aNo freezes since the restart", "&7Older ones: plugins/EvadeAC/freezes.log"), null);
+        for (int i = 0; i < Math.min(28, l.size()); i++) {
+            Freeze.Entry e = l.get(i);
+            boolean bad = e.outcome().contains("while frozen");
+            List<String> lore = new ArrayList<>();
+            lore.add("&8" + HM.format(Instant.ofEpochMilli(e.at())) + " ET");
+            lore.add("&7Why: &f" + e.check());
+            for (String part : split(e.detail(), 42)) lore.add("&8" + part);
+            lore.add((bad ? "&c" : "&7") + "Result: " + e.outcome());
+            if (bad) {
+                lore.add("");
+                lore.add("&eClick &7if it was a false alarm: &f/unban " + e.name());
+            }
+            p.set(inner[i], item(bad ? Material.SKELETON_SKULL : e.outcome().startsWith("frozen") ? Material.PACKED_ICE : Material.BLUE_ICE,
+                    (bad ? "&c" : "&b") + e.name(), lore, bad), bad ? c -> {
+                if (!canEdit(v)) return;
+                v.closeInventory();
+                v.performCommand("unban " + e.name());
+            } : null);
+        }
+        v.openInventory(p.inv);
+        click(v);
+    }
+
+    // ================================================================ checks
+
+    private static final List<String> CATS = List.of("Combat", "Movement", "World", "Watchers");
+
+    private void checks(Player v, String cat) {
+        Page p = new Page(v, "Checks: " + cat);
+        p.live = () -> drawChecks(p, cat);
+        drawChecks(p, cat);
+        v.openInventory(p.inv);
+        click(v);
+    }
+
+    private void drawChecks(Page p, String cat) {
+        Player v = p.viewer;
+        p.clear();
+        frame(p, "the control center", () -> home(v));
+        Material[] tabIcon = {Material.IRON_SWORD, Material.FEATHER, Material.GRASS_BLOCK, Material.PHANTOM_MEMBRANE};
+        for (int i = 0; i < CATS.size(); i++) {
+            String c = CATS.get(i);
+            boolean here = c.equals(cat);
+            p.set(2 + i + (i >= 2 ? 1 : 0), item(tabIcon[i], (here ? "&c&l" : "&7") + c, List.of(here ? "&8You are here" : "&eClick"), here), x -> checks(v, c));
+        }
+        int[] inner = innerSlots();
+        int k = 0;
+        Map<String, Integer> flagsBy = new HashMap<>();
+        for (Alerts.Flag f : g.alerts.recent) flagsBy.merge(f.check(), 1, Integer::sum);
+        List<String> noFreeze = g.getConfig().getStringList("freeze.except");
+        for (Info i : INFO) {
+            if (!i.cat().equals(cat)) continue;
+            String path = "checks." + i.id();
+            boolean on = g.getConfig().getBoolean(path + ".enabled", true);
+            boolean fz = !noFreeze.contains(i.id());
+            List<String> lore = new ArrayList<>();
+            for (String part : split(i.what(), 40)) lore.add("&7" + part);
+            lore.add("");
+            lore.add("&7Status " + (on ? "&aON" : "&cOFF") + " &8| &7alerts at level &f" + f1(g.getConfig().getDouble(path + ".alert-vl", 3)));
+            lore.add("&7Freezes on alert " + (fz ? "&byes" : "&8no"));
+            lore.add("&7Flags since restart &f" + flagsBy.getOrDefault(i.id(), 0));
+            lore.add("");
+            lore.add("&eLeft-click &7to turn " + (on ? "off" : "on"));
+            lore.add("&eRight-click &7for its settings");
+            p.set(inner[k++], item(i.icon(), (on ? "&a" : "&c") + Alerts.nice(i.id()), lore, on), c -> {
+                if (c.isRightClick()) {
+                    checkSettings(v, i.id(), cat);
+                    return;
+                }
+                if (!canEdit(v)) return;
+                g.getConfig().set(path + ".enabled", !on);
+                saved(v, path + ".enabled = " + !on);
+                drawChecks(p, cat);
+            });
+        }
+    }
+
+    /** Every setting of one check, read straight from its config section: numbers, on/off switches. */
+    private void checkSettings(Player v, String id, String cat) {
+        Page p = new Page(v, Alerts.nice(id));
+        p.live = () -> drawCheckSettings(p, id, cat);
+        drawCheckSettings(p, id, cat);
+        v.openInventory(p.inv);
+        click(v);
+    }
+
+    private void drawCheckSettings(Page p, String id, String cat) {
+        Player v = p.viewer;
+        p.clear();
+        frame(p, cat + " checks", () -> checks(v, cat));
+        Info inf = info(id);
+        String path = "checks." + id;
+        boolean on = g.getConfig().getBoolean(path + ".enabled", true);
+        List<String> head = new ArrayList<>();
+        for (String part : split(inf.what(), 40)) head.add("&7" + part);
+        head.add("");
+        head.add("&7Status " + (on ? "&aON" : "&cOFF"));
+        head.add("&eClick &7to turn " + (on ? "off" : "on"));
+        p.set(4, item(inf.icon(), "&f&l" + Alerts.nice(id), head, on), c -> {
+            if (!canEdit(v)) return;
+            g.getConfig().set(path + ".enabled", !on);
+            saved(v, path + ".enabled = " + !on);
+            drawCheckSettings(p, id, cat);
+        });
+        ConfigurationSection sec = g.getConfig().getConfigurationSection(path);
+        int[] inner = innerSlots();
+        int k = 0;
+        // freeze on this check
+        List<String> except = new ArrayList<>(g.getConfig().getStringList("freeze.except"));
+        boolean fz = !except.contains(id);
+        p.set(inner[k++], item(fz ? Material.PACKED_ICE : Material.WATER_BUCKET, "&fFreeze on its alerts " + (fz ? "&bON" : "&7OFF"),
+                "&7When it alerts, freeze them " + g.getConfig().getLong("freeze.seconds", 5) + " s", "&7and tell staff at once.", "", "&eClick &7to switch"), c -> {
+            if (!canEdit(v)) return;
+            if (fz) except.add(id);
+            else except.remove(id);
+            g.getConfig().set("freeze.except", except);
+            saved(v, "freeze.except " + except);
+            drawCheckSettings(p, id, cat);
+        });
+        if (sec != null) for (String key : sec.getKeys(false)) {
+            if (k >= inner.length || key.equals("log") || key.equals("enabled")) continue;
+            Object val = sec.get(key);
+            String full = path + "." + key;
+            if (val instanceof Boolean b) {
+                p.set(inner[k++], item(b ? Material.LIME_DYE : Material.GRAY_DYE, "&f" + pretty(key) + " " + (b ? "&aON" : "&cOFF"), "&8" + full, "", "&eClick &7to switch"), c -> {
+                    if (!canEdit(v)) return;
+                    g.getConfig().set(full, !b);
+                    saved(v, full + " = " + !b);
+                    drawCheckSettings(p, id, cat);
+                });
+            } else if (val instanceof Number n) {
+                double cur = n.doubleValue();
+                boolean whole = val instanceof Integer || val instanceof Long;
+                double step = step(key, cur, whole);
+                p.set(inner[k++], item(Material.REPEATER, "&f" + pretty(key) + " &e" + f1(cur), List.of("&8" + full, "",
+                        "&eLeft &7+" + f1(step) + "   &eRight &7-" + f1(step), "&eShift &7x5 the step"), false), c -> {
+                    if (!canEdit(v)) return;
+                    double s = step * (c.isShiftClick() ? 5 : 1) * (c.isRightClick() ? -1 : 1);
+                    double nv = Math.max(0, Math.round((cur + s) * 1000) / 1000.0);
+                    g.getConfig().set(full, whole ? (Object) (long) Math.round(nv) : (Object) nv);
+                    saved(v, full + " = " + f1(nv));
+                    drawCheckSettings(p, id, cat);
+                });
+            }
+        }
+        // exempt names
+        List<String> ex = g.getConfig().getStringList("exempt." + id);
+        p.set(49 - 1, item(Material.NAME_TAG, "&fNever checked by this", ex.isEmpty() ? List.of("&7Nobody", "&8exempt." + id + " in config.yml") : ex.stream().map(s -> "&f" + s).toList(), false), null);
+    }
+
+    private static String pretty(String key) {
+        String s = key.replace('-', ' ');
+        return Character.toUpperCase(s.charAt(0)) + s.substring(1);
+    }
+
+    private static double step(String key, double cur, boolean whole) {
+        if (whole) return cur >= 100 ? 10 : 1;
+        if (cur >= 20) return 1;
+        if (cur >= 2) return 0.5;
+        if (cur >= 0.2) return 0.05;
+        return 0.005;
+    }
+
+    // ================================================================ settings
+
+    private void settings(Player v) {
+        Page p = new Page(v, "Settings");
+        p.live = () -> drawSettings(p);
+        drawSettings(p);
+        v.openInventory(p.inv);
+        click(v);
+    }
+
+    private record Opt(String path, String name, Material icon, String what) {}
+
+    private void drawSettings(Page p) {
+        Player v = p.viewer;
+        p.clear();
+        frame(p, "the control center", () -> home(v));
+        var cf = g.getConfig();
+        // ---- row 1: freeze
+        p.set(10, item(Material.PACKED_ICE, "&b&lFreeze", List.of("&7What happens on a detection.", "&7EvadeAC never bans by itself."), true), null);
+        toggle(p, 11, "freeze.enabled", "Freeze on detections", Material.ICE, "Off = alerts only");
+        number(p, 12, "freeze.seconds", "Freeze length (s)", Material.CLOCK, 1, 1, 30, true);
+        number(p, 13, "freeze.cooldown-seconds", "Freeze cooldown (s)", Material.HOPPER, 10, 0, 600, true);
+        toggle(p, 14, "freeze.logout.kill", "Kill if they log out frozen", Material.SKELETON_SKULL, "Their items drop where they stood");
+        String cmd = cf.getString("freeze.logout.command", "");
+        String len = cmd == null || cmd.isBlank() ? "off" : cmd.replaceAll("^ban \\{player} (\\S+) .*$", "$1");
+        List<String> lens = List.of("off", "1h", "12h", "1d", "3d", "7d");
+        p.set(15, item(Material.NETHERITE_AXE, "&fBan if they log out frozen: &c" + len, List.of("&7LibertyBans temp ban.", "&8" + (cmd == null ? "" : cmd), "", "&eClick &7to change"), false), c -> {
+            if (!canEdit(v)) return;
+            String next = lens.get((Math.max(0, lens.indexOf(len)) + 1) % lens.size());
+            cf.set("freeze.logout.command", next.equals("off") ? "" : "ban {player} " + next + " EvadeAC: logged out while frozen ({check})");
+            saved(v, "freeze.logout.command (" + next + ")");
+            drawSettings(p);
+        });
+        List<String> fc = new ArrayList<>(cf.getStringList("freeze.checks"));
+        boolean mx = fc.contains("matrix");
+        p.set(16, item(mx ? Material.LIME_DYE : Material.GRAY_DYE, "&fAlso freeze on Matrix alerts " + (mx ? "&aON" : "&7OFF"), "&7Matrix flags go to staff either way", "", "&eClick &7to switch"), c -> {
+            if (!canEdit(v)) return;
+            if (mx) fc.remove("matrix");
+            else fc.add("matrix");
+            cf.set("freeze.checks", fc);
+            saved(v, "freeze.checks " + fc);
+            drawSettings(p);
+        });
+        // ---- row 2: ghost + lure
+        p.set(19, item(Material.PHANTOM_MEMBRANE, "&f&lGhost watcher", List.of("&7" + (g.ghost == null ? "needs packetevents" : g.ghost.status())), true), null);
+        toggle(p, 20, "ghost.enabled", "Ghost watcher", Material.ENDER_EYE, "Invisible watcher behind fighters");
+        String w = cf.getString("ghost.watch", "fighters");
+        List<String> ws = List.of("fighters", "suspects", "off");
+        p.set(21, item(Material.SPYGLASS, "&fWho gets a ghost: &e" + w, List.of("&7fighters = everyone in a PvP fight", "&7suspects = fighters with combat flags", "&7off = only /guard ghost", "", "&eClick &7to change"), false), c -> {
+            if (!canEdit(v)) return;
+            cf.set("ghost.watch", ws.get((ws.indexOf(w) + 1) % ws.size()));
+            saved(v, "ghost.watch");
+            drawSettings(p);
+        });
+        number(p, 22, "ghost.max-ghosts", "Most ghosts at once", Material.SOUL_LANTERN, 10, 1, 500, true);
+        number(p, 23, "ghost.distance", "Ghost distance (blocks)", Material.LEAD, 0.2, 1.2, 4, false);
+        number(p, 24, "ghost.burst-hits", "Facing hits for a burst", Material.IRON_SWORD, 1, 2, 20, true);
+        number(p, 25, "ghost.lure-angle", "Lure angle (°)", Material.TARGET, 5, 15, 80, true);
+        // ---- row 3: alerts + lag
+        p.set(28, item(Material.BELL, "&f&lAlerts", List.of("&7How staff hear about flags"), true), null);
+        toggle(p, 29, "alerts.sound", "Alert sound", Material.NOTE_BLOCK, "A soft ding with each alert");
+        toggle(p, 30, "alerts.buttons", "Alert buttons", Material.STONE_BUTTON, "[TP] [Replay] [Lookup] on alerts");
+        number(p, 31, "alerts.cooldown-seconds", "Same alert again after (s)", Material.CLOCK, 1, 0, 120, true);
+        toggle(p, 32, "matrix.read-console", "Read Matrix alerts", Material.OBSERVER, "Matrix flags join the history");
+        number(p, 33, "lag.min-tps", "Pause checks under TPS", Material.REDSTONE, 0.5, 10, 20, false);
+        number(p, 34, "lag.max-ping", "Skip combat checks over ping", Material.COMPASS, 25, 100, 2000, true);
+        // ---- row 4: misc
+        toggle(p, 38, "debug-console", "Debug lines in console", Material.COMMAND_BLOCK, "For testing; noisy");
+        p.set(40, item(Material.WRITABLE_BOOK, "&fReload config.yml", "&7After editing the file by hand", "", "&eClick"), c -> {
+            if (!canEdit(v)) return;
+            v.performCommand("guard reload");
+            click(v);
+            drawSettings(p);
+        });
+        String dc = cf.getString("discord.channel", "");
+        p.set(42, item(Material.AMETHYST_SHARD, "&fDiscord alerts: " + (dc == null || dc.isBlank() ? "&7off" : "&a" + dc), "&7Set discord.channel in config.yml", "&7(a DiscordSRV channel name)"), null);
+    }
+
+    private void toggle(Page p, int slot, String path, String name, Material icon, String what) {
+        Player v = p.viewer;
+        boolean b = g.getConfig().getBoolean(path, true);
+        p.set(slot, item(b ? icon : Material.GRAY_DYE, "&f" + name + " " + (b ? "&aON" : "&cOFF"), List.of("&7" + what, "&8" + path, "", "&eClick &7to switch"), b), c -> {
+            if (!canEdit(v)) return;
+            g.getConfig().set(path, !b);
+            saved(v, path + " = " + !b);
+            if (p.live != null) p.live.run();
+        });
+    }
+
+    private void number(Page p, int slot, String path, String name, Material icon, double step, double min, double max, boolean whole) {
+        Player v = p.viewer;
+        double cur = g.getConfig().getDouble(path);
+        p.set(slot, item(icon, "&f" + name + " &e" + f1(cur), List.of("&8" + path, "", "&eLeft &7+" + f1(step) + "   &eRight &7-" + f1(step), "&eShift &7x5"), false), c -> {
+            if (!canEdit(v)) return;
+            double s = step * (c.isShiftClick() ? 5 : 1) * (c.isRightClick() ? -1 : 1);
+            double nv = Math.max(min, Math.min(max, Math.round((cur + s) * 1000) / 1000.0));
+            g.getConfig().set(path, whole ? (Object) (long) Math.round(nv) : (Object) nv);
+            saved(v, path + " = " + f1(nv));
+            if (p.live != null) p.live.run();
+        });
+    }
+
+    // ================================================================ ban wave
+
+    private void wave(Player v) {
+        Page p = new Page(v, "Ban wave");
+        p.live = () -> drawWave(p);
+        drawWave(p);
+        v.openInventory(p.inv);
+        click(v);
+    }
+
+    private void drawWave(Page p) {
+        Player v = p.viewer;
+        p.clear();
+        frame(p, "the control center", () -> home(v));
+        var q = g.waveQueue();
+        int[] inner = innerSlots();
+        int k = 0;
+        if (q == null || q.getKeys(false).isEmpty())
+            p.set(22, item(Material.LIME_STAINED_GLASS_PANE, "&aThe wave is empty", "&7Queue someone from their page,", "&7or &f/guard wave add <player> [reason]"), null);
+        else for (String key : q.getKeys(false)) {
+            if (k >= inner.length) break;
+            String name = q.getString(key + ".name", key);
+            var off = Bukkit.getOfflinePlayerIfCached(name);
+            List<String> lore = List.of("&7Reason &f" + q.getString(key + ".reason", "?"), "&7Queued by &f" + q.getString(key + ".by", "?"),
+                    "&8" + HM.format(Instant.ofEpochMilli(q.getLong(key + ".at"))) + " ET", "", "&eShift-click &7to take them off");
+            ItemStack it = off != null ? head(name, off.getUniqueId(), "&c" + name, lore) : item(Material.SKELETON_SKULL, "&c" + name, lore, false);
+            p.set(inner[k++], it, c -> {
+                if (!c.isShiftClick()) return;
+                run(v, "guard wave remove " + name, p);
+            });
+        }
+        int n = q == null ? 0 : q.getKeys(false).size();
+        p.set(53, item(Material.TNT, "&4&lRun the wave", List.of("&7Bans all " + n + " with:", "&8" + g.getConfig().getString("wave.command"), "&7Owner/admins only.", "", "&eShift-click &7twice to run"), false), c -> {
+            if (!c.isShiftClick() || !canEdit(v)) return;
+            if (!armed.remove(v.getUniqueId())) {
+                armed.add(v.getUniqueId());
+                v.sendMessage(Alerts.c("&4&lEvadeAC &8» &7Shift-click &fRun the wave &7again within 10 s to ban all " + n + "."));
+                Bukkit.getScheduler().runTaskLater(g, () -> armed.remove(v.getUniqueId()), 200L);
+                return;
+            }
+            v.closeInventory();
+            v.performCommand("guard wave run confirm");
+        });
+    }
+
+    private final Set<UUID> armed = new HashSet<>();
+
+    // ================================================================ plumbing
+
+    private void refresh() {
+        for (Player v : Bukkit.getOnlinePlayers()) {
+            if (v.getOpenInventory().getTopInventory().getHolder() instanceof Page p && p.live != null) p.live.run();
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST)
+    public void onClick(InventoryClickEvent e) {
+        if (!(e.getView().getTopInventory().getHolder() instanceof Page p)) return;
+        e.setCancelled(true);
+        if (e.getClickedInventory() != p.inv || !(e.getWhoClicked() instanceof Player v) || v != p.viewer) return;
+        if (!EvadeGuard.staff(v)) {
+            v.closeInventory();
+            return;
+        }
+        var a = p.act.get(e.getRawSlot());
+        if (a != null) a.accept(e.getClick());
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST)
+    public void onDrag(InventoryDragEvent e) {
+        if (e.getView().getTopInventory().getHolder() instanceof Page) e.setCancelled(true);
+    }
+
+    @EventHandler
+    public void onClose(InventoryCloseEvent e) {
+        armed.remove(e.getPlayer().getUniqueId());
+    }
+
+    void closeAll() {
+        for (Player v : Bukkit.getOnlinePlayers())
+            if (v.getOpenInventory().getTopInventory().getHolder() instanceof Page) v.closeInventory();
+    }
+}

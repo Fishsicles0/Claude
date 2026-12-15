@@ -1,0 +1,141 @@
+EvadeAC 1.1.0 bot tests, local Paper 1.21.11 rig, Dec 15 2026 (times ET)
+
+== ck.out
+RandClick clicks 474
+DoubleClick clicks 494
+Human clicks 453
+
+== kb.out
+
+== tr.out
+TrigBot attacks 15
+Spammer hits 19 air swings 295
+
+== aim.out
+HandAim ticks spent aiming at a non-Victim (lure) 0
+AimBot ticks spent aiming at a non-Victim (lure) 147
+
+== scaffold.out
+
+== inv.out
+chest block chest
+chest block chest
+chest block chest
+chest block chest
+chest block chest
+chest block chest
+
+== totem.out
+HandTotem pops 3
+AutoTotem pops 3
+
+== bait.out
+Miner dug 38 diamonds seen 3
+XRay reached a diamond at (10095, -52, 10)
+XRay dug 77 diamonds seen 4
+
+== fz3.out
+frozen after 2493 ms [
+  "EvadeAC » You're frozen for 5 s while staff take a look (Aim (hit without looking)). You can't be hurt meanwhile. Logging out now kills you and bans you for 7 days."
+]
+while frozen: moved 0.03 blocks; health 20 -> 20
+after the freeze: moved 8.42 blocks in 1.5 s
+round 2 frozen true
+Cheater KICK "{\"translate\":\"multiplayer.disconnect.banned.reason\",\"with\":[\"7d EvadeAC: logged out while frozen (Aim (hit without looking))\"]}"
+
+== flag log lines for the new checks
+2026-12-15T02:35:10 S31 kbverify vl=13.0 rose 0% of the upward knockback (0.00 of 0.28), ping-timed
+2026-12-15T02:35:11 S15 kbverify vl=8.0 rose 0% of the upward knockback (0.00 of 0.36), ping-timed
+2026-12-15T02:35:11 S3 kbverify vl=10.0 rose 0% of the upward knockback (0.00 of 0.31), ping-timed
+2026-12-15T02:35:11 S18 kbverify vl=11.0 rose 0% of the upward knockback (0.00 of 0.36), ping-timed
+2026-12-15T02:35:14 S32 kbverify vl=9.0 rose 0% of the upward knockback (0.00 of 0.36), ping-timed
+2026-12-15T02:35:15 S27 kbverify vl=9.0 rose 0% of the upward knockback (0.00 of 0.28), ping-timed
+2026-12-15T02:35:17 S16 kbverify vl=12.0 rose 0% of the upward knockback (0.00 of 0.36), ping-timed
+2026-12-15T02:35:17 S15 kbverify vl=9.0 moved 12% of the knockback the tick after it arrived (0.08 of 0.40 blocks), ping-timed
+2026-12-15T02:35:19 S29 kbverify vl=9.0 moved 3% of the knockback the tick after it arrived (0.02 of 0.39 blocks), ping-timed
+2026-12-15T02:35:21 S31 kbverify vl=14.0 rose 0% of the upward knockback (0.00 of 0.28), ping-timed
+2026-12-15T02:35:23 S17 ghost vl=1.0 hit the invisible watcher behind their back (158° from where they looked, 2.3 blocks; 1 this fight)
+2026-12-15T02:35:23 S32 kbverify vl=10.0 rose 0% of the upward knockback (0.00 of 0.36), ping-timed
+2026-12-15T02:35:23 S17 ghost vl=2.0 hit the invisible watcher behind their back (160° from where they looked, 2.2 blocks; 2 this fight)
+2026-12-15T02:35:25 S7 kbverify vl=6.0 rose 0% of the upward knockback (0.00 of 0.36), ping-timed
+2026-12-15T02:35:29 S16 kbverify vl=13.0 moved -6% of the knockback the tick after it arrived (0.03 of 0.41 blocks), ping-timed
+2026-12-15T02:35:30 S19 kbverify vl=13.0 moved 0% of the knockback the tick after it arrived (0.00 of 0.40 blocks), ping-timed
+2026-12-15T02:35:30 S27 kbverify vl=10.0 rose 0% of the upward knockback (0.00 of 0.36), ping-timed
+2026-12-15T02:35:31 S7 kbverify vl=7.0 moved 0% of the knockback the tick after it arrived (0.00 of 0.40 blocks), ping-timed
+2026-12-15T02:35:31 S3 kbverify vl=11.0 rose 0% of the upward knockback (0.00 of 0.28), ping-timed
+2026-12-15T02:35:33 S14 kbverify vl=9.0 rose 0% of the upward knockback (0.00 of 0.28), ping-timed
+2026-12-15T02:35:33 S15 kbverify vl=10.0 moved 7% of the knockback the tick after it arrived (0.10 of 0.37 blocks), ping-timed
+2026-12-15T02:35:34 S29 kbverify vl=10.0 rose 0% of the upward knockback (0.00 of 0.40), ping-timed
+2026-12-15T02:35:36 S19 kbverify vl=14.0 moved 17% of the knockback the tick after it arrived (0.10 of 0.40 blocks), ping-timed
+2026-12-15T02:35:37 S27 kbverify vl=11.0 rose 0% of the upward knockback (0.00 of 0.36), ping-timed
+2026-12-15T02:35:37 S7 kbverify vl=8.0 moved 18% of the knockback the tick after it arrived (0.08 of 0.40 blocks), ping-timed
+2026-12-15T02:35:40 S3 kbverify vl=12.0 rose 0% of the upward knockback (0.00 of 0.28), ping-timed
+2026-12-15T02:35:41 S16 kbverify vl=14.0 rose 0% of the upward knockback (0.00 of 0.40), ping-timed
+2026-12-15T02:40:01 Staffer kbverify vl=1.0 rose 0% of the upward knockback (0.00 of 0.28), ping-timed
+2026-12-15T02:40:01 Flagged kbverify vl=1.0 rose 0% of the upward knockback (0.00 of 0.28), ping-timed
+2026-12-15T02:40:03 Staffer kbverify vl=2.0 rose 0% of the upward knockback (0.00 of 0.28), ping-timed
+2026-12-15T02:40:05 Flagged kbverify vl=2.0 rose 0% of the upward knockback (0.00 of 0.28), ping-timed
+2026-12-15T02:40:05 Staffer kbverify vl=3.0 rose 0% of the upward knockback (0.00 of 0.28), ping-timed
+2026-12-15T02:40:07 Flagged kbverify vl=3.0 rose 0% of the upward knockback (0.00 of 0.28), ping-timed
+2026-12-15T02:40:08 Staffer kbverify vl=4.0 rose 0% of the upward knockback (0.00 of 0.28), ping-timed
+2026-12-15T02:40:10 Staffer kbverify vl=5.0 rose 0% of the upward knockback (0.00 of 0.28), ping-timed
+2026-12-15T02:40:12 Staffer kbverify vl=6.0 rose 0% of the upward knockback (0.00 of 0.28), ping-timed
+2026-12-15T02:40:13 Staffer kbverify vl=7.0 rose 0% of the upward knockback (0.00 of 0.28), ping-timed
+2026-12-15T02:40:15 Staffer kbverify vl=8.0 rose 0% of the upward knockback (0.00 of 0.28), ping-timed
+2026-12-15T02:40:15 Flagged kbverify vl=4.0 rose 0% of the upward knockback (0.00 of 0.28), ping-timed
+2026-12-15T02:40:16 Staffer kbverify vl=9.0 rose 0% of the upward knockback (0.00 of 0.28), ping-timed
+2026-12-15T02:40:18 Staffer kbverify vl=10.0 rose 0% of the upward knockback (0.00 of 0.28), ping-timed
+2026-12-15T02:41:39 Staffer kbverify vl=1.0 rose 0% of the upward knockback (0.00 of 0.28), ping-timed
+2026-12-15T02:41:41 Staffer kbverify vl=2.0 rose 0% of the upward knockback (0.00 of 0.28), ping-timed
+2026-12-15T02:41:41 Flagged kbverify vl=1.0 rose 0% of the upward knockback (0.00 of 0.28), ping-timed
+2026-12-15T02:41:42 Staffer kbverify vl=3.0 rose 0% of the upward knockback (0.00 of 0.28), ping-timed
+2026-12-15T02:41:44 Staffer kbverify vl=4.0 rose 0% of the upward knockback (0.00 of 0.28), ping-timed
+2026-12-15T02:41:45 Staffer kbverify vl=5.0 rose 0% of the upward knockback (0.00 of 0.28), ping-timed
+2026-12-15T02:41:47 Staffer kbverify vl=6.0 rose 0% of the upward knockback (0.00 of 0.28), ping-timed
+2026-12-15T02:41:48 Staffer kbverify vl=7.0 rose 0% of the upward knockback (0.00 of 0.28), ping-timed
+2026-12-15T02:41:50 Staffer kbverify vl=8.0 rose 0% of the upward knockback (0.00 of 0.28), ping-timed
+2026-12-15T02:41:51 Staffer kbverify vl=9.0 rose 0% of the upward knockback (0.00 of 0.28), ping-timed
+2026-12-15T02:41:53 Staffer kbverify vl=10.0 rose 0% of the upward knockback (0.00 of 0.28), ping-timed
+2026-12-15T02:41:53 Flagged kbverify vl=2.0 rose 0% of the upward knockback (0.00 of 0.28), ping-timed
+2026-12-15T02:41:54 Staffer kbverify vl=11.0 rose 0% of the upward knockback (0.00 of 0.28), ping-timed
+2026-12-15T02:41:56 Staffer kbverify vl=12.0 rose 0% of the upward knockback (0.00 of 0.28), ping-timed
+2026-12-15T02:41:57 Staffer kbverify vl=13.0 rose 0% of the upward knockback (0.00 of 0.28), ping-timed
+2026-12-15T02:42:16 Staffer kbverify vl=1.0 rose 0% of the upward knockback (0.00 of 0.28), ping-timed
+2026-12-15T02:42:31 Staffer kbverify vl=1.0 rose 0% of the upward knockback (0.00 of 0.28), ping-timed
+2026-12-15T02:43:49 Watcher kbverify vl=1.0 moved 0% of the knockback the tick after it arrived (0.00 of 0.40 blocks), ping-timed
+2026-12-15T02:46:35 Watcher kbverify vl=1.0 moved 0% of the knockback the tick after it arrived (0.00 of 0.40 blocks), ping-timed
+
+== freezes.log
+2026-12-15T02:35:37 ET S27 | Velocity (ping-timed) | frozen 5 s | rose 0% of the upward knockback (0.00 of 0.36), ping-timed
+2026-12-15T02:35:37 ET S7 | Velocity (ping-timed) | frozen 5 s | moved 18% of the knockback the tick after it arrived (0.08 of 0.40 blocks), ping-timed
+2026-12-15T02:35:38 ET S14 | Velocity (ping-timed) | released after the freeze | rose 0% of the upward knockback (0.00 of 0.28), ping-timed
+2026-12-15T02:35:38 ET S15 | Velocity (ping-timed) | released after the freeze | moved 7% of the knockback the tick after it arrived (0.10 of 0.37 blocks), ping-timed
+2026-12-15T02:35:40 ET S29 | Velocity (ping-timed) | released after the freeze | rose 0% of the upward knockback (0.00 of 0.40), ping-timed
+2026-12-15T02:35:40 ET S3 | Velocity (ping-timed) | frozen 5 s | rose 0% of the upward knockback (0.00 of 0.28), ping-timed
+2026-12-15T02:35:41 ET S16 | Velocity (ping-timed) | frozen 5 s | rose 0% of the upward knockback (0.00 of 0.40), ping-timed
+2026-12-15T02:35:41 ET S19 | Velocity (ping-timed) | released after the freeze | moved 17% of the knockback the tick after it arrived (0.10 of 0.40 blocks), ping-timed
+2026-12-15T02:35:42 ET S27 | Velocity (ping-timed) | released after the freeze | rose 0% of the upward knockback (0.00 of 0.36), ping-timed
+2026-12-15T02:35:42 ET S3 | Velocity (ping-timed) | left (erroneous_state) while frozen -> killed + ran: ban {player} 1d EvadeAC: logged out while frozen ({check}) | rose 0% of the upward knockback (0.00 of 0.28), ping-timed
+2026-12-15T02:35:42 ET S7 | Velocity (ping-timed) | left (erroneous_state) while frozen -> killed + ran: ban {player} 1d EvadeAC: logged out while frozen ({check}) | moved 18% of the knockback the tick after it arrived (0.08 of 0.40 blocks), ping-timed
+2026-12-15T02:35:42 ET S16 | Velocity (ping-timed) | left (erroneous_state) while frozen -> killed + ran: ban {player} 1d EvadeAC: logged out while frozen ({check}) | rose 0% of the upward knockback (0.00 of 0.40), ping-timed
+2026-12-15T02:40:07 ET Flagged | Velocity (ping-timed) | frozen 5 s | rose 0% of the upward knockback (0.00 of 0.28), ping-timed
+2026-12-15T02:40:13 ET Flagged | Velocity (ping-timed) | released after the freeze | rose 0% of the upward knockback (0.00 of 0.28), ping-timed
+2026-12-15T02:40:15 ET Flagged | Velocity (ping-timed) | frozen 5 s | rose 0% of the upward knockback (0.00 of 0.28), ping-timed
+2026-12-15T02:40:19 ET Flagged | Velocity (ping-timed) | logged out while frozen -> killed + ran: ban {player} 3d EvadeAC: logged out while frozen ({check}) | rose 0% of the upward knockback (0.00 of 0.28), ping-timed
+2026-12-15T02:41:41 ET Flagged | Velocity | frozen 5 s | took 0% of knockback (moved 0.00 of 0.50)
+2026-12-15T02:41:46 ET Flagged | Velocity | released after the freeze | took 0% of knockback (moved 0.00 of 0.50)
+2026-12-15T02:41:47 ET Flagged | Velocity | frozen 6 s | took 0% of knockback (moved 0.00 of 0.71)
+2026-12-15T02:41:53 ET Flagged | Velocity | released after the freeze | took 0% of knockback (moved 0.00 of 0.71)
+2026-12-15T02:41:54 ET Flagged | Velocity | frozen 5 s | took 0% of knockback (moved 0.00 of 0.52)
+2026-12-15T02:41:58 ET Flagged | Velocity | left (erroneous_state) while frozen -> killed + ran: ban {player} 7d EvadeAC: logged out while frozen ({check}) | took 0% of knockback (moved 0.00 of 0.52)
+2026-12-15T02:43:50 ET Cheater | Aim (hit without looking) | frozen 5 s | hit Watcher while looking 129° away
+2026-12-15T02:43:55 ET Cheater | Aim (hit without looking) | released after the freeze | hit Watcher while looking 129° away
+2026-12-15T02:44:05 ET Cheater | Aim (hit without looking) | frozen 5 s | hit Watcher while looking 129° away
+2026-12-15T02:44:06 ET Cheater | Aim (hit without looking) | logged out while frozen -> killed + ran: ban {player} 7d EvadeAC: logged out while frozen ({check}) | hit Watcher while looking 129° away
+2026-12-15T02:46:36 ET Cheater | Aim (hit without looking) | frozen 5 s | hit Watcher while looking 129° away
+2026-12-15T02:46:41 ET Cheater | Aim (hit without looking) | released after the freeze | hit Watcher while looking 129° away
+2026-12-15T02:46:52 ET Cheater | Aim (hit without looking) | frozen 5 s | hit Watcher while looking 129° away
+2026-12-15T02:46:53 ET Cheater | Aim (hit without looking) | logged out while frozen -> killed + ran: ban {player} 7d EvadeAC: logged out while frozen ({check}) | hit Watcher while looking 129° away
+
+== 40-bot stress, /mspt every 18 s (avg/min/max for 5 s, 10 s, 1 min)
+25.6/13.2/63.3 | 17.6/10.6/53.2 | 15.7/10.1/37.6 | 15.4/9.5/35.3 | 13.7/9.4/24.4 | 12.1/9.3/25.8 (ms per tick; 50 = TPS limit; debug console logging was on)

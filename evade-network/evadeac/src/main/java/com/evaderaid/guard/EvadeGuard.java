@@ -38,13 +38,18 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
     Alerts alerts;
     Checks checks;
     private PacketHook packets;
+    Ghost ghost;
+    Freeze freeze;
+    Deep deep;
+    Panel panel;
     private MatrixBridge matrix;
     private File waveFile;
     private YamlConfiguration wave;
     private volatile boolean lagging;
 
     private static final List<String> CHECKS = List.of("reach", "aim", "multiaura", "wallhit", "criticals", "clicks", "speed", "fly",
-            "groundspoof", "velocity", "timer", "fastbreak", "nuker", "fastplace", "scaffold", "cheststeal");
+            "groundspoof", "velocity", "timer", "fastbreak", "nuker", "fastplace", "scaffold", "cheststeal", "ghost",
+            "triggerbot", "aimassist", "kbverify", "inventorymove", "autototem", "baitore");
 
     @Override
     public void onEnable() {
@@ -69,6 +74,12 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
         }
         getServer().getPluginManager().registerEvents(this, this);
         getServer().getPluginManager().registerEvents(checks, this);
+        deep = new Deep(this);
+        getServer().getPluginManager().registerEvents(deep, this);
+        freeze = new Freeze(this);
+        panel = new Panel(this);
+        getServer().getPluginManager().registerEvents(panel, this);
+        getServer().getPluginManager().registerEvents(freeze, this);
         waveFile = new File(getDataFolder(), "wave.yml");
         wave = YamlConfiguration.loadConfiguration(waveFile);
         for (Player p : Bukkit.getOnlinePlayers()) add(p);
@@ -80,7 +91,7 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
             cmd.setExecutor(this);
             cmd.setTabCompleter(this);
         }
-        getLogger().info("EvadeAC " + getPluginMeta().getVersion() + " on: " + CHECKS.size() + " EvadeGuard checks + " + (review != null ? "4 EvadeAC review checks" : "no review engine") + ", alerts only (no setbacks), packetevents "
+        getLogger().info("EvadeAC " + getPluginMeta().getVersion() + " on: " + CHECKS.size() + " EvadeGuard checks + " + (review != null ? "4 EvadeAC review checks" : "no review engine") + ", alerts + " + getConfig().getLong("freeze.seconds", 5) + " s freeze on detection (never bans by itself), packetevents "
                 + (packets != null ? "on" : "off") + ", Matrix console bridge " + (matrix != null ? "on" : "off") + ".");
     }
 
@@ -114,6 +125,7 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
         if (Bukkit.getPluginManager().isPluginEnabled("packetevents")) {
             try {
                 packets = PacketHook.register(this);
+                if (getConfig().getBoolean("ghost.enabled", true)) ghost = Ghost.register(this);
             } catch (Throwable t) {
                 getLogger().warning("packetevents hook failed (click timing and timer check off): " + t);
             }
@@ -129,7 +141,10 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
 
     @Override
     public void onDisable() {
+        if (panel != null) panel.closeAll();
+        if (freeze != null) freeze.clear();
         if (review != null) review.onDisable();
+        if (ghost != null) ghost.unregister();
         if (packets != null) packets.unregister();
         if (matrix != null) matrix.detach();
         if (alerts != null) alerts.flush();
@@ -170,6 +185,8 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
     public void onQuit(PlayerQuitEvent e) {
         data.remove(e.getPlayer().getUniqueId());
         alerts.muted.remove(e.getPlayer().getUniqueId());
+        if (ghost != null) ghost.forget(e.getPlayer().getUniqueId());
+        if (deep != null) deep.forget(e.getPlayer().getUniqueId());
     }
 
     private void tick() {
@@ -190,11 +207,33 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
         return s.hasPermission("evadeguard.staff") || s.hasPermission("evadehcf.admin");
     }
 
+    boolean lagging() {
+        return lagging;
+    }
+
+    boolean packetsOn() {
+        return packets != null;
+    }
+
+    boolean matrixOn() {
+        return matrix != null;
+    }
+
+    org.bukkit.configuration.ConfigurationSection waveQueue() {
+        return wave.getConfigurationSection("queue");
+    }
+
+    int waveSize() {
+        var q = waveQueue();
+        return q == null ? 0 : q.getKeys(false).size();
+    }
+
     /** True if this check should not run for this player right now. */
     boolean skip(Player p, PData d, String check) {
         if (!getConfig().getBoolean("checks." + check + ".enabled", true)) return true;
         if (lagging || p.hasPermission("evadeguard.bypass")) return true;
         if (p.getGameMode() == GameMode.CREATIVE || p.getGameMode() == GameMode.SPECTATOR) return true;
+        if (freeze != null && freeze.isFrozen(d.id)) return true;
         return common(d, check);
     }
 
@@ -206,6 +245,7 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
 
     private boolean common(PData d, String check) {
         if (d.exemptUntil > System.currentTimeMillis()) return true;
+        if (freeze != null && freeze.isFrozen(d.id)) return true;
         for (String n : getConfig().getStringList("exempt." + check)) if (n.equalsIgnoreCase(d.name)) return true;
         return d.bedrock && getConfig().getStringList("bedrock.skip").contains(check);
     }
@@ -240,6 +280,10 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
             return true;
         }
         if (!staff(s)) return deny(s);
+        if ((a.length == 0 || sub.equals("menu") || sub.equals("gui")) && s instanceof Player pl) {
+            panel.home(pl);
+            return true;
+        }
         switch (sub) {
             case "alerts" -> {
                 if (!(s instanceof Player p)) return true;
@@ -295,6 +339,46 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
                 msg(s, t.getName() + (d.exemptUntil == 0 ? " is checked again." : " isn't checked for " + a[2] + " min."));
             }
             case "wave" -> wave(s, a, admin);
+            case "ghost" -> {
+                if (ghost == null) {
+                    msg(s, "The ghost watcher needs packetevents and ghost.enabled: true.");
+                    return true;
+                }
+                if (a.length < 2) {
+                    msg(s, "Ghost watcher: " + ghost.status() + ". &f/guard ghost <player> [seconds|off]");
+                    return true;
+                }
+                Player t = Bukkit.getPlayerExact(a[1]);
+                if (t == null) {
+                    msg(s, "Not online.");
+                    return true;
+                }
+                if (a.length > 2 && a[2].equalsIgnoreCase("off")) {
+                    ghost.stop(t);
+                    msg(s, "Stopped watching &f" + t.getName() + "&7.");
+                    return true;
+                }
+                long secs = 120;
+                try {
+                    if (a.length > 2) secs = Math.max(5, Math.min(1800, Long.parseLong(a[2])));
+                } catch (NumberFormatException ignored) {
+                }
+                ghost.stop(t);
+                var gh = ghost.start(t, secs * 1000L);
+                gh.forced = true;
+                msg(s, "A ghost is watching &f" + t.getName() + " &7for " + secs + " s. Any hit on it shows up as &cGhost (kill aura)&7.");
+            }
+            case "freeze", "unfreeze", "freezes" -> freezeCmd(s, sub, a);
+            case "lure" -> {
+                Player t = a.length > 1 ? Bukkit.getPlayerExact(a[1]) : null;
+                if (t == null || ghost == null) {
+                    msg(s, "Use &f/guard lure <player> &7(online, packetevents needed). Puts an invisible lure 35° to their side for 2.5 s; aim assist gets pulled onto it.");
+                    return true;
+                }
+                PData td = data(t);
+                if (td != null) td.aimWhy = "staff test by " + s.getName();
+                msg(s, ghost.lure(t, getConfig().getLong("checks.aimassist.lure-ms", 2500)) != null ? "Lure sent to &f" + t.getName() + "&7. The result shows in &f/guard debug " + t.getName() + "&7, and as an alert if their aim was pulled." : t.getName() + " already has a lure out.");
+            }
             case "reload" -> {
                 if (!admin) return deny(s);
                 reloadConfig();
@@ -306,8 +390,13 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
                 msg(s, "Config reloaded.");
             }
             default -> {
+                msg(s, "&f/guard &8- &7the EvadeAC control center (menu)");
                 msg(s, "&f/guard alerts &8- &7turn your alerts on/off");
                 msg(s, "&f/guard info <player> &8- &7their flags and violation levels");
+                msg(s, "&f/guard ghost <player> [seconds|off] &8- &7send an invisible watcher after someone");
+                msg(s, "&f/guard freeze|unfreeze <player> &8- &7anti-cheat freeze by hand / let them go");
+                msg(s, "&f/guard freezes &8- &7the last freezes and what happened");
+                msg(s, "&f/guard lure <player> &8- &7test someone for aim assist with an invisible lure");
                 msg(s, "&f/guard top &8- &7most flagged players online");
                 msg(s, "&f/guard status &8- &7what's on, server lag, flags today");
                 msg(s, "&f/guard debug <player> &8- &7watch every check result live");
@@ -381,7 +470,7 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
 
     private void status(CommandSender s) {
         double tps = Bukkit.getTPS()[0];
-        msg(s, "&fEvadeGuard " + getPluginMeta().getVersion() + " &7(alerts only, Matrix stays in charge of stopping cheats)");
+        msg(s, "&fEvadeAC " + getPluginMeta().getVersion() + " &7(alerts + a " + getConfig().getLong("freeze.seconds", 5) + " s freeze on detection; never bans by itself. Matrix still stops cheats.)");
         StringBuilder on = new StringBuilder(), off = new StringBuilder();
         for (String ch : CHECKS) (getConfig().getBoolean("checks." + ch + ".enabled", true) ? on : off).append(Alerts.nice(ch)).append(", ");
         msg(s, "On: &a" + (on.length() > 0 ? on.substring(0, on.length() - 2) : "none"));
@@ -467,11 +556,45 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
     @Override
     public List<String> onTabComplete(CommandSender s, Command cmd, String label, String[] a) {
         if (!staff(s)) return List.of();
-        if (a.length == 1) return filter(List.of("alerts", "info", "top", "status", "debug", "exempt", "wave", "reload"), a[0]);
+        if (a.length == 1) return filter(List.of("alerts", "info", "top", "status", "debug", "exempt", "wave", "ghost", "freeze", "unfreeze", "freezes", "lure", "menu", "reload"), a[0]);
         if (a.length == 2 && a[0].equalsIgnoreCase("wave")) return filter(List.of("add", "remove", "list", "run"), a[1]);
         List<String> names = new ArrayList<>();
         for (Player p : Bukkit.getOnlinePlayers()) names.add(p.getName());
         return filter(names, a[a.length - 1]);
+    }
+
+    private void freezeCmd(CommandSender s, String sub, String[] a) {
+        if (sub.equals("freezes")) {
+            if (freeze.recent.isEmpty()) {
+                msg(s, "No freezes since the restart. Full log: plugins/EvadeAC/freezes.log");
+                return;
+            }
+            var fmt = java.time.format.DateTimeFormatter.ofPattern("HH:mm");
+            List<Freeze.Entry> l = new ArrayList<>(freeze.recent);
+            for (int i = Math.max(0, l.size() - 10); i < l.size(); i++) {
+                var x = l.get(i);
+                msg(s, "&8" + java.time.Instant.ofEpochMilli(x.at()).atZone(Alerts.ZONE).format(fmt) + " &f" + x.name() + " &7" + x.check() + " &8- &7" + x.outcome());
+            }
+            return;
+        }
+        if (a.length < 2) {
+            msg(s, "Use &f/guard " + sub + " <player>");
+            return;
+        }
+        Player t = Bukkit.getPlayerExact(a[1]);
+        if (t == null) {
+            msg(s, "Not online.");
+            return;
+        }
+        if (sub.equals("unfreeze")) {
+            msg(s, freeze.release(t, s.getName()) ? "Let &f" + t.getName() + " &7go." : t.getName() + " isn't frozen.");
+            return;
+        }
+        if (freeze.isFrozen(t.getUniqueId())) {
+            msg(s, t.getName() + " is already frozen.");
+            return;
+        }
+        freeze.freeze(t, "manual", "frozen by " + s.getName(), getConfig().getLong("freeze.seconds", 5) * 1000L, s.getName());
     }
 
     private static List<String> filter(List<String> l, String start) {

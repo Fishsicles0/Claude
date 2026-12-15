@@ -118,12 +118,14 @@ final class Checks implements Listener {
     public void onRespawn(PlayerRespawnEvent e) {
         PData d = g.data(e.getPlayer());
         if (d != null) d.respawnAt = System.currentTimeMillis();
+        if (g.ghost != null) g.ghost.stop(e.getPlayer());
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
     public void onWorld(PlayerChangedWorldEvent e) {
         PData d = g.data(e.getPlayer());
         if (d != null) d.worldAt = System.currentTimeMillis();
+        if (g.ghost != null) g.ghost.stop(e.getPlayer());
     }
 
     @EventHandler(priority = EventPriority.MONITOR)

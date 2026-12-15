@@ -1,5 +1,50 @@
 # Staff, anti-cheat and server tools (Evade Network, Dec 15 2026)
 
+## NEW: EvadeAC 1.1.0 (replaces 1.0.0)
+
+**EvadeAC-1.1.0.jar** goes in place of EvadeAC-1.0.0.jar (same plugin name, same folder, old config kept and new keys added). Source: evadeac-1.1.0-source.zip. Bot test log: tests/evadeac-1.1.0-bot-run.txt.
+
+### John's rule: it never bans by itself
+When any EvadeAC check alerts, the player is **frozen for 5 s**: they can't move (looking around is fine), can't be hurt, can't hit, shoot, place, break, eat, pearl or use commands (except msg, r, helpop, report). Staff get a FREEZE line at once with [Unfreeze] and a click to teleport.
+- **Logging out while frozen** = they die where they stand (items drop) and the console runs `ban {player} 1d EvadeAC: logged out while frozen (<check>)` (LibertyBans). Staff see "False alarm? /unban <name>".
+- Every freeze and its outcome goes to plugins/EvadeAC/freezes.log, `/guard freezes` and the Freezes page in the menu.
+- Same player isn't frozen again for 60 s (they still alert). Matrix alerts don't freeze unless you switch that on. Each check can be set to alert-only in the menu.
+- Server stop/restart doesn't count as a logout. Staff /tp on a frozen player still works.
+
+### New checks
+| Check | What it catches | Bot test |
+|---|---|---|
+| Ghost (kill aura) | An invisible fake player that only the fighter's own game knows about follows them, 2.2 blocks behind their back. Hands can't hit what's behind them; kill aura does. | Aura bots caught in 3 s; spinning spam-clicker clean |
+| Aim Assist (lure) | Aim stats only make someone a suspect: no mouse grid (GCD of pitch steps under the 0% sensitivity step), turning at one flat speed, pitch locked still over 90°+ turns, hits glued to the hitbox edge. Then an invisible, still lure appears 35° to their side for 2.5 s. Aim pulled onto it (and not onto a real player) twice = alert. | Aim-assist bot caught; normal aimer given 10 lures: 0 ticks locked on, clean |
+| Trigger Bot | Hits landing on the exact tick the target slides under the crosshair (60%+ of 10 hits) with almost no missed swings | Caught; aim + spam-click bot clean |
+| Clicks (new parts) | Random-number clickers (gap spread flat: kurtosis -1.45 to -0.95 over 120 clicks, no skew; people are above 0) and double-click macros (instant pairs) | Both caught; human-like clicker clean (kurtosis +0.1 to +6) |
+| Velocity (ping-timed) | A ping goes out right after each knockback packet. The client's first move after answering it is compared with the knockback: under 40% sideways, a steady share across light and heavy hits, or less upward push than sent. Walls, ceilings, jump resets, water, ladders, webs skipped. | 0% and steady-60% bots caught; full-knockback bot clean (36 hits) |
+| Scaffold (new part) | Looking 70°+ down only for the moment a bridge block is placed, 40° or less before and after (silent rotation) | Caught; normal bridger at 80° clean |
+| Inventory Move | Walking with a chest/container open (the server can't see someone's own inventory being open, so only containers) | Caught in under 1 s; standing with a chest open clean |
+| Auto Totem / Armour | New totem in the off hand, or armour on, within 150 ms of a pop/break (twice) | 44 ms caught; 455 ms clean |
+| X-Ray (bait ores) | While someone mines underground, fake diamond / deepslate diamond / ancient debris appears only in their game, sealed two blocks deep in stone, beside or behind them (never ahead). Tunnelling straight to 2 of them in 30 min = alert. The server keeps the real stone. | X-ray bot caught; normal tunneller passed 3 fakes, clean |
+
+### The new menu: /guard (also /ac)
+One control center, red/black Evade look, updates live every second:
+- **Home**: TPS, checks on, flags and freezes today, ghosts/lures/bait out; the 7 most flagged players online as heads; buttons for everything below. Links to John's /evadeac review queue (and his dashboard links back).
+- **Player page**: their flags as bars, last flags per check, and one-click Teleport, Send ghost (2 min), Aim-assist lure, Freeze / Unfreeze, Live debug, Exempt 10 min, Queue for ban wave (+ Lookup / Replay when EvadeHCF is on).
+- **Checks**: tabs Combat / Movement / World / Watchers. Left-click a check to turn it on/off; right-click for ALL its settings (every number with left +, right -, shift x5; switches; freeze on/off for that check; who is exempt).
+- **Settings**: freeze on/off, length, cooldown, kill on logout, ban length (off/1h/12h/1d/3d/7d), freeze on Matrix alerts; ghost on/off, who gets one, max, distance, burst hits, lure angle; alert sound/buttons/cooldown, Matrix bridge, lag limits, debug-to-console, reload.
+- **Recent flags**, **Freezes** (click a logout-ban to /unban a false alarm) and **Ban wave** (shift-click twice to run).
+- Staff can look at everything; only admins (evadeac.admin / evadeguard.admin / evadehcf.admin) can change settings. Every change saves to config.yml straight away (comments kept) and is logged in the console.
+
+### New commands
+`/guard` (menu), `/guard freeze|unfreeze <player>`, `/guard freezes`, `/guard lure <player>`, `/guard ghost <player> [seconds|off]`.
+
+### Cost
+40 bots fighting with every check, ghost and freeze on: 12-28 ms per tick, TPS 20 (limit is 50 ms). A ghost is one packet per tick to one player; no server entity.
+
+### Install
+Stop, swap EvadeAC-1.0.0.jar for EvadeAC-1.1.0.jar, start. Nothing else. Roll back by swapping back (the new config keys are ignored by 1.0.0).
+Known limits: bots ignore knockback so they all flag Velocity in tests; real players don't. jxmp stays exempt from Clicks and Trigger Bot (his own auto clicker). The kurtosis click check needs 120 clicks, so short fights don't trigger it.
+
+---
+
 Two pieces. Both were tested on a local Paper 1.21.11 rig with mineflayer bots. Nothing here touched the live server.
 
 1. **EvadeAC-1.0.0.jar**: one anti-cheat plugin that merges John's EvadeAC 0.1.2 with our EvadeGuard. It only alerts. It never sets players back, cancels hits or kicks, so it runs next to Matrix (Matrix stays on and stays in charge).
@@ -108,13 +153,13 @@ StaffPlus, StaffMode, Punish, Sidebar, PlayerSettings, ChatGuardPlus, EvadePapi 
 # config.yml -> header-footer.designs.default
       header:
         - "&c&lEVADE &f&lNETWORK"
-        - "&7play.evadeclient.com"
+        - "&7play.evadenetwork.com"
         - ""
       footer:
         - ""
         - "&c&lHCF &f%evade_online_hcf%  &8|  &b&lKitPvP &f%evade_online_kitpvp%  &8|  &7Hub &f%evade_online_hub%"
         - "&7TPS %evade_tps%  &8|  &7Your ping %evade_ping% ms"
-        - "&8evadeclient.com  &8|  &7/discord"
+        - "&8play.evadenetwork.com  &8|  &7/discord"
 # groups.yml -> _DEFAULT_ (keep the rank prefix in front if live uses it)
   tabprefix: "%luckperms-prefix%%rel_evade_tag%%rel_evade_color%"
 ```
