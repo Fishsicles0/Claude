@@ -194,6 +194,10 @@ CATEGORIES = [
          "topic": "In-game /report and /helpop land here with the player's realm and location."},
         {"key": "server-alerts", "emoji": "📈", "name": "server-alerts",
          "topic": "Server started / stopping, lag (TPS) warnings and backup notices."},
+        # DiscordSRV's "staff" game channel (EvadeHCF reports, anti-cheat alerts). Read-only for people, so nothing
+        # typed here is relayed into game chat.
+        {"key": "anticheat", "emoji": "🛰️", "name": "staff-alerts", "perms": STAFF_RO,
+         "topic": "Reports and anti-cheat alerts from the server (DiscordSRV channel \"staff\"). Read-only."},
         {"key": "ticket-transcripts", "emoji": "📁", "name": "ticket-transcripts", "perms": STAFF_RO,
          "topic": "A transcript of every closed ticket."},
     ]},
