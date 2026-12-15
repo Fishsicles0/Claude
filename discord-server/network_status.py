@@ -2,7 +2,7 @@
 
     SERVER=network python3 network_status.py
 
-Pings play.evadeclient.com through the public mcsrvstat.us API, then:
+Pings play.evadenetwork.com through the public mcsrvstat.us API, then:
   * keeps a live status embed up to date in #server-status (posted once, edited after that)
   * puts the live player count in the "📌 Important" category name
 """
@@ -16,7 +16,7 @@ os.environ.setdefault("SERVER", "network")
 from discord_api import MARKER, Discord  # noqa: E402
 from common import load_state  # noqa: E402
 
-HOST = "play.evadeclient.com"
+HOST = "play.evadenetwork.com"
 KEY = "status-live:0"
 GREEN, RED = 0x2ECC71, 0xE5383B
 

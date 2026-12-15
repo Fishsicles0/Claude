@@ -114,7 +114,7 @@ final class Changelog {
         }
         if (body.length() > 4000) body = body.substring(0, 4000) + "…";
         EmbedBuilder e = new EmbedBuilder().setColor(EvadeDiscord.RED).setTitle(title + " · " + DAY.format(Instant.now()))
-                .setDescription(body).setFooter("Evade Network · play.evadeclient.com").setTimestamp(Instant.now());
+                .setDescription(body).setFooter("Evade Network · play.evadenetwork.com").setTimestamp(Instant.now());
         tc.sendMessageEmbeds(e.build()).queue(m -> {
             if (tc.getType() == ChannelType.TEXT && tc.isNews()) m.crosspost().queue(null, err -> { });
             if (reply != null) reply.accept("Posted: " + m.getJumpUrl());

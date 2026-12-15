@@ -264,7 +264,7 @@ public final class EvadeDiscord extends JavaPlugin implements Listener {
 
     MessageEmbed statusEmbed() {
         Snapshot s = snapshot;
-        String ip = getConfig().getString("status.ip", "play.evadeclient.com");
+        String ip = getConfig().getString("status.ip", "play.evadenetwork.com");
         long now = System.currentTimeMillis() / 1000;
         EmbedBuilder e = new EmbedBuilder().setColor(GREEN).setTitle("🟢 Evade Network is online")
                 .setDescription("Live from the server. Updated <t:" + now + ":R>, every minute.")

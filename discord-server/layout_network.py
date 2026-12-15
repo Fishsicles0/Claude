@@ -1,4 +1,4 @@
-"""Evade Network: the Discord for the Minecraft network at play.evadeclient.com.
+"""Evade Network: the Discord for the Minecraft network at play.evadenetwork.com.
 
 Build:  SERVER=network python3 setup_rest.py <GUILD_ID> [--update]   (through Fish's AI)
 
@@ -21,7 +21,7 @@ CLIENT = {
     "menu_key": "",
     "version": "",
     "color": 0xE5383B,
-    "ip": "play.evadeclient.com",
+    "ip": "play.evadenetwork.com",
 }
 BOT_NAME = "Evade Network"
 ICON_PATH = ""
@@ -106,42 +106,42 @@ CONSOLE = {**_HIDE, **_see("developer", *ADMINS)}
 CATEGORIES = [
     {"key": "gamechat", "name": "🎮 Game Chat", "perms": GAME_CHAT, "channels": [
         {"key": "hub-chat", "emoji": "💬", "name": "hub-chat", "perms": GAME_CHAT, "slowmode": 2,
-         "topic": "Linked to Hub chat in game. What you say here shows up in game, and the other way round. · play.evadeclient.com"},
+         "topic": "Linked to Hub chat in game. What you say here shows up in game, and the other way round. · play.evadenetwork.com"},
         {"key": "hcf-chat", "emoji": "💬", "name": "hcf-chat", "perms": GAME_CHAT, "slowmode": 2,
-         "topic": "Linked to HCF chat in game, both ways. · play.evadeclient.com"},
+         "topic": "Linked to HCF chat in game, both ways. · play.evadenetwork.com"},
         {"key": "kitpvp-chat", "emoji": "💬", "name": "kitpvp-chat", "perms": GAME_CHAT, "slowmode": 2,
-         "topic": "Linked to Kit PvP chat in game, both ways. · play.evadeclient.com"},
+         "topic": "Linked to Kit PvP chat in game, both ways. · play.evadenetwork.com"},
     ]},
     {"key": "join", "name": "📊 How to Join", "perms": PUBLIC_RO, "channels": [
         {"key": "java", "emoji": "☕", "name": "java",
-         "topic": "play.evadeclient.com · Java 1.7 to 26.4 (best on 1.21.11)"},
+         "topic": "play.evadenetwork.com · Java 1.7 to 26.4 (best on 1.21.11)"},
         {"key": "link", "emoji": "🔗", "name": "link-your-account",
          "topic": "Link your Minecraft account: type /discord link in game, then DM the code to the Evade Network bot."},
     ]},
     {"key": "welcome", "name": "👋 Welcome", "perms": PUBLIC_RO, "channels": [
-        {"key": "welcome", "emoji": "👋", "name": "welcome", "topic": "IP: play.evadeclient.com · Java 1.7–26.4"},
+        {"key": "welcome", "emoji": "👋", "name": "welcome", "topic": "IP: play.evadenetwork.com · Java 1.7–26.4"},
     ]},
     {"key": "info", "name": "📌 Important", "dynamic": True, "perms": PUBLIC_RO, "channels": [
-        {"key": "rules", "emoji": "📖", "name": "rules", "topic": "IP: play.evadeclient.com · Java 1.7–26.4"},
-        {"key": "announcements", "type": "news", "emoji": "📢", "name": "announcements", "topic": "Network news. Ping: @Announcements · play.evadeclient.com"},
-        {"key": "changelog", "type": "news", "emoji": "📝", "name": "changelog", "topic": "Every update to the network. · play.evadeclient.com"},
-        {"key": "status", "emoji": "🟢", "name": "server-status", "topic": "Live network status, restarts and maintenance. · play.evadeclient.com"},
-        {"key": "faq", "emoji": "❓", "name": "faq", "topic": "Answers to the questions everyone asks. · play.evadeclient.com"},
+        {"key": "rules", "emoji": "📖", "name": "rules", "topic": "IP: play.evadenetwork.com · Java 1.7–26.4"},
+        {"key": "announcements", "type": "news", "emoji": "📢", "name": "announcements", "topic": "Network news. Ping: @Announcements · play.evadenetwork.com"},
+        {"key": "changelog", "type": "news", "emoji": "📝", "name": "changelog", "topic": "Every update to the network. · play.evadenetwork.com"},
+        {"key": "status", "emoji": "🟢", "name": "server-status", "topic": "Live network status, restarts and maintenance. · play.evadenetwork.com"},
+        {"key": "faq", "emoji": "❓", "name": "faq", "topic": "Answers to the questions everyone asks. · play.evadenetwork.com"},
     ]},
     {"key": "misc", "name": "✨ Miscellaneous", "perms": PUBLIC_RO, "channels": [
-        {"key": "events", "type": "news", "emoji": "🎉", "name": "events", "topic": "Tournaments, KOTHs and events. Ping: @Events · play.evadeclient.com"},
-        {"key": "giveaways", "emoji": "🎁", "name": "giveaways", "topic": "Ping: @Giveaways · play.evadeclient.com"},
-        {"key": "sneak-peeks", "type": "news", "emoji": "👀", "name": "sneak-peeks", "topic": "First looks at what's coming to the network. · play.evadeclient.com"},
-        {"key": "polls", "emoji": "📊", "name": "polls", "perms": PUBLIC_RO, "topic": "Vote on what comes next. · play.evadeclient.com"},
-        {"key": "showcase", "emoji": "🏆", "name": "showcase", "topic": "Big wins, KOTH caps, tournament results and builds. · play.evadeclient.com"},
+        {"key": "events", "type": "news", "emoji": "🎉", "name": "events", "topic": "Tournaments, KOTHs and events. Ping: @Events · play.evadenetwork.com"},
+        {"key": "giveaways", "emoji": "🎁", "name": "giveaways", "topic": "Ping: @Giveaways · play.evadenetwork.com"},
+        {"key": "sneak-peeks", "type": "news", "emoji": "👀", "name": "sneak-peeks", "topic": "First looks at what's coming to the network. · play.evadenetwork.com"},
+        {"key": "polls", "emoji": "📊", "name": "polls", "perms": PUBLIC_RO, "topic": "Vote on what comes next. · play.evadenetwork.com"},
+        {"key": "showcase", "emoji": "🏆", "name": "showcase", "topic": "Big wins, KOTH caps, tournament results and builds. · play.evadenetwork.com"},
         {"key": "milestones", "emoji": "🎖️", "name": "milestones",
-         "topic": "Posted by the server: new players, playtime ranks and votes. · play.evadeclient.com"},
+         "topic": "Posted by the server: new players, playtime ranks and votes. · play.evadenetwork.com"},
     ]},
     {"key": "support", "name": "🛠️ Support & Suggestions", "perms": PUBLIC, "channels": [
         {"key": "create-ticket", "emoji": "🎫", "name": "create-ticket", "perms": PUBLIC_RO,
          "topic": "Open a private ticket with staff: support, reports, appeals, bugs, staff applications."},
         {"key": "support", "emoji": "🆘", "name": "support", "slowmode": 30,
-         "topic": "Need help? Post your IGN, which realm, and what happened. · play.evadeclient.com"},
+         "topic": "Need help? Post your IGN, which realm, and what happened. · play.evadenetwork.com"},
         {"key": "bug-reports", "type": "forum", "emoji": "🐛", "name": "bug-reports", "slowmode": 60,
          "tags": ["Hub", "HCF", "Kit PvP", "Practice", "Discord", "Fixed"],
          "topic": ("One bug per post. Tag the realm.\n\n**IGN:**\n**What happened:**\n**How to make it happen again:**\n"
@@ -152,30 +152,30 @@ CATEGORIES = [
                    "React 👍 on the ideas you want; the most wanted get looked at first.")},
     ]},
     {"key": "community", "name": "💬 Global", "perms": PUBLIC, "channels": [
-        {"key": "general", "emoji": "💬", "name": "general", "slowmode": 2, "topic": "Chat about anything Evade Network · play.evadeclient.com"},
-        {"key": "off-topic", "emoji": "🎲", "name": "off-topic", "slowmode": 2, "topic": "play.evadeclient.com"},
-        {"key": "media", "emoji": "📸", "name": "media", "topic": "Screenshots, clips and videos from the network. · play.evadeclient.com"},
+        {"key": "general", "emoji": "💬", "name": "general", "slowmode": 2, "topic": "Chat about anything Evade Network · play.evadenetwork.com"},
+        {"key": "off-topic", "emoji": "🎲", "name": "off-topic", "slowmode": 2, "topic": "play.evadenetwork.com"},
+        {"key": "media", "emoji": "📸", "name": "media", "topic": "Screenshots, clips and videos from the network. · play.evadenetwork.com"},
         {"key": "bot-commands", "emoji": "🤖", "name": "bot-commands",
-         "topic": "Try /status, /online and /player <name> with the Evade Network bot. · play.evadeclient.com"},
+         "topic": "Try /status, /online and /player <name> with the Evade Network bot. · play.evadenetwork.com"},
     ]},
     {"key": "hcf", "name": "⚔️ HCF", "perms": PUBLIC, "channels": [
         {"key": "hcf-announcements", "type": "news", "emoji": "📢", "name": "hcf-announcements", "perms": PUBLIC_RO,
-         "topic": "SOTW, EOTW, KOTHs and map resets. Ping: @HCF Pings · play.evadeclient.com"},
-        {"key": "hcf-patch-notes", "type": "news", "emoji": "📝", "name": "hcf-patch-notes", "perms": PUBLIC_RO, "topic": "HCF changes each map. · play.evadeclient.com"},
+         "topic": "SOTW, EOTW, KOTHs and map resets. Ping: @HCF Pings · play.evadenetwork.com"},
+        {"key": "hcf-patch-notes", "type": "news", "emoji": "📝", "name": "hcf-patch-notes", "perms": PUBLIC_RO, "topic": "HCF changes each map. · play.evadenetwork.com"},
         {"key": "hcf-info", "emoji": "📜", "name": "hcf-info", "perms": PUBLIC_RO,
-         "topic": "Map info, rules, team size, border, SOTW and EOTW times. · play.evadeclient.com"},
-        {"key": "hcf-general", "emoji": "💬", "name": "hcf-general", "slowmode": 2, "topic": "Talk HCF: maps, factions, raids. · play.evadeclient.com"},
+         "topic": "Map info, rules, team size, border, SOTW and EOTW times. · play.evadenetwork.com"},
+        {"key": "hcf-general", "emoji": "💬", "name": "hcf-general", "slowmode": 2, "topic": "Talk HCF: maps, factions, raids. · play.evadenetwork.com"},
         {"key": "faction-recruitment", "type": "forum", "emoji": "🤝", "name": "faction-recruitment", "slowmode": 300,
          "tags": ["Recruiting", "Looking for a faction", "Looking for allies"],
          "topic": ("One post per faction or player; bump it by replying, not by reposting.\n\n"
                    "**Faction / IGN:**\n**Looking for:** members, a faction, or allies\n**Timezone:**\n**What you bring:**")},
-        {"key": "hcf-clips", "emoji": "🎬", "name": "hcf-clips", "topic": "Raids, fights and KOTH caps. · play.evadeclient.com"},
+        {"key": "hcf-clips", "emoji": "🎬", "name": "hcf-clips", "topic": "Raids, fights and KOTH caps. · play.evadenetwork.com"},
     ]},
     {"key": "kitpvp", "name": "🗡️ Kit PvP & Duels", "perms": PUBLIC, "channels": [
         {"key": "kitpvp-info", "emoji": "📜", "name": "kitpvp-info", "perms": PUBLIC_RO,
-         "topic": "Kits, killstreaks, duels, events and updates. Ping: @Kit PvP Pings · play.evadeclient.com"},
-        {"key": "kitpvp-general", "emoji": "💬", "name": "kitpvp-general", "slowmode": 2, "topic": "Talk Kit PvP and duels. · play.evadeclient.com"},
-        {"key": "duels", "emoji": "⚔️", "name": "find-a-duel", "topic": "Looking for a 1v1 or 2v2? Duels are in Kit PvP: /duels · play.evadeclient.com"},
+         "topic": "Kits, killstreaks, duels, events and updates. Ping: @Kit PvP Pings · play.evadenetwork.com"},
+        {"key": "kitpvp-general", "emoji": "💬", "name": "kitpvp-general", "slowmode": 2, "topic": "Talk Kit PvP and duels. · play.evadenetwork.com"},
+        {"key": "duels", "emoji": "⚔️", "name": "find-a-duel", "topic": "Looking for a 1v1 or 2v2? Duels are in Kit PvP: /duels · play.evadenetwork.com"},
     ]},
     {"key": "voice", "name": "🔊 Voice", "perms": PUBLIC, "channels": [
         {"key": "lounge", "emoji": "🛋️", "name": "Lounge", "type": "voice"},
@@ -229,9 +229,9 @@ RULES_CHANNEL = "rules"
 UPDATES_CHANNEL = "admin-chat"
 SAFETY_ALERTS_CHANNEL = "admin-chat"
 DESCRIPTION = ("The official Discord of Evade Network: HCF and Kit PvP with duels. "
-               "IP: play.evadeclient.com · Java 1.7–26.4")
+               "IP: play.evadenetwork.com · Java 1.7–26.4")
 WELCOME_SCREEN = {
-    "description": "HCF and Kit PvP with duels. Join at play.evadeclient.com (Java 1.7–26.4).",
+    "description": "HCF and Kit PvP with duels. Join at play.evadenetwork.com (Java 1.7–26.4).",
     "channels": [
         ("java", "How to join the server", "☕"),
         ("rules", "Read the rules", "📖"),
