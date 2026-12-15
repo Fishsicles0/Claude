@@ -730,7 +730,8 @@ final class Hub implements Listener {
             "discord", "ignore", "unignore", "stats", "patchnotes", "guide", "logout", "playtime", "pt", "rank", "ranks", "chatcolor",
             "chatcolour", "tag", "tags", "trails", "settings", "schedule", "events",
             "profile", "achievements", "ach", "titles", "kpsettings", "kpweekly", "weekly", "kpdaily", "kotw", "leaderboards", "lb",
-            "vote", "poll"); // 1.58.0: voting links and community polls work from the hub too
+            "vote", "poll", // 1.58.0: voting links and community polls work from the hub too
+            "refer", "referral", "invited", "recap", "mymap", "maprecap"); // 1.59.0: new players refer a friend from the hub
 
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
     public void onCommand(PlayerCommandPreprocessEvent e) {

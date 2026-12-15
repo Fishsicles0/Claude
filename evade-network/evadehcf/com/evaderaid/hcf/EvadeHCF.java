@@ -263,6 +263,8 @@ public final class EvadeHCF extends JavaPlugin implements Listener {
         getServer().getPluginManager().registerEvents(chatCards, this);
         moreEvents = new MoreEvents(this); // H17 Warzone Boss, H20 Kill Confirmed, H23 Egg Hunt (staff-started until John sets times)
         getServer().getPluginManager().registerEvents(moreEvents, this);
+        referrals = new Referrals(this); // X53: /refer <friend> in your first day, both get a Common key after 5 h
+        getServer().getPluginManager().registerEvents(referrals, this);
         dimSites = new DimensionSites(this);
         Bukkit.getScheduler().runTaskLater(this, () -> {
             if (!Bukkit.getPluginManager().isPluginEnabled("DiscordSRV")) return;
@@ -933,6 +935,7 @@ public final class EvadeHCF extends JavaPlugin implements Listener {
     Comeback comeback;
     ChatCards chatCards;
     MoreEvents moreEvents;
+    Referrals referrals;
     EvadeClientHook evadeHook;
     BugBounty bugs;
     Votes votes;
@@ -2061,6 +2064,7 @@ public final class EvadeHCF extends JavaPlugin implements Listener {
             case "eotw" -> community.eotw(s, a);
             case "patchnotes" -> community.patchNotes(s);
             case "recap" -> recap.command(s, a);
+            case "refer" -> referrals.command(s, a);
             case "bugreport" -> community.bugReport(s, a);
             case "bugs" -> bugs.command(s, a);
             case "friend", "friends" -> friends.command(s, a);

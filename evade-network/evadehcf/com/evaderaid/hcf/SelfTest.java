@@ -410,12 +410,32 @@ final class SelfTest {
             y.saveToString();
         });
 
+        // ---- 1.59.0 parts
+        check("map recap is on", hcf.recap != null && hcf.recap.on(), "off or not started");
+        if (hcf.recap != null) tryCheck("map recap highlights build", () -> hcf.recap.highlights());
+        check("chat hover cards started", hcf.chatCards != null, null);
+        check("comeback bonus started", hcf.comeback != null, null);
+        check("referrals started", hcf.referrals != null, null);
+        check("comeback waits 7+ days", hcf.getConfig().getLong("comeback.days", 14) >= 7, "comeback.days " + hcf.getConfig().getLong("comeback.days", 14));
+        check("raid recap needs 10+ blocks", hcf.getConfig().getInt("raid-recap.min-blocks", 20) >= 10, null);
+        if (hcf.moreEvents != null) {
+            for (String id : MoreEvents.IDS)
+                tryCheck(id + " schedule times read", () -> {
+                    for (String t : hcf.getConfig().getStringList("more-events." + id + ".times")) minutes(t);
+                    for (String d : hcf.getConfig().getStringList("more-events." + id + ".days")) java.time.DayOfWeek.valueOf(d.toUpperCase(Locale.ROOT));
+                });
+            check("no extra event left running", !hcf.moreEvents.running(), "an event is live (fine while staff run one)");
+            check("Warzone Boss fits inside the warzone", hcf.warzoneRadius - hcf.getConfig().getInt("spawn-radius", 102) >= 60,
+                    "warzone " + hcf.warzoneRadius + " vs spawn " + hcf.getConfig().getInt("spawn-radius", 102));
+        } else check("extra events started", false, "not started");
+
         // ---- every command runs without crashing (no-argument / status form)
         String[][] cmds = {{"hcf"}, {"f"}, {"f", "top"}, {"f", "list"}, {"schedule"}, {"koth"}, {"koth", "list"}, {"conquest"}, {"tournament"}, {"citadel"},
                 {"citadel", "status"}, {"stairway"}, {"dtc"}, {"poll"}, {"vote"}, {"store"}, {"keys"}, {"missions"}, {"stats", "Jxmp"}, {"patchnotes"},
                 {"eotw"}, {"lives"}, {"sotw"}, {"pvp"}, {"shards"}, {"reports"}, {"appeals"}, {"lastdeaths"}, {"restore"}, {"freeze"}, {"daily"},
                 {"class"}, {"blackmarket"}, {"bugreport"}, {"report"}, {"appeal"}, {"guide"}, {"starterkit"}, {"logout"}, {"shop"},
-                {"friend"}, {"bugs"}, {"hall"}, {"review"}, {"review", "Jxmp"}, {"f", "raidlog"}, {"f", "raidlog", "Evade"}, {"lff"}, {"lff", "list"}, {"firststeps"}, {"collector"}, {"kitpvp", "season"}};
+                {"friend"}, {"bugs"}, {"hall"}, {"review"}, {"review", "Jxmp"}, {"f", "raidlog"}, {"f", "raidlog", "Evade"}, {"lff"}, {"lff", "list"}, {"firststeps"}, {"collector"}, {"kitpvp", "season"},
+                {"recap"}, {"recap", "top"}, {"refer"}, {"schedule", "players"}};
         CommandSender console = Bukkit.getConsoleSender();
         for (String[] cmd : cmds) {
             String line = String.join(" ", cmd);

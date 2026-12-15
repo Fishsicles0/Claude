@@ -306,3 +306,12 @@ more-events:
     guard-respawn-seconds: 30
     points: 20
     guard-shards: 25
+
+# 1.59.0: /refer <friend> in a new player's first day; after needs-minutes of active play both get a Common key.
+# At most max paid friends per referrer; never for the same connection.
+referrals:
+  enabled: true
+  needs-minutes: 300
+  window-hours: 24
+  max: 10
+  allow-same-connection: false

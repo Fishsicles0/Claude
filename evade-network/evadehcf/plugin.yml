@@ -24,6 +24,9 @@ commands:
     description: Store all your XP in one bottle (it drops if you die)
   mapkit:
     description: This map's enchant caps, banned potions and rules
+  refer:
+    description: 'New here? /refer <friend> in your first day: you both get a Common key after 5 hours'
+    aliases: [referral, invited]
   recap:
     description: 'Your map so far: kills, ores, events and classes (/recap top for the map''s best)'
     aliases: [mymap, maprecap]
