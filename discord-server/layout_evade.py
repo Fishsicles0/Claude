@@ -119,7 +119,7 @@ CATEGORIES = [
     {"key": "join", "name": "📊 How to Join", "perms": {
         "@everyone": {"view_channel": True, "send_messages": False, "add_reactions": False,
                       "create_public_threads": False, "create_private_threads": False}}, "channels": [
-        {"key": "java", "emoji": "☕", "name": "java", "topic": "How to join Evade Network: play.evadeclient.com · Java 1.7 to 26.4 (best on 1.21.11)"},
+        {"key": "java", "emoji": "☕", "name": "java", "topic": "How to join Evade Network: play.evadenetwork.com · Java 1.7 to 26.4 (best on 1.21.11)"},
     ]},
     {"key": "gate", "name": "✅ Start Here", "perms": GATE, "channels": [
         {"key": "rules", "emoji": "📖", "name": "rules", "perms": GATE_RULES,
@@ -306,7 +306,7 @@ def _p(title, description, fields=()):
 POSTS = {
     "java": [_p("➡️ Joining on Java", (
         "**1.** Open your Java Minecraft launcher and head to **Multiplayer**.\n"
-        "**2.** Click **Add Server**, then enter `Evade Network` for the **Server Name** and `play.evadeclient.com` "
+        "**2.** Click **Add Server**, then enter `Evade Network` for the **Server Name** and `play.evadenetwork.com` "
         "for the **Server Address**.\n"
         "**3.** Click **Done**, then double-click **Evade Network** in your server list to join.\n\n"
         "**Which version?**\n"
