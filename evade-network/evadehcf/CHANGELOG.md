@@ -10,4 +10,6 @@
 - Hover over a name in chat to see that player's rank, team, DTR, K/D and KitPvP level. Click it for their stats.
 - Back after two weeks away? You get a Common key and the latest patch notes.
 - New events: Kill Confirmed (dog tags), Egg Hunt (in the warzone) and the Warzone Boss.
+- New /refer: in your first day, name the friend who brought you. After 5 hours of play you both get a Common key.
 - Skipped events now say why they were skipped.
+- Fixed: our own links (like the Discord invite) were held by the chat filter after a config reload.

@@ -346,7 +346,15 @@ final class MapRecap implements Listener {
     // ---------------------------------------------------------------- end of the map
 
     private void watchEotw() {
-        if (!on() || !hcf.eotw || eotwSent) return;
+        if (!on()) return;
+        // EOTW was stopped (started by mistake, or staff ended it early): send the cards again next time it starts
+        if (!hcf.eotw && eotwSent) {
+            eotwSent = false;
+            for (var m : c.values()) m.remove("seen-final");
+            dirty();
+            return;
+        }
+        if (!hcf.eotw || eotwSent) return;
         sendAll(false);
     }
 

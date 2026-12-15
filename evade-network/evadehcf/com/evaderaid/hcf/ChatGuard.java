@@ -43,6 +43,13 @@ final class ChatGuard implements Listener {
     ChatGuard(EvadeHCF hcf) {
         this.hcf = hcf;
         FileConfiguration c = hcf.getConfig();
+        defaults(c);
+        List<String> w = c.getStringList("chat-guard.blocked-words");
+        if (!w.isEmpty()) words = w.stream().map(ChatGuard::squash).filter(s -> s.length() >= 3).toList();
+    }
+
+    /** Also called after /hcf reload: reloadConfig() drops defaults added in code, which emptied allowed-domains (our own links got held). */
+    static void defaults(FileConfiguration c) {
         c.addDefault("chat-guard.enabled", true);
         c.addDefault("chat-guard.spam", true);
         c.addDefault("chat-guard.repeats", true);
@@ -51,8 +58,6 @@ final class ChatGuard implements Listener {
         c.addDefault("chat-guard.words", true);
         c.addDefault("chat-guard.blocked-words", DEFAULT_WORDS);
         c.addDefault("chat-guard.allowed-domains", List.of("evade", "evadenetwork", "evadeclient", "youtube", "youtu", "twitch", "imgur", "minecraft", "namemc"));
-        List<String> w = c.getStringList("chat-guard.blocked-words");
-        if (!w.isEmpty()) words = w.stream().map(ChatGuard::squash).filter(s -> s.length() >= 3).toList();
     }
 
     private boolean on(String key) {

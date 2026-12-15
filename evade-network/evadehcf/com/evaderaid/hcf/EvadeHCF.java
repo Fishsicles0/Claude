@@ -390,6 +390,7 @@ public final class EvadeHCF extends JavaPlugin implements Listener {
 
     void loadSettings() {
         reloadConfig();
+        ChatGuard.defaults(getConfig()); // reloadConfig() forgets defaults set in code
         FileConfiguration c = getConfig();
         worldName = c.getString("world", "world");
         spawnRadius = c.getInt("spawn-radius", 50);
