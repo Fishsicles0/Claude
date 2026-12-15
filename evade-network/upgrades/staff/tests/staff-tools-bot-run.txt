@@ -1,0 +1,96 @@
+[hub-sidebar] Alpha sidebar in hub: ["                    ","Rank: Member","Playtime: 0h","Next: [Rookie] in 3h"," ","HCF 0 online","KitPvP 0 online","Hub 4 online","                    ","play.evadeclient.com"]
+[hub-sidebar] tab header: EVADE NETWORK
+play.evadeclient.com
+
+[hub-sidebar] tab footer: 
+HCF 0  |  KitPvP 0  |  Hub 4
+TPS 20.0  |  Your ping 2 ms
+evadeclient.com  |  /discord
+[hcf-teams] Alpha sidebar in HCF: ["                    ","PvP Timer 30:00"," ","Team: Wolves (2/2)","DTR: 1.91/1.91","Spawn (9, 1)","                    ","play.evadeclient.com","                    ","play.evadeclient.com"]
+[hcf-teams] Alpha sees Carl as: [Team] Carl | Bravo as: Bravo
+[hcf-teams] Bravo sees Alpha as: Alpha | Carl as: Carl
+[hcf-teams] tab footer: 
+HCF 3  |  KitPvP 0  |  Hub 1
+TPS 20.0  |  Your ping 1 ms
+evadeclient.com  |  /discord
+[settings] settings window: {"json":{"color":"dark_gray","text":"Your settings"},"text": | slot31=ype":"string","value":"More settings"}}}
+[settings] after More settings: {"json":{"color":"dark_gray","text":"Your settings"},"text":
+[settings] Alpha sidebar after turning it off: [] (objective shown: ["TAB-PlayerList"])
+[settings] slot 15 opens: {"json":{"color":"dark_gray","text":"Your settings"},"text":
+[settings] Alpha sidebar back on: 8 lines
+[staffmode] Boss inventory before: ["{\"type\":\"compound\",\"value\":{\"italic\":{\"type\":\"byte\",\"value\":0},\"extra\":{\"type\":\"list\",\"value\":{\"type\":\"compound\",\"value\":[{\"bold\":{\"type\":\"byte\",\"value\":1},\"color\":{\"type\":\"string\",\"value\":\"white\"},\"text\":{\"type\":\"string\",\"value\":\"Server Guide \"}},{\"color\":{\"type\":\"string\",\"value\":\"gray\"},\"text\":{\"type\":\"string\",\"value\":\"(right click)\"}}]}},\"text\":{\"type\":\"string\",\"value\":\"\"}}}x1","diamondx5","golden_applex2","{\"type\":\"compound\",\"value\":{\"italic\":{\"type\":\"byte\",\"value\":0},\"extra\":{\"type\":\"list\",\"value\":{\"type\":\"compound\",\"value\":[{\"bold\":{\"type\":\"byte\",\"value\":1},\"color\":{\"type\":\"string\",\"value\":\"red\"},\"text\":{\"type\":\"string\",\"value\":\"Realm Selector \"}},{\"color\":{\"type\":\"string\",\"value\":\"gray\"},\"text\":{\"type\":\"string\",\"value\":\"(right click)\"}}]}},\"text\":{\"type\":\"string\",\"value\":\"\"}}}x1","{\"type\":\"compound\",\"value\":{\"italic\":{\"type\":\"byte\",\"value\":0},\"extra\":{\"type\":\"list\",\"value\":{\"type\":\"compound\",\"value\":[{\"color\":{\"type\":\"string\",\"value\":\"gray\"},\"text\":{\"type\":\"string\",\"value\":\"Players: \"}},{\"color\":{\"type\":\"string\",\"value\":\"green\"},\"text\":{\"type\":\"string\",\"value\":\"Shown \"}},{\"color\":{\"type\":\"string\",\"value\":\"gray\"},\"text\":{\"type\":\"string\",\"value\":\"(right click)\"}}]}},\"text\":{\"type\":\"string\",\"value\":\"\"}}}x1"]
+[staffmode] BOSS SEES: STAFF » Boss went into staff mode.
+[staffmode] BOSS SEES: ᴇᴠᴀᴅᴇ » Staff mode on. Your items are saved. Right-click players with the tools; /staff again to leave.
+[staffmode] Boss inventory in staff mode: ["{\"type\":\"compound\",\"value\":{\"italic\":{\"type\":\"byte\",\"value\":0},\"bold\":{\"type\":\"byte\",\"value\":1},\"color\":{\"type\":\"string\",\"value\":\"aqua\"},\"text\":{\"type\":\"string\",\"value\":\"Random player\"}}}x1","{\"type\":\"compound\",\"value\":{\"italic\":{\"type\":\"byte\",\"value\":0},\"bold\":{\"type\":\"byte\",\"value\":1},\"color\":{\"type\":\"string\",\"value\":\"yellow\"},\"text\":{\"type\":\"string\",\"value\":\"Inspect\"}}}x1","{\"type\":\"compound\",\"value\":{\"italic\":{\"type\":\"byte\",\"value\":0},\"bold\":{\"type\":\"byte\",\"value\":1},\"color\":{\"type\":\"string\",\"value\":\"aqua\"},\"text\":{\"type\":\"string\",\"value\":\"Freeze\"}}}x1","{\"type\":\"compound\",\"value\":{\"italic\":{\"type\":\"byte\",\"value\":0},\"bold\":{\"type\":\"byte\",\"value\":1},\"color\":{\"type\":\"string\",\"value\":\"red\"},\"text\":{\"type\":\"string\",\"value\":\"Anti-cheat\"}}}x1","{\"type\":\"compound\",\"value\":{\"italic\":{\"type\":\"byte\",\"value\":0},\"bold\":{\"type\":\"byte\",\"value\":1},\"color\":{\"type\":\"string\",\"value\":\"white\"},\"text\":{\"type\":\"string\",\"value\":\"Lookup\"}}}x1","{\"type\":\"compound\",\"value\":{\"italic\":{\"type\":\"byte\",\"value\":0},\"bold\":{\"type\":\"byte\",\"value\":1},\"color\":{\"type\":\"string\",\"value\":\"light_purple\"},\"text\":{\"type\":\"string\",\"value\":\"Replays\"}}}x1","{\"type\":\"compound\",\"value\":{\"italic\":{\"type\":\"byte\",\"value\":0},\"extra\":{\"type\":\"list\",\"value\":{\"type\":\"compound\",\"value\":[{\"bold\":{\"type\":\"byte\",\"value\":1},\"color\":{\"type\":\"string\",\"value\":\"green\"},\"text\":{\"type\":\"string\",\"value\":\"Vanish: \"}},{\"color\":{\"type\":\"string\",\"value\":\"green\"},\"text\":{\"type\":\"string\",\"value\":\"ON\"}}]}},\"text\":{\"type\":\"string\",\"value\":\"\"}}}x1","{\"type\":\"compound\",\"value\":{\"italic\":{\"type\":\"byte\",\"value\":0},\"bold\":{\"type\":\"byte\",\"value\":1},\"color\":{\"type\":\"string\",\"value\":\"red\"},\"text\":{\"type\":\"string\",\"value\":\"Leave staff mode\"}}}x1"]
+[staffmode] Alpha can see Boss in tab: no (vanished)
+[staffmode] BOSS SEES: ᴇᴠᴀᴅᴇ » Staff mode off. Your items, spot and effects are back.
+[staffmode] BOSS SEES: STAFF » Boss left staff mode.
+[staffmode] Boss inventory after leaving: ["{\"type\":\"compound\",\"value\":{\"italic\":{\"type\":\"byte\",\"value\":0},\"extra\":{\"type\":\"list\",\"value\":{\"type\":\"compound\",\"value\":[{\"bold\":{\"type\":\"byte\",\"value\":1},\"color\":{\"type\":\"string\",\"value\":\"white\"},\"text\":{\"type\":\"string\",\"value\":\"Server Guide \"}},{\"color\":{\"type\":\"string\",\"value\":\"gray\"},\"text\":{\"type\":\"string\",\"value\":\"(right click)\"}}]}},\"text\":{\"type\":\"string\",\"value\":\"\"}}}x1","diamondx5","golden_applex2","{\"type\":\"compound\",\"value\":{\"italic\":{\"type\":\"byte\",\"value\":0},\"extra\":{\"type\":\"list\",\"value\":{\"type\":\"compound\",\"value\":[{\"bold\":{\"type\":\"byte\",\"value\":1},\"color\":{\"type\":\"string\",\"value\":\"red\"},\"text\":{\"type\":\"string\",\"value\":\"Realm Selector \"}},{\"color\":{\"type\":\"string\",\"value\":\"gray\"},\"text\":{\"type\":\"string\",\"value\":\"(right click)\"}}]}},\"text\":{\"type\":\"string\",\"value\":\"\"}}}x1","{\"type\":\"compound\",\"value\":{\"italic\":{\"type\":\"byte\",\"value\":0},\"extra\":{\"type\":\"list\",\"value\":{\"type\":\"compound\",\"value\":[{\"color\":{\"type\":\"string\",\"value\":\"gray\"},\"text\":{\"type\":\"string\",\"value\":\"Players: \"}},{\"color\":{\"type\":\"string\",\"value\":\"green\"},\"text\":{\"type\":\"string\",\"value\":\"Shown \"}},{\"color\":{\"type\":\"string\",\"value\":\"gray\"},\"text\":{\"type\":\"string\",\"value\":\"(right click)\"}}]}},\"text\":{\"type\":\"string\",\"value\":\"\"}}}x1"]
+[chatguard] Bravo SEES: CHAT » That message has a word we don't allow.
+[chatguard] BOSS SEES: STAFF » Chat guard held Bravo's message (That message has a word we don't allow, strike 1/3): kys noob
+[chatguard] Bravo SEES: CHAT » Server addresses and invite links aren't allowed in chat.
+[chatguard] BOSS SEES: STAFF » Chat guard held Bravo's message (Server addresses and invite links aren't allowed in chat, strike 2/3): join play.cheapmc.net for free ranks
+[chatguard] Bravo SEES: ʜᴄꜰ » One more held message and you're muted for 10m.
+[chatguard] Bravo SEES: <Bravo> THIS IS A VERY LOUD MESSAGE
+[chatguard] Carl SEES: <Bravo> THIS IS A VERY LOUD MESSAGE
+[chatguard] Alpha SEES: <Bravo> THIS IS A VERY LOUD MESSAGE
+[chatguard] Bravo SEES: CHAT » You just said that.
+[chatguard] BOSS SEES: STAFF » Chat guard held Bravo's message (You just said that, strike 3/3): hello
+[chatguard] Carl SEES: CHAT » Server addresses and invite links aren't allowed in chat.
+[chatguard] BOSS SEES: STAFF » Chat guard held Carl's message (Server addresses and invite links aren't allowed in chat, strike 1/3): come to evadeclient.com for the client
+[chatguard] BOSS SEES: ᴇᴠᴀᴅᴇ » Would be sent as: k 3 y $
+[chatguard] BOSS SEES: ᴇᴠᴀᴅᴇ » Would be sent as: I love the new koth arena
+[chatguard] BOSS SEES: ᴇᴠᴀᴅᴇ » Would be sent as: what keys do you have
+[chatguard] BOSS SEES: ᴇᴠᴀᴅᴇ » Would be sent as: give me the keys
+[report] BOSS SEES: Report Alpha reported Bravo @ -8,-60,-4: flying around spawn
+[report] Alpha SEES: ʜᴄꜰ » Thanks, staff have your report.
+[report] BOSS SEES:  [Claim report #2] [TP] [Lookup]
+[report] BOSS SEES: ᴇᴠᴀᴅᴇ » Open reports (click to claim):
+[report] BOSS SEES: ᴇᴠᴀᴅᴇ » No open report #1. /staff reports to list them.
+[report] BOSS SEES: ᴇᴠᴀᴅᴇ » No open report #1. /staff reports to list them.
+[lookup] LOOKUP:          Bravo         
+[lookup] LOOKUP:  Status: online (world, 0 ms)
+[lookup] LOOKUP:  First joined: Dec 14, 22:59 | Played: 0h
+[lookup] LOOKUP:  Team: Ravens (DTR 1.01)
+[lookup] BOSS SEES:  Deathban: none | Combat: none
+[lookup] LOOKUP:  Deathban: none | Combat: none
+[lookup] LOOKUP:  KitPvP: 0 kills, 0 deaths, best streak 0
+[lookup] LOOKUP:  Same network: Alpha, Boss, Carl, Cheat, S10 | Saved fights: 0
+[lookup] LOOKUP:  [Inventory] [Ender chest] [Freeze] [Replay]
+[lookup] BOSS SEES:  [Punish] [Punish history] [Anti-cheat flags]
+[lookup] LOOKUP:  [Punish] [Punish history] [Anti-cheat flags]
+[punish] punish menu: {"json":{"color":"dark_red","text":"Punish Bravo"},"text":"Punish Bravo","color":"dark_red"} {"type":"compound","value":{"italic":{"type":"byte","value":0},"bold":{"type":"byte","value":1},"color":{"type":"string","value":"red"},"text":{"type":"string","value":"Cheating"}}} / {"type":"compound","value":{"italic":{"type":"byte","value":0},"bold":{"type":"byte","value":1},"color":{"type":"string","value":"red"},"text":{"type":"string","value":"Combat logging (abuse)"}}} / {"type":"compound","value":{"italic":{"type":"byte","value":0},"bold":{"type":"byte","value":1},"color":{"type":"string","value":"red"},"text":{"type":"string","value":"Toxic chat"}}} / {"type":"compound","value":{"italic":{"type":"byte","value":0},"bold":{"type":"byte","value":1},"color":{"type":"string","value":"red"},"text":{"type":"string","value":"Spam or advertising"}}} / {"type":"compound","value":{"italic":{"type":"byte","value":0},"bold":{"type":"byte","value":1},"color":{"type":"string","value":"red"},"text":{"type":"string","value":"Bug abuse"}}} / {"type":"compound","value":{"italic":{"type":"byte","value":0},"bold":{"type":"byte","value":1},"color":{"type":"string","value":"red"},"text":{"type":"string","value":"Ban evasion / alt abuse"}}} / {"type":"compound","value":{"italic":{"type":"byte","value":0},"bold":{"type":"byte","value":1},"color":{"type":"string","value":"red"},"text":{"type":"string","value":"Bad name, skin or build"}}} / {"type":"compound","value":{"italic":{"type":"byte","value":0},"bold":{"type":"byte","value":1},"color":{"type":"string","value":"red"},"text":{"type":"string","value":"Ignoring staff / logging while frozen"}}}
+[punish] after one click: redstone_block
+[punish] BOSS SEES: STAFF » Boss punished Bravo: Mute for 1d (Toxic chat, offence 2)
+[punish] BOSS SEES: ᴇᴠᴀᴅᴇ » Punishments for Bravo (this menu; LibertyBans' /history Bravo has all of them): 
+[punish] BOSS SEES:  Dec 14 23:00 toxicity by Boss /mute Bravo 1h Toxic chat
+[punish] BOSS SEES:  Dec 14 23:43 toxicity by Boss /mute Bravo 1d Toxic chat (offence 2)
+[launchcheck] BOSS SEES:          LAUNCH CHECK         
+[launchcheck] BOSS SEES:  ✖ Matrix anti-cheat NOT running
+[launchcheck] BOSS SEES:  ✔ EvadeAC (our own second anti-cheat) running
+[launchcheck] BOSS SEES:  ✖ LibertyBans (bans, mutes) NOT running
+[launchcheck] BOSS SEES:  ⚠ CoreProtect block logging not installed
+[launchcheck] BOSS SEES:  ✔ Chat guard on
+[launchcheck] BOSS SEES:  ✔ Staff online now: 1
+[launchcheck] BOSS SEES:  ✔ OldCombatMechanics (1.8 combat) 2.8.1
+[launchcheck] BOSS SEES:  ✔ 1.8 potion throwing (X44) on
+[launchcheck] BOSS SEES:  ✔ Sword block-hitting (X60) on
+[launchcheck] BOSS SEES:  ✖ DriveBackupV2 NOT running: no off-site backups
+[launchcheck] BOSS SEES:  ✔ world: border 2000 wide, 13 entities, 323 chunks loaded
+[launchcheck] BOSS SEES:  ✔ world_nether: border 1000 wide, 0 entities, 0 chunks loaded
+[launchcheck] BOSS SEES:  ✔ world_the_end: border 800 wide, 0 entities, 0 chunks loaded
+[launchcheck] BOSS SEES:  ✔ kitpvp: border 624 wide, 67 entities, 259 chunks loaded
+[launchcheck] BOSS SEES:  ✔ lobby: border 400 wide, 5 entities, 289 chunks loaded
+[launchcheck] BOSS SEES:  ⚠ Chunky not installed
+[launchcheck] BOSS SEES:  ✔ TPS 20.0, MSPT 3.7 right now
+[launchcheck] BOSS SEES:  ✔ View distance 6, simulation 6
+[launchcheck] BOSS SEES:  ✔ Saving: 3 writes, 0 failed, 4 waiting
+[launchcheck] BOSS SEES:  ✔ spark profiler available (/spark profiler during the stress test, X57)
+[launchcheck] BOSS SEES:  ✔ TAB scoreboard off
+[launchcheck] BOSS SEES:  ✔ Sidebar scoreboard on
+[launchcheck] BOSS SEES:  ⚠ DiscordSRV not running
+[launchcheck] BOSS SEES:  ⚠ Voting (NuVotifier) not installed yet (X51)
+[launchcheck] BOSS SEES:  ⚠ SOTW not scheduled yet (pre-launch: that's expected)
+[launchcheck] BOSS SEES:  ✔ Whitelist off
+[launchcheck] BOSS SEES:  ✖ Online mode OFF
+[launchcheck] BOSS SEES:  18 ready | 5 to look at | 4 to fix

@@ -191,6 +191,9 @@ final class KpPlus implements Listener, CommandExecutor {
             p.playSound(p.getLocation(), Sound.UI_BUTTON_CLICK, 0.7f, 1.1f);
             openSettings(p);
         });
+        if (hcf.staffPlus != null && hcf.staffPlus.settings != null)
+            m.set(31, named(Material.COMPASS, 1, "&fMore settings", "&7Sidebar scoreboard, coordinates,", "&7death messages, streamer mode,", "&7friend requests.", "", "&eClick to open"),
+                    () -> hcf.staffPlus.settings.open(p));
         m.set(40, named(Material.BARRIER, 1, "&cClose"), p::closeInventory);
         p.openInventory(m.inv);
     }

@@ -1,5 +1,5 @@
 name: EvadeHCF
-version: 1.57.0
+version: 1.57.1
 main: com.evaderaid.hcf.EvadeHCF
 api-version: '1.21'
 description: Evade Network Hardcore Factions core
@@ -232,7 +232,7 @@ commands:
   titles:
     description: Wear a title you have earned
   settings:
-    description: What KitPvP and Practice show you
+    description: Your settings (KitPvP and Practice; More settings has the sidebar, death messages and streamer mode)
     aliases: [kpsettings]
   kpweekly:
     description: Weekly quests, Kit of the Week and the KitPvP daily reward
@@ -240,6 +240,17 @@ commands:
   leaderboards:
     description: KitPvP and Practice leaderboards
     aliases: [lb]
+  staff:
+    description: Staff mode (vanish, staff hotbar, items saved); /staff claim <id> and /staff reports for player reports
+    aliases: [mod, staffmode]
+  punish:
+    description: Punishment ladder menu (/punish <player>, /punish history <player>, /punish undo <player>)
+    aliases: [punishments]
+  chatguard:
+    description: Chat guard extra words, test and strikes (staff)
+    aliases: [cg]
+  launchcheck:
+    description: Pre-launch checklist (staff)
 permissions:
   evade.keys.admin:
     description: /givekey and /keyall (Owner group only; op alone does not get it)

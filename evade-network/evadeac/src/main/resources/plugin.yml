@@ -1,0 +1,45 @@
+name: EvadeAC
+version: 1.0.0
+main: com.evaderaid.guard.EvadeGuard
+api-version: '1.21'
+author: Evade Network
+description: Evade Network's own anti-cheat (EvadeGuard checks + John's EvadeAC review engine). Watches and alerts staff; never sets players back, so it runs next to Matrix without fighting it.
+softdepend: [packetevents, DiscordSRV, EvadeHCF, floodgate]
+commands:
+  guard:
+    description: Anti-cheat staff commands (alerts, flags, top, ban waves)
+    aliases: [eg, evadeguard, ac]
+    usage: /guard <alerts|info|top|status|debug|exempt|external|wave|reload>
+  evadeac:
+    description: EvadeAC dashboard, review queue and player inspection
+    permission: evadeac.staff
+    usage: /evadeac [gui|alerts|recent|stats|players|inspect <player>|review]
+permissions:
+  evadeac.staff:
+    description: Staff - see alerts, /guard info/top/status, the EvadeAC dashboard
+    default: op
+    children:
+      evadeguard.staff: true
+  evadeac.review:
+    description: Mark alerts reviewed / false positive in /evadeac review
+    default: op
+    children:
+      evadeac.staff: true
+  evadeac.admin:
+    description: Change thresholds, exempt players, run ban waves, reload
+    default: op
+    children:
+      evadeac.staff: true
+      evadeac.review: true
+      evadeguard.admin: true
+  evadeguard.staff:
+    description: See alerts and use /guard info, top, status, debug
+    default: op
+  evadeguard.admin:
+    description: Exempt players, run ban waves, reload
+    default: op
+    children:
+      evadeguard.staff: true
+  evadeguard.bypass:
+    description: Never checked. Give to nobody except for testing
+    default: false

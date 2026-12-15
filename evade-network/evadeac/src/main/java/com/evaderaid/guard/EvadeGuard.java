@@ -1,0 +1,482 @@
+package com.evaderaid.guard;
+
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.event.ClickEvent;
+import org.bukkit.Bukkit;
+import org.bukkit.GameMode;
+import org.bukkit.OfflinePlayer;
+import org.bukkit.command.Command;
+import org.bukkit.command.CommandSender;
+import org.bukkit.command.TabCompleter;
+import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.plugin.java.JavaPlugin;
+
+import java.io.File;
+import java.io.IOException;
+import java.time.Instant;
+import java.time.format.DateTimeFormatter;
+import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
+
+/**
+ * EvadeGuard: Evade Network's own anti-cheat, made to run NEXT TO Matrix.
+ * <p>
+ * Matrix stays in charge of stopping cheats (setbacks, cancelling). EvadeGuard only watches: it gives staff a
+ * second opinion with clear, plain-English alerts and one-click buttons, keeps a flag log, reads Matrix's own alerts
+ * into the same history, and queues ban waves. Because it never moves a player or changes knockback, the two
+ * can't fight each other.
+ */
+public final class EvadeGuard extends JavaPlugin implements Listener, TabCompleter {
+    private final Map<UUID, PData> data = new ConcurrentHashMap<>();
+    network.evade.EvadeAC review;
+    Alerts alerts;
+    Checks checks;
+    private PacketHook packets;
+    private MatrixBridge matrix;
+    private File waveFile;
+    private YamlConfiguration wave;
+    private volatile boolean lagging;
+
+    private static final List<String> CHECKS = List.of("reach", "aim", "multiaura", "wallhit", "criticals", "clicks", "speed", "fly",
+            "groundspoof", "velocity", "timer", "fastbreak", "nuker", "fastplace", "scaffold", "cheststeal");
+
+    @Override
+    public void onEnable() {
+        migrateFrom012();
+        saveDefaultConfig();
+        getConfig().options().copyDefaults(true);
+        saveConfig();
+        alerts = new Alerts(this);
+        checks = new Checks(this);
+        // 1.0.0: John's EvadeAC review engine runs inside this plugin; its flags join the same alert stream
+        try {
+            review = new network.evade.EvadeAC(this, (p, check, detail) -> {
+                PData d = data(p);
+                if (d != null) alerts.external(d, "EvadeAC " + check, detail);
+            });
+            review.onEnable();
+            var ac = getCommand("evadeac");
+            if (ac != null) ac.setExecutor(review);
+        } catch (Throwable t) {
+            review = null;
+            getLogger().warning("EvadeAC review engine failed to start: " + t);
+        }
+        getServer().getPluginManager().registerEvents(this, this);
+        getServer().getPluginManager().registerEvents(checks, this);
+        waveFile = new File(getDataFolder(), "wave.yml");
+        wave = YamlConfiguration.loadConfiguration(waveFile);
+        for (Player p : Bukkit.getOnlinePlayers()) add(p);
+        Bukkit.getScheduler().runTaskTimer(this, this::tick, 1L, 1L);
+        Bukkit.getScheduler().runTaskTimer(this, alerts::decay, 1200L, 1200L);
+        hooks();
+        var cmd = getCommand("guard");
+        if (cmd != null) {
+            cmd.setExecutor(this);
+            cmd.setTabCompleter(this);
+        }
+        getLogger().info("EvadeAC " + getPluginMeta().getVersion() + " on: " + CHECKS.size() + " EvadeGuard checks + " + (review != null ? "4 EvadeAC review checks" : "no review engine") + ", alerts only (no setbacks), packetevents "
+                + (packets != null ? "on" : "off") + ", Matrix console bridge " + (matrix != null ? "on" : "off") + ".");
+    }
+
+    /** 1.0.0: EvadeAC 0.1.2 kept its settings in plugins/EvadeAC/config.yml. That file is now the EvadeGuard
+     *  config, so an old 0.1.2 file is moved to evadeac.yml (John's settings kept) before anything reads it. */
+    private void migrateFrom012() {
+        File old = new File(getDataFolder(), "config.yml"), ac = new File(getDataFolder(), "evadeac.yml");
+        if (!old.exists() || ac.exists()) return;
+        YamlConfiguration y = YamlConfiguration.loadConfiguration(old);
+        if (!y.isConfigurationSection("profiles") || y.isConfigurationSection("checks.reach")) return;
+        if (old.renameTo(ac)) {
+            getLogger().info("Moved the EvadeAC 0.1.2 config.yml to evadeac.yml (settings kept).");
+            YamlConfiguration n = YamlConfiguration.loadConfiguration(ac);
+            Map<String, String> live = Map.of("world", "hcf", "world_nether", "hcf", "world_the_end", "hcf", "kitpvp", "kitpvp", "lobby", "kitpvp");
+            boolean added = false;
+            for (var e : live.entrySet())
+                if (!n.contains("worlds." + e.getKey()) && n.isConfigurationSection("profiles." + e.getValue())) {
+                    n.set("worlds." + e.getKey(), e.getValue());
+                    added = true;
+                }
+            try {
+                if (added) n.save(ac);
+            } catch (java.io.IOException ex) {
+                getLogger().warning("evadeac.yml: " + ex.getMessage());
+            }
+        }
+        else getLogger().warning("Couldn't move the old EvadeAC 0.1.2 config.yml; move it to evadeac.yml by hand.");
+    }
+
+    private void hooks() {
+        if (Bukkit.getPluginManager().isPluginEnabled("packetevents")) {
+            try {
+                packets = PacketHook.register(this);
+            } catch (Throwable t) {
+                getLogger().warning("packetevents hook failed (click timing and timer check off): " + t);
+            }
+        }
+        if (getConfig().getBoolean("matrix.read-console", true)) {
+            try {
+                matrix = MatrixBridge.attach(this);
+            } catch (Throwable t) {
+                getLogger().warning("Matrix console bridge failed: " + t);
+            }
+        }
+    }
+
+    @Override
+    public void onDisable() {
+        if (review != null) review.onDisable();
+        if (packets != null) packets.unregister();
+        if (matrix != null) matrix.detach();
+        if (alerts != null) alerts.flush();
+    }
+
+    // ================================================================ player data
+
+    PData data(Player p) {
+        return data.get(p.getUniqueId());
+    }
+
+    PData data(UUID id) {
+        return data.get(id);
+    }
+
+    /** Safe from the network thread. */
+    PData dataAsync(UUID id) {
+        return data.get(id);
+    }
+
+    Collection<PData> all() {
+        return data.values();
+    }
+
+    private void add(Player p) {
+        PData d = new PData(p.getUniqueId(), p.getName());
+        d.joinAt = System.currentTimeMillis();
+        d.lastAirAt = d.joinAt;
+        data.put(p.getUniqueId(), d);
+    }
+
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onJoin(PlayerJoinEvent e) {
+        add(e.getPlayer());
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onQuit(PlayerQuitEvent e) {
+        data.remove(e.getPlayer().getUniqueId());
+        alerts.muted.remove(e.getPlayer().getUniqueId());
+    }
+
+    private void tick() {
+        lagging = Bukkit.getTPS()[0] < getConfig().getDouble("lag.min-tps", 17.5);
+        long now = System.currentTimeMillis();
+        for (Player p : Bukkit.getOnlinePlayers()) {
+            PData d = data(p);
+            if (d == null) continue;
+            d.ping = p.getPing();
+            d.inVehicle = p.isInsideVehicle();
+            checks.tick(p, d, now);
+        }
+    }
+
+    // ================================================================ who gets checked
+
+    static boolean staff(CommandSender s) {
+        return s.hasPermission("evadeguard.staff") || s.hasPermission("evadehcf.admin");
+    }
+
+    /** True if this check should not run for this player right now. */
+    boolean skip(Player p, PData d, String check) {
+        if (!getConfig().getBoolean("checks." + check + ".enabled", true)) return true;
+        if (lagging || p.hasPermission("evadeguard.bypass")) return true;
+        if (p.getGameMode() == GameMode.CREATIVE || p.getGameMode() == GameMode.SPECTATOR) return true;
+        return common(d, check);
+    }
+
+    /** The same rules, for the network thread (no Bukkit calls). */
+    boolean packetCheck(PData d, String check) {
+        if (!getConfig().getBoolean("checks." + check + ".enabled", true) || lagging) return false;
+        return !common(d, check);
+    }
+
+    private boolean common(PData d, String check) {
+        if (d.exemptUntil > System.currentTimeMillis()) return true;
+        for (String n : getConfig().getStringList("exempt." + check)) if (n.equalsIgnoreCase(d.name)) return true;
+        return d.bedrock && getConfig().getStringList("bedrock.skip").contains(check);
+    }
+
+    // ================================================================ commands
+
+    private static Component c(String s) {
+        return Alerts.c(s);
+    }
+
+    private static void msg(CommandSender s, String text) {
+        s.sendMessage(c("&c&lGUARD &8» &7" + text));
+    }
+
+    @Override
+    public boolean onCommand(CommandSender s, Command cmd, String label, String[] a) {
+        String sub = a.length == 0 ? "help" : a[0].toLowerCase(Locale.ROOT);
+        boolean admin = s.hasPermission("evadeguard.admin") || s.hasPermission("evadehcf.admin");
+        if (sub.equals("external")) { // Matrix punishment commands and the console call this
+            if (!(s instanceof org.bukkit.command.ConsoleCommandSender) && !admin) return deny(s);
+            if (a.length < 3) {
+                msg(s, "Use &f/guard external <player> <source> [detail]");
+                return true;
+            }
+            Player t = Bukkit.getPlayerExact(a[1]);
+            PData d = t == null ? null : data(t);
+            if (d == null) {
+                msg(s, a[1] + " isn't online.");
+                return true;
+            }
+            alerts.external(d, a[2], String.join(" ", Arrays.copyOfRange(a, 3, a.length)));
+            return true;
+        }
+        if (!staff(s)) return deny(s);
+        switch (sub) {
+            case "alerts" -> {
+                if (!(s instanceof Player p)) return true;
+                boolean off = alerts.muted.add(p.getUniqueId());
+                if (!off) alerts.muted.remove(p.getUniqueId());
+                msg(s, "Alerts " + (off ? "&cOFF" : "&aON") + "&7.");
+            }
+            case "info" -> {
+                if (a.length < 2) {
+                    msg(s, "Use &f/guard info <player>");
+                    return true;
+                }
+                info(s, a[1]);
+            }
+            case "top" -> top(s);
+            case "status" -> status(s);
+            case "debug" -> {
+                if (!(s instanceof Player p) || a.length < 2) {
+                    msg(s, "Use &f/guard debug <player> &7(again to stop)");
+                    return true;
+                }
+                Player t = Bukkit.getPlayerExact(a[1]);
+                PData me = data(p);
+                if (t == null || me == null) {
+                    msg(s, a[1] + " isn't online.");
+                    return true;
+                }
+                boolean on = !(me.debugTo && t.getUniqueId().equals(me.debugTarget));
+                me.debugTo = on;
+                me.debugTarget = on ? t.getUniqueId() : null;
+                msg(s, on ? "Showing every check result for &f" + t.getName() + "&7." : "Debug off.");
+            }
+            case "exempt" -> {
+                if (!admin) return deny(s);
+                if (a.length < 3) {
+                    msg(s, "Use &f/guard exempt <player> <minutes|off>");
+                    return true;
+                }
+                Player t = Bukkit.getPlayerExact(a[1]);
+                PData d = t == null ? null : data(t);
+                if (d == null) {
+                    msg(s, a[1] + " isn't online.");
+                    return true;
+                }
+                if (a[2].equalsIgnoreCase("off")) d.exemptUntil = 0;
+                else try {
+                    d.exemptUntil = System.currentTimeMillis() + Math.min(1440, Long.parseLong(a[2])) * 60_000L;
+                } catch (NumberFormatException ex) {
+                    msg(s, "Minutes must be a number.");
+                    return true;
+                }
+                getLogger().info(s.getName() + " exempted " + t.getName() + " (" + a[2] + ")");
+                msg(s, t.getName() + (d.exemptUntil == 0 ? " is checked again." : " isn't checked for " + a[2] + " min."));
+            }
+            case "wave" -> wave(s, a, admin);
+            case "reload" -> {
+                if (!admin) return deny(s);
+                reloadConfig();
+                if (matrix != null) {
+                    matrix.detach();
+                    matrix = null;
+                }
+                if (getConfig().getBoolean("matrix.read-console", true)) matrix = MatrixBridge.attach(this);
+                msg(s, "Config reloaded.");
+            }
+            default -> {
+                msg(s, "&f/guard alerts &8- &7turn your alerts on/off");
+                msg(s, "&f/guard info <player> &8- &7their flags and violation levels");
+                msg(s, "&f/guard top &8- &7most flagged players online");
+                msg(s, "&f/guard status &8- &7what's on, server lag, flags today");
+                msg(s, "&f/guard debug <player> &8- &7watch every check result live");
+                if (admin) {
+                    msg(s, "&f/guard exempt <player> <minutes|off> &8- &7pause checks for someone");
+                    msg(s, "&f/guard wave add|remove|list|run &8- &7ban waves");
+                    msg(s, "&f/guard reload");
+                }
+            }
+        }
+        return true;
+    }
+
+    private boolean deny(CommandSender s) {
+        msg(s, "&cStaff only.");
+        return true;
+    }
+
+    private void info(CommandSender s, String name) {
+        Player t = Bukkit.getPlayerExact(name);
+        PData d = t == null ? null : data(t);
+        DateTimeFormatter tf = DateTimeFormatter.ofPattern("MMM d HH:mm").withZone(Alerts.ZONE);
+        s.sendMessage(c("&8&m       &r &c&l" + (t != null ? t.getName() : name) + " &7EvadeGuard &8&m       "));
+        if (d != null) {
+            s.sendMessage(c(" &7Ping &f" + t.getPing() + " ms &8| &7CPS now &f" + d.lastCps + (d.bedrock ? " &8| &bBedrock" : "")
+                    + (d.exemptUntil > System.currentTimeMillis() ? " &8| &eexempt" : "")));
+            if (d.vl.isEmpty()) s.sendMessage(c(" &aNo active violations."));
+            else {
+                StringBuilder b = new StringBuilder(" &7Violations: ");
+                d.vl.entrySet().stream().sorted(Map.Entry.<String, Double>comparingByValue().reversed())
+                        .forEach(en -> b.append("&c").append(Alerts.nice(en.getKey())).append(" &f").append((int) Math.ceil(en.getValue())).append("&8, "));
+                s.sendMessage(c(b.substring(0, b.length() - 4)));
+            }
+            int n = 0;
+            List<Alerts.Flag> mine = new ArrayList<>();
+            for (Iterator<Alerts.Flag> it = alerts.recent.descendingIterator(); it.hasNext() && n < 8; ) {
+                Alerts.Flag f = it.next();
+                if (f.id().equals(d.id)) {
+                    mine.add(f);
+                    n++;
+                }
+            }
+            for (Alerts.Flag f : mine) s.sendMessage(c(" &8" + tf.format(Instant.ofEpochMilli(f.at())) + " &e" + Alerts.nice(f.check()) + " &7" + f.detail()));
+        } else {
+            List<String> lines = alerts.fromLogs(name, 7, 10);
+            if (lines.isEmpty()) s.sendMessage(c(" &7Offline, and no flags in the last 7 days."));
+            else {
+                s.sendMessage(c(" &7Offline. Last flags (7 days):"));
+                for (String l : lines) s.sendMessage(c(" &8" + l));
+            }
+        }
+        if (wave.contains("queue." + name.toLowerCase(Locale.ROOT))) s.sendMessage(c(" &4Queued for the next ban wave."));
+    }
+
+    private void top(CommandSender s) {
+        List<PData> l = new ArrayList<>(all());
+        l.removeIf(d -> d.vl.isEmpty());
+        l.sort(Comparator.comparingDouble((PData d) -> d.vl.values().stream().mapToDouble(Double::doubleValue).sum()).reversed());
+        if (l.isEmpty()) {
+            msg(s, "Nobody online has any violations.");
+            return;
+        }
+        msg(s, "Most flagged online (click one):");
+        for (int i = 0; i < Math.min(10, l.size()); i++) {
+            PData d = l.get(i);
+            double sum = d.vl.values().stream().mapToDouble(Double::doubleValue).sum();
+            String worst = d.vl.entrySet().stream().max(Map.Entry.comparingByValue()).map(en -> Alerts.nice(en.getKey())).orElse("");
+            s.sendMessage(c(" &f" + (i + 1) + ". " + d.name + " &c" + (int) Math.ceil(sum) + " &8(mostly " + worst + ")").clickEvent(ClickEvent.runCommand("/guard info " + d.name)));
+        }
+    }
+
+    private void status(CommandSender s) {
+        double tps = Bukkit.getTPS()[0];
+        msg(s, "&fEvadeGuard " + getPluginMeta().getVersion() + " &7(alerts only, Matrix stays in charge of stopping cheats)");
+        StringBuilder on = new StringBuilder(), off = new StringBuilder();
+        for (String ch : CHECKS) (getConfig().getBoolean("checks." + ch + ".enabled", true) ? on : off).append(Alerts.nice(ch)).append(", ");
+        msg(s, "On: &a" + (on.length() > 0 ? on.substring(0, on.length() - 2) : "none"));
+        if (off.length() > 0) msg(s, "Off: &c" + off.substring(0, off.length() - 2));
+        msg(s, "packetevents: " + (packets != null ? "&aon &7(click timing + timer)" : "&coff &7(no click timing or timer check)")
+                + " &8| &7Matrix bridge: " + (matrix != null ? "&aon" : "&coff") + " &8| &7Discord: "
+                + (getConfig().getString("discord.channel", "").isBlank() ? "&7off" : "&a" + getConfig().getString("discord.channel")));
+        msg(s, "TPS &f" + String.format(Locale.ROOT, "%.1f", tps) + (lagging ? " &c(checks paused: server lag)" : " &a(checking)") + " &8| &7flags since restart &f" + alerts.total);
+    }
+
+    private void wave(CommandSender s, String[] a, boolean admin) {
+        String op = a.length > 1 ? a[1].toLowerCase(Locale.ROOT) : "list";
+        switch (op) {
+            case "add" -> {
+                if (a.length < 3) {
+                    msg(s, "Use &f/guard wave add <player> [reason]");
+                    return;
+                }
+                OfflinePlayer t = Bukkit.getOfflinePlayerIfCached(a[2]);
+                String key = "queue." + a[2].toLowerCase(Locale.ROOT);
+                wave.set(key + ".name", t != null && t.getName() != null ? t.getName() : a[2]);
+                wave.set(key + ".by", s.getName());
+                wave.set(key + ".at", System.currentTimeMillis());
+                wave.set(key + ".reason", a.length > 3 ? String.join(" ", Arrays.copyOfRange(a, 3, a.length)) : getConfig().getString("wave.default-reason"));
+                saveWave();
+                getLogger().info(s.getName() + " queued " + a[2] + " for the ban wave");
+                msg(s, a[2] + " is queued for the next wave. Nothing happens to them until the owner runs it.");
+            }
+            case "remove" -> {
+                if (a.length < 3) return;
+                wave.set("queue." + a[2].toLowerCase(Locale.ROOT), null);
+                saveWave();
+                msg(s, a[2] + " taken off the wave.");
+            }
+            case "run" -> {
+                if (!admin) {
+                    deny(s);
+                    return;
+                }
+                var q = wave.getConfigurationSection("queue");
+                if (q == null || q.getKeys(false).isEmpty()) {
+                    msg(s, "The wave is empty.");
+                    return;
+                }
+                if (a.length < 3 || !a[2].equalsIgnoreCase("confirm")) {
+                    msg(s, q.getKeys(false).size() + " players will be banned with: &f" + getConfig().getString("wave.command") + "&7. Type &f/guard wave run confirm");
+                    return;
+                }
+                int n = 0;
+                for (String k : q.getKeys(false)) {
+                    String name = q.getString(k + ".name", k), reason = q.getString(k + ".reason", "Cheating");
+                    String line = getConfig().getString("wave.command", "ban {player} 30d {reason}").replace("{player}", name).replace("{reason}", reason);
+                    Bukkit.dispatchCommand(Bukkit.getConsoleSender(), line);
+                    getLogger().info("WAVE (" + s.getName() + "): " + line);
+                    n++;
+                }
+                wave.set("queue", null);
+                wave.set("last-run", System.currentTimeMillis() + " by " + s.getName() + ", " + n + " players");
+                saveWave();
+                msg(s, "Ban wave done: &f" + n + " &7players.");
+            }
+            default -> {
+                var q = wave.getConfigurationSection("queue");
+                if (q == null || q.getKeys(false).isEmpty()) {
+                    msg(s, "The wave is empty. &f/guard wave add <player> [reason]");
+                    return;
+                }
+                msg(s, "Queued for the next wave (" + q.getKeys(false).size() + "):");
+                for (String k : q.getKeys(false))
+                    s.sendMessage(c(" &f" + q.getString(k + ".name", k) + " &8by " + q.getString(k + ".by") + " &7" + q.getString(k + ".reason")));
+            }
+        }
+    }
+
+    private void saveWave() {
+        try {
+            wave.save(waveFile);
+        } catch (IOException e) {
+            getLogger().warning("Couldn't save wave.yml: " + e.getMessage());
+        }
+    }
+
+    @Override
+    public List<String> onTabComplete(CommandSender s, Command cmd, String label, String[] a) {
+        if (!staff(s)) return List.of();
+        if (a.length == 1) return filter(List.of("alerts", "info", "top", "status", "debug", "exempt", "wave", "reload"), a[0]);
+        if (a.length == 2 && a[0].equalsIgnoreCase("wave")) return filter(List.of("add", "remove", "list", "run"), a[1]);
+        List<String> names = new ArrayList<>();
+        for (Player p : Bukkit.getOnlinePlayers()) names.add(p.getName());
+        return filter(names, a[a.length - 1]);
+    }
+
+    private static List<String> filter(List<String> l, String start) {
+        List<String> out = new ArrayList<>();
+        for (String x : l) if (x.toLowerCase(Locale.ROOT).startsWith(start.toLowerCase(Locale.ROOT))) out.add(x);
+        return out;
+    }
+}

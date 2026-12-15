@@ -1,0 +1,2099 @@
+diff -ruN o/com/evaderaid/hcf/ChatGuard.java n/com/evaderaid/hcf/ChatGuard.java
+--- o/com/evaderaid/hcf/ChatGuard.java	2026-12-15 04:44:08.596247583 +0000
++++ n/com/evaderaid/hcf/ChatGuard.java	2026-12-15 04:44:08.601002491 +0000
+@@ -50,7 +50,7 @@
+         c.addDefault("chat-guard.caps", true);
+         c.addDefault("chat-guard.words", true);
+         c.addDefault("chat-guard.blocked-words", DEFAULT_WORDS);
+-        c.addDefault("chat-guard.allowed-domains", List.of("evade", "evadenetwork", "youtube", "youtu", "twitch", "imgur", "minecraft", "namemc"));
++        c.addDefault("chat-guard.allowed-domains", List.of("evade", "evadenetwork", "evadeclient", "youtube", "youtu", "twitch", "imgur", "minecraft", "namemc"));
+         List<String> w = c.getStringList("chat-guard.blocked-words");
+         if (!w.isEmpty()) words = w.stream().map(ChatGuard::squash).filter(s -> s.length() >= 3).toList();
+     }
+@@ -154,6 +154,7 @@
+             e.setCancelled(true);
+             p.sendMessage(EvadeHCF.c("&c&lCHAT &8» &7" + why));
+             hcf.getLogger().info("ChatGuard held " + p.getName() + ": " + why);
++            if (hcf.staffPlus != null && hcf.staffPlus.chat != null) hcf.staffPlus.chat.held(p, why, msg); // strikes + staff chat
+             return;
+         }
+         if (on("caps")) {
+@@ -184,6 +185,7 @@
+             e.setCancelled(true);
+             p.sendMessage(EvadeHCF.c("&c&lCHAT &8» &7" + why));
+             hcf.getLogger().info("ChatGuard held a message from " + p.getName() + ": " + why);
++            if (hcf.staffPlus != null && hcf.staffPlus.chat != null) hcf.staffPlus.chat.held(p, why, "(private) " + body);
+         }
+     }
+ 
+diff -ruN o/com/evaderaid/hcf/ChatGuardPlus.java n/com/evaderaid/hcf/ChatGuardPlus.java
+--- o/com/evaderaid/hcf/ChatGuardPlus.java	1970-01-01 00:00:00.000000000 +0000
++++ n/com/evaderaid/hcf/ChatGuardPlus.java	2026-12-15 04:44:08.601193599 +0000
+@@ -0,0 +1,209 @@
++package com.evaderaid.hcf;
++
++import io.papermc.paper.event.player.AsyncChatEvent;
++import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
++import org.bukkit.Bukkit;
++import org.bukkit.command.CommandSender;
++import org.bukkit.configuration.ConfigurationSection;
++import org.bukkit.configuration.file.YamlConfiguration;
++import org.bukkit.entity.Player;
++import org.bukkit.event.EventHandler;
++import org.bukkit.event.EventPriority;
++import org.bukkit.event.Listener;
++import org.bukkit.event.player.PlayerCommandPreprocessEvent;
++
++import java.io.File;
++import java.io.IOException;
++import java.util.*;
++import java.util.concurrent.ConcurrentHashMap;
++import java.util.concurrent.CopyOnWriteArrayList;
++
++/**
++ * Extras on top of the server's ChatGuard (1.57.0), which already holds back spam, repeats, adverts, caps and slurs.
++ * Both were bot-tested; ChatGuard stays the filter, and this adds what it didn't have:
++ * - strikes: 3 held messages in 10 minutes = an automatic LibertyBans mute (10 minutes by default);
++ * - staff see every held message in staff chat (ChatGuard only logged it to the console);
++ * - a second word list for threats ("kill yourself"...), kept in chat-guard-words.yml, edited in game with
++ *   /chatguard add|remove; words of 3 letters or less only match as a whole word, so "kys" doesn't hit "keys";
++ * - /chatguard test <message> and /chatguard strikes <player> [clear].
++ * Settings: staff-plus.chat-guard.* (strikes-to-mute, mute-length, mute-command). Staff are never filtered.
++ */
++final class ChatGuardPlus implements Listener {
++    private static final PlainTextComponentSerializer PLAIN = PlainTextComponentSerializer.plainText();
++    private static final Set<String> PRIVATE = Set.of("msg", "tell", "w", "whisper", "m", "r", "reply", "pm", "dm", "t", "emsg", "etell", "ereply", "er", "mail");
++
++    private final StaffPlus sp;
++    private final File wordsFile;
++    private final List<String> words = new CopyOnWriteArrayList<>();
++    private final Map<UUID, Deque<Long>> strikes = new ConcurrentHashMap<>();
++
++    ChatGuardPlus(StaffPlus sp) {
++        this.sp = sp;
++        wordsFile = new File(sp.hcf.getDataFolder(), "chat-guard-words.yml");
++        YamlConfiguration y = YamlConfiguration.loadConfiguration(wordsFile);
++        if (!wordsFile.exists()) {
++            // a starting list against telling people to harm themselves; staff add the rest with /chatguard add
++            y.set("words", List.of("kys", "kill yourself", "killyourself", "neck yourself", "hang yourself"));
++            try {
++                y.save(wordsFile);
++            } catch (IOException ignored) {
++            }
++        }
++        for (String w : y.getStringList("words")) words.add(norm(w));
++    }
++
++    private ConfigurationSection c() {
++        ConfigurationSection s = sp.hcf.getConfig().getConfigurationSection("staff-plus.chat-guard");
++        return s != null ? s : new YamlConfiguration();
++    }
++
++    void save() {
++        YamlConfiguration y = new YamlConfiguration();
++        y.set("words", new ArrayList<>(words));
++        try {
++            y.save(wordsFile);
++        } catch (IOException e) {
++            sp.hcf.getLogger().warning("chat-guard-words.yml: " + e.getMessage());
++        }
++    }
++
++    /** Lowercase, leetspeak undone, only letters kept, doubled letters squashed. "K-Y-$" -> "kys". */
++    static String norm(String s) {
++        StringBuilder b = new StringBuilder();
++        char last = 0;
++        for (char ch : s.toLowerCase(Locale.ROOT).toCharArray()) {
++            char m = switch (ch) {
++                case '0' -> 'o';
++                case '1', '!', '|' -> 'i';
++                case '3' -> 'e';
++                case '4', '@' -> 'a';
++                case '5', '$' -> 's';
++                case '7' -> 't';
++                case '8' -> 'b';
++                default -> ch;
++            };
++            if (m < 'a' || m > 'z') continue;
++            if (m == last) continue;
++            b.append(m);
++            last = m;
++        }
++        return b.toString();
++    }
++
++    /** null = fine, otherwise why. Only the extra word list; ChatGuard does the rest. */
++    String words(String msg) {
++        String n = norm(msg);
++        for (String w : words) {
++            if (w.isEmpty()) continue;
++            if (w.length() <= 3) {
++                for (String part : msg.toLowerCase(Locale.ROOT).split("[^a-z0-9@$!|]+")) if (norm(part).equals(w)) return "That message has a word we don't allow.";
++                if (n.equals(w)) return "That message has a word we don't allow.";
++            } else if (n.contains(w)) return "That message has a word we don't allow.";
++        }
++        return null;
++    }
++
++    /** Called by ChatGuard (any thread) whenever it holds a message back, and by our own word check. */
++    void held(Player p, String why, String msg) {
++        long now = System.currentTimeMillis();
++        Deque<Long> d = strikes.computeIfAbsent(p.getUniqueId(), k -> new ArrayDeque<>());
++        int n;
++        synchronized (d) {
++            while (!d.isEmpty() && now - d.peekFirst() > 10 * 60_000L) d.pollFirst();
++            d.addLast(now);
++            n = d.size();
++        }
++        int limit = c().getInt("strikes-to-mute", 3);
++        String length = c().getString("mute-length", "10m");
++        Bukkit.getScheduler().runTask(sp.hcf, () -> {
++            Extras.staffMsg("&eChat guard &7held &f" + p.getName() + "&7's message &8(" + why.replaceAll("[.:].*$", "") + ", strike " + n + "/" + limit + ")&7: &f" + msg);
++            if (n < limit) {
++                if (n == limit - 1) EvadeHCF.bad(p, "One more held message and you're muted for " + length + ".");
++                return;
++            }
++            synchronized (d) {
++                d.clear();
++            }
++            String cmd = c().getString("mute-command", "mute {player} {length} Chat guard: {why} (automatic)")
++                    .replace("{player}", p.getName()).replace("{length}", length).replace("{why}", why.replaceAll("[.:].*$", ""));
++            Bukkit.dispatchCommand(Bukkit.getConsoleSender(), cmd);
++            sp.hcf.getLogger().info("CHATGUARD muted " + p.getName() + ": " + cmd);
++        });
++    }
++
++    // runs after ChatGuard (LOWEST), so anything it already held is skipped
++    @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
++    public void onChat(AsyncChatEvent e) {
++        Player p = e.getPlayer();
++        if (EvadeHCF.staff(p)) return;
++        String msg = PLAIN.serialize(e.message());
++        String why = words(msg);
++        if (why == null) return;
++        e.setCancelled(true);
++        p.sendMessage(EvadeHCF.c("&c&lCHAT &8» &7" + why));
++        held(p, why, msg);
++    }
++
++    @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
++    public void onPrivate(PlayerCommandPreprocessEvent e) {
++        Player p = e.getPlayer();
++        if (EvadeHCF.staff(p)) return;
++        String[] parts = e.getMessage().substring(1).split(" ", 3);
++        String label = parts[0].toLowerCase(Locale.ROOT);
++        if (label.contains(":")) label = label.substring(label.indexOf(':') + 1);
++        if (!PRIVATE.contains(label)) return;
++        boolean reply = label.equals("r") || label.equals("reply") || label.equals("er") || label.equals("ereply");
++        String body = reply ? (parts.length > 1 ? e.getMessage().substring(e.getMessage().indexOf(' ') + 1) : "") : parts.length > 2 ? parts[2] : "";
++        if (body.isBlank()) return;
++        String why = words(body);
++        if (why == null) return;
++        e.setCancelled(true);
++        p.sendMessage(EvadeHCF.c("&c&lCHAT &8» &7" + why));
++        held(p, why, "(private) " + body);
++    }
++
++    void command(CommandSender s, String[] a) {
++        String sub = a.length == 0 ? "list" : a[0].toLowerCase(Locale.ROOT);
++        switch (sub) {
++            case "add" -> {
++                if (a.length < 2) {
++                    EvadeHCF.bad(s, "Use &f/chatguard add <word or phrase>");
++                    return;
++                }
++                String w = norm(String.join(" ", Arrays.copyOfRange(a, 1, a.length)));
++                if (w.length() < 2) {
++                    EvadeHCF.bad(s, "Too short.");
++                    return;
++                }
++                if (!words.contains(w)) words.add(w);
++                save();
++                EvadeHCF.msg(s, "Blocked &f" + w + " &7(also catches it with numbers, symbols or spaces in it).");
++            }
++            case "remove" -> {
++                if (a.length < 2) return;
++                String w = norm(String.join(" ", Arrays.copyOfRange(a, 1, a.length)));
++                words.remove(w);
++                save();
++                EvadeHCF.msg(s, "Unblocked &f" + w + "&7.");
++            }
++            case "test" -> {
++                String t = String.join(" ", Arrays.copyOfRange(a, 1, a.length));
++                String why = null;
++                if (sp.hcf.chatGuard != null) why = sp.hcf.chatGuard.check(new UUID(0L, 7L), t, System.currentTimeMillis(), false);
++                if (why == null) why = words(t);
++                String shown = sp.hcf.chatGuard != null && sp.hcf.getConfig().getBoolean("chat-guard.caps", true) ? ChatGuard.lowerCaps(t) : t;
++                EvadeHCF.msg(s, why == null ? "&aWould be sent as: &f" + shown : "&cWould be held: " + why);
++            }
++            case "strikes" -> {
++                if (a.length < 2) return;
++                Player t = Bukkit.getPlayerExact(a[1]);
++                if (t == null) return;
++                if (a.length > 2 && a[2].equalsIgnoreCase("clear")) strikes.remove(t.getUniqueId());
++                Deque<Long> d = strikes.get(t.getUniqueId());
++                EvadeHCF.msg(s, t.getName() + " has &f" + (d == null ? 0 : d.size()) + " &7chat strikes in the last 10 minutes.");
++            }
++            default -> EvadeHCF.msg(s, "Extra blocked words (" + words.size() + "): &f" + String.join("&7, &f", words)
++                    + " &8| slurs are in chat-guard.blocked-words in config.yml | /chatguard add|remove|test|strikes");
++        }
++    }
++}
+diff -ruN o/com/evaderaid/hcf/Community.java n/com/evaderaid/hcf/Community.java
+--- o/com/evaderaid/hcf/Community.java	2026-12-15 04:44:08.596295374 +0000
++++ n/com/evaderaid/hcf/Community.java	2026-12-15 04:44:08.603814146 +0000
+@@ -881,6 +881,7 @@
+         String where = t == null ? "" : " @ " + t.getLocation().getBlockX() + "," + t.getLocation().getBlockY() + "," + t.getLocation().getBlockZ();
+         log(reportFile, p.getName() + " reported " + a[0] + where + ": " + why);
+         tellStaff("&c&lReport &f" + p.getName() + " &7reported &c" + a[0] + "&7" + where + ": &f" + why);
++        if (hcf.staffPlus != null) hcf.staffPlus.reported(p.getName(), a[0], why, where);
+         EvadeHCF.msg(p, "Thanks, staff have your report.");
+     }
+ 
+diff -ruN o/com/evaderaid/hcf/EvadeHCF.java n/com/evaderaid/hcf/EvadeHCF.java
+--- o/com/evaderaid/hcf/EvadeHCF.java	2026-12-15 04:44:08.596470939 +0000
++++ n/com/evaderaid/hcf/EvadeHCF.java	2026-12-15 04:44:08.601421049 +0000
+@@ -266,6 +266,11 @@
+         getServer().getPluginManager().registerEvents(classes, this);
+         plus = new HcfPlus(this);
+         plus.load();
++        try {
++            staffPlus = new StaffPlus(this); // staff mode, punish menu, chat guard, sidebar, /settings, tab placeholders, /launchcheck
++        } catch (Throwable ex) {
++            getLogger().warning("Staff tools didn't start: " + ex);
++        }
+         getServer().getPluginManager().registerEvents(plus, this);
+         eventsMax = new EventsMax(this);
+         listen(eventsMax);
+@@ -346,6 +351,7 @@
+ 
+     @Override
+     public void onDisable() {
++        if (staffPlus != null) staffPlus.shutdown();
+         if (plus != null) plus.shutdown();
+         if (eventsMax != null) eventsMax.flush();
+         if (tournament != null) tournament.shutdown();
+@@ -902,6 +908,7 @@
+     RaidLog raidLog;
+     HcfAlerts alerts;
+     StaffTools staffTools;
++    StaffPlus staffPlus;
+     GuideUpgrades guideUpgrades;
+     ChatGuard chatGuard;
+     Warps warps;
+diff -ruN o/com/evaderaid/hcf/EvadePapi.java n/com/evaderaid/hcf/EvadePapi.java
+--- o/com/evaderaid/hcf/EvadePapi.java	1970-01-01 00:00:00.000000000 +0000
++++ n/com/evaderaid/hcf/EvadePapi.java	2026-12-15 04:44:08.603747501 +0000
+@@ -0,0 +1,122 @@
++package com.evaderaid.hcf;
++
++import me.clip.placeholderapi.expansion.PlaceholderExpansion;
++import me.clip.placeholderapi.expansion.Relational;
++import org.bukkit.Bukkit;
++import org.bukkit.OfflinePlayer;
++import org.bukkit.entity.Player;
++
++import java.util.Locale;
++import java.util.UUID;
++
++/**
++ * X7 smart tab list, done through TAB (which already owns the tab list). Gives TAB:
++ * - %rel_evade_color% / %rel_evade_tag%: per viewer. Your teammates green, your team's focus light purple, enemies
++ *   red in HCF, staff in staff mode blue, everyone else white. Used in TAB's tabprefix and tagprefix.
++ * - %evade_tps%, %evade_mspt%, %evade_online_hcf%, %evade_online_kitpvp%, %evade_online_hub%, %evade_ping% for the
++ *   header/footer, and %evade_realm_order% (1 HCF, 2 KitPvP, 3 hub) for sorting.
++ */
++final class EvadePapi extends PlaceholderExpansion implements Relational {
++    private final StaffPlus sp;
++
++    EvadePapi(StaffPlus sp) {
++        this.sp = sp;
++    }
++
++    @Override
++    public String getIdentifier() {
++        return "evade";
++    }
++
++    @Override
++    public String getAuthor() {
++        return "Evade Network";
++    }
++
++    @Override
++    public String getVersion() {
++        return sp.hcf.getPluginMeta().getVersion();
++    }
++
++    @Override
++    public boolean persist() {
++        return true;
++    }
++
++    private String realm(Player p) {
++        if (sp.hcf.hub != null && sp.hcf.hub.in(p)) return "hub";
++        if (sp.hcf.kitpvp != null && sp.hcf.kitpvp.in(p)) return "kitpvp";
++        return "hcf";
++    }
++
++    @Override
++    public String onRequest(OfflinePlayer op, String id) {
++        id = id.toLowerCase(Locale.ROOT);
++        switch (id) {
++            case "tps" -> {
++                double t = Math.min(20, Bukkit.getTPS()[0]);
++                return (t >= 19 ? "&a" : t >= 17 ? "&e" : "&c") + String.format(Locale.ROOT, "%.1f", t);
++            }
++            case "mspt" -> {
++                double m = Bukkit.getAverageTickTime();
++                return (m <= 40 ? "&a" : m <= 50 ? "&e" : "&c") + String.format(Locale.ROOT, "%.1f", m);
++            }
++            case "online_hcf", "online_kitpvp", "online_hub" -> {
++                String want = id.substring(7);
++                int n = 0;
++                for (Player p : Bukkit.getOnlinePlayers()) if (realm(p).equals(want) && !vanished(p)) n++;
++                return String.valueOf(n);
++            }
++            default -> {
++            }
++        }
++        Player p = op == null ? null : op.getPlayer();
++        if (p == null) return "";
++        return switch (id) {
++            case "ping" -> {
++                int ms = p.getPing();
++                yield (ms < 80 ? "&a" : ms < 150 ? "&e" : "&c") + ms;
++            }
++            case "realm" -> realm(p);
++            case "realm_order" -> switch (realm(p)) {
++                case "hcf" -> "1";
++                case "kitpvp" -> "2";
++                default -> "3";
++            };
++            default -> null;
++        };
++    }
++
++    private boolean vanished(Player p) {
++        return sp.hcf.staffTools != null && sp.hcf.staffTools.vanished(p);
++    }
++
++    /** one = the viewer, two = the player being shown. */
++    @Override
++    public String onPlaceholderRequest(Player one, Player two, String id) {
++        if (one == null || two == null) return "";
++        id = id.toLowerCase(Locale.ROOT);
++        String colour = colour(one, two);
++        return switch (id) {
++            case "color", "colour" -> colour;
++            case "tag" -> {
++                if (colour.equals("&a") && one != two) yield "&a[Team] ";
++                if (colour.equals("&d")) yield "&d[Focus] ";
++                yield "";
++            }
++            default -> null;
++        };
++    }
++
++    private String colour(Player viewer, Player shown) {
++        if (sp.staffMode != null && sp.staffMode.in(shown)) return "&b";
++        if (!realm(shown).equals("hcf") || !realm(viewer).equals("hcf")) return "&f";
++        Team vt = sp.hcf.team(viewer), st = sp.hcf.team(shown);
++        if (vt != null && vt == st) return "&a";
++        if (vt != null && sp.hcf.extras != null) {
++            UUID f = sp.hcf.extras.focus.get(vt.id);
++            if (shown.getUniqueId().equals(f)) return "&d";
++        }
++        return st != null ? "&c" : "&e";
++    }
++}
+diff -ruN o/com/evaderaid/hcf/KpPlus.java n/com/evaderaid/hcf/KpPlus.java
+--- o/com/evaderaid/hcf/KpPlus.java	2026-12-15 04:44:08.597574154 +0000
++++ n/com/evaderaid/hcf/KpPlus.java	2026-12-15 04:44:08.602432886 +0000
+@@ -191,6 +191,9 @@
+             p.playSound(p.getLocation(), Sound.UI_BUTTON_CLICK, 0.7f, 1.1f);
+             openSettings(p);
+         });
++        if (hcf.staffPlus != null && hcf.staffPlus.settings != null)
++            m.set(31, named(Material.COMPASS, 1, "&fMore settings", "&7Sidebar scoreboard, coordinates,", "&7death messages, streamer mode,", "&7friend requests.", "", "&eClick to open"),
++                    () -> hcf.staffPlus.settings.open(p));
+         m.set(40, named(Material.BARRIER, 1, "&cClose"), p::closeInventory);
+         p.openInventory(m.inv);
+     }
+diff -ruN o/com/evaderaid/hcf/LaunchCheck.java n/com/evaderaid/hcf/LaunchCheck.java
+--- o/com/evaderaid/hcf/LaunchCheck.java	1970-01-01 00:00:00.000000000 +0000
++++ n/com/evaderaid/hcf/LaunchCheck.java	2026-12-15 04:44:08.603767673 +0000
+@@ -0,0 +1,163 @@
++package com.evaderaid.hcf;
++
++import org.bukkit.Bukkit;
++import org.bukkit.World;
++import org.bukkit.command.CommandSender;
++import org.bukkit.configuration.file.YamlConfiguration;
++import org.bukkit.plugin.Plugin;
++
++import java.io.File;
++import java.util.*;
++
++/**
++ * /launchcheck: the guide's launch checklist (section 7 + 9) as one staff command. Green = ready, yellow = look at it,
++ * red = fix before SOTW. It only reads things; it changes nothing.
++ */
++final class LaunchCheck {
++    private final StaffPlus sp;
++    private int ok, warn, bad;
++
++    LaunchCheck(StaffPlus sp) {
++        this.sp = sp;
++    }
++
++    private void line(CommandSender s, int level, String text) {
++        String mark = switch (level) {
++            case 0 -> {
++                ok++;
++                yield "&a✔";
++            }
++            case 1 -> {
++                warn++;
++                yield "&e⚠";
++            }
++            default -> {
++                bad++;
++                yield "&c✖";
++            }
++        };
++        s.sendMessage(EvadeHCF.c(" " + mark + " &7" + text));
++    }
++
++    private static Plugin pl(String n) {
++        Plugin p = Bukkit.getPluginManager().getPlugin(n);
++        return p != null && p.isEnabled() ? p : null;
++    }
++
++    void run(CommandSender s) {
++        ok = warn = bad = 0;
++        s.sendMessage(EvadeHCF.c("&8&m        &r &c&lLAUNCH CHECK &8&m        "));
++
++        // ---- anti-cheat and moderation
++        line(s, pl("Matrix") != null ? 0 : 2, "Matrix anti-cheat " + (pl("Matrix") != null ? "running" : "NOT running"));
++        line(s, StaffPlus.anticheat() ? 0 : 1, "EvadeAC (our own second anti-cheat) " + (StaffPlus.anticheat() ? "running" : "not installed"));
++        line(s, pl("LibertyBans") != null ? 0 : 2, "LibertyBans (bans, mutes) " + (pl("LibertyBans") != null ? "running" : "NOT running"));
++        line(s, pl("CoreProtect") != null ? 0 : 1, "CoreProtect block logging " + (pl("CoreProtect") != null ? "running" : "not installed"));
++        line(s, sp.chat != null ? 0 : 1, "Chat guard " + (sp.chat != null ? "on" : "off (staff-plus.chat-guard)"));
++        int staff = 0;
++        for (var p : Bukkit.getOnlinePlayers()) if (EvadeHCF.staff(p)) staff++;
++        line(s, 0, "Staff online now: " + staff);
++
++        // ---- combat feel
++        Plugin ocm = pl("OldCombatMechanics");
++        line(s, ocm != null ? 0 : 2, "OldCombatMechanics (1.8 combat) " + (ocm != null ? ocm.getPluginMeta().getVersion() : "NOT running"));
++        if (ocm != null) {
++            YamlConfiguration oc = YamlConfiguration.loadConfiguration(new File(ocm.getDataFolder(), "config.yml"));
++            List<String> old = oc.getStringList("modesets.old");
++            line(s, old.contains("old-potion-throwing") ? 0 : 1, "1.8 potion throwing (X44) " + (old.contains("old-potion-throwing") ? "on" : "not in the 'old' modeset"));
++            line(s, old.contains("sword-blocking") || oc.getStringList("always_enabled_modules").contains("sword-blocking") ? 0 : 1, "Sword block-hitting (X60) "
++                    + (old.contains("sword-blocking") ? "on" : "not on"));
++        }
++
++        // ---- backups
++        Plugin db = pl("DriveBackupV2");
++        if (db == null) line(s, 2, "DriveBackupV2 NOT running: no off-site backups");
++        else {
++            File backups = new File(Bukkit.getWorldContainer(), "backups");
++            long newest = newest(backups);
++            long ago = newest == 0 ? -1 : (System.currentTimeMillis() - newest) / 3600_000L;
++            YamlConfiguration dc = YamlConfiguration.loadConfiguration(new File(db.getDataFolder(), "config.yml"));
++            boolean drive = dc.getBoolean("googledrive.enabled", false);
++            line(s, drive ? 0 : 1, "DriveBackupV2 running, Google Drive " + (drive ? "on" : "not switched on"));
++            line(s, newest == 0 ? 1 : ago <= 26 ? 0 : 2, newest == 0 ? "No local backup zip found in /backups yet (run /drivebackup backup once)" : "Newest local backup " + ago + " h old");
++            line(s, 1, "Restore one backup to a test folder before launch (X58); a backup nobody restored is a guess");
++        }
++
++        // ---- worlds, borders, performance
++        for (String wn : List.of("world", "world_nether", "world_the_end", "kitpvp", Hub.WORLD)) {
++            World w = Bukkit.getWorld(wn);
++            if (w == null) continue;
++            double size = w.getWorldBorder().getSize();
++            line(s, size < 100_000 ? 0 : 1, wn + ": border " + (size < 100_000 ? (int) size + " wide" : "not set") + ", " + w.getEntities().size() + " entities, "
++                    + w.getLoadedChunks().length + " chunks loaded");
++        }
++        line(s, pl("Chunky") != null ? 0 : 1, "Chunky " + (pl("Chunky") != null ? "installed: run /chunky progress to confirm HCF (+-1000), Nether (+-500), End (+-400) are 100% (X59)" : "not installed"));
++        double tps = Bukkit.getTPS()[0], mspt = Bukkit.getAverageTickTime();
++        line(s, mspt < 40 ? 0 : mspt < 50 ? 1 : 2, String.format(Locale.ROOT, "TPS %.1f, MSPT %.1f right now", Math.min(20, tps), mspt));
++        line(s, Bukkit.getViewDistance() <= 10 ? 0 : 1, "View distance " + Bukkit.getViewDistance() + ", simulation " + Bukkit.getSimulationDistance());
++        line(s, 0, "Saving: " + SafeStore.stats());
++        line(s, pl("spark") != null || hasPaperSpark() ? 0 : 1, "spark profiler available (/spark profiler during the stress test, X57)");
++
++        // ---- tab and scoreboard
++        Plugin tab = pl("TAB");
++        if (tab != null) {
++            YamlConfiguration tc = YamlConfiguration.loadConfiguration(new File(tab.getDataFolder(), "config.yml"));
++            boolean tabBoard = tc.getBoolean("scoreboard.enabled", false);
++            line(s, tabBoard && sp.sidebar != null ? 2 : 0, "TAB scoreboard " + (tabBoard ? "ON" : "off") + (tabBoard && sp.sidebar != null ? ": turn it off, it fights our sidebar" : ""));
++        }
++        line(s, sp.sidebar != null ? 0 : 1, "Sidebar scoreboard " + (sp.sidebar != null ? "on" : "off"));
++
++        // ---- Discord and community
++        Plugin dsrv = pl("DiscordSRV");
++        if (dsrv == null) line(s, 1, "DiscordSRV not running");
++        else {
++            boolean ready;
++            try {
++                ready = github.scarsz.discordsrv.DiscordSRV.isReady;
++            } catch (Throwable t) {
++                ready = false;
++            }
++            line(s, ready ? 0 : 2, "Discord bot " + (ready ? "connected" : "NOT connected (check the bot token; John pastes it himself)"));
++            YamlConfiguration dc = YamlConfiguration.loadConfiguration(new File(dsrv.getDataFolder(), "config.yml"));
++            String ch = sp.cfg("reports").getString("discord-channel", "staff");
++            Object channels = dc.get("Channels");
++            boolean has = channels instanceof org.bukkit.configuration.ConfigurationSection cs && cs.contains(ch) || channels != null && channels.toString().contains(ch + "=");
++            line(s, has ? 0 : 1, "Discord '" + ch + "' channel for reports and anti-cheat posts " + (has ? "set" : "not in DiscordSRV's Channels list"));
++        }
++        line(s, pl("Votifier") != null || pl("NuVotifier") != null ? 0 : 1, "Voting (NuVotifier) " + (pl("Votifier") != null || pl("NuVotifier") != null ? "installed" : "not installed yet (X51)"));
++
++        // ---- the map
++        line(s, sp.hcf.sotwEnd > 0 || sp.hcf.sotw() ? 0 : 1, sp.hcf.sotw() ? "SOTW is running" : "SOTW not scheduled yet (pre-launch: that's expected)");
++        line(s, Bukkit.hasWhitelist() ? 1 : 0, "Whitelist " + (Bukkit.hasWhitelist() ? "ON (turn off for launch)" : "off"));
++        line(s, Bukkit.getOnlineMode() || Bukkit.getPluginManager().getPlugin("floodgate") != null ? 0 : 2, "Online mode " + (Bukkit.getOnlineMode() ? "on" : "OFF"));
++        s.sendMessage(EvadeHCF.c("&8&m                              "));
++        s.sendMessage(EvadeHCF.c(" &a" + ok + " ready &8| &e" + warn + " to look at &8| &c" + bad + " to fix"));
++    }
++
++    private static boolean hasPaperSpark() {
++        try {
++            Class.forName("me.lucko.spark.api.Spark");
++            return true;
++        } catch (Throwable t) {
++            return Bukkit.getCommandMap().getCommand("spark") != null;
++        }
++    }
++
++    private static long newest(File dir) {
++        if (!dir.isDirectory()) return 0;
++        long best = 0;
++        Deque<File> q = new ArrayDeque<>(List.of(dir));
++        int seen = 0;
++        while (!q.isEmpty() && seen < 5000) {
++            File f = q.poll();
++            File[] kids = f.listFiles();
++            if (kids == null) continue;
++            for (File k : kids) {
++                seen++;
++                if (k.isDirectory()) q.add(k);
++                else if (k.getName().endsWith(".zip")) best = Math.max(best, k.lastModified());
++            }
++        }
++        return best;
++    }
++}
+diff -ruN o/com/evaderaid/hcf/PlayerSettings.java n/com/evaderaid/hcf/PlayerSettings.java
+--- o/com/evaderaid/hcf/PlayerSettings.java	1970-01-01 00:00:00.000000000 +0000
++++ n/com/evaderaid/hcf/PlayerSettings.java	2026-12-15 04:44:08.603901782 +0000
+@@ -0,0 +1,227 @@
++package com.evaderaid.hcf;
++
++import net.kyori.adventure.text.Component;
++import org.bukkit.Bukkit;
++import org.bukkit.Material;
++import org.bukkit.Sound;
++import org.bukkit.configuration.file.YamlConfiguration;
++import org.bukkit.entity.Player;
++import org.bukkit.event.EventHandler;
++import org.bukkit.event.EventPriority;
++import org.bukkit.event.Listener;
++import org.bukkit.event.entity.PlayerDeathEvent;
++import org.bukkit.event.inventory.InventoryClickEvent;
++import org.bukkit.event.inventory.InventoryDragEvent;
++import org.bukkit.inventory.Inventory;
++import org.bukkit.inventory.InventoryHolder;
++import org.bukkit.inventory.ItemStack;
++import org.bukkit.inventory.ItemFlag;
++import org.bukkit.inventory.meta.ItemMeta;
++
++import java.io.File;
++import java.util.*;
++
++/**
++ * X50 /settings: one menu for every personal toggle, saved per player. X6 streamer mode lives here too.
++ * Death messages are filtered per viewer (all / your team and fights you're in / off).
++ */
++final class PlayerSettings implements Listener {
++    enum Deaths {ALL, TEAM, OFF}
++
++    private final StaffPlus sp;
++    private final File file;
++    private final YamlConfiguration y;
++
++    PlayerSettings(StaffPlus sp) {
++        this.sp = sp;
++        file = new File(sp.hcf.getDataFolder(), "settings.yml");
++        y = YamlConfiguration.loadConfiguration(file);
++    }
++
++    // ---------------------------------------------------------------- values
++
++    private String k(UUID u, String key) {
++        return "players." + u + "." + key;
++    }
++
++    boolean sidebar(UUID u) {
++        return y.getBoolean(k(u, "sidebar"), true);
++    }
++
++    boolean streamer(UUID u) {
++        return y.getBoolean(k(u, "streamer"), false);
++    }
++
++    boolean sidebarCoords(UUID u) {
++        return y.getBoolean(k(u, "coords"), true) && !streamer(u);
++    }
++
++    Deaths deaths(UUID u) {
++        try {
++            return Deaths.valueOf(y.getString(k(u, "deaths"), "ALL"));
++        } catch (IllegalArgumentException e) {
++            return Deaths.ALL;
++        }
++    }
++
++    private void set(UUID u, String key, Object v) {
++        y.set(k(u, key), v);
++        SafeStore.mark(y, file);
++    }
++
++    void save(boolean now) {
++        SafeStore.mark(y, file);
++        if (now) SafeStore.flush(sp.hcf, true);
++    }
++
++    // ---------------------------------------------------------------- menu
++
++    private static final class Holder implements InventoryHolder {
++        Inventory inv;
++
++        @Override
++        public Inventory getInventory() {
++            return inv;
++        }
++    }
++
++    private static ItemStack item(Material m, String name, String... lore) {
++        ItemStack i = new ItemStack(m);
++        ItemMeta im = i.getItemMeta();
++        im.displayName(EvadeHCF.c("&r" + name).decoration(net.kyori.adventure.text.format.TextDecoration.ITALIC, false));
++        List<Component> l = new ArrayList<>();
++        for (String s : lore) l.add(EvadeHCF.c("&r" + s).decoration(net.kyori.adventure.text.format.TextDecoration.ITALIC, false));
++        im.lore(l);
++        im.addItemFlags(ItemFlag.values());
++        i.setItemMeta(im);
++        return i;
++    }
++
++    private static String onOff(boolean b) {
++        return b ? "&a&lON" : "&c&lOFF";
++    }
++
++    void open(Player p) {
++        Holder h = new Holder();
++        Inventory inv = Bukkit.createInventory(h, 36, EvadeHCF.c("&8More settings"));
++        h.inv = inv;
++        fill(p, inv);
++        p.openInventory(inv);
++    }
++
++    private void fill(Player p, Inventory inv) {
++        UUID u = p.getUniqueId();
++        ItemStack pane = item(Material.BLACK_STAINED_GLASS_PANE, " ");
++        for (int i = 0; i < inv.getSize(); i++) inv.setItem(i, pane);
++        inv.setItem(10, item(sidebar(u) ? Material.LIME_DYE : Material.GRAY_DYE, "&fSidebar scoreboard " + onOff(sidebar(u)),
++                "&7The board on the right: timers, team,", "&7DTR, events, KitPvP stats.", "", "&eClick to turn " + (sidebar(u) ? "off" : "on")));
++        inv.setItem(11, item(sidebarCoords(u) ? Material.COMPASS : Material.GRAY_DYE, "&fCoordinates on the sidebar " + onOff(sidebarCoords(u)),
++                streamer(u) ? "&7Hidden while streamer mode is on." : "&7Shows where you are.", "", "&eClick to turn " + (sidebarCoords(u) ? "off" : "on")));
++        Deaths d = deaths(u);
++        inv.setItem(12, item(Material.SKELETON_SKULL, "&fDeath messages: &e" + switch (d) {
++                    case ALL -> "everyone";
++                    case TEAM -> "my team only";
++                    case OFF -> "off";
++                }, "&7Everyone: every death in chat.", "&7My team only: your team's deaths and kills,", "&7and fights you were in.", "&7Off: only your own.", "", "&eClick to change"));
++        inv.setItem(13, item(streamer(u) ? Material.ENDER_EYE : Material.ENDER_PEARL, "&fStreamer mode " + onOff(streamer(u)),
++                "&7Hides your coordinates on the sidebar and", "&7waits 30 seconds before telling chat", "&7that you died, so viewers can't snipe you.", "", "&eClick to turn " + (streamer(u) ? "off" : "on")));
++        Boolean fr = friendRequests(u);
++        inv.setItem(14, item(fr == null || fr ? Material.PLAYER_HEAD : Material.SKELETON_SKULL, "&fFriend requests " + (fr == null ? "" : onOff(fr)), "&7Let players send you /friend requests.", "", "&eClick to switch"));
++        inv.setItem(15, item(Material.DIAMOND_SWORD, "&fKitPvP and Practice settings", "&7Kill messages, streak news, trails,", "&7titles, duel requests.", "", "&eClick to open"));
++        if (EvadeHCF.staff(p) && StaffPlus.anticheat())
++            inv.setItem(16, item(Material.SHIELD, "&cAnti-cheat alerts", "&7Staff only: turn anti-cheat alerts", "&7on or off for you.", "", "&eClick to switch"));
++        inv.setItem(31, item(Material.BARRIER, "&cClose"));
++    }
++
++    /** Friends keeps its own list; read it so the menu shows the real state. */
++    private Boolean friendRequests(UUID u) {
++        if (sp.hcf.friends == null) return null;
++        try {
++            var f = Friends.class.getDeclaredField("closed");
++            f.setAccessible(true);
++            return !((Set<?>) f.get(sp.hcf.friends)).contains(u);
++        } catch (Throwable t) {
++            return null;
++        }
++    }
++
++    private boolean duelRequests(UUID u) {
++        if (sp.hcf.kitpvp == null) return true;
++        return sp.hcf.kitpvp.statsFile().getBoolean("players." + u + ".duels.requests", true);
++    }
++
++    @EventHandler
++    public void onClick(InventoryClickEvent e) {
++        if (!(e.getView().getTopInventory().getHolder() instanceof Holder)) return;
++        e.setCancelled(true);
++        if (!(e.getWhoClicked() instanceof Player p) || e.getClickedInventory() != e.getView().getTopInventory()) return;
++        UUID u = p.getUniqueId();
++        switch (e.getSlot()) {
++            case 10 -> {
++                set(u, "sidebar", !sidebar(u));
++                if (sp.sidebar != null) sp.sidebar.refresh(p);
++            }
++            case 11 -> set(u, "coords", !y.getBoolean(k(u, "coords"), true));
++            case 12 -> set(u, "deaths", Deaths.values()[(deaths(u).ordinal() + 1) % 3].name());
++            case 13 -> set(u, "streamer", !streamer(u));
++            case 14 -> p.performCommand("friend toggle");
++            case 15 -> {
++                if (sp.hcf.kitpvp != null && sp.hcf.kitpvp.extras != null && sp.hcf.kitpvp.extras.plus != null) sp.hcf.kitpvp.extras.plus.openSettings(p);
++                else p.performCommand("duel toggle");
++                return;
++            }
++            case 16 -> {
++                if (EvadeHCF.staff(p)) p.performCommand("guard alerts");
++            }
++            case 31 -> {
++                p.closeInventory();
++                return;
++            }
++            default -> {
++                return;
++            }
++        }
++        p.playSound(p.getLocation(), Sound.UI_BUTTON_CLICK, 0.5f, 1.2f);
++        fill(p, e.getView().getTopInventory());
++    }
++
++    @EventHandler
++    public void onDrag(InventoryDragEvent e) {
++        if (e.getView().getTopInventory().getHolder() instanceof Holder) e.setCancelled(true);
++    }
++
++    // ---------------------------------------------------------------- death messages per viewer
++
++    @EventHandler(priority = EventPriority.HIGHEST)
++    public void onDeath(PlayerDeathEvent e) {
++        Component m = e.deathMessage();
++        if (m == null) return; // KitPvP and duels already handle their own
++        Player v = e.getEntity();
++        // only take the message over when someone needs it filtered, so DiscordSRV still posts normal deaths
++        boolean need = streamer(v.getUniqueId());
++        for (Player o : Bukkit.getOnlinePlayers()) need |= deaths(o.getUniqueId()) != Deaths.ALL;
++        if (!need) return;
++        e.deathMessage(null);
++        Player killer = v.getKiller();
++        Team vt = sp.hcf.team(v), kt = killer == null ? null : sp.hcf.team(killer);
++        Bukkit.getConsoleSender().sendMessage(m);
++        List<Player> now = new ArrayList<>(), later = new ArrayList<>();
++        boolean delay = streamer(v.getUniqueId());
++        for (Player o : Bukkit.getOnlinePlayers()) {
++            boolean mine = o == v || o == killer;
++            if (!mine) {
++                Deaths d = deaths(o.getUniqueId());
++                if (d == Deaths.OFF) continue;
++                if (d == Deaths.TEAM) {
++                    Team ot = sp.hcf.team(o);
++                    if (ot == null || ot != vt && ot != kt) continue;
++                }
++            }
++            (delay && !mine ? later : now).add(o);
++        }
++        for (Player o : now) o.sendMessage(m);
++        if (!later.isEmpty()) Bukkit.getScheduler().runTaskLater(sp.hcf, () -> {
++            for (Player o : later) if (o.isOnline()) o.sendMessage(m);
++        }, 600L);
++    }
++}
+diff -ruN o/com/evaderaid/hcf/Punish.java n/com/evaderaid/hcf/Punish.java
+--- o/com/evaderaid/hcf/Punish.java	1970-01-01 00:00:00.000000000 +0000
++++ n/com/evaderaid/hcf/Punish.java	2026-12-15 04:44:08.603721679 +0000
+@@ -0,0 +1,300 @@
++package com.evaderaid.hcf;
++
++import net.kyori.adventure.text.Component;
++import net.kyori.adventure.text.format.TextDecoration;
++import org.bukkit.Bukkit;
++import org.bukkit.Material;
++import org.bukkit.OfflinePlayer;
++import org.bukkit.Sound;
++import org.bukkit.command.CommandSender;
++import org.bukkit.configuration.ConfigurationSection;
++import org.bukkit.configuration.file.YamlConfiguration;
++import org.bukkit.entity.Player;
++import org.bukkit.event.EventHandler;
++import org.bukkit.event.Listener;
++import org.bukkit.event.inventory.InventoryClickEvent;
++import org.bukkit.event.inventory.InventoryDragEvent;
++import org.bukkit.inventory.Inventory;
++import org.bukkit.inventory.InventoryHolder;
++import org.bukkit.inventory.ItemFlag;
++import org.bukkit.inventory.ItemStack;
++import org.bukkit.inventory.meta.ItemMeta;
++
++import java.io.File;
++import java.time.Instant;
++import java.time.ZoneId;
++import java.time.format.DateTimeFormatter;
++import java.util.*;
++
++/**
++ * /punish <player>: the punishment ladder as a menu (the guide's "punishment ladder" + "punish GUI"). Each reason
++ * steps up with repeat offences in the last 90 days, so every staff member gives the same punishment for the same
++ * thing. It runs the LibertyBans command as the staff member (so LibertyBans records who did it) and keeps its own
++ * history for the ladder. Click once to see it, click again within 5 s to do it.
++ */
++final class Punish implements Listener {
++    record Reason(String id, Material icon, String name, String describe, List<String> steps) {}
++
++    private final StaffPlus sp;
++    private final File file;
++    private final YamlConfiguration y;
++    private final Map<UUID, String> armed = new HashMap<>(); // staff -> reason id clicked once
++    private final Map<UUID, Long> armedAt = new HashMap<>();
++
++    Punish(StaffPlus sp) {
++        this.sp = sp;
++        file = new File(sp.hcf.getDataFolder(), "punish-history.yml");
++        y = YamlConfiguration.loadConfiguration(file);
++    }
++
++    /** The ladder. Each step is a LibertyBans command without the leading slash: {player} and {reason} are filled in. */
++    List<Reason> reasons() {
++        ConfigurationSection c = sp.cfg("punish").getConfigurationSection("ladder");
++        List<Reason> out = new ArrayList<>();
++        if (c != null) for (String id : c.getKeys(false)) {
++            Material m = Material.matchMaterial(c.getString(id + ".icon", "PAPER"));
++            out.add(new Reason(id, m == null ? Material.PAPER : m, c.getString(id + ".name", id), c.getString(id + ".describe", ""), c.getStringList(id + ".steps")));
++        }
++        if (!out.isEmpty()) return out;
++        // defaults; copy them under staff-plus.punish.ladder in config.yml to change them
++        out.add(new Reason("cheating", Material.DIAMOND_SWORD, "Cheating", "Hacked client, macros, x-ray",
++                List.of("ban {player} 30d {reason}", "ban {player} {reason}")));
++        out.add(new Reason("combat-log", Material.CLOCK, "Combat logging (abuse)", "Logging out to dodge fights on purpose, again and again",
++                List.of("warn {player} {reason}", "ban {player} 1d {reason}", "ban {player} 3d {reason}")));
++        out.add(new Reason("toxicity", Material.WITHER_ROSE, "Toxic chat", "Harassment, slurs, telling people to harm themselves",
++                List.of("mute {player} 1h {reason}", "mute {player} 1d {reason}", "mute {player} 7d {reason}", "ban {player} 7d {reason}")));
++        out.add(new Reason("spam", Material.PAPER, "Spam or advertising", "Flooding chat, other servers' IPs",
++                List.of("mute {player} 30m {reason}", "mute {player} 6h {reason}", "ban {player} 3d {reason}")));
++        out.add(new Reason("exploit", Material.TNT, "Bug abuse", "Using a bug for gain instead of reporting it (/bugreport)",
++                List.of("warn {player} {reason}", "ban {player} 3d {reason}", "ban {player} 14d {reason}", "ban {player} {reason}")));
++        out.add(new Reason("alts", Material.ARMOR_STAND, "Ban evasion / alt abuse", "Playing on another account while banned, alt farming",
++                List.of("ban {player} {reason}")));
++        out.add(new Reason("name", Material.NAME_TAG, "Bad name, skin or build", "Offensive name, skin, sign or build",
++                List.of("kick {player} {reason}", "ban {player} 1d {reason}", "ban {player} 7d {reason}")));
++        out.add(new Reason("staff", Material.IRON_BARS, "Ignoring staff / logging while frozen", "Logging out during a freeze or screenshare",
++                List.of("ban {player} 14d {reason}", "ban {player} {reason}")));
++        return out;
++    }
++
++    private int count(UUID u, String reason) {
++        long since = System.currentTimeMillis() - 90L * 24 * 3600_000L;
++        int n = 0;
++        for (Map<?, ?> m : y.getMapList("players." + u)) {
++            Object at = m.get("at");
++            if (reason.equals(m.get("reason")) && at instanceof Number num && num.longValue() > since && !Boolean.TRUE.equals(m.get("undone"))) n++;
++        }
++        return n;
++    }
++
++    private static String nice(String cmd) {
++        String[] p = cmd.split(" ");
++        String what = p[0];
++        boolean timed = p.length > 2 && p[2].matches("\\d+[smhdwy]");
++        return switch (what) {
++            case "ban" -> timed ? "Ban for " + p[2] : "Permanent ban";
++            case "mute" -> timed ? "Mute for " + p[2] : "Permanent mute";
++            case "warn" -> "Warning";
++            case "kick" -> "Kick";
++            default -> cmd;
++        };
++    }
++
++    // ---------------------------------------------------------------- command
++
++    void command(CommandSender s, String[] a) {
++        if (a.length == 0) {
++            EvadeHCF.bad(s, "Use &f/punish <player> &cor &f/punish history <player>");
++            return;
++        }
++        if (a[0].equalsIgnoreCase("history")) {
++            if (a.length < 2) {
++                EvadeHCF.bad(s, "Use &f/punish history <player>");
++                return;
++            }
++            history(s, a[1]);
++            return;
++        }
++        if (a[0].equalsIgnoreCase("undo") && a.length > 1) {
++            undoLast(s, a[1]);
++            return;
++        }
++        if (!(s instanceof Player p)) {
++            EvadeHCF.bad(s, "Open it in game.");
++            return;
++        }
++        OfflinePlayer t = Bukkit.getPlayerExact(a[0]);
++        if (t == null) t = Bukkit.getOfflinePlayerIfCached(a[0]);
++        if (t == null || t.getName() == null) {
++            EvadeHCF.bad(s, a[0] + " has never joined.");
++            return;
++        }
++        if (t.getUniqueId().equals(p.getUniqueId())) {
++            EvadeHCF.bad(s, "You can't punish yourself.");
++            return;
++        }
++        open(p, t, a.length > 1 ? String.join(" ", Arrays.copyOfRange(a, 1, a.length)) : null);
++    }
++
++    private static final class Holder implements InventoryHolder {
++        final UUID target;
++        final String name, note;
++        Inventory inv;
++
++        Holder(UUID t, String n, String note) {
++            target = t;
++            name = n;
++            this.note = note;
++        }
++
++        @Override
++        public Inventory getInventory() {
++            return inv;
++        }
++    }
++
++    private static ItemStack item(Material m, String name, List<String> lore) {
++        ItemStack i = new ItemStack(m);
++        ItemMeta im = i.getItemMeta();
++        im.displayName(EvadeHCF.c("&r" + name).decoration(TextDecoration.ITALIC, false));
++        List<Component> l = new ArrayList<>();
++        for (String s : lore) l.add(EvadeHCF.c("&r" + s).decoration(TextDecoration.ITALIC, false));
++        im.lore(l);
++        im.addItemFlags(ItemFlag.values());
++        i.setItemMeta(im);
++        return i;
++    }
++
++    private void open(Player staff, OfflinePlayer t, String note) {
++        Holder h = new Holder(t.getUniqueId(), t.getName(), note);
++        Inventory inv = Bukkit.createInventory(h, 36, EvadeHCF.c("&4Punish " + t.getName()));
++        h.inv = inv;
++        draw(staff, h);
++        staff.openInventory(inv);
++    }
++
++    private void draw(Player staff, Holder h) {
++        Inventory inv = h.inv;
++        inv.clear();
++        List<Reason> rs = reasons();
++        int slot = 10;
++        for (Reason r : rs) {
++            if (slot == 17) slot = 19;
++            if (slot > 25) break;
++            int done = count(h.target, r.id());
++            int step = Math.min(done, r.steps().size() - 1);
++            List<String> lore = new ArrayList<>();
++            lore.add("&7" + r.describe());
++            lore.add("");
++            for (int i = 0; i < r.steps().size(); i++)
++                lore.add((i == step ? "&c▶ " : i < done ? "&8✓ " : "&8  ") + (i == step ? "&f" : "&7") + (i + 1) + ". " + nice(r.steps().get(i)));
++            lore.add("");
++            lore.add("&7Earlier (90 days): &f" + done);
++            boolean arm = r.id().equals(armed.get(staff.getUniqueId())) && System.currentTimeMillis() - armedAt.getOrDefault(staff.getUniqueId(), 0L) < 5000;
++            lore.add(arm ? "&c&lClick again to " + nice(r.steps().get(step)).toLowerCase(Locale.ROOT) + " " + h.name : "&eClick to choose");
++            inv.setItem(slot++, item(arm ? Material.REDSTONE_BLOCK : r.icon(), "&c&l" + r.name(), lore));
++        }
++        inv.setItem(31, item(Material.BOOK, "&f&lHistory", List.of("&7Everything given through this menu")));
++        if (h.note != null) inv.setItem(4, item(Material.WRITABLE_BOOK, "&eNote", List.of("&f" + h.note)));
++    }
++
++    @EventHandler
++    public void onClick(InventoryClickEvent e) {
++        if (!(e.getView().getTopInventory().getHolder() instanceof Holder h)) return;
++        e.setCancelled(true);
++        if (!(e.getWhoClicked() instanceof Player p) || e.getClickedInventory() != e.getView().getTopInventory()) return;
++        if (e.getSlot() == 31) {
++            p.closeInventory();
++            history(p, h.name);
++            return;
++        }
++        ItemStack it = e.getCurrentItem();
++        if (it == null || it.getType().isAir()) return;
++        List<Reason> rs = reasons();
++        int idx = e.getSlot() < 17 ? e.getSlot() - 10 : e.getSlot() - 12;
++        if (idx < 0 || idx >= rs.size()) return;
++        Reason r = rs.get(idx);
++        long now = System.currentTimeMillis();
++        if (r.id().equals(armed.get(p.getUniqueId())) && now - armedAt.getOrDefault(p.getUniqueId(), 0L) < 5000) {
++            armed.remove(p.getUniqueId());
++            p.closeInventory();
++            give(p, h, r);
++        } else {
++            armed.put(p.getUniqueId(), r.id());
++            armedAt.put(p.getUniqueId(), now);
++            p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_PLING, 0.5f, 0.8f);
++            draw(p, h);
++        }
++    }
++
++    @EventHandler
++    public void onDrag(InventoryDragEvent e) {
++        if (e.getView().getTopInventory().getHolder() instanceof Holder) e.setCancelled(true);
++    }
++
++    private void give(Player staff, Holder h, Reason r) {
++        int done = count(h.target, r.id());
++        String step = r.steps().get(Math.min(done, r.steps().size() - 1));
++        String reason = r.name() + (h.note != null ? " - " + h.note : "") + (done > 0 ? " (offence " + (done + 1) + ")" : "");
++        String cmd = step.replace("{player}", h.name).replace("{reason}", reason);
++        boolean lb = Bukkit.getPluginManager().isPluginEnabled("LibertyBans");
++        if (lb) staff.performCommand(cmd); // LibertyBans records the staff member as the operator
++        else Bukkit.dispatchCommand(Bukkit.getConsoleSender(), cmd);
++        List<Map<?, ?>> list = new ArrayList<>(y.getMapList("players." + h.target));
++        Map<String, Object> m = new LinkedHashMap<>();
++        m.put("at", System.currentTimeMillis());
++        m.put("by", staff.getName());
++        m.put("reason", r.id());
++        m.put("command", cmd);
++        list.add(m);
++        y.set("players." + h.target, list);
++        y.set("names." + h.target, h.name);
++        save(false);
++        sp.hcf.getLogger().info("PUNISH " + staff.getName() + ": /" + cmd);
++        Extras.staffMsg("&c" + staff.getName() + " &7punished &c" + h.name + "&7: " + nice(step) + " &8(" + r.name() + ", offence " + (done + 1) + ")");
++    }
++
++    private void history(CommandSender s, String name) {
++        OfflinePlayer t = Bukkit.getPlayerExact(name);
++        if (t == null) t = Bukkit.getOfflinePlayerIfCached(name);
++        if (t == null) {
++            EvadeHCF.bad(s, name + " has never joined.");
++            return;
++        }
++        List<Map<?, ?>> l = y.getMapList("players." + t.getUniqueId());
++        DateTimeFormatter f = DateTimeFormatter.ofPattern("MMM d HH:mm").withZone(sp.hcf.extras == null ? ZoneId.of("America/New_York") : sp.hcf.extras.zone);
++        EvadeHCF.msg(s, "&fPunishments for " + t.getName() + " &7(this menu; LibertyBans' &f/history " + t.getName() + " &7has all of them): " + (l.isEmpty() ? "&anone" : ""));
++        for (int i = Math.max(0, l.size() - 10); i < l.size(); i++) {
++            Map<?, ?> m = l.get(i);
++            Object at = m.get("at");
++            s.sendMessage(EvadeHCF.c(" &8" + (at instanceof Number n ? f.format(Instant.ofEpochMilli(n.longValue())) : "?") + " &c" + m.get("reason")
++                    + " &7by &f" + m.get("by") + " &8/" + m.get("command") + (Boolean.TRUE.equals(m.get("undone")) ? " &a(undone)" : "")));
++        }
++    }
++
++    /** Marks the last one as undone so the ladder steps back (use after /unban or /unmute when it was a mistake). */
++    private void undoLast(CommandSender s, String name) {
++        OfflinePlayer t = Bukkit.getOfflinePlayerIfCached(name);
++        if (t == null) {
++            EvadeHCF.bad(s, name + " has never joined.");
++            return;
++        }
++        List<Map<?, ?>> l = new ArrayList<>(y.getMapList("players." + t.getUniqueId()));
++        for (int i = l.size() - 1; i >= 0; i--) {
++            if (Boolean.TRUE.equals(l.get(i).get("undone"))) continue;
++            Map<Object, Object> m = new LinkedHashMap<>(l.get(i));
++            m.put("undone", true);
++            m.put("undone-by", s.getName());
++            l.set(i, m);
++            y.set("players." + t.getUniqueId(), l);
++            save(false);
++            EvadeHCF.msg(s, "Marked &f" + m.get("command") + " &7as undone, so it no longer counts on the ladder. Lift it in LibertyBans too (/unban, /unmute).");
++            return;
++        }
++        EvadeHCF.bad(s, "Nothing to undo for " + name + ".");
++    }
++
++    void save(boolean now) {
++        SafeStore.mark(y, file);
++        if (now) SafeStore.flush(sp.hcf, true);
++    }
++}
+diff -ruN o/com/evaderaid/hcf/Sidebar.java n/com/evaderaid/hcf/Sidebar.java
+--- o/com/evaderaid/hcf/Sidebar.java	1970-01-01 00:00:00.000000000 +0000
++++ n/com/evaderaid/hcf/Sidebar.java	2026-12-15 04:44:08.603670281 +0000
+@@ -0,0 +1,241 @@
++package com.evaderaid.hcf;
++
++import io.papermc.paper.scoreboard.numbers.NumberFormat;
++import net.kyori.adventure.text.Component;
++import org.bukkit.Bukkit;
++import org.bukkit.Location;
++import org.bukkit.entity.Player;
++import org.bukkit.event.EventHandler;
++import org.bukkit.event.EventPriority;
++import org.bukkit.event.Listener;
++import org.bukkit.event.player.PlayerJoinEvent;
++import org.bukkit.event.player.PlayerQuitEvent;
++import org.bukkit.scoreboard.*;
++
++import java.util.*;
++
++/**
++ * X47: the sidebar scoreboard, one layout per realm (HCF, KitPvP, hub). Flicker-free: each line is a team whose prefix
++ * changes, so the client never redraws the whole board. Refreshed every 10 ticks. TAB's own scoreboard must stay off
++ * (TAB keeps the tab list). Players turn it off in /settings.
++ */
++final class Sidebar implements Listener {
++    private static final int MAX = 15;
++    private final StaffPlus sp;
++    private final Map<UUID, Board> boards = new HashMap<>();
++
++    private static final class Board {
++        final Scoreboard sb;
++        final Objective obj;
++        final String[] shown = new String[MAX];
++        int lines;
++        String realm = "";
++
++        Board(Scoreboard sb, Objective obj) {
++            this.sb = sb;
++            this.obj = obj;
++        }
++    }
++
++    Sidebar(StaffPlus sp) {
++        this.sp = sp;
++        long every = Math.max(2, sp.cfg("sidebar").getLong("refresh-ticks", 10));
++        Bukkit.getScheduler().runTaskTimer(sp.hcf, this::tick, 40L, every);
++    }
++
++    private static String entry(int i) {
++        return "§" + "0123456789abcde".charAt(i) + "§r";
++    }
++
++    private Board board(Player p) {
++        Board b = boards.get(p.getUniqueId());
++        if (b != null && p.getScoreboard() == b.sb) return b;
++        Scoreboard sb = Bukkit.getScoreboardManager().getNewScoreboard();
++        Objective o = sb.registerNewObjective("evade_sidebar", Criteria.DUMMY, EvadeHCF.c("&c&lEVADE"));
++        o.setDisplaySlot(DisplaySlot.SIDEBAR);
++        o.numberFormat(NumberFormat.blank());
++        b = new Board(sb, o);
++        boards.put(p.getUniqueId(), b);
++        p.setScoreboard(sb);
++        return b;
++    }
++
++    void refresh(Player p) {
++        if (!sp.settings.sidebar(p.getUniqueId())) {
++            if (boards.remove(p.getUniqueId()) != null) p.setScoreboard(Bukkit.getScoreboardManager().getMainScoreboard());
++            return;
++        }
++        draw(p);
++    }
++
++    private void tick() {
++        for (Player p : Bukkit.getOnlinePlayers()) {
++            try {
++                refresh(p);
++            } catch (Throwable t) {
++                sp.hcf.getLogger().warning("Sidebar for " + p.getName() + ": " + t);
++            }
++        }
++    }
++
++    @EventHandler(priority = EventPriority.MONITOR)
++    public void onJoin(PlayerJoinEvent e) {
++        Bukkit.getScheduler().runTaskLater(sp.hcf, () -> {
++            if (e.getPlayer().isOnline()) refresh(e.getPlayer());
++        }, 20L);
++    }
++
++    @EventHandler
++    public void onQuit(PlayerQuitEvent e) {
++        boards.remove(e.getPlayer().getUniqueId());
++    }
++
++    // ---------------------------------------------------------------- layouts
++
++    private void draw(Player p) {
++        List<String> l = new ArrayList<>();
++        String realm;
++        String title;
++        EvadeHCF h = sp.hcf;
++        if (h.hub != null && h.hub.in(p)) {
++            realm = "hub";
++            title = "&c&lEVADE &7Network";
++            hub(p, l);
++        } else if (h.kitpvp != null && h.kitpvp.in(p)) {
++            realm = "kitpvp";
++            title = "&c&lEVADE &f&lKitPvP";
++            kitpvp(p, l);
++        } else {
++            realm = "hcf";
++            title = "&c&lEVADE &f&lHCF";
++            hcf(p, l);
++        }
++        Board b = board(p);
++        if (!realm.equals(b.realm)) {
++            b.realm = realm;
++            b.obj.displayName(EvadeHCF.c(title));
++        }
++        String bar = "&7&m                    ";
++        l.add(0, bar);
++        l.add(bar);
++        l.add(sp.cfg("sidebar").getString("footer", "&cplay.evadeclient.com"));
++        while (l.size() > MAX) l.remove(l.size() - 3); // drop the least important body lines, keep the bars and footer
++        for (int i = 0; i < MAX; i++) {
++            String want = i < l.size() ? l.get(i) : null;
++            String key = entry(i);
++            org.bukkit.scoreboard.Team t = b.sb.getTeam("l" + i);
++            if (want == null) {
++                if (b.shown[i] != null) {
++                    b.sb.resetScores(key);
++                    b.shown[i] = null;
++                }
++                continue;
++            }
++            if (t == null) {
++                t = b.sb.registerNewTeam("l" + i);
++                t.addEntry(key);
++            }
++            if (!want.equals(b.shown[i])) {
++                t.prefix(EvadeHCF.c(want));
++                b.shown[i] = want;
++            }
++            Score s = b.obj.getScore(key);
++            if (!s.isScoreSet() || s.getScore() != MAX - i) s.setScore(MAX - i);
++        }
++        b.lines = l.size();
++    }
++
++    private static String time(long ms) {
++        return EvadeHCF.time(Math.max(0, (ms + 999) / 1000));
++    }
++
++    private void hcf(Player p, List<String> l) {
++        EvadeHCF h = sp.hcf;
++        UUID u = p.getUniqueId();
++        long now = System.currentTimeMillis();
++        if (h.sotw()) l.add("&a&lSOTW &f" + time(h.sotwEnd - now));
++        if (h.eotw) l.add("&4&lEOTW &cevery team is raidable");
++        Long c = h.combat.get(u);
++        if (c != null && c > now) l.add("&c&lCombat &f" + time(c - now));
++        Long pe = h.pearl.get(u);
++        if (pe != null && pe > now) l.add("&e&lPearl &f" + time(pe - now));
++        Long ga = h.gapple.get(u);
++        if (ga != null && ga > now) l.add("&6&lApple &f" + time(ga - now));
++        if (h.hasPvpTimer(p)) l.add("&a&lPvP Timer &f" + EvadeHCF.time(h.pvpTimer.getOrDefault(u, 0)));
++        String cl = h.classes == null ? null : h.classes.hud(p);
++        if (cl != null) l.add(cl);
++        // events: same rule as the action bar, only for players near them
++        String k = h.koth.hud();
++        if (k != null && EvadeHCF.nearEvent(p, h.koth.focus())) l.add(k);
++        String cq = h.conquest.hud();
++        if (cq != null && EvadeHCF.nearEvent(p, h.conquest.focus())) l.add(cq);
++        String ci = h.community == null ? null : h.community.hud();
++        if (ci != null && EvadeHCF.nearEvent(p, h.community.citadelFocus())) l.add(ci);
++        if (h.eventsPlus != null) {
++            String st = h.eventsPlus.stairHud();
++            if (st != null && EvadeHCF.nearEvent(p, h.eventsPlus.stairFocus())) l.add(st);
++            String co = h.eventsPlus.coreHud();
++            if (co != null && EvadeHCF.nearEvent(p, h.eventsPlus.coreFocus())) l.add(co);
++        }
++        if (!l.isEmpty()) l.add(" ");
++        Team t = h.team(p);
++        if (t == null) l.add("&7Team: &fnone &8(/f create)");
++        else {
++            l.add("&7Team: &f" + t.name + " &8(" + h.onlineCount(t) + "/" + t.members.size() + ")");
++            String dtr = (t.raidable() ? "&4&l" : t.dtr < h.maxDtr(t) ? "&e" : "&a") + EvadeHCF.dtr(t.dtr) + "&7/" + EvadeHCF.dtr(h.maxDtr(t));
++            long regen = t.regenAt - now;
++            l.add("&7DTR: " + dtr + (t.raidable() ? " &4RAIDABLE" : "") + (regen > 0 && t.dtr < h.maxDtr(t) ? " &8regen " + time(regen) : ""));
++            if (!t.raidable() && t.dtr <= 1.0) l.add("&c&lOne death from raidable");
++        }
++        String fo = h.extras == null ? null : h.extras.focusHud(p);
++        if (fo != null) l.add(fo);
++        Location loc = p.getLocation();
++        String zone = h.zoneName(loc);
++        if (sp.settings.sidebarCoords(u)) l.add("&7" + EvadeHCF.strip(zone) + " &8(" + loc.getBlockX() + ", " + loc.getBlockZ() + ")");
++        else l.add("&7" + EvadeHCF.strip(zone));
++    }
++
++    private void kitpvp(Player p, List<String> l) {
++        EvadeHCF h = sp.hcf;
++        KitPvp kp = h.kitpvp;
++        l.add("&7Kills: &a" + kp.placeholder(p, "kp_kills") + " &8| &7Deaths: &c" + kp.placeholder(p, "kp_deaths"));
++        l.add("&7Streak: &f" + kp.placeholder(p, "kp_streak") + " &8(best " + kp.placeholder(p, "kp_best") + ")");
++        l.add("&7K/D: &f" + kp.placeholder(p, "kp_kdr"));
++        if (kp.extras != null) {
++            UUID u = p.getUniqueId();
++            l.add("&7Coins: &e" + kp.extras.coins(u));
++            l.add("&7Level: &b" + kp.extras.level(u));
++        }
++        String combat = kp.placeholder(p, "kp_combat");
++        if (combat != null && !combat.contains("Safe")) l.add("&c&lCombat &f" + EvadeHCF.strip(combat));
++        if (kp.extras != null) {
++            try {
++                l.add(" ");
++                l.add("&d&lEvent &f" + kp.extras.eventLine());
++            } catch (Throwable ignored) {
++            }
++        }
++        l.add("&7Online here: &f" + kp.placeholder(p, "kp_online"));
++    }
++
++    private void hub(Player p, List<String> l) {
++        EvadeHCF h = sp.hcf;
++        if (h.ranks != null) {
++            String rank = h.ranks.placeholder(p, "rank");
++            l.add("&7Rank: " + (rank == null || org.bukkit.ChatColor.stripColor(org.bukkit.ChatColor.translateAlternateColorCodes('&', rank)).isBlank() ? "&fMember" : rank));
++            l.add("&7Playtime: &f" + h.ranks.placeholder(p, "playtime"));
++            String next = h.ranks.placeholder(p, "next_rank");
++            if (next != null && !next.isBlank()) l.add("&7Next: &f" + next);
++            l.add(" ");
++        }
++        int hcf = 0, kit = 0, hub = 0;
++        for (Player o : Bukkit.getOnlinePlayers()) {
++            if (h.hub != null && h.hub.in(o)) hub++;
++            else if (h.kitpvp != null && h.kitpvp.in(o)) kit++;
++            else hcf++;
++        }
++        l.add("&c&lHCF &f" + hcf + " &7online");
++        l.add("&b&lKitPvP &f" + kit + " &7online");
++        l.add("&7Hub &f" + hub + " &7online");
++    }
++}
+diff -ruN o/com/evaderaid/hcf/StaffMode.java n/com/evaderaid/hcf/StaffMode.java
+--- o/com/evaderaid/hcf/StaffMode.java	1970-01-01 00:00:00.000000000 +0000
++++ n/com/evaderaid/hcf/StaffMode.java	2026-12-15 04:44:08.603694123 +0000
+@@ -0,0 +1,446 @@
++package com.evaderaid.hcf;
++
++import net.kyori.adventure.text.Component;
++import net.kyori.adventure.text.format.TextDecoration;
++import org.bukkit.*;
++import org.bukkit.configuration.file.YamlConfiguration;
++import org.bukkit.entity.Entity;
++import org.bukkit.entity.Player;
++import org.bukkit.event.EventHandler;
++import org.bukkit.event.EventPriority;
++import org.bukkit.event.Listener;
++import org.bukkit.event.block.Action;
++import org.bukkit.event.block.BlockBreakEvent;
++import org.bukkit.event.block.BlockPlaceEvent;
++import org.bukkit.event.entity.*;
++import org.bukkit.event.inventory.InventoryClickEvent;
++import org.bukkit.event.inventory.InventoryDragEvent;
++import org.bukkit.event.player.*;
++import org.bukkit.inventory.Inventory;
++import org.bukkit.inventory.InventoryHolder;
++import org.bukkit.inventory.ItemFlag;
++import org.bukkit.inventory.ItemStack;
++import org.bukkit.inventory.meta.ItemMeta;
++import org.bukkit.inventory.meta.SkullMeta;
++import org.bukkit.persistence.PersistentDataType;
++import org.bukkit.potion.PotionEffect;
++
++import java.io.File;
++import java.io.IOException;
++import java.util.*;
++
++/**
++ * X31 /staff: one toggle for moderating. Saves your items to disk (so a crash can't lose them), vanishes you, lets you
++ * fly, makes you untouchable, and gives a staff hotbar: random player, inspect, freeze, anti-cheat info, lookup,
++ * replays, vanish, leave. Leaving (or logging out, or a restart) gives everything back exactly as it was.
++ */
++final class StaffMode implements Listener {
++    private final StaffPlus sp;
++    private final NamespacedKey key;
++    private final File dir;
++    private final Set<UUID> on = new HashSet<>();
++    private final Map<UUID, Long> clickCd = new HashMap<>();
++
++    StaffMode(StaffPlus sp) {
++        this.sp = sp;
++        key = new NamespacedKey(sp.hcf, "staff_tool");
++        dir = new File(sp.hcf.getDataFolder(), "staffmode");
++        dir.mkdirs();
++        // anyone left in staff mode by a crash gets their items back on the next join
++        Bukkit.getScheduler().runTaskLater(sp.hcf, () -> {
++            for (Player p : Bukkit.getOnlinePlayers()) if (file(p).exists()) restore(p, false);
++        }, 20L);
++    }
++
++    boolean in(Player p) {
++        return on.contains(p.getUniqueId());
++    }
++
++    private File file(Player p) {
++        return new File(dir, p.getUniqueId() + ".yml");
++    }
++
++    void toggle(Player p) {
++        if (in(p)) exit(p);
++        else enter(p);
++    }
++
++    // ---------------------------------------------------------------- enter / leave
++
++    private void enter(Player p) {
++        if (sp.hcf.tagged(p)) {
++            EvadeHCF.bad(p, "You're combat tagged. Finish the fight first.");
++            return;
++        }
++        YamlConfiguration y = new YamlConfiguration();
++        y.set("contents", Arrays.asList(p.getInventory().getContents()));
++        y.set("ender", null);
++        y.set("gamemode", p.getGameMode().name());
++        y.set("location", p.getLocation());
++        y.set("allow-flight", p.getAllowFlight());
++        y.set("flying", p.isFlying());
++        y.set("level", p.getLevel());
++        y.set("exp", (double) p.getExp());
++        y.set("health", p.getHealth());
++        y.set("food", p.getFoodLevel());
++        y.set("saturation", (double) p.getSaturation());
++        y.set("fire", p.getFireTicks());
++        y.set("effects", new ArrayList<>(p.getActivePotionEffects()));
++        y.set("was-vanished", sp.hcf.staffTools != null && sp.hcf.staffTools.vanished(p));
++        try {
++            y.save(file(p));
++        } catch (IOException e) {
++            EvadeHCF.bad(p, "Couldn't save your items, so staff mode wasn't turned on: " + e.getMessage());
++            return;
++        }
++        on.add(p.getUniqueId());
++        p.getInventory().clear();
++        for (PotionEffect pe : p.getActivePotionEffects()) p.removePotionEffect(pe.getType());
++        p.setGameMode(GameMode.SURVIVAL);
++        p.setAllowFlight(true);
++        p.setFlying(true);
++        p.setInvulnerable(true);
++        p.setFoodLevel(20);
++        p.setFireTicks(0);
++        if (sp.hcf.staffTools != null && !sp.hcf.staffTools.vanished(p)) sp.hcf.staffTools.setVanish(p, true);
++        hotbar(p);
++        Extras.staffMsg("&b" + p.getName() + " &7went into staff mode.");
++        EvadeHCF.msg(p, "&bStaff mode on. &7Your items are saved. Right-click players with the tools; &f/staff &7again to leave.");
++    }
++
++    void exit(Player p) {
++        if (!on.contains(p.getUniqueId()) && !file(p).exists()) return;
++        restore(p, true);
++        Extras.staffMsg("&b" + p.getName() + " &7left staff mode.");
++    }
++
++    @SuppressWarnings("unchecked")
++    private void restore(Player p, boolean say) {
++        on.remove(p.getUniqueId());
++        File f = file(p);
++        p.setInvulnerable(false);
++        if (!f.exists()) return;
++        YamlConfiguration y = YamlConfiguration.loadConfiguration(f);
++        p.getInventory().clear();
++        List<?> items = y.getList("contents", List.of());
++        ItemStack[] arr = new ItemStack[p.getInventory().getContents().length];
++        for (int i = 0; i < Math.min(arr.length, items.size()); i++) arr[i] = items.get(i) instanceof ItemStack it ? it : null;
++        p.getInventory().setContents(arr);
++        try {
++            p.setGameMode(GameMode.valueOf(y.getString("gamemode", "SURVIVAL")));
++        } catch (IllegalArgumentException ignored) {
++        }
++        Location l = y.getLocation("location");
++        if (l != null && l.getWorld() != null) p.teleport(l);
++        p.setAllowFlight(y.getBoolean("allow-flight"));
++        p.setFlying(y.getBoolean("allow-flight") && y.getBoolean("flying"));
++        p.setLevel(y.getInt("level"));
++        p.setExp((float) y.getDouble("exp"));
++        double max = p.getAttribute(org.bukkit.attribute.Attribute.MAX_HEALTH) == null ? 20 : p.getAttribute(org.bukkit.attribute.Attribute.MAX_HEALTH).getValue();
++        p.setHealth(Math.max(1, Math.min(max, y.getDouble("health", 20))));
++        p.setFoodLevel(y.getInt("food", 20));
++        p.setSaturation((float) y.getDouble("saturation", 5));
++        p.setFireTicks(y.getInt("fire"));
++        for (PotionEffect pe : p.getActivePotionEffects()) p.removePotionEffect(pe.getType());
++        for (Object o : y.getList("effects", List.of())) if (o instanceof PotionEffect pe) p.addPotionEffect(pe);
++        if (sp.hcf.staffTools != null && !y.getBoolean("was-vanished") && sp.hcf.staffTools.vanished(p)) sp.hcf.staffTools.setVanish(p, false);
++        if (!f.delete()) sp.hcf.getLogger().warning("Couldn't delete " + f);
++        if (say) EvadeHCF.msg(p, "Staff mode off. Your items, spot and effects are back.");
++    }
++
++    void exitAll() {
++        for (UUID u : new ArrayList<>(on)) {
++            Player p = Bukkit.getPlayer(u);
++            if (p != null) restore(p, false);
++        }
++    }
++
++    @EventHandler(priority = EventPriority.LOWEST)
++    public void onQuit(PlayerQuitEvent e) {
++        if (in(e.getPlayer())) restore(e.getPlayer(), false);
++    }
++
++    @EventHandler(priority = EventPriority.MONITOR)
++    public void onJoin(PlayerJoinEvent e) {
++        Player p = e.getPlayer();
++        if (file(p).exists()) Bukkit.getScheduler().runTaskLater(sp.hcf, () -> {
++            if (p.isOnline()) {
++                restore(p, false);
++                EvadeHCF.msg(p, "You were in staff mode when the server stopped. Your items are back.");
++            }
++        }, 10L);
++    }
++
++    // ---------------------------------------------------------------- hotbar
++
++    private ItemStack tool(Material m, String id, String name, String... lore) {
++        ItemStack i = new ItemStack(m);
++        ItemMeta im = i.getItemMeta();
++        im.displayName(EvadeHCF.c("&r" + name).decoration(TextDecoration.ITALIC, false));
++        List<Component> l = new ArrayList<>();
++        for (String s : lore) l.add(EvadeHCF.c("&r&7" + s).decoration(TextDecoration.ITALIC, false));
++        im.lore(l);
++        im.addItemFlags(ItemFlag.values());
++        im.getPersistentDataContainer().set(key, PersistentDataType.STRING, id);
++        i.setItemMeta(im);
++        return i;
++    }
++
++    private void hotbar(Player p) {
++        var inv = p.getInventory();
++        inv.setItem(0, tool(Material.COMPASS, "random", "&b&lRandom player", "Right-click: teleport to a random", "player who isn't staff (fighters first)."));
++        inv.setItem(1, tool(Material.BOOK, "inspect", "&e&lInspect", "Right-click a player: their inventory,", "armour, health and staff buttons (read-only)."));
++        inv.setItem(2, tool(Material.PACKED_ICE, "freeze", "&b&lFreeze", "Right-click a player to freeze or unfreeze."));
++        inv.setItem(3, tool(Material.SHIELD, "guard", "&c&lAnti-cheat", "Right-click a player: their anti-cheat flags."));
++        inv.setItem(4, tool(Material.NAME_TAG, "lookup", "&f&lLookup", "Right-click a player: the /lookup staff card."));
++        inv.setItem(5, tool(Material.ENDER_EYE, "replay", "&d&lReplays", "Right-click: the last saved fights."));
++        boolean v = sp.hcf.staffTools != null && sp.hcf.staffTools.vanished(p);
++        inv.setItem(7, tool(v ? Material.LIME_DYE : Material.GRAY_DYE, "vanish", "&a&lVanish: " + (v ? "&aON" : "&cOFF"), "Right-click to switch."));
++        inv.setItem(8, tool(Material.RED_DYE, "leave", "&c&lLeave staff mode", "Gives your items back."));
++        inv.setHeldItemSlot(0);
++    }
++
++    private String toolId(ItemStack i) {
++        if (i == null || !i.hasItemMeta()) return null;
++        return i.getItemMeta().getPersistentDataContainer().get(key, PersistentDataType.STRING);
++    }
++
++    private boolean cooldown(Player p) {
++        long now = System.currentTimeMillis();
++        if (now - clickCd.getOrDefault(p.getUniqueId(), 0L) < 250) return true;
++        clickCd.put(p.getUniqueId(), now);
++        return false;
++    }
++
++    @EventHandler(priority = EventPriority.LOWEST)
++    public void onUse(PlayerInteractEvent e) {
++        Player p = e.getPlayer();
++        if (!in(p)) return;
++        e.setCancelled(true); // no doors, chests or buttons in staff mode
++        if (e.getHand() != org.bukkit.inventory.EquipmentSlot.HAND) return;
++        if (e.getAction() != Action.RIGHT_CLICK_AIR && e.getAction() != Action.RIGHT_CLICK_BLOCK) return;
++        String id = toolId(e.getItem());
++        if (id == null || cooldown(p)) return;
++        switch (id) {
++            case "random" -> randomPlayer(p);
++            case "replay" -> p.performCommand("replay");
++            case "vanish" -> {
++                if (sp.hcf.staffTools != null) {
++                    sp.hcf.staffTools.setVanish(p, !sp.hcf.staffTools.vanished(p));
++                    hotbar(p);
++                }
++            }
++            case "leave" -> exit(p);
++            default -> EvadeHCF.msg(p, "Right-click a player with that.");
++        }
++    }
++
++    @EventHandler(priority = EventPriority.LOWEST)
++    public void onUseOn(PlayerInteractEntityEvent e) {
++        Player p = e.getPlayer();
++        if (!in(p)) return;
++        e.setCancelled(true);
++        if (e.getHand() != org.bukkit.inventory.EquipmentSlot.HAND || !(e.getRightClicked() instanceof Player t) || cooldown(p)) return;
++        String id = toolId(p.getInventory().getItemInMainHand());
++        if (id == null) return;
++        switch (id) {
++            case "inspect" -> inspect(p, t);
++            case "freeze" -> sp.hcf.extras.freezeCommand(p, new String[]{t.getName()});
++            case "guard" -> {
++                if (StaffPlus.anticheat()) p.performCommand("guard info " + t.getName());
++                else EvadeHCF.bad(p, "The EvadeAC anti-cheat isn't installed.");
++            }
++            case "lookup" -> p.performCommand("lookup " + t.getName());
++            default -> {
++            }
++        }
++    }
++
++    private void randomPlayer(Player p) {
++        List<Player> all = new ArrayList<>(), fighting = new ArrayList<>();
++        for (Player o : Bukkit.getOnlinePlayers()) {
++            if (o == p || EvadeHCF.staff(o) || o.getGameMode() == GameMode.SPECTATOR) continue;
++            if (sp.hcf.hub != null && sp.hcf.hub.in(o)) continue;
++            all.add(o);
++            if (sp.hcf.tagged(o) || sp.hcf.kitpvp != null && sp.hcf.kitpvp.tagged(o)) fighting.add(o);
++        }
++        List<Player> pick = fighting.isEmpty() ? all : fighting;
++        if (pick.isEmpty()) {
++            EvadeHCF.bad(p, "Nobody to watch right now (everyone is staff or in the hub).");
++            return;
++        }
++        Player t = pick.get(new Random().nextInt(pick.size()));
++        p.teleport(t.getLocation().add(0, 2, 0));
++        EvadeHCF.msg(p, "Watching &f" + t.getName() + (fighting.contains(t) ? " &c(in a fight)" : "") + "&7.");
++    }
++
++    // ---------------------------------------------------------------- inspect (read-only)
++
++    private static final class InspectHolder implements InventoryHolder {
++        final UUID target;
++        Inventory inv;
++
++        InspectHolder(UUID t) {
++            target = t;
++        }
++
++        @Override
++        public Inventory getInventory() {
++            return inv;
++        }
++    }
++
++    private static ItemStack named(Material m, String name, String... lore) {
++        ItemStack i = new ItemStack(m);
++        ItemMeta im = i.getItemMeta();
++        im.displayName(EvadeHCF.c("&r" + name).decoration(TextDecoration.ITALIC, false));
++        List<Component> l = new ArrayList<>();
++        for (String s : lore) l.add(EvadeHCF.c("&r&7" + s).decoration(TextDecoration.ITALIC, false));
++        im.lore(l);
++        i.setItemMeta(im);
++        return i;
++    }
++
++    void inspect(Player staff, Player t) {
++        InspectHolder h = new InspectHolder(t.getUniqueId());
++        Inventory inv = Bukkit.createInventory(h, 54, EvadeHCF.c("&8Inspecting " + t.getName()));
++        h.inv = inv;
++        ItemStack[] c = t.getInventory().getStorageContents();
++        for (int i = 9; i < 36 && i < c.length; i++) inv.setItem(i - 9, c[i] == null ? null : c[i].clone()); // main inventory: rows 1-3
++        for (int i = 0; i < 9 && i < c.length; i++) inv.setItem(27 + i, c[i] == null ? null : c[i].clone()); // hotbar: row 4
++        ItemStack[] armour = t.getInventory().getArmorContents();
++        for (int i = 0; i < 4; i++) inv.setItem(39 - i, armour[i] == null ? null : armour[i].clone());
++        inv.setItem(40, t.getInventory().getItemInOffHand().clone());
++        int pots = 0;
++        for (ItemStack i : c) if (i != null && i.getType() == Material.SPLASH_POTION) pots += i.getAmount();
++        ItemStack head = new ItemStack(Material.PLAYER_HEAD);
++        if (head.getItemMeta() instanceof SkullMeta sm) {
++            sm.setOwningPlayer(t);
++            sm.displayName(EvadeHCF.c("&r&f" + t.getName()).decoration(TextDecoration.ITALIC, false));
++            Team team = sp.hcf.team(t);
++            sm.lore(List.of(
++                    EvadeHCF.c("&r&7Health &c" + Math.round(t.getHealth()) + "&7/20  Food &f" + t.getFoodLevel()).decoration(TextDecoration.ITALIC, false),
++                    EvadeHCF.c("&r&7Ping &f" + t.getPing() + " ms  &7Mode &f" + t.getGameMode().name().toLowerCase(Locale.ROOT)).decoration(TextDecoration.ITALIC, false),
++                    EvadeHCF.c("&r&7Splash potions &d" + pots + "  &7Effects &f" + t.getActivePotionEffects().size()).decoration(TextDecoration.ITALIC, false),
++                    EvadeHCF.c("&r&7Team &f" + (team == null ? "none" : team.name) + "  &7World &f" + t.getWorld().getName()).decoration(TextDecoration.ITALIC, false)));
++            head.setItemMeta(sm);
++        }
++        inv.setItem(36, head);
++        inv.setItem(45, named(Material.PACKED_ICE, "&b&lFreeze", "Freeze or unfreeze " + t.getName()));
++        inv.setItem(46, named(Material.ENDER_PEARL, "&a&lTeleport", "Go to " + t.getName()));
++        inv.setItem(47, named(Material.ENDER_EYE, "&d&lReplay", "Their last saved fight"));
++        inv.setItem(48, named(Material.NAME_TAG, "&f&lLookup", "The staff card"));
++        inv.setItem(49, named(Material.SHIELD, "&c&lAnti-cheat", "Anti-cheat flags"));
++        inv.setItem(50, named(Material.ENDER_CHEST, "&5&lEnder chest", "Opens /ecsee"));
++        inv.setItem(52, named(Material.ANVIL, "&4&lPunish", "Open the punish menu"));
++        inv.setItem(53, named(Material.SUNFLOWER, "&e&lRefresh"));
++        staff.openInventory(inv);
++        sp.hcf.getLogger().info("STAFF " + staff.getName() + " inspected " + t.getName());
++    }
++
++    @EventHandler(priority = EventPriority.LOWEST)
++    public void onInvClick(InventoryClickEvent e) {
++        if (!(e.getWhoClicked() instanceof Player p)) return;
++        if (e.getView().getTopInventory().getHolder() instanceof InspectHolder h) {
++            e.setCancelled(true);
++            if (e.getClickedInventory() != e.getView().getTopInventory()) return;
++            Player t = Bukkit.getPlayer(h.target);
++            if (t == null) {
++                EvadeHCF.bad(p, "They logged out.");
++                p.closeInventory();
++                return;
++            }
++            String n = t.getName();
++            switch (e.getSlot()) {
++                case 45 -> sp.hcf.extras.freezeCommand(p, new String[]{n});
++                case 46 -> p.teleport(t.getLocation());
++                case 47 -> p.performCommand("replay " + n);
++                case 48 -> p.performCommand("lookup " + n);
++                case 49 -> p.performCommand("guard info " + n);
++                case 50 -> p.performCommand("ecsee " + n);
++                case 52 -> p.performCommand("punish " + n);
++                case 53 -> inspect(p, t);
++                default -> {
++                    return;
++                }
++            }
++            if (e.getSlot() != 53 && e.getSlot() != 52 && e.getSlot() != 50) p.closeInventory();
++            return;
++        }
++        if (in(p) && (toolId(e.getCurrentItem()) != null || toolId(e.getCursor()) != null || e.getClickedInventory() == p.getInventory())) e.setCancelled(true);
++    }
++
++    @EventHandler(priority = EventPriority.LOWEST)
++    public void onInvDrag(InventoryDragEvent e) {
++        if (e.getView().getTopInventory().getHolder() instanceof InspectHolder || e.getWhoClicked() instanceof Player p && in(p)) e.setCancelled(true);
++    }
++
++    // ---------------------------------------------------------------- nothing touches a staff member in staff mode
++
++    @EventHandler(priority = EventPriority.LOWEST)
++    public void onDrop(PlayerDropItemEvent e) {
++        if (in(e.getPlayer())) e.setCancelled(true);
++    }
++
++    @EventHandler(priority = EventPriority.LOWEST)
++    public void onPickup(EntityPickupItemEvent e) {
++        if (e.getEntity() instanceof Player p && in(p)) e.setCancelled(true);
++    }
++
++    @EventHandler(priority = EventPriority.LOWEST)
++    public void onSwap(PlayerSwapHandItemsEvent e) {
++        if (in(e.getPlayer())) e.setCancelled(true);
++    }
++
++    @EventHandler(priority = EventPriority.LOWEST)
++    public void onBreak(BlockBreakEvent e) {
++        if (in(e.getPlayer())) e.setCancelled(true);
++    }
++
++    @EventHandler(priority = EventPriority.LOWEST)
++    public void onPlace(BlockPlaceEvent e) {
++        if (in(e.getPlayer())) e.setCancelled(true);
++    }
++
++    @EventHandler(priority = EventPriority.LOWEST)
++    public void onDamage(EntityDamageEvent e) {
++        if (e.getEntity() instanceof Player p && in(p)) e.setCancelled(true);
++        if (e instanceof EntityDamageByEntityEvent be && EvadeHCF.attacker(be.getDamager()) instanceof Player a && in(a)) e.setCancelled(true);
++    }
++
++    @EventHandler(priority = EventPriority.LOWEST)
++    public void onTarget(EntityTargetLivingEntityEvent e) {
++        if (e.getTarget() instanceof Player p && in(p)) e.setCancelled(true);
++    }
++
++    @EventHandler(priority = EventPriority.LOWEST)
++    public void onHunger(FoodLevelChangeEvent e) {
++        if (e.getEntity() instanceof Player p && in(p)) e.setCancelled(true);
++    }
++
++    @EventHandler(priority = EventPriority.LOWEST)
++    public void onDeath(PlayerDeathEvent e) {
++        if (in(e.getEntity())) {
++            e.getDrops().clear(); // staff tools never drop
++            e.setKeepInventory(true);
++        }
++    }
++
++    /** Items the staff member owned are on disk; never let a teleport plugin or world change strip the hotbar. */
++    @EventHandler(priority = EventPriority.MONITOR)
++    public void onWorld(PlayerChangedWorldEvent e) {
++        Player p = e.getPlayer();
++        if (in(p)) Bukkit.getScheduler().runTask(sp.hcf, () -> {
++            if (in(p)) {
++                p.setAllowFlight(true);
++                p.setFlying(true);
++                hotbar(p);
++            }
++        });
++    }
++
++    @SuppressWarnings("unused")
++    private static boolean isEntityPlayer(Entity e) {
++        return e instanceof Player;
++    }
++}
+diff -ruN o/com/evaderaid/hcf/StaffPlus.java n/com/evaderaid/hcf/StaffPlus.java
+--- o/com/evaderaid/hcf/StaffPlus.java	1970-01-01 00:00:00.000000000 +0000
++++ n/com/evaderaid/hcf/StaffPlus.java	2026-12-15 04:44:08.603644650 +0000
+@@ -0,0 +1,220 @@
++package com.evaderaid.hcf;
++
++import org.bukkit.Bukkit;
++import org.bukkit.command.Command;
++import org.bukkit.command.CommandExecutor;
++import org.bukkit.command.CommandSender;
++import org.bukkit.command.TabCompleter;
++import org.bukkit.configuration.ConfigurationSection;
++import org.bukkit.entity.Player;
++
++import java.util.ArrayList;
++import java.util.List;
++import java.util.Locale;
++
++/**
++ * Staff and server tools from John's master guide + the next-level plan (X6, X7, X31-X34, X47, X49, X50, launch check),
++ * kept in their own files so EvadeHCF.java only needs three lines:
++ * /staff (staff mode), /punish (punishment ladder menu), chat guard, the sidebar, /settings, tab placeholders for TAB,
++ * reports to Discord and /launchcheck. Every part can be switched off in config.yml under staff-plus.
++ */
++final class StaffPlus implements CommandExecutor, TabCompleter {
++    final EvadeHCF hcf;
++    PlayerSettings settings;
++    StaffMode staffMode;
++    Punish punish;
++    ChatGuardPlus chat;
++    Sidebar sidebar;
++    LaunchCheck launch;
++
++    StaffPlus(EvadeHCF hcf) {
++        this.hcf = hcf;
++        reportsFile = new java.io.File(hcf.getDataFolder(), "report-claims.yml");
++        reports = org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(reportsFile);
++        settings = new PlayerSettings(this);
++        listen(settings);
++        if (on("staff-mode")) listen(staffMode = new StaffMode(this));
++        if (on("punish")) punish = new Punish(this);
++        if (punish != null) listen(punish);
++        if (on("chat-guard")) listen(chat = new ChatGuardPlus(this)); // extras on top of the server's ChatGuard
++        if (on("sidebar")) listen(sidebar = new Sidebar(this));
++        launch = new LaunchCheck(this);
++        for (String c : List.of("staff", "punish", "chatguard", "launchcheck")) { // /settings is KpPlus's menu; ours opens from its "More settings" button
++            var pc = hcf.getCommand(c);
++            if (pc != null) {
++                pc.setExecutor(this);
++                pc.setTabCompleter(this);
++            }
++        }
++        if (Bukkit.getPluginManager().isPluginEnabled("PlaceholderAPI")) {
++            try {
++                new EvadePapi(this).register();
++            } catch (Throwable t) {
++                hcf.getLogger().warning("Tab placeholders (%evade_...%, %rel_evade_...%) not registered: " + t);
++            }
++        }
++        hcf.getLogger().info("Staff tools: staff mode " + (staffMode != null) + ", punish menu " + (punish != null) + ", chat guard " + (chat != null)
++                + ", sidebar " + (sidebar != null) + ", /settings, /launchcheck.");
++    }
++
++    private void listen(org.bukkit.event.Listener l) {
++        hcf.getServer().getPluginManager().registerEvents(l, hcf);
++    }
++
++    /** staff-plus.<part>.enabled, default on. */
++    boolean on(String part) {
++        return hcf.getConfig().getBoolean("staff-plus." + part + ".enabled", true);
++    }
++
++    ConfigurationSection cfg(String part) {
++        ConfigurationSection s = hcf.getConfig().getConfigurationSection("staff-plus." + part);
++        return s != null ? s : hcf.getConfig().createSection("staff-plus." + part);
++    }
++
++    void shutdown() {
++        if (staffMode != null) staffMode.exitAll();
++        if (punish != null) punish.save(true);
++        settings.save(true);
++        if (chat != null) chat.save();
++        SafeStore.mark(reports, reportsFile);
++    }
++
++    // ---------------------------------------------------------------- X34 reports to Discord, claimable
++
++    private java.io.File reportsFile;
++    private org.bukkit.configuration.file.YamlConfiguration reports;
++
++    /** Called by Community.report after a /report: numbers it, tells staff how to claim it and posts it to Discord. */
++    void reported(String by, String who, String why, String where) {
++        int id = reports.getInt("next", 1);
++        reports.set("next", id + 1);
++        String k = "open." + id;
++        reports.set(k + ".by", by);
++        reports.set(k + ".who", who);
++        reports.set(k + ".why", why);
++        reports.set(k + ".at", System.currentTimeMillis());
++        SafeStore.mark(reports, reportsFile);
++        for (Player p : Bukkit.getOnlinePlayers())
++            if (EvadeHCF.staff(p)) p.sendMessage(EvadeHCF.c(" &8[&aClaim report #" + id + "&8]").clickEvent(net.kyori.adventure.text.event.ClickEvent.runCommand("/staff claim " + id))
++                    .append(EvadeHCF.c(" &8[&eTP&8]").clickEvent(net.kyori.adventure.text.event.ClickEvent.runCommand("/tp " + who)))
++                    .append(EvadeHCF.c(" &8[&bLookup&8]").clickEvent(net.kyori.adventure.text.event.ClickEvent.runCommand("/lookup " + who))));
++        String ch = cfg("reports").getString("discord-channel", "staff");
++        if (ch == null || ch.isBlank() || !Bukkit.getPluginManager().isPluginEnabled("DiscordSRV")) return;
++        String text = ":rotating_light: **Report #" + id + "**: **" + by + "** reported **" + who + "**" + where + ": " + why
++                + "\nClaim it in game: `/staff claim " + id + "`";
++        if (!DiscordRealms.send(ch, text)) hcf.getLogger().info("Report not posted to Discord: no '" + ch + "' channel in DiscordSRV's Channels list.");
++    }
++
++    private void claim(Player p, String arg) {
++        if (arg == null) {
++            var open = reports.getConfigurationSection("open");
++            if (open == null || open.getKeys(false).isEmpty()) {
++                EvadeHCF.msg(p, "No open reports.");
++                return;
++            }
++            EvadeHCF.msg(p, "Open reports (click to claim):");
++            for (String id : open.getKeys(false)) {
++                String k = "open." + id;
++                String claimedBy = reports.getString(k + ".claimed");
++                p.sendMessage(EvadeHCF.c(" &f#" + id + " &c" + reports.getString(k + ".who") + " &7by " + reports.getString(k + ".by") + ": &f" + reports.getString(k + ".why")
++                        + (claimedBy != null ? " &a(" + claimedBy + ")" : "")).clickEvent(net.kyori.adventure.text.event.ClickEvent.runCommand("/staff claim " + id)));
++            }
++            return;
++        }
++        String k = "open." + arg.replace("#", "");
++        if (!reports.contains(k)) {
++            EvadeHCF.bad(p, "No open report #" + arg + ". &f/staff reports &cto list them.");
++            return;
++        }
++        String already = reports.getString(k + ".claimed");
++        if (already != null && !already.equals(p.getName())) {
++            EvadeHCF.bad(p, "Report #" + arg + " is already claimed by " + already + ".");
++            return;
++        }
++        if (already != null) { // second claim by the same staff member closes it
++            reports.set(k, null);
++            reports.set("closed." + arg + ".by", p.getName());
++            SafeStore.mark(reports, reportsFile);
++            Extras.staffMsg("&a" + p.getName() + " &7closed report #" + arg + ".");
++            return;
++        }
++        reports.set(k + ".claimed", p.getName());
++        SafeStore.mark(reports, reportsFile);
++        String who = reports.getString(k + ".who");
++        Extras.staffMsg("&a" + p.getName() + " &7is handling report #" + arg + " &8(" + who + ")&7.");
++        String ch = cfg("reports").getString("discord-channel", "staff");
++        if (ch != null && !ch.isBlank() && Bukkit.getPluginManager().isPluginEnabled("DiscordSRV"))
++            DiscordRealms.send(ch, ":white_check_mark: Report #" + arg + " (" + who + ") claimed by **" + p.getName() + "**.");
++        EvadeHCF.msg(p, "Claimed. &f/staff claim " + arg + " &7again when you're done to close it.");
++    }
++
++    @Override
++    public boolean onCommand(CommandSender s, Command cmd, String label, String[] a) {
++        switch (cmd.getName()) {
++            case "settings" -> {
++                if (s instanceof Player p) settings.open(p);
++            }
++            case "staff" -> {
++                if (!EvadeHCF.staff(s)) {
++                    EvadeHCF.bad(s, "Staff only.");
++                    return true;
++                }
++                if (!(s instanceof Player p)) return true;
++                if (a.length > 0 && (a[0].equalsIgnoreCase("claim") || a[0].equalsIgnoreCase("reports"))) {
++                    claim(p, a[0].equalsIgnoreCase("claim") && a.length > 1 ? a[1] : null);
++                    return true;
++                }
++                if (staffMode == null) EvadeHCF.bad(s, "Staff mode is switched off in config.yml (staff-plus.staff-mode).");
++                else staffMode.toggle(p);
++            }
++            case "punish" -> {
++                if (!EvadeHCF.staff(s)) {
++                    EvadeHCF.bad(s, "Staff only.");
++                    return true;
++                }
++                if (punish == null) EvadeHCF.bad(s, "The punish menu is switched off in config.yml.");
++                else punish.command(s, a);
++            }
++            case "chatguard" -> {
++                if (!EvadeHCF.staff(s)) {
++                    EvadeHCF.bad(s, "Staff only.");
++                    return true;
++                }
++                if (chat == null) EvadeHCF.bad(s, "The chat guard is switched off in config.yml.");
++                else chat.command(s, a);
++            }
++            case "launchcheck" -> {
++                if (!EvadeHCF.staff(s)) {
++                    EvadeHCF.bad(s, "Staff only.");
++                    return true;
++                }
++                launch.run(s);
++            }
++            default -> {
++            }
++        }
++        return true;
++    }
++
++    @Override
++    public List<String> onTabComplete(CommandSender s, Command cmd, String label, String[] a) {
++        if (!EvadeHCF.staff(s) || a.length == 0) return List.of();
++        List<String> opts = new ArrayList<>();
++        String c = cmd.getName();
++        if (c.equals("chatguard") && a.length == 1) opts.addAll(List.of("add", "remove", "list", "strikes", "test"));
++        else if (c.equals("punish") && a.length == 1) {
++            opts.add("history");
++            for (Player p : Bukkit.getOnlinePlayers()) opts.add(p.getName());
++        } else for (Player p : Bukkit.getOnlinePlayers()) opts.add(p.getName());
++        String last = a[a.length - 1].toLowerCase(Locale.ROOT);
++        opts.removeIf(o -> !o.toLowerCase(Locale.ROOT).startsWith(last));
++        return opts;
++    }
++
++    /** Our own anti-cheat: EvadeAC 1.0.0 (EvadeGuard + John's EvadeAC merged), or the older EvadeGuard jar. */
++    static boolean anticheat() {
++        var pm = org.bukkit.Bukkit.getPluginManager();
++        return pm.isPluginEnabled("EvadeAC") && pm.getPlugin("EvadeAC").getDescription().getCommands().containsKey("guard")
++                || pm.isPluginEnabled("EvadeGuard");
++    }
++}
+diff -ruN o/com/evaderaid/hcf/StaffTools.java n/com/evaderaid/hcf/StaffTools.java
+--- o/com/evaderaid/hcf/StaffTools.java	2026-12-15 04:44:08.598408676 +0000
++++ n/com/evaderaid/hcf/StaffTools.java	2026-12-15 04:44:08.603870973 +0000
+@@ -69,7 +69,7 @@
+         return vanished.contains(p.getUniqueId());
+     }
+ 
+-    private void setVanish(Player p, boolean on) {
++    void setVanish(Player p, boolean on) {
+         if (on) vanished.add(p.getUniqueId());
+         else vanished.remove(p.getUniqueId());
+         p.setMetadata("vanished", new FixedMetadataValue(hcf, on));
+@@ -384,6 +384,13 @@
+                 .append(EvadeHCF.c("&8[&cEnder chest&8] ").clickEvent(net.kyori.adventure.text.event.ClickEvent.runCommand("/ecsee " + nm)))
+                 .append(EvadeHCF.c("&8[&cFreeze&8] ").clickEvent(net.kyori.adventure.text.event.ClickEvent.suggestCommand("/freeze " + nm)))
+                 .append(EvadeHCF.c("&8[&dReplay&8]").clickEvent(net.kyori.adventure.text.event.ClickEvent.runCommand("/replay " + nm))));
++        if (s instanceof Player sp2) {
++            var row = EvadeHCF.c(" &8[&4Punish&8] ").clickEvent(net.kyori.adventure.text.event.ClickEvent.runCommand("/punish " + nm))
++                    .append(EvadeHCF.c("&8[&7Punish history&8] ").clickEvent(net.kyori.adventure.text.event.ClickEvent.runCommand("/punish history " + nm)));
++            if (StaffPlus.anticheat())
++                row = row.append(EvadeHCF.c("&8[&cAnti-cheat flags&8]").clickEvent(net.kyori.adventure.text.event.ClickEvent.runCommand("/guard info " + nm)));
++            sp2.sendMessage(row);
++        }
+     }
+ 
+     @Override
+diff -ruN o/plugin.yml n/plugin.yml
+--- o/plugin.yml	2026-12-15 04:44:08.598778642 +0000
++++ n/plugin.yml	2026-12-15 04:44:22.226871836 +0000
+@@ -232,7 +232,7 @@
+   titles:
+     description: Wear a title you have earned
+   settings:
+-    description: What KitPvP and Practice show you
++    description: Your settings (KitPvP and Practice; More settings has the sidebar, death messages and streamer mode)
+     aliases: [kpsettings]
+   kpweekly:
+     description: Weekly quests, Kit of the Week and the KitPvP daily reward
+@@ -240,6 +240,17 @@
+   leaderboards:
+     description: KitPvP and Practice leaderboards
+     aliases: [lb]
++  staff:
++    description: Staff mode (vanish, staff hotbar, items saved); /staff claim <id> and /staff reports for player reports
++    aliases: [mod, staffmode]
++  punish:
++    description: Punishment ladder menu (/punish <player>, /punish history <player>, /punish undo <player>)
++    aliases: [punishments]
++  chatguard:
++    description: Chat guard extra words, test and strikes (staff)
++    aliases: [cg]
++  launchcheck:
++    description: Pre-launch checklist (staff)
+ permissions:
+   evade.keys.admin:
+     description: /givekey and /keyall (Owner group only; op alone does not get it)

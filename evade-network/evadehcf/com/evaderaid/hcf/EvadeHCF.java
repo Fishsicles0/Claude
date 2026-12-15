@@ -266,6 +266,11 @@ public final class EvadeHCF extends JavaPlugin implements Listener {
         getServer().getPluginManager().registerEvents(classes, this);
         plus = new HcfPlus(this);
         plus.load();
+        try {
+            staffPlus = new StaffPlus(this); // staff mode, punish menu, chat guard, sidebar, /settings, tab placeholders, /launchcheck
+        } catch (Throwable ex) {
+            getLogger().warning("Staff tools didn't start: " + ex);
+        }
         getServer().getPluginManager().registerEvents(plus, this);
         eventsMax = new EventsMax(this);
         listen(eventsMax);
@@ -346,6 +351,7 @@ public final class EvadeHCF extends JavaPlugin implements Listener {
 
     @Override
     public void onDisable() {
+        if (staffPlus != null) staffPlus.shutdown();
         if (plus != null) plus.shutdown();
         if (eventsMax != null) eventsMax.flush();
         if (tournament != null) tournament.shutdown();
@@ -902,6 +908,7 @@ public final class EvadeHCF extends JavaPlugin implements Listener {
     RaidLog raidLog;
     HcfAlerts alerts;
     StaffTools staffTools;
+    StaffPlus staffPlus;
     GuideUpgrades guideUpgrades;
     ChatGuard chatGuard;
     Warps warps;

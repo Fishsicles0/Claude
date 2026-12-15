@@ -881,6 +881,7 @@ final class Community {
         String where = t == null ? "" : " @ " + t.getLocation().getBlockX() + "," + t.getLocation().getBlockY() + "," + t.getLocation().getBlockZ();
         log(reportFile, p.getName() + " reported " + a[0] + where + ": " + why);
         tellStaff("&c&lReport &f" + p.getName() + " &7reported &c" + a[0] + "&7" + where + ": &f" + why);
+        if (hcf.staffPlus != null) hcf.staffPlus.reported(p.getName(), a[0], why, where);
         EvadeHCF.msg(p, "Thanks, staff have your report.");
     }
 

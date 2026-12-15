@@ -69,7 +69,7 @@ final class StaffTools implements Listener, CommandExecutor, TabCompleter {
         return vanished.contains(p.getUniqueId());
     }
 
-    private void setVanish(Player p, boolean on) {
+    void setVanish(Player p, boolean on) {
         if (on) vanished.add(p.getUniqueId());
         else vanished.remove(p.getUniqueId());
         p.setMetadata("vanished", new FixedMetadataValue(hcf, on));
@@ -384,6 +384,13 @@ final class StaffTools implements Listener, CommandExecutor, TabCompleter {
                 .append(EvadeHCF.c("&8[&cEnder chest&8] ").clickEvent(net.kyori.adventure.text.event.ClickEvent.runCommand("/ecsee " + nm)))
                 .append(EvadeHCF.c("&8[&cFreeze&8] ").clickEvent(net.kyori.adventure.text.event.ClickEvent.suggestCommand("/freeze " + nm)))
                 .append(EvadeHCF.c("&8[&dReplay&8]").clickEvent(net.kyori.adventure.text.event.ClickEvent.runCommand("/replay " + nm))));
+        if (s instanceof Player sp2) {
+            var row = EvadeHCF.c(" &8[&4Punish&8] ").clickEvent(net.kyori.adventure.text.event.ClickEvent.runCommand("/punish " + nm))
+                    .append(EvadeHCF.c("&8[&7Punish history&8] ").clickEvent(net.kyori.adventure.text.event.ClickEvent.runCommand("/punish history " + nm)));
+            if (StaffPlus.anticheat())
+                row = row.append(EvadeHCF.c("&8[&cAnti-cheat flags&8]").clickEvent(net.kyori.adventure.text.event.ClickEvent.runCommand("/guard info " + nm)));
+            sp2.sendMessage(row);
+        }
     }
 
     @Override
