@@ -1,0 +1,170 @@
+# EvadeGuard 1.0.0: Evade Network's own anti-cheat.
+# It only WATCHES and tells staff. It never pulls players back, never changes knockback and never bans by itself,
+# so it can't fight Matrix. Staff decide every punishment (LibertyBans).
+#
+# Every check has:
+#   enabled  - on/off
+#   alert-vl - violation level at which staff get an alert
+#   decay    - violation level taken off every minute with no new flags
+#   cancel   - (only some checks) cancel the one action that was impossible (a hit, a block break). Off by default.
+
+# Who gets alerts: players with evadeguard.staff (or evadehcf.admin). Staff can turn them off with /guard alerts.
+alerts:
+  # don't repeat the same check for the same player more often than this
+  cooldown-seconds: 3
+  # clickable buttons on each alert
+  buttons: true
+  # play a quiet sound for staff on an alert
+  sound: true
+
+# Pause checks when the server itself is lagging (lag makes honest players look like cheaters).
+lag:
+  min-tps: 17.5
+  # combat checks skip players with a ping above this (ms)
+  max-ping: 400
+
+# Bedrock players (Geyser/Floodgate) move and click differently. These checks are skipped for them.
+bedrock:
+  skip: [speed, fly, groundspoof, velocity, clicks, timer]
+
+# Players listed here are never checked by the named checks. "jxmp" is the owner's account, whose own
+# 12 CPS auto clicker is allowed on Evade Network.
+exempt:
+  clicks: [jxmp]
+
+checks:
+  reach:
+    enabled: true
+    # extra blocks allowed on top of the player's real attack range (3.0 in 1.8 mode), for lag and hitbox rounding
+    margin: 0.35
+    # flags needed inside 20 seconds before it counts (one long hit can be a lag spike)
+    buffer: 2
+    alert-vl: 3
+    decay: 1
+    cancel: false
+  aim:
+    # hits on someone the player wasn't looking at at all (non-rotating kill aura)
+    enabled: true
+    buffer: 3
+    alert-vl: 3
+    decay: 1
+    cancel: false
+  multiaura:
+    # hitting 3+ different players inside 0.3 s (1.8 has no sweeping, so that's not possible by hand).
+    # 1.0.0: 0.5 s -> 0.3 s after the 40-bot crowd fight test (crowded FFA piles switch targets fast)
+    enabled: true
+    targets: 3
+    window-ms: 300
+    alert-vl: 2
+    decay: 1
+  wallhit:
+    enabled: true
+    buffer: 2
+    alert-vl: 3
+    decay: 1
+    cancel: false
+  criticals:
+    # a critical hit while the player never left the ground
+    enabled: true
+    buffer: 3
+    alert-vl: 3
+    decay: 1
+  clicks:
+    enabled: true
+    # left clicks per second that count as impossible by hand (butterfly/drag clickers can reach the low 20s)
+    max-cps: 24
+    # with packetevents: clicks that are too evenly spaced (machines), measured over 40 clicks at 8+ CPS
+    max-consistency-ms: 9
+    alert-vl: 3
+    decay: 2
+  speed:
+    enabled: true
+    # how much faster than the fastest legit speed (sprint-jump + effects + ice) we allow, as a multiplier
+    tolerance: 1.25
+    alert-vl: 5
+    decay: 2
+  fly:
+    enabled: true
+    # move updates in the air without falling at all
+    hover-moves: 20
+    alert-vl: 4
+    decay: 2
+  groundspoof:
+    # the client says "on the ground" with nothing under it (NoFall)
+    enabled: true
+    alert-vl: 5
+    decay: 2
+  velocity:
+    # took knockback and barely moved (anti-knockback / velocity cheats)
+    enabled: true
+    # moved less than this share of the knockback
+    min-share: 0.15
+    buffer: 3
+    alert-vl: 3
+    decay: 1
+  timer:
+    # needs packetevents: more movement packets than 20 a second over time (game speed cheats)
+    enabled: true
+    # ms of "too many packets" allowed before a flag
+    # 1.0.0: 300 -> 400 and alert at 6 after the 40-bot stress test; teleport answers no longer count as ticks.
+    # Tune on live with /guard debug; Matrix's own timer check stays the main one.
+    max-balance-ms: 400
+    alert-vl: 6
+    decay: 2
+  fastbreak:
+    enabled: true
+    # break must take at least this share of the real break time
+    min-share: 0.7
+    alert-vl: 4
+    decay: 2
+    cancel: true
+  nuker:
+    # blocks broken in one tick (that aren't instant-break blocks)
+    enabled: true
+    max-per-tick: 3
+    alert-vl: 2
+    decay: 1
+    cancel: true
+  fastplace:
+    enabled: true
+    max-per-second: 20
+    alert-vl: 3
+    decay: 2
+    cancel: false
+  scaffold:
+    # placing against a block face the player can't see (scaffold / tower cheats)
+    enabled: true
+    buffer: 2
+    alert-vl: 3
+    decay: 1
+    cancel: false
+  cheststeal:
+    # taking items out of a chest faster than a person can click
+    enabled: true
+    # this many moves in a row, each under min-gap-ms apart
+    streak: 8
+    min-gap-ms: 35
+    alert-vl: 2
+    decay: 1
+
+# Matrix stays the main anti-cheat. Two ways its alerts can show up in EvadeGuard history (and /guard info, waves):
+#  1. console: EvadeGuard reads console lines that mention Matrix and an online player, and gives staff buttons.
+#  2. command: add "guard external %player% Matrix-%type% %vl%" (or Matrix's own placeholders) to a Matrix
+#     punishment command. That records it exactly.
+matrix:
+  read-console: true
+  # a console line must contain this (case does not matter) and one of the words below
+  contains: "matrix"
+  words: [fail, flag, vl, violation, suspect, detect, alert]
+
+# Optional Discord posts (DiscordSRV). Name of a channel from DiscordSRV's config "Channels" list. Empty = off.
+discord:
+  channel: ""
+  # don't post the same player + check more often than this
+  cooldown-minutes: 5
+
+# Ban waves: staff queue players, and the owner runs the wave at once (so cheaters can't tell what caught them).
+# {player} and {reason} are filled in. LibertyBans: ban <player> [time] <reason>
+wave:
+  command: "ban {player} 30d {reason}"
+  default-reason: "Cheating (EvadeGuard ban wave). Appeal: /appeal"

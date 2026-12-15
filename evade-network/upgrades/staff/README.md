@@ -1,0 +1,136 @@
+# Staff, anti-cheat and server tools (Evade Network, Dec 15 2026)
+
+Two pieces. Both were tested on a local Paper 1.21.11 rig with mineflayer bots. Nothing here touched the live server.
+
+1. **EvadeAC-1.0.0.jar**: one anti-cheat plugin that merges John's EvadeAC 0.1.2 with our EvadeGuard. It only alerts. It never sets players back, cancels hits or kicks, so it runs next to Matrix (Matrix stays on and stays in charge).
+2. **staff-tools-on-1.57.0.diff**: the EvadeHCF staff tools (staff mode, punish menu, sidebar, chat-guard extras, More settings, tab placeholders, report claims, /launchcheck), rebased on evadehcf-src-1.57.0.zip.
+
+## 1. EvadeAC 1.0.0 (merged anti-cheat)
+
+### Install
+1. Stop the server. If John's **EvadeAC-0.1.2.jar** is in plugins/, take it out. Don't run both: they share the name and the /evadeac command.
+2. Put **EvadeAC-1.0.0.jar** in plugins/. It needs packetevents (already live) for the click and timer checks. DiscordSRV and EvadeHCF are optional.
+3. Start the server. If 0.1.2 was used before, its plugins/EvadeAC/config.yml is moved to **evadeac.yml** with John's settings kept. The live world names (world, world_nether, world_the_end, kitpvp, lobby) are added to it. A fresh EvadeGuard config.yml is then written.
+4. Permissions: staff need **evadeac.staff**, which now also grants evadeguard.staff. Reviewers need **evadeac.review**. Admins need **evadeac.admin**. Ops have all of them. For MrCleann69 and the Staff group: `lp group staff permission set evadeac.review true`.
+5. Optional: to put Matrix flags into the same stream, set Matrix's punishment/alert command to `guard external %player% Matrix-%type% %vl%`. Without that, the console bridge still reads Matrix's console lines.
+6. Optional: set `discord.channel` in config.yml to a DiscordSRV channel name (for example "staff"). Alerts are then posted there, rate limited.
+
+Roll back by removing the jar and restarting.
+
+### What's inside
+- **EvadeGuard's 16 checks** (config.yml): Reach, Aim (hit without looking), Multi Aura, Hit Through Wall, Criticals, Clicks (CPS cap 24 and a robotic-consistency check), Speed, Fly, No Fall, Velocity (anti-knockback), Timer, Fast Break, Nuker, Fast Place, Scaffold and Chest Stealer.
+- **Plus EvadeGuard's tools**: violation levels with decay, lag gating (TPS 17.5 and ping 400), Bedrock skips, flag logs in flags/YYYY-MM-DD.log, the Matrix console bridge, Discord posts and ban waves (`/guard wave add|list|run confirm`).
+  - The commands are /guard (aliases ac, eg): `alerts`, `info`, `top`, `status`, `debug`, `exempt`, `external`, `wave` and `reload`.
+  - The jxmp auto clicker exemption is kept (exempt.clicks).
+- **John's EvadeAC engine** (evadeac.yml): Tracking (aim-lock correlation), Reach, Horizontal and Placement. It also brings his dashboard, profile and world editor (`/evadeac`), player inspect (`/evadeac players|inspect`) and the **review queue** (`/evadeac review`, where staff mark reviewed or false positive).
+- **How they work together**: every EvadeAC flag goes into the one GUARD alert stream, with [TP] [Replay] [Lookup] buttons, Discord and the flag log. Every EvadeGuard and Matrix alert also goes into John's review queue, so `/evadeac review` covers all checks.
+
+### What I changed in John's code (each one marked "1.0.0:" in the source)
+- **The Horizontal check was off for anyone with any potion effect.** In HCF every Bard, Archer, Rogue and Miner always has effects, so the check never ran there. Now Speed raises the limit by 20% per level, and only levitation, dolphin's grace, water, ice, slime, soul sand and honey skip it. Tested: a 15 b/s speed cheat with effects is now caught; 0.1.2 missed it.
+- **Its world names didn't exist on the server** (hcf/kitpvp/practice). Every world fell back to the strict "practice" profile. The real world names are now mapped.
+- Bedrock (Geyser) players and evadeguard.bypass are skipped, as in EvadeGuard.
+- It now runs inside the merged plugin. Its own settings are in evadeac.yml.
+- John's 61 self-tests (Checks, SettingsTest, ReviewTest) all pass on the merged code.
+
+### Fixes to EvadeGuard from the stress test
+- **Timer**: a player being pushed back by the server (walls, claims, lag-backs) answers each teleport with an extra position packet. That looked like a timer cheat, and 5 of 40 bots false-flagged. Teleport answers are now not counted. The limit is 400 ms and alerts start at VL 6. A real 40 packets/s timer is still caught.
+- **Multi Aura**: the window went from 0.5 s to 0.3 s, because crowded FFA piles switch targets fast.
+
+### Safety review of John's 0.1.2 (read in full)
+- It is safe. It makes no network calls, runs no commands and writes no files except its own config (atomic replace). It has no setbacks, kicks or bans. Its menus cancel clicks only in their own inventories.
+- It was built from the source, not from the shipped jar.
+- **Weak spot: the Tracking check.** It compares yaw and target bearing tick by tick within 0.18°. On bots, packet timing jitter made it fire 0 times, including against a perfect aim-lock bot. It also gave 0 false alarms. It stays on as a low-noise extra, but don't expect it to catch much until it works on packets instead of ticks.
+- It clears all its samples whenever one tick takes more than 120 ms (by design), so its coverage drops on laggy moments.
+
+### Test results (local rig; tests/anticheat-bot-run.txt)
+- **Legit play gave 0 false alarms from either engine**: combat at 2.6 blocks, taking 1.8 knockback, sprint-jumping, digging, placing, uneven 10 CPS clicking and a human-like strafing fight.
+- **Cheats alerted**: Reach (both engines), Aim, Multi Aura, Hit Through Wall, Criticals, Clicks (33 CPS and robotic 12.5 CPS), Speed (both engines), Fly, No Fall, Timer, Velocity, Nuker, Scaffold, Chest Stealer, Matrix lines and `/guard external`.
+- **Fast Break**: vanilla already refuses too-fast breaks, so this check is a backup only.
+- **Stress test** (40 bots: KitPvP fights, HCF mining and walking, hub chat): TPS stayed at 20.0 throughout.
+  - Ticks took 15-21 ms with or without EvadeGuard (no measurable cost). With the merged plugin and the 1.57.0 tools, they took 20-24 ms.
+  - The bots ran on the same 4-core machine, so these numbers are rough.
+  - Velocity flags in that run are real: mineflayer ignores knockback.
+- **Not tested here**: Matrix itself (licence), real players, real ping. Watch `/guard top` and `/evadeac review` for the first days, and mark false positives so thresholds can be tuned.
+
+## 2. Staff tools for EvadeHCF (on 1.57.0)
+
+Apply from the 1.57.0 source root with `patch -p1 < staff-tools-on-1.57.0.diff`. It applied cleanly to a fresh copy and compiles. **EvadeHCF-1.57.0+staff-TEST-BUILD.jar** is the test build from the rig. Build your own from the patch for live.
+
+### New files
+StaffPlus, StaffMode, Punish, Sidebar, PlayerSettings, ChatGuardPlus, EvadePapi and LaunchCheck.
+
+### Small edits to existing files
+- EvadeHCF.java: start/stop StaffPlus, plus 1 field.
+- StaffTools.java: setVanish is package-private, and /lookup gets [Punish] [Punish history] [Anti-cheat flags] buttons.
+- Community.java: a /report also goes to the claim system.
+- ChatGuard.java: held messages are passed to the strikes; "evadeclient" added to allowed-domains. **Bug fix: the filter blocked our own evadeclient.com address.**
+- KpPlus.java: a "More settings" button in /settings.
+- plugin.yml: staff, punish, chatguard and launchcheck commands.
+- config.yml is not touched. Every `staff-plus.*` key has a code default, and every part can be switched off with `staff-plus.<part>.enabled: false`.
+
+### Where the server already had a version, I tested both and kept the better one
+- **Chat filter**: 1.57.0's ChatGuard (spam, repeats, adverts, caps, slurs) stays the filter. ChatGuardPlus adds only what it lacked:
+  - 3 held messages in 10 minutes give an automatic 10-minute LibertyBans mute;
+  - staff chat shows every held message;
+  - a threat-word list (kill yourself...) editable with `/chatguard add|remove`, with whole-word matching so "keys" never hits "kys";
+  - `/chatguard test <msg>` and `/chatguard strikes <player> [clear]`.
+- **/settings**: 1.57.0's KitPvP/Practice settings menu stays /settings. Its new "More settings" button opens ours: sidebar on/off, coordinates, death messages (everyone, my team, off), streamer mode (coordinates hidden, deaths announced 30 s late) and friend requests. Ours has a button back to the KitPvP settings.
+
+### Features
+- **/staff**: staff mode.
+  - Vanished, flying and invulnerable, with inventory, location, gamemode, effects and XP saved to disk. Everything is restored on leave, quit, crash or restart.
+  - Hotbar: random player (fighters first), inspect (a read-only GUI with action buttons), freeze, anti-cheat flags, lookup, replays, vanish and leave.
+  - It can't be entered while combat tagged.
+- **/punish <player> [note]**: a punishment ladder GUI.
+  - Ladders: cheating, combat-log abuse, toxicity, spam/advertising, bug abuse, ban evasion, bad name/skin/build and ignoring staff.
+  - The step goes up with repeat offences over 90 days. It takes two clicks to confirm.
+  - It runs LibertyBans commands as the staff member, so LibertyBans' own history and appeal flow still work.
+  - Also `/punish history` and `/punish undo`. The ladders can be changed under `staff-plus.punish.ladder`.
+- **Sidebar** (none existed in the code): one per realm.
+  - HCF: SOTW/EOTW, combat, pearl, PvP timer, class, KOTH, Conquest, Citadel and Stairway/DTC lines, team, DTR (red when raidable), focus, zone and coordinates.
+  - KitPvP: kills, deaths, streak, K/D, coins, level and the next event.
+  - Hub: rank, playtime, next rank and online per realm.
+  - It updates only the lines that change. TAB's scoreboard must stay off (it is).
+- **Tab list** (TAB owns it): PlaceholderAPI expansion `evade`.
+  - Placeholders: %evade_tps%, %evade_mspt%, %evade_online_hcf|kitpvp|hub%, %evade_ping% and %evade_realm%.
+  - Relational: %rel_evade_color% (teammate green, focus pink, enemy red, no team yellow, staff mode aqua) and %rel_evade_tag%.
+  - Tested: teammates show green "[Team]", enemies show red.
+- **Reports**: every /report gets a number and [Claim] [TP] [Lookup] buttons, and is posted to the DiscordSRV "staff" channel (`staff-plus.reports.discord-channel`). `/staff claim <id>` claims it, and claiming again closes it. `/staff reports` lists them.
+- **/launchcheck**: a green/yellow/red pre-launch list.
+  - Plugins: Matrix, EvadeAC, LibertyBans, CoreProtect and the chat guard.
+  - Combat: OCM 1.8 potions and sword blocking.
+  - Backups and worlds: DriveBackupV2 and the age of the newest backup; per-world border, entities and chunks.
+  - Performance: TPS/MSPT, view distance, save failures and spark.
+  - Other: TAB scoreboard off and sidebar on, DiscordSRV and its staff channel, NuVotifier, SOTW, whitelist and online mode.
+
+### TAB config (edit plugins/TAB on live, then /tab reload)
+```yaml
+# config.yml -> header-footer.designs.default
+      header:
+        - "&c&lEVADE &f&lNETWORK"
+        - "&7play.evadeclient.com"
+        - ""
+      footer:
+        - ""
+        - "&c&lHCF &f%evade_online_hcf%  &8|  &b&lKitPvP &f%evade_online_kitpvp%  &8|  &7Hub &f%evade_online_hub%"
+        - "&7TPS %evade_tps%  &8|  &7Your ping %evade_ping% ms"
+        - "&8evadeclient.com  &8|  &7/discord"
+# groups.yml -> _DEFAULT_ (keep the rank prefix in front if live uses it)
+  tabprefix: "%luckperms-prefix%%rel_evade_tag%%rel_evade_color%"
+```
+The test used `tabprefix: "%rel_evade_tag%%rel_evade_color%"`. Adding %luckperms-prefix% in front is the same idea with the rank kept.
+
+### Staff tools test results (tests/staff-tools-bot-run.txt, on 1.57.0 + EvadeAC 1.0.0)
+- **Staff mode**: items saved, staff hotbar, vanished from tab and all items back on leave.
+- **Chat guard**: slur/threat, advert and repeat were held. All 3 reached staff chat, and the 3rd strike ran `mute Bravo 10m ...`. Caps were lowered. evadeclient.com was blocked before the fix.
+- **Reports and lookup**: report → claim → close; /lookup buttons present.
+- **Punish**: the menu showed 8 ladders. Two clicks ran `/mute Bravo 1h Toxic chat`, and the second offence went to 1d. History is shown.
+- **Sidebar and settings**: the sidebar shows in hub, HCF and KitPvP. Turning it off in More settings brings back the normal scoreboard.
+- **/launchcheck** ran.
+- **Not tested**: real LibertyBans (the local rig has none, so the commands went to the console unknown), DiscordSRV posts (John's bot token step) and Matrix.
+
+## Owner steps (John)
+- DiscordSRV: the bot token is yours to paste. Then add a "staff" channel to its Channels list for report and alert posts.
+- Run a test restore from a DriveBackupV2 backup once before launch (X58). /launchcheck shows the newest backup's age.
+- Before SOTW, pregenerate with Chunky inside the border (X59).
+- During the first busy night, run `/spark profiler` for 5 minutes (X57).

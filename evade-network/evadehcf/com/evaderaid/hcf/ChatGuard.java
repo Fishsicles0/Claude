@@ -50,7 +50,7 @@ final class ChatGuard implements Listener {
         c.addDefault("chat-guard.caps", true);
         c.addDefault("chat-guard.words", true);
         c.addDefault("chat-guard.blocked-words", DEFAULT_WORDS);
-        c.addDefault("chat-guard.allowed-domains", List.of("evade", "evadenetwork", "youtube", "youtu", "twitch", "imgur", "minecraft", "namemc"));
+        c.addDefault("chat-guard.allowed-domains", List.of("evade", "evadenetwork", "evadeclient", "youtube", "youtu", "twitch", "imgur", "minecraft", "namemc"));
         List<String> w = c.getStringList("chat-guard.blocked-words");
         if (!w.isEmpty()) words = w.stream().map(ChatGuard::squash).filter(s -> s.length() >= 3).toList();
     }
@@ -154,6 +154,7 @@ final class ChatGuard implements Listener {
             e.setCancelled(true);
             p.sendMessage(EvadeHCF.c("&c&lCHAT &8» &7" + why));
             hcf.getLogger().info("ChatGuard held " + p.getName() + ": " + why);
+            if (hcf.staffPlus != null && hcf.staffPlus.chat != null) hcf.staffPlus.chat.held(p, why, msg); // strikes + staff chat
             return;
         }
         if (on("caps")) {
@@ -184,6 +185,7 @@ final class ChatGuard implements Listener {
             e.setCancelled(true);
             p.sendMessage(EvadeHCF.c("&c&lCHAT &8» &7" + why));
             hcf.getLogger().info("ChatGuard held a message from " + p.getName() + ": " + why);
+            if (hcf.staffPlus != null && hcf.staffPlus.chat != null) hcf.staffPlus.chat.held(p, why, "(private) " + body);
         }
     }
 

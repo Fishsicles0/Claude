@@ -1,0 +1,631 @@
+package com.evaderaid.guard;
+
+import org.bukkit.*;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.attribute.AttributeInstance;
+import org.bukkit.block.Block;
+import org.bukkit.block.BlockFace;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+import org.bukkit.event.block.*;
+import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.bukkit.event.entity.EntityDamageEvent;
+import org.bukkit.event.inventory.InventoryAction;
+import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.inventory.InventoryType;
+import org.bukkit.event.player.*;
+import org.bukkit.potion.PotionEffect;
+import org.bukkit.potion.PotionEffectType;
+import org.bukkit.util.BoundingBox;
+import org.bukkit.util.RayTraceResult;
+import org.bukkit.util.Vector;
+
+import java.util.HashSet;
+import java.util.Iterator;
+import java.util.Locale;
+import java.util.Set;
+
+/**
+ * All of EvadeGuard's checks. Each one only records a flag (and, if its config says cancel, cancels that one
+ * impossible action). Nothing here moves a player, changes knockback or punishes anyone.
+ */
+final class Checks implements Listener {
+    private final EvadeGuard g;
+
+    Checks(EvadeGuard g) {
+        this.g = g;
+    }
+
+    private static String f2(double d) {
+        return String.format(Locale.ROOT, "%.2f", d);
+    }
+
+    // ================================================================ environment helpers
+
+    static BoundingBox boxAt(Location l, Player p) {
+        double w = p.getWidth() / 2;
+        return new BoundingBox(l.getX() - w, l.getY(), l.getZ() - w, l.getX() + w, l.getY() + p.getHeight(), l.getZ() + w);
+    }
+
+    /** Is there something solid right under these feet (blocks, boats, shulkers, the world border)? */
+    static boolean realGround(World w, Location l, Player p) {
+        double hw = p.getWidth() / 2 + 0.001;
+        BoundingBox under = new BoundingBox(l.getX() - hw, l.getY() - 0.12, l.getZ() - hw, l.getX() + hw, l.getY() + 0.01, l.getZ() + hw);
+        return w.hasCollisionsIn(under);
+    }
+
+    /** Water, lava, ladders, webs, powder snow, honey, scaffolding, bubbles: movement there follows other rules. */
+    static boolean special(Location l, Player p) {
+        World w = l.getWorld();
+        int x0 = (int) Math.floor(l.getX() - 0.4), x1 = (int) Math.floor(l.getX() + 0.4);
+        int z0 = (int) Math.floor(l.getZ() - 0.4), z1 = (int) Math.floor(l.getZ() + 0.4);
+        int y0 = (int) Math.floor(l.getY() - 0.6), y1 = (int) Math.floor(l.getY() + p.getHeight() + 0.2);
+        for (int x = x0; x <= x1; x++)
+            for (int y = y0; y <= y1; y++)
+                for (int z = z0; z <= z1; z++) {
+                    Block b = w.getBlockAt(x, y, z);
+                    Material m = b.getType();
+                    if (b.isLiquid() || Tag.CLIMBABLE.isTagged(m)) return true;
+                    switch (m) {
+                        case COBWEB, POWDER_SNOW, HONEY_BLOCK, SLIME_BLOCK, SCAFFOLDING, BUBBLE_COLUMN, SWEET_BERRY_BUSH, SOUL_SAND,
+                             SOUL_SOIL, ICE, PACKED_ICE, BLUE_ICE, FROSTED_ICE, KELP, KELP_PLANT, SEAGRASS, TALL_SEAGRASS,
+                             END_PORTAL, NETHER_PORTAL, END_GATEWAY, LILY_PAD, CAKE, PISTON_HEAD, MOVING_PISTON -> {
+                            return true;
+                        }
+                        default -> {
+                        }
+                    }
+                    if (Tag.BEDS.isTagged(m) || Tag.SHULKER_BOXES.isTagged(m)) return true;
+                    if (b.getBlockData() instanceof org.bukkit.block.data.Waterlogged wl && wl.isWaterlogged()) return true;
+                }
+        return false;
+    }
+
+    private static int amp(Player p, PotionEffectType t) {
+        PotionEffect e = p.getPotionEffect(t);
+        return e == null ? -1 : e.getAmplifier();
+    }
+
+    /** Things that make any movement check meaningless right now. */
+    private boolean moveGrace(Player p, PData d, long now) {
+        if (p.getAllowFlight() || p.isFlying() || p.isGliding() || p.isRiptiding() || p.isInsideVehicle() || p.isSwimming()) return true;
+        if (p.getGameMode() == GameMode.CREATIVE || p.getGameMode() == GameMode.SPECTATOR) return true;
+        if (now - d.teleportAt < 1500 || now - d.respawnAt < 2000 || now - d.worldAt < 2000 || now - d.joinAt < 3000) return true;
+        if (now - d.glideAt < 2000 || now - d.vehicleAt < 1500) return true;
+        if (now - d.velocityAt < 1200 + (long) (d.velocityH * 1500)) return true;
+        return amp(p, PotionEffectType.LEVITATION) >= 0 || amp(p, PotionEffectType.SLOW_FALLING) >= 0 || amp(p, PotionEffectType.DOLPHINS_GRACE) >= 0;
+    }
+
+    // ================================================================ grace bookkeeping
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onTeleport(PlayerTeleportEvent e) {
+        PData d = g.data(e.getPlayer());
+        if (d == null) return;
+        d.teleportAt = System.currentTimeMillis();
+        d.moves.clear();
+        d.hoverMoves = d.airMoves = 0;
+        d.kbVel = null;
+        d.timerBalance -= 100;
+        d.lastAirAt = d.teleportAt; // the client answers a teleport with an extra position packet
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onRespawn(PlayerRespawnEvent e) {
+        PData d = g.data(e.getPlayer());
+        if (d != null) d.respawnAt = System.currentTimeMillis();
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onWorld(PlayerChangedWorldEvent e) {
+        PData d = g.data(e.getPlayer());
+        if (d != null) d.worldAt = System.currentTimeMillis();
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onGlide(org.bukkit.event.entity.EntityToggleGlideEvent e) {
+        if (e.getEntity() instanceof Player p) {
+            PData d = g.data(p);
+            if (d != null) d.glideAt = System.currentTimeMillis();
+        }
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onDismount(org.bukkit.event.entity.EntityDismountEvent e) {
+        if (e.getEntity() instanceof Player p) {
+            PData d = g.data(p);
+            if (d != null) d.vehicleAt = System.currentTimeMillis();
+        }
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onDamaged(EntityDamageEvent e) {
+        if (e.getEntity() instanceof Player p) {
+            PData d = g.data(p);
+            if (d == null) return;
+            d.damageAt = System.currentTimeMillis();
+            if (e instanceof EntityDamageByEntityEvent) d.attackedAt = d.damageAt; // a hit with knockback
+        }
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onVelocity(PlayerVelocityEvent e) {
+        Player p = e.getPlayer();
+        PData d = g.data(p);
+        if (d == null) return;
+        long now = System.currentTimeMillis();
+        Vector v = e.getVelocity();
+        double h = Math.hypot(v.getX(), v.getZ());
+        d.velocityAt = now;
+        d.velocityH = Math.max(h, Math.abs(v.getY()));
+        // knockback from a hit: watch whether they actually move with it
+        if (now - d.attackedAt < 150 && h > 0.2 && !g.skip(p, d, "velocity")) {
+            Location l = p.getLocation();
+            if (d.kbVel == null) {
+                d.kbStartX = l.getX();
+                d.kbStartZ = l.getZ();
+                d.kbVel = new Vector(v.getX(), 0, v.getZ());
+                d.kbAt = now;
+            } else d.kbVel.add(new Vector(v.getX(), 0, v.getZ()).multiply(0.5)); // a combo: some more expected
+        }
+    }
+
+    // ================================================================ per tick
+
+    void tick(Player p, PData d, long now) {
+        // hitbox history for lag-compensated hits
+        d.history.addLast(new PData.Snap(now, p.getWorld().getName(), p.getBoundingBox()));
+        while (d.history.size() > 30) d.history.pollFirst();
+
+        // clicks per second, counted here so a burst inside one tick doesn't matter
+        if (now - d.cpsWindow >= 1000) {
+            d.lastCps = d.cpsTick;
+            int max = g.getConfig().getInt("checks.clicks.max-cps", 24);
+            if (d.cpsTick > max && !g.skip(p, d, "clicks")) {
+                if (d.buffer("clicks-cps", now) >= 2) g.alerts.flag(d, "clicks", d.cpsTick + " CPS (limit " + max + ")", 1);
+            }
+            d.cpsTick = 0;
+            d.cpsWindow = now;
+        }
+
+        // knockback that wasn't taken
+        if (d.kbVel != null && now - d.kbAt > 450 + Math.min(300, p.getPing())) {
+            Vector kb = d.kbVel;
+            d.kbVel = null;
+            if (!g.skip(p, d, "velocity") && !special(p.getLocation(), p) && !p.isInsideVehicle()) {
+                Location l = p.getLocation();
+                double moved = Math.hypot(l.getX() - d.kbStartX, l.getZ() - d.kbStartZ);
+                double expected = kb.length() * 2.1; // velocity summed over ~5 ticks of ground friction
+                Vector dir = kb.clone().normalize().multiply(0.6);
+                boolean blocked = p.getWorld().hasCollisionsIn(p.getBoundingBox().shift(dir.getX(), 0.05, dir.getZ()));
+                double share = moved / expected;
+                double min = g.getConfig().getDouble("checks.velocity.min-share", 0.15);
+                if (!blocked && share < min && now - d.teleportAt > 1000) {
+                    if (d.buffer("velocity", now) >= g.getConfig().getInt("checks.velocity.buffer", 3))
+                        g.alerts.flag(d, "velocity", "took " + Math.round(share * 100) + "% of knockback (moved " + f2(moved) + " of " + f2(expected) + ")", 1);
+                } else g.alerts.debug(d, "&7velocity ok " + Math.round(share * 100) + "%" + (blocked ? " (wall)" : ""));
+            }
+        }
+
+        // no-fall: says it's on the ground with nothing under it
+        if (!g.skip(p, d, "groundspoof") && !moveGrace(p, d, now)) {
+            @SuppressWarnings("deprecation") boolean claims = p.isOnGround();
+            Location l = p.getLocation();
+            if (claims && !realGround(p.getWorld(), l, p) && !special(l, p)) {
+                d.groundSpoofs++;
+                if (d.groundSpoofs >= 3 && p.getFallDistance() == 0 && d.maxFall > 1.5) {
+                    g.alerts.flag(d, "groundspoof", "on ground with nothing under it, " + f2(d.maxFall) + " blocks of fall ignored", 1);
+                    d.groundSpoofs = 0;
+                }
+            } else d.groundSpoofs = 0;
+        } else d.groundSpoofs = 0;
+    }
+
+    // ================================================================ movement
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onMove(PlayerMoveEvent e) {
+        Player p = e.getPlayer();
+        PData d = g.data(p);
+        if (d == null) return;
+        Location from = e.getFrom(), to = e.getTo();
+        if (!from.getWorld().equals(to.getWorld())) return;
+        long now = System.currentTimeMillis();
+        double dx = to.getX() - from.getX(), dy = to.getY() - from.getY(), dz = to.getZ() - from.getZ();
+        double h = Math.hypot(dx, dz);
+        if (h == 0 && dy == 0) return; // only turned the head
+        boolean ground = realGround(to.getWorld(), to, p);
+        boolean special = special(to, p) || special(from, p);
+        if (!ground || special) d.lastAirAt = now;
+        if (ground) {
+            d.groundAt = now;
+            d.maxFall = 0;
+        } else if (dy < 0) d.maxFall -= dy;
+        if (special) d.groundAt = Math.max(d.groundAt, now - 400); // liquids etc. don't count as airtime for crits
+
+        if (moveGrace(p, d, now)) {
+            d.moves.clear();
+            d.hoverMoves = d.airMoves = 0;
+            d.lastDy = dy;
+            return;
+        }
+
+        // ---- speed: average speed over the last 20 movement updates (one update = one client tick)
+        if (!g.skip(p, d, "speed")) {
+            d.moves.addLast(new double[]{now, h, special ? 1 : 0});
+            while (d.moves.size() > 20) d.moves.pollFirst();
+            if (h > 10) g.alerts.flag(d, "speed", "moved " + f2(h) + " blocks in one update", 2);
+            else if (d.moves.size() == 20) {
+                double sum = 0;
+                boolean any = false;
+                for (double[] m : d.moves) {
+                    sum += m[1];
+                    any |= m[2] > 0;
+                }
+                double avg = sum / 20;
+                double limit = limitPerTick(p, any);
+                if (avg > limit) {
+                    g.alerts.flag(d, "speed", f2(avg * 20) + " blocks/s (limit " + f2(limit * 20) + ")", 1);
+                    d.moves.clear();
+                }
+            }
+        }
+
+        // ---- fly: floating in the air without falling, or rising for too long
+        if (!g.skip(p, d, "fly") && !special) {
+            if (!ground && !realGround(from.getWorld(), from, p)) {
+                d.airMoves++;
+                if (Math.abs(dy) < 0.005 && Math.abs(d.lastDy) < 0.005) d.hoverMoves++;
+                else d.hoverMoves = Math.max(0, d.hoverMoves - 1);
+                int need = g.getConfig().getInt("checks.fly.hover-moves", 20);
+                if (d.hoverMoves >= need) {
+                    g.alerts.flag(d, "fly", "hovered for " + d.hoverMoves + " updates", 1);
+                    d.hoverMoves = need / 2;
+                }
+                int jump = amp(p, PotionEffectType.JUMP_BOOST);
+                if (dy > 0 && d.airMoves > 14 + 4 * Math.max(0, jump + 1) && jump < 3) {
+                    g.alerts.flag(d, "fly", "still rising after " + d.airMoves + " updates in the air", 1);
+                    d.airMoves = 0;
+                }
+            } else {
+                d.airMoves = 0;
+                d.hoverMoves = 0;
+            }
+        }
+        d.lastDy = dy;
+    }
+
+    /** Fastest honest average speed in blocks per tick: sprint-jumping, plus Speed, ice and Soul Speed. */
+    private double limitPerTick(Player p, boolean special) {
+        double base = 0.36; // sprint-jump on flat ground averages about 7.1 blocks/s
+        int sp = amp(p, PotionEffectType.SPEED);
+        if (sp >= 0) base *= 1 + 0.2 * (sp + 1);
+        if (special) base *= 2.8; // ice, soul sand with Soul Speed, slime bounces
+        float ws = p.getWalkSpeed();
+        if (ws > 0.2f) base *= ws / 0.2f;
+        return base * g.getConfig().getDouble("checks.speed.tolerance", 1.25);
+    }
+
+    // ================================================================ combat
+
+    @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
+    public void onHit(EntityDamageByEntityEvent e) {
+        if (!(e.getDamager() instanceof Player a)) return;
+        if (e.getCause() != EntityDamageEvent.DamageCause.ENTITY_ATTACK) return;
+        if (!(e.getEntity() instanceof LivingEntity victim)) return;
+        PData d = g.data(a);
+        if (d == null) return;
+        long now = System.currentTimeMillis();
+        boolean cancel = false;
+
+        // ---- multi aura: several different targets in a moment
+        if (!g.skip(a, d, "multiaura")) {
+            d.hits.addLast(new long[]{now, victim.getEntityId()});
+            long win = g.getConfig().getLong("checks.multiaura.window-ms", 500);
+            while (!d.hits.isEmpty() && now - d.hits.peekFirst()[0] > win) d.hits.pollFirst();
+            Set<Long> t = new HashSet<>();
+            for (long[] h : d.hits) t.add(h[1]);
+            int need = g.getConfig().getInt("checks.multiaura.targets", 3);
+            if (t.size() >= need) {
+                g.alerts.flag(d, "multiaura", "hit " + t.size() + " different targets in " + win + " ms", 1);
+                d.hits.clear();
+            }
+        }
+
+        if (!(victim instanceof Player v)) return; // the rest use the victim's hitbox history
+        PData vd = g.data(v);
+        if (vd == null || a.getGameMode() == GameMode.CREATIVE) return;
+        if (a.getPing() > g.getConfig().getInt("lag.max-ping", 400)) return;
+
+        Location eyeL = a.getEyeLocation();
+        Vector eye = eyeL.toVector();
+        Vector look = eyeL.getDirection();
+        long since = now - a.getPing() - 150;
+        double best = Double.MAX_VALUE;
+        BoundingBox bestBox = null;
+        boolean looked = false;
+        int n = 0;
+        for (Iterator<PData.Snap> it = vd.history.descendingIterator(); it.hasNext(); ) {
+            PData.Snap s = it.next();
+            if (n >= 3 && s.at() < since) break;
+            n++;
+            if (!s.world().equals(a.getWorld().getName())) continue;
+            BoundingBox b = s.box().clone().expand(0.1);
+            double dist = distance(eye, b);
+            if (dist < best) {
+                best = dist;
+                bestBox = b;
+            }
+            if (!looked) looked = b.clone().expand(0.25).rayTrace(eye, look, 7.0) != null || b.contains(eye);
+        }
+        if (bestBox == null) return;
+
+        // ---- reach
+        if (!g.skip(a, d, "reach")) {
+            AttributeInstance ai = a.getAttribute(Attribute.ENTITY_INTERACTION_RANGE);
+            double range = ai == null ? 3.0 : ai.getValue();
+            double limit = range + g.getConfig().getDouble("checks.reach.margin", 0.35);
+            if (best > limit) {
+                if (d.buffer("reach", now) >= g.getConfig().getInt("checks.reach.buffer", 2)) {
+                    g.alerts.flag(d, "reach", "hit " + v.getName() + " from " + f2(best) + " blocks (limit " + f2(limit) + ", " + a.getPing() + " ms)", 1);
+                }
+                cancel |= g.getConfig().getBoolean("checks.reach.cancel", false);
+            } else g.alerts.debug(d, "&7reach " + f2(best) + " eye " + f2(eye.getX()) + "," + f2(eye.getY()) + "," + f2(eye.getZ()) + " box " + bestBox + " now " + v.getLocation().toVector() + " snaps " + n);
+        }
+
+        // ---- aim: hit someone they weren't looking at
+        if (!g.skip(a, d, "aim") && !looked && best > 0.8) {
+            Vector toV = bestBox.getCenter().subtract(eye);
+            double angle = Math.toDegrees(look.angle(toV));
+            if (d.buffer("aim", now) >= g.getConfig().getInt("checks.aim.buffer", 3))
+                g.alerts.flag(d, "aim", "hit " + v.getName() + " while looking " + Math.round(angle) + "° away", 1);
+            cancel |= g.getConfig().getBoolean("checks.aim.cancel", false);
+        }
+
+        // ---- through walls
+        if (!g.skip(a, d, "wallhit") && best > 0.5) {
+            if (blocked(a.getWorld(), eye, bestBox)) {
+                if (d.buffer("wallhit", now) >= g.getConfig().getInt("checks.wallhit.buffer", 2))
+                    g.alerts.flag(d, "wallhit", "hit " + v.getName() + " through a block", 1);
+                cancel |= g.getConfig().getBoolean("checks.wallhit.cancel", false);
+            }
+        }
+
+        // ---- criticals without leaving the ground
+        if (!g.skip(a, d, "criticals") && e.isCritical() && airFree(a, d, now)) {
+            if (d.buffer("criticals", now) >= g.getConfig().getInt("checks.criticals.buffer", 3))
+                g.alerts.flag(d, "criticals", "critical hit on " + v.getName() + " without jumping", 1);
+        }
+
+        if (cancel) e.setCancelled(true);
+    }
+
+    /** True if the attacker has been on real ground for the last 0.6 s (so no jump, no fall, no crit). */
+    private boolean airFree(Player a, PData d, long now) {
+        return realGround(a.getWorld(), a.getLocation(), a) && !special(a.getLocation(), a) && now - d.joinAt > 3000 && d.airFreeSince(now) > 600;
+    }
+
+    static double distance(Vector p, BoundingBox b) {
+        double x = Math.max(b.getMinX(), Math.min(p.getX(), b.getMaxX()));
+        double y = Math.max(b.getMinY(), Math.min(p.getY(), b.getMaxY()));
+        double z = Math.max(b.getMinZ(), Math.min(p.getZ(), b.getMaxZ()));
+        return p.distance(new Vector(x, y, z));
+    }
+
+    /** Is every line from the eye to the target (closest point, centre, top) blocked by a full block? */
+    private static boolean blocked(World w, Vector eye, BoundingBox b) {
+        Vector[] pts = {
+                new Vector(Math.max(b.getMinX(), Math.min(eye.getX(), b.getMaxX())), Math.max(b.getMinY(), Math.min(eye.getY(), b.getMaxY())),
+                        Math.max(b.getMinZ(), Math.min(eye.getZ(), b.getMaxZ()))),
+                b.getCenter(),
+                new Vector(b.getCenterX(), b.getMaxY() - 0.1, b.getCenterZ())};
+        for (Vector t : pts) {
+            Vector dir = t.clone().subtract(eye);
+            double len = dir.length();
+            if (len < 0.01) return false;
+            RayTraceResult r = w.rayTraceBlocks(eye.toLocation(w), dir.normalize(), len, FluidCollisionMode.NEVER, true);
+            if (r == null || r.getHitPosition().distance(eye) > len - 0.15) return false;
+            Block hit = r.getHitBlock();
+            if (hit != null && !hit.getType().isOccluding()) return false; // fences, glass panes, slabs: lag can explain those
+        }
+        return true;
+    }
+
+    // ================================================================ clicks
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onSwing(PlayerAnimationEvent e) {
+        if (e.getAnimationType() != PlayerAnimationType.ARM_SWING) return;
+        PData d = g.data(e.getPlayer());
+        if (d == null) return;
+        long now = System.currentTimeMillis();
+        if (d.digging || now - d.digAt < 350 || now - d.placeAt < 150 || now - d.interactAt < 150) return;
+        d.cpsTick++;
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onInteract(PlayerInteractEvent e) {
+        PData d = g.data(e.getPlayer());
+        if (d == null) return;
+        long now = System.currentTimeMillis();
+        switch (e.getAction()) {
+            case LEFT_CLICK_BLOCK -> {
+                d.digAt = now;
+                d.digging = true;
+            }
+            case RIGHT_CLICK_BLOCK, RIGHT_CLICK_AIR -> d.interactAt = now;
+            default -> {
+            }
+        }
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onDropItem(PlayerDropItemEvent e) {
+        PData d = g.data(e.getPlayer());
+        if (d != null) d.interactAt = System.currentTimeMillis(); // dropping swings the arm too
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onDigAbort(BlockDamageAbortEvent e) {
+        PData d = g.data(e.getPlayer());
+        if (d != null) {
+            d.digging = false;
+            d.digAt = System.currentTimeMillis();
+        }
+    }
+
+    // ================================================================ blocks
+
+    private static long key(Block b) {
+        return ((long) b.getX() & 0x3FFFFFF) << 38 | ((long) b.getZ() & 0x3FFFFFF) << 12 | ((long) b.getY() & 0xFFF);
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onDamageBlock(BlockDamageEvent e) {
+        PData d = g.data(e.getPlayer());
+        if (d == null) return;
+        long now = System.currentTimeMillis();
+        d.digAt = now;
+        d.digging = !e.getInstaBreak();
+        if (d.digStart.size() > 64) d.digStart.clear();
+        d.digStart.put(key(e.getBlock()), now);
+    }
+
+    @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
+    public void onBreak(BlockBreakEvent e) {
+        Player p = e.getPlayer();
+        PData d = g.data(p);
+        if (d == null) return;
+        long now = System.currentTimeMillis();
+        d.digging = false;
+        d.digAt = now;
+        if (p.getGameMode() == GameMode.CREATIVE) return;
+        Block b = e.getBlock();
+        float speed = b.getBreakSpeed(p);
+        Long start = d.digStart.remove(key(b));
+        if (speed <= 0f) return; // can't be broken by hand: the server handles that
+
+        // ---- nuker: more blocks in one tick than a player can break (instant-break blocks count too)
+        if (!g.skip(p, d, "nuker")) {
+            long tick = Bukkit.getCurrentTick();
+            if (d.breakTick != tick) {
+                d.breakTick = tick;
+                d.breaksThisTick = 0;
+            }
+            d.breaksThisTick++;
+            int max = g.getConfig().getInt("checks.nuker.max-per-tick", 3);
+            if (d.breaksThisTick > max) {
+                if (d.breaksThisTick == max + 1 || d.breaksThisTick % 5 == 0)
+                    g.alerts.flag(d, "nuker", d.breaksThisTick + " blocks broken in one tick", 1);
+                if (g.getConfig().getBoolean("checks.nuker.cancel", true)) e.setCancelled(true);
+                return;
+            }
+        }
+        if (speed >= 1f) return; // breaks instantly: no break time to check
+
+        // ---- fast break
+        if (!g.skip(p, d, "fastbreak") && start != null) {
+            long need = (long) Math.ceil(1.0 / speed) * 50L;
+            long took = now - start;
+            double share = g.getConfig().getDouble("checks.fastbreak.min-share", 0.7);
+            if (took + 100 < need * share) {
+                g.alerts.flag(d, "fastbreak", b.getType().name().toLowerCase(Locale.ROOT) + " broken in " + took + " ms (needs " + need + " ms)", 1);
+                if (g.getConfig().getBoolean("checks.fastbreak.cancel", true)) e.setCancelled(true);
+            } else g.alerts.debug(d, "&7break " + took + "/" + need + " ms");
+        }
+    }
+
+    @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
+    public void onPlace(BlockPlaceEvent e) {
+        Player p = e.getPlayer();
+        PData d = g.data(p);
+        if (d == null) return;
+        long now = System.currentTimeMillis();
+        d.placeAt = now;
+        if (p.getGameMode() == GameMode.CREATIVE) return;
+
+        // ---- fast place
+        if (!g.skip(p, d, "fastplace")) {
+            d.places.addLast(now);
+            while (!d.places.isEmpty() && now - d.places.peekFirst() > 1000) d.places.pollFirst();
+            int max = g.getConfig().getInt("checks.fastplace.max-per-second", 20);
+            if (d.places.size() > max) {
+                g.alerts.flag(d, "fastplace", d.places.size() + " blocks placed in one second", 1);
+                d.places.clear();
+                if (g.getConfig().getBoolean("checks.fastplace.cancel", false)) e.setCancelled(true);
+            }
+        }
+
+        // ---- scaffold: clicked a face of the block that the eye is behind
+        if (!g.skip(p, d, "scaffold")) {
+            Block placed = e.getBlockPlaced(), against = e.getBlockAgainst();
+            if (placed.equals(against)) return; // replaced grass, snow etc.
+            BlockFace face = against.getFace(placed);
+            if (face == null || !face.isCartesian()) return;
+            Vector eye = p.getEyeLocation().toVector();
+            double plane, pos;
+            switch (face) {
+                case UP -> {
+                    plane = against.getY() + 1;
+                    pos = eye.getY() - plane;
+                }
+                case DOWN -> {
+                    plane = against.getY();
+                    pos = plane - eye.getY();
+                }
+                case EAST -> {
+                    plane = against.getX() + 1;
+                    pos = eye.getX() - plane;
+                }
+                case WEST -> {
+                    plane = against.getX();
+                    pos = plane - eye.getX();
+                }
+                case SOUTH -> {
+                    plane = against.getZ() + 1;
+                    pos = eye.getZ() - plane;
+                }
+                default -> { // NORTH
+                    plane = against.getZ();
+                    pos = plane - eye.getZ();
+                }
+            }
+            // against blocks that aren't full cubes (slabs, stairs, fences...) the clicked face can be elsewhere
+            g.alerts.debug(d, "&7place " + face + " eye " + f2(pos));
+            if (pos < -0.1 && against.getType().isOccluding()) {
+                if (d.buffer("scaffold", now) >= g.getConfig().getInt("checks.scaffold.buffer", 2))
+                    g.alerts.flag(d, "scaffold", "placed against the " + face.name().toLowerCase(Locale.ROOT) + " face of " + against.getType().name().toLowerCase(Locale.ROOT)
+                            + " from " + f2(-pos) + " blocks behind it", 1);
+                if (g.getConfig().getBoolean("checks.scaffold.cancel", false)) e.setCancelled(true);
+            }
+        }
+    }
+
+    // ================================================================ chest stealer
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onClick(InventoryClickEvent e) {
+        if (!(e.getWhoClicked() instanceof Player p)) return;
+        InventoryType t = e.getView().getTopInventory().getType();
+        if (t != InventoryType.CHEST && t != InventoryType.BARREL && t != InventoryType.SHULKER_BOX) return;
+        if (e.getClickedInventory() == null || e.getClickedInventory() != e.getView().getTopInventory()) return;
+        InventoryAction act = e.getAction();
+        if (act != InventoryAction.MOVE_TO_OTHER_INVENTORY && act != InventoryAction.PICKUP_ALL) return;
+        if (e.getView().getTopInventory().getHolder() == null) return; // plugin menus (shops, kits) aren't real chests
+        PData d = g.data(p);
+        if (d == null || g.skip(p, d, "cheststeal")) return;
+        long now = System.currentTimeMillis();
+        long gap = now - d.lastStealAt;
+        d.lastStealAt = now;
+        if (gap < g.getConfig().getLong("checks.cheststeal.min-gap-ms", 35)) d.stealStreak++;
+        else d.stealStreak = 0;
+        if (d.stealStreak >= g.getConfig().getInt("checks.cheststeal.streak", 8)) {
+            g.alerts.flag(d, "cheststeal", (d.stealStreak + 1) + " items taken with under " + g.getConfig().getLong("checks.cheststeal.min-gap-ms", 35) + " ms between clicks", 1);
+            d.stealStreak = 0;
+        }
+    }
+}

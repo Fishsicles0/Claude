@@ -1,0 +1,67 @@
+[4.2s] [setup] ALERT EvadeAC alerts on
+[53.1s] [legit-place] place err Server refused to place oak_planks at (81, -60, 0): the block is still oak_planks
+[53.5s] [legit-place] place err Server refused to place oak_planks at (82, -60, 0): the block is still oak_planks
+[53.9s] [legit-place] place err Server refused to place oak_planks at (83, -60, 0): the block is still oak_planks
+[54.3s] [legit-place] place err Server refused to place oak_planks at (84, -60, 0): the block is still oak_planks
+[96.6s] [cheat-multiaura] ALERT GUARD » Cheat failed Reach (vl 3 | 2 ms) [TP]
+[96.6s] [cheat-multiaura] ALERT GUARD » Cheat failed Multi Aura (vl 2 | 2 ms) [TP]
+[96.6s] [cheat-multiaura] ALERT GUARD » Cheat failed Aim (hit without looking) (vl 3 | 2 ms) [TP]
+[96.7s] [cheat-multiaura] ALERT GUARD » Cheat flagged by EvadeAC Reach (3.69 (limit 3.35)) [TP]
+[96.7s] [cheat-multiaura] ALERT [EvadeAC #4] Cheat Reach 3.689 > 3.35 blocks | guardtest / practice | 2ms | tick 2260 | 2026-12-15T04:30:56Z | OPEN
+[102.2s] [cheat-wallhit] ALERT GUARD » Cheat failed Reach (vl 8 | 0 ms) [TP]
+[107.8s] [cheat-criticals] ALERT GUARD » Cheat failed Reach (vl 9 | 0 ms) [TP]
+[115.2s] [cheat-cps] ALERT GUARD » Cheat failed Clicks (vl 3 | 0 ms) [TP]
+[120.5s] [cheat-autoclicker-even] ALERT GUARD » Cheat failed Clicks (vl 5 | 0 ms) [TP]
+[123.8s] [cheat-autoclicker-even] ALERT GUARD » Cheat failed Clicks (vl 6 | 0 ms) [TP]
+[136.2s] [cheat-speed] ALERT GUARD » Cheat flagged by EvadeAC Horizontal (15 (limit 9.50)) [TP]
+[136.2s] [cheat-speed] ALERT [EvadeAC #10] Cheat Horizontal 15.000 > 9.5 blocks/s | guardtest / practice | 1ms | tick 3053 | 2026-12-15T04:31:35Z | OPEN
+[142.8s] [cheat-speed-noeffects] ALERT [EvadeAC #11] Cheat Horizontal 15.000 > 9.5 blocks/s | guardtest / practice | 0ms | tick 3184 | 2026-12-15T04:31:42Z | OPEN
+[153.8s] [cheat-timer] ALERT GUARD » Cheat failed Speed (vl 5 | 0 ms) [TP]
+[162.1s] [cheat-velocity] ALERT GUARD » Cheat failed Velocity (vl 3 | 0 ms) [TP]
+[177.8s] [cheat-cheststeal] ALERT GUARD » Cheat failed Chest Stealer (vl 2 | 0 ms) [TP]
+[179.3s] [matrix-bridge] ALERT GUARD » Cheat flagged by Matrix ([Not Secure] [Server] [Matrix] Cheat failed KillAura (Type A) VL 12) [TP]
+[180.8s] [matrix-bridge] ALERT GUARD » Cheat flagged by Matrix-Speed (vl 7) [TP]
+[182.3s] [commands] ALERT  Violations: Reach 10, Clicks 6, Aim (hit without looking) 5, Speed 5, Velocity 4, Timer 3, Fly 3, Multi Aura 2, EvadeAC Horizontal 2, Chest Stealer 2, Criticals 1, Matrix 1, Matrix-Speed 1, Hit Through Wall 1
+[185.2s] [commands] ALERT GUARD » Most flagged online (click one):
+[186.8s] [commands] ALERT GUARD » EvadeGuard 1.0.0 (alerts only, Matrix stays in charge of stopping cheats)
+[186.8s] [commands] ALERT GUARD » On: Reach, Aim (hit without looking), Multi Aura, Hit Through Wall, Criticals, Clicks, Speed, Fly, No Fall, Velocity, Timer, Fast Break, Nuker, Fast Place, Scaffold, Chest Stealer
+[186.8s] [commands] ALERT GUARD » packetevents: on (click timing + timer) | Matrix bridge: on | Discord: off
+[186.8s] [commands] ALERT GUARD » TPS 20.0 (checking) | flags since restart 45
+[188.3s] [commands] CMD         Cheat EvadeGuard        
+[188.3s] [commands] CMD  Ping 0 ms | CPS now 0
+[188.3s] [commands] ALERT  Violations: Reach 10, Clicks 6, Aim (hit without looking) 5, Speed 5, Velocity 4, Timer 3, Fly 3, Multi Aura 2, EvadeAC Horizontal 2, Chest Stealer 2, Criticals 1, Matrix 1, Matrix-Speed 1, Hit Through Wall 1
+[188.3s] [commands] CMD  Violations: Reach 10, Clicks 6, Aim (hit without looking) 5, Speed 5, Velocity 4, Timer 3, Fly 3, Multi Aura 2, EvadeAC Horizontal 2, Chest Stealer 2, Criticals 1, Matrix 1, Matrix-Speed 1, Hit Through Wall 1
+[188.3s] [commands] CMD  Dec 14 23:32 Matrix-Speed vl 7
+[188.3s] [commands] CMD  Dec 14 23:32 Matrix [Not Secure] [Server] [Matrix] Cheat failed KillAura (Type A) VL 12
+[188.3s] [commands] CMD  Dec 14 23:32 Chest Stealer 9 items taken with under 35 ms between clicks
+[188.3s] [commands] CMD  Dec 14 23:32 Chest Stealer 9 items taken with under 35 ms between clicks
+[188.3s] [commands] CMD  Dec 14 23:32 Velocity took 0% of knockback (moved 0.00 of 0.84)
+[188.3s] [commands] CMD  Dec 14 23:32 Velocity took 0% of knockback (moved 0.00 of 0.84)
+[188.3s] [commands] CMD  Dec 14 23:32 Velocity took 0% of knockback (moved 0.00 of 0.84)
+[188.3s] [commands] CMD  Dec 14 23:31 Velocity took 0% of knockback (moved 0.00 of 0.84)
+[189.3s] [commands] CMD         Legit EvadeGuard        
+[189.3s] [commands] CMD  Ping 1 ms | CPS now 0
+[189.3s] [commands] CMD  No active violations.
+[190.3s] [commands] ALERT GUARD » Most flagged online (click one):
+[190.3s] [commands] CMD GUARD » Most flagged online (click one):
+[190.3s] [commands] CMD  1. Cheat 46 (mostly Reach)
+[191.3s] [commands] ALERT GUARD » EvadeGuard 1.0.0 (alerts only, Matrix stays in charge of stopping cheats)
+[191.3s] [commands] CMD GUARD » EvadeGuard 1.0.0 (alerts only, Matrix stays in charge of stopping cheats)
+[191.3s] [commands] ALERT GUARD » On: Reach, Aim (hit without looking), Multi Aura, Hit Through Wall, Criticals, Clicks, Speed, Fly, No Fall, Velocity, Timer, Fast Break, Nuker, Fast Place, Scaffold, Chest Stealer
+[191.3s] [commands] CMD GUARD » On: Reach, Aim (hit without looking), Multi Aura, Hit Through Wall, Criticals, Clicks, Speed, Fly, No Fall, Velocity, Timer, Fast Break, Nuker, Fast Place, Scaffold, Chest Stealer
+[191.3s] [commands] ALERT GUARD » packetevents: on (click timing + timer) | Matrix bridge: on | Discord: off
+[191.3s] [commands] CMD GUARD » packetevents: on (click timing + timer) | Matrix bridge: on | Discord: off
+[191.3s] [commands] ALERT GUARD » TPS 20.0 (checking) | flags since restart 45
+[191.3s] [commands] CMD GUARD » TPS 20.0 (checking) | flags since restart 45
+[192.3s] [commands] ALERT GUARD » Cheat is queued for the next wave. Nothing happens to them until the owner runs it.
+[192.3s] [commands] CMD GUARD » Cheat is queued for the next wave. Nothing happens to them until the owner runs it.
+[193.1s] [commands] ALERT GUARD » Queued for the next wave (1):
+[193.1s] [commands] CMD GUARD » Queued for the next wave (1):
+[193.1s] [commands] CMD  Cheat by Staff testing the wave
+[193.9s] [commands] ALERT GUARD » 1 players will be banned with: ban {player} 30d {reason}. Type /guard wave run confirm
+[193.9s] [commands] CMD GUARD » 1 players will be banned with: ban {player} 30d {reason}. Type /guard wave run confirm
+[194.7s] [commands] ALERT GUARD » Ban wave done: 1 players.
+[194.7s] [commands] CMD GUARD » Ban wave done: 1 players.
+[194.7s] [commands] CMD [Server: Banned Cheat: 30d testing the wave]
+[194.7s] [commands] Cheat kicked {"type":"compound","value":{"translate":{"type":"string","value":"multiplayer.disconnect.banned"}}}
+[194.7s] [commands] CMD Cheat left the game
