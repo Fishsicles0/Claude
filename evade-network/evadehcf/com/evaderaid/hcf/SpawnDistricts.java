@@ -916,7 +916,12 @@ final class SpawnDistricts implements Listener {
     }
 
     void go(Player p, String id) {
-        if (!hcf.inSafezone(p.getLocation())) {
+        go(p, id, false);
+    }
+
+    /** fromWarp: /warp already checked where the player stands (spawn or their own claim, 1.60.6). */
+    void go(Player p, String id, boolean fromWarp) {
+        if (!fromWarp && !hcf.inSafezone(p.getLocation())) {
             EvadeHCF.bad(p, "You can only do this inside spawn. Use &f/spawn&c to get back first.");
             return;
         }

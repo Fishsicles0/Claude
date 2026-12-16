@@ -71,6 +71,18 @@ final class Warps implements TabExecutor, Listener {
         };
     }
 
+    /** 1.60.6 (John): warps also start from inside your own team's claim (still 3 s, still not in combat). */
+    boolean inOwnClaim(Player p) {
+        if (!realm(p.getWorld()).equals("hcf")) return false;
+        Team mine = hcf.team(p), at = hcf.claimAt(p.getLocation());
+        return mine != null && at != null && at == mine;
+    }
+
+    /** Where a warp may start: the realm's safe spawn, or your own claim on the HCF map. */
+    boolean startSpot(Player p) {
+        return safeSpot(p.getLocation()) || inOwnClaim(p);
+    }
+
     boolean inCombat(Player p) {
         if (hcf.tagged(p)) return true;
         if (hcf.kitpvp != null && hcf.kitpvp.tagged(p)) return true;
@@ -222,8 +234,8 @@ final class Warps implements TabExecutor, Listener {
     // ---------------------------------------------------------------- warping
 
     void start(Player p, Warp w) {
-        if (!safeSpot(p.getLocation())) {
-            EvadeHCF.bad(p, "Warps only work from spawn. Use &f/spawn&c first.");
+        if (!startSpot(p)) {
+            EvadeHCF.bad(p, "Warps only work from spawn or your own claim. Use &f/spawn &cor &f/f home&c first.");
             return;
         }
         if (inCombat(p)) {
@@ -242,12 +254,12 @@ final class Warps implements TabExecutor, Listener {
             pending.remove(p.getUniqueId());
             startAt.remove(p.getUniqueId());
             if (!p.isOnline()) return;
-            if (inCombat(p) || !safeSpot(p.getLocation())) {
+            if (inCombat(p) || !startSpot(p)) {
                 EvadeHCF.bad(p, "Warp cancelled.");
                 return;
             }
             if (w.at() == null) {
-                hcf.districts.go(p, w.id());
+                hcf.districts.go(p, w.id(), true);
                 return;
             }
             p.teleport(w.at());

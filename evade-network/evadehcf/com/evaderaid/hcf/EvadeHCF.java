@@ -314,6 +314,7 @@ public final class EvadeHCF extends JavaPlugin implements Listener {
         getServer().getPluginManager().registerEvents(kitpvp, this);
         getServer().getPluginManager().registerEvents(hub, this);
         getServer().getPluginManager().registerEvents(ranks, this);
+        getServer().getPluginManager().registerEvents(new StaffKeep(this), this); // 1.60.6: staff keep fly/game mode across worlds and joins
         if (getCommand("kitpvp") != null) getCommand("kitpvp").setExecutor(kitpvp);
         if (getCommand("rank") != null) getCommand("rank").setExecutor(ranks);
         Bukkit.getScheduler().runTaskTimer(this, ranks::tick, 1200L, 1200L);
@@ -1976,7 +1977,8 @@ public final class EvadeHCF extends JavaPlugin implements Listener {
         if (tagged(p) && blockedTagged.contains(label)) {
             e.setCancelled(true);
             bad(p, "You can't use /" + label + " while combat tagged.");
-        } else if (inMap(p.getLocation()) && blockedInWorld.contains(label)) {
+        } else if (inMap(p.getLocation()) && blockedInWorld.contains(label)
+                && !((label.equals("warp") || label.equals("warps")) && warps != null && warps.inOwnClaim(p))) { // 1.60.6: /warp works from your own claim
             e.setCancelled(true);
             bad(p, "/" + label + " is turned off on the HCF map. Use &f/f home &cor &f/spawn&c.");
         }
