@@ -248,6 +248,30 @@ final class SelfTest {
         if (nw != null && hcf.dims())
             check("the Nether has a safezone at 0,0 and a warzone out to 100, and is plain wilderness past that",
                     hcf.inSafezone(new Location(nw, 10, 64, -10)) && hcf.inWarzone(new Location(nw, 80, 64, 0)) && !hcf.inWarzone(new Location(nw, 300, 64, 0)) && !hcf.inSafezone(new Location(nw, 300, 64, 0)), "zones wrong");
+        org.bukkit.World ew = Bukkit.getWorld(hcf.worldName + "_the_end");
+        if (ew != null && hcf.dimSites != null && hcf.dimSites.endMapOn()) { // 1.60.0 the End map
+            Location ar = hcf.dimSites.arrival();
+            check("End map: the arrival is on solid ground with room to stand, inside the End Spawn safezone",
+                    ar != null && hcf.inSafezone(ar) && ar.getBlock().getRelative(0, -1, 0).getType().isSolid() && ar.getBlock().isPassable() && ar.getBlock().getRelative(0, 1, 0).isPassable(), String.valueOf(ar));
+            check("End map: the rest of the End is no-build warzone", hcf.inWarzone(new Location(ew, 0, 60, 20)) && hcf.inWarzone(new Location(ew, 131, 56, 76)) && !hcf.inSafezone(new Location(ew, 131, 56, 76)), "zones wrong");
+            Koth.Zone ez = null;
+            for (Koth.Zone z : hcf.koth.allZones()) if (z.name().equalsIgnoreCase("End")) ez = z;
+            check("End map: the End KOTH is the ring on the east island", ez != null && ez.world().equals(ew.getName()) && ez.in(new Location(ew, 131, 56, 76)), String.valueOf(ez));
+            check("End map: the End KOTH caps in 5 minutes and gives the team Speed III for 20 minutes",
+                    hcf.getConfig().getInt("koth.zones.end.cap-minutes") == 5 && "speed".equals(hcf.getConfig().getString("koth.zones.end.team-effect.effect"))
+                            && hcf.getConfig().getInt("koth.zones.end.team-effect.level") == 3 && hcf.getConfig().getInt("koth.zones.end.team-effect.minutes") == 20
+                            && TeamBuffs.effect("speed") != null, "config");
+            int[] ex = {-10, 55, 122, -8, 55, 124};
+            int portals = 0;
+            for (int x = ex[0]; x <= ex[3]; x++) for (int z = ex[2]; z <= ex[5]; z++) if (ew.getBlockAt(x, ex[1], z).getType() == Material.END_PORTAL) portals++;
+            check("End map: the exit pool is 9 End portal blocks", portals == 9, portals + " portal blocks");
+            org.bukkit.block.Block sb = ew.getBlockAt(-29, 57, -19); // one of the map's 33 enderman spawners (loads its chunk)
+            hcf.dimSites.speedUp(sb.getChunk()); // what the chunk-load hook does a tick later
+            check("End map: the map's enderman spawners run at grinder speed", sb.getState() instanceof org.bukkit.block.CreatureSpawner cs
+                    && cs.getSpawnedType() == org.bukkit.entity.EntityType.ENDERMAN && cs.getMinSpawnDelay() == WorldBuilds.spMin, sb.getType() + "");
+            check("End map: no Ender Dragon and no obsidian arrival square at 100, 48, 0", ew.getEntitiesByClass(org.bukkit.entity.EnderDragon.class).isEmpty()
+                    && ew.getBlockAt(100, 48, 0).getType() != Material.OBSIDIAN, "dragon or platform found");
+        }
         check("duel pearls can't land on an arena's barrier ring", hcf.kitpvp == null || hcf.kitpvp.duels == null || hcf.kitpvp.duels.firstArenaGuarded(), "a pearl could land outside");
         tryCheck("a duel inventory backup reads back the same", () -> {
             YamlConfiguration y = new YamlConfiguration();

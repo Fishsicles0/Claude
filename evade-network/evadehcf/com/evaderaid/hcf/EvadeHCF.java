@@ -44,6 +44,7 @@ public final class EvadeHCF extends JavaPlugin implements Listener {
     // settings
     String worldName;
     DimensionSites dimSites;
+    TeamBuffs teamBuffs;
     int spawnRadius, warzoneRadius, borderRadius, roster, online, minSide, maxSide, maxClaims, buffer, claimMax;
     double dtrCap, dtrLoss, dtrRegen, dtrBase, dtrPer;
     int gappleSec, godAppleSec;
@@ -266,6 +267,7 @@ public final class EvadeHCF extends JavaPlugin implements Listener {
         referrals = new Referrals(this); // X53: /refer <friend> in your first day, both get a Common key after 5 h
         getServer().getPluginManager().registerEvents(referrals, this);
         dimSites = new DimensionSites(this);
+        teamBuffs = new TeamBuffs(this); // 1.60.0: team-wide timed effects (End KOTH Speed III)
         Bukkit.getScheduler().runTaskLater(this, () -> {
             if (!Bukkit.getPluginManager().isPluginEnabled("DiscordSRV")) return;
             try {
@@ -751,6 +753,7 @@ public final class EvadeHCF extends JavaPlugin implements Listener {
     boolean inSafezone(Location l) {
         if (kitpvp != null && kitpvp.safe(l)) return true;
         if (!eotw && netherNear(l, getConfig().getInt("nether-zones.safezone-radius", 25))) return true; // X24
+        if (!eotw && dimSites != null && dimSites.endSpawn(l)) return true; // 1.60.0: the End map's arrival platform
         return !eotw && overworld(l) && Math.abs(l.getBlockX()) <= spawnRadius && Math.abs(l.getBlockZ()) <= spawnRadius;
     }
 
@@ -763,6 +766,7 @@ public final class EvadeHCF extends JavaPlugin implements Listener {
     boolean inWarzone(Location l) {
         if (inSafezone(l)) return false;
         if (netherNear(l, getConfig().getInt("nether-zones.warzone-radius", 100))) return true;
+        if (dimSites != null && dimSites.endMapWorld(l)) return true; // 1.60.0: the End map is all no-build warzone
         if (!overworld(l)) return false;
         int x = l.getBlockX(), z = l.getBlockZ();
         // the four main roads are warzone the whole way to the border, 2 chunks wide
@@ -787,8 +791,8 @@ public final class EvadeHCF extends JavaPlugin implements Listener {
 
     String zoneName(Location l) {
         return switch (zone(l)) {
-            case SAFEZONE -> "&aSpawn";
-            case WARZONE -> "&cWarzone";
+            case SAFEZONE -> dimSites != null && dimSites.endSpawn(l) ? "&aEnd Spawn" : "&aSpawn";
+            case WARZONE -> dimSites != null && dimSites.endMapWorld(l) ? "&5The End" : "&cWarzone";
             case WILDERNESS -> "&7Wilderness";
             case CLAIM -> {
                 Team t = claimAt(l);
@@ -1081,6 +1085,8 @@ public final class EvadeHCF extends JavaPlugin implements Listener {
         if (tagged(p)) parts.add("&c&lCombat &f" + time((combat.get(p.getUniqueId()) - System.currentTimeMillis()) / 1000));
         Long pe = pearl.get(p.getUniqueId());
         if (pe != null && pe > System.currentTimeMillis()) parts.add("&e&lPearl &f" + ((pe - System.currentTimeMillis()) / 1000 + 1) + "s");
+        String tb = teamBuffs == null ? null : teamBuffs.hud(p);
+        if (tb != null) parts.add(tb);
         if (hasPvpTimer(p)) parts.add("&a&lPvP Timer &f" + time(pvpTimer.get(p.getUniqueId())));
         // each event shows only to the players taking part in it
         String k = koth.hud();
@@ -1967,6 +1973,7 @@ public final class EvadeHCF extends JavaPlugin implements Listener {
     String claimProblem(Player p, Team t, Team.Claim cl) {
         World w = world();
         if (w == null || !inMap(p.getLocation())) return "You have to be on the HCF map.";
+        if (!overworld(p.getLocation())) return "The Nether and the End can't be claimed. Claim in the overworld."; // 1.60.0 (John, Dec 16)
         int sx = cl.x2() - cl.x1() + 1, sz = cl.z2() - cl.z1() + 1;
         if (sx < minSide || sz < minSide) return "Claims must be at least " + minSide + "x" + minSide + ".";
         if (sx > maxSide || sz > maxSide) return "Claims can be at most " + maxSide + "x" + maxSide + ".";

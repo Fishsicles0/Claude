@@ -83,6 +83,14 @@ koth:
     - "give {player} minecraft:diamond 32"
     - "give {player} minecraft:ender_pearl 16"
     - "give {player} minecraft:experience_bottle 32"
+  # 1.60.0 (John, Dec 16): the End KOTH caps in 5 minutes and its prize is Speed III for the whole winning team for 20 minutes,
+  # kept on through milk, death and logouts until the time is up. No keys, shards or loot from this one (KOTH points still count).
+  zones:
+    end:
+      cap-minutes: 5
+      rewards: []
+      standard-rewards: false
+      team-effect: {effect: speed, level: 3, minutes: 20}
 
 # Shards: earned only by playing, spent at the Merchant NPC or /shop. Nothing is for sale.
 shards:
@@ -181,6 +189,13 @@ home-warmup-dimension-seconds: 30
 # HCF End and Nether (1.48.7)
 end-natural-mobs: true       # endermen spawn naturally in the End even though the overworld has natural spawning off
 # end-exit-z: 320            # the End exit fountain drops you on the south road here (default warzone-radius + 20)
+# 1.60.0 the End map (John's uploaded End, Dec 16; world_the_end replaced by it). Nothing is built by code.
+end-map:
+  enabled: true
+  arrival: "-22 60 -91 0"          # x y z yaw: the middle of the round platform, facing the bridge south
+  safezone: "-33 -101 -9 -81"      # x1 z1 x2 z2: the round arrival platform is a safezone; the rest of the End is no-build warzone
+  koth: "128 55 73 134 62 79"      # x1 y1 z1 x2 y2 z2: inside the red ring on the east island
+  exit: "-10 55 122 -8 55 124"     # the 3x3 pool at the south tip, filled with End portal blocks = the way out
 nether-koth: {x: 0, y: 70, z: 140}
 # KitPvP Golden Hour: fixed daily, 10 minutes of double coins and XP
 kitpvp-golden-hour: {enabled: true, time: "20:00", timezone: "America/New_York"}

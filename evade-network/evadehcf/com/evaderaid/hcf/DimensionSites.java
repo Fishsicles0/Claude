@@ -36,8 +36,27 @@ final class DimensionSites implements Listener {
         this.hcf = hcf;
         this.file = new File(hcf.getDataFolder(), "dimsites.yml");
         this.data = YamlConfiguration.loadConfiguration(file);
+        addNewSections();
         Bukkit.getScheduler().runTaskLater(hcf, this::boot, 260L);
         Bukkit.getScheduler().runTaskTimer(hcf, this::noDragon, 400L, 200L);
+    }
+
+    /** 1.60.0: a live config.yml from before has no end-map or koth.zones.end; copy them in once from the jar's config. */
+    private void addNewSections() {
+        var c = hcf.getConfig();
+        var d = c.getDefaults();
+        if (d == null) return;
+        boolean add = false;
+        for (String path : new String[]{"end-map", "koth.zones.end"})
+            if (!c.contains(path, true) && d.isConfigurationSection(path)) {
+                for (String k : d.getConfigurationSection(path).getKeys(true))
+                    if (!d.isConfigurationSection(path + "." + k)) c.set(path + "." + k, d.get(path + "." + k));
+                add = true;
+            }
+        if (add) {
+            hcf.saveConfig();
+            hcf.getLogger().info("config.yml: added the End map (end-map) and End KOTH (koth.zones.end) settings.");
+        }
     }
 
     World end() {
@@ -59,7 +78,16 @@ final class DimensionSites implements Listener {
         StringBuilder log = new StringBuilder("Dimensions:");
         try {
             World en = end();
-            if (en != null) {
+            if (en != null && endMapOn()) {
+                noDragon();
+                var b = en.getEnderDragonBattle();
+                if (b != null) b.setPreviouslyKilled(true);
+                setupEndMap(en);
+                Location ar = arrival();
+                log.append(" End map: arrival ").append(ar == null ? "?" : ar.getBlockX() + " " + ar.getBlockY() + " " + ar.getBlockZ())
+                        .append(", exit pool ").append(data.getInt("endmap.exit-blocks", 0)).append(" portal blocks, KOTH End ")
+                        .append(hcf.koth.has("End") ? "ok" : "missing").append(", ").append(spawnerCount(en)).append(" spawners loaded.");
+            } else if (en != null) {
                 noDragon();
                 var b = en.getEnderDragonBattle();
                 if (b != null) {
@@ -190,6 +218,127 @@ final class DimensionSites implements Listener {
         hcf.getLogger().info("Nether KOTH built at " + cx + " " + fy + " " + cz + ".");
     }
 
+    // ================================================================ 1.60.0 the End map (John's uploaded End, Dec 16)
+    // end-map.enabled: the End world is a ready-made map. Nothing is built by code: players arrive on its round
+    // platform (a small safezone), the whole End is no-build warzone, the End KOTH is the ring on the east island,
+    // and the 3x3 pool at the south tip is filled with End portal blocks = the way out (drops you on a random road).
+
+    boolean endMapOn() {
+        return hcf.getConfig().getBoolean("end-map.enabled", false);
+    }
+
+    boolean endMapWorld(Location l) {
+        return l != null && l.getWorld() != null && endMapOn() && l.getWorld().getName().equals(hcf.worldName + "_the_end");
+    }
+
+    private int[] ints(String path, int n) {
+        String v = hcf.getConfig().getString(path, "");
+        String[] a = v.trim().split("[\\s,]+");
+        if (a.length < n) return null;
+        int[] o = new int[n];
+        try {
+            for (int i = 0; i < n; i++) o[i] = Integer.parseInt(a[i]);
+        } catch (NumberFormatException ex) {
+            return null;
+        }
+        return o;
+    }
+
+    /** Inside the End map's arrival safezone (end-map.safezone "x1 z1 x2 z2"). */
+    boolean endSpawn(Location l) {
+        if (!endMapWorld(l)) return false;
+        int[] b = ints("end-map.safezone", 4);
+        return b != null && l.getBlockX() >= Math.min(b[0], b[2]) && l.getBlockX() <= Math.max(b[0], b[2])
+                && l.getBlockZ() >= Math.min(b[1], b[3]) && l.getBlockZ() <= Math.max(b[1], b[3]);
+    }
+
+    /** Where you land in the End map (end-map.arrival "x y z [yaw]"). */
+    Location arrival() {
+        World en = end();
+        int[] a = ints("end-map.arrival", 3);
+        if (en == null || a == null) return null;
+        int[] y4 = ints("end-map.arrival", 4);
+        return new Location(en, a[0] + 0.5, a[1], a[2] + 0.5, y4 == null ? 0f : y4[3], 0f);
+    }
+
+    private void setupEndMap(World w) {
+        Location ar = arrival();
+        if (ar != null) w.setSpawnLocation(ar);
+        // the exit pool: its water becomes End portal blocks (the exit handler below sends you to a road)
+        int[] e = ints("end-map.exit", 6);
+        int n = 0;
+        if (e != null)
+            for (int x = Math.min(e[0], e[3]); x <= Math.max(e[0], e[3]); x++)
+                for (int y = Math.min(e[1], e[4]); y <= Math.max(e[1], e[4]); y++)
+                    for (int z = Math.min(e[2], e[5]); z <= Math.max(e[2], e[5]); z++) {
+                        Block b = w.getBlockAt(x, y, z);
+                        if (b.getType() == Material.WATER || b.getType().isAir()) b.setType(Material.END_PORTAL, false);
+                        if (b.getType() == Material.END_PORTAL) n++;
+                    }
+        data.set("endmap.exit-blocks", n);
+        // the End KOTH: the red ring on the east island (end-map.koth "x1 y1 z1 x2 y2 z2"); replaces the old built pad's zone
+        int[] k = ints("end-map.koth", 6);
+        if (k != null) {
+            Koth.Zone z = new Koth.Zone("End", w.getName(), Math.min(k[0], k[3]), Math.min(k[1], k[4]), Math.min(k[2], k[5]),
+                    Math.max(k[0], k[3]), Math.max(k[1], k[4]), Math.max(k[2], k[5]));
+            hcf.koth.removeZone("End");
+            hcf.koth.addZone(z);
+            hcf.save();
+        }
+        save();
+    }
+
+    /** John (Dec 16): the map's own enderman and creeper spawners run at the server's grinder speed (config grinder.*), like every other grinder. */
+    @EventHandler
+    public void onChunk(org.bukkit.event.world.ChunkLoadEvent e) {
+        if (!endMapOn() || e.getWorld() != end()) return;
+        Chunk c = e.getChunk();
+        Bukkit.getScheduler().runTask(hcf, () -> {
+            if (c.isLoaded()) speedUp(c);
+        });
+    }
+
+    int speedUp(Chunk c) {
+        int n = 0;
+        for (var t : c.getTileEntities())
+            if (t instanceof org.bukkit.block.CreatureSpawner cs && cs.getSpawnedType() != null && cs.getMinSpawnDelay() != WorldBuilds.spMin) {
+                WorldBuilds.fast(t.getBlock(), cs.getSpawnedType());
+                n++;
+            }
+        return n;
+    }
+
+    int spawnerCount(World w) {
+        int n = 0;
+        for (Chunk c : w.getLoadedChunks()) for (var t : c.getTileEntities()) if (t instanceof org.bukkit.block.CreatureSpawner) n++;
+        return n;
+    }
+
+    /** Into the End map: land on its platform, not the vanilla obsidian square at 100, 49, 0. */
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onEnter(PlayerPortalEvent e) {
+        World en = end();
+        if (en == null || !endMapOn() || e.getTo() == null || e.getTo().getWorld() != en || e.getFrom().getWorld() == en) return;
+        Location ar = arrival();
+        if (ar == null) return;
+        e.setTo(ar);
+        e.setCanCreatePortal(false);
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onEntityEnter(org.bukkit.event.entity.EntityPortalEvent e) {
+        World en = end();
+        if (en == null || !endMapOn() || e.getTo() == null || e.getTo().getWorld() != en || e.getFrom().getWorld() == en) return;
+        Location ar = arrival();
+        if (ar != null) e.setTo(ar);
+    }
+
+    /** No vanilla obsidian arrival platform inside the End map. */
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onPlatform(org.bukkit.event.world.PortalCreateEvent e) {
+        if (endMapOn() && e.getWorld() == end() && e.getReason() == org.bukkit.event.world.PortalCreateEvent.CreateReason.END_PLATFORM) e.setCancelled(true);
+    }
+
     /** The fixed End exit: on the south road just past the warzone (config end-exit-z). */
     Location exit() {
         World w = hcf.world();
@@ -221,9 +370,20 @@ final class DimensionSites implements Listener {
         if (en == null) return;
         if (e.getFrom() == en && hcf.world() != null && p.getWorld() == hcf.world() && hcf.inSafezone(p.getLocation()) && p.getHealth() > 0) {
             Location ex = exit();
-            if (ex != null && System.currentTimeMillis() - lastPortal(p) < 3000) p.teleport(ex);
+            // 1.60.0: the first trip out shows the end credits, and the game waits for the player to close them; the
+            // portal events don't fire on that path, so touching the exit portal (below) counts for 10 minutes
+            if (ex != null && System.currentTimeMillis() - lastPortal(p) < 600_000L) {
+                portalAt.remove(p.getUniqueId());
+                p.teleport(ex);
+            }
         }
-        if (p.getWorld() == en)
+        if (p.getWorld() == en && endMapOn()) {
+            Location ar = arrival();
+            // fallback if something put the player on the vanilla arrival spot
+            if (ar != null && p.getLocation().distanceSquared(new Location(en, 100, 50, 0)) < 400) p.teleport(ar);
+            EvadeHCF.msg(p, "&5&lTHE END &8» &7You're on the safe End Spawn. Cross the bridge south: enderman and creeper spawners all over the island, "
+                    + "the &9End KOTH &7on the east island, and the &fexit portal &7at the south tip (drops you at the end of a random road). &c/f home and /spawn don't work here.");
+        } else if (p.getWorld() == en)
             EvadeHCF.msg(p, "&5&lTHE END &8» &7Enderman and creeper spawners round this plaza. Cross the bridge west; the exit fountain drops you at the end of &fa random road&7. &c/f home and /spawn don't work here.");
     }
 
@@ -231,6 +391,13 @@ final class DimensionSites implements Listener {
 
     private long lastPortal(Player p) {
         return portalAt.getOrDefault(p.getUniqueId(), 0L);
+    }
+
+    /** Touching an End portal block inside the End (the exit) is remembered, so the credits path still drops you on a road. */
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onPortalTouch(org.bukkit.event.entity.EntityPortalEnterEvent e) {
+        if (e.getEntity() instanceof Player p && p.getWorld() == end() && e.getLocation().getBlock().getType() == Material.END_PORTAL)
+            portalAt.put(p.getUniqueId(), System.currentTimeMillis());
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
@@ -258,6 +425,6 @@ final class DimensionSites implements Listener {
         boolean blocked = HOME.contains(a[0]) || a[0].equals("hq") || team && a.length > 1 && Set.of("home", "hq", "stuck").contains(a[1]);
         if (!blocked) return;
         e.setCancelled(true);
-        EvadeHCF.bad(p, "You can't use that in the End. Leave through the exit fountain (it drops you on the south road).");
+        EvadeHCF.bad(p, endMapOn() ? "You can't use that in the End. Leave through the exit portal at the south tip of the island (it drops you on a road)." : "You can't use that in the End. Leave through the exit fountain (it drops you on the south road).");
     }
 }

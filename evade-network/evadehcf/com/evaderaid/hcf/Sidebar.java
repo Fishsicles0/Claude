@@ -164,6 +164,8 @@ final class Sidebar implements Listener {
         if (h.hasPvpTimer(p)) l.add("&a&lPvP Timer &f" + EvadeHCF.time(h.pvpTimer.getOrDefault(u, 0)));
         String cl = h.classes == null ? null : h.classes.hud(p);
         if (cl != null) l.add(cl);
+        String tb = h.teamBuffs == null ? null : h.teamBuffs.hud(p);
+        if (tb != null) l.add(tb);
         // events: same rule as the action bar, only for players near them
         String k = h.koth.hud();
         if (k != null && EvadeHCF.nearEvent(p, h.koth.focus())) l.add(k);

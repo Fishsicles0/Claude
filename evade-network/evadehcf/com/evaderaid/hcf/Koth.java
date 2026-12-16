@@ -253,10 +253,16 @@ final class Koth implements Listener {
         for (Player o : Bukkit.getOnlinePlayers()) o.playSound(o.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 0.7f, 1f);
         p.getWorld().spawn(p.getLocation(), org.bukkit.entity.Firework.class);
         // guide EvadeKOTH: per-KOTH rewards (koth.zones.<name>.rewards) replace the global list for that KOTH
-        String zk = "koth.zones." + active.name().toLowerCase(Locale.ROOT) + ".rewards";
+        String zb = "koth.zones." + active.name().toLowerCase(Locale.ROOT) + ".", zk = zb + "rewards";
         for (String cmd : hcf.getConfig().isList(zk) ? hcf.getConfig().getStringList(zk) : hcf.getConfig().getStringList("koth.rewards"))
             Bukkit.dispatchCommand(Bukkit.getConsoleSender(), cmd.replace("{player}", p.getName()).replace("{koth}", active.name()));
-        hcf.extras.kothWin(p, active.name());
+        // 1.60.0: koth.zones.<name>.standard-rewards: false = no keys, shards or life roll (points still count);
+        // koth.zones.<name>.team-effect = a timed effect for the whole winning team (End KOTH: Speed III, 20 min)
+        hcf.extras.kothWin(p, active.name(), hcf.getConfig().getBoolean(zb + "standard-rewards", true));
+        if (hcf.teamBuffs != null && hcf.getConfig().isConfigurationSection(zb + "team-effect")) {
+            var ef = TeamBuffs.effect(hcf.getConfig().getString(zb + "team-effect.effect", "speed"));
+            if (ef != null) hcf.teamBuffs.give(p, ef, hcf.getConfig().getInt(zb + "team-effect.level", 3), hcf.getConfig().getInt(zb + "team-effect.minutes", 20), active.name() + " KOTH");
+        }
         if (hcf.eventsMax != null) hcf.eventsMax.won("koth", "KOTH " + active.name(), t, p, focus());
         stop(false);
     }

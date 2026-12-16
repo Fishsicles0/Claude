@@ -1,5 +1,12 @@
 # EvadeHCF changelog (player-facing; posted in #changelog by version)
 
+## 1.60.0 | A brand-new End
+- The End is a whole new map: a floating island with a safe End Spawn platform, a bridge down to the island, enderman and creeper spawners all over it, and the End KOTH on its own island to the east.
+- The End KOTH takes 5 minutes to cap. The winning team gets Speed III for 20 minutes, and it comes back after milk, death or logging out until the time is up.
+- Leave through the exit portal at the south tip of the island. It drops you at the end of a random road, as before.
+- The End can't be built in, mined or claimed. The End Spawn platform is a safezone.
+- The End's spawners run at the same speed as every other grinder.
+
 ## 1.59.1 | Your map, new events and chat cards
 - New /recap: your map so far. Kills, deaths, best streak, damage dealt, ores mined, event wins, KOTH caps and time played.
 - Class stats: kills, deaths and time worn for every class. /stats shows your best class this map.

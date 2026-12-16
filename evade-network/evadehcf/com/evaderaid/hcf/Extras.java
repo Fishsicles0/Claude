@@ -168,9 +168,22 @@ final class Extras implements Listener {
     // ================================================================ KOTH rewards, lives, points
 
     void kothWin(Player p, String koth) {
+        kothWin(p, koth, true);
+    }
+
+    void kothWin(Player p, String koth, boolean loot) {
         Team t = hcf.team(p);
         if (hcf.progress != null) hcf.progress.eventWin(p);
         if (hcf.recap != null) hcf.recap.kothCap(p);
+        if (!loot) { // 1.60.0: this KOTH's prize is its own (e.g. the End KOTH's team Speed III); points and stats still count
+            if (t != null) {
+                points.merge(t.id, hcf.getConfig().getInt("points.koth", 10), Integer::sum);
+                if (hcf.quests != null) hcf.quests.add(t, "koth", 1);
+                kothWins.merge(t.id, 1, Integer::sum);
+            }
+            hcf.save();
+            return;
+        }
         if (t == null) {
             luckyLife(p);
             hcf.shop.add(p, hcf.getConfig().getInt("shards.per-koth", 25), "KOTH");
