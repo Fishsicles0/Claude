@@ -1,5 +1,10 @@
 # EvadeDiscord changelog (player-facing; posted in #changelog by version)
 
+## 1.4.0 | Discord
+- Faction leaders on HCF get the **Faction Leader** role here (link your account in #link-your-account).
+- The winning faction of each HCF map gets its own **Champions** role, kept for good.
+- New public #ban-log: every ban with its length and reason.
+
 ## 1.3.1 | Discord
 - Messages in #hcf-chat and #kitpvp-chat now show up in game again.
 

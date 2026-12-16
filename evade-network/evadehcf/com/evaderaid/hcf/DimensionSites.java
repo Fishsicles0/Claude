@@ -141,7 +141,8 @@ final class DimensionSites implements Listener {
     private void noDragon() {
         World en = end();
         if (en == null) return;
-        for (EnderDragon d : en.getEntitiesByClass(EnderDragon.class)) d.remove();
+        for (EnderDragon d : en.getEntitiesByClass(EnderDragon.class))
+            if (!d.getScoreboardTags().contains("hcf_dragon_event")) d.remove(); // 1.61.0: the weekly Dragon Fight's dragon stays
         for (EnderCrystal c : en.getEntitiesByClass(EnderCrystal.class)) c.remove();
         var b = en.getEnderDragonBattle();
         if (b != null && b.getBossBar() != null) b.getBossBar().removeAll();

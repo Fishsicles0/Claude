@@ -51,7 +51,13 @@ final class KpCosmeticShop implements Listener {
             new Item("ti_menace", "title", "&5Menace", Material.WITHER_ROSE, 800, "&5Menace"),
             new Item("ti_lover", "title", "&dLover", Material.POPPY, 800, "&dLover not a Fighter"),
             new Item("ti_evade", "title", "&cEvade &fFan", Material.RED_BANNER, 1000, "&cEvade &fFan"),
-            new Item("ti_rich", "title", "&6&lRich", Material.GOLD_BLOCK, 2500, "&6&lRich"));
+            new Item("ti_rich", "title", "&6&lRich", Material.GOLD_BLOCK, 2500, "&6&lRich"),
+            // Winter event (1.61.0): price 0 = can't be bought, only unwrapped from Presents (/winter)
+            new Item("w_frost", "killmsg", "&bFrostbite", Material.BLUE_ICE, 0, "&c{v} &7was frozen solid by &a{k}"),
+            new Item("w_snow", "trail", "&fSnowfall", Material.SNOWBALL, 0, "snow"),
+            new Item("w_icicle", "trail", "&bIcicles", Material.PACKED_ICE, 0, "icicle"),
+            new Item("w_jolly", "title", "&c&lJ&a&lo&c&ll&a&ll&c&ly", Material.CAKE, 0, "&c&lJ&a&lo&c&ll&a&ll&c&ly"),
+            new Item("w_snowed", "title", "&fSnowed In", Material.SNOW_BLOCK, 0, "&fSnowed &bIn"));
 
     static Item item(String id) {
         for (Item i : ITEMS) if (i.id().equals(id)) return i;
@@ -124,7 +130,8 @@ final class KpCosmeticShop implements Listener {
             if (type.equals("title")) lore.add("&8[" + it.value() + "&8] &f" + p.getName() + "&7: gg");
             if (type.equals("trail")) lore.add("&7Follows your arrows, pearls and splash potions.");
             lore.add("");
-            lore.add(own ? (on ? "&a&lIN USE &8• &eclick to take off" : "&eClick to use") : "&7Price: &e" + it.price() + " coins &8• &eclick to buy");
+            lore.add(own ? (on ? "&a&lIN USE &8• &eclick to take off" : "&eClick to use")
+                    : it.price() <= 0 ? "&bWinter event reward only &8• &7/winter" : "&7Price: &e" + it.price() + " coins &8• &eclick to buy");
             final String cur = use;
             m.set(s, KpPlus.named(own ? it.icon() : Material.GRAY_DYE, 1, it.name() + (on ? " &a&l(ON)" : ""), lore.toArray(new String[0])), () -> click(p, it, cur));
             s += s % 9 == 7 ? 3 : 1;
@@ -138,6 +145,10 @@ final class KpCosmeticShop implements Listener {
         UUID u = p.getUniqueId();
         String slot = it.type().equals("title") ? "title" : "use." + it.type();
         if (!owns(u, it)) {
+            if (it.price() <= 0) {
+                EvadeHCF.bad(p, "That's a Winter event reward: it comes out of Presents (&f/winter&c), it can't be bought.");
+                return;
+            }
             if (pl.ex.coins(u) < it.price()) {
                 EvadeHCF.bad(p, "You need &f" + it.price() + " coins &cfor that (you have " + pl.ex.coins(u) + ").");
                 return;
@@ -206,6 +217,8 @@ final class KpCosmeticShop implements Listener {
             case "cherry" -> v.spawnParticle(Particle.CHERRY_LEAVES, l, 2, 0.1, 0.1, 0.1, 0);
             case "soul" -> v.spawnParticle(Particle.SOUL_FIRE_FLAME, l, 2, 0.03, 0.03, 0.03, 0.005);
             case "endrod" -> v.spawnParticle(Particle.END_ROD, l, 1, 0.02, 0.02, 0.02, 0.005);
+            case "snow" -> v.spawnParticle(Particle.SNOWFLAKE, l, 2, 0.08, 0.08, 0.08, 0.005);
+            case "icicle" -> v.spawnParticle(Particle.ITEM_SNOWBALL, l, 2, 0.05, 0.05, 0.05, 0);
             case "evade" -> v.spawnParticle(Particle.DUST, l, 3, 0.06, 0.06, 0.06, 0, RED);
             case "rainbow" -> v.spawnParticle(Particle.DUST, l, 3, 0.06, 0.06, 0.06, 0,
                     new Particle.DustOptions(RAINBOW[(int) (now / 120 % RAINBOW.length)], 1.0f));

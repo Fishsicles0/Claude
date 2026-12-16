@@ -792,7 +792,7 @@ final class HcfPlus implements Listener {
         Collections.sort(off);
         sb.append("\n &8• &7Highest enchants: &f").append(String.join("&7, &f", caps));
         sb.append("\n &8• &7Removed: &c").append(String.join("&7, &c", off));
-        sb.append("\n &8• &7Banned potions: &cStrength II&7, &cInvisibility");
+        sb.append("\n &8• &7Banned potions: &cStrength II&7, &cInvisibility&7, &cTurtle Master&7, &cSlow Falling");
         sb.append("\n &8• &7Golden apple cooldown &f").append(hcf.getConfig().getInt("golden-apple-cooldown-seconds", 60)).append("s&7, god apple &f")
                 .append(hcf.getConfig().getInt("enchanted-golden-apple-cooldown-seconds", 3600) / 60).append(" min");
         sb.append("\n &8• &7Deathban &f").append(hcf.banRule()).append("&7, KOTH cap &f2 min");

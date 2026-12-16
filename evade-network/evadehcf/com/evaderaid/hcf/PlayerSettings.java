@@ -56,6 +56,19 @@ final class PlayerSettings implements Listener {
         return y.getBoolean(k(u, "coords"), true) && !streamer(u);
     }
 
+    /** 1.61.0 (guide item 14): each part of the HCF sidebar can be hidden on its own. */
+    static final String[][] SECTIONS = {
+            {"timers", "CLOCK", "Timers", "Combat, pearl, apple and PvP timer"},
+            {"class", "GOLDEN_CHESTPLATE", "Class and boosts", "Bard energy, team buffs, outposts"},
+            {"events", "BEACON", "Events", "KOTH, Conquest, Citadel and the rest"},
+            {"team", "WHITE_BANNER", "Team", "Team, DTR and focus"},
+            {"map", "FILLED_MAP", "Map countdown", "Time left until EOTW"},
+            {"zone", "GRASS_BLOCK", "Location", "Which zone you're in"}};
+
+    boolean section(UUID u, String id) {
+        return y.getBoolean(k(u, "sb." + id), true);
+    }
+
     Deaths deaths(UUID u) {
         try {
             return Deaths.valueOf(y.getString(k(u, "deaths"), "ALL"));
@@ -130,6 +143,12 @@ final class PlayerSettings implements Listener {
         inv.setItem(15, item(Material.DIAMOND_SWORD, "&fKitPvP and Practice settings", "&7Kill messages, streak news, trails,", "&7titles, duel requests.", "", "&eClick to open"));
         if (EvadeHCF.staff(p) && StaffPlus.anticheat())
             inv.setItem(16, item(Material.SHIELD, "&cAnti-cheat alerts", "&7Staff only: turn anti-cheat alerts", "&7on or off for you.", "", "&eClick to switch"));
+        for (int i = 0; i < SECTIONS.length; i++) {
+            String[] sec = SECTIONS[i];
+            boolean on = section(u, sec[0]);
+            inv.setItem(19 + i, item(on ? Material.valueOf(sec[1]) : Material.GRAY_DYE, "&fSidebar: " + sec[2] + " " + onOff(on),
+                    "&7" + sec[3] + ".", sidebar(u) ? "" : "&8The sidebar itself is off.", "&eClick to " + (on ? "hide" : "show")));
+        }
         inv.setItem(31, item(Material.BARRIER, "&cClose"));
     }
 
@@ -176,6 +195,11 @@ final class PlayerSettings implements Listener {
             case 31 -> {
                 p.closeInventory();
                 return;
+            }
+            case 19, 20, 21, 22, 23, 24 -> {
+                String id = SECTIONS[e.getSlot() - 19][0];
+                set(u, "sb." + id, !section(u, id));
+                if (sp.sidebar != null) sp.sidebar.refresh(p);
             }
             default -> {
                 return;

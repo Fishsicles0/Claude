@@ -298,7 +298,7 @@ final class SelfTest {
             hcf.dimSites.speedUp(sb.getChunk()); // what the chunk-load hook does a tick later
             check("End map: the map's enderman spawners run at grinder speed", sb.getState() instanceof org.bukkit.block.CreatureSpawner cs
                     && cs.getSpawnedType() == org.bukkit.entity.EntityType.ENDERMAN && cs.getMinSpawnDelay() == WorldBuilds.spMin, sb.getType() + "");
-            check("End map: no Ender Dragon and no obsidian arrival square at 100, 48, 0", ew.getEntitiesByClass(org.bukkit.entity.EnderDragon.class).isEmpty()
+            check("End map: no Ender Dragon and no obsidian arrival square at 100, 48, 0", ew.getEntitiesByClass(org.bukkit.entity.EnderDragon.class).stream().allMatch(d -> d.getScoreboardTags().contains("hcf_dragon_event"))
                     && ew.getBlockAt(100, 48, 0).getType() != Material.OBSIDIAN, "dragon or platform found");
         }
         check("duel pearls can't land on an arena's barrier ring", hcf.kitpvp == null || hcf.kitpvp.duels == null || hcf.kitpvp.duels.firstArenaGuarded(), "a pearl could land outside");

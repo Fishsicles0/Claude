@@ -161,9 +161,13 @@ final class Additions implements Listener {
         if (it == null || !(it.getItemMeta() instanceof PotionMeta pm)) return false;
         PotionType t = pm.getBasePotionType();
         if (t == PotionType.STRONG_STRENGTH || t == PotionType.INVISIBILITY || t == PotionType.LONG_INVISIBILITY) return true;
+        // 1.61.0 (guide): Turtle Master (Resistance III-IV tank) and Slow Falling (fall damage + knockback dodge) are off too
+        if (t == PotionType.TURTLE_MASTER || t == PotionType.LONG_TURTLE_MASTER || t == PotionType.STRONG_TURTLE_MASTER
+                || t == PotionType.SLOW_FALLING || t == PotionType.LONG_SLOW_FALLING) return true;
         for (org.bukkit.potion.PotionEffect e : pm.getCustomEffects()) {
             String k = e.getType().getKey().getKey();
-            if (k.equals("invisibility") || (k.equals("strength") && e.getAmplifier() > 0)) return true;
+            if (k.equals("invisibility") || k.equals("slow_falling") || (k.equals("strength") && e.getAmplifier() > 0)
+                    || (k.equals("resistance") && e.getAmplifier() >= 2)) return true;
         }
         return false;
     }
@@ -189,7 +193,7 @@ final class Additions implements Listener {
         if (!(e.getEntity() instanceof Player p) || e.getNewEffect() == null || !hcf.inMap(p.getLocation())) return;
         if (e.getCause() == org.bukkit.event.entity.EntityPotionEffectEvent.Cause.PLUGIN || e.getCause() == org.bukkit.event.entity.EntityPotionEffectEvent.Cause.COMMAND) return;
         String k = e.getNewEffect().getType().getKey().getKey();
-        if (k.equals("invisibility")) e.setCancelled(true);
+        if (k.equals("invisibility") || k.equals("slow_falling")) e.setCancelled(true);
     }
 
     /** Ender chests would be death-proof storage, so they stay shut on the map like on other HCF servers. */
@@ -234,7 +238,7 @@ final class Additions implements Listener {
     public void onDrink(PlayerItemConsumeEvent e) {
         if (bannedPotion(e.getItem()) && hcf.inMap(e.getPlayer().getLocation())) {
             e.setCancelled(true);
-            EvadeHCF.bad(e.getPlayer(), "Strength II and Invisibility potions are disabled on HCF.");
+            EvadeHCF.bad(e.getPlayer(), "Strength II, Invisibility, Turtle Master and Slow Falling potions are disabled on HCF.");
         }
     }
 
@@ -242,7 +246,7 @@ final class Additions implements Listener {
     public void onSplash(PotionSplashEvent e) {
         if (bannedPotion(e.getPotion().getItem()) && hcf.inMap(e.getPotion().getLocation())) {
             e.setCancelled(true);
-            if (e.getPotion().getShooter() instanceof Player p) EvadeHCF.bad(p, "Strength II and Invisibility potions are disabled on HCF.");
+            if (e.getPotion().getShooter() instanceof Player p) EvadeHCF.bad(p, "Strength II, Invisibility, Turtle Master and Slow Falling potions are disabled on HCF.");
         }
     }
 

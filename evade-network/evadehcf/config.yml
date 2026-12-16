@@ -374,11 +374,59 @@ referrals:
   max: 10
   allow-same-connection: false
 
-# Server-list voting (needs NuVotifier). Each site vote = 1 Common Key, once per site per cooldown. Links: /vote setlink <site> <url>.
-votes:
-  enabled: true
-  keys-per-vote: 1           # Common Keys per site vote (John, Dec 15)
-  coins-per-vote: 0          # KitPvP coins per vote (was 25 before 1.58.0)
-  site-cooldown-hours: 20    # one paid vote per site per player in this window
-  party-goal: 50             # every 50 votes server-wide, everyone online (one per IP) gets 1 Common Key; 0 = off
-  remind-minutes: 60         # nudge players who haven't voted today
+# 1.61.0: items from John's 51-page HCF guide (Dec 16). Every switch is on by default; set false + /hcf reload to turn one off.
+guide51:
+  loot-protection: true          # a kill's drops belong to the killer's team for loot-protection-seconds
+  loot-protection-seconds: 5
+  no-villager-golems: true       # iron golems from villages (golem farms) don't spawn on the HCF map
+  no-rain: true                  # clear skies on the HCF overworld
+  no-shulkers: true              # shulker boxes can't be placed or crafted on the HCF map
+  chunk-caps:                    # most of each per chunk on the HCF map (lag + farm limit)
+    hopper: 32
+    observer: 48
+    piston: 64
+  death-kit: true                # stone tools + food after a death with an empty inventory
+  death-kit-cooldown-minutes: 30
+  crowbars: true                 # crowbars lift spawners; spawners go down only in your own claim
+  crowbar-cost: 200              # Merchant price in shards (earned only)
+  spawners-per-claim: 8
+  record-keyall: true            # new online record (at least record-keyall-min) = 1 Common Key for everyone
+  record-keyall-min: 10
+  record-keyall-hours: 6
+  discord-roles: true            # EvadeDiscord: Faction Leader role + "<season> Champions" role
+  mentors: true                  # /mentor: 10h+ players help new players (under 3h)
+  mentor-min-hours: 10
+  mentee-max-hours: 3
+  mentor-pay-hours: 2            # mentor gets mentor-shards when the new player reaches this
+  mentor-shards: 30
+  site-sync:                     # F-Top to EvadeNetwork.com (off while url is empty)
+    url: ""
+    token: ""
+  road-markers:
+    every: 250                   # /hcf roadmarkers build: distance signs on the road edges
+  ore-mountain:
+    refill-minutes: 45           # /hcf oremountain build: overworld warzone ore dome
+  end-portals:
+    distance: 350                # /hcf endportals build: 4 shrines, one per quadrant
+    spawn-gate: false            # false = once the shrines are built, the spawn End gate points players to them
+  king:                          # Kill the King (/events start king)
+    enabled: true
+    times: []                    # "HH:MM" Eastern; empty = staff-started only
+    days: []
+    minutes: 15
+    points: 20
+  dragon:                        # weekly Dragon Fight in the End (no gear, points/keys/shards only)
+    enabled: true
+    times: ["15:00"]
+    days: [SUNDAY]
+    spawn: "0 95 0"
+    health: 400
+    minutes: 20
+    points: 25
+    helper-shards: 10
+  winter:                        # cosmetics only
+    enabled: true
+    until: "2027-01-06"
+    present-minutes: 60
+    snowball-times: ["19:00"]
+    snowball-minutes: 5

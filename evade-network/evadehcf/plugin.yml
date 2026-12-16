@@ -1,5 +1,5 @@
 name: EvadeHCF
-version: 1.60.7
+version: 1.61.0
 main: com.evaderaid.hcf.EvadeHCF
 api-version: '1.21'
 description: Evade Network Hardcore Factions core
@@ -260,6 +260,16 @@ commands:
     aliases: [cg]
   launchcheck:
     description: Pre-launch checklist (staff)
+  mentor:
+    description: Get paired with a helper (new players) or help a new player (10h+)
+    usage: /mentor [join|leave|list]
+  crowbar:
+    description: Give a spawner crowbar (staff)
+    usage: /crowbar [player] [uses]
+  winter:
+    description: Winter event presents and Snowball Fight
+    aliases: [presents]
+    usage: /winter [open]
 permissions:
   evade.keys.admin:
     description: /givekey and /keyall (Owner group only; op alone does not get it)

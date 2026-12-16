@@ -77,6 +77,9 @@ final class Shop implements Listener {
         offers.add(new Offer(Material.TRIPWIRE_HOOK, "&fCommon Crate Key", c.getInt("shards.common-key-cost", 40), () -> key(0)));
         offers.add(new Offer(Material.TRIPWIRE_HOOK, "&bRare Crate Key", c.getInt("shards.rare-key-cost", 120), () -> key(1)));
         offers.add(new Offer(Material.TOTEM_OF_UNDYING, "&c+1 Life &7(max " + hcf.extras.maxLives + ")", c.getInt("shards.life-cost", 150), () -> null));
+        // 1.61.0: a one-use spawner crowbar (spawners go back down only in your own claim)
+        offers.add(new Offer(Material.IRON_HOE, "&eSpawner Crowbar &7(1 use)", c.getInt("guide51.crowbar-cost", 200),
+                () -> hcf.guide51 == null ? new ItemStack[0] : new ItemStack[]{hcf.guide51.crowbar()}));
         Bukkit.getScheduler().runTaskTimer(hcf, this::tick, 20L, 20L);
     }
 

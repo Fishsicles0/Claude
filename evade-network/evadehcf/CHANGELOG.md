@@ -1,5 +1,25 @@
 # EvadeHCF changelog (player-facing; posted in #changelog by version)
 
+## 1.61.0 | Big HCF update
+- Loot protection: when you get a kill, only your team can pick up the drops for 5 seconds.
+- /f menu: your whole team in one menu (members, home, claim, map, focus, rally, invite and more).
+- The sidebar counts down to the end of the map once the date is set, and /settings lets you hide each part of the sidebar.
+- New HCF tab list with your faction, your location, the Faction Top and your team (needs the new TAB layout).
+- Distance markers on the edges of all 4 roads every 250 blocks.
+- Ore Mountain: a dome of ores in the overworld warzone that refills every 45 minutes.
+- The End is now reached through 4 End portals out on the map, one in each quadrant.
+- New events: Kill the King, and a weekly Dragon Fight in the End (Sundays 3 PM ET) for faction points, keys and shards.
+- Winter event until January 6: a Present for every hour played and a Hub Snowball Fight every evening at 7 PM ET. Presents hold winter-only cosmetics.
+- Spawner crowbars (Merchant, 200 shards): lift a spawner and place it in your own claim (8 per claim).
+- /mentor pairs new players with experienced ones. The mentor gets 30 shards when the new player reaches 2 hours.
+- After a death with an empty inventory you get stone tools, food and torches (every 30 minutes).
+- A new player record gives everyone online a Common Key.
+- Turtle Master and Slow Falling potions are off on HCF, like Strength II and Invisibility.
+- Shulker boxes are off on HCF. Village iron golems no longer spawn, so golem farms don't work.
+- Hoppers, observers and pistons are capped per chunk. No more rain on the HCF map.
+- The F-Top board at spawn now shows the top 3 KOTH cappers too.
+- /server hub works again.
+
 ## 1.60.7 | Nether Outpost
 - The Nether KOTH is now the Nether Outpost, a much bigger blackstone citadel: a walled plaza with four gates, a pillared pavilion with a glowing chandelier, basalt obelisks, four tall crimson spires and a raised 9x9 cap square (Nether plain, 110, 110).
 - Take it like the End Outpost: stand in the cap square alone with your team for 60 seconds (+3 faction points). While your team holds it, the whole team has a Farm Boost: +25% drops and XP from spawner mobs and +25% nether wart. Lose the outpost and the boost stops. /outpost shows both outposts.

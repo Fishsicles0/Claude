@@ -16,7 +16,7 @@ commands:
     usage: '/ticket <what you need>'
   evadediscord:
     description: 'Staff: EvadeDiscord status, reload, test posts, backup notice'
-    usage: '/evadediscord <status|reload|test|backup [note]|notify <text>>'
+    usage: '/evadediscord <status|reload|test|backup [note]|notify <text>|leaders <uuids>|champions <season> <uuids>>'
     permission: evadediscord.admin
     aliases: [edisc]
 permissions:

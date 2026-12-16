@@ -75,6 +75,13 @@ final class HallOfSeasons implements Listener {
         }
     }
 
+    /** 1.61.0: season label -> champion UUIDs (oldest season first), for the Discord champion roles. */
+    Map<String, List<String>> championsBySeason() {
+        Map<String, List<String>> out = new LinkedHashMap<>();
+        for (String s : seasons()) out.put(s.toUpperCase(Locale.ROOT), y.getStringList("seasons." + s + ".champions"));
+        return out;
+    }
+
     private List<String> seasons() {
         ConfigurationSection s = y.getConfigurationSection("seasons");
         if (s == null) return List.of();

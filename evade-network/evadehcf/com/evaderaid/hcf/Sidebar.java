@@ -153,54 +153,73 @@ final class Sidebar implements Listener {
         EvadeHCF h = sp.hcf;
         UUID u = p.getUniqueId();
         long now = System.currentTimeMillis();
+        PlayerSettings st = sp.settings;
         if (h.sotw()) l.add("&a&lSOTW &f" + time(h.sotwEnd - now));
         if (h.eotw) l.add("&4&lEOTW &cEvery team is raidable");
-        Long c = h.combat.get(u);
-        if (c != null && c > now) l.add("&c&lCombat &f" + time(c - now));
-        Long pe = h.pearl.get(u);
-        if (pe != null && pe > now) l.add("&e&lPearl &f" + time(pe - now));
-        Long ga = h.gapple.get(u);
-        if (ga != null && ga > now) l.add("&6&lApple &f" + time(ga - now));
-        if (h.hasPvpTimer(p)) l.add("&a&lPvP Timer &f" + EvadeHCF.time(h.pvpTimer.getOrDefault(u, 0)));
-        String cl = h.classes == null ? null : h.classes.hud(p);
-        if (cl != null) l.add(cl);
-        String tb = h.teamBuffs == null ? null : h.teamBuffs.hud(p);
-        if (tb != null) l.add(tb);
-        String fb = h.farmBoost == null ? null : h.farmBoost.hud(p);
-        if (fb != null) l.add(fb);
-        String op = h.outpost == null ? null : h.outpost.hud(p);
-        if (op != null) l.add(op);
-        String np = h.netherOutpost == null ? null : h.netherOutpost.hud(p);
-        if (np != null) l.add(np);
-        // events: same rule as the action bar, only for players near them
-        String k = h.koth.hud();
-        if (k != null && EvadeHCF.nearEvent(p, h.koth.focus())) l.add(k);
-        String cq = h.conquest.hud();
-        if (cq != null && EvadeHCF.nearEvent(p, h.conquest.focus())) l.add(cq);
-        String ci = h.community == null ? null : h.community.hud();
-        if (ci != null && EvadeHCF.nearEvent(p, h.community.citadelFocus())) l.add(ci);
-        if (h.eventsPlus != null) {
-            String st = h.eventsPlus.stairHud();
-            if (st != null && EvadeHCF.nearEvent(p, h.eventsPlus.stairFocus())) l.add(st);
-            String co = h.eventsPlus.coreHud();
-            if (co != null && EvadeHCF.nearEvent(p, h.eventsPlus.coreFocus())) l.add(co);
+        else if (st.section(u, "map") && h.seasons != null) {
+            // 1.61.0 (guide item 4): the map countdown, once an EOTW date is set
+            long left = h.seasons.secsUntil("eotw-schedule");
+            if (left > 0) l.add("&4&lMap ends &f" + EvadeHCF.time(left));
         }
-        if (!l.isEmpty()) l.add(" ");
-        Team t = h.team(p);
-        if (t == null) l.add("&7Team: &fNone &8(/f create)");
-        else {
-            l.add("&7Team: &f" + t.name + " &8(" + h.onlineCount(t) + "/" + t.members.size() + ")");
-            String dtr = (t.raidable() ? "&4&l" : t.dtr < h.maxDtr(t) ? "&e" : "&a") + EvadeHCF.dtr(t.dtr) + "&7/" + EvadeHCF.dtr(h.maxDtr(t));
-            long regen = t.regenAt - now;
-            l.add("&7DTR: " + dtr + (t.raidable() ? " &4RAIDABLE" : "") + (regen > 0 && t.dtr < h.maxDtr(t) ? " &8Regen " + time(regen) : ""));
-            if (!t.raidable() && t.dtr <= 1.0) l.add("&c&lOne death from raidable");
+        if (st.section(u, "timers")) {
+            Long c = h.combat.get(u);
+            if (c != null && c > now) l.add("&c&lCombat &f" + time(c - now));
+            Long pe = h.pearl.get(u);
+            if (pe != null && pe > now) l.add("&e&lPearl &f" + time(pe - now));
+            Long ga = h.gapple.get(u);
+            if (ga != null && ga > now) l.add("&6&lApple &f" + time(ga - now));
+            if (h.hasPvpTimer(p)) l.add("&a&lPvP Timer &f" + EvadeHCF.time(h.pvpTimer.getOrDefault(u, 0)));
         }
-        String fo = h.extras == null ? null : h.extras.focusHud(p);
-        if (fo != null) l.add(fo);
-        Location loc = p.getLocation();
-        String zone = h.zoneName(loc);
-        if (sp.settings.sidebarCoords(u)) l.add("&7" + EvadeHCF.strip(zone) + " &8(" + loc.getBlockX() + ", " + loc.getBlockZ() + ")");
-        else l.add("&7" + EvadeHCF.strip(zone));
+        if (st.section(u, "class")) {
+            String cl = h.classes == null ? null : h.classes.hud(p);
+            if (cl != null) l.add(cl);
+            String tb = h.teamBuffs == null ? null : h.teamBuffs.hud(p);
+            if (tb != null) l.add(tb);
+            String fb = h.farmBoost == null ? null : h.farmBoost.hud(p);
+            if (fb != null) l.add(fb);
+            String op = h.outpost == null ? null : h.outpost.hud(p);
+            if (op != null) l.add(op);
+            String np = h.netherOutpost == null ? null : h.netherOutpost.hud(p);
+            if (np != null) l.add(np);
+        }
+        if (st.section(u, "events")) {
+            // events: same rule as the action bar, only for players near them
+            String k = h.koth.hud();
+            if (k != null && EvadeHCF.nearEvent(p, h.koth.focus())) l.add(k);
+            String cq = h.conquest.hud();
+            if (cq != null && EvadeHCF.nearEvent(p, h.conquest.focus())) l.add(cq);
+            String ci = h.community == null ? null : h.community.hud();
+            if (ci != null && EvadeHCF.nearEvent(p, h.community.citadelFocus())) l.add(ci);
+            if (h.eventsPlus != null) {
+                String sx = h.eventsPlus.stairHud();
+                if (sx != null && EvadeHCF.nearEvent(p, h.eventsPlus.stairFocus())) l.add(sx);
+                String co = h.eventsPlus.coreHud();
+                if (co != null && EvadeHCF.nearEvent(p, h.eventsPlus.coreFocus())) l.add(co);
+            }
+            String g = h.guide51 == null ? null : h.guide51.hud(p);
+            if (g != null) l.add(g);
+        }
+        if (st.section(u, "team")) {
+            if (!l.isEmpty()) l.add(" ");
+            Team t = h.team(p);
+            if (t == null) l.add("&7Team: &fNone &8(/f create)");
+            else {
+                l.add("&7Team: &f" + t.name + " &8(" + h.onlineCount(t) + "/" + t.members.size() + ")");
+                String dtr = (t.raidable() ? "&4&l" : t.dtr < h.maxDtr(t) ? "&e" : "&a") + EvadeHCF.dtr(t.dtr) + "&7/" + EvadeHCF.dtr(h.maxDtr(t));
+                long regen = t.regenAt - now;
+                l.add("&7DTR: " + dtr + (t.raidable() ? " &4RAIDABLE" : "") + (regen > 0 && t.dtr < h.maxDtr(t) ? " &8Regen " + time(regen) : ""));
+                if (!t.raidable() && t.dtr <= 1.0) l.add("&c&lOne death from raidable");
+            }
+            String fo = h.extras == null ? null : h.extras.focusHud(p);
+            if (fo != null) l.add(fo);
+        }
+        if (st.section(u, "zone")) {
+            Location loc = p.getLocation();
+            String zone = h.zoneName(loc);
+            if (st.sidebarCoords(u)) l.add("&7" + EvadeHCF.strip(zone) + " &8(" + loc.getBlockX() + ", " + loc.getBlockZ() + ")");
+            else l.add("&7" + EvadeHCF.strip(zone));
+        }
+        if (l.isEmpty()) l.add("&8Everything is hidden &7(/settings)");
     }
 
     private void kitpvp(Player p, List<String> l) {

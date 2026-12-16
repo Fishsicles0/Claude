@@ -87,6 +87,13 @@ final class SpawnShow {
                 for (int i = 0; i < 10; i++)
                     b.append("\n").append(i < 3 ? "&6" : "&7").append(i + 1).append(". ")
                             .append(i < l.size() ? "&f" + l.get(i).name + " &8- &c" + hcf.extras.points(l.get(i)) : "&8---");
+                // 1.61.0: KOTH caps top 3 under the points
+                List<Team> k = new ArrayList<>(hcf.teams.values());
+                k.removeIf(t -> hcf.extras.kothWins.getOrDefault(t.id, 0) <= 0);
+                k.sort((x, y) -> hcf.extras.kothWins.getOrDefault(y.id, 0) - hcf.extras.kothWins.getOrDefault(x.id, 0));
+                b.append("\n\n&9&lKOTH CAPS");
+                for (int i = 0; i < 3; i++)
+                    b.append("\n&7").append(i + 1).append(". ").append(i < k.size() ? "&f" + k.get(i).name + " &8- &9" + hcf.extras.kothWins.get(k.get(i).id) : "&8---");
             }
             case "kills" -> {
                 b.append("&c&l☠ TOP KILLERS ☠\n&8This map only.\n");

@@ -105,7 +105,7 @@ final class Placeholders extends PlaceholderExpansion {
                 return b.length() == 0 ? "&7None" : b.toString().trim();
             }
             default:
-                return null;
+                return hcf.guide51 == null ? null : hcf.guide51.tab(op, p, t, id); // 1.61.0: HCF grid tab list
         }
     }
 }

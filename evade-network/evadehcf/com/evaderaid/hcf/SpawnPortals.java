@@ -43,8 +43,26 @@ final class SpawnPortals implements Listener {
         membrane(w, END_X, Material.MAGENTA_STAINED_GLASS.createBlockData(), Color.fromRGB(190, 60, 255));
         board(w, NETHER_X, "<dark_red>✦</dark_red> <bold><gradient:#ff3b1f:#ffb347>THE NETHER</gradient></bold> <dark_red>✦</dark_red>\n"
                 + "<gray>Blaze + magma spawners, soul sand, wart</gray>\n<gray>Nether KOTH • full HCF rules</gray>\n<white>▶ Walk in</white>");
-        board(w, END_X, "<dark_purple>✦</dark_purple> <bold><gradient:#c86bff:#f2d1ff>THE END</gradient></bold> <dark_purple>✦</dark_purple>\n"
-                + "<gray>Endermen + pearls, XP, End KOTH</gray>\n<gray>Way out: the exit fountain</gray>\n<white>▶ Walk in</white>");
+        board(w, END_X, endText());
+    }
+
+    /** 1.61.0: once the 4 End shrines are out on the map, this gate only points to them. */
+    private String endText() {
+        if (hcf.guide51 != null && hcf.guide51.builds.spawnEndClosed())
+            return "<dark_purple>✦</dark_purple> <bold><gradient:#c86bff:#f2d1ff>THE END</gradient></bold> <dark_purple>✦</dark_purple>\n"
+                    + "<gray>Reach it through one of the</gray>\n<white>4 End portals</white><gray> out on the map:</gray>\n<light_purple>"
+                    + hcf.guide51.builds.shrineList().replace(", ", "</light_purple><gray> • </gray><light_purple>") + "</light_purple>";
+        return "<dark_purple>✦</dark_purple> <bold><gradient:#c86bff:#f2d1ff>THE END</gradient></bold> <dark_purple>✦</dark_purple>\n"
+                + "<gray>Endermen + pearls, XP, End KOTH</gray>\n<gray>Way out: the exit fountain</gray>\n<white>▶ Walk in</white>";
+    }
+
+    /** Rewrite the End board after the shrines are built or taken down. */
+    void relabelEnd() {
+        World w = hcf.world();
+        if (w == null) return;
+        Location at = new Location(w, END_X + 0.5, FLOOR + 1.8, -44.4);
+        for (TextDisplay t : w.getEntitiesByClass(TextDisplay.class))
+            if (t.getScoreboardTags().contains(TAG) && t.getLocation().distanceSquared(at) < 4) t.text(MM.deserialize(endText()));
     }
 
     private void membrane(World w, int cx, BlockData glass, Color glow) {
@@ -127,6 +145,10 @@ final class SpawnPortals implements Listener {
             bounce(p); return;
         }
         if (hcf.tagged(p)) { EvadeHCF.bad(p, "Not while you're in combat."); bounce(p); return; }
+        if (end && hcf.guide51 != null && hcf.guide51.builds.spawnEndClosed()) {
+            EvadeHCF.bad(p, "The End is reached through the 4 End portals out on the map: &f" + hcf.guide51.builds.shrineList() + "&c.");
+            bounce(p); return;
+        }
         Location dest = nether ? netherDest() : endDest();
         if (dest == null) { EvadeHCF.bad(p, (nether ? "The Nether" : "The End") + " isn't open yet."); bounce(p); return; }
         p.teleport(dest, PlayerTeleportEvent.TeleportCause.PLUGIN);

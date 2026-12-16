@@ -324,6 +324,8 @@ public final class EvadeHCF extends JavaPlugin implements Listener {
         netherWarts = new NetherWarts(this);
         netherOutposts = new NetherOutposts(this);
         islands = new EventIslands(this);
+        guide51 = new Guide51(this);
+        listen(guide51);
         // Keep the 3x3 chunks round each realm's spawn loaded, so /hub, /kitpvp and /hcf land without a load hitch.
         Bukkit.getScheduler().runTaskLater(this, () -> {
             for (java.util.function.Supplier<Location> s : List.<java.util.function.Supplier<Location>>of(() -> hub.spawn(), () -> kitpvp.spawn(), this::hcfSpawn)) {
@@ -1001,6 +1003,7 @@ public final class EvadeHCF extends JavaPlugin implements Listener {
     Comeback comeback;
     ChatCards chatCards;
     MoreEvents moreEvents;
+    Guide51 guide51; // 1.61.0: items from John's 51-page HCF guide
     Referrals referrals;
     EvadeClientHook evadeHook;
     BugBounty bugs;
@@ -1723,7 +1726,7 @@ public final class EvadeHCF extends JavaPlugin implements Listener {
         boolean natural = r == CreatureSpawnEvent.SpawnReason.NATURAL || r == CreatureSpawnEvent.SpawnReason.PATROL
                 || r == CreatureSpawnEvent.SpawnReason.REINFORCEMENTS || r == CreatureSpawnEvent.SpawnReason.JOCKEY
                 || r == CreatureSpawnEvent.SpawnReason.TRAP || r == CreatureSpawnEvent.SpawnReason.VILLAGE_INVASION;
-        if (e.getEntityType() == org.bukkit.entity.EntityType.ENDER_DRAGON && e.getLocation().getWorld().getName().equals(worldName + "_the_end")) { e.setCancelled(true); return; } // O84
+        if (e.getEntityType() == org.bukkit.entity.EntityType.ENDER_DRAGON && !Guide51Events.dragonSpawning && e.getLocation().getWorld().getName().equals(worldName + "_the_end")) { e.setCancelled(true); return; } // O84
         if (natural && endMobs(e.getLocation().getWorld())) return; // O83: endermen roam the End
         if (natural && !getConfig().getBoolean("natural-mob-spawning", false)) e.setCancelled(true);
         else if (e.getEntity() instanceof Monster && inSafezone(e.getLocation()) && natural) e.setCancelled(true);
@@ -2069,7 +2072,7 @@ public final class EvadeHCF extends JavaPlugin implements Listener {
             return "Too close to a main road (keep " + buffer + " blocks clear of the roads).";
         if (!t.claims.isEmpty() && t.claims.stream().noneMatch(oc -> cl.near(oc, 1)))
             return "New claims must touch your existing land.";
-        return null;
+        return guide51 == null ? null : guide51.claimProblem(cl);
     }
 
     // ================================================================ commands
@@ -2088,6 +2091,9 @@ public final class EvadeHCF extends JavaPlugin implements Listener {
         switch (cmd.getName().toLowerCase(Locale.ROOT)) {
             case "f" -> teamCommand(s, a);
             case "hcf" -> hcfCommand(s, a);
+            case "mentor" -> guide51.mentorCommand(s, a);
+            case "crowbar" -> guide51.crowbarCommand(s, a);
+            case "winter", "presents" -> guide51.events.winterCommand(s, a);
             case "pvp" -> pvpCommand(s, a);
             case "sotw" -> sotwCommand(s, a);
             case "review", "fightreview" -> fightLog.review(s, a);
@@ -2138,7 +2144,7 @@ public final class EvadeHCF extends JavaPlugin implements Listener {
                     case "factions", "hcf", "hardcore", "hcfactions" -> pl.performCommand("hcf join");
                     case "kitpvp", "kp", "ffa" -> pl.performCommand("kitpvp");
                     case "practice", "prac", "duels" -> pl.performCommand("practice");
-                    case "hub", "lobby" -> pl.performCommand("hub");
+                    case "hub", "lobby" -> pl.chat("/hub"); // 1.61.0: /hub is handled in the command listeners (warm-up, combat tag), so send it as typed
                     default -> msg(pl, "Realms: &f/server hcf&7, &f/server kitpvp &8(duels are there too)&7, &f/server hub&7.");
                 }
             }
@@ -2170,6 +2176,7 @@ public final class EvadeHCF extends JavaPlugin implements Listener {
             }
             case "schedule" -> {
                 if (moreEvents != null && moreEvents.handles(a)) moreEvents.command(s, a);
+                else if (guide51 != null && guide51.events.handles(a)) guide51.events.command(s, a);
                 else if (eventsMax != null && eventsMax.handles(a)) eventsMax.command(s, a);
                 else extras.schedule(s);
             }
@@ -2196,8 +2203,8 @@ public final class EvadeHCF extends JavaPlugin implements Listener {
     public List<String> onTabComplete(CommandSender s, Command cmd, String label, String[] a) {
         List<String> opts = switch (cmd.getName().toLowerCase(Locale.ROOT)) {
             case "f" -> a.length == 1 ? List.of("help", "create", "invite", "uninvite", "join", "leave", "kick", "disband", "who", "list",
-                    "claim", "unclaim", "sethome", "home", "stuck", "chat", "promote", "demote", "leader", "rename", "map", "top", "focus", "rally") : null;
-            case "hcf" -> a.length == 1 ? (staff(s) ? List.of("join", "help", "revive", "setdtr", "disband", "reload", "info", "buildspawn", "npcs", "teamsize", "buildevents", "flatten", "cleararms") : List.of("join", "help")) : null;
+                    "claim", "unclaim", "sethome", "home", "stuck", "chat", "promote", "demote", "leader", "rename", "map", "top", "focus", "rally", "menu") : null;
+            case "hcf" -> a.length == 1 ? (staff(s) ? List.of("join", "help", "revive", "setdtr", "disband", "reload", "info", "buildspawn", "npcs", "teamsize", "buildevents", "flatten", "cleararms", "roadmarkers", "oremountain", "endportals") : List.of("join", "help")) : null;
             case "pvp" -> a.length == 1 ? List.of("enable", "time") : null;
             case "sotw" -> a.length == 1 ? List.of("start", "end", "enable") : null;
             case "koth" -> a.length == 1 ? List.of("list", "start", "stop", "create", "delete") : (a.length == 2 ? new ArrayList<>(koth.names()) : null);
@@ -2570,6 +2577,7 @@ public final class EvadeHCF extends JavaPlugin implements Listener {
             case "quests", "quest", "q" -> quests.show(p);
             case "focus" -> extras.focusCommand(p, a);
             case "rally" -> additions.rallyCommand(p, a);
+            case "menu", "gui" -> guide51.teamMenu(p);
             default -> help(p);
         }
     }
@@ -2835,6 +2843,7 @@ public final class EvadeHCF extends JavaPlugin implements Listener {
                 });
             }
             case "buildevents" -> conquest.buildPads(s);
+            case "roadmarkers", "oremountain", "endportals" -> guide51.builds.command(s, a);
             case "teamsize" -> community.setTeamSize(s, a);
             case "selftest" -> new SelfTest(this).run(s);
             case "lag" -> alerts.lag(s);
