@@ -60,6 +60,7 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
         saveDefaultConfig();
         getConfig().options().copyDefaults(true);
         upgradeConfig();
+        upgradeConfig141();
         saveConfig();
         alerts = new Alerts(this);
         checks = new Checks(this);
@@ -248,6 +249,20 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
             if (!c.getBoolean("checks." + k + ".cancel", true)) c.set("checks." + k + ".cancel", true);
         c.set("config-rev", 2);
         getLogger().info("Config moved to 1.4.0 defaults: reach margin 0.2, impossible hits are blocked.");
+    }
+
+    /** 1.4.1: aim and hitbox can't drop hits any more; aim, hitbox and ghost stop freezing (live false alarms Dec 16). */
+    private void upgradeConfig141() {
+        var c = getConfig();
+        if (c.getInt("config-rev", 0) >= 3) return;
+        c.set("checks.aim.cancel", false);
+        c.set("checks.hitbox.cancel", false);
+        if (c.getDouble("checks.aim.cancel-angle", 100) < 100) c.set("checks.aim.cancel-angle", 100);
+        java.util.List<String> ex = new java.util.ArrayList<>(c.getStringList("freeze.except"));
+        for (String k : new String[]{"aim", "hitbox", "ghost", "keepsprint", "kbverify", "velocity"}) if (!ex.contains(k)) ex.add(k);
+        c.set("freeze.except", ex);
+        c.set("config-rev", 3);
+        getLogger().info("Config moved to 1.4.1: aim/hitbox no longer drop hits; aim, hitbox, ghost, keep sprint and velocity alert without freezing.");
     }
 
     /** True if this check should not run for this player right now. */

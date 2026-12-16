@@ -65,6 +65,12 @@ final class Kit implements Listener {
 
     void receive(PacketReceiveEvent e, PData d, long now) {
         var t = e.getPacketType();
+        var cv = e.getUser().getClientVersion();
+        if (cv != null) {
+            d.clientVersion = cv.getReleaseName();
+            d.legacyClient = cv.isOlderThan(com.github.retrooper.packetevents.protocol.player.ClientVersion.V_1_9);
+            d.nativeClient = cv == com.github.retrooper.packetevents.PacketEvents.getAPI().getServerManager().getVersion().toClientVersion();
+        }
         missCooldown(e, d, t);
         postOrder(e, d, t, now);
         if (g.pvp != null) g.pvp.receive(e, d, t);
@@ -79,6 +85,7 @@ final class Kit implements Listener {
             // Only steady sprinting counts (the last two moves alike) and never right after their own knockback.
             if (attack && d.kSprint && d.kKsArm == 0
                     && d.kLastH >= 0.25 && Math.abs(d.kLastH - d.kPrevH) < 0.04 && now - d.kVelPkt > 400_000_000L
+                    && d.nativeClient // 1.4.1: 1.8 clients through ViaRewind kept ~99% (live Dec 16): other physics, not a cheat
                     && g.packetCheck(d, "keepsprint")) d.kKsArm = d.kLastH;
         } else if (t == PacketType.Play.Client.CLICK_WINDOW || t == PacketType.Play.Client.CLOSE_WINDOW) {
             int id = t == PacketType.Play.Client.CLICK_WINDOW ? new WrapperPlayClientClickWindow(e).getWindowId() : new WrapperPlayClientCloseWindow(e).getWindowId();

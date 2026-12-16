@@ -1,6 +1,23 @@
 # Staff, anti-cheat and server tools (Evade Network, Dec 15 2026)
 
-## NEW: EvadeAC 1.4.0 (replaces 1.3.0): stops the hit before it lands
+## NEW: EvadeAC 1.4.1 (replaces 1.4.0): live false alarms fixed
+
+**EvadeAC-1.4.1.jar** replaces EvadeAC-1.4.0.jar. Bot test: tests/evadeac-1.4.1-bot-run.txt.
+
+Live on Dec 16, 02:45-02:57 UTC, 1.4.0 flagged two players who weren't cheating 22 times: vKahls on a 1.8 client and MrCleann69 on 26.1. It froze them 6 times.
+
+| False alarm | Why | 1.4.1 |
+|---|---|---|
+| Aim 11, HitBox 5 | The game aims a hit with the rotation it sends just *after* the click. At the moment of the hit the server still has last tick's aim, so a fast flick in a fight looks 35-54° off | Judged 2 ticks later, using the aim at the hit and the next two. A flick bot that copies this got 5 false alerts on 1.4.0 and 0 on 1.4.1. These checks no longer drop hits (they land before the verdict), and they alert without freezing |
+| Ghost 3 | Same cause: a fighter spinning round swept over the ghost, which was only 0.7-1.0 blocks away | Counts only if the ghost was off screen before, at and after the hit, and at least 1.5 blocks away. Alerts without freezing |
+| Keep Sprint 2 | 1.8 movement through ViaRewind isn't 1.21 movement | Only checked on 1.21.11 clients |
+| Velocity 1 | Same cause, 1.8 knockback | Not checked on 1.8 clients. Movement checks never freeze anyone on another version |
+
+Still blocked on the spot, with no false alarms live: reach past 3.3, kill aura packet order, hits through walls. On first boot, 1.4.1 moves the config once: aim and hitbox `cancel: false`, and freeze.except gets aim, hitbox, ghost, keepsprint, kbverify and velocity.
+
+**Live config after the install:** put freezes back the way John wants (freeze.seconds 5, checks [all], logout kill and the 1-day ban), but keep the six in freeze.except. Set `cancel: true` again only on reach, killaura and wallhit. Take a check off freeze.except only after it has shown zero false alarms live.
+
+## EvadeAC 1.4.0 (replaces 1.3.0): stops the hit before it lands
 
 **EvadeAC-1.4.0.jar** goes in place of EvadeAC-1.3.0.jar (or 1.0.0 on the live server). Config is kept; on first start it moves the old lenient values to the new ones once (reach margin 0.35 to 0.2, hit blocking on). Source: evadeac-1.4.0-source.zip. Bot test: tests/evadeac-1.4.0-bot-run.txt.
 

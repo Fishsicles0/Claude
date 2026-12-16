@@ -306,14 +306,39 @@ final class Ghost extends PacketListenerAbstract {
         PData d = g.data(id);
         if (p == null || d == null) return;
         Location eye = p.getEyeLocation();
-        Vector to = new Vector(gx - eye.getX(), gy + 0.9 - eye.getY(), gz - eye.getZ());
+        Vector from = eye.toVector();
+        Vector dir0 = eye.getDirection();
+        // 1.4.1: judged two ticks later. The game aims with the rotation it sends right AFTER the attack, so the
+        // server's rotation now is a tick old; a fighter spinning round (live Dec 16: 57-70 degrees, 0.7-1.0 blocks)
+        // swept over the ghost. It only counts "behind" if the ghost's box was off-screen before, at and after the hit.
+        Vector[] dirs = {dir0, null, null};
+        Bukkit.getScheduler().runTaskLater(g, () -> {
+            Player p1 = Bukkit.getPlayer(id);
+            if (p1 != null) dirs[1] = p1.getEyeLocation().getDirection();
+        }, 1L);
+        Bukkit.getScheduler().runTaskLater(g, () -> {
+            Player p2 = Bukkit.getPlayer(id);
+            if (p2 == null) return;
+            dirs[2] = p2.getEyeLocation().getDirection();
+            judge(p2, d, gh, gx, gy, gz, from, dirs);
+        }, 2L);
+    }
+
+    private void judge(Player p, PData d, G gh, double gx, double gy, double gz, Vector eyeV, Vector[] dirs) {
+        Vector to = new Vector(gx - eyeV.getX(), gy + 0.9 - eyeV.getY(), gz - eyeV.getZ());
         double dist = to.length();
-        double angle = Math.toDegrees(eye.getDirection().angle(to.normalize()));
+        double angle = 180;
+        boolean onScreen = false;
+        org.bukkit.util.BoundingBox box = new org.bukkit.util.BoundingBox(gx - 0.3, gy, gz - 0.3, gx + 0.3, gy + 1.8, gz + 0.3)
+                .expand(c().getDouble("box-allowance", 0.5)); // the ghost moves with them; their screen shows it a ping late
+        for (Vector dir : dirs) {
+            if (dir == null) continue;
+            angle = Math.min(angle, Math.toDegrees(dir.angle(to.clone().normalize())));
+            if (box.contains(eyeV) || box.rayTrace(eyeV, dir, 7.0) != null) onScreen = true;
+        }
         // A normal client only hits what's under its crosshair. Off to the side = impossible by hand = counts.
-        // Facing it = they (or a rotating aura) turned to it. A person can land one of those by luck right after
-        // a fast turn (the ghost needs a tick to move back behind them), but never a burst: auras hit it ~10 times
-        // a second, because it's usually the closest "player". Bot test: a spinning spam-clicker landed 2 in 25 s.
-        boolean behind = angle >= c().getDouble("min-angle", 45);
+        // Facing it = they (or a rotating aura) turned to it: only a burst counts (auras hit it ~10 times a second).
+        boolean behind = !onScreen && angle >= c().getDouble("min-angle", 45) && dist >= c().getDouble("min-distance", 1.5);
         caught++;
         if (behind) {
             gh.hits++;

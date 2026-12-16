@@ -172,7 +172,7 @@ final class Checks implements Listener {
             d.jrAt = now;
         }
         // knockback from a hit: watch whether they actually move with it
-        if (now - d.attackedAt < 150 && h > 0.2 && !g.skip(p, d, "velocity")) {
+        if (now - d.attackedAt < 150 && h > 0.2 && !d.legacyClient && !g.skip(p, d, "velocity")) {
             Location l = p.getLocation();
             if (d.kbVel == null) {
                 d.kbStartX = l.getX();
@@ -314,6 +314,40 @@ final class Checks implements Listener {
         d.lastDy = dy;
     }
 
+    private void judgeAim(Player a, PData d, Vector eye, java.util.List<Vector> dirs, java.util.List<BoundingBox> boxes, boolean sneak, String vName) {
+        if (boxes.isEmpty()) return;
+        long now = System.currentTimeMillis();
+        double[] eyeY = sneak ? new double[]{0, 0.27, -0.08} : new double[]{0};
+        boolean looked = false, real = false;
+        double angle = 180;
+        for (BoundingBox b : boxes) {
+            for (Vector dir : dirs) {
+                angle = Math.min(angle, Math.toDegrees(dir.angle(b.getCenter().subtract(eye))));
+                for (double oy : eyeY) {
+                    Vector o = eye.clone().add(new Vector(0, oy, 0));
+                    BoundingBox wide = b.clone().expand(0.25);
+                    if (wide.contains(o) || wide.rayTrace(o, dir, 7.0) != null) looked = true;
+                    BoundingBox fair = b.clone().expand(g.getConfig().getDouble("checks.hitbox.allowance", 0.1));
+                    if (fair.contains(o) || fair.rayTrace(o, dir, 7.0) != null) real = true;
+                }
+            }
+        }
+        if (!looked) {
+            if (!g.skip(a, d, "aim") && d.buffer("aim", now) >= g.getConfig().getInt("checks.aim.buffer", 3))
+            {
+                g.alerts.flag(d, "aim", "hit " + vName + " while looking " + Math.round(angle) + "° away (before and after the hit)", 1);
+                d.buffer.put("aim", 0); // one flag per burst, not one per hit
+            }
+        } else if (!real && !g.skip(a, d, "hitbox")) {
+            int b = d.buffer("hitbox", now);
+            if (b >= g.getConfig().getInt("checks.hitbox.buffer", 4))
+            {
+                g.alerts.flag(d, "hitbox", "hit " + vName + " outside their real hitbox " + b + " times in 20 s, before and after the hit (grown hitbox)", 1);
+                d.buffer.put("hitbox", 0);
+            }
+        }
+    }
+
     /** The first rise after ground knockback: a jump's 0.42 means they jumped on the very tick the hit arrived. */
     private void jumpReset(Player p, PData d, long now, double dy) {
         if (now - d.jrAt > 300 + Math.min(300, p.getPing())) {
@@ -438,43 +472,39 @@ final class Checks implements Listener {
             } else g.alerts.debug(d, "&7reach " + f2(best) + " eye " + f2(eye.getX()) + "," + f2(eye.getY()) + "," + f2(eye.getZ()) + " box " + bestBox + " now " + v.getLocation().toVector() + " snaps " + n);
         }
 
-        // ---- aim: hit someone they weren't looking at
-        if (!g.skip(a, d, "aim") && !looked && best > 0.8) {
-            Vector toV = bestBox.getCenter().subtract(eye);
-            double angle = Math.toDegrees(look.angle(toV));
-            int b = d.buffer("aim", now);
-            if (b >= g.getConfig().getInt("checks.aim.buffer", 3))
-                g.alerts.flag(d, "aim", "hit " + v.getName() + " while looking " + Math.round(angle) + "° away", 1);
-            // a wide miss is dropped at once; a narrow one only once it keeps happening (a fast legit flick is one tick behind)
-            if (g.getConfig().getBoolean("checks.aim.cancel", true)
-                    && (angle >= g.getConfig().getDouble("checks.aim.cancel-angle", 25) || b >= 2)) cancel = true;
-        }
-
-        // ---- hitbox: the look ray misses their real box (old and new aim both) but hits a grown one (HitBoxes modules)
-        if (!g.skip(a, d, "hitbox") && looked && best > 0.8) {
-            double grow = g.getConfig().getDouble("checks.hitbox.allowance", 0.1);
-            boolean real = false;
-            double[] eyeY = a.isSneaking() ? new double[]{0, 0.27, -0.08} : new double[]{0};
-            Vector[] dirs = d.prevDir == null ? new Vector[]{look} : new Vector[]{look, d.prevDir};
+        // ---- aim + hitbox. The game aims a hit with the rotation it sends in the movement packet AFTER the attack,
+        // so the server's rotation at this moment is one tick old. A fast flick in a fight turns 30-60 degrees in that
+        // tick (live Dec 16: 11 false Aim and 5 false HitBox on a 1.8 player). So both are judged a moment later, with
+        // the rotation at the hit and the next two as well, and only count when every one of them misses. They can't cancel
+        // the hit any more (it has landed by then), except a hit far behind their back (cancel-angle, off by default).
+        if (best > 0.8 && (!g.skip(a, d, "aim") || !g.skip(a, d, "hitbox"))) {
+            java.util.List<BoundingBox> boxes = new java.util.ArrayList<>();
             int m = 0;
-            outer:
             for (Iterator<PData.Snap> it = vd.history.descendingIterator(); it.hasNext(); ) {
                 PData.Snap s = it.next();
                 if (m >= 3 && s.at() < since) break;
                 m++;
-                if (!s.world().equals(a.getWorld().getName())) continue;
-                BoundingBox b = s.box().clone().expand(0.1 + grow);
-                for (double oy : eyeY) for (Vector dir : dirs) {
-                    Vector o = eye.clone().add(new Vector(0, oy, 0));
-                    if (b.contains(o) || b.rayTrace(o, dir, 7.0) != null) { real = true; break outer; }
-                }
+                if (s.world().equals(a.getWorld().getName())) boxes.add(s.box().clone().expand(0.1));
             }
-            if (!real) {
-                int b = d.buffer("hitbox", now);
-                if (b >= g.getConfig().getInt("checks.hitbox.buffer", 4))
-                    g.alerts.flag(d, "hitbox", "hit " + v.getName() + " outside their real hitbox " + b + " times in 20 s (grown hitbox)", 1);
-                if (b >= 3 && g.getConfig().getBoolean("checks.hitbox.cancel", true)) cancel = true;
-            }
+            Vector[] dirs = {look.clone(), null};
+            boolean sneak = a.isSneaking();
+            String vName = v.getName();
+            Vector eyeAt = eye.clone();
+            if (!looked && g.getConfig().getBoolean("checks.aim.cancel", false)
+                    && Math.toDegrees(look.angle(bestBox.getCenter().subtract(eye))) >= g.getConfig().getDouble("checks.aim.cancel-angle", 100)) cancel = true;
+            java.util.UUID aid = a.getUniqueId();
+            org.bukkit.Bukkit.getScheduler().runTaskLater(g, () -> {
+                Player p1 = org.bukkit.Bukkit.getPlayer(aid);
+                if (p1 != null) dirs[1] = p1.getEyeLocation().getDirection();
+            }, 1L);
+            org.bukkit.Bukkit.getScheduler().runTaskLater(g, () -> {
+                Player p2 = org.bukkit.Bukkit.getPlayer(aid);
+                if (p2 == null) return;
+                java.util.List<Vector> ds = new java.util.ArrayList<>();
+                for (Vector x : dirs) if (x != null) ds.add(x);
+                ds.add(p2.getEyeLocation().getDirection());
+                judgeAim(p2, d, eyeAt, ds, boxes, sneak, vName);
+            }, 2L);
         }
 
         // ---- through walls

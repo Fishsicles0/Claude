@@ -161,6 +161,9 @@ final class PData {
     // 1.3.1 kill aura "post" order (network thread)
     boolean pFlying, pTeleport, pLegacyPending;
     long pLastFly;
+    /** 1.4.1: true once we know the client runs the server version (no ViaVersion/ViaRewind translation). */
+    volatile boolean nativeClient, legacyClient;
+    volatile String clientVersion = "?";
     // W-Tap (network thread) and Auto Pot (main thread)
     long wTick, wAtkTick, wStopTick;
     int wStopDelay;

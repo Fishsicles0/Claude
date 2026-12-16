@@ -1,0 +1,19 @@
+EvadeAC 1.4.1 bot run, Dec 16 2026 ~03:05-03:20 UTC (same rig as 1.4.0: Paper 1.21.11 + packetevents + OCM + ViaVersion/ViaBackwards/ViaRewind)
+Script: tests/evadeac-1.4.1-bot-tests.js. New legit scenarios copy the live false alarms of Dec 16.
+
+LIVE CASE                                   1.4.0                                       1.4.1
+flick  (FlickLegit looks 40-60 deg off, then   5 false Aim alerts, 49 of 50 hits BLOCKED   0 alerts, 49/49 and 50/50 hits land (2 runs)
+        flicks onto the target and clicks in
+        the same tick, like a real fighter)
+spin   (SpinLegit turns away, spins back,      5 false Aim alerts                          0 alerts, all hits land
+        clicks what is under the crosshair)
+1.8 sprint hits / 1.8 knockback (vKahls)       Keep Sprint + Velocity alerts live          skipped for 1.8 clients through ViaRewind
+                                                                                            (bot: mineflayer 1.8 can't reproduce; code path gated)
+Cheat bots after the fix:
+post (1.21)   PostBot 40 attacks -> 0 landed, Kill Aura vl 2-4 + freeze;   LegitHit 40/40, clean
+post18 (1.8)  PostBot8 40 -> 2 landed, Kill Aura + freeze;                 LegitHit8 40/40, clean
+reach         ReachBot 40 -> 0 landed;                                     FairHit 40/40, clean
+aim           NoLookBot flagged (alert only now, hits land);               FairHit 40/40, clean
+hitbox        HitBoxBot flagged (alert only now);                          FairHit 40/40, clean
+keepsprint    KeepSprint flagged (1.21 native client);                     SprintLegit clean
+Config upgrade on boot: "Config moved to 1.4.1: aim/hitbox no longer drop hits; aim, hitbox, ghost, keep sprint and velocity alert without freezing."

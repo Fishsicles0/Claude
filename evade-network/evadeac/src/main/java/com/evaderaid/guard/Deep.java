@@ -210,6 +210,7 @@ final class Deep implements Listener {
     void knockback(PData d, double[] got) {
         Player p = Bukkit.getPlayer(d.id);
         if (p == null || g.skip(p, d, "kbverify")) return;
+        if (d.legacyClient) return; // 1.4.1: 1.8 knockback physics through ViaRewind differ (live false alarm Dec 16)
         long now = System.currentTimeMillis();
         double vx = got[0], vy = got[1], vz = got[2], dx = got[3], dy = got[4], dz = got[5];
         double vh = Math.hypot(vx, vz);
