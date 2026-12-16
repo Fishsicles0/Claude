@@ -1,0 +1,13 @@
+EvadeAC 1.4.5 HCF-style legit soak, Dec 16 2026 ~19:30-20:00 UTC (node soak.js 300 hcf)
+8 fair bots, 4 pairs, own lag proxy each (~30 / 80 / 120 ms on 1.21.11, ~70 ms on 1.8.9 via ViaRewind).
+HCF kit: Speed II (pairs B, C, D), Jump Boost II (pair C, like Bard), ender pearls, golden apples (eat 1.7 s),
+sword blocking (OCM), fishing rods, plus strafing, chasing, jumps, flicks, 7-12 CPS, W-taps, vanilla miss cooldown,
+vanilla sprint-hit slowdown and sprint packets in vanilla order.
+
+Run 1 (1.4.4): Keep Sprint (bot had no sprint-hit slowdown yet: bot fix), Aim Assist lure x1 on a fair bot (C1, 120 ms, Speed II
+opponent ran past the lure; fixed: lure now uses where they SEE players, a ping late, 15 deg margin).
+Run 2: Ghost x3 on fair bots (clicked the ghost where it stood a moment before after a fast turn; fixed: every
+ghost spot of the last ping+250 ms counts as on screen).
+Run 3 (1.4.5): about 3,900 hits, 90 pearls, 100 gapples, 130 blocks, 80 rods -> ZERO alerts of any kind.
+Cheat checks after the fixes: ghost.js Aura 4 + RotAura 3 ghost flags, legit spinner clean; PostBot 0/40 landed; NoLookBot flagged.
+New in alerts: [PROOF] (the game can never do it) vs [CHECK] (a pattern; watch before acting).

@@ -43,6 +43,8 @@ final class Ghost extends PacketListenerAbstract {
         final String name;
         long until;
         volatile double x, y, z;
+        /** 1.4.5: where it stood lately (ms, x, y, z); their screen shows it a ping late. */
+        final java.util.concurrent.ConcurrentLinkedDeque<double[]> trail = new java.util.concurrent.ConcurrentLinkedDeque<>();
         int hits, closeHits;
         final ArrayDeque<Long> facing = new ArrayDeque<>();
         boolean forced; // staff /guard ghost: stays until its time is up, fight or not
@@ -212,14 +214,26 @@ final class Ghost extends PacketListenerAbstract {
         double ang = Math.toDegrees(look.angle(to));
         // how close the crosshair is to any REAL player: following a real enemy past the lure means nothing
         double real = 180;
+        // 1.4.5: where they SEE the real players: their screen shows them a ping late, so every recent position counts
+        // (soak test: a fair bot at 120 ms tracking a Speed II opponent who ran past the lure looked "pulled")
+        long since = now - p.getPing() - 200;
         for (Player o : p.getWorld().getPlayers()) {
             if (o == p || o.getLocation().distanceSquared(eye) > 100) continue;
             Vector t = o.getLocation().add(0, 1.2, 0).toVector().subtract(eye.toVector());
             real = Math.min(real, Math.toDegrees(look.angle(t)));
+            PData od = g.data(o);
+            if (od == null) continue;
+            int n = 0;
+            for (var it = od.history.descendingIterator(); it.hasNext(); ) {
+                PData.Snap sn = it.next();
+                if (n++ >= 3 && sn.at() < since) break;
+                Vector c = sn.box().getCenter().add(new Vector(0, 0.3, 0)).subtract(eye.toVector());
+                real = Math.min(real, Math.toDegrees(look.angle(c)));
+            }
         }
         if (lu.startAngle < 0) lu.startAngle = ang;
         lu.ticks++;
-        if (ang <= c().getDouble("lure-lock-degrees", 8) && ang + 10 < real) lu.towardTicks++; // locked on the lure, not on a person
+        if (ang <= c().getDouble("lure-lock-degrees", 8) && ang + c().getDouble("lure-real-margin", 15) < real) lu.towardTicks++; // locked on the lure, not on a person
         lu.minAngle = Math.min(lu.minAngle, ang);
         if (now < lu.until && !p.isDead()) return;
         lures.remove(p.getUniqueId());
@@ -276,6 +290,9 @@ final class Ghost extends PacketListenerAbstract {
     private void move(Player p, G gh, boolean force) {
         Vector3d at = behind(p);
         if (!force && Math.abs(at.x - gh.x) + Math.abs(at.y - gh.y) + Math.abs(at.z - gh.z) < 0.03) return;
+        long now = System.currentTimeMillis();
+        gh.trail.addLast(new double[]{now, gh.x, gh.y, gh.z});
+        while (gh.trail.size() > 40) gh.trail.pollFirst();
         gh.x = at.x;
         gh.y = at.y;
         gh.z = at.z;
@@ -329,12 +346,22 @@ final class Ghost extends PacketListenerAbstract {
         double dist = to.length();
         double angle = 180;
         boolean onScreen = false;
-        org.bukkit.util.BoundingBox box = new org.bukkit.util.BoundingBox(gx - 0.3, gy, gz - 0.3, gx + 0.3, gy + 1.8, gz + 0.3)
-                .expand(c().getDouble("box-allowance", 0.5)); // the ghost moves with them; their screen shows it a ping late
-        for (Vector dir : dirs) {
-            if (dir == null) continue;
-            angle = Math.min(angle, Math.toDegrees(dir.angle(to.clone().normalize())));
-            if (box.contains(eyeV) || box.rayTrace(eyeV, dir, 7.0) != null) onScreen = true;
+        // every spot the ghost stood on lately counts: their screen shows it a ping late (soak test, 80 ms: a fair
+        // fighter turned fast and clicked the ghost where it had been a moment before)
+        java.util.List<double[]> spots = new java.util.ArrayList<>();
+        spots.add(new double[]{0, gx, gy, gz});
+        long since = System.currentTimeMillis() - p.getPing() - 250;
+        for (double[] t : gh.trail) if (t[0] >= since) spots.add(t);
+        for (double[] sp : spots) {
+            org.bukkit.util.BoundingBox box = new org.bukkit.util.BoundingBox(sp[1] - 0.3, sp[2], sp[3] - 0.3, sp[1] + 0.3, sp[2] + 1.8, sp[3] + 0.3)
+                    .expand(c().getDouble("box-allowance", 0.5));
+            Vector t2 = new Vector(sp[1] - eyeV.getX(), sp[2] + 0.9 - eyeV.getY(), sp[3] - eyeV.getZ());
+            dist = Math.min(dist, t2.length());
+            for (Vector dir : dirs) {
+                if (dir == null) continue;
+                angle = Math.min(angle, Math.toDegrees(dir.angle(t2.clone().normalize())));
+                if (box.contains(eyeV) || box.rayTrace(eyeV, dir, 7.0) != null) onScreen = true;
+            }
         }
         // A normal client only hits what's under its crosshair. Off to the side = impossible by hand = counts.
         // Facing it = they (or a rotating aura) turned to it: only a burst counts (auras hit it ~10 times a second).

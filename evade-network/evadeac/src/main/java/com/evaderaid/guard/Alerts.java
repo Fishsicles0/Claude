@@ -94,8 +94,8 @@ final class Alerts {
         d.lastAlert.put(f.check(), now);
         Player p = Bukkit.getPlayer(f.id());
         String ping = p == null ? "" : " &8| " + p.getPing() + " ms";
-        Component line = c("&c&lGUARD &8» &f" + f.name() + " &7failed &c" + nice(f.check()) + " &8(vl " + (int) Math.floor(f.vl()) + ping + ")")
-                .hoverEvent(HoverEvent.showText(c("&7" + f.detail() + "\n&8" + LocalDateTime.now(ZONE).format(TIME) + " ET\n&7Click for this player's flags")))
+        Component line = c("&c&lGUARD &8» " + tier(f.check()) + " &f" + f.name() + " &7failed &c" + nice(f.check()) + " &8(vl " + (int) Math.floor(f.vl()) + ping + ")")
+                .hoverEvent(HoverEvent.showText(c((PROOF.contains(f.check()) ? "&4PROOF: &7the game can never do this, so it's a cheat" : "&eCHECK: &7a pattern fair players can rarely show too; watch before acting") + "\n&7" + f.detail() + "\n&8" + LocalDateTime.now(ZONE).format(TIME) + " ET\n&7Click for this player's flags")))
                 .clickEvent(ClickEvent.runCommand("/guard info " + f.name()));
         send(withButtons(line, f.name()), Sound.BLOCK_NOTE_BLOCK_BASS);
         discord(f);
@@ -141,12 +141,23 @@ final class Alerts {
         String k = f.id() + "|" + f.check();
         if (now - discordAt.getOrDefault(k, 0L) < g.getConfig().getLong("discord.cooldown-minutes", 5) * 60_000L) return;
         discordAt.put(k, now);
-        String text = ":warning: **" + f.name() + "** failed **" + nice(f.check()) + "** (vl " + (int) f.vl() + "): " + f.detail();
+        String text = (PROOF.contains(f.check()) ? ":red_circle: PROOF " : ":yellow_circle: CHECK ") + "**" + f.name() + "** failed **" + nice(f.check()) + "** (vl " + (int) f.vl() + "): " + f.detail();
         try {
             DiscordHook.send(ch, text);
         } catch (Throwable ignored) {
             // DiscordSRV missing or its bot is offline: alerts in game still work
         }
+    }
+
+    /**
+     * 1.4.5: checks that look for something the real game can never send. A PROOF alert is a cheat; a CHECK alert
+     * is a pattern that a fair player can rarely show too, so staff should watch before acting.
+     */
+    static final java.util.Set<String> PROOF = java.util.Set.of("killaura", "superkb", "misscooldown", "reach", "wallhit",
+            "nuker", "noclose", "baitore", "placewhiledig");
+
+    static String tier(String check) {
+        return PROOF.contains(check) ? "&4[PROOF]" : "&e[CHECK]";
     }
 
     static String nice(String check) {

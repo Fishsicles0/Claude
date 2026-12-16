@@ -1,6 +1,14 @@
 # Staff, anti-cheat and server tools (Evade Network, Dec 15 2026)
 
-## NEW: EvadeAC 1.4.4 (same as 1.4.3 with a safer default)
+## NEW: EvadeAC 1.4.5 (replaces 1.4.3/1.4.4): fewer false alarms in HCF fights, proof vs suspicion
+
+**EvadeAC-1.4.5.jar** replaces 1.4.3 and 1.4.4. Config is unchanged; live stays alert-only. Test log: tests/evadeac-1.4.5-hcf-soak-run.txt.
+- **Every staff alert is now tagged.** [PROOF] marks something the game can never send: kill aura packet order, Super KB, no miss cooldown, reach, wall hits, nuker, no close, bait ore, place while dig. [CHECK] marks a pattern a fair player can rarely show, so watch before acting. Discord alerts carry the same tag.
+- **Aim Assist lure:** now uses where the player sees their opponents, a ping late. Before, a fair player chasing a Speed II opponent past the lure could count as "pulled".
+- **Ghost:** every spot the ghost stood on in the last ping + 250 ms counts as on screen. Before, a fair fighter turning fast could click the ghost where it had been a moment earlier. Kill aura bots are still caught.
+- **HCF soak:** 8 fair bots with Speed II, Jump Boost, pearls, gapples, sword blocking and rods, at 30-150 ms on 1.21 and 1.8, about 3,900 hits. **Zero alerts.**
+
+## EvadeAC 1.4.4 (same as 1.4.3 with a safer default)
 
 New checks now ship with `cancel: false`, so an upgrade never turns hit blocking on by itself. In 1.4.3, Super KB shipped with cancel true; the live server already set it to false by hand. Installing 1.4.4 is optional; live behaves the same.
 
