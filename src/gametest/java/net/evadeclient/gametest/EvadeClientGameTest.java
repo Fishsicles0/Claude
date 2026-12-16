@@ -170,6 +170,7 @@ public class EvadeClientGameTest implements FabricClientGameTest {
             if (Boolean.getBoolean("evade.pvppackonly")) { PvpPackTest.run(ctx, sp); return; } // only PvP Essentials (with shots)
             if (Boolean.getBoolean("evade.cosmeticsonly")) { CosmeticsTest.run(ctx, sp); return; } // only the cosmetics checks (with shots)
             if (Boolean.getBoolean("evade.guiplusonly")) { GuiPlusTest.run(ctx, sp); return; } // only the Dec 2026 GUI rounds (with shots)
+            if (Boolean.getBoolean("evade.fastercraftonly")) { FasterCraftTest.run(ctx, sp); return; } // only Faster Craft (with shots)
             if (Boolean.getBoolean("evade.newmodsonly")) { NewModsTest.run(ctx, sp); return; } // only the Dec 2026 new mods (with shots)
             if (Boolean.getBoolean("evade.snowonly")) { // the printer's snow/pickle/candle stacking only
                 sp.getServer().runCommand("fill 4 -61 4 60 -61 60 grass_block");
@@ -200,6 +201,7 @@ public class EvadeClientGameTest implements FabricClientGameTest {
             ModCompatTest.run(ctx, sp);
             TechQolTest.run(ctx, sp);
             NewModsTest.run(ctx, sp);
+            FasterCraftTest.run(ctx, sp);
             ReviewFixesV27Test.run(ctx, sp);
             ModFileSafetyTest.run(ctx, sp);
             EvadeShadersTest.run(ctx, sp);
@@ -1246,6 +1248,7 @@ public class EvadeClientGameTest implements FabricClientGameTest {
                         || el instanceof net.evadeclient.module.hud.LookInfoHud // only shows with a block or mob in reach
                         || el instanceof net.evadeclient.module.hud.SchematicMaterialsHud // only shows with a schematic loaded
                         || el instanceof net.evadeclient.module.hud.PrinterHud // only shows with a schematic and the printer set up
+                        || el instanceof net.evadeclient.module.hud.GhostBlockHud // only shows looking at an unbuilt schematic block
                         || el instanceof net.evadeclient.module.hud.MountHud // only shows on or looking at a mount
                         || el instanceof net.evadeclient.module.hud.NowPlayingHud // only shows while music plays (Windows)
                         || el.getName().equals(profiler)) continue;

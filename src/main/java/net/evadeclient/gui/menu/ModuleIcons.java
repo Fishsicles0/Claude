@@ -69,6 +69,7 @@ public final class ModuleIcons {
         put("hub:gauge", "Performance", "Server TPS", "Speed");
         put("hub:lock", "Placement Lock");
         put("hub:highlight", "Inventory Search");
+        put("hub:grid", "Faster Craft");
         put("reset", "Snaplook", "Auto Reconnect");
         put("hub:speaker", "Sound Tweaks");
         put("hub:clock", "Time Changer", "Clock");
@@ -86,7 +87,8 @@ public final class ModuleIcons {
         put("hub:badge", "Evade Icons");
         put("friends", "Friends");
         put("hub:ping", "Party Ping");
-        put("schematic", "Schematics", "Schematic Materials", "WorldEdit Selection");
+        put("schematic", "Schematics", "Schematic Materials", "WorldEdit Selection", "Schematic Block Info");
+        put("hub:layers", "Printer HUD");
         put("camera", "Screenshot Tools");
         put("hub:broadcast", "Streamer Mode");
         put("hub:home", "Title Screen");

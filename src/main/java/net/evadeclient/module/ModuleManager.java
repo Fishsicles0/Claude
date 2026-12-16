@@ -81,6 +81,7 @@ public class ModuleManager {
         register(new Freelook());
         register(new PlacementLock());
         register(new net.evadeclient.module.mods.InventorySearch());
+        register(new net.evadeclient.module.mods.FasterCraft());
         register(new BreakGuard());
         register(new Crosshair());
         register(new NoHurtCam());
