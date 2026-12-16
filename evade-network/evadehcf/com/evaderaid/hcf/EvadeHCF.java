@@ -45,6 +45,8 @@ public final class EvadeHCF extends JavaPlugin implements Listener {
     String worldName;
     DimensionSites dimSites;
     TeamBuffs teamBuffs;
+    EndOutpost outpost;
+    FarmBoost farmBoost;
     int spawnRadius, warzoneRadius, borderRadius, roster, online, minSide, maxSide, maxClaims, buffer, claimMax;
     double dtrCap, dtrLoss, dtrRegen, dtrBase, dtrPer;
     int gappleSec, godAppleSec;
@@ -277,6 +279,9 @@ public final class EvadeHCF extends JavaPlugin implements Listener {
         netherMap = new NetherMap(this); // the downloaded HCF Nether map: spawners, return portal, roads
         getServer().getPluginManager().registerEvents(netherMap, this);
         teamBuffs = new TeamBuffs(this); // 1.60.0: team-wide timed effects (End KOTH Speed III)
+        outpost = new EndOutpost(this); // 1.60.4: the End square is a points + shards outpost
+        farmBoost = new FarmBoost(this); // 1.60.4: the Nether KOTH's farming prize
+        getServer().getPluginManager().registerEvents(farmBoost, this);
         Bukkit.getScheduler().runTaskLater(this, () -> {
             if (!Bukkit.getPluginManager().isPluginEnabled("DiscordSRV")) return;
             try {
@@ -1140,6 +1145,8 @@ public final class EvadeHCF extends JavaPlugin implements Listener {
         if (pe != null && pe > System.currentTimeMillis()) parts.add("&e&lPearl &f" + ((pe - System.currentTimeMillis()) / 1000 + 1) + "s");
         String tb = teamBuffs == null ? null : teamBuffs.hud(p);
         if (tb != null) parts.add(tb);
+        String fb = farmBoost == null ? null : farmBoost.hud(p);
+        if (fb != null) parts.add(fb);
         if (hasPvpTimer(p)) parts.add("&a&lPvP Timer &f" + time(pvpTimer.get(p.getUniqueId())));
         // each event shows only to the players taking part in it
         String k = koth.hud();
@@ -2082,6 +2089,7 @@ public final class EvadeHCF extends JavaPlugin implements Listener {
             case "review", "fightreview" -> fightLog.review(s, a);
             case "hall", "seasons", "halloffame" -> hall.command(s, a);
             case "koth" -> koth.command(s, a);
+            case "outpost" -> outpost.info(s);
             case "conquest" -> conquest.command(s, a);
             case "tournament" -> tournament.command(s, a);
             case "lives" -> extras.livesCommand(s, a);

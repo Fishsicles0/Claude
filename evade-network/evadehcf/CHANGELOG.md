@@ -1,5 +1,10 @@
 # EvadeHCF changelog (player-facing; posted in #changelog by version)
 
+## 1.60.5 | End Outpost and Nether farm boost
+- The End is about points and shards: the KOTH square in the End is now the End Outpost. Stand in it alone with your team for 60 seconds to take it (+3 faction points). While you hold it, every 5 minutes your team gets +1 faction point and each member in the End gets 2 shards. Another team in the square pauses the capture. /outpost shows who holds it.
+- The Nether is about grinding: winning the Nether KOTH gives your whole team a 60-minute Farm Boost: +25% drops and XP from spawner mobs and +25% nether wart. KOTH points still count.
+- The End KOTH area is rebuilt bigger: a walled plaza with four gates, a pillared pavilion, a beacon and a raised 9x9 cap square.
+
 ## 1.60.4 | Nether exit gates
 - Two decorated walk-in exit gates far out in the Nether: off the east road (x 433, z 50) and off the west road (x -497, z -50). Walk in to go back to the HCF spawn; not while combat-tagged. /spawn still works too.
 

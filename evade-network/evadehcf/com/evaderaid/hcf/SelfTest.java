@@ -264,11 +264,19 @@ final class SelfTest {
             check("End map: the rest of the End is no-build warzone", hcf.inWarzone(new Location(ew, 0, 60, 20)) && hcf.inWarzone(new Location(ew, 131, 56, 76)) && !hcf.inSafezone(new Location(ew, 131, 56, 76)), "zones wrong");
             Koth.Zone ez = null;
             for (Koth.Zone z : hcf.koth.allZones()) if (z.name().equalsIgnoreCase("End")) ez = z;
-            check("End map: the End KOTH is the ring on the east island", ez != null && ez.world().equals(ew.getName()) && ez.in(new Location(ew, 131, 56, 76)), String.valueOf(ez));
-            check("End map: the End KOTH caps in 5 minutes and gives the team Speed III for 20 minutes",
-                    hcf.getConfig().getInt("koth.zones.end.cap-minutes") == 5 && "speed".equals(hcf.getConfig().getString("koth.zones.end.team-effect.effect"))
-                            && hcf.getConfig().getInt("koth.zones.end.team-effect.level") == 3 && hcf.getConfig().getInt("koth.zones.end.team-effect.minutes") == 20
-                            && TeamBuffs.effect("speed") != null, "config");
+            if (hcf.outpost != null && hcf.outpost.on()) { // 1.60.4: the End square is the End Outpost, not a KOTH
+                Koth.Zone oz = hcf.outpost.zone();
+                check("End map: the End Outpost is the raised cap square in the pavilion", oz != null && oz.world().equals(ew.getName()) && oz.in(new Location(ew, 131, 58, 76)), String.valueOf(oz));
+                check("End map: the End is out of the KOTH rotation while the outpost is on", ez == null, String.valueOf(ez));
+                check("End map: the End Outpost pays points and shards (not overpowered)",
+                        hcf.getConfig().getInt("end-outpost.capture-seconds") > 0 && hcf.getConfig().getInt("end-outpost.pay-every-minutes") > 0
+                                && hcf.getConfig().getInt("end-outpost.points-per-pay") <= 5 && hcf.getConfig().getInt("end-outpost.shards-per-pay") <= 10, "config");
+            } else {
+                check("End map: the End KOTH is the ring on the east island", ez != null && ez.world().equals(ew.getName()) && ez.in(new Location(ew, 131, 56, 76)), String.valueOf(ez));
+            }
+            check("End map: the Nether KOTH gives a Farm Boost instead of loot",
+                    hcf.getConfig().isConfigurationSection("koth.zones.nether.farm-boost") && hcf.getConfig().getInt("koth.zones.nether.farm-boost.minutes") > 0
+                            && hcf.getConfig().getDouble("koth.zones.nether.farm-boost.drops") <= 1.0, "config");
             int[] ex = {-10, 55, 122, -8, 55, 124};
             int portals = 0;
             for (int x = ex[0]; x <= ex[3]; x++) for (int z = ex[2]; z <= ex[5]; z++) if (ew.getBlockAt(x, ex[1], z).getType() == Material.END_PORTAL) portals++;

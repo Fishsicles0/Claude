@@ -259,6 +259,10 @@ final class Koth implements Listener {
         // 1.60.0: koth.zones.<name>.standard-rewards: false = no keys, shards or life roll (points still count);
         // koth.zones.<name>.team-effect = a timed effect for the whole winning team (End KOTH: Speed III, 20 min)
         hcf.extras.kothWin(p, active.name(), hcf.getConfig().getBoolean(zb + "standard-rewards", true));
+        // 1.60.4: koth.zones.<name>.farm-boost = the Nether KOTH's farming prize for the whole team (FarmBoost.java)
+        if (hcf.farmBoost != null && hcf.getConfig().isConfigurationSection(zb + "farm-boost"))
+            hcf.farmBoost.give(p, hcf.getConfig().getInt(zb + "farm-boost.minutes", 60), hcf.getConfig().getDouble(zb + "farm-boost.drops", 0.25),
+                    hcf.getConfig().getDouble(zb + "farm-boost.xp", 0.25), hcf.getConfig().getDouble(zb + "farm-boost.wart", 0.25), active.name() + " KOTH");
         if (hcf.teamBuffs != null && hcf.getConfig().isConfigurationSection(zb + "team-effect")) {
             var ef = TeamBuffs.effect(hcf.getConfig().getString(zb + "team-effect.effect", "speed"));
             if (ef != null) hcf.teamBuffs.give(p, ef, hcf.getConfig().getInt(zb + "team-effect.level", 3), hcf.getConfig().getInt(zb + "team-effect.minutes", 20), active.name() + " KOTH");

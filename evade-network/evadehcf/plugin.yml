@@ -1,5 +1,5 @@
 name: EvadeHCF
-version: 1.60.4
+version: 1.60.5
 main: com.evaderaid.hcf.EvadeHCF
 api-version: '1.21'
 description: Evade Network Hardcore Factions core
@@ -94,6 +94,9 @@ commands:
   sotw:
     description: Start of the world timer
     usage: /sotw start [minutes]
+  outpost:
+    description: Who holds the End Outpost and what it pays
+    usage: /outpost
   koth:
     description: King of the Hill
     usage: /koth list

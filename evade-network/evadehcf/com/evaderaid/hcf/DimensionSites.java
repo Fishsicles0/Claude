@@ -49,7 +49,12 @@ final class DimensionSites implements Listener {
         var d = c.getDefaults();
         if (d == null) return;
         boolean add = false;
-        for (String path : new String[]{"end-map", "koth.zones.end"})
+        // 1.60.4: the bigger End KOTH build moves the cap square onto its raised 9x9 platform
+        if ("128 55 73 134 62 79".equals(c.getString("end-map.koth", "").trim())) {
+            c.set("end-map.koth", d.getString("end-map.koth"));
+            add = true;
+        }
+        for (String path : new String[]{"end-map", "koth.zones.end", "koth.zones.nether", "end-outpost"})
             if (!c.contains(path, true) && d.isConfigurationSection(path)) {
                 for (String k : d.getConfigurationSection(path).getKeys(true))
                     if (!d.isConfigurationSection(path + "." + k)) c.set(path + "." + k, d.get(path + "." + k));
@@ -57,7 +62,7 @@ final class DimensionSites implements Listener {
             }
         if (add) {
             hcf.saveConfig();
-            hcf.getLogger().info("config.yml: added the End map (end-map) and End KOTH (koth.zones.end) settings.");
+            hcf.getLogger().info("config.yml: added missing End map, End Outpost and End/Nether KOTH settings (end-map, end-outpost, koth.zones.end, koth.zones.nether).");
         }
     }
 
@@ -87,8 +92,8 @@ final class DimensionSites implements Listener {
                 setupEndMap(en);
                 Location ar = arrival();
                 log.append(" End map: arrival ").append(ar == null ? "?" : ar.getBlockX() + " " + ar.getBlockY() + " " + ar.getBlockZ())
-                        .append(", exit pool ").append(data.getInt("endmap.exit-blocks", 0)).append(" portal blocks, KOTH End ")
-                        .append(hcf.koth.has("End") ? "ok" : "missing").append(", ").append(spawnerCount(en)).append(" spawners loaded.");
+                        .append(", exit pool ").append(data.getInt("endmap.exit-blocks", 0)).append(" portal blocks, ")
+                        .append(hcf.getConfig().getBoolean("end-outpost.enabled") ? "End Outpost on (not a KOTH)" : "KOTH End " + (hcf.koth.has("End") ? "ok" : "missing")).append(", ").append(spawnerCount(en)).append(" spawners loaded.");
             } else if (en != null) {
                 noDragon();
                 var b = en.getEnderDragonBattle();
@@ -284,7 +289,8 @@ final class DimensionSites implements Listener {
             Koth.Zone z = new Koth.Zone("End", w.getName(), Math.min(k[0], k[3]), Math.min(k[1], k[4]), Math.min(k[2], k[5]),
                     Math.max(k[0], k[3]), Math.max(k[1], k[4]), Math.max(k[2], k[5]));
             hcf.koth.removeZone("End");
-            hcf.koth.addZone(z);
+            // 1.60.4: with end-outpost on, the square is the End Outpost (EndOutpost.java), not a KOTH in the rotation
+            if (!hcf.getConfig().getBoolean("end-outpost.enabled")) hcf.koth.addZone(z);
             hcf.save();
         }
         save();
