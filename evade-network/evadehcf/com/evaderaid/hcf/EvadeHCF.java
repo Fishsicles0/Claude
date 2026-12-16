@@ -270,6 +270,10 @@ public final class EvadeHCF extends JavaPlugin implements Listener {
         spawnPortals = new SpawnPortals(this); // the walk-in Nether and End gates on the HCF plaza
         getServer().getPluginManager().registerEvents(spawnPortals, this);
         Bukkit.getScheduler().runTaskTimer(this, spawnPortals::tick, 60L, 2L);
+        netherExits = new NetherExits(this); // 1.60.4: the two walk-in exit gates far out on the east and west Nether roads
+        getServer().getPluginManager().registerEvents(netherExits, this);
+        Bukkit.getScheduler().runTaskTimer(this, netherExits::tick, 64L, 2L);
+        Bukkit.getScheduler().runTaskLater(this, () -> netherExits.place(netherExits.nether()), 400L);
         netherMap = new NetherMap(this); // the downloaded HCF Nether map: spawners, return portal, roads
         getServer().getPluginManager().registerEvents(netherMap, this);
         teamBuffs = new TeamBuffs(this); // 1.60.0: team-wide timed effects (End KOTH Speed III)
@@ -771,6 +775,7 @@ public final class EvadeHCF extends JavaPlugin implements Listener {
     }
 
     SpawnPortals spawnPortals;
+    NetherExits netherExits;
     NetherMap netherMap;
     NetherWarts netherWarts;
     NetherOutposts netherOutposts;

@@ -402,6 +402,7 @@ final class SpawnDistricts implements Listener {
         }
         plazaDecor(w, used);
         if (hcf.spawnPortals != null) hcf.spawnPortals.place(w); // the walk-in Nether and End gates
+        if (hcf.netherExits != null) hcf.netherExits.place(hcf.netherExits.nether()); // the two Nether exit gates
         buildParkour(null);
         buildArena(null);
         gateDecor(w);

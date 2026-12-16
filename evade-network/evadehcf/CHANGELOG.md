@@ -1,5 +1,8 @@
 # EvadeHCF changelog (player-facing; posted in #changelog by version)
 
+## 1.60.4 | Nether exit gates
+- Two decorated walk-in exit gates far out in the Nether: off the east road (x 433, z 50) and off the west road (x -497, z -50). Walk in to go back to the HCF spawn; not while combat-tagged. /spawn still works too.
+
 ## 1.60.3 | Combat wall on every spawn
 - The red combat-tag wall now follows the real safezone edge in every world: the overworld spawn, the Nether spawn hall and the End arrival platform.
 
