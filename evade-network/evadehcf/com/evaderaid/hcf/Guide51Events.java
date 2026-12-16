@@ -665,13 +665,36 @@ final class Guide51Events implements Listener {
         return new Location(w, x, y, z);
     }
 
+    /** Why the Totem can't go up here (null = fine): it needs open warzone or wilderness, never spawn, a road, a claim or a build. */
+    String totemProblem(Location at) {
+        if (at == null || !hcf.overworld(at)) return "The Totem goes on the HCF overworld map.";
+        int x0 = at.getBlockX(), z0 = at.getBlockZ();
+        if (hcf.inSafezone(at) || Math.abs(x0) <= 20 || Math.abs(z0) <= 20) return "The Totem spot is in spawn or on a main road.";
+        for (int dx = -4; dx <= 4; dx++)
+            for (int dz = -4; dz <= 4; dz++) {
+                if (hcf.shaper != null && hcf.shaper.onRoad(x0 + dx, z0 + dz)) return "The Totem spot touches a road.";
+                Team t = hcf.claimAt(x0 + dx, z0 + dz);
+                if (t != null) return "The Totem spot is on " + t.name + "'s claim.";
+            }
+        World w = at.getWorld();
+        int gy = w.getHighestBlockYAt(x0, z0, HeightMap.MOTION_BLOCKING_NO_LEAVES);
+        for (int dx = -3; dx <= 3; dx++)
+            for (int dz = -3; dz <= 3; dz++)
+                for (int y = gy - 1; y <= gy + 6; y++) {
+                    Block b = w.getBlockAt(x0 + dx, y, z0 + dz);
+                    if (b.getState() instanceof org.bukkit.block.TileState || b.getType() == Material.SPAWNER) return "The Totem spot has a build on it (" + b.getType().name().toLowerCase(Locale.ROOT) + " at " + b.getX() + " " + b.getY() + " " + b.getZ() + ").";
+                }
+        return null;
+    }
+
     String startTotem(boolean mini) {
         if (!totem.isEmpty()) return "A Totem is already up.";
         Location at = totemSpot();
         if (at == null) return "guide51.totem.at isn't a valid \"x z\".";
         World w = at.getWorld();
         int x0 = at.getBlockX(), z0 = at.getBlockZ(), gy = at.getBlockY();
-        if (hcf.inSafezone(at) || Math.abs(x0) <= 20 || Math.abs(z0) <= 20) return "The Totem spot is in spawn or on a road: move it with /hcf totem here.";
+        String bad = totemProblem(at);
+        if (bad != null) return bad + " Move it with /hcf totem here.";
         int side = mini ? 2 : 3, high = mini ? 3 : 4, half = side / 2;
         totemMini = mini;
         totemBreaks.clear();

@@ -1,5 +1,9 @@
 # EvadeHCF changelog (player-facing; posted in #changelog by version)
 
+## 1.62.1 | Fixes
+- The Totem never goes up on a faction's claim, a road or a build.
+- Glowstone Mountain picks bare Nether away from builds, and staff can place it by hand.
+
 ## 1.62.0 | End of the World and more
 - End of the World now has a real finale: the border closes in toward spawn, then a capzone opens at the middle of spawn. Hold it for 30 minutes to win the map.
 - New events: Totem and Mini Totem. Every block breaks in one hit, and the team that breaks the last block wins.

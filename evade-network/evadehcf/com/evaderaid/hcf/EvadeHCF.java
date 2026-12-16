@@ -2883,6 +2883,11 @@ public final class EvadeHCF extends JavaPlugin implements Listener {
                     msg(p, "Totem spot: &f" + getConfig().getString("guide51.totem.at", "150 -150") + "&7. &f/hcf totem here &7moves it to where you stand. Start: &f/events start totem|minitotem");
                     break;
                 }
+                String why = guide51 != null && guide51.events != null ? guide51.events.totemProblem(p.getLocation()) : null;
+                if (why != null) {
+                    bad(p, why);
+                    break;
+                }
                 getConfig().set("guide51.totem.at", p.getLocation().getBlockX() + " " + p.getLocation().getBlockZ());
                 saveConfig();
                 msg(p, "The Totem will go up at &f" + p.getLocation().getBlockX() + ", " + p.getLocation().getBlockZ() + "&7.");

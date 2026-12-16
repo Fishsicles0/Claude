@@ -496,13 +496,69 @@ final class SelfTest {
                     "warzone " + hcf.warzoneRadius + " vs spawn " + hcf.getConfig().getInt("spawn-radius", 102));
         } else check("extra events started", false, "not started");
 
+        // ---- 1.62.0: the re-audit items
+        if (hcf.guide51 != null && hcf.guide51.plus != null) {
+            Guide51Plus gp = hcf.guide51.plus;
+            check("PvP timer is 1 hour or more", hcf.pvpTimerMin >= 60, "pvp-timer-minutes " + hcf.pvpTimerMin);
+            int po = gp.debuffMax(org.bukkit.potion.PotionEffectType.POISON), sl = gp.debuffMax(org.bukkit.potion.PotionEffectType.SLOWNESS),
+                    we = gp.debuffMax(org.bukkit.potion.PotionEffectType.WEAKNESS);
+            check("debuff caps set (poison/slowness/weakness)", po >= 0 && po <= 30 && sl >= 0 && sl <= 60 && we >= 0 && we <= 90, po + "/" + sl + "/" + we + " s");
+            ItemStack strong = new ItemStack(Material.SPLASH_POTION);
+            if (strong.getItemMeta() instanceof org.bukkit.inventory.meta.PotionMeta pm) {
+                pm.setBasePotionType(org.bukkit.potion.PotionType.STRONG_POISON);
+                strong.setItemMeta(pm);
+            }
+            check("brewing knows Poison II is too strong", Guide51Plus.strongDebuff(strong), null);
+            List<String> bl = hcf.getConfig().getStringList("guide51.piglin.blocked");
+            String badBl = null;
+            for (String b : bl) {
+                String[] q = b.split(":");
+                if (Material.matchMaterial(q[0]) == null) badBl = b;
+                else if (q.length > 1) try {
+                    org.bukkit.potion.PotionType.valueOf(q[1].toUpperCase(Locale.ROOT));
+                } catch (Exception ex) {
+                    badBl = b;
+                }
+            }
+            check("piglin blocked list reads", badBl == null, "unknown: " + badBl);
+            int[] z = gp.zone();
+            check("EOTW capzone reads", z[3] - z[0] >= 2 && z[5] - z[2] >= 2 && z[4] > z[1], Arrays.toString(z));
+            int br = hcf.getConfig().getInt("guide51.eotw-finale.border-radius", 150);
+            check("EOTW border ends outside the capzone", br > Math.max(Math.max(Math.abs(z[0]), Math.abs(z[3])), Math.max(Math.abs(z[2]), Math.abs(z[5]))) + 10, "radius " + br);
+        } else check("1.62.0 extras started", false, "Guide51Plus not running");
+        if (hcf.guide51 != null && hcf.guide51.events != null) {
+            Location ts = hcf.guide51.events.totemSpot();
+            String why = ts == null ? "guide51.totem.at doesn't read" : hcf.guide51.events.totemProblem(ts);
+            check("Totem spot is clear", why == null, why);
+            for (String t : hcf.getConfig().getStringList("guide51.totem.times"))
+                tryCheck("Totem time " + t + " reads", () -> minutes(t));
+        }
+        if (hcf.hcfLayouts != null) {
+            for (String k : HcfLayouts.KITS) {
+                List<ItemStack> it = HcfLayouts.items(k);
+                check("kit layout " + k + " has items", it != null && !it.isEmpty() && it.size() <= 36, it == null ? "null" : it.size() + " items");
+            }
+        } else check("kit layouts started", false, "not started");
+        if (hcf.storePerks != null) {
+            String miss = null;
+            for (var en : StorePerks.HUE.entrySet()) if (Ranks.HUES.stream().noneMatch(h -> h.id().equals(en.getValue()))) miss = en.getKey();
+            for (var en : StorePerks.TRAIL.entrySet()) if (Ranks.TRAILS.stream().noneMatch(h -> h.id().equals(en.getValue()))) miss = en.getKey();
+            for (var en : StorePerks.KILL.entrySet()) if (Ranks.KILLS.stream().noneMatch(h -> h.id().equals(en.getValue()))) miss = en.getKey();
+            for (var b : StorePerks.BUNDLES.values()) for (String id : b) if (!StorePerks.known(id) || StorePerks.BUNDLES.containsKey(id)) miss = id;
+            check("every store cosmetic exists in /rank", miss == null, "missing: " + miss);
+            String url = hcf.getConfig().getString("guide51.store.url", ""), tok = hcf.getConfig().getString("guide51.store.token", "");
+            check("store delivery set up fully or not at all", url.isBlank() == tok.isBlank(), "url and token must both be set");
+            check("store url is https", url.isBlank() || url.startsWith("https://"), url);
+        } else check("store perks started", false, "not started");
+        if (hcf.builds != null) check("Glowstone Mountain has spots", hcf.builds.glowSpotCount() > 0, "run /hcf glowstone build on the live map");
+
         // ---- every command runs without crashing (no-argument / status form)
         String[][] cmds = {{"hcf"}, {"f"}, {"f", "top"}, {"f", "list"}, {"schedule"}, {"koth"}, {"koth", "list"}, {"conquest"}, {"tournament"}, {"citadel"},
                 {"citadel", "status"}, {"stairway"}, {"dtc"}, {"poll"}, {"vote"}, {"store"}, {"keys"}, {"missions"}, {"stats", "Jxmp"}, {"patchnotes"},
                 {"eotw"}, {"lives"}, {"sotw"}, {"pvp"}, {"shards"}, {"reports"}, {"appeals"}, {"lastdeaths"}, {"restore"}, {"freeze"}, {"daily"},
                 {"class"}, {"blackmarket"}, {"bugreport"}, {"report"}, {"appeal"}, {"guide"}, {"starterkit"}, {"logout"}, {"shop"},
                 {"friend"}, {"bugs"}, {"hall"}, {"review"}, {"review", "Jxmp"}, {"f", "raidlog"}, {"f", "raidlog", "Evade"}, {"lff"}, {"lff", "list"}, {"firststeps"}, {"collector"}, {"kitpvp", "season"},
-                {"recap"}, {"recap", "top"}, {"refer"}, {"schedule", "players"}};
+                {"recap"}, {"recap", "top"}, {"refer"}, {"schedule", "players"}, {"perks"}, {"nick"}, {"hcf", "eotwfinale"}, {"hcf", "totem"}, {"hcf", "store"}};
         CommandSender console = Bukkit.getConsoleSender();
         for (String[] cmd : cmds) {
             String line = String.join(" ", cmd);

@@ -26,6 +26,7 @@ final class WorldBuilds implements org.bukkit.event.Listener {
     private final EvadeHCF hcf;
     final Log towers, fires, glow, grind, ring;
     private final List<String> glowSpots = new ArrayList<>();
+    private final Set<String> glowSet = new HashSet<>();
     private String glowAt = "";
     private final File glowFile;
     private static final Random RND = new Random();
@@ -423,7 +424,24 @@ final class WorldBuilds implements org.bukkit.event.Listener {
         return Integer.MIN_VALUE;
     }
 
-    void buildGlow(CommandSender s) {
+    private static final Set<Material> NETHER_NATURAL = EnumSet.of(Material.NETHERRACK, Material.SOUL_SAND, Material.SOUL_SOIL, Material.BASALT,
+            Material.SMOOTH_BASALT, Material.BLACKSTONE, Material.MAGMA_BLOCK, Material.GLOWSTONE, Material.NETHER_QUARTZ_ORE, Material.NETHER_GOLD_ORE,
+            Material.GRAVEL, Material.LAVA, Material.FIRE, Material.SOUL_FIRE, Material.CRIMSON_NYLIUM, Material.WARPED_NYLIUM, Material.CRIMSON_FUNGUS,
+            Material.WARPED_FUNGUS, Material.CRIMSON_ROOTS, Material.WARPED_ROOTS, Material.NETHER_SPROUTS, Material.WEEPING_VINES,
+            Material.WEEPING_VINES_PLANT, Material.TWISTING_VINES, Material.TWISTING_VINES_PLANT, Material.SHROOMLIGHT, Material.NETHER_WART_BLOCK,
+            Material.WARPED_WART_BLOCK, Material.CRIMSON_STEM, Material.WARPED_STEM, Material.BONE_BLOCK, Material.ANCIENT_DEBRIS, Material.BEDROCK,
+            Material.BROWN_MUSHROOM, Material.RED_MUSHROOM, Material.AIR, Material.CAVE_AIR, Material.VOID_AIR);
+
+    /** True if anything someone built (decor, paths, structures) is within r blocks: the mountain must only go on bare Nether. */
+    private static boolean builtNear(World w, int x, int y, int z, int r) {
+        for (int dx = -r; dx <= r; dx += 2)
+            for (int dz = -r; dz <= r; dz += 2)
+                for (int yy = y - 3; yy <= y + 16; yy++)
+                    if (!NETHER_NATURAL.contains(w.getBlockAt(x + dx, yy, z + dz).getType())) return true;
+        return false;
+    }
+
+    void buildGlow(CommandSender s, boolean here) {
         if (!glow.before.isEmpty()) {
             EvadeHCF.bad(s, "Glowstone Mountain is already in at " + glowAt + ". /hcf glowstone undo first.");
             return;
@@ -435,12 +453,37 @@ final class WorldBuilds implements org.bukkit.event.Listener {
         }
         // find open, fairly flat ground 80 to 200 blocks out with room overhead
         int bx = 0, bz = 0, by = Integer.MIN_VALUE, best = Integer.MAX_VALUE;
-        for (int r = 70; r <= 340 && by == Integer.MIN_VALUE; r += 30)
+        if (here) { // staff pick the spot: /hcf glowstone build here
+            if (!(s instanceof org.bukkit.entity.Player p) || !p.getWorld().equals(w)) {
+                EvadeHCF.bad(s, "Stand in the Nether where the mountain should go.");
+                return;
+            }
+            bx = p.getLocation().getBlockX();
+            bz = p.getLocation().getBlockZ();
+            if (!clearOfMap(bx, bz, 12)) {
+                EvadeHCF.bad(s, "Too close to a road, the spawn hall or the Nether Outpost.");
+                return;
+            }
+            by = floor(w, bx, bz);
+            if (by == Integer.MIN_VALUE || builtNear(w, bx, by, bz, 12)) {
+                EvadeHCF.bad(s, by == Integer.MIN_VALUE ? "No floor here." : "There are builds within 12 blocks: pick bare Nether.");
+                return;
+            }
+        }
+        // find open, fairly flat, bare ground (no decor or builds) 130 to 400 blocks out with room overhead
+        int nMap = 0, nFloor = 0, nRough = 0, nBuilt = 0;
+        for (int r = 130; r <= 400 && by == Integer.MIN_VALUE; r += 30)
             for (int a = 0; a < 16; a++) {
                 int x = (int) Math.round(Math.cos(a * Math.PI / 8) * r), z = (int) Math.round(Math.sin(a * Math.PI / 8) * r);
-                if (!clearOfMap(x, z, 12)) continue; // keep off the Nether map's roads, spawn hall and KOTH
+                if (!clearOfMap(x, z, 12)) { // keep off the Nether map's roads, spawn hall and KOTH
+                    nMap++;
+                    continue;
+                }
                 int y = floor(w, x, z);
-                if (y == Integer.MIN_VALUE) continue;
+                if (y == Integer.MIN_VALUE) {
+                    nFloor++;
+                    continue;
+                }
                 int spread = 0;
                 boolean ok = true;
                 for (int dx = -12; dx <= 12 && ok; dx += 6)
@@ -450,7 +493,9 @@ final class WorldBuilds implements org.bukkit.event.Listener {
                         else spread = Math.max(spread, Math.abs(yy - y));
                     }
                 for (int h = 1; h <= 15 && ok; h++) if (!w.getBlockAt(x, y + h, z).getType().isAir()) ok = false;
-                if (ok && spread <= 9 && spread < best) {
+                if (!ok || spread > 9) nRough++;
+                else if (spread < best && builtNear(w, x, y, z, 13)) nBuilt++;
+                else if (spread < best) {
                     best = spread;
                     bx = x;
                     bz = z;
@@ -458,7 +503,7 @@ final class WorldBuilds implements org.bukkit.event.Listener {
                 }
             }
         if (by == Integer.MIN_VALUE) {
-            EvadeHCF.bad(s, "No open, flat spot found in the Nether.");
+            EvadeHCF.bad(s, "No open, flat, bare spot found in the Nether (" + nMap + " on roads/spawn, " + nFloor + " no floor, " + nRough + " too rough or low roof, " + nBuilt + " near builds). Stand on one and use /hcf glowstone build here.");
             return;
         }
         glowSpots.clear();
@@ -501,7 +546,15 @@ final class WorldBuilds implements org.bukkit.event.Listener {
     /** Re-audit fix: the Nether is no-mine, but Glowstone Mountain's own glowstone must break (EvadeHCF.onBreak asks here). */
     boolean isGlowSpot(Block b) {
         if (glowSpots.isEmpty() || b.getType() != Material.GLOWSTONE || nether() == null || !b.getWorld().equals(nether())) return false;
-        return glowSpots.contains(b.getX() + " " + b.getY() + " " + b.getZ());
+        if (glowSet.size() != glowSpots.size()) {
+            glowSet.clear();
+            glowSet.addAll(glowSpots);
+        }
+        return glowSet.contains(b.getX() + " " + b.getY() + " " + b.getZ());
+    }
+
+    int glowSpotCount() {
+        return glowSpots.size();
     }
 
     void resetGlow(CommandSender s, boolean announce) {
@@ -835,7 +888,7 @@ final class WorldBuilds implements org.bukkit.event.Listener {
             }
             default -> {
                 switch (sub) {
-                    case "build" -> buildGlow(s);
+                    case "build" -> buildGlow(s, a.length > 2 && a[2].equalsIgnoreCase("here"));
                     case "undo" -> {
                         glowSpots.clear();
                         glowAt = "";
@@ -843,7 +896,7 @@ final class WorldBuilds implements org.bukkit.event.Listener {
                         say(s, "Glowstone Mountain removed: " + glow.undo() + " blocks put back.");
                     }
                     case "reset" -> resetGlow(s, true);
-                    default -> EvadeHCF.msg(s, "Glowstone Mountain: " + (glowSpots.isEmpty() ? "not built" : "at " + glowAt + ", " + glowSpots.size() + " glowstone") + " &8(/hcf glowstone build | undo | reset)");
+                    default -> EvadeHCF.msg(s, "Glowstone Mountain: " + (glowSpots.isEmpty() ? "not built" : "at " + glowAt + ", " + glowSpots.size() + " glowstone") + " &8(/hcf glowstone build [here] | undo | reset)");
                 }
             }
         }
