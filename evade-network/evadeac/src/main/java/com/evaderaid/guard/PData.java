@@ -173,6 +173,8 @@ final class PData {
     float potPrevPitch;
     boolean potSwapIn, potSwapBack, potSnapDown, potSnapBack;
     volatile long pProvenUntil;
+    boolean pSprintPkt;
+    final ArrayDeque<Long> sViol = new ArrayDeque<>();
     org.bukkit.util.Vector prevDir; // rotation before the latest move
     double jrVy;
     long jrAt;

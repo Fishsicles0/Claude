@@ -208,6 +208,10 @@ final class Kit implements Listener {
         } else if (t == PacketType.Play.Client.CLIENT_TICK_END) {
             d.pFlying = false;
             d.pTeleport = false;
+            d.pSprintPkt = false;
+        } else if (t == PacketType.Play.Client.ENTITY_ACTION) {
+            var a = new WrapperPlayClientEntityAction(e).getAction();
+            if (a == WrapperPlayClientEntityAction.Action.START_SPRINTING || a == WrapperPlayClientEntityAction.Action.STOP_SPRINTING) d.pSprintPkt = true;
         } else if (t == PacketType.Play.Client.ATTACK || (t == PacketType.Play.Client.INTERACT_ENTITY
                 && new WrapperPlayClientInteractEntity(e).getAction() == WrapperPlayClientInteractEntity.InteractAction.ATTACK)) {
             if (d.bedrock || d.inVehicle) return;
@@ -220,6 +224,23 @@ final class Kit implements Listener {
                     if ((seen >= 2 || System.currentTimeMillis() < d.pProvenUntil) && c("killaura").getBoolean("cancel", true) && g.packetCheck(d, "killaura")) e.setCancelled(true);
                 }
                 return;
+            }
+            // 1.4.3 superkb: the game sends its sprint change with the movement, AFTER that tick's attack. A sprint
+            // packet and then a hit in the same tick = Super Knockback / packet W-tap (extra knockback on every hit).
+            // Native 1.21.11 clients only (translated clients can be reordered by ViaVersion).
+            if (d.pSprintPkt && d.nativeClient && !d.pTeleport && g.packetCheck(d, "superkb")) {
+                if (c("superkb").getBoolean("cancel", true)) e.setCancelled(true);
+                long wall = System.currentTimeMillis();
+                synchronized (d.sViol) {
+                    d.sViol.addLast(wall);
+                    while (!d.sViol.isEmpty() && wall - d.sViol.peekFirst() > 30_000) d.sViol.pollFirst();
+                    if (d.sViol.size() >= c("superkb").getInt("buffer", 3)) {
+                        int n = d.sViol.size();
+                        d.sViol.clear();
+                        flagLater(d, "superkb", "sent a sprint packet before the hit in the same tick, " + n
+                                + " times in 30 s (Super Knockback / packet W-tap; the game sends sprint changes after the hit)");
+                    }
+                }
             }
             if (!d.pFlying || d.pTeleport) return;
             if (v == null || !v.isNewerThanOrEquals(com.github.retrooper.packetevents.protocol.player.ClientVersion.V_1_21_2) || !g.packetCheck(d, "killaura")) return;

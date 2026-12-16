@@ -159,6 +159,7 @@ final class Alerts {
             case "jumpreset" -> "Jump Reset (velocity)";
             case "wtap" -> "W-Tap (machine timing)";
             case "autopot" -> "Auto Pot";
+            case "superkb" -> "Super Knockback (packet order)";
             case "inventorymove" -> "Inventory Move";
             case "autototem" -> "Auto Totem / Armour";
             case "baitore" -> "X-Ray (bait ores)";

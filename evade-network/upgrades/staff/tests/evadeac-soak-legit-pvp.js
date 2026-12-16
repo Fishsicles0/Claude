@@ -5,7 +5,7 @@ const con=c=>fs.appendFileSync('/tmp/rig/server/console.in',c+'\n'); const Y=-60
 const tp=(n,x,z,yaw=0)=>con(`execute in minecraft:guardtest run tp ${n} ${x} ${Y} ${z} ${yaw} 0`);
 const R=(a,b)=>a+Math.random()*(b-a);
 function mk(n,ver,port){return new Promise(r=>{const b=mf.createBot({host:'127.0.0.1',port,username:n,version:ver});
-  b.once('spawn',()=>r(b)); b.on('kicked',x=>console.log(n,'KICK',JSON.stringify(x).slice(0,120))); b.on('error',e=>console.log(n,'ERR',e.message));
+  b.once('spawn',()=>{ if(ver!=='1.8.9') require('./vanilla-order.js')(b); r(b); }); b.on('kicked',x=>console.log(n,'KICK',JSON.stringify(x).slice(0,120))); b.on('error',e=>console.log(n,'ERR',e.message));
   if(ver!=='1.8.9') b._client.on('entity_velocity',p=>{ if(b.entity&&p.entityId===b.entity.id&&p.velocity) setImmediate(()=>{ b.entity.velocity=new Vec3(p.velocity.x,p.velocity.y,p.velocity.z); }); });
 });}
 const prep=n=>{con('gamemode survival '+n); con('clear '+n); con('effect clear '+n); con(`effect give ${n} minecraft:resistance infinite 255 true`); con(`effect give ${n} minecraft:regeneration infinite 255 true`); con(`effect give ${n} minecraft:saturation infinite 255 true`); con(`item replace entity ${n} hotbar.0 with minecraft:diamond_sword`);};

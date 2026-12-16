@@ -1,6 +1,14 @@
 # Staff, anti-cheat and server tools (Evade Network, Dec 15 2026)
 
-## NEW: EvadeAC 1.4.2 (replaces 1.4.1): Client Brand Spoof fix + legit PvP soak
+## NEW: EvadeAC 1.4.3 (replaces 1.4.2): Super Knockback, Bedrock-safe, every-cheat review
+
+**EvadeAC-1.4.3.jar** replaces EvadeAC-1.4.2.jar. The config is upgraded once on boot (config-rev 4), and the live alert-only settings stay as they are. The full review of every Java and Bedrock cheat is in the Claude Doc "EvadeAC: every known cheat vs Evade Network".
+- **Super Knockback (new):** a sprint packet sent before the hit in the same client tick, which the game never does (it sends sprint changes after the hit). The hit is dropped when cancels are on. Native 1.21.11 clients only. Bot test: all 39 Super KB hits blocked; a fair bot with the same hits got no Super KB alert.
+- **Bedrock (Geyser):** `bedrock.skip` now covers every check built on aim, tick timing or inventory timing. Reach, multi aura, wall hits, nuker, fast place and bait ores still run for Bedrock players.
+- **Criticals** skips 1.8 clients (a soak-test false alarm through ViaRewind), and it never freezes players on other versions.
+- **Soak test:** 8 fair bots fought for 5 minutes at 30-150 ms ping on 1.21 and 1.8. There were no false alarms, only known bot quirks (Keep Sprint: the bot never slows down after a sprint hit; 1.8 Aim: the 1.8 bot can't turn its head).
+
+## EvadeAC 1.4.2 (replaces 1.4.1): Client Brand Spoof fix + legit PvP soak
 
 **EvadeAC-1.4.2.jar** replaces EvadeAC-1.4.1.jar. Live config stays as it is.
 - **Live 03:30-11:58 UTC (alert-only):** 8 alerts, all Client Brand Spoof on failable and Jxmp1, saying "vanilla but registered vv:server_details". That channel comes from the server's own ViaVersion, not from their clients, so it was a false alarm. ViaVersion, ViaRewind, ViaBackwards, proxy and Geyser channels are now ignored (`checks.clientspoof.ignore-channels`). There were no combat alerts live (the server was quiet).

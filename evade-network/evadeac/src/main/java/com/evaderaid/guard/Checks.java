@@ -517,7 +517,8 @@ final class Checks implements Listener {
         }
 
         // ---- criticals without leaving the ground
-        if (!g.skip(a, d, "criticals") && e.isCritical() && airFree(a, d, now)) {
+        // 1.4.3: not for 1.8 clients through ViaRewind: their jumps reach the server reshaped (soak test false alarm)
+        if (!d.legacyClient && !g.skip(a, d, "criticals") && e.isCritical() && airFree(a, d, now)) {
             if (d.buffer("criticals", now) >= g.getConfig().getInt("checks.criticals.buffer", 3))
                 g.alerts.flag(d, "criticals", "critical hit on " + v.getName() + " without jumping", 1);
         }

@@ -52,7 +52,7 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
     private static final List<String> CHECKS = List.of("reach", "aim", "multiaura", "wallhit", "criticals", "clicks", "speed", "fly",
             "groundspoof", "velocity", "timer", "fastbreak", "nuker", "fastplace", "scaffold", "cheststeal", "ghost",
             "triggerbot", "aimassist", "kbverify", "hitbox", "jumpreset", "wtap", "autopot", "inventorymove", "autototem", "baitore",
-            "keepsprint", "omnisprint", "noclose", "placewhiledig", "webspeed", "fakelag", "clientspoof", "misscooldown", "killaura");
+            "keepsprint", "omnisprint", "noclose", "placewhiledig", "webspeed", "fakelag", "clientspoof", "misscooldown", "killaura", "superkb");
 
     @Override
     public void onEnable() {
@@ -61,6 +61,7 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
         getConfig().options().copyDefaults(true);
         upgradeConfig();
         upgradeConfig141();
+        upgradeConfig143();
         saveConfig();
         alerts = new Alerts(this);
         checks = new Checks(this);
@@ -264,6 +265,26 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
         c.set("config-rev", 3);
         getLogger().info("Config moved to 1.4.1: aim/hitbox no longer drop hits; aim, hitbox, ghost, keep sprint and velocity alert without freezing.");
     }
+
+    /**
+     * 1.4.3: Bedrock players come in through Geyser. Touch players tap the target (no crosshair), Geyser rebuilds
+     * rotations, inventory clicks and sprint states, so every check built on aim, tick timing or inventory timing
+     * can misfire on them. They skip those; reach, multi aura, wall hits, nuker, fast place and bait ores still run.
+     */
+    private void upgradeConfig143() {
+        var c = getConfig();
+        if (c.getInt("config-rev", 0) >= 4) return;
+        java.util.List<String> sk = new java.util.ArrayList<>(c.getStringList("bedrock.skip"));
+        for (String k : BEDROCK_SKIP) if (!sk.contains(k)) sk.add(k);
+        c.set("bedrock.skip", sk);
+        c.set("config-rev", 4);
+        getLogger().info("Config moved to 1.4.3: Bedrock (Geyser) players skip the aim, timing and inventory-timing checks.");
+    }
+
+    static final List<String> BEDROCK_SKIP = List.of("speed", "fly", "groundspoof", "velocity", "clicks", "timer",
+            "aim", "hitbox", "ghost", "triggerbot", "aimassist", "criticals", "keepsprint", "omnisprint", "kbverify",
+            "jumpreset", "wtap", "autopot", "autototem", "inventorymove", "cheststeal", "noclose", "scaffold",
+            "fastbreak", "placewhiledig", "webspeed", "fakelag", "clientspoof", "misscooldown", "killaura", "superkb");
 
     /** True if this check should not run for this player right now. */
     boolean skip(Player p, PData d, String check) {

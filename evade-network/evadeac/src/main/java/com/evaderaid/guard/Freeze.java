@@ -76,7 +76,7 @@ final class Freeze implements Listener {
     /** Called for every staff alert. Safe from any thread. */
     /** Movement-physics checks are tuned on the server version; through ViaVersion they alert but never freeze. */
     private static final java.util.Set<String> PHYSICS = java.util.Set.of("velocity", "kbverify", "keepsprint", "jumpreset",
-            "omnisprint", "webspeed", "speed", "fly", "groundspoof", "timer", "noslow");
+            "omnisprint", "webspeed", "speed", "fly", "groundspoof", "timer", "noslow", "criticals");
 
     void onAlert(UUID id, String check, String detail) {
         if (!on() || !triggers(check)) return;

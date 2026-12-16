@@ -25,7 +25,9 @@ lag:
 
 # Bedrock players (Geyser/Floodgate) move and click differently. These checks are skipped for them.
 bedrock:
-  skip: [speed, fly, groundspoof, velocity, clicks, timer]
+  # 1.4.3: Geyser rebuilds aim, tick timing and inventory clicks for Bedrock players (touch players tap, no
+  # crosshair), so those checks skip them. Reach, multi aura, wall hits, nuker, fast place and bait ores still run.
+  skip: [speed, fly, groundspoof, velocity, clicks, timer, aim, hitbox, ghost, triggerbot, aimassist, criticals, keepsprint, omnisprint, kbverify, jumpreset, wtap, autopot, autototem, inventorymove, cheststeal, noclose, scaffold, fastbreak, placewhiledig, webspeed, fakelag, clientspoof, misscooldown, killaura, superkb]
 
 # Players listed here are never checked by the named checks. "jxmp" is the owner's account, whose own
 # 12 CPS auto clicker is allowed on Evade Network.
@@ -307,6 +309,14 @@ checks:
     buffer: 2
     alert-vl: 2
     decay: 1
+  superkb:
+    # 1.4.3 (Super Knockback / packet W-tap, in most hack clients): a sprint start/stop packet and then a hit in the
+    # same client tick. The game always sends sprint changes after that tick's hit. Native 1.21.11 clients only.
+    enabled: true
+    buffer: 3
+    alert-vl: 1
+    decay: 1
+    cancel: true
   misscooldown:
     # 1.3.0 (VER 132 / Poseidon): after a swing at the air a 1.21 client can't swing, hit or break for 10 ticks.
     # Auto clickers that click in the air skip that. Counted in the client's own ticks; 1.21.2-1.21.11 clients only.

@@ -65,6 +65,7 @@ final class Panel implements Listener {
             new Info("jumpreset", "Movement", Material.RABBIT_FOOT, "Jumps on the exact tick of almost every hit to cut knockback"),
             new Info("wtap", "Combat", Material.LEATHER_BOOTS, "Lets go of W with the same timing after nearly every sprint hit"),
             new Info("autopot", "Combat", Material.SPLASH_POTION, "Swap, look down, throw, look back and swap back all within ticks"),
+            new Info("superkb", "Combat", Material.PISTON, "Sprint packet sent before the hit in the same tick (Super Knockback)"),
             new Info("kbverify", "Movement", Material.STICKY_PISTON, "Knockback timed with a ping: 0%, a steady 60%, or less upward push"),
             new Info("timer", "Movement", Material.CLOCK, "Sending more than 20 movement ticks a second"),
             new Info("inventorymove", "Movement", Material.CHEST, "Walking with a chest or container open"),
