@@ -90,9 +90,10 @@ koth:
       cap-minutes: 5
       rewards: []
       standard-rewards: false
-      team-effect: {effect: speed, level: 3, minutes: 20}   # unused since 1.60.4: the End square is the End Outpost (end-outpost)
-    # 1.60.4 (John, Dec 16): "nether is always about grinding mobs and farming". The Nether KOTH's prize is a Farm Boost for the
+      team-effect: {effect: speed, level: 3, minutes: 20}   # unused since 1.60.5: the End square is the End Outpost (end-outpost)
+    # 1.60.5 (John, Dec 16): "nether is always about grinding mobs and farming". The Nether KOTH's prize is a Farm Boost for the
     # whole team instead of loot: +25% drops and XP from spawner mobs and +25% nether wart for 60 minutes (KOTH points still count).
+    # Unused while nether-outpost.enabled is true (1.60.7): the Nether KOTH is then the Nether Outpost.
     nether:
       rewards: []
       standard-rewards: false
@@ -213,7 +214,7 @@ end-map:
   safezone: "-33 -101 -9 -81"      # x1 z1 x2 z2: the round arrival platform is a safezone; the rest of the End is no-build warzone
   koth: "127 55 72 135 65 80"      # x1 y1 z1 x2 y2 z2: the raised 9x9 cap square in the End pavilion (1.60.4 build)
   exit: "-10 55 122 -8 55 124"     # the 3x3 pool at the south tip, filled with End portal blocks = the way out
-# 1.60.4 (John, Dec 16): "End is always about points/shard top". The End square is an always-on outpost, not a KOTH.
+# 1.60.5 (John, Dec 16): "End is always about points/shard top". The End square is an always-on outpost, not a KOTH.
 # Hold it alone with your team for capture-seconds to take it (another team in it pauses). The owner keeps it until
 # someone takes it, and gets points-per-pay faction points + shards-per-pay shards to each member in the End every
 # pay-every-minutes, only while one of them is in the End. Kept modest on purpose (John: "don't make it too overpowered").
@@ -224,6 +225,20 @@ end-outpost:
   pay-every-minutes: 5
   points-per-pay: 1
   shards-per-pay: 2
+  hold-minutes: 60              # 1.60.7 (John): a hold runs out an hour after the capture, so AFK teams can't farm it forever
+  retake-cooldown-minutes: 15   # ...and the team whose hold ran out can't take it again for this long
+# 1.60.7 (John, Dec 16): "make the nether koth an outpost as well and make it bigger and better design". The Nether KOTH
+# (blackstone citadel at nether-koth x/z) is a holdable outpost like the End one, and leaves the KOTH rotation. Take it the
+# same way (capture-seconds alone with your team, +capture-points). While your team holds it, the whole team has the Farm
+# Boost below (spawner mob drops/XP and ripe nether wart). Modest on purpose. zone = the raised 9x9 cap square "x1 y1 z1 x2 y2 z2".
+nether-outpost:
+  enabled: true
+  zone: "106 61 106 114 72 114"
+  capture-seconds: 60
+  capture-points: 3
+  hold-minutes: 60
+  retake-cooldown-minutes: 15
+  farm-boost: {drops: 0.25, xp: 0.25, wart: 0.25}
 # KitPvP Golden Hour: fixed daily, 10 minutes of double coins and XP
 kitpvp-golden-hour: {enabled: true, time: "20:00", timezone: "America/New_York"}
 # Scheduled tournaments (1.48.9)

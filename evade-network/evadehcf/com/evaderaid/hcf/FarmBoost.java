@@ -74,7 +74,15 @@ final class FarmBoost implements Listener {
         Team t = hcf.team(p);
         Boost b = t == null ? null : boosts.get(t.id);
         if (b == null) b = boosts.get("p:" + p.getUniqueId());
-        return b != null && b.until() > now ? b : null;
+        if (b != null && b.until() > now) return b;
+        // 1.60.7: the team holding the Nether Outpost has the boost for as long as it holds it
+        HoldOutpost o = hcf.netherOutpost;
+        if (t != null && o != null && o.on() && t == o.ownerTeam()) {
+            org.bukkit.configuration.file.FileConfiguration c = hcf.getConfig();
+            return new Boost(Long.MAX_VALUE, c.getDouble("nether-outpost.farm-boost.drops", 0.25), c.getDouble("nether-outpost.farm-boost.xp", 0.25),
+                    c.getDouble("nether-outpost.farm-boost.wart", 0.25));
+        }
+        return null;
     }
 
     private void expire() {
@@ -135,6 +143,7 @@ final class FarmBoost implements Listener {
 
     String hud(Player p) {
         Boost b = of(p);
-        return b == null ? null : "&a&lFarm Boost &f" + EvadeHCF.time((b.until() - System.currentTimeMillis()) / 1000);
+        if (b == null) return null;
+        return b.until() == Long.MAX_VALUE ? "&a&lFarm Boost &f(Nether Outpost)" : "&a&lFarm Boost &f" + EvadeHCF.time((b.until() - System.currentTimeMillis()) / 1000);
     }
 }

@@ -45,7 +45,8 @@ public final class EvadeHCF extends JavaPlugin implements Listener {
     String worldName;
     DimensionSites dimSites;
     TeamBuffs teamBuffs;
-    EndOutpost outpost;
+    HoldOutpost outpost;
+    HoldOutpost netherOutpost;
     FarmBoost farmBoost;
     int spawnRadius, warzoneRadius, borderRadius, roster, online, minSide, maxSide, maxClaims, buffer, claimMax;
     double dtrCap, dtrLoss, dtrRegen, dtrBase, dtrPer;
@@ -279,7 +280,8 @@ public final class EvadeHCF extends JavaPlugin implements Listener {
         netherMap = new NetherMap(this); // the downloaded HCF Nether map: spawners, return portal, roads
         getServer().getPluginManager().registerEvents(netherMap, this);
         teamBuffs = new TeamBuffs(this); // 1.60.0: team-wide timed effects (End KOTH Speed III)
-        outpost = new EndOutpost(this); // 1.60.4: the End square is a points + shards outpost
+        outpost = new HoldOutpost(this, "end"); // 1.60.5: the End square is a points + shards outpost
+        netherOutpost = new HoldOutpost(this, "nether"); // 1.60.7: the Nether KOTH is an outpost: holders get the Farm Boost
         farmBoost = new FarmBoost(this); // 1.60.4: the Nether KOTH's farming prize
         getServer().getPluginManager().registerEvents(farmBoost, this);
         Bukkit.getScheduler().runTaskLater(this, () -> {
@@ -2091,7 +2093,11 @@ public final class EvadeHCF extends JavaPlugin implements Listener {
             case "review", "fightreview" -> fightLog.review(s, a);
             case "hall", "seasons", "halloffame" -> hall.command(s, a);
             case "koth" -> koth.command(s, a);
-            case "outpost" -> outpost.info(s);
+            case "outpost" -> {
+                outpost.info(s);
+                netherOutpost.info(s);
+                if (!outpost.on() && !netherOutpost.on()) EvadeHCF.msg(s, "&7No outposts are running.");
+            }
             case "conquest" -> conquest.command(s, a);
             case "tournament" -> tournament.command(s, a);
             case "lives" -> extras.livesCommand(s, a);

@@ -49,12 +49,12 @@ final class DimensionSites implements Listener {
         var d = c.getDefaults();
         if (d == null) return;
         boolean add = false;
-        // 1.60.4: the bigger End KOTH build moves the cap square onto its raised 9x9 platform
+        // 1.60.5: the bigger End KOTH build moves the cap square onto its raised 9x9 platform
         if ("128 55 73 134 62 79".equals(c.getString("end-map.koth", "").trim())) {
             c.set("end-map.koth", d.getString("end-map.koth"));
             add = true;
         }
-        for (String path : new String[]{"end-map", "koth.zones.end", "koth.zones.nether", "end-outpost"})
+        for (String path : new String[]{"end-map", "koth.zones.end", "koth.zones.nether", "end-outpost", "nether-outpost"})
             if (!c.contains(path, true) && d.isConfigurationSection(path)) {
                 for (String k : d.getConfigurationSection(path).getKeys(true))
                     if (!d.isConfigurationSection(path + "." + k)) c.set(path + "." + k, d.get(path + "." + k));
@@ -62,7 +62,7 @@ final class DimensionSites implements Listener {
             }
         if (add) {
             hcf.saveConfig();
-            hcf.getLogger().info("config.yml: added missing End map, End Outpost and End/Nether KOTH settings (end-map, end-outpost, koth.zones.end, koth.zones.nether).");
+            hcf.getLogger().info("config.yml: added missing End map, outpost and End/Nether KOTH settings (end-map, end-outpost, nether-outpost, koth.zones.end, koth.zones.nether).");
         }
     }
 
@@ -122,7 +122,14 @@ final class DimensionSites implements Listener {
                     data.set("nether.v", NV);
                     save();
                 }
-                log.append(" Nether KOTH ").append(hcf.koth.has("Nether") ? "ok at " + data.getString("nether.koth", "?") : "missing").append(".");
+                if (hcf.getConfig().getBoolean("nether-outpost.enabled")) { // 1.60.7: the Nether KOTH is the Nether Outpost (HoldOutpost), not in the rotation
+                    if (hcf.koth.has("Nether")) {
+                        hcf.koth.removeZone("Nether");
+                        hcf.save();
+                    }
+                    log.append(" Nether Outpost on (not a KOTH) at ").append(hcf.getConfig().getString("nether-outpost.zone", "?")).append(".");
+                } else
+                    log.append(" Nether KOTH ").append(hcf.koth.has("Nether") ? "ok at " + data.getString("nether.koth", "?") : "missing").append(".");
             }
         } catch (Throwable t) {
             log.append(" failed: ").append(t);
@@ -289,7 +296,7 @@ final class DimensionSites implements Listener {
             Koth.Zone z = new Koth.Zone("End", w.getName(), Math.min(k[0], k[3]), Math.min(k[1], k[4]), Math.min(k[2], k[5]),
                     Math.max(k[0], k[3]), Math.max(k[1], k[4]), Math.max(k[2], k[5]));
             hcf.koth.removeZone("End");
-            // 1.60.4: with end-outpost on, the square is the End Outpost (EndOutpost.java), not a KOTH in the rotation
+            // 1.60.5: with end-outpost on, the square is the End Outpost (HoldOutpost.java), not a KOTH in the rotation
             if (!hcf.getConfig().getBoolean("end-outpost.enabled")) hcf.koth.addZone(z);
             hcf.save();
         }

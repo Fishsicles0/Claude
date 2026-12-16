@@ -170,6 +170,8 @@ final class Sidebar implements Listener {
         if (fb != null) l.add(fb);
         String op = h.outpost == null ? null : h.outpost.hud(p);
         if (op != null) l.add(op);
+        String np = h.netherOutpost == null ? null : h.netherOutpost.hud(p);
+        if (np != null) l.add(np);
         // events: same rule as the action bar, only for players near them
         String k = h.koth.hud();
         if (k != null && EvadeHCF.nearEvent(p, h.koth.focus())) l.add(k);

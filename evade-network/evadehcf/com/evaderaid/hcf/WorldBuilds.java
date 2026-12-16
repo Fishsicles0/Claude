@@ -402,13 +402,14 @@ final class WorldBuilds implements org.bukkit.event.Listener {
     }
 
     /** False if (x,z) is within pad blocks of the Nether map's roads (nether-zones.road-half-width), its spawn hall
-     *  (nether-zones.safezone-radius) or the Nether KOTH (nether-koth x/z, radius 12). */
+     *  (nether-zones.safezone-radius) or the Nether KOTH (nether-koth x/z, radius 12; 28 for the Nether Outpost). */
     private boolean clearOfMap(int x, int z, int pad) {
         int road = hcf.getConfig().getInt("nether-zones.road-half-width", 11), safe = hcf.getConfig().getInt("nether-zones.safezone-radius", 25);
         if (road >= 0 && (Math.abs(x) <= road + pad || Math.abs(z) <= road + pad)) return false;
         if (Math.abs(x) <= safe + pad && Math.abs(z) <= safe + pad) return false;
         int kx = hcf.getConfig().getInt("nether-koth.x", 0), kz = hcf.getConfig().getInt("nether-koth.z", 140);
-        return Math.abs(x - kx) > 12 + pad || Math.abs(z - kz) > 12 + pad;
+        int kr = hcf.getConfig().getBoolean("nether-outpost.enabled") ? 28 : 12; // 1.60.7: the Nether Outpost citadel is r24 + gate aprons
+        return Math.abs(x - kx) > kr + pad || Math.abs(z - kz) > kr + pad;
     }
 
     /** Floor height under the roof: first solid block below air, scanning down from y 100, or MIN if none. */

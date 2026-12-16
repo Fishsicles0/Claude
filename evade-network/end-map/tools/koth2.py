@@ -89,7 +89,7 @@ for dx, dz in pillars:
 for k in range(8):
     a = math.radians(45 * k)
     x, z = CX + round(6 * math.cos(a)), CZ + round(6 * math.sin(a))
-    S(x, TOP - 1, z, 'chain[axis=y,waterlogged=false]'); S(x, TOP - 2, z, 'lantern[hanging=true,waterlogged=false]')
+    S(x, TOP - 1, z, 'iron_chain[axis=y,waterlogged=false]'); S(x, TOP - 2, z, 'lantern[hanging=true,waterlogged=false]')
 
 # 4) four void obelisks (cover) on the diagonals at r~15, where the old trees stood
 def obelisk(x, z):
@@ -143,7 +143,7 @@ for ax, az in ((1, 0), (-1, 0), (0, 1), (0, -1)):
     for t in range(-4, 5):
         bx = CX + ax * 27 + (t if az else 0); bz = CZ + az * 27 + (t if ax else 0)
         S(bx, FY + 5, bz, 'stone_bricks' if abs(t) == 4 else 'stone_brick_slab[type=top,waterlogged=false]')
-    S(CX + ax * 27, FY + 4, CZ + az * 27, 'chain[axis=y,waterlogged=false]')
+    S(CX + ax * 27, FY + 4, CZ + az * 27, 'iron_chain[axis=y,waterlogged=false]')
     S(CX + ax * 27, FY + 3, CZ + az * 27, 'soul_lantern[hanging=true,waterlogged=false]')
 
 # 6b) purple banners on the outside of every gate pillar, soul braziers just inside each gate (edges, paired)

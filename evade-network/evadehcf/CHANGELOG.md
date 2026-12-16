@@ -1,5 +1,10 @@
 # EvadeHCF changelog (player-facing; posted in #changelog by version)
 
+## 1.60.7 | Nether Outpost
+- The Nether KOTH is now the Nether Outpost, a much bigger blackstone citadel: a walled plaza with four gates, a pillared pavilion with a glowing chandelier, basalt obelisks, four tall crimson spires and a raised 9x9 cap square (Nether plain, 110, 110).
+- Take it like the End Outpost: stand in the cap square alone with your team for 60 seconds (+3 faction points). While your team holds it, the whole team has a Farm Boost: +25% drops and XP from spawner mobs and +25% nether wart. Lose the outpost and the boost stops. /outpost shows both outposts.
+- No AFK farming: a hold on either outpost (End or Nether) runs out 60 minutes after the capture. The rewards stop, the outpost is free again, and that team has to wait 15 minutes before it can take it back. The sidebar shows how long the hold has left.
+
 ## 1.60.6 | Staff keep fly, warps from your claim
 - Staff keep their game mode and /fly when they change worlds, teleport to someone in another world, or log back in, and take no fall damage for 15 seconds after either.
 - /warp now also works from inside your own team's claim (still 3 seconds standing still, still blocked in combat).

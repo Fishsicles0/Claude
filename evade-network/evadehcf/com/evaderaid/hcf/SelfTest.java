@@ -264,7 +264,7 @@ final class SelfTest {
             check("End map: the rest of the End is no-build warzone", hcf.inWarzone(new Location(ew, 0, 60, 20)) && hcf.inWarzone(new Location(ew, 131, 56, 76)) && !hcf.inSafezone(new Location(ew, 131, 56, 76)), "zones wrong");
             Koth.Zone ez = null;
             for (Koth.Zone z : hcf.koth.allZones()) if (z.name().equalsIgnoreCase("End")) ez = z;
-            if (hcf.outpost != null && hcf.outpost.on()) { // 1.60.4: the End square is the End Outpost, not a KOTH
+            if (hcf.outpost != null && hcf.outpost.on()) { // 1.60.5: the End square is the End Outpost, not a KOTH
                 Koth.Zone oz = hcf.outpost.zone();
                 check("End map: the End Outpost is the raised cap square in the pavilion", oz != null && oz.world().equals(ew.getName()) && oz.in(new Location(ew, 131, 58, 76)), String.valueOf(oz));
                 check("End map: the End is out of the KOTH rotation while the outpost is on", ez == null, String.valueOf(ez));
@@ -274,7 +274,20 @@ final class SelfTest {
             } else {
                 check("End map: the End KOTH is the ring on the east island", ez != null && ez.world().equals(ew.getName()) && ez.in(new Location(ew, 131, 56, 76)), String.valueOf(ez));
             }
-            check("End map: the Nether KOTH gives a Farm Boost instead of loot",
+            if (hcf.netherOutpost != null && hcf.netherOutpost.on()) { // 1.60.7
+                Koth.Zone nz = hcf.netherOutpost.zone();
+                World nwo = hcf.dimSites.nether();
+                boolean stand = false;
+                if (nz != null && nwo != null && nz.world().equals(nwo.getName())) {
+                    int mx = (nz.x1() + nz.x2()) / 2, mz = (nz.z1() + nz.z2()) / 2;
+                    for (int y = nz.y1(); y < nz.y2() && !stand; y++)
+                        stand = nwo.getBlockAt(mx, y - 1, mz).getType().isSolid() && nwo.getBlockAt(mx, y, mz).isPassable() && nwo.getBlockAt(mx, y + 1, mz).isPassable();
+                }
+                check("Nether Outpost: the cap square is in the Nether citadel with room to stand", stand, String.valueOf(nz));
+                check("Nether Outpost: the Nether is out of the KOTH rotation", !hcf.koth.has("Nether"), "Nether KOTH still listed");
+                check("Nether Outpost: holders get a modest Farm Boost", hcf.getConfig().getDouble("nether-outpost.farm-boost.drops") > 0
+                        && hcf.getConfig().getDouble("nether-outpost.farm-boost.drops") <= 0.5 && hcf.getConfig().getDouble("nether-outpost.farm-boost.wart") <= 0.5, "config");
+            } else check("End map: the Nether KOTH gives a Farm Boost instead of loot",
                     hcf.getConfig().isConfigurationSection("koth.zones.nether.farm-boost") && hcf.getConfig().getInt("koth.zones.nether.farm-boost.minutes") > 0
                             && hcf.getConfig().getDouble("koth.zones.nether.farm-boost.drops") <= 1.0, "config");
             int[] ex = {-10, 55, 122, -8, 55, 124};
