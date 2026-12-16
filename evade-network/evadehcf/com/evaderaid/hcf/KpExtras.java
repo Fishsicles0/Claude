@@ -40,7 +40,7 @@ import java.util.function.Supplier;
 /**
  * KitPvP extras: levels and coins, daily quests, a shop (potions and extras only, never gear or weapons),
  * keys and crates (keys only come from events, quests, levels and votes), arena events, the spawn island NPCs
- * and the corner leaderboards. Everything bought or won goes in your loot bag and comes with you on your next drop.
+ * and the corner leaderboards. Shop buys go in your loot bag for your next drop; crate wins go straight into your inventory.
  * Lose the fight and you lose it.
  */
 final class KpExtras implements Listener, CommandExecutor {
@@ -249,6 +249,40 @@ final class KpExtras implements Listener, CommandExecutor {
         for (ItemStack it : items) if (it != null) b.add(it);
         data.set(k(p.getUniqueId(), "bag"), b);
         if (!kp.safe(p.getLocation())) deliver(p);
+    }
+
+    /** Crate wins (John, Dec 16): straight into the inventory, marked so picking a kit keeps them. */
+    static final org.bukkit.NamespacedKey WON = new org.bukkit.NamespacedKey("evadehcf", "crate_won");
+
+    /** Puts a won item on (if it beats the kit's) or in the inventory; a full inventory drops it at the feet. Returns how many stacks dropped. */
+    int giveNow(Player p, ItemStack it) {
+        if (it == null || it.getType().isAir()) return 0;
+        ItemMeta im = it.getItemMeta();
+        if (im != null) {
+            im.getPersistentDataContainer().set(WON, org.bukkit.persistence.PersistentDataType.BYTE, (byte) 1);
+            it.setItemMeta(im);
+        }
+        if (wear(p, it)) return 0;
+        int dropped = 0;
+        for (ItemStack left : p.getInventory().addItem(it).values()) {
+            p.getWorld().dropItemNaturally(p.getLocation(), left).setOwner(p.getUniqueId());
+            dropped++;
+        }
+        return dropped;
+    }
+
+    /** Takes the crate wins out of the inventory (before a kit clears it), to give back after. */
+    List<ItemStack> takeWon(Player p) {
+        List<ItemStack> out = new ArrayList<>();
+        var inv = p.getInventory();
+        ItemStack[] c = inv.getContents();
+        for (int i = 0; i < c.length; i++) {
+            ItemStack it = c[i];
+            if (it == null || !it.hasItemMeta() || !it.getItemMeta().getPersistentDataContainer().has(WON)) continue;
+            out.add(it);
+            inv.setItem(i, null);
+        }
+        return out;
     }
 
     /** Called when the player drops off the island with their kit on: the bag goes into their inventory. */
@@ -530,10 +564,11 @@ final class KpExtras implements Listener, CommandExecutor {
                 return;
             }
             StringBuilder names = new StringBuilder();
+            int dropped = 0;
             for (Loot l : won) {
                 if (l.coins() > 0) addCoins(p, l.coins());
                 if (l.key() != null) giveKey(u, l.key(), 1);
-                if (l.item() != null) addToBag(p, l.item().get());
+                if (l.item() != null) dropped += giveNow(p, l.item().get());
                 names.append("\n &8» ").append(l.name());
             }
             quest(p, "crate", 1);
@@ -547,7 +582,7 @@ final class KpExtras implements Listener, CommandExecutor {
                 names.append("\n &6&l» LUCKY ").append(PITY).append("TH CRATE: ").append(up != null ? up.color + "&l" + up.title + " Key" : "&e&l500 coins");
             }
             save();
-            p.sendMessage(EvadeHCF.c(key.color + "&l" + key.title.toUpperCase() + " CRATE &7You won:" + names + (won.stream().anyMatch(l -> l.item() != null) ? "\n&8Items are in your loot bag for your next drop." : "")));
+            p.sendMessage(EvadeHCF.c(key.color + "&l" + key.title.toUpperCase() + " CRATE &7You won:" + names + (won.stream().anyMatch(l -> l.item() != null) ? "\n&7Items are in your inventory." + (dropped > 0 ? " &cInventory full: " + dropped + (dropped == 1 ? " item" : " items") + " dropped at your feet." : "") : "")));
             p.playSound(p.getLocation(), key == Key.LEGENDARY ? Sound.UI_TOAST_CHALLENGE_COMPLETE : Sound.ENTITY_PLAYER_LEVELUP, 0.8f, 1.2f);
             p.getWorld().spawnParticle(Particle.TOTEM_OF_UNDYING, p.getLocation().add(0, 1, 0), 40, 0.5, 0.8, 0.5, 0.3);
             if (key == Key.LEGENDARY || key == Key.EPIC)
