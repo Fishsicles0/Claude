@@ -45,14 +45,14 @@ final class SpawnDistricts implements Listener {
     }
 
     static final List<Area> AREAS = List.of(
-            new Area("plaza", "&4&lSpawn Plaza", "The Guide, the rules, the roads out", Material.BEACON, 0, 0, 0),
-            new Area("fame", "&6&lHall of Fame", "Top teams, top killers, the podium", Material.GOLDEN_HELMET, 63, -77, 124),
-            new Area("classes", "&a&lClass Hall", "Pick a class, see each class's kit", Material.BOW, 66, -27, 125),
-            new Area("crates", "&e&lCrate Yard", "Open crates, claim your daily key", Material.CHEST, -65, 78, 105),
-            new Area("market", "&b&lMarket", "Merchant, Black Market, Blacksmith", Material.EMERALD, -36, 37, 85),
-            new Area("events", "&d&lEvent Square", "Event times, bounties and tips", Material.BELL, -40, -34, 0),
-            new Area("duels", "&c&lDuel Arena", "Duels are in KitPvP now: walk in to go there", Material.DIAMOND_SWORD, 43, -46, 0),
-            new Area("parkour", "&f&lParkour Tower", "Climb it for a daily shard reward", Material.FEATHER, -40, -62, 0));
+            new Area("plaza", "&4&lSpawn Plaza", "The Guide, the rules and the roads out.", Material.BEACON, 0, 0, 0),
+            new Area("fame", "&6&lHall of Fame", "Top teams, top killers and the podium.", Material.GOLDEN_HELMET, 63, -77, 124),
+            new Area("classes", "&a&lClass Hall", "Pick a class and see each class's kit.", Material.BOW, 66, -27, 125),
+            new Area("crates", "&e&lCrate Yard", "Open crates and claim your daily key.", Material.CHEST, -65, 78, 105),
+            new Area("market", "&b&lMarket", "The Merchant, Black Market and Blacksmith.", Material.EMERALD, -36, 37, 85),
+            new Area("events", "&d&lEvent Square", "Event times, bounties and tips.", Material.BELL, -40, -34, 0),
+            new Area("duels", "&c&lDuel Arena", "Duels are in KitPvP now. Walk in to go there.", Material.DIAMOND_SWORD, 43, -46, 0),
+            new Area("parkour", "&f&lParkour Tower", "Climb it for a daily shard reward.", Material.FEATHER, -40, -62, 0));
 
     private final EvadeHCF hcf;
     final Map<String, Location> centers = new HashMap<>();
@@ -390,7 +390,7 @@ final class SpawnDistricts implements Listener {
         Location plaza = center("plaza");
         for (Area a : AREAS) {
             Location c = center(a.id());
-            if (!a.id().equals("plaza"))
+            if (!a.id().equals("plaza") && (hcfDuels() || !a.id().equals("duels")))
                 text(w, c.clone().add(0, 4.4, 0), a.name() + "\n&7" + a.blurb(), 1.5f, SIGN);
             if (a.id().equals("plaza")) continue;
             if (a.ty() != 0) {
@@ -401,9 +401,12 @@ final class SpawnDistricts implements Listener {
             }
         }
         plazaDecor(w, used);
+        if (hcf.spawnPortals != null) hcf.spawnPortals.place(w); // the walk-in Nether and End gates
         buildParkour(null);
         buildArena(null);
         gateDecor(w);
+        // the old monument crown (MonumentCrown, 1.58.0) is gone: the plaza gates replaced the monument
+        for (org.bukkit.entity.Entity ce : w.getEntities()) if (ce.getScoreboardTags().contains("hcf_crown")) ce.remove();
         Location d = arena != null && arena[1] < 60 ? new Location(w, arena[0] + 3.5, arena[1] + 5, arena[2] - ROOM + 3.5, 180, 0) : slot("duels", 10.5, used);
         if (d != null) duelist(w, d);
         if (hcf.spawnShow != null) {
@@ -573,11 +576,11 @@ final class SpawnDistricts implements Listener {
                 spinners.add(d.getUniqueId());
             });
             double dx = c.getX() - plaza.getX(), dz = c.getZ() - plaza.getZ();
-            text(w, top.clone().add(0, 1.5, 0), a.name() + "\n&7" + a.blurb() + "\n&8" + Math.round(Math.hypot(dx, dz)) + " blocks " + compass(dx, dz)
+            text(w, top.clone().add(0, 1.5, 0), a.name() + "\n&7" + a.blurb() + "\n&8" + Math.round(Math.hypot(dx, dz)) + " blocks " + compass(dx, dz) + "."
                     + "\n&e&lʀɪɢʜᴛ-ᴄʟɪᴄᴋ ᴛᴏ ᴛʀᴀᴠᴇʟ", 0.85f, SIGN);
             goButton(w, new Location(w, px + 0.5, fy + 1, pz + 0.5), a.id(), 1.4f, 2.6f);
         }
-        text(w, new Location(w, sx + 0.5, fy + 4.2, sz + 0.5), "&c&lᴡᴇʟᴄᴏᴍᴇ ᴛᴏ ᴇᴠᴀᴅᴇ\n&7Click a pillar round the plaza to travel\n&7or type &f/places&7 anywhere in spawn", 1.0f, SIGN);
+        text(w, new Location(w, sx + 0.5, fy + 4.2, sz + 0.5), "&c&lᴡᴇʟᴄᴏᴍᴇ ᴛᴏ ᴇᴠᴀᴅᴇ\n&7Click a pillar around the plaza to travel,\n&7or type &f/places&7 anywhere in spawn.", 1.0f, SIGN);
     }
 
     private static final Set<Material> STUB = EnumSet.of(Material.CHISELED_STONE_BRICKS, Material.STONE_BRICK_SLAB, Material.STONE_BRICK_WALL,
@@ -852,7 +855,7 @@ final class SpawnDistricts implements Listener {
             hcf.getLogger().warning("Couldn't spawn the Duelist: " + t);
             return;
         }
-        text(w, at.clone().add(0, 2.35, 0), hcfDuels() ? "&c&lᴛʜᴇ ᴅᴜᴇʟɪꜱᴛ\n&7Duel menu: queue, record, top\n&e&lʀɪɢʜᴛ-ᴄʟɪᴄᴋ" : DUELS_MOVED, 0.9f, SIGN);
+        text(w, at.clone().add(0, 2.35, 0), hcfDuels() ? "&c&lᴛʜᴇ ᴅᴜᴇʟɪꜱᴛ\n&7Duel menu: queue, record and top players.\n&e&lʀɪɢʜᴛ-ᴄʟɪᴄᴋ" : DUELS_MOVED, 0.9f, SIGN);
     }
 
     @EventHandler(priority = EventPriority.LOW)
@@ -1035,7 +1038,7 @@ final class SpawnDistricts implements Listener {
             w.getBlockAt(pkOrigin[0], y, pkOrigin[2]).setType(y % 6 == 0 ? Material.SEA_LANTERN : Material.CHISELED_POLISHED_BLACKSTONE, false);
         w.getBlockAt(pkOrigin[0], pkOrigin[1] + PK_STEPS - 3, pkOrigin[2]).setType(Material.RED_STAINED_GLASS, false);
         int[] start = pkPath().get(0);
-        text(w, new Location(w, start[0] + 0.5, start[1] + 3.2, start[2] + 0.5), "&f&lPARKOUR START\n&7Stand on the crying obsidian\n&7Gold blocks are checkpoints", 1.0f, SIGN);
+        text(w, new Location(w, start[0] + 0.5, start[1] + 3.2, start[2] + 0.5), "&f&lPARKOUR START\n&7Stand on the crying obsidian to start.\n&7Gold blocks are checkpoints.", 1.0f, SIGN);
         int[] fin = pkPath().get(pkPath().size() - 5);
         text(w, new Location(w, fin[0] + 0.5, fin[1] + 3.0, fin[2] + 0.5), "&6&lFINISH", 1.4f, SIGN);
         if (by != null) EvadeHCF.msg(by, "Parkour Tower built at " + pkOrigin[0] + ", " + pkOrigin[1] + ", " + pkOrigin[2] + ".");
@@ -1167,7 +1170,7 @@ final class SpawnDistricts implements Listener {
         if (old == null || ms < old) best.put(u, ms);
         p.showTitle(net.kyori.adventure.title.Title.title(EvadeHCF.c("&6&lFINISHED"), EvadeHCF.c("&f" + secs(ms) + (old != null && ms < old ? " &a(new best)" : ""))));
         p.playSound(p.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 0.8f, 1.2f);
-        if (ms < record) Bukkit.broadcast(EvadeHCF.c("&f&lParkour &c" + p.getName() + " &7set a new tower record: &f" + secs(ms) + "&7!"));
+        if (ms < record) EvadeHCF.hcfCast(EvadeHCF.c("&f&lParkour &c" + p.getName() + " &7set a new tower record: &f" + secs(ms) + "&7!"));
         String today = LocalDate.now(hcf.extras.zone).toString();
         if (!today.equals(pkDay.get(u)) && hcf.inMap(p.getLocation())) {
             pkDay.put(u, today);
@@ -1297,7 +1300,7 @@ final class SpawnDistricts implements Listener {
             }
         decorateArena(w, ax, ay, az);
         centers.put("duels", new Location(w, ax + 0.5, ay + 5, rz + 2.5));
-        if (gate == null) buildGate(w);
+        if (gate == null && hcfDuels()) buildGate(w);
         if (by != null) EvadeHCF.msg(by, "Duel Arena built under spawn at " + ax + ", " + ay + ", " + az + ". Gate down at " + (gate == null ? "?" : gate[0] + ", " + gate[2]) + ".");
         hcf.save();
         return true;
@@ -1416,10 +1419,42 @@ final class SpawnDistricts implements Listener {
     }
 
     static final String GATE_MENU = "hcf_duelmenu", GATE_STATS = "hcf_gatestats";
-    static final String DUELS_MOVED = "&c&lᴅᴜᴇʟꜱ &8» &f&lᴋɪᴛᴘᴠᴘ\n&7Duels moved to KitPvP\n&e&lʀɪɢʜᴛ-ᴄʟɪᴄᴋ &7to go";
+    static final String DUELS_MOVED = "&c&lᴅᴜᴇʟꜱ &8» &f&lᴋɪᴛᴘᴠᴘ\n&7Duels have moved to KitPvP.\n&e&lʀɪɢʜᴛ-ᴄʟɪᴄᴋ &7to go there.";
 
     /** Relabels the duel boards already standing at spawn when HCF duels are off, without rebuilding anything. */
+    /** Signs placed once by /hcf npcs keep their old wording; bring them up to the current text without rebuilding anything. */
+    void relabelSigns() {
+        World w = hcf.world();
+        if (w == null) return;
+        var plain = net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText();
+        int n = 0;
+        for (TextDisplay t : w.getEntitiesByClass(TextDisplay.class)) {
+            if (!t.getScoreboardTags().contains(SIGN)) continue;
+            String raw = plain.serialize(t.text());
+            String[] ln = raw.split("\n");
+            String now = null;
+            if (raw.startsWith("ᴡᴇʟᴄᴏᴍᴇ ᴛᴏ ᴇᴠᴀᴅᴇ"))
+                now = "&c&lᴡᴇʟᴄᴏᴍᴇ ᴛᴏ ᴇᴠᴀᴅᴇ\n&7Click a pillar around the plaza to travel,\n&7or type &f/places&7 anywhere in spawn.";
+            else if (raw.startsWith("PARKOUR START"))
+                now = "&f&lPARKOUR START\n&7Stand on the crying obsidian to start.\n&7Gold blocks are checkpoints.";
+            else for (Area a : AREAS) {
+                String nm = EvadeHCF.strip(a.name());
+                if (!ln[0].equals(nm)) continue;
+                if (ln.length >= 4 && ln[2].contains(" blocks ")) {
+                    String dist = ln[2].endsWith(".") ? ln[2] : ln[2] + ".";
+                    now = a.name() + "\n&7" + a.blurb() + "\n&8" + dist + "\n&e&lʀɪɢʜᴛ-ᴄʟɪᴄᴋ ᴛᴏ ᴛʀᴀᴠᴇʟ";
+                } else if (ln.length == 2) now = a.name() + "\n&7" + a.blurb();
+                break;
+            }
+            if (now == null || plain.serialize(EvadeHCF.c(now)).equals(raw)) continue;
+            t.text(EvadeHCF.c(now));
+            n++;
+        }
+        if (n > 0) hcf.getLogger().info("Relabelled " + n + " spawn signs to the current wording.");
+    }
+
     void relabelDuelBoards() {
+        relabelSigns();
         if (hcfDuels() || hcf.world() == null) return;
         int n = 0;
         for (TextDisplay t : hcf.world().getEntitiesByClass(TextDisplay.class)) {
@@ -1431,6 +1466,44 @@ final class SpawnDistricts implements Listener {
             }
         }
         if (n > 0) hcf.getLogger().info("Relabelled " + n + " HCF duel boards to point at KitPvP.");
+        removeGateEntities();
+    }
+
+    /** With HCF duels off, the gatehouse signs, swords, menu buttons and stats board come down (the blocks are a fountain now). */
+    void removeGateEntities() {
+        World w = hcf.world();
+        if (hcfDuels() || w == null) return;
+        int gx = gate != null ? gate[0] : 43, gy = gate != null ? gate[1] : 88, gz = gate != null ? gate[2] : -46;
+        int n = 0;
+        for (org.bukkit.entity.Entity e : w.getNearbyEntities(new Location(w, gx + 0.5, gy + 5, gz + 0.5), 4, 7, 4)) {
+            Set<String> tags = e.getScoreboardTags();
+            if (!tags.contains(Guide.TAG) && !tags.contains(GATE_MENU)) continue;
+            if (tags.contains(SpawnPortals.TAG)) continue;   // the Nether portal board sits inside this box now
+            if (!(e instanceof TextDisplay || e instanceof ItemDisplay || e instanceof Interaction)) continue;
+            e.remove();
+            n++;
+        }
+        gateStats = null;
+        if (n > 0) hcf.getLogger().info("Removed " + n + " old Duel Arena gate displays (fountain now).");
+    }
+
+    @EventHandler
+    public void onSignsLoad(org.bukkit.event.world.EntitiesLoadEvent e) {
+        if (e.getWorld() != hcf.world()) return;
+        for (org.bukkit.entity.Entity x : e.getEntities())
+            if (x instanceof TextDisplay && x.getScoreboardTags().contains(SIGN)) {
+                Bukkit.getScheduler().runTask(hcf, this::relabelSigns);
+                return;
+            }
+    }
+
+    @EventHandler
+    public void onGateEntitiesLoad(org.bukkit.event.world.EntitiesLoadEvent e) {
+        if (hcfDuels() || e.getWorld() != hcf.world()) return;
+        int gx = gate != null ? gate[0] : 43, gz = gate != null ? gate[2] : -46;
+        int cx = e.getChunk().getX(), cz = e.getChunk().getZ();
+        if (cx < (gx - 4) >> 4 || cx > (gx + 4) >> 4 || cz < (gz - 4) >> 4 || cz > (gz + 4) >> 4) return;
+        Bukkit.getScheduler().runTask(hcf, this::removeGateEntities);
     }
     private TextDisplay gateStats;
 
@@ -1476,7 +1549,7 @@ final class SpawnDistricts implements Listener {
 
     /** Signs, crossed swords, a live queue board and a click-for-menu button on the gate. Run by /hcf npcs. */
     private void gateDecor(World w) {
-        if (gate == null) return;
+        if (gate == null || !hcfDuels()) return; // John, Dec 15: the gatehouse is gone, a fountain stands there now
         gateBlocks(w);
         int gx = gate[0], gy = gate[1], gz = gate[2];
         text(w, new Location(w, gx + 0.5, gy + 8.2, gz + 0.5), "&c&l⚔ ᴅᴜᴇʟ ᴀʀᴇɴᴀ ⚔\n&71v1, same kit for both, nothing is lost\n&fWalk through the gate to go down", 1.3f, SIGN);
@@ -1496,7 +1569,7 @@ final class SpawnDistricts implements Listener {
         // a board on each face: how it works and who's waiting, plus a button that opens the menu
         for (int side : new int[]{-1, 1}) {
             Location at = new Location(w, gx + 0.5 + side * 3.0, gy + 1.5, gz + 0.5 + side * -3.0);
-            text(w, at, hcfDuels() ? "&c&lᴅᴜᴇʟ ᴍᴇɴᴜ\n&7Queue, your record, top duelists\n&e&lʀɪɢʜᴛ-ᴄʟɪᴄᴋ" : DUELS_MOVED, 0.85f, SIGN);
+            text(w, at, hcfDuels() ? "&c&lᴅᴜᴇʟ ᴍᴇɴᴜ\n&7Queue, your record and the top duelists.\n&e&lʀɪɢʜᴛ-ᴄʟɪᴄᴋ" : DUELS_MOVED, 0.85f, SIGN);
             w.spawn(at.clone().add(0, -1.5, 0), Interaction.class, it -> {
                 it.addScoreboardTag(Guide.TAG);
                 it.addScoreboardTag(GATE_MENU);
@@ -1574,7 +1647,7 @@ final class SpawnDistricts implements Listener {
             lore.add("&6" + (i + 1) + ". &f" + name(l.get(i).getKey()) + " &a" + l.get(i).getValue()[0] + "W &c" + l.get(i).getValue()[1] + "L");
         if (lore.isEmpty()) lore.add("&7No duels yet. Be the first.");
         h.inv.setItem(15, Guide.item(Material.GOLDEN_HELMET, "&6&lTop duelists", lore));
-        h.inv.setItem(22, Guide.item(Material.LADDER, "&f&lGo down to the arena", "&7Watch from the balcony", "", "&e» Click"));
+        h.inv.setItem(22, Guide.item(Material.LADDER, "&f&lGo down to the arena", "&7Watch from the balcony.", "", "&e» Click"));
         p.openInventory(h.inv);
         p.playSound(p.getLocation(), Sound.UI_BUTTON_CLICK, 0.6f, 1.2f);
     }
@@ -1630,7 +1703,7 @@ final class SpawnDistricts implements Listener {
         p.sendActionBar(EvadeHCF.c("&c&lDuel Arena &7- &f/duel <player> &7or talk to the Duelist"));
     }
     private boolean inGate(Location l) {
-        return gate != null && l.getWorld() == hcf.world() && Math.abs(l.getBlockX() - gate[0]) <= 1 && l.getBlockZ() == gate[2]
+        return hcfDuels() && gate != null && l.getWorld() == hcf.world() && Math.abs(l.getBlockX() - gate[0]) <= 1 && l.getBlockZ() == gate[2]
                 && l.getBlockY() >= gate[1] && l.getBlockY() <= gate[1] + 3;
     }
 
@@ -1655,7 +1728,7 @@ final class SpawnDistricts implements Listener {
 
     private void gateFx() {
         World w = hcf.world();
-        if (w == null || gate == null || !w.isChunkLoaded(gate[0] >> 4, gate[2] >> 4)) return;
+        if (w == null || gate == null || !hcfDuels() || !w.isChunkLoaded(gate[0] >> 4, gate[2] >> 4)) return;
         w.spawnParticle(Particle.DUST, gate[0] + 0.5, gate[1] + 1.6, gate[2] + 0.5, 14, 0.7, 1.0, 0.05, new Particle.DustOptions(Color.RED, 1.2f));
         w.spawnParticle(Particle.PORTAL, gate[0] + 0.5, gate[1] + 1.4, gate[2] + 0.5, 10, 0.6, 0.9, 0.05, 0.2);
     }
@@ -1788,7 +1861,7 @@ final class SpawnDistricts implements Listener {
                 }
         if (fa != null && System.currentTimeMillis() > fightEnds) {
             Player x = Bukkit.getPlayer(fa), y = Bukkit.getPlayer(fb);
-            Bukkit.broadcast(EvadeHCF.c("&c&lDuel &f" + (x == null ? "?" : x.getName()) + " &7and &f" + (y == null ? "?" : y.getName()) + " &7ran out of time: a draw."));
+            EvadeHCF.hcfCast(EvadeHCF.c("&c&lDuel &f" + (x == null ? "?" : x.getName()) + " &7and &f" + (y == null ? "?" : y.getName()) + " &7ran out of time: a draw."));
             end(null);
         }
         if (fa != null || !arenaBuilt()) return;
@@ -1822,7 +1895,7 @@ final class SpawnDistricts implements Listener {
         fightEnds = System.currentTimeMillis() + 3 * 60_000;
         enter(a, true);
         enter(b, false);
-        Bukkit.broadcast(EvadeHCF.c("&c&lDuel &f" + a.getName() + " &7vs &f" + b.getName() + " &7in the Duel Arena. &8(/places to watch)"));
+        EvadeHCF.hcfCast(EvadeHCF.c("&c&lDuel &f" + a.getName() + " &7vs &f" + b.getName() + " &7in the Duel Arena. &8(/places to watch)"));
         for (int i = 3; i >= 0; i--) {
             int n = i;
             Bukkit.getScheduler().runTaskLater(hcf, () -> {
@@ -1936,7 +2009,7 @@ final class SpawnDistricts implements Listener {
             record.computeIfAbsent(winner, k -> new int[2])[0]++;
             if (loser != null) record.computeIfAbsent(loser, k -> new int[2])[1]++;
             Player w = Bukkit.getPlayer(winner);
-            Bukkit.broadcast(EvadeHCF.c("&c&lDuel &f" + name(winner) + " &7beat &f" + (loser == null ? "?" : name(loser))
+            EvadeHCF.hcfCast(EvadeHCF.c("&c&lDuel &f" + name(winner) + " &7beat &f" + (loser == null ? "?" : name(loser))
                     + (w != null ? " &8(" + String.format("%.1f", w.getHealth() / 2) + "❤ left before healing)" : "") + "&7."));
             if (w != null) w.playSound(w.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 0.7f, 1.3f);
         }
@@ -1988,7 +2061,7 @@ final class SpawnDistricts implements Listener {
         runs.remove(p.getUniqueId());
         if (inFight(p)) {
             UUID other = p.getUniqueId().equals(fa) ? fb : fa;
-            Bukkit.broadcast(EvadeHCF.c("&c&lDuel &f" + p.getName() + " &7left mid-fight."));
+            EvadeHCF.hcfCast(EvadeHCF.c("&c&lDuel &f" + p.getName() + " &7left mid-fight."));
             end(other);
         }
     }
@@ -2010,25 +2083,25 @@ final class SpawnDistricts implements Listener {
     }
 
     String duelText() {
-        StringBuilder b = new StringBuilder("&c&l⚔ DUEL ARENA ⚔\n&8same kit, nothing lost\n");
+        StringBuilder b = new StringBuilder("&c&l⚔ DUEL ARENA ⚔\n&8Same kit, nothing lost.\n");
         if (fa != null) b.append("\n&a● LIVE &f").append(name(fa)).append(" &7vs &f").append(name(fb)).append("\n");
         List<Map.Entry<UUID, int[]>> l = new ArrayList<>(record.entrySet());
         l.sort((x, y) -> y.getValue()[0] - x.getValue()[0]);
         for (int i = 0; i < 5; i++)
             b.append("\n").append(i < 3 ? "&6" : "&7").append(i + 1).append(". ")
                     .append(i < l.size() ? "&f" + name(l.get(i).getKey()) + " &a" + l.get(i).getValue()[0] + "W &c" + l.get(i).getValue()[1] + "L" : "&8---");
-        b.append("\n\n&f/duel <player> &8• &f/duel queue\n&7or right-click the Duelist");
+        b.append("\n\n&7Type &f/duel <player> &7or &f/duel queue&7,\n&7or right-click the Duelist.");
         return b.toString();
     }
 
     String parkourText() {
-        StringBuilder b = new StringBuilder("&f&l⬆ PARKOUR TOWER ⬆\n&8fastest climbs\n");
+        StringBuilder b = new StringBuilder("&f&l⬆ PARKOUR TOWER ⬆\n&8Fastest climbs.\n");
         List<Map.Entry<UUID, Long>> l = new ArrayList<>(best.entrySet());
         l.sort(Map.Entry.comparingByValue());
         for (int i = 0; i < 5; i++)
             b.append("\n").append(i < 3 ? "&6" : "&7").append(i + 1).append(". ").append(i < l.size() ? "&f" + name(l.get(i).getKey()) + " &7" + secs(l.get(i).getValue()) : "&8---");
-        b.append("\n\n&7Finish once a day: &b").append(hcf.getConfig().getInt("parkour.daily-shards", 15)).append(" shards");
-        b.append("\n&f/parkour cp &7back to a checkpoint");
+        b.append("\n\n&7Finish once a day: &b").append(hcf.getConfig().getInt("parkour.daily-shards", 15)).append(" shards.");
+        b.append("\n&f/parkour cp&7: Back to your checkpoint.");
         return b.toString();
     }
 
@@ -2036,7 +2109,7 @@ final class SpawnDistricts implements Listener {
 
     void bountyCommand(CommandSender s, String[] a) {
         if (a.length < 2) {
-            EvadeHCF.msg(s, "&6&lBounties &7- kill them, take the shards. &f/bounty <player> <shards>");
+            EvadeHCF.msg(s, "&6&lBounties&7: Kill them and take the shards. Type &f/bounty <player> <shards>&7.");
             List<Map.Entry<UUID, Integer>> l = new ArrayList<>(bounty.entrySet());
             l.sort((x, y) -> y.getValue() - x.getValue());
             if (l.isEmpty()) s.sendMessage(EvadeHCF.c(" &7No bounties right now."));
@@ -2080,7 +2153,7 @@ final class SpawnDistricts implements Listener {
         hcf.shop.spent(n);
         if (t.getName() != null) names.put(t.getUniqueId(), t.getName());
         int total = bounty.merge(t.getUniqueId(), n, Integer::sum);
-        Bukkit.broadcast(EvadeHCF.c("&6&lBounty &f" + p.getName() + " &7put &b" + n + " shards &7on &c" + name(t.getUniqueId()) + "&7. Total: &b" + total));
+        EvadeHCF.hcfCast(EvadeHCF.c("&6&lBounty &f" + p.getName() + " &7put &b" + n + " shards &7on &c" + name(t.getUniqueId()) + "&7. Total: &b" + total));
         hcf.save();
     }
 
@@ -2095,16 +2168,16 @@ final class SpawnDistricts implements Listener {
         }
         bounty.remove(v.getUniqueId());
         hcf.shop.add(k, n, "bounty on " + v.getName());
-        Bukkit.broadcast(EvadeHCF.c("&6&lBounty &c" + k.getName() + " &7claimed the &b" + n + " shard &7bounty on &f" + v.getName() + "&7!"));
+        EvadeHCF.hcfCast(EvadeHCF.c("&6&lBounty &c" + k.getName() + " &7claimed the &b" + n + " shard &7bounty on &f" + v.getName() + "&7!"));
     }
 
     String bountyText() {
-        StringBuilder b = new StringBuilder("&6&l☠ BOUNTIES ☠\n&8kill them, take the shards\n");
+        StringBuilder b = new StringBuilder("&6&l☠ BOUNTIES ☠\n&8Kill them and take the shards.\n");
         List<Map.Entry<UUID, Integer>> l = new ArrayList<>(bounty.entrySet());
         l.sort((x, y) -> y.getValue() - x.getValue());
         for (int i = 0; i < 5; i++)
             b.append("\n").append(i < 3 ? "&6" : "&7").append(i + 1).append(". ").append(i < l.size() ? "&f" + name(l.get(i).getKey()) + " &b" + l.get(i).getValue() : "&8---");
-        b.append("\n\n&f/bounty <player> <shards>");
+        b.append("\n\n&7Type &f/bounty <player> <shards>&7.");
         return b.toString();
     }
 }

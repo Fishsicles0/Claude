@@ -28,6 +28,8 @@ import java.util.Set;
  */
 final class DimensionSites implements Listener {
     static final int V = 1;
+    /** Nether site version: 2 = the downloaded HCF Nether map (KOTH moved off the south road to nether-koth x/y/z). */
+    static final int NV = 2;
     private final EvadeHCF hcf;
     private final File file;
     private final YamlConfiguration data;
@@ -110,9 +112,9 @@ final class DimensionSites implements Listener {
             } else log.append(" no End world.");
             World ne = nether();
             if (ne != null) {
-                if (data.getInt("nether.v", 0) < V) {
+                if (data.getInt("nether.v", 0) < NV) {
                     buildNether(ne);
-                    data.set("nether.v", V);
+                    data.set("nether.v", NV);
                     save();
                 }
                 log.append(" Nether KOTH ").append(hcf.koth.has("Nether") ? "ok at " + data.getString("nether.koth", "?") : "missing").append(".");

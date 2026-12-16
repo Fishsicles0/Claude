@@ -74,13 +74,13 @@ final class GuideUpgrades implements Listener {
             long left = (hcf.sotwEnd - now + 999) / 1000;
             for (long m : SOTW_MARKS)
                 if (left == m && sotwMarksSent.add(m)) {
-                    Bukkit.broadcast(EvadeHCF.c("&a&lSOTW &7ends in &f" + EvadeHCF.time(m) + "&7. PvP turns on after that."));
+                    EvadeHCF.hcfCast(EvadeHCF.c("&a&lSOTW &7ends in &f" + EvadeHCF.time(m) + "&7. PvP turns on after that."));
                     if (m <= 5) for (Player p : Bukkit.getOnlinePlayers())
                         if (hcf.inMap(p.getLocation())) p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_HAT, 0.7f, 1.8f);
                 }
         }
         if (sotwWas && !sotw && hcf.sotwEnd > 0 && on("sotw-end-announce")) { // /sotw end sets sotwEnd to 0 and announces itself
-            Bukkit.broadcast(EvadeHCF.c("&a&lSOTW &7is over. &c&lPvP is on!"));
+            EvadeHCF.hcfCast(EvadeHCF.c("&a&lSOTW &7is over. &c&lPvP is on!"));
             EvadeHCF.discord(":crossed_swords: SOTW is over on the HCF map. PvP is on.");
             for (Player p : Bukkit.getOnlinePlayers()) {
                 p.playSound(p.getLocation(), Sound.ENTITY_WITHER_SPAWN, 0.35f, 1.4f);

@@ -267,6 +267,11 @@ public final class EvadeHCF extends JavaPlugin implements Listener {
         referrals = new Referrals(this); // X53: /refer <friend> in your first day, both get a Common key after 5 h
         getServer().getPluginManager().registerEvents(referrals, this);
         dimSites = new DimensionSites(this);
+        spawnPortals = new SpawnPortals(this); // the walk-in Nether and End gates on the HCF plaza
+        getServer().getPluginManager().registerEvents(spawnPortals, this);
+        Bukkit.getScheduler().runTaskTimer(this, spawnPortals::tick, 60L, 2L);
+        netherMap = new NetherMap(this); // the downloaded HCF Nether map: spawners, return portal, roads
+        getServer().getPluginManager().registerEvents(netherMap, this);
         teamBuffs = new TeamBuffs(this); // 1.60.0: team-wide timed effects (End KOTH Speed III)
         Bukkit.getScheduler().runTaskLater(this, () -> {
             if (!Bukkit.getPluginManager().isPluginEnabled("DiscordSRV")) return;
@@ -304,6 +309,8 @@ public final class EvadeHCF extends JavaPlugin implements Listener {
         if (getCommand("rank") != null) getCommand("rank").setExecutor(ranks);
         Bukkit.getScheduler().runTaskTimer(this, ranks::tick, 1200L, 1200L);
         builds = new WorldBuilds(this);
+        netherWarts = new NetherWarts(this);
+        netherOutposts = new NetherOutposts(this);
         islands = new EventIslands(this);
         // Keep the 3x3 chunks round each realm's spawn loaded, so /hub, /kitpvp and /hcf land without a load hitch.
         Bukkit.getScheduler().runTaskLater(this, () -> {
@@ -471,7 +478,7 @@ public final class EvadeHCF extends JavaPlugin implements Listener {
     /** HCF rules apply here: the HCF overworld, plus its Nether and End when allow-dimensions is on (John's OG grind design). */
     /** "5 min (10 min for a 2nd death within 30 min)" from config, for help text. */
     String banRule() {
-        return deathbanMin + " min (" + getConfig().getInt("repeat-deathban-minutes", 10) + " min for a 2nd death within " + getConfig().getInt("repeat-death-window-minutes", 30) + " min)";
+        return deathbanMin + " min (" + getConfig().getInt("repeat-deathban-minutes", 10) + " min for a second death within " + getConfig().getInt("repeat-death-window-minutes", 30) + " min)";
     }
 
     boolean inMap(Location l) {
@@ -511,7 +518,7 @@ public final class EvadeHCF extends JavaPlugin implements Listener {
         World n = Bukkit.getWorld(worldName + "_nether"), en = Bukkit.getWorld(worldName + "_the_end");
         if (n != null) {
             n.getWorldBorder().setCenter(0.5, 0.5);
-            n.getWorldBorder().setSize(getConfig().getInt("nether-border-radius", 500) * 2.0);
+            n.getWorldBorder().setSize(getConfig().getInt("nether-border-radius") * 2.0);
             n.setPVP(true);
             n.setGameRule(GameRule.KEEP_INVENTORY, false);
         }
@@ -654,10 +661,10 @@ public final class EvadeHCF extends JavaPlugin implements Listener {
                 {"0", "5.9", "0", "&f/f help &8• &f/f create &8• &f/pvp &8• &f/koth"},
         };
         for (String[] l : lines) holo(w, key, Double.parseDouble(l[0]) + 0.5, y + Double.parseDouble(l[1]), Double.parseDouble(l[2]) + 0.5, l[3], 1.6f);
-        holo(w, key, 0.5, y + 3.2, -R + 4.5, "&c&lɴᴏʀᴛʜ ʀᴏᴀᴅ\n&7Warzone ends at " + warzoneRadius, 1.2f);
-        holo(w, key, 0.5, y + 3.2, R - 3.5, "&c&lꜱᴏᴜᴛʜ ʀᴏᴀᴅ\n&7Warzone ends at " + warzoneRadius, 1.2f);
-        holo(w, key, R - 3.5, y + 3.2, 0.5, "&c&lᴇᴀꜱᴛ ʀᴏᴀᴅ\n&7Warzone ends at " + warzoneRadius, 1.2f);
-        holo(w, key, -R + 4.5, y + 3.2, 0.5, "&c&lᴡᴇꜱᴛ ʀᴏᴀᴅ\n&7Warzone ends at " + warzoneRadius, 1.2f);
+        holo(w, key, 0.5, y + 3.2, -R + 4.5, "&c&lɴᴏʀᴛʜ ʀᴏᴀᴅ\n&7The warzone ends at " + warzoneRadius + ".", 1.2f);
+        holo(w, key, 0.5, y + 3.2, R - 3.5, "&c&lꜱᴏᴜᴛʜ ʀᴏᴀᴅ\n&7The warzone ends at " + warzoneRadius + ".", 1.2f);
+        holo(w, key, R - 3.5, y + 3.2, 0.5, "&c&lᴇᴀꜱᴛ ʀᴏᴀᴅ\n&7The warzone ends at " + warzoneRadius + ".", 1.2f);
+        holo(w, key, -R + 4.5, y + 3.2, 0.5, "&c&lᴡᴇꜱᴛ ʀᴏᴀᴅ\n&7The warzone ends at " + warzoneRadius + ".", 1.2f);
         w.setSpawnLocation(hcfSpawn());
         save();
         if (by != null) msg(by, "Spawn built at 0, " + y + ", 0.");
@@ -752,7 +759,7 @@ public final class EvadeHCF extends JavaPlugin implements Listener {
 
     boolean inSafezone(Location l) {
         if (kitpvp != null && kitpvp.safe(l)) return true;
-        if (!eotw && netherNear(l, getConfig().getInt("nether-zones.safezone-radius", 25))) return true; // X24
+        if (!eotw && netherNear(l, getConfig().getInt("nether-zones.safezone-radius"))) return true; // X24
         if (!eotw && dimSites != null && dimSites.endSpawn(l)) return true; // 1.60.0: the End map's arrival platform
         return !eotw && overworld(l) && Math.abs(l.getBlockX()) <= spawnRadius && Math.abs(l.getBlockZ()) <= spawnRadius;
     }
@@ -763,9 +770,30 @@ public final class EvadeHCF extends JavaPlugin implements Listener {
                 && Math.abs(l.getBlockX()) <= r && Math.abs(l.getBlockZ()) <= r;
     }
 
+    SpawnPortals spawnPortals;
+    NetherMap netherMap;
+    NetherWarts netherWarts;
+    NetherOutposts netherOutposts;
+
+    /** The Nether map's four roads (|x| or |z| within nether-zones.road-half-width, 11) are warzone to the border. */
+    boolean netherRoad(Location l) {
+        int h = getConfig().getInt("nether-zones.road-half-width", 11);
+        return h >= 0 && l != null && l.getWorld() != null && dims() && l.getWorld().getName().equals(worldName + "_nether")
+                && (Math.abs(l.getBlockX()) <= h || Math.abs(l.getBlockZ()) <= h);
+    }
+
+    /** John: "nobody can claim or mine anything in the Nether". With nether-zones.all-warzone (default on) the whole
+     *  Nether outside its spawn is a no-build warzone; only ripe nether wart can be broken (NetherWarts replants it). */
+    boolean netherAll(Location l) {
+        return l != null && l.getWorld() != null && dims() && l.getWorld().getName().equals(worldName + "_nether")
+                && getConfig().getBoolean("nether-zones.all-warzone", true);
+    }
+
     boolean inWarzone(Location l) {
         if (inSafezone(l)) return false;
         if (netherNear(l, getConfig().getInt("nether-zones.warzone-radius", 100))) return true;
+        if (netherRoad(l)) return true;
+        if (netherAll(l)) return true;
         if (dimSites != null && dimSites.endMapWorld(l)) return true; // 1.60.0: the End map is all no-build warzone
         if (!overworld(l)) return false;
         int x = l.getBlockX(), z = l.getBlockZ();
@@ -864,6 +892,26 @@ public final class EvadeHCF extends JavaPlugin implements Listener {
 
     static void msg(CommandSender s, String text) {
         s.sendMessage(Component.text(realmTag(s), DARK, TextDecoration.BOLD).append(c("&8» &7" + text)));
+    }
+
+    /** John: "I can see events in KitPvP in HCF and vice versa". HCF news reaches only players in the HCF worlds
+     *  (overworld, Nether, End) and the console; KitPvP news uses KpExtras.realmCast / kpCast; the Hub gets neither. */
+    static void hcfCast(net.kyori.adventure.text.Component c) {
+        EvadeHCF h = JavaPlugin.getPlugin(EvadeHCF.class);
+        for (Player o : Bukkit.getOnlinePlayers()) if (h.hcfRealm(o.getWorld())) o.sendMessage(c);
+        Bukkit.getConsoleSender().sendMessage(c);
+    }
+
+    /** KitPvP news: players in the KitPvP world only, and the console. */
+    static void kpCast(net.kyori.adventure.text.Component c) {
+        for (Player o : Bukkit.getOnlinePlayers()) if (o.getWorld().getName().equals(KitPvp.WORLD)) o.sendMessage(c);
+        Bukkit.getConsoleSender().sendMessage(c);
+    }
+
+    boolean hcfRealm(World w) {
+        if (w == null) return false;
+        String n = w.getName();
+        return n.equals(worldName) || n.equals(worldName + "_nether") || n.equals(worldName + "_the_end");
     }
 
     static void bad(CommandSender s, String text) {
@@ -1234,7 +1282,7 @@ public final class EvadeHCF extends JavaPlugin implements Listener {
             if (!warned.add(key)) continue;
             if (warned.size() > 500) warned.clear();
             int need = getConfig().getInt("events.min-online", 4), on = Bukkit.getOnlinePlayers().size();
-            Bukkit.broadcast(c(event + " &7starts in &f" + m + " minute" + (m == 1 ? "" : "s") + "&7!" + (on < need ? " &c(needs " + need + " online, " + on + " now)" : "")));
+            hcfCast(c(event + " &7starts in &f" + m + " minute" + (m == 1 ? "" : "s") + "&7!" + (on < need ? " &c(needs " + need + " online, " + on + " now)" : "")));
             for (Player p : Bukkit.getOnlinePlayers()) p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_BELL, 0.6f, m == 1 ? 1.6f : 1.0f);
         }
     }
@@ -1505,14 +1553,14 @@ public final class EvadeHCF extends JavaPlugin implements Listener {
                     for (UUID m : t.members.keySet()) {
                         Player mp = Bukkit.getPlayer(m);
                         if (mp == null) continue;
-                        mp.showTitle(net.kyori.adventure.title.Title.title(c("&c&lDTR " + dtr(t.dtr)), c("&7One more death and the team is &4&lRAIDABLE"),
+                        mp.showTitle(net.kyori.adventure.title.Title.title(c("&c&lDTR " + dtr(t.dtr)), c("&7One more death and the team is &4&lRAIDABLE&7."),
                                 net.kyori.adventure.title.Title.Times.times(java.time.Duration.ofMillis(250), java.time.Duration.ofSeconds(3), java.time.Duration.ofMillis(500))));
                         mp.playSound(mp.getLocation(), Sound.BLOCK_NOTE_BLOCK_BASS, 1f, 0.6f);
                     }
                     teamMsg(t, "&c&lWARNING: &cone more death makes the team raidable. Regen starts in &f" + regenMin + " min&c. Play it safe.");
                 }
             }
-            if (!was && t.raidable()) Bukkit.broadcast(c("&4&l" + t.name + " &cis now &4&lRAIDABLE&c!"));
+            if (!was && t.raidable()) hcfCast(c("&4&l" + t.name + " &cis now &4&lRAIDABLE&c!"));
         }
         if (killer != null && !killer.getUniqueId().equals(u)) {
             Team kt = team(killer);
@@ -1551,7 +1599,17 @@ public final class EvadeHCF extends JavaPlugin implements Listener {
     public void onBreak(BlockBreakEvent e) {
         if (eventsPlus != null && eventsPlus.isCore(e.getBlock())) return;
         // X24: the Nether zones are natural rock with no spawn build yet, so digging stays allowed (you can always tunnel out); placing is what traps
-        if (netherNear(e.getBlock().getLocation(), getConfig().getInt("nether-zones.warzone-radius", 100))) return;
+        // ...but never the Nether spawn hall or the map's roads
+        Location bl = e.getBlock().getLocation();
+        // wart replants for everyone, staff included (John tested as op and it didn't replant)
+        if (netherAll(bl) && e.getBlock().getType() == Material.NETHER_WART && netherWarts != null && netherWarts.onBreak(e)) return;
+        if (netherAll(bl) && !staff(e.getPlayer())) {
+            // the whole Nether is no-mine: only ripe nether wart breaks, and NetherWarts replants it
+            e.setCancelled(true);
+            bad(e.getPlayer(), "You can't mine in the Nether. Only ripe nether wart can be harvested.");
+            return;
+        }
+        if (!netherAll(bl) && netherNear(bl, getConfig().getInt("nether-zones.warzone-radius", 100)) && !inSafezone(bl) && !netherRoad(bl)) return;
         if (deny(e.getPlayer(), e.getBlock().getLocation())) e.setCancelled(true);
     }
 
@@ -1934,9 +1992,9 @@ public final class EvadeHCF extends JavaPlugin implements Listener {
         ItemStack it = new ItemStack(Material.GOLDEN_HOE);
         ItemMeta m = it.getItemMeta();
         m.displayName(c("&6&lClaim Wand").decoration(TextDecoration.ITALIC, false));
-        m.lore(List.of(c("&7Left click: first corner").decoration(TextDecoration.ITALIC, false),
-                c("&7Right click: second corner").decoration(TextDecoration.ITALIC, false),
-                c("&7Then &f/f claim confirm").decoration(TextDecoration.ITALIC, false)));
+        m.lore(List.of(c("&7Left-click: First corner.").decoration(TextDecoration.ITALIC, false),
+                c("&7Right-click: Second corner.").decoration(TextDecoration.ITALIC, false),
+                c("&7Then type &f/f claim confirm&7.").decoration(TextDecoration.ITALIC, false)));
         m.getPersistentDataContainer().set(wandKey, PersistentDataType.BYTE, (byte) 1);
         it.setItemMeta(m);
         return it;
@@ -2189,7 +2247,7 @@ public final class EvadeHCF extends JavaPlugin implements Listener {
                 noGraceIfRecent(nt, u);
                 teams.put(nt.id, nt);
                 playerTeam.put(u, nt.id);
-                Bukkit.broadcast(c("&7Team &c" + nt.name + " &7was created by &f" + p.getName() + "&7."));
+                hcfCast(c("&7Team &c" + nt.name + " &7was created by &f" + p.getName() + "&7."));
                 save();
             }
             case "invite" -> {
@@ -2321,7 +2379,7 @@ public final class EvadeHCF extends JavaPlugin implements Listener {
                 }
                 for (UUID m : t.members.keySet()) recentDisband.put(m, System.currentTimeMillis());
                 disband(t);
-                Bukkit.broadcast(c("&7Team &c" + t.name + " &7was disbanded."));
+                hcfCast(c("&7Team &c" + t.name + " &7was disbanded."));
             }
             case "who", "show", "info", "list" -> listOrWho(p, a);
             case "claim" -> {
@@ -2482,7 +2540,7 @@ public final class EvadeHCF extends JavaPlugin implements Listener {
                 }
                 String old = t.name;
                 t.name = a[1];
-                Bukkit.broadcast(c("&7Team &c" + old + " &7is now &c" + t.name + "&7."));
+                hcfCast(c("&7Team &c" + old + " &7is now &c" + t.name + "&7."));
                 save();
             }
             case "map" -> map(p);
@@ -2681,12 +2739,12 @@ public final class EvadeHCF extends JavaPlugin implements Listener {
             int min = a.length > 1 ? Integer.parseInt(a[1]) : 60;
             sotwEnd = System.currentTimeMillis() + min * 60_000L;
             sotwOptOut.clear();
-            Bukkit.broadcast(c("&a&lSOTW &7has started! PvP is off on the HCF map for &f" + min + " minutes&7."));
+            hcfCast(c("&a&lSOTW &7has started! PvP is off on the HCF map for &f" + min + " minutes&7."));
                 discord(":sunrise: SOTW has started on the HCF map. PvP is off for " + min + " minutes.");
             for (Player p : Bukkit.getOnlinePlayers()) p.playSound(p.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 0.6f, 1f);
         } else if (a.length >= 1 && a[0].equalsIgnoreCase("end")) {
             sotwEnd = 0;
-            Bukkit.broadcast(c("&a&lSOTW &7is over. &cPvP is on!"));
+            hcfCast(c("&a&lSOTW &7is over. &cPvP is on!"));
         } else bad(s, "Usage: /sotw start [minutes] | /sotw end | /sotw enable");
         save();
     }
@@ -2778,6 +2836,8 @@ public final class EvadeHCF extends JavaPlugin implements Listener {
             case "roadends" -> shaper.roadEnds(s);
             case "islands" -> islands.command(s, a);
             case "spawntowers", "campfires", "glowstone", "grinders", "spawnring" -> builds.command(s, a[0].toLowerCase(Locale.ROOT), a);
+            case "warts", "wartfarms" -> netherWarts.command(s, a);
+            case "netheroutposts", "noutposts" -> netherOutposts.command(s, a);
             case "spawndecor" -> {
                 if (spawnDecor == null) spawnDecor = new SpawnDecor(this);
                 spawnDecor.command(s, a);

@@ -97,7 +97,7 @@ final class KpSeasons {
         y.set("season", s + 1);
         y.set("started", System.currentTimeMillis());
         save();
-        Bukkit.broadcast(EvadeHCF.c(sb + "\n&7Season " + (s + 1) + " starts now. Your levels and lifetime stats stay."));
+        EvadeHCF.kpCast(EvadeHCF.c(sb + "\n&7Season " + (s + 1) + " starts now. Your levels and lifetime stats stay."));
     }
 
     void command(CommandSender s) {
@@ -146,7 +146,7 @@ final class KpSeasons {
         }
         y.set("practice-last-month", thisMonth);
         save();
-        if (any) Bukkit.broadcast(EvadeHCF.c(sb.toString()));
+        if (any) EvadeHCF.kpCast(EvadeHCF.c(sb.toString()));
     }
 
     void champions(CommandSender s) {

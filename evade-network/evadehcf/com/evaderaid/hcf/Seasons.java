@@ -109,11 +109,11 @@ final class Seasons {
     private void announce(boolean sotw, long mark, ZonedDateTime z) {
         String when = human(mark);
         if (sotw) {
-            Bukkit.broadcast(EvadeHCF.c("&a&lSOTW &8» &7Start of the World in &f" + when + " &8(" + z.format(FMT) + ")&7. PvP stays off for &f"
+            EvadeHCF.hcfCast(EvadeHCF.c("&a&lSOTW &8» &7Start of the World in &f" + when + " &8(" + z.format(FMT) + ")&7. PvP stays off for &f"
                     + hcf.getConfig().getInt("sotw-schedule.minutes", 60) + " minutes&7 after it starts."));
             hcf.discord(":sunrise: SOTW starts in " + when + " (" + z.format(FMT) + ").");
         } else {
-            Bukkit.broadcast(EvadeHCF.c("&4&lEOTW &8» &cEnd of the World in &f" + when + " &8(" + z.format(FMT) + ")&c. Every team goes raidable and spawn loses its safety."));
+            EvadeHCF.hcfCast(EvadeHCF.c("&4&lEOTW &8» &cEnd of the World in &f" + when + " &8(" + z.format(FMT) + ")&c. Every team goes raidable and spawn loses its safety."));
             hcf.discord(":skull: EOTW starts in " + when + " (" + z.format(FMT) + ").");
         }
         for (Player p : Bukkit.getOnlinePlayers()) p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_PLING, 0.7f, sotw ? 1.4f : 0.6f);
@@ -129,7 +129,7 @@ final class Seasons {
             hcf.getLogger().info("Seasons: starting the scheduled EOTW (auto-start is on).");
             Bukkit.dispatchCommand(Bukkit.getConsoleSender(), "eotw start confirm");
         } else {
-            Bukkit.broadcast(EvadeHCF.c("&4&lEOTW &8» &cThe End of the World is due now. Staff will start it."));
+            EvadeHCF.hcfCast(EvadeHCF.c("&4&lEOTW &8» &cThe End of the World is due now. Staff will start it."));
             hcf.getLogger().info("Seasons: EOTW is due; auto-start is off, so staff start it with /eotw start confirm.");
         }
     }

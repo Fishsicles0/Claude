@@ -127,7 +127,7 @@ final class Conquest {
             best = e.getKey();
         }
         Team t = best == null ? null : hcf.teams.get(best);
-        return "&6&lConquest &f" + (t == null ? "no leader" : t.name + " " + bp + "/" + target);
+        return "&6&lConquest &f" + (t == null ? "No leader" : t.name + " " + bp + "/" + target);
     }
 
     void command(CommandSender s, String[] a) {
@@ -146,7 +146,7 @@ final class Conquest {
         switch (sub) {
             case "start" -> start();
             case "stop" -> {
-                if (on) Bukkit.broadcast(EvadeHCF.c("&6&lConquest &7was stopped."));
+                if (on) EvadeHCF.hcfCast(EvadeHCF.c("&6&lConquest &7was stopped."));
                 stop();
             }
             default -> EvadeHCF.bad(s, "/conquest status | start | stop");
@@ -168,10 +168,10 @@ final class Conquest {
         bar = Bukkit.createBossBar("§6§lCONQUEST §7- first to §f" + target, BarColor.YELLOW, BarStyle.SEGMENTED_10);
         for (Player p : Bukkit.getOnlinePlayers()) p.playSound(p.getLocation(), Sound.EVENT_RAID_HORN, 0.8f, 1f);
         EvadeHCF.syncBar(bar, focus());
-        Bukkit.broadcast(EvadeHCF.c("&6&m          &r &6&lCONQUEST &6&m          "));
-        Bukkit.broadcast(EvadeHCF.c((points.isEmpty() ? " &7Every KOTH is live." : " &7All four shrines at the &6Conquest Grounds &7(south road) are live.") + " Hold one with only your team on it for &f" + capSec + "s &7to score &f+" + perCap + "&7."));
-        for (Koth.Zone z : zones()) Bukkit.broadcast(EvadeHCF.c(" &6● &f" + z.name() + " &7at " + z.where()));
-        Bukkit.broadcast(EvadeHCF.c(" &7First team to &f" + target + " &7points wins. A death costs your team &f" + deathCost + "&7."));
+        EvadeHCF.hcfCast(EvadeHCF.c("&6&m          &r &6&lCONQUEST &6&m          "));
+        EvadeHCF.hcfCast(EvadeHCF.c((points.isEmpty() ? " &7Every KOTH is live." : " &7All four shrines at the &6Conquest Grounds &7(south road) are live.") + " Hold one with only your team on it for &f" + capSec + "s &7to score &f+" + perCap + "&7."));
+        for (Koth.Zone z : zones()) EvadeHCF.hcfCast(EvadeHCF.c(" &6● &f" + z.name() + " &7at " + z.where()));
+        EvadeHCF.hcfCast(EvadeHCF.c(" &7First team to &f" + target + " &7points wins. A death costs your team &f" + deathCost + "&7."));
     }
 
     private void stop() {
@@ -204,7 +204,7 @@ final class Conquest {
         if (!on) return;
         int maxMin = hcf.getConfig().getInt("conquest.max-minutes", 90);
         if (maxMin > 0 && System.currentTimeMillis() - startedAt > maxMin * 60_000L) {
-            Bukkit.broadcast(EvadeHCF.c("&6&lConquest &7ended with no winner after " + maxMin + " minutes."));
+            EvadeHCF.hcfCast(EvadeHCF.c("&6&lConquest &7ended with no winner after " + maxMin + " minutes."));
             stop();
             return;
         }
@@ -233,7 +233,7 @@ final class Conquest {
             if (s >= capSec) {
                 held.put(key, 0);
                 int pts = score.merge(t.id, perCap, Integer::sum);
-                Bukkit.broadcast(EvadeHCF.c("&6&lConquest &c" + t.name + " &7captured &f" + z.name() + " &7(" + pts + "/" + target + ")"));
+                EvadeHCF.hcfCast(EvadeHCF.c("&6&lConquest &c" + t.name + " &7captured &f" + z.name() + " &7(" + pts + "/" + target + ")"));
                 if (pts >= target) {
                     win(t);
                     return;
@@ -250,8 +250,8 @@ final class Conquest {
     }
 
     private void win(Team t) {
-        Bukkit.broadcast(EvadeHCF.c("&6&m          &r &6&lCONQUEST WON &6&m          "));
-        Bukkit.broadcast(EvadeHCF.c(" &c" + t.name + " &7won Conquest!"));
+        EvadeHCF.hcfCast(EvadeHCF.c("&6&m          &r &6&lCONQUEST WON &6&m          "));
+        EvadeHCF.hcfCast(EvadeHCF.c(" &c" + t.name + " &7won Conquest!"));
         for (Player o : Bukkit.getOnlinePlayers()) o.playSound(o.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 0.8f, 0.9f);
         hcf.extras.points.merge(t.id, hcf.getConfig().getInt("points.conquest", 30), Integer::sum);
         org.bukkit.World cw = hcf.world();

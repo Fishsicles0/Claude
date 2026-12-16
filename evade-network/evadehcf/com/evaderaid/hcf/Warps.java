@@ -84,6 +84,14 @@ final class Warps implements TabExecutor, Listener {
                 if (hcf.districts != null)
                     for (SpawnDistricts.Area a : SpawnDistricts.AREAS)
                         if (!a.id().equals("duels")) out.add(new Warp(a.id(), a.name(), a.icon(), null));
+                // the two dimension gates on the spawn's north side: land a few steps in front, facing the gate
+                if (hcf.spawnPortals != null && hcf.world() != null) {
+                    World ow = hcf.world();
+                    out.add(new Warp("nether", "&c&lNether Gate &8(walk in)", Material.NETHERRACK,
+                            new Location(ow, SpawnPortals.NETHER_X + 0.5, SpawnPortals.FLOOR, SpawnPortals.PLANE_Z + 6.5, 180f, 0)));
+                    out.add(new Warp("end", "&5&lEnd Gate &8(walk in)", Material.END_STONE,
+                            new Location(ow, SpawnPortals.END_X + 0.5, SpawnPortals.FLOOR, SpawnPortals.PLANE_Z + 6.5, 180f, 0)));
+                }
             }
             case "kitpvp" -> {
                 if (hcf.kitpvp != null) {
@@ -281,6 +289,14 @@ final class Warps implements TabExecutor, Listener {
 
     // ---------------------------------------------------------------- command
 
+    /** Short names players type, per realm, mapped to the real warp id. */
+    static final Map<String, String> ALIAS = Map.ofEntries(
+            Map.entry("hcf:hof", "fame"), Map.entry("hcf:hall", "fame"), Map.entry("hcf:halloffame", "fame"),
+            Map.entry("hcf:spawn", "plaza"), Map.entry("hcf:shop", "market"), Map.entry("hcf:blacksmith", "market"),
+            Map.entry("hcf:koth", "events"), Map.entry("hcf:crate", "crates"), Map.entry("hcf:keys", "crates"),
+            Map.entry("hcf:class", "classes"), Map.entry("hcf:kits", "classes"), Map.entry("hcf:the_end", "end"),
+            Map.entry("kitpvp:hof", "stats"), Map.entry("kitpvp:spawn", "island"), Map.entry("kitpvp:keys", "crates"));
+
     @Override
     public boolean onCommand(CommandSender s, Command c, String label, String[] a) {
         if (!(s instanceof Player p)) {
@@ -319,8 +335,9 @@ final class Warps implements TabExecutor, Listener {
             return true;
         }
         if (a.length >= 1) {
+            String want = ALIAS.getOrDefault(realm + ":" + a[0].toLowerCase(Locale.ROOT), a[0]);
             for (Warp w : list(realm))
-                if (w.id().equalsIgnoreCase(a[0]) || EvadeHCF.strip(w.name()).equalsIgnoreCase(String.join(" ", a))) {
+                if (w.id().equalsIgnoreCase(want) || EvadeHCF.strip(w.name()).equalsIgnoreCase(String.join(" ", a))) {
                     start(p, w);
                     return true;
                 }

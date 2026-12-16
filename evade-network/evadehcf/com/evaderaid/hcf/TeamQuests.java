@@ -102,7 +102,7 @@ final class TeamQuests implements Listener {
             if (m != null) hcf.spawnExtras.giveKey(m, 0, 1, "Team quest: " + q.text);
         }
         tell(t, "&6&lTEAM QUEST DONE &f" + q.text + " &7(+" + pts + " team points, a Common key each for everyone online)");
-        Bukkit.broadcast(EvadeHCF.c("&6&lTEAM QUEST &c" + t.name + " &7finished &f" + q.text + "&7."));
+        EvadeHCF.hcfCast(EvadeHCF.c("&6&lTEAM QUEST &c" + t.name + " &7finished &f" + q.text + "&7."));
         hcf.save();
     }
 

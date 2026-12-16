@@ -177,11 +177,16 @@ grinder:
   max-delay-ticks: 180
   spawn-count: 5
   max-nearby: 10
+  types: [magma, magma, magma, magma]   # only used when grinder.roads is empty: one mob per arena in turn
+  roads: {blaze: north, magma: south}   # /hcf grinders build: each mob's arenas line this Nether road (north/south/east/west)
+  per-road: 4          # arenas per road, 2 spawners each
+  road-start: 120      # first arena this far out along the road
+  road-spacing: 110    # then one every this many blocks, alternating sides
 nether-ore-boost:              # per 10000 blocks of netherrack/basalt/blackstone mined
   quartz: 600
   gold: 400
   debris: 40
-nether-border-radius: 500
+nether-border-radius: 1136     # the HCF Nether map (Dec 16) runs to about +-1136; outside its shape is solid rock (EvadeNetherGen)
 end-border-radius: 400
 nether-dtr-loss: 0.5
 home-warmup-dimension-seconds: 30
@@ -189,6 +194,12 @@ home-warmup-dimension-seconds: 30
 # HCF End and Nether (1.48.7)
 end-natural-mobs: true       # endermen spawn naturally in the End even though the overworld has natural spawning off
 # end-exit-z: 320            # the End exit fountain drops you on the south road here (default warzone-radius + 20)
+nether-koth: {x: 110, y: 60, z: 110}   # on the Nether map's flat ring, off the roads
+nether-zones: {safezone-radius: 38, warzone-radius: 100, road-half-width: 11, all-warzone: true}   # spawn hall x/z -37..37; roads 23 wide; all-warzone: no claiming, building or mining anywhere in the Nether
+nether-outposts: {distance: 600, capture-seconds: 60, minutes: 10}   # /hcf netheroutposts build: Strength on the east road, Speed west, Fire Res north; level I only, one per team
+nether-warts: {distance: 850, regrow-seconds: 120, roads: [north, south, east, west]}   # /hcf warts build: one farm beside each road this far out; only ripe wart breaks in the Nether and it replants itself
+nether-map: {enabled: true}   # spawners: list of "x y z [type]" (default = the map's 23 blaze spawners)
+spawn-portals: {nether: "0 66 4 0", return: "41 90 -43 0", end-world: world_the_end, end: "-22 60 -91 0"}   # Nether arrival (beside the hall's portal) and the way back (plaza Nether gate)
 # 1.60.0 the End map (John's uploaded End, Dec 16; world_the_end replaced by it). Nothing is built by code.
 end-map:
   enabled: true
@@ -196,7 +207,6 @@ end-map:
   safezone: "-33 -101 -9 -81"      # x1 z1 x2 z2: the round arrival platform is a safezone; the rest of the End is no-build warzone
   koth: "128 55 73 134 62 79"      # x1 y1 z1 x2 y2 z2: inside the red ring on the east island
   exit: "-10 55 122 -8 55 124"     # the 3x3 pool at the south tip, filled with End portal blocks = the way out
-nether-koth: {x: 0, y: 70, z: 140}
 # KitPvP Golden Hour: fixed daily, 10 minutes of double coins and XP
 kitpvp-golden-hour: {enabled: true, time: "20:00", timezone: "America/New_York"}
 # Scheduled tournaments (1.48.9)
@@ -331,3 +341,12 @@ referrals:
   window-hours: 24
   max: 10
   allow-same-connection: false
+
+# Server-list voting (needs NuVotifier). Each site vote = 1 Common Key, once per site per cooldown. Links: /vote setlink <site> <url>.
+votes:
+  enabled: true
+  keys-per-vote: 1           # Common Keys per site vote (John, Dec 15)
+  coins-per-vote: 0          # KitPvP coins per vote (was 25 before 1.58.0)
+  site-cooldown-hours: 20    # one paid vote per site per player in this window
+  party-goal: 50             # every 50 votes server-wide, everyone online (one per IP) gets 1 Common Key; 0 = off
+  remind-minutes: 60         # nudge players who haven't voted today

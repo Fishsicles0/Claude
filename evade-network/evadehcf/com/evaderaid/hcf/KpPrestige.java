@@ -71,7 +71,7 @@ final class KpPrestige implements Listener {
         ex.addCoins(p, coins);
         p.showTitle(net.kyori.adventure.title.Title.title(EvadeHCF.c(COLOR[b] + "&lPRESTIGE " + roman(b)), EvadeHCF.c(badge(b) + " &7+" + coins + " coins")));
         p.playSound(p.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 1f, 1f);
-        Bukkit.broadcast(EvadeHCF.c("&c&lKITPVP &8» &f" + p.getName() + " &7reached " + COLOR[b] + "&lPrestige " + roman(b) + " " + badge(b) + "&7!"));
+        EvadeHCF.kpCast(EvadeHCF.c("&c&lKITPVP &8» &f" + p.getName() + " &7reached " + COLOR[b] + "&lPrestige " + roman(b) + " " + badge(b) + "&7!"));
     }
 
     /** A kill effect that grows with the killer's stars (cosmetic particles at the victim). */

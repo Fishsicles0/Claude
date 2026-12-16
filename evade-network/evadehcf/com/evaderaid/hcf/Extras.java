@@ -116,7 +116,7 @@ final class Extras implements Listener {
                 long secs = java.time.Duration.between(now, at).getSeconds();
                 if ((secs == 600 || secs == 300 || secs == 60) && Bukkit.getOnlinePlayers().size() >= hcf.getConfig().getInt("koth.min-online", 6))
                     {
-                        Bukkit.broadcast(EvadeHCF.c("&9&lKOTH " + kothLabel(kothPick(now.toLocalDate(), hm)) + " &7starts in &f" + (secs / 60) + " minute" + (secs == 60 ? "" : "s") + "&7!"));
+                        EvadeHCF.hcfCast(EvadeHCF.c("&9&lKOTH " + kothLabel(kothPick(now.toLocalDate(), hm)) + " &7starts in &f" + (secs / 60) + " minute" + (secs == 60 ? "" : "s") + "&7!"));
                         if (secs == 600) EvadeHCF.discord(":crossed_swords: A KOTH starts on the HCF map in 10 minutes.");
                     }
                 String slot = now.toLocalDate() + " " + hm;
@@ -127,7 +127,7 @@ final class Extras implements Listener {
                     String pick = kothPick(now.toLocalDate(), hm);
                     int need = hcf.getConfig().getInt("koth.min-online", 6);
                     if (Bukkit.getOnlinePlayers().size() < need)
-                        Bukkit.broadcast(EvadeHCF.c("&9&lKOTH &7skipped: it needs &f" + need + " &7players online. Next one at the next slot (&f/schedule&7)."));
+                        EvadeHCF.hcfCast(EvadeHCF.c("&9&lKOTH &7skipped: it needs &f" + need + " &7players online. Next one at the next slot (&f/schedule&7)."));
                     else if (!hcf.conquest.running() && !hcf.community.citadelRunning() && !hcf.sotw()) { hcf.autoEventStarted(); Bukkit.dispatchCommand(Bukkit.getConsoleSender(), "koth start " + pick); }
                     hcf.save();
                 }
@@ -205,7 +205,7 @@ final class Extras implements Listener {
     void luckyLife(Player p) {
         if (java.util.concurrent.ThreadLocalRandom.current().nextInt(1000) != 0) return;
         giveLife(p.getUniqueId(), 1);
-        Bukkit.broadcast(EvadeHCF.c("&6&lLUCKY! &f" + p.getName() + " &7pulled the &f0.1% &7bonus from a KOTH: &aan extra life&7!"));
+        EvadeHCF.hcfCast(EvadeHCF.c("&6&lLUCKY! &f" + p.getName() + " &7pulled the &f0.1% &7bonus from a KOTH: &aan extra life&7!"));
     }
 
     /**
@@ -254,7 +254,7 @@ final class Extras implements Listener {
             }
             lives.put(p.getUniqueId(), have - 1);
             hcf.deathban.remove(o.getUniqueId());
-            Bukkit.broadcast(EvadeHCF.c("&a" + p.getName() + " &7used a life to revive &a" + o.getName() + "&7."));
+            EvadeHCF.hcfCast(EvadeHCF.c("&a" + p.getName() + " &7used a life to revive &a" + o.getName() + "&7."));
             hcf.save();
             return;
         }
@@ -354,7 +354,7 @@ final class Extras implements Listener {
         // keep the chunk loaded so logging out somewhere nobody is around doesn't make the villager vanish
         org.bukkit.Chunk ch = l.getChunk();
         ch.addPluginChunkTicket(hcf);
-        Bukkit.broadcast(EvadeHCF.c("&c" + p.getName() + " &7logged out in combat. Their villager stays for &f" + loggerSeconds + "s&7."));
+        EvadeHCF.hcfCast(EvadeHCF.c("&c" + p.getName() + " &7logged out in combat. Their villager stays for &f" + loggerSeconds + "s&7."));
         Bukkit.getScheduler().runTaskLater(hcf, () -> {
             Entity e = Bukkit.getEntity(v.getUniqueId());
             if (e != null && !e.isDead()) e.remove();
@@ -409,7 +409,7 @@ final class Extras implements Listener {
         loggerKilled.add(owner);
         OfflinePlayer o = Bukkit.getOfflinePlayer(owner);
         Player killer = e.getEntity().getKiller();
-        Bukkit.broadcast(EvadeHCF.c("&c" + o.getName() + "&7's combat logger was killed" + (killer != null ? " by &c" + killer.getName() : "") + "&7."));
+        EvadeHCF.hcfCast(EvadeHCF.c("&c" + o.getName() + "&7's combat logger was killed" + (killer != null ? " by &c" + killer.getName() : "") + "&7."));
         hcf.loggerDeath(owner, killer, e.getEntity().getLocation());
         hcf.save();
     }
@@ -685,16 +685,16 @@ final class Extras implements Listener {
         if (first != null) s.sendMessage(EvadeHCF.c(first.live() ? " &a&lLIVE NOW: " + first.name().replace(" &8(about", "") : " &fNext: " + first.name().replace(" &8(about", "") + " &7in &f" + EvadeHCF.time(first.secs())));
         if (kothTimes.isEmpty()) s.sendMessage(EvadeHCF.c(" &9KOTH &7is started by staff."));
         for (Row r : rows) {
-            String when = r.live() ? "&alive now" : r.secs() < 0 ? "&7staff only" : (r.name().endsWith("(about") ? "&f" + EvadeHCF.time(r.secs()) + "&8)" : "&7in &f" + EvadeHCF.time(r.secs()));
+            String when = r.live() ? "&aLive now" : r.secs() < 0 ? "&7Staff only" : (r.name().endsWith("(about") ? "&f" + EvadeHCF.time(r.secs()) + "&8)" : "&7in &f" + EvadeHCF.time(r.secs()));
             String gate = !r.live() && online < r.need() ? " &c(needs " + r.need() + " online)" : "";
             s.sendMessage(EvadeHCF.c(" " + r.name() + " " + when + gate));
         }
         // weekly events, soonest first
         List<Map.Entry<Long, String>> weekly = new ArrayList<>();
-        weekly.add(Map.entry(hcf.conquest.running() ? -1L : hcf.conquest.secsNext(), " &6&lConquest &7weekly, " + (hcf.conquest.running() ? "&alive now" : hcf.conquest.next())));
-        weekly.add(Map.entry(hcf.community.citadelRunning() ? -1L : hcf.community.citadelSecs(), " &4&lCitadel &7weekly, " + (hcf.community.citadelRunning() ? "&alive now" : hcf.community.citadelNext())
+        weekly.add(Map.entry(hcf.conquest.running() ? -1L : hcf.conquest.secsNext(), " &6&lConquest&7: Weekly, " + (hcf.conquest.running() ? "&aLive now" : hcf.conquest.next())));
+        weekly.add(Map.entry(hcf.community.citadelRunning() ? -1L : hcf.community.citadelSecs(), " &4&lCitadel&7: Weekly, " + (hcf.community.citadelRunning() ? "&aLive now" : hcf.community.citadelNext())
                 + (hcf.community.lastCitadelWinner.isEmpty() ? "" : " &8• &7held by &c" + hcf.community.lastCitadelWinner)));
-        if (ft >= 0 || ftLive) weekly.add(Map.entry(ftLive ? -1L : ft, " &d&lFaction Tournament &7weekly, " + (ftLive ? "&alive now" : hcf.getConfig().getString("team-tournament.day", "FRIDAY").substring(0, 1)
+        if (ft >= 0 || ftLive) weekly.add(Map.entry(ftLive ? -1L : ft, " &d&lFaction Tournament &7weekly, " + (ftLive ? "&aLive now" : hcf.getConfig().getString("team-tournament.day", "FRIDAY").substring(0, 1)
                 + hcf.getConfig().getString("team-tournament.day", "FRIDAY").substring(1, 3).toLowerCase(Locale.ROOT) + " " + hcf.getConfig().getString("team-tournament.time", "21:00") + " ET &8(in " + EvadeHCF.time(ft) + ") &8(4+ teams)")));
         weekly.sort(Map.Entry.comparingByKey());
         for (var w : weekly) s.sendMessage(EvadeHCF.c(w.getValue()));

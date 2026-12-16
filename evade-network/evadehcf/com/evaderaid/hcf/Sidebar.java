@@ -118,7 +118,7 @@ final class Sidebar implements Listener {
         String bar = "&7&m                    ";
         l.add(0, bar);
         l.add(bar);
-        l.add(sp.cfg("sidebar").getString("footer", "&cplay.evadeclient.com"));
+        l.add(sp.cfg("sidebar").getString("footer", "&cplay.evadenetwork.com"));
         while (l.size() > MAX) l.remove(l.size() - 3); // drop the least important body lines, keep the bars and footer
         for (int i = 0; i < MAX; i++) {
             String want = i < l.size() ? l.get(i) : null;
@@ -154,7 +154,7 @@ final class Sidebar implements Listener {
         UUID u = p.getUniqueId();
         long now = System.currentTimeMillis();
         if (h.sotw()) l.add("&a&lSOTW &f" + time(h.sotwEnd - now));
-        if (h.eotw) l.add("&4&lEOTW &cevery team is raidable");
+        if (h.eotw) l.add("&4&lEOTW &cEvery team is raidable");
         Long c = h.combat.get(u);
         if (c != null && c > now) l.add("&c&lCombat &f" + time(c - now));
         Long pe = h.pearl.get(u);
@@ -181,12 +181,12 @@ final class Sidebar implements Listener {
         }
         if (!l.isEmpty()) l.add(" ");
         Team t = h.team(p);
-        if (t == null) l.add("&7Team: &fnone &8(/f create)");
+        if (t == null) l.add("&7Team: &fNone &8(/f create)");
         else {
             l.add("&7Team: &f" + t.name + " &8(" + h.onlineCount(t) + "/" + t.members.size() + ")");
             String dtr = (t.raidable() ? "&4&l" : t.dtr < h.maxDtr(t) ? "&e" : "&a") + EvadeHCF.dtr(t.dtr) + "&7/" + EvadeHCF.dtr(h.maxDtr(t));
             long regen = t.regenAt - now;
-            l.add("&7DTR: " + dtr + (t.raidable() ? " &4RAIDABLE" : "") + (regen > 0 && t.dtr < h.maxDtr(t) ? " &8regen " + time(regen) : ""));
+            l.add("&7DTR: " + dtr + (t.raidable() ? " &4RAIDABLE" : "") + (regen > 0 && t.dtr < h.maxDtr(t) ? " &8Regen " + time(regen) : ""));
             if (!t.raidable() && t.dtr <= 1.0) l.add("&c&lOne death from raidable");
         }
         String fo = h.extras == null ? null : h.extras.focusHud(p);
@@ -201,7 +201,7 @@ final class Sidebar implements Listener {
         EvadeHCF h = sp.hcf;
         KitPvp kp = h.kitpvp;
         l.add("&7Kills: &a" + kp.placeholder(p, "kp_kills") + " &8| &7Deaths: &c" + kp.placeholder(p, "kp_deaths"));
-        l.add("&7Streak: &f" + kp.placeholder(p, "kp_streak") + " &8(best " + kp.placeholder(p, "kp_best") + ")");
+        l.add("&7Streak: &f" + kp.placeholder(p, "kp_streak") + " &8(Best " + kp.placeholder(p, "kp_best") + ")");
         l.add("&7K/D: &f" + kp.placeholder(p, "kp_kdr"));
         if (kp.extras != null) {
             UUID u = p.getUniqueId();

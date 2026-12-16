@@ -687,9 +687,16 @@ final class KitPvp implements Listener, CommandExecutor {
             EvadeHCF.bad(p, "Pick kits on the spawn island.");
             return;
         }
-        equip(p, id);
+        equipKeepWon(p, id);
         p.playSound(p.getLocation(), Sound.ITEM_ARMOR_EQUIP_DIAMOND, 0.8f, 1.1f);
         if (announce) EvadeHCF.msg(p, "Kit: " + k.name() + "&7. Drop down the hole in the middle to fight.");
+    }
+
+    /** A kit pick clears the inventory: crate wins held on the island come back on top of the new kit. */
+    private void equipKeepWon(Player p, String id) {
+        List<ItemStack> won = extras == null ? List.of() : extras.takeWon(p);
+        equip(p, id);
+        for (ItemStack it : won) extras.giveNow(p, it);
     }
 
     private static ItemStack[] set(Material boots, Material legs, Material chest, Material helm, int prot) {
@@ -1059,7 +1066,7 @@ final class KitPvp implements Listener, CommandExecutor {
         if (was && !now) {
             if (!kitOf.containsKey(p.getUniqueId()) && !EvadeHCF.staff(p)) {
                 String last = stats.getString("players." + p.getUniqueId() + ".kit", "fighter");
-                equip(p, KITS.containsKey(last) ? last : "fighter");
+                equipKeepWon(p, KITS.containsKey(last) ? last : "fighter");
                 EvadeHCF.msg(p, "No kit picked, so you got " + KITS.get(kitOf.get(p.getUniqueId())).name() + "&7.");
             }
             leftSpawn.put(p.getUniqueId(), System.currentTimeMillis());

@@ -401,6 +401,16 @@ final class WorldBuilds implements org.bukkit.event.Listener {
         return null;
     }
 
+    /** False if (x,z) is within pad blocks of the Nether map's roads (nether-zones.road-half-width), its spawn hall
+     *  (nether-zones.safezone-radius) or the Nether KOTH (nether-koth x/z, radius 12). */
+    private boolean clearOfMap(int x, int z, int pad) {
+        int road = hcf.getConfig().getInt("nether-zones.road-half-width", 11), safe = hcf.getConfig().getInt("nether-zones.safezone-radius", 25);
+        if (road >= 0 && (Math.abs(x) <= road + pad || Math.abs(z) <= road + pad)) return false;
+        if (Math.abs(x) <= safe + pad && Math.abs(z) <= safe + pad) return false;
+        int kx = hcf.getConfig().getInt("nether-koth.x", 0), kz = hcf.getConfig().getInt("nether-koth.z", 140);
+        return Math.abs(x - kx) > 12 + pad || Math.abs(z - kz) > 12 + pad;
+    }
+
     /** Floor height under the roof: first solid block below air, scanning down from y 100, or MIN if none. */
     private static int floor(World w, int x, int z) {
         boolean air = false;
@@ -427,6 +437,7 @@ final class WorldBuilds implements org.bukkit.event.Listener {
         for (int r = 70; r <= 340 && by == Integer.MIN_VALUE; r += 30)
             for (int a = 0; a < 16; a++) {
                 int x = (int) Math.round(Math.cos(a * Math.PI / 8) * r), z = (int) Math.round(Math.sin(a * Math.PI / 8) * r);
+                if (!clearOfMap(x, z, 12)) continue; // keep off the Nether map's roads, spawn hall and KOTH
                 int y = floor(w, x, z);
                 if (y == Integer.MIN_VALUE) continue;
                 int spread = 0;
@@ -500,7 +511,7 @@ final class WorldBuilds implements org.bukkit.event.Listener {
         }
         if (announce && n > 0) {
             String[] p = glowAt.split(" ");
-            Bukkit.broadcast(EvadeHCF.c("&6&lGLOWSTONE MOUNTAIN &ehas refilled in the Nether at &f" + p[0] + ", " + p[2] + "&e. Go fight for it!"));
+            EvadeHCF.hcfCast(EvadeHCF.c("&6&lGLOWSTONE MOUNTAIN &ehas refilled in the Nether at &f" + p[0] + ", " + p[2] + "&e. Go fight for it!"));
         }
         if (s != null) EvadeHCF.msg(s, "Glowstone Mountain refilled: " + n + " blocks.");
     }
@@ -576,6 +587,10 @@ final class WorldBuilds implements org.bukkit.event.Listener {
         }
         World w = nether();
         if (w == null) return;
+        if (hcf.getConfig().isConfigurationSection("grinder.roads")) {
+            buildRoadGrinders(s, w);
+            return;
+        }
         List<int[]> spots = new ArrayList<>();
         for (int r = 60; r <= 340 && spots.size() < 4; r += 25)
             for (int a = 0; a < 16 && spots.size() < 4; a++) {
@@ -587,7 +602,7 @@ final class WorldBuilds implements org.bukkit.event.Listener {
                     String[] g = glowAt.split(" ");
                     if (Math.hypot(Integer.parseInt(g[0]) - x, Integer.parseInt(g[2]) - z) < 50) far = false;
                 }
-                if (!far) continue;
+                if (!far || !clearOfMap(x, z, 6)) continue; // keep off the Nether map's roads, spawn hall and KOTH
                 int y = floor(w, x, z);
                 if (y == Integer.MIN_VALUE || y > 90) continue;
                 boolean ok = true;
@@ -606,12 +621,83 @@ final class WorldBuilds implements org.bukkit.event.Listener {
         StringBuilder at = new StringBuilder();
         for (int i = 0; i < 4; i++) {
             int[] sp = spots.get(i);
-            org.bukkit.entity.EntityType type = i % 2 == 0 ? org.bukkit.entity.EntityType.BLAZE : org.bukkit.entity.EntityType.MAGMA_CUBE;
+            // grinder.types: which mob each arena gets, in turn (the Nether map has 23 blaze spawners of its own, so live runs magma only)
+            List<String> types = hcf.getConfig().getStringList("grinder.types");
+            if (types.isEmpty()) types = List.of("blaze", "magma");
+            boolean magma = types.get(i % types.size()).toLowerCase(java.util.Locale.ROOT).startsWith("magma");
+            org.bukkit.entity.EntityType type = magma ? org.bukkit.entity.EntityType.MAGMA_CUBE : org.bukkit.entity.EntityType.BLAZE;
             arena(w, sp[0], sp[1], sp[2], type);
-            at.append(i % 2 == 0 ? " blaze " : " magma ").append(sp[0]).append(",").append(sp[2]);
+            at.append(magma ? " magma " : " blaze ").append(sp[0]).append(",").append(sp[2]);
         }
         grind.save();
         say(s, "Nether grinders in:" + at + " (" + grind.before.size() + " blocks logged; /hcf grinders undo).");
+    }
+
+    /** John: "put the blaze spawners down one road and the magma cube spawners down the opposite road".
+     *  grinder.roads maps a mob to a road (north, south, east or west); each road gets grinder.per-road arenas
+     *  (2 spawners each) just off the road's edge, alternating sides, every grinder.road-spacing blocks
+     *  from grinder.road-start out. The arenas' rim gaps face the road so players walk straight in. */
+    private void buildRoadGrinders(CommandSender s, World w) {
+        org.bukkit.configuration.ConfigurationSection rs = hcf.getConfig().getConfigurationSection("grinder.roads");
+        // a live config without the key gets an empty section back from Bukkit: fall back to the jar's defaults
+        if ((rs == null || rs.getKeys(false).isEmpty()) && hcf.getConfig().getDefaults() != null)
+            rs = hcf.getConfig().getDefaults().getConfigurationSection("grinder.roads");
+        if (rs == null) { say(s, "grinder.roads is missing. Nothing was changed."); return; }
+        int per = Math.max(1, hcf.getConfig().getInt("grinder.per-road", 4));
+        int start = hcf.getConfig().getInt("grinder.road-start", 120), gap = Math.max(30, hcf.getConfig().getInt("grinder.road-spacing", 110));
+        int road = hcf.getConfig().getInt("nether-zones.road-half-width", 11), off = road + 7;
+        int kx = hcf.getConfig().getInt("nether-koth.x", 0), kz = hcf.getConfig().getInt("nether-koth.z", 140);
+        StringBuilder at = new StringBuilder();
+        int built = 0;
+        for (String mob : rs.getKeys(false)) {
+            String dir = rs.getString(mob, "").toLowerCase(java.util.Locale.ROOT);
+            int ax, az; // unit step along the road
+            switch (dir) {
+                case "north" -> { ax = 0; az = -1; }
+                case "south" -> { ax = 0; az = 1; }
+                case "east" -> { ax = 1; az = 0; }
+                case "west" -> { ax = -1; az = 0; }
+                default -> { say(s, "grinder.roads." + mob + ": '" + dir + "' is not north, south, east or west."); continue; }
+            }
+            org.bukkit.entity.EntityType type = mob.toLowerCase(java.util.Locale.ROOT).startsWith("magma") ? org.bukkit.entity.EntityType.MAGMA_CUBE : org.bukkit.entity.EntityType.BLAZE;
+            at.append(" ").append(type == org.bukkit.entity.EntityType.BLAZE ? "blaze" : "magma").append(" (").append(dir).append(" road):");
+            for (int i = 0; i < per; i++) {
+                int side = i % 2 == 0 ? 1 : -1, along = start + i * gap;
+                int bestY = Integer.MIN_VALUE, bx = 0, bz = 0;
+                // slide up to 40 blocks along the road for ground near road height with headroom
+                for (int d = 0; d <= 40 && bestY == Integer.MIN_VALUE; d += 8) {
+                    int a2 = along + d;
+                    int x = ax * a2 + (ax == 0 ? side * off : 0), z = az * a2 + (az == 0 ? side * off : 0);
+                    if (Math.abs(x - kx) <= 20 && Math.abs(z - kz) <= 20) continue;
+                    int y = floor(w, x, z);
+                    if (y == Integer.MIN_VALUE || Math.abs(y - 60) > 10) continue;
+                    boolean ok = true;
+                    for (int h = 1; h <= 6 && ok; h++) if (w.getBlockAt(x, y + h, z).getType() != Material.AIR) ok = false;
+                    if (ok) { bestY = y; bx = x; bz = z; }
+                }
+                if (bestY == Integer.MIN_VALUE) { // nothing open: cut the arena in at road height
+                    bx = ax * along + (ax == 0 ? side * off : 0);
+                    bz = az * along + (az == 0 ? side * off : 0);
+                    bestY = 60;
+                }
+                arena(w, bx, bestY, bz, type);
+                // a 3-wide nether brick path from the road edge to the arena's road-side gap
+                for (int t = road + 1; t <= off - 5; t++)
+                    for (int wv = -1; wv <= 1; wv++) {
+                        int px = ax == 0 ? side * t : bx + wv, pz = ax == 0 ? bz + wv : side * t;
+                        grind.put(w.getBlockAt(px, bestY, pz), Material.NETHER_BRICKS);
+                        for (int h = 1; h <= 3; h++) grind.put(w.getBlockAt(px, bestY + h, pz), Material.AIR);
+                    }
+                at.append(" ").append(bx).append(",").append(bz);
+                built++;
+            }
+        }
+        if (built == 0) {
+            say(s, "grinder.roads is set but names no road. Nothing was changed.");
+            return;
+        }
+        grind.save();
+        say(s, "Nether road grinders in:" + at + " (" + built * 2 + " spawners, " + grind.before.size() + " blocks logged; /hcf grinders undo).");
     }
 
     // ================================================================ ore boost (HCF overworld)

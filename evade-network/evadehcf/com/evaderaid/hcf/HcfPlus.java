@@ -261,7 +261,7 @@ final class HcfPlus implements Listener {
         }
         if (n % 7 == 0) {
             hcf.spawnExtras.giveKey(p, 1, 1, n + "-day login streak");
-            if (n >= 30) Bukkit.broadcast(EvadeHCF.c("&6&lSTREAK &f" + p.getName() + " &7has claimed /daily &6" + n + " days in a row&7!"));
+            if (n >= 30) EvadeHCF.hcfCast(EvadeHCF.c("&6&lSTREAK &f" + p.getName() + " &7has claimed /daily &6" + n + " days in a row&7!"));
         }
         EvadeHCF.msg(p, "Login streak: &6" + n + " day" + (n == 1 ? "" : "s") + "&7. " + (n % 7 == 0 ? "&aBonus Rare key!" : "Day &f" + ((n / 7 + 1) * 7) + " &7gives a Rare key.") + " &8(miss a day and it resets)");
     }
@@ -443,7 +443,7 @@ final class HcfPlus implements Listener {
                 java.util.function.Consumer<Player> win = w -> {
                     hcf.deathban.remove(w.getUniqueId());
                     EvadeHCF.msg(w, "&a&lGULAG WON! &7Your deathban is gone. &f/hcf join &7to go back (empty inventory, your team's DTR stays lost).");
-                    Bukkit.broadcast(EvadeHCF.c("&4&lGULAG &f" + w.getName() + " &7fought their way out of the Gulag."));
+                    EvadeHCF.hcfCast(EvadeHCF.c("&4&lGULAG &f" + w.getName() + " &7fought their way out of the Gulag."));
                 };
                 if (hcf.kitpvp.duels.gulag(o, p, win)) {
                     for (Player x : List.of(o, p)) EvadeHCF.msg(x, "&4&lGULAG &7Win this 1v1 to skip your deathban. Lose and it stands.");
@@ -484,7 +484,7 @@ final class HcfPlus implements Listener {
         if (huntChest.getType() != Material.CHEST || sec > 30 * 60) {
             if (huntChest.getType() == Material.CHEST) {
                 huntChest.setType(Material.AIR, false);
-                Bukkit.broadcast(EvadeHCF.c("&e&lTREASURE HUNT &7Nobody found it. The chest crumbles away."));
+                EvadeHCF.hcfCast(EvadeHCF.c("&e&lTREASURE HUNT &7Nobody found it. The chest crumbles away."));
             }
             huntChest = null;
             return;
@@ -497,7 +497,7 @@ final class HcfPlus implements Listener {
             // a box of huntBox around the chest, with the chest somewhere inside it (not in the middle)
             huntBx = huntChest.getX() - r.nextInt(huntBox - 8) - 4;
             huntBz = huntChest.getZ() - r.nextInt(huntBox - 8) - 4;
-            Bukkit.broadcast(EvadeHCF.c("&e&lTREASURE HUNT &7The chest is between &fx " + huntBx + " &7and &f" + (huntBx + huntBox) + "&7, &fz " + huntBz + " &7and &f" + (huntBz + huntBox) + "&7."));
+            EvadeHCF.hcfCast(EvadeHCF.c("&e&lTREASURE HUNT &7The chest is between &fx " + huntBx + " &7and &f" + (huntBx + huntBox) + "&7, &fz " + huntBz + " &7and &f" + (huntBz + huntBox) + "&7."));
         }
     }
 
@@ -539,9 +539,9 @@ final class HcfPlus implements Listener {
             huntFound = false;
             huntStart = System.currentTimeMillis();
             huntBox = 0;
-            Bukkit.broadcast(EvadeHCF.c("&e&m        &r &e&lTREASURE HUNT &e&m        "));
-            Bukkit.broadcast(EvadeHCF.c(" &7A chest with a &9Rare key &7and diamond gear is hidden in the &fwarzone&7, somewhere to the &f" + (z < 0 ? "NORTH" : "SOUTH") + "&7."));
-            Bukkit.broadcast(EvadeHCF.c(" &7In 5 minutes you get a 200x200 box, then it shrinks every 3 minutes."));
+            EvadeHCF.hcfCast(EvadeHCF.c("&e&m        &r &e&lTREASURE HUNT &e&m        "));
+            EvadeHCF.hcfCast(EvadeHCF.c(" &7A chest with a &9Rare key &7and diamond gear is hidden in the &fwarzone&7, somewhere to the &f" + (z < 0 ? "NORTH" : "SOUTH") + "&7."));
+            EvadeHCF.hcfCast(EvadeHCF.c(" &7In 5 minutes you get a 200x200 box, then it shrinks every 3 minutes."));
             EvadeHCF.discord(":moneybag: Treasure Hunt: a chest is hidden in the HCF warzone (" + (z < 0 ? "north" : "south") + ").");
             if (by != null) EvadeHCF.msg(by, "Treasure hidden at " + x + ", " + b.getY() + ", " + z + ".");
             return;
@@ -554,7 +554,7 @@ final class HcfPlus implements Listener {
         if (huntChest == null || !(e.getInventory().getHolder() instanceof org.bukkit.block.Chest ch) || !ch.getBlock().equals(huntChest)) return;
         if (e.getPlayer() instanceof Player p && !huntFound) {
             huntFound = true;
-            Bukkit.broadcast(EvadeHCF.c("&e&lTREASURE HUNT &f" + p.getName() + " &7found the treasure at &f" + huntChest.getX() + ", " + huntChest.getZ() + "&7!"));
+            EvadeHCF.hcfCast(EvadeHCF.c("&e&lTREASURE HUNT &f" + p.getName() + " &7found the treasure at &f" + huntChest.getX() + ", " + huntChest.getZ() + "&7!"));
             if (hcf.eventsMax != null) hcf.eventsMax.won("treasure", "Treasure Hunt", hcf.team(p), p, null);
         }
     }
@@ -618,7 +618,7 @@ final class HcfPlus implements Listener {
         long now = System.currentTimeMillis();
         if (impactAt > 0) {
             long left = (impactAt - now) / 1000;
-            if (left == 60 || left == 30 || left == 10) Bukkit.broadcast(EvadeHCF.c("&6&lMETEOR &7impact in &f" + left + "s &7at &f" + meteorAt.getBlockX() + ", " + meteorAt.getBlockZ()));
+            if (left == 60 || left == 30 || left == 10) EvadeHCF.hcfCast(EvadeHCF.c("&6&lMETEOR &7impact in &f" + left + "s &7at &f" + meteorAt.getBlockX() + ", " + meteorAt.getBlockZ()));
             if (now >= impactAt) {
                 impactAt = 0;
                 impact();
@@ -630,7 +630,7 @@ final class HcfPlus implements Listener {
             for (Map.Entry<Block, org.bukkit.block.data.BlockData> en : meteorLog.entrySet()) en.getKey().setBlockData(en.getValue(), false);
             meteorLog.clear();
             meteorOres.clear();
-            Bukkit.broadcast(EvadeHCF.c("&6&lMETEOR &7The crater has filled back in."));
+            EvadeHCF.hcfCast(EvadeHCF.c("&6&lMETEOR &7The crater has filled back in."));
             meteorAt = null;
         }
         huntTick(now);
@@ -664,8 +664,8 @@ final class HcfPlus implements Listener {
             if (w.getBlockAt(x, y, z).isLiquid()) continue;
             meteorAt = new Location(w, x + 0.5, y, z + 0.5);
             impactAt = System.currentTimeMillis() + 120_000L;
-            Bukkit.broadcast(EvadeHCF.c("&6&m        &r &6&lMETEOR SHOWER &6&m        "));
-            Bukkit.broadcast(EvadeHCF.c(" &7A meteor will hit &f" + x + ", " + z + " &7in &f2 minutes&7. Its core is full of ore. First come, first served."));
+            EvadeHCF.hcfCast(EvadeHCF.c("&6&m        &r &6&lMETEOR SHOWER &6&m        "));
+            EvadeHCF.hcfCast(EvadeHCF.c(" &7A meteor will hit &f" + x + ", " + z + " &7in &f2 minutes&7. Its core is full of ore. First come, first served."));
             EvadeHCF.discord(":comet: A meteor will hit the HCF map at " + x + ", " + z + " in 2 minutes.");
             for (Player p : Bukkit.getOnlinePlayers()) p.playSound(p.getLocation(), Sound.ENTITY_WITHER_AMBIENT, 0.5f, 0.6f);
             if (by != null) EvadeHCF.msg(by, "Meteor coming down at " + x + ", " + z + ".");
@@ -717,7 +717,7 @@ final class HcfPlus implements Listener {
                         if (m != Material.STONE) meteorOres.add(b);
                     } else b.setType(SHELL[r.nextInt(SHELL.length)], false);
                 }
-        Bukkit.broadcast(EvadeHCF.c("&6&lMETEOR &7has landed at &f" + cx + ", " + cy + ", " + cz + "&7! The crater fills back in after &f45 minutes&7."));
+        EvadeHCF.hcfCast(EvadeHCF.c("&6&lMETEOR &7has landed at &f" + cx + ", " + cy + ", " + cz + "&7! The crater fills back in after &f45 minutes&7."));
         meteorGone = System.currentTimeMillis() + 45 * 60_000L;
     }
 

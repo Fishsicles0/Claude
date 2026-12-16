@@ -40,7 +40,7 @@ import java.util.function.Supplier;
 /**
  * KitPvP extras: levels and coins, daily quests, a shop (potions and extras only, never gear or weapons),
  * keys and crates (keys only come from events, quests, levels and votes), arena events, the spawn island NPCs
- * and the corner leaderboards. Everything bought or won goes in your loot bag and comes with you on your next drop.
+ * and the corner leaderboards. Shop buys go in your loot bag for your next drop; crate wins go straight into your inventory.
  * Lose the fight and you lose it.
  */
 final class KpExtras implements Listener, CommandExecutor {
@@ -249,6 +249,40 @@ final class KpExtras implements Listener, CommandExecutor {
         for (ItemStack it : items) if (it != null) b.add(it);
         data.set(k(p.getUniqueId(), "bag"), b);
         if (!kp.safe(p.getLocation())) deliver(p);
+    }
+
+    /** Crate wins (John, Dec 16): straight into the inventory, marked so picking a kit keeps them. */
+    static final org.bukkit.NamespacedKey WON = new org.bukkit.NamespacedKey("evadehcf", "crate_won");
+
+    /** Puts a won item on (if it beats the kit's) or in the inventory; a full inventory drops it at the feet. Returns how many stacks dropped. */
+    int giveNow(Player p, ItemStack it) {
+        if (it == null || it.getType().isAir()) return 0;
+        ItemMeta im = it.getItemMeta();
+        if (im != null) {
+            im.getPersistentDataContainer().set(WON, org.bukkit.persistence.PersistentDataType.BYTE, (byte) 1);
+            it.setItemMeta(im);
+        }
+        if (wear(p, it)) return 0;
+        int dropped = 0;
+        for (ItemStack left : p.getInventory().addItem(it).values()) {
+            p.getWorld().dropItemNaturally(p.getLocation(), left).setOwner(p.getUniqueId());
+            dropped++;
+        }
+        return dropped;
+    }
+
+    /** Takes the crate wins out of the inventory (before a kit clears it), to give back after. */
+    List<ItemStack> takeWon(Player p) {
+        List<ItemStack> out = new ArrayList<>();
+        var inv = p.getInventory();
+        ItemStack[] c = inv.getContents();
+        for (int i = 0; i < c.length; i++) {
+            ItemStack it = c[i];
+            if (it == null || !it.hasItemMeta() || !it.getItemMeta().getPersistentDataContainer().has(WON)) continue;
+            out.add(it);
+            inv.setItem(i, null);
+        }
+        return out;
     }
 
     /** Called when the player drops off the island with their kit on: the bag goes into their inventory. */
@@ -481,7 +515,7 @@ final class KpExtras implements Listener, CommandExecutor {
     /** Event chat for KitPvP players only, so HCF and the hub aren't spammed. */
     /** KitPvP and hub only: HCF players are mid-grind and don't need arena news. */
     private void realmCast(net.kyori.adventure.text.Component c) {
-        for (Player o : Bukkit.getOnlinePlayers()) if (KitPvp.realm(o.getWorld())) o.sendMessage(c);
+        for (Player o : Bukkit.getOnlinePlayers()) if (o.getWorld().getName().equals(KitPvp.WORLD)) o.sendMessage(c); // KitPvP only: not HCF, not the Hub
         Bukkit.getConsoleSender().sendMessage(c);
     }
 
@@ -530,10 +564,11 @@ final class KpExtras implements Listener, CommandExecutor {
                 return;
             }
             StringBuilder names = new StringBuilder();
+            int dropped = 0;
             for (Loot l : won) {
                 if (l.coins() > 0) addCoins(p, l.coins());
                 if (l.key() != null) giveKey(u, l.key(), 1);
-                if (l.item() != null) addToBag(p, l.item().get());
+                if (l.item() != null) dropped += giveNow(p, l.item().get());
                 names.append("\n &8» ").append(l.name());
             }
             quest(p, "crate", 1);
@@ -547,7 +582,7 @@ final class KpExtras implements Listener, CommandExecutor {
                 names.append("\n &6&l» LUCKY ").append(PITY).append("TH CRATE: ").append(up != null ? up.color + "&l" + up.title + " Key" : "&e&l500 coins");
             }
             save();
-            p.sendMessage(EvadeHCF.c(key.color + "&l" + key.title.toUpperCase() + " CRATE &7You won:" + names + (won.stream().anyMatch(l -> l.item() != null) ? "\n&8Items are in your loot bag for your next drop." : "")));
+            p.sendMessage(EvadeHCF.c(key.color + "&l" + key.title.toUpperCase() + " CRATE &7You won:" + names + (won.stream().anyMatch(l -> l.item() != null) ? "\n&7Items are in your inventory." + (dropped > 0 ? " &cInventory full: " + dropped + (dropped == 1 ? " item" : " items") + " dropped at your feet." : "") : "")));
             p.playSound(p.getLocation(), key == Key.LEGENDARY ? Sound.UI_TOAST_CHALLENGE_COMPLETE : Sound.ENTITY_PLAYER_LEVELUP, 0.8f, 1.2f);
             p.getWorld().spawnParticle(Particle.TOTEM_OF_UNDYING, p.getLocation().add(0, 1, 0), 40, 0.5, 0.8, 0.5, 0.3);
             if (key == Key.LEGENDARY || key == Key.EPIC)
@@ -1042,7 +1077,7 @@ final class KpExtras implements Listener, CommandExecutor {
         void tick() {
             List<Map.Entry<UUID, Integer>> top = new ArrayList<>(kills.entrySet());
             top.sort((a, b) -> b.getValue() - a.getValue());
-            String lead = top.isEmpty() ? "&7no kills yet" : "&f" + Bukkit.getOfflinePlayer(top.get(0).getKey()).getName() + " &c" + top.get(0).getValue();
+            String lead = top.isEmpty() ? "&7No kills yet" : "&f" + Bukkit.getOfflinePlayer(top.get(0).getKey()).getName() + " &c" + top.get(0).getValue();
             show("&c&lKILL RUSH &8» &7Leader: " + lead + " &8• &f" + EvadeHCF.time(left), left / (5f * 60));
         }
 
@@ -1893,7 +1928,7 @@ final class KpExtras implements Listener, CommandExecutor {
         void tick() {
             UUID best = null;
             for (var e : heads.entrySet()) if (best == null || e.getValue() > heads.get(best)) best = e.getKey();
-            String lead = best == null ? "&7nobody yet" : "&f" + Bukkit.getOfflinePlayer(best).getName() + " &7(" + heads.get(best) + ")";
+            String lead = best == null ? "&7Nobody yet" : "&f" + Bukkit.getOfflinePlayer(best).getName() + " &7(" + heads.get(best) + ")";
             show("&4&lHEADHUNTER &8» &7Leader: " + lead + " &8• &f" + EvadeHCF.time(left), left / 360f);
         }
 
@@ -2857,18 +2892,18 @@ final class KpExtras implements Listener, CommandExecutor {
             }
             crateAt.put(b.getLocation(), key);
             display("crate_item_" + key.name(), b.getLocation().add(0.5, 1.45, 0.5), new ItemStack(key.block));
-            holo("crate_" + key.name(), b.getLocation().add(0.5, 2.55, 0.5), () -> key.color + "&l" + key.title.toUpperCase() + " CRATE\n&7Right-click with a key &8• &7Left-click for rewards");
+            holo("crate_" + key.name(), b.getLocation().add(0.5, 2.55, 0.5), () -> key.color + "&l" + key.title.toUpperCase() + " CRATE\n&7Right-click with a key to open it.\n&7Left-click to see the rewards.");
         }
         // signposts: big boards with an icon, standing clear in front of the way to each area
         Location sp = kp.spawn();
-        holo("sign_welcome", floor(0, -26).add(0, 3.3, 0), () -> "&c&lKITPVP\n&7Pick a kit on the &fkit pad &7or from the star in your hotbar\n&7then drop through the hole to fight\n&6King of the Stairs&7: the giant staircase, &fnorth &7of the temple\n&c&l1v1 DUELS &8» &f/queue &7or &f/duel <name> &8(ranked ELO, free for all)\n&8/kpshop  /quests  /keys  /kpevent  /kpstats  /echest");
+        holo("sign_welcome", floor(0, -26).add(0, 3.3, 0), () -> "&c&lKITPVP\n&7Pick a kit on the &fkit pad &7or from the star in your hotbar,\n&7then drop through the hole to fight.\n&6King of the Stairs&7: The giant staircase &fnorth &7of the temple.\n&c&l1v1 DUELS &8» &7Type &f/queue &7or &f/duel <name>&7. &8(Ranked ELO, free for all.)\n&8/kpshop  /quests  /keys  /kpevent  /kpstats  /echest");
         grow("sign_welcome", 1.2f);
-        bigSign("sign_nw", -8, -35, Material.CHEST, () -> "&a&lCOMMON &f&l& &9&lRARE\n&f&lCRATES\n&c&lTop Kills &7champion\n&e&l\u25C0 \u25C0 \u25C0");
-        bigSign("sign_ne", 8, -35, Material.RED_SHULKER_BOX, () -> "&5&lEPIC &f&l& &6&lLEGENDARY\n&f&lCRATES\n&b&lTop Level &7champion\n&e&l\u25B6 \u25B6 \u25B6");
-        bigSign("sign_ring_nw", -12, -13, Material.CHEST, () -> "&a&lCOMMON &f&l& &9&lRARE\n&f&lCRATES\n&e&l\u25B2 this way \u25B2");
-        bigSign("sign_ring_ne", 12, -13, Material.RED_SHULKER_BOX, () -> "&5&lEPIC &f&l& &6&lLEGENDARY\n&f&lCRATES\n&e&l\u25B2 this way \u25B2");
-        bigSign("sign_ring_se", 12, 13, Material.DIAMOND_SWORD, () -> "&e&lKIT PAD\n&7Click a fighter for their kit\n&e&l\u25B2 this way \u25B2");
-        bigSign("sign_ring_sw", -12, 13, Material.GOLDEN_HELMET, () -> "&6&lHALL OF FAME\n&7and the &cevents &7board\n&e&l\u25B2 this way \u25B2");
+        bigSign("sign_nw", -8, -35, Material.CHEST, () -> "&a&lCOMMON &f&l& &9&lRARE\n&f&lCRATES\n&c&lTop Kills &7champion.\n&e&l\u25C0 \u25C0 \u25C0");
+        bigSign("sign_ne", 8, -35, Material.RED_SHULKER_BOX, () -> "&5&lEPIC &f&l& &6&lLEGENDARY\n&f&lCRATES\n&b&lTop Level &7champion.\n&e&l\u25B6 \u25B6 \u25B6");
+        bigSign("sign_ring_nw", -12, -13, Material.CHEST, () -> "&a&lCOMMON &f&l& &9&lRARE\n&f&lCRATES\n&e&l\u25B2 This way \u25B2");
+        bigSign("sign_ring_ne", 12, -13, Material.RED_SHULKER_BOX, () -> "&5&lEPIC &f&l& &6&lLEGENDARY\n&f&lCRATES\n&e&l\u25B2 This way \u25B2");
+        bigSign("sign_ring_se", 12, 13, Material.DIAMOND_SWORD, () -> "&e&lKIT PAD\n&7Click a fighter to get their kit.\n&e&l\u25B2 This way \u25B2");
+        bigSign("sign_ring_sw", -12, 13, Material.GOLDEN_HELMET, () -> "&6&lHALL OF FAME\n&7And the &cevents &7board.\n&e&l\u25B2 This way \u25B2");
         // corner showcases: a champion statue on a red rug, with a live board above
         int[][] pads = {{-40, -40}, {40, -40}};
         for (int[] c : pads) {
@@ -2892,7 +2927,7 @@ final class KpExtras implements Listener, CommandExecutor {
         hallStatue.clear();
         hallWho.clear();
         Location hc = new Location(world, HX, HY, HZ);
-        holo("hall_title", hc.clone().add(0, 5.1, 0), () -> "&6&l\u2605 HALL OF FAME \u2605\n&7The best fighters on Evade KitPvP");
+        holo("hall_title", hc.clone().add(0, 5.1, 0), () -> "&6&l\u2605 HALL OF FAME \u2605\n&7The best fighters on Evade KitPvP.");
         grow("hall_title", 1.6f);
         String[][] hall = {
                 {"kills", "&c&l\u2694 MOST KILLS", "0", "0", "NETHERITE", "5"},
@@ -2915,10 +2950,10 @@ final class KpExtras implements Listener, CommandExecutor {
         holo("board_events", evb.clone().add(0, 2.6, 0), this::eventsBoard);
         // arena markers, big and high so they can be seen from across the map
         Location tw = top();
-        holo("arena_tower", tw.clone().add(0, 4.5, 0), () -> "&6&lKING OF THE STAIRS\n" + (ev instanceof Kots ? "&a&lLIVE NOW &7- hold the top alone for 10s!" : "&7Climb it when the event is live &8• &fnext: " + eventLine()));
+        holo("arena_tower", tw.clone().add(0, 4.5, 0), () -> "&6&lKING OF THE STAIRS\n" + (ev instanceof Kots ? "&a&lLIVE NOW&7: Hold the top alone for 10 seconds!" : "&7Climb it when the event is live.\n&7Next: &f" + eventLine() + "&7."));
         grow("arena_tower", 2.2f);
         Location tp = temple();
-        holo("arena_temple", tp.clone().add(0, 3.2, 0), () -> "&c&lTEMPLE KOTH\n" + (ev instanceof Koth ? "&a&lLIVE NOW &7- hold the centre alone!" : "&7KOTH event spot &8• &f/kpevent"));
+        holo("arena_temple", tp.clone().add(0, 3.2, 0), () -> "&c&lTEMPLE KOTH\n" + (ev instanceof Koth ? "&a&lLIVE NOW&7: Hold the centre alone!" : "&7The KOTH event spot. Type &f/kpevent&7."));
         grow("arena_temple", 1.8f);
         for (Outpost o : outposts) {
             if (!built(o)) continue;

@@ -1,11 +1,35 @@
 # EvadeHCF changelog (player-facing; posted in #changelog by version)
 
-## 1.60.0 | A brand-new End
+## 1.60.3 | Combat wall on every spawn
+- The red combat-tag wall now follows the real safezone edge in every world: the overworld spawn, the Nether spawn hall and the End arrival platform.
+
+## 1.60.2 | Spawn portal polish
+- The Nether and End gate signs sit higher, and the portal panes no longer glow through walls.
+- Fixed: the Nether gate sign was removed on every restart by the old Duel Arena cleanup.
+- Fixed: on servers with an older config, the spawn Nether gate dropped players on the Nether roof.
+- Fixed: nether wart didn't replant when staff harvested it.
+- The Nether border is the end of the map (radius 1136) even on older configs.
+
+## 1.60.1 | Events stay in their realm
+- HCF events and news (KOTH, Conquest, Citadel, tournaments, bounties, care packages and more) now only show to players on HCF, and KitPvP arena events only to players in KitPvP. The Hub sees neither. Server-wide news like votes and playtime ranks still goes to everyone.
+- Fixed: /hcf grinders build found no roads on servers with an older config.
+
+## 1.60.0 | A new Nether and a new End
 - The End is a whole new map: a floating island with a safe End Spawn platform, a bridge down to the island, enderman and creeper spawners all over it, and the End KOTH on its own island to the east.
 - The End KOTH takes 5 minutes to cap. The winning team gets Speed III for 20 minutes, and it comes back after milk, death or logging out until the time is up.
 - Leave through the exit portal at the south tip of the island. It drops you at the end of a random road, as before.
 - The End can't be built in, mined or claimed. The End Spawn platform is a safezone.
 - The End's spawners run at the same speed as every other grinder.
+- /warp now lists the Nether Gate and End Gate too, and takes short names: /warp nether, end, crates, hof, spawn, shop, koth.
+- Nether grinders line the roads: blaze arenas down the north road, magma cube arenas down the south road (/hcf grinders build).
+- The whole Nether is no-claim and no-mine. Only ripe nether wart can be broken, and it replants itself.
+- Four nether wart farms, one beside each Nether road about 850 blocks out (/hcf warts build). Farm wart grows back in 2 minutes.
+- Outposts in the Nether: Strength (east road), Speed (west road) and Fire Resistance (north road), about 600 blocks out. Stand on one for 1 minute to take it and your team gets that effect at level I for 10 minutes. They don't stack: one Nether outpost per team at a time.
+- KitPvP crate items now go straight into your inventory (dropped at your feet if it's full) instead of your loot bag. Picking a kit keeps them.
+- The Nether is a brand new map: a walled spawn hall, four long roads, fortresses with blaze spawners all the way out, and magma cube grinders.
+- New walk-in Nether and End gates on the spawn plaza. Walk through to go; the Nether spawn hall's portal brings you back to the gate.
+- The Nether KOTH has moved to 110, 110, off the south road.
+- The Nether spawn hall is a safezone and the rest of the Nether is warzone, roads included.
 
 ## 1.59.1 | Your map, new events and chat cards
 - New /recap: your map so far. Kills, deaths, best streak, damage dealt, ores mined, event wins, KOTH caps and time played.

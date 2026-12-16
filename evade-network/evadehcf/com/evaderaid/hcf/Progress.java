@@ -87,7 +87,7 @@ final class Progress implements Listener {
             day = d;
             prog.clear();
             done.clear();
-            if (announce) Bukkit.broadcast(EvadeHCF.c("&e&lMissions &7New daily missions are up. &f/missions"));
+            if (announce) EvadeHCF.hcfCast(EvadeHCF.c("&e&lMissions &7New daily missions are up. &f/missions"));
         }
     }
 
@@ -137,7 +137,7 @@ final class Progress implements Listener {
         vs[1]++;
         // guide EvadeStats: a big streak ending is news too (KitPvP already says it)
         if (vs[2] >= 5 && k != null && k != v)
-            Bukkit.broadcast(EvadeHCF.c("&c&lKillstreak &f" + k.getName() + " &7ended &f" + v.getName() + "&7's &c" + vs[2] + " &7kill streak!"));
+            EvadeHCF.hcfCast(EvadeHCF.c("&c&lKillstreak &f" + k.getName() + " &7ended &f" + v.getName() + "&7's &c" + vs[2] + " &7kill streak!"));
         vs[2] = 0;
         if (k != null && k != v) {
             int[] ks = stats.computeIfAbsent(k.getUniqueId(), x -> new int[4]);
@@ -146,7 +146,7 @@ final class Progress implements Listener {
             ks[2]++;
             if (ks[2] > ks[3]) ks[3] = ks[2];
             if (ks[2] == 3 || ks[2] == 5 || ks[2] % 10 == 0)
-                Bukkit.broadcast(EvadeHCF.c("&c&lKillstreak &f" + k.getName() + " &7is on a &c" + ks[2] + " &7kill streak!"));
+                EvadeHCF.hcfCast(EvadeHCF.c("&c&lKillstreak &f" + k.getName() + " &7is on a &c" + ks[2] + " &7kill streak!"));
             add(k, "kills", 1);
         }
     }

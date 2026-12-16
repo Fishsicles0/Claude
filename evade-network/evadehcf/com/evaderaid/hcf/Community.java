@@ -151,7 +151,7 @@ final class Community {
     String hud() {
         if (!citOn) return null;
         Team t = citHolder == null ? null : hcf.teams.get(citHolder);
-        return "&4&lCitadel &f" + (t == null ? "open" : t.name + " " + EvadeHCF.time(Math.max(0, citCapSec - citHeld)));
+        return "&4&lCitadel &f" + (t == null ? "Open" : t.name + " " + EvadeHCF.time(Math.max(0, citCapSec - citHeld)));
     }
 
     void citadelCommand(CommandSender s, String[] a) {
@@ -167,7 +167,7 @@ final class Community {
             case "build" -> buildCitadel(s);
             case "start" -> startCitadel();
             case "stop" -> {
-                if (citOn) Bukkit.broadcast(EvadeHCF.c("&4&lCitadel &7siege was stopped."));
+                if (citOn) EvadeHCF.hcfCast(EvadeHCF.c("&4&lCitadel &7siege was stopped."));
                 stopCitadel();
             }
             default -> EvadeHCF.bad(s, "/citadel status | build | start | stop");
@@ -187,12 +187,12 @@ final class Community {
         citBar = Bukkit.createBossBar("§4§lCITADEL SIEGE", BarColor.RED, BarStyle.SEGMENTED_10);
         for (Player p : Bukkit.getOnlinePlayers()) p.playSound(p.getLocation(), Sound.EVENT_RAID_HORN, 0.9f, 0.7f);
         EvadeHCF.syncBar(citBar, citadelFocus());
-        Bukkit.broadcast(EvadeHCF.c("&4&m          &r &4&lCITADEL SIEGE &4&m          "));
-        Bukkit.broadcast(EvadeHCF.c(" &7The Citadel at &f" + citadel.where() + " &7is open."));
+        EvadeHCF.hcfCast(EvadeHCF.c("&4&m          &r &4&lCITADEL SIEGE &4&m          "));
+        EvadeHCF.hcfCast(EvadeHCF.c(" &7The Citadel at &f" + citadel.where() + " &7is open."));
         EvadeHCF.discord(":european_castle: The Citadel siege has started at " + citadel.where() + ".");
-        Bukkit.broadcast(EvadeHCF.c(" &7Hold the keep with only your team on it for &f" + EvadeHCF.time(citCapSec) + "&7."));
-        Bukkit.broadcast(EvadeHCF.c(" &7A contested keep pauses the clock. If another team takes it, the clock restarts."));
-        Bukkit.broadcast(EvadeHCF.c(" &7The winners hold the Citadel for the week: keys, shards, a life each and F-Top points."));
+        EvadeHCF.hcfCast(EvadeHCF.c(" &7Hold the keep with only your team on it for &f" + EvadeHCF.time(citCapSec) + "&7."));
+        EvadeHCF.hcfCast(EvadeHCF.c(" &7A contested keep pauses the clock. If another team takes it, the clock restarts."));
+        EvadeHCF.hcfCast(EvadeHCF.c(" &7The winners hold the Citadel for the week: keys, shards, a life each and F-Top points."));
     }
 
     private void stopCitadel() {
@@ -212,7 +212,7 @@ final class Community {
         if (!citOn && citadel != null) hcf.preWarn("&4&lCitadel Siege", t -> t.getDayOfWeek() == citDay && EvadeHCF.hm(t).equals(citAt));
         if (!citOn) return;
         if (System.currentTimeMillis() > citEnds) {
-            Bukkit.broadcast(EvadeHCF.c("&4&lCitadel &7nobody held the keep long enough. It stays unclaimed this week."));
+            EvadeHCF.hcfCast(EvadeHCF.c("&4&lCitadel &7nobody held the keep long enough. It stays unclaimed this week."));
             stopCitadel();
             return;
         }
@@ -230,12 +230,12 @@ final class Community {
                 Team old = citHolder == null ? null : hcf.teams.get(citHolder);
                 citHolder = t.id;
                 citHeld = 0;
-                Bukkit.broadcast(EvadeHCF.c("&4&lCitadel &c" + t.name + " &7took the keep" + (old == null ? "" : " from &c" + old.name) + "&7."));
+                EvadeHCF.hcfCast(EvadeHCF.c("&4&lCitadel &c" + t.name + " &7took the keep" + (old == null ? "" : " from &c" + old.name) + "&7."));
             } else if (++citHeld >= citCapSec) {
                 winCitadel(t);
                 return;
             } else if ((citCapSec - citHeld) % 60 == 0)
-                Bukkit.broadcast(EvadeHCF.c("&4&lCitadel &c" + t.name + " &7needs &f" + EvadeHCF.time(citCapSec - citHeld) + " &7more."));
+                EvadeHCF.hcfCast(EvadeHCF.c("&4&lCitadel &c" + t.name + " &7needs &f" + EvadeHCF.time(citCapSec - citHeld) + " &7more."));
         }
         if (citBar != null) {
             citBar.setProgress(Math.min(1, citHeld / (double) citCapSec));
@@ -248,8 +248,8 @@ final class Community {
     private void winCitadel(Team t) {
         stopCitadel();
         lastCitadelWinner = t.name;
-        Bukkit.broadcast(EvadeHCF.c("&4&m          &r &4&lCITADEL TAKEN &4&m          "));
-        Bukkit.broadcast(EvadeHCF.c(" &c" + t.name + " &7hold the Citadel this week!"));
+        EvadeHCF.hcfCast(EvadeHCF.c("&4&m          &r &4&lCITADEL TAKEN &4&m          "));
+        EvadeHCF.hcfCast(EvadeHCF.c(" &c" + t.name + " &7hold the Citadel this week!"));
         for (Player o : Bukkit.getOnlinePlayers()) o.playSound(o.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 0.8f, 0.8f);
         hcf.extras.points.merge(t.id, hcf.getConfig().getInt("points.citadel", 40), Integer::sum);
         for (Player m : Extras.took(hcf, t, hcf.world() == null ? null : new org.bukkit.Location(hcf.world(), (citadel.x1() + citadel.x2()) / 2.0, 64, (citadel.z1() + citadel.z2()) / 2.0))) {
@@ -941,7 +941,7 @@ final class Community {
         teamSize = n;
         applyTeamSize();
         hcf.save();
-        Bukkit.broadcast(EvadeHCF.c("&c&lTeam size &7this map is now &f" + n + "-man&7. Teams already bigger keep their members but can't invite."));
+        EvadeHCF.hcfCast(EvadeHCF.c("&c&lTeam size &7this map is now &f" + n + "-man&7. Teams already bigger keep their members but can't invite."));
     }
 
     void store(CommandSender s) {
@@ -964,17 +964,17 @@ final class Community {
             hcf.eotw = true;
             for (Team t : hcf.teams.values()) t.dtr = 0;
             hcf.save();
-            Bukkit.broadcast(EvadeHCF.c("&4&m          &r &4&lEND OF THE WORLD &4&m          "));
-            Bukkit.broadcast(EvadeHCF.c(" &cEvery team is now raidable and DTR won't come back."));
-            Bukkit.broadcast(EvadeHCF.c(" &cSpawn is no longer safe. Deaths ban you until the map ends."));
-            Bukkit.broadcast(EvadeHCF.c(" &7Last team standing takes it all. Good luck."));
+            EvadeHCF.hcfCast(EvadeHCF.c("&4&m          &r &4&lEND OF THE WORLD &4&m          "));
+            EvadeHCF.hcfCast(EvadeHCF.c(" &cEvery team is now raidable and DTR won't come back."));
+            EvadeHCF.hcfCast(EvadeHCF.c(" &cSpawn is no longer safe. Deaths ban you until the map ends."));
+            EvadeHCF.hcfCast(EvadeHCF.c(" &7Last team standing takes it all. Good luck."));
             for (Player p : Bukkit.getOnlinePlayers()) p.playSound(p.getLocation(), Sound.ENTITY_ENDER_DRAGON_GROWL, 1f, 0.6f);
         } else if (sub.equals("start")) {
             EvadeHCF.bad(s, "This makes every team raidable, turns on PvP at spawn and bans the dead until the map ends. Type /eotw start confirm.");
         } else if (sub.equals("stop")) {
             hcf.eotw = false;
             hcf.save();
-            Bukkit.broadcast(EvadeHCF.c("&4&lEnd of the World &7was turned off by staff."));
+            EvadeHCF.hcfCast(EvadeHCF.c("&4&lEnd of the World &7was turned off by staff."));
         } else EvadeHCF.msg(s, "/eotw start confirm | stop  &8(now " + (hcf.eotw ? "on" : "off") + ")");
     }
 

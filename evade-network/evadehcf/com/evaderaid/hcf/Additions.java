@@ -73,7 +73,11 @@ final class Additions implements Listener {
                 for (int z = pz - R; z <= pz + R; z++) {
                     if ((x - px) * (x - px) + (z - pz) * (z - pz) > R * R) continue;
                     boolean edge = false;
-                    if (tag && !hcf.eotw && Math.max(Math.abs(x), Math.abs(z)) == sr) edge = true;
+                    // John (16 Dec): the wall follows the real safezone edge in every world (overworld spawn, Nether hall, End platform)
+                    if (tag && !hcf.eotw && hcf.inSafezone(new Location(w, x, py, z))) {
+                        for (int[] d : new int[][]{{1, 0}, {-1, 0}, {0, 1}, {0, -1}})
+                            if (!hcf.inSafezone(new Location(w, x + d[0], py, z + d[1]))) { edge = true; break; }
+                    }
                     if (!edge && timer && !inEnemy) {
                         Team o = hcf.claimAt(new Location(w, x, py, z));
                         if (o != null && o != mine)

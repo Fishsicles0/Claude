@@ -110,7 +110,7 @@ final class Tournament implements Listener {
                 int need = c.getInt("team-tournament.min-teams", 4);
                 if (signed.size() < need) {
                     state = State.IDLE;
-                    Bukkit.broadcast(EvadeHCF.c("&d&lTournament &7cancelled: it needs &f" + need + " teams &7(" + signed.size() + " signed up)."));
+                    EvadeHCF.hcfCast(EvadeHCF.c("&d&lTournament &7cancelled: it needs &f" + need + " teams &7(" + signed.size() + " signed up)."));
                 } else {
                     hcf.autoEventStarted();
                     command(Bukkit.getConsoleSender(), new String[]{"start"});
@@ -120,7 +120,7 @@ final class Tournament implements Listener {
     }
 
     private void joinLine(String in) {
-        Bukkit.broadcast(EvadeHCF.c("&d&lFACTION TOURNAMENT &7starts in &f" + in + "&7 on the HCF map. Leaders and captains: ")
+        EvadeHCF.hcfCast(EvadeHCF.c("&d&lFACTION TOURNAMENT &7starts in &f" + in + "&7 on the HCF map. Leaders and captains: ")
                 .append(EvadeHCF.c("&a&l[SIGN UP]").clickEvent(net.kyori.adventure.text.event.ClickEvent.runCommand("/tournament join"))
                         .hoverEvent(net.kyori.adventure.text.event.HoverEvent.showText(EvadeHCF.c("&7Sign your team up")))));
     }
@@ -166,7 +166,7 @@ final class Tournament implements Listener {
                 else if (signed.contains(t.id)) EvadeHCF.bad(p, "Your team is already in.");
                 else {
                     signed.add(t.id);
-                    Bukkit.broadcast(EvadeHCF.c("&d&lTournament &c" + t.name + " &7signed up &8(" + signed.size() + " teams)"));
+                    EvadeHCF.hcfCast(EvadeHCF.c("&d&lTournament &c" + t.name + " &7signed up &8(" + signed.size() + " teams)"));
                 }
             }
             case "leave" -> {
@@ -185,9 +185,9 @@ final class Tournament implements Listener {
                 build();
                 state = State.SIGNUP;
                 signed.clear();
-                Bukkit.broadcast(EvadeHCF.c("&d&m          &r &d&lFACTION TOURNAMENT &d&m          "));
-                Bukkit.broadcast(EvadeHCF.c(" &7Sign-ups are open. Leaders and captains: &f/tournament join"));
-                Bukkit.broadcast(EvadeHCF.c(" &7Same kit for everyone, nothing is lost, no deathbans. Winners get shards and F-Top points."));
+                EvadeHCF.hcfCast(EvadeHCF.c("&d&m          &r &d&lFACTION TOURNAMENT &d&m          "));
+                EvadeHCF.hcfCast(EvadeHCF.c(" &7Sign-ups are open. Leaders and captains: &f/tournament join"));
+                EvadeHCF.hcfCast(EvadeHCF.c(" &7Same kit for everyone, nothing is lost, no deathbans. Winners get shards and F-Top points."));
             }
             case "start" -> {
                 if (!staff) return;
@@ -200,7 +200,7 @@ final class Tournament implements Listener {
                 Collections.shuffle(round);
                 winners.clear();
                 roundNo = 1;
-                Bukkit.broadcast(EvadeHCF.c("&d&lTournament &7starts now with &f" + round.size() + " teams&7."));
+                EvadeHCF.hcfCast(EvadeHCF.c("&d&lTournament &7starts now with &f" + round.size() + " teams&7."));
                 Bukkit.getScheduler().runTaskLater(hcf, this::nextMatch, 60L);
             }
             case "stop" -> {
@@ -211,7 +211,7 @@ final class Tournament implements Listener {
                 }
                 fighting.clear();
                 state = State.IDLE;
-                Bukkit.broadcast(EvadeHCF.c("&d&lTournament &7was stopped."));
+                EvadeHCF.hcfCast(EvadeHCF.c("&d&lTournament &7was stopped."));
             }
             default -> {
                 if (state == State.IDLE) {
@@ -268,19 +268,19 @@ final class Tournament implements Listener {
             round = new ArrayList<>(winners);
             winners.clear();
             roundNo++;
-            Bukkit.broadcast(EvadeHCF.c("&d&lTournament &7Round &f" + roundNo + "&7: " + names(round)));
+            EvadeHCF.hcfCast(EvadeHCF.c("&d&lTournament &7Round &f" + roundNo + "&7: " + names(round)));
         }
         a = round.remove(0);
         b = round.remove(0);
         List<Player> la = lineup(a), lb = lineup(b);
         if (la.isEmpty() || lb.isEmpty()) {
             String w = la.isEmpty() && lb.isEmpty() ? null : la.isEmpty() ? b : a;
-            Bukkit.broadcast(EvadeHCF.c("&d&lTournament &c" + name(a) + " &7vs &c" + name(b) + "&7: no one online for " + (w == null ? "either team" : name(w.equals(a) ? b : a)) + ", forfeit."));
+            EvadeHCF.hcfCast(EvadeHCF.c("&d&lTournament &c" + name(a) + " &7vs &c" + name(b) + "&7: no one online for " + (w == null ? "either team" : name(w.equals(a) ? b : a)) + ", forfeit."));
             if (w != null) winners.add(w);
             Bukkit.getScheduler().runTaskLater(hcf, this::nextMatch, 40L);
             return;
         }
-        Bukkit.broadcast(EvadeHCF.c("&d&lTournament &c" + name(a) + " &7(" + la.size() + ") &7vs &c" + name(b) + " &7(" + lb.size() + ") &7- fight in 5 seconds!"));
+        EvadeHCF.hcfCast(EvadeHCF.c("&d&lTournament &c" + name(a) + " &7(" + la.size() + ") &7vs &c" + name(b) + " &7(" + lb.size() + ") &7- fight in 5 seconds!"));
         for (Player p : la) enter(p, a, true);
         for (Player p : lb) enter(p, b, false);
         fightFrom = System.currentTimeMillis() + 5000;
@@ -290,7 +290,7 @@ final class Tournament implements Listener {
                 for (UUID u : fighting.keySet()) {
                     Player p = Bukkit.getPlayer(u);
                     if (p != null) {
-                        p.showTitle(net.kyori.adventure.title.Title.title(EvadeHCF.c("&d&l" + n), EvadeHCF.c("&7get ready")));
+                        p.showTitle(net.kyori.adventure.title.Title.title(EvadeHCF.c("&d&l" + n), EvadeHCF.c("&7Get ready!")));
                         p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_HAT, 1f, 1f);
                     }
                 }
@@ -374,7 +374,7 @@ final class Tournament implements Listener {
         String team = fighting.get(p.getUniqueId());
         if (team == null) return;
         restore(p);
-        Bukkit.broadcast(EvadeHCF.c("&d&lTournament &c" + p.getName() + " &7(" + name(team) + ") " + why + "."));
+        EvadeHCF.hcfCast(EvadeHCF.c("&d&lTournament &c" + p.getName() + " &7(" + name(team) + ") " + why + "."));
         if (fighting.containsValue(team)) return;
         String won = team.equals(a) ? b : a;
         for (UUID u : new ArrayList<>(fighting.keySet())) {
@@ -383,7 +383,7 @@ final class Tournament implements Listener {
             else fighting.remove(u);
         }
         winners.add(won);
-        Bukkit.broadcast(EvadeHCF.c("&d&lTournament &c" + name(won) + " &7beat &c" + name(team) + "&7!"));
+        EvadeHCF.hcfCast(EvadeHCF.c("&d&lTournament &c" + name(won) + " &7beat &c" + name(team) + "&7!"));
         a = b = null;
         Bukkit.getScheduler().runTaskLater(hcf, this::nextMatch, 100L);
     }
@@ -392,11 +392,11 @@ final class Tournament implements Listener {
         state = State.IDLE;
         Team t = id == null ? null : hcf.teams.get(id);
         if (t == null) {
-            Bukkit.broadcast(EvadeHCF.c("&d&lTournament &7ended with no winner."));
+            EvadeHCF.hcfCast(EvadeHCF.c("&d&lTournament &7ended with no winner."));
             return;
         }
-        Bukkit.broadcast(EvadeHCF.c("&d&m          &r &d&lTOURNAMENT WON &d&m          "));
-        Bukkit.broadcast(EvadeHCF.c(" &c" + t.name + " &7are the champions!"));
+        EvadeHCF.hcfCast(EvadeHCF.c("&d&m          &r &d&lTOURNAMENT WON &d&m          "));
+        EvadeHCF.hcfCast(EvadeHCF.c(" &c" + t.name + " &7are the champions!"));
         hcf.extras.points.merge(t.id, hcf.getConfig().getInt("points.tournament", 20), Integer::sum);
         for (Player m : Bukkit.getOnlinePlayers()) m.playSound(m.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 0.8f, 1.1f);
         for (Player m : Extras.took(hcf, t, null)) {

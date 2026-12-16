@@ -84,7 +84,7 @@ final class SpawnShops implements Listener {
         Bukkit.getScheduler().runTaskTimer(hcf, () -> {
             if (System.currentTimeMillis() >= restockAt) {
                 restock();
-                Bukkit.broadcast(EvadeHCF.c("&8&lBlack Market &7has new stock at spawn."));
+                EvadeHCF.hcfCast(EvadeHCF.c("&8&lBlack Market &7has new stock at spawn."));
             }
         }, 200L, 200L);
     }

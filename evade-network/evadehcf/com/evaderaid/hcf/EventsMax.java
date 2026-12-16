@@ -492,7 +492,7 @@ final class EventsMax implements Listener {
         int n = restock();
         if (n == 0) return;
         Location f = hcf.community.citadelFocus();
-        Bukkit.broadcast(EvadeHCF.c("&4&lCitadel &7The treasury restocked for &c" + t.name + "&7." + (f == null ? "" : " Take it from them at &f"
+        EvadeHCF.hcfCast(EvadeHCF.c("&4&lCitadel &7The treasury restocked for &c" + t.name + "&7." + (f == null ? "" : " Take it from them at &f"
                 + f.getBlockX() + ", " + f.getBlockZ() + "&7.")));
         EvadeHCF.discord(":european_castle: The Citadel treasury restocked for " + t.name + ".");
     }
@@ -742,7 +742,7 @@ final class EventsMax implements Listener {
         if (end > 0) {
             Team.purge = true;
             long left = (end - now) / 1000;
-            if (left == 600 || left == 300 || left == 60) Bukkit.broadcast(EvadeHCF.c("&4&lPURGE &7ends in &f" + (left / 60) + " minute" + (left == 60 ? "" : "s") + "&7."));
+            if (left == 600 || left == 300 || left == 60) EvadeHCF.hcfCast(EvadeHCF.c("&4&lPURGE &7ends in &f" + (left / 60) + " minute" + (left == 60 ? "" : "s") + "&7."));
             if (now >= end || hcf.eotw) endPurge();
             return;
         }
@@ -752,7 +752,7 @@ final class EventsMax implements Listener {
         if (toEotw < 0) return;
         long toStart = toEotw - cfg("purge.hours-before-eotw", 24) * 3600L;
         if (toStart == 600 || toStart == 300 || toStart == 60) {
-            Bukkit.broadcast(EvadeHCF.c("&4&lPURGE &7starts in &f" + (toStart / 60) + " minute" + (toStart == 60 ? "" : "s") + "&7: every team will be &4&lRAIDABLE &7for "
+            EvadeHCF.hcfCast(EvadeHCF.c("&4&lPURGE &7starts in &f" + (toStart / 60) + " minute" + (toStart == 60 ? "" : "s") + "&7: every team will be &4&lRAIDABLE &7for "
                     + cfg("purge.minutes", 60) + " minutes. Guard your base."));
             for (Player p : Bukkit.getOnlinePlayers()) p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_BELL, 0.7f, toStart == 60 ? 1.6f : 1.0f);
             if (toStart == 600) EvadeHCF.discord(":rotating_light: The Purge starts on the HCF map in 10 minutes: every team is raidable for " + cfg("purge.minutes", 60) + " minutes.");
@@ -767,9 +767,9 @@ final class EventsMax implements Listener {
         dirty = true;
         flush();
         Team.purge = true;
-        Bukkit.broadcast(EvadeHCF.c("&4&m          &r &4&lTHE PURGE &4&m          "));
-        Bukkit.broadcast(EvadeHCF.c(" &cEvery team is &4&lRAIDABLE &cfor &f" + mins + " minutes&c. DTR comes back as it was when it ends."));
-        EvadeHCF.titleAll("&4&lTHE PURGE", "&cEvery team is raidable for " + mins + " minutes");
+        EvadeHCF.hcfCast(EvadeHCF.c("&4&m          &r &4&lTHE PURGE &4&m          "));
+        EvadeHCF.hcfCast(EvadeHCF.c(" &cEvery team is &4&lRAIDABLE &cfor &f" + mins + " minutes&c. DTR comes back as it was when it ends."));
+        EvadeHCF.titleAll("&4&lTHE PURGE", "&cEvery team is raidable for " + mins + " minutes.");
         for (Player p : Bukkit.getOnlinePlayers()) p.playSound(p.getLocation(), Sound.ENTITY_WITHER_SPAWN, 0.6f, 0.8f);
         EvadeHCF.discord(":rotating_light: **The Purge has started.** Every team on the HCF map is raidable for " + mins + " minutes.");
         if (by != null) hcf.getLogger().info(by.getName() + " started the Purge.");
@@ -780,7 +780,7 @@ final class EventsMax implements Listener {
         dirty = true;
         flush();
         Team.purge = false;
-        Bukkit.broadcast(EvadeHCF.c("&4&lPURGE &7is over. Teams are only raidable at 0 DTR again."));
+        EvadeHCF.hcfCast(EvadeHCF.c("&4&lPURGE &7is over. Teams are only raidable at 0 DTR again."));
         EvadeHCF.discord(":shield: The Purge is over.");
     }
 

@@ -162,7 +162,7 @@ final class Koth implements Listener {
                 bar = Bukkit.createBossBar("§9§lKOTH §f" + z.name() + " §7at §f" + z.where(), BarColor.BLUE, BarStyle.SEGMENTED_10);
                 for (Player p : Bukkit.getOnlinePlayers()) p.playSound(p.getLocation(), Sound.ENTITY_ENDER_DRAGON_GROWL, 0.4f, 1.3f);
                 EvadeHCF.syncBar(bar, focus());
-                Bukkit.broadcast(EvadeHCF.c("&9&lKOTH &f" + z.name() + " &7has started at &f" + z.where() + "&7! Cap time " + EvadeHCF.time(capSeconds) + "."));
+                EvadeHCF.hcfCast(EvadeHCF.c("&9&lKOTH &f" + z.name() + " &7has started at &f" + z.where() + "&7! Cap time " + EvadeHCF.time(capSeconds) + "."));
                 EvadeHCF.discord(":crown: KOTH " + z.name() + " has started at " + z.where() + ". Cap time " + EvadeHCF.time(capSeconds).replaceAll("&.", "") + ".");
             }
             case "stop" -> stop(true);
@@ -172,7 +172,7 @@ final class Koth implements Listener {
 
     private void stop(boolean announce) {
         if (active == null) return;
-        if (announce) Bukkit.broadcast(EvadeHCF.c("&9&lKOTH &f" + active.name() + " &7was stopped."));
+        if (announce) EvadeHCF.hcfCast(EvadeHCF.c("&9&lKOTH &f" + active.name() + " &7was stopped."));
         active = null;
         capper = null;
         inSince.clear();
@@ -189,7 +189,7 @@ final class Koth implements Listener {
         // a KOTH nobody takes ends on its own, so it can't block every KOTH after it
         int maxMin = hcf.getConfig().getInt("koth.max-minutes", 45);
         if (maxMin > 0 && System.currentTimeMillis() - startedAt > maxMin * 60_000L) {
-            Bukkit.broadcast(EvadeHCF.c("&9&lKOTH &f" + active.name() + " &7ended with no winner after " + maxMin + " minutes."));
+            EvadeHCF.hcfCast(EvadeHCF.c("&9&lKOTH &f" + active.name() + " &7ended with no winner after " + maxMin + " minutes."));
             stop(false);
             return;
         }
@@ -226,7 +226,7 @@ final class Koth implements Listener {
         } else {
             left--;
             if (left % 60 == 0 && left > 0)
-                Bukkit.broadcast(EvadeHCF.c("&9&lKOTH &f" + cur.getName() + " &7is capping &f" + active.name() + " &7(" + EvadeHCF.time(left) + ")"));
+                EvadeHCF.hcfCast(EvadeHCF.c("&9&lKOTH &f" + cur.getName() + " &7is capping &f" + active.name() + " &7(" + EvadeHCF.time(left) + ")"));
             // the final seconds, for everyone at the KOTH: a ticking clock so the last push is loud
             if (left > 0 && (left == 30 || left == 15 || left <= 10)) {
                 Team ct = hcf.team(cur);
@@ -248,7 +248,7 @@ final class Koth implements Listener {
 
     private void win(Player p) {
         Team t = hcf.team(p);
-        Bukkit.broadcast(EvadeHCF.c("&9&lKOTH &f" + active.name() + " &7was captured by &c" + p.getName()
+        EvadeHCF.hcfCast(EvadeHCF.c("&9&lKOTH &f" + active.name() + " &7was captured by &c" + p.getName()
                 + (t != null ? " &7of &c" + t.name : "") + "&7!"));
         for (Player o : Bukkit.getOnlinePlayers()) o.playSound(o.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 0.7f, 1f);
         p.getWorld().spawn(p.getLocation(), org.bukkit.entity.Firework.class);

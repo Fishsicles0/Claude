@@ -32,9 +32,9 @@ import java.util.*;
  */
 final class EventIslands implements Listener {
     enum Kind {
-        HARVEST("&a&lHarvest Isle", "&aCrops in your claims grow faster", Material.HAY_BLOCK),
-        HUNTER("&c&lHunter's Isle", "&cDouble mob drops and XP", Material.BONE_BLOCK),
-        MINER("&b&lMiner's Isle", "&bHaste I and extra ore drops", Material.IRON_ORE);
+        HARVEST("&a&lHarvest Isle", "&aCrops in your claims grow faster.", Material.HAY_BLOCK),
+        HUNTER("&c&lHunter's Isle", "&cDouble mob drops and XP.", Material.BONE_BLOCK),
+        MINER("&b&lMiner's Isle", "&bHaste I and extra ore drops.", Material.IRON_ORE);
         final String name, perk;
         final Material decor;
 

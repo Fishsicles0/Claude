@@ -92,7 +92,7 @@ final class FirstSteps implements Listener {
             int bonus = hcf.getConfig().getInt("first-steps.finish-bonus", 25);
             if (paid) hcf.shop.add(p, bonus, "First Steps done");
             EvadeHCF.msg(p, "&6&lFIRST STEPS COMPLETE! &7You earned the &a[Trailblazer] &7chat tag" + (paid ? " and &b" + bonus + " shards" : "") + "&7.");
-            Bukkit.broadcast(EvadeHCF.c("&a" + p.getName() + " &7finished their &aFirst Steps&7 on HCF."));
+            EvadeHCF.hcfCast(EvadeHCF.c("&a" + p.getName() + " &7finished their &aFirst Steps&7 on HCF."));
         }
         save();
     }

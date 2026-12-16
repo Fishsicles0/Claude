@@ -619,7 +619,7 @@ final class Ranks implements Listener, CommandExecutor {
         sm.displayName(EvadeHCF.c("&f&l" + p.getName()).decoration(TextDecoration.ITALIC, false));
         List<Component> lore = new ArrayList<>();
         long base = cur == null ? 0 : cur.hours();
-        for (String s : List.of("&7Rank: " + (cur == null ? "&7none yet" : cur.tag()), "&7Playtime: &e" + fmt(h),
+        for (String s : List.of("&7Rank: " + (cur == null ? "&7None yet" : cur.tag()), "&7Playtime: &e" + fmt(h),
                 nx == null ? "&cYou hold the highest rank." : "&7Next: " + nx.tag() + " &7in &f" + fmt(nx.hours() - h),
                 nx == null ? "" : bar(h - base, nx.hours() - base),
                 " ", "&8Earned by playing. Never sold.", "&8Cosmetic only: no kits, no edge."))
@@ -638,18 +638,18 @@ final class Ranks implements Listener, CommandExecutor {
         }
         // categories
         put(m, 28, named(Material.PINK_DYE, "&d&lChat Colour", List.of("&7Now: " + hue(p).name(), "&7" + HUES.stream().filter(x -> x.tier() <= lv).count() + "/" + HUES.size() + " unlocked", "&eClick to change"), false), () -> openColours(p));
-        put(m, 29, named(Material.NAME_TAG, "&f&lChat Tag", List.of("&7Now: " + (tag(p).isEmpty() ? "&7off" : tag(p)), "&7Show any tag you've earned", "&eClick to change"), false), () -> openTags(p));
+        put(m, 29, named(Material.NAME_TAG, "&f&lChat Tag", List.of("&7Now: " + (tag(p).isEmpty() ? "&7Off" : tag(p)), "&7Show any tag you've earned.", "&eClick to change"), false), () -> openTags(p));
         put(m, 30, named(Material.ANVIL, "&f&lName Style", List.of("&7Now: " + style(p).name(), "&eClick to change"), false), () -> openStyles(p));
-        put(m, 31, named(Material.BLAZE_POWDER, "&6&lHub Trail", List.of("&7Now: " + trail(p).name(), "&7" + TRAILS.stream().filter(x -> x.tier() <= lv).count() + "/" + TRAILS.size() + " unlocked", "&7Shows behind you in the hub", "&eClick to change"), false), () -> openTrails(p));
-        put(m, 32, named(Material.IRON_SWORD, "&c&lKill Effect", List.of("&7Now: " + killFx(p).name(), "&7Plays where your victim fell", "&7Unlocks at " + TIERS.get(JUMP - 1).tag(), "&eClick to change"), false), () -> openKills(p));
+        put(m, 31, named(Material.BLAZE_POWDER, "&6&lHub Trail", List.of("&7Now: " + trail(p).name(), "&7" + TRAILS.stream().filter(x -> x.tier() <= lv).count() + "/" + TRAILS.size() + " unlocked", "&7Shows behind you in the hub.", "&eClick to change"), false), () -> openTrails(p));
+        put(m, 32, named(Material.IRON_SWORD, "&c&lKill Effect", List.of("&7Now: " + killFx(p).name(), "&7Plays where your victim fell.", "&7Unlocks at " + TIERS.get(JUMP - 1).tag() + "&7.", "&eClick to change"), false), () -> openKills(p));
         put(m, 33, named(Material.FEATHER, "&b&lHub Movement", List.of(moveLine(p), "&7Double jump at " + TIERS.get(JUMP - 1).tag(), "&7Flight at " + TIERS.get(FLY - 1).tag(), "&eClick to cycle"), false), () -> {
             cycleMove(p);
             open(p);
         });
         put(m, 34, named(Material.BELL, "&e&lJoin Greeting", List.of("&7Greeting: " + (flag(p, "greet", true) ? "&aOn" : "&cOff"),
-                "&7Fanfare: " + (lv < FANFARE ? "&cunlocks at " + TIERS.get(FANFARE - 1).tag() : flag(p, "fanfare", true) ? "&aOn" : "&cOff"),
+                "&7Fanfare: " + (lv < FANFARE ? "&cUnlocks at " + TIERS.get(FANFARE - 1).tag() : flag(p, "fanfare", true) ? "&aOn" : "&cOff"),
                 "&eLeft click: greeting", "&eRight click: fanfare"), false), null);
-        put(m, 49, named(Material.GOLDEN_HELMET, "&6&lTop Playtime", List.of("&7The ten players with the most hours", "&eClick to view"), false), () -> openTop(p));
+        put(m, 49, named(Material.GOLDEN_HELMET, "&6&lTop Playtime", List.of("&7The ten players with the most hours.", "&eClick to view"), false), () -> openTop(p));
         put(m, 53, named(Material.BARRIER, "&cClose"), p::closeInventory);
         p.openInventory(m.inv);
     }
@@ -879,7 +879,7 @@ final class Ranks implements Listener, CommandExecutor {
                 return true;
             }
             Tier tr = tier(t);
-            s.sendMessage(EvadeHCF.c("&f" + t.getName() + "&7: " + (tr == null ? "&7no rank yet" : tr.tag()) + " &7with &e" + fmt(hours(t)) + " &7of playtime."));
+            s.sendMessage(EvadeHCF.c("&f" + t.getName() + "&7: " + (tr == null ? "&7No rank yet" : tr.tag()) + " &7with &e" + fmt(hours(t)) + " &7of playtime."));
             return true;
         }
         if (s instanceof Player p) {

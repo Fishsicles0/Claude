@@ -68,7 +68,7 @@ final class DuelBoard {
             top = t.isEmpty() ? "\n&7No ranked players yet. Be the first!" : sb.toString();
         }
         int fighting = kp.duels.fighters(), queued = kp.duels.queuedPlayers();
-        board.text(EvadeHCF.c("&c&l⚔ DUELS ⚔\n&f" + fighting + " &7fighting &8• &f" + queued + " &7in queue\n&8──────────\n&d&lTop NoDebuff" + top
-                + "\n&8──────────\n&7Right-click the &c&lDuels &7gem\n&7or type &f/duels"));
+        board.text(EvadeHCF.c("&c&l⚔ DUELS ⚔\n&f" + fighting + " &7fighting, &f" + queued + " &7in the queue.\n&8──────────\n&d&lTop NoDebuff" + top
+                + "\n&8──────────\n&7Right-click the &c&lDuels &7gem,\n&7or type &f/duels&7."));
     }
 }

@@ -363,7 +363,7 @@ final class StaffTools implements Listener, CommandExecutor, TabCompleter {
         DateTimeFormatter df = DateTimeFormatter.ofPattern("MMM d, HH:mm").withZone(hcf.extras == null ? ZoneId.of("America/New_York") : hcf.extras.zone);
         Player on = op.getPlayer();
         s.sendMessage(EvadeHCF.c("&8&m        &r &c&l" + op.getName() + " &8&m        "));
-        s.sendMessage(EvadeHCF.c(" &7Status: " + (on != null ? "&aonline &8(" + on.getWorld().getName() + ", " + on.getPing() + " ms" + (vanished(on) ? ", vanished" : "") + ")" : "&coffline &8(last seen " + df.format(Instant.ofEpochMilli(op.getLastSeen())) + ")")));
+        s.sendMessage(EvadeHCF.c(" &7Status: " + (on != null ? "&aOnline &8(" + on.getWorld().getName() + ", " + on.getPing() + " ms" + (vanished(on) ? ", vanished" : "") + ")" : "&cOffline &8(Last seen " + df.format(Instant.ofEpochMilli(op.getLastSeen())) + ")")));
         s.sendMessage(EvadeHCF.c(" &7First joined: &f" + df.format(Instant.ofEpochMilli(op.getFirstPlayed())) + " &8| &7Played: &f" + op.getStatistic(org.bukkit.Statistic.PLAY_ONE_MINUTE) / 72000 + "h"));
         Team t = hcf.team(u);
         s.sendMessage(EvadeHCF.c(" &7Team: " + (t == null ? "&8none" : "&f" + t.name + " &8(DTR " + String.format(Locale.ROOT, "%.2f", t.dtr) + ")")));
@@ -379,7 +379,7 @@ final class StaffTools implements Listener, CommandExecutor, TabCompleter {
         for (Set<String> names : byNet.values()) if (nm != null && names.stream().anyMatch(n -> n.equalsIgnoreCase(nm))) alts.addAll(names);
         if (nm != null) alts.removeIf(n -> n.equalsIgnoreCase(nm));
         long saved = fights.stream().filter(f -> f.a().equalsIgnoreCase(nm) || f.b().equalsIgnoreCase(nm)).count();
-        s.sendMessage(EvadeHCF.c(" &7Same network: " + (alts.isEmpty() ? "&8none seen" : "&c" + String.join("&7, &c", alts)) + " &8| &7Saved fights: &f" + saved));
+        s.sendMessage(EvadeHCF.c(" &7Same network: " + (alts.isEmpty() ? "&8None seen" : "&c" + String.join("&7, &c", alts)) + " &8| &7Saved fights: &f" + saved));
         if (s instanceof Player sp && on != null) sp.sendMessage(EvadeHCF.c(" &8[&cInventory&8] ").clickEvent(net.kyori.adventure.text.event.ClickEvent.runCommand("/invsee " + nm))
                 .append(EvadeHCF.c("&8[&cEnder chest&8] ").clickEvent(net.kyori.adventure.text.event.ClickEvent.runCommand("/ecsee " + nm)))
                 .append(EvadeHCF.c("&8[&cFreeze&8] ").clickEvent(net.kyori.adventure.text.event.ClickEvent.suggestCommand("/freeze " + nm)))

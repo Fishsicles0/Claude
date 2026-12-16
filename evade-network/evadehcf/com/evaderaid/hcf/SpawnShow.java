@@ -79,9 +79,9 @@ final class SpawnShow {
     private String text(String id) {
         StringBuilder b = new StringBuilder();
         switch (id) {
-            case "title" -> b.append("&4&l✦ &c&lEVADE NETWORK &4&l✦\n&f&lHARDCORE FACTIONS\n&7play.evadeclient.com");
+            case "title" -> b.append("&4&l✦ &c&lEVADE NETWORK &4&l✦\n&f&lHARDCORE FACTIONS\n&7play.evadenetwork.com");
             case "ftop" -> {
-                b.append("&c&l⚔ FACTION TOP ⚔\n&8points from kills and events\n");
+                b.append("&c&l⚔ FACTION TOP ⚔\n&8Points come from kills and events.\n");
                 List<Team> l = new ArrayList<>(hcf.teams.values());
                 l.sort((x, y) -> hcf.extras.points(y) - hcf.extras.points(x));
                 for (int i = 0; i < 10; i++)
@@ -89,43 +89,48 @@ final class SpawnShow {
                             .append(i < l.size() ? "&f" + l.get(i).name + " &8- &c" + hcf.extras.points(l.get(i)) : "&8---");
             }
             case "kills" -> {
-                b.append("&c&l☠ TOP KILLERS ☠\n&8this map\n");
+                b.append("&c&l☠ TOP KILLERS ☠\n&8This map only.\n");
                 List<Object[]> l = hcf.progress.topKillers(10);
                 for (int i = 0; i < 10; i++)
                     b.append("\n").append(i < 3 ? "&6" : "&7").append(i + 1).append(". ")
                             .append(i < l.size() ? "&f" + l.get(i)[1] + " &8- &c" + l.get(i)[2] : "&8---");
             }
             case "events" -> {
-                b.append("&6&l⏰ EVENTS ⏰\n&8times are Eastern\n");
+                b.append("&6&l⏰ EVENTS ⏰\n&8All times are Eastern.\n");
                 if (hcf.koth.running()) b.append("\n&a● LIVE &9KOTH &f").append(strip(hcf.koth.hud()));
                 if (hcf.conquest.running()) b.append("\n&a● LIVE &6Conquest");
                 if (hcf.community.citadelRunning()) b.append("\n&a● LIVE &4Citadel");
                 String ev = hcf.eventsPlus.hud();
                 if (ev != null) b.append("\n&a● LIVE ").append(ev);
                 List<String> kt = hcf.getConfig().getStringList("koth.schedule");
-                b.append("\n&9KOTH &7daily ").append(kt.isEmpty() ? "by staff" : String.join(", ", kt));
-                b.append("\n&6Conquest &7").append(strip(hcf.conquest.next()));
-                b.append("\n&4Citadel &7").append(strip(hcf.community.citadelNext()));
-                b.append("\n&bStairway to Heaven &7").append(strip(hcf.eventsPlus.stairNext()));
-                b.append("\n&5Destroy the Core &7").append(strip(hcf.eventsPlus.dtcNext()));
-                b.append("\n&cCare packages &7every ").append(hcf.getConfig().getInt("care-package.every-minutes", 45)).append(" min");
-                b.append("\n\n&f/schedule &7for more");
+                b.append("\n&9KOTH&7: ").append(kt.isEmpty() ? "Started by staff." : "Daily at " + joinAnd(kt) + ".");
+                b.append("\n&6Conquest&7: ").append(strip(hcf.conquest.next())).append("&7.");
+                b.append("\n&4Citadel&7: ").append(strip(hcf.community.citadelNext())).append("&7.");
+                b.append("\n&bStairway to Heaven&7: ").append(strip(hcf.eventsPlus.stairNext())).append("&7.");
+                b.append("\n&5Destroy the Core&7: ").append(strip(hcf.eventsPlus.dtcNext())).append("&7.");
+                b.append("\n&cCare packages&7: Every ").append(hcf.getConfig().getInt("care-package.every-minutes", 45)).append(" minutes.");
+                b.append("\n\n&7Type &f/schedule &7for more.");
             }
             case "duels" -> b.append(hcf.districts.duelText());
             case "parkour" -> b.append(hcf.districts.parkourText());
             case "bounties" -> b.append(hcf.districts.bountyText());
             default -> b.append("&e&l✎ GETTING STARTED ✎\n")
-                    .append("\n&f/f create <name> &7make a team")
-                    .append("\n&f/class &7pick a class + free kit")
-                    .append("\n&f/missions &7daily shard missions")
-                    .append("\n&f/daily &7free crate key")
-                    .append("\n&f/schedule &7event times")
-                    .append("\n&f/help &7everything else")
-                    .append("\n\n&7Teams of &f").append(hcf.roster).append(" &8• &7Prot 2 Sharp 2")
-                    .append("\n&7Deathban &f").append(hcf.banRule()).append(" &8• &712h new-team grace")
+                    .append("\n&f/f create <name>&7: Make a team.")
+                    .append("\n&f/class&7: Pick a class and get a free kit.")
+                    .append("\n&f/missions&7: Daily shard missions.")
+                    .append("\n&f/daily&7: A free crate key.")
+                    .append("\n&f/schedule&7: Event times.")
+                    .append("\n&f/help&7: Everything else.")
+                    .append("\n\n&7Teams of &f").append(hcf.roster).append("&7. Protection 2, Sharpness 2.")
+                    .append("\n&7Deathban: &f").append(hcf.banRule()).append("&7. New teams get 12 hours of grace.")
                     .append("\n\n&c&lNo store, ever. &7Everything is earned.");
         }
         return b.toString();
+    }
+
+    private static String joinAnd(List<String> l) {
+        if (l.size() <= 1) return String.join("", l);
+        return String.join(", ", l.subList(0, l.size() - 1)) + " and " + l.get(l.size() - 1);
     }
 
     private static String strip(String s) {

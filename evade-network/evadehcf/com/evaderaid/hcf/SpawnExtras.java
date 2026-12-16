@@ -505,7 +505,7 @@ final class SpawnExtras implements Listener {
             {"bard", "&6&lBard", "BLAZE_POWDER", "Full gold armour",
                     "&7Passive: &fSpeed II, Regen I, Resistance II", "&7Hold items to buff you and teammates within 20 blocks",
                     "&7Right-click them (energy) for a strong team burst:", "&fsugar &7speed, &firon &7resistance, &fblaze &7strength,",
-                    "&fghast tear &7regen, &ffeather &7jump, &fmagma &7fire res"},
+                    "&fghast tear &7regen, &ffeather &7jump, &fmagma &7fire res."},
             {"rogue", "&7&lRogue", "GOLDEN_SWORD", "Full chainmail armour",
                     "&7Passive: &fSpeed III, Jump II, Resistance I", "&7Hit from behind with a &fgold sword &7to backstab (3 hearts)",
                     "&7Right-click &fsugar &7for Speed IV, &ffeather &7for Jump V"},
@@ -787,7 +787,7 @@ final class SpawnExtras implements Listener {
         List<String> names = new ArrayList<>();
         for (ItemStack it : won) names.add(it.getAmount() + "x " + it.getType().name().toLowerCase(Locale.ROOT).replace('_', ' '));
         EvadeHCF.msg(p, "You won: &f" + String.join("&7, &f", names) + "&a.");
-        if (tier == 2) Bukkit.broadcast(EvadeHCF.c("&c&lLegendary Crate &f" + p.getName() + " &7opened a Legendary crate!"));
+        if (tier == 2) EvadeHCF.hcfCast(EvadeHCF.c("&c&lLegendary Crate &f" + p.getName() + " &7opened a Legendary crate!"));
     }
 
     final Map<UUID, List<ItemStack>> pendingPrizes = new HashMap<>();

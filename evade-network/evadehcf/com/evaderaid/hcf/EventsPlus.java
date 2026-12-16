@@ -96,7 +96,7 @@ final class EventsPlus implements Listener {
                 bt = hm;
             }
         }
-        return best == null ? "staff only" : (times.size() >= 12 ? "every 2 hours, next " : times.size() > 1 ? "next " : "daily ") + bt + " ET &8(in " + EvadeHCF.time(java.time.Duration.between(now, best).getSeconds()) + ")";
+        return best == null ? "Started by staff" : (times.size() >= 12 ? "Every 2 hours, next at " : times.size() > 1 ? "Next at " : "Daily at ") + bt + " ET &8(in " + EvadeHCF.time(java.time.Duration.between(now, best).getSeconds()) + ")";
     }
 
     /** Seconds until the next of these daily ET times, or -1 if there are none. */
@@ -140,7 +140,7 @@ final class EventsPlus implements Listener {
     String stairHud() {
         if (!stairOn) return null;
         Player cl = climber == null ? null : Bukkit.getPlayer(climber);
-        return "&b&lStairway &f" + (cl == null ? "nobody on top" : cl.getName() + " " + EvadeHCF.time(Math.max(0, stairHold - climbHeld)));
+        return "&b&lStairway &f" + (cl == null ? "Nobody on top" : cl.getName() + " " + EvadeHCF.time(Math.max(0, stairHold - climbHeld)));
     }
 
     String coreHud() {
@@ -159,7 +159,7 @@ final class EventsPlus implements Listener {
     String hud() {
         if (stairOn) {
             Player cl = climber == null ? null : Bukkit.getPlayer(climber);
-            return "&b&lStairway &f" + (cl == null ? "nobody on top" : cl.getName() + " " + EvadeHCF.time(Math.max(0, stairHold - climbHeld)));
+            return "&b&lStairway &f" + (cl == null ? "Nobody on top" : cl.getName() + " " + EvadeHCF.time(Math.max(0, stairHold - climbHeld)));
         }
         if (core != null) return "&5&lCore &f" + coreHp + "/" + coreMax;
         return null;
@@ -172,12 +172,12 @@ final class EventsPlus implements Listener {
         if (!hcf.sotw() && !slot.equals(stairLast) && stairTimes.contains(hm) && !stairOn && summit != null && !hcf.conquest.running() && !hcf.community.citadelRunning()) {
             stairLast = slot;
             if (hcf.autoEventOk()) { hcf.autoEventStarted(); startStair(); }
-            else if (!Bukkit.getOnlinePlayers().isEmpty()) Bukkit.broadcast(EvadeHCF.c("&b&lStairway to Heaven &7skipped: " + hcf.autoEventWhyNot() + ". Next one in 2 hours (&f/schedule&7)."));
+            else if (!Bukkit.getOnlinePlayers().isEmpty()) EvadeHCF.hcfCast(EvadeHCF.c("&b&lStairway to Heaven &7skipped: " + hcf.autoEventWhyNot() + ". Next one in 2 hours (&f/schedule&7)."));
         }
         if (!hcf.sotw() && !slot.equals(dtcLast) && dtcTimes.contains(hm) && core == null && !hcf.conquest.running() && !hcf.community.citadelRunning()) {
             dtcLast = slot;
             if (hcf.autoEventOk()) { hcf.autoEventStarted(); startCore(null); }
-            else if (!Bukkit.getOnlinePlayers().isEmpty()) Bukkit.broadcast(EvadeHCF.c("&5&lDestroy the Core &7skipped: " + hcf.autoEventWhyNot() + ". Next one in 2 hours (&f/schedule&7)."));
+            else if (!Bukkit.getOnlinePlayers().isEmpty()) EvadeHCF.hcfCast(EvadeHCF.c("&5&lDestroy the Core &7skipped: " + hcf.autoEventWhyNot() + ". Next one in 2 hours (&f/schedule&7)."));
         }
         if (summit != null && !stairOn) hcf.preWarn("&b&lStairway to Heaven", t -> stairTimes.contains(EvadeHCF.hm(t)));
         if (core == null) hcf.preWarn("&5&lDestroy the Core", t -> dtcTimes.contains(EvadeHCF.hm(t)) && !hcf.conquest.running());
@@ -207,7 +207,7 @@ final class EventsPlus implements Listener {
                 else startStair();
             }
             case "stop" -> {
-                if (stairOn) Bukkit.broadcast(EvadeHCF.c("&b&lStairway to Heaven &7was stopped."));
+                if (stairOn) EvadeHCF.hcfCast(EvadeHCF.c("&b&lStairway to Heaven &7was stopped."));
                 stopStair();
             }
             default -> EvadeHCF.bad(s, "/stairway status | build | start | stop");
@@ -223,8 +223,8 @@ final class EventsPlus implements Listener {
         stairBar = Bukkit.createBossBar("§b§lSTAIRWAY TO HEAVEN", BarColor.WHITE, BarStyle.SEGMENTED_10);
         for (Player p : Bukkit.getOnlinePlayers()) p.playSound(p.getLocation(), Sound.BLOCK_BEACON_ACTIVATE, 1f, 0.8f);
         EvadeHCF.syncBar(stairBar, stairFocus());
-        Bukkit.broadcast(EvadeHCF.c("&b&lSTAIRWAY TO HEAVEN &7is live at &f" + stairX + ", " + stairZ + "&7! Hold the gold summit alone for &f" + stairHold + "s&7. Falls never hurt."));
-        EvadeHCF.titleAll("&b&lSTAIRWAY TO HEAVEN", "&7Race to the top at &f" + stairX + ", " + stairZ);
+        EvadeHCF.hcfCast(EvadeHCF.c("&b&lSTAIRWAY TO HEAVEN &7is live at &f" + stairX + ", " + stairZ + "&7! Hold the gold summit alone for &f" + stairHold + "s&7. Falls never hurt."));
+        EvadeHCF.titleAll("&b&lSTAIRWAY TO HEAVEN", "&7Race to the top at &f" + stairX + ", " + stairZ + "&7.");
     }
 
     private void stopStair() {
@@ -236,7 +236,7 @@ final class EventsPlus implements Listener {
 
     private void stairTick() {
         if (System.currentTimeMillis() > stairEnds) {
-            Bukkit.broadcast(EvadeHCF.c("&b&lStairway to Heaven &7ended with nobody holding the top."));
+            EvadeHCF.hcfCast(EvadeHCF.c("&b&lStairway to Heaven &7ended with nobody holding the top."));
             stopStair();
             return;
         }
@@ -272,7 +272,7 @@ final class EventsPlus implements Listener {
     private void winStair(Player p) {
         stopStair();
         Team t = hcf.team(p);
-        Bukkit.broadcast(EvadeHCF.c("&b&lSTAIRWAY CONQUERED &7by &f" + p.getName() + (t == null ? "" : " &7of &c" + t.name) + "&7!"));
+        EvadeHCF.hcfCast(EvadeHCF.c("&b&lSTAIRWAY CONQUERED &7by &f" + p.getName() + (t == null ? "" : " &7of &c" + t.name) + "&7!"));
         EvadeHCF.titleAll("&b&lSTAIRWAY CONQUERED", "&f" + p.getName() + (t == null ? "" : " &7of &c" + t.name));
         for (Player o : Bukkit.getOnlinePlayers()) o.playSound(o.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 0.8f, 1.3f);
         p.getWorld().spawn(p.getLocation(), org.bukkit.entity.Firework.class);
@@ -490,7 +490,7 @@ final class EventsPlus implements Listener {
         switch (sub) {
             case "start" -> startCore(s);
             case "stop" -> {
-                if (core != null) Bukkit.broadcast(EvadeHCF.c("&5&lDestroy the Core &7was stopped."));
+                if (core != null) EvadeHCF.hcfCast(EvadeHCF.c("&5&lDestroy the Core &7was stopped."));
                 stopCore();
             }
             default -> EvadeHCF.bad(s, "/dtc status | start | stop");
@@ -532,7 +532,7 @@ final class EventsPlus implements Listener {
         int maxMin = hcf.getConfig().getInt("dtc.max-minutes", 45);
         if (maxMin > 0) Bukkit.getScheduler().runTaskLater(hcf, () -> {
             if (core == mine) {
-                Bukkit.broadcast(EvadeHCF.c("&5&lDestroy the Core &7ended with no winner after " + maxMin + " minutes."));
+                EvadeHCF.hcfCast(EvadeHCF.c("&5&lDestroy the Core &7ended with no winner after " + maxMin + " minutes."));
                 stopCore();
             }
         }, maxMin * 1200L);
@@ -541,9 +541,9 @@ final class EventsPlus implements Listener {
         coreBar = Bukkit.createBossBar("§5§lDESTROY THE CORE", BarColor.PURPLE, BarStyle.SEGMENTED_10);
         for (Player p : Bukkit.getOnlinePlayers()) p.playSound(p.getLocation(), Sound.ENTITY_WITHER_SPAWN, 0.4f, 1.2f);
         EvadeHCF.syncBar(coreBar, coreFocus());
-        Bukkit.broadcast(EvadeHCF.c("&5&m          &r &5&lDESTROY THE CORE &5&m          "));
-        Bukkit.broadcast(EvadeHCF.c(" &7A core appeared on &f" + z.name() + " &7at &f" + x + ", " + zz + "&7."));
-        Bukkit.broadcast(EvadeHCF.c(" &7Mine it &f" + coreMax + " &7times. The team with the &fmost breaks &7wins."));
+        EvadeHCF.hcfCast(EvadeHCF.c("&5&m          &r &5&lDESTROY THE CORE &5&m          "));
+        EvadeHCF.hcfCast(EvadeHCF.c(" &7A core appeared on &f" + z.name() + " &7at &f" + x + ", " + zz + "&7."));
+        EvadeHCF.hcfCast(EvadeHCF.c(" &7Mine it &f" + coreMax + " &7times. The team with the &fmost breaks &7wins."));
     }
 
     private String coreLeader() {
@@ -601,8 +601,8 @@ final class EventsPlus implements Listener {
             Team wt = best == null || best.startsWith("p:") ? null : hcf.teams.get(best);
             Player solo = best != null && best.startsWith("p:") ? Bukkit.getPlayer(UUID.fromString(best.substring(2))) : null;
             String who = wt != null ? "&c" + wt.name : solo != null ? "&f" + solo.getName() : "&f" + p.getName();
-            Bukkit.broadcast(EvadeHCF.c("&5&lCORE DESTROYED &7" + who + " &7wins with the most breaks (&f" + hits + "&7)!"));
-            EvadeHCF.titleAll("&5&lCORE DESTROYED", who + " &7wins with &f" + hits + " &7breaks");
+            EvadeHCF.hcfCast(EvadeHCF.c("&5&lCORE DESTROYED &7" + who + " &7wins with the most breaks (&f" + hits + "&7)!"));
+            EvadeHCF.titleAll("&5&lCORE DESTROYED", who + " &7wins with &f" + hits + " &7breaks.");
             for (Player o : Bukkit.getOnlinePlayers()) o.playSound(o.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 0.8f, 1f);
             if (wt != null) {
                 hcf.extras.points.merge(wt.id, hcf.getConfig().getInt("points.dtc", 20), Integer::sum);

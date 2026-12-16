@@ -129,7 +129,7 @@ final class MoreEvents implements Listener {
             if (!times.contains(hm) || slot.equals(lastSlot.get(id))) continue;
             lastSlot.put(id, slot);
             if (running() || !hcf.autoEventOk()) {
-                if (!Bukkit.getOnlinePlayers().isEmpty()) Bukkit.broadcast(EvadeHCF.c(title(id) + " &7skipped: " + (running() ? "another event is running" : hcf.autoEventWhyNot()) + "."));
+                if (!Bukkit.getOnlinePlayers().isEmpty()) EvadeHCF.hcfCast(EvadeHCF.c(title(id) + " &7skipped: " + (running() ? "another event is running" : hcf.autoEventWhyNot()) + "."));
                 continue;
             }
             hcf.autoEventStarted();
@@ -231,10 +231,10 @@ final class MoreEvents implements Listener {
         kcEnd = System.currentTimeMillis() + mins * 60_000L;
         confirmed.clear();
         kcBar = Bukkit.createBossBar(legacy("&4&lKill Confirmed &7- pick up enemy dog tags"), BarColor.RED, BarStyle.SEGMENTED_10);
-        Bukkit.broadcast(EvadeHCF.c("&4&m        &r &4&lKILL CONFIRMED &4&m        "));
-        Bukkit.broadcast(EvadeHCF.c(" &7For &f" + mins + " minutes&7, every kill on the map drops a &fdog tag&7."));
-        Bukkit.broadcast(EvadeHCF.c(" &7Pick up an enemy's tag to &aconfirm &7it for your team, a teammate's to &cdeny &7it."));
-        Bukkit.broadcast(EvadeHCF.c(" &7Most confirmed tags wins &f" + cfg("killconfirmed.points", 15) + " team points &7and &fRare keys&7."));
+        EvadeHCF.hcfCast(EvadeHCF.c("&4&m        &r &4&lKILL CONFIRMED &4&m        "));
+        EvadeHCF.hcfCast(EvadeHCF.c(" &7For &f" + mins + " minutes&7, every kill on the map drops a &fdog tag&7."));
+        EvadeHCF.hcfCast(EvadeHCF.c(" &7Pick up an enemy's tag to &aconfirm &7it for your team, a teammate's to &cdeny &7it."));
+        EvadeHCF.hcfCast(EvadeHCF.c(" &7Most confirmed tags wins &f" + cfg("killconfirmed.points", 15) + " team points &7and &fRare keys&7."));
         EvadeHCF.discord(":label: Kill Confirmed has started on the HCF map: " + mins + " minutes, every kill drops a dog tag.");
         return null;
     }
@@ -278,11 +278,11 @@ final class MoreEvents implements Listener {
         if (w != null) for (Item it : w.getEntitiesByClass(Item.class)) if (isTag(it.getItemStack())) it.remove();
         String win = leader(confirmed);
         if (!pay || win == null) {
-            Bukkit.broadcast(EvadeHCF.c("&4&lKill Confirmed &7is over. " + (win == null ? "Nobody confirmed a tag." : "")));
+            EvadeHCF.hcfCast(EvadeHCF.c("&4&lKill Confirmed &7is over. " + (win == null ? "Nobody confirmed a tag." : "")));
             confirmed.clear();
             return;
         }
-        Bukkit.broadcast(EvadeHCF.c("&4&lKill Confirmed &7won by &c" + sideName(win) + " &7with &f" + confirmed.get(win) + " &7confirmed tags!"));
+        EvadeHCF.hcfCast(EvadeHCF.c("&4&lKill Confirmed &7won by &c" + sideName(win) + " &7with &f" + confirmed.get(win) + " &7confirmed tags!"));
         EvadeHCF.titleAll("&4&lKILL CONFIRMED", "&c" + sideName(win) + " &7wins");
         pay("killconfirmed", win, cfg("killconfirmed.points", 15), 1, 1, null);
         confirmed.clear();
@@ -383,9 +383,9 @@ final class MoreEvents implements Listener {
         eggFinder.clear();
         Entity first = Bukkit.getEntity(eggIds.iterator().next());
         if (first != null) hcf.getLogger().info("Egg Hunt: " + eggIds.size() + " eggs placed, one at " + first.getLocation().getBlockX() + " " + first.getLocation().getBlockY() + " " + first.getLocation().getBlockZ() + ".");
-        Bukkit.broadcast(EvadeHCF.c("&d&m        &r &d&lEGG HUNT &d&m        "));
-        Bukkit.broadcast(EvadeHCF.c(" &f" + eggIds.size() + " &7glowing eggs are hidden round the &cwarzone &7for &f" + mins + " minutes&7."));
-        Bukkit.broadcast(EvadeHCF.c(" &7Right-click one to collect it (&f+" + cfg("egghunt.shards-per-egg", 3) + " shards&7). Most eggs wins a &fRare key&7. PvP is on."));
+        EvadeHCF.hcfCast(EvadeHCF.c("&d&m        &r &d&lEGG HUNT &d&m        "));
+        EvadeHCF.hcfCast(EvadeHCF.c(" &f" + eggIds.size() + " &7glowing eggs are hidden round the &cwarzone &7for &f" + mins + " minutes&7."));
+        EvadeHCF.hcfCast(EvadeHCF.c(" &7Right-click one to collect it (&f+" + cfg("egghunt.shards-per-egg", 3) + " shards&7). Most eggs wins a &fRare key&7. PvP is on."));
         EvadeHCF.discord(":egg: An Egg Hunt has started in the HCF warzone: " + eggIds.size() + " eggs, " + mins + " minutes.");
         return null;
     }
@@ -402,7 +402,7 @@ final class MoreEvents implements Listener {
             if (s != null) s.getWorld().spawnParticle(Particle.END_ROD, s.getLocation().add(0, 0.9, 0), 2, 0.1, 0.3, 0.1, 0.01);
         }
         if (left == 120 || left == 60 || left == 30)
-            Bukkit.broadcast(EvadeHCF.c("&d&lEgg Hunt &f" + eggIds.size() + " &7eggs left, &f" + left + "s &7to go."));
+            EvadeHCF.hcfCast(EvadeHCF.c("&d&lEgg Hunt &f" + eggIds.size() + " &7eggs left, &f" + left + "s &7to go."));
     }
 
     @EventHandler(priority = EventPriority.HIGH)
@@ -448,10 +448,10 @@ final class MoreEvents implements Listener {
         eggIds.clear();
         String win = leader(eggs);
         if (!pay || win == null) {
-            Bukkit.broadcast(EvadeHCF.c("&d&lEgg Hunt &7is over." + (win == null ? " Nobody found an egg." : "")));
+            EvadeHCF.hcfCast(EvadeHCF.c("&d&lEgg Hunt &7is over." + (win == null ? " Nobody found an egg." : "")));
             return;
         }
-        Bukkit.broadcast(EvadeHCF.c("&d&lEgg Hunt &7won by &d" + sideName(win) + " &7with &f" + eggs.get(win) + " &7eggs!"));
+        EvadeHCF.hcfCast(EvadeHCF.c("&d&lEgg Hunt &7won by &d" + sideName(win) + " &7with &f" + eggs.get(win) + " &7eggs!"));
         pay("egghunt", win, cfg("egghunt.points", 5), 1, 1, null);
     }
 
@@ -503,9 +503,9 @@ final class MoreEvents implements Listener {
         nextGuards = 0;
         bossBar = Bukkit.createBossBar(legacy("&5&lWarzone Boss"), BarColor.PURPLE, BarStyle.SEGMENTED_20);
         int x = at.getBlockX(), z = at.getBlockZ();
-        Bukkit.broadcast(EvadeHCF.c("&5&m        &r &5&lWARZONE BOSS &5&m        "));
-        Bukkit.broadcast(EvadeHCF.c(" &7A boss with &f" + (int) hp + " HP &7and guards is at &f" + x + ", " + z + "&7 in the warzone."));
-        Bukkit.broadcast(EvadeHCF.c(" &7Most damage: &f" + cfg("boss.points", 20) + " team points&7. Last hit: &fRare key&7. Most guard kills: &f" + cfg("boss.guard-shards", 25) + " shards&7."));
+        EvadeHCF.hcfCast(EvadeHCF.c("&5&m        &r &5&lWARZONE BOSS &5&m        "));
+        EvadeHCF.hcfCast(EvadeHCF.c(" &7A boss with &f" + (int) hp + " HP &7and guards is at &f" + x + ", " + z + "&7 in the warzone."));
+        EvadeHCF.hcfCast(EvadeHCF.c(" &7Most damage: &f" + cfg("boss.points", 20) + " team points&7. Last hit: &fRare key&7. Most guard kills: &f" + cfg("boss.guard-shards", 25) + " shards&7."));
         EvadeHCF.discord(":japanese_ogre: A Warzone Boss has spawned on the HCF map at " + x + ", " + z + ".");
         return null;
     }
@@ -522,7 +522,7 @@ final class MoreEvents implements Listener {
         }
         long now = System.currentTimeMillis();
         if (now >= bossEnd) {
-            Bukkit.broadcast(EvadeHCF.c("&5&lWarzone Boss &7got away. Nobody finished it in time."));
+            EvadeHCF.hcfCast(EvadeHCF.c("&5&lWarzone Boss &7got away. Nobody finished it in time."));
             endBoss(false, null);
             return;
         }
@@ -612,9 +612,9 @@ final class MoreEvents implements Listener {
         bossBar = null;
         if (!killed) return;
         String top = leaderD();
-        Bukkit.broadcast(EvadeHCF.c("&5&lWarzone Boss &7is dead!" + (lastHit == null ? "" : " Last hit: &f" + lastHit.getName() + "&7.")));
+        EvadeHCF.hcfCast(EvadeHCF.c("&5&lWarzone Boss &7is dead!" + (lastHit == null ? "" : " Last hit: &f" + lastHit.getName() + "&7.")));
         if (top != null) {
-            Bukkit.broadcast(EvadeHCF.c(" &7Most damage: &d" + sideName(top) + " &7(" + Math.round(bossDamage.get(top)) + ")."));
+            EvadeHCF.hcfCast(EvadeHCF.c(" &7Most damage: &d" + sideName(top) + " &7(" + Math.round(bossDamage.get(top)) + ")."));
             pay("boss", top, cfg("boss.points", 20), 0, 0, null);
         }
         if (lastHit != null && !hcf.shop.afk(lastHit)) hcf.spawnExtras.giveKey(lastHit, 1, 1, "Warzone Boss last hit");
@@ -628,7 +628,7 @@ final class MoreEvents implements Listener {
         Player gp = gk == null ? null : Bukkit.getPlayer(gk);
         if (gp != null) {
             hcf.shop.add(gp, cfg("boss.guard-shards", 25), "most Boss Guard kills");
-            Bukkit.broadcast(EvadeHCF.c(" &7Most guard kills: &f" + gp.getName() + " &7(" + gv + ")."));
+            EvadeHCF.hcfCast(EvadeHCF.c(" &7Most guard kills: &f" + gp.getName() + " &7(" + gv + ")."));
         }
         at.getWorld().spawnParticle(Particle.EXPLOSION_EMITTER, at, 2);
         at.getWorld().playSound(at, Sound.ENTITY_RAVAGER_DEATH, 2f, 0.7f);

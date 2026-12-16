@@ -246,8 +246,16 @@ final class SelfTest {
                 && java.util.stream.Stream.of("vanish", "invsee", "ecsee", "alts", "replay", "combattag", "energy", "lookup").allMatch(n -> hcf.getCommand(n) != null && hcf.getCommand(n).getExecutor() == hcf.staffTools), "a command is missing");
         org.bukkit.World nw = Bukkit.getWorld(hcf.worldName + "_nether");
         if (nw != null && hcf.dims())
-            check("the Nether has a safezone at 0,0 and a warzone out to 100, and is plain wilderness past that",
-                    hcf.inSafezone(new Location(nw, 10, 64, -10)) && hcf.inWarzone(new Location(nw, 80, 64, 0)) && !hcf.inWarzone(new Location(nw, 300, 64, 0)) && !hcf.inSafezone(new Location(nw, 300, 64, 0)), "zones wrong");
+            check("the Nether has a safezone at 0,0 and is no-build, no-claim warzone everywhere else (roads included)",
+                    hcf.inSafezone(new Location(nw, 10, 64, -10)) && hcf.inWarzone(new Location(nw, 80, 64, 0)) && hcf.inWarzone(new Location(nw, 300, 64, 0))
+                            && hcf.inWarzone(new Location(nw, 300, 64, 60)) == hcf.netherAll(new Location(nw, 300, 64, 60)) && !hcf.inSafezone(new Location(nw, 300, 64, 60))
+                            && hcf.claimAt(new Location(nw, 300, 64, 60)) == null, "zones wrong");
+        check("/warp has the Nether and End gates and the short names (hof, spawn, koth)", hcf.warps == null || hcf.spawnPortals == null
+                || hcf.warps.list("hcf").stream().anyMatch(wp -> wp.id().equals("nether")) && hcf.warps.list("hcf").stream().anyMatch(wp -> wp.id().equals("end"))
+                && "fame".equals(Warps.ALIAS.get("hcf:hof")) && "plaza".equals(Warps.ALIAS.get("hcf:spawn")), "a warp is missing");
+        check("the Nether wart farms are wired (/hcf warts)", hcf.netherWarts != null, "not wired");
+        check("HCF news only reaches the HCF worlds (not KitPvP or the Hub)", hcf.hcfRealm(hcf.world()) && (Bukkit.getWorld(KitPvp.WORLD) == null || !hcf.hcfRealm(Bukkit.getWorld(KitPvp.WORLD))) && (Bukkit.getWorld(Hub.WORLD) == null || !hcf.hcfRealm(Bukkit.getWorld(Hub.WORLD))), "realm check wrong");
+        check("three Nether outposts (Strength, Speed, Fire Res), 60s to take, one per team", hcf.netherOutposts != null && hcf.netherOutposts.posts.size() == 3 && hcf.getConfig().getInt("nether-outposts.capture-seconds", 60) == 60, "outposts wrong");
         org.bukkit.World ew = Bukkit.getWorld(hcf.worldName + "_the_end");
         if (ew != null && hcf.dimSites != null && hcf.dimSites.endMapOn()) { // 1.60.0 the End map
             Location ar = hcf.dimSites.arrival();

@@ -171,7 +171,7 @@ final class FightLog implements Listener {
         }
         List<String> out = new ArrayList<>();
         out.add("&8&m                              ");
-        out.add("&c&lDEATH RECAP &8(last 30 s)");
+        out.add("&c&lDEATH RECAP &8(Last 30 seconds)");
         bySource.entrySet().stream().sorted((x, y) -> Double.compare(y.getValue()[0], x.getValue()[0])).limit(5).forEach(en ->
                 out.add(String.format(Locale.ROOT, " %s &8» &c%.1f❤ &7in &f%d &7hit%s", en.getKey(), en.getValue()[0] / 2, (int) en.getValue()[1], en.getValue()[1] == 1 ? "" : "s")));
         out.add(" &7You landed &f" + landed + " &7hit" + (landed == 1 ? "" : "s") + (used > 0 ? " &8• &7pots &f" + used + " &8(&c" + missed + " missed&8)" : ""));

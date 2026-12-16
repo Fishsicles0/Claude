@@ -352,8 +352,8 @@ final class Shop implements Listener {
             }
             packageAt = b.getLocation();
             w.strikeLightningEffect(packageAt);
-            Bukkit.broadcast(EvadeHCF.c("&4&m        &r &c&lCARE PACKAGE &4&m        "));
-            Bukkit.broadcast(EvadeHCF.c(" &7A supply chest landed at &f" + x + ", " + (b.getY()) + ", " + z + "&7. First come, first served."));
+            EvadeHCF.hcfCast(EvadeHCF.c("&4&m        &r &c&lCARE PACKAGE &4&m        "));
+            EvadeHCF.hcfCast(EvadeHCF.c(" &7A supply chest landed at &f" + x + ", " + (b.getY()) + ", " + z + "&7. First come, first served."));
             for (Player p : Bukkit.getOnlinePlayers()) p.playSound(p.getLocation(), Sound.ENTITY_FIREWORK_ROCKET_LARGE_BLAST, 0.7f, 0.8f);
             if (by != null) EvadeHCF.msg(by, "Care package dropped at " + x + ", " + z + ".");
             return;
