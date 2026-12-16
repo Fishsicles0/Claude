@@ -14,6 +14,7 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.entity.*;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.block.Block;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
@@ -52,6 +53,7 @@ final class Guide51Events implements Listener {
         this.hcf = g.hcf;
         Bukkit.getScheduler().runTaskTimer(hcf, this::tick, 20L, 20L);
         Bukkit.getScheduler().runTaskTimer(hcf, this::presentTick, 20L * 60, 20L * 60);
+        Bukkit.getScheduler().runTaskLater(hcf, this::restoreTotemAfterCrash, 60L);
         // a restart in the middle of a Dragon Fight leaves its dragon saved in the End: take it away
         Bukkit.getScheduler().runTaskLater(hcf, () -> {
             World en = end();
@@ -62,7 +64,7 @@ final class Guide51Events implements Listener {
 
     boolean handles(String[] a) {
         return a.length >= 2 && (a[0].equalsIgnoreCase("start") || a[0].equalsIgnoreCase("stop"))
-                && List.of("king", "killtheking", "dragon", "snowball", "snowballfight").contains(a[1].toLowerCase(Locale.ROOT));
+                && List.of("king", "killtheking", "dragon", "snowball", "snowballfight", "totem", "minitotem").contains(a[1].toLowerCase(Locale.ROOT));
     }
 
     void command(CommandSender s, String[] a) {
@@ -75,6 +77,7 @@ final class Guide51Events implements Listener {
         String why;
         if (id.startsWith("king") || id.equals("killtheking")) why = stop ? endKing(null, "stopped by staff") : startKing();
         else if (id.equals("dragon")) why = stop ? endDragon(false, "stopped by staff") : startDragon();
+        else if (id.endsWith("totem")) why = stop ? endTotem(null, "stopped by staff") : startTotem(id.equals("minitotem"));
         else why = stop ? endSnow(false) : startSnow();
         if (why == null) EvadeHCF.msg(s, (stop ? "Stopped " : "Started ") + id + ".");
         else EvadeHCF.bad(s, why);
@@ -87,6 +90,8 @@ final class Guide51Events implements Listener {
         }
         if (dragon != null && dragon.isValid() && p.getWorld() == dragon.getWorld())
             return "&5&lDragon &f" + (int) Math.ceil(dragon.getHealth()) + "&7 HP";
+        if (!totem.isEmpty() && totemAt != null && p.getWorld() == totemAt.getWorld())
+            return "&c&l" + (totemMini ? "Mini Totem" : "Totem") + " &f" + totem.size() + "&7 left";
         return null;
     }
 
@@ -94,11 +99,14 @@ final class Guide51Events implements Listener {
         kingTick();
         dragonTick();
         snowTick();
+        totemTick();
         if (hcf.world() == null) return;
         ZonedDateTime now = ZonedDateTime.now(hcf.extras.zone);
         String hm = String.format("%02d:%02d", now.getHour(), now.getMinute());
         schedule("king", hm, now, this::startKing, king != null);
         schedule("dragon", hm, now, this::startDragon, dragon != null);
+        schedule("totem", hm, now, () -> startTotem(false), !totem.isEmpty());
+        schedule("minitotem", hm, now, () -> startTotem(true), !totem.isEmpty());
         if (winter()) {
             List<String> t = hcf.getConfig().getStringList("guide51.winter.snowball-times");
             if (t.isEmpty() && !hcf.getConfig().isSet("guide51.winter.snowball-times")) t = List.of("19:00");
@@ -122,7 +130,7 @@ final class Guide51Events implements Listener {
         if (times.isEmpty()) return;
         List<String> fd = days, ft = times;
         if (!days.isEmpty() && days.stream().noneMatch(d -> d.equalsIgnoreCase(now.getDayOfWeek().name()))) return;
-        String title = id.equals("king") ? "&6&lKill the King" : "&5&lDragon Fight";
+        String title = id.equals("king") ? "&6&lKill the King" : id.equals("totem") ? "&c&lTotem" : id.equals("minitotem") ? "&c&lMini Totem" : "&5&lDragon Fight";
         hcf.preWarn(title, t -> ft.contains(EvadeHCF.hm(t)) && (fd.isEmpty() || fd.stream().anyMatch(d -> d.equalsIgnoreCase(t.getDayOfWeek().name()))));
         String slot = now.toLocalDate() + " " + hm;
         if (!times.contains(hm) || slot.equals(lastSlot.get(id))) return;
@@ -616,5 +624,231 @@ final class Guide51Events implements Listener {
         v.setVelocity(v.getVelocity().add(sb.getVelocity().normalize().multiply(0.35).setY(0.25)));
         v.getWorld().spawnParticle(Particle.SNOWFLAKE, v.getLocation().add(0, 1.2, 0), 12, 0.3, 0.4, 0.3, 0.02);
         a.playSound(a.getLocation(), Sound.ENTITY_ARROW_HIT_PLAYER, 0.5f, 1.6f);
+    }
+
+    // ================================================================ re-audit: Totem and Mini Totem
+
+    /*
+     * A pillar of blocks goes up in the warzone (guide51.totem.at "x z", default 150 -150; staff can move it with
+     * /hcf totem here). Every block breaks in one hit for anyone who can fight (no tools needed, so gear doesn't decide
+     * it), drops nothing, and the side that breaks the LAST block wins. Totem: 3x3 x 4 high (36 blocks), Mini Totem:
+     * 2x2 x 3 (12). Whatever stood there before is saved and put back when it ends. No winner after
+     * guide51.totem.minutes (20) and it ends empty. guide51.totem.times / minitotem.times stay empty until John picks.
+     */
+    private final Map<Block, Material> totem = new LinkedHashMap<>();
+    private final Map<Block, org.bukkit.block.data.BlockData> totemBefore = new LinkedHashMap<>();
+    private Location totemAt;
+    private boolean totemMini;
+    private long totemEnd;
+    private int totemTotal;
+    private BossBar totemBar;
+    private TextDisplay totemLabel;
+    private final Map<String, Integer> totemBreaks = new HashMap<>();
+
+    boolean isTotem(Block b) {
+        return !totem.isEmpty() && totem.containsKey(b);
+    }
+
+    /** guide51.totem.at "x z" on the HCF map, or null if it's in a place a totem can't go. */
+    Location totemSpot() {
+        World w = hcf.world();
+        if (w == null) return null;
+        String[] at = hcf.getConfig().getString("guide51.totem.at", "150 -150").trim().split("\\s+");
+        int x, z;
+        try {
+            x = Integer.parseInt(at[0]);
+            z = Integer.parseInt(at[1]);
+        } catch (Exception ex) {
+            return null;
+        }
+        int y = w.getHighestBlockYAt(x, z, HeightMap.MOTION_BLOCKING_NO_LEAVES);
+        return new Location(w, x, y, z);
+    }
+
+    String startTotem(boolean mini) {
+        if (!totem.isEmpty()) return "A Totem is already up.";
+        Location at = totemSpot();
+        if (at == null) return "guide51.totem.at isn't a valid \"x z\".";
+        World w = at.getWorld();
+        int x0 = at.getBlockX(), z0 = at.getBlockZ(), gy = at.getBlockY();
+        if (hcf.inSafezone(at) || Math.abs(x0) <= 20 || Math.abs(z0) <= 20) return "The Totem spot is in spawn or on a road: move it with /hcf totem here.";
+        int side = mini ? 2 : 3, high = mini ? 3 : 4, half = side / 2;
+        totemMini = mini;
+        totemBreaks.clear();
+        // save everything the build touches (pad 7x7 under, and the air it fills), then build
+        int pad = 3;
+        for (int dx = -pad; dx <= pad; dx++)
+            for (int dz = -pad; dz <= pad; dz++)
+                for (int y = gy; y <= gy + high + 1; y++) {
+                    Block b = w.getBlockAt(x0 + dx, y, z0 + dz);
+                    totemBefore.put(b, b.getBlockData().clone());
+                }
+        for (int dx = -pad; dx <= pad; dx++)
+            for (int dz = -pad; dz <= pad; dz++) {
+                boolean edge = Math.abs(dx) == pad || Math.abs(dz) == pad;
+                boolean corner = Math.abs(dx) == pad && Math.abs(dz) == pad;
+                w.getBlockAt(x0 + dx, gy, z0 + dz).setType(corner ? Material.CHISELED_POLISHED_BLACKSTONE : edge ? Material.POLISHED_BLACKSTONE_BRICKS : Material.POLISHED_BLACKSTONE, false);
+                for (int y = gy + 1; y <= gy + high + 1; y++) w.getBlockAt(x0 + dx, y, z0 + dz).setType(Material.AIR, false);
+                if (corner) w.getBlockAt(x0 + dx, gy + 1, z0 + dz).setType(Material.RED_CANDLE, false);
+            }
+        for (int y = 0; y < high; y++) {
+            Material m = y == high - 1 ? Material.REDSTONE_BLOCK : y % 2 == 0 ? Material.RED_NETHER_BRICKS : Material.CHISELED_RED_SANDSTONE;
+            for (int dx = 0; dx < side; dx++)
+                for (int dz = 0; dz < side; dz++) {
+                    Block b = w.getBlockAt(x0 - half + dx, gy + 1 + y, z0 - half + dz);
+                    b.setType(m, false);
+                    totem.put(b, m);
+                }
+        }
+        // light the candles
+        for (int dx : new int[]{-pad, pad})
+            for (int dz : new int[]{-pad, pad}) {
+                Block c = w.getBlockAt(x0 + dx, gy + 1, z0 + dz);
+                if (c.getBlockData() instanceof org.bukkit.block.data.Lightable li) {
+                    li.setLit(true);
+                    c.setBlockData(li, false);
+                }
+            }
+        totemTotal = totem.size();
+        List<String> saved = new ArrayList<>();
+        for (Map.Entry<Block, org.bukkit.block.data.BlockData> en : totemBefore.entrySet())
+            saved.add(en.getKey().getX() + " " + en.getKey().getY() + " " + en.getKey().getZ() + " " + en.getValue().getAsString());
+        g.data().set("totem-restore.world", w.getName());
+        g.data().set("totem-restore.blocks", saved);
+        g.saveNow();
+        totemAt = new Location(w, x0 + (side % 2 == 0 ? 0 : 0.5), gy + 1, z0 + (side % 2 == 0 ? 0 : 0.5));
+        totemEnd = System.currentTimeMillis() + g.cfg("totem.minutes", 20) * 60_000L;
+        String title = mini ? "Mini Totem" : "Totem";
+        totemLabel = w.spawn(totemAt.clone().add(0, high + 0.6, 0), TextDisplay.class, d -> {
+            d.setBillboard(org.bukkit.entity.Display.Billboard.CENTER);
+            d.setPersistent(false);
+            d.addScoreboardTag("hcf_totem_label");
+            d.setShadowed(true);
+        });
+        totemLabel();
+        totemBar = Bukkit.createBossBar(legacy("&c&l" + title.toUpperCase(Locale.ROOT) + " &7at &f" + x0 + ", " + z0 + " &8- &7last break wins"), BarColor.RED, BarStyle.SEGMENTED_12);
+        EvadeHCF.syncBar(totemBar, totemAt);
+        for (Player p : Bukkit.getOnlinePlayers()) p.playSound(p.getLocation(), Sound.BLOCK_BEACON_ACTIVATE, 0.6f, 0.8f);
+        EvadeHCF.hcfCast(EvadeHCF.c("&c&l" + title.toUpperCase(Locale.ROOT) + " &7is up at &f" + x0 + ", " + z0 + "&7! " + totemTotal
+                + " blocks, each breaks in one hit. &fThe team that breaks the last block wins &f" + totemPoints() + " points&7."));
+        EvadeHCF.discord(":red_circle: " + title + " is up at " + x0 + ", " + z0 + ". The team that breaks the last block wins.");
+        return null;
+    }
+
+    private int totemPoints() {
+        return totemMini ? g.cfg("minitotem.points", 8) : g.cfg("totem.points", 15);
+    }
+
+    private void totemLabel() {
+        if (totemLabel == null || !totemLabel.isValid()) return;
+        totemLabel.text(EvadeHCF.c("&c&l" + (totemMini ? "MINI TOTEM" : "TOTEM") + "\n&f" + totem.size() + "&7/" + totemTotal + " left\n&7Last break wins"));
+    }
+
+    private void totemTick() {
+        if (totem.isEmpty()) return;
+        if (System.currentTimeMillis() > totemEnd) {
+            endTotem(null, "time ran out");
+            return;
+        }
+        if (totemBar != null) {
+            totemBar.setProgress(Math.max(0, Math.min(1, totem.size() / (double) totemTotal)));
+            EvadeHCF.syncBar(totemBar, totemAt);
+        }
+        // a block that something else took away (a staff edit, an explosion) counts as gone
+        totem.keySet().removeIf(b -> b.getType() != totem.get(b));
+        if (totem.isEmpty()) endTotem(null, "the pillar was removed");
+    }
+
+    /** One hit breaks a Totem block for anyone who can fight; nothing drops. */
+    @EventHandler(priority = EventPriority.HIGHEST)
+    public void onTotemHit(org.bukkit.event.block.BlockDamageEvent e) {
+        if (!isTotem(e.getBlock())) return;
+        Player p = e.getPlayer();
+        if (p.getGameMode() != GameMode.SURVIVAL || !hcf.canCap(p)) {
+            e.setCancelled(true);
+            return;
+        }
+        e.setCancelled(false);
+        e.setInstaBreak(true);
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST)
+    public void onTotemBreak(org.bukkit.event.block.BlockBreakEvent e) {
+        Block b = e.getBlock();
+        if (!isTotem(b)) return;
+        Player p = e.getPlayer();
+        if (p.getGameMode() != GameMode.SURVIVAL || !hcf.canCap(p)) {
+            e.setCancelled(true);
+            return;
+        }
+        e.setCancelled(true); // we take the block away ourselves: no drops, no other plugin's rules
+        totem.remove(b);
+        b.setType(Material.AIR, false);
+        b.getWorld().spawnParticle(Particle.BLOCK, b.getLocation().add(0.5, 0.5, 0.5), 25, 0.3, 0.3, 0.3, 0.1, Material.RED_NETHER_BRICKS.createBlockData());
+        b.getWorld().playSound(b.getLocation(), Sound.BLOCK_NETHER_BRICKS_BREAK, 1f, 0.8f);
+        String side = side(hcf, p);
+        totemBreaks.merge(side, 1, Integer::sum);
+        totemLabel();
+        if (totem.isEmpty()) {
+            endTotem(p, null);
+            return;
+        }
+        if (totem.size() <= 5)
+            EvadeHCF.barNear(totemAt, "&c&l" + (totemMini ? "Mini Totem" : "Totem") + " &f" + totem.size() + " &7left! &f" + p.getName() + " &7just broke one");
+    }
+
+    String endTotem(Player winner, String why) {
+        if (totem.isEmpty() && totemBefore.isEmpty()) return "No Totem is up.";
+        String title = totemMini ? "Mini Totem" : "Totem";
+        Location at = totemAt;
+        totem.clear();
+        // put the ground back the way it was
+        for (Map.Entry<Block, org.bukkit.block.data.BlockData> en : totemBefore.entrySet()) en.getKey().setBlockData(en.getValue(), false);
+        totemBefore.clear();
+        g.data().set("totem-restore", null);
+        g.saveData();
+        if (totemBar != null) totemBar.removeAll();
+        totemBar = null;
+        if (totemLabel != null) totemLabel.remove();
+        totemLabel = null;
+        hcf.autoEventStarted();
+        if (winner == null) {
+            EvadeHCF.hcfCast(EvadeHCF.c("&c&l" + title + " &7ended with no winner (" + why + ")."));
+            return null;
+        }
+        String side = side(hcf, winner);
+        int mine = totemBreaks.getOrDefault(side, 0);
+        EvadeHCF.hcfCast(EvadeHCF.c("&c&l" + title.toUpperCase(Locale.ROOT) + ": &f" + winner.getName() + " &7broke the last block! &f" + sideName(side)
+                + " &7wins &f" + totemPoints() + " points &8(" + mine + " of " + totemTotal + " blocks)&7."));
+        for (Player o : Bukkit.getOnlinePlayers()) o.playSound(o.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 0.6f, 1f);
+        if (at != null) at.getWorld().spawnParticle(Particle.TOTEM_OF_UNDYING, at.clone().add(0, 1.5, 0), 80, 0.6, 1.2, 0.6, 0.4);
+        EvadeHCF.discord(":red_circle: " + title + ": **" + winner.getName() + "** broke the last block. " + sideName(side) + " wins.");
+        pay(totemMini ? "minitotem" : "totem", "&c&l" + title, side, totemPoints(), totemMini ? 0 : 1, 1, winner.getLocation());
+        return null;
+    }
+
+    /** A restart mid-Totem: put the ground back (the label isn't saved). */
+    void shutdownTotem() {
+        if (!totemBefore.isEmpty()) endTotem(null, "server restart");
+    }
+
+    /** After a crash mid-Totem: the saved ground goes back on the next start. */
+    private void restoreTotemAfterCrash() {
+        List<String> l = g.data().getStringList("totem-restore.blocks");
+        World w = Bukkit.getWorld(g.data().getString("totem-restore.world", ""));
+        if (l.isEmpty() || w == null) return;
+        int n = 0;
+        for (String s : l) {
+            String[] p = s.split(" ", 4);
+            try {
+                w.getBlockAt(Integer.parseInt(p[0]), Integer.parseInt(p[1]), Integer.parseInt(p[2])).setBlockData(Bukkit.createBlockData(p[3]), false);
+                n++;
+            } catch (Exception ignored) {
+            }
+        }
+        for (TextDisplay d : w.getEntitiesByClass(TextDisplay.class)) if (d.getScoreboardTags().contains("hcf_totem_label")) d.remove();
+        g.data().set("totem-restore", null);
+        g.saveData();
+        hcf.getLogger().info("Put back " + n + " blocks from a Totem that was up when the server stopped.");
     }
 }

@@ -63,6 +63,9 @@ final class Ranks implements Listener, CommandExecutor {
     record Hue(String id, String name, Material icon, int tier, int... rgb) {
     }
 
+    /** Tier of cosmetics that only the store unlocks. */
+    static final int STORE = 99;
+
     static final List<Hue> HUES = List.of(
             new Hue("white", "&fWhite", Material.WHITE_WOOL, 0, 0xFFFFFF),
             new Hue("gray", "&7Gray", Material.LIGHT_GRAY_WOOL, 1, 0xAAAAAA),
@@ -80,7 +83,10 @@ final class Ranks implements Listener, CommandExecutor {
             new Hue("toxic", "&aToxic &2gradient", Material.SLIME_BALL, 7, 0xB6FF3B, 0x1FA34A),
             new Hue("candy", "&dCandy &5gradient", Material.AMETHYST_SHARD, 7, 0xFF7AE6, 0x9B5CFF),
             new Hue("evade", "&cEvade &4gradient", Material.REDSTONE, 8, 0xFF3B3B, 0x8B0000),
-            new Hue("rainbow", "&cR&6a&ei&an&bb&do&5w", Material.PRISMARINE_SHARD, 9));
+            new Hue("rainbow", "&cR&6a&ei&an&bb&do&5w", Material.PRISMARINE_SHARD, 9),
+            // 1.62.0: store-only (tier STORE): EvadeNetwork.com cosmetics, unlocked through StorePerks
+            new Hue("inferno", "&eInferno &6gra&cdient", Material.MAGMA_CREAM, STORE, 0xFFD54A, 0xFF6A00, 0xE11D2E),
+            new Hue("frost", "&fFrost &bgra&9dient", Material.BLUE_ICE, STORE, 0xFFFFFF, 0x7FE7FF, 0x3A7BFF));
 
     record Style(String id, String name, Material icon, int tier, boolean bold, boolean italic, boolean underline) {
     }
@@ -111,7 +117,9 @@ final class Ranks implements Listener, CommandExecutor {
             new Trail("witch", "&5Witchcraft", Material.CAULDRON, 7, Particle.WITCH),
             new Trail("glow", "&bGlow", Material.GLOW_INK_SAC, 7, Particle.GLOW),
             new Trail("evade", "&cEvade Red", Material.REDSTONE_BLOCK, 8, Particle.DUST),
-            new Trail("rainbow", "&cR&6a&ei&an&bb&do&5w", Material.BEACON, 9, Particle.DUST));
+            new Trail("rainbow", "&cR&6a&ei&an&bb&do&5w", Material.BEACON, 9, Particle.DUST),
+            new Trail("ender", "&5Ender Swirl", Material.ENDER_PEARL, STORE, Particle.PORTAL),
+            new Trail("sparks", "&eSparks", Material.LIGHTNING_ROD, STORE, Particle.ELECTRIC_SPARK));
 
     record KillFx(String id, String name, Material icon, int tier) {
     }
@@ -124,7 +132,10 @@ final class Ranks implements Listener, CommandExecutor {
             new KillFx("lightning", "&eLightning", Material.LIGHTNING_ROD, 6),
             new KillFx("soul", "&3Soul Release", Material.SOUL_SAND, 7),
             new KillFx("firework", "&6Firework Burst", Material.FIREWORK_ROCKET, 8),
-            new KillFx("helix", "&cEvade Helix", Material.NETHER_STAR, 9));
+            new KillFx("helix", "&cEvade Helix", Material.NETHER_STAR, 9),
+            new KillFx("shatter", "&bShatter", Material.GLASS, STORE),
+            new KillFx("tornado", "&7Tornado", Material.GRAY_DYE, STORE),
+            new KillFx("sigil", "&cEvade Sigil", Material.RED_CANDLE, STORE));
 
     static final int JUMP = 4, FLY = 6, FANFARE = 6;
 
@@ -233,9 +244,15 @@ final class Ranks implements Listener, CommandExecutor {
         save();
     }
 
+    /** Unlocked by playtime, or by the store (StorePerks). kind: hue, style, trail, kill. */
+    boolean ok(Player p, String kind, String id, int tier) {
+        if (tier <= level(p)) return true;
+        return hcf.storePerks != null && hcf.storePerks.unlocks(p, kind, id);
+    }
+
     Hue hue(Player p) {
         String id = str(p, "color", "white");
-        for (Hue h : HUES) if (h.id().equals(id) && h.tier() <= level(p)) return h;
+        for (Hue h : HUES) if (h.id().equals(id) && ok(p, "hue", h.id(), h.tier())) return h;
         return HUES.get(0);
     }
 
@@ -244,16 +261,16 @@ final class Ranks implements Listener, CommandExecutor {
         String id = str(p, "style", null);
         if (id == null) { // default: bold from Veteran, like before
             Style best = STYLES.get(0);
-            for (Style s : STYLES) if (s.tier() <= lv && s.tier() <= 4) best = s;
+            for (Style s : STYLES) if ((s.tier() <= lv && s.tier() <= 4) || (s.id().equals("bold") && ok(p, "style", "bold", s.tier()))) best = s;
             return best;
         }
-        for (Style s : STYLES) if (s.id().equals(id) && s.tier() <= lv) return s;
+        for (Style s : STYLES) if (s.id().equals(id) && ok(p, "style", s.id(), s.tier())) return s;
         return STYLES.get(0);
     }
 
     Trail trail(Player p) {
         String id = str(p, "trail", "none");
-        for (Trail t : TRAILS) if (t.id().equals(id) && t.tier() <= level(p)) return t;
+        for (Trail t : TRAILS) if (t.id().equals(id) && ok(p, "trail", t.id(), t.tier())) return t;
         return TRAILS.get(0);
     }
 
@@ -262,10 +279,10 @@ final class Ranks implements Listener, CommandExecutor {
         int lv = level(p);
         if (id == null) {
             KillFx best = KILLS.get(0);
-            for (KillFx k : KILLS) if (k.tier() <= lv) best = k;
+            for (KillFx k : KILLS) if (k.tier() <= lv && k.tier() < STORE) best = k;
             return best;
         }
-        for (KillFx k : KILLS) if (k.id().equals(id) && k.tier() <= lv) return k;
+        for (KillFx k : KILLS) if (k.id().equals(id) && ok(p, "kill", k.id(), k.tier())) return k;
         return KILLS.get(0);
     }
 
@@ -285,8 +302,13 @@ final class Ranks implements Listener, CommandExecutor {
     public void onChat(AsyncChatEvent e) {
         Player p = e.getPlayer();
         ACTIVE.put(p.getUniqueId(), System.currentTimeMillis());
-        if (level(p) == 0) return;
-        String tag = tag(p);
+        StorePerks sp = hcf.storePerks;
+        boolean store = sp != null && sp.any(p);
+        if (level(p) == 0 && !store) return;
+        String storeTag = store ? sp.prefix(p) : "";
+        int nameRgb = store ? sp.nameColour(p) : -1;
+        String nick = store ? sp.nick(p) : null;
+        String tag = (storeTag + (storeTag.isEmpty() || tag(p).isEmpty() ? "" : " ") + tag(p)).trim();
         Hue hue = hue(p);
         Style st = style(p);
         String plain = net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(e.message());
@@ -295,6 +317,8 @@ final class Ranks implements Listener, CommandExecutor {
         ChatRenderer old = e.renderer();
         e.renderer((source, name, message, viewer) -> {
             Component n = name;
+            if (nick != null) n = Component.text("~" + nick).hoverEvent(net.kyori.adventure.text.event.HoverEvent.showText(EvadeHCF.c("&7Real name: &f" + p.getName())));
+            if (nameRgb >= 0) n = n.color(TextColor.color(nameRgb));
             if (st.bold()) n = n.decorate(TextDecoration.BOLD);
             if (st.italic()) n = n.decorate(TextDecoration.ITALIC);
             if (st.underline()) n = n.decorate(TextDecoration.UNDERLINED);
@@ -315,7 +339,12 @@ final class Ranks implements Listener, CommandExecutor {
             if (rgb.length == 0) {
                 java.awt.Color h = java.awt.Color.getHSBColor(f * 0.85f, 0.85f, 1f);
                 c = TextColor.color(h.getRed(), h.getGreen(), h.getBlue());
-            } else c = TextColor.lerp(f, TextColor.color(rgb[0]), TextColor.color(rgb[1]));
+            } else if (rgb.length == 2) c = TextColor.lerp(f, TextColor.color(rgb[0]), TextColor.color(rgb[1]));
+            else { // 3+ stops: lerp inside the stretch f falls in
+                float pos = f * (rgb.length - 1);
+                int seg = Math.min(rgb.length - 2, (int) pos);
+                c = TextColor.lerp(pos - seg, TextColor.color(rgb[seg]), TextColor.color(rgb[seg + 1]));
+            }
             b.append(Component.text(new String(Character.toChars(cp)), c));
             off += Character.charCount(cp);
         }
@@ -332,8 +361,9 @@ final class Ranks implements Listener, CommandExecutor {
             record(p);
             Tier t = tier(p);
             int seen = data.getInt(key(p, "seen"), 0);
-            if (t != null && flag(p, "greet", true)) {
-                String g = t.greet().replace("{name}", p.getName());
+            String storeJoin = hcf.storePerks == null ? null : hcf.storePerks.joinMessage(p);
+            if ((t != null || storeJoin != null) && flag(p, "greet", true)) {
+                String g = storeJoin != null ? storeJoin : t.greet().replace("{name}", p.getName());
                 for (Player o : Bukkit.getOnlinePlayers()) if (o != p) o.sendMessage(EvadeHCF.c(g));
             }
             if (t != null) {
@@ -403,6 +433,14 @@ final class Ranks implements Listener, CommandExecutor {
 
     // ================================================================ hub trails, double jump and flight
 
+    /** Trails show in the hub, HCF spawn and the KitPvP island (1.62.0; never in fights). */
+    private boolean trailZone(Player p) {
+        if (inHub(p)) return true;
+        Location l = p.getLocation();
+        if (hcf.inMap(l) && hcf.overworld(l) && hcf.inSafezone(l) && !hcf.tagged(p)) return true;
+        return hcf.kitpvp != null && hcf.kitpvp.safe(l);
+    }
+
     private static boolean inHub(Player p) {
         return Hub.WORLD.equals(p.getWorld().getName());
     }
@@ -410,7 +448,7 @@ final class Ranks implements Listener, CommandExecutor {
     private void trails() {
         tick++;
         for (Player p : Bukkit.getOnlinePlayers()) {
-            if (!inHub(p) || p.getGameMode() == GameMode.SPECTATOR) {
+            if (!trailZone(p) || p.getGameMode() == GameMode.SPECTATOR) {
                 lastPos.remove(p.getUniqueId());
                 continue;
             }
@@ -430,6 +468,11 @@ final class Ranks implements Listener, CommandExecutor {
                                 new Particle.DustOptions(Color.fromRGB(c.getRed(), c.getGreen(), c.getBlue()), 1.3f));
                     }
                     case "notes" -> p.getWorld().spawnParticle(Particle.NOTE, at.add(0, 1.9, 0), 1, 0.3, 0.1, 0.3, 1);
+                    case "ender" -> p.getWorld().spawnParticle(Particle.PORTAL, at.clone().add(0, 0.6, 0), 6, 0.25, 0.4, 0.25, 0.3);
+                    case "sparks" -> {
+                        p.getWorld().spawnParticle(Particle.ELECTRIC_SPARK, at, 3, 0.2, 0.05, 0.2, 0.02);
+                        if (tick % 4 == 0) p.getWorld().spawnParticle(Particle.WAX_OFF, at, 1, 0.2, 0.05, 0.2, 0);
+                    }
                     case "hearts" -> {
                         if (tick % 3 == 0) p.getWorld().spawnParticle(Particle.HEART, at.add(0, 0.3, 0), 1, 0.25, 0.1, 0.25, 0);
                     }
@@ -536,6 +579,30 @@ final class Ranks implements Listener, CommandExecutor {
                     w.spawnParticle(Particle.FIREWORK, l.clone().add(0, 0.5, 0), 70, 0.2, 0.2, 0.2, 0.25);
                     w.playSound(l, Sound.ENTITY_FIREWORK_ROCKET_LARGE_BLAST, 1f, 1f);
                 }
+                case "shatter" -> { // glass bursts out and tinkles
+                    w.spawnParticle(Particle.BLOCK, l, 90, 0.35, 0.7, 0.35, 0.2, Material.GLASS.createBlockData());
+                    w.spawnParticle(Particle.BLOCK, l, 30, 0.35, 0.7, 0.35, 0.2, Material.LIGHT_BLUE_STAINED_GLASS.createBlockData());
+                    w.playSound(l, Sound.BLOCK_GLASS_BREAK, 1f, 0.9f);
+                }
+                case "tornado" -> { // a spinning smoke column that rises
+                    Location base = v.getLocation();
+                    for (int i = 0; i < 60; i++) {
+                        double a = i * 0.5, yy = i * 0.06, r = 0.25 + i * 0.012;
+                        w.spawnParticle(Particle.LARGE_SMOKE, base.clone().add(Math.cos(a) * r, yy, Math.sin(a) * r), 1, 0, 0.02, 0, 0.01);
+                        if (i % 3 == 0) w.spawnParticle(Particle.CLOUD, base.clone().add(-Math.cos(a) * r, yy, -Math.sin(a) * r), 1, 0, 0, 0, 0.01);
+                    }
+                    w.playSound(l, Sound.ITEM_ELYTRA_FLYING, 0.5f, 1.6f);
+                }
+                case "sigil" -> { // the Evade E burns into the ground
+                    Location g = v.getLocation().add(0, 0.1, 0);
+                    Particle.DustOptions red = new Particle.DustOptions(Color.fromRGB(0xFF3B3B), 1.2f);
+                    double[][] e5 = {{-0.6, -1}, {0.6, -1}, {-0.6, 0}, {0.3, 0}, {-0.6, 1}, {0.6, 1}};
+                    for (double t = -1; t <= 1.001; t += 0.1) w.spawnParticle(Particle.DUST, g.clone().add(-0.6, 0, t), 1, 0, 0, 0, 0, red);
+                    for (int k2 = 0; k2 < 6; k2 += 2)
+                        for (double t = e5[k2][0]; t <= e5[k2 + 1][0] + 0.001; t += 0.1) w.spawnParticle(Particle.DUST, g.clone().add(t, 0, e5[k2][1]), 1, 0, 0, 0, 0, red);
+                    w.spawnParticle(Particle.FLAME, g, 25, 0.6, 0.05, 0.9, 0.01);
+                    w.playSound(l, Sound.ITEM_FIRECHARGE_USE, 0.8f, 0.7f);
+                }
                 case "helix" -> {
                     Particle.DustOptions red = new Particle.DustOptions(Color.fromRGB(0xFF3B3B), 1.3f);
                     Particle.DustOptions dark = new Particle.DustOptions(Color.fromRGB(0x8B0000), 1.3f);
@@ -637,10 +704,12 @@ final class Ranks implements Listener, CommandExecutor {
             put(m, 9 + i, named(got ? t.icon() : Material.GRAY_STAINED_GLASS_PANE, t.tag(), l, got && t == cur), null);
         }
         // categories
-        put(m, 28, named(Material.PINK_DYE, "&d&lChat Colour", List.of("&7Now: " + hue(p).name(), "&7" + HUES.stream().filter(x -> x.tier() <= lv).count() + "/" + HUES.size() + " unlocked", "&eClick to change"), false), () -> openColours(p));
+        put(m, 28, named(Material.PINK_DYE, "&d&lChat Colour", List.of("&7Now: " + hue(p).name(), "&7" + HUES.stream().filter(x -> ok(p, "hue", x.id(), x.tier())).count() + "/" + HUES.size() + " unlocked", "&eClick to change"), false), () -> openColours(p));
         put(m, 29, named(Material.NAME_TAG, "&f&lChat Tag", List.of("&7Now: " + (tag(p).isEmpty() ? "&7Off" : tag(p)), "&7Show any tag you've earned.", "&eClick to change"), false), () -> openTags(p));
         put(m, 30, named(Material.ANVIL, "&f&lName Style", List.of("&7Now: " + style(p).name(), "&eClick to change"), false), () -> openStyles(p));
-        put(m, 31, named(Material.BLAZE_POWDER, "&6&lHub Trail", List.of("&7Now: " + trail(p).name(), "&7" + TRAILS.stream().filter(x -> x.tier() <= lv).count() + "/" + TRAILS.size() + " unlocked", "&7Shows behind you in the hub.", "&eClick to change"), false), () -> openTrails(p));
+        put(m, 31, named(Material.BLAZE_POWDER, "&6&lTrail", List.of("&7Now: " + trail(p).name(), "&7" + TRAILS.stream().filter(x -> ok(p, "trail", x.id(), x.tier())).count() + "/" + TRAILS.size() + " unlocked", "&7Shows behind you in the hub,", "&7HCF spawn and the KitPvP island.", "&eClick to change"), false), () -> openTrails(p));
+        if (hcf.storePerks != null)
+            put(m, 47, named(Material.NETHER_STAR, "&c&lStore Perks", List.of("&7Store rank, tags and join messages.", "&8Cosmetics only. Nothing changes a fight.", "&eClick to open"), false), () -> hcf.storePerks.open(p));
         put(m, 32, named(Material.IRON_SWORD, "&c&lKill Effect", List.of("&7Now: " + killFx(p).name(), "&7Plays where your victim fell.", "&7Unlocks at " + TIERS.get(JUMP - 1).tag() + "&7.", "&eClick to change"), false), () -> openKills(p));
         put(m, 33, named(Material.FEATHER, "&b&lHub Movement", List.of(moveLine(p), "&7Double jump at " + TIERS.get(JUMP - 1).tag(), "&7Flight at " + TIERS.get(FLY - 1).tag(), "&eClick to cycle"), false), () -> {
             cycleMove(p);
@@ -677,6 +746,7 @@ final class Ranks implements Listener, CommandExecutor {
     }
 
     private String need(int tier) {
+        if (tier >= STORE) return "&6Store cosmetic &8(evadenetwork.com)";
         return tier == 0 ? "&7Everyone" : "&cUnlocks at " + TIERS.get(tier - 1).tag();
     }
 
@@ -696,7 +766,7 @@ final class Ranks implements Listener, CommandExecutor {
         Hue cur = hue(p);
         for (int i = 0; i < HUES.size() && i < GRID.length; i++) {
             Hue h = HUES.get(i);
-            boolean ok = h.tier() <= lv;
+            boolean ok = ok(p, "hue", h.id(), h.tier());
             put(m, GRID[i], named(ok ? h.icon() : Material.GRAY_DYE, h.name(), List.of(state(ok, h == cur, h.tier())), h == cur), ok ? () -> {
                 set(p, "color", h.id());
                 p.sendMessage(EvadeHCF.c("&7Chat colour set to " + h.name() + "&7."));
@@ -738,7 +808,7 @@ final class Ranks implements Listener, CommandExecutor {
         Style cur = style(p);
         for (int i = 0; i < STYLES.size(); i++) {
             Style s = STYLES.get(i);
-            boolean ok = s.tier() <= lv;
+            boolean ok = ok(p, "style", s.id(), s.tier());
             put(m, 20 + i, named(ok ? s.icon() : Material.GRAY_DYE, s.name(), List.of(state(ok, s == cur, s.tier())), s == cur),
                     ok ? () -> {
                         set(p, "style", s.id());
@@ -750,15 +820,19 @@ final class Ranks implements Listener, CommandExecutor {
     }
 
     void openTrails(Player p) {
-        Menu m = frame("&4&lHub Trail", 54);
+        Menu m = frame("&4&lTrail", 54);
         int lv = level(p);
         Trail cur = trail(p);
         for (int i = 0; i < TRAILS.size() && i < GRID.length; i++) {
             Trail t = TRAILS.get(i);
-            boolean ok = t.tier() <= lv;
-            put(m, GRID[i], named(ok ? t.icon() : Material.GRAY_DYE, t.name(), List.of(state(ok, t == cur, t.tier())), t == cur),
+            boolean ok = ok(p, "trail", t.id(), t.tier());
+            boolean canPick = !ok && hcf.storePerks != null && hcf.storePerks.picksLeft(p.getUniqueId(), "trail") > 0;
+            put(m, GRID[i], named(ok ? t.icon() : Material.GRAY_DYE, t.name(), List.of(canPick ? "&6Click to pick it with your store rank" : state(ok, t == cur, t.tier())), t == cur),
                     ok ? () -> {
                         set(p, "trail", t.id());
+                        openTrails(p);
+                    } : canPick ? () -> {
+                        if (hcf.storePerks.pick(p, "trail", t.id())) set(p, "trail", t.id());
                         openTrails(p);
                     } : null);
         }
@@ -772,10 +846,14 @@ final class Ranks implements Listener, CommandExecutor {
         KillFx cur = killFx(p);
         for (int i = 0; i < KILLS.size(); i++) {
             KillFx k = KILLS.get(i);
-            boolean ok = k.tier() <= lv;
-            put(m, GRID[i + 7], named(ok ? k.icon() : Material.GRAY_DYE, k.name(), List.of(state(ok, k == cur, k.tier())), k == cur),
+            boolean ok = ok(p, "kill", k.id(), k.tier());
+            boolean canPick = !ok && hcf.storePerks != null && hcf.storePerks.picksLeft(p.getUniqueId(), "kill") > 0;
+            put(m, GRID[i + 7], named(ok ? k.icon() : Material.GRAY_DYE, k.name(), List.of(canPick ? "&6Click to pick it with your store rank" : state(ok, k == cur, k.tier())), k == cur),
                     ok ? () -> {
                         set(p, "killfx", k.id());
+                        openKills(p);
+                    } : canPick ? () -> {
+                        if (hcf.storePerks.pick(p, "kill", k.id())) set(p, "killfx", k.id());
                         openKills(p);
                     } : null);
         }

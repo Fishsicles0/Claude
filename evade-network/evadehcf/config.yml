@@ -44,7 +44,7 @@ points:
 pearl-cooldown-seconds: 16
 golden-apple-cooldown-seconds: 60
 enchanted-golden-apple-cooldown-seconds: 3600
-pvp-timer-minutes: 30
+pvp-timer-minutes: 60       # 1.62.0: 1 hour (guide); a one-time upgrade moves live 30 to 60
 home-warmup-seconds: 10
 spawn-warmup-seconds: 15
 stuck-warmup-seconds: 60
@@ -410,6 +410,34 @@ guide51:
   end-portals:
     distance: 350                # /hcf endportals build: 4 shrines, one per quadrant
     spawn-gate: false            # false = once the shrines are built, the spawn End gate points players to them
+  # ---- 1.62.0 (re-audit of the guide, John Dec 16 "Do it") ----
+  debuffs:                       # splash/lingering/arrow/drunk Poison, Slowness, Weakness on the map: level I, this long at most
+    enabled: true
+    max-seconds: {poison: 10, slowness: 15, weakness: 30}
+  piglin:                        # bartering never gives these (MATERIAL or MATERIAL:POTION_TYPE)
+    enabled: true
+    blocked: [ENDER_PEARL, "POTION:FIRE_RESISTANCE", "SPLASH_POTION:FIRE_RESISTANCE"]
+  eotw-finale:                   # /eotw start: border closes in, then a capzone at spawn decides the map
+    enabled: true
+    border-radius: 150           # final border, blocks from 0,0 (never inside spawn-radius + 20)
+    shrink-minutes: 60           # how long the border takes; the capzone opens when it's done
+    cap-minutes: 30              # hold the capzone this long (another team inside pauses it, knocked off = start again)
+    points: 100
+    capzone: ""                  # "x1 y1 z1 x2 y2 z2"; empty = 13x13 at the middle of spawn, every floor
+  totem:                         # /events start totem: 3x3x4 pillar, the last break wins (Mini Totem: 2x2x3)
+    enabled: true
+    at: "150 -150"               # "x z" in the warzone; /hcf totem here moves it
+    times: []                    # "HH:MM" Eastern; empty = staff-started only
+    days: []
+    minutes: 20
+    points: 15
+  minitotem: {enabled: true, times: [], days: [], points: 8}
+  deathban-dm: {enabled: true}   # EvadeDiscord DMs a linked player when their deathban ends (only if they're offline)
+  ftop-file: {enabled: true}     # plugins/EvadeHCF/ftop.json every 5 min (EvadeDiscord's live F-Top board reads it)
+  store:                         # EvadeNetwork.com store delivery (off while url or token is empty). Cosmetics only.
+    url: ""                      # e.g. https://evadenetwork.com/api/store
+    token: ""                    # = STORE_PLUGIN_TOKEN on the website worker
+    site: ""                     # shown by /store once delivery is on, e.g. evadenetwork.com/store
   king:                          # Kill the King (/events start king)
     enabled: true
     times: []                    # "HH:MM" Eastern; empty = staff-started only

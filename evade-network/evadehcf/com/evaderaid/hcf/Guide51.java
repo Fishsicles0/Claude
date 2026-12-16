@@ -63,6 +63,7 @@ final class Guide51 implements Listener {
     final EvadeHCF hcf;
     final Guide51Builds builds;
     final Guide51Events events;
+    final Guide51Plus plus; // 1.62.0: re-audit items (EOTW finale, debuff caps, piglins, deathban DM, F-Top file)
     private final NamespacedKey crowbarKey, spawnerKey;
     private final File file;
     private final YamlConfiguration data;
@@ -77,6 +78,8 @@ final class Guide51 implements Listener {
         events = new Guide51Events(this);
         Bukkit.getPluginManager().registerEvents(builds, hcf);
         Bukkit.getPluginManager().registerEvents(events, hcf);
+        plus = new Guide51Plus(this);
+        Bukkit.getPluginManager().registerEvents(plus, hcf);
         Bukkit.getScheduler().runTaskTimer(hcf, this::minute, 20L * 30, 20L * 60);
         Bukkit.getScheduler().runTaskTimer(hcf, this::checkRecord, 20L * 20, 20L * 20);
         Bukkit.getScheduler().runTaskLater(hcf, this::weather, 100L);
@@ -92,6 +95,15 @@ final class Guide51 implements Listener {
 
     void saveData() {
         SafeStore.mark(data, file);
+    }
+
+    /** Writes guide51.yml straight away (for things a crash mustn't lose, like the ground under a Totem). */
+    void saveNow() {
+        try {
+            data.save(file);
+        } catch (Exception e) {
+            hcf.getLogger().warning("guide51.yml: " + e);
+        }
     }
 
     YamlConfiguration data() {
@@ -112,7 +124,8 @@ final class Guide51 implements Listener {
 
     /** The sidebar line for whatever guide event is running near this player, or null. */
     String hud(Player p) {
-        return events.hud(p);
+        String h = plus == null ? null : plus.hud(p);
+        return h != null ? h : events.hud(p);
     }
 
     private void minute() {
@@ -415,6 +428,11 @@ final class Guide51 implements Listener {
         Bukkit.getScheduler().runTaskLater(hcf, () -> deathKit(p), ticks);
     }
 
+    static ItemStack[] deathKitItems() {
+        return new ItemStack[]{new ItemStack(Material.STONE_SWORD), new ItemStack(Material.STONE_PICKAXE), new ItemStack(Material.STONE_AXE),
+                new ItemStack(Material.STONE_SHOVEL), new ItemStack(Material.COOKED_BEEF, 16), new ItemStack(Material.TORCH, 16)};
+    }
+
     void deathKit(Player p) {
         UUID u = p.getUniqueId();
         if (!p.isOnline() || p.isDead() || !p.getWorld().getName().equals(hcf.worldName)) return;
@@ -431,8 +449,8 @@ final class Guide51 implements Listener {
         }
         data.set("death-kit.last." + u, now);
         saveData();
-        p.getInventory().addItem(new ItemStack(Material.STONE_SWORD), new ItemStack(Material.STONE_PICKAXE), new ItemStack(Material.STONE_AXE),
-                new ItemStack(Material.STONE_SHOVEL), new ItemStack(Material.COOKED_BEEF, 16), new ItemStack(Material.TORCH, 16));
+        if (hcf.hcfLayouts != null) hcf.hcfLayouts.give(p, "deathkit", new ArrayList<>(List.of(deathKitItems())));
+        else p.getInventory().addItem(deathKitItems());
         EvadeHCF.msg(p, "&aBack from the dead: free stone tools, 16 steak and torches. &8(once every " + cfg("death-kit-cooldown-minutes", 30) + " minutes)");
         p.playSound(p.getLocation(), Sound.ITEM_ARMOR_EQUIP_GENERIC, 0.7f, 1.1f);
     }

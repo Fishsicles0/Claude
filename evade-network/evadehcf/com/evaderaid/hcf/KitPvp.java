@@ -1376,7 +1376,7 @@ final class KitPvp implements Listener, CommandExecutor {
             "helpop", "ping", "discord", "ignore", "unignore", "logout", "stats", "patchnotes", "guide", "rank", "ranks", "pt",
             "chatcolor", "chatcolour", "tags", "trails", "combattag", "ct", "energy", "kitstats", "warp", "warps",
             "vote", "poll", "refer", "referral", "invited", "recap", "mymap", "maprecap", // 1.58.0
-            "winter", "presents", "mentor"); // 1.61.0
+            "winter", "presents", "mentor", "perks", "nick"); // 1.61.0, 1.62.0
 
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
     public void onCommand(PlayerCommandPreprocessEvent e) {

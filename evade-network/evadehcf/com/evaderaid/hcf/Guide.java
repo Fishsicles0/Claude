@@ -194,6 +194,12 @@ final class Guide implements Listener {
 
     // ================================================================ starter kit
 
+    /** The free starter kit (also shown in /kit layout). */
+    static ItemStack[] starterItems() {
+        return new ItemStack[]{new ItemStack(Material.STONE_SWORD), new ItemStack(Material.STONE_PICKAXE), new ItemStack(Material.STONE_AXE),
+                new ItemStack(Material.STONE_SHOVEL), new ItemStack(Material.COOKED_BEEF, 32), new ItemStack(Material.OAK_LOG, 16)};
+    }
+
     void starterKit(Player p) {
         if (!hcf.inMap(p.getLocation())) {
             EvadeHCF.bad(p, "Go to the HCF map first.");
@@ -203,15 +209,15 @@ final class Guide implements Listener {
             EvadeHCF.bad(p, "You already took your starter kit this map.");
             return;
         }
-        ItemStack[] kit = {new ItemStack(Material.STONE_SWORD), new ItemStack(Material.STONE_PICKAXE), new ItemStack(Material.STONE_AXE),
-                new ItemStack(Material.STONE_SHOVEL), new ItemStack(Material.COOKED_BEEF, 32), new ItemStack(Material.OAK_LOG, 16)};
+        ItemStack[] kit = starterItems();
         int free = 0;
         for (ItemStack it : p.getInventory().getStorageContents()) if (it == null || it.getType().isAir()) free++;
         if (free < kit.length) {
             EvadeHCF.bad(p, "Make room for " + kit.length + " items first.");
             return;
         }
-        p.getInventory().addItem(kit);
+        if (hcf.hcfLayouts != null) hcf.hcfLayouts.give(p, "starter", new java.util.ArrayList<>(java.util.List.of(kit)));
+        else p.getInventory().addItem(kit);
         kitTaken.add(p.getUniqueId());
         p.closeInventory();
         p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 0.6f, 1.2f);

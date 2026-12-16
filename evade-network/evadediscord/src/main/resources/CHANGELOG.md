@@ -1,5 +1,9 @@
 # EvadeDiscord changelog (player-facing; posted in #changelog by version)
 
+## 1.5.0 | Discord
+- New #faction-top: the HCF Faction Top, live, updated every 5 minutes.
+- Linked players get a DM when their HCF deathban ends.
+
 ## 1.4.0 | Discord
 - Faction leaders on HCF get the **Faction Leader** role here (link your account in #link-your-account).
 - The winning faction of each HCF map gets its own **Champions** role, kept for good.

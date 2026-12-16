@@ -40,7 +40,7 @@ final class SpawnExtras implements Listener {
     /** Off since Dec 14 (John): class and Diamond kits are crate prizes, only the Miner and Builder tool kits stay free. class-kits.free: true brings them back. */
     final boolean freeKits;
     static boolean toolKit(String id) {
-        return id.equals("miner") || id.equals("builder");
+        return id.equals("miner") || id.equals("builder") || id.equals("fishing");
     }
     private final int keyEveryMin;
 
@@ -481,7 +481,12 @@ final class SpawnExtras implements Listener {
             return;
         }
         String k = w[1].toLowerCase(Locale.ROOT);
-        if (k.equals("diamond") || k.equals("builder")) {
+        if (k.equals("layout") || k.equals("layouts") || k.equals("editor")) {
+            if (hcf.hcfLayouts != null) hcf.hcfLayouts.openPicker(p);
+            return;
+        }
+        if (k.equals("diamond") || k.equals("builder") || k.equals("fishing") || k.equals("food")) {
+            if (k.equals("food")) k = "fishing";
             kit(p, k);
             return;
         }
@@ -494,7 +499,7 @@ final class SpawnExtras implements Listener {
                 kit(p, k);
                 return;
             }
-        EvadeHCF.bad(p, (freeKits ? "Kits: &fstarter, diamond, archer, bard, rogue, miner, mage, builder&c." : "Free kits: &fstarter, miner, builder&c. Class kits come from crates.") + " Or just &f/kit&c for the menu.");
+        EvadeHCF.bad(p, (freeKits ? "Kits: &fstarter, diamond, archer, bard, rogue, miner, mage, builder, fishing&c." : "Free kits: &fstarter, miner, builder, fishing&c. Class kits come from crates.") + " Or just &f/kit&c for the menu, &f/kit layout&c to arrange them.");
     }
 
     // what each class is, for /class and the class hall
@@ -549,6 +554,15 @@ final class SpawnExtras implements Listener {
             kit(pl, "diamond");
             pl.closeInventory();
         });
+        long fl = kitUsed.getOrDefault(p.getUniqueId() + ":fishing", 0L) + hcf.getConfig().getLong("class-kits.fishing-cooldown-minutes", 120) * 60_000L - System.currentTimeMillis();
+        m.inv.setItem(20, Guide.item(Material.FISHING_ROD, "&3&lFishing Kit", "&8Free for everyone", "", "&7Fishing rod, 32 bread,", "&716 cooked cod and 16 steak", "",
+                fl > 0 && !EvadeHCF.staff(p) ? "&cNext Fishing kit in " + EvadeHCF.time(fl / 1000 + 1) : "&e» Click for the free Fishing kit"));
+        m.actions.put(20, (pl, c) -> {
+            kit(pl, "fishing");
+            pl.closeInventory();
+        });
+        m.inv.setItem(24, Guide.item(Material.CHEST, "&e&lKit Layouts", "&7Pick where each item of a kit lands,", "&7once. Used every time you take it.", "", "&e» Click to arrange"));
+        m.actions.put(24, (pl, c) -> hcf.hcfLayouts.openPicker(pl));
         m.inv.setItem(4, Guide.item(Material.BOOK, "&c&lHow classes work", "&7Wear the class's full armour on the map", "&7and you become it. Switch class any time:",
                 freeKits ? "&7you can take one free class kit every" : "&7class kits are won from crates with",
                 freeKits ? "&7" + every() + ", here or at the Class Hall." : "&7KOTH and event keys. Miner and Builder are free."));
@@ -562,7 +576,7 @@ final class SpawnExtras implements Listener {
 
     /** A class kit's armour (helmet first), or null for the Builder kit, which has none. */
     static ItemStack[] kitArmour(String id) {
-        if (id.equals("builder")) return null;
+        if (id.equals("builder") || id.equals("fishing")) return null;
         boolean dia = id.equals("diamond");
         Material[] arm = armour(id);
         ItemStack[] armour = new ItemStack[4];
@@ -610,6 +624,11 @@ final class SpawnExtras implements Listener {
                 items.add(new ItemStack(Material.OAK_FENCE_GATE, 8));
                 items.add(new ItemStack(Material.SAND, 32));
                 items.add(new ItemStack(Material.WATER_BUCKET));
+            }
+            case "fishing" -> { // 1.62.0 (guide ch. 10 Fishing / Food kit): a rod and food, nothing for fights
+                items.add(new ItemStack(Material.FISHING_ROD));
+                items.add(new ItemStack(Material.BREAD, 32));
+                items.add(new ItemStack(Material.COOKED_COD, 16));
             }
             case "miner" -> {
                 items.add(ench(Material.DIAMOND_PICKAXE, 1, Enchantment.EFFICIENCY, 3, Enchantment.UNBREAKING, 3));
@@ -661,8 +680,11 @@ final class SpawnExtras implements Listener {
             return;
         }
         boolean dia = id.equals("diamond");
-        String key = p.getUniqueId() + (dia ? ":diamond" : toolKit(id) ? ":tools" : ":kit"); // one shared cooldown for all class kits, the Diamond kit has its own
-        long left = kitUsed.getOrDefault(key, 0L) + kitCooldownMs - System.currentTimeMillis();
+        // one shared cooldown for all class kits, the Diamond kit has its own; 1.62.0: the Fishing kit has its own (guide: 1-3 hours)
+        boolean fish = id.equals("fishing");
+        String key = p.getUniqueId() + (dia ? ":diamond" : fish ? ":fishing" : toolKit(id) ? ":tools" : ":kit");
+        long cd = fish ? hcf.getConfig().getLong("class-kits.fishing-cooldown-minutes", 120) * 60_000L : kitCooldownMs;
+        long left = kitUsed.getOrDefault(key, 0L) + cd - System.currentTimeMillis();
         if (left > 0 && !EvadeHCF.staff(p)) {
             EvadeHCF.bad(p, "You can take the " + id + " kit again in " + EvadeHCF.time(left / 1000 + 1) + ".");
             return;
@@ -683,11 +705,13 @@ final class SpawnExtras implements Listener {
             return;
         }
         if (bare && armour.length == 4) inv.setArmorContents(new ItemStack[]{armour[3], armour[2], armour[1], armour[0]});
-        inv.addItem(items.toArray(new ItemStack[0]));
+        if (hcf.hcfLayouts != null) hcf.hcfLayouts.give(p, id, items);
+        else inv.addItem(items.toArray(new ItemStack[0]));
         kitUsed.put(key, System.currentTimeMillis());
         p.playSound(p.getLocation(), Sound.ITEM_ARMOR_EQUIP_NETHERITE, 0.7f, 1.1f);
         String nm = Character.toUpperCase(id.charAt(0)) + id.substring(1);
         if (dia) EvadeHCF.msg(p, "Here's your &bDiamond kit&a. Good luck out there.");
+        else if (fish) EvadeHCF.msg(p, "Here's your &3Fishing kit&a: a rod and food. Next one in " + EvadeHCF.time(cd / 1000) + ".");
         else EvadeHCF.msg(p, "Here's your &f" + nm + " kit&a." + (bare ? " You're wearing it, so you're a " + nm + " now." : " Put the full set on to become the class.") + " &7/class shows what it does.");
         hcf.save();
     }

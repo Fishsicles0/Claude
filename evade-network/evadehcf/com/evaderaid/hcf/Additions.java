@@ -177,7 +177,7 @@ final class Additions implements Listener {
     public void onBrew(BrewEvent e) {
         List<ItemStack> res = e.getResults();
         for (int i = 0; i < res.size(); i++)
-            if (bannedPotion(res.get(i))) {
+            if (bannedPotion(res.get(i)) || Guide51Plus.strongDebuff(res.get(i))) {
                 ItemStack m = new ItemStack(res.get(i).getType());
                 if (m.getItemMeta() instanceof PotionMeta pm) {
                     pm.setBasePotionType(PotionType.MUNDANE);

@@ -1,5 +1,5 @@
 name: EvadeHCF
-version: 1.61.1
+version: 1.62.0
 main: com.evaderaid.hcf.EvadeHCF
 api-version: '1.21'
 description: Evade Network Hardcore Factions core
@@ -263,6 +263,11 @@ commands:
   mentor:
     description: Get paired with a helper (new players) or help a new player (10h+)
     usage: /mentor [join|leave|list]
+  perks:
+    description: Your store cosmetics (tags, join messages); nothing that changes a fight
+  nick:
+    description: 'Evade+ cosmetic: a chat nickname (hover shows your real name)'
+    usage: /nick <name|off>
   crowbar:
     description: Give a spawner crowbar (staff)
     usage: /crowbar [player] [uses]

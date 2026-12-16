@@ -73,6 +73,7 @@ public final class EvadeDiscord extends JavaPlugin implements Listener {
     Changelog changelog;
     Community community;
     Ranks ranks;
+    HcfFeed hcfFeed; // 1.5.0: deathban DMs + live #faction-top
 
     // ------------------------------------------------------------------ lifecycle
 
@@ -88,6 +89,7 @@ public final class EvadeDiscord extends JavaPlugin implements Listener {
         Bukkit.getPluginManager().registerEvents(community, this);
         ranks = new Ranks(this);
         Bukkit.getPluginManager().registerEvents(ranks, this);
+        hcfFeed = new HcfFeed(this);
         slash = new SlashCommands(this);
         DiscordSRV.api.subscribe(this);
         DiscordSRV.api.addSlashCommandProvider(slash);
@@ -453,6 +455,9 @@ public final class EvadeDiscord extends JavaPlugin implements Listener {
             }
             case "champions" -> { // console hook for EvadeHCF: /evadediscord champions <season> <uuid,...>
                 if (a.length >= 3) ranks.champions(s, a[1], a[2]);
+            }
+            case "deathban-over" -> { // console hook for EvadeHCF 1.62.0: /evadediscord deathban-over <uuid> <name>
+                if (a.length >= 3) hcfFeed.deathbanOver(s, a[1], a[2]);
             }
             case "milestone" -> { // console hook for other plugins: /evadediscord milestone <player> <text>
                 if (a.length < 3) {

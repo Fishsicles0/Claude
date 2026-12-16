@@ -498,6 +498,12 @@ final class WorldBuilds implements org.bukkit.event.Listener {
         }
     }
 
+    /** Re-audit fix: the Nether is no-mine, but Glowstone Mountain's own glowstone must break (EvadeHCF.onBreak asks here). */
+    boolean isGlowSpot(Block b) {
+        if (glowSpots.isEmpty() || b.getType() != Material.GLOWSTONE || nether() == null || !b.getWorld().equals(nether())) return false;
+        return glowSpots.contains(b.getX() + " " + b.getY() + " " + b.getZ());
+    }
+
     void resetGlow(CommandSender s, boolean announce) {
         World w = nether();
         if (w == null || glowSpots.isEmpty()) return;

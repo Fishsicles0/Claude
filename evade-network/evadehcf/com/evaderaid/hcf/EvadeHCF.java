@@ -326,6 +326,10 @@ public final class EvadeHCF extends JavaPlugin implements Listener {
         islands = new EventIslands(this);
         guide51 = new Guide51(this);
         listen(guide51);
+        hcfLayouts = new HcfLayouts(this);
+        listen(hcfLayouts);
+        storePerks = new StorePerks(this);
+        listen(storePerks);
         // Keep the 3x3 chunks round each realm's spawn loaded, so /hub, /kitpvp and /hcf land without a load hitch.
         Bukkit.getScheduler().runTaskLater(this, () -> {
             for (java.util.function.Supplier<Location> s : List.<java.util.function.Supplier<Location>>of(() -> hub.spawn(), () -> kitpvp.spawn(), this::hcfSpawn)) {
@@ -387,6 +391,10 @@ public final class EvadeHCF extends JavaPlugin implements Listener {
 
     @Override
     public void onDisable() {
+        try {
+            if (guide51 != null) guide51.events.shutdownTotem();
+        } catch (Throwable ignored) {
+        }
         if (staffPlus != null) staffPlus.shutdown();
         if (plus != null) plus.shutdown();
         if (moreEvents != null) moreEvents.shutdown();
@@ -1007,6 +1015,8 @@ public final class EvadeHCF extends JavaPlugin implements Listener {
     ChatCards chatCards;
     MoreEvents moreEvents;
     Guide51 guide51; // 1.61.0: items from John's 51-page HCF guide
+    HcfLayouts hcfLayouts; // 1.62.0: /kit layout for the HCF kits
+    StorePerks storePerks; // 1.62.0: EvadeNetwork.com store cosmetics in game
     Referrals referrals;
     EvadeClientHook evadeHook;
     BugBounty bugs;
@@ -1619,11 +1629,14 @@ public final class EvadeHCF extends JavaPlugin implements Listener {
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onBreak(BlockBreakEvent e) {
         if (eventsPlus != null && eventsPlus.isCore(e.getBlock())) return;
+        if (guide51 != null && guide51.events.isTotem(e.getBlock())) return; // re-audit: Guide51Events.onTotemBreak handles it
         // X24: the Nether zones are natural rock with no spawn build yet, so digging stays allowed (you can always tunnel out); placing is what traps
         // ...but never the Nether spawn hall or the map's roads
         Location bl = e.getBlock().getLocation();
         // wart replants for everyone, staff included (John tested as op and it didn't replant)
         if (netherAll(bl) && e.getBlock().getType() == Material.NETHER_WART && netherWarts != null && netherWarts.onBreak(e)) return;
+        // re-audit: Glowstone Mountain is the one place in the Nether that can be mined (only its own glowstone)
+        if (netherAll(bl) && builds != null && builds.isGlowSpot(e.getBlock())) return;
         if (netherAll(bl) && !staff(e.getPlayer())) {
             // the whole Nether is no-mine: only ripe nether wart breaks, and NetherWarts replants it
             e.setCancelled(true);
@@ -2095,6 +2108,12 @@ public final class EvadeHCF extends JavaPlugin implements Listener {
             case "f" -> teamCommand(s, a);
             case "hcf" -> hcfCommand(s, a);
             case "mentor" -> guide51.mentorCommand(s, a);
+            case "perks" -> {
+                if (s instanceof Player p && storePerks != null) storePerks.perksCommand(p);
+            }
+            case "nick" -> {
+                if (s instanceof Player p && storePerks != null) storePerks.nickCommand(p, a);
+            }
             case "crowbar" -> guide51.crowbarCommand(s, a);
             case "winter", "presents" -> guide51.events.winterCommand(s, a);
             case "pvp" -> pvpCommand(s, a);
@@ -2127,7 +2146,9 @@ public final class EvadeHCF extends JavaPlugin implements Listener {
             case "appeal" -> community.appeal(s, a);
             case "reports" -> community.list(s, a, false);
             case "appeals" -> community.list(s, a, true);
-            case "store" -> community.store(s);
+            case "store" -> {
+                if (storePerks == null || !storePerks.storeInfo(s)) community.store(s);
+            }
             case "daily" -> spawnShops.dailyCommand(s);
             case "class" -> {
                 if (s instanceof Player p) spawnExtras.classMenu(p);
@@ -2207,7 +2228,7 @@ public final class EvadeHCF extends JavaPlugin implements Listener {
         List<String> opts = switch (cmd.getName().toLowerCase(Locale.ROOT)) {
             case "f" -> a.length == 1 ? List.of("help", "create", "invite", "uninvite", "join", "leave", "kick", "disband", "who", "list",
                     "claim", "unclaim", "sethome", "home", "stuck", "chat", "promote", "demote", "leader", "rename", "map", "top", "focus", "rally", "menu") : null;
-            case "hcf" -> a.length == 1 ? (staff(s) ? List.of("join", "help", "revive", "setdtr", "disband", "reload", "info", "buildspawn", "npcs", "teamsize", "buildevents", "flatten", "cleararms", "roadmarkers", "oremountain", "endportals") : List.of("join", "help")) : null;
+            case "hcf" -> a.length == 1 ? (staff(s) ? List.of("join", "help", "revive", "setdtr", "disband", "reload", "info", "buildspawn", "npcs", "teamsize", "buildevents", "flatten", "cleararms", "roadmarkers", "oremountain", "endportals", "store", "totem", "eotwfinale") : List.of("join", "help")) : null;
             case "pvp" -> a.length == 1 ? List.of("enable", "time") : null;
             case "sotw" -> a.length == 1 ? List.of("start", "end", "enable") : null;
             case "koth" -> a.length == 1 ? List.of("list", "start", "stop", "create", "delete") : (a.length == 2 ? new ArrayList<>(koth.names()) : null);
@@ -2847,6 +2868,25 @@ public final class EvadeHCF extends JavaPlugin implements Listener {
             }
             case "buildevents" -> conquest.buildPads(s);
             case "roadmarkers", "oremountain", "endportals" -> guide51.builds.command(s, a);
+            case "store" -> storePerks.staffCommand(s, a);
+            case "eotwfinale" -> guide51.plus.status(s);
+            case "totem" -> { // /hcf totem here: the Totem goes up where you stand next time
+                if (!(s instanceof Player p)) {
+                    bad(s, "In game only.");
+                    break;
+                }
+                if (!staff(p)) {
+                    bad(p, "Staff only.");
+                    break;
+                }
+                if (a.length < 2 || !a[1].equalsIgnoreCase("here")) {
+                    msg(p, "Totem spot: &f" + getConfig().getString("guide51.totem.at", "150 -150") + "&7. &f/hcf totem here &7moves it to where you stand. Start: &f/events start totem|minitotem");
+                    break;
+                }
+                getConfig().set("guide51.totem.at", p.getLocation().getBlockX() + " " + p.getLocation().getBlockZ());
+                saveConfig();
+                msg(p, "The Totem will go up at &f" + p.getLocation().getBlockX() + ", " + p.getLocation().getBlockZ() + "&7.");
+            }
             case "teamsize" -> community.setTeamSize(s, a);
             case "selftest" -> new SelfTest(this).run(s);
             case "lag" -> alerts.lag(s);

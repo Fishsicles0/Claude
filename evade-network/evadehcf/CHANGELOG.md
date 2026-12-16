@@ -1,5 +1,16 @@
 # EvadeHCF changelog (player-facing; posted in #changelog by version)
 
+## 1.62.0 | End of the World and more
+- End of the World now has a real finale: the border closes in toward spawn, then a capzone opens at the middle of spawn. Hold it for 30 minutes to win the map.
+- New events: Totem and Mini Totem. Every block breaks in one hit, and the team that breaks the last block wins.
+- The PvP timer for new players is now 1 hour.
+- Glowstone Mountain in the Nether can be mined again.
+- Splash Poison, Slowness and Weakness are capped at level I and a short time.
+- Piglins no longer trade ender pearls or Fire Resistance potions.
+- New free Fishing kit (/kit fishing): a rod and food, every 2 hours.
+- /kit layout: arrange every HCF kit once and its items always land in your slots.
+- Store cosmetics work in game: ranks, chat colours, trails, kill effects, tags and join messages (/perks). Nothing on the store affects a fight.
+
 ## 1.61.0 | Big HCF update
 - Loot protection: when you get a kill, only your team can pick up the drops for 5 seconds.
 - /f menu: your whole team in one menu (members, home, claim, map, focus, rally, invite and more).
