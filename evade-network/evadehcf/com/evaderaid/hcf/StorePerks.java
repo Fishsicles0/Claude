@@ -301,7 +301,22 @@ final class StorePerks implements Listener {
                 }
                 var json = com.google.gson.JsonParser.parseString(res.body()).getAsJsonObject();
                 var orders = json.has("orders") ? json.getAsJsonArray("orders") : new com.google.gson.JsonArray();
-                Bukkit.getScheduler().runTask(hcf, () -> deliver(orders, base, tok));
+                // name -> UUID here, off the main thread: a name that never joined means a web lookup
+                Map<String, UUID> ids = new HashMap<>();
+                for (var el : orders)
+                    try {
+                        var o = el.getAsJsonObject();
+                        List<String> names = new ArrayList<>(List.of(o.get("player").getAsString()));
+                        for (var it : o.getAsJsonArray("items")) {
+                            var io = it.getAsJsonObject();
+                            if (io.has("giftTo") && !io.get("giftTo").isJsonNull()) names.add(io.get("giftTo").getAsString());
+                        }
+                        for (String n : names)
+                            if (n.matches("[A-Za-z0-9_]{3,16}") && !ids.containsKey(n.toLowerCase(Locale.ROOT)))
+                                ids.put(n.toLowerCase(Locale.ROOT), Bukkit.getOfflinePlayer(n).getUniqueId());
+                    } catch (Exception ignored) { // a malformed order is reported by deliver()
+                    }
+                Bukkit.getScheduler().runTask(hcf, () -> deliver(orders, base, tok, ids));
             } catch (Exception ex) {
                 hcf.getLogger().warning("Store poll failed: " + ex.getMessage());
                 polling = false;
@@ -309,23 +324,39 @@ final class StorePerks implements Listener {
         });
     }
 
-    private void deliver(com.google.gson.JsonArray orders, String base, String tok) {
+    /** Orders already reported to staff this run, so a stuck order alerts once, not every 30 seconds. */
+    private final Set<String> alerted = new HashSet<>();
+
+    private void deliver(com.google.gson.JsonArray orders, String base, String tok, Map<String, UUID> ids) {
         List<String> done = new ArrayList<>();
         try {
             for (var el : orders) {
-                var o = el.getAsJsonObject();
-                String id = o.get("id").getAsString();
+                com.google.gson.JsonObject o;
+                String id;
+                try {
+                    o = el.getAsJsonObject();
+                    id = o.get("id").getAsString();
+                } catch (Exception ex) {
+                    if (alerted.add("?" + el)) alert("Store sent an order the server can't read: " + String.valueOf(el).substring(0, Math.min(120, String.valueOf(el).length())));
+                    continue;
+                }
                 if (!id.matches("[A-Za-z0-9_]{4,80}")) continue;
                 if (y.isConfigurationSection("delivered." + id)) { // given already (a lost /delivered): just confirm it again
                     done.add(id);
                     continue;
                 }
-                String buyer = o.get("player").getAsString();
+                String buyer;
                 List<String[]> lines = new ArrayList<>(); // item, receiver name
-                for (var it : o.getAsJsonArray("items")) {
-                    var io = it.getAsJsonObject();
-                    String gift = io.has("giftTo") && !io.get("giftTo").isJsonNull() ? io.get("giftTo").getAsString() : null;
-                    lines.add(new String[]{io.get("id").getAsString(), gift == null || gift.isBlank() ? buyer : gift});
+                try {
+                    buyer = o.get("player").getAsString();
+                    for (var it : o.getAsJsonArray("items")) {
+                        var io = it.getAsJsonObject();
+                        String gift = io.has("giftTo") && !io.get("giftTo").isJsonNull() ? io.get("giftTo").getAsString() : null;
+                        lines.add(new String[]{io.get("id").getAsString(), gift == null || gift.isBlank() ? buyer : gift});
+                    }
+                } catch (Exception ex) {
+                    if (alerted.add(id)) alert("Store order " + id + " NOT delivered: it can't be read (" + ex.getMessage() + ").");
+                    continue;
                 }
                 // check everything first: one bad item and the whole order waits for staff
                 String bad = null;
@@ -333,13 +364,15 @@ final class StorePerks implements Listener {
                     if (!known(l[0].toLowerCase(Locale.ROOT))) bad = "item '" + l[0] + "' isn't supported in game";
                     else if (!l[1].matches("[A-Za-z0-9_]{3,16}")) bad = "player name '" + l[1] + "' isn't a Minecraft name";
                 }
+                for (String[] l : lines)
+                    if (bad == null && !ids.containsKey(l[1].toLowerCase(Locale.ROOT))) bad = "couldn't look up player '" + l[1] + "'";
                 if (bad != null) {
-                    alert("Store order " + id + " for " + buyer + " NOT delivered: " + bad + ".");
+                    if (alerted.add(id)) alert("Store order " + id + " for " + buyer + " NOT delivered: " + bad + ". It stays waiting.");
                     continue;
                 }
                 List<String> rec = new ArrayList<>();
                 for (String[] l : lines) {
-                    OfflinePlayer to = Bukkit.getOfflinePlayer(l[1]); // offline lookup: items wait for them
+                    OfflinePlayer to = Bukkit.getOfflinePlayer(ids.get(l[1].toLowerCase(Locale.ROOT))); // by UUID: items wait for offline players
                     String why = grant(to.getUniqueId(), l[0]);
                     if (why != null) {
                         alert("Store order " + id + ": " + why);

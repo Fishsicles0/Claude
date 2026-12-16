@@ -1,5 +1,9 @@
 # EvadeHCF changelog (player-facing; posted in #changelog by version)
 
+## 1.62.2 | Store delivery hardening
+- Store orders that can't be delivered alert staff once instead of every 30 seconds.
+- Player names on store orders are looked up off the main thread (no lag spike for names that never joined).
+
 ## 1.62.1 | Fixes
 - The Totem never goes up on a faction's claim, a road or a build.
 - Glowstone Mountain picks bare Nether away from builds, and staff can place it by hand.
