@@ -317,6 +317,8 @@ checks:
   clientspoof:
     # client brand "vanilla" but mod channels registered. A hint for staff, not proof; alerts without freezing.
     enabled: true
+    # channel name starts that never count (the server's own ViaVersion, proxies, Geyser register these)
+    ignore-channels: ["minecraft:", "bungeecord:", "velocity:", "vv:", "viaversion:", "viarewind:", "viabackwards:", "floodgate:", "geyser:"]
     freeze: false
     alert-vl: 1
     decay: 1

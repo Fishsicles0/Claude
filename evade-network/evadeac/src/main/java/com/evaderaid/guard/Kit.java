@@ -459,7 +459,15 @@ final class Kit implements Listener {
         if (brand == null) return;
         Set<String> channels = p.getListeningPluginChannels();
         List<String> mods = new ArrayList<>();
-        for (String ch : channels) if (!ch.startsWith("minecraft:") && !ch.startsWith("bungeecord:") && !ch.startsWith("velocity:")) mods.add(ch);
+        // 1.4.2: ignore channels that the server's own proxies/translators register for the player (live Dec 16:
+        // every real player through ViaVersion showed "vv:server_details" while their own client was vanilla)
+        List<String> ignore = c("clientspoof").getStringList("ignore-channels");
+        if (ignore.isEmpty()) ignore = List.of("minecraft:", "bungeecord:", "velocity:", "vv:", "viaversion:", "viarewind:", "viabackwards:", "floodgate:", "geyser:");
+        outer:
+        for (String ch : channels) {
+            for (String pre : ignore) if (ch.startsWith(pre)) continue outer;
+            mods.add(ch);
+        }
         g.alerts.debug(d, "&7client brand &f" + brand + "&7, " + channels.size() + " channels");
         if (brand.equalsIgnoreCase("vanilla") && !mods.isEmpty()) {
             g.alerts.flag(d, "clientspoof", "client says \"vanilla\" but registered mod channels: "

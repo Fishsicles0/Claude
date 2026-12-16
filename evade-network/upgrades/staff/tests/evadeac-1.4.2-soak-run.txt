@@ -1,0 +1,15 @@
+EvadeAC 1.4.2 legit PvP soak, Dec 16 2026 ~12:10-12:20 UTC
+4 pairs of bots fight like people for 300 s: smooth aim with error, random fast flicks, strafing, chasing, backing off,
+random jumps, 7-12 CPS, only hit what is under the crosshair, W-tap on ~40% of hits, vanilla 10-tick miss cooldown.
+Each pair goes through its own lag proxy (tests/evadeac-soak-lag-proxy.js, keeps packet order, adds jitter):
+  A 1.21.11 ~30 ms RTT +5 jitter | B 1.21.11 ~80 ms +15 | C 1.21.11 ~120 ms +20 | D 1.8.9 via ViaRewind ~70 ms +10
+1.21 bots take server knockback (the soak patches mineflayer's 1.21.11 velocity packet).
+Hits: A 613+619, B 616+625, C 676+692, D 77+87 (the 1.8 bots can't turn: mineflayer 1.8 rotation bug), about 4,000 in all.
+
+Alerts in 300 s:
+  Aim, HitBox, Ghost, Reach, Kill Aura, Wall hit, Criticals, Multi aura, Clicks, Trigger bot, Aim assist,
+  Velocity, KB verify, Jump reset, W-Tap, No Miss Cooldown, Speed, Fly, Timer, Client Brand Spoof ... 0
+  Keep Sprint ... 21: expected, mineflayer never does the game's 60% slow-down after a sprint hit (it behaves like the
+  cheat). 1.8 clients are skipped. Real 1.21 clients slow down, and the live data had no Keep Sprint alert on 1.21 players.
+First run (before fixing the bot): No Miss Cooldown fired because the bot clicked within 10 ticks of an air swing,
+which vanilla can't do; Client Brand Spoof fired on every bot because of the server's ViaVersion channel (fixed in 1.4.2).

@@ -1,6 +1,12 @@
 # Staff, anti-cheat and server tools (Evade Network, Dec 15 2026)
 
-## NEW: EvadeAC 1.4.1 (replaces 1.4.0): live false alarms fixed
+## NEW: EvadeAC 1.4.2 (replaces 1.4.1): Client Brand Spoof fix + legit PvP soak
+
+**EvadeAC-1.4.2.jar** replaces EvadeAC-1.4.1.jar. Live config stays as it is.
+- **Live 03:30-11:58 UTC (alert-only):** 8 alerts, all Client Brand Spoof on failable and Jxmp1, saying "vanilla but registered vv:server_details". That channel comes from the server's own ViaVersion, not from their clients, so it was a false alarm. ViaVersion, ViaRewind, ViaBackwards, proxy and Geyser channels are now ignored (`checks.clientspoof.ignore-channels`). There were no combat alerts live (the server was quiet).
+- **Soak test** (tests/evadeac-1.4.2-soak-run.txt): 8 legit bots fought like people for 5 minutes at 30-150 ms ping on 1.21 and 1.8, about 4,000 hits. **No alerts** from aim, hitbox, ghost, reach, kill aura, velocity, W-tap or any other check. The only exception was Keep Sprint, and only because the bot never does the game's slow-down after a sprint hit.
+
+## EvadeAC 1.4.1 (replaces 1.4.0): live false alarms fixed
 
 **EvadeAC-1.4.1.jar** replaces EvadeAC-1.4.0.jar. Bot test: tests/evadeac-1.4.1-bot-run.txt.
 
