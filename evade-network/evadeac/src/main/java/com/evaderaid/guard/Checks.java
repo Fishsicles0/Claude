@@ -164,6 +164,13 @@ final class Checks implements Listener {
         double h = Math.hypot(v.getX(), v.getZ());
         d.velocityAt = now;
         d.velocityH = Math.max(h, Math.abs(v.getY()));
+        // jump reset (Poseidon JumpReset, Vape/Drip-style velocity): note ground knockback whose upward push isn't a jump's
+        @SuppressWarnings("deprecation") boolean onGround = p.isOnGround();
+        if (now - d.attackedAt < 150 && h > 0.2 && onGround && v.getY() > 0.1 && Math.abs(v.getY() - 0.42) > 0.03
+                && amp(p, PotionEffectType.JUMP_BOOST) < 0) {
+            d.jrVy = v.getY();
+            d.jrAt = now;
+        }
         // knockback from a hit: watch whether they actually move with it
         if (now - d.attackedAt < 150 && h > 0.2 && !g.skip(p, d, "velocity")) {
             Location l = p.getLocation();
@@ -237,13 +244,16 @@ final class Checks implements Listener {
         Location from = e.getFrom(), to = e.getTo();
         if (!from.getWorld().equals(to.getWorld())) return;
         long now = System.currentTimeMillis();
+        d.prevDir = from.getDirection();
         double dx = to.getX() - from.getX(), dy = to.getY() - from.getY(), dz = to.getZ() - from.getZ();
+        if (d.jrAt != 0) jumpReset(p, d, now, dy);
         double h = Math.hypot(dx, dz);
         if (h == 0 && dy == 0) return; // only turned the head
         boolean ground = realGround(to.getWorld(), to, p);
         boolean special = special(to, p) || special(from, p);
         if (!ground || special) d.lastAirAt = now;
         if (ground) {
+            if (!special && !moveGrace(p, d, now)) d.safe = to.clone();
             d.groundAt = now;
             d.maxFall = 0;
         } else if (dy < 0) d.maxFall -= dy;
@@ -272,6 +282,7 @@ final class Checks implements Listener {
                 double limit = limitPerTick(p, any);
                 if (avg > limit) {
                     g.alerts.flag(d, "speed", f2(avg * 20) + " blocks/s (limit " + f2(limit * 20) + ")", 1);
+                    setback(p, d, "speed");
                     d.moves.clear();
                 }
             }
@@ -286,11 +297,13 @@ final class Checks implements Listener {
                 int need = g.getConfig().getInt("checks.fly.hover-moves", 20);
                 if (d.hoverMoves >= need) {
                     g.alerts.flag(d, "fly", "hovered for " + d.hoverMoves + " updates", 1);
+                    setback(p, d, "fly");
                     d.hoverMoves = need / 2;
                 }
                 int jump = amp(p, PotionEffectType.JUMP_BOOST);
                 if (dy > 0 && d.airMoves > 14 + 4 * Math.max(0, jump + 1) && jump < 3) {
                     g.alerts.flag(d, "fly", "still rising after " + d.airMoves + " updates in the air", 1);
+                    setback(p, d, "fly");
                     d.airMoves = 0;
                 }
             } else {
@@ -299,6 +312,50 @@ final class Checks implements Listener {
             }
         }
         d.lastDy = dy;
+    }
+
+    /** The first rise after ground knockback: a jump's 0.42 means they jumped on the very tick the hit arrived. */
+    private void jumpReset(Player p, PData d, long now, double dy) {
+        if (now - d.jrAt > 300 + Math.min(300, p.getPing())) {
+            d.jrAt = 0;
+            jrSample(p, d, now, false);
+        } else if (dy > 0.05) {
+            boolean jump = Math.abs(dy - 0.42) < 0.006 && Math.abs(dy - d.jrVy) > 0.02;
+            d.jrAt = 0;
+            jrSample(p, d, now, jump);
+        }
+    }
+
+    private void jrSample(Player p, PData d, long now, boolean jumped) {
+        if (g.skip(p, d, "jumpreset")) return;
+        d.jrHits.addLast(jumped);
+        int size = g.getConfig().getInt("checks.jumpreset.sample", 20);
+        while (d.jrHits.size() > size) d.jrHits.pollFirst();
+        if (d.jrHits.size() < size) return;
+        int n = 0;
+        for (boolean b : d.jrHits) if (b) n++;
+        double pct = g.getConfig().getDouble("checks.jumpreset.ratio", 0.9);
+        if (n >= size * pct) {
+            g.alerts.flag(d, "jumpreset", "jumped on the exact tick of " + n + " of their last " + size
+                    + " ground hits (cuts knockback; the best players land about half)", 1);
+            d.jrHits.clear();
+        }
+    }
+
+    /** Puts the player back on the last real ground they stood on (never on a ban, never on a freeze). */
+    private void setback(Player p, PData d, String check) {
+        String mode = g.getConfig().getString("checks." + check + ".setback", "auto");
+        // auto: only when Matrix isn't running, because Matrix already sets movement back and two setbacks fight
+        boolean on = "auto".equalsIgnoreCase(mode) ? !org.bukkit.Bukkit.getPluginManager().isPluginEnabled("Matrix") : "true".equalsIgnoreCase(mode);
+        if (!on || d.safe == null) return;
+        Location s = d.safe;
+        if (!s.getWorld().equals(p.getWorld()) || s.distanceSquared(p.getLocation()) > 64 * 64) return;
+        Location to = s.clone();
+        to.setYaw(p.getLocation().getYaw());
+        to.setPitch(p.getLocation().getPitch());
+        p.teleport(to);
+        d.moves.clear();
+        d.hoverMoves = d.airMoves = 0;
     }
 
     /** Fastest honest average speed in blocks per tick: sprint-jumping, plus Speed, ice and Soul Speed. */
@@ -370,12 +427,14 @@ final class Checks implements Listener {
         if (!g.skip(a, d, "reach")) {
             AttributeInstance ai = a.getAttribute(Attribute.ENTITY_INTERACTION_RANGE);
             double range = ai == null ? 3.0 : ai.getValue();
-            double limit = range + g.getConfig().getDouble("checks.reach.margin", 0.35);
+            double limit = range + g.getConfig().getDouble("checks.reach.margin", 0.2);
+            // the hit itself is dropped past range + cancel-margin, on the first hit, before any flag
+            if (best > range + g.getConfig().getDouble("checks.reach.cancel-margin", 0.3)
+                    && g.getConfig().getBoolean("checks.reach.cancel", true)) cancel = true;
             if (best > limit) {
                 if (d.buffer("reach", now) >= g.getConfig().getInt("checks.reach.buffer", 2)) {
                     g.alerts.flag(d, "reach", "hit " + v.getName() + " from " + f2(best) + " blocks (limit " + f2(limit) + ", " + a.getPing() + " ms)", 1);
                 }
-                cancel |= g.getConfig().getBoolean("checks.reach.cancel", false);
             } else g.alerts.debug(d, "&7reach " + f2(best) + " eye " + f2(eye.getX()) + "," + f2(eye.getY()) + "," + f2(eye.getZ()) + " box " + bestBox + " now " + v.getLocation().toVector() + " snaps " + n);
         }
 
@@ -383,9 +442,39 @@ final class Checks implements Listener {
         if (!g.skip(a, d, "aim") && !looked && best > 0.8) {
             Vector toV = bestBox.getCenter().subtract(eye);
             double angle = Math.toDegrees(look.angle(toV));
-            if (d.buffer("aim", now) >= g.getConfig().getInt("checks.aim.buffer", 3))
+            int b = d.buffer("aim", now);
+            if (b >= g.getConfig().getInt("checks.aim.buffer", 3))
                 g.alerts.flag(d, "aim", "hit " + v.getName() + " while looking " + Math.round(angle) + "° away", 1);
-            cancel |= g.getConfig().getBoolean("checks.aim.cancel", false);
+            // a wide miss is dropped at once; a narrow one only once it keeps happening (a fast legit flick is one tick behind)
+            if (g.getConfig().getBoolean("checks.aim.cancel", true)
+                    && (angle >= g.getConfig().getDouble("checks.aim.cancel-angle", 25) || b >= 2)) cancel = true;
+        }
+
+        // ---- hitbox: the look ray misses their real box (old and new aim both) but hits a grown one (HitBoxes modules)
+        if (!g.skip(a, d, "hitbox") && looked && best > 0.8) {
+            double grow = g.getConfig().getDouble("checks.hitbox.allowance", 0.1);
+            boolean real = false;
+            double[] eyeY = a.isSneaking() ? new double[]{0, 0.27, -0.08} : new double[]{0};
+            Vector[] dirs = d.prevDir == null ? new Vector[]{look} : new Vector[]{look, d.prevDir};
+            int m = 0;
+            outer:
+            for (Iterator<PData.Snap> it = vd.history.descendingIterator(); it.hasNext(); ) {
+                PData.Snap s = it.next();
+                if (m >= 3 && s.at() < since) break;
+                m++;
+                if (!s.world().equals(a.getWorld().getName())) continue;
+                BoundingBox b = s.box().clone().expand(0.1 + grow);
+                for (double oy : eyeY) for (Vector dir : dirs) {
+                    Vector o = eye.clone().add(new Vector(0, oy, 0));
+                    if (b.contains(o) || b.rayTrace(o, dir, 7.0) != null) { real = true; break outer; }
+                }
+            }
+            if (!real) {
+                int b = d.buffer("hitbox", now);
+                if (b >= g.getConfig().getInt("checks.hitbox.buffer", 4))
+                    g.alerts.flag(d, "hitbox", "hit " + v.getName() + " outside their real hitbox " + b + " times in 20 s (grown hitbox)", 1);
+                if (b >= 3 && g.getConfig().getBoolean("checks.hitbox.cancel", true)) cancel = true;
+            }
         }
 
         // ---- through walls
@@ -393,7 +482,7 @@ final class Checks implements Listener {
             if (blocked(a.getWorld(), eye, bestBox)) {
                 if (d.buffer("wallhit", now) >= g.getConfig().getInt("checks.wallhit.buffer", 2))
                     g.alerts.flag(d, "wallhit", "hit " + v.getName() + " through a block", 1);
-                cancel |= g.getConfig().getBoolean("checks.wallhit.cancel", false);
+                cancel |= g.getConfig().getBoolean("checks.wallhit.cancel", true);
             }
         }
 

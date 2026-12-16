@@ -158,4 +158,22 @@ final class PData {
     final ArrayDeque<Long> mViol = new ArrayDeque<>();
     volatile boolean mSurvival;
     long randomLureAt;
+    // 1.3.1 kill aura "post" order (network thread)
+    boolean pFlying, pTeleport, pLegacyPending;
+    long pLastFly;
+    // W-Tap (network thread) and Auto Pot (main thread)
+    long wTick, wAtkTick, wStopTick;
+    int wStopDelay;
+    boolean wArm, wStopArm;
+    final ArrayDeque<Integer> wSamples = new ArrayDeque<>();
+    long potAt, slotAt;
+    float potPrevPitch;
+    boolean potSwapIn, potSwapBack, potSnapDown, potSnapBack;
+    volatile long pProvenUntil;
+    org.bukkit.util.Vector prevDir; // rotation before the latest move
+    double jrVy;
+    long jrAt;
+    final ArrayDeque<Boolean> jrHits = new ArrayDeque<>();
+    org.bukkit.Location safe; // last spot on real ground, for setbacks
+    final ArrayDeque<Long> pViol = new ArrayDeque<>();
 }

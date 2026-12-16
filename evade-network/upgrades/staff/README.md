@@ -1,5 +1,40 @@
 # Staff, anti-cheat and server tools (Evade Network, Dec 15 2026)
 
+## NEW: EvadeAC 1.4.0 (replaces 1.3.0): stops the hit before it lands
+
+**EvadeAC-1.4.0.jar** goes in place of EvadeAC-1.3.0.jar (or 1.0.0 on the live server). Config is kept; on first start it moves the old lenient values to the new ones once (reach margin 0.35 to 0.2, hit blocking on). Source: evadeac-1.4.0-source.zip. Bot test: tests/evadeac-1.4.0-bot-run.txt.
+
+### What the Dec 16 live logs showed (vKahls vs notpacker, KitPvP, 01:30-02:08 UTC)
+- Live runs **1.0.0**, which only alerts. It did see vKahls: Aim (hit without looking) up to vl 12, 11-43 degrees off, plus reach 3.69. Nothing froze him because 1.0.0 has no freeze. 1.1.0 and later would have frozen him at the first alert (02:06:10).
+- **Matrix did act**: it kicked vKahls once (02:04:43, KillAura NPC force field) and notpacker three times (clicks twice, reach once). So its punishments are set up; they're kicks, not bans.
+- **notpacker also cheated**: EvadeAC reach up to 4.64 blocks, Matrix reach 3.4, 21 CPS, click stdDev 0.7.
+- vKahls switched to a **1.8 client** after his first kick. The 1.3.0 kill aura and miss-cooldown checks only covered 1.21 clients, which is why 1.4.0 adds 1.8 coverage.
+- vKahls was op until Jxmp deopped him at 01:44:57 UTC. Ops were never frozen because `evadeac.freeze.exempt` wasn't declared (it defaulted to op). Now fixed.
+- latest.log holds player IPs: it stays out of git and out of this folder.
+
+### Blocked on the spot (before any alert or freeze)
+| What | 1.4.0 |
+|---|---|
+| Reach | Hits past 3.3 blocks are dropped on the first hit. Flags start at 3.2, which was 3.35. Lag-compensated like before |
+| Hit without looking (kill aura, vKahls' cheat) | Dropped at once if 35 degrees or more off, or from the 2nd miss in 20 s |
+| Kill aura packet order | 1.21.2+: the attack comes after that tick's movement packet, which the game can never do, so it's dropped every time. **1.8 clients (new)**: found by packet timing; once proven, further hits are dropped |
+| Grown hitbox (Vape / Drip / Doomsday "HitBoxes") (new) | The look ray misses the real hitbox from both the old and the new aim, but lands on a grown one. 3rd and later in 20 s dropped |
+| Hits through walls | Dropped (was alert only) |
+| Fly / Speed | Setback to last ground, **only when Matrix isn't installed** (Matrix already sets movement back, and two setbacks fight). `setback: true` forces it |
+
+### New alerts
+| Check | What |
+|---|---|
+| Jump Reset (Poseidon JumpReset, velocity modules) | Jumps on the exact tick of 90% of 20 ground hits. Alert only |
+| W-Tap (Poseidon / Vape W-Tap) | Same release timing on 80% of 20 sprint hits. W-tapping by hand is fair, so it's alert only and never blocks |
+| Auto Pot | Swap, look down, throw, look back up and swap back, each inside one tick, twice in 20 s. Freezes like other checks. Fast hand potters need a few ticks per step |
+
+Doomsday, Drip and Vape: there's little public detail on them, and nothing was downloaded or run. They're 1.8-era ghost clients built around reach, velocity, aim assist, clickers, hitboxes, W-tap and auto pot, and everything on that list now has a check. There's no reliable way to spot the client itself from the server; the checks catch what it does.
+
+### Matrix checks.yml (suggestions only; punishments are John's call)
+- Matrix's kicks fired correctly on Dec 16. If you'd rather Matrix never kick (EvadeAC freezes instead), change its `matrix kick ...` commands to `matrix notify ...`.
+- Matrix and EvadeAC both block bad hits now. Leave Matrix's KillAura NPC and HitBox on: they caught both players.
+
 ## NEW: EvadeAC 1.3.0 (replaces 1.2.0): VER 132 (Poseidon client)
 
 **EvadeAC-1.3.0.jar** goes in place of EvadeAC-1.2.0.jar (config kept, new keys added). Source: evadeac-1.3.0-source.zip. Bot test: tests/evadeac-1.3.0-ver132-bot-run.txt.

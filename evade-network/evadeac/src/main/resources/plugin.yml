@@ -1,5 +1,5 @@
 name: EvadeAC
-version: 1.3.0
+version: 1.4.0
 main: com.evaderaid.guard.EvadeGuard
 api-version: '1.21'
 author: Evade Network
@@ -40,6 +40,9 @@ permissions:
     default: op
     children:
       evadeguard.staff: true
+  evadeac.freeze.exempt:
+    description: Never frozen by EvadeAC (alerts still fire). Not given to ops.
+    default: false
   evadeguard.bypass:
     description: Never checked. Give to nobody except for testing
     default: false

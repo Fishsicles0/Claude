@@ -155,6 +155,10 @@ final class Alerts {
             case "triggerbot" -> "Trigger Bot";
             case "aimassist" -> "Aim Assist (lure)";
             case "kbverify" -> "Velocity (ping-timed)";
+            case "hitbox" -> "HitBox (grown hitbox)";
+            case "jumpreset" -> "Jump Reset (velocity)";
+            case "wtap" -> "W-Tap (machine timing)";
+            case "autopot" -> "Auto Pot";
             case "inventorymove" -> "Inventory Move";
             case "autototem" -> "Auto Totem / Armour";
             case "baitore" -> "X-Ray (bait ores)";
@@ -183,6 +187,7 @@ final class Alerts {
             case "fakelag" -> "Fake Lag / Blink";
             case "clientspoof" -> "Client Brand Spoof";
             case "misscooldown" -> "No Miss Cooldown";
+            case "killaura" -> "Kill Aura (packet order)";
             default -> check;
         };
     }

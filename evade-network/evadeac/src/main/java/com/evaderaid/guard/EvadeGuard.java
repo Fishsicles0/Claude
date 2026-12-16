@@ -42,6 +42,7 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
     Freeze freeze;
     Deep deep;
     Kit kit;
+    Pvp pvp;
     Panel panel;
     private MatrixBridge matrix;
     private File waveFile;
@@ -50,14 +51,15 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
 
     private static final List<String> CHECKS = List.of("reach", "aim", "multiaura", "wallhit", "criticals", "clicks", "speed", "fly",
             "groundspoof", "velocity", "timer", "fastbreak", "nuker", "fastplace", "scaffold", "cheststeal", "ghost",
-            "triggerbot", "aimassist", "kbverify", "inventorymove", "autototem", "baitore",
-            "keepsprint", "omnisprint", "noclose", "placewhiledig", "webspeed", "fakelag", "clientspoof", "misscooldown");
+            "triggerbot", "aimassist", "kbverify", "hitbox", "jumpreset", "wtap", "autopot", "inventorymove", "autototem", "baitore",
+            "keepsprint", "omnisprint", "noclose", "placewhiledig", "webspeed", "fakelag", "clientspoof", "misscooldown", "killaura");
 
     @Override
     public void onEnable() {
         migrateFrom012();
         saveDefaultConfig();
         getConfig().options().copyDefaults(true);
+        upgradeConfig();
         saveConfig();
         alerts = new Alerts(this);
         checks = new Checks(this);
@@ -128,6 +130,8 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
             try {
                 kit = new Kit(this);
                 getServer().getPluginManager().registerEvents(kit, this);
+                pvp = new Pvp(this);
+                getServer().getPluginManager().registerEvents(pvp, this);
                 packets = PacketHook.register(this);
                 if (getConfig().getBoolean("ghost.enabled", true)) ghost = Ghost.register(this);
             } catch (Throwable t) {
@@ -230,6 +234,20 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
     int waveSize() {
         var q = waveQueue();
         return q == null ? 0 : q.getKeys(false).size();
+    }
+
+    /**
+     * 1.4.0: old configs keep their old values, so the lenient pre-1.4 defaults are moved to the new ones once
+     * (only where the value is still the old default, so staff changes stay).
+     */
+    private void upgradeConfig() {
+        var c = getConfig();
+        if (c.getInt("config-rev", 0) >= 2) return;
+        if (c.getDouble("checks.reach.margin", 0.2) == 0.35) c.set("checks.reach.margin", 0.2);
+        for (String k : new String[]{"reach", "aim", "wallhit"})
+            if (!c.getBoolean("checks." + k + ".cancel", true)) c.set("checks." + k + ".cancel", true);
+        c.set("config-rev", 2);
+        getLogger().info("Config moved to 1.4.0 defaults: reach margin 0.2, impossible hits are blocked.");
     }
 
     /** True if this check should not run for this player right now. */

@@ -1,0 +1,26 @@
+EvadeAC 1.4.0 bot run, Dec 16 2026 ~02:18-02:36 UTC
+Rig: Paper 1.21.11 offline + packetevents 2.15.1 + OldCombatMechanics + ViaVersion 5.13.0 / ViaBackwards 5.13.0 / ViaRewind 4.2.1 (for 1.8.9 bots).
+Script: tests/evadeac-1.4.0-bot-tests.js (node ac14.js <scenario>). Each cheat bot runs next to a legit bot doing the same thing fairly.
+"landed" = hurt animations the attacker saw on its target (a blocked hit shows none).
+
+post (1.21.11)   PostBot  (rotate, move packet, THEN attack)  40 attacks -> 0 landed, Kill Aura (packet order) vl 2,3,4
+                 LegitHit (attack, then move)                  40 attacks -> 40 landed, no flags
+post18 (1.8.9)   PostBot8 (attack right after flying)          40 attacks -> 2-3 landed, Kill Aura (packet order) vl 2-4
+                 LegitHit8                                     40 attacks -> 40 landed, no flags (3 runs)
+reach            ReachBot (target 4.25 blocks away)            40 attacks -> 0 landed (dropped past 3.3)
+                 FairHit  (2.9 blocks)                         40 -> 40, no flags
+aim              NoLookBot (looking 90 deg away)               40 -> 1 landed, Aim vl 3-6
+                 FairHit                                       40 -> 40, no flags
+hitbox           HitBoxBot (aims just outside the real box)    39 -> 4 landed, HitBox (grown hitbox) vl 2-5
+                 FairHit                                       40 -> 40, no flags
+jumpreset        JumpReset (jumps the tick it is hit)          32 hits -> Jump Reset flag (alert only)
+                 NoJump                                        32 hits -> clean
+wtap             WTapBot (sprint off 1 tick after each hit)    38 of 38 samples identical -> W-Tap flag (alert only, no freeze)
+                 HandTap (60% of hits, 1-3 tick delay, 2-5 ticks off) -> clean
+autopot          AutoPotBot (swap, look down, throw, look up, swap back in 1 tick each) -> Auto Pot flag after 2 throws
+                 HandPot (3-4 ticks per step)                  6 throws -> score 0, clean
+regression       t11.js aim: HandAim (legit, strafing target) no Aim/HitBox flags; AimBot still pulled by the lure.
+                 Both trip No Miss Cooldown because the mineflayer bots swing at the air every 3 ticks (expected, same as 1.3.0).
+Bot artefacts (not EvadeAC issues): mineflayer 1.21 bots trip Client Brand Spoof; mineflayer ignores knockback so victims trip Velocity
+(victims were exempted for the run); mineflayer 1.8.9 bots send wrong rotations, so 1.8 tests keep a fixed aim.
+Config upgrade on start: "Config moved to 1.4.0 defaults: reach margin 0.2, impossible hits are blocked." (old 0.35 margin replaced, cancel turned on)

@@ -1,12 +1,12 @@
-# EvadeGuard 1.0.0: Evade Network's own anti-cheat.
-# It only WATCHES and tells staff. It never pulls players back, never changes knockback and never bans by itself,
-# so it can't fight Matrix. Staff decide every punishment (LibertyBans).
+# EvadeAC 1.4.0 (EvadeGuard engine): Evade Network's own anti-cheat.
+# It blocks the impossible action on the spot (a too-far hit, a hit it wasn't looking at, a kill aura hit), freezes
+# for 5 s and tells staff. It never changes knockback and never bans by itself. Staff decide every punishment (LibertyBans).
 #
 # Every check has:
 #   enabled  - on/off
 #   alert-vl - violation level at which staff get an alert
 #   decay    - violation level taken off every minute with no new flags
-#   cancel   - (only some checks) cancel the one action that was impossible (a hit, a block break). Off by default.
+#   cancel   - (only some checks) cancel the one action that was impossible (a hit, a block break). On for combat checks since 1.4.0.
 
 # Who gets alerts: players with evadeguard.staff (or evadehcf.admin). Staff can turn them off with /guard alerts.
 alerts:
@@ -37,19 +37,23 @@ checks:
   reach:
     enabled: true
     # extra blocks allowed on top of the player's real attack range (3.0 in 1.8 mode), for lag and hitbox rounding
-    margin: 0.35
+    margin: 0.2
     # flags needed inside 20 seconds before it counts (one long hit can be a lag spike)
     buffer: 2
     alert-vl: 3
     decay: 1
-    cancel: false
+    cancel: true
+    # hits further than range + cancel-margin are dropped on the spot (first hit, no flag needed)
+    cancel-margin: 0.3
   aim:
     # hits on someone the player wasn't looking at at all (non-rotating kill aura)
     enabled: true
     buffer: 3
     alert-vl: 3
     decay: 1
-    cancel: false
+    cancel: true
+    # a hit this many degrees off their aim is dropped at once; narrower misses once they repeat
+    cancel-angle: 35
   multiaura:
     # hitting 3+ different players inside 0.3 s (1.8 has no sweeping, so that's not possible by hand).
     # 1.0.0: 0.5 s -> 0.3 s after the 40-bot crowd fight test (crowded FFA piles switch targets fast)
@@ -63,7 +67,7 @@ checks:
     buffer: 2
     alert-vl: 3
     decay: 1
-    cancel: false
+    cancel: true
   criticals:
     # a critical hit while the player never left the ground
     enabled: true
@@ -84,12 +88,16 @@ checks:
     tolerance: 1.25
     alert-vl: 5
     decay: 2
+    # put them back on the ground they last stood on. auto = only when Matrix is not installed (Matrix already does it)
+    setback: auto
   fly:
     enabled: true
     # move updates in the air without falling at all
     hover-moves: 20
     alert-vl: 4
     decay: 2
+    # put them back on the ground they last stood on. auto = only when Matrix is not installed (Matrix already does it)
+    setback: auto
   groundspoof:
     # the client says "on the ground" with nothing under it (NoFall)
     enabled: true
@@ -251,6 +259,52 @@ checks:
     max-ping: 180
     freeze: false
     alert-vl: 1
+    decay: 1
+  killaura:
+    # 1.4.0: an attack that comes after the movement packet in the same client tick. Normal clients always attack
+    # first; rotate-then-hit kill auras attack after. 1.21.2+ clients by tick order, 1.8 clients by packet timing.
+    enabled: true
+    buffer: 3
+    alert-vl: 2
+    decay: 1
+    # drop the hit itself (1.21.2+ clients; the game can never send this order)
+    cancel: true
+  hitbox:
+    # 1.4.0 (Vape / Drip / Doomsday "HitBoxes"): the look ray misses the real hitbox, from the old and the new aim,
+    # but lands inside a slightly grown one. Repeats only; the 3rd one in 20 s and later are dropped.
+    enabled: true
+    # extra size allowed on top of the 1.8 hitbox border, for rounding
+    allowance: 0.1
+    buffer: 4
+    alert-vl: 2
+    decay: 1
+    cancel: true
+  jumpreset:
+    # 1.4.0 (Poseidon JumpReset, velocity modules): jumping on the exact tick of nearly every ground hit cuts knockback.
+    # Good players land it about half the time, so only 90% of 20 hits counts. Alert only, never a freeze.
+    enabled: true
+    sample: 20
+    ratio: 0.9
+    alert-vl: 1
+    decay: 1
+    freeze: false
+  wtap:
+    # 1.4.0 (Poseidon / Vape / Drip W-Tap): lets go of W with the exact same timing after nearly every sprint hit.
+    # W-tapping by hand is fair, so this is alert only and never blocks anything. 1.8 and 1.21.2+ clients.
+    enabled: true
+    sample: 20
+    ratio: 0.8
+    alert-vl: 1
+    decay: 1
+    freeze: false
+  autopot:
+    # 1.4.0 (Vape / Drip / Doomsday Auto Pot): swap to the potion, look down, throw, look back up and swap back,
+    # each step inside one tick (step-ms). steps = how many of those 4 must be that fast. Fast hand potters need longer.
+    enabled: true
+    step-ms: 110
+    steps: 4
+    buffer: 2
+    alert-vl: 2
     decay: 1
   misscooldown:
     # 1.3.0 (VER 132 / Poseidon): after a swing at the air a 1.21 client can't swing, hit or break for 10 ticks.

@@ -66,6 +66,8 @@ final class Kit implements Listener {
     void receive(PacketReceiveEvent e, PData d, long now) {
         var t = e.getPacketType();
         missCooldown(e, d, t);
+        postOrder(e, d, t, now);
+        if (g.pvp != null) g.pvp.receive(e, d, t);
         if (t == PacketType.Play.Client.ENTITY_ACTION) {
             var a = new WrapperPlayClientEntityAction(e).getAction();
             if (a == WrapperPlayClientEntityAction.Action.START_SPRINTING) d.kSprint = true;
@@ -171,6 +173,67 @@ final class Kit implements Listener {
             }
             // a swing on its own, with nothing being broken = a swing at the air
             if (swing && !attack && !use && !dig && !d.kDig && tick - d.mDigTick > 10) d.mMissTick = tick;
+        }
+    }
+
+    /**
+     * 1.3.1 kill aura order: a normal 1.21 client reads mouse clicks at the start of its tick, so its attack packet
+     * always comes BEFORE that tick's movement packet. Kill auras rotate to the target in the movement packet and
+     * attack after it ("post"), so the attack lands after the movement packet in the same client tick.
+     */
+    private void postOrder(PacketReceiveEvent e, PData d, com.github.retrooper.packetevents.protocol.packettype.PacketTypeCommon t, long now) {
+        var v = e.getUser().getClientVersion();
+        boolean legacy = v != null && v.isOlderThan(com.github.retrooper.packetevents.protocol.player.ClientVersion.V_1_9);
+        if (WrapperPlayClientPlayerFlying.isFlying(t)) {
+            d.pFlying = true;
+            if (legacy) {
+                // 1.8 clients send a movement packet every tick. An attack that came right after the last one,
+                // followed by a normal tick gap, was sent after that tick's movement: a kill aura rotating first.
+                if (d.pLegacyPending) {
+                    d.pLegacyPending = false;
+                    if (now - d.pLastFly > 40_000_000L && g.packetCheck(d, "killaura")) postViolation(d, "1.8 client");
+                }
+                d.pLastFly = now;
+            }
+        } else if (t == PacketType.Play.Client.TELEPORT_CONFIRM || t == PacketType.Play.Client.VEHICLE_MOVE) {
+            d.pTeleport = true;
+            d.pLegacyPending = false;
+        } else if (t == PacketType.Play.Client.CLIENT_TICK_END) {
+            d.pFlying = false;
+            d.pTeleport = false;
+        } else if (t == PacketType.Play.Client.ATTACK || (t == PacketType.Play.Client.INTERACT_ENTITY
+                && new WrapperPlayClientInteractEntity(e).getAction() == WrapperPlayClientInteractEntity.InteractAction.ATTACK)) {
+            if (d.bedrock || d.inVehicle) return;
+            if (legacy) {
+                if (now - d.pLastFly < 10_000_000L) {
+                    d.pLegacyPending = true;
+                    // once the pattern is proven (2+ in 30 s), the next post-movement hits are dropped as they come
+                    int seen;
+                    synchronized (d.pViol) { seen = d.pViol.size(); }
+                    if ((seen >= 2 || System.currentTimeMillis() < d.pProvenUntil) && c("killaura").getBoolean("cancel", true) && g.packetCheck(d, "killaura")) e.setCancelled(true);
+                }
+                return;
+            }
+            if (!d.pFlying || d.pTeleport) return;
+            if (v == null || !v.isNewerThanOrEquals(com.github.retrooper.packetevents.protocol.player.ClientVersion.V_1_21_2) || !g.packetCheck(d, "killaura")) return;
+            // the game can never send this order, so the hit itself is dropped before it lands
+            if (c("killaura").getBoolean("cancel", true)) e.setCancelled(true);
+            postViolation(d, "hit blocked");
+        }
+    }
+
+    private void postViolation(PData d, String how) {
+        long wall = System.currentTimeMillis();
+        synchronized (d.pViol) {
+            d.pViol.addLast(wall);
+            while (!d.pViol.isEmpty() && wall - d.pViol.peekFirst() > 30_000) d.pViol.pollFirst();
+            if (d.pViol.size() >= c("killaura").getInt("buffer", 3)) {
+                int n = d.pViol.size();
+                d.pViol.clear();
+                d.pProvenUntil = wall + 60_000;
+                flagLater(d, "killaura", "attacked after its own movement packet in the same tick, " + n
+                        + " times in 30 s (" + how + "; the game always attacks first, kill auras rotate then hit)");
+            }
         }
     }
 
