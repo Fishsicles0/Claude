@@ -49,7 +49,7 @@ public final class EvadeHCF extends JavaPlugin implements Listener {
     HoldOutpost netherOutpost;
     FarmBoost farmBoost;
     int spawnRadius, warzoneRadius, borderRadius, roster, online, minSide, maxSide, maxClaims, buffer, claimMax;
-    double dtrCap, dtrLoss, dtrRegen, dtrBase, dtrPer;
+    double dtrCap, dtrLoss, dtrRegen, dtrBase, dtrPer, dtrPerMember;
     int gappleSec, godAppleSec;
     Set<Material> banned = EnumSet.noneOf(Material.class);
     final Map<UUID, Long> gapple = new HashMap<>(), godApple = new HashMap<>();
@@ -426,6 +426,7 @@ public final class EvadeHCF extends JavaPlugin implements Listener {
         dtrBase = c.getDouble("dtr.solo", 1.01);
         graceHours = c.getInt("dtr.new-team-grace-hours", 12);
         dtrPer = c.getDouble("dtr.per-extra-member", 0.9);
+        dtrPerMember = c.getDouble("dtr.per-member", 0); // John 16 Dec: solo = dtr.solo, 2+ members = per-member x members
         dtrLoss = c.getDouble("dtr.death-loss", 1.0);
         dtrRegen = c.getDouble("dtr.regen-amount", 0.1);
         regenFreezeMs = c.getLong("dtr.freeze-minutes", 30) * 60_000L;
@@ -482,7 +483,9 @@ public final class EvadeHCF extends JavaPlugin implements Listener {
     }
 
     double maxDtr(Team t) {
-        return Math.min(dtrCap, dtrBase + dtrPer * Math.max(0, t.members.size() - 1));
+        int n = t.members.size();
+        if (dtrPerMember > 0) return Math.min(dtrCap, n <= 1 ? dtrBase : dtrPerMember * n);
+        return Math.min(dtrCap, dtrBase + dtrPer * Math.max(0, n - 1));
     }
 
     World world() {

@@ -336,7 +336,7 @@ final class Guide implements Listener {
                 "&7Must be outside the warzone (&f" + hcf.warzoneRadius + "&7 blocks)",
                 "&7and &f" + hcf.buffer + "&7 blocks from other land and roads.",
                 "",
-                "&fDTR &7(deaths till raidable): &f" + EvadeHCF.dtr(hcf.dtrBase) + "&7 solo, &f+" + EvadeHCF.dtr(hcf.dtrPer) + "&7 per member.",
+                "&fDTR &7(deaths till raidable): &f" + EvadeHCF.dtr(hcf.dtrBase) + "&7 solo, " + (hcf.dtrPerMember > 0 ? "&f" + EvadeHCF.dtr(hcf.dtrPerMember) + "&7 per member for 2+ (max &f" + EvadeHCF.dtr(hcf.dtrCap) + "&7)." : "&f+" + EvadeHCF.dtr(hcf.dtrPer) + "&7 per extra member."),
                 "&7Each death costs &f" + EvadeHCF.dtr(hcf.dtrLoss) + "&7 and freezes regen.",
                 "&7New teams lose no DTR for &f" + hcf.graceHours + "h&7.",
                 "&7At &c0 DTR&7 your team is &craidable&7:",

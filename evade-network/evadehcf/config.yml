@@ -11,10 +11,11 @@ team:
   online: 5
 
 dtr:
-  solo: 1.01
-  per-extra-member: 0.9    # 5-man team = 4.61
+  solo: 5.0                # John 16 Dec: a 1-person faction gets 5 DTR
+  per-member: 2.0          # 2+ members: 2 DTR each (2-man = 4, 5-man = 10); 0 = use per-extra-member
+  per-extra-member: 2.0    # only used when per-member is 0
   new-team-grace-hours: 12 # new teams lose no DTR on deaths for this long
-  max: 5.5
+  max: 10.0
   death-loss: 1.0
   freeze-minutes: 40       # no regen for this long after a death
   regen-amount: 0.1
