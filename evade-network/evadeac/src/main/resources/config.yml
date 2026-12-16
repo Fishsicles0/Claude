@@ -316,7 +316,7 @@ checks:
     buffer: 3
     alert-vl: 1
     decay: 1
-    cancel: true
+    cancel: false
   misscooldown:
     # 1.3.0 (VER 132 / Poseidon): after a swing at the air a 1.21 client can't swing, hit or break for 10 ticks.
     # Auto clickers that click in the air skip that. Counted in the client's own ticks; 1.21.2-1.21.11 clients only.

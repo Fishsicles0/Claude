@@ -229,7 +229,7 @@ final class Kit implements Listener {
             // packet and then a hit in the same tick = Super Knockback / packet W-tap (extra knockback on every hit).
             // Native 1.21.11 clients only (translated clients can be reordered by ViaVersion).
             if (d.pSprintPkt && d.nativeClient && !d.pTeleport && g.packetCheck(d, "superkb")) {
-                if (c("superkb").getBoolean("cancel", true)) e.setCancelled(true);
+                if (c("superkb").getBoolean("cancel", false)) e.setCancelled(true);
                 long wall = System.currentTimeMillis();
                 synchronized (d.sViol) {
                     d.sViol.addLast(wall);

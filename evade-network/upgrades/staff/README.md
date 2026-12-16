@@ -1,6 +1,10 @@
 # Staff, anti-cheat and server tools (Evade Network, Dec 15 2026)
 
-## NEW: EvadeAC 1.4.3 (replaces 1.4.2): Super Knockback, Bedrock-safe, every-cheat review
+## NEW: EvadeAC 1.4.4 (same as 1.4.3 with a safer default)
+
+New checks now ship with `cancel: false`, so an upgrade never turns hit blocking on by itself. In 1.4.3, Super KB shipped with cancel true; the live server already set it to false by hand. Installing 1.4.4 is optional; live behaves the same.
+
+## EvadeAC 1.4.3 (replaces 1.4.2): Super Knockback, Bedrock-safe, every-cheat review
 
 **EvadeAC-1.4.3.jar** replaces EvadeAC-1.4.2.jar. The config is upgraded once on boot (config-rev 4), and the live alert-only settings stay as they are. The full review of every Java and Bedrock cheat is in the Claude Doc "EvadeAC: every known cheat vs Evade Network".
 - **Super Knockback (new):** a sprint packet sent before the hit in the same client tick, which the game never does (it sends sprint changes after the hit). The hit is dropped when cancels are on. Native 1.21.11 clients only. Bot test: all 39 Super KB hits blocked; a fair bot with the same hits got no Super KB alert.
