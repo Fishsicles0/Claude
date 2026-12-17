@@ -81,6 +81,37 @@ public final class FasterCraftTest {
         int[] mid = ctx.computeOnClient(c -> new int[]{EvadeClient.modules.get(FasterCraft.class).running() ? 1 : 0,
                 c.player.getInventory().countItem(Items.EMERALD_BLOCK)});
         check(mid[0] == 0 && mid[1] > 0 && mid[1] < 192, "Faster Craft: closing the crafting table stops it part way (" + mid[1] + " blocks, started " + started + ", " + gridState + ")");
+        // Craft Item picked in settings + a full inventory: 64 emerald blocks -> 576 emeralds, what doesn't fit is dropped
+        server.runCommand("clear @a");
+        server.runCommand("kill @e[type=item]");
+        server.runCommand("give @a minecraft:emerald_block 64");
+        server.runCommand("give @a minecraft:dirt " + (35 * 64));
+        ctx.waitTicks(5);
+        ctx.runOnClient(c -> c.gameMode.useItemOn(c.player, net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.phys.BlockHitResult(
+                new net.minecraft.world.phys.Vec3(2600.5, -59.5, 2601.5), net.minecraft.core.Direction.UP, new net.minecraft.core.BlockPos(2600, -60, 2601), false)));
+        ctx.waitTicks(10);
+        ctx.runOnClient(c -> {
+            var m = EvadeClient.modules.get(FasterCraft.class);
+            m.craftItem.set("minecraft:emerald");
+            FasterCraft.forgetPlacedForTest();
+            m.toggleRun();
+        });
+        ctx.waitTicks(2);
+        check(ctx.computeOnClient(c -> EvadeClient.modules.get(FasterCraft.class).running()), "Faster Craft: with Craft Item set, Craft All starts on an empty grid");
+        int t2 = 0;
+        while (t2 < 400 && ctx.computeOnClient(c -> EvadeClient.modules.get(FasterCraft.class).running())) { ctx.waitTicks(5); t2 += 5; }
+        ctx.waitTicks(20);
+        int[] full = ctx.computeOnClient(c -> {
+            int onGround = 0;
+            for (var e : c.level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, c.player.getBoundingBox().inflate(12)))
+                if (e.getItem().is(Items.EMERALD)) onGround += e.getItem().getCount();
+            return new int[]{c.player.getInventory().countItem(Items.EMERALD), onGround, c.player.getInventory().countItem(Items.EMERALD_BLOCK)};
+        });
+        check(full[2] == 0 && full[0] + full[1] == 576 && full[1] > 0,
+                "Faster Craft: inventory full, it keeps crafting and drops the rest (" + full[0] + " kept, " + full[1] + " dropped, " + full[2] + " blocks left)");
+        ctx.takeScreenshot("fastercraft-dropped");
+        ctx.runOnClient(c -> { EvadeClient.modules.get(FasterCraft.class).craftItem.set(""); c.player.closeContainer(); });
+        server.runCommand("kill @e[type=item]");
         check(ctx.computeOnClient(c -> net.evadeclient.util.Guard.CAUGHT.stream().noneMatch(w -> w.startsWith("Faster Craft"))),
                 "Faster Craft: nothing threw (" + ctx.computeOnClient(c -> net.evadeclient.util.Guard.CAUGHT.toString()) + ")");
         server.runCommand("clear @a");

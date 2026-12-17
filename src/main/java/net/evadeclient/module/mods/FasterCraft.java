@@ -32,6 +32,11 @@ import net.minecraft.world.item.crafting.display.SlotDisplayContext;
 public class FasterCraft extends Module {
     public final NumberSetting speed = add(new NumberSetting("Speed", 10, 2, 20, 1)
             .describe("Clicks a second while crafting (one fill of the grid or one take of the result is one click). 10 crafts about 5 full grids a second."));
+    public final net.evadeclient.setting.ItemListSetting craftItem = add(new net.evadeclient.setting.ItemListSetting("Craft Item", "",
+            "Pick an item, or leave empty to use the grid", true)
+            .describe("Pick what Craft All makes (like Block of Emerald): press Craft All in a crafting table and it crafts that, no need to fill the grid. Empty: whatever is in the grid or last clicked in the recipe book."));
+    public final net.evadeclient.setting.BooleanSetting dropWhenFull = add(new net.evadeclient.setting.BooleanSetting("Drop When Full", true)
+            .describe("Keep crafting when your inventory is full: what doesn't fit is dropped at your feet (the same as Ctrl+Q on the result). Off: stops when full."));
     public final KeySetting craftKey = add(new KeySetting("Craft All Key", Keys.NONE)
             .describe("Press in a crafting screen to Craft All (or Stop), the same as the button."));
 
@@ -47,7 +52,7 @@ public class FasterCraft extends Module {
     private ItemStack product = ItemStack.EMPTY;
     private int menuId;
     private int wait, waited;
-    private int startCount, rounds;
+    private int startCount, rounds, dropped;
     private Button button;
 
     public FasterCraft() {
@@ -128,7 +133,16 @@ public class FasterCraft extends Module {
         LocalPlayer p = mc.player;
         if (p == null || mc.gameMode == null || !(p.containerMenu instanceof AbstractCraftingMenu menu)) return;
         ItemStack inGrid = menu.getResultSlot().getItem();
-        RecipeDisplayId id = pick(p, menu, inGrid);
+        var chosen = craftItem.items();
+        RecipeDisplayId id;
+        if (!chosen.isEmpty()) {
+            id = recipeFor(p, menu, chosen.get(0));
+            if (id == null) {
+                Notifications.push(getName(), "No recipe for " + new ItemStack(chosen.get(0)).getHoverName().getString() + " in your recipe book.", false);
+                return;
+            }
+            if (!inGrid.isEmpty() && !inGrid.is(chosen.get(0))) inGrid = ItemStack.EMPTY;   // the fill swaps the grid out
+        } else id = pick(p, menu, inGrid);
         if (id == null) {
             Notifications.push(getName(), inGrid.isEmpty()
                     ? "Put one recipe in the grid first, or click it in the recipe book."
@@ -141,6 +155,7 @@ public class FasterCraft extends Module {
         if (!fitsGrid(entry(p, id), menu)) { Notifications.push(getName(), "That recipe needs a crafting table.", false); return; }
         menuId = menu.containerId;
         startCount = count(p.getInventory(), product);
+        dropped = 0;
         rounds = 0;
         running = true;
         if (button != null) button.setMessage(Component.literal("Stop"));
@@ -176,7 +191,12 @@ public class FasterCraft extends Module {
             }
             case TAKE -> {
                 if (result.isEmpty()) { step = Step.FILL; return; }
-                click(menu.getResultSlot().index);
+                if (!hasRoom(p.getInventory(), result)) {
+                    if (!dropWhenFull.get()) { finish("Inventory full"); return; }
+                    // Ctrl+Q on the result: crafts every set left in the grid and drops them
+                    dropped += sets(menu) * result.getCount();
+                    click(menu.getResultSlot().index, 1, true);
+                } else click(menu.getResultSlot().index, 0, false);
                 rounds++;
                 step = Step.WAIT_TAKE;
                 waited = 0;
@@ -185,17 +205,19 @@ public class FasterCraft extends Module {
             case WAIT_TAKE -> {
                 // the server crafts every set in the grid into the inventory; an empty grid means it all fit
                 if (result.isEmpty() && gridEmpty(menu)) { step = Step.FILL; return; }
+                // part of it fit and the inventory is now full: take the rest again (dropping it when allowed)
+                if (waited >= 2 && !result.isEmpty() && !hasRoom(p.getInventory(), result)) { step = Step.TAKE; return; }
                 if (++waited > 20) finish("Inventory full");
             }
         }
     }
 
-    private void click(int slot) {
+    private void click(int slot, int button, boolean drop) {
         LocalPlayer p = mc.player;
         //#if MC26
-        //$$ mc.gameMode.handleContainerInput(menuId, slot, 0, net.minecraft.world.inventory.ContainerInput.QUICK_MOVE, p);
+        //$$ mc.gameMode.handleContainerInput(menuId, slot, button, drop ? net.minecraft.world.inventory.ContainerInput.THROW : net.minecraft.world.inventory.ContainerInput.QUICK_MOVE, p);
         //#else
-        mc.gameMode.handleInventoryMouseClick(menuId, slot, 0, net.minecraft.world.inventory.ClickType.QUICK_MOVE, p);
+        mc.gameMode.handleInventoryMouseClick(menuId, slot, button, drop ? net.minecraft.world.inventory.ClickType.THROW : net.minecraft.world.inventory.ClickType.QUICK_MOVE, p);
         //#endif
     }
 
@@ -205,10 +227,12 @@ public class FasterCraft extends Module {
         if (button != null) button.setMessage(Component.literal("Craft All"));
         LocalPlayer p = mc.player;
         int made = p == null ? 0 : Math.max(0, count(p.getInventory(), product) - startCount);
-        if (made > 0 || why != null) {
+        if (made > 0 || dropped > 0 || why != null) {
             String what = product.getHoverName().getString();
-            String text = made > 0 ? "Crafted " + made + " × " + what + (why == null ? "" : ". " + why) : why;
-            Notifications.push(getName(), text, made > 0);
+            String text = made + dropped > 0 ? (dropped > 0
+                    ? "Crafted " + what + ": " + made + " in your inventory, the rest dropped at your feet (inventory full)"
+                    : "Crafted " + made + " × " + what) + (why == null ? "" : ". " + why) : why;
+            Notifications.push(getName(), text, made + dropped > 0);
         }
     }
 
@@ -268,6 +292,38 @@ public class FasterCraft extends Module {
         p.getInventory().fillStackedContents(st);
         menu.fillCraftSlotsStackedContents(st);
         return e.canCraft(st);
+    }
+
+    /** The recipe-book recipe that makes {@code item} and fits this grid, craftable ones first. */
+    private static RecipeDisplayId recipeFor(LocalPlayer p, AbstractCraftingMenu menu, net.minecraft.world.item.Item item) {
+        var ctx = SlotDisplayContext.fromLevel(p.level());
+        RecipeDisplayId fallback = null;
+        for (RecipeCollection c : p.getRecipeBook().getCollections())
+            for (RecipeDisplayEntry e : c.getRecipes()) {
+                boolean makes = false;
+                for (ItemStack s : e.resultItems(ctx)) if (s.is(item)) { makes = true; break; }
+                if (!makes || !fitsGrid(e, menu)) continue;
+                if (canCraft(p, menu, e.id())) return e.id();
+                if (fallback == null) fallback = e.id();
+            }
+        return fallback;
+    }
+
+    /** Whether one more {@code stack} fits in the inventory (a free slot or a matching stack with room). */
+    static boolean hasRoom(Inventory inv, ItemStack stack) {
+        for (int i = 0; i < Inventory.INVENTORY_SIZE; i++) {
+            ItemStack s = inv.getItem(i);
+            if (s.isEmpty()) return true;
+            if (ItemStack.isSameItemSameComponents(s, stack) && s.getCount() + stack.getCount() <= s.getMaxStackSize()) return true;
+        }
+        return false;
+    }
+
+    /** How many sets the grid holds now (the smallest stack among filled slots). */
+    private static int sets(AbstractCraftingMenu menu) {
+        int n = Integer.MAX_VALUE;
+        for (var s : menu.getInputGridSlots()) if (!s.getItem().isEmpty()) n = Math.min(n, s.getItem().getCount());
+        return n == Integer.MAX_VALUE ? 0 : n;
     }
 
     private static boolean gridEmpty(AbstractCraftingMenu menu) {
