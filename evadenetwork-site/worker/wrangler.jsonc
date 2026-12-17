@@ -1,0 +1,6 @@
+{
+  "name": "evade-network-site",
+  "main": "worker.js",
+  "compatibility_date": "2025-06-01",
+  "routes": [ { "pattern": "evadenetwork.com", "custom_domain": true }, { "pattern": "www.evadenetwork.com", "custom_domain": true } ]
+}

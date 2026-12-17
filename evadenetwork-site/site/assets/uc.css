@@ -1,0 +1,69 @@
+/* Store "under construction" page, built on the main site look (soon.css). Variants: html[data-v="1|2|3"]. */
+h1{font-size:min(9.4vw,64px)}
+@media (min-width:700px) and (max-height:980px){h1{font-size:60px}}
+.arr{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;transition:transform .25s var(--spring)}
+.btn:hover .arr{transform:translateX(-4px)}
+.build{display:none}
+/* footer: links on the left, Christmas switch on the right */
+.ucf{padding:16px 20px 22px}
+.ucf-row{display:flex;align-items:center;justify-content:space-between;gap:14px;max-width:1100px;margin:0 auto 14px;flex-wrap:wrap}
+.soc{display:flex;align-items:center;gap:10px}
+.soc a,.ip{display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 12px;border-radius:10px;border:1px solid rgba(255,255,255,.09);background:rgba(255,255,255,.03);color:#eadfe1;font:600 12.5px var(--f);cursor:pointer;transition:background .2s,border-color .2s,color .2s}
+.soc a{width:38px;padding:0;justify-content:center}.soc a:hover,.ip:hover{border-color:rgba(255,74,87,.55);background:rgba(225,29,46,.12);color:#fff}
+.soc svg{width:18px;height:18px}.ip svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+.xm{display:inline-flex;align-items:center;gap:10px;font:600 13px var(--f);color:#eadfe1;cursor:pointer;user-select:none}
+.xm>svg{width:18px;height:18px;fill:none;stroke:#cfe6ff;stroke-width:1.6;stroke-linecap:round}
+.xm input{position:absolute;opacity:0;width:1px;height:1px}
+.xm i{position:relative;width:44px;height:24px;border-radius:99px;background:#2a2224;border:1px solid rgba(255,255,255,.14);transition:background .25s}
+.xm i::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#bdb1b3;transition:transform .3s var(--spring),background .25s}
+.xm input:checked+i{background:linear-gradient(180deg,#f23a45,#b5111c);border-color:#ff7880}
+.xm input:checked+i::after{transform:translateX(20px);background:#fff}
+.xm input:focus-visible+i{outline:2px solid #fff;outline-offset:2px}
+.xm em{font:700 10.5px var(--f);letter-spacing:.14em;text-transform:uppercase;font-style:normal;width:24px}
+.xm .on{color:#ff6a77}.xm .off{display:none;color:#8c7b7f}
+.no-xmas .xm .on{display:none}.no-xmas .xm .off{display:inline}
+@media (max-width:480px){.ucf-row{justify-content:center}.ip span{font-size:12px}}
+/* snow */
+.snow{position:fixed;inset:0;width:100%;height:100%;z-index:6;pointer-events:none;transition:opacity .8s ease}
+.no-xmas .snow{opacity:0}
+.drift{display:none}
+.toast{position:fixed;left:50%;bottom:24px;z-index:20;translate:-50% 220%;opacity:0;padding:10px 16px;border-radius:12px;background:#fff;color:#111;font:700 13px var(--f);box-shadow:0 10px 30px rgba(0,0,0,.5);transition:translate .35s var(--spring)}
+.toast.show{translate:-50% 0;opacity:1}.toast{transition:translate .35s var(--spring),opacity .2s}
+
+/* ---------- 2: Frost. Cold night over the castle, frosted panel, snow piling up ---------- */
+[data-v="2"] .bg{filter:saturate(.55) brightness(.85) hue-rotate(185deg)}
+[data-v="2"] .no-xmas .bg,.no-xmas[data-v="2"] .bg{filter:none}
+[data-v="2"] .vig{background:radial-gradient(ellipse 70% 60% at 50% 45%,rgba(8,12,20,.2),rgba(8,10,16,.6) 70%,rgba(8,8,12,.85)),linear-gradient(180deg,rgba(8,10,16,.4),transparent 25%,transparent 70%,var(--bg))}
+[data-v="2"] .center{padding:34px 22px 30px;max-width:620px;border-radius:26px;background:linear-gradient(180deg,rgba(20,22,30,.55),rgba(12,10,14,.6));border:1px solid rgba(220,235,255,.14);backdrop-filter:blur(10px) saturate(1.2);-webkit-backdrop-filter:blur(10px) saturate(1.2);box-shadow:0 30px 80px -20px rgba(0,0,0,.8),inset 0 1px 0 rgba(255,255,255,.08)}
+[data-v="2"] .center::before{content:"";position:absolute;left:14px;right:14px;top:-12px;height:24px;background:radial-gradient(circle at 50% 100%,#fff 0 11px,transparent 12px) 0 0/26px 24px repeat-x,radial-gradient(circle at 50% 100%,#eef4fd 0 8px,transparent 9px) 13px 4px/26px 20px repeat-x,linear-gradient(#fff,#e6eefa) 0 100%/100% 9px no-repeat;border-radius:0 0 12px 12px;filter:drop-shadow(0 3px 4px rgba(0,0,0,.35));transition:opacity .6s}
+[data-v="2"].no-xmas .center::before{opacity:0}
+[data-v="2"] .l1{background:linear-gradient(180deg,#fff 30%,#dbe8f7 65%,#9fb6cf);-webkit-background-clip:text;background-clip:text}
+[data-v="2"] .sub{color:#cfe2f7;gap:10px;letter-spacing:.12em;white-space:nowrap;font-size:min(3.2vw,15px)}[data-v="2"] .sub i{background:#bfe0ff;box-shadow:0 0 8px #bfe0ff}
+[data-v="2"] .lore{color:rgba(210,230,255,.07)}
+[data-v="2"] .drift{display:block;position:fixed;left:0;right:0;bottom:0;height:40px;z-index:5;pointer-events:none;background:radial-gradient(ellipse 50% 100% at 50% 100%,#f4f8ff 96%,transparent) 0 100%/120px 34px repeat-x,radial-gradient(ellipse 50% 100% at 50% 100%,#e8f0fb 96%,transparent) 60px 100%/150px 26px repeat-x,linear-gradient(#eef4fd,#f4f8ff) 0 100%/100% 12px no-repeat;filter:drop-shadow(0 -2px 6px rgba(180,210,255,.35));transition:opacity .8s,transform .8s}
+[data-v="2"] .ucf{padding-bottom:58px}
+[data-v="2"].no-xmas .drift{opacity:0;transform:translateY(20px)}
+@media (max-width:480px){[data-v="2"] .center{padding:28px 14px 24px;border-radius:22px}}
+
+/* ---------- 3: Work zone. Caution tape across the page, a build bar that keeps working ---------- */
+[data-v="3"] .stage::before,[data-v="3"] .stage::after{content:"STORE UNDER CONSTRUCTION \2022  NEVER PAY-TO-WIN \2022  STORE UNDER CONSTRUCTION \2022  NEVER PAY-TO-WIN \2022  STORE UNDER CONSTRUCTION \2022  NEVER PAY-TO-WIN \2022  STORE UNDER CONSTRUCTION \2022  NEVER PAY-TO-WIN \2022 ";position:absolute;left:-10%;width:120%;z-index:2;padding:9px 0;white-space:nowrap;overflow:hidden;font:italic 900 13px/1 var(--f);letter-spacing:.22em;color:#0b0708;background:repeating-linear-gradient(-45deg,#e11d2e 0 22px,#ff4a57 22px 44px);box-shadow:0 8px 24px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.35),inset 0 -1px 0 rgba(0,0,0,.3);text-indent:0;animation:tape 26s linear infinite}
+[data-v="3"] .stage::before{top:9%;rotate:-4deg}
+[data-v="3"] .stage::after{bottom:10%;rotate:3deg;animation-direction:reverse;background:repeating-linear-gradient(-45deg,#f2efe9 0 22px,#151012 22px 44px);color:transparent;padding:7px 0}
+@keyframes tape{to{text-indent:-60%}}
+[data-v="3"] .vig{background:radial-gradient(ellipse 60% 55% at 50% 50%,rgba(11,7,8,.55),rgba(11,7,8,.75) 70%,rgba(11,7,8,.9)),linear-gradient(180deg,transparent 70%,var(--bg))}
+[data-v="3"] .bgw::after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(255,74,87,.07) 1px,transparent 1px) 0 0/34px 34px,linear-gradient(90deg,rgba(255,74,87,.07) 1px,transparent 1px) 0 0/34px 34px;mask-image:radial-gradient(ellipse at center,#000 30%,transparent 75%);-webkit-mask-image:radial-gradient(ellipse at center,#000 30%,transparent 75%)}
+[data-v="3"] .build{display:block;width:min(78%,320px);height:8px;margin-top:20px;border-radius:99px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);overflow:hidden}
+[data-v="3"] .build i{display:block;width:45%;height:100%;border-radius:99px;background:repeating-linear-gradient(-45deg,#ff4a57 0 8px,#b5111c 8px 16px);box-shadow:0 0 14px rgba(255,74,87,.7);animation:buildbar 2.2s cubic-bezier(.6,0,.4,1) infinite}
+@keyframes buildbar{0%{transform:translateX(-110%)}100%{transform:translateX(240%)}}
+[data-v="3"] .soon{margin-top:14px}
+@media (max-width:480px){[data-v="3"] .stage::before{top:7%}[data-v="3"] .stage::after{bottom:6%}[data-v="3"] .stage::before,[data-v="3"] .stage::after{font-size:11px}}
+
+/* r2 fixes (John's iPhone): no ghost line behind the title, snow stays behind the bars,
+   tapes sit in the page flow above and below the content so they never cover the logo or button */
+.lore{display:none}
+.snow{z-index:3}
+.topbar,.ucf{position:relative;z-index:5}
+[data-v="3"] .stage{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(26px,5vh,54px);padding:64px 0 40px}
+[data-v="3"] .stage::before,[data-v="3"] .stage::after{position:relative;top:auto;bottom:auto;left:auto;flex:none;align-self:center;width:130%;margin:0}
+[data-v="3"] .center{padding:0 18px}
+@media (max-width:480px){[data-v="3"] .stage{padding:58px 0 30px;gap:24px}[data-v="3"] .stage::before,[data-v="3"] .stage::after{top:auto;bottom:auto}}
