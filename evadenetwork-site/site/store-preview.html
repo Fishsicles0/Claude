@@ -3,105 +3,168 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Store: Evade Network</title>
-<meta name="description" content="The Evade Network store is coming soon. Cosmetics and fair perks only, never pay-to-win.">
+<title>Store | Evade Network</title>
+<meta name="description" content="The Evade Network store: lifetime ranks, cosmetics and fair perks for HCF and KitPvP. Never pay-to-win: zero stats, kits, keys, or combat advantages.">
 <meta name="theme-color" content="#0b0708">
-<meta property="og:type" content="website"><meta property="og:site_name" content="Evade Network">
-<meta property="og:title" content="Evade Network Store"><meta property="og:description" content="Ranks, cosmetics and fair perks. Coming soon. Never pay-to-win.">
-<meta property="og:image" content="https://evadenetwork.com/assets/og.jpg"><meta name="twitter:card" content="summary_large_image">
+<!-- Remove this line on launch day (and add /store back to sitemap.xml; robots.txt already allows it). -->
 <meta name="robots" content="noindex,nofollow">
+<link rel="canonical" href="https://evadenetwork.com/store">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Evade Network"><meta property="og:url" content="https://evadenetwork.com/store">
+<meta property="og:title" content="Evade Network Store"><meta property="og:description" content="Lifetime ranks, cosmetics and fair perks. Never pay-to-win.">
+<meta property="og:image" content="https://evadenetwork.com/assets/og.jpg"><meta property="og:image:alt" content="The red Evade Network E over a Minecraft castle">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="/assets/font-montserrat-italic.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/assets/font-montserrat.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/bg-phone.webp" as="image" media="(max-width:700px)" fetchpriority="high"><link rel="preload" href="/assets/bg.webp" as="image" media="(min-width:701px)" fetchpriority="high">
 <link rel="stylesheet" href="/assets/soon.css">
 <link rel="stylesheet" href="/assets/shop.css">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@graph":[
+ {"@type":"Organization","@id":"https://evadenetwork.com/#org","name":"Evade Network","url":"https://evadenetwork.com/","logo":"https://evadenetwork.com/favicon.svg","sameAs":["https://discord.gg/KPJ3TwpQdm"]},
+ {"@type":"WebSite","@id":"https://evadenetwork.com/#site","name":"Evade Network","url":"https://evadenetwork.com/","publisher":{"@id":"https://evadenetwork.com/#org"}},
+ {"@type":"CollectionPage","@id":"https://evadenetwork.com/store#page","url":"https://evadenetwork.com/store","name":"Evade Network Store","isPartOf":{"@id":"https://evadenetwork.com/#site"},"description":"Lifetime ranks, cosmetics and fair perks for HCF and KitPvP. Never pay-to-win."},
+ {"@type": "FAQPage", "@id": "https://evadenetwork.com/store#faq", "mainEntity": [{"@type": "Question", "name": "Is anything in the store pay-to-win?", "acceptedAnswer": {"@type": "Answer", "text": "No. Everything is cosmetic or a small convenience that never changes a fight: zero stats, kits, keys, lives or gear. Everyone plays with the same kits and the same rules."}}, {"@type": "Question", "name": "How does delivery work?", "acceptedAnswer": {"@type": "Answer", "text": "Set your Minecraft Java name before you check out. After payment, the item is given to that name automatically, right away if you are online or the next time you join. Gifts go to the name you enter for the gift. If something has not arrived within 24 hours, contact support."}}, {"@type": "Question", "name": "What does “lifetime” mean?", "acceptedAnswer": {"@type": "Answer", "text": "Ranks, cosmetics and perks stay on your Minecraft name for as long as Evade Network runs. They are one-time purchases, not subscriptions, and they never expire."}}, {"@type": "Question", "name": "What survives an HCF map reset?", "acceptedAnswer": {"@type": "Answer", "text": "Everything you buy: ranks, tags, colors, messages, effects and perks. A map reset clears in-game progress like factions, claims, gear and balance for everyone, buyers included."}}, {"@type": "Question", "name": "How do refunds work?", "acceptedAnswer": {"@type": "Answer", "text": "If an item never arrives or you were charged twice, you get a full refund. Because items are delivered instantly, other refunds are handled case by case within 14 days. Parents: if your child bought something without permission, contact us within 30 days. Read the refund policy (draft until the store opens)."}}, {"@type": "Question", "name": "I’m a parent. What is my child buying?", "acceptedAnswer": {"@type": "Answer", "text": "Digital cosmetic items for our Minecraft server. Every purchase is a one-time payment with a clear price: no subscriptions, no random loot boxes, and nothing that gives an advantage. Players under 18 need a parent or guardian’s permission to buy. The payment provider emails a receipt for every order."}}, {"@type": "Question", "name": "Can I buy something for a friend?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Any item can be sent as a gift: choose “Send as a gift” in your cart and enter their Minecraft name. Gift cards give store credit they can spend on anything."}}, {"@type": "Question", "name": "Do I need an account?", "acceptedAnswer": {"@type": "Answer", "text": "No. The store only needs your Minecraft Java name. Evade Network is Java Edition only."}}]}
+]}
+</script>
 </head>
-<body class="intro-on">
+<body class="intro-on" data-intro-once="evn-intro-store">
+<a class="skip" href="#shop">Skip to the store</a>
 <div class="intro" aria-hidden="true">
   <div class="intro-glow"></div>
   <div class="intro-e"><svg class="intro-mark" viewBox="-6 6 64 52" aria-hidden="true"><defs><linearGradient id="im" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff6a77"/><stop offset=".5" stop-color="#e11d2e"/><stop offset="1" stop-color="#8f0b18"/></linearGradient></defs><g fill="url(#im)"><g transform="translate(9 0) skewX(-16)"><path d="M14 10h9v44h-9z"/><path d="M25 10h29l-4 9H25z"/><path d="M25 45h25l-4 9H25z"/><path d="M29 27.5h21l-3.5 9H29z"/><path d="M1 28.5h10v2.5H1z" opacity=".75"/><path d="M-5 33h14v2.5H-5z" opacity=".45"/></g></g></svg></div>
   <div class="intro-sub"><div class="intro-name"><span style="--i:0">E</span><span style="--i:1">V</span><span style="--i:2">A</span><span style="--i:3">D</span><span style="--i:4">E</span><span style="--i:5">&nbsp;</span><span style="--i:6">S</span><span style="--i:7">T</span><span style="--i:8">O</span><span style="--i:9">R</span><span style="--i:10">E</span></div>
   <div class="intro-bar"><i></i></div></div>
 </div>
-<main class="stage">
+<header class="stage">
   <div class="bgw" aria-hidden="true"><div class="bg"></div></div>
   <div class="vig" aria-hidden="true"></div>
   <canvas class="spark" data-d="52000" data-max="14" data-a=".45" data-top="150" aria-hidden="true"></canvas>
   <a class="corner" href="/" aria-label="Evade Network home"><svg class="corner-mark" viewBox="-6 6 64 52" aria-hidden="true"><defs><linearGradient id="cm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff6a77"/><stop offset=".5" stop-color="#e11d2e"/><stop offset="1" stop-color="#8f0b18"/></linearGradient></defs><g fill="url(#cm)"><g transform="translate(9 0) skewX(-16)"><path d="M14 10h9v44h-9z"/><path d="M25 10h29l-4 9H25z"/><path d="M25 45h25l-4 9H25z"/><path d="M29 27.5h21l-3.5 9H29z"/><path d="M1 28.5h10v2.5H1z" opacity=".75"/><path d="M-5 33h14v2.5H-5z" opacity=".45"/></g></g></svg></a>
-  <nav class="snav" aria-label="Store"><a class="nav-store" href="/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 4l9 7M5 10v10h5v-6h4v6h5V10"/></svg><span>Home</span></a><button type="button" class="nav-store nameb" id="name-open" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><img alt="" hidden><span class="nm"><span class="lg">Enter Minecraft name</span><span class="sm">Name</span></span></button><button type="button" class="nav-store cartb" id="cart-open" aria-label="Open cart, 0 items"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.5L21 8H6.2"/><circle cx="10" cy="20.5" r="1.4"/><circle cx="17" cy="20.5" r="1.4"/></svg><span>Cart</span><b id="cart-n">0</b></button></nav>
-  <form class="namebox" id="namebox" hidden autocomplete="off"><label for="mc-name">Your Minecraft name</label><div class="nb-row"><input id="mc-name" name="mc" maxlength="16" spellcheck="false" placeholder="e.g. Steve" pattern="[A-Za-z0-9_]{3,16}" required><button type="submit" class="btn">Save</button></div><p class="nb-tip">We deliver to this name. Java names only, 3 to 16 letters, numbers or _.</p></form>
+  <nav class="snav" aria-label="Store">
+    <a class="nav-store" href="/" aria-label="Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 4l9 7M5 10v10h5v-6h4v6h5V10"/></svg><span>Home</span></a>
+    <button type="button" class="nav-store nameb" id="name-open" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><img alt="" width="22" height="22" hidden><span class="nm"><span class="lg">Enter Minecraft name</span><span class="sm">Name</span></span></button>
+    <button type="button" class="nav-store cartb" id="cart-open" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.5L21 8H6.2"/><circle cx="10" cy="20.5" r="1.4"/><circle cx="17" cy="20.5" r="1.4"/></svg><span class="cart-l">Cart</span><b id="cart-n" aria-hidden="true">0</b><span class="vh" id="cart-sr">, empty</span></button>
+  </nav>
   <div class="center">
     <div class="ghost" aria-hidden="true"><svg class="ghost-mark" viewBox="-6 6 64 52" aria-hidden="true"><defs><linearGradient id="gm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff6a77"/><stop offset=".5" stop-color="#e11d2e"/><stop offset="1" stop-color="#8f0b18"/></linearGradient></defs><g fill="url(#gm)"><g transform="translate(9 0) skewX(-16)"><path d="M14 10h9v44h-9z"/><path d="M25 10h29l-4 9H25z"/><path d="M25 45h25l-4 9H25z"/><path d="M29 27.5h21l-3.5 9H29z"/><path d="M1 28.5h10v2.5H1z" opacity=".75"/><path d="M-5 33h14v2.5H-5z" opacity=".45"/></g></g></svg></div>
     <div class="aura" aria-hidden="true"></div>
     <div class="logo-wrap"><span class="land" aria-hidden="true"></span><svg class="logo" viewBox="-6 6 64 52" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff6a77"/><stop offset=".5" stop-color="#e11d2e"/><stop offset="1" stop-color="#8f0b18"/></linearGradient></defs><g fill="url(#lg)"><g transform="translate(9 0) skewX(-16)"><path d="M14 10h9v44h-9z"/><path d="M25 10h29l-4 9H25z"/><path d="M25 45h25l-4 9H25z"/><path d="M29 27.5h21l-3.5 9H29z"/><path d="M1 28.5h10v2.5H1z" opacity=".75"/><path d="M-5 33h14v2.5H-5z" opacity=".45"/></g></g></svg></div>
-    <div class="hl">
-      <div class="lore" aria-hidden="true" data-lore="Never pay-to-win.|Lifetime ranks.|Kill effects. Trails. Tags.|Fair perks for HCF and KitPvP."><span class="lt"></span><span class="cur"></span></div>
-      <h1><span class="ln"><span class="l1">Evade</span></span><span class="ln"><span class="l2">Store.</span></span></h1>
+    <div class="hl"><h1><span class="ln"><span class="l1">Evade</span></span><span class="ln"><span class="l2">Store.</span></span></h1></div>
+    <p class="sub">Ranks <i aria-hidden="true"></i> Cosmetics <i aria-hidden="true"></i> Fair perks</p>
+    <div class="btns">
+      <a class="btn" href="#shop"><span>Shop now</span><svg class="arr" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg></a>
+      <button type="button" class="ipb" data-copy-ip><i class="dot" aria-hidden="true"></i><span class="vh">Copy server address </span><span class="ipt">play.evadenetwork.com</span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg></button>
     </div>
-        <p class="sub">Ranks <i></i> Cosmetics <i></i> Fair perks</p>
-    <div class="btns"><a class="btn" href="#shop"><span>Shop now</span><svg class="arr dn" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg></a><button type="button" class="ipb" id="ip-copy" aria-label="Copy server IP play.evadenetwork.com"><i class="dot" aria-hidden="true"></i><span>play.evadenetwork.com</span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg></button></div>
   </div>
-  <a class="scroll-cue" href="#shop" aria-label="Scroll to the store"><i></i></a>
-</main>
-<section class="shop" id="shop" aria-labelledby="shop-t">
-  <div class="shop-in">
-    <header class="sh">
-      <p class="eyebrow"><span>Never pay-to-win</span></p>
-      <h2 id="shop-t"><span class="ln"><span class="l1">Browse</span></span> <span class="ln"><span class="l2">the store.</span></span></h2>
-      <p class="lead">Lifetime ranks, cosmetics and fair perks for HCF and KitPvP. Zero stats, kits, keys, or combat advantages.</p>
-    </header>
-    <div class="tabbar"><div class="tabs" role="tablist" aria-label="Store categories">
-      <span class="tab-pill" aria-hidden="true"></span>
-      <button type="button" role="tab" class="tab on" data-cat="all" aria-selected="true">All</button>
-      <button type="button" role="tab" class="tab" data-cat="ranks" aria-selected="false">Ranks</button>
-      <button type="button" role="tab" class="tab" data-cat="hcf" aria-selected="false">HCF</button>
-      <button type="button" role="tab" class="tab" data-cat="kitpvp" aria-selected="false">KitPvP</button>
-      <button type="button" role="tab" class="tab" data-cat="cosmetics" aria-selected="false">Cosmetics</button>
-      <button type="button" role="tab" class="tab" data-cat="gifts" aria-selected="false">Gift Cards</button>
-    </div></div>
-    <div class="cats" id="cats">
-      <article class="cat c-ranks" data-cat="ranks" tabindex="0" style="--art:url(/assets/art-ranks.webp)"><span class="c-n" aria-hidden="true">01</span><span class="glare" aria-hidden="true"></span>
-        <div class="c-art"></div>
-        <div class="c-tx"><p class="c-k">Lifetime</p><h3>Ranks</h3><p>Name colors, a chat tag and a Discord role. Buy it once, keep it forever.</p></div>
-        <span class="c-soon">Opening soon</span><span class="c-go"><span>Preview perks</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></article>
-      <article class="cat c-mode" data-cat="hcf" tabindex="0" style="--art:url(/assets/map-hcf.webp)"><span class="c-n" aria-hidden="true">02</span><span class="glare" aria-hidden="true"></span>
-        <div class="c-art"></div>
-        <div class="c-tx"><p class="c-k">Fair perks</p><h3>HCF</h3><p>Perks for your faction. None of them help you win a fight.</p></div>
-        <span class="c-soon">Opening soon</span><span class="c-go"><span>Preview perks</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></article>
-      <article class="cat c-mode" data-cat="kitpvp" tabindex="0" style="--art:url(/assets/map-kitpvp.webp)"><span class="c-n" aria-hidden="true">03</span><span class="glare" aria-hidden="true"></span>
-        <div class="c-art"></div>
-        <div class="c-tx"><p class="c-k">Fair perks</p><h3>KitPvP</h3><p>Same kits and stats for everyone. Perks that only make it nicer to play.</p></div>
-        <span class="c-soon">Opening soon</span><span class="c-go"><span>Preview perks</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></article>
-      <article class="cat" data-cat="cosmetics" tabindex="0" style="--art:url(/assets/art-cosmetics.webp)"><span class="c-n" aria-hidden="true">04</span><span class="glare" aria-hidden="true"></span>
-        <div class="c-art"></div>
-        <div class="c-tx"><p class="c-k">Look the part</p><h3>Cosmetics</h3><p>Kill effects, trails, chat colors, tags and join messages.</p></div>
-        <span class="c-soon">Opening soon</span><span class="c-go"><span>Preview cosmetics</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></article>
-      <article class="cat" data-cat="gifts" tabindex="0" style="--art:url(/assets/art-gifts.webp)"><span class="c-n" aria-hidden="true">05</span><span class="glare" aria-hidden="true"></span>
-        <div class="c-art"></div>
-        <div class="c-tx"><p class="c-k">For a friend</p><h3>Gift cards</h3><p>Send store credit to any Minecraft name. They choose what to spend it on.</p></div>
-        <span class="c-soon">Opening soon</span><span class="c-go"><span>Preview gift cards</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></article>
-    </div>
-    <div class="empty" id="empty" hidden>
-      <div class="slots" aria-hidden="true"><i></i><i></i><i></i></div>
-      <p class="e-k" id="empty-k">Opening soon</p><h3 id="empty-t">Nothing here yet</h3>
-      <p>This part of the store opens soon. Everything will be permanent and never pay-to-win.</p>
-      <button type="button" class="btn alt" id="empty-back"><svg class="arr" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg><span>All categories</span></button>
-    </div>
-    <ul class="promise">
-      <li><svg viewBox="0 0 24 24"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5z"/></svg><b>Never pay-to-win</b><span>Zero stats, kits, keys, or combat advantages.</span></li>
-      <li><svg viewBox="0 0 24 24"><path d="M12 7v5l3 2"/><circle cx="12" cy="12" r="9"/></svg><b>Yours for good</b><span>Survives every HCF map reset.</span></li>
-      <li><svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg><b>Straight to your game</b><span>Delivered to your Minecraft name.</span></li>
-    </ul>
+</header>
+<main id="main">
+<section class="shop" id="shop" aria-labelledby="shop-t" tabindex="-1">
+  <div class="sh wrap">
+    <p class="eyebrow"><span>Never pay-to-win</span></p>
+    <h2 id="shop-t"><span class="ln"><span class="l1">Browse</span></span> <span class="ln"><span class="l2">the store.</span></span></h2>
+    <p class="lead">Lifetime ranks, cosmetics and fair perks for HCF and KitPvP. Zero stats, kits, keys, or combat advantages.</p>
+  </div>
+  <div class="catbar" id="catbar">
+    <div class="tabs" role="tablist" aria-label="Store categories" id="tabs"><button type="button" role="tab" class="tab" id="tab-all" data-cat="all" aria-controls="panel" aria-selected="true" tabindex="0">All</button><button type="button" role="tab" class="tab" id="tab-ranks" data-cat="ranks" aria-controls="panel" aria-selected="false" tabindex="-1">Ranks</button><button type="button" role="tab" class="tab" id="tab-hcf" data-cat="hcf" aria-controls="panel" aria-selected="false" tabindex="-1">HCF</button><button type="button" role="tab" class="tab" id="tab-kitpvp" data-cat="kitpvp" aria-controls="panel" aria-selected="false" tabindex="-1">KitPvP</button><button type="button" role="tab" class="tab" id="tab-cosmetics" data-cat="cosmetics" aria-controls="panel" aria-selected="false" tabindex="-1">Cosmetics</button><button type="button" role="tab" class="tab" id="tab-gifts" data-cat="gifts" aria-controls="panel" aria-selected="false" tabindex="-1">Gift Cards</button><span class="tab-pill" aria-hidden="true"></span></div>
+  </div>
+  <div class="wrap">
+    <div class="panel" id="panel" role="tabpanel" tabindex="-1" aria-labelledby="tab-all"><div class="cats"><article class="cat c-ranks wide" style="--art:url(/assets/art-ranks.webp)">
+  <div class="c-art" aria-hidden="true"></div><span class="glare" aria-hidden="true"></span>
+  <span class="c-n" aria-hidden="true">01</span><span class="c-soon">Opening soon</span>
+  <div class="c-tx"><p class="c-k">Lifetime</p><h3 id="ch-ranks">Ranks</h3><p>Name colors, a chat tag and a Discord role. Buy it once, keep it forever.</p></div>
+  <button type="button" class="c-go" data-go="ranks"><span>Preview ranks</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></article><article class="cat c-hcf" style="--art:url(/assets/map-hcf.webp)">
+  <div class="c-art" aria-hidden="true"></div><span class="glare" aria-hidden="true"></span>
+  <span class="c-n" aria-hidden="true">02</span><span class="c-soon">Opening soon</span>
+  <div class="c-tx"><p class="c-k">Fair perks</p><h3 id="ch-hcf">HCF</h3><p>Perks for your faction. None of them help you win a fight.</p></div>
+  <button type="button" class="c-go" data-go="hcf"><span>Preview HCF perks</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></article><article class="cat c-kitpvp" style="--art:url(/assets/map-kitpvp.webp)">
+  <div class="c-art" aria-hidden="true"></div><span class="glare" aria-hidden="true"></span>
+  <span class="c-n" aria-hidden="true">03</span><span class="c-soon">Opening soon</span>
+  <div class="c-tx"><p class="c-k">Fair perks</p><h3 id="ch-kitpvp">KitPvP</h3><p>Same kits and stats for everyone. Perks that only make it nicer to play.</p></div>
+  <button type="button" class="c-go" data-go="kitpvp"><span>Preview KitPvP perks</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></article><article class="cat c-cosmetics" data-fit="object" style="--art:url(/assets/art-cosmetics.webp)">
+  <div class="c-art" aria-hidden="true"></div><span class="glare" aria-hidden="true"></span>
+  <span class="c-n" aria-hidden="true">04</span><span class="c-soon">Opening soon</span>
+  <div class="c-tx"><p class="c-k">Look the part</p><h3 id="ch-cosmetics">Cosmetics</h3><p>Chat colors, tags, join messages, kill effects and trails.</p></div>
+  <button type="button" class="c-go" data-go="cosmetics"><span>Preview cosmetics</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></article><article class="cat c-gifts" data-fit="object" style="--art:url(/assets/art-gifts.webp)">
+  <div class="c-art" aria-hidden="true"></div><span class="glare" aria-hidden="true"></span>
+  <span class="c-n" aria-hidden="true">05</span><span class="c-soon">Opening soon</span>
+  <div class="c-tx"><p class="c-k">For a friend</p><h3 id="ch-gifts">Gift Cards</h3><p>Send store credit to any Minecraft name. They choose what to spend it on.</p></div>
+  <button type="button" class="c-go" data-go="gifts"><span>Preview gift cards</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></article></div><noscript><style>.cat .c-art{background-image:var(--art)}</style><p class="nojs">The store needs JavaScript to show its previews. Everything else on this page works without it.</p></noscript></div>
   </div>
 </section>
-<aside class="drawer" id="drawer" aria-label="Cart" aria-hidden="true" inert>
-  <div class="dr-h"><h2>Your cart</h2><button type="button" class="x" id="cart-close" aria-label="Close cart">&times;</button></div>
-  <div class="dr-b"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.5L21 8H6.2"/><circle cx="10" cy="20.5" r="1.4"/><circle cx="17" cy="20.5" r="1.4"/></svg><b>Your cart is empty</b><p>Nothing is for sale yet. The store opens soon.</p></div>
-  <div class="dr-f"><div class="tot"><span>Total</span><b>$0.00</b></div><button type="button" class="btn wide" disabled>Checkout</button></div>
-</aside>
-<div class="scrim" id="scrim" hidden></div>
 
-<footer class="sf"><p>&copy; 2026 Evade Network. All rights reserved.</p><p class="fine">Not affiliated with Mojang or Microsoft. Nothing in the store gives a competitive advantage.</p></footer><div class="toast" id="toast" role="status"></div>
+<section class="follow wrap" aria-labelledby="follow-t">
+  <div class="follow-in">
+    <div>
+      <p class="kick">Not open yet</p>
+      <h2 id="follow-t">Be there when it opens.</h2>
+      <p>The opening is announced in our Discord first, along with the final ranks and prices. Join to get the ping.</p>
+    </div>
+    <div class="follow-act">
+      <a class="btn dcb" href="https://discord.gg/KPJ3TwpQdm" rel="noopener"><svg class="dc" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.3 4.4A19.6 19.6 0 0 0 15.4 3l-.6 1.3a18.2 18.2 0 0 0-5.6 0L8.6 3a19.5 19.5 0 0 0-4.9 1.5C.6 9.1-.3 13.7.1 18.2a19.7 19.7 0 0 0 6 3l1.3-2.1c-.7-.3-1.4-.6-2-1l.5-.4a14 14 0 0 0 12.2 0l.5.4c-.6.4-1.3.7-2 1l1.3 2.1a19.6 19.6 0 0 0 6-3c.5-5.2-.9-9.7-3.6-13.8zM8 15.5c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4zm8 0c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4z"/></svg><span>Join the Discord</span></a>
+      <button type="button" class="ipb" data-copy-ip><i class="dot" aria-hidden="true"></i><span class="vh">Copy server address </span><span class="ipt">play.evadenetwork.com</span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg></button>
+    </div>
+  </div>
+</section>
+
+<section class="wrap" aria-label="Our promise">
+  <ul class="promise">
+    <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5z"/></svg><b>Never pay-to-win</b><span>Zero stats, kits, keys, or combat advantages.</span></li>
+    <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v5l3 2"/><circle cx="12" cy="12" r="9"/></svg><b>Yours for good</b><span>Ranks, cosmetics and perks survive every HCF map reset.</span></li>
+    <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg><b>Straight to your game</b><span>Delivered to your Minecraft name automatically.</span></li>
+  </ul>
+</section>
+
+<section class="faq wrap" id="faq" aria-labelledby="faq-t">
+  <h2 id="faq-t">Questions, answered.</h2>
+  <p class="faq-lead">Buying for someone else, or a parent checking what this is? Start here.</p>
+  <div class="faq-list">
+    <details class="qa"><summary><h3>Is anything in the store pay-to-win?</h3><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="qa-a"><p>No. Everything is cosmetic or a small convenience that never changes a fight: zero stats, kits, keys, lives or gear. Everyone plays with the same kits and the same rules.</p></div></details>
+    <details class="qa"><summary><h3>How does delivery work?</h3><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="qa-a"><p>Set your Minecraft Java name before you check out. After payment, the item is given to that name automatically, right away if you are online or the next time you join. Gifts go to the name you enter for the gift. If something has not arrived within 24 hours, <a href="/support">contact support</a>.</p></div></details>
+    <details class="qa"><summary><h3>What does “lifetime” mean?</h3><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="qa-a"><p>Ranks, cosmetics and perks stay on your Minecraft name for as long as Evade Network runs. They are one-time purchases, not subscriptions, and they never expire.</p></div></details>
+    <details class="qa"><summary><h3>What survives an HCF map reset?</h3><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="qa-a"><p>Everything you buy: ranks, tags, colors, messages, effects and perks. A map reset clears in-game progress like factions, claims, gear and balance for everyone, buyers included.</p></div></details>
+    <details class="qa"><summary><h3>How do refunds work?</h3><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="qa-a"><p>If an item never arrives or you were charged twice, you get a full refund. Because items are delivered instantly, other refunds are handled case by case within 14 days. Parents: if your child bought something without permission, contact us within 30 days. Read the <a href="/legal/refunds">refund policy</a> (draft until the store opens).</p></div></details>
+    <details class="qa"><summary><h3>I’m a parent. What is my child buying?</h3><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="qa-a"><p>Digital cosmetic items for our Minecraft server. Every purchase is a one-time payment with a clear price: no subscriptions, no random loot boxes, and nothing that gives an advantage. Players under 18 need a parent or guardian’s permission to buy. The payment provider emails a receipt for every order.</p></div></details>
+    <details class="qa"><summary><h3>Can I buy something for a friend?</h3><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="qa-a"><p>Yes. Any item can be sent as a gift: choose “Send as a gift” in your cart and enter their Minecraft name. Gift cards give store credit they can spend on anything.</p></div></details>
+    <details class="qa"><summary><h3>Do I need an account?</h3><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="qa-a"><p>No. The store only needs your Minecraft Java name. Evade Network is Java Edition only.</p></div></details>
+  </div>
+</section>
+</main>
+
+<footer class="sf">
+  <nav class="sf-links" aria-label="Store policies">
+    <a href="/legal/terms">Terms</a><a href="/legal/refunds">Refunds</a><a href="/legal/privacy">Privacy</a><a href="/support">Support</a><a href="/">Home</a>
+  </nav>
+  <p>&copy; 2026 Evade Network. All rights reserved.</p>
+  <p class="fine">Not affiliated with Mojang or Microsoft. Nothing in the store gives a competitive advantage.</p>
+</footer>
+
+<dialog class="drawer" id="cart" aria-labelledby="cart-t">
+  <div class="dr-h"><h2 id="cart-t">Your cart</h2><button type="button" class="x" id="cart-close" aria-label="Close cart"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div class="dr-b" id="cart-body"></div>
+  <div class="dr-f">
+    <p class="dr-who" id="cart-who"></p>
+    <div class="tot"><span>Total</span><b id="cart-total">$0.00</b></div>
+    <p class="dr-msg" id="cart-msg" role="alert"></p>
+    <button type="button" class="btn wide" id="checkout">Checkout</button>
+    <p class="dr-fine">Checkout is handled by a secure payment provider. We never see your card number. <a href="/legal/refunds">Refunds</a></p>
+  </div>
+</dialog>
+
+<dialog class="namedlg" id="name-dlg" aria-labelledby="name-t">
+  <form method="dialog" id="name-form" novalidate>
+    <h2 id="name-t">Your Minecraft name</h2>
+    <p class="nb-tip" id="name-why">Purchases are delivered to this name. Java names only.</p>
+    <label class="vh" for="mc-name">Minecraft name</label>
+    <div class="nb-row"><input id="mc-name" name="mc" maxlength="16" autocomplete="nickname" spellcheck="false" autocapitalize="off" placeholder="e.g. Steve" aria-describedby="name-why name-err"><button type="submit" class="btn" value="save">Save</button></div>
+    <p class="nb-err" id="name-err" aria-live="polite"></p>
+    <button type="button" class="x" id="name-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  </form>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script src="/assets/soon.js" defer></script>
+<script src="/assets/catalog.js" defer></script>
+<script src="/assets/checkout.js" defer></script>
 <script src="/assets/shop.js" defer></script>
 </body>
 </html>
