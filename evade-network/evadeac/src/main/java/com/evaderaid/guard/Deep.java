@@ -210,7 +210,7 @@ final class Deep implements Listener {
     void knockback(PData d, double[] got) {
         Player p = Bukkit.getPlayer(d.id);
         if (p == null || g.skip(p, d, "kbverify")) return;
-        if (d.legacyClient) return; // 1.4.1: 1.8 knockback physics through ViaRewind differ (live false alarm Dec 16)
+        if (d.legacyOrUnknown()) return; // 1.6.0: unknown versions count as 1.8 too. 1.4.1: 1.8 knockback physics through ViaRewind differ (live false alarm Dec 16)
         long now = System.currentTimeMillis();
         double vx = got[0], vy = got[1], vz = got[2], dx = got[3], dy = got[4], dz = got[5];
         double vh = Math.hypot(vx, vz);
@@ -265,7 +265,7 @@ final class Deep implements Listener {
         }
         if (d.buffer("kbverify", now) >= c("kbverify").getInt("buffer", 3)) {
             g.alerts.flag(d, "kbverify", why + ", ping-timed", 1);
-            d.buffer.put("kbverify", 0);
+            d.resetBuffer("kbverify");
         } else g.alerts.debug(d, "&ekb " + why);
     }
 
@@ -302,7 +302,7 @@ final class Deep implements Listener {
                 long now = System.currentTimeMillis();
                 if (d.buffer("scaffold-snap", now) >= c("scaffold").getInt("snap-buffer", 3)) {
                     g.alerts.flag(d, "scaffold", String.format(Locale.ROOT, "looked %.0f° down only for the moment it placed, %.0f° before and %.0f° after (a silent rotation)", then, before, after), 1);
-                    d.buffer.put("scaffold-snap", 0);
+                    d.resetBuffer("scaffold-snap");
                 }
             }
         }
@@ -565,3 +565,4 @@ final class Deep implements Listener {
         return baits.size();
     }
 }
+

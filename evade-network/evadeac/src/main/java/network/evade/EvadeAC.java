@@ -69,7 +69,10 @@ public final class EvadeAC implements Listener, CommandExecutor {
     private Profile profile(Player p) {
         return profiles.computeIfAbsent(p.getWorld().getUID(),id->{
             var config=settings.yaml;
-            String name=config.getString("worlds."+p.getWorld().getName(),config.getString("profile","practice"));
+            // 1.6.0: a world that isn't listed uses fallback-profile (default hcf, the lenient one), not the strict practice
+            String fallback=config.getString("fallback-profile","hcf");
+            if(!config.isConfigurationSection("profiles."+fallback)) fallback=config.getString("profile","practice");
+            String name=config.getString("worlds."+p.getWorld().getName(),fallback);
             String key="profiles."+name+".";
             return new Profile(name,config.getDouble(key+"reach",3.45),
                 config.getDouble(key+"blocks-per-second",11),config.getInt(key+"placements",18));
@@ -91,7 +94,9 @@ public final class EvadeAC implements Listener, CommandExecutor {
         return new Engine.Box(b.getMinX(),b.getMinY(),b.getMinZ(),b.getMaxX(),b.getMaxY(),b.getMaxZ());
     }
     private boolean ready(Player p,State s) {
+        // 1.6.0: no review while the server itself lags (same gate as the EvadeGuard checks)
         return tick>=s.warm && !p.isDead() && p.getPing()<=200 && !p.hasPermission("evadeguard.bypass") &&
+            Bukkit.getTPS()[0]>=17.5 &&
             p.getUniqueId().getMostSignificantBits()!=0 && /* 1.0.0: Bedrock (Geyser) players move differently */
             (p.getGameMode()==GameMode.SURVIVAL || p.getGameMode()==GameMode.ADVENTURE);
     }
@@ -183,7 +188,7 @@ public final class EvadeAC implements Listener, CommandExecutor {
     @EventHandler(priority=EventPriority.MONITOR,ignoreCancelled=true)
     public void velocity(PlayerVelocityEvent e) {allowMotion(e.getPlayer(),25);}
     @EventHandler(priority=EventPriority.MONITOR,ignoreCancelled=true)
-    public void teleport(PlayerTeleportEvent e) {data.remove(e.getPlayer().getUniqueId());}
+    public void teleport(PlayerTeleportEvent e) {allowMotion(e.getPlayer(),25);} // 1.6.0: pearls no longer wipe a player's evidence
     @EventHandler public void respawn(PlayerRespawnEvent e) {data.remove(e.getPlayer().getUniqueId());}
     @EventHandler public void world(PlayerChangedWorldEvent e) {data.remove(e.getPlayer().getUniqueId());}
     @EventHandler public void quit(PlayerQuitEvent e) {
@@ -199,7 +204,7 @@ public final class EvadeAC implements Listener, CommandExecutor {
             catch(RuntimeException ex) { getLogger().warning("alert hand-off failed: "+ex); }
         for(UUID id:watching) {
             Player staff=Bukkit.getPlayer(id);
-            if(staff!=null && staff.hasPermission("evadeac.staff")) staff.sendMessage(line);
+            if(staff!=null && staff(staff)) staff.sendMessage(line);
         }
     }
     private static String fmt(double v) { return v==Math.rint(v)?String.valueOf((long)v):String.format(Locale.ROOT,"%.2f",v); }
@@ -207,8 +212,12 @@ public final class EvadeAC implements Listener, CommandExecutor {
     public void external(Player p,String check,String detail) {
         book.add(p.getUniqueId(),p.getName(),check,0,0,profile(p).name,p.getWorld().getName(),p.getPing(),tick,detail);
     }
+    /** 1.6.0: the same staff rule as /guard (evadeac.staff gives evadeguard.staff; evadehcf.admin also counts). */
+    public static boolean staff(CommandSender s) {
+        return s.hasPermission("evadeac.staff") || s.hasPermission("evadeguard.staff") || s.hasPermission("evadehcf.admin");
+    }
     @Override public boolean onCommand(CommandSender sender,Command cmd,String alias,String[] args) {
-        if(!sender.hasPermission("evadeac.staff")) return true;
+        if(!staff(sender)) {sender.sendMessage("§4§lEvadeAC §8» §7Staff only.");return true;}
         switch(args.length==0?(sender instanceof Player?"gui":"stats"):args[0].toLowerCase(Locale.ROOT)) {
             case "gui" -> {
                 if(sender instanceof Player p) menu.home(p);
@@ -239,3 +248,5 @@ public final class EvadeAC implements Listener, CommandExecutor {
         return true;
     }
 }
+
+

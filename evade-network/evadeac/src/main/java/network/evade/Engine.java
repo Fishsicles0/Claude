@@ -10,7 +10,7 @@ final class Engine {
         int samples, precise, reversals, lastPrecise;
         static double wrap(double degrees) {return Math.IEEEremainder(degrees,360);}
         boolean observe(long tick,double target,double look) {
-            if(tick==last) return false;
+            if(tick==last || !Double.isFinite(target) || !Double.isFinite(look)) return false; // 1.6.0
             double change=wrap(target-bearing), turn=wrap(look-yaw);
             long gap=tick-last;
             last=tick; bearing=target; yaw=look;
@@ -83,3 +83,4 @@ final class Engine {
         return Math.hypot(dx,dz)*1000/Math.max(1,elapsedMs);
     }
 }
+

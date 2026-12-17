@@ -18,11 +18,12 @@ final class Casebook {
                 case "Placement" -> (int)measurement+" > "+(int)limit+" placements/s";
                 default -> String.format(Locale.ROOT,"%s > %s %s",
                     displayValue(),
-                    java.math.BigDecimal.valueOf(limit).stripTrailingZeros().toPlainString(),
+                    Double.isFinite(limit)?java.math.BigDecimal.valueOf(limit).stripTrailingZeros().toPlainString():String.valueOf(limit),
                     check.equals("Reach")?"blocks":"blocks/s");
             };
         }
         private String displayValue() {
+            if(!Double.isFinite(measurement) || !Double.isFinite(limit)) return String.valueOf(measurement); // 1.6.0: NaN/Infinity crashed BigDecimal
             var exact=java.math.BigDecimal.valueOf(measurement);
             var rounded=exact.setScale(3,java.math.RoundingMode.HALF_UP);
             return (rounded.doubleValue()>limit?rounded:exact).toPlainString();
@@ -58,3 +59,4 @@ final class Casebook {
         return true;
     }
 }
+

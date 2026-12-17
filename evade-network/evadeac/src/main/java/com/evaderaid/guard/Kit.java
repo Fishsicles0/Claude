@@ -46,8 +46,7 @@ final class Kit implements Listener {
     }
 
     private org.bukkit.configuration.ConfigurationSection c(String check) {
-        var s = g.getConfig().getConfigurationSection("checks." + check);
-        return s != null ? s : new org.bukkit.configuration.file.YamlConfiguration();
+        return g.section("checks." + check); // 1.6.0: thread-safe copy (read on the network thread)
     }
 
     private static String f2(double d) {
@@ -66,10 +65,15 @@ final class Kit implements Listener {
     void receive(PacketReceiveEvent e, PData d, long now) {
         var t = e.getPacketType();
         var cv = e.getUser().getClientVersion();
-        if (cv != null) {
+        if (cv != null && cv != com.github.retrooper.packetevents.protocol.player.ClientVersion.UNKNOWN && !d.peKnown) {
+            d.peKnown = true;
+            // 1.6.0: set once (was every packet), and versionKnown tells the 1.8-sensitive checks the answer is real
             d.clientVersion = cv.getReleaseName();
             d.legacyClient = cv.isOlderThan(com.github.retrooper.packetevents.protocol.player.ClientVersion.V_1_9);
+            // "native" = same protocol as the server. Newer clients (26.x through ViaBackwards) stay "translated"
+            // on purpose: their physics through Via are untested, so the native-only checks stay off for them.
             d.nativeClient = cv == com.github.retrooper.packetevents.PacketEvents.getAPI().getServerManager().getVersion().toClientVersion();
+            d.versionKnown = true;
         }
         missCooldown(e, d, t);
         postOrder(e, d, t, now);
@@ -434,7 +438,7 @@ final class Kit implements Listener {
         long held = System.currentTimeMillis() - d.kDigAt;
         if (held < 150 || g.skip(p, d, "placewhiledig")) return;
         if (d.buffer("placewhiledig", System.currentTimeMillis()) >= c("placewhiledig").getInt("buffer", 3)) {
-            d.buffer.put("placewhiledig", 0);
+            d.resetBuffer("placewhiledig");
             g.alerts.flag(d, "placewhiledig", (e.getAction() == Action.RIGHT_CLICK_BLOCK ? "placed/used on a block" : "used an item")
                     + " while still breaking a block for " + held + " ms (the game blocks that)", 1);
         }
@@ -502,3 +506,6 @@ final class Kit implements Listener {
         return (b == null ? "unknown" : b) + ", " + p.getListeningPluginChannels().size() + " channels";
     }
 }
+
+
+

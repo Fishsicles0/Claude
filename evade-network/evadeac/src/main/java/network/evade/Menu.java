@@ -28,7 +28,7 @@ final class Menu implements Listener {
     private static final DateTimeFormatter ET=DateTimeFormatter.ofPattern("MMM d, h:mm:ss a",Locale.US).withZone(ZoneId.of("America/New_York"));
     private static final String[] CHECK_TITLES={"Tracking","Reach","Horizontal speed","Placement"};
     private static final String[] CHECK_INFO={"Repeated precise turns (aim lock)","Eye-to-target distance on hits","Horizontal travel per second","Blocks placed per second"};
-    private static final Material[] CHECK_ICON={Material.SPYGLASS,Material.IRON_SWORD,Material.FEATHER,Material.SCAFFOLDING};
+    private static final Material[] CHECK_ICON={Material.ENDER_EYE,Material.IRON_SWORD,Material.FEATHER,Material.LADDER};
 
     private final class Page implements InventoryHolder {
         final Player owner;
@@ -39,7 +39,7 @@ final class Menu implements Listener {
         boolean pending;
         Page(Player p,String title,Runnable back) {
             owner=p;
-            inv=Bukkit.createInventory(this,54,LEGACY.deserialize("§4§lEVADE§f§lAC §8» §0"+title));
+            inv=Bukkit.createInventory(this,54,LEGACY.deserialize(shortTitle(title)));
             ItemStack dark=pane(Material.BLACK_STAINED_GLASS_PANE), red=pane(Material.RED_STAINED_GLASS_PANE);
             for(int i=0;i<54;i++) if(i<9 || i>=45 || i%9==0 || i%9==8)
                 inv.setItem(i,(i==0 || i==8 || i==45 || i==53)?red:dark);
@@ -92,6 +92,13 @@ final class Menu implements Listener {
         it.setItemMeta(meta);
         return it;
     }
+    /** 1.6.0: window titles at most 31 characters with colour codes (1.8 clients through ViaRewind). */
+    static String shortTitle(String name) {
+        String t="§4EvadeAC §8» §f"+(name==null?"":name);
+        if(t.length()<=31) return t;
+        t=t.substring(0,31);
+        return t.endsWith("§")?t.substring(0,30):t;
+    }
     private static boolean allowed(Player p) {
         if(p.hasPermission(ADMIN)) return true;
         p.sendMessage("§c§lEvadeAC §8» §7Only EvadeAC administrators can change settings.");
@@ -116,7 +123,7 @@ final class Menu implements Listener {
             page.pending=false;
             Player p=page.owner;
             if(!p.isOnline() || p.getOpenInventory().getTopInventory().getHolder()!=page) return;
-            if(!p.hasPermission(STAFF)) {p.closeInventory();return;}
+            if(!EvadeAC.staff(p)) {p.closeInventory();return;}
             if(page.revision!=cfg.revision) {
                 p.sendMessage("§eSettings changed. Dashboard refreshed."); home(p); return;
             }
@@ -178,14 +185,14 @@ final class Menu implements Listener {
         g.add(30,Material.PLAYER_HEAD,"§fPlayer inspector",()->players(p,0),"§7Online players, most open cases first","","§eClick §7to open");
         g.add(31,on?Material.LIME_DYE:Material.GRAY_DYE,"§fYour EvadeAC alerts "+(on?"§aON":"§7OFF"),()->{ac.toggle(p);home(p);},
             "§7Case alerts in your chat for this login","§8/evadeac alerts","","§eClick §7to switch");
-        g.add(32,Material.SHIELD,"§fJohn's checks",()->checks(p),"§7Tracking, Reach, Horizontal, Placement","","§eClick §7to open");
+        g.add(32,Material.IRON_CHESTPLATE,"§fJohn's checks",()->checks(p),"§7Tracking, Reach, Horizontal, Placement","","§eClick §7to open");
         g.add(33,Material.COMPARATOR,"§fProfiles",()->profiles(p),"§7Limits per game mode","§8Default: "+cfg.yaml.getString("profile","practice"),"","§eClick §7to open");
         g.add(34,Material.GRASS_BLOCK,"§fWorlds",()->worlds(p,0),"§7Which profile each world uses",
             "§8Here: "+cfg.yaml.getString("worlds."+p.getWorld().getName(),cfg.yaml.getString("profile","practice")),"","§eClick §7to open");
         g.add(40,Material.NETHER_STAR,"§c§lControl Center",()->guard(p,"menu"),
-            "§7All 31 checks, suspects, freezes, ghosts,","§7settings and the ban wave","§8/guard","","§eClick §7to open");
+            "§7All EvadeGuard checks, suspects, freezes, ghosts,","§7settings and the ban wave","§8/guard","","§eClick §7to open");
         g.glow(40);
-        g.add(47,Material.KNOWLEDGE_BOOK,"§fCommands",()->help(p),"§7Every /evadeac command");
+        g.add(47,Material.BOOK,"§fCommands",()->help(p),"§7Every /evadeac command");
         g.add(51,Material.CLOCK,"§fSession stats",()->stats(p),ac.stats());
         g.add(52,Material.SUNFLOWER,"§fRefresh",()->home(p));
         g.open();
@@ -195,9 +202,9 @@ final class Menu implements Listener {
         g.add(20,Material.NETHER_STAR,"§f/evadeac",()->home(p),"§7This dashboard");
         g.add(21,Material.HOPPER,"§f/evadeac review",()->queue(p),"§7Open cases");
         g.add(22,Material.PLAYER_HEAD,"§f/evadeac players",()->players(p,0),"§7Everyone online");
-        g.add(23,Material.SPYGLASS,"§f/evadeac inspect <player>",()->players(p,0),"§7One player's cases");
-        g.add(24,Material.BELL,"§f/evadeac alerts",()->{ac.toggle(p);help(p);},"§7Switch your alerts");
-        g.add(31,Material.SHIELD,"§f/guard",()->guard(p,"menu"),"§7The control center");
+        g.add(23,Material.ENDER_EYE,"§f/evadeac inspect <player>",()->players(p,0),"§7One player's cases");
+        g.add(24,Material.NOTE_BLOCK,"§f/evadeac alerts",()->{ac.toggle(p);help(p);},"§7Switch your alerts");
+        g.add(31,Material.IRON_CHESTPLATE,"§f/guard",()->guard(p,"menu"),"§7The control center");
         g.open();
     }
     private void stats(Player p) {
@@ -218,7 +225,7 @@ final class Menu implements Listener {
             if(on) g.glow(slot);
         }
         g.add(39,Material.COMPARATOR,"§fLimits (profiles)",()->profiles(p),"§7Reach, speed and placement per mode");
-        g.add(41,Material.NETHER_STAR,"§c§lAll 31 checks",()->guard(p,"menu"),"§7In the /guard control center");
+        g.add(41,Material.NETHER_STAR,"§c§lAll EvadeGuard checks",()->guard(p,"menu"),"§7In the /guard control center");
         g.open();
     }
     private void profiles(Player p) {
@@ -249,7 +256,7 @@ final class Menu implements Listener {
         if(d) g.glow(13);
         number(g,29,name,"reach","Reach (blocks)",Material.IRON_SWORD,3.45,0.05,1,10,back);
         number(g,31,name,"blocks-per-second","Speed (blocks/s)",Material.FEATHER,11,0.5,1,100,back);
-        number(g,33,name,"placements","Placements per second",Material.SCAFFOLDING,18,1,1,128,back);
+        number(g,33,name,"placements","Placements per second",Material.LADDER,18,1,1,128,back);
         g.open();
     }
     private void number(Page g,int slot,String name,String key,String title,Material icon,double fallback,double step,double min,double max,Runnable back) {
@@ -268,7 +275,7 @@ final class Menu implements Listener {
             int mult=mults[i];
             double change=Math.round(mult*step*100)/100.0;
             double next=Math.clamp(Math.round((n+change)*100)/100.0,min,max);
-            g.add(slots[i],mult<0?Material.RED_CONCRETE:Material.LIME_CONCRETE,
+            g.add(slots[i],mult<0?Material.RED_TERRACOTTA:Material.LIME_TERRACOTTA,
                 (mult<0?"§c":"§a")+(mult>0?"+":"")+trim(change),()->adjust(p,path,title,old,next,step,min,max,back),"§7Draft becomes §f"+trim(next));
         }
         Object value=Double.valueOf(n);
@@ -295,8 +302,8 @@ final class Menu implements Listener {
                 "§7Profile §e"+(prof==null?"default ("+def+")":prof),
                 w==null?"§8Not loaded":"§8"+w.getPlayers().size()+" players here","","§eClick §7to change");
         }
-        if(page>0) g.add(48,Material.SPECTRAL_ARROW,"§f« Previous",()->worlds(p,page-1));
-        if((page+1)*28<list.size()) g.add(50,Material.SPECTRAL_ARROW,"§fNext »",()->worlds(p,page+1));
+        if(page>0) g.add(48,Material.ARROW,"§f« Previous",()->worlds(p,page-1));
+        if((page+1)*28<list.size()) g.add(50,Material.ARROW,"§fNext »",()->worlds(p,page+1));
         g.open();
     }
     private void assign(Player p,String world,int page) {
@@ -336,8 +343,8 @@ final class Menu implements Listener {
             g.head(slots[i],t.getUniqueId(),(n>0?"§c":"§a")+t.getName(),()->inspect(p,t.getUniqueId(),()->players(p,page)),
                 n>0?"§7Open cases §e"+n:"§aNo open cases","§7Ping §f"+t.getPing()+" ms §8| §7"+t.getWorld().getName(),"","§eClick §7to inspect");
         }
-        if(page>0) g.add(48,Material.SPECTRAL_ARROW,"§f« Previous",()->players(p,page-1));
-        if((page+1)*28<online.size()) g.add(50,Material.SPECTRAL_ARROW,"§fNext »",()->players(p,page+1));
+        if(page>0) g.add(48,Material.ARROW,"§f« Previous",()->players(p,page-1));
+        if((page+1)*28<online.size()) g.add(50,Material.ARROW,"§fNext »",()->players(p,page+1));
         g.add(52,Material.SUNFLOWER,"§fRefresh",()->players(p,page));
         g.open();
     }
@@ -360,7 +367,7 @@ final class Menu implements Listener {
         g.add(22,Material.WRITABLE_BOOK,"§fOpen cases §e"+open,()->browse(p,id,Casebook.Verdict.OPEN,reload),"§7Still waiting for a look","","§eClick §7to review");
         if(open>0) g.glow(22);
         g.add(24,Material.NETHER_STAR,"§c§lTheir control-center page",()->guard(p,"menu "+t.getName()),
-            "§7Flags from all 31 checks, ghost, lure,","§7freeze, debug and ban-wave buttons");
+            "§7Flags from all EvadeGuard checks, ghost, lure,","§7freeze, debug and ban-wave buttons");
         tools(g,t.getName(),reload);
         g.add(52,Material.SUNFLOWER,"§fRefresh",reload);g.open();
     }
@@ -368,9 +375,11 @@ final class Menu implements Listener {
     private void tools(Page g,String name,Runnable after) {
         Player p=g.owner;
         g.add(37,Material.ENDER_PEARL,"§fTeleport",()->{p.closeInventory();p.performCommand("tp "+name);},"§7/tp "+name);
-        g.add(38,Material.PHANTOM_MEMBRANE,"§fSend a ghost §8(2 min)",()->{p.performCommand("guard ghost "+name+" 120");after.run();},"§7Kill aura hits the invisible watcher");
-        g.add(39,Material.TARGET,"§fAim-assist lure",()->{p.performCommand("guard lure "+name);after.run();},"§7Aim pulled onto it = flagged");
-        g.add(41,Material.PACKED_ICE,"§bFreeze §8(5 s)",()->{p.performCommand("guard freeze "+name);after.run();},"§7No moving, no damage","§8Logging out while frozen = death + 1 day ban");
+        g.add(38,Material.GHAST_TEAR,"§fSend a ghost §8(2 min)",()->{p.performCommand("guard ghost "+name+" 120");after.run();},"§7Kill aura hits the invisible watcher");
+        g.add(39,Material.HAY_BLOCK,"§fAim-assist lure",()->{p.performCommand("guard lure "+name);after.run();},"§7Aim pulled onto it = flagged");
+        // 1.6.0: shift-click only (misclick guard); the length comes from config
+        g.add(41,Material.PACKED_ICE,"§bFreeze §8("+ac.plugin.getConfig().getLong("freeze.seconds",5)+" s)",()->{},"§7No moving, no damage","§8Logout punishment: see freeze.logout","","§cShift-click §7to freeze");
+        g.shiftLeft[41]=()->{p.performCommand("guard freeze "+name);after.run();};
         g.add(42,Material.MAGMA_CREAM,"§aUnfreeze",()->{p.performCommand("guard unfreeze "+name);after.run();},"§7Let them go now");
         g.add(43,Material.REDSTONE_TORCH,"§fLive debug",()->{p.performCommand("guard debug "+name);after.run();},"§7Every check result in your chat");
     }
@@ -384,11 +393,11 @@ final class Menu implements Listener {
     private static Material icon(Casebook.Entry e) {
         return switch(e.verdict()) {
             case OPEN -> switch(e.check()) {
-                case "Tracking" -> Material.SPYGLASS;
+                case "Tracking" -> Material.ENDER_EYE;
                 case "Reach" -> Material.IRON_SWORD;
                 case "Horizontal" -> Material.FEATHER;
-                case "Placement" -> Material.SCAFFOLDING;
-                default -> e.check().startsWith("Matrix")?Material.OBSERVER:Material.PAPER;
+                case "Placement" -> Material.LADDER;
+                default -> e.check().startsWith("Matrix")?Material.DISPENSER:Material.PAPER;
             };
             case REVIEWED -> Material.LIME_DYE;
             default -> Material.ORANGE_DYE;
@@ -433,14 +442,14 @@ final class Menu implements Listener {
             }
         }
         if(rows.isEmpty()) g.add(22,Material.LIME_STAINED_GLASS_PANE,"§aNothing here",null,"§7No "+label(filter).toLowerCase(Locale.ROOT)+" right now.");
-        if(page>0) g.add(48,Material.SPECTRAL_ARROW,"§f« Previous",()->history(p,user,filter,back,rows,page-1));
-        if(rows.size()>28*(page+1)) g.add(50,Material.SPECTRAL_ARROW,"§fNext »",()->history(p,user,filter,back,rows,page+1));
+        if(page>0) g.add(48,Material.ARROW,"§f« Previous",()->history(p,user,filter,back,rows,page-1));
+        if(rows.size()>28*(page+1)) g.add(50,Material.ARROW,"§fNext »",()->history(p,user,filter,back,rows,page+1));
         var next=filter==null?Casebook.Verdict.OPEN:filter==Casebook.Verdict.OPEN?Casebook.Verdict.REVIEWED:
             filter==Casebook.Verdict.REVIEWED?Casebook.Verdict.FALSE_POSITIVE:null;
         g.add(46,Material.HOPPER,"§fShowing §e"+label(filter),()->browse(p,user,next,back),"§7Click for §f"+label(next));
         if(reviewer && filter==Casebook.Verdict.OPEN && user!=null && !rows.isEmpty()) {
             String who=rows.get(0).name();
-            g.add(47,Material.LIME_CONCRETE,"§aMark all "+rows.size()+" reviewed",null,"§7Only "+who+"'s open cases","§eShift-click §7to confirm");
+            g.add(47,Material.LIME_TERRACOTTA,"§aMark all "+rows.size()+" reviewed",null,"§7Only "+who+"'s open cases","§eShift-click §7to confirm");
             g.shiftLeft[47]=()->{
                 int n=0;
                 for(var e:ac.book.find(user,Casebook.Verdict.OPEN)) if(ac.book.mark(e,Casebook.Verdict.REVIEWED,p.getName())) n++;
@@ -486,9 +495,9 @@ final class Menu implements Listener {
         g.glow(13);
         g.add(15,Material.BOOK,status(e),null,"§8Kept for this session (last "+Casebook.LIMIT+")");
         if(p.hasPermission(REVIEW)) {
-            verdict(g,29,Material.LIME_CONCRETE,"§aReviewed","§7Looked at it, nothing more to do",e,Casebook.Verdict.REVIEWED,back);
-            verdict(g,31,Material.ORANGE_CONCRETE,"§6False alarm","§7Helps tune the limits",e,Casebook.Verdict.FALSE_POSITIVE,back);
-            verdict(g,33,Material.GRAY_CONCRETE,"§7Reopen","§7Back into the queue",e,Casebook.Verdict.OPEN,back);
+            verdict(g,29,Material.LIME_TERRACOTTA,"§aReviewed","§7Looked at it, nothing more to do",e,Casebook.Verdict.REVIEWED,back);
+            verdict(g,31,Material.ORANGE_TERRACOTTA,"§6False alarm","§7Helps tune the limits",e,Casebook.Verdict.FALSE_POSITIVE,back);
+            verdict(g,33,Material.GRAY_TERRACOTTA,"§7Reopen","§7Back into the queue",e,Casebook.Verdict.OPEN,back);
         } else g.add(31,Material.PAPER,"§7Read only",null,"§7Reviewing needs evadeac.review");
         if(online) {
             tools(g,e.name(),self);
@@ -518,9 +527,9 @@ final class Menu implements Listener {
     private void confirm(Player p,String key,Object old,Object value,Runnable back) {
         if(!allowed(p)) return;
         Page g=new Page(p,"Confirm",back);
-        g.add(20,Material.RED_CONCRETE,"§cCancel",back);
+        g.add(20,Material.RED_TERRACOTTA,"§cCancel",back);
         g.add(22,Material.PAPER,"§f"+key,null,"§7Before §f"+shown(old),"§7After §e"+shown(value),"§8Applies at once • restarts this check's samples");
-        g.add(24,Material.LIME_CONCRETE,"§aSave & apply",()->{
+        g.add(24,Material.LIME_TERRACOTTA,"§aSave & apply",()->{
             if(!allowed(p)) return;
             try {
                 cfg.save(g.revision,key,value);
@@ -536,3 +545,5 @@ final class Menu implements Listener {
         });g.open();
     }
 }
+
+

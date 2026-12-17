@@ -40,7 +40,7 @@ final class Freeze implements Listener {
     record Entry(long at, String name, String check, String detail, String outcome) {}
 
     private final EvadeGuard g;
-    private final Map<UUID, F> frozen = new HashMap<>();
+    private final Map<UUID, F> frozen = new java.util.concurrent.ConcurrentHashMap<>(); // 1.6.0: read on the network thread
     private final Map<UUID, Long> cooldown = new HashMap<>();
     final ArrayDeque<Entry> recent = new ArrayDeque<>();
     private final File log;
@@ -76,23 +76,49 @@ final class Freeze implements Listener {
     /** Called for every staff alert. Safe from any thread. */
     /** Movement-physics checks are tuned on the server version; through ViaVersion they alert but never freeze. */
     private static final java.util.Set<String> PHYSICS = java.util.Set.of("velocity", "kbverify", "keepsprint", "jumpreset",
-            "omnisprint", "webspeed", "speed", "fly", "groundspoof", "timer", "noslow", "criticals");
+            "omnisprint", "webspeed", "speed", "fly", "groundspoof", "timer", "noslow", "criticals", "step", "jesus", "phase", "invalidsprint");
 
     void onAlert(UUID id, String check, String detail) {
-        if (!on() || !triggers(check)) return;
-        PData pd = g.data(id);
-        if (pd != null && !pd.nativeClient && PHYSICS.contains(check.toLowerCase(Locale.ROOT))
-                && g.getConfig().getBoolean("freeze.native-only-physics", true)) return;
-        if (!Bukkit.isPrimaryThread()) {
+        if (!Bukkit.isPrimaryThread()) { // 1.6.0: hop first, before touching the config
             Bukkit.getScheduler().runTask(g, () -> onAlert(id, check, detail));
             return;
         }
+        if (!on()) return;
+        String mode = g.getConfig().getString("freeze.mode", "smart").toLowerCase(Locale.ROOT);
+        if (mode.equals("off")) return;
+        PData pd = g.data(id);
         Player p = Bukkit.getPlayer(id);
-        if (p == null || frozen.containsKey(id)) return;
-        if (p.hasPermission("evadeguard.bypass") || p.hasPermission("evadeac.freeze.exempt")) return;
+        if (pd == null || p == null || frozen.containsKey(id)) return;
         long now = System.currentTimeMillis();
+        String lc = check.toLowerCase(Locale.ROOT);
+        boolean physics = PHYSICS.contains(lc) && !pd.nativeClient && g.getConfig().getBoolean("freeze.native-only-physics", true);
+        // 1.6.1: freeze.seconds 0 or except "all" = never freeze (the live alert-only setup). "strong" (several checks
+        // agreeing) used to freeze even checks in freeze.except, so alert-only checks could still freeze players.
+        if (g.getConfig().getLong("freeze.seconds", 5) <= 0) return;
+        java.util.List<String> except = g.getConfig().getStringList("freeze.except");
+        if (except.contains("all") || except.contains(lc) || !g.getConfig().getBoolean("checks." + lc + ".freeze", true)) return;
+        boolean direct = triggers(check) && !physics;
+        boolean proof = g.alerts.isProof(pd, check, now);
+        boolean go;
+        String why = detail;
+        switch (mode) {
+            case "all" -> go = direct;
+            case "proof" -> go = direct && proof;
+            default -> { // smart: proof from the game itself, or several independent checks agreeing
+                double conf = g.alerts.confidence(pd, now);
+                int n = g.alerts.evidenceCount(pd, now);
+                boolean strong = conf >= g.getConfig().getDouble("freeze.min-confidence", 0.8)
+                        && n >= g.getConfig().getInt("freeze.min-checks", 2);
+                go = (direct && proof) || (strong && !physics);
+                if (go && !proof) why = Math.round(conf * 100) + "% sure from " + n + " different checks. " + detail;
+            }
+        }
+        if (!go) return;
+        // never freeze somebody whose connection is the likelier culprit
+        if (g.lagging() || p.getPing() > g.getConfig().getInt("freeze.max-ping", 250) || pd.unstable(now, 3000)) return;
+        if (p.hasPermission("evadeguard.bypass") || p.hasPermission("evadeac.freeze.exempt")) return;
         if (now - cooldown.getOrDefault(id, 0L) < g.getConfig().getLong("freeze.cooldown-seconds", 60) * 1000L) return;
-        freeze(p, check, detail, g.getConfig().getLong("freeze.seconds", 5) * 1000L, null);
+        freeze(p, check, why, g.getConfig().getLong("freeze.seconds", 5) * 1000L, null);
     }
 
     /** "1 day", "3 days", "12 hours"... read from the logout command, or null when it doesn't ban. */
@@ -101,7 +127,12 @@ final class Freeze implements Listener {
         if (cmd == null || cmd.isBlank()) return null;
         var m = java.util.regex.Pattern.compile("\\b(\\d+)([smhdw])\\b").matcher(cmd);
         if (!m.find()) return "a ban";
-        int n = Integer.parseInt(m.group(1));
+        long n;
+        try {
+            n = Long.parseLong(m.group(1));
+        } catch (NumberFormatException ex) {
+            return "a ban";
+        }
         String u = switch (m.group(2)) {
             case "s" -> "second";
             case "m" -> "minute";
@@ -113,6 +144,8 @@ final class Freeze implements Listener {
     }
 
     void freeze(Player p, String check, String detail, long millis, String by) {
+        millis = Math.max(1000L, Math.min(600_000L, millis)); // 1.6.0: 1 s .. 10 min
+        detail = Alerts.clean(detail);
         long now = System.currentTimeMillis();
         String nice = Alerts.nice(check);
         frozen.put(p.getUniqueId(), new F(p.getUniqueId(), p.getName(), nice, detail, now + millis, p.getLocation().clone()));
@@ -195,7 +228,56 @@ final class Freeze implements Listener {
     public void onTeleport(PlayerTeleportEvent e) {
         if (!frozen.containsKey(e.getPlayer().getUniqueId())) return;
         var c = e.getCause();
-        if (c == PlayerTeleportEvent.TeleportCause.ENDER_PEARL || c == PlayerTeleportEvent.TeleportCause.CONSUMABLE_EFFECT) e.setCancelled(true);
+        // 1.6.0: portals and gateways too (they moved the freeze anchor to another world)
+        if (c == PlayerTeleportEvent.TeleportCause.ENDER_PEARL || c == PlayerTeleportEvent.TeleportCause.CONSUMABLE_EFFECT
+                || c == PlayerTeleportEvent.TeleportCause.NETHER_PORTAL || c == PlayerTeleportEvent.TeleportCause.END_PORTAL
+                || c == PlayerTeleportEvent.TeleportCause.END_GATEWAY) e.setCancelled(true);
+    }
+
+    // 1.6.0: a frozen player can't stash or hand off items, use buckets, open containers or ride away
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onDrop(org.bukkit.event.player.PlayerDropItemEvent e) {
+        if (frozen.containsKey(e.getPlayer().getUniqueId())) e.setCancelled(true);
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onInvOpen(org.bukkit.event.inventory.InventoryOpenEvent e) {
+        if (frozen.containsKey(e.getPlayer().getUniqueId())) e.setCancelled(true);
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onInvClick(org.bukkit.event.inventory.InventoryClickEvent e) {
+        if (frozen.containsKey(e.getWhoClicked().getUniqueId())) e.setCancelled(true);
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onSwap(org.bukkit.event.player.PlayerSwapHandItemsEvent e) {
+        if (frozen.containsKey(e.getPlayer().getUniqueId())) e.setCancelled(true);
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST)
+    public void onInteract(org.bukkit.event.player.PlayerInteractEvent e) {
+        if (frozen.containsKey(e.getPlayer().getUniqueId())) e.setCancelled(true);
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onInteractEntity(org.bukkit.event.player.PlayerInteractEntityEvent e) {
+        if (frozen.containsKey(e.getPlayer().getUniqueId())) e.setCancelled(true);
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onBucketEmpty(org.bukkit.event.player.PlayerBucketEmptyEvent e) {
+        if (frozen.containsKey(e.getPlayer().getUniqueId())) e.setCancelled(true);
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onBucketFill(org.bukkit.event.player.PlayerBucketFillEvent e) {
+        if (frozen.containsKey(e.getPlayer().getUniqueId())) e.setCancelled(true);
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onMount(org.bukkit.event.vehicle.VehicleEnterEvent e) {
+        if (e.getEntered() instanceof Player p && frozen.containsKey(p.getUniqueId())) e.setCancelled(true);
     }
 
     /** Staff (or a plugin) moved them on purpose: the freeze stays, at the new spot. */
@@ -240,8 +322,13 @@ final class Freeze implements Listener {
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onCommand(PlayerCommandPreprocessEvent e) {
         if (!frozen.containsKey(e.getPlayer().getUniqueId())) return;
-        String m = e.getMessage().toLowerCase(Locale.ROOT);
-        for (String ok : g.getConfig().getStringList("freeze.allowed-commands")) if (m.startsWith("/" + ok)) return;
+        // 1.6.0: match the whole command label. "r" used to allow /rtp, /repair, /region... (startsWith)
+        String first = e.getMessage().trim().toLowerCase(Locale.ROOT).split("\\s+", 2)[0];
+        if (first.startsWith("/")) first = first.substring(1);
+        int colon = first.indexOf(':');
+        if (colon >= 0) first = first.substring(colon + 1); // minecraft:msg -> msg
+        for (String ok : g.getConfig().getStringList("freeze.allowed-commands"))
+            if (first.equals(ok.trim().toLowerCase(Locale.ROOT).replaceFirst("^/", ""))) return;
         e.setCancelled(true);
         e.getPlayer().sendMessage(Alerts.c("&cYou can't use commands while frozen."));
     }
@@ -254,24 +341,37 @@ final class Freeze implements Listener {
         cooldown.remove(p.getUniqueId());
         F f = frozen.remove(p.getUniqueId());
         if (f == null || Bukkit.isStopping()) return;
-        String how = e.getReason() == PlayerQuitEvent.QuitReason.DISCONNECTED ? "logged out" : "left (" + e.getReason().name().toLowerCase(Locale.ROOT) + ")";
-        boolean kill = g.getConfig().getBoolean("freeze.logout.kill", true);
+        boolean chose = e.getReason() == PlayerQuitEvent.QuitReason.DISCONNECTED;
+        String how = chose ? "logged out" : "left (" + e.getReason().name().toLowerCase(Locale.ROOT) + ")";
+        // 1.6.0: off by default (EvadeAC never punishes by itself), and when turned on only a normal disconnect counts.
+        // Kicks, time-outs and protocol errors (ViaVersion) are logged for staff, never punished.
+        boolean kill = chose && g.getConfig().getBoolean("freeze.logout.kill", false);
         if (kill && !p.isDead()) p.setHealth(0); // drops their items where they stood
-        String cmd = g.getConfig().getString("freeze.logout.command", "ban {player} 1d EvadeAC: logged out while frozen ({check})");
-        if (cmd != null && !cmd.isBlank()) {
+        String cmd = chose ? g.getConfig().getString("freeze.logout.command", "") : "";
+        if (cmd != null && !cmd.isBlank() && EvadeGuard.VALID_NAME.matcher(p.getName()).matches()) {
             String run = cmd.replace("{player}", p.getName()).replace("{check}", f.check());
             Bukkit.getScheduler().runTaskLater(g, () -> Bukkit.dispatchCommand(Bukkit.getConsoleSender(), run), 2L);
         }
-        staff(Alerts.c("&4&lFREEZE &8» &f" + p.getName() + " &c" + how + " while frozen &7(" + f.check() + ")"
-                + (kill ? ": killed" : "") + (cmd != null && !cmd.isBlank() ? (kill ? " and" : ":") + " banned " + banLength() : "") + ". &8False alarm? &f/unban " + p.getName()));
-        write(f.name(), f.check(), f.detail(), how + " while frozen -> " + (kill ? "killed + " : "") + "ran: " + cmd);
+        // 1.6.0: a frozen player leaving is ALWAYS logged and shown to staff with the quit reason, even with
+        // kill and command off (and even to staff who muted alerts), so they can decide what to do themselves.
+        String reason = e.getReason().name();
+        boolean banned = cmd != null && !cmd.isBlank();
+        String outcome = kill || banned ? (kill ? "killed" : "") + (kill && banned ? " and " : "") + (banned ? "banned " + banLength() : "")
+                : "no punishment (freeze.logout is off)";
+        staff(Alerts.c("&4&lFREEZE &8» &f" + p.getName() + " &c" + how + " while frozen &7(" + Alerts.clean(f.check())
+                + ", quit reason: " + reason + ")&8: &f" + outcome
+                + (banned ? ". &8False alarm? &f/unban " + p.getName() : ".")), true);
+        write(f.name(), f.check(), f.detail(), how + " while frozen [quit reason " + reason + "] -> " + outcome + (banned ? " (ran: " + cmd + ")" : ""));
     }
 
     // ---------------------------------------------------------------- staff + log
 
-    private void staff(Component line) {
+    private void staff(Component line) { staff(line, false); }
+
+    /** @param always true = also staff who muted alerts (a frozen player logging out must always be seen) */
+    private void staff(Component line, boolean always) {
         for (Player s : Bukkit.getOnlinePlayers()) {
-            if (!EvadeGuard.staff(s)) continue;
+            if (!EvadeGuard.staff(s) || (!always && g.alerts.muted.contains(s.getUniqueId()))) continue; // 1.6.0: respect /guard alerts
             s.sendMessage(line);
             s.playSound(s.getLocation(), Sound.BLOCK_NOTE_BLOCK_PLING, 0.5f, 0.7f);
         }
@@ -281,10 +381,10 @@ final class Freeze implements Listener {
     private void write(String name, String check, String detail, String outcome) {
         recent.addLast(new Entry(System.currentTimeMillis(), name, check, detail, outcome));
         while (recent.size() > 200) recent.pollFirst();
-        String line = LocalDateTime.now(Alerts.ZONE).format(DateTimeFormatter.ISO_LOCAL_DATE_TIME).substring(0, 19) + " ET " + name + " | " + check + " | " + outcome + " | " + detail + "\n";
+        String line = LocalDateTime.now(Alerts.ZONE).format(DateTimeFormatter.ISO_LOCAL_DATE_TIME).substring(0, 19) + " ET " + name + " | " + Alerts.clean(check) + " | " + Alerts.clean(outcome) + " | " + Alerts.clean(detail) + "\n";
         Bukkit.getScheduler().runTaskAsynchronously(g, () -> {
             synchronized (log) {
-                try (FileWriter w = new FileWriter(log, true)) {
+                try (java.io.Writer w = new java.io.OutputStreamWriter(new java.io.FileOutputStream(log, true), java.nio.charset.StandardCharsets.UTF_8)) {
                     w.write(line);
                 } catch (IOException ignored) {
                 }
@@ -296,3 +396,5 @@ final class Freeze implements Listener {
         frozen.clear();
     }
 }
+
+

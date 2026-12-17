@@ -43,8 +43,10 @@ final class Settings {
         Path tmp=Files.createTempFile(file.getParent(),"evadeac-", ".tmp");
         try {
             Files.writeString(tmp,text);
-            Files.move(tmp,file,StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);
+            try { Files.move(tmp,file,StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING); }
+            catch(java.nio.file.AtomicMoveNotSupportedException ex) { Files.move(tmp,file,StandardCopyOption.REPLACE_EXISTING); } // 1.6.0: overlay/Docker filesystems
         } finally {Files.deleteIfExists(tmp);}
         install(text,next);
     }
 }
+

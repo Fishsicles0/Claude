@@ -1,6 +1,14 @@
 # Staff, anti-cheat and server tools (Evade Network, Dec 15 2026)
 
-## NEW: EvadeAC 1.4.5 (replaces 1.4.3/1.4.4): fewer false alarms in HCF fights, proof vs suspicion
+## NEW: EvadeAC 1.6.1 (John's 1.6.0 + 2 fixes; replaces 1.4.5)
+
+**EvadeAC-1.6.1.jar** replaces 1.4.5. It's John's 1.6.0: 12 new checks, smart freezes, decaying buffers, lag pauses, no setbacks, and no logout punishment by default. Review and test log: tests/evadeac-1.6.1-review-and-run.txt.
+- **Fix 1 (needed for live):** under "smart" freezes, several checks agreeing froze players even with freezes off (seconds 0 or except all). On the live alert-only config that meant 1 s freezes. Now it never freezes when freezes are off.
+- **Fix 2:** No Slow skips for a moment after knockback, so eating a gapple while being comboed doesn't flag.
+- A copy of the live alert-only config upgraded cleanly: proof alerts still show, there are 0 freezes, and no hits are blocked.
+- Reach is more lenient than 1.4.5. It allows for ping and the player's own last move, so 3.35 blocks passes, while 3.6 and up is flagged and dropped when cancels are on.
+
+## EvadeAC 1.4.5 (replaces 1.4.3/1.4.4): fewer false alarms in HCF fights, proof vs suspicion
 
 **EvadeAC-1.4.5.jar** replaces 1.4.3 and 1.4.4. Config is unchanged; live stays alert-only. Test log: tests/evadeac-1.4.5-hcf-soak-run.txt.
 - **Every staff alert is now tagged.** [PROOF] marks something the game can never send: kill aura packet order, Super KB, no miss cooldown, reach, wall hits, nuker, no close, bait ore, place while dig. [CHECK] marks a pattern a fair player can rarely show, so watch before acting. Discord alerts carry the same tag.

@@ -1,0 +1,29 @@
+EvadeAC 1.6.1 = John's 1.6.0 (built on 1.4.5) + 2 fixes. Review + tests, Dec 17 2026 ~02:35-03:10 UTC.
+
+Review of 1.6.0 vs 1.4.5
+- Builds cleanly; John's jar is byte-identical to the source build (only MANIFEST differs).
+- New: Compat (ViaVersion protocol + Floodgate API, reflection), Extra (step, jesus, phase, noslow, invalidsprint, fastuse,
+  blockreach, autoblock, fastladder, own-inventory move, air boost), PacketHook badpackets + connection-stall tracking,
+  aimsnap, smart freezes (proof or several checks agreeing), decaying buffers, VL cap, server lag-spike pause,
+  displacement grace, worst-ping hit window, reach move/sneak allowances, logout punishment OFF by default, setbacks OFF.
+- No auto-bans anywhere. The only ban strings: freeze.logout.command (off by default) and staff-run ban waves (unchanged).
+- Config upgrade path from live (config-rev 4) runs 1.5.0 + 1.6.0 steps and keeps staff values.
+
+Fixes in 1.6.1
+1. Freeze.java: in "smart" mode, "several checks agree" froze players even when freeze.except held the check or "all",
+   and freeze.seconds 0 was raised to 1 s. On the live alert-only config that would have frozen players for 1 s.
+   Now freeze.seconds <= 0, except "all", except <check> or checks.<check>.freeze false = never freeze.
+2. Extra.java noslow: skips for a moment after knockback (getting comboed while eating a gapple moves you at full speed).
+
+Proof on a copy of the live alert-only config (seconds 0, checks [], except [all], every cancel false, config-rev 4):
+  boot: "Config moved to 1.5.0", "Config moved to 1.6.0", "1.6.1 on ... alerts + 0 s freeze"; 0 cancel: true keys after upgrade.
+  PostBot 40/40 hits land, 5 PROOF Kill Aura alerts, 0 freezes; SuperKB 39/39 land, 6 PROOF alerts, 0 freezes.
+
+Cheat bots (rig config with freezes/cancels on)
+  post 1.21: Kill Aura PROOF x3, 9/40 hits landed (buffered drop) | post18 1.8: 2/40 landed
+  reach: 3.35 blocks not flagged (1.6.0 allows ping + own-move room); 3.60 flagged MED + 39/40 dropped; 4.00 all dropped
+  aim (no-look) LOW x5 | hitbox LOW x4 | superkb PROOF x3, 0/40 landed | fair flick 50/50, fair spin clean
+
+HCF fair soak (node soak.js 300 hcf: 8 bots, Speed II / Jump Boost, pearls, gapples, sword block, rods, 30-150 ms, 1.21 + 1.8)
+  final run: about 3,800 hits -> ZERO alerts. Earlier runs' alerts were test-bot faults, fixed in the bot:
+  No Slow (mineflayer eats at full speed), Bad Packets (bot pitch past 90; the game clamps it).

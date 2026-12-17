@@ -1,4 +1,6 @@
-# EvadeAC 1.4.0 (EvadeGuard engine): Evade Network's own anti-cheat.
+# EvadeAC 1.6.0 (EvadeGuard engine): Evade Network's own anti-cheat.
+# 1.6.0: never sets players back (speed/fly setback is now false), and logging out while frozen is no longer
+# punished by default (freeze.logout). New keys get their defaults automatically; your old values are kept.
 # It blocks the impossible action on the spot (a too-far hit, a hit it wasn't looking at, a kill aura hit), freezes
 # for 5 s and tells staff. It never changes knockback and never bans by itself. Staff decide every punishment (LibertyBans).
 #
@@ -16,18 +18,42 @@ alerts:
   buttons: true
   # play a quiet sound for staff on an alert
   sound: true
+  # 1.6.0: only alerts at this tier or higher make the sound: low, med, high, crit
+  sound-min-tier: high
+
+# 1.6.0 buffers: one point leaks away every decay-seconds; all points are forgotten after forget-seconds of quiet.
+# "buffer: 3" on a check = 3 suspicious events close together (a long trickle of rare ones no longer adds up).
+buffers:
+  decay-seconds: 40
+  forget-seconds: 20
+# violation levels never go above this, and start decaying after this many quiet seconds (decay = per minute)
+vl-cap: 50
+vl-decay-quiet-seconds: 30
+
+confidence:
+  window-seconds: 120
 
 # Pause checks when the server itself is lagging (lag makes honest players look like cheaters).
 lag:
   min-tps: 17.5
   # combat checks skip players with a ping above this (ms)
   max-ping: 400
+  # 1.5.0: combat checks also skip for this long after a player's own connection stalls (140 ms+ without a game tick)
+  grace-ms: 2000
+  # 1.6.0: one server tick longer than this (ms) pauses every check for server-grace-ms (packets pile up after it)
+  server-spike-ms: 150
+  server-grace-ms: 2000
 
 # Bedrock players (Geyser/Floodgate) move and click differently. These checks are skipped for them.
 bedrock:
   # 1.4.3: Geyser rebuilds aim, tick timing and inventory clicks for Bedrock players (touch players tap, no
   # crosshair), so those checks skip them. Reach, multi aura, wall hits, nuker, fast place and bait ores still run.
-  skip: [speed, fly, groundspoof, velocity, clicks, timer, aim, hitbox, ghost, triggerbot, aimassist, criticals, keepsprint, omnisprint, kbverify, jumpreset, wtap, autopot, autototem, inventorymove, cheststeal, noclose, scaffold, fastbreak, placewhiledig, webspeed, fakelag, clientspoof, misscooldown, killaura, superkb]
+  skip: [step, jesus, phase, noslow, invalidsprint, fastuse, autoblock, speed, fly, groundspoof, velocity, clicks, timer, aim, hitbox, ghost, triggerbot, aimassist, criticals, keepsprint, omnisprint, kbverify, jumpreset, wtap, autopot, autototem, inventorymove, cheststeal, noclose, scaffold, fastbreak, placewhiledig, webspeed, fakelag, clientspoof, misscooldown, killaura, superkb, aimsnap, fastladder]
+  # 1.6.0: matched case-insensitively. Bedrock is detected with the Floodgate API when it is installed; otherwise by
+  # Floodgate's 00000000-0000-0000-... UUIDs, or by this name prefix if you set it (Geyser without Floodgate).
+  name-prefix: ""
+  # extra blocks of reach / block reach for Bedrock (touch and controller aim through Geyser)
+  reach-margin: 0.3
 
 # Players listed here are never checked by the named checks. "jxmp" is the owner's account, whose own
 # 12 CPS auto clicker is allowed on Evade Network.
@@ -40,13 +66,20 @@ checks:
     enabled: true
     # extra blocks allowed on top of the player's real attack range (3.0 in 1.8 mode), for lag and hitbox rounding
     margin: 0.2
+    # 1.6.0: extra room for a sneaking 1.8 client (its eye is 0.27 higher on its own screen), and for the attacker's
+    # own last move (the attack is sent before that tick's movement)
+    legacy-sneak-margin: 0.27
+    move-allowance: 0.3
     # flags needed inside 20 seconds before it counts (one long hit can be a lag spike)
     buffer: 2
     alert-vl: 3
     decay: 1
     cancel: true
     # hits further than range + cancel-margin are dropped on the spot (first hit, no flag needed)
-    cancel-margin: 0.3
+    cancel-margin: 0.5
+    # 1.5.0: hits further than range + blatant are proof (and dropped) at once; between, only repeats are dropped
+    blatant: 0.8
+    cancel-max-ping: 250
   aim:
     # hits on someone the player wasn't looking at at all (non-rotating kill aura)
     enabled: true
@@ -91,16 +124,17 @@ checks:
     tolerance: 1.25
     alert-vl: 5
     decay: 2
-    # put them back on the ground they last stood on. auto = only when Matrix is not installed (Matrix already does it)
-    setback: auto
+    # put them back on the ground they last stood on. 1.6.0 default: false (EvadeAC never sets back).
+    # true = always; auto = only when no other anticheat with setbacks (Matrix, Grim...) is installed
+    setback: false
   fly:
     enabled: true
     # move updates in the air without falling at all
     hover-moves: 20
     alert-vl: 4
     decay: 2
-    # put them back on the ground they last stood on. auto = only when Matrix is not installed (Matrix already does it)
-    setback: auto
+    # put them back on the ground they last stood on. 1.6.0 default: false (EvadeAC never sets back). true / auto as above
+    setback: false
   groundspoof:
     # the client says "on the ground" with nothing under it (NoFall)
     enabled: true
@@ -194,6 +228,11 @@ checks:
     # walking with a chest/container open (the server can't see the player's own inventory being open)
     enabled: true
     ticks: 10
+    # 1.6.0: clicks in the player's OWN inventory while still walking (keys are ignored while a screen is open)
+    own-inventory: true
+    click-speed: 0.2
+    clicks: 4
+    click-buffer: 2
     alert-vl: 3
     decay: 1
   autototem:
@@ -217,6 +256,79 @@ checks:
   ghost:
     # 1.1.0: hits on the invisible ghost watcher (settings under "ghost:" below). A normal client can't hit it at all.
     enabled: true
+    alert-vl: 2
+    decay: 1
+  # ---- 1.5.0 new checks
+  step:
+    enabled: true
+    max-rise: 0.75
+    buffer: 2
+    alert-vl: 2
+    decay: 1
+  jesus:
+    enabled: true
+    moves: 12
+    alert-vl: 2
+    decay: 1
+  phase:
+    # moving into solid blocks (low body only, so crawling and pose lag can't trip it)
+    enabled: true
+    moves: 3
+    buffer: 2
+    alert-vl: 3
+    decay: 1
+  noslow:
+    enabled: true
+    max-speed: 0.17
+    moves: 8
+    buffer: 2
+    alert-vl: 2
+    decay: 1
+  invalidsprint:
+    enabled: true
+    moves: 25
+    alert-vl: 2
+    decay: 1
+  fastuse:
+    enabled: true
+    min-share: 0.8
+    buffer: 2
+    alert-vl: 2
+    decay: 1
+  blockreach:
+    enabled: true
+    margin: 0.5
+    buffer: 3
+    cancel: false
+    alert-vl: 2
+    decay: 1
+  autoblock:
+    # a 1.9+ client cannot attack while using an item
+    enabled: true
+    buffer: 3
+    alert-vl: 2
+    decay: 1
+  badpackets:
+    enabled: true
+    alert-vl: 1
+    decay: 1
+  # ---- 1.6.0 checks. Alert only: both are in freeze.except and bedrock.skip by default.
+  aimsnap:
+    # the head jumps more than snap-degrees onto the target in the tick of a hit, from and back to a dead stop
+    # (rotation kill aura / silent aim). Hands speed up and slow down over a few ticks.
+    enabled: true
+    snap-degrees: 35
+    still-degrees: 1.5
+    # snaps needed inside 30 s
+    buffer: 4
+    alert-vl: 2
+    decay: 1
+  fastladder:
+    # climbing a ladder/vine faster than 0.1176 blocks a tick for many updates in a row
+    enabled: true
+    max-rise: 0.2
+    moves: 8
+    buffer: 2
     alert-vl: 2
     decay: 1
   # ---- 1.2.0 "EvadeKit pack": checks for the cheats EvadeKit patches in (see README). All alert + freeze, never ban.
@@ -340,6 +452,14 @@ checks:
 # kills them (items drop) and runs logout.command. Every freeze goes to freezes.log (/guard freezes).
 freeze:
   enabled: true
+  # 1.5.0 smart = freeze only on proof (something the game can never send) or when several different checks agree
+  #   (confidence >= min-confidence from >= min-checks checks inside confidence.window-seconds).
+  # proof = only on proof. all = every alert (the old way). off = never.
+  mode: smart
+  min-confidence: 0.8
+  min-checks: 2
+  # no freeze for players above this ping or with a stalling connection
+  max-ping: 250
   seconds: 5
   # the same player isn't frozen again within this many seconds (they still alert)
   cooldown-seconds: 60
@@ -347,14 +467,17 @@ freeze:
   checks: [all]
   # checks that alert but DON'T freeze (switch per check in /guard -> Checks -> right-click)
   # 1.4.1: these misfired live on Dec 16; they alert without freezing until they show zero false alarms live
-  except: [aim, hitbox, ghost, keepsprint, kbverify, velocity]
+  except: [aim, hitbox, ghost, keepsprint, kbverify, velocity, aimsnap, fastladder]
   # movement-physics checks never freeze players on other versions (ViaVersion / ViaRewind); they still alert
   native-only-physics: true
   allowed-commands: [msg, r, helpop, report]
+  # 1.6.0: OFF by default (EvadeAC never punishes by itself). When turned on, only a normal disconnect counts:
+  # kicks, time-outs and connection errors are logged for staff but never punished.
+  # The 1.5.0 setting was: kill: true and command: "ban {player} 1d EvadeAC: logged out while frozen ({check})"
   logout:
-    kill: true
-    # LibertyBans. Leave empty to only kill. False alarm? /unban <player>
-    command: "ban {player} 1d EvadeAC: logged out while frozen ({check})"
+    kill: false
+    # LibertyBans, e.g. "ban {player} 1d EvadeAC: logged out while frozen ({check})". Empty = no command.
+    command: ""
 
 ghost:
   enabled: true
@@ -390,6 +513,10 @@ matrix:
   # a console line must contain this (case does not matter) and one of the words below
   contains: "matrix"
   words: [fail, flag, vl, violation, suspect, detect, alert]
+  # 1.6.0: only lines logged by Matrix's own logger count (chat can't fake a Matrix flag). If Matrix prints its alerts
+  # through the console instead and they stop showing up, set this to true (chat-looking lines are still ignored),
+  # or better, use "guard external %player% Matrix-%type% %vl%" in Matrix's punishment commands.
+  any-logger: false
 
 # Optional Discord posts (DiscordSRV). Name of a channel from DiscordSRV's config "Channels" list. Empty = off.
 discord:
@@ -405,3 +532,5 @@ wave:
 
 # prints every debug line (what /guard debug shows) to the console too. Noisy; for testing.
 debug-console: false
+
+

@@ -37,8 +37,7 @@ final class Pvp implements Listener {
     }
 
     private org.bukkit.configuration.ConfigurationSection c(String check) {
-        var s = g.getConfig().getConfigurationSection("checks." + check);
-        return s != null ? s : new org.bukkit.configuration.file.YamlConfiguration();
+        return g.section("checks." + check); // 1.6.0: thread-safe copy (read on the network thread)
     }
 
     private void flagLater(PData d, String check, String text) {
@@ -158,3 +157,4 @@ final class Pvp implements Listener {
         }
     }
 }
+

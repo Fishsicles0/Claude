@@ -46,22 +46,22 @@ final class Panel implements Listener {
 
     static final List<Info> INFO = List.of(
             new Info("reach", "Combat", Material.IRON_SWORD, "Hits from further than the attack range, with lag allowed for"),
-            new Info("aim", "Combat", Material.SPYGLASS, "Hits on someone they weren't looking at (non-rotating kill aura)"),
-            new Info("multiaura", "Combat", Material.TRIDENT, "Several different targets hit inside half a second"),
+            new Info("aim", "Combat", Material.ENDER_EYE, "Hits on someone they weren't looking at (non-rotating kill aura)"),
+            new Info("multiaura", "Combat", Material.IRON_AXE, "Several different targets hit inside half a second"),
             new Info("wallhit", "Combat", Material.BRICKS, "Hits through a solid wall"),
             new Info("criticals", "Combat", Material.BLAZE_POWDER, "Critical hits without really falling"),
             new Info("clicks", "Combat", Material.STONE_BUTTON, "Auto clickers: too regular, too many CPS, random-number spreads, double clicks"),
             new Info("triggerbot", "Combat", Material.TRIPWIRE_HOOK, "Hits on the exact tick a target slides under the crosshair, never missing"),
-            new Info("aimassist", "Combat", Material.TARGET, "Aim stats make a suspect, an invisible lure confirms it"),
-            new Info("killaura", "Combat", Material.NETHERITE_SWORD, "Attacks sent after the movement packet in the same tick: rotate-then-hit kill auras"),
+            new Info("aimassist", "Combat", Material.HAY_BLOCK, "Aim stats make a suspect, an invisible lure confirms it"),
+            new Info("killaura", "Combat", Material.DIAMOND_SWORD, "Attacks sent after the movement packet in the same tick: rotate-then-hit kill auras"),
             new Info("misscooldown", "Combat", Material.WOODEN_SWORD, "Clicking again right after a swing at the air, which the game blocks for 10 ticks (auto clickers)"),
             new Info("keepsprint", "Combat", Material.GOLDEN_BOOTS, "No slow-down after sprint hits (EvadeKit KeepSprint)"),
-            new Info("ghost", "Watchers", Material.PHANTOM_MEMBRANE, "Invisible watcher behind fighters; kill aura hits it"),
+            new Info("ghost", "Watchers", Material.GHAST_TEAR, "Invisible watcher behind fighters; kill aura hits it"),
             new Info("speed", "Movement", Material.FEATHER, "Moving faster than the game allows"),
-            new Info("fly", "Movement", Material.ELYTRA, "Hovering or rising without anything holding them up"),
+            new Info("fly", "Movement", Material.FEATHER, "Hovering or rising without anything holding them up"),
             new Info("groundspoof", "Movement", Material.SLIME_BLOCK, "Says it's on the ground in mid-air (no fall damage)"),
             new Info("velocity", "Movement", Material.PISTON, "Not moving with knockback over the next half second"),
-            new Info("hitbox", "Combat", Material.TARGET, "Hits that miss the real hitbox but land on a grown one"),
+            new Info("hitbox", "Combat", Material.HAY_BLOCK, "Hits that miss the real hitbox but land on a grown one"),
             new Info("jumpreset", "Movement", Material.RABBIT_FOOT, "Jumps on the exact tick of almost every hit to cut knockback"),
             new Info("wtap", "Combat", Material.LEATHER_BOOTS, "Lets go of W with the same timing after nearly every sprint hit"),
             new Info("autopot", "Combat", Material.SPLASH_POTION, "Swap, look down, throw, look back and swap back all within ticks"),
@@ -75,12 +75,23 @@ final class Panel implements Listener {
             new Info("fastbreak", "World", Material.DIAMOND_PICKAXE, "Breaking blocks faster than the tool can"),
             new Info("nuker", "World", Material.TNT, "Many blocks broken in one tick"),
             new Info("fastplace", "World", Material.COBBLESTONE, "Placing more blocks a second than a hand can"),
-            new Info("scaffold", "World", Material.SCAFFOLDING, "Placing on faces they can't see, or snapping the aim down for one tick"),
-            new Info("baitore", "World", Material.DEEPSLATE_DIAMOND_ORE, "Fake ores only their game shows; X-ray digs straight to them"),
+            new Info("scaffold", "World", Material.LADDER, "Placing on faces they can't see, or snapping the aim down for one tick"),
+            new Info("baitore", "World", Material.DIAMOND_ORE, "Fake ores only their game shows; X-ray digs straight to them"),
             new Info("cheststeal", "World", Material.HOPPER, "Emptying chests faster than a hand can click"),
-            new Info("autototem", "World", Material.TOTEM_OF_UNDYING, "New totem or armour on faster than a person can open the inventory"),
+            new Info("autototem", "World", Material.GOLDEN_APPLE, "New totem or armour on faster than a person can open the inventory"),
             new Info("placewhiledig", "World", Material.STONE_PICKAXE, "Placing or using items while breaking a block (EvadeKit PlaceWhileBreak)"),
-            new Info("noclose", "World", Material.BARREL, "Clicking in a container the server already closed (EvadeKit NoScreenClosing)"),
+            new Info("noclose", "World", Material.TRAPPED_CHEST, "Clicking in a container the server already closed (EvadeKit NoScreenClosing)"),
+            new Info("step", "Movement", Material.STONE_STAIRS, "Rising further in one update than a jump or step-up allows"),
+            new Info("jesus", "Movement", Material.LILY_PAD, "Walking on top of water without sinking"),
+            new Info("phase", "Movement", Material.IRON_BARS, "Moving into solid blocks (NoClip / Phase)"),
+            new Info("noslow", "Movement", Material.COOKED_BEEF, "Full speed while eating, drinking or drawing a bow"),
+            new Info("invalidsprint", "Movement", Material.ROTTEN_FLESH, "Sprinting on 6 or less food, or while blind"),
+            new Info("fastuse", "World", Material.BOW, "Eating, drinking or drawing a bow faster than the game allows"),
+            new Info("blockreach", "World", Material.STICK, "Placing or breaking blocks from too far away"),
+            new Info("autoblock", "Combat", Material.IRON_CHESTPLATE, "Hitting while using an item, which a 1.9+ client can't do"),
+            new Info("badpackets", "Watchers", Material.REDSTONE_BLOCK, "Movement packets no real client sends (pitch past 90, NaN)"),
+            new Info("aimsnap", "Combat", Material.ARROW, "Head jumps onto the target in the hit's tick, from and back to a dead stop (alert only)"),
+            new Info("fastladder", "Movement", Material.LADDER, "Climbs ladders and vines faster than the game allows (alert only)"),
             new Info("clientspoof", "Watchers", Material.NAME_TAG, "Says \"vanilla\" but has mod channels (alert only, a hint)"));
 
     private static Info info(String id) {
@@ -98,7 +109,7 @@ final class Panel implements Listener {
 
         Page(Player viewer, String title) {
             this.viewer = viewer;
-            this.inv = Bukkit.createInventory(this, 54, Alerts.c("&4&lEVADE&f&lAC &8» &0" + title));
+            this.inv = Bukkit.createInventory(this, 54, Alerts.c(title(title)));
         }
 
         @Override
@@ -158,6 +169,23 @@ final class Panel implements Listener {
         p.set(49, item(Material.BARRIER, "&cClose"), c -> p.viewer.closeInventory());
     }
 
+    /**
+     * 1.6.0: "&4EvadeAC &8» &f" + the page name, cut so the whole legacy string is at most 31 characters (1.8 clients
+     * through ViaRewind cut or reject window titles over 32), never in the middle of a colour code.
+     */
+    static String title(String name) {
+        String t = "&4EvadeAC &8» &f" + (name == null ? "" : name);
+        if (t.length() <= 31) return t;
+        t = t.substring(0, 31);
+        if (t.endsWith("&")) t = t.substring(0, 30);
+        return t;
+    }
+
+    /** 1.6.0: only plain and shift clicks act; number keys, Q, double-click and the offhand key are ignored. */
+    private static boolean realClick(ClickType c) {
+        return c == ClickType.LEFT || c == ClickType.RIGHT || c == ClickType.SHIFT_LEFT || c == ClickType.SHIFT_RIGHT;
+    }
+
     private boolean admin(Player p) {
         return p.hasPermission("evadeguard.admin") || p.hasPermission("evadehcf.admin") || p.hasPermission("evadeac.admin");
     }
@@ -182,11 +210,20 @@ final class Panel implements Listener {
     private static String bar(double v, double max) {
         int n = (int) Math.round(Math.min(1, v / Math.max(0.01, max)) * 10);
         String col = n >= 8 ? "&c" : n >= 4 ? "&6" : "&a";
-        return col + "▮".repeat(n) + "&8" + "▮".repeat(10 - n);
+        return col + "|".repeat(n) + "&8" + "|".repeat(10 - n);
     }
 
     private static String f1(double d) {
         return d == Math.floor(d) && Math.abs(d) < 1e7 ? String.valueOf((long) d) : String.format(Locale.ROOT, "%.2f", d);
+    }
+
+    private double conf(PData d) {
+        return d == null ? 0 : g.alerts.confidence(d, System.currentTimeMillis());
+    }
+
+    private String riskLine(PData d) {
+        double c = conf(d);
+        return "&7Confidence " + bar(c, 1) + " &f" + Math.round(c * 100) + "% " + Alerts.risk(c);
     }
 
     private static double total(PData d) {
@@ -230,27 +267,28 @@ final class Panel implements Listener {
                 "&7Bait ores   &f" + g.deep.baitCount() + " out",
                 "&7packetevents " + (g.packetsOn() ? "&aon" : "&coff") + " &8| &7Matrix bridge " + (g.matrixOn() ? "&aon" : "&coff"),
                 "",
-                "&8Never bans by itself: a detection freezes",
-                "&8them " + g.getConfig().getLong("freeze.seconds", 5) + " s and tells staff at once."), true), null);
+                "&7Freeze mode &f" + g.getConfig().getString("freeze.mode", "smart") + " &8(proof, or several checks agreeing)",
+                "&8Never bans by itself. Staff decide."), true), null);
 
         // suspects: the most flagged people online right now
         List<PData> sus = new ArrayList<>(g.all());
         sus.removeIf(d -> d.vl.isEmpty() || Bukkit.getPlayer(d.id) == null);
-        sus.sort(Comparator.comparingDouble(Panel::total).reversed());
-        int[] slots = {10, 11, 12, 13, 14, 15, 16};
+        sus.sort(Comparator.comparingDouble((PData x) -> conf(x)).thenComparingDouble(Panel::total).reversed());
+        int[] slots = {10, 11, 12, 13, 14, 15, 16, 19, 20, 21, 22, 23, 24, 25};
         if (sus.isEmpty())
             p.set(13, item(Material.LIME_STAINED_GLASS_PANE, "&aNobody online is flagged", "&7Suspects show up here, most flagged first."), null);
         for (int i = 0; i < Math.min(slots.length, sus.size()); i++) {
             PData d = sus.get(i);
             Player t = Bukkit.getPlayer(d.id);
             List<String> lore = new ArrayList<>();
-            lore.add("&7Total " + bar(total(d), 20) + " &f" + Math.round(total(d)));
+            lore.add(riskLine(d));
+            lore.add("&7Total flags " + bar(total(d), 20) + " &f" + Math.round(total(d)));
             d.vl.entrySet().stream().sorted(Map.Entry.<String, Double>comparingByValue().reversed()).limit(3)
                     .forEach(e -> lore.add("&8• &c" + Alerts.nice(e.getKey()) + " &f" + (int) Math.ceil(e.getValue())));
             lore.add("&7Ping &f" + (t == null ? "?" : t.getPing()) + " ms" + (g.freeze.isFrozen(d.id) ? " &b&lFROZEN" : ""));
             lore.add("");
             lore.add("&eClick &7for their page");
-            p.set(slots[i], head(d.name, d.id, "&c" + d.name, lore), c -> player(v, d.id));
+            p.set(slots[i], head(d.name, d.id, (conf(d) >= 0.75 ? "&c&l" : conf(d) >= 0.5 ? "&6" : "&e") + d.name, lore), c -> player(v, d.id));
         }
 
         boolean muted = g.alerts.muted.contains(v.getUniqueId());
@@ -263,12 +301,12 @@ final class Panel implements Listener {
         p.set(29, item(Material.PLAYER_HEAD, "&fEveryone online", "&7All players, most flagged first", "", "&eClick &7to open"), c -> players(v, 0));
         p.set(30, item(Material.WRITABLE_BOOK, "&fRecent flags", "&7Every flag, newest first", "", "&eClick &7to open"), c -> flags(v, 0, null));
         p.set(31, item(Material.PACKED_ICE, "&bFreezes", "&7Who was frozen, why, and what happened", "&8Logouts while frozen are here too", "", "&eClick &7to open"), c -> freezes(v));
-        p.set(32, item(Material.SHIELD, "&fChecks", "&7Turn checks on/off and tune each one", "&8" + on + " of " + INFO.size() + " on", "", "&eClick &7to open"), c -> checks(v, "Combat"));
+        p.set(32, item(Material.IRON_CHESTPLATE, "&fChecks", "&7Turn checks on/off and tune each one", "&8" + on + " of " + INFO.size() + " on", "", "&eClick &7to open"), c -> checks(v, "Combat"));
         p.set(33, item(Material.COMPARATOR, "&fSettings", "&7Freeze, ghost, lure, alerts, lag", "", "&eClick &7to open"), c -> settings(v));
-        p.set(34, item(Material.NETHERITE_AXE, "&4Ban wave", "&7Staff queue cheaters; the owner runs it", "&8" + g.waveSize() + " queued", "", "&eClick &7to open"), c -> wave(v));
+        p.set(34, item(Material.DIAMOND_AXE, "&4Ban wave", "&7Staff queue cheaters; the owner runs it", "&8" + g.waveSize() + " queued", "", "&eClick &7to open"), c -> wave(v));
         p.set(40, item(Material.HOPPER, "&fReview queue &8(EvadeAC cases)", "&7Cases from John's EvadeAC checks:", "&7confirm, clear or note each one", "", "&eClick &7to open"),
                 c -> v.performCommand("evadeac review"));
-        p.set(53, item(Material.KNOWLEDGE_BOOK, "&fCommands", List.of("&f/guard &8- &7this menu", "&f/guard info <player>", "&f/guard ghost <player> [secs|off]",
+        p.set(53, item(Material.BOOK, "&fCommands", List.of("&f/guard &8- &7this menu", "&f/guard info <player>", "&f/guard ghost <player> [secs|off]",
                 "&f/guard lure <player>", "&f/guard freeze|unfreeze <player>", "&f/guard freezes", "&f/guard debug <player>", "&f/guard wave add <player> [reason]",
                 "&f/guard alerts", "&f/evadeac &8- &7review dashboard"), false), null);
     }
@@ -299,7 +337,8 @@ final class Panel implements Listener {
             PData d = g.data(t);
             double tot = d == null ? 0 : total(d);
             List<String> lore = new ArrayList<>();
-            lore.add(tot > 0 ? "&7Flags " + bar(tot, 20) + " &f" + Math.round(tot) : "&aClean");
+            lore.add(tot > 0 ? riskLine(d) : "&aClean");
+            if (tot > 0) lore.add("&7Flags " + bar(tot, 20) + " &f" + Math.round(tot));
             lore.add("&7Ping &f" + t.getPing() + " ms &8| &7" + t.getWorld().getName());
             if (d != null && d.bedrock) lore.add("&bBedrock player");
             if (g.freeze.isFrozen(t.getUniqueId())) lore.add("&b&lFROZEN");
@@ -318,8 +357,8 @@ final class Panel implements Listener {
     }
 
     private void pager(Page p, int page, int size, int per, Consumer<Integer> go) {
-        if (page > 0) p.set(48, item(Material.SPECTRAL_ARROW, "&f« Page " + page), c -> go.accept(page - 1));
-        if ((page + 1) * per < size) p.set(50, item(Material.SPECTRAL_ARROW, "&fPage " + (page + 2) + " »"), c -> go.accept(page + 1));
+        if (page > 0) p.set(48, item(Material.ARROW, "&f« Page " + page), c -> go.accept(page - 1));
+        if ((page + 1) * per < size) p.set(50, item(Material.ARROW, "&fPage " + (page + 2) + " »"), c -> go.accept(page + 1));
     }
 
     void player(Player v, UUID id) {
@@ -347,8 +386,9 @@ final class Panel implements Listener {
         double tot = total(d);
         boolean frozen = g.freeze.isFrozen(id);
         p.set(4, head(t.getName(), id, "&f&l" + t.getName(), List.of(
+                riskLine(d),
                 "&7Flags " + bar(tot, 20) + " &f" + Math.round(tot),
-                "&7Ping &f" + t.getPing() + " ms &8| &7CPS &f" + d.lastCps,
+                "&7Ping &f" + t.getPing() + " ms " + (d.unstable(System.currentTimeMillis(), 3000) ? "&c(connection stalling, combat checks paused)" : "&8| &7CPS &f" + d.lastCps),
                 "&7World &f" + t.getWorld().getName() + " &8| &7" + t.getGameMode().name().toLowerCase(Locale.ROOT),
                 d.bedrock ? "&bBedrock (some checks skipped)" : "&7Java",
                 "&7Client &f" + Kit.client(t),
@@ -385,27 +425,41 @@ final class Panel implements Listener {
             v.closeInventory();
             v.performCommand("tp " + n);
         });
-        p.set(38, item(Material.PHANTOM_MEMBRANE, "&fSend a ghost &8(2 min)", "&7Invisible watcher behind their back.", "&7Kill aura hits it; a hand can't.", "", "&eClick"),
+        p.set(38, item(Material.GHAST_TEAR, "&fSend a ghost &8(2 min)", "&7Invisible watcher behind their back.", "&7Kill aura hits it; a hand can't.", "", "&eClick"),
                 c -> run(v, "guard ghost " + n + " 120", p));
-        p.set(39, item(Material.TARGET, "&fAim-assist lure", "&7Invisible lure 35° to their side, 2.5 s.", "&7Aim pulled onto it = flagged.", "", "&eClick"),
+        p.set(39, item(Material.HAY_BLOCK, "&fAim-assist lure", "&7Invisible lure 35° to their side, 2.5 s.", "&7Aim pulled onto it = flagged.", "", "&eClick"),
                 c -> run(v, "guard lure " + n, p));
         p.set(40, frozen ? item(Material.MAGMA_CREAM, "&aUnfreeze", "&7Let them go now", "", "&eClick")
-                        : item(Material.PACKED_ICE, "&bFreeze " + g.getConfig().getLong("freeze.seconds", 5) + " s", "&7Same as an anti-cheat freeze:", "&7no moving, no damage, logging out = ban.", "", "&eClick"),
-                c -> run(v, (frozen ? "guard unfreeze " : "guard freeze ") + n, p));
+                        : item(Material.PACKED_ICE, "&bFreeze " + g.getConfig().getLong("freeze.seconds", 5) + " s", "&7Same as an anti-cheat freeze:", "&7no moving, no damage" + (g.getConfig().getBoolean("freeze.logout.kill", false) || !g.getConfig().getString("freeze.logout.command", "").isBlank() ? ", logging out is punished." : "."), "", "&cShift-click &7to freeze"),
+                c -> {
+                    if (!frozen && !c.isShiftClick()) return; // 1.6.0: freezing needs a shift-click (misclick guard)
+                    run(v, (frozen ? "guard unfreeze " : "guard freeze ") + n, p);
+                });
         PData me = g.data(v.getUniqueId());
         boolean dbg = me != null && me.debugTo && id.equals(me.debugTarget);
         p.set(41, item(dbg ? Material.REDSTONE_TORCH : Material.LEVER, "&fLive debug " + (dbg ? "&aON" : "&7OFF"), "&7Every check result for them in your chat", "", "&eClick"),
                 c -> run(v, "guard debug " + n, p));
         p.set(42, item(Material.NAME_TAG, "&fExempt 10 min", "&7Skips every check for them (admins)", "&7e.g. while testing a plugin with them", "", "&eClick"),
                 c -> run(v, "guard exempt " + n + " 10", p));
-        p.set(43, item(Material.NETHERITE_AXE, "&4Queue for ban wave", "&7Nothing happens until the owner runs the wave", "", "&eClick"),
-                c -> run(v, "guard wave add " + n + " Cheating (EvadeAC)", p));
+        p.set(43, item(Material.DIAMOND_AXE, "&4Queue for ban wave", "&7Nothing happens until the owner runs the wave", "", "&cShift-click &7to queue"),
+                c -> {
+                    if (c.isShiftClick()) run(v, "guard wave add " + n + " Cheating (EvadeAC)", p);
+                });
+        p.set(44, item(Material.SPONGE, "&aClear flags (false alarm)", "&7Resets their violation levels and", "&7evidence so nothing carries over.", "", "&cShift-click &7to clear"), c -> {
+            if (!c.isShiftClick() || !canEdit(v)) return;
+            d.vl.clear();
+            d.evidence.clear();
+            d.proofAt.clear();
+            d.buffers.clear();
+            saved(v, "cleared flags of " + n);
+            drawPlayer(p, id);
+        });
         if (Bukkit.getPluginManager().isPluginEnabled("EvadeHCF")) {
-            p.set(28, item(Material.SPYGLASS, "&fLookup", "&7Team, K/D, alts, history"), c -> {
+            p.set(28, item(Material.ENDER_EYE, "&fLookup", "&7Team, K/D, alts, history"), c -> {
                 v.closeInventory();
                 v.performCommand("lookup " + n);
             });
-            p.set(34, item(Material.RECOVERY_COMPASS, "&dReplay", "&7Watch their last saved fight"), c -> {
+            p.set(34, item(Material.COMPASS, "&dReplay", "&7Watch their last saved fight"), c -> {
                 v.closeInventory();
                 v.performCommand("replay " + n);
             });
@@ -419,7 +473,7 @@ final class Panel implements Listener {
     }
 
     private static String wrap(String s, int max) {
-        return s.length() <= max ? s : s.substring(0, max - 1) + "…";
+        return s.length() <= max ? s : s.substring(0, max - 1) + "..";
     }
 
     // ================================================================ flags + freezes
@@ -485,11 +539,11 @@ final class Panel implements Listener {
             lore.add((bad ? "&c" : "&7") + "Result: " + e.outcome());
             if (bad) {
                 lore.add("");
-                lore.add("&eClick &7if it was a false alarm: &f/unban " + e.name());
+                lore.add("&cShift-click &7if it was a false alarm: &f/unban " + e.name());
             }
-            p.set(inner[i], item(bad ? Material.SKELETON_SKULL : e.outcome().startsWith("frozen") ? Material.PACKED_ICE : Material.BLUE_ICE,
+            p.set(inner[i], item(bad ? Material.SKELETON_SKULL : e.outcome().startsWith("frozen") ? Material.PACKED_ICE : Material.ICE,
                     (bad ? "&c" : "&b") + e.name(), lore, bad), bad ? c -> {
-                if (!canEdit(v)) return;
+                if (!c.isShiftClick() || !canEdit(v) || !EvadeGuard.VALID_NAME.matcher(e.name()).matches()) return;
                 v.closeInventory();
                 v.performCommand("unban " + e.name());
             } : null);
@@ -514,7 +568,7 @@ final class Panel implements Listener {
         Player v = p.viewer;
         p.clear();
         frame(p, "the control center", () -> home(v));
-        Material[] tabIcon = {Material.IRON_SWORD, Material.FEATHER, Material.GRASS_BLOCK, Material.PHANTOM_MEMBRANE};
+        Material[] tabIcon = {Material.IRON_SWORD, Material.FEATHER, Material.GRASS_BLOCK, Material.GHAST_TEAR};
         for (int i = 0; i < CATS.size(); i++) {
             String c = CATS.get(i);
             boolean here = c.equals(cat);
@@ -534,13 +588,14 @@ final class Panel implements Listener {
             for (String part : split(i.what(), 40)) lore.add("&7" + part);
             lore.add("");
             lore.add("&7Status " + (on ? "&aON" : "&cOFF") + " &8| &7alerts at level &f" + f1(g.getConfig().getDouble(path + ".alert-vl", 3)));
+            lore.add("&7Type " + (Alerts.PROOF.contains(i.id()) ? "&4PROOF &8(the game can't do this)" : "&ePATTERN &8(counts toward confidence " + Math.round(Alerts.weight(i.id()) * 100) + "%)"));
             lore.add("&7Freezes on alert " + (fz ? "&byes" : "&8no"));
             lore.add("&7Flags since restart &f" + flagsBy.getOrDefault(i.id(), 0));
             lore.add("");
-            lore.add("&eLeft-click &7to turn " + (on ? "off" : "on"));
-            lore.add("&eRight-click &7for its settings");
+            lore.add("&eClick &7for its settings");
+            lore.add("&cShift-left-click &7to turn " + (on ? "off" : "on"));
             p.set(inner[k++], item(i.icon(), (on ? "&a" : "&c") + Alerts.nice(i.id()), lore, on), c -> {
-                if (c.isRightClick()) {
+                if (c != ClickType.SHIFT_LEFT) { // 1.6.0: a plain click opens; only shift-left switches the check
                     checkSettings(v, i.id(), cat);
                     return;
                 }
@@ -572,9 +627,9 @@ final class Panel implements Listener {
         for (String part : split(inf.what(), 40)) head.add("&7" + part);
         head.add("");
         head.add("&7Status " + (on ? "&aON" : "&cOFF"));
-        head.add("&eClick &7to turn " + (on ? "off" : "on"));
+        head.add("&cShift-click &7to turn " + (on ? "off" : "on"));
         p.set(4, item(inf.icon(), "&f&l" + Alerts.nice(id), head, on), c -> {
-            if (!canEdit(v)) return;
+            if (!c.isShiftClick() || !canEdit(v)) return;
             g.getConfig().set(path + ".enabled", !on);
             saved(v, path + ".enabled = " + !on);
             drawCheckSettings(p, id, cat);
@@ -664,7 +719,7 @@ final class Panel implements Listener {
         String cmd = cf.getString("freeze.logout.command", "");
         String len = cmd == null || cmd.isBlank() ? "off" : cmd.replaceAll("^ban \\{player} (\\S+) .*$", "$1");
         List<String> lens = List.of("off", "1h", "12h", "1d", "3d", "7d");
-        p.set(15, item(Material.NETHERITE_AXE, "&fBan if they log out frozen: &c" + len, List.of("&7LibertyBans temp ban.", "&8" + (cmd == null ? "" : cmd), "", "&eClick &7to change"), false), c -> {
+        p.set(15, item(Material.DIAMOND_AXE, "&fBan if they log out frozen: &c" + len, List.of("&7LibertyBans temp ban.", "&8" + (cmd == null ? "" : cmd), "", "&eClick &7to change"), false), c -> {
             if (!canEdit(v)) return;
             String next = lens.get((Math.max(0, lens.indexOf(len)) + 1) % lens.size());
             cf.set("freeze.logout.command", next.equals("off") ? "" : "ban {player} " + next + " EvadeAC: logged out while frozen ({check})");
@@ -682,38 +737,70 @@ final class Panel implements Listener {
             drawSettings(p);
         });
         // ---- row 2: ghost + lure
-        p.set(19, item(Material.PHANTOM_MEMBRANE, "&f&lGhost watcher", List.of("&7" + (g.ghost == null ? "needs packetevents" : g.ghost.status())), true), null);
+        p.set(19, item(Material.GHAST_TEAR, "&f&lGhost watcher", List.of("&7" + (g.ghost == null ? "needs packetevents" : g.ghost.status())), true), null);
         toggle(p, 20, "ghost.enabled", "Ghost watcher", Material.ENDER_EYE, "Invisible watcher behind fighters");
         String w = cf.getString("ghost.watch", "fighters");
         List<String> ws = List.of("fighters", "suspects", "off");
-        p.set(21, item(Material.SPYGLASS, "&fWho gets a ghost: &e" + w, List.of("&7fighters = everyone in a PvP fight", "&7suspects = fighters with combat flags", "&7off = only /guard ghost", "", "&eClick &7to change"), false), c -> {
+        p.set(21, item(Material.ENDER_EYE, "&fWho gets a ghost: &e" + w, List.of("&7fighters = everyone in a PvP fight", "&7suspects = fighters with combat flags", "&7off = only /guard ghost", "", "&eClick &7to change"), false), c -> {
             if (!canEdit(v)) return;
             cf.set("ghost.watch", ws.get((ws.indexOf(w) + 1) % ws.size()));
             saved(v, "ghost.watch");
             drawSettings(p);
         });
-        number(p, 22, "ghost.max-ghosts", "Most ghosts at once", Material.SOUL_LANTERN, 10, 1, 500, true);
+        number(p, 22, "ghost.max-ghosts", "Most ghosts at once", Material.GLOWSTONE, 10, 1, 500, true);
         number(p, 23, "ghost.distance", "Ghost distance (blocks)", Material.LEAD, 0.2, 1.2, 4, false);
         number(p, 24, "ghost.burst-hits", "Facing hits for a burst", Material.IRON_SWORD, 1, 2, 20, true);
-        number(p, 25, "ghost.lure-angle", "Lure angle (°)", Material.TARGET, 5, 15, 80, true);
+        number(p, 25, "ghost.lure-angle", "Lure angle (°)", Material.HAY_BLOCK, 5, 15, 80, true);
         // ---- row 3: alerts + lag
-        p.set(28, item(Material.BELL, "&f&lAlerts", List.of("&7How staff hear about flags"), true), null);
+        p.set(28, item(Material.NOTE_BLOCK, "&f&lAlerts", List.of("&7How staff hear about flags"), true), null);
         toggle(p, 29, "alerts.sound", "Alert sound", Material.NOTE_BLOCK, "A soft ding with each alert");
         toggle(p, 30, "alerts.buttons", "Alert buttons", Material.STONE_BUTTON, "[TP] [Replay] [Lookup] on alerts");
         number(p, 31, "alerts.cooldown-seconds", "Same alert again after (s)", Material.CLOCK, 1, 0, 120, true);
-        toggle(p, 32, "matrix.read-console", "Read Matrix alerts", Material.OBSERVER, "Matrix flags join the history");
+        toggle(p, 32, "matrix.read-console", "Read Matrix alerts", Material.DISPENSER, "Matrix flags join the history");
         number(p, 33, "lag.min-tps", "Pause checks under TPS", Material.REDSTONE, 0.5, 10, 20, false);
         number(p, 34, "lag.max-ping", "Skip combat checks over ping", Material.COMPASS, 25, 100, 2000, true);
-        // ---- row 4: misc
-        toggle(p, 38, "debug-console", "Debug lines in console", Material.COMMAND_BLOCK, "For testing; noisy");
-        p.set(40, item(Material.WRITABLE_BOOK, "&fReload config.yml", "&7After editing the file by hand", "", "&eClick"), c -> {
+        // ---- row 4: smart freeze + presets
+        List<String> modes = List.of("smart", "proof", "all", "off");
+        String fm = cf.getString("freeze.mode", "smart");
+        p.set(37, item(Material.COMPASS, "&fFreeze mode: &b" + fm, List.of("&7smart = proof, or several checks agree", "&7proof = only things the game can't do",
+                "&7all = every alert (old way)", "&7off = never freeze", "", "&eClick &7to change"), false), c -> {
             if (!canEdit(v)) return;
+            cf.set("freeze.mode", modes.get((Math.max(0, modes.indexOf(fm)) + 1) % modes.size()));
+            saved(v, "freeze.mode");
+            drawSettings(p);
+        });
+        number(p, 36, "freeze.min-confidence", "Confidence to freeze", Material.EXPERIENCE_BOTTLE, 0.05, 0.4, 1, false);
+        number(p, 35, "freeze.max-ping", "No freeze above ping", Material.CLOCK, 25, 50, 1000, true);
+        preset(p, 39, "Fair", Material.LIME_DYE, 0.9, 3, 0.8, 300);
+        preset(p, 41, "Balanced", Material.YELLOW_DYE, 0.8, 2, 0.5, 250);
+        preset(p, 43, "Strict", Material.RED_DYE, 0.65, 2, 0.35, 200);
+        // ---- row 5: misc
+        toggle(p, 47, "debug-console", "Debug lines in console", Material.COMMAND_BLOCK, "For testing; noisy");
+        p.set(46, item(Material.WRITABLE_BOOK, "&fReload config.yml", "&7After editing the file by hand", "", "&cShift-click &7to reload"), c -> {
+            if (!c.isShiftClick() || !canEdit(v)) return;
             v.performCommand("guard reload");
             click(v);
             drawSettings(p);
         });
         String dc = cf.getString("discord.channel", "");
-        p.set(42, item(Material.AMETHYST_SHARD, "&fDiscord alerts: " + (dc == null || dc.isBlank() ? "&7off" : "&a" + dc), "&7Set discord.channel in config.yml", "&7(a DiscordSRV channel name)"), null);
+        p.set(51, item(Material.QUARTZ, "&fDiscord alerts: " + (dc == null || dc.isBlank() ? "&7off" : "&a" + dc), "&7Set discord.channel in config.yml", "&7(a DiscordSRV channel name)"), null);
+    }
+
+    /** One click sets freeze confidence, evidence count, reach cancel margin and the ping limit together. */
+    private void preset(Page p, int slot, String name, Material icon, double conf, int checks, double cancelMargin, int ping) {
+        Player v = p.viewer;
+        p.set(slot, item(icon, "&fPreset: &e" + name, List.of("&7Freeze confidence &f" + Math.round(conf * 100) + "%", "&7Checks that must agree &f" + checks,
+                "&7Reach cancel margin &f" + cancelMargin, "&7Ping limit for freezes &f" + ping, "", "&cShift-click &7to apply"), false), c -> {
+            if (!c.isShiftClick() || !canEdit(v)) return;
+            var cf = g.getConfig();
+            cf.set("freeze.mode", "smart");
+            cf.set("freeze.min-confidence", conf);
+            cf.set("freeze.min-checks", checks);
+            cf.set("checks.reach.cancel-margin", cancelMargin);
+            cf.set("freeze.max-ping", ping);
+            saved(v, "preset " + name);
+            drawSettings(p);
+        });
     }
 
     private void toggle(Page p, int slot, String path, String name, Material icon, String what) {
@@ -805,7 +892,7 @@ final class Panel implements Listener {
             return;
         }
         var a = p.act.get(e.getRawSlot());
-        if (a != null) a.accept(e.getClick());
+        if (a != null && realClick(e.getClick())) a.accept(e.getClick());
     }
 
     @EventHandler(priority = EventPriority.HIGHEST)
@@ -823,3 +910,5 @@ final class Panel implements Listener {
             if (v.getOpenInventory().getTopInventory().getHolder() instanceof Page) v.closeInventory();
     }
 }
+
+

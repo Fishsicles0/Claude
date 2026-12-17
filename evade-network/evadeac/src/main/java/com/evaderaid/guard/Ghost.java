@@ -61,6 +61,7 @@ final class Ghost extends PacketListenerAbstract {
         }
     }
 
+    private static final java.util.regex.Pattern VALID = java.util.regex.Pattern.compile("^[A-Za-z0-9_]{3,16}$");
     private final EvadeGuard g;
     /** watched player -> their ghost */
     final Map<UUID, G> active = new ConcurrentHashMap<>();
@@ -92,8 +93,7 @@ final class Ghost extends PacketListenerAbstract {
     }
 
     private org.bukkit.configuration.ConfigurationSection c() {
-        var s = g.getConfig().getConfigurationSection("ghost");
-        return s != null ? s : new org.bukkit.configuration.file.YamlConfiguration();
+        return g.section("ghost"); // 1.6.0: thread-safe copy
     }
 
     private static void send(Player p, PacketWrapper<?> w) {
@@ -168,11 +168,27 @@ final class Ghost extends PacketListenerAbstract {
     // ---------------------------------------------------------------- spawn / move / remove
 
     /** A name that looks like a real player but isn't online (so nothing clashes in their tab list). */
+    private String[] nameCache = new String[0];
+    private long nameCacheAt;
+
     private String fakeName() {
         List<String> pool = new ArrayList<>();
-        OfflinePlayer[] off = Bukkit.getOfflinePlayers();
+        // 1.6.0: Bukkit.getOfflinePlayers() builds an array of every player who ever joined; on a big server that is a
+        // lag spike each time a fight starts. Sample it once every 10 minutes instead.
+        long nowMs = System.currentTimeMillis();
+        if (nowMs - nameCacheAt > 600_000L || nameCache.length == 0) {
+            nameCacheAt = nowMs;
+            OfflinePlayer[] all = Bukkit.getOfflinePlayers();
+            List<String> pick = new ArrayList<>();
+            for (int i = 0; i < Math.min(all.length, 400); i++) {
+                String n = all[ThreadLocalRandom.current().nextInt(all.length)].getName();
+                if (n != null && VALID.matcher(n).matches()) pick.add(n);
+            }
+            nameCache = pick.toArray(new String[0]);
+        }
+        String[] off = nameCache;
         for (int i = 0; i < Math.min(off.length, 400); i++) {
-            String n = off[ThreadLocalRandom.current().nextInt(off.length)].getName();
+            String n = off[ThreadLocalRandom.current().nextInt(off.length)];
             if (n != null && Bukkit.getPlayerExact(n) == null) pool.add(n);
             if (pool.size() >= 8) break;
         }
@@ -303,17 +319,27 @@ final class Ghost extends PacketListenerAbstract {
 
     @Override
     public void onPacketReceive(PacketReceiveEvent e) {
-        if (e.getPacketType() != PacketType.Play.Client.INTERACT_ENTITY || e.getUser() == null) return;
+        boolean attackPkt = e.getPacketType() == PacketType.Play.Client.ATTACK; // 1.6.0: newer protocol's own attack packet
+        if ((e.getPacketType() != PacketType.Play.Client.INTERACT_ENTITY && !attackPkt) || e.getUser() == null) return;
         UUID id = e.getUser().getUUID();
         if (id == null) return;
         G gh = active.get(id), lu = lures.get(id);
         if (gh == null && lu == null) return;
-        WrapperPlayClientInteractEntity w = new WrapperPlayClientInteractEntity(e);
-        if (gh == null || w.getEntityId() != gh.eid) gh = lu;
-        if (gh == null || w.getEntityId() != gh.eid) return;
+        int eid;
+        boolean attack;
+        if (attackPkt) {
+            eid = new com.github.retrooper.packetevents.wrapper.play.client.WrapperPlayClientAttack(e).getEntityId();
+            attack = true;
+        } else {
+            WrapperPlayClientInteractEntity w = new WrapperPlayClientInteractEntity(e);
+            eid = w.getEntityId();
+            attack = w.getAction() == WrapperPlayClientInteractEntity.InteractAction.ATTACK;
+        }
+        if (gh == null || eid != gh.eid) gh = lu;
+        if (gh == null || eid != gh.eid) return;
         G hit = gh;
         e.setCancelled(true); // it doesn't exist on the server; don't let it reach the game
-        if (w.getAction() != WrapperPlayClientInteractEntity.InteractAction.ATTACK) return;
+        if (!attack) return;
         double gx = hit.x, gy = hit.y, gz = hit.z;
         Bukkit.getScheduler().runTask(g, () -> caught(id, hit, gx, gy, gz));
     }
@@ -391,3 +417,5 @@ final class Ghost extends PacketListenerAbstract {
         return "watching " + active.size() + " now, " + spawned + " ghosts and " + luresSent + " aim lures since restart, " + caught + " caught hits";
     }
 }
+
+

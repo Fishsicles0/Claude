@@ -13,12 +13,45 @@ import java.util.UUID;
 final class PData {
     final UUID id;
     final String name;
-    final boolean bedrock;
+    /** 1.6.0: no longer final. Set from the Floodgate API when it is installed (Compat.bedrock), else the UUID test. */
+    volatile boolean bedrock;
 
     PData(UUID id, String name) {
         this.id = id;
         this.name = name;
         this.bedrock = id.getMostSignificantBits() == 0; // Floodgate gives Bedrock players 00000000-0000-0000-... ids
+    }
+
+    // ---------------------------------------------------------------- 1.6.0 client info, lag, cached Bukkit state
+    /** True once the client's protocol version is known (PacketEvents or the ViaVersion API). Until then the
+     *  1.8-sensitive checks treat the player as a 1.8 client, so an unknown version can never cause a 1.8 false alarm. */
+    volatile boolean versionKnown, peKnown;
+    /** Same as legacyClient, but also true while the version is still unknown. Use this for every 1.8 exemption. */
+    boolean legacyOrUnknown() {
+        return !versionKnown || legacyClient;
+    }
+    /** Bukkit state cached each tick on the main thread so the network thread can honour bypass/creative. */
+    volatile boolean bypass, creativeOrSpectator;
+    /** Highest ping seen in the last few seconds (Bukkit's ping is an average; spikes matter for lag compensation). */
+    volatile int pingMax;
+    final int[] pingHist = new int[100];
+    int pingHistPos;
+    long riptideAt;
+    /** ms gap between the two previous movement packets (to tell a stall from a client that is just standing still). */
+    volatile long lagPrevGapMs;
+    // 1.6.0 new checks
+    int ladderMoves;
+    final java.util.ArrayDeque<Long> snapViol = new java.util.ArrayDeque<>(); // network thread, synchronized
+    final float[] rotDeltas = new float[4]; // last yaw deltas (network thread)
+    int rotDeltaN;
+    volatile boolean snapArmed; // an attack arrived; judge the next rotation
+    volatile float snapBefore, snapDelta;
+    long invClickAt;
+    int invClickMoves;
+
+    /** The last time something moved this player that the client did not do itself. */
+    long lastDisplacement() {
+        return Math.max(Math.max(teleportAt, respawnAt), Math.max(worldAt, joinAt));
     }
 
     // ---------------------------------------------------------------- position history (for lag-compensated hits)
@@ -28,17 +61,37 @@ final class PData {
     final ArrayDeque<Snap> history = new ArrayDeque<>();
 
     // ---------------------------------------------------------------- violation levels
-    final Map<String, Double> vl = new HashMap<>();
-    final Map<String, Long> lastFlag = new HashMap<>();
-    final Map<String, Long> lastAlert = new HashMap<>();
-    final Map<String, Integer> buffer = new HashMap<>();
-    final Map<String, Long> bufferAt = new HashMap<>();
+    // 1.6.0: concurrent maps (the network thread and the menus read them while the main thread writes)
+    final Map<String, Double> vl = new java.util.concurrent.ConcurrentHashMap<>();
+    final Map<String, Long> lastFlag = new java.util.concurrent.ConcurrentHashMap<>();
+    final Map<String, Long> lastAlert = new java.util.concurrent.ConcurrentHashMap<>();
+    /** 1.6.0: check -> {buffer value, last update ms}. The value leaks away continuously instead of resetting. */
+    final Map<String, double[]> buffers = new java.util.concurrent.ConcurrentHashMap<>();
 
-    /** Adds to a check's buffer (forgotten after 20 s) and returns the new count. */
+    /** How long one buffer point takes to leak away (config buffers.decay-seconds, default 40 s). */
+    static volatile long BUFFER_DECAY_MS = 40_000;
+    /** Buffers are forgotten completely after this long without a flag (config buffers.forget-seconds, default 20 s). */
+    static volatile long BUFFER_FORGET_MS = 20_000;
+
+    /**
+     * Adds one to a check's buffer and returns the new value, rounded down. 1.6.0: the buffer leaks one point every
+     * buffers.decay-seconds, and is forgotten after buffers.forget-seconds of quiet (the 1.5.0 behaviour), so two
+     * odd hits a while apart no longer add up the same as two hits back to back.
+     */
     int buffer(String check, long now) {
-        if (now - bufferAt.getOrDefault(check, 0L) > 20_000) buffer.put(check, 0);
-        bufferAt.put(check, now);
-        return buffer.merge(check, 1, Integer::sum);
+        double[] b = buffers.computeIfAbsent(check, k -> new double[]{0, now});
+        synchronized (b) {
+            long dt = now - (long) b[1];
+            if (dt > BUFFER_FORGET_MS) b[0] = 0;
+            else if (dt > 0) b[0] = Math.max(0, b[0] - dt / (double) BUFFER_DECAY_MS);
+            b[0] += 1;
+            b[1] = now;
+            return (int) Math.floor(b[0] + 0.5); // N flags inside forget-seconds still reach N; longer chains leak
+        }
+    }
+
+    void resetBuffer(String check) {
+        buffers.remove(check);
     }
 
     // ---------------------------------------------------------------- grace periods
@@ -133,7 +186,7 @@ final class PData {
     final ArrayDeque<Long> baitFound = new ArrayDeque<>();
 
     // ---------------------------------------------------------------- staff
-    long exemptUntil;
+    volatile long exemptUntil; // 1.6.0: volatile (read on the network thread)
     boolean debugTo; // set on the staff member watching
     UUID debugTarget;
 
@@ -181,4 +234,27 @@ final class PData {
     final ArrayDeque<Boolean> jrHits = new ArrayDeque<>();
     org.bukkit.Location safe; // last spot on real ground, for setbacks
     final ArrayDeque<Long> pViol = new ArrayDeque<>();
+
+    // ---------------------------------------------------------------- 1.5.0
+    /** check -> last time it reached its alert level (counts as evidence for the confidence score) */
+    final Map<String, Long> evidence = new java.util.concurrent.ConcurrentHashMap<>();
+    /** check -> last time that flag was "blatant" (counts as proof even if the check is normally a pattern check) */
+    final Map<String, Long> proofAt = new java.util.concurrent.ConcurrentHashMap<>();
+    /** last time the client's tick stream stalled for 140 ms+ (lag spike on their side); network thread writes */
+    volatile long lagAt;
+    volatile long lagLastNs;
+    /** set by Checks.onMove for Extra.onMove so the ground/liquid scans run once per move */
+    boolean mvFresh, mvGround, mvFromGround, mvSpecial;
+    // Extra (1.5.0) movement + item state
+    int xAir, xJesus, xNoSlow, xSprint;
+    double xLastDy;
+    long xUseSince, useAt;
+    int phaseHits;
+
+    boolean unstable(long now, long graceMs) {
+        return now - lagAt < graceMs;
+    }
 }
+
+
+

@@ -1,6 +1,8 @@
 # EvadeAC review engine (John's checks). Experimental review thresholds, not punishment criteria.
 # The EvadeGuard checks are set in config.yml in this same folder.
 profile: practice
+# 1.6.0: worlds that aren't listed below use this profile (the lenient hcf one), not the strict practice profile
+fallback-profile: hcf
 checks: {tracking: true, reach: true, horizontal: true, placement: true}
 # Exact world names override the server profile. 1.0.0: Evade Network's real world names added
 # (0.1.2 only listed hcf/kitpvp/practice, which don't exist on the server, so every world fell back to "practice").
@@ -16,3 +18,4 @@ profiles:
   practice: {reach: 3.35, blocks-per-second: 9.5, placements: 16}
   kitpvp: {reach: 3.45, blocks-per-second: 11.0, placements: 18}
   hcf: {reach: 3.45, blocks-per-second: 12.0, placements: 18}
+

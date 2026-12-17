@@ -1,5 +1,7 @@
 package com.evaderaid.guard;
 
+import com.github.retrooper.packetevents.wrapper.play.client.WrapperPlayClientInteractEntity;
+import org.bukkit.entity.Player;
 import com.github.retrooper.packetevents.PacketEvents;
 import com.github.retrooper.packetevents.event.PacketListenerAbstract;
 import com.github.retrooper.packetevents.event.PacketListenerPriority;
@@ -56,16 +58,77 @@ final class PacketHook extends PacketListenerAbstract {
             return;
         }
         if (g.kit != null) g.kit.receive(e, d, now);
-        if (e.getPacketType() == PacketType.Play.Client.ANIMATION) clicks(d, now);
+        stall(e, d, now);
+        var pt = e.getPacketType();
+        if (pt == PacketType.Play.Client.ATTACK || (pt == PacketType.Play.Client.INTERACT_ENTITY
+                && new WrapperPlayClientInteractEntity(e).getAction() == WrapperPlayClientInteractEntity.InteractAction.ATTACK)) {
+            // 1.6.0 aim snap: judge the rotation that arrives with the next movement packet
+            if (!d.bedrock && d.hasRot) {
+                d.snapBefore = d.rotDeltas[(d.rotDeltaN + d.rotDeltas.length - 1) % d.rotDeltas.length];
+                d.snapArmed = true;
+            }
+        }
+        if (pt == PacketType.Play.Client.ANIMATION) clicks(d, now);
         else if (WrapperPlayClientPlayerFlying.isFlying(e.getPacketType())) {
             timer(d, now);
             WrapperPlayClientPlayerFlying f = new WrapperPlayClientPlayerFlying(e);
             moved(d, f);
             if (f.hasRotationChanged()) rotation(d, f.getLocation().getYaw(), f.getLocation().getPitch());
+            else if (d.hasRot) aimSnap(d, 0f, 0f); // a tick without turning is a 0° step (1.6.0 aim snap)
+            badPackets(d, f);
         }
         // 1.0.0: every server teleport/position correction makes the client answer with one extra position packet
         // that isn't a game tick. Without this, players being pushed back (walls, claims, lag-backs) looked like Timer.
-        else if (e.getPacketType() == PacketType.Play.Client.TELEPORT_CONFIRM) d.timerBalance -= 50;
+        else if (e.getPacketType() == PacketType.Play.Client.TELEPORT_CONFIRM) {
+            d.timerBalance -= 50;
+            d.snapArmed = false; // a server teleport rotates them; not a snap
+            d.snapDelta = 0;
+            java.util.Arrays.fill(d.rotDeltas, 99f);
+        }
+    }
+
+    /**
+     * A steady tick stream that goes quiet for 140 ms+ means lag on their side. 1.21.2+ clients send tick-end every
+     * tick and 1.8 clients a movement packet every tick. 1.6.0: 1.9-1.21.1 clients are covered too, through their
+     * movement packets; those only come every tick while moving, so a gap only counts when the stream was steady
+     * (the gap before it was a normal tick), not when they just started moving again.
+     */
+    private void stall(PacketReceiveEvent e, PData d, long now) {
+        var cv = e.getUser().getClientVersion();
+        if (cv == null) return;
+        var t = e.getPacketType();
+        boolean modern = cv.isNewerThanOrEquals(com.github.retrooper.packetevents.protocol.player.ClientVersion.V_1_21_2);
+        boolean legacy = cv.isOlderThan(com.github.retrooper.packetevents.protocol.player.ClientVersion.V_1_9);
+        boolean tick = modern ? t == PacketType.Play.Client.CLIENT_TICK_END : WrapperPlayClientPlayerFlying.isFlying(t);
+        if (!tick) return;
+        long last = d.lagLastNs;
+        d.lagLastNs = now;
+        if (last == 0) return;
+        long ms = (now - last) / 1_000_000L;
+        long prev = d.lagPrevGapMs;
+        d.lagPrevGapMs = ms;
+        boolean steady = modern || legacy || prev <= 70;
+        if (ms >= 140 && ms <= 3000 && steady) d.lagAt = System.currentTimeMillis();
+    }
+
+    /** 1.6.0: every flag from the network thread goes through the same skip rules as main-thread checks (bypass, creative, quit). */
+    private void flagLater(PData d, String check, String text) {
+        Bukkit.getScheduler().runTask(g, () -> {
+            Player p = Bukkit.getPlayer(d.id);
+            if (p != null && !g.skip(p, d, check)) g.alerts.flag(d, check, text, 1);
+        });
+    }
+
+    /** Values no real client can send. */
+    private void badPackets(PData d, WrapperPlayClientPlayerFlying f) {
+        if (!g.packetCheck(d, "badpackets")) return;
+        String why = null;
+        var l = f.getLocation();
+        if (f.hasRotationChanged() && (Float.isNaN(l.getPitch()) || Math.abs(l.getPitch()) > 90.01f)) why = "pitch " + l.getPitch() + " (a client clamps it to 90)";
+        else if (f.hasPositionChanged() && (Double.isNaN(l.getX()) || Double.isNaN(l.getY()) || Double.isNaN(l.getZ()) || Math.abs(l.getX()) > 3.0E7 || Math.abs(l.getZ()) > 3.0E7))
+            why = "position outside the world";
+        if (why == null) return;
+        flagLater(d, "badpackets", "sent an impossible movement packet: " + why);
     }
 
     static final int PING_BASE = 27000; // our ping ids (short-safe for 1.8 clients through ViaVersion)
@@ -76,7 +139,7 @@ final class PacketHook extends PacketListenerAbstract {
         if (e.getUser() == null) return;
         if (g.kit != null) g.kit.send(e);
         if (e.getPacketType() != PacketType.Play.Server.ENTITY_VELOCITY) return;
-        if (!g.getConfig().getBoolean("checks.kbverify.enabled", true)) return;
+        if (!g.cb("checks.kbverify.enabled", true)) return;
         WrapperPlayServerEntityVelocity w = new WrapperPlayServerEntityVelocity(e);
         if (w.getEntityId() != e.getUser().getEntityId()) return; // only their own knockback
         UUID id = e.getUser().getUUID();
@@ -140,6 +203,7 @@ final class PacketHook extends PacketListenerAbstract {
         double dy = yaw - d.lastYaw, dp = pitch - d.lastPitch;
         d.lastYaw = yaw;
         d.lastPitch = pitch;
+        aimSnap(d, (float) Math.abs(dy), (float) Math.abs(dp));
         long ms = System.currentTimeMillis();
         if (ms > d.fightUntil || !g.packetCheck(d, "aimassist")) {
             d.turnN = 0;
@@ -188,6 +252,44 @@ final class PacketHook extends PacketListenerAbstract {
         }
     }
 
+    /**
+     * 1.6.0 aim snap: kill auras and "silent aim" turn the head straight onto the target in the tick of the hit and
+     * then stop dead. A hand flicking that far speeds up over a tick or two before it and slows down after it. So a
+     * hit counts when the rotation sent with it jumps more than snap-degrees while the tick before it and the tick
+     * after it were almost still. Pattern check, alert only (never freezes, never cancels).
+     */
+    private void aimSnap(PData d, float ady, float adp) {
+        float turn = (float) Math.hypot(Math.min(ady, 360 - Math.min(360, ady)), adp); // yaw wrap-around
+        int n = d.rotDeltas.length;
+        float b1 = d.rotDeltas[(d.rotDeltaN + n - 1) % n], b2 = d.rotDeltas[(d.rotDeltaN + n - 2) % n];
+        d.rotDeltas[d.rotDeltaN] = turn;
+        d.rotDeltaN = (d.rotDeltaN + 1) % n;
+        double still = g.cd("checks.aimsnap.still-degrees", 1.5), snapMin = g.cd("checks.aimsnap.snap-degrees", 35);
+        if (d.snapDelta > 0) { // the tick after a post-attack snap: was it a dead stop?
+            float snap = d.snapDelta;
+            d.snapDelta = 0;
+            if (turn <= still) snapViolation(d, snap);
+        }
+        if (!d.snapArmed) return;
+        d.snapArmed = false; // this is the rotation sent right after the attack
+        if (System.currentTimeMillis() > d.fightUntil) return;
+        if (turn >= snapMin && turn <= 150 && b1 <= still) d.snapDelta = turn; // still -> snap (with the hit) -> ?
+        else if (b1 >= snapMin && b1 <= 150 && b2 <= still && turn <= still) snapViolation(d, b1); // still -> snap -> hit -> still
+    }
+
+    private void snapViolation(PData d, float snap) {
+        if (!g.packetCheck(d, "aimsnap")) return;
+        long wall = System.currentTimeMillis();
+        synchronized (d.snapViol) {
+            d.snapViol.addLast(wall);
+            while (!d.snapViol.isEmpty() && wall - d.snapViol.peekFirst() > 30_000) d.snapViol.pollFirst();
+            if (d.snapViol.size() < g.ci("checks.aimsnap.buffer", 4)) return;
+            int c = d.snapViol.size();
+            d.snapViol.clear();
+            flagLater(d, "aimsnap", String.format(Locale.ROOT, "snapped %.0f° onto the target in the tick of a hit, from and back to a dead stop (%d times in 30 s)", snap, c));
+        }
+    }
+
     private void suspect(PData d, double add, String why) {
         long ms = System.currentTimeMillis();
         double s = d.aimSus * Math.pow(0.5, (ms - d.aimSusAt) / 10_000.0); // halves every 10 s
@@ -221,10 +323,9 @@ final class PacketHook extends PacketListenerAbstract {
         double var = 0;
         for (long l : d.gaps) var += (l - mean) * (l - mean);
         double sd = Math.sqrt(var / d.gaps.length);
-        double max = g.getConfig().getDouble("checks.clicks.max-consistency-ms", 9);
+        double max = g.cd("checks.clicks.max-consistency-ms", 9);
         if (mean < 125 && sd < max) {
-            String detail = String.format(Locale.ROOT, "40 clicks %.0f ms apart, only %.1f ms variation (people vary 20+ ms)", mean, sd);
-            Bukkit.getScheduler().runTask(g, () -> g.alerts.flag(d, "clicks", detail, 1));
+            flagLater(d, "clicks", String.format(Locale.ROOT, "40 clicks %.0f ms apart, only %.1f ms variation (people vary 20+ ms)", mean, sd));
             return;
         }
         // 1.1.0: the shape of the spread, over the last 120 clicks. Human gaps bunch up with a long tail (positive
@@ -261,25 +362,26 @@ final class PacketHook extends PacketListenerAbstract {
             m2 /= n;
             double skew = m2 == 0 ? 0 : (m3 / n) / Math.pow(m2, 1.5);
             double kurt = m2 == 0 ? 0 : (m4 / n) / (m2 * m2) - 3;
-            double kMin = g.getConfig().getDouble("checks.clicks.flat-kurtosis-min", -1.45), kMax = g.getConfig().getDouble("checks.clicks.flat-kurtosis-max", -0.95);
-            if (g.getConfig().getBoolean("checks.clicks.log-stats", false))
+            double kMin = g.cd("checks.clicks.flat-kurtosis-min", -1.45), kMax = g.cd("checks.clicks.flat-kurtosis-max", -0.95);
+            if (g.cb("checks.clicks.log-stats", false))
                 g.getLogger().info(String.format(Locale.ROOT, "click stats %s: mean %.0f sd %.1f kurtosis %.2f skew %.2f doubles %d", d.name, hm, Math.sqrt(m2), kurt, skew, doubles));
             if (hm < 125 && kurt > kMin && kurt < kMax && Math.abs(skew) < 0.25) {
                 d.gapHistN = 0;
-                String detail = String.format(Locale.ROOT, "click gaps spread evenly like a random number generator (kurtosis %.2f, skew %.2f over 120 clicks; people are > 0)", kurt, skew);
-                Bukkit.getScheduler().runTask(g, () -> g.alerts.flag(d, "clicks", detail, 1));
+                flagLater(d, "clicks", String.format(Locale.ROOT, "click gaps spread evenly like a random number generator (kurtosis %.2f, skew %.2f over 120 clicks; people are > 0)", kurt, skew));
             }
         }
         // double-click macros / debounce abuse: every click arrives as a pair in the same instant
-        if (doubles >= g.getConfig().getInt("checks.clicks.double-min", 14) && restMean > 70) {
-            String detail = String.format(Locale.ROOT, "%d of 40 clicks came as instant pairs (0-2 ms apart) while the rest were %.0f ms apart", doubles, restMean);
-            Bukkit.getScheduler().runTask(g, () -> g.alerts.flag(d, "clicks", detail, 1));
+        if (doubles >= g.ci("checks.clicks.double-min", 14) && restMean > 70) {
+            flagLater(d, "clicks", String.format(Locale.ROOT, "%d of 40 clicks came as instant pairs (0-2 ms apart) while the rest were %.0f ms apart", doubles, restMean));
         }
     }
 
     private void timer(PData d, long now) {
         if (d.inVehicle || !g.packetCheck(d, "timer")) {
+            // 1.6.0: timer is lag-gated now. While a stall's catch-up burst arrives the check is paused, and the
+            // balance it banked is dropped, so a lag spike followed by a burst of delayed packets is never "Timer".
             d.timerLast = 0;
+            if (d.timerBalance > 0) d.timerBalance = 0;
             return;
         }
         if (d.timerLast == 0) {
@@ -291,12 +393,14 @@ final class PacketHook extends PacketListenerAbstract {
         if (g.kit != null) g.kit.gap(d, elapsed, now);
         double b = d.timerBalance + 50 - elapsed;
         if (b < -250) b = -250; // idle clients send nothing; don't let that bank a free burst
-        double max = g.getConfig().getDouble("checks.timer.max-balance-ms", 300);
+        double max = g.cd("checks.timer.max-balance-ms", 300);
         if (b > max) {
             b = 0;
-            int ping = d.ping;
-            Bukkit.getScheduler().runTask(g, () -> g.alerts.flag(d, "timer", "sent movement faster than 20 ticks a second (" + ping + " ms)", 1));
+            flagLater(d, "timer", "sent movement faster than 20 ticks a second (" + d.ping + " ms)");
         }
         d.timerBalance = b;
     }
 }
+
+
+

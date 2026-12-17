@@ -43,6 +43,7 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
     Deep deep;
     Kit kit;
     Pvp pvp;
+    Extra extra;
     Panel panel;
     private MatrixBridge matrix;
     private File waveFile;
@@ -52,7 +53,126 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
     private static final List<String> CHECKS = List.of("reach", "aim", "multiaura", "wallhit", "criticals", "clicks", "speed", "fly",
             "groundspoof", "velocity", "timer", "fastbreak", "nuker", "fastplace", "scaffold", "cheststeal", "ghost",
             "triggerbot", "aimassist", "kbverify", "hitbox", "jumpreset", "wtap", "autopot", "inventorymove", "autototem", "baitore",
-            "keepsprint", "omnisprint", "noclose", "placewhiledig", "webspeed", "fakelag", "clientspoof", "misscooldown", "killaura", "superkb");
+            "keepsprint", "omnisprint", "noclose", "placewhiledig", "webspeed", "fakelag", "clientspoof", "misscooldown", "killaura", "superkb",
+            "step", "jesus", "phase", "noslow", "invalidsprint", "fastuse", "blockreach", "autoblock", "badpackets",
+            "aimsnap", "fastladder");
+
+    static final java.util.Set<String> LAG_SENSITIVE = java.util.Set.of("reach", "aim", "hitbox", "wallhit", "multiaura", "criticals",
+            "velocity", "kbverify", "triggerbot", "aimassist", "clicks", "jumpreset", "wtap", "keepsprint", "autopot", "blockreach",
+            "fastuse", "autoblock", "ghost", "step", "noslow",
+            // 1.6.0: timer is a packet-rate check, so a connection that stalls and then bursts must not count
+            "timer", "aimsnap", "inventorymove", "fastladder");
+
+    // ================================================================ 1.6.0 config snapshot
+    // Bukkit's FileConfiguration is a plain LinkedHashMap tree: reading it on the Netty thread while the main thread
+    // edits it (Panel, /guard reload) is a data race. Hot paths read through this cache instead. It is filled from the
+    // main thread where possible and cleared on every reload/save, so edits still apply at once.
+    private final Map<String, Object> cfgCache = new ConcurrentHashMap<>();
+    private volatile long serverSpikeAt;
+    private long lastTickNs;
+
+    double cd(String path, double def) {
+        Object v = cfgCache.get(path);
+        if (v instanceof Double x) return x;
+        double r = getConfig().getDouble(path, def);
+        cfgCache.put(path, r);
+        return r;
+    }
+
+    long cl(String path, long def) {
+        Object v = cfgCache.get(path);
+        if (v instanceof Long x) return x;
+        long r = getConfig().getLong(path, def);
+        cfgCache.put(path, r);
+        return r;
+    }
+
+    int ci(String path, int def) {
+        Object v = cfgCache.get(path);
+        if (v instanceof Integer x) return x;
+        int r = getConfig().getInt(path, def);
+        cfgCache.put(path, r);
+        return r;
+    }
+
+    boolean cb(String path, boolean def) {
+        Object v = cfgCache.get(path);
+        if (v instanceof Boolean x) return x;
+        boolean r = getConfig().getBoolean(path, def);
+        cfgCache.put(path, r);
+        return r;
+    }
+
+    String cs(String path, String def) {
+        Object v = cfgCache.get(path);
+        if (v instanceof String x) return x;
+        String r = getConfig().getString(path, def);
+        if (r == null) r = def == null ? "" : def;
+        cfgCache.put(path, r);
+        return r;
+    }
+
+    /** A string list as a lower-case set (1.6.0: bedrock.skip and exempt.* are matched case-insensitively). */
+    @SuppressWarnings("unchecked")
+    java.util.Set<String> cset(String path) {
+        Object v = cfgCache.get("set:" + path);
+        if (v instanceof java.util.Set<?> x) return (java.util.Set<String>) x;
+        java.util.Set<String> r = new java.util.HashSet<>();
+        for (String s : getConfig().getStringList(path)) if (s != null) r.add(s.trim().toLowerCase(Locale.ROOT));
+        r = java.util.Set.copyOf(r);
+        cfgCache.put("set:" + path, r);
+        return r;
+    }
+
+    /** A read-only copy of a config section, safe to read on the network thread (1.6.0; Kit/Pvp packet checks). */
+    org.bukkit.configuration.ConfigurationSection section(String path) {
+        Object v = cfgCache.get("sec:" + path);
+        if (v instanceof org.bukkit.configuration.ConfigurationSection x) return x;
+        YamlConfiguration copy = new YamlConfiguration();
+        var src = getConfig().getConfigurationSection(path);
+        if (src != null) for (String k : src.getKeys(true)) if (!src.isConfigurationSection(k)) copy.set(k, src.get(k));
+        cfgCache.put("sec:" + path, copy);
+        return copy;
+    }
+
+    /** Drops the snapshot; called after every reload and save (so Panel edits apply at once). */
+    void configChanged() {
+        cfgCache.clear();
+        PData.BUFFER_DECAY_MS = Math.max(1000L, getConfig().getLong("buffers.decay-seconds", 40) * 1000L);
+        PData.BUFFER_FORGET_MS = Math.max(1000L, getConfig().getLong("buffers.forget-seconds", 20) * 1000L);
+        // warm the hot keys on the main thread
+        for (String ch : CHECKS) cb("checks." + ch + ".enabled", true);
+        cset("bedrock.skip");
+        cset("matrix.words");
+        for (String ch : CHECKS) section("checks." + ch);
+        cs("matrix.contains", "matrix");
+        cb("matrix.any-logger", false);
+        cl("lag.grace-ms", 2000);
+        ci("lag.max-ping", 400);
+    }
+
+    @Override
+    public void reloadConfig() {
+        super.reloadConfig();
+        configChanged();
+    }
+
+    @Override
+    public void saveConfig() {
+        super.saveConfig();
+        configChanged();
+    }
+
+    /** True for a moment after the server itself hitched (one tick took far longer than 50 ms). */
+    boolean serverSpike(long now) {
+        return now - serverSpikeAt < cl("lag.server-grace-ms", 2000);
+    }
+
+    /** Lag on the player's side: a stalled connection, a high ping, or a recent ping spike. */
+    boolean laggy(PData d, long now) {
+        int max = ci("lag.max-ping", 400);
+        return d.unstable(now, cl("lag.grace-ms", 2000)) || d.ping > max || d.pingMax > max;
+    }
 
     @Override
     public void onEnable() {
@@ -62,7 +182,10 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
         upgradeConfig();
         upgradeConfig141();
         upgradeConfig143();
+        upgradeConfig150();
+        upgradeConfig160();
         saveConfig();
+        configChanged();
         alerts = new Alerts(this);
         checks = new Checks(this);
         // 1.0.0: John's EvadeAC review engine runs inside this plugin; its flags join the same alert stream
@@ -80,6 +203,8 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
         }
         getServer().getPluginManager().registerEvents(this, this);
         getServer().getPluginManager().registerEvents(checks, this);
+        extra = new Extra(this);
+        getServer().getPluginManager().registerEvents(extra, this);
         deep = new Deep(this);
         getServer().getPluginManager().registerEvents(deep, this);
         freeze = new Freeze(this);
@@ -90,7 +215,7 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
         wave = YamlConfiguration.loadConfiguration(waveFile);
         for (Player p : Bukkit.getOnlinePlayers()) add(p);
         Bukkit.getScheduler().runTaskTimer(this, this::tick, 1L, 1L);
-        Bukkit.getScheduler().runTaskTimer(this, alerts::decay, 1200L, 1200L);
+        Bukkit.getScheduler().runTaskTimer(this, alerts::decay, 400L, 400L); // 1.6.0: every 20 s, a third of the per-minute decay
         hooks();
         var cmd = getCommand("guard");
         if (cmd != null) {
@@ -127,8 +252,39 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
         else getLogger().warning("Couldn't move the old EvadeAC 0.1.2 config.yml; move it to evadeac.yml by hand.");
     }
 
+    /** 1.6.0: packetevents enabling after us (late load or a plugin manager reload) now hooks in instead of staying off. */
+    @EventHandler
+    public void onPluginEnable(org.bukkit.event.server.PluginEnableEvent e) {
+        if (e.getPlugin() == this) return;
+        String n = e.getPlugin().getName();
+        if (n.equalsIgnoreCase("packetevents") && packets == null) {
+            getLogger().info("packetevents enabled after EvadeAC; hooking in now.");
+            hookPackets();
+        } else if (n.equalsIgnoreCase("ViaVersion") || n.equalsIgnoreCase("floodgate")) Compat.reset();
+    }
+
     private void hooks() {
-        if (Bukkit.getPluginManager().isPluginEnabled("packetevents")) {
+        hookPackets();
+        if (packets == null)
+            getLogger().warning("packetevents is not installed (or failed): click timing, timer, ghost and kill-aura order checks are off, "
+                    + "and client versions come only from ViaVersion (unknown versions are treated as 1.8 for the 1.8-sensitive checks).");
+        hookMatrix();
+    }
+
+    private void hookMatrix() {
+        // 1.6.0: only when Matrix is actually installed (the bridge used to read every console line regardless)
+        if (getConfig().getBoolean("matrix.read-console", true) && Bukkit.getPluginManager().getPlugin("Matrix") != null) {
+            try {
+                matrix = MatrixBridge.attach(this);
+            } catch (Throwable t) {
+                matrix = null;
+                getLogger().warning("Matrix console bridge failed: " + t);
+            }
+        }
+    }
+
+    private void hookPackets() {
+        if (Bukkit.getPluginManager().isPluginEnabled("packetevents") && packets == null) {
             try {
                 kit = new Kit(this);
                 getServer().getPluginManager().registerEvents(kit, this);
@@ -138,13 +294,6 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
                 if (getConfig().getBoolean("ghost.enabled", true)) ghost = Ghost.register(this);
             } catch (Throwable t) {
                 getLogger().warning("packetevents hook failed (click timing and timer check off): " + t);
-            }
-        }
-        if (getConfig().getBoolean("matrix.read-console", true)) {
-            try {
-                matrix = MatrixBridge.attach(this);
-            } catch (Throwable t) {
-                getLogger().warning("Matrix console bridge failed: " + t);
             }
         }
     }
@@ -157,6 +306,7 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
         if (ghost != null) ghost.unregister();
         if (packets != null) packets.unregister();
         if (matrix != null) matrix.detach();
+        Bukkit.getScheduler().cancelTasks(this); // 1.6.0: stop the async log writer before the final flush
         if (alerts != null) alerts.flush();
     }
 
@@ -183,7 +333,21 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
         PData d = new PData(p.getUniqueId(), p.getName());
         d.joinAt = System.currentTimeMillis();
         d.lastAirAt = d.joinAt;
+        d.bedrock = Compat.bedrock(p.getUniqueId(), p.getName(), getConfig().getString("bedrock.name-prefix", ""));
+        d.bypass = p.hasPermission("evadeguard.bypass");
         data.put(p.getUniqueId(), d);
+        clientVersion(d);
+        if (!d.versionKnown) Bukkit.getScheduler().runTaskLater(this, () -> clientVersion(d), 20L);
+    }
+
+    /** 1.6.0: the ViaVersion API tells us the client version even without packetevents (and before its first packet). */
+    void clientVersion(PData d) {
+        if (d.versionKnown) return;
+        int pv = Compat.viaProtocol(d.id);
+        if (pv <= 0) return;
+        d.legacyClient = pv < Compat.PROTOCOL_1_9;
+        if ("?".equals(d.clientVersion)) d.clientVersion = d.legacyClient ? (pv <= 5 ? "1.7" : "1.8") : "protocol " + pv;
+        d.versionKnown = true;
     }
 
     @EventHandler(priority = EventPriority.LOWEST)
@@ -195,18 +359,40 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
     public void onQuit(PlayerQuitEvent e) {
         data.remove(e.getPlayer().getUniqueId());
         alerts.muted.remove(e.getPlayer().getUniqueId());
+        alerts.forget(e.getPlayer().getUniqueId());
         if (ghost != null) ghost.forget(e.getPlayer().getUniqueId());
         if (deep != null) deep.forget(e.getPlayer().getUniqueId());
     }
 
+    private int tickNo;
+
     private void tick() {
-        lagging = Bukkit.getTPS()[0] < getConfig().getDouble("lag.min-tps", 17.5);
+        lagging = Bukkit.getTPS()[0] < cd("lag.min-tps", 17.5);
         long now = System.currentTimeMillis();
+        // 1.6.0: a single long tick (GC pause, chunk load, a heavy plugin) makes every client's packets pile up and
+        // arrive at once. The 1-minute TPS average doesn't see that, so checks pause for lag.server-grace-ms after one.
+        long ns = System.nanoTime();
+        if (lastTickNs != 0 && (ns - lastTickNs) / 1_000_000L > cl("lag.server-spike-ms", 150)) serverSpikeAt = now;
+        lastTickNs = ns;
+        boolean slow = ++tickNo % 20 == 0;
         for (Player p : Bukkit.getOnlinePlayers()) {
             PData d = data(p);
             if (d == null) continue;
             d.ping = p.getPing();
+            d.pingHist[d.pingHistPos] = d.ping;
+            d.pingHistPos = (d.pingHistPos + 1) % d.pingHist.length; // last 5 s
+            if (slow || d.ping > d.pingMax) {
+                int mx = 0;
+                for (int v : d.pingHist) mx = Math.max(mx, v);
+                d.pingMax = mx;
+            }
             d.inVehicle = p.isInsideVehicle();
+            if (p.isRiptiding()) d.riptideAt = now;
+            d.creativeOrSpectator = p.getGameMode() == GameMode.CREATIVE || p.getGameMode() == GameMode.SPECTATOR;
+            if (slow) {
+                d.bypass = p.hasPermission("evadeguard.bypass");
+                if (!d.versionKnown) clientVersion(d);
+            }
             checks.tick(p, d, now);
         }
     }
@@ -281,31 +467,77 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
         getLogger().info("Config moved to 1.4.3: Bedrock (Geyser) players skip the aim, timing and inventory-timing checks.");
     }
 
+    /** 1.5.0: smart freeze, softer cancel margin, new checks skip Bedrock where they'd misread Geyser. */
+    private void upgradeConfig150() {
+        var c = getConfig();
+        if (c.getInt("config-rev", 0) >= 5) return;
+        if (c.getDouble("checks.reach.cancel-margin", 0.5) == 0.3) c.set("checks.reach.cancel-margin", 0.5);
+        java.util.List<String> sk = new java.util.ArrayList<>(c.getStringList("bedrock.skip"));
+        for (String k : new String[]{"step", "jesus", "phase", "noslow", "invalidsprint", "fastuse", "autoblock"}) if (!sk.contains(k)) sk.add(k);
+        c.set("bedrock.skip", sk);
+        c.set("freeze.mode", "smart");
+        c.set("config-rev", 5);
+        getLogger().info("Config moved to 1.5.0: smart freezes (proof or several checks agreeing), lag-aware combat checks.");
+    }
+
+    /**
+     * 1.6.0: never set players back by default (the plugin's promise), ask Fish before punishing a logout, and mark the
+     * new checks as alert-only. Only values still at the old default are changed, so staff edits stay.
+     */
+    private void upgradeConfig160() {
+        var c = getConfig();
+        if (c.getInt("config-rev", 0) >= 6) return;
+        for (String k : new String[]{"speed", "fly"})
+            if ("auto".equalsIgnoreCase(c.getString("checks." + k + ".setback", "auto"))) c.set("checks." + k + ".setback", false);
+        if (c.getBoolean("freeze.logout.kill", true)
+                && "ban {player} 1d EvadeAC: logged out while frozen ({check})".equals(c.getString("freeze.logout.command"))) {
+            c.set("freeze.logout.kill", false);
+            c.set("freeze.logout.command", "");
+            getLogger().warning("1.6.0: logging out while frozen no longer kills or bans by default. To turn it back on set "
+                    + "freeze.logout.kill: true and freeze.logout.command in config.yml (only a normal disconnect counts now).");
+        }
+        java.util.List<String> ex = new java.util.ArrayList<>(c.getStringList("freeze.except"));
+        for (String k : new String[]{"aimsnap", "fastladder"}) if (!ex.contains(k)) ex.add(k);
+        c.set("freeze.except", ex);
+        java.util.List<String> sk = new java.util.ArrayList<>(c.getStringList("bedrock.skip"));
+        for (String k : new String[]{"aimsnap", "fastladder"}) if (!sk.contains(k)) sk.add(k);
+        c.set("bedrock.skip", sk);
+        c.set("config-rev", 6);
+        getLogger().info("Config moved to 1.6.0: no setbacks, decaying buffers, lag spike pauses, aim snap + fast ladder (alert only).");
+    }
+
     static final List<String> BEDROCK_SKIP = List.of("speed", "fly", "groundspoof", "velocity", "clicks", "timer",
             "aim", "hitbox", "ghost", "triggerbot", "aimassist", "criticals", "keepsprint", "omnisprint", "kbverify",
             "jumpreset", "wtap", "autopot", "autototem", "inventorymove", "cheststeal", "noclose", "scaffold",
-            "fastbreak", "placewhiledig", "webspeed", "fakelag", "clientspoof", "misscooldown", "killaura", "superkb");
+            "fastbreak", "placewhiledig", "webspeed", "fakelag", "clientspoof", "misscooldown", "killaura", "superkb",
+            "step", "jesus", "phase", "noslow", "invalidsprint", "fastuse", "autoblock");
 
     /** True if this check should not run for this player right now. */
     boolean skip(Player p, PData d, String check) {
-        if (!getConfig().getBoolean("checks." + check + ".enabled", true)) return true;
-        if (lagging || p.hasPermission("evadeguard.bypass")) return true;
+        if (!cb("checks." + check + ".enabled", true)) return true;
+        long now = System.currentTimeMillis();
+        if (lagging || serverSpike(now) || p.hasPermission("evadeguard.bypass")) return true;
         if (p.getGameMode() == GameMode.CREATIVE || p.getGameMode() == GameMode.SPECTATOR) return true;
         if (freeze != null && freeze.isFrozen(d.id)) return true;
+        if (LAG_SENSITIVE.contains(check) && laggy(d, now)) return true;
         return common(d, check);
     }
 
-    /** The same rules, for the network thread (no Bukkit calls). */
+    /** The same rules, for the network thread (no Bukkit calls; bypass and game mode come from the per-tick cache). */
     boolean packetCheck(PData d, String check) {
-        if (!getConfig().getBoolean("checks." + check + ".enabled", true) || lagging) return false;
+        if (!cb("checks." + check + ".enabled", true) || lagging) return false;
+        long now = System.currentTimeMillis();
+        if (serverSpike(now) || d.bypass || d.creativeOrSpectator) return false;
+        if (LAG_SENSITIVE.contains(check) && laggy(d, now)) return false;
         return !common(d, check);
     }
 
     private boolean common(PData d, String check) {
         if (d.exemptUntil > System.currentTimeMillis()) return true;
         if (freeze != null && freeze.isFrozen(d.id)) return true;
-        for (String n : getConfig().getStringList("exempt." + check)) if (n.equalsIgnoreCase(d.name)) return true;
-        return d.bedrock && getConfig().getStringList("bedrock.skip").contains(check);
+        String c = check.toLowerCase(Locale.ROOT);
+        if (cset("exempt." + check).contains(d.name.toLowerCase(Locale.ROOT))) return true;
+        return d.bedrock && cset("bedrock.skip").contains(c);
     }
 
     // ================================================================ commands
@@ -390,7 +622,7 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
                 }
                 if (a[2].equalsIgnoreCase("off")) d.exemptUntil = 0;
                 else try {
-                    d.exemptUntil = System.currentTimeMillis() + Math.min(1440, Long.parseLong(a[2])) * 60_000L;
+                    d.exemptUntil = System.currentTimeMillis() + Math.max(1, Math.min(1440, Long.parseLong(a[2]))) * 60_000L;
                 } catch (NumberFormatException ex) {
                     msg(s, "Minutes must be a number.");
                     return true;
@@ -441,13 +673,16 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
             }
             case "reload" -> {
                 if (!admin) return deny(s);
-                reloadConfig();
+                reloadConfig(); // also refreshes the thread-safe snapshot (configChanged)
+                Compat.reset();
                 if (matrix != null) {
                     matrix.detach();
                     matrix = null;
                 }
-                if (getConfig().getBoolean("matrix.read-console", true)) matrix = MatrixBridge.attach(this);
-                msg(s, "Config reloaded.");
+                hookMatrix();
+                if (packets == null) hookPackets();
+                wave = YamlConfiguration.loadConfiguration(waveFile);
+                msg(s, "Config reloaded (config.yml + wave.yml).");
             }
             default -> {
                 msg(s, "&f/guard &8- &7the EvadeAC control center (menu)");
@@ -501,14 +736,22 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
             }
             for (Alerts.Flag f : mine) s.sendMessage(c(" &8" + tf.format(Instant.ofEpochMilli(f.at())) + " &e" + Alerts.nice(f.check()) + " &7" + f.detail()));
         } else {
-            List<String> lines = alerts.fromLogs(name, 7, 10);
-            if (lines.isEmpty()) s.sendMessage(c(" &7Offline, and no flags in the last 7 days."));
-            else {
-                s.sendMessage(c(" &7Offline. Last flags (7 days):"));
-                for (String l : lines) s.sendMessage(c(" &8" + l));
-            }
+            // 1.6.0: reading up to 7 log files is disk I/O; do it off the main thread
+            boolean queued = wave.contains(waveKey(name));
+            Bukkit.getScheduler().runTaskAsynchronously(this, () -> {
+                List<String> lines = alerts.fromLogs(name, 7, 10);
+                Bukkit.getScheduler().runTask(this, () -> {
+                    if (lines.isEmpty()) s.sendMessage(c(" &7Offline, and no flags in the last 7 days."));
+                    else {
+                        s.sendMessage(c(" &7Offline. Last flags (7 days):"));
+                        for (String l : lines) s.sendMessage(Component.text(" " + Alerts.clean(l), net.kyori.adventure.text.format.NamedTextColor.DARK_GRAY));
+                    }
+                    if (queued) s.sendMessage(c(" &4Queued for the next ban wave."));
+                });
+            });
+            return;
         }
-        if (wave.contains("queue." + name.toLowerCase(Locale.ROOT))) s.sendMessage(c(" &4Queued for the next ban wave."));
+        if (wave.contains(waveKey(name))) s.sendMessage(c(" &4Queued for the next ban wave."));
     }
 
     private void top(CommandSender s) {
@@ -549,19 +792,29 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
                     msg(s, "Use &f/guard wave add <player> [reason]");
                     return;
                 }
+                if (!VALID_NAME.matcher(a[2]).matches()) {
+                    msg(s, "That isn't a valid player name.");
+                    return;
+                }
                 OfflinePlayer t = Bukkit.getOfflinePlayerIfCached(a[2]);
-                String key = "queue." + a[2].toLowerCase(Locale.ROOT);
+                String key = waveKey(a[2]);
                 wave.set(key + ".name", t != null && t.getName() != null ? t.getName() : a[2]);
                 wave.set(key + ".by", s.getName());
                 wave.set(key + ".at", System.currentTimeMillis());
-                wave.set(key + ".reason", a.length > 3 ? String.join(" ", Arrays.copyOfRange(a, 3, a.length)) : getConfig().getString("wave.default-reason"));
+                String reason = a.length > 3 ? Alerts.clean(String.join(" ", Arrays.copyOfRange(a, 3, a.length))) : getConfig().getString("wave.default-reason");
+                if (reason != null && reason.length() > 120) reason = reason.substring(0, 120);
+                wave.set(key + ".reason", reason);
                 saveWave();
                 getLogger().info(s.getName() + " queued " + a[2] + " for the ban wave");
                 msg(s, a[2] + " is queued for the next wave. Nothing happens to them until the owner runs it.");
             }
             case "remove" -> {
+                if (!admin) { // 1.6.0: only admins can take someone off the wave
+                    deny(s);
+                    return;
+                }
                 if (a.length < 3) return;
-                wave.set("queue." + a[2].toLowerCase(Locale.ROOT), null);
+                wave.set(waveKey(a[2]), null);
                 saveWave();
                 msg(s, a[2] + " taken off the wave.");
             }
@@ -582,7 +835,11 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
                 int n = 0;
                 for (String k : q.getKeys(false)) {
                     String name = q.getString(k + ".name", k), reason = q.getString(k + ".reason", "Cheating");
-                    String line = getConfig().getString("wave.command", "ban {player} 30d {reason}").replace("{player}", name).replace("{reason}", reason);
+                    if (!VALID_NAME.matcher(name).matches()) {
+                        getLogger().warning("WAVE: skipped invalid queued name " + Alerts.clean(name));
+                        continue;
+                    }
+                    String line = getConfig().getString("wave.command", "ban {player} 30d {reason}").replace("{player}", name).replace("{reason}", Alerts.clean(reason));
                     Bukkit.dispatchCommand(Bukkit.getConsoleSender(), line);
                     getLogger().info("WAVE (" + s.getName() + "): " + line);
                     n++;
@@ -603,6 +860,14 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
                     s.sendMessage(c(" &f" + q.getString(k + ".name", k) + " &8by " + q.getString(k + ".by") + " &7" + q.getString(k + ".reason")));
             }
         }
+    }
+
+    /** Minecraft names, plus Floodgate's "." (or other) Bedrock prefix. */
+    static final java.util.regex.Pattern VALID_NAME = java.util.regex.Pattern.compile("^[A-Za-z0-9_.*-]{1,32}$");
+
+    /** 1.6.0: a YAML key for a name. "." is Bukkit's path separator, so Floodgate names like ".fish_on_4k" broke the file. */
+    static String waveKey(String name) {
+        return "queue." + name.toLowerCase(Locale.ROOT).replace(".", "_dot_");
     }
 
     private void saveWave() {
@@ -646,6 +911,12 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
             msg(s, "Not online.");
             return;
         }
+        boolean senderAdmin = !(s instanceof Player) || s.hasPermission("evadeguard.admin") || s.hasPermission("evadeac.admin");
+        if (sub.equals("freeze") && !senderAdmin && (t.hasPermission("evadeguard.admin") || t.hasPermission("evadeac.admin")
+                || t.hasPermission("evadeac.freeze.exempt"))) {
+            msg(s, "Only an admin can freeze " + t.getName() + ".");
+            return;
+        }
         if (sub.equals("unfreeze")) {
             msg(s, freeze.release(t, s.getName()) ? "Let &f" + t.getName() + " &7go." : t.getName() + " isn't frozen.");
             return;
@@ -663,3 +934,8 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
         return out;
     }
 }
+
+
+
+
+

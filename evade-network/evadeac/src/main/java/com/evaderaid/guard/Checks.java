@@ -85,17 +85,17 @@ final class Checks implements Listener {
         return false;
     }
 
-    private static int amp(Player p, PotionEffectType t) {
+    static int amp(Player p, PotionEffectType t) {
         PotionEffect e = p.getPotionEffect(t);
         return e == null ? -1 : e.getAmplifier();
     }
 
     /** Things that make any movement check meaningless right now. */
-    private boolean moveGrace(Player p, PData d, long now) {
+    boolean moveGrace(Player p, PData d, long now) {
         if (p.getAllowFlight() || p.isFlying() || p.isGliding() || p.isRiptiding() || p.isInsideVehicle() || p.isSwimming()) return true;
         if (p.getGameMode() == GameMode.CREATIVE || p.getGameMode() == GameMode.SPECTATOR) return true;
         if (now - d.teleportAt < 1500 || now - d.respawnAt < 2000 || now - d.worldAt < 2000 || now - d.joinAt < 3000) return true;
-        if (now - d.glideAt < 2000 || now - d.vehicleAt < 1500) return true;
+        if (now - d.glideAt < 2000 || now - d.vehicleAt < 1500 || now - d.riptideAt < 2000) return true; // 1.6.0: riptide
         if (now - d.velocityAt < 1200 + (long) (d.velocityH * 1500)) return true;
         return amp(p, PotionEffectType.LEVITATION) >= 0 || amp(p, PotionEffectType.SLOW_FALLING) >= 0 || amp(p, PotionEffectType.DOLPHINS_GRACE) >= 0;
     }
@@ -172,7 +172,7 @@ final class Checks implements Listener {
             d.jrAt = now;
         }
         // knockback from a hit: watch whether they actually move with it
-        if (now - d.attackedAt < 150 && h > 0.2 && !d.legacyClient && !g.skip(p, d, "velocity")) {
+        if (now - d.attackedAt < 150 && h > 0.2 && !d.legacyOrUnknown() && !g.skip(p, d, "velocity")) {
             Location l = p.getLocation();
             if (d.kbVel == null) {
                 d.kbStartX = l.getX();
@@ -245,12 +245,17 @@ final class Checks implements Listener {
         if (!from.getWorld().equals(to.getWorld())) return;
         long now = System.currentTimeMillis();
         d.prevDir = from.getDirection();
+        d.mvFresh = false;
         double dx = to.getX() - from.getX(), dy = to.getY() - from.getY(), dz = to.getZ() - from.getZ();
         if (d.jrAt != 0) jumpReset(p, d, now, dy);
         double h = Math.hypot(dx, dz);
         if (h == 0 && dy == 0) return; // only turned the head
         boolean ground = realGround(to.getWorld(), to, p);
         boolean special = special(to, p) || special(from, p);
+        d.mvGround = ground;
+        d.mvSpecial = special;
+        d.mvFromGround = realGround(from.getWorld(), from, p);
+        d.mvFresh = true;
         if (!ground || special) d.lastAirAt = now;
         if (ground) {
             if (!special && !moveGrace(p, d, now)) d.safe = to.clone();
@@ -336,14 +341,14 @@ final class Checks implements Listener {
             if (!g.skip(a, d, "aim") && d.buffer("aim", now) >= g.getConfig().getInt("checks.aim.buffer", 3))
             {
                 g.alerts.flag(d, "aim", "hit " + vName + " while looking " + Math.round(angle) + "° away (before and after the hit)", 1);
-                d.buffer.put("aim", 0); // one flag per burst, not one per hit
+                d.resetBuffer("aim"); // one flag per burst, not one per hit
             }
         } else if (!real && !g.skip(a, d, "hitbox")) {
             int b = d.buffer("hitbox", now);
             if (b >= g.getConfig().getInt("checks.hitbox.buffer", 4))
             {
                 g.alerts.flag(d, "hitbox", "hit " + vName + " outside their real hitbox " + b + " times in 20 s, before and after the hit (grown hitbox)", 1);
-                d.buffer.put("hitbox", 0);
+                d.resetBuffer("hitbox");
             }
         }
     }
@@ -378,9 +383,11 @@ final class Checks implements Listener {
 
     /** Puts the player back on the last real ground they stood on (never on a ban, never on a freeze). */
     private void setback(Player p, PData d, String check) {
-        String mode = g.getConfig().getString("checks." + check + ".setback", "auto");
+        String mode = String.valueOf(g.getConfig().get("checks." + check + ".setback", "false"));
         // auto: only when Matrix isn't running, because Matrix already sets movement back and two setbacks fight
-        boolean on = "auto".equalsIgnoreCase(mode) ? !org.bukkit.Bukkit.getPluginManager().isPluginEnabled("Matrix") : "true".equalsIgnoreCase(mode);
+        // 1.6.0: default is now false (EvadeAC never sets back). "auto" stays off whenever Matrix, Grim or another
+        // anticheat that does its own setbacks is installed; "true" forces it on.
+        boolean on = "auto".equalsIgnoreCase(mode) ? !Compat.otherSetbackAntiCheat() : "true".equalsIgnoreCase(mode);
         if (!on || d.safe == null) return;
         Location s = d.safe;
         if (!s.getWorld().equals(p.getWorld()) || s.distanceSquared(p.getLocation()) > 64 * 64) return;
@@ -432,12 +439,16 @@ final class Checks implements Listener {
         if (!(victim instanceof Player v)) return; // the rest use the victim's hitbox history
         PData vd = g.data(v);
         if (vd == null || a.getGameMode() == GameMode.CREATIVE) return;
-        if (a.getPing() > g.getConfig().getInt("lag.max-ping", 400)) return;
+        if (a.getPing() > g.ci("lag.max-ping", 400)) return;
+        // 1.6.0: no combat judgement right after either side was moved by the server (teleport, pearl, respawn, world change)
+        if (now - d.lastDisplacement() < 1000 || now - vd.lastDisplacement() < 1000) return;
 
         Location eyeL = a.getEyeLocation();
         Vector eye = eyeL.toVector();
         Vector look = eyeL.getDirection();
-        long since = now - a.getPing() - 150;
+        // 1.6.0: the window uses the worst ping of the last 5 s (Bukkit's ping is an average and hides spikes)
+        int lagPing = Math.max(a.getPing(), Math.min(d.pingMax, g.ci("lag.max-ping", 400)));
+        long since = now - lagPing - 150 - (d.unstable(now, 3000) ? 150 : 0);
         double best = Double.MAX_VALUE;
         BoundingBox bestBox = null;
         boolean looked = false;
@@ -461,14 +472,25 @@ final class Checks implements Listener {
         if (!g.skip(a, d, "reach")) {
             AttributeInstance ai = a.getAttribute(Attribute.ENTITY_INTERACTION_RANGE);
             double range = ai == null ? 3.0 : ai.getValue();
-            double limit = range + g.getConfig().getDouble("checks.reach.margin", 0.2);
-            // the hit itself is dropped past range + cancel-margin, on the first hit, before any flag
-            if (best > range + g.getConfig().getDouble("checks.reach.cancel-margin", 0.3)
-                    && g.getConfig().getBoolean("checks.reach.cancel", true)) cancel = true;
+            // 1.5.0: a little extra room for slow connections; the hit window already covers their latency
+            double limit = range + g.getConfig().getDouble("checks.reach.margin", 0.2) + Math.min(0.15, lagPing / 2000.0);
+            // 1.6.0: a sneaking 1.8 client's eye sits 0.27 higher on its own screen than on the server (1.54 vs 1.27),
+            // and its attack is sent before that tick's movement, so the server-side eye can be one move off
+            if (d.legacyOrUnknown() && a.isSneaking()) limit += g.cd("checks.reach.legacy-sneak-margin", 0.27);
+            limit += Math.min(g.cd("checks.reach.move-allowance", 0.3), lastMove(d));
+            if (d.bedrock) limit += g.cd("bedrock.reach-margin", 0.3);
+            double blatant = Math.max(limit + 0.3, range + g.getConfig().getDouble("checks.reach.blatant", 0.8));
+            boolean calm = a.getPing() <= g.getConfig().getInt("checks.reach.cancel-max-ping", 250);
             if (best > limit) {
-                if (d.buffer("reach", now) >= g.getConfig().getInt("checks.reach.buffer", 2)) {
+                int rb = d.buffer("reach", now);
+                boolean proof = best > blatant && calm;
+                if (proof) g.alerts.markProof(d, "reach");
+                if (rb >= g.getConfig().getInt("checks.reach.buffer", 2) || proof) {
                     g.alerts.flag(d, "reach", "hit " + v.getName() + " from " + f2(best) + " blocks (limit " + f2(limit) + ", " + a.getPing() + " ms)", 1);
                 }
+                // 1.5.0: a hit is only dropped when it is clearly impossible, or a repeat of one that was
+                if (calm && g.getConfig().getBoolean("checks.reach.cancel", true)
+                        && (proof || (best > range + g.getConfig().getDouble("checks.reach.cancel-margin", 0.5) && rb >= 2))) cancel = true;
             } else g.alerts.debug(d, "&7reach " + f2(best) + " eye " + f2(eye.getX()) + "," + f2(eye.getY()) + "," + f2(eye.getZ()) + " box " + bestBox + " now " + v.getLocation().toVector() + " snaps " + n);
         }
 
@@ -510,20 +532,27 @@ final class Checks implements Listener {
         // ---- through walls
         if (!g.skip(a, d, "wallhit") && best > 0.5) {
             if (blocked(a.getWorld(), eye, bestBox)) {
-                if (d.buffer("wallhit", now) >= g.getConfig().getInt("checks.wallhit.buffer", 2))
+                if (d.buffer("wallhit", now) >= g.getConfig().getInt("checks.wallhit.buffer", 2)) {
                     g.alerts.flag(d, "wallhit", "hit " + v.getName() + " through a block", 1);
-                cancel |= g.getConfig().getBoolean("checks.wallhit.cancel", true);
+                    cancel |= g.getConfig().getBoolean("checks.wallhit.cancel", true) && a.getPing() <= 250;
+                }
             }
         }
 
         // ---- criticals without leaving the ground
         // 1.4.3: not for 1.8 clients through ViaRewind: their jumps reach the server reshaped (soak test false alarm)
-        if (!d.legacyClient && !g.skip(a, d, "criticals") && e.isCritical() && airFree(a, d, now)) {
+        if (!d.legacyOrUnknown() && !g.skip(a, d, "criticals") && e.isCritical() && airFree(a, d, now)) {
             if (d.buffer("criticals", now) >= g.getConfig().getInt("checks.criticals.buffer", 3))
                 g.alerts.flag(d, "criticals", "critical hit on " + v.getName() + " without jumping", 1);
         }
 
         if (cancel) e.setCancelled(true);
+    }
+
+    /** The attacker's last horizontal move this tick (they may have attacked from where they stood before it). */
+    private static double lastMove(PData d) {
+        double[] m = d.moves.peekLast();
+        return m == null ? 0 : m[1];
     }
 
     /** True if the attacker has been on real ground for the last 0.6 s (so no jump, no fall, no crit). */
@@ -751,3 +780,4 @@ final class Checks implements Listener {
         }
     }
 }
+

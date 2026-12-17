@@ -1,10 +1,10 @@
 name: EvadeAC
-version: 1.4.5
+version: 1.6.1
 main: com.evaderaid.guard.EvadeGuard
 api-version: '1.21'
 author: Evade Network
-description: Evade Network's own anti-cheat (EvadeGuard checks + John's EvadeAC review engine). Alerts staff and freezes a detected player for a few seconds; never bans by itself and never sets players back, so it runs next to Matrix without fighting it.
-softdepend: [packetevents, DiscordSRV, EvadeHCF, floodgate]
+description: Evade Network's own anti-cheat (EvadeGuard checks + John's EvadeAC review engine). Alerts staff and freezes a detected player for a few seconds; never bans by itself and never sets players back (both only if an admin turns them on), so it runs next to Matrix or Grim without fighting it.
+softdepend: [packetevents, DiscordSRV, EvadeHCF, floodgate, Geyser-Spigot, ViaVersion, ViaBackwards, ViaRewind, Matrix, Grim, GrimAC]
 commands:
   guard:
     description: EvadeAC control center (/guard) and staff commands
@@ -12,7 +12,6 @@ commands:
     usage: /guard [menu|alerts|info|top|status|debug|ghost|lure|freeze|unfreeze|freezes|exempt|wave|reload]
   evadeac:
     description: EvadeAC dashboard, review queue and player inspection
-    permission: evadeac.staff
     usage: /evadeac [gui|alerts|recent|stats|players|inspect <player>|review]
 permissions:
   evadeac.staff:
@@ -46,3 +45,5 @@ permissions:
   evadeguard.bypass:
     description: Never checked. Give to nobody except for testing
     default: false
+
+

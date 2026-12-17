@@ -16,20 +16,21 @@ function fighter(b,foeName,legacy){
   let k=0, strafe='left', strafeUntil=0, nextClick=0, lastAir=-99, tap=0, jumpT=0, flickT=0, aimErr=[0,0];
   let lastPos=null; setImmediate(()=>b.on('physicsTick',()=>{ lastPos=b.entity.position.clone(); }));
   const st={hits:0,air:0,pearl:0,gap:0,block:0,rod:0}; let busy=0, nextAct=R(60,160);
-  const act=async()=>{ const r=Math.random(); busy=1;
+  const act=async()=>{ const r=Math.random(); busy=1; for(const c of ['forward','sprint','back','left','right','jump']) b.setControlState(c,false); /* using an item slows to 20%: mineflayer doesn't, so stop */
     try{ if(r<0.25){ b.setQuickBarSlot(1); await sleep(100); b.activateItem(); st.pearl++; await sleep(150); }
       else if(r<0.5){ b.setQuickBarSlot(2); await sleep(100); b.activateItem(); await sleep(1700); b.deactivateItem(); st.gap++; }
       else if(r<0.8){ b.activateItem(); await sleep(R(200,600)); b.deactivateItem(); st.block++; }
       else { b.setQuickBarSlot(3); await sleep(100); b.activateItem(); await sleep(R(400,900)); b.activateItem(); st.rod++; await sleep(100); } }
     catch(e){} b.setQuickBarSlot(0); busy=0; };
   b.on('physicsTick',()=>{ k++; const foe=b.players[foeName]&&b.players[foeName].entity; if(!foe) return;
+    if(busy){ for(const c of ['forward','sprint','back','left','right','jump']) b.setControlState(c,false); return; }
     const me=b.entity.position, d=foe.position.distanceTo(me);
     // aim: smooth tracking with human error, sometimes a fast flick
     if(!legacy){ const tgt=foe.position.offset(aimErr[0],1.0+aimErr[1],0); const dv=tgt.minus(me.offset(0,1.62,0));
       const yaw=Math.atan2(-dv.x,-dv.z), pitch=Math.atan2(dv.y,Math.hypot(dv.x,dv.z));
       const f=(k>flickT&&Math.random()<0.03)? (flickT=k+20, 1.0) : R(0.35,0.75);
       if(Math.random()<0.1) aimErr=[R(-0.25,0.25),R(0,0.7)];
-      b.look(b.entity.yaw+wrap(yaw-b.entity.yaw)*f+R(-0.03,0.03), b.entity.pitch+(pitch-b.entity.pitch)*f+R(-0.02,0.02), true); }
+      b.look(b.entity.yaw+wrap(yaw-b.entity.yaw)*f+R(-0.03,0.03), Math.max(-Math.PI/2,Math.min(Math.PI/2,b.entity.pitch+(pitch-b.entity.pitch)*f+R(-0.02,0.02))), true); } /* the game clamps pitch to +-90 */
     // move: chase, strafe, sometimes back off, random jumps
     b.setControlState('forward', d>2.2 && tap<=0); b.setControlState('back', d<1.2);
     b.setControlState('sprint', d>2.2 && tap<=0);

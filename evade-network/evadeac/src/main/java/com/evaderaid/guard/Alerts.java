@@ -27,11 +27,32 @@ final class Alerts {
     record Flag(long at, UUID id, String name, String check, String detail, double vl) {}
 
     private final EvadeGuard g;
-    final Set<UUID> muted = new HashSet<>(); // staff who turned alerts off
+    final Set<UUID> muted = java.util.concurrent.ConcurrentHashMap.newKeySet(); // staff who turned alerts off
     /** newest last; the last 2000 flags for the whole server */
     final ArrayDeque<Flag> recent = new ArrayDeque<>();
     private final ConcurrentLinkedQueue<String> toWrite = new ConcurrentLinkedQueue<>();
-    private final Map<String, Long> discordAt = new HashMap<>();
+    private final Map<String, Long> discordAt = new java.util.concurrent.ConcurrentHashMap<>();
+    private final Object writeLock = new Object();
+    /** 1.6.0: alerts held back by the cooldown, counted so the next line can say "x3". */
+    private final Map<String, Integer> suppressed = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * 1.6.0: text that came from a client or a command (client brand/channels, /guard external, Matrix lines) is
+     * cleaned before it reaches chat, the log files or Discord: no line breaks or control characters (forged log
+     * lines), no legacy colour codes, and a length cap.
+     */
+    static String clean(String s) {
+        if (s == null) return "";
+        String x = s.replaceAll("[\\p{Cntrl}\u2028\u2029]", " ").replaceAll("(?i)[&\u00a7][0-9a-fk-orx]", "");
+        return x.length() > 300 ? x.substring(0, 300) + "..." : x;
+    }
+
+    /** Called on quit: forget per-player throttles (1.6.0: discordAt used to grow forever). */
+    void forget(UUID id) {
+        String p = id + "|";
+        discordAt.keySet().removeIf(k -> k.startsWith(p));
+        suppressed.keySet().removeIf(k -> k.startsWith(p));
+    }
     final File logDir;
     long total;
 
@@ -50,9 +71,15 @@ final class Alerts {
      * Records a flag. vlAdd is how much it counts. Staff are alerted once the check's alert-vl is reached.
      * Returns the check's new violation level.
      */
-    double flag(PData d, String check, String detail, double vlAdd) {
+    double flag(PData d, String check, String detail0, double vlAdd) {
+        if (!Bukkit.isPrimaryThread()) { // 1.6.0: never touch Bukkit or the flag history off the main thread
+            Bukkit.getScheduler().runTask(g, () -> flag(d, check, detail0, vlAdd));
+            return d.vl.getOrDefault(check, 0.0);
+        }
+        String detail = clean(detail0);
         long now = System.currentTimeMillis();
-        double v = d.vl.merge(check, vlAdd, Double::sum);
+        double cap = g.cd("vl-cap", 50);
+        double v = d.vl.merge(check, vlAdd, (a, b) -> Math.min(cap, a + b));
         d.lastFlag.put(check, now);
         total++;
         Flag f = new Flag(now, d.id, d.name, check, detail, v);
@@ -67,7 +94,12 @@ final class Alerts {
     }
 
     /** A flag that came from somewhere else (Matrix). Always alerts, because Matrix already decided it's worth it. */
-    void external(PData d, String source, String detail) {
+    void external(PData d, String source0, String detail0) {
+        if (!Bukkit.isPrimaryThread()) {
+            Bukkit.getScheduler().runTask(g, () -> external(d, source0, detail0));
+            return;
+        }
+        String source = clean(source0), detail = clean(detail0);
         long now = System.currentTimeMillis();
         double v = d.vl.merge(source, 1.0, Double::sum);
         d.lastFlag.put(source, now);
@@ -75,12 +107,14 @@ final class Alerts {
         recent.addLast(f);
         while (recent.size() > 2000) recent.pollFirst();
         toWrite.add(LocalDateTime.now(ZONE).format(DateTimeFormatter.ISO_LOCAL_DATE_TIME).substring(0, 19) + " " + d.name + " " + source + " (external) " + detail);
+        d.evidence.put(source, now);
         Long last = d.lastAlert.get(source);
         if (last != null && now - last < 15_000) return;
         d.lastAlert.put(source, now);
         Player op = Bukkit.getPlayer(d.id);
         if (g.review != null && op != null && !source.startsWith("EvadeAC")) g.review.external(op, source, detail);
-        Component line = c("&b&lGUARD &8» &f" + d.name + " &7flagged by &b" + source + (detail.isEmpty() ? "" : " &8(" + detail + ")"));
+        Component line = c("&4&lEvadeAC &8» &3EXT &f" + d.name + " &7flagged by &3" + source).append(detail.isEmpty() ? Component.empty()
+                : Component.text(" (" + detail + ")", net.kyori.adventure.text.format.NamedTextColor.DARK_GRAY));
         send(withButtons(line, d.name), null);
         if (g.freeze != null) g.freeze.onAlert(d.id, source, detail);
     }
@@ -88,16 +122,39 @@ final class Alerts {
     private void alert(Flag f, long now) {
         PData d = g.data(f.id());
         if (d == null) return;
+        d.evidence.put(f.check(), now);
+        boolean proofNow = isProof(d, f.check(), now);
         long cd = g.getConfig().getLong("alerts.cooldown-seconds", 3) * 1000L;
         Long last = d.lastAlert.get(f.check());
-        if (last != null && now - last < cd) return;
+        String sk = f.id() + "|" + f.check();
+        if (last != null && now - last < cd) {
+            suppressed.merge(sk, 1, Integer::sum);
+            return;
+        }
         d.lastAlert.put(f.check(), now);
+        Integer skipped = suppressed.remove(sk);
         Player p = Bukkit.getPlayer(f.id());
-        String ping = p == null ? "" : " &8| " + p.getPing() + " ms";
-        Component line = c("&c&lGUARD &8» " + tier(f.check()) + " &f" + f.name() + " &7failed &c" + nice(f.check()) + " &8(vl " + (int) Math.floor(f.vl()) + ping + ")")
-                .hoverEvent(HoverEvent.showText(c((PROOF.contains(f.check()) ? "&4PROOF: &7the game can never do this, so it's a cheat" : "&eCHECK: &7a pattern fair players can rarely show too; watch before acting") + "\n&7" + f.detail() + "\n&8" + LocalDateTime.now(ZONE).format(TIME) + " ET\n&7Click for this player's flags")))
-                .clickEvent(ClickEvent.runCommand("/guard info " + f.name()));
-        send(withButtons(line, f.name()), Sound.BLOCK_NOTE_BLOCK_BASS);
+        // 1.6.0 unified format: tier, threshold, repeat count, ping, TPS when low, client tag (UI-NOTES 3.1)
+        double conf = confidence(d, now);
+        String tier = proofNow || conf >= 0.9 ? "&4&lCRIT" : conf >= 0.75 ? "&cHIGH" : conf >= 0.5 ? "&6MED" : "&eLOW";
+        String tc = proofNow || conf >= 0.9 ? "&4" : conf >= 0.75 ? "&c" : conf >= 0.5 ? "&6" : "&e";
+        int pingMs = p == null ? -1 : p.getPing();
+        double tps = Bukkit.getTPS()[0];
+        String meta = (pingMs < 0 ? "" : " &8| " + (pingMs >= 400 ? "&c" : pingMs >= 200 ? "&6" : "&8") + pingMs + "ms")
+                + (tps < 19.5 ? " &8| " + (tps < 17 ? "&c" : "&6") + String.format(Locale.ROOT, "%.1f TPS", tps) : "")
+                + (d.versionKnown && d.legacyClient ? " &8| &61.8" : "") + (d.bedrock ? " &8| &bBR" : "");
+        double at = g.getConfig().getDouble("checks." + f.check() + ".alert-vl", 3);
+        String ping = meta;
+        Component line = c("&4&lEvadeAC &8» " + tier + (proofNow ? " &4PROOF" : "") + " &f" + f.name() + " &7failed " + tc + nice(f.check())
+                + " &8(" + String.format(Locale.ROOT, "%.1f", f.vl()) + "&7/" + (int) Math.ceil(at) + "&8 | " + Math.round(conf * 100) + "%)"
+                + (skipped != null && skipped > 0 ? " &8x" + (skipped + 1) : "") + ping)
+                .hoverEvent(HoverEvent.showText(c((proofNow ? "&4PROOF: &7the game can never do this, so it's a cheat" : "&eCHECK: &7a pattern fair players can rarely show too; watch before acting") + "\n&7Client: &f" + d.clientVersion + (d.bedrock ? " (Bedrock)" : "") + "\n").append(Component.text(f.detail(), net.kyori.adventure.text.format.NamedTextColor.GRAY)).append(c("\n&8" + LocalDateTime.now(ZONE).format(TIME) + " ET\n&7Click to open their page"))))
+                .clickEvent(ClickEvent.runCommand("/guard menu " + f.name()));
+        // 1.6.0: sound only from alerts.sound-min-tier up (default high), so a big fight isn't constant noise
+        String min = g.cs("alerts.sound-min-tier", "high").toLowerCase(Locale.ROOT);
+        int rank = proofNow || conf >= 0.9 ? 3 : conf >= 0.75 ? 2 : conf >= 0.5 ? 1 : 0;
+        int need = switch (min) { case "low", "all" -> 0; case "med", "medium" -> 1; case "crit", "critical" -> 3; default -> 2; };
+        send(withButtons(line, f.name()), rank >= need ? Sound.BLOCK_NOTE_BLOCK_BASS : null);
         discord(f);
         if (g.review != null && p != null) g.review.external(p, nice(f.check()), f.detail());
         if (g.freeze != null) g.freeze.onAlert(f.id(), f.check(), f.detail());
@@ -141,7 +198,7 @@ final class Alerts {
         String k = f.id() + "|" + f.check();
         if (now - discordAt.getOrDefault(k, 0L) < g.getConfig().getLong("discord.cooldown-minutes", 5) * 60_000L) return;
         discordAt.put(k, now);
-        String text = (PROOF.contains(f.check()) ? ":red_circle: PROOF " : ":yellow_circle: CHECK ") + "**" + f.name() + "** failed **" + nice(f.check()) + "** (vl " + (int) f.vl() + "): " + f.detail();
+        String text = (PROOF.contains(f.check()) ? ":red_circle: PROOF " : ":yellow_circle: CHECK ") + "**" + DiscordHook.escape(f.name()) + "** failed **" + nice(f.check()) + "** (vl " + (int) f.vl() + "): " + DiscordHook.escape(f.detail());
         try {
             DiscordHook.send(ch, text);
         } catch (Throwable ignored) {
@@ -153,11 +210,68 @@ final class Alerts {
      * 1.4.5: checks that look for something the real game can never send. A PROOF alert is a cheat; a CHECK alert
      * is a pattern that a fair player can rarely show too, so staff should watch before acting.
      */
-    static final java.util.Set<String> PROOF = java.util.Set.of("killaura", "superkb", "misscooldown", "reach", "wallhit",
-            "nuker", "noclose", "baitore", "placewhiledig");
+    static final java.util.Set<String> PROOF = java.util.Set.of("killaura", "superkb", "misscooldown",
+            "nuker", "noclose", "baitore", "placewhiledig", "badpackets");
+
+    /** 1.5.0: how much one alerting check says "this is a cheat" on its own (0..1). Unlisted pattern checks count 0.35. */
+    private static final java.util.Map<String, Double> WEIGHT = java.util.Map.ofEntries(
+            java.util.Map.entry("reach", 0.5), java.util.Map.entry("multiaura", 0.55), java.util.Map.entry("clicks", 0.5),
+            java.util.Map.entry("speed", 0.5), java.util.Map.entry("fly", 0.5), java.util.Map.entry("timer", 0.5),
+            java.util.Map.entry("triggerbot", 0.5), java.util.Map.entry("aimassist", 0.7), java.util.Map.entry("scaffold", 0.5),
+            java.util.Map.entry("fastbreak", 0.5), java.util.Map.entry("wallhit", 0.45), java.util.Map.entry("step", 0.5),
+            java.util.Map.entry("jesus", 0.5), java.util.Map.entry("phase", 0.45), java.util.Map.entry("noslow", 0.45),
+            java.util.Map.entry("autoblock", 0.5), java.util.Map.entry("blockreach", 0.4), java.util.Map.entry("fastuse", 0.45),
+            java.util.Map.entry("ghost", 0.6), java.util.Map.entry("groundspoof", 0.45), java.util.Map.entry("hitbox", 0.3),
+            java.util.Map.entry("aim", 0.3), java.util.Map.entry("velocity", 0.3), java.util.Map.entry("kbverify", 0.35),
+            java.util.Map.entry("criticals", 0.3), java.util.Map.entry("jumpreset", 0.25), java.util.Map.entry("wtap", 0.2),
+            java.util.Map.entry("fakelag", 0.15), java.util.Map.entry("clientspoof", 0.15), java.util.Map.entry("invalidsprint", 0.4),
+            java.util.Map.entry("cheststeal", 0.4), java.util.Map.entry("fastplace", 0.4),
+            java.util.Map.entry("aimsnap", 0.3), java.util.Map.entry("fastladder", 0.4));
+
+    static double weight(String check) {
+        if (PROOF.contains(check)) return 0.9;
+        String c = check.toLowerCase(Locale.ROOT);
+        if (c.startsWith("matrix")) return 0.4;
+        if (c.startsWith("evadeac")) return 0.45;
+        return WEIGHT.getOrDefault(check, 0.35);
+    }
+
+    /** Confidence 0..1 that this player is cheating: independent checks that alerted recently combine like odds. */
+    double confidence(PData d, long now) {
+        double window = g.getConfig().getLong("confidence.window-seconds", 120) * 1000.0;
+        double keep = 1;
+        for (var e : d.evidence.entrySet()) if (now - e.getValue() < window) keep *= 1 - weight(e.getKey());
+        return 1 - keep;
+    }
+
+    int evidenceCount(PData d, long now) {
+        long window = g.getConfig().getLong("confidence.window-seconds", 120) * 1000L;
+        int n = 0;
+        for (var e : d.evidence.entrySet()) if (now - e.getValue() < window) n++;
+        return n;
+    }
+
+    /** Called right before a flag that is blatant (outside anything lag explains): counts as proof for 3 s. */
+    void markProof(PData d, String check) {
+        d.proofAt.put(check, System.currentTimeMillis());
+    }
+
+    boolean isProof(PData d, String check, long now) {
+        if (PROOF.contains(check)) return true;
+        Long t = d == null ? null : d.proofAt.get(check);
+        return t != null && now - t < 3000;
+    }
 
     static String tier(String check) {
         return PROOF.contains(check) ? "&4[PROOF]" : "&e[CHECK]";
+    }
+
+    static String risk(double conf) {
+        if (conf >= 0.9) return "&4&lCERTAIN";
+        if (conf >= 0.75) return "&c&lHIGH";
+        if (conf >= 0.5) return "&6MEDIUM";
+        if (conf > 0.0) return "&eLOW";
+        return "&aCLEAN";
     }
 
     static String nice(String check) {
@@ -200,6 +314,17 @@ final class Alerts {
             case "clientspoof" -> "Client Brand Spoof";
             case "misscooldown" -> "No Miss Cooldown";
             case "killaura" -> "Kill Aura (packet order)";
+            case "step" -> "Step / High Jump";
+            case "jesus" -> "Jesus (water walk)";
+            case "phase" -> "Phase / NoClip";
+            case "noslow" -> "No Slow (item use)";
+            case "invalidsprint" -> "Invalid Sprint";
+            case "fastuse" -> "Fast Eat / Fast Bow";
+            case "blockreach" -> "Block Reach";
+            case "autoblock" -> "Attack While Using Item";
+            case "badpackets" -> "Bad Packets";
+            case "aimsnap" -> "Aim Snap";
+            case "fastladder" -> "Fast Ladder";
             default -> check;
         };
     }
@@ -208,10 +333,12 @@ final class Alerts {
     void decay() {
         long now = System.currentTimeMillis();
         for (PData d : g.all()) {
+            // 1.6.0: runs every 20 s and takes a third of the per-minute decay, after 30 s without a flag (was: the whole
+            // amount once a minute after 60 s), so levels fall smoothly instead of in steps
             for (Iterator<Map.Entry<String, Double>> it = d.vl.entrySet().iterator(); it.hasNext(); ) {
                 Map.Entry<String, Double> e = it.next();
-                if (now - d.lastFlag.getOrDefault(e.getKey(), 0L) < 60_000) continue;
-                double nv = e.getValue() - g.getConfig().getDouble("checks." + e.getKey() + ".decay", 1);
+                if (now - d.lastFlag.getOrDefault(e.getKey(), 0L) < g.cl("vl-decay-quiet-seconds", 30) * 1000L) continue;
+                double nv = e.getValue() - g.cd("checks." + e.getKey() + ".decay", 1) / 3.0;
                 if (nv <= 0) it.remove();
                 else e.setValue(nv);
             }
@@ -219,9 +346,17 @@ final class Alerts {
     }
 
     private void writeLog() {
+        synchronized (writeLock) { // 1.6.0: the async timer and onDisable's flush() no longer write at the same time
+            writeLog0();
+        }
+    }
+
+    private void writeLog0() {
         if (toWrite.isEmpty()) return;
+        // 1.6.0: if the disk is failing, don't grow forever
+        while (toWrite.size() > 20_000) toWrite.poll();
         File f = new File(logDir, LocalDate.now(ZONE) + ".log");
-        try (FileWriter w = new FileWriter(f, true)) {
+        try (java.io.Writer w = new java.io.OutputStreamWriter(new java.io.FileOutputStream(f, true), java.nio.charset.StandardCharsets.UTF_8)) {
             String s;
             while ((s = toWrite.poll()) != null) w.write(s + "\n");
         } catch (IOException e) {
@@ -251,3 +386,7 @@ final class Alerts {
         return out;
     }
 }
+
+
+
+
