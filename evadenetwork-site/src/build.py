@@ -63,7 +63,7 @@ def cards_html(c):
     return '<div class="cats">' + ''.join(out) + '</div>'
 def fill(t):
     t = re.sub(r'\{\{E:(\w+):([\w-]+)\}\}', lambda m: emark(m.group(1), m.group(2)), t)
-    c = catalog(); t = t.replace('{{TABS}}', tabs_html(c)).replace('{{CARDS}}', cards_html(c))
+    c = catalog(); t = t.replace('{{NCAT}}', f"{len(c['categories']):02d}").replace('{{TABS}}', tabs_html(c)).replace('{{CARDS}}', cards_html(c))
     return t.replace('{{DC}}', DC).replace('{{FAQ_HTML}}', faq_html()).replace('{{FAQ_LD}}', faq_ld())
 
 (SITE / 'store-preview.html').write_text(fill((SRC / 'store-preview.tpl.html').read_text()))
