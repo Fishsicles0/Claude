@@ -307,7 +307,7 @@ POSTS = {
     # Start-here hub: a banner, one card, and buttons. "#key" in a button opens that channel.
     "information": [{
         "card": True,
-        "title": "Welcome to the official Evade Network Discord! <:evade_reaper:1583604080624799844>",
+        "title": "Welcome to the official Evade Network Discord! <:evade_reaper:1583604995016626176>",
         "description": (
             "Evade Network is a Minecraft PvP network with **HCF** and **Kit PvP & Duels**, and more on the way. "
             "This is your go-to channel for everything you need: how to join the server, linking your Minecraft "
