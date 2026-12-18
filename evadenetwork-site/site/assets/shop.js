@@ -150,7 +150,9 @@ panel.addEventListener('click', e => {
   if (e.target.closest('[data-open-cart]')) return openCart();
   if (e.target.closest('[data-name]')) openName();
 });
-addEventListener('hashchange', () => select(location.hash.slice(1), { push: false }));
+// Only category hashes switch tabs; section links (#faq, #promise...) must not pull the page back to the store panel.
+const isTabHash = h => !h || TABS.some(t => t.id === h);
+addEventListener('hashchange', () => { const h = location.hash.slice(1); if (isTabHash(h)) select(h, { push: false }) });
 
 /* ---------- card art: load when near the screen ---------- */
 const artIO = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('near'); artIO.unobserve(e.target) } }), { rootMargin: '300px 0px' }) : null;
@@ -297,7 +299,7 @@ if ('IntersectionObserver' in window) new IntersectionObserver(([e]) => bar.clas
 
 /* ---------- start ---------- */
 paintName(); paintCount();
-const h0 = location.hash.slice(1); select(h0, { push: false, reveal: CATS.some(c => c.id === h0) });
+const h0 = location.hash.slice(1); if (isTabHash(h0)) select(h0, { push: false, reveal: CATS.some(c => c.id === h0) }); else select('all', { push: false });
 movePill(); fades();
 addEventListener('resize', () => { movePill(); fades() });
 document.fonts && document.fonts.ready.then(() => { movePill(); fades() });

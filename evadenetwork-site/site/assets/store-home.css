@@ -95,3 +95,18 @@
 .store #promise-t .o{white-space:nowrap}
 .store .drawer .x,.store .namedlg .x{border-radius:0;transform:skewX(-12deg)}
 .store .c-n{text-shadow:0 1px 2px #000,0 0 10px rgba(0,0,0,.9)}
+
+/* ---------- touch-up + audit fixes ---------- */
+/* homepage's switch styles use .sw too: give the color swatches in item cards their own layout back */
+.store .item .sw{position:static;width:auto;height:auto;display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;border:0;border-radius:0;background:none}
+.store .item .sw::after{content:none}
+/* square everything in the store like the homepage; only status dots stay round */
+.store .spanel *,.store .drawer *,.store .namedlg *,.store .toast{border-radius:0}
+.store .dot,.store .c-soon::before,.store .dotp,.store .spanel .dotp,.store .ipb .dot{border-radius:50%}
+.store .toast{clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%);padding-inline:22px}
+/* readable sizes and 44px tap areas */
+.store .stats span{font-size:11px;letter-spacing:.16em;color:#b9b2b3}
+.store .c-soon{font-size:11px;padding:7px 12px 7px 11px}
+.store .c-go{min-height:44px;padding-top:14px}
+.store .cv-hint a,.store .qa-a a{padding-block:6px;margin-block:-6px}
+@media (max-width:359.98px){.store .stats{gap:10px}.store .stats span{letter-spacing:.1em}}
