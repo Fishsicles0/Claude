@@ -113,3 +113,14 @@
 
 /* John Dec 18: no big red E behind the store hero */
 .store .stage .ghost{display:none}
+
+/* John Dec 18: promise cards touch-up: red slanted icon tiles, numbers, red edge */
+.store .promise{counter-reset:pr}
+.store .promise li{counter-increment:pr;position:relative;align-items:start;gap:6px 18px;padding:26px 26px 26px 28px;overflow:hidden;transition:background .25s ease}
+.store .promise li::after{content:"0" counter(pr);position:absolute;right:18px;bottom:-6px;font:italic 900 64px/1 var(--f);letter-spacing:-.04em;color:rgba(255,255,255,.04);pointer-events:none}
+.store .promise li:hover{background:rgba(225,29,46,.7)}
+.store .promise svg{grid-row:span 2;width:50px;height:50px;padding:13px 15px;border:0;stroke:#fff;stroke-width:2.2;background:linear-gradient(180deg,#e11d2e,#8f0b18);clip-path:polygon(7px 0,100% 0,calc(100% - 7px) 100%,0 100%);filter:drop-shadow(0 8px 18px rgba(225,29,46,.35))}
+.store .promise b{margin-top:2px;font-size:17px}
+.store .promise span{color:var(--mut)}
+.store .promise li .edge{display:none}
+.store .promise li>b::after{content:"";display:block;width:26px;height:2px;margin:10px 0 2px;background:var(--red);transform:skewX(-20deg)}
