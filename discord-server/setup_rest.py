@@ -307,6 +307,12 @@ class Setup:
         return re.sub(r"#([a-z0-9-]+)",
                       lambda m: f"<#{self.channels[m[1]]['id']}>" if m[1] in self.channels else m[0], text)
 
+    def link(self, target):
+        """A button target: "#key" opens that channel in Discord, anything else is a web link."""
+        if target.startswith("#"):
+            return f"https://discord.com/channels/{self.gid}/{self.channels[target[1:]]['id']}"
+        return target
+
     def posts(self):
         try:
             if not layout.CLIENT.get("site"):
@@ -324,7 +330,7 @@ class Setup:
                 continue
             mine = {}
             for msg in self.api("GET", f"/channels/{ch['id']}/messages?limit=50"):
-                foot = (msg.get("embeds") or [{}])[0].get("footer", {}).get("text", "")
+                foot = (msg.get("embeds") or [{}])[-1].get("footer", {}).get("text", "")
                 if msg["author"]["id"] == self.me["id"] and MARKER in foot:
                     mine[foot.split(MARKER, 1)[1]] = msg
             for i, spec in enumerate(specs):
@@ -335,13 +341,20 @@ class Setup:
                          "footer": {"text": f"{layout.CLIENT['name']} · {MARKER}{key}:{i}"}}
                 if spec.get("image"):
                     embed["image"] = {"url": spec["image"]}
+                msg = {"embeds": [embed]}
+                if spec.get("banner"):  # a picture strip above the card, like the big network Discords
+                    msg["embeds"] = [{"image": {"url": spec["banner"]}, "color": layout.CLIENT["color"]}, embed]
+                if spec.get("buttons"):
+                    msg["components"] = [{"type": 1, "components": [
+                        {"type": 2, "style": 5, "label": label, "emoji": {"name": emoji}, "url": self.link(target)}
+                        for label, emoji, target in row]} for row in spec["buttons"]]
                 old = mine.get(f"{key}:{i}")
                 if old is None:
-                    old = self.api("POST", f"/channels/{ch['id']}/messages", {"embeds": [embed]})
+                    old = self.api("POST", f"/channels/{ch['id']}/messages", msg)
                     self.log(f"+ post in {ch['name']}")
                     self.changes += 1
                 elif self.update:
-                    old = self.api("PATCH", f"/channels/{ch['id']}/messages/{old['id']}", {"embeds": [embed]})
+                    old = self.api("PATCH", f"/channels/{ch['id']}/messages/{old['id']}", msg)
                     self.log(f"~ post in {ch['name']}")
                 if i == 0 and not old.get("pinned"):
                     self.pin(ch["id"], old["id"])

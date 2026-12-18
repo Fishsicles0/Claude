@@ -66,15 +66,15 @@ ROLES = [
                "add_reactions", "use_external_emojis", "manage_webhooks"]},
     {"key": "member", "name": "Player", "color": 0x99AAB5, "perms": _BASE},
     # Rank that unlocks the 🎮 Game Chat category (linked in-game chats).
-    {"key": "game-chat", "name": "Game Chat", "color": 0x2ECC71},
+    {"key": "game-chat", "name": "Game Chat", "color": 0xC92A2A},
     # Given by DiscordSRV when someone links their Minecraft account (/discord link in game).
-    {"key": "linked", "name": "Linked", "color": 0x63E6BE},
+    {"key": "linked", "name": "Linked", "color": 0xFFA8A8},
     # Ping roles: no permissions, anyone can @mention them.
     {"key": "ping-announce", "name": "Announcements", "color": 0xE5383B, "mentionable": True},
     {"key": "ping-events", "name": "Events", "color": 0xFFD43B, "mentionable": True},
     {"key": "ping-giveaways", "name": "Giveaways", "color": 0xF06595, "mentionable": True},
     {"key": "ping-hcf", "name": "HCF Pings", "color": 0xFF922B, "mentionable": True},
-    {"key": "ping-kitpvp", "name": "Kit PvP Pings", "color": 0x51CF66, "mentionable": True},
+    {"key": "ping-kitpvp", "name": "Kit PvP Pings", "color": 0xFA5252, "mentionable": True},
     {"key": "ping-practice", "name": "Duels Pings", "color": 0x339AF0, "mentionable": True},
 ]
 # Everyone gets the player basics straight away (no verification).
@@ -104,6 +104,12 @@ CONSOLE = {**_HIDE, **_see("developer", *ADMINS)}
 
 
 CATEGORIES = [
+    # The network's own section, top of the list: start-here info, then Discord's join messages.
+    {"key": "welcome", "name": "🔴 EVADE", "perms": PUBLIC_RO, "channels": [
+        {"key": "information", "type": "news", "emoji": "📌", "name": "information",
+         "topic": "Start here: how to join, link your account, rules, website and store. · play.evadenetwork.com"},
+        {"key": "welcome", "emoji": "👋", "name": "welcome", "topic": "Say hi to everyone who just joined Evade Network! · play.evadenetwork.com"},
+    ]},
     {"key": "gamechat", "name": "🎮 Game Chat", "perms": GAME_CHAT, "channels": [
         {"key": "hub-chat", "emoji": "💬", "name": "hub-chat", "perms": GAME_CHAT, "slowmode": 2,
          "topic": "Linked to Hub chat in game. What you say here shows up in game, and the other way round. · play.evadenetwork.com"},
@@ -118,14 +124,11 @@ CATEGORIES = [
         {"key": "link", "emoji": "🔗", "name": "link-your-account",
          "topic": "Link your Minecraft account: type /discord link in game, then DM the code to the Evade Network bot."},
     ]},
-    {"key": "welcome", "name": "👋 Welcome", "perms": PUBLIC_RO, "channels": [
-        {"key": "welcome", "emoji": "👋", "name": "welcome", "topic": "IP: play.evadenetwork.com · Java 1.7–26.4"},
-    ]},
     {"key": "info", "name": "📌 Important", "dynamic": True, "perms": PUBLIC_RO, "channels": [
         {"key": "rules", "emoji": "📖", "name": "rules", "topic": "IP: play.evadenetwork.com · Java 1.7–26.4"},
         {"key": "announcements", "type": "news", "emoji": "📢", "name": "announcements", "topic": "Network news. Ping: @Announcements · play.evadenetwork.com"},
         {"key": "changelog", "type": "news", "emoji": "📝", "name": "changelog", "topic": "Every update to the network. · play.evadenetwork.com"},
-        {"key": "status", "emoji": "🟢", "name": "server-status", "topic": "Live network status, restarts and maintenance. · play.evadenetwork.com"},
+        {"key": "status", "emoji": "🔴", "name": "server-status", "topic": "Live network status, restarts and maintenance. · play.evadenetwork.com"},
         {"key": "faq", "emoji": "❓", "name": "faq", "topic": "Answers to the questions everyone asks. · play.evadenetwork.com"},
     ]},
     {"key": "misc", "name": "✨ Miscellaneous", "perms": PUBLIC_RO, "channels": [
@@ -136,6 +139,9 @@ CATEGORIES = [
         {"key": "showcase", "emoji": "🏆", "name": "showcase", "topic": "Big wins, KOTH caps, tournament results and builds. · play.evadenetwork.com"},
         {"key": "milestones", "emoji": "🎖️", "name": "milestones",
          "topic": "Posted by the server: new players, playtime ranks and votes. · play.evadenetwork.com"},
+        # Made by EvadeDiscord 1.5.0 (HcfFeed), which finds it by the ID in its config, so renaming is safe.
+        {"key": "faction-top", "emoji": "🥇", "name": "faction-top",
+         "topic": "The HCF Faction Top, live: points, kills and KOTH wins. Updated every 5 minutes."},
     ]},
     {"key": "support", "name": "🛠️ Support & Suggestions", "perms": PUBLIC, "channels": [
         {"key": "create-ticket", "emoji": "🎫", "name": "create-ticket", "perms": PUBLIC_RO,
@@ -224,7 +230,7 @@ CATEGORIES = [
     ]},
 ]
 
-SYSTEM_CHANNEL = "general"     # Discord's join messages
+SYSTEM_CHANNEL = "welcome"     # Discord's own join messages ("Glad you're here, ...") land in #welcome
 RULES_CHANNEL = "rules"
 UPDATES_CHANNEL = "admin-chat"
 SAFETY_ALERTS_CHANNEL = "admin-chat"
@@ -281,7 +287,7 @@ PROFILE_KEYWORDS = ["*evade staff*", "*evade admin*", "*discord staff*", "*free 
 INVITE_REGEX = [r"(discord\.gg|discord(app)?\.com/invite|dsc\.gg)/\S+"]
 
 
-IMG = ("https://raw.githubusercontent.com/fishsicles0/claude/51b60989d10b4349ae7b69b60ac73dafba6374ed"
+IMG = ("https://raw.githubusercontent.com/fishsicles0/claude/cd42250f2dc25dba08f7b9a7cdff1b9137b0d7ab"
        "/discord-server/assets/network/headers/")
 ROLES_HINT = "Pick it in **Channels & Roles** at the top of the channel list."
 
@@ -294,20 +300,24 @@ def _p(title, description, fields=(), image=None):
 
 
 IP = CLIENT["ip"]
+SITE = "https://evadenetwork.com"
+INFO_BANNER = ("https://raw.githubusercontent.com/fishsicles0/claude/cd42250f2dc25dba08f7b9a7cdff1b9137b0d7ab"
+               "/discord-server/assets/network/headers/information.png")
 POSTS = {
-    "welcome": [_p("Welcome to Evade Network", (
-        f"**IP:** `{IP}` · Java **1.7 to 26.4** (best on 1.21.11)\n\n"
-        "**Realms**\n"
-        "⚔️ **HCF**: factions, raiding, KOTHs and maps that reset\n"
-        "🗡️ **Kit PvP**: grab a kit and fight, with **duels** built in (`/duels`)\n"
-        "🏰 **Hub**: where you land, and how you get to each realm\n\n"
-        "**Get started**\n"
-        "📖 Read #rules · ☕ How to join: #java · 💬 Say hi in #general\n"
-        "Players with the **Game Chat** rank get each realm's chat **linked to the game**: talk in Discord and "
-        "players in game see it.\n\n"
-        "🔗 Link your Minecraft account in #link to show your in-game rank here.\n\n"
-        "**Need help?** #support · **Found a bug?** #bug-reports · **Got an idea?** #suggestions\n\n"
-        "🔔 Pick your realms and pings in **Channels & Roles** at the top of the channel list."), image="welcome")],
+    # Start-here hub: a banner, one card, and buttons. "#key" in a button opens that channel.
+    "information": [{**_p("Welcome to the official Evade Network Discord!", (
+        "Evade Network is a Minecraft PvP network with **HCF** and **Kit PvP & Duels**, and more on the way. "
+        "This is your go-to channel for everything you need: how to join the server, linking your Minecraft "
+        "account to get your rank here, the rules, and the official Evade Network website and store.\n\n"
+        "Staff support is only given here on our official Discord. Need help? Open a ticket in #create-ticket.\n\n"
+        "Welcome to Evade Network. See you in game."),
+        fields=[("Server IP", f"`{IP}` · Java 1.7 to 26.4", False)]),
+        "banner": INFO_BANNER,
+        "buttons": [
+            [("How to Play", "🎮", "#java"), ("Link Account", "🔗", "#link"), ("Rules", "📖", "#rules")],
+            [("Website", "🌐", SITE), ("Store", "🛒", SITE + "/store"), ("FAQ", "❓", "#faq")],
+        ]}],
+    # #welcome is Discord's join-message feed (SYSTEM_CHANNEL); the start-here card lives in #information.
     "rules": [_p("Evade Network Rules", (
         "These apply in game and on Discord.\n\n"
         "**1. Be respectful.** No harassment, slurs, threats or hate speech.\n\n"
@@ -326,7 +336,7 @@ POSTS = {
     "giveaways": [_p("🎁 Giveaways", "Giveaways are posted here. Press **🎉 Enter** on one to join, press it again to leave. "
                       "Winners are drawn at random when time's up and announced here; claim your prize with a ticket in #create-ticket.\n\n"
                       "Want a ping for new ones? " + ROLES_HINT + "\nNobody will ever DM you first about a prize.")],
-    "status": [_p("🟢 Server Status", (
+    "status": [_p("🔴 Server Status", (
         f"**IP:** `{IP}`\n\nRestarts, maintenance and downtime are posted here. "
         "If you can't connect, check here first, then ask in #support."), image="status")],
     "link": [_p("🔗 Link your Minecraft account", (

@@ -18,7 +18,7 @@ from common import load_state  # noqa: E402
 
 HOST = "play.evadenetwork.com"
 KEY = "status-live:0"
-GREEN, RED = 0x2ECC71, 0xE5383B
+RED, DARK = 0xE5383B, 0x2B2D31  # Evade red when online; dark grey when offline (no green anywhere)
 
 
 def ping() -> dict:
@@ -30,14 +30,14 @@ def ping() -> dict:
 def embed(s: dict) -> dict:
     now = int(time.time())
     if not s.get("online"):
-        return {"title": "🔴 Evade Network is offline", "color": RED,
+        return {"title": "⚫ Evade Network is offline", "color": DARK,
                 "description": f"The network isn't answering right now. It's probably restarting.\n\n"
                                f"Last checked <t:{now}:R>. Updates every hour.",
                 "footer": {"text": f"Evade Network · {MARKER}{KEY}"}}
     p = s.get("players", {})
     motd = "\n".join(s.get("motd", {}).get("clean", [])).strip()
     return {
-        "title": "🟢 Evade Network is online", "color": GREEN,
+        "title": "🔴 Evade Network is online", "color": RED,
         "description": (f"```\n{motd}\n```" if motd else "") + f"Last checked <t:{now}:R>. Updates every hour.",
         "fields": [
             {"name": "Players", "value": f"**{p.get('online', 0)}** / {p.get('max', '?')}", "inline": True},
@@ -79,7 +79,7 @@ def main():
 
     cat = st["categories"].get("info")
     if cat:
-        name = f"📌 Important · 🟢 {count} online" if online else "📌 Important · 🔴 offline"
+        name = f"📌 Important · 🔴 {count} online" if online else "📌 Important · ⚫ offline"
         if api("GET", f"/channels/{cat}")["name"] != name:  # renames are rate limited: only when it changes
             api("PATCH", f"/channels/{cat}", {"name": name})
     print(f"status: {'online' if online else 'offline'}, {count} players")
