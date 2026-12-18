@@ -91,14 +91,6 @@ body.home.locked{overflow:hidden}
 .addr-on i{width:7px;height:7px;border-radius:50%;background:#3ddc84;box-shadow:0 0 8px #3ddc84}
 .addr-msg{display:block;min-height:1.2em;margin-top:8px;font:600 12px/1.2 var(--f);color:#ff9aa1}
 
-/* ---------- tilted red banner ---------- */
-.ticker-wrap{position:relative;z-index:3;overflow:hidden;overflow:clip;margin-top:-34px;padding:30px 0}
-.ticker{width:106%;margin-left:-3%;background:linear-gradient(90deg,#b5111c,var(--red) 30%,#f03543 70%,#b5111c);border-block:1px solid #ff7880;transform:rotate(-1.6deg);box-shadow:0 18px 40px -18px rgba(225,29,46,.8)}
-.ticker-track{display:flex;align-items:center;width:max-content;padding:11px 0;animation:tick 48s linear infinite}
-.ti{padding:0 22px;font:italic 900 clamp(15px,2.4vw,20px)/1 var(--f);letter-spacing:.02em;text-transform:uppercase;color:#fff;white-space:nowrap}
-.sep{width:12px;height:12px;flex:none;background:#0b0708;clip-path:polygon(35% 0,100% 0,65% 100%,0 100%)}
-@keyframes tick{to{transform:translateX(-50%)}}
-
 /* ---------- sections ---------- */
 .sec{padding-top:clamp(64px,9vw,112px)}
 .sec-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 24px;margin-bottom:clamp(22px,3vw,32px)}
@@ -300,3 +292,40 @@ a.play:hover{transform:scale(1.07);filter:brightness(1.12)}
 .panel-foot{margin-top:auto;padding-top:26px;display:flex;flex-wrap:wrap;align-items:center;gap:14px 22px}
 .panel-foot .panel-dc{margin:0}
 .panel-ip{margin:0;font:700 12px/1 var(--f);letter-spacing:.14em;text-transform:uppercase;color:var(--mut)}
+
+/* ---------- Mono: black and white; red is kept for the E, the full stops and what is selected ---------- */
+.home .topbar{background:linear-gradient(90deg,#121011,#1d191a 50%,#121011);border-bottom-color:rgba(255,255,255,.1);color:#f3eeef}
+.home .bg{filter:grayscale(1) brightness(.85) contrast(1.08)}
+.home .vig{background:radial-gradient(ellipse 70% 60% at 50% 48%,rgba(11,7,8,.3),rgba(11,7,8,.6) 70%,rgba(11,7,8,.85)),linear-gradient(180deg,rgba(11,7,8,.35),transparent 20%,transparent 72%,var(--bg))}
+.home .aura{display:none}
+.home .l2{background:none;color:#fff;-webkit-text-fill-color:#fff;animation:none}
+.home .soon .w2{color:#fff;text-shadow:0 4px 18px rgba(0,0,0,.6)}
+.home .sub{color:#d9cfd1}.home .sub i{background:var(--red2);box-shadow:none}
+.home .btn{background:#fff;color:#0b0708;border-color:#fff;box-shadow:0 14px 36px -14px rgba(0,0,0,.9);animation:none}
+.home .btn::after{background:linear-gradient(100deg,transparent 35%,rgba(225,29,46,.18) 50%,transparent 65%)}
+.home .nav-store{border-color:rgba(255,255,255,.35);box-shadow:none}.home .nav-store svg{stroke:#fff}
+.home .nav-store:hover{background:#fff;color:#0b0708;border-color:#fff}.home .nav-store:hover svg{stroke:#0b0708}
+.nav a::after{background:#fff}
+.home .lore .cur{background:#fff}
+.kick::before,.kick .idx::after{background:#fff}.kick .idx{color:#fff}
+.more .ic,.link .ic,.go .ic{color:#fff}.link{color:#fff}
+a.card:hover{background:rgba(255,255,255,.6)}
+.tag{background:#fff;color:#0b0708}.tag.dim{background:rgba(255,255,255,.12);color:#fff}
+.mode-ic,.empty-ic,.ev-d{color:#fff;background:transparent;border-color:rgba(255,255,255,.25)}
+.ev-d small{color:#fff}
+.empty::before{background:var(--card)}
+.mode-art,.trailer-art{filter:grayscale(1) contrast(1.05)}
+.sbtn{background:#fff;border-color:#fff;color:#0b0708;box-shadow:none}.sbtn:hover{box-shadow:0 10px 30px -12px rgba(255,255,255,.5)}
+.panel-box{background:#0b0708}
+.panel-links .n{color:#fff;opacity:.6}.panel-links a:hover{color:#fff}
+.play{background:#fff;color:#0b0708;border-color:#fff}.play.off{background:rgba(14,9,10,.65);color:#fff;border-color:rgba(255,255,255,.3)}
+.tab[aria-selected=true]{background:#fff}.tab[aria-selected=true]>span,.tab[aria-selected=true] .ic{color:#0b0708}
+.chip[aria-pressed=true]{border-color:#fff}
+.board-t span{color:#fff}
+.tbl tbody tr:nth-child(-n+3) .rk{color:#fff}
+.pod{background:transparent;border:1px solid rgba(255,255,255,.14)}
+.pod-1{background:linear-gradient(180deg,rgba(255,255,255,.08),transparent);border-color:rgba(255,255,255,.4)}
+.board-note .ic{color:#fff}
+.foot-dc:hover{background:#fff;color:#0b0708;border-color:#fff}
+.menu-btn:hover,.panel-x:hover{border-color:#fff;background:rgba(255,255,255,.08)}
+@media (min-width:560px){.panel-box{width:min(520px,100%);transform:translateX(100%);border-left:1px solid var(--line)}}
