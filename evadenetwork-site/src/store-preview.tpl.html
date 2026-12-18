@@ -18,6 +18,7 @@
 <link rel="preload" href="/assets/bg-phone.webp" as="image" media="(max-width:700px)" fetchpriority="high"><link rel="preload" href="/assets/bg.webp" as="image" media="(min-width:701px)" fetchpriority="high">
 <link rel="stylesheet" href="/assets/soon.css">
 <link rel="stylesheet" href="/assets/shop.css">
+<link rel="stylesheet" href="/assets/spatial.css">
 <script type="application/ld+json">
 {"@context":"https://schema.org","@graph":[
  {"@type":"Organization","@id":"https://evadenetwork.com/#org","name":"Evade Network","url":"https://evadenetwork.com/","logo":"https://evadenetwork.com/favicon.svg","sameAs":["https://discord.gg/KPJ3TwpQdm"]},
@@ -28,6 +29,7 @@
 </script>
 </head>
 <body class="intro-on" data-intro-once="evn-intro-store">
+<div class="mesh" aria-hidden="true"><i class="m1"></i><i class="m2"></i><i class="m3"></i><i class="m4"></i><b></b></div>
 <a class="skip" href="#shop">Skip to the store</a>
 <div class="intro" aria-hidden="true">
   <div class="intro-glow"></div>
@@ -36,7 +38,7 @@
   <div class="intro-bar"><i></i></div></div>
 </div>
 <header class="stage">
-  <div class="bgw" aria-hidden="true"><div class="bg"></div></div>
+  <div class="bgw" aria-hidden="true" data-px="0.35" data-px-mode="page"><div class="bg"></div></div>
   <div class="vig" aria-hidden="true"></div>
   <canvas class="spark" data-d="52000" data-max="14" data-a=".45" data-top="150" aria-hidden="true"></canvas>
   <a class="corner" href="/" aria-label="Evade Network home">{{E:cm:corner-mark}}</a>
@@ -49,7 +51,8 @@
     <div class="ghost" aria-hidden="true">{{E:gm:ghost-mark}}</div>
     <div class="aura" aria-hidden="true"></div>
     <div class="logo-wrap"><span class="land" aria-hidden="true"></span>{{E:lg:logo}}</div>
-    <div class="hl"><h1><span class="ln"><span class="l1">Evade</span></span><span class="ln"><span class="l2">Store.</span></span></h1></div>
+    <div class="hl" data-px="-0.22" data-px-mode="page"><h1><span class="ln"><span class="l1">Evade</span></span><span class="ln"><span class="l2">Store.</span></span></h1></div>
+    <div class="console">
     <ul class="stats" aria-label="What the store sells">
       <li><b>00</b><span>Stats<i class="vh"> sold</i></span></li><li><b>00</b><span>Kits<i class="vh"> sold</i></span></li><li><b>00</b><span>Keys<i class="vh"> sold</i></span></li><li><b>{{NCAT}}</b><span>Categories</span></li>
     </ul>
@@ -58,14 +61,15 @@
       <a class="btn" href="#shop"><span>Shop now</span><svg class="arr" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg></a>
       <button type="button" class="ipb" data-copy-ip><i class="dot" aria-hidden="true"></i><span class="vh">Copy server address </span><span class="ipt">play.evadenetwork.com</span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg></button>
     </div>
+    </div>
   </div>
 </header>
 <main id="main">
 <section class="shop" id="shop" aria-labelledby="shop-t" tabindex="-1">
-  <div class="sh wrap">
+  <div class="sh wrap" data-px="0.09">
     <p class="eyebrow"><span>Never pay-to-win</span></p>
     <h2 id="shop-t"><span class="ln"><span class="l1">Browse</span></span> <span class="ln"><span class="l2">the store.</span></span></h2>
-    <p class="lead">Lifetime ranks, cosmetics and fair perks for HCF and KitPvP. Zero stats, kits, keys, or combat advantages.</p>
+    <p class="lead lead-glass">Lifetime ranks, cosmetics and fair perks for HCF and KitPvP. Zero stats, kits, keys, or combat advantages.</p>
   </div>
   <div class="catbar" id="catbar">
     <div class="tabs" role="tablist" aria-label="Store categories" id="tabs">{{TABS}}</div>
@@ -77,7 +81,7 @@
 
 <section class="follow wrap" aria-labelledby="follow-t">
   <div class="follow-in">
-    <div>
+    <div data-px="0.06">
       <p class="kick">Not open yet</p>
       <h2 id="follow-t">Be there when it opens.</h2>
       <p>The opening is announced in our Discord first, along with the final ranks and prices. Join to get the ping.</p>
@@ -98,8 +102,8 @@
 </section>
 
 <section class="faq wrap" id="faq" aria-labelledby="faq-t">
-  <h2 id="faq-t">Questions, answered.</h2>
-  <p class="faq-lead">Buying for someone else, or a parent checking what this is? Start here.</p>
+  <h2 id="faq-t" data-px="0.07">Questions, answered.</h2>
+  <p class="faq-lead lead-glass" data-px="0.07">Buying for someone else, or a parent checking what this is? Start here.</p>
   <div class="faq-list">
 {{FAQ_HTML}}
   </div>
@@ -149,5 +153,6 @@
 <script src="/assets/catalog.js" defer></script>
 <script src="/assets/checkout.js" defer></script>
 <script src="/assets/shop.js" defer></script>
+<script src="/assets/spatial.js" defer></script>
 </body>
 </html>

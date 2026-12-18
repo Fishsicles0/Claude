@@ -156,15 +156,26 @@ addEventListener('hashchange', () => select(location.hash.slice(1), { push: fals
 const artIO = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('near'); artIO.unobserve(e.target) } }), { rootMargin: '300px 0px' }) : null;
 function lazyArt() { $$('.cat:not(.near)', panel).forEach(c => artIO ? artIO.observe(c) : c.classList.add('near')) }
 
-/* ---------- 3D tilt + glare on desktop pointers (existing effect, kept) ---------- */
+/* ---------- 3D tilt on desktop pointers, driven by a spring so it settles with a little overshoot ---------- */
 const fine = matchMedia('(hover:hover) and (pointer:fine)');
 function tilt() {
   if (!fine.matches || RM.matches) return;
   $$('.cat', panel).forEach(c => {
-    let raf = 0;
-    c.addEventListener('pointerenter', () => c.classList.add('tilt'));
-    c.addEventListener('pointermove', e => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { const r = c.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height; c.style.setProperty('--gx', x * 100 + '%'); c.style.setProperty('--gy', y * 100 + '%'); c.style.transform = `rotateX(${(.5 - y) * 6}deg) rotateY(${(x - .5) * 8}deg) translateY(-4px)` }) });
-    c.addEventListener('pointerleave', () => { cancelAnimationFrame(raf); c.classList.remove('tilt'); c.style.transform = '' });
+    let tx = 0, ty = 0, tl = 0, x = 0, y = 0, l = 0, vx = 0, vy = 0, vl = 0, raf = 0, last = 0;
+    const K = 180, D = 15;
+    const step = t => {
+      const dt = Math.min((t - last) / 1000 || .016, .032); last = t;
+      vx += ((tx - x) * K - vx * D) * dt; x += vx * dt;
+      vy += ((ty - y) * K - vy * D) * dt; y += vy * dt;
+      vl += ((tl - l) * K - vl * D) * dt; l += vl * dt;
+      const moving = Math.abs(tx - x) + Math.abs(ty - y) + Math.abs(tl - l) + Math.abs(vx) + Math.abs(vy) + Math.abs(vl) > .02;
+      c.style.transform = moving || tl ? `translateY(${-l.toFixed(2)}px) rotateX(${y.toFixed(2)}deg) rotateY(${x.toFixed(2)}deg)` : '';
+      raf = moving ? requestAnimationFrame(step) : 0;
+    };
+    const go = () => { if (!raf) { last = performance.now(); raf = requestAnimationFrame(step) } };
+    c.addEventListener('pointerenter', () => { c.classList.add('tilt'); tl = 8; go() });
+    c.addEventListener('pointermove', e => { const r = c.getBoundingClientRect(), px = (e.clientX - r.left) / r.width, py = (e.clientY - r.top) / r.height; c.style.setProperty('--gx', px * 100 + '%'); c.style.setProperty('--gy', py * 100 + '%'); tx = (px - .5) * 9; ty = (.5 - py) * 7; go() });
+    c.addEventListener('pointerleave', () => { c.classList.remove('tilt'); tx = ty = tl = 0; go() });
   });
 }
 
