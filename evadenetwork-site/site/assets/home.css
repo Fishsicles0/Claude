@@ -410,3 +410,8 @@ a.card:hover{background:rgba(225,29,46,.75)}
 .switch input:checked+.sw{background:linear-gradient(180deg,#e11d2e,#8f0b18);border-color:#e11d2e}
 .tc i{background:#e11d2e;box-shadow:0 0 10px #e11d2e}
 .home .stage{border-bottom-color:rgba(225,29,46,.2)}
+/* no white gradients or shines: solid white EVADE, solid deep-red NETWORK. like the E */
+.home .l1{background:none;color:#fff;-webkit-text-fill-color:#fff}
+.home .l2{background:linear-gradient(180deg,#e11d2e 20%,#8f0b18);background-size:100% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;animation:none}
+.home .soon b::after,.home .btn::after{content:none}
+.home .soon .w1{color:#fff}
