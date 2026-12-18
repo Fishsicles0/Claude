@@ -440,3 +440,13 @@ a.card:hover{background:rgba(225,29,46,.75)}
 .pod-1::before{background:linear-gradient(180deg,#3a0910,#140b0d)}
 @media (max-width:419.98px){.tabs{width:auto;margin-inline:7px}.tab{padding:0 6px}.tab>span{gap:6px;font-size:14px}.tab .ic{width:15px;height:15px}.podium{gap:5px}.pod-rk{font-size:24px}.pod-1 .pod-rk{font-size:30px}}
 @media (max-width:540px){.filters{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;width:100%;margin-inline:-5px;padding-bottom:2px}.filters::-webkit-scrollbar{display:none}.chip{flex:none}}
+
+/* Every mode card gets its own backdrop art, like HCF */
+.mode .mode-body::before{content:"";position:absolute;z-index:-1;inset:-120px -60px -60px;background:linear-gradient(180deg,transparent,rgba(60,4,10,.72) 45%,rgba(11,7,8,.95))}
+.mode:hover .mode-art{transform:scale(1.04)}
+.mode .tag{margin-bottom:14px}
+.mode p{color:#d6d0d1}
+.mode:not(.mode-big) .mode-art{object-position:50% 45%}
+.mode[data-mode="kitpvp"] .mode-art{object-position:50% 30%}
+@media (min-width:760px){.mode:not(.mode-big){min-height:260px}}
+@media (max-width:759.98px){.mode:not(.mode-big){min-height:320px}}

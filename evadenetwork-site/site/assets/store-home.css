@@ -1,0 +1,97 @@
+/* Store page only: puts the store in the homepage design.
+   Loaded after soon.css, shop.css and home.css. shop.js still runs the store. */
+
+/* ---------- header: name + cart instead of the Store button ---------- */
+.store .hdr-act{display:flex;align-items:center;gap:10px;margin-left:auto}
+.store .hdr .hdr-act .nav-store{margin-left:0;height:42px;padding:0 16px;gap:9px;font-size:11.5px}
+.store .hdr .nav-store svg{width:17px;height:17px}
+.store .cartb b{border-radius:0;transform:skewX(-12deg);background:var(--red)}
+.store .cartb b,.store .nameb img{margin-left:2px}
+.store .nameb img{border-radius:0}
+@media (max-width:1180px){.store .nameb .lg{display:none}.store .nameb .sm{display:inline}}
+@media (max-width:560px){
+  .store .hdr .hdr-act .nav-store{padding:0 12px;height:40px}
+  .store .nameb .nm,.store .cartb .cart-l{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .store .nameb.has img{margin-left:0}
+  .store .nameb.has svg{display:none}
+}
+
+/* ---------- hero ---------- */
+.store .stage .stats{margin-top:clamp(14px,2.4vh,22px)}
+.store .ipb{height:46px;border-radius:0;transform:skewX(-12deg);background:rgba(11,7,8,.72);border:1px solid rgba(255,255,255,.22);font-size:12.5px}
+.store .ipb>*{transform:skewX(12deg)}
+.store .ipb:hover{transform:skewX(-12deg) translateY(-2px);border-color:rgba(255,74,87,.7)}
+.store .ipb.ok{border-color:rgba(34,197,94,.8)}
+
+/* ---------- sections ---------- */
+.store .shop{padding:clamp(64px,9vw,112px) 0 0;background:none}
+.store .shop::before{content:none}
+.store .lead{max-width:640px;margin:-8px 0 28px;color:var(--mut);font-size:15.5px;line-height:1.6;text-wrap:pretty}
+
+/* category bar: the homepage's slanted segmented tabs, stuck under the header */
+.store .catbar{top:calc(var(--hdr) - 1px);margin-top:0;padding:10px 0;background:rgba(11,7,8,.94);border-block:1px solid transparent;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.store .catbar.stuck{border-bottom-color:var(--line)}
+.store .catbar .tabs{display:flex;gap:2px;width:max-content;max-width:calc(100% - 28px);margin:0 auto;padding:4px;border-radius:0;background:var(--card);border:1px solid var(--line);transform:skewX(-12deg);grid-template-columns:none}
+.store .catbar .tab{flex:none;min-height:42px;padding:0 clamp(14px,2vw,22px);border-radius:0;border:0;background:none;transform:none;color:#b9b2b3;font:800 11.5px/1 var(--f);letter-spacing:.14em;text-transform:uppercase;font-style:normal}
+.store .catbar .tab:hover{color:#fff;background:none}
+.store .catbar .tab[aria-selected="true"]{color:#fff}
+.store .catbar .tab:active{transform:none}
+.store .catbar .tab-pill{top:4px;bottom:4px;border-radius:0;background:linear-gradient(180deg,#e11d2e,#8f0b18);box-shadow:0 8px 22px -10px rgba(225,29,46,.9)}
+.store .spanel{scroll-margin-top:calc(var(--hdr) + 80px);padding-top:26px;outline:none}
+
+/* category + item cards: cut corners, 1px line, flat dark fill like the homepage cards */
+.store .cat,.store .cv-h,.store .item{--c:var(--cut);border:0;border-radius:0;background:var(--line);box-shadow:none;clip-path:polygon(var(--c) 0,100% 0,100% calc(100% - var(--c)),calc(100% - var(--c)) 100%,0 100%,0 var(--c));isolation:isolate}
+.store .cat::before,.store .cv-h::before,.store .item::before{content:"";position:absolute;inset:1px;z-index:-1;background:radial-gradient(ellipse 90% 60% at 50% 0%,rgba(143,11,24,.22),transparent 70%),var(--card);clip-path:polygon(calc(var(--c) - .4px) 0,100% 0,100% calc(100% - var(--c) + .4px),calc(100% - var(--c) + .4px) 100%,0 100%,0 calc(var(--c) - .4px))}
+.store .item{position:relative}
+.store .cat:hover,.store .cat:focus-within{background:rgba(225,29,46,.7);box-shadow:none}
+.store .cats{gap:18px}
+.store .c-n{left:22px;top:20px;font-size:14px;color:#fff;text-shadow:none}
+.store .c-n::after{background:var(--red)}
+.store .c-soon{top:18px;right:18px;padding:6px 12px 6px 11px;border:0;border-radius:0;background:#fff;color:#0b0708;font-size:10px;letter-spacing:.16em;clip-path:polygon(6px 0,100% 0,calc(100% - 6px) 100%,0 100%)}
+.store .c-soon::before{background:var(--red)}
+.store .c-k{color:#f0303f}
+.store .c-go{border-top-color:var(--line);letter-spacing:.16em}
+.store .cat.wide h3{font-size:clamp(36px,5vw,56px)}
+.store .cat h3{letter-spacing:-.02em}
+.store .cv-hint{border-radius:0}
+
+/* ---------- opening / Discord band ---------- */
+.store .follow{margin-top:0;display:flex;align-items:center;justify-content:space-between;gap:22px 40px;padding:clamp(24px,3.4vw,38px)}
+.store .follow::before{background:radial-gradient(ellipse 55% 130% at 100% 50%,rgba(143,11,24,.35),transparent 70%),var(--card)}
+.store .follow-tx{display:flex;align-items:flex-start;gap:20px}
+.store .follow-ic{flex:none;width:54px;height:54px;padding:13px;color:var(--red2);background:rgba(143,11,24,.18);border:1px solid rgba(225,29,46,.45)}
+.store .follow-t{margin:2px 0 8px;font:italic 900 clamp(20px,2.4vw,26px)/1.1 var(--f);text-transform:uppercase;color:#fff}
+.store .follow-d{margin:0;max-width:52ch;color:var(--mut);line-height:1.6}
+.store .follow-act{flex:none;justify-content:flex-end}
+.store .follow .btn{min-width:0}
+@media (max-width:899.98px){.store .follow{flex-direction:column;align-items:stretch}.store .follow-act{justify-content:flex-start}}
+@media (max-width:540px){.store .follow-tx{flex-direction:column;gap:16px}.store .follow-act .btn,.store .follow-act .ipb{width:100%;justify-content:center}}
+
+/* ---------- promise ---------- */
+.store .promise{gap:18px;margin:0}
+.store .promise li{grid-template-columns:auto 1fr;gap:4px 16px;padding:24px;border-radius:0;border:0;background:var(--line)}
+.store .promise svg{width:54px;height:54px;padding:14px;border-radius:0;background:rgba(143,11,24,.18);border:1px solid rgba(225,29,46,.45)}
+.store .promise b{font:italic 900 17px/1.15 var(--f);text-transform:uppercase;letter-spacing:.01em}
+.store .promise span{font-size:14px;line-height:1.5}
+
+/* ---------- FAQ ---------- */
+.store .faq-list{display:grid;gap:10px;max-width:none;margin:0}
+.store .qa{--c:12px;position:relative;isolation:isolate;border:0;border-radius:0;background:var(--line);clip-path:polygon(var(--c) 0,100% 0,100% calc(100% - var(--c)),calc(100% - var(--c)) 100%,0 100%,0 var(--c))}
+.store .qa::before{content:"";position:absolute;inset:1px;z-index:-1;background:var(--card);clip-path:polygon(calc(var(--c) - .4px) 0,100% 0,100% calc(100% - var(--c) + .4px),calc(100% - var(--c) + .4px) 100%,0 100%,0 calc(var(--c) - .4px))}
+.store .qa[open]{background:rgba(225,29,46,.55)}
+.store .qa summary{padding:18px 22px;border-radius:0;min-height:44px}
+.store .qa h3{font:800 15px/1.4 var(--f)}
+.store .qa-a{padding:0 22px 20px}
+.store .qa-a p{color:var(--mut)}
+@media (min-width:900px){.store .faq-list{grid-template-columns:1fr 1fr;align-items:start}}
+
+/* dialogs: square, cut-corner panels */
+.store .namedlg{border-radius:0;clip-path:polygon(16px 0,100% 0,100% calc(100% - 16px),calc(100% - 16px) 100%,0 100%,0 16px)}
+.store .drawer{border-left-color:var(--line);background:#0e090a}
+.store .toast{border-radius:0}
+.store main{padding-bottom:clamp(64px,9vw,112px)}
+.store .follow p.follow-t{margin:2px 0 8px;color:#fff}
+.store .follow p.follow-d{margin:0}
+.store #promise-t .o{white-space:nowrap}
+.store .drawer .x,.store .namedlg .x{border-radius:0;transform:skewX(-12deg)}
+.store .c-n{text-shadow:0 1px 2px #000,0 0 10px rgba(0,0,0,.9)}
