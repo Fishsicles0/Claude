@@ -84,12 +84,6 @@ window.EVADE_CATALOG = {
       "preview": { "color": "#FFAA00", "tag": "???", "tagColor": "#FFAA00", "bold": true }
     },
     {
-      "id": "hcf-faction-color", "cat": "hcf", "type": "factioncolor", "name": "Faction color", "draft": true,
-      "status": "preview", "price": null, "lifetime": true, "giftable": true,
-      "perks": ["Your faction's name shows in your color in chat and on /f show", "Change it any time", "Kept through every map reset"],
-      "preview": { "faction": "Evade", "colors": ["#FF5555", "#FFAA00", "#55FFFF", "#FF55FF"] }
-    },
-    {
       "id": "hcf-death-message", "cat": "hcf", "type": "deathmsg", "name": "Death message style", "draft": true,
       "status": "preview", "price": null, "lifetime": true, "giftable": true,
       "perks": ["A styled message when you take someone out", "Text only, no extra loot or effects"],
