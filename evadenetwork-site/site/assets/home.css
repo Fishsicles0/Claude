@@ -439,3 +439,4 @@ a.card:hover{background:rgba(225,29,46,.75)}
 .pod-1{background:rgba(225,29,46,.7)}
 .pod-1::before{background:linear-gradient(180deg,#3a0910,#140b0d)}
 @media (max-width:419.98px){.tabs{width:auto;margin-inline:7px}.tab{padding:0 6px}.tab>span{gap:6px;font-size:14px}.tab .ic{width:15px;height:15px}.podium{gap:5px}.pod-rk{font-size:24px}.pod-1 .pod-rk{font-size:30px}}
+@media (max-width:540px){.filters{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;width:100%;margin-inline:-5px;padding-bottom:2px}.filters::-webkit-scrollbar{display:none}.chip{flex:none}}
