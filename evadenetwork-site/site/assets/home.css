@@ -38,7 +38,7 @@ body.home.locked{overflow:hidden}
 @media (min-width:920px) and (max-width:1099.98px){.hdr-in{gap:20px}.nav{gap:16px}.nav a{letter-spacing:.1em}}
 @media (max-width:919.98px){.nav{display:none}.menu-btn{display:grid}.hdr .nav-store{margin-left:auto}}
 @media (max-width:480px){:root{--hdr:62px}.brand .emark{width:34px}.hdr .nav-store{top:auto;right:auto}}
-@media (max-width:389.98px){.brand-t{display:none}}
+@media (max-width:439.98px){.brand-t{display:none}}
 
 /* ---------- slide-in menu (below 920px) ---------- */
 .panel{position:fixed;inset:0;z-index:90}
@@ -259,3 +259,44 @@ a.play:hover{transform:scale(1.07);filter:brightness(1.12)}
 .rv .reveal{opacity:0;transform:translateY(32px);transition:opacity .9s ease,transform 1s cubic-bezier(.16,1,.3,1)}
 .rv .reveal.in{opacity:1;transform:none}
 @media (prefers-reduced-motion:reduce){.rv .reveal{opacity:1;transform:none}.panel-links li{opacity:1!important;transform:none!important}}
+
+/* ---------- own identity: index numbers, outlined last word, film strip, podium, full-screen menu ---------- */
+.kick .idx{font:italic 900 13px/1 var(--f);letter-spacing:.04em;color:var(--red2)}
+.kick:has(.idx)::before{display:none}
+.kick .idx::after{content:"";display:inline-block;width:18px;height:3px;margin-left:10px;vertical-align:middle;background:var(--red);transform:skewX(-30deg)}
+.sec h2 .o{color:#0b0708;text-shadow:1.5px 0 #fff,-1.5px 0 #fff,0 1.5px #fff,0 -1.5px #fff,1.1px 1.1px #fff,-1.1px 1.1px #fff,1.1px -1.1px #fff,-1.1px -1.1px #fff}
+.reel{position:absolute;left:0;right:0;height:22px;z-index:1;background:#050304;
+  -webkit-mask:repeating-linear-gradient(90deg,#000 0 14px,transparent 14px 28px) 0 50%/100% 8px no-repeat,linear-gradient(#000,#000);
+  -webkit-mask-composite:xor;mask-composite:exclude}
+.reel-t{top:0}.reel-b{bottom:0}
+.tc{position:absolute;top:38px;right:clamp(20px,4vw,48px);display:flex;align-items:center;gap:8px;font:700 12px/1 var(--f);letter-spacing:.18em;color:#f1dfe1;font-variant-numeric:tabular-nums}
+.tc i{width:9px;height:9px;border-radius:50%;background:var(--red2);box-shadow:0 0 10px var(--red2);animation:recb 1.2s steps(1) infinite}
+@keyframes recb{50%{opacity:.2}}
+.podium{list-style:none;margin:0;padding:22px 24px 6px;display:grid;grid-template-columns:1fr 1.15fr 1fr;align-items:end;gap:12px}
+.pod{display:flex;flex-direction:column;align-items:center;gap:10px;padding:18px 12px 16px;background:linear-gradient(180deg,rgba(225,29,46,.14),rgba(225,29,46,.03));border:1px solid rgba(255,74,87,.25);clip-path:polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px);text-align:center}
+.pod-1{order:2;padding-block:28px 22px;background:linear-gradient(180deg,rgba(225,29,46,.32),rgba(225,29,46,.06));border-color:rgba(255,74,87,.6)}
+.pod-2{order:1}.pod-3{order:3}
+.pod-rk{font:italic 900 clamp(26px,4vw,40px)/1 var(--f);color:#fff}
+.pod-1 .pod-rk{color:var(--red2);font-size:clamp(34px,5vw,54px)}
+.pod-pl{font:800 14px/1.2 var(--f);color:#fff;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pod .bar{width:clamp(50px,10vw,110px)}
+.pod-vl{font:700 13px/1 var(--f);color:var(--mut);font-variant-numeric:tabular-nums}
+@media (max-width:540px){.podium{padding:16px 12px 4px;gap:6px}.pod{padding:12px 6px}.pod-1{padding-block:20px 16px}}
+/* segmented mode switch + underline stat tabs */
+.tabs{display:flex;gap:0;padding:4px;background:var(--card);border:1px solid var(--line);transform:skewX(-12deg);width:max-content;max-width:100%;margin-left:7px}
+.tab{flex:1;min-height:46px;padding:0 clamp(14px,3vw,28px);background:transparent;border:0;transform:none}
+.tab>span{transform:skewX(12deg)}
+.tab[aria-selected=true]{background:linear-gradient(180deg,#f23a45,#b5111c);border:0}
+.tab[aria-selected=true] .ic{color:#fff}
+.chip{min-height:34px;padding:0 4px;margin-right:12px;border:0;border-bottom:2px solid transparent;transform:none;background:transparent}
+.chip>span{transform:none}
+.chip[aria-pressed=true]{background:transparent;border-color:var(--red);color:#fff}
+.filters{gap:4px}
+/* full-screen menu with a big E watermark */
+.panel-box{width:100%;border-left:0;transform:translateY(-100%);background:radial-gradient(ellipse 80% 60% at 100% 100%,rgba(225,29,46,.22),transparent 60%),#0b0708}
+.panel-wm{position:absolute;right:-12%;bottom:-6%;width:min(110vw,620px);opacity:.07;pointer-events:none}
+.panel-wm svg{width:100%;height:auto}
+.panel-links a{border-bottom:1px solid rgba(255,255,255,.07);padding:12px 0}
+.panel-foot{margin-top:auto;padding-top:26px;display:flex;flex-wrap:wrap;align-items:center;gap:14px 22px}
+.panel-foot .panel-dc{margin:0}
+.panel-ip{margin:0;font:700 12px/1 var(--f);letter-spacing:.14em;text-transform:uppercase;color:var(--mut)}

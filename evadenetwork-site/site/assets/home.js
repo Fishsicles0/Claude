@@ -125,8 +125,11 @@ const renderRows=()=>{
   const rows=(st.rows||[]).filter(r=>r&&r.name).slice(0,size);
   $('[data-stat-name]').textContent=st.label;$('[data-stat-col]').textContent=st.label;
   $('[data-caption]').textContent=`${(boards[mode]&&boards[mode].label)||mode} leaderboard, ranked by ${st.label.toLowerCase()}`;
+  const pod=$('[data-podium]');
+  if(pod)[0,1,2].forEach(i=>{const li=$('.pod-'+(i+1),pod),r=rows[i];const pl=$('.pod-pl',li),vl=$('.pod-vl',li);pl.textContent='';
+    if(r){pl.textContent=r.name;vl.textContent=String(r.value??'')}else{pl.append(h('span',{class:'bar'}),h('span',{class:'sr',text:'Open spot'}));vl.textContent='\u2013'}});
   rowsEl.textContent='';
-  for(let i=0;i<size;i++){const r=rows[i];
+  for(let i=pod?3:0;i<size;i++){const r=rows[i];
     rowsEl.append(r?h('tr',{},h('td',{class:'rk',text:String(i+1)}),h('td',{class:'pl',text:r.name}),h('td',{class:'vl',text:String(r.value??'')}))
       :h('tr',{class:'ph'},h('td',{class:'rk',text:String(i+1)}),h('td',{class:'pl'},h('span',{class:'bar'}),h('span',{class:'sr',text:'Open spot'})),h('td',{class:'vl',text:'\u2013'})))}
   note.hidden=rows.length>0};
