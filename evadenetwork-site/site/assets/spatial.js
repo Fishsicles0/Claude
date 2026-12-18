@@ -94,6 +94,48 @@
     if (panel) new MutationObserver(() => { measure(); parallax() }).observe(panel, { childList: true });
   }
 
-  const start = () => { cursorOn(); parallaxOn() };
+  /* ---------- iridescent mesh: paint a 96x60 canvas, CSS stretches it smoothly over the screen ---------- */
+  function meshOn() {
+    const cv = document.querySelector('canvas.mesh'); if (!cv || !cv.getContext) return;
+    const x = cv.getContext('2d'), W = cv.width, H = cv.height;
+    // color fields: [r,g,b, alpha, size, speed x, speed y, phase]
+    const F = [[225, 29, 46, .85, .75, .07, .05, 0], [176, 36, 160, .6, .7, .05, .08, 2], [88, 56, 214, .55, .8, .06, .04, 4], [22, 170, 170, .28, .5, .04, .07, 1], [255, 90, 110, .35, .45, .09, .06, 3]];
+    let last = 0, t0 = performance.now();
+    const paint = t => {
+      const s = (t - t0) / 1000;
+      x.globalCompositeOperation = 'source-over'; x.fillStyle = '#050407'; x.fillRect(0, 0, W, H);
+      x.globalCompositeOperation = 'lighter';
+      for (const [r, g, b, a, z, sx, sy, ph] of F) {
+        const cx = W * (.5 + .42 * Math.sin(s * sx + ph)), cy = H * (.5 + .45 * Math.cos(s * sy + ph * 1.3)), rad = W * z;
+        const gr = x.createRadialGradient(cx, cy, 0, cx, cy, rad);
+        gr.addColorStop(0, `rgba(${r},${g},${b},${a * .55})`); gr.addColorStop(.5, `rgba(${r},${g},${b},${a * .18})`); gr.addColorStop(1, `rgba(${r},${g},${b},0)`);
+        x.fillStyle = gr; x.fillRect(0, 0, W, H);
+      }
+      // a slow rotating sheen: the "oil on glass" shift
+      if (x.createConicGradient) {
+        const cg = x.createConicGradient(s * .05, W / 2, H / 2);
+        ['#e11d2e', '#b0249f', '#5a3bd6', '#1aa7a7', '#e8c66a', '#e11d2e'].forEach((c, i, a) => cg.addColorStop(i / (a.length - 1), c));
+        x.globalAlpha = .06; x.fillStyle = cg; x.fillRect(0, 0, W, H); x.globalAlpha = 1;
+      }
+      // keep the top-left and the middle of the page dark enough for white text
+      x.globalCompositeOperation = 'source-over';
+      const v = x.createRadialGradient(W / 2, H * .45, 0, W / 2, H * .45, W * .7);
+      v.addColorStop(0, 'rgba(5,4,7,.25)'); v.addColorStop(1, 'rgba(5,4,7,0)'); x.fillStyle = v; x.fillRect(0, 0, W, H);
+    };
+    paint(t0 + 20000);
+    if (RM.matches) return;
+    // ~15 redraws a second is plenty for a drift this slow. It holds still while the page scrolls,
+    // so frosted panels over it never have to re-blur mid-scroll; the drift resumes a moment later.
+    let quietAt = 0, held = 0;
+    addEventListener('scroll', () => { quietAt = performance.now() + 180 }, { passive: true });
+    const loop = t => {
+      if (t < quietAt) held += t - (last || t); else if (t - last > 66) paint(t + 20000 - held);
+      if (t >= quietAt && t - last > 66) last = t; else if (t < quietAt) last = t;
+      requestAnimationFrame(loop);
+    };
+    requestAnimationFrame(loop);
+  }
+
+  const start = () => { meshOn(); cursorOn(); parallaxOn() };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
