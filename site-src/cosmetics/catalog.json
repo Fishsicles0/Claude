@@ -4105,7 +4105,7 @@
    "priceCents": 0,
    "currency": "USD",
    "partner": {
-    "id": "evade_network",
+    "id": "evade-network",
     "name": "Evade Network"
    },
    "colourable": false,
@@ -4113,7 +4113,7 @@
    "description": "Evade Network's partner cape, drawn like a film poster: a hooded figure before a blood moon, eyes and the Evade mark pulsing, embers rising through red smoke, EVADE NETWORK under it, and once a loop a red lightning strike splits the sky. Quilted black lining with the mark embroidered in red.",
    "assets": {
     "files": {
-     "item.json": "a1cd1d1c422ec6503a201a38a39ff3177ff7055ae3efeca340f99c324ca8f0f8",
+     "item.json": "7dc79b7eedf91b094ccab94e2668bfab29905003f0227a95ee4935fb0b6bded6",
      "model.json": "71daf6c85e2ba3ea9b28e5103a8c7f17a7f29e74a58cad1b42043737bfea6b91",
      "texture.png": "a9490934089d8c718910a73200a4165637c3ca2ec6afffc69034ea3d5289edb2",
      "emissive.png": "120d81c9e047b9246cf1989639142543ce83ae1d14207626a527a334eb181f85",

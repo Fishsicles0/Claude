@@ -473,7 +473,7 @@ item("evade_network_cloak", "Evade Network Cloak", "CAPE", "SPECIAL", 0,
      "pulsing, embers rising through red smoke, EVADE NETWORK under it, and once a loop a red lightning strike splits the "
      "sky. Quilted black lining with the mark embroidered in red.",
      cape_bones_hd(_evc_painter_for("NETWORK"), evade_redline_lining), layout=CAPE_HD, view=CAPE_VIEW,
-     partner={"id": "evade_network", "name": "Evade Network"},
+     partner={"id": "evade-network", "name": "Evade Network"},
      animation={"frames": EVC_FRAMES, "frametime": 2, "interpolate": False, "scale": EVC_SCALE, "order": _EVC_ORDER},
      physics={"stiffness": 0.5, "lift": 1.0, "sway": 1.0})
 W3_CAPES.append("evade_network_cloak")
