@@ -16,6 +16,8 @@ channels:
   polls: "1582094989008175285"             # 📊 polls (staff /poll)
   showcase: "1582094990568591632"          # 🏆 showcase: weekly recap, Sunday 8 PM ET
   tickets-category: "1582256631448604805"  # 🎫 Tickets: one private channel per open ticket
+  ban-log: ""                              # 🔨 ban-log (public, read-only): made on the first ban when empty
+  faction-top: ""                          # 🏆 faction-top (public, read-only): made on first use when empty (1.5.0)
 
 roles:
   # Discord roles that may use the staff slash commands (/say, /whitelist).
@@ -86,3 +88,21 @@ votes:
   # Console commands run for each vote, {player} is the name. Keep rewards cosmetic or small:
   # Evade Network is never pay-to-win. Empty = announce only.
   reward-commands: []
+
+# 1.4.0: HCF roles from EvadeHCF (linked accounts only). {season} = the map, e.g. S3.
+hcf-roles:
+  leader-name: "Faction Leader"
+  champion-name: "🏆 {season} Champions"
+
+# 1.4.0: public #ban-log (player, length, reason; never the staff member). Silent bans (-s) are left out.
+ban-log:
+  enabled: true
+
+# 1.5.0 (EvadeHCF 1.62.0): a DM to linked players when their HCF deathban ends (only if they're offline).
+deathban-dm:
+  enabled: true
+
+# 1.5.0: one live Faction Top message in #faction-top, edited every 5 minutes from plugins/EvadeHCF/ftop.json.
+faction-top:
+  enabled: true
+  message: ""   # filled in by the plugin

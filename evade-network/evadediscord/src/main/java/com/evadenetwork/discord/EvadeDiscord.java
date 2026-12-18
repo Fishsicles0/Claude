@@ -57,7 +57,7 @@ public final class EvadeDiscord extends JavaPlugin implements Listener {
     static final int RED = 0xE5383B, GREEN = 0x2ECC71, ORANGE = 0xFF922B, BLUE = 0x4DABF7, GOLD = 0xFFD43B;
 
     private final long started = System.currentTimeMillis();
-    private volatile boolean ready;
+    volatile boolean ready;
     private volatile Snapshot snapshot = Snapshot.EMPTY;
     private volatile String statusMessageId;
     private volatile String lastCategoryName;
@@ -72,6 +72,8 @@ public final class EvadeDiscord extends JavaPlugin implements Listener {
     Giveaways giveaways;
     Changelog changelog;
     Community community;
+    Ranks ranks;
+    HcfFeed hcfFeed; // 1.5.0: deathban DMs + live #faction-top
 
     // ------------------------------------------------------------------ lifecycle
 
@@ -85,6 +87,9 @@ public final class EvadeDiscord extends JavaPlugin implements Listener {
         changelog = new Changelog(this);
         community = new Community(this);
         Bukkit.getPluginManager().registerEvents(community, this);
+        ranks = new Ranks(this);
+        Bukkit.getPluginManager().registerEvents(ranks, this);
+        hcfFeed = new HcfFeed(this);
         slash = new SlashCommands(this);
         DiscordSRV.api.subscribe(this);
         DiscordSRV.api.addSlashCommandProvider(slash);
@@ -444,6 +449,15 @@ public final class EvadeDiscord extends JavaPlugin implements Listener {
                         getConfig().getString("channels.tickets-category", "0")) != null ? "ok" : "NOT FOUND"), NamedTextColor.GRAY));
                 if (ready) tickets.ensurePanel();
                 alert(new EmbedBuilder().setColor(BLUE).setTitle("🧪 Test").setDescription("EvadeDiscord can post here. Sent by " + md(s.getName()) + "."));
+            }
+            case "leaders" -> { // console hook for EvadeHCF: /evadediscord leaders <uuid,uuid,...|->
+                if (a.length >= 2) ranks.leaders(s, a[1]);
+            }
+            case "champions" -> { // console hook for EvadeHCF: /evadediscord champions <season> <uuid,...>
+                if (a.length >= 3) ranks.champions(s, a[1], a[2]);
+            }
+            case "deathban-over" -> { // console hook for EvadeHCF 1.62.0: /evadediscord deathban-over <uuid> <name>
+                if (a.length >= 3) hcfFeed.deathbanOver(s, a[1], a[2]);
             }
             case "milestone" -> { // console hook for other plugins: /evadediscord milestone <player> <text>
                 if (a.length < 3) {
