@@ -415,3 +415,4 @@ a.card:hover{background:rgba(225,29,46,.75)}
 .home .l2{background:linear-gradient(180deg,#e11d2e 20%,#8f0b18);background-size:100% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;animation:none}
 .home .soon b::after,.home .btn::after{content:none}
 .home .soon .w1{color:#fff}
+.home .topbar::after{content:none}
