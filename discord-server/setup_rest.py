@@ -297,7 +297,11 @@ class Setup:
         try:
             self.api("PUT", f"/guilds/{self.gid}/onboarding", {
                 "prompts": prompts, "enabled": True, "mode": 0,
-                "default_channel_ids": [cid(k) for k in ob["default"] if k in self.channels]})
+                # Keep defaults the layout doesn't manage, e.g. the locked "🔴 Online: N" counter (a locked voice
+                # channel can't be added through the API, only kept once it is there).
+                "default_channel_ids": [cid(k) for k in ob["default"] if k in self.channels] + [
+                    c for c in current.get("default_channel_ids", [])
+                    if c not in {ch["id"] for ch in self.channels.values()}]})
             self.log(f"~ onboarding: {len(prompts)} questions")
         except RuntimeError as e:
             self.warn(f"onboarding failed: {e}")

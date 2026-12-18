@@ -248,7 +248,7 @@ WELCOME_SCREEN = {
 }
 # Discord's join questions. Picking a realm shows its channels and gives its ping role.
 ONBOARDING = {
-    "default": ["welcome", "rules", "java", "announcements", "changelog", "status", "faq", "events",
+    "default": ["information", "faction-top", "welcome", "rules", "java", "announcements", "changelog", "status", "faq", "events",
                 "giveaways", "sneak-peeks", "polls", "showcase", "support", "create-ticket", "bug-reports", "suggestions",
                 "general", "off-topic", "media", "bot-commands", "lounge", "link", "milestones"],
     "prompts": [
