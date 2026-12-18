@@ -3,8 +3,8 @@ import glob,os,sys
 d=sys.argv[1]; names=[]
 for f in sorted(glob.glob(d+'/*@4x.png')):
     k=os.path.basename(f)[:-7]; big=Image.open(f).convert('RGBA'); big=big.crop(big.split()[3].point(lambda a:255 if a>8 else 0).getbbox())
-    w,h=big.size; sc=min(122*4/w,122*4/h); big=big.resize((round(w*sc),round(h*sc)),Image.LANCZOS)
-    can=Image.new('RGBA',(512,512)); can.paste(big,((512-big.width)//2,(512-big.height)//2)); im=can.resize((128,128),Image.LANCZOS); im.save(f'{d}/{k}.png'); names.append(k)
+    w,h=big.size; sc=min(122*8/w,122*8/h); big=big.resize((round(w*sc),round(h*sc)),Image.LANCZOS)
+    can=Image.new('RGBA',(1024,1024)); can.paste(big,((1024-big.width)//2,(1024-big.height)//2)); im=can.resize((128,128),Image.LANCZOS); im.save(f'{d}/{k}.png'); names.append(k)
 def sheet(bg):
     s=Image.new('RGB',(len(names)*150+20,250),bg)
     for i,k in enumerate(names):
