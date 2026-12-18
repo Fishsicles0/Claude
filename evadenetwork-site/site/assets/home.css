@@ -394,3 +394,19 @@ a.card:hover{background:rgba(255,74,87,.7)}
 .mode-big .mode-body::before{background:linear-gradient(180deg,transparent,rgba(40,6,10,.7) 45%,rgba(11,7,8,.95))}
 .panel-links .n{color:var(--red2);opacity:1}.panel-links a:hover{color:var(--red2)}
 .play{background:linear-gradient(180deg,#f23a45,#b5111c);color:#fff;border-color:#ff7880}
+/* the deeper red of the E logo (#e11d2e to #8f0b18) everywhere, instead of the lighter pink-red */
+body.home{--red2:#e11d2e;--redD:#8f0b18}
+.home .l2{background:linear-gradient(100deg,#e11d2e 0%,#b5111c 30%,#ff5562 45%,#c8121f 60%,#8f0b18 100%);background-size:260% 100%;-webkit-background-clip:text;background-clip:text}
+.home .soon .w2{color:#e11d2e;text-shadow:0 0 22px rgba(225,29,46,.45)}
+.tag,.sep{background:linear-gradient(180deg,#e11d2e,#a50f1c)}
+.tab[aria-selected=true],.play,.sbtn:not(.panel-dc){background:linear-gradient(180deg,#e11d2e,#8f0b18)}
+.play{border-color:#e11d2e}
+.home .nav-store{border-color:rgba(225,29,46,.75)}
+.home .nav-store:hover{background:linear-gradient(180deg,#e11d2e,#8f0b18);border-color:#e11d2e}
+.pod-1{background:linear-gradient(180deg,rgba(143,11,24,.45),rgba(143,11,24,.06));border-color:rgba(225,29,46,.6)}
+.mode-ic,.empty-ic,.ev-d{border-color:rgba(225,29,46,.45);background:rgba(143,11,24,.18)}
+a.card:hover{background:rgba(225,29,46,.75)}
+.mode-big .mode-body::before{background:linear-gradient(180deg,transparent,rgba(60,4,10,.72) 45%,rgba(11,7,8,.95))}
+.switch input:checked+.sw{background:linear-gradient(180deg,#e11d2e,#8f0b18);border-color:#e11d2e}
+.tc i{background:#e11d2e;box-shadow:0 0 10px #e11d2e}
+.home .stage{border-bottom-color:rgba(225,29,46,.2)}
