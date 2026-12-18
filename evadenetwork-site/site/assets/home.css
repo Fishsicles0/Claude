@@ -329,3 +329,41 @@ a.card:hover{background:rgba(255,255,255,.6)}
 .foot-dc:hover{background:#fff;color:#0b0708;border-color:#fff}
 .menu-btn:hover,.panel-x:hover{border-color:#fff;background:rgba(255,255,255,.08)}
 @media (min-width:560px){.panel-box{width:min(520px,100%);transform:translateX(100%);border-left:1px solid var(--line)}}
+
+/* ---------- polish pass: one corner size, one text grey, cleaner titles, scroll cue ---------- */
+body.home{--mut:#b9b2b3;--cut:18px}
+.card,.board,.feat,.mode-big{--c:var(--cut)}
+.mode-art{clip-path:polygon(calc(var(--cut) - .4px) 0,100% 0,100% calc(100% - var(--cut) + .4px),calc(100% - var(--cut) + .4px) 100%,0 100%,0 calc(var(--cut) - .4px))}
+/* titles: the last word is a quieter solid grey instead of an outline, so every title reads cleanly at any size */
+.sec h2 .o{color:#77706f;text-shadow:none}
+.sec h2{letter-spacing:-.03em;line-height:.92}
+.kick{margin-bottom:14px;color:#9c9596}
+.sec-head{margin-bottom:clamp(26px,3.2vw,36px)}
+.sec-head .more{padding-bottom:6px}
+.duo .sec h2{font-size:clamp(36px,5vw,56px)}
+/* equal-height cards side by side */
+.duo{align-items:stretch}.duo .sec{display:flex;flex-direction:column}.duo .notes,.duo .events{flex:1}.duo .empty{height:100%}
+/* consistent body copy */
+.mode p,.post p,.empty-d,.ev p,.note ul{color:var(--mut)}
+.mode-big p{color:#d6d0d1}
+.empty-t{letter-spacing:-.01em}
+/* hairline between the hero and the page */
+.home .stage{border-bottom:1px solid rgba(255,255,255,.06)}
+/* scroll cue at the bottom of the hero */
+.cue{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:8px;font:700 10px/1 var(--f);letter-spacing:.28em;text-transform:uppercase;color:rgba(255,255,255,.55);transition:color .2s,opacity 1s ease 1s}
+.cue i{position:relative;width:1px;height:34px;background:rgba(255,255,255,.18);overflow:hidden}
+.cue i::after{content:"";position:absolute;left:0;top:-40%;width:1px;height:40%;background:#fff;animation:cue 2.2s cubic-bezier(.6,0,.4,1) infinite}
+@keyframes cue{to{top:100%}}
+.cue:hover{color:#fff}
+.intro-on .cue{opacity:0}
+@media (max-height:640px){.cue{display:none}}
+/* small consistency fixes */
+.tag{padding:6px 11px 6px 12px}
+.go,.more,.link{letter-spacing:.14em}
+.tbl td{height:50px}
+.podium{padding-top:26px}
+.board-note{border-top:1px solid rgba(255,255,255,.05)}
+.foot-in{padding-block:40px 30px}
+.mode-ic,.empty-ic,.ev-d,.play{clip-path:none}
+.play{width:78px;height:78px;border-radius:50%}.play .ic{margin-left:3px}
+.home a.play:focus-visible{box-shadow:0 0 0 3px #0b0708,0 0 0 5px #fff}
