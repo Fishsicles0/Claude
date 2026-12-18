@@ -62,3 +62,7 @@ if(sw&&cv){
     sw.addEventListener('change',()=>{apply();if(sw.checked)dispatchEvent(new Event('resize'));try{localStorage.setItem('evn-sparkles',sw.checked?'1':'0')}catch(e){}})}
 }
 })();
+/* category bar: fade out once the store panel has scrolled past it */
+(()=>{const bar=document.getElementById('catbar'),panel=document.getElementById('panel');if(!bar||!panel)return;
+let raf=0;const check=()=>{raf=0;const b=bar.getBoundingClientRect(),p=panel.getBoundingClientRect();bar.classList.toggle('leave',p.bottom<b.bottom+40)};
+addEventListener('scroll',()=>{if(!raf)raf=requestAnimationFrame(check)},{passive:true});addEventListener('resize',check);check()})();

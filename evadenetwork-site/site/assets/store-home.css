@@ -124,3 +124,12 @@
 .store .promise span{color:var(--mut)}
 .store .promise li .edge{display:none}
 .store .promise li>b::after{content:"";display:block;width:26px;height:2px;margin:10px 0 2px;background:var(--red);transform:skewX(-20deg)}
+
+/* John Dec 18: Discord card icon matches the promise tiles */
+.store .follow-ic{width:54px;height:54px;padding:15px 16px;border:0;color:#fff;background:linear-gradient(180deg,#e11d2e,#8f0b18);clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%);filter:drop-shadow(0 8px 18px rgba(225,29,46,.35))}
+.store .follow-t::after{content:"";display:block;width:26px;height:2px;margin:12px 0 0;background:var(--red);transform:skewX(-20deg)}
+@media (max-width:540px){.store .follow-t{font-size:20px;line-height:1.15}}
+/* the category bar fades out as the store panel scrolls away, instead of sliding under the header */
+.store .catbar{transition:opacity .25s ease,visibility 0s linear 0s}
+.store .catbar.leave{opacity:0;visibility:hidden;transition:opacity .25s ease,visibility 0s linear .25s}
+.store .follow p.follow-t{font:italic 900 clamp(20px,2.4vw,26px)/1.12 var(--f)}
