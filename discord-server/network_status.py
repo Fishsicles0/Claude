@@ -4,7 +4,7 @@
 
 Pings play.evadenetwork.com through the public mcsrvstat.us API, then:
   * keeps a live status embed up to date in #server-status (posted once, edited after that)
-  * puts the live player count in the "📌 Important" category name
+  * puts the live player count in the "🔴 Online: N" channel at the top
 """
 import json
 import os
@@ -77,11 +77,12 @@ def main():
     else:
         api("POST", f"/channels/{ch}/messages", body)
 
-    cat = st["categories"].get("info")
-    if cat:
-        name = f"📌 Important · 🔴 {count} online" if online else "📌 Important · ⚫ offline"
-        if api("GET", f"/channels/{cat}")["name"] != name:  # renames are rate limited: only when it changes
-            api("PATCH", f"/channels/{cat}", {"name": name})
+    # Live count: the locked "🔴 Online: N" voice channel at the very top (EvadeDiscord 1.5.1 renames it too).
+    counter = st["channels"].get("online-counter")
+    if counter:
+        name = f"🔴 Online: {count}" if online else "⚫ Offline"
+        if api("GET", f"/channels/{counter}")["name"] != name:  # renames are rate limited: only when it changes
+            api("PATCH", f"/channels/{counter}", {"name": name})
     print(f"status: {'online' if online else 'offline'}, {count} players")
 
 
