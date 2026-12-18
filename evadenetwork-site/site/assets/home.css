@@ -367,3 +367,8 @@ body.home{--mut:#b9b2b3;--cut:18px}
 .mode-ic,.empty-ic,.ev-d,.play{clip-path:none}
 .play{width:78px;height:78px;border-radius:50%}.play .ic{margin-left:3px}
 .home a.play:focus-visible{box-shadow:0 0 0 3px #0b0708,0 0 0 5px #fff}
+/* one button shape everywhere: slanted, like the E */
+.hdr .nav-store{border-radius:0;transform:skewX(-12deg)}.hdr .nav-store>*{transform:skewX(12deg)}
+.hdr .nav-store:hover{transform:skewX(-12deg) translateY(-2px)}
+.home .btn{border-radius:0;transform:skewX(-12deg)}.home .btn>*{transform:skewX(12deg)}
+.home .btn:hover{transform:skewX(-12deg) translateY(-3px)}.home .btn:active{transform:skewX(-12deg) scale(.97)}
