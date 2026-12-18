@@ -372,3 +372,25 @@ body.home{--mut:#b9b2b3;--cut:18px}
 .hdr .nav-store:hover{transform:skewX(-12deg) translateY(-2px)}
 .home .btn{border-radius:0;transform:skewX(-12deg)}.home .btn>*{transform:skewX(12deg)}
 .home .btn:hover{transform:skewX(-12deg) translateY(-3px)}.home .btn:active{transform:skewX(-12deg) scale(.97)}
+/* a little more Evade red on top of the black and white */
+.home .l2{background:linear-gradient(100deg,#ff6672 0%,#e8202f 28%,#ffb3b9 44%,#e8202f 60%,#b8101d 100%);background-size:260% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;animation:shine 4.8s ease-in-out 2.4s infinite}
+.home .soon .w2{color:var(--red2);text-shadow:0 0 26px rgba(255,74,87,.55)}
+.home .lore .cur{background:var(--red2)}
+.kick .idx{color:var(--red2)}.kick::before,.kick .idx::after{background:var(--red)}
+.more .ic,.link .ic,.go .ic{color:var(--red2)}
+.nav a::after{background:var(--red)}
+a.card:hover{background:rgba(255,74,87,.7)}
+.tag{background:var(--red);color:#fff}
+.mode-ic,.empty-ic,.ev-d{color:var(--red2);border-color:rgba(255,74,87,.4);background:rgba(225,29,46,.08)}
+.tab[aria-selected=true]{background:linear-gradient(180deg,#f23a45,#b5111c)}.tab[aria-selected=true]>span,.tab[aria-selected=true] .ic{color:#fff}
+.chip[aria-pressed=true]{border-color:var(--red)}
+.board-t span{color:var(--red2)}
+.tbl tbody tr:nth-child(-n+3) .rk{color:var(--red2)}
+.pod-1{background:linear-gradient(180deg,rgba(225,29,46,.22),rgba(225,29,46,.03));border-color:rgba(255,74,87,.55)}
+.board-note .ic{color:var(--red2)}
+.home .nav-store{border-color:rgba(255,74,87,.6)}.home .nav-store svg{stroke:var(--red2)}
+.home .nav-store:hover{background:linear-gradient(180deg,#f23a45,#b5111c);color:#fff;border-color:#ff7880}.home .nav-store:hover svg{stroke:#fff}
+.home .stage{border-bottom-color:rgba(255,74,87,.18)}
+.mode-big .mode-body::before{background:linear-gradient(180deg,transparent,rgba(40,6,10,.7) 45%,rgba(11,7,8,.95))}
+.panel-links .n{color:var(--red2);opacity:1}.panel-links a:hover{color:var(--red2)}
+.play{background:linear-gradient(180deg,#f23a45,#b5111c);color:#fff;border-color:#ff7880}
