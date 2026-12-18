@@ -328,6 +328,9 @@ class Setup:
             ch = self.channels.get(key)
             if not ch or ch["type"] not in (TEXT, NEWS):
                 continue
+            if specs and specs[0].get("card"):
+                self.card_post(key, ch, specs[0])
+                continue
             mine = {}
             for msg in self.api("GET", f"/channels/{ch['id']}/messages?limit=50"):
                 foot = (msg.get("embeds") or [{}])[-1].get("footer", {}).get("text", "")
@@ -358,6 +361,43 @@ class Setup:
                     self.log(f"~ post in {ch['name']}")
                 if i == 0 and not old.get("pinned"):
                     self.pin(ch["id"], old["id"])
+
+    def card_post(self, key, ch, spec):
+        """A Components V2 post: banner on top, then one accent-edged box with a big heading, text,
+        dividers and link buttons inside it (the look the big network Discords use). Its id is kept in
+        state["panels"], since V2 messages have no embed footer to find them by."""
+        fmt = lambda t: self.mention(t.format(**layout.CLIENT))
+        sep = {"type": 14, "divider": True, "spacing": 1}
+        rows = [{"type": 1, "components": [
+            {"type": 2, "style": 5, "label": label, "emoji": {"name": emoji}, "url": self.link(target)}
+            for label, emoji, target in row]} for row in spec.get("buttons", [])]
+        inner = [{"type": 10, "content": f"# {fmt(spec['title'])}\n{fmt(spec['description'])}"}]
+        for line in spec.get("lines", []):
+            inner += [sep, {"type": 10, "content": fmt(line)}]
+        for row in rows:
+            inner += [sep, row]
+        comps = []
+        if spec.get("banner"):
+            comps.append({"type": 12, "items": [{"media": {"url": spec["banner"]}}]})
+        comps.append({"type": 17, "accent_color": layout.CLIENT["color"], "components": inner})
+        body = {"flags": 1 << 15, "components": comps}
+        mid = self.state.setdefault("panels", {}).get(f"{key}:0")
+        old = None
+        if mid:
+            try:
+                old = self.api("GET", f"/channels/{ch['id']}/messages/{mid}")
+            except RuntimeError:
+                old = None
+        if old is None:
+            old = self.api("POST", f"/channels/{ch['id']}/messages", body)
+            self.state["panels"][f"{key}:0"] = old["id"]
+            self.log(f"+ card in {ch['name']}")
+            self.changes += 1
+        elif self.update:
+            old = self.api("PATCH", f"/channels/{ch['id']}/messages/{old['id']}", body)
+            self.log(f"~ card in {ch['name']}")
+        if not old.get("pinned"):
+            self.pin(ch["id"], old["id"])
 
     def pin(self, channel_id, message_id):
         """Pin a post, then delete Discord's "pinned a message" notice so the channel stays tidy."""

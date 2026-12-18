@@ -305,13 +305,16 @@ INFO_BANNER = ("https://raw.githubusercontent.com/fishsicles0/claude/cd42250f2dc
                "/discord-server/assets/network/headers/information.png")
 POSTS = {
     # Start-here hub: a banner, one card, and buttons. "#key" in a button opens that channel.
-    "information": [{**_p("Welcome to the official Evade Network Discord!", (
-        "Evade Network is a Minecraft PvP network with **HCF** and **Kit PvP & Duels**, and more on the way. "
-        "This is your go-to channel for everything you need: how to join the server, linking your Minecraft "
-        "account to get your rank here, the rules, and the official Evade Network website and store.\n\n"
-        "Staff support is only given here on our official Discord. Need help? Open a ticket in #create-ticket.\n\n"
-        "Welcome to Evade Network. See you in game."),
-        fields=[("Server IP", f"`{IP}` · Java 1.7 to 26.4", False)]),
+    "information": [{
+        "card": True,
+        "title": "Welcome to the official Evade Network Discord!",
+        "description": (
+            "Evade Network is a Minecraft PvP network with **HCF** and **Kit PvP & Duels**, and more on the way. "
+            "This is your go-to channel for everything you need: how to join the server, linking your Minecraft "
+            "account to get your rank here, the rules, and the official Evade Network website and store.\n\n"
+            "Staff support is only given here on our official Discord. Need help? Open a ticket in #create-ticket.\n\n"
+            "Welcome to Evade Network. See you in game."),
+        "lines": [f"**IP** `{IP}` · Java 1.7 to 26.4"],
         "banner": INFO_BANNER,
         "buttons": [
             [("How to Play", "🎮", "#java"), ("Link Account", "🔗", "#link"), ("Rules", "📖", "#rules")],

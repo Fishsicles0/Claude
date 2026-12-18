@@ -2,6 +2,7 @@
 
 ## 1.5.1 | Discord
 - New **🔴 Online: N** counter at the very top of the channel list shows how many are playing right now.
+- The live status card in #server-status is gone; the online counter at the top replaces it.
 - Evade red everywhere: the live server status card, alerts and /player now use red instead of green.
 
 ## 1.5.0 | Discord

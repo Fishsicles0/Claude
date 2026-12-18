@@ -3,7 +3,6 @@
     SERVER=network python3 network_status.py
 
 Pings play.evadenetwork.com through the public mcsrvstat.us API, then:
-  * keeps a live status embed up to date in #server-status (posted once, edited after that)
   * puts the live player count in the "🔴 Online: N" channel at the top
 """
 import json
@@ -59,24 +58,7 @@ def main():
     online = bool(s.get("online"))
     count = s.get("players", {}).get("online", 0) if online else 0
 
-    ch = st["channels"]["status"]
-    mine = next((m for m in api("GET", f"/channels/{ch}/messages?limit=20")
-                 if m["author"]["id"] == me and m.get("embeds")
-                 and (MARKER + KEY) in m["embeds"][0].get("footer", {}).get("text", "")), None)
-    body = {"embeds": [embed(s)]}
-    # EvadeDiscord (the server plugin) edits this same message every minute while the server is up.
-    # Leave its fresher, more detailed embed alone; this hourly check only steps in when it goes quiet.
-    if mine and online and mine.get("edited_timestamp"):
-        from datetime import datetime, timezone
-        age = (datetime.now(timezone.utc) - datetime.fromisoformat(mine["edited_timestamp"])).total_seconds()
-        if age < 600:
-            print(f"status: online, {count} players (live embed kept, EvadeDiscord updated it {int(age)} s ago)")
-            return
-    if mine:
-        api("PATCH", f"/channels/{ch}/messages/{mine['id']}", body)
-    else:
-        api("POST", f"/channels/{ch}/messages", body)
-
+    # The live status card in #server-status was removed (John, Dec 18); only the counter is kept.
     # Live count: the locked "🔴 Online: N" voice channel at the very top (EvadeDiscord 1.5.1 renames it too).
     counter = st["channels"].get("online-counter")
     if counter:

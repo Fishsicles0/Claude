@@ -321,13 +321,16 @@ public final class EvadeDiscord extends JavaPlugin implements Listener {
 
     private void pushStatus() {
         if (!ready || !getConfig().getBoolean("status.enabled", true)) return;
-        TextChannel tc = channel("status");
-        if (tc == null) return;
-        MessageEmbed embed = statusEmbed();
         int online = snapshot.online();
-        if (statusMessageId != null) {
+        // 1.5.1: the live card in #server-status is off by default (John removed it); the counter below stays.
+        TextChannel tc = getConfig().getBoolean("status.card", false) ? channel("status") : null;
+        if (tc == null) {
+            // no card
+        } else if (statusMessageId != null) {
+            MessageEmbed embed = statusEmbed();
             tc.editMessageEmbedsById(statusMessageId, embed).queue(null, err -> statusMessageId = null);
         } else {
+            MessageEmbed embed = statusEmbed();
             String me = DiscordUtil.getJda().getSelfUser().getId();
             tc.getHistory().retrievePast(25).queue(list -> {
                 Message mine = list.stream().filter(m -> m.getAuthor().getId().equals(me) && !m.getEmbeds().isEmpty()

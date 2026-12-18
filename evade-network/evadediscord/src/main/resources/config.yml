@@ -43,6 +43,7 @@ discord-to-game:
 
 status:
   enabled: true
+  card: false      # live "is online" card in #server-status (off since 1.5.1; the 🔴 Online: N counter stays on)
   every-seconds: 60
   ip: play.evadenetwork.com
   versions: "Java 1.7 – 26.4"
