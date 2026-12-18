@@ -110,3 +110,6 @@
 .store .c-go{min-height:44px;padding-top:14px}
 .store .cv-hint a,.store .qa-a a{padding-block:6px;margin-block:-6px}
 @media (max-width:359.98px){.store .stats{gap:10px}.store .stats span{letter-spacing:.1em}}
+
+/* John Dec 18: no big red E behind the store hero */
+.store .stage .ghost{display:none}
