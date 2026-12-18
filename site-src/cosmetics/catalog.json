@@ -4098,6 +4098,35 @@
    }
   },
   {
+   "id": "evade_network_cloak",
+   "name": "Evade Network Cloak",
+   "slot": "CAPE",
+   "rarity": "special",
+   "priceCents": 0,
+   "currency": "USD",
+   "partner": {
+    "id": "evade_network",
+    "name": "Evade Network"
+   },
+   "colourable": false,
+   "defaultColor": null,
+   "description": "Evade Network's partner cape, drawn like a film poster: a hooded figure before a blood moon, eyes and the Evade mark pulsing, embers rising through red smoke, EVADE NETWORK under it, and once a loop a red lightning strike splits the sky. Quilted black lining with the mark embroidered in red.",
+   "assets": {
+    "files": {
+     "item.json": "a1cd1d1c422ec6503a201a38a39ff3177ff7055ae3efeca340f99c324ca8f0f8",
+     "model.json": "71daf6c85e2ba3ea9b28e5103a8c7f17a7f29e74a58cad1b42043737bfea6b91",
+     "texture.png": "a9490934089d8c718910a73200a4165637c3ca2ec6afffc69034ea3d5289edb2",
+     "emissive.png": "120d81c9e047b9246cf1989639142543ce83ae1d14207626a527a334eb181f85",
+     "thumb.png": "00918c4869b893b9116ddb19cb4b68506ba05df7ad196cccfd262529a560d6a6"
+    }
+   },
+   "thumbAnim": {
+    "file": "thumb-anim.png",
+    "size": 512,
+    "sha256": "4b6123f6f551f17ae0a23327d2786eeb858102fb89381194ffcd83b72fc1a4c9"
+   }
+  },
+  {
    "id": "tribute_nines_cape",
    "name": "Nines Forever Cape",
    "slot": "CAPE",

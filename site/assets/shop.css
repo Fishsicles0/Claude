@@ -454,11 +454,11 @@ html.modal-open { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) { .sf-slide.on .sf-key-banner { animation: none; } }
 @media (max-width: 640px) { .sf-key-banner { width: 100%; height: 62%; object-position: 64% 35%; -webkit-mask-image: linear-gradient(180deg, #000 70%, transparent 100%); mask-image: linear-gradient(180deg, #000 70%, transparent 100%); } }
 
-/* Partner band: John's Evade Redline Cloak (lossless, pixels doubled so phones scale it down, never up; flat, since a 3D tilt
+/* Partner band: the Evade Network Cloak, Evade Network's partner cape (lossless, pixels doubled so phones scale it down, never up; flat, since a 3D tilt
    resamples and blurs it), the poster side of its real in-game texture, played in the same frame order
-   and speed as in game (site/assets/partner-evade-cloak.webp is a strip of its 12 frames; 6.6 s loop) */
+   and speed as in game (site/assets/partner-evade-network-cloak.webp is a strip of its 12 frames; 6.6 s loop) */
 .partner-cape { position: relative; width: 200px; aspect-ratio: 10 / 16; border-radius: 6px 6px 10px 10px; overflow: hidden;
-  background: #000 url(partner-evade-cloak.webp) 0 0 / 100% 1200% no-repeat; image-rendering: auto;
+  background: #000 url(partner-evade-network-cloak.webp) 0 0 / 100% 1200% no-repeat; image-rendering: auto;
   border: 1px solid rgba(255, 59, 76, .45);
   box-shadow: 0 40px 80px -30px rgba(0, 0, 0, .95), 0 0 90px -16px rgba(225, 29, 46, .6);
   animation: cloak 6.6s step-end infinite; }
@@ -470,3 +470,19 @@ html.modal-open { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) { .partner-cape { animation: none; } }
 .partner-points li::before { background: var(--red-2); }
 .partner-band { content-visibility: auto; contain-intrinsic-size: auto 560px; }  /* the cape strip loads when you get there */
+/* Partner servers: one card per partner (icon, name, modes, IP with Copy, site link) */
+.partner-list { display: grid; gap: 12px; margin-top: 24px; }
+.partner-srv { display: grid; grid-template-columns: 56px 1fr; gap: 12px 14px; align-items: center; padding: 14px; border-radius: 16px;
+  border: 1px solid rgba(225, 29, 46, .35); background: linear-gradient(180deg, rgba(225, 29, 46, .1), rgba(10, 10, 12, .6)); max-width: 560px; }
+.partner-srv img { width: 56px; height: 56px; border-radius: 10px; }
+.partner-srv-txt { display: grid; gap: 2px; min-width: 0; }
+.partner-srv-k { font: 600 10.5px var(--mono); letter-spacing: .16em; text-transform: uppercase; color: var(--red-2); }
+.partner-srv-txt b { color: var(--text); font-size: 17px; }
+.partner-srv-txt span:last-child { color: var(--muted); font-size: 13.5px; }
+.partner-srv-ip { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; padding: 6px 6px 6px 14px; border-radius: 12px;
+  background: rgba(0, 0, 0, .45); border: 1px solid rgba(255, 255, 255, .08); }
+.partner-srv-ip code { flex: 1; min-width: 0; font: 600 15px var(--mono); color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.partner-srv-ip .net-cpy { height: 36px; padding: 0 16px; }
+.partner-srv-link { grid-column: 1 / -1; justify-self: start; font-size: 14px; font-weight: 600; color: var(--red-2); text-decoration: none; }
+.partner-srv-link:hover { text-decoration: underline; }
+@media (max-width: 480px) { .partner-srv { padding: 12px; } .partner-srv-ip { padding-left: 10px; gap: 8px; } .partner-srv-ip code { font-size: 13px; letter-spacing: -.01em; } .partner-srv-ip .net-cpy { padding: 0 12px; } }

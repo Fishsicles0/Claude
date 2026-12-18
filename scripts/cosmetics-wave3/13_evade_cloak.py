@@ -129,7 +129,7 @@ def evc_figure(cv, S, t):
     return evc_poly_mask(cv, [right + [P(126, 440), P(-126, 440)] + left])
 
 
-def evade_redline_outer(cv):
+def evade_redline_outer(cv, tagline="CLIENT"):
     y, x, u, v = w3_grid(cv)
     S = cv.w / 320.0
     t, strike = evc_frame(cv)
@@ -345,7 +345,7 @@ def evade_redline_outer(cv):
     _ww, _wy = int(252 * S), int(392 * S)
     _wm = evc_wordmark(cv, int(cx - _ww / 2), _wy, _ww)
     _rows = _wm.sum(1).nonzero()[0]
-    _tag = evc_text(cv, "CLIENT", cx, _wy + (_rows.max() - _rows.min() + 1) + 13 * S, 12 * S, spacing=7 * S)
+    _tag = evc_text(cv, tagline, cx, _wy + (_rows.max() - _rows.min() + 1) + 13 * S, 12 * S, spacing=7 * S)
     keep_out = np.clip(evc_blur(np.clip(_wm + _tag, 0, 1), 7 * S) * 4, 0, 1)
     heat = np.clip(hgt_f * 1.5 + (fl - 0.5) * 1.8 - 0.55, 0, 1) * np.clip(hgt_f * 5, 0, 1)
     fcol = palette(levels(heat, 7, 0.04), ["#1e080b", "#3a0c12", "#661019", "#9c1420", "#d01b2b", "#f2343f", "#ff5b69"])
@@ -379,11 +379,13 @@ def evade_redline_outer(cv):
 
     # the tagline under it, letter-spaced, between two rules
     ty = wy + hgt + 13 * S
-    tag = evc_text(cv, "CLIENT", cx, ty, 12 * S, spacing=7 * S)
+    tag = evc_text(cv, tagline, cx, ty, 12 * S, spacing=7 * S)
     evc_lay(rgb, np.clip(evc_blur(tag, 3 * S) * 2.5, 0, 1) * 0.85, "#060203")
     evc_lay(rgb, tag, "#ffe2e0")
+    cols = (tag > 0.1).any(0).nonzero()[0]
+    gap = max(52 * S, max(cx - cols.min(), cols.max() + 1 - cx) + 9 * S)     # the rules keep clear of a longer word
     for sgn in (-1, 1):
-        rl = (np.abs(Y - ty) < 0.8 * S) & (np.abs(X - cx) > 52 * S) & (np.abs(X - cx) < 112 * S)
+        rl = (np.abs(Y - ty) < 0.8 * S) & (np.abs(X - cx) > gap) & (np.abs(X - cx) < 112 * S)
         evc_lay(rgb, rl * 0.9, "#e11d2e")
         evc_lay(rgb, disc(cv, cx + sgn * 112 * S, ty, 1.8 * S) * 1.0, "#ff5b69")
 
@@ -439,12 +441,17 @@ def evade_redline_lining(cv):
     put(cv, shade_rim(mk, int(1.5 * S)), "#661019")
 
 
-def _evc_painter(cv):
-    cv.arr[...] = 0
-    cv.arr[..., 3] = 1
-    evade_redline_outer(cv)
-    mc_crisp(cv, EVC_PAL, edge=0.1, em_cols=EVC_EM, alpha=False)
-    mc_cape_trim(cv, "#120406", "#4e0e16", stitch="#e11d2e")
+def _evc_painter_for(tagline):
+    def paint(cv):
+        cv.arr[...] = 0
+        cv.arr[..., 3] = 1
+        evade_redline_outer(cv, tagline)
+        mc_crisp(cv, EVC_PAL, edge=0.1, em_cols=EVC_EM, alpha=False)
+        mc_cape_trim(cv, "#120406", "#4e0e16", stitch="#e11d2e")
+    return paint
+
+
+_evc_painter = _evc_painter_for("CLIENT")
 
 
 # frames 0-9: the drift cycle; 10: the strike (on cycle frame 0), 11: it fading (on frame 1)
@@ -459,3 +466,14 @@ item("evade_redline_cloak", "Evade Redline Cloak", "CAPE", "SPECIAL", 0,
      animation={"frames": EVC_FRAMES, "frametime": 2, "interpolate": False, "scale": EVC_SCALE, "order": _EVC_ORDER},
      physics={"stiffness": 0.5, "lift": 1.0, "sway": 1.0})
 W3_CAPES.append("evade_redline_cloak")
+
+# Evade Network's partner cape: the same poster with NETWORK under the wordmark, for John's server play.evadenetwork.com.
+item("evade_network_cloak", "Evade Network Cloak", "CAPE", "SPECIAL", 0,
+     "Evade Network's partner cape, drawn like a film poster: a hooded figure before a blood moon, eyes and the Evade mark "
+     "pulsing, embers rising through red smoke, EVADE NETWORK under it, and once a loop a red lightning strike splits the "
+     "sky. Quilted black lining with the mark embroidered in red.",
+     cape_bones_hd(_evc_painter_for("NETWORK"), evade_redline_lining), layout=CAPE_HD, view=CAPE_VIEW,
+     partner={"id": "evade_network", "name": "Evade Network"},
+     animation={"frames": EVC_FRAMES, "frametime": 2, "interpolate": False, "scale": EVC_SCALE, "order": _EVC_ORDER},
+     physics={"stiffness": 0.5, "lift": 1.0, "sway": 1.0})
+W3_CAPES.append("evade_network_cloak")

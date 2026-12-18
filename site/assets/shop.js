@@ -101,7 +101,7 @@ function normItem(raw, i) {
   const rarity = String(raw.rarity || "").toLowerCase();
   const partner = raw.partner && typeof raw.partner === "object" ? { id: raw.partner.id, name: String(raw.partner.name || raw.partner.id || "Partner") } : null;
   return {
-    id, name: String(raw.name || id), cat, slot, rarity: RARITIES.includes(rarity) ? rarity : partner ? "partner" : "regular", priceCents,
+    id, name: String(raw.name || id), cat, slot, rarity: partner ? "partner" : RARITIES.includes(rarity) ? rarity : "regular", priceCents,
     currency: typeof raw.currency === "string" ? raw.currency.toUpperCase() : null, partner,
     defaultColor: typeof raw.defaultColor === "string" ? raw.defaultColor : null,
     desc: String(raw.description || ""), partnerHow: String(raw.partnerHow || ""),
