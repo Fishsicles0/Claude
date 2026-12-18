@@ -136,6 +136,12 @@
     requestAnimationFrame(loop);
   }
 
-  const start = () => { meshOn(); cursorOn(); parallaxOn() };
+  function scrim() {
+    const el = document.createElement('div'); el.className = 'top-scrim'; el.setAttribute('aria-hidden', 'true'); document.body.appendChild(el);
+    const on = () => root.classList.toggle('scrolled', scrollY > 60); on();
+    addEventListener('scroll', on, { passive: true });
+  }
+
+  const start = () => { meshOn(); scrim(); cursorOn(); parallaxOn() };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();

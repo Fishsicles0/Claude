@@ -77,7 +77,7 @@ const TABS = [{ id: 'all', name: 'All' }, ...CATS];
 const tabsHTML = TABS.map((t, i) => `<button type="button" role="tab" class="tab" id="tab-${t.id}" data-cat="${t.id}" aria-controls="panel" aria-selected="${i === 0}" tabindex="${i === 0 ? 0 : -1}">${esc(t.name)}</button>`).join('') + '<span class="tab-pill" aria-hidden="true"></span>';
 if (tabs.innerHTML !== tabsHTML) tabs.innerHTML = tabsHTML;
 const pill = $('.tab-pill', tabs);
-const movePill = () => { const t = $('.tab[aria-selected="true"]', tabs); if (t) { pill.style.width = t.offsetWidth + 'px'; pill.style.transform = `translateX(${t.offsetLeft}px)` } };
+const movePill = () => { const t = $('.tab[aria-selected="true"]', tabs); if (t) { pill.style.width = t.offsetWidth + 'px'; pill.style.height = t.offsetHeight + 'px'; pill.style.transform = `translate(${t.offsetLeft}px,${t.offsetTop}px)` } };
 const fades = () => { const m = tabs.scrollWidth - tabs.clientWidth; bar.classList.toggle('fl', tabs.scrollLeft > 4); bar.classList.toggle('fr', m > 4 && tabs.scrollLeft < m - 4) };
 tabs.addEventListener('scroll', fades, { passive: true });
 
