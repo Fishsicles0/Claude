@@ -1,5 +1,9 @@
 # EvadeDiscord changelog (player-facing; posted in #changelog by version)
 
+## 1.5.1 | Discord
+- New **🔴 Online: N** counter at the very top of the channel list shows how many are playing right now.
+- Evade red everywhere: the live server status card, alerts and /player now use red instead of green.
+
 ## 1.5.0 | Discord
 - New #faction-top: the HCF Faction Top, live, updated every 5 minutes.
 - Linked players get a DM when their HCF deathban ends.

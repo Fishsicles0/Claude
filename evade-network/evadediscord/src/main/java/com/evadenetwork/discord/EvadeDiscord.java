@@ -43,7 +43,7 @@ import java.util.concurrent.TimeUnit;
  *
  * <ul>
  *   <li>Live status embed in #server-status, edited every minute (players by realm, TPS, uptime), and the
- *       "📌 Important · 🟢 N online" category name.</li>
+ *       "🔴 Online: N" counter channel at the top (category name on old configs).</li>
  *   <li>#server-alerts for staff: server started / stopping, TPS lag warnings and recovery, backup notices.</li>
  *   <li>#milestones: first joins and votes (NuVotifier, optional).</li>
  *   <li>#reports for staff: /helpop, and a copy of EvadeHCF's /report, with realm and coordinates.</li>
@@ -54,7 +54,7 @@ import java.util.concurrent.TimeUnit;
 public final class EvadeDiscord extends JavaPlugin implements Listener {
     /** Same marker the hourly network_status.py looks for, so the two share one status message. */
     static final String STATUS_MARKER = "server-setup:status-live:0";
-    static final int RED = 0xE5383B, GREEN = 0x2ECC71, ORANGE = 0xFF922B, BLUE = 0x4DABF7, GOLD = 0xFFD43B;
+    static final int RED = 0xE5383B, GREEN = 0xE5383B /* 1.5.1: no green anywhere on the Discord (John) */, ORANGE = 0xFF922B, BLUE = 0x4DABF7, GOLD = 0xFFD43B;
 
     private final long started = System.currentTimeMillis();
     volatile boolean ready;
@@ -119,7 +119,7 @@ public final class EvadeDiscord extends JavaPlugin implements Listener {
         changelog.onBoot();
         getLogger().info("Discord is ready: status, alerts, milestones, reports and slash commands are on.");
         long took = (System.currentTimeMillis() - started) / 1000;
-        alert(new EmbedBuilder().setColor(GREEN).setTitle("🟢 Server started")
+        alert(new EmbedBuilder().setColor(GREEN).setTitle("🔴 Server started")
                 .setDescription("Evade Network is up" + (took > 0 ? " (EvadeDiscord ready " + took + " s after enable)." : ".")));
         Bukkit.getScheduler().runTask(this, this::pushStatus);
     }
@@ -271,7 +271,7 @@ public final class EvadeDiscord extends JavaPlugin implements Listener {
             lowSamples = 0;
             if (lagging && tps > ok) {
                 lagging = false;
-                alert(new EmbedBuilder().setColor(GREEN).setTitle("✅ TPS back to " + String.format(Locale.ROOT, "%.1f", tps))
+                alert(new EmbedBuilder().setColor(GREEN).setTitle("🔴 TPS back to " + String.format(Locale.ROOT, "%.1f", tps))
                         .setDescription("Lag cleared after " + duration(System.currentTimeMillis() - lastLagWarn) + "."));
             }
         }
@@ -292,7 +292,7 @@ public final class EvadeDiscord extends JavaPlugin implements Listener {
         Snapshot s = snapshot;
         String ip = getConfig().getString("status.ip", "play.evadenetwork.com");
         long now = System.currentTimeMillis() / 1000;
-        EmbedBuilder e = new EmbedBuilder().setColor(GREEN).setTitle("🟢 Evade Network is online")
+        EmbedBuilder e = new EmbedBuilder().setColor(GREEN).setTitle("🔴 Evade Network is online")
                 .setDescription("Live from the server. Updated <t:" + now + ":R>, every minute.")
                 .addField("Players", "**" + s.online() + "** / " + s.max(), true)
                 .addField("IP", "`" + ip + "`", true)
@@ -307,7 +307,7 @@ public final class EvadeDiscord extends JavaPlugin implements Listener {
     }
 
     static String tpsBadge(double tps) {
-        String dot = tps >= 18 ? "🟢" : tps >= 15 ? "🟡" : "🔴";
+        String dot = tps >= 18 ? "🔴" : tps >= 15 ? "🟠" : "⚠️";
         return dot + " " + String.format(Locale.ROOT, "%.1f", tps);
     }
 
@@ -341,15 +341,25 @@ public final class EvadeDiscord extends JavaPlugin implements Listener {
                 }
             }, err -> { });
         }
-        // The category name carries the live count. Discord allows two renames per 10 minutes, so stay well under.
+        // The live count sits in a locked voice channel at the very top ("🔴 Online: N", 1.5.1). Older configs
+        // without channels.online-counter keep the count in the category name. Discord allows two renames per
+        // 10 minutes per channel, so stay well under.
+        String counterId = getConfig().getString("channels.online-counter", "");
         String catId = getConfig().getString("channels.status-category", "");
-        if (!catId.isEmpty() && System.currentTimeMillis() - lastCategoryRename > 600_000) {
-            Category cat = DiscordUtil.getJda().getCategoryById(catId);
-            String name = "📌 Important · 🟢 " + online + " online";
-            if (cat != null && !name.equals(cat.getName()) && !name.equals(lastCategoryName)) {
+        if (System.currentTimeMillis() - lastCategoryRename > 600_000) {
+            github.scarsz.discordsrv.dependencies.jda.api.entities.GuildChannel target = null;
+            String name;
+            if (!counterId.isEmpty()) {
+                target = DiscordUtil.getJda().getVoiceChannelById(counterId);
+                name = "🔴 Online: " + online;
+            } else {
+                if (!catId.isEmpty()) target = DiscordUtil.getJda().getCategoryById(catId);
+                name = "📌 Important · 🔴 " + online + " online";
+            }
+            if (target != null && !name.equals(target.getName()) && !name.equals(lastCategoryName)) {
                 lastCategoryRename = System.currentTimeMillis();
                 lastCategoryName = name;
-                cat.getManager().setName(name).queue(null, err -> { });
+                target.getManager().setName(name).queue(null, err -> { });
             }
         }
     }

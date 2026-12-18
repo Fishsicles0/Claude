@@ -114,7 +114,7 @@ final class SlashCommands implements SlashCommandProvider {
             EmbedBuilder em = new EmbedBuilder().setColor(EvadeDiscord.BLUE).setTitle(p.getName())
                     .setThumbnail("https://mc-heads.net/avatar/" + p.getUniqueId() + "/64");
             Player on = p.getPlayer();
-            em.addField("Status", on != null ? "🟢 Online in **" + plugin.realm(on.getWorld()) + "**"
+            em.addField("Status", on != null ? "🔴 Online in **" + plugin.realm(on.getWorld()) + "**"
                     : "⚫ Offline · last seen <t:" + p.getLastSeen() / 1000 + ":R>", false);
             em.addField("First joined", "<t:" + p.getFirstPlayed() / 1000 + ":D>", true);
             try {
