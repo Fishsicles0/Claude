@@ -92,7 +92,10 @@ final class Panel implements Listener {
             new Info("badpackets", "Watchers", Material.REDSTONE_BLOCK, "Movement packets no real client sends (pitch past 90, NaN)"),
             new Info("aimsnap", "Combat", Material.ARROW, "Head jumps onto the target in the hit's tick, from and back to a dead stop (alert only)"),
             new Info("fastladder", "Movement", Material.LADDER, "Climbs ladders and vines faster than the game allows (alert only)"),
-            new Info("clientspoof", "Watchers", Material.NAME_TAG, "Says \"vanilla\" but has mod channels (alert only, a hint)"));
+            new Info("clientspoof", "Watchers", Material.NAME_TAG, "Says \"vanilla\" but has mod channels (alert only, a hint)"),
+            new Info("aiaura", "Combat", Material.NETHERITE_SWORD, "Combat AI: a neural net scores every 2 s of fighting for kill aura (alert only)"),
+            new Info("aitrigger", "Combat", Material.TRIPWIRE_HOOK, "Combat AI: trigger bot score (hits the tick the crosshair lands, never misses)"),
+            new Info("aiassist", "Combat", Material.TARGET, "Combat AI: aim assist score (aim pulled with no human reaction delay)"));
 
     private static Info info(String id) {
         for (Info i : INFO) if (i.id().equals(id)) return i;
@@ -304,6 +307,10 @@ final class Panel implements Listener {
         p.set(32, item(Material.IRON_CHESTPLATE, "&fChecks", "&7Turn checks on/off and tune each one", "&8" + on + " of " + INFO.size() + " on", "", "&eClick &7to open"), c -> checks(v, "Combat"));
         p.set(33, item(Material.COMPARATOR, "&fSettings", "&7Freeze, ghost, lure, alerts, lag", "", "&eClick &7to open"), c -> settings(v));
         p.set(34, item(Material.DIAMOND_AXE, "&4Ban wave", "&7Staff queue cheaters; the owner runs it", "&8" + g.waveSize() + " queued", "", "&eClick &7to open"), c -> wave(v));
+        p.set(38, item(Material.TARGET, "&b&lCombat AI &8(new)", List.of("&7Neural nets score every fight", "&7for kill aura, trigger bot, aim assist",
+                "&7" + aiFighting() + " fighting now", "&8Models: " + (g.ai == null ? "off" : g.ai.modelSource), "", "&eClick &7to open"), true), c -> ai(v));
+        p.set(42, item(Material.CONDUIT, "&3&lStaff HQ &8(new)", List.of("&7Player timelines, staff team,", "&7punishments, reports, server health", "", "&eClick &7to open"), true),
+                c -> v.performCommand("staffhq"));
         p.set(40, item(Material.HOPPER, "&fReview queue &8(EvadeAC cases)", "&7Cases from John's EvadeAC checks:", "&7confirm, clear or note each one", "", "&eClick &7to open"),
                 c -> v.performCommand("evadeac review"));
         p.set(53, item(Material.BOOK, "&fCommands", List.of("&f/guard &8- &7this menu", "&f/guard info <player>", "&f/guard ghost <player> [secs|off]",
@@ -419,6 +426,21 @@ final class Panel implements Listener {
             p.set(row[i], item(inf.icon(), "&c" + Alerts.nice(ck), lore, e.getValue() >= at), c -> flags(v, 0, new String[]{id.toString(), ck}));
         }
 
+        // 1.7.0 combat AI card
+        CombatAI.State st = g.ai == null ? null : g.ai.states.get(id);
+        List<String> ail = new ArrayList<>();
+        if (st == null || st.last == null) ail.add("&8No fight judged yet (needs 2 s of fighting)");
+        else {
+            for (int k = 0; k < 3; k++)
+                ail.add("&7" + pad(CombatAI.NICE[k], 11) + " " + bar(st.last[k], 1) + " &f" + Math.round(st.last[k] * 100) + "% &8" + spark(st, k));
+            ail.add("&8Last window " + Math.max(0, (System.currentTimeMillis() - st.lastAt) / 1000) + " s ago, " + st.windowsJudged + " judged");
+            if (!st.lastWhy.isEmpty()) ail.add("&7Last alert: &f" + wrap(st.lastWhy, 44));
+        }
+        ail.add("");
+        ail.add("&eClick &7for the Combat AI page");
+        p.set(31, item(Material.TARGET, "&b&lCombat AI", ail, st != null && st.last != null && Math.max(st.last[0], Math.max(st.last[1], st.last[2])) >= g.cd("ai.threshold", 0.9)), c -> ai(v));
+        p.set(30, item(Material.CONDUIT, "&3Staff HQ timeline", "&7Chat, commands, punishments, reports", "&7and alerts for " + t.getName(), "", "&eClick &7to open"), c -> v.performCommand("staffhq player " + t.getName()));
+
         // actions
         String n = t.getName();
         p.set(37, item(Material.ENDER_PEARL, "&fTeleport to them", "&7/tp " + n), c -> {
@@ -464,6 +486,159 @@ final class Panel implements Listener {
                 v.performCommand("replay " + n);
             });
         }
+    }
+
+    private static String pad(String s, int n) {
+        return s.length() >= n ? s : s + " ".repeat(n - s.length());
+    }
+
+    private static final char[] BLOCKS = {'\u2581', '\u2582', '\u2583', '\u2584', '\u2585', '\u2586', '\u2587', '\u2588'};
+
+    /** The last 12 windows of one AI score as a tiny bar chart. */
+    private String spark(CombatAI.State st, int k) {
+        StringBuilder s = new StringBuilder();
+        List<double[]> w = new ArrayList<>(st.windows);
+        double thr = g.cd("ai.threshold", 0.9);
+        for (int i = Math.max(0, w.size() - 12); i < w.size(); i++) {
+            double v = w.get(i)[k + 1];
+            s.append(v >= thr ? "&c" : v >= 0.6 ? "&6" : "&7").append(BLOCKS[(int) Math.min(7, Math.floor(v * 8))]);
+        }
+        return s.toString();
+    }
+
+    private int aiFighting() {
+        if (g.ai == null) return 0;
+        int n = 0;
+        long now = System.currentTimeMillis();
+        for (CombatAI.State s : g.ai.states.values()) if (s.last != null && now - s.lastAt < 15_000) n++;
+        return n;
+    }
+
+    // ================================================================ 1.7.0 Combat AI page
+
+    void ai(Player v) {
+        Page p = new Page(v, "Combat AI");
+        p.live = () -> drawAi(p);
+        drawAi(p);
+        v.openInventory(p.inv);
+        click(v);
+    }
+
+    private void drawAi(Page p) {
+        Player v = p.viewer;
+        p.clear();
+        frame(p, "the control center", () -> home(v));
+        CombatAI ai = g.ai;
+        if (ai == null) {
+            p.set(22, item(Material.BARRIER, "&cCombat AI isn't running"), null);
+            return;
+        }
+        double thr = g.cd("ai.threshold", 0.9);
+        int need = g.ci("ai.buffer-windows", 4);
+        long span = g.cl("ai.buffer-seconds", 60);
+        List<String> head = new ArrayList<>(List.of("&8Our own mlsac.net-style AI, on this server",
+                "",
+                "&7Status   " + (ai.on() ? "&aon" : "&coff"),
+                "&7Models   &f" + ai.modelSource,
+                "&7Window   &f2 s of fighting, judged every second",
+                "&7Confident &f" + f1(thr) + "+ &7| alert after &f" + need + " &7in &f" + span + " s",
+                "&7Recorder &f" + ai.recordedFiles() + " days, " + (ai.recordedBytes() / 1024) + " KB, " + ai.labels().size() + " labels",
+                "&7Damage dampening " + (g.cb("ai.dampen.enabled", false) ? "&cON" : "&aoff"),
+                ""));
+        for (String k : com.evaderaid.guard.ai.Ensemble.KINDS) {
+            var m = ai.models.models.get(k);
+            if (m != null) head.add("&8" + k + ": " + wrap(m.note, 50));
+        }
+        head.add("&8Alerts only: never freezes, never cancels.");
+        p.set(4, item(Material.TARGET, "&b&lCOMBAT AI", head, true), null);
+
+        // who is fighting, highest score first
+        List<Map.Entry<UUID, CombatAI.State>> live = new ArrayList<>();
+        long now = System.currentTimeMillis();
+        for (var e : ai.states.entrySet()) if (e.getValue().last != null && now - e.getValue().lastAt < 60_000 && Bukkit.getPlayer(e.getKey()) != null) live.add(e);
+        live.sort(Comparator.comparingDouble((Map.Entry<UUID, CombatAI.State> e) -> -max(e.getValue().last)));
+        int[] slots = {10, 11, 12, 13, 14, 15, 16, 19, 20, 21, 22, 23, 24, 25, 28, 29, 30, 31, 32, 33, 34};
+        if (live.isEmpty()) p.set(22, item(Material.LIME_STAINED_GLASS_PANE, "&aNobody is fighting right now", "&7Fighters show up here with their", "&7three scores, highest first."), null);
+        for (int i = 0; i < Math.min(slots.length, live.size()); i++) {
+            UUID id = live.get(i).getKey();
+            CombatAI.State st = live.get(i).getValue();
+            Player t = Bukkit.getPlayer(id);
+            List<String> lore = new ArrayList<>();
+            for (int k = 0; k < 3; k++) lore.add("&7" + pad(CombatAI.NICE[k], 11) + " " + bar(st.last[k], 1) + " &f" + Math.round(st.last[k] * 100) + "% &8" + spark(st, k));
+            for (int k = 0; k < 3; k++) {
+                int c = st.confident.get(k).size();
+                if (c > 0) lore.add("&6" + c + "/" + need + " &7confident " + CombatAI.NICE[k] + " windows in the buffer");
+            }
+            lore.add("&8" + Math.max(0, (now - st.lastAt) / 1000) + " s ago | " + st.windowsJudged + " windows | " + t.getPing() + " ms");
+            lore.add("");
+            lore.add("&eClick &7for their page &8| &eShift-click &7to teleport");
+            double mx = max(st.last);
+            p.set(slots[i], head(t.getName(), id, (mx >= thr ? "&c&l" : mx >= 0.6 ? "&6" : "&a") + t.getName(), lore), c -> {
+                if (c.isShiftClick()) {
+                    v.closeInventory();
+                    v.performCommand("tp " + t.getName());
+                } else player(v, id);
+            });
+        }
+
+        // tools
+        String last = ai.benchText.isEmpty() ? "&8Not run since the restart" : "&8See chat or plugins/EvadeAC/ai/";
+        List<String> bl = new ArrayList<>(List.of("&7The mlsac.net/benchmark method on", "&7YOUR players: label real fights,", "&7then score every window at " + f1(thr) + ".", ""));
+        if (!ai.benchText.isEmpty()) for (String line : ai.benchText.split("\n")) if (line.startsWith("legit") || line.contains("killaura") || line.contains("trigger") || line.contains("assist")) bl.add("&8" + line.replaceAll("\\s+", " "));
+        bl.add(last);
+        bl.add("");
+        bl.add("&eClick &7to run");
+        p.set(37, item(Material.COMPARATOR, "&fBenchmark", bl, false), c -> {
+            v.closeInventory();
+            v.performCommand("guard ai bench");
+        });
+        p.set(38, item(Material.WRITABLE_BOOK, "&fLabel a fight", "&7After a ban or a screenshare, tell the", "&7AI what it saw (admins):", "&f/guard ai label <player> legit", "&f/guard ai label <player> killaura 2",
+                "&8(last N hours, default 24)", "&8killaura, triggerbot, aimassist or legit"), null);
+        p.set(39, item(Material.ENCHANTING_TABLE, "&fRetrain on Evade Network fights", List.of("&7Trains new models on labelled fights,", "&7tests them on fights they never saw,",
+                "&7and keeps them only if no fair player", "&7would be alerted. Needs " + g.ci("ai.train.min-fair-windows", 300) + "+ fair windows.", "",
+                ai.candidate != null ? "&aA tested candidate is waiting" : "&8No candidate", "", "&eClick &7to train" + (ai.candidate != null ? " &8| &aShift-click &7to apply it" : "")), ai.candidate != null), c -> {
+            if (!canEdit(v)) return;
+            v.closeInventory();
+            v.performCommand(c.isShiftClick() && ai.candidate != null ? "guard ai train apply" : "guard ai train");
+        });
+        p.set(40, item(ai.on() ? Material.LIME_DYE : Material.GRAY_DYE, "&fCombat AI " + (ai.on() ? "&aON" : "&cOFF"), "&7Switch the whole AI on or off", "", "&eClick &7to switch"), c -> {
+            if (!canEdit(v)) return;
+            g.getConfig().set("ai.enabled", !g.cb("ai.enabled", true));
+            saved(v, "ai.enabled");
+            drawAi(p);
+        });
+        p.set(41, item(Material.GOLD_NUGGET, "&fConfident at &e" + f1(thr), "&7A window this sure or more counts.", "&7Higher = fewer alerts, fewer catches.", "", "&eLeft &7+0.01 &8| &eRight &7-0.01"), c -> {
+            if (!canEdit(v)) return;
+            double nv = Math.round((thr + (c.isLeftClick() ? 0.01 : -0.01)) * 100) / 100.0;
+            g.getConfig().set("ai.threshold", Math.max(0.8, Math.min(0.99, nv)));
+            saved(v, "ai.threshold");
+            drawAi(p);
+        });
+        p.set(42, item(Material.HOPPER, "&fAlert after &e" + need + " &fconfident windows", "&7inside " + span + " s (2 s apart).", "&7More = slower but surer.", "", "&eLeft &7+1 &8| &eRight &7-1"), c -> {
+            if (!canEdit(v)) return;
+            g.getConfig().set("ai.buffer-windows", Math.max(2, Math.min(12, need + (c.isLeftClick() ? 1 : -1))));
+            saved(v, "ai.buffer-windows");
+            drawAi(p);
+        });
+        boolean rec = g.cb("ai.record.enabled", true);
+        p.set(43, item(rec ? Material.MUSIC_DISC_CAT : Material.BLACK_DYE, "&fFight recorder " + (rec ? "&aON" : "&cOFF"), "&7Saves fight windows for labels,", "&7benchmarks and retraining.", "&8" + g.cl("ai.record.keep-days", 21) + " days, max " + g.cl("ai.record.max-mb", 500) + " MB", "", "&eClick &7to switch"), c -> {
+            if (!canEdit(v)) return;
+            g.getConfig().set("ai.record.enabled", !rec);
+            saved(v, "ai.record.enabled");
+            drawAi(p);
+        });
+        boolean damp = g.cb("ai.dampen.enabled", false);
+        p.set(44, item(damp ? Material.REDSTONE_BLOCK : Material.IRON_BARS, "&fDamage dampening " + (damp ? "&cON" : "&7OFF"), List.of("&7mlsac.net's \"suppression\": after an AI", "&7alert they deal 10% less and take 10%",
+                "&7more damage per alert, for " + g.cl("ai.dampen.seconds", 60) + " s.", "&cChanges fights. Off unless the owner says.", "", "&cShift-click &7to switch"), damp), c -> {
+            if (!c.isShiftClick() || !canEdit(v)) return;
+            g.getConfig().set("ai.dampen.enabled", !damp);
+            saved(v, "ai.dampen.enabled");
+            drawAi(p);
+        });
+    }
+
+    private static double max(double[] a) {
+        return a == null ? 0 : Math.max(a[0], Math.max(a[1], a[2]));
     }
 
     private void run(Player v, String cmd, Page p) {

@@ -48,7 +48,7 @@ lag:
 bedrock:
   # 1.4.3: Geyser rebuilds aim, tick timing and inventory clicks for Bedrock players (touch players tap, no
   # crosshair), so those checks skip them. Reach, multi aura, wall hits, nuker, fast place and bait ores still run.
-  skip: [step, jesus, phase, noslow, invalidsprint, fastuse, autoblock, speed, fly, groundspoof, velocity, clicks, timer, aim, hitbox, ghost, triggerbot, aimassist, criticals, keepsprint, omnisprint, kbverify, jumpreset, wtap, autopot, autototem, inventorymove, cheststeal, noclose, scaffold, fastbreak, placewhiledig, webspeed, fakelag, clientspoof, misscooldown, killaura, superkb, aimsnap, fastladder]
+  skip: [step, jesus, phase, noslow, invalidsprint, fastuse, autoblock, speed, fly, groundspoof, velocity, clicks, timer, aim, hitbox, ghost, triggerbot, aimassist, criticals, keepsprint, omnisprint, kbverify, jumpreset, wtap, autopot, autototem, inventorymove, cheststeal, noclose, scaffold, fastbreak, placewhiledig, webspeed, fakelag, clientspoof, misscooldown, killaura, superkb, aimsnap, fastladder, aiaura, aitrigger, aiassist]
   # 1.6.0: matched case-insensitively. Bedrock is detected with the Floodgate API when it is installed; otherwise by
   # Floodgate's 00000000-0000-0000-... UUIDs, or by this name prefix if you set it (Geyser without Floodgate).
   name-prefix: ""
@@ -323,6 +323,20 @@ checks:
     buffer: 4
     alert-vl: 2
     decay: 1
+  # ---- 1.7.0 combat AI checks (settings for the AI itself are under "ai:" below). Alert only: in freeze.except and
+  # bedrock.skip by default, cancel false. The AI does its own buffering, so one AI flag = one alert.
+  aiaura:
+    enabled: true
+    alert-vl: 1
+    cancel: false
+  aitrigger:
+    enabled: true
+    alert-vl: 1
+    cancel: false
+  aiassist:
+    enabled: true
+    alert-vl: 1
+    cancel: false
   fastladder:
     # climbing a ladder/vine faster than 0.1176 blocks a tick for many updates in a row
     enabled: true
@@ -467,7 +481,7 @@ freeze:
   checks: [all]
   # checks that alert but DON'T freeze (switch per check in /guard -> Checks -> right-click)
   # 1.4.1: these misfired live on Dec 16; they alert without freezing until they show zero false alarms live
-  except: [aim, hitbox, ghost, keepsprint, kbverify, velocity, aimsnap, fastladder]
+  except: [aim, hitbox, ghost, keepsprint, kbverify, velocity, aimsnap, fastladder, aiaura, aitrigger, aiassist]
   # movement-physics checks never freeze players on other versions (ViaVersion / ViaRewind); they still alert
   native-only-physics: true
   allowed-commands: [msg, r, helpop, report]
@@ -503,6 +517,63 @@ ghost:
   # the aim-assist lure (checks.aimassist): how far to the side and how far out
   lure-angle: 35
   lure-distance: 3.0
+
+# 1.7.0 Combat AI: our own take on mlsac.net, on this server, no cloud and no fee. Every fight is cut into
+# 2-second windows; three small neural networks score each 0..1 for kill aura, trigger bot and aim assist.
+ai:
+  enabled: true
+  # a window at or above this is "confident" (the same 0.9 that mlsac.net/benchmark uses)
+  threshold: 0.9
+  # an alert needs this many confident windows (at least 2 s apart) inside buffer-seconds
+  buffer-windows: 4
+  buffer-seconds: 60
+  # judge a window every N client ticks (20 = once a second)
+  window-step: 20
+  # each confident kill aura / aim assist window adds this much aim suspicion; at 2 the invisible lure ghost tests them
+  lure-suspicion: 1.0
+  # fight recorder: saves windows to plugins/EvadeAC/ai/recordings so staff can label real fights,
+  # benchmark (/guard ai bench) and retrain (/guard ai train). About 3 KB a window, one every 2 s of fighting.
+  record:
+    enabled: true
+    every-seconds: 2
+    keep-days: 21
+    max-mb: 500
+  train:
+    min-fair-windows: 300
+    min-cheat-windows: 40
+  # mlsac.net's "suppression": a flagged fighter deals less and takes more damage for a while, stronger each alert.
+  # OFF by default (it changes fights; John decides). per-level 0.1 = 10% per alert, up to max-level.
+  dampen:
+    enabled: false
+    seconds: 60
+    per-level: 0.1
+    max-level: 4
+
+# 1.7.0 Staff HQ (/staffhq): our own version of the StaffHQ plugin's dashboard, kept on this server (no web
+# service, no key). Player timelines, staff team activity, punishments, reports, rank changes, server health.
+staffhq:
+  enabled: true
+  # staff = evadeac.staff, evadehcf.admin or evadehcf.staff, or any of these LuckPerms groups
+  staff-groups: [owner, admin, manager, srmod, mod, moderator, helper, staff]
+  afk-minutes: 5
+  timeline-size: 400
+  keep-days: 30
+  notify-staff: true
+  # a DiscordSRV channel name for punishments, kicks, rank changes and reports. Empty = off.
+  discord-channel: ""
+  # write plugins/EvadeAC/staffhq/dashboard.json once a minute (no chat or commands in it)
+  snapshot: true
+  report-commands: [report, ar, rts, staffreport, sreport, helpop]
+  log:
+    chat: true
+    commands: true
+    # never logged at all
+    never: [login, l, register, reg, changepassword, changepw, cp, auth, passwd, password, premium, 2fa, email]
+    # logged without their arguments
+    hide-args: [pin, code, recover]
+    # private messages: only the command and who it went to, unless private-messages is true
+    private-messages: false
+    private: [msg, tell, w, whisper, m, t, pm, dm, r, reply, mail, message, emsg, etell, ew, ewhisper, er, ereply]
 
 # Matrix stays the main anti-cheat. Two ways its alerts can show up in EvadeGuard history (and /guard info, waves):
 #  1. console: EvadeGuard reads console lines that mention Matrix and an online player, and gives staff buttons.

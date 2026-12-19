@@ -60,18 +60,30 @@ final class PacketHook extends PacketListenerAbstract {
         if (g.kit != null) g.kit.receive(e, d, now);
         stall(e, d, now);
         var pt = e.getPacketType();
-        if (pt == PacketType.Play.Client.ATTACK || (pt == PacketType.Play.Client.INTERACT_ENTITY
-                && new WrapperPlayClientInteractEntity(e).getAction() == WrapperPlayClientInteractEntity.InteractAction.ATTACK)) {
+        int atkId = Integer.MIN_VALUE; // 1.7.0: the entity hit, for the combat AI
+        if (pt == PacketType.Play.Client.ATTACK) atkId = new com.github.retrooper.packetevents.wrapper.play.client.WrapperPlayClientAttack(e).getEntityId();
+        else if (pt == PacketType.Play.Client.INTERACT_ENTITY) {
+            WrapperPlayClientInteractEntity wi = new WrapperPlayClientInteractEntity(e);
+            if (wi.getAction() == WrapperPlayClientInteractEntity.InteractAction.ATTACK) atkId = wi.getEntityId();
+        }
+        if (atkId != Integer.MIN_VALUE && g.ai != null) g.ai.attack(d, atkId);
+        if (atkId != Integer.MIN_VALUE) {
             // 1.6.0 aim snap: judge the rotation that arrives with the next movement packet
             if (!d.bedrock && d.hasRot) {
                 d.snapBefore = d.rotDeltas[(d.rotDeltaN + d.rotDeltas.length - 1) % d.rotDeltas.length];
                 d.snapArmed = true;
             }
         }
-        if (pt == PacketType.Play.Client.ANIMATION) clicks(d, now);
-        else if (WrapperPlayClientPlayerFlying.isFlying(e.getPacketType())) {
+        if (pt == PacketType.Play.Client.ANIMATION) {
+            clicks(d, now);
+            if (g.ai != null) g.ai.swing(d);
+        } else if (WrapperPlayClientPlayerFlying.isFlying(e.getPacketType())) {
             timer(d, now);
             WrapperPlayClientPlayerFlying f = new WrapperPlayClientPlayerFlying(e);
+            if (g.ai != null) {
+                var l = f.getLocation();
+                g.ai.flying(d, f.hasPositionChanged(), f.hasRotationChanged(), l.getX(), l.getY(), l.getZ(), l.getYaw(), l.getPitch());
+            }
             moved(d, f);
             if (f.hasRotationChanged()) rotation(d, f.getLocation().getYaw(), f.getLocation().getPitch());
             else if (d.hasRot) aimSnap(d, 0f, 0f); // a tick without turning is a 0° step (1.6.0 aim snap)

@@ -45,6 +45,8 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
     Pvp pvp;
     Extra extra;
     Panel panel;
+    CombatAI ai;
+    StaffHQ hq;
     private MatrixBridge matrix;
     private File waveFile;
     private YamlConfiguration wave;
@@ -55,13 +57,15 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
             "triggerbot", "aimassist", "kbverify", "hitbox", "jumpreset", "wtap", "autopot", "inventorymove", "autototem", "baitore",
             "keepsprint", "omnisprint", "noclose", "placewhiledig", "webspeed", "fakelag", "clientspoof", "misscooldown", "killaura", "superkb",
             "step", "jesus", "phase", "noslow", "invalidsprint", "fastuse", "blockreach", "autoblock", "badpackets",
-            "aimsnap", "fastladder");
+            "aimsnap", "fastladder", "aiaura", "aitrigger", "aiassist");
 
     static final java.util.Set<String> LAG_SENSITIVE = java.util.Set.of("reach", "aim", "hitbox", "wallhit", "multiaura", "criticals",
             "velocity", "kbverify", "triggerbot", "aimassist", "clicks", "jumpreset", "wtap", "keepsprint", "autopot", "blockreach",
             "fastuse", "autoblock", "ghost", "step", "noslow",
             // 1.6.0: timer is a packet-rate check, so a connection that stalls and then bursts must not count
-            "timer", "aimsnap", "inventorymove", "fastladder");
+            "timer", "aimsnap", "inventorymove", "fastladder",
+            // 1.7.0 combat AI: a stalling connection bends the aim timing it reads
+            "aiaura", "aitrigger", "aiassist");
 
     // ================================================================ 1.6.0 config snapshot
     // Bukkit's FileConfiguration is a plain LinkedHashMap tree: reading it on the Netty thread while the main thread
@@ -184,6 +188,7 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
         upgradeConfig143();
         upgradeConfig150();
         upgradeConfig160();
+        upgradeConfig170();
         saveConfig();
         configChanged();
         alerts = new Alerts(this);
@@ -208,6 +213,15 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
         deep = new Deep(this);
         getServer().getPluginManager().registerEvents(deep, this);
         freeze = new Freeze(this);
+        ai = new CombatAI(this);
+        getServer().getPluginManager().registerEvents(ai, this);
+        hq = new StaffHQ(this);
+        getServer().getPluginManager().registerEvents(hq, this);
+        var shq = getCommand("staffhq");
+        if (shq != null) {
+            shq.setExecutor(hq);
+            shq.setTabCompleter(hq);
+        }
         panel = new Panel(this);
         getServer().getPluginManager().registerEvents(panel, this);
         getServer().getPluginManager().registerEvents(freeze, this);
@@ -301,6 +315,10 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
     @Override
     public void onDisable() {
         if (panel != null) panel.closeAll();
+        if (hq != null) {
+            hq.menu.closeAll();
+            hq.disable();
+        }
         if (freeze != null) freeze.clear();
         if (review != null) review.onDisable();
         if (ghost != null) ghost.unregister();
@@ -506,11 +524,32 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
         getLogger().info("Config moved to 1.6.0: no setbacks, decaying buffers, lag spike pauses, aim snap + fast ladder (alert only).");
     }
 
+    /**
+     * 1.7.0: the combat AI (aiaura, aitrigger, aiassist) and Staff HQ. The AI checks ship alert-only: never freeze,
+     * never cancel, skipped for Bedrock. Only adds to lists; staff edits stay.
+     */
+    private void upgradeConfig170() {
+        var c = getConfig();
+        if (c.getInt("config-rev", 0) >= 7) return;
+        java.util.List<String> ex = new java.util.ArrayList<>(c.getStringList("freeze.except"));
+        for (String k : new String[]{"aiaura", "aitrigger", "aiassist"}) if (!ex.contains(k)) ex.add(k);
+        c.set("freeze.except", ex);
+        java.util.List<String> sk = new java.util.ArrayList<>(c.getStringList("bedrock.skip"));
+        for (String k : new String[]{"aiaura", "aitrigger", "aiassist"}) if (!sk.contains(k)) sk.add(k);
+        c.set("bedrock.skip", sk);
+        for (String k : new String[]{"aiaura", "aitrigger", "aiassist"}) {
+            if (!c.contains("checks." + k + ".cancel")) c.set("checks." + k + ".cancel", false);
+            if (!c.contains("checks." + k + ".alert-vl")) c.set("checks." + k + ".alert-vl", 1);
+        }
+        c.set("config-rev", 7);
+        getLogger().info("Config moved to 1.7.0: combat AI (kill aura, trigger bot, aim assist) on, alert only; Staff HQ on.");
+    }
+
     static final List<String> BEDROCK_SKIP = List.of("speed", "fly", "groundspoof", "velocity", "clicks", "timer",
             "aim", "hitbox", "ghost", "triggerbot", "aimassist", "criticals", "keepsprint", "omnisprint", "kbverify",
             "jumpreset", "wtap", "autopot", "autototem", "inventorymove", "cheststeal", "noclose", "scaffold",
             "fastbreak", "placewhiledig", "webspeed", "fakelag", "clientspoof", "misscooldown", "killaura", "superkb",
-            "step", "jesus", "phase", "noslow", "invalidsprint", "fastuse", "autoblock");
+            "step", "jesus", "phase", "noslow", "invalidsprint", "fastuse", "autoblock", "aiaura", "aitrigger", "aiassist");
 
     /** True if this check should not run for this player right now. */
     boolean skip(Player p, PData d, String check) {
@@ -577,6 +616,7 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
             return true;
         }
         switch (sub) {
+            case "ai" -> aiCmd(s, a, admin);
             case "alerts" -> {
                 if (!(s instanceof Player p)) return true;
                 boolean off = alerts.muted.add(p.getUniqueId());
@@ -703,6 +743,92 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
             }
         }
         return true;
+    }
+
+    /** 1.7.0: /guard ai [status|player|label|bench|train|apply|reset] */
+    private void aiCmd(CommandSender s, String[] a, boolean admin) {
+        String op = a.length < 2 ? "menu" : a[1].toLowerCase(Locale.ROOT);
+        switch (op) {
+            case "menu" -> {
+                if (s instanceof Player p) panel.ai(p);
+                else msg(s, "Combat AI " + (ai.on() ? "&aon" : "&coff") + "&7, models: " + ai.modelSource);
+            }
+            case "status" -> msg(s, "Combat AI " + (ai.on() ? "&aon" : "&coff") + "&7, models &f" + ai.modelSource + "&7, "
+                    + ai.recordedFiles() + " recording days, " + (ai.recordedBytes() / 1024) + " KB, " + ai.labels().size() + " labels.");
+            case "player" -> {
+                Player t = a.length < 3 ? null : Bukkit.getPlayerExact(a[2]);
+                CombatAI.State st = t == null ? null : ai.states.get(t.getUniqueId());
+                if (st == null || st.last == null) {
+                    msg(s, "No fight windows for that player yet.");
+                    return;
+                }
+                msg(s, t.getName() + ": aura &f" + Math.round(st.last[0] * 100) + "% &7trigger &f" + Math.round(st.last[1] * 100)
+                        + "% &7assist &f" + Math.round(st.last[2] * 100) + "% &8(" + st.windowsJudged + " windows judged)");
+            }
+            case "label" -> {
+                if (!admin) {
+                    deny(s);
+                    return;
+                }
+                if (a.length < 4) {
+                    msg(s, "Use &f/guard ai label <player> <legit|killaura|triggerbot|aimassist> [hours back, default 24]");
+                    return;
+                }
+                String lab = a[3].toLowerCase(Locale.ROOT);
+                if (!List.of("legit", "killaura", "triggerbot", "aimassist").contains(lab)) {
+                    msg(s, "Label must be legit, killaura, triggerbot or aimassist.");
+                    return;
+                }
+                double hours = 24;
+                try {
+                    if (a.length >= 5) hours = Math.max(0.1, Math.min(24 * 21, Double.parseDouble(a[4])));
+                } catch (NumberFormatException ex) {
+                    msg(s, "Hours must be a number.");
+                    return;
+                }
+                long now = System.currentTimeMillis();
+                try {
+                    ai.label(a[2], lab, now - (long) (hours * 3_600_000L), now);
+                    msg(s, "Labelled &f" + a[2] + "&7's recorded fights of the last " + f1(hours) + " h as &f" + lab + "&7. Run &f/guard ai bench&7.");
+                    getLogger().info(s.getName() + " labelled " + a[2] + " " + lab + " for " + hours + " h");
+                } catch (Exception ex) {
+                    msg(s, "Couldn't save the label: " + ex.getMessage());
+                }
+            }
+            case "bench" -> {
+                msg(s, "Running the benchmark on labelled Evade Network fights...");
+                ai.bench(t -> {
+                    for (String line : t.split("\n")) s.sendMessage(line);
+                });
+            }
+            case "train" -> {
+                if (!admin) {
+                    deny(s);
+                    return;
+                }
+                if (a.length >= 3 && a[2].equalsIgnoreCase("apply")) {
+                    msg(s, ai.apply());
+                    getLogger().info(s.getName() + " applied retrained combat AI models");
+                    return;
+                }
+                msg(s, "Retraining on labelled fights (this runs off the main thread)...");
+                ai.train(t -> {
+                    for (String line : t.split("\n")) s.sendMessage(line);
+                });
+            }
+            case "reset" -> {
+                if (!admin) {
+                    deny(s);
+                    return;
+                }
+                msg(s, ai.reset());
+            }
+            default -> msg(s, "Use &f/guard ai [status|player <name>|label|bench|train [apply]|reset]");
+        }
+    }
+
+    private static String f1(double v) {
+        return String.format(Locale.ROOT, "%.1f", v);
     }
 
     private boolean deny(CommandSender s) {
@@ -881,7 +1007,10 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
     @Override
     public List<String> onTabComplete(CommandSender s, Command cmd, String label, String[] a) {
         if (!staff(s)) return List.of();
-        if (a.length == 1) return filter(List.of("alerts", "info", "top", "status", "debug", "exempt", "wave", "ghost", "freeze", "unfreeze", "freezes", "lure", "menu", "reload"), a[0]);
+        if (a.length == 1) return filter(List.of("alerts", "info", "top", "status", "debug", "exempt", "wave", "ghost", "freeze", "unfreeze", "freezes", "lure", "menu", "reload", "ai"), a[0]);
+        if (a.length == 2 && a[0].equalsIgnoreCase("ai")) return filter(List.of("status", "player", "label", "bench", "train", "reset"), a[1]);
+        if (a.length == 4 && a[0].equalsIgnoreCase("ai") && a[1].equalsIgnoreCase("label")) return filter(List.of("legit", "killaura", "triggerbot", "aimassist"), a[3]);
+        if (a.length == 3 && a[0].equalsIgnoreCase("ai") && a[1].equalsIgnoreCase("train")) return filter(List.of("apply"), a[2]);
         if (a.length == 2 && a[0].equalsIgnoreCase("wave")) return filter(List.of("add", "remove", "list", "run"), a[1]);
         List<String> names = new ArrayList<>();
         for (Player p : Bukkit.getOnlinePlayers()) names.add(p.getName());

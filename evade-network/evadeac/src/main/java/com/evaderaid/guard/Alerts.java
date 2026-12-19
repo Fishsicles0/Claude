@@ -116,6 +116,7 @@ final class Alerts {
         Component line = c("&4&lEvadeAC &8» &3EXT &f" + d.name + " &7flagged by &3" + source).append(detail.isEmpty() ? Component.empty()
                 : Component.text(" (" + detail + ")", net.kyori.adventure.text.format.NamedTextColor.DARK_GRAY));
         send(withButtons(line, d.name), null);
+        if (g.hq != null) g.hq.anticheat(d, source, detail);
         if (g.freeze != null) g.freeze.onAlert(d.id, source, detail);
     }
 
@@ -156,6 +157,7 @@ final class Alerts {
         int need = switch (min) { case "low", "all" -> 0; case "med", "medium" -> 1; case "crit", "critical" -> 3; default -> 2; };
         send(withButtons(line, f.name()), rank >= need ? Sound.BLOCK_NOTE_BLOCK_BASS : null);
         discord(f);
+        if (g.hq != null) g.hq.anticheat(d, f.check(), f.detail());
         if (g.review != null && p != null) g.review.external(p, nice(f.check()), f.detail());
         if (g.freeze != null) g.freeze.onAlert(f.id(), f.check(), f.detail());
     }
@@ -226,7 +228,9 @@ final class Alerts {
             java.util.Map.entry("criticals", 0.3), java.util.Map.entry("jumpreset", 0.25), java.util.Map.entry("wtap", 0.2),
             java.util.Map.entry("fakelag", 0.15), java.util.Map.entry("clientspoof", 0.15), java.util.Map.entry("invalidsprint", 0.4),
             java.util.Map.entry("cheststeal", 0.4), java.util.Map.entry("fastplace", 0.4),
-            java.util.Map.entry("aimsnap", 0.3), java.util.Map.entry("fastladder", 0.4));
+            java.util.Map.entry("aimsnap", 0.3), java.util.Map.entry("fastladder", 0.4),
+            // 1.7.0 combat AI: already buffered (4 confident windows), so they count like a strong pattern check
+            java.util.Map.entry("aiaura", 0.6), java.util.Map.entry("aitrigger", 0.55), java.util.Map.entry("aiassist", 0.5));
 
     static double weight(String check) {
         if (PROOF.contains(check)) return 0.9;
@@ -278,6 +282,9 @@ final class Alerts {
         return switch (check) {
             case "manual" -> "Staff freeze";
             case "triggerbot" -> "Trigger Bot";
+            case "aiaura" -> "AI: Kill Aura";
+            case "aitrigger" -> "AI: Trigger Bot";
+            case "aiassist" -> "AI: Aim Assist";
             case "aimassist" -> "Aim Assist (lure)";
             case "kbverify" -> "Velocity (ping-timed)";
             case "hitbox" -> "HitBox (grown hitbox)";
