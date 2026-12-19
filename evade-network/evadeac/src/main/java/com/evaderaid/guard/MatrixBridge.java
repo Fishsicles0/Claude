@@ -63,9 +63,13 @@ final class MatrixBridge extends AbstractAppender {
         boolean hit = words.isEmpty();
         for (String w : words) if (low.contains(w)) hit = true;
         if (!hit) return;
-        java.util.Set<String> tokens = new java.util.HashSet<>(java.util.Arrays.asList(TOKEN.split(low)));
-        for (PData d : g.all()) {
-            if (!tokens.contains(d.name.toLowerCase(Locale.ROOT))) continue;
+        // 1.8.1: the player is the FIRST online name in the line (Matrix lines can also name a victim), and a player
+        // whose name is one of the alert words ("matrix", "speed"...) is never matched by that word alone.
+        java.util.Map<String, PData> online = new java.util.HashMap<>();
+        for (PData d : g.all()) online.put(d.name.toLowerCase(Locale.ROOT), d);
+        for (String tok : TOKEN.split(low)) {
+            PData d = online.get(tok);
+            if (d == null || tok.equals(must) || words.contains(tok)) continue;
             String detail = line.length() > 120 ? line.substring(0, 120) + "..." : line;
             Bukkit.getScheduler().runTask(g, () -> g.alerts.external(d, "Matrix", detail));
             return;

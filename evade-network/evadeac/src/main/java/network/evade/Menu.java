@@ -107,7 +107,7 @@ final class Menu implements Listener {
     }
     @EventHandler(priority=EventPriority.HIGHEST)
     public void click(InventoryClickEvent e) {
-        if(!(e.getView().getTopInventory().getHolder() instanceof Page page)) return;
+        if(!(e.getView().getTopInventory().getHolder(false) instanceof Page page)) return;
         e.setCancelled(true);
         int slot=e.getRawSlot();
         if(page.pending || e.getWhoClicked()!=page.owner || slot<0 || slot>=54) return;
@@ -122,7 +122,7 @@ final class Menu implements Listener {
         Bukkit.getScheduler().runTask(ac.plugin,()->{
             page.pending=false;
             Player p=page.owner;
-            if(!p.isOnline() || p.getOpenInventory().getTopInventory().getHolder()!=page) return;
+            if(!p.isOnline() || p.getOpenInventory().getTopInventory().getHolder(false)!=page) return;
             if(!EvadeAC.staff(p)) {p.closeInventory();return;}
             if(page.revision!=cfg.revision) {
                 p.sendMessage("§eSettings changed. Dashboard refreshed."); home(p); return;
@@ -133,11 +133,11 @@ final class Menu implements Listener {
     }
     @EventHandler(priority=EventPriority.HIGHEST)
     public void drag(InventoryDragEvent e) {
-        if(e.getView().getTopInventory().getHolder() instanceof Page) e.setCancelled(true);
+        if(e.getView().getTopInventory().getHolder(false) instanceof Page) e.setCancelled(true);
     }
     void closeAll() {
         for(Player p:Bukkit.getOnlinePlayers())
-            if(p.getOpenInventory().getTopInventory().getHolder() instanceof Page) p.closeInventory();
+            if(p.getOpenInventory().getTopInventory().getHolder(false) instanceof Page) p.closeInventory();
     }
     private static String bar(int n,int max) {
         int k=max<=0?0:Math.min(10,Math.round(n*10f/max));

@@ -62,7 +62,7 @@ final class Alerts {
         logDir.mkdirs();
         Bukkit.getScheduler().runTaskTimerAsynchronously(g, this::writeLog, 40L, 40L);
         // 1.8.1: flag logs are deleted after alerts.keep-days (they grew forever)
-        Bukkit.getScheduler().runTaskTimerAsynchronously(g, () -> Logs.prune(g, logDir, ".log", g.getConfig().getLong("alerts.keep-days", 90)), 240L, 6 * 72_000L);
+        Bukkit.getScheduler().runTaskTimerAsynchronously(g, () -> Logs.prune(g, logDir, ".log", g.cl("alerts.keep-days", 90)), 240L, 6 * 72_000L);
     }
 
     static Component c(String s) {

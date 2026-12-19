@@ -110,7 +110,7 @@ final class StaffHQ implements Listener, CommandExecutor, TabCompleter {
         // 1.8.1: staffhq.keep-days used to cover only staff.yml; the activity logs (every player's chat and commands)
         // were kept forever. They are deleted after keep-days now, checked at start and every 6 hours.
         long keep = g.getConfig().getLong("staffhq.keep-days", 30);
-        Bukkit.getScheduler().runTaskTimerAsynchronously(g, () -> Logs.prune(g, actDir, ".log", g.getConfig().getLong("staffhq.keep-days", keep)), 200L, 6 * 72_000L);
+        Bukkit.getScheduler().runTaskTimerAsynchronously(g, () -> Logs.prune(g, actDir, ".log", g.cl("staffhq.keep-days", keep)), 200L, 6 * 72_000L);
         Bukkit.getScheduler().runTaskLater(g, this::hooks, 40L); // after LibertyBans / LuckPerms / PAPI are up
     }
 
@@ -385,6 +385,7 @@ final class StaffHQ implements Listener, CommandExecutor, TabCompleter {
 
     private void everySecond() {
         if (!on()) return;
+        updatePlaceholders();
         long now = System.currentTimeMillis();
         long afkMs = g.cl("staffhq.afk-minutes", 5) * 60_000L;
         String day = LocalDate.now(Alerts.ZONE).format(DAY);
@@ -523,7 +524,10 @@ final class StaffHQ implements Listener, CommandExecutor, TabCompleter {
         return s.replace("\\", "\\\\").replace("\"", "\\\"").replaceAll("[\\p{Cntrl}]", " ");
     }
 
-    String placeholder(OfflinePlayer p, String id) {
+    /** staff online, AFK staff, reports today, punishments today: worked out once a second on the main thread. */
+    private volatile int[] phStats = new int[4];
+
+    private void updatePlaceholders() {
         int staffOn = 0, afk = 0;
         for (Player o : Bukkit.getOnlinePlayers())
             if (isStaff(o)) {
@@ -531,13 +535,28 @@ final class StaffHQ implements Listener, CommandExecutor, TabCompleter {
                 if (afkNow.contains(o.getUniqueId())) afk++;
             }
         long dayStart = LocalDate.now(Alerts.ZONE).atStartOfDay(Alerts.ZONE).toInstant().toEpochMilli();
+        int rep = 0, pun = 0;
+        for (Event e : actions) {
+            if (e.at() < dayStart) continue;
+            if (e.kind() == Kind.REPORT) rep++;
+            else if (e.kind() == Kind.PUNISH) pun++;
+        }
+        phStats = new int[]{staffOn, afk, rep, pun};
+    }
+
+    /**
+     * PlaceholderAPI. 1.8.1: scoreboard/TAB plugins ask from their own threads, so this only reads the snapshot
+     * above (it used to walk the action list while the main thread changed it, and scan it on every request).
+     */
+    String placeholder(OfflinePlayer p, String id) {
+        int[] st = phStats;
         return switch (id.toLowerCase(Locale.ROOT)) {
-            case "staff_online" -> String.valueOf(staffOn);
-            case "staff_active" -> String.valueOf(staffOn - afk);
-            case "staff_afk" -> String.valueOf(afk);
+            case "staff_online" -> String.valueOf(st[0]);
+            case "staff_active" -> String.valueOf(st[0] - st[1]);
+            case "staff_afk" -> String.valueOf(st[1]);
             case "afk" -> p != null && afkNow.contains(p.getUniqueId()) ? "AFK" : "";
-            case "reports_today" -> String.valueOf(actions.stream().filter(e -> e.kind() == Kind.REPORT && e.at() >= dayStart).count());
-            case "punishments_today" -> String.valueOf(actions.stream().filter(e -> e.kind() == Kind.PUNISH && e.at() >= dayStart).count());
+            case "reports_today" -> String.valueOf(st[2]);
+            case "punishments_today" -> String.valueOf(st[3]);
             default -> null;
         };
     }

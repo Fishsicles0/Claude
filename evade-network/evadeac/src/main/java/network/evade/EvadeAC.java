@@ -20,7 +20,7 @@ import org.bukkit.util.BoundingBox;
  * John's EvadeAC 0.1.2 review engine (GPL-3.0-only), now running inside the merged EvadeAC 1.0.0 plugin
  * next to the EvadeGuard checks. Changes from 0.1.2 are marked "1.0.0:".
  */
-public final class EvadeAC implements Listener, CommandExecutor {
+public final class EvadeAC implements Listener, CommandExecutor, TabCompleter {
     /** 1.0.0: where flags go besides the casebook (the shared alert stream: chat, Discord, flag log, /guard info). */
     public interface Sink { void flag(Player p, String check, String detail); }
     final JavaPlugin plugin;
@@ -247,6 +247,15 @@ public final class EvadeAC implements Listener, CommandExecutor {
         }
         return true;
     }
+    /** 1.8.1: /evadeac had no tab completion. */
+    @Override public List<String> onTabComplete(CommandSender sender,Command cmd,String alias,String[] args) {
+        if(!staff(sender)) return List.of();
+        List<String> opts=new ArrayList<>();
+        if(args.length==1) opts.addAll(List.of("gui","alerts","recent","stats","players","inspect","review"));
+        else if(args.length==2 && args[0].equalsIgnoreCase("inspect"))
+            for(Player p:Bukkit.getOnlinePlayers()) if(!(sender instanceof Player me) || me.canSee(p)) opts.add(p.getName());
+        String last=args.length==0?"":args[args.length-1].toLowerCase(Locale.ROOT);
+        opts.removeIf(o->!o.toLowerCase(Locale.ROOT).startsWith(last));
+        return opts;
+    }
 }
-
-

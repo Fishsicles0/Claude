@@ -1,4 +1,4 @@
-# EvadeAC 1.8.1 (EvadeGuard engine): Evade Network's own anti-cheat.
+# EvadeAC 1.8.2 (EvadeGuard engine): Evade Network's own anti-cheat.
 # A fresh install alerts staff, can drop clearly impossible hits/blocks (cancel: true) and freezes for 5 s on proof.
 # It never changes knockback, never sets players back and never bans by itself. Staff decide every punishment.
 # Live Evade Network runs it alert-only (freezes and cancels switched off by hand); upgrades never turn them back on.

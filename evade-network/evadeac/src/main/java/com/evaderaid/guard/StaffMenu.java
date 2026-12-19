@@ -473,7 +473,7 @@ final class StaffMenu implements Listener {
 
     @EventHandler
     public void onClick(InventoryClickEvent e) {
-        if (!(e.getInventory().getHolder() instanceof Page p)) return;
+        if (!(e.getInventory().getHolder(false) instanceof Page p)) return;
         e.setCancelled(true);
         if (e.getClickedInventory() != e.getInventory()) return;
         // 1.8.1: only the staff member it was opened for, and only while they are still staff
@@ -490,17 +490,17 @@ final class StaffMenu implements Listener {
 
     @EventHandler
     public void onDrag(InventoryDragEvent e) {
-        if (e.getInventory().getHolder() instanceof Page) e.setCancelled(true);
+        if (e.getInventory().getHolder(false) instanceof Page) e.setCancelled(true);
     }
 
     private void refresh() {
         for (Player pl : Bukkit.getOnlinePlayers()) {
-            if (pl.getOpenInventory().getTopInventory().getHolder() instanceof Page p && p.live != null && p.viewer.equals(pl)) p.live.run();
+            if (pl.getOpenInventory().getTopInventory().getHolder(false) instanceof Page p && p.live != null && p.viewer.equals(pl)) p.live.run();
         }
     }
 
     void closeAll() {
         for (Player pl : Bukkit.getOnlinePlayers())
-            if (pl.getOpenInventory().getTopInventory().getHolder() instanceof Page) pl.closeInventory();
+            if (pl.getOpenInventory().getTopInventory().getHolder(false) instanceof Page) pl.closeInventory();
     }
 }

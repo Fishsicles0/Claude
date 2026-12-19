@@ -766,7 +766,7 @@ final class Checks implements Listener {
         if (e.getClickedInventory() == null || e.getClickedInventory() != e.getView().getTopInventory()) return;
         InventoryAction act = e.getAction();
         if (act != InventoryAction.MOVE_TO_OTHER_INVENTORY && act != InventoryAction.PICKUP_ALL) return;
-        if (e.getView().getTopInventory().getHolder() == null) return; // plugin menus (shops, kits) aren't real chests
+        if (e.getView().getTopInventory().getHolder(false) == null) return; // plugin menus (shops, kits) aren't real chests
         PData d = g.data(p);
         if (d == null || g.skip(p, d, "cheststeal")) return;
         long now = System.currentTimeMillis();

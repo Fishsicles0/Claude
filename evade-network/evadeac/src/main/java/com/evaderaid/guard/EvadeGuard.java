@@ -211,7 +211,10 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
             });
             review.onEnable();
             var ac = getCommand("evadeac");
-            if (ac != null) ac.setExecutor(review);
+            if (ac != null) {
+                ac.setExecutor(review);
+                ac.setTabCompleter(review);
+            }
         } catch (Throwable t) {
             review = null;
             getLogger().warning("EvadeAC review engine failed to start: " + t);

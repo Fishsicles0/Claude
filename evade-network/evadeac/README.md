@@ -1,8 +1,22 @@
 # EvadeAC 1.0.0
 
-## NEW: EvadeAC 1.8.1 (full audit fixes; replaces 1.8.0)
+## NEW: EvadeAC 1.8.2 (second audit pass; replaces 1.8.1 / 1.8.0)
 
-**EvadeAC-1.8.1.jar** replaces EvadeAC-1.8.0.jar. Install ONLY this jar. Test log: tests/evadeac-1.8.1-test-run.txt.
+**EvadeAC-1.8.2.jar** replaces 1.8.1 or 1.8.0. Install ONLY this jar. No config change of its own (from 1.8.0 it still upgrades once to config-rev 9, see 1.8.1). Live stays alert-only.
+
+- **Scoreboard/TAB placeholders** (`%evadeac_staff_online%` etc.) were worked out on TAB's own thread while the main thread changed the same list, which can throw errors, and re-scanned 1,000 actions on every request. Now worked out once a second on the main thread.
+- **Matrix bridge** gave the alert to the first online player whose name appeared anywhere in the line (a Matrix line that also names a victim could land on the victim; a player called e.g. "Speed" or "Matrix" got matched by the word). Now the first name in the line wins, and alert words are never taken as names.
+- **Menus no longer copy chests:** every inventory click on the server made our 3 menu listeners ask Paper for the inventory owner, which snapshots the whole chest each time. Now `getHolder(false)` (no copy).
+- **Fight recorder** dropped one window whenever more than 5,000 were waiting; a hand-edited bad label line broke every benchmark/training run. Both fixed.
+- **Freeze logout text:** the warning said "kills you" when kill was off by default in one place, and a non-ban logout command was shown as "banned a ban". Fixed.
+- **/evadeac** has tab completion.
+- Log clean-up reads the thread-safe config copy.
+
+Tests: John's self-tests 16 + 22 pass; rig re-run: fair turn-round fighter with a ghost 0 alerts, kill aura still caught.
+
+## EvadeAC 1.8.1 (full audit fixes; replaces 1.8.0)
+
+**EvadeAC-1.8.1.jar** replaced EvadeAC-1.8.0.jar (superseded by 1.8.2). Test log: tests/evadeac-1.8.1-test-run.txt.
 
 **Install:** stop the server, replace the jar, start. The config upgrades once (config-rev 9): it only adds `jxmp` to `exempt.aitrigger`. Freezes and cancels stay exactly as they are, so live stays alert-only. New keys use their defaults when missing.
 
