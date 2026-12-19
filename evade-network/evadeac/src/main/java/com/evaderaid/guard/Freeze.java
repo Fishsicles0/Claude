@@ -105,8 +105,16 @@ final class Freeze implements Listener {
             case "all" -> go = direct;
             case "proof" -> go = direct && proof;
             default -> { // smart: proof from the game itself, or several independent checks agreeing
-                double conf = g.alerts.confidence(pd, now);
-                int n = g.alerts.evidenceCount(pd, now);
+                // 1.8.1: only checks that may freeze count here. Before, alert-only checks (the Combat AI, aim, the
+                // packet rules...) still added to this score, so two of them plus one freezing check could freeze.
+                java.util.function.Predicate<String> mayFreeze = k -> {
+                    String x = k.toLowerCase(Locale.ROOT);
+                    return !except.contains(x) && g.getConfig().getBoolean("checks." + x + ".freeze", true)
+                            && !(PHYSICS.contains(x) && !pd.nativeClient && g.getConfig().getBoolean("freeze.native-only-physics", true))
+                            && (!x.startsWith("matrix") && !x.startsWith("grim ") || triggers(k));
+                };
+                double conf = g.alerts.confidence(pd, now, mayFreeze);
+                int n = g.alerts.evidenceCount(pd, now, mayFreeze);
                 boolean strong = conf >= g.getConfig().getDouble("freeze.min-confidence", 0.8)
                         && n >= g.getConfig().getInt("freeze.min-checks", 2);
                 go = (direct && proof) || (strong && !physics);

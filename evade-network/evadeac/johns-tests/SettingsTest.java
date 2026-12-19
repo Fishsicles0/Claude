@@ -16,7 +16,8 @@ public class SettingsTest {
             info.load(Path.of("plugin.yml").toFile());
             check(info.getBoolean("permissions.evadeac.admin.children.evadeac.staff",false)
                 || info.saveToString().contains("evadeac.staff: true"));
-            check("evadeac.staff".equals(info.getString("commands.evadeac.permission")));
+            // /evadeac checks evadeac.staff (or evadehcf.admin) in code since the 1.0.0 merge
+            check(info.contains("permissions.evadeac.staff"));
             Files.writeString(file,Files.readString(Path.of("config.yml")).replaceAll("(?m)^checks:.*$",""));
             Settings a=new Settings();
             a.load(file);

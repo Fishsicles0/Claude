@@ -70,7 +70,10 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
             // 1.6.0: timer is a packet-rate check, so a connection that stalls and then bursts must not count
             "timer", "aimsnap", "inventorymove", "fastladder",
             // 1.7.0 combat AI: a stalling connection bends the aim timing it reads
-            "aiaura", "aitrigger", "aiassist");
+            "aiaura", "aitrigger", "aiassist",
+            // 1.8.1: these time block breaks, places and chest clicks by when their packets ARRIVE. After a stall the
+            // delayed packets land together, so a fair player looked like Nuker / Fast Break (and lost the block).
+            "nuker", "fastbreak", "fastplace", "cheststeal");
 
     // ================================================================ 1.6.0 config snapshot
     // Bukkit's FileConfiguration is a plain LinkedHashMap tree: reading it on the Netty thread while the main thread
@@ -195,6 +198,7 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
         upgradeConfig160();
         upgradeConfig170();
         upgradeConfig180();
+        upgradeConfig181();
         saveConfig();
         configChanged();
         alerts = new Alerts(this);
@@ -577,6 +581,21 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
         getLogger().info("Config moved to 1.8.0: protocol rules (no swing, duplicate look, yaw wrap, block aim, aim grid) on, alert only.");
     }
 
+    /**
+     * 1.8.1: the owner's own Evade Client Auto Clicker (allowed on Evade Network, 12 CPS, only for jxmp) swings only
+     * when the crosshair is on a target in its Cooldown mode, which the Combat AI's trigger-bot net reads as a trigger
+     * bot. jxmp was already exempt from the old Clicks and Trigger Bot checks; the AI trigger check joins them.
+     */
+    private void upgradeConfig181() {
+        var c = getConfig();
+        if (c.getInt("config-rev", 0) >= 9) return;
+        java.util.List<String> ex = new java.util.ArrayList<>(c.getStringList("exempt.aitrigger"));
+        if (!ex.contains("jxmp")) ex.add("jxmp");
+        c.set("exempt.aitrigger", ex);
+        c.set("config-rev", 9);
+        getLogger().info("Config moved to 1.8.1: jxmp's allowed Auto Clicker is exempt from the AI trigger-bot check; ghost parking on.");
+    }
+
     static final List<String> BEDROCK_SKIP = List.of("speed", "fly", "groundspoof", "velocity", "clicks", "timer",
             "aim", "hitbox", "ghost", "triggerbot", "aimassist", "criticals", "keepsprint", "omnisprint", "kbverify",
             "jumpreset", "wtap", "autopot", "autototem", "inventorymove", "cheststeal", "noclose", "scaffold",
@@ -588,7 +607,9 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
     boolean skip(Player p, PData d, String check) {
         if (!cb("checks." + check + ".enabled", true)) return true;
         long now = System.currentTimeMillis();
-        if (lagging || serverSpike(now) || p.hasPermission("evadeguard.bypass")) return true;
+        // 1.8.1: d.bypass is refreshed every second on the main thread; asking the permission plugin on every move was
+        // the single most called thing in EvadeAC
+        if (lagging || serverSpike(now) || d.bypass) return true;
         if (p.getGameMode() == GameMode.CREATIVE || p.getGameMode() == GameMode.SPECTATOR) return true;
         if (freeze != null && freeze.isFrozen(d.id)) return true;
         if (LAG_SENSITIVE.contains(check) && laggy(d, now)) return true;

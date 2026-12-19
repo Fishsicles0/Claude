@@ -168,6 +168,8 @@ final class CombatAI implements Listener {
             return;
         }
         long now = System.currentTimeMillis();
+        // 1.8.1: a packet still in flight when a player quits could re-create their state after onQuit; drop those
+        if (tickNo % 200 == 0) states.keySet().removeIf(id -> Bukkit.getPlayer(id) == null);
         // 1) every player's hitbox this tick
         java.util.Set<Integer> seen = new java.util.HashSet<>();
         for (Player p : Bukkit.getOnlinePlayers()) {

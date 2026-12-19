@@ -1,8 +1,8 @@
-# EvadeAC 1.6.0 (EvadeGuard engine): Evade Network's own anti-cheat.
-# 1.6.0: never sets players back (speed/fly setback is now false), and logging out while frozen is no longer
-# punished by default (freeze.logout). New keys get their defaults automatically; your old values are kept.
-# It blocks the impossible action on the spot (a too-far hit, a hit it wasn't looking at, a kill aura hit), freezes
-# for 5 s and tells staff. It never changes knockback and never bans by itself. Staff decide every punishment (LibertyBans).
+# EvadeAC 1.8.1 (EvadeGuard engine): Evade Network's own anti-cheat.
+# A fresh install alerts staff, can drop clearly impossible hits/blocks (cancel: true) and freezes for 5 s on proof.
+# It never changes knockback, never sets players back and never bans by itself. Staff decide every punishment.
+# Live Evade Network runs it alert-only (freezes and cancels switched off by hand); upgrades never turn them back on.
+# New keys get their defaults automatically; your old values are kept.
 #
 # Every check has:
 #   enabled  - on/off
@@ -20,6 +20,8 @@ alerts:
   sound: true
   # 1.6.0: only alerts at this tier or higher make the sound: low, med, high, crit
   sound-min-tier: high
+  # 1.8.1: flag logs (plugins/EvadeAC/flags) older than this many days are deleted. 0 = keep forever.
+  keep-days: 90
 
 # 1.6.0 buffers: one point leaks away every decay-seconds; all points are forgotten after forget-seconds of quiet.
 # "buffer: 3" on a check = 3 suspicious events close together (a long trickle of rare ones no longer adds up).
@@ -60,6 +62,8 @@ bedrock:
 exempt:
   clicks: [jxmp]
   triggerbot: [jxmp]
+  # 1.8.1: the AI trigger-bot check reads his Auto Clicker's Cooldown mode as a trigger bot
+  aitrigger: [jxmp]
 
 checks:
   reach:
@@ -116,6 +120,8 @@ checks:
     max-cps: 24
     # with packetevents: clicks that are too evenly spaced (machines), measured over 40 clicks at 8+ CPS
     max-consistency-ms: 9
+    # 1.8.1: gaps shorter than this (drag / butterfly clicking, 22+ CPS) are steady by nature, so only max-cps judges them
+    consistency-min-gap-ms: 45
     alert-vl: 3
     decay: 2
   speed:
@@ -552,6 +558,16 @@ ghost:
   # the aim-assist lure (checks.aimassist): how far to the side and how far out
   lure-angle: 35
   lure-distance: 3.0
+  # 1.8.1 fair-play guards. The client hits the CLOSEST thing under the crosshair, so an invisible ghost or lure in
+  # front of a real player takes that player's hit. park: while a real player is behind them (they may spin round)
+  # or their head turns faster than park-turn-degrees a tick, the ghost waits under the ground behind them, where no
+  # crosshair can reach it. A lure is taken away when a real player comes within lure-clear-degrees of its line,
+  # and hits on a lure never count (lures judge aim pull only). Hits while facing the ghost don't count when a real
+  # player stood within facing-clear-degrees of that line.
+  park: true
+  park-turn-degrees: 25
+  lure-clear-degrees: 25
+  facing-clear-degrees: 30
 
 # 1.7.0 Combat AI: our own take on mlsac.net, on this server, no cloud and no fee. Every fight is cut into
 # 2-second windows; three small neural networks score each 0..1 for kill aura, trigger bot and aim assist.
@@ -595,6 +611,7 @@ staffhq:
   staff-groups: [owner, admin, manager, srmod, mod, moderator, helper, staff]
   afk-minutes: 5
   timeline-size: 400
+  # days of staff time AND (1.8.1) of the activity logs (plugins/EvadeAC/staffhq/activity: chat, commands) kept
   keep-days: 30
   notify-staff: true
   # a DiscordSRV channel name for punishments, kicks, rank changes and reports. Empty = off.
@@ -654,3 +671,6 @@ wave:
 debug-console: false
 
 
+
+# Config version (EvadeAC upgrades older configs from this; do not edit).
+config-rev: 9

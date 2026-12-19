@@ -107,6 +107,10 @@ final class StaffHQ implements Listener, CommandExecutor, TabCompleter {
         Bukkit.getScheduler().runTaskTimer(g, this::everySecond, 20L, 20L);
         Bukkit.getScheduler().runTaskTimer(g, this::everyMinute, 1200L, 1200L);
         Bukkit.getScheduler().runTaskTimerAsynchronously(g, this::writeLog, 60L, 60L);
+        // 1.8.1: staffhq.keep-days used to cover only staff.yml; the activity logs (every player's chat and commands)
+        // were kept forever. They are deleted after keep-days now, checked at start and every 6 hours.
+        long keep = g.getConfig().getLong("staffhq.keep-days", 30);
+        Bukkit.getScheduler().runTaskTimerAsynchronously(g, () -> Logs.prune(g, actDir, ".log", g.getConfig().getLong("staffhq.keep-days", keep)), 200L, 6 * 72_000L);
         Bukkit.getScheduler().runTaskLater(g, this::hooks, 40L); // after LibertyBans / LuckPerms / PAPI are up
     }
 
@@ -583,7 +587,8 @@ final class StaffHQ implements Listener, CommandExecutor, TabCompleter {
 
     @Override
     public boolean onCommand(CommandSender s, Command c, String label, String[] a) {
-        if (!s.hasPermission("evadeac.staff")) {
+        // 1.8.1: the same staff rule as /guard (the /guard menu's Staff HQ button said "Staff only." to evadehcf.admin)
+        if (!EvadeGuard.staff(s) && !s.hasPermission("evadeac.staff")) {
             s.sendMessage(Alerts.c("&cStaff only."));
             return true;
         }

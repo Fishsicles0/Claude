@@ -109,6 +109,8 @@ final class Kit implements Listener {
             if (a == DiggingAction.START_DIGGING) {
                 d.kDig = true;
                 d.kDigAt = System.currentTimeMillis();
+                var bp = new WrapperPlayClientPlayerDigging(e).getBlockPosition();
+                if (bp != null) d.kDigPos = new int[]{bp.getX(), bp.getY(), bp.getZ()};
             } else if (a == DiggingAction.CANCELLED_DIGGING || a == DiggingAction.FINISHED_DIGGING) d.kDig = false;
         }
     }
@@ -437,6 +439,12 @@ final class Kit implements Listener {
         if (d == null || !d.kDig || d.bedrock || p.getGameMode() == GameMode.CREATIVE) return;
         long held = System.currentTimeMillis() - d.kDigAt;
         if (held < 150 || g.skip(p, d, "placewhiledig")) return;
+        // 1.8.1: when the client broke the block at once on its side but the server didn't (Haste/Efficiency rounding,
+        // ViaRewind), the client never sends "stop digging", so we kept thinking it was still digging. A client that
+        // really holds a break keeps its crosshair on that block, so only count it while it still looks at it.
+        int[] dp = d.kDigPos;
+        Block aim = p.getTargetBlockExact(6);
+        if (dp == null || aim == null || aim.getX() != dp[0] || aim.getY() != dp[1] || aim.getZ() != dp[2] || aim.getType().isAir()) return;
         if (d.buffer("placewhiledig", System.currentTimeMillis()) >= c("placewhiledig").getInt("buffer", 3)) {
             d.resetBuffer("placewhiledig");
             g.alerts.flag(d, "placewhiledig", (e.getAction() == Action.RIGHT_CLICK_BLOCK ? "placed/used on a block" : "used an item")

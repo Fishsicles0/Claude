@@ -199,6 +199,7 @@ final class PData {
     volatile long kWinClosedAt;           // nanoTime
     volatile boolean kDig;                // holding a block break (not insta-break, not finished/aborted)
     volatile long kDigAt;
+    volatile int[] kDigPos;               // 1.8.1: the block that START_DIGGING named
     long kBurstStart, kBurstLast; int kBurstCount; // fake lag (network thread)
     final ArrayDeque<Long> kBursts = new ArrayDeque<>();
     final ArrayDeque<double[]> kWeb = new ArrayDeque<>(); // horizontal moves while in cobweb (main thread)

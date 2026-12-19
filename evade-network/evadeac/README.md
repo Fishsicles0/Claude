@@ -1,6 +1,34 @@
 # EvadeAC 1.0.0
 
-## NEW: EvadeAC 1.8.0 (ideas from Grim, aGrim, Hawk, Arc, Arctic and TruthfulAC; replaces 1.7.0)
+## NEW: EvadeAC 1.8.1 (full audit fixes; replaces 1.8.0)
+
+**EvadeAC-1.8.1.jar** replaces EvadeAC-1.8.0.jar. Install ONLY this jar. Test log: tests/evadeac-1.8.1-test-run.txt.
+
+**Install:** stop the server, replace the jar, start. The config upgrades once (config-rev 9): it only adds `jxmp` to `exempt.aitrigger`. Freezes and cancels stay exactly as they are, so live stays alert-only. New keys use their defaults when missing.
+
+### False alarms fixed
+- **Ghost watcher could take fair hits.** The client hits the closest entity under the crosshair, so a fighter who spun round toward an enemy behind them could click the invisible ghost first, and 4 such "facing" hits in 2 s alerted. Now the ghost is parked under the ground while their head turns fast or a real player is behind them (`ghost.park`), and a ghost hit with a real player in the same line is never counted (`ghost.facing-clear-degrees`). Kill aura still hits it and is still caught.
+- **Aim lure could take fair hits.** The lure is taken away the moment a real player walks into its line (`ghost.lure-clear-degrees`), and hits on a lure never count (lures judge aim pull only).
+- **Drag/butterfly clicking:** Consistency and Kurtosis only judge clicks slower than 45 ms apart (`checks.clicks.consistency-min-gap-ms`). Drag clicks are judged by max CPS only.
+- **Invalid Sprint:** blindness only counts for 1.9+ clients (1.8 can sprint while blind).
+- **Auto Block:** the last few ticks of eating/blocking (plus ping) no longer count.
+- **Place While Dig:** only while still looking at the block being dug (it could stay "digging" after an insta-break).
+- **Nuker, Fast Break, Fast Place, Chest Steal** now pause during lag spikes like the other timing checks.
+- **jxmp's allowed Auto Clicker** is exempt from the AI trigger-bot check too (it was already exempt from clicks and trigger bot).
+
+### Fixes
+- **Smart freezes** count only checks that are allowed to freeze when they add up confidence (alert-only checks no longer push a freeze over the line).
+- **Logs are cleaned up:** flags logs after `alerts.keep-days` (90), Staff HQ activity logs after `staffhq.keep-days`. Before, both grew forever (activity logs hold all chat and commands).
+- **/staffhq** works for everyone the Staff HQ button shows for (`evadehcf.admin` was denied).
+- **Staff HQ pages** only react to the staff member who opened them, and close if they lose staff.
+- **/guard spectate** adds a note to the target's Staff HQ timeline (staff can see inside chests and bases there).
+- Combat AI forgets players who left (memory), and the bypass permission is cached instead of looked up on every move packet.
+- Fresh installs start at the newest config version (they used to print 8 "Config moved" lines).
+
+### Tests
+John's self-tests: 16 settings + 22 review/timing assertions pass. Paper 1.21.11 rig: fair spin and turn-round fighters with a ghost on them 0 alerts; kill aura bot hitting the ghost still caught (Ghost HIGH, Aim, HitBox). Live-style rev 8 config upgraded once to rev 9; old logs deleted, today's kept.
+
+## EvadeAC 1.8.0 (ideas from Grim, aGrim, Hawk, Arc, Arctic and TruthfulAC; replaces 1.7.0)
 
 **EvadeAC-1.8.0.jar** replaces EvadeAC-1.7.0.jar. Install ONLY this jar (never the StaffHQ jar). Test log: tests/evadeac-1.8.0-test-run.txt.
 

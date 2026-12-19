@@ -476,6 +476,12 @@ final class StaffMenu implements Listener {
         if (!(e.getInventory().getHolder() instanceof Page p)) return;
         e.setCancelled(true);
         if (e.getClickedInventory() != e.getInventory()) return;
+        // 1.8.1: only the staff member it was opened for, and only while they are still staff
+        if (!(e.getWhoClicked() instanceof Player who) || !who.equals(p.viewer)) return;
+        if (!hq.isStaff(who) && !EvadeGuard.staff(who)) {
+            who.closeInventory();
+            return;
+        }
         ClickType c = e.getClick();
         if (c != ClickType.LEFT && c != ClickType.RIGHT && c != ClickType.SHIFT_LEFT && c != ClickType.SHIFT_RIGHT) return;
         var a = p.act.get(e.getRawSlot());

@@ -339,7 +339,10 @@ final class PacketHook extends PacketListenerAbstract {
         for (long l : d.gaps) var += (l - mean) * (l - mean);
         double sd = Math.sqrt(var / d.gaps.length);
         double max = g.cd("checks.clicks.max-consistency-ms", 9);
-        if (mean < 125 && sd < max) {
+        // 1.8.1: drag and butterfly clicking (gaps under ~45 ms, 22+ CPS) are steady by nature: the button bounces at
+        // the rate the finger drags. Those players are judged by max-cps only, never by how even the gaps are.
+        double minGap = g.cd("checks.clicks.consistency-min-gap-ms", 45);
+        if (mean >= minGap && mean < 125 && sd < max) {
             flagLater(d, "clicks", String.format(Locale.ROOT, "40 clicks %.0f ms apart, only %.1f ms variation (people vary 20+ ms)", mean, sd));
             return;
         }
@@ -380,7 +383,7 @@ final class PacketHook extends PacketListenerAbstract {
             double kMin = g.cd("checks.clicks.flat-kurtosis-min", -1.45), kMax = g.cd("checks.clicks.flat-kurtosis-max", -0.95);
             if (g.cb("checks.clicks.log-stats", false))
                 g.getLogger().info(String.format(Locale.ROOT, "click stats %s: mean %.0f sd %.1f kurtosis %.2f skew %.2f doubles %d", d.name, hm, Math.sqrt(m2), kurt, skew, doubles));
-            if (hm < 125 && kurt > kMin && kurt < kMax && Math.abs(skew) < 0.25) {
+            if (hm >= minGap && hm < 125 && kurt > kMin && kurt < kMax && Math.abs(skew) < 0.25) {
                 d.gapHistN = 0;
                 flagLater(d, "clicks", String.format(Locale.ROOT, "click gaps spread evenly like a random number generator (kurtosis %.2f, skew %.2f over 120 clicks; people are > 0)", kurt, skew));
             }
