@@ -1,6 +1,6 @@
 // ===================== Evade store API (Stripe) =====================
 // Off until the Worker has the secret STRIPE_SECRET_KEY. Prices always come from CATALOG (built from
-// store-data.js at pack time), never from the browser. Orders live in Stripe itself (PaymentIntent
+// site/assets/catalog.js at pack time: only items marked on_sale with a whole-cent price), never from the browser. Orders live in Stripe itself (PaymentIntent
 // metadata), so no database is needed:
 //   POST /api/store/checkout   {player, items:[{id,gift}]}         -> {url} (Stripe Checkout)
 //   GET  /api/store/order?id=cs_...                                 -> {status, player, items, total}
@@ -8,7 +8,20 @@
 //   GET  /api/store/pending    (Bearer STORE_PLUGIN_TOKEN)          -> {orders:[...]} paid, not delivered
 //   POST /api/store/delivered  (Bearer STORE_PLUGIN_TOKEN) {ids:[pi_...]} -> marks them delivered
 const NAME_RE = /^[A-Za-z0-9_]{3,16}$/;
-const RANK_ORDER = ['rank:supporter', 'rank:elite', 'rank:legend', 'rank:evadeplus'];
+// Ranks from lowest to highest tier, read from the catalogue (rank-1, rank-2, ...).
+const rankOrder = () => Object.keys(CATALOG).filter(k => CATALOG[k].cat === 'ranks').sort((a, b) => (CATALOG[a].tier || 0) - (CATALOG[b].tier || 0));
+// Constant-time string compare, so a wrong token can't be guessed one character at a time.
+function sameStr(a, b) { if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0 }
+// Stripe search returns 100 at a time; follow next_page so nothing is missed (capped at 20 pages).
+async function searchAll(env, query) {
+  const out = []; let page = null;
+  for (let i = 0; i < 20; i++) {
+    const q = { query, limit: '100' }; if (page) q.page = page;
+    const res = await stripe(env, 'GET', 'payment_intents/search?' + new URLSearchParams(q));
+    out.push(...res.data); if (!res.has_more || !res.next_page) break; page = res.next_page;
+  }
+  return out;
+}
 const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
 
 async function stripe(env, method, path, form) {
@@ -21,19 +34,18 @@ async function stripe(env, method, path, form) {
 // Highest rank a player already owns, from their paid orders (so upgrades only charge the difference).
 async function ownedRank(env, player) {
   const q = `status:'succeeded' AND metadata['player']:'${player.toLowerCase()}'`;
-  const res = await stripe(env, 'GET', 'payment_intents/search?' + new URLSearchParams({ query: q, limit: '100' }));
-  let best = -1;
-  for (const pi of res.data) for (const id of (pi.metadata.items || '').split(',')) { const k = RANK_ORDER.indexOf(id); if (k > best && !(pi.metadata.gifts || '').split(',').includes(id)) best = k }
+  const RANK_ORDER = rankOrder(); let best = -1;
+  for (const pi of await searchAll(env, q)) for (const id of (pi.metadata.items || '').split(',')) { const k = RANK_ORDER.indexOf(id); if (k > best && !(pi.metadata.gifts || '').split(',').includes(id)) best = k }
   return best;
 }
 export function priceCart(items, owned = -1) {
   if (!Array.isArray(items) || !items.length || items.length > 40) throw new Error('Your cart is empty or too big.');
-  const lines = []; const seen = new Set();
+  const lines = []; const seen = new Set(); const RANK_ORDER = rankOrder();
   for (const it of items) {
     const c = CATALOG[it && it.id]; if (!c) throw new Error('Unknown item.');
     const gift = it.gift ? String(it.gift).trim() : '';
     if (gift && !NAME_RE.test(gift)) throw new Error('Gift names must be real Minecraft names.');
-    const key = it.id + '|' + gift.toLowerCase(); if (seen.has(key) && c.cat !== 'gift') throw new Error('An item is in your cart twice.'); seen.add(key);
+    const key = it.id + '|' + gift.toLowerCase(); if (seen.has(key) && c.cat !== 'gifts') throw new Error('An item is in your cart twice.'); seen.add(key);
     let amount = c.price, note = '';
     const r = RANK_ORDER.indexOf(it.id);
     if (r >= 0 && !gift && owned >= 0) {
@@ -82,11 +94,11 @@ async function webhook(req, env) {
   // Orders are read straight from Stripe by /pending, so the webhook only needs to acknowledge.
   return json({ ok: true });
 }
-const authed = (req, env) => env.STORE_PLUGIN_TOKEN && req.headers.get('Authorization') === 'Bearer ' + env.STORE_PLUGIN_TOKEN;
+const authed = (req, env) => !!env.STORE_PLUGIN_TOKEN && sameStr(req.headers.get('Authorization') || '', 'Bearer ' + env.STORE_PLUGIN_TOKEN);
 async function pending(env) {
   const since = Math.floor(Date.now() / 1000) - 30 * 86400;
-  const res = await stripe(env, 'GET', 'payment_intents/search?' + new URLSearchParams({ query: `status:'succeeded' AND created>${since}`, limit: '100' }));
-  const orders = res.data.filter(pi => pi.metadata.player && pi.metadata.delivered !== '1').map(pi => {
+  const all = await searchAll(env, `status:'succeeded' AND created>${since}`);
+  const orders = all.filter(pi => pi.metadata.player && pi.metadata.delivered !== '1').map(pi => {
     const ids = (pi.metadata.items || '').split(','), to = (pi.metadata.giftto || '').split(',');
     return { id: pi.id, player: pi.metadata.name || pi.metadata.player, created: pi.created, items: ids.map((id, i) => ({ id, giftTo: to[i] || null })) };
   });

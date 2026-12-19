@@ -17,3 +17,17 @@ Static site (hand-written HTML, CSS, vanilla JS) served by the Cloudflare Worker
 
 Launch day for the store: replace `store.html` with the preview (or route /store to it), remove the `noindex` meta,
 point the policy pages' header link to /store, add /store to `sitemap.xml`.
+
+## Photos and video (Dec 19)
+Big media is NOT packed into the Worker (the free plan caps a Worker at 3 MB). It lives in the R2 bucket
+`evade-network-media` (binding `MEDIA` in wrangler.jsonc) and is served at `/media/<key>` with a one-year cache,
+so a changed photo must get a new name. Photos: `photos/<name>-720|1280|1920.webp`, made from the graded
+Photon shots in project files `evade-network-trailer-v7/source/photos/` (resize with Lanczos, WebP q82).
+Upload: `PUT https://api.cloudflare.com/client/v4/accounts/<account>/r2/buckets/evade-network-media/objects/photos/<file>`.
+
+- `site/assets/home-plus.css` / `home-plus.js`: the Dec 19 home upgrade (hero slideshow, Built different tiles,
+  Explore the map rail + viewer, join band). Remove both tags from index.html to undo it.
+- `site.css` / `site.js`: copy buttons and the menu for the 404 page; `src/build-voice.py site` rebuilds voice.html
+  and 404.html from index.html's header, menu and footer (run it after changing those).
+- `/api/status` (worker-main.js): live server status, fetched by the Worker from mcsrvstat.us at most once a minute.
+- Tests: `node worker/test/store.test.mjs`.

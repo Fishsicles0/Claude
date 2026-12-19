@@ -124,3 +124,7 @@
 .vc-empty-d{margin:0;max-width:380px;font:500 13px/1.6 var(--f);color:var(--mut)}
 .voice-page .foot{margin-top:0}
 .vc [data-view][hidden],.vc [hidden]{display:none!important}
+
+/* Dec 19 audit: real HD in-game photo in colour (Nether KOTH) instead of the old grey render */
+.vc-bg{background:radial-gradient(60% 50% at 50% 18%,rgba(225,29,46,.18),transparent 70%),linear-gradient(180deg,rgba(11,7,8,.62),var(--bg) 80%),url(/media/photos/nether-2-koth-1920.webp) center 40%/cover no-repeat;filter:saturate(1.05)}
+@media (max-width:700px){.vc-bg{background:radial-gradient(80% 40% at 50% 12%,rgba(225,29,46,.18),transparent 70%),linear-gradient(180deg,rgba(11,7,8,.6),var(--bg) 72%),url(/media/photos/nether-2-koth-1280.webp) center top/cover no-repeat}}

@@ -1,4 +1,5 @@
-# Builds site/voice.html from index.html's header, menu and footer + the voice page body.
+# Builds site/voice.html and site/404.html from index.html's header, menu and footer + each page's own body.
+# Run after changing the header, menu or footer in index.html:  python3 src/build-voice.py site
 import re, sys, pathlib
 site = pathlib.Path(sys.argv[1]).resolve(); s = (site/'index.html').read_text()
 sprite = s[s.find('<svg class="sprite"'):s.find('</svg>', s.find('<svg class="sprite"'))+6]
@@ -27,14 +28,15 @@ head = '''<!doctype html>
 <title>Proximity Voice Chat | Evade Network</title>
 <meta name="description" content="Talk to the players near you on Evade Network, right in your browser. Join play.evadenetwork.com and type /voice.">
 <meta name="theme-color" content="#0b0708">
-<meta name="robots" content="noindex">
-<meta property="og:type" content="website"><meta property="og:site_name" content="Evade Network">
+<link rel="canonical" href="https://evadenetwork.com/voice">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Evade Network"><meta property="og:url" content="https://evadenetwork.com/voice"><meta name="twitter:card" content="summary_large_image">
 <meta property="og:title" content="Proximity Voice Chat | Evade Network"><meta property="og:description" content="Talk to the players near you. Join play.evadenetwork.com and type /voice.">
 <meta property="og:image" content="https://evadenetwork.com/assets/og.jpg">
 <link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="/assets/font-montserrat-italic.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/assets/font-montserrat.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/soon.css">
 <link rel="stylesheet" href="/assets/home.css">
+<link rel="stylesheet" href="/assets/home-plus.css">
 <link rel="stylesheet" href="/assets/voice.css">
 </head>
 <body class="home voice-page">
@@ -42,7 +44,34 @@ head = '''<!doctype html>
 out = head + sprite + '\n<a class="skip" href="#voice">Skip to voice chat</a>\n' + hdr + '\n' + panel + body + '\n' + foot + '''
 <script src="/assets/soon.js" defer></script>
 <script src="/assets/voice.js" defer></script>
+<script src="/assets/site.js" defer></script>
 </body>
 </html>
 '''
 (site/'voice.html').write_text(out); print('voice.html', len(out))
+
+# ---------- 404 page ----------
+nf_head = '''<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Page not found | Evade Network</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0b0708">
+<link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/assets/font-montserrat-italic.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/assets/font-montserrat.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/soon.css">
+<link rel="stylesheet" href="/assets/home.css">
+<link rel="stylesheet" href="/assets/home-plus.css">
+<link rel="stylesheet" href="/assets/site.css">
+</head>
+<body class="home nf-page" data-site-menu>
+'''
+nf_body = (site.parent/'src'/'404-body.html').read_text()
+nf = nf_head + sprite + '\n<a class="skip" href="#content">Skip to content</a>\n' + hdr + '\n' + panel + nf_body + '\n' + foot + '''
+<script src="/assets/site.js" defer></script>
+</body>
+</html>
+'''
+(site/'404.html').write_text(nf); print('404.html', len(nf))

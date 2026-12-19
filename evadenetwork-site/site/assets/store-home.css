@@ -133,3 +133,11 @@
 .store .catbar{transition:opacity .25s ease,visibility 0s linear 0s}
 .store .catbar.leave{opacity:0;visibility:hidden;transition:opacity .25s ease,visibility 0s linear .25s}
 .store .follow p.follow-t{font:italic 900 clamp(20px,2.4vw,26px)/1.12 var(--f)}
+
+/* Dec 19 audit: the store hero shows the real HCF spawn plaza (crates + market) in colour */
+.home.store .bg{background-image:url(/media/photos/hcf-spawn-2-plaza-1920.webp);background-position:center 55%;filter:brightness(.5) saturate(1.12) contrast(1.05)}
+@media (max-width:700px){.home.store .bg{background-image:url(/media/photos/hcf-spawn-2-plaza-1280.webp);background-position:center}}
+.home.store .vig{background:radial-gradient(ellipse 60% 55% at 50% 50%,rgba(11,7,8,.5),rgba(11,7,8,.3) 60%,rgba(11,7,8,.75)),linear-gradient(180deg,rgba(11,7,8,.5),transparent 22%,transparent 70%,var(--bg))}
+/* the hero photo stays visible behind the one-time intro, so the browser can paint it straight away (fixes "no LCP") */
+.home.store.intro-on .bgw{opacity:1;filter:none;transform:scale(1.04)}
+.ipb .dot.off,.sf-ip .dot.off{background:#7d7577;box-shadow:none;animation:none}

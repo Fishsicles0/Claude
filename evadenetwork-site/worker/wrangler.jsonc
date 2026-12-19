@@ -3,6 +3,7 @@
   "main": "worker.js",
   "compatibility_date": "2025-06-01",
   "durable_objects": { "bindings": [ { "name": "VOICE", "class_name": "VoiceRoom" } ] },
+  "r2_buckets": [ { "binding": "MEDIA", "bucket_name": "evade-network-media" } ],
   "migrations": [ { "tag": "voice-v1", "new_sqlite_classes": ["VoiceRoom"] } ],
   "routes": [ { "pattern": "evadenetwork.com", "custom_domain": true }, { "pattern": "www.evadenetwork.com", "custom_domain": true } ]
 }

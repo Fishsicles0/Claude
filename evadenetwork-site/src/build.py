@@ -66,14 +66,17 @@ def fill(t):
     c = catalog(); t = t.replace('{{NCAT}}', f"{len(c['categories']):02d}").replace('{{TABS}}', tabs_html(c)).replace('{{CARDS}}', cards_html(c))
     return t.replace('{{DC}}', DC).replace('{{FAQ_HTML}}', faq_html()).replace('{{FAQ_LD}}', faq_ld())
 
-(SITE / 'store-preview.html').write_text(fill((SRC / 'store-preview.tpl.html').read_text()))
-
+# site/store-preview.html is now edited by hand (store in the home design, Dec 18). Its old template is
+# out of date, so it is only rebuilt when asked:  python3 src/build.py --store
+import sys
+if '--store' in sys.argv: (SITE / 'store-preview.html').write_text(fill((SRC / 'store-preview.tpl.html').read_text())); 
 # Policy pages: one shell, body from src/legal/*.html. All are DRAFTS until John signs them off.
 shell = (SRC / 'legal.tpl.html').read_text()
 for f in sorted((SRC / 'pages').glob('*.html')):
     body = f.read_text(); title = re.search(r'<h1>(.*?)</h1>', body).group(1)
     desc = re.search(r'<!--\s*desc:(.*?)-->', body).group(1).strip()
     out = fill(shell).replace('{{TITLE}}', html.unescape(re.sub('<[^>]+>', '', title))).replace('{{DESC}}', desc).replace('{{BODY}}', body)
+    href = '/' + f.stem.replace('legal-', 'legal/'); out = out.replace(f'<a href="{href}">', f'<a href="{href}" aria-current="page">', 1)
     dest = SITE / (f.stem.replace('legal-', 'legal/') + '.html'); dest.parent.mkdir(exist_ok=True); dest.write_text(out)
     print('wrote', dest.relative_to(SITE))
-print('wrote store-preview.html')
+

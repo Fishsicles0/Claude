@@ -26,14 +26,15 @@ window.EVADE_HOME = {
   /* ---------- the server ----------
      address:           what players type in Minecraft.
      showAddress:       true shows a tap-to-copy address under the hero
-                        button, with a live player count. OFF until launch.
-     playerCountApi:    where the live player count comes from. {address}
-                        is replaced by the address above. The free
-                        mcsrvstat.us API is used; it caches for ~1 minute. */
+                        button, with a live player count.
+     playerCountApi:    where the live player count comes from. "/api/status"
+                        is this site's own Worker, which asks the free
+                        mcsrvstat.us API at most once a minute, so visitors'
+                        browsers never contact a third party. */
   server: {
     address: "play.evadenetwork.com",
-    showAddress: false,
-    playerCountApi: "https://api.mcsrvstat.us/3/{address}"
+    showAddress: true,
+    playerCountApi: "/api/status"
   },
 
   /* ---------- launch countdown ----------

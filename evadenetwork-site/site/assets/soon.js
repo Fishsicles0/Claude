@@ -5,6 +5,8 @@ const ready=()=>{body.classList.remove('intro-on');body.classList.add('ready')};
 // Intro: big E, it shrinks away, the badge spins in, then flies up into its place on the page.
 // Pages can ask for the intro only on a visitor's first load: <body data-intro-once="storage-key">.
 const once=body.dataset.introOnce;let seen=false;if(once){try{seen=localStorage.getItem(once)==='1';localStorage.setItem(once,'1')}catch(e){}}
+// <body data-intro-session="key">: the intro plays once per browser session (not on every reload or Back).
+const ses=body.dataset.introSession;if(ses&&!seen){try{seen=sessionStorage.getItem(ses)==='1';sessionStorage.setItem(ses,'1')}catch(e){}}
 if(reduce||!intro||seen){intro&&intro.remove();ready()}else{
   setTimeout(()=>{
     const a=ib.getBoundingClientRect(), b=logo.getBoundingClientRect();

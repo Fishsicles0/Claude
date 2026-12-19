@@ -66,3 +66,8 @@ if(sw&&cv){
 (()=>{const bar=document.getElementById('catbar'),panel=document.getElementById('panel');if(!bar||!panel)return;
 let raf=0;const check=()=>{raf=0;const b=bar.getBoundingClientRect(),p=panel.getBoundingClientRect();bar.classList.toggle('leave',p.bottom<b.bottom+40)};
 addEventListener('scroll',()=>{if(!raf)raf=requestAnimationFrame(check)},{passive:true});addEventListener('resize',check);check()})();
+
+/* Dec 19 audit: the green dot on the server address pills is live (grey while the server is offline) */
+(()=>{const dots=[...document.querySelectorAll('.ipb .dot,.sf-ip .dot')];if(!dots.length)return;
+fetch('/api/status').then(r=>r.json()).then(d=>{const on=!!(d&&d.online);const n=on&&d.players?d.players.online|0:0;
+  dots.forEach(x=>{x.classList.toggle('off',!on);const b=x.closest('button,a');if(b)b.title=on?(n===1?'1 player online':n+' players online'):'Server offline right now'})}).catch(()=>{})})();

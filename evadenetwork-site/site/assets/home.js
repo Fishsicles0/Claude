@@ -27,7 +27,7 @@ const onScroll=()=>hdr.classList.toggle('solid',scrollY>12||body.classList.conta
 addEventListener('scroll',onScroll,{passive:true});onScroll();
 
 // highlight the nav link of the section on screen
-const navLinks=$$('.nav a');
+const navLinks=$$('.nav a[href^="#"]');
 if('IntersectionObserver' in window){
   const io=new IntersectionObserver(es=>{for(const e of es){if(!e.isIntersecting)continue;
     navLinks.forEach(a=>a.getAttribute('href')==='#'+e.target.id?a.setAttribute('aria-current','true'):a.removeAttribute('aria-current'))}},{rootMargin:'-45% 0px -50% 0px'});
@@ -132,7 +132,7 @@ const renderRows=()=>{
   for(let i=pod?3:0;i<size;i++){const r=rows[i];
     rowsEl.append(r?h('tr',{},h('td',{class:'rk',text:String(i+1)}),h('td',{class:'pl',text:r.name}),h('td',{class:'vl',text:String(r.value??'')}))
       :h('tr',{class:'ph'},h('td',{class:'rk',text:String(i+1)}),h('td',{class:'pl'},h('span',{class:'bar'}),h('span',{class:'sr',text:'Open spot'})),h('td',{class:'vl',text:'\u2013'})))}
-  note.hidden=rows.length>0};
+  note.hidden=rows.length>0;board.classList.toggle('no-rows',!rows.length)};
 const renderFilters=()=>{
   filters.textContent='';
   statsOf(mode).forEach(s=>{const b=h('button',{class:'chip',type:'button','aria-pressed':String(s.id===stat)},h('span',{text:s.label}));
