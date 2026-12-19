@@ -1,0 +1,85 @@
+<main id="voice" class="vc">
+  <div class="vc-bg" aria-hidden="true"></div>
+  <canvas class="spark" data-top="80" aria-hidden="true"></canvas>
+  <div class="wrap vc-in">
+    <div class="vc-head">
+      <div class="vc-mast" aria-hidden="true">
+        <div class="vc-wave" data-wave></div>
+        <svg class="vc-logo" viewBox="-6 6 64 52"><defs><linearGradient id="vl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff6a77"/><stop offset=".5" stop-color="#e11d2e"/><stop offset="1" stop-color="#8f0b18"/></linearGradient></defs><g fill="url(#vl)"><g transform="translate(9 0) skewX(-16)"><path d="M14 10h9v44h-9z"/><path d="M25 10h29l-4 9H25z"/><path d="M25 45h25l-4 9H25z"/><path d="M29 27.5h21l-3.5 9H29z"/><path d="M1 28.5h10v2.5H1z" opacity=".75"/><path d="M-5 33h14v2.5H-5z" opacity=".45"/></g></g></svg>
+        <div class="vc-wave" data-wave></div>
+      </div>
+      <h1 class="vc-title">Proximity <span>Voice Chat.</span></h1>
+    </div>
+
+    <!-- 1. No link yet: how to join -->
+    <section class="vc-join" id="join" aria-label="Join voice chat" data-view="join">
+      <p class="vc-help">Join <strong>play.evadenetwork.com</strong> and run this command in chat.</p>
+      <button class="vc-cmd" id="copy-cmd" type="button" aria-label="Copy /voice"><code>/voice</code><span class="vc-cmd-i"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></span></button>
+      <p class="vc-note" id="copy-status" role="status"></p>
+      <ol class="vc-steps">
+        <li><span class="n">01</span><b>Type /voice</b><span>On play.evadenetwork.com, in any realm.</span></li>
+        <li><span class="n">02</span><b>Click the link</b><span>It opens this page, signed in as you.</span></li>
+        <li><span class="n">03</span><b>Talk</b><span>Players within 48 blocks hear you. Closer is louder.</span></li>
+      </ol>
+      <p class="vc-fine">Works in Chrome, Edge, Firefox and Safari, on PC and phone. No download. Using Evade Client? Open voice in game from the Evade menu.</p>
+    </section>
+
+    <!-- 2. Link opened: one click to allow the mic -->
+    <section class="vc-ready" aria-label="Join voice chat" data-view="ready" hidden>
+      <div class="vc-card vc-ready-card">
+        <img class="vc-face vc-face-lg" data-me-face alt="" width="72" height="72">
+        <p class="vc-k">Signed in as</p>
+        <p class="vc-name" data-me-name>Player</p>
+        <button class="sbtn vc-go" id="go" type="button"><span><svg class="ic" aria-hidden="true"><use href="#i-mic"/></svg>Allow mic and join</span></button>
+        <p class="vc-note" data-ready-note>Your browser will ask to use your microphone.</p>
+      </div>
+    </section>
+
+    <!-- 3. In voice -->
+    <section class="vc-room" aria-label="Voice chat" data-view="room" hidden>
+      <div class="vc-card vc-me">
+        <div class="vc-me-top">
+          <span class="vc-ring" data-me-ring><img class="vc-face" data-me-face alt="" width="56" height="56"></span>
+          <div class="vc-me-t">
+            <p class="vc-name" data-me-name>Player</p>
+            <p class="vc-where" data-where><i class="dot"></i><span>Connecting</span></p>
+          </div>
+        </div>
+        <div class="vc-meter" aria-hidden="true"><i data-meter></i></div>
+        <div class="vc-ctl">
+          <button class="vc-btn" id="mute" type="button" aria-pressed="false" title="Mute (M)"><svg class="ic" aria-hidden="true"><use href="#i-mic"/></svg><span>Mute</span></button>
+          <button class="vc-btn" id="deaf" type="button" aria-pressed="false" title="Deafen (D)"><svg class="ic" aria-hidden="true"><use href="#i-head"/></svg><span>Deafen</span></button>
+          <button class="vc-btn" id="gear" type="button" aria-expanded="false" aria-controls="settings" title="Settings"><svg class="ic" aria-hidden="true"><use href="#i-gear"/></svg><span>Settings</span></button>
+        </div>
+        <div class="vc-set" id="settings" hidden>
+          <label class="vc-f"><span>Microphone</span><select id="mic-sel"></select></label>
+          <label class="vc-f" data-out-row><span>Speakers</span><select id="out-sel"></select></label>
+          <label class="vc-f"><span>Mic volume <output id="mic-vol-o">100%</output></span><input type="range" id="mic-vol" min="0" max="200" value="100"></label>
+          <label class="vc-f"><span>Voice volume <output id="out-vol-o">100%</output></span><input type="range" id="out-vol" min="0" max="200" value="100"></label>
+          <label class="vc-f"><span>Mic sensitivity <output id="gate-o">Auto</output></span><input type="range" id="gate" min="0" max="60" value="0"></label>
+          <label class="vc-sw"><input type="checkbox" id="ptt"><span class="sw" aria-hidden="true"></span><span>Push to talk <kbd id="ptt-key">V</kbd></span></label>
+          <button class="vc-link" id="ptt-bind" type="button" hidden>Change key</button>
+          <label class="vc-sw"><input type="checkbox" id="spatial" checked><span class="sw" aria-hidden="true"></span><span>3D sound (hear where people are)</span></label>
+          <label class="vc-sw"><input type="checkbox" id="ns" checked><span class="sw" aria-hidden="true"></span><span>Noise suppression</span></label>
+          <p class="vc-fine">Push to talk only works while this tab is in front. Keep it off to talk while you play.</p>
+        </div>
+        <button class="vc-link vc-leave" id="leave" type="button">Leave voice</button>
+      </div>
+      <div class="vc-card vc-near">
+        <div class="vc-near-h"><h2>Near you</h2><span class="vc-count" data-count>0</span></div>
+        <ul class="vc-list" data-list></ul>
+        <div class="vc-empty" data-empty><svg class="ic" aria-hidden="true"><use href="#i-vol"/></svg><p class="vc-empty-t" data-empty-t>Nobody nearby yet</p><p class="vc-empty-d" data-empty-d>Players within 48 blocks show up here. Anyone else who typed /voice can hear you.</p></div>
+      </div>
+    </section>
+
+    <!-- Errors -->
+    <section class="vc-err" aria-label="Voice chat problem" data-view="err" hidden>
+      <div class="vc-card">
+        <svg class="ic vc-err-i" aria-hidden="true"><use href="#i-micoff"/></svg>
+        <p class="vc-name" data-err-t>Something went wrong</p>
+        <p class="vc-note" data-err-d></p>
+        <button class="sbtn" id="retry" type="button"><span>Try again</span></button>
+      </div>
+    </section>
+  </div>
+</main>

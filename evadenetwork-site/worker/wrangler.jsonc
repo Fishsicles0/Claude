@@ -2,5 +2,7 @@
   "name": "evade-network-site",
   "main": "worker.js",
   "compatibility_date": "2025-06-01",
+  "durable_objects": { "bindings": [ { "name": "VOICE", "class_name": "VoiceRoom" } ] },
+  "migrations": [ { "tag": "voice-v1", "new_sqlite_classes": ["VoiceRoom"] } ],
   "routes": [ { "pattern": "evadenetwork.com", "custom_domain": true }, { "pattern": "www.evadenetwork.com", "custom_domain": true } ]
 }
