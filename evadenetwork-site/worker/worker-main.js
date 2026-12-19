@@ -1,6 +1,6 @@
-// Security headers on every page. The CSP only allows this site's own files, plus Minecraft heads (store name box)
-// and the voice WebSocket. Inline style attributes are allowed (the intro letters use style="--i:n").
-const CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://mc-heads.net; font-src 'self'; connect-src 'self' wss://evadenetwork.com; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests";
+// Security headers on every page. The CSP only allows this site's own files, plus Minecraft heads (store name box),
+// the voice WebSocket and Cloudflare Web Analytics (Cloudflare adds its beacon script to every page). Inline style attributes are allowed (the intro letters use style="--i:n").
+const CSP = "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://mc-heads.net; font-src 'self'; connect-src 'self' wss://evadenetwork.com https://cloudflareinsights.com; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests";
 const SEC = {"Strict-Transport-Security":"max-age=31536000; includeSubDomains","X-Content-Type-Options":"nosniff","Referrer-Policy":"strict-origin-when-cross-origin","X-Frame-Options":"DENY","Permissions-Policy":"camera=(), microphone=(), geolocation=(), interest-cohort=()","Cross-Origin-Opener-Policy":"same-origin","Content-Security-Policy":CSP};
 const cache = new Map();
 function body(p){ if(!cache.has(p)){ const b=atob(FILES[p][1]); const u=new Uint8Array(b.length); for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i); cache.set(p,u);} return cache.get(p); }
