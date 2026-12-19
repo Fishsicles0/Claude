@@ -48,7 +48,7 @@ lag:
 bedrock:
   # 1.4.3: Geyser rebuilds aim, tick timing and inventory clicks for Bedrock players (touch players tap, no
   # crosshair), so those checks skip them. Reach, multi aura, wall hits, nuker, fast place and bait ores still run.
-  skip: [step, jesus, phase, noslow, invalidsprint, fastuse, autoblock, speed, fly, groundspoof, velocity, clicks, timer, aim, hitbox, ghost, triggerbot, aimassist, criticals, keepsprint, omnisprint, kbverify, jumpreset, wtap, autopot, autototem, inventorymove, cheststeal, noclose, scaffold, fastbreak, placewhiledig, webspeed, fakelag, clientspoof, misscooldown, killaura, superkb, aimsnap, fastladder, aiaura, aitrigger, aiassist]
+  skip: [step, jesus, phase, noslow, invalidsprint, fastuse, autoblock, speed, fly, groundspoof, velocity, clicks, timer, aim, hitbox, ghost, triggerbot, aimassist, criticals, keepsprint, omnisprint, kbverify, jumpreset, wtap, autopot, autototem, inventorymove, cheststeal, noclose, scaffold, fastbreak, placewhiledig, webspeed, fakelag, clientspoof, misscooldown, killaura, superkb, aimsnap, fastladder, aiaura, aitrigger, aiassist, noswing, aimdup, aimwrap, blockaim, aimgrid]
   # 1.6.0: matched case-insensitively. Bedrock is detected with the Floodgate API when it is installed; otherwise by
   # Floodgate's 00000000-0000-0000-... UUIDs, or by this name prefix if you set it (Geyser without Floodgate).
   name-prefix: ""
@@ -337,6 +337,41 @@ checks:
     enabled: true
     alert-vl: 1
     cancel: false
+  # ---- 1.8.0 protocol rules (our own versions of ideas from Grim, Hawk, Arctic and TruthfulAC). Alert only:
+  # in freeze.except and bedrock.skip by default, cancel false. Each one has its own buffer (strikes in a window).
+  noswing:
+    # an attack with no arm swing in the same client tick (1.8: swing first; 1.9+: hit then swing)
+    enabled: true
+    alert-vl: 1
+    cancel: false
+    buffer: 3
+  aimdup:
+    # a look packet that doesn't change the look (native-version clients only; the game only sends a change)
+    enabled: true
+    alert-vl: 1
+    cancel: false
+    buffer: 3
+  aimwrap:
+    # the yaw jumps by a full turn in one tick between two calm ticks (cheats resetting the yaw to -180..180)
+    enabled: true
+    alert-vl: 1
+    cancel: false
+    buffer: 1
+  blockaim:
+    # placing on / starting to break a block that no look between the tick before and after points at
+    enabled: true
+    alert-vl: 1
+    cancel: false
+    buffer: 3
+    grow: 0.15
+  aimgrid:
+    # aim on the player's mouse-sensitivity grid outside fights but off it in fights (aim assist). Off for anyone
+    # whose aim isn't on a clean grid outside fights (cinematic camera, controllers, zoom mods).
+    enabled: true
+    alert-vl: 1
+    cancel: false
+    buffer: 2
+    fight-off-grid: 0.6
   fastladder:
     # climbing a ladder/vine faster than 0.1176 blocks a tick for many updates in a row
     enabled: true
@@ -481,7 +516,7 @@ freeze:
   checks: [all]
   # checks that alert but DON'T freeze (switch per check in /guard -> Checks -> right-click)
   # 1.4.1: these misfired live on Dec 16; they alert without freezing until they show zero false alarms live
-  except: [aim, hitbox, ghost, keepsprint, kbverify, velocity, aimsnap, fastladder, aiaura, aitrigger, aiassist]
+  except: [aim, hitbox, ghost, keepsprint, kbverify, velocity, aimsnap, fastladder, aiaura, aitrigger, aiassist, noswing, aimdup, aimwrap, blockaim, aimgrid]
   # movement-physics checks never freeze players on other versions (ViaVersion / ViaRewind); they still alert
   native-only-physics: true
   allowed-commands: [msg, r, helpop, report]
@@ -527,6 +562,9 @@ ai:
   # an alert needs this many confident windows (at least 2 s apart) inside buffer-seconds
   buffer-windows: 4
   buffer-seconds: 60
+  # 1.8.0: players at this ping or more need more confident windows before an alert (lag smears timing)
+  high-ping-ms: 150
+  high-ping-buffer-windows: 8
   # judge a window every N client ticks (20 = once a second)
   window-step: 20
   # each confident kill aura / aim assist window adds this much aim suspicion; at 2 the invisible lure ghost tests them
@@ -579,6 +617,17 @@ staffhq:
 #  1. console: EvadeGuard reads console lines that mention Matrix and an online player, and gives staff buttons.
 #  2. command: add "guard external %player% Matrix-%type% %vl%" (or Matrix's own placeholders) to a Matrix
 #     punishment command. That records it exactly.
+# 1.8.0: GrimAC (free, separate plugin) has a full movement simulation. If it is installed, its flags show in EvadeAC
+# (alerts with buttons, history, Staff HQ, confidence). EvadeAC never installs or configures Grim itself.
+grim:
+  bridge: true
+  # Grim counts violations per check; only pass a flag on once its count reaches this (filters one-off lag blips)
+  min-violations: 5
+  # ignore Grim flags this many seconds after a join, respawn or world change (chunk loading trips its movement checks)
+  join-grace-seconds: 10
+  # Grim check names to leave out, lower case (e.g. [timer, badpacketsn])
+  ignore: []
+
 matrix:
   read-console: true
   # a console line must contain this (case does not matter) and one of the words below

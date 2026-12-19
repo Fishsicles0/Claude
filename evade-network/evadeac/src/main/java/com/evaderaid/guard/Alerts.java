@@ -213,7 +213,7 @@ final class Alerts {
      * is a pattern that a fair player can rarely show too, so staff should watch before acting.
      */
     static final java.util.Set<String> PROOF = java.util.Set.of("killaura", "superkb", "misscooldown",
-            "nuker", "noclose", "baitore", "placewhiledig", "badpackets");
+            "nuker", "noclose", "baitore", "placewhiledig", "badpackets", "noswing", "aimdup", "aimwrap");
 
     /** 1.5.0: how much one alerting check says "this is a cheat" on its own (0..1). Unlisted pattern checks count 0.35. */
     private static final java.util.Map<String, Double> WEIGHT = java.util.Map.ofEntries(
@@ -230,7 +230,8 @@ final class Alerts {
             java.util.Map.entry("cheststeal", 0.4), java.util.Map.entry("fastplace", 0.4),
             java.util.Map.entry("aimsnap", 0.3), java.util.Map.entry("fastladder", 0.4),
             // 1.7.0 combat AI: already buffered (4 confident windows), so they count like a strong pattern check
-            java.util.Map.entry("aiaura", 0.6), java.util.Map.entry("aitrigger", 0.55), java.util.Map.entry("aiassist", 0.5));
+            java.util.Map.entry("aiaura", 0.6), java.util.Map.entry("aitrigger", 0.55), java.util.Map.entry("aiassist", 0.5),
+            java.util.Map.entry("blockaim", 0.5), java.util.Map.entry("aimgrid", 0.55));
 
     static double weight(String check) {
         if (PROOF.contains(check)) return 0.9;
@@ -285,6 +286,11 @@ final class Alerts {
             case "aiaura" -> "AI: Kill Aura";
             case "aitrigger" -> "AI: Trigger Bot";
             case "aiassist" -> "AI: Aim Assist";
+            case "noswing" -> "No Swing";
+            case "aimdup" -> "Duplicate Look";
+            case "aimwrap" -> "Yaw Wrap";
+            case "blockaim" -> "Block Aim";
+            case "aimgrid" -> "Aim Grid";
             case "aimassist" -> "Aim Assist (lure)";
             case "kbverify" -> "Velocity (ping-timed)";
             case "hitbox" -> "HitBox (grown hitbox)";

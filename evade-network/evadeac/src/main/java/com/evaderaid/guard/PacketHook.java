@@ -52,12 +52,14 @@ final class PacketHook extends PacketListenerAbstract {
             int pid = new WrapperPlayClientPong(e).getId();
             if (pid >= PING_BASE && pid < PING_BASE + 4000) {
                 e.setCancelled(true); // ours; nobody else asked for it
+                if (g.proto != null) g.proto.pong(d, pid);
                 double[] v = d.kbPings.remove(pid);
                 if (v != null) d.kbArmed = v;
             }
             return;
         }
         if (g.kit != null) g.kit.receive(e, d, now);
+        if (g.proto != null) g.proto.receive(e, d);
         stall(e, d, now);
         var pt = e.getPacketType();
         int atkId = Integer.MIN_VALUE; // 1.7.0: the entity hit, for the combat AI
@@ -150,6 +152,7 @@ final class PacketHook extends PacketListenerAbstract {
     public void onPacketSend(PacketSendEvent e) {
         if (e.getUser() == null) return;
         if (g.kit != null) g.kit.send(e);
+        if (g.proto != null) g.proto.send(e);
         if (e.getPacketType() != PacketType.Play.Server.ENTITY_VELOCITY) return;
         if (!g.cb("checks.kbverify.enabled", true)) return;
         WrapperPlayServerEntityVelocity w = new WrapperPlayServerEntityVelocity(e);

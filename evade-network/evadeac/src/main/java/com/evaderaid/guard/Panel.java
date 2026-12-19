@@ -95,7 +95,12 @@ final class Panel implements Listener {
             new Info("clientspoof", "Watchers", Material.NAME_TAG, "Says \"vanilla\" but has mod channels (alert only, a hint)"),
             new Info("aiaura", "Combat", Material.NETHERITE_SWORD, "Combat AI: a neural net scores every 2 s of fighting for kill aura (alert only)"),
             new Info("aitrigger", "Combat", Material.TRIPWIRE_HOOK, "Combat AI: trigger bot score (hits the tick the crosshair lands, never misses)"),
-            new Info("aiassist", "Combat", Material.TARGET, "Combat AI: aim assist score (aim pulled with no human reaction delay)"));
+            new Info("aiassist", "Combat", Material.TARGET, "Combat AI: aim assist score (aim pulled with no human reaction delay)"),
+            new Info("noswing", "Combat", Material.WOODEN_SWORD, "Hits sent with no arm swing in the same tick"),
+            new Info("aimdup", "Watchers", Material.PAPER, "Look packets that don't change the look (rotation spoofing)"),
+            new Info("aimwrap", "Watchers", Material.COMPASS, "Yaw jumping a full turn in one tick (yaw reset by a cheat)"),
+            new Info("blockaim", "World", Material.SCAFFOLDING, "Placing or breaking a block they weren't looking at (scaffold, ghost hand)"),
+            new Info("aimgrid", "Combat", Material.SPYGLASS, "Aim leaves the mouse's sensitivity steps only in fights (aim assist)"));
 
     private static Info info(String id) {
         for (Info i : INFO) if (i.id().equals(id)) return i;
@@ -268,7 +273,7 @@ final class Panel implements Listener {
                 "&7Freezes today &f" + freezesToday,
                 "&7Ghosts      &f" + (g.ghost == null ? "&coff" : g.ghost.active.size() + " watching, " + g.ghost.lures.size() + " lures"),
                 "&7Bait ores   &f" + g.deep.baitCount() + " out",
-                "&7packetevents " + (g.packetsOn() ? "&aon" : "&coff") + " &8| &7Matrix bridge " + (g.matrixOn() ? "&aon" : "&coff"),
+                "&7packetevents " + (g.packetsOn() ? "&aon" : "&coff") + " &8| &7Matrix bridge " + (g.matrixOn() ? "&aon" : "&coff") + " &8| &7Grim bridge " + (g.grim != null ? "&aon" : "&8off"),
                 "",
                 "&7Freeze mode &f" + g.getConfig().getString("freeze.mode", "smart") + " &8(proof, or several checks agreeing)",
                 "&8Never bans by itself. Staff decide."), true), null);
@@ -398,7 +403,8 @@ final class Panel implements Listener {
                 "&7Ping &f" + t.getPing() + " ms " + (d.unstable(System.currentTimeMillis(), 3000) ? "&c(connection stalling, combat checks paused)" : "&8| &7CPS &f" + d.lastCps),
                 "&7World &f" + t.getWorld().getName() + " &8| &7" + t.getGameMode().name().toLowerCase(Locale.ROOT),
                 d.bedrock ? "&bBedrock (some checks skipped)" : "&7Java",
-                "&7Client &f" + Kit.client(t),
+                "&7Client &f" + Kit.client(t) + " &8| &7" + d.clientVersion + (d.nativeClient ? "" : " &8(via)"),
+                sensLine(d),
                 frozen ? "&b&lFROZEN right now" : (d.exemptUntil > System.currentTimeMillis() ? "&eExempt for now" : "&7Being checked"))), null);
 
         // violation levels, worst first
@@ -441,8 +447,32 @@ final class Panel implements Listener {
         p.set(31, item(Material.TARGET, "&b&lCombat AI", ail, st != null && st.last != null && Math.max(st.last[0], Math.max(st.last[1], st.last[2])) >= g.cd("ai.threshold", 0.9)), c -> ai(v));
         p.set(30, item(Material.CONDUIT, "&3Staff HQ timeline", "&7Chat, commands, punishments, reports", "&7and alerts for " + t.getName(), "", "&eClick &7to open"), c -> v.performCommand("staffhq player " + t.getName()));
 
+        // 1.8.0 packet rules card
+        String[] pr = {"noswing", "aimdup", "aimwrap", "blockaim", "aimgrid", "badpackets"};
+        List<String> prl = new ArrayList<>();
+        prl.add("&8Rules no real client breaks (ideas from");
+        prl.add("&8Grim, Hawk, Arctic, TruthfulAC; our code)");
+        prl.add("");
+        boolean anyPr = false;
+        for (String k : pr) {
+            double vl = d.vl.getOrDefault(k, 0.0);
+            if (vl > 0) anyPr = true;
+            prl.add((vl > 0 ? "&c" : "&a") + pad(Alerts.nice(k), 16) + " &f" + Math.round(vl));
+        }
+        int grimN = 0;
+        for (var e : d.vl.entrySet()) if (e.getKey().startsWith("Grim ")) grimN += (int) Math.round(e.getValue());
+        prl.add("");
+        prl.add(g.grim != null ? "&7Grim flags &f" + grimN : "&8Grim not installed");
+        p.set(32, item(Material.OBSERVER, "&fPacket rules", prl, anyPr), null);
+
         // actions
         String n = t.getName();
+        boolean spec = g.spectate != null && g.spectate.watching(v);
+        p.set(36, item(spec ? Material.ENDER_EYE : Material.SPYGLASS, spec ? "&fStop spectating" : "&fSpectate them",
+                spec ? "&7Back to where you were" : "&7Spectator mode behind them;", spec ? "" : "&7click again or &f/guard spectate &7to return", "", "&eClick"), c -> {
+            v.closeInventory();
+            v.performCommand(spec ? "guard spectate" : "guard spectate " + n);
+        });
         p.set(37, item(Material.ENDER_PEARL, "&fTeleport to them", "&7/tp " + n), c -> {
             v.closeInventory();
             v.performCommand("tp " + n);
@@ -486,6 +516,13 @@ final class Panel implements Listener {
                 v.performCommand("replay " + n);
             });
         }
+    }
+
+    /** 1.8.0: the mouse sensitivity their aim steps point to (from the aim grid rule). */
+    private String sensLine(PData d) {
+        int sens = g.proto == null ? -1 : g.proto.sensitivity(d);
+        if (d.bedrock) return "&8Mouse: Bedrock";
+        return sens < 0 ? "&8Mouse sensitivity: not known yet" : "&7Mouse sensitivity &f~" + sens + "% &8(from their aim steps)";
     }
 
     private static String pad(String s, int n) {

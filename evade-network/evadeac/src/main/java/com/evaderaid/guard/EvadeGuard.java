@@ -42,12 +42,15 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
     Freeze freeze;
     Deep deep;
     Kit kit;
+    Proto proto;
     Pvp pvp;
     Extra extra;
     Panel panel;
     CombatAI ai;
     StaffHQ hq;
     private MatrixBridge matrix;
+    GrimBridge grim;
+    Spectate spectate;
     private File waveFile;
     private YamlConfiguration wave;
     private volatile boolean lagging;
@@ -57,7 +60,9 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
             "triggerbot", "aimassist", "kbverify", "hitbox", "jumpreset", "wtap", "autopot", "inventorymove", "autototem", "baitore",
             "keepsprint", "omnisprint", "noclose", "placewhiledig", "webspeed", "fakelag", "clientspoof", "misscooldown", "killaura", "superkb",
             "step", "jesus", "phase", "noslow", "invalidsprint", "fastuse", "blockreach", "autoblock", "badpackets",
-            "aimsnap", "fastladder", "aiaura", "aitrigger", "aiassist");
+            "aimsnap", "fastladder", "aiaura", "aitrigger", "aiassist",
+            // 1.8.0 protocol rules (ideas from Grim, Hawk, Arctic, TruthfulAC; our own code)
+            "noswing", "aimdup", "aimwrap", "blockaim", "aimgrid");
 
     static final java.util.Set<String> LAG_SENSITIVE = java.util.Set.of("reach", "aim", "hitbox", "wallhit", "multiaura", "criticals",
             "velocity", "kbverify", "triggerbot", "aimassist", "clicks", "jumpreset", "wtap", "keepsprint", "autopot", "blockreach",
@@ -189,6 +194,7 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
         upgradeConfig150();
         upgradeConfig160();
         upgradeConfig170();
+        upgradeConfig180();
         saveConfig();
         configChanged();
         alerts = new Alerts(this);
@@ -216,6 +222,8 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
         ai = new CombatAI(this);
         getServer().getPluginManager().registerEvents(ai, this);
         hq = new StaffHQ(this);
+        spectate = new Spectate(this);
+        getServer().getPluginManager().registerEvents(spectate, this);
         getServer().getPluginManager().registerEvents(hq, this);
         var shq = getCommand("staffhq");
         if (shq != null) {
@@ -283,6 +291,7 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
             getLogger().warning("packetevents is not installed (or failed): click timing, timer, ghost and kill-aura order checks are off, "
                     + "and client versions come only from ViaVersion (unknown versions are treated as 1.8 for the 1.8-sensitive checks).");
         hookMatrix();
+        grim = GrimBridge.attach(this);
     }
 
     private void hookMatrix() {
@@ -302,6 +311,7 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
             try {
                 kit = new Kit(this);
                 getServer().getPluginManager().registerEvents(kit, this);
+                proto = new Proto(this);
                 pvp = new Pvp(this);
                 getServer().getPluginManager().registerEvents(pvp, this);
                 packets = PacketHook.register(this);
@@ -324,6 +334,8 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
         if (ghost != null) ghost.unregister();
         if (packets != null) packets.unregister();
         if (matrix != null) matrix.detach();
+        if (grim != null) grim.detach();
+        if (spectate != null) spectate.stopAll();
         Bukkit.getScheduler().cancelTasks(this); // 1.6.0: stop the async log writer before the final flush
         if (alerts != null) alerts.flush();
     }
@@ -380,6 +392,7 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
         alerts.forget(e.getPlayer().getUniqueId());
         if (ghost != null) ghost.forget(e.getPlayer().getUniqueId());
         if (deep != null) deep.forget(e.getPlayer().getUniqueId());
+        if (proto != null) proto.quit(e.getPlayer().getUniqueId());
     }
 
     private int tickNo;
@@ -545,11 +558,31 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
         getLogger().info("Config moved to 1.7.0: combat AI (kill aura, trigger bot, aim assist) on, alert only; Staff HQ on.");
     }
 
+    /** 1.8.0: the protocol rules ship alert-only like the AI: never freeze, never cancel, skipped for Bedrock. */
+    private void upgradeConfig180() {
+        var c = getConfig();
+        if (c.getInt("config-rev", 0) >= 8) return;
+        String[] neu = {"noswing", "aimdup", "aimwrap", "blockaim", "aimgrid"};
+        java.util.List<String> ex = new java.util.ArrayList<>(c.getStringList("freeze.except"));
+        for (String k : neu) if (!ex.contains(k)) ex.add(k);
+        c.set("freeze.except", ex);
+        java.util.List<String> sk = new java.util.ArrayList<>(c.getStringList("bedrock.skip"));
+        for (String k : neu) if (!sk.contains(k)) sk.add(k);
+        c.set("bedrock.skip", sk);
+        for (String k : neu) {
+            if (!c.contains("checks." + k + ".cancel")) c.set("checks." + k + ".cancel", false);
+            if (!c.contains("checks." + k + ".alert-vl")) c.set("checks." + k + ".alert-vl", 1);
+        }
+        c.set("config-rev", 8);
+        getLogger().info("Config moved to 1.8.0: protocol rules (no swing, duplicate look, yaw wrap, block aim, aim grid) on, alert only.");
+    }
+
     static final List<String> BEDROCK_SKIP = List.of("speed", "fly", "groundspoof", "velocity", "clicks", "timer",
             "aim", "hitbox", "ghost", "triggerbot", "aimassist", "criticals", "keepsprint", "omnisprint", "kbverify",
             "jumpreset", "wtap", "autopot", "autototem", "inventorymove", "cheststeal", "noclose", "scaffold",
             "fastbreak", "placewhiledig", "webspeed", "fakelag", "clientspoof", "misscooldown", "killaura", "superkb",
-            "step", "jesus", "phase", "noslow", "invalidsprint", "fastuse", "autoblock", "aiaura", "aitrigger", "aiassist");
+            "step", "jesus", "phase", "noslow", "invalidsprint", "fastuse", "autoblock", "aiaura", "aitrigger", "aiassist",
+            "noswing", "aimdup", "aimwrap", "blockaim", "aimgrid");
 
     /** True if this check should not run for this player right now. */
     boolean skip(Player p, PData d, String check) {
@@ -701,6 +734,20 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
                 msg(s, "A ghost is watching &f" + t.getName() + " &7for " + secs + " s. Any hit on it shows up as &cGhost (kill aura)&7.");
             }
             case "freeze", "unfreeze", "freezes" -> freezeCmd(s, sub, a);
+            case "spectate", "spec" -> {
+                if (!(s instanceof Player sp)) return true;
+                if (a.length < 2) {
+                    String r = spectate.stop(sp);
+                    msg(s, r != null ? r : "Use &f/guard spectate <player>&7: watch them in spectator mode; run it again with no name to come back.");
+                    return true;
+                }
+                Player t = Bukkit.getPlayerExact(a[1]);
+                if (t == null) {
+                    msg(s, "They're not online.");
+                    return true;
+                }
+                msg(s, spectate.start(sp, t));
+            }
             case "lure" -> {
                 Player t = a.length > 1 ? Bukkit.getPlayerExact(a[1]) : null;
                 if (t == null || ghost == null) {
@@ -905,7 +952,7 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
         msg(s, "On: &a" + (on.length() > 0 ? on.substring(0, on.length() - 2) : "none"));
         if (off.length() > 0) msg(s, "Off: &c" + off.substring(0, off.length() - 2));
         msg(s, "packetevents: " + (packets != null ? "&aon &7(click timing + timer)" : "&coff &7(no click timing or timer check)")
-                + " &8| &7Matrix bridge: " + (matrix != null ? "&aon" : "&coff") + " &8| &7Discord: "
+                + " &8| &7Matrix bridge: " + (matrix != null ? "&aon" : "&coff") + " &8| &7Grim bridge: " + (grim != null ? "&aon" : "&8off") + " &8| &7Discord: "
                 + (getConfig().getString("discord.channel", "").isBlank() ? "&7off" : "&a" + getConfig().getString("discord.channel")));
         msg(s, "TPS &f" + String.format(Locale.ROOT, "%.1f", tps) + (lagging ? " &c(checks paused: server lag)" : " &a(checking)") + " &8| &7flags since restart &f" + alerts.total);
     }
@@ -1007,7 +1054,7 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
     @Override
     public List<String> onTabComplete(CommandSender s, Command cmd, String label, String[] a) {
         if (!staff(s)) return List.of();
-        if (a.length == 1) return filter(List.of("alerts", "info", "top", "status", "debug", "exempt", "wave", "ghost", "freeze", "unfreeze", "freezes", "lure", "menu", "reload", "ai"), a[0]);
+        if (a.length == 1) return filter(List.of("alerts", "info", "top", "status", "debug", "exempt", "wave", "ghost", "freeze", "unfreeze", "freezes", "lure", "spectate", "menu", "reload", "ai"), a[0]);
         if (a.length == 2 && a[0].equalsIgnoreCase("ai")) return filter(List.of("status", "player", "label", "bench", "train", "reset"), a[1]);
         if (a.length == 4 && a[0].equalsIgnoreCase("ai") && a[1].equalsIgnoreCase("label")) return filter(List.of("legit", "killaura", "triggerbot", "aimassist"), a[3]);
         if (a.length == 3 && a[0].equalsIgnoreCase("ai") && a[1].equalsIgnoreCase("train")) return filter(List.of("apply"), a[2]);

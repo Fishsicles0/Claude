@@ -295,6 +295,9 @@ final class CombatAI implements Listener {
                 g.deep.aimSuspect(d, "combat AI " + NICE[i] + " " + String.format(Locale.ROOT, "%.2f", sc[i]));
             }
             int need = g.ci("ai.buffer-windows", 4);
+            // 1.8.0: a high or jumpy ping smears the timing the AI reads (reaction delay, hit rhythm). The 1.8.0 soak
+            // had 2 fair bots at 160-250 ms ping alerted with 4 windows, so laggy players need more proof first.
+            if (d.ping >= g.ci("ai.high-ping-ms", 150)) need = Math.max(need, g.ci("ai.high-ping-buffer-windows", 8));
             if (q.size() >= need) {
                 String why = reasons(f, i);
                 s.lastWhy = why;
