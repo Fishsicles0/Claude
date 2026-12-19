@@ -166,3 +166,14 @@ body.lb-open{overflow:hidden}
 .shot-b{font:inherit}
 .rail-foot{flex-wrap:wrap}.rail-prog{min-width:140px}
 @media (max-width:759.98px){.empty{min-height:0;padding:24px 20px;gap:8px}.empty-ic{width:40px;height:40px;padding:9px;margin-bottom:2px}.empty-t{font-size:19px}.empty-d{font-size:13.5px}}
+
+/* ---------- trailer band: a silent teaser reel of real photos until the trailer is ready ---------- */
+.reel-imgs{position:absolute;inset:0;z-index:-2;overflow:hidden}
+.reel-imgs .trailer-art{opacity:0;transition:opacity 1.6s ease,transform 1.6s var(--ease)}
+.reel-imgs .trailer-art.on{opacity:1;animation:hkb 8s linear both}
+.trailer-band::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:.35;background:repeating-linear-gradient(0deg,rgba(0,0,0,.25) 0 1px,transparent 1px 3px)}
+.reel-cap{position:absolute;right:clamp(20px,4vw,48px);bottom:42px;display:flex;flex-direction:column;align-items:flex-end;gap:6px;font:700 11px/1 var(--f);letter-spacing:.22em;text-transform:uppercase;color:rgba(255,255,255,.6)}
+.reel-n{font:italic 900 16px/1 var(--f);letter-spacing:.04em;color:#fff;transition:opacity .45s}
+.reel-n.swap{opacity:0}
+@media (max-width:640px){.reel-cap{display:none}}
+@media (prefers-reduced-motion:reduce){.reel-imgs .trailer-art.on{animation:none}}

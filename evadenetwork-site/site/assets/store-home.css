@@ -141,3 +141,9 @@
 /* the hero photo stays visible behind the one-time intro, so the browser can paint it straight away (fixes "no LCP") */
 .home.store.intro-on .bgw{opacity:1;filter:none;transform:scale(1.04)}
 .ipb .dot.off,.sf-ip .dot.off{background:#7d7577;box-shadow:none;animation:none}
+/* the number and the "Opening soon" chip sit in their own row above the art, so they never cover it */
+.store .cat:not(.wide) .c-art{margin-top:46px;min-height:170px}
+@media (max-width:820px){.store .cat.wide .c-art{margin-top:46px}}
+@media (max-width:599.98px){.store .c-tx p:last-child{max-width:none}}
+/* same page width and side margins as the home page (the store had double side padding on phones) */
+.home.store .wrap{max-width:none;padding-inline:0}

@@ -1,4 +1,5 @@
 User-agent: *
 Allow: /
+Disallow: /api/
 Disallow: /store-preview
 Sitemap: https://evadenetwork.com/sitemap.xml

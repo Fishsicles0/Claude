@@ -88,3 +88,20 @@ const live=$('[data-live]');
 if(live)fetch('/api/status').then(r=>r.json()).then(d=>{if(!d||!d.online)return;const n=(d.players&&d.players.online)|0;
   live.lastChild.textContent=n===1?'1 player online now':n+' players online now';live.hidden=false}).catch(()=>{});
 })();
+
+/* ---------- trailer band: teaser reel + running REC timecode while it is on screen ---------- */
+(()=>{const band=document.querySelector('.trailer-band');if(!band)return;
+const imgs=[...band.querySelectorAll('.reel-imgs .trailer-art')],cap=band.querySelector('.reel-n'),tc=band.querySelector('[data-tc]');
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let vis=false,i=0,t0=0,acc=0,raf=0,timer=0;
+const load=s=>{if(s&&s.dataset.src){s.srcset=s.dataset.srcset;s.src=s.dataset.src;delete s.dataset.src;delete s.dataset.srcset}};
+const next=()=>{const a=imgs[i];i=(i+1)%imgs.length;const b=imgs[i];load(imgs[(i+1)%imgs.length]);
+  const go=()=>{a.classList.remove('on');void b.offsetWidth;b.classList.add('on');if(cap){cap.classList.add('swap');setTimeout(()=>{cap.textContent=b.dataset.name;cap.classList.remove('swap')},400)}};
+  b.complete&&b.naturalWidth?go():b.addEventListener('load',go,{once:true})};
+const pad=n=>String(n).padStart(2,'0');
+const tick=t=>{if(!vis)return;const ms=acc+(t-t0);const f=Math.floor(ms/1000*24)%24,s=Math.floor(ms/1000);
+  if(tc)tc.textContent=`${pad(Math.floor(s/3600))}:${pad(Math.floor(s/60)%60)}:${pad(s%60)}:${pad(f)}`;raf=requestAnimationFrame(tick)};
+const start=()=>{if(vis)return;vis=true;t0=performance.now();raf=requestAnimationFrame(tick);if(!reduce&&imgs.length>1){load(imgs[1]);clearInterval(timer);timer=setInterval(next,5500)}};
+const stop=()=>{if(!vis)return;vis=false;acc+=performance.now()-t0;cancelAnimationFrame(raf);clearInterval(timer)};
+if('IntersectionObserver' in window)new IntersectionObserver(e=>e[0].isIntersecting?start():stop(),{threshold:.2}).observe(band);
+})();

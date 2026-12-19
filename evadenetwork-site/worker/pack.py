@@ -2,7 +2,7 @@
 """Builds worker.js: every file of the site (argv[1]) embedded + store CATALOG (from assets/catalog.js) + store-api.js + worker-main.js."""
 import os, sys, base64, json, pathlib, subprocess, hashlib, re
 here = pathlib.Path(__file__).resolve().parent; root = sys.argv[1]
-types = {'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.webp':'image/webp','.woff2':'font/woff2','.png':'image/png','.ico':'image/x-icon','.svg':'image/svg+xml','.jpg':'image/jpeg','.txt':'text/plain; charset=utf-8','.xml':'application/xml'}
+types = {'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.webp':'image/webp','.woff2':'font/woff2','.png':'image/png','.ico':'image/x-icon','.svg':'image/svg+xml','.jpg':'image/jpeg','.txt':'text/plain; charset=utf-8','.xml':'application/xml','.webmanifest':'application/manifest+json'}
 skip = set(sys.argv[2].split(',')) if len(sys.argv) > 2 else set()
 files = {}
 for dp, _, fs in os.walk(root):
