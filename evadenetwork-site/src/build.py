@@ -74,6 +74,15 @@ if '--store' in sys.argv: (SITE / 'store-preview.html').write_text(fill((SRC / '
 shell = (SRC / 'legal.tpl.html').read_text()
 for f in sorted((SRC / 'pages').glob('*.html')):
     body = f.read_text(); title = re.search(r'<h1>(.*?)</h1>', body).group(1)
+    # Dec 20: section ids + an "On this page" list built from the h2s (sticky on desktop, folded on phones).
+    secs = []
+    def _id(m):
+        t = re.sub('<[^>]+>', '', m.group(1)); sid = re.sub(r'[^a-z0-9]+', '-', html.unescape(t).lower()).strip('-')
+        secs.append((sid, t)); return f'<h2 id="{sid}"><span class="h2n" aria-hidden="true">{len(secs):02d}</span>{m.group(1)}</h2>'
+    body = re.sub(r'<h2>(.*?)</h2>', _id, body)
+    toc = ''.join(f'<li><a href="#{i}">{t}</a></li>' for i, t in secs)
+    toc = f'<details class="toc" open><summary>On this page</summary><ol>{toc}</ol></details>' if len(secs) > 2 else ''
+    body = re.sub(r'(</h1>\s*(?:<p class="upd">.*?</p>)?)', lambda m: m.group(1) + '\n' + toc, body, count=1, flags=re.S)
     desc = re.search(r'<!--\s*desc:(.*?)-->', body).group(1).strip()
     out = fill(shell).replace('{{TITLE}}', html.unescape(re.sub('<[^>]+>', '', title))).replace('{{DESC}}', desc).replace('{{BODY}}', body)
     href = '/' + f.stem.replace('legal-', 'legal/'); out = out.replace(f'<a href="{href}">', f'<a href="{href}" aria-current="page">', 1)

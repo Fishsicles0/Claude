@@ -23,3 +23,5 @@ panel.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();ret
   if(e.key!=='Tab')return;const f=$$('a[href],button:not([disabled])',panel).filter(x=>x.offsetParent!==null);if(!f.length)return;
   if(e.shiftKey&&document.activeElement===f[0]){e.preventDefault();f[f.length-1].focus()}else if(!e.shiftKey&&document.activeElement===f[f.length-1]){e.preventDefault();f[0].focus()}});
 })();
+/* Dec 20: the "On this page" list starts folded on phones so the policy text is the first thing you see. */
+if(matchMedia('(max-width:620px)').matches)document.querySelectorAll('details.toc').forEach(d=>d.open=false);
