@@ -255,7 +255,7 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
             cmd.setExecutor(this);
             cmd.setTabCompleter(this);
         }
-        getLogger().info("EvadeAC " + getPluginMeta().getVersion() + " on: " + CHECKS.size() + " EvadeGuard checks + " + (review != null ? "4 EvadeAC review checks" : "no review engine") + ", alerts + " + getConfig().getLong("freeze.seconds", 5) + " s freeze on detection (never bans by itself), packetevents "
+        getLogger().info("EvadeAC " + getPluginMeta().getVersion() + " on: " + CHECKS.size() + " EvadeGuard checks + " + (review != null ? "4 EvadeAC review checks" : "no review engine") + ", " + modeText() + " (never bans by itself), packetevents "
                 + (packets != null ? "on" : "off") + ", Matrix console bridge " + (matrix != null ? "on" : "off") + ".");
     }
 
@@ -630,6 +630,17 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
             "step", "jesus", "phase", "noslow", "invalidsprint", "fastuse", "autoblock", "aiaura", "aitrigger", "aiassist",
             "noswing", "aimdup", "aimwrap", "blockaim", "aimgrid", "hover");
 
+    /** 1.8.4: what the startup and /guard status lines say (it used to claim freezes even when they were off). */
+    String modeText() {
+        boolean fr = getConfig().getBoolean("freeze.enabled", false) && !"off".equalsIgnoreCase(getConfig().getString("freeze.mode", "smart"));
+        int cancels = 0;
+        var cs = getConfig().getConfigurationSection("checks");
+        if (cs != null) for (String k : cs.getKeys(false)) if (cs.getBoolean(k + ".cancel", false)) cancels++;
+        if (!fr && cancels == 0) return "alert-only (no freezes, no cancels)";
+        return "alerts" + (fr ? " + " + getConfig().getLong("freeze.seconds", 5) + " s freeze (" + getConfig().getString("freeze.mode", "smart") + ")" : ", no freezes")
+                + (cancels > 0 ? ", " + cancels + " check" + (cancels == 1 ? "" : "s") + " cancel impossible actions" : ", no cancels");
+    }
+
     /** True if this check should not run for this player right now. */
     boolean skip(Player p, PData d, String check) {
         if (!cb("checks." + check + ".enabled", true)) return true;
@@ -994,7 +1005,7 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
 
     private void status(CommandSender s) {
         double tps = Bukkit.getTPS()[0];
-        msg(s, "&fEvadeAC " + getPluginMeta().getVersion() + " &7(alerts + a " + getConfig().getLong("freeze.seconds", 5) + " s freeze on detection; never bans by itself. Matrix still stops cheats.)");
+        msg(s, "&fEvadeAC " + getPluginMeta().getVersion() + " &7(" + modeText() + "; never bans by itself. Matrix still stops cheats.)");
         StringBuilder on = new StringBuilder(), off = new StringBuilder();
         for (String ch : CHECKS) (getConfig().getBoolean("checks." + ch + ".enabled", true) ? on : off).append(Alerts.nice(ch)).append(", ");
         msg(s, "On: &a" + (on.length() > 0 ? on.substring(0, on.length() - 2) : "none"));

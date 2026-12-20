@@ -1,7 +1,8 @@
-# EvadeAC 1.8.3 (EvadeGuard engine): Evade Network's own anti-cheat.
-# A fresh install alerts staff, can drop clearly impossible hits/blocks (cancel: true) and freezes for 5 s on proof.
+# EvadeAC 1.8.4 (EvadeGuard engine): Evade Network's own anti-cheat.
+# 1.8.4: a fresh install is ALERT-ONLY like live Evade Network: it alerts staff, never freezes and never cancels.
+# Turn on freeze.enabled and a check's cancel: true by hand once it has shown zero false alarms.
 # It never changes knockback, never sets players back and never bans by itself. Staff decide every punishment.
-# Live Evade Network runs it alert-only (freezes and cancels switched off by hand); upgrades never turn them back on.
+# Upgrades never turn freezes or cancels on.
 # New keys get their defaults automatically; your old values are kept.
 #
 # Every check has:
@@ -78,7 +79,7 @@ checks:
     buffer: 2
     alert-vl: 3
     decay: 1
-    cancel: true
+    cancel: false # 1.8.4 fresh installs alert-only; true drops the impossible action
     # hits further than range + cancel-margin are dropped on the spot (first hit, no flag needed)
     cancel-margin: 0.5
     # 1.5.0: hits further than range + blatant are proof (and dropped) at once; between, only repeats are dropped
@@ -107,7 +108,7 @@ checks:
     buffer: 2
     alert-vl: 3
     decay: 1
-    cancel: true
+    cancel: false # 1.8.4 fresh installs alert-only; true drops the impossible action
   criticals:
     # a critical hit while the player never left the ground
     enabled: true
@@ -118,6 +119,8 @@ checks:
     enabled: true
     # left clicks per second that count as impossible by hand (butterfly/drag clickers can reach the low 20s)
     max-cps: 24
+    # 1.8.4: seconds in a row above max-cps before it counts (drag clicking bursts past it for about a second)
+    max-cps-seconds: 3
     # with packetevents: clicks that are too evenly spaced (machines), measured over 40 clicks at 8+ CPS
     max-consistency-ms: 9
     # 1.8.1: gaps shorter than this (drag / butterfly clicking, 22+ CPS) are steady by nature, so only max-cps judges them
@@ -169,14 +172,14 @@ checks:
     min-share: 0.7
     alert-vl: 4
     decay: 2
-    cancel: true
+    cancel: false # 1.8.4 fresh installs alert-only; true drops the impossible action
   nuker:
     # blocks broken in one tick (that aren't instant-break blocks)
     enabled: true
     max-per-tick: 3
     alert-vl: 2
     decay: 1
-    cancel: true
+    cancel: false # 1.8.4 fresh installs alert-only; true drops the impossible action
   fastplace:
     enabled: true
     max-per-second: 20
@@ -449,7 +452,7 @@ checks:
     alert-vl: 2
     decay: 1
     # drop the hit itself (1.21.2+ clients; the game can never send this order)
-    cancel: true
+    cancel: false # 1.8.4 fresh installs alert-only; true drops the impossible action
   hitbox:
     # 1.4.0 (Vape / Drip / Doomsday "HitBoxes"): the look ray misses the real hitbox, from the old and the new aim,
     # but lands inside a slightly grown one. Judged with the rotation before and after the hit; alert only since 1.4.1.
@@ -519,7 +522,8 @@ checks:
 # (no moving, no damage taken, no hitting, no commands) and staff are told at once. Logging out while frozen
 # kills them (items drop) and runs logout.command. Every freeze goes to freezes.log (/guard freezes).
 freeze:
-  enabled: true
+  # 1.8.4: off on a fresh install (alert-only); upgrades keep whatever you had
+  enabled: false
   # 1.5.0 smart = freeze only on proof (something the game can never send) or when several different checks agree
   #   (confidence >= min-confidence from >= min-checks checks inside confidence.window-seconds).
   # proof = only on proof. all = every alert (the old way). off = never.

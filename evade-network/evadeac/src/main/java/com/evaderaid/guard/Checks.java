@@ -228,9 +228,13 @@ final class Checks implements Listener {
         if (now - d.cpsWindow >= 1000) {
             d.lastCps = d.cpsTick;
             int max = g.getConfig().getInt("checks.clicks.max-cps", 24);
+            // 1.8.4: drag/butterfly clicking bursts past the limit for a second as the finger slides, then stops; an
+            // auto clicker holds it. Only seconds in a row count (max-cps-seconds), so fair drag clickers never alert.
             if (d.cpsTick > max && !g.skip(p, d, "clicks")) {
-                if (d.buffer("clicks-cps", now) >= 2) g.alerts.flag(d, "clicks", d.cpsTick + " CPS (limit " + max + ")", 1);
-            }
+                if (++d.cpsOverRun >= g.getConfig().getInt("checks.clicks.max-cps-seconds", 3)) {
+                    g.alerts.flag(d, "clicks", d.cpsTick + " CPS, over " + max + " for " + d.cpsOverRun + " s in a row", 1);
+                }
+            } else d.cpsOverRun = 0;
             d.cpsTick = 0;
             d.cpsWindow = now;
         }

@@ -127,6 +127,7 @@ final class PData {
     int cpsTick;
     long cpsWindow;
     int lastCps;
+    int cpsOverRun; // 1.8.4: seconds in a row above max-cps
 
     // clicks timed on the network thread (packetevents)
     volatile long lastSwingNs;

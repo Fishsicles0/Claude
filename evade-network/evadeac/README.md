@@ -1,8 +1,16 @@
 # EvadeAC 1.0.0
 
-## NEW: EvadeAC 1.8.3 (everything left on the audit list; replaces 1.8.2 / 1.8.1 / 1.8.0)
+## NEW: EvadeAC 1.8.4 (John's 3 open choices; replaces 1.8.3 and older)
 
-**EvadeAC-1.8.3.jar**: install ONLY this jar. Config upgrades once to config-rev 10 (also does rev 9 if coming from 1.8.0). Freezes and cancels untouched: live stays alert-only.
+**EvadeAC-1.8.4.jar**: install ONLY this jar. No config change of its own (from older versions it still upgrades once to config-rev 10, see 1.8.3). Live stays exactly as it is.
+
+- **Drag clicking:** Max CPS only counts after 3 seconds in a row over 24 CPS (`checks.clicks.max-cps-seconds`). Drag/butterfly bursts last about a second, so fair drag clickers never alert; a steady auto clicker still does. Tested: drag bot (1 s bursts at ~32 CPS for 30 s) 0 Clicks alerts, steady 30 CPS bot caught in 3 s.
+- **Fresh installs are alert-only** (freeze.enabled false, every cancel false), the same as live. Existing configs keep their values. The startup line and /guard status now say what the server really does ("alert-only (no freezes, no cancels)").
+- **Logging out while frozen** stays unpunished: staff are always told (with the quit reason) and it is logged, in line with "EvadeAC never bans by itself". `freeze.logout.command` can still be set by hand.
+
+## EvadeAC 1.8.3 (everything left on the audit list)
+
+(Superseded by 1.8.4.) Config upgrades once to config-rev 10 (also does rev 9 if coming from 1.8.0). Freezes and cancels untouched: live stays alert-only.
 
 - **New check: Hover** (alert only, no freeze, no cancel, skipped for Bedrock): hanging perfectly still in mid-air for 2 s while the client keeps sending. Paper's move events never showed this, so Fly couldn't see it. Skips water, ladders, webs, scaffolding, boats/entities, freezes, pearls/teleports (5 s), joins and world changes (8 s), lag. Tested: hover bot caught, 40 fair bots 0 alerts. (With allow-flight=false, vanilla also kicks after 4 s.)
 - **Chest Steal:** shift-dragging across neighbouring slots (Mouse Tweaks style) only counts under 12 ms per slot (`checks.cheststeal.drag-gap-ms`); jumps across the chest still use 35 ms.
