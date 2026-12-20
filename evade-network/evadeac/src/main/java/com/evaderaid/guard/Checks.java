@@ -100,6 +100,40 @@ final class Checks implements Listener {
         return amp(p, PotionEffectType.LEVITATION) >= 0 || amp(p, PotionEffectType.SLOW_FALLING) >= 0 || amp(p, PotionEffectType.DOLPHINS_GRACE) >= 0;
     }
 
+    /**
+     * 1.8.3: a fly/hover cheat that holds the player perfectly still in the air sends no movement, so onMove (which
+     * Paper only calls for moves over 1/16 block) never sees it. Once a tick: in the air, nothing special around, and
+     * not moved since last tick, while their client is still sending (so it is not just lag).
+     */
+    void stillHoverTick() {
+        long now = System.currentTimeMillis();
+        int need = g.getConfig().getInt("checks.hover.ticks", 40);
+        for (Player p : Bukkit.getOnlinePlayers()) {
+            PData d = g.data(p);
+            if (d == null) continue;
+            Location l = p.getLocation();
+            boolean same = Math.abs(l.getX() - d.stillX) < 0.03 && Math.abs(l.getY() - d.stillY) < 0.005 && Math.abs(l.getZ() - d.stillZ) < 0.03;
+            d.stillX = l.getX();
+            d.stillY = l.getY();
+            d.stillZ = l.getZ();
+            if (!same || p.isDead() || p.isSleeping() || moveGrace(p, d, now) || g.skip(p, d, "hover")
+                    || System.nanoTime() - d.lagLastNs > 1_200_000_000L // their client went quiet: lag, not a cheat
+                    || now - d.lagAt < 2000
+                    // the client can hang in the air until it has the chunk under it (pearls, /tp, joins)
+                    || now - d.teleportAt < 5000 || now - d.joinAt < 8000 || now - d.worldAt < 8000 || now - d.respawnAt < 5000
+                    || p.getWalkSpeed() <= 0.001f || (g.freeze != null && g.freeze.isFrozen(p.getUniqueId()))
+                    || !p.getWorld().getNearbyEntities(p.getBoundingBox().expand(0.2, 0.6, 0.2), en -> en != p && !(en instanceof Player)).isEmpty()
+                    || realGround(l.getWorld(), l, p) || special(l, p)) {
+                d.stillAir = 0;
+                continue;
+            }
+            if (++d.stillAir >= need) {
+                g.alerts.flag(d, "hover", "hung still in the air for " + d.stillAir + " ticks", 1);
+                d.stillAir = 0;
+            }
+        }
+    }
+
     // ================================================================ grace bookkeeping
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -772,7 +806,14 @@ final class Checks implements Listener {
         long now = System.currentTimeMillis();
         long gap = now - d.lastStealAt;
         d.lastStealAt = now;
-        if (gap < g.getConfig().getLong("checks.cheststeal.min-gap-ms", 35)) d.stealStreak++;
+        // 1.8.3: shift-dragging the mouse over neighbouring slots (Mouse Tweaks, Inventory Tweaks, Lunar/Feather drag)
+        // moves an item each time the cursor crosses a slot, which a fast hand does in 15-35 ms. Neighbouring slots only
+        // count when they come quicker than a mouse can cross a slot (drag-gap-ms); jumps across the chest always count.
+        int slot = e.getRawSlot(), prev = d.lastStealSlot;
+        d.lastStealSlot = slot;
+        boolean neighbour = prev >= 0 && Math.abs(slot % 9 - prev % 9) <= 1 && Math.abs(slot / 9 - prev / 9) <= 1;
+        long limit = neighbour ? g.getConfig().getLong("checks.cheststeal.drag-gap-ms", 12) : g.getConfig().getLong("checks.cheststeal.min-gap-ms", 35);
+        if (gap < limit) d.stealStreak++;
         else d.stealStreak = 0;
         if (d.stealStreak >= g.getConfig().getInt("checks.cheststeal.streak", 8)) {
             g.alerts.flag(d, "cheststeal", (d.stealStreak + 1) + " items taken with under " + g.getConfig().getLong("checks.cheststeal.min-gap-ms", 35) + " ms between clicks", 1);

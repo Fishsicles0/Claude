@@ -1,4 +1,4 @@
-# EvadeAC 1.8.2 (EvadeGuard engine): Evade Network's own anti-cheat.
+# EvadeAC 1.8.3 (EvadeGuard engine): Evade Network's own anti-cheat.
 # A fresh install alerts staff, can drop clearly impossible hits/blocks (cancel: true) and freezes for 5 s on proof.
 # It never changes knockback, never sets players back and never bans by itself. Staff decide every punishment.
 # Live Evade Network runs it alert-only (freezes and cancels switched off by hand); upgrades never turn them back on.
@@ -50,7 +50,7 @@ lag:
 bedrock:
   # 1.4.3: Geyser rebuilds aim, tick timing and inventory clicks for Bedrock players (touch players tap, no
   # crosshair), so those checks skip them. Reach, multi aura, wall hits, nuker, fast place and bait ores still run.
-  skip: [step, jesus, phase, noslow, invalidsprint, fastuse, autoblock, speed, fly, groundspoof, velocity, clicks, timer, aim, hitbox, ghost, triggerbot, aimassist, criticals, keepsprint, omnisprint, kbverify, jumpreset, wtap, autopot, autototem, inventorymove, cheststeal, noclose, scaffold, fastbreak, placewhiledig, webspeed, fakelag, clientspoof, misscooldown, killaura, superkb, aimsnap, fastladder, aiaura, aitrigger, aiassist, noswing, aimdup, aimwrap, blockaim, aimgrid]
+  skip: [step, jesus, phase, noslow, invalidsprint, fastuse, autoblock, speed, fly, groundspoof, velocity, clicks, timer, aim, hitbox, ghost, triggerbot, aimassist, criticals, keepsprint, omnisprint, kbverify, jumpreset, wtap, autopot, autototem, inventorymove, cheststeal, noclose, scaffold, fastbreak, placewhiledig, webspeed, fakelag, clientspoof, misscooldown, killaura, superkb, aimsnap, fastladder, aiaura, aitrigger, aiassist, noswing, aimdup, aimwrap, blockaim, aimgrid, hover]
   # 1.6.0: matched case-insensitively. Bedrock is detected with the Floodgate API when it is installed; otherwise by
   # Floodgate's 00000000-0000-0000-... UUIDs, or by this name prefix if you set it (Geyser without Floodgate).
   name-prefix: ""
@@ -196,6 +196,8 @@ checks:
     # this many moves in a row, each under min-gap-ms apart
     streak: 8
     min-gap-ms: 35
+    # 1.8.3: neighbouring slots (shift-dragging the mouse across the chest, Mouse Tweaks style) only count when quicker than this
+    drag-gap-ms: 12
     alert-vl: 2
     decay: 1
 
@@ -296,7 +298,9 @@ checks:
     alert-vl: 2
     decay: 1
   fastuse:
-    enabled: true
+    # 1.8.3: off. On 1.21 the server itself times eating, drinking and bow draws, so a fast-use cheat can't work
+    # and this can only ever misread lag.
+    enabled: false
     min-share: 0.8
     buffer: 2
     alert-vl: 2
@@ -370,6 +374,13 @@ checks:
     cancel: false
     buffer: 3
     grow: 0.15
+  hover:
+    # 1.8.3: hangs perfectly still in mid-air for this many server ticks while their client keeps sending (fly hover
+    # that Paper's move events never show). Skips water, ladders, webs, scaffolding, boats, freezes, pearls and joins.
+    enabled: true
+    ticks: 40
+    alert-vl: 2
+    cancel: false
   aimgrid:
     # aim on the player's mouse-sensitivity grid outside fights but off it in fights (aim assist). Off for anyone
     # whose aim isn't on a clean grid outside fights (cinematic camera, controllers, zoom mods).
@@ -473,6 +484,8 @@ checks:
     enabled: true
     step-ms: 110
     steps: 4
+    # 1.8.3: and the whole swap-in .. swap-back took at most this (Auto Pot ~2 ticks; fast hands take longer)
+    max-total-ms: 220
     buffer: 2
     alert-vl: 2
     decay: 1
@@ -522,7 +535,7 @@ freeze:
   checks: [all]
   # checks that alert but DON'T freeze (switch per check in /guard -> Checks -> right-click)
   # 1.4.1: these misfired live on Dec 16; they alert without freezing until they show zero false alarms live
-  except: [aim, hitbox, ghost, keepsprint, kbverify, velocity, aimsnap, fastladder, aiaura, aitrigger, aiassist, noswing, aimdup, aimwrap, blockaim, aimgrid]
+  except: [aim, hitbox, ghost, keepsprint, kbverify, velocity, aimsnap, fastladder, aiaura, aitrigger, aiassist, noswing, aimdup, aimwrap, blockaim, aimgrid, hover]
   # movement-physics checks never freeze players on other versions (ViaVersion / ViaRewind); they still alert
   native-only-physics: true
   allowed-commands: [msg, r, helpop, report]
@@ -673,4 +686,4 @@ debug-console: false
 
 
 # Config version (EvadeAC upgrades older configs from this; do not edit).
-config-rev: 9
+config-rev: 10

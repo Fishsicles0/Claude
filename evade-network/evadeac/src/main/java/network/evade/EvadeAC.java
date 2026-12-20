@@ -86,8 +86,19 @@ public final class EvadeAC implements Listener, CommandExecutor, TabCompleter {
         getServer().getPluginManager().registerEvents(menu,plugin);
         getServer().getPluginManager().registerEvents(this,plugin);
         getServer().getScheduler().runTaskTimer(plugin,this::sample,1,1);
+        // 1.8.3: review verdicts survive restarts
+        try { if(java.nio.file.Files.exists(casesFile())) book.fromYaml(java.nio.file.Files.readString(casesFile())); }
+        catch(Exception ex) { getLogger().warning("Couldn't read evadeac-cases.yml: "+ex.getMessage()); }
+        getServer().getScheduler().runTaskTimer(plugin,()->saveCases(true),600,600);
     }
-    public void onDisable() {menu.closeAll();}
+    private java.nio.file.Path casesFile() {return plugin.getDataFolder().toPath().resolve("evadeac-cases.yml");}
+    private void saveCases(boolean async) {
+        if(!book.dirty) return;
+        String text=book.toYaml();
+        Runnable w=()->{ try { java.nio.file.Files.writeString(casesFile(),text); } catch(Exception ex) { getLogger().warning("Couldn't save evadeac-cases.yml: "+ex.getMessage()); } };
+        if(async) getServer().getScheduler().runTaskAsynchronously(plugin,w); else w.run();
+    }
+    public void onDisable() {menu.closeAll(); saveCases(false);}
     private static long ms() {return System.nanoTime()/1000000;}
     private static Engine.Box box(Player p) {
         BoundingBox b=p.getBoundingBox();

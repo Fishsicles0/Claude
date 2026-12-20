@@ -1,8 +1,21 @@
 # EvadeAC 1.0.0
 
-## NEW: EvadeAC 1.8.2 (second audit pass; replaces 1.8.1 / 1.8.0)
+## NEW: EvadeAC 1.8.3 (everything left on the audit list; replaces 1.8.2 / 1.8.1 / 1.8.0)
 
-**EvadeAC-1.8.2.jar** replaces 1.8.1 or 1.8.0. Install ONLY this jar. No config change of its own (from 1.8.0 it still upgrades once to config-rev 9, see 1.8.1). Live stays alert-only.
+**EvadeAC-1.8.3.jar**: install ONLY this jar. Config upgrades once to config-rev 10 (also does rev 9 if coming from 1.8.0). Freezes and cancels untouched: live stays alert-only.
+
+- **New check: Hover** (alert only, no freeze, no cancel, skipped for Bedrock): hanging perfectly still in mid-air for 2 s while the client keeps sending. Paper's move events never showed this, so Fly couldn't see it. Skips water, ladders, webs, scaffolding, boats/entities, freezes, pearls/teleports (5 s), joins and world changes (8 s), lag. Tested: hover bot caught, 40 fair bots 0 alerts. (With allow-flight=false, vanilla also kicks after 4 s.)
+- **Chest Steal:** shift-dragging across neighbouring slots (Mouse Tweaks style) only counts under 12 ms per slot (`checks.cheststeal.drag-gap-ms`); jumps across the chest still use 35 ms.
+- **Auto Pot:** only counts when the whole swap-in .. swap-back took at most 220 ms (`checks.autopot.max-total-ms`), so fast hand potters don't trip it.
+- **Fast Use switched off:** the 1.21 server times eating, drinking and bows itself, so the cheat can't work and the check could only misread lag.
+- **Grim/Matrix bridge:** their violation level is capped at 50.
+- **/evadeac review verdicts are saved** (plugins/EvadeAC/evadeac-cases.yml) and survive restarts.
+
+Compatibility run (Paper 1.21.11): ViaVersion/ViaBackwards 5.13.2, ViaRewind 4.2.1, Geyser 2.12.2 + Floodgate, LuckPerms 5.5.95, LibertyBans 1.2.0, PlaceholderAPI 2.12.3, OldCombatMechanics 2.8.1, CoreProtect CE 25.0, packetevents 2.15.1, EvadeHCF 1.71.0: everything loads, Staff HQ hooks LibertyBans + LuckPerms + PAPI + CoreProtect, placeholders answer. 40 fair bots (27 on 1.21.11, 13 on 1.8.9) fighting for 2 min: 0 EvadeAC alerts; server 16.8 ms per tick with EvadeAC vs 16.5 ms without (about 0.3 ms). Ghost: fair turn-round fighter 0 alerts, kill aura caught.
+
+## EvadeAC 1.8.2 (second audit pass)
+
+(Superseded by 1.8.3.) No config change of its own (from 1.8.0 it still upgrades once to config-rev 9, see 1.8.1). Live stays alert-only.
 
 - **Scoreboard/TAB placeholders** (`%evadeac_staff_online%` etc.) were worked out on TAB's own thread while the main thread changed the same list, which can throw errors, and re-scanned 1,000 actions on every request. Now worked out once a second on the main thread.
 - **Matrix bridge** gave the alert to the first online player whose name appeared anywhere in the line (a Matrix line that also names a victim could land on the victim; a player called e.g. "Speed" or "Matrix" got matched by the word). Now the first name in the line wins, and alert words are never taken as names.

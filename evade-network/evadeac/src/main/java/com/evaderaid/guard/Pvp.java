@@ -108,7 +108,10 @@ final class Pvp implements Listener {
         PData d = g.data(e.getPlayer());
         if (d == null) return;
         long now = System.currentTimeMillis();
-        if (d.potAt != 0 && now - d.potAt <= c("autopot").getLong("step-ms", 110)) d.potSwapBack = true;
+        if (d.potAt != 0 && now - d.potAt <= c("autopot").getLong("step-ms", 110)) {
+            d.potSwapBack = true;
+            d.potSwapBackAt = now;
+        }
         d.slotAt = now;
     }
 
@@ -123,6 +126,7 @@ final class Pvp implements Listener {
         long step = c("autopot").getLong("step-ms", 110);
         d.potAt = now;
         d.potSwapIn = now - d.slotAt <= step;
+        d.potSwapInAt = d.slotAt;
         float pitch = p.getLocation().getPitch();
         d.potSnapDown = pitch >= 60 && d.potPrevPitch < 25;
         d.potSnapBack = false;
@@ -150,6 +154,10 @@ final class Pvp implements Listener {
             d.potAt = 0;
             if (c("autopot").getBoolean("log", false)) g.getLogger().info("[autopot] " + p.getName() + " score " + score + " " + how);
             if (score < c("autopot").getInt("steps", 4) || g.skip(p, d, "autopot")) continue;
+            // 1.8.3: fast HCF pot spammers can make each step inside a tick now and then; Auto Pot does the whole
+            // swap-in .. swap-back in about two ticks every time. Only count it when the whole thing was that quick.
+            long total = d.potSwapBackAt - d.potSwapInAt;
+            if (d.potSwapIn && d.potSwapBack && total > c("autopot").getLong("max-total-ms", 220)) continue;
             int b = d.buffer("autopot", now);
             if (b >= c("autopot").getInt("buffer", 2))
                 g.alerts.flag(d, "autopot", "threw a splash potion with " + how.substring(0, how.length() - 2)

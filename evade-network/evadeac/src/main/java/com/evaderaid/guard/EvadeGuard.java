@@ -62,7 +62,9 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
             "step", "jesus", "phase", "noslow", "invalidsprint", "fastuse", "blockreach", "autoblock", "badpackets",
             "aimsnap", "fastladder", "aiaura", "aitrigger", "aiassist",
             // 1.8.0 protocol rules (ideas from Grim, Hawk, Arctic, TruthfulAC; our own code)
-            "noswing", "aimdup", "aimwrap", "blockaim", "aimgrid");
+            "noswing", "aimdup", "aimwrap", "blockaim", "aimgrid",
+            // 1.8.3
+            "hover");
 
     static final java.util.Set<String> LAG_SENSITIVE = java.util.Set.of("reach", "aim", "hitbox", "wallhit", "multiaura", "criticals",
             "velocity", "kbverify", "triggerbot", "aimassist", "clicks", "jumpreset", "wtap", "keepsprint", "autopot", "blockreach",
@@ -199,6 +201,7 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
         upgradeConfig170();
         upgradeConfig180();
         upgradeConfig181();
+        upgradeConfig183();
         saveConfig();
         configChanged();
         alerts = new Alerts(this);
@@ -244,7 +247,8 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
         wave = YamlConfiguration.loadConfiguration(waveFile);
         for (Player p : Bukkit.getOnlinePlayers()) add(p);
         Bukkit.getScheduler().runTaskTimer(this, this::tick, 1L, 1L);
-        Bukkit.getScheduler().runTaskTimer(this, alerts::decay, 400L, 400L); // 1.6.0: every 20 s, a third of the per-minute decay
+        Bukkit.getScheduler().runTaskTimer(this, alerts::decay, 400L, 400L);
+        Bukkit.getScheduler().runTaskTimer(this, checks::stillHoverTick, 40L, 1L); // 1.8.3 // 1.6.0: every 20 s, a third of the per-minute decay
         hooks();
         var cmd = getCommand("guard");
         if (cmd != null) {
@@ -599,12 +603,32 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
         getLogger().info("Config moved to 1.8.1: jxmp's allowed Auto Clicker is exempt from the AI trigger-bot check; ghost parking on.");
     }
 
+    /**
+     * 1.8.3: the new Hover check (still in mid-air) ships alert-only: no freeze, no cancel, skipped for Bedrock.
+     * Fast Use is switched off: on 1.21 the server itself times eating, drinking and bows, so it can't catch anything.
+     */
+    private void upgradeConfig183() {
+        var c = getConfig();
+        if (c.getInt("config-rev", 0) >= 10) return;
+        java.util.List<String> ex = new java.util.ArrayList<>(c.getStringList("freeze.except"));
+        if (!ex.contains("hover")) ex.add("hover");
+        c.set("freeze.except", ex);
+        java.util.List<String> sk = new java.util.ArrayList<>(c.getStringList("bedrock.skip"));
+        if (!sk.contains("hover")) sk.add("hover");
+        c.set("bedrock.skip", sk);
+        if (!c.contains("checks.hover.cancel")) c.set("checks.hover.cancel", false);
+        if (!c.contains("checks.hover.alert-vl")) c.set("checks.hover.alert-vl", 2);
+        c.set("checks.fastuse.enabled", false);
+        c.set("config-rev", 10);
+        getLogger().info("Config moved to 1.8.3: Hover check (alert only); Fast Use off (the server already times eating and bows).");
+    }
+
     static final List<String> BEDROCK_SKIP = List.of("speed", "fly", "groundspoof", "velocity", "clicks", "timer",
             "aim", "hitbox", "ghost", "triggerbot", "aimassist", "criticals", "keepsprint", "omnisprint", "kbverify",
             "jumpreset", "wtap", "autopot", "autototem", "inventorymove", "cheststeal", "noclose", "scaffold",
             "fastbreak", "placewhiledig", "webspeed", "fakelag", "clientspoof", "misscooldown", "killaura", "superkb",
             "step", "jesus", "phase", "noslow", "invalidsprint", "fastuse", "autoblock", "aiaura", "aitrigger", "aiassist",
-            "noswing", "aimdup", "aimwrap", "blockaim", "aimgrid");
+            "noswing", "aimdup", "aimwrap", "blockaim", "aimgrid", "hover");
 
     /** True if this check should not run for this player right now. */
     boolean skip(Player p, PData d, String check) {

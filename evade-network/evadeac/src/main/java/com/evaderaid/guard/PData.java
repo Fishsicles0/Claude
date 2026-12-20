@@ -144,6 +144,12 @@ final class PData {
     final Map<Long, Long> digStart = new HashMap<>(); // block key -> time started
     long lastStealAt;
     int stealStreak;
+    // 1.8.3 still-hover (fly): server ticks the player hung motionless in the air
+    int stillAir;
+    double stillX, stillY, stillZ;
+
+    int lastStealSlot = -100; // 1.8.3: shift-drag across neighbouring slots
+
 
     // ---------------------------------------------------------------- 1.1.0 (network thread unless noted)
     // knockback, timed with a ping right after the velocity packet
@@ -224,6 +230,8 @@ final class PData {
     boolean wArm, wStopArm;
     final ArrayDeque<Integer> wSamples = new ArrayDeque<>();
     long potAt, slotAt;
+    long potSwapInAt, potSwapBackAt; // 1.8.3: whole swap-in to swap-back time
+
     float potPrevPitch;
     boolean potSwapIn, potSwapBack, potSnapDown, potSnapBack;
     volatile long pProvenUntil;

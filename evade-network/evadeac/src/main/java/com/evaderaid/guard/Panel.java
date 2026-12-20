@@ -100,7 +100,8 @@ final class Panel implements Listener {
             new Info("aimdup", "Watchers", Material.PAPER, "Look packets that don't change the look (rotation spoofing)"),
             new Info("aimwrap", "Watchers", Material.COMPASS, "Yaw jumping a full turn in one tick (yaw reset by a cheat)"),
             new Info("blockaim", "World", Material.SCAFFOLDING, "Placing or breaking a block they weren't looking at (scaffold, ghost hand)"),
-            new Info("aimgrid", "Combat", Material.SPYGLASS, "Aim leaves the mouse's sensitivity steps only in fights (aim assist)"));
+            new Info("aimgrid", "Combat", Material.SPYGLASS, "Aim leaves the mouse's sensitivity steps only in fights (aim assist)"),
+            new Info("hover", "Movement", Material.PHANTOM_MEMBRANE, "Hangs perfectly still in mid-air (fly hover)"));
 
     private static Info info(String id) {
         for (Info i : INFO) if (i.id().equals(id)) return i;
