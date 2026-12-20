@@ -210,3 +210,13 @@ body.lb-open{overflow:hidden}
 .beta-l .bsep{width:4px;height:4px;background:#e11d2e;transform:rotate(45deg)}
 .nav a[hidden]{display:none!important}
 @media (max-height:800px){.stage .cue{display:none}}
+
+/* Dec 20: vote band inside How to join */
+.vote-band{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px 28px;margin-top:16px;padding:20px 22px;background:linear-gradient(100deg,rgba(225,29,46,.16),rgba(11,7,8,.55) 55%);border:1px solid rgba(225,29,46,.5);scroll-margin-top:90px}
+.vote-k{margin:0 0 4px;font:800 11px/1 var(--f);letter-spacing:.18em;text-transform:uppercase;color:#ff6a77}
+.vote-tx h3{margin:0 0 6px;font:italic 900 22px/1.1 var(--f);text-transform:uppercase;color:#fff}.vote-tx h3 .dot{color:#e11d2e}
+.vote-tx p:last-child{margin:0;max-width:440px;font-size:14px;line-height:1.5;color:var(--mut)}
+.vote-b{display:flex;flex-wrap:wrap;gap:10px}
+.vote-l{display:inline-flex;align-items:center;gap:10px;padding:12px 18px;font:800 12px/1 var(--f);letter-spacing:.1em;text-transform:uppercase;color:#fff;background:linear-gradient(135deg,#e11d2e,#8f0b18);transform:skewX(-12deg);transition:transform .2s,background .2s}
+.vote-l>*{transform:skewX(12deg)}.vote-l .ic{width:14px;height:14px}.vote-l:hover{background:linear-gradient(135deg,#f0283a,#a40d1c);transform:skewX(-12deg) translateY(-2px)}
+@media (max-width:560px){.vote-b{width:100%}.vote-l{flex:1;justify-content:center}}
