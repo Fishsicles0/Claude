@@ -147,3 +147,8 @@
 @media (max-width:599.98px){.store .c-tx p:last-child{max-width:none}}
 /* same page width and side margins as the home page (the store had double side padding on phones) */
 .home.store .wrap{max-width:none;padding-inline:0}
+
+/* Dec 20 (website audit): store status above the catalogue */
+.st-status{display:flex;align-items:flex-start;gap:12px;max-width:640px;margin:18px 0 0;padding:14px 18px;font-size:14px;line-height:1.5;color:#e8dfe0;background:rgba(225,29,46,.08);border:1px solid rgba(225,29,46,.4);border-left:3px solid #e11d2e}
+.st-status i{flex:none;width:8px;height:8px;margin-top:6px;border-radius:50%;background:#ffb02e;box-shadow:0 0 8px #ffb02e}
+.st-status b{color:#fff}

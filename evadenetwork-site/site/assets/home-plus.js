@@ -8,14 +8,20 @@ const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const slides=$$('.slide'), now=$('.now-n'), bars=$$('.now-bars i'), stage=$('.stage');
 const SLIDE=7000;
 if(slides.length>1&&!reduce){
-  let i=0,timer=null,vis=true;
-  const load=s=>{if(s.dataset.src){s.srcset=s.dataset.srcset;s.src=s.dataset.src;delete s.dataset.src;delete s.dataset.srcset}};
+  let i=0,timer=null,vis=true,paused=false;
+  const tall=matchMedia('(max-aspect-ratio: 3/4)').matches;
+  const load=s=>{if(s.dataset.src){if(tall&&s.dataset.p){s.src=s.dataset.p}else{s.srcset=s.dataset.srcset;s.src=s.dataset.src}delete s.dataset.src;delete s.dataset.srcset}};
   const mark=()=>bars.forEach((b,k)=>{b.classList.toggle('done',k<i);b.classList.remove('on');if(k===i){void b.offsetWidth;b.classList.add('on')}});
   const show=n=>{const prev=slides[i];i=(n+slides.length)%slides.length;const next=slides[i];load(slides[(i+1)%slides.length]);
     const go=()=>{prev.classList.remove('on');prev.classList.add('off');next.classList.remove('off');void next.offsetWidth;next.classList.add('on');
       if(now){now.classList.add('swap');setTimeout(()=>{now.textContent=next.dataset.name||'';now.classList.remove('swap')},450)}mark()};
     next.complete&&next.naturalWidth?go():next.addEventListener('load',go,{once:true})};
-  const tick=()=>{clearTimeout(timer);timer=setTimeout(()=>{if(vis&&!document.hidden)show(i+1);tick()},SLIDE)};
+  const tick=()=>{clearTimeout(timer);timer=setTimeout(()=>{if(vis&&!paused&&!document.hidden)show(i+1);tick()},SLIDE)};
+  // Pause / play control for the rotating photos (WCAG 2.2.2), kept in the corner opposite "Now showing".
+  const pp=document.createElement('button');pp.type='button';pp.className='slide-pp';pp.setAttribute('aria-label','Pause the background slideshow');pp.setAttribute('aria-pressed','false');
+  pp.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path class="pp-pause" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/><path class="pp-play" d="M8 5l11 7-11 7z"/></svg>';
+  pp.addEventListener('click',()=>{paused=!paused;stage.classList.toggle('paused',paused);pp.setAttribute('aria-pressed',String(paused));pp.setAttribute('aria-label',paused?'Play the background slideshow':'Pause the background slideshow');if(!paused){mark();tick()}});
+  stage&&stage.append(pp);
   document.documentElement.style.setProperty('--slide',SLIDE+'ms');
   // start once the page is idle, so the first photo and the intro get the bandwidth
   const start=()=>{load(slides[1]);mark();tick()};
@@ -94,7 +100,8 @@ if(live)fetch('/api/status').then(r=>r.json()).then(d=>{if(!d||!d.online)return;
 const imgs=[...band.querySelectorAll('.reel-imgs .trailer-art')],cap=band.querySelector('.reel-n'),tc=band.querySelector('[data-tc]');
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let vis=false,i=0,t0=0,acc=0,raf=0,timer=0;
-const load=s=>{if(s&&s.dataset.src){s.srcset=s.dataset.srcset;s.src=s.dataset.src;delete s.dataset.src;delete s.dataset.srcset}};
+const tallT=matchMedia('(max-width: 600px) and (orientation: portrait)').matches;
+const load=s=>{if(s&&s.dataset.src){if(tallT&&s.dataset.p){s.src=s.dataset.p}else{s.srcset=s.dataset.srcset;s.src=s.dataset.src}delete s.dataset.src;delete s.dataset.srcset}};
 const next=()=>{const a=imgs[i];i=(i+1)%imgs.length;const b=imgs[i];load(imgs[(i+1)%imgs.length]);
   const go=()=>{a.classList.remove('on');void b.offsetWidth;b.classList.add('on');if(cap){cap.classList.add('swap');setTimeout(()=>{cap.textContent=b.dataset.name;cap.classList.remove('swap')},400)}};
   b.complete&&b.naturalWidth?go():b.addEventListener('load',go,{once:true})};
@@ -104,4 +111,19 @@ const tick=t=>{if(!vis)return;const ms=acc+(t-t0);const f=Math.floor(ms/1000*24)
 const start=()=>{if(vis)return;vis=true;t0=performance.now();raf=requestAnimationFrame(tick);if(!reduce&&imgs.length>1){load(imgs[1]);clearInterval(timer);timer=setInterval(next,5500)}};
 const stop=()=>{if(!vis)return;vis=false;acc+=performance.now()-t0;cancelAnimationFrame(raf);clearInterval(timer)};
 if('IntersectionObserver' in window)new IntersectionObserver(e=>e[0].isIntersecting?start():stop(),{threshold:.2}).observe(band);
+
+})();
+/* ---------- Dec 20 (website audit): hero copy button first, and empty sections merged into one ---------- */
+(()=>{const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const addr=$('.stage .addr'),btns=$('.stage .btns');if(addr&&btns)btns.before(addr);
+const lists=['news','patchNotes','events'].map(k=>$(`[data-list=${k}]`));
+if(lists.every(l=>l&&l.querySelector('.card.empty'))){
+  const duo=$('.duo');if(duo)duo.hidden=true;
+  const nk=$('#news .kick');if(nk)nk.lastChild.textContent='News & events';
+  const e=$('#news .card.empty');if(e){$('.empty-t',e).textContent='Nothing posted yet';$('.empty-d',e).textContent='News, patch notes and event times go up here and in the Discord first. The public beta is open now, so jump in.'}
+  $$('a[href="#patch-notes"],a[href="#events"]').forEach(a=>{const li=a.closest('.panel-links li');if(li)li.hidden=true;else if(a.closest('.nav'))a.hidden=true;else a.setAttribute('href','#news')});
+  $$('.panel-links li:not([hidden]) .n').forEach((n,k)=>n.textContent=String(k+1).padStart(2,'0'));
+  if(/^#(events|patch-notes)$/.test(location.hash)){const n=$('#news');if(n)setTimeout(()=>n.scrollIntoView(),50)}
+  $$('main .kick .idx').filter(x=>!x.closest('[hidden]')).forEach((x,k)=>x.textContent=String(k+1).padStart(2,'0'));
+}
 })();

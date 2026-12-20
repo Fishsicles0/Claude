@@ -128,3 +128,10 @@
 /* Dec 19 audit: real HD in-game photo in colour (Nether KOTH) instead of the old grey render */
 .vc-bg{background:radial-gradient(60% 50% at 50% 18%,rgba(225,29,46,.18),transparent 70%),linear-gradient(180deg,rgba(11,7,8,.62),var(--bg) 80%),url(/media/photos/nether-2-koth-1920.webp) center 40%/cover no-repeat;filter:saturate(1.05)}
 @media (max-width:700px){.vc-bg{background:radial-gradient(80% 40% at 50% 12%,rgba(225,29,46,.18),transparent 70%),linear-gradient(180deg,rgba(11,7,8,.6),var(--bg) 72%),url(/media/photos/nether-2-koth-1280.webp) center top/cover no-repeat}}
+
+/* Dec 20 (website audit): privacy notice before the microphone prompt */
+.vc-priv{margin:12px 0 0;font-size:12.5px;line-height:1.5;color:#bfb0b3;max-width:340px}.vc-priv b{color:#fff}
+.vc-pv{max-width:640px;margin:14px auto 0;text-align:left;background:rgba(11,7,8,.55);border:1px solid rgba(255,255,255,.1)}
+.vc-pv summary{cursor:pointer;padding:12px 16px;font:800 11px var(--f);letter-spacing:.16em;text-transform:uppercase;color:#e8dfe0;list-style:none;display:flex;justify-content:space-between}
+.vc-pv summary::-webkit-details-marker{display:none}.vc-pv summary::after{content:"+";color:#e11d2e}.vc-pv[open] summary::after{content:"\2212"}
+.vc-pv ul{margin:0;padding:0 16px 14px 32px;font-size:13px;line-height:1.55;color:#bfb0b3}.vc-pv li{margin:5px 0}.vc-pv b{color:#fff}.vc-pv a{color:#fff;text-decoration:underline;text-decoration-color:#e11d2e}

@@ -15,7 +15,7 @@ if(reduce||!intro||seen){intro&&intro.remove();ready()}else{
     body.classList.remove('intro-on');body.classList.add('ready');
     logo.style.transition='opacity .35s ease';logo.style.opacity='0';
     setTimeout(()=>{logo.style.opacity='1';logo.closest('.logo-wrap').classList.add('landed');intro.classList.add('gone');setTimeout(()=>intro.remove(),1000)},850);
-  },2250);
+  },1500);
 }
 // Typing line behind the headline
 const lore=document.querySelector('.lore'),lt=lore&&lore.querySelector('.lt'),lines=lore?lore.dataset.lore.split('|'):[];
