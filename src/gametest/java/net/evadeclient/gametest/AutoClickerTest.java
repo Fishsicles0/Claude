@@ -56,6 +56,7 @@ public final class AutoClickerTest {
         inGame(ctx, sp);
         pvp(ctx, sp);
         combat(ctx, sp);
+        timedHit(ctx, sp);
     }
 
     // ------------------------------------------------------------------ the cap in settings
@@ -472,6 +473,127 @@ public final class AutoClickerTest {
         server.runCommand("kill @e[type=pig]");
         giveMainhand(sp, "minecraft:air");
         server.runCommand("gamemode survival @a");
+        server.runCommand("tp @a 0 -60 0 0 0");
+        ctx.waitTicks(10);
+    }
+
+    // ------------------------------------------------------------------ Timed Hit
+
+    /**
+     * Timed Hit: one normal hit every Hit Interval seconds with no button held, nothing faster than every 5 s, only on
+     * Evade Network / EvadeCraft / singleplayer, and off when a server switches the module off.
+     */
+    private static void timedHit(ClientGameTestContext ctx, TestSingleplayerContext sp) {
+        boolean[] hosts = {
+                AutoClicker.timedHitAllowedOn("play.evadenetwork.com"),
+                AutoClicker.timedHitAllowedOn("PLAY.EvadeNetwork.com:25565"),
+                AutoClicker.timedHitAllowedOn("play.evadeclient.com"),
+                AutoClicker.timedHitAllowedOn("104.193.178.28"),
+                AutoClicker.timedHitAllowedOn("play.evadecraft.com"),
+                AutoClicker.timedHitAllowedOn("evadecraft.com."),
+                !AutoClicker.timedHitAllowedOn("mc.hypixel.net"),
+                !AutoClicker.timedHitAllowedOn("evadecraft.com.evil.net"),
+                !AutoClicker.timedHitAllowedOn("notevadecraft.com"),
+                !AutoClicker.timedHitAllowedOn(""),
+                !AutoClicker.timedHitAllowedOn(null)};
+        boolean allHosts = true;
+        for (boolean h : hosts) allHosts &= h;
+        check(allHosts, "Timed Hit: allowed on Evade Network and EvadeCraft addresses only (" + java.util.Arrays.toString(hosts) + ")");
+
+        double[] interval = ctx.computeOnClient(c -> {
+            AutoClicker a = EvadeClient.modules.get(AutoClicker.class);
+            NumberSetting n = setting(a, "Hit Interval");
+            double def = n.get();
+            boolean off = ((BooleanSetting) setting(a, "Timed Hit")).get();
+            n.fromJson(new JsonPrimitive(0.1));
+            double loaded = n.get();
+            n.reset();
+            return new double[]{def, off ? 1 : 0, loaded};
+        });
+        check(interval[0] == 30 && interval[1] == 0 && interval[2] == AutoClicker.MIN_TIMED_S,
+                "Timed Hit: off by default, every 30 s by default, and a config saying 0.1 s loads as 5 s");
+
+        var server = sp.getServer();
+        server.runCommand("gamemode survival @a");
+        server.runCommand("kill @e[type=pig]");
+        server.runCommand("tp @a 400 -60 400 0 30");
+        ctx.waitTicks(30);
+        server.runCommand("fill 396 -61 396 404 -61 404 stone");
+        server.runCommand("fill 396 -60 396 404 -54 404 air");
+        server.runCommand("summon pig 400.5 -60 402.5 {NoAI:1b,Silent:1b,Rotation:[180f,0f],Health:10f,Attributes:[{id:\"minecraft:knockback_resistance\",base:1}]}");
+        giveMainhand(sp, "minecraft:air");
+        ctx.waitTicks(20);
+        aimAtPig(ctx);
+        boolean onPig = ctx.computeOnClient(c -> c.hitResult != null && c.hitResult.getType() == net.minecraft.world.phys.HitResult.Type.ENTITY);
+        check(onPig, "Timed Hit: the test aims at a pig");
+
+        // Hold Mouse with nothing held: only Timed Hit can click.
+        long[] start = new long[1];
+        ctx.runOnClient(c -> {
+            AutoClicker a = EvadeClient.modules.get(AutoClicker.class);
+            for (Setting<?> st : a.getSettings()) st.reset();
+            AutoClicker.ignoreFocusForTest(true);
+            ((BooleanSetting) setting(a, "Timed Hit")).set(true);
+            ((NumberSetting) setting(a, "Hit Interval")).set(5.0);
+            a.setEnabled(true);
+            a.resetCountsForTest();
+            ClickTracker.clear();
+            start[0] = net.minecraft.util.Util.getMillis();
+        });
+        ctx.waitTicks(230);
+        double[] hit = ctx.computeOnClient(c -> {
+            AutoClicker a = EvadeClient.modules.get(AutoClicker.class);
+            float hp = -1;
+            for (var e : c.level.entitiesForRendering())
+                if (e instanceof net.minecraft.world.entity.animal.pig.Pig pig) hp = pig.getHealth();
+            return new double[]{a.timedMadeForTest(), a.leftMadeForTest(), (net.minecraft.util.Util.getMillis() - start[0]) / 1000.0};
+        });
+        float serverHp = server.computeOnServer(s2 -> {
+            for (var e : s2.overworld().getAllEntities())
+                if (e instanceof net.minecraft.world.entity.animal.pig.Pig pig) return pig.getHealth();
+            return -1f;
+        });
+        int expected = (int) Math.floor(hit[2] / 5.0);
+        ctx.takeScreenshot("autoclicker-timed-hit");
+        check(hit[0] == hit[1] && hit[0] >= Math.max(1, expected - 1) && hit[0] <= expected,
+                "Timed Hit: one hit every 5 s with nothing held (" + (int) hit[0] + " hits in " + hit[2] + " s, " + (int) hit[1] + " clicks)");
+        check(serverHp >= 0 && serverHp < 10, "Timed Hit: the hits land on the mob (pig health " + serverHp + " of 10)");
+
+        // On a server it isn't for, it never hits.
+        ctx.runOnClient(c -> {
+            AutoClicker.serverForTest("mc.hypixel.net");
+            EvadeClient.modules.get(AutoClicker.class).resetCountsForTest();
+        });
+        ctx.waitTicks(140);
+        int other = ctx.computeOnClient(c -> EvadeClient.modules.get(AutoClicker.class).timedMadeForTest());
+        check(other == 0, "Timed Hit: never hits on another server (" + other + " in 7 s on hypixel)");
+        ctx.runOnClient(c -> {
+            AutoClicker.serverForTest("play.evadenetwork.com");
+            EvadeClient.modules.get(AutoClicker.class).resetCountsForTest();
+        });
+        ctx.waitTicks(120);
+        int network = ctx.computeOnClient(c -> EvadeClient.modules.get(AutoClicker.class).timedMadeForTest());
+        check(network == 1, "Timed Hit: hits on Evade Network (" + network + " in 6 s)");
+
+        // A server switching the module off stops it.
+        ctx.runOnClient(c -> {
+            ServerRules.set(Set.of("auto clicker"));
+            EvadeClient.modules.get(AutoClicker.class).resetCountsForTest();
+        });
+        ctx.waitTicks(120);
+        int ruled = ctx.computeOnClient(c -> EvadeClient.modules.get(AutoClicker.class).timedMadeForTest());
+        check(ruled == 0, "Timed Hit: off while the server's rules switch the Auto Clicker off (" + ruled + ")");
+
+        ctx.runOnClient(c -> {
+            ServerRules.clear();
+            AutoClicker.serverForTest(null);
+            AutoClicker a = EvadeClient.modules.get(AutoClicker.class);
+            for (Setting<?> st : a.getSettings()) st.reset();
+            a.setEnabled(false);
+            AutoClicker.ignoreFocusForTest(false);
+            ClickTracker.clear();
+        });
+        server.runCommand("kill @e[type=pig]");
         server.runCommand("tp @a 0 -60 0 0 0");
         ctx.waitTicks(10);
     }

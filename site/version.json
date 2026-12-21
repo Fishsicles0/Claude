@@ -1,12 +1,12 @@
 {
-  "version": "3.8.9",
+  "version": "3.8.10",
   "minecraft": "1.21.11",
   "loader": "Fabric",
   "file": "downloads/evade-client-latest.jar",
-  "size": "15676 KB",
-  "sha256": "3aae99ff5ba1491ca269f6b6c94f0114df3727911dcc8942b1fdc9b0224a4325",
+  "size": "15677 KB",
+  "sha256": "6256d899abfdb8aaacb5a3f50ca60e22681537f8e7e1bf09b2c978be12d027ad",
   "versions": {
-    "26.3": { "version": "3.8.9", "file": "downloads/evade-client-26.3-latest.jar", "size": "15693 KB", "sha256": "3ac71c3db6aa419f498e4673d316fd1c024fa1823795db2c741efd9a91b92e93" }
+    "26.3": { "version": "3.8.10", "file": "downloads/evade-client-26.3-latest.jar", "size": "15695 KB", "sha256": "ff6e0bd0170181b2ca332e46cbbe704a6b7eb4389c3d40609c5188f9b1c58092" }
   },
   "installer": {
     "version": "2.16.1",
@@ -24,5 +24,5 @@
     "evade": { "file": "downloads/EvadeShaders.zip", "version": "2.1", "size": "54 KB", "sha256": "d70ba3647053dceeb6665c7569920c5abd7988a65e6cdcf4b7de1924a061bd6a" }
   },
   "testedMods": {"1.21.11": {"badoptimizations": "2.4.1", "cloth-config": "21.11.153+fabric", "entityculling": "1.12.2", "fast-ip-ping": "v1.0.12-mc1.21.11-fabric", "fastquit": "3.1.3+mc1.21.11", "ferrite-core": "8.2.0-fabric", "immediatelyfast": "1.14.3+1.21.11-fabric", "iris": "1.10.8+1.21.11-fabric", "krypton": "0.2.10", "lithium": "mc1.21.11-0.21.4-fabric", "moreculling": "1.6.2", "simple-voice-chat": "fabric-1.21.11-2.6.22", "sodium": "mc1.21.11-0.8.14-fabric", "sodium-extra": "mc1.21.11-0.9.5+fabric"}, "26.3": {"badoptimizations": "3.0.1", "cloth-config": "26.3.161+fabric", "entityculling": "1.12.2", "fast-ip-ping": "v1.0.12-mc26.3", "fastquit": "3.1.5+mc26.2", "ferrite-core": "9.0.0-fabric", "immediatelyfast": "1.17.1+26.3-fabric", "iris": "1.12.3+26.3-fabric", "krypton": "0.3.2", "lithium": "mc26.3-0.26.6-fabric", "moreculling": "1.9.2", "simple-voice-chat": "fabric-2.6.27+26.3", "sodium": "mc26.3-0.9.3-fabric", "sodium-extra": "mc26.3-0.9.6+fabric"}},
-  "date": "2026-12-17"
+  "date": "2026-12-21"
 }

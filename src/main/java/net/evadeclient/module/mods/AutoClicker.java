@@ -57,10 +57,20 @@ import java.util.Locale;
  * rolling one-second window refuses any click that would make more than 12 presses of that button (your own clicks
  * included) within the last second. A server can switch the mod off ({@code evade:rules}) or lower the CPS further
  * through the Evade Server API, like any other mod.
+ *
+ * <p>Timed Hit (off by default) is for standing AFK at a grinder: once every Hit Interval seconds (30 by default) it
+ * presses attack once, with no button held, exactly like one real click, so whatever you face (a mob in a grinder)
+ * gets one normal hit. It is never randomised and never faster than once every {@link #MIN_TIMED_S} seconds, and the
+ * 12 CPS cap still counts it. It only works on Evade Network and EvadeCraft (the two servers where the owner has
+ * been told AFK hits are allowed) and in singleplayer; anywhere else it stays off. It keeps going while the game
+ * window is in the background, as long as no menu is open (turn off Pause On Lost Focus with F3 + P to AFK
+ * alt-tabbed). A server's Evade Server API rules switch it off with the rest of the module.
  */
 public class AutoClicker extends TextHudModule {
     /** The hard cap: never more than this many presses of a button in any one second. */
     public static final int MAX_CPS = 12;
+    /** Timed Hit: the shortest gap between two timed hits, in seconds. */
+    public static final int MIN_TIMED_S = 5;
     /** The rolling window the cap is counted over. */
     static final long WINDOW_MS = 1000;
 
@@ -101,6 +111,12 @@ public class AutoClicker extends TextHudModule {
     private final BooleanSetting announce = add(new BooleanSetting("Show Toggle Message", true).group("Activation")
             .describe("Show a message when the Toggle Key starts or stops clicking."));
 
+    // ---- Timed Hit (AFK grinders)
+    private final BooleanSetting timedHit = add(new BooleanSetting("Timed Hit", false).group("Timed Hit")
+            .describe("Hit once every Hit Interval seconds with no button held, for standing AFK at a mob grinder. Only works on Evade Network, EvadeCraft and in singleplayer."));
+    private final NumberSetting timedInterval = add(new NumberSetting("Hit Interval", 30, MIN_TIMED_S, 300, 1).group("Timed Hit").dependsOn(timedHit)
+            .describe("Seconds between timed hits, 5 to 300. Every gap is the same; nothing is randomised."));
+
     // ---- Status line
     private final ModeSetting status = add(new ModeSetting("Show Status", "While Clicking", "While Clicking", "While Ready", "Off").group("Status")
             .describe("A line on screen showing your live clicks per second (and charge in Cooldown mode). While Ready also shows it when Toggle Key is on but you aren't clicking yet."));
@@ -123,6 +139,13 @@ public class AutoClicker extends TextHudModule {
     private static boolean ignoreFocusForTest;
     /** Tests: clicks this module has made since it was last reset. */
     private int leftMade, rightMade;
+    /** Timed Hit: when the next hit is due (game clock, ns; MIN_VALUE = start the wait now), and hits made (tests). */
+    private long nextTimedHit = Long.MIN_VALUE;
+    private int timedMade;
+    /** Timed Hit: whether it is waiting for its next hit right now (for the status line), and whether the server refused it. */
+    private boolean timedActive, timedWarned;
+    /** Tests: pretend to be connected to this address (null = use the real connection). */
+    private static String serverForTest;
 
     /**
      * The one Minecraft account the Auto Clicker exists for: jxmp (John, Evade's owner). For every other account the
@@ -164,6 +187,9 @@ public class AutoClicker extends TextHudModule {
         rightClicking = false;
         aimedBlock = null;
         aimedTicks = 0;
+        nextTimedHit = Long.MIN_VALUE;
+        timedActive = false;
+        timedWarned = false;
     }
 
     /** The Toggle Key is also polled every frame, so a tap shorter than a tick still counts. */
@@ -199,6 +225,7 @@ public class AutoClicker extends TextHudModule {
     private void tickInput() {
         LocalPlayer p = mc.player;
         if (activation.is(TOGGLE_KEY)) pollToggleKey();
+        tickTimedHit(p);
         if (p == null || mc.gameMode == null || !canClickNow() || p.isSpectator() || !p.isAlive()) {
             // Paused: a click is never saved up to fire later, and a held button starts over when the pause ends.
             leftPacer.reset();
@@ -338,6 +365,76 @@ public class AutoClicker extends TextHudModule {
         if (isLeft) leftMade++; else rightMade++;
     }
 
+    // ------------------------------------------------------------------ Timed Hit
+
+    /**
+     * Timed Hit: one attack press every Hit Interval seconds while the module is on, with no button needed. Waits (and
+     * starts the gap over) while a menu is open, while dead or in spectator, and on servers it isn't for.
+     */
+    private void tickTimedHit(LocalPlayer p) {
+        boolean inWorld = p != null && mc.gameMode != null && mc.screen == null && mc.getOverlay() == null
+                && !p.isSpectator() && p.isAlive();
+        if (!timedHit.get() || !inWorld) {
+            nextTimedHit = Long.MIN_VALUE;
+            timedActive = false;
+            return;
+        }
+        if (!timedHitAllowedHere()) {
+            nextTimedHit = Long.MIN_VALUE;
+            timedActive = false;
+            if (!timedWarned) {
+                timedWarned = true;
+                Notifications.push(getName(), "Timed Hit only works on Evade Network, EvadeCraft and singleplayer", false);
+            }
+            return;
+        }
+        timedWarned = false;
+        timedActive = true;
+        long now = Util.getNanos();
+        long gap = timedIntervalNs(timedInterval.get());
+        if (nextTimedHit == Long.MIN_VALUE) {
+            nextTimedHit = now + gap;
+            return;
+        }
+        if (now < nextTimedHit) return;
+        // Eating or vanilla's miss lockout would swallow the press: wait for the next tick instead of losing the hit.
+        if (attackLocked(p) || !underCap(true)) return;
+        click(mc.options.keyAttack, true);
+        timedMade++;
+        nextTimedHit = now + gap; // a fixed gap from this hit: a late tick never makes two hits close together
+    }
+
+    /** The gap for {@code seconds}, never under {@link #MIN_TIMED_S} (NaN counts as the minimum). */
+    static long timedIntervalNs(double seconds) {
+        double s = Double.isNaN(seconds) ? MIN_TIMED_S : Math.max(MIN_TIMED_S, Math.min(300, seconds));
+        return Math.round(s * 1_000_000_000L);
+    }
+
+    /** Timed Hit works in singleplayer and on Evade Network and EvadeCraft only. */
+    private static boolean timedHitAllowedHere() {
+        if (serverForTest != null) return timedHitAllowedOn(serverForTest);
+        if (mc.isLocalServer()) return true;
+        var entry = mc.getCurrentServer();
+        return entry != null && timedHitAllowedOn(entry.ip);
+    }
+
+    /**
+     * Whether Timed Hit is allowed on a server address: Evade Network (evadenetwork.com, the old evadeclient.com
+     * address, or its IP) or EvadeCraft (evadecraft.com), with any subdomain or port.
+     */
+    public static boolean timedHitAllowedOn(String address) {
+        if (address == null) return false;
+        String host = address.trim().toLowerCase(Locale.ROOT);
+        if (host.startsWith("[")) return false;
+        int colon = host.indexOf(':');
+        if (colon >= 0) host = host.substring(0, colon);
+        while (host.endsWith(".")) host = host.substring(0, host.length() - 1);
+        if (host.equals("104.193.178.28")) return true;
+        for (String d : new String[]{"evadenetwork.com", "evadeclient.com", "evadecraft.com"})
+            if (host.equals(d) || host.endsWith("." + d)) return true;
+        return false;
+    }
+
     // ------------------------------------------------------------------ Clicker Key
 
     /** Rising edge of the Clicker Key made in game flips Toggle Key clicking on or off. */
@@ -393,6 +490,9 @@ public class AutoClicker extends TextHudModule {
             out.add(line);
         } else if (status.is("While Ready") && activation.is(TOGGLE_KEY) && toggledOn) {
             out.add("Auto Clicker: Ready");
+        } else if (timedActive && nextTimedHit != Long.MIN_VALUE) {
+            long left = Math.max(0, (nextTimedHit - Util.getNanos() + 999_999_999L) / 1_000_000_000L);
+            out.add("Auto Clicker: next hit in " + left + "s");
         }
         return out;
     }
@@ -421,7 +521,13 @@ public class AutoClicker extends TextHudModule {
     /** Test hook: clicks made since the last {@link #resetCountsForTest}. */
     public int leftMadeForTest() { return leftMade; }
     public int rightMadeForTest() { return rightMade; }
-    public void resetCountsForTest() { leftMade = 0; rightMade = 0; }
+    public void resetCountsForTest() { leftMade = 0; rightMade = 0; timedMade = 0; }
+
+    /** Test hook: timed hits made since the last {@link #resetCountsForTest}. */
+    public int timedMadeForTest() { return timedMade; }
+
+    /** Test hook: act as if connected to {@code address} (null = the real connection). */
+    public static void serverForTest(String address) { serverForTest = address; }
 
     // ------------------------------------------------------------------ pacing
 
