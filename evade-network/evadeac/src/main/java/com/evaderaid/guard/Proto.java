@@ -142,7 +142,7 @@ final class Proto {
             return;
         }
         if (t == PacketType.Play.Client.CLIENT_STATUS) {
-            if (new WrapperPlayClientClientStatus(e).getAction() == WrapperPlayClientClientStatus.Action.PERFORM_RESPAWN) reset(s);
+            if (new WrapperPlayClientClientStatus(e).getAction() == WrapperPlayClientClientStatus.Action.PERFORM_RESPAWN) { reset(s); d.respawnPacketAt = System.currentTimeMillis(); }
             return;
         }
         if (t == PacketType.Play.Client.PLAYER_BLOCK_PLACEMENT) {
@@ -198,6 +198,7 @@ final class Proto {
         } else if (t == PacketType.Play.Server.PLAYER_POSITION_AND_LOOK || t == PacketType.Play.Server.PLAYER_ROTATION) {
             s.sinceTeleport = 0;
             s.pendingBlock = null;
+            if (g.sight != null && t == PacketType.Play.Server.PLAYER_POSITION_AND_LOOK) { PData pd = g.dataAsync(id); if (pd != null) g.sight.teleported(pd); }
         } else reset(s);
     }
 
@@ -220,6 +221,7 @@ final class Proto {
             bad(d, "attacked themselves");
             return;
         }
+        if (g.sight != null) g.sight.attack(d, target);
         if (!d.versionKnown) return;
         // Either order counts (1.8 swings first, 1.9+ hits first; ViaRewind can move a 1.8 swing behind the hit),
         // as Grim does. Translated clients get one extra tick boundary for the swing to arrive.
@@ -228,6 +230,7 @@ final class Proto {
     }
 
     private void tickEnd(PData d, S s) {
+        if (g.sight != null) g.sight.clientTick(d);
         if (s.atkPending > 0 && --s.atkPending == 0)
             strike(d, "noswing", g.ci("checks.noswing.buffer", 3), 60_000, "hit without swinging their arm (the game swings with every hit)");
     }
@@ -259,6 +262,7 @@ final class Proto {
             s.z = l.getZ();
             s.hasPos = true;
         }
+        if (g.sight != null) g.sight.fly(d, pos, l.getX(), l.getY(), l.getZ(), rot, l.getYaw(), l.getPitch());
     }
 
     private void look(PData d, S s, float yaw, float pitch, boolean pos, boolean samePos) {

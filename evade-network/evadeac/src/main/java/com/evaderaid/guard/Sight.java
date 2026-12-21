@@ -1,0 +1,703 @@
+package com.evaderaid.guard;
+
+import com.github.retrooper.packetevents.PacketEvents;
+import com.github.retrooper.packetevents.event.PacketSendEvent;
+import com.github.retrooper.packetevents.protocol.entity.type.EntityTypes;
+import com.github.retrooper.packetevents.protocol.packettype.PacketType;
+import com.github.retrooper.packetevents.protocol.player.User;
+import com.github.retrooper.packetevents.protocol.teleport.RelativeFlag;
+import com.github.retrooper.packetevents.wrapper.play.server.*;
+import org.bukkit.Bukkit;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.attribute.AttributeInstance;
+import org.bukkit.entity.Player;
+import org.bukkit.scheduler.BukkitTask;
+
+import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
+
+/**
+ * 1.9.0: what each player's own screen shows (the "client view").
+ * <p>
+ * Every position the server sends a player about another player is kept, and a ping goes out once per tick after
+ * those packets. When the ping comes back we know the client had them, and from then on we step the same 3-tick
+ * smoothing the game uses, so we know where the enemy was drawn on that player's screen, tick by tick.
+ * Packets still on their way (sent, not answered yet) count as possible too, one smoothing step in. The idea is the
+ * one Grim, CultAC, Shard and Artemis use for reach; this is our own code.
+ * <p>
+ * Used for:
+ * <ul>
+ *   <li><b>reach</b>: distance from the eye to the nearest place the enemy could have been drawn. Vanilla allows
+ *   3.0 blocks, so the limit can be 3.0 plus a few hundredths instead of the old ping guesswork.</li>
+ *   <li><b>hitbox</b>: the look at the hit has to cross one of those boxes.</li>
+ *   <li><b>aimtrack</b>: aim that reacts to the enemy's sudden moves with no human delay (aim assist, aim bots).</li>
+ * </ul>
+ * Everything runs on the player's own network thread, apart from the once-a-tick ping on the main thread.
+ */
+final class Sight {
+    private final EvadeGuard g;
+    private final Map<UUID, V> views = new ConcurrentHashMap<>();
+    private final Map<Integer, UUID> playerIds = new ConcurrentHashMap<>(); // entity id -> player, for every online player
+    private BukkitTask task;
+
+    Sight(EvadeGuard g) {
+        this.g = g;
+    }
+
+    void start() {
+        task = Bukkit.getScheduler().runTaskTimer(g, this::tick, 1L, 1L);
+        for (Player p : Bukkit.getOnlinePlayers()) playerIds.put(p.getEntityId(), p.getUniqueId());
+    }
+
+    void stop() {
+        if (task != null) task.cancel();
+        views.clear();
+    }
+
+    void join(Player p) {
+        playerIds.put(p.getEntityId(), p.getUniqueId());
+    }
+
+    void quit(Player p) {
+        playerIds.remove(p.getEntityId());
+        views.remove(p.getUniqueId());
+    }
+
+    boolean on() {
+        return g.cb("sight.enabled", true);
+    }
+
+    // ================================================================ state
+
+    /** One enemy as one viewer sees it. */
+    static final class E {
+        double sx, sy, sz;          // newest position the server sent (relative moves add up on this)
+        boolean known;
+        final ArrayDeque<double[]> sent = new ArrayDeque<>(); // x, y, z, ping id (-1 = no ping after it yet)
+        double tx, ty, tz;          // smoothing target the client has
+        double rx, ry, rz;          // where it is drawn after the last client tick
+        int steps;
+        final double[][] hist = new double[6][3]; // drawn position after each of the last client ticks
+        int histN;
+        boolean confirmedOnce;
+        long changedAt;             // wall ms of the last target change the client took
+    }
+
+    /** One viewer. */
+    static final class V {
+        User user;
+        final Map<Integer, E> ents = new HashMap<>();
+        final Set<Integer> myPings = ConcurrentHashMap.newKeySet();
+        volatile boolean dirty;
+        long ticks;
+        // own positions from movement packets (eye = feet + height)
+        double px, py, pz, ppx, ppy, ppz;
+        boolean hasPos;
+        float yaw, pitch, pyaw, ppitch;
+        boolean hasRot;
+        // pending exact hitbox judgement: target id, set at the attack, judged on the next rotation
+        int hbTarget = -1;
+        double[][] hbBoxes;
+        double[][] hbEyes;
+        float hbYaw, hbPitch, hbYaw1, hbPitch1;
+        int hbStage;
+        double hbMin;
+        boolean hbLegacy, hbLoose;
+        // aim tracking (aimtrack)
+        int fightTarget = -1;
+        long fightUntil;
+        double lastTheta = Double.NaN;
+        final double[] alpha = new double[32]; // enemy angular speed on screen per tick, ring
+        final double[] beta = new double[32];  // own yaw turn per tick, ring
+        final boolean[] ok = new boolean[32];
+        int ringN;
+        // least squares sums for the delay regression
+        final double[][] xtx = new double[K][K];
+        final double[] xty = new double[K];
+        double yy;
+        int samples;
+        long lastHitTick = -100;
+        final ArrayDeque<Long> trackViol = new ArrayDeque<>();
+        final ArrayDeque<Long> reachViol = new ArrayDeque<>();
+        final ArrayDeque<Long> hbViol = new ArrayDeque<>();
+        double lastScore;
+    }
+
+    V v(PData d) {
+        return views.computeIfAbsent(d.id, k -> new V());
+    }
+
+    V view(UUID id) {
+        return views.get(id);
+    }
+
+    // ================================================================ outgoing packets (viewer's network thread)
+
+    void send(PacketSendEvent e) {
+        if (!on()) return;
+        var t = e.getPacketType();
+        User u = e.getUser();
+        if (u == null || u.getUUID() == null) return;
+        if (t == PacketType.Play.Server.PING) {
+            V v = views.get(u.getUUID());
+            if (v == null) return;
+            int id = new WrapperPlayServerPing(e).getId();
+            if (!v.myPings.contains(id)) return;
+            // every position sent before this ping is answered with it
+            synchronized (v) {
+                for (E en : v.ents.values()) for (double[] s : en.sent) if (s[3] < 0) s[3] = id;
+            }
+            return;
+        }
+        int ent;
+        double x, y, z;
+        boolean rel = false, spawn = false, destroy = false;
+        int[] destroyed = null;
+        if (t == PacketType.Play.Server.ENTITY_RELATIVE_MOVE) {
+            var w = new WrapperPlayServerEntityRelativeMove(e);
+            ent = w.getEntityId(); x = w.getDeltaX(); y = w.getDeltaY(); z = w.getDeltaZ(); rel = true;
+        } else if (t == PacketType.Play.Server.ENTITY_RELATIVE_MOVE_AND_ROTATION) {
+            var w = new WrapperPlayServerEntityRelativeMoveAndRotation(e);
+            ent = w.getEntityId(); x = w.getDeltaX(); y = w.getDeltaY(); z = w.getDeltaZ(); rel = true;
+        } else if (t == PacketType.Play.Server.ENTITY_TELEPORT) {
+            var w = new WrapperPlayServerEntityTeleport(e);
+            ent = w.getEntityId();
+            var p = w.getPosition();
+            RelativeFlag f = w.getRelativeFlags();
+            if (f != null && (f.has(RelativeFlag.X) || f.has(RelativeFlag.Y) || f.has(RelativeFlag.Z))) {
+                forget(u, ent); // rare relative teleport: don't guess, fall back to the old reach for this enemy
+                return;
+            }
+            x = p.getX(); y = p.getY(); z = p.getZ();
+        } else if (t == PacketType.Play.Server.ENTITY_POSITION_SYNC) {
+            var w = new WrapperPlayServerEntityPositionSync(e);
+            ent = w.getId();
+            var p = w.getValues().getPosition();
+            x = p.getX(); y = p.getY(); z = p.getZ();
+        } else if (t == PacketType.Play.Server.SPAWN_ENTITY) {
+            var w = new WrapperPlayServerSpawnEntity(e);
+            if (w.getEntityType() != EntityTypes.PLAYER) return;
+            ent = w.getEntityId();
+            var p = w.getPosition();
+            x = p.getX(); y = p.getY(); z = p.getZ(); spawn = true;
+        } else if (t == PacketType.Play.Server.SPAWN_PLAYER) {
+            var w = new WrapperPlayServerSpawnPlayer(e);
+            ent = w.getEntityId();
+            var p = w.getPosition();
+            x = p.getX(); y = p.getY(); z = p.getZ(); spawn = true;
+        } else if (t == PacketType.Play.Server.DESTROY_ENTITIES) {
+            destroyed = new WrapperPlayServerDestroyEntities(e).getEntityIds();
+            ent = 0; x = y = z = 0; destroy = true;
+        } else if (t == PacketType.Play.Server.RESPAWN || t == PacketType.Play.Server.JOIN_GAME) {
+            V v = views.get(u.getUUID());
+            if (v != null) synchronized (v) { v.ents.clear(); }
+            return;
+        } else return;
+
+        V v = views.computeIfAbsent(u.getUUID(), k -> new V());
+        v.user = u;
+        synchronized (v) {
+            if (destroy) {
+                for (int id : destroyed) v.ents.remove(id);
+                return;
+            }
+            if (!spawn && !playerIds.containsKey(ent) && !v.ents.containsKey(ent)) return; // only players
+            E en = v.ents.get(ent);
+            if (en == null) {
+                if (rel) return; // a move for something we never saw spawn
+                en = new E();
+                v.ents.put(ent, en);
+            }
+            if (rel) {
+                if (!en.known) return;
+                en.sx += x; en.sy += y; en.sz += z;
+            } else {
+                en.sx = x; en.sy = y; en.sz = z;
+            }
+            if (spawn || !en.known) {
+                // a spawn is placed at once, no smoothing; it still needs the ping to be on screen
+                en.known = true;
+                en.rx = en.tx = x; en.ry = en.ty = y; en.rz = en.tz = z;
+                en.steps = 0;
+                en.histN = 0;
+                en.confirmedOnce = false;
+            }
+            en.sent.addLast(new double[]{en.sx, en.sy, en.sz, -1});
+            while (en.sent.size() > 40) en.sent.pollFirst(); // never answered: keep it bounded
+            v.dirty = true;
+        }
+    }
+
+    private void forget(User u, int ent) {
+        V v = views.get(u.getUUID());
+        if (v != null) synchronized (v) { v.ents.remove(ent); }
+    }
+
+    /** Main thread, once a tick: one ping after this tick's position packets, for every viewer that got some. */
+    private void tick() {
+        if (!on() || g.packetHook() == null) return;
+        for (V v : views.values()) {
+            if (!v.dirty || v.user == null) continue;
+            v.dirty = false;
+            int id = g.packetHook().nextSightPingId();
+            v.myPings.add(id);
+            if (v.myPings.size() > 400) v.myPings.clear(); // a client that stopped answering
+            try {
+                v.user.sendPacket(new WrapperPlayServerPing(id)); // not silent: our send listener batches on it
+            } catch (Throwable ignored) {
+            }
+        }
+    }
+
+    // ================================================================ incoming (viewer's network thread)
+
+    /** @return true if this was one of our pings */
+    boolean pong(PData d, int pid) {
+        V v = views.get(d.id);
+        if (v == null || !v.myPings.remove(pid)) return false;
+        synchronized (v) {
+            long now = System.currentTimeMillis();
+            for (E en : v.ents.values()) {
+                double[] last = null;
+                while (!en.sent.isEmpty() && en.sent.peekFirst()[3] == pid) last = en.sent.pollFirst();
+                // an answer for a later ping also covers older ones that we somehow missed
+                if (last == null) {
+                    Iterator<double[]> it = en.sent.iterator();
+                    while (it.hasNext()) {
+                        double[] s = it.next();
+                        if (s[3] >= 0 && s[3] != pid && older((int) s[3], pid)) { last = s; it.remove(); } else break;
+                    }
+                }
+                if (last == null) continue;
+                if (!en.confirmedOnce) {
+                    en.rx = last[0]; en.ry = last[1]; en.rz = last[2];
+                    en.histN = 0;
+                    en.confirmedOnce = true;
+                }
+                en.tx = last[0]; en.ty = last[1]; en.tz = last[2];
+                en.steps = 3;
+                en.changedAt = now;
+            }
+        }
+        return true;
+    }
+
+    private static boolean older(int a, int b) {
+        int diff = Math.floorMod(b - a, PacketHook.SIGHT_IDS);
+        return diff > 0 && diff < PacketHook.SIGHT_IDS / 2;
+    }
+
+    /** End of one client tick: step the game's 3-tick smoothing for every enemy. */
+    void clientTick(PData d) {
+        V v = views.get(d.id);
+        if (v == null) return;
+        synchronized (v) {
+            v.ticks++;
+            for (E en : v.ents.values()) {
+                if (!en.confirmedOnce) continue;
+                if (en.steps > 0) {
+                    en.rx += (en.tx - en.rx) / en.steps;
+                    en.ry += (en.ty - en.ry) / en.steps;
+                    en.rz += (en.tz - en.rz) / en.steps;
+                    en.steps--;
+                }
+                for (int i = en.hist.length - 1; i > 0; i--) en.hist[i] = en.hist[i - 1];
+                en.hist[0] = new double[]{en.rx, en.ry, en.rz};
+                if (en.histN < en.hist.length) en.histN++;
+            }
+            aimTick(d, v);
+        }
+    }
+
+    void fly(PData d, boolean pos, double x, double y, double z, boolean rot, float yaw, float pitch) {
+        V v = v(d);
+        synchronized (v) {
+            if (pos) {
+                if (v.hasPos) { v.ppx = v.px; v.ppy = v.py; v.ppz = v.pz; } else { v.ppx = x; v.ppy = y; v.ppz = z; }
+                v.px = x; v.py = y; v.pz = z;
+                v.hasPos = true;
+            } else if (v.hasPos) { v.ppx = v.px; v.ppy = v.py; v.ppz = v.pz; }
+            if (rot) {
+                if (v.hasRot) { v.pyaw = v.yaw; v.ppitch = v.pitch; } else { v.pyaw = yaw; v.ppitch = pitch; }
+                v.yaw = yaw; v.pitch = pitch;
+                v.hasRot = true;
+            }
+            if (v.hbTarget >= 0) judgeHitbox(d, v);
+        }
+    }
+
+    /** The server moved the viewer (teleport): their own old positions mean nothing now. */
+    void teleported(PData d) {
+        V v = views.get(d.id);
+        if (v == null) return;
+        synchronized (v) {
+            v.hasPos = false;
+            v.hbTarget = -1;
+            resetAim(v);
+        }
+    }
+
+    // ================================================================ geometry
+
+    static final double W = 0.3, H = 1.8;
+
+    /** Every box the enemy could have been drawn in at the moment of a hit (min x,y,z, max x,y,z). */
+    private static List<double[]> boxes(E en, boolean loose, double grow) {
+        List<double[]> pts = new ArrayList<>(8);
+        int keep = loose ? en.histN : Math.min(en.histN, 2); // the frame before the hit draws between these two ticks
+        for (int i = 0; i < keep; i++) pts.add(en.hist[i]);
+        if (keep == 0) pts.add(new double[]{en.rx, en.ry, en.rz});
+        double[] r = pts.get(0);
+        // smoothing the client may already have started (target taken just now, or packets on their way)
+        if (en.steps == 3 || loose) pts.add(new double[]{r[0] + (en.tx - r[0]) / 3, r[1] + (en.ty - r[1]) / 3, r[2] + (en.tz - r[2]) / 3});
+        if (loose) pts.add(new double[]{en.tx, en.ty, en.tz});
+        for (double[] s : en.sent)
+            pts.add(loose ? new double[]{s[0], s[1], s[2]} : new double[]{r[0] + (s[0] - r[0]) / 3, r[1] + (s[1] - r[1]) / 3, r[2] + (s[2] - r[2]) / 3});
+        List<double[]> out = new ArrayList<>(pts.size() * 2);
+        double[] prev = null;
+        for (double[] p : pts) {
+            double[] b = {p[0] - W - grow, p[1] - grow, p[2] - W - grow, p[0] + W + grow, p[1] + H + grow, p[2] + W + grow};
+            out.add(b);
+            if (prev != null) out.add(union(prev, b)); // the drawn box slides between consecutive positions
+            prev = b;
+        }
+        return out;
+    }
+
+    private static double[] union(double[] a, double[] b) {
+        return new double[]{Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.min(a[2], b[2]), Math.max(a[3], b[3]), Math.max(a[4], b[4]), Math.max(a[5], b[5])};
+    }
+
+    private static double dist(double x, double y, double z, double[] b) {
+        double dx = Math.max(0, Math.max(b[0] - x, x - b[3]));
+        double dy = Math.max(0, Math.max(b[1] - y, y - b[4]));
+        double dz = Math.max(0, Math.max(b[2] - z, z - b[5]));
+        return Math.sqrt(dx * dx + dy * dy + dz * dz);
+    }
+
+    /** Eye points: the camera sits between the last two positions, at any of the heights the pose allows. */
+    private double[][] eyes(PData d, V v) {
+        double[] hs = d.legacyOrUnknown() ? new double[]{1.62, 1.54} : new double[]{1.62, 1.27};
+        boolean low = d.swimLow;
+        int n = hs.length + (low ? 1 : 0);
+        double[][] out = new double[n * 3][];
+        int k = 0;
+        for (int i = 0; i < n; i++) {
+            double h = i < hs.length ? hs[i] : 0.4;
+            out[k++] = new double[]{v.px, v.py + h, v.pz};
+            out[k++] = new double[]{v.ppx, v.ppy + h, v.ppz};
+            out[k++] = new double[]{(v.px + v.ppx) / 2, (v.py + v.ppy) / 2 + h, (v.pz + v.ppz) / 2};
+        }
+        return out;
+    }
+
+    // ================================================================ attack
+
+    /** Called on the attack packet, before that tick's movement packet. */
+    void attack(PData d, int target) {
+        if (!on() || d.bedrock) return;
+        V v = views.get(d.id);
+        if (v == null) return;
+        synchronized (v) {
+            E en = v.ents.get(target);
+            if (en == null || !en.confirmedOnce || !v.hasPos || !v.hasRot) return;
+            boolean loose = !d.nativeClient && !d.legacyClient; // 1.9-1.21.1 through ViaVersion: ticks aren't exact
+            boolean legacy = d.legacyOrUnknown();
+            double grow = legacy ? 0.1 : 0.0; // 1.8 picks a hitbox 0.1 bigger
+            List<double[]> bs = boxes(en, loose, grow);
+            double[][] eyes = eyes(d, v);
+            double best = Double.MAX_VALUE;
+            for (double[] e : eyes) for (double[] b : bs) best = Math.min(best, dist(e[0], e[1], e[2], b));
+            v.fightTarget = target;
+            v.fightUntil = System.currentTimeMillis() + 3000;
+            v.lastHitTick = v.ticks;
+            // exact hitbox: judged when the look for this tick arrives
+            v.hbTarget = target;
+            v.hbBoxes = bs.toArray(new double[0][]);
+            v.hbEyes = eyes;
+            v.hbYaw = v.yaw;
+            v.hbPitch = v.pitch;
+            v.hbStage = 0;
+            v.hbMin = best;
+            v.hbLegacy = legacy;
+            v.hbLoose = loose;
+            d.sightTarget = target;
+            d.sightLoose = loose;
+            d.sightAt = System.currentTimeMillis();
+        }
+    }
+
+    private double limitFor(PData d, boolean legacy, boolean loose) {
+        double range = d.reachRange > 0 ? d.reachRange : 3.0;
+        return range + g.cd("checks.reach.exact-tolerance", 0.05)
+                + (legacy ? g.cd("checks.reach.exact-legacy-extra", 0.09) : 0) // 1/32 block positions + 0.03 move threshold
+                + (loose ? g.cd("checks.reach.exact-loose-extra", 0.3) : 0);
+    }
+
+    private void judgeReach(PData d, V v, int target, double best, boolean legacy, boolean loose, boolean alongLook) {
+        if (!g.cb("checks.reach.exact", true) || !g.packetCheck(d, "reach")) return;
+        double range = d.reachRange > 0 ? d.reachRange : 3.0;
+        double limit = limitFor(d, legacy, loose);
+        if (g.cb("checks.reach.exact-debug", false))
+            g.getLogger().info(String.format(Locale.ROOT, "[reach] %s %.3f limit %.3f%s%s ping %d", d.name, best, limit, loose ? " loose" : "", alongLook ? "" : " nolook", d.ping));
+        if (best <= limit) return;
+        long now = System.currentTimeMillis();
+        v.reachViol.addLast(now);
+        while (!v.reachViol.isEmpty() && now - v.reachViol.peekFirst() > 30_000) v.reachViol.pollFirst();
+        int need = g.ci("checks.reach.exact-buffer", 3);
+        boolean blatant = best > range + g.cd("checks.reach.exact-blatant", 0.6) && !loose;
+        if (v.reachViol.size() < need && !blatant) return;
+        int c = v.reachViol.size();
+        v.reachViol.clear();
+        UUID tid = playerIds.get(target);
+        String name = tid == null ? "a player" : Optional.ofNullable(Bukkit.getOfflinePlayer(tid).getName()).orElse("a player");
+        String text = String.format(Locale.ROOT, "hit %s from %.2f blocks %s, as their own screen showed it (limit %.2f, %d ms)%s",
+                name, best, alongLook ? "along their look" : "(nearest point)", limit, d.ping, c > 1 ? " (" + c + " hits)" : "");
+        flag(d, "reach", text, blatant);
+    }
+
+    private void judgeHitbox(PData d, V v) {
+        if (v.hbStage == 0) { // wait one more movement packet: the hit can be aimed with a look sent after it
+            v.hbStage = 1;
+            v.hbYaw1 = v.yaw;
+            v.hbPitch1 = v.pitch;
+            return;
+        }
+        int target = v.hbTarget;
+        v.hbTarget = -1;
+        if (v.hbBoxes == null) return;
+        // the hit was aimed somewhere along the look before it, the next one, and the one after
+        float[] ys = {v.hbYaw, v.hbYaw1, v.yaw}, ps = {v.hbPitch, v.hbPitch1, v.pitch};
+        double grow = g.cd("checks.hitbox.exact-grow", 0.1);
+        double rayBest = Double.MAX_VALUE; // the game measures reach along the look line, to where it enters the box
+        boolean grown = false;
+        for (int i = 0; i <= 16; i++) {
+            int seg = i < 8 ? 0 : 1;
+            double f = (i - seg * 8) / 8.0;
+            if (i == 16) { seg = 1; f = 1; }
+            double yaw = Math.toRadians(ys[seg] + (ys[seg + 1] - ys[seg]) * f), pitch = Math.toRadians(ps[seg] + (ps[seg + 1] - ps[seg]) * f);
+            double dx = -Math.sin(yaw) * Math.cos(pitch), dy = -Math.sin(pitch), dz = Math.cos(yaw) * Math.cos(pitch);
+            for (double[] e : v.hbEyes)
+                for (double[] b : v.hbBoxes) {
+                    double t = ray(e, dx, dy, dz, b, 0, 8.0);
+                    if (t >= 0) rayBest = Math.min(rayBest, t);
+                    else if (!grown && ray(e, dx, dy, dz, b, grow, 8.0) >= 0) grown = true;
+                }
+        }
+        boolean hit = rayBest < Double.MAX_VALUE;
+        double reach = hit ? rayBest : v.hbMin;
+        d.sightReach = reach;
+        d.sightLimit = limitFor(d, v.hbLegacy, v.hbLoose);
+        judgeReach(d, v, target, reach, v.hbLegacy, v.hbLoose, hit);
+        if (hit || grown || !g.cb("checks.hitbox.exact", true) || !g.packetCheck(d, "hitbox")) return;
+        long now = System.currentTimeMillis();
+        v.hbViol.addLast(now);
+        while (!v.hbViol.isEmpty() && now - v.hbViol.peekFirst() > 30_000) v.hbViol.pollFirst();
+        if (v.hbViol.size() < g.ci("checks.hitbox.exact-buffer", 4)) return;
+        int c = v.hbViol.size();
+        v.hbViol.clear();
+        UUID tid = playerIds.get(target);
+        String name = tid == null ? "a player" : Optional.ofNullable(Bukkit.getOfflinePlayer(tid).getName()).orElse("a player");
+        flag(d, "hitbox", "hit " + name + " " + c + " times while the crosshair was off them on their own screen", false);
+    }
+
+    /** Distance along the ray to where it enters the box, or -1 if it misses within len (0 if the eye is inside). */
+    private static double ray(double[] o, double dx, double dy, double dz, double[] b, double grow, double len) {
+        double tmin = 0, tmax = len;
+        double[] dir = {dx, dy, dz};
+        for (int a = 0; a < 3; a++) {
+            double lo = b[a] - grow, hi = b[a + 3] + grow;
+            if (Math.abs(dir[a]) < 1e-9) {
+                if (o[a] < lo || o[a] > hi) return -1;
+            } else {
+                double t1 = (lo - o[a]) / dir[a], t2 = (hi - o[a]) / dir[a];
+                if (t1 > t2) { double tt = t1; t1 = t2; t2 = tt; }
+                tmin = Math.max(tmin, t1);
+                tmax = Math.min(tmax, t2);
+                if (tmin > tmax) return -1;
+            }
+        }
+        return tmin;
+    }
+
+    // ================================================================ aim tracking
+
+    // regression of the player's turning on the enemy's angular speed at each delay: lags -2 .. 8 ticks
+    static final int LAG_MIN = -2, LAG_MAX = 8, K = LAG_MAX - LAG_MIN + 2; // + intercept
+
+    private void resetAim(V v) {
+        v.lastTheta = Double.NaN;
+        v.ringN = 0;
+        Arrays.fill(v.ok, false);
+    }
+
+    /**
+     * Each client tick in a fight we know how fast the enemy moved across the player's screen (omega, measured from
+     * the eye of the tick before so the player's own walking doesn't count) and how far the player turned.
+     * People follow a moving enemy with a delay of 150-250 ms (3+ ticks): their turning is explained by the enemy's
+     * motion 3-6 ticks earlier. Software that aims for you (aim assist, aim bots) turns with the motion of this
+     * tick or the next, or even before it is drawn (cheats that aim at the server position). A regression of the
+     * turning on the enemy's motion at every delay from -2 to 8 ticks splits the two; the sum of the weights at the
+     * inhuman delays (-2..1) is what a cheat adds.
+     */
+    private void aimTick(PData d, V v) {
+        if (!g.cb("checks.aimtrack.enabled", true) || d.legacyOrUnknown() && !g.cb("checks.aimtrack.legacy", true)) return;
+        long now = System.currentTimeMillis();
+        if (now > v.fightUntil || v.fightTarget < 0 || !v.hasPos || !v.hasRot) { if (v.ringN > 0) resetAim(v); return; }
+        E en = v.ents.get(v.fightTarget);
+        if (en == null || en.histN < 1) { resetAim(v); return; }
+        double ex = v.ppx, ez = v.ppz;
+        double[] r = en.hist[0];
+        double dx = r[0] - ex, dz = r[2] - ez, dist = Math.hypot(dx, dz);
+        float dyaw = v.yaw - v.pyaw;
+        if (dist < 1.2 || dist > 6.0 || Math.abs(dyaw) > 60) { resetAim(v); return; }
+        // angle of the enemy now and last tick, both from last tick's eye
+        double theta = Math.toDegrees(Math.atan2(-dx, dz));
+        double[] r1 = en.histN > 1 ? en.hist[1] : r;
+        double theta1 = Math.toDegrees(Math.atan2(-(r1[0] - ex), r1[2] - ez));
+        double omega = wrap(theta - theta1);
+        int i = (int) (v.ticks % v.alpha.length);
+        v.alpha[i] = omega;
+        v.beta[i] = dyaw;
+        v.ok[i] = v.ticks - v.lastHitTick > 3; // their own hit knocks the enemy back: they knew that was coming
+        if (v.ringN < v.alpha.length) v.ringN++;
+        // the row for the turning of (LAG_MAX)... we need omega from t+2 (future) down to t-8, so the sample we
+        // complete now is the turning of 2 ticks ago
+        int need = LAG_MAX - LAG_MIN + 1;
+        if (v.ringN < need) return;
+        int t0 = (int) Math.floorMod(v.ticks + LAG_MIN, (long) v.alpha.length); // turning at t - 2
+        if (!v.ok[t0]) return;
+        double y = v.beta[t0];
+        double[] x = new double[K];
+        for (int L = LAG_MIN; L <= LAG_MAX; L++) {
+            int j = (int) Math.floorMod(v.ticks + LAG_MIN - L, (long) v.alpha.length);
+            x[L - LAG_MIN] = v.alpha[j];
+        }
+        x[K - 1] = 1;
+        for (int a = 0; a < K; a++) {
+            v.xty[a] += x[a] * y;
+            for (int b = 0; b < K; b++) v.xtx[a][b] += x[a] * x[b];
+        }
+        v.yy += y * y;
+        v.samples++;
+        if (v.samples < g.ci("checks.aimtrack.window", 160)) return;
+        judgeTrack(d, v);
+        for (double[] row : v.xtx) Arrays.fill(row, 0);
+        Arrays.fill(v.xty, 0);
+        v.yy = 0;
+        v.samples = 0;
+    }
+
+    private void judgeTrack(PData d, V v) {
+        int n = v.samples;
+        double[][] A = new double[K][K + 1];
+        double ridge = g.cd("checks.aimtrack.ridge", 0.05);
+        double tr = 0;
+        for (int a = 0; a < K - 1; a++) tr += v.xtx[a][a];
+        double lam = ridge * tr / (K - 1);
+        for (int a = 0; a < K; a++) {
+            for (int b = 0; b < K; b++) A[a][b] = v.xtx[a][b] + (a == b && a < K - 1 ? lam : 0);
+            A[a][K] = v.xty[a];
+        }
+        double[][] inv = invert(v.xtx, lam);
+        double[] c = solve(A);
+        if (c == null || inv == null) return;
+        // residual variance
+        double sse = v.yy;
+        for (int a = 0; a < K; a++) sse -= 2 * c[a] * v.xty[a];
+        for (int a = 0; a < K; a++) for (int b = 0; b < K; b++) sse += c[a] * c[b] * v.xtx[a][b];
+        double s2 = Math.max(1e-9, sse / Math.max(1, n - K));
+        double inh = 0, var = 0, hum = 0;
+        for (int L = LAG_MIN; L <= 1; L++) inh += c[L - LAG_MIN];
+        for (int L = 3; L <= LAG_MAX; L++) hum += c[L - LAG_MIN];
+        for (int a = 0; a <= 1 - LAG_MIN; a++) for (int b = 0; b <= 1 - LAG_MIN; b++) var += inv[a][b];
+        double z = inh / Math.sqrt(Math.max(1e-12, var * s2));
+        double motion = v.xtx[0][0] / Math.max(1, n); // mean omega^2 (deg^2 per tick^2)
+        d.aimTrackScore = inh;
+        v.lastScore = inh;
+        if (g.cb("checks.aimtrack.debug", false)) {
+            StringBuilder sb = new StringBuilder();
+            for (int L = LAG_MIN; L <= LAG_MAX; L++) sb.append(String.format(Locale.ROOT, " %d:%.2f", L, c[L - LAG_MIN]));
+            g.getLogger().info(String.format(Locale.ROOT, "[aimtrack] %s inhuman %.2f z %.1f human %.2f motion %.2f n %d |%s",
+                    d.name, inh, z, hum, motion, n, sb));
+        }
+        if (motion < g.cd("checks.aimtrack.min-enemy-motion", 0.5)) return; // the enemy barely moved: nothing to react to
+        if (inh < g.cd("checks.aimtrack.min-weight", 0.2) || z < g.cd("checks.aimtrack.min-z", 4.0)) return;
+        // watch only by default: in bot tests fair aim overlapped aim assist, so it needs real players first
+        if (!g.cb("checks.aimtrack.alerts", false) || !g.packetCheck(d, "aimtrack")) return;
+        long now = System.currentTimeMillis();
+        v.trackViol.addLast(now);
+        while (!v.trackViol.isEmpty() && now - v.trackViol.peekFirst() > 120_000) v.trackViol.pollFirst();
+        if (v.trackViol.size() < g.ci("checks.aimtrack.buffer", 2)) return;
+        int cnt = v.trackViol.size();
+        v.trackViol.clear();
+        flag(d, "aimtrack", String.format(Locale.ROOT, "aim followed the enemy's movement with no human delay: %.0f%% of each move copied in the same tick or before it was drawn (people react 3+ ticks later; %d fights' worth)",
+                Math.min(100, inh * 100), cnt), false);
+    }
+
+    private static double[] solve(double[][] A) {
+        int n = A.length;
+        for (int col = 0; col < n; col++) {
+            int piv = col;
+            for (int r = col + 1; r < n; r++) if (Math.abs(A[r][col]) > Math.abs(A[piv][col])) piv = r;
+            if (Math.abs(A[piv][col]) < 1e-12) return null;
+            double[] t = A[col]; A[col] = A[piv]; A[piv] = t;
+            for (int r = 0; r < n; r++) {
+                if (r == col) continue;
+                double f = A[r][col] / A[col][col];
+                for (int k = col; k <= n; k++) A[r][k] -= f * A[col][k];
+            }
+        }
+        double[] x = new double[n];
+        for (int r = 0; r < n; r++) x[r] = A[r][n] / A[r][r];
+        return x;
+    }
+
+    private static double[][] invert(double[][] m, double lam) {
+        int n = m.length;
+        double[][] a = new double[n][2 * n];
+        for (int r = 0; r < n; r++) {
+            for (int c = 0; c < n; c++) a[r][c] = m[r][c] + (r == c && r < n - 1 ? lam : 0);
+            a[r][n + r] = 1;
+        }
+        for (int col = 0; col < n; col++) {
+            int piv = col;
+            for (int r = col + 1; r < n; r++) if (Math.abs(a[r][col]) > Math.abs(a[piv][col])) piv = r;
+            if (Math.abs(a[piv][col]) < 1e-12) return null;
+            double[] t = a[col]; a[col] = a[piv]; a[piv] = t;
+            double p = a[col][col];
+            for (int k = 0; k < 2 * n; k++) a[col][k] /= p;
+            for (int r = 0; r < n; r++) {
+                if (r == col) continue;
+                double f = a[r][col];
+                for (int k = 0; k < 2 * n; k++) a[r][k] -= f * a[col][k];
+            }
+        }
+        double[][] out = new double[n][n];
+        for (int r = 0; r < n; r++) System.arraycopy(a[r], n, out[r], 0, n);
+        return out;
+    }
+
+    private static double wrap(double a) {
+        a %= 360;
+        if (a > 180) a -= 360;
+        if (a < -180) a += 360;
+        return a;
+    }
+
+    private void flag(PData d, String check, String text, boolean proof) {
+        Bukkit.getScheduler().runTask(g, () -> {
+            Player p = Bukkit.getPlayer(d.id);
+            if (p == null || g.skip(p, d, check)) return;
+            if (proof) g.alerts.markProof(d, check);
+            g.alerts.flag(d, check, text, 1);
+        });
+    }
+
+    /** Main thread: cache what the network thread can't read safely. */
+    void cache(Player p, PData d) {
+        AttributeInstance ai = p.getAttribute(Attribute.ENTITY_INTERACTION_RANGE);
+        d.reachRange = ai == null ? 3.0 : ai.getValue();
+        d.swimLow = p.isSwimming() || p.isGliding() || p.isRiptiding();
+    }
+}

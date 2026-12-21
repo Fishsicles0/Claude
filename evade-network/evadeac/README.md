@@ -1,6 +1,110 @@
 # EvadeAC 1.0.0
 
-## NEW: EvadeAC 1.8.0 (ideas from Grim, aGrim, Hawk, Arc, Arctic and TruthfulAC; replaces 1.7.0)
+## NEW: EvadeAC 1.9.0 (exact reach from the player's own screen; ideas from CultAC, Shard, Artemis, MX, StoneAC; replaces 1.8.4)
+
+**EvadeAC-1.9.0.jar** replaces EvadeAC-1.8.0.jar. Install ONLY this jar. Test log: tests/evadeac-1.9.0-test-run.txt.
+
+**Install:** stop the server, replace the jar, start. The config upgrades once (config-rev 9, log line "Config moved to 1.9.0 ..."). New checks get `cancel: false` and go in `freeze.except`, so live stays alert-only.
+
+### Sources (no code copied)
+CultAC and Shard are GPL-3 Grim forks, Artemis is MIT, and MX-Project is public domain. StoneAC publishes only a README (no code). The ideas were rebuilt in our own code.
+
+### Exact reach and hitbox ("client view")
+- EvadeAC now keeps track of where every enemy is **drawn on each player's own screen**. It records every position the server sends and adds a ping after them each tick. It then copies the game's own 3-tick smoothing, the method Grim, CultAC, Shard and Artemis use. Pending packets count as possible too, so lag can't cause a false alarm.
+- **Reach** is measured along the player's look line to where it enters the drawn hitbox, just like the game does. The limit is 3.0 + 0.05 blocks (1.8: + 0.09 more for 1/32-block positions). The old limit was about 3.35 to 3.6, with ping guesswork. It needs 3 long hits in 30 s, or 1 hit past 3.6.
+- **Hitbox:** a hit where the look never crossed the drawn enemy box (plus 0.1) on any of the 3 looks around the hit counts. It takes 4 in 30 s. The old reach and hitbox alerts step aside when the client view judged the hit, so you don't get a double alert.
+- 1.9 to 1.21.1 clients through ViaVersion get +0.3 extra room (their ticks can't be timed exactly). Bedrock players are skipped.
+- The player page shows the **last hit's reach** and its limit.
+
+### Aim assist
+- **New "aim delay" score (watch only):** people follow a moving enemy about 150-250 ms late. Software follows it in the same tick. EvadeAC scores this per fight from the client view, and the score shows on the player page. **It does not alert.** In bot tests, fair aim and light aim assist overlapped, so alerts stay off (`checks.aimtrack.alerts: false`) until it has been checked on real players.
+- Aim assist is still covered by Aim Grid (off the mouse steps), the Combat AI, the lure and ghost, and the new exact hitbox (silent aim).
+
+### StoneAC ideas EvadeAC didn't have
+- **Auto Respawn:** the death screen's Respawn button works only after 1 s, so a client respawn sooner than 0.8 s is software. Plugin respawns (KitPvP auto-respawn) and doImmediateRespawn worlds are skipped.
+- **Auto Armor:** 3+ armour pieces put on within 150 ms.
+- **Auto Fish:** reeling in sooner than ping + 100 ms after a bite, 3 times (not bot-tested).
+- Skipped: regen and anti-hunger (the server controls health and hunger now), fast eat (Fast Use has it), sneak spam (harmless), and parkour/auto-switch (false alarms on normal PvP).
+
+### Tests (Paper 1.21.11 rig, live alert-only config, 25-250 ms round trip, 1.21.11 + 1.8.9 bots)
+| | Result |
+|---|---|
+| Fair fighters (8 at 4 pings, then 12 incl. 1.8) | max reach 3.02 blocks, **0 reach/hitbox alerts** |
+| Reach 3.1 | not caught (too close to 3.0 to separate from lag) |
+| Reach 3.2 / 3.3 / 3.5, 1.21 at 12-125 ms | **caught** (4-39 alerts per fight) |
+| Reach 3.3 / 3.4 on 1.8 | **caught** |
+| Auto respawn / auto armor bots | **caught**; fair respawn (1.5 s) and fair armour (0.4 s) 0 alerts |
+| 5 min full soak (fair fighters, 1.8, builders, respawn, armour) | **0 false alarms from any new check** |
+
+The only other alerts on fair bots were the known bot artifacts: Velocity, No Miss Cooldown, Super Knockback, plus Combat AI on 1.8 bots (mineflayer 1.8 can't aim, so those bots hit without looking).
+
+**Honest limits:** "perfect" isn't possible for either. Reach of 3.1 or less sits inside normal lag and smoothing. Light aim assist that stays on the mouse steps and reacts at human speed can't be told apart from a good player without real data.
+
+
+## NEW: EvadeAC 1.8.4 (John's 3 open choices; replaces 1.8.3 and older)
+
+**EvadeAC-1.8.4.jar**: install ONLY this jar. No config change of its own (from older versions it still upgrades once to config-rev 10, see 1.8.3). Live stays exactly as it is.
+
+- **Drag clicking:** Max CPS only counts after 3 seconds in a row over 24 CPS (`checks.clicks.max-cps-seconds`). Drag/butterfly bursts last about a second, so fair drag clickers never alert; a steady auto clicker still does. Tested: drag bot (1 s bursts at ~32 CPS for 30 s) 0 Clicks alerts, steady 30 CPS bot caught in 3 s.
+- **Fresh installs are alert-only** (freeze.enabled false, every cancel false), the same as live. Existing configs keep their values. The startup line and /guard status now say what the server really does ("alert-only (no freezes, no cancels)").
+- **Logging out while frozen** stays unpunished: staff are always told (with the quit reason) and it is logged, in line with "EvadeAC never bans by itself". `freeze.logout.command` can still be set by hand.
+
+## EvadeAC 1.8.3 (everything left on the audit list)
+
+(Superseded by 1.8.4.) Config upgrades once to config-rev 10 (also does rev 9 if coming from 1.8.0). Freezes and cancels untouched: live stays alert-only.
+
+- **New check: Hover** (alert only, no freeze, no cancel, skipped for Bedrock): hanging perfectly still in mid-air for 2 s while the client keeps sending. Paper's move events never showed this, so Fly couldn't see it. Skips water, ladders, webs, scaffolding, boats/entities, freezes, pearls/teleports (5 s), joins and world changes (8 s), lag. Tested: hover bot caught, 40 fair bots 0 alerts. (With allow-flight=false, vanilla also kicks after 4 s.)
+- **Chest Steal:** shift-dragging across neighbouring slots (Mouse Tweaks style) only counts under 12 ms per slot (`checks.cheststeal.drag-gap-ms`); jumps across the chest still use 35 ms.
+- **Auto Pot:** only counts when the whole swap-in .. swap-back took at most 220 ms (`checks.autopot.max-total-ms`), so fast hand potters don't trip it.
+- **Fast Use switched off:** the 1.21 server times eating, drinking and bows itself, so the cheat can't work and the check could only misread lag.
+- **Grim/Matrix bridge:** their violation level is capped at 50.
+- **/evadeac review verdicts are saved** (plugins/EvadeAC/evadeac-cases.yml) and survive restarts.
+
+Compatibility run (Paper 1.21.11): ViaVersion/ViaBackwards 5.13.2, ViaRewind 4.2.1, Geyser 2.12.2 + Floodgate, LuckPerms 5.5.95, LibertyBans 1.2.0, PlaceholderAPI 2.12.3, OldCombatMechanics 2.8.1, CoreProtect CE 25.0, packetevents 2.15.1, EvadeHCF 1.71.0: everything loads, Staff HQ hooks LibertyBans + LuckPerms + PAPI + CoreProtect, placeholders answer. 40 fair bots (27 on 1.21.11, 13 on 1.8.9) fighting for 2 min: 0 EvadeAC alerts; server 16.8 ms per tick with EvadeAC vs 16.5 ms without (about 0.3 ms). Ghost: fair turn-round fighter 0 alerts, kill aura caught.
+
+## EvadeAC 1.8.2 (second audit pass)
+
+(Superseded by 1.8.3.) No config change of its own (from 1.8.0 it still upgrades once to config-rev 9, see 1.8.1). Live stays alert-only.
+
+- **Scoreboard/TAB placeholders** (`%evadeac_staff_online%` etc.) were worked out on TAB's own thread while the main thread changed the same list, which can throw errors, and re-scanned 1,000 actions on every request. Now worked out once a second on the main thread.
+- **Matrix bridge** gave the alert to the first online player whose name appeared anywhere in the line (a Matrix line that also names a victim could land on the victim; a player called e.g. "Speed" or "Matrix" got matched by the word). Now the first name in the line wins, and alert words are never taken as names.
+- **Menus no longer copy chests:** every inventory click on the server made our 3 menu listeners ask Paper for the inventory owner, which snapshots the whole chest each time. Now `getHolder(false)` (no copy).
+- **Fight recorder** dropped one window whenever more than 5,000 were waiting; a hand-edited bad label line broke every benchmark/training run. Both fixed.
+- **Freeze logout text:** the warning said "kills you" when kill was off by default in one place, and a non-ban logout command was shown as "banned a ban". Fixed.
+- **/evadeac** has tab completion.
+- Log clean-up reads the thread-safe config copy.
+
+Tests: John's self-tests 16 + 22 pass; rig re-run: fair turn-round fighter with a ghost 0 alerts, kill aura still caught.
+
+## EvadeAC 1.8.1 (full audit fixes; replaces 1.8.0)
+
+**EvadeAC-1.8.1.jar** replaced EvadeAC-1.8.0.jar (superseded by 1.8.2). Test log: tests/evadeac-1.8.1-test-run.txt.
+
+**Install:** stop the server, replace the jar, start. The config upgrades once (config-rev 9): it only adds `jxmp` to `exempt.aitrigger`. Freezes and cancels stay exactly as they are, so live stays alert-only. New keys use their defaults when missing.
+
+### False alarms fixed
+- **Ghost watcher could take fair hits.** The client hits the closest entity under the crosshair, so a fighter who spun round toward an enemy behind them could click the invisible ghost first, and 4 such "facing" hits in 2 s alerted. Now the ghost is parked under the ground while their head turns fast or a real player is behind them (`ghost.park`), and a ghost hit with a real player in the same line is never counted (`ghost.facing-clear-degrees`). Kill aura still hits it and is still caught.
+- **Aim lure could take fair hits.** The lure is taken away the moment a real player walks into its line (`ghost.lure-clear-degrees`), and hits on a lure never count (lures judge aim pull only).
+- **Drag/butterfly clicking:** Consistency and Kurtosis only judge clicks slower than 45 ms apart (`checks.clicks.consistency-min-gap-ms`). Drag clicks are judged by max CPS only.
+- **Invalid Sprint:** blindness only counts for 1.9+ clients (1.8 can sprint while blind).
+- **Auto Block:** the last few ticks of eating/blocking (plus ping) no longer count.
+- **Place While Dig:** only while still looking at the block being dug (it could stay "digging" after an insta-break).
+- **Nuker, Fast Break, Fast Place, Chest Steal** now pause during lag spikes like the other timing checks.
+- **jxmp's allowed Auto Clicker** is exempt from the AI trigger-bot check too (it was already exempt from clicks and trigger bot).
+
+### Fixes
+- **Smart freezes** count only checks that are allowed to freeze when they add up confidence (alert-only checks no longer push a freeze over the line).
+- **Logs are cleaned up:** flags logs after `alerts.keep-days` (90), Staff HQ activity logs after `staffhq.keep-days`. Before, both grew forever (activity logs hold all chat and commands).
+- **/staffhq** works for everyone the Staff HQ button shows for (`evadehcf.admin` was denied).
+- **Staff HQ pages** only react to the staff member who opened them, and close if they lose staff.
+- **/guard spectate** adds a note to the target's Staff HQ timeline (staff can see inside chests and bases there).
+- Combat AI forgets players who left (memory), and the bypass permission is cached instead of looked up on every move packet.
+- Fresh installs start at the newest config version (they used to print 8 "Config moved" lines).
+
+### Tests
+John's self-tests: 16 settings + 22 review/timing assertions pass. Paper 1.21.11 rig: fair spin and turn-round fighters with a ghost on them 0 alerts; kill aura bot hitting the ghost still caught (Ghost HIGH, Aim, HitBox). Live-style rev 8 config upgraded once to rev 9; old logs deleted, today's kept.
+
+## EvadeAC 1.8.0 (ideas from Grim, aGrim, Hawk, Arc, Arctic and TruthfulAC; replaces 1.7.0)
 
 **EvadeAC-1.8.0.jar** replaces EvadeAC-1.7.0.jar. Install ONLY this jar (never the StaffHQ jar). Test log: tests/evadeac-1.8.0-test-run.txt.
 

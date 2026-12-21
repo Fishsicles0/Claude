@@ -100,6 +100,40 @@ final class Checks implements Listener {
         return amp(p, PotionEffectType.LEVITATION) >= 0 || amp(p, PotionEffectType.SLOW_FALLING) >= 0 || amp(p, PotionEffectType.DOLPHINS_GRACE) >= 0;
     }
 
+    /**
+     * 1.8.3: a fly/hover cheat that holds the player perfectly still in the air sends no movement, so onMove (which
+     * Paper only calls for moves over 1/16 block) never sees it. Once a tick: in the air, nothing special around, and
+     * not moved since last tick, while their client is still sending (so it is not just lag).
+     */
+    void stillHoverTick() {
+        long now = System.currentTimeMillis();
+        int need = g.getConfig().getInt("checks.hover.ticks", 40);
+        for (Player p : Bukkit.getOnlinePlayers()) {
+            PData d = g.data(p);
+            if (d == null) continue;
+            Location l = p.getLocation();
+            boolean same = Math.abs(l.getX() - d.stillX) < 0.03 && Math.abs(l.getY() - d.stillY) < 0.005 && Math.abs(l.getZ() - d.stillZ) < 0.03;
+            d.stillX = l.getX();
+            d.stillY = l.getY();
+            d.stillZ = l.getZ();
+            if (!same || p.isDead() || p.isSleeping() || moveGrace(p, d, now) || g.skip(p, d, "hover")
+                    || System.nanoTime() - d.lagLastNs > 1_200_000_000L // their client went quiet: lag, not a cheat
+                    || now - d.lagAt < 2000
+                    // the client can hang in the air until it has the chunk under it (pearls, /tp, joins)
+                    || now - d.teleportAt < 5000 || now - d.joinAt < 8000 || now - d.worldAt < 8000 || now - d.respawnAt < 5000
+                    || p.getWalkSpeed() <= 0.001f || (g.freeze != null && g.freeze.isFrozen(p.getUniqueId()))
+                    || !p.getWorld().getNearbyEntities(p.getBoundingBox().expand(0.2, 0.6, 0.2), en -> en != p && !(en instanceof Player)).isEmpty()
+                    || realGround(l.getWorld(), l, p) || special(l, p)) {
+                d.stillAir = 0;
+                continue;
+            }
+            if (++d.stillAir >= need) {
+                g.alerts.flag(d, "hover", "hung still in the air for " + d.stillAir + " ticks", 1);
+                d.stillAir = 0;
+            }
+        }
+    }
+
     // ================================================================ grace bookkeeping
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -194,9 +228,13 @@ final class Checks implements Listener {
         if (now - d.cpsWindow >= 1000) {
             d.lastCps = d.cpsTick;
             int max = g.getConfig().getInt("checks.clicks.max-cps", 24);
+            // 1.8.4: drag/butterfly clicking bursts past the limit for a second as the finger slides, then stops; an
+            // auto clicker holds it. Only seconds in a row count (max-cps-seconds), so fair drag clickers never alert.
             if (d.cpsTick > max && !g.skip(p, d, "clicks")) {
-                if (d.buffer("clicks-cps", now) >= 2) g.alerts.flag(d, "clicks", d.cpsTick + " CPS (limit " + max + ")", 1);
-            }
+                if (++d.cpsOverRun >= g.getConfig().getInt("checks.clicks.max-cps-seconds", 3)) {
+                    g.alerts.flag(d, "clicks", d.cpsTick + " CPS, over " + max + " for " + d.cpsOverRun + " s in a row", 1);
+                }
+            } else d.cpsOverRun = 0;
             d.cpsTick = 0;
             d.cpsWindow = now;
         }
@@ -343,7 +381,7 @@ final class Checks implements Listener {
                 g.alerts.flag(d, "aim", "hit " + vName + " while looking " + Math.round(angle) + "° away (before and after the hit)", 1);
                 d.resetBuffer("aim"); // one flag per burst, not one per hit
             }
-        } else if (!real && !g.skip(a, d, "hitbox")) {
+        } else if (!real && !g.skip(a, d, "hitbox") && !(g.sight != null && g.cb("checks.hitbox.exact", true) && !d.sightLoose && System.currentTimeMillis() - d.sightAt < 2500)) {
             int b = d.buffer("hitbox", now);
             if (b >= g.getConfig().getInt("checks.hitbox.buffer", 4))
             {
@@ -481,11 +519,13 @@ final class Checks implements Listener {
             if (d.bedrock) limit += g.cd("bedrock.reach-margin", 0.3);
             double blatant = Math.max(limit + 0.3, range + g.getConfig().getDouble("checks.reach.blatant", 0.8));
             boolean calm = a.getPing() <= g.getConfig().getInt("checks.reach.cancel-max-ping", 250);
+            boolean exact = sightCovered(d, v);
+            // the client view judges this hit itself (a moment later, with the look that aimed it)
             if (best > limit) {
                 int rb = d.buffer("reach", now);
                 boolean proof = best > blatant && calm;
                 if (proof) g.alerts.markProof(d, "reach");
-                if (rb >= g.getConfig().getInt("checks.reach.buffer", 2) || proof) {
+                if (!exact && (rb >= g.getConfig().getInt("checks.reach.buffer", 2) || proof)) {
                     g.alerts.flag(d, "reach", "hit " + v.getName() + " from " + f2(best) + " blocks (limit " + f2(limit) + ", " + a.getPing() + " ms)", 1);
                 }
                 // 1.5.0: a hit is only dropped when it is clearly impossible, or a repeat of one that was
@@ -766,18 +806,30 @@ final class Checks implements Listener {
         if (e.getClickedInventory() == null || e.getClickedInventory() != e.getView().getTopInventory()) return;
         InventoryAction act = e.getAction();
         if (act != InventoryAction.MOVE_TO_OTHER_INVENTORY && act != InventoryAction.PICKUP_ALL) return;
-        if (e.getView().getTopInventory().getHolder() == null) return; // plugin menus (shops, kits) aren't real chests
+        if (e.getView().getTopInventory().getHolder(false) == null) return; // plugin menus (shops, kits) aren't real chests
         PData d = g.data(p);
         if (d == null || g.skip(p, d, "cheststeal")) return;
         long now = System.currentTimeMillis();
         long gap = now - d.lastStealAt;
         d.lastStealAt = now;
-        if (gap < g.getConfig().getLong("checks.cheststeal.min-gap-ms", 35)) d.stealStreak++;
+        // 1.8.3: shift-dragging the mouse over neighbouring slots (Mouse Tweaks, Inventory Tweaks, Lunar/Feather drag)
+        // moves an item each time the cursor crosses a slot, which a fast hand does in 15-35 ms. Neighbouring slots only
+        // count when they come quicker than a mouse can cross a slot (drag-gap-ms); jumps across the chest always count.
+        int slot = e.getRawSlot(), prev = d.lastStealSlot;
+        d.lastStealSlot = slot;
+        boolean neighbour = prev >= 0 && Math.abs(slot % 9 - prev % 9) <= 1 && Math.abs(slot / 9 - prev / 9) <= 1;
+        long limit = neighbour ? g.getConfig().getLong("checks.cheststeal.drag-gap-ms", 12) : g.getConfig().getLong("checks.cheststeal.min-gap-ms", 35);
+        if (gap < limit) d.stealStreak++;
         else d.stealStreak = 0;
         if (d.stealStreak >= g.getConfig().getInt("checks.cheststeal.streak", 8)) {
             g.alerts.flag(d, "cheststeal", (d.stealStreak + 1) + " items taken with under " + g.getConfig().getLong("checks.cheststeal.min-gap-ms", 35) + " ms between clicks", 1);
             d.stealStreak = 0;
         }
     }
-}
 
+    /** 1.9.0: true when the client view judged this very hit (same target, just now, exact ticks). */
+    private boolean sightCovered(PData d, org.bukkit.entity.Entity victim) {
+        return g.sight != null && g.cb("checks.reach.exact", true) && d.sightTarget == victim.getEntityId()
+                && !d.sightLoose && System.currentTimeMillis() - d.sightAt < 1500;
+    }
+}

@@ -168,6 +168,8 @@ final class CombatAI implements Listener {
             return;
         }
         long now = System.currentTimeMillis();
+        // 1.8.1: a packet still in flight when a player quits could re-create their state after onQuit; drop those
+        if (tickNo % 200 == 0) states.keySet().removeIf(id -> Bukkit.getPlayer(id) == null);
         // 1) every player's hitbox this tick
         java.util.Set<Integer> seen = new java.util.HashSet<>();
         for (Player p : Bukkit.getOnlinePlayers()) {
@@ -372,7 +374,7 @@ final class CombatAI implements Listener {
         try (Writer out = new OutputStreamWriter(new GZIPOutputStream(new FileOutputStream(f, true)), StandardCharsets.UTF_8)) {
             String line;
             int n = 0;
-            while ((line = toRecord.poll()) != null && n++ < 5000) out.write(line + "\n");
+            while (n++ < 5000 && (line = toRecord.poll()) != null) out.write(line + "\n"); // count first: never drop a polled line
         } catch (Exception e) {
             g.getLogger().warning("Combat AI recorder: " + e.getMessage());
         }
@@ -411,7 +413,14 @@ final class CombatAI implements Listener {
         List<String[]> out = new ArrayList<>();
         for (String s : y.getStringList("labels")) {
             String[] p = s.split("\\|");
-            if (p.length == 4) out.add(p);
+            if (p.length != 4) continue;
+            try { // a hand-edited bad line must not break every benchmark and training run
+                Long.parseLong(p[2]);
+                Long.parseLong(p[3]);
+            } catch (NumberFormatException bad) {
+                continue;
+            }
+            out.add(p);
         }
         return out;
     }

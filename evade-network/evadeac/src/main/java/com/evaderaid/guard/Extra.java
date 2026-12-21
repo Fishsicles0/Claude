@@ -232,14 +232,17 @@ final class Extra implements Listener {
 
     /** The client never sprints on 6 or less food, or while blind. */
     private void invalidSprint(Player p, PData d, double h) {
+        // 1.8.1: a 1.8 client only checks blindness when it STARTS sprinting, and keeps a sprint it already had
+        // (1.21 stops it). So blindness only counts for clients known to be 1.9+.
+        boolean blind = p.hasPotionEffect(PotionEffectType.BLINDNESS) && !d.legacyOrUnknown();
         if (!p.isSprinting() || h < 0.12 || g.skip(p, d, "invalidsprint")
-                || !(p.getFoodLevel() <= 6 || p.hasPotionEffect(PotionEffectType.BLINDNESS))) {
+                || !(p.getFoodLevel() <= 6 || blind)) {
             d.xSprint = 0;
             return;
         }
         if (++d.xSprint >= cfgI("invalidsprint.moves", 25)) {
             g.alerts.flag(d, "invalidsprint", "sprinted for " + d.xSprint + " updates with " + p.getFoodLevel() + " food"
-                    + (p.hasPotionEffect(PotionEffectType.BLINDNESS) ? " and blindness" : ""), 1);
+                    + (blind ? " and blindness" : ""), 1);
             d.xSprint = 0;
         }
     }
@@ -298,6 +301,11 @@ final class Extra implements Listener {
         if (!(e.getDamager() instanceof Player p) || e.getCause() != EntityDamageEvent.DamageCause.ENTITY_ATTACK) return;
         PData d = g.data(p);
         if (d == null || d.legacyClient || !d.nativeClient || !p.isHandRaised() || p.getActiveItemUsedTime() < 4 || g.skip(p, d, "autoblock")) return;
+        // 1.8.1: the server times eating and drinking itself. The client finishes on its own clock and may hit on the
+        // very next tick, which can reach the server a tick or two before ITS timer ends. Hits in those last ticks
+        // (plus the ping) aren't proof of anything.
+        int left = p.getActiveItemRemainingTime();
+        if (left >= 0 && left <= 3 + Math.min(10, p.getPing() / 50)) return;
         long now = System.currentTimeMillis();
         if (d.buffer("autoblock", now) >= cfgI("autoblock.buffer", 3))
             g.alerts.flag(d, "autoblock", "hit something while using " + p.getActiveItem().getType().name().toLowerCase(Locale.ROOT) + " for " + p.getActiveItemUsedTime() + " ticks", 1);

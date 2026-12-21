@@ -43,6 +43,8 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
     Deep deep;
     Kit kit;
     Proto proto;
+    Sight sight;
+    Stone stone;
     Pvp pvp;
     Extra extra;
     Panel panel;
@@ -62,7 +64,11 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
             "step", "jesus", "phase", "noslow", "invalidsprint", "fastuse", "blockreach", "autoblock", "badpackets",
             "aimsnap", "fastladder", "aiaura", "aitrigger", "aiassist",
             // 1.8.0 protocol rules (ideas from Grim, Hawk, Arctic, TruthfulAC; our own code)
-            "noswing", "aimdup", "aimwrap", "blockaim", "aimgrid");
+            "noswing", "aimdup", "aimwrap", "blockaim", "aimgrid",
+            // 1.8.3
+            "hover",
+            // 1.9.0 client view + StoneAC ideas (ideas from CultAC, Shard, Artemis, MX, StoneAC; our own code)
+            "aimtrack", "autorespawn", "autoarmor", "autofish");
 
     static final java.util.Set<String> LAG_SENSITIVE = java.util.Set.of("reach", "aim", "hitbox", "wallhit", "multiaura", "criticals",
             "velocity", "kbverify", "triggerbot", "aimassist", "clicks", "jumpreset", "wtap", "keepsprint", "autopot", "blockreach",
@@ -70,7 +76,10 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
             // 1.6.0: timer is a packet-rate check, so a connection that stalls and then bursts must not count
             "timer", "aimsnap", "inventorymove", "fastladder",
             // 1.7.0 combat AI: a stalling connection bends the aim timing it reads
-            "aiaura", "aitrigger", "aiassist");
+            "aiaura", "aitrigger", "aiassist",
+            // 1.8.1: these time block breaks, places and chest clicks by when their packets ARRIVE. After a stall the
+            // delayed packets land together, so a fair player looked like Nuker / Fast Break (and lost the block).
+            "nuker", "fastbreak", "fastplace", "cheststeal");
 
     // ================================================================ 1.6.0 config snapshot
     // Bukkit's FileConfiguration is a plain LinkedHashMap tree: reading it on the Netty thread while the main thread
@@ -195,6 +204,9 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
         upgradeConfig160();
         upgradeConfig170();
         upgradeConfig180();
+        upgradeConfig181();
+        upgradeConfig183();
+        upgradeConfig190();
         saveConfig();
         configChanged();
         alerts = new Alerts(this);
@@ -207,7 +219,10 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
             });
             review.onEnable();
             var ac = getCommand("evadeac");
-            if (ac != null) ac.setExecutor(review);
+            if (ac != null) {
+                ac.setExecutor(review);
+                ac.setTabCompleter(review);
+            }
         } catch (Throwable t) {
             review = null;
             getLogger().warning("EvadeAC review engine failed to start: " + t);
@@ -222,6 +237,8 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
         ai = new CombatAI(this);
         getServer().getPluginManager().registerEvents(ai, this);
         hq = new StaffHQ(this);
+        stone = new Stone(this);
+        getServer().getPluginManager().registerEvents(stone, this);
         spectate = new Spectate(this);
         getServer().getPluginManager().registerEvents(spectate, this);
         getServer().getPluginManager().registerEvents(hq, this);
@@ -237,14 +254,15 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
         wave = YamlConfiguration.loadConfiguration(waveFile);
         for (Player p : Bukkit.getOnlinePlayers()) add(p);
         Bukkit.getScheduler().runTaskTimer(this, this::tick, 1L, 1L);
-        Bukkit.getScheduler().runTaskTimer(this, alerts::decay, 400L, 400L); // 1.6.0: every 20 s, a third of the per-minute decay
+        Bukkit.getScheduler().runTaskTimer(this, alerts::decay, 400L, 400L);
+        Bukkit.getScheduler().runTaskTimer(this, checks::stillHoverTick, 40L, 1L); // 1.8.3 // 1.6.0: every 20 s, a third of the per-minute decay
         hooks();
         var cmd = getCommand("guard");
         if (cmd != null) {
             cmd.setExecutor(this);
             cmd.setTabCompleter(this);
         }
-        getLogger().info("EvadeAC " + getPluginMeta().getVersion() + " on: " + CHECKS.size() + " EvadeGuard checks + " + (review != null ? "4 EvadeAC review checks" : "no review engine") + ", alerts + " + getConfig().getLong("freeze.seconds", 5) + " s freeze on detection (never bans by itself), packetevents "
+        getLogger().info("EvadeAC " + getPluginMeta().getVersion() + " on: " + CHECKS.size() + " EvadeGuard checks + " + (review != null ? "4 EvadeAC review checks" : "no review engine") + ", " + modeText() + " (never bans by itself), packetevents "
                 + (packets != null ? "on" : "off") + ", Matrix console bridge " + (matrix != null ? "on" : "off") + ".");
     }
 
@@ -306,15 +324,21 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
         }
     }
 
+    PacketHook packetHook() {
+        return packets;
+    }
+
     private void hookPackets() {
         if (Bukkit.getPluginManager().isPluginEnabled("packetevents") && packets == null) {
             try {
                 kit = new Kit(this);
                 getServer().getPluginManager().registerEvents(kit, this);
                 proto = new Proto(this);
+                sight = new Sight(this);
                 pvp = new Pvp(this);
                 getServer().getPluginManager().registerEvents(pvp, this);
                 packets = PacketHook.register(this);
+                sight.start();
                 if (getConfig().getBoolean("ghost.enabled", true)) ghost = Ghost.register(this);
             } catch (Throwable t) {
                 getLogger().warning("packetevents hook failed (click timing and timer check off): " + t);
@@ -335,6 +359,7 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
         if (packets != null) packets.unregister();
         if (matrix != null) matrix.detach();
         if (grim != null) grim.detach();
+        if (sight != null) sight.stop();
         if (spectate != null) spectate.stopAll();
         Bukkit.getScheduler().cancelTasks(this); // 1.6.0: stop the async log writer before the final flush
         if (alerts != null) alerts.flush();
@@ -366,6 +391,7 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
         d.bedrock = Compat.bedrock(p.getUniqueId(), p.getName(), getConfig().getString("bedrock.name-prefix", ""));
         d.bypass = p.hasPermission("evadeguard.bypass");
         data.put(p.getUniqueId(), d);
+        if (sight != null) sight.join(p);
         clientVersion(d);
         if (!d.versionKnown) Bukkit.getScheduler().runTaskLater(this, () -> clientVersion(d), 20L);
     }
@@ -393,6 +419,8 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
         if (ghost != null) ghost.forget(e.getPlayer().getUniqueId());
         if (deep != null) deep.forget(e.getPlayer().getUniqueId());
         if (proto != null) proto.quit(e.getPlayer().getUniqueId());
+        if (sight != null) sight.quit(e.getPlayer());
+        if (stone != null) stone.forget(e.getPlayer().getUniqueId());
     }
 
     private int tickNo;
@@ -418,6 +446,7 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
                 d.pingMax = mx;
             }
             d.inVehicle = p.isInsideVehicle();
+            if (sight != null) sight.cache(p, d);
             if (p.isRiptiding()) d.riptideAt = now;
             d.creativeOrSpectator = p.getGameMode() == GameMode.CREATIVE || p.getGameMode() == GameMode.SPECTATOR;
             if (slow) {
@@ -577,18 +606,85 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
         getLogger().info("Config moved to 1.8.0: protocol rules (no swing, duplicate look, yaw wrap, block aim, aim grid) on, alert only.");
     }
 
+    /**
+     * 1.8.1: the owner's own Evade Client Auto Clicker (allowed on Evade Network, 12 CPS, only for jxmp) swings only
+     * when the crosshair is on a target in its Cooldown mode, which the Combat AI's trigger-bot net reads as a trigger
+     * bot. jxmp was already exempt from the old Clicks and Trigger Bot checks; the AI trigger check joins them.
+     */
+    private void upgradeConfig181() {
+        var c = getConfig();
+        if (c.getInt("config-rev", 0) >= 9) return;
+        java.util.List<String> ex = new java.util.ArrayList<>(c.getStringList("exempt.aitrigger"));
+        if (!ex.contains("jxmp")) ex.add("jxmp");
+        c.set("exempt.aitrigger", ex);
+        c.set("config-rev", 9);
+        getLogger().info("Config moved to 1.8.1: jxmp's allowed Auto Clicker is exempt from the AI trigger-bot check; ghost parking on.");
+    }
+
+    /**
+     * 1.8.3: the new Hover check (still in mid-air) ships alert-only: no freeze, no cancel, skipped for Bedrock.
+     * Fast Use is switched off: on 1.21 the server itself times eating, drinking and bows, so it can't catch anything.
+     */
+    private void upgradeConfig183() {
+        var c = getConfig();
+        if (c.getInt("config-rev", 0) >= 10) return;
+        java.util.List<String> ex = new java.util.ArrayList<>(c.getStringList("freeze.except"));
+        if (!ex.contains("hover")) ex.add("hover");
+        c.set("freeze.except", ex);
+        java.util.List<String> sk = new java.util.ArrayList<>(c.getStringList("bedrock.skip"));
+        if (!sk.contains("hover")) sk.add("hover");
+        c.set("bedrock.skip", sk);
+        if (!c.contains("checks.hover.cancel")) c.set("checks.hover.cancel", false);
+        if (!c.contains("checks.hover.alert-vl")) c.set("checks.hover.alert-vl", 2);
+        c.set("checks.fastuse.enabled", false);
+        c.set("config-rev", 10);
+        getLogger().info("Config moved to 1.8.3: Hover check (alert only); Fast Use off (the server already times eating and bows).");
+    }
+
+    /** 1.9.0: client view (exact reach/hitbox, watch-only aim delay) and the StoneAC ideas, all alert only. */
+    private void upgradeConfig190() {
+        var c = getConfig();
+        if (c.getInt("config-rev", 0) >= 11) return;
+        String[] neu = {"aimtrack", "autorespawn", "autoarmor", "autofish"};
+        java.util.List<String> ex = new java.util.ArrayList<>(c.getStringList("freeze.except"));
+        for (String k : neu) if (!ex.contains(k)) ex.add(k);
+        c.set("freeze.except", ex);
+        java.util.List<String> sk = new java.util.ArrayList<>(c.getStringList("bedrock.skip"));
+        for (String k : new String[]{"aimtrack", "autoarmor"}) if (!sk.contains(k)) sk.add(k);
+        c.set("bedrock.skip", sk);
+        for (String k : neu) {
+            if (!c.contains("checks." + k + ".cancel")) c.set("checks." + k + ".cancel", false);
+            if (!c.contains("checks." + k + ".alert-vl")) c.set("checks." + k + ".alert-vl", 1);
+        }
+        c.set("config-rev", 11);
+        getLogger().info("Config moved to 1.9.0: client view on (exact reach + hitbox), aim delay watch-only, auto respawn/armour/fish on, alert only.");
+    }
+
     static final List<String> BEDROCK_SKIP = List.of("speed", "fly", "groundspoof", "velocity", "clicks", "timer",
             "aim", "hitbox", "ghost", "triggerbot", "aimassist", "criticals", "keepsprint", "omnisprint", "kbverify",
             "jumpreset", "wtap", "autopot", "autototem", "inventorymove", "cheststeal", "noclose", "scaffold",
             "fastbreak", "placewhiledig", "webspeed", "fakelag", "clientspoof", "misscooldown", "killaura", "superkb",
             "step", "jesus", "phase", "noslow", "invalidsprint", "fastuse", "autoblock", "aiaura", "aitrigger", "aiassist",
-            "noswing", "aimdup", "aimwrap", "blockaim", "aimgrid");
+            "noswing", "aimdup", "aimwrap", "blockaim", "aimgrid", "hover", "aimtrack", "autoarmor");
+
+    /** 1.8.4: what the startup and /guard status lines say (it used to claim freezes even when they were off). */
+    String modeText() {
+        boolean fr = getConfig().getBoolean("freeze.enabled", false) && !"off".equalsIgnoreCase(getConfig().getString("freeze.mode", "smart"));
+        int cancels = 0;
+        var cs = getConfig().getConfigurationSection("checks");
+        if (cs != null) for (String k : cs.getKeys(false)) if (cs.getBoolean(k + ".cancel", false)) cancels++;
+        if (!fr && cancels == 0) return "alert-only (no freezes, no cancels)";
+        return "alerts" + (fr ? " + " + getConfig().getLong("freeze.seconds", 5) + " s freeze (" + getConfig().getString("freeze.mode", "smart") + ")" : ", no freezes")
+                + (cancels > 0 ? ", " + cancels + " check" + (cancels == 1 ? "" : "s") + " cancel impossible actions" : ", no cancels");
+    }
 
     /** True if this check should not run for this player right now. */
     boolean skip(Player p, PData d, String check) {
         if (!cb("checks." + check + ".enabled", true)) return true;
         long now = System.currentTimeMillis();
-        if (lagging || serverSpike(now) || p.hasPermission("evadeguard.bypass")) return true;
+        // 1.8.1: d.bypass is refreshed every second on the main thread; asking the permission plugin on every move was
+        // the single most called thing in EvadeAC
+        if (lagging || serverSpike(now) || d.bypass) return true;
         if (p.getGameMode() == GameMode.CREATIVE || p.getGameMode() == GameMode.SPECTATOR) return true;
         if (freeze != null && freeze.isFrozen(d.id)) return true;
         if (LAG_SENSITIVE.contains(check) && laggy(d, now)) return true;
@@ -946,7 +1042,7 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
 
     private void status(CommandSender s) {
         double tps = Bukkit.getTPS()[0];
-        msg(s, "&fEvadeAC " + getPluginMeta().getVersion() + " &7(alerts + a " + getConfig().getLong("freeze.seconds", 5) + " s freeze on detection; never bans by itself. Matrix still stops cheats.)");
+        msg(s, "&fEvadeAC " + getPluginMeta().getVersion() + " &7(" + modeText() + "; never bans by itself. Matrix still stops cheats.)");
         StringBuilder on = new StringBuilder(), off = new StringBuilder();
         for (String ch : CHECKS) (getConfig().getBoolean("checks." + ch + ".enabled", true) ? on : off).append(Alerts.nice(ch)).append(", ");
         msg(s, "On: &a" + (on.length() > 0 ? on.substring(0, on.length() - 2) : "none"));

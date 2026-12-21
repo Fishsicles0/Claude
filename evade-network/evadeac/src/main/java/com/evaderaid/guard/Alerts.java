@@ -61,6 +61,8 @@ final class Alerts {
         logDir = new File(g.getDataFolder(), "flags");
         logDir.mkdirs();
         Bukkit.getScheduler().runTaskTimerAsynchronously(g, this::writeLog, 40L, 40L);
+        // 1.8.1: flag logs are deleted after alerts.keep-days (they grew forever)
+        Bukkit.getScheduler().runTaskTimerAsynchronously(g, () -> Logs.prune(g, logDir, ".log", g.cl("alerts.keep-days", 90)), 240L, 6 * 72_000L);
     }
 
     static Component c(String s) {
@@ -101,7 +103,7 @@ final class Alerts {
         }
         String source = clean(source0), detail = clean(detail0);
         long now = System.currentTimeMillis();
-        double v = d.vl.merge(source, 1.0, Double::sum);
+        double v = d.vl.merge(source, 1.0, (a, b) -> Math.min(50.0, a + b)); // 1.8.3: Grim/Matrix spam can't grow it forever
         d.lastFlag.put(source, now);
         Flag f = new Flag(now, d.id, d.name, source, detail, v);
         recent.addLast(f);
@@ -231,7 +233,7 @@ final class Alerts {
             java.util.Map.entry("aimsnap", 0.3), java.util.Map.entry("fastladder", 0.4),
             // 1.7.0 combat AI: already buffered (4 confident windows), so they count like a strong pattern check
             java.util.Map.entry("aiaura", 0.6), java.util.Map.entry("aitrigger", 0.55), java.util.Map.entry("aiassist", 0.5),
-            java.util.Map.entry("blockaim", 0.5), java.util.Map.entry("aimgrid", 0.55));
+            java.util.Map.entry("blockaim", 0.5), java.util.Map.entry("aimgrid", 0.55), java.util.Map.entry("hover", 0.45), java.util.Map.entry("aimtrack", 0.6));
 
     static double weight(String check) {
         if (PROOF.contains(check)) return 0.9;
@@ -247,6 +249,24 @@ final class Alerts {
         double keep = 1;
         for (var e : d.evidence.entrySet()) if (now - e.getValue() < window) keep *= 1 - weight(e.getKey());
         return 1 - keep;
+    }
+
+    /**
+     * 1.8.1: the same score, but only from the checks that pass the filter. Freezes use it so that alert-only checks
+     * (freeze.except, freeze: false) can never add up to a freeze through the "several checks agree" rule.
+     */
+    double confidence(PData d, long now, java.util.function.Predicate<String> counts) {
+        double window = g.getConfig().getLong("confidence.window-seconds", 120) * 1000.0;
+        double keep = 1;
+        for (var e : d.evidence.entrySet()) if (now - e.getValue() < window && counts.test(e.getKey())) keep *= 1 - weight(e.getKey());
+        return 1 - keep;
+    }
+
+    int evidenceCount(PData d, long now, java.util.function.Predicate<String> counts) {
+        long window = g.getConfig().getLong("confidence.window-seconds", 120) * 1000L;
+        int n = 0;
+        for (var e : d.evidence.entrySet()) if (now - e.getValue() < window && counts.test(e.getKey())) n++;
+        return n;
     }
 
     int evidenceCount(PData d, long now) {
@@ -291,6 +311,11 @@ final class Alerts {
             case "aimwrap" -> "Yaw Wrap";
             case "blockaim" -> "Block Aim";
             case "aimgrid" -> "Aim Grid";
+            case "aimtrack" -> "Aim Tracking";
+            case "autorespawn" -> "Auto Respawn";
+            case "autoarmor" -> "Auto Armor";
+            case "autofish" -> "Auto Fish";
+            case "hover" -> "Hover (still in mid-air)";
             case "aimassist" -> "Aim Assist (lure)";
             case "kbverify" -> "Velocity (ping-timed)";
             case "hitbox" -> "HitBox (grown hitbox)";

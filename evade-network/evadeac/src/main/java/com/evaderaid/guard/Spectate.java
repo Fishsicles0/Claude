@@ -40,6 +40,8 @@ final class Spectate implements Listener {
         staff.setGameMode(GameMode.SPECTATOR);
         staff.teleport(target.getLocation().clone().add(0, 1.5, 0).add(target.getLocation().getDirection().multiply(-3)));
         g.getLogger().info(staff.getName() + " is spectating " + target.getName());
+        // 1.8.1: spectator mode can see into chests and bases, so every use is on record in Staff HQ
+        if (g.hq != null) g.hq.add(StaffHQ.Kind.NOTE, target.getUniqueId(), target.getName(), staff.getName() + " spectated them (/guard spectate)", staff.getName());
         return "Spectating &f" + target.getName() + "&7. &f/guard spectate &7again takes you back to where you were.";
     }
 

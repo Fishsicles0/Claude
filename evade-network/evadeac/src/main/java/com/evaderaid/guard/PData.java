@@ -127,6 +127,7 @@ final class PData {
     int cpsTick;
     long cpsWindow;
     int lastCps;
+    int cpsOverRun; // 1.8.4: seconds in a row above max-cps
 
     // clicks timed on the network thread (packetevents)
     volatile long lastSwingNs;
@@ -144,6 +145,12 @@ final class PData {
     final Map<Long, Long> digStart = new HashMap<>(); // block key -> time started
     long lastStealAt;
     int stealStreak;
+    // 1.8.3 still-hover (fly): server ticks the player hung motionless in the air
+    int stillAir;
+    double stillX, stillY, stillZ;
+
+    int lastStealSlot = -100; // 1.8.3: shift-drag across neighbouring slots
+
 
     // ---------------------------------------------------------------- 1.1.0 (network thread unless noted)
     // knockback, timed with a ping right after the velocity packet
@@ -199,6 +206,7 @@ final class PData {
     volatile long kWinClosedAt;           // nanoTime
     volatile boolean kDig;                // holding a block break (not insta-break, not finished/aborted)
     volatile long kDigAt;
+    volatile int[] kDigPos;               // 1.8.1: the block that START_DIGGING named
     long kBurstStart, kBurstLast; int kBurstCount; // fake lag (network thread)
     final ArrayDeque<Long> kBursts = new ArrayDeque<>();
     final ArrayDeque<double[]> kWeb = new ArrayDeque<>(); // horizontal moves while in cobweb (main thread)
@@ -216,6 +224,14 @@ final class PData {
     long pLastFly;
     /** 1.4.1: true once we know the client runs the server version (no ViaVersion/ViaRewind translation). */
     volatile boolean nativeClient, legacyClient;
+    // 1.9.0 client view (Sight): last exact reach, set on the network thread at the attack
+    volatile int sightTarget = -1;
+    volatile double sightReach, sightLimit;
+    volatile boolean sightLoose;
+    volatile long sightAt;
+    volatile double reachRange = 3.0, aimTrackScore;
+    volatile boolean swimLow;
+    volatile long respawnPacketAt; // 1.9.0: the client itself pressed Respawn (not a plugin)
     volatile String clientVersion = "?";
     // W-Tap (network thread) and Auto Pot (main thread)
     long wTick, wAtkTick, wStopTick;
@@ -223,6 +239,8 @@ final class PData {
     boolean wArm, wStopArm;
     final ArrayDeque<Integer> wSamples = new ArrayDeque<>();
     long potAt, slotAt;
+    long potSwapInAt, potSwapBackAt; // 1.8.3: whole swap-in to swap-back time
+
     float potPrevPitch;
     boolean potSwapIn, potSwapBack, potSnapDown, potSnapBack;
     volatile long pProvenUntil;

@@ -1,5 +1,5 @@
 name: EvadeAC
-version: 1.8.0
+version: 1.9.0
 main: com.evaderaid.guard.EvadeGuard
 api-version: '1.21'
 author: Evade Network

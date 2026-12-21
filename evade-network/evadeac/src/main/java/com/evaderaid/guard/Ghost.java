@@ -48,6 +48,11 @@ final class Ghost extends PacketListenerAbstract {
         int hits, closeHits;
         final ArrayDeque<Long> facing = new ArrayDeque<>();
         boolean forced; // staff /guard ghost: stays until its time is up, fight or not
+        // 1.8.1 parking (see shouldPark)
+        volatile boolean parked;
+        float lastYaw;
+        boolean hasYaw;
+        long parkUntil;
         // 1.1.0 lure: a ghost that stands still off to one side, IN view, for 2-3 s. Nobody can see it (invisible),
         // so a hand on a mouse has no reason to turn to it. Aim assist pulls toward any "player" near the crosshair.
         boolean lure;
@@ -247,6 +252,15 @@ final class Ghost extends PacketListenerAbstract {
                 real = Math.min(real, Math.toDegrees(look.angle(c)));
             }
         }
+        // 1.8.1: a real player walking into the lure's line means their clicks would land on the lure instead of the
+        // real player (the client picks the closest entity under the crosshair). Take the lure away at once, no verdict.
+        if (realNear(p, lu.x, lu.y, lu.z, c().getDouble("lure-clear-degrees", 25))) {
+            lures.remove(p.getUniqueId());
+            send(p, new WrapperPlayServerDestroyEntities(lu.eid));
+            send(p, new WrapperPlayServerPlayerInfoRemove(lu.uuid));
+            g.alerts.debug(d, "&8lure taken away: a real player came into its line");
+            return;
+        }
         if (lu.startAngle < 0) lu.startAngle = ang;
         lu.ticks++;
         if (ang <= c().getDouble("lure-lock-degrees", 8) && ang + c().getDouble("lure-real-margin", 15) < real) lu.towardTicks++; // locked on the lure, not on a person
@@ -293,6 +307,56 @@ final class Ghost extends PacketListenerAbstract {
         cooldown.remove(u);
     }
 
+    /**
+     * 1.8.1: is a real (non-spectator) player standing roughly in line with this spot, as the watched player sees it?
+     * Then a click toward that real player can land on the invisible ghost/lure first (it is closer), which takes the
+     * hit away from them and can look like "hit the ghost".
+     */
+    private boolean realNear(Player p, double gx, double gy, double gz, double degrees) {
+        Location eye = p.getEyeLocation();
+        Vector toGhost = new Vector(gx - eye.getX(), gy + 0.9 - eye.getY(), gz - eye.getZ());
+        if (toGhost.lengthSquared() < 1e-6) return false;
+        for (Player o : p.getWorld().getPlayers()) {
+            if (o == p || o.getGameMode() == org.bukkit.GameMode.SPECTATOR || o.isDead()) continue;
+            Vector t = o.getLocation().add(0, 0.9, 0).toVector().subtract(eye.toVector());
+            if (t.lengthSquared() > 12 * 12) continue;
+            if (Math.toDegrees(toGhost.angle(t)) < degrees) return true;
+        }
+        return false;
+    }
+
+    /**
+     * 1.8.1: when the watched player may turn round toward the ghost (a real player is behind them, or their head is
+     * turning fast), the ghost is parked under the ground behind them. A hand can't put a crosshair on it there (the
+     * ground is in the way), so no fair hit is ever taken by it, while "hit everything near me" cheats still find it.
+     */
+    private boolean shouldPark(Player p, G gh) {
+        Location l = p.getLocation();
+        float yaw = l.getYaw();
+        boolean turning = gh.hasYaw && Math.abs(Ghost.wrap(yaw - gh.lastYaw)) > c().getDouble("park-turn-degrees", 25);
+        gh.lastYaw = yaw;
+        gh.hasYaw = true;
+        if (turning) gh.parkUntil = System.currentTimeMillis() + 400 + Math.min(400, p.getPing());
+        if (System.currentTimeMillis() < gh.parkUntil) return true;
+        Vector look = l.getDirection().setY(0);
+        if (look.lengthSquared() < 1e-6) return false;
+        look.normalize();
+        for (Player o : p.getWorld().getPlayers()) {
+            if (o == p || o.getGameMode() == org.bukkit.GameMode.SPECTATOR || o.isDead()) continue;
+            Vector t = o.getLocation().toVector().subtract(l.toVector()).setY(0);
+            if (t.lengthSquared() > 8 * 8 || t.lengthSquared() < 1e-6) continue;
+            if (Math.toDegrees(look.angle(t)) > 90) return true; // someone behind them: they may spin round to them
+        }
+        return false;
+    }
+
+    static float wrap(float a) {
+        a %= 360f;
+        if (a > 180) a -= 360;
+        if (a < -180) a += 360;
+        return a;
+    }
+
     /** Behind their back, at their feet height, a little to one side so it isn't hidden inside their own body. */
     private Vector3d behind(Player p) {
         Location l = p.getLocation();
@@ -305,6 +369,12 @@ final class Ghost extends PacketListenerAbstract {
 
     private void move(Player p, G gh, boolean force) {
         Vector3d at = behind(p);
+        boolean park = c().getBoolean("park", true) && shouldPark(p, gh);
+        if (park) {
+            // 2.5 blocks down: the head (y + 1.8) stays 0.7 under the ground the player stands on
+            at = new Vector3d(at.x, p.getLocation().getY() - 2.5, at.z);
+        }
+        gh.parked = park;
         if (!force && Math.abs(at.x - gh.x) + Math.abs(at.y - gh.y) + Math.abs(at.z - gh.z) < 0.03) return;
         long now = System.currentTimeMillis();
         gh.trail.addLast(new double[]{now, gh.x, gh.y, gh.z});
@@ -368,6 +438,12 @@ final class Ghost extends PacketListenerAbstract {
     }
 
     private void judge(Player p, PData d, G gh, double gx, double gy, double gz, Vector eyeV, Vector[] dirs) {
+        if (gh.lure) {
+            // 1.8.1: the lure stands IN view on purpose, so a fair click can land on it. Lures are judged only by the
+            // aim pull (Deep.lureResult), never by hits on them.
+            g.alerts.debug(d, "&8hit on the aim lure (not counted; lures only judge aim pull)");
+            return;
+        }
         Vector to = new Vector(gx - eyeV.getX(), gy + 0.9 - eyeV.getY(), gz - eyeV.getZ());
         double dist = to.length();
         double angle = 180;
@@ -397,6 +473,12 @@ final class Ghost extends PacketListenerAbstract {
             gh.hits++;
             g.alerts.flag(d, "ghost", String.format(Locale.ROOT, "hit the invisible watcher behind their back (%d° from where they looked, %.1f blocks; %d this fight)",
                     Math.round(angle), dist, gh.hits), 1.0);
+            return;
+        }
+        // 1.8.1: they were facing it. If a real player stood in that same line, the click was meant for them and the
+        // ghost was simply closer; never count that (it was the main way a fair fighter could "hit the ghost").
+        if (realNear(p, gx, gy, gz, c().getDouble("facing-clear-degrees", 30))) {
+            g.alerts.debug(d, "&8ghost hit while a real player was in that line (not counted)");
             return;
         }
         gh.closeHits++;

@@ -50,6 +50,11 @@ final class PacketHook extends PacketListenerAbstract {
         long now = System.nanoTime();
         if (e.getPacketType() == PacketType.Play.Client.PONG) {
             int pid = new WrapperPlayClientPong(e).getId();
+            if (pid >= SIGHT_BASE && pid < SIGHT_BASE + SIGHT_IDS) {
+                e.setCancelled(true); // 1.9.0 client-view ping: its own id range, so the in-order check never mixes them
+                if (g.sight != null) g.sight.pong(d, pid);
+                return;
+            }
             if (pid >= PING_BASE && pid < PING_BASE + 4000) {
                 e.setCancelled(true); // ours; nobody else asked for it
                 if (g.proto != null) g.proto.pong(d, pid);
@@ -148,11 +153,24 @@ final class PacketHook extends PacketListenerAbstract {
     static final int PING_BASE = 27000; // our ping ids (short-safe for 1.8 clients through ViaVersion)
     private final java.util.concurrent.atomic.AtomicInteger pingSeq = new java.util.concurrent.atomic.AtomicInteger();
 
+    int nextPingId() {
+        return PING_BASE + Math.floorMod(pingSeq.getAndIncrement(), 4000);
+    }
+
+    /** 1.9.0: client-view pings (one a tick) use their own ids, short-safe for 1.8 clients through ViaRewind. */
+    static final int SIGHT_BASE = 31000, SIGHT_IDS = 1700;
+    private final java.util.concurrent.atomic.AtomicInteger sightSeq = new java.util.concurrent.atomic.AtomicInteger();
+
+    int nextSightPingId() {
+        return SIGHT_BASE + Math.floorMod(sightSeq.getAndIncrement(), SIGHT_IDS);
+    }
+
     @Override
     public void onPacketSend(PacketSendEvent e) {
         if (e.getUser() == null) return;
         if (g.kit != null) g.kit.send(e);
         if (g.proto != null) g.proto.send(e);
+        if (g.sight != null) g.sight.send(e);
         if (e.getPacketType() != PacketType.Play.Server.ENTITY_VELOCITY) return;
         if (!g.cb("checks.kbverify.enabled", true)) return;
         WrapperPlayServerEntityVelocity w = new WrapperPlayServerEntityVelocity(e);
@@ -161,7 +179,7 @@ final class PacketHook extends PacketListenerAbstract {
         PData d = id == null ? null : g.dataAsync(id);
         if (d == null || !g.packetCheck(d, "kbverify")) return;
         var v = w.getVelocity();
-        int pid = PING_BASE + Math.floorMod(pingSeq.getAndIncrement(), 4000);
+        int pid = nextPingId();
         if (d.kbPings.size() > 20) d.kbPings.clear(); // never answered (lag); start over
         d.kbPings.put(pid, new double[]{v.x, v.y, v.z});
         var user = e.getUser();
@@ -339,7 +357,10 @@ final class PacketHook extends PacketListenerAbstract {
         for (long l : d.gaps) var += (l - mean) * (l - mean);
         double sd = Math.sqrt(var / d.gaps.length);
         double max = g.cd("checks.clicks.max-consistency-ms", 9);
-        if (mean < 125 && sd < max) {
+        // 1.8.1: drag and butterfly clicking (gaps under ~45 ms, 22+ CPS) are steady by nature: the button bounces at
+        // the rate the finger drags. Those players are judged by max-cps only, never by how even the gaps are.
+        double minGap = g.cd("checks.clicks.consistency-min-gap-ms", 45);
+        if (mean >= minGap && mean < 125 && sd < max) {
             flagLater(d, "clicks", String.format(Locale.ROOT, "40 clicks %.0f ms apart, only %.1f ms variation (people vary 20+ ms)", mean, sd));
             return;
         }
@@ -380,7 +401,7 @@ final class PacketHook extends PacketListenerAbstract {
             double kMin = g.cd("checks.clicks.flat-kurtosis-min", -1.45), kMax = g.cd("checks.clicks.flat-kurtosis-max", -0.95);
             if (g.cb("checks.clicks.log-stats", false))
                 g.getLogger().info(String.format(Locale.ROOT, "click stats %s: mean %.0f sd %.1f kurtosis %.2f skew %.2f doubles %d", d.name, hm, Math.sqrt(m2), kurt, skew, doubles));
-            if (hm < 125 && kurt > kMin && kurt < kMax && Math.abs(skew) < 0.25) {
+            if (hm >= minGap && hm < 125 && kurt > kMin && kurt < kMax && Math.abs(skew) < 0.25) {
                 d.gapHistN = 0;
                 flagLater(d, "clicks", String.format(Locale.ROOT, "click gaps spread evenly like a random number generator (kurtosis %.2f, skew %.2f over 120 clicks; people are > 0)", kurt, skew));
             }

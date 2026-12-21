@@ -20,7 +20,7 @@ import org.bukkit.util.BoundingBox;
  * John's EvadeAC 0.1.2 review engine (GPL-3.0-only), now running inside the merged EvadeAC 1.0.0 plugin
  * next to the EvadeGuard checks. Changes from 0.1.2 are marked "1.0.0:".
  */
-public final class EvadeAC implements Listener, CommandExecutor {
+public final class EvadeAC implements Listener, CommandExecutor, TabCompleter {
     /** 1.0.0: where flags go besides the casebook (the shared alert stream: chat, Discord, flag log, /guard info). */
     public interface Sink { void flag(Player p, String check, String detail); }
     final JavaPlugin plugin;
@@ -86,8 +86,19 @@ public final class EvadeAC implements Listener, CommandExecutor {
         getServer().getPluginManager().registerEvents(menu,plugin);
         getServer().getPluginManager().registerEvents(this,plugin);
         getServer().getScheduler().runTaskTimer(plugin,this::sample,1,1);
+        // 1.8.3: review verdicts survive restarts
+        try { if(java.nio.file.Files.exists(casesFile())) book.fromYaml(java.nio.file.Files.readString(casesFile())); }
+        catch(Exception ex) { getLogger().warning("Couldn't read evadeac-cases.yml: "+ex.getMessage()); }
+        getServer().getScheduler().runTaskTimer(plugin,()->saveCases(true),600,600);
     }
-    public void onDisable() {menu.closeAll();}
+    private java.nio.file.Path casesFile() {return plugin.getDataFolder().toPath().resolve("evadeac-cases.yml");}
+    private void saveCases(boolean async) {
+        if(!book.dirty) return;
+        String text=book.toYaml();
+        Runnable w=()->{ try { java.nio.file.Files.writeString(casesFile(),text); } catch(Exception ex) { getLogger().warning("Couldn't save evadeac-cases.yml: "+ex.getMessage()); } };
+        if(async) getServer().getScheduler().runTaskAsynchronously(plugin,w); else w.run();
+    }
+    public void onDisable() {menu.closeAll(); saveCases(false);}
     private static long ms() {return System.nanoTime()/1000000;}
     private static Engine.Box box(Player p) {
         BoundingBox b=p.getBoundingBox();
@@ -247,6 +258,15 @@ public final class EvadeAC implements Listener, CommandExecutor {
         }
         return true;
     }
+    /** 1.8.1: /evadeac had no tab completion. */
+    @Override public List<String> onTabComplete(CommandSender sender,Command cmd,String alias,String[] args) {
+        if(!staff(sender)) return List.of();
+        List<String> opts=new ArrayList<>();
+        if(args.length==1) opts.addAll(List.of("gui","alerts","recent","stats","players","inspect","review"));
+        else if(args.length==2 && args[0].equalsIgnoreCase("inspect"))
+            for(Player p:Bukkit.getOnlinePlayers()) if(!(sender instanceof Player me) || me.canSee(p)) opts.add(p.getName());
+        String last=args.length==0?"":args[args.length-1].toLowerCase(Locale.ROOT);
+        opts.removeIf(o->!o.toLowerCase(Locale.ROOT).startsWith(last));
+        return opts;
+    }
 }
-
-

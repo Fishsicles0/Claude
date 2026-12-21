@@ -1,8 +1,9 @@
-# EvadeAC 1.6.0 (EvadeGuard engine): Evade Network's own anti-cheat.
-# 1.6.0: never sets players back (speed/fly setback is now false), and logging out while frozen is no longer
-# punished by default (freeze.logout). New keys get their defaults automatically; your old values are kept.
-# It blocks the impossible action on the spot (a too-far hit, a hit it wasn't looking at, a kill aura hit), freezes
-# for 5 s and tells staff. It never changes knockback and never bans by itself. Staff decide every punishment (LibertyBans).
+# EvadeAC 1.8.4 (EvadeGuard engine): Evade Network's own anti-cheat.
+# 1.8.4: a fresh install is ALERT-ONLY like live Evade Network: it alerts staff, never freezes and never cancels.
+# Turn on freeze.enabled and a check's cancel: true by hand once it has shown zero false alarms.
+# It never changes knockback, never sets players back and never bans by itself. Staff decide every punishment.
+# Upgrades never turn freezes or cancels on.
+# New keys get their defaults automatically; your old values are kept.
 #
 # Every check has:
 #   enabled  - on/off
@@ -20,6 +21,8 @@ alerts:
   sound: true
   # 1.6.0: only alerts at this tier or higher make the sound: low, med, high, crit
   sound-min-tier: high
+  # 1.8.1: flag logs (plugins/EvadeAC/flags) older than this many days are deleted. 0 = keep forever.
+  keep-days: 90
 
 # 1.6.0 buffers: one point leaks away every decay-seconds; all points are forgotten after forget-seconds of quiet.
 # "buffer: 3" on a check = 3 suspicious events close together (a long trickle of rare ones no longer adds up).
@@ -48,7 +51,7 @@ lag:
 bedrock:
   # 1.4.3: Geyser rebuilds aim, tick timing and inventory clicks for Bedrock players (touch players tap, no
   # crosshair), so those checks skip them. Reach, multi aura, wall hits, nuker, fast place and bait ores still run.
-  skip: [step, jesus, phase, noslow, invalidsprint, fastuse, autoblock, speed, fly, groundspoof, velocity, clicks, timer, aim, hitbox, ghost, triggerbot, aimassist, criticals, keepsprint, omnisprint, kbverify, jumpreset, wtap, autopot, autototem, inventorymove, cheststeal, noclose, scaffold, fastbreak, placewhiledig, webspeed, fakelag, clientspoof, misscooldown, killaura, superkb, aimsnap, fastladder, aiaura, aitrigger, aiassist, noswing, aimdup, aimwrap, blockaim, aimgrid]
+  skip: [step, jesus, phase, noslow, invalidsprint, fastuse, autoblock, speed, fly, groundspoof, velocity, clicks, timer, aim, hitbox, ghost, triggerbot, aimassist, criticals, keepsprint, omnisprint, kbverify, jumpreset, wtap, autopot, autototem, inventorymove, cheststeal, noclose, scaffold, fastbreak, placewhiledig, webspeed, fakelag, clientspoof, misscooldown, killaura, superkb, aimsnap, fastladder, aiaura, aitrigger, aiassist, noswing, aimdup, aimwrap, blockaim, aimgrid, hover, aimtrack, autoarmor]
   # 1.6.0: matched case-insensitively. Bedrock is detected with the Floodgate API when it is installed; otherwise by
   # Floodgate's 00000000-0000-0000-... UUIDs, or by this name prefix if you set it (Geyser without Floodgate).
   name-prefix: ""
@@ -60,6 +63,8 @@ bedrock:
 exempt:
   clicks: [jxmp]
   triggerbot: [jxmp]
+  # 1.8.1: the AI trigger-bot check reads his Auto Clicker's Cooldown mode as a trigger bot
+  aitrigger: [jxmp]
 
 checks:
   reach:
@@ -74,9 +79,18 @@ checks:
     buffer: 2
     alert-vl: 3
     decay: 1
-    cancel: true
+    cancel: false # 1.8.4 fresh installs alert-only; true drops the impossible action
     # hits further than range + cancel-margin are dropped on the spot (first hit, no flag needed)
     cancel-margin: 0.5
+    # 1.9.0 exact reach from the client view: distance to where the enemy was drawn on the attacker's own screen.
+    # Vanilla allows 3.0; these are the few hundredths on top (rounding), plus 1.8 and old-version extras.
+    exact: true
+    exact-tolerance: 0.05
+    exact-legacy-extra: 0.09
+    exact-loose-extra: 0.3
+    exact-buffer: 3
+    exact-blatant: 0.6
+    exact-debug: false
     # 1.5.0: hits further than range + blatant are proof (and dropped) at once; between, only repeats are dropped
     blatant: 0.8
     cancel-max-ping: 250
@@ -103,7 +117,7 @@ checks:
     buffer: 2
     alert-vl: 3
     decay: 1
-    cancel: true
+    cancel: false # 1.8.4 fresh installs alert-only; true drops the impossible action
   criticals:
     # a critical hit while the player never left the ground
     enabled: true
@@ -114,8 +128,12 @@ checks:
     enabled: true
     # left clicks per second that count as impossible by hand (butterfly/drag clickers can reach the low 20s)
     max-cps: 24
+    # 1.8.4: seconds in a row above max-cps before it counts (drag clicking bursts past it for about a second)
+    max-cps-seconds: 3
     # with packetevents: clicks that are too evenly spaced (machines), measured over 40 clicks at 8+ CPS
     max-consistency-ms: 9
+    # 1.8.1: gaps shorter than this (drag / butterfly clicking, 22+ CPS) are steady by nature, so only max-cps judges them
+    consistency-min-gap-ms: 45
     alert-vl: 3
     decay: 2
   speed:
@@ -163,14 +181,14 @@ checks:
     min-share: 0.7
     alert-vl: 4
     decay: 2
-    cancel: true
+    cancel: false # 1.8.4 fresh installs alert-only; true drops the impossible action
   nuker:
     # blocks broken in one tick (that aren't instant-break blocks)
     enabled: true
     max-per-tick: 3
     alert-vl: 2
     decay: 1
-    cancel: true
+    cancel: false # 1.8.4 fresh installs alert-only; true drops the impossible action
   fastplace:
     enabled: true
     max-per-second: 20
@@ -190,6 +208,8 @@ checks:
     # this many moves in a row, each under min-gap-ms apart
     streak: 8
     min-gap-ms: 35
+    # 1.8.3: neighbouring slots (shift-dragging the mouse across the chest, Mouse Tweaks style) only count when quicker than this
+    drag-gap-ms: 12
     alert-vl: 2
     decay: 1
 
@@ -290,7 +310,9 @@ checks:
     alert-vl: 2
     decay: 1
   fastuse:
-    enabled: true
+    # 1.8.3: off. On 1.21 the server itself times eating, drinking and bow draws, so a fast-use cheat can't work
+    # and this can only ever misread lag.
+    enabled: false
     min-share: 0.8
     buffer: 2
     alert-vl: 2
@@ -364,6 +386,13 @@ checks:
     cancel: false
     buffer: 3
     grow: 0.15
+  hover:
+    # 1.8.3: hangs perfectly still in mid-air for this many server ticks while their client keeps sending (fly hover
+    # that Paper's move events never show). Skips water, ladders, webs, scaffolding, boats, freezes, pearls and joins.
+    enabled: true
+    ticks: 40
+    alert-vl: 2
+    cancel: false
   aimgrid:
     # aim on the player's mouse-sensitivity grid outside fights but off it in fights (aim assist). Off for anyone
     # whose aim isn't on a clean grid outside fights (cinematic camera, controllers, zoom mods).
@@ -372,6 +401,46 @@ checks:
     cancel: false
     buffer: 2
     fight-off-grid: 0.6
+  aimtrack:
+    # 1.9.0: aim that follows the enemy's movement with no human delay (people need 150-250 ms, 3+ ticks).
+    # Built on the client view (where the enemy was drawn on the player's own screen).
+    # WATCH ONLY: the score shows on the player page; in bot tests fair aim overlapped light aim assist, so alerts
+    # stay off until it has been checked on real Evade Network players.
+    enabled: true
+    alerts: false
+    alert-vl: 1
+    cancel: false
+    # ticks of fighting per judgement, judgements needed in 2 minutes (when alerts are on)
+    window: 160
+    buffer: 2
+    # share of the enemy's motion copied at inhuman delays (-2..1 ticks), and how sure (z score)
+    min-weight: 0.2
+    min-z: 4.0
+    ridge: 0.05
+    min-enemy-motion: 0.5
+    legacy: true
+    debug: false
+  autorespawn:
+    # 1.9.0 (StoneAC idea): the death screen's Respawn button works only after 1 s, so a respawn the client sends
+    # sooner is software. Plugin respawns (KitPvP) and doImmediateRespawn worlds are skipped.
+    enabled: true
+    min-ms: 800
+    alert-vl: 1
+    cancel: false
+  autoarmor:
+    # 1.9.0 (StoneAC idea): several armour pieces put on within a few milliseconds (one click each)
+    enabled: true
+    pieces: 3
+    window-ms: 150
+    alert-vl: 1
+    cancel: false
+  autofish:
+    # 1.9.0 (StoneAC idea): reeling in sooner after a bite than ping + a human reaction allows, several times
+    enabled: true
+    reaction-ms: 100
+    buffer: 3
+    alert-vl: 1
+    cancel: false
   fastladder:
     # climbing a ladder/vine faster than 0.1176 blocks a tick for many updates in a row
     enabled: true
@@ -432,7 +501,7 @@ checks:
     alert-vl: 2
     decay: 1
     # drop the hit itself (1.21.2+ clients; the game can never send this order)
-    cancel: true
+    cancel: false # 1.8.4 fresh installs alert-only; true drops the impossible action
   hitbox:
     # 1.4.0 (Vape / Drip / Doomsday "HitBoxes"): the look ray misses the real hitbox, from the old and the new aim,
     # but lands inside a slightly grown one. Judged with the rotation before and after the hit; alert only since 1.4.1.
@@ -441,6 +510,10 @@ checks:
     allowance: 0.1
     buffer: 4
     alert-vl: 2
+    # 1.9.0: also judge every hit against the client view: the look must cross where the enemy was drawn
+    exact: true
+    exact-grow: 0.1
+    exact-buffer: 4
     decay: 1
     cancel: false
   jumpreset:
@@ -467,6 +540,8 @@ checks:
     enabled: true
     step-ms: 110
     steps: 4
+    # 1.8.3: and the whole swap-in .. swap-back took at most this (Auto Pot ~2 ticks; fast hands take longer)
+    max-total-ms: 220
     buffer: 2
     alert-vl: 2
     decay: 1
@@ -500,7 +575,8 @@ checks:
 # (no moving, no damage taken, no hitting, no commands) and staff are told at once. Logging out while frozen
 # kills them (items drop) and runs logout.command. Every freeze goes to freezes.log (/guard freezes).
 freeze:
-  enabled: true
+  # 1.8.4: off on a fresh install (alert-only); upgrades keep whatever you had
+  enabled: false
   # 1.5.0 smart = freeze only on proof (something the game can never send) or when several different checks agree
   #   (confidence >= min-confidence from >= min-checks checks inside confidence.window-seconds).
   # proof = only on proof. all = every alert (the old way). off = never.
@@ -516,7 +592,7 @@ freeze:
   checks: [all]
   # checks that alert but DON'T freeze (switch per check in /guard -> Checks -> right-click)
   # 1.4.1: these misfired live on Dec 16; they alert without freezing until they show zero false alarms live
-  except: [aim, hitbox, ghost, keepsprint, kbverify, velocity, aimsnap, fastladder, aiaura, aitrigger, aiassist, noswing, aimdup, aimwrap, blockaim, aimgrid]
+  except: [aim, hitbox, ghost, keepsprint, kbverify, velocity, aimsnap, fastladder, aiaura, aitrigger, aiassist, noswing, aimdup, aimwrap, blockaim, aimgrid, hover, aimtrack, autorespawn, autoarmor, autofish]
   # movement-physics checks never freeze players on other versions (ViaVersion / ViaRewind); they still alert
   native-only-physics: true
   allowed-commands: [msg, r, helpop, report]
@@ -552,6 +628,16 @@ ghost:
   # the aim-assist lure (checks.aimassist): how far to the side and how far out
   lure-angle: 35
   lure-distance: 3.0
+  # 1.8.1 fair-play guards. The client hits the CLOSEST thing under the crosshair, so an invisible ghost or lure in
+  # front of a real player takes that player's hit. park: while a real player is behind them (they may spin round)
+  # or their head turns faster than park-turn-degrees a tick, the ghost waits under the ground behind them, where no
+  # crosshair can reach it. A lure is taken away when a real player comes within lure-clear-degrees of its line,
+  # and hits on a lure never count (lures judge aim pull only). Hits while facing the ghost don't count when a real
+  # player stood within facing-clear-degrees of that line.
+  park: true
+  park-turn-degrees: 25
+  lure-clear-degrees: 25
+  facing-clear-degrees: 30
 
 # 1.7.0 Combat AI: our own take on mlsac.net, on this server, no cloud and no fee. Every fight is cut into
 # 2-second windows; three small neural networks score each 0..1 for kill aura, trigger bot and aim assist.
@@ -595,6 +681,7 @@ staffhq:
   staff-groups: [owner, admin, manager, srmod, mod, moderator, helper, staff]
   afk-minutes: 5
   timeline-size: 400
+  # days of staff time AND (1.8.1) of the activity logs (plugins/EvadeAC/staffhq/activity: chat, commands) kept
   keep-days: 30
   notify-staff: true
   # a DiscordSRV channel name for punishments, kicks, rank changes and reports. Empty = off.
@@ -619,6 +706,10 @@ staffhq:
 #     punishment command. That records it exactly.
 # 1.8.0: GrimAC (free, separate plugin) has a full movement simulation. If it is installed, its flags show in EvadeAC
 # (alerts with buttons, history, Staff HQ, confidence). EvadeAC never installs or configures Grim itself.
+sight:
+  # 1.9.0 client view: one ping a tick after position packets tells us what each player's screen shows.
+  # Powers exact reach, exact hitbox and aim tracking. Off = the old reach/hitbox only.
+  enabled: true
 grim:
   bridge: true
   # Grim counts violations per check; only pass a flag on once its count reaches this (filters one-off lag blips)
@@ -654,3 +745,6 @@ wave:
 debug-console: false
 
 
+
+# Config version (EvadeAC upgrades older configs from this; do not edit).
+config-rev: 11

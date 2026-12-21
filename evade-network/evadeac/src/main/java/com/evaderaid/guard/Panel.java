@@ -100,7 +100,8 @@ final class Panel implements Listener {
             new Info("aimdup", "Watchers", Material.PAPER, "Look packets that don't change the look (rotation spoofing)"),
             new Info("aimwrap", "Watchers", Material.COMPASS, "Yaw jumping a full turn in one tick (yaw reset by a cheat)"),
             new Info("blockaim", "World", Material.SCAFFOLDING, "Placing or breaking a block they weren't looking at (scaffold, ghost hand)"),
-            new Info("aimgrid", "Combat", Material.SPYGLASS, "Aim leaves the mouse's sensitivity steps only in fights (aim assist)"));
+            new Info("aimgrid", "Combat", Material.SPYGLASS, "Aim leaves the mouse's sensitivity steps only in fights (aim assist)"),
+            new Info("hover", "Movement", Material.PHANTOM_MEMBRANE, "Hangs perfectly still in mid-air (fly hover)"));
 
     private static Info info(String id) {
         for (Info i : INFO) if (i.id().equals(id)) return i;
@@ -448,7 +449,7 @@ final class Panel implements Listener {
         p.set(30, item(Material.CONDUIT, "&3Staff HQ timeline", "&7Chat, commands, punishments, reports", "&7and alerts for " + t.getName(), "", "&eClick &7to open"), c -> v.performCommand("staffhq player " + t.getName()));
 
         // 1.8.0 packet rules card
-        String[] pr = {"noswing", "aimdup", "aimwrap", "blockaim", "aimgrid", "badpackets"};
+        String[] pr = {"noswing", "aimdup", "aimwrap", "blockaim", "aimgrid", "badpackets", "autorespawn", "autoarmor", "autofish"};
         List<String> prl = new ArrayList<>();
         prl.add("&8Rules no real client breaks (ideas from");
         prl.add("&8Grim, Hawk, Arctic, TruthfulAC; our code)");
@@ -463,6 +464,13 @@ final class Panel implements Listener {
         for (var e : d.vl.entrySet()) if (e.getKey().startsWith("Grim ")) grimN += (int) Math.round(e.getValue());
         prl.add("");
         prl.add(g.grim != null ? "&7Grim flags &f" + grimN : "&8Grim not installed");
+        // 1.9.0 client view
+        prl.add("");
+        prl.add("&8Their own screen (client view):");
+        long ago = System.currentTimeMillis() - d.sightAt;
+        prl.add(d.sightAt == 0 ? "&7Last hit reach &8none yet"
+                : String.format(java.util.Locale.ROOT, "&7Last hit reach &f%.2f &8(limit %.2f, %ds ago)", d.sightReach, d.sightLimit, ago / 1000));
+        prl.add(String.format(java.util.Locale.ROOT, "&7Aim delay score &f%.2f &8(watch only)", d.aimTrackScore));
         p.set(32, item(Material.OBSERVER, "&fPacket rules", prl, anyPr), null);
 
         // actions
@@ -1090,13 +1098,13 @@ final class Panel implements Listener {
 
     private void refresh() {
         for (Player v : Bukkit.getOnlinePlayers()) {
-            if (v.getOpenInventory().getTopInventory().getHolder() instanceof Page p && p.live != null) p.live.run();
+            if (v.getOpenInventory().getTopInventory().getHolder(false) instanceof Page p && p.live != null) p.live.run();
         }
     }
 
     @EventHandler(priority = EventPriority.HIGHEST)
     public void onClick(InventoryClickEvent e) {
-        if (!(e.getView().getTopInventory().getHolder() instanceof Page p)) return;
+        if (!(e.getView().getTopInventory().getHolder(false) instanceof Page p)) return;
         e.setCancelled(true);
         if (e.getClickedInventory() != p.inv || !(e.getWhoClicked() instanceof Player v) || v != p.viewer) return;
         if (!EvadeGuard.staff(v)) {
@@ -1109,7 +1117,7 @@ final class Panel implements Listener {
 
     @EventHandler(priority = EventPriority.HIGHEST)
     public void onDrag(InventoryDragEvent e) {
-        if (e.getView().getTopInventory().getHolder() instanceof Page) e.setCancelled(true);
+        if (e.getView().getTopInventory().getHolder(false) instanceof Page) e.setCancelled(true);
     }
 
     @EventHandler
@@ -1119,7 +1127,7 @@ final class Panel implements Listener {
 
     void closeAll() {
         for (Player v : Bukkit.getOnlinePlayers())
-            if (v.getOpenInventory().getTopInventory().getHolder() instanceof Page) v.closeInventory();
+            if (v.getOpenInventory().getTopInventory().getHolder(false) instanceof Page) v.closeInventory();
     }
 }
 

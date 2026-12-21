@@ -105,8 +105,16 @@ final class Freeze implements Listener {
             case "all" -> go = direct;
             case "proof" -> go = direct && proof;
             default -> { // smart: proof from the game itself, or several independent checks agreeing
-                double conf = g.alerts.confidence(pd, now);
-                int n = g.alerts.evidenceCount(pd, now);
+                // 1.8.1: only checks that may freeze count here. Before, alert-only checks (the Combat AI, aim, the
+                // packet rules...) still added to this score, so two of them plus one freezing check could freeze.
+                java.util.function.Predicate<String> mayFreeze = k -> {
+                    String x = k.toLowerCase(Locale.ROOT);
+                    return !except.contains(x) && g.getConfig().getBoolean("checks." + x + ".freeze", true)
+                            && !(PHYSICS.contains(x) && !pd.nativeClient && g.getConfig().getBoolean("freeze.native-only-physics", true))
+                            && (!x.startsWith("matrix") && !x.startsWith("grim ") || triggers(k));
+                };
+                double conf = g.alerts.confidence(pd, now, mayFreeze);
+                int n = g.alerts.evidenceCount(pd, now, mayFreeze);
                 boolean strong = conf >= g.getConfig().getDouble("freeze.min-confidence", 0.8)
                         && n >= g.getConfig().getInt("freeze.min-checks", 2);
                 go = (direct && proof) || (strong && !physics);
@@ -124,7 +132,7 @@ final class Freeze implements Listener {
     /** "1 day", "3 days", "12 hours"... read from the logout command, or null when it doesn't ban. */
     private String banLength() {
         String cmd = g.getConfig().getString("freeze.logout.command", "");
-        if (cmd == null || cmd.isBlank()) return null;
+        if (cmd == null || cmd.isBlank() || !cmd.toLowerCase(Locale.ROOT).contains("ban")) return null; // 1.8.1: a jail/kick command isn't "a ban"
         var m = java.util.regex.Pattern.compile("\\b(\\d+)([smhdw])\\b").matcher(cmd);
         if (!m.find()) return "a ban";
         long n;
@@ -168,11 +176,13 @@ final class Freeze implements Listener {
     }
 
     private String logoutText() {
-        boolean kill = g.getConfig().getBoolean("freeze.logout.kill", true);
+        boolean kill = g.getConfig().getBoolean("freeze.logout.kill", false); // 1.8.1: same default as onQuit
         String ban = banLength();
         if (kill && ban != null) return "kills you and bans you for " + ban;
         if (kill) return "kills you";
         if (ban != null) return "bans you for " + ban;
+        String cmd = g.getConfig().getString("freeze.logout.command", "");
+        if (cmd != null && !cmd.isBlank()) return "is punished by staff rules";
         return "is logged for staff";
     }
 
@@ -355,13 +365,15 @@ final class Freeze implements Listener {
         // 1.6.0: a frozen player leaving is ALWAYS logged and shown to staff with the quit reason, even with
         // kill and command off (and even to staff who muted alerts), so they can decide what to do themselves.
         String reason = e.getReason().name();
-        boolean banned = cmd != null && !cmd.isBlank();
-        String outcome = kill || banned ? (kill ? "killed" : "") + (kill && banned ? " and " : "") + (banned ? "banned " + banLength() : "")
+        boolean ran = cmd != null && !cmd.isBlank();
+        String ban = ran ? banLength() : null;
+        boolean banned = ban != null;
+        String outcome = kill || ran ? (kill ? "killed" : "") + (kill && ran ? " and " : "") + (banned ? "banned " + ban : ran ? "logout command run" : "")
                 : "no punishment (freeze.logout is off)";
         staff(Alerts.c("&4&lFREEZE &8» &f" + p.getName() + " &c" + how + " while frozen &7(" + Alerts.clean(f.check())
                 + ", quit reason: " + reason + ")&8: &f" + outcome
                 + (banned ? ". &8False alarm? &f/unban " + p.getName() : ".")), true);
-        write(f.name(), f.check(), f.detail(), how + " while frozen [quit reason " + reason + "] -> " + outcome + (banned ? " (ran: " + cmd + ")" : ""));
+        write(f.name(), f.check(), f.detail(), how + " while frozen [quit reason " + reason + "] -> " + outcome + (ran ? " (ran: " + cmd + ")" : ""));
     }
 
     // ---------------------------------------------------------------- staff + log
