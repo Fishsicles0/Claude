@@ -794,11 +794,14 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
             case "motion" -> {
                 // 2.0.0: movement prediction stats for one player (or everyone online)
                 if (motion == null) { msg(s, "Movement prediction needs packetevents."); return true; }
+                int shown = 0;
                 for (Player t : Bukkit.getOnlinePlayers()) {
                     if (a.length >= 2 && !t.getName().equalsIgnoreCase(a[1])) continue;
                     String m = motion.summary(t.getUniqueId());
                     msg(s, "&f" + t.getName() + "&7: " + (m == null ? "no moves judged yet" : m));
+                    shown++;
                 }
+                if (shown == 0) msg(s, a.length >= 2 ? a[1] + " isn't online." : "Nobody is online. Use &f/guard motion [player]&7 while players are on.");
             }
             case "status" -> status(s);
             case "debug" -> {
@@ -916,6 +919,7 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
                 msg(s, "&f/guard freezes &8- &7the last freezes and what happened");
                 msg(s, "&f/guard lure <player> &8- &7test someone for aim assist with an invisible lure");
                 msg(s, "&f/guard top &8- &7most flagged players online");
+                msg(s, "&f/guard motion [player] &8- &7movement prediction stats (how much was judged, worst error)");
                 msg(s, "&f/guard status &8- &7what's on, server lag, flags today");
                 msg(s, "&f/guard debug <player> &8- &7watch every check result live");
                 if (admin) {
