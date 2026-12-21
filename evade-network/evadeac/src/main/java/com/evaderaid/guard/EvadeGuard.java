@@ -45,6 +45,7 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
     Proto proto;
     Sight sight;
     Stone stone;
+    Motion motion;
     Pvp pvp;
     Extra extra;
     Panel panel;
@@ -68,7 +69,9 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
             // 1.8.3
             "hover",
             // 1.9.0 client view + StoneAC ideas (ideas from CultAC, Shard, Artemis, MX, StoneAC; our own code)
-            "aimtrack", "autorespawn", "autoarmor", "autofish");
+            "aimtrack", "autorespawn", "autoarmor", "autofish",
+            // 2.0.0 movement prediction (the method Grim made famous; our own code)
+            "motion", "gravity");
 
     static final java.util.Set<String> LAG_SENSITIVE = java.util.Set.of("reach", "aim", "hitbox", "wallhit", "multiaura", "criticals",
             "velocity", "kbverify", "triggerbot", "aimassist", "clicks", "jumpreset", "wtap", "keepsprint", "autopot", "blockreach",
@@ -207,6 +210,7 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
         upgradeConfig181();
         upgradeConfig183();
         upgradeConfig190();
+        upgradeConfig200();
         saveConfig();
         configChanged();
         alerts = new Alerts(this);
@@ -335,6 +339,7 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
                 getServer().getPluginManager().registerEvents(kit, this);
                 proto = new Proto(this);
                 sight = new Sight(this);
+                motion = new Motion(this);
                 pvp = new Pvp(this);
                 getServer().getPluginManager().registerEvents(pvp, this);
                 packets = PacketHook.register(this);
@@ -421,6 +426,7 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
         if (proto != null) proto.quit(e.getPlayer().getUniqueId());
         if (sight != null) sight.quit(e.getPlayer());
         if (stone != null) stone.forget(e.getPlayer().getUniqueId());
+        if (motion != null) motion.quit(e.getPlayer().getUniqueId());
     }
 
     private int tickNo;
@@ -447,6 +453,7 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
             }
             d.inVehicle = p.isInsideVehicle();
             if (sight != null) sight.cache(p, d);
+            if (motion != null) motion.tick(p, d);
             if (p.isRiptiding()) d.riptideAt = now;
             d.creativeOrSpectator = p.getGameMode() == GameMode.CREATIVE || p.getGameMode() == GameMode.SPECTATOR;
             if (slow) {
@@ -660,12 +667,36 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
         getLogger().info("Config moved to 1.9.0: client view on (exact reach + hitbox), aim delay watch-only, auto respawn/armour/fish on, alert only.");
     }
 
+    /** 2.0.0: movement prediction (motion + gravity) ships alert only: no freeze, no cancel, skipped for Bedrock. */
+    private void upgradeConfig200() {
+        var c = getConfig();
+        if (c.getInt("config-rev", 0) >= 12) return;
+        String[] neu = {"motion", "gravity"};
+        java.util.List<String> ex = new java.util.ArrayList<>(c.getStringList("freeze.except"));
+        for (String k : neu) if (!ex.contains(k)) ex.add(k);
+        c.set("freeze.except", ex);
+        java.util.List<String> sk = new java.util.ArrayList<>(c.getStringList("bedrock.skip"));
+        for (String k : neu) if (!sk.contains(k)) sk.add(k);
+        c.set("bedrock.skip", sk);
+        for (String k : neu) {
+            if (!c.contains("checks." + k + ".cancel")) c.set("checks." + k + ".cancel", false);
+            if (!c.contains("checks." + k + ".alert-vl")) c.set("checks." + k + ".alert-vl", 2);
+        }
+        // No Miss Cooldown was wrong: releasing the mouse button clears the game's miss cooldown (MinecraftClient
+        // handleBlockBreaking), so it alerted on fair clickers. Real-client test: ~45 alerts a minute in fair PvP.
+        c.set("checks.misscooldown.enabled", false);
+        // reach limit 3.05 -> 3.03: real 1.21.11 clients never went past 2.99 in 1,900+ fair hits at up to 250 ms
+        if (Math.abs(c.getDouble("checks.reach.exact-tolerance", 0.05) - 0.05) < 1e-9) c.set("checks.reach.exact-tolerance", 0.03);
+        c.set("config-rev", 12);
+        getLogger().info("Config moved to 2.0.0: movement prediction on (Motion + Gravity), alert only; No Miss Cooldown off (it alerted on fair clickers).");
+    }
+
     static final List<String> BEDROCK_SKIP = List.of("speed", "fly", "groundspoof", "velocity", "clicks", "timer",
             "aim", "hitbox", "ghost", "triggerbot", "aimassist", "criticals", "keepsprint", "omnisprint", "kbverify",
             "jumpreset", "wtap", "autopot", "autototem", "inventorymove", "cheststeal", "noclose", "scaffold",
             "fastbreak", "placewhiledig", "webspeed", "fakelag", "clientspoof", "misscooldown", "killaura", "superkb",
             "step", "jesus", "phase", "noslow", "invalidsprint", "fastuse", "autoblock", "aiaura", "aitrigger", "aiassist",
-            "noswing", "aimdup", "aimwrap", "blockaim", "aimgrid", "hover", "aimtrack", "autoarmor");
+            "noswing", "aimdup", "aimwrap", "blockaim", "aimgrid", "hover", "aimtrack", "autoarmor", "motion", "gravity");
 
     /** 1.8.4: what the startup and /guard status lines say (it used to claim freezes even when they were off). */
     String modeText() {
@@ -760,6 +791,15 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
                 info(s, a[1]);
             }
             case "top" -> top(s);
+            case "motion" -> {
+                // 2.0.0: movement prediction stats for one player (or everyone online)
+                if (motion == null) { msg(s, "Movement prediction needs packetevents."); return true; }
+                for (Player t : Bukkit.getOnlinePlayers()) {
+                    if (a.length >= 2 && !t.getName().equalsIgnoreCase(a[1])) continue;
+                    String m = motion.summary(t.getUniqueId());
+                    msg(s, "&f" + t.getName() + "&7: " + (m == null ? "no moves judged yet" : m));
+                }
+            }
             case "status" -> status(s);
             case "debug" -> {
                 if (!(s instanceof Player p) || a.length < 2) {

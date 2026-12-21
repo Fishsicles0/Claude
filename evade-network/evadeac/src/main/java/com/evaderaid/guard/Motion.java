@@ -1,0 +1,802 @@
+package com.evaderaid.guard;
+
+import com.github.retrooper.packetevents.event.PacketReceiveEvent;
+import com.github.retrooper.packetevents.event.PacketSendEvent;
+import com.github.retrooper.packetevents.protocol.packettype.PacketType;
+import com.github.retrooper.packetevents.protocol.player.ClientVersion;
+import com.github.retrooper.packetevents.wrapper.play.client.WrapperPlayClientEntityAction;
+import com.github.retrooper.packetevents.wrapper.play.client.WrapperPlayClientInteractEntity;
+import com.github.retrooper.packetevents.wrapper.play.client.WrapperPlayClientPlayerDigging;
+import com.github.retrooper.packetevents.wrapper.play.client.WrapperPlayClientPlayerFlying;
+import com.github.retrooper.packetevents.wrapper.play.client.WrapperPlayClientPlayerInput;
+import org.bukkit.GameMode;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.Tag;
+import org.bukkit.World;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.attribute.AttributeInstance;
+import org.bukkit.attribute.AttributeModifier;
+import org.bukkit.block.Block;
+import org.bukkit.block.data.BlockData;
+import org.bukkit.block.data.Waterlogged;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.Player;
+import org.bukkit.potion.PotionEffect;
+import org.bukkit.potion.PotionEffectType;
+import org.bukkit.util.BoundingBox;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentLinkedQueue;
+
+/**
+ * 2.0.0: movement prediction. EvadeAC replays the game's own walking, sprinting, jumping and falling maths for every
+ * movement packet and compares where the player really went with where the game could have taken them (the method
+ * Grim made famous; our own code). Two checks come out of it:
+ * <ul>
+ *   <li><b>motion</b>: sideways movement the game can't make with any key combination (speed, strafe, bunny hop,
+ *   omni-sprint, no-slow, air control).</li>
+ *   <li><b>gravity</b>: up/down movement that doesn't follow the game's gravity (fly, glide, high jump, air jump,
+ *   spider, fast fall, step).</li>
+ * </ul>
+ * The packets are queued on the network thread in the order they came and replayed on the main thread each tick,
+ * where blocks can be read safely. Anything the maths can't know exactly (water, ladders, webs, slime, ice
+ * edges, knockback we haven't confirmed, being pushed by others, walls, teleports, effects changing...) is not
+ * judged at all; that tick is skipped, never guessed. 1.21.2+ clients tell the server which keys they hold, so
+ * their prediction is exact; older clients get every key combination tried.
+ */
+final class Motion {
+    private final EvadeGuard g;
+    private final Map<UUID, S> all = new ConcurrentHashMap<>();
+
+    // --------------------------------------------------------------- the game's own sine table
+    private static final float[] SIN = new float[65536];
+
+    static {
+        for (int i = 0; i < SIN.length; i++) SIN[i] = (float) Math.sin(i * Math.PI * 2.0 / 65536.0);
+    }
+
+    static float sin(double d) {
+        return SIN[(int) ((long) (d * 10430.378350470453) & 65535L)];
+    }
+
+    static float cos(double d) {
+        return SIN[(int) ((long) (d * 10430.378350470453 + 16384.0) & 65535L)];
+    }
+
+    // --------------------------------------------------------------- events from the network thread
+    static final int FLY = 0, INPUT = 1, SPRINT_ON = 2, SPRINT_OFF = 3, SNEAK_ON = 4, SNEAK_OFF = 5, KB = 6, TP_SENT = 7,
+            TP_CONFIRM = 8, ATTACK = 9, TICK_END = 10, USE = 11, RELEASE = 12, BLAST = 13, SLOT = 14, ELYTRA = 15;
+
+    record Ev(int type, double x, double y, double z, float yaw, float pitch, int bits) {
+    }
+
+    /** Per player. Only the queue is touched by the network thread; everything else belongs to the main thread. */
+    static final class S {
+        final ConcurrentLinkedQueue<Ev> q = new ConcurrentLinkedQueue<>();
+        volatile int kind = -1; // 0 = 1.21.2+, 1 = 1.18.2-1.21.1, 2 = 1.9-1.18.1, 3 = 1.8 or older
+        // last two movement packets with a position
+        boolean has, hasDelta;
+        double x, y, z, dx, dy, dz;
+        float yaw, pitch;
+        boolean ground, prevGround; // client ground flag after the last move, and after the one before it
+        double prevX, prevY, prevZ; // the position before the last move (where friction was read for it)
+        int ticksSincePos = 0; // TICK_END count since the last position (1.21.2+)
+        boolean flyNoPos; // a movement packet without a position came in between (older clients)
+        long lastPosNs;
+        // keys (1.21.2+), sprint and sneak state as the client said
+        int keys = -1, prevKeys = -1, keysChangedAgo = 99;
+        boolean sprint, sneak;
+        int sprintChangedAgo = 99, sneakChangedAgo = 99;
+        boolean attacked, using;
+        int useAgo = 999, releaseAgo = 99, slotAgo = 99;
+        double[] kb; // confirmed knockback, used by the next movement
+        int kbAgo = 99;
+        int skipTicks = 40; // ticks to sit out (join, teleport, explosion, effect change...)
+        boolean tpPending;
+        // what the server knew a tick ago, to see changes
+        double lastSpeedAttr = -1, lastJump = -1, lastGrav = -1;
+        // buffers
+        double hBuf, vBuf;
+        long hAlertAt, vAlertAt;
+        // stats for /guard motion and the player page
+        long judged, skipped, hBad, vBad;
+        double worstH, worstV;
+        String lastWhy = "";
+        boolean prevOk, lastWall = true, lastVert = true, lastVertSaved;
+        int omniTicks, invTicks; // 2.0.0 key rules (1.21.2+)
+        String skipWhy = "";
+    }
+
+    Motion(EvadeGuard g) {
+        this.g = g;
+    }
+
+    S state(UUID id) {
+        return all.computeIfAbsent(id, k -> new S());
+    }
+
+    void quit(UUID id) {
+        all.remove(id);
+    }
+
+    /** True when movement prediction judges this player's client version. */
+    boolean covers(UUID id) {
+        S s = all.get(id);
+        return s != null && (s.kind == 0 || g.cb("checks.motion.all-versions", false));
+    }
+
+    S peek(UUID id) {
+        return all.get(id);
+    }
+
+    private static int kindOf(ClientVersion cv) {
+        if (cv == null) return 3;
+        if (cv.isNewerThanOrEquals(ClientVersion.V_1_21_2)) return 0;
+        if (cv.isNewerThanOrEquals(ClientVersion.V_1_18_2)) return 1;
+        if (cv.isNewerThanOrEquals(ClientVersion.V_1_9)) return 2;
+        return 3;
+    }
+
+    /** Network thread: queue what matters, in arrival order. */
+    void receive(PacketReceiveEvent e, PData d) {
+        if (!enabled()) return;
+        var t = e.getPacketType();
+        S s = state(d.id);
+        if (s.kind < 0 && e.getUser() != null) s.kind = kindOf(e.getUser().getClientVersion());
+        if (WrapperPlayClientPlayerFlying.isFlying(t)) {
+            WrapperPlayClientPlayerFlying f = new WrapperPlayClientPlayerFlying(e);
+            var l = f.getLocation();
+            int bits = (f.hasPositionChanged() ? 1 : 0) | (f.hasRotationChanged() ? 2 : 0) | (f.isOnGround() ? 4 : 0);
+            try {
+                if (f.isHorizontalCollision()) bits |= 8;
+            } catch (Throwable ignored) {
+                // older packetevents
+            }
+            s.q.add(new Ev(FLY, l.getX(), l.getY(), l.getZ(), l.getYaw(), l.getPitch(), bits));
+        } else if (t == PacketType.Play.Client.PLAYER_INPUT) {
+            WrapperPlayClientPlayerInput w = new WrapperPlayClientPlayerInput(e);
+            int k = (w.isForward() ? 1 : 0) | (w.isBackward() ? 2 : 0) | (w.isLeft() ? 4 : 0) | (w.isRight() ? 8 : 0)
+                    | (w.isJump() ? 16 : 0) | (w.isShift() ? 32 : 0) | (w.isSprint() ? 64 : 0);
+            s.q.add(new Ev(INPUT, 0, 0, 0, 0, 0, k));
+        } else if (t == PacketType.Play.Client.ENTITY_ACTION) {
+            var a = new WrapperPlayClientEntityAction(e).getAction();
+            int type = switch (a) {
+                case START_SPRINTING -> SPRINT_ON;
+                case STOP_SPRINTING -> SPRINT_OFF;
+                case START_SNEAKING -> SNEAK_ON;
+                case STOP_SNEAKING -> SNEAK_OFF;
+                case START_FLYING_WITH_ELYTRA -> ELYTRA;
+                default -> -1;
+            };
+            if (type >= 0) s.q.add(new Ev(type, 0, 0, 0, 0, 0, 0));
+        } else if (t == PacketType.Play.Client.TELEPORT_CONFIRM) {
+            s.q.add(new Ev(TP_CONFIRM, 0, 0, 0, 0, 0, 0));
+        } else if (t == PacketType.Play.Client.CLIENT_TICK_END) {
+            s.q.add(new Ev(TICK_END, 0, 0, 0, 0, 0, 0));
+        } else if (t == PacketType.Play.Client.ATTACK) {
+            s.q.add(new Ev(ATTACK, 0, 0, 0, 0, 0, 0));
+        } else if (t == PacketType.Play.Client.INTERACT_ENTITY) {
+            if (new WrapperPlayClientInteractEntity(e).getAction() == WrapperPlayClientInteractEntity.InteractAction.ATTACK)
+                s.q.add(new Ev(ATTACK, 0, 0, 0, 0, 0, 0));
+            else s.q.add(new Ev(USE, 0, 0, 0, 0, 0, 0));
+        } else if (t == PacketType.Play.Client.USE_ITEM || t == PacketType.Play.Client.PLAYER_BLOCK_PLACEMENT) {
+            s.q.add(new Ev(USE, 0, 0, 0, 0, 0, 0));
+        } else if (t == PacketType.Play.Client.PLAYER_DIGGING) {
+            var a = new WrapperPlayClientPlayerDigging(e).getAction();
+            if (a == com.github.retrooper.packetevents.protocol.player.DiggingAction.RELEASE_USE_ITEM
+                    || a == com.github.retrooper.packetevents.protocol.player.DiggingAction.SWAP_ITEM_WITH_OFFHAND)
+                s.q.add(new Ev(RELEASE, 0, 0, 0, 0, 0, 0));
+        } else if (t == PacketType.Play.Client.HELD_ITEM_CHANGE) {
+            s.q.add(new Ev(SLOT, 0, 0, 0, 0, 0, 0));
+        }
+    }
+
+    /** Network thread: packets the server sends them that change how they move. */
+    void send(PacketSendEvent e) {
+        if (!enabled() || e.getUser() == null || e.getUser().getUUID() == null) return;
+        var t = e.getPacketType();
+        if (t == PacketType.Play.Server.PLAYER_POSITION_AND_LOOK || t == PacketType.Play.Server.RESPAWN || t == PacketType.Play.Server.JOIN_GAME
+                || t == PacketType.Play.Server.ENTITY_POSITION_SYNC && isSelf(e)) {
+            state(e.getUser().getUUID()).q.add(new Ev(TP_SENT, 0, 0, 0, 0, 0, 0));
+        } else if (t == PacketType.Play.Server.EXPLOSION || t == PacketType.Play.Server.UPDATE_ATTRIBUTES && isSelf(e)
+                || t == PacketType.Play.Server.ENTITY_EFFECT && isSelf(e) || t == PacketType.Play.Server.REMOVE_ENTITY_EFFECT && isSelf(e)
+                || t == PacketType.Play.Server.PLAYER_ABILITIES || t == PacketType.Play.Server.SET_PASSENGERS
+                || t == PacketType.Play.Server.ATTACH_ENTITY) {
+            state(e.getUser().getUUID()).q.add(new Ev(BLAST, 0, 0, 0, 0, 0, 0));
+        }
+    }
+
+    private static boolean isSelf(PacketSendEvent e) {
+        // typed wrappers only: a bare PacketWrapper would be written back empty and break the packet
+        try {
+            int me = e.getUser().getEntityId();
+            var t = e.getPacketType();
+            int id;
+            if (t == PacketType.Play.Server.UPDATE_ATTRIBUTES) id = new com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerUpdateAttributes(e).getEntityId();
+            else if (t == PacketType.Play.Server.ENTITY_EFFECT) id = new com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerEntityEffect(e).getEntityId();
+            else if (t == PacketType.Play.Server.REMOVE_ENTITY_EFFECT) id = new com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerRemoveEntityEffect(e).getEntityId();
+            else if (t == PacketType.Play.Server.ENTITY_POSITION_SYNC) id = new com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerEntityPositionSync(e).getId();
+            else return true;
+            return id == me;
+        } catch (Throwable x) {
+            return true; // when unsure, treat it as theirs: that only makes us skip
+        }
+    }
+
+    /** Network thread: our knockback ping came back, so the very next movement uses this velocity. */
+    void knockback(PData d, double[] v) {
+        if (!enabled()) return;
+        state(d.id).q.add(new Ev(KB, v[0], v[1], v[2], 0, 0, 0));
+    }
+
+    boolean enabled() {
+        return g.cb("checks.motion.enabled", true) || g.cb("checks.gravity.enabled", true);
+    }
+
+    // --------------------------------------------------------------- main thread
+    void tick(Player p, PData d) {
+        S s = all.get(d.id);
+        if (s == null) return;
+        Ev e;
+        int n = 0;
+        while ((e = s.q.poll()) != null) {
+            if (++n > 400) { // way behind (a frozen server); start over
+                s.q.clear();
+                reset(s, 20, "catching up");
+                break;
+            }
+            try {
+                handle(p, d, s, e);
+            } catch (Throwable t) {
+                reset(s, 20, "error");
+                if (g.cb("checks.motion.debug", false)) g.getLogger().warning("motion: " + t);
+            }
+        }
+    }
+
+    private static void reset(S s, int skip, String why) {
+        s.hasDelta = false;
+        s.skipTicks = Math.max(s.skipTicks, skip);
+        s.skipWhy = why;
+    }
+
+    private void handle(Player p, PData d, S s, Ev e) {
+        switch (e.type()) {
+            case INPUT -> {
+                if (e.bits() != s.keys) {
+                    s.prevKeys = s.keys;
+                    s.keys = e.bits();
+                    s.keysChangedAgo = 0;
+                }
+            }
+            case SPRINT_ON, SPRINT_OFF -> {
+                boolean on = e.type() == SPRINT_ON;
+                if (on != s.sprint) s.sprintChangedAgo = 0;
+                s.sprint = on;
+            }
+            case SNEAK_ON, SNEAK_OFF -> {
+                boolean on = e.type() == SNEAK_ON;
+                if (on != s.sneak) s.sneakChangedAgo = 0;
+                s.sneak = on;
+            }
+            case KB -> {
+                s.kb = new double[]{e.x(), e.y(), e.z()};
+                s.kbAgo = 0;
+            }
+            case TP_SENT -> {
+                s.tpPending = true;
+                reset(s, 2, "teleport");
+            }
+            case TP_CONFIRM -> {
+                s.tpPending = false;
+                s.has = false;
+                reset(s, 3, "teleport");
+            }
+            case ATTACK -> s.attacked = true;
+            case USE -> s.useAgo = 0;
+            case RELEASE, SLOT -> {
+                s.releaseAgo = 0;
+                if (e.type() == SLOT) s.slotAgo = 0;
+            }
+            case BLAST -> reset(s, 20, "knockback/effect from the server");
+            case ELYTRA -> reset(s, 40, "elytra");
+            case TICK_END -> s.ticksSincePos++;
+            case FLY -> fly(p, d, s, e);
+            default -> {
+            }
+        }
+    }
+
+    private void fly(Player p, PData d, S s, Ev e) {
+        boolean hasPos = (e.bits() & 1) != 0, ground = (e.bits() & 4) != 0, hColl = (e.bits() & 8) != 0;
+        float yaw = (e.bits() & 2) != 0 ? e.yaw() : s.yaw, pitch = (e.bits() & 2) != 0 ? e.pitch() : s.pitch;
+        // age the per-tick timers (one movement packet = one client tick for 1.8 / moving clients)
+        s.keysChangedAgo++;
+        s.sprintChangedAgo++;
+        s.sneakChangedAgo++;
+        s.useAgo++;
+        s.releaseAgo++;
+        s.slotAgo++;
+        s.kbAgo++;
+        boolean attacked = s.attacked;
+        s.attacked = false;
+        double[] kb = s.kbAgo == 1 ? s.kb : null;
+        if (!hasPos) {
+            // no position: this tick's movement is unknown (a standing-still tick, or older clients under 0.03)
+            s.flyNoPos = true;
+            s.yaw = yaw;
+            s.pitch = pitch;
+            s.prevGround = s.ground;
+            s.ground = ground;
+            s.hasDelta = false;
+            return;
+        }
+        long ns = System.nanoTime();
+        long gapMs = s.lastPosNs == 0 ? 999 : (ns - s.lastPosNs) / 1_000_000L;
+        s.lastPosNs = ns;
+        boolean chain = s.has && !s.flyNoPos && !s.tpPending;
+        if (s.kind == 0) chain &= s.ticksSincePos == 1;
+        s.ticksSincePos = 0;
+        s.flyNoPos = false;
+        double ndx = e.x() - s.x, ndy = e.y() - s.y, ndz = e.z() - s.z;
+        if (chain && s.kind == 2) {
+            // 1.9-1.18.1 skip sending moves under 0.03 blocks, so a skipped tick can hide; only judge steady motion
+            double l1 = Math.sqrt(ndx * ndx + ndy * ndy + ndz * ndz), l0 = Math.sqrt(s.dx * s.dx + s.dy * s.dy + s.dz * s.dz);
+            chain = l1 > 0.06 && l0 > 0.06 && gapMs < 80;
+        }
+        String why = s.has ? unsure(p, d, s, ndx, ndy, ndz) : "start";
+        boolean normal = why == null;
+        // 1.21.2+ clients were proven exact with the real game; older clients through ViaVersion/ViaRewind
+        // (1.8 Lunar etc.) haven't been, so they're only judged when the owner opts in
+        boolean versionOk = s.kind == 0 || g.cb("checks.motion.all-versions", false);
+        if (!versionOk && normal) why = "client version not covered";
+        if (chain && s.hasDelta && s.skipTicks <= 0 && s.prevOk && normal && versionOk) judge(p, d, s, ndx, ndy, ndz, yaw, ground, hColl, attacked, kb);
+        else {
+            s.skipped++;
+            s.lastWall = s.lastVert = true;
+            if (why != null) s.skipWhy = why;
+        }
+        s.prevOk = normal && chain;
+        if (s.skipTicks > 0) s.skipTicks--;
+        // move the window on
+        s.prevX = s.x;
+        s.prevY = s.y;
+        s.prevZ = s.z;
+        s.hasDelta = chain;
+        s.dx = ndx;
+        s.dy = ndy;
+        s.dz = ndz;
+        s.x = e.x();
+        s.y = e.y();
+        s.z = e.z();
+        s.yaw = yaw;
+        s.pitch = pitch;
+        s.prevGround = s.ground;
+        s.ground = ground;
+        s.has = true;
+        if (kb != null) s.kb = null;
+        keyRules(p, d, s, ndx, ndz);
+    }
+
+    /**
+     * 2.0.0: 1.21.2+ clients tell the server which movement keys are held. Two things the real game can't do:
+     * keep sprinting after letting go of forward (omni sprint), and hold movement keys while a chest or other
+     * container is open (the game lets go of every key when a screen opens; inventory walk mods don't).
+     */
+    private void keyRules(Player p, PData d, S s, double dx, double dz) {
+        if (s.kind != 0 || s.keys < 0 || d.bedrock) return;
+        boolean moving = Math.hypot(dx, dz) > 0.05;
+        boolean fwd = (s.keys & 1) != 0;
+        boolean plain = !p.isSwimming() && !p.isInsideVehicle() && !p.isFlying() && !p.isGliding() && !p.isRiptiding()
+                && s.skipTicks <= 0 && !p.isInWater() && !p.isInLava();
+        if (s.sprint && !fwd && moving && plain && s.keysChangedAgo > 3 && s.sprintChangedAgo > 3) {
+            if (++s.omniTicks == 8 && !g.skip(p, d, "omnisprint"))
+                g.alerts.flag(d, "omnisprint", "kept sprinting for 8 ticks without holding forward (their client sends its keys; the game stops a sprint at once)", 1);
+        } else s.omniTicks = 0;
+        int moveKeys = s.keys & 15;
+        long open = d.containerOpenAt;
+        long now = System.currentTimeMillis();
+        if (open > 0 && moveKeys != 0 && now - open > 300 + 2L * Math.max(d.ping, 0) && s.keysChangedAgo > 0 && plain) {
+            if (++s.invTicks == 10 && !g.skip(p, d, "inventorymove"))
+                g.alerts.flag(d, "inventorymove", "held movement keys for 10 ticks with a container open (their client sends its keys; the game lets go of every key when a screen opens)", 1);
+        } else s.invTicks = 0;
+    }
+
+    // --------------------------------------------------------------- judging one tick
+    private static final double H_TOL = 0.003, V_TOL = 0.002;
+
+    private void judge(Player p, PData d, S s, double odx, double ody, double odz, float yaw, boolean ground, boolean hColl,
+                       boolean attacked, double[] kb) {
+        World w = p.getWorld();
+        s.lastWall = s.lastVert = true; // until this tick's collisions are known
+        boolean legacy = s.kind == 3;
+        // velocity carried in from the last tick: the last move, times friction (read under the spot it started from,
+        // with the ground flag it started with), gravity, and the soul sand / honey slowdown of where it ended
+        double fr0 = s.prevGround ? friction(w, s.prevX, s.prevY, s.prevZ, legacy) : 1.0;
+        if (Double.isNaN(fr0)) { s.skipped++; s.skipWhy = "mixed blocks under foot"; return; }
+        double sf = speedFactor(w, s.x, s.y, s.z);
+        if (Double.isNaN(sf)) { s.skipped++; s.skipWhy = "slow block"; return; }
+        double gH = fr0 * 0.91F;
+        double grav = attr(p, Attribute.GRAVITY, 0.08);
+        boolean slowFall = p.hasPotionEffect(PotionEffectType.SLOW_FALLING);
+        double vy0 = s.dy;
+        double gUse = slowFall && vy0 <= 0 ? Math.min(grav, 0.01) : grav;
+        double[] cvxs = s.lastWall ? new double[]{s.dx * sf * gH, 0} : new double[]{s.dx * sf * gH};
+        double[] cvzs = s.lastWall ? new double[]{s.dz * sf * gH, 0} : new double[]{s.dz * sf * gH};
+        double[] cvys = s.lastVert ? new double[]{(vy0 - gUse) * 0.9800000190734863, (0 - grav) * 0.9800000190734863} : new double[]{(vy0 - gUse) * 0.9800000190734863};
+        // this tick's accel inputs
+        double fr1 = s.ground ? friction(w, s.x, s.y, s.z, legacy) : 1.0;
+        if (Double.isNaN(fr1)) { s.skipped++; s.skipWhy = "mixed blocks under foot"; return; }
+        double base = speedNoSprint(p);
+        float jumpPower = (float) (attr(p, Attribute.JUMP_STRENGTH, 0.42) * jumpFactor(w, s.x, s.y, s.z));
+        PotionEffect jb = p.getPotionEffect(PotionEffectType.JUMP_BOOST);
+        if (jb != null) jumpPower += 0.1F * (jb.getAmplifier() + 1);
+        double sneakSpeed = attr(p, Attribute.SNEAKING_SPEED, 0.3);
+
+        // ---- candidate sets
+        List<int[]> inputs = new ArrayList<>(); // {strafe(-1..1 as left=+1), forward, jump}
+        boolean keysKnown = s.kind == 0 && s.keys >= 0;
+        if (keysKnown) {
+            addKeys(inputs, s.keys);
+            if (s.keysChangedAgo <= 2 && s.prevKeys >= 0) addKeys(inputs, s.prevKeys);
+        } else {
+            for (int f = -1; f <= 1; f++) for (int st = -1; st <= 1; st++) {
+                inputs.add(new int[]{st, f, 0});
+                inputs.add(new int[]{st, f, 1});
+            }
+        }
+        boolean[] sprints = s.sprintChangedAgo <= 2 || attacked ? new boolean[]{s.sprint, !s.sprint} : new boolean[]{s.sprint};
+        boolean sneakNow = keysKnown ? (s.keys & 32) != 0 : s.sneak;
+        boolean sneakUnsure = s.sneakChangedAgo <= 2 || (keysKnown && s.keysChangedAgo <= 2 && ((s.keys ^ s.prevKeys) & 32) != 0);
+        if (sneakNow && s.ground) { s.skipped++; s.skipWhy = "sneaking on the ground (edge stop)"; return; }
+        boolean[] uses = s.useAgo < 200 ? new boolean[]{false, true} : new boolean[]{false};
+        double[] atk = attacked ? new double[]{1.0, 0.6} : new double[]{1.0};
+        double[] zeroT = legacy ? new double[]{0.005, 0.003} : new double[]{0.003};
+
+        double bestH = Double.MAX_VALUE, bestV = Double.MAX_VALUE;
+        double bpx = 0, bpz = 0, bpy = 0, maxAX = 0, maxAZ = 0, minVY = Double.MAX_VALUE, maxVY = -Double.MAX_VALUE;
+        for (double cvx : cvxs) for (double cvz : cvzs) for (double cvy : cvys)
+        for (double kbOn : kb != null ? new double[]{0, 1} : new double[]{0}) {
+            double vx0 = kbOn > 0 ? kb[0] : cvx, vy00 = kbOn > 0 ? kb[1] : cvy, vz0 = kbOn > 0 ? kb[2] : cvz;
+            for (double zt : zeroT) {
+                double vx = Math.abs(vx0) < zt ? 0 : vx0, vz = Math.abs(vz0) < zt ? 0 : vz0, vyB = Math.abs(vy00) < zt ? 0 : vy00;
+                for (double a : atk) {
+                    double ax = vx * a, az = vz * a;
+                    for (boolean sp : sprints) {
+                        float speed = s.ground ? (float) (base * (sp ? 1.3 : 1.0)) * (0.21600002F / (float) (fr1 * fr1 * fr1))
+                                : (sp ? 0.025999999F : 0.02F);
+                        for (int[] in : inputs) {
+                            boolean jump = in[2] == 1 && s.ground;
+                            double jx = ax, jz = az, vy = vyB;
+                            if (jump) {
+                                vy = Math.max(jumpPower, vyB);
+                                if (sp) {
+                                    float rad = yaw * ((float) Math.PI / 180F);
+                                    jx += -sin(rad) * 0.2F;
+                                    jz += cos(rad) * 0.2F;
+                                }
+                            }
+                            for (boolean use : uses) {
+                                for (int sneakV = 0; sneakV < (sneakUnsure ? 2 : 1); sneakV++) {
+                                    boolean sn = sneakV == 0 ? sneakNow : !sneakNow;
+                                    double[] acc = accel(in[0], in[1], speed, yaw, use, sn, sneakSpeed, s.kind);
+                                    double px = jx + acc[0], pz = jz + acc[1];
+                                    double eh = Math.hypot(odx - px, odz - pz);
+                                    double ev = Math.abs(ody - vy);
+                                    if (eh < bestH) { bestH = eh; bpx = px; bpz = pz; }
+                                    maxAX = Math.max(maxAX, Math.abs(px));
+                                    maxAZ = Math.max(maxAZ, Math.abs(pz));
+                                    if (ev < bestV) { bestV = ev; bpy = vy; }
+                                    minVY = Math.min(minVY, vy);
+                                    maxVY = Math.max(maxVY, vy);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        // ---- collisions: when something solid is in the way, the game shortens the move; only too FAR counts then
+        BoundingBox box = Checks.boxAt(new Location(w, s.x, s.y, s.z), p);
+        boolean wallNear = hColl || collides(w, box.clone().expand(0.06, -0.02, 0.06).shift(0, 0.03, 0))
+                || collides(w, box.clone().shift(bpx, 0.03, bpz).expand(0.03, -0.02, 0.03))
+                || collides(w, box.clone().shift(odx, 0.03, odz).expand(0.03, -0.02, 0.03));
+        double stepH = attr(p, Attribute.STEP_HEIGHT, 0.6);
+        boolean step = (s.ground || ground) && ody > 1e-6 && ody <= stepH + 1e-4 && collides(w, new BoundingBox(Math.min(box.getMinX(), box.getMinX() + odx) - 0.1, box.getMinY() + 0.001,
+                Math.min(box.getMinZ(), box.getMinZ() + odz) - 0.1, Math.max(box.getMaxX(), box.getMaxX() + odx) + 0.1, box.getMinY() + ody, Math.max(box.getMaxZ(), box.getMaxZ() + odz) + 0.1));
+        // landing on a carpet/slab edge: the game steps the player up while it lands, so they fall less than gravity
+        if (!step && ground && ody < 0.6 && ody > minVY + V_TOL && collides(w, new BoundingBox(Math.min(box.getMinX(), box.getMinX() + odx) - 0.1,
+                box.getMinY() + Math.min(minVY, ody) - 0.001, Math.min(box.getMinZ(), box.getMinZ() + odz) - 0.1, Math.max(box.getMaxX(), box.getMaxX() + odx) + 0.1,
+                box.getMinY() + ody, Math.max(box.getMaxZ(), box.getMaxZ() + odz) + 0.1))) step = true;
+        if (step) wallNear = true;
+        boolean vertNear = collides(w, box.clone().shift(0, bpy, 0).expand(-0.01, 0.03, -0.01))
+                || collides(w, box.clone().shift(0, ody, 0).expand(-0.01, 0.03, -0.01));
+        s.lastVertSaved = s.lastVert;
+        s.lastWall = wallNear;
+        s.lastVert = vertNear;
+        double hErr = bestH, vErr = bestV;
+        if (wallNear) {
+            // only moving further than the best prediction allows
+            // a wall shortens the move along each axis, so only going further than ANY key combination allows counts
+            double over = Math.max(0, Math.abs(odx) - maxAX) + Math.max(0, Math.abs(odz) - maxAZ);
+            hErr = over > H_TOL ? over : 0;
+            if (step) vErr = 0; // stepped up a slab, stair or carpet
+        }
+        if (vertNear) {
+            // landing or hitting a ceiling only ever shortens the vertical move
+            // landing: fell no further than the fastest fall allowed; ceiling: rose no higher than the highest
+            if (ody <= 0 && ody >= Math.min(minVY, 0) - V_TOL) vErr = 0;
+            if (ody >= 0 && ody <= Math.max(maxVY, 0) + V_TOL) vErr = 0;
+            if (step) vErr = 0;
+        }
+        if (!vertNear && ground && Math.abs(ody) < 1e-9 && !s.ground) {
+            // says it landed in mid-air: groundspoof judges that one; don't double count
+            vErr = Math.min(vErr, 0);
+        }
+        s.judged++;
+        boolean hOn = !g.skip(p, d, "motion"), vOn = !g.skip(p, d, "gravity");
+        if (hOn) score(p, d, s, true, hErr, odx, odz, bpx, bpz, keysKnown);
+        if (vOn) score(p, d, s, false, vErr, ody, 0, bpy, 0, keysKnown);
+        if (g.cb("checks.motion.debug", false) && (hErr > H_TOL || vErr > V_TOL))
+            g.getLogger().info(String.format(Locale.ROOT, "[motion] %s h %.5f v %.5f | obs %.4f %.4f %.4f pred %.4f %.4f %.4f | last %.4f %.4f %.4f | at %.2f %.3f %.2f fr %.3f/%.3f | g %b>%b>%b wall %b(%b) vert %b(%b) step %b keys %d/%d spr %b(%d) kb %b atk %b use %d",
+                    d.name, hErr, vErr, odx, ody, odz, bpx, bpy, bpz, s.dx, s.dy, s.dz, s.x, s.y, s.z, fr0, fr1, s.prevGround, s.ground, ground, wallNear, hColl, vertNear, s.lastVertSaved, step,
+                    s.keys, s.prevKeys, s.sprint, s.sprintChangedAgo, kb != null, attacked, s.useAgo));
+    }
+
+    private void score(Player p, PData d, S s, boolean horiz, double err, double o1, double o2, double p1, double p2, boolean exact) {
+        double tol = horiz ? g.cd("checks.motion.tolerance", H_TOL) : g.cd("checks.gravity.tolerance", V_TOL);
+        double need = horiz ? g.cd("checks.motion.buffer", 10) : g.cd("checks.gravity.buffer", 8);
+        if (horiz) s.worstH = Math.max(s.worstH * 0.999, err);
+        else s.worstV = Math.max(s.worstV * 0.999, err);
+        if (err <= tol) {
+            if (horiz) s.hBuf = Math.max(0, s.hBuf - 0.05);
+            else s.vBuf = Math.max(0, s.vBuf - 0.05);
+            return;
+        }
+        double add = Math.min(err / tol, horiz ? 6 : 8);
+        if (horiz) {
+            s.hBad++;
+            s.hBuf += add;
+        } else {
+            s.vBad++;
+            s.vBuf += add;
+        }
+        double buf = horiz ? s.hBuf : s.vBuf;
+        if (buf < need) return;
+        if (horiz) s.hBuf = need / 2;
+        else s.vBuf = need / 2;
+        long now = System.currentTimeMillis();
+        String text;
+        if (horiz) {
+            double oh = Math.hypot(o1, o2) * 20, ph = Math.hypot(p1, p2) * 20;
+            text = String.format(Locale.ROOT, "moved %.2f blocks/s where the game allows %.2f (off by %.3f a tick%s)", oh, ph, err, exact ? ", keys known" : "");
+            s.hAlertAt = now;
+        } else {
+            text = String.format(Locale.ROOT, "moved %+.3f up/down where gravity gives %+.3f (off by %.3f)", o1, p1, err);
+            s.vAlertAt = now;
+        }
+        s.lastWhy = text;
+        g.alerts.flag(d, horiz ? "motion" : "gravity", text, 1);
+    }
+
+    /** Why this tick can't be predicted exactly, or null. */
+    private String unsure(Player p, PData d, S s, double odx, double ody, double odz) {
+        if (p.isInsideVehicle()) return "riding";
+        if (p.isGliding()) return "elytra";
+        if (p.isFlying() || p.getAllowFlight() && p.getGameMode() != GameMode.SURVIVAL && p.getGameMode() != GameMode.ADVENTURE) return "flying";
+        if (p.isRiptiding() || System.currentTimeMillis() - d.riptideAt < 3000) return "riptide";
+        if (p.isDead() || p.isSleeping()) return "dead";
+        if (p.isSwimming() || p.getPose() == org.bukkit.entity.Pose.SWIMMING) return "swimming";
+        if (p.hasPotionEffect(PotionEffectType.LEVITATION) || p.hasPotionEffect(PotionEffectType.DOLPHINS_GRACE)) return "effect";
+        if (Math.abs(odx) > 5 || Math.abs(ody) > 5 || Math.abs(odz) > 5) return "jump in position";
+        double speed = attr(p, Attribute.MOVEMENT_SPEED, 0.1), jump = attr(p, Attribute.JUMP_STRENGTH, 0.42), grav = attr(p, Attribute.GRAVITY, 0.08);
+        PotionEffect jb = p.getPotionEffect(PotionEffectType.JUMP_BOOST);
+        double jumpAll = jump + (jb == null ? 0 : jb.getAmplifier() + 1);
+        boolean changed = s.lastSpeedAttr >= 0 && (Math.abs(speedNoSprint(p) - s.lastSpeedAttr) > 1e-9 || Math.abs(jumpAll - s.lastJump) > 1e-9 || Math.abs(grav - s.lastGrav) > 1e-9);
+        s.lastSpeedAttr = speedNoSprint(p);
+        s.lastJump = jumpAll;
+        s.lastGrav = grav;
+        if (changed) {
+            s.skipTicks = 20; // the client gets the new value a ping later
+            return "speed/jump changed";
+        }
+        if (attr(p, Attribute.MOVEMENT_EFFICIENCY, 0) > 0) return "soul speed";
+        if (speed <= 0) return "can't move";
+        World w = p.getWorld();
+        BoundingBox now = Checks.boxAt(new Location(w, s.x + odx, s.y + ody, s.z + odz), p);
+        BoundingBox before = Checks.boxAt(new Location(w, s.x, s.y, s.z), p);
+        BoundingBox area = before.clone().union(now).expand(0.35, 0.35, 0.35);
+        if (!w.getWorldBorder().isInside(new Location(w, area.getMinX(), 0, area.getMinZ())) || !w.getWorldBorder().isInside(new Location(w, area.getMaxX(), 0, area.getMaxZ())))
+            return "world border";
+        String b = specialBlocks(w, area);
+        if (b != null) return b;
+        for (Entity en : w.getNearbyEntities(area.clone().expand(0.3), x -> x != p)) {
+            if (en instanceof org.bukkit.entity.Item || en instanceof org.bukkit.entity.ExperienceOrb || en instanceof org.bukkit.entity.Projectile
+                    || en instanceof org.bukkit.entity.AreaEffectCloud || en instanceof org.bukkit.entity.Display || en instanceof org.bukkit.entity.Interaction
+                    || en instanceof org.bukkit.entity.Marker) continue;
+            if (en instanceof org.bukkit.entity.ArmorStand as && as.isMarker()) continue;
+            return "pushed by " + en.getType().name().toLowerCase(Locale.ROOT);
+        }
+        return null;
+    }
+
+    private static final java.util.EnumSet<Material> SPECIAL = java.util.EnumSet.noneOf(Material.class);
+
+    static {
+        for (String n : new String[]{"WATER", "LAVA", "BUBBLE_COLUMN", "COBWEB", "POWDER_SNOW", "SWEET_BERRY_BUSH", "SCAFFOLDING", "HONEY_BLOCK",
+                "SLIME_BLOCK", "LADDER", "VINE", "WEEPING_VINES", "WEEPING_VINES_PLANT", "TWISTING_VINES", "TWISTING_VINES_PLANT", "CAVE_VINES",
+                "CAVE_VINES_PLANT", "MOVING_PISTON", "PISTON_HEAD", "END_PORTAL", "NETHER_PORTAL", "END_GATEWAY", "SEAGRASS", "TALL_SEAGRASS",
+                "KELP", "KELP_PLANT", "BAMBOO", "POINTED_DRIPSTONE", "BIG_DRIPLEAF", "TRAPDOOR", "FIRE", "SOUL_FIRE"}) {
+            try {
+                SPECIAL.add(Material.valueOf(n));
+            } catch (IllegalArgumentException ignored) {
+                // not in this version
+            }
+        }
+    }
+
+    private static String specialBlocks(World w, BoundingBox a) {
+        int x0 = (int) Math.floor(a.getMinX()), x1 = (int) Math.floor(a.getMaxX());
+        int y0 = (int) Math.floor(a.getMinY()) - 1, y1 = (int) Math.floor(a.getMaxY());
+        int z0 = (int) Math.floor(a.getMinZ()), z1 = (int) Math.floor(a.getMaxZ());
+        for (int x = x0; x <= x1; x++)
+            for (int z = z0; z <= z1; z++) {
+                if (!w.isChunkLoaded(x >> 4, z >> 4)) return "chunk not loaded";
+                for (int y = y0; y <= y1; y++) {
+                    Block b = w.getBlockAt(x, y, z);
+                    Material m = b.getType();
+                    if (m.isAir()) continue;
+                    if (SPECIAL.contains(m) || Tag.CLIMBABLE.isTagged(m) || Tag.BEDS.isTagged(m) || Tag.TRAPDOORS.isTagged(m)) return m.name().toLowerCase(Locale.ROOT);
+                    BlockData bd = b.getBlockData();
+                    if (bd instanceof Waterlogged wl && wl.isWaterlogged()) return "water";
+                }
+            }
+        return null;
+    }
+
+    private static boolean collides(World w, BoundingBox b) {
+        try {
+            return w.hasCollisionsIn(b);
+        } catch (Throwable t) {
+            return true;
+        }
+    }
+
+    /** Block friction under a spot, the way the game picks it. NaN when the blocks there disagree. */
+    private static double friction(World w, double x, double y, double z, boolean legacy) {
+        double f = Double.NaN;
+        double[] ys = legacy ? new double[]{y - 1.0, y - 0.500001} : new double[]{y - 0.500001};
+        for (double yy : ys)
+            for (double ox : new double[]{-0.3, 0.3})
+                for (double oz : new double[]{-0.3, 0.3}) {
+                    Block b = w.getBlockAt((int) Math.floor(x + ox), (int) Math.floor(yy), (int) Math.floor(z + oz));
+                    Material m = b.getType();
+                    double v = m.isAir() ? Double.NaN : slip(m);
+                    if (Double.isNaN(v)) continue;
+                    if (Double.isNaN(f)) f = v;
+                    else if (Math.abs(f - v) > 1e-9) return Double.NaN;
+                }
+        return Double.isNaN(f) ? 0.6F : f;
+    }
+
+    private static double slip(Material m) {
+        return switch (m) {
+            case ICE, PACKED_ICE, FROSTED_ICE -> 0.98F;
+            case BLUE_ICE -> 0.989F;
+            case SLIME_BLOCK -> 0.8F;
+            default -> 0.6F;
+        };
+    }
+
+    /** Soul sand / honey slow the move down; NaN = unsure (standing half on one). */
+    private static double speedFactor(World w, double x, double y, double z) {
+        Block feet = w.getBlockAt((int) Math.floor(x), (int) Math.floor(y), (int) Math.floor(z));
+        Block below = w.getBlockAt((int) Math.floor(x), (int) Math.floor(y - 0.500001), (int) Math.floor(z));
+        Material m = feet.getType();
+        if (m == Material.SOUL_SAND || m == Material.HONEY_BLOCK) return Double.NaN;
+        Material b = below.getType();
+        if (b == Material.SOUL_SAND || b == Material.HONEY_BLOCK) return Double.NaN;
+        return 1.0;
+    }
+
+    private static double jumpFactor(World w, double x, double y, double z) {
+        return 1.0; // honey is skipped as a special block
+    }
+
+    private static void addKeys(List<int[]> l, int k) {
+        int f = ((k & 1) != 0 ? 1 : 0) - ((k & 2) != 0 ? 1 : 0);
+        int st = ((k & 4) != 0 ? 1 : 0) - ((k & 8) != 0 ? 1 : 0);
+        l.add(new int[]{st, f, (k & 16) != 0 ? 1 : 0});
+    }
+
+    /** moveRelative: the input turned into a push this tick, the way each client version does it. */
+    static double[] accel(int strafe, int forward, float speed, float yaw, boolean using, boolean sneak, double sneakSpeed, int kind) {
+        float x, z;
+        if (kind == 0) {
+            // 1.21.5+: keys normalised, x0.98, item/sneak slow, then the square-movement fix
+            float lx = strafe, lz = forward;
+            float len = (float) Math.sqrt(lx * lx + lz * lz);
+            if (len > 0) { lx /= len; lz /= len; }
+            lx *= 0.98F;
+            lz *= 0.98F;
+            if (using) { lx *= 0.2F; lz *= 0.2F; }
+            if (sneak) { lx *= (float) sneakSpeed; lz *= (float) sneakSpeed; }
+            float f = (float) Math.sqrt(lx * lx + lz * lz);
+            if (f > 0) {
+                float nx = lx / f, nz = lz / f;
+                float ax = Math.abs(nx), az = Math.abs(nz);
+                float h = az > ax ? ax / az : az / ax;
+                float dist = (float) Math.sqrt(1.0F + h * h);
+                float m = Math.min(f * dist, 1.0F);
+                lx = nx * m;
+                lz = nz * m;
+            }
+            x = lx;
+            z = lz;
+        } else {
+            x = strafe;
+            z = forward;
+            if (using) { x *= 0.2F; z *= 0.2F; }
+            if (sneak) { x *= (float) sneakSpeed; z *= (float) sneakSpeed; }
+            x *= 0.98F;
+            z *= 0.98F;
+        }
+        double l2 = (double) x * x + (double) z * z;
+        if (l2 < 1.0E-7) return new double[]{0, 0};
+        double vx = x, vz = z;
+        if (l2 > 1.0) {
+            double l = Math.sqrt(l2);
+            vx /= l;
+            vz /= l;
+        }
+        vx *= speed;
+        vz *= speed;
+        float rad = yaw * ((float) Math.PI / 180F);
+        float sn = sin(rad), cs = cos(rad);
+        return new double[]{vx * cs - vz * sn, vz * cs + vx * sn};
+    }
+
+    static double attr(Player p, Attribute a, double def) {
+        try {
+            AttributeInstance i = p.getAttribute(a);
+            return i == null ? def : i.getValue();
+        } catch (Throwable t) {
+            return def;
+        }
+    }
+
+    /** Walking speed without the sprint bonus (sprint is tried separately), as a float like the game. */
+    static double speedNoSprint(Player p) {
+        AttributeInstance i = p.getAttribute(Attribute.MOVEMENT_SPEED);
+        if (i == null) return 0.1F;
+        double base = i.getBaseValue();
+        double add = 0, mulBase = 0, mulTotal = 1;
+        for (AttributeModifier m : i.getModifiers()) {
+            if (m.getKey().getKey().equals("sprinting")) continue;
+            switch (m.getOperation()) {
+                case ADD_NUMBER -> add += m.getAmount();
+                case ADD_SCALAR -> mulBase += m.getAmount();
+                case MULTIPLY_SCALAR_1 -> mulTotal *= 1 + m.getAmount();
+            }
+        }
+        double v = (base + add);
+        v = v + v * mulBase;
+        v *= mulTotal;
+        return (float) v;
+    }
+
+    /** Player page / status line. */
+    String summary(UUID id) {
+        S s = all.get(id);
+        if (s == null || s.judged + s.skipped == 0) return null;
+        long tot = s.judged + s.skipped;
+        return String.format(Locale.ROOT, "judged %d%% of %d moves, over limit %d sideways / %d up-down, worst off %.4f / %.4f, last skip: %s",
+                s.judged * 100 / tot, tot, s.hBad, s.vBad, s.worstH, s.worstV, s.skipWhy);
+    }
+}

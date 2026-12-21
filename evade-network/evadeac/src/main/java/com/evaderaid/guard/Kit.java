@@ -146,7 +146,10 @@ final class Kit implements Listener {
      */
     private void missCooldown(PacketReceiveEvent e, PData d, com.github.retrooper.packetevents.protocol.packettype.PacketTypeCommon t) {
         if (t == PacketType.Play.Client.ANIMATION) {
-            if (new WrapperPlayClientAnimation(e).getHand() == com.github.retrooper.packetevents.protocol.player.InteractionHand.MAIN_HAND) d.mSwing = true;
+            if (new WrapperPlayClientAnimation(e).getHand() == com.github.retrooper.packetevents.protocol.player.InteractionHand.MAIN_HAND) {
+                d.mSwing = true;
+                d.mSwingLook = new double[]{d.lastX, d.lastY, d.lastZ, d.lastYaw, d.lastPitch};
+            }
         } else if (t == PacketType.Play.Client.ATTACK) d.mAttack = true;
         else if (t == PacketType.Play.Client.INTERACT_ENTITY) {
             if (new WrapperPlayClientInteractEntity(e).getAction() == WrapperPlayClientInteractEntity.InteractAction.ATTACK) d.mAttack = true;
@@ -162,6 +165,8 @@ final class Kit implements Listener {
             boolean swing = d.mSwing, attack = d.mAttack, use = d.mUse, dig = d.mDigStart;
             d.mSwing = d.mAttack = d.mUse = d.mDigStart = false;
             int tick = d.mTick++;
+            if ((swing || attack || use || dig) && g.cb("checks.misscooldown.debug", false))
+                g.getLogger().info("[miss] " + d.name + " tick " + tick + " swing " + swing + " attack " + attack + " use " + use + " dig " + dig + " kDig " + d.kDig + " sinceMiss " + (tick - d.mMissTick));
             var v = e.getUser().getClientVersion();
             if (v == null || !v.isNewerThanOrEquals(com.github.retrooper.packetevents.protocol.player.ClientVersion.V_1_21_2)
                     || !v.isOlderThanOrEquals(com.github.retrooper.packetevents.protocol.player.ClientVersion.V_1_21_11)
@@ -171,6 +176,29 @@ final class Kit implements Listener {
             }
             int since = tick - d.mMissTick;
             if (since >= 1 && since <= 9 && (attack || dig || (swing && !use))) {
+                // 2.0.0: only if that first swing really hit nothing. A swing at a block the client counts as still
+                // being broken sends no dig packet and sets no cooldown, so it looked like an air swing (seen on the
+                // real 1.21.11 client in PvP: fair players clicking near the ground). Ray-traced on the main thread.
+                double[] look = d.mMissLook;
+                String what0 = attack ? "hit" : dig ? "started breaking" : "swung";
+                int since0 = since;
+                org.bukkit.Bukkit.getScheduler().runTask(g, () -> missViolation(d, look, what0, since0));
+            }
+            // a swing on its own, with nothing being broken = a swing at the air
+            if (swing && !attack && !use && !dig && !d.kDig && tick - d.mDigTick > 10) {
+                d.mMissTick = tick;
+                d.mMissLook = d.mSwingLook;
+            }
+        }
+    }
+
+    /** Main thread: a swing inside the miss cooldown counts only when the swing that started it looked at no block. */
+    private void missViolation(PData d, double[] look, String what, int since) {
+        org.bukkit.entity.Player p = org.bukkit.Bukkit.getPlayer(d.id);
+        if (p == null) return;
+        if (look != null && lookedAtSomething(p, look)) return;
+        {
+            {
                 long wall = System.currentTimeMillis();
                 synchronized (d.mViol) {
                     d.mViol.addLast(wall);
@@ -178,15 +206,26 @@ final class Kit implements Listener {
                     if (d.mViol.size() >= c("misscooldown").getInt("buffer", 4)) {
                         int n = d.mViol.size();
                         d.mViol.clear();
-                        String what = attack ? "hit" : dig ? "started breaking" : "swung";
-                        flagLater(d, "misscooldown", what + " " + since + " ticks after a swing at the air (" + n
-                                + " times in 10 s). The game blocks attacks for 10 ticks after a miss; auto clickers skip that");
+                        g.alerts.flag(d, "misscooldown", what + " " + since + " ticks after a swing at the air (" + n
+                                + " times in 10 s). The game blocks attacks for 10 ticks after a miss; auto clickers skip that", 1);
                     }
                 }
             }
-            // a swing on its own, with nothing being broken = a swing at the air
-            if (swing && !attack && !use && !dig && !d.kDig && tick - d.mDigTick > 10) d.mMissTick = tick;
         }
+    }
+
+    private static boolean lookedAtSomething(org.bukkit.entity.Player p, double[] l) {
+        double range = Motion.attr(p, org.bukkit.attribute.Attribute.BLOCK_INTERACTION_RANGE, 4.5) + 0.5;
+        org.bukkit.util.Vector eye = new org.bukkit.util.Vector(l[0], l[1] + (p.isSneaking() ? 1.27 : 1.62), l[2]);
+        for (double dyaw : new double[]{0}) {
+            double yaw = Math.toRadians(l[3] + dyaw), pitch = Math.toRadians(l[4]);
+            org.bukkit.util.Vector dir = new org.bukkit.util.Vector(-Math.sin(yaw) * Math.cos(pitch), -Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
+            // blocks, and other entities the crosshair could have been on
+            if (p.getWorld().rayTraceBlocks(eye.toLocation(p.getWorld()), dir, range, org.bukkit.FluidCollisionMode.NEVER, false) != null) return true;
+            double er = Motion.attr(p, org.bukkit.attribute.Attribute.ENTITY_INTERACTION_RANGE, 3.0) + 0.1;
+            if (p.getWorld().rayTraceEntities(eye.toLocation(p.getWorld()), dir, er, 0.05, en -> en != p) != null) return true;
+        }
+        return false;
     }
 
     /**

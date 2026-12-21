@@ -1,0 +1,1 @@
+{"schemaVersion":1,"id":"realbot","version":"1.0","name":"realbot","environment":"client","entrypoints":{"client":["rb.RealBot"]},"depends":{"fabricloader":"*","minecraft":"*","fabric-api":"*"}}

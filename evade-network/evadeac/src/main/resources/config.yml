@@ -51,7 +51,7 @@ lag:
 bedrock:
   # 1.4.3: Geyser rebuilds aim, tick timing and inventory clicks for Bedrock players (touch players tap, no
   # crosshair), so those checks skip them. Reach, multi aura, wall hits, nuker, fast place and bait ores still run.
-  skip: [step, jesus, phase, noslow, invalidsprint, fastuse, autoblock, speed, fly, groundspoof, velocity, clicks, timer, aim, hitbox, ghost, triggerbot, aimassist, criticals, keepsprint, omnisprint, kbverify, jumpreset, wtap, autopot, autototem, inventorymove, cheststeal, noclose, scaffold, fastbreak, placewhiledig, webspeed, fakelag, clientspoof, misscooldown, killaura, superkb, aimsnap, fastladder, aiaura, aitrigger, aiassist, noswing, aimdup, aimwrap, blockaim, aimgrid, hover, aimtrack, autoarmor]
+  skip: [step, jesus, phase, noslow, invalidsprint, fastuse, autoblock, speed, fly, groundspoof, velocity, clicks, timer, aim, hitbox, ghost, triggerbot, aimassist, criticals, keepsprint, omnisprint, kbverify, jumpreset, wtap, autopot, autototem, inventorymove, cheststeal, noclose, scaffold, fastbreak, placewhiledig, webspeed, fakelag, clientspoof, misscooldown, killaura, superkb, aimsnap, fastladder, aiaura, aitrigger, aiassist, noswing, aimdup, aimwrap, blockaim, aimgrid, hover, aimtrack, autoarmor, motion, gravity]
   # 1.6.0: matched case-insensitively. Bedrock is detected with the Floodgate API when it is installed; otherwise by
   # Floodgate's 00000000-0000-0000-... UUIDs, or by this name prefix if you set it (Geyser without Floodgate).
   name-prefix: ""
@@ -85,7 +85,7 @@ checks:
     # 1.9.0 exact reach from the client view: distance to where the enemy was drawn on the attacker's own screen.
     # Vanilla allows 3.0; these are the few hundredths on top (rounding), plus 1.8 and old-version extras.
     exact: true
-    exact-tolerance: 0.05
+    exact-tolerance: 0.03
     exact-legacy-extra: 0.09
     exact-loose-extra: 0.3
     exact-buffer: 3
@@ -393,6 +393,26 @@ checks:
     ticks: 40
     alert-vl: 2
     cancel: false
+  motion:
+    # 2.0.0 movement prediction: the game's own walking/sprinting/jumping maths replayed for every move. Flags sideways
+    # moves no key combination can make (speed, strafe, bunny hop, air control). Anything the maths can't know exactly
+    # (water, ladders, webs, slime, walls, being pushed, knockback not yet confirmed, effects changing) is skipped.
+    enabled: true
+    tolerance: 0.003
+    buffer: 10
+    # only 1.21.2+ clients by default: they were tested against the real game. true = also judge older clients
+    # coming in through ViaVersion/ViaRewind (1.8-1.21.1), which haven't been tested with a real client yet.
+    all-versions: false
+    alert-vl: 2
+    cancel: false
+    debug: false
+  gravity:
+    # 2.0.0 movement prediction, up/down: fly, glide, high jump, air jump, spider, fast fall.
+    enabled: true
+    tolerance: 0.002
+    buffer: 8
+    alert-vl: 2
+    cancel: false
   aimgrid:
     # aim on the player's mouse-sensitivity grid outside fights but off it in fights (aim assist). Off for anyone
     # whose aim isn't on a clean grid outside fights (cinematic camera, controllers, zoom mods).
@@ -556,7 +576,10 @@ checks:
   misscooldown:
     # 1.3.0 (VER 132 / Poseidon): after a swing at the air a 1.21 client can't swing, hit or break for 10 ticks.
     # Auto clickers that click in the air skip that. Counted in the client's own ticks; 1.21.2-1.21.11 clients only.
-    enabled: true
+    # 2.0.0: OFF. Tested with the real 1.21.11 game client: letting go of the mouse button clears that cooldown, so a
+    # fair player who clicks (press, release, press) can swing 1-3 ticks after a miss. It fired ~45 times a minute on
+    # fair real clients in PvP. Only a held button keeps the cooldown, and the server can't see the button.
+    enabled: false
     buffer: 4
     alert-vl: 2
     decay: 1
@@ -592,7 +615,7 @@ freeze:
   checks: [all]
   # checks that alert but DON'T freeze (switch per check in /guard -> Checks -> right-click)
   # 1.4.1: these misfired live on Dec 16; they alert without freezing until they show zero false alarms live
-  except: [aim, hitbox, ghost, keepsprint, kbverify, velocity, aimsnap, fastladder, aiaura, aitrigger, aiassist, noswing, aimdup, aimwrap, blockaim, aimgrid, hover, aimtrack, autorespawn, autoarmor, autofish]
+  except: [aim, hitbox, ghost, keepsprint, kbverify, velocity, aimsnap, fastladder, aiaura, aitrigger, aiassist, noswing, aimdup, aimwrap, blockaim, aimgrid, hover, aimtrack, autorespawn, autoarmor, autofish, motion, gravity]
   # movement-physics checks never freeze players on other versions (ViaVersion / ViaRewind); they still alert
   native-only-physics: true
   allowed-commands: [msg, r, helpop, report]
@@ -747,4 +770,4 @@ debug-console: false
 
 
 # Config version (EvadeAC upgrades older configs from this; do not edit).
-config-rev: 11
+config-rev: 12

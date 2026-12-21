@@ -59,10 +59,14 @@ final class PacketHook extends PacketListenerAbstract {
                 e.setCancelled(true); // ours; nobody else asked for it
                 if (g.proto != null) g.proto.pong(d, pid);
                 double[] v = d.kbPings.remove(pid);
-                if (v != null) d.kbArmed = v;
+                if (v != null) {
+                    d.kbArmed = v;
+                    if (g.motion != null) g.motion.knockback(d, v);
+                }
             }
             return;
         }
+        if (g.motion != null && !e.isCancelled()) g.motion.receive(e, d);
         if (g.kit != null) g.kit.receive(e, d, now);
         if (g.proto != null) g.proto.receive(e, d);
         stall(e, d, now);
@@ -171,13 +175,15 @@ final class PacketHook extends PacketListenerAbstract {
         if (g.kit != null) g.kit.send(e);
         if (g.proto != null) g.proto.send(e);
         if (g.sight != null) g.sight.send(e);
+        if (g.motion != null) g.motion.send(e);
         if (e.getPacketType() != PacketType.Play.Server.ENTITY_VELOCITY) return;
-        if (!g.cb("checks.kbverify.enabled", true)) return;
+        boolean mo = g.motion != null && g.motion.enabled();
+        if (!g.cb("checks.kbverify.enabled", true) && !mo) return;
         WrapperPlayServerEntityVelocity w = new WrapperPlayServerEntityVelocity(e);
         if (w.getEntityId() != e.getUser().getEntityId()) return; // only their own knockback
         UUID id = e.getUser().getUUID();
         PData d = id == null ? null : g.dataAsync(id);
-        if (d == null || !g.packetCheck(d, "kbverify")) return;
+        if (d == null || !g.packetCheck(d, "kbverify") && !mo) return;
         var v = w.getVelocity();
         int pid = nextPingId();
         if (d.kbPings.size() > 20) d.kbPings.clear(); // never answered (lag); start over

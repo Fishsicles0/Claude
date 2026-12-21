@@ -1,6 +1,51 @@
 # EvadeAC 1.0.0
 
-## NEW: EvadeAC 1.9.0 (exact reach from the player's own screen; ideas from CultAC, Shard, Artemis, MX, StoneAC; replaces 1.8.4)
+## NEW: EvadeAC 2.0.0 (movement prediction, tested with the real game client; replaces 1.9.0)
+
+**EvadeAC-2.0.0.jar** replaces EvadeAC-1.9.0.jar (or any older one). Install ONLY this jar. Test log: tests/evadeac-2.0.0-test-run.txt.
+
+**Install:** stop the server, replace the jar, start. The config upgrades once to config-rev 12 (log line "Config moved to 2.0.0 ..."). Live stays alert-only: the new checks get `cancel: false`, go in `freeze.except` and are skipped for Bedrock.
+
+### Tested with the REAL Minecraft client
+Earlier versions were tested with mineflayer bots, which don't move, click or take knockback like the real game. 2.0 adds a test rig that runs the **real 1.21.11 game client** (headless, with a small driver mod that presses the normal keys and moves the mouse in whole mouse steps). Real clients walked an obstacle course, fought each other at 0, 80-100 and 250 ms ping, built, mined, shot bows, and ran 12 cheat modes. The rig is in tests/realclient-2.0.0/.
+
+### Movement prediction (new checks: Motion and Gravity)
+- EvadeAC now replays the game's own walking, sprinting, jumping and falling maths for every movement packet (the method Grim is known for; our own code) and compares it with where the player really went.
+- **Motion** flags sideways moves no key combination can make: speed, strafe, bunny hop, air control. **Gravity** flags up/down moves that don't follow gravity: fly, glide, high jump, air jump, spider, fast fall.
+- 1.21.2+ clients send the keys they hold, so their prediction is exact. On real clients the worst fair error was 0.0025 blocks a tick over ~45,000 moves.
+- Anything the maths can't know exactly is skipped, never guessed: water, ladders, webs, slime, honey, soul sand, mixed ice edges, being pushed, unconfirmed knockback, effects changing, teleports, elytra, riptide and vehicles.
+- Only 1.21.2+ clients are judged by default. 1.8-1.21.1 clients through ViaVersion/ViaRewind haven't been tested with a real client yet; `checks.motion.all-versions: true` turns them on.
+- `/guard motion [player]` shows how much of their movement was judged and the worst error.
+
+### New key rules (1.21.2+ clients)
+- **Omni Sprint:** still sprinting 8 ticks after letting go of forward. The game stops a sprint at once.
+- **Inventory Move:** movement keys held for 10 ticks with a container open. The game lets go of every key when a screen opens.
+
+### False alarms found with the real client and fixed
+- **Fly "still rising after 15 updates":** fired on fair players stepping up slabs and stairs mid-jump. This is the alert MrCleann69 got on live. Gravity now judges rising exactly, so the old rule only runs where prediction doesn't (Bedrock, older clients).
+- **No Miss Cooldown is now OFF.** It was marked PROOF, but it was wrong. The real game clears its 10-tick miss cooldown as soon as you let go of the mouse button, so a fair player who clicks can swing again 1-3 ticks after a miss. It fired about 45 times a minute on fair real clients in PvP. It is also no longer a PROOF check.
+- **Block Aim:** fired on players breaking blocks right after swimming (the swimming eye height wasn't tried). All eye heights are tried now.
+- Velocity, Super Knockback and Keep Sprint stayed quiet on real clients, which confirms they only fired on the old bots.
+
+### Reach: limit tightened
+- The reach limit for 1.21 clients is now 3.03 (was 3.05). Fair real clients never went past 2.99 in more than 1,900 hits at up to 250 ms ping.
+- Reach 3.15 and 3.3 cheats on a real client are both caught.
+
+### Tests (real 1.21.11 clients unless marked)
+| | Result |
+|---|---|
+| Fair walking, flat + obstacle course (~45,000 moves) | 0 Motion/Gravity alerts, worst error 0.0025 blocks |
+| Fair PvP, 2 real clients at 0 / 80-100 / 250 ms (12+ min) | 0 staff alerts after the fixes above (1 knockback flag at 250 ms, below its alert level) |
+| Building, mining, bows for 5 min (one at 250 ms) | 0 alerts |
+| Speed +3%, +10%, air speed, strafe | caught (Motion) |
+| Glide, fly, high jump, air jump, spider, fast fall | caught (Gravity; fly also by the old Fly check) |
+| Reach 3.15 / 3.3 | caught |
+| Instant-reaction aim (no human delay) | caught by the Combat AI |
+| 1.8.9 bots fighting (old rig) | 0 new alerts |
+
+**Honest limits:** aim assist that moves in mouse steps and reacts at human speed still can't be proven by any server-side check. The Combat AI and lure catch the stronger kinds. Movement prediction for 1.8 Lunar players is off until it can be tested with a real 1.8 client.
+
+## EvadeAC 1.9.0 (exact reach from the player's own screen; ideas from CultAC, Shard, Artemis, MX, StoneAC; replaces 1.8.4)
 
 **EvadeAC-1.9.0.jar** replaces EvadeAC-1.8.0.jar. Install ONLY this jar. Test log: tests/evadeac-1.9.0-test-run.txt.
 
@@ -41,7 +86,7 @@ The only other alerts on fair bots were the known bot artifacts: Velocity, No Mi
 **Honest limits:** "perfect" isn't possible for either. Reach of 3.1 or less sits inside normal lag and smoothing. Light aim assist that stays on the mouse steps and reacts at human speed can't be told apart from a good player without real data.
 
 
-## NEW: EvadeAC 1.8.4 (John's 3 open choices; replaces 1.8.3 and older)
+## EvadeAC 1.8.4 (John's 3 open choices; replaces 1.8.3 and older)
 
 **EvadeAC-1.8.4.jar**: install ONLY this jar. No config change of its own (from older versions it still upgrades once to config-rev 10, see 1.8.3). Live stays exactly as it is.
 

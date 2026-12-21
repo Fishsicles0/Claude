@@ -214,7 +214,7 @@ final class Alerts {
      * 1.4.5: checks that look for something the real game can never send. A PROOF alert is a cheat; a CHECK alert
      * is a pattern that a fair player can rarely show too, so staff should watch before acting.
      */
-    static final java.util.Set<String> PROOF = java.util.Set.of("killaura", "superkb", "misscooldown",
+    static final java.util.Set<String> PROOF = java.util.Set.of("killaura", "superkb",
             "nuker", "noclose", "baitore", "placewhiledig", "badpackets", "noswing", "aimdup", "aimwrap");
 
     /** 1.5.0: how much one alerting check says "this is a cheat" on its own (0..1). Unlisted pattern checks count 0.35. */
@@ -233,7 +233,8 @@ final class Alerts {
             java.util.Map.entry("aimsnap", 0.3), java.util.Map.entry("fastladder", 0.4),
             // 1.7.0 combat AI: already buffered (4 confident windows), so they count like a strong pattern check
             java.util.Map.entry("aiaura", 0.6), java.util.Map.entry("aitrigger", 0.55), java.util.Map.entry("aiassist", 0.5),
-            java.util.Map.entry("blockaim", 0.5), java.util.Map.entry("aimgrid", 0.55), java.util.Map.entry("hover", 0.45), java.util.Map.entry("aimtrack", 0.6));
+            java.util.Map.entry("blockaim", 0.5), java.util.Map.entry("aimgrid", 0.55), java.util.Map.entry("hover", 0.45), java.util.Map.entry("aimtrack", 0.6),
+            java.util.Map.entry("motion", 0.55), java.util.Map.entry("gravity", 0.55));
 
     static double weight(String check) {
         if (PROOF.contains(check)) return 0.9;
@@ -315,6 +316,8 @@ final class Alerts {
             case "autorespawn" -> "Auto Respawn";
             case "autoarmor" -> "Auto Armor";
             case "autofish" -> "Auto Fish";
+            case "motion" -> "Motion";
+            case "gravity" -> "Gravity";
             case "hover" -> "Hover (still in mid-air)";
             case "aimassist" -> "Aim Assist (lure)";
             case "kbverify" -> "Velocity (ping-timed)";

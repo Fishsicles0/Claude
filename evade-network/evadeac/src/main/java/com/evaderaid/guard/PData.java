@@ -162,6 +162,7 @@ final class PData {
     final ArrayDeque<Double> kbSizes = new ArrayDeque<>();
     // rotations
     float lastYaw, lastPitch;
+    volatile double[] mSwingLook, mMissLook; // 2.0.0 miss cooldown: where the swing looked
     boolean hasRot;
     final double[] pitchSteps = new double[40];
     int pitchStepN;

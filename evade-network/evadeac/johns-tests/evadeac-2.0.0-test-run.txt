@@ -1,0 +1,37 @@
+EvadeAC 2.0.0 test run (Dec 21 2026). Built on EvadeAC 1.9.0 (live since Dec 21 09:10 UTC).
+Rig: Paper 1.21.11 offline, ViaVersion/ViaBackwards 5.13.2, ViaRewind 4.2.1, packetevents 2.15.1, CoreProtect,
+LibertyBans, LuckPerms, PlaceholderAPI. NO Grim. Config: a copy of the LIVE config (rev 11) -> "Config moved to 2.0.0" -> rev 12.
+NEW: real Minecraft 1.21.11 clients (Fabric dev launch, headless under Xvfb, software GL) driven by a small mod
+(tests/realclient-2.0.0/RealBot.java) through the normal key bindings, left/right click and whole mouse steps.
+Lag proxies: 40 and 125 ms one way + 12 ms jitter.
+
+LIVE DATA (Dec 18-21): 48 joins, nearly all John. Flags: MrCleann69 Fly "still rising after 15 updates" twice
+(Dec 18, Dec 20). Reproduced on the real-client rig (fair player stepping up slabs mid-jump) and fixed.
+
+1) MOVEMENT PREDICTION (Motion = sideways, Gravity = up/down), fair real clients
+  Flat ground walk, 2,452 moves: judged 75%, 0 over the limit, worst 0.0022 blocks/tick
+  Obstacle course (ice, blue/packed ice, soul sand, slabs, stairs, water, ladders, cobweb, slime, honey,
+    fences, walls, carpets, ledges), several runs, Real1 23,765 moves + Walk9 6,509: 0 Motion/Gravity alerts,
+    worst sideways 0.0024, a few single over-limit ticks (buffer needs ~3 in a row)
+  Bugs found and fixed on the way: per-axis wall rule, slab/stair step while landing, carpet edge landing,
+    landing vs fastest fall, a packet-wrapper bug that broke update_attributes for the client (fixed before any
+    release; typed wrappers only)
+  Real PvP (fight mode, swords, knockback, w-tap, strafing) at 0 / 80-100 / 250 ms: 0 Motion/Gravity alerts
+  Building / mining / bows (chores mode): 0
+2) CHEATS on a real client (velocity changed at the end of a tick, like hack clients do)
+  speed x1.03 caught (436 ticks over) | speed x1.10 caught | air speed x1.10 caught | strafe caught (33)
+  glide caught (813 up/down ticks) | fly caught (Gravity 49 + Fly 16) | high jump x1.25 caught (79)
+  air jump caught (26) | spider caught (8) | fast fall caught (44)
+3) REACH (client view), real clients
+  Fair: 979 hits at 0/80-100 ms max 2.92; 457+453 hits at 250 ms max 2.90/2.86; 291 hits max 2.99
+  Limit 3.05 -> 3.03. Reach 3.15 (keeps distance): caught (3 alerts, 13 hits over). Reach 3.3: caught (6 + 12 through-wall)
+4) AIM: instant-reaction aim (rb.react=0) caught by Combat AI aim assist (3 alerts in 3 min, scores 0.95-0.97)
+5) FALSE ALARMS FOUND ON REAL CLIENTS AND FIXED
+  - No Miss Cooldown (PROOF): 220-850 alerts per fair client per fight. Cause: MinecraftClient.handleBlockBreaking
+    sets attackCooldown = 0 whenever the attack key is not held, so clicking clears the miss cooldown. Turned off
+    (config upgrade sets checks.misscooldown.enabled false) and removed from PROOF.
+  - Fly "still rising": fair slab/stair steps. Now only runs where prediction doesn't.
+  - Block Aim: breaking blocks right after swimming. All eye heights tried.
+  - Test-bot artifacts (not EvadeAC bugs): instant respawn (bot fixed to wait 1.5 s), targeting the invisible lure
+    (bot fixed to ignore invisible players), hover on 1.8 mineflayer bots stuck in dug holes (0 on clean ground).
+6) 1.8.9 mineflayer bots fighting (2 pairs, 0 and 80-100 ms): 0 new alerts. Prediction skips them (version gate).

@@ -429,7 +429,7 @@ final class Sight {
 
     private double limitFor(PData d, boolean legacy, boolean loose) {
         double range = d.reachRange > 0 ? d.reachRange : 3.0;
-        return range + g.cd("checks.reach.exact-tolerance", 0.05)
+        return range + g.cd("checks.reach.exact-tolerance", 0.03)
                 + (legacy ? g.cd("checks.reach.exact-legacy-extra", 0.09) : 0) // 1/32 block positions + 0.03 move threshold
                 + (loose ? g.cd("checks.reach.exact-loose-extra", 0.3) : 0);
     }

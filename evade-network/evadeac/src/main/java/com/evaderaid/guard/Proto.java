@@ -303,8 +303,9 @@ final class Proto {
             if (box.getVolume() < 1e-6) box = new org.bukkit.util.BoundingBox(b[0], b[1], b[2], b[0] + 1, b[1] + 1, b[2] + 1); // broken already
             box = box.clone().expand(grow);
             var pose = p.getPose();
-            double[] eyes = pose == org.bukkit.entity.Pose.SWIMMING || pose == org.bukkit.entity.Pose.FALL_FLYING || pose == org.bukkit.entity.Pose.SPIN_ATTACK
-                    ? new double[]{0.4} : new double[]{1.62, 1.54, 1.27};
+            // 2.0.0: every eye height, always. The pose is read a tick later on the main thread, and a real client that
+            // was swimming (eye 0.4) a moment before still broke blocks under water with a standing pose read here.
+            double[] eyes = {1.62, 1.54, 1.27, 0.4};
             float y0 = (float) b[6], p0 = (float) b[7];
             float dyaw = wrap(yawAfter - y0), dpitch = pitchAfter - p0;
             for (int i = 0; i <= 8; i++) {

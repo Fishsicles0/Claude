@@ -54,7 +54,7 @@ final class Panel implements Listener {
             new Info("triggerbot", "Combat", Material.TRIPWIRE_HOOK, "Hits on the exact tick a target slides under the crosshair, never missing"),
             new Info("aimassist", "Combat", Material.HAY_BLOCK, "Aim stats make a suspect, an invisible lure confirms it"),
             new Info("killaura", "Combat", Material.DIAMOND_SWORD, "Attacks sent after the movement packet in the same tick: rotate-then-hit kill auras"),
-            new Info("misscooldown", "Combat", Material.WOODEN_SWORD, "Clicking again right after a swing at the air, which the game blocks for 10 ticks (auto clickers)"),
+            new Info("misscooldown", "Combat", Material.WOODEN_SWORD, "OFF since 2.0: letting go of the mouse clears the miss cooldown, so it alerted on fair clickers"),
             new Info("keepsprint", "Combat", Material.GOLDEN_BOOTS, "No slow-down after sprint hits (EvadeKit KeepSprint)"),
             new Info("ghost", "Watchers", Material.GHAST_TEAR, "Invisible watcher behind fighters; kill aura hits it"),
             new Info("speed", "Movement", Material.FEATHER, "Moving faster than the game allows"),
@@ -101,7 +101,9 @@ final class Panel implements Listener {
             new Info("aimwrap", "Watchers", Material.COMPASS, "Yaw jumping a full turn in one tick (yaw reset by a cheat)"),
             new Info("blockaim", "World", Material.SCAFFOLDING, "Placing or breaking a block they weren't looking at (scaffold, ghost hand)"),
             new Info("aimgrid", "Combat", Material.SPYGLASS, "Aim leaves the mouse's sensitivity steps only in fights (aim assist)"),
-            new Info("hover", "Movement", Material.PHANTOM_MEMBRANE, "Hangs perfectly still in mid-air (fly hover)"));
+            new Info("hover", "Movement", Material.PHANTOM_MEMBRANE, "Hangs perfectly still in mid-air (fly hover)"),
+            new Info("motion", "Movement", Material.RABBIT_FOOT, "Movement prediction: sideways moves no key combination can make (speed, strafe, bhop)"),
+            new Info("gravity", "Movement", Material.FEATHER, "Movement prediction: up/down moves that don't follow gravity (fly, glide, high jump, spider)"));
 
     private static Info info(String id) {
         for (Info i : INFO) if (i.id().equals(id)) return i;
@@ -471,6 +473,12 @@ final class Panel implements Listener {
         prl.add(d.sightAt == 0 ? "&7Last hit reach &8none yet"
                 : String.format(java.util.Locale.ROOT, "&7Last hit reach &f%.2f &8(limit %.2f, %ds ago)", d.sightReach, d.sightLimit, ago / 1000));
         prl.add(String.format(java.util.Locale.ROOT, "&7Aim delay score &f%.2f &8(watch only)", d.aimTrackScore));
+        // 2.0.0 movement prediction
+        String ms = g.motion == null ? null : g.motion.summary(t.getUniqueId());
+        prl.add("");
+        prl.add("&8Movement prediction:");
+        prl.add("&7Motion &f" + Math.round(d.vl.getOrDefault("motion", 0.0)) + " &7Gravity &f" + Math.round(d.vl.getOrDefault("gravity", 0.0)));
+        if (ms != null) prl.add("&8" + ms);
         p.set(32, item(Material.OBSERVER, "&fPacket rules", prl, anyPr), null);
 
         // actions
