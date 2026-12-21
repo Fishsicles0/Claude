@@ -73,7 +73,7 @@
 <header class="page-hero wrap">
   <div class="eyebrow rv">Privacy</div>
   <h1 class="rv d1">Privacy <span class="red">policy</span>.</h1>
-  <p class="rv d2">Short version: no ads, no cookies, no selling data. Evade Client, the Evade Launcher and Evade Clips have no analytics or tracking. Our websites count visits with Cloudflare Web Analytics, which uses no cookies (<a href="#site">details</a>). Some features need to talk to evadeclient.com or to other services, and this page lists every one of them. Last updated 8 December 2026.</p>
+  <p class="rv d2">Short version: no ads, no cookies, no selling data. Evade Client, the Evade Launcher and Evade Clips have no tracking: no ad or analytics ids, no profiles. We keep three anonymous daily totals (downloads, launcher opens and players), with no names, UUIDs or IP addresses in them (<a href="#counts">details</a>). Our websites count visits with Cloudflare Web Analytics, which uses no cookies (<a href="#site">details</a>). Some features need to talk to evadeclient.com or to other services, and this page lists every one of them. Last updated 21 December 2026.</p>
 </header>
 
 <section class="wrap page-body">
@@ -94,6 +94,7 @@
       <a href="#others">Other services</a>
       <a href="#installer">The launcher</a>
       <a href="#clips">Evade Clips</a>
+      <a href="#counts">Counts we keep</a>
       <a href="#site">This website</a>
       <a href="#rights">Your choices</a>
       <a href="#contact">Contact</a>
@@ -122,6 +123,7 @@
               <tr><th scope="row">Mod Browser</th><td>Searches, and fingerprints (SHA-1) of the mod files you have</td><td>Modrinth</td><td>Only when you open it</td></tr>
               <tr><th scope="row">Friends' names</th><td>Player names and IDs</td><td>Mojang</td><td>Only with Friends on</td></tr>
               <tr><th scope="row">Hypixel stats</th><td>Your API key and the player IDs to show stats for</td><td>Hypixel</td><td>Off until you enter your own key</td></tr>
+              <tr><th scope="row">Launcher open count</th><td>"A launcher opened", with the launcher's version and nothing else</td><td>Us</td><td>Once each time the launcher starts (see <a href="#counts">Counts</a>)</td></tr>
               <tr><th scope="row">Launcher avatar</th><td>Your player ID</td><td>mc-heads.net, or crafatar.com if that fails</td><td>When the launcher shows your skin (at most once a day)</td></tr>
               <tr><th scope="row">Shared clips</th><td>The clips you share</td><td>clips.evadeclient.com</td><td>Off until you share one</td></tr>
             </tbody>
@@ -151,7 +153,7 @@
         <h2>Evade icons in the tab list</h2>
         <p>Evade players see an Evade logo next to other Evade players in the tab list. Settings are under <b>Evade Icons</b>.</p>
         <ul>
-          <li><b>Your icon</b> (<b>Show That I Use Evade</b>, on by default): while you're in a world, the client tells us every few minutes that your UUID is using Evade. We store your <b>UUID and the time we last heard from it</b>, nothing else.</li>
+          <li><b>Your icon</b> (<b>Show That I Use Evade</b>, on by default): while you're in a world, the client tells us every few minutes that your UUID is using Evade. We store your <b>UUID and the time we last heard from it</b>, nothing else. The first check-in of each day also adds one to that day's player count, which holds only the number (see <a href="#counts">Counts</a>).</li>
           <li><b>Other players' icons</b> (<b>Show Icons</b>, on by default): every 30 seconds the client sends us the UUIDs in your tab list that it hasn't asked about in the last 5 minutes (up to 200 at a time), and we answer which of them use Evade. We don't store those lookups. Anyone can ask us whether a UUID is showing an icon, the same way.</li>
         </ul>
         <p><b>How long:</b> your icon shows for 15 minutes after the last check-in, and your record is deleted after 7 days without one. Switch off <b>Show That I Use Evade</b> while you're playing and it is deleted straight away.</p>
@@ -243,7 +245,7 @@
         <h2>The Evade Launcher and installer</h2>
         <p>The launcher downloads Evade, Evade Clips, the news on its Home page and update checks from this website; Fabric from <a href="https://fabricmc.net" target="_blank" rel="noopener">fabricmc.net</a>; Fabric API, Simple Voice Chat, the performance mods, the optional shaders and the content you pick from <a href="https://modrinth.com" target="_blank" rel="noopener">Modrinth</a>; and on Windows ffmpeg (which Evade Clips records with) from <a href="https://www.gyan.dev/ffmpeg/builds/" target="_blank" rel="noopener">gyan.dev</a>. To show icons for the mods in a profile, it sends Modrinth the fingerprints (SHA-1 hashes) of those mod files. A modpack you import from a link is downloaded from that address.</p>
         <p><b>Your skin in the launcher:</b> the launcher reads your Minecraft name and player UUID from the official Minecraft Launcher's files on your computer (never your login tokens or e-mail address). To draw your face and skin, it fetches them by your <b>player UUID</b> from <a href="https://mc-heads.net" target="_blank" rel="noopener">mc-heads.net</a>, or from <a href="https://crafatar.com" target="_blank" rel="noopener">crafatar.com</a> if that fails, at most once a day; those services see your UUID and IP address.</p>
-        <p>All these services see your IP address, as any download does, under their own privacy policies. The launcher sends nothing else about you and has no tracking.</p>
+        <p>All these services see your IP address, as any download does, under their own privacy policies. <b>Launcher open count:</b> each time the launcher starts, it tells us "a launcher opened" and its version number, and we add one to that day's total. It sends no player name, UUID, PC name or id, and we don't store the request (see <a href="#counts">Counts</a>). The launcher sends nothing else about you and has no tracking.</p>
       </div>
 
       <div class="doc-sec rv" id="clips">
@@ -264,6 +266,17 @@
           <li><b>Post to Discord</b> sends the clip's title, game and link from your PC to the Discord channel you set up. The webhook address stays on your PC.</li>
         </ul>
       </div>
+      <div class="doc-sec rv" id="counts">
+        <h2>Counts we keep</h2>
+        <p>So we know whether people use Evade, we keep three numbers for each day, and nothing else with them:</p>
+        <ul>
+          <li><b>Downloads:</b> each time a file under evadeclient.com/downloads/ is sent in full, we add one to that file's total for the day, split only into "web browser", "Evade Launcher" and "other" (scripts and bots), judged from the browser's name it sends. The browser name itself isn't kept.</li>
+          <li><b>Launcher opens:</b> one for each start of the Evade Launcher (version 2.16.2 and later), as described under <a href="#installer">the launcher</a>.</li>
+          <li><b>Players:</b> how many different players were in a world with Evade that day, counted from the <a href="#icons">Evade icons</a> check-in. Only the number is kept; switching off <b>Show That I Use Evade</b> also leaves you out of it.</li>
+        </ul>
+        <p>None of these totals contains a name, UUID, IP address, PC id or anything that could tell one person from another, so there is nothing in them to look up or delete for you. We keep them as long as the site runs, and we may show them publicly.</p>
+      </div>
+
       <div class="doc-sec rv" id="site">
         <h2>This website</h2>
         <p>evadeclient.com and clips.evadeclient.com have no cookies or ad trackers. They do use <a href="https://www.cloudflare.com/web-analytics/" target="_blank" rel="noopener">Cloudflare Web Analytics</a>: every page loads a small script from static.cloudflareinsights.com that reports the page you viewed, the site that sent you there, your browser, device type and country, and how fast the page loaded. It sets no cookies, doesn't use your browser's storage and doesn't follow you to other sites. We only see the totals, and we use them to see which pages people read and to make the site faster. A content blocker that blocks it doesn't break anything on the site. They're hosted on <a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noopener">Cloudflare</a>, which processes visitors' IP addresses to deliver pages and block attacks. The fonts and the shop's 3D viewer are served from evadeclient.com itself, so no font or code service sees your visit. A shared clip's page remembers whether you turned autoplay off, and the shop page remembers your cart, in your own browser's storage; that never leaves your device.</p>

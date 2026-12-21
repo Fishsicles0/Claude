@@ -65,6 +65,7 @@ jobs:
           node-version: '24'   # node:sqlite stands in for the Durable Object storage
       - run: node worker/test/social.test.mjs
       - run: node worker/test/cosmetics.test.mjs
+      - run: node worker/test/stats.test.mjs
 
   site:
     name: Release files intact

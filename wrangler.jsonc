@@ -1,5 +1,5 @@
 // Cloudflare Workers Builds runs `npx wrangler deploy` from the repo root.
-// Serves the static site in ./site, and /api/* (Evade icons in the tab list, friends and parties) from worker/index.js.
+// Serves the static site in ./site (files under /downloads/ go through the worker first, which only counts them), and /api/* (Evade icons in the tab list, friends and parties) from worker/index.js.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "evade-client",
@@ -9,7 +9,7 @@
     "directory": "./site",
     "binding": "ASSETS",
     "not_found_handling": "404-page",
-    "run_worker_first": ["/api/*", "/404", "/404.html", "/.well-known/security.txt"]
+    "run_worker_first": ["/api/*", "/downloads/*", "/404", "/404.html", "/.well-known/security.txt"]
   },
   // One SQLite-backed Durable Object holds icon state and the one-time sign-in ids; Cloudflare creates it on
   // deploy (free plan supports it). A second one, EvadeSocial, holds friends, parties and the party-ping WebSockets

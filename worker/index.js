@@ -15,6 +15,9 @@
 //   POST /api/presence  (Bearer token)  -> marks the player as an active Evade user
 //   POST /api/presence/hide (Bearer)   -> stops showing the player's icon right away
 //   POST /api/icons {uuids: [...]}      -> { icons: { uuid: "evade" }, ttl }   (only active Evade users)
+//   POST /api/stats/launch {v}         -> counts one Evade Launcher start for today (no id, nothing about the PC)
+//   GET  /api/stats[?days=N]            -> anonymous daily totals: downloads per file, launcher starts, players
+//   (GET /downloads/* also runs through here first, only to add one to that file's count for the day; see countDownload)
 //   POST /api/backup/info|get|put|delete (Bearer) -> opt-in cloud backup of Evade profiles, HUD layout and waypoints,
 //                                          encrypted on the player's PC before upload (see the EvadeSocial comment)
 //
@@ -88,9 +91,46 @@ async function limited(limiter, req) {
   }
 }
 
+/** "2026-12-21": the UTC day a time (ms) falls on. Every count is kept per UTC day. */
+const utcDay = (ms) => new Date(ms).toISOString().slice(0, 10);
+const STAT_FILE = /^[A-Za-z0-9][A-Za-z0-9 ._+-]{0,79}$/;
+/**
+ * What kind of program asked for a download, from its User-Agent alone (nothing else about the request is used or kept):
+ * "site" = a person's web browser, "launcher" = the Evade Launcher (Java) installing or updating, "other" = scripts,
+ * bots, previews, our own release checks. Only the kind is counted, never the User-Agent itself.
+ */
+function downloadKind(ua) {
+  ua = String(ua || "");
+  if (/bot|crawl|spider|slurp|preview|headless|lighthouse|python|curl|wget|go-http|node|axios|okhttp|libwww|scrapy|facebookexternalhit|discord|whatsapp|telegram/i.test(ua)) return "other";
+  if (/^Java[-/]|Java-http-client|EvadeLauncher/i.test(ua)) return "launcher";
+  if (/^Mozilla\//.test(ua)) return "site";
+  return "other";
+}
+
+/**
+ * Serves a file under /downloads/ and, when it was really sent (a 200, or a ranged read from the first byte), adds one
+ * to today's count for that file and kind. The count is written after the response starts, so it never slows a download.
+ */
+async function countDownload(req, env, ctx, url) {
+  const res = await env.ASSETS.fetch(req);
+  if (req.method !== "GET") return res;
+  const range = req.headers.get("range");
+  const full = res.status === 200 || (res.status === 206 && /^bytes=0-/.test(range || ""));
+  let file = "";
+  try { file = decodeURIComponent(url.pathname.slice("/downloads/".length)); } catch { return res; }
+  if (full && STAT_FILE.test(file)) {
+    const key = "dl:" + file + ":" + downloadKind(req.headers.get("user-agent"));
+    const store = env.ICONS.get(env.ICONS.idFromName("global"));
+    const write = Promise.resolve().then(() => store.bump(key)).catch((e) => console.error("download count", e));
+    if (ctx && ctx.waitUntil) ctx.waitUntil(write); else await write;
+  }
+  return res;
+}
+
 export default {
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     const url = new URL(req.url);
+    if (url.pathname.startsWith("/downloads/")) return countDownload(req, env, ctx, url);
     // /404 itself is a real file; answer it with the not-found status (and the same page) instead of a soft 200.
     if (url.pathname === "/404" || url.pathname === "/404.html") return env.ASSETS.fetch(new Request(new URL("/__evade_not_found__", url), req));
     // security.txt lives at site/security.txt (Wrangler skips hidden folders such as .well-known when it uploads).
@@ -206,6 +246,20 @@ export default {
           return json({ ok: true });
         }
 
+        case "/api/stats/launch": {
+          // The Evade Launcher says it started. Nothing in the request is kept: only today's total goes up by one.
+          const { v } = await body(req);
+          if (typeof v !== "string" || !/^[0-9][0-9.]{0,15}$/.test(v)) throw new HttpError(400, "bad request");
+          await store.bump("launch");
+          return json({ ok: true });
+        }
+
+        case "/api/stats": {
+          if (req.method !== "GET") throw new HttpError(405, "use GET");
+          const days = Math.max(1, Math.min(366, Number(url.searchParams.get("days")) || 30));
+          return json(await store.stats(days));
+        }
+
         case "/api/icons": {
           const { uuids } = await body(req);
           if (!Array.isArray(uuids)) throw new HttpError(400, "uuids must be a list");
@@ -229,7 +283,50 @@ export class EvadeIcons extends DurableObject {
     this.sql.exec(`CREATE TABLE IF NOT EXISTS presence (uuid TEXT PRIMARY KEY, last_seen INTEGER NOT NULL);
                    CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT NOT NULL);
                    CREATE TABLE IF NOT EXISTS challenges (id TEXT PRIMARY KEY, expires INTEGER NOT NULL);
-                   CREATE INDEX IF NOT EXISTS challenges_by_expiry ON challenges (expires);`);
+                   CREATE INDEX IF NOT EXISTS challenges_by_expiry ON challenges (expires);
+                   CREATE TABLE IF NOT EXISTS stats (day TEXT NOT NULL, k TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (day, k));`);
+  }
+
+  /** Adds one to today's total for `k` (a download, a launcher start, a player). Totals only: no ids, no IPs. */
+  bump(k, now = Date.now()) {
+    this.sql.exec("INSERT INTO stats (day, k, n) VALUES (?, ?, 1) ON CONFLICT(day, k) DO UPDATE SET n = n + 1", utcDay(now), String(k).slice(0, 120));
+  }
+
+  /**
+   * The last `days` UTC days of totals, newest first, plus all-time sums and two live numbers read from the
+   * presence table (players seen in the last 7 days, and in the last 15 minutes).
+   */
+  stats(days) {
+    const now = Date.now(), from = utcDay(now - (days - 1) * 86400000);
+    const byDay = new Map();
+    const blank = (d) => ({ date: d, downloads: 0, siteDownloads: 0, files: {}, launcherStarts: 0, players: 0 });
+    for (let i = 0; i < days; i++) { const d = utcDay(now - i * 86400000); byDay.set(d, blank(d)); }
+    const all = { downloads: 0, siteDownloads: 0, files: {}, launcherStarts: 0, since: null };
+    const add = (o, r) => {
+      if (r.k === "launch") o.launcherStarts += r.n;
+      else if (r.k === "players") { if ("players" in o) o.players += r.n; }
+      else if (r.k.startsWith("dl:")) {
+        const at = r.k.lastIndexOf(":"), file = r.k.slice(3, at), kind = r.k.slice(at + 1);
+        const f = o.files[file] || (o.files[file] = { site: 0, launcher: 0, other: 0 });
+        f[kind] = (f[kind] || 0) + r.n;
+        if (kind !== "other") o.downloads += r.n;
+        if (kind === "site") o.siteDownloads += r.n;
+      }
+    };
+    for (const r of this.sql.exec("SELECT day, k, n FROM stats ORDER BY day").toArray()) {
+      if (!all.since) all.since = r.day;
+      add(all, r);
+      if (r.day >= from && byDay.has(r.day)) add(byDay.get(r.day), r);
+    }
+    const count = (since) => this.sql.exec("SELECT COUNT(*) AS n FROM presence WHERE last_seen >= ?", since).one().n;
+    return {
+      note: "Anonymous totals per UTC day. downloads = site + launcher (scripts and bots left out); siteDownloads = from a web browser. "
+        + "launcherStarts = Evade Launcher opens (launcher 2.16.2+). players = different players in a world with Evade that day (Show That I Use Evade on).",
+      playersLast7Days: count(now - 7 * 86400000),
+      playingNow: count(now - ACTIVE_MS),
+      allTime: all,
+      days: [...byDay.values()],
+    };
   }
 
   /**
@@ -286,6 +383,9 @@ export class EvadeIcons extends DurableObject {
 
   seen(uuid) {
     const now = Date.now();
+    // First check-in of this UTC day for this player: one more player today (the count is all that is kept).
+    const prev = this.sql.exec("SELECT last_seen FROM presence WHERE uuid = ?", uuid).toArray()[0];
+    if (!prev || utcDay(prev.last_seen) !== utcDay(now)) this.bump("players", now);
     this.sql.exec("INSERT INTO presence (uuid, last_seen) VALUES (?, ?) ON CONFLICT(uuid) DO UPDATE SET last_seen = excluded.last_seen", uuid, now);
     // Forget players who haven't used Evade for 7 days (checked at most once an hour). See /privacy.
     if (!(this._cleaned > now - 3600 * 1000)) {

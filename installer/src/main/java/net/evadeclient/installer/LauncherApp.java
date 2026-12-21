@@ -342,6 +342,7 @@ final class LauncherApp implements LauncherView.Actions {
         t.start();
         work.submit(() -> {
             try { Thread.sleep(5000); } catch (InterruptedException e) { return; }
+            LaunchCount.send(); // one anonymous "a launcher opened" for the site's daily total (see LaunchCount)
             List<Launcher.Instance> list = new ArrayList<>();
             try { SwingUtilities.invokeAndWait(() -> list.addAll(view.instances)); } catch (Exception e) { return; }
             StartupChecks.modUpdates(list, (i, n) -> ui(() -> view.notice(StartupChecks.plural(n, "update") + " for " + i.name,

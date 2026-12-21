@@ -9,9 +9,9 @@
     "26.3": { "version": "3.8.10", "file": "downloads/evade-client-26.3-latest.jar", "size": "15695 KB", "sha256": "ff6e0bd0170181b2ca332e46cbbe704a6b7eb4389c3d40609c5188f9b1c58092" }
   },
   "installer": {
-    "version": "2.16.1",
-    "windows": { "file": "downloads/Evade-Installer.exe", "size": "8249 KB", "sha256": "9eae4527a40933f936d8dd52cb1c28c420989a5da37005788cbce3d2bd2836dd" },
-    "jar": { "file": "downloads/EvadeInstaller.jar", "size": "8136 KB", "sha256": "60246cd1389dbd712a62e3820d4a65feddad7a104bf64bcec32660fa1e5246fb" }
+    "version": "2.16.2",
+    "windows": { "file": "downloads/Evade-Installer.exe", "size": "8251 KB", "sha256": "f886181b588fa290d0711615f369d5f0139c4042e32b9792f5879c2fbf55b342" },
+    "jar": { "file": "downloads/EvadeInstaller.jar", "size": "8137 KB", "sha256": "9dc4502c68e8dd68fab8af0ab59eb8c49bccff137a8a2d7ed864b478ec2aab12" }
   },
   "clips": {
     "version": "1.4.0",
