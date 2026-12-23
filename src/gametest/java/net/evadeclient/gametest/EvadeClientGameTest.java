@@ -3589,7 +3589,7 @@ public class EvadeClientGameTest implements FabricClientGameTest {
                 java.nio.file.Files.writeString(old, "{\"Module List\":{\"enabled\":true,\"settings\":"
                         + "{\"Watermark\":false,\"Module List\":true,\"List Color\":\"Static Red\"}}}");
                 if (!cm.loadFrom(old)) p.append("a pre-split config didn't load; ");
-                // The Auto Clicker exists only for the owner's account: on any other account a config saved with it on and bound still loads cleanly.
+                // The Auto Clicker exists only for allowlisted accounts: on any other account a config saved with it on and bound still loads cleanly.
                 borders.setEnabled(false);
                 var clicker = dir.resolve("clicker.json");
                 java.nio.file.Files.writeString(clicker, "{\"_format\":2,\"Auto Clicker\":{\"enabled\":true,\"key\":\"key.mouse.left\","
