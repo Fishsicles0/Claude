@@ -76,7 +76,7 @@ public class ModuleManager {
         register(new net.evadeclient.module.visuals.SkinLayers3D());
         // Controls & camera
         register(new ToggleSprint());
-        if (AutoClicker.forThisAccount()) register(new AutoClicker()); // the owner's account only (jxmp)
+        if (AutoClicker.forThisAccount()) register(new AutoClicker()); // allowlisted accounts only (jxmp, 1qbra, notpacker)
         register(new Zoom());
         register(new Freelook());
         register(new PlacementLock());
@@ -191,7 +191,7 @@ public class ModuleManager {
         byType.clear();
     }
 
-    /** Tests only: takes a module back out (the owner-only Auto Clicker test adds and removes its own copy). */
+    /** Tests only: takes a module back out (the allowlisted Auto Clicker test adds and removes its own copy). */
     public void unregisterForTest(Module module) {
         modules.remove(module);
         hudElements = null;
