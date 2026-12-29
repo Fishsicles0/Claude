@@ -85,6 +85,12 @@ final class Checks implements Listener {
         return false;
     }
 
+    /** An attribute's value now, or what every player starts with. */
+    static double attr(Player p, Attribute a, double def) {
+        AttributeInstance i = p.getAttribute(a);
+        return i == null ? def : i.getValue();
+    }
+
     static int amp(Player p, PotionEffectType t) {
         PotionEffect e = p.getPotionEffect(t);
         return e == null ? -1 : e.getAmplifier();
@@ -449,6 +455,9 @@ final class Checks implements Listener {
         if (special) base *= 2.8; // ice, soul sand with Soul Speed, slime bounces
         float ws = p.getWalkSpeed();
         if (ws > 0.2f) base *= ws / 0.2f;
+        // 3.1.0: custom items and plugins that give speed through the attribute
+        double fast = attr(p, Attribute.MOVEMENT_SPEED, 0.1) / (p.isSprinting() ? 1.3 : 1) / 0.1 * (0.36 * (special ? 2.8 : 1));
+        base = Math.max(base, fast);
         return base * g.getConfig().getDouble("checks.speed.tolerance", 1.25);
     }
 
@@ -460,7 +469,7 @@ final class Checks implements Listener {
         if (e.getCause() != EntityDamageEvent.DamageCause.ENTITY_ATTACK) return;
         if (!(e.getEntity() instanceof LivingEntity victim)) return;
         PData d = g.data(a);
-        if (d == null) return;
+        if (d == null || !g.ownHit(a, victim)) return;
         long now = System.currentTimeMillis();
         boolean cancel = false;
 
@@ -694,7 +703,7 @@ final class Checks implements Listener {
     public void onBreak(BlockBreakEvent e) {
         Player p = e.getPlayer();
         PData d = g.data(p);
-        if (d == null) return;
+        if (d == null || !g.ownBreak(p, e.getBlock())) return;
         long now = System.currentTimeMillis();
         d.digging = false;
         d.digAt = now;
@@ -738,7 +747,7 @@ final class Checks implements Listener {
     public void onPlace(BlockPlaceEvent e) {
         Player p = e.getPlayer();
         PData d = g.data(p);
-        if (d == null) return;
+        if (d == null || !g.ownPlace(p)) return;
         long now = System.currentTimeMillis();
         d.placeAt = now;
         if (p.getGameMode() == GameMode.CREATIVE) return;

@@ -136,6 +136,12 @@ final class Motion {
         return all.computeIfAbsent(id, k -> new S());
     }
 
+    /** 3.1.0: a packet still on its way when somebody leaves makes their entry again; those are cleared now and then. */
+    void prune(java.util.function.Predicate<UUID> gone) {
+        all.keySet().removeIf(gone);
+        sentAttrs.keySet().removeIf(gone);
+    }
+
     void quit(UUID id) {
         all.remove(id);
         sentAttrs.remove(id);

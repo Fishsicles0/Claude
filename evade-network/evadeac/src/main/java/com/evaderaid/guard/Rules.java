@@ -120,7 +120,7 @@ final class Rules implements Listener {
         Bukkit.getScheduler().runTaskTimer(g, this::tick, 1L, 1L);
     }
 
-    private S s(UUID id) {
+    S s(UUID id) {
         return all.computeIfAbsent(id, k -> {
             S s = new S();
             fresh(s, System.currentTimeMillis());
@@ -131,6 +131,11 @@ final class Rules implements Listener {
     /** Joining or changing world: the client may still be acting on what it knew before. */
     private static void fresh(S s, long now) {
         s.flyOkAt = s.sleepAt = s.vehicleAt = s.spectateAt = s.creativeAt = s.deadAt = s.windowAt = s.gliderAt = s.levitateAt = now;
+    }
+
+    /** 3.1.0: a packet still on its way when somebody leaves makes their entry again; those are cleared now and then. */
+    void prune(java.util.function.Predicate<UUID> gone) {
+        all.keySet().removeIf(gone);
     }
 
     void quit(UUID id) {
@@ -780,7 +785,7 @@ final class Rules implements Listener {
     public void onPlace(BlockPlaceEvent e) {
         Player p = e.getPlayer();
         PData d = g.data(p);
-        if (d == null || p.getGameMode() == GameMode.CREATIVE || g.skip(p, d, "airplace")) return;
+        if (d == null || !g.ownPlace(p) || p.getGameMode() == GameMode.CREATIVE || g.skip(p, d, "airplace")) return;
         Block b = e.getBlockPlaced();
         if (!b.equals(e.getBlockAgainst()) || !e.getBlockReplacedState().getType().isAir()) return;
         // a block the server refused (they still stood there, say) is on their screen until the answer is back, and they build on it

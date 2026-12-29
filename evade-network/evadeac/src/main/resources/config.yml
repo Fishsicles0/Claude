@@ -1,5 +1,5 @@
-# EvadeAC 1.8.4 (EvadeGuard engine): Evade Network's own anti-cheat.
-# 1.8.4: a fresh install is ALERT-ONLY like live Evade Network: it alerts staff, never freezes and never cancels.
+# EvadeAC 1.8.4 (EvadeGuard engine): a free, open source anti-cheat.
+# 1.8.4: a fresh install is ALERT-ONLY: it alerts staff, never freezes and never cancels.
 # Turn on freeze.enabled and a check's cancel: true by hand once it has shown zero false alarms.
 # It never changes knockback, never sets players back and never bans by itself. Staff decide every punishment.
 # Upgrades never turn freezes or cancels on.
@@ -10,6 +10,9 @@
 #   alert-vl - violation level at which staff get an alert
 #   decay    - violation level taken off every minute with no new flags
 #   cancel   - (only some checks) cancel the one action that was impossible (a hit, a block break). On for combat checks since 1.4.0.
+
+# 3.1.0: time zone for times in menus and logs, such as America/New_York or Europe/Berlin. Empty = the server's own.
+time-zone: ""
 
 # Who gets alerts: players with evadeguard.staff (or evadehcf.admin). Staff can turn them off with /guard alerts.
 alerts:
@@ -51,7 +54,7 @@ lag:
 bedrock:
   # 1.4.3: Geyser rebuilds aim, tick timing and inventory clicks for Bedrock players (touch players tap, no
   # crosshair), so those checks skip them. Reach, multi aura, wall hits, nuker, fast place and bait ores still run.
-  skip: [step, jesus, phase, noslow, invalidsprint, fastuse, autoblock, speed, fly, groundspoof, velocity, clicks, timer, aim, hitbox, ghost, triggerbot, aimassist, criticals, keepsprint, omnisprint, kbverify, jumpreset, wtap, autopot, autototem, inventorymove, cheststeal, noclose, scaffold, fastbreak, placewhiledig, webspeed, fakelag, clientspoof, misscooldown, killaura, superkb, aimsnap, fastladder, aiaura, aitrigger, aiassist, noswing, aimdup, aimwrap, blockaim, aimgrid, hover, aimtrack, autoarmor, motion, gravity, multimove, slotswap, crash, spoof, multibreak, elytra, vehicle, airplace, badface, pingspoof, slowtimer, nojumpdelay, packetorder, crystalaura, clientscan]
+  skip: [step, jesus, phase, noslow, invalidsprint, fastuse, autoblock, speed, fly, groundspoof, velocity, clicks, timer, aim, hitbox, ghost, triggerbot, aimassist, criticals, keepsprint, omnisprint, kbverify, jumpreset, wtap, autopot, autototem, inventorymove, cheststeal, noclose, scaffold, fastbreak, placewhiledig, webspeed, fakelag, clientspoof, misscooldown, killaura, superkb, aimsnap, fastladder, aiaura, aitrigger, aiassist, noswing, aimdup, aimwrap, blockaim, aimgrid, hover, aimtrack, autoarmor, motion, gravity, multimove, slotswap, crash, spoof, multibreak, elytra, vehicle, airplace, badface, pingspoof, slowtimer, nojumpdelay, packetorder, crystalaura, clientscan, screenact, anchoraura, surround, faststab]
   # 1.6.0: matched case-insensitively. Bedrock is detected with the Floodgate API when it is installed; otherwise by
   # Floodgate's 00000000-0000-0000-... UUIDs, or by this name prefix if you set it (Geyser without Floodgate).
   name-prefix: ""
@@ -498,6 +501,31 @@ checks:
     buffer: 4
     alert-vl: 1
     cancel: false
+  # 3.1.0: hit, dug, placed or dropped something while a container was open on their screen (kill aura inside a chest)
+  screenact:
+    enabled: true
+    buffer: 3
+    alert-vl: 1
+    cancel: false
+  # 3.1.0: respawn anchors placed, charged and set off a tick apart, "quick" times out of "window" steps
+  anchoraura:
+    enabled: true
+    window: 8
+    quick: 6
+    alert-vl: 1
+    cancel: false
+  # 3.1.0: blocks on all four sides of their own feet within 3 ticks
+  surround:
+    enabled: true
+    buffer: 2
+    alert-vl: 1
+    cancel: false
+  # 3.1.0: spear stabs before the spear is charged
+  faststab:
+    enabled: true
+    buffer: 3
+    alert-vl: 1
+    cancel: false
   clientscan:
     # alerts of the join scan (settings: "scan" below)
     enabled: true
@@ -758,7 +786,7 @@ freeze:
   checks: [all]
   # checks that alert but DON'T freeze (switch per check in /guard -> Checks -> right-click)
   # 1.4.1: these misfired live on Dec 16; they alert without freezing until they show zero false alarms live
-  except: [aim, hitbox, ghost, keepsprint, kbverify, velocity, aimsnap, fastladder, aiaura, aitrigger, aiassist, noswing, aimdup, aimwrap, blockaim, aimgrid, hover, aimtrack, autorespawn, autoarmor, autofish, motion, gravity, multimove, slotswap, crash, spoof, multibreak, elytra, vehicle, airplace, badface, pingspoof, slowtimer, nojumpdelay, packetorder, crystalaura, clientscan]
+  except: [aim, hitbox, ghost, keepsprint, kbverify, velocity, aimsnap, fastladder, aiaura, aitrigger, aiassist, noswing, aimdup, aimwrap, blockaim, aimgrid, hover, aimtrack, autorespawn, autoarmor, autofish, motion, gravity, multimove, slotswap, crash, spoof, multibreak, elytra, vehicle, airplace, badface, pingspoof, slowtimer, nojumpdelay, packetorder, crystalaura, clientscan, screenact, anchoraura, surround, faststab]
   # movement-physics checks never freeze players on other versions (ViaVersion / ViaRewind); they still alert
   native-only-physics: true
   allowed-commands: [msg, r, helpop, report]
@@ -913,4 +941,4 @@ debug-console: false
 
 
 # Config version (EvadeAC upgrades older configs from this; do not edit).
-config-rev: 13
+config-rev: 14

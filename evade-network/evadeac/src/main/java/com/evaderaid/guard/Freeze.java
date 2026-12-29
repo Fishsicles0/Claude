@@ -393,7 +393,7 @@ final class Freeze implements Listener {
     private void write(String name, String check, String detail, String outcome) {
         recent.addLast(new Entry(System.currentTimeMillis(), name, check, detail, outcome));
         while (recent.size() > 200) recent.pollFirst();
-        String line = LocalDateTime.now(Alerts.ZONE).format(DateTimeFormatter.ISO_LOCAL_DATE_TIME).substring(0, 19) + " ET " + name + " | " + Alerts.clean(check) + " | " + Alerts.clean(outcome) + " | " + Alerts.clean(detail) + "\n";
+        String line = LocalDateTime.now(Alerts.ZONE).format(DateTimeFormatter.ISO_LOCAL_DATE_TIME).substring(0, 19) + Alerts.tz() + " " + name + " | " + Alerts.clean(check) + " | " + Alerts.clean(outcome) + " | " + Alerts.clean(detail) + "\n";
         Bukkit.getScheduler().runTaskAsynchronously(g, () -> {
             synchronized (log) {
                 try (java.io.Writer w = new java.io.OutputStreamWriter(new java.io.FileOutputStream(log, true), java.nio.charset.StandardCharsets.UTF_8)) {

@@ -106,6 +106,11 @@ final class Sight implements org.bukkit.event.Listener {
         playerIds.put(p.getEntityId(), p.getUniqueId());
     }
 
+    /** 3.1.0: a packet still on its way when somebody leaves makes their entry again; those are cleared now and then. */
+    void prune(java.util.function.Predicate<UUID> gone) {
+        views.keySet().removeIf(gone);
+    }
+
     void quit(Player p) {
         playerIds.remove(p.getEntityId());
         views.remove(p.getUniqueId());
@@ -160,6 +165,8 @@ final class Sight implements org.bukkit.event.Listener {
         long reactAt;
         int exTarget = -1; // 3.0.0 exact hit test
         double[] exEye, exBox, exNext, exPrev;
+        final List<double[][]> exOther = new ArrayList<>(4); // 3.1.0: every place another player near the line may have been drawn
+        final ArrayDeque<Long> exThrough = new ArrayDeque<>();
         float lockYaw = Float.NaN; // look at the end of the last tick
         final boolean[] locked = new boolean[24];
         int lockN;
@@ -525,6 +532,7 @@ final class Sight implements org.bukkit.event.Listener {
                 double[] h0 = v.exBox;
                 v.exSoon.clear();
                 for (double[] p : en.sent) v.exSoon.add(new double[]{h0[0] + (p[0] - h0[0]) / 3, h0[1] + (p[1] - h0[1]) / 3, h0[2] + (p[2] - h0[2]) / 3});
+                others(v, target);
             }
             // exact hitbox: judged when the look for this tick arrives
             v.hbTarget = target;
@@ -540,6 +548,44 @@ final class Sight implements org.bukkit.event.Listener {
             d.sightLoose = loose;
             d.sightAt = System.currentTimeMillis();
         }
+    }
+
+    /** 3.1.0: players standing between the two: the game always hits the nearest one, so a hit can't go through somebody. */
+    private void others(V v, int target) {
+        v.exOther.clear();
+        for (var en : v.ents.entrySet()) {
+            E o = en.getValue();
+            if (en.getKey() == target || !o.confirmedOnce || o.histN < 1) continue;
+            double dx = o.hist[0][0] - v.px, dy = o.hist[0][1] - v.py, dz = o.hist[0][2] - v.pz;
+            if (dx * dx + dy * dy + dz * dz > 20) continue;
+            PData od = playerIds.get(en.getKey()) == null ? null : g.dataAsync(playerIds.get(en.getKey()));
+            if (od == null || od.swimLow || od.creativeOrSpectator || od.smaller) continue;
+            List<double[]> at = new ArrayList<>(4);
+            double[] h = o.hist[0].clone();
+            at.add(h);
+            if (o.histN > 1) at.add(o.hist[1].clone());
+            if (o.steps > 0) at.add(new double[]{o.rx + (o.tx - o.rx) / o.steps, o.ry + (o.ty - o.ry) / o.steps, o.rz + (o.tz - o.rz) / o.steps});
+            for (double[] p : o.sent) at.add(new double[]{h[0] + (p[0] - h[0]) / 3, h[1] + (p[1] - h[1]) / 3, h[2] + (p[2] - h[2]) / 3});
+            v.exOther.add(at.toArray(new double[0][]));
+        }
+    }
+
+    /** True if the look passes through the middle of somebody else first, wherever that somebody may have been drawn. */
+    private static boolean through(V v, double[] hs, double dx, double dy, double dz, double reach) {
+        for (double[][] at : v.exOther) {
+            boolean all = true;
+            for (int i = 0; i < at.length && all; i++)
+                for (double h : hs) {
+                    double[] c = at[i];
+                    double t = ray(new double[]{v.exEye[0], v.exEye[1] + h, v.exEye[2]}, dx, dy, dz, new double[]{c[0] - W, c[1], c[2] - W, c[0] + W, c[1] + 1.45, c[2] + W}, -0.08, 8);
+                    if (t < 0 || t > reach - 0.4) {
+                        all = false;
+                        break;
+                    }
+                }
+            if (all) return true;
+        }
+        return false;
     }
 
     private static final double[] GROW = {0, 0.005, 0.01, 0.02, 0.04, 0.07, 0.1, 0.15, 0.2, 0.3, 0.4, 0.6, 1};
@@ -573,6 +619,14 @@ final class Sight implements org.bukkit.event.Listener {
         if (g.cb("checks.hitbox.exact-debug", false))
             g.getLogger().info(String.format(Locale.ROOT, "[exact] %s miss %.3f reach %.3f ping %d", d.name, miss, reach, d.ping));
         long now = System.currentTimeMillis();
+        if (miss < 8 && !v.exOther.isEmpty() && through(v, hs, dx, dy, dz, reach) && g.packetCheck(d, "wallhit")) {
+            v.exThrough.addLast(now);
+            while (!v.exThrough.isEmpty() && now - v.exThrough.peekFirst() > 30_000) v.exThrough.pollFirst();
+            if (v.exThrough.size() >= g.ci("checks.wallhit.through-buffer", 3)) {
+                v.exThrough.clear();
+                flag(d, "wallhit", "3 hits in 30 s straight through another player, on their own screen (the game always hits the nearest one)", false);
+            }
+        }
         if (miss > g.cd("checks.hitbox.exact-miss", 0.04) && g.packetCheck(d, "hitbox")) {
             v.exMiss.addLast(now);
             while (!v.exMiss.isEmpty() && now - v.exMiss.peekFirst() > 30_000) v.exMiss.pollFirst();
@@ -949,6 +1003,8 @@ final class Sight implements org.bukkit.event.Listener {
     void cache(Player p, PData d) {
         AttributeInstance ai = p.getAttribute(Attribute.ENTITY_INTERACTION_RANGE);
         d.reachRange = ai == null ? 3.0 : ai.getValue();
+        AttributeInstance sc = p.getAttribute(Attribute.SCALE);
+        d.smaller = sc != null && Math.abs(sc.getValue() - 1) > 0.01;
         d.swimLow = p.isSwimming() || p.isGliding() || p.isRiptiding();
     }
 }

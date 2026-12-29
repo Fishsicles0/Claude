@@ -197,8 +197,8 @@ final class StaffMenu implements Listener {
             Material m = n == 0 ? Material.GRAY_STAINED_GLASS_PANE : tMin >= 19.5 ? Material.LIME_STAINED_GLASS_PANE
                     : tMin >= 18 ? Material.YELLOW_STAINED_GLASS_PANE : tMin >= 16 ? Material.ORANGE_STAINED_GLASS_PANE : Material.RED_STAINED_GLASS_PANE;
             p.set(19 + col, item(m, n == 0 ? "&8No data yet" : "&fLowest TPS &" + (tMin >= 19.5 ? "a" : tMin >= 18 ? "e" : "c") + String.format(Locale.ROOT, "%.1f", tMin),
-                    "&7" + when + " ET", n == 0 ? "&8Filled once a minute" : "&7Average MSPT &f" + String.format(Locale.ROOT, "%.1f", sum / n)), null);
-            ItemStack ppl = item(n == 0 ? Material.LIGHT_GRAY_DYE : Material.LIGHT_BLUE_DYE, n == 0 ? "&8No data yet" : "&fUp to &b" + (int) pMax + " &fplayers", "&7" + when + " ET");
+                    "&7" + when + Alerts.tz(), n == 0 ? "&8Filled once a minute" : "&7Average MSPT &f" + String.format(Locale.ROOT, "%.1f", sum / n)), null);
+            ItemStack ppl = item(n == 0 ? Material.LIGHT_GRAY_DYE : Material.LIGHT_BLUE_DYE, n == 0 ? "&8No data yet" : "&fUp to &b" + (int) pMax + " &fplayers", "&7" + when + Alerts.tz());
             ppl.setAmount((int) Math.max(1, Math.min(64, pMax)));
             p.set(28 + col, ppl, null);
         }
@@ -379,7 +379,7 @@ final class StaffMenu implements Listener {
         for (int i = 0; i < slots.length && from + i < list.size(); i++) {
             StaffHQ.Event e = list.get(from + i);
             List<String> l = new ArrayList<>();
-            l.add("&8" + StaffHQ.STAMP.format(Instant.ofEpochMilli(e.at())) + " ET &7(" + StaffHQ.ago(e.at()) + ")");
+            l.add("&8" + StaffHQ.STAMP.format(Instant.ofEpochMilli(e.at())) + Alerts.tz() + " &7(" + StaffHQ.ago(e.at()) + ")");
             for (String part : wrap(e.text(), 40)) l.add("&f" + part);
             if (!e.actor().isEmpty() && e.kind() != StaffHQ.Kind.PUNISH) l.add("&8by " + e.actor());
             p.set(slots[i], item(icon(e.kind()), e.kind().col + cap(e.kind().word), l), null);
@@ -457,7 +457,7 @@ final class StaffMenu implements Listener {
         for (int i = 0; i < slots.length && from + i < all.size(); i++) {
             StaffHQ.Event e = all.get(from + i);
             List<String> l = new ArrayList<>();
-            l.add("&8" + StaffHQ.STAMP.format(Instant.ofEpochMilli(e.at())) + " ET &7(" + StaffHQ.ago(e.at()) + ")");
+            l.add("&8" + StaffHQ.STAMP.format(Instant.ofEpochMilli(e.at())) + Alerts.tz() + " &7(" + StaffHQ.ago(e.at()) + ")");
             for (String part : wrap(e.text(), 40)) l.add("&f" + part);
             l.add("");
             l.add("&eClick &7for " + e.name() + "'s timeline");

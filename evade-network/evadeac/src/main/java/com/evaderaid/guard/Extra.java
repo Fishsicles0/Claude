@@ -145,7 +145,9 @@ final class Extra implements Listener {
     private void step(Player p, PData d, long now, double dy, boolean fromGround, boolean special) {
         if (g.skip(p, d, "step") || special || !fromGround || dy <= 0.5) return;
         int jb = Checks.amp(p, PotionEffectType.JUMP_BOOST);
-        double max = cfg("step.max-rise", 0.75) + (jb >= 0 ? 0.1 * (jb + 1) : 0);
+        double max = cfg("step.max-rise", 0.75) + (jb >= 0 ? 0.1 * (jb + 1) : 0)
+                // 3.1.0: items and plugins that raise how high they step or jump
+                + Math.max(0, Checks.attr(p, Attribute.STEP_HEIGHT, 0.6) - 0.6) + Math.max(0, Checks.attr(p, Attribute.JUMP_STRENGTH, 0.42) - 0.42);
         if (dy > max) {
             if (d.buffer("step", now) >= cfgI("step.buffer", 2))
                 g.alerts.flag(d, "step", "rose " + f2(dy) + " blocks in one update from the ground (a jump is 0.42, a step-up 0.6)", 1);
@@ -307,7 +309,7 @@ final class Extra implements Listener {
     public void onAttack(EntityDamageByEntityEvent e) {
         if (!(e.getDamager() instanceof Player p) || e.getCause() != EntityDamageEvent.DamageCause.ENTITY_ATTACK) return;
         PData d = g.data(p);
-        if (d == null || d.legacyClient || !d.nativeClient || !p.isHandRaised() || p.getActiveItemUsedTime() < 4 || g.skip(p, d, "autoblock")) return;
+        if (d == null || d.legacyClient || !d.nativeClient || !p.isHandRaised() || p.getActiveItemUsedTime() < 4 || !g.ownHit(p, e.getEntity()) || g.skip(p, d, "autoblock")) return;
         // 1.8.1: the server times eating and drinking itself. The client finishes on its own clock and may hit on the
         // very next tick, which can reach the server a tick or two before ITS timer ends. Hits in those last ticks
         // (plus the ping) aren't proof of anything.
@@ -341,12 +343,12 @@ final class Extra implements Listener {
 
     @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
     public void onPlace(BlockPlaceEvent e) {
-        reachCheck(e.getPlayer(), e.getBlockAgainst(), e, "placed against");
+        if (g.ownPlace(e.getPlayer())) reachCheck(e.getPlayer(), e.getBlockAgainst(), e, "placed against");
     }
 
     @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
     public void onBreak(BlockBreakEvent e) {
-        reachCheck(e.getPlayer(), e.getBlock(), e, "broke");
+        if (g.ownBreak(e.getPlayer(), e.getBlock())) reachCheck(e.getPlayer(), e.getBlock(), e, "broke");
     }
 }
 

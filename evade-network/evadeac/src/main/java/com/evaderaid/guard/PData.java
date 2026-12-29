@@ -95,8 +95,9 @@ final class PData {
     }
 
     // ---------------------------------------------------------------- grace periods
-    long teleportAt, velocityAt, attackedAt, respawnAt, worldAt, joinAt, damageAt, glideAt, vehicleAt;
-    double velocityH; // horizontal size of the last knockback
+    volatile long velocityAt; // 3.1.0: also written when an explosion is sent
+    long teleportAt, attackedAt, respawnAt, worldAt, joinAt, damageAt, glideAt, vehicleAt;
+    volatile double velocityH; // horizontal size of the last knockback
 
     // ---------------------------------------------------------------- movement
     int airMoves, hoverMoves, groundSpoofs;
@@ -238,6 +239,7 @@ final class PData {
     volatile long sightAt;
     volatile double reachRange = 3.0, aimTrackScore;
     volatile boolean swimLow;
+    volatile boolean smaller; // 3.1.0: scaled down
     volatile long respawnPacketAt; // 1.9.0: the client itself pressed Respawn (not a plugin)
     volatile String clientVersion = "?";
     // W-Tap (network thread) and Auto Pot (main thread)

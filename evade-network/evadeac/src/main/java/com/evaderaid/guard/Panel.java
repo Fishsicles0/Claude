@@ -118,6 +118,10 @@ final class Panel implements Listener {
             new Info("slowtimer", "Movement", Material.SOUL_SAND, "Runs the game steadily slower than 20 ticks a second"),
             new Info("nojumpdelay", "Movement", Material.SLIME_BLOCK, "Jumps again before the game's 10-tick jump delay with the key held"),
             new Info("packetorder", "Watchers", Material.COMPARATOR, "Clicks sent after the tick's movement, which the game never does (post auras)"),
+            new Info("screenact", "Combat", Material.CHEST, "Hits, digs or places while a container is open on their screen (aura in a chest)"),
+            new Info("anchoraura", "Combat", Material.RESPAWN_ANCHOR, "Places, charges and sets off respawn anchors with no time in between"),
+            new Info("surround", "World", Material.OBSIDIAN, "Walls themselves in on all four sides within 3 ticks (auto surround)"),
+            new Info("faststab", "Combat", Material.IRON_SWORD, "Stabs with a spear before the game lets them"),
             new Info("clientscan", "Watchers", Material.ENDER_EYE, "Join scan: asks the client's own game which cheat mods it has"));
 
     private static Info info(String id) {
@@ -738,7 +742,7 @@ final class Panel implements Listener {
             Alerts.Flag f = l.get(from + i);
             double at = g.getConfig().getDouble("checks." + f.check() + ".alert-vl", 3);
             List<String> lore = new ArrayList<>();
-            lore.add("&8" + HM.format(Instant.ofEpochMilli(f.at())) + " ET &8| &7level &f" + f1(Math.ceil(f.vl())));
+            lore.add("&8" + HM.format(Instant.ofEpochMilli(f.at())) + Alerts.tz() + " &8| &7level &f" + f1(Math.ceil(f.vl())));
             for (String part : split(f.detail(), 42)) lore.add("&7" + part);
             lore.add("");
             lore.add(Bukkit.getPlayer(f.id()) != null ? "&eClick &7for their page" : "&8(offline)");
@@ -776,7 +780,7 @@ final class Panel implements Listener {
             Freeze.Entry e = l.get(i);
             boolean bad = e.outcome().contains("while frozen");
             List<String> lore = new ArrayList<>();
-            lore.add("&8" + HM.format(Instant.ofEpochMilli(e.at())) + " ET");
+            lore.add("&8" + HM.format(Instant.ofEpochMilli(e.at())) + Alerts.tz());
             lore.add("&7Why: &f" + e.check());
             for (String part : split(e.detail(), 42)) lore.add("&8" + part);
             lore.add((bad ? "&c" : "&7") + "Result: " + e.outcome());
@@ -1094,7 +1098,7 @@ final class Panel implements Listener {
             String name = q.getString(key + ".name", key);
             var off = Bukkit.getOfflinePlayerIfCached(name);
             List<String> lore = List.of("&7Reason &f" + q.getString(key + ".reason", "?"), "&7Queued by &f" + q.getString(key + ".by", "?"),
-                    "&8" + HM.format(Instant.ofEpochMilli(q.getLong(key + ".at"))) + " ET", "", "&eShift-click &7to take them off");
+                    "&8" + HM.format(Instant.ofEpochMilli(q.getLong(key + ".at"))) + Alerts.tz(), "", "&eShift-click &7to take them off");
             ItemStack it = off != null ? head(name, off.getUniqueId(), "&c" + name, lore) : item(Material.SKELETON_SKULL, "&c" + name, lore, false);
             p.set(inner[k++], it, c -> {
                 if (!c.isShiftClick()) return;

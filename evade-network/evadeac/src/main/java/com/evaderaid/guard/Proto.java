@@ -82,6 +82,11 @@ final class Proto {
         return state.computeIfAbsent(d.id, k -> new S());
     }
 
+    /** 3.1.0: a packet still on its way when somebody leaves makes their entry again; those are cleared now and then. */
+    void prune(java.util.function.Predicate<UUID> gone) {
+        state.keySet().removeIf(gone);
+    }
+
     void quit(UUID id) {
         state.remove(id);
     }
@@ -193,8 +198,8 @@ final class Proto {
             s.lookExemptUntil = System.currentTimeMillis() + 2L * (d == null ? 200 : Math.max(50, d.ping)) + 300;
         }
         if (t == PacketType.Play.Server.HELD_ITEM_CHANGE) {
-            // a plugin moved their hotbar selection: the client takes it without answering
-            s.lastSlot = new com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerHeldItemChange(e).getSlot();
+            // a plugin moved their hotbar selection: the client says that slot back once, which is no repeat (3.1.0)
+            s.lastSlot = -1;
         } else if (t == PacketType.Play.Server.PLAYER_POSITION_AND_LOOK || t == PacketType.Play.Server.PLAYER_ROTATION) {
             s.sinceTeleport = 0;
             s.pendingBlock = null;

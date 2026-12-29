@@ -111,7 +111,7 @@ final class Deep implements Listener {
         if (!(e.getDamager() instanceof Player a) || !(e.getEntity() instanceof LivingEntity victim)) return;
         if (e.getCause() != EntityDamageEvent.DamageCause.ENTITY_ATTACK) return;
         PData d = g.data(a);
-        if (d == null) return;
+        if (d == null || !g.ownHit(a, victim)) return;
         long now = System.currentTimeMillis();
         if (victim instanceof Player && !g.skip(a, d, "triggerbot") && !exemptClicks(d)) triggerBot(a, d, victim, now);
         if (victim instanceof Player && !g.skip(a, d, "aimassist")) hitboxEdge(a, d, victim);
@@ -275,7 +275,7 @@ final class Deep implements Listener {
     public void onPlace(BlockPlaceEvent e) {
         Player p = e.getPlayer();
         PData d = g.data(p);
-        if (d == null || g.skip(p, d, "scaffold")) return;
+        if (d == null || !g.ownPlace(p) || g.skip(p, d, "scaffold")) return;
         Block b = e.getBlockPlaced();
         Location l = p.getLocation();
         if (b.getY() >= l.getBlockY()) return; // only bridging (block under the feet)

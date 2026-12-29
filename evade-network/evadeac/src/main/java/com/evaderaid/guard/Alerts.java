@@ -19,9 +19,25 @@ import java.util.*;
 import java.util.concurrent.ConcurrentLinkedQueue;
 
 /** Violation levels, staff alerts, the flag log, Discord posts and the per-player flag history. */
-final class Alerts {
+public final class Alerts {
     private static final LegacyComponentSerializer LEGACY = LegacyComponentSerializer.legacyAmpersand();
-    static final ZoneId ZONE = ZoneId.of("America/New_York");
+    /** 3.1.0: time-zone in config.yml (it used to be US Eastern for everybody). Empty = the server's own. Read once at startup. */
+    static final ZoneId ZONE = zone();
+    private static final String TZ = " " + ZONE.getDisplayName(java.time.format.TextStyle.SHORT, java.util.Locale.US);
+
+    public static ZoneId zone() {
+        try {
+            String z = org.bukkit.plugin.java.JavaPlugin.getPlugin(EvadeGuard.class).getConfig().getString("time-zone", "");
+            return z == null || z.isBlank() ? ZoneId.systemDefault() : ZoneId.of(z.trim());
+        } catch (Exception e) {
+            return ZoneId.systemDefault();
+        }
+    }
+
+    /** The zone's short name with a space in front, for after a time. */
+    public static String tz() {
+        return TZ;
+    }
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm:ss");
 
     record Flag(long at, UUID id, String name, String check, String detail, double vl) {}
@@ -215,7 +231,7 @@ final class Alerts {
      */
     static final java.util.Set<String> PROOF = java.util.Set.of("killaura", "superkb",
             "nuker", "noclose", "baitore", "placewhiledig", "badpackets", "noswing", "aimdup", "aimwrap",
-            "multimove", "slotswap", "crash", "clientscan");
+            "multimove", "slotswap", "crash", "clientscan", "screenact", "faststab");
 
     /** 1.5.0: how much one alerting check says "this is a cheat" on its own (0..1). Unlisted pattern checks count 0.35. */
     private static final java.util.Map<String, Double> WEIGHT = java.util.Map.ofEntries(
@@ -236,7 +252,7 @@ final class Alerts {
             java.util.Map.entry("blockaim", 0.5), java.util.Map.entry("aimgrid", 0.55), java.util.Map.entry("hover", 0.45), java.util.Map.entry("aimtrack", 0.6),
             java.util.Map.entry("motion", 0.55), java.util.Map.entry("gravity", 0.55),
             java.util.Map.entry("elytra", 0.55), java.util.Map.entry("packetorder", 0.55), java.util.Map.entry("spoof", 0.6), java.util.Map.entry("multibreak", 0.55), java.util.Map.entry("vehicle", 0.45),
-            java.util.Map.entry("airplace", 0.45), java.util.Map.entry("badface", 0.4), java.util.Map.entry("pingspoof", 0.3), java.util.Map.entry("slowtimer", 0.2), java.util.Map.entry("crystalaura", 0.5), java.util.Map.entry("nojumpdelay", 0.5));
+            java.util.Map.entry("anchoraura", 0.55), java.util.Map.entry("surround", 0.5), java.util.Map.entry("airplace", 0.45), java.util.Map.entry("badface", 0.4), java.util.Map.entry("pingspoof", 0.3), java.util.Map.entry("slowtimer", 0.2), java.util.Map.entry("crystalaura", 0.5), java.util.Map.entry("nojumpdelay", 0.5));
 
     static double weight(String check) {
         if (PROOF.contains(check)) return 0.9;
@@ -332,6 +348,10 @@ final class Alerts {
             case "pingspoof" -> "Ping Spoof";
             case "slowtimer" -> "Slow Timer";
             case "crystalaura" -> "Crystal Aura";
+            case "screenact" -> "Hits With Chest Open";
+            case "anchoraura" -> "Anchor Aura";
+            case "surround" -> "Auto Surround";
+            case "faststab" -> "Fast Spear Stab";
             case "nojumpdelay" -> "No Jump Delay";
             case "packetorder" -> "Packet Order";
             case "clientscan" -> "Cheat Client (join scan)";

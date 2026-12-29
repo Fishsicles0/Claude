@@ -25,7 +25,7 @@ final class Menu implements Listener {
     Menu(EvadeAC ac) {this.ac=ac;cfg=ac.settings;}
     private static final String STAFF="evadeac.staff", ADMIN="evadeac.admin", REVIEW="evadeac.review";
     private static final LegacyComponentSerializer LEGACY=LegacyComponentSerializer.legacySection();
-    private static final DateTimeFormatter ET=DateTimeFormatter.ofPattern("MMM d, h:mm:ss a",Locale.US).withZone(ZoneId.of("America/New_York"));
+    private static final DateTimeFormatter ET=DateTimeFormatter.ofPattern("MMM d, h:mm:ss a",Locale.US).withZone(com.evaderaid.guard.Alerts.zone());
     private static final String[] CHECK_TITLES={"Tracking","Reach","Horizontal speed","Placement"};
     private static final String[] CHECK_INFO={"Repeated precise turns (aim lock)","Eye-to-target distance on hits","Horizontal travel per second","Blocks placed per second"};
     private static final Material[] CHECK_ICON={Material.ENDER_EYE,Material.IRON_SWORD,Material.FEATHER,Material.LADDER};
@@ -426,7 +426,7 @@ final class Menu implements Listener {
             }
             List<String> lore=new ArrayList<>();
             for(String part:wrap(live.measured(),38)) lore.add("§7"+part);
-            lore.add("§8"+ET.format(live.time())+" ET");
+            lore.add("§8"+ET.format(live.time())+com.evaderaid.guard.Alerts.tz());
             lore.add("§8"+live.world()+" • "+live.ping()+" ms");
             lore.add(status(live));
             lore.add("");
@@ -488,7 +488,7 @@ final class Menu implements Listener {
             "§7At the time: "+e.world()+" / "+e.profile(),"§7Ping "+e.ping()+" ms",online?"§aOnline §8- §eclick to inspect":"§8Offline");
         List<String> ev=new ArrayList<>();
         for(String part:wrap(e.measured(),38)) ev.add("§f"+part);
-        ev.add("§8"+ET.format(e.time())+" ET • tick "+e.tick());
+        ev.add("§8"+ET.format(e.time())+com.evaderaid.guard.Alerts.tz()+" • tick "+e.tick());
         ev.add("§7An observation, not proof");
         ev.add("");ev.add("§eClick §7to copy it to your chat");
         g.add(13,icon(e),"§c"+e.check(),()->p.sendMessage(e.summary()),ev.toArray(String[]::new));

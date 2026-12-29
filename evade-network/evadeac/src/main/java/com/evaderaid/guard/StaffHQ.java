@@ -207,7 +207,7 @@ final class StaffHQ implements Listener, CommandExecutor, TabCompleter {
     private void writeLog() {
         if (toWrite.isEmpty()) return;
         File f = new File(actDir, LocalDate.now(Alerts.ZONE).format(DAY) + ".log");
-        try (FileWriter w = new FileWriter(f, true)) {
+        try (FileWriter w = new FileWriter(f, java.nio.charset.StandardCharsets.UTF_8, true)) {
             String l;
             int n = 0;
             while ((l = toWrite.poll()) != null && n++ < 20000) w.write(l + "\n");
@@ -287,7 +287,8 @@ final class StaffHQ implements Listener, CommandExecutor, TabCompleter {
         if (cmd.contains(":")) cmd = cmd.substring(cmd.indexOf(':') + 1);
         if (isStaff(p)) bump(p.getUniqueId(), "commands", 1);
         report(p, cmd, parts);
-        commandPunishment(p.getUniqueId(), p.getName(), cmd, parts);
+        // 3.1.0: anyone could type /ban and it was written down (and told to staff and Discord) as if it had happened
+        if (!e.isCancelled() && isStaff(p)) commandPunishment(p.getUniqueId(), p.getName(), cmd, parts);
         if (!g.cb("staffhq.log.commands", true)) return;
         if (cset("staffhq.log.never").contains(cmd)) return;
         String shown = raw;

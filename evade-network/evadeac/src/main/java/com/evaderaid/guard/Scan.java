@@ -177,7 +177,7 @@ final class Scan {
         nbt.setTag("back_text", side(empty));
         nbt.setTag("is_waxed", new NBTByte((byte) 0));
         r.waiting = true;
-        r.sentAt = System.currentTimeMillis();
+        long sent = r.sentAt = Math.max(System.currentTimeMillis(), r.sentAt + 1);
         r.result = "waiting for their answer";
         // one bundle: the client handles all of it at once, so the sign screen is never drawn
         u.writePacket(new WrapperPlayServerBundle());
@@ -189,7 +189,7 @@ final class Scan {
         Location at = b.getLocation();
         p.sendBlockChange(at, b.getBlockData());
         Bukkit.getScheduler().runTaskLater(g, () -> {
-            if (!r.waiting || !p.isOnline()) return;
+            if (!r.waiting || r.sentAt != sent || !p.isOnline()) return; // 3.1.0: a later sign has its own timer
             r.waiting = false;
             if (tries < 2) {
                 start(p, tries + 1);

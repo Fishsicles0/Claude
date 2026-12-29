@@ -48,6 +48,7 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
     Motion motion;
     Pvp pvp;
     Rules rules;
+    Acts acts;
     Scan scan;
     Extra extra;
     Panel panel;
@@ -75,7 +76,9 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
             // 2.0.0 movement prediction (the method Grim made famous; our own code)
             "motion", "gravity",
             // 3.0.0 rule book, elytra flight, join scan (ideas from Grim, Vulcan, TotemGuard, CultAC, NoCheatPlus, CheckHacks; our own code)
-            "multimove", "slotswap", "crash", "spoof", "multibreak", "elytra", "vehicle", "airplace", "badface", "pingspoof", "slowtimer", "nojumpdelay", "packetorder", "crystalaura", "clientscan");
+            "multimove", "slotswap", "crash", "spoof", "multibreak", "elytra", "vehicle", "airplace", "badface", "pingspoof", "slowtimer", "nojumpdelay", "packetorder", "crystalaura", "clientscan",
+            // 3.1.0 every open anti-cheat gone through again (ideas from CultAC, LightningGrim, Grim, FLARE and TruthfulAC; our own code)
+            "screenact", "anchoraura", "surround", "faststab");
 
     static final java.util.Set<String> LAG_SENSITIVE = java.util.Set.of("reach", "aim", "hitbox", "wallhit", "multiaura", "criticals",
             "velocity", "kbverify", "triggerbot", "aimassist", "clicks", "jumpreset", "wtap", "keepsprint", "autopot", "blockreach",
@@ -216,6 +219,7 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
         upgradeConfig190();
         upgradeConfig200();
         upgradeConfig300();
+        upgradeConfig310();
         saveConfig();
         configChanged();
         alerts = new Alerts(this);
@@ -347,6 +351,8 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
                 motion = new Motion(this);
                 pvp = new Pvp(this);
                 getServer().getPluginManager().registerEvents(pvp, this);
+                acts = new Acts(this); // before the rule book: it tells the player's own blocks from a plugin's
+                getServer().getPluginManager().registerEvents(acts, this);
                 rules = new Rules(this);
                 getServer().getPluginManager().registerEvents(rules, this);
                 scan = new Scan(this);
@@ -437,6 +443,7 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
         if (stone != null) stone.forget(e.getPlayer().getUniqueId());
         if (motion != null) motion.quit(e.getPlayer().getUniqueId());
         if (rules != null) rules.quit(e.getPlayer().getUniqueId());
+        if (acts != null) acts.quit(e.getPlayer().getUniqueId());
         if (scan != null) scan.quit(e.getPlayer().getUniqueId());
     }
 
@@ -451,6 +458,14 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
         if (lastTickNs != 0 && (ns - lastTickNs) / 1_000_000L > cl("lag.server-spike-ms", 150)) serverSpikeAt = now;
         lastTickNs = ns;
         boolean slow = ++tickNo % 20 == 0;
+        if (tickNo % 1200 == 0) {
+            java.util.function.Predicate<UUID> gone = id -> Bukkit.getPlayer(id) == null;
+            if (acts != null) acts.prune(gone);
+            if (rules != null) rules.prune(gone);
+            if (proto != null) proto.prune(gone);
+            if (motion != null) motion.prune(gone);
+            if (sight != null) sight.prune(gone);
+        }
         for (Player p : Bukkit.getOnlinePlayers()) {
             PData d = data(p);
             if (d == null) continue;
@@ -738,6 +753,22 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
         getLogger().info("Config moved to 3.0.0: rule book, elytra flight, vehicles and the join scan are on, alert only.");
     }
 
+    /** 3.1.0: the new checks ship alert only: no freeze, no cancel, skipped for Bedrock. */
+    private void upgradeConfig310() {
+        var c = getConfig();
+        if (c.getInt("config-rev", 0) >= 14) return;
+        for (String list : new String[]{"freeze.except", "bedrock.skip"}) {
+            java.util.List<String> l = new java.util.ArrayList<>(c.getStringList(list));
+            for (String k : NEW_310) if (!l.contains(k)) l.add(k);
+            c.set(list, l);
+        }
+        if (!c.contains("time-zone", true)) c.set("time-zone", "America/New_York"); // what every version before this one used
+        c.set("config-rev", 14);
+        getLogger().info("Config moved to 3.1.0: container, anchor, surround and spear checks are on, alert only.");
+    }
+
+    static final List<String> NEW_310 = List.of("screenact", "anchoraura", "surround", "faststab");
+
     static final List<String> NEW_300 = List.of("multimove", "slotswap", "crash", "spoof", "multibreak", "elytra", "vehicle", "airplace", "badface", "pingspoof", "slowtimer", "nojumpdelay", "packetorder", "crystalaura", "clientscan");
 
     static final List<String> BEDROCK_SKIP = List.of("speed", "fly", "groundspoof", "velocity", "clicks", "timer",
@@ -746,7 +777,8 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
             "fastbreak", "placewhiledig", "webspeed", "fakelag", "clientspoof", "misscooldown", "killaura", "superkb",
             "step", "jesus", "phase", "noslow", "invalidsprint", "fastuse", "autoblock", "aiaura", "aitrigger", "aiassist",
             "noswing", "aimdup", "aimwrap", "blockaim", "aimgrid", "hover", "aimtrack", "autoarmor", "motion", "gravity",
-            "multimove", "slotswap", "crash", "spoof", "multibreak", "elytra", "vehicle", "airplace", "badface", "pingspoof", "slowtimer", "nojumpdelay", "packetorder", "crystalaura", "clientscan");
+            "multimove", "slotswap", "crash", "spoof", "multibreak", "elytra", "vehicle", "airplace", "badface", "pingspoof", "slowtimer", "nojumpdelay", "packetorder", "crystalaura", "clientscan",
+            "screenact", "anchoraura", "surround", "faststab");
 
     /** 1.8.4: what the startup and /guard status lines say (it used to claim freezes even when they were off). */
     String modeText() {
@@ -757,6 +789,19 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
         if (!fr && cancels == 0) return "alert-only (no freezes, no cancels)";
         return "alerts" + (fr ? " + " + getConfig().getLong("freeze.seconds", 5) + " s freeze (" + getConfig().getString("freeze.mode", "smart") + ")" : ", no freezes")
                 + (cancels > 0 ? ", " + cancels + " check" + (cancels == 1 ? "" : "s") + " cancel impossible actions" : ", no cancels");
+    }
+
+    /** 3.1.0: true when the player's own client asked for this hit, break or place (always true without packetevents). */
+    boolean ownHit(Player p, org.bukkit.entity.Entity target) {
+        return acts == null || acts.ownHit(p.getUniqueId(), target.getEntityId());
+    }
+
+    boolean ownBreak(Player p, org.bukkit.block.Block b) {
+        return acts == null || acts.ownBreak(p.getUniqueId(), b);
+    }
+
+    boolean ownPlace(Player p) {
+        return acts == null || acts.ownPlace(p.getUniqueId());
     }
 
     /** True if this check should not run for this player right now. */

@@ -95,6 +95,14 @@ final class Ghost extends PacketListenerAbstract {
             if (p != null) stop(p);
         }
         active.clear();
+        for (var l : lures.entrySet()) { // 3.1.0: a reload in the middle of a lure left it standing on their screen
+            Player p = Bukkit.getPlayer(l.getKey());
+            if (p == null) continue;
+            send(p, new WrapperPlayServerDestroyEntities(l.getValue().eid));
+            send(p, new WrapperPlayServerPlayerInfoRemove(l.getValue().uuid));
+            unteam(p, l.getValue());
+        }
+        lures.clear();
     }
 
     private org.bukkit.configuration.ConfigurationSection c() {
