@@ -18,7 +18,7 @@ public class SettingsTest {
                 || info.saveToString().contains("evadeac.staff: true"));
             // /evadeac checks evadeac.staff (or evadehcf.admin) in code since the 1.0.0 merge
             check(info.contains("permissions.evadeac.staff"));
-            Files.writeString(file,Files.readString(Path.of("config.yml")).replaceAll("(?m)^checks:.*$",""));
+            Files.writeString(file,Files.readString(Path.of("evadeac.yml")).replaceAll("(?m)^checks:.*$",""));
             Settings a=new Settings();
             a.load(file);
             for(String k:Settings.CHECKS) check(a.enabled(k));

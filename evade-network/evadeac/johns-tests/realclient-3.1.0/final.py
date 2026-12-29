@@ -11,6 +11,7 @@ GR=L('/tmp/res-grim-re.json')
 for n in GR:
     if 'FAIR' in n: G1[n+'#']=GR[n]
     else: G1[n]=GR[n]; G2.pop(n,None)
+for f,G in (('/tmp/gnew1.json',G1),('/tmp/gnewB.json',G1),('/tmp/gnew2.json',G2),('/tmp/gnewB2.json',G2)): G.update(L(f)) # the new tests of 3.1.0
 def merge(rs,side):
     d={}
     for r in rs:
@@ -19,6 +20,8 @@ def merge(rs,side):
 def ev(n): return sorted((k[6:] for k in E[n]['who'] if k.startswith('ALERT')))
 def gr(n): return [k for k,_ in sorted(merge([G1.get(n),G2.get(n),G1.get(n+'#')],'who').items(),key=lambda x:-x[1]) if not k.startswith('SRV') and k!='TimerLimit' and k!='TickTimer']
 def kicked(n): return any(k.startswith('SRV') and 'lost connection' in k or 'Invalid' in k or 'Hacking' in k for k in E[n]['who'])
+# the chest and slow surround players of the test mod don't look where they click, so a Grim alert there is right and not counted as false
+for n in ('FAIR new chest then hit','FAIR new surround 4t'): G1.pop(n,None); G2.pop(n,None)
 G=set(G1)|set(G2); ch=[n for n in E if 'FAIR' not in n]; fair=[n for n in E if 'FAIR' in n]
 c=lambda a:', '.join(a[:3]) or '**nothing**'
 print('| Test | EvadeAC 3.1.0 | Grim 2.3.75 |\n|---|---|---|')

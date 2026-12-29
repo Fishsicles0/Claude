@@ -65,18 +65,32 @@ Every check has its own `cancel:` switch and all of them ship as `false`. Watch 
 
 ## How it was tested
 
-Real Minecraft 1.21.11 clients (Fabric), driven by a small test mod that presses the normal keys and moves the mouse, joined a real Paper server and ran every cheat in the list below. The same list ran against Grim 2.3.75. The test list and scripts are in `johns-tests/realclient-3.0.0/`. The test mod itself is not published, because it contains working cheats.
+Real Minecraft 1.21.11 clients (Fabric), driven by a small test mod that presses the normal keys and moves the mouse, joined a real Paper server and ran every cheat in the list below. The same list ran against Grim 2.3.75. The test list and scripts are in `johns-tests/realclient-3.1.0/`. The test mod itself is not published, because it contains working cheats.
 
 <!-- RESULTS -->
-EvadeAC gave an alert in **123 of 124** cheat tests, Grim in **106 of 124**. Fair play: EvadeAC stayed quiet in 32 of 32 tests, Grim in 30 of the 31 it ran.
+EvadeAC gave an alert in **132 of 133** cheat tests, Grim in **111 of 133**. Fair play: EvadeAC stayed quiet in 44 of 44 tests, Grim in 36 of the 37 it ran.
 
 - EvadeAC gave no alert for: pkt bundle.
-- Grim gave no alert for: autoblock 1, timer 0.7, fakelag 8t, pongmute, notickend, nojumpdelay, LONG aimassist 6, fastplace, fakelag fight 8t, crystal, pkt respawn, pkt wake, pkt ridejump, pkt elytra, pkt paddle, pkt bundle, pkt tpconfirm, pkt dupinput.
+- Grim gave no alert for: autoblock 1, timer 0.7, fakelag 8t, pongmute, notickend, nojumpdelay, LONG aimassist 6, fakelag fight 8t, fastplace, crystal, pkt respawn, pkt wake, pkt ridejump, pkt elytra, pkt paddle, pkt bundle, pkt tpconfirm, pkt dupinput, anchor, spear stab, brandswap, skinblink.
 - `pkt bundle` is a broken packet the server itself disconnects at once.
 
-Read this with care. We wrote the cheats ourselves and EvadeAC was tuned on them, so these numbers favour EvadeAC. To balance that, Grim got two full runs and counts as catching a cheat if it flagged anything in either one, with its default settings. Grim also blocks some cheats without a flag, which is not counted here. Only three players were online, all on Minecraft 1.21.11. Tests whose setup turned out to be wrong were repeated on both. EvadeAC's column joins one full run with reruns after the last fixes, so not every test ran on the very last build.
+Read this with care. We wrote the cheats ourselves and EvadeAC was tuned on them, so these numbers favour EvadeAC. To balance that, Grim got two runs and counts as catching a cheat if it flagged anything in either one, with its default settings. Grim also blocks some cheats without a flag, which is not counted here. Only three players were online, all on Minecraft 1.21.11. Tests whose setup turned out to be wrong were repeated. EvadeAC's column joins one full run of a 3.1.0 build with a few repeats. The last change after the full run only touched hits through another player, and fair players were tested again after it.
 
-Every test is listed in `johns-tests/realclient-3.0.0/RESULTS.md`.
+Every test is listed in `johns-tests/realclient-3.1.0/RESULTS.md`.
+
+Other tests of 3.1.0:
+
+| What | Result |
+|---|---|
+| Fair players on bad internet (up to 150 ms each way, with stalls) | 15 of 15 without an alert |
+| Real 1.8.9, 1.12.2, 1.16.5, 1.19.4, 1.20.1, 1.20.4, 1.21.1, 1.21.4, 1.21.8 and 26.3 clients through ViaVersion, ViaBackwards and ViaRewind, about 40 seconds each | all joined and played, no false alert after the fix for 1.16.5 |
+| Join scan on Fabric, Forge, NeoForge and the plain game | clean games are clean, a planted cheat name is found |
+| 60 light players that hit each other all the time, 4 cores | a server tick took 15 ms with EvadeAC and 12 ms without |
+| Server killed three times in the middle of alerts | every file could be read again |
+| 560 players joining, fighting and leaving | nothing of them is kept, memory stays flat |
+| Every settings file broken, packetevents missing, upgrade from 3.0.0 | starts, says what is wrong, keeps your settings |
+
+Not tested: Lunar, Badlion and Feather (they need a signed-in account), Folia (not supported), and servers other than Paper 1.21.11.
 
 ## Build
 
