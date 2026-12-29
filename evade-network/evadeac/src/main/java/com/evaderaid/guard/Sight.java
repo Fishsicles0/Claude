@@ -63,6 +63,13 @@ final class Sight implements org.bukkit.event.Listener {
         if (v != null) v.dirty = true;
     }
 
+    /** How far behind this player's screen can have been in the last seconds, in ms: their slowest recent answer, or the one still open. */
+    double behindMs(UUID id) {
+        V v = views.get(id);
+        if (v == null) return 0;
+        return Math.max(unansweredMs(id), System.currentTimeMillis() - v.peakAt < 3000 ? v.peak : 0);
+    }
+
     boolean isSelf(int entityId, UUID id) {
         return id.equals(playerIds.get(entityId));
     }
@@ -132,6 +139,8 @@ final class Sight implements org.bukkit.event.Listener {
         final Map<Integer, Long> pingAt = new ConcurrentHashMap<>(); // 3.0.0: when each of our pings left
         volatile double rtt = -1;
         volatile int skipped;
+        volatile double peak; // slowest answer of the last 3 s: a frozen line delivers everything at once afterwards
+        volatile long peakAt;
         volatile long clock; // when we sent the newest ping they answered: their game can't be further behind than that
         volatile long rttAt;
         int idle;
@@ -336,6 +345,10 @@ final class Sight implements org.bukkit.event.Listener {
             double ms = (System.nanoTime() - at) / 1e6;
             v.rtt = v.rtt < 0 || System.currentTimeMillis() - v.rttAt > 10_000 ? ms : v.rtt * 0.9 + ms * 0.1;
             v.rttAt = System.currentTimeMillis();
+            if (ms >= v.peak || v.rttAt - v.peakAt > 3000) {
+                v.peak = ms;
+                v.peakAt = v.rttAt;
+            }
         }
         synchronized (v) {
             long now = System.currentTimeMillis();

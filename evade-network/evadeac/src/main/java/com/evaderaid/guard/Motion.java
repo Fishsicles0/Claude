@@ -1032,7 +1032,7 @@ final class Motion {
         s.push = 0;
         // the game pushes you off whoever touches you on your own screen, and there the other one stands where they were up to a ping ago
         long now0 = System.currentTimeMillis();
-        double behind = d.pingMax + 300 + (g.sight == null ? 0 : g.sight.unansweredMs(d.id));
+        double behind = 300 + Math.max(d.pingMax, g.sight == null ? 0 : g.sight.behindMs(d.id));
         double mob = Math.min(2, 0.2 + behind / 50 * 0.12);
         for (Entity en : w.getNearbyEntities(area.clone().expand(5, 4, 5), x -> x != p)) {
             S os = en instanceof Player o ? all.get(o.getUniqueId()) : null;
@@ -1072,7 +1072,7 @@ final class Motion {
             if (best != null) b.append(String.format(Locale.ROOT, " %.2f/%.2f %dms ago", bd, best[2] - s.y, System.currentTimeMillis() - (long) best[0]));
             b.append(']');
         }
-        return b.toString();
+        return b + (g.ghost == null ? "" : g.ghost.where(p.getUniqueId()));
     }
 
     /** Was this player, at any moment since then, where they could touch the area? Between two spots counts too. */

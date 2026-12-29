@@ -198,6 +198,10 @@ final class Ghost extends PacketListenerAbstract {
             if (pool.size() >= 8) break;
         }
         if (!pool.isEmpty()) return pool.get(ThreadLocalRandom.current().nextInt(pool.size()));
+        return madeUp();
+    }
+
+    private static String madeUp() {
         String[] a = {"Shadow", "Frost", "Ember", "Night", "Storm", "Viper", "Echo", "Raven", "Blaze", "Drift"};
         return a[ThreadLocalRandom.current().nextInt(a.length)] + ThreadLocalRandom.current().nextInt(10, 9999);
     }
@@ -278,7 +282,11 @@ final class Ghost extends PacketListenerAbstract {
 
     private G spawn(Player p, long millis, Vector3d at) {
         int eid = Bukkit.getUnsafe().nextEntityId();
-        G gh = new G(eid, UUID.randomUUID(), fakeName());
+        // the watcher and the lure must never share a name: taking one's team away would give the other its pushing back
+        G o1 = active.get(p.getUniqueId()), o2 = lures.get(p.getUniqueId());
+        String name = fakeName();
+        for (int i = 0; i < 6 && (o1 != null && name.equals(o1.name) || o2 != null && name.equals(o2.name)); i++) name = i < 3 ? fakeName() : madeUp();
+        G gh = new G(eid, UUID.randomUUID(), name);
         gh.until = System.currentTimeMillis() + millis;
         UserProfile prof = new UserProfile(gh.uuid, gh.name);
         var info = new WrapperPlayServerPlayerInfoUpdate.PlayerInfo(prof, c().getBoolean("in-tab", false), ThreadLocalRandom.current().nextInt(20, 90), GameMode.SURVIVAL, null, null);
@@ -290,7 +298,7 @@ final class Ghost extends PacketListenerAbstract {
         gh.z = at.z;
         // 3.0.0: players push each other on their own screen, and this fake one pushed fair fighters around a little (found
         // with real clients). A team with collisions off stops that; it exists on this one player's screen only.
-        send(p, new com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerTeams(gh.name, com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerTeams.TeamMode.CREATE,
+        send(p, new com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerTeams("w" + gh.eid, com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerTeams.TeamMode.CREATE,
                 new com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerTeams.ScoreBoardTeamInfo(net.kyori.adventure.text.Component.text(gh.name), net.kyori.adventure.text.Component.empty(), net.kyori.adventure.text.Component.empty(),
                         com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerTeams.NameTagVisibility.NEVER, com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerTeams.CollisionRule.NEVER,
                         net.kyori.adventure.text.format.NamedTextColor.WHITE, com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerTeams.OptionData.NONE), gh.name));
@@ -301,7 +309,7 @@ final class Ghost extends PacketListenerAbstract {
     }
 
     private void unteam(Player p, G gh) {
-        send(p, new com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerTeams(gh.name, com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerTeams.TeamMode.REMOVE,
+        send(p, new com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerTeams("w" + gh.eid, com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerTeams.TeamMode.REMOVE,
                 (com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerTeams.ScoreBoardTeamInfo) null));
     }
 
@@ -313,6 +321,12 @@ final class Ghost extends PacketListenerAbstract {
         send(p, new WrapperPlayServerDestroyEntities(gh.eid));
         send(p, new WrapperPlayServerPlayerInfoRemove(gh.uuid));
             unteam(p, gh);
+    }
+
+    /** Debug only: where our own fake players stand for this player. */
+    String where(UUID u) {
+        G a = active.get(u), l = lures.get(u);
+        return (a == null ? "" : String.format(Locale.ROOT, " ghost %.2f %.2f %.2f", a.x, a.y, a.z)) + (l == null ? "" : String.format(Locale.ROOT, " lure %.2f %.2f %.2f", l.x, l.y, l.z));
     }
 
     void forget(UUID u) {
