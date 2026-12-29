@@ -119,6 +119,7 @@ final class Motion {
         boolean posSeen, flySeen, nextGround;
         int kept;
         long glideEnd;
+        int lastFloats;
         int glideTicks, climbBad, fakeGround;
         double eBuf;
         long tick, jumpTick = -100;
@@ -1012,11 +1013,15 @@ final class Motion {
         PotionEffect jb = p.getPotionEffect(PotionEffectType.JUMP_BOOST);
         double jumpAll = jump + (jb == null ? 0 : jb.getAmplifier() + 1);
         boolean changed = s.lastSpeedAttr >= 0 && (Math.abs(speedNoSprint(p) - s.lastSpeedAttr) > 1e-9 || Math.abs(jumpAll - s.lastJump) > 1e-9 || Math.abs(grav - s.lastGrav) > 1e-9);
+        PotionEffect lv = p.getPotionEffect(PotionEffectType.LEVITATION);
+        int floats = (lv == null ? 0 : lv.getAmplifier() + 1) * 2 + (p.hasPotionEffect(PotionEffectType.SLOW_FALLING) ? 1 : 0);
+        changed |= s.lastSpeedAttr >= 0 && floats != s.lastFloats; // levitation or slow falling began, changed or ran out
+        s.lastFloats = floats;
         s.lastSpeedAttr = speedNoSprint(p);
         s.lastJump = jumpAll;
         s.lastGrav = grav;
         if (changed) {
-            s.skipTicks = 20; // the client gets the new value a ping later
+            s.skipTicks = 20 + d.pingMax / 50; // the client gets the new value a ping later
             return "speed/jump changed";
         }
         if (attr(p, Attribute.MOVEMENT_EFFICIENCY, 0) > 0) return "soul speed";

@@ -75,6 +75,8 @@ final class Rules implements Listener {
         long tickNo, hitTick = -100, inputTick;
         long digTick, longGapNs;
         final Map<Long, Long> ghosts = new java.util.HashMap<>(); // spots where their own screen may show a block we refused -> when
+        long digEnd; // their tick in which the last block was finished
+        int noWait;
         final ArrayDeque<Long> airPlaces = new ArrayDeque<>();
         final Map<Integer, long[]> crystals = new ConcurrentHashMap<>(); // entity id -> {sent, client tick it was seen}
         final ArrayDeque<Boolean> crystalHits = new ArrayDeque<>();
@@ -592,6 +594,15 @@ final class Rules implements Listener {
                 cancel(e, "multibreak");
             }
             if (s.digs == 0) s.digs = 1;
+            // after a block breaks, a held button waits 5 ticks before the next one; only a fresh click can start sooner
+            if (ticks && s.tickEnds && d.nativeClient && !d.creativeOrSpectator && s.digEnd > 0 && key != s.digStarted) {
+                s.noWait = s.tickNo - s.digEnd <= 1 ? s.noWait + 1 : 0;
+                s.digEnd = 0;
+                if (s.noWait >= g.ci("checks.fastbreak.no-wait", 8)) {
+                    strike(d, s, "fastbreak", "wait", 1, 60_000, "started the next block within a tick of the last one, " + s.noWait + " times in a row (the game waits 5 ticks)");
+                    s.noWait = 0;
+                }
+            }
             s.lastDigPos = key;
             s.digStarted = key;
             s.digTick = s.tickNo;
@@ -599,6 +610,7 @@ final class Rules implements Listener {
             if (ticks && s.tickEnds && d.nativeClient && key == s.digStarted) {
                 s.finTicks = (int) Math.min(100_000, s.tickNo - s.digTick);
                 s.finKey = key;
+                s.digEnd = s.tickNo;
             }
             if (d.nativeClient && s.digStarted != Long.MIN_VALUE && key != s.digStarted && !d.creativeOrSpectator)
                 strike(d, s, "multibreak", "fin", 3, 30_000, "finished breaking a block it never started on (packet mining)");

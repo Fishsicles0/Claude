@@ -10,10 +10,12 @@ Replaces 2.0.1. The config upgrades itself once (config-rev 13). Every new check
 - **More movement is replayed**: water, elytra, ladders, levitation, sneaking, falling, and the first move after standing still. In fights 92 to 94% of all moves are judged (2.0 judged 11%).
 - **Clock checks** count the client's own ticks, so lag can't hide or cause them: Timer from 5% faster, Slow Timer, Fast Break, Fast Place, Fake Lag in equal packs, Chest Stealer with an even delay.
 - **Rule book**: Multi Move, Slot Swap in one tick, Packet Order, Multi Break, Air Place, Hidden Face Click, False Claim, Crash packets, Vehicle, Elytra, Ping Spoof (faked, held back, thrown away or never answered), No Jump Delay, Crystal Aura.
+- **No pause between blocks:** the game waits 5 ticks before a held button starts the next block. Starting it at once 8 times in a row now counts as Fast Break (`checks.fastbreak.no-wait`).
 
 ### Fixed
 - EvadeAC's own invisible watcher and aim-test player could nudge fair players in a fight. They no longer collide with anyone.
 - Bad internet (up to a second of freeze) no longer causes Motion, Gravity, Air Place or Reach alerts: pushes by players seen late, an elytra taken off in the air, and blocks the server refused are all allowed for.
+- Levitation or slow falling running out no longer counts as an odd up/down move for the moment before the player's game hears about it.
 - A player the server kicks for a crash packet now still shows up in the staff alerts.
 - Keep Sprint alerted on fair fast clickers with the 1.9+ hit cooldown. Only fully charged hits count now.
 - Reach could read a fair hit as up to 3.35 blocks when the server's and the client's ticks drifted apart. The ping now leaves at the very end of the server tick.
