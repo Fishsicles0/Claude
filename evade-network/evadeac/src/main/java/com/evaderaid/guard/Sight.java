@@ -160,6 +160,9 @@ final class Sight implements org.bukkit.event.Listener {
         long reactAt;
         int exTarget = -1; // 3.0.0 exact hit test
         double[] exEye, exBox, exNext, exPrev;
+        float lockYaw = Float.NaN; // look at the end of the last tick
+        final boolean[] locked = new boolean[24];
+        int lockN;
         int hbTarget = -1;
         double[][] hbBoxes;
         double[][] hbEyes;
@@ -390,6 +393,7 @@ final class Sight implements org.bukkit.event.Listener {
             v.ticks++;
             judgeExact(d, v);
             trigger(d, v);
+            lock(d, v);
             v.start = v.hasPos ? new double[]{v.px, v.py, v.pz} : null;
             for (E en : v.ents.values()) {
                 if (!en.confirmedOnce) continue;
@@ -578,7 +582,8 @@ final class Sight implements org.bukkit.event.Listener {
                 flag(d, "hitbox", String.format(Locale.ROOT, "%d hits in 30 s where their crosshair passed %s the enemy, on their own screen in that very tick", n,
                         miss > 8 ? "nowhere near" : String.format(Locale.ROOT, "%.2f blocks beside", miss)), false);
             }
-        } else if (miss < 8 && reach > (d.reachRange > 0 ? d.reachRange : 3.0) + g.cd("checks.reach.exact-tick-tolerance", 0.02) && g.packetCheck(d, "reach")) {
+        } else if (miss < 8 && reach > (d.reachRange > 0 ? d.reachRange : 3.0) + g.cd("checks.reach.exact-tick-tolerance", 0.02) && g.packetCheck(d, "reach")
+                && (reach > 3.25 || v.peak < v.rtt + 250 || now - v.peakAt > 3000)) { // right after their line froze, a few hundredths mean nothing
             v.exReach.addLast(now);
             while (!v.exReach.isEmpty() && now - v.exReach.peekFirst() > 600_000) v.exReach.pollFirst();
             if (v.exReach.size() >= g.ci("checks.reach.exact-tick-buffer", 3)) {
@@ -637,6 +642,38 @@ final class Sight implements org.bukkit.event.Listener {
         if (d.buffer("triggerx", now) < g.ci("checks.triggerbot.exact-buffer", 2)) return;
         d.resetBuffer("triggerx");
         flag(d, "triggerbot", quick + " of " + v.react.length + " hits came in the very first moment a hit was possible (crosshair on them and hit cooldown ready), twice in a row, with " + (air == 0 ? "no" : "1") + " missed swing (people need 3+ ticks or guess early)", false);
+    }
+
+    /**
+     * 3.0.0 aim lock: the aim sits on the exact middle of the enemy (within a tenth of a degree) tick after tick while it has to
+     * turn to stay there. The eye and the enemy's place on their screen are both known, so this needs no guessing; a hand is
+     * off by a degree or more in nearly every tick.
+     */
+    private void lock(PData d, V v) {
+        float yaw = v.yaw, was = v.lockYaw;
+        v.lockYaw = yaw;
+        if (!d.nativeClient || v.start == null || !v.hasRot || v.fightTarget < 0 || Float.isNaN(was)) return;
+        E en = v.ents.get(v.fightTarget);
+        long now = System.currentTimeMillis();
+        if (en == null || en.histN < 2 || now > v.fightUntil) {
+            v.lockN = 0;
+            return;
+        }
+        if (Math.abs(wrap(yaw - was)) < 0.6) return; // holding still is easy
+        double off = 180;
+        for (int i = 0; i < 2; i++) for (int k = 0; k < 2; k++) {
+            double x = en.hist[k][0] - (i == 0 ? v.start[0] : v.px), z = en.hist[k][2] - (i == 0 ? v.start[2] : v.pz);
+            if (x * x + z * z < 0.25) return;
+            off = Math.min(off, Math.abs(wrap(yaw - Math.toDegrees(Math.atan2(-x, z)))));
+        }
+        if (g.cb("checks.aim.lock-debug", false)) g.getLogger().info(String.format(Locale.ROOT, "[lock] %s %.3f", d.name, off));
+        v.locked[v.lockN++ % v.locked.length] = off < g.cd("checks.aim.lock-degrees", 0.1);
+        if (v.lockN < v.locked.length) return;
+        int n = 0;
+        for (boolean b : v.locked) if (b) n++;
+        if (n < g.ci("checks.aim.lock-ticks", 19) || !g.packetCheck(d, "aim")) return;
+        v.lockN = 0;
+        flag(d, "aim", "aim stayed on the exact middle of the enemy, to a tenth of a degree, in " + n + " of " + v.locked.length + " turning ticks (aim lock; a hand is off by a degree or more)", false);
     }
 
     private double limitFor(PData d, boolean legacy, boolean loose) {
@@ -903,7 +940,7 @@ final class Sight implements org.bukkit.event.Listener {
             if (p == null || g.skip(p, d, check)) return;
             if (proof) g.alerts.markProof(d, check);
             // the exact rules already waited for several hits, so they don't have to pile up again
-            boolean exact = check.equals("triggerbot") || text.contains("in that very tick");
+            boolean exact = check.equals("triggerbot") || text.contains("in that very tick") || text.contains("(aim lock;");
             g.alerts.flag(d, check, text, exact ? Math.max(1, g.ci("checks." + check + ".alert-vl", 1)) : 1);
         });
     }
