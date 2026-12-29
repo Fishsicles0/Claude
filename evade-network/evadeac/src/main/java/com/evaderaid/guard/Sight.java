@@ -885,7 +885,9 @@ final class Sight implements org.bukkit.event.Listener {
             Player p = Bukkit.getPlayer(d.id);
             if (p == null || g.skip(p, d, check)) return;
             if (proof) g.alerts.markProof(d, check);
-            g.alerts.flag(d, check, text, 1);
+            // the exact rules already waited for several hits, so they don't have to pile up again
+            boolean exact = check.equals("triggerbot") || text.contains("in that very tick");
+            g.alerts.flag(d, check, text, exact ? Math.max(1, g.ci("checks." + check + ".alert-vl", 1)) : 1);
         });
     }
 

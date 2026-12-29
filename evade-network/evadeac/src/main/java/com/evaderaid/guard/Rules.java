@@ -258,7 +258,7 @@ final class Rules implements Listener {
         Bukkit.getScheduler().runTask(g, () -> {
             Player p = Bukkit.getPlayer(d.id);
             // these windows are proof on their own, so a check that shares its name with a softer old rule alerts right away
-            if (p != null && !g.skip(p, d, check)) g.alerts.flag(d, check, text, check.equals("timer") || check.equals("fastplace") || check.equals("phase") || check.equals("cheststeal") || check.equals("fastbreak") || check.equals("fakelag") ? Math.max(1, g.ci("checks." + check + ".alert-vl", 1)) : 1);
+            if (p != null && !g.skip(p, d, check)) g.alerts.flag(d, check, text, check.equals("timer") || check.equals("fastplace") || check.equals("phase") || check.equals("cheststeal") || check.equals("fastbreak") || check.equals("fakelag") || check.equals("autototem") ? Math.max(1, g.ci("checks." + check + ".alert-vl", 1)) : 1);
         });
     }
 
@@ -488,6 +488,9 @@ final class Rules implements Listener {
         } else if (t == PacketType.Play.Client.CLICK_WINDOW) {
             WrapperPlayClientClickWindow w = new WrapperPlayClientClickWindow(e);
             // opening any screen lets go of every key, so a real player can't click items with a movement key still down
+            if (w.getButton() == 40 && w.getWindowClickType() == WrapperPlayClientClickWindow.WindowClickType.SWAP
+                    && s.lastInput > 0 && (s.lastInput & 31) != 0 && s.tickNo - s.inputTick > 4 && s.tickEnds && d.nativeClient)
+                strike(d, s, "autototem", "keys", 2, 60_000, "swapped something into the off hand from inside the inventory while walking, twice in a minute (the game lets go of every key when a screen opens)");
             if (s.lastInput > 0 && (s.lastInput & 31) != 0 && s.tickNo - s.inputTick > 4 && s.tickEnds && d.nativeClient)
                 strike(d, s, "inventorymove", "click", 3, 15_000, "moved items in an inventory with movement keys held down, 3 times (the game lets go of every key when a screen opens)");
             if (w.getWindowId() != 0 && s.tickEnds && w.getWindowClickType() == WrapperPlayClientClickWindow.WindowClickType.QUICK_MOVE) steady(d, s, w.getSlot());
