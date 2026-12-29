@@ -107,7 +107,7 @@ New in 3.3.0 (`johns-tests/realclient-3.3.0/`), with two real 1.8.9 clients on V
 | Fair play: walking a course, sprint jumps, sneaking, bridging, swimming, blocking, building, mining, eating, bow, fights, on good and bad internet | no alerts. In a full run on bad internet about 92% of 4,570 moves could be judged, and none of those was off by more than 0.0001 blocks |
 | Speed 1.05 and 1.3, air speed 1.05, strafe, glide, fly, air jump, high jump, fast fall | caught, on bad internet |
 | Kill aura, bigger hitbox (0.4), reach 3.3 and 3.6 | caught, on bad internet |
-| No knockback, and half knockback | caught, on bad internet. A fair player hit about 190 times on the course, in water, in a closed box and standing still: no alerts |
+| No knockback, and half knockback | caught, on bad internet. A fair player hit 183 times on the course, in water, in a closed box and standing still: no alerts |
 | Timer 1.5 | caught. Timer 1.1 was not, in 20 seconds on bad internet |
 
 Not tested: Lunar, Badlion and Feather (they need a signed-in account), Folia (not supported), and servers other than Paper 1.21.11.

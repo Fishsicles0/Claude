@@ -9,7 +9,7 @@ Fair play, no alerts: walking a course (slabs, stairs, ice, blue ice, soul sand,
 - In a complete run on bad internet 4,570 moves were made. About 92% could be judged, none of those was off by more than 0.0001 blocks.
 - Later runs had three single moves off, far below an alert.
 - Longest fair hit measured: 2.85 blocks. The limit is 3.12.
-- A fair player hit about 190 times, once a second, on the course, in water, in a closed 1x1x2 box and standing still: no alerts.
+- A fair player hit 183 times, once a second, on the course, in water, in a closed 1x1x2 box and standing still: no alerts.
 
 Cheats, all on bad internet:
 
