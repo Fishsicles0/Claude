@@ -251,6 +251,8 @@ public final class EvadeGuard extends JavaPlugin implements TabCompleter {
         upgradeConfig310();
         saveConfig();
         configChanged();
+        // 3.3.0: ViaBackwards' own switch for anti-cheats: the player's game answers our pings, not ViaBackwards for it
+        if (getConfig().getBoolean("older-clients.real-pings", true)) System.setProperty("com.viaversion.handlePingsAsInvAcknowledgements", "true");
         alerts = new Alerts(this);
         checks = new Checks(this);
         // 1.0.0: John's EvadeAC review engine runs inside this plugin; its flags join the same alert stream

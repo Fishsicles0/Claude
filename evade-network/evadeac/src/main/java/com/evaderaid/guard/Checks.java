@@ -96,10 +96,16 @@ final class Checks implements Listener {
         return e == null ? -1 : e.getAmplifier();
     }
 
+    /** 3.3.0: clients before 1.17 know no blocks below 0 or above 255: they fall, hang or get pushed back there without cheating. */
+    static boolean outsideOldWorld(PData d, double y) {
+        return d.pre117 && (y < 3 || y > 253);
+    }
+
     /** Things that make any movement check meaningless right now. */
     boolean moveGrace(Player p, PData d, long now) {
         if (p.getAllowFlight() || p.isFlying() || p.isGliding() || p.isRiptiding() || p.isInsideVehicle() || p.isSwimming()) return true;
         if (p.getGameMode() == GameMode.CREATIVE || p.getGameMode() == GameMode.SPECTATOR) return true;
+        if (outsideOldWorld(d, p.getLocation().getY())) return true;
         if (now - d.teleportAt < 1500 || now - d.respawnAt < 2000 || now - d.worldAt < 2000 || now - d.joinAt < 3000) return true;
         if (now - d.glideAt < 2000 || now - d.vehicleAt < 1500 || now - d.riptideAt < 2000) return true; // 1.6.0: riptide
         if (now - d.velocityAt < 1200 + (long) (d.velocityH * 1500)) return true;
@@ -249,7 +255,8 @@ final class Checks implements Listener {
         if (d.kbVel != null && now - d.kbAt > 450 + Math.min(300, p.getPing())) {
             Vector kb = d.kbVel;
             d.kbVel = null;
-            if (!g.skip(p, d, "velocity") && !special(p.getLocation(), p) && !p.isInsideVehicle()) {
+            // 3.3.0: not when that hit killed them: the server stops moving a dead player, so it looked like 0% knockback
+            if (!p.isDead() && !g.skip(p, d, "velocity") && !special(p.getLocation(), p) && !p.isInsideVehicle()) {
                 Location l = p.getLocation();
                 double moved = Math.hypot(l.getX() - d.kbStartX, l.getZ() - d.kbStartZ);
                 double expected = kb.length() * 2.1; // velocity summed over ~5 ticks of ground friction

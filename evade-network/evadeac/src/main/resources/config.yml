@@ -50,6 +50,12 @@ lag:
   server-spike-ms: 150
   server-grace-ms: 2000
 
+# 3.3.0: 1.8 to 1.16.5 players come in through ViaVersion and ViaBackwards. true = ask ViaBackwards to let their own game
+# answer EvadeAC's pings (the same as its handle-pings-as-inv-acknowledgements option), so reach and knockback are judged
+# with what the player really had on screen. Needs a restart to change.
+older-clients:
+  real-pings: true
+
 # Bedrock players (Geyser/Floodgate) move and click differently. These checks are skipped for them.
 bedrock:
   # 1.4.3: Geyser rebuilds aim, tick timing and inventory clicks for Bedrock players (touch players tap, no
@@ -411,8 +417,8 @@ checks:
     enabled: true
     tolerance: 0.003
     buffer: 10
-    # 1.21 and newer clients by default: they were tested against the real game (1.21.1 since 3.2.0). true = also judge
-    # older clients coming in through ViaVersion/ViaRewind (1.8-1.20.6), which haven't been tested with a real client yet.
+    # 1.8.x and 1.21 or newer clients by default: they were tested against the real game (1.8.9 since 3.3.0). true = also
+    # judge the versions in between (1.9-1.20.6) and 1.7, which haven't been tested with a real client yet.
     all-versions: false
     alert-vl: 2
     cancel: false

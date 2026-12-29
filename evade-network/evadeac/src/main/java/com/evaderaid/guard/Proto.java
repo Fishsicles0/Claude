@@ -361,8 +361,8 @@ final class Proto {
 
     /** Smallest mouse step the game allows (sensitivity 0%): (0*0.6+0.2)^3 * 8 * 0.15. */
     private static final double MIN_STEP = 0.2 * 0.2 * 0.2 * 8 * 0.15;
-    /** Biggest (sensitivity 200%, the slider's top). */
-    private static final double MAX_STEP = Math.pow(2 * 0.6 + 0.2, 3) * 8 * 0.15;
+    /** Biggest (the slider's top, shown as 200%, is 1.0). 3.3.0: was taken as 2.0, so somebody who only made big even turns could seem to have a 2 degree mouse step. */
+    private static final double MAX_STEP = Math.pow(0.6 + 0.2, 3) * 8 * 0.15;
 
     private void grid(PData d, S s, double adp, float pitch) {
         if (adp < 0.0005 || adp > 12 || Math.abs(pitch) > 85) return;

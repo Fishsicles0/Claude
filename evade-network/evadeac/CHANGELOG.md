@@ -1,5 +1,23 @@
 # EvadeAC changelog
 
+## EvadeAC 3.3.0
+
+Minecraft 1.8 players are now judged as exactly as new ones. No settings to change; everything stays alert only.
+
+### New
+- **Movement prediction for 1.8.x players.** They used to get only the older, looser speed and fly checks. Measured with a real 1.8.9 game: its own water, knockback, sneaking, sword blocking and ice.
+- **Exact reach for 1.8 to 1.16.5 players without setup.** EvadeAC switches on ViaBackwards' own option for anti-cheats at start, so the player's game answers the pings. Turn it off with `older-clients.real-pings: false`. Exact limit for 1.8: 3.12 blocks.
+- **Ignored knockback on 1.8.x.** Three clear hits in a row whose knockback never shows in any later move give a Velocity alert. Walls, ceilings, water and deaths don't count.
+
+### Fixed
+- 1.8 to 1.16.5 players below height 0 or above 255, where their game has no blocks, could get a false Hover alert. They are left out there.
+- Holding a bow or a block for more than 10 seconds while walking could have looked like a wrong speed to the prediction.
+- Falling past the edge of a slab into its side, and tapping sneak quickly on an older version, could each count as one wrong move.
+- Sprinting into mobs with charged hits could give a false Keep Sprint alert. The game only slows a sprinter who hits a player.
+- A hit that killed the player looked like 0% knockback taken, because the server stops moving a dead player. A few deaths in one fight could give a false Velocity alert.
+- Letting go of a sneak at the edge of a block could count as one tiny wrong move, on every version.
+- Aim Grid could learn a mouse step that is bigger than the game allows from someone who only made big, even turns, and then alert in their fights.
+
 ## EvadeAC 3.2.0
 
 Closes two gaps the 3.1.0 audit left open: hits on mobs, and 1.21.1 players. No settings to change; everything stays alert only.

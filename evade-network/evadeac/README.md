@@ -17,13 +17,13 @@ Licence: GPL-3.0-only (see `LICENSE`). Changes per version: `CHANGELOG.md`.
 ## Install
 
 1. Stop the server.
-2. Put `EvadeAC-3.2.0.jar` in `plugins/`. Paper 1.21.11 is needed. packetevents 2.15+ is strongly advised: without it only the basic checks run.
+2. Put `EvadeAC-3.3.0.jar` in `plugins/`. Paper 1.21.11 is needed. packetevents 2.15+ is strongly advised: without it only the basic checks run.
 3. Start the server. Everything starts on **alert only**: no kicks, no freezes, no cancelled hits.
 4. Staff need the permission `evadeac.staff` (alerts and menus) or `evadeac.admin` (settings).
 
 ## Settings worth knowing
 
-- **Older clients.** 1.8 to 1.16.5 players come in through ViaVersion and ViaBackwards. Set `handle-pings-as-inv-acknowledgements: true` in ViaBackwards' `config.yml`. Without it ViaBackwards answers the server's pings for them and EvadeAC has to use looser timing.
+- **Older clients.** 1.8 to 1.16.5 players come in through ViaVersion and ViaBackwards. ViaBackwards normally answers the server's pings for them. Since 3.3.0 EvadeAC asks it to let the player's own game answer (the same as its option `handle-pings-as-inv-acknowledgements`), so reach is judged with what the player really had on screen. `older-clients.real-pings: false` turns that off.
 - **Exempt by accident.** The permission `evadeguard.bypass` turns the checks off for a player. A rank with the `*` permission has it too.
 - **Disk space.** The fight recorder for the combat AI keeps up to 21 days or 500 MB of fights in `plugins/EvadeAC/ai/`. The limits are in `config.yml`.
 - **A typo in `config.yml`** doesn't cost you your settings. `/guard reload` says which line is wrong and changes nothing. At a restart the broken file is kept next to the new one.
@@ -60,7 +60,8 @@ Every check has its own `cancel:` switch and all of them ship as `false`. Watch 
 
 - A cheat that hides its name from the join scan **and** only does things a person could do: aim assist that turns at hand speed and does not sit exactly on the enemy, a slow auto clicker, X-ray that is used carefully, ESP and other things that only change the cheater's own screen.
 - Clients loaded into another client's memory (injectors). They have no name to find. Only what they do in the game can give them away.
-- 1.20.6 and older clients (through ViaVersion) don't tell the server when a tick ends or which keys are held. They get the older, looser checks. 1.21 and 1.21.1 are in between: movement is predicted exactly since 3.2.0, reach allows 0.08 blocks extra, and hits on mobs are not judged.
+- Players on 1.8 to 1.21.1 come in through ViaVersion and don't tell the server when a tick ends or which keys are held. Movement is predicted exactly for 1.8.x (since 3.3.0) and for 1.21 and 1.21.1. 1.9 to 1.20.6 and 1.7 still get the older, looser movement checks. Reach allows 0.12 blocks extra on 1.8 and 0.08 on 1.21 to 1.21.10. Hits on mobs are only judged on 1.21.11.
+- 1.8 to 1.16.5 clients know no blocks below height 0 or above 255. Movement isn't judged there.
 - Bedrock players (Geyser/Floodgate) are skipped by every check that depends on Java movement or aim.
 
 ## How it was tested
@@ -99,6 +100,16 @@ New in 3.2.0, tested apart from the list above (`johns-tests/realclient-3.2.0/`)
 | Real 1.21.1 clients through ViaVersion, fair play, also on bad internet | no alerts |
 | Speed, fly, glide and reach 3.6 on a real 1.21.1 client | caught. Reach 3.3 was not |
 
+New in 3.3.0 (`johns-tests/realclient-3.3.0/`), with two real 1.8.9 clients on ViaVersion, ViaBackwards and ViaRewind:
+
+| Test | Result |
+| --- | --- |
+| Fair play: walking a course, sprint jumps, sneaking, bridging, swimming, blocking, building, mining, eating, bow, fights, on good and bad internet | no alerts. In a full run on bad internet about 92% of 4,570 moves could be judged, and none of those was off by more than 0.0001 blocks |
+| Speed 1.05 and 1.3, air speed 1.05, strafe, glide, fly, air jump, high jump, fast fall | caught, on bad internet |
+| Kill aura, bigger hitbox (0.4), reach 3.3 and 3.6 | caught, on bad internet |
+| No knockback, and half knockback | caught, on bad internet. A fair player hit about 190 times on the course, in water, in a closed box and standing still: no alerts |
+| Timer 1.5 | caught. Timer 1.1 was not, in 20 seconds on bad internet |
+
 Not tested: Lunar, Badlion and Feather (they need a signed-in account), Folia (not supported), and servers other than Paper 1.21.11.
 
 ## Build
@@ -107,7 +118,7 @@ Not tested: Lunar, Badlion and Feather (they need a signed-in account), Folia (n
 mvn package
 ```
 
-The jar is `target/EvadeAC-3.2.0.jar`.
+The jar is `target/EvadeAC-3.3.0.jar`.
 
 ## Credits
 

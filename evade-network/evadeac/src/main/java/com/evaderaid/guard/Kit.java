@@ -92,6 +92,9 @@ final class Kit implements Listener {
             // Only steady sprinting counts (the last two moves alike) and never right after their own knockback.
             if (attack && d.kSprint && d.kKsArm == 0
                     && d.kLastH >= 0.25 && Math.abs(d.kLastH - d.kPrevH) < 0.04 && now - d.kVelPkt > 400_000_000L
+                    && g.sight != null && g.sight.isPlayer(t == PacketType.Play.Client.ATTACK
+                            ? new com.github.retrooper.packetevents.wrapper.play.client.WrapperPlayClientAttack(e).getEntityId()
+                            : new WrapperPlayClientInteractEntity(e).getEntityId()) // 3.3.0: hitting a mob never slows the hitter on their own screen
                     && charged(d) // 3.0.0: only a charged hit slows a sprinter (real client, 1.9+ cooldown: fair players alerted)
                     && d.nativeClient // 1.4.1: 1.8 clients through ViaRewind kept ~99% (live Dec 16): other physics, not a cheat
                     && g.packetCheck(d, "keepsprint")) d.kKsArm = d.kLastH;
