@@ -11,14 +11,22 @@ Licence: GPL-3.0-only (see `LICENSE`). Changes per version: `CHANGELOG.md`.
 - **Sees fights from the attacker's own screen.** It rebuilds where the enemy was drawn on their screen in the tick of the hit, then measures reach and whether the crosshair was really on them.
 - **Checks the rules of the client itself.** More than one move in a tick, hits sent in the wrong order, swapping slots inside one tick, breaking blocks in fewer ticks than the tool needs, claiming to fly, paddling without a boat, crash packets, and so on.
 - **Combat AI.** Three small local models look at two-second windows of a fight. No cloud, nothing leaves your server.
+- **Watches what people do, not only how they move.** Hitting with a chest open, anchors set off too fast, walls of blocks in one moment, spear jabs without the wait, hits through another player, ignored explosions.
 - **Staff tools.** `/guard` control centre, alert history with the reason for every alert, a review queue, freezes, and ban waves that only run when you start them.
 
 ## Install
 
 1. Stop the server.
-2. Put `EvadeAC-3.0.0.jar` in `plugins/`. Paper 1.21.11 is needed. packetevents 2.15+ is strongly advised: without it only the basic checks run.
+2. Put `EvadeAC-3.1.0.jar` in `plugins/`. Paper 1.21.11 is needed. packetevents 2.15+ is strongly advised: without it only the basic checks run.
 3. Start the server. Everything starts on **alert only**: no kicks, no freezes, no cancelled hits.
 4. Staff need the permission `evadeac.staff` (alerts and menus) or `evadeac.admin` (settings).
+
+## Settings worth knowing
+
+- **Older clients.** 1.8 to 1.16.5 players come in through ViaVersion and ViaBackwards. Set `handle-pings-as-inv-acknowledgements: true` in ViaBackwards' `config.yml`. Without it ViaBackwards answers the server's pings for them and EvadeAC has to use looser timing.
+- **Exempt by accident.** The permission `evadeguard.bypass` turns the checks off for a player. A rank with the `*` permission has it too.
+- **Disk space.** The fight recorder for the combat AI keeps up to 21 days or 500 MB of fights in `plugins/EvadeAC/ai/`. The limits are in `config.yml`.
+- **A typo in `config.yml`** doesn't cost you your settings. `/guard reload` says which line is wrong and changes nothing. At a restart the broken file is kept next to the new one.
 
 ## Commands
 
@@ -76,8 +84,8 @@ Every test is listed in `johns-tests/realclient-3.0.0/RESULTS.md`.
 mvn package
 ```
 
-The jar is `target/EvadeAC-3.0.0.jar`.
+The jar is `target/EvadeAC-3.1.0.jar`.
 
 ## Credits
 
-EvadeAC's code is its own. These projects publish how they work, and their ideas helped: Grim, Nemesis, CultAC (GPL-3), Artemis, Boar, MX-Project, NoCheatPlus, TotemGuard, and the public check lists of Vulcan and Polar. packetevents (GPL-3) reads the packets.
+EvadeAC's code is its own. These projects publish how they work, and their ideas or check lists helped: Grim, aGrim, LightningGrim, Hawk, Nemesis, CultAC and Shard (GPL-3), Arctic (AGPL-3), Artemis and Boar (MIT), MX-Project, StoneAC, NoCheatPlus, TotemGuard, and the public check lists of Intave, TruthfulAC, Vulcan and Polar. No code of theirs is in EvadeAC. packetevents (GPL-3) reads the packets.

@@ -1,5 +1,38 @@
 # EvadeAC changelog
 
+## EvadeAC 3.1.0
+
+A full audit: every source file read again, 20 other anti-cheats compared, and the plugin tested for compatibility, speed, security, reliability and effectiveness. The config upgrades itself once (config-rev 14). New checks alert only (`cancel: false`), sit in `freeze.except` and are skipped for Bedrock.
+
+### New
+- **Container** (`screenact`): hitting, mining or placing while a chest is open on the player's own screen.
+- **Anchor Aura** (`anchoraura`): place, charge and set off a respawn anchor faster than hands can.
+- **Surround** (`surround`): blocks on several sides of the player in the same moment.
+- **Fast Stab** (`faststab`): spear jabs sooner than the weapon allows.
+- **Hit through a player**: a hit on someone who stands behind somebody else on the attacker's screen.
+- **No explosion push**: knockback check for TNT, crystals and wind charges.
+- **Bad packets**: the same position sent over and over. **Client spoof**: a second client name in one session, skin layers switched on and off by a program.
+- `time-zone:` sets the time zone of dates in menus and logs. Empty means the time zone of the machine.
+
+### Works with more plugins and versions
+- Vein miners, tree fellers, builder's wands, area damage items and plugins that change the held slot no longer cause Nuker, Fast Place, Scaffold, Multi Aura, Reach or Bad Packets alerts.
+- Speed, step height and reach follow the player's attributes everywhere, also in the review checks.
+- 1.8 to 1.16.5 players: ViaBackwards answers the server's pings for them at once. That caused a false Ping Spoof and wrong reach timing. EvadeAC sees this now and uses their normal ping instead.
+
+### Fixed: false alarms
+- Wind charges and explosions no longer look like Step or Fly.
+- Putting on three equal helmets with shift + double click no longer looks like Auto Armor.
+- Hitting a player who has not turned for 4 seconds is no longer judged by the combat AI. Aim on a still target proves nothing.
+
+### Fixed: security and reliability
+- Any player could make staff (and Discord) see a punishment that never happened, by typing `/ban` without permission. Only commands the sender may use are reported now.
+- One cheater who floods could fill the history and the log. Each player and check gets 20 lines per 10 seconds, the rest is counted.
+- A hack client could switch movement prediction off by sending elytra packets all the time.
+- A typo in `config.yml` replaced the whole file with the defaults at the next start, and a broken `evadeac.yml` switched the review checks off. The broken file is kept now, the console says which line is wrong, and `/guard reload` refuses a broken file and keeps the running settings.
+- Without packetevents no check ran at all, because joins were never noticed. The basic checks work now.
+- Review cases, staff history and ban wave files are written next to the old file first, so a crash can't leave half a file.
+- Data of players who left is cleared, a lure can't stay on screen after a reload, a cut off recording no longer stops AI training, and logs are always UTF-8.
+
 ## EvadeAC 3.0.0
 
 Replaces 2.0.1. The config upgrades itself once (config-rev 13). Every new check ships with `cancel: false`, sits in `freeze.except` and is skipped for Bedrock, so a server on alert-only stays on alert-only. Licence is now stated as GPL-3.0-only.

@@ -321,7 +321,7 @@ final class Motion {
     }
 
     boolean enabled() {
-        return g.cb("checks.motion.enabled", true) || g.cb("checks.gravity.enabled", true);
+        return g.motionOn;
     }
 
     // --------------------------------------------------------------- main thread

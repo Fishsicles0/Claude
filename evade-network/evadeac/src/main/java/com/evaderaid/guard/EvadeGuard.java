@@ -120,6 +120,8 @@ public final class EvadeGuard extends JavaPlugin implements TabCompleter {
         return r;
     }
 
+    volatile boolean sightOn = true, motionOn = true;
+
     boolean cb(String path, boolean def) {
         Object v = cfgCache.get(path);
         if (v instanceof Boolean x) return x;
@@ -196,6 +198,9 @@ public final class EvadeGuard extends JavaPlugin implements TabCompleter {
         cset("bedrock.skip");
         cset("matrix.words");
         for (String ch : CHECKS) section("checks." + ch);
+        // asked for every single packet: plain fields, no map lookup (3.1.0)
+        sightOn = cb("sight.enabled", true);
+        motionOn = cb("checks.motion.enabled", true) || cb("checks.gravity.enabled", true);
         cs("matrix.contains", "matrix");
         cb("matrix.any-logger", false);
         cl("lag.grace-ms", 2000);
@@ -1212,7 +1217,7 @@ public final class EvadeGuard extends JavaPlugin implements TabCompleter {
 
     private void status(CommandSender s) {
         double tps = Bukkit.getTPS()[0];
-        msg(s, "&fEvadeAC " + getPluginMeta().getVersion() + " &7(" + modeText() + "; never bans by itself. Matrix still stops cheats.)");
+        msg(s, "&fEvadeAC " + getPluginMeta().getVersion() + " &7(" + modeText() + "; never bans by itself." + (matrix != null ? " Matrix still stops cheats.)" : ")"));
         StringBuilder on = new StringBuilder(), off = new StringBuilder();
         for (String ch : CHECKS) (getConfig().getBoolean("checks." + ch + ".enabled", true) ? on : off).append(Alerts.nice(ch)).append(", ");
         msg(s, "On: &a" + (on.length() > 0 ? on.substring(0, on.length() - 2) : "none"));

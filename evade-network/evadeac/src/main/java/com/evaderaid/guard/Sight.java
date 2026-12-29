@@ -117,7 +117,7 @@ final class Sight implements org.bukkit.event.Listener {
     }
 
     boolean on() {
-        return g.cb("sight.enabled", true);
+        return g.sightOn;
     }
 
     // ================================================================ state
@@ -221,7 +221,13 @@ final class Sight implements org.bukkit.event.Listener {
             if (!v.myPings.contains(id)) return;
             // every position sent before this ping is answered with it
             synchronized (v) {
-                for (E en : v.ents.values()) for (double[] s : en.sent) if (s[3] < 0) s[3] = id;
+                // (newest first: everything older than the first marked one is marked already)
+                for (E en : v.ents.values())
+                    for (var it = en.sent.descendingIterator(); it.hasNext(); ) {
+                        double[] s = it.next();
+                        if (s[3] >= 0) break;
+                        s[3] = id;
+                    }
             }
             return;
         }
