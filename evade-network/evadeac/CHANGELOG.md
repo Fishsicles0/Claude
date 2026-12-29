@@ -11,6 +11,7 @@ Replaces 2.0.1. The config upgrades itself once (config-rev 13). Every new check
 - **Clock checks** count the client's own ticks, so lag can't hide or cause them: Timer from 5% faster, Slow Timer, Fast Break, Fast Place, Fake Lag in equal packs, Chest Stealer with an even delay.
 - **Rule book**: Multi Move, Slot Swap in one tick, Packet Order, Multi Break, Air Place, Hidden Face Click, False Claim, Crash packets, Vehicle, Elytra, Ping Spoof (faked, held back, thrown away or never answered), No Jump Delay, Crystal Aura.
 - **No pause between blocks:** the game waits 5 ticks before a held button starts the next block. Starting it at once 8 times in a row now counts as Fast Break (`checks.fastbreak.no-wait`).
+- **Items moved while walking:** shift-clicking something in your own inventory with a movement key held (auto armour) counts after two times in 5 minutes. The game lets go of every key when a screen opens.
 
 ### Fixed
 - EvadeAC's own invisible watcher and aim-test player could nudge fair players in a fight. They no longer collide with anyone.

@@ -73,6 +73,7 @@ final class Rules implements Listener {
         double hitGap;
         int hitsSeen, hitsEarly;
         long tickNo, hitTick = -100, inputTick;
+        long heldTick;
         long digTick, longGapNs;
         final Map<Long, Long> ghosts = new java.util.HashMap<>(); // spots where their own screen may show a block we refused -> when
         long digEnd; // their tick in which the last block was finished
@@ -486,6 +487,7 @@ final class Rules implements Listener {
                     | (w.isJump() ? 16 : 0) | (w.isShift() ? 32 : 0) | (w.isSprint() ? 64 : 0);
             if (k == s.lastInput && d.nativeClient) strike(d, s, "spoof", "in", 3, 30_000, "sent the same keys twice in a row (the game only sends a change)");
             if (k != s.lastInput) s.inputTick = s.tickNo;
+            if ((k & 31) != 0 && (s.lastInput <= 0 || (s.lastInput & 31) == 0)) s.heldTick = s.tickNo; // every key was up, now one is down
             s.lastInput = k;
         } else if (t == PacketType.Play.Client.PLAYER_ABILITIES) {
             if (new WrapperPlayClientPlayerAbilities(e).isFlying() && stale(d, s.flyOkAt)) {
@@ -506,9 +508,12 @@ final class Rules implements Listener {
             WrapperPlayClientClickWindow w = new WrapperPlayClientClickWindow(e);
             // opening any screen lets go of every key, so a real player can't click items with a movement key still down
             if (w.getButton() == 40 && w.getWindowClickType() == WrapperPlayClientClickWindow.WindowClickType.SWAP
-                    && s.lastInput > 0 && (s.lastInput & 31) != 0 && s.tickNo - s.inputTick > 4 && s.tickEnds && d.nativeClient)
+                    && s.lastInput > 0 && (s.lastInput & 31) != 0 && s.tickNo - s.heldTick > 4 && s.tickEnds && d.nativeClient)
                 strike(d, s, "autototem", "keys", 2, 60_000, "swapped something into the off hand from inside the inventory while walking, twice in a minute (the game lets go of every key when a screen opens)");
-            if (s.lastInput > 0 && (s.lastInput & 31) != 0 && s.tickNo - s.inputTick > 4 && s.tickEnds && d.nativeClient)
+            if (w.getWindowId() == 0 && w.getWindowClickType() == WrapperPlayClientClickWindow.WindowClickType.QUICK_MOVE
+                    && s.lastInput > 0 && (s.lastInput & 31) != 0 && s.tickNo - s.heldTick > 4 && s.tickEnds && d.nativeClient)
+                strike(d, s, "autototem", "wear", 2, 300_000, "shift-clicked something in their own inventory (how armour is put on) while walking, twice in 5 minutes (the game lets go of every key when a screen opens)");
+            if (s.lastInput > 0 && (s.lastInput & 31) != 0 && s.tickNo - s.heldTick > 4 && s.tickEnds && d.nativeClient)
                 strike(d, s, "inventorymove", "click", 3, 15_000, "moved items in an inventory with movement keys held down, 3 times (the game lets go of every key when a screen opens)");
             if (w.getWindowId() != 0 && s.tickEnds && w.getWindowClickType() == WrapperPlayClientClickWindow.WindowClickType.QUICK_MOVE) steady(d, s, w.getSlot());
             String bad = click(w);

@@ -7,6 +7,7 @@ A0=["clear {n}","effect clear {n}","effect give {n} saturation infinite 0 true",
 OPEN=["fill 45 -60 -15 75 -55 15 air","tp {n} 60 -60 0 0 0"]; TOWER=["tp {n} 60 -42 0 0 0"]
 s("FAIR walk","A","walk","",1,20,["tp {n} "+C],**W)
 s("FAIR circle","A","circle","",1,14,OPEN)
+s("FAIR invwalk","A","invwalk","",1,30,OPEN+["give {n} dirt 64","give {n} stone 640"])
 s("FAIR circlejump","A","circlejump","",1,14,OPEN)
 for c,m in [("speed",1.05),("speed",1.3),("airspeed",1.1),("glide",1),("fly",1),("highjump",1.2),("airjump",1),("strafe",1),("fastfall",1)]:
     s(f"{c} {m}","A","walk",c,m,18,["tp {n} "+C],**W)
@@ -20,8 +21,8 @@ HIGH=["tp {n} 60 10 0 0 0"]
 s("nofall","A","idle","nofall",1,16,HIGH,(5,HIGH))
 s("groundtrue","A","circlejump","groundtrue",1,12,OPEN)
 s("antihunger","A","circle","antihunger",1,14,OPEN)
-s("noslow eat","A","usefwd","noslow",1,14,OPEN+["give {n} golden_apple 64","effect clear {n} saturation"])
-s("noslow bow","A","usefwd","noslow",1,14,OPEN+["give {n} bow","give {n} arrow 64"])
+s("noslow eat","A","usefwd","noslow",1,14,OPEN+["item replace entity {n} weapon.mainhand with golden_apple 64","effect clear {n} saturation"])
+s("noslow bow","A","usefwd","noslow",1,14,OPEN+["item replace entity {n} weapon.mainhand with bow","give {n} arrow 64"])
 s("noweb","A","fwd","noweb",1,10,["tp {n} 100 -60 -8 0 0"],(4,["tp {n} 100 -60 -8 0 0"]))
 s("jesus","A","fwd","jesus",1,12,["tp {n} 120 -59 -10 0 0"],(5,["tp {n} 120 -59 -10 0 0"]))
 s("waterspeed 1.2","A","fwd","waterspeed",1.2,12,["tp {n} 120 -61 -10 0 0"],(5,["tp {n} 120 -61 -10 0 0"]))
@@ -65,7 +66,7 @@ s("airplace","A","circle","airplace",1,10,OPEN+D)
 s("fastplace","A","useidle","fastplace",1,10,OPEN+D+["give {n} dirt 64"],(3,["fill 55 -60 -5 65 -56 5 air"]))
 s("nuker insta","A","circle","nuker",5,10,["fill 52 -60 52 68 -60 68 short_grass","tp {n} 60 -60 60"],(3,["fill 52 -60 52 68 -60 68 short_grass"]))
 s("nuker solid","A","idle","nukersolid",1,12,["fill 57 -60 57 63 -59 63 dirt","fill 60 -60 60 60 -58 60 air","tp {n} 60.5 -60 60.5","give {n} diamond_shovel"])
-s("fastbreak .7","A","idle","fastbreak",.7,14,["fill 55 -63 55 65 -61 65 stone","fill 55 -60 55 65 -57 65 air","tp {n} 60.5 -60 60.5","give {n} diamond_pickaxe"],(2,["fill 55 -63 55 65 -61 65 stone","tp {n} 60.5 -60 60.5"]))
+s("fastbreak .7","A","idle","fastbreak",.7,14,["fill 55 -63 55 65 -61 65 stone","fill 55 -60 55 65 -57 65 air","tp {n} 60.5 -60 60.5","item replace entity {n} weapon.mainhand with diamond_pickaxe"],(2,["fill 55 -63 55 65 -61 65 stone","tp {n} 60.5 -60 60.5"]))
 CH=["fill 70 -60 60 76 -57 66 air","setblock 73 -60 63 chest"]+[f"item replace block 73 -60 63 container.{i} with {['diamond','bread','iron_ingot','string','arrow','bone'][i%6]}" for i in range(0,18)]
 s("cheststeal","A","idle","cheststeal",3,12,CH+["tp {n} 73.5 -60 61 0 40"],(4,CH[1:]),chest="73,-60,63")
 s("cheststeal slow","A","idle","cheststeal",-3,20,CH+["tp {n} 73.5 -60 61 0 40"],(5,CH[1:]),chest="73,-60,63")
@@ -86,7 +87,7 @@ s("antikbh .8","A","circle","antikbh",.8,14,OPEN+KB,KBE)
 for k in "bigpos nanpos creative badslot badclick digface negseq flyabil respawn spectate wake ridejump elytra paddle anvil book bundle tab keepalive tpconfirm dupinput selfhit ghosthit".split():
     s("pkt "+k,"A","circle","pkt:"+k,1,5,OPEN)
 # combat. click: human = also clicks 7-11 CPS, timed = waits for the cooldown (1.9+ style), none = only the cheat hits
-B=["give {n} diamond_sword","attribute {n} attack_speed base reset"]; F="fight"; NC=dict(click="none")
+B=["give {n} diamond_sword","attribute {n} attack_speed base reset","execute as @a run attribute @s knockback_resistance base reset"]; F="fight"; NC=dict(click="none")
 OLD=["attribute {n} attack_speed base set 1024"]  # 1.8-style server: no hit cooldown, like Evade Network
 s("FAIR fight","B",F,"",1,40,B)
 s("FAIR fight timed","B",F,"",1,40,B,click="timed")
@@ -97,10 +98,11 @@ for c,m,sec in [("critspacket",1,16),("superkb",1,20),("keepsprint",1,24),("hitb
     s(f"{c} {m}","B",F,c,m,sec,B,**NC)
 s("autoblock 1","B",F,"autoblock",1,14,B+["item replace entity {n} weapon.offhand with shield"],**NC)
 s("keepsprint 1.8","B",F,"keepsprint",1,20,B+OLD)
-for m in (3.1,3.2,3.5): s(f"reach {m}","B",F,"",1,30,B,reach=str(m),partner="circle")
+STILL=["execute as @a run attribute @s knockback_resistance base set 1"]  # the target stands still, so the extra hundredths are really used
+for m in (3.1,3.2,3.5): s(f"reach {m}","B",F,"",1,30,B+STILL,reach=str(m),partner="idle")
 for c,m in [("aurasmooth",3),("trigger",1)]: s(f"LONG {c} {m}","B",F,c,m,75,B,**NC)
 s("LONG trigger 1.8","B",F,"trigger",1,60,B+OLD,**NC)
-s("LONG reach 3.1","B",F,"",1,120,B,reach="3.1",partner="circle")
+s("LONG reach 3.1","B",F,"",1,120,B+STILL,reach="3.1",partner="idle")
 s("LONG aimassist 6","B",F,"aimassist",6,75,B)
 s("fakelag fight 8t","B",F,"fakelag",8,30,B)
 s("LONG autoclick 16","B",F,"autoclick",16,40,B+OLD)
@@ -121,8 +123,8 @@ for nm,mode,setup,ev in [
  ("water top","fwd",["tp {n} 120 -59 -10 0 0"],T("tp {n} 120 -59 -10 0 0")),
  ("water deep","fwd",["tp {n} 120 -61 -10 0 0"],T("tp {n} 120 -61 -10 0 0")),
  ("levitation","circle",OPEN+["effect give {n} levitation infinite 1"],None),
- ("eat","usefwd",OPEN+["give {n} golden_apple 64","effect clear {n} saturation"],None),
- ("bow","usefwd",OPEN+["give {n} bow","give {n} arrow 64"],None),
+ ("eat","usefwd",OPEN+["item replace entity {n} weapon.mainhand with golden_apple 64","effect clear {n} saturation"],None),
+ ("bow","usefwd",OPEN+["item replace entity {n} weapon.mainhand with bow","give {n} arrow 64"],None),
  ("sneak","sneakfwd",OPEN,None),("side","side",OPEN,None),("back","back",OPEN,None),
  ("place","useidle",OPEN+D+["give {n} dirt 64"],(3,["fill 55 -60 -5 65 -56 5 air"])),
  ("high fall","idle",HIGH+["effect give {n} resistance infinite 4 true"],(5,HIGH)),

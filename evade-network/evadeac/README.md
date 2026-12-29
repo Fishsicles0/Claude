@@ -6,7 +6,7 @@ Licence: GPL-3.0-only (see `LICENSE`). Changes per version: `CHANGELOG.md`.
 
 ## What it does
 
-- **Scans for cheat clients when a player joins.** About 2 seconds after joining, EvadeAC asks the player's own game to fill in 30 names that only exist when a certain mod is installed. Meteor, Wurst, Aoba, ThunderHack, LiquidBounce, BleachHack, Freecam, X-Ray mods and others give themselves away. A client that blanks the answers or never answers is reported too. Clean Fabric, Forge, Lunar, Badlion and Feather games have none of these names.
+- **Scans for cheat clients when a player joins.** About 2 seconds after joining, EvadeAC asks the player's own game to fill in 30 names that only exist when a certain mod is installed. Meteor, Wurst, Aoba, ThunderHack, LiquidBounce, BleachHack, Freecam, X-Ray mods and others give themselves away. A client that blanks the answers or never answers is reported too. A clean Fabric game was tested and gives none of these names. Forge, Lunar, Badlion and Feather shouldn't have them either, but weren't run in our tests.
 - **Replays the game's own movement.** For every tick of a 1.21.2+ client, EvadeAC works out where that player can be: walking, sprinting, jumping, water, ladders, webs, levitation, elytra, knockback. Speed, fly, step, spider, jesus, strafe, no slow, anti-knockback and the rest show up as moves the game can't make.
 - **Sees fights from the attacker's own screen.** It rebuilds where the enemy was drawn on their screen in the tick of the hit, then measures reach and whether the crosshair was really on them.
 - **Checks the rules of the client itself.** More than one move in a tick, hits sent in the wrong order, swapping slots inside one tick, breaking blocks in fewer ticks than the tool needs, claiming to fly, paddling without a boat, crash packets, and so on.
@@ -50,7 +50,7 @@ Every check has its own `cancel:` switch and all of them ship as `false`. Watch 
 
 ## What no server plugin can see
 
-- A cheat that hides its name from the join scan **and** only does things a person could do: human-speed aim assist, a slow auto clicker, X-ray that is used carefully, ESP and other things that only change the cheater's own screen.
+- A cheat that hides its name from the join scan **and** only does things a person could do: aim assist that turns at hand speed and does not sit exactly on the enemy, a slow auto clicker, X-ray that is used carefully, ESP and other things that only change the cheater's own screen.
 - Clients loaded into another client's memory (injectors). They have no name to find. Only what they do in the game can give them away.
 - 1.21.1 and older clients (through ViaVersion) don't tell the server when a tick ends or which keys are held. They get the older, looser checks.
 - Bedrock players (Geyser/Floodgate) are skipped by every check that depends on Java movement or aim.
