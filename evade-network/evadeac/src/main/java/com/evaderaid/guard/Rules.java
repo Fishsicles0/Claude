@@ -100,6 +100,8 @@ final class Rules implements Listener {
         long digStarted = Long.MIN_VALUE;
         final ArrayDeque<double[]> pings = new ArrayDeque<>();
         long tickNs, clock, stallNs;
+        double slowGap; // 3.2.0
+        int slowN;
         final double[] gaps = new double[200];
         int gapN;
         final Map<String, ArrayDeque<Long>> viol = new ConcurrentHashMap<>();
@@ -748,7 +750,12 @@ final class Rules implements Listener {
      * of ours. A client that froze catches up in one burst, which only brings its clock back to now.
      */
     private void clock(PData d, S s, long now, double gap) {
-        if (gap > 90 || s.clock == 0) s.stallNs = now;
+        if (gap > 90 || s.clock == 0) {
+            // 3.2.0: a game at 10 FPS runs its ticks in pairs, every 100 ms, on and on: that is slow drawing, not a frozen line
+            s.slowN = gap < 170 && Math.abs(gap - s.slowGap) < 15 ? s.slowN + 1 : 0;
+            s.slowGap = gap;
+            if (s.slowN < 10) s.stallNs = now;
+        }
         if (s.clock == 0) s.clock = now;
         s.clock += 50_000_000L;
         if (g.sight != null && now - s.stallNs > 1_500_000_000L) s.clock = Math.max(s.clock, g.sight.clockNs(d.id) - 120_000_000L); // ticks a slow client dropped can't be saved up

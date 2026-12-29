@@ -93,6 +93,11 @@ checks:
     exact-loose-extra: 0.3
     exact-buffer: 3
     exact-blatant: 0.6
+    # 3.2.0: 1.21 clients older than the server (through ViaVersion) get this much on top
+    exact-mid-extra: 0.05
+    # 3.2.0: hits on mobs: blocks past the limit, and how many such hits in 2 minutes
+    mob-tolerance: 0.05
+    mob-buffer: 4
     exact-debug: false
     # 1.5.0: hits further than range + blatant are proof (and dropped) at once; between, only repeats are dropped
     blatant: 0.8
@@ -113,6 +118,7 @@ checks:
     enabled: true
     targets: 3
     window-ms: 300
+    # 3.2.0: with a mob among them it takes 2 more targets (mobs stand packed together)
     alert-vl: 2
     decay: 1
   wallhit:
@@ -405,8 +411,8 @@ checks:
     enabled: true
     tolerance: 0.003
     buffer: 10
-    # only 1.21.2+ clients by default: they were tested against the real game. true = also judge older clients
-    # coming in through ViaVersion/ViaRewind (1.8-1.21.1), which haven't been tested with a real client yet.
+    # 1.21 and newer clients by default: they were tested against the real game (1.21.1 since 3.2.0). true = also judge
+    # older clients coming in through ViaVersion/ViaRewind (1.8-1.20.6), which haven't been tested with a real client yet.
     all-versions: false
     alert-vl: 2
     cancel: false
@@ -652,6 +658,9 @@ checks:
     exact: true
     exact-grow: 0.1
     exact-buffer: 4
+    # 3.2.0: hits on mobs: how far beside the mob the look may pass, and how many such hits in 30 s
+    mob-miss: 0.04
+    mob-buffer: 4
     decay: 1
     cancel: false
   jumpreset:
@@ -904,6 +913,8 @@ sight:
   # 1.9.0 client view: one ping a tick after position packets tells us what each player's screen shows.
   # Powers exact reach, exact hitbox and aim tracking. Off = the old reach/hitbox only.
   enabled: true
+  # 3.2.0: also follow mobs, for reach and hitbox on mob hits (kill aura at a grinder). Off = players only.
+  mobs: true
 grim:
   bridge: true
   # Grim counts violations per check; only pass a flag on once its count reaches this (filters one-off lag blips)

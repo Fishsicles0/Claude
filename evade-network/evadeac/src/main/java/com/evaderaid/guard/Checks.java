@@ -481,6 +481,8 @@ final class Checks implements Listener {
             Set<Long> t = new HashSet<>();
             for (long[] h : d.hits) t.add(h[1]);
             int need = g.getConfig().getInt("checks.multiaura.targets", 3);
+            // 3.2.0: a crowd of mobs stands packed together, and a quick hand sweeps over three of them in that time
+            for (long id : t) if (g.sight == null || !g.sight.isPlayer((int) id)) { need += 2; break; }
             if (t.size() >= need) {
                 g.alerts.flag(d, "multiaura", "hit " + t.size() + " different targets in " + win + " ms", 1);
                 d.hits.clear();

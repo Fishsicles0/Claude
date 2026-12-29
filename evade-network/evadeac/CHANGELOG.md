@@ -1,5 +1,20 @@
 # EvadeAC changelog
 
+## EvadeAC 3.2.0
+
+Closes two gaps the 3.1.0 audit left open: hits on mobs, and 1.21.1 players. No settings to change; everything stays alert only.
+
+### New
+- **Reach and HitBox on mobs.** Until now the exact checks only judged hits on players. EvadeAC now also follows mobs as the attacker's own screen draws them, with their real size (babies, slimes, scaled mobs). A mob that is riding, being ridden or changing size is left out for 5 seconds. Turn it off with `sight.mobs: false`.
+- **Movement prediction for 1.21 and 1.21.1 players.** They used to get only the older, looser speed and fly checks. Checked with a real 1.21.1 game through ViaVersion.
+- **Reach for 1.21 to 1.21.10 players** allows 3.08 blocks instead of 3.33. Measured on 1.21.1.
+
+### Fixed
+- Swinging fast through a crowd of mobs could give one Multi Aura point. With a mob among the targets it now takes 5 different ones in 0.3 seconds instead of 3.
+- Sneaking of players on older versions wasn't seen by the movement prediction (ViaVersion sends it in another packet), so it would have judged them wrongly.
+- A sped-up game (Timer) that runs at 10 FPS slipped past the exact Timer check. It is caught now.
+- Mobs and players that stand still no longer cost any work on every tick.
+
 ## EvadeAC 3.1.0
 
 A full audit: every source file read again, 20 other anti-cheats compared, and the plugin tested for compatibility, speed, security, reliability and effectiveness. The config upgrades itself once (config-rev 14). New checks alert only (`cancel: false`), sit in `freeze.except` and are skipped for Bedrock.

@@ -74,6 +74,8 @@ final class Kit implements Listener {
             // "native" = same protocol as the server. Newer clients (26.x through ViaBackwards) stay "translated"
             // on purpose: their physics through Via are untested, so the native-only checks stay off for them.
             d.nativeClient = cv == com.github.retrooper.packetevents.PacketEvents.getAPI().getServerManager().getVersion().toClientVersion();
+            d.midClient = !d.nativeClient && cv.isNewerThanOrEquals(com.github.retrooper.packetevents.protocol.player.ClientVersion.V_1_21)
+                    && cv.isOlderThan(com.github.retrooper.packetevents.PacketEvents.getAPI().getServerManager().getVersion().toClientVersion());
             d.versionKnown = true;
         }
         missCooldown(e, d, t);

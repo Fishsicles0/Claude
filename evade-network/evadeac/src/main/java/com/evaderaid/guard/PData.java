@@ -252,6 +252,7 @@ final class PData {
     volatile int sightTarget = -1;
     volatile double sightReach, sightLimit;
     volatile boolean sightLoose;
+    volatile boolean midClient; // 3.2.0: 1.21 up to one version below the server: measured with a real 1.21.1 game
     volatile long sightAt;
     volatile double reachRange = 3.0, aimTrackScore;
     volatile boolean swimLow;

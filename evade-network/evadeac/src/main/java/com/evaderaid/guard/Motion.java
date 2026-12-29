@@ -90,6 +90,7 @@ final class Motion {
         boolean flyNoPos; // a movement packet without a position came in between (older clients)
         long lastPosNs;
         // keys (1.21.2+), sprint and sneak state as the client said
+        boolean proven; // 3.2.0: this client version was checked with the real game
         int keys = -1, prevKeys = -1, keysChangedAgo = 99;
         boolean sprint, sneak;
         int sprintChangedAgo = 99, sneakChangedAgo = 99;
@@ -152,7 +153,7 @@ final class Motion {
     /** True when movement prediction judges this player's client version. */
     boolean covers(UUID id) {
         S s = all.get(id);
-        return s != null && (s.kind == 0 || g.cb("checks.motion.all-versions", false));
+        return s != null && (s.proven || g.cb("checks.motion.all-versions", false));
     }
 
     S peek(UUID id) {
@@ -172,7 +173,11 @@ final class Motion {
         if (!enabled()) return;
         var t = e.getPacketType();
         S s = state(d.id);
-        if (s.kind < 0 && e.getUser() != null) s.kind = kindOf(e.getUser().getClientVersion());
+        if (s.kind < 0 && e.getUser() != null) {
+            var cv = e.getUser().getClientVersion();
+            s.proven = cv != null && cv.isNewerThanOrEquals(ClientVersion.V_1_21); // 1.21 and 1.21.1 share a protocol; both have real 1.21.1 test players behind them
+            s.kind = kindOf(cv);
+        }
         if (WrapperPlayClientPlayerFlying.isFlying(t)) {
             WrapperPlayClientPlayerFlying f = new WrapperPlayClientPlayerFlying(e);
             var l = f.getLocation();
@@ -514,9 +519,9 @@ final class Motion {
         int wet = s.has ? water(p.getWorld(), s.x, s.y, s.z, p.getHeight()) : -1;
         String why = s.has ? unsure(p, d, s, ndx, ndy, ndz, wet) : "start";
         boolean normal = why == null;
-        // 1.21.2+ clients were proven exact with the real game; older clients through ViaVersion/ViaRewind
-        // (1.8 Lunar etc.) haven't been, so they're only judged when the owner opts in
-        boolean versionOk = s.kind == 0 || g.cb("checks.motion.all-versions", false);
+        // 1.21+ clients were proven exact with the real game (1.21.1 since 3.2.0); older clients through
+        // ViaVersion/ViaRewind (1.8 Lunar etc.) haven't been, so they're only judged when the owner opts in
+        boolean versionOk = s.proven || g.cb("checks.motion.all-versions", false);
         if (!versionOk && normal) why = "client version not covered";
         if (chain && s.hasDelta && s.skipTicks <= 0 && s.prevOk && normal && versionOk) {
             if (wet == 0 && s.wet == 0) judge(p, d, s, ndx, ndy, ndz, yaw, ground, hColl, attacked, kb);
@@ -853,8 +858,8 @@ final class Motion {
         // the server's echo of a sprint change carries the sprint boost and lands a ping later: both speeds are possible until then
         // and the boost can outlive the sprint itself on both sides for a moment: the server's own copy tells
         boolean[] sprints = s.sprintChangedAgo <= 3 + d.pingMax / 50 || attacked || boosted(p) != s.sprint ? new boolean[]{s.sprint, !s.sprint} : new boolean[]{s.sprint};
-        boolean sneakNow = keysKnown ? (s.keys & 32) != 0 : s.sneak;
-        boolean sneakUnsure = s.sneakChangedAgo <= 2 || (keysKnown && s.keysChangedAgo <= 2 && ((s.keys ^ s.prevKeys) & 32) != 0);
+        boolean sneakNow = s.keys >= 0 ? (s.keys & 32) != 0 : s.sneak; // 3.2.0: ViaVersion turns an older client's sneaking into the key packet too
+        boolean sneakUnsure = s.sneakChangedAgo <= 2 || (s.keys >= 0 && s.keysChangedAgo <= 2 && ((s.keys ^ s.prevKeys) & 32) != 0);
         boolean edge = sneakNow && s.ground; // the game holds a sneaking player back at an edge: only going too far counts
         boolean[] uses = s.useAgo < 200 ? new boolean[]{false, true} : new boolean[]{false};
         double[] atk = attacked ? new double[]{1.0, 0.6} : new double[]{1.0};

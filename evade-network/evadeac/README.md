@@ -17,7 +17,7 @@ Licence: GPL-3.0-only (see `LICENSE`). Changes per version: `CHANGELOG.md`.
 ## Install
 
 1. Stop the server.
-2. Put `EvadeAC-3.1.0.jar` in `plugins/`. Paper 1.21.11 is needed. packetevents 2.15+ is strongly advised: without it only the basic checks run.
+2. Put `EvadeAC-3.2.0.jar` in `plugins/`. Paper 1.21.11 is needed. packetevents 2.15+ is strongly advised: without it only the basic checks run.
 3. Start the server. Everything starts on **alert only**: no kicks, no freezes, no cancelled hits.
 4. Staff need the permission `evadeac.staff` (alerts and menus) or `evadeac.admin` (settings).
 
@@ -60,7 +60,7 @@ Every check has its own `cancel:` switch and all of them ship as `false`. Watch 
 
 - A cheat that hides its name from the join scan **and** only does things a person could do: aim assist that turns at hand speed and does not sit exactly on the enemy, a slow auto clicker, X-ray that is used carefully, ESP and other things that only change the cheater's own screen.
 - Clients loaded into another client's memory (injectors). They have no name to find. Only what they do in the game can give them away.
-- 1.21.1 and older clients (through ViaVersion) don't tell the server when a tick ends or which keys are held. They get the older, looser checks.
+- 1.20.6 and older clients (through ViaVersion) don't tell the server when a tick ends or which keys are held. They get the older, looser checks. 1.21 and 1.21.1 are in between: movement is predicted exactly since 3.2.0, reach allows 0.08 blocks extra, and hits on mobs are not judged.
 - Bedrock players (Geyser/Floodgate) are skipped by every check that depends on Java movement or aim.
 
 ## How it was tested
@@ -90,6 +90,15 @@ Other tests of 3.1.0:
 | 560 players joining, fighting and leaving | nothing of them is kept, memory stays flat |
 | Every settings file broken, packetevents missing, upgrade from 3.0.0 | starts, says what is wrong, keeps your settings |
 
+New in 3.2.0, tested apart from the list above (`johns-tests/realclient-3.2.0/`):
+
+| What | Result |
+|---|---|
+| Real 1.21.11 clients: the normal fair play tests again, plus fair fights with mobs | 42 of 42 without an alert |
+| Bigger hitbox and longer reach (3.2 blocks and up) on mobs | caught |
+| Real 1.21.1 clients through ViaVersion, fair play, also on bad internet | no alerts |
+| Speed, fly, glide and reach 3.6 on a real 1.21.1 client | caught. Reach 3.3 was not |
+
 Not tested: Lunar, Badlion and Feather (they need a signed-in account), Folia (not supported), and servers other than Paper 1.21.11.
 
 ## Build
@@ -98,7 +107,7 @@ Not tested: Lunar, Badlion and Feather (they need a signed-in account), Folia (n
 mvn package
 ```
 
-The jar is `target/EvadeAC-3.1.0.jar`.
+The jar is `target/EvadeAC-3.2.0.jar`.
 
 ## Credits
 

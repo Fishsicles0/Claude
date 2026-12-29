@@ -38,6 +38,24 @@ final class Sight implements org.bukkit.event.Listener {
     private final Map<UUID, V> views = new ConcurrentHashMap<>();
     private final Map<Integer, UUID> playerIds = new ConcurrentHashMap<>(); // entity id -> player, for every online player
 
+    /** 3.2.0: living mobs by entity id, with the size they had when last looked at on the main thread. */
+    private static final class Mob {
+        final org.bukkit.entity.LivingEntity ent;
+        final String type;
+        volatile float half, high;
+        volatile long movedAt; // got on or off something, or changed size: the client may place or draw it differently for a moment
+
+        Mob(org.bukkit.entity.LivingEntity ent) {
+            this.ent = ent;
+            type = ent.getType().getKey().getKey();
+            half = (float) ent.getWidth() / 2;
+            high = (float) ent.getHeight();
+        }
+    }
+
+    private final Map<Integer, Mob> mobs = new ConcurrentHashMap<>();
+    private volatile boolean mobsOn;
+
     Sight(EvadeGuard g) {
         this.g = g;
     }
@@ -45,6 +63,83 @@ final class Sight implements org.bukkit.event.Listener {
     void start() {
         Bukkit.getPluginManager().registerEvents(this, g);
         for (Player p : Bukkit.getOnlinePlayers()) playerIds.put(p.getEntityId(), p.getUniqueId());
+        for (var w : Bukkit.getWorlds()) for (var le : w.getLivingEntities()) addMob(le);
+    }
+
+    // ================================================================ mobs (3.2.0)
+
+    private void addMob(org.bukkit.entity.Entity e) {
+        if (!(e instanceof org.bukkit.entity.LivingEntity le) || e instanceof Player) return;
+        switch (e.getType()) {
+            // drawn or picked in another way than "a box at the smoothed position": parts, shells, markers, swimming on the client
+            case ARMOR_STAND, ENDER_DRAGON, SHULKER, SQUID, GLOW_SQUID -> { }
+            default -> mobs.put(e.getEntityId(), new Mob(le));
+        }
+    }
+
+    @org.bukkit.event.EventHandler
+    public void onAdd(com.destroystokyo.paper.event.entity.EntityAddToWorldEvent e) {
+        addMob(e.getEntity());
+    }
+
+    @org.bukkit.event.EventHandler
+    public void onRemove(com.destroystokyo.paper.event.entity.EntityRemoveFromWorldEvent e) {
+        mobs.remove(e.getEntity().getEntityId());
+    }
+
+    @org.bukkit.event.EventHandler
+    public void onMount(org.bukkit.event.entity.EntityMountEvent e) {
+        rode(e.getEntity());
+        rode(e.getMount());
+    }
+
+    @org.bukkit.event.EventHandler
+    public void onDismount(org.bukkit.event.entity.EntityDismountEvent e) {
+        rode(e.getEntity());
+        rode(e.getDismounted());
+    }
+
+    private void rode(org.bukkit.entity.Entity e) {
+        Mob m = mobs.get(e.getEntityId());
+        if (m != null) m.movedAt = System.currentTimeMillis();
+    }
+
+    /** Main thread: is what the network thread assumed about this mob still true? */
+    private boolean fair(Mob m) {
+        long now = System.currentTimeMillis();
+        float half = (float) m.ent.getWidth() / 2, high = (float) m.ent.getHeight();
+        if (Math.abs(half - m.half) > 0.001 || Math.abs(high - m.high) > 0.001) {
+            m.half = half;
+            m.high = high;
+            m.movedAt = now;
+        }
+        return now - m.movedAt > 5000 && m.ent.getVehicle() == null && m.ent.getPassengers().isEmpty();
+    }
+
+    /** A hit on a mob that looked wrong. The mob is looked at on the main thread before it counts. */
+    private void mobHit(PData d, V v, Mob m, double miss, double reach) {
+        double range = d.reachRange > 0 ? d.reachRange : 3.0;
+        long now = System.currentTimeMillis();
+        boolean off = miss > g.cd("checks.hitbox.mob-miss", 0.04);
+        boolean far = !off && reach > range + g.cd("checks.reach.mob-tolerance", 0.05) && (reach > range + 0.25 || v.peak < v.rtt + 250 || now - v.peakAt > 3000);
+        if (!off && !far) return;
+        String check = off ? "hitbox" : "reach";
+        if (!g.packetCheck(d, check)) return;
+        Bukkit.getScheduler().runTask(g, () -> {
+            if (!fair(m)) return;
+            ArrayDeque<Long> q = off ? v.mobMiss : v.mobReach;
+            long keep = off ? 30_000 : 120_000;
+            q.addLast(now);
+            while (!q.isEmpty() && now - q.peekFirst() > keep) q.pollFirst();
+            if (q.size() < g.ci("checks." + check + ".mob-buffer", 4)) return;
+            int n = q.size();
+            q.clear();
+            String what = m.ent.getType().name().toLowerCase(Locale.ROOT).replace('_', ' ');
+            flag(d, check, off
+                    ? String.format(Locale.ROOT, "%d hits on mobs in 30 s where their crosshair passed %s, on their own screen in that very tick (last: %s)", n,
+                            miss > 8 ? "nowhere near" : String.format(Locale.ROOT, "%.2f blocks beside", miss), what)
+                    : String.format(Locale.ROOT, "%d hits on mobs in 2 minutes from past %.1f blocks, the last from %.2f, along their look in that very tick (last: %s)", n, range, reach, what), false);
+        });
     }
 
     /** 3.0.0: round trip of our own pings in ms (smoothed), or -1 when there is no fresh one. */
@@ -100,6 +195,7 @@ final class Sight implements org.bukkit.event.Listener {
     void stop() {
         org.bukkit.event.HandlerList.unregisterAll(this);
         views.clear();
+        mobs.clear();
     }
 
     void join(Player p) {
@@ -130,6 +226,9 @@ final class Sight implements org.bukkit.event.Listener {
         double tx, ty, tz;          // smoothing target the client has
         double rx, ry, rz;          // where it is drawn after the last client tick
         int steps;
+        int still;                  // ticks since it last moved on screen
+        boolean mob;
+        String type;                // what the spawn packet called it: a disguise plugin shows another mob than the real one
         final double[][] hist = new double[6][3]; // drawn position after each of the last client ticks
         int histN;
         boolean confirmedOnce;
@@ -197,6 +296,9 @@ final class Sight implements org.bukkit.event.Listener {
         final List<double[]> exSoon = new ArrayList<>(4);
         final ArrayDeque<Long> exMiss = new ArrayDeque<>(), exReach = new ArrayDeque<>();
         double lastScore;
+        final ArrayDeque<Long> mobMiss = new ArrayDeque<>(), mobReach = new ArrayDeque<>(); // main thread
+        float exHalf, exHigh;
+        Mob exMob;
     }
 
     V v(PData d) {
@@ -233,7 +335,8 @@ final class Sight implements org.bukkit.event.Listener {
         }
         int ent;
         double x, y, z;
-        boolean rel = false, spawn = false, destroy = false;
+        boolean rel = false, spawn = false, destroy = false, mob = false;
+        String type = null;
         int[] destroyed = null;
         if (t == PacketType.Play.Server.ENTITY_RELATIVE_MOVE) {
             var w = new WrapperPlayServerEntityRelativeMove(e);
@@ -258,7 +361,11 @@ final class Sight implements org.bukkit.event.Listener {
             x = p.getX(); y = p.getY(); z = p.getZ();
         } else if (t == PacketType.Play.Server.SPAWN_ENTITY) {
             var w = new WrapperPlayServerSpawnEntity(e);
-            if (w.getEntityType() != EntityTypes.PLAYER) return;
+            if (w.getEntityType() != EntityTypes.PLAYER) {
+                if (!mobsOn || !w.getEntityType().isInstanceOf(EntityTypes.LIVINGENTITY)) return;
+                mob = true;
+                type = w.getEntityType().getName().getKey();
+            }
             ent = w.getEntityId();
             var p = w.getPosition();
             x = p.getX(); y = p.getY(); z = p.getZ(); spawn = true;
@@ -285,9 +392,15 @@ final class Sight implements org.bukkit.event.Listener {
             }
             if (!spawn && !playerIds.containsKey(ent) && !v.ents.containsKey(ent)) return; // only players
             E en = v.ents.get(ent);
+            if (en != null && en.mob && !mobsOn) { // switched off while running
+                v.ents.remove(ent);
+                return;
+            }
             if (en == null) {
                 if (rel) return; // a move for something we never saw spawn
                 en = new E();
+                en.mob = mob;
+                en.type = type;
                 v.ents.put(ent, en);
             }
             if (rel) {
@@ -306,7 +419,8 @@ final class Sight implements org.bukkit.event.Listener {
             }
             en.sent.addLast(new double[]{en.sx, en.sy, en.sz, -1});
             while (en.sent.size() > 40) en.sent.pollFirst(); // never answered: keep it bounded
-            v.dirty = true;
+            // a mob far away can wait for the next ping: a farm at the other side of the base must not cost one every tick
+            if (!en.mob || !v.hasPos || Math.abs(en.sx - v.px) < 12 && Math.abs(en.sy - v.py) < 12 && Math.abs(en.sz - v.pz) < 12) v.dirty = true;
         }
     }
 
@@ -322,6 +436,7 @@ final class Sight implements org.bukkit.event.Listener {
      */
     @org.bukkit.event.EventHandler
     public void onTickEnd(com.destroystokyo.paper.event.server.ServerTickEndEvent ev) {
+        mobsOn = g.cb("sight.mobs", true);
         if (!on() || g.packetHook() == null) return;
         for (V v : views.values()) {
             if (v.user == null) continue;
@@ -388,6 +503,7 @@ final class Sight implements org.bukkit.event.Listener {
                 }
                 en.tx = last[0]; en.ty = last[1]; en.tz = last[2];
                 en.steps = 3;
+                en.still = 0;
                 en.changedAt = now;
             }
         }
@@ -411,6 +527,7 @@ final class Sight implements org.bukkit.event.Listener {
             v.start = v.hasPos ? new double[]{v.px, v.py, v.pz} : null;
             for (E en : v.ents.values()) {
                 if (!en.confirmedOnce) continue;
+                if (en.steps == 0 && ++en.still > en.hist.length && en.histN == en.hist.length) continue; // hasn't moved: every remembered place is this one
                 if (en.steps > 0) {
                     en.rx += (en.tx - en.rx) / en.steps;
                     en.ry += (en.ty - en.ry) / en.steps;
@@ -521,6 +638,16 @@ final class Sight implements org.bukkit.event.Listener {
         synchronized (v) {
             E en = v.ents.get(target);
             if (en == null || !en.confirmedOnce || !v.hasPos || !v.hasRot) return;
+            if (en.mob) {
+                Mob m = mobs.get(target);
+                if (m == null || !m.type.equals(en.type) || !d.nativeClient || d.mTick <= 0 || en.histN < 1) return;
+                exact(v, en, target);
+                v.exMob = m;
+                v.exHalf = m.half;
+                v.exHigh = m.high;
+                v.exOther.clear();
+                return;
+            }
             boolean loose = !d.nativeClient && !d.legacyClient; // 1.9-1.21.1 through ViaVersion: ticks aren't exact
             boolean legacy = d.legacyOrUnknown();
             double grow = legacy ? 0.1 : 0.0; // 1.8 picks a hitbox 0.1 bigger
@@ -534,15 +661,10 @@ final class Sight implements org.bukkit.event.Listener {
             v.hitNow = true;
             // 3.0.0: the tick's own look, eye and enemy box are all known when this tick closes
             if (d.nativeClient && d.mTick > 0 && !loose && !legacy && en.histN > 0) {
-                v.exTarget = target;
-                v.exEye = new double[]{v.px, v.py, v.pz};
-                v.exBox = en.hist[0].clone();
-                v.exNext = en.steps > 0 ? new double[]{en.rx + (en.tx - en.rx) / en.steps, en.ry + (en.ty - en.ry) / en.steps, en.rz + (en.tz - en.rz) / en.steps} : v.exBox;
-                v.exPrev = en.histN > 1 ? en.hist[1].clone() : v.exBox;
-                // on its way and not answered yet: they may have drawn the first step towards it
-                double[] h0 = v.exBox;
-                v.exSoon.clear();
-                for (double[] p : en.sent) v.exSoon.add(new double[]{h0[0] + (p[0] - h0[0]) / 3, h0[1] + (p[1] - h0[1]) / 3, h0[2] + (p[2] - h0[2]) / 3});
+                exact(v, en, target);
+                v.exMob = null;
+                v.exHalf = (float) W;
+                v.exHigh = (float) H;
                 others(d, v, target);
             }
             // exact hitbox: judged when the look for this tick arrives
@@ -559,6 +681,19 @@ final class Sight implements org.bukkit.event.Listener {
             d.sightLoose = loose;
             d.sightAt = System.currentTimeMillis();
         }
+    }
+
+    /** Remembers the tick of a hit: judged when it closes and its own look is known. */
+    private static void exact(V v, E en, int target) {
+        v.exTarget = target;
+        v.exEye = new double[]{v.px, v.py, v.pz};
+        v.exBox = en.hist[0].clone();
+        v.exNext = en.steps > 0 ? new double[]{en.rx + (en.tx - en.rx) / en.steps, en.ry + (en.ty - en.ry) / en.steps, en.rz + (en.tz - en.rz) / en.steps} : v.exBox;
+        v.exPrev = en.histN > 1 ? en.hist[1].clone() : v.exBox;
+        // on its way and not answered yet: they may have drawn the first step towards it
+        double[] h0 = v.exBox;
+        v.exSoon.clear();
+        for (double[] p : en.sent) v.exSoon.add(new double[]{h0[0] + (p[0] - h0[0]) / 3, h0[1] + (p[1] - h0[1]) / 3, h0[2] + (p[2] - h0[2]) / 3});
     }
 
     /** 3.1.0: players standing between the two: the game always hits the nearest one, so a hit can't go through somebody. */
@@ -622,7 +757,7 @@ final class Sight implements org.bukkit.event.Listener {
         spots.add(v.exPrev);
         for (int k = 0; k < GROW.length && miss > 8; k++)
             for (double h : hs) for (double[] c : spots) {
-                double[] b = {c[0] - W, c[1], c[2] - W, c[0] + W, c[1] + H, c[2] + W};
+                double[] b = {c[0] - v.exHalf, c[1], c[2] - v.exHalf, c[0] + v.exHalf, c[1] + v.exHigh, c[2] + v.exHalf};
                 double t = ray(new double[]{v.exEye[0], v.exEye[1] + h, v.exEye[2]}, dx, dy, dz, b, GROW[k], 8);
                 if (t < 0) continue;
                 miss = GROW[k];
@@ -630,6 +765,10 @@ final class Sight implements org.bukkit.event.Listener {
             }
         if (g.cb("checks.hitbox.exact-debug", false))
             g.getLogger().info(String.format(Locale.ROOT, "[exact] %s miss %.3f reach %.3f ping %d", d.name, miss, reach, d.ping));
+        if (v.exMob != null) {
+            mobHit(d, v, v.exMob, miss, reach);
+            return;
+        }
         long now = System.currentTimeMillis();
         if (miss < 8 && !v.exOther.isEmpty() && through(v, hs, dx, dy, dz, reach) && g.packetCheck(d, "wallhit")) {
             v.exThrough.addLast(now);
@@ -746,7 +885,7 @@ final class Sight implements org.bukkit.event.Listener {
         double range = d.reachRange > 0 ? d.reachRange : 3.0;
         return range + g.cd("checks.reach.exact-tolerance", 0.03)
                 + (legacy ? g.cd("checks.reach.exact-legacy-extra", 0.09) : 0) // 1/32 block positions + 0.03 move threshold
-                + (loose ? g.cd("checks.reach.exact-loose-extra", 0.3) : 0);
+                + (loose ? d.midClient ? g.cd("checks.reach.exact-mid-extra", 0.05) : g.cd("checks.reach.exact-loose-extra", 0.3) : 0);
     }
 
     private void judgeReach(PData d, V v, int target, double best, boolean legacy, boolean loose, boolean alongLook) {
@@ -760,7 +899,7 @@ final class Sight implements org.bukkit.event.Listener {
         v.reachViol.addLast(now);
         while (!v.reachViol.isEmpty() && now - v.reachViol.peekFirst() > 30_000) v.reachViol.pollFirst();
         int need = g.ci("checks.reach.exact-buffer", 3);
-        boolean blatant = best > range + g.cd("checks.reach.exact-blatant", 0.6) && !loose;
+        boolean blatant = best > range + g.cd("checks.reach.exact-blatant", 0.6) && (!loose || d.midClient);
         if (v.reachViol.size() < need && !blatant) return;
         int c = v.reachViol.size();
         v.reachViol.clear();
