@@ -73,7 +73,7 @@ final class Rules implements Listener {
         double hitGap;
         int hitsSeen, hitsEarly;
         long tickNo, hitTick = -100, inputTick;
-        long digTick;
+        long digTick, longGapNs;
         final Map<Integer, long[]> crystals = new ConcurrentHashMap<>(); // entity id -> {sent, client tick it was seen}
         final ArrayDeque<Boolean> crystalHits = new ArrayDeque<>();
         int pack, lastPack, packs;
@@ -180,7 +180,8 @@ final class Rules implements Listener {
             return;
         }
         PData d = g.data(p);
-        if (++s.rideStreak < 2 || d == null || g.skip(p, d, "vehicle")) return;
+        s.rideStreak += avg > max * 1.4 ? 2 : 1; // far too fast for 2 whole seconds is enough
+        if (s.rideStreak < 2 || d == null || g.skip(p, d, "vehicle")) return;
         s.rideStreak = 1;
         g.alerts.flag(d, "vehicle", v.getType().name().toLowerCase(Locale.ROOT) + " went " + f2(avg * 20) + " blocks/s for seconds (" + (horse ? "the fastest horse runs about 14.6" : max > 1 ? "ice allows about 73" : "water allows about 8") + ")", 1);
     }
@@ -654,6 +655,12 @@ final class Rules implements Listener {
         }
         s.tickNs = now;
         clock(d, s, now, gap);
+        if (gap > 1000) s.longGapNs = now;
+        if (g.sight != null && d.nativeClient && s.tickNo % 100 == 0) {
+            if (now - s.longGapNs > 12_000_000_000L && g.sight.unansweredMs(d.id) > 10_000)
+                strike(d, s, "pingspoof", "silent", 2, 60_000, "plays on normally but has not answered our pings for over 10 seconds (hides its lag and knockback from anti-cheats)");
+            if (g.sight.takeSkipped(d.id) > 0) strike(d, s, "pingspoof", "skip", 3, 60_000, "threw away some of our pings and answered later ones (the game answers every ping, in order)");
+        }
         bursts(d, s, gap);
         if (gap <= 0 || gap > 400) {
             s.gapN = 0;
@@ -707,7 +714,7 @@ final class Rules implements Listener {
         if (s.clock <= now + 25_000_000L) return;
         s.clock -= 50_000_000L;
         if (d.nativeClient && now - s.stallNs > 1_500_000_000L && !g.lagging() && !oddRate)
-            strike(d, s, "timer", "clock", g.ci("checks.timer.exact-buffer", 10), 20_000, "ran their game faster than 20 ticks a second (10 ticks too many in 20 s)");
+            strike(d, s, "timer", "clock", g.ci("checks.timer.exact-buffer", 10), 40_000, "ran their game faster than 20 ticks a second (10 ticks too many in 40 s)");
     }
 
     /** Keep-alive ping against the ping of our own per-tick pings: a ping spoof usually delays only one of them. */
@@ -720,8 +727,13 @@ final class Rules implements Listener {
         s.pings.addLast(new double[]{ms - real, ms, real});
         while (s.pings.size() > 4) s.pings.pollFirst();
         if (s.pings.size() < 3) return;
-        double min = Double.MAX_VALUE;
-        for (double[] x : s.pings) min = Math.min(min, x[0]);
+        double min = Double.MAX_VALUE, held = Double.MAX_VALUE;
+        for (double[] x : s.pings) {
+            min = Math.min(min, x[0]);
+            held = Math.min(held, -x[0]);
+        }
+        if (held > 300 && d.nativeClient)
+            strike(d, s, "pingspoof", "held", 1, 60_000, String.format(Locale.ROOT, "answers keep-alives in %.0f ms but holds our own pings back for %.0f ms (lag abuse: old positions and late knockback)", ms, real));
         if (min > g.cd("checks.pingspoof.min-ms", 150))
             strike(d, s, "pingspoof", "", 1, 60_000, String.format(Locale.ROOT, "shows %.0f ms of ping but answers our own pings in %.0f ms (ping spoof)", ms, real));
     }

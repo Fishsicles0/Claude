@@ -220,7 +220,7 @@ final class Deep implements Listener {
                 || Checks.special(p.getLocation(), p) || p.hasPotionEffect(PotionEffectType.LEVITATION) || p.hasPotionEffect(PotionEffectType.SLOW_FALLING)) return;
         String why = null;
         // horizontal: input can only take ~0.13 blocks/tick off it, so legit is never far below 60% of a real hit
-        if (vh > 0.3) {
+        if (vh > 0.3 && !(d.nativeClient && d.mTick - d.ksResetTick <= 2)) { // 3.0.0: their own sprint hit in that tick takes another 40% off
             double ratio = (dx * vx + dz * vz) / (vh * vh);
             Vector dir = new Vector(vx, 0, vz).normalize().multiply(0.5);
             boolean wall = p.getWorld().hasCollisionsIn(p.getBoundingBox().shift(dir.getX(), 0.02, dir.getZ()));

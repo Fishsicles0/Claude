@@ -1,5 +1,22 @@
 # EvadeAC changelog
 
+## EvadeAC 3.0.0
+
+Replaces 2.0.1. The config upgrades itself once (config-rev 13). Every new check ships with `cancel: false`, sits in `freeze.except` and is skipped for Bedrock, so a server on alert-only stays on alert-only. Licence is now stated as GPL-3.0-only.
+
+### New
+- **Join scan** (`scan:`): asks the client's own game for 30 names that only exist with a certain mod. Names cheat clients about 2 seconds after joining. `action: alert` (default) or `kick`. `/guard scan [player]`.
+- **Exact fights** (1.21.2+): reach, hitbox and trigger bot are judged in the very tick of the hit, from what was on the attacker's own screen. Keep Sprint is judged from the movement maths.
+- **More movement is replayed**: water, elytra, ladders, levitation, sneaking, falling, and the first move after standing still. In fights 92 to 94% of all moves are judged (2.0 judged 11%).
+- **Clock checks** count the client's own ticks, so lag can't hide or cause them: Timer from 5% faster, Slow Timer, Fast Break, Fast Place, Fake Lag in equal packs, Chest Stealer with an even delay.
+- **Rule book**: Multi Move, Slot Swap in one tick, Packet Order, Multi Break, Air Place, Hidden Face Click, False Claim, Crash packets, Vehicle, Elytra, Ping Spoof (faked, held back, thrown away or never answered), No Jump Delay, Crystal Aura.
+
+### Fixed
+- EvadeAC's own invisible watcher could nudge fair players in a fight. It no longer collides with anyone.
+- Keep Sprint alerted on fair fast clickers with the 1.9+ hit cooldown. Only fully charged hits count now.
+- Reach could read a fair hit as up to 3.35 blocks when the server's and the client's ticks drifted apart. The ping now leaves at the very end of the server tick.
+- Jumping under a two-block ceiling, riding a boat over uneven water, and shift + double click in a chest no longer count against anyone.
+
 ## EvadeAC 2.0.0 (movement prediction, tested with the real game client; replaces 1.9.0)
 
 **EvadeAC-2.0.0.jar** replaces EvadeAC-1.9.0.jar (or any older one). Install ONLY this jar. Test log: tests/evadeac-2.0.0-test-run.txt.

@@ -63,6 +63,24 @@ final class Sight implements org.bukkit.event.Listener {
         if (v != null) v.dirty = true;
     }
 
+    /** Pings answered out of turn since the last call (they skipped older ones). */
+    int takeSkipped(UUID id) {
+        V v = views.get(id);
+        if (v == null) return 0;
+        int n = v.skipped;
+        v.skipped = 0;
+        return n;
+    }
+
+    /** Age in ms of the oldest ping they have not answered, 0 when there is none. */
+    double unansweredMs(UUID id) {
+        V v = views.get(id);
+        if (v == null) return 0;
+        long old = Long.MAX_VALUE;
+        for (long at : v.pingAt.values()) old = Math.min(old, at);
+        return old == Long.MAX_VALUE ? 0 : (System.nanoTime() - old) / 1e6;
+    }
+
     long clockNs(UUID id) {
         V v = views.get(id);
         return v == null ? 0 : v.clock;
@@ -109,6 +127,7 @@ final class Sight implements org.bukkit.event.Listener {
         final Set<Integer> myPings = ConcurrentHashMap.newKeySet();
         final Map<Integer, Long> pingAt = new ConcurrentHashMap<>(); // 3.0.0: when each of our pings left
         volatile double rtt = -1;
+        volatile int skipped;
         volatile long clock; // when we sent the newest ping they answered: their game can't be further behind than that
         volatile long rttAt;
         int idle;
@@ -301,6 +320,14 @@ final class Sight implements org.bukkit.event.Listener {
         if (v == null || !v.myPings.remove(pid)) return false;
         Long at = v.pingAt.remove(pid);
         if (at != null) {
+            // the game answers pings strictly in order, so older ones still open were thrown away on purpose
+            for (var it = v.pingAt.entrySet().iterator(); it.hasNext(); ) {
+                var en = it.next();
+                if (en.getValue() >= at) continue;
+                it.remove();
+                v.myPings.remove(en.getKey());
+                v.skipped++;
+            }
             v.clock = at;
             double ms = (System.nanoTime() - at) / 1e6;
             v.rtt = v.rtt < 0 || System.currentTimeMillis() - v.rttAt > 10_000 ? ms : v.rtt * 0.9 + ms * 0.1;
@@ -536,11 +563,11 @@ final class Sight implements org.bukkit.event.Listener {
             }
         } else if (miss < 8 && reach > (d.reachRange > 0 ? d.reachRange : 3.0) + g.cd("checks.reach.exact-tick-tolerance", 0.02) && g.packetCheck(d, "reach")) {
             v.exReach.addLast(now);
-            while (!v.exReach.isEmpty() && now - v.exReach.peekFirst() > 30_000) v.exReach.pollFirst();
+            while (!v.exReach.isEmpty() && now - v.exReach.peekFirst() > 180_000) v.exReach.pollFirst();
             if (v.exReach.size() >= g.ci("checks.reach.exact-tick-buffer", 3)) {
                 int n = v.exReach.size();
                 v.exReach.clear();
-                flag(d, "reach", String.format(Locale.ROOT, "%d hits in 30 s from past 3 blocks, the last from %.2f, along their look in that very tick", n, reach), false);
+                flag(d, "reach", String.format(Locale.ROOT, "%d hits in 3 minutes from past 3 blocks, the last from %.2f, along their look in that very tick", n, reach), false);
             }
         }
     }
