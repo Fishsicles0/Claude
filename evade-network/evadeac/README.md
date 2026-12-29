@@ -6,7 +6,7 @@ Licence: GPL-3.0-only (see `LICENSE`). Changes per version: `CHANGELOG.md`.
 
 ## What it does
 
-- **Scans for cheat clients when a player joins.** About 2 seconds after joining, EvadeAC asks the player's own game to fill in 30 names that only exist when a certain mod is installed. Meteor, Wurst, Aoba, ThunderHack, LiquidBounce, BleachHack, Freecam, X-Ray mods and others give themselves away. A client that blanks the answers or never answers is reported too. A clean Fabric game was tested and gives none of these names. Forge, Lunar, Badlion and Feather shouldn't have them either, but weren't run in our tests.
+- **Scans for cheat clients when a player joins.** About 2 seconds after joining, EvadeAC asks the player's own game to fill in 30 names that only exist when a certain mod is installed. Meteor, Wurst, Aoba, ThunderHack, LiquidBounce, BleachHack, Freecam, X-Ray mods and others give themselves away. A client that blanks the answers or never answers is reported too. The names come from the mods' own files, so a game without those mods has nothing to give away.
 - **Replays the game's own movement.** For every tick of a 1.21.2+ client, EvadeAC works out where that player can be: walking, sprinting, jumping, water, ladders, webs, levitation, elytra, knockback. Speed, fly, step, spider, jesus, strafe, no slow, anti-knockback and the rest show up as moves the game can't make.
 - **Sees fights from the attacker's own screen.** It rebuilds where the enemy was drawn on their screen in the tick of the hit, then measures reach and whether the crosshair was really on them.
 - **Checks the rules of the client itself.** More than one move in a tick, hits sent in the wrong order, swapping slots inside one tick, breaking blocks in fewer ticks than the tool needs, claiming to fly, paddling without a boat, crash packets, and so on.
@@ -57,7 +57,7 @@ Every check has its own `cancel:` switch and all of them ship as `false`. Watch 
 
 ## How it was tested
 
-Real Minecraft 1.21.11 clients, driven by a small test mod that presses the normal keys and moves the mouse, joined a real Paper server and ran every cheat in the list below. The same list ran against Grim 2.3.75. The test list and scripts are in `johns-tests/realclient-3.0.0/`. The test mod itself is not published, because it contains working cheats.
+Real Minecraft 1.21.11 clients (Fabric), driven by a small test mod that presses the normal keys and moves the mouse, joined a real Paper server and ran every cheat in the list below. The same list ran against Grim 2.3.75. The test list and scripts are in `johns-tests/realclient-3.0.0/`. The test mod itself is not published, because it contains working cheats.
 
 <!-- RESULTS -->
 EvadeAC gave an alert in **123 of 124** cheat tests, Grim in **106 of 124**. Fair play: EvadeAC stayed quiet in 32 of 32 tests, Grim in 30 of the 31 it ran.
