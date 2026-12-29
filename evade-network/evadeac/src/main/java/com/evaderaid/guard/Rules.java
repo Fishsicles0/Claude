@@ -68,6 +68,9 @@ final class Rules implements Listener {
         // looks, newest last: {yaw, pitch}; one entry per client tick
         final float[][] looks = new float[6][2];
         int lookN;
+        long hitNs;
+        double hitGap;
+        int hitsSeen, hitsEarly;
         long tickNo, hitTick = -100, inputTick;
         boolean posted;
         // long-lived (network thread)
@@ -81,7 +84,7 @@ final class Rules implements Listener {
         boolean clientGround = true;
         long digStarted = Long.MIN_VALUE;
         final ArrayDeque<double[]> pings = new ArrayDeque<>();
-        long tickNs;
+        long tickNs, clock, stallNs;
         final double[] gaps = new double[200];
         int gapN;
         final Map<String, ArrayDeque<Long>> viol = new ConcurrentHashMap<>();
@@ -89,7 +92,9 @@ final class Rules implements Listener {
         volatile long flyOkAt, sleepAt, vehicleAt, spectateAt, creativeAt, deadAt, windowAt, gliderAt, glideAt, levitateAt;
         volatile boolean operator;
         // vehicles (main thread)
-        int boatAir, boatRise, boatFast, horseAir;
+        int boatAir, boatRise, horseAir, rideTicks, rideStreak;
+        Location rideAt;
+        double ridePath;
         long iceAt;
     }
 
@@ -125,6 +130,7 @@ final class Rules implements Listener {
             if (p.getAllowFlight() || p.isFlying()) s.flyOkAt = now;
             if (p.isSleeping()) s.sleepAt = now;
             if (p.isInsideVehicle()) s.vehicleAt = now;
+            speed(p, s, now);
             if (m == GameMode.SPECTATOR) s.spectateAt = now;
             if (m == GameMode.CREATIVE) s.creativeAt = now;
             if (p.isDead() || p.getHealth() <= 0 || p.getWorld().getEnvironment() == World.Environment.THE_END) s.deadAt = now;
@@ -133,6 +139,49 @@ final class Rules implements Listener {
             if (now % 4 == 0 || s.gliderAt == 0) if (hasGlider(p)) s.gliderAt = now;
             s.operator = p.isOp();
         }
+    }
+
+    /** Vehicle speed over 2 whole seconds (one move event can hold several ticks, so single events say nothing), twice in a row. */
+    private void speed(Player p, S s, long now) {
+        Entity v = p.getVehicle();
+        boolean boat = v instanceof Boat, horse = v instanceof AbstractHorse || v instanceof org.bukkit.entity.Pig;
+        if (!boat && !horse) {
+            s.rideAt = null;
+            s.rideTicks = s.rideStreak = 0;
+            return;
+        }
+        Location l = v.getLocation();
+        if (s.rideAt == null || !s.rideAt.getWorld().equals(l.getWorld()) || s.rideAt.distanceSquared(l) > 400) {
+            s.rideAt = l;
+            s.ridePath = s.rideTicks = 0;
+            return;
+        }
+        s.ridePath += Math.hypot(l.getX() - s.rideAt.getX(), l.getZ() - s.rideAt.getZ());
+        s.rideAt = l;
+        if (++s.rideTicks < 40) return;
+        double avg = s.ridePath / s.rideTicks;
+        s.ridePath = s.rideTicks = 0;
+        double max = horse ? g.cd("checks.vehicle.horse-max", 1.0) : now - s.iceAt < 6000 ? 3.8 : g.cd("checks.vehicle.boat-max", 0.5);
+        if (avg <= max) {
+            s.rideStreak = 0;
+            return;
+        }
+        PData d = g.data(p);
+        if (++s.rideStreak < 2 || d == null || g.skip(p, d, "vehicle")) return;
+        s.rideStreak = 1;
+        g.alerts.flag(d, "vehicle", v.getType().name().toLowerCase(Locale.ROOT) + " went " + f2(avg * 20) + " blocks/s for seconds (" + (horse ? "the fastest horse runs about 14.6" : max > 1 ? "ice allows about 73" : "water allows about 8") + ")", 1);
+    }
+
+    /** 3.0.0: the server itself refused the move into a block, again and again (phase, no clip). */
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onFail(io.papermc.paper.event.player.PlayerFailMoveEvent e) {
+        if (e.isAllowed()) return;
+        var why = e.getFailReason();
+        if (why != io.papermc.paper.event.player.PlayerFailMoveEvent.FailReason.MOVED_WRONGLY && why != io.papermc.paper.event.player.PlayerFailMoveEvent.FailReason.CLIPPED_INTO_BLOCK) return;
+        Player p = e.getPlayer();
+        PData d = g.data(p);
+        if (d == null || p.isInsideVehicle() || e.getFrom().distanceSquared(e.getTo()) < 0.25) return;
+        strike(d, s(d.id), "phase", "fail", g.ci("checks.phase.refused", 4), 10_000, "tried to move into or through blocks " + g.ci("checks.phase.refused", 4) + " times in 10 s (the server put them back)");
     }
 
     private static boolean hasGlider(Player p) {
@@ -229,6 +278,8 @@ final class Rules implements Listener {
                 s.looks[5][0] = f.getLocation().getYaw();
                 s.looks[5][1] = f.getLocation().getPitch();
             }
+            if (ticks && d.nativeClient && s.moves % 20 == 0)
+                strike(d, s, "spoof", "te", 2, 30_000, "stopped telling the server when its ticks end (every game since 1.21.2 does; hiding it dodges timer and packet checks)");
             if (ticks && s.tickEnds && s.moves > 1) {
                 s.extraMoves++;
                 if (s.extraMoves == 1) strike(d, s, "multimove", "", g.ci("checks.multimove.buffer", 3), 20_000,
@@ -264,7 +315,13 @@ final class Rules implements Listener {
             }
             if (s.slotChanges > 0) s.acted = true;
             if (ticks) late(e, d, s, attack ? "a hit" : "a use");
-            if (attack) s.hitTick = s.tickNo;
+            if (attack) {
+                s.hitTick = s.tickNo;
+                if (s.tickEnds && s.moves == 0) {
+                    s.hitNs = System.nanoTime();
+                    s.hitGap = (s.hitNs - s.tickNs) / 1e6;
+                }
+            }
             if (attack && ticks) {
                 if (s.attackTarget != Integer.MIN_VALUE && s.attackTarget != target) {
                     strike(d, s, "multiaura", "tick", 2, 30_000, "hit two different targets in one game tick, twice in 30 s (the crosshair can only be on one)");
@@ -325,8 +382,8 @@ final class Rules implements Listener {
             float out = angle(a, b), in = angle(l[4], c), left = angle(a, c);
             if (out < 20 || in < 20 || left > Math.max(2, out * 0.25)) continue;
             s.lookN = 0;
-            strike(d, s, "aimsnap", "back", g.ci("checks.aimsnap.back-buffer", 4), 30_000,
-                    String.format(Locale.ROOT, "turned %.0f° onto a target in one tick, hit, and turned back to the same look within %d ticks, 4 times in 30 s", out, back));
+            strike(d, s, "aimsnap", "back", g.ci("checks.aimsnap.back-buffer", 3), 30_000,
+                    String.format(Locale.ROOT, "turned %.0f° onto a target in one tick, hit, and turned back to the same look within %d ticks, 3 times in 30 s", out, back));
             return;
         }
     }
@@ -478,7 +535,22 @@ final class Rules implements Listener {
         // slow timer: the client's own ticks, evenly further apart than 50 ms (a slow PC is uneven, a timer isn't)
         long now = System.nanoTime();
         double gap = s.tickNs == 0 ? 0 : (now - s.tickNs) / 1e6;
+        if (s.hitNs != 0) {
+            // the game sends a hit right before that tick's movement; an aura that hits at the end of its tick sends it
+            // right after the last tick closed and then goes quiet for almost a whole tick
+            double before = (now - s.hitNs) / 1e6;
+            s.hitNs = 0;
+            if (gap > 25 && gap < 120) {
+                s.hitsSeen++;
+                if (s.hitGap < 6 && before > gap * 0.7) s.hitsEarly++;
+            }
+            if (s.hitsSeen >= 8) {
+                if (s.hitsEarly >= 7 && d.nativeClient) strike(d, s, "packetorder", "end", 1, 60_000, s.hitsEarly + " of " + s.hitsSeen + " hits were sent at the end of a tick instead of the start (the game always hits first, then moves; \"post\" auras do this)");
+                s.hitsSeen = s.hitsEarly = 0;
+            }
+        }
         s.tickNs = now;
+        clock(d, s, now, gap);
         if (gap <= 0 || gap > 400) {
             s.gapN = 0;
             return;
@@ -492,6 +564,21 @@ final class Rules implements Listener {
         if (p50 > g.cd("checks.slowtimer.min-gap-ms", 54) && p10 > 50.5 && p90 - p10 < p50 * g.cd("checks.slowtimer.evenness", 0.25) && !g.lagging())
             strike(d, s, "slowtimer", "", g.ci("checks.slowtimer.buffer", 2), 60_000,
                     String.format(Locale.ROOT, "ran the game evenly at %.1f ticks a second instead of 20 (slow timer)", 1000 / p50));
+    }
+
+    /**
+     * 3.0.0 timer: 1.21.2+ clients close every tick, moving or not. Add 50 ms for each and their clock may never get ahead
+     * of ours. A client that froze catches up in one burst, which only brings its clock back to now.
+     */
+    private void clock(PData d, S s, long now, double gap) {
+        if (gap > 90 || s.clock == 0) s.stallNs = now;
+        if (s.clock == 0) s.clock = now;
+        s.clock += 50_000_000L;
+        if (g.sight != null && now - s.stallNs > 1_500_000_000L) s.clock = Math.max(s.clock, g.sight.clockNs(d.id) - 120_000_000L); // ticks a slow client dropped can't be saved up
+        if (s.clock <= now + 25_000_000L) return;
+        s.clock -= 50_000_000L;
+        if (d.nativeClient && now - s.stallNs > 1_500_000_000L && !g.lagging())
+            strike(d, s, "timer", "clock", g.ci("checks.timer.exact-buffer", 10), 20_000, "ran their game faster than 20 ticks a second (10 ticks too many in 20 s)");
     }
 
     /** Keep-alive ping against the ping of our own per-tick pings: a ping spoof usually delays only one of them. */
@@ -573,8 +660,8 @@ final class Rules implements Listener {
         if (d == null || g.skip(p, d, "vehicle")) return;
         S s = s(d.id);
         long now = System.currentTimeMillis();
-        double dy = to.getY() - from.getY(), h = Math.hypot(to.getX() - from.getX(), to.getZ() - from.getZ());
-        if (h > 20 || Math.abs(dy) > 10 || now - d.vehicleAt < 1000 && d.vehicleAt > 0) return;
+        double dy = to.getY() - from.getY();
+        if (Math.hypot(to.getX() - from.getX(), to.getZ() - from.getZ()) > 20 || Math.abs(dy) > 10 || now - d.vehicleAt < 1000 && d.vehicleAt > 0) return;
         World w = to.getWorld();
         var box = v.getBoundingBox();
         boolean near = false, water = false;
@@ -600,14 +687,6 @@ final class Rules implements Listener {
                     g.alerts.flag(d, "vehicle", "boat stayed up in the air for " + s.boatAir + " ticks (" + f2(dy) + " up/down; boats fall)", 1);
                 }
             } else if (!air) s.boatRise = 0;
-            // water tops out at 0.4 blocks a tick and land at less; ice is the only thing that goes faster
-            double max = now - s.iceAt < 4000 ? 3.8 : g.cd("checks.vehicle.boat-max", 0.55);
-            if (h > max) {
-                if (++s.boatFast >= g.ci("checks.vehicle.ticks", 8)) {
-                    s.boatFast = 0;
-                    g.alerts.flag(d, "vehicle", "boat went " + f2(h * 20) + " blocks/s (" + (max > 1 ? "ice" : "water and land") + " allows " + f2(max * 20) + ")", 1);
-                }
-            } else s.boatFast = Math.max(0, s.boatFast - 1);
         } else if (v instanceof AbstractHorse || v instanceof org.bukkit.entity.Pig) {
             boolean air = !near && !water;
             s.horseAir = air ? s.horseAir + 1 : 0;
@@ -617,12 +696,6 @@ final class Rules implements Listener {
                     g.alerts.flag(d, "vehicle", v.getType().name().toLowerCase(Locale.ROOT) + " stayed up in the air for " + s.horseAir + " ticks", 1);
                 }
             } else if (!air) s.boatRise = 0;
-            if (h > g.cd("checks.vehicle.horse-max", 1.3)) {
-                if (++s.boatFast >= g.ci("checks.vehicle.ticks", 8)) {
-                    s.boatFast = 0;
-                    g.alerts.flag(d, "vehicle", v.getType().name().toLowerCase(Locale.ROOT) + " ran " + f2(h * 20) + " blocks/s (the fastest horse runs about 14.6)", 1);
-                }
-            } else s.boatFast = Math.max(0, s.boatFast - 1);
         }
     }
 

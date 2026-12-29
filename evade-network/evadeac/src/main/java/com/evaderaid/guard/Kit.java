@@ -92,7 +92,10 @@ final class Kit implements Listener {
                     && charged(d) // 3.0.0: only a charged hit slows a sprinter (real client, 1.9+ cooldown: fair players alerted)
                     && d.nativeClient // 1.4.1: 1.8 clients through ViaRewind kept ~99% (live Dec 16): other physics, not a cheat
                     && g.packetCheck(d, "keepsprint")) d.kKsArm = d.kLastH;
-            if (attack) d.ksResetTick = d.mTick;
+            if (attack) {
+                d.ksSince = d.mTick - d.ksResetTick;
+                d.ksResetTick = d.mTick;
+            }
         } else if (t == PacketType.Play.Client.HELD_ITEM_CHANGE) {
             d.ksResetTick = d.mTick;
         } else if (t == PacketType.Play.Client.CLICK_WINDOW || t == PacketType.Play.Client.CLOSE_WINDOW) {
@@ -160,6 +163,7 @@ final class Kit implements Listener {
         if (t == PacketType.Play.Client.ANIMATION) {
             if (new WrapperPlayClientAnimation(e).getHand() == com.github.retrooper.packetevents.protocol.player.InteractionHand.MAIN_HAND) {
                 d.mSwing = true;
+                if (!d.mAttack && !d.mUse) d.airSwings++;
                 if (!d.mAttack) d.ksResetTick = d.mTick; // a miss resets the hit cooldown too
                 d.mSwingLook = new double[]{d.lastX, d.lastY, d.lastZ, d.lastYaw, d.lastPitch};
             }

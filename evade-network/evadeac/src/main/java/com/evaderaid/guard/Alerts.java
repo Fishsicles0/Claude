@@ -216,7 +216,7 @@ final class Alerts {
      */
     static final java.util.Set<String> PROOF = java.util.Set.of("killaura", "superkb",
             "nuker", "noclose", "baitore", "placewhiledig", "badpackets", "noswing", "aimdup", "aimwrap",
-            "multimove", "slotswap", "crash", "packetorder", "clientscan");
+            "multimove", "slotswap", "crash", "clientscan");
 
     /** 1.5.0: how much one alerting check says "this is a cheat" on its own (0..1). Unlisted pattern checks count 0.35. */
     private static final java.util.Map<String, Double> WEIGHT = java.util.Map.ofEntries(
@@ -236,7 +236,7 @@ final class Alerts {
             java.util.Map.entry("aiaura", 0.6), java.util.Map.entry("aitrigger", 0.55), java.util.Map.entry("aiassist", 0.5),
             java.util.Map.entry("blockaim", 0.5), java.util.Map.entry("aimgrid", 0.55), java.util.Map.entry("hover", 0.45), java.util.Map.entry("aimtrack", 0.6),
             java.util.Map.entry("motion", 0.55), java.util.Map.entry("gravity", 0.55),
-            java.util.Map.entry("elytra", 0.55), java.util.Map.entry("spoof", 0.6), java.util.Map.entry("multibreak", 0.55), java.util.Map.entry("vehicle", 0.45),
+            java.util.Map.entry("elytra", 0.55), java.util.Map.entry("packetorder", 0.55), java.util.Map.entry("spoof", 0.6), java.util.Map.entry("multibreak", 0.55), java.util.Map.entry("vehicle", 0.45),
             java.util.Map.entry("airplace", 0.45), java.util.Map.entry("badface", 0.4), java.util.Map.entry("pingspoof", 0.3), java.util.Map.entry("slowtimer", 0.2), java.util.Map.entry("nojumpdelay", 0.5));
 
     static double weight(String check) {

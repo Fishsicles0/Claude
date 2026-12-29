@@ -156,7 +156,7 @@ checks:
   groundspoof:
     # the client says "on the ground" with nothing under it (NoFall)
     enabled: true
-    alert-vl: 5
+    alert-vl: 2
     decay: 2
   velocity:
     # took knockback and barely moved (anti-knockback / velocity cheats)
@@ -451,8 +451,8 @@ checks:
     # boat fly, boat speed, flying horses. Speeds in blocks a tick.
     enabled: true
     ticks: 8
-    boat-max: 0.55
-    horse-max: 1.3
+    boat-max: 0.5
+    horse-max: 1.0
     alert-vl: 1
     cancel: false
   airplace:

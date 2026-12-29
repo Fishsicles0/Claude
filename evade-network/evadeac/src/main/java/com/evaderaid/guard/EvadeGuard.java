@@ -733,6 +733,7 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
             for (String k : NEW_300) if (!l.contains(k)) l.add(k);
             c.set(list, l);
         }
+        if (c.getInt("checks.groundspoof.alert-vl", 5) == 5) c.set("checks.groundspoof.alert-vl", 2); // the exact rule needs no pile-up
         c.set("scan.action", "alert");
         c.set("config-rev", 13);
         getLogger().info("Config moved to 3.0.0: rule book, elytra flight, vehicles and the join scan are on, alert only.");

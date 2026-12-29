@@ -258,6 +258,7 @@ final class Ghost extends PacketListenerAbstract {
             lures.remove(p.getUniqueId());
             send(p, new WrapperPlayServerDestroyEntities(lu.eid));
             send(p, new WrapperPlayServerPlayerInfoRemove(lu.uuid));
+            unteam(p, lu);
             g.alerts.debug(d, "&8lure taken away: a real player came into its line");
             return;
         }
@@ -270,6 +271,7 @@ final class Ghost extends PacketListenerAbstract {
         if (p.isOnline()) {
             send(p, new WrapperPlayServerDestroyEntities(lu.eid));
             send(p, new WrapperPlayServerPlayerInfoRemove(lu.uuid));
+            unteam(p, lu);
         }
         g.deep.lureResult(p, d, lu.startAngle, lu.minAngle, lu.towardTicks, lu.ticks, false);
     }
@@ -286,10 +288,21 @@ final class Ghost extends PacketListenerAbstract {
         gh.x = at.x;
         gh.y = at.y;
         gh.z = at.z;
+        // 3.0.0: players push each other on their own screen, and this fake one pushed fair fighters around a little (found
+        // with real clients). A team with collisions off stops that; it exists on this one player's screen only.
+        send(p, new com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerTeams(gh.name, com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerTeams.TeamMode.CREATE,
+                new com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerTeams.ScoreBoardTeamInfo(net.kyori.adventure.text.Component.text(gh.name), net.kyori.adventure.text.Component.empty(), net.kyori.adventure.text.Component.empty(),
+                        com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerTeams.NameTagVisibility.NEVER, com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerTeams.CollisionRule.NEVER,
+                        net.kyori.adventure.text.format.NamedTextColor.WHITE, com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerTeams.OptionData.NONE), gh.name));
         send(p, new WrapperPlayServerSpawnEntity(eid, Optional.of(gh.uuid), EntityTypes.PLAYER, at, 0f, p.getLocation().getYaw(), p.getLocation().getYaw(), 0, Optional.empty()));
         if (c().getBoolean("invisible", true))
             send(p, new WrapperPlayServerEntityMetadata(eid, List.of(new EntityData<>(0, EntityDataTypes.BYTE, (byte) 0x20))));
         return gh;
+    }
+
+    private void unteam(Player p, G gh) {
+        send(p, new com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerTeams(gh.name, com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerTeams.TeamMode.REMOVE,
+                (com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerTeams.ScoreBoardTeamInfo) null));
     }
 
     void stop(Player p) {
@@ -299,6 +312,7 @@ final class Ghost extends PacketListenerAbstract {
         if (!p.isOnline()) return;
         send(p, new WrapperPlayServerDestroyEntities(gh.eid));
         send(p, new WrapperPlayServerPlayerInfoRemove(gh.uuid));
+            unteam(p, gh);
     }
 
     void forget(UUID u) {

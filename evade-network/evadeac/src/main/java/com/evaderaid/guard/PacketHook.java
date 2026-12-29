@@ -193,7 +193,9 @@ final class PacketHook extends PacketListenerAbstract {
         var v = w.getVelocity();
         int pid = nextPingId();
         if (d.kbPings.size() > 20) d.kbPings.clear(); // never answered (lag); start over
-        d.kbPings.put(pid, new double[]{v.x, v.y, v.z});
+        double[] kv = {v.x, v.y, v.z};
+        d.kbPings.put(pid, kv);
+        if (g.motion != null) g.motion.knockbackSent(d, kv);
         var user = e.getUser();
         e.getTasksAfterSend().add(() -> user.sendPacketSilently(new WrapperPlayServerPing(pid)));
     }

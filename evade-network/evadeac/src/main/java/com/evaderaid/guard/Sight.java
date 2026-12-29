@@ -55,6 +55,15 @@ final class Sight {
         return v == null || System.currentTimeMillis() - v.rttAt > 5000 ? -1 : v.rtt;
     }
 
+    boolean isPlayer(int entity) {
+        return playerIds.containsKey(entity);
+    }
+
+    long clockNs(UUID id) {
+        V v = views.get(id);
+        return v == null ? 0 : v.clock;
+    }
+
     void stop() {
         if (task != null) task.cancel();
         views.clear();
@@ -96,6 +105,7 @@ final class Sight {
         final Set<Integer> myPings = ConcurrentHashMap.newKeySet();
         final Map<Integer, Long> pingAt = new ConcurrentHashMap<>(); // 3.0.0: when each of our pings left
         volatile double rtt = -1;
+        volatile long clock; // when we sent the newest ping they answered: their game can't be further behind than that
         volatile long rttAt;
         int idle;
         volatile boolean dirty;
@@ -106,6 +116,14 @@ final class Sight {
         float yaw, pitch, pyaw, ppitch;
         boolean hasRot;
         // pending exact hitbox judgement: target id, set at the attack, judged on the next rotation
+        double[] start; // own position when this tick began
+        boolean onIt, hitNow;
+        long onSince;
+        final int[] react = new int[12]; // ticks from "could hit" to "hit"
+        int reactN, early, swingsAtStart;
+        long reactAt;
+        int exTarget = -1; // 3.0.0 exact hit test
+        double[] exEye, exBox, exNext, exPrev;
         int hbTarget = -1;
         double[][] hbBoxes;
         double[][] hbEyes;
@@ -130,6 +148,7 @@ final class Sight {
         final ArrayDeque<Long> trackViol = new ArrayDeque<>();
         final ArrayDeque<Long> reachViol = new ArrayDeque<>();
         final ArrayDeque<Long> hbViol = new ArrayDeque<>();
+        final ArrayDeque<Long> exMiss = new ArrayDeque<>(), exReach = new ArrayDeque<>();
         double lastScore;
     }
 
@@ -272,6 +291,7 @@ final class Sight {
         if (v == null || !v.myPings.remove(pid)) return false;
         Long at = v.pingAt.remove(pid);
         if (at != null) {
+            v.clock = at;
             double ms = (System.nanoTime() - at) / 1e6;
             v.rtt = v.rtt < 0 || System.currentTimeMillis() - v.rttAt > 10_000 ? ms : v.rtt * 0.9 + ms * 0.1;
             v.rttAt = System.currentTimeMillis();
@@ -314,6 +334,9 @@ final class Sight {
         if (v == null) return;
         synchronized (v) {
             v.ticks++;
+            judgeExact(d, v);
+            trigger(d, v);
+            v.start = v.hasPos ? new double[]{v.px, v.py, v.pz} : null;
             for (E en : v.ents.values()) {
                 if (!en.confirmedOnce) continue;
                 if (en.steps > 0) {
@@ -432,6 +455,15 @@ final class Sight {
             v.fightTarget = target;
             v.fightUntil = System.currentTimeMillis() + 3000;
             v.lastHitTick = v.ticks;
+            v.hitNow = true;
+            // 3.0.0: the tick's own look, eye and enemy box are all known when this tick closes
+            if (d.nativeClient && d.mTick > 0 && !loose && !legacy && en.histN > 0) {
+                v.exTarget = target;
+                v.exEye = new double[]{v.px, v.py, v.pz};
+                v.exBox = en.hist[0].clone();
+                v.exNext = en.steps > 0 ? new double[]{en.rx + (en.tx - en.rx) / en.steps, en.ry + (en.ty - en.ry) / en.steps, en.rz + (en.tz - en.rz) / en.steps} : v.exBox;
+                v.exPrev = en.histN > 1 ? en.hist[1].clone() : v.exBox;
+            }
             // exact hitbox: judged when the look for this tick arrives
             v.hbTarget = target;
             v.hbBoxes = bs.toArray(new double[0][]);
@@ -446,6 +478,103 @@ final class Sight {
             d.sightLoose = loose;
             d.sightAt = System.currentTimeMillis();
         }
+    }
+
+    private static final double[] GROW = {0, 0.005, 0.01, 0.02, 0.04, 0.07, 0.1, 0.15, 0.2, 0.3, 0.4, 0.6, 1};
+
+    /**
+     * 3.0.0: a 1.21.2+ client picks its target at the start of a tick, with the eye where it last said it was, the look it
+     * sends later in that tick, and the enemy exactly where three ticks of smoothing put it. So nothing has to be guessed:
+     * how far outside the enemy's box did the look pass, and how far away was the box along it?
+     */
+    private void judgeExact(PData d, V v) {
+        int target = v.exTarget;
+        if (target < 0) return;
+        v.exTarget = -1;
+        if (!v.hasRot || d.unstable(System.currentTimeMillis(), 3000)) return;
+        double yaw = Math.toRadians(v.yaw), pitch = Math.toRadians(v.pitch);
+        double dx = -Math.sin(yaw) * Math.cos(pitch), dy = -Math.sin(pitch), dz = Math.cos(yaw) * Math.cos(pitch);
+        double[] hs = d.swimLow ? new double[]{1.62, 1.27, 0.4} : new double[]{1.62, 1.27};
+        double miss = 9, reach = 9;
+        for (int k = 0; k < GROW.length && miss > 8; k++)
+            for (double h : hs) for (double[] c : new double[][]{v.exBox, v.exNext, v.exPrev}) {
+                double[] b = {c[0] - W, c[1], c[2] - W, c[0] + W, c[1] + H, c[2] + W};
+                double t = ray(new double[]{v.exEye[0], v.exEye[1] + h, v.exEye[2]}, dx, dy, dz, b, GROW[k], 8);
+                if (t < 0) continue;
+                miss = GROW[k];
+                reach = Math.min(reach, t);
+            }
+        if (g.cb("checks.hitbox.exact-debug", false))
+            g.getLogger().info(String.format(Locale.ROOT, "[exact] %s miss %.3f reach %.3f ping %d", d.name, miss, reach, d.ping));
+        long now = System.currentTimeMillis();
+        if (miss > g.cd("checks.hitbox.exact-miss", 0.04) && g.packetCheck(d, "hitbox")) {
+            v.exMiss.addLast(now);
+            while (!v.exMiss.isEmpty() && now - v.exMiss.peekFirst() > 30_000) v.exMiss.pollFirst();
+            if (v.exMiss.size() >= g.ci("checks.hitbox.exact-tick-buffer", 3)) {
+                int n = v.exMiss.size();
+                v.exMiss.clear();
+                flag(d, "hitbox", String.format(Locale.ROOT, "%d hits in 30 s where their crosshair passed %s the enemy, on their own screen in that very tick", n,
+                        miss > 8 ? "nowhere near" : String.format(Locale.ROOT, "%.2f blocks beside", miss)), false);
+            }
+        } else if (miss < 8 && reach > (d.reachRange > 0 ? d.reachRange : 3.0) + g.cd("checks.reach.exact-tick-tolerance", 0.02) && g.packetCheck(d, "reach")) {
+            v.exReach.addLast(now);
+            while (!v.exReach.isEmpty() && now - v.exReach.peekFirst() > 30_000) v.exReach.pollFirst();
+            if (v.exReach.size() >= g.ci("checks.reach.exact-tick-buffer", 3)) {
+                int n = v.exReach.size();
+                v.exReach.clear();
+                flag(d, "reach", String.format(Locale.ROOT, "%d hits in 30 s from past 3 blocks, the last from %.2f, along their look in that very tick", n, reach), false);
+            }
+        }
+    }
+
+    /**
+     * 3.0.0 trigger bot, exact version: every tick we know whether the crosshair was on the enemy on their own screen and
+     * whether the hit cooldown was ready. A trigger bot hits in the very first tick both are true, every time, and never
+     * swings at nothing. People react 3+ ticks later, or guess early, or spam and miss.
+     */
+    private void trigger(PData d, V v) {
+        boolean hit = v.hitNow;
+        v.hitNow = false;
+        if (!d.nativeClient || d.mTick <= 0 || v.start == null || !v.hasRot || v.fightTarget < 0) return;
+        E en = v.ents.get(v.fightTarget);
+        long now = System.currentTimeMillis();
+        if (en == null || en.histN < 1 || now > v.fightUntil + 7000) {
+            v.onIt = false;
+            v.reactN = 0;
+            return;
+        }
+        double yaw = Math.toRadians(v.yaw), pitch = Math.toRadians(v.pitch);
+        double dx = -Math.sin(yaw) * Math.cos(pitch), dy = -Math.sin(pitch), dz = Math.cos(yaw) * Math.cos(pitch);
+        double[] c = en.hist[0], b = {c[0] - W, c[1], c[2] - W, c[0] + W, c[1] + H, c[2] + W};
+        double t = ray(new double[]{v.start[0], v.start[1] + 1.62, v.start[2]}, dx, dy, dz, b, 0, d.reachRange > 0 ? d.reachRange : 3.0);
+        boolean on = t >= 0;
+        if (on && !v.onIt) v.onSince = v.ticks;
+        v.onIt = on;
+        if (!hit || !on) return;
+        int need = (int) Math.ceil(20 / Math.max(0.1, d.attackSpeed) - 0.5);
+        int sinceOn = (int) Math.min(99, v.ticks - v.onSince), sinceReady = d.ksSince - need;
+        if (need <= 2 && sinceOn > 3) return; // no hit cooldown on this server: only the first hit after the crosshair arrives says something
+        if (v.reactN == 0) {
+            v.reactAt = now;
+            v.early = 0;
+            v.swingsAtStart = d.airSwings;
+        }
+        if (need > 2 && sinceReady < 0) v.early++;
+        else v.react[v.reactN++] = need <= 2 ? sinceOn : Math.min(sinceOn, sinceReady);
+        if (g.cb("checks.triggerbot.exact-debug", false)) g.getLogger().info("[trigger] " + d.name + " on " + sinceOn + " ready " + sinceReady + " early " + v.early + " air " + (d.airSwings - v.swingsAtStart));
+        if (v.early > 3) {
+            v.reactN = 0;
+            return;
+        }
+        if (v.reactN < v.react.length) return;
+        v.reactN = 0;
+        int quick = 0;
+        for (int r : v.react) if (r <= 1) quick++;
+        int air = d.airSwings - v.swingsAtStart;
+        if (quick < 11 || v.early > 1 || air > 1 || now - v.reactAt > 120_000 || !g.packetCheck(d, "triggerbot")) return;
+        if (d.buffer("triggerx", now) < g.ci("checks.triggerbot.exact-buffer", 2)) return;
+        d.resetBuffer("triggerx");
+        flag(d, "triggerbot", quick + " of " + v.react.length + " hits came in the very first moment a hit was possible (crosshair on them and hit cooldown ready), twice in a row, with " + (air == 0 ? "no" : "1") + " missed swing (people need 3+ ticks or guess early)", false);
     }
 
     private double limitFor(PData d, boolean legacy, boolean loose) {

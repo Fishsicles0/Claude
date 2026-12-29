@@ -71,7 +71,7 @@ final class Motion {
 
     // --------------------------------------------------------------- events from the network thread
     static final int FLY = 0, INPUT = 1, SPRINT_ON = 2, SPRINT_OFF = 3, SNEAK_ON = 4, SNEAK_OFF = 5, KB = 6, TP_SENT = 7,
-            TP_CONFIRM = 8, ATTACK = 9, TICK_END = 10, USE = 11, RELEASE = 12, BLAST = 13, SLOT = 14, ELYTRA = 15;
+            TP_CONFIRM = 8, ATTACK = 9, TICK_END = 10, USE = 11, RELEASE = 12, BLAST = 13, SLOT = 14, ELYTRA = 15, KB_SENT = 16;
 
     record Ev(int type, double x, double y, double z, float yaw, float pitch, int bits) {
     }
@@ -95,6 +95,7 @@ final class Motion {
         int sprintChangedAgo = 99, sneakChangedAgo = 99;
         boolean attacked, using;
         int useAgo = 999, releaseAgo = 99, slotAgo = 99;
+        final java.util.ArrayDeque<double[]> pending = new java.util.ArrayDeque<>(); // sent, not answered yet
         double[] kb; // confirmed knockback, used by the next movement
         int kbAgo = 99;
         int skipTicks = 40; // ticks to sit out (join, teleport, explosion, effect change...)
@@ -111,9 +112,13 @@ final class Motion {
         boolean prevOk, lastWall = true, lastVert = true, lastVertSaved;
         // 3.0.0
         int wet; // 0 dry, 1 in still water, -1 can't say (flowing water, lava, bubbles), at the start of the last move
+        double fast; // how quickly they moved lately
         boolean wallHit; // the last move ran into a wall
         int push; // living things close enough to push them this tick
-        int glideTicks;
+        boolean fullHit, slowSure;
+        boolean posSeen, flySeen, nextGround;
+        int kept;
+        int glideTicks, climbBad, fakeGround;
         double eBuf;
         long tick, jumpTick = -100;
         boolean jumpHeld; // the jump key has been down since that jump
@@ -189,10 +194,11 @@ final class Motion {
         } else if (t == PacketType.Play.Client.CLIENT_TICK_END) {
             s.q.add(new Ev(TICK_END, 0, 0, 0, 0, 0, 0));
         } else if (t == PacketType.Play.Client.ATTACK) {
-            s.q.add(new Ev(ATTACK, 0, 0, 0, 0, 0, 0));
+            s.q.add(new Ev(ATTACK, 0, 0, 0, 0, 0, full(d, new com.github.retrooper.packetevents.wrapper.play.client.WrapperPlayClientAttack(e).getEntityId())));
         } else if (t == PacketType.Play.Client.INTERACT_ENTITY) {
-            if (new WrapperPlayClientInteractEntity(e).getAction() == WrapperPlayClientInteractEntity.InteractAction.ATTACK)
-                s.q.add(new Ev(ATTACK, 0, 0, 0, 0, 0, 0));
+            var w = new WrapperPlayClientInteractEntity(e);
+            if (w.getAction() == WrapperPlayClientInteractEntity.InteractAction.ATTACK)
+                s.q.add(new Ev(ATTACK, 0, 0, 0, 0, 0, full(d, w.getEntityId())));
             else s.q.add(new Ev(USE, 0, 0, 0, 0, 0, 0));
         } else if (t == PacketType.Play.Client.USE_ITEM || t == PacketType.Play.Client.PLAYER_BLOCK_PLACEMENT) {
             s.q.add(new Ev(USE, 0, 0, 0, 0, 0, 0));
@@ -204,6 +210,11 @@ final class Motion {
         } else if (t == PacketType.Play.Client.HELD_ITEM_CHANGE) {
             s.q.add(new Ev(SLOT, 0, 0, 0, 0, 0, 0));
         }
+    }
+
+    /** 1 when this hit is surely fully charged and lands on a player: a sprinter is always slowed to 60% by it. */
+    private int full(PData d, int target) {
+        return d.nativeClient && g.sight != null && g.sight.isPlayer(target) && (d.mTick - d.ksResetTick - 1) * d.attackSpeed / 20.0 > 0.95 ? 1 : 0;
     }
 
     /** Network thread: packets the server sends them that change how they move. */
@@ -293,6 +304,12 @@ final class Motion {
         state(d.id).q.add(new Ev(KB, v[0], v[1], v[2], 0, 0, 0));
     }
 
+    /** Network thread: a knockback left. The client may move with it a tick before its answer to our ping arrives. */
+    void knockbackSent(PData d, double[] v) {
+        if (!enabled()) return;
+        state(d.id).q.add(new Ev(KB_SENT, v[0], v[1], v[2], 0, 0, 0));
+    }
+
     boolean enabled() {
         return g.cb("checks.motion.enabled", true) || g.cb("checks.gravity.enabled", true);
     }
@@ -344,7 +361,15 @@ final class Motion {
                 if (on != s.sneak) s.sneakChangedAgo = 0;
                 s.sneak = on;
             }
+            case KB_SENT -> {
+                s.pending.addLast(new double[]{e.x(), e.y(), e.z()});
+                if (s.pending.size() > 10) s.pending.pollFirst();
+            }
             case KB -> {
+                while (!s.pending.isEmpty()) { // everything up to this one is done
+                    double[] v = s.pending.pollFirst();
+                    if (v[0] == e.x() && v[1] == e.y() && v[2] == e.z()) break;
+                }
                 s.kb = new double[]{e.x(), e.y(), e.z()};
                 s.kbAgo = 0;
             }
@@ -357,7 +382,10 @@ final class Motion {
                 s.has = false;
                 reset(s, 3, "teleport");
             }
-            case ATTACK -> s.attacked = true;
+            case ATTACK -> {
+                s.attacked = true;
+                s.fullHit |= e.bits() == 1;
+            }
             case USE -> s.useAgo = 0;
             case RELEASE, SLOT -> {
                 s.releaseAgo = 0;
@@ -366,6 +394,8 @@ final class Motion {
             case BLAST -> reset(s, 20, "knockback/effect from the server");
             case ELYTRA -> reset(s, 40, "elytra");
             case TICK_END -> {
+                if (s.kind == 0 && !s.posSeen) still(p, s);
+                s.posSeen = s.flySeen = false;
                 s.ticksSincePos++;
                 s.tick++;
             }
@@ -375,10 +405,7 @@ final class Motion {
         }
     }
 
-    private void fly(Player p, PData d, S s, Ev e) {
-        boolean hasPos = (e.bits() & 1) != 0, ground = (e.bits() & 4) != 0, hColl = (e.bits() & 8) != 0;
-        float yaw = (e.bits() & 2) != 0 ? e.yaw() : s.yaw, pitch = (e.bits() & 2) != 0 ? e.pitch() : s.pitch;
-        // age the per-tick timers (one movement packet = one client tick for 1.8 / moving clients)
+    private static void age(S s) {
         s.keysChangedAgo++;
         s.sprintChangedAgo++;
         s.sneakChangedAgo++;
@@ -386,10 +413,48 @@ final class Motion {
         s.releaseAgo++;
         s.slotAgo++;
         s.kbAgo++;
+    }
+
+    /** 3.0.0: a 1.21.2+ tick without a position is a tick without a move, so the first step (or blink) after standing still is judged too. */
+    private static void still(Player p, S s) {
+        if (!s.flySeen) age(s);
+        s.attacked = s.fullHit = false;
+        if (!s.has || s.tpPending) return;
+        if (p.isInsideVehicle()) {
+            s.prevOk = s.hasDelta = false;
+            return;
+        }
+        s.prevX = s.x;
+        s.prevY = s.y;
+        s.prevZ = s.z;
+        s.dx = s.dy = s.dz = 0;
+        s.hasDelta = true;
+        s.prevGround = s.ground;
+        if (s.flySeen) s.ground = s.nextGround;
+        s.lastWall = s.lastVert = true;
+        s.ticksSincePos = 0;
+        if (s.skipTicks > 0) s.skipTicks--;
+        s.fast *= 0.85;
+    }
+
+    private void fly(Player p, PData d, S s, Ev e) {
+        boolean hasPos = (e.bits() & 1) != 0, ground = (e.bits() & 4) != 0, hColl = (e.bits() & 8) != 0;
+        float yaw = (e.bits() & 2) != 0 ? e.yaw() : s.yaw, pitch = (e.bits() & 2) != 0 ? e.pitch() : s.pitch;
+        // age the per-tick timers (one movement packet = one client tick for 1.8 / moving clients)
+        age(s);
+        s.flySeen = true;
         boolean attacked = s.attacked;
         s.attacked = false;
+        s.slowSure = s.fullHit;
+        s.fullHit = false;
         double[] kb = s.kbAgo == 1 ? s.kb : null;
         if (!hasPos) {
+            if (s.kind == 0) { // 1.21.2+: no position means they didn't move, the tick's end fills that in
+                s.yaw = yaw;
+                s.pitch = pitch;
+                s.nextGround = ground;
+                return;
+            }
             // no position: this tick's movement is unknown (a standing-still tick, or older clients under 0.03)
             s.flyNoPos = true;
             s.yaw = yaw;
@@ -399,6 +464,7 @@ final class Motion {
             s.hasDelta = false;
             return;
         }
+        s.posSeen = true;
         long ns = System.nanoTime();
         long gapMs = s.lastPosNs == 0 ? 999 : (ns - s.lastPosNs) / 1_000_000L;
         s.lastPosNs = ns;
@@ -414,7 +480,16 @@ final class Motion {
         }
         if (chain && s.hasDelta && kb == null) elytra(p, d, s, ndx, ndy, ndz, yaw, pitch);
         else s.glideTicks = 0;
-        if (chain) jumpDelay(p, d, s, ndy);
+        if (chain) jumpDelay(p, d, s, ndy, ground);
+        if (chain && ground && ndy < -0.1 && s.skipTicks <= 0 && !p.isInsideVehicle() && !g.skip(p, d, "groundspoof")
+                && !collides(p.getWorld(), Checks.boxAt(new Location(p.getWorld(), e.x(), e.y(), e.z()), p).shift(0, -0.1, 0).expand(0.05, 0, 0.05))) {
+            // 3.0.0: falling and "standing" at once, with nothing under the feet
+            if (++s.fakeGround >= g.ci("checks.groundspoof.falling-ticks", 4)) {
+                s.fakeGround = 0;
+                g.alerts.flag(d, "groundspoof", "said it was standing on the ground for " + g.ci("checks.groundspoof.falling-ticks", 4) + " ticks while falling through open air (no fall damage hack)", 1);
+            }
+        } else if (ndy < -0.1 || ground) s.fakeGround = 0;
+        if (chain && s.hasDelta && kb == null && s.pending.isEmpty() && s.kbAgo > 3) climb(p, d, s, ndy);
         int wet = s.has ? water(p.getWorld(), s.x, s.y, s.z, p.getHeight()) : -1;
         String why = s.has ? unsure(p, d, s, ndx, ndy, ndz, wet) : "start";
         boolean normal = why == null;
@@ -436,6 +511,7 @@ final class Motion {
         if (s.skipTicks > 0) s.skipTicks--;
         // move the window on
         s.wallHit = hColl;
+        s.fast = Math.max(Math.min(1, Math.hypot(ndx, ndz)), s.fast * 0.85);
         s.prevX = s.x;
         s.prevY = s.y;
         s.prevZ = s.z;
@@ -479,16 +555,33 @@ final class Motion {
         } else s.invTicks = 0;
     }
 
+    /** 3.0.0 ladders and vines: whatever the keys, the next tick rises at most 0.1176, or what is left of a jump. */
+    private void climb(Player p, PData d, S s, double dy) {
+        if (s.skipTicks > 0 || dy <= 0.12 || s.kind > 1 || p.isInsideVehicle() || p.isFlying() || p.isGliding() || g.skip(p, d, "fastladder")) return;
+        World w = p.getWorld();
+        Block feet = w.getBlockAt((int) Math.floor(s.x), (int) Math.floor(s.y), (int) Math.floor(s.z));
+        if (!Tag.CLIMBABLE.isTagged(feet.getType()) || p.isInWater() || p.isInLava()) return;
+        if (p.hasPotionEffect(PotionEffectType.LEVITATION)) return;
+        double most = Math.max((0.2 - 0.08) * 0.98, (s.dy - attr(p, Attribute.GRAVITY, 0.08)) * 0.98);
+        if (s.ground || s.prevGround) {
+            PotionEffect jb = p.getPotionEffect(PotionEffectType.JUMP_BOOST);
+            most = Math.max(most, Math.max(attr(p, Attribute.STEP_HEIGHT, 0.6), attr(p, Attribute.JUMP_STRENGTH, 0.42) + (jb == null ? 0 : 0.1 * (jb.getAmplifier() + 1))));
+        }
+        if (dy <= most + 0.004) return;
+        s.climbBad += 1;
+        if (s.climbBad < 6) return;
+        s.climbBad = 0;
+        g.alerts.flag(d, "fastladder", String.format(Locale.ROOT, "climbed %.2f blocks a tick where a ladder or vine gives %.2f", dy, most), 1);
+    }
+
     /**
      * 3.0.0 no jump delay: with the jump key held, the game waits 10 ticks between jumps (LivingEntity.jumpingCooldown).
      * Two full jumps closer together with the key down the whole time can't happen. Letting go resets the wait.
      */
-    private void jumpDelay(Player p, PData d, S s, double dy) {
+    private void jumpDelay(Player p, PData d, S s, double dy, boolean groundNow) {
         if (s.kind != 0 || s.keys < 0 || !s.ground || (s.keys & 16) == 0) return;
-        double jump = attr(p, Attribute.JUMP_STRENGTH, 0.42);
-        PotionEffect jb = p.getPotionEffect(PotionEffectType.JUMP_BOOST);
-        if (jb != null) jump += 0.1 * (jb.getAmplifier() + 1);
-        if (Math.abs(dy - jump) > 1e-3) return;
+        // leaving the ground upwards is a jump, also when a low ceiling cuts it short (that's where skipping the wait pays off)
+        if (groundNow || dy < 0.05 || p.isInWater() || s.kbAgo < 3 || !s.pending.isEmpty()) return;
         long since = s.tick - s.jumpTick;
         boolean held = s.jumpHeld;
         s.jumpTick = s.tick;
@@ -604,7 +697,7 @@ final class Motion {
             carry.add(new double[]{s.dx * fr * 0.91F, (s.dy - grav) * 0.9800000190734863, s.dz * fr * 0.91F});
             if (s.ground) carry.add(new double[]{s.dx * fr * 0.91F, -grav * 0.9800000190734863, s.dz * fr * 0.91F});
         }
-        if (kb != null) carry.add(kb);
+        for (double[] k : kbs(s, kb)) if (k != null) carry.add(k);
         double fr1 = s.ground ? friction(w, s.x, s.y, s.z, s.kind == 3) : 1.0;
         if (Double.isNaN(fr1)) return;
         boolean known = s.kind == 0 && s.keys >= 0;
@@ -745,11 +838,11 @@ final class Motion {
         double[] atk = attacked ? new double[]{1.0, 0.6} : new double[]{1.0};
         double[] zeroT = legacy ? new double[]{0.005, 0.003} : Math.abs(s.dx) < 0.01 || Math.abs(s.dz) < 0.01 ? new double[]{0.003, -0.003} : new double[]{0.003};
 
-        double bestH = Double.MAX_VALUE, bestV = Double.MAX_VALUE;
+        double bestH = Double.MAX_VALUE, bestV = Double.MAX_VALUE, bestSlow = Double.MAX_VALUE;
         double bpx = 0, bpz = 0, bpy = 0, maxAX = 0, maxAZ = 0, minVY = Double.MAX_VALUE, maxVY = -Double.MAX_VALUE;
         for (double cvx : cvxs) for (double cvz : cvzs) for (double cvy : cvys)
-        for (double kbOn : kb != null ? new double[]{0, 1} : new double[]{0}) {
-            double vx0 = kbOn > 0 ? kb[0] : cvx, vy00 = kbOn > 0 ? kb[1] : cvy, vz0 = kbOn > 0 ? kb[2] : cvz;
+        for (double[] kv : kbs(s, kb)) {
+            double vx0 = kv != null ? kv[0] : cvx, vy00 = kv != null ? kv[1] : cvy, vz0 = kv != null ? kv[2] : cvz;
             for (double zt : zeroT) {
                 // newer clients stop a player only when both sides together are under 0.003 (zt < 0), older ones each side alone
                 boolean both = zt < 0 && vx0 * vx0 + vz0 * vz0 < 9.0E-6;
@@ -779,6 +872,7 @@ final class Motion {
                                     double eh = Math.hypot(odx - px, odz - pz);
                                     double ev = Math.abs(ody - vy);
                                     if (eh < bestH) { bestH = eh; bpx = px; bpz = pz; }
+                                    if (a < 1) bestSlow = Math.min(bestSlow, eh);
                                     maxAX = Math.max(maxAX, Math.abs(px));
                                     maxAZ = Math.max(maxAZ, Math.abs(pz));
                                     if (ev < bestV) { bestV = ev; bpy = vy; }
@@ -831,6 +925,16 @@ final class Motion {
             vErr = Math.min(vErr, 0);
         }
         s.judged++;
+        // 3.0.0 keep sprint, exact: the tick fits the maths only if the hit did not slow them, and it had to
+        if (attacked && s.slowSure && s.sprint && s.sprintChangedAgo > 3 + d.pingMax / 50 && kb == null && s.pending.isEmpty() && s.push == 0
+                && !wallNear && bestH <= H_TOL && Math.hypot(s.dx, s.dz) > 0.1 && !g.skip(p, d, "keepsprint")) {
+            if (bestSlow > 0.02) {
+                if (++s.kept >= g.ci("checks.keepsprint.exact-buffer", 3)) {
+                    s.kept = 0;
+                    g.alerts.flag(d, "keepsprint", "kept full speed through fully charged sprint hits, " + g.ci("checks.keepsprint.exact-buffer", 3) + " times (the game slows the hitter to 60%)", 1);
+                }
+            } else s.kept = Math.max(0, s.kept - 1);
+        }
         boolean hOn = !g.skip(p, d, "motion"), vOn = !g.skip(p, d, "gravity");
         if (hOn) score(p, d, s, true, hErr, odx, odz, bpx, bpz, keysKnown);
         if (vOn) score(p, d, s, false, vErr, ody, 0, bpy, 0, keysKnown);
@@ -838,6 +942,15 @@ final class Motion {
             g.getLogger().info(String.format(Locale.ROOT, "[motion] %s h %.5f v %.5f | obs %.4f %.4f %.4f pred %.4f %.4f %.4f | last %.4f %.4f %.4f | at %.2f %.3f %.2f fr %.3f/%.3f | g %b>%b>%b wall %b(%b) vert %b(%b) step %b keys %d/%d spr %b(%d) kb %b atk %b use %d",
                     d.name, hErr, vErr, odx, ody, odz, bpx, bpy, bpz, s.dx, s.dy, s.dz, s.x, s.y, s.z, fr0, fr1, s.prevGround, s.ground, ground, wallNear, hColl, vertNear, s.lastVertSaved, step,
                     s.keys, s.prevKeys, s.sprint, s.sprintChangedAgo, kb != null, attacked, s.useAgo));
+    }
+
+    /** null = no knockback this tick, then the confirmed one, then the ones that may just have arrived. */
+    private static List<double[]> kbs(S s, double[] kb) {
+        List<double[]> l = new ArrayList<>(3);
+        l.add(null);
+        if (kb != null) l.add(kb);
+        l.addAll(s.pending);
+        return l;
     }
 
     private void score(Player p, PData d, S s, boolean horiz, double err, double o1, double o2, double p1, double p2, boolean exact) {
@@ -910,12 +1023,12 @@ final class Motion {
         if (b != null) return b;
         s.push = 0;
         // players push only when the boxes touch, on the pusher's or the pushed one's screen: look as far as the other one can have moved in that time
-        int late = 3 + (int) (d.pingMax / 50);
+        int late = 4 + (int) (d.pingMax / 50);
         for (Entity en : w.getNearbyEntities(area.clone().expand(2.5, 0.8, 2.5), x -> x != p)) {
             double far = 0;
             if (en instanceof Player o) {
                 S os = all.get(o.getUniqueId());
-                far = os == null ? 0.5 : Math.min(2.5, Math.max(Math.hypot(os.dx, os.dz), 0.05) * late);
+                far = os == null ? 0.5 : Math.min(2.5, 0.2 + os.fast * late);
             }
             if (!en.getBoundingBox().expand(far).overlaps(area)) continue;
             if (en instanceof org.bukkit.entity.Item || en instanceof org.bukkit.entity.ExperienceOrb || en instanceof org.bukkit.entity.Projectile
