@@ -60,6 +60,15 @@ Every check has its own `cancel:` switch and all of them ship as `false`. Watch 
 Real Minecraft 1.21.11 clients, driven by a small test mod that presses the normal keys and moves the mouse, joined a real Paper server and ran every cheat in the list below. The same list ran against Grim 2.3.75. The test list and scripts are in `johns-tests/realclient-3.0.0/`. The test mod itself is not published, because it contains working cheats.
 
 <!-- RESULTS -->
+EvadeAC gave an alert in **123 of 124** cheat tests, Grim in **106 of 124**. Fair play: EvadeAC stayed quiet in 32 of 32 tests, Grim in 30 of the 31 it ran.
+
+- EvadeAC gave no alert for: pkt bundle.
+- Grim gave no alert for: autoblock 1, timer 0.7, fakelag 8t, pongmute, notickend, nojumpdelay, LONG aimassist 6, fastplace, fakelag fight 8t, crystal, pkt respawn, pkt wake, pkt ridejump, pkt elytra, pkt paddle, pkt bundle, pkt tpconfirm, pkt dupinput.
+- `pkt bundle` is a broken packet the server itself disconnects at once.
+
+Read this with care. We wrote the cheats ourselves and EvadeAC was tuned on them, so these numbers favour EvadeAC. To balance that, Grim got two full runs and counts as catching a cheat if it flagged anything in either one, with its default settings. Grim also blocks some cheats without a flag, which is not counted here. Only three players were online, all on Minecraft 1.21.11. Tests whose setup turned out to be wrong were repeated on both. EvadeAC's column joins one full run with reruns after the last fixes, so not every test ran on the very last build.
+
+Every test is listed in `johns-tests/realclient-3.0.0/RESULTS.md`.
 
 ## Build
 
