@@ -53,6 +53,11 @@ final class Compat {
         }
     }
 
+    /** 3.0.0: Floodgate is installed and answering, so "not Bedrock" is certain. */
+    static boolean floodgateOn() {
+        return floodgateApi != null;
+    }
+
     /** True/false from the Floodgate API, or null if Floodgate isn't installed. */
     static Boolean floodgate(UUID id) {
         try {

@@ -215,7 +215,8 @@ final class Alerts {
      * is a pattern that a fair player can rarely show too, so staff should watch before acting.
      */
     static final java.util.Set<String> PROOF = java.util.Set.of("killaura", "superkb",
-            "nuker", "noclose", "baitore", "placewhiledig", "badpackets", "noswing", "aimdup", "aimwrap");
+            "nuker", "noclose", "baitore", "placewhiledig", "badpackets", "noswing", "aimdup", "aimwrap",
+            "multimove", "slotswap", "crash", "packetorder", "clientscan");
 
     /** 1.5.0: how much one alerting check says "this is a cheat" on its own (0..1). Unlisted pattern checks count 0.35. */
     private static final java.util.Map<String, Double> WEIGHT = java.util.Map.ofEntries(
@@ -234,7 +235,9 @@ final class Alerts {
             // 1.7.0 combat AI: already buffered (4 confident windows), so they count like a strong pattern check
             java.util.Map.entry("aiaura", 0.6), java.util.Map.entry("aitrigger", 0.55), java.util.Map.entry("aiassist", 0.5),
             java.util.Map.entry("blockaim", 0.5), java.util.Map.entry("aimgrid", 0.55), java.util.Map.entry("hover", 0.45), java.util.Map.entry("aimtrack", 0.6),
-            java.util.Map.entry("motion", 0.55), java.util.Map.entry("gravity", 0.55));
+            java.util.Map.entry("motion", 0.55), java.util.Map.entry("gravity", 0.55),
+            java.util.Map.entry("elytra", 0.55), java.util.Map.entry("spoof", 0.6), java.util.Map.entry("multibreak", 0.55), java.util.Map.entry("vehicle", 0.45),
+            java.util.Map.entry("airplace", 0.45), java.util.Map.entry("badface", 0.4), java.util.Map.entry("pingspoof", 0.3), java.util.Map.entry("slowtimer", 0.2), java.util.Map.entry("nojumpdelay", 0.5));
 
     static double weight(String check) {
         if (PROOF.contains(check)) return 0.9;
@@ -318,6 +321,20 @@ final class Alerts {
             case "autofish" -> "Auto Fish";
             case "motion" -> "Motion";
             case "gravity" -> "Gravity";
+            case "multimove" -> "Multi Move (packet hack)";
+            case "slotswap" -> "Slot Swap in one tick";
+            case "crash" -> "Crash / Exploit Packet";
+            case "spoof" -> "False Claim";
+            case "multibreak" -> "Multi Break";
+            case "elytra" -> "Elytra";
+            case "vehicle" -> "Vehicle";
+            case "airplace" -> "Air Place";
+            case "badface" -> "Hidden Face Click";
+            case "pingspoof" -> "Ping Spoof";
+            case "slowtimer" -> "Slow Timer";
+            case "nojumpdelay" -> "No Jump Delay";
+            case "packetorder" -> "Packet Order";
+            case "clientscan" -> "Cheat Client (join scan)";
             case "hover" -> "Hover (still in mid-air)";
             case "aimassist" -> "Aim Assist (lure)";
             case "kbverify" -> "Velocity (ping-timed)";

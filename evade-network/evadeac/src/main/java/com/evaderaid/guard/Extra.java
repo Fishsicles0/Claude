@@ -48,6 +48,13 @@ final class Extra implements Listener {
         return g.getConfig().getInt("checks." + path, def);
     }
 
+    /** 3.0.0: a rocket used while gliding speeds the player up for a few seconds (elytra flight sits it out). */
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onRocket(com.destroystokyo.paper.event.player.PlayerElytraBoostEvent e) {
+        PData d = g.data(e.getPlayer());
+        if (d != null) d.rocketAt = System.currentTimeMillis();
+    }
+
     // ================================================================ movement
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)

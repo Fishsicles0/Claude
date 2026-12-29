@@ -69,6 +69,11 @@ final class PacketHook extends PacketListenerAbstract {
         if (g.motion != null && !e.isCancelled()) g.motion.receive(e, d);
         if (g.kit != null) g.kit.receive(e, d, now);
         if (g.proto != null) g.proto.receive(e, d);
+        if (e.getPacketType() == PacketType.Play.Client.UPDATE_SIGN) {
+            if (g.scan != null) g.scan.answer(e, d);
+            return;
+        }
+        if (g.rules != null) g.rules.receive(e, d);
         stall(e, d, now);
         var pt = e.getPacketType();
         int atkId = Integer.MIN_VALUE; // 1.7.0: the entity hit, for the combat AI
@@ -176,6 +181,7 @@ final class PacketHook extends PacketListenerAbstract {
         if (g.proto != null) g.proto.send(e);
         if (g.sight != null) g.sight.send(e);
         if (g.motion != null) g.motion.send(e);
+        if (g.rules != null) g.rules.send(e);
         if (e.getPacketType() != PacketType.Play.Server.ENTITY_VELOCITY) return;
         boolean mo = g.motion != null && g.motion.enabled();
         if (!g.cb("checks.kbverify.enabled", true) && !mo) return;

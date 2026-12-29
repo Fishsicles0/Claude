@@ -103,7 +103,21 @@ final class Panel implements Listener {
             new Info("aimgrid", "Combat", Material.SPYGLASS, "Aim leaves the mouse's sensitivity steps only in fights (aim assist)"),
             new Info("hover", "Movement", Material.PHANTOM_MEMBRANE, "Hangs perfectly still in mid-air (fly hover)"),
             new Info("motion", "Movement", Material.RABBIT_FOOT, "Movement prediction: sideways moves no key combination can make (speed, strafe, bhop)"),
-            new Info("gravity", "Movement", Material.FEATHER, "Movement prediction: up/down moves that don't follow gravity (fly, glide, high jump, spider)"));
+            new Info("gravity", "Movement", Material.FEATHER, "Movement prediction: up/down moves that don't follow gravity (fly, glide, high jump, spider)"),
+            new Info("multimove", "Watchers", Material.REPEATER, "Several movement packets in one game tick (packet criticals, mace damage, teleport aura, regen)"),
+            new Info("slotswap", "Combat", Material.ITEM_FRAME, "Switched slot, hit and switched back in one tick (attribute swap, silent pot)"),
+            new Info("crash", "Watchers", Material.TNT, "Packets made to crash or cheat the server (huge books, impossible clicks, creative items)"),
+            new Info("spoof", "Watchers", Material.NAME_TAG, "Claims that can't be true (flying without permission, paddling without a boat)"),
+            new Info("multibreak", "World", Material.NETHERITE_PICKAXE, "Several blocks started in one tick, or finished without starting (nuker, packet mine)"),
+            new Info("elytra", "Movement", Material.ELYTRA, "Elytra fly / boost: glides in ways the game's flight maths can't, or starts where it can't"),
+            new Info("vehicle", "Movement", Material.OAK_BOAT, "Boat fly, boat speed, flying horses"),
+            new Info("airplace", "World", Material.GLASS, "Places blocks against thin air"),
+            new Info("badface", "World", Material.STONE, "Clicks the side of a block that faces away from them (scaffold, nuker)"),
+            new Info("pingspoof", "Watchers", Material.CLOCK, "Fakes a high ping: slow keep-alives, fast real answers"),
+            new Info("slowtimer", "Movement", Material.SOUL_SAND, "Runs the game evenly slower than 20 ticks a second"),
+            new Info("nojumpdelay", "Movement", Material.SLIME_BLOCK, "Jumps again before the game's 10-tick jump delay with the key held"),
+            new Info("packetorder", "Watchers", Material.COMPARATOR, "Clicks sent after the tick's movement, which the game never does (post auras)"),
+            new Info("clientscan", "Watchers", Material.ENDER_EYE, "Join scan: asks the client's own game which cheat mods it has"));
 
     private static Info info(String id) {
         for (Info i : INFO) if (i.id().equals(id)) return i;

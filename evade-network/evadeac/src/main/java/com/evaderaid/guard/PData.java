@@ -161,6 +161,9 @@ final class PData {
     final ArrayDeque<Double> kbRatios = new ArrayDeque<>(); // main thread
     final ArrayDeque<Double> kbSizes = new ArrayDeque<>();
     // rotations
+    volatile double attackSpeed = 4; // 3.0.0: cached attribute, for the hit cooldown
+    int ksResetTick = -100; // client tick of the last hit, miss or slot change
+    volatile long rocketAt; // 3.0.0: last elytra rocket
     float lastYaw, lastPitch;
     volatile double[] mSwingLook, mMissLook; // 2.0.0 miss cooldown: where the swing looked
     boolean hasRot;

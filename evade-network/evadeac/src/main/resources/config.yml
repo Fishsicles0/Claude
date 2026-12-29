@@ -51,7 +51,7 @@ lag:
 bedrock:
   # 1.4.3: Geyser rebuilds aim, tick timing and inventory clicks for Bedrock players (touch players tap, no
   # crosshair), so those checks skip them. Reach, multi aura, wall hits, nuker, fast place and bait ores still run.
-  skip: [step, jesus, phase, noslow, invalidsprint, fastuse, autoblock, speed, fly, groundspoof, velocity, clicks, timer, aim, hitbox, ghost, triggerbot, aimassist, criticals, keepsprint, omnisprint, kbverify, jumpreset, wtap, autopot, autototem, inventorymove, cheststeal, noclose, scaffold, fastbreak, placewhiledig, webspeed, fakelag, clientspoof, misscooldown, killaura, superkb, aimsnap, fastladder, aiaura, aitrigger, aiassist, noswing, aimdup, aimwrap, blockaim, aimgrid, hover, aimtrack, autoarmor, motion, gravity]
+  skip: [step, jesus, phase, noslow, invalidsprint, fastuse, autoblock, speed, fly, groundspoof, velocity, clicks, timer, aim, hitbox, ghost, triggerbot, aimassist, criticals, keepsprint, omnisprint, kbverify, jumpreset, wtap, autopot, autototem, inventorymove, cheststeal, noclose, scaffold, fastbreak, placewhiledig, webspeed, fakelag, clientspoof, misscooldown, killaura, superkb, aimsnap, fastladder, aiaura, aitrigger, aiassist, noswing, aimdup, aimwrap, blockaim, aimgrid, hover, aimtrack, autoarmor, motion, gravity, multimove, slotswap, crash, spoof, multibreak, elytra, vehicle, airplace, badface, pingspoof, slowtimer, nojumpdelay, packetorder, clientscan]
   # 1.6.0: matched case-insensitively. Bedrock is detected with the Floodgate API when it is installed; otherwise by
   # Floodgate's 00000000-0000-0000-... UUIDs, or by this name prefix if you set it (Geyser without Floodgate).
   name-prefix: ""
@@ -413,6 +413,88 @@ checks:
     buffer: 8
     alert-vl: 2
     cancel: false
+  # ---------------------------------------------------------------- 3.0.0 rule book (alert only)
+  multimove:
+    # more than one movement packet in one game tick: packet criticals, mace damage hack, teleport aura, regen, blink
+    enabled: true
+    buffer: 3
+    alert-vl: 1
+    cancel: false
+  slotswap:
+    # switched hotbar slot, used it and switched back inside one game tick (attribute swap, silent auto pot)
+    enabled: true
+    buffer: 3
+    alert-vl: 1
+    cancel: false
+  crash:
+    # packets made to break or cheat the server. cancel: true also drops them.
+    enabled: true
+    alert-vl: 1
+    cancel: false
+  spoof:
+    # claims that can't be true: flying without permission, paddling without a boat, respawning while alive...
+    enabled: true
+    alert-vl: 1
+    cancel: false
+  multibreak:
+    enabled: true
+    alert-vl: 1
+    cancel: false
+  elytra:
+    # gliding replayed with the game's own flight maths (elytra fly, boost). Rockets, walls and water are not judged.
+    enabled: true
+    tolerance: 0.01
+    buffer: 20
+    alert-vl: 1
+    cancel: false
+  vehicle:
+    # boat fly, boat speed, flying horses. Speeds in blocks a tick.
+    enabled: true
+    ticks: 8
+    boat-max: 0.55
+    horse-max: 1.3
+    alert-vl: 1
+    cancel: false
+  airplace:
+    enabled: true
+    buffer: 4
+    alert-vl: 1
+    cancel: false
+  badface:
+    enabled: true
+    buffer: 4
+    alert-vl: 1
+    cancel: false
+  pingspoof:
+    # keep-alives answered this much later than our own pings, three times in a row
+    enabled: true
+    min-ms: 150
+    alert-vl: 1
+    cancel: false
+  slowtimer:
+    # a hint, not proof: 200 ticks evenly further apart than min-gap-ms, twice in a minute
+    enabled: true
+    min-gap-ms: 54
+    evenness: 0.25
+    buffer: 2
+    alert-vl: 2
+    cancel: false
+  nojumpdelay:
+    enabled: true
+    buffer: 3
+    alert-vl: 1
+    cancel: false
+  packetorder:
+    # hits, uses and block clicks sent after that tick's movement: the game always clicks first, then moves
+    enabled: true
+    buffer: 4
+    alert-vl: 1
+    cancel: false
+  clientscan:
+    # alerts of the join scan (settings: "scan" below)
+    enabled: true
+    alert-vl: 1
+    cancel: false
   aimgrid:
     # aim on the player's mouse-sensitivity grid outside fights but off it in fights (aim assist). Off for anyone
     # whose aim isn't on a clean grid outside fights (cinematic camera, controllers, zoom mods).
@@ -597,6 +679,59 @@ checks:
 # John's rule: EvadeAC never bans by itself. When a check alerts, the player is frozen for a few seconds
 # (no moving, no damage taken, no hitting, no commands) and staff are told at once. Logging out while frozen
 # kills them (items drop) and runs logout.command. Every freeze goes to freezes.log (/guard freezes).
+# 3.0.0 join scan: asks every joining client (1.20 and newer) which cheat mods it has, with a sign only that client sees.
+# A normal game, Lunar, Badlion, Feather, Forge and Fabric players answer "none" and never see anything.
+scan:
+  enabled: true
+  # alert = tell staff only. kick = also remove players whose client says it has something from the "kick" kinds below.
+  action: alert
+  kick: [cheat]
+  kick-message: "&cThis server doesn't allow &f{mods}&c.\n&7Remove it and join again."
+  # ticks after joining (20 = 1 second)
+  delay-ticks: 40
+  # also scan staff with the evadeguard.bypass permission
+  include-bypass: false
+  # tell staff about a client that never answers the scan, even after three tries
+  tell-no-answer: true
+  # LiquidBounce can pretend to be Lunar with an old-style brand. Off until checked against real Lunar players.
+  fake-lunar: false
+  # parts of the client's own name (brand) that mean a cheat client
+  brands: [wurst, meteor, liquidbounce, liquid bounce, aoba, thunderhack, bleachhack, aristois, inertia, salhack, wolfram, sigma, vape v4, doomsday client]
+  # starts of plugin channels only a cheat client opens
+  channels: ["meteor-client:", "wurst:", "liquidbounce:", "aoba:", "thunderhack:", "bleachhack:"]
+  # Name ; kind (cheat = hack client, mod = a mod many servers don't allow) ; bind (key bind) or text ; its name inside the game
+  probes:
+    - "Meteor Client ; cheat ; bind ; key.meteor-client.open-gui"
+    - "Meteor Client ; cheat ; text ; key.meteor-client.open-commands"
+    - "Meteor Client ; cheat ; text ; key.category.meteor-client.meteor-client"
+    - "Wurst ; cheat ; bind ; key.wurst.zoom"
+    - "Aoba ; cheat ; bind ; key.tabup"
+    - "ThunderHack ; cheat ; text ; descriptions.combat.aura"
+    - "LiquidBounce ; cheat ; text ; liquidbounce.module.killaura.name"
+    - "BleachHack ; cheat ; text ; bleachhack.module.killaura"
+    - "Aristois ; cheat ; text ; emc.module.killaura.name"
+    - "Aristois ; cheat ; bind ; key.aristois.panel"
+    - "Coffee ; cheat ; text ; coffee.module.killaura.name"
+    - "Lumina ; cheat ; bind ; key.lumina.open_click_gui"
+    - "Future ; cheat ; bind ; key.future.clickgui"
+    - "CheatUtils ; cheat ; text ; key.zergatul.cheatutils.reserved0"
+    - "Kill Aura mod ; cheat ; bind ; key.killaura"
+    - "Chest ESP mod ; cheat ; bind ; key.chestesp.toggle"
+    - "X-Ray ; cheat ; text ; xray.config.toggle"
+    - "X-Ray ; cheat ; text ; x13.mod.fullbright"
+    - "Auto Clicker mod ; cheat ; text ; autoclicker-fabric.hud.holding"
+    - "Auto Clicker mod ; cheat ; bind ; key.auto-clicker_.toggle"
+    - "Baritone ; mod ; bind ; key.baritone.cancel"
+    - "Freecam ; mod ; bind ; key.freecam.toggle"
+    - "Freecam ; mod ; bind ; key.zergatul.freecam.toggle"
+    - "Freecam ; mod ; bind ; key.easy-freecam.toggle_freecam"
+    - "Freecam ; mod ; bind ; key.freecam.toggle_freecam"
+    - "Tweakeroo ; mod ; text ; tweakeroo.config.feature_toggle.prettyName.tweakFreeCamera"
+    - "World Downloader ; mod ; bind ; key.wdl.startStop"
+    - "Auto Fish mod ; mod ; bind ; key.autofish.open_gui"
+    - "Auto Switch mod ; mod ; bind ; key.autoswitch.toggle"
+    - "Anti AFK mod ; mod ; bind ; key.antiafk.toggle"
+
 freeze:
   # 1.8.4: off on a fresh install (alert-only); upgrades keep whatever you had
   enabled: false
@@ -615,7 +750,7 @@ freeze:
   checks: [all]
   # checks that alert but DON'T freeze (switch per check in /guard -> Checks -> right-click)
   # 1.4.1: these misfired live on Dec 16; they alert without freezing until they show zero false alarms live
-  except: [aim, hitbox, ghost, keepsprint, kbverify, velocity, aimsnap, fastladder, aiaura, aitrigger, aiassist, noswing, aimdup, aimwrap, blockaim, aimgrid, hover, aimtrack, autorespawn, autoarmor, autofish, motion, gravity]
+  except: [aim, hitbox, ghost, keepsprint, kbverify, velocity, aimsnap, fastladder, aiaura, aitrigger, aiassist, noswing, aimdup, aimwrap, blockaim, aimgrid, hover, aimtrack, autorespawn, autoarmor, autofish, motion, gravity, multimove, slotswap, crash, spoof, multibreak, elytra, vehicle, airplace, badface, pingspoof, slowtimer, nojumpdelay, packetorder, clientscan]
   # movement-physics checks never freeze players on other versions (ViaVersion / ViaRewind); they still alert
   native-only-physics: true
   allowed-commands: [msg, r, helpop, report]
@@ -770,4 +905,4 @@ debug-console: false
 
 
 # Config version (EvadeAC upgrades older configs from this; do not edit).
-config-rev: 12
+config-rev: 13

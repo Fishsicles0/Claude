@@ -109,6 +109,14 @@ final class Motion {
         double worstH, worstV;
         String lastWhy = "";
         boolean prevOk, lastWall = true, lastVert = true, lastVertSaved;
+        // 3.0.0
+        int wet; // 0 dry, 1 in still water, -1 can't say (flowing water, lava, bubbles), at the start of the last move
+        boolean wallHit; // the last move ran into a wall
+        int push; // living things close enough to push them this tick
+        int glideTicks;
+        double eBuf;
+        long tick, jumpTick = -100;
+        boolean jumpHeld; // the jump key has been down since that jump
         int omniTicks, invTicks; // 2.0.0 key rules (1.21.2+)
         String skipWhy = "";
     }
@@ -123,6 +131,7 @@ final class Motion {
 
     void quit(UUID id) {
         all.remove(id);
+        sentAttrs.remove(id);
     }
 
     /** True when movement prediction judges this player's client version. */
@@ -204,11 +213,60 @@ final class Motion {
         if (t == PacketType.Play.Server.PLAYER_POSITION_AND_LOOK || t == PacketType.Play.Server.RESPAWN || t == PacketType.Play.Server.JOIN_GAME
                 || t == PacketType.Play.Server.ENTITY_POSITION_SYNC && isSelf(e)) {
             state(e.getUser().getUUID()).q.add(new Ev(TP_SENT, 0, 0, 0, 0, 0, 0));
-        } else if (t == PacketType.Play.Server.EXPLOSION || t == PacketType.Play.Server.UPDATE_ATTRIBUTES && isSelf(e)
-                || t == PacketType.Play.Server.ENTITY_EFFECT && isSelf(e) || t == PacketType.Play.Server.REMOVE_ENTITY_EFFECT && isSelf(e)
+        } else if (t == PacketType.Play.Server.EXPLOSION || t == PacketType.Play.Server.UPDATE_ATTRIBUTES && newSpeed(e)
+                || (t == PacketType.Play.Server.ENTITY_EFFECT || t == PacketType.Play.Server.REMOVE_ENTITY_EFFECT) && moves(e)
                 || t == PacketType.Play.Server.PLAYER_ABILITIES || t == PacketType.Play.Server.SET_PASSENGERS
                 || t == PacketType.Play.Server.ATTACH_ENTITY) {
             state(e.getUser().getUUID()).q.add(new Ev(BLAST, 0, 0, 0, 0, 0, 0));
+        }
+    }
+
+    /** What the last attribute packets said about how they move, the sprint boost left out. Network thread only. */
+    private final Map<UUID, Map<String, Double>> sentAttrs = new ConcurrentHashMap<>();
+
+    /**
+     * 3.0.0: the server repeats a player's own attributes on every sprint start and stop, so sitting out 20 ticks each
+     * time meant fights were hardly judged. Only a real change to a movement value counts now.
+     */
+    private boolean newSpeed(PacketSendEvent e) {
+        if (!isSelf(e)) return false;
+        try {
+            Map<String, Double> old = sentAttrs.computeIfAbsent(e.getUser().getUUID(), k -> new ConcurrentHashMap<>());
+            boolean changed = false;
+            for (var pr : new com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerUpdateAttributes(e).getProperties()) {
+                String k = pr.getAttribute().getName().getKey();
+                if (!k.contains("speed") && !k.contains("jump") && !k.contains("gravity") && !k.contains("step") && !k.contains("efficiency") && !k.contains("scale")
+                        || k.contains("attack") || k.contains("break")) continue;
+                double add = 0, mb = 0, mt = 1;
+                for (var m : pr.getModifiers()) {
+                    if (m.getName().getKey().equals("sprinting") || m.getName().getKey().contains("662a6b8d")) continue;
+                    switch (m.getOperation()) {
+                        case ADDITION -> add += m.getAmount();
+                        case MULTIPLY_BASE -> mb += m.getAmount();
+                        case MULTIPLY_TOTAL -> mt *= 1 + m.getAmount();
+                    }
+                }
+                double v = (pr.getValue() + add) * (1 + mb) * mt;
+                Double was = old.put(k, v);
+                if (was == null || Math.abs(was - v) > 1e-9) changed = true;
+            }
+            return changed;
+        } catch (Throwable x) {
+            return true;
+        }
+    }
+
+    /** Effects that change movement by themselves. Speed and slowness show up as attributes; the rest don't move anyone. */
+    private static boolean moves(PacketSendEvent e) {
+        if (!isSelf(e)) return false;
+        try {
+            var type = e.getPacketType() == PacketType.Play.Server.ENTITY_EFFECT
+                    ? new com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerEntityEffect(e).getPotionType()
+                    : new com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerRemoveEntityEffect(e).getPotionType();
+            String k = type.getName().getKey();
+            return k.contains("jump") || k.contains("levitation") || k.contains("slow_falling") || k.contains("dolphin") || k.contains("weaving") || k.contains("speed") || k.contains("slowness");
+        } catch (Throwable x) {
+            return true;
         }
     }
 
@@ -274,6 +332,7 @@ final class Motion {
                     s.keys = e.bits();
                     s.keysChangedAgo = 0;
                 }
+                if ((e.bits() & 16) == 0) s.jumpHeld = false;
             }
             case SPRINT_ON, SPRINT_OFF -> {
                 boolean on = e.type() == SPRINT_ON;
@@ -306,7 +365,10 @@ final class Motion {
             }
             case BLAST -> reset(s, 20, "knockback/effect from the server");
             case ELYTRA -> reset(s, 40, "elytra");
-            case TICK_END -> s.ticksSincePos++;
+            case TICK_END -> {
+                s.ticksSincePos++;
+                s.tick++;
+            }
             case FLY -> fly(p, d, s, e);
             default -> {
             }
@@ -350,21 +412,30 @@ final class Motion {
             double l1 = Math.sqrt(ndx * ndx + ndy * ndy + ndz * ndz), l0 = Math.sqrt(s.dx * s.dx + s.dy * s.dy + s.dz * s.dz);
             chain = l1 > 0.06 && l0 > 0.06 && gapMs < 80;
         }
-        String why = s.has ? unsure(p, d, s, ndx, ndy, ndz) : "start";
+        if (chain && s.hasDelta && kb == null) elytra(p, d, s, ndx, ndy, ndz, yaw, pitch);
+        else s.glideTicks = 0;
+        if (chain) jumpDelay(p, d, s, ndy);
+        int wet = s.has ? water(p.getWorld(), s.x, s.y, s.z, p.getHeight()) : -1;
+        String why = s.has ? unsure(p, d, s, ndx, ndy, ndz, wet) : "start";
         boolean normal = why == null;
         // 1.21.2+ clients were proven exact with the real game; older clients through ViaVersion/ViaRewind
         // (1.8 Lunar etc.) haven't been, so they're only judged when the owner opts in
         boolean versionOk = s.kind == 0 || g.cb("checks.motion.all-versions", false);
         if (!versionOk && normal) why = "client version not covered";
-        if (chain && s.hasDelta && s.skipTicks <= 0 && s.prevOk && normal && versionOk) judge(p, d, s, ndx, ndy, ndz, yaw, ground, hColl, attacked, kb);
+        if (chain && s.hasDelta && s.skipTicks <= 0 && s.prevOk && normal && versionOk) {
+            if (wet == 0 && s.wet == 0) judge(p, d, s, ndx, ndy, ndz, yaw, ground, hColl, attacked, kb);
+            else judgeWater(p, d, s, ndx, ndy, ndz, yaw, pitch, hColl, attacked, kb, wet == 1);
+        }
         else {
             s.skipped++;
             s.lastWall = s.lastVert = true;
             if (why != null) s.skipWhy = why;
         }
         s.prevOk = normal && chain;
+        s.wet = wet;
         if (s.skipTicks > 0) s.skipTicks--;
         // move the window on
+        s.wallHit = hColl;
         s.prevX = s.x;
         s.prevY = s.y;
         s.prevZ = s.z;
@@ -408,6 +479,215 @@ final class Motion {
         } else s.invTicks = 0;
     }
 
+    /**
+     * 3.0.0 no jump delay: with the jump key held, the game waits 10 ticks between jumps (LivingEntity.jumpingCooldown).
+     * Two full jumps closer together with the key down the whole time can't happen. Letting go resets the wait.
+     */
+    private void jumpDelay(Player p, PData d, S s, double dy) {
+        if (s.kind != 0 || s.keys < 0 || !s.ground || (s.keys & 16) == 0) return;
+        double jump = attr(p, Attribute.JUMP_STRENGTH, 0.42);
+        PotionEffect jb = p.getPotionEffect(PotionEffectType.JUMP_BOOST);
+        if (jb != null) jump += 0.1 * (jb.getAmplifier() + 1);
+        if (Math.abs(dy - jump) > 1e-3) return;
+        long since = s.tick - s.jumpTick;
+        boolean held = s.jumpHeld;
+        s.jumpTick = s.tick;
+        s.jumpHeld = true;
+        if (!held || since < 1 || since > 8 || s.skipTicks > 0 || g.skip(p, d, "nojumpdelay")) return;
+        if (d.buffer("nojumpdelay", System.currentTimeMillis()) >= g.ci("checks.nojumpdelay.buffer", 3)) {
+            d.resetBuffer("nojumpdelay");
+            g.alerts.flag(d, "nojumpdelay", "jumped again after " + since + " ticks with the jump key held (the game waits 10)", 1);
+        }
+    }
+
+    /**
+     * 3.0.0 elytra flight: the game's gliding maths for this tick's look, started from the last move. Gliding has no
+     * keys, so without a rocket every tick is known exactly. Walls, water, rockets and knockback are not judged.
+     */
+    private void elytra(Player p, PData d, S s, double dx, double dy, double dz, float yaw, float pitch) {
+        if (!p.isGliding() || s.kind > 1 || s.skipTicks > 0 || s.kbAgo < 5 || p.isInWater() || p.isInLava() || p.isInsideVehicle()) {
+            s.glideTicks = 0;
+            return;
+        }
+        long now = System.currentTimeMillis();
+        if (++s.glideTicks < 8 || now - d.rocketAt < 4000 + 2L * d.pingMax || now - d.riptideAt < 3000
+                || p.hasPotionEffect(PotionEffectType.LEVITATION) || g.skip(p, d, "elytra")) return;
+        World w = p.getWorld();
+        BoundingBox b = Checks.boxAt(new Location(w, s.x, s.y, s.z), p);
+        if (collides(w, b.clone().union(b.clone().shift(dx, dy, dz)).expand(0.4))) return;
+        double grav = attr(p, Attribute.GRAVITY, 0.08);
+        if (p.hasPotionEffect(PotionEffectType.SLOW_FALLING) && s.dy <= 0) grav = Math.min(grav, 0.01);
+        double[] v = glide(s.dx, s.dy, s.dz, yaw, pitch, grav);
+        double err = Math.sqrt((dx - v[0]) * (dx - v[0]) + (dy - v[1]) * (dy - v[1]) + (dz - v[2]) * (dz - v[2]));
+        if (g.cb("checks.motion.debug", false)) g.getLogger().info(String.format(Locale.ROOT, "[elytra] %s err %.5f obs %.4f %.4f %.4f pred %.4f %.4f %.4f", d.name, err, dx, dy, dz, v[0], v[1], v[2]));
+        double tol = g.cd("checks.elytra.tolerance", 0.01);
+        if (err <= tol) {
+            s.eBuf = Math.max(0, s.eBuf - 0.1);
+            return;
+        }
+        s.eBuf += Math.min(err / tol, 4);
+        if (s.eBuf < g.cd("checks.elytra.buffer", 20)) return;
+        s.eBuf /= 2;
+        g.alerts.flag(d, "elytra", String.format(Locale.ROOT, "glided at %.1f blocks/s, %+.2f up/down, where the game's flight gives %.1f and %+.2f (no rocket in use)",
+                Math.hypot(dx, dz) * 20, dy, Math.hypot(v[0], v[2]) * 20, v[1]), 1);
+    }
+
+    /**
+     * 3.0.0: does this spot touch water, the way the client decides it at the start of a tick? 0 = dry, 1 = still water,
+     * -1 = something that also pushes (flowing water, lava, bubble columns), which isn't judged.
+     */
+    private static int water(World w, double x, double y, double z, double height) {
+        double minY = y + 0.001;
+        int x0 = (int) Math.floor(x - 0.299), x1 = (int) Math.floor(x + 0.299), z0 = (int) Math.floor(z - 0.299), z1 = (int) Math.floor(z + 0.299);
+        int y0 = (int) Math.floor(minY), y1 = (int) Math.floor(y + height - 0.001);
+        boolean wet = false;
+        for (int bx = x0; bx <= x1; bx++) for (int bz = z0; bz <= z1; bz++) {
+            if (!w.isChunkLoaded(bx >> 4, bz >> 4)) return -1;
+            for (int by = y0; by <= y1; by++) {
+                int l = level(w.getBlockAt(bx, by, bz));
+                if (l == NONE) continue;
+                if (l != 0) return -1;
+                double top = by + (level(w.getBlockAt(bx, by + 1, bz)) != NONE ? 1.0 : 8 / 9.0);
+                if (Math.abs(top - minY) < 1e-4) return -1;
+                if (top >= minY) wet = true;
+            }
+        }
+        if (!wet) return 0;
+        // a still block next to flowing water or a waterfall is pushed too
+        for (int bx = x0 - 1; bx <= x1 + 1; bx++) for (int bz = z0 - 1; bz <= z1 + 1; bz++) {
+            if (!w.isChunkLoaded(bx >> 4, bz >> 4)) return -1;
+            for (int by = y0 - 1; by <= y1; by++) {
+                int l = level(w.getBlockAt(bx, by, bz));
+                if (l != NONE && l != 0) return -1;
+            }
+        }
+        return 1;
+    }
+
+    private static final int NONE = 99;
+
+    /** Water level of a block: 0 = a full still block, 1+ = flowing, -1 = lava or bubbles, NONE = no fluid. */
+    private static int level(Block b) {
+        Material m = b.getType();
+        if (m.isAir()) return NONE;
+        if (m == Material.LAVA || m == Material.BUBBLE_COLUMN) return -1;
+        if (m == Material.WATER) return b.getBlockData() instanceof org.bukkit.block.data.Levelled l ? l.getLevel() : -1;
+        if (m == Material.KELP || m == Material.KELP_PLANT || m == Material.SEAGRASS || m == Material.TALL_SEAGRASS) return 0;
+        return b.getBlockData() instanceof Waterlogged wl && wl.isWaterlogged() ? 0 : NONE;
+    }
+
+    /**
+     * 3.0.0 water: the game's swimming maths (water drag, sinking, swim up, look-steered swimming, depth strider) for a
+     * tick that starts in still water, or that just left it. Catches water speed, jesus and water fly the way land moves are.
+     */
+    private void judgeWater(Player p, PData d, S s, double odx, double ody, double odz, float yaw, float pitch, boolean hColl,
+                            boolean attacked, double[] kb, boolean inNow) {
+        World w = p.getWorld();
+        s.lastWall = s.lastVert = true;
+        double eff = attr(p, Attribute.WATER_MOVEMENT_EFFICIENCY, 0), base = speedNoSprint(p), grav = attr(p, Attribute.GRAVITY, 0.08);
+        if (p.hasPotionEffect(PotionEffectType.SLOW_FALLING) && s.dy <= 0) grav = Math.min(grav, 0.01);
+        if (p.hasPotionEffect(PotionEffectType.LEVITATION)) return;
+        boolean sprintSure = s.sprintChangedAgo > 3 + d.pingMax / 50 && !attacked && !p.isSwimming();
+        boolean[] sprints = sprintSure ? new boolean[]{s.sprint} : new boolean[]{true, false};
+        List<double[]> carry = new ArrayList<>();
+        if (s.wet == 1) for (boolean sp : sprints) {
+            double h = eff * (s.prevGround ? 1 : 0.5), f = sp ? 0.9F : 0.8F;
+            f += (0.54600006F - f) * h;
+            double vy = s.dy * 0.8F;
+            carry.add(new double[]{s.dx * f, sp ? vy : vy - grav / 16, s.dz * f});
+            if (!sp && Math.abs(vy - grav / 16) < 0.003) carry.add(new double[]{s.dx * f, -0.003, s.dz * f});
+            if (s.wallHit) carry.add(new double[]{s.dx * f, 0.3F, s.dz * f}); // climbing out at an edge
+            if (s.ground) carry.add(new double[]{s.dx * f, sp ? 0 : -grav / 16, s.dz * f}); // on the bottom
+        } else {
+            double fr = s.prevGround ? friction(w, s.prevX, s.prevY, s.prevZ, s.kind == 3) : 1.0;
+            if (Double.isNaN(fr)) return;
+            carry.add(new double[]{s.dx * fr * 0.91F, (s.dy - grav) * 0.9800000190734863, s.dz * fr * 0.91F});
+            if (s.ground) carry.add(new double[]{s.dx * fr * 0.91F, -grav * 0.9800000190734863, s.dz * fr * 0.91F});
+        }
+        if (kb != null) carry.add(kb);
+        double fr1 = s.ground ? friction(w, s.x, s.y, s.z, s.kind == 3) : 1.0;
+        if (Double.isNaN(fr1)) return;
+        boolean known = s.kind == 0 && s.keys >= 0;
+        List<int[]> inputs = new ArrayList<>();
+        if (known) {
+            addKeys(inputs, s.keys);
+            if (s.keysChangedAgo <= 2 && s.prevKeys >= 0) addKeys(inputs, s.prevKeys);
+        } else for (int f = -1; f <= 1; f++) for (int st = -1; st <= 1; st++) for (int j = 0; j < 2; j++) inputs.add(new int[]{st, f, j});
+        boolean shift = !known || (s.keys & 32) != 0 || s.keysChangedAgo <= 2;
+        double sneakSpeed = attr(p, Attribute.SNEAKING_SPEED, 0.3), look = -sin(pitch * ((float) Math.PI / 180F));
+        double bestH = 9, bestV = 9, bx = 0, by = 0, bz = 0, maxX = 0, maxZ = 0;
+        for (double[] c : carry) for (double a : attacked ? new double[]{1, 0.6} : new double[]{1}) for (boolean sp : sprints) {
+            double h = eff * (s.ground ? 1 : 0.5), cx = c[0] * a, cz = c[2] * a;
+            float speed = inNow ? (float) (0.02 + (base * (sp ? 1.3 : 1) - 0.02) * h)
+                    : s.ground ? (float) (base * (sp ? 1.3 : 1.0)) * (0.21600002F / (float) (fr1 * fr1 * fr1)) : sp ? 0.025999999F : 0.02F;
+            for (int[] in : inputs) {
+                for (int sn = 0; sn < 2; sn++) for (int use = 0; use < (s.useAgo < 200 ? 2 : 1); use++) {
+                    double[] acc = accel(in[0], in[1], speed, yaw, use == 1, sn == 1, sneakSpeed, s.kind);
+                    for (int z = 0; z < (cx * cx + cz * cz < 1e-4 ? 3 : 1); z++) {
+                        double vx = z == 1 || z == 2 && Math.abs(cx) < 0.003 ? 0 : cx, vz = z == 1 || z == 2 && Math.abs(cz) < 0.003 ? 0 : cz;
+                        if (z == 1 && cx * cx + cz * cz >= 9.0E-6) continue;
+                        double px = vx + acc[0], pz = vz + acc[1], eh = Math.hypot(odx - px, odz - pz);
+                        if (eh < bestH) { bestH = eh; bx = px; bz = pz; }
+                        maxX = Math.max(maxX, Math.abs(px));
+                        maxZ = Math.max(maxZ, Math.abs(pz));
+                    }
+                }
+                double vy = Math.abs(c[1]) < 0.003 ? 0 : c[1];
+                double[] ys = !inNow ? new double[]{vy} : shift && in[2] == 1 ? new double[]{vy, vy + 0.04F, vy - 0.04F} : in[2] == 1 ? new double[]{vy + 0.04F}
+                        : shift ? new double[]{vy, vy - 0.04F} : new double[]{vy};
+                for (double y : ys) for (int swim = 0; swim < (inNow && (p.isSwimming() || sp) ? 2 : 1); swim++) {
+                    double py = swim == 1 ? y + (look - y) * (look < -0.2 ? 0.085 : 0.06) : y;
+                    if (Math.abs(ody - py) < bestV) { bestV = Math.abs(ody - py); by = py; }
+                }
+                if (in[2] == 1 && s.ground && Math.abs(ody - 0.42F) < bestV) { bestV = Math.abs(ody - 0.42F); by = 0.42F; }
+            }
+        }
+        BoundingBox box = Checks.boxAt(new Location(w, s.x, s.y, s.z), p);
+        boolean wall = hColl || collides(w, box.clone().union(box.clone().shift(odx, 0, odz)).expand(0.06, -0.02, 0.06))
+                || collides(w, box.clone().shift(bx, 0.03, bz).expand(0.03, -0.02, 0.03));
+        boolean vert = collides(w, box.clone().union(box.clone().shift(0, ody, 0)).union(box.clone().shift(0, by, 0)).expand(-0.01, 0.03, -0.01));
+        s.lastWall = wall;
+        s.lastVert = vert;
+        double hErr = Math.max(0, bestH - g.cd("checks.motion.push-slack", 0.12) * s.push), vErr = vert || wall ? 0 : bestV;
+        if (wall) {
+            double over = Math.max(0, Math.abs(odx) - maxX) + Math.max(0, Math.abs(odz) - maxZ);
+            hErr = over > H_TOL + 0.12 * s.push ? over : 0;
+        }
+        s.judged++;
+        if (!g.skip(p, d, "motion")) score(p, d, s, true, hErr, odx, odz, bx, bz, known);
+        if (!g.skip(p, d, "gravity")) score(p, d, s, false, vErr, ody, 0, by, 0, known);
+        if (g.cb("checks.motion.debug", false) && (hErr > H_TOL || vErr > V_TOL))
+            g.getLogger().info(String.format(Locale.ROOT, "[water] %s h %.5f v %.5f | obs %.4f %.4f %.4f pred %.4f %.4f %.4f | last %.4f %.4f %.4f | at %.2f %.3f %.2f | wet %d>%b g %b>%b keys %d/%d spr %b(%d) swim %b pitch %.1f",
+                    d.name, hErr, vErr, odx, ody, odz, bx, by, bz, s.dx, s.dy, s.dz, s.x, s.y, s.z, s.wet, inNow, s.prevGround, s.ground, s.keys, s.prevKeys, s.sprint, s.sprintChangedAgo, p.isSwimming(), pitch));
+    }
+
+    /** One tick of vanilla elytra gliding. */
+    static double[] glide(double vx, double vy, double vz, float yaw, float pitch, double grav) {
+        float f = pitch * ((float) Math.PI / 180F), y = -yaw * ((float) Math.PI / 180F);
+        float cp = cos(f), sp = sin(f);
+        double lx = sin(y) * cp, lz = cos(y) * cp;
+        double hl = Math.sqrt(lx * lx + lz * lz), speed = Math.hypot(vx, vz), c = Math.cos(f);
+        c *= c;
+        vy += grav * (-1.0 + c * 0.75);
+        if (vy < 0 && hl > 0) {
+            double i = vy * -0.1 * c;
+            vx += lx * i / hl;
+            vy += i;
+            vz += lz * i / hl;
+        }
+        if (f < 0 && hl > 0) {
+            double i = speed * -sp * 0.04;
+            vx -= lx * i / hl;
+            vy += i * 3.2;
+            vz -= lz * i / hl;
+        }
+        if (hl > 0) {
+            vx += (lx / hl * speed - vx) * 0.1;
+            vz += (lz / hl * speed - vz) * 0.1;
+        }
+        return new double[]{vx * 0.99F, vy * 0.98F, vz * 0.99F};
+    }
+
     // --------------------------------------------------------------- judging one tick
     private static final double H_TOL = 0.003, V_TOL = 0.002;
 
@@ -430,6 +710,11 @@ final class Motion {
         double[] cvxs = s.lastWall ? new double[]{s.dx * sf * gH, 0} : new double[]{s.dx * sf * gH};
         double[] cvzs = s.lastWall ? new double[]{s.dz * sf * gH, 0} : new double[]{s.dz * sf * gH};
         double[] cvys = s.lastVert ? new double[]{(vy0 - gUse) * 0.9800000190734863, (0 - grav) * 0.9800000190734863} : new double[]{(vy0 - gUse) * 0.9800000190734863};
+        PotionEffect lev = p.getPotionEffect(PotionEffectType.LEVITATION);
+        if (lev != null) { // 3.0.0: levitation pulls towards a steady climb instead of gravity
+            double up = 0.05 * (lev.getAmplifier() + 1);
+            cvys = new double[]{(vy0 + (up - vy0) * 0.2) * 0.9800000190734863, (up * 0.2) * 0.9800000190734863};
+        }
         // this tick's accel inputs
         double fr1 = s.ground ? friction(w, s.x, s.y, s.z, legacy) : 1.0;
         if (Double.isNaN(fr1)) { s.skipped++; s.skipWhy = "mixed blocks under foot"; return; }
@@ -451,13 +736,14 @@ final class Motion {
                 inputs.add(new int[]{st, f, 1});
             }
         }
-        boolean[] sprints = s.sprintChangedAgo <= 2 || attacked ? new boolean[]{s.sprint, !s.sprint} : new boolean[]{s.sprint};
+        // the server's echo of a sprint change carries the sprint boost and lands a ping later: both speeds are possible until then
+        boolean[] sprints = s.sprintChangedAgo <= 3 + d.pingMax / 50 || attacked ? new boolean[]{s.sprint, !s.sprint} : new boolean[]{s.sprint};
         boolean sneakNow = keysKnown ? (s.keys & 32) != 0 : s.sneak;
         boolean sneakUnsure = s.sneakChangedAgo <= 2 || (keysKnown && s.keysChangedAgo <= 2 && ((s.keys ^ s.prevKeys) & 32) != 0);
-        if (sneakNow && s.ground) { s.skipped++; s.skipWhy = "sneaking on the ground (edge stop)"; return; }
+        boolean edge = sneakNow && s.ground; // the game holds a sneaking player back at an edge: only going too far counts
         boolean[] uses = s.useAgo < 200 ? new boolean[]{false, true} : new boolean[]{false};
         double[] atk = attacked ? new double[]{1.0, 0.6} : new double[]{1.0};
-        double[] zeroT = legacy ? new double[]{0.005, 0.003} : new double[]{0.003};
+        double[] zeroT = legacy ? new double[]{0.005, 0.003} : Math.abs(s.dx) < 0.01 || Math.abs(s.dz) < 0.01 ? new double[]{0.003, -0.003} : new double[]{0.003};
 
         double bestH = Double.MAX_VALUE, bestV = Double.MAX_VALUE;
         double bpx = 0, bpz = 0, bpy = 0, maxAX = 0, maxAZ = 0, minVY = Double.MAX_VALUE, maxVY = -Double.MAX_VALUE;
@@ -465,7 +751,10 @@ final class Motion {
         for (double kbOn : kb != null ? new double[]{0, 1} : new double[]{0}) {
             double vx0 = kbOn > 0 ? kb[0] : cvx, vy00 = kbOn > 0 ? kb[1] : cvy, vz0 = kbOn > 0 ? kb[2] : cvz;
             for (double zt : zeroT) {
-                double vx = Math.abs(vx0) < zt ? 0 : vx0, vz = Math.abs(vz0) < zt ? 0 : vz0, vyB = Math.abs(vy00) < zt ? 0 : vy00;
+                // newer clients stop a player only when both sides together are under 0.003 (zt < 0), older ones each side alone
+                boolean both = zt < 0 && vx0 * vx0 + vz0 * vz0 < 9.0E-6;
+                double za = Math.abs(zt);
+                double vx = zt < 0 ? both ? 0 : vx0 : Math.abs(vx0) < zt ? 0 : vx0, vz = zt < 0 ? both ? 0 : vz0 : Math.abs(vz0) < zt ? 0 : vz0, vyB = Math.abs(vy00) < za ? 0 : vy00;
                 for (double a : atk) {
                     double ax = vx * a, az = vz * a;
                     for (boolean sp : sprints) {
@@ -521,11 +810,13 @@ final class Motion {
         s.lastWall = wallNear;
         s.lastVert = vertNear;
         double hErr = bestH, vErr = bestV;
-        if (wallNear) {
+        if (s.push > 0) hErr = Math.max(0, hErr - g.cd("checks.motion.push-slack", 0.12) * s.push);
+        if (!(maxAX > 0 || maxAZ > 0) && edge) hErr = 0;
+        if (wallNear || edge) {
             // only moving further than the best prediction allows
             // a wall shortens the move along each axis, so only going further than ANY key combination allows counts
             double over = Math.max(0, Math.abs(odx) - maxAX) + Math.max(0, Math.abs(odz) - maxAZ);
-            hErr = over > H_TOL ? over : 0;
+            hErr = over > H_TOL + 0.12 * s.push ? over : 0;
             if (step) vErr = 0; // stepped up a slab, stair or carpet
         }
         if (vertNear) {
@@ -586,14 +877,15 @@ final class Motion {
     }
 
     /** Why this tick can't be predicted exactly, or null. */
-    private String unsure(Player p, PData d, S s, double odx, double ody, double odz) {
+    private String unsure(Player p, PData d, S s, double odx, double ody, double odz, int wet) {
+        if (wet < 0) return "flowing water, lava or bubbles";
         if (p.isInsideVehicle()) return "riding";
         if (p.isGliding()) return "elytra";
         if (p.isFlying() || p.getAllowFlight() && p.getGameMode() != GameMode.SURVIVAL && p.getGameMode() != GameMode.ADVENTURE) return "flying";
         if (p.isRiptiding() || System.currentTimeMillis() - d.riptideAt < 3000) return "riptide";
         if (p.isDead() || p.isSleeping()) return "dead";
-        if (p.isSwimming() || p.getPose() == org.bukkit.entity.Pose.SWIMMING) return "swimming";
-        if (p.hasPotionEffect(PotionEffectType.LEVITATION) || p.hasPotionEffect(PotionEffectType.DOLPHINS_GRACE)) return "effect";
+        if (wet == 0 && (p.isSwimming() || p.getPose() == org.bukkit.entity.Pose.SWIMMING)) return "swimming";
+        if (p.hasPotionEffect(PotionEffectType.DOLPHINS_GRACE)) return "effect";
         if (Math.abs(odx) > 5 || Math.abs(ody) > 5 || Math.abs(odz) > 5) return "jump in position";
         double speed = attr(p, Attribute.MOVEMENT_SPEED, 0.1), jump = attr(p, Attribute.JUMP_STRENGTH, 0.42), grav = attr(p, Attribute.GRAVITY, 0.08);
         PotionEffect jb = p.getPotionEffect(PotionEffectType.JUMP_BOOST);
@@ -616,11 +908,22 @@ final class Motion {
             return "world border";
         String b = specialBlocks(w, area);
         if (b != null) return b;
-        for (Entity en : w.getNearbyEntities(area.clone().expand(0.3), x -> x != p)) {
+        s.push = 0;
+        // players push only when the boxes touch, on the pusher's or the pushed one's screen: look as far as the other one can have moved in that time
+        int late = 3 + (int) (d.pingMax / 50);
+        for (Entity en : w.getNearbyEntities(area.clone().expand(2.5, 0.8, 2.5), x -> x != p)) {
+            double far = 0;
+            if (en instanceof Player o) {
+                S os = all.get(o.getUniqueId());
+                far = os == null ? 0.5 : Math.min(2.5, Math.max(Math.hypot(os.dx, os.dz), 0.05) * late);
+            }
+            if (!en.getBoundingBox().expand(far).overlaps(area)) continue;
             if (en instanceof org.bukkit.entity.Item || en instanceof org.bukkit.entity.ExperienceOrb || en instanceof org.bukkit.entity.Projectile
                     || en instanceof org.bukkit.entity.AreaEffectCloud || en instanceof org.bukkit.entity.Display || en instanceof org.bukkit.entity.Interaction
                     || en instanceof org.bukkit.entity.Marker) continue;
             if (en instanceof org.bukkit.entity.ArmorStand as && as.isMarker()) continue;
+            // 3.0.0: living things push by at most a known amount, so fights are judged with that much slack
+            if (en instanceof org.bukkit.entity.LivingEntity && !(en instanceof org.bukkit.entity.Shulker) && ++s.push <= 2) continue;
             return "pushed by " + en.getType().name().toLowerCase(Locale.ROOT);
         }
         return null;
@@ -629,10 +932,9 @@ final class Motion {
     private static final java.util.EnumSet<Material> SPECIAL = java.util.EnumSet.noneOf(Material.class);
 
     static {
-        for (String n : new String[]{"WATER", "LAVA", "BUBBLE_COLUMN", "COBWEB", "POWDER_SNOW", "SWEET_BERRY_BUSH", "SCAFFOLDING", "HONEY_BLOCK",
+        for (String n : new String[]{"LAVA", "BUBBLE_COLUMN", "COBWEB", "POWDER_SNOW", "SWEET_BERRY_BUSH", "SCAFFOLDING", "HONEY_BLOCK",
                 "SLIME_BLOCK", "LADDER", "VINE", "WEEPING_VINES", "WEEPING_VINES_PLANT", "TWISTING_VINES", "TWISTING_VINES_PLANT", "CAVE_VINES",
-                "CAVE_VINES_PLANT", "MOVING_PISTON", "PISTON_HEAD", "END_PORTAL", "NETHER_PORTAL", "END_GATEWAY", "SEAGRASS", "TALL_SEAGRASS",
-                "KELP", "KELP_PLANT", "BAMBOO", "POINTED_DRIPSTONE", "BIG_DRIPLEAF", "TRAPDOOR", "FIRE", "SOUL_FIRE"}) {
+                "CAVE_VINES_PLANT", "MOVING_PISTON", "PISTON_HEAD", "END_PORTAL", "NETHER_PORTAL", "END_GATEWAY", "BAMBOO", "POINTED_DRIPSTONE", "BIG_DRIPLEAF", "TRAPDOOR", "FIRE", "SOUL_FIRE"}) {
             try {
                 SPECIAL.add(Material.valueOf(n));
             } catch (IllegalArgumentException ignored) {
@@ -653,8 +955,6 @@ final class Motion {
                     Material m = b.getType();
                     if (m.isAir()) continue;
                     if (SPECIAL.contains(m) || Tag.CLIMBABLE.isTagged(m) || Tag.BEDS.isTagged(m) || Tag.TRAPDOORS.isTagged(m)) return m.name().toLowerCase(Locale.ROOT);
-                    BlockData bd = b.getBlockData();
-                    if (bd instanceof Waterlogged wl && wl.isWaterlogged()) return "water";
                 }
             }
         return null;

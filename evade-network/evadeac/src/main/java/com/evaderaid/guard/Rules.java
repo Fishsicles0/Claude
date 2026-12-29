@@ -1,0 +1,635 @@
+package com.evaderaid.guard;
+
+import com.github.retrooper.packetevents.event.PacketReceiveEvent;
+import com.github.retrooper.packetevents.event.PacketSendEvent;
+import com.github.retrooper.packetevents.protocol.packettype.PacketType;
+import com.github.retrooper.packetevents.protocol.player.ClientVersion;
+import com.github.retrooper.packetevents.protocol.player.DiggingAction;
+import com.github.retrooper.packetevents.wrapper.play.client.*;
+import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerKeepAlive;
+import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerPlayerPositionAndLook;
+import org.bukkit.Bukkit;
+import org.bukkit.GameMode;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.World;
+import org.bukkit.block.Block;
+import org.bukkit.block.BlockFace;
+import org.bukkit.entity.AbstractHorse;
+import org.bukkit.entity.Boat;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+import org.bukkit.event.block.Action;
+import org.bukkit.event.block.BlockBreakEvent;
+import org.bukkit.event.block.BlockPlaceEvent;
+import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.event.vehicle.VehicleMoveEvent;
+import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.potion.PotionEffectType;
+
+import java.util.ArrayDeque;
+import java.util.Locale;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+
+/**
+ * 3.0.0 rule book: things the real game's own code can never do, read from how the game works (1.21.11), not from
+ * guesses about how people play. Every rule was run against the real client playing normally before it shipped.
+ * <ul>
+ *  <li><b>multimove</b>  more than one movement packet in one client tick (packet criticals, mace damage hack, teleport aura, regen)</li>
+ *  <li><b>slotswap</b>   changed hotbar slot, acted, and changed back inside one client tick (attribute swap, silent auto pot)</li>
+ *  <li><b>crash</b>      packets made to break or cheat the server (huge books, bad clicks, creative items in survival)</li>
+ *  <li><b>spoof</b>      claims about the player that can't be true (flying without permission, paddling without a boat...)</li>
+ *  <li><b>multibreak</b> started breaking several blocks in one tick, or finished one it never started (nuker, packet mine)</li>
+ *  <li><b>elytra</b>     started gliding where the game refuses to; flight itself is judged by {@link Motion}</li>
+ *  <li><b>vehicle</b>    boats and horses that fly or outrun what they can do</li>
+ *  <li><b>airplace</b>   placed blocks against thin air</li>
+ *  <li><b>badface</b>    clicked the side of a block that faces away from them</li>
+ *  <li><b>pingspoof</b>  answers keep-alives late but everything else on time</li>
+ *  <li><b>slowtimer</b>  runs the game evenly slower than 20 ticks a second</li>
+ * </ul>
+ * Ideas: Grim, Vulcan, TotemGuard, CultAC and NoCheatPlus publish what they look for. The code is our own.
+ */
+final class Rules implements Listener {
+    private final EvadeGuard g;
+    private final Map<UUID, S> all = new ConcurrentHashMap<>();
+
+    static final class S {
+        // one client tick (network thread)
+        int moves, extraMoves, slotChanges, digs;
+        boolean acted, actedAfterSlot, tickEnds;
+        long lastDigPos;
+        int attackTarget = Integer.MIN_VALUE;
+        // looks, newest last: {yaw, pitch}; one entry per client tick
+        final float[][] looks = new float[6][2];
+        int lookN;
+        long tickNo, hitTick = -100, inputTick;
+        boolean posted;
+        // long-lived (network thread)
+        volatile int teleportAnswers, lookAnswers;
+        volatile long teleportSentAt;
+        final java.util.Set<Integer> teleports = ConcurrentHashMap.newKeySet();
+        final Map<Long, Long> keepAlives = new ConcurrentHashMap<>();
+        final java.util.Set<Integer> seenTeleportIds = ConcurrentHashMap.newKeySet();
+        boolean sawKeepAlive;
+        int lastInput = -1;
+        boolean clientGround = true;
+        long digStarted = Long.MIN_VALUE;
+        final ArrayDeque<double[]> pings = new ArrayDeque<>();
+        long tickNs;
+        final double[] gaps = new double[200];
+        int gapN;
+        final Map<String, ArrayDeque<Long>> viol = new ConcurrentHashMap<>();
+        // what the server knows, refreshed every tick (main thread writes, network thread reads)
+        volatile long flyOkAt, sleepAt, vehicleAt, spectateAt, creativeAt, deadAt, windowAt, gliderAt, glideAt, levitateAt;
+        volatile boolean operator;
+        // vehicles (main thread)
+        int boatAir, boatRise, boatFast, horseAir;
+        long iceAt;
+    }
+
+    Rules(EvadeGuard g) {
+        this.g = g;
+        long now = System.currentTimeMillis();
+        for (Player p : Bukkit.getOnlinePlayers()) fresh(s(p.getUniqueId()), now);
+        Bukkit.getScheduler().runTaskTimer(g, this::tick, 1L, 1L);
+    }
+
+    private S s(UUID id) {
+        return all.computeIfAbsent(id, k -> {
+            S s = new S();
+            fresh(s, System.currentTimeMillis());
+            return s;
+        });
+    }
+
+    /** Joining or changing world: the client may still be acting on what it knew before. */
+    private static void fresh(S s, long now) {
+        s.flyOkAt = s.sleepAt = s.vehicleAt = s.spectateAt = s.creativeAt = s.deadAt = s.windowAt = s.gliderAt = s.levitateAt = now;
+    }
+
+    void quit(UUID id) {
+        all.remove(id);
+    }
+
+    private void tick() {
+        long now = System.currentTimeMillis();
+        for (Player p : Bukkit.getOnlinePlayers()) {
+            S s = s(p.getUniqueId());
+            GameMode m = p.getGameMode();
+            if (p.getAllowFlight() || p.isFlying()) s.flyOkAt = now;
+            if (p.isSleeping()) s.sleepAt = now;
+            if (p.isInsideVehicle()) s.vehicleAt = now;
+            if (m == GameMode.SPECTATOR) s.spectateAt = now;
+            if (m == GameMode.CREATIVE) s.creativeAt = now;
+            if (p.isDead() || p.getHealth() <= 0 || p.getWorld().getEnvironment() == World.Environment.THE_END) s.deadAt = now;
+            if (p.isGliding()) s.glideAt = now;
+            if (p.hasPotionEffect(PotionEffectType.LEVITATION)) s.levitateAt = now;
+            if (now % 4 == 0 || s.gliderAt == 0) if (hasGlider(p)) s.gliderAt = now;
+            s.operator = p.isOp();
+        }
+    }
+
+    private static boolean hasGlider(Player p) {
+        var inv = p.getInventory();
+        for (EquipmentSlot sl : new EquipmentSlot[]{EquipmentSlot.CHEST, EquipmentSlot.HEAD, EquipmentSlot.LEGS, EquipmentSlot.FEET, EquipmentSlot.OFF_HAND}) {
+            ItemStack i = inv.getItem(sl);
+            if (i == null || i.isEmpty()) continue;
+            if (i.getType() == Material.ELYTRA) return true;
+            try {
+                if (i.hasItemMeta() && i.getItemMeta().isGlider()) return true;
+            } catch (Throwable ignored) {
+                // older API
+            }
+        }
+        return false;
+    }
+
+    // ================================================================ flagging
+
+    private static String f2(double d) {
+        return String.format(Locale.ROOT, "%.2f", d);
+    }
+
+    /** Network-safe: counts strikes in a window and flags on the main thread through the usual skip rules. */
+    private void strike(PData d, S s, String check, String key, int need, long windowMs, String text) {
+        if (!g.packetCheck(d, check)) return;
+        long now = System.currentTimeMillis();
+        ArrayDeque<Long> q = s.viol.computeIfAbsent(check + key, k -> new ArrayDeque<>());
+        synchronized (q) {
+            q.addLast(now);
+            while (!q.isEmpty() && now - q.peekFirst() > windowMs) q.pollFirst();
+            if (q.size() < need) return;
+            q.clear();
+        }
+        Bukkit.getScheduler().runTask(g, () -> {
+            Player p = Bukkit.getPlayer(d.id);
+            if (p != null && !g.skip(p, d, check)) g.alerts.flag(d, check, text, 1);
+        });
+    }
+
+    private static boolean stale(PData d, long at) {
+        return System.currentTimeMillis() - at > 1500 + 3L * Math.max(0, d.pingMax);
+    }
+
+    private boolean cancel(PacketReceiveEvent e, String check) {
+        if (!g.cb("checks." + check + ".cancel", false)) return false;
+        e.setCancelled(true);
+        return true;
+    }
+
+    // ================================================================ network thread
+
+    void send(PacketSendEvent e) {
+        var t = e.getPacketType();
+        if (t != PacketType.Play.Server.KEEP_ALIVE && t != PacketType.Play.Server.PLAYER_POSITION_AND_LOOK && t != PacketType.Play.Server.PLAYER_ROTATION
+                && t != PacketType.Play.Server.RESPAWN && t != PacketType.Play.Server.JOIN_GAME) return;
+        UUID id = e.getUser().getUUID();
+        if (id == null) return;
+        S s = s(id);
+        if (t == PacketType.Play.Server.KEEP_ALIVE) {
+            if (s.keepAlives.size() > 40) s.keepAlives.clear();
+            s.keepAlives.put(new WrapperPlayServerKeepAlive(e).getId(), System.nanoTime());
+            s.sawKeepAlive = true;
+        } else if (t == PacketType.Play.Server.PLAYER_POSITION_AND_LOOK) {
+            s.seenTeleportIds.add(new WrapperPlayServerPlayerPositionAndLook(e).getTeleportId());
+            if (s.seenTeleportIds.size() > 400) s.seenTeleportIds.clear();
+            s.teleportSentAt = System.currentTimeMillis();
+        } else if (t == PacketType.Play.Server.PLAYER_ROTATION) s.lookAnswers++;
+        else {
+            s.lastInput = -1;
+            fresh(s, System.currentTimeMillis());
+        }
+    }
+
+    void receive(PacketReceiveEvent e, PData d) {
+        if (d.bedrock) return;
+        S s = s(d.id);
+        var t = e.getPacketType();
+        ClientVersion v = e.getUser().getClientVersion();
+        boolean ticks = v != null && v.isNewerThanOrEquals(ClientVersion.V_1_21_2);
+        if (WrapperPlayClientPlayerFlying.isFlying(t)) {
+            WrapperPlayClientPlayerFlying f = new WrapperPlayClientPlayerFlying(e);
+            s.clientGround = f.isOnGround();
+            if (s.teleportAnswers > 0) { // the one extra packet that answers a server teleport
+                s.teleportAnswers--;
+                return;
+            }
+            if (s.lookAnswers > 0 && !f.hasPositionChanged()) {
+                s.lookAnswers--;
+                return;
+            }
+            s.moves++;
+            if (f.hasRotationChanged()) {
+                s.looks[5][0] = f.getLocation().getYaw();
+                s.looks[5][1] = f.getLocation().getPitch();
+            }
+            if (ticks && s.tickEnds && s.moves > 1) {
+                s.extraMoves++;
+                if (s.extraMoves == 1) strike(d, s, "multimove", "", g.ci("checks.multimove.buffer", 3), 20_000,
+                        "sent more than one movement in one game tick, " + g.ci("checks.multimove.buffer", 3) + " times in 20 s (the game sends one; packet criticals, mace and teleport hacks send several)");
+                cancel(e, "multimove");
+            }
+            return;
+        }
+        if (t == PacketType.Play.Client.CLIENT_TICK_END) {
+            tickEnd(d, s);
+            return;
+        }
+        if (t == PacketType.Play.Client.TELEPORT_CONFIRM) {
+            int id = new WrapperPlayClientTeleportConfirm(e).getTeleportId();
+            s.teleportAnswers = 1;
+            if (!s.seenTeleportIds.isEmpty() && !s.seenTeleportIds.contains(id) && s.teleportSentAt > 0 && stale(d, d.joinAt))
+                strike(d, s, "spoof", "tp", 2, 60_000, "confirmed a teleport the server never sent (id " + id + ")");
+            return;
+        }
+        if (t == PacketType.Play.Client.HELD_ITEM_CHANGE) {
+            s.slotChanges++;
+            if (s.acted) s.actedAfterSlot |= s.slotChanges >= 2;
+            return;
+        }
+        if (t == PacketType.Play.Client.ATTACK || t == PacketType.Play.Client.INTERACT_ENTITY) {
+            int target;
+            boolean attack = true;
+            if (t == PacketType.Play.Client.ATTACK) target = new WrapperPlayClientAttack(e).getEntityId();
+            else {
+                WrapperPlayClientInteractEntity w = new WrapperPlayClientInteractEntity(e);
+                target = w.getEntityId();
+                attack = w.getAction() == WrapperPlayClientInteractEntity.InteractAction.ATTACK;
+            }
+            if (s.slotChanges > 0) s.acted = true;
+            if (ticks) late(e, d, s, attack ? "a hit" : "a use");
+            if (attack) s.hitTick = s.tickNo;
+            if (attack && ticks) {
+                if (s.attackTarget != Integer.MIN_VALUE && s.attackTarget != target) {
+                    strike(d, s, "multiaura", "tick", 2, 30_000, "hit two different targets in one game tick, twice in 30 s (the crosshair can only be on one)");
+                    cancel(e, "multiaura");
+                }
+                s.attackTarget = target;
+            }
+            return;
+        }
+        if (t == PacketType.Play.Client.USE_ITEM) {
+            if (s.slotChanges > 0) s.acted = true;
+            if (ticks) late(e, d, s, "an item use");
+            if (new WrapperPlayClientUseItem(e).getSequence() < 0) crash(e, d, s, "a negative action number");
+            return;
+        }
+        if (t == PacketType.Play.Client.PLAYER_BLOCK_PLACEMENT) {
+            if (s.slotChanges > 0) s.acted = true;
+            if (ticks) late(e, d, s, "a block click");
+            if (new WrapperPlayClientPlayerBlockPlacement(e).getSequence() < 0) crash(e, d, s, "a negative action number");
+            return;
+        }
+        if (t == PacketType.Play.Client.PLAYER_DIGGING) {
+            digging(e, d, s, ticks);
+            return;
+        }
+        if (t == PacketType.Play.Client.ENTITY_ACTION) {
+            action(d, s, new WrapperPlayClientEntityAction(e).getAction());
+            return;
+        }
+        if (t == PacketType.Play.Client.KEEP_ALIVE) {
+            Long at = s.keepAlives.remove(new WrapperPlayClientKeepAlive(e).getId());
+            if (at == null) {
+                if (s.sawKeepAlive && stale(d, d.joinAt)) strike(d, s, "spoof", "ka", 2, 120_000, "answered a keep-alive the server never sent");
+            } else keepAlive(d, s, (System.nanoTime() - at) / 1e6);
+            return;
+        }
+        other(e, d, s, t);
+    }
+
+    /** 3.0.0: the game handles clicks before it moves the player, so nothing can be clicked between the move and the end of the tick. */
+    private void late(PacketReceiveEvent e, PData d, S s, String what) {
+        if (!s.tickEnds || s.moves == 0 || s.posted) return;
+        s.posted = true;
+        strike(d, s, "packetorder", "", g.ci("checks.packetorder.buffer", 4), 20_000,
+                "sent " + what + " after that tick's movement, again and again (the game always clicks first, then moves; auras that hit \"post\" do this)");
+        cancel(e, "packetorder");
+    }
+
+    /**
+     * 3.0.0 flick back: silent and snap auras turn onto the target in one tick, hit, and are back where they looked
+     * before within a tick or two. A hand needs several ticks each way and never lands back on the same spot.
+     */
+    private void flick(PData d, S s) {
+        float[][] l = s.looks;
+        if (s.lookN < 6 || s.tickNo - s.hitTick > 4 || d.legacyClient) return;
+        for (int back = 2; back <= 3; back++) { // l[5] = now, l[5-back] = before the jump
+            float[] a = l[5 - back], b = l[6 - back], c = l[5];
+            float out = angle(a, b), in = angle(l[4], c), left = angle(a, c);
+            if (out < 20 || in < 20 || left > Math.max(2, out * 0.25)) continue;
+            s.lookN = 0;
+            strike(d, s, "aimsnap", "back", g.ci("checks.aimsnap.back-buffer", 4), 30_000,
+                    String.format(Locale.ROOT, "turned %.0f° onto a target in one tick, hit, and turned back to the same look within %d ticks, 4 times in 30 s", out, back));
+            return;
+        }
+    }
+
+    private static float angle(float[] a, float[] b) {
+        float y = Math.abs(a[0] - b[0]) % 360;
+        if (y > 180) y = 360 - y;
+        return (float) Math.hypot(y, a[1] - b[1]);
+    }
+
+    private void other(PacketReceiveEvent e, PData d, S s, com.github.retrooper.packetevents.protocol.packettype.PacketTypeCommon t) {
+        if (t == PacketType.Play.Client.PLAYER_INPUT) {
+            var w = new WrapperPlayClientPlayerInput(e);
+            int k = (w.isForward() ? 1 : 0) | (w.isBackward() ? 2 : 0) | (w.isLeft() ? 4 : 0) | (w.isRight() ? 8 : 0)
+                    | (w.isJump() ? 16 : 0) | (w.isShift() ? 32 : 0) | (w.isSprint() ? 64 : 0);
+            if (k == s.lastInput && d.nativeClient) strike(d, s, "spoof", "in", 3, 30_000, "sent the same keys twice in a row (the game only sends a change)");
+            if (k != s.lastInput) s.inputTick = s.tickNo;
+            s.lastInput = k;
+        } else if (t == PacketType.Play.Client.PLAYER_ABILITIES) {
+            if (new WrapperPlayClientPlayerAbilities(e).isFlying() && stale(d, s.flyOkAt)) {
+                strike(d, s, "spoof", "fly", 1, 60_000, "said it is flying, but nothing allows this player to fly (creative flight hack)");
+                cancel(e, "spoof");
+            }
+        } else if (t == PacketType.Play.Client.STEER_BOAT) {
+            var w = new WrapperPlayClientSteerBoat(e);
+            if ((w.isLeftPaddleTurning() || w.isRightPaddleTurning()) && stale(d, s.vehicleAt)) strike(d, s, "spoof", "boat", 2, 60_000, "paddled a boat without sitting in one");
+        } else if (t == PacketType.Play.Client.SPECTATE) {
+            if (stale(d, s.spectateAt)) strike(d, s, "spoof", "spec", 1, 60_000, "tried to teleport to someone like a spectator, but isn't one");
+        } else if (t == PacketType.Play.Client.CLIENT_STATUS) {
+            if (new WrapperPlayClientClientStatus(e).getAction() == WrapperPlayClientClientStatus.Action.PERFORM_RESPAWN && stale(d, s.deadAt))
+                strike(d, s, "spoof", "resp", 2, 60_000, "asked to respawn while alive");
+        } else if (t == PacketType.Play.Client.CREATIVE_INVENTORY_ACTION) {
+            if (stale(d, s.creativeAt)) crash(e, d, s, "a creative item request in survival");
+        } else if (t == PacketType.Play.Client.CLICK_WINDOW) {
+            WrapperPlayClientClickWindow w = new WrapperPlayClientClickWindow(e);
+            // opening any screen lets go of every key, so a real player can't click items with a movement key still down
+            if (s.lastInput > 0 && (s.lastInput & 31) != 0 && s.tickNo - s.inputTick > 4 && s.tickEnds && d.nativeClient)
+                strike(d, s, "inventorymove", "click", 3, 15_000, "moved items in an inventory with movement keys held down, 3 times (the game lets go of every key when a screen opens)");
+            String bad = click(w);
+            if (bad != null) crash(e, d, s, bad);
+        } else if (t == PacketType.Play.Client.NAME_ITEM) {
+            String n = new WrapperPlayClientNameItem(e).getItemName();
+            if (n != null && n.length() > 50) crash(e, d, s, "an anvil name of " + n.length() + " letters (the game stops at 50)");
+        } else if (t == PacketType.Play.Client.EDIT_BOOK) {
+            var w = new WrapperPlayClientEditBook(e);
+            var pages = w.getPages();
+            if (pages != null) {
+                int longest = 0;
+                for (String x : pages) longest = Math.max(longest, x == null ? 0 : x.length());
+                if (pages.size() > 100 || longest > 1024) crash(e, d, s, "a book with " + pages.size() + " pages, up to " + longest + " letters each (the game stops at 100 and 1024)");
+                else {
+                    long wide = 0;
+                    for (String x : pages) if (x != null) wide += x.chars().filter(c -> c >= 0xE000).count();
+                    if (wide > 5000) crash(e, d, s, "a book stuffed with " + wide + " oversized letters");
+                }
+            }
+        } else if (t == PacketType.Play.Client.TAB_COMPLETE) {
+            String x = new WrapperPlayClientTabComplete(e).getText();
+            if (x != null && x.length() > 512 && !s.operator) crash(e, d, s, "a command to complete with " + x.length() + " letters (chat stops at 256)");
+        } else if (t == PacketType.Play.Client.SELECT_BUNDLE_ITEM) {
+            int i = new WrapperPlayClientSelectBundleItem(e).getSelectedItemIndex();
+            if (i < -1) crash(e, d, s, "bundle item " + i);
+        } else if (t == PacketType.Play.Client.CLIENT_SETTINGS) {
+            int vd = new WrapperPlayClientSettings(e).getViewDistance();
+            if (vd < 2) crash(e, d, s, "a view distance of " + vd + " (the lowest setting is 2)");
+        }
+    }
+
+    /** Window clicks no screen can make, or null. */
+    private static String click(WrapperPlayClientClickWindow w) {
+        int slot = w.getSlot(), b = w.getButton();
+        if (slot < 0 && slot != -999 && slot != -1) return "a click on slot " + slot;
+        var ty = w.getWindowClickType();
+        if (ty == null) return null;
+        boolean ok = switch (ty) {
+            case PICKUP, QUICK_MOVE, THROW -> b == 0 || b == 1;
+            case SWAP -> b >= 0 && b <= 8 || b == 40;
+            case QUICK_CRAFT -> b >= 0 && b <= 10 && b != 3 && b != 7;
+            default -> true;
+        };
+        return ok ? null : "a " + ty.name().toLowerCase(Locale.ROOT).replace('_', ' ') + " click with button " + b;
+    }
+
+    /** These are dropped when checks.crash.cancel is on; Paper already refuses most of them. */
+    private void crash(PacketReceiveEvent e, PData d, S s, String what) {
+        strike(d, s, "crash", "", 1, 10_000, "sent " + what + ": only a hack client sends that");
+        cancel(e, "crash");
+    }
+
+    private void digging(PacketReceiveEvent e, PData d, S s, boolean ticks) {
+        WrapperPlayClientPlayerDigging w = new WrapperPlayClientPlayerDigging(e);
+        DiggingAction a = w.getAction();
+        var b = w.getBlockPosition();
+        if (w.getSequence() < 0) crash(e, d, s, "a negative action number");
+        if (b == null) return;
+        long key = b.getSerializedPosition();
+        if (a == DiggingAction.START_DIGGING) {
+            if (ticks && s.digs > 0 && key != s.lastDigPos && s.digs++ >= 1 && !d.creativeOrSpectator) {
+                strike(d, s, "multibreak", "tick", 2, 20_000, "started breaking more than one block in one game tick (nuker; the crosshair can only be on one)");
+                cancel(e, "multibreak");
+            }
+            if (s.digs == 0) s.digs = 1;
+            s.lastDigPos = key;
+            s.digStarted = key;
+        } else if (a == DiggingAction.FINISHED_DIGGING) {
+            if (d.nativeClient && s.digStarted != Long.MIN_VALUE && key != s.digStarted && !d.creativeOrSpectator)
+                strike(d, s, "multibreak", "fin", 3, 30_000, "finished breaking a block it never started on (packet mining)");
+        } else if (a == DiggingAction.RELEASE_USE_ITEM) {
+            if (d.nativeClient && (b.getX() != 0 || b.getY() != 0 || b.getZ() != 0 || w.getBlockFaceId() != 0))
+                strike(d, s, "spoof", "rel", 2, 60_000, "let go of an item with a block position attached (the game always sends zeros)");
+        }
+    }
+
+    private void action(PData d, S s, WrapperPlayClientEntityAction.Action a) {
+        switch (a) {
+            case LEAVE_BED -> {
+                if (stale(d, s.sleepAt)) strike(d, s, "spoof", "bed", 2, 60_000, "left a bed without being in one");
+            }
+            case START_JUMPING_WITH_HORSE -> {
+                if (stale(d, s.vehicleAt)) strike(d, s, "spoof", "horse", 2, 60_000, "jumped with a horse without riding one");
+            }
+            case START_FLYING_WITH_ELYTRA -> {
+                String why = null;
+                if (s.clientGround) why = "while standing on the ground";
+                else if (stale(d, s.gliderAt)) why = "without an elytra";
+                else if (System.currentTimeMillis() - s.levitateAt < 50 && d.ping < 50) why = "while levitating";
+                if (why != null) strike(d, s, "elytra", "start", 3, 30_000, "started gliding " + why + " (the game refuses that)");
+            }
+            default -> {
+            }
+        }
+    }
+
+    private void tickEnd(PData d, S s) {
+        if (s.actedAfterSlot && d.nativeClient)
+            strike(d, s, "slotswap", "", g.ci("checks.slotswap.buffer", 3), 60_000, "switched slot, used it and switched back in one game tick (attribute swap / silent pot; the game sends one switch a tick)");
+        s.tickEnds = true;
+        flick(d, s);
+        for (int i = 0; i < 5; i++) {
+            s.looks[i][0] = s.looks[i + 1][0];
+            s.looks[i][1] = s.looks[i + 1][1];
+        }
+        s.lookN++;
+        s.tickNo++;
+        s.posted = false;
+        s.moves = s.extraMoves = s.slotChanges = s.digs = 0;
+        s.acted = s.actedAfterSlot = false;
+        s.attackTarget = Integer.MIN_VALUE;
+        // slow timer: the client's own ticks, evenly further apart than 50 ms (a slow PC is uneven, a timer isn't)
+        long now = System.nanoTime();
+        double gap = s.tickNs == 0 ? 0 : (now - s.tickNs) / 1e6;
+        s.tickNs = now;
+        if (gap <= 0 || gap > 400) {
+            s.gapN = 0;
+            return;
+        }
+        s.gaps[s.gapN++] = gap;
+        if (s.gapN < s.gaps.length) return;
+        double[] x = s.gaps.clone();
+        s.gapN = 0;
+        java.util.Arrays.sort(x);
+        double p10 = x[x.length / 10], p50 = x[x.length / 2], p90 = x[x.length * 9 / 10];
+        if (p50 > g.cd("checks.slowtimer.min-gap-ms", 54) && p10 > 50.5 && p90 - p10 < p50 * g.cd("checks.slowtimer.evenness", 0.25) && !g.lagging())
+            strike(d, s, "slowtimer", "", g.ci("checks.slowtimer.buffer", 2), 60_000,
+                    String.format(Locale.ROOT, "ran the game evenly at %.1f ticks a second instead of 20 (slow timer)", 1000 / p50));
+    }
+
+    /** Keep-alive ping against the ping of our own per-tick pings: a ping spoof usually delays only one of them. */
+    private void keepAlive(PData d, S s, double ms) {
+        double real = g.sight == null ? -1 : g.sight.rttMs(d.id);
+        if (real < 0 || d.unstable(System.currentTimeMillis(), 10_000)) {
+            s.pings.clear();
+            return;
+        }
+        s.pings.addLast(new double[]{ms - real, ms, real});
+        while (s.pings.size() > 4) s.pings.pollFirst();
+        if (s.pings.size() < 3) return;
+        double min = Double.MAX_VALUE;
+        for (double[] x : s.pings) min = Math.min(min, x[0]);
+        if (min > g.cd("checks.pingspoof.min-ms", 150))
+            strike(d, s, "pingspoof", "", 1, 60_000, String.format(Locale.ROOT, "shows %.0f ms of ping but answers our own pings in %.0f ms (ping spoof)", ms, real));
+    }
+
+    // ================================================================ blocks (main thread)
+
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onPlace(BlockPlaceEvent e) {
+        Player p = e.getPlayer();
+        PData d = g.data(p);
+        if (d == null || p.getGameMode() == GameMode.CREATIVE || g.skip(p, d, "airplace")) return;
+        Block b = e.getBlockPlaced();
+        if (!b.equals(e.getBlockAgainst()) || !e.getBlockReplacedState().getType().isAir()) return;
+        // clicking a block somebody else just broke looks the same for a ping, so it has to keep happening
+        if (d.buffer("airplace", System.currentTimeMillis()) >= g.ci("checks.airplace.buffer", 4)) {
+            d.resetBuffer("airplace");
+            g.alerts.flag(d, "airplace", "placed " + b.getType().name().toLowerCase(Locale.ROOT) + " against thin air (the game needs a block to click)", 1);
+        }
+        if (g.cb("checks.airplace.cancel", false)) e.setCancelled(true);
+    }
+
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onClickBlock(PlayerInteractEvent e) {
+        if (e.getClickedBlock() == null || e.getAction() == Action.PHYSICAL) return;
+        Player p = e.getPlayer();
+        PData d = g.data(p);
+        if (d == null || p.getGameMode() == GameMode.CREATIVE || p.isInsideVehicle() || g.skip(p, d, "badface")) return;
+        Block b = e.getClickedBlock();
+        if (!b.getType().isOccluding()) return; // full cubes only: other shapes have faces inside the block
+        BlockFace f = e.getBlockFace();
+        Location l = p.getLocation();
+        double tol = 0.12 + Math.min(0.6, d.kLastH * 2);
+        double lo = l.getY() + 0.35, hi = l.getY() + p.getEyeHeight(true) + 0.12 + Math.abs(d.lastDy) * 2; // any pose
+        if (p.getPose() == org.bukkit.entity.Pose.STANDING || p.getPose() == org.bukkit.entity.Pose.SNEAKING) lo = l.getY() + 1.2 - Math.abs(d.lastDy) * 2;
+        double x = l.getX(), z = l.getZ();
+        boolean hidden = switch (f) {
+            case UP -> hi < b.getY() + 1 - 0.05;
+            case DOWN -> lo > b.getY() + 0.05;
+            case EAST -> x < b.getX() + 1 - tol;
+            case WEST -> x > b.getX() + tol;
+            case SOUTH -> z < b.getZ() + 1 - tol;
+            case NORTH -> z > b.getZ() + tol;
+            default -> false;
+        };
+        if (!hidden) return;
+        String what = e.getAction() == Action.LEFT_CLICK_BLOCK ? "hit" : "used";
+        if (d.buffer("badface", System.currentTimeMillis()) >= g.ci("checks.badface.buffer", 4)) {
+            d.resetBuffer("badface");
+            g.alerts.flag(d, "badface", what + " the " + f.name().toLowerCase(Locale.ROOT) + " side of a block that faces away from them (can't be seen or clicked from there)", 1);
+        }
+        if (g.cb("checks.badface.cancel", false)) e.setCancelled(true);
+    }
+
+    // ================================================================ vehicles (main thread)
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onVehicle(VehicleMoveEvent e) {
+        Entity v = e.getVehicle();
+        if (v.getPassengers().isEmpty() || !(v.getPassengers().get(0) instanceof Player p)) return;
+        ride(p, v, e.getFrom(), e.getTo());
+    }
+
+    private void ride(Player p, Entity v, Location from, Location to) {
+        PData d = g.data(p);
+        if (d == null || g.skip(p, d, "vehicle")) return;
+        S s = s(d.id);
+        long now = System.currentTimeMillis();
+        double dy = to.getY() - from.getY(), h = Math.hypot(to.getX() - from.getX(), to.getZ() - from.getZ());
+        if (h > 20 || Math.abs(dy) > 10 || now - d.vehicleAt < 1000 && d.vehicleAt > 0) return;
+        World w = to.getWorld();
+        var box = v.getBoundingBox();
+        boolean near = false, water = false;
+        for (int x = (int) Math.floor(box.getMinX() - 0.1); x <= Math.floor(box.getMaxX() + 0.1); x++)
+            for (int z = (int) Math.floor(box.getMinZ() - 0.1); z <= Math.floor(box.getMaxZ() + 0.1); z++)
+                for (int y = (int) Math.floor(Math.min(from.getY(), to.getY()) - 1.1); y <= Math.floor(box.getMaxY()); y++) {
+                    if (!w.isChunkLoaded(x >> 4, z >> 4)) return;
+                    Block b = w.getBlockAt(x, y, z);
+                    Material m = b.getType();
+                    if (m.isAir()) continue;
+                    if (m == Material.WATER || m == Material.BUBBLE_COLUMN || m == Material.LAVA || m == Material.KELP || m == Material.SEAGRASS
+                            || m == Material.TALL_SEAGRASS || b.getBlockData() instanceof org.bukkit.block.data.Waterlogged wl && wl.isWaterlogged()) water = true;
+                    if (m.name().endsWith("ICE")) s.iceAt = now;
+                    near = true;
+                }
+        if (v instanceof Boat) {
+            boolean air = !near && !water;
+            s.boatAir = air ? s.boatAir + 1 : 0;
+            // in the air a boat falls faster every tick, so after half a second it must be going down
+            if (s.boatAir >= 10 && dy > -0.12) {
+                if (++s.boatRise >= g.ci("checks.vehicle.ticks", 8)) {
+                    s.boatRise = 0;
+                    g.alerts.flag(d, "vehicle", "boat stayed up in the air for " + s.boatAir + " ticks (" + f2(dy) + " up/down; boats fall)", 1);
+                }
+            } else if (!air) s.boatRise = 0;
+            // water tops out at 0.4 blocks a tick and land at less; ice is the only thing that goes faster
+            double max = now - s.iceAt < 4000 ? 3.8 : g.cd("checks.vehicle.boat-max", 0.55);
+            if (h > max) {
+                if (++s.boatFast >= g.ci("checks.vehicle.ticks", 8)) {
+                    s.boatFast = 0;
+                    g.alerts.flag(d, "vehicle", "boat went " + f2(h * 20) + " blocks/s (" + (max > 1 ? "ice" : "water and land") + " allows " + f2(max * 20) + ")", 1);
+                }
+            } else s.boatFast = Math.max(0, s.boatFast - 1);
+        } else if (v instanceof AbstractHorse || v instanceof org.bukkit.entity.Pig) {
+            boolean air = !near && !water;
+            s.horseAir = air ? s.horseAir + 1 : 0;
+            if (s.horseAir >= 30 && dy > -0.1) {
+                if (++s.boatRise >= g.ci("checks.vehicle.ticks", 8)) {
+                    s.boatRise = 0;
+                    g.alerts.flag(d, "vehicle", v.getType().name().toLowerCase(Locale.ROOT) + " stayed up in the air for " + s.horseAir + " ticks", 1);
+                }
+            } else if (!air) s.boatRise = 0;
+            if (h > g.cd("checks.vehicle.horse-max", 1.3)) {
+                if (++s.boatFast >= g.ci("checks.vehicle.ticks", 8)) {
+                    s.boatFast = 0;
+                    g.alerts.flag(d, "vehicle", v.getType().name().toLowerCase(Locale.ROOT) + " ran " + f2(h * 20) + " blocks/s (the fastest horse runs about 14.6)", 1);
+                }
+            } else s.boatFast = Math.max(0, s.boatFast - 1);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onHorse(io.papermc.paper.event.entity.EntityMoveEvent e) {
+        if (!(e.getEntity() instanceof AbstractHorse) && !(e.getEntity() instanceof org.bukkit.entity.Pig)) return;
+        if (e.getEntity().getPassengers().isEmpty() || !(e.getEntity().getPassengers().get(0) instanceof Player p)) return;
+        ride(p, e.getEntity(), e.getFrom(), e.getTo());
+    }
+}

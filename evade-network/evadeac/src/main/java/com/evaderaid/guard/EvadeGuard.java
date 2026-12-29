@@ -47,6 +47,8 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
     Stone stone;
     Motion motion;
     Pvp pvp;
+    Rules rules;
+    Scan scan;
     Extra extra;
     Panel panel;
     CombatAI ai;
@@ -71,7 +73,9 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
             // 1.9.0 client view + StoneAC ideas (ideas from CultAC, Shard, Artemis, MX, StoneAC; our own code)
             "aimtrack", "autorespawn", "autoarmor", "autofish",
             // 2.0.0 movement prediction (the method Grim made famous; our own code)
-            "motion", "gravity");
+            "motion", "gravity",
+            // 3.0.0 rule book, elytra flight, join scan (ideas from Grim, Vulcan, TotemGuard, CultAC, NoCheatPlus, CheckHacks; our own code)
+            "multimove", "slotswap", "crash", "spoof", "multibreak", "elytra", "vehicle", "airplace", "badface", "pingspoof", "slowtimer", "nojumpdelay", "packetorder", "clientscan");
 
     static final java.util.Set<String> LAG_SENSITIVE = java.util.Set.of("reach", "aim", "hitbox", "wallhit", "multiaura", "criticals",
             "velocity", "kbverify", "triggerbot", "aimassist", "clicks", "jumpreset", "wtap", "keepsprint", "autopot", "blockreach",
@@ -211,6 +215,7 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
         upgradeConfig183();
         upgradeConfig190();
         upgradeConfig200();
+        upgradeConfig300();
         saveConfig();
         configChanged();
         alerts = new Alerts(this);
@@ -342,6 +347,9 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
                 motion = new Motion(this);
                 pvp = new Pvp(this);
                 getServer().getPluginManager().registerEvents(pvp, this);
+                rules = new Rules(this);
+                getServer().getPluginManager().registerEvents(rules, this);
+                scan = new Scan(this);
                 packets = PacketHook.register(this);
                 sight.start();
                 if (getConfig().getBoolean("ghost.enabled", true)) ghost = Ghost.register(this);
@@ -414,6 +422,7 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
     @EventHandler(priority = EventPriority.LOWEST)
     public void onJoin(PlayerJoinEvent e) {
         add(e.getPlayer());
+        if (scan != null) scan.join(e.getPlayer());
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
@@ -427,6 +436,8 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
         if (sight != null) sight.quit(e.getPlayer());
         if (stone != null) stone.forget(e.getPlayer().getUniqueId());
         if (motion != null) motion.quit(e.getPlayer().getUniqueId());
+        if (rules != null) rules.quit(e.getPlayer().getUniqueId());
+        if (scan != null) scan.quit(e.getPlayer().getUniqueId());
     }
 
     private int tickNo;
@@ -462,6 +473,28 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
             }
             checks.tick(p, d, now);
         }
+    }
+
+    // ================================================================ 3.0.0 join scan command
+
+    private void scanCmd(CommandSender s, String[] a) {
+        if (scan == null) {
+            msg(s, "The join scan needs packetevents.");
+            return;
+        }
+        if (a.length < 2) {
+            if (Bukkit.getOnlinePlayers().isEmpty()) msg(s, "Nobody online.");
+            for (Player p : Bukkit.getOnlinePlayers()) msg(s, "&f" + p.getName() + "&7: " + scan.summary(p.getUniqueId()));
+            return;
+        }
+        Player p = Bukkit.getPlayerExact(a[1]);
+        if (p == null) {
+            msg(s, a[1] + " isn't online.");
+            return;
+        }
+        String why = scan.start(p, 0);
+        msg(s, why != null ? "Not scanned: " + why : "Asked " + p.getName() + "'s client which mods it has...");
+        if (why == null) Bukkit.getScheduler().runTaskLater(this, () -> msg(s, "&f" + p.getName() + "&7: " + scan.summary(p.getUniqueId())), 40L);
     }
 
     // ================================================================ who gets checked
@@ -691,12 +724,29 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
         getLogger().info("Config moved to 2.0.0: movement prediction on (Motion + Gravity), alert only; No Miss Cooldown off (it alerted on fair clickers).");
     }
 
+    /** 3.0.0: the rule book, elytra flight and the join scan ship alert only: no freeze, no cancel, no kick, skipped for Bedrock. */
+    private void upgradeConfig300() {
+        var c = getConfig();
+        if (c.getInt("config-rev", 0) >= 13) return;
+        for (String list : new String[]{"freeze.except", "bedrock.skip"}) {
+            java.util.List<String> l = new java.util.ArrayList<>(c.getStringList(list));
+            for (String k : NEW_300) if (!l.contains(k)) l.add(k);
+            c.set(list, l);
+        }
+        c.set("scan.action", "alert");
+        c.set("config-rev", 13);
+        getLogger().info("Config moved to 3.0.0: rule book, elytra flight, vehicles and the join scan are on, alert only.");
+    }
+
+    static final List<String> NEW_300 = List.of("multimove", "slotswap", "crash", "spoof", "multibreak", "elytra", "vehicle", "airplace", "badface", "pingspoof", "slowtimer", "nojumpdelay", "packetorder", "clientscan");
+
     static final List<String> BEDROCK_SKIP = List.of("speed", "fly", "groundspoof", "velocity", "clicks", "timer",
             "aim", "hitbox", "ghost", "triggerbot", "aimassist", "criticals", "keepsprint", "omnisprint", "kbverify",
             "jumpreset", "wtap", "autopot", "autototem", "inventorymove", "cheststeal", "noclose", "scaffold",
             "fastbreak", "placewhiledig", "webspeed", "fakelag", "clientspoof", "misscooldown", "killaura", "superkb",
             "step", "jesus", "phase", "noslow", "invalidsprint", "fastuse", "autoblock", "aiaura", "aitrigger", "aiassist",
-            "noswing", "aimdup", "aimwrap", "blockaim", "aimgrid", "hover", "aimtrack", "autoarmor", "motion", "gravity");
+            "noswing", "aimdup", "aimwrap", "blockaim", "aimgrid", "hover", "aimtrack", "autoarmor", "motion", "gravity",
+            "multimove", "slotswap", "crash", "spoof", "multibreak", "elytra", "vehicle", "airplace", "badface", "pingspoof", "slowtimer", "nojumpdelay", "packetorder", "clientscan");
 
     /** 1.8.4: what the startup and /guard status lines say (it used to claim freezes even when they were off). */
     String modeText() {
@@ -791,6 +841,7 @@ public final class EvadeGuard extends JavaPlugin implements Listener, TabComplet
                 info(s, a[1]);
             }
             case "top" -> top(s);
+            case "scan" -> scanCmd(s, a);
             case "motion" -> {
                 // 2.0.0: movement prediction stats for one player (or everyone online)
                 if (motion == null) { msg(s, "Movement prediction needs packetevents."); return true; }

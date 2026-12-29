@@ -49,6 +49,12 @@ final class Sight {
         for (Player p : Bukkit.getOnlinePlayers()) playerIds.put(p.getEntityId(), p.getUniqueId());
     }
 
+    /** 3.0.0: round trip of our own pings in ms (smoothed), or -1 when there is no fresh one. */
+    double rttMs(UUID id) {
+        V v = views.get(id);
+        return v == null || System.currentTimeMillis() - v.rttAt > 5000 ? -1 : v.rtt;
+    }
+
     void stop() {
         if (task != null) task.cancel();
         views.clear();
@@ -88,6 +94,10 @@ final class Sight {
         User user;
         final Map<Integer, E> ents = new HashMap<>();
         final Set<Integer> myPings = ConcurrentHashMap.newKeySet();
+        final Map<Integer, Long> pingAt = new ConcurrentHashMap<>(); // 3.0.0: when each of our pings left
+        volatile double rtt = -1;
+        volatile long rttAt;
+        int idle;
         volatile boolean dirty;
         long ticks;
         // own positions from movement packets (eye = feet + height)
@@ -237,10 +247,15 @@ final class Sight {
     private void tick() {
         if (!on() || g.packetHook() == null) return;
         for (V v : views.values()) {
-            if (!v.dirty || v.user == null) continue;
+            if (v.user == null) continue;
+            // 3.0.0: also one a second when nobody is near, so the ping spoof rule always has a real ping to compare with
+            if (!v.dirty && ++v.idle < 20) continue;
+            v.idle = 0;
             v.dirty = false;
             int id = g.packetHook().nextSightPingId();
             v.myPings.add(id);
+            if (v.pingAt.size() > 400) v.pingAt.clear();
+            v.pingAt.put(id, System.nanoTime());
             if (v.myPings.size() > 400) v.myPings.clear(); // a client that stopped answering
             try {
                 v.user.sendPacket(new WrapperPlayServerPing(id)); // not silent: our send listener batches on it
@@ -255,6 +270,12 @@ final class Sight {
     boolean pong(PData d, int pid) {
         V v = views.get(d.id);
         if (v == null || !v.myPings.remove(pid)) return false;
+        Long at = v.pingAt.remove(pid);
+        if (at != null) {
+            double ms = (System.nanoTime() - at) / 1e6;
+            v.rtt = v.rtt < 0 || System.currentTimeMillis() - v.rttAt > 10_000 ? ms : v.rtt * 0.9 + ms * 0.1;
+            v.rttAt = System.currentTimeMillis();
+        }
         synchronized (v) {
             long now = System.currentTimeMillis();
             for (E en : v.ents.values()) {

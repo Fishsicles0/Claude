@@ -89,8 +89,12 @@ final class Kit implements Listener {
             // Only steady sprinting counts (the last two moves alike) and never right after their own knockback.
             if (attack && d.kSprint && d.kKsArm == 0
                     && d.kLastH >= 0.25 && Math.abs(d.kLastH - d.kPrevH) < 0.04 && now - d.kVelPkt > 400_000_000L
+                    && charged(d) // 3.0.0: only a charged hit slows a sprinter (real client, 1.9+ cooldown: fair players alerted)
                     && d.nativeClient // 1.4.1: 1.8 clients through ViaRewind kept ~99% (live Dec 16): other physics, not a cheat
                     && g.packetCheck(d, "keepsprint")) d.kKsArm = d.kLastH;
+            if (attack) d.ksResetTick = d.mTick;
+        } else if (t == PacketType.Play.Client.HELD_ITEM_CHANGE) {
+            d.ksResetTick = d.mTick;
         } else if (t == PacketType.Play.Client.CLICK_WINDOW || t == PacketType.Play.Client.CLOSE_WINDOW) {
             int id = t == PacketType.Play.Client.CLICK_WINDOW ? new WrapperPlayClientClickWindow(e).getWindowId() : new WrapperPlayClientCloseWindow(e).getWindowId();
             if (id != 0 && id == d.kWinClosed && id != d.kWinOpen) {
@@ -113,6 +117,14 @@ final class Kit implements Listener {
                 if (bp != null) d.kDigPos = new int[]{bp.getX(), bp.getY(), bp.getZ()};
             } else if (a == DiggingAction.CANCELLED_DIGGING || a == DiggingAction.FINISHED_DIGGING) d.kDig = false;
         }
+    }
+
+    /**
+     * 3.0.0: the game only slows a sprinter whose hit was more than 90% charged. On servers with the 1.9+ hit cooldown,
+     * fast clicking lands uncharged hits that keep full speed, so those say nothing about Keep Sprint.
+     */
+    private static boolean charged(PData d) {
+        return (d.mTick - d.ksResetTick - 1) * d.attackSpeed / 20.0 > 0.95;
     }
 
     void send(PacketSendEvent e) {
@@ -148,6 +160,7 @@ final class Kit implements Listener {
         if (t == PacketType.Play.Client.ANIMATION) {
             if (new WrapperPlayClientAnimation(e).getHand() == com.github.retrooper.packetevents.protocol.player.InteractionHand.MAIN_HAND) {
                 d.mSwing = true;
+                if (!d.mAttack) d.ksResetTick = d.mTick; // a miss resets the hit cooldown too
                 d.mSwingLook = new double[]{d.lastX, d.lastY, d.lastZ, d.lastYaw, d.lastPitch};
             }
         } else if (t == PacketType.Play.Client.ATTACK) d.mAttack = true;
@@ -381,6 +394,7 @@ final class Kit implements Listener {
             PData d = g.data(p);
             if (d == null) continue;
             d.mSurvival = p.getGameMode() == GameMode.SURVIVAL;
+            d.attackSpeed = Motion.attr(p, org.bukkit.attribute.Attribute.ATTACK_SPEED, 4);
             omni(p, d);
             randomLure(p, d);
             web(p, d);
